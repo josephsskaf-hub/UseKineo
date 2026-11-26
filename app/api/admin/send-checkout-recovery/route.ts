@@ -1,3 +1,4 @@
+import { CHECKOUT_REMINDER_24H_ENABLED } from '@/lib/lifecycle/checkoutReminder2611'
 import { readAll } from '@/lib/supabase/readAll'
 // ═══ KINEO-PORTA-DE-VOLTA-2026-09-06 — sprint-assinaturas #13 ══════════════
 //
@@ -289,6 +290,9 @@ export async function GET(req: NextRequest) {
       if (!user || !ADMIN_EMAILS.has((user.email ?? '').toLowerCase())) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
+    }
+    if (CHECKOUT_REMINDER_24H_ENABLED) {
+      return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_24h_owns_checkout' })
     }
     if (!RESEND_API_KEY) return NextResponse.json({ error: 'RESEND_API_KEY missing' }, { status: 503 })
     if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: 'STRIPE_SECRET_KEY missing' }, { status: 503 })

@@ -1,3 +1,4 @@
+import { CHECKOUT_REMINDER_24H_ENABLED } from '@/lib/lifecycle/checkoutReminder2611'
 import { readAll } from '@/lib/supabase/readAll'
 // Cart-abandonment recovery blast (admin-only) — idempotent + batched.
 //
@@ -174,6 +175,9 @@ export async function GET(req: NextRequest) {
       if (!user || !ADMIN_EMAILS.has(email)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
+    }
+    if (CHECKOUT_REMINDER_24H_ENABLED) {
+      return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_24h_owns_checkout' })
     }
     if (!process.env.RESEND_API_KEY) {
       return NextResponse.json({ error: 'RESEND_API_KEY not configured' }, { status: 500 })

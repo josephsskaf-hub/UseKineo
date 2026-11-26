@@ -1,0 +1,321 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
+import { createRequire } from 'node:module'
+import ts from 'typescript'
+
+const repo = new URL('../', import.meta.url)
+const load = path => readFileSync(new URL(path, repo), 'utf8')
+const require = createRequire(import.meta.url)
+const coreSource = load('lib/lifecycle/checkoutReminder2611.ts')
+const serverSource = load('lib/lifecycle/checkoutReminder2611Server.ts')
+const recordSource = load('docs/queries/PROPOSTA-REGISTRO-LEMBRETE-2611.sql')
+const startedAt = Date.parse('2026-11-25T21:15:00.000Z')
+const hour = 3600000
+const candidate = { userId: 'fixture-user', sessionId: 'cs_live_fixture' }
+const alternate = { userId: 'fixture-alias', sessionId: 'cs_live_alt' }
+const base = {
+  ...candidate, startedAt, mailbox: 'synthetic@example.invalid',
+  tier: 'basic', billing: 'annual', consent: 'allowed', payment: 'unpaid',
+  identity: 'verified', suppressed: false,
+}
+
+function compile(source, imports = {}, extra = {}) {
+  const module = { exports: {} }
+  runInNewContext(ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  }).outputText, {
+    module, exports: module.exports, URL, URLSearchParams, AbortSignal,
+    require: name => {
+      if (!Object.hasOwn(imports, name)) throw new Error('Unexpected import ' + name)
+      return imports[name]
+    },
+    ...extra,
+  })
+  return module.exports
+}
+
+function inMemory(options = {}) {
+  const entries = []
+  const sent = []
+  let reads = 0
+  let clock = options.now ?? startedAt + 24 * hour
+  const ports = {
+    now: () => clock,
+    read: async c => ({ ...base, ...c, ...options.first, ...(++reads > 1 ? options.later : {}) }),
+    claim: async facts => {
+      if (options.claimThrows) throw new Error('temporary RPC failure')
+      let row = entries.find(x => x.userId === facts.userId || x.mailbox === facts.mailbox)
+      if (row && (row.userId !== facts.userId || row.mailbox !== facts.mailbox
+        || row.sealed || row.until > clock)) return null
+      if (!row) {
+        row = { userId: facts.userId, mailbox: facts.mailbox }
+        entries.push(row)
+      }
+      row.token = Symbol()
+      row.until = clock + 90000
+      return row.token
+    },
+    seal: async (facts, token) => {
+      if (options.sealFails) return false
+      const row = entries.find(x => x.userId === facts.userId && x.mailbox === facts.mailbox)
+      if (!row || row.sealed || row.token !== token || row.until <= clock) return false
+      row.sealed = true
+      return true
+    },
+    send: async (_, letter) => {
+      sent.push(letter)
+      if (options.sendThrows) throw new Error('uncertain delivery')
+      return options.sendOk ?? true
+    },
+  }
+  return { ports, sent, advance: delta => { clock += delta }, reads: () => reads }
+}
+
+async function fromRouteAdapter(source, mode, core) {
+  const sent = []
+  const lookups = []
+  let snapshotReads = 0
+  let stripeLists = 0
+  let sealed = false
+  const row = {
+    mailbox: base.mailbox, customer_id: 'cus_fixture', started_at: new Date(startedAt).toISOString(),
+    tier: base.tier, billing: base.billing,
+  }
+  const session = {
+    id: candidate.sessionId, customer: row.customer_id, livemode: true, mode: 'subscription',
+    status: 'open', payment_status: 'unpaid', created: startedAt / 1000,
+    metadata: { supabase_user_id: candidate.userId, tier: row.tier, billing: row.billing },
+  }
+  const goodPage = data => ({ has_more: false, data })
+  const admin = {
+    rpc: async (name, params) => {
+      lookups.push(name)
+      if (name === 'checkout_reminder_candidates_2611') {
+        return { data: [{ user_id: candidate.userId, stripe_session_id: candidate.sessionId }] }
+      }
+      if (name === 'checkout_reminder_snapshot_2611') {
+        assert.equal(params.p_session, candidate.sessionId)
+        snapshotReads++
+        return { data: mode === 'payment-in-last-db' && snapshotReads === 4 ? [] : [row] }
+      }
+      if (name === 'checkout_reminder_claim_2611') return { data: true }
+      if (name === 'checkout_reminder_seal_2611') {
+        assert.equal(params.p_session, candidate.sessionId)
+        assert.equal(params.p_started, row.started_at)
+        assert.equal(params.p_tier, row.tier)
+        assert.equal(params.p_billing, row.billing)
+        if (mode === 'changed-at-seal') return { data: false }
+        sealed = true
+        return { data: true }
+      }
+      throw new Error('Unexpected RPC ' + name)
+    },
+  }
+  const stripe = {
+    checkout: { sessions: {
+      retrieve: async () => session,
+      list: async () => {
+        stripeLists++
+        if (mode === 'payment-in-live-list' && stripeLists === 2) {
+          return goodPage([{ ...session, status: 'complete', payment_status: 'paid' }])
+        }
+        if (mode === 'newer-session' && stripeLists === 2) {
+          return goodPage([session, { ...session, id: 'cs_live_reopened' }])
+        }
+        return goodPage([session])
+      },
+    } },
+    subscriptions: { list: async () => goodPage([]) },
+    paymentIntents: { list: async () => goodPage(mode === 'stripe-pending' ? [{ status: 'processing' }] : []) },
+  }
+  const api = compile(source, {
+    'server-only': {},
+    'node:crypto': require('node:crypto'),
+    '@/lib/emailSuppression': { emailFooterText: () => '', unsubscribeHeaders: () => ({}) },
+    '@/lib/email/quota': {
+      claimEmailSlot: async () => ({ allowed: true, degraded: mode === 'quota-unknown' }),
+      recordResendResponse: async () => {},
+    },
+    '@/lib/internalAccounts': { isInternalEmail: () => mode === 'internal' },
+    '@/lib/stripe': { stripe },
+    '@/lib/lifecycle/suppression': {
+      loadLifecycleSuppression: async () => ({ degraded: mode === 'suppression-unknown', isSuppressed: () => false }),
+    },
+    './checkoutReminder2611': core,
+  }, {
+    Date: class extends Date { static now() { return startedAt + 24 * hour } },
+    process: { env: { STRIPE_SECRET_KEY: 'synthetic-key', CHECKOUT_REMINDER_MAILBOX_KEY: 'a'.repeat(32) } },
+    fetch: async (...args) => {
+      assert.equal(sealed, true)
+      sent.push(args)
+      return { ok: true, status: 200 }
+    },
+  })
+  const result = await api.runCheckoutReminderBatch(admin, 'synthetic-resend')
+  return { result, sent, snapshotReads, stripeLists, lookups }
+}
+
+const cases = {
+  'OFF não toca portas': async core => {
+    const f = inMemory()
+    assert.equal(await core.runCheckoutReminder(false, candidate, f.ports), 'off')
+    assert.equal(f.reads(), 0)
+    assert.equal(f.sent.length, 0)
+  },
+  '23:59 UTC e um milissegundo antes são cedo': async core => {
+    for (const ms of [60000, 1]) {
+      const f = inMemory({ now: startedAt + 24 * hour - ms })
+      assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'blocked')
+      assert.equal(f.sent.length, 0)
+    }
+  },
+  '24:00 UTC exatas e plano/ciclo original': async core => {
+    const f = inMemory()
+    assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'sent')
+    const url = new URL(f.sent[0].text.split('\n\n').at(-1))
+    assert.equal(url.pathname, '/pricing')
+    assert.equal(url.searchParams.get('tier'), 'basic')
+    assert.equal(url.searchParams.get('billing'), 'annual')
+    assert.equal(url.searchParams.get('intent_campaign'), 'checkout_reminder_24h_2611')
+  },
+  'sem veto artificial após 48 horas': async core => {
+    const f = inMemory({ now: startedAt + 7 * 24 * hour })
+    assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'sent')
+  },
+  'mudança de sessão reinicia a janela de 24 horas': async core => {
+    const f = inMemory({ first: { startedAt: startedAt + hour, tier: 'pro', billing: 'monthly' } })
+    assert.equal(await core.runCheckoutReminder(true, alternate, f.ports), 'blocked')
+    f.advance(hour)
+    assert.equal(await core.runCheckoutReminder(true, alternate, f.ports), 'sent')
+    const url = new URL(f.sent[0].text.split('\n\n').at(-1))
+    assert.equal(url.searchParams.get('tier'), 'pro')
+    assert.equal(url.searchParams.get('billing'), 'monthly')
+  },
+  'consentimento, pagamento, identidade e plano em falha fechada': async core => {
+    for (const first of [
+      { consent: 'blocked' }, { consent: 'unknown' }, { payment: 'unknown' }, { payment: 'paid' },
+      { identity: 'unknown' }, { suppressed: true }, { tier: 'legacy' }, { billing: null },
+      { userId: alternate.userId }, { sessionId: alternate.sessionId }, { startedAt: NaN },
+    ]) {
+      const f = inMemory({ first })
+      assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'blocked', JSON.stringify(first))
+      assert.equal(f.sent.length, 0)
+    }
+  },
+  'mudança no instante final veta envio': async core => {
+    for (const later of [
+      { payment: 'paid' }, { payment: 'unknown' }, { consent: 'blocked' }, { billing: 'monthly' },
+      { tier: 'starter' }, { mailbox: 'new@example.invalid' }, { startedAt: startedAt - 1 },
+    ]) {
+      const f = inMemory({ later })
+      assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'blocked')
+      assert.equal(f.reads(), 2)
+      assert.equal(f.sent.length, 0)
+    }
+  },
+  'concorrência por conta e caixa em ambas as ordens': async core => {
+    for (const pair of [[candidate, candidate], [candidate, alternate], [alternate, candidate]]) {
+      const f = inMemory()
+      const results = await Promise.all(pair.map(c => core.runCheckoutReminder(true, c, f.ports)))
+      assert.equal(results.filter(x => x === 'sent').length, 1)
+      assert.equal(f.sent.length, 1)
+    }
+  },
+  'recupera lease anterior ao selo, nunca reusa aceitação incerta': async core => {
+    const options = { sealFails: true, sendThrows: true }
+    const f = inMemory(options)
+    assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'busy')
+    assert.equal(f.sent.length, 0)
+    options.sealFails = false
+    assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'busy')
+    f.advance(90000)
+    assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'delivery_unknown')
+    f.advance(90000)
+    assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'busy')
+    assert.equal(f.sent.length, 1)
+  },
+  'falha do claim é repetível sem transporte': async core => {
+    const options = { claimThrows: true }
+    const f = inMemory(options)
+    assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'deferred')
+    options.claimThrows = false
+    assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'sent')
+    assert.equal(f.sent.length, 1)
+  },
+  'adaptador aceita sessão aberta às 24 h e usa selo e leituras frescas': async (core, source) => {
+    const f = await fromRouteAdapter(source, 'ok', core)
+    assert.equal(f.result.sent, 1)
+    assert.equal(f.sent.length, 1)
+    assert.equal(f.snapshotReads, 4)
+    assert.equal(f.stripeLists, 2)
+    assert.equal(f.lookups.filter(n => n === 'checkout_reminder_seal_2611').length, 1)
+    const [url, req] = f.sent[0]
+    assert.equal(new URL(url).hostname, 'api.resend.com')
+    assert.match(req.headers['Idempotency-Key'], /^checkout_reminder_24h_2611\/[a-f0-9]{64}$/)
+  },
+  'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão': async (core, source) => {
+    for (const mode of [
+      'payment-in-last-db', 'payment-in-live-list', 'newer-session',
+      'stripe-pending', 'internal', 'suppression-unknown', 'quota-unknown', 'changed-at-seal',
+    ]) {
+      const f = await fromRouteAdapter(source, mode, core)
+      assert.equal(f.result.sent, 0, mode)
+      assert.equal(f.sent.length, 0, mode)
+    }
+  },
+  'rotas legadas têm a mesma chave OFF e SQL limita conta e caixa': async core => {
+    assert.equal(core.CHECKOUT_REMINDER_24H_ENABLED, false)
+    for (const route of [
+      'send-abandon-recovery', 'send-card-declined', 'send-checkout-hot-nudge',
+      'send-checkout-recovery', 'send-checkout-rescue',
+    ]) {
+      const source = load('app/api/admin/' + route + '/route.ts')
+      assert.match(source, /if \(CHECKOUT_REMINDER_24H_ENABLED\) \{\s*return NextResponse.json\(\{ paused: true/)
+    }
+    const cron = load('app/api/cron/send-recovery/route.ts')
+    assert.ok(cron.indexOf('if (!isAuthorized(req))') < cron.indexOf('if (CHECKOUT_REMINDER_24H_ENABLED)'))
+    assert.match(cron, /if \(CHECKOUT_REMINDER_24H_ENABLED\)[\s\S]*return NextResponse.json\(await runCheckoutReminderBatch/)
+    assert.match(recordSource, /user_id uuid primary key,\s*mailbox_hash text not null unique/)
+    assert.match(recordSource, /token=p_token\s+and sealed_at is null and lease_until>clock_timestamp\(\)/)
+    assert.match(recordSource, /order by e\.created_at desc,e\.id desc limit 1/)
+    assert.match(recordSource, /started\.created_at<=now\(\)-interval '24 hours'/)
+    assert.match(recordSource, /from public.checkout_reminder_snapshot_2611\(p_user,p_session\) live/)
+    assert.doesNotMatch(recordSource, /interval '48 hours'/)
+  },
+}
+
+const core = compile(coreSource)
+for (const [label, test] of Object.entries(cases)) {
+  await test(core, serverSource)
+  console.log('OK ' + label)
+}
+
+const mutants = [
+  ['OFF', 'core', 'if (!enabled) return', 'if (false) return', 'OFF não toca portas'],
+  ['limiar cedo', 'core', '>= CHECKOUT_REMINDER_DELAY', '>= CHECKOUT_REMINDER_DELAY - 60000', '23:59 UTC e um milissegundo antes são cedo'],
+  ['limiar estrito', 'core', '>= CHECKOUT_REMINDER_DELAY', '> CHECKOUT_REMINDER_DELAY', '24:00 UTC exatas e plano/ciclo original'],
+  ['teto antigo', 'core', '&& facts.identity', '&& now - facts.startedAt < 48 * 3600000 && facts.identity', 'sem veto artificial após 48 horas'],
+  ['ciclo fixo', 'core', 'billing: facts.billing, intent_campaign', "billing: 'monthly', intent_campaign", '24:00 UTC exatas e plano/ciclo original'],
+  ['consentimento desconhecido', 'core', "facts.consent === 'allowed'", "facts.consent !== 'blocked'", 'consentimento, pagamento, identidade e plano em falha fechada'],
+  ['recheck ausente', 'core', 'const latest = await ports.read(candidate)', 'const latest = first', 'mudança no instante final veta envio'],
+  ['sem selo', 'core', "if (!await ports.seal(latest, token)) return 'busy'", '', 'recupera lease anterior ao selo, nunca reusa aceitação incerta'],
+  ['selo ou claim duplicado', 'core', "if (!token) return 'busy'", "if (!token) return await ports.send(first, makeReminderLetter(first)) ? 'sent' : 'busy'", 'concorrência por conta e caixa em ambas as ordens'],
+  ['exige expiração Stripe', 'server', "(session.status !== 'expired' && session.status !== 'open')", "session.status !== 'expired'", 'adaptador aceita sessão aberta às 24 h e usa selo e leituras frescas'],
+  ['Stripe paga durante consulta', 'server', "live.payment_status === 'unpaid'\n    && (live.status === 'open' || live.status === 'expired')", "session.payment_status === 'unpaid'", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
+  ['ignora compra local tardia', 'server', 'const fresh = await readLocal(admin, candidate)', 'const fresh = local', 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
+  ['ignora intent pendente Stripe', 'server', "!['requires_payment_method', 'canceled'].includes(pi.status)", "false", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
+]
+for (const [label, target, before, after, testName] of mutants) {
+  const original = target === 'core' ? coreSource : serverSource
+  assert.ok(original.includes(before), label)
+  const changed = original.replace(before, after)
+  const subject = target === 'core' ? compile(changed) : core
+  await assert.rejects(
+    () => cases[testName](subject, target === 'server' ? changed : serverSource),
+    error => error?.code === 'ERR_ASSERTION',
+    label,
+  )
+  console.log('MUTANTE REPROVADO ' + label)
+}
+console.log(Object.keys(cases).length + ' grupos, ' + mutants.length + '/' + mutants.length + ' mutantes')
