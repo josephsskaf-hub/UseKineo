@@ -1,3 +1,5 @@
+import { freshFetch } from '@/lib/lifecycle/freshFetch'
+import { checkoutReminderAuthority } from '@/lib/lifecycle/checkoutReminderCutover2611'
 import { CHECKOUT_REMINDER_24H_ENABLED } from '@/lib/lifecycle/checkoutReminder2611'
 import { readAll } from '@/lib/supabase/readAll'
 // Cart-abandonment recovery blast (admin-only) — idempotent + batched.
@@ -155,7 +157,7 @@ function adminClient() {
   return createAdminClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL as string,
     process.env.SUPABASE_SERVICE_ROLE_KEY as string,
-    { auth: { persistSession: false, autoRefreshToken: false } },
+    { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: freshFetch } },
   )
 }
 
@@ -187,6 +189,10 @@ export async function GET(req: NextRequest) {
     }
 
     const admin = adminClient()
+
+    if (await checkoutReminderAuthority(admin) !== 'legacy') {
+      return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_cutover' })
+    }
 
     // 1) user_ids that fired a checkout-click event (the universe of abandoners).
     const { data: evRows, error: evErr } = await readAll(() => admin
@@ -276,6 +282,9 @@ export async function GET(req: NextRequest) {
     let failed = 0
     for (const r of batch) {
       try {
+        if (await checkoutReminderAuthority(admin) !== 'legacy') {
+          return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_cutover' })
+        }
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },

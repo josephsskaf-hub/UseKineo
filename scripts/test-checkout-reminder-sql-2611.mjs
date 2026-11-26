@@ -18,6 +18,7 @@ const slot1 = 'cs_live_fixture_old'
 const slot2 = 'cs_live_fixture_new'
 const mailbox = 'checkout-fixture@example.invalid'
 const hash = 'f'.repeat(64)
+const cutoverId = '9c8b61b5-e258-4603-bc9b-c86c80f32611'
 
 const one = async (db, sql, params = []) => (await db.query(sql, params)).rows[0]
 const putCheckout = (db, event, session, ago, tier, billing) => db.query(
@@ -91,7 +92,11 @@ try {
   assert.equal(await seal(db, token1, latest.started), false)
   assert.equal(await seal(db, token2, latest.started, 'basic', 'annual', slot1), false)
   assert.equal(await seal(db, token2, latest.started, 'pro', 'annual'), false)
-  console.log('OK lease recuperável, token velho, exclusão por conta/caixa e sessão/ciclo divergentes')
+  assert.equal(await seal(db, token2, latest.started), false)
+  await db.query(
+    "insert into events(id,name,path,metadata) values($1,'checkout_reminder_cutover_2611','/internal/checkout-reminder-cutover-2611','{}')", [cutoverId],
+  )
+  console.log('OK lease recuperável, token velho, exclusão por conta/caixa, sessão/ciclo e marco obrigatório')
 
   await db.query("insert into events(id,user_id,name,metadata) values($1,$2,'dodo_checkout_started','{\"mode\":\"live\"}')", [payRow, user])
   assert.equal(await snapshot(db), undefined)

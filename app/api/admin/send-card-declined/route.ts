@@ -1,3 +1,5 @@
+import { freshFetch } from '@/lib/lifecycle/freshFetch'
+import { checkoutReminderAuthority } from '@/lib/lifecycle/checkoutReminderCutover2611'
 import { CHECKOUT_REMINDER_24H_ENABLED } from '@/lib/lifecycle/checkoutReminder2611'
 import { readAll } from '@/lib/supabase/readAll'
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
@@ -279,7 +281,11 @@ export async function GET(req: NextRequest) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL
     const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!url || !secret) return NextResponse.json({ error: 'Supabase env missing' }, { status: 503 })
-    const admin = createAdminClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } })
+    const admin = createAdminClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: freshFetch } })
+
+    if (await checkoutReminderAuthority(admin) !== 'legacy') {
+      return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_cutover' })
+    }
 
     // ── 1. a recusa MAIS RECENTE de cada pessoa, 14 dias ────────────────────
     const desde = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString()
@@ -399,6 +405,9 @@ export async function GET(req: NextRequest) {
     const resultados: Array<{ email: string; outcome: string }> = []
     for (const c of doLote) {
       try {
+        if (await checkoutReminderAuthority(admin) !== 'legacy') {
+          return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_cutover' })
+        }
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },

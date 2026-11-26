@@ -115,6 +115,12 @@ begin
   where user_id=p_user and mailbox_hash=p_hash and token=p_token
     and sealed_at is null and lease_until>clock_timestamp()
     and exists (
+      select 1 from public.events cutover
+      where cutover.id='9c8b61b5-e258-4603-bc9b-c86c80f32611'
+        and cutover.name='checkout_reminder_cutover_2611'
+        and cutover.path='/internal/checkout-reminder-cutover-2611' and cutover.user_id is null
+    )
+    and exists (
       select 1 from public.checkout_reminder_snapshot_2611(p_user,p_session) live
       where live.mailbox=p_mailbox and date_trunc('milliseconds',live.started_at)=p_started
         and live.tier=p_tier and live.billing=p_billing
@@ -166,3 +172,12 @@ grant execute on function public.checkout_reminder_seal_2611(uuid,text,uuid,text
 grant execute on function public.checkout_reminder_snapshot_2611(uuid,text) to service_role;
 
 commit;
+
+-- ATIVAÇÃO SEPARADA, depois de publicar todas as guardas com OFF e antes de ligar.
+-- Não faz parte do DDL acima. Após a conferência da CEO, o operador adiciona:
+-- insert into public.events(id,name,path,user_id,metadata)
+-- values ('9c8b61b5-e258-4603-bc9b-c86c80f32611','checkout_reminder_cutover_2611',
+--   '/internal/checkout-reminder-cutover-2611',null,'{}'::jsonb)
+-- on conflict (id) do nothing;
+-- Conferir os cinco campos da linha e drenar execuções legadas antes de ligar.
+-- Para rollback após a transição: manter o marcador e deixar a chave OFF.

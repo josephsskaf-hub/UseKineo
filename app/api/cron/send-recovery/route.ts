@@ -1,3 +1,4 @@
+import { checkoutReminderAuthority } from '@/lib/lifecycle/checkoutReminderCutover2611'
 import { CHECKOUT_REMINDER_24H_ENABLED } from '@/lib/lifecycle/checkoutReminder2611'
 import { readAll } from '@/lib/supabase/readAll'
 import { NextRequest, NextResponse } from 'next/server'
@@ -820,6 +821,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(await runCheckoutReminderBatch(admin, RESEND_API_KEY))
   }
 
+  if (await checkoutReminderAuthority(admin) !== 'legacy') {
+    return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_cutover' })
+  }
+
   // Sessions expired in the last RECOVERY_WINDOW_HOURS, never recovered.
   const since = new Date(Date.now() - RECOVERY_WINDOW_HOURS * 60 * 60 * 1000).toISOString()
   const { data: rows, error } = await readAll(() => admin
@@ -985,6 +990,9 @@ export async function GET(req: NextRequest) {
         : buildEmail(planName, cand.tier, userId, balance)
 
     try {
+      if (await checkoutReminderAuthority(admin) !== 'legacy') {
+        return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_cutover' })
+      }
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {

@@ -1,4 +1,5 @@
 import 'server-only'
+import { checkoutReminderAuthority } from './checkoutReminderCutover2611'
 import { createHmac, randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
@@ -69,6 +70,9 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
   const mailboxKey = process.env.CHECKOUT_REMINDER_MAILBOX_KEY
   if (!resendKey || !process.env.STRIPE_SECRET_KEY || !mailboxKey || mailboxKey.length < 32) {
     return { paused: true, reason: 'reminder_dependencies_unavailable', sent: 0 }
+  }
+  if (await checkoutReminderAuthority(admin) !== 'reminder') {
+    return { paused: true, reason: 'reminder_cutover_unconfirmed', sent: 0 }
   }
   const now = Date.now()
   const { data, error } = await admin.rpc('checkout_reminder_candidates_2611')

@@ -8,6 +8,7 @@ const repo = new URL('../', import.meta.url)
 const load = path => readFileSync(new URL(path, repo), 'utf8')
 const require = createRequire(import.meta.url)
 const coreSource = load('lib/lifecycle/checkoutReminder2611.ts')
+const authoritySource = load('lib/lifecycle/checkoutReminderCutover2611.ts')
 const serverSource = load('lib/lifecycle/checkoutReminder2611Server.ts')
 const recordSource = load('docs/queries/PROPOSTA-REGISTRO-LEMBRETE-2611.sql')
 const startedAt = Date.parse('2026-11-25T21:15:00.000Z')
@@ -72,6 +73,24 @@ function inMemory(options = {}) {
   return { ports, sent, advance: delta => { clock += delta }, reads: () => reads }
 }
 
+const { checkoutReminderAuthority } = compile(authoritySource)
+
+function authorityFixture(mode) {
+  const chain = {
+    select: () => chain,
+    eq: () => chain,
+    is: () => chain,
+    abortSignal: () => chain,
+    maybeSingle: async () => mode === 'authority-unknown'
+      ? { error: { code: 'synthetic' } }
+      : { data: mode === 'no-cutover' ? null : { id: 'synthetic-cutover' } },
+  }
+  return name => {
+    assert.equal(name, 'events')
+    return chain
+  }
+}
+
 async function fromRouteAdapter(source, mode, core) {
   const sent = []
   const lookups = []
@@ -89,6 +108,7 @@ async function fromRouteAdapter(source, mode, core) {
   }
   const goodPage = data => ({ has_more: false, data })
   const admin = {
+    from: authorityFixture(mode),
     rpc: async (name, params) => {
       lookups.push(name)
       if (name === 'checkout_reminder_candidates_2611') {
@@ -143,12 +163,14 @@ async function fromRouteAdapter(source, mode, core) {
       loadLifecycleSuppression: async () => ({ degraded: mode === 'suppression-unknown', isSuppressed: () => false }),
     },
     './checkoutReminder2611': core,
+    './checkoutReminderCutover2611': { checkoutReminderAuthority },
   }, {
     Date: class extends Date { static now() { return startedAt + 24 * hour } },
     process: { env: { STRIPE_SECRET_KEY: 'synthetic-key', CHECKOUT_REMINDER_MAILBOX_KEY: 'a'.repeat(32) } },
     fetch: async (...args) => {
       assert.equal(sealed, true)
       sent.push(args)
+      if (mode === 'ambiguous-transport') throw new Error('synthetic delivery timeout')
       return { ok: true, status: 200 }
     },
   })
@@ -258,10 +280,37 @@ const cases = {
     for (const mode of [
       'payment-in-last-db', 'payment-in-live-list', 'newer-session',
       'stripe-pending', 'internal', 'suppression-unknown', 'quota-unknown', 'changed-at-seal',
+      'no-cutover', 'authority-unknown',
     ]) {
       const f = await fromRouteAdapter(source, mode, core)
       assert.equal(f.result.sent, 0, mode)
       assert.equal(f.sent.length, 0, mode)
+    }
+  },
+  'OFF após aceite incerto mantém todos os legados em pausa': async (core, source) => {
+    const f = await fromRouteAdapter(source, 'ambiguous-transport', core)
+    assert.equal(f.sent.length, 1)
+    assert.equal(f.result.delivery_unknown, 1)
+    for (const path of [
+      'cron/send-recovery', 'admin/send-abandon-recovery', 'admin/send-card-declined',
+      'admin/send-checkout-hot-nudge', 'admin/send-checkout-recovery', 'admin/send-checkout-rescue',
+    ]) {
+      const route = load('app/api/' + path + '/route.ts')
+      const guards = route.match(/if \(await checkoutReminderAuthority\(admin\) !== 'legacy'\) \{[\s\S]*?\}/g)
+      // Extract the real gate up to the immediate transport call, with only a sentinel instead of fetch.
+      const send = route.indexOf("const res = await fetch('https://api.resend.com/emails'")
+      const index = route.lastIndexOf("if (await checkoutReminderAuthority(admin) !== 'legacy')", send)
+      assert.equal(guards?.length, 2, path)
+      assert.ok(index > 0 && send > index, path)
+      const gate = route.slice(index, send)
+      const run = runInNewContext('(async (admin) => {' + gate + 'return "would_send"})', {
+        checkoutReminderAuthority,
+        NextResponse: { json: x => x.reason },
+      })
+      assert.equal(core.CHECKOUT_REMINDER_24H_ENABLED, false)
+      assert.equal(await run({ from: authorityFixture('no-cutover') }), 'would_send', path)
+      assert.equal(await run({ from: authorityFixture('ambiguous-transport') }), 'checkout_reminder_cutover', path)
+      assert.equal(await run({ from: authorityFixture('authority-unknown') }), 'checkout_reminder_cutover', path)
     }
   },
   'rotas legadas têm a mesma chave OFF e SQL limita conta e caixa': async core => {
@@ -301,6 +350,7 @@ const mutants = [
   ['recheck ausente', 'core', 'const latest = await ports.read(candidate)', 'const latest = first', 'mudança no instante final veta envio'],
   ['sem selo', 'core', "if (!await ports.seal(latest, token)) return 'busy'", '', 'recupera lease anterior ao selo, nunca reusa aceitação incerta'],
   ['selo ou claim duplicado', 'core', "if (!token) return 'busy'", "if (!token) return await ports.send(first, makeReminderLetter(first)) ? 'sent' : 'busy'", 'concorrência por conta e caixa em ambas as ordens'],
+  ['autoridade ainda legada', 'server', "await checkoutReminderAuthority(admin) !== 'reminder'", "false", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
   ['exige expiração Stripe', 'server', "(session.status !== 'expired' && session.status !== 'open')", "session.status !== 'expired'", 'adaptador aceita sessão aberta às 24 h e usa selo e leituras frescas'],
   ['Stripe paga durante consulta', 'server', "live.payment_status === 'unpaid'\n    && (live.status === 'open' || live.status === 'expired')", "session.payment_status === 'unpaid'", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
   ['ignora compra local tardia', 'server', 'const fresh = await readLocal(admin, candidate)', 'const fresh = local', 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
