@@ -41,7 +41,17 @@ async function suite(transform = (_,s) => s) {
     for (const h of [{origin},{referer:origin+'/pricing'}]) {
       const headers = {...h,...(ua ? {'user-agent':ua} : {})}
       const count = calls
-      const res = await submit(headers)
+      const url = new URL(target)
+      const decision = gate.decideCheckoutGate({method:'GET',pathname:url.pathname,searchParams:url.searchParams,
+        cookieNames:[],headers:new Headers(headers)})
+      assert.equal(decision.action,'gate','leitura sem ativação recebe confirmação')
+      const page = gate.checkoutGateHtml(gate.checkoutGatePageReason(decision))
+      const form = page.match(/<form id="kineo-checkout-form" method="post">([\s\S]*?)<\/form>/)
+      assert.ok(form,'POST no endereço atual')
+      assert.match(form[1],/<button[^>]+type="submit"/,'botão nativo de confirmação')
+      const hidden = form[1].match(/<input type="hidden" name="(checkout_confirm)" value="([^"]+)">/)
+      assert.ok(hidden,'confirmação funciona sem JS')
+      const res = await submit(headers,new URLSearchParams([[hidden[1], hidden[2]]]).toString())
       assert.equal(calls,count+1,'um formulário válido chega ao handler')
       assert.equal(res.status,303,'destino recebe GET')
       assert.equal(res.headers.get('location'),'https://payment.test/simulated')

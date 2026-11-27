@@ -1,11 +1,33 @@
-// Local browser receipt. Pass the installed playwright-core directory and browser executable.
+// Browser receipt using an installed driver and browser. See CHECKOUT-PARIDADE-2711.md.
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
-const [driver, executablePath] = process.argv.slice(2)
-const { chromium } = createRequire(import.meta.url)(driver || 'playwright-core')
+const require = createRequire(import.meta.url)
+const [driverArg, browserArg] = process.argv.slice(2)
+const driverPath = driverArg || process.env.KINEO_PLAYWRIGHT_CORE_PATH
+function installedDriver() {
+  if (driverPath) return require.resolve(resolve(driverPath))
+  const bundled = join(homedir(), '.cache', 'codex-runtimes', 'codex-primary-runtime', 'dependencies', 'node', 'node_modules', 'playwright-core')
+  for (const id of ['playwright-core', bundled]) {
+    try { return require.resolve(id) } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e }
+  }
+  throw Error('Set KINEO_PLAYWRIGHT_CORE_PATH to the installed playwright-core directory.')
+}
+const driver = installedDriver()
+const { chromium } = require(driver)
+const edgePaths = process.platform === 'win32'
+  ? [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter(Boolean)
+    .map(root => join(root, 'Microsoft', 'Edge', 'Application', 'msedge.exe'))
+  : []
+const executablePath = browserArg || process.env.KINEO_CHROMIUM_PATH
+  || [...edgePaths, chromium.executablePath()].find(p => existsSync(p))
+if (!executablePath || !existsSync(executablePath)) throw Error('Set KINEO_CHROMIUM_PATH to an installed Edge or Chromium executable.')
+console.log('Driver:', driver, '\nBrowser:', executablePath)
 const load = createOfflineLoader({ globals:{ Request, Response, Headers } })
 const { decideCheckoutGate, checkoutGateHtml, checkoutGatePageReason, CHECKOUT_GATE_HEADERS } = load('lib/growth/checkoutRobotGate.ts')
 const { continueCheckoutFromForm } = load('lib/growth/checkoutConfirmation.ts')

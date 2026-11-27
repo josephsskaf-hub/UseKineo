@@ -89,3 +89,4 @@ node docs/recreate-0911/test-recreate.cjs
 node scripts/test-ads-moldura-1311.cjs
 node scripts/test-ads-options-1311.cjs
 node scripts/test-temas-iguais-1811.mjs
+node scripts/test-checkout-confirmacao-2711.mjs

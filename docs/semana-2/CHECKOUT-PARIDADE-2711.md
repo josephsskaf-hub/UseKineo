@@ -20,12 +20,14 @@
 node scripts/test-checkout-robo-1510.mjs
 node scripts/test-google-faxina-1011.mjs
 node scripts/test-checkout-confirmacao-2711.mjs
-node scripts/test-checkout-form-browser-2711.mjs <playwright-core-local> <executavel-chromium-local>
+node scripts/smoke-checkout-form-browser-2711.mjs
 node scripts/test-checkout-honesto-2026-10-07.mjs
 node scripts/test-checkout-setup-failure-return.mjs
 node scripts/test-verified-checkout-purchase.mjs
 node node_modules/typescript/bin/tsc --noEmit --incremental false -p .
 ```
+
+**FATO CONFIRMADO.** O CI de diagnóstico inclui o guardião offline de confirmação. Ele segue o GET até o formulário, lê os campos e exercita o POST da rota com o handler de compra simulado. O smoke explícito exerce o navegador real em loopback. Aceita caminhos por argumentos posicionais (driver, navegador) ou por KINEO_PLAYWRIGHT_CORE_PATH e KINEO_CHROMIUM_PATH. Sem argumentos, procura playwright-core no projeto e no runtime local do Codex. Usa Edge instalado no Windows ou o Chromium instalado do Playwright. Falta de driver ou navegador encerra o smoke com erro.
 
 **TESTADO LOCALMENTE.** Os guardiões históricos de checkout e da auditoria do Google passaram com 20 e 25 mutantes. Os testes adjacentes de medição, retorno de falha e compra verificada passaram. O guardião de garantia avulsa passou nos controles do checkout e falhou em uma asserção sobre a posição da frase em /pricing, também reproduzida na árvore com o checkout da base.
 
