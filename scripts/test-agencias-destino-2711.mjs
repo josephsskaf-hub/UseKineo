@@ -49,7 +49,7 @@ assert.match(legacySource, /<section id="how">\s*<div id="how-it-works"/)
 const legacy = createOfflineLoader()('@/app/entrada-dominio-antigo-2611/route.ts')
 const html = legacy.htmlDaEntrada2611('?utm_source=google')
 assert.match(html, /id="how-it-works">\s*<h2>What Kineo does/)
-for (const destination of ['/create/film','/made-with-kineo','/my-videos','/pricing']) {
+for (const destination of ['/create/film','/made-with-kineo','/my-videos','/pricing','/refund']) {
   assert.ok(html.includes('href="' + origin + destination + '?utm_source=google"'))
 }
 for (const ua of ['Chrome','AdsBot-Google','AdsBot-Google-Mobile','Googlebot']) {

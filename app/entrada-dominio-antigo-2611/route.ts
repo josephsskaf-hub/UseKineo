@@ -98,7 +98,7 @@ footer a{color:var(--accent);text-decoration:none}
 </section>
 </div>
 <div class="conta"><p><strong>Already had a ShortsForgeAI account?</strong> Your account and plan are at usekineo.com. <a href="${link('/my-videos')}">Open your video library</a>.</p></div>
-<footer>Kineo · <a href="${link('/')}">usekineo.com</a></footer>
+<footer>Kineo · <a href="${link('/')}">usekineo.com</a> · <a href="${link('/refund')}">Refund policy</a></footer>
 </main>
 </body>
 </html>
