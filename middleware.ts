@@ -1,3 +1,4 @@
+import { BULK_PACKS_PUBLIC, BULK_PACK_REPLACEMENT_PATH } from '@/lib/bulkPacksPublic'
 import { citationFormatPreviewPath } from '@/lib/growth/citationPagesRelease'
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 import { registrarLeituraDeRoboIa } from '@/lib/seo/aiFetchLog' // KINEO-ROBO-IA-1011
@@ -95,6 +96,16 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     canonicalUrl.protocol = 'https:'
     canonicalUrl.host = 'www.usekineo.com'
     return NextResponse.redirect(canonicalUrl, 308)
+  }
+
+  // Send a real HTTP Location before the agency page can start streaming.
+  if (!BULK_PACKS_PUBLIC && request.nextUrl.pathname === '/ai-shorts-for-agencies' &&
+      (request.method === 'GET' || request.method === 'HEAD')) {
+    const destination = request.nextUrl.clone()
+    destination.pathname = BULK_PACK_REPLACEMENT_PATH
+    destination.searchParams.set('from', 'agencies')
+    destination.hash = 'plan'
+    return NextResponse.redirect(destination, 307)
   }
 
   const citationPreviewPath = citationFormatPreviewPath(request.nextUrl.pathname)
