@@ -263,19 +263,25 @@ async function provaPortao(overrides = {}) {
   const robo = pedido(gate)
   if (robo.action !== 'gate') p.push(`B1 robô com UA de Chrome sem prova de clique: ${JSON.stringify(robo)} (esperado gate)`)
   if (gate.checkoutGateStatus(robo) !== 200) p.push('B1 a página do portão não é 200')
-  if (pedido(gate, { url: '/api/stripe/checkout?tier=basic&billing=monthly&intent_campaign=x&kc=1' }).action !== 'pass') p.push('B2 o clique pelo lançador (kc=1) não passa')
-  if (pedido(gate, { headers: { 'user-agent': CHROME, 'sec-fetch-user': '?1' } }).action !== 'pass') p.push('B2 o clique nativo (Sec-Fetch-User ?1) não passa')
+  for (const ua of [CHROME, 'Googlebot/2.1', 'Google-Safety', '']) {
+    for (const mark of [false, true]) for (const active of [false, true]) {
+      const url = '/api/stripe/checkout?tier=basic' + (mark ? '&kc=1' : '')
+      const headers = { ...(ua ? { 'user-agent': ua } : {}), ...(active ? { 'sec-fetch-user': '?1' } : {}) }
+      const d = pedido(gate, { url, headers })
+      if (d.action !== (mark && active ? 'pass' : 'gate')) p.push('B2 paridade de interação: ' + JSON.stringify({ua, mark, active, d}))
+      if (pedido(gate, { method: 'HEAD', url, headers }).action !== 'gate') p.push('B2 HEAD chega à sessão')
+    }
+  }
   if (pedido(gate, { cookies: ['sb-cqqukkvjjrguayiyjvhh-auth-token'] }).action !== 'pass') p.push('B3 conta logada sem prova não passa')
   if (pedido(gate, { cookies: ['sb-cqqukkvjjrguayiyjvhh-auth-token.0', 'sb-cqqukkvjjrguayiyjvhh-auth-token.1'] }).action !== 'pass') p.push('B3 cookie de login em pedaços não passa')
   if (pedido(gate, { cookies: ['sb-cqqukkvjjrguayiyjvhh-auth-token-code-verifier', 'kineo_event_session_id'] }).action !== 'gate') p.push('B3 code-verifier/cookie de evento foi tratado como login')
   const gbot = pedido(gate, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' } })
-  // KINEO-GOOGLE-FAXINA-1011 — robô conhecido continua RECUSADO (não cria sessão), mas com o MESMO status e o MESMO HTML do humano sem prova.
-  if (gbot.action !== 'refuse_bot' || gate.checkoutGateStatus(gbot) !== gate.checkoutGateStatus(robo) || gate.checkoutGateStatus(gbot) !== 200) p.push(`B4 Googlebot: ${JSON.stringify(gbot)} (esperado recusa com 200, igual ao navegador)`)
+  if (gbot.action !== 'gate' || gate.checkoutGateStatus(gbot) !== 200) p.push('B4 leitura sem interação chega à rota')
   if (gate.checkoutGateHtml(gate.checkoutGatePageReason(gbot)) !== gate.checkoutGateHtml(gate.checkoutGatePageReason(robo))) p.push('B4 a página do robô difere da do navegador sem prova')
   const gsafe = pedido(gate, { headers: { 'user-agent': `${CHROME} Google-Safety` } })
-  if (gsafe.action !== 'refuse_bot') p.push(`B4 Google-Safety disfarçado: ${JSON.stringify(gsafe)}`)
+  if (gsafe.action !== 'gate') p.push('B4 leitura passiva com UA composto passou')
   if (pedido(gate, { url: '/api/stripe/checkout?tier=basic&kc=1', headers: { 'user-agent': 'Googlebot/2.1', 'sec-fetch-user': '?1' } }).action !== 'pass') p.push('B4 quem o detector errou não passa nem clicando (kc=1 + ?1)')
-  if (pedido(gate, { url: '/api/stripe/checkout?tier=basic&kc=1', headers: { 'user-agent': 'Googlebot/2.1' } }).action !== 'refuse_bot') p.push('B4 robô conhecido passa só copiando kc=1')
+  if (pedido(gate, { url: '/api/stripe/checkout?tier=basic&kc=1', headers: { 'user-agent': 'Googlebot/2.1' } }).action !== 'gate') p.push('B4 marca copiada passou')
   const vazio = pedido(gate, { headers: {} })
   if (vazio.action !== 'gate') p.push(`B5 UA vazio: ${JSON.stringify(vazio)} (esperado página, nunca 403 — proxy corporativo apaga UA)`)
   if (pedido(gate, { headers: { 'user-agent': CHROME, 'sec-purpose': 'prefetch' } }).action !== 'pass') p.push('B6 pré-carregamento não segue para o 204 da rota')
@@ -299,19 +305,21 @@ async function provaPortao(overrides = {}) {
 
   // B9. a página: noindex, sem link para o checkout, sem refletir o pedido
   const html = gate.checkoutGateHtml('"><script>alert(1)</script>')
+  if (gate.checkoutGatePageReason({action:'gate', reason:'ua_private'}) !== 'no_click_proof') p.push('B9 motivo privado chegou à página')
   if (!/<meta name="robots" content="noindex,nofollow">/.test(html)) p.push('B9 a página não diz noindex')
   if (/api\/stripe\/checkout/.test(html)) p.push('B9 a página tem o caminho do checkout escrito (robô seguiria)')
   if (/alert\(1\)|"><script>alert/.test(html)) p.push('B9 a página reflete o motivo sem limpar')
   if (!/id="kineo-checkout-continue"/.test(html)) p.push('B9 a página não tem o botão')
   if (gate.CHECKOUT_GATE_HEADERS['x-robots-tag'] !== 'noindex, nofollow' || !/no-store/.test(gate.CHECKOUT_GATE_HEADERS['cache-control'])) p.push('B9 cabeçalhos do portão sem noindex/no-store')
 
-  // B10. o JS da página num DOM falso: grava viewed, e no clique grava continued e navega com kc=1 — que passa no portão
+  // B10. O submit nativo navega. O JS registra os dois eventos e evita reenvio duplo.
   const enviados = []
   let handler = null
-  const botao = { disabled: false, textContent: '', addEventListener: (ev, fn) => { if (ev === 'click') handler = fn } }
+  const botao = { disabled: false, textContent: '' }
+  const form = { addEventListener: (ev, fn) => { if (ev === 'submit') handler = fn } }
   const loc = { pathname: '/api/stripe/checkout', search: '?tier=basic&billing=monthly&intent_campaign=buy_creator_niche_money', href: '' }
   const sandbox = {
-    document: { cookie: 'kineo_event_session_id=abcDEF123456', getElementById: (id) => (id === 'kineo-checkout-continue' ? botao : null) },
+    document: { cookie: 'kineo_event_session_id=abcDEF123456', getElementById: (id) => id === 'kineo-checkout-form' ? form : botao },
     location: loc,
     URLSearchParams,
     JSON,
@@ -328,9 +336,11 @@ async function provaPortao(overrides = {}) {
     else {
       handler()
       if (enviados[1]?.body?.name !== gate.CHECKOUT_GATE_CONTINUED_EVENT) p.push(`B10 o clique não grava ${gate.CHECKOUT_GATE_CONTINUED_EVENT}`)
-      if (loc.href !== '/api/stripe/checkout?tier=basic&billing=monthly&intent_campaign=buy_creator_niche_money&kc=1') p.push(`B10 o clique navega para ${loc.href}`)
+      if (loc.href !== '' || !/<form id="kineo-checkout-form" method="post">/.test(html) || !/<input type="hidden" name="checkout_confirm" value="1">/.test(html)) p.push('B10 o formulário nativo perdeu a URL atual ou a confirmação')
       if (!botao.disabled) p.push('B10 o botão não trava no clique')
-      if (pedido(gate, { url: loc.href }).action !== 'pass') p.push('B10 a URL do clique do portão não passa no portão')
+      let blocked = false
+      handler({ preventDefault() { blocked = true } })
+      if (!blocked || enviados.length !== 2) p.push('B10 envio duplo')
     }
   }
   return p
@@ -366,10 +376,10 @@ async function provaMiddleware(overrides = {}) {
   const robo = await mw.middleware(req('/api/stripe/checkout?tier=basic&billing=monthly&intent_campaign=buy_creator_niche_facts'))
   if (robo.passou || robo.status !== 200 || !/Continue to secure checkout/.test(String(robo.body))) p.push(`C1 robô chegou à rota (status ${robo.status}, passou=${Boolean(robo.passou)})`)
   if (sessoes !== 0) p.push('C1 o portão roda DEPOIS da leitura de login (robô custa uma chamada de auth)')
-  const lanc = await mw.middleware(req('/api/stripe/checkout?tier=basic&billing=monthly&kc=1'))
+  const lanc = await mw.middleware(req('/api/stripe/checkout?tier=basic&billing=monthly&kc=1', { headers: { host: 'www.usekineo.com', 'sec-fetch-user': '?1' } }))
   if (!lanc.passou) p.push('C2 o clique do lançador não chega à rota')
   const nat = await mw.middleware(req('/api/stripe/checkout?tier=basic', { headers: { 'user-agent': CHROME, 'sec-fetch-user': '?1', host: 'www.usekineo.com' } }))
-  if (!nat.passou) p.push('C2 o clique nativo não chega à rota')
+  if (nat.passou || nat.status !== 200) p.push('C2 o clique parcial não abriu a confirmação')
   const logado = await mw.middleware(req('/api/stripe/checkout?tier=basic', { cookies: { 'sb-cqqukkvjjrguayiyjvhh-auth-token': 'x' } }))
   if (!logado.passou) p.push('C3 a conta logada não chega à rota')
   const bot = await mw.middleware(req('/api/stripe/checkout?tier=basic', { headers: { 'user-agent': 'Googlebot/2.1', host: 'www.usekineo.com' } }))
@@ -433,15 +443,15 @@ const MUTANTES = [
   ['M8 sem ip_hash vira robô', provaMedicao, troca(LIB, '          : null\n    porChave.set(chave, {', '          : ipProprio === null ? false : null\n    porChave.set(chave, {')],
   ['M9 portão deixa passar sem prova', provaPortao, troca(GATE, "  return { action: 'gate', reason: 'no_click_proof' }", "  return { action: 'pass', reason: 'click_mark' }")],
   ['M10 portão esquece a conta logada', provaPortao, troca(GATE, "  if (hasSupabaseAuthCookie(input.cookieNames)) return { action: 'pass', reason: 'signed_in' }", '')],
-  ['M11 UA vazio vira 403', provaPortao, troca(GATE, '  const botReason = ua ? affiliateBotReason(ua) : null', '  const botReason = affiliateBotReason(ua)')],
-  ['M12 robô conhecido passa com kc=1 copiado', provaPortao, troca(GATE, '    return clickMark && userActivation ?', '    return clickMark || userActivation ?')],
+  ['M11 decisão varia com UA vazio', provaPortao, troca(GATE, "if (method === 'GET' && clickMark && userActivation)", "if (method === 'GET' && clickMark && userActivation && input.headers.get('user-agent'))")],
+  ['M12 marca copiada passa', provaPortao, troca(GATE, '&& clickMark && userActivation)', '&& (clickMark || userActivation))')],
   ['M13 a marca vai para qualquer URL', provaPortao, troca(GATE, '  if (!relative && !sameSiteAbsolute) return url', '')],
   ['M14 a página escreve o link do checkout', provaPortao, troca(GATE, '<p style="margin-top:18px;font-size:.85rem">or <a href="/pricing">see all plans</a></p>', '<p style="margin-top:18px;font-size:.85rem">or <a href="/api/stripe/checkout?tier=basic&kc=1">continue</a></p>')],
-  ['M15 o JS da página navega sem a marca', provaPortao, troca(GATE, "    location.href=location.pathname+q+${JSON.stringify(`${CHECKOUT_CLICK_PARAM}=${CHECKOUT_CLICK_VALUE}`)};", "    location.href=location.pathname+location.search;")],
+  ['M15 formulário vira leitura GET', provaPortao, troca(GATE, 'method="post"', 'method="get"')],
   ['M16 middleware sem o portão', provaMiddleware, troca(MW, "  if (request.nextUrl.pathname === '/api/stripe/checkout') {\n    const gate", "  if (request.nextUrl.pathname === '/api/stripe/checkout/__off') {\n    const gate")],
-  ['M18 robô volta a levar 403', provaPortao, troca(GATE, '  return 200\n}', "  return _decision.action === 'refuse_bot' ? 403 : 200\n}")],
-  ['M19 página do robô carrega o nome dele', provaPortao, troca(GATE, "  return decision.action === 'pass' ? decision.reason : 'no_click_proof'", '  return decision.reason')],
-  ['M20 middleware volta a pôr o motivo cru na página', provaMiddleware, troca(MW, 'checkoutGateHtml(checkoutGatePageReason(gate))', 'checkoutGateHtml(gate.reason)')],
+  ['M18 leitura volta a levar 403', provaPortao, troca(GATE, '  return 200\n}', "  return _decision.action === 'gate' ? 403 : 200\n}")],
+  ['M19 página expõe classificação privada', provaPortao, troca(GATE, "  return decision.action === 'pass' ? decision.reason : 'no_click_proof'", '  return decision.reason')],
+  ['M20 middleware recebe HTML distinto por UA', provaMiddleware, troca(MW, 'checkoutGateHtml(checkoutGatePageReason(gate))', "checkoutGateHtml(request.headers.get('user-agent') || '')")],
   ['M17 lançador navega sem a marca', provaLancador, troca(LAUNCH, '        url = withCheckoutClickMark(url)\n', '')],
 ]
 for (const [label, prova, mutar] of MUTANTES) {

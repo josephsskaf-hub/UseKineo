@@ -133,11 +133,9 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   // Texto igual a SAIR_DA_CONTA_ROTA (lib/auth/sairDaConta.ts) — o guardião test-sair-da-conta-1510 confere a igualdade.
   if (request.nextUrl.pathname === '/auth/signout') return NextResponse.next()
 
-  // KINEO-CHECKOUT-ROBO-1510 — sessão da Stripe só nasce de clique de gente. Compra sem conta (sem cookie de login)
-  // em GET /api/stripe/checkout sem prova de clique (Sec-Fetch-User ?1 ou kc=1 do lançador) recebe a página leve
-  // "Continue to secure checkout" em vez de criar a sessão; UA de robô conhecido recebe a MESMA página com o MESMO 200
-  // (KINEO-GOOGLE-FAXINA-1011: era 403) e continua sem sessão da Stripe. Conta logada, POST e qualquer outro caminho
-  // seguem como antes. Regra e porquê: lib/growth/checkoutRobotGate.ts.
+  // KINEO-CHECKOUT-ROBO-1510 — no GET anônimo, ativação e marca do lançador
+  // abrem a rota diretamente. Uma interação parcial recebe o formulário nativo.
+  // POST confirmado e prefetch têm seus próprios controles na rota.
   if (request.nextUrl.pathname === '/api/stripe/checkout') {
     const gate = decideCheckoutGate({
       method: request.method,

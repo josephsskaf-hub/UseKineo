@@ -1,5 +1,6 @@
 import { TOPUPS_LIVE } from '@/lib/checkoutPricing' // KINEO-PRECO-MERCADO-0411
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
+import { continueCheckoutFromForm } from '@/lib/growth/checkoutConfirmation'
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers' // KINEO-ANUNCIO-MOTOR-2026-10-07 — o clique pago dos eventos de checkout
 import { createClient } from '@/lib/supabase/server'
@@ -200,7 +201,7 @@ import {
 // and fail to read Supabase auth cookies on every request.
 export const dynamic = 'force-dynamic'
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
-// Rota SO-GET no Next 14.2: sem POST no modulo, o store nasce com
+// Histórico da rota originalmente só GET no Next 14.2: sem POST no módulo, o store nascia com
 // revalidate=false, e `dynamic='force-dynamic'` NAO muda isso (so pula o proxy
 // que marcaria a rota como dinamica). Resultado: todo GET do supabase-js (e da
 // fal/Creatomate) com URL estavel ia para o Data Cache da Vercel PARA SEMPRE —
@@ -4710,6 +4711,10 @@ async function buildDfyFilms3AndRedirect(req: NextRequest): Promise<NextResponse
 // ─── GET handler (iOS Safari safe — server-side redirect) ────────────────────
 // Buttons set window.location.href = '/api/stripe/checkout?tier=basic' so
 // the browser navigates synchronously (no await / no gesture-chain break).
+export async function POST(req: NextRequest) {
+  return continueCheckoutFromForm(req, GET)
+}
+
 export async function GET(req: NextRequest) {
   try {
     // KINEO-CHECKOUT-TRIAGE-2026-07-25 — a speculative fetch is not a purchase.

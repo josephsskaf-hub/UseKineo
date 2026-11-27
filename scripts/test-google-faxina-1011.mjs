@@ -155,7 +155,16 @@ async function provaCheckout(ov = {}) {
     if (d.action === 'pass') { p.push(`3 robô "${ua.slice(0, 30)}" chega à rota (criaria sessão da Stripe)`); continue }
     if (G.checkoutGateStatus(d) !== navStatus) p.push(`3 robô "${ua.slice(0, 30)}" recebe ${G.checkoutGateStatus(d)}, navegador ${navStatus}`)
     if (G.checkoutGateHtml(G.checkoutGatePageReason(d)) !== navHtml) p.push(`3 robô "${ua.slice(0, 30)}" recebe HTML diferente do navegador`)
-    // a proteção da Stripe: robô conhecido não passa só copiando kc=1
+    for (const mark of [false,true]) for (const activated of [false,true]) {
+      const url = '/api/stripe/checkout?tier=basic' + (mark ? '&kc=1' : '')
+      const act = activated ? { 'sec-fetch-user': '?1' } : {}
+      const expected = mark && activated ? 'pass' : 'gate'
+      for (const agent of [ua, HUMAN, '']) {
+        const result = pedido({ ...act, 'user-agent': agent }, url)
+        if (result.action !== expected) p.push('3 paridade da interação no checkout')
+      }
+    }
+    if (G.checkoutGatePageReason({ action: 'gate', reason: ua }) !== 'no_click_proof') p.push('3 HTML reflete a classificação')
     const copia = pedido({ 'user-agent': ua }, '/api/stripe/checkout?tier=basic&kc=1')
     if (ua.includes('Googlebot') && copia.action === 'pass') p.push('3 Googlebot passa só copiando kc=1')
   }
@@ -274,9 +283,9 @@ const MUTANTES = [
   ['M5 /about some', provaEmBreve, troca('next.config.js', "      { source: '/about', destination: '/trust', permanent: true },\n", '')],
   ['M6 robô volta a ver só a home atual', provaHome, troca(HOME, "const variant: HomeVariant = homeBucket(assignmentId) < HOME_CLIPS_FIRST_SHARE ? 'clips_first' : 'control'", "const variant: HomeVariant = robo ? 'control' : homeBucket(assignmentId) < HOME_CLIPS_FIRST_SHARE ? 'clips_first' : 'control'")],
   ['M7 robô sem cookie do sorteio', provaHome, troca(HOME, "  if (input.pathname !== '/' || input.method.toUpperCase() !== 'GET') return false\n  return", "  if (input.pathname !== '/' || input.method.toUpperCase() !== 'GET') return false\n  if (isBotUserAgent(input.userAgent)) return false\n  return")],
-  ['M8 robô volta a levar 403', provaCheckout, troca(GATE, '  return 200\n}', "  return _decision.action === 'refuse_bot' ? 403 : 200\n}")],
+  ['M8 portão volta a levar 403', provaCheckout, troca(GATE, '  return 200\n}', "  return _decision.action === 'gate' ? 403 : 200\n}")],
   ['M9 página do robô leva o nome dele', provaCheckout, troca(GATE, "  return decision.action === 'pass' ? decision.reason : 'no_click_proof'", '  return decision.reason')],
-  ['M10 robô passa para a rota (abre a Stripe)', provaCheckout, troca(GATE, "    return clickMark && userActivation ? { action: 'pass', reason: 'bot_clicked' } : { action: 'refuse_bot', reason: botReason }", "    return { action: 'pass', reason: 'bot_clicked' }")],
+  ['M10 marca copiada passa', provaCheckout, troca(GATE, '&& clickMark && userActivation)', '&& (clickMark || userActivation))')],
   ['M11 middleware põe o motivo cru na página', provaCheckout, troca(MW, 'checkoutGateHtml(checkoutGatePageReason(gate))', 'checkoutGateHtml(gate.reason)')],
   ['M12 caixa volta a depender do país', provaCaixa, troca(CAIXA, "  const linhas: CaixaLinha[] = [{ id: 'filme',", "  const linhas: CaixaLinha[] = arguments[0] === false ? [] : [{ id: 'filme',")],
   ['M13 caixa perde a cláusula', provaCaixa, troca(CAIXA, 'Your first film is free${FREE_FILM_COUNTRY_CLAUSE}`', 'Your first film is free`')],

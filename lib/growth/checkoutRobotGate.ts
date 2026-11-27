@@ -13,30 +13,13 @@
 // Robô que segue link (scanner de segurança, pré-visualizador, varredor de LLM com UA de Chrome) cria uma sessão a cada
 // visita — e o rel="nofollow" que o botão já tinha não segura quem não respeita (o /api/ já é Disallow no robots.txt).
 //
-// O PORTÃO (middleware.ts, ANTES da rota — app/api/stripe/checkout/route.ts não muda uma linha; preço, cupom, webhook e
-// cobrança ficam intocados). Só vale para GET/HEAD em /api/stripe/checkout EXATO e SEM cookie de login do Supabase:
-//   · passa  — o pedido traz prova de clique: `Sec-Fetch-User: ?1` (o navegador só manda em navegação ativada por gesto
-//              — clique, inclusive Ctrl/meio-clique e link vindo do ChatGPT/e-mail) OU `kc=1`, que o lançador único
-//              (lib/checkoutTelemetry.ts → useCheckoutLaunch) põe na URL NO CLIQUE (nunca no href que o robô lê);
-//   · passa  — pré-carregamento declarado (Sec-Purpose/Purpose): a rota já responde 204 e grava checkout_prefetch_blocked;
-//   · portão — sem prova de clique: página leve "Continue to secure checkout" (200, noindex, no-store). O botão monta a
-//              URL com kc=1 por JS no clique — não há link na página para o robô seguir. Gente com navegador antigo
-//              (sem Sec-Fetch) paga um clique a mais; nenhuma sessão Stripe é criada sem clique;
-//   · recusa — UA de robô CONHECIDO (affiliateBotReason de lib/affiliateDestinations.ts, o mesmo detector do /a/[code],
-//              KINEO-AFILIADO-DESTINO-1610; UA vazio NÃO entra: proxy corporativo apaga UA) sem as DUAS provas: a mesma
-//              página — quem se enganou de classe ainda passa clicando no botão. (Era 403 até KINEO-GOOGLE-FAXINA-1011;
-//              hoje 200 e o mesmo HTML do humano sem prova, para não haver status por user-agent.)
-// Conta logada (cookie sb-…-auth-token) não passa por nada disto: o caminho de hoje, byte a byte.
-// O portão grava dois eventos pelo sink do navegador (só quando o JS roda): checkout_gate_viewed e
-// checkout_gate_continued — a prova, depois do deploy, de quantas pessoas reais o portão segurou.
-//
-// Módulo PURO (sem Next, sem rede): roda no edge do middleware e no guardião scripts/test-checkout-robo-1510.mjs.
-
-import { affiliateBotReason } from '../affiliateDestinations'
+// GET anônimo direto exige marca do lançador e ativação do navegador. Sinais
+// parciais abrem o mesmo formulário para qualquer visitante. A confirmação
+// nativa usa POST na URL atual, inclusive quando JS ou Fetch Metadata faltam.
 // KINEO-AVULSO-GARANTIA-2810 — "refazemos ou devolvemos" sob o botão de continuar (módulo puro, sem imports: cabe no edge).
 import { FIRST_FILM_GUARANTEE } from './firstFilmGuarantee'
 
-export const CHECKOUT_ROBOT_GATE_VERSION = 'checkout_robot_gate_v1' as const
+export const CHECKOUT_ROBOT_GATE_VERSION = 'checkout_robot_gate_v2' as const
 export const CHECKOUT_GATE_PATH = '/api/stripe/checkout'
 /** Marca de clique: o lançador põe na URL no momento do clique. */
 export const CHECKOUT_CLICK_PARAM = 'kc'
@@ -45,9 +28,8 @@ export const CHECKOUT_GATE_VIEWED_EVENT = 'checkout_gate_viewed'
 export const CHECKOUT_GATE_CONTINUED_EVENT = 'checkout_gate_continued'
 
 export type CheckoutGateDecision =
-  | { action: 'pass'; reason: 'other_path' | 'other_method' | 'signed_in' | 'prefetch' | 'click_mark' | 'user_activation' | 'bot_clicked' }
+  | { action: 'pass'; reason: 'other_path' | 'other_method' | 'signed_in' | 'prefetch' | 'activated_click' }
   | { action: 'gate'; reason: 'no_click_proof' }
-  | { action: 'refuse_bot'; reason: string }
 
 type HeaderReader = { get(name: string): string | null }
 
@@ -56,7 +38,7 @@ export function hasSupabaseAuthCookie(cookieNames: readonly string[]): boolean {
   return cookieNames.some((n) => /^sb-[A-Za-z0-9]+-auth-token(?:\.\d+)?$/.test(n))
 }
 
-function isDeclaredPrefetch(h: HeaderReader): boolean {
+export function isDeclaredPrefetch(h: HeaderReader): boolean {
   const secPurpose = (h.get('sec-purpose') ?? '').toLowerCase()
   if (secPurpose.includes('prefetch') || secPurpose.includes('prerender')) return true
   const purpose = (h.get('purpose') ?? h.get('x-purpose') ?? '').toLowerCase()
@@ -81,13 +63,7 @@ export function decideCheckoutGate(input: {
 
   const clickMark = input.searchParams.get(CHECKOUT_CLICK_PARAM) === CHECKOUT_CLICK_VALUE
   const userActivation = (input.headers.get('sec-fetch-user') ?? '').trim() === '?1'
-  const ua = (input.headers.get('user-agent') ?? '').trim()
-  const botReason = ua ? affiliateBotReason(ua) : null
-  if (botReason) {
-    return clickMark && userActivation ? { action: 'pass', reason: 'bot_clicked' } : { action: 'refuse_bot', reason: botReason }
-  }
-  if (clickMark) return { action: 'pass', reason: 'click_mark' }
-  if (userActivation) return { action: 'pass', reason: 'user_activation' }
+  if (method === 'GET' && clickMark && userActivation) return { action: 'pass', reason: 'activated_click' }
   return { action: 'gate', reason: 'no_click_proof' }
 }
 
@@ -112,8 +88,7 @@ export function withCheckoutClickMark(url: string): string {
 }
 
 /**
- * A página do portão. Não reflete NADA do pedido (sem XSS) e não tem link para o checkout: o botão monta a URL a partir
- * de location no clique. Sem JS não há como seguir — o próprio site exige JS para comprar.
+ * O formulário nativo confirma a seleção na URL atual. Telemetria é opcional.
  */
 export function checkoutGateHtml(reason: string): string {
   const safeReason = reason.replace(/[^a-z0-9_.-]/gi, '').slice(0, 40)
@@ -128,7 +103,10 @@ button[disabled]{opacity:.7;cursor:progress}a{color:#2997ff}
 </style></head><body><main>
 <h1>Continue to secure checkout</h1>
 <p>You’ll finish on Stripe — no account needed. Your account is created after payment.</p>
-<button id="kineo-checkout-continue" type="button">Continue to secure checkout</button>
+<form id="kineo-checkout-form" method="post">
+<input type="hidden" name="checkout_confirm" value="1">
+<button id="kineo-checkout-continue" type="submit">Continue to secure checkout</button>
+</form>
 <p style="margin:14px 0 0;font-size:.85rem">${FIRST_FILM_GUARANTEE.en}</p>
 <p style="margin-top:18px;font-size:.85rem">or <a href="/pricing">see all plans</a></p>
 </main>
@@ -139,11 +117,10 @@ button[disabled]{opacity:.7;cursor:progress}a{color:#2997ff}
   function send(name){try{var p=new URLSearchParams(location.search);fetch('/api/events',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({name:name,session_id:sid(),path:location.pathname,metadata:{version:${JSON.stringify(CHECKOUT_ROBOT_GATE_VERSION)},gate_reason:reason,tier:p.get('tier'),pack:p.get('pack'),billing:p.get('billing'),intent_campaign:p.get('intent_campaign')}})}).catch(function(){})}catch(e){}}
   send(${JSON.stringify(CHECKOUT_GATE_VIEWED_EVENT)});
   var b=document.getElementById('kineo-checkout-continue');
-  b.addEventListener('click',function(){
+  document.getElementById('kineo-checkout-form').addEventListener('submit',function(e){
+    if(b.disabled){e.preventDefault();return}
     b.disabled=true;b.textContent='Opening secure checkout…';
     send(${JSON.stringify(CHECKOUT_GATE_CONTINUED_EVENT)});
-    var q=location.search?location.search+'&':'?';
-    location.href=location.pathname+q+${JSON.stringify(`${CHECKOUT_CLICK_PARAM}=${CHECKOUT_CLICK_VALUE}`)};
   });
 })();
 </script></body></html>`
@@ -157,12 +134,7 @@ export const CHECKOUT_GATE_HEADERS: Readonly<Record<string, string>> = {
   'x-kineo-checkout-gate': CHECKOUT_ROBOT_GATE_VERSION,
 }
 
-// KINEO-GOOGLE-FAXINA-1011 [auditoria de cloaking 10/11, achado 7] — o robô conhecido recebia 403 e o navegador sem
-// prova de clique recebia 200 com a MESMA página: era a única diferença de status por user-agent no site. Agora os dois
-// recebem 200 e o MESMO HTML (a página não carrega o nome do robô). A proteção da Stripe NÃO muda: a decisão continua
-// 'refuse_bot' — robô conhecido só passa com as DUAS provas de clique (kc=1 E Sec-Fetch-User ?1), e esta página não
-// cria sessão de pagamento (o botão só navega com kc=1 por JS no clique). A classe do visitante segue medida pelo
-// /api/events (is_bot, lib/requestIdentity.ts), não pela página.
+// Status e HTML dependem somente da decisão de interação.
 export function checkoutGateStatus(_decision: CheckoutGateDecision): number {
   return 200
 }
