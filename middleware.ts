@@ -108,6 +108,17 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     return NextResponse.redirect(destination, 307)
   }
 
+  if (request.nextUrl.pathname === '/start' || request.nextUrl.pathname === '/ai-shorts/2-clicks') {
+    const destination = request.nextUrl.clone()
+    if (destination.pathname === '/start') {
+      destination.pathname = '/signup'
+      if (!destination.searchParams.has('utm_source')) destination.searchParams.set('utm_source', 'start')
+    } else {
+      destination.pathname = '/create/film'
+    }
+    return NextResponse.redirect(destination, 308)
+  }
+
   const citationPreviewPath = citationFormatPreviewPath(request.nextUrl.pathname)
   if (citationPreviewPath) {
     const previewUrl = request.nextUrl.clone()

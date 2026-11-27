@@ -74,6 +74,13 @@ export async function updateSession(request: NextRequest) {
 
   // /pricing is public — anyone can browse plans.
   // Auth is enforced at the action level (checkout requires sign-in).
+  if (!user && pathname === '/my-videos') {
+    const login = request.nextUrl.clone()
+    login.pathname = '/login'
+    login.searchParams.set('redirect', pathname + request.nextUrl.search)
+    return NextResponse.redirect(login)
+  }
+
   const protectedPaths = ['/history', '/library']
   const isProtected = protectedPaths.some((p) => pathname.startsWith(p))
 

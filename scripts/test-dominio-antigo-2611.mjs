@@ -7,7 +7,7 @@
 //   D. webhook do Stripe e /api/youtube/* fora da regra (V5);
 //   E. V2 no MIDDLEWARE REAL (dublês só do que não é desta regra): cookie sb-* velho não chega ao app, a resposta o apaga, o updateSession não roda;
 //      same-origin, cross-site, Safari sem Sec-Fetch-*, AdsBot e Googlebot recebem a MESMA reescrita; a rota interna pedida direto dá 404;
-//   F. V6: o redirect /start → /signup do next.config pula os três hosts antigos;
+//   F. V6: /start é resolvido depois da regra dos três hosts antigos;
 //   G. a página de entrada: o mesmo HTML para todo pedido com a mesma query; botões ABSOLUTOS para www.usekineo.com com a query de chegada;
 //      sem form, script, meta refresh, iframe; canonical em www; diz que o ShortsForgeAI agora é Kineo; capas que existem na public;
 //   H. mutantes (só AssertionError conta).
@@ -122,10 +122,15 @@ async function suite(change) {
   assert.ok(wwwDireta.tipo === 'corpo' && wwwDireta.status === 404, 'E www.usekineo.com: a rota interna dá 404')
   assert.ok(!/sec-fetch|user-agent|userAgent/i.test(mw.slice(mw.indexOf('// KINEO-DOMINIO-ANTIGO-2611 — nos hosts antigos'), mw.indexOf('return NextResponse.redirect(canonicalUrl, 308)')).replace(/^\s*\/\/.*$/gm, '')), 'E o bloco do middleware não lê Sec-Fetch nem user-agent')
 
-  // F. V6: o redirect do /start pula os três hosts antigos
-  const linhaStart = cfg.split('\n').find((l) => l.includes("source: '/start'")) ?? ''
-  for (const h of HOSTS) assert.ok(linhaStart.includes(`{ type: 'host', value: '${h}' }`) && linhaStart.includes('missing:'), `F o /start do next.config não age em ${h}`)
-  assert.ok(linhaStart.includes("destination: '/signup?utm_source=start'"), 'F em www o /start segue como hoje')
+  // Config redirects run before middleware. Legacy /start must reach the host rule.
+  assert.ok(!cfg.includes("source: '/start'"), 'F /start chega ao middleware')
+  for (const suffix of ['', '?utm_source=ad&gclid=abc']) {
+    const res = await M.middleware(pedido('https://www.usekineo.com/start' + suffix), ev)
+    const target = new URL(res.para)
+    assert.equal(res.status, 308)
+    assert.equal(target.pathname, '/signup')
+    assert.equal(target.search, suffix || '?utm_source=start')
+  }
 
   // G. a página de entrada
   const P = createOfflineLoader({ source: (rel, t) => muda(rel, t) })('@/' + PAG)
@@ -165,8 +170,8 @@ const MUT = [
   ['a rota interna abre direto', MW, "  if (request.nextUrl.pathname === ROTA_DA_ENTRADA_2611) return new NextResponse(null, { status: 404 })\n", ''],
   ['a reescrita perde a query', MW, "    const entradaUrl = request.nextUrl.clone()\n", "    const entradaUrl = request.nextUrl.clone()\n    entradaUrl.search = ''\n"],
   ['o middleware tira a exceção do webhook', MW, "const LEGACY_HOST_DIRECT_PATHS = new Set(['/api/stripe/webhook'])", 'const LEGACY_HOST_DIRECT_PATHS = new Set<string>([])'],
-  ['V6 volta: /start pula para /signup no host antigo', CFG, ", missing: [{ type: 'host', value: 'shortsforgeai.com' }, { type: 'host', value: 'www.shortsforgeai.com' }, { type: 'host', value: 'shortsforgeai.vercel.app' }]", ''],
-  ['V6 esquece o vercel.app', CFG, ", { type: 'host', value: 'shortsforgeai.vercel.app' }]", ']'],
+  ['V6 volta: /start pula o middleware', CFG, "      { source: '/signup.html',", "      { source: '/start', destination: '/signup', permanent: true },\n      { source: '/signup.html',"],
+  ['V6 esquece o /start no vercel.app', MW, '  const dominioAntigo2611 =', "  if (hostname === 'shortsforgeai.vercel.app' && request.nextUrl.pathname === '/start') return NextResponse.redirect(new URL('/signup', request.url), 308)\n  const dominioAntigo2611 ="],
   ['botão relativo na entrada', PAG, '<a class="botao" href="${link(\'/login\')}">Log in</a>', '<a class="botao" href="/login">Log in</a>'],
   ['a entrada navega sozinha', PAG, '<title>ShortsForgeAI is now Kineo</title>', '<title>ShortsForgeAI is now Kineo</title>\n<meta http-equiv="refresh" content="0;url=https://www.usekineo.com/">'],
   ['a entrada perde a query', PAG, "  new URLSearchParams(busca).forEach((valor, chave) => url.searchParams.append(chave, valor))\n", ''],
@@ -180,4 +185,4 @@ for (const [nome, ...m] of MUT) {
   await assert.rejects(suite(m), (e) => e instanceof assert.AssertionError, 'SOBREVIVEU: ' + nome)
   mortos++
 }
-console.log(`PASS KINEO-DOMINIO-ANTIGO-2611: nos 3 hosts antigos as 7 URLs finais da conta = a MESMA página de entrada (só host, caminho e método; 6 UAs × 5 Sec-Fetch-Site iguais), com botões absolutos para www e a query de chegada; o resto = 308 (inclusive x.css, x.mp4, /a/X.js); webhook e youtube fora; sem sessão no host antigo (sb-* fora e apagado, sem updateSession); /start do next.config pula os hosts antigos; rota interna = 404 direto; ${mortos}/${MUT.length} mutantes mortos (só AssertionError).`)
+console.log(`PASS KINEO-DOMINIO-ANTIGO-2611: nos 3 hosts antigos as 7 URLs finais da conta = a MESMA página de entrada (só host, caminho e método; 6 UAs × 5 Sec-Fetch-Site iguais), com botões absolutos para www e a query de chegada; o resto = 308 (inclusive x.css, x.mp4, /a/X.js); webhook e youtube fora; sem sessão no host antigo (sb-* fora e apagado, sem updateSession); /start preserva a origem no canônico e a página de migração nos hosts antigos; rota interna = 404 direto; ${mortos}/${MUT.length} mutantes mortos (só AssertionError).`)

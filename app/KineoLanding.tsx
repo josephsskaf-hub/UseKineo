@@ -1163,7 +1163,7 @@ export default function KineoLanding({
       )}
 
       <section id="how">
-        <div className="wrap">
+        <div id="how-it-works" className="wrap">
           <div className="sec-h"><span className="sec-eyebrow"><UiLabel>How it works</UiLabel></span><h2><UiLabel>From idea to posted Short in 3 steps.</UiLabel></h2><p><UiLabel>No filming, no editing, no timeline. Type once — Kineo does the rest.</UiLabel></p></div>
           <div className="steps">
             <div className="step"><div className="n"><UiLabel>Step 1</UiLabel></div><div className="sv sv1"><span><UiLabel>&ldquo;the island too dangerous to visit&rdquo;</UiLabel></span></div><h3><UiLabel>Type a topic</UiLabel></h3><p><UiLabel>One line — &ldquo;the island too dangerous to visit&rdquo; — or paste your own script. Pick a niche and go.</UiLabel></p></div>

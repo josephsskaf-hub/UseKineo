@@ -74,13 +74,14 @@ footer a{color:var(--accent);text-decoration:none}
 <h1>ShortsForgeAI is now Kineo.</h1>
 <p class="lead">On June 30, 2026, ShortsForgeAI was renamed <strong>Kineo</strong>. It is the same product from the same team, and it now lives at <strong>usekineo.com</strong>.</p>
 <p class="botoes">
+<a class="botao" href="${link('/create/film')}">Create a film</a>
 <a class="botao principal" href="${link('/signup')}">Create an account</a>
 <a class="botao" href="${link('/login')}">Log in</a>
 <a class="botao" href="${link('/pricing')}">See plans</a>
 <a class="botao" href="${link('/')}">Go to usekineo.com</a>
 </p>
 <div class="colunas">
-<section>
+<section id="how-it-works">
 <h2>What Kineo does</h2>
 <ul>
 <li>${escapa(PRODUCT.oneLiner)}</li>
@@ -93,9 +94,10 @@ footer a{color:var(--accent);text-decoration:none}
 <section>
 <h2>Made with Kineo</h2>
 <div class="capas">${capas}</div>
+<p><a href="${link('/made-with-kineo')}">Watch sample films</a></p>
 </section>
 </div>
-<div class="conta"><p><strong>Already had a ShortsForgeAI account?</strong> Your account and plan are at usekineo.com.</p></div>
+<div class="conta"><p><strong>Already had a ShortsForgeAI account?</strong> Your account and plan are at usekineo.com. <a href="${link('/my-videos')}">Open your video library</a>.</p></div>
 <footer>Kineo · <a href="${link('/')}">usekineo.com</a></footer>
 </main>
 </body>
