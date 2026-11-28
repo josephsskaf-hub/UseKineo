@@ -15,7 +15,7 @@ import { trackClosedEvent } from '@/lib/analytics'
 import { guardarRascunhoDoDesenho } from '@/lib/ads/rascunhoDoVisitante'
 import { CARTOON_IDEA_MAX_CHARS, CREATE_COPY, CREATE_EVENTS, cartoonDraft, continueBlocker } from '@/lib/create/tabs'
 
-export default function AbaComChegada({ tab, showRecreate, showClip = false, destino }: { tab: 'ads' | 'cartoon'; showRecreate: boolean; showClip?: boolean; destino: string }) { // KINEO-CLIP-NA-MOLDURA-1011 — + showClip
+export default function AbaComChegada({ tab, actor, showRecreate, showClip = false, destino }: { tab: 'ads' | 'cartoon'; actor?: string; showRecreate: boolean; showClip?: boolean; destino: string }) { // KINEO-CLIP-NA-MOLDURA-1011 — + showClip
   const [idea, setIdea] = useState('')
   const copy = CREATE_COPY[tab]
   const hasInput = copy.placeholder !== null
@@ -27,7 +27,7 @@ export default function AbaComChegada({ tab, showRecreate, showClip = false, des
   function go() {
     if (!ready) return
     void trackClosedEvent(CREATE_EVENTS.continueClicked, { tab, has_text: idea.trim().length > 0 })
-    if (tab === 'cartoon') guardarRascunhoDoDesenho({ ...cartoonDraft(idea), ...voiceModeFields('narrator') })
+    if (tab === 'cartoon') guardarRascunhoDoDesenho({ ...cartoonDraft(idea), ...voiceModeFields('narrator') }, actor)
     window.location.assign(destino)
   }
   const painel = <>
@@ -54,5 +54,5 @@ export default function AbaComChegada({ tab, showRecreate, showClip = false, des
       </div>
     </section>
   </>
-  return <CreateShell tab={tab} showRecreate={showRecreate} showClip={showClip} painel={painel} aoComprar={tab === 'cartoon' ? () => guardarRascunhoDoDesenho({ ...cartoonDraft(idea), ...voiceModeFields('narrator') }) : undefined} aoEscolher={hasInput ? (ideia: string) => setIdea(ideia.slice(0, CARTOON_IDEA_MAX_CHARS)) : undefined} />
+  return <CreateShell tab={tab} actor={actor} showRecreate={showRecreate} showClip={showClip} painel={painel} aoComprar={tab === 'cartoon' ? () => guardarRascunhoDoDesenho({ ...cartoonDraft(idea), ...voiceModeFields('narrator') }, actor) : undefined} aoEscolher={hasInput ? (ideia: string) => setIdea(ideia.slice(0, CARTOON_IDEA_MAX_CHARS)) : undefined} />
 }

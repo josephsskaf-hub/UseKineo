@@ -14,7 +14,12 @@ export type AccountMenuScope = {
   seen: Set<string>
 }
 
-const Scope = createContext<{ scope: AccountMenuScope; enabled: boolean } | null>(null)
+const Scope = createContext<{ scope: AccountMenuScope; enabled: boolean; actor: string | null | undefined } | null>(null)
+
+/** Undefined until the browser session is known. Null is a confirmed visitor. */
+export function useAccountActor() {
+  return useContext(Scope)?.actor
+}
 
 export function useAccountMenuScope() {
   const context = useContext(Scope)
@@ -27,7 +32,7 @@ export function useAccountCreditsScope() {
 
 export function AccountMenuScopeProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
-  const [actor, setActor] = useState<string | null>(null)
+  const [actor, setActor] = useState<string | null>()
   const [accountVersion, setAccountVersion] = useState(0)
   const [confirmedActor, setConfirmedActor] = useState<string | null>(null)
   const scope = useMemo<AccountMenuScope>(() => ({ seen: new Set() }), [pathname, accountVersion])
@@ -58,8 +63,8 @@ export function AccountMenuScopeProvider({ children }: { children: ReactNode }) 
     return () => controller.abort()
   }, [actor])
 
-  const enabled = ACCOUNT_MENU_RELEASE === 'public' || (ACCOUNT_MENU_RELEASE === 'internal' && actor !== null && confirmedActor === actor)
-  return <Scope.Provider value={{ scope, enabled }}>{children}</Scope.Provider>
+  const enabled = ACCOUNT_MENU_RELEASE === 'public' || (ACCOUNT_MENU_RELEASE === 'internal' && typeof actor === 'string' && confirmedActor === actor)
+  return <Scope.Provider value={{ scope, enabled, actor }}>{children}</Scope.Provider>
 }
 
 /** The badge and its open panel can independently consume the same read. */

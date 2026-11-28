@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import PricingClient from './PricingClient'
+import CartoonPricingReturn from '@/components/kidsCartoon/CartoonPricingReturn'
+import { validFilmDraftId } from '@/lib/create/publicEditor'
 import { pricingBillingHandoff } from '@/lib/growth/pricingPlanChoiceAttribution'
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
@@ -69,5 +71,6 @@ export default function PricingPage({ searchParams = {} }: {
   // KINEO-REGIAO-PAGA-1011 — vindo da prévia grátis (?from=scene_preview) e com o interruptor não-'off': a faixa com as cenas
   // dela e o Starter em destaque ANTES da tabela. Interruptor 'off' ou outro `from`: exatamente o retorno de sempre.
   if (regiaoPagaStripMount(searchParams.from)) return <><PreviewPricingStrip /><PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} /></>
+  if (searchParams.from === 'cartoon' && validFilmDraftId(searchParams.draft)) return <><CartoonPricingReturn reference={searchParams.draft} /><PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} /></>
   return <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
 }

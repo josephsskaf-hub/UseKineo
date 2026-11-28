@@ -59,6 +59,7 @@ export default function SubscriberUpgradeNudge({
   onDone = null,
   onShown = null,
   onChoice = null,
+  plansHref = SUBSCRIBER_UPGRADE_PLANS_HREF,
   idea = null,
 }: {
   /** Onde a parede mora, para a telemetria: 'generate_upgrade_modal' | 'studio_clip_402' … */
@@ -73,6 +74,7 @@ export default function SubscriberUpgradeNudge({
   onShown?: ((info: { kind: 'switch' | 'topup_only' | 'recarga'; from: string | null; to: string | null; topup: boolean }) => void) | null
   /** KINEO-RECARGA-PAGANTE-0111 — avisa quem montou o clique (switch | topup | plans | recarga), antes da confirmação. */
   onChoice?: ((choice: 'switch' | 'topup' | 'plans' | 'recarga' | 'recarga_more') => void) | null
+  plansHref?: string
   /** KINEO-RECARGA-ASSINANTE-1111 — a ideia que a tela tem na caixa: volta na URL (?prompt=) depois de pagar a recarga. */
   idea?: string | null
 }) {
@@ -305,7 +307,7 @@ export default function SubscriberUpgradeNudge({
           )}
           {offer.kind === 'switch' && (
             <a
-              href={SUBSCRIBER_UPGRADE_PLANS_HREF}
+              href={plansHref}
               data-kineo="subscriber-upgrade-plans"
               onClick={() => track('plans')}
               style={{ display: 'inline-block', marginTop: 8, color: c.link, fontSize: '0.76rem', fontWeight: 700, textDecoration: 'none' }}

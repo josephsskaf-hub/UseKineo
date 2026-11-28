@@ -21,5 +21,5 @@ export default async function KidsCartoonPage({ searchParams }: { searchParams?:
   if (!user && KIDS_CARTOON_LIVE && desenhoAbreSemConta(searchParams?.utm_source)) return <KidsCartoonTemplate visitante ideiaInicial={watchExampleIdea(searchParams?.example, 'cartoon')} />
   if (!user) redirect(`/login?redirect=${encodeURIComponent(KIDS_CARTOON_TEMPLATE_PATH)}`)
   if (!kidsCartoonOn(KIDS_CARTOON_LIVE, isInternalEmail(user.email))) notFound()
-  return <KidsCartoonTemplate ideiaInicial={watchExampleIdea(searchParams?.example, 'cartoon')} episodios={<KidsVendaPanel />} /> // KINEO-KIDS-VENDA-2010 · KINEO-CARTOON-TELA-0411
+  return <KidsCartoonTemplate accountId={user.id} ideiaInicial={watchExampleIdea(searchParams?.example, 'cartoon')} episodios={<KidsVendaPanel />} /> // KINEO-KIDS-VENDA-2010 · KINEO-CARTOON-TELA-0411
 }

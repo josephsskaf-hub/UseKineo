@@ -2,7 +2,7 @@ import { publicEditorSignup } from '@/lib/analytics'
 // Keep the file in this tab through signup. A return URL contains only its random reference.
 type Surface = 'clip' | 'ads' | 'cartoon' | 'image'
 const ttl = 2 * 60 * 60 * 1000
-type Stored = { surface: Surface; at: number; fields: Record<string, string>; photos: File[] }
+type Stored = { surface: Surface; at: number; fields: Record<string, string>; photos: File[]; cartoonOwner?: string | null }
 async function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open('kineo-visitor-editor', 1)
@@ -25,7 +25,7 @@ export async function saveMediaDraft(surface: Surface, fields: Stored['fields'],
         if (Date.now() - cursor.value.at >= ttl) cursor.delete()
         cursor.continue()
       }
-      store.put({ surface, at: Date.now(), fields, photos } satisfies Stored, ref)
+      store.put({ surface, at: Date.now(), fields, photos, ...(surface === 'cartoon' ? { cartoonOwner: null } : {}) } satisfies Stored, ref)
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
     })
@@ -36,17 +36,28 @@ export async function saveMediaDraft(surface: Surface, fields: Stored['fields'],
     return publicEditorSignup('/create/' + surface, query)
   } finally { db.close() }
 }
-export async function readMediaDraft(surface: Surface): Promise<Stored | null> {
+export async function readMediaDraft(surface: Surface, cartoonOwner?: string): Promise<Stored | null> {
   const ref = new URLSearchParams(window.location.search).get('draft')
-  if (!ref || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ref)) return null
+  if (!ref || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ref) || (surface === 'cartoon' && !cartoonOwner)) return null
   const db = await database()
   try {
     return await new Promise((resolve, reject) => {
-      const get = db.transaction('drafts').objectStore('drafts').get(ref)
-      get.onerror = () => reject(get.error)
+      const tx = db.transaction('drafts', surface === 'cartoon' ? 'readwrite' : 'readonly')
+      const store = tx.objectStore('drafts')
+      const get = store.get(ref)
+      let result: Stored | null = null
+      tx.onabort = () => reject(tx.error)
+      tx.oncomplete = () => resolve(result)
       get.onsuccess = () => {
         const d: Stored | undefined = get.result
-        resolve(d?.surface === surface && Date.now() - d.at < ttl ? d : null)
+        if (d?.surface !== surface || !(Date.now() - d.at < ttl)) return
+        if (surface === 'cartoon' && d.cartoonOwner !== cartoonOwner) {
+          // Claim the explicit signup transfer in the same transaction as the read.
+          // An older record with unknown ownership cannot be claimed safely.
+          if (d.cartoonOwner !== null) return
+          store.put({ ...d, cartoonOwner }, ref)
+        }
+        result = d
       }
     })
   } finally { db.close() }

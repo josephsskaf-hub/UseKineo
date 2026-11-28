@@ -109,7 +109,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       const campaign = searchParams.intent_campaign === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(searchParams.intent_campaign)
       return <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} /></>
     }
-    if (params.tab === 'cartoon') return <><StudioIdeaArrival /><CreateMolduraTopo active="cartoon" signedIn={loggedIn} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} /><KidsCartoonTemplate visitante={!loggedIn} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>
+    if (params.tab === 'cartoon') return <><StudioIdeaArrival /><CreateMolduraTopo active="cartoon" signedIn={loggedIn} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} /><KidsCartoonTemplate key={JSON.stringify([user?.id, searchParams.draft, searchParams.example])} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>
     if (params.tab === 'ads' && !user && !searchParams.formato) return <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>
   }
   if (decision.kind === 'signup') redirect(decision.href)
@@ -126,6 +126,6 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
   if (filmNaMoldura(params.tab, user?.email) && caixaNovaVisivel(user?.email)) return <><StudioIdeaArrival /><StudioNaMoldura caixaNova showFilmStyle={showFilmStyle} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>
   if (filmNaMoldura(params.tab, user?.email)) return <><StudioIdeaArrival /><StudioNaMoldura showFilmStyle={showFilmStyle} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>
   const destino = params.tab === 'ads' || params.tab === 'cartoon' ? destinoDaChegada(params.tab, query) : null // KINEO-ENTRADAS-CARTOES-1011
-  if (destino && (params.tab === 'ads' || params.tab === 'cartoon')) return <><StudioIdeaArrival /><AbaComChegada tab={params.tab} showRecreate={decision.showRecreate} showClip={showClip} destino={destino} /></> // KINEO-ENTRADAS-VISITANTE-1111 — a conta nova chega com ?signup=1 (callback): a conversão e a origem do cadastro contam aqui, como no Film
-  return <CreateShell tab={params.tab as CreateTab} signedIn showRecreate={decision.showRecreate} showClip={showClip} />
+  if (destino && (params.tab === 'ads' || params.tab === 'cartoon')) return <><StudioIdeaArrival /><AbaComChegada tab={params.tab} actor={user?.id} showRecreate={decision.showRecreate} showClip={showClip} destino={destino} /></> // KINEO-ENTRADAS-VISITANTE-1111 — a conta nova chega com ?signup=1 (callback): a conversão e a origem do cadastro contam aqui, como no Film
+  return <CreateShell tab={params.tab as CreateTab} actor={user?.id} signedIn showRecreate={decision.showRecreate} showClip={showClip} />
 }

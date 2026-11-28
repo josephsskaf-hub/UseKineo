@@ -26,7 +26,7 @@ export function continueHref(tab: CreateTab, idea: string, signedIn: boolean): s
 
 // KINEO-STUDIO-NA-MOLDURA-1011 — `painel` (opcional) troca SÓ os passos do painel pelos do Studio real (StudioSimples); `aoEscolher` recebe a
 // ideia do exemplo. Sem eles, o HTML é byte a byte o de antes (scripts/test-studio-na-moldura-1011.mjs).
-export default function CreateShell({ tab, signedIn = true, showRecreate = true, showClip = false, painel, aoEscolher, aoComprar }: { tab: CreateTab; signedIn?: boolean; showRecreate?: boolean; /** KINEO-CLIP-NA-MOLDURA-1011 */ showClip?: boolean; painel?: ReactNode; aoEscolher?: (ideia: string) => void; aoComprar?: () => void }) {
+export default function CreateShell({ tab, actor, signedIn = true, showRecreate = true, showClip = false, painel, aoEscolher, aoComprar }: { tab: CreateTab; actor?: string; signedIn?: boolean; showRecreate?: boolean; /** KINEO-CLIP-NA-MOLDURA-1011 */ showClip?: boolean; painel?: ReactNode; aoEscolher?: (ideia: string) => void; aoComprar?: () => void }) {
   const cartoonVoice = tab === 'cartoon' ? voiceModeFields('narrator') : {}
   const copy = CREATE_COPY[tab]
   const examples = CREATE_EXAMPLES[tab]
@@ -48,7 +48,7 @@ export default function CreateShell({ tab, signedIn = true, showRecreate = true,
   function go() {
     if (!ready) return
     void trackClosedEvent(CREATE_EVENTS.continueClicked, { tab, has_text: idea.trim().length > 0 })
-    if (tab === 'cartoon') guardarRascunhoDoDesenho({ ...cartoonDraft(idea), ...cartoonVoice })
+    if (tab === 'cartoon') guardarRascunhoDoDesenho({ ...cartoonDraft(idea), ...cartoonVoice }, actor)
     window.location.assign(continueHref(tab, idea, signedIn))
   }
 
@@ -102,7 +102,7 @@ export default function CreateShell({ tab, signedIn = true, showRecreate = true,
     </div>
     {tab === 'cartoon' ? <CartoonPurchaseDock onPlans={() => {
       if (aoComprar) aoComprar()
-      else if (!painel) guardarRascunhoDoDesenho({ ...cartoonDraft(idea), ...cartoonVoice })
+      else if (!painel) guardarRascunhoDoDesenho({ ...cartoonDraft(idea), ...cartoonVoice }, actor)
     }} /> : null}
   </main>
 }

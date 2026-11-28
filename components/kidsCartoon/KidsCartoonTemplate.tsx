@@ -15,7 +15,9 @@
 // "Captions on the video" (ligado por padrão) viaja no corpo do filme como kids_captions:false quando desligado.
 // KINEO-CARTOON-TELA-0411 [fundador 05/11] — o layout da tela nova de anúncios: cabeçalho igual, formulário à esquerda, personagem à direita (celular: formulário primeiro), um botão principal, opcionais em "More options", preço só na linha do botão final. Pedidos, endpoints e retomada do filme não mudaram.
 import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
-import { cadastroComVolta } from '@/lib/growth/visitanteEscreveAntes' // KINEO-CARDS-ANTES-DO-LOGIN-0411
+import { useAccountActor } from '@/components/AccountMenuScope'
+import { validFilmDraftId } from '@/lib/create/publicEditor'
+import { forgetGuestCartoon, readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import { guardarRascunhoDoDesenho, lerRascunhoDoDesenho } from '@/lib/ads/rascunhoDoVisitante' // KINEO-CARDS-ANTES-DO-LOGIN-0411
@@ -145,7 +147,15 @@ export const KIDS_TEMPLATE_CSS = `
 .kkc-video{max-width:300px;margin:0 auto}.kkc-edit{min-height:280px!important}.kkc-ghost{width:100%;justify-content:center}}
 `
 
-export default function KidsCartoonTemplate({ visitante = false, episodios = null, ideiaInicial = '' }: { /* KINEO-CARDS-ANTES-DO-LOGIN-0411 */ visitante?: boolean; ideiaInicial?: string; /* KINEO-CARTOON-TELA-0411 — os episódios de quem já tem pedido, entre o cabeçalho e o formulário */ episodios?: ReactNode }) {
+type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null }
+export default function KidsCartoonTemplate(props: EditorProps) {
+  const actor = useAccountActor()
+  const expected = props.accountId ?? null
+  if (actor !== undefined && actor !== expected) return <a href="/create/cartoon">Reopen Cartoon</a>
+  return <CartoonEditor key={expected ?? 'guest'} {...props} actor={actor} />
+}
+
+function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', actor }: EditorProps & { actor: string | null | undefined }) {
   const ui = useInterfaceLanguage()
   const t = kidsTemplateCopy(ui)
   const tela = kidsTelaCopy(ui) // KINEO-CARTOON-TELA-0411
@@ -192,26 +202,48 @@ export default function KidsCartoonTemplate({ visitante = false, episodios = nul
       .catch(() => { /* sem saldo lido: a linha mostra só o preço; o servidor é a guarda final */ })
   }
 
+  const [reference, setReference] = useState('')
+  const [restored, setRestored] = useState(false)
+  useEffect(() => {
+    if (actor === undefined) return
+    let active = true
+    const query = new URLSearchParams(window.location.search)
+    const requested = query.get('volta') === '1' ? query.get('draft') : null
+    const ref = validFilmDraftId(requested) ? requested : crypto.randomUUID()
+    setReference(ref)
+    function applyDraft(r: NonNullable<ReturnType<typeof lerRascunhoDoDesenho>>) {
+      if (KIDS_CHARACTERS.some((c) => c.id === r.character)) setCharacter(r.character as KidsCharacterId)
+      if (typeof r.captions === 'boolean') setCaptions(r.captions)
+      if (typeof r.idea === 'string') setIdea(r.idea)
+      if (isKidsCartoonLanguage(r.language)) setLanguage(r.language)
+      if (KIDS_IDEAS.some((i) => i.id === r.ideaId)) setIdeaId(r.ideaId as KidsIdeaId) // KINEO-CARTOON-SO-PLANO-0411
+      if ((KIDS_CARTOON_DURATIONS as readonly unknown[]).includes(r.duration)) setDuration(r.duration as KidsCartoonDuration) // KINEO-CARTOON-SO-PLANO-0411
+    }
+    async function restore() {
+      if (validFilmDraftId(requested)) {
+        const latest = readCartoonReturn(requested, actor)
+        if (latest) {
+          applyDraft(latest)
+          setScript(latest.script); setCaption(latest.caption); setStage(latest.stage)
+        } else if (actor) {
+          const saved = await readMediaDraft('cartoon', actor)
+          if (!active) return
+          if (saved) applyDraft({ ...saved.fields, duration: Number(saved.fields.duration), captions: saved.fields.captions === 'true' })
+          else setError('This draft is unavailable or has expired.')
+        }
+      } else if (actor) {
+        const previous = lerRascunhoDoDesenho(actor)
+        if (previous) applyDraft(previous)
+      }
+    }
+    void restore().catch(() => { if (active) setError('Could not restore your cartoon draft.') })
+      .finally(() => { if (active) setRestored(true) })
+    return () => { active = false }
+  }, [actor])
+
   useEffect(() => {
     alive.current = true
     readBalance()
-    if (!visitante) { // KINEO-CARDS-ANTES-DO-LOGIN-0411 — as escolhas de antes do login
-      function applyDraft(r: NonNullable<ReturnType<typeof lerRascunhoDoDesenho>>) {
-        if (KIDS_CHARACTERS.some((c) => c.id === r.character)) setCharacter(r.character as KidsCharacterId)
-        if (typeof r.captions === 'boolean') setCaptions(r.captions)
-        if (typeof r.idea === 'string') setIdea(r.idea)
-        if (isKidsCartoonLanguage(r.language)) setLanguage(r.language)
-        if (KIDS_IDEAS.some((i) => i.id === r.ideaId)) setIdeaId(r.ideaId as KidsIdeaId) // KINEO-CARTOON-SO-PLANO-0411
-        if ((KIDS_CARTOON_DURATIONS as readonly unknown[]).includes(r.duration)) setDuration(r.duration as KidsCartoonDuration) // KINEO-CARTOON-SO-PLANO-0411
-      }
-      if (window.location?.pathname === '/create/cartoon' && new URLSearchParams(window.location.search).has('draft')) {
-        void readMediaDraft('cartoon').then(saved => {
-          if (!alive.current) return
-          if (saved) applyDraft({ ...saved.fields, duration: Number(saved.fields.duration), captions: saved.fields.captions === 'true' })
-          else setError('This draft is unavailable or has expired.')
-        }).catch(() => { if (alive.current) setError('Could not restore your cartoon draft.') })
-      } else { const r = lerRascunhoDoDesenho(); if (r) applyDraft(r) }
-    }
     if (!visitante) fetch('/api/kids-venda/status', { cache: 'no-store', credentials: 'same-origin' }).then((x) => (x.ok ? x.json() : null)).then((d: { cartoon_plan?: unknown; free_film?: unknown } | null) => { if (alive.current && d?.cartoon_plan === false) setSemPlano(true); if (alive.current && d?.free_film === true) setFilmeGratis(true) /* KINEO-CELULAR-FLUXO-0611 */ }).catch(() => { /* sem leitura: a rota decide no clique */ }) // KINEO-CARTOON-SO-PLANO-0411
     const onCredits = () => readBalance()
     window.addEventListener('creditsChanged', onCredits)
@@ -248,22 +280,34 @@ export default function KidsCartoonTemplate({ visitante = false, episodios = nul
   }
 
   /** KINEO-CARTOON-SO-PLANO-0411 — sem plano: nada começa; guarda o que a pessoa escolheu e vai aos planos. */
+  const canReturn = restored && reference && (idea.trim() || ideaId || script) && !busy
+  const plansHref = canReturn ? KIDS_PLANS_PATH + '?from=cartoon&draft=' + reference : KIDS_PLANS_PATH
+  function keepForPlans() {
+    if (!canReturn) return
+    const inReview = stage === 'review' || (stage === 'failed' && Boolean(script))
+    const saved = saveCartoonReturn(reference, actor, { character, idea, ideaId, language, duration, captions,
+      stage: inReview ? 'review' : 'idle', script: inReview ? script : '', caption: inReview ? caption : '' })
+    if (saved && window.location.pathname === '/create/cartoon') {
+      const back = new URL(window.location.href)
+      back.searchParams.set('draft', reference)
+      back.searchParams.set('volta', '1')
+      window.history.replaceState(window.history.state, '', back)
+    }
+  }
   function irAosPlanos() {
-    guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') })
+    keepForPlans()
     void trackEvent('kids_cartoon_plans_clicked', { credits: cost, balance, duration, surface: 'form' })
-    window.location.assign(KIDS_PLANS_PATH)
+    window.location.assign(plansHref)
   }
 
   async function write(dur: KidsCartoonDuration = duration) {
-    if (visitante) { // KINEO-CARDS-ANTES-DO-LOGIN-0411 — a primeira ação que precisa de conta: guarda as escolhas e volta à mesma tela depois do login
-      if (window.location?.pathname === '/create/cartoon') {
-        try { window.location.assign(await saveMediaDraft('cartoon', { character, idea, ideaId: ideaId ?? '', language, duration: String(dur), captions: String(captions) }, [])) }
-        catch { setError('Could not keep your draft. Allow browser storage and try again.') }
-        return
+    if (visitante) {
+      try {
+        const signup = await saveMediaDraft('cartoon', { character, idea, ideaId: ideaId ?? '', language, duration: String(dur), captions: String(captions) }, [])
+        forgetGuestCartoon(reference)
+        window.location.assign(signup)
       }
-      guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration: dur, captions, ...voiceModeFields('narrator') })
-      void trackEvent('visitor_login_asked', { surface: 'kids_cartoon', action: 'write' })
-      window.location.assign(cadastroComVolta(`${window.location.pathname}${window.location.search}`))
+      catch { setError('Could not keep your draft. Allow browser storage and try again.') }
       return
     }
     const canRestoreReview = Boolean(script) && (stage !== 'idle' || !filmVoiceEnabled())
@@ -312,7 +356,7 @@ export default function KidsCartoonTemplate({ visitante = false, episodios = nul
     try {
       const { res, data } = await postJson('/api/generate-video-cinematic', { ...kidsCinematicPayload({ generationId, script: texto, request: { character, language, duration }, captions }), ...voiceModeFields('narrator') })
       if (res.status === 401) {
-        if (filmVoiceEnabled()) guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') })
+        if (filmVoiceEnabled()) guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor)
         window.location.href = `/login?redirect=${encodeURIComponent('/kids-cartoon')}`
         return
       }
@@ -602,17 +646,17 @@ export default function KidsCartoonTemplate({ visitante = false, episodios = nul
               {filmVoiceEnabled() && <FilmVoicePicker />}
               <div className="kkc-buy" data-kids-cost="1">
                 <p className="kkc-cost" data-enough={String(costLine.enough)}><i aria-hidden="true" />{costLine.text}</p>
-                {!semPlano && !visitante && costLine.enough !== false ? <BuyCreditsLink surface="kids_cartoon" idea={idea.trim() || null} onOpen={() => guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') })} /> : null /* KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — com saldo que paga: o link discreto; sem saldo, o aviso abaixo */}
+                {!semPlano && !visitante && costLine.enough !== false ? <BuyCreditsLink surface="kids_cartoon" idea={idea.trim() || null} onOpen={() => guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor)} /> : null /* KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — com saldo que paga: o link discreto; sem saldo, o aviso abaixo */}
                 {costLine.enough === false ? (
                   <div className="kkc-actions">
-                    {recargaPintou ? null : <Link className="kkc-go kkc-big" href={KIDS_PLANS_PATH} onClick={() => { if (filmVoiceEnabled()) guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }); void trackEvent('kids_cartoon_plans_clicked', { credits: cost, balance, duration }) }}>{t.plans} <span aria-hidden="true">→</span></Link>}
+                    {recargaPintou ? null : <Link className="kkc-go kkc-big" href={plansHref} onClick={() => { keepForPlans(); void trackEvent('kids_cartoon_plans_clicked', { credits: cost, balance, duration }) }}>{t.plans} <span aria-hidden="true">→</span></Link>}
                     {shorterFits ? <button type="button" className="kkc-ghost" onClick={() => { setDuration(15); void write(15) }}>{t.shorter} · {kidsDurationChip(ui, 15, shortCost).split(' · ').slice(1).join(' · ')}</button> : null}
                   </div>
                 ) : (
                   <div><button type="button" className="kkc-go kkc-big" onClick={make} disabled={!script.trim() || Boolean(editedRefusal)}>{t.make} <span aria-hidden="true">→</span></button></div>
                 )}
                 {error ? <p className="kkc-err" role="alert">{error}</p> : null}
-                {stage === 'failed' && needPlans && !recargaPintou ? <p className="kkc-note"><Link className="kkc-ghost" href={KIDS_PLANS_PATH}>{t.plans}</Link></p> : null}
+                {stage === 'failed' && needPlans && !recargaPintou ? <p className="kkc-note"><Link className="kkc-ghost" href={plansHref} onClick={keepForPlans}>{t.plans}</Link></p> : null}
                 {/* KINEO-RECARGA-DESENHO-1211 — assinante (o servidor do desenho disse que TEM plano) sem saldo para este desenho, antes do
                     clique (custo > saldo) ou depois do 402: o MESMO aviso do Studio (recarga de 60 por US$ 9 / troca de plano). Quem decide se
                     pinta é o servidor (GET /api/billing/recarga-assinante: plano pago + Stripe + saldo abaixo do filme mais barato); se não
@@ -620,7 +664,8 @@ export default function KidsCartoonTemplate({ visitante = false, episodios = nul
                 {!semPlano && !visitante && (costLine.enough === false || (stage === 'failed' && needPlans)) ? (
                   <SubscriberUpgradeNudge surface="kids_cartoon_sem_saldo" topup idea={idea.trim() || null}
                     onShown={() => setRecargaPintou(true)}
-                    onChoice={() => guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') })}
+                    plansHref={plansHref}
+                    onChoice={(choice) => choice === 'plans' ? keepForPlans() : guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor)}
                     onDone={(b) => { if (typeof b === 'number') setBalance(b); else readBalance() }} />
                 ) : null}
               </div>
@@ -642,8 +687,8 @@ export default function KidsCartoonTemplate({ visitante = false, episodios = nul
         </aside>
       </div>
       </div>
-      <CartoonPurchaseDock language={ui} onPlans={() => {
-        guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') })
+      <CartoonPurchaseDock language={ui} plansHref={plansHref} onPlans={() => {
+        keepForPlans()
         void trackEvent('kids_cartoon_plans_clicked', { credits: cost, balance, duration, surface: 'purchase_dock' })
       }} />
     </div>

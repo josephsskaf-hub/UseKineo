@@ -1,0 +1,141 @@
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const root = path.resolve(process.env.KINEO_CARTOON_ROOT || fileURLToPath(new URL('..', import.meta.url)));
+const project = createRequire(path.join(root, 'package.json'));
+const reactRequire = createRequire(process.env.KINEO_CITATION_TEST_RENDERER || project.resolve('react-test-renderer'));
+const React = global.React = reactRequire('react');
+const { create, act } = reactRequire('react-test-renderer');
+const Module = require('node:module');
+const original = Module._load;
+const ts = project('typescript');
+for (const ext of ['.ts','.tsx']) require.extensions[ext] = (mod, filename) => {
+  const output = ts.transpileModule(fs.readFileSync(filename,'utf8'), { fileName: filename, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, resolveJsonModule:true } });
+  mod._compile(output.outputText,filename);
+};
+let actor = null;
+const empty = () => null;
+const mocks = {
+  '@/components/AccountMenuScope': {useAccountActor:()=>actor}, react: React, 'react/jsx-runtime': reactRequire('react/jsx-runtime'), 'next/link': 'a',
+  '@/components/ProductStage': { ProductStageStyles: empty, useProductStage: empty },
+  '@/components/premiere/Premiere': { usePremiereBeacon: empty, PremiereStage: empty, PremiereResult: empty },
+  '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' },
+  '@/components/studioKit': {}, '@/app/(dashboard)/ads/v2/AdsV2Quadro': {}, '@/app/(dashboard)/ads/new/adsWizardTheme': {}
+};
+for (const name of ['studio/FilmVoicePicker','billing/BuyCreditsEntry','billing/SubscriberUpgradeNudge','kidsCartoon/KidsEpisodioGratis']) mocks['@/components/'+name]=empty;
+Module._load = function(request,parent,isMain) {
+  if (request in mocks) return mocks[request];
+  const mapped = request.startsWith('@/') ? path.join(root, request.slice(2)) : request;
+  return original.call(this,mapped,parent,isMain);
+};
+const read = name => project(path.join(root,name));
+const storage = () => {
+  const data = new Map();
+  return {getItem:k=>data.get(k)??null, setItem:(k,v)=>data.set(k,v), removeItem:k=>data.delete(k), clear:()=>data.clear()};
+};
+global.sessionStorage = storage(); global.localStorage = storage();
+let outbound, plan, tree;
+const requests=[];
+global.window={location:{}, history:{state:null,replaceState(_state,_title,url){window.location=new URL(url);window.location.assign=value=>{outbound=value};}}, sessionStorage,localStorage,addEventListener(){},removeEventListener(){}};
+global.document={referrer:'',cookie:''};
+const records = new Map();
+global.indexedDB={open(){const db={close(){},transaction(){const tx={objectStore(){return {
+  openCursor(){const o={result:null}; queueMicrotask(()=>o.onsuccess());return o;},
+  put(v,k){records.set(k,structuredClone(v));queueMicrotask(()=>tx.oncomplete());},
+  get(k){const o={result:structuredClone(records.get(k))};queueMicrotask(()=>{o.onsuccess();queueMicrotask(()=>tx.oncomplete?.());});return o;}
+}}};return tx;}};const o={result:db};queueMicrotask(()=>o.onsuccess());return o;}};
+global.fetch=async (url,init={})=>{
+  requests.push([url, init.method??'GET']);
+  let result;
+  if(url==='/api/me/credits') result={credits:0};
+  else if(url==='/api/kids-venda/status') result={cartoon_plan:plan};
+  else if(url==='/api/kids-cartoon/story') result={script:'Synthetic paper boat in the rain.',caption:'Synthetic caption'};
+  else throw Error('Unexpected fixture request: '+url);
+  return {ok:true,json:async()=>result};
+};
+const analytics=read('lib/analytics.ts');
+mocks['@/lib/analytics']={...analytics, trackEvent:async()=>true};
+const Editor=read('components/kidsCartoon/KidsCartoonTemplate.tsx').default;
+const {createEntryForContentHref}=read('lib/create/entry.ts');
+const {watchExampleIdea}=read('lib/home/watchEntry.ts');
+const entry='/create/cartoon?example=raposa-lanterna&intent_campaign=push63_niche_cartoon';
+const nav=signed=>createEntryForContentHref('cartoon','/ai-kids-cartoon-videos','/kids-cartoon',signed);
+const find=(tag,fn=()=>true)=>tree.root.findAllByType(tag).find(n=>fn(n.props,n));
+const change=async (el,value)=>act(async()=>el.props.onChange({target:{value,checked:value}}));
+const click=async el=>act(async()=>el.props.onClick());
+const a=()=>find('textarea');
+const input=(type,value)=>find('input',p=>p.type===type&&(value===undefined||p.value===value));
+async function mount(url,visitor,hasPlan=false, id=visitor?null:'fixture-a'){
+  if(tree) await act(async()=>tree.unmount());
+  actor=id;
+  const loc=new URL(url,'https://local.invalid');loc.assign=x=>{outbound=x};window.location=loc;outbound=undefined;plan=hasPlan;
+  await act(async()=>{tree=create(React.createElement(Editor,{visitante:visitor,accountId:id,ideiaInicial:watchExampleIdea(loc.searchParams.get('example'),'cartoon')}));});
+}
+const snapshot=()=>({idea:a()?.props.value,character:find('input',p=>p.type==='radio'&&p.checked)?.props.value,
+ language:find('select')?.props.value,duration:find('button',(p,n)=>p['aria-pressed']===true&&n.children.includes(' s'))?.children.join('')});
+const dock=()=>tree.root.find(n=>n.type==='nav'&&'data-cartoon-purchase' in n.props).findByType('a');
+const edits={idea:'A paper boat carries a blue bell.',character:'dino',language:'pt',duration:'15 s'};
+async function edit(){
+ await change(a(),edits.idea);await change(input('radio','dino'),true);await change(find('select'),'pt');
+ await click(find('button',(p,n)=>n.children.join('')==='15 s'));assert.deepEqual(snapshot(),edits);
+}
+const writeButton=()=>tree.root.find(n=>n.type==='div'&&n.props['data-kineo']==='kids-botao').findAllByType('button').at(-1);
+
+// The only writes in this test are JS maps. Refuse every unlisted endpoint.
+const label = 'Synthetic final edit:  the bell is green.\nDo not trim.';
+async function priceReturn(url, identity) {
+  const u=new URL(url,'https://local.invalid');
+  assert.equal(u.pathname,'/pricing');
+  assert.equal(u.searchParams.get('from'),'cartoon','a visit to prices must retain a cartoon return reference');
+  const reference=u.searchParams.get('draft');
+  assert.match(reference,/^[\da-f-]{36}$/i);
+  assert.equal([...u.searchParams.keys()].sort().join(','),'draft,from');
+  if(tree) await act(async()=>tree.unmount());
+  actor=identity;
+  mocks['./PricingClient']=empty;
+  mocks['@/components/PreviewPricingStrip']=empty;
+  const Pricing=read('app/pricing/page.tsx').default;
+  await act(async()=>{tree=create(React.createElement(Pricing,{searchParams:Object.fromEntries(u.searchParams)}));});
+  return tree.root.findAllByType('a')[0]?.props.href;
+}
+await mount(entry,true);
+assert.ok(snapshot().idea.includes('fox'));
+await edit();
+let pricing=dock().props.href; await click(dock());
+const guestReturn=await priceReturn(pricing,null);
+assert.ok(guestReturn);
+assert.equal(await priceReturn(pricing,'fixture-a'),undefined);
+await mount(guestReturn,true); assert.deepEqual(snapshot(),edits);
+await click(writeButton());
+const signup=new URL(outbound,'https://local.invalid');
+assert.equal(signup.pathname,'/signup');
+const back=signup.searchParams.get('redirect');
+assert.equal(await priceReturn(pricing,null),undefined,'signup retires the anonymous prices draft');
+await mount(back,false);
+assert.deepEqual(snapshot(),edits);
+await change(a(),'A silver compass under a leaf.');
+await click(find('button',p=>p['data-kineo']==='kids-ver-planos'));
+const planForm=outbound;
+assert.equal(new URL(planForm,'https://local.invalid').searchParams.get('draft'),new URL(back,'https://local.invalid').searchParams.get('draft'));
+await mount(back,false,true);
+assert.equal(a().props.value,'A silver compass under a leaf.','old signup URL restores latest edit of the same reservation');
+await click(writeButton()); await change(a(),label); await change(input('checkbox'),false);
+pricing=dock().props.href; await click(dock());
+const writes=requests.filter(r=>r[1]==='POST').length;
+const reviewReturn=await priceReturn(pricing,'fixture-a');
+assert.ok(reviewReturn);
+assert.equal(await priceReturn(pricing,null),undefined);
+assert.equal(await priceReturn(pricing,'fixture-b'),undefined);
+await mount(reviewReturn,false,true,'fixture-a');
+assert.equal(a().props.value,label); assert.equal(input('checkbox').props.checked,false);
+await mount(back,false,true);
+assert.equal(a().props.value,label);
+assert.equal(requests.filter(r=>r[1]==='POST').length,writes,'return must not write, buy or generate');
+await mount(back,false,true,'fixture-b');
+assert.equal(a().props.value,'','the signup transfer stays claimed by the first authenticated owner');
+await mount(back,true); assert.equal(a().props.value,'','a guest cannot claim the signed-in edit');
+await mount(nav(true),false,true); assert.equal(snapshot().idea,'','menu is a fresh drawing');
+console.log('PASS Cartoon: guest, signup, same-account form and review, current revision through old URL, literal script and captions off, clean menu and deliberate return.');
