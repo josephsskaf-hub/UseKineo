@@ -87,9 +87,9 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
     label: '3D Cartoon Stories',
     h1: 'AI 3D Cartoon Shorts Generator', // KINEO-CARTOON-TITULO-0511 — fundador 05/11 ("3 ok trocar"): cartoon agora é de plano pago
     metaTitle: 'AI 3D Cartoon Story Video Generator for Shorts — Kineo',
-    metaDescription: `Describe a character and a tiny plot; Kineo writes, narrates and generates every 3D-style scene of a vertical cartoon Short. First ${FREE_S}-second film free on ${FREE_FILM_ENGINE_NAME} (watermarked).`, // KINEO-LLMS-K4-2910
+    metaDescription: 'Turn a story idea into a narrated 3D cartoon Short with Kineo. Watch a real example, open the Cartoon editor and see the paid plans before creating an account.',
     intro:
-      'Type a little story — a dinosaur who cannot stop dancing, a cat who works the night shift — and get back a narrated vertical cartoon with captions. The AI writes the scenes, voices the narrator and renders each shot in a soft 3D animated look. No animation software, no keyframes, no drawing.',
+      'Give a character a little story. Kineo can turn it into a vertical 3D cartoon with narration and optional captions. Write your idea here, then choose how to make it.',
     ideas: [
       '3D animated short: A tiny dinosaur hears music and cannot stop dancing, even at bedtime',
       '3D animated short: Pip the penguin opens an ice-cream shop at the South Pole and nobody buys anything',
@@ -108,8 +108,8 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
         ['What you type', 'A character and a 3–4 beat plot, or your own full narration'],
         ['What you get', 'A narrated vertical (9:16) MP4 with captions'],
         ['The cartoon look', 'Described in plain words in the prompt (for example: 3D animated, rounded shapes, bright colors); no studio or famous character names'],
-        ['First film', `One ${FREE_S}-second film with a watermark, no card${WHERE}`],
-        ['Paid plans', `Starter ${STARTER_PRICE}/month · Creator ${PRICE.full}/month · Studio ${STUDIO_PRICE}/month`],
+        ['Film trial', `An eligible account can try its first ${FREE_S}-second watermarked film in Film, without a card.`],
+        ['Cartoon editor', 'Cartoon generation uses credits from a paid plan. The editor shows the cost before you generate.'],
         ['Honest limit', 'The same character in every scene is not guaranteed'],
       ],
     },
@@ -139,7 +139,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
     faq: [
       {
         q: 'Can I make a cartoon Short for free?',
-        a: `Yes, once: a new account${WHERE} gets one ${FREE_S}-second film on ${FREE_FILM_ENGINE_NAME} with a watermark and no card. That is enough to see whether your character and style come out the way you pictured before paying anything.`, // KINEO-LLMS-K4-2910
+        a: `The Cartoon editor uses paid plan credits. In Film, an eligible account can try its first ${FREE_S}-second film with a watermark and no card${WHERE}. You can describe a 3D animated look in your idea.`,
       },
       {
         q: 'Will my character look exactly the same in every scene?',
@@ -147,11 +147,11 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
       },
       {
         q: 'How many cartoon films does a paid plan make?',
-        a: `Creator is ${CREATOR_DEAL} and holds ${CREATOR_FILMS} watermark-free 60-second Seedance 1.5 films a month. Starter is ${STARTER_PRICE}/month for lighter use, and Studio is ${STUDIO_PRICE}/month for daily series.`,
+        a: 'The number depends on your plan credits and the length you choose: 15 or 35 seconds. Review the credit cost in Cartoon before you generate and see current plan prices on the Pricing page.',
       },
       {
         q: 'How long does one animated Short take?',
-        a: 'About 6 minutes from pressing Generate to a downloadable 9:16 MP4 with narration and captions.',
+        a: 'Generation time varies with story length and the queue. The finished download is a vertical 9:16 MP4 with narration and your selected caption setting.',
       },
     ],
     // A casa NÃO tem desenho público (desenho de cliente é privado). O filme mais próximo em clima — calmo, colorido, sem

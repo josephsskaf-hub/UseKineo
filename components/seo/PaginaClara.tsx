@@ -27,7 +27,7 @@ import { PAGINA_CLARA, PAGINA_CLARA_CSS, VITRINE_LINHA, VITRINE_TITULO } from '@
 const CSS = KINEO_LANDING_THEME_CSS.replace(/\/\*[\s\S]*?\*\//g, '') + '\n' + PAGINA_CLARA_CSS
 
 /** O menu do topo da home, versão visitante. Vai como PRIMEIRO filho do <main className="kpl"> de cada página. */
-export function PaginaClaraTopo() {
+export function PaginaClaraTopo({ primaryAction }: { primaryAction?: { href: string; label: string } } = {}) {
   return (
     <header className="kpn" data-pagina-clara="topo">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
@@ -49,7 +49,7 @@ export function PaginaClaraTopo() {
         <div className="kpn-right">
           <SiteSettingsMenu />
           <Link className="kpn-login" href="/login" data-nav-item="login"><UiLabel>Log in</UiLabel></Link>
-          <Link className="kpn-cta" href={publicCreateCtaHref('/signup?utm_source=nav')}><UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel></Link>
+          <Link className="kpn-cta" href={primaryAction?.href ?? publicCreateCtaHref('/signup?utm_source=nav')}><UiLabel>{primaryAction?.label ?? CARD_ENTRY_COPY.ctaShort}</UiLabel></Link>
           <div className="kpn-toggle">
             <input type="checkbox" id="kpn-toggle" aria-label="Menu" aria-controls="kpn-menu" />
             <span className="kpn-bars" aria-hidden="true"><i /><i /><i /></span>
@@ -63,7 +63,7 @@ export function PaginaClaraTopo() {
           <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM}>{MENU_CONNECTOR_LABEL}</Link>
               <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>
               <Link href="/login" data-nav-item="login"><UiLabel>Log in</UiLabel></Link>
-              <Link className="kpn-cta" href={publicCreateCtaHref('/signup?utm_source=nav-mobile')}><UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel></Link>
+              <Link className="kpn-cta" href={primaryAction?.href ?? publicCreateCtaHref('/signup?utm_source=nav-mobile')}><UiLabel>{primaryAction?.label ?? CARD_ENTRY_COPY.ctaShort}</UiLabel></Link>
             </label>
           </div>
         </div>

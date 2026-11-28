@@ -16,6 +16,8 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 // converte) já o usa.
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import LocalBusinessAdBrief from './LocalBusinessAdBrief'
+import CartoonLandingOffer from './CartoonLandingOffer'
+import { CREATE_EXAMPLES } from '@/lib/create/tabs'
 import { SCRIPT_VERTICAL_SLUGS } from '@/lib/scriptLibrary'
 import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
 import { buildPromptedSignupHref } from '@/lib/growth/publicCreationIntent'
@@ -539,6 +541,7 @@ export function generateMetadata({ params }: { params: { niche: string } }): Met
 }
 
 const CARD = { background: '#FFFFFF', border: '1px solid rgba(14,17,22,0.08)' }
+const cartoonExample = CREATE_EXAMPLES.cartoon.find(example => example.id === 'raposa-lanterna') ?? CREATE_EXAMPLES.cartoon[0]
 
 export default function NicheLandingPage({ params }: { params: { niche: string } }) {
   const n = NICHES[params.niche]
@@ -555,6 +558,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
   // com o Seedance pausado): continua presa a uma ideia real, como a lista e o fim.
   const heroFreeHref = signupUrlForIdea(primaryIdea)
   const isLocalBusiness = params.niche === 'localbusiness'
+  const isCartoon = params.niche === 'cartoon'
   // KINEO-GEO-RODADA2-2026-10-08 — null = o nicho não tem filme real da casa (a página fica exatamente como estava).
   // KINEO-PAGINAS-LOTE1-2026-10-12 — nichos do lote 1: o filme da casa sai de lib/seo/paginasLote1.ts (mesma vitrine, mesmo
   // resolveHouseFilm), com a nota honesta quando o filme não é do tema exato.
@@ -583,7 +587,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
 
   return (
     <main className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
-      <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
+      <PaginaClaraTopo primaryAction={isCartoon ? { href: '#cartoon-idea', label: 'Make a cartoon' } : undefined} />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       <div style={{ maxWidth: 780, margin: '0 auto', padding: '28px 18px 64px' }}>
         <Link href="/" style={{ color: '#0A5CFF', fontWeight: 800, textDecoration: 'none', fontSize: '1.05rem' }}>
           Kineo
@@ -598,17 +602,9 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           {params.niche === 'horror' ? <CitationDirectAnswer page="horror" /> : <p style={{ fontSize: '1.02rem', color: '#2A2F37', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
             {n.intro}
           </p>}
-          {params.niche === 'cartoon' && (
-            <OrganicCtaLink
-              href={`/create/cartoon?example=raposa-lanterna&intent_campaign=${campaign}`}
-              source={campaign}
-              placement="hero_cartoon_editor"
-              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, marginTop: 12, fontWeight: 700, color: 'var(--kpl-accent)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
-            >
-              Try the fox and lantern story in the Cartoon editor →
-            </OrganicCtaLink>
-          )}
+          {isCartoon && <CartoonLandingOffer ideas={n.ideas} example={cartoonExample} />}
           <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
+          {!isCartoon && <>
           <p style={{ fontSize: '0.85rem', color: '#5A5F67', margin: '10px 0 0' }}>
             Script • Voiceover • Captions • AI-generated scenes • {params.niche === 'horror' ? 'Generation time varies by film and queue' : 'Ready in about 6 minutes'} · <b style={{ color: '#0A5CFF' }}>{ft(OFFER, 'up to 3 watermarked Fast videos / 24h', OFFER.copy.chipLower)}</b>, no card
           </p>
@@ -721,6 +717,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               }}
             />
           )}
+          </>}
         </section>
 
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — o filme velho da casa (NicheHouseFilm) saiu da tela; entra a vitrine atual (a mesma da /claude-connector). */}
@@ -815,7 +812,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         )}
 
         {/* Niche ideas */}
-        {!isLocalBusiness && <section style={{ marginTop: 48 }}>
+        {!isLocalBusiness && !isCartoon && <section style={{ marginTop: 48 }}>
           <h2 style={{ fontSize: '1.3rem', fontWeight: 650, textAlign: 'center', margin: '0 0 18px' }}>
             Viral {n.label} ideas to start with
           </h2>
@@ -830,7 +827,9 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         </section>}
 
         {/* Final CTA */}
-        <section style={{ marginTop: 48, textAlign: 'center', ...CARD, borderRadius: 18, padding: '28px 20px' }}>
+        {isCartoon ? <section style={{ marginTop: 48, textAlign: 'center' }}>
+          <Link href="#cartoon-idea" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontWeight: 700, color: 'var(--kpl-accent)' }}>Write a cartoon idea and choose an editor →</Link>
+        </section> : <section style={{ marginTop: 48, textAlign: 'center', ...CARD, borderRadius: 18, padding: '28px 20px' }}>
           {/* KINEO-GRANT-COPY-UNICA-2026-08-17 — o número vinha digitado à mão e
               ficou em 40 quando o grant virou 50 hoje: este H2 é o mesmo em 30
               páginas, então era o erro multiplicado por 30. Agora deriva. */}
@@ -850,7 +849,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               {CARD_ENTRY_COPY.ctaLong}
             </OrganicCtaLink>
           )}
-        </section>
+        </section>}
 
         {/* KINEO-SCRIPT-LIBRARY-2026-08-03 — reverse link into the script
             library. The library's vertical slugs are deliberately the SAME
