@@ -121,7 +121,7 @@ function switchChecks(o) {
   const filmPage = page.replaceAll(' showFilmStyle={showFilmStyle}', '')
   const iDecision = filmPage.indexOf("if (decision.kind !== 'show') notFound()"), iCamp = filmPage.indexOf('const campanha = searchParams.intent_campaign === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(searchParams.intent_campaign)'), iFrame = filmPage.indexOf('if (filmNaMoldura(params.tab, user?.email)) return <><StudioIdeaArrival /><StudioNaMoldura showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>')
   ok(iDecision > 0 && iCamp > iDecision && iFrame > iCamp, 'a página só troca DEPOIS da porta da tela nova (404/cadastro de sempre), com o motor e a campanha do Continue')
-  ok(page.includes('return <CreateShell tab={params.tab as CreateTab} signedIn showRecreate={decision.showRecreate} showClip={showClip} />') /* KINEO-CLIP-NA-MOLDURA-1111: + a aba Clip (interruptor próprio) */, 'fora do interruptor: a mesma CreateShell de hoje')
+  ok(page.includes('return <CreateShell tab={params.tab as CreateTab} actor={user?.id} signedIn showRecreate={decision.showRecreate} showClip={showClip} />') /* KINEO-CLIP-NA-MOLDURA-1111: + a aba Clip (interruptor próprio) */, 'fora do interruptor: a mesma CreateShell de hoje')
   const tabs = aba(o).m('lib/create/tabs'), caixa = aba(o).m('lib/growth/studioSimples')
   const cont = new URL(tabs.filmContinueHref(IDEA, true), 'https://x')
   ok(caixa.campanhaDaCaixa(cont.searchParams.get('intent_campaign')) === tabs.CREATE_FILM_CAMPAIGN && caixa.motorDaCaixa(cont.searchParams.get('engine') ?? undefined) === caixa.motorDaCaixa(undefined), 'campanha e motor = os que o Continue entrega ao /studio')
