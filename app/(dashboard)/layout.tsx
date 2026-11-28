@@ -212,7 +212,7 @@ export default async function DashboardLayout({
       {user && blockedNeutralNoticeVisible(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null } | null) && <BlockedNeutralNotice />}
       {/* KINEO-PREVIA-CENAS-2026-10-03 — depois de pagar, quem viu a prévia volta ao Studio com o roteiro a 1 clique. Só para
           conta que já pode fazer filme (pagou ou tem plano); o aviso só aparece com a prévia guardada no navegador. */}
-      {user && ((profile as { has_paid?: boolean | null } | null)?.has_paid === true || !['free', ''].includes(String((profile as { plan?: string | null } | null)?.plan ?? 'free').toLowerCase())) && <ScenePreviewResumeBanner />}
+      {user && ((profile as { has_paid?: boolean | null } | null)?.has_paid === true || !['free', ''].includes(String((profile as { plan?: string | null } | null)?.plan ?? 'free').toLowerCase())) && <ScenePreviewResumeBanner ownerId={user.id} />}
       {user && trialPedidoVisivel(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null } | null) && <TrialPedidoBanner />}{/* KINEO-TRIAL-A-PEDIDO-0411 */}
       <Suspense fallback={null}>
         <ChatGptWelcomeBanner />

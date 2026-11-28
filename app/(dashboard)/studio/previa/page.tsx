@@ -1,6 +1,7 @@
 // KINEO-PREVIA-CENAS-2026-10-03 — /studio/previa: a prévia grátis das cenas para quem nasceu fora do filme grátis
 // (lib/scenePreview.ts tem o porquê). O servidor decide quem entra: conta fora da régua (ou interruptor desligado) volta ao
 // Studio de sempre — esta tela nunca aparece para quem pode fazer o filme.
+import { origemDoEpisodioNaPagina } from '@/lib/proximoEpisodioLink'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { voiceModeFields } from '@/lib/cinematic/filmVoice2511'
@@ -25,5 +26,5 @@ export default async function ScenePreviewPage({ searchParams }: Props) {
   const { voice_mode: voiceMode } = voiceModeFields(searchParams?.voice_mode)
   const originalScript = voiceMode === 'characters' && searchParams?.script_mode === 'verbatim'
     ? first(searchParams.prompt).slice(0, 5000) : undefined
-  return <ScenePreviewClient publicLookEntry={Boolean(filmLook && searchParams?.look_source === 'create_film')} filmLook={filmLook} {...(voiceMode ? { voiceMode } : {})} {...(originalScript ? { originalScript } : {})} initialIdea={first(searchParams?.prompt).slice(0, 2000)} from={first(searchParams?.from).slice(0, 24)} aPedido={trialPedidoVisivel(data as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null } | null)} />
+  return <ScenePreviewClient parentVideoId={origemDoEpisodioNaPagina(searchParams)} ownerId={user.id} publicLookEntry={Boolean(filmLook && searchParams?.look_source === 'create_film')} filmLook={filmLook} {...(voiceMode ? { voiceMode } : {})} {...(originalScript ? { originalScript } : {})} initialIdea={first(searchParams?.prompt).slice(0, 2000)} from={first(searchParams?.from).slice(0, 24)} aPedido={trialPedidoVisivel(data as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null } | null)} />
 }

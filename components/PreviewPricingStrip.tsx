@@ -9,7 +9,8 @@ import { useEffect, useState } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
 import { filmVoiceEnabled, voiceModeFields } from '@/lib/cinematic/filmVoice2511'
-import { PREVIA_RESUME_STORAGE_KEY, mesmaPreviaParaRetomar, previaResumeScript, previaResumeValid, previaVoiceFields, type PreviaResume } from '@/lib/scenePreview'
+import { previaResumeValid, type PreviaResume } from '@/lib/previaDoEpisodio'
+import { PREVIA_RESUME_STORAGE_KEY, mesmaPreviaParaRetomar, previaResumeScript, previaVoiceFields } from '@/lib/scenePreview'
 import { REGIAO_PAGA_COPY, REGIAO_PAGA_STRIP_API, regiaoPagaFill, type RegiaoPagaScene, type RegiaoPagaSurface } from '@/lib/growth/regiaoPaga1011'
 // KINEO-REGIAO-FILME-199-1011 [fundador 10/11: "1.99 1 filme!"] — com `film199` na resposta (o servidor decidiu: conta
 // elegível com o interruptor 'public', ou a conferência da casa), o botão principal vira o filme avulso de 15 s (preço da fonte única) e o
@@ -41,15 +42,20 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
     if (data.qa || !data.script.trim()) return
     const now = Date.now()
     let saved: PreviaResume = { t: now, idea: data.idea, script: data.script, language: data.language }
-    if (filmVoiceEnabled()) {
-      try {
-        const prior: unknown = JSON.parse(localStorage.getItem(PREVIA_RESUME_STORAGE_KEY) ?? 'null')
-        if (previaResumeValid(prior, now) && voiceModeFields(prior.voice_mode).voice_mode &&
-            mesmaPreviaParaRetomar(prior, data)) {
+    try {
+      const prior: unknown = JSON.parse(localStorage.getItem(PREVIA_RESUME_STORAGE_KEY) ?? 'null')
+      if (previaResumeValid(prior, now) && mesmaPreviaParaRetomar(prior, data)) {
+        if (filmVoiceEnabled() && voiceModeFields(prior.voice_mode).voice_mode) {
           saved = { ...prior, ...previaVoiceFields(prior), t: now }
         }
-      } catch { /* rascunho velho inválido: guarda a prévia atual */ }
-    }
+        if (prior.parentVideoId && prior.ownerId && prior.previewId && prior.previewId === data.previewId) {
+          saved = { ...saved, previewId: data.previewId, ownerId: prior.ownerId, parentVideoId: prior.parentVideoId }
+        } else {
+          delete saved.ownerId
+          delete saved.parentVideoId
+        }
+      }
+    } catch { /* rascunho velho inválido: guarda a prévia atual */ }
     try {
       localStorage.setItem(PREVIA_RESUME_STORAGE_KEY, JSON.stringify(saved))
     } catch { /* sem armazenamento: o roteiro continua no servidor (GET /api/scene-preview) */ }

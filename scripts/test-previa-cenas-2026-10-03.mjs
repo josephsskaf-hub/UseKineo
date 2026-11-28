@@ -24,6 +24,7 @@ function load(src) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', js)(mod, mod.exports, (p) => {
+    if (p === '@/lib/freeFilmEngine') return createOfflineLoader()(p)
     if (p === '@/lib/cinematic/characterVoiceAvailable') return createOfflineLoader()(p)
     if (p === '@/lib/cinematic/filmVoice2511') return load(read('lib/cinematic/filmVoice2511.ts'))
     throw new Error('import inesperado: ' + p)
@@ -141,7 +142,7 @@ console.log('6 — desvio, faixa e volta')
 const cp = createProblems(CREATE)
 ok(cp.length === 0, '/studio/create' + (cp.length ? ': ' + cp.join('; ') : ''))
 ok(/href="\/studio\/previa"/.test(BANNER) && /PREVIA_CENAS_PUBLIC \?/.test(BANNER), 'a faixa region_paid_only oferece a prévia (com o interruptor)')
-ok(/<ScenePreviewResumeBanner \/>/.test(LAYOUT) && /has_paid === true/.test(LAYOUT), 'a volta pós-pagamento só monta para quem já pode fazer filme')
+ok(/<ScenePreviewResumeBanner ownerId=\{user\.id\} \/>/.test(LAYOUT) && /has_paid === true/.test(LAYOUT), 'a volta pós-pagamento só monta para quem já pode fazer filme')
 const href = P.previaResumeStudioHref({ t: 1, idea: 'i', script: 'HOOK: hi', language: 'pt' })
 const hq = new URLSearchParams(href.split('?')[1])
 ok(href.startsWith('/studio?') && hq.get('script_mode') === 'verbatim' && hq.get('engine') === 'seedance' && hq.get('duration') === '15' && hq.get('language') === 'pt' && !hq.has('autoanalyze') && !hq.has('create_intent'), 'a volta abre o Studio com o roteiro verbatim e NÃO dispara render')

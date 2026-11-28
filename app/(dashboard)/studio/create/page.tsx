@@ -34,7 +34,9 @@ import { escolherSementeDeRetorno, SEMENTE_TETO_VIDEOS } from '@/lib/returningSe
 import { arrivouDeEmailNosso, escolherPortaDeAuth } from '@/lib/lifecycle/emailReturnDoor'
 import { lerAvisoDeRecusa } from '@/lib/entrega/refusalNoticeServer'
 import GenerateClient from '../../generate/GenerateClient'
-import { previaPath, shouldRouteGenerateToPreview, type PreviaProfile } from '@/lib/scenePreview' // KINEO-PREVIA-CENAS-2026-10-03
+import { origemDoEpisodioNaPagina } from '@/lib/proximoEpisodioLink'
+import { previaPath } from '@/lib/previaDoEpisodio'
+import { shouldRouteGenerateToPreview, type PreviaProfile } from '@/lib/scenePreview' // KINEO-PREVIA-CENAS-2026-10-03
 import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-PREVIA-CENAS-2026-10-03 — o saldo paga o filme pedido?
 import { decidirDescidaFilmeGratis, duracaoPedidaDaUrl, DESCIDA_FILME_GRATIS_EVENT, DESCIDA_FILME_GRATIS_PARAM, DESCIDA_FILME_GRATIS_VERSION } from '@/lib/growth/descidaFilmeGratis' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { isTrialActive } from '@/lib/reverseTrial' // KINEO-PRIMEIRO-FILME-2026-10-13
@@ -221,7 +223,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
     }
     if (shouldRouteGenerateToPreview({ profile: prev as PreviaProfile | null, params, filmCost, freeShortFilmCost: engineParam === 'seedance' && seedance15sVisible(user.email) ? creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_SECONDS) : null })) { // KINEO-PRIMEIRO-FILME-2026-10-13: + freeShortFilmCost
       await writeServerEvent({ name: 'scene_preview_routed', userId: user.id, path: '/studio/create', metadata: { engine: engineParam, seconds: Number.isFinite(seconds) ? seconds : null, film_cost: filmCost } })
-      redirect(previaPath({ prompt: params.prompt ?? '', engine: engineParam, duration: firstParam(searchParams, 'duration'), language: firstParam(searchParams, 'language'), look: filmLook, publicLookEntry: searchParams?.look_source === 'create_film', ...(initialVoiceMode ? { voiceMode: initialVoiceMode, scriptMode: firstParam(searchParams, 'script_mode') } : {}) }))
+      redirect(previaPath({ parentVideoId: origemDoEpisodioNaPagina(searchParams), prompt: params.prompt ?? '', engine: engineParam, duration: firstParam(searchParams, 'duration'), language: firstParam(searchParams, 'language'), look: filmLook, publicLookEntry: searchParams?.look_source === 'create_film', ...(initialVoiceMode ? { voiceMode: initialVoiceMode, scriptMode: firstParam(searchParams, 'script_mode') } : {}) }))
     }
   } catch (e) {
     // redirect() do Next lança de propósito: deixa passar. Qualquer outra falha = o caminho de sempre.

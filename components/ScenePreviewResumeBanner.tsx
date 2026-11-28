@@ -8,9 +8,11 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
-import { PREVIA_COPY, PREVIA_RESUME_STORAGE_KEY, previaResumeStudioHref, previaResumeValid, type PreviaResume } from '@/lib/scenePreview'
+import { PREVIA_COPY, PREVIA_RESUME_STORAGE_KEY } from '@/lib/scenePreview'
 
-export default function ScenePreviewResumeBanner() {
+import { previaResumeStudioHref, previaResumeValid, type PreviaResume } from '@/lib/previaDoEpisodio'
+
+export default function ScenePreviewResumeBanner({ ownerId }: { ownerId: string }) {
   const language = useInterfaceLanguage()
   const copy = pickInterfaceCopy(PREVIA_COPY, language)
   const [saved, setSaved] = useState<PreviaResume | null>(null)
@@ -18,11 +20,11 @@ export default function ScenePreviewResumeBanner() {
     try {
       const raw = localStorage.getItem(PREVIA_RESUME_STORAGE_KEY)
       const parsed = raw ? JSON.parse(raw) : null
-      if (previaResumeValid(parsed, Date.now())) setSaved(parsed)
+      if (previaResumeValid(parsed, Date.now())) setSaved(parsed.parentVideoId && parsed.ownerId !== ownerId ? null : parsed)
       else if (raw) localStorage.removeItem(PREVIA_RESUME_STORAGE_KEY)
     } catch { /* sem armazenamento: sem aviso */ }
-  }, [])
-  if (!saved) return null
+  }, [ownerId])
+  if (!saved || (saved.parentVideoId && saved.ownerId !== ownerId)) return null
   const clear = () => { try { localStorage.removeItem(PREVIA_RESUME_STORAGE_KEY) } catch { /* ignore */ } }
   return (
     <div role="status" data-kineo="scene-preview-resume" style={{ margin: '12px 16px 0', padding: '14px 16px', borderRadius: 12, border: '1px solid var(--accent)', background: 'var(--accent-soft, rgba(41,151,255,.08))', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

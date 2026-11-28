@@ -93,6 +93,21 @@ export function linkDoProximoEpisodio(p: PedidoDeLink): string | null {
   return `/studio?${q.toString()}`
 }
 
+/** Somente metadados de navegação. A autorização do vídeo continua no servidor. */
+export function escreverOrigemDoEpisodio(q: URLSearchParams, parentVideoId?: string | null) {
+  if (typeof parentVideoId !== 'string' || !UUID_RE.test(parentVideoId)) return
+  q.set('series', '1')
+  q.set('continuation_source', NEXT_EPISODE_SOURCE)
+  q.set(SERIES_PARENT_PARAM, parentVideoId)
+}
+
+export function origemDoEpisodioNaPagina(params?: Record<string, string | string[] | undefined>) {
+  return filmeDeOrigemDoLink({ get: key => {
+    const value = params?.[key]
+    return typeof value === 'string' ? value : null
+  } })
+}
+
 /** O filme de origem que chegou pelo link (só uuid válido e só com a fonte deste botão). */
 export function filmeDeOrigemDoLink(sp: Pick<URLSearchParams, 'get'>): string | null {
   if (sp.get('continuation_source') !== NEXT_EPISODE_SOURCE) return null

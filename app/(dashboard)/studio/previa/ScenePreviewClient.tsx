@@ -9,10 +9,11 @@ import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice25
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
-import { PREVIA_COPY, PREVIA_IDEA_MAX, PREVIA_IDEA_MIN, PREVIA_RESUME_STORAGE_KEY, previaIdentityFields, type PreviaResume } from '@/lib/scenePreview'
+import { PREVIA_COPY, PREVIA_IDEA_MAX, PREVIA_IDEA_MIN, PREVIA_RESUME_STORAGE_KEY, previaIdentityFields } from '@/lib/scenePreview'
 import { REGION_PAID_ONLY_PLANS_HREF } from '@/lib/freeFilmPolicy'
 import { trackEvent } from '@/lib/analytics' // KINEO-FLUXO2-G-0411
-import { previaResumeStudioHref, previaVoiceFields } from '@/lib/scenePreview' // KINEO-FLUXO2-G-0411
+import { previaResumeStudioHref, type PreviaResume } from '@/lib/previaDoEpisodio'
+import { previaVoiceFields } from '@/lib/scenePreview' // KINEO-FLUXO2-G-0411
 import { TRIAL_PEDIDO_CLAIM_PATH, TRIAL_PEDIDO_COPY, TRIAL_PEDIDO_PREVIA_EVENT, TRIAL_PEDIDO_TESTE } from '@/lib/trialPedido' // KINEO-FLUXO2-G-0411
 
 type Scene = { label: string; text: string; image: string }
@@ -25,11 +26,12 @@ const btn = (primary: boolean, disabled = false): React.CSSProperties => ({
 })
 
 // KINEO-FLUXO2-G-0411 [fundador 04/11: "recomendações"] — aPedido: conta do lado "a pedido" do teste, com o filme grátis ainda por pedir (decidido no servidor, page.tsx). 2 das 3 primeiras saíram daqui para os planos sem nunca pedir o filme: para ela o botão principal pede o filme pela mesma rota da faixa e volta à geração com o roteiro; os planos viram link. As outras contas veem a tela de sempre.
+import { escreverOrigemDoEpisodio } from '@/lib/proximoEpisodioLink'
 import { voltaParaCaixa } from '@/lib/growth/ideiaDaPagina' // KINEO-PREVIA-LIMITE-FILME-0611
 import PreviewPricingStrip from '@/components/PreviewPricingStrip' // KINEO-REGIAO-PAGA-1011 (3)
 import { REGIAO_PAGA_1011_RELEASE } from '@/lib/growth/regiaoPaga1011' // KINEO-REGIAO-PAGA-1011 (3)
 
-export default function ScenePreviewClient({ initialIdea, from, aPedido = false, filmLook, publicLookEntry = false, voiceMode, originalScript }: { initialIdea: string; from: string; aPedido?: boolean; filmLook?: FilmLook; publicLookEntry?: boolean; voiceMode?: FilmVoiceMode; originalScript?: string }) {
+export default function ScenePreviewClient({ initialIdea, from, aPedido = false, filmLook, publicLookEntry = false, voiceMode, originalScript, parentVideoId, ownerId }: { parentVideoId?: string | null; ownerId?: string; initialIdea: string; from: string; aPedido?: boolean; filmLook?: FilmLook; publicLookEntry?: boolean; voiceMode?: FilmVoiceMode; originalScript?: string }) {
   const language = useInterfaceLanguage()
   const copy = pickInterfaceCopy(PREVIA_COPY, language)
   const scriptLanguage = language === 'pt' || language === 'es' ? language : 'en'
@@ -72,6 +74,7 @@ export default function ScenePreviewClient({ initialIdea, from, aPedido = false,
 
   function filmDraft(preview: Preview): PreviaResume {
     const draft: PreviaResume = {
+      ...(parentVideoId && ownerId ? { parentVideoId, ownerId } : {}),
       t: Date.now(), idea: originalScript || preview.idea || idea, script: preview.script, language: preview.language,
       ...(originalScript ? { script_mode: 'verbatim', preview_idea: preview.idea } : {}),
       ...(filmLook ? { look: filmLook } : {}), ...(filmLook && publicLookEntry ? { look_source: 'create_film' as const } : {}), ...voiceModeFields(voiceMode), ...previaIdentityFields(preview.previewId),
@@ -100,6 +103,16 @@ export default function ScenePreviewClient({ initialIdea, from, aPedido = false,
       window.dispatchEvent(new Event('creditsChanged'))
       // KINEO-PREVIA-LIMITE-FILME-0611 — sem prévia na tela, a pessoa volta à caixa com a ideia escrita; o filme só começa no Generate dela.
       if (!preview) {
+        if (parentVideoId && !originalScript && idea.trim()) {
+          const params = new URLSearchParams({ prompt: idea })
+          if (filmLook) params.set('look', filmLook)
+          if (filmLook && publicLookEntry) params.set('look_source', 'create_film')
+          const restoredVoice = voiceModeFields(voiceMode).voice_mode
+          if (restoredVoice) params.set('voice_mode', restoredVoice)
+          escreverOrigemDoEpisodio(params, parentVideoId)
+          window.location.assign('/studio?' + params.toString())
+          return
+        }
         const fallback = originalScript ? previaResumeStudioHref(filmDraft({ idea, script: originalScript, language: scriptLanguage, scenes: [] })) : voltaParaCaixa(idea, filmLook, voiceModeFields(voiceMode).voice_mode, publicLookEntry)
         window.location.assign(fallback ?? '/studio')
         return

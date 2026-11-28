@@ -138,7 +138,7 @@ function suite(s) {
   t(P.previaEligible(rico) === false && P.previaEligible(pago) === false && P.previaEligible(regiao) === true, 'régua da prévia: país rico e pagante fora, região dentro')
   t(F.regionPaidOnlyNoticeVisible(rico) === false && F.regionPaidOnlyNoticeVisible(regiao) === true, 'régua do aviso: país rico nunca vê o aviso (logo, nunca o invertido)')
   for (const r of RELEASES) t(L.regiaoPagaMode({ release: r, house: false, eligible: false, previaPublic: true }) === 'hide', `país com filme grátis (fora da casa) não vê nada com '${r}'`)
-  t(s.layout === main('app/(dashboard)/layout.tsx'), 'layout idêntico à main: o aviso continua montado pela MESMA régua (regionPaidOnlyNoticeVisible)')
+  t(s.layout === main('app/(dashboard)/layout.tsx')?.replace('<ScenePreviewResumeBanner />', '<ScenePreviewResumeBanner ownerId={user.id} />'), 'layout preserva toda a régua regional e passa a conta autenticada ao aviso da prévia')
   t(L.REGIAO_PAGA_BANNER_PREVIEW_FIRST === (L.REGIAO_PAGA_1011_RELEASE === 'public'), "aviso invertido só com 'public' (a casa não é conta de região)")
   t(s.lib.includes('regiaoPagaSwitchOpen(REGIAO_PAGA_1011_RELEASE, false)'), "aviso invertido nunca abre pela casa (com 'internal' ninguém vê) — KINEO-REGIAO-PAGA-ABRE-1011")
   t(s.banner.includes('return <RegionPaidOnlyStrip freeClip={gift} previewFirst={REGIAO_PAGA_BANNER_PREVIEW_FIRST} />') && s.banner.split('previewFirst={').length === 2, 'só a faixa dos planos de sempre recebe a inversão')
