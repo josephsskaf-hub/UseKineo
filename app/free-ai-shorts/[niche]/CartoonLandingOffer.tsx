@@ -12,6 +12,7 @@ import { KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCa
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 
 const CARTOON_LANDING_CAMPAIGN = 'push63_niche_cartoon'
+const FILM_IDEA_LIMIT = 1000
 const TIER_NAMES = { starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const
 const seconds = KIDS_CARTOON_DEFAULT_DURATION
 const cartoonCost = creditCostForDuration('cinematic_ai', true, seconds)
@@ -36,7 +37,7 @@ export default function CartoonLandingOffer({ ideas, example }: Props) {
   const [tracking, setTracking] = useState('')
   const [ready, setReady] = useState(false)
   const [draftIdea, setDraftIdea] = useState<{ text: string; owner: typeof actor } | null>(null)
-  const idea = draftIdea?.owner === actor ? (draftIdea?.text ?? '') : ''
+  const idea = draftIdea && (draftIdea.owner === actor || (draftIdea.owner === undefined && actor === null)) ? draftIdea.text : ''
   const setIdea = (text: string) => setDraftIdea({ text, owner: actor })
   const [issue, setIssue] = useState('')
   useEffect(() => {
@@ -60,6 +61,10 @@ export default function CartoonLandingOffer({ ideas, example }: Props) {
     q.set('intent_campaign', CARTOON_LANDING_CAMPAIGN)
     if (destination === 'film') q.set('duration', String(TRIAL_FREE_FILM_SECONDS))
     if (destination === 'cartoon' && !draft) q.set('example', example.id)
+    if (destination === 'plans') {
+      q.set('billing', 'monthly')
+      if (offer && tier) q.set('tier', tier)
+    }
     if (destination === 'plans' && draft) q.set('from', 'cartoon')
     const path = destination === 'plans' ? '/pricing' : `/create/${destination}`
     return `${path}?${q}`
@@ -71,6 +76,10 @@ export default function CartoonLandingOffer({ ideas, example }: Props) {
     if (!text) return
     event.preventDefault()
     setIssue('')
+    if (text.length > (destination === 'cartoon' ? KIDS_IDEA_MAX_CHARS : FILM_IDEA_LIMIT)) {
+      setIssue(`Shorten your idea to ${destination === 'cartoon' ? KIDS_IDEA_MAX_CHARS : FILM_IDEA_LIMIT} characters to continue with it. Your full text is still here.`)
+      return
+    }
     try {
       if (destination === 'film') {
         const draft = saveGuestFilmDraft({ text, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto', verbatim: false, engine: 'seedance', dialogue: null }, sessionStorage)
@@ -100,14 +109,15 @@ export default function CartoonLandingOffer({ ideas, example }: Props) {
     </div>
     {ready ? <>
       <label htmlFor="niche-cartoon-idea">Your story idea</label>
-      <textarea id="niche-cartoon-idea" value={idea} placeholder="3D animated short: A tiny dinosaur hears music at bedtime…" maxLength={KIDS_IDEA_MAX_CHARS} onChange={event => { setIdea(event.currentTarget.value); setIssue('') }} />
+      <textarea id="niche-cartoon-idea" value={idea} placeholder="3D animated short: A tiny dinosaur hears music at bedtime…" aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value); setIssue('') }} />
+      <p id="niche-cartoon-length">Cartoon accepts up to {KIDS_IDEA_MAX_CHARS} characters. Film accepts up to {FILM_IDEA_LIMIT} from this page.</p>
     </> : null}
     <div className="niche-cartoon-actions">
       {offer?.eligible === true && <a className="niche-cartoon-primary" href={href('film')} onClick={event => open(event, 'film')}>Try my first film →</a>}
       <a className={offer?.eligible === true ? undefined : 'niche-cartoon-primary'} href={href('plans')} onClick={event => open(event, 'plans')}>See Cartoon plans →</a>
       <a href={href('cartoon')} onClick={event => open(event, 'cartoon')}>Open the paid Cartoon editor →</a>
     </div>
-    {issue && <p role="alert">{issue} <a href={href('cartoon')}>Open the Cartoon editor to paste it</a>{offer?.eligible === true && <> · <a href={href('film')}>Open Film to paste it</a></>} · <a href={href('plans')}>See plans</a></p>}
+    {issue && <p role="alert">{issue} <a href={href('cartoon')} target="_blank" rel="noreferrer">Open Cartoon in a new tab</a>{offer?.eligible === true && <> · <a href={href('film')} target="_blank" rel="noreferrer">Open Film in a new tab</a></>} · <a href={href('plans')} target="_blank" rel="noreferrer">See plans in a new tab</a></p>}
     <figure><video controls playsInline preload="none" src={example.video} poster={example.poster} aria-label={example.title} /><figcaption><strong>Made with Kineo</strong><br />{example.title}</figcaption></figure>
     <div className="niche-cartoon-ideas" aria-label="Story ideas">
       {ideas.map(suggestion => <button type="button" key={suggestion} disabled={!ready} onClick={() => { setIdea(suggestion); setIssue(''); document.getElementById('niche-cartoon-idea')?.focus() }}>{suggestion}</button>)}

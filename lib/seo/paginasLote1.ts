@@ -125,7 +125,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
         h2: 'How to write the prompt for a 3D cartoon look',
         paragraphs: [
           'Ask for the style in plain words: "3D animated, soft studio lighting, rounded shapes, big expressive eyes, bright pastel colors". Avoid naming a studio or a famous character; describe the look instead. Then write the plot as three or four beats: the hero, the problem, the funny attempt, the happy ending.',
-          'If you already have the full narration, paste it and choose to keep your script as written. If you only have the idea, let the AI structure it: it writes a hook, splits the story into scenes and directs each shot. Either way you review the setup before anything is generated.',
+          'In Film, you can paste a full narration and choose to keep your script as written. In Cartoon, start with a story idea, then review and edit the narration the editor writes before generating.',
         ],
       },
       {

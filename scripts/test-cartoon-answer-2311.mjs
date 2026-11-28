@@ -16,24 +16,34 @@ const make=rep=>offlineModules({mocks,replacements:{...dependencies,...rep}})
 const old=make(baseline),oldHtml=renderToStaticMarkup(old(PAGE).default({params:{niche:'cartoon'}}))
 const clean=s=>s.replace(/<[^>]+>/g,'').replace(/&#(?:x([a-f\d]+)|(\d+));/ig,(_,h,d)=>String.fromCodePoint(parseInt(h||d,h?16:10))).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim()
 const paragraphs=h=>[...h.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map(x=>clean(x[1]))
-const tables=h=>[...h.matchAll(/<table\b[\s\S]*?<\/table>/g)].map(x=>clean(x[0]))
+const rows=h=>[...h.matchAll(/<tr\b[\s\S]*?<\/tr>/g)].map(x=>clean(x[0]))
 function sitemap(rep={}){const l=make(rep),mapMocks={...mocks,'app/free-ai-shorts/[niche]/page.tsx':{NICHE_SLUGS:l(PAGE).NICHE_SLUGS},'app/alternatives/[competitor]/page.tsx':{COMPETITOR_SLUGS:[]},'lib/publicSurfacePolicy.ts':{CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED:false}};return JSON.parse(JSON.stringify(offlineModules({mocks:mapMocks,replacements:{...dependencies,...rep}})(MAP).default()))}
-const oldMap=sitemap(baseline)
+// Depois da publicação das citações, fixe a comparação da oferta na base que já contém o catálogo vigente.
+const beforeOffer=Object.fromEntries([PAGE,MAP,DATA,PATHS].map(f=>[f,execFileSync('git',['show',`ef87fcf4c:${f}`],{encoding:'utf8'})]))
+const oldMap=sitemap(beforeOffer)
 function verify(rep={}){
  const l=make(rep),d=l(DATA).LOTE1_NICHES.cartoon.answer,html=renderToStaticMarkup(l(PAGE).default({params:{niche:'cartoon'}})),visible=html.replace(/<script[\s\S]*?<\/script>/g,'')
  assert.equal(d.reviewedIso,'2026-11-22','real answer review day')
  assert.equal(d.reviewed,'November 22, 2026','human date agrees with ISO')
  assert.match(visible,/<time datetime="2026-11-22">November 22, 2026<\/time>/i,'machine date visible in reviewed label')
  assert.ok(clean(visible).includes(d.q)&&clean(visible).includes(d.a),'answer is visible without client JavaScript')
- assert.deepEqual(paragraphs(html),paragraphs(oldHtml),'every previous paragraph retained')
- assert.deepEqual(tables(html),tables(oldHtml),'every previous table retained')
+ const original=old(DATA).LOTE1_NICHES.cartoon
+ const current=l(DATA).LOTE1_NICHES.cartoon
+ const retained=Array.from(original.sections).flatMap(section=>Array.from(section.paragraphs)).filter(p=>!p.startsWith('If you already have the full narration'))
+ assert.deepEqual(paragraphs(html).filter(p=>retained.includes(p)),retained,'all unaffected editorial paragraphs retained in order')
+ assert.ok(paragraphs(html).includes(original.faq[1].a),'character consistency answer retained')
+ const updatedRow=row=>/^(First film|Paid plans|Film trial|Cartoon editor)/.test(row)
+ assert.deepEqual(rows(html).filter(row=>!updatedRow(row)),rows(oldHtml).filter(row=>!updatedRow(row)),'all unaffected table rows retained')
+ assert.ok(rows(html).some(row=>row.startsWith('Film trialAn eligible account')),'trial row is conditional')
+ assert.ok(rows(html).some(row=>row.startsWith('Cartoon editorCartoon generation uses credits from a paid plan')),'Cartoon row discloses paid credits')
+ assert.match(current.faq[0].a,/Cartoon editor uses paid plan credits/)
  const map=sitemap(rep),url='https://www.usekineo.com/free-ai-shorts/cartoon'
  assert.equal(map.filter(x=>x.url===url).length,1,'one canonical cartoon entry')
  assert.equal(map.find(x=>x.url===url).lastModified,'2026-11-22T12:00:00.000Z','cartoon carries its review date')
  // KINEO-CITACOES-PUBLIC-2411: a virada para 'public' acrescenta exatamente as 4 URLs aprovadas (3 formatos + anúncio pela foto); nada some.
  const approved=['/ai-video-generator/for/cartoon-videos','/ai-video-generator/for/animated-story-videos','/ai-video-generator/for/animal-story-videos','/ai-ugc-ads/product-photo-ads'].map(p=>'https://www.usekineo.com'+p)
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
- assert.ok(map.filter(x=>!oldMap.some(o=>o.url===x.url)).every(x=>approved.includes(x.url)),'only approved public citation URLs added')
+ assert.deepEqual(map.map(x=>x.url),oldMap.map(x=>x.url),'offer does not insert or remove routes')
  assert.deepEqual(map.filter(x=>x.url!==url&&!approved.includes(x.url)),oldMap.filter(x=>x.url!==url&&!approved.includes(x.url)),'no other URL or timestamp changed')
 }
 verify()

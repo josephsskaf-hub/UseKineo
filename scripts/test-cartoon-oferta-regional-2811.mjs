@@ -1,0 +1,245 @@
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { execFileSync } from 'node:child_process'
+import { setImmediate } from 'node:timers/promises'
+
+const require = createRequire(import.meta.url)
+const React = require('react')
+const { renderToStaticMarkup } = require('react-dom/server')
+const { loader, read } = require('../docs/recreate-0911/test-recreate.cjs')
+const offer = 'app/free-ai-shorts/[niche]/CartoonLandingOffer.tsx'
+const page = 'app/free-ai-shorts/[niche]/page.tsx'
+const data = 'lib/seo/paginasLote1.ts'
+const route = 'app/api/geo/route.ts'
+const analytics = '@/lib/analytics'
+const actor = '@/components/AccountActorContext'
+const example = { id: 'raposa-lanterna', title: 'Fox and the lantern', poster: '/fox.jpg', video: '/fox.mp4' }
+const ideas = ['3D animated short: A tiny dinosaur cannot stop dancing at bedtime.']
+const text = '  Uma raposa & um farol\nA  lantern at dusk.  '
+const tracking = 'utm_source=test-external&utm_source_platform=partner&utm_id=real-5&gclid=captured'
+const checkout = loader()('lib/checkoutPricing')
+const settlement = loader()('lib/settlementCurrency')
+
+function storage() {
+  const records = new Map()
+  return { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value), removeItem: key => records.delete(key) }
+}
+
+async function geo(country, language, overrides = {}) {
+  const load = loader({
+    '@/lib/dodo': { dodoMode: () => 'test', localMethodFor: () => null },
+    'next/server': { NextResponse: { json: (body, init) => ({ body, ...init }) } },
+  }, overrides)
+  const headers = new Headers()
+  if (country !== undefined) headers.set('x-vercel-ip-country', country)
+  if (language) headers.set('accept-language', language)
+  const result = await load(route).GET({ headers })
+  assert.match(result.headers['Cache-Control'], /private, no-store/)
+  return result.body
+}
+
+async function mount(response, overrides = {}, { failStorage = false, delayedActor = false } = {}) {
+  let next = 0
+  const states = []
+  const actions = []
+  const events = []
+  let account = delayedActor ? undefined : null
+  globalThis.sessionStorage = storage()
+  globalThis.localStorage = storage()
+  if (failStorage) sessionStorage.setItem = () => { throw new Error('not available') }
+  globalThis.window = { location: { assign: href => actions.push(new URL(href, 'https://example.invalid')) } }
+  globalThis.fetch = async (path, options) => {
+    assert.equal(path, '/api/geo')
+    assert.equal(options.cache, 'no-store')
+    return { ok: response !== null, json: async () => response }
+  }
+  let didMount = false
+  const effects = []
+  const load = loader({
+    react: { ...React,
+      useState: init => {
+        const index = next++
+        if (!Object.hasOwn(states, index)) states[index] = init
+        return [states[index], value => { states[index] = value }]
+      },
+      useEffect: effect => { if (!didMount) effects.push(effect) },
+    },
+    [analytics]: { editorSignupAttribution: () => new URLSearchParams(tracking), trackEvent: (...args) => events.push(args) },
+    [actor]: { useAccountActor: () => account },
+  }, overrides)
+  const draw = () => {
+    next = 0
+    return load(offer).default({ ideas, example })
+  }
+  const ssr = renderToStaticMarkup(draw())
+  didMount = true
+  effects.forEach(effect => effect())
+  await setImmediate()
+  return { load, actions, events, draw, ssr, html: () => renderToStaticMarkup(draw()), setAccount: id => { account = id } }
+}
+
+function descend(node, test) {
+  if (!React.isValidElement(node)) return undefined
+  if (test(node)) return node
+  return React.Children.toArray(node.props.children).map(child => descend(child, test)).find(Boolean)
+}
+
+function edit(tab, value = text) {
+  const textarea = descend(tab.draw(), node => node.type === 'textarea')
+  textarea.props.onChange({ currentTarget: { value } })
+}
+
+function click(tab, path) {
+  const link = descend(tab.draw(), node => node.type === 'a' && node.props.href.startsWith(path + '?'))
+  assert.ok(link, path)
+  let prevented = false
+  link.props.onClick({ preventDefault() { prevented = true } })
+  assert.equal(prevented, true, 'typed text requires a draft before navigation')
+  return tab.actions.at(-1)
+}
+
+function assertHandoff(url, path) {
+  assert.equal(url.pathname, path)
+  assert.equal(url.searchParams.get('intent_campaign'), 'push63_niche_cartoon')
+  for (const [key, value] of new URLSearchParams(tracking)) assert.equal(url.searchParams.get(key), value, key)
+  for (const key of ['idea', 'prompt', 'ideia', 'script', 'create_intent']) assert.equal(url.searchParams.has(key), false, key)
+  assert.match(url.searchParams.get('draft'), /^[a-f0-9-]{36}$/i)
+}
+
+async function regionCases(overrides = {}) {
+  const [br, us, india, indiaBrl, missing, unknown, tor, invalid] = await Promise.all([
+    geo('BR', undefined, overrides), geo('us', undefined, overrides), geo('IN', 'en-US', overrides), geo('IN', 'pt-BR', overrides),
+    geo(undefined, undefined, overrides), geo('XX', undefined, overrides), geo('T1', undefined, overrides), geo('USA', undefined, overrides),
+  ])
+  assert.deepEqual([br, us, india, indiaBrl, missing, unknown, tor, invalid].map(g => g.first_film_country_eligible), [true, true, false, false, null, null, null, null])
+  const usdAmount = checkout.getTierPrice('starter', 'usd')
+  const brlAmount = settlement.planSettlementAmountMinor('starter', 'monthly', 'brl', usdAmount)
+  const expectedBrl = settlement.formatSettlementMoney('brl', brlAmount) + ' BRL/month'
+  const paid = await mount(india, overrides)
+  assert.match(paid.html(), /data-country-offer="paid"/)
+  assert.ok(paid.html().includes(settlement.formatSettlementMoney('usd', usdAmount) + ' USD/month'), 'paid display price follows checkout')
+  assert.doesNotMatch(paid.html(), /film free|Try my first film/i)
+  assert.match(paid.html(), /<video[^>]+src="\/fox.mp4"/)
+  const free = await mount(br, overrides)
+  assert.match(free.html(), /eligible accounts in Film/)
+  assert.match(free.html(), /first 15-second film free/)
+  assert.ok(free.html().includes(expectedBrl), 'BRL follows the settlement table, even beside Film')
+  const paidBrl = await mount(indiaBrl, overrides)
+  assert.ok(paidBrl.html().includes(expectedBrl), 'payment currency and trial region are independent')
+  for (const geo of [missing, null, { country: 'US', first_film_country_eligible: 'true', settlement_currency: 'usd' }]) {
+    const neutral = await mount(geo, overrides)
+    assert.match(neutral.html(), /data-country-offer="unknown"/)
+    assert.doesNotMatch(neutral.html(), /film free|Try my first film|USD\/month|BRL\/month/i)
+    assert.match(neutral.html(), /See Cartoon plans/)
+  }
+  assert.equal(free.ssr, paid.ssr, 'cached SSR is identical for every country')
+  assert.match(free.ssr, /data-country-offer="unknown"/)
+  assert.doesNotMatch(free.ssr, /film free|Try my first film|USD\/month|BRL\/month/i)
+}
+
+async function handoffs(overrides = {}) {
+  const fixed = await mount({ first_film_country_eligible: true, settlement_currency: 'usd' }, overrides)
+  edit(fixed)
+  const film = click(fixed, '/create/film')
+  assertHandoff(film, '/create/film')
+  const restored = fixed.load('lib/create/publicEditor').restoreFilm(film.searchParams.get('draft'))
+  assert.equal(restored.text, text)
+  assert.equal(restored.duration, 15)
+  assert.equal(fixed.events[0][1].destination, '/create/film')
+
+  const paid = await mount({ first_film_country_eligible: false, settlement_currency: 'usd' }, overrides)
+  edit(paid)
+  const plans = click(paid, '/pricing')
+  assertHandoff(plans, '/pricing')
+  assert.equal(plans.searchParams.get('from'), 'cartoon')
+  assert.equal(plans.searchParams.get('tier'), 'starter')
+  const billingParams = Object.fromEntries(plans.searchParams)
+  const pricing = 'lib/growth/pricingPlanChoiceAttribution.ts'
+  const withAnnualDefault = loader({}, mutate(pricing, "KINEO_PRICING_MENSAL_1111 = 'on'", "KINEO_PRICING_MENSAL_1111 = 'off'"))(pricing)
+  assert.equal(withAnnualDefault.pricingBillingHandoff(billingParams).initialBilling, 'monthly', 'CTA stays monthly with an annual default')
+  const store = paid.load('lib/kidsCartoon/cartoonReturnDraft')
+  const ref = plans.searchParams.get('draft')
+  const draft = store.readCartoonReturn(ref, null)
+  assert.equal(draft.idea, text)
+  assert.equal(store.readCartoonReturn(ref, 'other-user'), null)
+  assert.ok(checkout.TIER_CREDITS.starter >= paid.load('lib/credits/engineCost').creditCostForDuration('cinematic_ai', true, draft.duration))
+  const cartoon = click(paid, '/create/cartoon')
+  assertHandoff(cartoon, '/create/cartoon')
+  assert.equal(cartoon.searchParams.get('volta'), '1')
+  assert.equal(store.readCartoonReturn(cartoon.searchParams.get('draft'), null).idea, text)
+
+  const blocked = await mount({ first_film_country_eligible: false, settlement_currency: 'usd' }, overrides, { failStorage: true })
+  edit(blocked)
+  assert.equal(click(blocked, '/pricing'), undefined)
+  assert.match(blocked.html(), /role="alert"/)
+  assert.equal(descend(blocked.draw(), node => node.type === 'textarea').props.value, text)
+
+  const slow = await mount({ first_film_country_eligible: true, settlement_currency: 'usd' }, overrides, { delayedActor: true })
+  const longIdea = 'a'.repeat(997) + ' é '
+  edit(slow, longIdea)
+  slow.setAccount(null)
+  assert.equal(descend(slow.draw(), node => node.type === 'textarea').props.value, longIdea, 'initial unknown session becomes the same visitor')
+  assert.equal(click(slow, '/create/cartoon'), undefined)
+  assert.match(slow.html(), /Shorten your idea to 300 characters/)
+  assert.equal(descend(slow.draw(), node => node.type === 'textarea').props.value, longIdea, 'oversized Cartoon paste kept intact')
+  const longFilm = click(slow, '/create/film')
+  assert.equal(slow.load('lib/create/publicEditor').restoreFilm(longFilm.searchParams.get('draft')).text, longIdea)
+  edit(slow, longIdea + 'z')
+  assert.equal(click(slow, '/create/film'), longFilm, 'over-limit Film click leaves the previous navigation unchanged')
+  assert.equal(descend(slow.draw(), node => node.type === 'textarea').props.value, longIdea + 'z')
+  slow.setAccount('actor-A')
+  assert.equal(descend(slow.draw(), node => node.type === 'textarea').props.value, '')
+  edit(slow, 'Account A story')
+  slow.setAccount('actor-B')
+  assert.equal(descend(slow.draw(), node => node.type === 'textarea').props.value, '', 'no draft crosses real accounts')
+}
+
+await regionCases()
+await handoffs()
+
+const plain = () => null
+const makePage = overrides => loader({
+  [analytics]: {}, [actor]: { useAccountActor: () => null },
+  'next/link': ({ children, ...props }) => React.createElement('a', props, children),
+  'next/navigation': { notFound: () => { throw new Error('404') } },
+  '@/components/Footer': plain, '@/components/seo/BuyerQuestions2111': { BuyerBatch2Lead: plain, BuyerBatch2Details: plain },
+  '@/components/seo/TrafficCitation2310': { CitationDirectAnswer: plain, CitationDetails: plain },
+  '@/components/NicheHouseFilm': plain, '@/components/BuyCreatorCta': plain,
+  '@/components/OrganicCtaLink': ({ children, href }) => React.createElement('a', { href }, children),
+  '@/components/seo/PaginaClara': { PaginaClaraTopo: plain, PaginaClaraCards: plain, PaginaClaraVitrine: plain },
+  '@/app/youtube-shorts-from-topic/TopicGeneratorForm': plain,
+}, overrides)(page)
+const before = Object.fromEntries([page, data].map(file => [file, execFileSync('git', ['show', `ef87fcf4c:${file}`], { encoding: 'utf8' })]))
+const candidate = makePage({})
+const baseline = makePage(before)
+const params = niche => ({ params: { niche } })
+assert.equal(candidate.dynamic, 'force-static')
+assert.deepEqual(candidate.generateStaticParams(), baseline.generateStaticParams())
+const html = renderToStaticMarkup(candidate.default(params('cartoon')))
+const meta = candidate.generateMetadata(params('cartoon'))
+assert.doesNotMatch(html, /Create my free Short|Make my best .* free|every 24h|Ready in about 6 minutes|Start free —/i)
+assert.doesNotMatch(meta.description, /free/i)
+assert.match(meta.description, /paid plans/)
+const faq = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
+assert.match(faq.mainEntity[0].acceptedAnswer.text, /Cartoon editor uses paid plan credits/)
+for (const niche of ['ocean', 'money', 'localbusiness']) {
+  assert.equal(renderToStaticMarkup(candidate.default(params(niche))), renderToStaticMarkup(baseline.default(params(niche))), niche)
+  assert.deepEqual(candidate.generateMetadata(params(niche)), baseline.generateMetadata(params(niche)), niche)
+}
+
+function mutate(file, from, to) {
+  const original = read(file)
+  assert.ok(original.includes(from), 'mutation source: ' + from)
+  return { [file]: original.replace(from, to) }
+}
+await assert.rejects(regionCases(mutate(route, 'confirmedCountry === null ? null', 'confirmedCountry === null ? true')), /deep-equal/)
+await assert.rejects(regionCases(mutate(route, 'private, no-store, max-age=0', 'public, max-age=3600')), /private, no-store/)
+await assert.rejects(regionCases(mutate(offer, 'offer?.eligible === true && <p>', 'offer !== null && <p>')), /Try my first film|film free/)
+await assert.rejects(regionCases(mutate(offer, 'planSettlementAmountMinor(tier, \'monthly\', offer.currency, getTierPrice(tier, \'usd\'))', 'getTierPrice(tier, \'usd\')')), /BRL follows/)
+await assert.rejects(handoffs(mutate(offer, "q.set('intent_campaign', CARTOON_LANDING_CAMPAIGN)", "q.delete('intent_campaign')")), /push63_niche_cartoon/)
+await assert.rejects(handoffs(mutate(offer, 'idea: text, ideaId:', "idea: '', ideaId:")), /Uma raposa/)
+await assert.rejects(handoffs(mutate(offer, "if (destination === 'plans' && draft) q.set('from', 'cartoon')", "if (destination === 'plans' && draft) { q.set('from', 'cartoon'); q.set('idea', idea) }")), /idea/)
+await assert.rejects(handoffs(mutate(offer, '(draftIdea.owner === undefined && actor === null)', 'false')), /same visitor/)
+await assert.rejects(handoffs(mutate(offer, 'draftIdea.owner === actor', 'true')), /no draft crosses|expected values to be strictly equal/i)
+await assert.rejects(handoffs(mutate(offer, "q.set('billing', 'monthly')", "q.delete('billing')")), /CTA stays monthly/)
+console.log('Cartoon offer: 8 country inputs, shared SSR, settlement price + paid credits, monthly handoff, private drafts, typed lengths, account isolation, no storage, scoped metadata, 10 mutants.')

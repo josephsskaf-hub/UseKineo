@@ -579,7 +579,11 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         { n: '2', t: 'Review the exact script', d: 'The browser assembles an editable draft without calling AI, creating an account or starting a video.' },
         { n: '3', t: 'Continue when it is true', d: 'The approved draft reaches the editor in verbatim mode. You still review the setup before generation.' },
       ]
-    : [
+    : isCartoon ? [
+        { n: '1', t: 'Write an idea', d: 'Describe your character and what happens, or pick a story idea above.' },
+        { n: '2', t: 'Review your story', d: 'Open the editor you want, then review the story and settings before generating.' },
+        { n: '3', t: 'Download & post', d: 'Download a vertical 9:16 MP4 to post on YouTube Shorts, TikTok or Reels.' },
+      ] : [
         { n: '1', t: 'Pick an idea', d: `Type any ${n.label.toLowerCase()} topic — or use one of the ready-made viral ideas below.` },
         { n: '2', t: 'AI builds the video', d: 'The script, voiceover, on-screen captions and every scene are generated automatically.' },
         { n: '3', t: 'Download & post', d: 'Get a vertical 9:16 MP4 in a few minutes, ready for YouTube Shorts, TikTok or Reels.' },
