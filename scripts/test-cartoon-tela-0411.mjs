@@ -261,6 +261,7 @@ async function provaDaPagina(mutar = {}) {
       ...carregador({ mutar })('lib/kidsCartoon/kidsCartoon.ts'),
       validFilmDraftId: carregador({ mutar })('lib/create/publicEditor.ts').validFilmDraftId,
       actor, visitante, ideiaInicial: textoInicial, crypto: { randomUUID: () => ref },
+      planSeries: true, readSeries: carregador({ mutar })('lib/kidsCartoon/seriesPlan.ts').readSeries,
       window: { location: { search: publicDraft ? '?volta=1&draft=' + ref : '' } },
       URLSearchParams, readCartoonReturn: () => null,
       setReference() {}, setRestored(v) { restored = v }, setError(v) { error = v },
