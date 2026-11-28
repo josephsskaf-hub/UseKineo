@@ -2,6 +2,7 @@ import { publicEditorSignup } from '@/lib/analytics'
 // Keep the file in this tab through signup. A return URL contains only its random reference.
 type Surface = 'clip' | 'ads' | 'cartoon' | 'image'
 const ttl = 2 * 60 * 60 * 1000
+const cartoonTransferKey = (ref: string) => 'kineo:cartoon:signup:' + ref
 type Stored = { surface: Surface; at: number; fields: Record<string, string>; photos: File[]; cartoonOwner?: string | null }
 async function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -29,6 +30,8 @@ export async function saveMediaDraft(surface: Surface, fields: Stored['fields'],
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
     })
+    // The signup URL names the transfer. Only the initiating tab can claim it.
+    if (surface === 'cartoon') sessionStorage.setItem(cartoonTransferKey(ref), String(Date.now() + ttl))
     const query = new URLSearchParams({ draft: ref, volta: '1' })
     for (const [key, value] of new URLSearchParams(window.location.search)) {
       if (['entry', 'style', 'bf_template', 'bf_lang'].includes(key)) query.set(key, value)
@@ -39,6 +42,7 @@ export async function saveMediaDraft(surface: Surface, fields: Stored['fields'],
 export async function readMediaDraft(surface: Surface, cartoonOwner?: string): Promise<Stored | null> {
   const ref = new URLSearchParams(window.location.search).get('draft')
   if (!ref || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ref) || (surface === 'cartoon' && !cartoonOwner)) return null
+  if (surface === 'cartoon' && !(Number(sessionStorage.getItem(cartoonTransferKey(ref))) > Date.now())) return null
   const db = await database()
   try {
     return await new Promise((resolve, reject) => {
