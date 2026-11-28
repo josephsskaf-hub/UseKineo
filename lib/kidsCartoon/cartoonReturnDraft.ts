@@ -2,6 +2,7 @@ import { validFilmDraftId } from '@/lib/create/publicEditor'
 import type { KidsCartoonDuration, KidsCartoonLanguage, KidsCharacterId, KidsIdeaId } from './kidsCartoon'
 
 export type CartoonReturnDraft = {
+  series?: string
   idea: string; ideaId: KidsIdeaId | null; character: KidsCharacterId
   language: KidsCartoonLanguage; duration: KidsCartoonDuration; captions: boolean
   stage: 'idle' | 'review'; script: string; caption: string

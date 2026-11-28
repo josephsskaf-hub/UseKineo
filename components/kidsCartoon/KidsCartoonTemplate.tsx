@@ -15,6 +15,8 @@
 // "Captions on the video" (ligado por padrão) viaja no corpo do filme como kids_captions:false quando desligado.
 // KINEO-CARTOON-TELA-0411 [fundador 05/11] — o layout da tela nova de anúncios: cabeçalho igual, formulário à esquerda, personagem à direita (celular: formulário primeiro), um botão principal, opcionais em "More options", preço só na linha do botão final. Pedidos, endpoints e retomada do filme não mudaram.
 import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
+import SeriesPlanner from './SeriesPlanner'
+import { readSeries, removeGuestSeries, storedSeries, storeSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { validFilmDraftId } from '@/lib/create/publicEditor'
 import { forgetGuestCartoon, readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
@@ -147,7 +149,7 @@ export const KIDS_TEMPLATE_CSS = `
 .kkc-video{max-width:300px;margin:0 auto}.kkc-edit{min-height:280px!important}.kkc-ghost{width:100%;justify-content:center}}
 `
 
-type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null }
+type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean }
 export default function KidsCartoonTemplate(props: EditorProps) {
   const actor = useAccountActor()
   const expected = props.accountId ?? null
@@ -155,7 +157,7 @@ export default function KidsCartoonTemplate(props: EditorProps) {
   return <CartoonEditor key={expected ?? 'guest'} {...props} actor={actor} />
 }
 
-function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', actor }: EditorProps & { actor: string | null | undefined }) {
+function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, actor }: EditorProps & { actor: string | null | undefined }) {
   const ui = useInterfaceLanguage()
   const t = kidsTemplateCopy(ui)
   const tela = kidsTelaCopy(ui) // KINEO-CARTOON-TELA-0411
@@ -163,6 +165,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const ideaLang: 'en' | 'pt' | 'es' = ui === 'pt' || ui === 'es' ? ui : 'en' // KINEO-IDIOMAS-FORMATOS-2410 — idioma editorial da interface separado da narração
   const [character, setCharacter] = useState<KidsCharacterId>('leo')
   const [idea, setIdea] = useState(ideiaInicial) // WATCH: public seed only; restored visitor draft below retains priority.
+  const [series, setSeries] = useState<SeriesPlan | null>(null)
   const [ideaId, setIdeaId] = useState<KidsIdeaId | null>(null)
   const [language, setLanguage] = useState<KidsCartoonLanguage>(isKidsCartoonLanguage(ui) ? ui : 'en')
   const [duration, setDuration] = useState<KidsCartoonDuration>(KIDS_CARTOON_DEFAULT_DURATION)
@@ -224,11 +227,23 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         const latest = readCartoonReturn(requested, actor)
         if (latest) {
           applyDraft(latest)
+          if (planSeries) setSeries(readSeries(latest.series))
           setScript(latest.script); setCaption(latest.caption); setStage(latest.stage)
         } else if (actor) {
           const saved = await readMediaDraft('cartoon', actor)
           if (!active) return
-          if (saved) applyDraft({ ...saved.fields, duration: Number(saved.fields.duration), captions: saved.fields.captions === 'true' })
+          if (saved) {
+            applyDraft({ ...saved.fields, duration: Number(saved.fields.duration), captions: saved.fields.captions === 'true' })
+            const transferred = planSeries && readSeries(saved.fields.series)
+            if (transferred) {
+              setSeries(transferred)
+              try {
+                const latestPlan = storedSeries(transferred.id, actor)
+                if (latestPlan) setSeries(latestPlan)
+                else storeSeries(transferred, actor)
+              } catch { /* Available in the current editor. */ }
+            }
+          }
           else setError('This draft is unavailable or has expired.')
         }
       } else if (actor) {
@@ -280,12 +295,13 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   }
 
   /** KINEO-CARTOON-SO-PLANO-0411 — sem plano: nada começa; guarda o que a pessoa escolheu e vai aos planos. */
-  const canReturn = restored && reference && (idea.trim() || ideaId || script) && !busy
+  const canReturn = restored && reference && (idea.trim() || ideaId || script || series) && !busy
   const plansHref = canReturn ? KIDS_PLANS_PATH + '?from=cartoon&draft=' + reference : KIDS_PLANS_PATH
   function keepForPlans() {
     if (!canReturn) return
     const inReview = stage === 'review' || (stage === 'failed' && Boolean(script))
     const saved = saveCartoonReturn(reference, actor, { character, idea, ideaId, language, duration, captions,
+      ...(series && { series: JSON.stringify(series) }),
       stage: inReview ? 'review' : 'idle', script: inReview ? script : '', caption: inReview ? caption : '' })
     if (saved && window.location.pathname === '/create/cartoon') {
       const back = new URL(window.location.href)
@@ -303,7 +319,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   async function write(dur: KidsCartoonDuration = duration) {
     if (visitante) {
       try {
-        const signup = await saveMediaDraft('cartoon', { character, idea, ideaId: ideaId ?? '', language, duration: String(dur), captions: String(captions) }, [])
+        const signup = await saveMediaDraft('cartoon', { character, idea, ideaId: ideaId ?? '', language, duration: String(dur), captions: String(captions), ...(series && { series: JSON.stringify(series) }) }, [])
+        if (series) removeGuestSeries(series.id)
         forgetGuestCartoon(reference)
         window.location.assign(signup)
       }
@@ -605,6 +622,15 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
                 <button key={i.id} type="button" className="kkc-chip" aria-pressed={ideaId === i.id} disabled={busy} onClick={() => { setIdeaId(i.id); setIdea('') }} data-kids-idea={i.id}>{i[ideaLang]}</button>
               ))}
             </div>
+            {planSeries && actor !== undefined && restored && <SeriesPlanner lang={ideaLang} actor={actor} character={character} current={series} preset={ideaId}
+              idea={idea || KIDS_IDEAS.find(i => i.id === ideaId)?.[ideaLang] || ''}
+              onSave={(next, brief) => {
+                setSeries(next)
+                if (brief !== undefined) {
+                  setCharacter(next.character); setIdea(brief); setIdeaId(null)
+                  void trackEvent('kids_cartoon_chapter_applied', { surface: 'create_cartoon', duration })
+                }
+              }} />}
           </section>
 
           {/* KINEO-CARTOON-TELA-0411 — os opcionais fechados e montados, como no anúncio: nenhum valor se perde ao fechar; sem preço aqui. */}

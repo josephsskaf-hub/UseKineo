@@ -1,0 +1,68 @@
+import { KIDS_CHARACTERS, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from './kidsCartoon'
+
+export type Scenes = [string, string, string]
+export type SeriesPlan = { id: string; name: string; character: KidsCharacterId; episodes: [Scenes, Scenes]; dates?: [string, string] }
+type Actor = string | null
+
+export function readSeries(value: string | undefined): SeriesPlan | null {
+  if (!value) return null
+  try {
+    const p = JSON.parse(value)
+    if (!p || typeof p.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(p.id) ||
+        typeof p.name !== 'string' || p.name.length > 80 || !KIDS_CHARACTERS.some(c => c.id === p.character) ||
+        !Array.isArray(p.episodes) || p.episodes.length !== 2 ||
+        !p.episodes.every((ep: unknown) => Array.isArray(ep) && ep.length === 3 &&
+          ep.every(s => typeof s === 'string' && s.length <= KIDS_IDEA_MAX_CHARS))) return null
+    if (p.dates !== undefined && (!Array.isArray(p.dates) || p.dates.length !== 2 ||
+        !p.dates.every((v: unknown) => typeof v === 'string' && (v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v))))) return null
+    return p
+  } catch { return null }
+}
+
+const beats = {
+  share: [['Both friends reach for the same toy.', 'They invent a game that takes two.'], ['Os amigos pegam o mesmo brinquedo.', 'Inventam uma brincadeira para dois.'], ['Los amigos agarran el mismo juguete.', 'Inventan un juego para dos.']],
+  dark: [['One star blinks out.', 'A second light appears by the window.'], ['Uma estrela se apaga.', 'Outra luz aparece junto à janela.'], ['Una estrella se apaga.', 'Otra luz aparece junto a la ventana.']],
+  seed: [['Rain washes the marker away.', 'A green shoot breaks through the soil.'], ['A chuva leva a plaquinha.', 'Um broto verde rompe a terra.'], ['La lluvia se lleva el letrero.', 'Un brote verde asoma de la tierra.']],
+  teeth: [['The toothpaste draws a crooked smile.', 'The mirror fogs up with a new message.'], ['A pasta desenha um sorriso torto.', 'Um recado aparece no espelho embaçado.'], ['La pasta dibuja una sonrisa torcida.', 'Aparece un mensaje en el espejo empañado.']],
+  bird: [['A gust bends the branch.', 'Back in its nest, the bird drops a blue feather.'], ['O vento dobra o galho.', 'De volta ao ninho, o pássaro deixa cair uma pena azul.'], ['El viento dobla la rama.', 'De vuelta al nido, el ave deja caer una pluma azul.']],
+  rain: [['A paper boat gets caught in a puddle.', 'It floats free with a tiny passenger.'], ['Um barquinho encalha na poça.', 'Ele volta a flutuar com um passageiro minúsculo.'], ['Un barquito encalla en un charco.', 'Vuelve a flotar con un pasajero diminuto.']]
+} as const
+
+export function startSeries(idea: string, character: KidsCharacterId, preset?: KidsIdeaId | null, lang: 'en' | 'pt' | 'es' = 'en'): SeriesPlan {
+  const pieces = idea.trim().split(/\n+|(?<=[.!?。！？])\s+/u)
+  const suggestion = preset && beats[preset][lang === 'pt' ? 1 : lang === 'es' ? 2 : 0]
+  return { id: crypto.randomUUID(), character, name: '',
+    episodes: [[pieces[0] || '', pieces[1] || suggestion?.[0] || '', pieces.slice(2).join(' ') || suggestion?.[1] || ''], ['', '', '']] }
+}
+
+export function episodeIdea(plan: SeriesPlan, index: 0 | 1) {
+  const scenes = index === 1 ? [plan.episodes[0][2], ...plan.episodes[1]] : plan.episodes[0]
+  return scenes.map(s => s.trim()).filter(Boolean).join('\n')
+}
+
+// Guest drafts belong to the tab. Signed-in drafts stay on this browser under their owner's ID.
+function shelf(actor: Actor) {
+  return actor ? localStorage : sessionStorage
+}
+const prefix = (actor: Actor) => 'kineo:cartoon:series:v1:' + JSON.stringify(actor) + ':'
+export function storedSeries(id: string, actor: Actor) {
+  return readSeries(shelf(actor).getItem(prefix(actor) + id) ?? undefined)
+}
+export function storeSeries(plan: SeriesPlan, actor: Actor) {
+  shelf(actor).setItem(prefix(actor) + plan.id, JSON.stringify(plan))
+}
+export function removeGuestSeries(id: string) {
+  sessionStorage.removeItem(prefix(null) + id)
+}
+export function savedSeries(actor: Actor): SeriesPlan[] {
+  const storage = shelf(actor)
+  const plans: SeriesPlan[] = []
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i)
+    if (key?.startsWith(prefix(actor))) {
+      const plan = readSeries(storage.getItem(key) ?? undefined)
+      if (plan) plans.push(plan)
+    }
+  }
+  return plans
+}

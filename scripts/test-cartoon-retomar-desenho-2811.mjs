@@ -34,7 +34,7 @@ Module._load = function(request,parent,isMain) {
 const read = name => project(path.join(root,name));
 const storage = () => {
   const data = new Map();
-  return {getItem:k=>data.get(k)??null, setItem:(k,v)=>data.set(k,v), removeItem:k=>data.delete(k), clear:()=>data.clear()};
+  return {get length(){return data.size}, key:i=>[...data.keys()][i]??null, getItem:k=>data.get(k)??null, setItem:(k,v)=>data.set(k,v), removeItem:k=>data.delete(k), clear:()=>data.clear()};
 };
 global.sessionStorage = storage(); global.localStorage = storage();
 let outbound, plan, tree;
@@ -88,11 +88,11 @@ const change=async (el,value)=>act(async()=>el.props.onChange({target:{value,che
 const click=async el=>act(async()=>el.props.onClick());
 const a=()=>find('textarea');
 const input=(type,value)=>find('input',p=>p.type===type&&(value===undefined||p.value===value));
-async function mount(url,visitor,hasPlan=false, id=visitor?null:'fixture-a'){
+async function mount(url,visitor,hasPlan=false, id=visitor?null:'fixture-a', planSeries=false){
   if(tree) await act(async()=>tree.unmount());
   actor=id;
   const loc=new URL(url,'https://local.invalid');loc.assign=x=>{outbound=x};window.location=loc;outbound=undefined;plan=hasPlan;
-  await act(async()=>{tree=create(React.createElement(Editor,{visitante:visitor,accountId:id,ideiaInicial:watchExampleIdea(loc.searchParams.get('example'),'cartoon')}));});
+  await act(async()=>{tree=create(React.createElement(Editor,{visitante:visitor,accountId:id,planSeries,ideiaInicial:watchExampleIdea(loc.searchParams.get('example'),'cartoon')}));});
 }
 const snapshot=()=>({idea:a()?.props.value,character:find('input',p=>p.type==='radio'&&p.checked)?.props.value,
  language:find('select')?.props.value,duration:find('button',(p,n)=>p['aria-pressed']===true&&n.children.includes(' s'))?.children.join('')});
@@ -164,3 +164,37 @@ assert.equal(a().props.value,'','the signup transfer stays claimed by the first 
 await mount(back,true); assert.equal(a().props.value,'','a guest cannot claim the signed-in edit');
 await mount(nav(true),false,true); assert.equal(snapshot().idea,'','menu is a fresh drawing');
 console.log('PASS Cartoon: guest, signup, same-account form and review, current revision through old URL, literal script and captions off, clean menu and deliberate return.');
+
+const { savedSeries, startSeries, episodeIdea }=read('lib/kidsCartoon/seriesPlan.ts');
+await mount(entry+'&utm_source=chatgpt.com',true,false,null,true);
+await click(find('button',p=>p.className==='series-entry'));
+const modal=()=>tree.root.findByType('dialog');
+const button=label=>modal().findAllByType('button').find(n=>n.children.join('')===label);
+await change(modal().findByType('input'),'Lantern');
+await change(modal().findAllByType('textarea')[2],'The lantern opens.');
+await click(button('Chapter 2'));
+assert.ok(button('Use this chapter').props.disabled, 'an inherited ending alone is not a new episode');
+await change(modal().findAllByType('textarea')[0],'x'.repeat(300));
+assert.ok(button('Use this chapter').props.disabled, 'the inherited ending counts toward the server limit');
+await change(modal().findAllByType('textarea')[0],'A compass falls out.');
+const priorPosts=requests.filter(r=>r[1]==='POST').length;
+await click(button('Use this chapter'));
+const planned='The lantern opens.\nA compass falls out.';
+assert.equal(snapshot().idea,planned);
+assert.equal(savedSeries(null)[0].name,'Lantern');
+assert.equal(savedSeries('fixture-b').length,0);
+await click(dock());
+const guestBack=await priceReturn(dock().props.href,null);
+await mount(guestBack,true,false,null,true);
+assert.equal(snapshot().idea,planned);
+await click(writeButton());
+const signupBack=new URL(outbound,'https://local.invalid').searchParams.get('redirect');
+await mount(signupBack,false,true,'fixture-a',true);
+assert.equal(snapshot().idea,planned);
+assert.equal(savedSeries(null).length,0);
+assert.equal(savedSeries('fixture-a')[0].episodes[0][2],'The lantern opens.');
+assert.equal(savedSeries('fixture-b').length,0);
+assert.equal(requests.filter(r=>r[1]==='POST').length,priorPosts,'planning and account transfer must not generate');
+const sample=startSeries('Uma nova semente','leo','seed','pt');
+assert.match(episodeIdea(sample,0),/broto/);
+console.log('PASS Series: two editable episodes, inherited ending, honest length cap, guest → pricing → signup, owner isolation and zero render.');
