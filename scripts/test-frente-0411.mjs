@@ -98,8 +98,9 @@ r.guardarRascunhoDoAnuncio({ foto: 'https://x/y.jpg', frase: 'Perfume', formato:
 const lido = r.lerRascunhoDoAnuncio()
 checa('rascunho: volta o texto, nunca a foto nem campo estranho', lido.campos.frase === 'Perfume' && lido.campos.formato === 'ugc' && !('foto' in lido.campos) && !('outro' in lido.campos) && lido.link === 'https://loja.example')
 checa('rascunho: lido uma vez só', r.lerRascunhoDoAnuncio() === null)
-r.guardarRascunhoDoDesenho({ character: 'mia', idea: 'x', ideaId: null, language: 'pt', duration: 15 })
-checa('rascunho do desenho volta', r.lerRascunhoDoDesenho().character === 'mia' && r.lerRascunhoDoDesenho() === null)
+const cartoonActor = 'fixture-frente'
+r.guardarRascunhoDoDesenho({ character: 'mia', idea: 'x', ideaId: null, language: 'pt', duration: 15 }, cartoonActor)
+checa('rascunho do desenho volta', r.lerRascunhoDoDesenho('fixture-outra') === null && r.lerRascunhoDoDesenho(cartoonActor)?.character === 'mia' && r.lerRascunhoDoDesenho(cartoonActor) === null)
 
 // ═══ 4. Sem preço no /ads, passe fora de venda, Studio Ads aberto ═══
 const O = 'lib/ads/offer.ts'

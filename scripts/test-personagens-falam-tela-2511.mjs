@@ -290,13 +290,15 @@ for (const file of ['components/create/CreateShell.tsx', 'app/create/[tab]/AbaCo
   const tab = aba(active)
   const jumps = []
   window.location = { assign: href => jumps.push(href) }
-  tab.mount(React.createElement(tab.m(file).default, { tab: 'cartoon', destino: '/kids-cartoon?utm_source=home_card' }))
+  tab.mount(React.createElement(tab.m(file).default, { tab: 'cartoon', actor: 'fixture-cartoon', destino: '/kids-cartoon?utm_source=home_card' }))
   assert.deepEqual(picked(tab), ['Narrator'])
   tab.type((p, t) => t === 'textarea' && p.id === 'ct-idea', idea, 'Cartoon idea')
   assert.equal(tab.one(charactersButton, 'Cartoon narrado').props.disabled, true)
   tab.click(p => Boolean(p['data-create-continue']), 'Continue')
   assert.equal(new URL(jumps[0], 'https://example.invalid').pathname, '/kids-cartoon')
-  const saved = tab.m('lib/ads/rascunhoDoVisitante.ts').lerRascunhoDoDesenho()
+  const { lerRascunhoDoDesenho } = tab.m('lib/ads/rascunhoDoVisitante.ts')
+  assert.equal(lerRascunhoDoDesenho('fixture-other'), null)
+  const saved = lerRascunhoDoDesenho('fixture-cartoon')
   assert.equal(saved.voice_mode, 'narrator')
   assert.equal(saved.idea, idea)
 }
