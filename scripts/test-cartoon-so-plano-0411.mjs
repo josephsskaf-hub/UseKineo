@@ -7,6 +7,7 @@ import vm from 'node:vm'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import ts from 'typescript'
+import { cartoonEditorTestStates } from './lib/cartoon-editor-test-states.mjs'
 
 const require = createRequire(import.meta.url)
 const React = require('react')
@@ -174,7 +175,7 @@ const dublesTela = (useState) => ({
   '@/lib/growth/visitanteEscreveAntes': { cadastroComVolta: () => '/signup' },
   '@/lib/ads/rascunhoDoVisitante': { guardarRascunhoDoDesenho() {}, lerRascunhoDoDesenho: () => null },
 })
-const STAGE = 5, SEMPLANO = 6, SCRIPT = 9
+const [STAGE, SEMPLANO, SCRIPT] = cartoonEditorTestStates(ler(TPL), ['stage', 'semPlano', 'script'])
 function tela({ over = {}, props = {}, mutar = {} } = {}) {
   let i = 0
   const useState = (ini) => { const n = i++; return React.useState(n in over ? over[n] : ini) }

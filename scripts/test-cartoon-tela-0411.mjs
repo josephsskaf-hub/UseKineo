@@ -9,6 +9,7 @@ import path from 'node:path'
 import vm from 'node:vm'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
+import { cartoonEditorTestStates } from './lib/cartoon-editor-test-states.mjs'
 
 const adsOnly = process.argv.includes('--ads-only')
 const args = process.argv.slice(2).filter(arg => arg !== '--ads-only')
@@ -171,7 +172,7 @@ if (adsOnly) {
 }
 
 // ═══ Tela do desenho ═══
-const CHAR = 0, IDEIA = 1, STAGE = 5, SCRIPT = 8
+const [CHAR, IDEIA, STAGE, SCRIPT] = cartoonEditorTestStates(ler(TPL), ['character', 'idea', 'stage', 'script'])
 function dublesDoDesenho(useState) {
   return {
     react: { ...React, useState },
