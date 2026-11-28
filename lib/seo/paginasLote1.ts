@@ -91,11 +91,11 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
     intro:
       'Type a little story — a dinosaur who cannot stop dancing, a cat who works the night shift — and get back a narrated vertical cartoon with captions. The AI writes the scenes, voices the narrator and renders each shot in a soft 3D animated look. No animation software, no keyframes, no drawing.',
     ideas: [
-      'A tiny dinosaur hears music and cannot stop dancing, even at bedtime',
-      'Pip the penguin opens an ice-cream shop at the South Pole and nobody buys anything',
-      'A shy cloud learns to rain on purpose to save a thirsty sunflower',
-      'Two snails race to the garden gate and the slow one wins',
-      'A robot vacuum falls in love with the cat it keeps chasing',
+      '3D animated short: A tiny dinosaur hears music and cannot stop dancing, even at bedtime',
+      '3D animated short: Pip the penguin opens an ice-cream shop at the South Pole and nobody buys anything',
+      '3D animated short: A shy cloud learns to rain on purpose to save a thirsty sunflower',
+      '3D animated short: Two snails race to the garden gate and the slow one wins',
+      '3D animated short: A robot vacuum falls in love with the cat it keeps chasing',
     ],
     hubCard: { title: '3D Cartoon Shorts', example: 'A tiny dinosaur who cannot stop dancing' },
     // KINEO-CITACOES-FLUXO-D10 — a página com mais pouso do ChatGPT (78 em 15–21/11) ganha a resposta citável. Valores lidos do código.
