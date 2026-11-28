@@ -13,7 +13,7 @@
 // Gerar (/studio/create) e o guardião (scripts/test-previa-cenas-2026-10-03.mjs) leem as MESMAS regras.
 
 /** Interruptor em código (env da Vercel nos dá 403). Nasce ligado por ordem do fundador (03/10). */
-import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
+import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import { characterVoiceAvailable, previewStyleFromIdea } from '@/lib/cinematic/characterVoiceAvailable'
 
@@ -310,7 +310,7 @@ export const PREVIA_RESUME_STORAGE_KEY = 'kineo:previa:v1'
 export const PREVIA_RESUME_MAX_AGE_MS = 14 * PREVIA_DAY_MS
 /** Identidade opaca da reserva já gravada no evento da prévia. */
 export function previaIdentityFields(value: unknown): { previewId?: string } {
-  return filmVoiceEnabled() && typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? { previewId: value } : {}
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? { previewId: value } : {}
 }
 
 export interface PreviaResume { t: number; idea: string; script: string; language: string; look?: FilmLook; look_source?: 'create_film'; voice_mode?: FilmVoiceMode; script_mode?: 'verbatim'; preview_idea?: string; previewId?: string }

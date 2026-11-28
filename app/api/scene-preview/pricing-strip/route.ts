@@ -84,7 +84,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL(REGIAO_PAGA_CHECKOUT_HREF, req.url), 303)
   }
 
-  const { data: rows } = await db.from('events').select('metadata').eq('user_id', user.id).eq('name', PREVIA_EVENTS.shown).order('created_at', { ascending: false }).limit(1)
+  const selected = req.nextUrl.searchParams.get('preview')
+  if (selected !== null && !previaIdentityFields(selected).previewId) return HIDE()
+  const history = db.from('events').select('metadata').eq('user_id', user.id).eq('name', PREVIA_EVENTS.shown)
+  const { data: rows } = await (selected ? history.eq('metadata->>reservation', selected) : history).order('created_at', { ascending: false }).limit(1)
   const meta = (rows?.[0] as { metadata?: { scenes?: unknown; idea?: unknown; script?: unknown; language?: unknown; reservation?: unknown } } | undefined)?.metadata ?? null
   const own = regiaoPagaScenes(meta?.scenes, url)
   const sample = qa && own.length === 0
@@ -102,6 +105,7 @@ export async function GET(req: NextRequest) {
     ...(film199 ? { film199 } : {}),
     ...(!sample ? previaIdentityFields(meta?.reservation) : {}),
     show: true,
+    ownerId: user.id,
     qa,
     scenes,
     idea: sample ? REGIAO_PAGA_QA_SAMPLE.idea : typeof meta?.idea === 'string' ? meta.idea.slice(0, 140) : '',

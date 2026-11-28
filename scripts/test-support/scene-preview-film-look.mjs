@@ -15,6 +15,9 @@ export function scenePreviewWithFilmLook(base) {
 
 export function scenePreviewTransportMatches(base, current, cwd) {
   if (base !== null && base === current) return true
+  // A preview's reservation belongs to its account regardless of the voice release.
+  if (base !== null && base.replace('filmVoiceEnabled, voiceModeFields', 'voiceModeFields')
+    .replace("return filmVoiceEnabled() && typeof value === 'string'", "return typeof value === 'string'") === current) return true
   const hash = text => createHash('sha256').update(text).digest('hex')
   // 998a36938 → 9b66d1809: only the plan CTA and hint in EN/PT/ES.
   if (base !== null && hash(base) === 'c32fdf4475e1bc5da45c66525a00898319d279f8d0addc7a455809a8e9151141' &&

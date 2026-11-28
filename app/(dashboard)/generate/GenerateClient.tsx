@@ -3769,7 +3769,7 @@ export default function GenerateClient({
   useEffect(() => {
     if (searchParams?.get('resume') !== 'card_entry') return
     try {
-      const draft = readCardEntryDraft(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now())
+      const draft = readCardEntryDraft(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), initialUserId, searchParams?.get('pack') === 'region_film_199')
       if (!draft) return
       escolhaRestauradaRef.current = true // KINEO-SEM-INICIO-AUTOMATICO-0211
       setPrompt(draft.prompt)
@@ -3880,7 +3880,7 @@ export default function GenerateClient({
     if (wallV1ResumeRanRef.current) return
     wallV1ResumeRanRef.current = true
     try {
-      const draft = readCardEntryDraft(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now())
+      const draft = readCardEntryDraft(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), initialUserId, searchParams?.get('pack') === 'region_film_199')
       if (!draft || !draft.fresh) {
         void trackEvent('wall_v1_resume_missing', {
           version: WALL_V1_VERSION,

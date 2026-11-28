@@ -183,7 +183,7 @@ function suite(s) {
   t(L.regiaoPagaScenes([{ image: 'https://evil.example/x.jpg' }, { image: 'javascript:alert(1)' }], SB).length === 0, 'cena da prévia: só imagem do NOSSO bucket')
   t(L.regiaoPagaScenes(Array.from({ length: 9 }, () => ({ image: IMG })), SB).length === 4 && L.regiaoPagaScenes('lixo', SB).length === 0, 'no máximo 4 cenas; metadata estranha não quebra')
   t(L.regiaoPagaFill('a {price} b {films}', { price: 'P', films: 4 }) === 'a P b 4', 'preenchimento dos textos')
-  t(!/method:\s*'POST'/.test(s.strip) && /fetch\(`\$\{REGIAO_PAGA_STRIP_API\}\?surface=\$\{surface\}`/.test(s.strip), 'a faixa só lê (GET) a rota')
+  t(!/method:\s*'POST'/.test(s.strip) && /fetch\(`\$\{REGIAO_PAGA_STRIP_API\}\?surface=\$\{surface\}\$\{selector\}`/.test(s.strip), 'a faixa só lê (GET) a rota')
   t(/if \(!data\) return null/.test(s.strip), 'sem "show" do servidor a faixa não desenha nada')
 
   // aviso invertido

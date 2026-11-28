@@ -238,9 +238,9 @@ for (const gate of [live, off]) {
   const otherId = '21200000-0000-4000-8000-000000002511'
   const literal = { t: 100, idea: prefix + ' first ending', script: speakers, language: 'en', previewId: savedId }
   const matching = { idea: prefix, script: speakers, language: 'en', previewId: savedId }
-  assert.equal(previews.previaIdentityFields(savedId).previewId, enabled ? savedId : undefined)
+  assert.equal(previews.previaIdentityFields(savedId).previewId, savedId)
   assert.equal(previews.previaIdentityFields('bad').previewId, undefined)
-  assert.equal(previews.mesmaPreviaParaRetomar(literal, matching), enabled)
+  assert.equal(previews.mesmaPreviaParaRetomar(literal, matching), true)
   assert.equal(previews.mesmaPreviaParaRetomar(literal, { ...matching, previewId: otherId }), false, 'mesmo prefixo e roteiro, outra reserva')
   assert.equal(previews.mesmaPreviaParaRetomar(literal, { ...matching, previewId: undefined }), false, 'sem id, o prefixo nunca prova identidade')
   const saved = draft.serializeCardEntryDraft({ prompt: idea, duration: 15, quality: 'cinematic_ai', mode: 'cinematic_ai', engine: 'seedance', at: 100, voiceMode: 'characters', scriptMode: 'verbatim' })
@@ -323,7 +323,8 @@ async function resumeEditedPreview(originalScript, treatment, expectedStyle, sel
   const expectedVoice = expectedStyle ? 'narrator' : selectedVoice
   const neutral = 'Mira and Rowan check the brass latch beneath the workshop window.'
   const previewId = '97ec3acf-10fd-45ae-abf4-7737fdfdfd11'
-  const projection = { show:true, idea:edited, script:neutral, language:'en', previewId, scenes:[], price:'fixture', films:1, go:'/starter',
+  const ownerId = 'account-a'
+  const projection = { show:true, ownerId, idea:edited, script:neutral, language:'en', previewId, scenes:[], price:'fixture', films:1, go:'/starter',
     film199:{go:'/single', seconds:15, balance:0} }
   const disk = new Map(), session = new Map()
   const storage = map => ({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)})
@@ -342,20 +343,21 @@ async function resumeEditedPreview(originalScript, treatment, expectedStyle, sel
     return tab
   }
   const preview = await mount('app/(dashboard)/studio/previa/ScenePreviewClient.tsx',
-    {initialIdea:idea, originalScript, from:'generate', voiceMode:selectedVoice}, {
+    {ownerId, initialIdea:idea, originalScript, from:'generate', voiceMode:selectedVoice}, {
       'GET /api/scene-preview':{left:2}, 'POST /api/scene-preview':projection, 'POST /api/scene-preview/cta':{},
     })
   preview.type(p=>p.id==='previa-idea', edited, 'edit visual idea')
   preview.click((p,t)=>t==='button' && p.children==='See free preview','preview')
   await preview.settle()
   preview.click(p=>p['data-testid']==='scene-preview-to-film','turn into film')
-  const saved = disk.get('kineo:previa:v1')
+  const key = session.get('kineo:previa:v1:owner:' + ownerId)
+  const saved = disk.get(key)
   assert.equal(JSON.parse(saved).voice_mode, expectedVoice)
   for (const testId of ['region-preview-pricing-cta','region-film-199-cta']) {
-    disk.set('kineo:previa:v1',saved)
+    disk.set(key,saved)
     const pricing = await mount('components/PreviewPricingStrip.tsx', {}, {'GET /api/scene-preview/pricing-strip?surface=pricing':projection})
     pricing.click(p=>p['data-testid']===testId,testId)
-    const banner = await mount('components/ScenePreviewResumeBanner.tsx', {}, {})
+    const banner = await mount('components/ScenePreviewResumeBanner.tsx', {ownerId}, {})
     const query = new URL(banner.one((p,t)=>t==='a','resume').props.href,'https://example.invalid').searchParams
     const literal = originalScript ?? neutral
     assert.equal(query.get('voice_mode'),expectedVoice)
@@ -366,7 +368,7 @@ async function resumeEditedPreview(originalScript, treatment, expectedStyle, sel
     let style = query.get('preview_style') ?? undefined
     if (testId==='region-film-199-cta') {
       const drafts = live('@/lib/growth/cardEntryResumeDraft')
-      const restored = drafts.readCardEntryDraft(session.get(drafts.CARD_ENTRY_DRAFT_KEY),Date.now())
+      const restored = drafts.readCardEntryDraft(session.get(drafts.CARD_ENTRY_DRAFT_KEY),Date.now(),ownerId,true)
       assert.deepEqual([restored.prompt,restored.voice_mode,restored.preview_style,restored.script_mode],[literal,expectedVoice,expectedStyle,'verbatim'])
       style = restored.preview_style
     }

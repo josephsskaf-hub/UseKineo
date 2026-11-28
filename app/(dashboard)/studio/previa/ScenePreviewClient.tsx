@@ -9,7 +9,7 @@ import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice25
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
-import { PREVIA_COPY, PREVIA_IDEA_MAX, PREVIA_IDEA_MIN, PREVIA_RESUME_STORAGE_KEY, previaIdentityFields } from '@/lib/scenePreview'
+import { PREVIA_COPY, PREVIA_IDEA_MAX, PREVIA_IDEA_MIN, previaIdentityFields } from '@/lib/scenePreview'
 import { REGION_PAID_ONLY_PLANS_HREF } from '@/lib/freeFilmPolicy'
 import { trackEvent } from '@/lib/analytics' // KINEO-FLUXO2-G-0411
 import { previaResumeStudioHref, type PreviaResume } from '@/lib/previaDoEpisodio'
@@ -26,6 +26,7 @@ const btn = (primary: boolean, disabled = false): React.CSSProperties => ({
 })
 
 // KINEO-FLUXO2-G-0411 [fundador 04/11: "recomendações"] — aPedido: conta do lado "a pedido" do teste, com o filme grátis ainda por pedir (decidido no servidor, page.tsx). 2 das 3 primeiras saíram daqui para os planos sem nunca pedir o filme: para ela o botão principal pede o filme pela mesma rota da faixa e volta à geração com o roteiro; os planos viram link. As outras contas veem a tela de sempre.
+import { savePreviewDraft } from '@/lib/retomadaDaPrevia'
 import { escreverOrigemDoEpisodio } from '@/lib/proximoEpisodioLink'
 import { voltaParaCaixa } from '@/lib/growth/ideiaDaPagina' // KINEO-PREVIA-LIMITE-FILME-0611
 import PreviewPricingStrip from '@/components/PreviewPricingStrip' // KINEO-REGIAO-PAGA-1011 (3)
@@ -74,7 +75,7 @@ export default function ScenePreviewClient({ initialIdea, from, aPedido = false,
 
   function filmDraft(preview: Preview): PreviaResume {
     const draft: PreviaResume = {
-      ...(parentVideoId && ownerId ? { parentVideoId, ownerId } : {}),
+      ownerId, ...(parentVideoId && ownerId ? { parentVideoId } : {}),
       t: Date.now(), idea: originalScript || preview.idea || idea, script: preview.script, language: preview.language,
       ...(originalScript ? { script_mode: 'verbatim', preview_idea: preview.idea } : {}),
       ...(filmLook ? { look: filmLook } : {}), ...(filmLook && publicLookEntry ? { look_source: 'create_film' as const } : {}), ...voiceModeFields(voiceMode), ...previaIdentityFields(preview.previewId),
@@ -83,13 +84,9 @@ export default function ScenePreviewClient({ initialIdea, from, aPedido = false,
   }
 
   function toFilm(placement: string) {
-    if (preview) {
-      try {
-        localStorage.setItem(PREVIA_RESUME_STORAGE_KEY, JSON.stringify(filmDraft(preview)))
-      } catch { /* sem armazenamento: o roteiro continua no servidor (GET /api/scene-preview) */ }
-    }
+    if (preview) savePreviewDraft(filmDraft(preview))
     void fetch('/api/scene-preview/cta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ placement, scenes: preview?.scenes.length ?? 0 }), keepalive: true }).catch(() => undefined)
-    window.location.href = `${REGION_PAID_ONLY_PLANS_HREF}?from=scene_preview`
+    window.location.href = `${REGION_PAID_ONLY_PLANS_HREF}?from=scene_preview${preview?.previewId ? '&preview=' + encodeURIComponent(preview.previewId) : ''}`
   }
 
   // KINEO-FLUXO2-G-0411 — mesma rota da faixa: o servidor confere tudo e o cliente não manda nada. Quem já tinha pedido recebe ok e segue.

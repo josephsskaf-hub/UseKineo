@@ -8,9 +8,9 @@
 import { useEffect, useState } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
-import { filmVoiceEnabled, voiceModeFields } from '@/lib/cinematic/filmVoice2511'
-import { previaResumeValid, type PreviaResume } from '@/lib/previaDoEpisodio'
-import { PREVIA_RESUME_STORAGE_KEY, mesmaPreviaParaRetomar, previaResumeScript, previaVoiceFields } from '@/lib/scenePreview'
+import { draftForPreview, savePreviewDraft } from '@/lib/retomadaDaPrevia'
+import type { PreviaResume } from '@/lib/previaDoEpisodio'
+import { previaResumeScript, previaVoiceFields } from '@/lib/scenePreview'
 import { REGIAO_PAGA_COPY, REGIAO_PAGA_STRIP_API, regiaoPagaFill, type RegiaoPagaScene, type RegiaoPagaSurface } from '@/lib/growth/regiaoPaga1011'
 // KINEO-REGIAO-FILME-199-1011 [fundador 10/11: "1.99 1 filme!"] — com `film199` na resposta (o servidor decidiu: conta
 // elegível com o interruptor 'public', ou a conferência da casa), o botão principal vira o filme avulso de 15 s (preço da fonte única) e o
@@ -19,7 +19,7 @@ import { REGIAO_FILME_199_COPY, regiaoFilme199Fill, type RegiaoFilme199Offer } f
 import { CARD_ENTRY_DRAFT_KEY, serializeCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
 import { WALL_V1_PACK_BALANCE_KEY } from '@/lib/growth/wallV1'
 
-type Data = { show: true; qa: boolean; scenes: RegiaoPagaScene[]; idea: string; script: string; language: string; previewId?: string; price: string; films: number; go: string; film199?: RegiaoFilme199Offer }
+type Data = { show: true; qa: boolean; scenes: RegiaoPagaScene[]; idea: string; script: string; language: string; ownerId: string; previewId?: string; price: string; films: number; go: string; film199?: RegiaoFilme199Offer }
 
 export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?: RegiaoPagaSurface }) {
   const language = useInterfaceLanguage()
@@ -28,7 +28,9 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
 
   useEffect(() => {
     let alive = true
-    fetch(`${REGIAO_PAGA_STRIP_API}?surface=${surface}`, { cache: 'no-store', credentials: 'same-origin' })
+    const preview = surface === 'pricing' ? new URLSearchParams(window.location.search).get('preview') : null
+    const selector = preview ? '&preview=' + encodeURIComponent(preview) : ''
+    fetch(`${REGIAO_PAGA_STRIP_API}?surface=${surface}${selector}`, { cache: 'no-store', credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (alive && d && d.show === true && Array.isArray(d.scenes) && typeof d.go === 'string') setData(d as Data) })
       .catch(() => undefined)
@@ -40,25 +42,13 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
   // A retomada depois de pagar (ScenePreviewResumeBanner) lê esta chave — a mesma que o "Turn into a film" grava.
   const saveResume = () => {
     if (data.qa || !data.script.trim()) return
-    const now = Date.now()
-    let saved: PreviaResume = { t: now, idea: data.idea, script: data.script, language: data.language }
-    try {
-      const prior: unknown = JSON.parse(localStorage.getItem(PREVIA_RESUME_STORAGE_KEY) ?? 'null')
-      if (previaResumeValid(prior, now) && mesmaPreviaParaRetomar(prior, data)) {
-        if (filmVoiceEnabled() && voiceModeFields(prior.voice_mode).voice_mode) {
-          saved = { ...prior, ...previaVoiceFields(prior), t: now }
-        }
-        if (prior.parentVideoId && prior.ownerId && prior.previewId && prior.previewId === data.previewId) {
-          saved = { ...saved, previewId: data.previewId, ownerId: prior.ownerId, parentVideoId: prior.parentVideoId }
-        } else {
-          delete saved.ownerId
-          delete saved.parentVideoId
-        }
-      }
-    } catch { /* rascunho velho inválido: guarda a prévia atual */ }
-    try {
-      localStorage.setItem(PREVIA_RESUME_STORAGE_KEY, JSON.stringify(saved))
-    } catch { /* sem armazenamento: o roteiro continua no servidor (GET /api/scene-preview) */ }
+    if (!data.ownerId) return
+    const prior = data.previewId ? draftForPreview(data.ownerId, data.previewId) : null
+    const saved: PreviaResume = {
+      ...(prior ?? { idea: data.idea, script: data.script, language: data.language }),
+      ownerId: data.ownerId, previewId: data.previewId, t: Date.now(),
+    }
+    savePreviewDraft(saved)
     return saved
   }
   // KINEO-REGIAO-FILME-199-1011 — o filme avulso volta a /studio/create?resume=wall_v1 (a volta do pacote, que espera o
@@ -70,7 +60,7 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
     if (!film || film.qa || !saved) return
     try {
       const { voice_mode, preview_style } = previaVoiceFields(saved, film.seconds)
-      sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serializeCardEntryDraft({ prompt: previaResumeScript(saved), quality: 'cinematic_ai', duration: film.seconds, mode: 'cinematic_ai', engine: 'seedance', at: Date.now(), voiceMode: voice_mode, previewStyle: preview_style, scriptMode: voice_mode ? 'verbatim' : undefined }))
+      sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serializeCardEntryDraft({ prompt: previaResumeScript(saved), quality: 'cinematic_ai', duration: film.seconds, mode: 'cinematic_ai', engine: 'seedance', ownerId: saved.ownerId, at: Date.now(), voiceMode: voice_mode, previewStyle: preview_style, scriptMode: voice_mode ? 'verbatim' : undefined }))
       if (typeof film.balance === 'number' && film.balance >= 0) sessionStorage.setItem(WALL_V1_PACK_BALANCE_KEY, String(film.balance))
     } catch { /* sem armazenamento: o aviso da prévia no painel leva ao mesmo roteiro */ }
   }

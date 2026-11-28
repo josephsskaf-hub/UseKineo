@@ -147,7 +147,7 @@ const href = P.previaResumeStudioHref({ t: 1, idea: 'i', script: 'HOOK: hi', lan
 const hq = new URLSearchParams(href.split('?')[1])
 ok(href.startsWith('/studio?') && hq.get('script_mode') === 'verbatim' && hq.get('engine') === 'seedance' && hq.get('duration') === '15' && hq.get('language') === 'pt' && !hq.has('autoanalyze') && !hq.has('create_intent'), 'a volta abre o Studio com o roteiro verbatim e NÃO dispara render')
 ok(P.previaResumeValid({ t: 1000, idea: 'i', script: 's', language: 'en' }, 2000) && !P.previaResumeValid({ t: 0, idea: 'i', script: 's', language: 'en' }, P.PREVIA_RESUME_MAX_AGE_MS + 1) && !P.previaResumeValid({ t: 1, idea: 'i', script: ' ', language: 'en' }, 2), 'guardado vale 14 dias e precisa de roteiro')
-ok(/localStorage\.setItem\(PREVIA_RESUME_STORAGE_KEY/.test(CLIENT) && /\/api\/scene-preview\/cta/.test(CLIENT), 'a tela guarda ideia + roteiro e grava o clique antes de ir aos planos')
+ok(/savePreviewDraft\(filmDraft\(preview\)\)/.test(CLIENT) && /\/api\/scene-preview\/cta/.test(CLIENT), 'a tela guarda ideia + roteiro e grava o clique antes de ir aos planos')
 
 console.log('Mutantes')
 const mut = (label, probs) => ok(probs.length > 0, 'mutante pego: ' + label)

@@ -23,12 +23,20 @@ console.log('Episode 2: preview entry, approved script, Studio return, negative 
 
 const ts = (await import('typescript')).default
 const storage = new Map()
-let state = []
+let tab = new Map()
+let state = [], effects = [], updates = []
+const webStorage = get => ({
+  get length() { return get().size },
+  key: index => [...get().keys()][index] ?? null,
+  getItem: key => get().get(key) ?? null,
+  setItem: (key, value) => get().set(key, value),
+  removeItem: key => get().delete(key),
+})
 const jsx = (type, props) => ({ type, props })
 const browser = { location: { href: '' } }
 const mockedLoad = createOfflineLoader({
   mocks: {
-    react: { useState: initial => [state.length ? state.shift() : initial, () => {}], useEffect: () => {}, useCallback: fn => fn },
+    react: { useState: initial => [state.length ? state.shift() : initial, value => updates.push(value)], useEffect: effect => effects.push(effect), useCallback: fn => fn },
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'fragment' },
     'next/link': 'a',
     '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' },
@@ -37,7 +45,7 @@ const mockedLoad = createOfflineLoader({
   },
   globals: {
     window: browser,
-    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+    localStorage: webStorage(() => storage), sessionStorage: webStorage(() => tab),
     fetch: async url => { assert.equal(url, '/api/scene-preview/cta'); return { ok: true } }
   },
   source: (file, src) => file.endsWith('.tsx') ? ts.transpileModule(src, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText : src
@@ -54,24 +62,100 @@ const banner = mockedLoad('./components/ScenePreviewResumeBanner.tsx').default
 const key = load('@/lib/scenePreview').PREVIA_RESUME_STORAGE_KEY
 const previewId = '11111111-2222-4333-8444-555555555555'
 const record = { idea: draft.idea, script: draft.script, language: 'en', previewId, scenes: [] }
-const readSaved = () => JSON.parse(storage.get(key))
-const priceClick = data => {
-  state = [{ ...data, show: true, qa: false, price: 'test', films: 1, go: '/checkout-test' }]
-  find(strip({ surface: 'pricing' }), 'region-preview-pricing-cta').props.onClick()
-}
 const params = Object.fromEntries(toParams(previewUrl))
 assert.equal(episode.origemDoEpisodioNaPagina({ ...params, series_parent: [parent, parent] }), null)
-state = [draft.idea, false, null, 1, record, 'pronto', false]
-const screen = show({ initialIdea: draft.idea, from: 'generate', parentVideoId: episode.origemDoEpisodioNaPagina(params), ownerId: 'account-a' })
-find(screen, 'scene-preview-to-film').props.onClick()
-assert.equal(readSaved().parentVideoId, parent)
-assert.equal(readSaved().ownerId, 'account-a')
-priceClick(record)
-assert.equal(readSaved().parentVideoId, parent, 'matching pricing preview lost the source')
-state = [readSaved()]
-assert.equal(banner({ ownerId: 'account-b' }), null, 'source from another account was offered')
-state = [readSaved()]
-assert.ok(banner({ ownerId: 'account-a' }))
-priceClick({ ...record, previewId: '33333333-2222-4333-8444-555555555555' })
-assert.equal(readSaved().parentVideoId, undefined, 'different preview inherited the previous episode')
-console.log('Real preview, pricing and resume components passed matching, mismatched and cross-account cases.')
+const owner = 'account-a'
+const A = { ...record, parent }
+const B = { ...record, previewId: '33333333-2222-4333-8444-555555555555', parent: '33333333-90ab-cdef-1234-123456789abc', script: 'Different second episode.' }
+
+function openPricing(item) {
+  state = [item.idea, false, null, 1, item, 'pronto', false]
+  const screen = show({ initialIdea: item.idea, from: 'generate', parentVideoId: item.parent, ownerId: owner })
+  find(screen, 'scene-preview-to-film').props.onClick()
+  assert.equal(toParams(browser.location.href).get('preview'), item.previewId)
+  assert.equal(toParams(browser.location.href).has('prompt'), false)
+  state = [{ ...item, ownerId: owner, show: true, qa: false, price: 'test', films: 1, go: '/checkout-test' }]
+  return find(strip({ surface: 'pricing' }), 'region-preview-pricing-cta').props.onClick
+}
+function resume(account) {
+  effects = []; updates = []; state = []
+  banner({ ownerId: account })
+  effects.forEach(fn => fn())
+  state = [updates.at(-1) ?? null]
+  const screen = banner({ ownerId: account })
+  const links = node => !node || typeof node !== 'object' ? [] :
+    [node.props?.href, ...[node.props?.children ?? []].flat(Infinity).flatMap(links)].filter(Boolean)
+  return links(screen)[0]
+}
+for (const order of [[A,B],[B,A]]) {
+  for (const paymentOrder of [[0,1],[1,0]]) {
+    storage.clear()
+    const tabs = [new Map(), new Map()]
+    const buttons = order.map((item,i) => { tab = tabs[i]; return openPricing(item) })
+    for (const i of paymentOrder) { tab = tabs[i]; buttons[i]() }
+    for (const [i,item] of order.entries()) {
+      tab = tabs[i]
+      const query = toParams(resume(owner))
+      assert.deepEqual([query.get('prompt'),query.get('series_parent'),query.get('script_mode')], [item.script,item.parent,'verbatim'])
+      assert.equal(query.has('autoanalyze'),false)
+      assert.equal(resume('account-b'),undefined)
+      state = [{ ...item, ownerId: owner, t: Date.now() }]
+      assert.equal(banner({ ownerId: 'account-b' }),null,'prior state flashed before effect')
+    }
+  }
+}
+storage.clear(); tab.clear()
+for (const parentVideoId of [undefined,parent]) {
+  storage.set(key, JSON.stringify({...record,parentVideoId,t:Date.now()}))
+  for (const id of [owner,'account-b','']) assert.equal(resume(id),undefined)
+}
+storage.set(key, JSON.stringify({...record,ownerId:owner,parentVideoId:parent,t:Date.now()}))
+assert.equal(toParams(resume(owner)).get('series_parent'),parent)
+assert.equal(resume('account-b'),undefined)
+const card = load('@/lib/growth/cardEntryResumeDraft')
+const paid = { prompt: A.script, quality:'cinematic_ai', duration:15, mode:'cinematic_ai', engine:'seedance', at:Date.now() }
+const raw = card.serializeCardEntryDraft({...paid,ownerId:owner})
+assert.equal(card.readCardEntryDraft(raw,Date.now(),owner,true).prompt,A.script)
+assert.equal(card.readCardEntryDraft(raw,Date.now(),'account-b'),null)
+assert.equal(card.readCardEntryDraft(card.serializeCardEntryDraft(paid),Date.now(),owner,true),null)
+console.log('Two preview orders × two checkout orders, both Studio links, account switch before effects, legacy drafts and single-film owner passed.')
+
+const host = 'https://storage.example.invalid'
+const scene = { image: host + '/storage/v1/object/public/sample/fixture.jpg', text: 'fixture', label: 'fixture' }
+const rows = [B,A].map(item => ({user_id:owner,name:'scene_preview_shown',metadata:{...item,reservation:item.previewId,scenes:[scene]}}))
+let authenticated = owner
+const db = {from(table) {
+  const filters = []
+  const query = {
+    select() { return query },
+    eq(k,v) { filters.push([k,v]); return query },
+    order() { return query },
+    async maybeSingle() { assert.equal(table,'profiles'); return {data:{trial_status:'region_paid_only',plan:'free'}} },
+    async limit(n) {
+      assert.equal(table,'events')
+      return {data:rows.filter(r => filters.every(([k,v]) => (k === 'metadata->>reservation' ? r.metadata.reservation : r[k]) === v)).slice(0,n)}
+    }
+  }
+  return query
+}}
+const get = createOfflineLoader({env:{NEXT_PUBLIC_SUPABASE_URL:host,SUPABASE_SERVICE_ROLE_KEY:'offline-fixture'},mocks:{
+  'next/server': {NextResponse:{json:x=>x}},
+  '@supabase/supabase-js':{createClient:()=>db},
+  '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:authenticated}}})}})},
+  '@/lib/serverEvents':{writeServerEvent:async()=>{}},
+  '@/lib/recreate/access':{releaseVisible:()=>false},
+  '@/lib/stripe/regiaoFilme199Checkout':{},
+}})('./app/api/scene-preview/pricing-strip/route.ts').GET
+async function lookup(id) {
+  const url = new URL('/api/scene-preview/pricing-strip?surface=preview_limit','https://example.invalid')
+  if (id) url.searchParams.set('preview',id)
+  return get({nextUrl:url,url:url.href})
+}
+for (const item of [A,B]) {
+  const view = await lookup(item.previewId)
+  assert.deepEqual([view.ownerId,view.previewId,view.script],[owner,item.previewId,item.script])
+}
+assert.equal((await lookup('bad')).show,false)
+authenticated = 'account-b'
+assert.equal((await lookup(A.previewId)).show,false)
+console.log('Authenticated GET returned each selected reservation, refused a foreign account and an invalid selector; database and events simulated.')

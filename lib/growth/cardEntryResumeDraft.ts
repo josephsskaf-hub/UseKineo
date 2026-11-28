@@ -65,6 +65,7 @@ export function serializeCardEntryDraft(input: {
   duration: number
   mode: string
   engine: string
+  ownerId?: string
   voiceMode?: FilmVoiceMode
   previewStyle?: PreviewStyle
   scriptMode?: 'ai' | 'verbatim'
@@ -73,6 +74,7 @@ export function serializeCardEntryDraft(input: {
   const voice = voiceModeFields(input.voiceMode)
   return JSON.stringify({
     prompt: input.prompt,
+    ...(input.ownerId ? { ownerId: input.ownerId } : {}),
     quality: input.quality,
     duration: input.duration,
     mode: input.mode,
@@ -90,7 +92,7 @@ export function serializeCardEntryDraft(input: {
  * o chamador roda na volta de um pagamento e um throw ali é uma tela morta com
  * dinheiro já cobrado.
  */
-export function readCardEntryDraft(raw: string | null, now: number): CardEntryDraft | null {
+export function readCardEntryDraft(raw: string | null, now: number, ownerId?: string | null, requireOwner = false): CardEntryDraft | null {
   if (!raw) return null
   let parsed: unknown
   try {
@@ -101,6 +103,7 @@ export function readCardEntryDraft(raw: string | null, now: number): CardEntryDr
   if (!parsed || typeof parsed !== 'object') return null
   const draft = parsed as Record<string, unknown>
 
+  if ((requireOwner || draft.ownerId !== undefined) && (!ownerId || draft.ownerId !== ownerId)) return null
   const prompt = typeof draft.prompt === 'string' ? draft.prompt.trim() : ''
   if (!prompt) return null
 

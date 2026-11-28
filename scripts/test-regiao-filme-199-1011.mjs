@@ -331,6 +331,10 @@ for (const rel of ['lib/scenePreview.ts', 'lib/freeFilmPolicy.ts', 'lib/regionPa
     ok(scenePreviewTransportMatches(m, read(rel), ROOT), 'scenePreview: só os blobs exatos de transporte de estilo e voz podem mudar')
     continue
   }
+  if (rel === 'app/(dashboard)/layout.tsx' && m !== null) {
+    ok(m.replace('<ScenePreviewResumeBanner />', '<ScenePreviewResumeBanner ownerId={user.id} />') === read(rel), 'layout preserva a régua e usa o titular autenticado')
+    continue
+  }
   ok(m !== null && m === read(rel), `${rel} idêntico à main`)
 }
 const cpMain = main(FILES.cp)
