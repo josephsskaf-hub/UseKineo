@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useAccountActor } from '@/components/AccountMenuScope'
+import { useAccountActor } from '@/components/AccountActorContext'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { readCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 

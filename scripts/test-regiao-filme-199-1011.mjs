@@ -16,6 +16,7 @@
 //      país, has_paid baixado, plano baixado) NÃO abre a compra sem a PROVA DE SERVIDOR (trial_region_excluded com país
 //      IN/PK/NG e nenhum payment_success/region_film_199_paid na história).
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import { scenePreviewTransportMatches } from './test-support/scene-preview-film-look.mjs'
 import path from 'node:path'
 import vm from 'node:vm'
@@ -333,6 +334,17 @@ for (const rel of ['lib/scenePreview.ts', 'lib/freeFilmPolicy.ts', 'lib/regionPa
   }
   if (rel === 'app/(dashboard)/layout.tsx' && m !== null) {
     ok(m.replace('<ScenePreviewResumeBanner />', '<ScenePreviewResumeBanner ownerId={user.id} />') === read(rel), 'layout preserva a régua e usa o titular autenticado')
+    continue
+  }
+  if (rel === 'app/pricing/page.tsx') {
+    const digest = text => createHash('sha256').update(text).digest('hex')
+    const samePricing = (base, current) => base !== null && (base === current ||
+      (digest(base) === 'b6f4d0dbe6fc3c0cd370e385813f760fab9cfdddb5e9aaad69cb9e39a3dc7924' &&
+       digest(current) === '24c6d24febed211dc8e03e641163c5748fcefb6f8422f86ca81ca89dd3f2cb7e'))
+    const current = read(rel)
+    ok(samePricing(m, current), 'pricing: página intacta ou par exato da volta Cartoon')
+    const other = current.replace("searchParams.from === 'cartoon'", 'true')
+    ok(other !== current && !samePricing(m, other), 'pricing: mostrar a volta fora do Cartoon é rejeitado')
     continue
   }
   ok(m !== null && m === read(rel), `${rel} idêntico à main`)

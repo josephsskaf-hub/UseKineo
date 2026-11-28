@@ -19,7 +19,7 @@ for (const ext of ['.ts','.tsx']) require.extensions[ext] = (mod, filename) => {
 let actor = null;
 const empty = () => null;
 const mocks = {
-  '@/components/AccountMenuScope': {useAccountActor:()=>actor}, react: React, 'react/jsx-runtime': reactRequire('react/jsx-runtime'), 'next/link': 'a',
+  '@/components/AccountActorContext': {useAccountActor:()=>actor}, react: React, 'react/jsx-runtime': reactRequire('react/jsx-runtime'), 'next/link': 'a',
   '@/components/ProductStage': { ProductStageStyles: empty, useProductStage: empty },
   '@/components/premiere/Premiere': { usePremiereBeacon: empty, PremiereStage: empty, PremiereResult: empty },
   '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' },
@@ -42,11 +42,31 @@ const requests=[];
 global.window={location:{}, history:{state:null,replaceState(_state,_title,url){window.location=new URL(url);window.location.assign=value=>{outbound=value};}}, sessionStorage,localStorage,addEventListener(){},removeEventListener(){}};
 global.document={referrer:'',cookie:''};
 const records = new Map();
-global.indexedDB={open(){const db={close(){},transaction(){const tx={objectStore(){return {
-  openCursor(){const o={result:null}; queueMicrotask(()=>o.onsuccess());return o;},
-  put(v,k){records.set(k,structuredClone(v));queueMicrotask(()=>tx.oncomplete());},
-  get(k){const o={result:structuredClone(records.get(k))};queueMicrotask(()=>{o.onsuccess();queueMicrotask(()=>tx.oncomplete?.());});return o;}
-}}};return tx;}};const o={result:db};queueMicrotask(()=>o.onsuccess());return o;}};
+function idbResult(result, afterRead) {
+  const request = { result };
+  queueMicrotask(() => {
+    request.onsuccess();
+    afterRead?.();
+  });
+  return request;
+}
+global.indexedDB = {
+  open() {
+    return idbResult({
+      close() {},
+      transaction() {
+        const transaction = {};
+        const finish = () => queueMicrotask(() => transaction.oncomplete?.());
+        transaction.objectStore = () => ({
+          openCursor: () => idbResult(null),
+          put(value, key) { records.set(key, structuredClone(value)); finish(); },
+          get(key) { return idbResult(structuredClone(records.get(key)), finish); }
+        });
+        return transaction;
+      }
+    });
+  }
+};
 global.fetch=async (url,init={})=>{
   requests.push([url, init.method??'GET']);
   let result;

@@ -15,7 +15,7 @@
 // "Captions on the video" (ligado por padrão) viaja no corpo do filme como kids_captions:false quando desligado.
 // KINEO-CARTOON-TELA-0411 [fundador 05/11] — o layout da tela nova de anúncios: cabeçalho igual, formulário à esquerda, personagem à direita (celular: formulário primeiro), um botão principal, opcionais em "More options", preço só na linha do botão final. Pedidos, endpoints e retomada do filme não mudaram.
 import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
-import { useAccountActor } from '@/components/AccountMenuScope'
+import { useAccountActor } from '@/components/AccountActorContext'
 import { validFilmDraftId } from '@/lib/create/publicEditor'
 import { forgetGuestCartoon, readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'

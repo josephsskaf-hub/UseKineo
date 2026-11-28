@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
+import { AccountActorContext } from './AccountActorContext'
 import { createClient } from '@/lib/supabase/client'
 import { ACCOUNT_MENU_RELEASE, ACCOUNT_MENU_VISIBILITY_API } from '@/lib/ui/unifiedAccountMenu'
 import type { RecargaAssinanteOffer } from '@/lib/billing/recargaAssinante'
@@ -14,12 +15,7 @@ export type AccountMenuScope = {
   seen: Set<string>
 }
 
-const Scope = createContext<{ scope: AccountMenuScope; enabled: boolean; actor: string | null | undefined } | null>(null)
-
-/** Undefined until the browser session is known. Null is a confirmed visitor. */
-export function useAccountActor() {
-  return useContext(Scope)?.actor
-}
+const Scope = createContext<{ scope: AccountMenuScope; enabled: boolean } | null>(null)
 
 export function useAccountMenuScope() {
   const context = useContext(Scope)
@@ -64,7 +60,7 @@ export function AccountMenuScopeProvider({ children }: { children: ReactNode }) 
   }, [actor])
 
   const enabled = ACCOUNT_MENU_RELEASE === 'public' || (ACCOUNT_MENU_RELEASE === 'internal' && typeof actor === 'string' && confirmedActor === actor)
-  return <Scope.Provider value={{ scope, enabled, actor }}>{children}</Scope.Provider>
+  return <AccountActorContext.Provider value={actor}><Scope.Provider value={{ scope, enabled }}>{children}</Scope.Provider></AccountActorContext.Provider>
 }
 
 /** The badge and its open panel can independently consume the same read. */
