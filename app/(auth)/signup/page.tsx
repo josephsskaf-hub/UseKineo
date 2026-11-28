@@ -417,7 +417,11 @@ export default function SignupPage() {
     }))
 
     if (error) {
-      setError(error.message)
+      if ('code' in error && (error.code === 'user_already_exists' || error.code === 'email_exists')) {
+        setSuccess(true)
+      } else {
+        setError(error.message)
+      }
       setLoading(false)
       return
     }

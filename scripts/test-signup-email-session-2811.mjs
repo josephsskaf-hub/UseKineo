@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 const page = fs.readFileSync(new URL('../app/(auth)/signup/page.tsx', import.meta.url), 'utf8')
 const handler = page.match(/  async function handleSignup\(e: React\.FormEvent\) \{[\s\S]*?\n  \}/)?.[0]
@@ -9,6 +11,25 @@ assert.ok(handler)
 const compiled = ts.transpile(handler, { target: ts.ScriptTarget.ES2022 })
 const destination = '/create/cartoon?draft=offline-test'
 const user = { id: 'test-account', identities: [{}] }
+
+const parsed = ts.createSourceFile('signup.tsx', page, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+function confirmationView(node) {
+  if (ts.isConditionalExpression(node) && ts.isJsxExpression(node.parent) && node.condition.getText(parsed) === 'success') return node.whenTrue
+  return ts.forEachChild(node, confirmationView)
+}
+const view = confirmationView(parsed)
+assert.ok(view)
+const markup = ts.transpileModule('const output = ' + view.getText(parsed) + '; output', {
+  fileName: 'view.tsx', compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 },
+}).outputText
+const html = renderToStaticMarkup(vm.runInNewContext(markup, {
+  React, Link: 'a', savedProductDestination: null, savedCreation: null,
+  checkoutResolution: null, email: 'test@example.invalid', loginHref: '/login?redirect=%2Fcreate%2Fcartoon',
+}))
+assert.match(html, /If confirmation is needed/)
+assert.match(html, /Already have an account\? Sign in below/)
+assert.match(html, /href="\/login\?redirect=%2Fcreate%2Fcartoon"/)
+assert.doesNotMatch(html, /User already registered|We sent a confirmation/)
 
 async function submit(response) {
   const result = { requests: [], posts: [], steps: [] }
@@ -46,6 +67,14 @@ for (const identities of [[{}], []]) {
   assert.equal(pending.url, undefined)
   assert.deepEqual(pending.posts, [])
 }
+for (const code of ['email_exists', 'user_already_exists']) {
+  const duplicate = await submit({ data: null, error: { code, message: 'User already registered' } })
+  assert.equal(duplicate.success, true)
+  assert.equal(duplicate.error, null)
+  assert.equal(duplicate.loading, false)
+  assert.equal(duplicate.url, undefined)
+  assert.deepEqual(duplicate.posts, [])
+}
 for (const response of [new Error('offline'), { error: { message: 'Retry later' }, data: null }, { data: { user: null, session: null }, error: null }]) {
   const failure = await submit(response)
   assert.ok(failure.error)
@@ -54,4 +83,4 @@ for (const response of [new Error('offline'), { error: { message: 'Retry later' 
   assert.equal(failure.url, undefined)
   assert.deepEqual(failure.posts, [])
 }
-console.log('6 email signup paths passed with mocked transport')
+console.log('8 email signup paths passed with mocked transport')
