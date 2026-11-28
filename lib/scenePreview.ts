@@ -222,8 +222,8 @@ export const PREVIA_COPY: { en: PreviaCopy; pt: PreviaCopy; es: PreviaCopy } = {
     honest: 'This is a preview: the film is made by a video engine from the same script, so it will not look exactly like these images.',
     scriptTitle: 'Your script',
     scenesTitle: 'Your scenes',
-    toFilm: 'Turn into a film',
-    toFilmHint: 'Pick a plan and your idea and script stay saved — the film is one click away after you pay.',
+    toFilm: 'See plans for this film',
+    toFilmHint: 'Compare prices and see what each plan includes.',
     left: '{n} free previews left',
     refused: {
       not_eligible: 'The free preview is for accounts that cannot make a free film yet.',
@@ -252,8 +252,8 @@ export const PREVIA_COPY: { en: PreviaCopy; pt: PreviaCopy; es: PreviaCopy } = {
     honest: 'Isto é uma prévia: o filme é feito por um motor de vídeo a partir do mesmo roteiro, então não sai idêntico a estas imagens.',
     scriptTitle: 'Seu roteiro',
     scenesTitle: 'Suas cenas',
-    toFilm: 'Transformar em filme',
-    toFilmHint: 'Escolha um plano e a sua ideia e o roteiro ficam guardados — o filme sai com 1 clique depois de pagar.',
+    toFilm: 'Ver planos para este filme',
+    toFilmHint: 'Compare os preços e veja o que cada plano inclui.',
     left: '{n} prévias grátis restantes',
     refused: {
       not_eligible: 'A prévia grátis é para contas que ainda não podem fazer o filme grátis.',
@@ -282,8 +282,8 @@ export const PREVIA_COPY: { en: PreviaCopy; pt: PreviaCopy; es: PreviaCopy } = {
     honest: 'Esto es una vista previa: la película la hace un motor de video a partir del mismo guion, así que no saldrá idéntica a estas imágenes.',
     scriptTitle: 'Tu guion',
     scenesTitle: 'Tus escenas',
-    toFilm: 'Convertir en película',
-    toFilmHint: 'Elige un plan y tu idea y el guion quedan guardados — la película sale con 1 clic después de pagar.',
+    toFilm: 'Ver planes para esta película',
+    toFilmHint: 'Compara precios y descubre qué incluye cada plan.',
     left: 'Te quedan {n} vistas previas gratis',
     refused: {
       not_eligible: 'La vista previa gratis es para cuentas que todavía no pueden hacer la película gratis.',
