@@ -16,6 +16,9 @@ export function scenePreviewWithFilmLook(base) {
 export function scenePreviewTransportMatches(base, current, cwd) {
   if (base !== null && base === current) return true
   const hash = text => createHash('sha256').update(text).digest('hex')
+  // 998a36938 → 9b66d1809: only the plan CTA and hint in EN/PT/ES.
+  if (base !== null && hash(base) === 'c32fdf4475e1bc5da45c66525a00898319d279f8d0addc7a455809a8e9151141' &&
+      hash(current) === 'f84b2856a9377df26202cb2a87ae5f5e638a08f72e14371597515515245a0b28') return true
   // 46777273e → Film público. Só o transporte look_source, sem mudar a régua de região.
   if (base !== null && hash(base) === 'a57a1550ddefc08935a5749e2128733967934320220ca69a423b432306cbffa1' &&
       hash(current) === 'c32fdf4475e1bc5da45c66525a00898319d279f8d0addc7a455809a8e9151141') return true
