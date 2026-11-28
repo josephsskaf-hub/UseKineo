@@ -167,6 +167,12 @@ async function handoffs(overrides = {}) {
   assertHandoff(cartoon, '/create/cartoon')
   assert.equal(cartoon.searchParams.get('volta'), '1')
   assert.equal(store.readCartoonReturn(cartoon.searchParams.get('draft'), null).idea, text)
+  const tooLongForCartoon = 'ç'.repeat(301)
+  edit(paid, tooLongForCartoon)
+  assert.equal(click(paid, '/pricing'), cartoon, 'Pricing does not redirect an oversized draft to Cartoon')
+  assert.match(paid.html(), /Shorten your idea to 300 characters/)
+  assert.match(paid.html(), /See plans in a new tab/)
+  assert.equal(descend(paid.draw(), node => node.type === 'textarea').props.value, tooLongForCartoon)
 
   const blocked = await mount({ first_film_country_eligible: false, settlement_currency: 'usd' }, overrides, { failStorage: true })
   edit(blocked)

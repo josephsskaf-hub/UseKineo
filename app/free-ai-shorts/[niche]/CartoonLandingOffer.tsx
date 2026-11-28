@@ -76,8 +76,9 @@ export default function CartoonLandingOffer({ ideas, example }: Props) {
     if (!text) return
     event.preventDefault()
     setIssue('')
-    if (text.length > (destination === 'cartoon' ? KIDS_IDEA_MAX_CHARS : FILM_IDEA_LIMIT)) {
-      setIssue(`Shorten your idea to ${destination === 'cartoon' ? KIDS_IDEA_MAX_CHARS : FILM_IDEA_LIMIT} characters to continue with it. Your full text is still here.`)
+    const limit = destination === 'film' ? FILM_IDEA_LIMIT : KIDS_IDEA_MAX_CHARS
+    if (text.length > limit) {
+      setIssue(`Shorten your idea to ${limit} characters to continue with it. Your full text is still here.`)
       return
     }
     try {
