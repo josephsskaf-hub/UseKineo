@@ -37,16 +37,19 @@ export type GuestFilmDraft = {
 }
 const prefix = 'kineo:guest-film:'
 export function filmSignup(draft: GuestFilmDraft): string {
+  return publicEditorSignup('/create/film', saveGuestFilmDraft(draft, localStorage))
+}
+
+export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage): URLSearchParams {
   const id = crypto.randomUUID()
   const value = JSON.stringify({ draft, at: Date.now() })
-  for (const key of Object.keys(localStorage)) {
+  for (const key of Object.keys(storage)) {
     if (!key.startsWith(prefix)) continue
-    try { if (Date.now() - JSON.parse(localStorage.getItem(key)!).at >= 2 * 3600_000) localStorage.removeItem(key) } catch { localStorage.removeItem(key) }
+    try { if (Date.now() - JSON.parse(storage.getItem(key)!).at >= 2 * 3600_000) storage.removeItem(key) } catch { storage.removeItem(key) }
   }
-  localStorage.setItem(prefix + id, value)
-  if (localStorage.getItem(prefix + id) !== value) throw new Error('Draft unavailable')
-  const query = new URLSearchParams({ draft: id, volta: '1' })
-  return publicEditorSignup('/create/film', query)
+  storage.setItem(prefix + id, value)
+  if (storage.getItem(prefix + id) !== value) throw new Error('Draft unavailable')
+  return new URLSearchParams({ draft: id, volta: '1' })
 }
 export function restoreFilm(id: string, authenticated = false): GuestFilmDraft | null {
   try {

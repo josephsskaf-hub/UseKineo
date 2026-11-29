@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { resolveCheckoutCurrency, resolvePriceRegion } from '@/lib/checkoutPricing'
 import { dodoMode, localMethodFor } from '@/lib/dodo'
 import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
+import { filmeGratisPermitido, paisDoRequest } from '@/lib/freeFilmPolicy'
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
 // Rota SO-GET no Next 14.2: sem POST no modulo, o store nasce com
 // revalidate=false, e `dynamic='force-dynamic'` NAO muda isso (so pula o proxy
@@ -48,6 +49,7 @@ export const fetchCache = 'force-no-store'
 
 export async function GET(req: NextRequest) {
   const country = (req.headers.get('x-vercel-ip-country') ?? 'US').toUpperCase()
+  const confirmedCountry = paisDoRequest(req.headers)
   const currency = resolveCheckoutCurrency(country)
   const region = resolvePriceRegion(country)
 
@@ -68,7 +70,8 @@ export async function GET(req: NextRequest) {
   const local_method_planned = planned
 
   return NextResponse.json(
-    { country, currency, region, local_method, local_method_planned, rail_live: local_method !== null, settlement_currency: settlement.currency },
+    { country, currency, region, local_method, local_method_planned, rail_live: local_method !== null, settlement_currency: settlement.currency,
+      first_film_country_eligible: confirmedCountry === null ? null : filmeGratisPermitido(confirmedCountry) },
     { headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
   )
 }
