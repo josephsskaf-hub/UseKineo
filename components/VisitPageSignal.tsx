@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { trackClosedEvent } from '@/lib/analytics'
+import { trackClosedEvent, observeVisitDocument } from '@/lib/analytics'
 import { visitPage } from '@/lib/visitPage'
 
 export default function VisitPageSignal() {
@@ -16,6 +16,7 @@ export default function VisitPageSignal() {
   useEffect(() => {
     const page = visitPage(pathname)
     if (!actor || !page) return
+    observeVisitDocument(true)
     let observed = false
     const visible = () => {
       if (document.visibilityState === 'visible') {
@@ -39,6 +40,7 @@ export default function VisitPageSignal() {
     document.addEventListener('pointerdown', active, { passive: true })
     document.addEventListener('keydown', active)
     return () => {
+      observeVisitDocument(false)
       document.removeEventListener('visibilitychange', visible)
       document.removeEventListener('pointerdown', active)
       document.removeEventListener('keydown', active)

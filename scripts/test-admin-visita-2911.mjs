@@ -5,9 +5,11 @@ const account = '01234567-890a-4bcd-8def-0123456789ab'
 const load = createOfflineLoader()
 const { visitJourney, finalPaths } = load('lib/admin/visitJourney.ts')
 const { visitPage } = load('lib/visitPage.ts')
+const doc = '01234567-890a-4bcd-8def-000000000001'
+const duplicate = '01234567-890a-4bcd-8def-000000000002'
 const event = (second, name, path, extra = {}) => ({
   user_id: account, session_id: 'tab-1', created_at: new Date(1780000000000 + second * 1000).toISOString(),
-  name, path, is_bot: 'false', ...extra,
+  name, path, is_bot: 'false', ...extra, metadata: { visit_document: doc, ...extra.metadata },
 })
 const rows = [
   event(1, 'visit_page_seen', '/create/image?prompt=private'),
@@ -26,6 +28,17 @@ const journey = visitJourney(rows, account)
 assert.equal(journey.page, '/pricing')
 assert.equal(journey.hidden, true)
 assert.equal(journey.steps.length, 6)
+const copied = [
+  event(16, 'visit_tab_hidden', '/library', {metadata:{visit_document:duplicate}}),
+  event(15, 'visit_page_seen', '/create/image'),
+  event(14, 'visit_page_seen', '/library', {metadata:{visit_document:duplicate}}),
+  ...rows,
+]
+const isolated = visitJourney(copied, account)
+assert.equal(isolated.page, '/create/image')
+assert.equal(isolated.hidden, false)
+assert.ok(isolated.steps.every(step => step.page !== '/library'))
+assert.equal(visitJourney([{...rows.at(-1),metadata:{}}], account),null)
 assert.equal(journey.steps.filter(x => x.action.includes('FLUX Schnell')).length, 2)
 assert.ok(journey.steps.every((x,i,a) => i === 0 || x.at >= a[i-1].at))
 assert.ok(!JSON.stringify(journey).includes('private'))
@@ -43,7 +56,7 @@ const api = createOfflineLoader({globals:{ Response }, mocks:{
   'next/server':{ NextResponse:Response },
   '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{email:'local'}}})}})},
   '../../_shared/db':{isAdminEmail:()=>admin,serviceClient:()=>{touched=true;return {from:()=>chain}}},
-  '@/lib/supabase/readAll':{readAll:async build=>{build();return {data:rows,error:null}}},
+  '@/lib/supabase/readAll':{readAll:async build=>{build();return {data:rows.map(row=>({...row,visit_document:row.metadata.visit_document,model:row.metadata.model})),error:null}}},
 }})('app/api/admin/live/visit/route.ts')
 const request = uid => ({url:'https://example.test/admin?account='+uid})
 assert.equal((await api.GET(request(account))).status,403)
@@ -69,7 +82,7 @@ const signal = createOfflineLoader({
     react: { useState: () => [actor, () => {}], useEffect: cb => cleanups.push(cb()) },
     'next/navigation': { usePathname: () => pathname },
     '@/lib/supabase/client': { createClient: () => ({auth: { onAuthStateChange: () => ({ data: {subscription: {unsubscribe() {}}} }) }}) },
-    '@/lib/analytics': { trackClosedEvent: (name, metadata, path) => sent.push({name,metadata,path}) },
+    '@/lib/analytics': { observeVisitDocument: () => {}, trackClosedEvent: (name, metadata, path) => sent.push({name,metadata,path}) },
   },
 })('components/VisitPageSignal.tsx').default
 const unmount = () => cleanups.splice(0).forEach(clean => clean?.())

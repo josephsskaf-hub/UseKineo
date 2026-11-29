@@ -27,15 +27,18 @@ const modelLabels = new Map<string, string>(IMG_ENGINES.map(engine => [engine.ke
 // Input is newest first. Never join tabs by account alone or infer a visit
 // from a server-side generation_id. The tracker stamps browser rows is_bot=false.
 export function visitJourney(rows: readonly VisitEvent[], userId: string): VisitJourney | null {
-  let sid: string | undefined
   let hidden = false
   const kept: { at: string; page: string; action?: string; name: string }[] = []
+  // A hidden notification may arrive after the other tab came to the front.
+  const active = rows.find(row => row.user_id === userId && row.session_id &&
+    String(row.is_bot) === 'false' && row.name !== 'visit_tab_hidden' && visitPage(row.path) &&
+    typeof row.metadata?.visit_document === 'string' && /^[a-f0-9-]{36}$/i.test(row.metadata.visit_document))
+  if (!active) return null
   for (const row of rows) {
-    if (row.user_id !== userId || !row.session_id || String(row.is_bot) !== 'false') continue
+    if (row.user_id !== userId || row.session_id !== active.session_id || String(row.is_bot) !== 'false' ||
+        row.metadata?.visit_document !== active.metadata?.visit_document) continue
     const page = visitPage(row.path)
     if (!page) continue
-    sid ??= row.session_id
-    if (row.session_id !== sid) continue
     let action = actions.get(row.name)
     if (row.name === 'image_result_seen') {
       const model = modelLabels.get(String(row.metadata?.model))

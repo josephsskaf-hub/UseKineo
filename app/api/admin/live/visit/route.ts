@@ -15,10 +15,10 @@ export async function GET(req: Request) {
   if (!db) return new Response(null, { status: 503 })
   const since = new Date(Date.now() - 30 * 60_000).toISOString()
   const result = await readAll(() => db.from('events')
-    .select('user_id,session_id,name,path,created_at,is_bot:metadata->>is_bot,model:metadata->>model')
+    .select('user_id,session_id,name,path,created_at,is_bot:metadata->>is_bot,model:metadata->>model,visit_document:metadata->>visit_document')
     .eq('user_id', uid).eq('metadata->>is_bot', 'false').gte('created_at', since)
     .order('created_at', { ascending: false }), { route: '/api/admin/live/visit', table: 'events' })
   if (result.error || !result.data) return new Response(null, { status: 503 })
-  const rows = result.data.map(row => ({ ...row, metadata: { model: row.model } }))
+  const rows = result.data.map(row => ({ ...row, metadata: { model: row.model, visit_document: row.visit_document } }))
   return NextResponse.json({ journey: visitJourney(rows, uid), asOf: new Date().toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } })
 }

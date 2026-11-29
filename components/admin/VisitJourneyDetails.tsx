@@ -44,7 +44,7 @@ export default function VisitJourneyDetails({ account, journey }: { account: str
           </li>)}
         </ol>
       </> : <p>Sem página identificada nesta janela.</p>}
-      <small>Última sessão observada · até 30 min · Brasília. Consulta a cada 10 s enquanto aberto.{reading && ' Leitura às ' + time(reading.asOf) + '.'}</small>
+      <small>Última aba observada · até 30 min · Brasília. Recarregar inicia outro trecho. Consulta a cada 10 s enquanto aberto.{reading && ' Leitura às ' + time(reading.asOf) + '.'}</small>
     </div>
   </details>
 }
