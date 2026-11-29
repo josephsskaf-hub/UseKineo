@@ -13,7 +13,14 @@ const Module = require('node:module');
 const original = Module._load;
 const ts = project('typescript');
 for (const ext of ['.ts','.tsx']) require.extensions[ext] = (mod, filename) => {
-  const output = ts.transpileModule(fs.readFileSync(filename,'utf8'), { fileName: filename, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, resolveJsonModule:true } });
+  let source = fs.readFileSync(filename,'utf8');
+  if (process.argv.includes('--cora-preview') && filename === path.join(root,'lib/kidsCartoon/kidsCartoon.ts')) {
+    const before=source;
+    source=source.replace('CARTOON_CORA_RELEASE = false','CARTOON_CORA_RELEASE = true');
+    assert.notEqual(before,source);
+    if(process.argv.includes('--mutate-cora-sheet')) source=source.replace(/sheet: 'Cora, [^']+'/,"sheet: 'Cora, a capybara'");
+  }
+  const output = ts.transpileModule(source, { fileName: filename, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, resolveJsonModule:true } });
   mod._compile(output.outputText,filename);
 };
 let actor = null;
@@ -198,3 +205,79 @@ assert.equal(requests.filter(r=>r[1]==='POST').length,priorPosts,'planning and a
 const sample=startSeries('Uma nova semente','leo','seed','pt');
 assert.match(episodeIdea(sample,0),/broto/);
 console.log('PASS Series: two editable episodes, inherited ending, honest length cap, guest → pricing → signup, owner isolation and zero render.');
+
+const coraCatalog = read('lib/kidsCartoon/kidsCartoon.ts');
+if (!process.argv.includes('--cora-preview')) {
+  await mount('/create/cartoon',true,false,null,true);
+  assert.equal(find('input',p=>p.value==='cora'),undefined);
+  await click(find('button',p=>p.className==='series-entry'));
+  assert.equal(button('Start with Cora'),undefined);
+  assert.equal(coraCatalog.validateKidsCartoonRequest({character:'cora',idea:'Cora checks the map.',language:'en',duration:15}).ok,false);
+  console.log('PASS Cora OFF in editor and server validation.');
+} else {
+  const writer=[], requests=[];
+  Object.assign(mocks,{
+    'next/server':{NextResponse:{json:(body,opts)=>({ok:!opts || opts.status<400,json:async()=>body})}},
+    '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:actor,email:'fixture@example.invalid'}}})}})},
+    '@/lib/internalAccounts':{isInternalEmail:()=>true},
+    '@/lib/kidsVenda/planoDoDesenho':{kidsAcessoAoDesenho:async()=>({}),kidsRecusaDeAcesso:()=>null},
+    '@/lib/safety/topicModeration':{moderateTopic:async()=>({ok:true})},
+    '@/lib/safety/contentModeration':{moderateContent:async()=>({ok:true})},
+    '@/lib/serverEvents':{writeServerEvent:async()=>true},
+    '@/lib/openai':{openai:{chat:{completions:{create:async({messages})=>{
+      writer.push(messages);
+      const content=/footprints/.test(messages[1].content)
+        ? 'Cora follows the little footprints through the mud beside the reeds. She finds the new river branch, carefully patches her paper map, and draws the bend for her neighbors. Her neighbors thank her and hang the map beside their little boat. Which path would you mark?'
+        : 'Cora sees a paper boat bobbing by the reeds. It carries the missing half of her map! She sets the edges together and sees the river has changed. She puts the pieces in her bag and decides to look for the new bend tomorrow. What would you draw next?';
+      return {choices:[{message:{content}}]};
+    }}}}}
+  });
+  const story=read('app/api/kids-cartoon/story/route.ts');
+  const fixtureFetch=global.fetch;
+  global.fetch=async(url,init)=>{
+    if(url!=='/api/kids-cartoon/story')return fixtureFetch(url,init);
+    const body=JSON.parse(init.body);
+    requests.push(body);
+    const result=await story.POST({json:async()=>body}); if(!result.ok) console.error(await result.json()); return result;
+  };
+  window.confirm=()=>false;
+  await mount('/create/cartoon',true,false,null,true);
+  await click(find('button',p=>p.className==='series-entry'));
+  await click(button('Start with Cora'));
+  assert.match(modal().findByType('img').props.src,/cora\.webp$/);
+  await click(button('Use this chapter'));
+  assert.match(snapshot().idea,/missing half/);
+  await click(find('button',(p,n)=>n.children.join('')==='15 s'));
+  await click(writeButton());
+  assert.equal(requests.length,0);
+  const back=new URL(outbound,'https://local.invalid').searchParams.get('redirect');
+  assert.ok(back);
+  assert.doesNotMatch(back,/Cora|missing|map/i);
+  await mount(back,false,true,'cora-account',true);
+  assert.equal(snapshot().character,'cora');
+  assert.equal(snapshot().duration,'15 s');
+  assert.equal(savedSeries('cora-account')[0].character,'cora');
+  await click(writeButton());
+  assert.match(find('textarea',p=>p.className==='kkc-edit')?.props.value??'',/river has changed/);
+  await click(find('button',(_props,node)=>node.children.join('')==='Change the idea'));
+  await click(find('button',p=>p.className==='series-entry'));
+  await click(button('Chapter 2'));
+  const oldIdea=snapshot().idea;
+  await click(button('Use this chapter'));
+  assert.equal(snapshot().idea,oldIdea);
+  window.confirm=()=>true;
+  await click(button('Use this chapter'));
+  assert.match(snapshot().idea,/new branch/);
+  await click(writeButton());
+  assert.match(find('textarea',p=>p.className==='kkc-edit')?.props.value??'',/patches her paper map/);
+  assert.deepEqual(requests.map(b=>b.character),['cora','cora']);
+  assert.equal(writer.length,2);
+  for(const [i,messages] of writer.entries()) {
+    const traits=/brown .*capybara.*broad muzzle.*short ears.*teal crossbody satchel.*orange patch.*torn paper map/i;
+    assert.match(messages[0].content,traits,'chapter '+(i+1)+' lost Cora sheet in writer');
+    const lock=coraCatalog.desenhoInfantilDoPedido({raw:'cora',engine:'seedance',duration:15,aberto:true,texto:requests[i].idea});
+    assert.equal(lock.ativo,true);
+    assert.match(coraCatalog.travarDesenhoInfantil('Cora stands by the river.',{personagem:lock.personagem,ancora:null}),traits);
+  }
+  console.log('PASS Cora chapters 1 and 2 through editor and Story handler, fixed sheet, signup draft, existing idea protected. Services simulated.');
+}

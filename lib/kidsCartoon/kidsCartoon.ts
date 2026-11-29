@@ -57,7 +57,7 @@ export function isKidsCartoonDuration(raw: unknown): raw is KidsCartoonDuration 
 }
 
 // ── os 6 personagens fixos (descrição canônica em inglês: é ela que vai em TODA cena) ─────────────────────────────
-export type KidsCharacterId = 'leo' | 'mia' | 'dino' | 'pip' | 'bibi' | 'ollie' | 'preta' | 'guilhermina' | 'amora' // KINEO-BULDOGUES-PERSONAGENS-3010
+export type KidsCharacterId = 'leo' | 'mia' | 'dino' | 'pip' | 'bibi' | 'ollie' | 'preta' | 'guilhermina' | 'amora' | 'cora' // KINEO-BULDOGUES-PERSONAGENS-3010
 export interface KidsCharacter {
   id: KidsCharacterId
   /** O nome (igual em toda língua: é ele que o escritor usa e que a cena reconhece). */
@@ -68,6 +68,14 @@ export interface KidsCharacter {
   /** Retrato fixo gerado por nós (KINEO-DESENHO-NOTA9-2110: Nano Banana Pro, 1:1, na conta do fundador, um por ficha; public/kids-cartoon/<id>.webp). */
   portrait: string
 }
+// Release only after both filmed chapters have been reviewed.
+export const CARTOON_CORA_RELEASE = false
+const CORA: KidsCharacter = {
+  id: 'cora', name: 'Cora', kind: { en: 'Capybara cartographer', pt: 'Capivara cartógrafa', es: 'Capibara cartógrafa' },
+  portrait: '/kids-cartoon/cora.webp',
+  sheet: 'Cora, a brown 3D cartoon capybara cartographer with a broad muzzle, short ears, a teal crossbody satchel with one orange patch, and a torn paper map she carries and repairs',
+}
+
 export const KIDS_CHARACTERS: readonly KidsCharacter[] = [
   { id: 'leo', name: 'Leo', kind: { en: 'Boy', pt: 'Menino', es: 'Niño' }, portrait: '/kids-cartoon/leo.webp',
     sheet: 'Leo, a cheerful 5-year-old boy 3D cartoon character with curly brown hair, big round green eyes, rosy cheeks, a bright yellow raincoat over a blue striped shirt and red rubber boots' },
@@ -89,6 +97,7 @@ export const KIDS_CHARACTERS: readonly KidsCharacter[] = [
     sheet: 'Guilhermina, a strong white French bulldog 3D cartoon character with grey patches, a grey mask around both eyes, a white stripe on her forehead, upright bat ears and a sturdy, confident build' },
   { id: 'amora', name: 'Amora', kind: { en: 'French bulldog', pt: 'Buldogue francês', es: 'Bulldog francés' }, portrait: '/kids-cartoon/amora.webp',
     sheet: 'Amora, a small cream French bulldog 3D cartoon character with a light patch over one eye, huge pink-lined bat ears, big brown eyes and a pink dog wheelchair supporting her back legs' },
+  ...(CARTOON_CORA_RELEASE ? [CORA] : []),
 ]
 export const KIDS_CHARACTER_IDS: readonly KidsCharacterId[] = KIDS_CHARACTERS.map((c) => c.id)
 export function isKidsCharacterId(raw: unknown): raw is KidsCharacterId {
@@ -248,7 +257,7 @@ export const KIDS_DESENHO_LEO_MARK = 'KINEO-DESENHO-LEO-0111' // KINEO-DESENHO-L
 export const KIDS_CHARACTER_TIPO: Record<KidsCharacterId, { tipo: 'humano' | 'animal' | 'criatura'; genero: 'man' | 'woman' | null }> = { // KINEO-DESENHO-LEO-0111
   leo: { tipo: 'humano', genero: 'man' }, mia: { tipo: 'humano', genero: 'woman' }, dino: { tipo: 'criatura', genero: null }, // KINEO-DESENHO-LEO-0111
   pip: { tipo: 'animal', genero: null }, bibi: { tipo: 'animal', genero: null }, ollie: { tipo: 'animal', genero: null }, // KINEO-DESENHO-LEO-0111
-  preta: { tipo: 'animal', genero: null }, guilhermina: { tipo: 'animal', genero: null }, amora: { tipo: 'animal', genero: null }, // KINEO-DESENHO-LEO-0111
+  preta: { tipo: 'animal', genero: null }, guilhermina: { tipo: 'animal', genero: null }, amora: { tipo: 'animal', genero: null }, cora: { tipo: 'animal', genero: null }, // KINEO-DESENHO-LEO-0111
 } // KINEO-DESENHO-LEO-0111
 /** A forma de FichaDePersonagem (lib/cinematic/folhaDePersonagem) — espelhada aqui para o módulo seguir puro. */ // KINEO-DESENHO-LEO-0111
 export interface FichaDoDesenho { nome: string; nucleo: string; tipo: 'humano' | 'animal' | 'criatura'; canonica: string; origem: 'autor' | 'deterministica' | 'modelo'; protagonista: boolean; genero: 'man' | 'woman' | null } // KINEO-DESENHO-LEO-0111

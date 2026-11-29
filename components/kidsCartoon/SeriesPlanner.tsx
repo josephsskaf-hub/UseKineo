@@ -1,8 +1,8 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { KIDS_CHARACTERS, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
-import { episodeIdea, savedSeries, startSeries, storedSeries, storeSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
+import { CARTOON_CORA_RELEASE, KIDS_CHARACTERS, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
+import { episodeIdea, savedSeries, startCoraSeries, startSeries, storedSeries, storeSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 import { trackEvent } from '@/lib/analytics'
 
 const copy = {
@@ -34,10 +34,18 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
     dialog.current?.showModal()
     void trackEvent('kids_cartoon_series_opened', { surface: 'create_cartoon' })
   }
+  const canStartCora = CARTOON_CORA_RELEASE && draft && openedVersion.current === 'null' &&
+    !draft.name.trim() && !draft.episodes.some(episode => episode.some(scene => scene.trim()))
+  const coraCopy = {
+    en: ['Start with Cora', 'Illustration', 'Replace the idea in the editor with this Cora chapter?'],
+    pt: ['Começar com Cora', 'Ilustração', 'Substituir a ideia do editor por este capítulo da Cora?'],
+    es: ['Empezar con Cora', 'Ilustración', '¿Sustituir la idea del editor por este capítulo de Cora?'],
+  }[lang]
   const brief = draft ? episodeIdea(draft, chapter) : ''
   const hero = KIDS_CHARACTERS.find(x => x.id === draft?.character)
   function save(use: boolean) {
     if (!draft) return
+    if (use && draft.character === 'cora' && idea.trim() && idea !== brief && !window.confirm(coraCopy[2])) return
     try {
       if (JSON.stringify(storedSeries(draft.id, actor)) !== openedVersion.current) {
         setError({ en: 'A newer version was saved. Reopen the series to use it.', pt: 'Há uma versão mais recente. Reabra a série para usá-la.', es: 'Hay una versión más reciente. Vuelve a abrir la serie.' }[lang])
@@ -57,6 +65,8 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
       {draft && <div className="series-body">
         <div className="series-head">{hero && <img src={hero.portrait} alt="" />}<div><small>{hero?.name}</small><h2>{c.project}</h2></div></div>
         <p>{c.note}</p>
+        {canStartCora && <button type="button" onClick={() => setDraft(startCoraSeries(lang))}>{coraCopy[0]}</button>}
+        {draft.character === 'cora' && <small>{coraCopy[1]}</small>}
         {library.length > 0 && <label>{c.library}<select value={library.some(p => p.id === draft.id) ? draft.id : ''} onChange={e => {
           const selected = library.find(p => p.id === e.target.value)
           openedVersion.current = JSON.stringify(selected ?? null)

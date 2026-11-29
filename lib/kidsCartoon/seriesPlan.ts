@@ -35,6 +35,26 @@ export function startSeries(idea: string, character: KidsCharacterId, preset?: K
     episodes: [[pieces[0] || '', pieces[1] || suggestion?.[0] || '', pieces.slice(2).join(' ') || suggestion?.[1] || ''], ['', '', '']] }
 }
 
+const coraStory: Record<'en' | 'pt' | 'es', Pick<SeriesPlan, 'name' | 'episodes'>> = {
+  en: { name: 'Cora and the Changing River', episodes: [
+    ['Cora checks her torn map beside the river.', 'A paper boat brings the missing half of the map.', 'Cora joins the halves and sees that the river has changed.'],
+    ['Cora spots footprints in the mud.', 'She follows them to a new branch of the river.', 'She mends the paper map and draws the new branch.'],
+  ] },
+  pt: { name: 'Cora e o rio que mudou', episodes: [
+    ['Cora confere o mapa rasgado na beira do rio.', 'Um barquinho de papel traz a metade que faltava.', 'Cora junta as metades e percebe que o rio mudou.'],
+    ['Cora vê pegadas no barro.', 'Ela segue as pegadas até o novo braço do rio.', 'Ela remenda o mapa de papel e desenha o novo braço.'],
+  ] },
+  es: { name: 'Cora y el río que cambió', episodes: [
+    ['Cora revisa el mapa roto junto al río.', 'Un barquito de papel trae la mitad que faltaba.', 'Cora junta las mitades y ve que el río ha cambiado.'],
+    ['Cora encuentra huellas en el barro.', 'Sigue las huellas hasta el nuevo brazo del río.', 'Repara el mapa de papel y dibuja el nuevo brazo.'],
+  ] },
+}
+
+export function startCoraSeries(lang: keyof typeof coraStory): SeriesPlan {
+  const { name, episodes } = coraStory[lang]
+  return { id: crypto.randomUUID(), character: 'cora', name, episodes: structuredClone(episodes) }
+}
+
 export function episodeIdea(plan: SeriesPlan, index: 0 | 1) {
   const scenes = index === 1 ? [plan.episodes[0][2], ...plan.episodes[1]] : plan.episodes[0]
   return scenes.map(s => s.trim()).filter(Boolean).join('\n')
