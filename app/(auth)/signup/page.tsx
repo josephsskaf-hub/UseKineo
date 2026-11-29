@@ -411,28 +411,38 @@ export default function SignupPage() {
         // target (homepage prompt or a pending checkout).
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextDestination)}`,
       },
-    })
+    }).catch(() => ({
+      data: null,
+      error: { message: 'We couldn’t reach Kineo. Check your connection and try again.' },
+    }))
 
     if (error) {
-      setError(error.message)
+      if ('code' in error && (error.code === 'user_already_exists' || error.code === 'email_exists')) {
+        setSuccess(true)
+      } else {
+        setError(error.message)
+      }
       setLoading(false)
       return
     }
 
     // Supabase returns a successful response with an empty identities array
     // when the email is already registered.
-    const identities = data.user?.identities
-    if (data.user && Array.isArray(identities) && identities.length === 0) {
+    const identities = data?.user?.identities
+    if (!data?.session && Array.isArray(identities) && identities.length === 0) {
       setSuccess(true)
       setLoading(false)
       return
     }
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
-    if (signInError) {
+    if (!data?.user) {
+      setError('We couldn’t complete signup. Please try again.')
+      setLoading(false)
+      return
+    }
+    // signUp returns the session when already authenticated. With confirmation
+    // enabled it returns a user without a session until they use their link.
+    if (!data.session) {
       trackCheckoutAuthStep('confirmation_required', 'signup_page', nextDestination, 'email')
       setSuccess(true)
       setLoading(false)
@@ -564,9 +574,9 @@ export default function SignupPage() {
                   </>
                 ) : (
                   <p className="text-sm" style={{ color: 'var(--muted)' }}>
-                    We sent a confirmation link to{' '}
+                    If confirmation is needed, open the link sent to{' '}
                     <strong style={{ color: 'var(--text2)' }}>{email}</strong>.
-                    Click it to activate your account.
+                    Already have an account? Sign in below to continue.
                   </p>
                 )}
                 {!checkoutResolution && savedCreation && (
