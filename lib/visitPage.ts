@@ -1,0 +1,18 @@
+// Only public route templates leave the browser. Dynamic segments can contain
+// customer names, draft identifiers or tokens.
+const known = new Set([
+  '/', '/create', '/studio', '/images', '/pricing', '/login', '/signup', '/account',
+  '/create/film', '/create/image', '/create/cartoon', '/create/clip', '/create/ads',
+  '/cartoon', '/clips', '/ads', '/recreate', '/library', '/my-videos', '/history',
+  '/generate', '/dashboard', '/chatgpt', '/free', '/partners', '/checkout',
+  '/checkout/success', '/checkout/cancel', '/examples', '/watch',
+])
+const sections = new Set(['guides', 'blog', 'v', 'library', 'recreate', 'cartoon', 'ads', 'free-ai-shorts', 'compare'])
+export function visitPage(path: string | null): string | null {
+  if (!path?.startsWith('/') || path.startsWith('//')) return null
+  const clean = path.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/'
+  if (/^\/(?:admin|api|auth|reset-password|_next)(?:\/|$)/.test(clean)) return null
+  if (known.has(clean)) return clean
+  const section = clean.split('/')[1]
+  return sections.has(section) ? '/' + section + '/…' : '/…'
+}

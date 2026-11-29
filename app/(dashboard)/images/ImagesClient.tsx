@@ -15,7 +15,8 @@ import { TopupOuRecargaModal } from '@/components/billing/BuyCreditsEntry' // KI
 import OutOfCreditsPlansModal from '@/components/OutOfCreditsPlansModal'
 import { outOfCreditsDestination } from '@/lib/credits/outOfCreditsPlans'
 // KINEO-FLUXO-NOVO-2026-09-25 — mede o clique em "Turn into video" (imagem → Animate).
-import { trackEvent } from '@/lib/analytics'
+import { trackEvent, trackClosedEvent } from '@/lib/analytics'
+import { visitPage } from '@/lib/visitPage'
 import ControlIcon from '@/components/ControlIcon'
 import ImageResultPreview from '@/components/ImageResultPreview'
 import MobileCreationShortcut from '@/components/MobileCreationShortcut'
@@ -287,6 +288,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
           if (!photo.path) setRefs(xs => xs.map(r => r.key === photo.key ? { ...r, path } : r))
         }
       }
+      const requestPage = window.location.pathname
       const res = await fetch('/api/images/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -297,6 +299,10 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
       })
       const data = await res.json()
       if (!res.ok || !data?.url) throw new Error(data?.error ?? 'Generation failed.')
+      const seenOn = visitPage(window.location.pathname)
+      if (seenOn && requestPage === window.location.pathname && document.visibilityState === 'visible') {
+        void trackClosedEvent('image_result_seen', { model }, seenOn)
+      }
       setItems((xs) => [{ id: (data.id as string | null) ?? null, url: data.url as string, model }, ...xs])
       setPremiere((p) => (p ? { ...p, url: data.url as string } : p)) // KINEO-ESTREIA-3110
       setMadeThisSession((n) => n + 1)

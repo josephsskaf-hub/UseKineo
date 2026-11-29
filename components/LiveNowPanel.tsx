@@ -10,6 +10,8 @@
 // diferente de quem só está navegando.
 import { useEffect, useState } from 'react'
 import { startVisiblePolling } from '@/lib/admin/visiblePolling'
+import VisitJourneyDetails from './admin/VisitJourneyDetails'
+import { finalPaths } from '@/lib/admin/visitJourney'
 import type { LiveData, LiveVisitor } from '@/app/api/admin/live/route'
 import { EmailBotao, PessoaLink } from '@/components/admin/PessoaLink' // KINEO-ADMIN-PESSOA-1910
 import { NumerosDaEmpresa, UltimosCadastros, useNumerosEmpresa } from '@/components/admin/NumerosEmpresa' // KINEO-ADMIN-NUMEROS-0311
@@ -96,6 +98,7 @@ export default function LiveNowPanel() {
   }, [])
 
   const CARD: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14 }
+  const endings = finalPaths(data?.recentes ?? [])
 
   return (
     <section className="mb-6">
@@ -138,6 +141,11 @@ export default function LiveNowPanel() {
       <div className="overflow-x-auto" style={{ ...CARD, padding: 0 }}>
         {err && <div className="px-4 py-6 text-center text-xs" style={{ color: '#FF8787' }}>Could not load live data.</div>}
         {!err && !data && <div className="px-4 py-6 text-center text-xs" style={{ color: 'var(--muted2)' }}>Loading…</div>}
+        {endings.length > 0 && <details style={{ padding: '10px 12px', fontSize: 12 }}>
+          <summary style={{ cursor: 'pointer' }}>Onde a atividade parou · {endings.reduce((n, [, count]) => n + count, 0)} contas com percurso</summary>
+          <p>Últimas páginas observadas por conta com 5 a 30 minutos sem sinal. Uma sessão por conta. A saída pode ter acontecido depois.</p>
+          {endings.map(([path, count]) => <div key={path}>{path} · {count}</div>)}
+        </details>}
         {data && data.online.length === 0 && (
           <div className="px-4 py-6 text-center text-xs" style={{ color: 'var(--muted2)' }}>
             Nobody signed-in on the site in the last 5 minutes.
@@ -160,7 +168,7 @@ export default function LiveNowPanel() {
           <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'rgba(255,255,255,0.04)' }}>
-                {['Who', 'Doing now', 'Saldo e no que gastou', 'Vídeos (total)', 'Age', 'From', 'Seen'].map((h) => (
+                {['Quem', 'Atividade · 30 min', 'Saldo e no que gastou', 'Vídeos (total)', 'Age', 'From', 'Seen'].map((h) => (
                   <th key={h} className="font-black uppercase tracking-widest" style={{ fontSize: '0.58rem', color: 'var(--muted2)', textAlign: 'left', padding: '8px 12px', whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
               </tr>
@@ -176,6 +184,7 @@ export default function LiveNowPanel() {
                       {v.email}
                     </PessoaLink>
                     <EmailBotao email={v.email} assunto={mailtoSubjectFor(v)} title="Email this person now" />
+                    <VisitJourneyDetails account={v.user_id} journey={v.journey} />
                     {v.name && <span className="ml-2" style={{ color: 'var(--muted2)', fontSize: '0.75rem' }}>{v.name}</span>}
                     {v.is_paid && (
                       <span className="ml-2 rounded px-1.5 py-0.5 text-[9px] font-black uppercase" style={{ background: 'rgba(52,211,153,.12)', color: '#5FD4A4', border: '1px solid rgba(52,211,153,.35)' }}>sub</span>

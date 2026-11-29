@@ -26,6 +26,7 @@ import { LEDGER_GRANT_EVENTS, summarizeLedgerGrants, type LedgerGrantEvent } fro
 import { rotuloCredito } from '@/lib/admin/rotuloCredito' // KINEO-ROTULO-CREDITO-1510
 import { isNarrationCompletionEvent } from '@/lib/admin/narrationCompletion' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 import { createLiveCache } from '@/lib/admin/liveCache'
+import { visitJourney, type VisitJourney } from '@/lib/admin/visitJourney'
 import { motorEntregueDe, rotuloMotorGrupo, type MotorEntregue } from '@/lib/admin/motorEntregue' // KINEO-PAINEL-MOTOR-ENTREGUE-0211
 import { filmeEmVoo, type EventoDoFilme } from '@/lib/admin/filmeEmVoo' // KINEO-PAINEL-FILME-EM-VOO-0311
 import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy' // KINEO-PAINEL-MOTOR-ENTREGUE-0211 — Kling 4 pago é vendido como "Kling 4.0"
@@ -56,6 +57,7 @@ export interface LiveVisitor {
   country: string | null
   minutes_ago: number
   last_page: string | null
+  journey?: VisitJourney | null
   credits: number | null
   plan: string | null
   is_paid: boolean
@@ -797,6 +799,7 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
             country: ((p.signup_country ?? p.last_country) as string | null) ?? null,
             minutes_ago: Math.max(0, Math.round((now - Date.parse(row.last.created_at)) / 60000)),
             last_page: row.last.path ?? null,
+            journey: visitJourney(row.details, p.id as string),
             credits: typeof p.video_credits === 'number' ? p.video_credits : null,
             plan: (p.plan as string | null) ?? null,
             is_paid: isPayingPlan((p.plan as string) ?? null), // KINEO-ADMIN-FONTE-UNICA: trial de $1 não é 'sub'
