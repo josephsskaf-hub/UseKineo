@@ -14,11 +14,25 @@ const original = Module._load;
 const ts = project('typescript');
 for (const ext of ['.ts','.tsx']) require.extensions[ext] = (mod, filename) => {
   let source = fs.readFileSync(filename,'utf8');
-  if (process.argv.includes('--cora-preview') && filename === path.join(root,'lib/kidsCartoon/kidsCartoon.ts')) {
+  if (process.argv.includes('--mutate-cora-sheet') && filename === path.join(root,'lib/kidsCartoon/kidsCartoon.ts')) {
     const before=source;
-    source=source.replace('CARTOON_CORA_RELEASE = false','CARTOON_CORA_RELEASE = true');
+    source=source.replace(/sheet: 'Cora, [^']+'/, "sheet: 'Cora, a capybara'");
     assert.notEqual(before,source);
-    if(process.argv.includes('--mutate-cora-sheet')) source=source.replace(/sheet: 'Cora, [^']+'/,"sheet: 'Cora, a capybara'");
+  }
+  if (process.argv.includes('--mutate-cora-auth') && filename === path.join(root,'app/api/kids-cartoon/story/route.ts')) {
+    const before=source;
+    source=source.replace('validateKidsCartoonRequest(raw, isConfirmedFounder(user))','validateKidsCartoonRequest(raw, true)');
+    assert.notEqual(before,source);
+  }
+  if (process.argv.includes('--mutate-cora-cache') && filename === path.join(root,'app/api/kids-cartoon/cora-portrait/route.ts')) {
+    const before=source;
+    source=source.replace('private, no-store','public, max-age=3600');
+    assert.notEqual(before,source);
+  }
+  if (process.argv.includes('--mutate-cora-resume') && filename === path.join(root,'components/kidsCartoon/KidsCartoonTemplate.tsx')) {
+    const before=source;
+    source=source.replace("key === RENDER_KEY ? r?.character === 'cora' :", "key === RENDER_KEY ? false :");
+    assert.notEqual(before,source);
   }
   const output = ts.transpileModule(source, { fileName: filename, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, resolveJsonModule:true } });
   mod._compile(output.outputText,filename);
@@ -95,11 +109,11 @@ const change=async (el,value)=>act(async()=>el.props.onChange({target:{value,che
 const click=async el=>act(async()=>el.props.onClick());
 const a=()=>find('textarea');
 const input=(type,value)=>find('input',p=>p.type===type&&(value===undefined||p.value===value));
-async function mount(url,visitor,hasPlan=false, id=visitor?null:'fixture-a', planSeries=false){
+async function mount(url,visitor,hasPlan=false, id=visitor?null:'fixture-a', planSeries=false, coraAllowed=false){
   if(tree) await act(async()=>tree.unmount());
   actor=id;
   const loc=new URL(url,'https://local.invalid');loc.assign=x=>{outbound=x};window.location=loc;outbound=undefined;plan=hasPlan;
-  await act(async()=>{tree=create(React.createElement(Editor,{visitante:visitor,accountId:id,planSeries,ideiaInicial:watchExampleIdea(loc.searchParams.get('example'),'cartoon')}));});
+  await act(async()=>{tree=create(React.createElement(Editor,{visitante:visitor,accountId:id,planSeries,coraAllowed,personagemInicial:loc.searchParams.get('character') ?? undefined,ideiaInicial:watchExampleIdea(loc.searchParams.get('example'),'cartoon')}));});
 }
 const snapshot=()=>({idea:a()?.props.value,character:find('input',p=>p.type==='radio'&&p.checked)?.props.value,
  language:find('select')?.props.value,duration:find('button',(p,n)=>p['aria-pressed']===true&&n.children.includes(' s'))?.children.join('')});
@@ -216,10 +230,12 @@ if (!process.argv.includes('--cora-preview')) {
   console.log('PASS Cora OFF in editor and server validation.');
 } else {
   const writer=[], requests=[];
+  const accounts=read('lib/internalAccounts.ts');
+  const founder={id:'cora-account',email:accounts.INTERNAL_EXACT_EMAILS[0],email_confirmed_at:'2026-11-29'};
+  let sessionUser=founder;
   Object.assign(mocks,{
     'next/server':{NextResponse:{json:(body,opts)=>({ok:!opts || opts.status<400,json:async()=>body})}},
-    '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:actor,email:'fixture@example.invalid'}}})}})},
-    '@/lib/internalAccounts':{isInternalEmail:()=>true},
+    '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:sessionUser}})}})},
     '@/lib/kidsVenda/planoDoDesenho':{kidsAcessoAoDesenho:async()=>({}),kidsRecusaDeAcesso:()=>null},
     '@/lib/safety/topicModeration':{moderateTopic:async()=>({ok:true})},
     '@/lib/safety/contentModeration':{moderateContent:async()=>({ok:true})},
@@ -233,6 +249,38 @@ if (!process.argv.includes('--cora-preview')) {
     }}}}}
   });
   const story=read('app/api/kids-cartoon/story/route.ts');
+  const portrait=read('app/api/kids-cartoon/cora-portrait/route.ts');
+  const body={character:'cora',idea:'Cora checks her map.',language:'en',duration:15,coraAllowed:true};
+  const unknown={id:'outsider',email:'outsider@example.invalid',email_confirmed_at:'2026-11-29'};
+  for(const other of [null, unknown, {...founder,email:accounts.INTERNAL_EXACT_EMAILS[1]}, {...founder,email_confirmed_at:null}]) {
+    sessionUser=other;
+    assert.equal((await story.POST({json:async()=>body})).ok,false,'unauthorized session accepted Cora');
+    const unavailable=await portrait.GET();
+    assert.equal(unavailable.status,404);
+    assert.equal(unavailable.headers.get('cache-control'),'private, no-store');
+    if(other) assert.equal(accounts.isConfirmedFounder(other),false);
+  }
+  assert.equal(writer.length,0);
+  sessionUser=founder;
+  const image=await portrait.GET();
+  assert.equal(image.status,200);
+  assert.equal(image.headers.get('cache-control'),'private, no-store');
+  assert.equal(image.headers.get('vary'),'Cookie');
+  assert.equal(image.headers.get('content-type'),'image/webp');
+  assert.ok((await image.arrayBuffer()).byteLength>0);
+  assert.equal(fs.existsSync(path.join(root,'public/kids-cartoon/cora.webp')),false);
+  assert.equal(coraCatalog.KIDS_CHARACTERS.some(x=>x.id==='cora'),false);
+  const editorPage=fs.readFileSync(path.join(root,'app/create/[tab]/page.tsx'),'utf8');
+  assert.ok(editorPage.includes("params.tab === 'cartoon' && isKidsCharacterId(arrival.character, true)) delete arrival.character"), 'explicit character stays on the real editor route');
+  assert.ok(editorPage.includes('coraAllowed={loggedIn && isConfirmedFounder(user)}'));
+  const renderSource=fs.readFileSync(path.join(root,'app/api/generate-video-cinematic/route.ts'),'utf8');
+  const restriction=renderSource.indexOf("kids_cartoon === 'cora' && !isConfirmedFounder(user)");
+  assert.ok(restriction>=0 && restriction<renderSource.indexOf('const kidsSemPlano = await kidsRecusaSemPlano'), 'render rejects Cora before plan/claim');
+  assert.ok(renderSource.includes('coraAllowed: isConfirmedFounder(user)'));
+  const claim={kids_cartoon:coraCatalog.kidsClaimField({character:'cora',captions:false})};
+  assert.deepEqual(coraCatalog.desenhoDoClaim(claim),{character:'cora',captions:false});
+  assert.equal(coraCatalog.desenhoInfantilDoPedido({raw:'cora',engine:'seedance',duration:15,aberto:true,texto:body.idea}).ativo,false);
+
   const fixtureFetch=global.fetch;
   global.fetch=async(url,init)=>{
     if(url!=='/api/kids-cartoon/story')return fixtureFetch(url,init);
@@ -241,22 +289,33 @@ if (!process.argv.includes('--cora-preview')) {
     const result=await story.POST({json:async()=>body}); if(!result.ok) console.error(await result.json()); return result;
   };
   window.confirm=()=>false;
-  await mount('/create/cartoon',true,false,null,true);
+  await mount('/create/cartoon?character=dino',false,true,founder.id,true,true);
+  assert.equal(snapshot().character,'dino','explicit character wins');
+  await mount('/create/cartoon?example=raposa-lanterna',false,true,founder.id,true,true);
+  assert.equal(snapshot().character,'leo','example is not a blank Cartoon');
+  await mount('/create/cartoon',false,true,founder.id,true,true);
+  assert.equal(snapshot().character,'cora','blank founder editor defaults to Cora');
+  await edit();
+  assert.equal(snapshot().character,'dino','manual choice wins');
+  await mount('/create/cartoon?character=cora',true,false,null,true);
+  assert.equal(snapshot().character,'leo');
+  await mount('/create/cartoon',false,true,founder.id,true,true);
   await click(find('button',p=>p.className==='series-entry'));
   await click(button('Start with Cora'));
-  assert.match(modal().findByType('img').props.src,/cora\.webp$/);
+  assert.match(modal().findByType('img').props.src,/cora-portrait$/);
   await click(button('Use this chapter'));
   assert.match(snapshot().idea,/missing half/);
   await click(find('button',(p,n)=>n.children.join('')==='15 s'));
-  await click(writeButton());
-  assert.equal(requests.length,0);
-  const back=new URL(outbound,'https://local.invalid').searchParams.get('redirect');
+  const priceUrl=dock().props.href;
+  await click(dock());
+  const back=await priceReturn(priceUrl,founder.id);
   assert.ok(back);
   assert.doesNotMatch(back,/Cora|missing|map/i);
-  await mount(back,false,true,'cora-account',true);
+  assert.equal(await priceReturn(priceUrl,'other-account'),undefined);
+  await mount(back,false,true,founder.id,true,true);
   assert.equal(snapshot().character,'cora');
   assert.equal(snapshot().duration,'15 s');
-  assert.equal(savedSeries('cora-account')[0].character,'cora');
+  assert.equal(savedSeries(founder.id,true)[0].character,'cora');
   await click(writeButton());
   assert.match(find('textarea',p=>p.className==='kkc-edit')?.props.value??'',/river has changed/);
   await click(find('button',(_props,node)=>node.children.join('')==='Change the idea'));
@@ -275,9 +334,34 @@ if (!process.argv.includes('--cora-preview')) {
   for(const [i,messages] of writer.entries()) {
     const traits=/brown .*capybara.*broad muzzle.*short ears.*teal crossbody satchel.*orange patch.*torn paper map/i;
     assert.match(messages[0].content,traits,'chapter '+(i+1)+' lost Cora sheet in writer');
-    const lock=coraCatalog.desenhoInfantilDoPedido({raw:'cora',engine:'seedance',duration:15,aberto:true,texto:requests[i].idea});
+    const lock=coraCatalog.desenhoInfantilDoPedido({raw:'cora',engine:'seedance',duration:15,aberto:true,coraAllowed:true,texto:requests[i].idea});
     assert.equal(lock.ativo,true);
     assert.match(coraCatalog.travarDesenhoInfantil('Cora stands by the river.',{personagem:lock.personagem,ancora:null}),traits);
   }
-  console.log('PASS Cora chapters 1 and 2 through editor and Story handler, fixed sheet, signup draft, existing idea protected. Services simulated.');
+  const renderKey='kineo:kids-cartoon:render:v1';
+  const scopedKey=renderKey+':cora:'+founder.id;
+  const pendingCora={generationId:'fixture-render',startedAt:Date.now(),script:'PRIVATE CORA SCRIPT',caption:'private',character:'cora',language:'en',duration:15,ids:['queued'],models:[],captions:[]};
+  const followCalls=[];
+  const originalTimer=global.setTimeout;
+  global.setTimeout=(fn,ms,...args)=>ms===5000 ? queueMicrotask(()=>fn(...args)) : originalTimer(fn,ms,...args);
+  const oldFetch=global.fetch;
+  global.fetch=(url,init)=>{
+    if(url.startsWith('/api/') && /(?:status|progress)/.test(url) && url!=='/api/kids-venda/status'){
+      followCalls.push(url);
+      return new Promise(()=>{});
+    }
+    return oldFetch(url,init);
+  };
+  localStorage.setItem(renderKey,JSON.stringify(pendingCora));
+  localStorage.setItem(scopedKey, JSON.stringify({...pendingCora,ownerId:founder.id}));
+  await mount('/create/cartoon',false,true,'other-account',true,false);
+  assert.equal(followCalls.length,0,'foreign account must not start following an unowned Cora render');
+  assert.equal(JSON.stringify(tree.toJSON()).includes(pendingCora.script),false);
+  assert.ok(localStorage.getItem(scopedKey));
+  await mount('/create/cartoon',false,true,founder.id,true,true);
+  assert.ok(followCalls.length>0,'owner resumes the private render after reload');
+  await mount('/create/cartoon',false,true,'other-account',true,false);
+  assert.equal(JSON.stringify(tree.toJSON()).includes(pendingCora.script),false);
+  global.setTimeout=originalTimer;
+  console.log('PASS Cora chapters 1 and 2 through editor and Story handler, fixed sheet, owner-scoped draft, protected portrait and existing idea protected. Services simulated.');
 }

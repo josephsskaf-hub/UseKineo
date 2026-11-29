@@ -92,6 +92,7 @@ const VS_ALIAS_REDIRECTS = VS_CANONICAL_SLUGS.map((canonical) => ({
 const nextConfig = {
   experimental: {
     outputFileTracingIncludes: {
+      '/api/kids-cartoon/cora-portrait': ['./lib/kidsCartoon/cora.webp'],
       '/api/recreate': ['./lib/recreate/assets/*'],
       '/api/recreate/assets/*': ['./lib/recreate/assets/*'],
       // KINEO-RECREATE-TRAVA-1011 — quadros do vídeo-base da trava "não trocou": todo caminho que roda settleClip.

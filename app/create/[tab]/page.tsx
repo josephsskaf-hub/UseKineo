@@ -1,3 +1,5 @@
+import { isKidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon'
+import { isConfirmedFounder } from '@/lib/internalAccounts'
 // KINEO-TELA-NOVA-1011 [fundador 10/11: "Eu quero no ar os fluxos novos que a gente desenhou para o Recreate, para todos os outros fluxos"]
 // /create/film · /create/cartoon · /create/ads — a moldura do Recreate como porta dos geradores que já existem.
 // Porta: lib/create/access.ts createShellDecision (interruptor CREATE_SHELL_RELEASE em lib/create/release.ts). Nunca indexada.
@@ -85,6 +87,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     }
     if (params.tab === 'cartoon' && searchParams.volta === '1' && validFilmDraftId(arrival.draft)) delete arrival.draft
     if (params.tab === 'cartoon' && typeof arrival.example === 'string') delete arrival.example
+    if (params.tab === 'cartoon' && isKidsCharacterId(arrival.character, true)) delete arrival.character
   }
   if (params.tab === 'film' && !filmParamsSupported(arrival, { arrival: true })) redirect(`/studio?${query}`)
   // KINEO-ENTRADAS-CARTOES-1011 [fundador 10/11: "Make my ad", "Make my UGC ad" e "Make my cartoon" abriram a tela ANTIGA] — Ads e Cartoon
@@ -109,7 +112,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       const campaign = searchParams.intent_campaign === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(searchParams.intent_campaign)
       return <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} /></>
     }
-    if (params.tab === 'cartoon') return <><StudioIdeaArrival /><CreateMolduraTopo active="cartoon" signedIn={loggedIn} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} /><KidsCartoonTemplate planSeries key={JSON.stringify([user?.id, searchParams.draft, searchParams.example])} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>
+    if (params.tab === 'cartoon') return <><StudioIdeaArrival /><CreateMolduraTopo active="cartoon" signedIn={loggedIn} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} /><KidsCartoonTemplate planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character])} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>
     if (params.tab === 'ads' && !user && !searchParams.formato) return <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>
   }
   if (decision.kind === 'signup') redirect(decision.href)

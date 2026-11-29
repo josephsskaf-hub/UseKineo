@@ -59,7 +59,7 @@ import { reserveKling4Promo, verifyKling4PromoReservation, recordKling4PaidUse }
 import { claimKling4PaidSlot, finishKling4PaidSlot } from '@/lib/kling4PaidQueue'
 import { ensureKling4PromoBudgetToday } from '@/lib/kling4PromoCarry'
 import { creditCostFor, creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
-import { isInternalEmail } from '@/lib/internalAccounts'
+import { isConfirmedFounder, isInternalEmail } from '@/lib/internalAccounts'
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { comPeloFacialDoTexto } from '@/lib/cinematic/peloFacialDoTexto' // KINEO-PELO-FACIAL-DO-TEXTO-1211
 import { KLING4_PLANO_DA_FALA_1911, planoDaFalaLigado, REGRA_DO_PLANO_DA_FALA, secoesParaODescritor, descricoesPorSecao, topicoComoDado, descricoesCompletas } from '@/lib/kling4PlanoDaFala1911' // KINEO-PLANO-DA-FALA-1911 (A1)
@@ -1643,14 +1643,14 @@ async function manipularPost(req: NextRequest) {
     const serviceUserHeader = (req.headers.get('x-kineo-service-user') ?? '').trim() // KINEO-FILA-QUEDA-FAL-2810
     const isServiceJob = !!process.env.CRON_SECRET && req.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}` && /^[0-9a-f-]{36}$/i.test(serviceUserHeader) // KINEO-FILA-QUEDA-FAL-2810
     let supabase: SupabaseClient // KINEO-FILA-QUEDA-FAL-2810
-    let user: { id: string; email?: string | null } | null // KINEO-FILA-QUEDA-FAL-2810
+    let user: { id: string; email?: string | null; email_confirmed_at?: string | null } | null // KINEO-FILA-QUEDA-FAL-2810
     if (isServiceJob) { // KINEO-FILA-QUEDA-FAL-2810
       const svcUrl = process.env.NEXT_PUBLIC_SUPABASE_URL // KINEO-FILA-QUEDA-FAL-2810
       const svcKey = process.env.SUPABASE_SERVICE_ROLE_KEY // KINEO-FILA-QUEDA-FAL-2810
       if (!svcUrl || !svcKey) return NextResponse.json({ error: 'Service mode unavailable.' }, { status: 503 }) // KINEO-FILA-QUEDA-FAL-2810
       supabase = createAdminClient(svcUrl, svcKey, { auth: { persistSession: false, autoRefreshToken: false } }) // KINEO-FILA-QUEDA-FAL-2810 — as leituras abaixo filtram por user.id
       const { data: svcUser } = await supabase.auth.admin.getUserById(serviceUserHeader) // KINEO-FILA-QUEDA-FAL-2810
-      user = svcUser?.user ? { id: svcUser.user.id, email: svcUser.user.email ?? null } : null // KINEO-FILA-QUEDA-FAL-2810
+      user = svcUser?.user ? { id: svcUser.user.id, email: svcUser.user.email ?? null, email_confirmed_at: svcUser.user.email_confirmed_at } : null // KINEO-FILA-QUEDA-FAL-2810
       // O país do CLIQUE (gravado no render_parked) volta como x-vercel-ip-country: a Vercel reescreve esse cabeçalho pelo IP de quem
       // chama (a lambda do cron), e a cota grátis por país (lib/freeFilmPolicy paisDoRequest, 5 leituras nesta rota) decidiria errado.
       const svcCountry = (req.headers.get('x-kineo-service-country') ?? '').trim().toUpperCase() // KINEO-FILA-QUEDA-FAL-2810
@@ -1939,6 +1939,9 @@ async function manipularPost(req: NextRequest) {
       return NextResponse.json({ error: 'The film engine changed. Refresh the engine card before generating.', reason: 'kling4_engine_changed', charged: false }, { status: 409 })
     }
     // KINEO-CARTOON-SO-PLANO-0411 [TRAVA 8.2 — fundador 05/11: "só dentro do plano com crédito (plano comprado)"] — sem kids_cartoon no pedido, nada é lido e o caminho é o de sempre. Com ele e sem plano: recusa aqui, antes de tradução, escritor, débito, claim e fornecedor.
+    if ((body as { kids_cartoon?: unknown }).kids_cartoon === 'cora' && !isConfirmedFounder(user)) {
+      return NextResponse.json({ error: 'Not found.', charged: false }, { status: 404 })
+    }
     const kidsSemPlano = await kidsRecusaSemPlano({ raw: (body as { kids_cartoon?: unknown }).kids_cartoon, kidsOrder: (body as { kids_order?: unknown }).kids_order, userId: user.id, email: user.email, generationId, engine: body.engine, duration: Number(body.duration), language: body.language }) // KINEO-CARTOON-SO-PLANO-0411
     if (kidsSemPlano) { void writeServerEvent({ name: 'kids_cartoon_refused', userId: user.id, path: '/api/generate-video-cinematic', metadata: { reason: kidsSemPlano.corpo.reason, charged: false } }); return NextResponse.json(kidsSemPlano.corpo, { status: kidsSemPlano.status }) } // KINEO-CARTOON-SO-PLANO-0411
     // KINEO-H3-2026-08-19 — o H3 é uma FAMÍLIA do caminho Hollywood, não um
@@ -2066,7 +2069,7 @@ async function manipularPost(req: NextRequest) {
     // KINEO-BEBE-QUE-FALA-2010 [TRAVA 8.2 — vai do fundador 20/10 "começa hoje"] — `kids_cartoon` (o template /kids-cartoon): só com o produto aberto
     // KINEO-BEBE-QUE-FALA-2010 — (KIDS_CARTOON_LIVE ou conta da casa), personagem da lista, Seedance 1.5, 15/35 s e texto inocente; recusa ANTES do custo,
     // KINEO-BEBE-QUE-FALA-2010 — do claim e do débito. Sem o campo: inativo, nada muda (lib/kidsCartoon/kidsCartoon.ts desenhoInfantilDoPedido).
-    const desenhoInfantil = desenhoInfantilDoPedido({ raw: (body as { kids_cartoon?: unknown }).kids_cartoon, engine: body.engine, duration, aberto: kidsCartoonOn(KIDS_CARTOON_LIVE, isInternalEmail(user.email)), texto: prompt }) // KINEO-BEBE-QUE-FALA-2010
+    const desenhoInfantil = desenhoInfantilDoPedido({ raw: (body as { kids_cartoon?: unknown }).kids_cartoon, engine: body.engine, duration, aberto: kidsCartoonOn(KIDS_CARTOON_LIVE, isInternalEmail(user.email)), texto: prompt, coraAllowed: isConfirmedFounder(user) }) // KINEO-BEBE-QUE-FALA-2010
     if (desenhoInfantil.recusa) { await writeServerEvent({ name: 'kids_cartoon_refused', userId: user.id, path: '/api/generate-video-cinematic', metadata: { reason: desenhoInfantil.recusa.reason, engine: typeof body.engine === 'string' ? body.engine : null, requested_seconds: duration, charged: false } }); return NextResponse.json({ error: desenhoInfantil.recusa.error, reason: desenhoInfantil.recusa.reason, retryable: false, charged: false, refunded: false }, { status: desenhoInfantil.recusa.status }) } // KINEO-BEBE-QUE-FALA-2010
     if (desenhoInfantil.ativo) body.vertical = KIDS_NARRATION_VERTICAL // KINEO-DESENHO-SOM-2110 — ANTES da voz ser medida (vozCurta/classicPersona logo abaixo): a contadora calorosa e a trilha infantil; o pedido do cliente não escolhe isto
     const family: CinematicFamily = wantsH3 ? 'h3' : wantsH3Max ? 'h3max' : wantsOmni ? 'omni' : wantsS25 ? 's25' : 'hollywood' // KINEO-H3MAX-2026-10-13

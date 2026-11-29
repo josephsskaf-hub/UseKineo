@@ -12,7 +12,7 @@ import { narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATO
 // Interruptor: KIDS_CARTOON_LIVE=false → só as contas da casa (isInternalEmail); o resto recebe 404.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { isInternalEmail } from '@/lib/internalAccounts'
+import { isConfirmedFounder, isInternalEmail } from '@/lib/internalAccounts'
 import { openai, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   let raw: unknown
   try { raw = await req.json() } catch { return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 }) }
-  const v = validateKidsCartoonRequest(raw)
+  const v = validateKidsCartoonRequest(raw, isConfirmedFounder(user))
   if (!v.ok) return NextResponse.json({ error: v.error, field: v.field }, { status: 400 })
   const request = v.value
   const lang = request.language === 'pt' ? 'pt' : 'en'

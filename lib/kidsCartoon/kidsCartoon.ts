@@ -68,11 +68,9 @@ export interface KidsCharacter {
   /** Retrato fixo gerado por nós (KINEO-DESENHO-NOTA9-2110: Nano Banana Pro, 1:1, na conta do fundador, um por ficha; public/kids-cartoon/<id>.webp). */
   portrait: string
 }
-// Release only after both filmed chapters have been reviewed.
-export const CARTOON_CORA_RELEASE = false
 const CORA: KidsCharacter = {
   id: 'cora', name: 'Cora', kind: { en: 'Capybara cartographer', pt: 'Capivara cartógrafa', es: 'Capibara cartógrafa' },
-  portrait: '/kids-cartoon/cora.webp',
+  portrait: '/api/kids-cartoon/cora-portrait',
   sheet: 'Cora, a brown 3D cartoon capybara cartographer with a broad muzzle, short ears, a teal crossbody satchel with one orange patch, and a torn paper map she carries and repairs',
 }
 
@@ -97,14 +95,17 @@ export const KIDS_CHARACTERS: readonly KidsCharacter[] = [
     sheet: 'Guilhermina, a strong white French bulldog 3D cartoon character with grey patches, a grey mask around both eyes, a white stripe on her forehead, upright bat ears and a sturdy, confident build' },
   { id: 'amora', name: 'Amora', kind: { en: 'French bulldog', pt: 'Buldogue francês', es: 'Bulldog francés' }, portrait: '/kids-cartoon/amora.webp',
     sheet: 'Amora, a small cream French bulldog 3D cartoon character with a light patch over one eye, huge pink-lined bat ears, big brown eyes and a pink dog wheelchair supporting her back legs' },
-  ...(CARTOON_CORA_RELEASE ? [CORA] : []),
 ]
 export const KIDS_CHARACTER_IDS: readonly KidsCharacterId[] = KIDS_CHARACTERS.map((c) => c.id)
-export function isKidsCharacterId(raw: unknown): raw is KidsCharacterId {
-  return typeof raw === 'string' && (KIDS_CHARACTER_IDS as readonly string[]).includes(raw)
+const FOUNDER_CHARACTERS = [...KIDS_CHARACTERS, CORA]
+export function cartoonCharacters(coraAllowed = false): readonly KidsCharacter[] {
+  return coraAllowed ? FOUNDER_CHARACTERS : KIDS_CHARACTERS
 }
-export function kidsCharacter(id: unknown): KidsCharacter | null {
-  return KIDS_CHARACTERS.find((c) => c.id === id) ?? null
+export function isKidsCharacterId(raw: unknown, coraAllowed = false): raw is KidsCharacterId {
+  return raw === 'cora' ? coraAllowed : typeof raw === 'string' && (KIDS_CHARACTER_IDS as readonly string[]).includes(raw)
+}
+export function kidsCharacter(id: unknown, coraAllowed = false): KidsCharacter | null {
+  return cartoonCharacters(coraAllowed).find((c) => c.id === id) ?? null
 }
 
 // ── as 6 ideias prontas (variedade: as plataformas punem conteúdo repetido em massa) ─────────────────────────────
@@ -159,9 +160,9 @@ export interface KidsCartoonRequest {
 export type KidsCartoonValidation = { ok: true; value: KidsCartoonRequest } | { ok: false; error: string; field: string }
 
 /** Confere o pedido do template. Nada fora da lista passa; texto limpo de controle e espaços; link não é ideia. */
-export function validateKidsCartoonRequest(raw: unknown): KidsCartoonValidation {
+export function validateKidsCartoonRequest(raw: unknown, coraAllowed = false): KidsCartoonValidation {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  if (!isKidsCharacterId(r.character)) return { ok: false, error: 'Pick one of the characters.', field: 'character' }
+  if (!isKidsCharacterId(r.character, coraAllowed)) return { ok: false, error: 'Pick one of the characters.', field: 'character' }
   if (!isKidsCartoonLanguage(r.language)) return { ok: false, error: 'Pick a narration language from the list.', field: 'language' }
   const duration = typeof r.duration === 'string' ? Number(r.duration) : r.duration
   if (!isKidsCartoonDuration(duration)) return { ok: false, error: 'Pick 15 or 35 seconds.', field: 'duration' }
@@ -176,7 +177,7 @@ export function validateKidsCartoonRequest(raw: unknown): KidsCartoonValidation 
 
 // ── o escritor da história (a régua de palavras vem do chamador: lib/scriptWriterRate, a MESMA do /api/generate-script) ──
 export function kidsStoryWriterPrompt(i: { request: KidsCartoonRequest; minWords: number; maxWords: number }): { system: string; user: string } {
-  const c = kidsCharacter(i.request.character) as KidsCharacter
+  const c = kidsCharacter(i.request.character, true) as KidsCharacter
   const lang = KIDS_CARTOON_LANGUAGE_NAMES[i.request.language]
   const system = [
     'You write narration for short 3D animated cartoon stories for young children (ages 3 to 7), like a gentle bedtime cartoon.',
@@ -201,7 +202,7 @@ export function kidsStoryCheck(script: string, i: { character: KidsCharacterId; 
   const n = kidsWordCount(s)
   if (n < i.minWords) return { ok: false, reason: 'too_short' }
   if (n > i.maxWords) return { ok: false, reason: 'too_long' }
-  const c = kidsCharacter(i.character) as KidsCharacter
+  const c = kidsCharacter(i.character, true) as KidsCharacter
   if (!new RegExp(`${B}${c.name}${E}`, 'u').test(s)) return { ok: false, reason: 'no_character' }
   if (kidsContentRefusal(s)) return { ok: false, reason: 'not_innocent' }
   return { ok: true, script: s }
@@ -369,10 +370,10 @@ export type DesenhoInfantil =
   | { ativo: false; recusa: null }
   | { ativo: false; recusa: { status: number; reason: string; error: string } }
   | { ativo: true; recusa: null; personagem: KidsCharacter; ficha: string; estilo: typeof KIDS_STYLE_ANCHOR }
-export function desenhoInfantilDoPedido(i: { raw: unknown; engine: unknown; duration: unknown; aberto: boolean; texto: string }): DesenhoInfantil {
+export function desenhoInfantilDoPedido(i: { raw: unknown; engine: unknown; duration: unknown; aberto: boolean; texto: string; coraAllowed?: boolean }): DesenhoInfantil {
   if (i.raw === undefined || i.raw === null || i.raw === '') return { ativo: false, recusa: null }
   if (!i.aberto) return { ativo: false, recusa: { status: 404, reason: 'kids_cartoon_off', error: 'Kids cartoons are not available yet. Nothing was charged.' } }
-  const personagem = kidsCharacter(i.raw)
+  const personagem = kidsCharacter(i.raw, i.coraAllowed)
   if (!personagem) return { ativo: false, recusa: { status: 400, reason: 'kids_cartoon_unknown_character', error: 'Pick one of the kids cartoon characters. Nothing was charged.' } }
   const engine = typeof i.engine === 'string' && i.engine.trim() ? i.engine.trim().toLowerCase() : KIDS_CARTOON_ENGINE
   if (engine !== KIDS_CARTOON_ENGINE) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_engine', error: 'Kids cartoons are made on Seedance 1.5. Nothing was charged.' } }
@@ -384,7 +385,7 @@ export function desenhoInfantilDoPedido(i: { raw: unknown; engine: unknown; dura
 // ── o selo de IA na legenda de postagem ──────────────────────────────────────────────────────────────────────────
 /** A legenda pronta para postar (com o selo "Made with AI"): as plataformas exigem o rótulo de IA em conteúdo realista/gerado. */
 export function kidsPostCaption(language: KidsCartoonLanguage, characterId: KidsCharacterId): string {
-  const c = kidsCharacter(characterId) as KidsCharacter
+  const c = kidsCharacter(characterId, true) as KidsCharacter
   if (language === 'pt') return `Uma história de ${c.name} para os pequenos 🌈 Feito com IA (desenho 3D gerado por IA) em usekineo.com #FeitoComIA #DesenhoInfantil #HistoriaInfantil`
   if (language === 'es') return `Una historia de ${c.name} para los peques 🌈 Hecho con IA (dibujo 3D generado por IA) en usekineo.com #HechoConIA #CuentosInfantiles`
   return `A ${c.name} story for little ones 🌈 Made with AI (AI-generated 3D cartoon) at usekineo.com #MadeWithAI #KidsStories #AIgenerated`
@@ -536,7 +537,8 @@ export function desenhoDoClaim(response: unknown): { character: KidsCharacterId;
   const k = r?.kids_cartoon
   if (!k || typeof k !== 'object' || Array.isArray(k)) return null
   const { character, captions } = k as Record<string, unknown>
-  if (!isKidsCharacterId(character) || typeof captions !== 'boolean') return null
+  // This decoder reads an authenticated, owner-scoped claim produced by the render route.
+  if (!isKidsCharacterId(character, true) || typeof captions !== 'boolean') return null
   return { character, captions }
 }
 /** A trilha (áudio da trilha 8 do RenderScript) mais baixa no desenho infantil. Puro: devolve um source novo; o resto intacto. */

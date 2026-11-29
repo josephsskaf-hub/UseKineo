@@ -1,15 +1,15 @@
-import { KIDS_CHARACTERS, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from './kidsCartoon'
+import { isKidsCharacterId, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from './kidsCartoon'
 
 export type Scenes = [string, string, string]
 export type SeriesPlan = { id: string; name: string; character: KidsCharacterId; episodes: [Scenes, Scenes]; dates?: [string, string] }
 type Actor = string | null
 
-export function readSeries(value: string | undefined): SeriesPlan | null {
+export function readSeries(value: string | undefined, coraAllowed = false): SeriesPlan | null {
   if (!value) return null
   try {
     const p = JSON.parse(value)
     if (!p || typeof p.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(p.id) ||
-        typeof p.name !== 'string' || p.name.length > 80 || !KIDS_CHARACTERS.some(c => c.id === p.character) ||
+        typeof p.name !== 'string' || p.name.length > 80 || !isKidsCharacterId(p.character, coraAllowed) ||
         !Array.isArray(p.episodes) || p.episodes.length !== 2 ||
         !p.episodes.every((ep: unknown) => Array.isArray(ep) && ep.length === 3 &&
           ep.every(s => typeof s === 'string' && s.length <= KIDS_IDEA_MAX_CHARS))) return null
@@ -65,8 +65,8 @@ function shelf(actor: Actor) {
   return actor ? localStorage : sessionStorage
 }
 const prefix = (actor: Actor) => 'kineo:cartoon:series:v1:' + JSON.stringify(actor) + ':'
-export function storedSeries(id: string, actor: Actor) {
-  return readSeries(shelf(actor).getItem(prefix(actor) + id) ?? undefined)
+export function storedSeries(id: string, actor: Actor, coraAllowed = false) {
+  return readSeries(shelf(actor).getItem(prefix(actor) + id) ?? undefined, coraAllowed)
 }
 export function storeSeries(plan: SeriesPlan, actor: Actor) {
   shelf(actor).setItem(prefix(actor) + plan.id, JSON.stringify(plan))
@@ -74,13 +74,13 @@ export function storeSeries(plan: SeriesPlan, actor: Actor) {
 export function removeGuestSeries(id: string) {
   sessionStorage.removeItem(prefix(null) + id)
 }
-export function savedSeries(actor: Actor): SeriesPlan[] {
+export function savedSeries(actor: Actor, coraAllowed = false): SeriesPlan[] {
   const storage = shelf(actor)
   const plans: SeriesPlan[] = []
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i)
     if (key?.startsWith(prefix(actor))) {
-      const plan = readSeries(storage.getItem(key) ?? undefined)
+      const plan = readSeries(storage.getItem(key) ?? undefined, coraAllowed)
       if (plan) plans.push(plan)
     }
   }

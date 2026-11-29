@@ -303,7 +303,20 @@ async function pageChecks(o = {}) {
     } catch (e) { r = e.redirect }
     ok(r === volta, `/create/${tab} com marca de cadastro que não é 1 → o gerador de hoje (${r})`)
   }
-  for (const [tab, q, volta] of [['ads', { entry: 'bogus' }, '/ads/v2?entry=bogus'], ['ads', { entry: 'ugc', style: 'x' }, '/ads/v2?entry=ugc&style=x'], ['cartoon', { character: 'leo' }, '/kids-cartoon?character=leo']]) {
+  const house = loader({}, o)('lib/internalAccounts').INTERNAL_EXACT_EMAILS
+  for (const [account, allowed] of [[null, false], [USER, false],
+    [{ id: 'founder', email: house[0], email_confirmed_at: 'fixture' }, true],
+    [{ id: 'second-house', email: house[1], email_confirmed_at: 'fixture' }, false]]) {
+    for (const character of ['leo', 'cora']) {
+      const screen = await paginas(o, account).create({ params: { tab: 'cartoon' }, searchParams: { character } }).catch(error => {
+        if (error?.redirect) return null
+        throw error
+      })
+      const cartoon = achar(screen, 'KidsCartoonTemplate')
+      ok(cartoon?.props.personagemInicial === character && cartoon?.props.coraAllowed === allowed, 'Cartoon mantém o personagem explícito e só autoriza Cora para o fundador confirmado')
+    }
+  }
+  for (const [tab, q, volta] of [['ads', { entry: 'bogus' }, '/ads/v2?entry=bogus'], ['ads', { entry: 'ugc', style: 'x' }, '/ads/v2?entry=ugc&style=x'], ['cartoon', { character: 'unknown' }, '/kids-cartoon?character=unknown']]) {
     let r = null
     try {
       const tree = await paginas(o, USER).create({ params: { tab }, searchParams: q })
@@ -559,6 +572,7 @@ const changes = [
   ['entry UGC some', ENTRY, "'/create/ads' + u.search", "'/create/ads'", ['A'], /ads\/new\?utm_source|ads\/v2\?entry/],
   ['entry inválido admitido', ENTRY, "(v === 'product' || v === 'ugc')", 'true', ['A'], /entry=evil/],
   ['atribuição do Cartoon some', ENTRY, "'/create/cartoon' + u.search", "'/create/cartoon'", ['A'], /kids-cartoon\?utm_source/],
+  ['Cartoon perde o personagem explícito', PAGE, "if (params.tab === 'cartoon' && isKidsCharacterId(arrival.character, true)) delete arrival.character", "if (false) delete arrival.character", ['B'], /Cartoon mantém o personagem explícito/],
   ['cartoon sem guarda', ENTRY, '&& cartoonArrivalSupported(u.searchParams)', '', ['A'], /utm_source=a&utm_source=b|character=leo/],
   ['menu Cartoon volta ao editorial', ENTRY, 'return novo !== makeNowHref && novo.startsWith', 'return signedIn && novo !== makeNowHref && novo.startsWith', ['X'], /AI UGC Ads: as duas sessões/],
   ['Clip perde o prompt', ENTRY, "'/create/clip' + u.search", "'/create/clip'", ['A'], /clip mantém/],
