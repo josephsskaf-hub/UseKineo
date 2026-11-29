@@ -117,7 +117,19 @@ function problemas() {
 
   // F) só apresentação
   if (['generate', 'uploadPhoto', 'addRefPhotos', 'downloadImage', 'applyEdit', 'upscale'].some(name => {
-    const expected = body(['generate', 'uploadPhoto', 'addRefPhotos'].includes(name) ? visitorImage : beforeImage, name)
+    let expected = body(['generate', 'uploadPhoto', 'addRefPhotos'].includes(name) ? visitorImage : beforeImage, name)
+    // The only approved additions to generate observe a visible result on the
+    // requesting page. Keep comparing its entire body with the visitor baseline.
+    if (name === 'generate' && expected) {
+      expected = expected.replace("      const res = await fetch('/api/images/generate', {",
+        "      const requestPage = window.location.pathname\n$&")
+        .replace("      setItems((xs) =>", [
+          "      const seenOn = visitPage(window.location.pathname)",
+          "      if (seenOn && requestPage === window.location.pathname && document.visibilityState === 'visible') {",
+          "        void trackClosedEvent('image_result_seen', { model }, seenOn)",
+          "      }", "$&",
+        ].join('\n'))
+    }
     return !expected || expected !== body(fonte, name)
   })) p.push('F1 a lógica de gerar, baixar, editar ou ampliar mudou')
   if (!fonte.includes("useState<ImgModelKey>('dev')")) p.push('F2 o motor padrão mudou')
@@ -200,6 +212,7 @@ const MUTANTES = [
   ['palco de volta acima da caixa no celular', 'D7', mut(LIB, trocar('position:relative;top:auto;order:0', 'position:relative;top:auto'))],
   ['botão com outra cor', 'E1', mut(LIB, trocar('background:var(--accent,#0A5CFF);color:#fff', 'background:var(--card2);color:#fff'))],
   ['corpo do pedido mudado', 'F1', mut(PAGE, trocar('prompt: prompt.trim(), model, size,', "prompt: prompt.trim(), model: 'schnell', size,"))],
+  ['contar imagem em aba oculta', 'F1', mut(PAGE, trocar(" && document.visibilityState === 'visible'", ''))],
   ['motor padrão trocado', 'F2', mut(PAGE, trocar("useState<ImgModelKey>('dev')", "useState<ImgModelKey>('nanobanana')"))],
   ['efeito novo sem dependências', 'G1', mut(PAGE, trocar("  useProductStage('images')\n", "  useProductStage('images')\n  useEffect(() => { setMadeThisSession((n) => n + 1) })\n"))],
   ['efeito novo com dependência instável', 'G2', mut(PAGE, trocar("  useProductStage('images')\n", "  useProductStage('images')\n  useEffect(() => { setBalance(0) }, [items])\n"))],
