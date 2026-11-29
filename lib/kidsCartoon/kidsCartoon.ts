@@ -65,7 +65,7 @@ export interface KidsCharacter {
   kind: { en: string; pt: string; es: string }
   /** A FICHA canônica (começa por "Nome, …" — lib/cinematic/sceneStyle mentionsStoryCharacter reconhece o nome). */
   sheet: string
-  /** Retrato fixo gerado por nós (KINEO-DESENHO-NOTA9-2110: Nano Banana Pro, 1:1, na conta do fundador, um por ficha; public/kids-cartoon/<id>.webp). */
+  /** Retrato quadrado do seletor. A arte da Cora usa uma rota privada. */
   portrait: string
 }
 const CORA: KidsCharacter = {
