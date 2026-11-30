@@ -32,17 +32,17 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
 }
 export type FilmEntry = ReturnType<typeof filmEntry>
 export type GuestFilmDraft = {
-  camera?: string; text: string; duration: number; language: string; aspect: string; verbatim: boolean; engine: string; look?: FilmLook
+  homeHandoff?: true; camera?: string; text: string; duration: number; language: string; aspect: string; verbatim: boolean; engine: string; look?: FilmLook
   dialogue: null | { duration: number; language: string; aspect: string; engine: string; look?: FilmLook }
 }
 const prefix = 'kineo:guest-film:'
-export function filmSignup(draft: GuestFilmDraft): string {
-  return publicEditorSignup('/create/film', saveGuestFilmDraft(draft, localStorage))
+export function filmSignup(draft: GuestFilmDraft, fromHome = false): string {
+  return publicEditorSignup('/create/film', saveGuestFilmDraft(draft, fromHome ? sessionStorage : localStorage, fromHome))
 }
 
-export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage): URLSearchParams {
+export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, fromHome = false): URLSearchParams {
   const id = crypto.randomUUID()
-  const value = JSON.stringify({ draft, at: Date.now() })
+  const value = JSON.stringify({ draft, at: Date.now(), ...(fromHome ? { home: true } : {}) })
   for (const key of Object.keys(storage)) {
     if (!key.startsWith(prefix)) continue
     try { if (Date.now() - JSON.parse(storage.getItem(key)!).at >= 2 * 3600_000) storage.removeItem(key) } catch { storage.removeItem(key) }
@@ -51,19 +51,21 @@ export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage): URL
   if (storage.getItem(prefix + id) !== value) throw new Error('Draft unavailable')
   return new URLSearchParams({ draft: id, volta: '1' })
 }
-export function restoreFilm(id: string, authenticated = false): GuestFilmDraft | null {
+export function restoreFilm(id: string, authenticated = false, owner?: string | null): GuestFilmDraft | null {
   try {
     if (!validFilmDraftId(id)) return null
     const key = prefix + id
     const raw = localStorage.getItem(key) ?? sessionStorage.getItem(key)
-    const { draft, at } = JSON.parse(raw ?? 'null')
+    const { draft, at, home, homeOwner } = JSON.parse(raw ?? 'null')
+    if (home && (!authenticated || !owner || (homeOwner && homeOwner !== owner))) return null
     if (typeof at !== 'number' || at > Date.now() || Date.now() - at > 2 * 3600_000) return null
     const settingsValid = (s: GuestFilmDraft | NonNullable<GuestFilmDraft['dialogue']>) =>
       s && durations.includes(s.duration) && languageAllowed(s.language) && aspects.includes(s.aspect)
     if (!settingsValid(draft) || typeof draft.engine !== 'string' || typeof draft.verbatim !== 'boolean' || typeof draft.text !== 'string' ||
       draft.text.length > analyzePromptMaxChars(draft.verbatim ? 'verbatim' : 'ai') ||
       (draft.dialogue !== null && !(settingsValid(draft.dialogue) && draft.duration === 15 && draft.language === 'en' && draft.aspect === '9:16'))) return null
-    if (authenticated && raw) { sessionStorage.setItem(key, raw); localStorage.removeItem(key) }
-    return draft
+    if (home) sessionStorage.setItem(key, JSON.stringify({ draft, at, home, homeOwner: owner }))
+    else if (authenticated && raw) { sessionStorage.setItem(key, raw); localStorage.removeItem(key) }
+    return home ? { ...draft, homeHandoff: true } : draft
   } catch { return null }
 }
