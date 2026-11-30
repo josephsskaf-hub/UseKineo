@@ -106,12 +106,14 @@ const releaseStart = statusCode.lastIndexOf("if (prepaidCinematicClaim?.status =
 assert.ok(releaseStart > 0 && releaseStart < gateStart)
 const gateSlice = statusCode.slice(releaseStart, gateEnd)
 const trialClaimReader = createOfflineLoader()('lib/kling4TrialClaim.ts')
+const velocidadeReal = createOfflineLoader()('lib/velocidade3011.ts') // REANCORADO 30/11 (KINEO-VELOCIDADE-3011): o trecho do portão lê o interruptor da nudez ao lado do juiz; vai o módulo REAL (conta sem e-mail da casa = caminho do cliente)
 async function statusGate(outcome, refund, extra = {}, source = gateSlice) {
   const calls = []
   const ctx = { state: { status: 'succeeded', url: media.url, snapshotUrl: null, durationSeconds: 14, exactDurationSeconds: 13.96 },
     quality: 'cinematic_ai', prepaidCinematicClaim: { response: { duration: 15, fal_model: 'fal-ai/bytedance/seedance/v1.5/pro/text-to-video', free15_gate_version: 'free15-gate-v1' } },
     cinematicAdmin: {}, cinematicSecret: 'offline', user: { id: 'owner-a' }, renderId: 'render-a',
     NextResponse: { json: body => ({ body }) },
+    velocidadeLigada: velocidadeReal.velocidadeLigada, NUDEZ_AO_LADO_3011: velocidadeReal.NUDEZ_AO_LADO_3011, // KINEO-VELOCIDADE-3011
     require: id => {
       if (id === '@/lib/free15Gate') return { FREE15_GATE_VERSION: 'free15-gate-v1' }
       if (id === '@/lib/kling4TrialClaim') return trialClaimReader
