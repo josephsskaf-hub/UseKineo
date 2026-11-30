@@ -34,6 +34,7 @@ import { fal } from '@fal-ai/client'
 import { CINEMATIC_CLAIM_EVENT, authorizeCinematicCompletedUrls, loadVerifiedCinematicClaim, releaseCinematicClaim } from '@/lib/cinematic/claim'
 import { STRANDED_MIN_AGE_MS, CINEMATIC_CLIENT_POLL_EVENT, clientStillAlive } from '@/lib/strandedRescue' // KINEO-RESGATE-RAPIDO-2026-09-19
 import { tomarVezDoCron } from '@/lib/cronLease' // KINEO-FILME-RAPIDO-1710 — uma rodada por vez com o cron de 1 min
+import { cutucarComSegunda, corpoDaCutucada, velocidadeLigada, CUTUCADA_DUPLA_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a 2ª cutucada na hora (o juiz do grátis guarda o veredito e devolve "pending")
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { videoReadyFooter, type VideoReadyFooter } from '@/lib/lifecycle/videoReadyFooter'
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
@@ -762,10 +763,8 @@ async function rodadaDoResgate(req: NextRequest): Promise<NextResponse> { // KIN
       if (readySent.has(genId)) { results.push({ generation: gen8, outcome: 'already_notified' }); continue }
       if (!renderId) { results.push({ generation: gen8, outcome: 'composed_render_id_unknown' }); continue }
       try {
-        const statusReq = new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, {
-          headers: serviceHeaders(userId),
-        })
-        await composeStatusGet(statusReq, { params: { renderId } })
+        // KINEO-VELOCIDADE-3011 — era: uma cutucada; a que roda o juiz do grátis volta "pending" e o filme esperava o minuto seguinte (120 s). // KINEO-VELOCIDADE-3011
+        await cutucarComSegunda(async () => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } })), () => velocidadeLigada(CUTUCADA_DUPLA_3011, email)) // KINEO-VELOCIDADE-3011
       } catch (e) {
         console.warn(`[stranded] status poke failed for ${gen8}:`, e instanceof Error ? e.message : String(e))
       }
@@ -1158,8 +1157,8 @@ async function rodadaDoResgate(req: NextRequest): Promise<NextResponse> { // KIN
       // Cutuca o status em modo serviço — a rota persiste o vídeo se a
       // Creatomate terminou. Sem custo de fornecedor: o render já foi pago.
       try {
-        const statusReq = new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) })
-        await composeStatusGet(statusReq, { params: { renderId } })
+        // KINEO-VELOCIDADE-3011 — a 2ª cutucada na hora, como na Fase 2 (o e-mail só é lido quando a 1ª pede a 2ª). // KINEO-VELOCIDADE-3011
+        await cutucarComSegunda(async () => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } })), async () => velocidadeLigada(CUTUCADA_DUPLA_3011, ((await admin.from('profiles').select('email').eq('id', userId).maybeSingle()).data as { email?: string | null } | null)?.email ?? null)) // KINEO-VELOCIDADE-3011
       } catch (e) {
         console.warn(`[stranded-fast] status poke failed ${renderId.slice(0, 8)}:`, e instanceof Error ? e.message : String(e))
         continue

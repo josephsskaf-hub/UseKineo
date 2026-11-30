@@ -47,6 +47,7 @@ import { GEMINI_NA_ESTEIRA_2511, GEMINI_NA_ESTEIRA_2511_VERSAO, GEMINI_ENVIO_EVE
 import { ELENCO_E_FIGURINO_2411, FIGURINO_DO_PEDIDO_2411, elencoEFigurinoLigado, elencoComNomeCompleto, aceitaPapelSemPista, fichaComDescricaoDoPedido, relatoDoElenco2411, medidaDaLeitura2411, medidaDaRegra2411, type MedidaDaLeitura2411, ELENCO_E_FIGURINO_2411_VERSAO } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-ELENCO-E-FIGURINO-2411
 import { FOLHA_DA_REFERENCIA_2411, folhaDaReferenciaLigada, folhaServeAReferencia2411, retratoDaReferencia2411 } from '@/lib/cinematic/folhaDaReferencia2411' // KINEO-FOLHA-DA-REFERENCIA-2411
 import { LEITOR_DO_ELENCO_2411, LEITOR_DO_ELENCO_2411_VERSAO, elencoDoLeitor2411, prepararPapeisVisuais2411 } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-LEITOR-DO-ELENCO-2411
+import { velocidadeLigada, FOLHA_ADIANTADA_3011, chaveDaFolha, novoCadernoDeFolhas } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a folha de personagem sai junto com as fotos-base
 import { FICHA_SEM_NOME_2511, fichaSemNomeLigada } from '@/lib/cinematic/fichaSemNome2511' // KINEO-FICHA-SEM-NOME-2511
 import { JUIZ_DA_FOLHA_2411, JUIZ_DA_FOLHA_2411_VERSAO, juizDaFolhaLigado, julgarAFolha, lerAFolha, retratoSemFolhaReprovada2411, type RelatoDaFolha, FORMA_DA_FOLHA_2511, formaNoFilme } from '@/lib/cinematic/juizDaFolha2411' // KINEO-JUIZ-DA-FOLHA-2411 · KINEO-FORMA-NOS-FILMES-2511
 import { QUEM_APARECE_2511, quemApareceLigado, lerQuemAparece, presencaPorPlano, presencaDe as presencaDe2511, relatoQuemAparece, pisoDaPresenca, citadosPeloNome, type ChamadaDePresenca, type PresencaDosPlanos, type PisoDaPresenca } from '@/lib/cinematic/quemAparece2511' // KINEO-QUEM-APARECE-2511
@@ -8100,12 +8101,22 @@ async function manipularPost(req: NextRequest) {
     let bancoProvaCriticoFlux: RelatoCriticoStill[] = [] // KINEO-BANCO-PROVA-2710 — os relatos do crítico do still FLUX, içados do bloco para o relato do caso
     let bancoProvaStillsFlux = 0 // KINEO-BANCO-PROVA-2710
     let bancoProvaFolha: { folhas: number; stills: number; urls: string[]; relatos: RelatoCriticoStill[] } | null = null // KINEO-BANCO-PROVA-2710 — idem para a folha de personagem (filme de 15 s)
+    const gerarStillDaCasa3011 = generateCinematicSceneStill // KINEO-VELOCIDADE-3011 — o gerador de sempre (o bloco da folha o sombreia para ler o caderno)
+    const folhasAdiantadas3011 = novoCadernoDeFolhas<Awaited<ReturnType<typeof generateCinematicSceneStill>>>() // KINEO-VELOCIDADE-3011
+    const pedidoDaFolha3011 = (f: (typeof elencoDoAjuste)[number], i: number, semNome: boolean) => ({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, semNome), epocaVisual?.ficha, true)), styleSuffix: '', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) // KINEO-VELOCIDADE-3011 — o MESMO objeto do bloco da folha, campo a campo e na mesma ordem
     if (anchorActive) {
       // FLUX stills are paid Fal work: once we start them, an unexpected throw
       // must keep the deterministic claim PENDING (never release + let a new
       // generationId repeat provider spend) — same discipline as Hollywood 3.0.
       providerSubmissionMayExist = true
       const STILL_POOL = 3
+      // KINEO-VELOCIDADE-3011 — a folha (FLUX dev, ~10-15 s) era pedida só DEPOIS deste pool (~20 s). Mesma condição do bloco da folha e o mesmo pedido: // KINEO-VELOCIDADE-3011
+      // ela corre ao lado das fotos-base. Se algo mudar o pedido até lá, a chave não bate e o bloco gera como sempre (a adiantada se perde, US$ 0,025). // KINEO-VELOCIDADE-3011
+      if (velocidadeLigada(FOLHA_ADIANTADA_3011, user.email) && qualidadeFilme.gerarFolha && !estrelaAtiva && !qualidadeHerdada) { // KINEO-VELOCIDADE-3011
+        const semNome3011 = fichaSemNomeLigada(FICHA_SEM_NOME_2511, user.email) // KINEO-VELOCIDADE-3011
+        elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311).forEach((f, i) => { const pedido = pedidoDaFolha3011(f, i, semNome3011); folhasAdiantadas3011.guardar(chaveDaFolha(pedido), gerarStillDaCasa3011(pedido)) }) // KINEO-VELOCIDADE-3011
+        if (folhasAdiantadas3011.tamanho() > 0) console.log(`[personagem] gen=${generationId} KINEO-VELOCIDADE-3011 folha adiantada (${folhasAdiantadas3011.tamanho()})`) // KINEO-VELOCIDADE-3011
+      } // KINEO-VELOCIDADE-3011
       // ═══ KINEO-KLING25-60S-ANCORA-2026-09-28 — still em TODAS as cenas do Kling 2.5 ═══
       // Palavra do fundador (28/09): "melhore o Kling 2.5 … teste com 60 s para chegar em 65-70". Com os planos de 5 s
       // (KINEO-KLING25-PLANOS-5S) um filme de 60 s tem 12 planos; o teto de 6 cenas ancoradas deixava a segunda metade
@@ -8335,6 +8346,7 @@ async function manipularPost(req: NextRequest) {
     let folhasDaReferencia2411: Array<{ nome: string; url: string }> = [] // KINEO-FOLHA-DA-REFERENCIA-2411 — as folhas que a admissão da referência única pode ler mesmo descartadas (só com o interruptor)
     const elencoDaFolha1311 = elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311) // KINEO-FICHA-POR-PLANO-2011 [rv21] — quem teve a ficha cortada não ganha folha (nada cortado = o elenco de sempre)
     if (qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva && elencoDaFolha1311.length > 0) { // KINEO-META95-PERSONAGEM-2010 · KINEO-FILME15-ELENCO-2610 (era personagemElenco.elenco) // KINEO-QUALIDADE-TODOS-MOTORES-2910
+      const generateCinematicSceneStill: typeof gerarStillDaCasa3011 = (pedido) => folhasAdiantadas3011.tomar(chaveDaFolha(pedido)) ?? gerarStillDaCasa3011(pedido) // KINEO-VELOCIDADE-3011 — neste bloco: o pedido idêntico ao adiantado usa a promessa em voo; qualquer outro (folha nova do juiz, sem folha) gera como sempre
       const t0Personagem = Date.now() // KINEO-META95-PERSONAGEM-2010
       providerSubmissionMayExist = true // folha e stills com folha são trabalho pago da fal: o claim fica protegido, como no FLUX // KINEO-META95-PERSONAGEM-2010
       const personagemMotor = wantsKling ? 'kling' : wantsVeo ? 'veo' : 'seedance' // KINEO-META95-PERSONAGEM-2010
