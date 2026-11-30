@@ -27,7 +27,7 @@ function problems(landing, mosaic, fluxo = FLUXO_RECREATE) {
   if (/HomeRecreateStrip|<HomeMosaic[^>]*afterTop=/.test(landing)) p.push('faixa encaixada no meio da vitrine de volta')
   if (!landing.includes('{!HOME_MOSAIC_LIVE && showClips && <HomeClipsStrip')) p.push('faixa de clipes antiga não fica atrás do interruptor')
   if (!landing.includes('{!HOME_MOSAIC_LIVE && trending.length >= 6')) p.push('"Made with Kineo — every engine" não sai')
-  if (!landing.includes('{!HOME_MOSAIC_LIVE && <section className="home-more-tools"')) p.push('galeria antiga não fica atrás do interruptor')
+  if (!landing.includes('{!useFilmCartoonShowcase && !HOME_MOSAIC_LIVE && <section className="home-more-tools"')) p.push('galeria antiga não fica atrás dos dois interruptores')
   if ((landing.match(/<CitationDirectAnswer\b/g) || []).length !== 1) p.push('resposta direta montada ≠ 1 vez')
   if (!/export const HOME_MOSAIC_FILMS = 6/.test(mosaic)) p.push('filmes ≠ 6')
   if (!/export const HOME_MOSAIC_EFFECTS = (\d+)/.test(mosaic) || Number(mosaic.match(/export const HOME_MOSAIC_EFFECTS = (\d+)/)[1]) < 8) p.push('efeitos < 8')
@@ -115,6 +115,12 @@ ok(bad.length === 0, `(3) imagens novas em public/home-mosaic/ e ≤ 150 KB${bad
 ok(fs.readdirSync(path.join(ROOT, 'public/home-images')).length === old, '(3) pasta da galeria antiga sem arquivo novo')
 
 const mut = (nome, l, m) => ok(problems(l, m).length > 0, `M ${nome}: vermelho`)
+const galleryGuard = '{!useFilmCartoonShowcase && !HOME_MOSAIC_LIVE && <section className="home-more-tools"'
+for (const flag of ['!useFilmCartoonShowcase', '!HOME_MOSAIC_LIVE']) {
+  const broken = LANDING.replace(galleryGuard, '{' + flag + ' && <section className="home-more-tools"')
+  assert.notEqual(broken, LANDING)
+  ok(problems(broken, MOSAIC).includes('galeria antiga não fica atrás dos dois interruptores'), 'M galeria com uma só trava: ' + flag)
+}
 mut('interruptor off', LANDING, MOSAIC.replace('HOME_MOSAIC_LIVE = true', 'HOME_MOSAIC_LIVE = false'))
 mut('faixa no meio volta', LANDING.replace('<HomeMosaic signedIn={isSignedIn} />', '<HomeMosaic signedIn={isSignedIn} afterTop={<Faixa />} />'), MOSAIC)
 mut('trending volta', LANDING.replace('{!HOME_MOSAIC_LIVE && trending.length >= 6', '{trending.length >= 6'), MOSAIC)

@@ -16,9 +16,10 @@ const require = createRequire(import.meta.url)
 const R = require('../docs/studio-na-moldura-1011/runtime.cjs')
 const { aba, React, read, ROOT } = R
 const BASE = 'ec6348f4b7beafa640bc3fb5d9dc5da3b7ce7b0b'
-// SHA-256 das duas fontes do pedido após acrescentar a escolha de voz. O guardião de voz também compara OFF com eb07dbd73.
+// StudioSimples inclui o rascunho Home → Film revisado em 42d6f114b; o teste da passagem cobre a retomada por titular.
+// A régua de custo e as fontes de voz mantêm suas referências anteriores.
 const ESTILO = {
-  'components/studio/StudioSimples.tsx': '46650a905a74ee165b821fd43615b8a199e9eec32ad2b8faedc1edea72a01a9d',
+  'components/studio/StudioSimples.tsx': '65b102584f35448789b5d2407522e4c6c82912a71d179c9db69b4fc6eddc8379',
   'lib/growth/studioSimples.ts': 'bf3f49f0027fceec38ea7aea036220abd91586ece64d2d66392412f8b12dee5d',
   'lib/create/filmNaMoldura.ts': '3a772f79f8442a77a7e7125dcf8f1397620c0e3db1a766131aec399fd4ac5547',
 }
