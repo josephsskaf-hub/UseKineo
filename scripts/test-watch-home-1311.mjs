@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // KINEO-WATCH-HOME-1311 — guardião offline da Etapa 1 (fundador/CEO, 13/11).
 // Executa os renderizadores TSX reais em um mundo sem rede, banco, efeitos ou credenciais.
-// A referência SSR vem da árvore aprovada do pacote 7, congelada antes deste guardião.
+// As referências SSR são congeladas: main com Clip/Recreate ocultos e Home B aprovada em 30/11.
 // Filhos fora da área tocada recebem stubs explícitos; Citation*, FAQ e Footer são reais.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -18,8 +18,10 @@ const React = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
 const ts = require('typescript')
 const CITATION_EXPORT_BASE = '7b71edb2d9e9'
-const HOME_BASE = '2ec5a1a0b779a756c504655f54229619d428c649'
-const HOME_B_BASE = '17fa8c8ce7136b1b6ebb246c8a2f9d6d8ba72034'
+const HOME_BASE = '905a4f0f569fd8d6259c6d980e6660baac682893'
+const HOME_B_BASE = '1a393c892b6ff2dab31173c1ca20b584dc76b61a'
+const SHOWCASE = 'components/home/HomeTwoFormatShowcase.tsx'
+const PRODUCT_VISIBILITY = 'lib/produtosVisiveis.ts'
 const LANDING = 'app/KineoLanding.tsx'
 const HOME = 'app/page.tsx'
 const PREVIEW = 'app/watch-preview/page.tsx'
@@ -187,44 +189,6 @@ const recreateEntry = canonical.load('lib/recreate/entry.ts')
 const expectedIds = Array.from(clips.CLIPES_NOVOS, c => c.id)
 const topIds = Array.from(clips.CLIPES_NO_TOPO)
 assert.equal(topIds.length, 6, 'a ordem aprovada tem seis clipes no topo')
-// The approved Film rollout changes exactly the two guest menu links in the historical HTML.
-function guestHomeWithFilmMenu(html) {
-  const expected = new Map([
-    ['/studio?intent_campaign=nav_door', '/create/film?intent_campaign=nav_door'],
-    ['/studio', '/create/film?intent_campaign=studio_simple'],
-  ])
-  const seen = []
-  const result = html.replace(/<a\b[^>]*>/g, tag => {
-    if (!tag.includes('data-nav-item="video"')) return tag
-    return tag.replace(/href="([^"]+)"/, (attr, href) => {
-      if (!expected.has(href)) return attr
-      seen.push(href)
-      return `href="${expected.get(href)}"`
-    })
-  })
-  assert.deepEqual(seen.sort(), [...expected.keys()].sort(), 'historical home contains both original Films links exactly once')
-  return result
-}
-// Apply only these reviewed entry changes to the immutable historical markup.
-function publicEntries(html, guest) {
-  const changes = [
-    ['href="/images"', 'href="/create/image"', 1],
-    ['href="/clips"', 'href="/create/clip"', 1],
-    ['href="/signup" style="color:var(--muted);text-decoration:none">Get started', 'href="/create/film?intent_campaign=studio_simple" style="color:var(--muted);text-decoration:none">Get started', 1],
-  ]
-  if (guest) {
-    html = guestHomeWithFilmMenu(html)
-    changes.push(['href="/ai-kids-cartoon-videos" data-nav-item="more:cartoon"', 'href="/create/cartoon" data-nav-item="more:cartoon"', 2])
-    for (const surface of ['nav','nav-mobile']) {
-      changes.push([`data-auth-modal="signup" href="/signup?utm_source=${surface}"`, `href="/create/film?utm_source=${surface}&amp;intent_campaign=studio_simple"`, 1])
-    }
-  }
-  for (const [before, after, count] of changes) {
-    assert.equal(html.split(before).length - 1, count, 'historical entry count for ' + before)
-    html = html.replaceAll(before, after)
-  }
-  return html
-}
 // HomeFilmLink adds a click handler without changing the SSR link. React may
 // serialize href after the spread props, so compare those attributes by name.
 function normalizeFilmNavLinks(html) {
@@ -236,11 +200,11 @@ function normalizeFilmNavLinks(html) {
 }
 const sameHome = (actual, expected) => normalizeFilmNavLinks(actual) === normalizeFilmNavLinks(expected)
 
-const baseGuest = publicEntries(await world({ baseline: true }).render(LANDING), true)
-const baseAuth = publicEntries(await world({ baseline: true, user: fixtureUser }).render(LANDING, { initialUser: fixtureUser, initialEmail: fixtureUser.email }), false)
+const baseGuest = await world({ baseline: HOME_BASE }).render(LANDING)
+const baseAuth = await world({ baseline: HOME_BASE, user: fixtureUser }).render(LANDING, { initialUser: fixtureUser, initialEmail: fixtureUser.email })
 
-// The production route uses the new approved showcase. Keep the historical
-// reference above for the legacy landing and freeze B separately for route parity.
+// / uses the approved November 30 showcase, with the visibility policy from its rebased parent.
+// Freeze the entire reference independently of the candidate and its mutations.
 const baseGuestPage = await world({ baseline: HOME_B_BASE, flag: false }).render(HOME, {})
 const baseAuthPage = await world({ baseline: HOME_B_BASE, flag: false, user: fixtureUser }).render(HOME, {})
 
@@ -272,7 +236,7 @@ function stringLiterals(source, rel) {
 async function problems(overrides = {}) {
   const errors = []
   const check = (condition, label) => { if (!condition) errors.push(label) }
-  // Retain the complete public-editor contracts and mutants; test closed policies separately below.
+  // Test the exact shipped visibility first; the complete catalog is also tested with both products visible.
   const W = world({ overrides:{[ACTION_RELEASE]:read(ACTION_RELEASE).replace("= 'internal'","= 'public'"),...overrides} })
   const off = await W.render(LANDING, { watchVisitor: false })
   const implicitOff = await W.render(LANDING)
@@ -297,8 +261,22 @@ async function problems(overrides = {}) {
   const json = JSON.parse(renderToStaticMarkup(ld).match(/<script[^>]*>([\s\S]*?)<\/script>/)[1])
   check(json.mainEntity.length === 13 && json.mainEntity.every(x => textOnly(faq).includes(x.name)), 'SEO treze perguntas do FAQPage visíveis na mesma home')
 
-  const watch = element(guest, 'data-watch-home="visitor"')
-  const cards = anchors(watch).filter(a => Object.hasOwn(a, 'data-watch-card'))
+  const watchSection = html => element(html, 'data-watch-home="visitor"')
+  const watchCards = html => anchors(html).filter(a => Object.hasOwn(a, 'data-watch-card'))
+  const cardIds = html => watchCards(html).map(a => a['data-watch-card'])
+  const topCardIds = html => cardIds(element(html, 'data-watch-top="1"'))
+  const nav = (html, surface) => anchors(element(html, 'data-nav-surface="' + surface + '"')).map(a => [a['data-nav-item'], a.href])
+  const watchOff = watchSection(guest)
+  const approvedOff = world({ baseline: HOME_BASE, overrides: { [ACTION_RELEASE]: s => s.replace("= 'internal'", "= 'public'") } })
+  const approvedWatch = watchSection(await approvedOff.render(WATCH))
+  check(JSON.stringify(cardIds(watchOff)) === JSON.stringify(cardIds(approvedWatch)) && JSON.stringify(topCardIds(watchOff)) === JSON.stringify(topCardIds(approvedWatch)), 'catálogo publicado: somente os cartões e a ordem aprovados com Clip/Recreate ocultos')
+  const visibleNav = Object.entries(productRoutes).filter(([id]) => id !== 'more:recreate')
+  check(JSON.stringify(nav(watchOff, 'top')) === JSON.stringify(visibleNav) && JSON.stringify(nav(watchOff, 'mobile')) === JSON.stringify(visibleNav), 'navegação publicada: Clip/Recreate ocultos no desktop e no celular')
+
+  const productsVisible = source => source.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true')
+  const V = world({ overrides: { [ACTION_RELEASE]: read(ACTION_RELEASE).replace("= 'internal'", "= 'public'"), [PRODUCT_VISIBILITY]: productsVisible, ...overrides } })
+  const watch = watchSection(await V.render(WATCH))
+  const cards = watchCards(watch)
   check(cards.length === expectedIds.length && new Set(cards.map(a => a['data-watch-card'])).size === expectedIds.length && expectedIds.every(id => cards.some(a => a['data-watch-card'] === id)), 'catálogo completo: uma ocorrência por CLIPES_NOVOS')
   check(JSON.stringify(cards.slice(0, 6).map(a => a['data-watch-card'])) === JSON.stringify(topIds), 'topo: seis clipes na ordem CLIPES_NO_TOPO')
   check(cards.every(a => a.label.length > 0 && !forbiddenCardCopy.test(a.label)), 'cards: título e ação sem motor nem preço')
@@ -320,7 +298,7 @@ async function problems(overrides = {}) {
     }
   }
   for(const release of ['internal','off']){
-    const closed=world({overrides:{...overrides,[ACTION_RELEASE]:read(ACTION_RELEASE).replace("= 'internal'","= '"+release+"'")}})
+    const closed=world({overrides:{[PRODUCT_VISIBILITY]:productsVisible,...overrides,[ACTION_RELEASE]:read(ACTION_RELEASE).replace("= 'internal'","= '"+release+"'")}})
     const html=await closed.render(WATCH,{preview:true})
     for(const a of anchors(html).filter(a=>Object.hasOwn(a,'data-watch-card'))){
       const item=clips.CLIPES_NOVOS.find(c=>c.id===a['data-watch-card'])
@@ -333,25 +311,22 @@ async function problems(overrides = {}) {
     const card = cards.find(a => a['data-watch-card'] === c.id)
     check(card && !/^\/(?:signup|login)\b/.test(card.href), `ideia antes da conta: ${c.id}`)
   }
-  const desktop = anchors(element(watch, 'data-nav-surface="top"'))
-  const mobile = anchors(element(watch, 'data-nav-surface="mobile"'))
-  const nav = list => list.map(a => [a['data-nav-item'], a.href])
-  check(JSON.stringify(nav(desktop)) === JSON.stringify(Object.entries(productRoutes)) && JSON.stringify(nav(mobile)) === JSON.stringify(nav(desktop)), 'navegação: quatro produtos com duas entradas Ads, mesmos destinos desktop/mobile')
+  check(JSON.stringify(nav(watch, 'top')) === JSON.stringify(Object.entries(productRoutes)) && JSON.stringify(nav(watch, 'mobile')) === JSON.stringify(Object.entries(productRoutes)), 'navegação: quatro produtos com duas entradas Ads, mesmos destinos desktop/mobile')
   for (const card of cards) {
     const id = card['data-watch-card']
-    const before = W.events.length
-    W.clicks.get(id)?.()
-    const event = W.events[before]
-    check(W.events.length === before + 1 && event?.name === 'home_card_clicked' && event.metadata.clip_id === id && event.metadata.href === card.href && event.metadata.signed_in === false, `evento com id e destino reais: ${id}`)
+    const before = V.events.length
+    V.clicks.get(id)?.()
+    const event = V.events[before]
+    check(V.events.length === before + 1 && event?.name === 'home_card_clicked' && event.metadata.clip_id === id && event.metadata.href === card.href && event.metadata.signed_in === false, `evento com id e destino reais: ${id}`)
     check(event?.metadata.ui_layout==='unknown','evento informa layout responsivo')
   }
   const curated = anchors(watch).filter(a=>Object.hasOwn(a,'data-watch-film'))
   const films = W.load('lib/home/watchEntry.ts').WATCH_FEATURED_FILMS
   check(curated.length===6 && curated.every((a,i)=>a['data-watch-film']===films[i].id),'seis filmes curados continuam na parede')
   for(const a of curated){
-    const id='home-'+a['data-watch-film'],before=W.events.length
-    W.clicks.get(id)?.()
-    check(W.events.length===before+1&&W.events[before]?.metadata.clip_id===id&&W.events[before]?.metadata.href===a.href,'evento de filme curado preserva id')
+    const id='home-'+a['data-watch-film'],before=V.events.length
+    V.clicks.get(id)?.()
+    check(V.events.length===before+1&&V.events[before]?.metadata.clip_id===id&&V.events[before]?.metadata.href===a.href,'evento de filme curado preserva id')
   }
 
   const watchSrc = W.source(WATCH)
@@ -383,8 +358,9 @@ async function problems(overrides = {}) {
   check(isWatch(preview) && !isWatch(previewAuth) && previewAuth === pageAuthOff, 'prévia: visitante WATCH e conta na home autenticada')
   check(element(preview, 'id="faq"') === faq && element(preview, 'data-citation-details="home"') === details && (preview.match(/"@type":"FAQPage"/g) ?? []).length === 1, 'prévia: FAQ e tabelas visíveis, um FAQPage')
   check(PreviewWorld.load(PREVIEW).metadata?.robots?.index === false, 'prévia: noindex explícito no metadata real')
-  PreviewWorld.clicks.get(topIds[0])?.()
-  check(PreviewWorld.events.length === 1 && PreviewWorld.events[0].metadata.preview === true && PreviewWorld.events[0].metadata.home_variant === 'watch-preview', 'prévia: clique identificado como prévia para não misturar coortes')
+  const previewCard = watchCards(watchSection(preview))[0]
+  PreviewWorld.clicks.get(previewCard?.['data-watch-card'])?.()
+  check(PreviewWorld.events.length === 1 && PreviewWorld.events[0].metadata.clip_id === previewCard?.['data-watch-card'] && PreviewWorld.events[0].metadata.preview === true && PreviewWorld.events[0].metadata.home_variant === 'watch-preview', 'prévia: clique identificado como prévia para não misturar coortes')
   for (const rel of ['app/sitemap.ts', 'app/llms.txt/route.ts', 'app/llms-full.txt/route.ts', 'public/llms.txt', 'public/llms-full.txt'].filter(exists)) {
     const literals = /\.tsx?$/.test(rel) ? stringLiterals(W.source(rel), rel) : [W.source(rel)]
     check(!literals.some(s => /(?:^|[\s"'])\/watch-preview(?:$|[/?#\s"'])|https?:\/\/[^\s]+\/watch-preview/.test(s)), `prévia fora de índice e llms: ${rel}`)
@@ -408,6 +384,8 @@ const mutations = [
   ['CSS do menu de conta acompanha o interruptor', () => replacement(LANDING, '${ACCOUNT_MENU_MAY_RENDER ? `@media', '${false ? `@media'), 'paridade visitante: flag OFF devolve HTML anterior'],
   ['geração interna recebe cliente público',()=>replacement('lib/home/watchEntry.ts',"SEU_VIDEO_RELEASE === 'public' && ",''),'política interna/off usa catálogo público sem convite de signup: selfie-confete'],
   ['SSR visitante perde a vitrine aprovada', () => replacement(HOME, '        showFilmCartoonShowcase', '        showFilmCartoonShowcase={false}'), 'SSR visitante: OFF preserva a home aprovada inteira'],
+  ['Home B perde ideia de exemplo', () => replacement(SHOWCASE, 'showcaseEditorHref(kind, signedIn, item)', 'showcaseEditorHref(kind, signedIn)'), 'SSR visitante: OFF preserva a home aprovada inteira'],
+  ['produto oculto volta à navegação do WATCH', () => replacement(PRODUCT_VISIBILITY, 'RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true'), 'navegação publicada: Clip/Recreate ocultos no desktop e no celular'],
   ['SSR visitante recebe WATCH com chave OFF', () => replacement(HOME, 'watchVisitor={WATCH_HOME_ENABLED && !user}', 'watchVisitor={!user}'), 'SSR visitante: OFF preserva a home aprovada inteira'],
   ['SSR logado perde a faixa com chave ON', () => replacement(HOME, '(!WATCH_HOME_ENABLED || Boolean(user))', '(!WATCH_HOME_ENABLED)'), 'SSR logado: home aprovada inteira com flag ON e OFF'],
   ['WATCH alcança logado', () => replacement(LANDING, '{watchVisitor && !isSignedIn ? <WatchVisitorHome', '{watchVisitor ? <WatchVisitorHome'), 'paridade logado: WATCH nunca substitui home autenticada'],
