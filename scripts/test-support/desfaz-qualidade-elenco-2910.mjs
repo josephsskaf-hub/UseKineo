@@ -8,6 +8,7 @@ import { semK4Sempre0511 } from './desfaz-k4-sempre-0511.mjs' // KINEO-K4-SEMPRE
 // complete restored hash must agree. A marker alone grants no exception.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { semFiguraVestida3011 } from './desfaz-figura-vestida-3011.mjs' // KINEO-FIGURA-VESTIDA-3011 — [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]: a camada mais nova em lib/hollywood/anchors.ts (a frase da figura vestida no still) sai primeiro, pelo recibo exato
 import { semAdsCtaVazio0311 } from './desfaz-ads-cta-vazio-0311.mjs' // KINEO-ADS-CTA-VAZIO-0311b — [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]: a camada mais nova em plan.ts (CTA opcional vazio = sem CTA) sai primeiro, pelo recibo exato
 
 export const QUALIDADE_ELENCO_2910 = JSON.parse(readFileSync(new URL('./desfaz-qualidade-elenco-2910-fontes.json', import.meta.url), 'utf8'))
@@ -18,6 +19,7 @@ const rel = file => String(file ?? '').replace(/\\/g, '/')
 export function semQualidadeElenco2910(source, file) {
   source = semK4Sempre0511(source, file)
   source = semAdsCtaVazio0311(source, file) // KINEO-ADS-CTA-VAZIO-0311b
+  source = semFiguraVestida3011(source, file) // KINEO-FIGURA-VESTIDA-3011
   const path = rel(file), entry = QUALIDADE_ELENCO_2910.scope[path]
   if (typeof source !== 'string' || !entry) return source
   const text = lf(source), hash = sha(text)

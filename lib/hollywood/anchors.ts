@@ -45,6 +45,10 @@ const ONE_FRAME_RULE = 'one single continuous composition filling the whole fram
 // e "no X" desenha X: a frase é POSITIVA e vai NA FRENTE de todo still de cena (dentro da janela de texto do modelo mesmo com prompt longo) // KINEO-FIGURA-VESTIDA-3011
 // e no retrato hollywood. Vale para todo motor que anima a imagem-chave (Seedance, H3, Kling, Veo, Kineo 1, refazer do filme grátis). // KINEO-FIGURA-VESTIDA-3011
 // Homem sem camisa (boxe, praia) e roupa de banho continuam valendo: a frase cobre o quadril de todos e o peito da figura feminina. // KINEO-FIGURA-VESTIDA-3011
+// Volta 1 da revisão: a FOLHA de personagem (lib/cinematic/folhaDePersonagem promptDaFolha, "Character reference sheet, exactly one character, nobody else") // KINEO-FIGURA-VESTIDA-3011
+// NÃO leva a frase. O filme do defeito não tinha folha (quality_snapshot.characters = [], characterReferences = []); a folha é uma figura só, descrita // KINEO-FIGURA-VESTIDA-3011
+// pela ficha, com juiz próprio, e uma frase sobre "any person" na frente da folha de um bicho ou criatura só atrapalharia. // KINEO-FIGURA-VESTIDA-3011
+const FOLHA_DE_PERSONAGEM_3011 = 'Character reference sheet, exactly one character' // KINEO-FIGURA-VESTIDA-3011
 export const FIGURA_VESTIDA_3011 = 'Any person, statue or sculpted figure that appears is clothed with the hips covered, and any female figure wears opaque clothing covering her chest.' // KINEO-FIGURA-VESTIDA-3011
 // ═══ KINEO-STILL-NITIDO-2026-09-18 — o modelo certo com o passo errado ═══════════════════════════════
 // Diagnóstico de 18/09 (docs/KINEO1-DIAGNOSTICO-2026-09-18.md, 10 filmes assistidos): TODO still do Kineo 1 e
@@ -235,7 +239,7 @@ export function cinematicSceneStillPrompt(args: { scenePrompt: string; styleSuff
   const scene = adulto && !cena.includes(adulto) ? `${cena.replace(/[\s,;.]+$/, '')}${adulto.startsWith(',') ? '' : ', '}${adulto}` : cena // KINEO-ROMANCE-ADULTO-2026-10-13
   const style = (args.styleSuffix ?? '').replace(/\s+/g, ' ').replace(/^[,\s]+/, '').trim() // KINEO-ROMANCE-ADULTO-2026-10-13
   return ( // KINEO-ROMANCE-ADULTO-2026-10-13
-    `${cena.includes(FIGURA_VESTIDA_3011) ? '' : `${FIGURA_VESTIDA_3011} `}` + // KINEO-FIGURA-VESTIDA-3011 — a figura vestida abre todo still de cena (uma vez só)
+    `${cena.includes(FIGURA_VESTIDA_3011) || cena.includes(FOLHA_DE_PERSONAGEM_3011) ? '' : `${FIGURA_VESTIDA_3011} `}` + // KINEO-FIGURA-VESTIDA-3011 — a figura vestida abre todo still de cena (uma vez só); a folha de personagem fica como era
     `${scene}${style ? `. Consistent look across all scenes: ${style}` : ''}. ` + // KINEO-ROMANCE-ADULTO-2026-10-13
     `${aspectSpec(args.aspect).promptFraming}, cinematic frame, ` + // KINEO-ROMANCE-ADULTO-2026-10-13
     `sharp focus, ${ONE_FRAME_RULE}, no text, no letters, no watermark, no logo` // KINEO-ROMANCE-ADULTO-2026-10-13

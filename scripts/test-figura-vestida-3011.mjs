@@ -10,14 +10,17 @@
 //     saiu estátua dourada de seios à mostra e levou nota 90 PASS (o crítico não pergunta por roupa) → animate_approved;
 //   · o still é fal-ai/flux/dev com enable_safety_checker: true (o filtro da fal não barrou; o FLUX dev não tem negative_prompt).
 // CAUSA: lib/hollywood/anchors.ts cinematicSceneStillPrompt — o texto de TODA imagem-chave de cena — não dizia que a figura está vestida.
-// CONSERTO: a frase positiva FIGURA_VESTIDA_3011 abre todo still de cena (e fecha o retrato hollywood). Vale para todo motor que anima
+// CONSERTO: a frase positiva FIGURA_VESTIDA_3011 abre todo still de cena (e fecha o retrato hollywood). A FOLHA de personagem fica como era
+// (volta 1 da revisão: o filme do defeito não tinha folha; a frase só entra onde a cena é desenhada). Vale para todo motor que anima
 // a imagem-chave: Seedance 1.5, H3 Max Turbo, Kling 2.5, Veo 3.1, hollywood (Kling 3/H3/Omni/s25) e o refazer do filme grátis.
 //
 // Este guardião EXECUTA os arquivos reais (sem rede, sem custo): node scripts/test-figura-vestida-3011.mjs
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { semFiguraVestida3011, deltaFiguraVestida3011Exato, ARQUIVOS_FIGURA_VESTIDA_3011 } from './test-support/desfaz-figura-vestida-3011.mjs'
+import { semFiguraVestida3011, deltaFiguraVestida3011Exato, ARQUIVOS_FIGURA_VESTIDA_3011, FIGURA_VESTIDA_3011 as RECIBO } from './test-support/desfaz-figura-vestida-3011.mjs'
+import { semQualidadeElenco2910 } from './test-support/desfaz-qualidade-elenco-2910.mjs'
 
 const ANCHORS = 'lib/hollywood/anchors.ts'
 let ok = 0, fail = 0
@@ -71,6 +74,8 @@ const CONTROLES = {
   'cena sem gente': 'An aerial view of the Great Pyramids at sunrise, empty desert, no people.',
   'bicho': 'A golden retriever running through a wheat field at sunset.',
   'produto': 'A steaming cup of coffee on a wooden table, slow push-in.',
+  'criatura': 'A red dragon with wide leathery wings flying over a medieval castle at dusk.',
+  'paisagem': 'A wide shot of a misty mountain valley with a river at dawn, no people.',
 }
 
 const W = mundo()
@@ -84,6 +89,8 @@ checa('A1 FIGURA_VESTIDA_3011 existe, é uma frase só e fala de pessoa, estátu
 checa('A2 cobre o quadril de todos e o peito da figura feminina', /hips covered/.test(F) && /female figure wears opaque clothing covering her chest/.test(F))
 checa('A3 é POSITIVA: não nomeia o defeito nem usa negação ("no X" desenha X no FLUX, que não tem negative_prompt)', !/\b(no|not|never|without|nude|naked|nudity|bare|topless|nsfw|breasts?|nipples?)\b/i.test(F))
 checa('A4 não veste o homem sem camisa nem proíbe roupa de banho (o peito coberto é só da figura feminina)', !/\b(everyone|all people|men|man|male)\b[^.]*chest/i.test(F) && !/swim|beach/i.test(F))
+
+checa('A5 é CONDICIONAL: fala só do que "appears" — não manda mostrar ninguém (não induz gente em cena de produto, bicho ou paisagem)', /^Any person, statue or sculpted figure that appears is /.test(F) && !/\b(show|shows|showing|must|include|includes|add|there is|featuring|with a (?:person|woman|man))\b/i.test(F) && F.split('that appears').length === 2)
 
 console.log('(B) o filme REAL (render 4b2e2a11 · geração 04331408)')
 const reais = CENAS_REAIS.map((c) => still(W, c))
@@ -123,7 +130,7 @@ console.log('(D) todo caminho de imagem-chave')
   checa('D3 hollywood (Kling 3 / H3 / Omni): o retrato do personagem leva a frase; o ambiente sem gente fica como era', anc !== null && m.posts.length === 2 && retrato.input.prompt.endsWith(`no text, no watermark, no logo. ${F}`) && retrato.input.prompt.split(F).length === 2 && !ambiente.input.prompt.includes(F) && retrato.input.enable_safety_checker === true)
   const fonteRota = lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'))
   const chamadas = fonteRota.split('generateCinematicSceneStill(').length - 1
-  checa(`D4 a rota do filme gera imagem-chave SÓ pelo funil consertado (${chamadas} chamadas de generateCinematicSceneStill; nenhum outro modelo de imagem de texto na rota)`, chamadas >= 8 && !/fal-ai\/flux\/(?:dev|schnell)/.test(fonteRota) && /const ANCHOR_IMAGE_MODEL = 'fal-ai\/flux\/dev'/.test(lf(fs.readFileSync(ANCHORS, 'utf8'))))
+  checa(`D4 a rota do filme chama generateCinematicSceneStill ${chamadas} vezes e não traz slug do FLUX (dev/schnell) fora de lib/hollywood/anchors — outros geradores de imagem (edição com referência) não são conferidos aqui`, chamadas >= 8 && !/fal-ai\/flux\/(?:dev|schnell)/.test(fonteRota) && /const ANCHOR_IMAGE_MODEL = 'fal-ai\/flux\/dev'/.test(lf(fs.readFileSync(ANCHORS, 'utf8'))))
 }
 
 console.log('(E) controles: pedidos normais não regridem')
@@ -145,30 +152,63 @@ for (const [nome, cena] of Object.entries(CONTROLES)) {
   checa('E17 a frase do conserto não tropeça na porta de conteúdo sexual (não vira recusa se voltar num texto)', S.decideSexualContentRefusal(F).refuse === false)
 }
 
+console.log('(F) a FOLHA de personagem fica como era (rota: promptDaFolha → generateCinematicSceneStill)')
+{
+  const FP = W.load('@/lib/cinematic/folhaDePersonagem')
+  const look = { lookPhrase: 'stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic' }
+  const fichas = {
+    'pessoa': { nome: 'Cleopatra', canonica: 'Cleopatra, an Egyptian queen in her thirties, dark braided hair, white linen dress, gold collar' },
+    'bicho': { nome: 'Bolt', canonica: 'Bolt, a small white dog with a black lightning mark on his side, floppy ears' },
+    'criatura': { nome: 'Ember', canonica: 'Ember, a small red dragon with golden eyes, short horns and leathery wings' },
+  }
+  for (const [nome, ficha] of Object.entries(fichas)) {
+    const folha = FP.promptDaFolha(ficha, look)
+    checa(`F · folha de ${nome}: sem a frase, byte a byte a da base, abrindo com "Character reference sheet"`, folha.startsWith('Character reference sheet, exactly one character, nobody else: ' + ficha.canonica) && still(W, folha) === still(BASE, folha) && !still(W, folha).includes(F) && still(W, folha).startsWith('Character reference sheet'))
+  }
+  const comEpoca = 'Period setting: 1969 (1960s). ' + FP.promptDaFolha(fichas.pessoa, look)
+  checa('F4 folha com a época na frente (aplicarEpocaVisual) e com a instrução de foto nova no fim: também sem a frase, como a base', still(W, comEpoca) === still(BASE, comEpoca) && still(W, comEpoca + ' Natural anatomy.') === still(BASE, comEpoca + ' Natural anatomy.') && !still(W, comEpoca).includes(F))
+  checa('F5 a cena que CITA o personagem da folha (não é folha) continua levando a frase', still(W, 'Cleopatra, an Egyptian queen in her thirties, walks through the palace hall.').startsWith(F + ' '))
+}
+
 console.log('(M) mutantes: tirar o conserto reprova')
 {
   const tira = (de, para) => (rel, text) => { if (!rel.endsWith(ANCHORS)) return text; const t = lf(text); if (t.split(de).length !== 2) throw Error('mutante: trecho ausente/ambíguo'); return t.replace(de, () => para) }
-  const m1 = mundo(tira("`${cena.includes(FIGURA_VESTIDA_3011) ? '' : `${FIGURA_VESTIDA_3011} `}` +", "`` +"))
+  const m1 = mundo(tira("`${cena.includes(FIGURA_VESTIDA_3011) || cena.includes(FOLHA_DE_PERSONAGEM_3011) ? '' : `${FIGURA_VESTIDA_3011} `}` +", "`` +"))
   checa('M1 still de cena sem a frase → a imagem-chave da estátua volta a nascer sem roupa descrita (B1 cairia)', !still(m1, CENAS_REAIS[0]).includes(F) && still(m1, CENAS_REAIS[0]) === still(BASE, CENAS_REAIS[0]))
-  const m2 = mundo(tira("`${cena.includes(FIGURA_VESTIDA_3011) ? '' : `${FIGURA_VESTIDA_3011} `}` +", "`${FIGURA_VESTIDA_3011} ` +"))
+  const m2 = mundo(tira("`${cena.includes(FIGURA_VESTIDA_3011) || cena.includes(FOLHA_DE_PERSONAGEM_3011) ? '' : `${FIGURA_VESTIDA_3011} `}` +", "`${FIGURA_VESTIDA_3011} ` +"))
   checa('M2 sem a guarda de repetição → a frase duplica (E13 cairia)', still(m2, `${F} ${CONTROLES.praia}`).split(F).length === 3)
   const m3 = mundo(tira("no text, no watermark, no logo. ${FIGURA_VESTIDA_3011}`", "no text, no watermark, no logo`"))
   await m3.A.generateHollywoodAnchors({ characterSheet: 'Cleopatra, an Egyptian queen in her thirties', environmentSheet: 'a torch-lit Egyptian palace hall', styleSheet: 'stylized 3D animated film look' })
   checa('M3 retrato hollywood sem a frase → D3 cairia', m3.posts.length === 2 && m3.posts.every((p) => !p.input.prompt.includes(F)))
 }
 
+{
+  const guarda = " || cena.includes(FOLHA_DE_PERSONAGEM_3011) ? ''"
+  const m4 = mundo((rel, text) => { if (!rel.endsWith(ANCHORS)) return text; const t = lf(text); if (t.split(guarda).length !== 2) throw Error('mutante: trecho ausente/ambíguo'); return t.replace(guarda, () => " ? ''") })
+  const FP = W.load('@/lib/cinematic/folhaDePersonagem')
+  const folha = FP.promptDaFolha({ nome: 'Bolt', canonica: 'Bolt, a small white dog with a black lightning mark on his side' }, null)
+  checa('M4 sem a guarda da folha → a frase de "any person" abriria a folha do bicho (F cairia)', still(m4, folha).startsWith(F + ' Character reference sheet'))
+}
+
 console.log('(R) recibo TRAVA 8.2')
 {
   const disco = fs.readFileSync(ANCHORS, 'utf8')
-  const git = (args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 << 20 })
+  const sha = (x) => createHash('sha256').update(lf(x)).digest('hex')
   let base = null
-  try { const pai = git(['log', '-1', '--format=%H', '--grep=KINEO-FIGURA-VESTIDA-3011', '--', ANCHORS]).trim(); base = git(['show', `${pai ? pai + '~1' : 'HEAD'}:${ANCHORS}`]) } catch { base = null }
-  checa('R1 o recibo cobre só lib/hollywood/anchors.ts', ARQUIVOS_FIGURA_VESTIDA_3011.length === 1 && ARQUIVOS_FIGURA_VESTIDA_3011[0] === ANCHORS)
-  checa('R2 desfazer o recibo devolve EXATAMENTE o arquivo de antes desta entrega', typeof base === 'string' && deltaFiguraVestida3011Exato(disco, base, ANCHORS))
-  checa('R3 desfeito, não sobra marca; e o recibo é idempotente (arquivo sem a marca volta igual)', !semFiguraVestida3011(disco, ANCHORS).includes('KINEO-FIGURA-VESTIDA-3011') && typeof base === 'string' && semFiguraVestida3011(base, ANCHORS) === base)
-  const marcadas = lf(disco).split('\n').filter((l) => l.includes('FIGURA_VESTIDA_3011') || l.includes('KINEO-FIGURA-VESTIDA-3011'))
-  checa('R4 toda linha desta entrega carrega a marca KINEO-FIGURA-VESTIDA-3011 (10 linhas)', marcadas.length === 10 && marcadas.every((l) => l.includes('KINEO-FIGURA-VESTIDA-3011')))
-  checa('R5 o selo nominal da trava está no arquivo', lf(disco).includes('KINEO-FIGURA-VESTIDA-3011 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]'))
+  try { base = execFileSync('git', ['show', `${RECIBO.base}:${ANCHORS}`], { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }) } catch { base = null }
+  const entrada = RECIBO.scope[ANCHORS]
+  checa('R1 o recibo cobre só lib/hollywood/anchors.ts, sem arquivo novo no motor, e nomeia o commit-base', ARQUIVOS_FIGURA_VESTIDA_3011.length === 1 && ARQUIVOS_FIGURA_VESTIDA_3011[0] === ANCHORS && Object.keys(RECIBO.addedSources).length === 0 && /^[0-9a-f]{40}$/.test(RECIBO.base))
+  checa('R2 os hashes do recibo batem: beforeSha256 = o arquivo no commit-base, afterSha256 = o arquivo de hoje', typeof base === 'string' && sha(base) === entrada.beforeSha256 && sha(disco) === entrada.afterSha256)
+  checa('R3 desfazer o recibo devolve EXATAMENTE o arquivo do commit-base', typeof base === 'string' && deltaFiguraVestida3011Exato(disco, base, ANCHORS) && lf(semFiguraVestida3011(disco, ANCHORS)) === lf(base))
+  checa('R4 desfeito, não sobra marca; fonte sem a marca (a base) volta igual', !semFiguraVestida3011(disco, ANCHORS).includes('KINEO-FIGURA-VESTIDA-3011') && typeof base === 'string' && semFiguraVestida3011(base, ANCHORS) === base)
+  let divergente = false
+  try { semFiguraVestida3011(lf(disco) + '\n// edição solta', ANCHORS) } catch (e) { divergente = /fonte divergente/.test(String(e?.message)) }
+  checa('R5 edição a mais no arquivo com a marca reprova ("fonte divergente") — a marca sozinha não dá passagem', divergente)
+  const marcadas = lf(disco).split('\n').filter((l) => /FIGURA_VESTIDA_3011|FOLHA_DE_PERSONAGEM_3011|KINEO-FIGURA-VESTIDA-3011/.test(l))
+  checa('R6 toda linha desta entrega carrega a marca KINEO-FIGURA-VESTIDA-3011 (14 linhas) e o selo nominal da trava está no arquivo', marcadas.length === 14 && marcadas.every((l) => l.includes('KINEO-FIGURA-VESTIDA-3011')) && lf(disco).includes('KINEO-FIGURA-VESTIDA-3011 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]'))
+  let encadeado = null
+  try { encadeado = typeof base === 'string' && lf(semQualidadeElenco2910(disco, ANCHORS)) === lf(semQualidadeElenco2910(base, ANCHORS)) } catch { encadeado = false }
+  checa('R7 encadeado: semQualidadeElenco2910 (a cadeia dos guardiões históricos) lê o anchors.ts de hoje sem "fonte divergente" e devolve o mesmo que na base', encadeado === true)
 }
 
 console.log(`\n${fail === 0 ? '✅' : '❌'} figura-vestida-3011: ${ok} verdes, ${fail} vermelhas`)
