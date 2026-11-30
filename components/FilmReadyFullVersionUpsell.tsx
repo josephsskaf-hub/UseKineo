@@ -3,7 +3,9 @@
 import { useEffect, useRef } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
-import { filmCompleteCheckoutHref, filmCompleteCopy } from '@/lib/growth/filmCompleteCopy'
+import { filmCompleteCheckoutHref, filmCompleteCopy, filmCompleteStarterNumbers } from '@/lib/growth/filmCompleteCopy'
+import { TIER_CREDITS } from '@/lib/checkoutPricing' // KINEO-UM-QUADRO-3011 — os créditos do plano que o botão compra
+import { buyCreatorPrice } from '@/lib/growth/buyCreatorOffer'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { FILM_READY_CREATOR_PRIMARY_2511, FILM_READY_CREATOR_VERSION, filmReadyOfferMetadata } from '@/lib/growth/filmComplete' // KINEO-VERSAO-COMPLETA-STARTER-1111
 import { filmCompleteCreatorHref } from '@/lib/growth/filmCompleteCopy' // KINEO-VERSAO-COMPLETA-STARTER-1111
@@ -14,12 +16,19 @@ import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 const creatorPrimary = FILM_READY_CREATOR_PRIMARY_2511 === 'on'
 
 /** Visible only after the free film was delivered. The checkout route saves the owner's film before opening Stripe. */
-export default function FilmReadyFullVersionUpsell({ videoId }: { videoId: string | null }) {
+/** KINEO-UM-QUADRO-3011 [CEO 30/11: "duas ofertas brigando"] — `umaOferta`: no cartão do filme pronto, UMA oferta só — o plano que o botão
+ *  compra, numa linha (preço, créditos do mês e "Cancel anytime", lidos do código); a alternativa Starter sai desta tela (fica no /pricing). */
+export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false }: { videoId: string | null; umaOferta?: boolean }) {
   const language = useInterfaceLanguage()
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
   const original = filmCompleteCopy(language, welcomeLive)
   const copy = creatorPrimary ? filmCompleteCopy(language, welcomeLive, 'off') : original
-  const showStarterAlternative = creatorPrimary && original.tier === 'starter'
+  const showStarterAlternative = creatorPrimary && original.tier === 'starter' && !umaOferta
+  const precoCreator = buyCreatorPrice(welcomeLive)
+  // a linha única em inglês (o site é em inglês): só quando o botão compra o Creator e sem o desconto do 1º mês (aí vale a frase de sempre)
+  const linhaUnica = umaOferta && copy.tier === 'basic' && String(language ?? 'en').slice(0, 2) === 'en' && !precoCreator.firstMonth
+    ? `Creator ${precoCreator.full}/month · ${TIER_CREDITS.basic} monthly credits · this film uses ${filmCompleteStarterNumbers().cost}. Cancel anytime.`
+    : copy.billing
   const root = useRef<HTMLDivElement>(null)
   const viewed = useRef<string | null>(null)
   useEffect(() => {
@@ -61,7 +70,7 @@ export default function FilmReadyFullVersionUpsell({ videoId }: { videoId: strin
         style={{ background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', lineHeight: 1.45 }}>
         {copy.button}
       </a>
-      <p style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{copy.billing}</p>
+      <p data-kineo="film15-full-version-billing" style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{linhaUnica}</p>
       {showStarterAlternative && (
         <a href={`${filmCompleteCheckoutHref(videoId, 'film_ready')}&offer=${FILM_READY_CREATOR_VERSION}`} data-kineo="film15-full-version-starter"
           onClick={() => { void trackEvent('film15_full_offer_clicked', {

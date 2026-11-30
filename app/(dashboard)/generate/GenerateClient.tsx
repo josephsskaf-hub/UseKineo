@@ -17710,7 +17710,7 @@ export default function GenerateClient({
                 items={premiereItems}
                 now={premiereNow}
                 progress={displayProgress}
-                afterTitle={firstFilmWaitOfferVisible({
+                afterTitle={!umQuadro && firstFilmWaitOfferVisible({ /* KINEO-UM-QUADRO-3011 [CEO 30/11] — na espera do 1º filme a prévia é o centro: a oferta vem no pronto (clímax), não aqui */
                   mode,
                   filmsDelivered,
                   confirmedFree: activationAccountStatus === 'free' && notPaidProven,
@@ -18025,7 +18025,7 @@ export default function GenerateClient({
                 {(fullVersionOfferEligible || deliveryOfferSlot === 'next_film' || firstFilmContinuation) && (
                   <div className="done-ready-offer">
                     {fullVersionOfferEligible
-                      ? <FilmReadyFullVersionUpsell videoId={publicVideoId} />
+                      ? <FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} />
                       : deliveryOfferSlot === 'next_film'
                         ? <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} />
                         : firstFilmContinuation}

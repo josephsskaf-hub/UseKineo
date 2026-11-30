@@ -48,7 +48,9 @@ const offer = generate.indexOf('<FirstFilmWaitOffer ', progress)
 const end = generate.indexOf('</section>', progress)
 assert(wait >= 0 && progress > wait && offer > progress && end > offer, 'real wait branch only, in the premiere section')
 assert.equal(generate.split('<FirstFilmWaitOffer ').length, 2, 'one offer location')
-assert(generate.slice(progress, offer).includes('afterTitle={firstFilmWaitOfferVisible'), 'CTA comes before the scene previews')
+// KINEO-UM-QUADRO-3011 [CEO 30/11: "a prévia é o centro; a oferta vem no clímax, quando o filme fica pronto"] — no cartão do filme (umQuadro)
+// a oferta sai da espera; fora dele, segue antes das cenas
+assert(generate.slice(progress, offer).includes('afterTitle={!umQuadro && firstFilmWaitOfferVisible'), 'CTA comes before the scene previews (and never in the film card wait)')
 
 const stage = aba()
 const PremiereStage = stage.m('components/premiere/Premiere').PremiereStage

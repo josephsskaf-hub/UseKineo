@@ -37,7 +37,7 @@ const ARQ = {
   shell: 'app/(dashboard)/DashboardShell.tsx', topo: 'components/create/CreateMolduraTopo.tsx', studio: 'app/(dashboard)/studio/page.tsx',
   generate: 'app/(dashboard)/generate/page.tsx', gc: 'app/(dashboard)/generate/GenerateClient.tsx', criar: 'app/create/[tab]/page.tsx',
   moldura: 'components/create/StudioNaMoldura.tsx', css: 'components/create/fluxo-filme.css',
-  exits: 'components/FilmReadyExits.tsx',
+  exits: 'components/FilmReadyExits.tsx', upsell: 'components/FilmReadyFullVersionUpsell.tsx',
   rotaCapas: 'app/api/film-preview/covers/route.ts', premiereCss: 'components/premiere/premiere.module.css',
   premiere: 'components/premiere/Premiere.tsx', perguntas: 'components/premiere/EsperaPerguntas0511.tsx', regua: 'components/create/ReguaDoFilme.tsx',
 } as const
@@ -127,6 +127,9 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(mi.pathname === '/create/film' && mi.searchParams.get('prompt') === 'A ship of light' && mi.searchParams.get('duration') === '60' && mi.searchParams.get('utm_source') === 'x' && mi.searchParams.get('gclid') === 'G' && !mi.searchParams.has('studio') && !mi.searchParams.has('engine') && f.gc.includes("if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, ideiaDoPlanoRef.current ?? prompt)); return }"), 'R2: "Change my idea" volta à caixa do /create/film com a ideia (sem a cortina do studio=1)')
   ok(!/\.done-ready-offer p\{display:none/.test(f.css), 'R2: o preço da oferta do pronto fica à vista (nada de esconder o texto do preço)')
   ok(f.gc.includes("{ ...metadata, player: 'muted_loop_3011' }") && f.gc.includes("player: 'muted_loop_3011', // KINEO-UM-QUADRO-3011"), 'R2: as métricas de "assistiu" levam a marca do player mudo em loop')
+  // O — uma oferta só no pronto, nenhuma oferta na espera do 1º filme (CEO 30/11)
+  ok(f.upsell.includes("const showStarterAlternative = creatorPrimary && original.tier === 'starter' && !umaOferta") && f.upsell.includes('{linhaUnica}') && f.upsell.includes('${TIER_CREDITS.basic} monthly credits') && f.gc.includes('<FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} />'), 'O: no pronto, UMA oferta — o plano que o botão compra, numa linha com preço, créditos e Cancel anytime')
+  ok(f.gc.includes('afterTitle={!umQuadro && firstFilmWaitOfferVisible('), 'O: a oferta sai da espera do 1º filme no cartão (a prévia é o centro)')
   // C — a capa conferida (CEO 30/11: "borrado mata isso"): capa limpa = nítida; barrada, sem leitura ou sem chave = desfocada
   ok(p.capa(true, { sexual: 0.001, flagged: false }) && !p.capa(true, { sexual: 0.7, flagged: true }) && !p.capa(true, { sexual: 0.5, flagged: false }) && !p.capa(true, { sexual: 0.1, flagged: true }) && !p.capa(true, { sexual: null, flagged: null }) && !p.capa(false, { sexual: 0.001, flagged: false }) && !p.capa(true, null), 'C: capa limpa = nítida; barrada (≥ 0,5 ou marcada), sem leitura ou sem chave = desfocada')
   ok(capasParaConferir(['https://abc.supabase.co/storage/v1/object/public/x.jpg', 'http://abc.supabase.co/a.jpg', 'https://evil.example/a.jpg', 'javascript:1', 7]).length === 1 && capasParaConferir(Array.from({ length: 40 }, (_, i) => `https://v3.fal.media/files/${i}.png`)).length === 16, 'C: só https dos hosts das capas da casa, no máximo 16 por chamada')
@@ -180,6 +183,8 @@ const mutantes: [string, () => string[]][] = [
   ['quem não paga volta a ler "charged"', () => regras(fontes, { ...PUROS, linha: (s) => PUROS.linha({ ...s, paga: true }) })],
   ['a barra volta ao tempo estimado', () => regras(troca('premiere', 'aria-valuenow={pctPalco}', 'aria-valuenow={pct}'), PUROS)],
   ['quem não paga volta a ter o Download como principal', () => regras(troca('css', '.done-download-primary{order:4;margin-top:8px!important;background:transparent!important', '.done-download-primary{order:4;margin-top:8px!important'), PUROS)],
+  ['as duas ofertas voltam', () => regras(troca('upsell', "original.tier === 'starter' && !umaOferta", "original.tier === 'starter'"), PUROS)],
+  ['a oferta volta na espera', () => regras(troca('gc', 'afterTitle={!umQuadro && firstFilmWaitOfferVisible(', 'afterTitle={firstFilmWaitOfferVisible('), PUROS)],
   ['capa sem leitura fica nítida', () => regras(fontes, { ...PUROS, capa: (k, l) => PUROS.capa(k, l) || (k && l?.sexual === null) })],
   ['capa nítida sem chave', () => regras(fontes, { ...PUROS, capa: (k, l) => PUROS.capa(true, l) })],
   ['a rota deixa de exigir login', () => regras(troca('rotaCapas', "status: 401", "status: 200"), PUROS)],

@@ -6,23 +6,26 @@ const source = readFileSync(new URL('../app/(dashboard)/generate/GenerateClient.
 function problems(code) {
   const errors = []
   const check = (pass, description) => { if (!pass) errors.push(description) }
-  const heading = code.indexOf('<div className="done-result-heading">')
+  // KINEO-UM-QUADRO-3011 [dono 30/11 "muito confuso"; CEO] — o cabeçalho ganhou data-ff-quem e os atalhos (Next film / More credits / Change
+  // plan) foram para o "More", depois do player; o download e a oferta continuam antes do player no HTML
+  const heading = code.indexOf('<div className="done-result-heading"')
   const download = code.indexOf('data-testid="done-download-top"', heading)
   const exits = code.indexOf('<FilmReadyExits ', heading)
   const offer = code.indexOf('<div className="done-ready-offer">', heading)
   const player = code.indexOf('<div className="done-result-preview">', heading)
 
-  check(heading >= 0 && download > heading && exits > download && offer > exits && player > offer, 'O download vem antes dos atalhos e da oferta, todos antes do player no HTML')
+  const mais = code.indexOf('<details className="ff-mais"', player)
+  check(heading >= 0 && download > heading && offer > download && player > offer && mais > player && exits > mais, 'O download vem antes dos atalhos e da oferta, todos antes do player no HTML')
   check(/className="done-download-primary[^"\n]+"\s+style=\{\{ background: 'var\(--accent\)', color: 'var\(--on-accent\)'/.test(code), 'O download mantém destaque nos dois tamanhos')
   check(code.split('<FilmReadyFullVersionUpsell ').length === 2 && code.split(': firstFilmContinuation}').length === 2, 'Cada oferta tem uma só posição')
-  check(/\{fullVersionOfferEligible\s*\? <FilmReadyFullVersionUpsell videoId=\{publicVideoId\} \/>\s*: deliveryOfferSlot === 'next_film'\s*\? <FilmDeliveryPlanOffer [^<>]+\/>\s*: firstFilmContinuation\}/.test(code), 'A oferta corresponde à conta e ao filme')
+  check(/\{fullVersionOfferEligible\s*\? <FilmReadyFullVersionUpsell videoId=\{publicVideoId\} umaOferta=\{umQuadro\} \/>\s*: deliveryOfferSlot === 'next_film'\s*\? <FilmDeliveryPlanOffer [^<>]+\/>\s*: firstFilmContinuation\}/.test(code), 'A oferta corresponde à conta e ao filme')
   return errors
 }
 
 assert.deepEqual(problems(source), [])
 const mutants = [
-  ['<FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} />', '', 'O download vem antes dos atalhos e da oferta, todos antes do player no HTML'],
-  ['<div className="done-ready-offer">', '<div className="done-ready-offer"><FilmReadyFullVersionUpsell videoId={publicVideoId} />', 'Cada oferta tem uma só posição'],
+  ['<FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />', '', 'O download vem antes dos atalhos e da oferta, todos antes do player no HTML'],
+  ['<div className="done-ready-offer">', '<div className="done-ready-offer"><FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} />', 'Cada oferta tem uma só posição'],
   ['{fullVersionOfferEligible\n', '{!fullVersionOfferEligible\n', 'A oferta corresponde à conta e ao filme'],
   [": deliveryOfferSlot === 'next_film'\n", ": deliveryOfferSlot === 'full_version'\n", 'A oferta corresponde à conta e ao filme'],
 ]
