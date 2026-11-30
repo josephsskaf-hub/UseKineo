@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import VisitHistoryDetails from './VisitHistoryDetails'
 import type { VisitJourney } from '@/lib/admin/visitJourney'
 
 const formatter = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -30,7 +31,7 @@ export default function VisitJourneyDetails({ account, journey }: { account: str
     return () => { controller.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', read) }
   }, [account, open])
   const visit = open && reading ? reading.journey : journey
-  return <details onToggle={e => { const expanded = e.currentTarget.open; setOpen(expanded); if (!expanded) { setReading(null); setError(false) } }}
+  return <details onToggle={e => { if (e.target !== e.currentTarget) return; const expanded = e.currentTarget.open; setOpen(expanded); if (!expanded) { setReading(null); setError(false) } }}
     style={{ marginTop: 6, maxWidth: '100%', whiteSpace: 'normal', fontSize: 12 }}>
     <summary style={{ cursor: 'pointer', color: '#8db4ff', padding: '7px 0', overflowWrap: 'anywhere' }}>Percurso · {visit?.page ?? 'página desconhecida'}</summary>
     <div style={{ padding: '6px 8px', borderLeft: '2px solid var(--border)' }}>
@@ -45,6 +46,7 @@ export default function VisitJourneyDetails({ account, journey }: { account: str
         </ol>
       </> : <p>Sem página identificada nesta janela.</p>}
       <small>Última aba observada · até 30 min · Brasília. Recarregar inicia outro trecho. Consulta a cada 10 s enquanto aberto.{reading && ' Leitura às ' + time(reading.asOf) + '.'}</small>
+      {open && <VisitHistoryDetails key={account} account={account} />}
     </div>
   </details>
 }

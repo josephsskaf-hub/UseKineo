@@ -16,7 +16,7 @@ export default function VisitPageSignal() {
   useEffect(() => {
     const page = visitPage(pathname)
     if (!actor || !page) return
-    observeVisitDocument(true)
+    observeVisitDocument(true, actor)
     let observed = false
     const visible = () => {
       if (document.visibilityState === 'visible') {

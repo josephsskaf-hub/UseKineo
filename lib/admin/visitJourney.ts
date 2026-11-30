@@ -16,6 +16,7 @@ const actions = new Map(Object.entries({
   nav_item_clicked: 'Tocou no menu', visit_tab_hidden: 'Aba ficou oculta',
   image_result_seen: 'Recebeu uma imagem', image_downloaded: 'Pediu o download da imagem',
   image_to_video_clicked: 'Escolheu transformar imagem em vídeo',
+  visit_credit_offer_visible: 'Oferta de créditos exibida',
   pricing_view: 'Viu preços', inline_pricing_checkout_clicked: 'Tocou para abrir checkout',
   upgrade_modal_opened: 'Abriu opções de plano', mrr_idea_entered: 'Preencheu a ideia',
   generate_started: 'Iniciou geração', video_generation_started: 'Iniciou geração de vídeo',
@@ -26,17 +27,25 @@ const modelLabels = new Map<string, string>(IMG_ENGINES.map(engine => [engine.ke
 
 // Input is newest first. Never join tabs by account alone or infer a visit
 // from a server-side generation_id. The tracker stamps browser rows is_bot=false.
+function browserDocument(row: VisitEvent, userId: string) {
+  const id = row.metadata?.visit_document
+  return row.user_id === userId && row.session_id && String(row.is_bot) === 'false' &&
+    typeof id === 'string' && /^[a-f0-9-]{36}$/i.test(id) && visitPage(row.path)
+    ? JSON.stringify([row.session_id, id]) : null
+}
+
 export function visitJourney(rows: readonly VisitEvent[], userId: string): VisitJourney | null {
+  // A delayed hide in another tab does not change the live tab.
+  const active = rows.find(row => row.name !== 'visit_tab_hidden' && browserDocument(row, userId))
+  if (!active) return null
+  const document = browserDocument(active, userId)
+  return documentJourney(rows.filter(row => browserDocument(row, userId) === document))
+}
+
+function documentJourney(rows: readonly VisitEvent[], history = false): VisitJourney | null {
   let hidden = false
   const kept: { at: string; page: string; action?: string; name: string }[] = []
-  // A hidden notification may arrive after the other tab came to the front.
-  const active = rows.find(row => row.user_id === userId && row.session_id &&
-    String(row.is_bot) === 'false' && row.name !== 'visit_tab_hidden' && visitPage(row.path) &&
-    typeof row.metadata?.visit_document === 'string' && /^[a-f0-9-]{36}$/i.test(row.metadata.visit_document))
-  if (!active) return null
   for (const row of rows) {
-    if (row.user_id !== userId || row.session_id !== active.session_id || String(row.is_bot) !== 'false' ||
-        row.metadata?.visit_document !== active.metadata?.visit_document) continue
     const page = visitPage(row.path)
     if (!page) continue
     let action = actions.get(row.name)
@@ -52,7 +61,9 @@ export function visitJourney(rows: readonly VisitEvent[], userId: string): Visit
   let previous = ''
   for (const event of kept.reverse()) {
     const changed = event.page !== previous
-    if (changed || event.name === 'visit_page_seen' && hidden) {
+    const returning = event.name === 'visit_page_seen' && hidden
+    if (history && returning) steps.push({ at: event.at, page: event.page, action: 'Voltou à aba' })
+    else if (changed || returning) {
       steps.push({ at: event.at, page: event.page, action: 'Página observada' })
       hidden = false
     }
@@ -74,4 +85,42 @@ export function finalPaths(visitors: readonly { journey?: VisitJourney | null }[
     if (path) counts.set(path, (counts.get(path) ?? 0) + 1)
   }
   return [...counts].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+}
+
+export type VisitHistoryEntry = VisitJourney & { first: string; entryPage: string; label: string }
+
+export function visitHistory(rows: readonly VisitEvent[], userId: string, day: string): VisitHistoryEntry[] {
+  const window = visitDayWindow(day)
+  if (!window) return []
+  const documents = new Map<string, VisitEvent[]>()
+  for (const row of rows) {
+    const key = browserDocument(row, userId)
+    const at = Date.parse(row.created_at)
+    if (!key || !(at >= window.start && at < window.end)) continue
+    const sameDocument = documents.get(key) ?? []
+    sameDocument.push(row)
+    documents.set(key, sameDocument)
+  }
+
+  const ordered = [...documents.values()].map(events => [...events].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)))
+    .sort((a, b) => Date.parse(a[a.length - 1].created_at) - Date.parse(b[b.length - 1].created_at))
+  const sessions = new Set<string | null>()
+  return ordered.flatMap(events => {
+    const first = events[events.length - 1]
+    const journey = documentJourney(events, true)
+    if (!journey || events.every(event => event.name === 'visit_tab_hidden')) return []
+    const label = sessions.has(first.session_id) ? 'Outro trecho da mesma sessão' : 'Sessão observada'
+    sessions.add(first.session_id)
+    return [{ ...journey, first: first.created_at, entryPage: visitPage(first.path)!, label }]
+  })
+}
+
+const brtDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
+export const visitDayInBrasilia = (date: Date) => brtDay.format(date)
+
+export function visitDayWindow(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < '2026-01-01') return null
+  const start = Date.parse(day + 'T00:00:00-03:00')
+  if (!Number.isFinite(start) || visitDayInBrasilia(new Date(start)) !== day) return null
+  return { start, end: start + 24 * 60 * 60_000 }
 }

@@ -1,5 +1,8 @@
 'use client'
 
+import { trackClosedEvent } from '@/lib/analytics'
+import { visitPage } from '@/lib/visitPage'
+
 import { TOPUPS_LIVE } from '@/lib/checkoutPricing' // KINEO-PRECO-MERCADO-0411
 import KineoBolt from '@/components/KineoBolt'
 import CreditMinutesSummary from '@/components/CreditMinutesSummary'
@@ -82,6 +85,24 @@ function CreditsTopupModalVenda({
     : CREDIT_SLIDER_DEFAULT)
   const panel = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const reportedOffer = useRef(false)
+  useEffect(() => {
+    if (recarga?.qa) return
+    function reportVisibleOffer() {
+      if (reportedOffer.current || document.visibilityState !== 'visible' || !panel.current) return
+      const page = visitPage(window.location.pathname)
+      if (!page) return
+      reportedOffer.current = true
+      void trackClosedEvent('visit_credit_offer_visible', {}, page)
+    }
+    // Wait for the panel and the document observer to mount.
+    const frame = requestAnimationFrame(reportVisibleOffer)
+    document.addEventListener('visibilitychange', reportVisibleOffer)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('visibilitychange', reportVisibleOffer)
+    }
+  }, [recarga?.qa])
 
   // Moeda do comprador — mesma regra do UpgradeModal/PricingCards: rótulo
   // segura no '—' até o /api/geo responder; a COBRANÇA é re-resolvida

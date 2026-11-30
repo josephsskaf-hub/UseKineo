@@ -560,8 +560,13 @@ export type BrowserEventPersistence = 'stored' | 'not_stored' | 'ambiguous'
 // requires this document-local ID; the acquisition session keeps its old ID.
 let visitDocument: string | null = null
 let visitObserved = false
-export function observeVisitDocument(active: boolean) {
+let visitActor: string | undefined
+export function observeVisitDocument(active: boolean, actor?: string) {
   visitObserved = active
+  if (active && actor !== visitActor) {
+    visitActor = actor
+    visitDocument = null
+  }
   if (active && !visitDocument && typeof window !== 'undefined') {
     visitDocument = window.crypto?.randomUUID?.() ?? null
   }
@@ -577,7 +582,7 @@ async function persistBrowserEvent(
       event_name,
       // keep `name` for backward compat with Push #060 server logic
       name: event_name,
-      metadata: visitObserved && visitDocument && /^(visit_page_seen|visit_tab_hidden|visit_active_heartbeat|image_result_seen|image_downloaded|image_to_video_clicked|nav_item_clicked|pricing_view|inline_pricing_checkout_clicked|upgrade_modal_opened|mrr_idea_entered|generate_started|video_generation_started|clip_generate_clicked|next_episode_requested|video_downloaded|film_feedback)$/.test(event_name)
+      metadata: visitObserved && visitDocument && /^(visit_page_seen|visit_tab_hidden|visit_active_heartbeat|image_result_seen|image_downloaded|image_to_video_clicked|nav_item_clicked|pricing_view|inline_pricing_checkout_clicked|upgrade_modal_opened|mrr_idea_entered|generate_started|video_generation_started|clip_generate_clicked|next_episode_requested|video_downloaded|film_feedback|visit_credit_offer_visible)$/.test(event_name)
         ? { ...metadata, visit_document: visitDocument } : metadata,
       path: path ?? (typeof window !== 'undefined' ? window.location?.pathname : undefined),
       session_id: eventSessionId(),
