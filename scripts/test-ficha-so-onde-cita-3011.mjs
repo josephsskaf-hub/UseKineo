@@ -24,6 +24,16 @@ import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import * as C from './test-support/ficha-so-onde-cita-3011-casos.mjs'
 
+// KINEO-VIRAR-FICHA-3011 [dono 30/11 "Pode virar"] — a porta da rota avaliada nos casos: a expressão é tirada da própria linha da rota e rodada com
+// os interruptores e as contas de mentira. 'all': cliente entra, casa só com o pedido; 'internal': só a casa com o pedido; 'off': ninguém.
+function portaDaRota(rota, re, ligada) {
+  const m = re.exec(rota)
+  if (!m) return null
+  const expr = m[1].replace(/ as \{[^}]*\}/g, '')
+  return (modo, casa, pedido) => new Function('ligada', 'MODO', 'isDryRunAccount', 'user', 'direcaoPedida3011', 'body', `return (${expr})`)(ligada, modo, () => casa, { email: 'x' }, pedido, { direcao_3011: pedido, dry_run: false })
+}
+const CASOS_DA_PORTA = [['all', false, false, true], ['all', false, true, true], ['all', true, false, false], ['all', true, true, true], ['internal', false, false, false], ['internal', false, true, false], ['internal', true, false, false], ['internal', true, true, true], ['off', false, true, false], ['off', true, true, false]]
+
 const MOD = 'lib/cinematic/fichaSoOndeCita3011.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const carrega = (troca) => {
   const load = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (troca && rel === MOD ? troca(text) : text) })
@@ -73,7 +83,7 @@ function checagens({ L, K }, rota) {
   ok(JSON.stringify(L.fichaSoOndeCita(C.CEGO).relato.cegos) === '["the man"]', 'F7 o relato não diz cego')
   // F8
   ok(L.fichaSoOndeCitaLigada('internal', true) === true && L.fichaSoOndeCitaLigada('internal', false) === false && L.fichaSoOndeCitaLigada('off', true) === false && L.fichaSoOndeCitaLigada('all', false) === true, 'F8 interruptor')
-  ok(L.FICHA_SO_ONDE_CITA_3011 === 'internal', 'F8 o commit não está em internal')
+  ok(L.FICHA_SO_ONDE_CITA_3011 === 'all', 'F8 o commit não está em all (KINEO-VIRAR-FICHA-3011, dono 30/11)')
   ok(/const fichaSoOndeCita3011 = fichaSoOndeCitaLigada\(FICHA_SO_ONDE_CITA_3011, isDryRunAccount\(user\.email\)\)/u.test(rota), 'F8 a rota não liga pelo interruptor + conta exata')
   ok(/if \(fichaSoOndeCita3011\) \{ try \{ const r3011 = fichaSoOndeCita\(\{ planos: classicScenePrompts,/u.test(rota), 'F8 a rota não passa nas cenas')
   ok(/if \(typeof fichaSoOndeCita3011 !== 'undefined' && fichaSoOndeCita3011\) \{ try \{ const t3011 = textosDoAutor3011\(q \? q\.grupos\.flat\(\) : null\);[^\n]*acrescentarSer: false/u.test(rota), 'F8 a rota não passa nos planos do Kling 4')
@@ -84,7 +94,10 @@ function checagens({ L, K }, rota) {
   for (const cs of C.REVISOR_GENTE) { const r = L.fichaSoOndeCita(cs), so = cs.nome.startsWith('the detective') || cs.nome === 'frase clivada' ? '1:nao_citado' : ''; ok(r.relato.sem_ficha.map((x) => `${x.plano}:${x.motivo}`).join(',') === so && r.relato.nao_humanos.length === 0 && r.relato.trechos_sem_folha.length === 0 && !r.relato.sem_protagonista, `F11 ${cs.nome}: ${JSON.stringify({ sem: r.relato.sem_ficha, nh: r.relato.nao_humanos })}`) } // o detetive: só o plano do lobo (que não o cita) sai
   { const p = C.REVISOR_GENTE.find((x) => x.nome.startsWith('Joana')); const sem = L.fichaSoOndeCita({ ...p, elenco: p.elenco.map((f) => ({ ...f, genero: null })) }); ok(!sem.relato.mudou, 'F11 sem gênero, o "Ela" vale para os dois já citados') }
   // F12
-  ok(/const direcaoPedida3011 = body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true/u.test(rota) && /fichaSoOndeCitaLigada\(FICHA_SO_ONDE_CITA_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011 &&/u.test(rota), 'F12 o render real da casa entra sem o pedido explícito')
+  ok(/const direcaoPedida3011 = body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true/u.test(rota), 'F12 o pedido explícito mudou')
+  { const porta = portaDaRota(rota, /const fichaSoOndeCita3011 = fichaSoOndeCitaLigada\(FICHA_SO_ONDE_CITA_3011, isDryRunAccount\(user\.email\)\) && (\(!isDryRunAccount\(user\.email\) \|\| direcaoPedida3011\)) && !qualidadeHerdada/u)
+    ok(!!porta, 'F12 a porta da rota mudou de forma')
+    if (porta) for (const [modo, casa, pedido, esperado] of CASOS_DA_PORTA) ok((L.fichaSoOndeCitaLigada(modo, casa) && porta(modo, casa, pedido)) === esperado, `F12 porta: modo ${modo}, casa ${casa}, pedido ${pedido} → esperado ${esperado}`) }
   // F10
   { const s = L.fichaSoOndeCita(C.SENTINELA), d = L.fichaSoOndeCita(C.DINO), r = L.fichaSoOndeCita(C.RICO_OMNI), b = L.fichaSoOndeCita(C.BANANA)
     ok(s.relato.sem_protagonista === true && s.relato.trechos_sem_folha.length === 4 && s.relato.trechos_sem_folha.every((x) => x.startsWith('Identity: the sentinelese warrior')), `F10 sentinela trechos_sem_folha ${s.relato.trechos_sem_folha.length}`)
@@ -142,7 +155,7 @@ for (const [nome, troca] of MUTANTES) {
   const falhas = checagens(carrega(troca), rota)
   if (!falhas.length) { console.error(`MUTANTE VIVO: ${nome}`); vivos++ } else console.log(`morto · ${nome} (${falhas[0]})`)
 }
-for (const [nome, de, para] of [['rota sem o pedido explícito', 'fichaSoOndeCitaLigada(FICHA_SO_ONDE_CITA_3011, isDryRunAccount(user.email)) && direcaoPedida3011 &&', 'fichaSoOndeCitaLigada(FICHA_SO_ONDE_CITA_3011, isDryRunAccount(user.email)) &&'], ['rota sem registrar as cenas', 'for (const x of r3011.relato.sem_ficha) fichaCortada1311.indices.add(x.plano - 1)', 'void 0'], ['rota sem tirar da folha', 'fichaCortada1311.trechos.push(...r3011.relato.trechos_sem_folha)', 'void 0']]) {
+for (const [nome, de, para] of [['rota sem o pedido explícito da casa', '(!isDryRunAccount(user.email) || direcaoPedida3011)', '(true || direcaoPedida3011)'], ['rota que barra o cliente', '(!isDryRunAccount(user.email) || direcaoPedida3011)', '(direcaoPedida3011)'], ['rota sem registrar as cenas', 'for (const x of r3011.relato.sem_ficha) fichaCortada1311.indices.add(x.plano - 1)', 'void 0'], ['rota sem tirar da folha', 'fichaCortada1311.trechos.push(...r3011.relato.trechos_sem_folha)', 'void 0']]) {
   const m = rota.replace(de, para); if (m === rota) { console.error('MUTANTE NÃO APLICOU: ' + nome); vivos++; continue }
   if (!checagens(carrega(null), m).length) { console.error('MUTANTE VIVO: ' + nome); vivos++ } else console.log('morto · ' + nome) }
 { const semPasso = rota.replace('if (fichaSoOndeCita3011) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts,', 'if (false) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts,')

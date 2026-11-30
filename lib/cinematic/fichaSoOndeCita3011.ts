@@ -23,7 +23,7 @@ import { ESPECIES_DA_FOLHA } from '@/lib/cinematic/folhaDePersonagem'
 
 export type ModoFichaSoOndeCita = 'off' | 'internal' | 'all'
 /** CEO 30/11: 'internal' = só a conta exata do ensaio (isDryRunAccount); 'all' só com revisor independente, prova e o sim da CEO. */
-export const FICHA_SO_ONDE_CITA_3011: ModoFichaSoOndeCita = 'internal'
+export const FICHA_SO_ONDE_CITA_3011: ModoFichaSoOndeCita = 'all' // KINEO-VIRAR-FICHA-3011 [dono 30/11 ~15:45 "Pode virar", filme 10 refeito a4ac405f]: todo cliente; a casa exata só com o pedido explícito (na rota)
 export const fichaSoOndeCitaLigada = (modo: ModoFichaSoOndeCita, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 /** O evento do passe (só a casa): o relato, o início do roteiro (para casar com o claim do dia) e os prompts das cenas depois do passe. */
 export const FICHA_SO_ONDE_CITA_EVENTO = 'ficha_so_onde_cita_3011'

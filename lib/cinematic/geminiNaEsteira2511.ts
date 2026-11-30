@@ -43,7 +43,7 @@ const REF_RE = /@Image([12])\b/g
 // cabeçalho diz qual imagem é quem. Sem o interruptor (cliente, 'off'): o pedido de hoje, byte a byte. Guardião: scripts/test-gemini-ref-natural-3011.mjs.
 export type ModoGeminiRefNatural = 'off' | 'internal' | 'all'
 /** CEO 30/11: 'internal' = só a conta exata do ensaio; 'all' só com revisor, prova paga e o sim da CEO. */
-export const GEMINI_REF_NATURAL_3011: ModoGeminiRefNatural = 'internal'
+export const GEMINI_REF_NATURAL_3011: ModoGeminiRefNatural = 'all' // KINEO-VIRAR-FICHA-3011 [dono 30/11 ~15:45 "Pode virar"]: todo cliente; a casa exata só com direcao_3011 (na rota)
 export const geminiRefNaturalLigada = (modo: ModoGeminiRefNatural, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 const ORDINAL_3011 = ['first', 'second'] as const
 
