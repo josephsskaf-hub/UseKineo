@@ -1,6 +1,6 @@
 # Lembrete único de checkout · pronto para a CEO ligar · 30/11/2026
 
-Branch `codex/lembrete-checkout-3011`, sobre a origin/main `b3be388f7`. Os commits 0bc54ecc0 e c36726a10 da `codex/checkout-abandonado-2511` entraram limpos (sem conflito). A chave segue **OFF** (`CHECKOUT_REMINDER_24H_ENABLED = false`). Nenhuma migration foi aplicada, nenhum evento gravado e nenhum e-mail enviado. Em produção só rodaram SELECT e EXPLAIN. O SIM do dono para ligar veio em 30/11 ("Sim, segue").
+Branch `codex/lembrete-checkout-3011`, sobre a origin/main `b3be388f7`. Os commits 0bc54ecc0 e c36726a10 da `codex/checkout-abandonado-2511` entraram limpos (sem conflito). A chave estava **OFF** nesta entrega. **ATUALIZADO 30/11 ~15:00:** com o sim do dono ("A pode ir"), a CEO aplicou a migration, gravou o marco (17:57 UTC) e pôs o canário na Vercel; a chave passou a **ON** (`CHECKOUT_REMINDER_24H_ENABLED = true`) na branch `codex/lembrete-migration-3011`, com o guardião ancorado em ON: as 5 rotas legadas pausam no topo do handler, o cron roda só o lote novo e, sem o marco, o lote não reivindica nem sela. Nenhuma migration foi aplicada, nenhum evento gravado e nenhum e-mail enviado. Em produção só rodaram SELECT e EXPLAIN. O SIM do dono para ligar veio em 30/11 ("Sim, segue").
 
 ## 1. O defeito que impedia qualquer envio (consertado aqui)
 

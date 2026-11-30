@@ -390,7 +390,8 @@ const cases = {
       assert.equal(depth, 2, path)
       assert.ok(at < route.indexOf('checkoutReminderAuthority(admin)'), path)
       assert.ok(at < route.indexOf("fetch('https://api.resend.com/emails'"), path)
-      assert.ok(!/\b(?:adminClient|createAdminClient)\(/.test(route.slice(body, at)), path)
+      // Before the pause only the admin/cron check may run: no client, no table/RPC read, no network call.
+      assert.ok(!/\b(?:adminClient|createAdminClient)\(|\.from\(|\.rpc\(|\bfetch\(/.test(route.slice(body, at)), path)
       const gate = route.slice(at, route.indexOf('\n    }\n', at) + 6)
       for (const mode of ['no-cutover', 'ambiguous-transport', 'authority-unknown']) {
         const run = runInNewContext('(async (admin) => {' + gate + 'return "would_continue"})', {
@@ -478,6 +479,8 @@ const mutants = [
   ['ON sem marco, autoridade incerta sela', 'server', "await checkoutReminderAuthority(admin) !== 'reminder'", "await checkoutReminderAuthority(admin) === 'legacy'", 'ON sem marco não reivindica, não sela e não envia'],
   ['rota legada sem pausa', 'route:admin/send-checkout-rescue', "    if (CHECKOUT_REMINDER_24H_ENABLED) {\n      return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_24h_owns_checkout' })\n    }\n", '', 'ON: as 5 rotas legadas pausam sempre, antes de qualquer leitura ou envio'],
   ['pausa só para quem não é cron', 'route:admin/send-abandon-recovery', "      }\n    }\n    if (CHECKOUT_REMINDER_24H_ENABLED) {\n      return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_24h_owns_checkout' })\n    }\n", "      }\n      if (CHECKOUT_REMINDER_24H_ENABLED) {\n        return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_24h_owns_checkout' })\n      }\n    }\n", 'ON: as 5 rotas legadas pausam sempre, antes de qualquer leitura ou envio'],
+  ['leitura antes da pausa', 'route:admin/send-checkout-rescue', '    if (CHECKOUT_REMINDER_24H_ENABLED) {', "    await supabase.from('profiles').select('id')\n    if (CHECKOUT_REMINDER_24H_ENABLED) {", 'ON: as 5 rotas legadas pausam sempre, antes de qualquer leitura ou envio'],
+  ['rede antes da pausa', 'route:admin/send-card-declined', '    if (CHECKOUT_REMINDER_24H_ENABLED) {', "    await fetch('https://api.stripe.com/v1/customers')\n    if (CHECKOUT_REMINDER_24H_ENABLED) {", 'ON: as 5 rotas legadas pausam sempre, antes de qualquer leitura ou envio'],
   ['cron ignora a chave', 'route:cron/send-recovery', 'if (CHECKOUT_REMINDER_24H_ENABLED) {', 'if (false) {', 'ON: o cron das horas pares roda só o lote novo e nunca o legado'],
   ['ignora intent pendente Stripe', 'server', "!['requires_payment_method', 'canceled'].includes(pi.status)", "false", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
 ]

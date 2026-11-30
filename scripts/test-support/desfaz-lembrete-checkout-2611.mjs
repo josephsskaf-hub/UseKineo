@@ -1,8 +1,8 @@
 // KINEO-LEMBRETE-CHECKOUT-2611 — desfaz, em memória, as travas do lembrete único de checkout nas seis rotas antigas
 // (imports, chave OFF, leitura do marco e o freshFetch do cliente admin), para os guardiões ANTIGOS que leem essas rotas
 // byte a byte ou as executam com uma lista fechada de dublês. Eles continuam provando a carta da época; as travas novas
-// são provadas por scripts/test-checkout-reminder-24h-2611.mjs (grupo "OFF após aceite incerto mantém todos os legados
-// em pausa"), que executa o trecho real de cada rota até o transporte.
+// são provadas por scripts/test-checkout-reminder-24h-2611.mjs (grupos "ON: as 5 rotas legadas pausam sempre…" e
+// "se a chave voltar a OFF, o marco mantém os legados em pausa…"), que executam o trecho real de cada rota.
 // Gerado do diff b3be388f7..codex/lembrete-checkout-3011 (contexto de 2 linhas); não editar à mão sem regerar.
 // Cada bloco tem de aparecer exatamente uma vez; o resultado é conferido contra o sha256 da base.
 import { createHash } from 'node:crypto'
