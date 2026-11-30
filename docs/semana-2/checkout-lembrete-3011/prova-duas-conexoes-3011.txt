@@ -10,9 +10,10 @@ OK 7 · compra confirmada antes do selo veta; compra em transação aberta no in
 OK 8 · sem marco nada sela; marco ainda não confirmado não vale; confirmado por outra conexão vale
 OK 9 · fila: lease vivo de outra conexão tira a conta; selada não volta nem com lease vencido
 OK 10 · anon/authenticated sem acesso; service_role não apaga nem esvazia o livro de envio
-OK 11 · service_role não escreve direto no livro: não reabre selo, não troca conta ou caixa, não insere; claim e seal são SECURITY DEFINER sem search_path
-OK 12 · reserva vencida sem selo libera o par (outra caixa para a conta, outra conta para a caixa); selo e lease vivo continuam travando; disputas com duas conexões
+OK 11 · service_role não escreve direto no livro: não reabre selo, não troca conta ou caixa, não insere; claim e seal são SECURITY DEFINER com search_path vazio
+OK 12 · reserva vencida sem selo libera o par (outra caixa para a conta, outra conta para a caixa); selo e lease vivo continuam travando; disputas com duas e três conexões
 MUTANTE REPROVADO service_role volta a escrever direto no livro (grupo 11 vermelho)
 MUTANTE REPROVADO reserva vencida volta a prender o par original (grupo 12 vermelho)
-12 grupos e 2/2 mutantes com duas conexões reais; fixtures sintéticas, sem produção, Stripe ou Resend
-EXIT 0 em 53s
+MUTANTE REPROVADO delete do claim apaga reserva com lease vivo (grupo 12 vermelho)
+12 grupos e 3/3 mutantes com duas conexões reais; fixtures sintéticas, sem produção, Stripe ou Resend
+EXIT 0 em 61s

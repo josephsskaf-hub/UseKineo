@@ -29,16 +29,16 @@ O que cria: a tabela `public.checkout_reminder_2611` (livro vitalício por conta
 
 Revisões de 30/11 sobre a proposta:
 1. Fila e snapshot deixam de exigir `stripe_customer_id` (seção 1).
-2. A service role perde `DELETE` e `TRUNCATE` no livro. No Supabase, tabela nova nasce com ALL para anon, authenticated e service_role. A proposta revogava anon e authenticated, mas deixava a aplicação poder apagar o limite vitalício.
+2. A service role perde `DELETE` e `TRUNCATE` no livro (superado pelo item 3: agora ela só tem `SELECT`). No Supabase, tabela nova nasce com ALL para anon, authenticated e service_role. A proposta revogava anon e authenticated, mas deixava a aplicação poder apagar o limite vitalício.
 
 **VOLTA da CEO Codex (30/11), dois defeitos consertados em `codex/lembrete-migration-3011`:**
 3. A service_role conseguia reabrir um selo por `UPDATE` direto (limpar `sealed_at`) e trocar as chaves do livro. Agora ela só tem `SELECT` na tabela. Claim e seal escrevem como `SECURITY DEFINER`, com `search_path=''`, e só a service_role executa. A aplicação não tem outra escrita no livro.
-4. Uma reserva vencida e sem selo prendia a conta e a caixa ao par original: a mesma conta com caixa nova era recusada, e a caixa antiga também, em outra conta. Agora o claim trava (`FOR UPDATE`) toda linha da conta **ou** da caixa. Selo ou lease vivo em qualquer uma das duas recusa. Senão, as reservas vencidas sem selo saem e o par novo entra, na mesma transação. Linha selada nunca sai. Inserção concorrente perde pela chave primária ou pela caixa única.
+4. Uma reserva vencida e sem selo prendia a conta e a caixa ao par original: a mesma conta com caixa nova era recusada, e a caixa antiga também, em outra conta. Agora o claim trava (`FOR UPDATE`) as linhas da conta **ou** da caixa que já existem. Selo ou lease vivo em qualquer uma das duas recusa. Senão, as reservas vencidas sem selo saem e o par novo entra, na mesma transação. Linha selada nunca sai. Quem de fato segura a exclusão é o predicado `sealed_at is null and lease_until<=clock_timestamp()` do delete: uma reserva que outra conexão confirmou no meio do caminho tem lease vivo e não sai. Some-se a isso a chave primária e a caixa única no insert. O `FOR UPDATE` só ordena quem chega junto; o revisor mostrou que, sem ele, a prova ainda passa.
 
 | Risco | Nível | Por quê / mitigação |
 |---|---|---|
-| Exposição a cliente | baixo | RLS ligada sem política; tabela e funções revogadas de public, anon e authenticated. Provado sob os privilégios padrão do Supabase (grupo 10 da prova com duas conexões). |
-| `_snapshot` é SECURITY DEFINER e lê `auth.users` | baixo | `search_path=''`, execução só pela service role e devolve só a própria linha pedida. |
+| Exposição a cliente | baixo | RLS ligada sem política; tabela e funções revogadas de public, anon e authenticated; a service_role só lê a tabela. Provado sob os privilégios padrão do Supabase (grupo 10 da prova com duas conexões). |
+| `_snapshot`, `_claim` e `_seal` são SECURITY DEFINER (o snapshot lê `auth.users`; claim e seal escrevem como dono) | baixo | `search_path=''` nas três, execução só pela service role. O snapshot devolve só a linha pedida; claim e seal só escrevem a linha da conta e da caixa recebidas e nunca apagam linha selada. |
 | Bloqueio na aplicação | baixo | Só catálogo; nenhuma tabela grande é tocada. |
 | Corrida residual compra × selo | aceito | Compra confirmada antes do selo veta. Compra numa transação ainda aberta no instante do selo não é vista (medido no grupo 7). A releitura Stripe logo antes reduz a janela. Igual ao dossiê de 26/11. |
 | Rotação da chave HMAC | médio, operacional | Trocar `CHECKOUT_REMINDER_MAILBOX_KEY` muda o hash e reabre a mesma caixa por outra conta. A chave nasce uma vez e não roda. |
@@ -52,7 +52,7 @@ Para desfazer, só **antes** do marco: `drop function public.checkout_reminder_s
 
 ## 3. Prova de concorrência com duas conexões
 
-`scripts/test-checkout-reminder-two-connections-3011.mjs`, em PostgreSQL **17.6** descartável (a mesma versão da produção, pacote `embedded-postgres`), com os papéis e os privilégios padrão do Supabase e a migration aplicada como está. Duas sessões reais disputam entre si; uma terceira observa `pg_stat_activity`. Resultado: **12 de 12 grupos verdes e 2 de 2 mutantes reprovados** (grupos 11 e 12 e os mutantes entraram com a volta da CEO Codex). Cada mutante sobe um banco novo com a migration alterada.
+`scripts/test-checkout-reminder-two-connections-3011.mjs`, em PostgreSQL **17.6** descartável (a mesma versão da produção, pacote `embedded-postgres`), com os papéis e os privilégios padrão do Supabase e a migration aplicada como está. Duas sessões reais disputam entre si; uma terceira observa `pg_stat_activity`. Resultado: **12 de 12 grupos verdes e 3 de 3 mutantes reprovados** (grupos 11 e 12 e os mutantes entraram com a volta da CEO Codex; o 3º mutante e a disputa com três conexões vieram do revisor independente). Cada mutante sobe um banco novo com a migration alterada.
 
 1. 200 claims simultâneos da mesma conta e caixa: exatamente um vencedor em cada.
 2. Claim intercalado: B espera o bloqueio de A, perde se A confirma e ganha se A desiste.
@@ -65,7 +65,7 @@ Para desfazer, só **antes** do marco: `drop function public.checkout_reminder_s
 9. Fila: lease vivo de outra conexão tira a conta da lista; conta selada não volta nem com lease vencido.
 10. anon e authenticated sem acesso (tabela, fila, claim e seal); a service role não apaga nem esvazia o livro.
 11. A service role não escreve direto no livro: `UPDATE` que limpa o selo, `UPDATE` que troca caixa ou conta e `INSERT` dão 42501. O selo segue valendo para a conta e para a caixa. Claim e seal são `SECURITY DEFINER` com `search_path=""`, e a service_role só tem `SELECT`. Mutante (devolver `INSERT, UPDATE` à service_role): grupo 11 vermelho.
-12. Reserva vencida sem selo libera o par: a mesma conta pega caixa nova; a caixa antiga vai para outra conta; caixa vencida passa para conta nova. Selada e com lease vencido não troca de conta nem de caixa; lease vivo também não. Em 100 disputas simultâneas de troca de caixa da mesma conta há um vencedor e a caixa antiga fica livre. Em 100 disputas de par cruzado (a conta troca de caixa e outra conta pega a caixa antiga) os dois ganham sem par repetido. Intercalado: B espera A soltar a reserva e ganha a caixa antiga; na caixa nova que A acabou de pegar, B espera e perde. Mutante (o claim antigo): grupo 12 vermelho.
+12. Reserva vencida sem selo libera o par: a mesma conta pega caixa nova; a caixa antiga vai para outra conta; caixa vencida passa para conta nova. Selada e com lease vencido não troca de conta nem de caixa; lease vivo também não. Em 100 disputas simultâneas de troca de caixa da mesma conta há um vencedor e a caixa antiga fica livre. Em 100 disputas de par cruzado (a conta troca de caixa e outra conta pega a caixa antiga) os dois ganham sem par repetido. Intercalado: B espera A soltar a reserva e ganha a caixa antiga; na caixa nova que A acabou de pegar, B espera e perde. Em 300 disputas com três conexões (A troca a caixa, B quer a caixa nova, C pega a antiga), a caixa nova tem no máximo um vencedor, a reserva de quem ganhou continua lá e a caixa antiga sempre fica livre. Mutantes: o claim antigo e o delete sem `lease_until<=clock_timestamp()` deixam o grupo 12 vermelho.
 
 Rodar: `node scripts/test-checkout-reminder-two-connections-3011.mjs --pgtool <pasta com embedded-postgres@17.6.0-beta.15 e pg>`. Log: [prova-duas-conexoes-3011.txt](checkout-lembrete-3011/prova-duas-conexoes-3011.txt).
 
@@ -133,6 +133,8 @@ Cada passo fecha antes do próximo. Entre o passo 4 e o passo 6 ninguém recebe 
    ```sql
    select proname, prosecdef from pg_proc where proname like 'checkout_reminder_%_2611';           -- 4 funções; snapshot, claim e seal com prosecdef=true (fila não)
    select grantee, privilege_type from information_schema.role_table_grants where table_name='checkout_reminder_2611'; -- service_role: só SELECT; o dono postgres aparece com tudo
+   select proname, proconfig from pg_proc where proname in ('checkout_reminder_claim_2611','checkout_reminder_seal_2611','checkout_reminder_snapshot_2611'); -- as 3 com {search_path=""}
+   select routine_name, grantee from information_schema.routine_privileges where routine_name like 'checkout_reminder_%_2611' order by 1,2; -- só service_role e o dono postgres
    select count(*) from public.checkout_reminder_candidates_2611();                                -- 2 ou mais: a fila não aplica todos os vetos do snapshot; o funil exato está na seção 5
    ```
 4. **Marco** (pausa os seis remetentes antigos):

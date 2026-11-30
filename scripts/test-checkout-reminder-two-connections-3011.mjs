@@ -275,7 +275,7 @@ const groups = [
     await assert.rejects(() => a.query('truncate public.checkout_reminder_2611'), e => e?.code === '42501')
   }],
   // Volta da CEO Codex, defeito 1: a service_role reabria o selo por UPDATE direto.
-  ['service_role não escreve direto no livro: não reabre selo, não troca conta ou caixa, não insere; claim e seal são SECURITY DEFINER sem search_path', async ({ admin, a, b }) => {
+  ['service_role não escreve direto no livro: não reabre selo, não troca conta ou caixa, não insere; claim e seal são SECURITY DEFINER com search_path vazio', async ({ admin, a, b }) => {
     await ensureCutover(admin)
     const f = await eligible(admin)
     const token = uuid()
@@ -312,7 +312,7 @@ const groups = [
     assert.deepEqual(grants.map(g => g.privilege_type).sort(), ['SELECT'])
   }],
   // Volta da CEO Codex, defeito 2: a reserva vencida sem selo prendia conta e caixa ao par original.
-  ['reserva vencida sem selo libera o par (outra caixa para a conta, outra conta para a caixa); selo e lease vivo continuam travando; disputas com duas conexões', async ({ admin, a, b }) => {
+  ['reserva vencida sem selo libera o par (outra caixa para a conta, outra conta para a caixa); selo e lease vivo continuam travando; disputas com duas e três conexões', async ({ admin, a, b, connect }) => {
     await ensureCutover(admin)
     // Mesma conta, caixa nova; e a caixa antiga em outra conta.
     {
@@ -354,6 +354,7 @@ const groups = [
       assert.equal(await claim(a, y.user, y.hash), true)
       assert.equal(await claim(b, y.user, newHash()), false)
       assert.equal(await claim(b, z.user, y.hash), false)
+      assert.deepEqual((await pairs(admin, [y.user, z.user])).map(r => [r.user_id, r.mailbox_hash, r.sealed]), [[y.user, y.hash, false]])
     }
     // Duas conexões trocam a caixa da mesma conta vencida ao mesmo tempo: um vencedor, a caixa antiga livre.
     for (let round = 0; round < 100; round++) {
@@ -401,6 +402,29 @@ const groups = [
       await a.query('commit')
       assert.equal(await mesmaCaixaNova, false)
     }
+    // Três conexões (achado do revisor independente, 30/11): A troca a caixa de uma conta vencida, B disputa essa caixa
+    // nova com outra conta e C pega a caixa antiga. O FOR UPDATE só trava o que já estava visível; uma reserva que outra
+    // conexão confirma entre a checagem e o delete só é poupada pelo predicado de lease vencido do delete. A caixa nova
+    // tem um vencedor só, a reserva de quem ganhou continua lá, e a caixa antiga sempre fica livre.
+    {
+      const c = await connect('service_role')
+      for (let round = 0; round < 300; round++) {
+        const f = await eligible(admin)
+        const g = await eligible(admin)
+        const w = await eligible(admin)
+        const h2 = newHash()
+        assert.equal(await claim(admin, f.user, f.hash), true)
+        await expire(admin, f.user)
+        const [troca, novaCaixa, antiga] = await Promise.all([claim(a, f.user, h2), claim(b, g.user, h2), claim(c, w.user, f.hash)])
+        assert.ok(!(troca && novaCaixa), 'caixa nova com dois vencedores na rodada ' + round)
+        assert.equal(antiga, true, 'caixa antiga presa na rodada ' + round)
+        const rows = (await pairs(admin, [f.user, g.user, w.user])).map(r => [r.user_id, r.mailbox_hash])
+        const esperado = [[w.user, f.hash]]
+        if (troca) esperado.push([f.user, h2])
+        if (novaCaixa) esperado.push([g.user, h2])
+        assert.deepEqual(rows.sort(), esperado.sort(), 'reserva de quem ganhou sumiu na rodada ' + round)
+      }
+    }
   }],
 ]
 
@@ -427,6 +451,10 @@ const mutants = [
     'revoke all on public.checkout_reminder_2611 from public, anon, authenticated;\ngrant select, insert, update on public.checkout_reminder_2611 to service_role;',
   )],
   ['reserva vencida volta a prender o par original', 11, sql => sql.slice(0, claimStart) + OLD_CLAIM + sql.slice(claimEnd)],
+  ['delete do claim apaga reserva com lease vivo', 11, sql => sql.replace(
+    '    and sealed_at is null and lease_until<=clock_timestamp();\n  -- Uma inserção',
+    '    and sealed_at is null;\n  -- Uma inserção',
+  )],
 ]
 
 let ctx = await boot(migration)
