@@ -38,6 +38,14 @@ const ANCHOR_IMAGE_MODEL = 'fal-ai/flux/dev'
 // composições (colagem/espelho). O Veo animou a colagem com fidelidade. A cláusula abaixo vai em TODO still (cena
 // clássica, ambiente e retrato hollywood): um único quadro contínuo, sem split, sem colagem, sem sujeito repetido.
 const ONE_FRAME_RULE = 'one single continuous composition filling the whole frame, no split screen, no collage, no mirrored or repeated subject, no picture-in-picture, no inner borders'
+// ═══ KINEO-FIGURA-VESTIDA-3011 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a imagem-chave nasce vestida ═══ // KINEO-FIGURA-VESTIDA-3011
+// Revisor 30/11 04:22, nota 3 (1º filme grátis, render 4b2e2a11, geração 04331408): a cena "A close-up of a beautifully crafted Cleopatra statue" // KINEO-FIGURA-VESTIDA-3011
+// saiu do FLUX como estátua dourada de seios à mostra; o filtro da fal (enable_safety_checker: true) não a barrou, o crítico do still deu 90 // KINEO-FIGURA-VESTIDA-3011
+// (ele não pergunta por roupa) e o H3 animou a foto. Nenhum prompt de still dizia que a figura está vestida. O FLUX dev não tem negative_prompt, // KINEO-FIGURA-VESTIDA-3011
+// e "no X" desenha X: a frase é POSITIVA e vai NA FRENTE de todo still de cena (dentro da janela de texto do modelo mesmo com prompt longo) // KINEO-FIGURA-VESTIDA-3011
+// e no retrato hollywood. Vale para todo motor que anima a imagem-chave (Seedance, H3, Kling, Veo, Kineo 1, refazer do filme grátis). // KINEO-FIGURA-VESTIDA-3011
+// Homem sem camisa (boxe, praia) e roupa de banho continuam valendo: a frase cobre o quadril de todos e o peito da figura feminina. // KINEO-FIGURA-VESTIDA-3011
+export const FIGURA_VESTIDA_3011 = 'Any person, statue or sculpted figure that appears is clothed with the hips covered, and any female figure wears opaque clothing covering her chest.' // KINEO-FIGURA-VESTIDA-3011
 // ═══ KINEO-STILL-NITIDO-2026-09-18 — o modelo certo com o passo errado ═══════════════════════════════
 // Diagnóstico de 18/09 (docs/KINEO1-DIAGNOSTICO-2026-09-18.md, 10 filmes assistidos): TODO still do Kineo 1 e
 // toda âncora do Kling 3 saíam enevoados/moles. Causa: `flux/dev` rodando com `num_inference_steps: 4` — a
@@ -170,7 +178,7 @@ export async function generateHollywoodAnchors(args: {
       `vertical 9:16 portrait, medium shot, looking directly at the camera. ` +
       `Natural window light, material texture and anatomy exactly as described in the character sheet, ` +
       `same rendering medium as the style sheet, filmic color, shallow depth of field, no beauty filter, ` +
-      `sharp focus on the face, ${ONE_FRAME_RULE}, no text, no watermark, no logo`
+      `sharp focus on the face, ${ONE_FRAME_RULE}, no text, no watermark, no logo. ${FIGURA_VESTIDA_3011}` // KINEO-FIGURA-VESTIDA-3011 — era: …no text, no watermark, no logo`
     const stillPrompt =
       `${environment}. Cinematography: ${style}. ` +
       `vertical 9:16, empty scene, no people, no human figures, same rendering medium as the style sheet, ` +
@@ -227,6 +235,7 @@ export function cinematicSceneStillPrompt(args: { scenePrompt: string; styleSuff
   const scene = adulto && !cena.includes(adulto) ? `${cena.replace(/[\s,;.]+$/, '')}${adulto.startsWith(',') ? '' : ', '}${adulto}` : cena // KINEO-ROMANCE-ADULTO-2026-10-13
   const style = (args.styleSuffix ?? '').replace(/\s+/g, ' ').replace(/^[,\s]+/, '').trim() // KINEO-ROMANCE-ADULTO-2026-10-13
   return ( // KINEO-ROMANCE-ADULTO-2026-10-13
+    `${cena.includes(FIGURA_VESTIDA_3011) ? '' : `${FIGURA_VESTIDA_3011} `}` + // KINEO-FIGURA-VESTIDA-3011 — a figura vestida abre todo still de cena (uma vez só)
     `${scene}${style ? `. Consistent look across all scenes: ${style}` : ''}. ` + // KINEO-ROMANCE-ADULTO-2026-10-13
     `${aspectSpec(args.aspect).promptFraming}, cinematic frame, ` + // KINEO-ROMANCE-ADULTO-2026-10-13
     `sharp focus, ${ONE_FRAME_RULE}, no text, no letters, no watermark, no logo` // KINEO-ROMANCE-ADULTO-2026-10-13
