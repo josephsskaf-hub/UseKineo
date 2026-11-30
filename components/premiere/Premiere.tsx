@@ -37,6 +37,8 @@ export interface PremiereItem {
   url?: string | null
   /** Quadro de referência antes do resultado (still da cena, foto enviada). */
   posterUrl?: string | null
+  /** KINEO-CAPA-CONFERIDA-3011 — a capa passou pelo moderador (régua do filtro de nudez): no palco desfocado ela aparece nítida. */
+  posterLimpo?: boolean
   kind?: PremiereMediaKind
 }
 
@@ -182,6 +184,9 @@ export function PremiereStage(props: {
     const ultimaPronta = [...items].reverse().find((i) => i.status === 'ready')
     const grande = items.find((i) => i.key === escolhida) ?? ultimaPronta ?? items.find((i) => i.status === 'working') ?? items[0]
     const ratio = { ['--premiere-ratio' as string]: props.ratio ?? '9 / 16' }
+    // KINEO-CAPA-CONFERIDA-3011 — com a prévia protegida, a cena aparece pela CAPA conferida (nítida); o clipe, que não foi conferido, não aparece
+    const limpa = (it: PremiereItem) => Boolean(props.desfocarPrevia && it.posterLimpo && it.posterUrl)
+    const vista = (it: PremiereItem): PremiereItem => (limpa(it) ? { ...it, kind: 'image', url: it.status === 'ready' ? it.posterUrl : null } : it)
     return (
       <section className={`${s.stage} ${s.palco} ${props.desfocarPrevia ? s.palcoDesfocado : ''}`} aria-label={`Your ${NOUN[surface]} is being made`} aria-live="polite" data-premiere-layout="palco" data-premiere-desfocado={props.desfocarPrevia ? '' : undefined}>
         <div className={s.palcoEstado}>
@@ -195,19 +200,19 @@ export function PremiereStage(props: {
         )}
         {props.afterTitle}
         {grande ? (
-          <div className={s.palcoGrande} style={ratio}>
-            <ItemTile key={grande.key} item={grande} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} />
-            {props.desfocarPrevia ? <span className={s.palcoSelo}>Clear picture after the safety check</span> : null}
+          <div className={s.palcoGrande} style={ratio} data-capa-limpa={limpa(grande) ? '' : undefined}>
+            <ItemTile key={grande.key} item={vista(grande)} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} />
+            {props.desfocarPrevia && !limpa(grande) ? <span className={s.palcoSelo}>Clear picture after the safety check</span> : null}
           </div>
         ) : null}
         {total > 1 && (
           <ul className={s.palcoFila} aria-label="Scenes" style={ratio}>
             {items.map((it) => (
               <li key={it.key}>
-                <button type="button" className={s.palcoMini} data-atual={grande?.key === it.key ? '' : undefined} aria-pressed={grande?.key === it.key}
+                <button type="button" className={s.palcoMini} data-capa-limpa={limpa(it) ? '' : undefined} data-atual={grande?.key === it.key ? '' : undefined} aria-pressed={grande?.key === it.key}
                   aria-label={`${it.label} · ${it.status === 'ready' ? 'ready' : it.status === 'working' ? 'filming' : it.status === 'failed' ? (props.failedLabel ?? 'retrying') : 'next'}`}
                   onClick={() => setEscolhida(it.key)}>
-                  <ItemTile item={it} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} />
+                  <ItemTile item={vista(it)} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} />
                 </button>
               </li>
             ))}

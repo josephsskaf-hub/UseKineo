@@ -28,6 +28,7 @@ import { cabecalhoDaEtapa, rotaDoFilmeNovo, SEM_COBRANCA_NA_REVISAO, reguaDoFilm
 import { filmParamsSupported } from '../lib/create/entry'
 import { bf2026BannerHidden } from '../lib/billing/blackFriday2026'
 import { planoCopy } from '../lib/growth/planoDoFilme'
+import { capaNitida, capasParaConferir } from '../lib/safety/capaDaCena'
 
 const raiz = path.resolve(import.meta.dirname, '..')
 const ler = (f: string) => fs.readFileSync(path.join(raiz, f), 'utf8').replace(/\r\n/g, '\n')
@@ -35,12 +36,13 @@ const ARQ = {
   shell: 'app/(dashboard)/DashboardShell.tsx', topo: 'components/create/CreateMolduraTopo.tsx', studio: 'app/(dashboard)/studio/page.tsx',
   generate: 'app/(dashboard)/generate/page.tsx', gc: 'app/(dashboard)/generate/GenerateClient.tsx', criar: 'app/create/[tab]/page.tsx',
   moldura: 'components/create/StudioNaMoldura.tsx', css: 'components/create/fluxo-filme.css',
+  rotaCapas: 'app/api/film-preview/covers/route.ts', premiereCss: 'components/premiere/premiere.module.css',
   premiere: 'components/premiere/Premiere.tsx', perguntas: 'components/premiere/EsperaPerguntas0511.tsx', regua: 'components/create/ReguaDoFilme.tsx',
 } as const
 type Fontes = Record<keyof typeof ARQ, string>
 
-type Puros = { linha: typeof linhaDaCobranca; rotas: readonly string[]; usa: (p: string) => boolean; aba: (p: string) => string | null; sup: (p: string) => string; rota: typeof rotaDoFilmeNovo; aceita: typeof filmParamsSupported; cab: typeof cabecalhoDaEtapa; regua: typeof reguaDoFilme; frase: typeof fraseDoEstado; bf: typeof bf2026BannerHidden }
-const PUROS: Puros = { linha: linhaDaCobranca, rotas: MOLDURA_TOPO_ROTAS, usa: usaMolduraNova, aba: abaDaMoldura, sup: superficieDaMoldura, rota: rotaDoFilmeNovo, aceita: filmParamsSupported, cab: cabecalhoDaEtapa, regua: reguaDoFilme, frase: fraseDoEstado, bf: bf2026BannerHidden }
+type Puros = { capa: typeof capaNitida; linha: typeof linhaDaCobranca; rotas: readonly string[]; usa: (p: string) => boolean; aba: (p: string) => string | null; sup: (p: string) => string; rota: typeof rotaDoFilmeNovo; aceita: typeof filmParamsSupported; cab: typeof cabecalhoDaEtapa; regua: typeof reguaDoFilme; frase: typeof fraseDoEstado; bf: typeof bf2026BannerHidden }
+const PUROS: Puros = { capa: capaNitida, linha: linhaDaCobranca, rotas: MOLDURA_TOPO_ROTAS, usa: usaMolduraNova, aba: abaDaMoldura, sup: superficieDaMoldura, rota: rotaDoFilmeNovo, aceita: filmParamsSupported, cab: cabecalhoDaEtapa, regua: reguaDoFilme, frase: fraseDoEstado, bf: bf2026BannerHidden }
 
 function regras(f: Fontes, p: Puros): string[] {
   const e: string[] = []
@@ -110,6 +112,13 @@ function regras(f: Fontes, p: Puros): string[] {
   const palco3 = f.premiere.slice(f.premiere.indexOf("if (props.layout === 'palco') {"), f.premiere.indexOf('  return (\n    <section className={s.stage}'))
   ok(!palco3.includes('{perguntas}') && !palco3.includes('EsperaPerguntas0511') && f.premiere.includes('{perguntas}'), 'P: "What best describes you?" saiu da espera do Filme (fica nas outras e no componente)')
   ok(f.gc.includes('desfocarPrevia /*') && palco3.includes('props.desfocarPrevia ? s.palcoDesfocado') && palco3.includes('Clear picture after the safety check'), 'P: prévia desfocada até o filtro de nudez (que confere o filme montado)')
+  // C — a capa conferida (CEO 30/11: "borrado mata isso"): capa limpa = nítida; barrada, sem leitura ou sem chave = desfocada
+  ok(p.capa(true, { sexual: 0.001, flagged: false }) && !p.capa(true, { sexual: 0.7, flagged: true }) && !p.capa(true, { sexual: 0.5, flagged: false }) && !p.capa(true, { sexual: 0.1, flagged: true }) && !p.capa(true, { sexual: null, flagged: null }) && !p.capa(false, { sexual: 0.001, flagged: false }) && !p.capa(true, null), 'C: capa limpa = nítida; barrada (≥ 0,5 ou marcada), sem leitura ou sem chave = desfocada')
+  ok(capasParaConferir(['https://abc.supabase.co/storage/v1/object/public/x.jpg', 'http://abc.supabase.co/a.jpg', 'https://evil.example/a.jpg', 'javascript:1', 7]).length === 1 && capasParaConferir(Array.from({ length: 40 }, (_, i) => `https://v3.fal.media/files/${i}.png`)).length === 16, 'C: só https dos hosts das capas da casa, no máximo 16 por chamada')
+  ok(f.rotaCapas.includes('await createClient().auth.getUser()') && f.rotaCapas.includes("status: 401") && f.rotaCapas.includes('const temChave = Boolean(process.env.OPENAI_API_KEY)') && f.rotaCapas.includes('if (!temChave || urls.length === 0) {') && f.rotaCapas.includes('nitida: false') && f.rotaCapas.includes("import('@/lib/safety/videoNudity')") && !/fal\.(subscribe|queue)|@fal-ai/.test(f.rotaCapas), 'C: a rota exige login, sem chave devolve tudo desfocado e lê pelo moderador do filtro (sem fal)')
+  ok(f.gc.includes("void fetch('/api/film-preview/covers'") && f.gc.includes("posterLimpo: capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true") && f.gc.includes("for (const c of j.capas) if (typeof c?.url === 'string') lidas[c.url] = c.nitida === true"), 'C: a tela pede a conferência das capas e só marca nítida a que voltou nitida === true')
+  const palco4 = f.premiere.slice(f.premiere.indexOf("if (props.layout === 'palco') {"), f.premiere.indexOf('  return (\n    <section className={s.stage}'))
+  ok(palco4.includes('const limpa = (it: PremiereItem) => Boolean(props.desfocarPrevia && it.posterLimpo && it.posterUrl)') && palco4.includes("(limpa(it) ? { ...it, kind: 'image', url: it.status === 'ready' ? it.posterUrl : null } : it)") && palco4.includes('item={vista(grande)}') && palco4.includes('item={vista(it)}') && /\.palcoDesfocado \[data-capa-limpa\] img/.test(f.premiereCss), 'C: no palco a cena aparece pela capa conferida (nítida); o clipe sem conferir nunca aparece nítido')
   // L — a lógica do clique de criar não mudou
   ok(f.gc.includes("onClick={outOfCredits() ? () => openOutOfCreditsModal('credits') : () => { void trackEvent(PLANO_EVENTOS.confirmed, { engine: aiEngine, mode, duration }); void handleConfirmScript() }}"), 'L: criar o filme segue o mesmo clique (sem crédito → compra; com crédito → mesmo envio)')
   return e
@@ -136,7 +145,7 @@ const mutantes: [string, () => string[]][] = [
   ['a frase volta a ser genérica', () => regras(fontes, { ...PUROS, frase: () => 'Rendering…' })],
   ['a lista de 5 linhas volta', () => regras(troca('gc', '              {/* KINEO-UM-QUADRO-3011 [dono 30/11] — a lista de 5 linhas', '              <PipelineStages phase={phase} renderProgress={renderProgress} finalReady={!!finalVideoUrl} />{/* KINEO-UM-QUADRO-3011 [dono 30/11] — a lista de 5 linhas'), PUROS)],
   ['a geração volta à grade', () => regras(troca('gc', 'layout="palco"', 'layout="grade"'), PUROS)],
-  ['o palco perde a cena grande', () => regras(troca('premiere', '<div className={s.palcoGrande} style={ratio}>', '<div style={ratio}>'), PUROS)],
+  ['o palco perde a cena grande', () => regras(troca('premiere', '<div className={s.palcoGrande} style={ratio} data-capa-limpa', '<div style={ratio} data-capa-limpa'), PUROS)],
   ['volta o "Skip"', () => regras(troca('perguntas', '<UiLabel>Not now</UiLabel>', '<UiLabel>Skip</UiLabel>'), PUROS)],
   ['reconexão volta vermelha', () => regras(troca('gc', "{error && phase !== 'failed' && !(reconectando && isProcessingPhase(phase)) && (", "{error && phase !== 'failed' && ("), PUROS)],
   ['o roteiro volta a abrir tudo', () => regras(troca('gc', '{filmPlanEdit?.[index] && cenaAberta === index ? <div className="mt-2 grid gap-3">', '{filmPlanEdit?.[index] ? <div className="mt-2 grid gap-3">'), PUROS)],
@@ -150,6 +159,11 @@ const mutantes: [string, () => string[]][] = [
   ['a frase de créditos volta', () => regras(troca('gc', '{credits !== null && !umQuadro && (', '{credits !== null && ('), PUROS)],
   ['a pergunta volta na espera', () => regras(troca('premiere', "          {/* KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — \"What best describes you?\" saiu", "          {perguntas}{/* KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — \"What best describes you?\" saiu"), PUROS)],
   ['a prévia volta nítida', () => regras(troca('gc', 'desfocarPrevia /*', '/*'), PUROS)],
+  ['capa sem leitura fica nítida', () => regras(fontes, { ...PUROS, capa: (k, l) => PUROS.capa(k, l) || (k && l?.sexual === null) })],
+  ['capa nítida sem chave', () => regras(fontes, { ...PUROS, capa: (k, l) => PUROS.capa(true, l) })],
+  ['a rota deixa de exigir login', () => regras(troca('rotaCapas', "status: 401", "status: 200"), PUROS)],
+  ['a tela confia em qualquer resposta', () => regras(troca('gc', "lidas[c.url] = c.nitida === true", "lidas[c.url] = Boolean(c.nitida)"), PUROS)],
+  ['o clipe sem conferir aparece nítido', () => regras(troca('premiere', "{ ...it, kind: 'image', url: it.status === 'ready' ? it.posterUrl : null }", "{ ...it }"), PUROS)],
   ['vários cartões em vez de um', () => regras(troca('css', 'main.fluxo-filme[data-um-quadro]{max-width:760px!important', 'main.fluxo-filme[data-um-quadro]{max-width:1240px!important'), PUROS)],
   ['a faixa volta na criação', () => regras(fontes, { ...PUROS, bf: (r, pl) => pl === 'app' ? false : PUROS.bf(r, pl) })],
   ['o player desce no pronto', () => regras(troca('css', '.done-result-preview{order:0', '.done-result-preview{order:5'), PUROS)],

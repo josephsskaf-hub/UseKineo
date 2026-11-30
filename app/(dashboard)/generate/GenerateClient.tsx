@@ -2088,6 +2088,8 @@ export default function GenerateClient({
   const pedidoMudoVistoRef = useRef(false) // KINEO-PEDIDO-MUDO-3010 — o aviso do vídeo mudo conta uma vez por tela
   const [filmPlanEdit, setFilmPlanEdit] = useState<EdicaoDeCena[] | null>(null)
   const [cenaAberta, setCenaAberta] = useState<number | null>(null) // KINEO-UM-QUADRO-3011 — a cena que a pessoa tocou para editar (as outras ficam em 1 linha)
+  const [capasConferidas, setCapasConferidas] = useState<Record<string, boolean>>({}) // KINEO-CAPA-CONFERIDA-3011 — capa da cena → nítida (true) só depois do moderador
+  const capasPedidasRef = useRef<Set<string>>(new Set())
   const [somLigadoEm, setSomLigadoEm] = useState<string | null>(null) // KINEO-UM-QUADRO-3011 — o filme pronto começa mudo e em loop; "Turn on sound" liga (por arquivo)
   const [filmPlanTranslation, setFilmPlanTranslation] = useState<{ source: string; language: string; cues: string[] | null } | null>(null)
   const [filmPlanSaving, setFilmPlanSaving] = useState(false)
@@ -14622,6 +14624,26 @@ export default function GenerateClient({
     )
   }
 
+  // KINEO-CAPA-CONFERIDA-3011 [CEO 30/11] — assim que as cenas têm capa (scene_anchor_urls), o servidor confere cada uma no moderador com a
+  // régua do filtro de nudez (POST /api/film-preview/covers). Capa limpa = nítida na prévia; o resto continua desfocado. Uma vez por URL.
+  useEffect(() => {
+    if (phase !== 'generating' && phase !== 'fal_polling' && phase !== 'clips_ready' && phase !== 'composing') return
+    const novas = (sceneAnchorsRef.current ?? []).filter((u): u is string => typeof u === 'string' && u.length > 0 && !capasPedidasRef.current.has(u))
+    if (novas.length === 0) return
+    novas.forEach((u) => capasPedidasRef.current.add(u))
+    let vivo = true
+    void fetch('/api/film-preview/covers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ urls: novas }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { capas?: { url?: unknown; nitida?: unknown }[] } | null) => {
+        if (!vivo || !j || !Array.isArray(j.capas)) return
+        const lidas: Record<string, boolean> = {}
+        for (const c of j.capas) if (typeof c?.url === 'string') lidas[c.url] = c.nitida === true
+        setCapasConferidas((atual) => ({ ...atual, ...lidas }))
+      })
+      .catch(() => { /* sem leitura = continua desfocada */ })
+    return () => { vivo = false }
+  }, [phase, falRequestIds])
+
   // Bare/attribution-only legacy entries must not paint the retired form
   // while the existing recovery check and client navigation settle.
   if (entryView !== 'render') {
@@ -14671,7 +14693,7 @@ export default function GenerateClient({
   // Antes da montagem: falRequestIds + o status de cada cena (premiereClips). Depois (clips_ready/composing): os clipes que sobreviveram.
   const premiereMontando = phase === 'clips_ready' || phase === 'composing'
   const premiereItems: PremiereItem[] = premiereMontando
-    ? clipUrls.map((url, i) => ({ key: `c${i}`, label: `Scene ${i + 1}`, status: 'ready' as const, url }))
+    ? clipUrls.map((url, i) => ({ key: `c${i}`, label: `Scene ${i + 1}`, status: 'ready' as const, url, posterUrl: sceneAnchorsRef.current[i] ?? null, posterLimpo: capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true })) // KINEO-CAPA-CONFERIDA-3011
     : falRequestIds.map((_, i) => {
         const c = premiereClips.length === falRequestIds.length ? premiereClips[i] : undefined
         const pronta = c?.status === 'done' && Boolean(c.url)
@@ -14681,6 +14703,7 @@ export default function GenerateClient({
           status: pronta ? 'ready' as const : c?.status === 'failed' ? 'failed' as const : phase === 'fal_polling' ? 'working' as const : 'waiting' as const,
           url: pronta ? c!.url : null,
           posterUrl: sceneAnchorsRef.current[i] ?? null,
+          posterLimpo: capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true, // KINEO-CAPA-CONFERIDA-3011
         }
       })
   const premiereProxima = premiereItems.findIndex((it) => it.status !== 'ready')
