@@ -65,7 +65,7 @@ import {
 import { pedeVideoMudo, hrefDoClipeComTexto, pedidoMudoCopy, pedidoMudoSemClipe, PEDIDO_MUDO_EVENTOS } from '@/lib/growth/pedidoMudo' // KINEO-PEDIDO-MUDO-3010
 import { cenasDoPlano, montarRoteiroDoPlano, planoCopy, PLANO_EVENTOS, VISUAL_CUE_MAX, visualCueValues, type EdicaoDeCena } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
 import '@/components/create/fluxo-filme.css' // KINEO-STUDIO-NOVO-3011 — o fluxo do filme no desenho do /create/film
-import { cabecalhoDaEtapa, fraseDoEstado, linhaDaCobranca } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
+import { cabecalhoDaEtapa, fraseDoEstado, linhaDaCobranca, rotaDeMudarIdeia } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
 import ReguaDoFilme from '@/components/create/ReguaDoFilme' // KINEO-UM-QUADRO-3011 — 1 Idea · 2 Script · 3 Filming · 4 Ready
 
 // ═══ KINEO-REDE-OSCILA-2026-08-28 — o LÍDER de falhas era o wifi do cliente ═
@@ -2090,7 +2090,8 @@ export default function GenerateClient({
   const [cenaAberta, setCenaAberta] = useState<number | null>(null) // KINEO-UM-QUADRO-3011 — a cena que a pessoa tocou para editar (as outras ficam em 1 linha)
   const [capasConferidas, setCapasConferidas] = useState<Record<string, boolean>>({}) // KINEO-CAPA-CONFERIDA-3011 — capa da cena → nítida (true) só depois do moderador
   const capasPedidasRef = useRef<Set<string>>(new Set())
-  const [somLigadoEm, setSomLigadoEm] = useState<string | null>(null) // KINEO-UM-QUADRO-3011 — o filme pronto começa mudo e em loop; "Turn on sound" liga (por arquivo)
+  const [somLigadoEm, setSomLigadoEm] = useState<string | null>(null)
+  const [maisAberto, setMaisAberto] = useState(false) // KINEO-UM-QUADRO-3011 [revisor] — o que mora no "More" só monta quando ele abre (impressão = visto) // KINEO-UM-QUADRO-3011 — o filme pronto começa mudo e em loop; "Turn on sound" liga (por arquivo)
   const [filmPlanTranslation, setFilmPlanTranslation] = useState<{ source: string; language: string; cues: string[] | null } | null>(null)
   const [filmPlanSaving, setFilmPlanSaving] = useState(false)
   const [filmPlanSaveError, setFilmPlanSaveError] = useState(false)
@@ -6269,7 +6270,7 @@ export default function GenerateClient({
       writeLatch: (key, value) => localStorage.setItem(key, value),
       removeLatch: (key) => localStorage.removeItem(key),
       emit: async (metadata) => {
-        const recorded = await trackClosedEvent(RESULT_VIDEO_VALUE_SAMPLED_EVENT, metadata)
+        const recorded = await trackClosedEvent(RESULT_VIDEO_VALUE_SAMPLED_EVENT, { ...metadata, player: 'muted_loop_3011' }) // KINEO-UM-QUADRO-3011 — autoplay mudo em loop: comparar só dentro da mesma marca
         if (recorded === 'stored') {
           film15PlaybackEvidenceRef.current = metadata
           setFilm15PlaybackTick((value) => value + 1)
@@ -6343,6 +6344,7 @@ export default function GenerateClient({
         const outcome = await trackClosedEvent('film15_free_film_watched', {
           ...evidence, version: FILM_COMPLETE_VERSION, source_video_id: publicVideoId,
           video_id: publicVideoId, surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,
+          player: 'muted_loop_3011', // KINEO-UM-QUADRO-3011 — autoplay mudo em loop: comparar só dentro da mesma marca
         })
         if (outcome === 'not_stored') {
           localStorage.removeItem(key)
@@ -16825,7 +16827,7 @@ export default function GenerateClient({
               type="button"
               // KINEO-PLANO-ANTES-DE-GASTAR-3010 — "Start over" apagava a ideia; agora volta com a ideia da pessoa no campo, para corrigir
               disabled={filmPlanSaving}
-              onClick={() => { void trackEvent(PLANO_EVENTOS.edit, { engine: aiEngine, mode }); setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; setFilmPlanEdit(null); setCenaAberta(null); planoVistoRef.current = false }}
+              onClick={() => { void trackEvent(PLANO_EVENTOS.edit, { engine: aiEngine, mode }); if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, ideiaDoPlanoRef.current ?? prompt)); return } setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; setFilmPlanEdit(null); setCenaAberta(null); planoVistoRef.current = false }}
               className="ff-secundario rounded-xl px-4 py-3 font-bold text-sm"
               style={{
                 background: 'rgba(255,255,255,.05)',
@@ -17703,7 +17705,7 @@ export default function GenerateClient({
                 surface="film"
                 layout="palco"
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
-                status={fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) })}
+                status={premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
                 title={(analysis?.title || prompt || 'Your film').slice(0, 120)}
                 items={premiereItems}
                 now={premiereNow}
@@ -18842,14 +18844,14 @@ export default function GenerateClient({
                     o "Download MP4", UMA ação (quem paga: Next episode; quem não paga: a oferta de plano) e o "Make it HD" pequeno. As outras
                     saídas (Next film / More credits — "Change plan" só para quem não assina —, refazer, ajustar o roteiro, refazer cena,
                     compartilhar e publicar) moram aqui. */}
-                <details className="ff-mais" data-ff-mais="">
+                <details className="ff-mais" data-ff-mais="" onToggle={(e) => setMaisAberto((e.currentTarget as HTMLDetailsElement).open)}>
                   <summary>More</summary>
-                  <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer && !isPaidAccount} />
+                  <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />
                 {/* BEGIN COMPRA-CLAREZA-2610 result-review */}
-                <FirstFilmRedo videoId={publicVideoId} />{/* KINEO-REFAZER-1O-FILME-3010 — o 1º vídeo da conta ganha 1 refação grátis */}
+                {(maisAberto || !umQuadro) && <FirstFilmRedo videoId={publicVideoId} />}{/* KINEO-REFAZER-1O-FILME-3010 — o 1º vídeo da conta ganha 1 refação grátis; no cartão, só com o "More" aberto (a impressão conta o que foi visto) */}
                 <ResultScriptReview key={publicVideoId ?? finalVideoUrl ?? 'result'} initialScript={prompt} onReview={handleReviewResultScript} />
                 {/* END COMPRA-CLAREZA-2610 result-review */}
-                {publicVideoId ? <SceneRedoPanel videoId={publicVideoId} /> : null}
+                {publicVideoId && (maisAberto || !umQuadro) ? <SceneRedoPanel videoId={publicVideoId} /> : null}
                 {commercialPlan === 'free' && planTier === 'free' && hasPaid === false && <MrrShareFooter />}
 
                 <details className="done-result-options">
@@ -20576,7 +20578,7 @@ export default function GenerateClient({
               successful generation, alongside the video player above, so
               the user can copy hook + script + scenes + caption + hashtags
               + CTA into YouTube Shorts in one go. */}
-          {phase === 'done' && analysis && (
+          {phase === 'done' && analysis && (maisAberto || !umQuadro) && (/* KINEO-UM-QUADRO-3011 [revisor] — no cartão, o pacote mora no "More": só monta (e conta review_peak_cta_seen) aberto */
             <ShortPackageSection
               analysis={analysis}
               copiedSection={copiedSection}

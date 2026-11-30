@@ -22,7 +22,7 @@ import {
   type FilmReadyExit,
 } from '@/lib/growth/filmReadyExits'
 
-export default function FilmReadyExits({ videoId, plan, showPurchaseLinks = true }: { videoId: string | null; plan: string | null; showPurchaseLinks?: boolean }) {
+export default function FilmReadyExits({ videoId, plan, showPurchaseLinks = true, showPlanLink = true }: { videoId: string | null; plan: string | null; showPurchaseLinks?: boolean; /** KINEO-UM-QUADRO-3011 — quem assina não vê "Change plan" (mantém "More credits") */ showPlanLink?: boolean }) {
   const [topupOpen, setTopupOpen] = useState(false)
   // KINEO-FILME-PRONTO-RECARGA-2311 [dono 12/11: "quero TODOS que são sub podendo comprar"; 23/11: recarga SÓ para assinante] —
   // quem decide é o SERVIDOR (GET da recarga, superfície film_ready; grava recarga_assinante_shown UMA vez, aqui). Com oferta, "More
@@ -124,14 +124,14 @@ export default function FilmReadyExits({ videoId, plan, showPurchaseLinks = true
           More credits
         </a>
       )}
-      <a
+      {showPlanLink && <a
         href={plansHref}
         onClick={() => track('subscribe')}
         className={actionClass}
         style={{ border: '1px solid var(--border)', color: 'var(--text)', textDecoration: 'none' }}
       >
         {filmReadyPlanLabel(plan)}
-      </a>
+      </a>}
       </>}
     </div>
     {/* Portal no <body>: o cartão do filme pronto tem transform (animação fadeUp com fill both), que prende o

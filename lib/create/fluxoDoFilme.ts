@@ -38,7 +38,8 @@ export function linhaDaCobranca(s: { gratis: boolean; creditos: number; paga?: b
     const m = typeof s.saldo === 'number' && Number.isFinite(s.saldo) && s.saldo >= 0 ? Math.floor(s.saldo) : null
     return (m === null ? s.copy.usaSemSaldo : s.copy.usa.replace('{m}', String(m))).replace('{n}', String(n)).replace('{s}', n === 1 ? '' : 's')
   }
-  return n === null ? s.copy.custo.replace(/^[^·]*·\s*/, '') : s.copy.custo.replace('{n}', String(n)).replace('{s}', n === 1 ? '' : 's')
+  if (n === null) { const t = s.copy.custo.replace(/^[^·]*·\s*/, ''); return t.charAt(0).toUpperCase() + t.slice(1) }
+  return s.copy.custo.replace('{n}', String(n)).replace('{s}', n === 1 ? '' : 's')
 }
 
 /** KINEO-UM-QUADRO-3011 — UMA frase de estado no lugar da lista de 5 linhas (Creating visuals / Generating voiceover / Adding captions /
@@ -67,6 +68,18 @@ export function cabecalhoDaEtapa(s: {
   if (s.cenas) return { id: 'cenas', rotulo: 'Film · Scenes', titulo: 'Direct your scenes', sub: 'Review every scene before your film is made.', passo: 1, semCobranca: null }
   if (s.detalhes) return { id: 'detalhes', rotulo: 'Film · Details', titulo: 'Pick length and quality', sub: 'Then create your film.', passo: 1, semCobranca: null }
   return { id: 'gerando', rotulo: 'Film · Filming', titulo: filme || 'Making your film', sub: 'If a render fails, the credits for it come back to your account.', passo: 2, semCobranca: null }
+}
+
+/** KINEO-UM-QUADRO-3011 [revisor] — "Change my idea" com a cortina do studio=1 travava a tela: volta à caixa do /create/film com a ideia
+ *  da pessoa e só os parâmetros que a caixa aceita (duração, voz, campanha, gclid e utm). */
+export function rotaDeMudarIdeia(searchParams: { get(k: string): string | null; forEach?: (cb: (v: string, k: string) => void) => void } | null | undefined, ideia: string): string {
+  const q = new URLSearchParams()
+  const t = (ideia ?? '').trim()
+  if (t) q.set('prompt', t.slice(0, 4000))
+  for (const k of ['duration', 'voice_mode', 'intent_campaign', 'gclid']) { const v = searchParams?.get(k); if (v) q.set(k, v) }
+  searchParams?.forEach?.((v, k) => { if (/^utm_[a-z_]+$/.test(k) && v) q.set(k, v) })
+  const s = q.toString()
+  return s ? `/create/film?${s}` : '/create/film'
 }
 
 /** KINEO-STUDIO-NOVO-3011 — a entrada antiga /studio vai ao /create/film com a MESMA query, parâmetro por parâmetro (ideia/prompt,

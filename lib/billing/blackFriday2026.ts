@@ -186,12 +186,12 @@ const startsWithPath = (pathname: string, prefix: string) => pathname === prefix
  *  e quem assina continua sem ver em lugar nenhum (bf2026OfferVisible). Só muda ONDE aparece: texto, desconto e checkout iguais. */
 export const BF2026_CREATION_ROUTE_PREFIXES: readonly string[] = [
   'create', 'studio', 'generate', 'kids-cartoon', 'ads', 'images', 'clips', 'animate', 'audio', 'avatar', 'thumbnail-generator', 'spaces',
-  'baby-podcast', 'autopilot', 'video', 'v2',
+  'baby-podcast', 'autopilot', 'video', 'v2', 'recreate',
 ].map((segment) => `/${segment}`)
 
 export function bf2026BannerHidden(pathname: string, placement: 'site' | 'app'): boolean {
   if (isNonCommercialSurface(pathname) || BF2026_BANNER_HIDDEN_PATHS.some((p) => startsWithPath(pathname, p))) return true
-  if (placement === 'site') return BF2026_APP_ROUTE_PREFIXES.some((p) => startsWithPath(pathname, p))
+  if (placement === 'site') return BF2026_APP_ROUTE_PREFIXES.some((p) => startsWithPath(pathname, p)) || BF2026_CREATION_ROUTE_PREFIXES.some((p) => startsWithPath(pathname, p))
   return BF2026_CREATION_ROUTE_PREFIXES.some((p) => startsWithPath(pathname, p))
 }
 
