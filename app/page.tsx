@@ -204,6 +204,7 @@ export default async function HomePage({
         showWelcomeGoalRouter={showWelcomeGoalRouter}
         clipsFirst={clipsFirst}
         watchVisitor={WATCH_HOME_ENABLED && !user}
+        showFilmCartoonShowcase
       />
       <HomeProjection placement="b" publicHome />
       {homeExposure}

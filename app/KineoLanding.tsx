@@ -47,6 +47,7 @@ import HomeClipsStrip from '@/components/home/HomeClipsStrip' // KINEO-HOME-CLIP
 import HomeTwoDoors, { type HomeDoorOffer } from '@/components/home/HomeTwoDoors'
 // KINEO-HOME-3-CARDS-1910 — os 3 cards de produto (Filmes · Anúncios de Produto · Anúncios UGC) no lugar das 2 portas, atrás do
 // KINEO-HOME-3-CARDS-1910 — interruptor único HOME_3_CARDS_LIVE (desligado = só a casa vê a prévia). Guardião scripts/test-home-3-cards-1910.mjs.
+import HomeTwoFormatShowcase from '@/components/home/HomeTwoFormatShowcase'
 import HomeThreeCards from '@/components/home/HomeThreeCards' // KINEO-HOME-3-CARDS-1910
 import { HOME_3_CARDS_LIVE, home3CardsOn } from '@/lib/ui/homeThreeCards' // KINEO-HOME-3-CARDS-1910
 import { isInternalEmail } from '@/lib/internalAccounts' // KINEO-HOME-3-CARDS-1910
@@ -131,6 +132,7 @@ type Props = {
   // KINEO-HOME-CLIPES-EM-CIMA-2026-10-05 — braço clips_first do A/B: a MESMA home, com Clipes no topo (menu e página)
   // e os filmes narrados logo embaixo. Desligado = a home de sempre, byte a byte no que o visitante vê.
   watchPreview?: boolean
+  showFilmCartoonShowcase?: boolean
   watchVisitor?: boolean
   clipsFirst?: boolean
 }
@@ -812,10 +814,12 @@ export default function KineoLanding({
   trending = [],
   resume = null,
   clipsFirst = false,
+  showFilmCartoonShowcase = false,
   watchVisitor = false,
   watchPreview = false,
 }: Props & { engineWall?: WallVideo[]; trending?: WallVideo[] }) {
   const isSignedIn = Boolean(initialUser)
+  const useFilmCartoonShowcase = showFilmCartoonShowcase && !clipsFirst
   const referralBridge = !isSignedIn && initialAcquisitionSource
     ? HOME_REFERRAL_BRIDGE_COPY[initialAcquisitionSource]
     : null
@@ -1001,6 +1005,10 @@ export default function KineoLanding({
           clips_first do A/B a faixa de Clipes continua vindo antes dos filmes. */}
       {/* KINEO-HOME-3-CARDS-1910 — fundador 19/10 ("pode ser as 3"): Filmes · Anúncios de Produto · Anúncios UGC; os 2 de anúncio
           KINEO-HOME-3-CARDS-1910 — levam ao 1º anúncio grátis no formato do card. Interruptor fechado = só a casa vê; o resto segue com as 2 portas. */}
+      {useFilmCartoonShowcase ? <>
+        <HomeTwoFormatShowcase signedIn={isSignedIn} />
+        <Kling4TrialNotice surface="home" />
+      </> : <>
       {showThreeCards ? <HomeThreeCards signedIn={isSignedIn} kidsCard={showKidsCard} entradaNova focusedShowcase={HOME_FOCUSED_SHOWCASE_2511} /> : ( // KINEO-HOME-3-CARDS-1910 · KINEO-BEBE-QUE-FALA-2010 — + kidsCard (false = o componente de sempre)
       <HomeTwoDoors signedIn={isSignedIn} filmOffer={filmDoorOffer} adsOffer={adsDoorOffer} />
       ) /* KINEO-HOME-3-CARDS-1910 */}
@@ -1027,7 +1035,8 @@ export default function KineoLanding({
         </div>
       </header>
 
-      {HOME_MOSAIC_LIVE ? <div id="samples"><HomeMosaic signedIn={isSignedIn} /></div> : <HomeNewEffects signedIn={isSignedIn} />}</>}<div className="wrap"><CitationDirectAnswer page="home" /></div>{/* KINEO-HOME-SEM-FAIXA-RECREATE-1411 — dono 14/11 04:38, vendo a faixa "Recreate" entre o topo e a grade: "não gostei disso daí. Quero que coloque as novas coisas em cima": a faixa saiu da home; os formatos novos do Recreate entram como cartões do topo, um a um */}{/* KINEO-HOME-MOSAICO-2910 — fundador 29/10 "uma coisa grande com tudo, sem separações": clipes, filmes, efeitos e imagens numa grade só · KINEO-HOME-NOVOS-EFEITOS-2910 — fundador 29/10: os 4 efeitos mais novos logo abaixo dos filmes */}
+      {HOME_MOSAIC_LIVE ? <div id="samples"><HomeMosaic signedIn={isSignedIn} /></div> : <HomeNewEffects signedIn={isSignedIn} />}
+      </>}</>}<div className="wrap"><CitationDirectAnswer page="home" /></div>{/* KINEO-HOME-SEM-FAIXA-RECREATE-1411 — dono 14/11 04:38, vendo a faixa "Recreate" entre o topo e a grade: "não gostei disso daí. Quero que coloque as novas coisas em cima": a faixa saiu da home; os formatos novos do Recreate entram como cartões do topo, um a um */}{/* KINEO-HOME-MOSAICO-2910 — fundador 29/10 "uma coisa grande com tudo, sem separações": clipes, filmes, efeitos e imagens numa grade só · KINEO-HOME-NOVOS-EFEITOS-2910 — fundador 29/10: os 4 efeitos mais novos logo abaixo dos filmes */}
 
       {/* The post-signup route intentionally lands on this engine showroom.
           The router comes AFTER the founder-curated four-video hero, so it
@@ -1064,7 +1073,7 @@ export default function KineoLanding({
 
       {/* KINEO-DUAS-PORTAS-2026-10-13 — "More tools": a fileira de 4 cards (Claude · Ads · Clips · Nano Banana Pro) que abria a
           página, agora DEPOIS dos filmes. Os 4 ficam (grade sempre cheia, regra do fundador), mesmo o de Ads repetindo a porta. */}
-      {!HOME_MOSAIC_LIVE && <section className="home-more-tools" aria-label={HOME_GALLERY_TITLE}>{/* KINEO-HOME-REMODELA-2010 — "More tools" virou "Images made by Kineo" */}
+      {!useFilmCartoonShowcase && !HOME_MOSAIC_LIVE && <section className="home-more-tools" aria-label={HOME_GALLERY_TITLE}>{/* KINEO-HOME-REMODELA-2010 — "More tools" virou "Images made by Kineo" */}
         <div className="wrap"><div className="home-business-heading" style={{ margin: '34px 0 0' }}><h2><UiLabel>{HOME_GALLERY_TITLE}</UiLabel></h2></div></div>{/* KINEO-HOME-REMODELA-2010 */}
         {/* KINEO-HOME-REMODELA-2010 — fundador 20/10: "no More Tools, eu quero extinguir esses cards"; os exemplos foram para a faixa de Clipes e para a galeria */}
         <HomeImageGallery />{/* KINEO-HOME-LIMPA-1410 */}
