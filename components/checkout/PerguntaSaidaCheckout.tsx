@@ -4,7 +4,8 @@
 //   · origem 'retorno': em qualquer tela comercial (telaDeRetorno) quando GET /api/stripe/checkout/resume diz que há checkout
 //     aberto e não pago — é por aqui que volta quem usou o "voltar" do navegador ou fechou a aba (28 de 34 em 14 dias).
 // Uma vez por sessão de checkout (localStorage). Fecha com um clique (×) e nunca bloqueia a tela: na volta é um bloco da página;
-// no retorno, um cartão pequeno no canto, sem fundo escuro. Grava checkout_exit_reason { reason, tier, billing, surface }.
+// no retorno, uma faixa no topo do fluxo da página (nunca flutua por cima do botão de compra; a foto de 390 px mostrou o cartão
+// flutuante cobrindo o Starter). Grava checkout_exit_reason { reason, tier, billing, surface }.
 // "Quero testar antes" mostra o convite do filme grátis (quando a conta ainda o tem).
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
@@ -93,7 +94,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     if (!enviado) void trackEvent(EVENTOS_SAIDA.perguntaFechada, { surface: superficie, tier: sessao.tier, billing: sessao.billing, answered: false })
   }
   const caixa: React.CSSProperties = origem === 'retorno'
-    ? { position: 'fixed', right: 16, bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))', zIndex: 60, width: 'min(360px, calc(100vw - 32px))', boxShadow: '0 10px 30px rgba(0,0,0,.18)' }
+    ? { position: 'relative', margin: '8px auto', width: 'calc(100% - 16px)', maxWidth: 720 } // faixa no fluxo da página (como a da Black Friday): nunca cobre o botão de compra, em nenhuma largura
     : { margin: '16px auto 0', maxWidth: 560 }
 
   return (

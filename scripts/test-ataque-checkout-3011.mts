@@ -174,7 +174,7 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
     const P = carrega(PERGUNTA, m, cc, eventos)
     const h = html(await m.render(() => P({ origem: 'retorno' })))
     const s = h.replace(/\s/g, '')
-    ok(Boolean(h) === deve && (deve ? /position:fixed/.test(s) && /width:min\(360px/.test(s) && !/inset:0|aria-modal/.test(s) : true), nome + (deve ? ' (cartão pequeno no canto, nunca modal)' : ''))
+    ok(Boolean(h) === deve && (deve ? /position:relative/.test(s) && /max-width:720px/.test(s) && !/position:fixed|inset:0|aria-modal/.test(s) : true), nome + (deve ? ' (faixa no fluxo da página: nunca cobre a compra, nunca modal)' : ''))
     if (!cc.cookie) ok(pedidos.length === 0, 'R: visitante nem pergunta à API (sem 401)')
   }
   // C — o convite
@@ -234,7 +234,7 @@ const mutantes: [string, Record<string, string>][] = [
   ['pergunta repete na mesma sessão', muda(PERGUNTA, "if (!jaPerguntado(chave)) setSessao({ chave, tier, billing })", 'setSessao({ chave, tier, billing })')],
   ['frase sai sem limpeza', muda(PERGUNTA, 'grava(\'outro\', limpaTextoLivre(texto) || undefined)', 'grava(\'outro\', texto || undefined)')],
   ['retorno sem checar checkout aberto', muda(PERGUNTA, 'if (!o || o.available !== true || typeof o.resumeUrl !== \'string\') return', "if (!o) return; o.resumeUrl = String(o.resumeUrl)")],
-  ['retorno vira modal', muda(PERGUNTA, "? { position: 'fixed', right: 16,", "? { position: 'fixed', inset: 0, right: 16,")],
+  ['retorno volta a flutuar por cima da página', muda(PERGUNTA, "? { position: 'relative', margin: '8px auto',", "? { position: 'fixed', bottom: 84, margin: '8px auto',")],
   ['convite ignora o filme já entregue', muda(CONVITE, 'if (!deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)) return', 'await r.json()')],
   ['convite perde a ideia', muda(CONVITE, 'setConvite({ href: hrefDoConvite(ultimaIdeia), comIdeia: Boolean(ultimaIdeia) })', 'setConvite({ href: hrefDoConvite(null), comIdeia: Boolean(ultimaIdeia) })')],
   ['convite some do /pricing', muda('app/pricing/PricingClient.tsx', '        <ConviteFilmeGratisAntes superficie="pricing" />', '')],
