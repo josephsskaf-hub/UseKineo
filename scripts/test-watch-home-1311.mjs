@@ -84,7 +84,7 @@ function world({ overrides = {}, user = null, flag, baseline = false } = {}) {
   const realComponents = new Set([
     'components/seo/TrafficCitation2310.tsx', 'components/StructuredData.tsx', 'components/Footer.tsx',
     'components/KineoBolt.tsx', 'components/PublicNavDropdown.tsx', 'components/home/WatchMedia.tsx',
-    'components/home/HomeTwoFormatShowcase.tsx',
+    'components/home/HomeTwoFormatShowcase.tsx', 'components/HomeFilmLink.tsx', 'components/AccountActorContext.ts',
   ])
   const query = new Proxy({}, { get: (_, key) => key === 'then' ? (resolve) => Promise.resolve({ data: null, count: 0, error: null }).then(resolve) : () => query })
   const fakeDb = { auth: { getUser: async () => ({ data: { user }, error: null }) }, from: () => query }
@@ -225,6 +225,17 @@ function publicEntries(html, guest) {
   }
   return html
 }
+// HomeFilmLink adds a click handler without changing the SSR link. React may
+// serialize href after the spread props, so compare those attributes by name.
+function normalizeFilmNavLinks(html) {
+  return html.replace(/<nav aria-label="Main">[\s\S]*?<\/nav>/, nav => nav.replace(/<a\b[^>]*>/g, tag => {
+    if (!/data-nav-item="video"|[?&]utm_source=nav(?:-mobile)?(?:&|")/.test(tag)) return tag
+    const properties = tag.slice(2, -1).match(/\s+[^\s=]+(?:="[^"]*")?/g) ?? []
+    return '<a' + properties.sort().join('') + '>'
+  }))
+}
+const sameHome = (actual, expected) => normalizeFilmNavLinks(actual) === normalizeFilmNavLinks(expected)
+
 const baseGuest = publicEntries(await world({ baseline: true }).render(LANDING), true)
 const baseAuth = publicEntries(await world({ baseline: true, user: fixtureUser }).render(LANDING, { initialUser: fixtureUser, initialEmail: fixtureUser.email }), false)
 
@@ -267,8 +278,8 @@ async function problems(overrides = {}) {
   const implicitOff = await W.render(LANDING)
   const guest = await W.render(LANDING, { watchVisitor: true })
   const auth = await W.render(LANDING, { watchVisitor: true, initialUser: fixtureUser, initialEmail: fixtureUser.email })
-  check(off === baseGuest && implicitOff === off, 'paridade visitante: flag OFF devolve HTML anterior')
-  check(auth === baseAuth && !isWatch(auth), 'paridade logado: WATCH nunca substitui home autenticada')
+  check(sameHome(off, baseGuest) && implicitOff === off, 'paridade visitante: flag OFF devolve HTML anterior')
+  check(sameHome(auth, baseAuth) && !isWatch(auth), 'paridade logado: WATCH nunca substitui home autenticada')
   check(isWatch(guest) && !isWatch(off), 'ramo WATCH: somente visitante com flag')
   check(W.load(RELEASE).WATCH_HOME_ENABLED === false, 'lançamento: flag pública nasce desligada')
 
@@ -364,8 +375,8 @@ async function problems(overrides = {}) {
   const pageAuthOn = await world({ overrides, flag: true, user: fixtureUser }).render(HOME, {})
   check(!isWatch(pageOff) && isWatch(pageOn), 'SSR home: flag controla visitante')
   check(pageAuthOff === pageAuthOn && !isWatch(pageAuthOn), 'SSR home: flag não altera conta autenticada')
-  check(pageOff === baseGuestPage, 'SSR visitante: OFF preserva a home aprovada inteira')
-  check(pageAuthOff === baseAuthPage && pageAuthOn === baseAuthPage, 'SSR logado: home aprovada inteira com flag ON e OFF')
+  check(sameHome(pageOff, baseGuestPage), 'SSR visitante: OFF preserva a home aprovada inteira')
+  check(sameHome(pageAuthOff, baseAuthPage) && sameHome(pageAuthOn, baseAuthPage), 'SSR logado: home aprovada inteira com flag ON e OFF')
   const PreviewWorld = world({ overrides })
   const preview = await PreviewWorld.render(PREVIEW, {})
   const previewAuth = await world({ overrides, user: fixtureUser }).render(PREVIEW, {})
