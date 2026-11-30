@@ -106,7 +106,7 @@ const releaseStart = statusCode.lastIndexOf("if (prepaidCinematicClaim?.status =
 assert.ok(releaseStart > 0 && releaseStart < gateStart)
 const gateSlice = statusCode.slice(releaseStart, gateEnd)
 const trialClaimReader = createOfflineLoader()('lib/kling4TrialClaim.ts')
-const velocidadeReal = createOfflineLoader()('lib/velocidade3011.ts') // REANCORADO 30/11 (KINEO-VELOCIDADE-3011): o trecho do portão lê o interruptor da nudez ao lado do juiz; vai o módulo REAL (conta sem e-mail da casa = caminho do cliente)
+const velocidadeReal = createOfflineLoader()('lib/velocidade3011.ts') // REANCORADO 30/11 (KINEO-VELOCIDADE-3011): o trecho do portão lê o interruptor da nudez ao lado do juiz; vai o módulo REAL (conta sem e-mail da casa = caminho do cliente; desde 30/11 a nudez ao lado está em 'all' e o trecho a tenta — o import dela não existe nesta VM, cai no .catch e o portão do grátis segue igual)
 async function statusGate(outcome, refund, extra = {}, source = gateSlice) {
   const calls = []
   const ctx = { state: { status: 'succeeded', url: media.url, snapshotUrl: null, durationSeconds: 14, exactDurationSeconds: 13.96 },

@@ -18,8 +18,8 @@
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 
 export type ModoVelocidade3011 = 'off' | 'internal' | 'all'
-export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'internal'
-export const FOLHA_ADIANTADA_3011: ModoVelocidade3011 = 'internal'
+export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'all' // [TRAVA 8.2] CEO 30/11, revisor PODE IR + correções 191d91f2a; dono: 'videos estao demorando muito' — era 'internal'
+export const FOLHA_ADIANTADA_3011: ModoVelocidade3011 = 'internal' // CEO 30/11: muda a imagem → só a casa até 2 filmes reais sem queda de nota
 export const VELOCIDADE_3011_VERSAO = 'velocidade_3011_v1'
 
 export function velocidadeLigada(modo: ModoVelocidade3011, email: string | null | undefined): boolean {
@@ -64,7 +64,7 @@ export async function comPrazo<T>(p: Promise<T>, ms: number, aoEstourar: T): Pro
 // já sem a trava (a rodada de N+1 não é pulada), espera até 35 s depois do último compose e cutuca (com a 2ª, se pedir). Cada cutucada só
 // sai se o pior caso dela (o maxDuration da rota de status, 60 s) ainda cabe em METADE do maxDuration do cron; senão fica para a rodada
 // seguinte, como hoje.
-export const CUTUCADA_CEDO_3011: ModoVelocidade3011 = 'internal'
+export const CUTUCADA_CEDO_3011: ModoVelocidade3011 = 'all' // [TRAVA 8.2] CEO 30/11, revisor PODE IR + correções 191d91f2a; dono: 'videos estao demorando muito' — era 'internal'
 export const CEDO_ESPERA_MS = 35_000
 export const CUTUCADA_PIOR_MS = 60_000 // export const maxDuration = 60 em app/api/compose/status/[renderId]/route.ts
 export type FilmeDoCron = { renderId: string; userId: string; email: string | null; montadoEm: number }
@@ -105,7 +105,7 @@ export async function cutucadaCedo(a: {
 // ═══ (5) FOTOS COM FOLHA: 8 de uma vez, recuo para 4 no limite da fal ═══
 // O pool das fotos com folha (nano-banana edit) era de 4: 8 cenas = 2 ondas. Com 8 vagas, 1 onda. Envio que falha (o 429 que a falQueue
 // já repetiu, ou outro limite) = as vagas acima de 4 param de pegar cena nova; as 4 de sempre seguem. 'off' = 4 vagas, byte a byte.
-export const FOTOS_COM_FOLHA_3011: ModoVelocidade3011 = 'internal'
+export const FOTOS_COM_FOLHA_3011: ModoVelocidade3011 = 'internal' // CEO 30/11: muda a imagem → só a casa até 2 filmes reais sem queda de nota
 export const VAGAS_DE_SEMPRE = 4
 export const VAGAS_CHEIAS = 8
 export function novasVagasDaFolha(ligada: boolean): { largura: number; segue: (vaga: number) => boolean; bateu: () => void; recuou: () => boolean } {
@@ -123,7 +123,7 @@ export function novasVagasDaFolha(ligada: boolean): { largura: number; segue: (v
 // necessário (o vídeo acaba antes do teto), então "pedir menos quadros" não ganha nada. O que custa é a ORDEM: o filtro roda depois do
 // juiz do grátis (11-36 s). Agora, na consulta em que o juiz roda, o portão de nudez roda AO LADO, com o mesmo arquivo e a mesma chave
 // (superfície + render + url), e guarda o veredito; a consulta seguinte lê os dois prontos. Gate que refaz a cena = url nova = confere de novo.
-export const NUDEZ_AO_LADO_3011: ModoVelocidade3011 = 'internal'
+export const NUDEZ_AO_LADO_3011: ModoVelocidade3011 = 'all' // [TRAVA 8.2] CEO 30/11, revisor PODE IR + correções 191d91f2a; dono: 'videos estao demorando muito' — era 'internal'
 
 /** Lê o corpo JSON de uma resposta da rota de status sem consumir duas vezes e sem lançar. */
 export async function corpoDaCutucada(res: unknown): Promise<unknown> {

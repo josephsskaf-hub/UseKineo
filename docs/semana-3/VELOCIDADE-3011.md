@@ -40,7 +40,7 @@ Pedido do dono (30/11): "videos estao demorando muito tambem, o que podemos faze
 
 ## O pacote: cinco consertos (decisão da CEO, 30/11), cada um com o seu interruptor em `lib/velocidade3011.ts`
 
-Todos nascem em `'internal'` (só a lista exata da casa). A CEO faz um dry-run e vira para `'all'` os que não mudam qualidade (1, 2 e 6). O 4 e o 5 viram depois de 2 filmes reais da casa sem queda de nota.
+Todos nasceram em `'internal'` (só a lista exata da casa). **Virada 30/11 (CEO; o revisor deu PODE IR e as correções estão em 191d91f2a):** 1, 2 e 6 estão em `'all'`. 4 e 5 seguem em `'internal'` até 2 filmes reais da casa sem queda de nota. A CEO faz um dry-run e vira para `'all'` os que não mudam qualidade (1, 2 e 6). O 4 e o 5 viram depois de 2 filmes reais da casa sem queda de nota.
 
 | # | Interruptor | O que faz | Ganho esperado | Muda qualidade? |
 |---|---|---|---|---|

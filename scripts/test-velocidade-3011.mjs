@@ -3,7 +3,7 @@
 // grátis guarda o veredito e devolve "pending" (lib/free15GateServer: "read the stored terminal verdict on the NEXT poll"); a aba
 // cutuca de novo em 2,5 s, o cron só no minuto seguinte. E a folha de personagem só era pedida depois do pool de fotos-base.
 // Prova, sem rede e sem chave:
-//   1. régua pura (lib/velocidade3011): quando pedir a 2ª cutucada, interruptor 'internal' só da casa, a 2ª nunca vira 3ª,
+//   1. régua pura (lib/velocidade3011): quando pedir a 2ª cutucada, 'internal' só da casa e 'all' para todos (1, 2 e 6 em 'all', 4 e 5 só na casa — CEO 30/11), a 2ª nunca vira 3ª,
 //      erro da 1ª sobe como antes, erro da 2ª não derruba; a chave da folha muda com QUALQUER campo do pedido; o caderno entrega
 //      a promessa uma vez só e não deixa rejeição solta;
 //   2. linha do tempo do cron com uma rota de status FALSA que imita o portão do grátis (juiz nesta consulta → pending; a seguinte
@@ -34,7 +34,10 @@ async function provaPura(v) {
   // interruptor
   chk(v.velocidadeLigada('internal', DA_CASA) === true && v.velocidadeLigada('internal', ESTRANHO) === false && v.velocidadeLigada('internal', null) === false, "'internal' = só a lista exata da casa")
   chk(v.velocidadeLigada('off', DA_CASA) === false && v.velocidadeLigada('all', ESTRANHO) === true, "'off' desliga todos; 'all' liga todos")
-  chk(v.CUTUCADA_DUPLA_3011 === 'internal' && v.FOLHA_ADIANTADA_3011 === 'internal', 'os dois consertos nascem em internal')
+  // REANCORADO 30/11 (CEO: revisor PODE IR + correções 191d91f2a) — 1, 2 e 6 não mudam a imagem e viram 'all'; 4 e 5 seguem só na casa
+  chk(v.CUTUCADA_DUPLA_3011 === 'all' && v.CUTUCADA_CEDO_3011 === 'all' && v.NUDEZ_AO_LADO_3011 === 'all', "1, 2 e 6 em 'all' (CEO 30/11)")
+  chk([v.CUTUCADA_DUPLA_3011, v.CUTUCADA_CEDO_3011, v.NUDEZ_AO_LADO_3011].every((m) => v.velocidadeLigada(m, ESTRANHO) && v.velocidadeLigada(m, null)), '1, 2 e 6: o cliente (e a conta sem e-mail) também passa')
+  chk(v.FOLHA_ADIANTADA_3011 === 'internal' && v.FOTOS_COM_FOLHA_3011 === 'internal' && [v.FOLHA_ADIANTADA_3011, v.FOTOS_COM_FOLHA_3011].every((m) => v.velocidadeLigada(m, DA_CASA) && !v.velocidadeLigada(m, ESTRANHO)), '4 e 5 (mudam a imagem) seguem só na casa')
   // quando pedir a 2ª
   chk(v.pedeSegundaCutucada({ phase: 'processing', progress: 97, quality_review: true }) === true, 'juiz do grátis rodou agora (quality_review) → 2ª')
   chk(v.pedeSegundaCutucada({ phase: 'processing', progress: 98, safety_review: true }) === true, 'filtro de nudez estourou o corte (safety_review) → 2ª')
@@ -166,7 +169,7 @@ function provaFios(src) {
 }
 
 // ═══ (2) a cauda do cron: relógio falso; nunca passa de metade do maxDuration ═══
-async function provaCauda(v, f = fontes()) {
+async function provaCauda(v, f = fontes(), vCedoOff = null) {
   const r = []
   const chk = (c, n) => { checagens++; if (!c) r.push(n) }
   const relogio = (t0) => { let t = t0; return { agora: () => t, dormir: async (ms) => { t += ms }, andar: (ms) => { t += ms } } }
@@ -178,10 +181,15 @@ async function provaCauda(v, f = fontes()) {
   let res = await v.cutucadaCedo({ inicioDaRodada: 0, maxDurationCronS: 300, filmes: [{ renderId: 'r', userId: 'u', email: DA_CASA, montadoEm: 2_000 }], agora: rl.agora, dormir: rl.dormir, cutucar: async () => { inicios.push(rl.agora()); n++; rl.andar(n === 1 ? 20_000 : 10_000); return n === 1 ? REV : PRONTO } })
   chk(res.motivo === 'feito' && res.cutucadas === 2 && inicios[0] === 2_000 + v.CEDO_ESPERA_MS, `realista: espera 35 s depois do compose e cutuca duas vezes (${JSON.stringify(res)})`)
   chk(res.fimMs === 67_000, `realista: a rodada fecha em 67 s (${res.fimMs})`)
-  // conta de fora: nada
+  // conta de fora: com 'all' (CEO 30/11) ela também é cutucada; com o interruptor em 'off', nada
   rl = relogio(3_000); let tocou = 0
-  res = await v.cutucadaCedo({ inicioDaRodada: 0, maxDurationCronS: 300, filmes: [{ renderId: 'r', userId: 'u', email: ESTRANHO, montadoEm: 2_000 }], agora: rl.agora, dormir: async (ms) => { tocou++; await rl.dormir(ms) }, cutucar: async () => { tocou++; return PRONTO } })
-  chk(res.motivo === 'nenhum' && tocou === 0 && res.fimMs === 3_000, "'internal': conta de fora não espera nem cutuca")
+  res = await v.cutucadaCedo({ inicioDaRodada: 0, maxDurationCronS: 300, filmes: [{ renderId: 'r', userId: 'u', email: ESTRANHO, montadoEm: 2_000 }], agora: rl.agora, dormir: rl.dormir, cutucar: async () => { tocou++; return PRONTO } })
+  chk(res.motivo === 'feito' && tocou === 1, "'all': a conta de fora também é cutucada 35 s depois do compose")
+  if (vCedoOff) {
+    rl = relogio(3_000); tocou = 0
+    res = await vCedoOff.cutucadaCedo({ inicioDaRodada: 0, maxDurationCronS: 300, filmes: [{ renderId: 'r', userId: 'u', email: DA_CASA, montadoEm: 2_000 }], agora: rl.agora, dormir: async (ms) => { tocou++; await rl.dormir(ms) }, cutucar: async () => { tocou++; return PRONTO } })
+    chk(res.motivo === 'nenhum' && tocou === 0 && res.fimMs === 3_000, "CUTUCADA_CEDO_3011 em 'off': nem a casa espera ou é cutucada (o interruptor manda)")
+  }
   // rodada já longa: fica para a seguinte, sem dormir
   rl = relogio(95_000); tocou = 0
   res = await v.cutucadaCedo({ inicioDaRodada: 0, maxDurationCronS: 300, filmes: [{ renderId: 'r', userId: 'u', email: DA_CASA, montadoEm: 90_000 }], agora: rl.agora, dormir: async (ms) => { tocou++; await rl.dormir(ms) }, cutucar: async () => { tocou++; return PRONTO } })
@@ -377,10 +385,11 @@ const fontes = () => ({ ajuste: ler('lib/cinematic/personagemAjusteServer.ts'), 
 for (const f of await provaPura(v)) ok(false, f)
 for (const f of await provaLinhaDoTempo(v)) ok(false, f)
 for (const f of provaFios(fontes())) ok(false, f)
-for (const f of await provaCauda(v)) ok(false, f)
+const vCedoOff = await importarCopia(VEL, (s) => s.replace("export const CUTUCADA_CEDO_3011: ModoVelocidade3011 = 'all'", "export const CUTUCADA_CEDO_3011: ModoVelocidade3011 = 'off'"))
+for (const f of await provaCauda(v, fontes(), vCedoOff)) ok(false, f)
 for (const f of await provaVagas(v)) ok(false, f)
 for (const f of await provaNudezAoLado(vn)) ok(false, f)
-const vDuplaOff = await importarCopia(VEL, (s) => s.replace("export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'internal'", "export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'off'"))
+const vDuplaOff = await importarCopia(VEL, (s) => s.replace("export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'all'", "export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'off'"))
 for (const f of await provaRevisor(v, vn, fontes(), vDuplaOff)) ok(false, f)
 const checagensDoRamo = checagens
 
@@ -389,7 +398,7 @@ const mutantes = [
   ['pior caso da cutucada de 30 s', async () => provaCauda(await importarCopia(VEL, (s) => s.replace('export const CUTUCADA_PIOR_MS = 60_000', 'export const CUTUCADA_PIOR_MS = 30_000')))],
   ['2ª cutucada da cauda sem olhar o teto', async () => provaCauda(await importarCopia(VEL, (s) => s.replace('() => velocidadeLigada(CUTUCADA_DUPLA_3011, f.email) && cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS)).catch(() => null)', '() => velocidadeLigada(CUTUCADA_DUPLA_3011, f.email)).catch(() => null)')))],
   ['cauda não espera os 35 s', async () => provaCauda(await importarCopia(VEL, (s) => s.replace('export const CEDO_ESPERA_MS = 35_000', 'export const CEDO_ESPERA_MS = 0')))],
-  ['cauda para qualquer conta', async () => provaCauda(await importarCopia(VEL, (s) => s.replace('const filmes = a.filmes.filter((f) => velocidadeLigada(CUTUCADA_CEDO_3011, f.email))', 'const filmes = a.filmes.slice()')))],
+  ['cauda ignora o interruptor dela', async () => { const solto = (s) => s.replace('const filmes = a.filmes.filter((f) => velocidadeLigada(CUTUCADA_CEDO_3011, f.email))', 'const filmes = a.filmes.slice()'); return provaCauda(await importarCopia(VEL, solto), fontes(), await importarCopia(VEL, (s) => solto(s).replace("export const CUTUCADA_CEDO_3011: ModoVelocidade3011 = 'all'", "export const CUTUCADA_CEDO_3011: ModoVelocidade3011 = 'off'"))) }],
   ['cauda segurando a trava', async () => provaCauda(v, { ...fontes(), cron: mudar(fontes().cron, (t) => t.replace('    await vez.liberar() // KINEO-FILME-RAPIDO-1710\n  } // KINEO-FILME-RAPIDO-1710\n', '  } // KINEO-FILME-RAPIDO-1710\n').replace('  return resposta3011 // KINEO-VELOCIDADE-3011', '  await vez.liberar()\n  return resposta3011 // KINEO-VELOCIDADE-3011')) })],
   ['vagas extras ignoram o limite', async () => provaVagas(await importarCopia(VEL, (s) => s.replace('segue: (vaga) => vaga < VAGAS_DE_SEMPRE || !limite,', 'segue: () => true,')))],
   ['ligada com 4 vagas', async () => provaVagas(await importarCopia(VEL, (s) => s.replace('largura: ligada ? VAGAS_CHEIAS : VAGAS_DE_SEMPRE,', 'largura: VAGAS_DE_SEMPRE,')))],
@@ -403,7 +412,7 @@ const mutantes = [
   ['rodada sem o relógio da trava', async () => provaRevisor(v, vn, { ...fontes(), cron: mudar(fontes().cron, (t) => t.replace('resposta3011 = await rodadaDoResgate(req, montadosAgora3011, inicioDaRodada3011)', 'resposta3011 = await rodadaDoResgate(req, montadosAgora3011)')) })],
   ['comPrazo nunca corta', async () => provaRevisor(await importarCopia(VEL, (s) => s.replace('try { return await Promise.race([p, estouro]) }', 'try { return await p }')), vn)],
   ['cauda sem prazo', async () => provaRevisor(await importarCopia(VEL, (s) => s.replace('return (a.comPrazo ?? comPrazo)(a.cutucar(f), CUTUCADA_PIOR_MS, null)', 'return a.cutucar(f)')), vn)],
-  ['cauda ignora o interruptor da dupla', async () => { const solto = (s) => s.replace('() => velocidadeLigada(CUTUCADA_DUPLA_3011, f.email) && cabeCutucada(', '() => cabeCutucada('); return provaRevisor(await importarCopia(VEL, solto), vn, fontes(), await importarCopia(VEL, (s) => solto(s).replace("export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'internal'", "export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'off'"))) }],
+  ['cauda ignora o interruptor da dupla', async () => { const solto = (s) => s.replace('() => velocidadeLigada(CUTUCADA_DUPLA_3011, f.email) && cabeCutucada(', '() => cabeCutucada('); return provaRevisor(await importarCopia(VEL, solto), vn, fontes(), await importarCopia(VEL, (s) => solto(s).replace("export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'all'", "export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'off'"))) }],
   ['nudezJaTentada: banco fora = confere às cegas', async () => provaRevisor(v, await importarCopia('lib/safety/videoNudity.ts', (s) => s.replace('    if (error) return true\n    return (data ?? []).length > 0\n  } catch {\n    return true', '    if (error) return false\n    return (data ?? []).length > 0\n  } catch {\n    return false')))],
   ['nudezJaTentada esquece a espera', async () => provaRevisor(v, await importarCopia('lib/safety/videoNudity.ts', (s) => s.replace(".in('id', [idVeredito, idEspera])", ".in('id', [idVeredito])")))],
   ['ao lado sem conferir se já tentou', async () => provaRevisor(v, vn, { ...fontes(), status: mudar(fontes().status, (t) => t.replace("(await nudezJaTentada(cinematicAdmin, 'film', renderId, nudezUrlAoLado)) ? null", "false ? null")) })],
@@ -417,7 +426,11 @@ const mutantes = [
   ['chave sem a semente', async () => provaPura(await importarCopia(VEL, (s) => s.replace('return JSON.stringify([VELOCIDADE_3011_VERSAO, pedido ?? null])', 'return JSON.stringify([VELOCIDADE_3011_VERSAO, (pedido as { scenePrompt?: unknown } | null)?.scenePrompt ?? null])')))],
   ['caderno entrega duas vezes', async () => provaPura(await importarCopia(VEL, (s) => s.replace('if (p) m.delete(chave); return p', 'return p')))],
   ['rejeição solta no caderno', async () => provaPura(await importarCopia(VEL, (s) => s.replace('p.catch(() => undefined) /* sem rejeição solta: quem tomar recebe a mesma falha de sempre */; ', '')))],
-  ['cutucada dupla ligada para todos', async () => provaPura(await importarCopia(VEL, (s) => s.replace("export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'internal'", "export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'all'")))],
+  ['cutucada dupla volta a só a casa', async () => provaPura(await importarCopia(VEL, (s) => s.replace("export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'all'", "export const CUTUCADA_DUPLA_3011: ModoVelocidade3011 = 'internal'")))],
+  ['cutucada cedo volta a só a casa', async () => provaPura(await importarCopia(VEL, (s) => s.replace("export const CUTUCADA_CEDO_3011: ModoVelocidade3011 = 'all'", "export const CUTUCADA_CEDO_3011: ModoVelocidade3011 = 'internal'")))],
+  ['nudez ao lado volta a só a casa', async () => provaPura(await importarCopia(VEL, (s) => s.replace("export const NUDEZ_AO_LADO_3011: ModoVelocidade3011 = 'all'", "export const NUDEZ_AO_LADO_3011: ModoVelocidade3011 = 'internal'")))],
+  ['folha adiantada vira para todos', async () => provaPura(await importarCopia(VEL, (s) => s.replace("export const FOLHA_ADIANTADA_3011: ModoVelocidade3011 = 'internal'", "export const FOLHA_ADIANTADA_3011: ModoVelocidade3011 = 'all'")))],
+  ['8 vagas viram para todos', async () => provaPura(await importarCopia(VEL, (s) => s.replace("export const FOTOS_COM_FOLHA_3011: ModoVelocidade3011 = 'internal'", "export const FOTOS_COM_FOLHA_3011: ModoVelocidade3011 = 'all'")))],
   ['Fase 3 sem a cutucada dupla', async () => provaFios({ ...fontes(), cron: mudar(fontes().cron, (t) => t.replace(/(\/\/ KINEO-VELOCIDADE-3011 — a 2ª cutucada na hora, como na Fase 2[^\n]*\n)        await cutucarComSegunda\(async \(\) => corpoDaCutucada\(await composeStatusGet\(/, '$1        await (async (f) => f())(async () => corpoDaCutucada(await composeStatusGet(')) })],
   ['religamento também cutuca em dobro', async () => provaFios({ ...fontes(), cron: mudar(fontes().cron, (t) => t.replace('        await composeStatusGet(statusReq, { params: { renderId } })\n        const { data: reborn }', '        await cutucarComSegunda(async () => corpoDaCutucada(await composeStatusGet(statusReq, { params: { renderId } })), () => true)\n        const { data: reborn }')) })],
   ['folha adiantada sem o !qualidadeHerdada', async () => provaFios({ ...fontes(), rota: mudar(fontes().rota, (t) => t.replace('qualidadeFilme.gerarFolha && !estrelaAtiva && !qualidadeHerdada) {', 'qualidadeFilme.gerarFolha && !estrelaAtiva) {')) })],
