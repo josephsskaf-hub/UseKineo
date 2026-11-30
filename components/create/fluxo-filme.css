@@ -89,6 +89,18 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 .fluxo-filme[data-um-quadro] .done-result{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important}
 .fluxo-filme[data-um-quadro] .done-result-preview{order:0;min-height:0!important;padding:0!important;border:0!important;background:transparent!important}
 .fluxo-filme[data-um-quadro] .done-result-preview .gv-done-frame{width:min(100%,340px,max(200px,calc((100svh - 440px) * .5625)))!important;margin:0 auto!important}
+/* [CEO 30/11, depois do Gemini] no computador o player fica em ~400 px de altura: player, downloads e a oferta inteira cabem sem rolar */
+@media (min-width:641px){.fluxo-filme[data-um-quadro] .done-result-preview .gv-done-frame{width:min(100%,225px)!important}}
+/* quem não paga: a oferta paga é o botão principal (cheio, largura total) e o "Download MP4" vem logo abaixo, em contorno; quem assina não muda */
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga]:has(.done-ready-offer){display:flex;flex-direction:column;align-items:stretch}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga]:has(.done-ready-offer) > *{order:5}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga]:has(.done-ready-offer) > h2{order:1}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga]:has(.done-ready-offer) > p{order:2}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer{order:3;margin-top:10px}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga]:has(.done-ready-offer) .done-download-primary{order:4;margin-top:8px!important;background:transparent!important;color:var(--rc-text)!important;border:1px solid var(--rc-line)!important}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer > *{flex-direction:column!important;align-items:stretch!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer a:not(:first-of-type){width:auto!important;min-height:0!important;margin-top:6px!important;padding:0!important;background:none!important;color:var(--rc-muted)!important;font-size:12px!important;font-weight:600!important;text-decoration:underline;text-align:center}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer a:first-of-type{width:100%!important;min-height:48px!important;justify-content:center;background:var(--rc-primary)!important;color:var(--rc-on-primary,#fff)!important;border:0!important;border-radius:14px!important;font-size:15px!important;font-weight:800!important}
 .fluxo-filme[data-um-quadro] .done-result-preview .gv-done-frame[data-kineo-frame-ratio="landscape"]{width:100%!important}
 .fluxo-filme[data-um-quadro] .done-result-heading{order:1;margin:0!important;text-align:center}
 .fluxo-filme[data-um-quadro] .done-result-heading .done-download-primary{width:100%;min-height:48px;font-size:15px}

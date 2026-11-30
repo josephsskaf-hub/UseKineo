@@ -16798,7 +16798,7 @@ export default function GenerateClient({
           {/* KINEO-UM-QUADRO-3011 [dono 30/11: "daí a pessoa vira e fala change my idea, looks right, create my film"] — os dois botões e a
               garantia numa barra que gruda no pé da tela: com 10 cenas no celular eles continuam à vista sem rolar */}
           <div className="flex gap-3 flex-wrap ff-botoes">
-          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? '' : undefined}>✓ {linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, copy: planoCopy(capacityLocale) })}</p>}
+          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? '' : undefined}>✓ {linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, paga: isPaidAccount, saldo: credits, copy: planoCopy(capacityLocale) })}</p>}
             <button
               type="button"
               // KINEO-TSC-2026-07-26 — passar openOutOfCreditsModal direto no
@@ -17979,7 +17979,7 @@ export default function GenerateClient({
               className="gv-card done-result rounded-2xl px-5 sm:px-8 py-8 sm:py-10 mb-6 flex flex-col items-center"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
             >
-              <div className="done-result-heading">
+              <div className="done-result-heading" data-ff-quem={isPaidAccount ? 'paga' : 'nao-paga'}>
                 {/* Dia 7 (13/08) — cerimonia: check que se desenha + a moldura
                     abaixo entra em pop com um pulso de glow azul, 1x so. */}
                 <svg className="done-result-check" width="34" height="34" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ display: 'block', margin: '0 auto 10px' }}>

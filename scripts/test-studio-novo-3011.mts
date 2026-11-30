@@ -44,6 +44,7 @@ type Fontes = Record<keyof typeof ARQ, string>
 type Puros = { capa: typeof capaNitida; linha: typeof linhaDaCobranca; rotas: readonly string[]; usa: (p: string) => boolean; aba: (p: string) => string | null; sup: (p: string) => string; rota: typeof rotaDoFilmeNovo; aceita: typeof filmParamsSupported; cab: typeof cabecalhoDaEtapa; regua: typeof reguaDoFilme; frase: typeof fraseDoEstado; bf: typeof bf2026BannerHidden }
 const PUROS: Puros = { capa: capaNitida, linha: linhaDaCobranca, rotas: MOLDURA_TOPO_ROTAS, usa: usaMolduraNova, aba: abaDaMoldura, sup: superficieDaMoldura, rota: rotaDoFilmeNovo, aceita: filmParamsSupported, cab: cabecalhoDaEtapa, regua: reguaDoFilme, frase: fraseDoEstado, bf: bf2026BannerHidden }
 
+const palcoG = (f: Fontes) => f.premiere.slice(f.premiere.indexOf("if (props.layout === 'palco') {"), f.premiere.indexOf('  return (\n    <section className={s.stage}'))
 function regras(f: Fontes, p: Puros): string[] {
   const e: string[] = []
   const ok = (c: unknown, m: string) => { if (!c) e.push(m) }
@@ -72,7 +73,7 @@ function regras(f: Fontes, p: Puros): string[] {
   // E — etapas
   const rev = p.cab({ pronto: false, falhou: false, ideia: false, revisao: true, cenas: false, detalhes: false })
   ok(rev.titulo === 'Review your script' && rev.semCobranca === null && /Nothing is made until you confirm/.test(rev.sub) && !/render/i.test(rev.titulo + rev.rotulo), 'E: a revisão se chama revisão e diz que nada é feito antes de confirmar')
-  const linha = f.gc.includes('{showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? \'\' : undefined}>✓ {linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, copy: planoCopy(capacityLocale) })}</p>}')
+  const linha = f.gc.includes('{showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? \'\' : undefined}>✓ {linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, paga: isPaidAccount, saldo: credits, copy: planoCopy(capacityLocale) })}</p>}')
   ok(linha && f.gc.indexOf('data-fluxo-filme-sem-cobranca') < f.gc.indexOf('data-fluxo-filme-criar=""'), 'E: a linha da cobrança fica junto dos dois botões da revisão')
   const en = planoCopy('en')
   ok(p.linha({ gratis: true, creditos: 35, copy: en }) === 'Your first 15-second film is free — no card' && p.linha({ gratis: false, creditos: 35, copy: en }) === 'This film uses 35 credits · nothing is charged until you confirm' && p.linha({ gratis: false, creditos: 0, copy: en }) === 'nothing is charged until you confirm' && !/\$|US\$|R\$/.test(p.linha({ gratis: false, creditos: 9, copy: en })), 'P: revisão — o grátis só quando é o grátis; fora dele, o custo em créditos (sem dinheiro)')
@@ -112,6 +113,12 @@ function regras(f: Fontes, p: Puros): string[] {
   const palco3 = f.premiere.slice(f.premiere.indexOf("if (props.layout === 'palco') {"), f.premiere.indexOf('  return (\n    <section className={s.stage}'))
   ok(!palco3.includes('{perguntas}') && !palco3.includes('EsperaPerguntas0511') && f.premiere.includes('{perguntas}'), 'P: "What best describes you?" saiu da espera do Filme (fica nas outras e no componente)')
   ok(f.gc.includes('desfocarPrevia /*') && palco3.includes('props.desfocarPrevia ? s.palcoDesfocado') && palco3.includes('Clear picture after the safety check'), 'P: prévia desfocada até o filtro de nudez (que confere o filme montado)')
+  // G — depois do Gemini (CEO 30/11): revisão sem "charged" para quem não paga; barra = cenas prontas; pronto de quem não paga com a oferta como principal
+  const semPlano = p.linha({ gratis: false, creditos: 9, paga: false, saldo: 35, copy: en })
+  ok(semPlano === 'Uses 9 of your 35 credits' && !/charged/i.test(semPlano) && p.linha({ gratis: false, creditos: 35, paga: true, saldo: 480, copy: en }) === 'This film uses 35 credits · nothing is charged until you confirm' && p.linha({ gratis: false, creditos: 1, paga: false, saldo: null, copy: en }) === 'Uses 1 credit', 'G: quem não paga lê "Uses N of your M credits" (sem "charged"); quem paga segue com "nothing is charged until you confirm"')
+  ok(f.gc.includes('creditos: selectedCost, paga: isPaidAccount, saldo: credits,'), 'G: a linha da revisão usa o custo do botão e o saldo da conta')
+  ok(palcoG(f).includes('const pctPalco = total > 0 ? Math.round((ready / total) * 100) : pct') && palcoG(f).includes('aria-valuenow={pctPalco}') && palcoG(f).includes('width: `${pctPalco}%`'), 'G: no palco a barra acompanha as cenas prontas (6 de 10 = 60%)')
+  ok(f.gc.includes("<div className=\"done-result-heading\" data-ff-quem={isPaidAccount ? 'paga' : 'nao-paga'}>") && /\.done-result-heading\[data-ff-quem=nao-paga\]:has\(\.done-ready-offer\) \.done-download-primary\{order:4;[^}]*background:transparent/.test(f.css) && /\.done-result-heading\[data-ff-quem=nao-paga\] \.done-ready-offer a:first-of-type\{width:100%!important[^}]*background:var\(--rc-primary\)/.test(f.css) && /@media \(min-width:641px\)\{[^}]*\.gv-done-frame\{width:min\(100%,225px\)/.test(f.css), 'G: pronto de quem não paga — a oferta é o botão cheio e o Download vem logo abaixo, em contorno; player de ~400 px no computador')
   // C — a capa conferida (CEO 30/11: "borrado mata isso"): capa limpa = nítida; barrada, sem leitura ou sem chave = desfocada
   ok(p.capa(true, { sexual: 0.001, flagged: false }) && !p.capa(true, { sexual: 0.7, flagged: true }) && !p.capa(true, { sexual: 0.5, flagged: false }) && !p.capa(true, { sexual: 0.1, flagged: true }) && !p.capa(true, { sexual: null, flagged: null }) && !p.capa(false, { sexual: 0.001, flagged: false }) && !p.capa(true, null), 'C: capa limpa = nítida; barrada (≥ 0,5 ou marcada), sem leitura ou sem chave = desfocada')
   ok(capasParaConferir(['https://abc.supabase.co/storage/v1/object/public/x.jpg', 'http://abc.supabase.co/a.jpg', 'https://evil.example/a.jpg', 'javascript:1', 7]).length === 1 && capasParaConferir(Array.from({ length: 40 }, (_, i) => `https://v3.fal.media/files/${i}.png`)).length === 16, 'C: só https dos hosts das capas da casa, no máximo 16 por chamada')
@@ -159,6 +166,9 @@ const mutantes: [string, () => string[]][] = [
   ['a frase de créditos volta', () => regras(troca('gc', '{credits !== null && !umQuadro && (', '{credits !== null && ('), PUROS)],
   ['a pergunta volta na espera', () => regras(troca('premiere', "          {/* KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — \"What best describes you?\" saiu", "          {perguntas}{/* KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — \"What best describes you?\" saiu"), PUROS)],
   ['a prévia volta nítida', () => regras(troca('gc', 'desfocarPrevia /*', '/*'), PUROS)],
+  ['quem não paga volta a ler "charged"', () => regras(fontes, { ...PUROS, linha: (s) => PUROS.linha({ ...s, paga: true }) })],
+  ['a barra volta ao tempo estimado', () => regras(troca('premiere', 'aria-valuenow={pctPalco}', 'aria-valuenow={pct}'), PUROS)],
+  ['quem não paga volta a ter o Download como principal', () => regras(troca('css', '.done-download-primary{order:4;margin-top:8px!important;background:transparent!important', '.done-download-primary{order:4;margin-top:8px!important'), PUROS)],
   ['capa sem leitura fica nítida', () => regras(fontes, { ...PUROS, capa: (k, l) => PUROS.capa(k, l) || (k && l?.sexual === null) })],
   ['capa nítida sem chave', () => regras(fontes, { ...PUROS, capa: (k, l) => PUROS.capa(true, l) })],
   ['a rota deixa de exigir login', () => regras(troca('rotaCapas', "status: 401", "status: 200"), PUROS)],

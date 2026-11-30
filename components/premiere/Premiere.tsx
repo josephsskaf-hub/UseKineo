@@ -184,6 +184,8 @@ export function PremiereStage(props: {
     const ultimaPronta = [...items].reverse().find((i) => i.status === 'ready')
     const grande = items.find((i) => i.key === escolhida) ?? ultimaPronta ?? items.find((i) => i.status === 'working') ?? items[0]
     const ratio = { ['--premiere-ratio' as string]: props.ratio ?? '9 / 16' }
+    // [CEO 30/11, depois do Gemini] a barra acompanha o número real: "6 of 10 ready" = 60%
+    const pctPalco = total > 0 ? Math.round((ready / total) * 100) : pct
     // KINEO-CAPA-CONFERIDA-3011 — com a prévia protegida, a cena aparece pela CAPA conferida (nítida); o clipe, que não foi conferido, não aparece
     const limpa = (it: PremiereItem) => Boolean(props.desfocarPrevia && it.posterLimpo && it.posterUrl)
     const vista = (it: PremiereItem): PremiereItem => (limpa(it) ? { ...it, kind: 'image', url: it.status === 'ready' ? it.posterUrl : null } : it)
@@ -193,9 +195,9 @@ export function PremiereStage(props: {
           <p className={s.palcoFrase} data-premiere-status="">{props.status ?? props.now?.text ?? ''}</p>
           {total > 1 && <span className={`${s.count} ${ready === total ? s.countReady : ''}`}>{ready} of {total} ready</span>}
         </div>
-        {pct != null && (
-          <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-            <div className={s.barFill} style={{ width: `${pct}%` }} />
+        {pctPalco != null && (
+          <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pctPalco} data-premiere-pct={pctPalco}>
+            <div className={s.barFill} style={{ width: `${pctPalco}%` }} />
           </div>
         )}
         {props.afterTitle}
