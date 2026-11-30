@@ -25,7 +25,7 @@ const ARQUIVOS = {
   rodape: 'components/Footer.tsx', studioAvancado: 'app/(dashboard)/studio/StudioClient.tsx', posCompra: 'app/checkout/success/page.tsx',
   dfy: 'components/DfyOfferCard.tsx', library: 'app/(dashboard)/library/LibraryClient.tsx', conector: 'app/claude-connector/ShowcaseGrid.tsx',
   exemplos: 'app/examples/BusinessAdExamples.tsx', grade: 'components/home/HomeMosaic.tsx', celular: 'components/MobileNav.tsx', studio: 'components/studio/StudioSimples.tsx',
-  watch: 'components/home/WatchVisitorHome.tsx',
+  watch: 'components/home/WatchVisitorHome.tsx', conectorPagina: 'app/claude-connector/page.tsx', precos: 'components/pricing/PricingBusinessBlock.tsx',
 } as const
 type Chave = keyof typeof ARQUIVOS
 const ROTAS = ['app/create/[tab]/page.tsx', 'app/ads/page.tsx', 'app/(dashboard)/ads/new/page.tsx', 'app/(dashboard)/ads/v2/page.tsx', 'app/ads/for/[segment]/page.tsx']
@@ -65,6 +65,8 @@ function regras(f: Record<Chave, string>, ads: boolean, link: (h: string) => boo
   if (!/\{ADS_VISIVEL && <Link className=\{styles\.action\}/.test(f.exemplos) || !/<h2 id="business-ads-examples-heading">Business ads<\/h2>/.test(f.exemplos)) e.push('T: /examples: botão sem o interruptor ou texto citável apagado')
   if (!/if \(clipeNovoAnuncio\(c\)\) return ADS_VISIVEL/.test(f.grade) || !/\.filter\(tileVisivel\)/.test(f.grade)) e.push('T: grade da home sem o filtro do exemplo de anúncio')
   if (!/\]\.filter\(item => linkVisivel\(item\.href\)\)/.test(f.celular) || !/\]\.filter\(\(p\) => linkVisivel\(p\.href\)\)/.test(f.studio) || !/\]\.filter\(p=>linkVisivel\(p\.href\)\)/.test(f.watch)) e.push('T: celular, porta do Studio ou home do visitante sem o filtro')
+  if (!f.conectorPagina.includes('{linkVisivel(pr.learnMore) && <Link href={pr.learnMore}')) e.push('T: "Learn more" do conector sem o filtro')
+  if (!f.precos.includes('{linkVisivel(UGC_PILLAR_PATH) && <a href={UGC_PILLAR_PATH} data-kineo="pricing-ugc-link"')) e.push('T: link UGC do bloco Business do /pricing sem o filtro')
   for (const r of ROTAS) if (!rotas.includes(r)) e.push(`T: rota ${r} sumiu (URL precisa seguir respondendo)`)
   return e
 }
@@ -100,6 +102,8 @@ const mutantes: [string, () => string[]][] = [
   ['Product ads volta às páginas claras', () => rodar(troca('topoSeo', /\{ADS_VISIVEL && <Link href=\{publicCreateCtaHref\('\/ads\/new'/, "{<Link href={publicCreateCtaHref('/ads/new'"))],
   ['UGC Ads volta ao menu', () => rodar(troca('ugcMenu', 'if (!ADS_VISIVEL) return null', ''))],
   ['cards de anúncio voltam', () => rodar(troca('cards', "ADS_VISIVEL || (c.card !== 'product_ads'", "true || (c.card !== 'product_ads'"))],
+  ['Learn more do conector sem filtro', () => rodar(troca('conectorPagina', '{linkVisivel(pr.learnMore) && <Link', '{<Link'))],
+  ['link UGC do /pricing sem filtro', () => rodar(troca('precos', '{linkVisivel(UGC_PILLAR_PATH) && <a', '{<a'))],
   ['rodapé com o Ads fixo', () => rodar(troca('rodape', "...(ADS_VISIVEL ? [{ href: '/ads'", "...(true ? [{ href: '/ads'"))],
   ['Library esconde os anúncios de quem tem', () => rodar(troca('library', "ADS_VISIVEL || t.count > 0)", 'ADS_VISIVEL)'))],
   ['exemplo de anúncio volta à grade', () => rodar(troca('grade', 'if (clipeNovoAnuncio(c)) return ADS_VISIVEL', 'if (clipeNovoAnuncio(c)) return true'))],

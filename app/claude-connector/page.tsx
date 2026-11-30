@@ -45,6 +45,7 @@ import StudioSection from './StudioSection' // KINEO-MCP-STUDIO-2010
 import ShowcaseGrid from './ShowcaseGrid' // KINEO-MCP-STUDIO-AJUSTE-2010
 import { ClientGlyph, type ClientKey } from './ClientGlyphs'
 import { MCP_PALETTE as C, MONO } from './palette'
+import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011
 
 export const dynamic = 'force-static'
 
@@ -259,7 +260,7 @@ export default function ClaudeConnectorPage() {
                     <TryInLink claudeHref={claudePromptHref(pr.prompt)} chatgptHref={chatgptPromptHref(pr.prompt)} preset={pr.id} title={pr.prompt} style={{ background: C.accent, color: C.onAccent, borderRadius: 999, padding: '9px 16px', fontSize: '0.92rem', fontWeight: 800, textDecoration: 'none' }}>
                       Try in Claude ↗
                     </TryInLink>{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
-                    <Link href={pr.learnMore} style={{ ...link, fontSize: '0.9rem', fontWeight: 700 }}>Learn more</Link>
+                    {linkVisivel(pr.learnMore) && <Link href={pr.learnMore} style={{ ...link, fontSize: '0.9rem', fontWeight: 700 }}>Learn more</Link>}{/* KINEO-ESCONDE-ADS-3011 — o "Learn more" que leva ao Ads sai; o pedido pronto ao Claude fica */}
                   </div>
                 </div>
               </div>
