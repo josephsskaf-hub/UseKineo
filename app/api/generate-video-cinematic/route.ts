@@ -73,6 +73,7 @@ import { sistemaPorSecao, notaDoEspaco, secoesQueNaoCabem } from '@/lib/kling4Pl
 import { promptMostraOSujeito, comSujeitoNaCena, sujeitoDoFilme, sujeitoExigidoNoUltimo } from '@/lib/cinematic/sujeitoObrigatorio' // [ensaio A2 19/11] o sujeito do pedido no último plano do A2 · [2º ensaio] só o sujeito do FILME (1ª ou última fala o cita)
 import { FICHA_REPROVADA_NO_HOJE_2011, fichaReprovada } from '@/lib/cinematic/fichaReprovada1911' // KINEO-FICHA-REPROVADA-NO-HOJE-2011
 import { fichaReprovadaLigada, FICHA_REPROVADA_1911, fichaQueVaiAoMotor, FICHA_REPROVADA_EVENTO, referenciaSemFicha, limiteDaImagem } from '@/lib/cinematic/fichaReprovada1911' // KINEO-FICHA-REPROVADA-1911 — ficha reprovada pelo juiz não vai ao motor
+import { vozQueCabe, vozQueCabeLigada, VOZ_QUE_CABE_3011 } from '@/lib/vozQueCabe3011' // KINEO-VOZ-QUE-CABE-3011
 import { acaoAteOFimLigada, ACAO_ATE_O_FIM_3011, planosComAcaoAteOFim } from '@/lib/acaoAteOFim3011' // KINEO-ACAO-ATE-O-FIM-3011
 import { linguaDaNarracao, linguaPelaEscritaLigada, LINGUA_PELA_ESCRITA_3011 } from '@/lib/linguaPelaEscrita3011' // KINEO-LINGUA-PELA-ESCRITA-3011
 import { fichaSoOndeCita, fichaSoOndeCitaLigada, FICHA_SO_ONDE_CITA_3011, FICHA_SO_ONDE_CITA_EVENTO, elencoDepoisDoPasse, type RelatoFichaSoOndeCita } from '@/lib/cinematic/fichaSoOndeCita3011' // KINEO-FICHA-SO-ONDE-CITA-3011
@@ -2110,7 +2111,11 @@ async function manipularPost(req: NextRequest) {
     // Antes: persona escolhida sobre o pedido inteiro (pistas [Pexels] inclusas) — 36 palavras de ciência/IA eram
     // recusadas medidas a 2,65 pal/s enquanto a montagem sem `vertical` falava a 2,5. Todo outro pedido: null, nada muda.
     // (null fora do 15 s do Seedance 1.5 — Kling/Veo/Sora/hollywood a 15 s já foram recusados acima por checarDuracao; fail-open como a persona)
-    const vozCurta = (() => { try { return vozDoFilmeCurto({ engine: body.engine, seconds: duration, narration: parsedScript.narration || prompt, vertical: typeof body.vertical === 'string' ? body.vertical : null, language: narrationLanguage.language }) } catch { return null } })()
+    const vozCurtaBase3011 = (() => { try { return vozDoFilmeCurto({ engine: body.engine, seconds: duration, narration: parsedScript.narration || prompt, vertical: typeof body.vertical === 'string' ? body.vertical : null, language: narrationLanguage.language }) } catch { return null } })()
+    // KINEO-VOZ-QUE-CABE-3011 [CEO 30/11, opção A] — a voz curta desacelera só quando ficaria abaixo de 95% do alvo, até 0,85 (só a casa exata, com o pedido explícito)
+    const vozCurta = vozCurtaBase3011 && vozQueCabeLigada(VOZ_QUE_CABE_3011, isDryRunAccount(user.email)) && (body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true)
+      ? vozQueCabe(vozCurtaBase3011, (v) => { const ps = ritmoDaVozNoIdioma(speechRateFor({ family: 'classic', speed: parsedScript.speed, language: narrationLanguage.language, voice: vozCurtaBase3011.voice, personaSpeed: v }).wordsPerSecond, narrationLanguage.language); return ps > 0 ? narrationWordCount(parsedScript.narration || prompt, narrationLanguage.language) / ps : 0 }, duration)
+      : vozCurtaBase3011 // KINEO-VOZ-QUE-CABE-3011
     const classicPersona = hollywoodPath ? null : (() => {
       if (vozCurta) return vozCurta
       try { return selectPersonaForScript(prompt, typeof body.vertical === 'string' && body.vertical.trim() ? body.vertical.trim().toLowerCase() : undefined, 'cinematic', narrationLanguage.language) } catch { return null }
