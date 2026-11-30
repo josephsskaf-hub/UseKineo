@@ -1,4 +1,16 @@
--- PROPOSTA para revisão; não aplicada. Copiar ao diretório de migrations só após aprovação.
+-- Lembrete único de checkout (24 h) · livro de envio e funções da fila.
+-- NÃO APLICADA. Migration pede revisão da CEO Codex (CLAUDE.md). Este repositório não
+-- aplica migrations sozinho: a CEO aplica pelo apply_migration do Supabase, uma vez.
+-- Revisada em 30/11 (codex/lembrete-checkout-3011) a partir da proposta de 26/11:
+--  · fila e snapshot deixam de exigir profiles.stripe_customer_id. O gatilho
+--    enforce_profile_client_guard desfaz a gravação feita pela rota de checkout com o
+--    cliente do usuário; em 30/11, 0 de 299 contas grátis com checkout tinham o campo,
+--    então a versão de 26/11 não alcançaria ninguém. O Customer vem da sessão Stripe
+--    (lib/lifecycle/checkoutReminder2611Server.ts); um Customer no perfil, se houver,
+--    precisa ser o mesmo da sessão.
+--  · o livro de envio perde DELETE e TRUNCATE para a service_role: o limite vitalício
+--    por conta e por caixa não pode ser apagado pela aplicação.
+-- O marco de transição NÃO faz parte desta migration (docs/semana-2/LIGAR-LEMBRETE-CHECKOUT-3011.md).
 -- Nenhuma caixa em texto ou identificador de sessão fica persistido no livro de envio.
 begin;
 
@@ -11,6 +23,7 @@ create table public.checkout_reminder_2611 (
 );
 alter table public.checkout_reminder_2611 enable row level security;
 revoke all on public.checkout_reminder_2611 from public, anon, authenticated;
+revoke delete, truncate on public.checkout_reminder_2611 from service_role;
 grant select, insert, update on public.checkout_reminder_2611 to service_role;
 
 create function public.checkout_reminder_claim_2611(p_user uuid,p_hash text,p_token uuid)
@@ -56,7 +69,6 @@ as $$
     and p.email_opted_out is false and p.email_opted_out_at is null
     and u.email_confirmed_at is not null and lower(btrim(u.email))=lower(btrim(p.email))
     and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now())
-    and nullif(btrim(p.stripe_customer_id),'') is not null
     and p.abandon_emailed is false
     and started.path='/api/stripe/checkout'
     and p_session like 'cs\_live\_%'
@@ -141,7 +153,7 @@ as $$
     join public.profiles p on p.id=e.user_id
     where e.name='checkout_started' and p.has_paid is false and p.is_pro is false
       and p.plan='free' and p.email_opted_out is false and p.email_opted_out_at is null
-      and p.abandon_emailed is false and p.stripe_customer_id is not null
+      and p.abandon_emailed is false
     order by e.user_id,e.created_at desc,e.id desc
   )
   select l.user_id,l.metadata->>'stripe_session_id'
@@ -173,11 +185,4 @@ grant execute on function public.checkout_reminder_snapshot_2611(uuid,text) to s
 
 commit;
 
--- ATIVAÇÃO SEPARADA, depois de publicar todas as guardas com OFF e antes de ligar.
--- Não faz parte do DDL acima. Após a conferência da CEO, o operador adiciona:
--- insert into public.events(id,name,path,user_id,metadata)
--- values ('9c8b61b5-e258-4603-bc9b-c86c80f32611','checkout_reminder_cutover_2611',
---   '/internal/checkout-reminder-cutover-2611',null,'{}'::jsonb)
--- on conflict (id) do nothing;
--- Conferir os cinco campos da linha e drenar execuções legadas antes de ligar.
--- Para rollback após a transição: manter o marcador e deixar a chave OFF.
+-- Ativação (marco em public.events) e rollback: docs/semana-2/LIGAR-LEMBRETE-CHECKOUT-3011.md.

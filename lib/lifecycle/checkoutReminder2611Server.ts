@@ -28,7 +28,7 @@ function isSafeMailbox(email: string): boolean {
     && !local.includes('..') && domain !== 'usekineo.com' && !DISPOSABLE.has(domain) && !isInternalEmail(email)
 }
 
-type Snapshot = { mailbox: string; customer_id: string; started_at: string; tier: unknown; billing: unknown }
+type Snapshot = { mailbox: string; customer_id: string | null; started_at: string; tier: unknown; billing: unknown }
 
 async function readLocal(admin: SupabaseClient, candidate: ReminderCandidate): Promise<Snapshot | null> {
   const { data, error } = await admin.rpc('checkout_reminder_snapshot_2611', {
@@ -40,14 +40,26 @@ async function readLocal(admin: SupabaseClient, candidate: ReminderCandidate): P
   return typeof row.mailbox === 'string' && isSafeMailbox(row.mailbox) ? row : null
 }
 
+// The checkout route creates the Stripe Customer with the user's own client, and
+// enforce_profile_client_guard silently drops that stripe_customer_id write
+// (30/11: 0 of 299 free accounts with a checkout kept it). The Customer is read
+// from the server-created session, whose metadata names this account. A profile
+// that does carry a Customer must match it.
+function sessionCustomer(value: unknown): string | null {
+  const id = typeof value === 'string' ? value
+    : value && typeof value === 'object' && typeof (value as { id?: unknown }).id === 'string' ? (value as { id: string }).id : null
+  return id && id.startsWith('cus_') ? id : null
+}
+
 async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Promise<boolean> {
-  const customer = local.customer_id
-  if (typeof customer !== 'string' || !customer.startsWith('cus_')) return false
   const options = { timeout: 4000, maxNetworkRetries: 0 }
   const session = await stripe.checkout.sessions.retrieve(candidate.sessionId, {}, options)
+  const customer = sessionCustomer(session.customer)
+  const profileCustomer = typeof local.customer_id === 'string' && local.customer_id.trim() ? local.customer_id.trim() : null
+  if (!customer || (profileCustomer !== null && profileCustomer !== customer)) return false
   if (session.id !== candidate.sessionId || session.livemode !== true || (session.status !== 'expired' && session.status !== 'open')
     || session.payment_status !== 'unpaid' || session.mode !== 'subscription'
-    || session.customer !== customer || session.metadata?.supabase_user_id !== candidate.userId
+    || session.metadata?.supabase_user_id !== candidate.userId
     || session.metadata?.tier !== local.tier || session.metadata?.billing !== local.billing
     || session.metadata?.card_trial === '1' || !Number.isFinite(session.created)
     || Date.parse(local.started_at) < session.created * 1000) return false
@@ -66,6 +78,17 @@ async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Pr
     && (live.status === 'open' || live.status === 'expired')
 }
 
+async function canaryCandidate(admin: SupabaseClient, userId: string) {
+  const { data, error } = await admin.from('events').select('user_id, metadata')
+    .eq('user_id', userId).eq('name', 'checkout_started')
+    .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1)
+  if (error || !Array.isArray(data)) return { data: null, error: error ?? new Error('canary_unavailable') }
+  return {
+    data: data.map(row => ({ user_id: row.user_id, stripe_session_id: (row.metadata as { stripe_session_id?: unknown } | null)?.stripe_session_id })),
+    error: null,
+  }
+}
+
 export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey: string) {
   const mailboxKey = process.env.CHECKOUT_REMINDER_MAILBOX_KEY
   if (!resendKey || !process.env.STRIPE_SECRET_KEY || !mailboxKey || mailboxKey.length < 32) {
@@ -74,8 +97,16 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
   if (await checkoutReminderAuthority(admin) !== 'reminder') {
     return { paused: true, reason: 'reminder_cutover_unconfirmed', sent: 0 }
   }
+  // Canary for the first production run: only this account is considered, read
+  // straight from its own latest checkout. Every veto, the claim and the seal stay.
+  const canary = (process.env.CHECKOUT_REMINDER_CANARY_USER ?? '').trim()
+  if (canary && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(canary)) {
+    return { paused: true, reason: 'reminder_canary_invalid', sent: 0 }
+  }
   const now = Date.now()
-  const { data, error } = await admin.rpc('checkout_reminder_candidates_2611')
+  const { data, error } = canary
+    ? await canaryCandidate(admin, canary)
+    : await admin.rpc('checkout_reminder_candidates_2611')
   if (error) return { paused: true, reason: 'reminder_candidates_unavailable', sent: 0 }
 
   const mailboxHash = (mailbox: string) => createHmac('sha256', mailboxKey).update(mailbox).digest('hex')

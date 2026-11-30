@@ -1,0 +1,13 @@
+PostgreSQL descartável: PostgreSQL 17.6
+OK migration inteira aplicada como está, sobre os privilégios padrão do Supabase
+OK 200 disputas simultâneas de claim pela mesma conta e caixa: exatamente um vencedor em cada
+OK claim intercalado: B espera o bloqueio de A; perde se A confirma, ganha se A desiste
+OK 100 disputas da mesma caixa por contas diferentes: exatamente um vencedor em cada
+OK 100 retomadas simultâneas de lease vencido: exatamente um vencedor em cada
+OK token velho com lease vencido não sela, nem durante nem depois da retomada pela outra conexão; lease vivo não é retomado; o token novo sela uma vez só
+OK 100 pares de selo simultâneo com o mesmo token: exatamente um fecha
+OK compra confirmada antes do selo veta; compra em transação aberta no instante do selo passa (corrida residual medida)
+OK sem marco nada sela; marco ainda não confirmado não vale; confirmado por outra conexão vale
+OK fila: lease vivo de outra conexão tira a conta; selada não volta nem com lease vencido
+OK anon/authenticated sem acesso; service_role não apaga nem esvazia o livro de envio
+10 grupos com duas conexões reais; fixtures sintéticas, sem produção, Stripe ou Resend

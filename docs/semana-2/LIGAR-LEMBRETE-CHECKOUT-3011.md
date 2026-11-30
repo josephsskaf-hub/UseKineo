@@ -1,0 +1,159 @@
+# Lembrete único de checkout · pronto para a CEO ligar · 30/11/2026
+
+Branch `codex/lembrete-checkout-3011`, sobre a origin/main `b3be388f7`. Os commits 0bc54ecc0 e c36726a10 da `codex/checkout-abandonado-2511` entraram limpos (sem conflito). A chave segue **OFF** (`CHECKOUT_REMINDER_24H_ENABLED = false`). Nenhuma migration foi aplicada, nenhum evento gravado e nenhum e-mail enviado. Em produção só rodaram SELECT e EXPLAIN. O SIM do dono para ligar veio em 30/11 ("Sim, segue").
+
+## 1. O defeito que impedia qualquer envio (consertado aqui)
+
+A versão de 26/11 exigia `profiles.stripe_customer_id` na fila, no snapshot e na checagem Stripe. Em produção esse campo **nunca** existe em conta grátis:
+
+| Contas com `checkout_started` (todas) | 328 |
+|---|---|
+| grátis (sem pagamento, plano free) | 299 |
+| grátis **com** `stripe_customer_id` | **1** |
+| elegíveis pela regra de 26/11 | **0** |
+
+Causa: a rota `/api/stripe/checkout` cria o Customer na Stripe e grava o id com o cliente do próprio usuário (`createClient()`). O gatilho `enforce_profile_client_guard` desfaz em silêncio qualquer troca de `stripe_customer_id` feita pelos papéis `authenticated`/`anon`. O campo só aparece quando o webhook (service role) grava depois do pagamento: as 26 contas restantes com o campo são pagantes.
+
+Conserto, só no lembrete:
+- `lib/lifecycle/checkoutReminder2611Server.ts`: o Customer vem da sessão Stripe (criada pelo nosso servidor, com `metadata.supabase_user_id` da conta). Se o perfil tiver um Customer, ele precisa ser o mesmo da sessão. Sessão sem Customer veta.
+- Migration: fila e snapshot deixam de exigir o campo.
+- Guardião: dois casos novos (perfil sem Customer envia; Customer diferente ou sessão sem Customer veta) e dois mutantes que morrem.
+
+**Fora do escopo (próximo passo da Div. 4):** o mesmo gatilho faz a rota de checkout criar um Customer novo a cada abertura depois de 24 h, quando a chave de idempotência da Stripe expira. Com isso, a mesma pessoa acaba com vários Customers na Stripe. Não mexi na rota.
+
+## 2. Migration e parecer de risco (para a revisão da CEO Codex)
+
+Arquivo: `supabase/migrations/20261130160000_checkout_reminder_2611.sql`. Veio da proposta de 26/11, que saiu de `docs/queries/` (o histórico do git guarda o texto anterior). O repositório não aplica migrations sozinho: nenhum workflow roda `db push`, e as versões em produção vêm do `apply_migration`.
+
+O que cria: a tabela `public.checkout_reminder_2611` (livro vitalício por conta e por HMAC da caixa) e quatro funções (`_candidates`, `_snapshot`, `_claim`, `_seal`). **Não altera** nenhuma tabela, índice, gatilho ou política existente. Aplicar sozinha não muda nada para o cliente: nenhuma rota chama as funções com a chave OFF, e o selo exige o marco.
+
+Revisões de 30/11 sobre a proposta:
+1. Fila e snapshot deixam de exigir `stripe_customer_id` (seção 1).
+2. A service role perde `DELETE` e `TRUNCATE` no livro. No Supabase, tabela nova nasce com ALL para anon, authenticated e service_role. A proposta revogava anon e authenticated, mas deixava a aplicação poder apagar o limite vitalício.
+
+| Risco | Nível | Por quê / mitigação |
+|---|---|---|
+| Exposição a cliente | baixo | RLS ligada sem política; tabela e funções revogadas de public, anon e authenticated. Provado sob os privilégios padrão do Supabase (grupo 10 da prova com duas conexões). |
+| `_snapshot` é SECURITY DEFINER e lê `auth.users` | baixo | `search_path=''`, execução só pela service role e devolve só a própria linha pedida. |
+| Bloqueio na aplicação | baixo | Só catálogo; nenhuma tabela grande é tocada. |
+| Corrida residual compra × selo | aceito | Compra confirmada antes do selo veta. Compra numa transação ainda aberta no instante do selo não é vista (medido no grupo 7). A releitura Stripe logo antes reduz a janela. Igual ao dossiê de 26/11. |
+| Rotação da chave HMAC | médio, operacional | Trocar `CHECKOUT_REMINDER_MAILBOX_KEY` muda o hash e reabre a mesma caixa por outra conta. A chave nasce uma vez e não roda. |
+| Fila sem idade máxima, 3 por rodada em ordem aleatória por hora | baixo hoje | Conta vetada para sempre (domínio descartável, Stripe com assinatura) continua na fila e divide as 3 vagas. Hoje a fila tem 2 contas. Se passar de ~30, pôr teto de idade (ex.: 30 dias) numa migration nova. |
+| Custo | baixo | Seção 4. |
+| Reaplicação | nulo | `create` sem `if not exists`: a segunda aplicação falha inteira dentro do `begin/commit`. |
+
+Para desfazer, só **antes** do marco: `drop function public.checkout_reminder_seal_2611(uuid,text,uuid,text,text,timestamptz,text,text), public.checkout_reminder_claim_2611(uuid,text,uuid), public.checkout_reminder_candidates_2611(), public.checkout_reminder_snapshot_2611(uuid,text); drop table public.checkout_reminder_2611;`. Depois de qualquer envio, o livro é o que impede a segunda carta: não apagar.
+
+**Parecer: PODE APLICAR** depois da revisão da CEO Codex, nesta ordem: publicação OFF, migration e marco (seção 7).
+
+## 3. Prova de concorrência com duas conexões
+
+`scripts/test-checkout-reminder-two-connections-3011.mjs`, em PostgreSQL **17.6** descartável (a mesma versão da produção, pacote `embedded-postgres`), com os papéis e os privilégios padrão do Supabase e a migration aplicada como está. Duas sessões reais disputam entre si; uma terceira observa `pg_stat_activity`. Resultado: **10 de 10 grupos verdes.**
+
+1. 200 claims simultâneos da mesma conta e caixa: exatamente um vencedor em cada.
+2. Claim intercalado: B espera o bloqueio de A, perde se A confirma e ganha se A desiste.
+3. 100 disputas da mesma caixa por contas diferentes: um vencedor em cada.
+4. 100 retomadas simultâneas de lease vencido: um vencedor em cada.
+5. Token velho com lease vencido não sela, nem durante nem depois da retomada pela outra conexão; lease vivo não é retomado; o token novo sela uma vez só.
+6. 100 pares de selo simultâneo com o mesmo token: um fecha.
+7. Compra confirmada por outra conexão antes do selo veta. Compra em transação aberta no instante do selo passa (é a corrida residual, agora medida).
+8. Sem marco nada sela; marco ainda não confirmado não vale; confirmado por outra conexão vale.
+9. Fila: lease vivo de outra conexão tira a conta da lista; conta selada não volta nem com lease vencido.
+10. anon e authenticated sem acesso; a service role não apaga nem esvazia o livro.
+
+Rodar: `node scripts/test-checkout-reminder-two-connections-3011.mjs --pgtool <pasta com embedded-postgres@17.6.0-beta.15 e pg>`. Log: [prova-duas-conexoes-3011.txt](checkout-lembrete-3011/prova-duas-conexoes-3011.txt).
+
+Guardiões que já existiam, sobre a main de hoje: offline com **16 grupos e 18/18 mutantes** (eram 14/14; entraram Customer da sessão e canário) e PGlite com 5 grupos.
+
+## 4. Custo e plano com o volume real (produção, só EXPLAIN ANALYZE de SELECT)
+
+Volume em 30/11: `events` com 372 mil linhas (265 MB), 1.221 `checkout_started`, `profiles` com 3,7 mil e `checkout_abandoned` com 1,4 mil.
+
+- **Fila** (corpo de `_candidates`, com o livro vazio): **141 ms**, 1.288 buffers, todos em cache. Bitmap em `events_name_idx` (1.221 linhas), hash com `profiles` e anti-join por índice em `checkout_abandoned`. Roda 1 vez a cada 2 h e cresce com o número de `checkout_started`, não com `events` inteira.
+- **Snapshot** no pior caso real (a conta com mais eventos, 36 mil): **219 ms**, 1.120 buffers. O maior pedaço (193 ms) é o seq scan de `auth.users` (3,7 mil linhas) para a caixa duplicada. Os vetos por conta usam `events_user_created_idx` e `events_name_idx`.
+- Por candidato: 4 snapshots, mais o que o selo repete, mais 4 chamadas Stripe. São ~1 s de banco no pior caso; com 3 por rodada, ~3 s, dentro dos 30 s do lote e dos 60 s da rota.
+- Índice novo: não precisa nesta escala. Se `auth.users` passar de ~50 mil, um índice em `lower(btrim(email))` resolve.
+
+## 5. Quantas pessoas a carta alcançaria no 1º dia ligada
+
+Contado só por SELECT, aplicando todos os vetos locais do snapshot. Não entram a checagem Stripe, a supressão de 24 h do ciclo de vida, o filtro de caixa descartável/interna e a cota de e-mail, que só podem tirar gente.
+
+| Etapa (última abertura de cada conta) | contas |
+|---|---|
+| contas com `checkout_started` | 328 |
+| grátis e sem assinatura | 299 |
+| aceitam e-mail | 297 |
+| caixa confirmada e igual no Auth | 296 |
+| sessão live Stripe com plano e ciclo válidos | 263 |
+| aberta há 24 h ou mais | 260 |
+| caixa sem duplicata | 260 |
+| sem `recovery_sent_at` (carta legada de recuperação) | 6 |
+| sem pagamento, descadastro ou outra carta legada registrada | 4 |
+| sem `abandon_emailed` (disparo diário legado) | **2** |
+| pela regra de 26/11 (exigia Customer no perfil) | **0** |
+
+**Número do item 4: 2 pessoas no 1º dia** com o conserto (0 sem ele). Nenhuma tem país do cartão registrado (nenhuma teve `checkout_payment_failed`). Para referência, sem valer como país do cartão: uma abriu Studio mensal em BRL (região "value", 07/08); a outra, Creator mensal em USD com liquidação em BRL (região "standard", 17/09). Uma terceira, Creator mensal em USD aberto hoje, entra quando fizer 24 h, se o disparo legado das 10:00 UTC não chegar antes.
+
+**O que isto quer dizer:** a carta **não** abre um público novo. Ela **substitui** as duas cartas legadas. Nos últimos 30 dias, 48 contas que hoje entrariam no lembrete abandonaram o checkout: 47 sem país de cartão e 1 com cartão da Indonésia. As 48 receberam a recuperação legada, e 46 também o disparo diário. Depois de ligar, são ~1,6 pessoa por dia, com **uma** carta cada no lugar de duas. Nas 4 semanas da linha de base de 26/11, 55 de 61 ainda não tinham pago às 24 h.
+
+## 6. Roteiro do ensaio com identidade de teste (canário)
+
+O lote ganhou o modo canário: com `CHECKOUT_REMINDER_CANARY_USER=<uuid>` na Vercel, ele não chama a fila e considera **só** essa conta, lida do próprio último `checkout_started`. Todos os vetos, o claim, o selo e o marco continuam valendo. Um valor que não seja uuid pausa o lote (`reminder_canary_invalid`).
+
+A identidade de teste precisa de:
+- conta Kineo nova, com caixa que o dono lê e que **não** case com a lista interna (`lib/internalAccounts.ts` barra `josephsskaf%`, `joseph+%`, `test%`, `@shortsforgeai.com` etc.) nem com `usekineo.com` ou domínio descartável. Criar conta é do dono;
+- e-mail confirmado, sem pagamento;
+- um checkout live aberto por `/pricing` (Starter mensal), **sem pagar**, há 24 h ou mais na hora do ensaio.
+
+Ensaio, depois dos passos 1 a 4 da seção 7:
+1. Antes de ligar, pelo SQL da CEO, conferir que a conta aparece: `select * from public.checkout_reminder_snapshot_2611('<uuid>','<cs_live_…>')` devolve 1 linha.
+2. Na Vercel: `CHECKOUT_REMINDER_CANARY_USER=<uuid>`. Commit com `CHECKOUT_REMINDER_24H_ENABLED = true` e publicação.
+3. Esperar o cron das XX:20 (horas pares UTC) ou chamar `/api/cron/send-recovery` com o `CRON_SECRET`. Resposta esperada: `{"checked":1,"sent":1,…}`.
+4. Conferir: a carta na caixa de teste (assunto "Still considering Starter?" e link `/pricing?tier=starter&billing=monthly&…`); `select user_id, sealed_at from public.checkout_reminder_2611` com 1 linha selada; `email_send_log` com `kind='checkout_reminder_24h_2611'` e `ok=true`; o link de descadastro funcionando.
+5. Repetir a chamada: `checked` 0 (a conta selada sai da fila). Nenhuma segunda carta.
+6. Tirar `CHECKOUT_REMINDER_CANARY_USER` e redisparar o deploy. A partir daí vale a fila real.
+
+Se algo der errado, voltar a chave para `false` e publicar, com o marco mantido (seção 7, "Desligar").
+
+## 7. Passo a passo da CEO para ligar
+
+Cada passo fecha antes do próximo. Entre o passo 4 e o passo 6 ninguém recebe carta de checkout. Esse intervalo deve ser curto (minutos a poucas horas).
+
+1. **Publicar OFF.** Publicar esta branch pelos 4 passos de sempre (reserva no quadro, commit e rebase, `enfileirar`, `!RODAR-AGORA` em comando separado). Provar "No ar" pelo status Vercel. Efeito para o cliente: nenhum. Sem o marco, as seis rotas leem `legacy` e seguem como hoje. Muda só que, se a leitura do marco falhar, a rota pausa naquela rodada.
+2. **Chave HMAC.** Na Vercel (Production), criar `CHECKOUT_REMINDER_MAILBOX_KEY` com 64 caracteres aleatórios (ex.: `openssl rand -hex 32`). Nunca trocar depois. Sem ela o lote pausa (`reminder_dependencies_unavailable`). Ela vale a partir do próximo deploy.
+3. **Migration** (depois da revisão da CEO Codex). Aplicar `supabase/migrations/20261130160000_checkout_reminder_2611.sql` com `apply_migration`, nome `checkout_reminder_2611`, uma vez. Conferir:
+   ```sql
+   select proname, prosecdef from pg_proc where proname like 'checkout_reminder_%_2611';           -- 4 funções; só snapshot com prosecdef=true
+   select grantee, privilege_type from information_schema.role_table_grants where table_name='checkout_reminder_2611'; -- só service_role: SELECT, INSERT, UPDATE (+ REFERENCES/TRIGGER)
+   select count(*) from public.checkout_reminder_candidates_2611();                                -- 2 hoje (ou 3)
+   ```
+4. **Marco** (pausa os seis remetentes antigos):
+   ```sql
+   insert into public.events(id,name,path,user_id,metadata)
+   values ('9c8b61b5-e258-4603-bc9b-c86c80f32611','checkout_reminder_cutover_2611','/internal/checkout-reminder-cutover-2611',null,'{}'::jsonb)
+   on conflict (id) do nothing;
+   select id,name,path,user_id,created_at from public.events where id='9c8b61b5-e258-4603-bc9b-c86c80f32611';  -- 1 linha, user_id nulo
+   ```
+   **Conferir a pausa e drenar:** esperar 10 min (a rota antiga mais longa tem `maxDuration` de 300 s). Depois:
+   ```sql
+   select (select count(*) from public.email_send_log where kind='checkout_recovery' and sent_at > m.created_at) cartas_legadas_depois,
+          (select count(*) from public.checkout_abandoned where recovery_sent_at > m.created_at) recuperacoes_depois
+   from public.events m where m.id='9c8b61b5-e258-4603-bc9b-c86c80f32611';   -- os dois 0
+   ```
+   Nos logs da Vercel, a rodada seguinte de `/api/cron/send-recovery` (XX:20) responde `{"paused":true,"reason":"checkout_reminder_cutover"}`. O `send-reminders` das 10:00 UTC registra `abandon-recovery daily batch: 200 {"paused":true,…"checkout_reminder_cutover"}`. Os 4 remetentes manuais (`send-checkout-recovery`, `-hot-nudge`, `-rescue`, `send-card-declined`) respondem o mesmo se chamados. Sem agendamento novo.
+5. **Ensaio canário** (seção 6, passos 1 a 5). Aqui a chave vira `true` com o canário setado.
+6. **Ligar para todos:** tirar o canário e redisparar o deploy. No 1º dia, conferir:
+   ```sql
+   select count(*) filter (where sealed_at is not null) seladas, count(*) filter (where sealed_at is null) em_lease from public.checkout_reminder_2611;
+   select date_trunc('day',sent_at) dia, count(*) filter (where ok) ok, count(*) from public.email_send_log where kind='checkout_reminder_24h_2611' group by 1 order by 1;
+   ```
+   Esperado: 2 cartas no 1º dia (seção 5) e ~1,6 por dia depois, no máximo 3 por rodada e 36 por dia.
+
+**Desligar:** commit com `CHECKOUT_REMINDER_24H_ENABLED = false` e publicação. **O marco fica.** Com ele, OFF pausa tudo: o novo e os seis antigos. Nenhuma pessoa recebe duas cartas.
+
+**Não fazer:**
+- apagar o marco: os remetentes antigos não conhecem o livro novo e podem mandar a segunda carta a quem já recebeu o lembrete;
+- promover na Vercel um deploy anterior a esta branch depois do marco, pelo mesmo motivo. Se o site precisar voltar, primeiro desligar a chave nesta versão;
+- trocar `CHECKOUT_REMINDER_MAILBOX_KEY`.
+
+Voltar ao legado de vez pede uma entrega nova, em que os remetentes antigos leiam `checkout_reminder_2611` antes de enviar. Não está nesta branch.

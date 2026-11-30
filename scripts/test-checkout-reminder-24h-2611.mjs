@@ -5,15 +5,16 @@ import { createRequire } from 'node:module'
 import ts from 'typescript'
 
 const repo = new URL('../', import.meta.url)
-const load = path => readFileSync(new URL(path, repo), 'utf8')
+// Normalize CRLF so the source mutants match on a Windows checkout too.
+const load = path => readFileSync(new URL(path, repo), 'utf8').replace(/\r\n/g, '\n')
 const require = createRequire(import.meta.url)
 const coreSource = load('lib/lifecycle/checkoutReminder2611.ts')
 const authoritySource = load('lib/lifecycle/checkoutReminderCutover2611.ts')
 const serverSource = load('lib/lifecycle/checkoutReminder2611Server.ts')
-const recordSource = load('docs/queries/PROPOSTA-REGISTRO-LEMBRETE-2611.sql')
+const recordSource = load('supabase/migrations/20261130160000_checkout_reminder_2611.sql')
 const startedAt = Date.parse('2026-11-25T21:15:00.000Z')
 const hour = 3600000
-const candidate = { userId: 'fixture-user', sessionId: 'cs_live_fixture' }
+const candidate = { userId: '00000000-0000-4000-8000-0000000000aa', sessionId: 'cs_live_fixture' }
 const alternate = { userId: 'fixture-alias', sessionId: 'cs_live_alt' }
 const base = {
   ...candidate, startedAt, mailbox: 'synthetic@example.invalid',
@@ -76,11 +77,19 @@ function inMemory(options = {}) {
 const { checkoutReminderAuthority } = compile(authoritySource)
 
 function authorityFixture(mode) {
+  const filters = []
   const chain = {
     select: () => chain,
-    eq: () => chain,
+    eq: (column, value) => { filters.push([column, value]); return chain },
     is: () => chain,
     abortSignal: () => chain,
+    order: () => chain,
+    // Canary read: the latest checkout_started of the canary account only.
+    limit: async () => {
+      const user = filters.find(([c]) => c === 'user_id')?.[1]
+      assert.ok(filters.some(([c, v]) => c === 'name' && v === 'checkout_started'))
+      return { data: user === candidate.userId ? [{ user_id: user, metadata: { stripe_session_id: candidate.sessionId } }] : [] }
+    },
     maybeSingle: async () => mode === 'authority-unknown'
       ? { error: { code: 'synthetic' } }
       : { data: mode === 'no-cutover' ? null : { id: 'synthetic-cutover' } },
@@ -98,11 +107,13 @@ async function fromRouteAdapter(source, mode, core) {
   let stripeLists = 0
   let sealed = false
   const row = {
-    mailbox: base.mailbox, customer_id: 'cus_fixture', started_at: new Date(startedAt).toISOString(),
+    mailbox: base.mailbox,
+    customer_id: mode === 'profile-without-customer' ? null : mode === 'profile-other-customer' ? 'cus_other' : 'cus_fixture',
+    started_at: new Date(startedAt).toISOString(),
     tier: base.tier, billing: base.billing,
   }
   const session = {
-    id: candidate.sessionId, customer: row.customer_id, livemode: true, mode: 'subscription',
+    id: candidate.sessionId, customer: mode === 'session-without-customer' ? null : 'cus_fixture', livemode: true, mode: 'subscription',
     status: 'open', payment_status: 'unpaid', created: startedAt / 1000,
     metadata: { supabase_user_id: candidate.userId, tier: row.tier, billing: row.billing },
   }
@@ -166,7 +177,12 @@ async function fromRouteAdapter(source, mode, core) {
     './checkoutReminderCutover2611': { checkoutReminderAuthority },
   }, {
     Date: class extends Date { static now() { return startedAt + 24 * hour } },
-    process: { env: { STRIPE_SECRET_KEY: 'synthetic-key', CHECKOUT_REMINDER_MAILBOX_KEY: 'a'.repeat(32) } },
+    process: { env: {
+      STRIPE_SECRET_KEY: 'synthetic-key', CHECKOUT_REMINDER_MAILBOX_KEY: 'a'.repeat(32),
+      ...(mode === 'canary-self' ? { CHECKOUT_REMINDER_CANARY_USER: candidate.userId } : {}),
+      ...(mode === 'canary-other' ? { CHECKOUT_REMINDER_CANARY_USER: '00000000-0000-4000-8000-0000000000bb' } : {}),
+      ...(mode === 'canary-invalid' ? { CHECKOUT_REMINDER_CANARY_USER: 'fixture-user' } : {}),
+    } },
     fetch: async (...args) => {
       assert.equal(sealed, true)
       sent.push(args)
@@ -276,6 +292,31 @@ const cases = {
     assert.equal(new URL(url).hostname, 'api.resend.com')
     assert.match(req.headers['Idempotency-Key'], /^checkout_reminder_24h_2611\/[a-f0-9]{64}$/)
   },
+  'adaptador usa o Customer da sessão quando o perfil não o guardou': async (core, source) => {
+    const f = await fromRouteAdapter(source, 'profile-without-customer', core)
+    assert.equal(f.result.sent, 1)
+    assert.equal(f.sent.length, 1)
+    for (const mode of ['profile-other-customer', 'session-without-customer']) {
+      const g = await fromRouteAdapter(source, mode, core)
+      assert.equal(g.result.sent, 0, mode)
+      assert.equal(g.sent.length, 0, mode)
+    }
+  },
+  'canário: só a conta de teste, sem a fila e com todos os vetos': async (core, source) => {
+    const self = await fromRouteAdapter(source, 'canary-self', core)
+    assert.equal(self.result.sent, 1)
+    assert.equal(self.sent.length, 1)
+    assert.ok(!self.lookups.includes('checkout_reminder_candidates_2611'))
+    assert.equal(self.lookups.filter(n => n === 'checkout_reminder_seal_2611').length, 1)
+    for (const mode of ['canary-other', 'canary-invalid']) {
+      const f = await fromRouteAdapter(source, mode, core)
+      assert.equal(f.result.sent, 0, mode)
+      assert.equal(f.sent.length, 0, mode)
+      assert.ok(!f.lookups.includes('checkout_reminder_candidates_2611'), mode)
+    }
+    const invalid = await fromRouteAdapter(source, 'canary-invalid', core)
+    assert.equal(invalid.result.reason, 'reminder_canary_invalid')
+  },
   'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão': async (core, source) => {
     for (const mode of [
       'payment-in-last-db', 'payment-in-live-list', 'newer-session',
@@ -331,6 +372,8 @@ const cases = {
     assert.match(recordSource, /started\.created_at<=now\(\)-interval '24 hours'/)
     assert.match(recordSource, /from public.checkout_reminder_snapshot_2611\(p_user,p_session\) live/)
     assert.doesNotMatch(recordSource, /interval '48 hours'/)
+    assert.doesNotMatch(recordSource, /stripe_customer_id is not null|nullif\(btrim\(p\.stripe_customer_id\),''\) is not null/)
+    assert.match(recordSource, /revoke delete, truncate on public\.checkout_reminder_2611 from service_role/)
   },
 }
 
@@ -354,6 +397,10 @@ const mutants = [
   ['exige expiração Stripe', 'server', "(session.status !== 'expired' && session.status !== 'open')", "session.status !== 'expired'", 'adaptador aceita sessão aberta às 24 h e usa selo e leituras frescas'],
   ['Stripe paga durante consulta', 'server', "live.payment_status === 'unpaid'\n    && (live.status === 'open' || live.status === 'expired')", "session.payment_status === 'unpaid'", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
   ['ignora compra local tardia', 'server', 'const fresh = await readLocal(admin, candidate)', 'const fresh = local', 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
+  ['aceita Customer de outro perfil', 'server', '(profileCustomer !== null && profileCustomer !== customer)', 'false', 'adaptador usa o Customer da sessão quando o perfil não o guardou'],
+  ['volta a exigir Customer no perfil', 'server', 'if (!customer || (profileCustomer', 'if (!profileCustomer || !customer || (profileCustomer', 'adaptador usa o Customer da sessão quando o perfil não o guardou'],
+  ['canário ignorado', 'server', "const canary = (process.env.CHECKOUT_REMINDER_CANARY_USER ?? '').trim()", "const canary = ''", 'canário: só a conta de teste, sem a fila e com todos os vetos'],
+  ['canário inválido segue rodando', 'server', "return { paused: true, reason: 'reminder_canary_invalid', sent: 0 }", "", 'canário: só a conta de teste, sem a fila e com todos os vetos'],
   ['ignora intent pendente Stripe', 'server', "!['requires_payment_method', 'canceled'].includes(pi.status)", "false", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
 ]
 for (const [label, target, before, after, testName] of mutants) {

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const index = process.argv.indexOf('--pglite')
 const { PGlite } = require(index >= 0 ? process.argv[index + 1] : '@electric-sql/pglite')
-const migration = readFileSync(new URL('../docs/queries/PROPOSTA-REGISTRO-LEMBRETE-2611.sql', import.meta.url), 'utf8')
+const migration = readFileSync(new URL('../supabase/migrations/20261130160000_checkout_reminder_2611.sql', import.meta.url), 'utf8')
 const db = new PGlite()
 const user = '00000000-1111-4111-8111-000000000001'
 const alias = '00000000-1111-4111-8111-000000000002'
@@ -59,7 +59,8 @@ try {
   await db.exec(migration)
   console.log('OK DDL inteiro aplicado em PostgreSQL descartável')
 
-  await db.query("insert into profiles(id,email,stripe_customer_id) values($1,$2,'cus_fixture')", [user, mailbox])
+  // Production shape (30/11): the client guard drops stripe_customer_id, so free profiles have none.
+  await db.query("insert into profiles(id,email) values($1,$2)", [user, mailbox])
   await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())", [user, mailbox])
 
   let latest
