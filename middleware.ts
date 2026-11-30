@@ -191,7 +191,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   const mintedVisitorId = shouldMintHomeVisitorCookie({
     pathname: request.nextUrl.pathname,
     method: request.method,
-    userAgent: request.headers.get('user-agent'),
+    // KINEO-ADS-PARIDADE-3011: o user-agent não entra (a função já o ignorava); a home é igual para robô e pessoa.
     existing: request.cookies.get(HOME_VISITOR_COOKIE)?.value,
   })
     ? crypto.randomUUID()

@@ -142,14 +142,18 @@ export type GuestCheckoutFallbackReason =
   | 'checkout_recovery'
   | 'promo'
   | 'intro_discount'
+  /** Histórico: até 30/11 o user-agent de robô desviava para o cadastro. Não é mais emitido (KINEO-ADS-PARIDADE-3011). */
   | 'bot_suspected'
 
 /**
  * null = esta compra pode nascer sem conta. Qualquer motivo = o caminho de hoje (cadastro antes), intacto.
  * Cada motivo é algo que só funciona sabendo QUEM compra: trial de cartão (1 por conta: has_paid), Plan Fit (o filme
  * do dono), volta da marca d'água (o render do dono), retomada (a sessão salva do dono), cupom/1º mês (restrição por
- * cliente e "1 intro por cliente"). Robô: um scanner de link não pode cunhar sessão de pagamento (ver
- * isSpeculativeRequest/recordBotSuspicion na rota) — para ele fica exatamente a resposta de hoje.
+ * cliente e "1 intro por cliente").
+ * KINEO-ADS-PARIDADE-3011 — o user-agent NÃO entra aqui. Com o mesmo pedido, robô e pessoa recebem o mesmo destino
+ * (política de cloaking do Google Ads). Quem impede o scanner de cunhar sessão é o portão de interação do middleware
+ * (lib/growth/checkoutRobotGate.ts: kc=1 + Sec-Fetch-User, ou o POST confirmado) e o 204 do prefetch na rota;
+ * recordBotSuspicion segue só medindo.
  * KINEO-CUPOM-CONVIDADO-2026-10-07 — a única exceção de cupom é a oferta de boas-vindas (welcomePromo), e só com
  * GUEST_WELCOME_PROMO_LIVE (welcomePromoLive); todos os outros motivos continuam valendo para ela.
  */
@@ -167,7 +171,6 @@ export function guestCheckoutFallbackReason(input: {
   /** O ?promo= é EXATAMENTE a oferta de boas-vindas (WELCOME20 → welcome_first_month_20) e nada mais. */
   welcomePromo: boolean
   introDiscount: boolean
-  botSuspected: boolean
 }): GuestCheckoutFallbackReason | null {
   if (input.live !== true) return 'switch_off'
   if (!input.isGet) return 'not_navigation'
@@ -178,7 +181,6 @@ export function guestCheckoutFallbackReason(input: {
   if (input.checkoutRecovery) return 'checkout_recovery'
   if (input.promoRequested && !guestWelcomePromoReleased(input)) return 'promo'
   if (input.introDiscount) return 'intro_discount'
-  if (input.botSuspected) return 'bot_suspected'
   return null
 }
 

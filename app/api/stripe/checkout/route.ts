@@ -1456,7 +1456,7 @@ async function buildAndRedirect(
       welcomePromoLive: GUEST_WELCOME_PROMO_LIVE,
       welcomePromo: promisedPublicPromo === 'welcome_first_month_20',
       introDiscount: intro && !isAnnual && (tier === 'starter' || tier === 'basic') && introDiscountMinor(tier, currency, region) > 0,
-      botSuspected: isLikelyBotUserAgent(req.headers.get('user-agent')),
+      // KINEO-ADS-PARIDADE-3011: sem user-agent na decisão; robô e pessoa com o mesmo pedido seguem o mesmo caminho.
     })
     // NUNCA PIOR QUE HOJE: se a sessão de convidado não abrir (exceção, 4xx da Stripe, sessão sem URL), o visitante
     // segue para o caminho de hoje logo abaixo — o mesmo checkout_auth_required e o mesmo redirect ao cadastro.

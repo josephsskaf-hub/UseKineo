@@ -21,7 +21,7 @@
 // ?promo=WELCOME20) compra sem conta, com o interruptor GUEST_WELCOME_PROMO_LIVE:
 //   · o visitante com WELCOME20 vai à Stripe com o MESMO desconto do caminho logado (executado na mesma caixa e
 //     comparado campo a campo), e o recorte Creator/Studio mensal concorda com o logado em todos os planos × períodos;
-//   · qualquer outro cupom, recuperação e robô continuam no cadastro;
+//   · qualquer outro cupom e recuperação continuam no cadastro; robô e pessoa seguem o MESMO caminho (KINEO-ADS-PARIDADE-3011);
 //   · a Stripe sem o código, com o cupom diferente do prometido, fora do ar ou recusando a sessão = a resposta de hoje
 //     + guest_checkout_fallback com o motivo (nunca uma compra a preço cheio no lugar da prometida);
 //   · o webhook concede o MESMO grant do logado com o desconto e registra a oferta no evento; desconto numa conta que
@@ -1012,8 +1012,6 @@ async function sFallbacks(env) {
   const p = []
   const cases = [
     { query: 'tier=basic&billing=monthly&promo=FIRST50', reason: 'promo' },
-    { query: 'tier=basic&billing=monthly', reason: 'bot_suspected', ua: 'curl/8.4.0' },
-    { query: 'tier=basic&billing=monthly', reason: 'bot_suspected', ua: '' },
     { query: 'tier=starter&billing=monthly&intro=1&return=wm', reason: 'watermark_return' },
     { query: 'tier=basic&billing=monthly&recovery=1', reason: 'checkout_recovery' },
   ]
@@ -1032,6 +1030,21 @@ async function sFallbacks(env) {
   }
   const resumed = await checkoutGet(env, newBrowser(), 'tier=basic&billing=monthly&resumed=1')
   if (!location(resumed).startsWith(`${ORIGIN}/pricing?checkout_error=`)) p.push('resumed=1 sem sessão deixou de mostrar o erro de antes')
+  return p
+}
+
+/** KINEO-ADS-PARIDADE-3011 — Google Ads (cloaking): o MESMO pedido com UA de navegador, de robô do Google, de curl ou sem
+ * UA segue o MESMO caminho (sessão de convidado na Stripe). Quem barra o scanner é o portão de interação do middleware. */
+async function sBotSameAsHuman(env) {
+  const p = []
+  const uas = [UA, 'AdsBot-Google (+http://www.google.com/adsbot.html)', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'curl/8.4.0', '']
+  for (const ua of uas) {
+    const label = `UA ${JSON.stringify(ua.slice(0, 24))}`
+    const before = creates(env).length
+    const res = await checkoutGet(env, newBrowser(), 'tier=basic&billing=monthly', { ua })
+    if (res.status !== 307 || !location(res).startsWith('https://checkout.stripe.com/')) p.push(`${label}: não foi à Stripe como a pessoa (${res.status} ${location(res)})`)
+    if (creates(env).length !== before + 1) p.push(`${label}: ${creates(env).length - before} sessões criadas, esperava 1`)
+  }
   return p
 }
 
@@ -1765,7 +1778,7 @@ async function sWelcomeShapeParity(env) {
   return p
 }
 
-/** Outros cupons, recuperação, marca d'água e robô continuam no cadastro, com o motivo; nenhuma sessão, nenhuma escrita na Stripe. */
+/** Outros cupons, recuperação e marca d'água continuam no cadastro (robô segue a pessoa: KINEO-ADS-PARIDADE-3011), com o motivo; nenhuma sessão, nenhuma escrita na Stripe. */
 async function sWelcomeOtherPromos(env) {
   const p = []
   env.stripe.seedWelcome()
@@ -1778,7 +1791,6 @@ async function sWelcomeOtherPromos(env) {
     { query: 'tier=basic&billing=monthly&promo=WELCOME%2020', reason: 'promo' },
     { query: `${welcomeQuery('basic')}&recovery=1`, reason: 'checkout_recovery' },
     { query: `${welcomeQuery('pro')}&return=wm`, reason: 'watermark_return' },
-    { query: welcomeQuery('basic'), reason: 'bot_suspected', ua: 'curl/8.4.0' },
     { query: welcomeQuery('starter'), reason: 'welcome_promo_unavailable', failure: 'invalid_checkout_shape' },
     { query: welcomeQuery('basic', 'annual'), reason: 'welcome_promo_unavailable', failure: 'invalid_checkout_shape' },
   ]
@@ -1952,16 +1964,17 @@ async function sWelcomePureRules(env) {
   const P = env.pure
   const S = env.server
   const p = []
-  const base = { live: true, isGet: true, resumed: false, wantsTrial: false, planFit: false, returnToWatermark: false, checkoutRecovery: false, promoRequested: true, welcomePromoLive: true, welcomePromo: true, introDiscount: false, botSuspected: false }
+  const base = { live: true, isGet: true, resumed: false, wantsTrial: false, planFit: false, returnToWatermark: false, checkoutRecovery: false, promoRequested: true, welcomePromoLive: true, welcomePromo: true, introDiscount: false }
   const r = (o) => P.guestCheckoutFallbackReason({ ...base, ...o })
   if (r({}) !== null) p.push('pura: a oferta de boas-vindas com o interruptor ligado não compra sem conta')
   if (r({ welcomePromoLive: false }) !== 'promo') p.push('pura: interruptor desligado deixou a oferta passar')
   if (r({ welcomePromo: false }) !== 'promo') p.push('pura: outro cupom passou')
   if (r({ live: false }) !== 'switch_off') p.push('pura: a oferta passou com a compra sem login desligada')
   if (r({ isGet: false }) !== 'not_navigation') p.push('pura: POST com a oferta virou convidado')
-  for (const [k, reason] of [['checkoutRecovery', 'checkout_recovery'], ['returnToWatermark', 'watermark_return'], ['planFit', 'plan_fit'], ['wantsTrial', 'card_trial'], ['resumed', 'resumed_after_signup'], ['introDiscount', 'intro_discount'], ['botSuspected', 'bot_suspected']]) {
+  for (const [k, reason] of [['checkoutRecovery', 'checkout_recovery'], ['returnToWatermark', 'watermark_return'], ['planFit', 'plan_fit'], ['wantsTrial', 'card_trial'], ['resumed', 'resumed_after_signup'], ['introDiscount', 'intro_discount']]) {
     if (r({ [k]: true }) !== reason) p.push(`pura: a oferta furou o motivo ${reason}`)
   }
+  if (r({ botSuspected: true }) !== null) p.push('pura: user-agent de robô desviou a oferta (KINEO-ADS-PARIDADE-3011)')
   for (const [tier, annual, ok] of [['basic', false, true], ['pro', false, true], ['starter', false, false], ['autopilot', false, false], ['autopilot_lite', false, false], ['basic', true, false], ['pro', true, false]]) {
     if (P.guestWelcomePromoShapeOk({ tier, isAnnual: annual }) !== ok) p.push(`pura: recorte ${tier}/${annual ? 'anual' : 'mensal'} = ${!ok}`)
   }
@@ -2187,12 +2200,13 @@ async function run(name, scenario, opts) {
 {
   const env = makeEnv({ live: true })
   const P = env.pure
-  const base = { live: true, isGet: true, resumed: false, wantsTrial: false, planFit: false, returnToWatermark: false, checkoutRecovery: false, promoRequested: false, introDiscount: false, botSuspected: false }
+  const base = { live: true, isGet: true, resumed: false, wantsTrial: false, planFit: false, returnToWatermark: false, checkoutRecovery: false, promoRequested: false, introDiscount: false }
   check(P.guestCheckoutFallbackReason(base) === null, 'compra simples vira convidado')
   check(P.guestCheckoutFallbackReason({ ...base, live: false, promoRequested: true }) === 'switch_off', 'interruptor desligado vence qualquer outro motivo')
-  for (const [k, reason] of [['isGet', 'not_navigation'], ['resumed', 'resumed_after_signup'], ['wantsTrial', 'card_trial'], ['planFit', 'plan_fit'], ['returnToWatermark', 'watermark_return'], ['checkoutRecovery', 'checkout_recovery'], ['promoRequested', 'promo'], ['introDiscount', 'intro_discount'], ['botSuspected', 'bot_suspected']]) {
+  for (const [k, reason] of [['isGet', 'not_navigation'], ['resumed', 'resumed_after_signup'], ['wantsTrial', 'card_trial'], ['planFit', 'plan_fit'], ['returnToWatermark', 'watermark_return'], ['checkoutRecovery', 'checkout_recovery'], ['promoRequested', 'promo'], ['introDiscount', 'intro_discount']]) {
     check(P.guestCheckoutFallbackReason({ ...base, [k]: k === 'isGet' ? false : true }) === reason, `motivo ${reason}`)
   }
+  check(P.guestCheckoutFallbackReason({ ...base, botSuspected: true }) === null, 'user-agent de robô não desvia (KINEO-ADS-PARIDADE-3011)')
   check(P.guestCheckoutCoversPlanClick({ live: true, promoRequested: false, introDiscount: false }) === true && P.guestCheckoutCoversPlanClick({ live: false, promoRequested: false, introDiscount: false }) === false && P.guestCheckoutCoversPlanClick({ live: true, promoRequested: true, introDiscount: false }) === false && P.guestCheckoutCoversPlanClick({ live: true, promoRequested: false, introDiscount: true }) === false, 'rótulo do botão = régua do servidor')
   check(P.isGuestCheckoutSession({ mode: 'subscription', metadata: { kineo_guest: '1' } }) && !P.isGuestCheckoutSession({ mode: 'payment', metadata: { kineo_guest: '1' } }) && !P.isGuestCheckoutSession({ mode: 'subscription', metadata: {} }) && !P.isGuestCheckoutSession({ mode: 'subscription', metadata: null }), 'só assinatura com kineo_guest=1 é de convidado')
   check(P.normalizeGuestEmail('  Ana.Silva@Gmail.COM ') === 'ana.silva@gmail.com' && P.normalizeGuestEmail('sem-arroba') === null && P.normalizeGuestEmail('') === null, 'e-mail normalizado como o Auth guarda')
@@ -2345,6 +2359,7 @@ const SCENARIOS = [
   ['sessão de convidado (EUA)', sGuestSession, { live: true }],
   ['moeda e preço = caminho logado', sCurrencyParity, { live: true }],
   ['desvios para o cadastro', sFallbacks, { live: true }],
+  ['robô e pessoa: o mesmo caminho (Google Ads, sem cloaking)', sBotSameAsHuman, { live: true }],
   ['Stripe falha = caminho de hoje + guest_checkout_fallback', sStripeFailure, { live: true }],
   ['conta nova + reenvio + login 1×', sNewAccount, { live: true }],
   ['corrida de dois cliques', sConcurrentClaim, { live: true }],
@@ -2369,7 +2384,7 @@ const SCENARIOS = [
   ['oferta de boas-vindas: interruptor desligado = hoje byte a byte', sWelcomeSwitchOff, { live: true, welcomeLive: false }],
   ['oferta de boas-vindas: Stripe direto com o desconto do logado', sWelcomeGuest, { live: true, welcomeLive: true }],
   ['oferta de boas-vindas: o recorte concorda com o logado (planos × períodos)', sWelcomeShapeParity, { live: true, welcomeLive: true }],
-  ['oferta de boas-vindas: outros cupons, recuperação e robô continuam no cadastro', sWelcomeOtherPromos, { live: true, welcomeLive: true }],
+  ['oferta de boas-vindas: outros cupons e recuperação continuam no cadastro', sWelcomeOtherPromos, { live: true, welcomeLive: true }],
   ['oferta de boas-vindas: Stripe sem o desconto = hoje + guest_checkout_fallback', sWelcomeStripeFailure, { live: true, welcomeLive: true }],
   ['oferta de boas-vindas: o mesmo grant do logado, oferta registrada no evento', sWelcomeGrant, { live: true, welcomeLive: true }],
   ['oferta de boas-vindas: reuso grava guest_welcome_promo_reused e avisa o fundador', sWelcomeReuse, { live: true, welcomeLive: true }],
@@ -2398,7 +2413,8 @@ const MUTANTS = [
   ['puro: interruptor ignorado', { [PURE]: [replaceOnce("  if (input.live !== true) return 'switch_off'\n", '', 'sem gate do interruptor')] }, sSwitchOff, false],
   // Leva 4: a âncora acompanhou a linha (agora com a exceção da oferta de boas-vindas); a intenção é a mesma.
   ['puro: cupom vira convidado', { [PURE]: [replaceOnce("  if (input.promoRequested && !guestWelcomePromoReleased(input)) return 'promo'\n", '', 'sem desvio de cupom')] }, sFallbacks, true],
-  ['puro: robô vira convidado', { [PURE]: [replaceOnce("  if (input.botSuspected) return 'bot_suspected'\n", '', 'sem desvio de robô')] }, sFallbacks, true],
+  // KINEO-ADS-PARIDADE-3011: o desvio por user-agent (cloaking) volta → o cenário robô = pessoa tem de ficar vermelho.
+  ['robô volta ao cadastro pelo user-agent', { [PURE]: [replaceOnce("  if (input.introDiscount) return 'intro_discount'\n", "  if (input.introDiscount) return 'intro_discount'\n  if ((input as { botSuspected?: boolean }).botSuspected) return 'bot_suspected'\n", 'desvio de robô de volta')], [CHECKOUT]: [replaceOnce("      // KINEO-ADS-PARIDADE-3011: sem user-agent na decisão; robô e pessoa com o mesmo pedido seguem o mesmo caminho.\n", "      botSuspected: isLikelyBotUserAgent(req.headers.get('user-agent')),\n", 'rota passa o UA')] }, sBotSameAsHuman, true],
   ['puro: conta existente loga sozinha', { [PURE]: [replaceOnce("  if (input.owner.bornFromThisSession !== true) return { state: 'check_email', reason: 'existing_account' }\n", '', 'sem trava de conta existente')] }, sExistingAccount, true],
   ['puro: sem prova do navegador', { [PURE]: [replaceOnce("  if (input.browserProof !== true) return { state: 'check_email', reason: 'other_browser' }\n", '', 'sem prova do navegador')] }, sOtherBrowserEmail, true],
   ['puro: sem janela', { [PURE]: [replaceOnce('    input.nowMs - createdAtMs > windowMs ||\n', '', 'sem janela de minutos')] }, sExpired, true],

@@ -504,12 +504,14 @@ const CENARIOS = [
   {
     nome: 'robô', query: 'tier=starter&billing=monthly',
     headers: { 'user-agent': UA_ROBO, 'x-forwarded-for': IP_XFF }, ip: IP_XFF, ua: 'bot', prefetch: false,
-    espera: (r) => (r.resposta.location ?? '').includes('/signup') && r.nomes.includes('checkout_bot_suspected') && r.nomes.includes('checkout_auth_required') && !r.nomes.includes('checkout_started'),
+    // KINEO-ADS-PARIDADE-3011: mesmo destino da pessoa (Stripe); o carimbo de robô segue só como medição.
+    espera: (r) => r.resposta.status === 307 && /^https:\/\/checkout\.stripe\.com\//.test(r.resposta.location ?? '') && r.nomes.includes('checkout_bot_suspected') && r.nomes.includes('checkout_started'),
   },
   {
     nome: 'sem user-agent', query: 'tier=basic&billing=monthly',
     headers: {}, ip: null, ua: 'unknown', prefetch: false,
-    espera: (r) => (r.resposta.location ?? '').includes('/signup') && r.nomes.includes('checkout_bot_suspected') && !r.nomes.includes('checkout_started'),
+    // KINEO-ADS-PARIDADE-3011: sem UA (proxy corporativo) também segue a pessoa; o carimbo continua medindo.
+    espera: (r) => r.resposta.status === 307 && /^https:\/\/checkout\.stripe\.com\//.test(r.resposta.location ?? '') && r.nomes.includes('checkout_bot_suspected') && r.nomes.includes('checkout_started'),
   },
   {
     nome: 'pacote sem login', query: 'pack=starter',
