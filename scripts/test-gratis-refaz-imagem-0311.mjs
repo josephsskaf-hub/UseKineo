@@ -17,6 +17,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { semFiguraVestida3011 } from './test-support/desfaz-figura-vestida-3011.mjs' // KINEO-FIGURA-VESTIDA-3011 — [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]: recibo exato; este guardião histórico lê lib/hollywood/anchors.ts como era (a frase da figura vestida, que hoje abre o still, sai antes)
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(ROOT)
@@ -31,7 +32,7 @@ const F = { gate: 'lib/free15Gate.ts', srv: 'lib/free15GateServer.ts', img: 'lib
 const forbidden = () => { throw Error('External action forbidden') }
 class FalQueueSubmitError extends Error { constructor(m, o) { super(m); this.ambiguous = !!o?.ambiguous } }
 const carrega = (mutantes = {}) => {
-  const load = createOfflineLoader({ globals, source: (rel, text) => (mutantes[rel] ? mutantes[rel](text) : text), mocks: {
+  const load = createOfflineLoader({ globals, source: (rel, text) => { const hist = semFiguraVestida3011(text, rel); /* KINEO-FIGURA-VESTIDA-3011 */ return mutantes[rel] ? mutantes[rel](hist) : hist }, mocks: {
     '@fal-ai/client': { fal: { config: forbidden, queue: { status: forbidden, result: forbidden } } },
     '@/lib/falQueue': { submitFalQueueOnce: forbidden, FalQueueSubmitError },
     '@/lib/compose': { pollCreatomateRender: forbidden, submitCreatomateRender: forbidden },
@@ -42,7 +43,7 @@ const carrega = (mutantes = {}) => {
 // servidor com fal/falQueue falsos que GRAVAM (nada sai da máquina)
 const carregaSrv = ({ mutantes = {}, env = { FAL_KEY: 'test-key-offline' }, fal: falFake, recusaPost = false } = {}) => {
   const posts = []
-  const load = createOfflineLoader({ globals, env, source: (rel, text) => (mutantes[rel] ? mutantes[rel](text) : text), mocks: {
+  const load = createOfflineLoader({ globals, env, source: (rel, text) => { const hist = semFiguraVestida3011(text, rel); /* KINEO-FIGURA-VESTIDA-3011 */ return mutantes[rel] ? mutantes[rel](hist) : hist }, mocks: {
     '@fal-ai/client': { fal: falFake ?? { config() {}, queue: { status: forbidden, result: forbidden } } },
     // recusaPost: grava o corpo e recusa (não ambíguo) — a rota real (generateAnchorImage) devolve null sem esperar fila nenhuma
     '@/lib/falQueue': { submitFalQueueOnce: async (model, input) => { posts.push({ model, input: clone(input) }); if (recusaPost) throw new FalQueueSubmitError('recusado (teste)', { ambiguous: false }); return 'req-flux-' + posts.length }, FalQueueSubmitError },
@@ -304,7 +305,7 @@ console.log('(R) recibo exato da TRAVA 8.2 e caminhos protegidos')
   checa('R1 desfazer o recibo devolve EXATAMENTE o commit-base em cada arquivo alterado (portão, servidor, 2 guardiões históricos)', alterados.length === 4 && alterados.every((f) => lf(semGratisRefazImagem0311(lf(fs.readFileSync(f, 'utf8')), f)) === antes(f)))
   checa('R2 cada arquivo é exatamente "commit-base + esta entrega" (novos: hash exato e ausentes no commit-base)', [...alterados, ...novos].every((f) => deltaGratisRefazImagem0311Exato(fs.readFileSync(f, 'utf8'), antes(f), f)) && novos.includes('lib/free15RefazImagem0311.ts') && novos.includes('lib/free15StillFlux0311.ts'))
   const PROIBIDOS = ['lib/compose', 'lib/hollywood/', 'lib/cinematic/', 'lib/broll/', 'lib/lyriaMusic', 'lib/narrationFit', 'app/api/analyze-idea/', 'app/api/generate-script/', 'app/api/generate-video-']
-  checa('R3 nenhum arquivo do recibo em caminho protegido (lib/hollywood/anchors só é importado) e anchors.ts igual ao commit-base', [...alterados, ...novos].every((f) => !PROIBIDOS.some((p) => f.startsWith(p))) && lf(fs.readFileSync(F.anchors, 'utf8')) === antes(F.anchors))
+  checa('R3 nenhum arquivo do recibo em caminho protegido (lib/hollywood/anchors só é importado) e anchors.ts igual ao commit-base', [...alterados, ...novos].every((f) => !PROIBIDOS.some((p) => f.startsWith(p))) && lf(semFiguraVestida3011(fs.readFileSync(F.anchors, 'utf8'), F.anchors) /* KINEO-FIGURA-VESTIDA-3011 */) === antes(F.anchors))
 }
 
 console.log(`\n${falhas.length === 0 ? '🟢' : '🔴'} gratis-refaz-imagem-0311: ${ok}/${ok + falhas.length}`)
