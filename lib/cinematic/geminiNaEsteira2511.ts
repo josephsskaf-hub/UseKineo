@@ -36,9 +36,20 @@ export const GEMINI_QUEDA_EVENTO = 'gemini_esteira_queda'
 
 export type EntradaDoGemini = { prompt: string; image_urls: string[]; duration: number; resolution: '720p'; aspect_ratio: '9:16' }
 const REF_RE = /@Image([12])\b/g
+// ═══ KINEO-GEMINI-REF-NATURAL-3011 [CEO semana 3, 30/11: Direção do filme, item 4 — guia oficial por motor] ═══
+// A doc oficial do Omni (https://aistudio.google.com/docs/omni, conferida em 30/11 e em docs/semana-3/GUIA-PROMPT-POR-MOTOR-3011.md §3.3): não usar
+// <FIRST_FRAME>, <LAST_FRAME>, <IMAGE_REF_0>, <VIDEO_REF_0> — estão descontinuadas — e dizer em linguagem natural como cada imagem deve ser usada
+// ("Using the provided images for the detective, …"). Com o interruptor, @Image1/@Image2 viram "the person in the first/second reference image" e o
+// cabeçalho diz qual imagem é quem. Sem o interruptor (cliente, 'off'): o pedido de hoje, byte a byte. Guardião: scripts/test-gemini-ref-natural-3011.mjs.
+export type ModoGeminiRefNatural = 'off' | 'internal' | 'all'
+/** CEO 30/11: 'internal' = só a conta exata do ensaio; 'all' só com revisor, prova paga e o sim da CEO. */
+export const GEMINI_REF_NATURAL_3011: ModoGeminiRefNatural = 'internal'
+export const geminiRefNaturalLigada = (modo: ModoGeminiRefNatural, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
+const ORDINAL_3011 = ['first', 'second'] as const
 
 /** O pedido do Gemini a partir da entrada do Kling 4 reference já montada (multi_prompt + image_urls). Fora do formato = null (o Kling 4 de sempre). */
-export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | null | undefined>): EntradaDoGemini | null {
+export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | null | undefined>, opcoes: { referenciaNatural?: boolean } = {}): EntradaDoGemini | null {
+  const natural = opcoes.referenciaNatural === true // KINEO-GEMINI-REF-NATURAL-3011
   const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : null
   if (!i || i.duration !== 15 || i.resolution !== '720p' || i.aspect_ratio !== '9:16') return null
   const fotos = i.image_urls, tiros = i.multi_prompt
@@ -54,11 +65,15 @@ export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | nul
     if (typeof d !== 'number' || !Number.isInteger(d) || d < 1 || typeof p !== 'string' || !p.trim()) return null
     const refs = [...p.matchAll(REF_RE)].map((m) => Number(m[1]))
     if (refs.some((r) => r > fotos.length) || /<IMAGE_REF_\d+>/.test(p)) return null
-    linhas.push(`${t}-${t + d} s (shot ${k + 1}, hard cut): ${p.replace(REF_RE, (_m, n) => `<IMAGE_REF_${Number(n) - 1}>`)}`)
+    linhas.push(`${t}-${t + d} s (shot ${k + 1}, hard cut): ${p.replace(REF_RE, (_m, n) => natural ? `the person in the ${ORDINAL_3011[Number(n) - 1]} reference image` : `<IMAGE_REF_${Number(n) - 1}>`)}`)
     t += d
   }
   if (t !== 15) return null
-  const referencias = quem.length === 2
+  const referencias = natural // KINEO-GEMINI-REF-NATURAL-3011
+    ? (quem.length === 2
+      ? `The first reference image shows ${quem[0]} and the second reference image shows ${quem[1]}; each keeps the same look in every shot where they appear.`
+      : `The first reference image shows ${quem[0]}, who keeps the same look in every shot where they appear.`)
+    : quem.length === 2
     ? `<IMAGE_REF_0> is ${quem[0]} and <IMAGE_REF_1> is ${quem[1]}; each keeps the same look in every shot where they appear.`
     : `<IMAGE_REF_0> is ${quem[0]}, who keeps the same look in every shot where they appear.`
   const cabeca = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts. REFERENCES: ${referencias}`
