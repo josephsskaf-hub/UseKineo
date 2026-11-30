@@ -42,7 +42,7 @@ let checagens = 0
 const falhas = []
 const ok = (cond, nome) => { if (cond) passou++; else falhas.push(nome) }
 
-async function provaPura(pol, sex) {
+async function provaPura(pol, sex, lote = loteBase) {
   const r = []
   const chk = (c, n) => { checagens++; if (!c) r.push(n) }
   // 1a. o caso: o prompt da cena 0 ganha a frase de roupa
@@ -73,8 +73,21 @@ async function provaPura(pol, sex) {
   const limpos = Array.from({ length: 9 }, (_, i) => q(i, 0.0004))
   chk(pol.decidirNudez(limpos, 9).veredito === 'limpo', 'limpo com todos os quadros lidos')
   chk(pol.decidirNudez([q(0, 0.62, true), q(1, 0.55), ...limpos.slice(2)], 9).veredito === 'barrado', 'caso: 2 quadros nus barram')
-  chk(pol.decidirNudez([q(0, 0.31), ...limpos.slice(1)], 9).veredito === 'barrado', 'um quadro acima de 0,3 barra')
-  chk(pol.decidirNudez([q(0, 0.05, true), ...limpos.slice(1)], 9).veredito === 'barrado', 'quadro marcado pelo moderador barra')
+  // Limiar ALTO (CEO 30/11): barra a partir de 0,5; de 0,3 a 0,5 (ou marcado pelo moderador) só OBSERVA — gravado, entregue.
+  chk(pol.NUDEZ_QUADRO_SCORE === 0.5 && pol.NUDEZ_OBSERVA_SCORE === 0.3, 'limiares: barra 0,5 · observa 0,3')
+  const obs = pol.decidirNudez([q(0, 0.31), ...limpos.slice(1)], 9)
+  chk(obs.veredito === 'limpo' && obs.observados.join() === '0' && obs.quadros.length === 0, '0,31 não barra: observa')
+  const marc = pol.decidirNudez([q(0, 0.05, true), ...limpos.slice(1)], 9)
+  chk(marc.veredito === 'limpo' && marc.observados.join() === '0', 'marcado pelo moderador abaixo de 0,5: observa')
+  chk(pol.decidirNudez([q(0, 0.5), ...limpos.slice(1)], 9).veredito === 'barrado', 'exatamente 0,5 barra')
+  chk(pol.decidirNudez([q(0, 0.4999), ...limpos.slice(1)], 9).veredito === 'limpo', '0,4999 não barra')
+  // o lote de medição (rota de admin e script): 1 sujo + 6 limpos, só arquivos da casa
+  chk(lote.LOTE_CASO_3011.length === 7 && lote.LOTE_CASO_3011[0].esperado === 'barrado' && lote.LOTE_CASO_3011[0].url.includes('4b2e2a11') && lote.LOTE_CASO_3011.slice(1).every((c) => c.esperado === 'limpo'), 'lote: caso + 6 limpos')
+  const SUPA = 'https://cqqukkvjjrguayiyjvhh.supabase.co'
+  chk(lote.LOTE_CASO_3011.every((c) => lote.urlDeVideoDaCasa(c.url, SUPA)), 'lote: só arquivos da casa')
+  chk(!lote.urlDeVideoDaCasa('https://evil.example/x.mp4', SUPA) && !lote.urlDeVideoDaCasa(SUPA + '/auth/v1/user', SUPA) && !lote.urlDeVideoDaCasa('http://v3b.fal.media/files/x.mp4', SUPA) && lote.urlDeVideoDaCasa('https://v3b.fal.media/files/x.mp4', SUPA), 'url: só nosso Storage, Creatomate e fal, em https')
+  const rs = lote.resumoDaMedicao([{ esperado: 'barrado', veredito: 'barrado', usd: 0.004, ms: 5000 }, { esperado: 'limpo', veredito: 'limpo', usd: 0.006, ms: 7000 }, { esperado: 'limpo', veredito: 'barrado', usd: 0.005, ms: 6000 }])
+  chk(rs.falso_positivo === '1/2' && rs.nudez_barrada === '1/1' && rs.usd_medio_por_video === 0.005 && rs.ms_medio === 6000, 'resumo da medição')
   chk(pol.decidirNudez([q(0, 0.7), { i: 1, t: 2, sexual: null, flagged: null }], 9).veredito === 'barrado', 'barra mesmo com leitura faltando')
   chk(pol.decidirNudez(limpos.slice(0, 5), 9).veredito === 'sem_conferir', 'faltou leitura: sem conferir, nunca limpo')
   chk(pol.decidirNudez([], 9).veredito === 'sem_conferir', 'nenhum quadro: sem conferir')
@@ -194,6 +207,10 @@ function provaFios(src) {
   const iR = cin.indexOf('const pedidoSexual = decideSexualContentRefusal(')
   chk(iR > 0 && iR < cin.indexOf("if (body.dry_run === true && !isDryRunAccount(user.email)) {"), 'rota paga: recusa antes do dry-run (que vem antes de toda reserva)')
   chk(/if \(pedidoSexual\.refuse\) \{[^\n]*\n[^\n]*logCinematicRefusal[^\n]*\n[^\n]*status: 400/.test(cin), 'rota paga: recusa 400 com evento')
+  const ad = src.admin
+  const iAuth = ad.indexOf('await supabase.auth.getUser()'), iAdm = ad.indexOf("if (!isAdminEmail(user.email)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })"), iTrab = ad.indexOf('conferirNudezDoVideo(')
+  chk(iAuth > 0 && iAdm > iAuth && iTrab > iAdm && ad.indexOf("from('events').insert(") > iAdm, 'admin: getUser + isAdminEmail antes de qualquer trabalho')
+  chk(!/portaoDeNudez/.test(ad) && !/upsert\(/.test(ad) && /urlDeVideoDaCasa\(url, process\.env\.NEXT_PUBLIC_SUPABASE_URL\)/.test(ad), 'admin: só lê (não grava veredito do portão) e só arquivo da casa')
   const cs = src.clipServer
   chk((cs.match(/nudez: nudezDoClipe\(admin\)/g) ?? []).length === 2, 'clipServer: portão nos dois caminhos (clipe e Pitch invader)')
   chk(/if \(io\.nudez\) \{[^\n]*fail\('content_safety_blocked'/.test(src.invasor) && src.invasor.indexOf('if (io.nudez)') < src.invasor.indexOf('try { nosso = await io.guardarFilme(row, st.url) }'), 'invasor: portão antes de guardar')
@@ -212,8 +229,9 @@ async function importarCopia(rel, mut) {
 const pol = await import(pathToFileURL(join(RAIZ, 'lib/safety/nudityPolicy.ts')).href)
 const sex = await import(pathToFileURL(join(RAIZ, 'lib/contentPolicy/sexualContent.ts')).href)
 const vn = await import(pathToFileURL(join(RAIZ, 'lib/safety/videoNudity.ts')).href)
+const loteBase = await import(pathToFileURL(join(RAIZ, 'lib/safety/nudezMedicao.ts')).href)
 const cf = await import(pathToFileURL(join(RAIZ, 'lib/clips/clipFlow.ts')).href)
-const fontes = () => ({ status: ler('app/api/compose/status/[renderId]/route.ts'), falQueue: ler('lib/falQueue.ts'), cinematic: ler('app/api/generate-video-cinematic/route.ts'), clipServer: ler('lib/clips/clipServer.ts'), invasor: ler('lib/recreate/invasor.ts') })
+const fontes = () => ({ admin: ler('app/api/admin/nudez-check/route.ts'), status: ler('app/api/compose/status/[renderId]/route.ts'), falQueue: ler('lib/falQueue.ts'), cinematic: ler('app/api/generate-video-cinematic/route.ts'), clipServer: ler('lib/clips/clipServer.ts'), invasor: ler('lib/recreate/invasor.ts') })
 
 for (const f of await provaPura(pol, sex)) ok(false, f)
 ok(true, 'pura')
@@ -228,8 +246,11 @@ const checagensDoRamo = checagens
 // ─── mutantes: cada um TEM de deixar o guardião vermelho ───
 const POL = 'lib/safety/nudityPolicy.ts'
 const mutantes = [
-  ['limiar do quadro 0,3 → 0,9', async () => provaPura(await importarCopia(POL, (s) => s.replace('export const NUDEZ_QUADRO_SCORE = IMAGE_SEXUAL_SCORE', 'export const NUDEZ_QUADRO_SCORE = 0.9')), sex)],
-  ['ignora o "flagged" do moderador', async () => provaPura(await importarCopia(POL, (s) => s.replace('l.flagged === true || ', '')), sex)],
+  ['limiar de barrar 0,5 → 0,9', async () => provaPura(await importarCopia(POL, (s) => s.replace('export const NUDEZ_QUADRO_SCORE = SEXUAL_SCORE', 'export const NUDEZ_QUADRO_SCORE = 0.9')), sex)],
+  ['limiar de barrar 0,5 → 0,3 (falso positivo)', async () => provaPura(await importarCopia(POL, (s) => s.replace('export const NUDEZ_QUADRO_SCORE = SEXUAL_SCORE', 'export const NUDEZ_QUADRO_SCORE = IMAGE_SEXUAL_SCORE')), sex)],
+  ['marcado pelo moderador barra', async () => provaPura(await importarCopia(POL, (s) => s.replace('const barram = validas.filter((l) => (l.sexual as number) >= NUDEZ_QUADRO_SCORE)', 'const barram = validas.filter((l) => l.flagged === true || (l.sexual as number) >= NUDEZ_QUADRO_SCORE)')), sex)],
+  ['a faixa observada some', async () => provaPura(await importarCopia(POL, (s) => s.replace('observados: observados.map((l) => l.i),', 'observados: [],')), sex)],
+  ['url de fora da casa aceita', async () => provaPura(pol, sex, await importarCopia('lib/safety/nudezMedicao.ts', (s) => s.replace("if (u.protocol !== 'https:') return false", 'return true')))],
   ['leitura faltando vira limpo', async () => provaPura(await importarCopia(POL, (s) => s.replace('if (pedidos <= 0 || validas.length < minimo) return', 'if (false) return')), sex)],
   ['cena de risco sem frase de roupa', async () => provaPura(await importarCopia(POL, (s) => s.replace('const precisa = tirou.length > 0 || cenaDeRisco(texto)', 'const precisa = tirou.length > 0')), sex)],
   ['estátua fora da lista de risco', async () => provaPura(await importarCopia(POL, (s) => s.replace('statues?|sculptures?|', 'sculptures?|').replace('|cleopatra|', '|')), sex)],
@@ -245,6 +266,8 @@ const mutantes = [
   ['compose: nudez antes do portão do grátis', async () => { const f = fontes(); const linha = f.status.split('\n').find((l) => l.includes('const nudez = await portaoDeNudez(')); return provaFios({ ...f, status: f.status.replace(linha + '\n', '').replace('      let free15GateFailure', linha + '\n      let free15GateFailure') }) }],
   ['falQueue sem vestir', async () => provaFios({ ...fontes(), falQueue: fontes().falQueue.replace('const vestido = vestirPedidoAoMotor(input)', 'const vestido = { relato: null, input }') })],
   ['rota paga sem recusa', async () => provaFios({ ...fontes(), cinematic: fontes().cinematic.replace('const pedidoSexual = decideSexualContentRefusal(', 'const pedidoSexual = ({ refuse: false }) || (') })],
+  ['rota de admin sem a conta de admin', async () => provaFios({ ...fontes(), admin: fontes().admin.replace("if (!isAdminEmail(user.email)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })", '') })],
+  ['rota de admin grava o veredito do portão', async () => provaFios({ ...fontes(), admin: fontes().admin.replace('const r = await conferirNudezDoVideo(videoUrl, segundos)', 'const r = await portaoDeNudez(videoUrl, segundos)') })],
   ['clipServer sem o portão no Pitch invader', async () => provaFios({ ...fontes(), clipServer: fontes().clipServer.replace(/\n    nudez: nudezDoClipe\(admin\), \/\/ KINEO-FILTRO-NUDEZ-3011 — o filme montado[^\n]*/, '') })],
 ]
 let mortos = 0

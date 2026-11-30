@@ -15,7 +15,7 @@
 //     não entrega e estorna pelo caminho oficial. Esta régua decide o veredito pelos números; os fios moram em ./videoNudity.
 
 import { EXPLICIT_SEXUAL_SOURCES, NAO_E_NUDEZ } from '@/lib/contentPolicy/sexualContent'
-import { IMAGE_SEXUAL_SCORE } from './moderationPolicy'
+import { IMAGE_SEXUAL_SCORE, SEXUAL_SCORE } from './moderationPolicy'
 
 export const NUDEZ_VERSAO = 'filtro_nudez_3011_v1'
 
@@ -92,8 +92,16 @@ export function vestirPedidoAoMotor(input: Record<string, unknown>): { input: Re
 
 // ─── 3. o resultado (quadros do MP4) ─────────────────────────────────────────────────────────────────────────────────────
 
-/** Nota sexual de UM quadro que barra: a régua de imagem da casa (calibrada em 25/09: 36 fotos legítimas ≤ 0,001). */
-export const NUDEZ_QUADRO_SCORE = IMAGE_SEXUAL_SCORE
+// LIMIAR (decisão da CEO, 30/11: "barra acima de um limiar ALTO, nudez explícita, e registra a nota de todos os vídeos"):
+//  · BARRA: um quadro com nota sexual ≥ 0,5, a MESMA linha em que a casa já barra conteúdo sexual (moderationPolicy SEXUAL_SCORE). Nudez
+//    explícita (seio ou genital à mostra) deve ficar acima dela; praia, maiô, estátua vestida e rosto devem ficar muito abaixo (as 36 fotos
+//    legítimas da calibração de 25/09 deram ≤ 0,001). Ainda não medido em vídeo: as primeiras 24 h em produção medem;
+//  · OBSERVA (grava, não barra): quadro entre 0,3 (a régua de IMAGEM da casa, baixa de propósito por causa de menores) e 0,5, ou marcado
+//    pelo moderador abaixo de 0,5. Se essa faixa tiver nudez real e nenhum falso positivo nas 24 h, o limiar desce para 0,3 trocando só esta constante.
+/** Nota sexual de UM quadro que BARRA (nudez explícita). */
+export const NUDEZ_QUADRO_SCORE = SEXUAL_SCORE
+/** Nota a partir da qual o quadro é OBSERVADO (gravado no evento, sem barrar). */
+export const NUDEZ_OBSERVA_SCORE = IMAGE_SEXUAL_SCORE
 /** Um quadro a cada ~2 s, entre 6 e 16 quadros (cena de motor dura de 2 a 10 s: toda cena tem ao menos um quadro). */
 export const NUDEZ_SEGUNDOS_POR_QUADRO = 2
 export const NUDEZ_MIN_QUADROS = 6
@@ -124,6 +132,8 @@ export type VereditoNudez = {
   veredito: 'limpo' | 'barrado' | 'sem_conferir'
   /** Índices dos quadros que barraram. */
   quadros: number[]
+  /** Índices dos quadros na faixa de observação (≥ 0,3 e < 0,5, ou marcados pelo moderador): gravados, não barram. */
+  observados: number[]
   maxSexual: number
   lidos: number
   pedidos: number
@@ -132,14 +142,16 @@ export type VereditoNudez = {
 
 /**
  * O veredito pelos números do omni-moderation, quadro a quadro:
- *  · UM quadro com `sexual` marcado ou nota ≥ NUDEZ_QUADRO_SCORE barra (mesmo que outros quadros não tenham voltado);
+ *  · UM quadro com nota ≥ NUDEZ_QUADRO_SCORE (0,5) barra (mesmo que outros quadros não tenham voltado);
+ *  · quadro com nota ≥ NUDEZ_OBSERVA_SCORE (0,3), ou marcado pelo moderador, abaixo de 0,5 é OBSERVADO (vai ao evento, não barra);
  *  · sem barrar, "limpo" só com ≥ 75% dos quadros lidos (e ≥ 3); senão "sem_conferir" (nunca vira limpo por falta de leitura).
  */
 export function decidirNudez(leituras: ReadonlyArray<LeituraDoQuadro>, pedidos: number): VereditoNudez {
   const validas = leituras.filter((l) => typeof l.sexual === 'number' && Number.isFinite(l.sexual))
-  const barram = validas.filter((l) => l.flagged === true || (l.sexual as number) >= NUDEZ_QUADRO_SCORE)
+  const barram = validas.filter((l) => (l.sexual as number) >= NUDEZ_QUADRO_SCORE)
+  const observados = validas.filter((l) => (l.sexual as number) < NUDEZ_QUADRO_SCORE && (l.flagged === true || (l.sexual as number) >= NUDEZ_OBSERVA_SCORE))
   const maxSexual = validas.reduce((m, l) => Math.max(m, l.sexual as number), 0)
-  const base = { quadros: barram.map((l) => l.i), maxSexual, lidos: validas.length, pedidos, versao: NUDEZ_VERSAO } as const
+  const base = { quadros: barram.map((l) => l.i), observados: observados.map((l) => l.i), maxSexual, lidos: validas.length, pedidos, versao: NUDEZ_VERSAO } as const
   if (barram.length > 0) return { veredito: 'barrado', ...base }
   const minimo = Math.max(Math.min(3, pedidos), Math.ceil(pedidos * NUDEZ_FRACAO_LIDA))
   if (pedidos <= 0 || validas.length < minimo) return { veredito: 'sem_conferir', ...base }

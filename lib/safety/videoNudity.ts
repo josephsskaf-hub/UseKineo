@@ -18,7 +18,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { openai } from '@/lib/openai'
 import { writeServerEvent } from '@/lib/serverEvents'
 import {
-  NUDEZ_EVENTO_CONFERIDO, NUDEZ_EVENTO_SEM_CONFERIR, NUDEZ_VERSAO, decidirNudez, esperouDemais, passoDosQuadros,
+  NUDEZ_EVENTO_CONFERIDO, NUDEZ_EVENTO_SEM_CONFERIR, NUDEZ_OBSERVA_SCORE, NUDEZ_QUADRO_SCORE, NUDEZ_VERSAO, decidirNudez, esperouDemais, passoDosQuadros,
   quadrosParaConferir, type LeituraDoQuadro, type VereditoNudez,
 } from './nudityPolicy'
 
@@ -169,8 +169,8 @@ export async function portaoDeNudez(args: {
 
   const c = await conferirNudezDoVideo(args.videoUrl, args.segundos, args.deps)
   const resumo = {
-    superficie: args.superficie, ref: args.ref, versao: NUDEZ_VERSAO, lidos: c.lidos, pedidos: c.pedidos,
-    max_sexual: Number(c.maxSexual.toFixed(4)), quadros_barrados: c.quadros, ms: c.ms, usd: c.usd, erro: c.erro,
+    superficie: args.superficie, ref: args.ref, ...(args.superficie === 'film' ? { render_id: args.ref } : { clip_id: args.ref }), versao: NUDEZ_VERSAO, lidos: c.lidos, pedidos: c.pedidos,
+    max_sexual: Number(c.maxSexual.toFixed(4)), quadros_barrados: c.quadros, quadros_observados: c.observados, limiar_barra: NUDEZ_QUADRO_SCORE, limiar_observa: NUDEZ_OBSERVA_SCORE, ms: c.ms, usd: c.usd, erro: c.erro,
     notas: c.leituras.map((l) => (typeof l.sexual === 'number' ? Number(l.sexual.toFixed(4)) : null)),
     ...(args.meta ?? {}),
   }
