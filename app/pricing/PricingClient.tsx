@@ -37,7 +37,11 @@ import { MRR_CONVERSION_ENABLED, conversionCheckoutHref, conversionMetadata } fr
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { createClient } from '@/lib/supabase/client'
 import PricingPlanEntry from '@/components/pricing/PricingPlanEntry'
-import ConviteFilmeGratisAntes from '@/components/checkout/ConviteFilmeGratisAntes' // KINEO-ATAQUE-CHECKOUT-3011
+import PricingFilmeGratisTopo from '@/components/pricing/PricingFilmeGratisTopo' // KINEO-PRICING-CONFIANCA-3011 — une o convite do KINEO-ATAQUE-CHECKOUT-3011 à faixa do topo
+import { NOTA_TARIFA_DO_BANCO, PROVA_FAZIER, linhaDeCobranca, renderTimeAnswer } from '@/lib/pricing/confiancaPricing3011' // KINEO-PRICING-CONFIANCA-3011
+import { CARD_SOCIAL_STATS, compactCount } from '@/lib/home/cardSocialStats' // KINEO-PRICING-CONFIANCA-3011
+import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-PRICING-CONFIANCA-3011 — a tabela única por motor
+import { planValueForPage } from '@/components/pricing/PlanValueStage' // KINEO-PRICING-CONFIANCA-3011
 import ExitIntentOffer from '@/components/ExitIntentOffer'
 import WelcomeOfferModal from '@/components/WelcomeOfferModal' // KINEO-WELCOME20-2026-08-25
 // KINEO-CLIPES-2026-08-19 — anunciar filme PRONTO e a cena que o compõe. O
@@ -199,7 +203,8 @@ const CARD_TRIAL_CHECKOUT_URL = '/api/stripe/checkout?tier=basic&billing=monthly
 // prometia menos do que entrega. Mudou aqui, mudou nos dois lugares.
 // KINEO-FILME-GRATIS-15S-2026-09-29 — o motor de stock saiu do catálogo público (KINEO1_PUBLIC=false, E1); esta página
 // vende só motores de IA e não cita o nome dele em lugar nenhum (trava (j) de scripts/test-kineo1-fora-vitrine-2026-09-29.mjs).
-const RENDER_TIME_COPY = 'AI engines 8–20 min'
+// KINEO-PRICING-CONFIANCA-3011 — "8–20 min" prometia o dobro da espera real. Medido em 56 filmes de cliente (24–30/11): mediana
+// por motor de 4,3 a 7,0 min, 3 de cada 4 em até 7,3 min. Número e consulta em lib/pricing/confiancaPricing3011.ts.
 
 // Push #099 — FAQ entries shown below the pricing comparison table. Pure
 // content array so the accordion renders from one source of truth.
@@ -234,8 +239,8 @@ const buildFaqs = (OFFER: FreeTierOffer): { q: string; a: string }[] => [
   },
   {
     q: 'How fast are videos generated?',
-    // KINEO-PRICING-VERDADE-2026-09-27 — mesma régua da tabela (RENDER_TIME_COPY).
-    a: `${RENDER_TIME_COPY}. We use AI to write, voice, and edit everything automatically.`,
+    // KINEO-PRICING-VERDADE-2026-09-27 · KINEO-PRICING-CONFIANCA-3011 — o tempo medido (lib/pricing/confiancaPricing3011.ts).
+    a: renderTimeAnswer(), // KINEO-PRICING-CONFIANCA-3011 — "Usually 4–8 minutes" + a medida por motor ao lado
   },
   {
     q: 'Can I cancel anytime?',
@@ -525,6 +530,8 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const [displayRegion, setDisplayRegion] = useState<PriceRegion>('standard')
   // KINEO-MOEDA-LOCAL-2026-09-09 — moeda em que o checkout vai nascer (só exibição).
   const [settlementCurrency, setSettlementCurrency] = useState<SettlementCurrency>('usd')
+  // KINEO-PRICING-CONFIANCA-3011 — a frase do real só para quem o servidor diz que paga em reais; os outros leem a tarifa do banco no FAQ.
+  const faqTexto = (a: string): string => settlementCurrency === 'brl' ? a : a.replace(CHECKOUT_CURRENCY_DISCLOSURE, NOTA_TARIFA_DO_BANCO)
   // KINEO-UPI-PLANOS-2026-09-11 — ordem do fundador (11/09): assinatura pela
   // Índia via Dodo (UPI/RuPay), não só o pacote avulso. O /api/geo só devolve
   // `local_method` quando o trilho está AO VIVO e o IP é de país com método
@@ -1019,21 +1026,53 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
 
 
 
+  // KINEO-PRICING-CONFIANCA-3011 — o depoimento solitário virou 3 provas, todas reais e conferíveis: o único depoimento público
+  // (Rick, com permissão escrita, /reviews), as views do post do filme mais visto (lib/home/cardSocialStats.ts) e os dois selos que a
+  // home já mostra. Depoimento escrito existe 1 (DEPOIMENTOS_REAIS); nenhum foi inventado.
+  const veteranos = CARD_SOCIAL_STATS['filme-veteranos']
   const reviewQuote = (
-        <figure className="mx-auto mt-14 max-w-2xl text-center">
-          <blockquote className="text-balance text-lg italic leading-8 text-[var(--text2)]">
-            “Too many good ideas die in the mind. This is a product that gives them an escape
-            route.”
-          </blockquote>
-          <figcaption className="mt-3 text-sm text-[var(--muted)]">
-            — Rick Crossley, subscriber ·{' '}
-            <a href="/reviews" className="text-[var(--accent)] transition hover:text-[var(--text)]">
-              our honest reviews →
-            </a>
-          </figcaption>
-        </figure>
+        <section className="pricing-proof3" aria-label="What people say and see" data-pricing-proof-count={veteranos ? 3 : 2}>
+          <figure className="pricing-proof">
+            <blockquote>“Too many good ideas die in the mind. This is a product that gives them an escape route.”</blockquote>
+            <figcaption>Rick Crossley, subscriber · <a href="/reviews">our honest reviews →</a></figcaption>
+          </figure>
+          {veteranos ? (
+            <figure className="pricing-proof">
+              <p className="pricing-proof-n">{compactCount(veteranos.views)} views</p>
+              <figcaption>A Kineo film on our {veteranos.source}: “Why is Veterans Day always November 11?” · <a href={veteranos.url} target="_blank" rel="noopener">see the post →</a></figcaption>
+            </figure>
+          ) : null}
+          <figure className="pricing-proof">
+            <p className="pricing-proof-n">{PROVA_FAZIER}</p>
+            <figcaption>Also featured on <a href="https://theresanaiforthat.com/ai/kineo/" target="_blank" rel="noopener">There&apos;s An AI For That →</a></figcaption>
+          </figure>
+        </section>
   )
 
+  // KINEO-PRICING-CONFIANCA-3011 — UMA tabela por motor para os 3 planos (era uma por cartão + 3 no "Compare"). Cada número sai de
+  // planValueForPage(TIER_CREDITS[plano]), a mesma conta do cartão; nada digitado.
+  const tabelaPlanos = (['starter', 'basic', 'pro'] as const).map((tier) => ({ tier, name: ({ starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const)[tier], value: planValueForPage(TIER_CREDITS[tier]) }))
+  const linhasPorMotor = (kind: 'films' | 'clips') => {
+    const motores: Array<{ key: string; label: string; seconds: number }> = []
+    for (const p of tabelaPlanos) for (const x of p.value[kind]) if (!motores.some((m) => m.key === `${x.engine}:${x.label}`)) motores.push({ key: `${x.engine}:${x.label}`, label: x.label, seconds: x.seconds })
+    return motores.map((m) => ({ ...m, counts: tabelaPlanos.map((p) => p.value[kind].find((x) => `${x.engine}:${x.label}` === m.key)?.count ?? 0) }))
+  }
+  const tabelaMotor = (kind: 'films' | 'clips', titulo: string) => {
+    const linhas = linhasPorMotor(kind)
+    if (!linhas.length) return null
+    return (
+      <table className="pricing-engines-table">
+        <caption>{titulo}</caption>
+        <thead><tr><th scope="col">Engine</th>{tabelaPlanos.map((p) => <th scope="col" key={p.tier}>{p.name}</th>)}</tr></thead>
+        <tbody>{linhas.map((l) => <tr key={l.key}><th scope="row">{l.label} <span>· {l.seconds} s</span></th>{l.counts.map((n, i) => <td key={tabelaPlanos[i].tier}>{n >= 1 ? n : '—'}</td>)}</tr>)}</tbody>
+      </table>
+    )
+  }
+  const creditsByEngine = <div className="pricing-engines-body">
+    {tabelaMotor('films', 'Narrated films a month, by engine')}
+    {tabelaMotor('clips', 'Single AI clips a month, by engine')}
+    <p>Each count assumes you spend the whole month of credits on that engine. Films and clips share one balance. A 15-second standard film costs {creditCostForDuration('cinematic_ai', true, 15)} credits.</p>
+  </div>
   const businessPlans = <><PricingBusinessBlock onBuy={() => handleBuy('business')} pending={purchasing === 'business'} switchLabel={switching === 'business' ? 'Switching…' : planSwitchLabel(planSwitch, 'business', 'Business')} switchNote={planSwitch.subscribed && planSwitch.tier !== 'business'} /><PricingTeamsBlock /></>
   const referencePeople = <>
         {/* KINEO-WORKS-WITH-CLAUDE-2026-09-30 — selo de confiança verdadeiro: o conector MCP (/api/mcp) funciona hoje
@@ -1106,7 +1145,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
         {/* KINEO-PRICING-LIMPO-0411 — fundador 04/11: "quero tirar também essas duas coisas": Kit BF e Kids saem do /pricing; os produtos seguem nas páginas deles. */}
         {PRICING_SHOW_ADS_BLOCK ? <PricingAdsBlock /> : null}
         {TOPUPS_LIVE ? <PricingCreditsBlock /> : null}{/* KINEO-PRECO-MERCADO-0411 — sem top-up à venda, /pricing não anuncia crédito avulso */}
-        {PRECOS_DOIS_PRODUTOS_PUBLIC ? <details className="pricing-compare mx-auto mt-10 max-w-4xl"><summary className="cursor-pointer text-center text-[14px] font-semibold text-[var(--muted)]">Compare what each engine costs</summary><TwoProductsPricing /></details> : null}{/* KINEO-PRICING-LIMPO-0411 — 1.400 px de tabela a um clique */}
+        {PRECOS_DOIS_PRODUTOS_PUBLIC && watchPricing ? <details className="pricing-compare mx-auto mt-10 max-w-4xl"><summary className="cursor-pointer text-center text-[14px] font-semibold text-[var(--muted)]">Compare what each engine costs</summary><TwoProductsPricing /></details> : null}{/* KINEO-PRICING-LIMPO-0411 — 1.400 px de tabela a um clique */}
         {ACCOUNT_MENU_MAY_RENDER && <PricingAccountCredits signedIn={signedIn} />}
         {/* ══════════════════════════════════════════════════════════════
             KINEO-AUTOPILOT-299-2026-07-26 — DONE-FOR-YOU TIER.
@@ -1397,6 +1436,9 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
       ) : null}
       <style dangerouslySetInnerHTML={{__html: `
 .pricing-after-plans{margin:24px auto 0;max-width:672px}.pricing-guarantee{text-align:center;font-size:14px;line-height:1.6;color:var(--muted)}.pricing-after-plans [data-kineo=pricing-inclui]{margin-top:16px;padding:20px}.pricing-short-faq{margin-top:28px}.pricing-short-faq h2{font-size:22px}.pricing-reference{max-width:672px;margin:24px auto;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:0 4px}.pricing-reference>summary{padding:18px 0;cursor:pointer;font-size:14px;font-weight:650;color:var(--text)}.pricing-reference-faq details{margin:12px 0}.pricing-reference-faq summary{cursor:pointer}.pricing-reference-faq p{font-size:14px;line-height:1.6;color:var(--muted)}.pricing-reference .kc2310{color:var(--text)}.pricing-reference .kc2310 :is(table,td,th,.kc2310-faq div){background:var(--card);border-color:var(--border);color:var(--text)}.pricing-reference .kc2310 :is(p,caption){color:var(--muted)!important}.pricing-final{text-align:center;margin:24px 0 0}.pricing-final>a{display:inline-flex;align-items:center;min-height:44px;padding:12px 24px;border-radius:12px;background:var(--accent);color:var(--on-accent,#fff);font-weight:700;text-decoration:none}
+.pricing-proof3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:880px;margin:48px auto 8px}.pricing-proof{margin:0;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--card);text-align:left}.pricing-proof blockquote{margin:0;font-size:15px;font-style:italic;line-height:1.5;color:var(--text2)}.pricing-proof-n{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--text)}.pricing-proof figcaption{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--muted)}.pricing-proof a{color:var(--accent);font-weight:650}
+.pricing-engines{max-width:760px;margin:10px auto 6px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}.pricing-engines>summary{min-height:44px;padding:12px 0;cursor:pointer;text-align:center;font-size:14px;font-weight:650;color:var(--text)}.pricing-engines-body{padding:4px 0 16px;overflow-x:auto}.pricing-engines-table{width:100%;min-width:420px;border-collapse:collapse;margin:8px 0 14px;font-size:13px;color:var(--text)}.pricing-engines-table caption{text-align:left;font-weight:700;padding:6px 0;color:var(--text)}.pricing-engines-table th,.pricing-engines-table td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right}.pricing-engines-table th:first-child{text-align:left;font-weight:600}.pricing-engines-table th span{font-weight:400;color:var(--muted)}.pricing-engines-body p{font-size:12.5px;line-height:1.5;color:var(--muted);margin:0}
+@media(max-width:767px){.pricing-proof3{grid-template-columns:1fr;margin-top:36px}}
 .pricing-blue{--pricing-error:#b52b3b;--pricing-error-soft:#fff0f2;--pricing-warning:#965209;--pricing-success:#18724e;--pricing-success-soft:#edf8f2;background:var(--bg)!important;color:var(--text)}
 html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft:#381d29;--pricing-warning:#ffc17b;--pricing-success:#73d9aa;--pricing-success-soft:#163629}
 .pricing-blue>section{padding-top:32px!important}.pricing-blue h1{font-size:clamp(28px,4vw,42px);font-weight:650}.pricing-blue #plans{gap:20px}.pricing-blue #plans>div{min-width:0;border-radius:20px!important;box-shadow:none!important}.pricing-blue #plans>div:hover{transform:none!important}.pricing-blue #plans button{min-height:44px}.pricing-blue .plan-credit-summary{font-size:14px;color:var(--accent);margin:14px 0 0;font-weight:650}.pricing-blue .plan-detail-breakdown{margin:6px 0 18px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}.pricing-blue .plan-detail-breakdown>summary{min-height:44px;align-content:center;cursor:pointer;font-size:12px;color:var(--muted)}.pricing-blue .plan-detail-breakdown[open]>summary{margin-bottom:10px}.pricing-blue :is(a,button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}.pricing-blue #plans p,.pricing-blue #plans span{overflow-wrap:anywhere}.pricing-blue .pricing-secondary{margin-top:28px}.pricing-blue .pricing-intro{margin-bottom:24px!important}.pricing-blue .pricing-intro>p{display:none}
@@ -1481,6 +1523,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             offer; the owner-scoped journey bridge below only appears when it
             can ground that offer in the visitor's actual product experience. */}
 
+        {!watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} />}{/* KINEO-PRICING-CONFIANCA-3011 — filme grátis + 3 filmes reais ACIMA dos planos; na /pricing substitui o ConviteFilmeGratisAntes do ataque ao checkout (mesma prova do servidor, mesmos eventos) */}
         <PricingSavedCheckout />
         {checkoutResumeUnavailable && (
           <div
@@ -1503,7 +1546,6 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
 
         {!watchPricing && <PricingAudienceTabs audience={audience} onChange={(a) => { setAudience(a); void trackEvent('pricing_audience_tab_clicked', { audience: a }) }} />}{/* KINEO-PLANOS-ABAS-0411 */}
         <div hidden={!watchPricing && audience === 'team'} data-testid="pricing-individual-panel">{/* KINEO-PLANOS-ABAS-0411 */}
-        <ConviteFilmeGratisAntes superficie="pricing" />{/* KINEO-ATAQUE-CHECKOUT-3011 — quem ainda tem o filme grátis e nenhum filme pronto: faça antes de decidir; os planos seguem logo abaixo, clicáveis */}
         {/* #381 — monthly / annual billing toggle */}
         <ConversionPricingEntry />
         <div className="mb-7 flex items-center justify-center">
@@ -1548,8 +1590,8 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             14 dias do anual) está na faixa de confiança do topo e sob o botão de cada cartão logo abaixo. */}
         {/* KINEO-PRECO-NO-TOPO-1111 [CEO 11/11, tarefa 5 do fundador "design mais bonito"] — com os cartões novos, o aviso de moeda desce para baixo deles (antes ficava entre o seletor e o 1º cartão, empurrando o preço para fora da tela do celular) */}
         {valueCards ? null : (
-        <p className="-mt-5 mb-7 text-center text-[12px] font-semibold text-[var(--muted)]" data-testid="pricing-currency-note">
-          {CHECKOUT_CURRENCY_DISCLOSURE}
+        <p className="-mt-5 mb-7 text-center text-[12px] font-semibold text-[var(--muted)]" data-testid="pricing-currency-note" data-moeda={settlementCurrency}>
+          {linhaDeCobranca(settlementCurrency)}{/* KINEO-PRICING-CONFIANCA-3011 */}
         </p>
         )}
         {welcomeEndedNotice ? (
@@ -1681,8 +1723,10 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                           </a>
                         ) : undefined}
                         alternatives={alternativasDoPlano(TIER_CREDITS[tier])}
+                        semTabelaPorMotor={!watchPricing} /* KINEO-PRICING-CONFIANCA-3011 — a tabela por motor mora no acordeão único abaixo dos planos */
                         included={[
                           ...(!watchPricing ? incluidoEmTodoPlano() : []),
+                          ...(!watchPricing ? ['Cancel anytime from your account'] : []), // KINEO-PRICING-CONFIANCA-3011 — na lista do que vem, não colado no botão (fundador 06/11)
                           ...('storageLine' in p && p.storageLine ? [p.storageLine] : []),
                           // Studio: 2 Enhance HD grátis por mês (app/api/enhance/route.ts, plano 'pro', `(count ?? 0) < 2`).
                           ...(p.tier === 'pro' ? studioPerks : []),
@@ -1692,7 +1736,12 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                   })}
                 </div>
               </section>
-              {!watchPricing && <p className="mt-5 mb-2 text-center text-[12px] font-semibold text-[var(--muted)]" data-testid="pricing-currency-note">{CHECKOUT_CURRENCY_DISCLOSURE}</p>}{/* KINEO-PRECO-NO-TOPO-1111 */}
+              {!watchPricing && <p className="mt-5 mb-2 text-center text-[12px] font-semibold text-[var(--muted)]" data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency)}</p>}{/* KINEO-PRECO-NO-TOPO-1111 · KINEO-PRICING-CONFIANCA-3011 — o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}
+              {!watchPricing && <details className="pricing-engines" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}>
+                <summary>See credits by engine</summary>
+                {creditsByEngine}
+                {PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}
+              </details>}{/* KINEO-PRICING-CONFIANCA-3011 — as tabelas por motor (3 dos cartões + as 3 do "Compare what each engine costs") num acordeão só, fechado */}
             </>
           )
         })() : (
@@ -2212,7 +2261,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
 
                     <div className="px-5 pb-4 -mt-1" hidden={!isOpen}>
                       <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
-                        {item.a}
+                        {faqTexto(item.a)}
                       </p>
                     </div>
                   )}
@@ -2246,7 +2295,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <CitationDetails page="home" />
           {!watchPricing && <div className="pricing-reference-faq">
             {FAQS.filter(item => !visibleFaqs.includes(item)).map(item => (
-              <details key={item.q}><summary>{item.q}</summary><p>{item.a}</p></details>
+              <details key={item.q}><summary>{item.q}</summary><p>{faqTexto(item.a)}</p></details>
             ))}
           </div>}
           {referencePeople}

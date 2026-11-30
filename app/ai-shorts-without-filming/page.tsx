@@ -18,6 +18,7 @@ import { FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
 import { STARTER_MONTH, creditsPerReferenceVideo } from '@/lib/marketingPrice'
+import { RENDER_TIME_RANGE } from '@/lib/pricing/confiancaPricing3011' // KINEO-PRICING-CONFIANCA-3011
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -59,7 +60,7 @@ export const metadata: Metadata = {
 const STEPS: { n: string; t: string; d: string }[] = [
   { n: '1', t: 'Type one idea — never open a camera', d: 'No footage to upload, nothing to record, no face on screen. One line is enough — "the island too dangerous to visit", "the money habit that quietly makes you broke".' },
   { n: '2', t: 'AI builds every layer for you', d: 'It writes the hook and script, generates an AI voiceover so your own voice stays private, matches footage to each line and burns in captions — all without you filming a single frame.' },
-  { n: '3', t: 'Download a ready-to-post Short', d: 'AI films are usually ready in 8–20 minutes. Download the finished 9:16 video for YouTube, TikTok or Reels — no editor, timeline or recording session required.' },
+  { n: '3', t: 'Download a ready-to-post Short', d: `AI films are usually ready in ${RENDER_TIME_RANGE.replace(' min', ' minutes')}. Download the finished 9:16 video for YouTube, TikTok or Reels — no editor, timeline or recording session required.` }, // KINEO-PRICING-CONFIANCA-3011 — o tempo medido
 ]
 
 const NO_NEED: { t: string; d: string }[] = [

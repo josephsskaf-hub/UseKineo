@@ -25,6 +25,7 @@ import { BUSINESS_AD_SECONDS, BUSINESS_ADS_PER_MONTH, BUSINESS_PRICE_USD_MINOR }
 import { businessUgcComparisonLine } from '@/lib/ads/ugcComparison'
 import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011
 import { BF_EN_PATH, UGC_PILLAR_PATH } from '@/lib/seo/paginasUgc2010' // KINEO-PAGINAS-UGC-2010 — links para as páginas do UGC e do Kit Black Friday
+import { linkKitBfVisivel } from '@/lib/pricing/confiancaPricing3011' // KINEO-PRICING-CONFIANCA-3011 — o link some sozinho no fim da venda
 const UGC_LINE = businessUgcComparisonLine({ planPriceMinor: BUSINESS_PRICE_USD_MINOR, adsPerMonth: BUSINESS_ADS_PER_MONTH, seconds: BUSINESS_AD_SECONDS })
 
 const CSS = `
@@ -83,7 +84,7 @@ export default function PricingBusinessBlock({ onBuy, pending, switchLabel = nul
             <a href={BUSINESS_DFY_HREF}>Prefer we make it for you? →</a>
             <a href={BUSINESS_PAGE_PATH}>How Business works</a>
             {linkVisivel(UGC_PILLAR_PATH) && <a href={UGC_PILLAR_PATH} data-kineo="pricing-ugc-link">AI UGC ads: an AI person holds your product →</a>}{/* KINEO-PAGINAS-UGC-2010 · KINEO-ESCONDE-ADS-3011 — o link ao UGC Ads sai com o interruptor; o plano Business fica */}
-            <a href={BF_EN_PATH} data-kineo="pricing-bf-link">Black Friday ad kit →</a>{/* KINEO-PAGINAS-UGC-2010 */}
+            {linkKitBfVisivel() ? <a href={BF_EN_PATH} data-kineo="pricing-bf-link">Black Friday ad kit →</a> : null}{/* KINEO-PAGINAS-UGC-2010 · KINEO-PRICING-CONFIANCA-3011 — fim lido de KIT_BF_SALE_ENDS_AT */}
           </div>
         </div>
       </div>

@@ -20,6 +20,7 @@ import { twoProductsModelForPage } from '@/components/pricing/TwoProductsPricing
 import { IMG_NANOBANANA_CR } from '@/lib/marketingPrice'
 import { TIER_CREDITS } from '@/lib/checkoutPricing'
 import { contaDeFilmes } from '@/lib/contaDeFilmes' // KINEO-CARTAO-DUAS-CONTAS-0511
+import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-PRICING-CONFIANCA-3011
 import { planValueCardLines, planValueFor, type PlanValue } from '@/lib/pricingPlanValue'
 // KINEO-CHECKOUT-CLAREZA-1610 — o custo por filme (mesma régua da linha de filmes do cartão) e a garantia única sob o botão.
 // KINEO-AVULSO-GARANTIA-2810 — "refazemos ou devolvemos" sob o botão de compra (copy que o suporte honra à mão).
@@ -176,6 +177,8 @@ export interface PlanValueCardProps {
   monthlyPriceMinor?: number | null
   /** WATCH option A only; all price/count/checkout props are the existing canonical contract. */
   compact?: boolean
+  /** KINEO-PRICING-CONFIANCA-3011 — a página mostra UMA tabela por motor para os 3 planos; o cartão não repete a dele. */
+  semTabelaPorMotor?: boolean
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
@@ -228,6 +231,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
   const lines = planValueCardLines(value)
   const topClip = lines.clips[0] ?? null
   const filmes = contaDeFilmes(props.credits) // KINEO-CARTAO-DUAS-CONTAS-0511
+  const padrao15 = Math.floor(props.credits / creditCostForDuration('cinematic_ai', true, 15)) // KINEO-PRICING-CONFIANCA-3011 — o filme padrão de 15 s, ao custo do débito
   // Uma linha por motor, na ordem do cartão (clipes); o filme do mesmo motor na coluna ao lado.
   const engines: Array<{ engine: string; label: string; clip: number | null; film: number | null }> = value.clips.map((c) => ({
     engine: c.engine,
@@ -300,6 +304,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
         {/* KINEO-CARTAO-DUAS-CONTAS-0511 — o que o plano faz, em filmes: a conta padrão em destaque e a do filme premium (Kling 4.0) logo abaixo. KINEO-CARTAO-SEM-MOTOR-1111 [fundador 11/11]: o cartão diz "premium film", sem nome de motor; o nome segue nas perguntas frequentes e em "credits by engine". */}
         <div className="pv-films" data-kineo="plano-filmes">
           <p className="pv-films-main"><span className="pv-films-n">{filmes.padrao60}</span> {plural(filmes.padrao60, 'standard film', 'standard films')} <span className="pv-dim">· 60 s</span></p>
+          {props.semTabelaPorMotor && padrao15 >= 1 ? <p className="pv-films-or" data-kineo="plano-filmes-15">or <b>{padrao15}</b> {plural(padrao15, 'film', 'films')} of 15 s</p> : null}{/* KINEO-PRICING-CONFIANCA-3011 — o que cabe no mês em 15 s e 60 s, do custo real */}
           {filmes.kling15 >= 1 ? (
             <p className="pv-films-or">or {filmes.kling60 >= 1 ? <><b>{filmes.kling60}</b> premium {plural(filmes.kling60, 'film', 'films')} · 60 s <span className="pv-dim">(or <b>{filmes.kling15}</b> of 15 s)</span></> : <><b>{filmes.kling15}</b> premium {plural(filmes.kling15, 'film', 'films')} · 15 s</>}</p>
           ) : null}
@@ -362,7 +367,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
           ))}
         </ul>
       </div>
-      <details className="pv-more">
+      {props.semTabelaPorMotor ? null : <details className="pv-more">
       <summary>{engineSummary}</summary>
       <div className="pv-sec">
         <div className="pv-label">Each month, by engine</div>
@@ -387,7 +392,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
         <p className="pv-caption">{capacityNote}</p>
       </div>
 
-      </details>
+      </details>}
       {props.footnote ? <div className="pv-foot">{props.footnote}</div> : null}
     </div>
   )

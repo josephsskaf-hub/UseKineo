@@ -27,6 +27,7 @@ import { videosPerMonth } from '@/lib/marketingPrice' // KINEO-FILME-GRATIS-15S-
 // X puxam como prévia do link. O site dizia oito e o cartão de compartilhamento
 // do lançamento dizia nove.
 import { VIDEO_ENGINE_COUNT_WORD, VIDEO_ENGINE_LIST_COPY, AVATAR_PUBLIC } from '@/lib/engineLaunch'
+import { RENDER_TIME_TYPICAL } from '@/lib/pricing/confiancaPricing3011' // KINEO-PRICING-CONFIANCA-3011
 
 export const dynamic = 'force-static'
 
@@ -202,7 +203,7 @@ export default function PhPage() {
           {[
             ['Is it really free to start?', `Yes. Sign up and you get ${FREE_ENTRY_CREDITS} credits — enough for one ${FREE_FILM_LABEL}, watermarked. No card. Plans start at ${usd(TIER_PRICES.starter.usd)}/month when you want more.`],
             ['Is there a free tier?', `Yes: ${FREE_ENTRY_CREDITS} credits on signup, no card. Trial films are watermarked; any paid plan unlocks clean downloads.`],
-            ['How long does a film take?', 'Usually 8–20 minutes on the AI engines (Seedance 1.5, MiniMax H3); Kling 4.0 can take longer, especially when the provider is busy.'],
+            ['How long does a film take?', `${RENDER_TIME_TYPICAL} on the AI engines (MiniMax H3 Turbo, Gemini Omni); Kling 4.0 takes a little longer and can wait more when the provider is busy.`], // KINEO-PRICING-CONFIANCA-3011 — medido em 56 filmes, 24–30/11
             ['Who owns the videos?', 'You do. Download the MP4 and post it anywhere.'],
           ].map(([q, a]) => (
             <details key={q} style={{ borderTop: '1px solid rgba(255,255,255,.1)', padding: '12px 0' }}>
