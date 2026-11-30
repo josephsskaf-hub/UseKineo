@@ -1,4 +1,5 @@
 import { NOMES_DE_PRODUTO } from './nomesDeProduto'
+import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 /** One navigation model; legacy history URLs remain valid project detail links. */
 // KINEO-NAV-4-ITENS-2026-09-25 — decisao do fundador (24/09): o app mostra 4 portas
 // (Studio, Biblioteca, Anuncios, Precos) e o resto vai para "More". 14 dias: video
@@ -40,14 +41,15 @@ export const CARTOON_NAV = { href: '/kids-cartoon', label: 'Cartoon', icon: 'car
 // e no "More" do celular; leva ao catálogo de todos os modelos que a conta pode recriar (/recreate).
 export const RECREATE_NAV = { href: '/recreate', label: 'Recreate', icon: 'recreate' } as const
 export const FOCUSED_PRODUCT_NAV_2511 = true
-export const FOCUSED_WORKSPACE_NAV = [WORKSPACE_NAV[0], CARTOON_NAV, RECREATE_NAV, ...WORKSPACE_NAV.filter(item => SIDEBAR_LAST.has(item.href))] as const
+// KINEO-ESCONDE-CLIP-RECREATE-3011 — dono 30/11: Recreate (e Clip) somem da lateral e do celular enquanto o interruptor estiver fechado.
+export const FOCUSED_WORKSPACE_NAV = [WORKSPACE_NAV[0], CARTOON_NAV, RECREATE_NAV, ...WORKSPACE_NAV.filter(item => SIDEBAR_LAST.has(item.href))].filter(item => linkVisivel(item.href))
 
 export function sidebarNavItems(clipsOn: boolean): readonly { href: string; label: string; icon: string }[] {
   if (FOCUSED_PRODUCT_NAV_2511) return FOCUSED_WORKSPACE_NAV
   const doors = WORKSPACE_NAV.filter(item => !SIDEBAR_LAST.has(item.href))
   const tools = MORE_TOOLS_NAV.filter(item => item.href !== '/spaces' && (item.href !== '/clips' || clipsOn))
   const last = WORKSPACE_NAV.filter(item => SIDEBAR_LAST.has(item.href))
-  return [...doors, ...tools, CARTOON_NAV, RECREATE_NAV, ...last] // KINEO-MENU-RECREATE-1211
+  return [...doors, ...tools, CARTOON_NAV, RECREATE_NAV, ...last].filter(item => linkVisivel(item.href)) // KINEO-MENU-RECREATE-1211 · KINEO-ESCONDE-CLIP-RECREATE-3011
 }
 /** Public "More" links shared by Sidebar and MobileNav; each shell appends its signed-in account links. */
 // KINEO-MENU-ENXUTO-2026-10-09 — fundador ("1 sim"): Animate (o Clips faz), Audio (0 uso em 30 dias), Autopilot (0

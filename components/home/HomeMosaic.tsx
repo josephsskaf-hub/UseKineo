@@ -34,6 +34,7 @@ import { MENU_CARTOON_HREF } from '@/lib/ui/homeRemodela2010' // KINEO-HOME-ESTR
 import { CLIPES_NOVOS, CLIPES_NO_TOPO, FORA_DE_ESTACAO, afastaVizinhos, fechaOFim, semLargoNoFim, clipeNovoAbreStudio, clipeNovoAnuncio, clipeNovoConvite, clipeNovoDestino, clipeNovoPoster, clipeNovoVideo, clipesNovosDoDia, diaDaVitrine, embaralhaDoDia, intercala, type ClipeNovo } from '@/lib/clipesNos2Lugares' // KINEO-CLIPES-NOS-2-LUGARES-0411
 
 /** Interruptor da vitrine contínua (false = a home volta às faixas separadas de antes, intactas no KineoLanding). */
+import { CLIP_VISIVEL, RECREATE_VISIVEL, linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 export const HOME_MOSAIC_LIVE = true
 export const HOME_MOSAIC_FILMS = 6
 export const HOME_MOSAIC_EFFECTS = 8
@@ -207,8 +208,24 @@ export function homeMosaicTiles(now: number = Date.now(), opts: { full?: boolean
     return true
   }
   const ordem = fechaOFim(ordem0, alto, [{ colunas: 6, tamanho: tamanhoDesk }, { colunas: 4, tamanho: tamanhoDesk }, { colunas: 2, tamanho: tamanhoCel }], semColar) // KINEO-OUTFIT-MORPH-HOME-0911
-  if (opts.full) return ordem // KINEO-HOME-DOIS-EIXOS-0611
-  return [...HOME_MOTION_TILES, ...ordem] // KINEO-HOME-DOIS-EIXOS-0611 — fileira própria e cheia, sem tirar nada da grade
+  if (opts.full) return ordem.filter(tileVisivel) // KINEO-HOME-DOIS-EIXOS-0611 · KINEO-ESCONDE-CLIP-RECREATE-3011
+  return [...HOME_MOTION_TILES, ...ordem].filter(tileVisivel) // KINEO-HOME-DOIS-EIXOS-0611 — fileira própria e cheia, sem tirar nada da grade · KINEO-ESCONDE-CLIP-RECREATE-3011
+}
+
+/** KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate, por enquanto de todos os lugares"] — o cartão só fica na
+ *  grade se o clique dele leva a um produto visível (mesma conta do destino desenhado em cartao(), com a conta logada; o visitante passa pelo
+ *  cadastro e chega ao MESMO destino). Clipe e efeito saem; filme, desenho, anúncio, estilo de anúncio e imagem ficam. */
+export function tileVisivel(t: Tile): boolean {
+  if (CLIP_VISIVEL && RECREATE_VISIVEL) return true
+  if (t.kind === 'clip') return CLIP_VISIVEL
+  if (t.kind === 'effect') return (CLIP_VISIVEL || RECREATE_VISIVEL) && linkVisivel(effectCardHref(t.effect, true))
+  if (t.kind === 'style') return linkVisivel(t.style.href)
+  if (t.kind !== 'novo') return true
+  const c = t.clip
+  if (clipeNovoAnuncio(c) || clipeNovoAbreStudio(c)) return true
+  if (!podeRecriar(t) && clipeNovoConvite(c)) return true
+  const molde = recreateMoldeLogadoHref(c.id, true) ?? (publicRecreatePath(c.id) ? recreateEntryHref(c.id, true) : null)
+  return linkVisivel(molde ?? clipeNovoDestino(c))
 }
 
 const CSS = CONTAGEM_SOCIAL_CSS + `
@@ -307,6 +324,7 @@ function MakeYours({ tipo }: { tipo: 'film' | 'cartoon' }) {
 
 // KINEO-ETIQUETA-UNICA-1111 [CEO 11/11, tarefa 2] — as etiquetas do cartão numa fileira só (um desenho, quebra linha, nunca sobrepõe).
 function Chips({ novo = false, recreate = false, clipPrompt = false, ad = false, convite = null }: { novo?: boolean; recreate?: boolean; clipPrompt?: boolean; ad?: boolean; convite?: 'film' | 'cartoon' | null }) {
+  recreate = recreate && RECREATE_VISIVEL // KINEO-ESCONDE-CLIP-RECREATE-3011 — o selo "Recreate" some com o produto
   if (!novo && !recreate && !ad && !convite) return null
   return (
     <span className="kmz-chips">
@@ -424,7 +442,7 @@ export default function HomeMosaic({ signedIn, full = false, styles = [], afterT
               return (
                 <Link key={'style-' + st.key} href={createEntryForSignupHref(st.href, signedIn)} className="kmz-t" data-home-cta={`mosaic_style_${st.key}`} aria-label={`${st.title} — ad style`}>
                   <div className="kmz-md" style={focusStyle(st.poster ?? undefined, MOSAIC_STYLE_FOCUS[st.key] ?? '50% 45%')}><WallMedia src={st.video} /></div>
-                  <Chips recreate={podeRecriar(t)} />
+                  <Chips recreate={podeRecriar(t)} ad={!RECREATE_VISIVEL} />{/* KINEO-ESCONDE-CLIP-RECREATE-3011 — sem o selo Recreate, o estilo convida ao anúncio (o clique abre o anúncio naquele estilo) */}
                 <span className="kmz-shade" aria-hidden="true" />
                   <span className="kmz-copy"><b><UiLabel>{st.title}</UiLabel></b></span>
                 </Link>

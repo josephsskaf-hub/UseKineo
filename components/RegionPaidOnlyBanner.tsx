@@ -18,6 +18,7 @@ import { REGION_FREE_CLIP_CREDITS, REGION_FREE_CLIP_HREF, REGION_FREE_CLIP_NOTIC
 import { REGION_FREE_CLIP_NOTICE_FILM_LIVE, REGION_FREE_FILM_CREDITS, REGION_FREE_FILM_HREF, REGION_FREE_FILM_LIVE, REGION_FREE_FILM_NOTICE, REGION_PLANS_NOTICE_FILM_LIVE } from '@/lib/freeFilmPolicy' // KINEO-SAIDA-REGIAO-2026-10-07
 import { PREVIA_CENAS_PUBLIC, PREVIA_COPY } from '@/lib/scenePreview' // KINEO-PREVIA-CENAS-2026-10-03
 import { REGIAO_PAGA_BANNER_COPY, REGIAO_PAGA_BANNER_PREVIEW_FIRST, REGIAO_PAGA_BANNER_VARIANT } from '@/lib/growth/regiaoPaga1011' // KINEO-REGIAO-PAGA-1011 (2)
+import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import FreeClipNotice from '@/components/FreeClipNotice' // KINEO-AVISO-CLIPE-GRATIS-2026-10-06
 import { freeClipNoticeSurface, freeClipStillAvailable } from '@/lib/clips/freeClipNotice'
 import { REGION_FIRST_FILM_OFFER_LIVE } from '@/lib/freeFilmPolicy' // KINEO-PAIS-SEM-GRATIS-2026-10-13
@@ -34,7 +35,7 @@ export const REGION_PAID_ONLY_BANNER_VERSION = 'region_paid_only_notice_v1' as c
 // depois. Usou o filme nesta aba (saldo abaixo de 1 filme), a faixa volta ao de sempre na hora. Com o filme ligado, as
 // faixas de sempre trocam o texto por um que não diz "não disponível no seu país" (seria mentira).
 export default function RegionPaidOnlyBanner({ freeClip = false, freeFilm = false }: { freeClip?: boolean; freeFilm?: boolean }) {
-  const gift = useFreeClipGift(freeClip)
+  const gift = useFreeClipGift(freeClip && CLIP_VISIVEL) // KINEO-ESCONDE-CLIP-RECREATE-3011 — com o Clip escondido, nada convida ao clipe grátis: fica a faixa dos planos
   const film = useRegionFilmGift(REGION_FREE_FILM_STRIP_LIVE && freeFilm) // KINEO-SAIDA-REGIAO-2026-10-07 · KINEO-DECISOES-PRECO-3110
   const surface = freeClipNoticeSurface(usePathname(), gift)
   // KINEO-PAIS-SEM-GRATIS-2026-10-13 — sem o filme grátis ao alcance, a faixa vira o passe com o preço (o servidor decide).

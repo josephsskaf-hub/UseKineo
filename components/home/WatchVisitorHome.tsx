@@ -7,6 +7,7 @@ import { UiLabel } from '@/components/InterfaceLanguage'
 import { CLIPES_NOVOS, CLIPES_NO_TOPO, clipeNovoPoster, clipeNovoVideo } from '@/lib/clipesNos2Lugares'
 import { watchClipHref, watchClipLabel, WATCH_FEATURED_FILMS, watchFilmExampleHref } from '@/lib/home/watchEntry'
 import WatchMedia from './WatchMedia'
+import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { trackEvent } from '@/lib/analytics'
 import { watchViewportMetadata } from '@/lib/home/watchTelemetry'
 
@@ -16,7 +17,7 @@ const PRODUCTS = [
   {label:'Product Ads', href:'/ads/v2?entry=product&utm_source=home_card', item:'business', icon:'◫'},
   {label:'UGC Ads', href:'/ads/v2?entry=ugc&utm_source=home_card', item:'more:ugc', icon:'◉'},
   {label:'Recreate', href:'/recreate', item:'more:recreate', icon:'↻'},
-] as const
+].filter(p=>linkVisivel(p.href)) // KINEO-ESCONDE-CLIP-RECREATE-3011
 
 const CSS = `
 html:has(.watch-home),body:has(.watch-home){scrollbar-width:none}.klp .watch-home{background:#101113;color:#f7f6f2;padding:0 0 44px;font:15px/1.5 Arial,Helvetica,sans-serif;--watch-accent:#e2f77a}
@@ -41,8 +42,9 @@ export default function WatchVisitorHome({preview=false}:{preview?:boolean}){
   useEffect(() => { window.dispatchEvent(new Event('watch-cookie-slot-ready')) }, [])
   const [menu,setMenu]=useState(false)
   const [previewsPaused,setPreviewsPaused]=useState(false)
-  const top=CLIPES_NO_TOPO.flatMap(id=>CLIPES_NOVOS.find(c=>c.id===id)??[])
-  const rest=CLIPES_NOVOS.filter(c=>!CLIPES_NO_TOPO.includes(c.id))
+  const visivel=(c:(typeof CLIPES_NOVOS)[number])=>linkVisivel(watchClipHref(c,true)) // KINEO-ESCONDE-CLIP-RECREATE-3011 — cartão que leva a produto escondido sai
+  const top=CLIPES_NO_TOPO.flatMap(id=>CLIPES_NOVOS.find(c=>c.id===id)??[]).filter(visivel)
+  const rest=CLIPES_NOVOS.filter(c=>!CLIPES_NO_TOPO.includes(c.id)).filter(visivel)
   const card=(c:(typeof CLIPES_NOVOS)[number],position:number)=>{
     const label=watchClipLabel(c),href=watchClipHref(c,false)
     const family=c.produto==='film'?'films':c.produto==='cartoon'?'kids_cartoon':c.produto==='ads'?(c.adsEntry==='ugc'?'ugc_ads':'product_ads'):'recreate'
@@ -57,13 +59,13 @@ export default function WatchVisitorHome({preview=false}:{preview?:boolean}){
       <nav className="watch-products" aria-label="Products" data-nav-surface="top" data-nav-area="public">{PRODUCTS.map(p=><Link key={p.item} href={p.href} prefetch={false} data-nav-item={p.item}><UiLabel>{p.label}</UiLabel></Link>)}</nav>
       <div className="watch-account"><SiteSettingsMenu signedIn={false} /><Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link><Link href="/login"><UiLabel>Log in</UiLabel></Link><button className="watch-menu-toggle" type="button" aria-label="More destinations" aria-expanded={menu} aria-controls="watch-more" onClick={()=>setMenu(!menu)}>☰</button></div>
     </header>
-    {menu&&<div className="watch-menu" id="watch-more"><Link href="/made-with-kineo">Made with Kineo</Link><Link href="/kineo-in-claude">Claude &amp; ChatGPT</Link><Link href="/clips?free_clip=1"><UiLabel>Redeem an existing offer</UiLabel></Link><button type="button" onClick={()=>setMenu(false)} aria-label="Close destinations">×</button></div>}
+    {menu&&<div className="watch-menu" id="watch-more"><Link href="/made-with-kineo">Made with Kineo</Link><Link href="/kineo-in-claude">Claude &amp; ChatGPT</Link>{linkVisivel('/clips') && <Link href="/clips?free_clip=1"><UiLabel>Redeem an existing offer</UiLabel></Link>}<button type="button" onClick={()=>setMenu(false)} aria-label="Close destinations">×</button></div>}
     <div className="watch-intro"><h1><UiLabel>Watch what you could make</UiLabel></h1><div className="watch-preview-actions"><Link href="/made-with-kineo"><UiLabel>View collection</UiLabel> ↗</Link><button className="watch-preview-toggle" type="button" aria-label={previewsPaused?'Play previews':'Pause previews'} title={previewsPaused?'Play previews':'Pause previews'} aria-pressed={previewsPaused} onClick={()=>setPreviewsPaused(paused=>!paused)}><span aria-hidden="true">{previewsPaused?'▶':'Ⅱ'}</span></button></div></div>
     <div id="watch-cookie-slot" />
     <div className="watch-wall" data-watch-top="1">{top.map((c,i)=>card(c,i+1))}</div>
     <div className="watch-wall watch-rest">{rest.map((c,i)=>card(c,top.length+i+1))}</div>
     <div className="watch-wall watch-rest" aria-label="Narrated films">{WATCH_FEATURED_FILMS.map((film,i)=><Link key={film.id} href={watchFilmExampleHref(film.id)} prefetch={false} className="watch-card" data-watch-film={film.id} onClick={()=>{void trackEvent('home_card_clicked',{...watchViewportMetadata(typeof window==='undefined'?undefined:window.innerWidth),card:'films',clip_id:'home-'+film.id,position:CLIPES_NOVOS.length+i+1,href:watchFilmExampleHref(film.id),signed_in:false,surface:'home',card_v:1,home_variant:preview?'watch-preview':'watch',preview})}}><WatchMedia paused={previewsPaused} src={film.previewUrl||film.videoUrl} poster={film.posterUrl} focus={film.focalPoint}/><div className="watch-card-copy"><h2>{film.title}</h2><span className="watch-cta"><UiLabel>Make a film</UiLabel></span></div></Link>)}</div>
-    <p className="watch-collection"><Link href="/recreate"><UiLabel>Recreate</UiLabel></Link> · <Link href="/made-with-kineo">Made with Kineo</Link> · <Link href="/pricing"><UiLabel>Pricing</UiLabel></Link></p>
+    <p className="watch-collection">{linkVisivel('/recreate') && <><Link href="/recreate"><UiLabel>Recreate</UiLabel></Link> · </>}<Link href="/made-with-kineo">Made with Kineo</Link> · <Link href="/pricing"><UiLabel>Pricing</UiLabel></Link></p>
     <nav className="watch-bottom" aria-label="Products on mobile" data-nav-surface="mobile" data-nav-area="public">{PRODUCTS.map(p=><Link key={p.item} href={p.href} prefetch={false} data-nav-item={p.item}><b aria-hidden="true">{p.icon}</b><UiLabel>{p.label}</UiLabel></Link>)}</nav>
   </section>
 }

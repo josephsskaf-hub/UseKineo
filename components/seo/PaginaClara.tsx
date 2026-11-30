@@ -8,6 +8,7 @@
 // próprias (lib/seo/paginasIaClaras2110.ts) e a faixa dos cards usa o tema claro exportado (app/kineoLandingTheme.ts).
 // Medição dos cards: o clique segue o contrato fechado da home (home_card_clicked, surface 'home'); quem quiser separar estas
 // páginas lê events.path (trackEvent grava o pathname de cada clique).
+import { RECREATE_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011 — dono 30/11: Recreate sai do menu de cima
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import SiteSettingsMenu from '@/components/SiteSettingsMenu'
 import Link from 'next/link'
@@ -42,7 +43,7 @@ export function PaginaClaraTopo({ primaryAction }: { primaryAction?: { href: str
           <NavUgcAdsLink data-nav-item="more:ugc" />
           <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>{/* KINEO-GALERIA-HOME-2710 — par do topo da home */}
           <Link href={publicCreateCtaHref('/kids-cartoon', 'cartoon')} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{MENU_CARTOON_LABEL}</UiLabel></Link>
-          <Link href={RECREATE_MENU_HREF} data-nav-item={RECREATE_MENU_NAV_ITEM}>{RECREATE_MENU_LABEL}</Link>
+          {RECREATE_VISIVEL && <Link href={RECREATE_MENU_HREF} data-nav-item={RECREATE_MENU_NAV_ITEM}>{RECREATE_MENU_LABEL}</Link>}
           <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM}>{MENU_CONNECTOR_LABEL}</Link>
           <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>
         </div>
@@ -59,7 +60,7 @@ export function PaginaClaraTopo({ primaryAction }: { primaryAction?: { href: str
               <NavUgcAdsLink data-nav-item="more:ugc" />
               <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>{/* KINEO-GALERIA-HOME-2710 — par do topo no celular */}
               <Link href={publicCreateCtaHref('/kids-cartoon', 'cartoon')} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{MENU_CARTOON_LABEL}</UiLabel></Link>
-              <Link href={RECREATE_MENU_HREF} data-nav-item={RECREATE_MENU_NAV_ITEM}>{RECREATE_MENU_LABEL}</Link>
+              {RECREATE_VISIVEL && <Link href={RECREATE_MENU_HREF} data-nav-item={RECREATE_MENU_NAV_ITEM}>{RECREATE_MENU_LABEL}</Link>}
           <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM}>{MENU_CONNECTOR_LABEL}</Link>
               <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>
               <Link href="/login" data-nav-item="login"><UiLabel>Log in</UiLabel></Link>

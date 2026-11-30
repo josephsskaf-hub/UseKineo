@@ -8,6 +8,7 @@ import { MORE_NAV, MORE_TOOLS_NAV, CARTOON_NAV, RECREATE_NAV, WORKSPACE_NAV, FOC
 import { createEntryForLegacyHref } from '@/lib/create/entry' // KINEO-ENTRADAS-TELA-NOVA-1011 [fundador 10/11: "1 sim, todas as telas vão pro modelo novo"] — par do Sidebar
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { CLIPS_PUBLIC } from '@/lib/clips/clipLaunch'
+import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
@@ -179,7 +180,7 @@ const MORE_LINKS = [
   // KINEO-MENU-ENXUTO-2026-10-09 — par da lateral: Invite & Earn + Affiliate viram "Earn 30%" (era 40% até 13/10).
   { href: '/affiliate', label: 'Earn 30%', signedIn: true }, // KINEO-AFILIADO-30-NOVOS-2026-10-13: taxa de quem entra agora
   { href: '/account', label: 'Account', signedIn: true },
-]
+].filter(item => linkVisivel(item.href)) // KINEO-ESCONDE-CLIP-RECREATE-3011 — par da lateral: Clip e Recreate saem do More
 
 function isActive(pathname: string, href: string) {
   return workspaceNavActive(pathname, href)

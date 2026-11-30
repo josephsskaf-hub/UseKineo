@@ -1,5 +1,6 @@
 'use client'
 
+import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
@@ -1073,7 +1074,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
 
       <nav className="studio-modes" aria-label={t('Video mode', 'Modo de vídeo')}>
         <button type="button" aria-pressed={scriptMode !== 'clip'} onClick={() => { if (scriptMode === 'clip') setScriptMode('ai') }}><UiLabel>Film</UiLabel></button>
-        <button type="button" data-testid="script-mode-clip" aria-pressed={scriptMode === 'clip'} onClick={() => setScriptMode('clip')}><UiLabel>Clip</UiLabel></button>
+        {CLIP_VISIVEL && <button type="button" data-testid="script-mode-clip" aria-pressed={scriptMode === 'clip'} onClick={() => setScriptMode('clip')}><UiLabel>Clip</UiLabel></button>}{/* KINEO-ESCONDE-CLIP-RECREATE-3011 */}
         {/* KINEO-STUDIO-HEROI-2026-09-30 — fundador: tirar "AI Presenter" e "Animate a Photo" daqui (já têm porta própria). */}
       </nav>
       <div className="grid composer-proposal-grid">

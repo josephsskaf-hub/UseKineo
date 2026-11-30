@@ -1,5 +1,6 @@
 'use client'
 
+import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { characterVoiceAvailable, previewStyle, previewStyleCue, type PreviewStyle } from '@/lib/cinematic/characterVoiceAvailable'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
@@ -15874,7 +15875,7 @@ export default function GenerateClient({
           >
             2 · Your idea
           </label>
-          {mode === 'cinematic_ai' && pedeVideoMudo(prompt) && ( /* KINEO-PEDIDO-MUDO-3010 — o Filme sempre narra; vídeo sem voz é o Clipe */
+          {CLIP_VISIVEL && mode === 'cinematic_ai' && pedeVideoMudo(prompt) && ( /* KINEO-ESCONDE-CLIP-RECREATE-3011 — com o Clip escondido, o aviso que manda ao Clip some · KINEO-PEDIDO-MUDO-3010 — o Filme sempre narra; vídeo sem voz é o Clipe */
             <div role="status" aria-live="polite" className="rounded-xl px-4 py-3 mb-3" data-film-silent-request=""
               ref={(el) => { if (el && !pedidoMudoVistoRef.current) { pedidoMudoVistoRef.current = true; void trackEvent(PEDIDO_MUDO_EVENTOS.shown, { engine: aiEngine, prompt_length: prompt.length }) } }}
               style={{ maxWidth: 830, background: 'rgba(41,151,255,.10)', border: '1px solid rgba(41,151,255,.38)', color: '#d9ecff' }}>

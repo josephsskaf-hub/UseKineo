@@ -4,6 +4,7 @@
 // Olhando a Higgsfield: "a gente não deixa ele chegar na parte onde pode escrever a história dele"; "tem muito conteúdo a página"; "o motor está muito em
 // evidência". O Generate monta o MESMO pedido do Studio completo e cai no /studio/create, que confere saldo e motor e, sem conta, manda ao cadastro e devolve
 // ao mesmo pedido. A moldura Film oferece os ajustes de câmera e referências no próprio editor.
+import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { CAMERA_PRESETS } from '@/lib/create/filmCameraPresets'
 import { useRouter } from 'next/navigation'
@@ -103,7 +104,7 @@ const PRODUTOS: ReadonlyArray<{ rotulo: string; href: string | null; img: string
   { rotulo: 'Ad', href: '/ads/new?utm_source=studio_door', img: '/home-images/perfume-splash.webp' },
   { rotulo: 'Cartoon', href: '/kids-cartoon', img: '/kids-cartoon/leo.webp' },
   { rotulo: 'Clip', href: '/clips', img: '/posters/galeria/knight-cat.webp' },
-]
+].filter((p) => linkVisivel(p.href)) // KINEO-ESCONDE-CLIP-RECREATE-3011 — dono 30/11: a porta Clip some com o interruptor
 
 // KINEO-STUDIO-NA-MOLDURA-1011 [fundador 10/11: "Quero todas as telas com o design que fizemos no codex"] — o que a moldura nova recebe:
 // o estado e os handlers DESTE componente, sem cópia. Gerar, recusas, eventos e o pedido continuam só aqui (gerar()).

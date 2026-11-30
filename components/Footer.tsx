@@ -1,4 +1,5 @@
 
+import { CLIP_VISIVEL, RECREATE_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { KineoBrandIcon } from '@/components/KineoBolt'
 // KINEO-CONSENTIMENTO-1610 — 'Your privacy choices': abre o painel de consentimento (components/ConsentManager.tsx).
 import { PrivacyChoicesLink } from '@/components/ConsentManager'
@@ -97,8 +98,8 @@ const navGroups: { title: string; links: { href: string; label: string; costCalc
       ...(SHOWCASE_PUBLIC ? [{ href: '/showcase', label: 'Showcase' }] : []),
       { href: '/create/image', label: 'AI image generator — 6 engines' },
       { href: '/made-with-kineo', label: 'Made with Kineo' },
-      { href: '/recreate', label: 'Recreate — put yourself in the clip' }, // KINEO-MENU-RECREATE-1211 — par do topo da home: a grade de todos os modelos
-      { href: publicCreateCtaHref('/clips', 'clip'), label: 'AI clips — photo or text to clip' }, // KINEO-HOME-REMODELA-2010 — saíram do topo com o "More tools" (fundador 20/10): seguem a 1 clique no rodapé
+      ...(RECREATE_VISIVEL ? [{ href: '/recreate', label: 'Recreate — put yourself in the clip' }] : []), // KINEO-ESCONDE-CLIP-RECREATE-3011 — dono 30/11: sai do rodapé; a página segue no ar · // KINEO-MENU-RECREATE-1211 — par do topo da home: a grade de todos os modelos
+      ...(CLIP_VISIVEL ? [{ href: publicCreateCtaHref('/clips', 'clip'), label: 'AI clips — photo or text to clip' }] : []), // KINEO-ESCONDE-CLIP-RECREATE-3011 · // KINEO-HOME-REMODELA-2010 — saíram do topo com o "More tools" (fundador 20/10): seguem a 1 clique no rodapé
       { href: '/spaces', label: 'Spaces — empty space in, finished space out' }, // KINEO-HOME-REMODELA-2010
       { href: '/ai-video-generator', label: 'AI video engine guides', sublist: ENGINE_GUIDE_SUBLIST }, // KINEO-HOME-REMODELA-2010
       { href: '/audio', label: 'AI voice generator (text to speech)' },

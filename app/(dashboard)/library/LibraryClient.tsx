@@ -1,4 +1,5 @@
 'use client'
+import { CLIP_VISIVEL, RECREATE_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { FavoriteButton, LibraryOrganization, organizeAssets, useLibraryOrganization } from '@/components/LibraryOrganization'
 import ControlIcon from '@/components/ControlIcon'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro' // KINEO-VIDEO-COM-PRIMEIRO-QUADRO-1311
@@ -112,7 +113,7 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
     { key: 'all', label: 'All', count: vids.length + imgs.length + auds.length },
     { key: 'videos', label: 'Videos', count: vids.length },
     { key: 'ads', label: 'Ads', count: vids.filter(isAdVideo).length }, // KINEO-LIBRARY-TUDO-3110
-    { key: 'clips', label: 'Clips', count: clps.length }, // KINEO-LIBRARY-TUDO-3110
+    ...(CLIP_VISIVEL || RECREATE_VISIVEL || clps.length > 0 ? [{ key: 'clips' as Tab, label: 'Clips', count: clps.length }] : []), // KINEO-LIBRARY-TUDO-3110 · KINEO-ESCONDE-CLIP-RECREATE-3011 — quem já fez clipe segue vendo a aba com os dele
     { key: 'images', label: 'Images', count: imgs.length },
     { key: 'audio', label: 'Audio', count: auds.length },
   ]
@@ -146,7 +147,7 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
               <p className="library-asset-model">{c.label} · {c.seconds} s</p>
               <div className="row library-asset-actions" style={{ marginTop: 8 }}>
                 <button type="button" className="pill" onClick={() => dlVideo(c.video_url!, `kineo-clip-${c.id.slice(0, 6)}.mp4`)}><ControlIcon name="download" /> <UiLabel>Download</UiLabel></button>
-                <Link className="pill" style={{ textDecoration: 'none' }} href="/clips"><UiLabel>Clips</UiLabel> ↗</Link>
+                {CLIP_VISIVEL && <Link className="pill" style={{ textDecoration: 'none' }} href="/clips"><UiLabel>Clips</UiLabel> ↗</Link>}{/* KINEO-ESCONDE-CLIP-RECREATE-3011 */}
               </div>
             </div>
           ))}
@@ -249,7 +250,7 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
 
       {(tab === 'videos' || tab === 'all') && loaded && clipesNaFrente.length > 0 && ( /* KINEO-LIBRARY-RECREATE-NA-FRENTE-1311 — na aba que abre, na galeria nova (videos) e na antiga (all) */
         <div data-library-recreate-na-frente="1">
-          {estanteDeClipes(clipesNaFrente, 'Recreate and clips')}
+          {estanteDeClipes(clipesNaFrente, RECREATE_VISIVEL ? 'Recreate and clips' : 'Your clips')}{/* KINEO-ESCONDE-CLIP-RECREATE-3011 */}
           {clps.length > clipesNaFrente.length && <p className="sub" style={{ marginTop: 8 }}><button type="button" className="pill" onClick={() => { setTab('clips'); setQ('') }}><UiLabel>See all</UiLabel> ({clps.length})</button></p>}
         </div>
       )}
@@ -275,7 +276,7 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
           </div></div>
         )
       })()}
-      {tab === 'clips' && loaded && clps.length === 0 && <p className="sub"><UiLabel>No clips yet.</UiLabel> <Link href="/clips"><UiLabel>Make a clip</UiLabel> →</Link></p>}
+      {tab === 'clips' && loaded && clps.length === 0 && <p className="sub"><UiLabel>No clips yet.</UiLabel> {CLIP_VISIVEL && <Link href="/clips"><UiLabel>Make a clip</UiLabel> →</Link>}</p>}
       {tab === 'clips' && clps.length > 0 && estanteDeClipes(clps, 'Clips')}{/* KINEO-LIBRARY-TUDO-3110 · KINEO-LIBRARY-RECREATE-NA-FRENTE-1311 */}
       {!(unifiedGallery && tab === 'videos') && tab !== 'ads' && tab !== 'clips' && <LibraryOrganization state={organization} />}
 
