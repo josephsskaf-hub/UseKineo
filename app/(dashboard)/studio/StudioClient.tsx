@@ -107,7 +107,7 @@ import { STUDIO_PREFILL_DONE_KEY, STUDIO_PREFILL_EVENT, STUDIO_PREFILL_GENERATED
 import { FILM60_ARRIVED_EVENT, FILM60_HANDOFF_KEY, FILM60_VERSION, readFilm60Handoff } from '@/lib/growth/filmReady60sHandoff' // KINEO-VERSAO-60S-2026-10-13 — a volta da versão de 60 s
 import { CHATGPT_LINK_MESSAGE, ORIGINAL_IDEA_SESSION_KEY, isStandaloneHttpUrl, originalIdeaFromArrival, usableOriginalIdea } from '@/lib/scriptInput' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 import { PremiereStage, PremiereResult, usePremiereBeacon } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110 — a espera do clipe vira a estreia
-import { RENDER_TIME_RANGE } from '@/lib/pricing/confiancaPricing3011' // KINEO-PRICING-CONFIANCA-3011 — o tempo medido, não o "8–20 min" velho
+import { RENDER_TIME_RANGE } from '@/lib/pricingConfianca3011' // KINEO-PRICING-CONFIANCA-3011 — o tempo medido, não o "8–20 min" velho
 import { subscriberOutOfCreditsVisible, SUBSCRIBER_OUT_OF_CREDITS_CLICKED_EVENT, SUBSCRIBER_OUT_OF_CREDITS_SHOWN_EVENT, SUBSCRIBER_OUT_OF_CREDITS_STUDIO_SURFACE, SUBSCRIBER_OUT_OF_CREDITS_VERSION } from '@/lib/billing/subscriberOutOfCredits' // KINEO-RECARGA-PAGANTE-0111 — o assinante sem saldo vê a saída ANTES do clique
 
 // A chave do card → a Quality que o biller entende. Uma fonte só para os dois

@@ -27,5 +27,6 @@ export function incluidoEmTodoPlano(): string[] {
     'No watermark on your downloads',
     'Commercial use: the videos are yours',
     'Failed renders give your credits back',
+    'Cancel anytime from your account', // KINEO-PRICING-CONFIANCA-3011 [CEO 30/11] — na lista do que vem, não colado no botão (fundador 06/11)
   ]
 }

@@ -7,7 +7,7 @@
 // O tempo NÃO é digitado: vem da mesma fonte do /ai-video-index (lib/seo/measuredRenderTime.ts → PRODUCT_TIME, o
 // motor-manchete com renders de cliente, hoje Seedance 1.5 com mediana medida de 5.9 min). Edição nova do índice
 // atualiza a home sozinha. Sem motor-manchete, a frase cai numa versão sem número (nunca inventa).
-import { renderTimeAnswer } from '@/lib/pricing/confiancaPricing3011' // KINEO-PRICING-CONFIANCA-3011
+import { renderTimeAnswer } from '@/lib/pricingConfianca3011' // KINEO-PRICING-CONFIANCA-3011
 
 export const HOME_TEXTOS_MARK = 'KINEO-HOME-TEXTOS-2026-10-12'
 

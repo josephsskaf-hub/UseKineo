@@ -42,7 +42,7 @@ check(sd.includes("import { HOME_FAQ_EDITING_ANSWER, HOME_FAQ_TIME_ANSWER } from
 check(landing.includes('<UiLabel>{`${HOME_FAQ_EDITING_ANSWER} `}</UiLabel>') && landing.includes('<UiLabel>{HOME_FAQ_TIME_ANSWER}</UiLabel>'), 'FAQ visível renderiza as constantes')
 check(sd.includes('text: `${HOME_FAQ_EDITING_ANSWER} ${ft(') && sd.includes('text: HOME_FAQ_TIME_ANSWER,'), 'FAQPage renderiza as mesmas constantes')
 // KINEO-PRICING-CONFIANCA-3011 — a fonte medida da home passou a ser a medida de 30/11 (56 filmes de cliente), sem minuto digitado aqui.
-check(textos.includes("import { renderTimeAnswer } from '@/lib/pricing/confiancaPricing3011'") && textos.includes('export const HOME_FAQ_TIME_ANSWER = renderTimeAnswer()') && !/\d+(?:\.\d+)? ?min/.test(textos.replace(/\/\/.*$/gm, '')), 'tempo vem da fonte medida')
+check(textos.includes("import { renderTimeAnswer } from '@/lib/pricingConfianca3011'") && textos.includes('export const HOME_FAQ_TIME_ANSWER = renderTimeAnswer()') && !/\d+(?:\.\d+)? ?min/.test(textos.replace(/\/\/.*$/gm, '')), 'tempo vem da fonte medida')
 check(!/\d+(?:\.\d+)?\s*(?:–|-)?\s*\d*\s*minutes/.test(textos.replace(/^\s*\/\/.*$/gm, '')), 'nenhum minuto digitado nas respostas')
 check(textos.includes('generates every scene'), 'a IA gera cada cena')
 check(textos.includes('KINEO-HOME-TEXTOS-2026-10-12') && landing.includes('KINEO-HOME-TEXTOS-2026-10-12'), 'comentário-marca presente')

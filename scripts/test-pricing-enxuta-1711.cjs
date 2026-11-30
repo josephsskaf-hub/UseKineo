@@ -14,7 +14,10 @@ for(const signed of [false,true]){
 }
 const src=fs.readFileSync('app/pricing/PricingClient.tsx','utf8').replace(/\r\n/g,'\n'),old=cp.execFileSync('git',['show','8c1d7b4d4:app/pricing/PricingClient.tsx'],{encoding:'utf8'}).replace(/\r\n/g,'\n');
 const faq=s=>s.slice(s.indexOf('const buildFaqs'),s.indexOf('// Push #267'));
-assert.equal(faq(src),faq(old),'all prior FAQ answers untouched');
+// KINEO-PRICING-CONFIANCA-3011 [CEO 30/11] — só a resposta "How fast" mudou de propósito ("8–20 min" → o tempo medido, renderTimeAnswer()); as outras seguem byte a byte.
+const semTempo=x=>x.replace(/(q: 'How fast are videos generated\?',\n)(?:    \/\/[^\n]*\n)?    a: [^\n]*\n/,'$1    a: <tempo>\n');
+assert.match(faq(src),/q: 'How fast are videos generated\?',\n    \/\/[^\n]*\n    a: renderTimeAnswer\(\),/,'How fast reads the measured time');
+assert.equal(semTempo(faq(src)),semTempo(faq(old)),'all prior FAQ answers untouched');
 for(const name of ['handleBuy','handleBuyAutopilotPilot','handleCheckoutSetupRetry']){
  const block=s=>s.slice(s.indexOf('  function '+name+'('),s.indexOf('\n  }',s.indexOf('  function '+name+'('))+4);assert.equal(block(src),block(old),name+' unchanged');
 }

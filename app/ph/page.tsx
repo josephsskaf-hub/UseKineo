@@ -27,7 +27,7 @@ import { videosPerMonth } from '@/lib/marketingPrice' // KINEO-FILME-GRATIS-15S-
 // X puxam como prévia do link. O site dizia oito e o cartão de compartilhamento
 // do lançamento dizia nove.
 import { VIDEO_ENGINE_COUNT_WORD, VIDEO_ENGINE_LIST_COPY, AVATAR_PUBLIC } from '@/lib/engineLaunch'
-import { RENDER_TIME_TYPICAL } from '@/lib/pricing/confiancaPricing3011' // KINEO-PRICING-CONFIANCA-3011
+import { RENDER_TIME_TYPICAL } from '@/lib/pricingConfianca3011' // KINEO-PRICING-CONFIANCA-3011
 
 export const dynamic = 'force-static'
 

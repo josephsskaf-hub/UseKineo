@@ -16,7 +16,7 @@ import { CONVITE_GRATIS_LIGADO, EVENTOS_SAIDA, deveConvidarAoFilmeGratis, hrefDo
 import {
   FAIXA_EVENTOS, FAIXA_FILMES_TITULO, FAIXA_FILME_GRATIS_BOTAO, FAIXA_FILME_GRATIS_TEXTO, FAIXA_FILME_GRATIS_TITULO,
   FAIXA_HREF_VISITANTE, filmesDaFaixa,
-} from '@/lib/pricing/confiancaPricing3011'
+} from '@/lib/pricingConfianca3011'
 
 type Estado = { tipo: 'decidindo' } | { tipo: 'visitante' } | { tipo: 'conta_com_gratis'; href: string; comIdeia: boolean } | { tipo: 'sem_gratis' }
 
@@ -31,13 +31,13 @@ const CSS = `
 .pfg-cta{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:999px;background:var(--accent);color:var(--on-accent,#fff);font-size:14.5px;font-weight:750;text-decoration:none;white-space:nowrap}
 .pfg-cta:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .pfg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
-.pfg-film{margin:0;position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:9/16;max-height:300px}
-.pfg-film video{display:block;width:100%;height:100%;object-fit:cover}
-.pfg-cap{position:absolute;left:0;right:0;bottom:0;padding:22px 9px 8px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;font-size:12px;font-weight:650;line-height:1.3}
-.pfg-views{display:block;margin-top:2px;font-weight:500;opacity:.9}
+.pfg-film{margin:0;min-width:0}
+.pfg-v{border-radius:12px;overflow:hidden;background:#000;aspect-ratio:9/16;max-height:300px}
+.pfg-v video{display:block;width:100%;height:100%;object-fit:cover}
+.pfg-cap{margin:7px 0 0;color:var(--text);font-size:12.5px;font-weight:650;line-height:1.3}
+.pfg-views{display:block;margin-top:2px;font-weight:500;color:var(--muted)}
 @media(min-width:768px){.pfg-grid{max-width:560px;margin:0 auto}}
-@media(max-width:767px){.pfg{padding:14px;border-radius:16px}.pfg-t{font-size:17px}.pfg-cta{width:100%;justify-content:center}.pfg-grid{gap:8px}.pfg-cap{font-size:11px;padding:18px 6px 6px}}
-@media(prefers-reduced-motion:reduce){.pfg-film video{animation:none}}
+@media(max-width:767px){.pfg{padding:14px;border-radius:16px}.pfg-t{font-size:17px}.pfg-cta{width:100%;justify-content:center}.pfg-grid{gap:8px}.pfg-cap{font-size:11.5px}}
 `
 
 export default function PricingFilmeGratisTopo({ signedIn }: { signedIn: boolean | null }) {
@@ -50,15 +50,16 @@ export default function PricingFilmeGratisTopo({ signedIn }: { signedIn: boolean
   }, [])
 
   useEffect(() => {
-    // Sem cookie de sessão = visitante, na hora (é a maioria: 20 dos 34 que abriram o checkout não tinham filme).
+    // Sem cookie de sessão = visitante, na hora (é a maioria: 20 dos 34 que abriram o checkout não tinham filme). Com cookie, não espera o
+    // getSession da página (se ele falhar, signedIn fica null para sempre): a própria /api/credits diz — 401 é visitante.
     if (!temCookieDeSessao(document.cookie) || signedIn === false) { setEstado({ tipo: 'visitante' }); return }
-    if (signedIn === null) return
     if (!CONVITE_GRATIS_LIGADO) { setEstado({ tipo: 'sem_gratis' }); return }
     let vivo = true
     void (async () => {
       try {
         const r = await fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' })
         if (!vivo) return
+        if (r.status === 401) { setEstado({ tipo: 'visitante' }); return }
         if (!r.ok || !deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)) { setEstado({ tipo: 'sem_gratis' }); return }
         let ultimaIdeia: string | null = null
         try {
@@ -106,8 +107,8 @@ export default function PricingFilmeGratisTopo({ signedIn }: { signedIn: boolean
       <ul className="pfg-grid">
         {FILMES.map((f) => (
           <li key={f.id} className="pfg-film">
-            <video src={f.video} poster={f.poster} muted loop playsInline autoPlay={!reduzMovimento} preload="metadata" aria-label={f.title} />
-            <span className="pfg-cap">{f.title}{f.views ? <span className="pfg-views">{f.views} views on {f.source}</span> : null}</span>
+            <div className="pfg-v"><video src={f.video} poster={f.poster} muted loop playsInline autoPlay={!reduzMovimento} preload="metadata" aria-label={f.title} /></div>
+            <p className="pfg-cap">{f.title}{f.views ? <span className="pfg-views">{f.views} views on {f.source}</span> : null}</p>{/* embaixo do vídeo: em cima, colidia com a legenda queimada do filme (foto de 390 px) */}
           </li>
         ))}
       </ul>

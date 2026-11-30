@@ -112,8 +112,11 @@ ok(!/from '@\/lib\/characters'/.test(client), "PricingClient ('use client') NÃO
 // Tempo de render: um só texto, FAQ e tabela.
 // KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: o /pricing não cita mais o Kineo 1 (fora do catálogo público;
 // trava (j) da E1). O tempo honesto dos motores de IA (8–20 min) segue o mesmo, numa fonte só.
-ok(/const RENDER_TIME_COPY = 'AI engines 8–20 min'/.test(client) && !/Kineo 1/.test(client), 'RENDER_TIME_COPY = "AI engines 8–20 min" (sem Kineo 1)')
-ok(/a: `\$\{RENDER_TIME_COPY\}\. We use AI to write, voice, and edit everything automatically\.`/.test(client), 'FAQ "How fast" usa RENDER_TIME_COPY')
+// KINEO-PRICING-CONFIANCA-3011 [CEO 30/11] — "8–20 min" prometia o dobro da espera medida; a fonte única do tempo passou a ser
+// lib/pricingConfianca3011.ts (56 filmes de cliente, 24–30/11: mediana por motor 4,3–7,0 min, p75 7,3).
+const tempoSrc = rd('lib/pricingConfianca3011.ts')
+ok(/export const RENDER_TIME_TYPICAL = 'Usually 4–8 minutes'/.test(tempoSrc) && !/8\s?[–-]\s?20\s?min|3\s?[–-]\s?5\s?min/.test(client.replace(/^\s*\/\/.*$/gm, '')) && !/Kineo 1/.test(client), 'tempo do FAQ = "Usually 4–8 minutes", medido (sem "8–20", sem o "3–5" do stock, sem Kineo 1)')
+ok(/a: renderTimeAnswer\(\),/.test(client) && /import \{[^}]*\brenderTimeAnswer\b[^}]*\} from '@\/lib\/pricingConfianca3011'/.test(client), 'FAQ "How fast" usa a fonte única do tempo')
 // reancorado KINEO-PRECOS-LIMPEZA-1510 — as linhas "Render time" e "Support" eram da tabela, que saiu; o "Priority" segue travado em 0 acima.
 ok(conta(client, "label: 'Render time',") === 0 && conta(client, "label: 'Support',") === 0, 'reancorado KINEO-PRECOS-LIMPEZA-1510: linhas Render time e Support saíram com a tabela')
 

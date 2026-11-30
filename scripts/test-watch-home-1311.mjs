@@ -225,7 +225,11 @@ function semGira(html) {
   if ((html.match(lanes) ?? []).length !== 1 || (html.match(shelf) ?? []).length !== 2) throw new Error('home-gira: âncora da Home B mudou de forma')
   return html.replace(lanes, '<div class="hfc-lanes">[gira]</section><div class="hfc-paired"').replace(shelf, '[botão da prateleira]')
 }
-const sameHome = (actual, expected) => normalizeFilmNavLinks(semGira(actual)) === normalizeFilmNavLinks(semGira(expected))
+// KINEO-PRICING-CONFIANCA-3011 [CEO 30/11] — a resposta "How long does one video take?" trocou de propósito ("Seedance 1.5, 5.9 min" → o tempo
+// medido em 56 filmes de cliente). Só essa frase vira um marcador dos dois lados; qualquer outra diferença na home segue quebrando a paridade.
+const TEMPO_DA_HOME = new Set([world({}).load('lib/growth/homeTextos.ts').HOME_FAQ_TIME_ANSWER, world({ baseline: HOME_BASE }).load('lib/growth/homeTextos.ts').HOME_FAQ_TIME_ANSWER, world({ baseline: HOME_B_BASE }).load('lib/growth/homeTextos.ts').HOME_FAQ_TIME_ANSWER])
+const semTempoDaHome = (html) => [...TEMPO_DA_HOME].reduce((h, t) => h.split(t).join('<tempo-medido>'), html)
+const sameHome = (actual, expected) => normalizeFilmNavLinks(semTempoDaHome(semGira(actual))) === normalizeFilmNavLinks(semTempoDaHome(semGira(expected))) // KINEO-HOME-GIRA-3011 + KINEO-PRICING-CONFIANCA-3011: cada um tira só o seu trecho
 
 const baseGuest = await world({ baseline: HOME_BASE }).render(LANDING)
 const baseAuth = await world({ baseline: HOME_BASE, user: fixtureUser }).render(LANDING, { initialUser: fixtureUser, initialEmail: fixtureUser.email })

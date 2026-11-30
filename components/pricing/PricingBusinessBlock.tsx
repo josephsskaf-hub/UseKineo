@@ -25,7 +25,7 @@ import { BUSINESS_AD_SECONDS, BUSINESS_ADS_PER_MONTH, BUSINESS_PRICE_USD_MINOR }
 import { businessUgcComparisonLine } from '@/lib/ads/ugcComparison'
 import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011
 import { BF_EN_PATH, UGC_PILLAR_PATH } from '@/lib/seo/paginasUgc2010' // KINEO-PAGINAS-UGC-2010 — links para as páginas do UGC e do Kit Black Friday
-import { linkKitBfVisivel } from '@/lib/pricing/confiancaPricing3011' // KINEO-PRICING-CONFIANCA-3011 — o link some sozinho no fim da venda
+import { linkKitBfVisivel } from '@/lib/pricingConfianca3011' // KINEO-PRICING-CONFIANCA-3011 — o link some sozinho no fim da venda
 const UGC_LINE = businessUgcComparisonLine({ planPriceMinor: BUSINESS_PRICE_USD_MINOR, adsPerMonth: BUSINESS_ADS_PER_MONTH, seconds: BUSINESS_AD_SECONDS })
 
 const CSS = `

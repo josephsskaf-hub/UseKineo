@@ -177,8 +177,6 @@ export interface PlanValueCardProps {
   monthlyPriceMinor?: number | null
   /** WATCH option A only; all price/count/checkout props are the existing canonical contract. */
   compact?: boolean
-  /** KINEO-PRICING-CONFIANCA-3011 — a página mostra UMA tabela por motor para os 3 planos; o cartão não repete a dele. */
-  semTabelaPorMotor?: boolean
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
@@ -244,7 +242,6 @@ export function PlanValueCard(props: PlanValueCardProps) {
   const clipSeconds = value.clips.length ? seconds(value.clips.map((c) => c.seconds)) : ''
   const filmSeconds = value.films.length ? seconds(value.films.map((f) => f.seconds)) : ''
   const studio = props.tier === 'pro'
-  const engineSummary = studio ? 'See 60-second films by engine' : 'See credits by engine'
   const capacityNote = studio ? FILM_CAPACITY_NOTE : 'A clip is one AI scene. A film is a finished Short with voice, captions and music.'
   const cell = (n: number | null) => (typeof n === 'number' && n >= 1 ? <b>{n}</b> : <span className="pv-none">—</span>)
   const engineDetails = <div className="pv-sec">
@@ -304,7 +301,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
         {/* KINEO-CARTAO-DUAS-CONTAS-0511 — o que o plano faz, em filmes: a conta padrão em destaque e a do filme premium (Kling 4.0) logo abaixo. KINEO-CARTAO-SEM-MOTOR-1111 [fundador 11/11]: o cartão diz "premium film", sem nome de motor; o nome segue nas perguntas frequentes e em "credits by engine". */}
         <div className="pv-films" data-kineo="plano-filmes">
           <p className="pv-films-main"><span className="pv-films-n">{filmes.padrao60}</span> {plural(filmes.padrao60, 'standard film', 'standard films')} <span className="pv-dim">· 60 s</span></p>
-          {props.semTabelaPorMotor && padrao15 >= 1 ? <p className="pv-films-or" data-kineo="plano-filmes-15">or <b>{padrao15}</b> {plural(padrao15, 'film', 'films')} of 15 s</p> : null}{/* KINEO-PRICING-CONFIANCA-3011 — o que cabe no mês em 15 s e 60 s, do custo real */}
+          {padrao15 >= 1 ? <p className="pv-films-or" data-kineo="plano-filmes-15">or <b>{padrao15}</b> {plural(padrao15, 'film', 'films')} of 15 s</p> : null}{/* KINEO-PRICING-CONFIANCA-3011 — o que cabe no mês em 15 s e 60 s, do custo real */}
           {filmes.kling15 >= 1 ? (
             <p className="pv-films-or">or {filmes.kling60 >= 1 ? <><b>{filmes.kling60}</b> premium {plural(filmes.kling60, 'film', 'films')} · 60 s <span className="pv-dim">(or <b>{filmes.kling15}</b> of 15 s)</span></> : <><b>{filmes.kling15}</b> premium {plural(filmes.kling15, 'film', 'films')} · 15 s</>}</p>
           ) : null}
@@ -367,32 +364,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
           ))}
         </ul>
       </div>
-      {props.semTabelaPorMotor ? null : <details className="pv-more">
-      <summary>{engineSummary}</summary>
-      <div className="pv-sec">
-        <div className="pv-label">Each month, by engine</div>
-        <table className="pv-table">
-          <thead>
-            <tr>
-              <th scope="col"><span className="sr-only">Engine</span></th>
-              <th scope="col">Clips · {clipSeconds}</th>
-              <th scope="col">Films · {filmSeconds}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {engines.map((e) => (
-              <tr key={`${e.engine}:${e.label}`}>
-                <td>{e.label}</td>
-                <td>{cell(e.clip)}</td>
-                <td>{cell(e.film)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="pv-caption">{capacityNote}</p>
-      </div>
-
-      </details>}
+      {/* KINEO-PRICING-CONFIANCA-3011 [CEO 30/11, auditoria do Gemini] — a tabela "by engine" saiu do cartão: as dos 3 planos estão num acordeão só, abaixo dos planos (components/pricing/CreditosPorMotor.tsx). O cartão diz o que cabe no mês em filmes de 60 s e de 15 s. */}
       {props.footnote ? <div className="pv-foot">{props.footnote}</div> : null}
     </div>
   )

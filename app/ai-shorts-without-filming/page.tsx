@@ -18,7 +18,7 @@ import { FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
 import { STARTER_MONTH, creditsPerReferenceVideo } from '@/lib/marketingPrice'
-import { RENDER_TIME_RANGE } from '@/lib/pricing/confiancaPricing3011' // KINEO-PRICING-CONFIANCA-3011
+import { RENDER_TIME_RANGE } from '@/lib/pricingConfianca3011' // KINEO-PRICING-CONFIANCA-3011
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
