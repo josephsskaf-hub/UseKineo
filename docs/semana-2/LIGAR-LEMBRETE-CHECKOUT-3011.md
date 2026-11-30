@@ -12,7 +12,7 @@ A versão de 26/11 exigia `profiles.stripe_customer_id` na fila, no snapshot e n
 | grátis **com** `stripe_customer_id` | **1** |
 | elegíveis pela regra de 26/11 | **0** |
 
-Causa: a rota `/api/stripe/checkout` cria o Customer na Stripe e grava o id com o cliente do próprio usuário (`createClient()`). O gatilho `enforce_profile_client_guard` desfaz em silêncio qualquer troca de `stripe_customer_id` feita pelos papéis `authenticated`/`anon`. O campo só aparece quando o webhook (service role) grava depois do pagamento: as 26 contas restantes com o campo são pagantes.
+Causa (definição do gatilho lida do catálogo de produção em 30/11; ela entrou pela migration aplicada `20260715153314 kineo_sec_fix_2026_07_15_profiles_client_guard` e não tem arquivo em `supabase/migrations`): a rota `/api/stripe/checkout` cria o Customer na Stripe e grava o id com o cliente do próprio usuário (`createClient()`). O gatilho `enforce_profile_client_guard` desfaz em silêncio qualquer troca de `stripe_customer_id` feita pelos papéis `authenticated`/`anon`. O campo só aparece quando o webhook (service role) grava depois do pagamento: as 26 contas restantes com o campo são pagantes.
 
 Conserto, só no lembrete:
 - `lib/lifecycle/checkoutReminder2611Server.ts`: o Customer vem da sessão Stripe (criada pelo nosso servidor, com `metadata.supabase_user_id` da conta). Se o perfil tiver um Customer, ele precisa ser o mesmo da sessão. Sessão sem Customer veta.
@@ -63,7 +63,9 @@ Para desfazer, só **antes** do marco: `drop function public.checkout_reminder_s
 
 Rodar: `node scripts/test-checkout-reminder-two-connections-3011.mjs --pgtool <pasta com embedded-postgres@17.6.0-beta.15 e pg>`. Log: [prova-duas-conexoes-3011.txt](checkout-lembrete-3011/prova-duas-conexoes-3011.txt).
 
-Guardiões que já existiam, sobre a main de hoje: offline com **16 grupos e 18/18 mutantes** (eram 14/14; entraram Customer da sessão e canário) e PGlite com 5 grupos.
+Guardiões antigos das rotas: cinco deles leem as rotas da época byte a byte ou com uma lista fechada de dublês e ficaram vermelhos com as travas. Eles agora passam por `scripts/test-support/desfaz-lembrete-checkout-2611.mjs`, gerado do diff, que tira só as travas e confere o sha256 da base. São eles: `test-carta-da-recusa`, `test-checkout-hot-nudge`, `test-hot-nudge-janela-campanhas`, `test-jogadas-venda-1510` e `test-resgate-pagamento-2026-10-08`. As travas continuam provadas pelo guardião do lembrete.
+
+Guardiões do lembrete que já existiam, sobre a main de hoje: offline com **16 grupos e 18/18 mutantes** (eram 14/14; entraram Customer da sessão e canário) e PGlite com 5 grupos.
 
 ## 4. Custo e plano com o volume real (produção, só EXPLAIN ANALYZE de SELECT)
 
@@ -110,7 +112,7 @@ Ensaio, depois dos passos 1 a 4 da seção 7:
 2. Na Vercel: `CHECKOUT_REMINDER_CANARY_USER=<uuid>`. Commit com `CHECKOUT_REMINDER_24H_ENABLED = true` e publicação.
 3. Esperar o cron das XX:20 (horas pares UTC) ou chamar `/api/cron/send-recovery` com o `CRON_SECRET`. Resposta esperada: `{"checked":1,"sent":1,…}`.
 4. Conferir: a carta na caixa de teste (assunto "Still considering Starter?" e link `/pricing?tier=starter&billing=monthly&…`); `select user_id, sealed_at from public.checkout_reminder_2611` com 1 linha selada; `email_send_log` com `kind='checkout_reminder_24h_2611'` e `ok=true`; o link de descadastro funcionando.
-5. Repetir a chamada: `checked` 0 (a conta selada sai da fila). Nenhuma segunda carta.
+5. Repetir a chamada: `{"checked":1,"blocked":1,"sent":0,…}`. No canário a fila não é usada; o snapshot veta pelo registro em `email_send_log` e o selo já fechado. Nenhuma segunda carta. A chamada gasta uma vaga da cota de e-mail.
 6. Tirar `CHECKOUT_REMINDER_CANARY_USER` e redisparar o deploy. A partir daí vale a fila real.
 
 Se algo der errado, voltar a chave para `false` e publicar, com o marco mantido (seção 7, "Desligar").
@@ -124,8 +126,8 @@ Cada passo fecha antes do próximo. Entre o passo 4 e o passo 6 ninguém recebe 
 3. **Migration** (depois da revisão da CEO Codex). Aplicar `supabase/migrations/20261130160000_checkout_reminder_2611.sql` com `apply_migration`, nome `checkout_reminder_2611`, uma vez. Conferir:
    ```sql
    select proname, prosecdef from pg_proc where proname like 'checkout_reminder_%_2611';           -- 4 funções; só snapshot com prosecdef=true
-   select grantee, privilege_type from information_schema.role_table_grants where table_name='checkout_reminder_2611'; -- só service_role: SELECT, INSERT, UPDATE (+ REFERENCES/TRIGGER)
-   select count(*) from public.checkout_reminder_candidates_2611();                                -- 2 hoje (ou 3)
+   select grantee, privilege_type from information_schema.role_table_grants where table_name='checkout_reminder_2611'; -- service_role: SELECT, INSERT, UPDATE, REFERENCES, TRIGGER (sem DELETE e TRUNCATE); o dono postgres aparece com tudo
+   select count(*) from public.checkout_reminder_candidates_2611();                                -- 2 ou mais: a fila não aplica todos os vetos do snapshot; o funil exato está na seção 5
    ```
 4. **Marco** (pausa os seis remetentes antigos):
    ```sql

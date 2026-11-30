@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import ts from 'typescript'
+import { desfazLembreteCheckout2611 } from './desfaz-lembrete-checkout-2611.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const read = (file) => readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n')
@@ -160,7 +161,8 @@ function fixture(kind, marker = 'card_declined_emailed_v1') {
   }
 }
 
-function prepare(kind, { routeSource = read(routes[kind]), readSource = wrapperSource, marker, failTable, tables } = {}) {
+// KINEO-LEMBRETE-CHECKOUT-2611 — a rota da época, sem as travas do lembrete (provadas em test-checkout-reminder-24h-2611).
+function prepare(kind, { routeSource = desfazLembreteCheckout2611(routes[kind], read(routes[kind])), readSource = wrapperSource, marker, failTable, tables } = {}) {
   const db = database(tables ?? fixture(kind, marker), {
     failTable, failEventName: kind === 'stalled' ? 'generate_completed' : undefined,
   })
@@ -280,7 +282,7 @@ export async function verifyCampaignPagination(kind) {
   const readSourcePartial = replace(wrapperSource,
     "throw new Error(`[readAll] ${context.route} ${context.table} page ${from}: ${error?.message ?? 'missing data'}`)",
     'return { data: rows, error: null }')
-  const routeSourceTruncated = removePagination(read(routes[kind]), kind)
+  const routeSourceTruncated = removePagination(desfazLembreteCheckout2611(routes[kind], read(routes[kind])), kind)
   for (const marker of markers) {
     const label = marker ?? kind
     await test(`${label}: GET real lê 2500 linhas e não envia indevidamente`, async () => {

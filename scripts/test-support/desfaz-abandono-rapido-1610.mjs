@@ -6,6 +6,7 @@
 // janela nova inclusive — é provada por scripts/test-abandono-rapido-1610.mjs, que também confere que este desfaz devolve
 // EXATAMENTE a base (sha256 abaixo). Módulo auxiliar; não é teste. Cada bloco tem de aparecer exatamente uma vez.
 // Gerado a partir do diff (contexto de 2 linhas); não editar à mão sem regerar.
+import { desfazLembreteCheckout2611 } from './desfaz-lembrete-checkout-2611.mjs'
 export const MARCA_ABANDONO_RAPIDO_1610 = 'KINEO-ABANDONO-RAPIDO-1610'
 /** sha256 (LF) da base de cada arquivo — o guardião novo prova que desfazer devolve exatamente isto. */
 export const BASE_SHA256_ABANDONO_RAPIDO_1610 = {
@@ -107,6 +108,9 @@ const BLOCOS = {
 
 /** Desfaz (em memória) a carta rápida do abandono. Arquivo sem a marca = volta igual (o conserto ainda não está nesta árvore). */
 export function desfazAbandonoRapido1610(rel, src) {
+  // KINEO-LEMBRETE-CHECKOUT-2611 — antes, tira as travas do lembrete (gerado à parte, volta à base por sha256): a trava
+  // perto do envio cai dentro de um bloco abaixo.
+  src = desfazLembreteCheckout2611(rel, src)
   const blocos = BLOCOS[rel]
   if (!blocos || typeof src !== 'string' || !src.includes(MARCA_ABANDONO_RAPIDO_1610)) return src
   let s = src.split(String.fromCharCode(13, 10)).join(String.fromCharCode(10))
