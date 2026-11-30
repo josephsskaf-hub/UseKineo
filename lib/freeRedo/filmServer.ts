@@ -500,6 +500,12 @@ async function entregar(d: FreeRedoFilmDeps, userId: string, videoId: string, me
     .select('id, user_id, title, topic, quality_mode, duration, platform, youtube_description, engine_used')
     .eq('id', videoId).eq('user_id', userId).maybeSingle()
   const orig = (origData ?? {}) as Partial<VideoRow>
+  // KINEO-FILTRO-NUDEZ-3011 — a versão nova (cena refeita com still FLUX + i2v, o mesmo caminho do caso de 29/11) passa pelo portão de nudez ANTES // KINEO-FILTRO-NUDEZ-3011
+  // da cópia e da linha em `videos`. Barrada = a refação falha (é grátis: nada a estornar); fora do ar = segue pendente. // KINEO-FILTRO-NUDEZ-3011
+  const { portaoDeNudez } = await import('@/lib/safety/videoNudity') // KINEO-FILTRO-NUDEZ-3011
+  const nudez = await portaoDeNudez({ db: d.db, userId, superficie: 'film', ref: renderId, videoUrl: String(est.url), segundos: est.exactDurationSeconds ?? est.durationSeconds ?? null, path: '/api/free-redo', meta: { free_redo: true, video_id: videoId } }) // KINEO-FILTRO-NUDEZ-3011
+  if (nudez.acao === 'espera') return r(200, corpoDoPedido(meta, true)) // KINEO-FILTRO-NUDEZ-3011
+  if (nudez.acao === 'barra') return fail('content_safety_blocked') // KINEO-FILTRO-NUDEZ-3011
   const assets = await d.persist({ userId, renderId, videoUrl: String(est.url), snapshotUrl: est.snapshotUrl })
   const fonte = await lerFonte(d, userId, String(meta.original_render_id ?? ''))
   if (fonte === 'erro') return r(200, corpoDoPedido(meta, true))

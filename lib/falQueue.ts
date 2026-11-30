@@ -71,7 +71,7 @@ export async function submitFalQueueOnce(
   // que é exatamente o defeito que este commit fecha. Ver FAL_SUBMIT_RATE_LIMIT.
   // KINEO-FILTRO-NUDEZ-3011 — todo pedido pago à fal passa por aqui: termo explícito de nudez sai do `prompt` e a cena de risco
   // (estátua, deusa, banho, praia…) ganha a frase de roupa. Prompt limpo sem risco = o MESMO objeto (lib/safety/nudityPolicy).
-  const vestido = vestirPedidoAoMotor(input) // KINEO-FILTRO-NUDEZ-3011
+  const vestido = vestirPedidoAoMotor(input, model) // KINEO-FILTRO-NUDEZ-3011 — só modelo que desenha (imagem/vídeo); voz e áudio passam intactos
   if (vestido.relato) { input = vestido.input; console.warn(`[fal-queue] KINEO-FILTRO-NUDEZ-3011 model=${model} vestiu=${vestido.relato.vestiu} tirou=${vestido.relato.tirou.length}`) } // KINEO-FILTRO-NUDEZ-3011
   const policy = FAL_SUBMIT_RATE_LIMIT
   let attempt = 0

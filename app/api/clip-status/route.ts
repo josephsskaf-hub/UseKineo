@@ -78,6 +78,18 @@ export async function GET(req: NextRequest) {
   }
   if (!providerUrl) return NextResponse.json({ status: 'processing', video_url: null })
 
+  // KINEO-FILTRO-NUDEZ-3011 — o clipe do Studio passa pelo portão de nudez ANTES da cópia e da linha em `videos`. Barrado = o estorno de sempre
+  // (refundRenderCredits, idempotente) + clip_failed; fora do ar = segue processando (o portão entrega sozinho depois de 3 min). // KINEO-FILTRO-NUDEZ-3011
+  const { portaoDeNudez } = await import('@/lib/safety/videoNudity') // KINEO-FILTRO-NUDEZ-3011
+  const { NUDEZ_MENSAGEM } = await import('@/lib/safety/nudityPolicy') // KINEO-FILTRO-NUDEZ-3011
+  const nudez = await portaoDeNudez({ db, userId: user.id, superficie: 'clip', ref: renderId, videoUrl: providerUrl, segundos: typeof meta.seconds === 'number' ? meta.seconds : null, path: '/api/clip-status', meta: { request_id: requestId, model } }) // KINEO-FILTRO-NUDEZ-3011
+  if (nudez.acao === 'espera') return NextResponse.json({ status: 'processing', video_url: null }) // KINEO-FILTRO-NUDEZ-3011
+  if (nudez.acao === 'barra') { // KINEO-FILTRO-NUDEZ-3011
+    const refunded = await refundRenderCredits(renderId) // KINEO-FILTRO-NUDEZ-3011
+    await db.from('events').insert({ name: 'clip_failed', user_id: user.id, path: '/api/clip-status', session_id: renderId, metadata: { render_id: renderId, request_id: requestId, refunded, reason: 'content_safety_blocked' } }) // KINEO-FILTRO-NUDEZ-3011
+    return NextResponse.json({ status: 'failed', video_url: null, error: `${NUDEZ_MENSAGEM}${refunded > 0 ? ' Your credits are back.' : ' You were not charged.'}` }) // KINEO-FILTRO-NUDEZ-3011
+  } // KINEO-FILTRO-NUDEZ-3011
+
   // Persistir no nosso bucket ANTES de declarar entregue.
   const persisted = await persistRenderAssets({ userId: user.id, renderId, videoUrl: providerUrl, snapshotUrl: null })
   const finalUrl = persisted.videoUrl

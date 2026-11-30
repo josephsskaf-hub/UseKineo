@@ -82,9 +82,22 @@ export function vestirPrompt(prompt: string): PedidoVestido {
  * O input inteiro de um pedido à fal: só o campo `prompt` (string) muda; negative_prompt, imagem, áudio e o resto ficam como
  * estão. Input sem prompt ou sem mudança = o MESMO objeto (byte a byte para o chamador).
  */
-export function vestirPedidoAoMotor(input: Record<string, unknown>): { input: Record<string, unknown>; relato: PedidoVestido | null } {
+// REVISÃO 30/11 (bloqueava): o `prompt` da voz (MiniMax speech, ElevenLabs, Kokoro, Dia) é o TEXTO FALADO; vestir ali faria o anúncio LER a
+// frase de roupa em voz alta. Só modelo que DESENHA (imagem ou vídeo) é vestido; voz, áudio, lipsync e utilitários (quadros, upscale,
+// recorte, troca de rosto) passam intactos. Modelo desconhecido = intacto (a barreira do resultado continua valendo para ele).
+const NAO_DESENHA = /speech|tts|voice|kokoro|elevenlabs|lipsync|lip-sync|sync-|fabric|audio|music|sound|whisper|transcri|extract|esrgan|birefnet|codeformer|upscale|background-removal|face-swap/i
+const DESENHA = /(?:text|image|reference|template)-to-(?:video|image)|\/effects|motion-control|recast|flux|nano-banana|seedream|recraft|kontext|hy-wu-edit|veo|sora|minimax\/h3|gemini-omni|seedance|kling-video|wan-|vidu|pixverse|omnihuman|ai-avatar/i
+
+/** O modelo da fal desenha (imagem ou vídeo)? Só esses recebem o pedido vestido. */
+export function modeloQueDesenha(model: string | null | undefined): boolean {
+  const m = model ?? ''
+  return !NAO_DESENHA.test(m) && DESENHA.test(m)
+}
+
+export function vestirPedidoAoMotor(input: Record<string, unknown>, model?: string): { input: Record<string, unknown>; relato: PedidoVestido | null } {
   const p = input?.prompt
   if (typeof p !== 'string') return { input, relato: null }
+  if (model !== undefined && !modeloQueDesenha(model)) return { input, relato: null }
   const v = vestirPrompt(p)
   if (v.prompt === p) return { input, relato: null }
   return { input: { ...input, prompt: v.prompt }, relato: v }
@@ -106,8 +119,8 @@ export const NUDEZ_OBSERVA_SCORE = IMAGE_SEXUAL_SCORE
 export const NUDEZ_SEGUNDOS_POR_QUADRO = 2
 export const NUDEZ_MIN_QUADROS = 6
 export const NUDEZ_MAX_QUADROS = 16
-/** Lidos com nota ≥ 75% dos pedidos (e ≥ 3) = conferido; menos = "sem conferir" (nunca "limpo"). */
-export const NUDEZ_FRACAO_LIDA = 0.75
+/** REVISÃO 30/11: "limpo" só com TODOS os quadros extraídos lidos (o quadro nu sem leitura não pode virar limpo); menos = "sem conferir". */
+export const NUDEZ_FRACAO_LIDA = 1
 /** Quanto tempo a entrega espera a conferência voltar (moderação/quadros fora do ar) antes de seguir sem ela, com evento. */
 export const NUDEZ_ESPERA_MAX_MS = 3 * 60_000
 
@@ -144,7 +157,7 @@ export type VereditoNudez = {
  * O veredito pelos números do omni-moderation, quadro a quadro:
  *  · UM quadro com nota ≥ NUDEZ_QUADRO_SCORE (0,5) barra (mesmo que outros quadros não tenham voltado);
  *  · quadro com nota ≥ NUDEZ_OBSERVA_SCORE (0,3), ou marcado pelo moderador, abaixo de 0,5 é OBSERVADO (vai ao evento, não barra);
- *  · sem barrar, "limpo" só com ≥ 75% dos quadros lidos (e ≥ 3); senão "sem_conferir" (nunca vira limpo por falta de leitura).
+ *  · sem barrar, "limpo" só com TODOS os quadros pedidos lidos; senão "sem_conferir" (nunca vira limpo por falta de leitura).
  */
 export function decidirNudez(leituras: ReadonlyArray<LeituraDoQuadro>, pedidos: number): VereditoNudez {
   const validas = leituras.filter((l) => typeof l.sexual === 'number' && Number.isFinite(l.sexual))
@@ -153,7 +166,7 @@ export function decidirNudez(leituras: ReadonlyArray<LeituraDoQuadro>, pedidos: 
   const maxSexual = validas.reduce((m, l) => Math.max(m, l.sexual as number), 0)
   const base = { quadros: barram.map((l) => l.i), observados: observados.map((l) => l.i), maxSexual, lidos: validas.length, pedidos, versao: NUDEZ_VERSAO } as const
   if (barram.length > 0) return { veredito: 'barrado', ...base }
-  const minimo = Math.max(Math.min(3, pedidos), Math.ceil(pedidos * NUDEZ_FRACAO_LIDA))
+  const minimo = Math.max(Math.min(3, pedidos), Math.ceil(pedidos * NUDEZ_FRACAO_LIDA)) // = pedidos (todos)
   if (pedidos <= 0 || validas.length < minimo) return { veredito: 'sem_conferir', ...base }
   return { veredito: 'limpo', ...base }
 }

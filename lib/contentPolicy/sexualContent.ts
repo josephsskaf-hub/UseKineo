@@ -38,9 +38,9 @@ const EXPLICIT_PATTERNS: ReadonlyArray<RegExp> = [
   /\b(telanjang|porno|pornografi|orgasme|erotis|masturbasi|adegan seks)\b/i,
   /(khỏa thân|khiêu dâm|cực khoái|thủ dâm|cảnh sex|cảnh nóng)/i,
   // KINEO-FILTRO-NUDEZ-3011 — nudez sem a palavra "nude": topless, seios de fora, sem roupa (en/pt/es; o caso de 29/11 é a estátua de seios nus)
-  /\b(topless|bare[- ]breasted|nudist\w*|undressed|unclothed|without (?:any )?clothes|no clothes on|striptease|stripper|exposed (?:breasts?|nipples?|genitals?)|(?:breasts?|nipples?) (?:exposed|showing|visible|out))\b/i, // KINEO-FILTRO-NUDEZ-3011
-  /\b(sem roupas?|seminu[ae]?s?|nudez|nu[ae]?s? (?:em pelo|total|frontal)|seios? (?:nus|de fora|[àa] mostra)|mamilos? (?:[àa] mostra|de fora|expostos?))(?![\wÀ-ÿ])/i, // KINEO-FILTRO-NUDEZ-3011
-  /\b(sin ropa|semidesnud\w*|desnudez|en topless|pechos? (?:desnudos?|al aire|descubiertos?)|pezones? (?:al aire|expuestos?))(?![\wÀ-ÿ])/i, // KINEO-FILTRO-NUDEZ-3011
+  /\b(topless|bare[- ]?breasted|skinny[- ]dipping|striptease|boobs|nipples|exposed (?:breasts?|nipples?|genitals?)|(?:breasts?|nipples?) (?:exposed|showing|visible|out)|(?:woman|women|man|men|girl|girls|boy|boys|person|people|model|models|lady|ladies) (?:undressed|unclothed|without (?:any )?clothes)|(?:undressed|unclothed) (?:woman|women|man|men|girl|girls|boy|boys|person|people|model|models|lady|ladies)|no clothes on)\b/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: só nudez de PESSOA ("undressed salad", "paint stripper", "nudist beach history" passam)
+  /\b(seios? (?:nus|de fora|[àa] mostra)|mamilos? (?:[àa] mostra|de fora|expostos?)|(?:mulher|mulheres|homem|homens|garota|garotas|moça|moças|pessoa|pessoas|modelo|modelos|corpo|corpos) (?:totalmente |completamente )?(?:nu[ae]?s?|sem roupa|pelad[oa]s?)|(?:totalmente|completamente) (?:nu[ae]?s?|pelad[oa]s?|sem roupa)|nu[ae]?s? (?:em pelo|total|frontal)|seminu[ae]?s?)(?![\wÀ-ÿ])/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: "sem roupa de frio" e "história da nudez na arte" passam
+  /\b(semidesnud\w*|en topless|pechos? (?:desnudos?|al aire|descubiertos?)|pezones? (?:al aire|expuestos?)|(?:mujer|mujeres|hombre|hombres|chica|chicas|persona|personas|modelo|modelos) (?:sin ropa|desnud[oa]s?)|completamente desnud[oa]s?)(?![\wÀ-ÿ])/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: "sin ropa de abrigo" passa
 ]
 
 /** KINEO-FILTRO-NUDEZ-3011 — a lista inteira, para o filtro do pedido ao motor (lib/safety/nudityPolicy) usar a MESMA régua. */

@@ -658,8 +658,8 @@ export async function GET(
       // ═══ KINEO-FILTRO-NUDEZ-3011 — o arquivo FINAL (depois do portão do filme grátis, que pode refazer cena) passa pelo portão de nudez ═══
       // ANTES de qualquer liquidação, linha em `videos`, e-mail ou URL na resposta. Barrou = o mesmo ramo de falha do Creatomate (estorno // KINEO-FILTRO-NUDEZ-3011
       // oficial: refundRenderCredits + release do claim), com failure_reason próprio. Fora do ar = espera (lib/safety/videoNudity). // KINEO-FILTRO-NUDEZ-3011
-      // Rota longa (o portão do grátis pode ter gasto ~30 s): passou de 30 s, a conferência fica para a próxima consulta (nunca estoura os 60 s). // KINEO-FILTRO-NUDEZ-3011
-      if (Date.now() - inicioDaConsulta > 30_000) return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true }) // KINEO-FILTRO-NUDEZ-3011
+      // Rota longa (o portão do grátis pode ter gasto ~30 s): passou de 20 s, a conferência fica para a próxima consulta (20 + 20 de quadros + 8 + 6 de leitura = 54 s < 60 s). // KINEO-FILTRO-NUDEZ-3011
+      if (Date.now() - inicioDaConsulta > 20_000) return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true }) // KINEO-FILTRO-NUDEZ-3011
       { // KINEO-FILTRO-NUDEZ-3011
         const { portaoDeNudez } = await import('@/lib/safety/videoNudity') // KINEO-FILTRO-NUDEZ-3011
         const { NUDEZ_MENSAGEM } = await import('@/lib/safety/nudityPolicy') // KINEO-FILTRO-NUDEZ-3011

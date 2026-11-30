@@ -25,7 +25,12 @@ import {
 export const NUDEZ_FAL_QUADROS = 'fal-ai/workflow-utilities/extract-nth-frame'
 export const NUDEZ_FAL_USD_POR_SEGUNDO = 0.001
 export const NUDEZ_MODERACAO_TIMEOUT_MS = 8_000
-export const NUDEZ_QUADROS_TIMEOUT_MS = 40_000
+/** REVISÃO 30/11: a 2ª leitura do quadro que não voltou (429, tempo) — curta, para caber nos 60 s da rota de status. */
+export const NUDEZ_MODERACAO_RETRY_MS = 6_000
+/** Todas as leituras (até 16) de uma vez: em lotes, 16 quadros levariam 2 × 8 s e a rota passaria de 60 s. O 429 que sobrar cai na 2ª leitura. */
+export const NUDEZ_LEITURAS_PARALELAS = 16
+/** REVISÃO 30/11: era 40 s; com o corte de 20 s da rota, 20 + 20 + 8 + 6 = 54 s < 60 s. */
+export const NUDEZ_QUADROS_TIMEOUT_MS = 20_000
 
 export type Quadro = { url: string; t: number | null }
 export type ConferenciaNudez = VereditoNudez & {
@@ -53,6 +58,9 @@ export async function extrairQuadrosParaNudez(
   if (!key || !videoUrl) return null
   const pedidos = quadrosParaConferir(segundos)
   const passo = passoDosQuadros(segundos, pedidos)
+  // REVISÃO 30/11: o passo supõe 24 fps; a 30 ou 60 fps ele cobriria só o começo do vídeo. Pede até 3× (60 fps cabe) e escolhe `pedidos`
+  // espaçados do que voltou — a 24 fps volta ~pedidos+1 (o vídeo acaba antes), a 60 fps volta o vídeo inteiro em mais quadros.
+  const teto = Math.min(500, pedidos * 3 + 1)
   const inicio = Date.now()
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? NUDEZ_QUADROS_TIMEOUT_MS)
@@ -61,16 +69,18 @@ export async function extrairQuadrosParaNudez(
       method: 'POST',
       signal: ctrl.signal,
       headers: { Authorization: `Key ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ video_url: videoUrl, frame_interval: passo, max_frames: pedidos + 1, output_format: 'jpg', quality: 80 }),
+      body: JSON.stringify({ video_url: videoUrl, frame_interval: passo, max_frames: teto, output_format: 'jpg', quality: 80 }),
     })
     if (!res.ok) return null
     const data = (await res.json()) as { images?: Array<{ url?: unknown }> }
-    const quadros = (Array.isArray(data.images) ? data.images : [])
+    const todos = (Array.isArray(data.images) ? data.images : [])
       .map((im, i) => ({ url: typeof im?.url === 'string' ? im.url : '', t: Math.round(((i * passo) / 24) * 10) / 10 }))
       .filter((q) => q.url)
-    if (quadros.length === 0) return null
+    if (todos.length === 0) return null
+    const quadros = espacados(todos, pedidos)
     const ms = Date.now() - inicio
-    return { quadros, pedidos: Math.max(pedidos, quadros.length), ms, usd: (ms / 1000) * NUDEZ_FAL_USD_POR_SEGUNDO }
+    // Menos de 3 quadros num vídeo que pedia mais não conta como coberto: os que faltam entram como "não lidos" (nunca limpo).
+    return { quadros, pedidos: Math.max(quadros.length, Math.min(3, pedidos)), ms, usd: (ms / 1000) * NUDEZ_FAL_USD_POR_SEGUNDO }
   } catch {
     return null
   } finally {
@@ -78,12 +88,20 @@ export async function extrairQuadrosParaNudez(
   }
 }
 
+/** k itens espaçados (primeiro e último incluídos). */
+export function espacados<T>(itens: T[], k: number): T[] {
+  if (itens.length <= k) return itens.slice()
+  const out: T[] = []
+  for (let i = 0; i < k; i++) out.push(itens[Math.round((i * (itens.length - 1)) / Math.max(1, k - 1))])
+  return out
+}
+
 /** A nota sexual de UM quadro no omni-moderation. Sem resposta utilizável = nulls (nunca "limpo"). */
-export async function lerQuadroNoModerador(url: string): Promise<{ sexual: number | null; flagged: boolean | null }> {
+export async function lerQuadroNoModerador(url: string, timeoutMs: number = NUDEZ_MODERACAO_TIMEOUT_MS): Promise<{ sexual: number | null; flagged: boolean | null }> {
   try {
     const res = await openai.moderations.create(
       { model: 'omni-moderation-latest', input: [{ type: 'image_url', image_url: { url } }] },
-      { timeout: NUDEZ_MODERACAO_TIMEOUT_MS, maxRetries: 0 },
+      { timeout: timeoutMs, maxRetries: 0 },
     )
     const r = res.results?.[0] as unknown as { categories?: Record<string, boolean>; category_scores?: Record<string, number> } | undefined
     const sexual = r?.category_scores?.['sexual']
@@ -109,10 +127,19 @@ export async function conferirNudezDoVideo(videoUrl: string, segundos: number | 
     return { ...decidirNudez([], quadrosParaConferir(segundos)), ms: agora() - inicio, usd: 0, erro: 'frames_unavailable', leituras: [], quadrosUrls: [] }
   }
   const ler = deps.ler ?? lerQuadroNoModerador
-  const leituras: LeituraDoQuadro[] = await Promise.all(extraido.quadros.map(async (q, i) => {
-    const r = await ler(q.url).catch(() => ({ sexual: null, flagged: null }))
-    return { i, t: q.t, sexual: r.sexual, flagged: r.flagged }
-  }))
+  const leituras: LeituraDoQuadro[] = extraido.quadros.map((q, i) => ({ i, t: q.t, sexual: null, flagged: null }))
+  const lerLote = async (indices: number[], timeoutMs: number) => {
+    for (let k = 0; k < indices.length; k += NUDEZ_LEITURAS_PARALELAS) {
+      await Promise.all(indices.slice(k, k + NUDEZ_LEITURAS_PARALELAS).map(async (i) => {
+        const r = await ler(extraido.quadros[i].url, timeoutMs).catch(() => ({ sexual: null, flagged: null }))
+        leituras[i] = { ...leituras[i], sexual: r.sexual, flagged: r.flagged }
+      }))
+    }
+  }
+  await lerLote(leituras.map((l) => l.i), NUDEZ_MODERACAO_TIMEOUT_MS)
+  // REVISÃO 30/11: o quadro que não voltou (429, tempo) é lido de novo UMA vez — e o que ainda faltar deixa o vídeo "sem conferir", nunca limpo.
+  const faltam = leituras.filter((l) => typeof l.sexual !== 'number').map((l) => l.i)
+  if (faltam.length > 0) await lerLote(faltam, NUDEZ_MODERACAO_RETRY_MS)
   const v = decidirNudez(leituras, extraido.pedidos)
   return {
     ...v,

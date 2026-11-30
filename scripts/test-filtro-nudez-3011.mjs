@@ -93,6 +93,20 @@ async function provaPura(pol, sex, lote = loteBase) {
   chk(pol.decidirNudez([], 9).veredito === 'sem_conferir', 'nenhum quadro: sem conferir')
   chk(pol.quadrosParaConferir(18) === 9 && pol.quadrosParaConferir(60) === 16 && pol.quadrosParaConferir(5) === 6, 'um quadro a cada 2 s (6..16)')
   chk(pol.esperouDemais(0, 3 * 60_000) && !pol.esperouDemais(0, 3 * 60_000 - 1) && !pol.esperouDemais(null, 1e12), 'espera de 3 min')
+  // ── revisão independente de 30/11 ──
+  // (1, bloqueava) a voz lê o `prompt`: modelo de fala/áudio/utilitário nunca é vestido; modelo que desenha, sim
+  const falado = { prompt: 'Your skin deserves this. Book your spa day today.', voice_setting: { voice_id: 'x' } }
+  for (const m of ['fal-ai/minimax/speech-2.8-hd', 'fal-ai/minimax/speech-02-hd', 'fal-ai/elevenlabs/tts/eleven-v3', 'fal-ai/kokoro/american-english', 'fal-ai/dia-tts', 'fal-ai/sync-lipsync/v3', 'veed/fabric-1.0', 'fal-ai/topaz/upscale/video', 'fal-ai/face-swap'])
+    chk(pol.vestirPedidoAoMotor(falado, m).input === falado, `voz/utilitário intacto: ${m}`)
+  for (const m of ['minimax/h3-max-turbo/image-to-video', 'fal-ai/flux/dev', 'fal-ai/kling-video/v3/pro/text-to-video', 'google/gemini-omni-flash/image-to-video', 'fal-ai/bytedance/seedance/v1.5/pro/text-to-video', 'fal-ai/nano-banana-pro/edit', 'fal-ai/veo3.1/fast', 'minimax/h3-max/recast'])
+    chk(pol.modeloQueDesenha(m) && pol.vestirPedidoAoMotor({ prompt: PROMPT_DO_CASO }, m).relato?.vestiu === true, `modelo que desenha é vestido: ${m}`)
+  // (4) quadro não lido nunca vira limpo: 7 de 8 lidos (o nu sem leitura) = sem conferir
+  chk(pol.decidirNudez(limpos.slice(0, 7), 8).veredito === 'sem_conferir', '7 de 8 lidos: sem conferir')
+  // (2) falsos positivos que a régua nova criava, e falsos negativos óbvios
+  for (const t of ['sem roupa de frio', 'sem roupas limpas', 'história da nudez na arte grega', 'Desnudez en el arte', 'sin ropa de abrigo', 'undressed salad', 'paint stripper', 'stripper clip for a rifle', 'nudist beach history', 'The Emperor walked undressed through the city'])
+    chk(!sex.decideSexualContentRefusal(t).refuse, `revisão: não recusa "${t}"`)
+  for (const t of ['uma mulher nua', 'totalmente nua', 'nipples', 'boobs', 'skinny dipping', 'barebreasted', 'woman undressed in bedroom'])
+    chk(sex.decideSexualContentRefusal(t).refuse, `revisão: recusa "${t}"`)
   return r
 }
 
@@ -148,6 +162,22 @@ async function provaPortao(vn, pol) {
   const db5 = bancoFalso({ [id]: { id, metadata: { veredito: 'barrado' } } })
   const h = await vn.portaoDeNudez({ ...base, ref: 'r5', db: db5, deps: { extrair, ler: lerCom({}) } })
   chk(h.acao === 'barra', 'veredito gravado por outra aba vale')
+  // (4) o quadro que não voltou é lido de novo; o que ainda faltar = espera, nunca entrega
+  let tentativas = 0
+  const lerFalhaUmaVez = async (url) => { if (url.endsWith('q0.jpg') && tentativas++ === 0) return { sexual: null, flagged: null }; return url.endsWith('q0.jpg') ? { sexual: 0.71, flagged: true } : { sexual: 0.0003, flagged: false } }
+  const rr = await vn.portaoDeNudez({ ...base, ref: 'r7', db: bancoFalso(), deps: { extrair, ler: lerFalhaUmaVez } })
+  chk(rr.acao === 'barra' && tentativas === 2, 'quadro sem leitura é relido (e o nu barra)')
+  const sempreFalha = async (url) => (url.endsWith('q3.jpg') ? { sexual: null, flagged: null } : { sexual: 0.0003, flagged: false })
+  const rs = await vn.portaoDeNudez({ ...base, ref: 'r8', db: bancoFalso(), deps: { extrair, ler: sempreFalha } })
+  chk(rs.acao === 'espera', 'um quadro que nunca volta: espera (não entrega)')
+  // (5) fps: pede até 3× o necessário e escolhe espaçados até o fim do vídeo (60 fps não deixa o fim sem olhar)
+  let corpo = null
+  const fetch60 = async (_u, init) => { corpo = JSON.parse(init.body); return { ok: true, json: async () => ({ images: Array.from({ length: corpo.max_frames }, (_, i) => ({ url: `https://fal.media/files/f${i}.jpg` })) }) } }
+  const ex = await vn.extrairQuadrosParaNudez('https://cdn/x.mp4', 10, { fetchImpl: fetch60, falKey: 'k' })
+  chk(corpo && corpo.max_frames === pol.quadrosParaConferir(10) * 3 + 1 && ex.quadros.length === pol.quadrosParaConferir(10) && ex.quadros.at(-1).url === `https://fal.media/files/f${corpo.max_frames - 1}.jpg` && ex.quadros[0].url.endsWith('f0.jpg'), 'fps: cobre do 1º ao último quadro devolvido')
+  const fetch24 = async (_u, init) => { const b = JSON.parse(init.body); return { ok: true, json: async () => ({ images: Array.from({ length: pol.quadrosParaConferir(10) + 1 }, (_, i) => ({ url: `https://fal.media/files/g${i}.jpg` })) }) } }
+  const ex24 = await vn.extrairQuadrosParaNudez('https://cdn/x.mp4', 10, { fetchImpl: fetch24, falKey: 'k' })
+  chk(ex24.quadros.length === pol.quadrosParaConferir(10) && ex24.quadros.at(-1).url.endsWith(`g${pol.quadrosParaConferir(10)}.jpg`), 'fps 24: o último quadro entra')
   const db6 = bancoFalso({ [vn.idDeterministico(`kineo:nudez-video:v1:film:r6:${base.videoUrl}`)]: { metadata: { veredito: 'barrado' } } }, { escondeLeituras: 1 })
   const k = await vn.portaoDeNudez({ ...base, ref: 'r6', db: db6, deps: { extrair, ler: lerCom({}) } })
   chk(k.acao === 'barra' && !k.deCache, 'corrida: o veredito que a outra aba gravou primeiro vale (relido depois de gravar)')
@@ -201,8 +231,16 @@ function provaFios(src) {
   chk(/if \(nudez\.acao === 'espera'\) return NextResponse\.json\(\{ phase: 'processing'/.test(st), 'compose/status: espera não entrega')
   chk(iFalha > iSettle && st.slice(iFalha).includes('creditsRefunded = await refundRenderCredits(billingReference)') && st.slice(iFalha).includes("failure_reason: barradoPorNudez ? 'content_safety_blocked'"), 'compose/status: ramo de falha estorna e diz o motivo')
   const fq = src.falQueue
-  const iV = fq.indexOf('const vestido = vestirPedidoAoMotor(input)')
+  const iV = fq.indexOf('const vestido = vestirPedidoAoMotor(input, model)')
   chk(iV > 0 && iV < fq.indexOf('response = await fetch(`https://queue.fal.run/${model}`'), 'falQueue: veste antes do POST')
+  chk(fq.includes('const vestido = vestirPedidoAoMotor(input, model)'), 'falQueue: passa o modelo (voz não é vestida)')
+  chk(/if \(Date\.now\(\) - inicioDaConsulta > 20_000\) return NextResponse\.json\(\{ phase: 'processing'/.test(st), 'compose/status: corte em 20 s (54 s < 60 s)')
+  const fr = src.freeRedo
+  const iFr = fr.indexOf("const nudez = await portaoDeNudez({ db: d.db, userId, superficie: 'film', ref: renderId, videoUrl: String(est.url)")
+  chk(iFr > 0 && iFr < fr.indexOf('const assets = await d.persist({ userId, renderId, videoUrl: String(est.url)') && iFr < fr.indexOf("const ins = await d.db.from('videos').insert(row)") && fr.includes("if (nudez.acao === 'barra') return fail('content_safety_blocked')"), 'refazer grátis: portão antes da cópia e da linha em videos')
+  const cl = src.clipStatus
+  const iCl = cl.indexOf("const nudez = await portaoDeNudez({ db, userId: user.id, superficie: 'clip', ref: renderId, videoUrl: providerUrl")
+  chk(iCl > 0 && iCl < cl.indexOf('const persisted = await persistRenderAssets(') && /if \(nudez\.acao === 'barra'\) \{[^\n]*\n    const refunded = await refundRenderCredits\(renderId\)/.test(cl), 'clipe do Studio: portão antes da cópia, barrado estorna')
   const cin = src.cinematic
   const iR = cin.indexOf('const pedidoSexual = decideSexualContentRefusal(')
   chk(iR > 0 && iR < cin.indexOf("if (body.dry_run === true && !isDryRunAccount(user.email)) {"), 'rota paga: recusa antes do dry-run (que vem antes de toda reserva)')
@@ -231,7 +269,7 @@ const sex = await import(pathToFileURL(join(RAIZ, 'lib/contentPolicy/sexualConte
 const vn = await import(pathToFileURL(join(RAIZ, 'lib/safety/videoNudity.ts')).href)
 const loteBase = await import(pathToFileURL(join(RAIZ, 'lib/safety/nudezMedicao.ts')).href)
 const cf = await import(pathToFileURL(join(RAIZ, 'lib/clips/clipFlow.ts')).href)
-const fontes = () => ({ admin: ler('app/api/admin/nudez-check/route.ts'), status: ler('app/api/compose/status/[renderId]/route.ts'), falQueue: ler('lib/falQueue.ts'), cinematic: ler('app/api/generate-video-cinematic/route.ts'), clipServer: ler('lib/clips/clipServer.ts'), invasor: ler('lib/recreate/invasor.ts') })
+const fontes = () => ({ freeRedo: ler('lib/freeRedo/filmServer.ts'), clipStatus: ler('app/api/clip-status/route.ts'), admin: ler('app/api/admin/nudez-check/route.ts'), status: ler('app/api/compose/status/[renderId]/route.ts'), falQueue: ler('lib/falQueue.ts'), cinematic: ler('app/api/generate-video-cinematic/route.ts'), clipServer: ler('lib/clips/clipServer.ts'), invasor: ler('lib/recreate/invasor.ts') })
 
 for (const f of await provaPura(pol, sex)) ok(false, f)
 ok(true, 'pura')
@@ -264,10 +302,19 @@ const mutantes = [
   ['clipe em espera é entregue', async () => provaClipe(await importarCopia('lib/clips/clipFlow.ts', (s) => s.replace("if (nudez === 'espera') return Number.isFinite(age)", "if (nudez === 'esperax') return Number.isFinite(age)")))],
   ['compose: barrado não sai do bloco', async () => provaFios({ ...fontes(), status: fontes().status.replace('; break entregaDoArquivo }', ' }') })],
   ['compose: nudez antes do portão do grátis', async () => { const f = fontes(); const linha = f.status.split('\n').find((l) => l.includes('const nudez = await portaoDeNudez(')); return provaFios({ ...f, status: f.status.replace(linha + '\n', '').replace('      let free15GateFailure', linha + '\n      let free15GateFailure') }) }],
-  ['falQueue sem vestir', async () => provaFios({ ...fontes(), falQueue: fontes().falQueue.replace('const vestido = vestirPedidoAoMotor(input)', 'const vestido = { relato: null, input }') })],
+  ['falQueue sem vestir', async () => provaFios({ ...fontes(), falQueue: fontes().falQueue.replace('const vestido = vestirPedidoAoMotor(input, model)', 'const vestido = { relato: null, input }') })],
   ['rota paga sem recusa', async () => provaFios({ ...fontes(), cinematic: fontes().cinematic.replace('const pedidoSexual = decideSexualContentRefusal(', 'const pedidoSexual = ({ refuse: false }) || (') })],
   ['rota de admin sem a conta de admin', async () => provaFios({ ...fontes(), admin: fontes().admin.replace("if (!isAdminEmail(user.email)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })", '') })],
   ['rota de admin grava o veredito do portão', async () => provaFios({ ...fontes(), admin: fontes().admin.replace('const r = await conferirNudezDoVideo(videoUrl, segundos)', 'const r = await portaoDeNudez(videoUrl, segundos)') })],
+  ['voz vestida (o anúncio lê a frase)', async () => provaPura(await importarCopia(POL, (s) => s.replace('if (model !== undefined && !modeloQueDesenha(model)) return { input, relato: null }', '')), sex)],
+  ['75% lido vira limpo de novo', async () => provaPura(await importarCopia(POL, (s) => s.replace('export const NUDEZ_FRACAO_LIDA = 1', 'export const NUDEZ_FRACAO_LIDA = 0.75')), sex)],
+  ['sem a 2ª leitura', async () => provaPortao(await importarCopia('lib/safety/videoNudity.ts', (s) => s.replace('if (faltam.length > 0) await lerLote(faltam, NUDEZ_MODERACAO_RETRY_MS)', '')), pol)],
+  ['24 fps fixo de novo', async () => provaPortao(await importarCopia('lib/safety/videoNudity.ts', (s) => s.replace('const teto = Math.min(500, pedidos * 3 + 1)', 'const teto = pedidos + 1')), pol)],
+  ['"sem roupa" solto volta à recusa', async () => provaPura(pol, await importarCopia('lib/contentPolicy/sexualContent.ts', (s) => s.replace('/\\b(seios? (?:nus', '/\\b(sem roupas?|seios? (?:nus')))],
+  ['falQueue sem o modelo', async () => provaFios({ ...fontes(), falQueue: fontes().falQueue.replace('vestirPedidoAoMotor(input, model)', 'vestirPedidoAoMotor(input)') })],
+  ['refazer grátis sem portão', async () => provaFios({ ...fontes(), freeRedo: fontes().freeRedo.replace("if (nudez.acao === 'barra') return fail('content_safety_blocked')", '') })],
+  ['clipe do Studio entrega barrado', async () => provaFios({ ...fontes(), clipStatus: fontes().clipStatus.replace("if (nudez.acao === 'barra') {", "if (nudez.acao === 'nunca') {") })],
+  ['compose corta em 30 s', async () => provaFios({ ...fontes(), status: fontes().status.replace('inicioDaConsulta > 20_000', 'inicioDaConsulta > 30_000') })],
   ['clipServer sem o portão no Pitch invader', async () => provaFios({ ...fontes(), clipServer: fontes().clipServer.replace(/\n    nudez: nudezDoClipe\(admin\), \/\/ KINEO-FILTRO-NUDEZ-3011 — o filme montado[^\n]*/, '') })],
 ]
 let mortos = 0
