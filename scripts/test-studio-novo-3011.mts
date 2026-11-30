@@ -100,7 +100,7 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(/\.done-result-preview\{order:0/.test(f.css) && /\.done-result-heading\{order:1/.test(f.css), 'U: no pronto, o player em cima e o Download MP4 logo abaixo')
   ok(['/create/film', '/studio/create', '/generate', '/kids-cartoon'].every((r) => p.bf(r, 'app')) && !p.bf('/library', 'app') && !p.bf('/', 'site') && !p.bf('/pricing', 'site'), 'U: a faixa da Black Friday fora das telas de criação; fica na home, no /pricing e nas outras telas logadas')
   // P — o filme pronto e a espera, depois do Gemini e da CEO
-  ok(f.gc.includes('muted={somLigadoEm !== finalVideoUrl}') && f.gc.includes('                    loop\n') && f.gc.includes('<span aria-hidden="true">🔊</span> Turn on sound') && /\.fluxo-filme \.ff-som\{position:absolute/.test(f.css), 'P: o filme pronto começa mudo e em loop, com "Turn on sound" à vista')
+  ok(f.gc.includes('muted={somLigadoEm !== finalVideoUrl}') && f.gc.includes('                    loop\n') && f.gc.includes('<span aria-hidden="true">🔊</span> Turn on sound') && /\.fluxo-filme \.ff-som\{[^}]*position:absolute[^}]*top:50%/.test(f.css), 'P: o filme pronto começa mudo e em loop, com "Turn on sound" à vista')
   ok(f.gc.includes('{!showPostVideoExportChoice && !umQuadro && (') && f.gc.includes('data-testid="done-download-top"'), 'P: UM "Download MP4" (o 2º botão de download sai do cartão)')
   ok(f.gc.includes('{!showPostVideoExportChoice && episode2Seed && (isPaidAccount || !umQuadro) && ('), 'P: "Next episode" é a ação de quem paga; quem não paga segue pela oferta de plano')
   const mais = f.gc.slice(f.gc.indexOf('<details className="ff-mais" data-ff-mais="">'), f.gc.indexOf('<details className="ff-mais" data-ff-mais="">') + 400)
