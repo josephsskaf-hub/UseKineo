@@ -126,7 +126,9 @@ async function problemas(mut = {}) {
   const soAfiliado = so({})
   checa('todas as leituras falharam: ficam o conector e o afiliado', ids(soAfiliado) === 'claude,chatgpt,afiliado')
   checa('afiliado: Earn com a taxa da constante, para /affiliate', soAfiliado.at(-1)?.titulo === `Earn ${AFFILIATE_COMMISSION_PCT}` && soAfiliado.at(-1)?.href === '/affiliate')
-  checa('afiliado: a mesma taxa do menu', lf('components/Sidebar.tsx').includes(`label="Earn ${AFFILIATE_COMMISSION_PCT}"`))
+  // KINEO-TIRA-EARN-3011 [dono 30/11: "esse earn precisa tirar tambem"] — reancorado: o item "Earn" saiu da lateral; a caixa segue com a taxa
+  // da constante (checagem acima) e a lateral não pode trazer o item de volta. Era: a lateral dizia `label="Earn ${AFFILIATE_COMMISSION_PCT}"`.
+  checa('afiliado: o item Earn não volta à lateral (a caixa é quem mostra a taxa)', !lf('components/Sidebar.tsx').includes('label="Earn') && !lf('components/Sidebar.tsx').includes('<NavItem href="/affiliate"'))
 
   // ─── Filme grátis ────────────────────────────────────────────────────────────────────────────────────────────────────────────
   const comFilme = so({ credits: creditsTeste })

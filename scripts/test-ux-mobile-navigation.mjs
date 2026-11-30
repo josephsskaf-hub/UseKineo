@@ -94,13 +94,13 @@ const links = nodes(tree).filter((n) => n.type === Link)
 // Founder 09/10 menu-enxuto + 13/10 duas-portas/trending: removed menu items retain their direct routes.
 // KINEO-GALERIA-HOME-2710 — reancorado 27/10 (fundador: item "Made with Kineo" no menu): /made-with-kineo entra no "More" do celular, logo depois do Trending.
 // KINEO-JUNTA-TRENDING-3110 — reancorado 30/10: o Trending virou o topo do Made with Kineo (/trending redireciona), saiu do "More".
-const expected = ['/studio', '/ads/new', '/library', '/pricing', '/made-with-kineo', '/create/image', '/clips', '/spaces', '/kids-cartoon', '/recreate', '/affiliate', '/account'] // KINEO-GALERIA-HOME-2710 · KINEO-CARTOON-NO-MENU-0511 · KINEO-MENU-RECREATE-1211 — reancorado 12/11: Recreate depois do Cartoon
+const expected = ['/studio', '/ads/new', '/library', '/pricing', '/made-with-kineo', '/create/image', '/clips', '/spaces', '/kids-cartoon', '/recreate', '/account'] // KINEO-TIRA-EARN-3011 — reancorado 30/11 (dono: "esse earn precisa tirar tambem"): /affiliate saiu do "More" (segue no menu de conta) · KINEO-GALERIA-HOME-2710 · KINEO-CARTOON-NO-MENU-0511 · KINEO-MENU-RECREATE-1211 — reancorado 12/11: Recreate depois do Cartoon
 // KINEO-ENTRADAS-TELA-NOVA-1011 [fundador 10/11: "1 sim, todas as telas vão pro modelo novo"] — Make a film · Product ads · Cartoon passam pela entrada
 // única (lib/create/entry.ts): o destino ANTIGO segue sendo a identidade do item (medição e ativo); o link abre a tela nova (/create/<aba>).
 const ENTRY = loadPure('@/lib/create/entry')
 const entrada = (href) => ENTRY.createEntryForLegacyHref(href, true) // logado (o render padrão)
 assert.deepEqual(['/studio', '/ads/new', '/kids-cartoon'].map(entrada), ['/create/film?intent_campaign=studio_simple', '/create/ads', '/create/cartoon'])
-check('all 11 approved destinations, no duplicates', () => assert.deepEqual(links.map((n) => n.props.href).sort(), expected.map(entrada).sort()))
+check('all approved destinations (10 since KINEO-TIRA-EARN-3011), no duplicates', () => assert.deepEqual(links.map((n) => n.props.href).sort(), expected.map(entrada).sort()))
 check('interruptor fechado: o mesmo menu sem /clips e /recreate (KINEO-ESCONDE-CLIP-RECREATE-3011)', () => {
   pathname = '/studio'; effects = []
   const hrefs = nodes(MobileNavFechado({ isLoggedIn: true })).filter((n) => n.type === Link).map((n) => n.props.href).sort()
