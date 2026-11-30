@@ -1,0 +1,41 @@
+/* KINEO-STUDIO-NOVO-3011 [dono 30/11: "eles não estão seguindo as cores e o desenho da primeira tela... teria que ser uma sequência da
+   primeira tela"] — o fluxo do filme depois do Generate (escrevendo o roteiro, revisão, gerando, pronto) no desenho do /create/film.
+   Os tokens são os MESMOS do .recreate (app/recreate/recreate.css), que derivam do tema (claro e escuro); só a classe .fluxo-filme
+   os liga, sem mexer em link, botão ou caixa fora dela. */
+.fluxo-filme{--rc-bg:var(--bg,#07090d);--rc-card:var(--card,#10141b);--rc-input:var(--card2,#161b24);--rc-border:var(--border,#1f2530);--rc-line:var(--border2,#2e3644);--rc-muted:var(--muted,#9aa3b2);--rc-text:var(--text,#f2f4f7);--rc-body:var(--text2,#c9cfd8);--rc-accent:var(--accent,#8db4ff);--rc-primary:var(--indigo,#4d8dff);--rc-soft:var(--accent-soft,#12203a);--rc-on-primary:var(--on-accent,#04122e);font-family:var(--font-manrope),Arial,Helvetica,sans-serif;color:var(--rc-text)}
+.fluxo-filme::before{display:none}
+
+/* cabeçalho de cada etapa: o mesmo título do "What do you want to make?" */
+.fluxo-filme .ff-cabeca{margin:0 0 22px}
+.fluxo-filme .ff-etapa{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rc-muted)}
+.fluxo-filme .ff-passos{display:inline-flex;gap:4px}
+.fluxo-filme .ff-passo{width:8px;height:4px;border-radius:999px;background:var(--rc-line)}
+.fluxo-filme .ff-passo[data-feito]{background:var(--rc-primary)}
+.fluxo-filme .ff-passo[data-agora]{width:18px;background:var(--rc-primary)}
+.fluxo-filme .ff-titulo{margin:0 0 6px;font-size:clamp(26px,3vw,38px);line-height:1.12;font-weight:750;letter-spacing:-.03em;color:var(--rc-text)}
+.fluxo-filme .ff-sub{margin:0;font-size:15px;line-height:1.5;color:var(--rc-muted)}
+.fluxo-filme .ff-gratis{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 10px;border:1px solid var(--rc-line);border-radius:999px;background:var(--rc-input);font-size:13px;font-weight:600;color:var(--rc-body)}
+
+/* escrevendo o roteiro: a cortina, no mesmo cartão arredondado da caixa */
+.fluxo-filme .ff-cortina{max-width:720px;margin:7vh auto 0;padding:28px 26px;border:1px solid var(--rc-line);border-radius:22px;background:var(--rc-card);text-align:left}
+.fluxo-filme .ff-giro{width:22px;height:22px;flex:none;border:2px solid var(--rc-line);border-top-color:var(--rc-primary);border-radius:50%;animation:ff-giro .8s linear infinite}
+.fluxo-filme .ff-linha{display:flex;align-items:center;gap:12px;margin-top:18px;font-size:14px;color:var(--rc-body)}
+@keyframes ff-giro{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.fluxo-filme .ff-giro{animation-duration:2.4s}}
+
+/* revisão do roteiro: cartões e botões da caixa nova */
+.fluxo-filme .ff-cartao{border:1px solid var(--rc-line)!important;border-radius:22px!important;background:var(--rc-card)!important;box-shadow:0 24px 60px -36px rgba(0,0,0,.55)}
+.fluxo-filme .ff-cena{border:1px solid var(--rc-line)!important;border-radius:14px!important;background:var(--rc-input)!important;color:var(--rc-text)!important}
+.fluxo-filme .ff-cena[data-film-ending]{border-color:color-mix(in srgb,var(--rc-primary) 60%,var(--rc-line))!important;background:var(--rc-soft)!important}
+.fluxo-filme .ff-cena textarea{background:var(--rc-card)!important;border-color:var(--rc-line)!important;color:var(--rc-text)!important;border-radius:12px!important}
+.fluxo-filme .ff-gerar{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px!important;border:1px solid var(--rc-primary)!important;border-radius:14px!important;background:var(--rc-primary)!important;color:var(--rc-on-primary,#fff)!important;font-weight:800;font-size:15px;box-shadow:0 10px 30px -12px color-mix(in srgb,var(--rc-primary) 70%,transparent)!important}
+.fluxo-filme .ff-gerar:disabled{background:var(--rc-input)!important;border-color:var(--rc-line)!important;color:var(--rc-muted)!important;box-shadow:none!important}
+.fluxo-filme .ff-secundario{display:inline-flex;align-items:center;min-height:46px;padding:0 18px!important;border:1px solid var(--rc-line)!important;border-radius:14px!important;background:var(--rc-input)!important;color:var(--rc-text)!important;font-weight:700;font-size:14px}
+.fluxo-filme .ff-secundario:hover,.fluxo-filme .ff-gerar:hover{filter:brightness(1.06)}
+
+/* gerando e pronto: a mesma coluna centralizada das outras etapas (o GenerateClient abria essas duas em largura total) */
+.fluxo-filme.render-workspace,.fluxo-filme.done-workspace{max-width:1240px!important;margin-inline:auto!important}
+
+/* os cartões do kit antigo (.gv-card) forçavam a paleta escura nos dois temas; no fluxo novo eles seguem o tema, como a caixa do
+   /create/film (no claro, texto escuro em cartão claro; no escuro, o cartão do tema). Os --rc-* já vêm resolvidos do <main>. */
+.fluxo-filme .gv-card:not(.render-workspace-primary):not(.done-result){--text:var(--rc-text);--text2:var(--rc-body);--muted:var(--rc-muted);--muted2:var(--rc-muted);--border:var(--rc-line);--card:var(--rc-card);--card2:var(--rc-input);--indigo:var(--rc-primary);--accent:var(--rc-accent);--accent-soft:var(--rc-soft);--on-accent:var(--rc-on-primary)}

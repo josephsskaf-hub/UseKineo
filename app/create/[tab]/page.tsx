@@ -35,6 +35,7 @@ import { clipNaMolduraVisivel } from '@/lib/create/clipNaMoldura' // KINEO-CLIP-
 import { recreateVisible } from '@/lib/recreate/access' // KINEO-CLIP-NA-MOLDURA-1011
 import { recreateFormat } from '@/lib/recreate/formats' // KINEO-CLIP-NA-MOLDURA-1011
 import { abaRecreateVisivel, clipRecreateJuntosVisivel } from '@/lib/create/clipRecreateJuntos' // KINEO-CLIP-RECREATE-JUNTOS-1511
+import { voiceModeFields } from '@/lib/cinematic/filmVoice2511' // KINEO-STUDIO-NOVO-3011
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: { absolute: 'Create | Kineo' }, robots: { index: false, follow: false } }
@@ -85,6 +86,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       if (arrival.aspect === entry.aspect) delete arrival.aspect
       if (arrival.script_mode === 'ai' || entry.verbatim) delete arrival.script_mode
       if (entry.look) delete arrival.look
+      if (voiceModeFields(arrival.voice_mode).voice_mode) delete arrival.voice_mode // KINEO-STUDIO-NOVO-3011 — a voz é lida abaixo
     }
     if (params.tab === 'cartoon' && searchParams.volta === '1' && validFilmDraftId(arrival.draft)) delete arrival.draft
     if (params.tab === 'cartoon' && typeof arrival.example === 'string') delete arrival.example
@@ -114,7 +116,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
         entry.homeDraftCallbackOwner = user.id
       }
       const campaign = searchParams.intent_campaign === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(searchParams.intent_campaign)
-      return <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} /></>
+      return <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} {...voiceModeFields(searchParams.voice_mode).voice_mode ? { initialVoiceMode: voiceModeFields(searchParams.voice_mode).voice_mode } : {}} /></>
     }
     if (params.tab === 'cartoon') return <><StudioIdeaArrival /><CreateMolduraTopo active="cartoon" signedIn={loggedIn} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} /><KidsCartoonTemplate planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character])} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>
     if (params.tab === 'ads' && !user && !searchParams.formato) return <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>

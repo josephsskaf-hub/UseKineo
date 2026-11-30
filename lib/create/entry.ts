@@ -64,6 +64,7 @@ export function filmParamsSupported(params: Query, opts: { arrival?: boolean } =
       case 'look': return ['photoreal', 'animated3d', 'anime'].includes(v)
       case 'language': return /^(?:auto|[a-z]{2,3}(?:-[A-Za-z]{2,4})?)$/.test(v)
       case 'script_mode': return v === 'ai' || v === 'verbatim'
+      case 'voice_mode': return v === 'narrator' || v === 'characters' // KINEO-STUDIO-NOVO-3011 — a voz escolhida chega à caixa do Film (Narrator / Characters talk)
       default: return false
     }
   })

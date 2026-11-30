@@ -23,7 +23,7 @@ import Creator30OfferModal from '@/components/Creator30OfferModal'
 import WelcomeOfferModal from '@/components/WelcomeOfferModal' // KINEO-WELCOME20-2026-08-25
 import { usePathname } from 'next/navigation'
 import CreateMolduraTopo from '@/components/create/CreateMolduraTopo' // KINEO-LIBRARY-MOLDURA-NOVA-1211
-import { usaMolduraNova } from '@/lib/create/molduraNova' // KINEO-LIBRARY-MOLDURA-NOVA-1211
+import { abaDaMoldura, superficieDaMoldura, usaMolduraNova } from '@/lib/create/molduraNova' // KINEO-LIBRARY-MOLDURA-NOVA-1211 · KINEO-STUDIO-NOVO-3011
  // KINEO-LIBRARY-MOLDURA-NOVA-1211
  // KINEO-LIBRARY-MOLDURA-NOVA-1211 — as mesmas abas da tela nova · KINEO-CLIP-RECREATE-JUNTOS-1511: era recreateVisible (a aba Recreate some para quem tem a tela única)
 
@@ -100,7 +100,7 @@ export default function DashboardShell({
   // foto div1-library-decisao-ABC.png; as outras telas logadas seguem na casca de sempre até a decisão do dono.
   if (usaMolduraNova(pathname)) return (
     <div data-dashboard-moldura="nova" style={{ background: 'var(--bg)', minHeight: '100svh' }}>
-      <CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={pathname === '/account' ? 'account_top' : 'library_top'} />
+      <CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={superficieDaMoldura(pathname)} active={abaDaMoldura(pathname)} />{/* KINEO-STUDIO-NOVO-3011 — no /studio a aba Film fica marcada */}
       <AnnualWelcomeBar initial={annualWelcomeBar} placement="app" />
       <BlackFridayBanner placement="app" />
       {isLoggedIn && <Creator30OfferModal />}

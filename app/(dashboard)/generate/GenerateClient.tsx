@@ -64,6 +64,8 @@ import {
 } from '@/lib/growth/instructionPasteNotice'
 import { pedeVideoMudo, hrefDoClipeComTexto, pedidoMudoCopy, pedidoMudoSemClipe, PEDIDO_MUDO_EVENTOS } from '@/lib/growth/pedidoMudo' // KINEO-PEDIDO-MUDO-3010
 import { cenasDoPlano, montarRoteiroDoPlano, planoCopy, PLANO_EVENTOS, VISUAL_CUE_MAX, visualCueValues, type EdicaoDeCena } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
+import '@/components/create/fluxo-filme.css' // KINEO-STUDIO-NOVO-3011 — o fluxo do filme no desenho do /create/film
+import { cabecalhoDaEtapa } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
 
 // ═══ KINEO-REDE-OSCILA-2026-08-28 — o LÍDER de falhas era o wifi do cliente ═
 //
@@ -14643,14 +14645,21 @@ export default function GenerateClient({
     !engineFit // KINEO-APERTOU-E-NAO-SAIU-2026-09-24 — o 409 de encaixe põe phase 'idle' sem erro; sem isto a cortina engolia o aviso
   ) {
     return (
-      <div className="stu" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '72vh', textAlign: 'center' }}>
-        <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
-        <h1 style={{ margin: '0 auto 6px' }}>Studio</h1>
-        <p className="sub" style={{ marginBottom: 22 }}>
-          {phase === 'options' ? 'Starting your render…' : 'Directing your film — writing the script and planning every scene…'}
-        </p>
-        <div className="spinner-sm" style={{ position: 'relative' }}><div className="spinner-sm-inner" /></div>
-      </div>
+      // KINEO-STUDIO-NOVO-3011 [dono 30/11: "teria que ser uma sequência da primeira tela"] — a cortina no cartão arredondado da caixa do
+      // /create/film (era o título "Studio" num fundo vazio, na casca com a lateral antiga). Diz o que está acontecendo e que nada foi cobrado.
+      <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-fluxo-filme-etapa={phase === 'options' ? 'comecando' : 'escrevendo'}>
+        <div className="ff-cortina" role="status" aria-live="polite">
+          {(() => { const e = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: phase !== 'options' }); return (
+            <div className="ff-cabeca" style={{ margin: 0 }}>
+              <p className="ff-etapa"><span>{e.rotulo}</span><span className="ff-passos" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="ff-passo" data-feito={i < e.passo ? '' : undefined} data-agora={i === e.passo ? '' : undefined} />)}</span></p>
+              <h1 className="ff-titulo">{e.titulo}</h1>
+              <p className="ff-sub">{e.sub}</p>
+              {e.semCobranca && <p className="ff-gratis" data-fluxo-filme-sem-cobranca="">✓ {e.semCobranca}</p>}
+            </div>
+          ) })()}
+          <p className="ff-linha"><span className="ff-giro" aria-hidden="true" />{phase === 'options' ? 'Starting your film…' : 'Directing your film — writing the script and planning every scene…'}</p>
+        </div>
+      </main>
     )
   }
 
@@ -14693,7 +14702,7 @@ export default function GenerateClient({
     // (max-w-5xl) + more vertical air, landing-neutral card surfaces (#131316)
     // and ONE accent color — every legacy green/navy token was swapped for the
     // brand blue so the page reads like the homepage.
-    <main className={`px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>
+    <main className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
       <style jsx>{`
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -14805,48 +14814,16 @@ export default function GenerateClient({
       <div className="mb-6">
         <div className="flex items-start justify-between gap-3 mb-2 flex-wrap">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span
-                className="text-xs font-black uppercase tracking-widest px-2 py-1 rounded"
-                style={{
-                  background: 'rgba(41,151,255,.10)',
-                  border: '1px solid rgba(41,151,255,.35)',
-                  color: '#2997ff',
-                }}
-              >
-                {phase === 'done' ? 'Studio · Complete' : searchParams?.get('studio') === '1' ? 'Studio · Render' : showStep1 ? 'Step 1 · Your idea' : showScriptPreview ? 'Step 2 · Review' : (showBrollPlanning || showVisualDirector) ? 'Step 3 · Visuals' : showStep2 ? 'Step 3 · Brief' : 'Step 4 · Generate'}
-              </span>
-              {/* R4 (14/08): stepper — a posicao no fluxo vira 4 segmentos
-                  visiveis, nao so um rotulo de texto. */}
-              <span aria-hidden="true" style={{ display: 'inline-flex', gap: 4 }}>
-                {[0, 1, 2, 3].map((i) => {
-                  const idx = showStep1 ? 0 : showScriptPreview ? 1 : (showBrollPlanning || showVisualDirector || showStep2) ? 2 : 3
-                  return (
-                    <span
-                      key={i}
-                      style={{
-                        width: i === idx ? 18 : 8,
-                        height: 4,
-                        borderRadius: 999,
-                        background: i <= idx ? '#2997ff' : 'rgba(255,255,255,.12)',
-                        transition: 'all 250ms cubic-bezier(.2,0,0,1)',
-                      }}
-                    />
-                  )
-                })}
-              </span>
-            </div>
-            <h1 className="font-black text-2xl sm:text-3xl mb-1" style={{ color: 'var(--text)', fontFamily: "var(--font-display), var(--font-inter), sans-serif", fontWeight: 600, letterSpacing: '-.02em' }}>
-              {phase === 'done' ? 'Studio — your finished film' : searchParams?.get('studio') === '1' && !showStep1 ? 'Studio — rendering your film' : showStep1 ? 'Create your Short' : showScriptPreview ? 'Your script is ready' : showBrollPlanning ? 'Planning visuals…' : showVisualDirector ? 'Visual Director' : 'Generate your Short'}
-            </h1>
-            <p className="text-sm" style={{ color: 'var(--muted2)' }}>
-              {showStep1 && 'One idea in. A ready-to-post Short out.'}
-              {showScriptPreview && 'Review your script before we generate the video. Edit anything you want.'}
-              {showBrollPlanning && 'AI Visual Director is planning your scenes…'}
-              {showVisualDirector && 'Review and direct every scene before rendering.'}
-              {showStep2 && 'Pick duration and quality, then generate.'}
-              {showRender && phase !== 'done' && 'Rendering your vertical 9:16 Short.'}
-            </p>
+            {/* KINEO-STUDIO-NOVO-3011 [dono 30/11] — o cabeçalho de cada etapa no desenho do /create/film. Era "Studio — rendering your film" já na
+                revisão do roteiro (a pessoa achava que já tinha gastado): agora a revisão se chama revisão e diz que nada foi cobrado. */}
+            {(() => { const e = cabecalhoDaEtapa({ pronto: phase === 'done', falhou: phase === 'failed', ideia: showStep1, revisao: showScriptPreview, cenas: showBrollPlanning || showVisualDirector, detalhes: showStep2 }); return (
+              <div className="ff-cabeca" data-fluxo-filme-etapa={e.id}>
+                <p className="ff-etapa"><span>{e.rotulo}</span><span className="ff-passos" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="ff-passo" data-feito={i < e.passo ? '' : undefined} data-agora={i === e.passo ? '' : undefined} />)}</span></p>
+                <h1 className="ff-titulo">{e.titulo}</h1>
+                <p className="ff-sub">{e.sub}</p>
+                {e.semCobranca && <p className="ff-gratis" data-fluxo-filme-sem-cobranca="">✓ {e.semCobranca}</p>}
+              </div>
+            ) })()}
             {/* KINEO-PRIMEIRO-FILME-2026-10-13 (CONSERTO 1) — a nota honesta da descida: o pedido era maior que o saldo, o
                 filme que sai é o grátis de 15 s; a versão completa e o preço (o mesmo do bloco pós-filme) ficam à vista. Some
                 no filme pronto (lá o FilmReady60sUpsell oferece a versão de 60 s com o botão) e se a pessoa mudar a duração. */}
@@ -15650,7 +15627,7 @@ export default function GenerateClient({
               width: '100%',
               borderRadius: 10,
               overflow: 'hidden',
-              background: '#131316',
+              background: 'var(--rc-card, #131316)',
               border: '1px solid #2a2a2d',
               boxShadow: '0 24px 80px rgba(0,0,0,.55)',
               textAlign: 'left',
@@ -15787,7 +15764,7 @@ export default function GenerateClient({
       {showStep1 && (
         <section
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-          style={{ background: '#131316', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
         >
           {/* KINEO-TENTATIVA-PERDIDA-2026-09-06 (#7) — a TERCEIRA montagem do
               mesmo cartão, e a única que a coorte de `attempt_lost` alcança:
@@ -16379,7 +16356,7 @@ export default function GenerateClient({
               server enforces the same gate (/api/generate-video returns 403
               for non-Pro callers). */}
           {mode !== 'creator' && primeiroFilmeAtivo && (
-            <section className="gv-card rounded-2xl px-5 py-4 mb-4" style={{ background: '#131316', border: '1px solid rgba(41,151,255,0.45)' }} data-primeiro-filme="trava">
+            <section className="gv-card rounded-2xl px-5 py-4 mb-4" style={{ background: 'var(--rc-card, #131316)', border: '1px solid rgba(41,151,255,0.45)' }} data-primeiro-filme="trava">
               <div className="text-xs" style={{ color: '#2997ff', letterSpacing: '0.08em', fontWeight: 700 }}>YOUR FIRST FILM · FREE</div>
               <div className="mt-1" style={{ color: 'var(--text)', fontWeight: 600 }}>MiniMax H3 Turbo · 60 s · one character in every scene</div>
               <p className="text-xs mt-1" style={{ color: 'var(--muted)', lineHeight: 1.5 }}>Type your idea below. Kineo writes the story, keeps the same character from the first scene to the last, narrates it and adds captions. Your trial credits cover it.</p>
@@ -16653,7 +16630,7 @@ export default function GenerateClient({
       {phase === 'scripting' && (
         <section
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6 flex items-center gap-4"
-          style={{ background: '#131316', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
         >
           <div className="gv-sk" style={{ width: 54, aspectRatio: '9 / 16', borderRadius: 13, flexShrink: 0, border: '1px solid rgba(255,255,255,.06)' }} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -16675,7 +16652,7 @@ export default function GenerateClient({
       {phase === 'analyzing' && (
         <section
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6 flex items-center gap-4"
-          style={{ background: '#131316', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
         >
           <div className="gv-sk" style={{ width: 54, aspectRatio: '9 / 16', borderRadius: 13, flexShrink: 0, border: '1px solid rgba(255,255,255,.06)' }} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -16697,8 +16674,8 @@ export default function GenerateClient({
       {/* ── STEP 1.5: Script Preview ── Push #311 ── */}
       {showScriptPreview && (
         <section
-          className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-          style={{ background: '#131316', border: '1px solid var(--border)' }}
+          className="gv-card ff-cartao rounded-2xl p-5 sm:p-6 mb-6" data-fluxo-filme-revisao=""
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
         >
           {showFilmPlan ? (<>{/* KINEO-PLANO-ANTES-DE-GASTAR-3010 — o plano cena a cena, o final em destaque */}
           <div className="mb-4" ref={(el) => { if (el && !planoVistoRef.current) { planoVistoRef.current = true; void trackEvent(PLANO_EVENTOS.shown, { engine: aiEngine, mode, scenes: filmPlan.length, duration }) } }}>
@@ -16707,7 +16684,7 @@ export default function GenerateClient({
           </div>
           <ol className="mb-3" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }} data-film-scenes="">
             {filmPlan.map((c, index) => (
-              <li key={c.n} className="rounded-xl px-4 py-3 text-sm leading-relaxed" data-film-ending={c.final ? '' : undefined}
+              <li key={c.n} className="ff-cena rounded-xl px-4 py-3 text-sm leading-relaxed" data-film-ending={c.final ? '' : undefined}
                 style={{ background: c.final ? 'rgba(41,151,255,.12)' : 'rgba(255,255,255,.03)', border: c.final ? '1px solid rgba(41,151,255,.55)' : '1px solid var(--border)', color: 'var(--text)' }}>
                 <span className="text-xs font-black" style={{ color: c.final ? '#5cb3ff' : 'var(--muted)', marginRight: 8 }}>{c.final ? planoCopy(capacityLocale).ending : `${planoCopy(capacityLocale).scene} ${c.n}`}</span>
                 {filmPlanEdit?.[index] ? <div className="mt-2 grid gap-3">
@@ -16731,7 +16708,7 @@ export default function GenerateClient({
           {localizingFilmPlan && <p role="status" className="my-2 text-xs">{planCopy.loadingVisual}</p>}
           {localization?.cues === null && <p role="status" className="my-2 text-xs">{planCopy.visualUnavailable}</p>}
           {filmPlanEdit === null ? (
-            <button type="button" disabled={localizingFilmPlan} className="rounded-xl border px-4 py-3 my-3 text-sm font-semibold" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
+            <button type="button" disabled={localizingFilmPlan} className="ff-secundario rounded-xl border px-4 py-3 my-3 text-sm font-semibold" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
               onClick={startFilmPlanEdit}>
               {planoCopy(capacityLocale).editScript}
             </button>
@@ -16740,7 +16717,7 @@ export default function GenerateClient({
               {filmPlanEditInvalid && <p role="status" className="my-2 text-xs">{planCopy.invalid}</p>}
               {filmPlanSaveError && <p role="alert" className="my-2 text-xs">{planCopy.saveVisualFailed}</p>}
               {filmPlanSaving && <p role="status" className="my-2 text-xs">{planCopy.savingVisual}</p>}
-              <button type="button" disabled={filmPlanSaving} className="rounded-xl px-4 py-2 text-sm" onClick={() => { setFilmPlanEdit(null); setFilmPlanSaveError(false) }}
+              <button type="button" disabled={filmPlanSaving} className="ff-secundario rounded-xl px-4 py-2 text-sm" onClick={() => { setFilmPlanEdit(null); setFilmPlanSaveError(false) }}
                 style={{ background: 'rgba(255,255,255,.05)', color: 'var(--text)', border: '1px solid var(--border)', cursor: 'pointer' }}>{planoCopy(capacityLocale).discardEdit}</button>
             </div>
           )}
@@ -16782,7 +16759,7 @@ export default function GenerateClient({
               // certa na tela que decide se o usuário compra ou desiste.
               disabled={filmPlanEditInvalid || filmPlanSaving}
               onClick={outOfCredits() ? () => openOutOfCreditsModal('credits') : () => { void trackEvent(PLANO_EVENTOS.confirmed, { engine: aiEngine, mode, duration }); void handleConfirmScript() }} // KINEO-PLANO-ANTES-DE-GASTAR-3010: medido
-              className="rounded-xl px-6 py-3 font-black text-sm"
+              className="ff-gerar rounded-xl px-6 py-3 font-black text-sm" data-fluxo-filme-criar=""
               style={{
                 // ONDA5 #5 (14/08) — mesmo peso do CTA gemeo do Step 1.
                 background: '#2997ff',
@@ -16799,7 +16776,7 @@ export default function GenerateClient({
               // KINEO-PLANO-ANTES-DE-GASTAR-3010 — "Start over" apagava a ideia; agora volta com a ideia da pessoa no campo, para corrigir
               disabled={filmPlanSaving}
               onClick={() => { void trackEvent(PLANO_EVENTOS.edit, { engine: aiEngine, mode }); setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; setFilmPlanEdit(null); planoVistoRef.current = false }}
-              className="rounded-xl px-4 py-3 font-bold text-sm"
+              className="ff-secundario rounded-xl px-4 py-3 font-bold text-sm"
               style={{
                 background: 'rgba(255,255,255,.05)',
                 border: '1px solid var(--border)',
@@ -16817,7 +16794,7 @@ export default function GenerateClient({
       {showBrollPlanning && (
         <section
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6 flex items-center gap-4"
-          style={{ background: '#131316', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
         >
           <div
             style={{
@@ -16884,7 +16861,7 @@ export default function GenerateClient({
         <>
           <section
             className="gv-card rounded-2xl p-5 sm:p-6 mb-4"
-            style={{ background: '#131316', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
           >
             <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
               <span
@@ -17099,7 +17076,7 @@ export default function GenerateClient({
               and kicks off the actual generation. */}
           <section
             className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-            style={{ background: '#131316', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
           >
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="text-xs" style={{ color: 'var(--muted2)' }}>
@@ -17625,7 +17602,7 @@ export default function GenerateClient({
                 maxWidth: 'min(520px, 92vw)',
                 padding: '12px 18px',
                 borderRadius: 18,
-                background: wmUnlockError ? 'rgba(30,20,20,0.96)' : '#131316',
+                background: wmUnlockError ? 'rgba(30,20,20,0.96)' : 'var(--rc-card, #131316)',
                 border: `1px solid ${wmUnlockError ? 'rgba(248,113,113,.5)' : 'rgba(41,151,255,.5)'}`,
                 boxShadow: '0 12px 40px rgba(0,0,0,.45)',
                 color: 'var(--text)',
@@ -20945,7 +20922,7 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
     return (
       <section
         className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-        style={{ background: '#131316', border: '1px solid var(--border)' }}
+        style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
       >
         <div className="text-[10px] font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
           Recent Videos
@@ -20969,7 +20946,7 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
     return (
       <section
         className="gv-card rounded-2xl p-5 sm:p-6 mb-6 text-center"
-        style={{ background: '#131316', border: '1px solid var(--border)' }}
+        style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
       >
         <div className="text-[10px] font-black uppercase tracking-widest mb-1" style={{ color: 'var(--muted)' }}>
           Recent Videos
@@ -21015,7 +20992,7 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
   return (
     <section
       className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-      style={{ background: '#131316', border: '1px solid var(--border)' }}
+      style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
     >
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div>
@@ -21368,7 +21345,7 @@ function ViralIntelligencePanel({
     <section
       className="gv-card rounded-2xl p-5 sm:p-6 mb-4"
       style={{
-        background: '#131316',
+        background: 'var(--rc-card, #131316)',
         border: `1px solid ${accent.border}`,
         boxShadow: `0 0 28px ${accent.bg}`,
       }}
@@ -21643,7 +21620,7 @@ function ShortPackageSection({
   return (
     <section
       className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-      style={{ background: '#131316', border: '1px solid var(--border)' }}
+      style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
     >
       {/* ═══ KINEO-REVIEW-NO-PICO-2026-08-24 (pacote noturno, AQ#1) ═══════════
           A lição do Rick, industrializada. Hoje o pedido de review é e-mail
@@ -21792,7 +21769,7 @@ function UpsellSection({
     <section
       className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
       style={{
-        background: '#131316',
+        background: 'var(--rc-card, #131316)',
         border: '1px solid var(--border)',
       }}
     >
@@ -23589,7 +23566,7 @@ function UpgradeModal({
         style={{
           width: '100%',
           maxWidth: 880,
-          background: '#131316',
+          background: 'var(--rc-card, #131316)',
           border: '1px solid #2a2a2d',
           borderRadius: 10,
           overflow: 'hidden',
