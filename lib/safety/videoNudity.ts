@@ -154,6 +154,26 @@ export async function conferirNudezDoVideo(videoUrl: string, segundos: number | 
 
 export type SuperficieNudez = 'film' | 'clip'
 export type AcaoDoPortao = 'entrega' | 'barra' | 'espera'
+/** As chaves do veredito e da espera de UMA conferência (superfície + ref + url do arquivo). */
+export function chavesDaNudez(superficie: SuperficieNudez, ref: string, videoUrl: string): { idVeredito: string; idEspera: string } {
+  const semente = `${superficie}:${ref}:${videoUrl}`
+  return { idVeredito: idDeterministico(`kineo:nudez-video:v1:${semente}`), idEspera: idDeterministico(`kineo:nudez-video-espera:v1:${semente}`) }
+}
+
+/** KINEO-VELOCIDADE-3011 [revisor 30/11] — esta chave já foi conferida (veredito) ou já tentou e falhou (espera)? A conferência AO LADO do
+ *  juiz só roda na 1ª vez; os recomeços (moderador fora, quadros indisponíveis) ficam com o portão de baixo, como sempre. Banco que falha =
+ *  "já tentada": não gasta a fal às cegas. */
+export async function nudezJaTentada(db: SupabaseClient, superficie: SuperficieNudez, ref: string, videoUrl: string): Promise<boolean> {
+  const { idVeredito, idEspera } = chavesDaNudez(superficie, ref, videoUrl)
+  try {
+    const { data, error } = await db.from('events').select('id').in('id', [idVeredito, idEspera]).limit(1)
+    if (error) return true
+    return (data ?? []).length > 0
+  } catch {
+    return true
+  }
+}
+
 export type PortaoNudez = { acao: AcaoDoPortao; veredito: VereditoNudez['veredito'] | 'sem_conferir_entregue' | 'sem_chave'; deCache: boolean; conferencia: ConferenciaNudez | null }
 
 type VereditoGravado = 'limpo' | 'barrado' | 'sem_conferir_entregue'
@@ -186,9 +206,7 @@ export async function portaoDeNudez(args: {
     return { acao: 'entrega', veredito: 'sem_chave', deCache: false, conferencia: null }
   }
   const agora = args.deps?.agora ?? Date.now
-  const semente = `${args.superficie}:${args.ref}:${args.videoUrl}`
-  const idVeredito = idDeterministico(`kineo:nudez-video:v1:${semente}`)
-  const idEspera = idDeterministico(`kineo:nudez-video-espera:v1:${semente}`)
+  const { idVeredito, idEspera } = chavesDaNudez(args.superficie, args.ref, args.videoUrl) // KINEO-VELOCIDADE-3011 — as mesmas chaves, num lugar só
   const lerGravado = async (): Promise<VereditoGravado | null> => {
     try {
       const { data, error } = await args.db.from('events').select('metadata').eq('id', idVeredito).maybeSingle()

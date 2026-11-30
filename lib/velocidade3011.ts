@@ -40,13 +40,23 @@ export function pedeSegundaCutucada(corpo: unknown): boolean {
 export async function cutucarComSegunda(
   cutucar: () => Promise<unknown>,
   ligada: () => boolean | Promise<boolean>,
+  segunda: () => Promise<unknown> = cutucar, // [revisor 30/11] a 2ª pode vir com prazo próprio (comPrazo); a 1ª segue a de sempre
 ): Promise<{ cutucadas: 1 | 2; corpo: unknown }> {
   const primeira = await cutucar()
   if (!pedeSegundaCutucada(primeira)) return { cutucadas: 1, corpo: primeira }
   let pode = false
   try { pode = (await ligada()) === true } catch { pode = false }
   if (!pode) return { cutucadas: 1, corpo: primeira }
-  try { return { cutucadas: 2, corpo: await cutucar() } } catch { return { cutucadas: 2, corpo: primeira } }
+  try { return { cutucadas: 2, corpo: await segunda() } } catch { return { cutucadas: 2, corpo: primeira } }
+}
+
+/** [revisor 30/11] Prazo REAL: a cutucada que passa de `ms` devolve `aoEstourar` e a rodada segue (a consulta em voo termina sozinha,
+ *  idempotente: portão compare-and-set e videos_render_id_unique). O relógio é liberado em qualquer saída. */
+export async function comPrazo<T>(p: Promise<T>, ms: number, aoEstourar: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const estouro = new Promise<T>((res) => { timer = setTimeout(() => res(aoEstourar), ms) })
+  p.catch(() => undefined) // perdeu a corrida e falhou depois: sem rejeição solta
+  try { return await Promise.race([p, estouro]) } finally { if (timer) clearTimeout(timer) }
 }
 
 // ═══ (2) CUTUCADA CEDO no fim da rodada do cron [CEO 30/11: "a rodada do cron nunca passa de metade do maxDuration da rota"] ═══
@@ -59,7 +69,8 @@ export const CEDO_ESPERA_MS = 35_000
 export const CUTUCADA_PIOR_MS = 60_000 // export const maxDuration = 60 em app/api/compose/status/[renderId]/route.ts
 export type FilmeDoCron = { renderId: string; userId: string; email: string | null; montadoEm: number }
 
-/** Cabe mais uma cutucada sem a rodada passar de metade do maxDuration do cron? */
+/** Cabe mais uma cutucada sem a rodada passar de metade do maxDuration do cron? Vale para a cauda E para a 2ª cutucada das fases 2 e 3
+ *  (revisor 30/11: com 'all' e vários encalhados a rodada chegaria perto dos 300 s). O pior caso é IMPOSTO por comPrazo. */
 export function cabeCutucada(inicioDaRodada: number, agora: number, maxDurationCronS: number): boolean {
   return agora - inicioDaRodada + CUTUCADA_PIOR_MS <= (maxDurationCronS * 1000) / 2
 }
@@ -72,6 +83,7 @@ export async function cutucadaCedo(a: {
   agora: () => number
   dormir: (ms: number) => Promise<void>
   cutucar: (f: FilmeDoCron) => Promise<unknown>
+  comPrazo?: typeof comPrazo // o guardião troca pelo relógio falso
 }): Promise<{ cutucados: number; cutucadas: number; motivo: 'nenhum' | 'sem_tempo' | 'feito'; fimMs: number }> {
   const filmes = a.filmes.filter((f) => velocidadeLigada(CUTUCADA_CEDO_3011, f.email))
   if (filmes.length === 0) return { cutucados: 0, cutucadas: 0, motivo: 'nenhum', fimMs: a.agora() - a.inicioDaRodada }
@@ -83,8 +95,9 @@ export async function cutucadaCedo(a: {
   for (const f of filmes) {
     if (!cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS)) break
     cutucados++
-    const r = await cutucarComSegunda(async () => { cutucadas++; return a.cutucar(f) }, () => cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS)).catch(() => null)
-    void r
+    const umaComPrazo = async (): Promise<unknown> => { cutucadas++; return (a.comPrazo ?? comPrazo)(a.cutucar(f), CUTUCADA_PIOR_MS, null) }
+    // [revisor 30/11] a 2ª da cauda obedece o SEU interruptor (CUTUCADA_DUPLA_3011) e o teto da rodada; os interruptores são independentes
+    await cutucarComSegunda(umaComPrazo, () => velocidadeLigada(CUTUCADA_DUPLA_3011, f.email) && cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS)).catch(() => null)
   }
   return { cutucados, cutucadas, motivo: 'feito', fimMs: a.agora() - a.inicioDaRodada }
 }

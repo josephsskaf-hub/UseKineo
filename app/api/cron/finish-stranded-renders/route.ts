@@ -34,7 +34,7 @@ import { fal } from '@fal-ai/client'
 import { CINEMATIC_CLAIM_EVENT, authorizeCinematicCompletedUrls, loadVerifiedCinematicClaim, releaseCinematicClaim } from '@/lib/cinematic/claim'
 import { STRANDED_MIN_AGE_MS, CINEMATIC_CLIENT_POLL_EVENT, clientStillAlive } from '@/lib/strandedRescue' // KINEO-RESGATE-RAPIDO-2026-09-19
 import { tomarVezDoCron } from '@/lib/cronLease' // KINEO-FILME-RAPIDO-1710 — uma rodada por vez com o cron de 1 min
-import { cutucarComSegunda, corpoDaCutucada, velocidadeLigada, CUTUCADA_DUPLA_3011, cutucadaCedo, type FilmeDoCron } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a 2ª cutucada na hora (o juiz do grátis guarda o veredito e devolve "pending")
+import { cutucarComSegunda, corpoDaCutucada, velocidadeLigada, CUTUCADA_DUPLA_3011, cutucadaCedo, cabeCutucada, comPrazo, CUTUCADA_PIOR_MS, type FilmeDoCron } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a 2ª cutucada na hora (o juiz do grátis guarda o veredito e devolve "pending")
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { videoReadyFooter, type VideoReadyFooter } from '@/lib/lifecycle/videoReadyFooter'
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
@@ -589,7 +589,7 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
     // Bounded to one leased launch; its frozen screenplay/generation id prevent another film or another scene charge.
     try { await retryPaidFilmCompleteIntents(trava, req.nextUrl.origin) }
     catch { console.warn('[stranded] complete-film retry deferred until the next run') }
-    resposta3011 = await rodadaDoResgate(req, montadosAgora3011) // KINEO-VELOCIDADE-3011 — era: return await rodadaDoResgate(req) // KINEO-FILME-RAPIDO-1710
+    resposta3011 = await rodadaDoResgate(req, montadosAgora3011, inicioDaRodada3011) // KINEO-VELOCIDADE-3011 — era: return await rodadaDoResgate(req) // KINEO-FILME-RAPIDO-1710
   } finally { // KINEO-FILME-RAPIDO-1710
     await vez.liberar() // KINEO-FILME-RAPIDO-1710
   } // KINEO-FILME-RAPIDO-1710
@@ -601,7 +601,7 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
   } // KINEO-VELOCIDADE-3011
   return resposta3011 // KINEO-VELOCIDADE-3011
 } // KINEO-FILME-RAPIDO-1710
-async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[] = [] /* KINEO-VELOCIDADE-3011 */): Promise<NextResponse> { // KINEO-FILME-RAPIDO-1710 — era: export async function GET(req: NextRequest) {
+async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[] = [] /* KINEO-VELOCIDADE-3011 */, inicioDaRodada3011: number = Date.now() /* KINEO-VELOCIDADE-3011 — o relógio da rodada, para o teto da 2ª cutucada */): Promise<NextResponse> { // KINEO-FILME-RAPIDO-1710 — era: export async function GET(req: NextRequest) {
   if (!isAuthorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!RESEND_API_KEY) return NextResponse.json({ error: 'RESEND_API_KEY missing' }, { status: 503 })
 
@@ -774,7 +774,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       if (!renderId) { results.push({ generation: gen8, outcome: 'composed_render_id_unknown' }); continue }
       try {
         // KINEO-VELOCIDADE-3011 — era: uma cutucada; a que roda o juiz do grátis volta "pending" e o filme esperava o minuto seguinte (120 s). // KINEO-VELOCIDADE-3011
-        await cutucarComSegunda(async () => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } })), () => velocidadeLigada(CUTUCADA_DUPLA_3011, email)) // KINEO-VELOCIDADE-3011
+        await cutucarComSegunda(async () => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } })), () => cabeCutucada(inicioDaRodada3011, Date.now(), maxDuration) && velocidadeLigada(CUTUCADA_DUPLA_3011, email), async () => comPrazo(composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } }).then(corpoDaCutucada), CUTUCADA_PIOR_MS, null)) // KINEO-VELOCIDADE-3011 — [revisor 30/11] a 2ª só com folga na rodada (≤ maxDuration/2) e com prazo real de 60 s
       } catch (e) {
         console.warn(`[stranded] status poke failed for ${gen8}:`, e instanceof Error ? e.message : String(e))
       }
@@ -1169,7 +1169,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       // Creatomate terminou. Sem custo de fornecedor: o render já foi pago.
       try {
         // KINEO-VELOCIDADE-3011 — a 2ª cutucada na hora, como na Fase 2 (o e-mail só é lido quando a 1ª pede a 2ª). // KINEO-VELOCIDADE-3011
-        await cutucarComSegunda(async () => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } })), async () => velocidadeLigada(CUTUCADA_DUPLA_3011, ((await admin.from('profiles').select('email').eq('id', userId).maybeSingle()).data as { email?: string | null } | null)?.email ?? null)) // KINEO-VELOCIDADE-3011
+        await cutucarComSegunda(async () => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } })), async () => cabeCutucada(inicioDaRodada3011, Date.now(), maxDuration) && velocidadeLigada(CUTUCADA_DUPLA_3011, ((await admin.from('profiles').select('email').eq('id', userId).maybeSingle()).data as { email?: string | null } | null)?.email ?? null), async () => comPrazo(composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } }).then(corpoDaCutucada), CUTUCADA_PIOR_MS, null)) // KINEO-VELOCIDADE-3011 — [revisor 30/11] idem Fase 2
       } catch (e) {
         console.warn(`[stranded-fast] status poke failed ${renderId.slice(0, 8)}:`, e instanceof Error ? e.message : String(e))
         continue
