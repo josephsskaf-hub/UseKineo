@@ -35,8 +35,15 @@ const baselineSources = new Map()
 function baselineSource(rel, ref) {
   const key = `${ref}:${rel}`
   if (!baselineSources.has(key)) {
-    const contents = execFileSync('git', ['show', key], { cwd: ROOT, encoding: 'utf8' })
-    baselineSources.set(key, lf(contents))
+    let contents = lf(execFileSync('git', ['show', key], { cwd: ROOT, encoding: 'utf8' }))
+    // Google Ads 27/11: the landing gains only the historical #how-it-works target (sitelink "How It Works").
+    // Apply exactly that delta to every frozen reference; any other landing change still breaks parity.
+    if (rel === LANDING) {
+      const before = '<section id="how">\n        <div className="wrap">'
+      if (contents.split(before).length !== 2) throw new Error(`âncora histórica: referência ${ref} mudou de forma`)
+      contents = contents.replace(before, '<section id="how">\n        <div id="how-it-works" className="wrap">')
+    }
+    baselineSources.set(key, contents)
   }
   return baselineSources.get(key)
 }
