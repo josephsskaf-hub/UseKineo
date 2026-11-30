@@ -29,7 +29,7 @@ function prova(fonte = ler(COMP), prem = ler(PREM)) {
   const aberto = monta(fonte, { ...React, useState: (i) => React.useState(i === null ? 0 : i), useEffect: () => {} })
   const h = renderToStaticMarkup(n(aberto.default))
   if (!/data-kineo="espera-perguntas"/.test(h)) e.push('a pergunta aparece')
-  if (!/>Skip</.test(h)) e.push('dá para pular')
+  if (!/>Not now</.test(h)) e.push('dá para pular') // KINEO-UM-QUADRO-3011: "Skip" virou "Not now" (dono 30/11)
   if (/\$\s?\d|US\$|credits?|upgrade|plans?\b|pricing/i.test(h)) e.push('sem preço nem oferta na espera')
   const f = lf(fonte)
   if (!/getItem\(PERGUNTAS_KEY\) === null\) setPasso\(0\)/.test(f)) e.push('pergunta só quem ainda não respondeu')
@@ -43,7 +43,7 @@ checa(`confere (${r.join('; ') || 'ok'})`, r.length === 0)
 const c = ler(COMP), p = ler(PREM)
 for (const [nome, cm, pm, esp] of [
   ['oferta na espera', c.replace('Just trying it', 'See plans'), p, /sem preço/],
-  ['sem pular', c.replace('<UiLabel>Skip</UiLabel>', 'x'), p, /dá para pular/],
+  ['sem pular', c.replace('<UiLabel>Not now</UiLabel>', 'x'), p, /dá para pular/],
   ['pergunta de novo', c.replace('getItem(PERGUNTAS_KEY) === null) setPasso(0)', 'getItem(PERGUNTAS_KEY) !== 1) setPasso(0)'), p, /ainda não respondeu/],
   ['pular não fecha', c.replace("fechar('skipped'); ", ''), p, /pular fecha/],
   ['em toda espera', c, p.replace("{surface === 'film' ? <EsperaPerguntas0511 /> : null}", '<EsperaPerguntas0511 />'), /só na espera do filme/],

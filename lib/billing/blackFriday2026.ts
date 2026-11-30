@@ -180,10 +180,19 @@ const BF2026_BANNER_HIDDEN_PATHS = [BF2026_PAGE_PATH, '/login', '/signup', '/for
 
 const startsWithPath = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`)
 
+/** KINEO-UM-QUADRO-3011 [dono 30/11: "Nesse momento que a pessoa já está no vídeo dela... Isso é mais na homepage"] — nas telas de criação
+ *  (a caixa do /create, o roteiro, a geração, o pronto e o download, e as outras ferramentas de fazer) a faixa da campanha não aparece: a
+ *  pessoa está fazendo o filme dela. Fica na home e no /pricing público (placement "site") e nas telas logadas que não são de criação,
+ *  e quem assina continua sem ver em lugar nenhum (bf2026OfferVisible). Só muda ONDE aparece: texto, desconto e checkout iguais. */
+export const BF2026_CREATION_ROUTE_PREFIXES: readonly string[] = [
+  'create', 'studio', 'generate', 'kids-cartoon', 'ads', 'images', 'clips', 'animate', 'audio', 'avatar', 'thumbnail-generator', 'spaces',
+  'baby-podcast', 'autopilot', 'video', 'v2',
+].map((segment) => `/${segment}`)
+
 export function bf2026BannerHidden(pathname: string, placement: 'site' | 'app'): boolean {
   if (isNonCommercialSurface(pathname) || BF2026_BANNER_HIDDEN_PATHS.some((p) => startsWithPath(pathname, p))) return true
   if (placement === 'site') return BF2026_APP_ROUTE_PREFIXES.some((p) => startsWithPath(pathname, p))
-  return false
+  return BF2026_CREATION_ROUTE_PREFIXES.some((p) => startsWithPath(pathname, p))
 }
 
 /** O relógio do navegador só serve para NÃO perguntar ao servidor fora de época (±2 dias de folga para relógio torto). */

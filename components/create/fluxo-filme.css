@@ -39,3 +39,60 @@
 /* os cartões do kit antigo (.gv-card) forçavam a paleta escura nos dois temas; no fluxo novo eles seguem o tema, como a caixa do
    /create/film (no claro, texto escuro em cartão claro; no escuro, o cartão do tema). Os --rc-* já vêm resolvidos do <main>. */
 .fluxo-filme .gv-card:not(.render-workspace-primary):not(.done-result){--text:var(--rc-text);--text2:var(--rc-body);--muted:var(--rc-muted);--muted2:var(--rc-muted);--border:var(--rc-line);--card:var(--rc-card);--card2:var(--rc-input);--indigo:var(--rc-primary);--accent:var(--rc-accent);--accent-soft:var(--rc-soft);--on-accent:var(--rc-on-primary)}
+
+/* ── KINEO-UM-QUADRO-3011 [dono 30/11 16:53: "tem que ser tudo uma coisa só, um quadro só"] ──────────────────────────────────────────
+   Do roteiro ao download, UM cartão central de coluna única (~720 px de leitura no computador, tela cheia no celular) que muda de
+   estado; os cartões de dentro (revisão, sala de espera, pronto) perdem a moldura própria e viram partes dele. */
+main.fluxo-filme[data-um-quadro]{max-width:760px!important;width:auto!important;margin:24px auto 48px!important;padding:28px 32px 32px!important;border:1px solid var(--rc-line);border-radius:24px;background:var(--rc-card);box-shadow:0 24px 60px -40px rgba(0,0,0,.55)}
+main.fluxo-filme[data-um-quadro]::before{display:none}
+.fluxo-filme[data-um-quadro] .ff-cortina{max-width:none;margin:0;padding:0;border:0;background:transparent}
+.fluxo-filme[data-um-quadro] .ff-cabeca{margin:0 0 18px}
+.fluxo-filme[data-um-quadro] .ff-titulo{font-size:clamp(24px,2.6vw,32px)}
+.fluxo-filme[data-um-quadro] .ff-cartao,
+.fluxo-filme[data-um-quadro] .render-workspace-primary,
+.fluxo-filme[data-um-quadro] .done-result{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;margin-bottom:0!important}
+.fluxo-filme[data-um-quadro] .render-workspace-primary{display:block}
+@media (max-width:640px){
+  main.fluxo-filme[data-um-quadro]{margin:0!important;padding:18px 16px 28px!important;border:0;border-radius:0;box-shadow:none}
+}
+
+/* a régua: 1 Idea · 2 Script · 3 Filming · 4 Ready */
+.fluxo-filme .ff-regua{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 16px;padding:0;list-style:none}
+.fluxo-filme .ff-regua-passo{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--rc-muted)}
+.fluxo-filme .ff-regua-passo+.ff-regua-passo::before{content:'';display:inline-block;width:18px;height:1px;margin-right:2px;background:var(--rc-line)}
+.fluxo-filme .ff-regua-n{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid var(--rc-line);border-radius:50%;font-size:12px;font-weight:800;line-height:1}
+.fluxo-filme .ff-regua-passo[data-estado=feito] .ff-regua-n{border-color:var(--rc-primary);background:var(--rc-soft);color:var(--rc-primary)}
+.fluxo-filme .ff-regua-passo[data-estado=agora]{color:var(--rc-text)}
+.fluxo-filme .ff-regua-passo[data-estado=agora] .ff-regua-n{border-color:var(--rc-primary);background:var(--rc-primary);color:var(--rc-on-primary,#fff)}
+@media (max-width:640px){
+  .fluxo-filme .ff-regua-passo:not([data-estado=agora]) .ff-regua-nome{display:none}
+  .fluxo-filme .ff-regua-passo+.ff-regua-passo::before{width:10px}
+}
+
+/* passo 2: o plano compacto — uma linha por cena, tocar abre a edição só dela; os dois botões logo abaixo */
+.fluxo-filme [data-film-scenes]{gap:6px!important}
+.fluxo-filme .ff-cena{padding:0!important}
+.fluxo-filme .ff-cena[data-cena-aberta]{padding:10px 12px!important}
+.fluxo-filme .ff-cena-linha{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:14px;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.fluxo-filme .ff-cena-linha:disabled{cursor:default}
+.fluxo-filme .ff-cena-linha:focus-visible{outline:2px solid var(--rc-primary);outline-offset:1px}
+.fluxo-filme .ff-cena-n{flex:none;min-width:58px;font-size:12px;font-weight:800}
+.fluxo-filme .ff-cena-texto{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:var(--rc-text)}
+.fluxo-filme .ff-cena-lapis{flex:none;font-size:13px;color:var(--rc-muted);opacity:.55}
+.fluxo-filme .ff-cena-linha:hover .ff-cena-lapis{opacity:1}
+@media (max-width:640px){.fluxo-filme .ff-cena-texto{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}}
+.fluxo-filme .ff-link{display:inline-flex;align-items:center;min-height:32px;margin:6px 0!important;padding:4px 0!important;border:0!important;background:none!important;color:var(--rc-accent)!important;font-size:13px;font-weight:700;cursor:pointer}
+.fluxo-filme .ff-gratis-botoes{margin:6px 0 12px}
+
+/* passo 4: o filme pronto numa coluna — o player em cima, Download MP4 em destaque logo abaixo, depois o resto (e a oferta, sem tapar o player) */
+.fluxo-filme[data-um-quadro] .done-result{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important}
+.fluxo-filme[data-um-quadro] .done-result-preview{order:0;min-height:0!important;padding:0!important;border:0!important;background:transparent!important}
+.fluxo-filme[data-um-quadro] .done-result-preview .gv-done-frame{width:min(100%,340px)!important;margin:0 auto!important}
+.fluxo-filme[data-um-quadro] .done-result-preview .gv-done-frame[data-kineo-frame-ratio="landscape"]{width:100%!important}
+.fluxo-filme[data-um-quadro] .done-result-heading{order:1;margin:0!important;text-align:center}
+.fluxo-filme[data-um-quadro] .done-result-heading .done-download-primary{width:100%;min-height:48px;font-size:15px}
+.fluxo-filme[data-um-quadro] .done-result-check,
+.fluxo-filme[data-um-quadro] .done-result-title{display:none!important}
+.fluxo-filme[data-um-quadro] .done-result-export{order:2}
+.fluxo-filme[data-um-quadro] .done-result-actions{order:3;max-width:none!important}
+.fluxo-filme[data-um-quadro] .done-result-support{order:4;margin-top:0}

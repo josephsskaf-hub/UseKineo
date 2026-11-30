@@ -65,7 +65,8 @@ import {
 import { pedeVideoMudo, hrefDoClipeComTexto, pedidoMudoCopy, pedidoMudoSemClipe, PEDIDO_MUDO_EVENTOS } from '@/lib/growth/pedidoMudo' // KINEO-PEDIDO-MUDO-3010
 import { cenasDoPlano, montarRoteiroDoPlano, planoCopy, PLANO_EVENTOS, VISUAL_CUE_MAX, visualCueValues, type EdicaoDeCena } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
 import '@/components/create/fluxo-filme.css' // KINEO-STUDIO-NOVO-3011 — o fluxo do filme no desenho do /create/film
-import { cabecalhoDaEtapa } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
+import { cabecalhoDaEtapa, fraseDoEstado } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
+import ReguaDoFilme from '@/components/create/ReguaDoFilme' // KINEO-UM-QUADRO-3011 — 1 Idea · 2 Script · 3 Filming · 4 Ready
 
 // ═══ KINEO-REDE-OSCILA-2026-08-28 — o LÍDER de falhas era o wifi do cliente ═
 //
@@ -2086,6 +2087,7 @@ export default function GenerateClient({
   const capacityLocale = useInterfaceLanguage() // PEDIDO-FIEL-2610 — the notice follows the interface, not the narration language.
   const pedidoMudoVistoRef = useRef(false) // KINEO-PEDIDO-MUDO-3010 — o aviso do vídeo mudo conta uma vez por tela
   const [filmPlanEdit, setFilmPlanEdit] = useState<EdicaoDeCena[] | null>(null)
+  const [cenaAberta, setCenaAberta] = useState<number | null>(null) // KINEO-UM-QUADRO-3011 — a cena que a pessoa tocou para editar (as outras ficam em 1 linha)
   const [filmPlanTranslation, setFilmPlanTranslation] = useState<{ source: string; language: string; cues: string[] | null } | null>(null)
   const [filmPlanSaving, setFilmPlanSaving] = useState(false)
   const [filmPlanSaveError, setFilmPlanSaveError] = useState(false)
@@ -14647,11 +14649,11 @@ export default function GenerateClient({
     return (
       // KINEO-STUDIO-NOVO-3011 [dono 30/11: "teria que ser uma sequência da primeira tela"] — a cortina no cartão arredondado da caixa do
       // /create/film (era o título "Studio" num fundo vazio, na casca com a lateral antiga). Diz o que está acontecendo e que nada foi cobrado.
-      <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-fluxo-filme-etapa={phase === 'options' ? 'comecando' : 'escrevendo'}>
+      <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-um-quadro="" data-fluxo-filme-etapa={phase === 'options' ? 'comecando' : 'escrevendo'}>
         <div className="ff-cortina" role="status" aria-live="polite">
           {(() => { const e = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: phase !== 'options' }); return (
             <div className="ff-cabeca" style={{ margin: 0 }}>
-              <p className="ff-etapa"><span>{e.rotulo}</span><span className="ff-passos" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="ff-passo" data-feito={i < e.passo ? '' : undefined} data-agora={i === e.passo ? '' : undefined} />)}</span></p>
+              <ReguaDoFilme passo={e.passo} />
               <h1 className="ff-titulo">{e.titulo}</h1>
               <p className="ff-sub">{e.sub}</p>
               {e.semCobranca && <p className="ff-gratis" data-fluxo-filme-sem-cobranca="">✓ {e.semCobranca}</p>}
@@ -14688,6 +14690,12 @@ export default function GenerateClient({
       ? { label: 'Now', text: 'All scenes are filmed. Recording the voice, adding captions and music — your premiere is next.' }
       : statusMessage ? { label: 'Now', text: statusMessage.replace(/^\p{Extended_Pictographic}\s*/u, '') } : null
 
+  // KINEO-UM-QUADRO-3011 [dono 30/11] — reconexão não é erro: a faixa vermelha "Reconnecting to the same submission" assustava. No meio do
+  // filme ela vira a frase de estado (tom neutro); fora dele, o aviso sai em tom neutro, nunca vermelho.
+  const reconectando = Boolean(error && /Reconnecting/i.test(error))
+  // KINEO-UM-QUADRO-3011 — do roteiro ao download, UM cartão só (fluxo-filme.css: [data-um-quadro]); a caixa do passo 1 fica como está.
+  const umQuadro = showScriptPreview || showRender
+
   const firstFilmContinuation = primeiroFilmeEntregue && !fullVersionOfferEligible ? (
     <section className="gv-card done-first-film-offer rounded-2xl px-5 sm:px-8 py-6 mb-4" data-primeiro-filme="entregue">
       <div className="done-first-film-label text-xs font-bold tracking-widest">YOUR FIRST FILM IS DONE</div>
@@ -14702,7 +14710,7 @@ export default function GenerateClient({
     // (max-w-5xl) + more vertical air, landing-neutral card surfaces (#131316)
     // and ONE accent color — every legacy green/navy token was swapped for the
     // brand blue so the page reads like the homepage.
-    <main className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
+    <main data-um-quadro={umQuadro ? '' : undefined} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
       <style jsx>{`
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -14816,9 +14824,9 @@ export default function GenerateClient({
           <div>
             {/* KINEO-STUDIO-NOVO-3011 [dono 30/11] — o cabeçalho de cada etapa no desenho do /create/film. Era "Studio — rendering your film" já na
                 revisão do roteiro (a pessoa achava que já tinha gastado): agora a revisão se chama revisão e diz que nada foi cobrado. */}
-            {(() => { const e = cabecalhoDaEtapa({ pronto: phase === 'done', falhou: phase === 'failed', ideia: showStep1, revisao: showScriptPreview, cenas: showBrollPlanning || showVisualDirector, detalhes: showStep2 }); return (
+            {(() => { const e = cabecalhoDaEtapa({ pronto: phase === 'done', falhou: phase === 'failed', ideia: showStep1, revisao: showScriptPreview, cenas: showBrollPlanning || showVisualDirector, detalhes: showStep2, tituloDoFilme: analysis?.title }); return (
               <div className="ff-cabeca" data-fluxo-filme-etapa={e.id}>
-                <p className="ff-etapa"><span>{e.rotulo}</span><span className="ff-passos" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="ff-passo" data-feito={i < e.passo ? '' : undefined} data-agora={i === e.passo ? '' : undefined} />)}</span></p>
+                <ReguaDoFilme passo={e.passo} />
                 <h1 className="ff-titulo">{e.titulo}</h1>
                 <p className="ff-sub">{e.sub}</p>
                 {e.semCobranca && <p className="ff-gratis" data-fluxo-filme-sem-cobranca="">✓ {e.semCobranca}</p>}
@@ -14902,10 +14910,15 @@ export default function GenerateClient({
           )}
         </section>
       )}
-      {error && phase !== 'failed' && (
+      {error && phase !== 'failed' && !(reconectando && isProcessingPhase(phase)) && (
         <div
           className="gv-card rounded-xl px-4 py-3 text-sm mb-6"
-          style={{
+          data-aviso-neutro={reconectando ? '' : undefined}
+          style={reconectando ? {
+            background: 'var(--card2)',
+            border: '1px solid var(--border)',
+            color: 'var(--muted)',
+          } : {
             background: 'rgba(239,68,68,.07)',
             border: '1px solid rgba(239,68,68,.25)',
             color: '#f87171',
@@ -16684,10 +16697,18 @@ export default function GenerateClient({
           </div>
           <ol className="mb-3" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }} data-film-scenes="">
             {filmPlan.map((c, index) => (
-              <li key={c.n} className="ff-cena rounded-xl px-4 py-3 text-sm leading-relaxed" data-film-ending={c.final ? '' : undefined}
+              <li key={c.n} className="ff-cena rounded-xl text-sm leading-relaxed" data-film-ending={c.final ? '' : undefined} data-cena-aberta={filmPlanEdit?.[index] && cenaAberta === index ? '' : undefined}
                 style={{ background: c.final ? 'rgba(41,151,255,.12)' : 'rgba(255,255,255,.03)', border: c.final ? '1px solid rgba(41,151,255,.55)' : '1px solid var(--border)', color: 'var(--text)' }}>
-                <span className="text-xs font-black" style={{ color: c.final ? '#5cb3ff' : 'var(--muted)', marginRight: 8 }}>{c.final ? planoCopy(capacityLocale).ending : `${planoCopy(capacityLocale).scene} ${c.n}`}</span>
-                {filmPlanEdit?.[index] ? <div className="mt-2 grid gap-3">
+                {/* KINEO-UM-QUADRO-3011 [dono 30/11: "tem que ser alguma coisa menor"] — cada cena numa linha; tocar abre a edição só dela */}
+                {!(filmPlanEdit?.[index] && cenaAberta === index) ? (
+                  <button type="button" className="ff-cena-linha" data-film-scene-open={c.n} disabled={filmPlanSaving || localizingFilmPlan}
+                    onClick={() => { if (filmPlanEdit === null) startFilmPlanEdit(); setCenaAberta(index) }}>
+                    <span className="ff-cena-n" style={{ color: c.final ? '#5cb3ff' : 'var(--muted)' }}>{c.final ? planoCopy(capacityLocale).ending : `${planoCopy(capacityLocale).scene} ${c.n}`}</span>
+                    <span className="ff-cena-texto">{filmPlanEdit?.[index]?.texto ?? c.texto}</span>
+                    <span className="ff-cena-lapis" aria-hidden="true">✎</span>
+                  </button>
+                ) : <span className="ff-cena-n" style={{ color: c.final ? '#5cb3ff' : 'var(--muted)' }}>{c.final ? planoCopy(capacityLocale).ending : `${planoCopy(capacityLocale).scene} ${c.n}`}</span>}
+                {filmPlanEdit?.[index] && cenaAberta === index ? <div className="mt-2 grid gap-3">
                   <label className="block"><span className="block text-xs font-semibold mb-1">{planCopy.spoken}</span>
                     <textarea data-film-scene-speech={c.n} dir="auto" rows={3} disabled={filmPlanSaving} value={filmPlanEdit[index].texto}
                       className="block w-full rounded-lg border px-3 py-2 text-sm" style={{ background: "var(--bg, #131316)", color: "var(--text)", borderColor: "var(--border)" }}
@@ -16698,18 +16719,15 @@ export default function GenerateClient({
                       className="block w-full rounded-lg border px-3 py-2 text-sm" style={{ background: "var(--bg, #131316)", color: "var(--text)", borderColor: "var(--border)" }}
                       onChange={event => changeFilmPlanScene(index, 'visual', event.target.value)} />
                   </label>
-                </div> : <>
-                  <div style={{ whiteSpace: "pre-wrap" }}>{c.texto}</div>
-                  {displayVisual(index) && <div className="mt-2 text-xs break-words" style={{ color: "var(--muted)" }}><b>{planCopy.visual}</b> · {displayVisual(index)}</div>}
-                </>}
+                </div> : null}
               </li>
             ))}
           </ol>
           {localizingFilmPlan && <p role="status" className="my-2 text-xs">{planCopy.loadingVisual}</p>}
           {localization?.cues === null && <p role="status" className="my-2 text-xs">{planCopy.visualUnavailable}</p>}
           {filmPlanEdit === null ? (
-            <button type="button" disabled={localizingFilmPlan} className="ff-secundario rounded-xl border px-4 py-3 my-3 text-sm font-semibold" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
-              onClick={startFilmPlanEdit}>
+            <button type="button" disabled={localizingFilmPlan} className="ff-link rounded-xl border px-4 py-3 my-3 text-sm font-semibold" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
+              onClick={() => { startFilmPlanEdit(); setCenaAberta(0) }}>
               {planoCopy(capacityLocale).editScript}
             </button>
           ) : (
@@ -16717,7 +16735,7 @@ export default function GenerateClient({
               {filmPlanEditInvalid && <p role="status" className="my-2 text-xs">{planCopy.invalid}</p>}
               {filmPlanSaveError && <p role="alert" className="my-2 text-xs">{planCopy.saveVisualFailed}</p>}
               {filmPlanSaving && <p role="status" className="my-2 text-xs">{planCopy.savingVisual}</p>}
-              <button type="button" disabled={filmPlanSaving} className="ff-secundario rounded-xl px-4 py-2 text-sm" onClick={() => { setFilmPlanEdit(null); setFilmPlanSaveError(false) }}
+              <button type="button" disabled={filmPlanSaving} className="ff-link rounded-xl px-4 py-2 text-sm" onClick={() => { setFilmPlanEdit(null); setCenaAberta(null); setFilmPlanSaveError(false) }}
                 style={{ background: 'rgba(255,255,255,.05)', color: 'var(--text)', border: '1px solid var(--border)', cursor: 'pointer' }}>{planoCopy(capacityLocale).discardEdit}</button>
             </div>
           )}
@@ -16748,7 +16766,8 @@ export default function GenerateClient({
             }}
           />
           </>)}
-          <div className="flex gap-3 flex-wrap">
+          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="">✓ {planoCopy(capacityLocale).semCobranca}</p>}
+          <div className="flex gap-3 flex-wrap ff-botoes">
             <button
               type="button"
               // KINEO-TSC-2026-07-26 — passar openOutOfCreditsModal direto no
@@ -16775,7 +16794,7 @@ export default function GenerateClient({
               type="button"
               // KINEO-PLANO-ANTES-DE-GASTAR-3010 — "Start over" apagava a ideia; agora volta com a ideia da pessoa no campo, para corrigir
               disabled={filmPlanSaving}
-              onClick={() => { void trackEvent(PLANO_EVENTOS.edit, { engine: aiEngine, mode }); setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; setFilmPlanEdit(null); planoVistoRef.current = false }}
+              onClick={() => { void trackEvent(PLANO_EVENTOS.edit, { engine: aiEngine, mode }); setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; setFilmPlanEdit(null); setCenaAberta(null); planoVistoRef.current = false }}
               className="ff-secundario rounded-xl px-4 py-3 font-bold text-sm"
               style={{
                 background: 'rgba(255,255,255,.05)',
@@ -17651,6 +17670,8 @@ export default function GenerateClient({
               {/* KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere). */}
               <PremiereStage
                 surface="film"
+                layout="palco"
+                status={fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) })}
                 title={(analysis?.title || prompt || 'Your film').slice(0, 120)}
                 items={premiereItems}
                 now={premiereNow}
@@ -17670,147 +17691,13 @@ export default function GenerateClient({
               />
 
 
-              {/* Push #087 — Fast Mode gets its own 4-step indicator that
-                  matches the actual Pexels + TTS + assemble pipeline.
-                  Cinematic Mode keeps the 5-stage Runway indicator. */}
-              {(mode === 'fast' || mode === 'creator') ? (
-                <FastPipelineStages step={fastStep} phase={phase} startedAt={fastLoadingStartedAt} />
-              ) : (
-                <PipelineStages
-                  phase={phase}
-                  renderProgress={renderProgress}
-                  finalReady={!!finalVideoUrl}
-                />
-              )}
+              {/* KINEO-UM-QUADRO-3011 [dono 30/11] — a lista de 5 linhas (Creating visuals / Generating voiceover / Adding captions /
+                  Rendering final video / Preparing download, PipelineStages e FastPipelineStages) saiu: a frase única do palco
+                  (fraseDoEstado) diz a etapa com os mesmos dados. */}
             </section>
-            <section className="render-workspace-details" aria-label="Current project">
-              <h2>Current project</h2>
-              <p className="render-workspace-topic">{analysis?.title || prompt}</p>
-              <div className="render-workspace-facts">
-                <span>Requested length <b>{duration}s</b></span>
-                <span>Narration <b>{language.toUpperCase()}</b></span>
-              </div>
-              <details className="render-workspace-disclosure">
-                <summary>Rendering &amp; delivery</summary>
-              <div
-                className="rounded-xl px-3 py-2 mt-4 text-xs"
-                style={{
-                  background: 'var(--accent-soft)',
-                  border: '1px solid var(--border)',
-                  color: 'var(--muted2)',
-                  lineHeight: 1.55,
-                }}
-              >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span aria-hidden="true"><KineoBolt /></span>
-                  <span className="font-bold" style={{ color: 'var(--accent)' }}>
-                    Kineo rendering engine
-                  </span>
-                </div>
-                {/* KINEO-CREDIT-INTEGRITY-2026-08-05 — esta linha dizia, para
-                    TODOS os modos, "Credits are only charged on successful
-                    delivery". Isso é verdade para Fast/Basic/Pro (o débito
-                    acontece em /api/compose/status DEPOIS que o vídeo existe),
-                    mas é FALSO para os motores de IA: eles debitam no SUBMIT,
-                    antes do fal render o primeiro clipe. Em 05/08 dois renders
-                    cinematográficos cobraram 110 créditos e nunca entregaram,
-                    com esta frase na tela. A promessa agora corresponde ao que
-                    o sistema faz — e a política de reembolso é dita em voz alta. */}
-                <div>
-                  {(mode === 'fast' || mode === 'creator')
-                    ? 'Your Short is being built in multiple AI stages. Credits are only charged on successful delivery.'
-                    : 'Your Short is being built in multiple AI stages. AI engines reserve their credits when the scenes are submitted to the render farm — if this render fails or never delivers, those credits are returned to your balance automatically.'}
-                </div>
-                <div className="mt-1">
-                  {(mode === 'fast' || mode === 'creator')
-                    ? 'Fast renders assemble stock footage, so they skip scene generation; busy queues can take longer.'
-                    : 'AI renders can take several minutes depending on the selected engine.'}
-                </div>
-                {/* KINEO-STRANDED-COPY-2026-08-18 — a promessa "pode fechar a
-                    aba" só é VERDADE nos motores de IA: o cron
-                    finish-stranded-renders (15min) vigia os claims
-                    cinematográficos e manda o e-mail de resgate. O modo Fast
-                    não tem claim — fechar a aba mata o render sem e-mail.
-                    Cada modo diz só a sua verdade.
-
-                    ⚠️ ATUALIZADO EM 21/08 — A SEGUNDA METADE DESSE COMENTÁRIO
-                    DEIXOU DE SER VERDADE E A COPY NÃO ACOMPANHOU. O bloco
-                    KINEO-STRANDED-FAST-2026-08-20 estendeu o cron ao Kineo 1
-                    (ele lê `compose_submission_claim`, não só o claim
-                    cinematográfico). Não é teoria: em 7 dias o `events` tem 15
-                    `stranded_fast_ready_sent` e 19 `stranded_ready_sent` — o
-                    resgate está entregando filme de Fast por e-mail HOJE.
-
-                    Por que trocar a frase importa em dinheiro: "finishes
-                    fastest with the tab open" é literalmente verdade (a aba
-                    persiste o vídeo na hora; fechada, espera-se até 15 min pelo
-                    cron) — só que ela transmite RISCO, e risco numa tela de 3
-                    minutos de espera é exatamente o que faz a pessoa ficar
-                    olhando, cansar e desistir. A frase nova diz as duas coisas
-                    na ordem certa: a aba é mais rápida, E nada se perde sem
-                    ela. Prometer rede de segurança que existe é só parar de
-                    esconder um ativo que já foi construído e pago.
-
-                    ⚠️ ESTA FRASE É UM PAR COM O CRON: se
-                    finish-stranded-renders parar de cobrir o Fast, esta linha
-                    vira mentira. Mexeu num, mexe no outro. */}
-                <div className="mt-1">
-                  {(mode === 'fast' || mode === 'creator')
-                    ? "Keeping this tab open is the fastest way to get it — but you don't have to. If you close it, we finish the render on our servers and email you the link."
-                    : "You can safely close this tab — when your scenes finish rendering, we'll email you a link that completes the film in one click."}
-                </div>
-              </div>
-
-              </details>
-              <details className="render-workspace-disclosure">
-                <summary>Next video idea</summary>
-              <NextIdeaDuringWait
-                ideia={ideiaNaFila}
-                onSave={handleSalvarIdeiaDaEspera}
-                onClear={handleLimparIdeiaDaEspera}
-                /* #45 — MESMA semente que o botao de serie da tela de video
-                   pronto usa (linha do `done_screen`): `analysis?.title ??
-                   prompt`. Uma unica definicao de "o tema deste filme" no
-                   arquivo inteiro; se ela mudar la, muda aqui. */
-                sugestao={analysis?.title ?? prompt}
-                onShown={(visivel) =>
-                  void trackEvent('next_idea_wait_shown', {
-                    stage: phase,
-                    mode,
-                    visivel,
-                    com_sugestao: Boolean(normalizarIdeia(analysis?.title ?? prompt)),
-                  })
-                }
-              />
-              </details>
-
-              {/* The per-clip tile grid was removed in push #031 — the final
-                  output is a single composed MP4, so users only ever see ONE
-                  video on this page (the finalVideoUrl, rendered below in the
-                  `done` section). Progress is communicated through the
-                  spinner + bar above. */}
-
-              {scenes.length > 0 && (
-                <details className="render-workspace-disclosure">
-                  <summary
-                    className="text-xs font-black uppercase tracking-widest cursor-pointer"
-                    style={{ color: 'var(--muted2)' }}
-                  >
-                    Scene prompts
-                  </summary>
-                  <ol
-                    className="mt-2 text-xs space-y-1.5"
-                    style={{ color: 'var(--muted2)', paddingLeft: 20 }}
-                  >
-                    {scenes.map((s, i) => (
-                      <li key={i}>
-                        <span style={{ color: 'var(--accent)', fontWeight: 700 }}>#{i + 1}</span> {s}
-                      </li>
-                    ))}
-                  </ol>
-                </details>
-              )}
-            </section>
+            {/* KINEO-UM-QUADRO-3011 [dono 30/11: "também tá muito ruim, precisa melhorar"] — saiu o cartão "Current project" com os
+                acordeões "Rendering & delivery", "Next video idea" e "Scene prompts": escondia o que a pessoa quer ver. O andamento está no
+                palco (frase + barra + cenas), o "pode fechar a aba" na nota do palco e o próximo filme no "Next film" da tela de pronto. */}
             </>
           )}
 
@@ -18063,7 +17950,7 @@ export default function GenerateClient({
               <div className="done-result-heading">
                 {/* Dia 7 (13/08) — cerimonia: check que se desenha + a moldura
                     abaixo entra em pop com um pulso de glow azul, 1x so. */}
-                <svg width="34" height="34" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ display: 'block', margin: '0 auto 10px' }}>
+                <svg className="done-result-check" width="34" height="34" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ display: 'block', margin: '0 auto 10px' }}>
                   <circle cx="10" cy="10" r="9" stroke="var(--accent)" strokeWidth="1.6" />
                   <path
                     d="M6 10.4l2.7 2.7 5.2-5.8"
@@ -18161,7 +18048,7 @@ export default function GenerateClient({
                     label so the row never disappears. Clamped to two lines
                     so a long title can't push the player below the fold. */}
                 <p
-                  className="font-semibold text-base sm:text-lg mt-3 mx-auto"
+                  className="done-result-title font-semibold text-base sm:text-lg mt-3 mx-auto"
                   style={{
                     color: 'var(--text)',
                     maxWidth: 'min(460px, 90vw)',

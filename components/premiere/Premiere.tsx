@@ -159,14 +159,66 @@ export function PremiereStage(props: {
   failedLabel?: string
   afterTitle?: ReactNode
   children?: ReactNode
+  /** KINEO-UM-QUADRO-3011 [dono 30/11] — 'palco' (só o Filme): o título vem do cartão de fora; aqui UMA frase de estado com UMA barra, a
+   *  cena mais recente grande em 9:16 e as outras numa fileira de miniaturas com rolagem lateral (nunca a parede de 10 cartões grandes).
+   *  As outras telas continuam na 'grade'. */
+  layout?: 'grade' | 'palco'
+  /** A frase única do palco ("Filming scene 7 of 10"); sem ela, o texto da linha "now". */
+  status?: string | null
 }) {
   const { surface, items, kind = 'video' } = props
+  const [escolhida, setEscolhida] = useState<string | null>(null)
   const shownAt = useRef<number>(Date.now())
   const ready = items.filter((i) => i.status === 'ready').length
   const total = items.length
   useOnce(() => { shownAt.current = Date.now(); void trackEvent('premiere_shown', { surface, items: total }) }, true)
   useOnce(() => void trackEvent('premiere_first_reveal', { surface, items: total, seconds: Math.round((Date.now() - shownAt.current) / 1000) }), ready > 0)
   const pct = props.progress == null ? null : Math.max(3, Math.min(100, Math.round(props.progress)))
+  const perguntas = <>{surface === 'film' ? <EsperaPerguntas0511 /> : null}</> // KINEO-PERGUNTAS-NA-ESPERA-0511 — 1 clique, pulável, só na espera do filme
+  if (props.layout === 'palco') {
+    // a cena grande: a que a pessoa tocou na fileira; senão a mais recente pronta; senão a que está sendo filmada agora
+    const ultimaPronta = [...items].reverse().find((i) => i.status === 'ready')
+    const grande = items.find((i) => i.key === escolhida) ?? ultimaPronta ?? items.find((i) => i.status === 'working') ?? items[0]
+    const ratio = { ['--premiere-ratio' as string]: props.ratio ?? '9 / 16' }
+    return (
+      <section className={`${s.stage} ${s.palco}`} aria-label={`Your ${NOUN[surface]} is being made`} aria-live="polite" data-premiere-layout="palco">
+        <div className={s.palcoEstado}>
+          <p className={s.palcoFrase} data-premiere-status="">{props.status ?? props.now?.text ?? ''}</p>
+          {total > 1 && <span className={`${s.count} ${ready === total ? s.countReady : ''}`}>{ready} of {total} ready</span>}
+        </div>
+        {pct != null && (
+          <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+            <div className={s.barFill} style={{ width: `${pct}%` }} />
+          </div>
+        )}
+        {props.afterTitle}
+        {grande ? (
+          <div className={s.palcoGrande} style={ratio}>
+            <ItemTile key={grande.key} item={grande} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} />
+          </div>
+        ) : null}
+        {total > 1 && (
+          <ul className={s.palcoFila} aria-label="Scenes" style={ratio}>
+            {items.map((it) => (
+              <li key={it.key}>
+                <button type="button" className={s.palcoMini} data-atual={grande?.key === it.key ? '' : undefined} aria-pressed={grande?.key === it.key}
+                  aria-label={`${it.label} · ${it.status === 'ready' ? 'ready' : it.status === 'working' ? 'filming' : it.status === 'failed' ? (props.failedLabel ?? 'retrying') : 'next'}`}
+                  onClick={() => setEscolhida(it.key)}>
+                  <ItemTile item={it} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {props.children}
+        <div className={s.palcoRodape}>
+          {props.notify !== false && <PremiereNotify surface={surface} />}
+          {perguntas}
+        </div>
+        {props.footnote ? <p className={s.foot}>{props.footnote}</p> : null}
+      </section>
+    )
+  }
   return (
     <section className={s.stage} aria-label={`Your ${NOUN[surface]} is being made`} aria-live="polite">
       <div className={s.head}>
@@ -198,7 +250,7 @@ export function PremiereStage(props: {
         </div>
       ) : null}
       {props.children}
-      {surface === 'film' ? <EsperaPerguntas0511 /> : null}{/* KINEO-PERGUNTAS-NA-ESPERA-0511 — 1 clique, pulável, só na espera do filme */}
+      {perguntas}
       {props.notify !== false && <div className={s.actions}><PremiereNotify surface={surface} /></div>}
       {pct != null && (
         <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>

@@ -227,7 +227,9 @@ ok(co.includes('promo_campaign: BF2026_CAMPAIGN, public_promo_source: BF2026_PRO
 ok(!rd('app/api/stripe/webhook/route.ts').includes('KINEO-BLACK-FRIDAY-2026'), 'webhook intocado')
 ok(!bf2026WorthAsking(T('2026-11-01T12:00:00Z')) && bf2026WorthAsking(IN) && !bf2026WorthAsking(T('2026-12-10T00:00:00Z')), 'faixa: o navegador nem pergunta fora de época')
 ok(bf2026BannerHidden('/black-friday', 'site') && bf2026BannerHidden('/login', 'site') && bf2026BannerHidden('/admin/people', 'app') && bf2026BannerHidden('/terms', 'site'), 'faixa: escondida na própria página, login, admin e páginas não comerciais')
-ok(bf2026BannerHidden('/studio', 'site') && !bf2026BannerHidden('/studio', 'app') && !bf2026BannerHidden('/', 'site') && !bf2026BannerHidden('/pricing', 'site'), 'faixa: no app só a do DashboardShell; no site, home e /pricing')
+ok(bf2026BannerHidden('/studio', 'site') && !bf2026BannerHidden('/library', 'app') && !bf2026BannerHidden('/account', 'app') && !bf2026BannerHidden('/', 'site') && !bf2026BannerHidden('/pricing', 'site'), 'faixa: no app só a do DashboardShell; no site, home e /pricing')
+// KINEO-UM-QUADRO-3011 [dono 30/11] — nas telas de criação (caixa, roteiro, geração, pronto, download) a faixa não aparece
+ok(['/create/film', '/create/cartoon', '/studio', '/studio/create', '/generate', '/kids-cartoon', '/ads/v2'].every((p) => bf2026BannerHidden(p, 'app')) && !bf2026BannerHidden('/creator', 'app') && !bf2026BannerHidden('/history', 'app'), 'faixa: fora das telas de criação, dentro das outras telas logadas')
 const dashDirs = fs.readdirSync('app/(dashboard)', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => `/${d.name}`)
 const missing = dashDirs.filter((d) => !(BF2026_APP_ROUTE_PREFIXES as readonly string[]).includes(d))
 ok(missing.length === 0, `faixa: toda rota de app/(dashboard) está na lista do app${missing.length ? ` (faltam ${missing.join(', ')})` : ''}`)

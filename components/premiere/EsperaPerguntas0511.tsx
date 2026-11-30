@@ -29,11 +29,13 @@ export default function EsperaPerguntas0511() {
   }
   const pular = () => { void trackEvent(PERGUNTAS_EVENT, { question: atual.id, answer: 'skipped' }); fechar('skipped'); setPasso(PERGUNTAS_0511.length) }
   return (
-    <section data-kineo="espera-perguntas" style={{ margin: '14px 0', padding: '14px 16px', border: '1px solid var(--border, #E4E4E0)', borderRadius: 14, background: 'var(--card, #fff)', textAlign: 'left' }}>
-      <p style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 650, color: 'var(--text, #0E1116)' }}><UiLabel>While your film gets ready:</UiLabel> <UiLabel>{atual.q}</UiLabel></p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {atual.a.map((r) => <button key={r} type="button" onClick={() => responder(r)} style={{ padding: '7px 12px', minHeight: 36, border: '1px solid var(--border, #D2D2CD)', borderRadius: 999, background: 'transparent', color: 'var(--text, #0E1116)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}><UiLabel>{r}</UiLabel></button>)}
-        <button type="button" onClick={pular} style={{ padding: '7px 8px', minHeight: 36, border: 0, background: 'transparent', color: 'var(--muted, #5A5F67)', fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}><UiLabel>Skip</UiLabel></button>
+    // KINEO-UM-QUADRO-3011 [dono 30/11] — uma linha pequena abaixo da prévia (era um cartão próprio, maior que o filme). "Skip" virou
+    // "Not now": o dono leu "Skip" como pular o filme, que ainda não terminou.
+    <section data-kineo="espera-perguntas" style={{ margin: 0, padding: 0, textAlign: 'left', flex: '1 1 320px', minWidth: 0 }}>
+      <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: 'var(--muted, #5A5F67)' }}><UiLabel>{atual.q}</UiLabel></p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {atual.a.map((r) => <button key={r} type="button" onClick={() => responder(r)} style={{ padding: '4px 10px', minHeight: 30, border: '1px solid var(--border, #D2D2CD)', borderRadius: 999, background: 'transparent', color: 'var(--text, #0E1116)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}><UiLabel>{r}</UiLabel></button>)}
+        <button type="button" onClick={pular} style={{ padding: '4px 6px', minHeight: 30, border: 0, background: 'transparent', color: 'var(--muted, #5A5F67)', fontSize: 12, cursor: 'pointer', textDecoration: 'underline' }}><UiLabel>Not now</UiLabel></button>
       </div>
     </section>
   )

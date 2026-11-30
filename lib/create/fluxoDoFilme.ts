@@ -18,17 +18,41 @@ export interface CabecalhoDaEtapa {
 
 export const SEM_COBRANCA_NA_REVISAO = 'Nothing is charged yet'
 
+/** KINEO-UM-QUADRO-3011 [dono 30/11 16:53: "tem que ser tudo uma coisa só, um quadro só"] — a régua do topo do cartão único, do roteiro
+ *  ao download: 1 Idea · 2 Script · 3 Filming · 4 Ready. O passo atual em destaque, os anteriores com ✓ (no celular: pontos + o nome do atual). */
+export const PASSOS_DO_FILME = ['Idea', 'Script', 'Filming', 'Ready'] as const
+
+/** O estado de cada passo da régua para o passo atual (0 ideia · 1 roteiro · 2 filmando · 3 pronto). */
+export function reguaDoFilme(passo: 0 | 1 | 2 | 3): { nome: string; estado: 'feito' | 'agora' | 'depois' }[] {
+  return PASSOS_DO_FILME.map((nome, i) => ({ nome, estado: i < passo ? 'feito' : i === passo ? 'agora' : 'depois' }))
+}
+
+/** KINEO-UM-QUADRO-3011 — UMA frase de estado no lugar da lista de 5 linhas (Creating visuals / Generating voiceover / Adding captions /
+ *  Rendering final video / Preparing download). Só com os dados que a tela já tem: quantas cenas estão prontas e a fase do polling.
+ *  Reconexão é estado normal, dito em tom neutro (era a faixa vermelha "Your AI scenes are safe. Reconnecting…"). */
+export function fraseDoEstado(s: { fase: string; prontas: number; total: number; reconectando?: boolean }): string {
+  if (s.reconectando) return 'Reconnecting to your film — nothing is lost'
+  if (s.fase === 'composing') return 'Putting your final film together'
+  if (s.fase === 'clips_ready' || (s.total > 0 && s.prontas >= s.total)) return 'All scenes filmed · recording the voice and captions'
+  if (s.total > 0) return `Filming scene ${Math.min(s.prontas + 1, s.total)} of ${s.total}`
+  return 'Getting your scenes ready to film'
+}
+
 export function cabecalhoDaEtapa(s: {
   pronto: boolean; falhou: boolean; ideia: boolean; revisao: boolean; cenas: boolean; detalhes: boolean; escrevendo?: boolean
+  /** KINEO-UM-QUADRO-3011 — filmando e pronto: o cabeçalho do cartão é o título do filme (o que a pessoa pediu), não um rótulo. */
+  tituloDoFilme?: string | null
 }): CabecalhoDaEtapa {
-  if (s.pronto) return { id: 'pronto', rotulo: 'Film · Ready', titulo: 'Your film is ready', sub: 'Watch it, download the MP4 or make the next one.', passo: 3, semCobranca: null }
+  const filme = (s.tituloDoFilme ?? '').trim().slice(0, 120)
+  if (s.pronto) return { id: 'pronto', rotulo: 'Film · Ready', titulo: filme || 'Your film is ready', sub: 'Watch it, download the MP4 or make the next one.', passo: 3, semCobranca: null }
   if (s.falhou) return { id: 'nao_terminou', rotulo: 'Film · Not finished', titulo: "Your film didn't finish", sub: 'If a render fails, the credits for it come back to your account.', passo: 2, semCobranca: null }
   if (s.escrevendo) return { id: 'escrevendo', rotulo: 'Film · Writing', titulo: 'Writing your script', sub: 'Planning every scene of your film. You review the script before anything is made.', passo: 1, semCobranca: SEM_COBRANCA_NA_REVISAO }
   if (s.ideia) return { id: 'ideia', rotulo: 'Film · Your idea', titulo: 'Create your film', sub: 'One idea in. A finished film out.', passo: 0, semCobranca: null }
-  if (s.revisao) return { id: 'revisao', rotulo: 'Film · Script review', titulo: 'Review your script', sub: 'Check every scene before anything is made. Edit what you want, then create your film.', passo: 1, semCobranca: SEM_COBRANCA_NA_REVISAO }
+  // a garantia da revisão mora ao lado dos dois botões ("Nothing is charged until you confirm", planoCopy().semCobranca), não no cabeçalho
+  if (s.revisao) return { id: 'revisao', rotulo: 'Film · Script review', titulo: 'Review your script', sub: 'Tap a scene to change it. Nothing is made until you confirm.', passo: 1, semCobranca: null }
   if (s.cenas) return { id: 'cenas', rotulo: 'Film · Scenes', titulo: 'Direct your scenes', sub: 'Review every scene before your film is made.', passo: 1, semCobranca: null }
   if (s.detalhes) return { id: 'detalhes', rotulo: 'Film · Details', titulo: 'Pick length and quality', sub: 'Then create your film.', passo: 1, semCobranca: null }
-  return { id: 'gerando', rotulo: 'Film · Making', titulo: 'Making your film', sub: 'Your film is being made scene by scene. If a render fails, the credits for it come back to your account.', passo: 2, semCobranca: null }
+  return { id: 'gerando', rotulo: 'Film · Filming', titulo: filme || 'Making your film', sub: 'If a render fails, the credits for it come back to your account.', passo: 2, semCobranca: null }
 }
 
 /** KINEO-STUDIO-NOVO-3011 — a entrada antiga /studio vai ao /create/film com a MESMA query, parâmetro por parâmetro (ideia/prompt,

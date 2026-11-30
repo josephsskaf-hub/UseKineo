@@ -9,12 +9,19 @@
 //   E. cada etapa diz o que é: escrevendo, revisão ("Review your script" + "Nothing is charged yet"), gerando, pronto. Nenhum título
 //      "Studio — rendering your film" na revisão; a cortina e a revisão usam o desenho do /create/film (fluxo-filme, tokens do tema).
 //   L. a lógica não muda: o clique de criar segue o mesmo (PLANO_EVENTOS.confirmed + handleConfirmScript, sem crédito → modal de compra).
+//   U. UM QUADRO SÓ (dono 30/11 16:53: "tem que ser tudo uma coisa só, um quadro só"): do roteiro ao download, um cartão de coluna única
+//      com a régua 1 Idea · 2 Script · 3 Filming · 4 Ready; o roteiro em uma linha por cena (tocar edita só ela) com os dois botões e o
+//      "Nothing is charged until you confirm" logo abaixo; a geração com UMA frase de estado (fraseDoEstado) + a cena grande e a fileira
+//      de miniaturas (PremiereStage layout="palco"), sem a lista de 5 linhas e sem o cartão "Current project"; reconexão em tom neutro;
+//      "Skip" vira "Not now"; o pronto numa coluna com o player em cima; a faixa da Black Friday fora das telas de criação.
 //   X. mutantes: cada regra acima fica vermelha quando a quebramos de propósito.
 import fs from 'node:fs'
 import path from 'node:path'
 import { MOLDURA_TOPO_ROTAS, usaMolduraNova, abaDaMoldura, superficieDaMoldura } from '../lib/create/molduraNova'
-import { cabecalhoDaEtapa, rotaDoFilmeNovo, SEM_COBRANCA_NA_REVISAO } from '../lib/create/fluxoDoFilme'
+import { cabecalhoDaEtapa, rotaDoFilmeNovo, SEM_COBRANCA_NA_REVISAO, reguaDoFilme, fraseDoEstado } from '../lib/create/fluxoDoFilme'
 import { filmParamsSupported } from '../lib/create/entry'
+import { bf2026BannerHidden } from '../lib/billing/blackFriday2026'
+import { planoCopy } from '../lib/growth/planoDoFilme'
 
 const raiz = path.resolve(import.meta.dirname, '..')
 const ler = (f: string) => fs.readFileSync(path.join(raiz, f), 'utf8').replace(/\r\n/g, '\n')
@@ -22,11 +29,12 @@ const ARQ = {
   shell: 'app/(dashboard)/DashboardShell.tsx', topo: 'components/create/CreateMolduraTopo.tsx', studio: 'app/(dashboard)/studio/page.tsx',
   generate: 'app/(dashboard)/generate/page.tsx', gc: 'app/(dashboard)/generate/GenerateClient.tsx', criar: 'app/create/[tab]/page.tsx',
   moldura: 'components/create/StudioNaMoldura.tsx', css: 'components/create/fluxo-filme.css',
+  premiere: 'components/premiere/Premiere.tsx', perguntas: 'components/premiere/EsperaPerguntas0511.tsx', regua: 'components/create/ReguaDoFilme.tsx',
 } as const
 type Fontes = Record<keyof typeof ARQ, string>
 
-type Puros = { rotas: readonly string[]; usa: (p: string) => boolean; aba: (p: string) => string | null; sup: (p: string) => string; rota: typeof rotaDoFilmeNovo; aceita: typeof filmParamsSupported; cab: typeof cabecalhoDaEtapa }
-const PUROS: Puros = { rotas: MOLDURA_TOPO_ROTAS, usa: usaMolduraNova, aba: abaDaMoldura, sup: superficieDaMoldura, rota: rotaDoFilmeNovo, aceita: filmParamsSupported, cab: cabecalhoDaEtapa }
+type Puros = { rotas: readonly string[]; usa: (p: string) => boolean; aba: (p: string) => string | null; sup: (p: string) => string; rota: typeof rotaDoFilmeNovo; aceita: typeof filmParamsSupported; cab: typeof cabecalhoDaEtapa; regua: typeof reguaDoFilme; frase: typeof fraseDoEstado; bf: typeof bf2026BannerHidden }
+const PUROS: Puros = { rotas: MOLDURA_TOPO_ROTAS, usa: usaMolduraNova, aba: abaDaMoldura, sup: superficieDaMoldura, rota: rotaDoFilmeNovo, aceita: filmParamsSupported, cab: cabecalhoDaEtapa, regua: reguaDoFilme, frase: fraseDoEstado, bf: bf2026BannerHidden }
 
 function regras(f: Fontes, p: Puros): string[] {
   const e: string[] = []
@@ -55,14 +63,32 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(f.moldura.includes('{...(initialVoiceMode ? { initialVoiceMode } : {})}'), 'V: a caixa recebe a voz')
   // E — etapas
   const rev = p.cab({ pronto: false, falhou: false, ideia: false, revisao: true, cenas: false, detalhes: false })
-  ok(rev.titulo === 'Review your script' && rev.semCobranca === SEM_COBRANCA_NA_REVISAO && !/render/i.test(rev.titulo + rev.rotulo), 'E: a revisão se chama revisão e diz que nada foi cobrado')
+  ok(rev.titulo === 'Review your script' && rev.semCobranca === null && /Nothing is made until you confirm/.test(rev.sub) && !/render/i.test(rev.titulo + rev.rotulo), 'E: a revisão se chama revisão e diz que nada é feito antes de confirmar')
+  ok(planoCopy('en').semCobranca === 'Nothing is charged until you confirm' && f.gc.includes('{showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="">✓ {planoCopy(capacityLocale).semCobranca}</p>}'), 'E: "Nothing is charged until you confirm" ao lado dos dois botões da revisão')
   ok(p.cab({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: true }).semCobranca === SEM_COBRANCA_NA_REVISAO, 'E: escrevendo também diz que nada foi cobrado')
-  ok(p.cab({ pronto: true, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false }).titulo === 'Your film is ready' && p.cab({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false }).semCobranca === null, 'E: pronto e gerando sem a frase de "nada cobrado" (lá já foi)')
+  ok(p.cab({ pronto: true, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false }).titulo === 'Your film is ready' && p.cab({ pronto: true, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, tituloDoFilme: 'The Phantom Frigate' }).titulo === 'The Phantom Frigate' &&p.cab({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false }).semCobranca === null, 'E: pronto e gerando sem a frase de "nada cobrado" (lá já foi)')
   ok(!f.gc.includes("'Studio — rendering your film'") && !f.gc.includes("'Studio — your finished film'") && !/<h1 style=\{\{ margin: '0 auto 6px' \}\}>Studio<\/h1>/.test(f.gc), 'E: os títulos "Studio" da casca velha saíram do fluxo')
-  ok(f.gc.includes("import '@/components/create/fluxo-filme.css'") && f.gc.includes('<main className={`fluxo-filme px-4') && f.gc.includes('<div className="ff-cortina" role="status" aria-live="polite">'), 'E: o fluxo inteiro e a cortina usam o desenho do /create/film')
+  ok(f.gc.includes("import '@/components/create/fluxo-filme.css'") && f.gc.includes('className={`fluxo-filme px-4') && f.gc.includes('<div className="ff-cortina" role="status" aria-live="polite">'), 'E: o fluxo inteiro e a cortina usam o desenho do /create/film')
   ok(f.gc.includes('className="gv-card ff-cartao rounded-2xl p-5 sm:p-6 mb-6" data-fluxo-filme-revisao=""') && f.gc.includes('className="ff-gerar rounded-xl px-6 py-3 font-black text-sm" data-fluxo-filme-criar=""'), 'E: a revisão usa o cartão e o botão azul da caixa nova')
   ok(!f.gc.includes("background: '#131316'") && f.gc.includes("'var(--rc-card, #131316)'"), 'E: nenhum fundo escuro fixo no fluxo (tema claro igual ao escuro)')
   ok(/\.fluxo-filme \.gv-card:not\(\.render-workspace-primary\):not\(\.done-result\)\{--text:var\(--rc-text\)/.test(f.css), 'E: os cartões antigos seguem o tema dentro do fluxo (o claro não fica com texto branco)')
+  // U — um quadro só
+  const r2 = p.regua(2).map((x) => `${x.nome}:${x.estado}`).join(' ')
+  ok(r2 === 'Idea:feito Script:feito Filming:agora Ready:depois' && p.regua(0)[0].estado === 'agora' && p.regua(3).slice(0, 3).every((x) => x.estado === 'feito'), `U: a régua 1 Idea · 2 Script · 3 Filming · 4 Ready marca feitos e o atual (${r2})`)
+  ok(f.regua.includes("{p.estado === 'feito' ? '✓' : i + 1}") && f.regua.includes("aria-current={p.estado === 'agora' ? 'step' : undefined}"), 'U: na régua, os passos feitos com ✓ e o atual anunciado')
+  ok((f.gc.match(/<ReguaDoFilme passo=\{e\.passo\} \/>/g) ?? []).length === 2 && !f.gc.includes('className="ff-passos"'), 'U: a régua no cartão da cortina (escrevendo) e no cabeçalho de todas as etapas')
+  ok(p.frase({ fase: 'fal_polling', prontas: 6, total: 10 }) === 'Filming scene 7 of 10' && p.frase({ fase: 'fal_polling', prontas: 10, total: 10 }).startsWith('All scenes filmed') && p.frase({ fase: 'composing', prontas: 10, total: 10 }) === 'Putting your final film together' && p.frase({ fase: 'fal_polling', prontas: 1, total: 4, reconectando: true }) === 'Reconnecting to your film — nothing is lost', 'U: UMA frase de estado com os dados de hoje (cena atual, voz e legenda, montagem, reconexão)')
+  ok(f.gc.includes('layout="palco"') && f.gc.includes("status={fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) })}"), 'U: a geração do Filme no palco, com a frase de estado')
+  ok(!/<PipelineStages\b|<FastPipelineStages\b/.test(f.gc.slice(0, f.gc.indexOf('function PipelineStages'))) && !f.gc.includes('aria-label="Current project"') && !f.gc.includes('<summary>Next video idea</summary>'), 'U: saem a lista de 5 linhas e o cartão "Current project" com os acordeões')
+  const palco = f.premiere.slice(f.premiere.indexOf("if (props.layout === 'palco') {"), f.premiere.indexOf('  return (\n    <section className={s.stage}'))
+  ok(palco.includes('className={s.palcoGrande}') && palco.includes('className={s.palcoFila}') && palco.includes("?? ultimaPronta ?? items.find((i) => i.status === 'working')") && palco.indexOf('data-premiere-status') < palco.indexOf('className={s.palcoGrande}') && palco.indexOf('role="progressbar"') < palco.indexOf('className={s.palcoGrande}'), 'U: no palco, frase e barra em cima, a cena mais recente grande e a fileira de miniaturas')
+  ok(f.premiere.includes('gridTemplateColumns: `repeat(${Math.min(total, props.wide ? 4 : 6)}, minmax(0, 1fr))`'), 'U: as outras telas (layout padrão) continuam na grade de sempre')
+  ok(f.perguntas.includes('<UiLabel>Not now</UiLabel>') && !f.perguntas.includes('<UiLabel>Skip</UiLabel>'), 'U: "Skip" virou "Not now" (não parece pular o filme)')
+  ok(f.gc.includes("{error && phase !== 'failed' && !(reconectando && isProcessingPhase(phase)) && (") && f.gc.includes('const reconectando = Boolean(error && /Reconnecting/i.test(error))') && f.gc.includes("style={reconectando ? {\n            background: 'var(--card2)'"), 'U: reconexão sem faixa vermelha (no meio do filme vira a frase de estado)')
+  ok(f.gc.includes('onClick={() => { if (filmPlanEdit === null) startFilmPlanEdit(); setCenaAberta(index) }}') && f.gc.includes('{filmPlanEdit?.[index] && cenaAberta === index ? <div className="mt-2 grid gap-3">') && /\.fluxo-filme \.ff-cena-texto\{[^}]*white-space:nowrap[^}]*text-overflow:ellipsis/.test(f.css), 'U: o roteiro compacto: uma linha por cena, tocar edita só aquela')
+  ok(f.gc.includes('const umQuadro = showScriptPreview || showRender') && f.gc.includes("data-um-quadro={umQuadro ? '' : undefined}") && /main\.fluxo-filme\[data-um-quadro\]\{max-width:760px!important/.test(f.css), 'U: do roteiro ao download, um cartão de coluna única')
+  ok(/\.done-result-preview\{order:0/.test(f.css) && /\.done-result-heading\{order:1/.test(f.css), 'U: no pronto, o player em cima e o Download MP4 logo abaixo')
+  ok(['/create/film', '/studio/create', '/generate', '/kids-cartoon'].every((r) => p.bf(r, 'app')) && !p.bf('/library', 'app') && !p.bf('/', 'site') && !p.bf('/pricing', 'site'), 'U: a faixa da Black Friday fora das telas de criação; fica na home, no /pricing e nas outras telas logadas')
   // L — a lógica do clique de criar não mudou
   ok(f.gc.includes("onClick={outOfCredits() ? () => openOutOfCreditsModal('credits') : () => { void trackEvent(PLANO_EVENTOS.confirmed, { engine: aiEngine, mode, duration }); void handleConfirmScript() }}"), 'L: criar o filme segue o mesmo clique (sem crédito → compra; com crédito → mesmo envio)')
   return e
@@ -79,13 +105,26 @@ const mutantes: [string, () => string[]][] = [
   ['o redirecionamento perde o gclid', () => regras(fontes, { ...PUROS, rota: (s) => PUROS.rota(Object.fromEntries(Object.entries(s).filter(([k]) => k !== 'gclid'))) })],
   ['a voz deixa de ser aceita', () => regras(fontes, { ...PUROS, aceita: (q, o) => { const m = q instanceof URLSearchParams ? new URLSearchParams(q) : { ...q }; if (m instanceof URLSearchParams) { if (m.has('voice_mode')) return false } else if ('voice_mode' in m) return false; return PUROS.aceita(q, o) } })],
   ['a revisão volta a dizer "rendering"', () => regras(fontes, { ...PUROS, cab: (s) => s.revisao ? { ...PUROS.cab(s), titulo: 'Studio — rendering your film' } : PUROS.cab(s) })],
-  ['a revisão perde o "nada cobrado"', () => regras(fontes, { ...PUROS, cab: (s) => s.revisao ? { ...PUROS.cab(s), semCobranca: null } : PUROS.cab(s) })],
+  ['a revisão perde o "nada é feito antes de confirmar"', () => regras(fontes, { ...PUROS, cab: (s) => s.revisao ? { ...PUROS.cab(s), sub: 'Check every scene.' } : PUROS.cab(s) })],
   ['a lateral volta na moldura', () => regras(troca('shell', '<main className="pb-10">{children}</main>', '<Sidebar /><main className="pb-10">{children}</main>'), PUROS)],
   ['o "Buy credits" some do Studio', () => regras(troca('topo', "(active === null || surface === 'studio_top')", 'active === null'), PUROS)],
   ['fundo escuro fixo volta', () => regras(troca('gc', "'var(--rc-card, #131316)'", "'#131316'"), PUROS)],
   ['o clique de criar muda', () => regras(troca('gc', 'void handleConfirmScript() }}', 'void handleConfirmScript(); void 0 }}'), PUROS)],
+  ['a régua perde o ✓', () => regras(troca('regua', "p.estado === 'feito' ? '✓' : i + 1", 'i + 1'), PUROS)],
+  ['a régua marca o passo errado', () => regras(fontes, { ...PUROS, regua: (n) => PUROS.regua(Math.max(0, n - 1) as 0 | 1 | 2 | 3) })],
+  ['a frase volta a ser genérica', () => regras(fontes, { ...PUROS, frase: () => 'Rendering…' })],
+  ['a lista de 5 linhas volta', () => regras(troca('gc', '              {/* KINEO-UM-QUADRO-3011 [dono 30/11] — a lista de 5 linhas', '              <PipelineStages phase={phase} renderProgress={renderProgress} finalReady={!!finalVideoUrl} />{/* KINEO-UM-QUADRO-3011 [dono 30/11] — a lista de 5 linhas'), PUROS)],
+  ['a geração volta à grade', () => regras(troca('gc', 'layout="palco"', 'layout="grade"'), PUROS)],
+  ['o palco perde a cena grande', () => regras(troca('premiere', '<div className={s.palcoGrande} style={ratio}>', '<div style={ratio}>'), PUROS)],
+  ['volta o "Skip"', () => regras(troca('perguntas', '<UiLabel>Not now</UiLabel>', '<UiLabel>Skip</UiLabel>'), PUROS)],
+  ['reconexão volta vermelha', () => regras(troca('gc', "{error && phase !== 'failed' && !(reconectando && isProcessingPhase(phase)) && (", "{error && phase !== 'failed' && ("), PUROS)],
+  ['o roteiro volta a abrir tudo', () => regras(troca('gc', '{filmPlanEdit?.[index] && cenaAberta === index ? <div className="mt-2 grid gap-3">', '{filmPlanEdit?.[index] ? <div className="mt-2 grid gap-3">'), PUROS)],
+  ['o "nada cobrado" sai dos botões', () => regras(troca('gc', '{showFilmPlan && <p className="ff-gratis ff-gratis-botoes"', '{false && <p className="ff-gratis ff-gratis-botoes"'), PUROS)],
+  ['vários cartões em vez de um', () => regras(troca('css', 'main.fluxo-filme[data-um-quadro]{max-width:760px!important', 'main.fluxo-filme[data-um-quadro]{max-width:1240px!important'), PUROS)],
+  ['a faixa volta na criação', () => regras(fontes, { ...PUROS, bf: (r, pl) => pl === 'app' ? false : PUROS.bf(r, pl) })],
+  ['o player desce no pronto', () => regras(troca('css', '.done-result-preview{order:0', '.done-result-preview{order:5'), PUROS)],
 ]
 let vivos = 0
 for (const [nome, rodar] of mutantes) { if (!rodar().length) { vivos++; console.error('mutante VIVO: ' + nome) } }
 if (vivos) process.exit(1)
-console.log(`ok · Studio novo: moldura, redirecionamentos, voz, etapas e clique de criar conferidos · ${mutantes.length}/${mutantes.length} mutantes mortos`)
+console.log(`ok · Studio novo: moldura, redirecionamentos, voz, etapas, um quadro só e clique de criar conferidos · ${mutantes.length}/${mutantes.length} mutantes mortos`)
