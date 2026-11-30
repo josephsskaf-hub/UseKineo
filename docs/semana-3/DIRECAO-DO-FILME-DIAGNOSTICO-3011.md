@@ -85,3 +85,17 @@ Causa nos claims: o sujeito do plano é a ação que o NOSSO planejador escreveu
 - **B.** Uma regra fixa: o substantivo concreto da fala do trecho entra como "Main subject of this shot: …". Grátis e sem chamada nova, mas erra em fala abstrata.
 - **C.** Imagem de referência própria para o elemento (sósia, tela). Mais fiel, mas custa uma imagem por filme (~US$ 0,03) e mexe no limite de referências.
 
+
+## Volta 3 · os 8 achados do revisor independente (30/11, BLOQUEIA)
+| # | Achado | Conserto |
+|---|---|---|
+| 1 | vermelho novo no test-gemini-na-esteira-2511 (e no test-fala-dos-personagens-2511): o recorte da rota não tem o interruptor | a linha de hoje do pedido do Gemini volta byte a byte; a frase natural troca o texto depois, com guarda `typeof`; a linha do plano em geminiNaEsteira2511 volta byte a byte e a troca é depois |
+| 2 | "the apple farmer", "the lion tamer" viravam coisa | a espécie só vale como NÚCLEO do papel; o modificador vale só quando o roteiro diz o núcleo seguido dela ("Le boss ananas") |
+| 3 | "Kevin, a banana seller" virava banana | a espécie é o núcleo do aposto: seguida de agente (-er, -or, -eur, -eiro…) é gente |
+| 4 | "the hunter saw a bear. It was huge" e "made it the case" viravam bicho | o "it" só vale com o papel como PREDICADO ("made it the top hunter", "it was the …") e sem pronome de gente em inglês no roteiro |
+| 5 | bicho protagonista (Hulk) perdia a ficha no plano do "He" | o pronome vale para quem já foi citado pelo nome até ali, bicho incluso |
+| 6 | roteiro em "you" virava "sem protagonista" | a 2ª pessoa (you, você, tú, tu, vous, du, sen…) cita o protagonista |
+| 7 | dois personagens: "Ela prepara o café" tirava a Joana | o pronome vale para os já citados com o gênero que cabe (sem gênero conhecido, para todos) |
+| 8 | render real da casa (vídeos do dia, série dos pets) entrava no passe | o passe só roda com `dry_run: true` ou `direcao_3011: true` no corpo, além da conta exata; a frase natural do Gemini só com `direcao_3011: true` |
+
+O evento `ficha_so_onde_cita_3011` (só a casa) guarda o relato e os prompts das cenas depois do passe. O SQL `direcao-filme-antes-depois-3011.sql` lê o antes (claim do dia) e o depois (evento do dry-run). Guardião: 26 mutantes.

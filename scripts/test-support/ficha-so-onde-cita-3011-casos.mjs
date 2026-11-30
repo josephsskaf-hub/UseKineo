@@ -104,4 +104,16 @@ export const CEGO = {
   textos: [{ fala: 'La ciudad nunca duerme.', marcador: 'ciudad de noche' }, { fala: 'Nadie sabe lo que pasó.', marcador: 'calle vacía' }],
   planos: ['Una ciudad de noche.', 'Una calle vacía.'].map((x) => `Photoreal film. Identity: ${HOMBRE}. ${x} Mouth closed, no speaking.`),
 }
+// ── os casos do revisor independente (30/11): gente que NÃO pode perder a ficha ──
+const caso = (nome, elenco, falas) => ({ nome, roteiro: falas.join(' '), elenco, textos: falas.map((fala) => ({ fala, marcador: '' })), planos: falas.map((_f, k) => `Photoreal film. Identity: ${elenco[0].nome}, a person in their forties with short hair, wearing a blue shirt. Shot ${k + 1} of the story. Mouth closed, no speaking.`) })
+export const REVISOR_GENTE = [
+  caso('the apple farmer', [{ nome: 'the apple farmer', nucleo: 'farmer', tipo: 'humano', origem: 'autor', protagonista: true }], ['The apple farmer wakes before dawn.', 'The apple farmer walks the rows of trees.']),
+  caso('the lion tamer', [{ nome: 'the lion tamer', nucleo: 'tamer', tipo: 'humano', origem: 'autor', protagonista: true }], ['The lion tamer enters the ring.', 'The lion tamer cracks the whip.']),
+  caso('Kevin, a banana seller', [{ nome: 'Kevin', nucleo: 'Kevin', tipo: 'humano', origem: 'autor', protagonista: true }], ['Kevin, a banana seller, opens his shop.', 'He smiles at the first customer.']),
+  caso('the hunter e o urso', [{ nome: 'the hunter', nucleo: 'hunter', tipo: 'humano', origem: 'autor', protagonista: true }], ['The hunter saw a bear.', 'It was huge, and the hunter froze.', 'He ran.']),
+  caso('the detective e o lobo', [{ nome: 'the detective', nucleo: 'detective', tipo: 'humano', origem: 'autor', protagonista: true }], ['A wolf howled at night.', 'The detective heard it and made it the case of the year.']),
+  caso('Hulk, bicho protagonista por pronome', [{ nome: 'Hulk', nucleo: 'Hulk', tipo: 'animal', origem: 'autor', protagonista: true }, { nome: 'Tom', nucleo: 'Tom', tipo: 'animal', origem: 'autor', protagonista: false }], ['Hulk the bulldog hates Mondays.', 'He refuses to get off the sofa.', 'Tom tries to pull him.']),
+  caso('2ª pessoa', [{ nome: 'the young man', nucleo: 'man', tipo: 'humano', origem: 'deterministica', protagonista: true }], ['You wake up at 3am.', 'Your phone buzzes on the nightstand.', 'You open the message.', 'You freeze.']),
+  caso('Joana e Pedro, "Ela" com gênero', [{ nome: 'Joana', nucleo: 'Joana', tipo: 'humano', origem: 'autor', protagonista: true, genero: 'woman' }, { nome: 'Pedro', nucleo: 'Pedro', tipo: 'humano', origem: 'autor', protagonista: false, genero: 'man' }], ['Joana e Pedro moram juntos.', 'Ela prepara o café na cozinha.']),
+]
 export const TODOS = [SENTINELA, RICO_OMNI, BANANA, DINO, JOVEM_8, SOSIA, CEGO]

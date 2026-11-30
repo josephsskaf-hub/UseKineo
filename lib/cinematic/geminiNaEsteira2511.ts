@@ -65,7 +65,8 @@ export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | nul
     if (typeof d !== 'number' || !Number.isInteger(d) || d < 1 || typeof p !== 'string' || !p.trim()) return null
     const refs = [...p.matchAll(REF_RE)].map((m) => Number(m[1]))
     if (refs.some((r) => r > fotos.length) || /<IMAGE_REF_\d+>/.test(p)) return null
-    linhas.push(`${t}-${t + d} s (shot ${k + 1}, hard cut): ${p.replace(REF_RE, (_m, n) => natural ? `the person in the ${ORDINAL_3011[Number(n) - 1]} reference image` : `<IMAGE_REF_${Number(n) - 1}>`)}`)
+    const linha = `${t}-${t + d} s (shot ${k + 1}, hard cut): ${p.replace(REF_RE, (_m, n) => `<IMAGE_REF_${Number(n) - 1}>`)}`
+    linhas.push(natural ? linha.replace(/<IMAGE_REF_([01])>/g, (_m, n) => `the person in the ${ORDINAL_3011[Number(n)]} reference image`) : linha) // KINEO-GEMINI-REF-NATURAL-3011
     t += d
   }
   if (t !== 15) return null

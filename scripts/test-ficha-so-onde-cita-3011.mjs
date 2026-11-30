@@ -13,6 +13,9 @@
 //  F7 · cego por língua (espanhol, papel em inglês, origem autor): nada muda, e o relato diz "cegos".
 //  F8 · interruptor: 'internal' só a casa; 'off' nunca; e a rota chama o passe nos dois pontos (cenas antes do still; planos do Kling 4) atrás dele.
 //  F9 · entrada vazia ou de tamanhos diferentes: devolve os planos byte a byte.
+//  F11 · os casos do revisor independente (30/11): "the apple farmer", "the lion tamer", "Kevin, a banana seller", o caçador que viu um urso, o detetive
+//        e o lobo, o Hulk bicho citado por "He", o roteiro em "you" e "Ela" com Joana e Pedro — nenhum perde a ficha, nenhum vira coisa.
+//  F12 · a rota só passa no render real da casa com o pedido explícito (dry_run ou direcao_3011): vídeos do dia e série dos pets ficam como hoje.
 //  F10 · v2: a trava e a folha não devolvem a ficha tirada — a rota põe as cenas sem ficha no registro fichaCortada1311 (indices) e os trechos de quem
 //        não ganha folha (sem protagonista; bicho tipado como gente) em trechos; a comida personificada vira a ficha do elenco (a folha sai banana).
 // Mutantes (cada um precisa derrubar ao menos uma checagem): sem a regra do sem-protagonista, sem o pronome, sem a pessoa sem nome, sem a 1ª pessoa,
@@ -77,6 +80,11 @@ function checagens({ L, K }, rota) {
   { const iCena = rota.indexOf('const r3011 = fichaSoOndeCita({ planos: classicScenePrompts'), iDry = rota.indexOf('if (body.dry_run === true && isDryRunAccount(user.email)) {\n      const classicReport'), iDry2 = rota.indexOf('if (body.dry_run === true && isDryRunAccount(user.email)) {\r\n      const classicReport')
     const d = iDry >= 0 ? iDry : iDry2
     ok(iCena > 0 && d > iCena, 'F8 o passe das cenas precisa vir antes do dry-run e do still') }
+  // F11
+  for (const cs of C.REVISOR_GENTE) { const r = L.fichaSoOndeCita(cs), so = cs.nome.startsWith('the detective') ? '1:nao_citado' : ''; ok(r.relato.sem_ficha.map((x) => `${x.plano}:${x.motivo}`).join(',') === so && r.relato.nao_humanos.length === 0 && r.relato.trechos_sem_folha.length === 0 && !r.relato.sem_protagonista, `F11 ${cs.nome}: ${JSON.stringify({ sem: r.relato.sem_ficha, nh: r.relato.nao_humanos })}`) } // o detetive: só o plano do lobo (que não o cita) sai
+  { const p = C.REVISOR_GENTE.find((x) => x.nome.startsWith('Joana')); const sem = L.fichaSoOndeCita({ ...p, elenco: p.elenco.map((f) => ({ ...f, genero: null })) }); ok(!sem.relato.mudou, 'F11 sem gênero, o "Ela" vale para os dois já citados') }
+  // F12
+  ok(/const direcaoPedida3011 = body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true/u.test(rota) && /fichaSoOndeCitaLigada\(FICHA_SO_ONDE_CITA_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011 &&/u.test(rota), 'F12 o render real da casa entra sem o pedido explícito')
   // F10
   { const s = L.fichaSoOndeCita(C.SENTINELA), d = L.fichaSoOndeCita(C.DINO), r = L.fichaSoOndeCita(C.RICO_OMNI), b = L.fichaSoOndeCita(C.BANANA)
     ok(s.relato.sem_protagonista === true && s.relato.trechos_sem_folha.length === 4 && s.relato.trechos_sem_folha.every((x) => x.startsWith('Identity: the sentinelese warrior')), `F10 sentinela trechos_sem_folha ${s.relato.trechos_sem_folha.length}`)
@@ -103,11 +111,11 @@ console.log('ok · F1-F9 passam na ponta')
 
 const MUTANTES = [
   ['sem a regra do sem-protagonista', (s) => s.replace("const semProtagonista = a.elenco.every(", 'const semProtagonista = false && a.elenco.every(')],
-  ['sem o pronome da 3ª pessoa', (s) => s.replace('|| (eProtagonista && unicoHumano && citaPorPronome(t, TERCEIRA_RE))', '')],
-  ['sem a pessoa sem nome', (s) => s.replace('|| (eProtagonista && unicoHumano && PESSOA_SEM_NOME_RE.test(t))', '')],
-  ['sem a 1ª pessoa', (s) => s.replace('|| (eProtagonista && primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE))', '')],
-  ['sem o aposto', (s) => s.replace('for (const m of texto.matchAll(ap)) { const e = especieDaPalavra(m[1]); if (e) return e }', '')],
-  ['sem o "it"', (s) => s.replace("if (!/(?<![\\p{L}])(?:it|its|itself)(?![\\p{L}])/iu.test(fs[i])", 'if (true')],
+  ['sem o pronome da 3ª pessoa', (s) => s.replace('if (citaPorPronome(t, TERCEIRA_RE)) {', 'if (false) {')],
+  ['sem a pessoa sem nome', (s) => s.replace('if (protCitavel && unicoHumano && PESSOA_SEM_NOME_RE.test(t)) marca(protagonista)', '')],
+  ['sem a 1ª pessoa', (s) => s.replace('if (protCitavel && primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE)) marca(protagonista)', '')],
+  ['sem o aposto', (s) => s.replace('for (const m of texto.matchAll(ap)) {', 'for (const m of [].values()) {')],
+  ['sem o "it"', (s) => s.replace('if (!nucleo || !predicado.test(fs[i])) continue', 'continue')],
   ['sem o cego', (s) => s.replace("(relato.cegos.includes(p.nome) || (citados.get(p.nome)?.[k] ?? false))", '(citados.get(p.nome)?.[k] ?? false)')],
   ['ficha sempre fica', (s) => s.replace('if (todos.some(fica)) return plano', 'if (true) return plano')],
   ['ficha nunca fica', (s) => s.replace('if (todos.some(fica)) return plano', 'if (false) return plano')],
@@ -116,6 +124,13 @@ const MUTANTES = [
   ['sem a ficha que já é da coisa', (s) => s.replace('(!naoHumano.has(p.nome) || jaEDaCoisa(p))', '!naoHumano.has(p.nome)')],
   ['sem os trechos sem folha', (s) => s.replace('trechos.forEach((t, i) => { if (donos[i].every(semFolha)) relato.trechos_sem_folha.push(t) })', '')],
   ['elenco sem a coisa personificada', (s) => s.replace("return n ? ({ ...f, tipo: 'criatura'", "return false && n ? ({ ...f, tipo: 'criatura'")],
+  ['espécie em qualquer palavra do papel', (s) => s.replace('{ const e = especieDaPalavra(pal[pal.length - 1]); if (e) return e }', 'for (const w of pal) { const e = especieDaPalavra(w); if (e) return e }')],
+  ['aposto sem olhar o agente', (s) => s.replace('if (e && !(m[2] && AGENTE_RE.test(m[2]) && !NAO_AGENTE.has(m[2].toLowerCase()))) return e', 'if (e) return e')],
+  ['"it" sem o predicado', (s) => s.replace("(?:made it|it (?:was|is|became|becomes|remains|remained)|it['’]s)\\\\s+(?:the|a|an)\\\\s+(?:[\\\\p{L}-]+\\\\s+){0,2}${escapa(nucleo)}", "(?:it|its)")],
+  ['pronome só para o protagonista humano', (s) => s.replace('if (alvos.length) alvos.forEach(marca); else if', 'if (false) alvos.forEach(marca); else if')],
+  ['sem a 2ª pessoa', (s) => s.replace('if (protCitavel && segundaNoFilme && SEGUNDA_RE.test(t)) marca(protagonista)', '')],
+  ['sem o gênero do pronome', (s) => s.replace("(!p.genero || (masc && p.genero === 'man') || (fem && p.genero === 'woman') || (!masc && !fem))", "(p.genero === 'man')")],
+  ['sem o núcleo seguido da espécie (boss ananas)', (s) => s.replace('if (daCoisa.length) for (const m of texto.matchAll(re))', 'if (false) for (const m of texto.matchAll(re))')],
   ['interruptor sempre ligado', (s) => s.replace("modo === 'all' || (modo === 'internal' && contaDoEnsaio)", 'true')],
 ]
 let vivos = 0
@@ -125,11 +140,11 @@ for (const [nome, troca] of MUTANTES) {
   const falhas = checagens(carrega(troca), rota)
   if (!falhas.length) { console.error(`MUTANTE VIVO: ${nome}`); vivos++ } else console.log(`morto · ${nome} (${falhas[0]})`)
 }
-for (const [nome, de, para] of [['rota sem registrar as cenas', 'for (const x of r3011.relato.sem_ficha) fichaCortada1311.indices.add(x.plano - 1)', 'void 0'], ['rota sem tirar da folha', 'fichaCortada1311.trechos.push(...r3011.relato.trechos_sem_folha)', 'void 0']]) {
+for (const [nome, de, para] of [['rota sem o pedido explícito', 'fichaSoOndeCitaLigada(FICHA_SO_ONDE_CITA_3011, isDryRunAccount(user.email)) && direcaoPedida3011 &&', 'fichaSoOndeCitaLigada(FICHA_SO_ONDE_CITA_3011, isDryRunAccount(user.email)) &&'], ['rota sem registrar as cenas', 'for (const x of r3011.relato.sem_ficha) fichaCortada1311.indices.add(x.plano - 1)', 'void 0'], ['rota sem tirar da folha', 'fichaCortada1311.trechos.push(...r3011.relato.trechos_sem_folha)', 'void 0']]) {
   const m = rota.replace(de, para); if (m === rota) { console.error('MUTANTE NÃO APLICOU: ' + nome); vivos++; continue }
   if (!checagens(carrega(null), m).length) { console.error('MUTANTE VIVO: ' + nome); vivos++ } else console.log('morto · ' + nome) }
 { const semPasso = rota.replace('if (fichaSoOndeCita3011) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts,', 'if (false) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts,')
   if (!checagens(carrega(null), semPasso).length) { console.error('MUTANTE VIVO: rota sem o passe das cenas'); vivos++ } else console.log('morto · rota sem o passe das cenas') }
 if (vivos) { console.error(`FAIL · ${vivos} mutante(s) vivo(s)`); process.exit(1) }
-console.log(`PASS · ${MUTANTES.length + 3} mutantes mortos`)
+console.log(`PASS · ${MUTANTES.length + 4} mutantes mortos`)
 process.exit(0)

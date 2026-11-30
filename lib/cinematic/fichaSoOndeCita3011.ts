@@ -25,9 +25,11 @@ export type ModoFichaSoOndeCita = 'off' | 'internal' | 'all'
 /** CEO 30/11: 'internal' = só a conta exata do ensaio (isDryRunAccount); 'all' só com revisor independente, prova e o sim da CEO. */
 export const FICHA_SO_ONDE_CITA_3011: ModoFichaSoOndeCita = 'internal'
 export const fichaSoOndeCitaLigada = (modo: ModoFichaSoOndeCita, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
-export const FICHA_SO_ONDE_CITA_VERSAO = 'ficha_so_onde_cita_3011_v2' // v2: a trava e a folha não devolvem a ficha tirada; comida personificada vira a ficha do elenco
+/** O evento do passe (só a casa): o relato, o início do roteiro (para casar com o claim do dia) e os prompts das cenas depois do passe. */
+export const FICHA_SO_ONDE_CITA_EVENTO = 'ficha_so_onde_cita_3011'
+export const FICHA_SO_ONDE_CITA_VERSAO = 'ficha_so_onde_cita_3011_v3' // v3 [revisor 30/11]: espécie só no núcleo; pronome por quem já foi citado; 2ª pessoa // v2: a trava e a folha não devolvem a ficha tirada; comida personificada vira a ficha do elenco
 
-export interface PersonagemDaFicha { nome: string; nucleo?: string | null; origem?: string | null; tipo?: string | null; protagonista?: boolean | null }
+export interface PersonagemDaFicha { nome: string; nucleo?: string | null; origem?: string | null; tipo?: string | null; protagonista?: boolean | null; genero?: string | null }
 /** O texto do AUTOR de um plano: a fala que toca nele e o marcador do roteiro ([Pexels: …]). Nada do texto que nós escrevemos. */
 export interface TextoDoPlano { fala?: string | null; marcador?: string | null }
 export interface RelatoFichaSoOndeCita {
@@ -74,6 +76,11 @@ const TERCEIRA_RE = /(?<![\p{L}\p{N}'’])(?:he|she|him|her|his|hers|himself|her
 const PRIMEIRA_RE = /(?<![\p{L}\p{N}'’])I(?![\p{L}\p{N}'’])|(?<![\p{L}\p{N}'’])(?:me|my|mine|myself|eu|meu|minha|meus|minhas|comigo|yo|mi|mí|mis|conmigo|je|moi|mon|ma|mes|ich|mich|mir|mein|meine|io|mio|mia|ben|beni|benim|bana)(?![\p{L}\p{N}'’])|(?<![\p{L}\p{N}])[jJ]['’]/u
 const PRIMEIRA_SEM_CAIXA_RE = new RegExp(PRIMEIRA_RE.source.replace('(?<![\\p{L}\\p{N}\'’])I(?![\\p{L}\\p{N}\'’])|', ''), 'iu')
 const primeiraPessoa = (t: string) => /(?<![\p{L}\p{N}'’])I(?![\p{L}\p{N}'’])/u.test(t) || PRIMEIRA_SEM_CAIXA_RE.test(t)
+// 2ª pessoa ("You wake up at 3am", "Você acorda"): o roteiro fala com o protagonista — conta como citação dele, como a 1ª pessoa do narrador.
+// Ambíguo (fr "du" artigo, pt/es "te") só AUMENTA a citação: a ficha fica, como hoje.
+const SEGUNDA_RE = /(?<![\p{L}\p{N}'’])(?:you|your|yours|yourself|você|vocês|teu|tua|contigo|tú|tu|usted|toi|ton|tes|vous|votre|vos|du|dich|dir|dein|deine|tuo|sen|seni|senin|sana)(?![\p{L}\p{N}'’])/iu
+const MASCULINO_RE = /(?<![\p{L}\p{N}'’])(?:he|him|his|himself|ele|dele|él|il|lui|egli|er|ihm|ihn|sein|seine)(?![\p{L}\p{N}'’])/iu
+const FEMININO_RE = /(?<![\p{L}\p{N}'’])(?:she|her|hers|herself|ela|dela|ella|elle|lei|sie|ihr)(?![\p{L}\p{N}'’])/iu
 // a pessoa sem nome do texto do autor ("An 18-year-old leaves home", "A wealthy man wakes up", "Someone was standing outside"): conta como o
 // protagonista quando ele é a ÚNICA pessoa do elenco — é ele, dito por outra palavra.
 const PESSOA_SEM_NOME_RE = /(?<![\p{L}\p{N}])(?:\d{1,2}[- ]year[- ]old|man|woman|boy|girl|guy|lady|teen|teenager|student|kid|child|person|someone|somebody|homem|mulher|menino|menina|rapaz|moça|jovem|alguém|hombre|mujer|chico|chica|niño|niña|joven|alguien|homme|femme|garçon|fille|quelqu'un|mann|frau|junge|mädchen|jemand|adam|kadın|kız|oğlan|biri)(?![\p{L}\p{N}])/iu
@@ -108,25 +115,36 @@ const especieDaPalavra = (w: string): { especie: string; comida: boolean } | nul
   if (BICHO_RE.test(b) || GENERO_DE_DINO_RE.test(w)) return { especie: b === 't-rex' || b === 'trex' ? 'tyrannosaurus' : /(?:us|ss)$/u.test(b) ? b : b.replace(/s$/u, ''), comida: false }
   return null
 }
+const AGENTE_RE = /^\p{Ll}[\p{L}-]*(?:er|ers|or|ors|ist|ists|ian|ians|eur|euse|eiro|eira|ero|era|ista|man|men)$/u
+const NAO_AGENTE = new Set(['never', 'ever', 'after', 'over', 'under', 'together', 'whether', 'either', 'neither', 'rather', 'other', 'later', 'forever', 'however', 'whenever', 'wherever', 'whatever', 'faster', 'sooner', 'entera', 'era', 'para', 'pero', 'sobre', 'entre'])
 const frases = (t: string) => norm(t).replace(/\[[^\]]*\]/gu, ' ').split(/(?<=[.!?…])\s+|\n+/u).map((x) => x.trim()).filter(Boolean)
 
 /** A espécie, quando o ROTEIRO diz que o personagem é comida, bicho ou criatura; senão null (gente, como hoje). */
 export function especieNaoHumana(roteiro: string, p: PersonagemDaFicha): { especie: string; comida: boolean } | null {
   const nome = norm(p.nome).trim().replace(ARTIGO_RE, '')
   if (!nome) return null
-  // 1. o próprio papel é a coisa: "the pineapple boss", "the dinosaur"
-  for (const w of nome.split(/\s+/u)) { const e = especieDaPalavra(w); if (e) return e }
+  // 1. o NÚCLEO do papel é a coisa: "the dinosaur", "the old fox" (o modificador não basta: "the apple farmer", "the lion tamer" são gente)
+  const pal = nome.split(/\s+/u)
+  { const e = especieDaPalavra(pal[pal.length - 1]); if (e) return e }
   const texto = norm(roteiro).replace(/\[[^\]]*\]/gu, ' ')
+  // 1b. o papel com a espécie E o roteiro com o núcleo seguido dela, como as línguas românicas dizem ("the pineapple boss" ← "Le boss ananas")
+  if (pal.length >= 2) {
+    const daCoisa = pal.slice(0, -1).map(especieDaPalavra).filter((x): x is { especie: string; comida: boolean } => !!x)
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapa(pal[pal.length - 1])}\\s+([\\p{L}-]+)`, 'giu')
+    if (daCoisa.length) for (const m of texto.matchAll(re)) { const e = especieDaPalavra(m[1]); if (e && daCoisa.some((d) => d.especie === e.especie)) return e }
+  }
   // 2. aposto colado ao nome: "Kevin la banane", "Kevin the banana", "Kevin, a banana", "Kevin o abacaxi"
-  const ap = new RegExp(`(?<![\\p{L}\\p{N}])${escapa(nome)}\\s*,?\\s+(?:the|a|an|la|le|l'|el|o|um|uma|un|une|der|die|das)\\s+([\\p{L}-]+)`, 'giu')
-  for (const m of texto.matchAll(ap)) { const e = especieDaPalavra(m[1]); if (e) return e }
+  // a espécie é o núcleo do aposto: "Kevin, a banana seller" (o agente vem depois) é gente
+  const ap = new RegExp(`(?<![\\p{L}\\p{N}])${escapa(nome)}\\s*,?\\s+(?:the|a|an|la|le|l'|el|o|um|uma|un|une|der|die|das)\\s+([\\p{L}-]+)(?:\\s+([\\p{L}-]+))?`, 'giu')
+  for (const m of texto.matchAll(ap)) { const e = especieDaPalavra(m[1]); if (e && !(m[2] && AGENTE_RE.test(m[2]) && !NAO_AGENTE.has(m[2].toLowerCase()))) return e }
   // 3. papel sem nome próprio dito com "it/its" (inglês) e uma espécie na mesma frase ou na anterior: "the Allosaurus. Its agility … made it the top hunter"
-  if (!temNomeProprio(p)) {
-    const chaves = chavesDoPersonagem(p)
+  // só quando o papel é PREDICADO do "it" ("made it the top hunter", "it was the king of …") e o roteiro não tem pronome de gente em inglês
+  if (!temNomeProprio(p) && !/(?<![\p{L}])(?:he|she|him|her|his|hers|himself|herself)(?![\p{L}])/iu.test(texto)) {
+    const nucleo = chavesDoPersonagem(p)[0] ?? ''
+    const predicado = new RegExp(`(?<![\\p{L}])(?:made it|it (?:was|is|became|becomes|remains|remained)|it['’]s)\\s+(?:the|a|an)\\s+(?:[\\p{L}-]+\\s+){0,2}${escapa(nucleo)}(?![\\p{L}])`, 'iu')
     const fs = frases(texto)
     for (let i = 0; i < fs.length; i++) {
-      if (!chaves.some((c) => palavra(c).test(fs[i]))) continue
-      if (!/(?<![\p{L}])(?:it|its|itself)(?![\p{L}])/iu.test(fs[i]) || TERCEIRA_RE.test(fs[i].replace(/(?<![\p{L}])(?:o|ona|onu|onun|il|elle|sie|ihr|sein|seine)(?![\p{L}])/giu, ' '))) continue
+      if (!nucleo || !predicado.test(fs[i])) continue
       for (const f of [fs[i], fs[i - 1] ?? '']) for (const w of f.split(/[^\p{L}-]+/u)) { const e = especieDaPalavra(w); if (e) return e }
     }
   }
@@ -153,22 +171,33 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
   if (!planos.length || !a.elenco.length || a.textos.length !== planos.length) return { planos, relato }
   const textos = a.textos.map((t) => `${norm(t.fala)} ${norm(t.marcador)}`.trim())
   const primeiraNoFilme = textos.some((t) => citaPorPronome(t, PRIMEIRA_RE))
+  const segundaNoFilme = textos.some((t) => SEGUNDA_RE.test(t))
   const protagonista = a.elenco.find((p) => p.protagonista) ?? a.elenco[0]
   const humanos = a.elenco.filter((p) => (p.tipo ?? 'humano') === 'humano')
   const naoHumano = new Map<string, { especie: string; comida: boolean }>()
   for (const p of a.elenco) { const e = especieNaoHumana(a.roteiro, p); if (e) { naoHumano.set(p.nome, e); relato.nao_humanos.push({ nome: p.nome, especie: e.especie, comida: e.comida }) } }
-  // quem cada plano cita
-  const citados = new Map<string, boolean[]>()
-  for (const p of a.elenco) {
-    const chaves = chavesDoPersonagem(p)
-    const peloNome = textos.map((t) => chaves.some((c) => palavra(c).test(t)))
-    const eProtagonista = p === protagonista && (p.tipo ?? 'humano') === 'humano' && !naoHumano.has(p.nome)
-    const unicoHumano = humanos.length <= 1
-    citados.set(p.nome, textos.map((t, k) => peloNome[k]
-      || (eProtagonista && unicoHumano && citaPorPronome(t, TERCEIRA_RE))
-      || (eProtagonista && unicoHumano && PESSOA_SEM_NOME_RE.test(t))
-      || (eProtagonista && primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE))))
-  }
+  // quem cada plano cita: pelo nome; o pronome de 3ª pessoa vale para quem já foi citado pelo nome até ali (com o gênero, quando há), e para o
+  // protagonista antes de alguém ser citado; a pessoa sem nome, para o único protagonista humano; a 1ª e a 2ª pessoa, para o protagonista.
+  const peloNome = new Map(a.elenco.map((p) => { const ch = chavesDoPersonagem(p); return [p.nome, textos.map((t) => ch.some((c) => palavra(c).test(t)))] as const }))
+  const pronomeVale = (p: PersonagemDaFicha) => !naoHumano.has(p.nome) || naoHumano.get(p.nome)!.comida
+  const protCitavel = !!protagonista && pronomeVale(protagonista)
+  const unicoHumano = humanos.length <= 1 && (protagonista?.tipo ?? 'humano') === 'humano'
+  const citados = new Map<string, boolean[]>(a.elenco.map((p) => [p.nome, textos.map(() => false)]))
+  const jaCitados: PersonagemDaFicha[] = []
+  textos.forEach((t, k) => {
+    const marca = (p: PersonagemDaFicha) => { citados.get(p.nome)![k] = true }
+    for (const p of a.elenco) if (peloNome.get(p.nome)![k]) marca(p)
+    if (citaPorPronome(t, TERCEIRA_RE)) {
+      const masc = MASCULINO_RE.test(t), fem = FEMININO_RE.test(t)
+      const cabe = (p: PersonagemDaFicha) => pronomeVale(p) && (!p.genero || (masc && p.genero === 'man') || (fem && p.genero === 'woman') || (!masc && !fem))
+      const alvos = jaCitados.filter(cabe)
+      if (alvos.length) alvos.forEach(marca); else if (protCitavel && !jaCitados.length) marca(protagonista)
+    }
+    if (protCitavel && unicoHumano && PESSOA_SEM_NOME_RE.test(t)) marca(protagonista)
+    if (protCitavel && primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE)) marca(protagonista)
+    if (protCitavel && segundaNoFilme && SEGUNDA_RE.test(t)) marca(protagonista)
+    for (const p of a.elenco) if (peloNome.get(p.nome)![k] && !jaCitados.includes(p)) jaCitados.push(p)
+  })
   const semProtagonista = a.elenco.every((p) => p.origem === 'deterministica' && !temNomeProprio(p)) && [...citados.values()].every((c) => c.every((x) => !x))
   relato.sem_protagonista = semProtagonista
   const semFolha = (p: PersonagemDaFicha) => semProtagonista || (naoHumano.has(p.nome) && !naoHumano.get(p.nome)!.comida)
