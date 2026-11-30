@@ -5,7 +5,7 @@
 // ensaio (narrationRate) e para a voz assinada no claim (narration_voice.speed_factor, que o /api/compose aplica). Puro. Guardião: scripts/test-voz-que-cabe-3011.mjs.
 export type ModoVozQueCabe = 'off' | 'internal' | 'all'
 /** CEO 30/11: 'internal' = só a conta exata do ensaio, com o pedido explícito (dry_run ou direcao_3011); 'all' só com o sim da CEO depois do dono ouvir. */
-export const VOZ_QUE_CABE_3011: ModoVozQueCabe = 'internal'
+export const VOZ_QUE_CABE_3011: ModoVozQueCabe = 'all' // KINEO-VIRAR-PACOTE2-3011 [dono 30/11: "Videos ficaram perfeitos / Geraram cada imagem que a pessoa pediu"]: todo cliente; a casa exata só com o pedido explícito (na rota)
 export const vozQueCabeLigada = (modo: ModoVozQueCabe, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 export const PISO_DA_VOZ_3011 = 0.85
 export const COBERTURA_3011 = 0.95

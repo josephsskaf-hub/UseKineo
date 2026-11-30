@@ -7,6 +7,16 @@
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
+// KINEO-VIRAR-PACOTE2-3011 [dono 30/11 "Videos ficaram perfeitos"] — a porta da rota avaliada nos casos: 'all' = cliente entra, casa só com o pedido;
+// 'internal' = só a casa com o pedido; 'off' = ninguém. A expressão sai da própria linha da rota e roda com contas e pedidos de mentira.
+function portaDaRota(rota, re) {
+  const m = re.exec(rota)
+  if (!m) return null
+  const expr = m[1].replace(/ as \{[^}]*\}/g, '')
+  return (casa, pedido) => new Function('isDryRunAccount', 'user', 'direcaoPedida3011', 'body', `return (${expr})`)(() => casa, { email: 'x' }, pedido, { direcao_3011: pedido, dry_run: false })
+}
+const CASOS_DA_PORTA = [['all', false, false, true], ['all', false, true, true], ['all', true, false, false], ['all', true, true, true], ['internal', false, false, false], ['internal', false, true, false], ['internal', true, false, false], ['internal', true, true, true], ['off', false, true, false], ['off', true, true, false]]
+
 const MOD = 'lib/vozQueCabe3011.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = (s) => s.replace(/\r\n/g, '\n')
 const carrega = (troca) => { const ld = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (troca && rel === MOD ? troca(lf(text)) : text) }); return { V: ld('@/' + MOD), C: ld('@/lib/vozDoFilmeCurto.ts') } }
@@ -30,9 +40,11 @@ function checagens({ V, C }, rota) {
   ok(compose && typeof compose.speed === 'number' && compose.speed < 1 && compose.speed >= 0.7, `V3 o compose não recebe a velocidade mais lenta: ${JSON.stringify(compose)}`)
   ok(C.vozAssinadaDoClaim({ narration_voice: C.campoDaVozAssinada({ ...VOZ, vertical: 'history' }) }).speed === undefined, 'V3 a voz sem mudança deveria seguir sem velocidade no compose (hoje)')
   // V4
-  ok(/const vozCurta = vozCurtaBase3011 && vozQueCabeLigada\(VOZ_QUE_CABE_3011, isDryRunAccount\(user\.email\)\) && \(body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true\)/u.test(rota), 'V4 a rota não liga pelo interruptor + conta + pedido explícito')
+  { const porta = portaDaRota(rota, /const vozCurta = vozCurtaBase3011 && vozQueCabeLigada\(VOZ_QUE_CABE_3011, isDryRunAccount\(user\.email\)\) && (\(!isDryRunAccount\(user\.email\) \|\| body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true\)) \/\//u)
+    ok(!!porta, 'V4 a porta da rota mudou de forma')
+    if (porta) for (const [modo, casa, pedido, esperado] of CASOS_DA_PORTA) ok((V.vozQueCabeLigada(modo, casa) && porta(casa, pedido)) === esperado, `V4 porta: modo ${modo}, casa ${casa}, pedido ${pedido} → esperado ${esperado}`) }
   ok(rota.indexOf('const vozCurta = vozCurtaBase3011') < rota.indexOf('const narrationRate = speechRateFor('), 'V4 a régua do ensaio precisa vir depois da voz nova')
-  ok(V.VOZ_QUE_CABE_3011 === 'internal' && !V.vozQueCabeLigada('internal', false) && !V.vozQueCabeLigada('off', true), 'V4 interruptor')
+  ok(V.VOZ_QUE_CABE_3011 === 'all' && !V.vozQueCabeLigada('internal', false) && !V.vozQueCabeLigada('off', true), 'V4 interruptor')
   return f
 }
 const rota = fs.readFileSync(ROTA, 'utf8')
@@ -50,7 +62,7 @@ for (const [nome, troca] of MUT) {
   if (troca(src) === src) { console.error('MUTANTE NÃO APLICOU: ' + nome); vivos++; continue }
   if (!checagens(carrega(troca), rota).length) { console.error('MUTANTE VIVO: ' + nome); vivos++ } else console.log('morto · ' + nome)
 }
-{ const m = rota.replace(" && (body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true)\n      ? vozQueCabe(", "\n      ? vozQueCabe(").replace(" && (body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true)\r\n      ? vozQueCabe(", "\r\n      ? vozQueCabe(")
+{ const m = rota.replace('(!isDryRunAccount(user.email) || body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true) // KINEO-VIRAR-PACOTE2-3011', '(true) // KINEO-VIRAR-PACOTE2-3011')
   if (m === rota || !checagens(carrega(null), m).length) { console.error('MUTANTE VIVO: rota sem o pedido explícito'); vivos++ } else console.log('morto · rota sem o pedido explícito') }
 if (vivos) { console.error(`FAIL · ${vivos} mutante(s) vivo(s)`); process.exit(1) }
 console.log(`PASS · ${MUT.length + 1} mutantes mortos`)

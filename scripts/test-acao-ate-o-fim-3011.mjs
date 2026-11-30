@@ -10,6 +10,16 @@ import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
+// KINEO-VIRAR-PACOTE2-3011 [dono 30/11 "Videos ficaram perfeitos"] — a porta da rota avaliada nos casos: 'all' = cliente entra, casa só com o pedido;
+// 'internal' = só a casa com o pedido; 'off' = ninguém. A expressão sai da própria linha da rota e roda com contas e pedidos de mentira.
+function portaDaRota(rota, re) {
+  const m = re.exec(rota)
+  if (!m) return null
+  const expr = m[1].replace(/ as \{[^}]*\}/g, '')
+  return (casa, pedido) => new Function('isDryRunAccount', 'user', 'direcaoPedida3011', 'body', `return (${expr})`)(() => casa, { email: 'x' }, pedido, { direcao_3011: pedido, dry_run: false })
+}
+const CASOS_DA_PORTA = [['all', false, false, true], ['all', false, true, true], ['all', true, false, false], ['all', true, true, true], ['internal', false, false, false], ['internal', false, true, false], ['internal', true, false, false], ['internal', true, true, true], ['off', false, true, false], ['off', true, true, false]]
+
 const MOD = 'lib/acaoAteOFim3011.ts', K4 = 'lib/kling4Trial.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = (s) => s.replace(/\r\n/g, '\n')
 const BASE_K4 = lf(execFileSync('git', ['show', `origin/main:${K4}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
@@ -46,10 +56,12 @@ function checagens({ A, K }, rota) {
     const r3 = A.comAcaoAteOFim([PLANOS[0], comeco], [6, 9])[1]
     ok(r3.startsWith('Photoreal film, no readable text anywhere. A long tracking shot') && r3.endsWith(A.FRASE_ACAO_ATE_O_FIM) && !/s{2}/u.test(r3) && !/s{2}/u.test(r[3]), `A5 a frase entrou no lugar errado: ${r3}`) }
   // A3
-  ok(/const acaoAteOFim3011 = acaoAteOFimLigada\(ACAO_ATE_O_FIM_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011/u.test(rota), 'A3 a rota não liga pelo interruptor + conta + pedido explícito')
+  { const porta = portaDaRota(rota, /const acaoAteOFim3011 = acaoAteOFimLigada\(ACAO_ATE_O_FIM_3011, isDryRunAccount\(user\.email\)\) && (\(!isDryRunAccount\(user\.email\) \|\| direcaoPedida3011\)) \/\//u)
+    ok(!!porta, 'A3 a porta da rota mudou de forma')
+    if (porta) for (const [modo, casa, pedido, esperado] of CASOS_DA_PORTA) ok((A.acaoAteOFimLigada(modo, casa) && porta(casa, pedido)) === esperado, `A3 porta: modo ${modo}, casa ${casa}, pedido ${pedido} → esperado ${esperado}`) }
   ok(/if \(typeof acaoAteOFim3011 !== 'undefined' && acaoAteOFim3011\) r\.prompts = planosComAcaoAteOFim\(r\.prompts, r\.timing\)/u.test(rota), 'A3 o envio (kling4PorSecao) não leva a frase')
   ok(/buildKling4TrialInput\(acaoAteOFim3011 \? planosComAcaoAteOFim\(motor1411\.kling4!, t3011\) : motor1411\.kling4!, \[\], t3011\)/u.test(rota), 'A3 o ensaio do dry-run não leva a frase')
-  ok(A.ACAO_ATE_O_FIM_3011 === 'internal' && !A.acaoAteOFimLigada('internal', false) && !A.acaoAteOFimLigada('off', true), 'A3 interruptor')
+  ok(A.ACAO_ATE_O_FIM_3011 === 'all' && !A.acaoAteOFimLigada('internal', false) && !A.acaoAteOFimLigada('off', true), 'A3 interruptor (all desde KINEO-VIRAR-PACOTE2-3011)')
   return f
 }
 const rota = fs.readFileSync(ROTA, 'utf8')

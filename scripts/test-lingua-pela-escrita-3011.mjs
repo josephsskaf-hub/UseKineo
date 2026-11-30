@@ -9,6 +9,16 @@
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
+// KINEO-VIRAR-PACOTE2-3011 [dono 30/11 "Videos ficaram perfeitos"] — a porta da rota avaliada nos casos: 'all' = cliente entra, casa só com o pedido;
+// 'internal' = só a casa com o pedido; 'off' = ninguém. A expressão sai da própria linha da rota e roda com contas e pedidos de mentira.
+function portaDaRota(rota, re) {
+  const m = re.exec(rota)
+  if (!m) return null
+  const expr = m[1].replace(/ as \{[^}]*\}/g, '')
+  return (casa, pedido) => new Function('isDryRunAccount', 'user', 'direcaoPedida3011', 'body', `return (${expr})`)(() => casa, { email: 'x' }, pedido, { direcao_3011: pedido, dry_run: false })
+}
+const CASOS_DA_PORTA = [['all', false, false, true], ['all', false, true, true], ['all', true, false, false], ['all', true, true, true], ['internal', false, false, false], ['internal', false, true, false], ['internal', true, false, false], ['internal', true, true, true], ['off', false, true, false], ['off', true, true, false]]
+
 const MOD = 'lib/linguaPelaEscrita3011.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const carrega = (troca) => createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (troca && rel === MOD ? troca(text) : text) })
 const FILME01 = "[HOOK: Pexels: compass spinning] Pusulan sana yalan söylüyor — kuzey başka yeri gösteriyor. [MICRO REWARD 1: Pexels: old book on table] 1965'te Amerika'da Chan Thomas'ın kitabı yayımlandı. [MICRO REWARD 2: Pexels: cia archive room] Yıllar sonra bu kitap CIA arşivinde bulundu. [PAYOFF: Pexels: northern lights sky] Ve şimdi... manyetik kutuplar gerçekten hareket ediyor. Kuzey kutbu Sibirya'ya kayıyor."
@@ -50,9 +60,11 @@ function checagens({ L, T }, rota) {
     'Erdoğan, Erdoğan, Erdoğan: Ankara 2024.', // texto que o detector não decide: só as palavras distintas seguram
   ]) ok(L.linguaDaNarracao('en', t, true).language === 'en', `L5 inglês com nome estrangeiro virou ${L.linguaDaNarracao('en', t, true).language}: ${t.slice(0, 40)}`)
   // L4
-  ok(/const linguaPelaEscrita3011 = linguaPelaEscritaLigada\(LINGUA_PELA_ESCRITA_3011, isDryRunAccount\(user\.email\)\) && \(body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true\)/u.test(rota), 'L4 a rota não liga pelo interruptor + conta + pedido explícito')
+  { const porta = portaDaRota(rota, /const linguaPelaEscrita3011 = linguaPelaEscritaLigada\(LINGUA_PELA_ESCRITA_3011, isDryRunAccount\(user\.email\)\) && (\(!isDryRunAccount\(user\.email\) \|\| body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true\)) \/\//u)
+    ok(!!porta, 'L4 a porta da rota mudou de forma')
+    if (porta) for (const [modo, casa, pedido, esperado] of CASOS_DA_PORTA) ok((L.linguaPelaEscritaLigada(modo, casa) && porta(casa, pedido)) === esperado, `L4 porta: modo ${modo}, casa ${casa}, pedido ${pedido} → esperado ${esperado}`) }
   ok(/const narrationLanguage = linguaDaNarracao\(body\.language, prompt, linguaPelaEscrita3011\)/u.test(rota), 'L4 a rota não usa linguaDaNarracao')
-  ok(L.LINGUA_PELA_ESCRITA_3011 === 'internal' && L.linguaPelaEscritaLigada('internal', true) && !L.linguaPelaEscritaLigada('internal', false) && !L.linguaPelaEscritaLigada('off', true), 'L4 interruptor')
+  ok(L.LINGUA_PELA_ESCRITA_3011 === 'all' && L.linguaPelaEscritaLigada('internal', true) && !L.linguaPelaEscritaLigada('internal', false) && !L.linguaPelaEscritaLigada('off', true), 'L4 interruptor')
   return f
 }
 const rota = fs.readFileSync(ROTA, 'utf8')
@@ -75,7 +87,7 @@ for (const [nome, troca] of MUT) {
   if (troca(src) === src) { console.error('MUTANTE NÃO APLICOU: ' + nome); vivos++; continue }
   if (!checagens(um((t) => troca(t.replace(/\r\n/g, '\n'))), rota).length) { console.error('MUTANTE VIVO: ' + nome); vivos++ } else console.log('morto · ' + nome)
 }
-{ const m = rota.replace(' && (body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true) // KINEO-LINGUA-PELA-ESCRITA-3011', ' // KINEO-LINGUA-PELA-ESCRITA-3011')
+{ const m = rota.replace('(!isDryRunAccount(user.email) || body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true) // KINEO-LINGUA-PELA-ESCRITA-3011', '(true) // KINEO-LINGUA-PELA-ESCRITA-3011')
   if (m === rota || !checagens(um(null), m).length) { console.error('MUTANTE VIVO: rota sem o pedido explícito'); vivos++ } else console.log('morto · rota sem o pedido explícito') }
 if (vivos) { console.error(`FAIL · ${vivos} mutante(s) vivo(s)`); process.exit(1) }
 console.log(`PASS · ${MUT.length + 1} mutantes mortos`)

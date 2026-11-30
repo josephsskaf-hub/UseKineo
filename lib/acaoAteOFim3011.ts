@@ -7,7 +7,7 @@
 // sendo do montador (cabeNoTetoDoPlano / cabeComProtecao2611). Guardião: scripts/test-acao-ate-o-fim-3011.mjs.
 export type ModoAcaoAteOFim = 'off' | 'internal' | 'all'
 /** CEO 30/11: 'internal' = só a conta exata do ensaio, com o pedido explícito (dry_run ou direcao_3011). */
-export const ACAO_ATE_O_FIM_3011: ModoAcaoAteOFim = 'internal'
+export const ACAO_ATE_O_FIM_3011: ModoAcaoAteOFim = 'all' // KINEO-VIRAR-PACOTE2-3011 [dono 30/11: "Videos ficaram perfeitos / Geraram cada imagem que a pessoa pediu"]: todo cliente; a casa exata só com o pedido explícito (na rota)
 export const acaoAteOFimLigada = (modo: ModoAcaoAteOFim, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 export const PLANO_LONGO_3011 = 5
 export const FRASE_ACAO_ATE_O_FIM = 'The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame.'

@@ -16,7 +16,7 @@ import { dominantScript, previaNarrationLanguage } from '@/lib/scenePreviewLangu
 
 export type ModoLinguaPelaEscrita = 'off' | 'internal' | 'all'
 /** CEO 30/11: 'internal' = só a conta exata do ensaio, com o pedido explícito (dry_run ou direcao_3011); 'all' só com revisor, prova e o sim da CEO. */
-export const LINGUA_PELA_ESCRITA_3011: ModoLinguaPelaEscrita = 'internal'
+export const LINGUA_PELA_ESCRITA_3011: ModoLinguaPelaEscrita = 'all' // KINEO-VIRAR-PACOTE2-3011 [dono 30/11: "Videos ficaram perfeitos / Geraram cada imagem que a pessoa pediu"]: todo cliente; a casa exata só com o pedido explícito (na rota)
 export const linguaPelaEscritaLigada = (modo: ModoLinguaPelaEscrita, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 export const LINGUA_PELA_ESCRITA_VERSAO = 'lingua_pela_escrita_3011_v1'
 
