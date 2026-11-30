@@ -103,7 +103,7 @@ const originals = Object.fromEntries([CLIENT, CARD, INCLUDES].map(file => [file,
 // for plan markup and check that the preview skin still stays off that route.
 // KINEO-PRICING-CONFIANCA-3011 [CEO 30/11] — dois deltas de propósito no cartão: a linha "or N films of 15 s" entrou e a tabela "by engine"
 // saiu (foi para o acordeão único abaixo dos planos). Só esses dois trechos saem da comparação; o resto da grade segue byte a byte.
-const semDeltaConfianca = html => html.replace(/<p class="pv-films-or" data-kineo="plano-filmes-15">[\s\S]*?<\/p>/g, '').replace(/<details class="pv-more">[\s\S]*?<\/details>/g, '')
+const semDeltaConfianca = html => html.replace(/<p class="pv-films-or" data-kineo="plano-filmes-15">[\s\S]*?<\/p>/g, '').replace(/<p class="pv-caption" data-kineo="plano-nota">[\s\S]*?<\/p>/g, '').replace(/<details class="pv-more">[\s\S]*?<\/details>/g, '') // a nota da conta saiu da tabela e ficou visível no cartão
 const planGrid = html => { const g = html.match(/<section class="pv-stage"[^>]*>[\s\S]*?<\/section>/)?.[0]; return g && semDeltaConfianca(g) }
 for (const billing of ['monthly', 'annual']) for (const brl of [false, true]) {
   const actual = world({}, brl).render(false, billing)

@@ -323,6 +323,8 @@ export function PlanValueCard(props: PlanValueCardProps) {
             </li>
           ) : null}
         </ul>
+        {/* KINEO-PRICING-CONFIANCA-3011 — a nota da conta saiu junto com a tabela "by engine": fica visível no cartão (as contas são alternativas). */}
+        <p className="pv-caption" data-kineo="plano-nota">{capacityNote}</p>
       </div>
 
       <div className="pv-buy">
