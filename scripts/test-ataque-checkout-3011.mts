@@ -1,0 +1,245 @@
+// KINEO-ATAQUE-CHECKOUT-3011 — guardião (dono 30/11: "Sim pode ser tudo junto").
+// O QUE ELE PROVA (executando os componentes reais com um motor de hooks mínimo, fetch e localStorage simulados):
+//   P. a pergunta "O que faltou?": 4 motivos em inglês e português; grava checkout_exit_reason { reason, tier, billing, surface, origin }
+//      uma vez por sessão de checkout; "Outro motivo" abre a caixa e a frase sai limpa (sem e-mail, link nem telefone; ≤ 140);
+//      fecha com um clique (×) e grava o fechamento; nunca é modal (sem fundo escuro, sem foco preso).
+//   R. na volta ao site: só com cookie de sessão, numa tela de retorno, e quando /api/stripe/checkout/resume diz "aberto e não pago".
+//   C. o convite do filme grátis: só com a prova do servidor (filme grátis disponível e nenhum filme entregue); leva ao editor do Film
+//      com a última ideia e a campanha; eventos de visto (1 vez) e de clique.
+//   T. as telas: /pricing mostra o convite sem esconder nada; /checkout/cancelled tem a pergunta nos dois modos e não tem mais os
+//      chips antigos; o layout monta a pergunta de retorno; nenhum preço escrito à mão nos componentes novos.
+//   M. mutantes: cada regra acima fica vermelha quando a quebramos de propósito.
+import fs from 'node:fs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import * as L from '../lib/growth/checkoutSaida3011'
+import { filmeGratisNaCaixa } from '../lib/growth/filmeGratisNaCaixa'
+
+const requireCjs = createRequire(import.meta.url)
+const realReact = requireCjs('react')
+const { renderToStaticMarkup } = requireCjs('react-dom/server')
+const { loader } = requireCjs('../docs/recreate-0911/test-recreate.cjs')
+const raiz = path.resolve(import.meta.dirname, '..')
+const ler = (f: string) => fs.readFileSync(path.join(raiz, f), 'utf8').replace(/\r\n/g, '\n')
+const PERGUNTA = 'components/checkout/PerguntaSaidaCheckout.tsx'
+const CONVITE = 'components/checkout/ConviteFilmeGratisAntes.tsx'
+
+let verdes = 0
+const erros: string[] = []
+const ok = (c: unknown, m: string) => { if (c) verdes++; else erros.push(m) }
+
+// ── motor de hooks mínimo: estado por índice, efeitos com dependências, re-render depois das promessas ──
+function motor() {
+  let estados: unknown[] = []; let deps: (unknown[] | undefined)[] = []; let refs: { current: unknown }[] = []
+  let i = 0, e = 0, r = 0; let sujo = false; const pendentes: (() => void | (() => void))[] = []
+  const React = {
+    ...realReact,
+    useState(inicial: unknown) {
+      const k = i++
+      if (!(k in estados)) estados[k] = typeof inicial === 'function' ? (inicial as () => unknown)() : inicial
+      return [estados[k], (v: unknown) => { const novo = typeof v === 'function' ? (v as (x: unknown) => unknown)(estados[k]) : v; if (novo !== estados[k]) { estados[k] = novo; sujo = true } }]
+    },
+    useRef(inicial: unknown) { const k = r++; if (!(k in refs)) refs[k] = { current: inicial }; return refs[k] },
+    useEffect(fn: () => void | (() => void), d?: unknown[]) {
+      const k = e++
+      const mudou = !d || !deps[k] || d.some((x, j) => !Object.is(x, (deps[k] as unknown[])[j]))
+      if (mudou) { deps[k] = d; pendentes.push(fn) }
+    },
+  }
+  return {
+    React,
+    async render(fn: () => unknown, vezes = 6) {
+      let arvore: unknown = null
+      for (let n = 0; n < vezes; n++) {
+        i = 0; e = 0; r = 0; sujo = false
+        arvore = fn()
+        while (pendentes.length) pendentes.shift()!()
+        for (let t = 0; t < 5; t++) await new Promise((ok) => setTimeout(ok, 0))
+        if (!sujo) break
+      }
+      return arvore
+    },
+  }
+}
+type No = { type?: unknown; props?: Record<string, unknown> & { children?: unknown } }
+const nos = (x: unknown): No[] => Array.isArray(x) ? x.flatMap(nos) : x && typeof x === 'object' && 'props' in (x as No) ? [x as No, ...nos((x as No).props?.children)] : []
+const html = (x: unknown) => (x ? renderToStaticMarkup(x) : '')
+
+type Cenario = { lingua?: string; pathname?: string; cookie?: string; respostas?: Record<string, unknown>; armazenado?: Record<string, string>; fontes?: Record<string, string> }
+function montaGlobais(c: Cenario) {
+  const eventos: { nome: string; meta: Record<string, unknown> }[] = []
+  const pedidos: string[] = []
+  const armazenamento = new Map(Object.entries(c.armazenado ?? {}))
+  const g = globalThis as Record<string, unknown>
+  g.document = { cookie: c.cookie ?? '' }
+  g.localStorage = { getItem: (k: string) => armazenamento.get(k) ?? null, setItem: (k: string, v: string) => { armazenamento.set(k, String(v)) }, removeItem: (k: string) => { armazenamento.delete(k) } }
+  g.fetch = async (url: string) => {
+    pedidos.push(url)
+    const chave = Object.keys(c.respostas ?? {}).find((k) => url.startsWith(k))
+    if (!chave) return { ok: false, json: async () => null }
+    return { ok: true, json: async () => (c.respostas as Record<string, unknown>)[chave] }
+  }
+  return { eventos, pedidos, armazenamento }
+}
+function carrega(arquivo: string, m: ReturnType<typeof motor>, c: Cenario, eventos: { nome: string; meta: Record<string, unknown> }[]) {
+  const Convite = (p: { superficie: string }) => realReact.createElement('aside', { 'data-convite-stub': p.superficie })
+  const stubs = {
+    react: m.React,
+    'next/navigation': { usePathname: () => c.pathname ?? '/pricing' },
+    'next/link': { __esModule: true, default: (p: Record<string, unknown>) => realReact.createElement('a', p, p.children as never) },
+    '@/lib/analytics': { trackEvent: async (nome: string, meta: Record<string, unknown>) => { eventos.push({ nome, meta }); return true } },
+    '@/components/InterfaceLanguage': { useInterfaceLanguage: () => c.lingua ?? 'en' },
+    '@/components/checkout/ConviteFilmeGratisAntes': { __esModule: true, default: Convite },
+  }
+  return loader(stubs, c.fontes ?? {})(arquivo.replace(/\.tsx$/, '')).default
+}
+
+const ELEGIVEL = { entitlementsResolved: true, hasPaid: false, isStarter: false, isCreator: false, isStudio: false, credits: 40, filmsDelivered: 0,
+  trial: { phase: 'active', creditsGranted: 40, msLeft: 3_600_000, creditsUsedForDisplay: 0 } }
+const COOKIE = 'sb-abc-auth-token=x'
+const RESUME = { available: true, resumeUrl: 'https://checkout.stripe.com/c/pay/cs_test_abc#x', tier: 'basic', billing: 'monthly' }
+
+async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
+  const antes = erros.length
+  const lib = fontes['lib/growth/checkoutSaida3011.ts'] ? null : L
+  // P/R — a pergunta
+  {
+    const m = motor(); const c: Cenario = { lingua: 'pt-BR', fontes }
+    const { eventos } = montaGlobais(c)
+    let chamado: string | null = null
+    const P = carrega(PERGUNTA, m, c, eventos)
+    let arvore = await m.render(() => P({ origem: 'volta', tier: 'basic', billing: 'monthly', onMotivo: (x: string) => { chamado = x } }))
+    const h = html(arvore)
+    ok(/O que faltou\?/.test(h) && ['Preço', 'Quero testar antes', 'Só estava olhando', 'Outro motivo'].every((t) => h.includes(t)), 'P: pergunta e 4 motivos em português na tela de volta')
+    ok(!/position:fixed|inset:0|aria-modal/.test(h.replace(/\s/g, '')), 'P: na tela de volta é um bloco da página, nunca modal')
+    ok(eventos.filter((x) => x.nome === 'checkout_exit_question_shown').length === 1, 'P: evento de pergunta vista uma vez')
+    const preco = nos(arvore).find((n) => n.props?.['data-checkout-exit-reason'] === 'preco')
+    ;(preco?.props?.onClick as () => void)?.()
+    arvore = await m.render(() => P({ origem: 'volta', tier: 'basic', billing: 'monthly', onMotivo: (x: string) => { chamado = x } }))
+    const motivo = eventos.find((x) => x.nome === 'checkout_exit_reason')
+    ok(motivo?.meta.reason === 'preco' && motivo?.meta.tier === 'basic' && motivo?.meta.billing === 'monthly' && motivo?.meta.origin === 'volta' && motivo?.meta.surface === 'checkout_cancelled', 'P: checkout_exit_reason com motivo, plano, ciclo, tela e origem')
+    ok(chamado === 'preco', 'P: a tela de volta recebe o motivo (abre a resposta de preço de antes)')
+    ok(/Obrigado/.test(html(arvore)), 'P: depois do clique, agradece (um clique só)')
+    // uma vez por sessão de checkout: montar de novo com o mesmo armazenamento não pergunta
+    const m2 = motor()
+    const P2 = carrega(PERGUNTA, m2, c, eventos)
+    ok(!html(await m2.render(() => P2({ origem: 'volta', tier: 'basic', billing: 'monthly' }))), 'P: uma vez por sessão de checkout')
+  }
+  {
+    const m = motor(); const c: Cenario = { lingua: 'en', fontes }
+    const { eventos } = montaGlobais(c)
+    const P = carrega(PERGUNTA, m, c, eventos)
+    let arvore = await m.render(() => P({ origem: 'volta', tier: 'starter', billing: 'annual' }))
+    ok(/What was missing\?/.test(html(arvore)) && html(arvore).includes('I want to try it first'), 'P: inglês fora do português')
+    ;(nos(arvore).find((n) => n.props?.['data-checkout-exit-reason'] === 'outro')?.props?.onClick as () => void)?.()
+    arvore = await m.render(() => P({ origem: 'volta', tier: 'starter', billing: 'annual' }))
+    const input = nos(arvore).find((n) => n.props?.['data-checkout-exit-text'] !== undefined)
+    ok(Boolean(input) && input?.props?.maxLength === 140, 'P: "Outro motivo" abre a caixa curta (≤ 140)')
+    ;(input?.props?.onChange as (e: unknown) => void)?.({ target: { value: 'too pricey, mail me at joe@example.com or +1 415 555 0100 http://x.y' } })
+    arvore = await m.render(() => P({ origem: 'volta', tier: 'starter', billing: 'annual' }))
+    const form = nos(arvore).find((n) => n.type === 'form')
+    ;(form?.props?.onSubmit as (e: unknown) => void)?.({ preventDefault() {} })
+    await m.render(() => P({ origem: 'volta', tier: 'starter', billing: 'annual' }))
+    const ev = eventos.find((x) => x.nome === 'checkout_exit_reason')
+    const texto = String(ev?.meta.text ?? '')
+    ok(ev?.meta.reason === 'outro' && texto.includes('too pricey') && !/@|555|http/.test(texto), `P: a frase sai limpa (${texto})`)
+  }
+  {
+    const m = motor(); const c: Cenario = { fontes }
+    const { eventos } = montaGlobais(c)
+    const P = carrega(PERGUNTA, m, c, eventos)
+    const arvore = await m.render(() => P({ origem: 'volta', tier: 'basic', billing: 'monthly' }))
+    ;(nos(arvore).find((n) => n.props?.['data-checkout-exit-close'] !== undefined)?.props?.onClick as () => void)?.()
+    ok(!html(await m.render(() => P({ origem: 'volta', tier: 'basic', billing: 'monthly' }))) && eventos.some((x) => x.nome === 'checkout_exit_question_closed' && x.meta.answered === false), 'P: fecha com um clique e grava o fechamento')
+  }
+  {
+    const m = motor(); const c: Cenario = { fontes }
+    const { eventos } = montaGlobais(c)
+    const P = carrega(PERGUNTA, m, c, eventos)
+    let arvore = await m.render(() => P({ origem: 'volta', tier: 'basic', billing: 'monthly' }))
+    ;(nos(arvore).find((n) => n.props?.['data-checkout-exit-reason'] === 'testar_antes')?.props?.onClick as () => void)?.()
+    arvore = await m.render(() => P({ origem: 'volta', tier: 'basic', billing: 'monthly' }))
+    ok(html(arvore).includes('data-convite-stub'), 'P: "Quero testar antes" mostra o convite do filme grátis')
+  }
+  for (const [nome, c, deve] of [
+    ['R: volta ao /pricing com checkout aberto e não pago', { pathname: '/pricing', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, true],
+    ['R: volta ao Studio (/studio/create) com checkout aberto', { pathname: '/studio/create', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, true],
+    ['R: sem checkout aberto, nada', { pathname: '/pricing', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': { available: false } } }, false],
+    ['R: na tela de sucesso, nada', { pathname: '/checkout/success', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
+    ['R: fora das telas de retorno (home), nada', { pathname: '/', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
+    ['R: visitante sem cookie, nada', { pathname: '/pricing', cookie: '', respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
+  ] as const) {
+    const m = motor(); const cc: Cenario = { ...c, fontes }
+    const { eventos, pedidos } = montaGlobais(cc)
+    const P = carrega(PERGUNTA, m, cc, eventos)
+    const h = html(await m.render(() => P({ origem: 'retorno' })))
+    const s = h.replace(/\s/g, '')
+    ok(Boolean(h) === deve && (deve ? /position:fixed/.test(s) && /width:min\(360px/.test(s) && !/inset:0|aria-modal/.test(s) : true), nome + (deve ? ' (cartão pequeno no canto, nunca modal)' : ''))
+    if (!cc.cookie) ok(pedidos.length === 0, 'R: visitante nem pergunta à API (sem 401)')
+  }
+  // C — o convite
+  {
+    const casos: [string, Cenario, boolean, string | null][] = [
+      ['C: conta com o grátis e um vídeo com ideia → convite com a ideia', { cookie: COOKIE, respostas: { '/api/credits': ELEGIVEL, '/api/videos': { videos: [{ title: 'The lighthouse keeper' }] } } }, true, 'The lighthouse keeper'],
+      ['C: conta com o grátis sem vídeo → convite sem ideia', { cookie: COOKIE, respostas: { '/api/credits': ELEGIVEL, '/api/videos': { videos: [] } } }, true, null],
+      ['C: já tem filme entregue → nada', { cookie: COOKIE, respostas: { '/api/credits': { ...ELEGIVEL, filmsDelivered: 1 } } }, false, null],
+      ['C: já pagou → nada', { cookie: COOKIE, respostas: { '/api/credits': { ...ELEGIVEL, hasPaid: true } } }, false, null],
+      ['C: visitante → nada', { cookie: '', respostas: { '/api/credits': ELEGIVEL } }, false, null],
+    ]
+    for (const [nome, c, deve, ideia] of casos) {
+      const m = motor(); const cc = { ...c, lingua: 'pt', fontes }
+      const { eventos } = montaGlobais(cc)
+      const C = carrega(CONVITE, m, cc, eventos)
+      const arvore = await m.render(() => C({ superficie: 'pricing' }))
+      const link = nos(arvore).find((n) => n.props?.['data-checkout-free-film-invite-cta'] === 'pricing')
+      const href = String(link?.props?.href ?? '')
+      ok(Boolean(link) === deve, nome)
+      if (deve) {
+        const u = new URL(href, 'https://kineo.test')
+        ok(u.pathname === '/create/film' && u.searchParams.get('intent_campaign') === 'checkout_gratis_antes' && u.searchParams.get('ideia') === ideia, `${nome}: destino ${href}`)
+        ok(html(arvore).includes('Faça seu filme grátis antes de decidir'), `${nome}: título em português`)
+        ok(eventos.filter((x) => x.nome === 'checkout_free_film_invite_shown').length === 1, `${nome}: visto uma vez`)
+        ;(link?.props?.onClick as () => void)?.()
+        ok(eventos.some((x) => x.nome === 'checkout_free_film_invite_clicked' && x.meta.surface === 'pricing'), `${nome}: clique gravado`)
+      }
+    }
+  }
+  // T — as telas
+  const fonte = (f: string) => fontes[f] ?? ler(f)
+  const pricing = fonte('app/pricing/PricingClient.tsx'), cancel = fonte('app/checkout/cancelled/page.tsx'), layout = fonte('app/layout.tsx')
+  ok(/data-testid="pricing-individual-panel">\{\/\* KINEO-PLANOS-ABAS-0411 \*\/\}\n\s*<ConviteFilmeGratisAntes superficie="pricing" \/>/.test(pricing), 'T: /pricing mostra o convite logo acima dos planos')
+  ok(!/ConviteFilmeGratisAntes[^\n]*(hidden|display: 'none')/.test(pricing), 'T: o convite não esconde os planos')
+  ok(/<PerguntaSaidaCheckout origem="volta" tier=\{tier\} billing=\{billing\} onMotivo=/.test(cancel) && /cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout origem="volta"/.test(cancel), 'T: tela de volta com a pergunta nos dois modos (compra e filme incluído)')
+  ok(!/data-checkout-cancel-reason=/.test(cancel), 'T: os chips antigos (0 respostas) saíram')
+  ok(/<CheckoutResumeBanner \/><PerguntaSaidaCheckout origem="retorno" \/>/.test(layout), 'T: o layout monta a pergunta de retorno')
+  for (const f of [PERGUNTA, CONVITE, 'lib/growth/checkoutSaida3011.ts']) ok(!/\$\s?\d|R\$|US\$|\/mo\b|per month/.test(fonte(f).replace(/^\s*\/\/.*$/gm, '')), `T: nenhum preço escrito em ${f}`)
+  // puros
+  if (lib) {
+    ok(lib.limpaTextoLivre('a\u0000b  c'.repeat(80)).length <= 140, 'puro: texto ≤ 140')
+    ok(lib.chaveDaSessaoDeCheckout({ resumeUrl: 'https://x/cs_1' }) !== lib.chaveDaSessaoDeCheckout({ resumeUrl: 'https://x/cs_2' }), 'puro: uma chave por sessão')
+    ok(lib.deveConvidarAoFilmeGratis(ELEGIVEL, filmeGratisNaCaixa) && !lib.deveConvidarAoFilmeGratis({ ...ELEGIVEL, filmsDelivered: 2 }, filmeGratisNaCaixa), 'puro: régua do convite')
+    ok(lib.linguaDaSaida('pt-BR') === 'pt' && lib.linguaDaSaida('es') === 'en', 'puro: língua')
+  }
+  return erros.slice(antes)
+}
+
+const base = await regras()
+if (base.length) { console.error('VERMELHO:\n' + base.join('\n')); process.exit(1) }
+const muda = (f: string, de: string, para: string) => { const s = ler(f); if (!s.includes(de)) throw new Error(`âncora sumiu em ${f}: ${de.slice(0, 60)}`); return { [f]: s.replace(de, para) } }
+const mutantes: [string, Record<string, string>][] = [
+  ['pergunta repete na mesma sessão', muda(PERGUNTA, "if (!jaPerguntado(chave)) setSessao({ chave, tier, billing })", 'setSessao({ chave, tier, billing })')],
+  ['frase sai sem limpeza', muda(PERGUNTA, 'grava(\'outro\', limpaTextoLivre(texto) || undefined)', 'grava(\'outro\', texto || undefined)')],
+  ['retorno sem checar checkout aberto', muda(PERGUNTA, 'if (!o || o.available !== true || typeof o.resumeUrl !== \'string\') return', "if (!o) return; o.resumeUrl = String(o.resumeUrl)")],
+  ['retorno vira modal', muda(PERGUNTA, "? { position: 'fixed', right: 16,", "? { position: 'fixed', inset: 0, right: 16,")],
+  ['convite ignora o filme já entregue', muda(CONVITE, 'if (!deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)) return', 'await r.json()')],
+  ['convite perde a ideia', muda(CONVITE, 'setConvite({ href: hrefDoConvite(ultimaIdeia), comIdeia: Boolean(ultimaIdeia) })', 'setConvite({ href: hrefDoConvite(null), comIdeia: Boolean(ultimaIdeia) })')],
+  ['convite some do /pricing', muda('app/pricing/PricingClient.tsx', '        <ConviteFilmeGratisAntes superficie="pricing" />', '')],
+  ['tela de volta perde a pergunta no modo filme incluído', muda('app/checkout/cancelled/page.tsx', "{cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout", "{false && <PerguntaSaidaCheckout")],
+]
+let vivos = 0
+for (const [nome, fontes] of mutantes) {
+  const e = await regras(fontes)
+  if (!e.length) { vivos++; console.error('mutante VIVO: ' + nome) }
+}
+if (vivos) process.exit(1)
+console.log(`ok · ${verdes} verificações verdes na base · ${mutantes.length}/${mutantes.length} mutantes mortos`)

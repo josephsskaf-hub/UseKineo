@@ -9,6 +9,7 @@ import VisitPageSignal from '@/components/VisitPageSignal'
 // KINEO-FLUXO-NOVO-2026-09-25 — ouvinte único do nav_item_clicked (lê só data-nav-*; ver lib/navTelemetry.ts).
 import NavClickTelemetry from '@/components/NavClickTelemetry'
 import CheckoutResumeBanner from '@/components/CheckoutResumeBanner'
+import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011 — a pergunta a quem volta da Stripe sem pagar (só com checkout aberto e não pago)
 import AutopilotPilotResumeBanner from '@/components/AutopilotPilotResumeBanner'
 // KINEO-CHECKOUT-REDIRECT-2026-08-08 — montado UMA vez, aqui, de propósito:
 // existem 15 superfícies de checkout no repo e o fallback tem que valer para
@@ -275,7 +276,7 @@ export default function RootLayout({
       {/* [KINEO-TRIAL-SWAP-2026-08-07] — FreeTierOfferProvider envolve TODO o
           conteúdo: é o único caminho pelo qual client components leem a oferta
           do free tier (a env da flag não existe no browser). */}
-      <body><StructuredData /><InterfaceLanguageProvider><AppearanceProvider><FreeTierOfferProvider offer={OFFER}><VisitPageSignal /><SourceCapture /><NavClickTelemetry /><CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta /><InstallAppBanner />{ACCOUNT_MENU_MAY_RENDER ? <AccountMenuScopeProvider>{children}</AccountMenuScopeProvider> : children}<CreditBalanceNotice /></FreeTierOfferProvider><ConsentManager marketing={withMicrosoftUet(marketingTags, MS_UET_TAG_ID)} clarity={CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null} /></AppearanceProvider></InterfaceLanguageProvider><Analytics /></body>
+      <body><StructuredData /><InterfaceLanguageProvider><AppearanceProvider><FreeTierOfferProvider offer={OFFER}><VisitPageSignal /><SourceCapture /><NavClickTelemetry /><CheckoutResumeBanner /><PerguntaSaidaCheckout origem="retorno" /><AutopilotPilotResumeBanner /><CheckoutStalledCta /><InstallAppBanner />{ACCOUNT_MENU_MAY_RENDER ? <AccountMenuScopeProvider>{children}</AccountMenuScopeProvider> : children}<CreditBalanceNotice /></FreeTierOfferProvider><ConsentManager marketing={withMicrosoftUet(marketingTags, MS_UET_TAG_ID)} clarity={CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null} /></AppearanceProvider></InterfaceLanguageProvider><Analytics /></body>
     </html>
   )
 }

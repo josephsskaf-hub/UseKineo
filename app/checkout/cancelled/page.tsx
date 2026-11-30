@@ -41,6 +41,7 @@ import {
 } from '@/lib/growth/trialBalanceBridge'
 import { decideCheckoutCancelledPrimary } from '@/lib/growth/checkoutCancelledRecovery'
 import CheckoutCancelObjectionTelemetry from './CheckoutCancelObjectionTelemetry'
+import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011
 import SavedPlanActions, { shouldPrioritizeSavedPlan, useSavedPlanRelease } from '@/components/checkout/SavedPlanActions'
 import { CHECKOUT_CANCEL_OBJECTION_TARGET_ID } from '@/lib/growth/checkoutCancelObjectionVisibility'
 
@@ -572,32 +573,14 @@ function CheckoutCancelledContent() {
             downshiftAvailable={downshiftAvailable}
           />
           {reasonSent === null ? (
-            <div style={{ textAlign: 'center' }}>
-              <p style={{ fontSize: '0.82rem', color: 'var(--muted2)', fontWeight: 700, margin: '0 0 10px' }}>
-                What stopped you? One tap — we&apos;ll answer it right here.
-              </p>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-                {([
-                  ['too_expensive', 'Too expensive'],
-                  ['which_plan', 'Not sure which plan'],
-                  ['had_questions', 'I had questions'],
-                  ['just_looking', 'Just looking'],
-                ] as const).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    data-checkout-cancel-reason={value}
-                    onClick={() => {
-                      setReasonSent(value)
-                      trackEvent('checkout_cancel_reason', { tier, billing, reason: value })
-                    }}
-                    style={{ padding: '9px 14px', borderRadius: 999, fontSize: '0.8rem', fontWeight: 700, color: 'var(--text)', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border)', cursor: 'pointer' }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            /* KINEO-ATAQUE-CHECKOUT-3011 [dono 30/11: "Sim pode ser tudo junto"] — a pergunta "O que faltou?" (Preço · Quero testar antes ·
+               Só estava olhando · Outro motivo) no lugar dos 4 chips de 03/08, que tiveram 0 respostas. Grava checkout_exit_reason uma vez
+               por sessão de checkout. "Preço" e "Só estava olhando" abrem as mesmas respostas de antes (too_expensive / just_looking);
+               "Quero testar antes" mostra o convite do filme grátis; "Outro motivo" pede uma frase opcional. */
+            <PerguntaSaidaCheckout origem="volta" tier={tier} billing={billing} onMotivo={(motivo) => {
+              if (motivo === 'preco') setReasonSent('too_expensive')
+              if (motivo === 'so_olhando') setReasonSent('just_looking')
+            }} />
           ) : (
             <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)', borderRadius: 14, padding: 16 }}>
               {reasonSent === 'too_expensive' && (
@@ -818,6 +801,9 @@ function CheckoutCancelledContent() {
             </div>
           )}
         </div>
+        {/* KINEO-ATAQUE-CHECKOUT-3011 — quem ainda tem o filme incluído vê esta tela no modo first_delivery (o bloco acima fica escondido);
+            a pergunta aparece aqui também, porque é exatamente a coorte que fecha a Stripe sem tentar. */}
+        {cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout origem="volta" tier={tier} billing={billing} />}
         <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, fontSize: '0.85rem' }}>
           <Link
             href={cancelledPrimary === 'first_delivery'

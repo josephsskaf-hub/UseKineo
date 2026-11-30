@@ -37,6 +37,7 @@ import { MRR_CONVERSION_ENABLED, conversionCheckoutHref, conversionMetadata } fr
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { createClient } from '@/lib/supabase/client'
 import PricingPlanEntry from '@/components/pricing/PricingPlanEntry'
+import ConviteFilmeGratisAntes from '@/components/checkout/ConviteFilmeGratisAntes' // KINEO-ATAQUE-CHECKOUT-3011
 import ExitIntentOffer from '@/components/ExitIntentOffer'
 import WelcomeOfferModal from '@/components/WelcomeOfferModal' // KINEO-WELCOME20-2026-08-25
 // KINEO-CLIPES-2026-08-19 — anunciar filme PRONTO e a cena que o compõe. O
@@ -1502,6 +1503,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
 
         {!watchPricing && <PricingAudienceTabs audience={audience} onChange={(a) => { setAudience(a); void trackEvent('pricing_audience_tab_clicked', { audience: a }) }} />}{/* KINEO-PLANOS-ABAS-0411 */}
         <div hidden={!watchPricing && audience === 'team'} data-testid="pricing-individual-panel">{/* KINEO-PLANOS-ABAS-0411 */}
+        <ConviteFilmeGratisAntes superficie="pricing" />{/* KINEO-ATAQUE-CHECKOUT-3011 — quem ainda tem o filme grátis e nenhum filme pronto: faça antes de decidir; os planos seguem logo abaixo, clicáveis */}
         {/* #381 — monthly / annual billing toggle */}
         <ConversionPricingEntry />
         <div className="mb-7 flex items-center justify-center">
