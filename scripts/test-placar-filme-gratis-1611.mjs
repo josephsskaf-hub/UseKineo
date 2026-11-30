@@ -118,7 +118,7 @@ const ok = await chamaRota(true)
 checa('rota devolve o placar ao administrador', ok.status === 200 && ok.body.meta === 70 && Array.isArray(ok.body.dias))
 const painel = fs.readFileSync('components/LiveNowPanel.tsx', 'utf8')
 const lugar = painel.indexOf('<PlacarFilmeGratis />')
-checa('placar em largura cheia, depois do tráfego e antes das duas colunas', lugar > painel.indexOf('<CheckoutHonestoCard') && lugar < painel.indexOf('.lnp-duas{'))
+checa('placar em largura cheia, depois do tráfego e antes da atividade', lugar > painel.indexOf('<CheckoutHonestoCard') && lugar < painel.indexOf('className="lnp-atividade"'))
 const tela = fs.readFileSync('components/admin/PlacarFilmeGratis.tsx', 'utf8')
 checa('rótulo diz a fonte (revisor) e a nota auto "em prova"', tela.includes('nota do revisor') && tela.includes('em prova') && tela.includes('Sem nota'))
 

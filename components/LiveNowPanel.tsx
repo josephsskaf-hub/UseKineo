@@ -133,12 +133,25 @@ export default function LiveNowPanel() {
       {/* KINEO-PLACAR-FILME-GRATIS-1611 — CEO 16/11: o placar do 1º filme grátis em largura cheia, logo abaixo do tráfego e antes das duas colunas. */}
       <PlacarFilmeGratis />
 
-      {/* KINEO-ADMIN-NUMEROS-0311 — fundador 03/11: à esquerda as pessoas que entram, à direita os números da empresa; em tela estreita, um embaixo do outro. */}
-      <style>{'.lnp-duas{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media (min-width:1180px){.lnp-duas{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}'}</style>
-      <div className="lnp-duas">
-      <div style={{ minWidth: 0 }}>
+      <style>{`
+        .lnp-paineis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+        .lnp-atividade { container-type: inline-size; }
+        .lnp-tabela { width: 100%; table-layout: fixed; }
+        .lnp-tabela th, .lnp-tabela td { overflow-wrap: anywhere; vertical-align: top; }
+        .lnp-tabela th:nth-child(1) { width: 25%; }
+        .lnp-tabela th:nth-child(2) { width: 28%; }
+        .lnp-tabela th:nth-child(3) { width: 19%; }
+        @container (max-width: 850px) {
+          .lnp-tabela, .lnp-tabela tbody { display: block; }
+          .lnp-tabela thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+          .lnp-tabela tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .lnp-tabela td:nth-child(-n+3) { grid-column: 1 / -1; }
+          .lnp-tabela td[data-label]::before { content: attr(data-label); display: block; color: var(--muted2); font-size: .7rem; font-weight: 600; }
+        }
+      `}</style>
+      <div className="lnp-paineis">
       {/* Lista de quem está online: mais quente primeiro */}
-      <div className="overflow-x-auto" style={{ ...CARD, padding: 0 }}>
+      <div className="lnp-atividade" style={{ ...CARD, padding: 0 }}>
         {err && <div className="px-4 py-6 text-center text-xs" style={{ color: '#FF8787' }}>Could not load live data.</div>}
         {!err && !data && <div className="px-4 py-6 text-center text-xs" style={{ color: 'var(--muted2)' }}>Loading…</div>}
         {endings.length > 0 && <details style={{ padding: '10px 12px', fontSize: 12 }}>
@@ -165,18 +178,18 @@ export default function LiveNowPanel() {
             <div className="px-3 pb-3 text-xs" style={{ color: 'var(--muted2)' }}>Ninguém logado passou por aqui nos últimos 30 minutos.</div>
           )}
           {lista.length > 0 && (
-          <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
+          <table className="lnp-tabela text-sm" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'rgba(255,255,255,0.04)' }}>
                 {['Quem', 'Atividade · 30 min', 'Saldo e no que gastou', 'Vídeos (total)', 'Age', 'From', 'Seen'].map((h) => (
-                  <th key={h} className="font-black uppercase tracking-widest" style={{ fontSize: '0.58rem', color: 'var(--muted2)', textAlign: 'left', padding: '8px 12px', whiteSpace: 'nowrap' }}>{h}</th>
+                  <th key={h} className="font-black uppercase tracking-widest" style={{ fontSize: '0.58rem', color: 'var(--muted2)', textAlign: 'left', padding: '8px 12px' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {lista.map((v) => (
                 <tr key={v.user_id} style={{ borderTop: '1px solid var(--border)' }}>
-                  <td style={{ padding: '9px 12px', whiteSpace: 'nowrap' }}>
+                  <td data-label="Quem" style={{ padding: '9px 12px' }}>
                     {/* KINEO-ADMIN-PESSOA-1910 — o e-mail abre a TELA DA PESSOA; escrever e-mail virou o ✉ pequeno ao lado. */}
                     {/* KINEO-ADM-PAIS-2810 — fundador 28/10 no celular: o país na frente do e-mail (a coluna From fica fora da tela). */}
                     <span title={v.country ?? 'país desconhecido'} style={{ marginRight: 6, fontSize: '0.8rem' }}>{flag(v.country)} <span style={{ color: 'var(--muted2)', fontSize: '0.7rem', fontWeight: 700 }}>{v.country ?? '??'}</span></span>
@@ -199,14 +212,8 @@ export default function LiveNowPanel() {
                     {v.is_courtesy && !v.is_affiliate && (
                       <span className="ml-2 rounded px-1.5 py-0.5 text-[9px] font-black uppercase" title="cortesia ativa que não é de parceiro (cliente, revisor)" style={{ background: 'rgba(255,255,255,.06)', color: 'var(--muted2)', border: '1px solid var(--border)' }}>cortesia</span>
                     )}
-                    {/* KINEO-ADM-SALDO-CELULAR-2810 — fundador 29/10 no celular: o saldo e o extrato ficavam fora da tela; repetidos sob o e-mail só em tela estreita. */}
-                    <div className="lnp-cel" style={{ fontSize: '0.7rem', marginTop: 3, whiteSpace: 'normal', maxWidth: 300 }}>
-                      <span style={{ fontWeight: 700, color: (v.credits ?? 0) <= 5 ? '#FB923C' : 'var(--text)' }}>{v.credits ?? '—'}{v.credits !== null && v.credits !== undefined ? ' cr' : ''}</span>
-                      {(v.ledger || v.creditsUsedLabel) && <span style={{ color: 'var(--muted2)', marginLeft: 6 }}>{v.ledger || v.creditsUsedLabel}</span>}
-                      {v.spentOn && <div style={{ color: '#C4B5FD', marginTop: 1 }}>{v.spentOn}</div>}
-                    </div>
                   </td>
-                  <td style={{ padding: '9px 12px', color: heatColor(v.heat), fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
+                  <td data-label="Atividade · 30 min" style={{ padding: '9px 12px', color: heatColor(v.heat), fontSize: '0.78rem' }}>
                     {v.did.join(' · ')}
                     {/* KINEO-LIVE-V2-2026-08-19 — o selo que explica o caso que
                         o fundador nao conseguiu ler: credito gasto e ZERO
@@ -230,7 +237,7 @@ export default function LiveNowPanel() {
                       </span>
                     )}
                   </td>
-                  <td style={{ padding: '9px 12px', color: (v.credits ?? 0) <= 5 ? '#FB923C' : 'var(--text)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                  <td data-label="Saldo e no que gastou" style={{ padding: '9px 12px', color: (v.credits ?? 0) <= 5 ? '#FB923C' : 'var(--text)', fontSize: '0.8rem' }}>
                     <span style={{ fontWeight: 700 }}>{v.credits ?? '—'}{v.credits !== null && v.credits !== undefined ? ' cr' : ''}</span>
                     {/* KINEO-LEDGER-2026-08-25 (fundador: "não entendo como o
                         cara pode ter 46") — a equação inteira do saldo, de
@@ -264,14 +271,14 @@ export default function LiveNowPanel() {
                       <div style={{ color: '#C4B5FD', fontSize: '0.68rem', marginTop: 2 }}>{v.spentOn}</div>
                     )}
                   </td>
-                  <td style={{ padding: '9px 12px', color: 'var(--text)', fontSize: '0.8rem' }}>{v.videos}</td>
-                  <td style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
+                  <td data-label="Vídeos (total)" style={{ padding: '9px 12px', color: 'var(--text)', fontSize: '0.8rem' }}>{v.videos}</td>
+                  <td data-label="Age" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
                     {v.hoursOld < 1 ? 'novo' : v.hoursOld < 48 ? `${v.hoursOld}h` : `${Math.round(v.hoursOld / 24)}d`}
                   </td>
-                  <td style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
+                  <td data-label="From" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
                     {flag(v.country)} {v.country ?? '—'}{v.source ? ` · ${v.source}` : ''}
                   </td>
-                  <td style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
+                  <td data-label="Seen" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
                     {v.minutes_ago === 0 ? 'now' : `${v.minutes_ago}m ago`}
                   </td>
                 </tr>
@@ -282,14 +289,15 @@ export default function LiveNowPanel() {
           </div>
         ))}
       </div>
-      <UltimosCadastros dados={numeros.dados} erro={numeros.erro} />
       <p className="text-[10px] mt-2" style={{ color: 'var(--muted2)' }}>
         Online = visitante logado com atividade nos últimos 5 min · última meia hora = quem esteve logado entre 5 e 30 min atrás · atualiza a cada 60s com a aba visível · clique no e-mail para abrir a tela da pessoa · ✉ para escrever agora.
         {' '}<b>rendering</b> = geração em voo: o crédito já saiu, o vídeo ainda não existe — é isso que explica &quot;crédito gasto, zero vídeo&quot;.
       </p>
-      </div>
       <div style={{ minWidth: 0 }}>
         <NumerosDaEmpresa dados={numeros.dados} erro={numeros.erro} />
+      </div>
+      <div style={{ minWidth: 0 }}>
+        <UltimosCadastros dados={numeros.dados} erro={numeros.erro} />
       </div>
       </div>
     </section>

@@ -31,7 +31,7 @@ export default function VisitJourneyDetails({ account, journey }: { account: str
   }, [account, open])
   const visit = open && reading ? reading.journey : journey
   return <details onToggle={e => { const expanded = e.currentTarget.open; setOpen(expanded); if (!expanded) { setReading(null); setError(false) } }}
-    style={{ marginTop: 6, width: open ? 'min(72vw, 330px)' : undefined, maxWidth: '76vw', whiteSpace: 'normal', fontSize: 12 }}>
+    style={{ marginTop: 6, maxWidth: '100%', whiteSpace: 'normal', fontSize: 12 }}>
     <summary style={{ cursor: 'pointer', color: '#8db4ff', padding: '7px 0', overflowWrap: 'anywhere' }}>Percurso · {visit?.page ?? 'página desconhecida'}</summary>
     <div style={{ padding: '6px 8px', borderLeft: '2px solid var(--border)' }}>
       {error && <div role="status">Atualização indisponível. Exibindo a última leitura.</div>}
