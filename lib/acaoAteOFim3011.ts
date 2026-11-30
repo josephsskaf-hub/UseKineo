@@ -11,18 +11,25 @@ export const ACAO_ATE_O_FIM_3011: ModoAcaoAteOFim = 'internal'
 export const acaoAteOFimLigada = (modo: ModoAcaoAteOFim, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 export const PLANO_LONGO_3011 = 5
 export const FRASE_ACAO_ATE_O_FIM = 'The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame.'
-const PROTECAO_RE = /,?\s*(?:no readable text|no legible words|Mouth closed, no speaking)/u
+const PROTECAO_RE = /,?\s*(?:no readable text|no legible words|Mouth closed, no speaking)/gu
+/** [revisor 30/11, pacote 2] o plano com a frase tem de caber com folga no teto de 512 do Kling 4: a referência "Scene N: use middle keyframe N. " (até 63) entra
+ *  depois, e o montador corta o que passa — cortava a proteção ("no readable text…") e a frase nova. Sem folga = o plano fica como está. */
+export const TETO_COM_A_FRASE_3011 = 512 - 70
 
-/** O último plano de PLANO_LONGO_3011 s ou mais ganha a frase do movimento até o fim, antes da proteção do fim. Os outros ficam byte a byte. */
+/** O último plano de PLANO_LONGO_3011 s ou mais ganha a frase do movimento até o fim, antes da proteção do FIM do plano. Os outros ficam byte a byte. */
 export function comAcaoAteOFim(planos: readonly string[], segundos: readonly number[]): string[] {
   const out = [...planos]
   const k = out.length - 1
   if (k < 0 || segundos.length !== out.length || (segundos[k] ?? 0) < PLANO_LONGO_3011 || out[k].includes(FRASE_ACAO_ATE_O_FIM)) return out
   const p = out[k]
-  const m = PROTECAO_RE.exec(p)
-  if (!m || m.index === undefined) { out[k] = `${p.replace(/[\s.]+$/u, '')}. ${FRASE_ACAO_ATE_O_FIM}`; return out }
-  const antes = p.slice(0, m.index).replace(/[\s.,;]+$/u, '')
-  out[k] = `${antes}. ${FRASE_ACAO_ATE_O_FIM} ${p.slice(m.index).replace(/^,\s*/u, '')}`
+  // a proteção que FECHA o plano: depois dela só há proteção; a do começo ("no readable text anywhere. A long tracking shot…") não é o fim
+  const soProtecao = (s: string) => s.replace(/,?\s*no (?:readable text|legible words)[^.]*\.?/giu, ' ').replace(/Mouth closed, no speaking\.?/giu, ' ').replace(/[^\p{L}]+/gu, '').length < 20
+  const m = [...p.matchAll(PROTECAO_RE)].find((x) => soProtecao(p.slice(x.index ?? 0)))
+  const novo = !m || m.index === undefined
+    ? `${p.replace(/[\s.]+$/u, '')}. ${FRASE_ACAO_ATE_O_FIM}`
+    : `${p.slice(0, m.index).replace(/[\s.,;]+$/u, '')}. ${FRASE_ACAO_ATE_O_FIM} ${p.slice(m.index).replace(/^,\s*/u, '')}`
+  if (Array.from(novo).length > TETO_COM_A_FRASE_3011) return out
+  out[k] = novo
   return out
 }
 

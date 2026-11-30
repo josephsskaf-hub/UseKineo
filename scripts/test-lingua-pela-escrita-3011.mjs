@@ -38,6 +38,17 @@ function checagens({ L, T }, rota) {
   ok(L.linguaDaNarracao('en', 'President Erdoğan met the delegation in the capital yesterday afternoon to discuss trade.', true).language === 'en', 'L3 um nome turco (Erdoğan) virou turco')
   { const pt = '[HOOK: Pexels: old man walking on the beach at sunset with his dog and the waves] Meu avô caminhava todo dia na praia com o cachorro. [PAYOFF: Pexels: footprints in the sand and the waves washing them away at night] Um dia ele não voltou mais para casa e o cachorro ficou esperando.'
     ok(T.resolveNarrationLanguage('en', pt).language === 'en' && L.linguaDaNarracao('en', pt, true).language === 'pt', `L3 os marcadores em inglês puxavam o português para en: hoje ${T.resolveNarrationLanguage('en', pt).language}, novo ${L.linguaDaNarracao('en', pt, true).language}`) }
+  // L5 · [revisor 30/11] inglês com NOME estrangeiro fica inglês (o nome repetido é uma palavra só; o inglês claro manda)
+  for (const t of [
+    'President Erdoğan spoke in Ankara today. Erdoğan said the deal is close, and Erdoğan will travel to Brussels next week to sign it.',
+    'The opposition leader Kılıçdaroğlu lost the election by a narrow margin, and his party is now asking for a recount in the capital.',
+    'In 1954 the French army was surrounded at Điện Biên Phủ, and the battle changed the history of Southeast Asia for decades to come.',
+    'The ferry from Gdańsk was late again, so we took the night train to Łódź and arrived just before the museum opened in the morning.',
+    'Søren grew up on the tiny island of Ærø, where everyone knows the ferry schedule better than their own birthday and the school bell.',
+    'Ceaușescu ruled for decades. Ceaușescu built a giant palace in the capital, and in the end Ceaușescu fled by helicopter from the roof.',
+    'We visited Gdańsk, Łódź and Toruń, then Wrocław on the same trip, and the food in every city was amazing for the price we paid.', // 4 palavras distintas com letra polonesa: só o inglês claro segura
+    'Erdoğan, Erdoğan, Erdoğan: Ankara 2024.', // texto que o detector não decide: só as palavras distintas seguram
+  ]) ok(L.linguaDaNarracao('en', t, true).language === 'en', `L5 inglês com nome estrangeiro virou ${L.linguaDaNarracao('en', t, true).language}: ${t.slice(0, 40)}`)
   // L4
   ok(/const linguaPelaEscrita3011 = linguaPelaEscritaLigada\(LINGUA_PELA_ESCRITA_3011, isDryRunAccount\(user\.email\)\) && \(body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true\)/u.test(rota), 'L4 a rota não liga pelo interruptor + conta + pedido explícito')
   ok(/const narrationLanguage = linguaDaNarracao\(body\.language, prompt, linguaPelaEscrita3011\)/u.test(rota), 'L4 a rota não usa linguaDaNarracao')
@@ -54,6 +65,8 @@ const MUT = [
   ['o limiar cai para 1', (s) => s.replace('a.n >= 3 && a.n >= 2 * (b?.n ?? 0)', 'a.n >= 1')],
   ['as letras depois do detector de palavras', (s) => s.replace('  if (pelasLetras) return {', '  if (pelasLetras && !hoje.switched) return {')],
   ['o interruptor ignorado', (s) => s.replace('if (!porEscrita) return hoje', 'if (false) return hoje')],
+  ['sem o inglês claro mandando', (s) => s.replace("if (detectNarrationLanguage(t).language === 'en') return null", '')],
+  ['letras contadas sem palavras distintas', (s) => s.replace("const palavras = [...new Set((t.match(/[\\p{L}'’-]+/gu) ?? []).map((w) => w.toLowerCase()))]", "const palavras = (t.match(/[\\p{L}'’-]+/gu) ?? []).map((w) => w.toLowerCase())")],
   ['sem a escrita não latina', (s) => s.replace("if (dominantScript(fala)) {", 'if (false) {')],
 ]
 let vivos = 0

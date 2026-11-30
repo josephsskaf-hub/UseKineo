@@ -11,7 +11,7 @@
 //     eslovaco, ơ/ư/đ e os tons do vietnamita, æ/ø do dinamarquês) — 3 ou mais, e o dobro da 2ª — decidem;
 //   · a fala é lida SEM os marcadores [Pexels: …] (em inglês, eles puxavam o texto para o inglês).
 // Sem certeza = 'en', como hoje. Puro (sem rede). Guardião: scripts/test-lingua-pela-escrita-3011.mjs.
-import { resolveNarrationLanguage, narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
+import { resolveNarrationLanguage, narrationLanguage, detectNarrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
 import { dominantScript, previaNarrationLanguage } from '@/lib/scenePreviewLanguage'
 
 export type ModoLinguaPelaEscrita = 'off' | 'internal' | 'all'
@@ -34,7 +34,11 @@ const LETRAS: ReadonlyArray<{ lingua: NarrationLanguage; re: RegExp }> = [
 /** A língua latina pelas letras próprias, ou null. 3 letras ou mais, e o dobro da 2ª colocada. */
 export function linguaPelasLetras(texto: string): NarrationLanguage | null {
   const t = String(texto ?? '')
-  const contas = LETRAS.map((l) => ({ lingua: l.lingua, n: (t.match(l.re) ?? []).length })).sort((a, b) => b.n - a.n)
+  // [revisor 30/11, pacote 2] texto em inglês com NOME estrangeiro ("Erdoğan" 3 vezes, "Kılıçdaroğlu", "Gdańsk … Łódź", "Điện Biên Phủ", "Ceaușescu"):
+  // o inglês claro manda, e a letra própria tem de estar em 3 PALAVRAS DIFERENTES ou mais (um nome repetido é uma palavra só)
+  if (detectNarrationLanguage(t).language === 'en') return null
+  const palavras = [...new Set((t.match(/[\p{L}'’-]+/gu) ?? []).map((w) => w.toLowerCase()))]
+  const contas = LETRAS.map((l) => ({ lingua: l.lingua, n: palavras.filter((w) => { l.re.lastIndex = 0; return l.re.test(w) }).length })).sort((a, b) => b.n - a.n)
   const [a, b] = contas
   return a && a.n >= 3 && a.n >= 2 * (b?.n ?? 0) ? a.lingua : null
 }
