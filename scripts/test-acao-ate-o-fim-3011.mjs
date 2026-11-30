@@ -12,7 +12,7 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const MOD = 'lib/acaoAteOFim3011.ts', K4 = 'lib/kling4Trial.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = (s) => s.replace(/\r\n/g, '\n')
-const BASE_K4 = lf(execFileSync('git', ['show', `2a7984337:${K4}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
+const BASE_K4 = lf(execFileSync('git', ['show', `origin/main:${K4}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
 const carrega = (trocas = {}) => { const ld = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (trocas[rel] ? trocas[rel](lf(text)) : text) }); return { A: ld('@/' + MOD), K: ld('@/' + K4) } }
 const P = (x) => `Photoreal film. ${x}, no readable text, letters, numbers, labels or signage anywhere in the frame. Mouth closed, no speaking.`
 const PLANOS = [P('A hand opens an old drawer'), P('A pair of lungs glows inside a chest'), P('Red blood cells rush through a vein'), P('A close-up of fingernails under soft light')]
