@@ -142,7 +142,7 @@ export function especieNaoHumana(roteiro: string, p: PersonagemDaFicha): { espec
   // só quando o papel é PREDICADO do "it" ("made it the top hunter", "it was the king of …") e o roteiro não tem pronome de gente em inglês
   if (!temNomeProprio(p) && !/(?<![\p{L}])(?:he|she|him|her|his|hers|himself|herself)(?![\p{L}])/iu.test(texto)) {
     const nucleo = chavesDoPersonagem(p)[0] ?? ''
-    const predicado = new RegExp(`(?<![\\p{L}])(?:made it|it (?:was|is|became|becomes|remains|remained)|it['’]s)\\s+(?:the|a|an)\\s+(?:[\\p{L}-]+\\s+){0,2}${escapa(nucleo)}(?![\\p{L}])(?!\\s+(?:who|that|which|whom)(?![\\p{L}]))`, 'iu') // a frase clivada ("It was the detective who heard it") não é o papel
+    const predicado = new RegExp(`(?<![\\p{L}])(?:made it|it (?:was|is|became|becomes|remains|remained)|it['’]s)\\s+(?:the|a|an)\\s+(?:[\\p{L}-]+\\s+){0,2}${escapa(nucleo)}(?![\\p{L}])(?!,?\\s+(?:who|that|which|whom)(?![\\p{L}])|['’]s(?![\\p{L}]))`, 'iu') // a frase clivada ("It was the detective who heard it", "…, who had heard it") e a posse ("the detective's case") não são o papel
     const fs = frases(texto)
     for (let i = 0; i < fs.length; i++) {
       if (!nucleo || !predicado.test(fs[i])) continue

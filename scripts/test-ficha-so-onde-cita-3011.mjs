@@ -91,7 +91,7 @@ function checagens({ L, K }, rota) {
     const d = iDry >= 0 ? iDry : iDry2
     ok(iCena > 0 && d > iCena, 'F8 o passe das cenas precisa vir antes do dry-run e do still') }
   // F11
-  for (const cs of C.REVISOR_GENTE) { const r = L.fichaSoOndeCita(cs), so = cs.nome.startsWith('the detective') || cs.nome === 'frase clivada' ? '1:nao_citado' : ''; ok(r.relato.sem_ficha.map((x) => `${x.plano}:${x.motivo}`).join(',') === so && r.relato.nao_humanos.length === 0 && r.relato.trechos_sem_folha.length === 0 && !r.relato.sem_protagonista, `F11 ${cs.nome}: ${JSON.stringify({ sem: r.relato.sem_ficha, nh: r.relato.nao_humanos })}`) } // o detetive: só o plano do lobo (que não o cita) sai
+  for (const cs of C.REVISOR_GENTE) { const r = L.fichaSoOndeCita(cs), so = cs.nome.startsWith('the detective') || ['frase clivada', 'frase clivada com vírgula', 'posse do papel'].includes(cs.nome) ? '1:nao_citado' : ''; ok(r.relato.sem_ficha.map((x) => `${x.plano}:${x.motivo}`).join(',') === so && r.relato.nao_humanos.length === 0 && r.relato.trechos_sem_folha.length === 0 && !r.relato.sem_protagonista, `F11 ${cs.nome}: ${JSON.stringify({ sem: r.relato.sem_ficha, nh: r.relato.nao_humanos })}`) } // o detetive: só o plano do lobo (que não o cita) sai
   { const p = C.REVISOR_GENTE.find((x) => x.nome.startsWith('Joana')); const sem = L.fichaSoOndeCita({ ...p, elenco: p.elenco.map((f) => ({ ...f, genero: null })) }); ok(!sem.relato.mudou, 'F11 sem gênero, o "Ela" vale para os dois já citados') }
   // F12
   ok(/const direcaoPedida3011 = body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true/u.test(rota), 'F12 o pedido explícito mudou')
@@ -145,7 +145,7 @@ const MUTANTES = [
   ['sem o gênero do pronome', (s) => s.replace("(!p.genero || (masc && p.genero === 'man') || (fem && p.genero === 'woman') || (!masc && !fem))", "(p.genero === 'man')")],
   ['sem o núcleo seguido da espécie (boss ananas)', (s) => s.replace('if (daCoisa.length) for (const m of texto.matchAll(re))', 'if (false) for (const m of texto.matchAll(re))')],
   ['sobrenome de bicho conta', (s) => s.replace('const e = /^\\p{Lu}/u.test(u) && !GENERO_DE_DINO_RE.test(u) ? null : especieDaPalavra(u)', 'const e = especieDaPalavra(u)')],
-  ['frase clivada como predicado', (s) => s.replace('(?!\\\\s+(?:who|that|which|whom)(?![\\\\p{L}]))', '')],
+  ['frase clivada como predicado', (s) => s.replace("(?!,?\\\\s+(?:who|that|which|whom)(?![\\\\p{L}])|['’]s(?![\\\\p{L}]))", '')],
   ['interruptor sempre ligado', (s) => s.replace("modo === 'all' || (modo === 'internal' && contaDoEnsaio)", 'true')],
 ]
 let vivos = 0

@@ -73,6 +73,7 @@ import { sistemaPorSecao, notaDoEspaco, secoesQueNaoCabem } from '@/lib/kling4Pl
 import { promptMostraOSujeito, comSujeitoNaCena, sujeitoDoFilme, sujeitoExigidoNoUltimo } from '@/lib/cinematic/sujeitoObrigatorio' // [ensaio A2 19/11] o sujeito do pedido no último plano do A2 · [2º ensaio] só o sujeito do FILME (1ª ou última fala o cita)
 import { FICHA_REPROVADA_NO_HOJE_2011, fichaReprovada } from '@/lib/cinematic/fichaReprovada1911' // KINEO-FICHA-REPROVADA-NO-HOJE-2011
 import { fichaReprovadaLigada, FICHA_REPROVADA_1911, fichaQueVaiAoMotor, FICHA_REPROVADA_EVENTO, referenciaSemFicha, limiteDaImagem } from '@/lib/cinematic/fichaReprovada1911' // KINEO-FICHA-REPROVADA-1911 — ficha reprovada pelo juiz não vai ao motor
+import { linguaDaNarracao, linguaPelaEscritaLigada, LINGUA_PELA_ESCRITA_3011 } from '@/lib/linguaPelaEscrita3011' // KINEO-LINGUA-PELA-ESCRITA-3011
 import { fichaSoOndeCita, fichaSoOndeCitaLigada, FICHA_SO_ONDE_CITA_3011, FICHA_SO_ONDE_CITA_EVENTO, elencoDepoisDoPasse, type RelatoFichaSoOndeCita } from '@/lib/cinematic/fichaSoOndeCita3011' // KINEO-FICHA-SO-ONDE-CITA-3011
 import { KLING4_PLANO_POR_SECAO, KLING4_PLANO_POR_SECAO_VERSAO, planoPorSecaoLigado, planosPorSecao } from '@/lib/kling4QuatroPlanos' // KINEO-K4-PLANO-POR-SECAO-1111
 import { comSujeitoNasMetades } from '@/lib/kling4QuatroPlanos' // KINEO-SUJEITO-APARENCIA-1311 (b)
@@ -1988,7 +1989,8 @@ async function manipularPost(req: NextRequest) {
     } // KINEO-H3MAX-2026-10-13
     // ═══ KINEO-IDIOMA-DO-TEXTO-2026-09-12 — a voz fala a língua do texto (ver
     // generate-video-fast). Escolha explícita vence; "en" cede ao texto claro.
-    const narrationLanguage = resolveNarrationLanguage(body.language, prompt)
+    const linguaPelaEscrita3011 = linguaPelaEscritaLigada(LINGUA_PELA_ESCRITA_3011, isDryRunAccount(user.email)) && (body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true) // KINEO-LINGUA-PELA-ESCRITA-3011
+    const narrationLanguage = linguaDaNarracao(body.language, prompt, linguaPelaEscrita3011) // KINEO-LINGUA-PELA-ESCRITA-3011 [CEO 30/11, filme 01 em turco saiu 'en'] — desligado = resolveNarrationLanguage byte a byte
     // KINEO-META95-ASSUNTO-1910 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — o filtro anti-invenção lê o pedido TRADUZIDO. Causa C2 do
     // KINEO-META95-ASSUNTO-1910 — diagnóstico (51% dos filmes abaixo de 95): "Ottoman" apagado com o pedido "Osmanlı", "Bermuda Triangle" com a fala
     // KINEO-META95-ASSUNTO-1910 — "Triângulo das Bermudas". Língua do filme fora do inglês ou escrita não latina → UMA chamada barata (gpt-4o-mini, 6 s)
