@@ -11867,6 +11867,7 @@ export default function GenerateClient({
   // BEGIN COMPRA-CLAREZA-2610 script-review
   function handleReviewResultScript(reviewed: string) {
     if (!reviewed.trim()) return
+    if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, reviewed)); return } // KINEO-UM-QUADRO-3011 [revisor] — a cortina do studio=1 travava a tela
     if (reviewed !== prompt) structuredScriptRef.current = null
     setPrompt(reviewed)
     handleBackToEdit()
@@ -14626,6 +14627,9 @@ export default function GenerateClient({
     )
   }
 
+  // KINEO-UM-QUADRO-3011 [revisor] — o "More" volta fechado a cada filme (o <details> desmonta fora do 'done' sem disparar onToggle)
+  useEffect(() => { setMaisAberto(false) }, [phase === 'done', publicVideoId])
+
   // KINEO-CAPA-CONFERIDA-3011 [CEO 30/11] — assim que as cenas têm capa (scene_anchor_urls), o servidor confere cada uma no moderador com a
   // régua do filtro de nudez (POST /api/film-preview/covers). Capa limpa = nítida na prévia; o resto continua desfocado. Uma vez por URL.
   useEffect(() => {
@@ -14633,17 +14637,15 @@ export default function GenerateClient({
     const novas = (sceneAnchorsRef.current ?? []).filter((u): u is string => typeof u === 'string' && u.length > 0 && !capasPedidasRef.current.has(u))
     if (novas.length === 0) return
     novas.forEach((u) => capasPedidasRef.current.add(u))
-    let vivo = true
     void fetch('/api/film-preview/covers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ urls: novas }) })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { capas?: { url?: unknown; nitida?: unknown }[] } | null) => {
-        if (!vivo || !j || !Array.isArray(j.capas)) return
+        if (!j || !Array.isArray(j.capas)) { novas.forEach((u) => capasPedidasRef.current.delete(u)); return }
         const lidas: Record<string, boolean> = {}
         for (const c of j.capas) if (typeof c?.url === 'string') lidas[c.url] = c.nitida === true
         setCapasConferidas((atual) => ({ ...atual, ...lidas }))
       })
-      .catch(() => { /* sem leitura = continua desfocada */ })
-    return () => { vivo = false }
+      .catch(() => { novas.forEach((u) => capasPedidasRef.current.delete(u)) /* sem leitura = continua desfocada; pode pedir de novo */ })
   }, [phase, falRequestIds])
 
   // Bare/attribution-only legacy entries must not paint the retired form
@@ -14695,7 +14697,7 @@ export default function GenerateClient({
   // Antes da montagem: falRequestIds + o status de cada cena (premiereClips). Depois (clips_ready/composing): os clipes que sobreviveram.
   const premiereMontando = phase === 'clips_ready' || phase === 'composing'
   const premiereItems: PremiereItem[] = premiereMontando
-    ? clipUrls.map((url, i) => ({ key: `c${i}`, label: `Scene ${i + 1}`, status: 'ready' as const, url, posterUrl: sceneAnchorsRef.current[i] ?? null, posterLimpo: capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true })) // KINEO-CAPA-CONFERIDA-3011
+    ? clipUrls.map((url, i) => ({ key: `c${i}`, label: `Scene ${i + 1}`, status: 'ready' as const, url, posterUrl: clipUrls.length === sceneAnchorsRef.current.length ? sceneAnchorsRef.current[i] ?? null : null, posterLimpo: clipUrls.length === sceneAnchorsRef.current.length && capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true })) // KINEO-CAPA-CONFERIDA-3011 — com cena caída a capa trocaria de cena: sem capa, desfocado
     : falRequestIds.map((_, i) => {
         const c = premiereClips.length === falRequestIds.length ? premiereClips[i] : undefined
         const pronta = c?.status === 'done' && Boolean(c.url)
@@ -18846,7 +18848,7 @@ export default function GenerateClient({
                     compartilhar e publicar) moram aqui. */}
                 <details className="ff-mais" data-ff-mais="" onToggle={(e) => setMaisAberto((e.currentTarget as HTMLDetailsElement).open)}>
                   <summary>More</summary>
-                  <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />
+                  {(maisAberto || !umQuadro) && <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />}{/* a leitura da recarga grava recarga_assinante_shown: só com o More aberto */}
                 {/* BEGIN COMPRA-CLAREZA-2610 result-review */}
                 {(maisAberto || !umQuadro) && <FirstFilmRedo videoId={publicVideoId} />}{/* KINEO-REFAZER-1O-FILME-3010 — o 1º vídeo da conta ganha 1 refação grátis; no cartão, só com o "More" aberto (a impressão conta o que foi visto) */}
                 <ResultScriptReview key={publicVideoId ?? finalVideoUrl ?? 'result'} initialScript={prompt} onReview={handleReviewResultScript} />
@@ -19648,7 +19650,7 @@ export default function GenerateClient({
                 {downloadDelivered && publicVideoId && downloadedShowcaseVideoId === publicVideoId ? <ShowcaseConsent key={publicVideoId} videoId={publicVideoId} onPublishedChange={setPublicPagePublished} /> : null}
 
                 {/* KINEO-PUBLICAR-GANHAR-3110 — o cartão "Publish & earn": publica só no clique (POST /api/video/visibility) e, publicado, mostra o link /v/ com Copiar/Compartilhar. */}
-                {publicVideoId ? <PublishEarnCta key={publicVideoId} videoId={publicVideoId} published={publicPagePublished} referralCode={shareReferralCode} onPublished={() => setPublicPagePublished(true)} /> : null}
+                {publicVideoId && (maisAberto || !umQuadro) ? <PublishEarnCta key={publicVideoId} videoId={publicVideoId} published={publicPagePublished} referralCode={shareReferralCode} onPublished={() => setPublicPagePublished(true)} /> : null}
 
                 {/* Keep the revenue/export decision first. Free users see this
                     after the clean-vs-watermarked choice; paid users see it after

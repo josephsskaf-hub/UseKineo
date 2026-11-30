@@ -29,7 +29,7 @@ import { cabecalhoDaEtapa, rotaDoFilmeNovo, SEM_COBRANCA_NA_REVISAO, reguaDoFilm
 import { filmParamsSupported } from '../lib/create/entry'
 import { bf2026BannerHidden } from '../lib/billing/blackFriday2026'
 import { planoCopy } from '../lib/growth/planoDoFilme'
-import { capaNitida, capasParaConferir } from '../lib/safety/capaDaCena'
+import { capaNitida, capasParaConferir, cotaDasCapas } from '../lib/safety/capaDaCena'
 
 const raiz = path.resolve(import.meta.dirname, '..')
 const ler = (f: string) => fs.readFileSync(path.join(raiz, f), 'utf8').replace(/\r\n/g, '\n')
@@ -130,10 +130,18 @@ function regras(f: Fontes, p: Puros): string[] {
   // O — uma oferta só no pronto, nenhuma oferta na espera do 1º filme (CEO 30/11)
   ok(f.upsell.includes("const showStarterAlternative = creatorPrimary && original.tier === 'starter' && !umaOferta") && f.upsell.includes('{linhaUnica}') && f.upsell.includes('${TIER_CREDITS.basic} monthly credits') && f.gc.includes('<FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} />'), 'O: no pronto, UMA oferta — o plano que o botão compra, numa linha com preço, créditos e Cancel anytime')
   ok(f.gc.includes('afterTitle={!umQuadro && firstFilmWaitOfferVisible('), 'O: a oferta sai da espera do 1º filme no cartão (a prévia é o centro)')
+  // R3 — 2º revisor (30/11)
+  ok(f.gc.includes('{(maisAberto || !umQuadro) && <FilmReadyExits ') && f.gc.includes('{publicVideoId && (maisAberto || !umQuadro) ? <PublishEarnCta'), 'R3: atalhos (e a leitura da recarga) e o "publicar e ganhar" só montam com o More aberto')
+  ok(f.gc.includes("useEffect(() => { setMaisAberto(false) }, [phase === 'done', publicVideoId])"), 'R3: o More volta fechado a cada filme')
+  ok(f.gc.includes("if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, reviewed)); return }"), 'R3: "Review this new version" também volta à caixa com o roteiro revisto (sem a cortina)')
+  const en3 = planoCopy('en')
+  ok(p.linha({ gratis: false, creditos: 9, paga: false, saldo: 3, copy: en3 }) === 'Uses 9 credits' && p.linha({ gratis: false, creditos: 1, paga: false, saldo: 1, copy: en3 }) === 'Uses 1 of your 1 credit' && p.linha({ gratis: false, creditos: 0, paga: false, saldo: 5, copy: en3 }) === 'Nothing is made until you confirm', 'R3: sem "9 of your 3" e sem "charged" para quem não paga, nem com custo 0')
   // C — a capa conferida (CEO 30/11: "borrado mata isso"): capa limpa = nítida; barrada, sem leitura ou sem chave = desfocada
   ok(p.capa(true, { sexual: 0.001, flagged: false }) && !p.capa(true, { sexual: 0.7, flagged: true }) && !p.capa(true, { sexual: 0.5, flagged: false }) && !p.capa(true, { sexual: 0.1, flagged: true }) && !p.capa(true, { sexual: null, flagged: null }) && !p.capa(false, { sexual: 0.001, flagged: false }) && !p.capa(true, null), 'C: capa limpa = nítida; barrada (≥ 0,5 ou marcada), sem leitura ou sem chave = desfocada')
-  ok(capasParaConferir(['https://abc.supabase.co/storage/v1/object/public/x.jpg', 'http://abc.supabase.co/a.jpg', 'https://evil.example/a.jpg', 'javascript:1', 7]).length === 1 && capasParaConferir(Array.from({ length: 40 }, (_, i) => `https://v3.fal.media/files/${i}.png`)).length === 16, 'C: só https dos hosts das capas da casa, no máximo 16 por chamada')
-  ok(f.rotaCapas.includes('await createClient().auth.getUser()') && f.rotaCapas.includes("status: 401") && f.rotaCapas.includes('const temChave = Boolean(process.env.OPENAI_API_KEY)') && f.rotaCapas.includes('if (!temChave || urls.length === 0) {') && f.rotaCapas.includes('nitida: false') && f.rotaCapas.includes("import('@/lib/safety/videoNudity')") && !/fal\.(subscribe|queue)|@fal-ai/.test(f.rotaCapas), 'C: a rota exige login, sem chave devolve tudo desfocado e lê pelo moderador do filtro (sem fal)')
+  ok(capasParaConferir(['https://abc.supabase.co/storage/v1/object/public/x.jpg', 'https://outro.supabase.co/storage/v1/object/public/x.jpg', 'http://abc.supabase.co/a.jpg', 'https://evil.example/a.jpg', 'javascript:1', 7], 'abc.supabase.co').length === 1 && capasParaConferir(['https://abc.supabase.co/x.jpg'], null).length === 0 && capasParaConferir(Array.from({ length: 40 }, (_, i) => `https://v3.fal.media/files/${i}.png`), null).length === 16, 'C: só https do NOSSO projeto do Storage e da fal, no máximo 16 por chamada')
+  const c1 = cotaDasCapas(undefined, 0, 16), c3 = cotaDasCapas({ em: 0, n: 40 }, 1000, 16), cNova = cotaDasCapas({ em: 0, n: 48 }, 11 * 60_000, 16)
+  ok(c1.cabe === 16 && c3.cabe === 8 && c3.proxima.n === 48 && cotaDasCapas(c3.proxima, 2000, 5).cabe === 0 && cNova.cabe === 16 && f.rotaCapas.includes('const urls = todas.slice(0, cota.cabe)') && f.rotaCapas.includes('nitida: i < urls.length && capaNitida(temChave, leituras[i])'), 'C: teto de capas por pessoa (48 em 10 min); acima dele volta desfocada sem ler')
+  ok(f.rotaCapas.includes('await createClient().auth.getUser()') && f.rotaCapas.includes("status: 401") && f.rotaCapas.includes('const temChave = Boolean(process.env.OPENAI_API_KEY)') && f.rotaCapas.includes('if (!temChave || todas.length === 0) {') && f.rotaCapas.includes('nitida: false') && f.rotaCapas.includes("import('@/lib/safety/videoNudity')") && !/fal\.(subscribe|queue)|@fal-ai/.test(f.rotaCapas), 'C: a rota exige login, sem chave devolve tudo desfocado e lê pelo moderador do filtro (sem fal)')
   ok(f.gc.includes("void fetch('/api/film-preview/covers'") && f.gc.includes("posterLimpo: capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true") && f.gc.includes("for (const c of j.capas) if (typeof c?.url === 'string') lidas[c.url] = c.nitida === true"), 'C: a tela pede a conferência das capas e só marca nítida a que voltou nitida === true')
   const palco4 = f.premiere.slice(f.premiere.indexOf("if (props.layout === 'palco') {"), f.premiere.indexOf('  return (\n    <section className={s.stage}'))
   ok(palco4.includes('const limpa = (it: PremiereItem) => Boolean(props.desfocarPrevia && it.posterLimpo && it.posterUrl)') && palco4.includes("(limpa(it) ? { ...it, kind: 'image', url: it.status === 'ready' ? it.posterUrl : null } : it)") && palco4.includes('item={vista(grande)}') && palco4.includes('item={vista(it)}') && /\.palcoDesfocado \[data-capa-limpa\] img/.test(f.premiereCss), 'C: no palco a cena aparece pela capa conferida (nítida); o clipe sem conferir nunca aparece nítido')
@@ -185,6 +193,9 @@ const mutantes: [string, () => string[]][] = [
   ['quem não paga volta a ter o Download como principal', () => regras(troca('css', '.done-download-primary{order:4;margin-top:8px!important;background:transparent!important', '.done-download-primary{order:4;margin-top:8px!important'), PUROS)],
   ['as duas ofertas voltam', () => regras(troca('upsell', "original.tier === 'starter' && !umaOferta", "original.tier === 'starter'"), PUROS)],
   ['a oferta volta na espera', () => regras(troca('gc', 'afterTitle={!umQuadro && firstFilmWaitOfferVisible(', 'afterTitle={firstFilmWaitOfferVisible('), PUROS)],
+  ['os atalhos voltam a montar fechados', () => regras(troca('gc', '{(maisAberto || !umQuadro) && <FilmReadyExits ', '{<FilmReadyExits '), PUROS)],
+  ['o More não fecha no filme seguinte', () => regras(troca('gc', "useEffect(() => { setMaisAberto(false) }, [phase === 'done', publicVideoId])", 'void 0'), PUROS)],
+  ['"Review this new version" volta a travar', () => regras(troca('gc', "if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, reviewed)); return } ", ''), PUROS)],
   ['capa sem leitura fica nítida', () => regras(fontes, { ...PUROS, capa: (k, l) => PUROS.capa(k, l) || (k && l?.sexual === null) })],
   ['capa nítida sem chave', () => regras(fontes, { ...PUROS, capa: (k, l) => PUROS.capa(true, l) })],
   ['a rota deixa de exigir login', () => regras(troca('rotaCapas', "status: 401", "status: 200"), PUROS)],

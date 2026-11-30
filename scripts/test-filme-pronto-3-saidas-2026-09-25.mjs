@@ -383,12 +383,15 @@ function provasMontagem(src) {
   const montagens = []
   const refacoes = []
   let acoes = null
+  let mais = null
   let imports = 0
   const anda = (n) => {
     if (ts.isImportDeclaration(n) && n.moduleSpecifier.text === '@/components/FilmReadyExits') imports += 1
     if (ts.isJsxSelfClosingElement(n) && n.tagName.getText(ast) === 'FilmReadyExits') montagens.push(n)
     if (ts.isJsxSelfClosingElement(n) && n.tagName.getText(ast) === 'SceneRedoPanel') refacoes.push(n)
     if (ts.isJsxElement(n) && !acoes && n.openingElement.getText(ast).includes('className="done-result-heading"')) acoes = n
+    // KINEO-UM-QUADRO-3011 [dono 30/11 16:58 "muito confuso"; CEO: "o resto vai para More"] — as 3 saídas moram no menu "More" do cartão
+    if (ts.isJsxElement(n) && !mais && n.openingElement.getText(ast).includes('className="ff-mais"')) mais = n
     ts.forEachChild(n, anda)
   }
   anda(ast)
@@ -399,8 +402,8 @@ function provasMontagem(src) {
   const m = montagens[0]
   const attrs = m.attributes.properties.map((p) => p.getText(ast)).sort()
   R.push(['(e) só videoId, plan e a regra do slot comercial (nenhum on*/href novo para a trava do done-workspace)',
-    attrs.join('|') === 'plan={commercialPlan}|showPurchaseLinks={!useUnifiedDeliveryOffer}|videoId={publicVideoId}'])
-  R.push(['(e) mora no cabeçalho do resultado', m.getStart(ast) > acoes.getStart(ast) && m.getEnd() < acoes.getEnd()])
+    attrs.join('|') === 'plan={commercialPlan}|showPlanLink={!isPaidAccount}|showPurchaseLinks={!useUnifiedDeliveryOffer}|videoId={publicVideoId}'])
+  R.push(['(e) mora no "More" do resultado (KINEO-UM-QUADRO-3011)', mais !== null && m.getStart(ast) > mais.getStart(ast) && m.getEnd() < mais.getEnd()])
   const downloads = []
   const dentro = (n) => {
     if (ts.isJsxAttribute(n) && n.name.getText(ast) === 'data-testid' && n.initializer?.text === 'done-download-top') {
@@ -411,31 +414,34 @@ function provasMontagem(src) {
   }
   dentro(acoes)
   const pos = m.getStart(ast)
+  // a montagem só acontece com o "More" aberto (a impressão conta o que foi visto)
+  R.push(['(e) monta só com o More aberto', m.parent && ts.isBinaryExpression(m.parent) && m.parent.left.getText(ast) === '(maisAberto || !umQuadro)'])
   R.push(['(e) depois do botão de download (deliver-first)', downloads.length >= 1 && downloads.every((d) => d < pos)])
-  R.push(['(e) antes do player e do <details> de ações', src.indexOf('<div className="done-result-preview">') > pos && src.indexOf('<details className="done-result-options">') > pos])
+  R.push(['(e) depois do player e antes do <details> de ações', src.indexOf('<div className="done-result-preview">') < pos && src.indexOf('<details className="done-result-options">') > pos])
   let pai = m.parent
   let emDetails = false
-  while (pai) { if (ts.isJsxElement(pai) && pai.openingElement.tagName.getText(ast) === 'details') emDetails = true; pai = pai.parent }
-  R.push(['(e) nenhum ancestral <details> (não fica escondido)', !emDetails])
+  let detalhes = 0
+  while (pai) { if (ts.isJsxElement(pai) && pai.openingElement.tagName.getText(ast) === 'details') { detalhes += 1; emDetails = pai.openingElement.getText(ast).includes('className="ff-mais"') } pai = pai.parent }
+  R.push(['(e) o único <details> ancestral é o "More" (nunca as opções fechadas de publicação)', detalhes === 1 && emDetails])
   const refacao = refacoes[0]
   const condicao = refacao?.parent
   R.push(['(e) filme pronto com ID monta SceneRedoPanel, com o ID do filme e antes das opções fechadas',
     refacoes.length === 1 && ts.isConditionalExpression(condicao) && condicao.whenTrue === refacao
-      && condicao.condition.getText(ast) === 'publicVideoId' && condicao.whenFalse.kind === ts.SyntaxKind.NullKeyword
+      && condicao.condition.getText(ast) === 'publicVideoId && (maisAberto || !umQuadro)' && condicao.whenFalse.kind === ts.SyntaxKind.NullKeyword
       && refacao.attributes.properties.map(prop => prop.getText(ast)).join() === 'videoId={publicVideoId}'
       && pos < refacao.getStart(ast) && refacao.getStart(ast) < src.indexOf('<details className="done-result-options">')])
   return R
 }
 for (const [n, c] of provasMontagem(GEN_SRC)) ok(c, n)
 mutante('refazer cena desaparece no filme elegível', GEN_SRC,
-  'publicVideoId ? <SceneRedoPanel videoId={publicVideoId} /> : null',
+  'publicVideoId && (maisAberto || !umQuadro) ? <SceneRedoPanel videoId={publicVideoId} /> : null',
   'false ? <SceneRedoPanel videoId={publicVideoId} /> : null', provasMontagem)
 {
-  const linha = '                <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} />\n'
+  const linha = '                  {(maisAberto || !umQuadro) && <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />}{/* a leitura da recarga grava recarga_assinante_shown: só com o More aberto */}\n'
   const semMontagem = GEN_SRC.split(linha).length === 2 ? GEN_SRC.replace(linha, '') : null
   ok(semMontagem !== null, 'mutante "montagem acima do download": linha única encontrada')
   if (semMontagem) {
-    const antes = '              <div className="done-result-heading">\n'
+    const antes = '              <div className="done-result-heading" data-ff-quem={isPaidAccount ? \'paga\' : \'nao-paga\'}>\n'
     mutante('montagem acima do download', semMontagem, antes, antes + linha, provasMontagem)
     mutante('montagem dentro do <details> fechado', semMontagem, '                  <summary>Sharing, publishing & more</summary>\n',
       '                  <summary>Sharing, publishing & more</summary>\n' + linha, provasMontagem)

@@ -29,14 +29,18 @@ export function reguaDoFilme(passo: 0 | 1 | 2 | 3): { nome: string; estado: 'fei
 
 /** KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — a linha ao lado dos botões da revisão: o filme grátis só quando a tela sabe que é
  *  ele (a regra fica com quem chama, lida do código); fora disso, o custo em créditos do próprio botão. Sem preço em dinheiro. */
-export function linhaDaCobranca(s: { gratis: boolean; creditos: number; paga?: boolean; saldo?: number | null; copy: { gratis: string; custo: string; usa?: string; usaSemSaldo?: string } }): string {
+export function linhaDaCobranca(s: { gratis: boolean; creditos: number; paga?: boolean; saldo?: number | null; copy: { gratis: string; custo: string; usa?: string; usaSemSaldo?: string; nadaFeito?: string } }): string {
   if (s.gratis) return s.copy.gratis
   const n = Number.isFinite(s.creditos) && s.creditos > 0 ? Math.round(s.creditos) : null
   // [CEO 30/11, depois do Gemini] quem não paga não lê "charged": "Uses N of your M credits" (N do botão, M do saldo); o "nothing is charged
   // until you confirm" fica só para quem paga
+  // quem não paga e o custo é 0 ou desconhecido: nada de "charged"
+  if (s.paga === false && n === null && s.copy.nadaFeito) return s.copy.nadaFeito
   if (s.paga === false && n !== null && s.copy.usa && s.copy.usaSemSaldo) {
-    const m = typeof s.saldo === 'number' && Number.isFinite(s.saldo) && s.saldo >= 0 ? Math.floor(s.saldo) : null
-    return (m === null ? s.copy.usaSemSaldo : s.copy.usa.replace('{m}', String(m))).replace('{n}', String(n)).replace('{s}', n === 1 ? '' : 's')
+    const lido = typeof s.saldo === 'number' && Number.isFinite(s.saldo) && s.saldo >= 0 ? Math.floor(s.saldo) : null
+    // saldo menor que o custo não vira "9 of your 3": aí só o custo (a compra aparece no clique, como hoje)
+    const m = lido !== null && lido >= n ? lido : null
+    return (m === null ? s.copy.usaSemSaldo : s.copy.usa.replace('{m}', String(m)).replace('{ms}', m === 1 ? '' : 's')).replace('{n}', String(n)).replace('{s}', n === 1 ? '' : 's')
   }
   if (n === null) { const t = s.copy.custo.replace(/^[^·]*·\s*/, ''); return t.charAt(0).toUpperCase() + t.slice(1) }
   return s.copy.custo.replace('{n}', String(n)).replace('{s}', n === 1 ? '' : 's')
