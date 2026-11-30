@@ -25,7 +25,7 @@ export type ModoFichaSoOndeCita = 'off' | 'internal' | 'all'
 /** CEO 30/11: 'internal' = só a conta exata do ensaio (isDryRunAccount); 'all' só com revisor independente, prova e o sim da CEO. */
 export const FICHA_SO_ONDE_CITA_3011: ModoFichaSoOndeCita = 'internal'
 export const fichaSoOndeCitaLigada = (modo: ModoFichaSoOndeCita, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
-export const FICHA_SO_ONDE_CITA_VERSAO = 'ficha_so_onde_cita_3011_v1'
+export const FICHA_SO_ONDE_CITA_VERSAO = 'ficha_so_onde_cita_3011_v2' // v2: a trava e a folha não devolvem a ficha tirada; comida personificada vira a ficha do elenco
 
 export interface PersonagemDaFicha { nome: string; nucleo?: string | null; origem?: string | null; tipo?: string | null; protagonista?: boolean | null }
 /** O texto do AUTOR de um plano: a fala que toca nele e o marcador do roteiro ([Pexels: …]). Nada do texto que nós escrevemos. */
@@ -37,7 +37,11 @@ export interface RelatoFichaSoOndeCita {
   /** planos (1-based) em que a ficha de gente virou a ficha da coisa personificada */
   ser_personificado: Array<{ plano: number; nome: string; especie: string }>
   /** personagens que o roteiro diz não humanos, com a espécie */
-  nao_humanos: Array<{ nome: string; especie: string }>
+  nao_humanos: Array<{ nome: string; especie: string; comida: boolean }>
+  /** roteiro sem protagonista: ninguém do elenco ganha ficha nem folha */
+  sem_protagonista: boolean
+  /** os trechos de ficha de quem não ganha folha (sem protagonista; bicho tipado como gente) — vão ao registro fichaCortada1311 da rota */
+  trechos_sem_folha: string[]
   /** personagens cegos por língua (ninguém citado e ficha do autor): ficaram como hoje */
   cegos: string[]
   mudou: boolean
@@ -145,14 +149,14 @@ export function donosDoTrecho(trecho: string, elenco: readonly PersonagemDaFicha
  */
 export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly TextoDoPlano[]; elenco: readonly PersonagemDaFicha[]; roteiro: string; /** false no plano do Kling 4 (teto de 512): a ficha da coisa já veio da cena; aqui só sai a de gente */ acrescentarSer?: boolean }): { planos: string[]; relato: RelatoFichaSoOndeCita } {
   const planos = a.planos.map((p) => String(p ?? ''))
-  const relato: RelatoFichaSoOndeCita = { versao: FICHA_SO_ONDE_CITA_VERSAO, sem_ficha: [], ser_personificado: [], nao_humanos: [], cegos: [], mudou: false }
+  const relato: RelatoFichaSoOndeCita = { versao: FICHA_SO_ONDE_CITA_VERSAO, sem_ficha: [], ser_personificado: [], nao_humanos: [], sem_protagonista: false, trechos_sem_folha: [], cegos: [], mudou: false }
   if (!planos.length || !a.elenco.length || a.textos.length !== planos.length) return { planos, relato }
   const textos = a.textos.map((t) => `${norm(t.fala)} ${norm(t.marcador)}`.trim())
   const primeiraNoFilme = textos.some((t) => citaPorPronome(t, PRIMEIRA_RE))
   const protagonista = a.elenco.find((p) => p.protagonista) ?? a.elenco[0]
   const humanos = a.elenco.filter((p) => (p.tipo ?? 'humano') === 'humano')
   const naoHumano = new Map<string, { especie: string; comida: boolean }>()
-  for (const p of a.elenco) { const e = especieNaoHumana(a.roteiro, p); if (e) { naoHumano.set(p.nome, e); relato.nao_humanos.push({ nome: p.nome, especie: e.especie }) } }
+  for (const p of a.elenco) { const e = especieNaoHumana(a.roteiro, p); if (e) { naoHumano.set(p.nome, e); relato.nao_humanos.push({ nome: p.nome, especie: e.especie, comida: e.comida }) } }
   // quem cada plano cita
   const citados = new Map<string, boolean[]>()
   for (const p of a.elenco) {
@@ -166,6 +170,8 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
       || (eProtagonista && primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE))))
   }
   const semProtagonista = a.elenco.every((p) => p.origem === 'deterministica' && !temNomeProprio(p)) && [...citados.values()].every((c) => c.every((x) => !x))
+  relato.sem_protagonista = semProtagonista
+  const semFolha = (p: PersonagemDaFicha) => semProtagonista || (naoHumano.has(p.nome) && !naoHumano.get(p.nome)!.comida)
   for (const p of a.elenco) if (!semProtagonista && !naoHumano.has(p.nome) && (citados.get(p.nome) ?? []).every((x) => !x)) relato.cegos.push(p.nome)
   const saida = planos.map((plano, k) => {
     const trechos = trechosDaFichaDoPlano(plano)
@@ -177,6 +183,7 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
     const jaEDaCoisa = (p: PersonagemDaFicha) => { const e = naoHumano.get(p.nome); return !!e && trechos.filter((_t, i) => donos[i].includes(p)).every((t) => palavra(e.especie).test(t) && /not a human|anthropomorphic|no clothes/iu.test(t)) }
     const fica = (p: PersonagemDaFicha) => !semProtagonista && (!naoHumano.has(p.nome) || jaEDaCoisa(p)) && (relato.cegos.includes(p.nome) || (citados.get(p.nome)?.[k] ?? false))
     if (todos.some(fica)) return plano // alguém citado no plano: a ficha fica inteira (v1 não separa a ficha de duas pessoas)
+    trechos.forEach((t, i) => { if (donos[i].every(semFolha)) relato.trechos_sem_folha.push(t) })
     let novo = semFichaDoPlano(plano).replace(/\s{2,}/gu, ' ').trim()
     const motivo = semProtagonista ? 'sem_protagonista' : todos.some((p) => naoHumano.has(p.nome)) ? 'nao_humano' : 'nao_citado'
     relato.sem_ficha.push({ plano: k + 1, nomes: todos.map((p) => p.nome), motivo })
@@ -191,5 +198,16 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
     return novo
   })
   relato.mudou = saida.some((p, k) => p !== planos[k])
+  if (!relato.mudou) relato.trechos_sem_folha = []
   return { planos: relato.mudou ? saida : planos, relato }
+}
+
+/** O elenco depois do passe: a comida personificada (o Kevin banana) passa a ter a ficha da coisa e o tipo criatura — a folha dela sai banana, e a
+ *  trava devolve a ficha certa. O resto fica igual (quem não ganha folha sai pelo registro da rota, com os trechos_sem_folha). */
+export function elencoDepoisDoPasse<T extends PersonagemDaFicha & { canonica?: string | null }>(elenco: readonly T[], relato: RelatoFichaSoOndeCita): T[] {
+  if (!relato.mudou) return [...elenco]
+  return elenco.map((f) => {
+    const n = relato.nao_humanos.find((x) => x.nome === f.nome && x.comida)
+    return n ? ({ ...f, tipo: 'criatura', canonica: descricaoDoSerPersonificado(norm(f.nome).trim(), n.especie) } as T) : f
+  })
 }

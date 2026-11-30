@@ -13,6 +13,8 @@
 //  F7 · cego por língua (espanhol, papel em inglês, origem autor): nada muda, e o relato diz "cegos".
 //  F8 · interruptor: 'internal' só a casa; 'off' nunca; e a rota chama o passe nos dois pontos (cenas antes do still; planos do Kling 4) atrás dele.
 //  F9 · entrada vazia ou de tamanhos diferentes: devolve os planos byte a byte.
+//  F10 · v2: a trava e a folha não devolvem a ficha tirada — a rota põe as cenas sem ficha no registro fichaCortada1311 (indices) e os trechos de quem
+//        não ganha folha (sem protagonista; bicho tipado como gente) em trechos; a comida personificada vira a ficha do elenco (a folha sai banana).
 // Mutantes (cada um precisa derrubar ao menos uma checagem): sem a regra do sem-protagonista, sem o pronome, sem a pessoa sem nome, sem a 1ª pessoa,
 // sem o aposto, sem o "it", sem o cego, ficha sempre fica, ficha nunca fica, sem a ficha da coisa, sem o acrescentarSer, rota sem o passe.
 import fs from 'node:fs'
@@ -49,7 +51,7 @@ function checagens({ L, K }, rota) {
     ok(r.planos.every((p) => !/a man in his (?:thirties|fifties)|leather jacket|navy suit/u.test(p)), 'F3 a ficha de gente do Kevin ou do chefe ficou')
     ok(r.planos.every((p) => /Kevin, an anthropomorphic banana character/u.test(p)), 'F3 o Kevin não virou a banana com rosto em todo plano')
     ok(/the pineapple boss, an anthropomorphic pineapple character/u.test(r.planos[2]) && !/pineapple character/u.test(r.planos[0]), 'F3 o chefe abacaxi: só no plano 3')
-    ok(JSON.stringify(r.relato.nao_humanos) === JSON.stringify([{ nome: 'Kevin', especie: 'banana' }, { nome: 'the pineapple boss', especie: 'pineapple' }]), `F3 nao_humanos ${JSON.stringify(r.relato.nao_humanos)}`)
+    ok(JSON.stringify(r.relato.nao_humanos) === JSON.stringify([{ nome: 'Kevin', especie: 'banana', comida: true }, { nome: 'the pineapple boss', especie: 'pineapple', comida: true }]), `F3 nao_humanos ${JSON.stringify(r.relato.nao_humanos)}`)
     const de_novo = L.fichaSoOndeCita({ ...C.BANANA, planos: r.planos, acrescentarSer: false })
     ok(!de_novo.relato.mudou && de_novo.planos.every((p, i) => p === r.planos[i]), 'F3 o 2º passe mexeu na ficha da banana')
     const sem_cena = L.fichaSoOndeCita({ ...C.BANANA, acrescentarSer: false })
@@ -71,10 +73,23 @@ function checagens({ L, K }, rota) {
   ok(L.FICHA_SO_ONDE_CITA_3011 === 'internal', 'F8 o commit não está em internal')
   ok(/const fichaSoOndeCita3011 = fichaSoOndeCitaLigada\(FICHA_SO_ONDE_CITA_3011, isDryRunAccount\(user\.email\)\)/u.test(rota), 'F8 a rota não liga pelo interruptor + conta exata')
   ok(/if \(fichaSoOndeCita3011\) \{ try \{ const r3011 = fichaSoOndeCita\(\{ planos: classicScenePrompts,/u.test(rota), 'F8 a rota não passa nas cenas')
-  ok(/if \(fichaSoOndeCita3011\) \{ try \{ const t3011 = textosDoAutor3011\(q \? q\.grupos\.flat\(\) : null\);[^\n]*acrescentarSer: false/u.test(rota), 'F8 a rota não passa nos planos do Kling 4')
+  ok(/if \(typeof fichaSoOndeCita3011 !== 'undefined' && fichaSoOndeCita3011\) \{ try \{ const t3011 = textosDoAutor3011\(q \? q\.grupos\.flat\(\) : null\);[^\n]*acrescentarSer: false/u.test(rota), 'F8 a rota não passa nos planos do Kling 4')
   { const iCena = rota.indexOf('const r3011 = fichaSoOndeCita({ planos: classicScenePrompts'), iDry = rota.indexOf('if (body.dry_run === true && isDryRunAccount(user.email)) {\n      const classicReport'), iDry2 = rota.indexOf('if (body.dry_run === true && isDryRunAccount(user.email)) {\r\n      const classicReport')
     const d = iDry >= 0 ? iDry : iDry2
     ok(iCena > 0 && d > iCena, 'F8 o passe das cenas precisa vir antes do dry-run e do still') }
+  // F10
+  { const s = L.fichaSoOndeCita(C.SENTINELA), d = L.fichaSoOndeCita(C.DINO), r = L.fichaSoOndeCita(C.RICO_OMNI), b = L.fichaSoOndeCita(C.BANANA)
+    ok(s.relato.sem_protagonista === true && s.relato.trechos_sem_folha.length === 4 && s.relato.trechos_sem_folha.every((x) => x.startsWith('Identity: the sentinelese warrior')), `F10 sentinela trechos_sem_folha ${s.relato.trechos_sem_folha.length}`)
+    ok(d.relato.trechos_sem_folha.length === 3 && d.relato.nao_humanos[0].comida === false, 'F10 o dinossauro precisa sair da folha')
+    ok(r.relato.trechos_sem_folha.length === 0 && r.relato.sem_protagonista === false, 'F10 o homem rico não pode perder a folha (ele está no plano 1)')
+    ok(b.relato.trechos_sem_folha.length === 0, 'F10 a banana ganha folha (da coisa), não sai')
+    const e = L.elencoDepoisDoPasse(C.BANANA.elenco.map((f) => ({ ...f, canonica: 'Kevin, a man in his thirties' })), b.relato)
+    ok(e[0].tipo === 'criatura' && /Kevin, an anthropomorphic banana character/u.test(e[0].canonica) && /the pineapple boss, an anthropomorphic pineapple/u.test(e[1].canonica), 'F10 o elenco não virou a coisa personificada')
+    const e2 = L.elencoDepoisDoPasse(C.RICO_OMNI.elenco, r.relato); ok(e2[0] === C.RICO_OMNI.elenco[0], 'F10 o elenco do homem rico mudou')
+    ok(/for \(const x of r3011\.relato\.sem_ficha\) fichaCortada1311\.indices\.add\(x\.plano - 1\)/u.test(rota), 'F10 a rota não registra as cenas sem ficha (a trava devolveria)')
+    ok(/fichaCortada1311\.trechos\.push\(\.\.\.r3011\.relato\.trechos_sem_folha\)/u.test(rota), 'F10 a rota não tira da folha quem não ganha folha')
+    ok(/elencoDoAjuste\.splice\(0, elencoDoAjuste\.length, \.\.\.e3011\)/u.test(rota), 'F10 a rota não troca o elenco pela coisa personificada')
+    ok(rota.indexOf('const fichaCortada1311 = novaFichaCortada()') < rota.indexOf('const r3011 = fichaSoOndeCita({ planos: classicScenePrompts') && rota.indexOf('const r3011 = fichaSoOndeCita({ planos: classicScenePrompts') < rota.indexOf('const elencoDaFolha1311 = elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311)'), 'F10 a ordem: registro → passe → folha') }
   // F9
   { const r = L.fichaSoOndeCita({ ...C.RICO_OMNI, textos: C.RICO_OMNI.textos.slice(1) }); ok(!r.relato.mudou && r.planos.every((p, i) => p === C.RICO_OMNI.planos[i]), 'F9 tamanhos diferentes mexeram')
     const v = L.fichaSoOndeCita({ ...C.RICO_OMNI, elenco: [] }); ok(!v.relato.mudou, 'F9 elenco vazio mexeu') }
@@ -99,6 +114,8 @@ const MUTANTES = [
   ['sem a ficha da coisa', (s) => s.replace('novo = `${novo.replace(/\\s+$/u, \'\')} The same main character appears in this scene, consistent design: ${ficha}.`', 'void ficha')],
   ['sem o acrescentarSer', (s) => s.replace('if (a.acrescentarSer === false || !e', 'if (!e')],
   ['sem a ficha que já é da coisa', (s) => s.replace('(!naoHumano.has(p.nome) || jaEDaCoisa(p))', '!naoHumano.has(p.nome)')],
+  ['sem os trechos sem folha', (s) => s.replace('trechos.forEach((t, i) => { if (donos[i].every(semFolha)) relato.trechos_sem_folha.push(t) })', '')],
+  ['elenco sem a coisa personificada', (s) => s.replace("return n ? ({ ...f, tipo: 'criatura'", "return false && n ? ({ ...f, tipo: 'criatura'")],
   ['interruptor sempre ligado', (s) => s.replace("modo === 'all' || (modo === 'internal' && contaDoEnsaio)", 'true')],
 ]
 let vivos = 0
@@ -108,8 +125,11 @@ for (const [nome, troca] of MUTANTES) {
   const falhas = checagens(carrega(troca), rota)
   if (!falhas.length) { console.error(`MUTANTE VIVO: ${nome}`); vivos++ } else console.log(`morto · ${nome} (${falhas[0]})`)
 }
+for (const [nome, de, para] of [['rota sem registrar as cenas', 'for (const x of r3011.relato.sem_ficha) fichaCortada1311.indices.add(x.plano - 1)', 'void 0'], ['rota sem tirar da folha', 'fichaCortada1311.trechos.push(...r3011.relato.trechos_sem_folha)', 'void 0']]) {
+  const m = rota.replace(de, para); if (m === rota) { console.error('MUTANTE NÃO APLICOU: ' + nome); vivos++; continue }
+  if (!checagens(carrega(null), m).length) { console.error('MUTANTE VIVO: ' + nome); vivos++ } else console.log('morto · ' + nome) }
 { const semPasso = rota.replace('if (fichaSoOndeCita3011) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts,', 'if (false) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts,')
   if (!checagens(carrega(null), semPasso).length) { console.error('MUTANTE VIVO: rota sem o passe das cenas'); vivos++ } else console.log('morto · rota sem o passe das cenas') }
 if (vivos) { console.error(`FAIL · ${vivos} mutante(s) vivo(s)`); process.exit(1) }
-console.log(`PASS · ${MUTANTES.length + 1} mutantes mortos`)
+console.log(`PASS · ${MUTANTES.length + 3} mutantes mortos`)
 process.exit(0)

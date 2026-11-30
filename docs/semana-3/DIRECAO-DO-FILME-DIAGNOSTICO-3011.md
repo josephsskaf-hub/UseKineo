@@ -52,20 +52,36 @@ Interruptor `FICHA_SO_ONDE_CITA_3011 = 'internal'` (só a conta exata do ensaio)
 | 10 | homem de jaqueta verde e calça cáqui nos 3 planos | nenhuma ficha de gente; o Alossauro fica |
 | 08, 06, cego | — | nada muda (pronome, 1ª pessoa, língua) |
 
+**v2: a trava e a folha não devolvem a ficha tirada.** A trava da folha (, depois do passe) punha a ficha de volta nas cenas que  atribui. Agora:
+- as cenas sem ficha entram no registro , o mesmo da FICHA-POR-PLANO-2011, e a trava não as toca;
+- os trechos de quem não ganha folha (sem protagonista; bicho tipado como gente) entram em , e  tira esse personagem da folha;
+- a comida personificada vira a ficha do elenco (), e a folha do Kevin sai banana.
+
 **Limites.**
 - A referência fixa do personagem (@Image1) que já foi desenhada continua indo ao motor no pedido. O passe tira a frase só dos planos sem ele, porque o detector do Kling 4 lê a ficha.
 - Ficha de duas pessoas no mesmo trecho: se uma é citada, o trecho fica inteiro (v1).
 - O 09 (troca de protagonista em roteiro com "você") não tem elenco: é a N4a, outro conserto.
 
-## Item 2 · Elemento central ausente: causas vistas nos claims
-- **05, saldo:** a proteção de texto ("no readable text…", "Every screen glows with soft abstract light and colour") proíbe o número que a fala anuncia. O conflito está na regra, não no motor.
-- **06, sósia:** o plano "live camera feed" foi escrito como monitor de corredor, e "It was me, identical" não virou sujeito. Pede a referência do protagonista dentro da tela.
-- **01 (arquivo da CIA) e 10 (mordida):** a seção virou plano fundido ou fóssil parado.
+## Item 3 · Pedido do Gemini Omni: conferido na documentação (30/11)
+Páginas lidas:
+- fal: https://fal.ai/models/google/gemini-omni-flash/v1.2/reference-to-video/api
+- Google, guia do Omni: https://aistudio.google.com/docs/omni
+- Google, guia de prompt de vídeo da Vertex: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/video-gen-prompt-guide
 
-Proposta: o sujeito do plano é o elemento que a fala daquele trecho anuncia, pelo descritor por seção que já existe (A1/A2). Para tela com número dito, entra uma exceção na proteção de texto, mostrando só o número da fala. Ainda não construído.
+| O que o Gemini disse | O que a documentação diz | Hoje no nosso pedido | Decisão |
+|---|---|---|---|
+| duração no parâmetro, não no texto | o valor do parâmetro manda sobre a duração escrita no texto | `duration: 15` já vai no parâmetro; o texto repete "15-second" | sem mudança (o parâmetro já vence) |
+| um bloco por plano com faixa de tempo | o guia do Omni mostra faixa de tempo ("[0-5s] …") | já é "0-4 s (shot 1, hard cut): …" | sem mudança |
+| ordem câmera, sujeito, ação, contexto, estilo | lista de elementos, sem ordem obrigatória ("You don't need to use all elements") | o plano abre pelo meio e pela ficha | não confirmado; não muda |
+| a ficha só com o rosto, o figurino em cada bloco | a referência serve para manter "likeness, attire, and objects" entre os planos | a ficha leva a roupa | **contrário à documentação: não muda.** O terno na cama vem da ficha de gala no plano da cama, e o item 1 já tira a ficha dos planos sem o homem |
+| dizer em positivo o que ocupa o quadro | "Not recommended: … words such as 'no' or 'don't'" | "no readable text…", "Mouth closed, no speaking" em todo plano | confirmado; mudar a proteção de texto exige prova própria (é o que segura a letra inventada) |
+| último bloco com ação | não consta | o último bloco tem 7 s (8 a 15 s) | proposta abaixo |
 
-## Item 3 · Pedido do Gemini Omni: o que o claim do 05 mostra
-- Já é um bloco por plano ("0-4 s (shot 1, hard cut): …"), e a duração já vai no parâmetro (`duration: 15`). O texto repete "15-second vertical 9:16 film".
-- A ficha leva o figurino ("wearing dark suit and tie") em todo bloco, e por isso ele acorda de terno.
-- O último bloco tem 7 s (8 a 15 s) e uma ação parada (relógio na almofada).
-- Antes de mudar: conferir a documentação do Google (guia de prompt do Gemini/Veo) sobre a duração no texto e a ordem câmera, sujeito, ação, contexto e estilo.
+O Google também aceita até 3 imagens por personagem, para até 2 personagens. Hoje mandamos 1. Essa é a mesma alavanca do "rosto dos líderes" (memória de 14/11).
+
+## Item 2 · Elemento central ausente: proposta para a CEO (A/B/C)
+Causa nos claims: o sujeito do plano é a ação que o NOSSO planejador escreveu, não o elemento que a fala anuncia naquele trecho. A proteção de texto apaga o número que a fala promete (saldo).
+- **A (recomendada).** No descritor por seção que já existe (A1/A2 do plano da fala), o elemento anunciado vira o sujeito obrigatório do plano. Para tela com número dito na fala, a proteção libera só esse número. Prova grátis: o juiz do plano nos 10 pedidos, por dry-run. Custo: o dry-run de sempre.
+- **B.** Uma regra fixa: o substantivo concreto da fala do trecho entra como "Main subject of this shot: …". Grátis e sem chamada nova, mas erra em fala abstrata.
+- **C.** Imagem de referência própria para o elemento (sósia, tela). Mais fiel, mas custa uma imagem por filme (~US$ 0,03) e mexe no limite de referências.
+
