@@ -9,30 +9,30 @@ import { trackEvent } from '@/lib/analytics'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { filmeGratisNaCaixa } from '@/lib/growth/filmeGratisNaCaixa'
 import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes'
-import { CONVITE_GRATIS_LIGADO, COPIA_CONVITE, EVENTOS_SAIDA, deveConvidarAoFilmeGratis, hrefDoConvite, linguaDaSaida } from '@/lib/growth/checkoutSaida3011'
+import { CONVITE_GRATIS_LIGADO, COPIA_CONVITE, EVENTOS_SAIDA, deveConvidarAoFilmeGratis, hrefDoConvite, linguaDaSaida, ultimaIdeiaUtil } from '@/lib/growth/checkoutSaida3011'
 
-export default function ConviteFilmeGratisAntes({ superficie, compacto = false }: { superficie: string; compacto?: boolean }) {
+export default function ConviteFilmeGratisAntes({ superficie, compacto = false, aoDecidir }: { superficie: string; compacto?: boolean; /** diz a quem monta se o convite vai aparecer (a pergunta fecha sozinha quando não vai) */ aoDecidir?: (aparece: boolean) => void }) {
   const lingua = linguaDaSaida(useInterfaceLanguage())
   const [convite, setConvite] = useState<{ href: string; comIdeia: boolean } | null>(null)
   const visto = useRef(false)
 
   useEffect(() => {
-    if (!CONVITE_GRATIS_LIGADO || !temCookieDeSessao(document.cookie)) return
+    if (!CONVITE_GRATIS_LIGADO || !temCookieDeSessao(document.cookie)) { aoDecidir?.(false); return }
     let vivo = true
     void (async () => {
       try {
         const r = await fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' })
-        if (!r.ok || !vivo) return
-        if (!deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)) return
+        if (!r.ok || !vivo) { aoDecidir?.(false); return }
+        if (!deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)) { aoDecidir?.(false); return }
         let ultimaIdeia: string | null = null
         try {
           const v = await fetch('/api/videos?limit=1', { cache: 'no-store', credentials: 'same-origin' })
           const d = v.ok ? await v.json() : null
           const lista = Array.isArray(d) ? d : Array.isArray(d?.videos) ? d.videos : []
-          ultimaIdeia = typeof lista[0]?.title === 'string' ? lista[0].title : null
+          ultimaIdeia = ultimaIdeiaUtil(lista[0]?.title) || null // "Untitled Short" não é ideia
         } catch { /* sem a última ideia, o editor abre vazio */ }
-        if (vivo) setConvite({ href: hrefDoConvite(ultimaIdeia), comIdeia: Boolean(ultimaIdeia) })
-      } catch { /* sem prova do servidor, nada aparece */ }
+        if (vivo) { setConvite({ href: hrefDoConvite(ultimaIdeia), comIdeia: Boolean(ultimaIdeia) }); aoDecidir?.(true) }
+      } catch { aoDecidir?.(false) /* sem prova do servidor, nada aparece */ }
     })()
     return () => { vivo = false }
   }, [])

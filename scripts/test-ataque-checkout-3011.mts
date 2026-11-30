@@ -65,7 +65,7 @@ type No = { type?: unknown; props?: Record<string, unknown> & { children?: unkno
 const nos = (x: unknown): No[] => Array.isArray(x) ? x.flatMap(nos) : x && typeof x === 'object' && 'props' in (x as No) ? [x as No, ...nos((x as No).props?.children)] : []
 const html = (x: unknown) => (x ? renderToStaticMarkup(x) : '')
 
-type Cenario = { lingua?: string; pathname?: string; cookie?: string; respostas?: Record<string, unknown>; armazenado?: Record<string, string>; fontes?: Record<string, string> }
+type Cenario = { lingua?: string; pathname?: string; cookie?: string; respostas?: Record<string, unknown>; armazenado?: Record<string, string>; fontes?: Record<string, string>; conviteOk?: boolean }
 function montaGlobais(c: Cenario) {
   const eventos: { nome: string; meta: Record<string, unknown> }[] = []
   const pedidos: string[] = []
@@ -82,7 +82,7 @@ function montaGlobais(c: Cenario) {
   return { eventos, pedidos, armazenamento }
 }
 function carrega(arquivo: string, m: ReturnType<typeof motor>, c: Cenario, eventos: { nome: string; meta: Record<string, unknown> }[]) {
-  const Convite = (p: { superficie: string }) => realReact.createElement('aside', { 'data-convite-stub': p.superficie })
+  const Convite = (p: { superficie: string; aoDecidir?: (ok: boolean) => void }) => { p.aoDecidir?.(c.conviteOk !== false); return realReact.createElement('aside', { 'data-convite-stub': p.superficie }) }
   const stubs = {
     react: m.React,
     'next/navigation': { usePathname: () => c.pathname ?? '/pricing' },
@@ -97,7 +97,8 @@ function carrega(arquivo: string, m: ReturnType<typeof motor>, c: Cenario, event
 const ELEGIVEL = { entitlementsResolved: true, hasPaid: false, isStarter: false, isCreator: false, isStudio: false, credits: 40, filmsDelivered: 0,
   trial: { phase: 'active', creditsGranted: 40, msLeft: 3_600_000, creditsUsedForDisplay: 0 } }
 const COOKIE = 'sb-abc-auth-token=x'
-const RESUME = { available: true, resumeUrl: 'https://checkout.stripe.com/c/pay/cs_test_abc#x', tier: 'basic', billing: 'monthly' }
+// O formato REAL da rota (app/api/stripe/checkout/resume): resumeUrl é sempre o mesmo; a sessão se distingue por plano e ciclo.
+const RESUME = { available: true, resumeUrl: '/api/stripe/checkout/resume?go=1', directUrl: null, tier: 'basic', billing: 'monthly' }
 
 async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
   const antes = erros.length
@@ -177,6 +178,48 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
     ok(Boolean(h) === deve && (deve ? /position:relative/.test(s) && /max-width:720px/.test(s) && !/position:fixed|inset:0|aria-modal/.test(s) : true), nome + (deve ? ' (faixa no fluxo da página: nunca cobre a compra, nunca modal)' : ''))
     if (!cc.cookie) ok(pedidos.length === 0, 'R: visitante nem pergunta à API (sem 401)')
   }
+  // U — uma vez por sessão de checkout, nas DUAS origens, e "vista sem resposta" também conta
+  {
+    const c1: Cenario = { fontes }
+    const g1 = montaGlobais(c1)
+    const m1 = motor()
+    const P1 = carrega(PERGUNTA, m1, c1, g1.eventos)
+    const a1 = await m1.render(() => P1({ origem: 'volta', tier: 'basic', billing: 'monthly' }))
+    ;(nos(a1).find((n) => n.props?.['data-checkout-exit-reason'] === 'so_olhando')?.props?.onClick as () => void)?.()
+    await m1.render(() => P1({ origem: 'volta', tier: 'basic', billing: 'monthly' }))
+    const guardado = Object.fromEntries(g1.armazenamento)
+    const c2: Cenario = { pathname: '/pricing', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME }, armazenado: guardado, fontes }
+    const g2 = montaGlobais(c2)
+    const m2 = motor()
+    const P2 = carrega(PERGUNTA, m2, c2, g2.eventos)
+    ok(!html(await m2.render(() => P2({ origem: 'retorno' }))) && !g2.pedidos.some((u) => u.includes('/resume')), 'U: respondida na tela de volta, não pergunta de novo ao voltar ao /pricing (nem consulta a retomada)')
+    const c2b: Cenario = { pathname: '/pricing', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME }, armazenado: { [Object.keys(guardado).find((k) => k !== 'kineo:checkout-saida:hoje') as string]: 'so_olhando' }, fontes }
+    const g2b = montaGlobais(c2b)
+    const m2b = motor()
+    ok(!html(await m2b.render(() => carrega(PERGUNTA, m2b, c2b, g2b.eventos)({ origem: 'retorno' }))), 'U: a mesma sessão (plano, ciclo, dia) tem a mesma chave nas duas origens')
+    const c3: Cenario = { fontes }
+    const g3 = montaGlobais(c3)
+    const m3 = motor()
+    await m3.render(() => carrega(PERGUNTA, m3, c3, g3.eventos)({ origem: 'volta', tier: 'pro', billing: 'annual' }))
+    const m4 = motor()
+    ok(!html(await m4.render(() => carrega(PERGUNTA, m4, c3, g3.eventos)({ origem: 'volta', tier: 'pro', billing: 'annual' }))), 'U: vista sem resposta já conta como perguntada')
+    const g5 = montaGlobais({ armazenado: guardado, fontes })
+    const m5 = motor()
+    ok(Boolean(html(await m5.render(() => carrega(PERGUNTA, m5, { fontes }, g5.eventos)({ origem: 'volta', tier: 'starter', billing: 'monthly' })))), 'U: outro plano é outra sessão de checkout')
+  }
+  // V — "Quero testar antes" sem direito ao convite: o cartão não fica preso
+  {
+    const c: Cenario = { fontes, conviteOk: false }
+    const { eventos } = montaGlobais(c)
+    const m = motor()
+    const P = carrega(PERGUNTA, m, c, eventos)
+    let arvore = await m.render(() => P({ origem: 'volta', tier: 'basic', billing: 'monthly' }))
+    ;(nos(arvore).find((n) => n.props?.['data-checkout-exit-reason'] === 'testar_antes')?.props?.onClick as () => void)?.()
+    arvore = await m.render(() => P({ origem: 'volta', tier: 'basic', billing: 'monthly' }))
+    html(arvore)
+    arvore = await m.render(() => P({ origem: 'volta', tier: 'basic', billing: 'monthly' }))
+    ok(!html(arvore).includes('data-convite-stub'), 'V: sem direito ao convite, o cartão volta a fechar sozinho (não fica preso em "Obrigado")')
+  }
   // C — o convite
   {
     const casos: [string, Cenario, boolean, string | null][] = [
@@ -211,6 +254,7 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
   ok(!/ConviteFilmeGratisAntes[^\n]*(hidden|display: 'none')/.test(pricing), 'T: o convite não esconde os planos')
   ok(/<PerguntaSaidaCheckout origem="volta" tier=\{tier\} billing=\{billing\} onMotivo=/.test(cancel) && /cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout origem="volta"/.test(cancel), 'T: tela de volta com a pergunta nos dois modos (compra e filme incluído)')
   ok(!/data-checkout-cancel-reason=/.test(cancel), 'T: os chips antigos (0 respostas) saíram')
+  ok(cancel.includes("cancelledPrimary === 'checkout' ? <PerguntaSaidaCheckout origem=\"volta\""), 'T: a pergunta do modo compra só monta depois de a tela decidir (nada de "viu" escondido em checking)')
   ok(layout.includes('<CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta /><PerguntaSaidaCheckout origem="retorno" />'), 'T: o layout monta a pergunta de retorno (depois do trecho fixado pelos guardiões de retomada)')
   // o cartão de retorno some sozinho depois da resposta e não repete o convite que a página já mostra (defeito visto na foto de 390 px)
   const pergunta = fonte(PERGUNTA)
@@ -220,7 +264,10 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
   // puros
   if (lib) {
     ok(lib.limpaTextoLivre('a\u0000b  c'.repeat(80)).length <= 140, 'puro: texto ≤ 140')
-    ok(lib.chaveDaSessaoDeCheckout({ resumeUrl: 'https://x/cs_1' }) !== lib.chaveDaSessaoDeCheckout({ resumeUrl: 'https://x/cs_2' }), 'puro: uma chave por sessão')
+    ok(lib.chaveDaSessaoDeCheckout({ tier: 'basic', billing: 'monthly', dia: '2026-11-30' }) !== lib.chaveDaSessaoDeCheckout({ tier: 'starter', billing: 'monthly', dia: '2026-11-30' })
+      && lib.chaveDaSessaoDeCheckout({ tier: 'basic', billing: 'monthly', dia: '2026-11-30' }) !== lib.chaveDaSessaoDeCheckout({ tier: 'basic', billing: 'monthly', dia: '2026-12-01' }), 'puro: uma chave por plano, ciclo e dia')
+    ok(!lib.limpaTextoLivre('me chama no @joaosilva').includes('joaosilva'), 'puro: @usuário sai do texto livre')
+    ok(lib.hrefDoConvite('Untitled Short') === '/create/film?intent_campaign=checkout_gratis_antes', 'puro: "Untitled Short" não vira ideia')
     ok(lib.deveConvidarAoFilmeGratis(ELEGIVEL, filmeGratisNaCaixa) && !lib.deveConvidarAoFilmeGratis({ ...ELEGIVEL, filmsDelivered: 2 }, filmeGratisNaCaixa), 'puro: régua do convite')
     ok(lib.linguaDaSaida('pt-BR') === 'pt' && lib.linguaDaSaida('es') === 'en', 'puro: língua')
   }
@@ -231,11 +278,15 @@ const base = await regras()
 if (base.length) { console.error('VERMELHO:\n' + base.join('\n')); process.exit(1) }
 const muda = (f: string, de: string, para: string) => { const s = ler(f); if (!s.includes(de)) throw new Error(`âncora sumiu em ${f}: ${de.slice(0, 60)}`); return { [f]: s.replace(de, para) } }
 const mutantes: [string, Record<string, string>][] = [
+  ['vista sem resposta não conta', muda(PERGUNTA, "    marcar(sessao.chave, 'vista') // uma vez por sessão de checkout: vista conta, mesmo sem resposta\n", '')],
+  ['as duas origens com chaves diferentes', muda(PERGUNTA, 'const chave = chaveDaSessaoDeCheckout({ tier: o.tier ?? null, billing: o.billing ?? null, dia })', "const chave = chaveDaSessaoDeCheckout({ tier: 'retorno', billing: o.billing ?? null, dia })")],
+  ['pergunta do modo compra monta escondida', muda('app/checkout/cancelled/page.tsx', "cancelledPrimary === 'checkout' ? <PerguntaSaidaCheckout", 'true ? <PerguntaSaidaCheckout')],
+  ['cartão preso sem direito ao convite', muda(PERGUNTA, 'aoDecidir={(ok) => { if (!ok) setConviteNoCartao(false) }}', 'aoDecidir={() => {}}')],
   ['pergunta repete na mesma sessão', muda(PERGUNTA, "if (!jaPerguntado(chave)) setSessao({ chave, tier, billing })", 'setSessao({ chave, tier, billing })')],
   ['frase sai sem limpeza', muda(PERGUNTA, 'grava(\'outro\', limpaTextoLivre(texto) || undefined)', 'grava(\'outro\', texto || undefined)')],
-  ['retorno sem checar checkout aberto', muda(PERGUNTA, 'if (!o || o.available !== true || typeof o.resumeUrl !== \'string\') return', "if (!o) return; o.resumeUrl = String(o.resumeUrl)")],
+  ['retorno sem checar checkout aberto', muda(PERGUNTA, 'if (!o || o.available !== true) return', 'if (!o) return')],
   ['retorno volta a flutuar por cima da página', muda(PERGUNTA, "? { position: 'relative', margin: '8px auto',", "? { position: 'fixed', bottom: 84, margin: '8px auto',")],
-  ['convite ignora o filme já entregue', muda(CONVITE, 'if (!deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)) return', 'await r.json()')],
+  ['convite ignora o filme já entregue', muda(CONVITE, 'if (!deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)) { aoDecidir?.(false); return }', 'await r.json()')],
   ['convite perde a ideia', muda(CONVITE, 'setConvite({ href: hrefDoConvite(ultimaIdeia), comIdeia: Boolean(ultimaIdeia) })', 'setConvite({ href: hrefDoConvite(null), comIdeia: Boolean(ultimaIdeia) })')],
   ['convite some do /pricing', muda('app/pricing/PricingClient.tsx', '        <ConviteFilmeGratisAntes superficie="pricing" />', '')],
   ['tela de volta perde a pergunta no modo filme incluído', muda('app/checkout/cancelled/page.tsx', "{cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout", "{false && <PerguntaSaidaCheckout")],

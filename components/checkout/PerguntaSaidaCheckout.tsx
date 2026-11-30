@@ -15,7 +15,7 @@ import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes'
 import ConviteFilmeGratisAntes from '@/components/checkout/ConviteFilmeGratisAntes'
 import {
   COPIA_SAIDA, EVENTOS_SAIDA, MOTIVOS_DE_SAIDA, PERGUNTA_SAIDA_LIGADA, TEXTO_LIVRE_MAX,
-  chaveDaSessaoDeCheckout, limpaTextoLivre, linguaDaSaida, telaDeRetorno, type MotivoDeSaida,
+  chaveDaSessaoDeCheckout, diaDeBrasilia, limpaTextoLivre, linguaDaSaida, telaDeRetorno, type MotivoDeSaida,
 } from '@/lib/growth/checkoutSaida3011'
 
 type Sessao = { chave: string; tier: string | null; billing: string | null }
@@ -26,6 +26,10 @@ function jaPerguntado(chave: string): boolean {
 }
 function marcar(chave: string, valor: string) {
   try { localStorage.setItem(chave, valor) } catch { /* nada */ }
+}
+const CHAVE_HOJE = 'kineo:checkout-saida:hoje'
+function perguntadoHoje(dia: string): boolean {
+  try { return localStorage.getItem(CHAVE_HOJE) === dia } catch { return true }
 }
 
 export default function PerguntaSaidaCheckout({ origem, tier = null, billing = null, onMotivo }: {
@@ -43,18 +47,20 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
 
   useEffect(() => {
     if (!PERGUNTA_SAIDA_LIGADA) return
+    const dia = diaDeBrasilia()
     if (origem === 'volta') {
-      const chave = chaveDaSessaoDeCheckout({ tier, billing, dia: new Date().toISOString().slice(0, 10) })
+      const chave = chaveDaSessaoDeCheckout({ tier, billing, dia })
       if (!jaPerguntado(chave)) setSessao({ chave, tier, billing })
       return
     }
     if (!telaDeRetorno(pathname) || !temCookieDeSessao(document.cookie)) { setSessao(null); return }
+    if (perguntadoHoje(dia)) return // já perguntado hoje: nem consulta a retomada de novo (ela fala com a Stripe)
     const controle = new AbortController()
     void fetch('/api/stripe/checkout/resume', { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controle.signal })
       .then((r) => (r.ok ? r.json() : null))
-      .then((o: { available?: boolean; resumeUrl?: string; tier?: string; billing?: string } | null) => {
-        if (!o || o.available !== true || typeof o.resumeUrl !== 'string') return
-        const chave = chaveDaSessaoDeCheckout({ resumeUrl: o.resumeUrl })
+      .then((o: { available?: boolean; tier?: string; billing?: string } | null) => {
+        if (!o || o.available !== true) return
+        const chave = chaveDaSessaoDeCheckout({ tier: o.tier ?? null, billing: o.billing ?? null, dia })
         if (!jaPerguntado(chave)) setSessao({ chave, tier: o.tier ?? null, billing: o.billing ?? null })
       })
       .catch(() => {})
@@ -65,6 +71,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     if (!sessao || vista.current) return
     vista.current = true
     marcar(sessao.chave, 'vista') // uma vez por sessão de checkout: vista conta, mesmo sem resposta
+    marcar(CHAVE_HOJE, diaDeBrasilia())
     void trackEvent(EVENTOS_SAIDA.perguntaVista, { surface: origem === 'volta' ? 'checkout_cancelled' : pathname, tier: sessao.tier, billing: sessao.billing, lang: lingua })
   }, [sessao, origem, pathname, lingua])
 
@@ -122,7 +129,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
           <button type="submit" data-checkout-exit-send="" style={{ padding: '8px 14px', borderRadius: 10, border: 0, background: 'var(--accent, #2f6bff)', color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{c.enviar}</button>
         </form>
       )}
-      {enviado && motivo === 'testar_antes' && conviteNoCartao && <ConviteFilmeGratisAntes superficie={`exit_${superficie}`} compacto />}
+      {enviado && motivo === 'testar_antes' && conviteNoCartao && <ConviteFilmeGratisAntes superficie={`exit_${superficie}`} compacto aoDecidir={(ok) => { if (!ok) setConviteNoCartao(false) }} />}{/* sem direito ao convite, o cartão volta a fechar sozinho */}
     </section>
   )
 }

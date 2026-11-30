@@ -17,7 +17,8 @@ with ev as (
 )
 select dia,
   count(distinct user_id) filter (where name = 'checkout_started')               as abriram_checkout,
-  count(distinct user_id) filter (where name = 'checkout_exit_question_shown')   as viram_pergunta,
+  count(distinct user_id) filter (where name = 'checkout_exit_question_shown')   as viram_pergunta, -- só contas: o visitante (sem user_id) aparece na consulta 2
+  count(*) filter (where name = 'checkout_exit_question_shown' and user_id is null) as visitantes_viram,
   count(distinct user_id) filter (where name = 'checkout_exit_reason')           as responderam,
   count(distinct user_id) filter (where name = 'checkout_exit_reason' and metadata->>'reason' = 'preco')        as preco,
   count(distinct user_id) filter (where name = 'checkout_exit_reason' and metadata->>'reason' = 'testar_antes') as testar_antes,
@@ -39,35 +40,45 @@ where name = 'checkout_exit_reason' and created_at > now() - interval '30 days'
   and coalesce(metadata->>'is_bot', 'false') <> 'true'
 order by created_at desc;
 
--- 3) CONVITE "FILME GRÁTIS ANTES": por dia, quem viu, quem clicou e quem fez o 1º filme DEPOIS do clique (e em quanto tempo).
-with cliques as (
+-- 3) CONVITE "FILME GRÁTIS ANTES": por dia, quem viu, quem clicou, quem fez o 1º filme DEPOIS do clique (e em quanto tempo) e quem
+--    pagou DEPOIS do clique. Mesmos filtros da consulta 1: sem robô e sem conta da casa (revisor independente 30/11, achado 4).
+with fora_da_casa as (
+  select e.* from events e
+  left join auth.users u on u.id = e.user_id
+  where e.created_at > now() - interval '30 days'
+    and coalesce(e.metadata->>'is_bot', 'false') <> 'true'
+    and coalesce(u.email, '') not ilike '%@usekineo.com'
+    and coalesce(u.email, '') <> 'josephsskaf@gmail.com'
+),
+cliques as (
   select user_id, min(created_at) as clicou_em, (min(created_at) at time zone 'America/Sao_Paulo')::date as dia
-  from events
-  where name = 'checkout_free_film_invite_clicked' and user_id is not null and created_at > now() - interval '30 days'
+  from fora_da_casa
+  where name = 'checkout_free_film_invite_clicked' and user_id is not null
   group by user_id
 ),
 vistos as (
   select (created_at at time zone 'America/Sao_Paulo')::date as dia, count(distinct user_id) as viram
-  from events
-  where name = 'checkout_free_film_invite_shown' and created_at > now() - interval '30 days'
+  from fora_da_casa
+  where name = 'checkout_free_film_invite_shown'
   group by 1
 ),
 primeiro_filme as (
   select user_id, min(created_at) as primeiro_em
   from videos
-  where status = 'completed' and coalesce(final_video_url, video_url) is not null
+  where status = 'completed' and coalesce(nullif(final_video_url, ''), nullif(video_url, '')) is not null
   group by user_id
 ),
-pagou as (
-  -- payment_success = o evento de pagamento confirmado (6 em 30 dias, medido em 30/11)
-  select distinct user_id from events where name = 'payment_success' and created_at > now() - interval '30 days'
+pagou_depois as (
+  -- payment_success = o evento de pagamento confirmado (6 em 30 dias, medido em 30/11); só conta o que veio DEPOIS do clique
+  select distinct c.user_id from cliques c
+  join events p on p.user_id = c.user_id and p.name = 'payment_success' and p.created_at > c.clicou_em
 )
 select coalesce(c.dia, v.dia) as dia,
   coalesce(max(v.viram), 0) as viram_convite,
   count(distinct c.user_id) as clicaram,
   count(distinct c.user_id) filter (where pf.primeiro_em > c.clicou_em) as fizeram_1o_filme_depois,
   round(avg(extract(epoch from (pf.primeiro_em - c.clicou_em)) / 60) filter (where pf.primeiro_em > c.clicou_em)) as minutos_ate_o_filme,
-  count(distinct c.user_id) filter (where c.user_id in (select user_id from pagou)) as pagaram_depois
+  count(distinct c.user_id) filter (where c.user_id in (select user_id from pagou_depois)) as pagaram_depois
 from cliques c
 full join vistos v on v.dia = c.dia
 left join primeiro_filme pf on pf.user_id = c.user_id

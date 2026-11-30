@@ -577,10 +577,12 @@ function CheckoutCancelledContent() {
                Só estava olhando · Outro motivo) no lugar dos 4 chips de 03/08, que tiveram 0 respostas. Grava checkout_exit_reason uma vez
                por sessão de checkout. "Preço" e "Só estava olhando" abrem as mesmas respostas de antes (too_expensive / just_looking);
                "Quero testar antes" mostra o convite do filme grátis; "Outro motivo" pede uma frase opcional. */
-            <PerguntaSaidaCheckout origem="volta" tier={tier} billing={billing} onMotivo={(motivo) => {
+            /* Só monta depois de a tela decidir pelo modo compra: escondida em 'checking', gravaria um "viu" falso e roubaria a vez da
+               pergunta do modo filme incluído (revisor independente 30/11, achado 1). */
+            cancelledPrimary === 'checkout' ? <PerguntaSaidaCheckout origem="volta" tier={tier} billing={billing} onMotivo={(motivo) => {
               if (motivo === 'preco') setReasonSent('too_expensive')
               if (motivo === 'so_olhando') setReasonSent('just_looking')
-            }} />
+            }} /> : null
           ) : (
             <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)', borderRadius: 14, padding: 16 }}>
               {reasonSent === 'too_expensive' && (

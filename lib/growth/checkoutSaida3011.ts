@@ -57,7 +57,7 @@ export const EVENTOS_SAIDA = {
   conviteClicado: 'checkout_free_film_invite_clicked',
 } as const
 
-/** Texto livre de "Outro motivo": curto, uma linha, sem e-mail, link nem telefone (não guardamos dado pessoal). */
+/** Texto livre de "Outro motivo": curto, uma linha, sem e-mail, link, telefone nem @usuário (não guardamos dado pessoal). */
 export const TEXTO_LIVRE_MAX = 140
 export function limpaTextoLivre(texto: unknown): string {
   if (typeof texto !== 'string') return ''
@@ -66,14 +66,20 @@ export function limpaTextoLivre(texto: unknown): string {
     .replace(/\S+@\S+\.\S+/g, '[email]')
     .replace(/\bhttps?:\/\/\S+|\bwww\.\S+/gi, '[link]')
     .replace(/\+?\d[\d\s().-]{7,}\d/g, '[number]')
+    .replace(/(^|\s)@[\w.]{2,}/g, (_, antes: string) => antes + '[user]')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, TEXTO_LIVRE_MAX)
 }
 
-/** Uma vez por sessão de checkout: a chave nasce do link de retomada (a sessão aberta) ou, na tela de volta, do plano e do ciclo. */
-export function chaveDaSessaoDeCheckout(parte: { resumeUrl?: string | null; tier?: string | null; billing?: string | null; dia?: string }): string {
-  const base = parte.resumeUrl ? parte.resumeUrl.split('#')[0] : `${parte.tier ?? '?'}|${parte.billing ?? '?'}|${parte.dia ?? ''}`
+/** Uma vez por sessão de checkout. A tela de volta (cancel_url) não recebe o id da sessão e a rota de retomada devolve sempre o mesmo
+ *  resumeUrl ('/api/stripe/checkout/resume?go=1'), então as DUAS origens usam a mesma chave: plano + ciclo + dia (Brasília). Quem responde
+ *  na tela de volta não é perguntado de novo ao voltar ao /pricing no mesmo dia (revisor independente 30/11, achados 2 e 3). */
+export function diaDeBrasilia(agora: Date = new Date()): string {
+  return new Date(agora.getTime() - 3 * 3600_000).toISOString().slice(0, 10)
+}
+export function chaveDaSessaoDeCheckout(parte: { tier?: string | null; billing?: string | null; dia: string }): string {
+  const base = `${parte.tier ?? '?'}|${parte.billing ?? '?'}|${parte.dia}`
   let h = 5381
   for (let i = 0; i < base.length; i++) h = ((h * 33) ^ base.charCodeAt(i)) >>> 0
   return 'kineo:checkout-saida:' + h.toString(36)
@@ -94,11 +100,16 @@ export function deveConvidarAoFilmeGratis(creditos: unknown, filmeGratisDisponiv
   return typeof entregues === 'number' && entregues === 0 && filmeGratisDisponivel(creditos)
 }
 
+/** O título que /api/videos devolve quando não há ideia ("Untitled Short") não é ideia: o editor abre vazio. */
+export function ultimaIdeiaUtil(titulo: unknown): string {
+  const t = typeof titulo === 'string' ? titulo.replace(/\s+/g, ' ').trim() : ''
+  return /^untitled\b/i.test(t) ? '' : t
+}
 /** Para o editor do Film, com a última ideia (se houver) e a campanha que mede o convite. */
 export const CAMPANHA_CONVITE = 'checkout_gratis_antes'
 export function hrefDoConvite(ultimaIdeia: string | null | undefined): string {
   const q = new URLSearchParams({ intent_campaign: CAMPANHA_CONVITE })
-  const ideia = String(ultimaIdeia ?? '').replace(/\s+/g, ' ').trim()
+  const ideia = ultimaIdeiaUtil(ultimaIdeia)
   if (ideia && !/^https?:\/\//i.test(ideia)) q.set('ideia', ideia.slice(0, 2000))
   return '/create/film?' + q.toString()
 }
