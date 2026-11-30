@@ -99,6 +99,9 @@ import { s25AccessFor } from '@/lib/s25Access'
 // KINEO-PARCEIRO-ABRE-TUDO-2026-10-09 — "pode abrir tudo para ele fazer o que ele quiser dentro" (fundador, 09/10): o parceiro
 // ativo (cortesia ativa + afiliado ativo) usa o clipe do 2.5 como o filme. Lido no servidor; só para plano de cortesia.
 import { isActivePartner } from '@/lib/partnerAccess'
+import { portaoDeNudez } from '@/lib/safety/videoNudity' // KINEO-FILTRO-NUDEZ-3011
+/** KINEO-FILTRO-NUDEZ-3011 — o portão de nudez do clipe: veredito gravado por clipe + arquivo (lib/safety/videoNudity). */
+const nudezDoClipe = (admin: SupabaseClient) => async (row: ClipRow, url: string): Promise<'entrega' | 'barra' | 'espera'> => (await portaoDeNudez({ db: admin, userId: row.user_id, superficie: 'clip', ref: row.id, videoUrl: url, segundos: typeof row.seconds === 'number' ? row.seconds : null, path: '/api/clips', meta: { engine: row.engine, model: row.model } })).acao // KINEO-FILTRO-NUDEZ-3011
 
 export const CLIPS_TABLE = 'clips'
 export const CLIPS_BUCKET = 'renders'
@@ -598,6 +601,7 @@ export function settleDepsFor(admin: SupabaseClient, userId: string, ctx: { liqu
       return !error && (data ?? []).length > 0
     },
     markFailed: (id, reason, refunded) => markFailed(admin, id, reason, refunded),
+    nudez: nudezDoClipe(admin), // KINEO-FILTRO-NUDEZ-3011 — todo clipe/Recreate pronto passa pelo portão de nudez antes do done
     event: clipEvent(userId),
     now: () => Date.now(),
     // KINEO-ROSTO-QUADRO-CHAVE-2810 — etapa 2 do remix (persistir o quadro-chave → reservar → enviar o vídeo → gravar o request_id).
@@ -934,6 +938,7 @@ function invasorIoFor(admin: SupabaseClient, userId: string): InvasorIo {
     },
     refund: (ref) => refundRenderCredits(ref),
     markFailed: (id, reason, refunded) => markFailed(admin, id, reason, refunded),
+    nudez: nudezDoClipe(admin), // KINEO-FILTRO-NUDEZ-3011 — o filme montado do Pitch invader também passa pelo portão de nudez
     event: clipEvent(userId),
   }
 }

@@ -512,6 +512,8 @@ export interface ClipSettleDeps {
   keyframe?: ClipKeyframeDeps // KINEO-ROSTO-QUADRO-CHAVE-2810
   /** KINEO-RECREATE-MOVIMENTO-1411 — os dois passos do molde de movimento. Ausente = linha de movimento espera (nunca marca pronto com a imagem). */
   movimento?: ClipMovimentoDeps
+  /** KINEO-FILTRO-NUDEZ-3011 — portão de nudez do MP4 pronto (lib/safety/videoNudity). Ausente = entrega como antes. */
+  nudez?(row: ClipRow, providerUrl: string): Promise<'entrega' | 'barra' | 'espera'> // KINEO-FILTRO-NUDEZ-3011
   /** KINEO-RECREATE-TRAVA-1011 — trava "não trocou" do Recreate (lib/recreate/swapCheck.ts). Só age onde applies(row) é true. */
   recreateSwap?: RecreateSwapSettleDeps // KINEO-RECREATE-TRAVA-1011
   /** KINEO-RECREATE-FILA-KLING-EDIT-1411 — a fila de um pedido por vez: o clipe da fila sai aqui quando chega a vez, e quem fecha solta a vaga. */
@@ -691,6 +693,13 @@ async function settleOpenClip(deps: ClipSettleDeps, row: ClipRow, depois: Array<
   } // KINEO-ROSTO-QUADRO-CHAVE-2810
   if (state.state === 'failed') return fail('provider_failed', cleanProviderError(state.error)) // KINEO-S25-FOTO-CLIPES-1610
   if (state.state === 'done') {
+    // KINEO-FILTRO-NUDEZ-3011 — o MP4 pronto passa pelo portão de nudez ANTES da troca, da cópia e do 'done': barrou = falha com o estorno de sempre
+    // (fail → deps.refund, idempotente) e o cliente nunca vê o arquivo; fora do ar = espera (o portão entrega sozinho depois de 3 min). Ausente = como antes.
+    if (deps.nudez) { // KINEO-FILTRO-NUDEZ-3011
+      const nudez = await deps.nudez(row, state.url).catch(() => 'espera' as const) // KINEO-FILTRO-NUDEZ-3011
+      if (nudez === 'espera') return Number.isFinite(age) && age >= CLIP_EXPIRE_MS ? fail('expired') : row // KINEO-FILTRO-NUDEZ-3011
+      if (nudez === 'barra') return fail('content_safety_blocked', null, { ...remixMeta('failed'), nudity: 'blocked' }) // KINEO-FILTRO-NUDEZ-3011
+    } // KINEO-FILTRO-NUDEZ-3011
     // KINEO-RECREATE-TRAVA-1011 [fundador 10/11] — Recreate: o fornecedor devolve o vídeo-base com "sucesso" quando não troca a
     // pessoa. ANTES de copiar e de marcar pronto: um ator reserva a checagem (token); alguma pessoa esperada continua a do
     // vídeo-base → a linha vira failed por UPDATE condicional (só quem detém a reserva) e SÓ o vencedor estorna (refund

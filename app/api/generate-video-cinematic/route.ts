@@ -327,6 +327,7 @@ import { REGRAS_DO_ESCRITOR_DE_CENAS } from '@/lib/cinematic/cenarioDoFilme' // 
 import { aplicarElencoEEpoca, type RelatoElencoEpoca } from '@/lib/cinematic/elencoEpoca' // KINEO-ELENCO-EPOCA-2710 [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"] — elenco nomeado em cena, época nas roupas/carros, geleia ≠ jellyfish (estrada clássica)
 import { tomDoRoteiro } from '@/lib/musicDirection' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-ROMANCE-ADULTO-2026-10-13
+import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent' // KINEO-FILTRO-NUDEZ-3011
 import { moderationRefusalMessage, moderationRefusalStatus } from '@/lib/safety/moderationPolicy' // KINEO-ROMANCE-ADULTO-2026-10-13
 import { cobrirFalaComImagem, SEEDANCE_COBRE_VARIACAO } from '@/lib/cinematic/seedanceCobreAFala' // KINEO-MONUMENTO-2026-10-13 (duração)
 import { faixaDoEscritorNoLugar } from '@/lib/cinematic/escritorNoLugar' // KINEO-MONUMENTO-2026-10-13 (escritor) — KINEO-ESCRITOR-MONUMENTO-2026-10-13
@@ -1917,6 +1918,13 @@ async function manipularPost(req: NextRequest) {
     // (50 cr); anything else = AI Generated (Seedance, 20 cr).
     // Board 14/09 (ajuste 1): dry_run:true de conta NÃO autorizada é rejeitado aqui,
     // antes de qualquer reserva de crédito — nunca vira geração real em silêncio.
+    // KINEO-FILTRO-NUDEZ-3011 — o texto do cliente que pede nudez/sexo é recusado AQUI também, antes de qualquer reserva ou débito: o roteirista
+    // (/api/generate-script) e a análise já recusavam, mas "Use my script as is", o MCP e o autopilot chegam direto a esta rota. Nada é cobrado.
+    const pedidoSexual = decideSexualContentRefusal([prompt, typeof body.original_idea === 'string' ? body.original_idea : '', ...(Array.isArray(body.brollScenes) ? body.brollScenes.map((s) => (typeof s?.brollPrompt === 'string' ? s.brollPrompt : '')) : [])].join('\n')) // KINEO-FILTRO-NUDEZ-3011
+    if (pedidoSexual.refuse) { // KINEO-FILTRO-NUDEZ-3011
+      await logCinematicRefusal(pedidoSexual.reason, user.id, { named_person: pedidoSexual.namedPerson, version: pedidoSexual.version, charged: false }) // KINEO-FILTRO-NUDEZ-3011
+      return NextResponse.json({ error: sexualContentRefusalMessage(pedidoSexual.namedPerson), reason: pedidoSexual.reason, retryable: false, charged: false }, { status: 400 }) // KINEO-FILTRO-NUDEZ-3011
+    } // KINEO-FILTRO-NUDEZ-3011
     if (body.dry_run === true && !isDryRunAccount(user.email)) {
       void writeServerEvent({ name: 'dry_run_not_authorized', userId: user.id, path: '/api/generate-video-cinematic', metadata: { engine: body.engine ?? 'seedance', charged: false } })
       return NextResponse.json({ error: 'Dry-run is only available to internal accounts. Send the request without dry_run to generate a video.', reason: 'dry_run_not_authorized', retryable: false }, { status: 403 })

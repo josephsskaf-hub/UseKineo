@@ -1,6 +1,7 @@
 import { FAL_SUBMIT_RATE_LIMIT, rateLimitWaitMs, sleep } from '@/lib/rateLimit'
 import { entradaSemConviteDeLetreiro } from '@/lib/semConviteDeLetreiro' // KINEO-H3-LETREIRO-0611
 import { veoDesligado } from '@/lib/veoDesligado' // KINEO-VEO-DESLIGA-1711
+import { vestirPedidoAoMotor } from '@/lib/safety/nudityPolicy' // KINEO-FILTRO-NUDEZ-3011
 
 /**
  * A paid Fal queue submission must be sent exactly once. The SDK may retry
@@ -68,6 +69,10 @@ export async function submitFalQueueOnce(
   // multiplicam, e a rota tem `maxDuration = 60` com um caminho SERIAL de até 9
   // cenas — um teto generoso aqui viraria timeout de lambda com o débito vivo,
   // que é exatamente o defeito que este commit fecha. Ver FAL_SUBMIT_RATE_LIMIT.
+  // KINEO-FILTRO-NUDEZ-3011 — todo pedido pago à fal passa por aqui: termo explícito de nudez sai do `prompt` e a cena de risco
+  // (estátua, deusa, banho, praia…) ganha a frase de roupa. Prompt limpo sem risco = o MESMO objeto (lib/safety/nudityPolicy).
+  const vestido = vestirPedidoAoMotor(input) // KINEO-FILTRO-NUDEZ-3011
+  if (vestido.relato) { input = vestido.input; console.warn(`[fal-queue] KINEO-FILTRO-NUDEZ-3011 model=${model} vestiu=${vestido.relato.vestiu} tirou=${vestido.relato.tirou.length}`) } // KINEO-FILTRO-NUDEZ-3011
   const policy = FAL_SUBMIT_RATE_LIMIT
   let attempt = 0
   let response: Response

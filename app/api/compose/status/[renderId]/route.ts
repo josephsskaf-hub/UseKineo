@@ -314,6 +314,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: { renderId: string } }
 ) {
+  const inicioDaConsulta = Date.now() // KINEO-FILTRO-NUDEZ-3011 — o relógio da consulta (o portão de nudez não começa depois de 30 s)
   try {
     // KINEO-SERVICE-FINISH-2026-08-19 — espelho do modo serviço do /api/compose
     // (ver comentário lá): o finisher de renders órfãos consulta o status em
@@ -612,7 +613,8 @@ export async function GET(
       )
     }
 
-    if (state.status === 'succeeded' && state.url) {
+    let barradoPorNudez = false // KINEO-FILTRO-NUDEZ-3011 — o arquivo pronto barrou no portão de nudez: vai ao ramo de falha (estorno oficial), nunca ao cliente
+    entregaDoArquivo: if (state.status === 'succeeded' && state.url) { // KINEO-FILTRO-NUDEZ-3011 — + rótulo (o portão de nudez sai daqui para o ramo de falha); era: if (state.status === 'succeeded' && state.url) {
       const deliveredEngine = recordedFilmEngine(filmEngineUsed(prepaidCinematicClaim, prepaidAvatarClaim ? 'avatar' : intent?.quality))
       if (prepaidCinematicClaim?.status === 'released') {
         return NextResponse.json({
@@ -653,6 +655,21 @@ export async function GET(
         }
       }
       if (!state.url) return NextResponse.json({ phase: 'processing', progress: 98 })
+      // ═══ KINEO-FILTRO-NUDEZ-3011 — o arquivo FINAL (depois do portão do filme grátis, que pode refazer cena) passa pelo portão de nudez ═══
+      // ANTES de qualquer liquidação, linha em `videos`, e-mail ou URL na resposta. Barrou = o mesmo ramo de falha do Creatomate (estorno // KINEO-FILTRO-NUDEZ-3011
+      // oficial: refundRenderCredits + release do claim), com failure_reason próprio. Fora do ar = espera (lib/safety/videoNudity). // KINEO-FILTRO-NUDEZ-3011
+      // Rota longa (o portão do grátis pode ter gasto ~30 s): passou de 30 s, a conferência fica para a próxima consulta (nunca estoura os 60 s). // KINEO-FILTRO-NUDEZ-3011
+      if (Date.now() - inicioDaConsulta > 30_000) return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true }) // KINEO-FILTRO-NUDEZ-3011
+      { // KINEO-FILTRO-NUDEZ-3011
+        const { portaoDeNudez } = await import('@/lib/safety/videoNudity') // KINEO-FILTRO-NUDEZ-3011
+        const { NUDEZ_MENSAGEM } = await import('@/lib/safety/nudityPolicy') // KINEO-FILTRO-NUDEZ-3011
+        const nudezUrl = process.env.NEXT_PUBLIC_SUPABASE_URL, nudezKey = process.env.SUPABASE_SERVICE_ROLE_KEY // KINEO-FILTRO-NUDEZ-3011
+        const dbNudez: SupabaseClient | null = cinematicAdmin ?? (nudezUrl && nudezKey ? createAdminClient(nudezUrl, nudezKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null) // KINEO-FILTRO-NUDEZ-3011
+        if (!dbNudez) return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true }) // KINEO-FILTRO-NUDEZ-3011 — sem banco não há veredito: não entrega às cegas
+        const nudez = await portaoDeNudez({ db: dbNudez, userId: user.id, superficie: 'film', ref: renderId, videoUrl: state.url, segundos: state.exactDurationSeconds ?? state.durationSeconds ?? null, path: '/api/compose/status', meta: { quality, engine: deliveredEngine, generation_id: prepaidCinematicClaim?.generationId ?? null } }) // KINEO-FILTRO-NUDEZ-3011
+        if (nudez.acao === 'espera') return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true }) // KINEO-FILTRO-NUDEZ-3011
+        if (nudez.acao === 'barra') { barradoPorNudez = true; state = { ...state, status: 'failed', url: null, error: NUDEZ_MENSAGEM }; break entregaDoArquivo } // KINEO-FILTRO-NUDEZ-3011
+      } // KINEO-FILTRO-NUDEZ-3011
       // KINEO-DURACAO-REAL-2026-08-20 — a partir daqui, `duration` é a duração
       // do ARQUIVO (o Creatomate acabou de montá-lo e sabe o número exato). O
       // valor pedido só sobrevive se o fornecedor não devolver a medida.
@@ -1814,7 +1831,7 @@ export async function GET(
         // KINEO-FAILURE-REASON-2026-07-30 — the ONLY branch where the render
         // provider genuinely reported failure. Everything else that reaches the
         // client as `phase:'failed'` is ours.
-        failure_reason: state.status === 'cancelled' ? 'provider_render_cancelled' : 'provider_render_failed',
+        failure_reason: barradoPorNudez ? 'content_safety_blocked' : state.status === 'cancelled' ? 'provider_render_cancelled' : 'provider_render_failed', // KINEO-FILTRO-NUDEZ-3011 — era: state.status === 'cancelled' ? 'provider_render_cancelled' : 'provider_render_failed',
         error:
           (state.error ?? 'Render failed.') +
           (prepaidCinematicClaim

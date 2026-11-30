@@ -255,6 +255,8 @@ export interface InvasorIo {
   consultarMontagem(renderId: string): Promise<EstadoDaMontagem>
   /** Copia o filme montado para o NOSSO bucket (clips/<dono>/<id>.mp4) e devolve a URL nossa. Lança se falhar. */
   guardarFilme(row: ClipRow, url: string): Promise<string>
+  /** KINEO-FILTRO-NUDEZ-3011 — portão de nudez do filme montado. Ausente = como antes. */
+  nudez?(row: ClipRow, url: string): Promise<'entrega' | 'barra' | 'espera'> // KINEO-FILTRO-NUDEZ-3011
   /** done condicional à marca da montagem deste ator (solta a marca). */
   markDone(id: string, videoUrl: string, marca: string): Promise<boolean>
   refund(billingReference: string): Promise<number>
@@ -391,6 +393,7 @@ async function passoDaMontagem(io: InvasorIo, row: ClipRow, marca: { n: number; 
   if (st.status === 'failed') return deNovo('render_failed')
   if (st.status === 'pending') return agora - marca.em >= INVASOR_MONTAGEM_TETO_MS ? deNovo('render_timeout') : row
   let nosso: string
+  if (io.nudez) { const nudez = await io.nudez(row, st.url).catch(() => 'espera' as const); if (nudez === 'espera') return row; if (nudez === 'barra') return fail('content_safety_blocked', { nudity: 'blocked' }) } // KINEO-FILTRO-NUDEZ-3011 — o filme montado passa pelo portão de nudez antes de guardar e entregar
   try { nosso = await io.guardarFilme(row, st.url) } catch { return row }
   const marcaAtual = row.failure_reason as string
   if (!(await io.markDone(row.id, nosso, marcaAtual))) return row
