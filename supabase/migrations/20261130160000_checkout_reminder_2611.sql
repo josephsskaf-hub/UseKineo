@@ -10,6 +10,13 @@
 --    precisa ser o mesmo da sessão.
 --  · o livro de envio perde DELETE e TRUNCATE para a service_role: o limite vitalício
 --    por conta e por caixa não pode ser apagado pela aplicação.
+-- Volta da CEO Codex (30/11), dois defeitos provados em banco descartável:
+--  · a service_role reabria um selo por UPDATE direto. Agora ela só LÊ a tabela; claim e
+--    seal escrevem como SECURITY DEFINER, com search_path vazio e execução só dela.
+--  · uma reserva vencida e sem selo prendia conta e caixa ao par original. Agora o claim
+--    trava toda linha da conta ou da caixa; selo ou lease vivo em qualquer uma recusa; as
+--    reservas vencidas sem selo saem e o par novo entra na mesma transação. Linha selada
+--    nunca sai.
 -- O marco de transição NÃO faz parte desta migration (docs/semana-2/LIGAR-LEMBRETE-CHECKOUT-3011.md).
 -- Nenhuma caixa em texto ou identificador de sessão fica persistido no livro de envio.
 begin;
@@ -22,23 +29,35 @@ create table public.checkout_reminder_2611 (
   sealed_at timestamptz
 );
 alter table public.checkout_reminder_2611 enable row level security;
-revoke all on public.checkout_reminder_2611 from public, anon, authenticated;
-revoke delete, truncate on public.checkout_reminder_2611 from service_role;
-grant select, insert, update on public.checkout_reminder_2611 to service_role;
+-- Só leitura para a aplicação: toda escrita passa por claim e seal (SECURITY DEFINER).
+revoke all on public.checkout_reminder_2611 from public, anon, authenticated, service_role;
+grant select on public.checkout_reminder_2611 to service_role;
 
 create function public.checkout_reminder_claim_2611(p_user uuid,p_hash text,p_token uuid)
 returns boolean
-language plpgsql security invoker set search_path = ''
+language plpgsql security definer set search_path = ''
 as $$
 begin
+  -- Trava toda reserva desta conta OU desta caixa. Quem chegar junto espera aqui.
+  perform 1 from public.checkout_reminder_2611
+  where user_id=p_user or mailbox_hash=p_hash
+  for update;
+  -- Selo (vitalício) ou lease ainda vivo em qualquer das duas chaves: recusa.
+  if exists (
+    select 1 from public.checkout_reminder_2611
+    where (user_id=p_user or mailbox_hash=p_hash)
+      and (sealed_at is not null or lease_until>clock_timestamp())
+  ) then
+    return false;
+  end if;
+  -- Só reservas vencidas e sem selo saem; o par pode mudar de caixa ou de conta.
+  delete from public.checkout_reminder_2611
+  where (user_id=p_user or mailbox_hash=p_hash)
+    and sealed_at is null and lease_until<=clock_timestamp();
+  -- Uma inserção concorrente que confirmou antes ganha pela chave primária ou pela caixa única.
   insert into public.checkout_reminder_2611(user_id,mailbox_hash,token,lease_until)
   values (p_user,p_hash,p_token,clock_timestamp()+interval '90 seconds')
   on conflict do nothing;
-  if found then return true; end if;
-
-  update public.checkout_reminder_2611
-  set token=p_token,lease_until=clock_timestamp()+interval '90 seconds'
-  where user_id=p_user and mailbox_hash=p_hash and sealed_at is null and lease_until<=clock_timestamp();
   return found;
 end;
 $$;
@@ -120,7 +139,7 @@ create function public.checkout_reminder_seal_2611(
   p_started timestamptz,p_tier text,p_billing text
 )
 returns boolean
-language plpgsql security invoker set search_path = ''
+language plpgsql security definer set search_path = ''
 as $$
 begin
   update public.checkout_reminder_2611 set sealed_at=clock_timestamp()

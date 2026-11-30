@@ -373,7 +373,9 @@ const cases = {
     assert.match(recordSource, /from public.checkout_reminder_snapshot_2611\(p_user,p_session\) live/)
     assert.doesNotMatch(recordSource, /interval '48 hours'/)
     assert.doesNotMatch(recordSource, /stripe_customer_id is not null|nullif\(btrim\(p\.stripe_customer_id\),''\) is not null/)
-    assert.match(recordSource, /revoke delete, truncate on public\.checkout_reminder_2611 from service_role/)
+    assert.match(recordSource, /revoke all on public\.checkout_reminder_2611 from public, anon, authenticated, service_role;\s*grant select on public\.checkout_reminder_2611 to service_role;/)
+    assert.doesNotMatch(recordSource, /grant [a-z, ]*(insert|update|delete)[a-z, ]* on public\.checkout_reminder_2611/)
+    assert.equal(recordSource.match(/checkout_reminder_(claim|seal)_2611\([^)]*\)\s*returns boolean\s*language plpgsql security definer set search_path = ''/g)?.length, 2)
   },
 }
 
