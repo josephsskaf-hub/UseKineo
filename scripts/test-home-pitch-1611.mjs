@@ -48,7 +48,8 @@ const React = require('react')
 // Pitch invader é um molde do Recreate. Tudo abaixo segue provado com o interruptor RELIGADO (o cartão que volta quando o dono quiser); com
 // ele fechado, o cartão não aparece na home nem no /made-with-kineo (prova "O0", logo depois das provas principais).
 const VIS = 'lib/produtosVisiveis.ts'
-const LIGA = (s) => s.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true')
+// KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30] — o topo de 6 tem 2 exemplos de anúncio: o "religado" também religa o Ads, senão T3 conta 4.
+const LIGA = (s) => s.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true').replace('ADS_VISIVEL = false', 'ADS_VISIVEL = true')
 function carrega(novasTrocas = {}) {
   trocas = { [VIS]: LIGA, ...novasTrocas }
   for (const k of Object.keys(require.cache)) if (k.startsWith(ROOT) && !k.includes('node_modules')) delete require.cache[k]

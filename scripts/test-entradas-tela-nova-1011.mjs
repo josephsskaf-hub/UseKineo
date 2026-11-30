@@ -443,11 +443,16 @@ function renderChecks(o = {}, { so = null } = {}) {
         const cards = links.filter(a => a['data-home-cta'] === 'mosaic_film')
         requireLink(cards, () => true, '/create/film', name+' filme')
       }
-      if (name === 'cards editoriais') {
+      // KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30: "ads ta aqui ainda, ta errado"] — reancorado como o Recreate acima: os 2 cards de anúncio e o
+      // guia UGC são exigidos (com o destino da tela nova) enquanto ADS_VISIVEL estiver ligado; fechado, nenhuma superfície leva ao Ads.
+      const adsVisivel = /export const ADS_VISIVEL = true/.test(o['lib/produtosVisiveis.ts'] ?? read('lib/produtosVisiveis.ts'))
+      if (!adsVisivel) ok(!links.some(a => /^\/(?:ads|create\/ads|ai-ugc-ads|anuncios-ugc-com-ia)(?:\/|$)/.test(pathOf(a.href)) || ['product_ads', 'ugc_ads'].includes(a['data-home-card'])), `${name}: interruptor fechado, nenhum link ao Ads`)
+      if (name === 'cards editoriais' && adsVisivel) {
         requireLink(links, a => a['data-home-card'] === 'product_ads', '/create/ads', name+' anúncios de produto')
         requireLink(links, a => a['data-home-card'] === 'ugc_ads', '/create/ads', name+' UGC')
         requireLink(links, a => a['data-home-ugc-guide'], '/ai-ugc-ads', name+' guia público')
       }
+      if (name === 'cards editoriais' && !adsVisivel) assert.deepEqual(links.filter(a => a['data-home-card']).map(a => pathOf(a.href)), ['/create/film', '/create/cartoon'], name+': com o Ads escondido, sobram o filme e o desenho')
     }
   }
 }
@@ -482,8 +487,16 @@ function otherChecks(o = {}) {
     ok(kids(o, { signedIn: s, entradaNova: true }) === '/create/cartoon?utm_source=home_card', `cartão Cartoon (${quem}, home; KINEO-ENTRADAS-VISITANTE-1111: o visitante volta do cadastro na aba): ${kids(o, { signedIn: s, entradaNova: true })}`)
     const ugc = (ov, props) => hrefs(viaLoader(ov, 'components/NavUgcAdsLink.tsx', false, { 'data-nav-item': 'more:ugc', ...props }))[0]
     const uMain = '/ai-ugc-ads'
-    ok(ugc(OFF(o), { signedIn: s }) === uMain, 'AI UGC Ads: OFF mantém a página pública')
-    ok(ugc(o, { signedIn: s }) === '/create/ads?entry=ugc', 'AI UGC Ads: as duas sessões abrem o editor UGC')
+    // KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30] — com ADS_VISIVEL fechado o item não aparece; a regra de destino segue provada pela entrada única.
+    if (/export const ADS_VISIVEL = true/.test(o['lib/produtosVisiveis.ts'] ?? read('lib/produtosVisiveis.ts'))) {
+      ok(ugc(OFF(o), { signedIn: s }) === uMain, 'AI UGC Ads: OFF mantém a página pública')
+      ok(ugc(o, { signedIn: s }) === '/create/ads?entry=ugc', 'AI UGC Ads: as duas sessões abrem o editor UGC')
+    } else {
+      ok(ugc(o, { signedIn: s }) === undefined && ugc(OFF(o), { signedIn: s }) === undefined, 'AI UGC Ads: interruptor fechado, o item não aparece')
+      const eOn = loader({}, o)('lib/create/entry'), eOff = loader({}, OFF(o))('lib/create/entry')
+      ok(eOff.createEntryForContentHref('ads', uMain, '/ads/v2?entry=ugc', s) === uMain, 'AI UGC Ads: OFF mantém a página pública (regra da entrada; o item está escondido)')
+      ok(eOn.createEntryForContentHref('ads', uMain, '/ads/v2?entry=ugc', s) === '/create/ads?entry=ugc', 'AI UGC Ads: as duas sessões abrem o editor UGC (regra da entrada; o item está escondido)')
+    }
   }
   const e = loader({}, o)('lib/create/entry')
   ok(e.createEntryForContentHref('cartoon', '/ai-kids-cartoon-videos', '/kids-cartoon', true) === '/create/cartoon' && e.createEntryForContentHref('cartoon', '/ai-kids-cartoon-videos', '/kids-cartoon', false) === '/create/cartoon' && e.createEntryForContentHref('cartoon', '/ai-kids-cartoon-videos', '/kids-cartoon', true, { entry: 'off' }) === '/ai-kids-cartoon-videos', 'AI Cartoon Videos: logado → aba; visitante e off → conteúdo')

@@ -27,7 +27,11 @@ const fixture = offlineModules({mocks:{ 'lib/growth/businessAdExamples.ts': { bu
 const html = renderToStaticMarkup(React.createElement(fixture(component).default))
 check('nonempty approved array renders section', html.includes('Business ads') && html.includes('href="/v/approved-id"'))
 check('watch page never used as video src', !html.includes('<video'))
-check('business CTA attribution', html.includes('utm_campaign=gpt24h'))
+// KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30: "ads ta aqui ainda, ta errado"] — reancorado: com ADS_VISIVEL fechado o botão que abre o Ads sai
+// (os exemplos e o texto ficam); a atribuição gpt24h segue na fonte, atrás do interruptor, para voltar igual. Era: html.includes('utm_campaign=gpt24h').
+const businessSrc = readFileSync(resolve(root,'app/examples/BusinessAdExamples.tsx'),'utf8')
+const adsAberto = /export const ADS_VISIVEL = true/.test(readFileSync(resolve(root,'lib/produtosVisiveis.ts'),'utf8'))
+check('business CTA attribution', adsAberto ? html.includes('utm_campaign=gpt24h') : !html.includes('href="/ads') && /\{ADS_VISIVEL && <Link className=\{styles\.action\} href="\/ads\?utm_source=examples&utm_campaign=gpt24h/.test(businessSrc))
 const page = readFileSync(resolve(root,'app/examples/page.tsx'),'utf8')
 check('existing gallery CTA reused without second card CTA', page.includes('EXAMPLES_SELECTION_SEP24.map(examplesSprintVideo)') && page.includes('previewActionLabel="Make one like this"') && (page.match(/<ExamplesGallery /g)||[]).length === 1)
 check('business section wired', page.includes('<BusinessAdExamples />'))

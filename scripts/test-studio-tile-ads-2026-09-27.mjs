@@ -75,7 +75,8 @@ function verificar(src) {
   r.predicadoPlano = src.includes('const adsTileAccess = plan !== null && ADS_SUBSCRIBER_PLANS.includes(plan)')
   r.wizardSoComAcesso = src.includes('const adsTileHref = adsTileAccess ? ADS_TILE_WIZARD_HREF : ADS_TILE_DOOR_HREF') && src.split('ADS_TILE_WIZARD_HREF').length - 1 === 2
   // tile condicionado ao interruptor
-  r.tileSoComPasse = /\{adsPassLive\(\) && \(\n\s+<div className="vtile" data-tile="ads">/.test(src)
+  // KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30: "ads ta aqui ainda, ta errado"] — reancorado: o tile exige o passe E o interruptor do Ads.
+  r.tileSoComPasse = /\{adsPassLive\(\) && ADS_VISIVEL && \( \/\* KINEO-ESCONDE-ADS-3011[^\n]*\*\/\n\s+<div className="vtile" data-tile="ads">/.test(src)
   // impressão: ads_tile dentro do evento já existente (sem evento novo de impressão)
   const shownStart = src.indexOf("void trackEvent('studio_tiles_shown', {")
   const shownEnd = shownStart >= 0 ? src.indexOf('})', shownStart) : -1
@@ -123,8 +124,10 @@ const m1 = STUDIO.split('`Included in any paid plan · from ${ADS_TILE_STARTER_P
 check('mutante 1 (preço digitado "$9.90" no lugar da derivação) → vermelho', m1 !== STUDIO && (!verificar(m1).semPrecoDigitado || !verificar(m1).linhaPorta))
 const m2 = STUDIO.split('const adsTileHref = adsTileAccess ? ADS_TILE_WIZARD_HREF : ADS_TILE_DOOR_HREF').join('const adsTileHref = ADS_TILE_WIZARD_HREF')
 check('mutante 2 (wizard para todo mundo, sem a condição de plano) → vermelho', m2 !== STUDIO && !verificar(m2).wizardSoComAcesso)
-const m3 = STUDIO.split('{adsPassLive() && (\n').join('{(\n')
+const m3 = STUDIO.split('{adsPassLive() && ADS_VISIVEL && (').join('{ADS_VISIVEL && (')
 check('mutante 3 (tile sem adsPassLive()) → vermelho', m3 !== STUDIO && !verificar(m3).tileSoComPasse)
+const m3b = STUDIO.split('{adsPassLive() && ADS_VISIVEL && (').join('{adsPassLive() && (') // KINEO-ESCONDE-ADS-3011
+check('mutante 3b (tile sem o interruptor ADS_VISIVEL) → vermelho', m3b !== STUDIO && !verificar(m3b).tileSoComPasse)
 const m4 = STUDIO.replace(/\n\s+ads_tile: adsPassLive\(\),[^\n]*/, '')
 check('mutante 4 (studio_tiles_shown sem ads_tile) → vermelho', m4 !== STUDIO && !verificar(m4).adsTileNaImpressao)
 const m5 = STUDIO.split(" style={{ objectFit: 'contain' }} />").join(' />')

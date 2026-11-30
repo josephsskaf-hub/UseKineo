@@ -250,9 +250,14 @@ mut('M3b seção de empresas volta (render)', homeRenderProblems(H + '<section c
 mut('M4 imagem de fora da pasta permitida', galleryRenderProblems(GHTML.replace('src="/home-images/apple.webp"', 'src="https://example.com/x.webp"')))
 mut('M5 galeria com 19 imagens', fileProblems(LIST.slice(0, 19), fsRead, () => LIST.slice(0, 19).map((i) => i.file), fsSize)) // KINEO-HOME-REMODELA-2010
 mut('M6 arquivo acima de 150 KB', fileProblems(LIST, fsRead, fsList, (f) => (f === 'apple.webp' ? 200 * 1024 : fsSize(f))))
-for (const [label, component] of [['Product Ads', 'Link href={createEntryHref(\'ads\''], ['UGC Ads', 'NavUgcAdsLink ']]) {
-  const gate = `!FOCUSED_PRODUCT_NAV_2511 && <${component}`
-  const mutant = renderHome({}, source => source.replaceAll(gate, `true && <${component}`))
+// KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30] — reancorado: o Product Ads tem agora duas travas (menu focado e ADS_VISIVEL) e o UGC Ads se
+// esconde dentro do próprio componente; o mutante abre as duas travas do Product Ads e põe no lugar do UGC um link de verdade ao /ai-ugc-ads.
+for (const [label, gate, open] of [
+  ['Product Ads', "!FOCUSED_PRODUCT_NAV_2511 && ADS_VISIVEL && <Link href={createEntryHref('ads'", "true && <Link href={createEntryHref('ads'"],
+  ['UGC Ads', '!FOCUSED_PRODUCT_NAV_2511 && <NavUgcAdsLink ', 'true && <Link href="/ai-ugc-ads" '],
+]) {
+  checa(`(M7) âncora do mutante ${label} existe no fonte`, rd('app/KineoLanding.tsx').includes(gate))
+  const mutant = renderHome({}, source => source.replaceAll(gate, open))
   const problems = homeRenderProblems(mutant, false)
   for (const surface of ['desktop', 'celular']) {
     checa(`(M7) ${label} volta ao menu ${surface}`, problems.some(p => p.startsWith(`menu do topo mudou (${surface})`)))

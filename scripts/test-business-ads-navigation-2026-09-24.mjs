@@ -34,7 +34,10 @@ const desktopDestinations = ['data-nav-item="video"', 'href="/create/cartoon"', 
 const positions = desktopDestinations.map(href => desktop.indexOf(href))
 check('top menu order: Films · Cartoons · Claude & ChatGPT · Pricing, all in the list', positions.every((pos, i) => pos >= 0 && (i === 0 || pos > positions[i - 1])) && !direita.includes('data-nav-item="pricing"') && !desktop.includes('href="/images') && !desktop.includes('href="/spaces"'))
 check('/ads/new sends visitors to the public door, never /login', /redirect\(visitante \? adsV2Href\(searchParams\) : adsPublicHref\(searchParams\)\)/.test(read('app/(dashboard)/ads/new/page.tsx')))
-check('shared footer opens the creator', linked(footer))
+// KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30: "ads ta aqui ainda, ta errado"] — reancorado: com ADS_VISIVEL false o rodapé NÃO abre o criador;
+// o link segue na fonte atrás do interruptor (true = volta como era) e as traduções seguem prontas. Era: check('shared footer opens the creator', linked(footer))
+const footerHidesAds = html => !html.includes(destination) && !/href="\/ads\/for\//.test(html)
+check('shared footer hides the Ads creator behind ADS_VISIVEL', footerHidesAds(footer) && /\.\.\.\(ADS_VISIVEL \? \[\{ href: '\/ads', label: 'Videos for businesses', sublist: ADS_SEGMENT_SUBLIST \}\] : \[\]\)/.test(read('components/Footer.tsx')) && /export const ADS_VISIVEL = false/.test(read('lib/produtosVisiveis.ts')))
 check('existing pricing and studio destinations survive', nav.includes('href="/pricing"') && nav.includes('href="' + FILM_TOP + '"'))
 // KINEO-FILMS-DIRETO-1311 [dono 13/11: "não precisa abrir essa mini tela… eles nem querem saber qual motor… o filme pode ir direto para o filme"] — nenhum motor no menu; os guias de motor seguem a um clique, no rodapé
 check('no engine in the top menu; engine guides stay in the footer', !nav.includes('intent_campaign=nav_mega') && !/engine=(seedance|hollywood|h3|h3max|s25)/.test(nav) && footer.includes('href="/ai-video-generator"'))
@@ -48,10 +51,10 @@ for (const lang of ['es','hi','pt','fr','de','it','nl','pl','tr','ru','uk','ar',
   const value = read(file).match(/'Videos for businesses': '([^']+)'/)?.[1]
   check(lang+' has authored navigation translation', Boolean(value))
   const translated = renderPage('components/Footer.tsx', false, {interfaceLanguage:lang,interfaceDictionary:{'Videos for businesses':value}}, {showStats:false})
-  check(lang+' footer renders translated link', translated.includes(destination) && translated.includes(value))
+  check(lang+' footer keeps the Ads link hidden in this language', footerHidesAds(translated)) // KINEO-ESCONDE-ADS-3011 — era: footer renders translated link
 }
 for (const html of [desktop, mobile]) {
   check('mutant: restoring UGC Ads is rejected', !focused(html + '<a href="/ai-ugc-ads">UGC Ads</a>'))
   check('mutant: restoring the Ads link is rejected', !focused(html + '<a href="/ads/new">Product Ads</a>'))
 }
-check('mutant: losing the Ads footer link is rejected', !linked(footer.replaceAll(destination, 'href="/pricing"')))
+check('mutant: an Ads footer link coming back is rejected', !footerHidesAds(footer + '<a href="/ads">Videos for businesses</a>')) // KINEO-ESCONDE-ADS-3011 — era: losing the Ads footer link is rejected

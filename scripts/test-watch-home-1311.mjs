@@ -43,9 +43,18 @@ function baselineSource(rel, ref) {
       if (contents.split(before).length !== 2) throw new Error(`âncora histórica: referência ${ref} mudou de forma`)
       contents = contents.replace(before, '<section id="how">\n        <div id="how-it-works" className="wrap">')
     }
-    baselineSources.set(key, contents)
+    baselineSources.set(key, deltaEscondeAds(rel, ref, contents)) // KINEO-ESCONDE-ADS-3011
   }
   return baselineSources.get(key)
+}
+// KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30: "ads ta aqui ainda, ta errado"] — o render da home só perde, no rodapé, o item "Videos for businesses"
+// com a sublista /ads/for/<segmento> (medido: é o ÚNICO trecho diferente nas 4 referências). Aplica exatamente esse delta a toda referência
+// congelada; qualquer outra mudança da home segue quebrando a paridade.
+function deltaEscondeAds(rel, ref, contents) {
+  if (rel !== 'components/Footer.tsx') return contents
+  const linha = /\n {6}\{ href: '\/ads', label: 'Videos for businesses', sublist: ADS_SEGMENT_SUBLIST \}, \/\/[^\n]*/g
+  if ((contents.match(linha) ?? []).length !== 1) throw new Error(`rodapé histórico: referência ${ref} mudou de forma`)
+  return contents.replace(linha, '')
 }
 
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -276,11 +285,17 @@ async function problems(overrides = {}) {
   const watchOff = watchSection(guest)
   const approvedOff = world({ baseline: HOME_BASE, overrides: { [ACTION_RELEASE]: s => s.replace("= 'internal'", "= 'public'") } })
   const approvedWatch = watchSection(await approvedOff.render(WATCH))
-  check(JSON.stringify(cardIds(watchOff)) === JSON.stringify(cardIds(approvedWatch)) && JSON.stringify(topCardIds(watchOff)) === JSON.stringify(topCardIds(approvedWatch)), 'catálogo publicado: somente os cartões e a ordem aprovados com Clip/Recreate ocultos')
-  const visibleNav = Object.entries(productRoutes).filter(([id]) => id !== 'more:recreate')
-  check(JSON.stringify(nav(watchOff, 'top')) === JSON.stringify(visibleNav) && JSON.stringify(nav(watchOff, 'mobile')) === JSON.stringify(visibleNav), 'navegação publicada: Clip/Recreate ocultos no desktop e no celular')
+  // KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30] — com ADS_VISIVEL fechado, saem da referência aprovada só os cartões e itens que levam ao Ads
+  // (hrefDoAds do próprio interruptor); a ordem do resto segue a aprovada, e o publicado não pode ter nenhum destino de Ads.
+  const vis = W.load(PRODUCT_VISIBILITY)
+  const adsAprovado = /export const ADS_VISIVEL = true/.test(read(PRODUCT_VISIBILITY)) // a decisão vem do arquivo real; um mutante no mundo não a muda
+  const semAds = html => adsAprovado ? cardIds(html) : watchCards(html).filter(a => !vis.hrefDoAds(a.href)).map(a => a['data-watch-card'])
+  const topoSemAds = html => semAds(element(html, 'data-watch-top="1"'))
+  check(JSON.stringify(cardIds(watchOff)) === JSON.stringify(semAds(approvedWatch)) && JSON.stringify(topCardIds(watchOff)) === JSON.stringify(topoSemAds(approvedWatch)) && (adsAprovado || !anchors(watchOff).some(a => vis.hrefDoAds(a.href ?? ''))), 'catálogo publicado: somente os cartões e a ordem aprovados com Clip/Recreate/Ads ocultos')
+  const visibleNav = Object.entries(productRoutes).filter(([id, href]) => id !== 'more:recreate' && (adsAprovado || !vis.hrefDoAds(href)))
+  check(JSON.stringify(nav(watchOff, 'top')) === JSON.stringify(visibleNav) && JSON.stringify(nav(watchOff, 'mobile')) === JSON.stringify(visibleNav), 'navegação publicada: Clip/Recreate/Ads ocultos no desktop e no celular')
 
-  const productsVisible = source => source.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true')
+  const productsVisible = source => source.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true').replace('ADS_VISIVEL = false', 'ADS_VISIVEL = true') // KINEO-ESCONDE-ADS-3011
   const V = world({ overrides: { [ACTION_RELEASE]: read(ACTION_RELEASE).replace("= 'internal'", "= 'public'"), [PRODUCT_VISIBILITY]: productsVisible, ...overrides } })
   const watch = watchSection(await V.render(WATCH))
   const cards = watchCards(watch)
@@ -392,7 +407,9 @@ const mutations = [
   ['geração interna recebe cliente público',()=>replacement('lib/home/watchEntry.ts',"SEU_VIDEO_RELEASE === 'public' && ",''),'política interna/off usa catálogo público sem convite de signup: selfie-confete'],
   ['SSR visitante perde a vitrine aprovada', () => replacement(HOME, '        showFilmCartoonShowcase', '        showFilmCartoonShowcase={false}'), 'SSR visitante: OFF preserva a home aprovada inteira'],
   ['Home B perde ideia de exemplo', () => replacement(SHOWCASE, 'showcaseEditorHref(kind, signedIn, item)', 'showcaseEditorHref(kind, signedIn)'), 'SSR visitante: OFF preserva a home aprovada inteira'],
-  ['produto oculto volta à navegação do WATCH', () => replacement(PRODUCT_VISIBILITY, 'RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true'), 'navegação publicada: Clip/Recreate ocultos no desktop e no celular'],
+  ['produto oculto volta à navegação do WATCH', () => replacement(PRODUCT_VISIBILITY, 'RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true'), 'navegação publicada: Clip/Recreate/Ads ocultos no desktop e no celular'],
+  ['Ads volta à navegação do WATCH', () => replacement(PRODUCT_VISIBILITY, 'ADS_VISIVEL = false', 'ADS_VISIVEL = true'), 'navegação publicada: Clip/Recreate/Ads ocultos no desktop e no celular'], // KINEO-ESCONDE-ADS-3011
+  ['rodapé volta a mostrar o Ads', () => replacement('components/Footer.tsx', '...(ADS_VISIVEL ? [{', '...(true ? [{'), 'paridade visitante: flag OFF devolve HTML anterior'], // KINEO-ESCONDE-ADS-3011
   ['SSR visitante recebe WATCH com chave OFF', () => replacement(HOME, 'watchVisitor={WATCH_HOME_ENABLED && !user}', 'watchVisitor={!user}'), 'SSR visitante: OFF preserva a home aprovada inteira'],
   ['SSR logado perde a faixa com chave ON', () => replacement(HOME, '(!WATCH_HOME_ENABLED || Boolean(user))', '(!WATCH_HOME_ENABLED)'), 'SSR logado: home aprovada inteira com flag ON e OFF'],
   ['WATCH alcança logado', () => replacement(LANDING, '{watchVisitor && !isSignedIn ? <WatchVisitorHome', '{watchVisitor ? <WatchVisitorHome'), 'paridade logado: WATCH nunca substitui home autenticada'],
