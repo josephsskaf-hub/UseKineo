@@ -31,7 +31,9 @@ function regras(f: Record<Chave, string>, flags: { clip: boolean; recreate: bool
   if (flags.clip || flags.recreate) e.push(`I: interruptor aberto (clip=${flags.clip}, recreate=${flags.recreate})`)
   if (!/export const CLIP_VISIVEL = false/.test(f.lib) || !/export const RECREATE_VISIVEL = false/.test(f.lib)) e.push('I: o arquivo do interruptor não diz false')
   const escondidos = ['/clips', '/clips?engine=h3', '/create/clip', '/effects/melt', '/recreate', '/recreate/effect-hug', '/recreate-preview', '/signup?redirect=%2Frecreate%2Fx', 'https://www.usekineo.com/recreate']
-  const visiveis = ['/studio', '/create/film', '/create/cartoon', '/kids-cartoon', '/ads/new', '/library', '/pricing', '/made-with-kineo', '/make-money-clipping-with-ai', '/alternatives/opusclip']
+  // KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30: "ads ta aqui ainda, ta errado"] — '/ads/new' saiu desta lista: o Ads agora também fica escondido
+  // (o guardião dele é scripts/test-esconde-ads-3011.mts); aqui seguem só os destinos que NENHUM interruptor esconde.
+  const visiveis = ['/studio', '/create/film', '/create/cartoon', '/kids-cartoon', '/library', '/pricing', '/made-with-kineo', '/make-money-clipping-with-ai', '/alternatives/opusclip']
   for (const h of escondidos) if (link(h)) e.push(`I: ${h} ainda aparece`)
   for (const h of visiveis) if (!link(h)) e.push(`I: ${h} sumiu sem motivo`)
   for (const i of nav) if (!link(i.href)) e.push(`N: lateral/celular leva a ${i.href}`)

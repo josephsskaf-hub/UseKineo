@@ -42,6 +42,7 @@ import { FILM60_HANDOFF_KEY, film60StudioHref, readFilm60Handoff } from '@/lib/g
 import { ADS_SUBSCRIBER_PLANS } from '@/lib/ads/accessPublic'
 import { ADS_MODELS } from '@/lib/ads/models'
 import { KINEO1_35S_CREDITS, adsPassLive } from '@/lib/ads/offer'
+import { ADS_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011
 
 // KINEO-FIRST-WIN-2026-08-02 — the 5th buyer ever (01/08) paid straight from
 // TAAFT, was auto-redirected here into an EMPTY /generate, wandered between
@@ -267,7 +268,7 @@ export default function CheckoutSuccessPage() {
   // KINEO-SUCESSO-STUDIO-ADS-2026-09-27 — só ASSINATURA CONFIRMADA: selfServeReady (fluxo self_serve + /api/credits
   // devolveu hasPaid e plano pago), sem ?pack=, plano dentro de ADS_SUBSCRIBER_PLANS (trial fica fora) e passe ligado.
   // O fluxo Autopilot nunca chega aqui (selfServeReady exige flow.kind === 'self_serve').
-  const adsBlockShown = selfServeReady && !packPurchase && accountPlan !== null && ADS_SUBSCRIBER_PLANS.includes(accountPlan) && adsPassLive()
+  const adsBlockShown = selfServeReady && !packPurchase && accountPlan !== null && ADS_SUBSCRIBER_PLANS.includes(accountPlan) && adsPassLive() && ADS_VISIVEL // KINEO-ESCONDE-ADS-3011 — com o Ads escondido, o convite pós-compra sai
   // Both the immediate button and the timer continue the same confirmed purchase.
   // Studio retains ownership of draft freshness, credit checks and generation.
   let destination = flow && checkoutReady

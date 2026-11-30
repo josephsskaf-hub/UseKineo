@@ -1,6 +1,6 @@
 'use client'
 
-import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
+import { ADS_VISIVEL, CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011 · KINEO-ESCONDE-ADS-3011
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
@@ -1561,7 +1561,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
               <div role="status" data-kineo="clipe-venda-ads" style={{ marginTop: 10, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line, var(--border))', background: 'var(--card2, #f5f7fb)', fontSize: 13, lineHeight: 1.5 }}>
                 <b style={{ display: 'block', marginBottom: 4 }}>{t('To sell a product, we need a photo of it.')}</b>
                 <span>{t('A clip without the photo invents a product that is not yours. The product ad uses your photo, writes the script, narrates and edits it. Nothing was charged.')}</span>
-                <div style={{ marginTop: 8 }}><a className="pill" href={CLIPE_VENDA_ADS_HREF} style={{ fontWeight: 700 }}>{t('Make a product ad with my photo')} →</a></div>
+                {ADS_VISIVEL && <div style={{ marginTop: 8 }}><a className="pill" href={CLIPE_VENDA_ADS_HREF} style={{ fontWeight: 700 }}>{t('Make a product ad with my photo')} →</a></div>}{/* KINEO-ESCONDE-ADS-3011 */}
               </div>
             )}
             {clipDesvio === 'filme' && scriptMode !== 'clip' && ( /* KINEO-CLIPE-NO-STUDIO-0311 — texto de filme virou Filme narrado */
@@ -1824,7 +1824,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                     (adsPassLive). Assinante → /ads/new; qualquer outro → porta /ads. Um link só: a barra de baixo não
                     rouba o clique (pointer-events none), como o título. Poster = cartão 1200×630 de public/og num tile 9:16:
                     object-fit contain inline (revisão 27/09: com o cover herdado de .stu .vtile img só aparecia "ces"). */}
-                {adsPassLive() && (
+                {adsPassLive() && ADS_VISIVEL && ( /* KINEO-ESCONDE-ADS-3011 — dono 30/11 15:30: o tile de anúncio sai com o interruptor */
                   <div className="vtile" data-tile="ads">
                     <Link
                       className="vtwatch"

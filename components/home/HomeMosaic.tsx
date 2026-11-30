@@ -34,7 +34,7 @@ import { MENU_CARTOON_HREF } from '@/lib/ui/homeRemodela2010' // KINEO-HOME-ESTR
 import { CLIPES_NOVOS, CLIPES_NO_TOPO, FORA_DE_ESTACAO, afastaVizinhos, fechaOFim, semLargoNoFim, clipeNovoAbreStudio, clipeNovoAnuncio, clipeNovoConvite, clipeNovoDestino, clipeNovoPoster, clipeNovoVideo, clipesNovosDoDia, diaDaVitrine, embaralhaDoDia, intercala, type ClipeNovo } from '@/lib/clipesNos2Lugares' // KINEO-CLIPES-NOS-2-LUGARES-0411
 
 /** Interruptor da vitrine contínua (false = a home volta às faixas separadas de antes, intactas no KineoLanding). */
-import { CLIP_VISIVEL, RECREATE_VISIVEL, linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
+import { ADS_VISIVEL, CLIP_VISIVEL, RECREATE_VISIVEL, linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 export const HOME_MOSAIC_LIVE = true
 export const HOME_MOSAIC_FILMS = 6
 export const HOME_MOSAIC_EFFECTS = 8
@@ -214,16 +214,19 @@ export function homeMosaicTiles(now: number = Date.now(), opts: { full?: boolean
 
 /** KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate, por enquanto de todos os lugares"] — o cartão só fica na
  *  grade se o clique dele leva a um produto visível (mesma conta do destino desenhado em cartao(), com a conta logada; o visitante passa pelo
- *  cadastro e chega ao MESMO destino). Clipe e efeito saem; filme, desenho, anúncio, estilo de anúncio e imagem ficam. */
+ *  cadastro e chega ao MESMO destino). Clipe e efeito saem; filme, desenho, anúncio, estilo de anúncio e imagem ficam.
+ *  KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30: "ads ta aqui ainda, ta errado"] — com ADS_VISIVEL false saem também o exemplo de anúncio e o estilo
+ *  de anúncio (os dois abrem a criação de anúncio); ficam filme, desenho e imagem. */
 export function tileVisivel(t: Tile): boolean {
-  if (CLIP_VISIVEL && RECREATE_VISIVEL) return true
+  if (CLIP_VISIVEL && RECREATE_VISIVEL && ADS_VISIVEL) return true // KINEO-ESCONDE-ADS-3011
   if (t.kind === 'clip') return CLIP_VISIVEL
   if (t.kind === 'effect') return (CLIP_VISIVEL || RECREATE_VISIVEL) && linkVisivel(effectCardHref(t.effect, true))
   if (t.kind === 'motion') return !t.clip || tileVisivel({ kind: 'novo', clip: t.clip, grande: true }) // a fileira do topo vira cartão de clipe novo (doTopo)
   if (t.kind === 'style') return linkVisivel(t.style.href)
   if (t.kind !== 'novo') return true
   const c = t.clip
-  if (clipeNovoAnuncio(c) || clipeNovoAbreStudio(c)) return true
+  if (clipeNovoAnuncio(c)) return ADS_VISIVEL // KINEO-ESCONDE-ADS-3011 — dono 30/11 15:30: o exemplo de anúncio (o clique abre a criação de anúncio) sai
+  if (clipeNovoAbreStudio(c)) return true
   if (!podeRecriar(t) && clipeNovoConvite(c)) return true
   const molde = recreateMoldeLogadoHref(c.id, true) ?? (publicRecreatePath(c.id) ? recreateEntryHref(c.id, true) : null)
   return linkVisivel(molde ?? clipeNovoDestino(c))

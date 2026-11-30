@@ -48,6 +48,7 @@ import {
 // KINEO-STUDIO-ADS-SELF-SERVE-2026-09-24 — terceira saída do cartão, FORA de dfyCardCopy() (que segue com 2 opções,
 // guardião test-tres-jogadas): "faça você mesmo no Studio Ads", só com o passe à venda (adsPassLive()).
 import { adsPassLive } from '@/lib/ads/offer'
+import { ADS_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011
 
 /** Superfícies (`source`) que já registraram impressão neste carregamento de página. */
 const impressionKeys = new Set<string>()
@@ -163,7 +164,7 @@ export default function DfyOfferCard({
             </span>
           </a>
         ))}
-        {adsPassLive() && (
+        {adsPassLive() && ADS_VISIVEL && ( /* KINEO-ESCONDE-ADS-3011 — o link ao Studio Ads sai; a oferta feita-por-nós fica */
           <a
             href="/ads?from=dfy_card"
             target="_blank"

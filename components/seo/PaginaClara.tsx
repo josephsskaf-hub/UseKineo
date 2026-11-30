@@ -14,6 +14,7 @@ import SiteSettingsMenu from '@/components/SiteSettingsMenu'
 import Link from 'next/link'
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import NavUgcAdsLink from '@/components/NavUgcAdsLink'
+import { ADS_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011 — dono 30/11 15:30: Product ads e UGC Ads saem do menu de cima
 import { UiLabel } from '@/components/InterfaceLanguage'
 import HomeThreeCards from '@/components/home/HomeThreeCards'
 import { HOME_4TH_CARD_LIVE } from '@/lib/ui/homeKidsCard'
@@ -39,7 +40,7 @@ export function PaginaClaraTopo({ primaryAction }: { primaryAction?: { href: str
         </Link>
         <div className="kpn-links" data-nav-surface="top" data-nav-area="public">
           <Link href={publicCreateCtaHref('/studio')} className="kpn-primary" data-nav-item="video"><UiLabel>Make a film</UiLabel></Link>
-          <Link href={publicCreateCtaHref('/ads/new', 'ads')} className="kpn-primary" data-nav-item="business"><UiLabel>Product ads</UiLabel></Link>
+          {ADS_VISIVEL && <Link href={publicCreateCtaHref('/ads/new', 'ads')} className="kpn-primary" data-nav-item="business"><UiLabel>Product ads</UiLabel></Link>}{/* KINEO-ESCONDE-ADS-3011 */}
           <NavUgcAdsLink data-nav-item="more:ugc" />
           <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>{/* KINEO-GALERIA-HOME-2710 — par do topo da home */}
           <Link href={publicCreateCtaHref('/kids-cartoon', 'cartoon')} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{MENU_CARTOON_LABEL}</UiLabel></Link>
@@ -56,7 +57,7 @@ export function PaginaClaraTopo({ primaryAction }: { primaryAction?: { href: str
             <span className="kpn-bars" aria-hidden="true"><i /><i /><i /></span>
             <label htmlFor="kpn-toggle" id="kpn-menu" className="kpn-menu" data-nav-surface="mobile" data-nav-area="public">
               <Link href={publicCreateCtaHref('/studio')} data-nav-item="video"><UiLabel>Make a film</UiLabel></Link>
-              <Link href={publicCreateCtaHref('/ads/new', 'ads')} data-nav-item="business"><UiLabel>Product ads</UiLabel></Link>
+              {ADS_VISIVEL && <Link href={publicCreateCtaHref('/ads/new', 'ads')} data-nav-item="business"><UiLabel>Product ads</UiLabel></Link>}{/* KINEO-ESCONDE-ADS-3011 */}
               <NavUgcAdsLink data-nav-item="more:ugc" />
               <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>{/* KINEO-GALERIA-HOME-2710 — par do topo no celular */}
               <Link href={publicCreateCtaHref('/kids-cartoon', 'cartoon')} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{MENU_CARTOON_LABEL}</UiLabel></Link>

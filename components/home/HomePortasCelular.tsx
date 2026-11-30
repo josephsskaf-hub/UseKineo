@@ -12,6 +12,7 @@ import { WOLF_CARTOON_PREVIEW, MARS_FIRST_PAINT_POSTER } from '@/lib/ui/homeFocu
 import { homeKidsCardHref } from '@/lib/ui/homeKidsCard'
 import { createEntryForLegacyHref, createEntryForSignupHref } from '@/lib/create/entry' // KINEO-ENTRADAS-TELA-NOVA-1011 [fundador 10/11: "1 sim, todas as telas vão pro modelo novo"]
 import { MADE_WITH_KINEO_HREF } from '@/lib/homeGaleria'
+import { ADS_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011
 
 const CSS = `
 .kpc{display:none}
@@ -59,11 +60,11 @@ function useCaixaFora(): boolean {
   return fora
 }
 
-const PORTAS: ReadonlyArray<{ card: HomeCardId; rotulo: string; img: string }> = [
+const PORTAS: ReadonlyArray<{ card: HomeCardId; rotulo: string; img: string }> = ([
   { card: 'films', rotulo: 'Film', img: '/posters/hero-seedance.webp' },
   { card: 'product_ads', rotulo: 'Product ads', img: '/home-images/perfume-splash.webp' },
   { card: 'ugc_ads', rotulo: 'UGC ads', img: '/posters/ugc-porta.webp' },
-]
+] as const satisfies ReadonlyArray<{ card: HomeCardId; rotulo: string; img: string }>).filter(p => ADS_VISIVEL || (p.card !== 'product_ads' && p.card !== 'ugc_ads')) // KINEO-ESCONDE-ADS-3011 — dono 30/11 15:30: as portas de anúncio saem do celular
 
 export default function HomePortasCelular({ signedIn, entradaNova = false, focusedShowcase = false }: { signedIn: boolean; entradaNova?: boolean; focusedShowcase?: boolean }) {
   const portas = focusedShowcase ? [PORTAS[0], { card: 'films', rotulo: 'Film', img: MARS_FIRST_PAINT_POSTER } as const] : PORTAS

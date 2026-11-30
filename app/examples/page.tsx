@@ -19,6 +19,7 @@ import { createClient } from '@/lib/supabase/server'
 import ExamplesBusinessProofBridge from './ExamplesBusinessProofBridge'
 import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 import { UiLabel } from '@/components/InterfaceLanguage'
+import { ADS_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011 — dono 30/11 15:30: Product ads e UGC Ads saem do menu de cima
 import NavUgcAdsLink from '@/components/NavUgcAdsLink' // KINEO-MENU-UGC-2010 — o item "AI UGC Ads" do menu do topo (par da home)
 import { createEntryForContentHref, createEntryHref } from '@/lib/create/entry' // KINEO-ENTRADAS-CARTOES-1011 [fundador 10/11: "todos os menus da parte de cima do site estão indo ainda para os links antigos"] — logado: as abas da tela nova; visitante: o de hoje
 import { MADE_WITH_KINEO_HREF, MADE_WITH_KINEO_LABEL, MADE_WITH_KINEO_NAV_ITEM } from '@/lib/homeGaleria' // KINEO-GALERIA-HOME-2710
@@ -60,7 +61,7 @@ export default async function ExamplesPage() {
             {/* KINEO-DUAS-PORTAS-2026-10-13 — par do topo da home: as 2 portas primeiro (filme narrado · anúncio de produto);
                 Imagem segue à vista (fundador: "pode deixar Imagem no topo"); o resto mora no "More tools" da home. */}
             <Link href={createEntryHref('film', '/studio', isLoggedIn)} className={styles.navPrimary} data-nav-item="video"><UiLabel>Make a film</UiLabel></Link>
-            <Link href={createEntryHref('ads', '/ads/new', isLoggedIn)} className={styles.navPrimary} data-nav-item="business"><UiLabel>Product ads</UiLabel></Link>
+            {ADS_VISIVEL && <Link href={createEntryHref('ads', '/ads/new', isLoggedIn)} className={styles.navPrimary} data-nav-item="business"><UiLabel>Product ads</UiLabel></Link>}{/* KINEO-ESCONDE-ADS-3011 */}
             <NavUgcAdsLink data-nav-item="more:ugc" signedIn={isLoggedIn} />{/* KINEO-MENU-UGC-2010 — par do topo da home: logo depois de "Product ads" */}
             <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>{/* KINEO-GALERIA-HOME-2710 — par do topo da home */}
             <Link href={createEntryForContentHref('cartoon', MENU_CARTOON_HREF, '/kids-cartoon', isLoggedIn)} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{MENU_CARTOON_LABEL}</UiLabel></Link>{/* KINEO-HOME-REMODELA-2010 — par do topo da home: os 4 principais + o conector; Images sai do topo (segue no rodapé) */}

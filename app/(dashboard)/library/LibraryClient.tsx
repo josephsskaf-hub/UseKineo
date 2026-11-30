@@ -1,5 +1,5 @@
 'use client'
-import { CLIP_VISIVEL, RECREATE_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
+import { ADS_VISIVEL, CLIP_VISIVEL, RECREATE_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { FavoriteButton, LibraryOrganization, organizeAssets, useLibraryOrganization } from '@/components/LibraryOrganization'
 import ControlIcon from '@/components/ControlIcon'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro' // KINEO-VIDEO-COM-PRIMEIRO-QUADRO-1311
@@ -117,7 +117,7 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
     { key: 'images', label: 'Images', count: imgs.length },
     { key: 'audio', label: 'Audio', count: auds.length },
   ]
-  const TABS = TODAS_AS_ABAS.filter((t) => t.key !== 'clips' || CLIP_VISIVEL || RECREATE_VISIVEL || clps.length > 0) // KINEO-ESCONDE-CLIP-RECREATE-3011 — com o interruptor fechado, a aba Clips só fica para quem já tem clipe (os dele)
+  const TABS = TODAS_AS_ABAS.filter((t) => t.key !== 'clips' || CLIP_VISIVEL || RECREATE_VISIVEL || clps.length > 0).filter((t) => t.key !== 'ads' || ADS_VISIVEL || t.count > 0) /* KINEO-ESCONDE-ADS-3011 — a aba Ads só fica para quem já tem anúncio */ // KINEO-ESCONDE-CLIP-RECREATE-3011 — com o interruptor fechado, a aba Clips só fica para quem já tem clipe (os dele)
 
   // KINEO-SPRINT-UI10-2026-08-30 — busca na estante (continuacao do sprint
   // #9): /history e /my-videos ganharam busca; a Library — a UNICA tela que
@@ -258,7 +258,7 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
       {unifiedGallery && tab === 'videos' && videoCollection}
       {tab === 'ads' && (() => { /* KINEO-LIBRARY-TUDO-3110 — aba Anúncios: os vídeos do /ads (platform 'Studio Ads'), mais novos primeiro */
         const ads = vids.filter(isAdVideo).filter((v) => !!(v.enhanced_url || v.video_url))
-        if (loaded && ads.length === 0) return <p className="sub"><UiLabel>No ads yet.</UiLabel> <Link href="/ads/new"><UiLabel>Make a product ad</UiLabel> →</Link></p>
+        if (loaded && ads.length === 0) return <p className="sub"><UiLabel>No ads yet.</UiLabel> {ADS_VISIVEL && <Link href="/ads/new"><UiLabel>Make a product ad</UiLabel> →</Link>}</p>
         return (
           <div className="library-asset-section"><div className="library-collection">
             {ads.map((v) => {
@@ -269,7 +269,7 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
                   <p className="library-asset-model">{v.title ?? 'Product ad'}</p>
                   <div className="row library-asset-actions" style={{ marginTop: 8 }}>
                     <button type="button" className="pill" onClick={() => dlVideo(src!, `kineo-ad-${v.id.slice(0, 6)}.mp4`)}><ControlIcon name="download" /> <UiLabel>Download</UiLabel></button>
-                    <Link className="pill" style={{ textDecoration: 'none' }} href="/ads/new"><UiLabel>Product ads</UiLabel> ↗</Link>
+                    {ADS_VISIVEL && <Link className="pill" style={{ textDecoration: 'none' }} href="/ads/new"><UiLabel>Product ads</UiLabel> ↗</Link>}{/* KINEO-ESCONDE-ADS-3011 — o anúncio feito fica com o download */}
                   </div>
                 </div>
               )

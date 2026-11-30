@@ -34,6 +34,7 @@ import HomeKidsCard from '@/components/home/HomeKidsCard' // KINEO-BEBE-QUE-FALA
 import { HOME_CARDS_AJUSTE_CSS, HOME_KIDS_CARD_CSS } from '@/lib/ui/homeKidsCard' // KINEO-BEBE-QUE-FALA-2010 — a grade de 4 colunas mora num <style> próprio, emitido só com o card ligado
 import { UGC_PILLAR_PATH, UGC_PILLAR_PT_PATH } from '@/lib/seo/paginasUgc2010' // KINEO-PAGINAS-UGC-2010 — o guia do AI UGC Ads ao lado do título dos cards
 import { vemDoChatgpt } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110 [TRAVA 8.2 — vai do fundador 21/10 "a preta está muito longe do que é o site"]
+import { ADS_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011 — com o Ads escondido, os cards de anúncio e o guia UGC saem
 
 import HomeCardCycleMedia, { HOME_CARD_CYCLE_CSS } from '@/components/home/HomeCardCycleMedia' // KINEO-CARDS-GIRO-2410
 import { useAdsEligibility } from '@/components/ads/useAdsEligibility' // KINEO-ADS-SIMPLES-2810 — logado: o rótulo "grátis" só quando a amostra está aberta para ESTA pessoa
@@ -136,7 +137,8 @@ export default function HomeThreeCards({ signedIn, kidsCard = false, entradaNova
   const fullCardOrder: readonly (HomeCardId | 'kids_cartoon')[] = kidsCard // KINEO-PAGINAS-IA-CLARAS-2110
     ? chatgptArrival ? ['kids_cartoon', ...HOME_CARD_ORDER] : [...HOME_CARD_ORDER, 'kids_cartoon'] // KINEO-PAGINAS-IA-CLARAS-2110
     : HOME_CARD_ORDER // KINEO-PAGINAS-IA-CLARAS-2110 — interruptor desligado mantém os três cards de sempre.
-  const cardChoices: readonly HomeCardChoice[] = focusedShowcase ? FOCUSED_HOME_CARDS : fullCardOrder.map(card => ({ card, key: card }))
+  const cardChoices: readonly HomeCardChoice[] = (focusedShowcase ? FOCUSED_HOME_CARDS : fullCardOrder.map(card => ({ card, key: card })))
+    .filter(c => ADS_VISIVEL || (c.card !== 'product_ads' && c.card !== 'ugc_ads')) // KINEO-ESCONDE-ADS-3011 — dono 30/11 15:30: os cards de anúncio saem (as páginas /ads e /ai-ugc-ads seguem no ar)
   const fourColumns = focusedShowcase || kidsCard
   // keepalive do trackEvent entrega o POST mesmo com a página saindo pelo link (mesmo padrão das portas).
   const track = (card: HomeCardId, position: number) => { void trackEvent(HOME_CARD_EVENT, { ...homeCardClickMetadata(card, signedIn), position }) } // KINEO-PAGINAS-IA-CLARAS-2110 — posição real, inclusive quando o Cartoon vem primeiro.
@@ -150,8 +152,8 @@ export default function HomeThreeCards({ signedIn, kidsCard = false, entradaNova
       {fourColumns ? <style dangerouslySetInnerHTML={{ __html: HOME_KIDS_CARD_CSS + HOME_CARD_MENOR_CSS }} /> : null}{/* KINEO-BEBE-QUE-FALA-2010 — desligado: nem o <style> nasce */}
       <style dangerouslySetInnerHTML={{ __html: HOME_CARD_CYCLE_CSS }} />{/* KINEO-CARDS-GIRO-2410 */}
       <div className="wrap">
-        <div className="k3c-head"><p className="k3c-kicker"><UiLabel>Choose what to make</UiLabel></p>{!focusedShowcase && <Link className="k3c-more" href={language === 'pt' ? UGC_PILLAR_PT_PATH : UGC_PILLAR_PATH} data-home-ugc-guide="1"><UiLabel>How AI UGC ads work</UiLabel> →</Link>}</div>{/* KINEO-PAGINAS-UGC-2010 */}
-        <div className="k3c-grid" data-k3c-cols={fourColumns ? '4' : undefined} data-home-four-examples={focusedShowcase || undefined}>{/* KINEO-BEBE-QUE-FALA-2010 — undefined = o atributo nem é emitido (home de hoje); era: <div className="k3c-grid"> */}
+        <div className="k3c-head"><p className="k3c-kicker"><UiLabel>Choose what to make</UiLabel></p>{!focusedShowcase && ADS_VISIVEL && <Link className="k3c-more" href={language === 'pt' ? UGC_PILLAR_PT_PATH : UGC_PILLAR_PATH} data-home-ugc-guide="1"><UiLabel>How AI UGC ads work</UiLabel> →</Link>}</div>{/* KINEO-PAGINAS-UGC-2010 */}
+        <div className="k3c-grid" data-k3c-cols={fourColumns && cardChoices.length >= 4 ? '4' : undefined /* KINEO-ESCONDE-ADS-3011 — sem os 2 cards de anúncio, a grade não reserva 4 colunas */} data-home-four-examples={focusedShowcase || undefined}>{/* KINEO-BEBE-QUE-FALA-2010 — undefined = o atributo nem é emitido (home de hoje); era: <div className="k3c-grid"> */}
           {cardChoices.map(({ card, key, featuredPlaylist }, index) => card === 'kids_cartoon' ? ( // KINEO-PAGINAS-IA-CLARAS-2110 — ordem DOM e teclado seguem a ordem visual; chaves estáveis.
             <HomeKidsCard key={key} story={key === 'cartoon' ? pumpkinCardCopy(language) : undefined} featuredPlaylist={featuredPlaylist} signedIn={signedIn} position={index + 1} entradaNova={entradaNova} /> // KINEO-PAGINAS-IA-CLARAS-2110
           ) : (

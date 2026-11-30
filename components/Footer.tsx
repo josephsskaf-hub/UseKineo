@@ -1,5 +1,5 @@
 
-import { CLIP_VISIVEL, RECREATE_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
+import { ADS_VISIVEL, CLIP_VISIVEL, RECREATE_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { KineoBrandIcon } from '@/components/KineoBolt'
 // KINEO-CONSENTIMENTO-1610 — 'Your privacy choices': abre o painel de consentimento (components/ConsentManager.tsx).
 import { PrivacyChoicesLink } from '@/components/ConsentManager'
@@ -92,7 +92,7 @@ const navGroups: { title: string; links: { href: string; label: string; costCalc
     // do app — o Footer não está no layout raiz.
     // ═══════════════════════════════════════════════════════════════════════
     links: [
-      { href: '/ads', label: 'Videos for businesses', sublist: ADS_SEGMENT_SUBLIST }, // 27/09: porta pública (200 para todos); /ads/new mandava visitante ao /login
+      ...(ADS_VISIVEL ? [{ href: '/ads', label: 'Videos for businesses', sublist: ADS_SEGMENT_SUBLIST }] : []), // KINEO-ESCONDE-ADS-3011 — dono 30/11 15:30: sai do rodapé com a sublista; /ads e /ads/for/<segmento> seguem no ar e no sitemap · 27/09: porta pública (200 para todos); /ads/new mandava visitante ao /login
       // KINEO-NOITE-2026-08-17 — os produtos novos do dia entram no rodape
       // (26 paginas publicas linkando; nenhuma pagina nasce orfa).
       ...(SHOWCASE_PUBLIC ? [{ href: '/showcase', label: 'Showcase' }] : []),

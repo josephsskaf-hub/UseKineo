@@ -15,6 +15,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { MCP_PALETTE as C } from './palette'
 import { trackEvent } from '@/lib/analytics'
 import { vitrineSelo, type VitrineClipe } from '@/lib/seo/vitrinePaginas1011'
+import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011
 
 export type ShowcaseClip = { src: string; poster: string; title: string; badge: string }
 export type ShowcaseGroup = { key: 'ugc' | 'product' | 'films'; label: string; line: string; href: string; clips: readonly ShowcaseClip[] }
@@ -84,7 +85,7 @@ export default function ShowcaseGrid() {
 
   return (
     <div ref={ref} style={{ display: 'grid', gap: 'clamp(22px, 4vw, 34px)', maxWidth: 720, margin: '0 auto' }}>
-      {SHOWCASE_GROUPS.map((g) => (
+      {SHOWCASE_GROUPS.filter((g) => linkVisivel(g.href)).map((g) => ( /* KINEO-ESCONDE-ADS-3011 — os grupos de anúncio (destino /ads) saem com o interruptor */
         <div key={g.key}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', margin: '0 0 12px' }}>
             <p style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700, color: C.text, letterSpacing: '-0.01em' }}>
