@@ -52,10 +52,10 @@ Interruptor `FICHA_SO_ONDE_CITA_3011 = 'internal'` (só a conta exata do ensaio)
 | 10 | homem de jaqueta verde e calça cáqui nos 3 planos | nenhuma ficha de gente; o Alossauro fica |
 | 08, 06, cego | — | nada muda (pronome, 1ª pessoa, língua) |
 
-**v2: a trava e a folha não devolvem a ficha tirada.** A trava da folha (, depois do passe) punha a ficha de volta nas cenas que  atribui. Agora:
-- as cenas sem ficha entram no registro , o mesmo da FICHA-POR-PLANO-2011, e a trava não as toca;
-- os trechos de quem não ganha folha (sem protagonista; bicho tipado como gente) entram em , e  tira esse personagem da folha;
-- a comida personificada vira a ficha do elenco (), e a folha do Kevin sai banana.
+**v2: a trava e a folha não devolvem a ficha tirada.** A trava da folha (`garantirFichasNoPrompt`, depois do passe) punha a ficha de volta nas cenas que `cenasDoElenco` atribui. Agora:
+- as cenas sem ficha entram no registro `fichaCortada1311.indices`, o mesmo da FICHA-POR-PLANO-2011, e a trava não as toca;
+- os trechos de quem não ganha folha (sem protagonista; bicho tipado como gente) entram em `fichaCortada1311.trechos`, e `elencoSemFichaCortada` tira esse personagem da folha;
+- a comida personificada vira a ficha do elenco (`elencoDepoisDoPasse`), e a folha do Kevin sai banana.
 
 **Limites.**
 - A referência fixa do personagem (@Image1) que já foi desenhada continua indo ao motor no pedido. O passe tira a frase só dos planos sem ele, porque o detector do Kling 4 lê a ficha.
