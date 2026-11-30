@@ -79,7 +79,8 @@ ok(page.includes("checkout.launch(checkoutSelection, retryHref"), 'existing expl
 ok(page.includes('7-day money-back guarantee · cancel anytime in one click'), 'existing checkout reassurance remains implemented')
 ok(page.includes("cancelledPrimary === 'checkout' && !cardTrial && !isAutopilotReturn && cheaperTier !== null"), 'downshift is limited to ordinary self-serve recovery, excluding the lower-entry trial')
 ok(page.includes('data-checkout-downshift-primary="true"'), 'eligible cancelled checkouts render the lower recurring tier as the primary choice')
-ok(page.indexOf('data-checkout-downshift-primary="true"') < page.indexOf('What stopped you?'), 'the actionable lower tier appears before the optional objection question')
+// KINEO-ATAQUE-CHECKOUT-3011 — reancorado: a pergunta opcional agora é <PerguntaSaidaCheckout origem="volta"> ("What was missing?").
+ok(page.indexOf('data-checkout-downshift-primary="true"') < page.indexOf('<PerguntaSaidaCheckout origem="volta"') && page.indexOf('<PerguntaSaidaCheckout origem="volta"') > 0, 'the actionable lower tier appears before the optional objection question')
 ok(page.includes('`Start ${cheaperName} — ${monthlyOf(cheaperTier)}/month →`'), 'primary downshift CTA derives its visible price from canonical pricing')
 ok(page.includes('Keep {planName} — {todayPrice}'), 'the originally selected plan remains available as the secondary choice')
 ok(page.includes("trackEvent('checkout_downshift_offer_viewed'"), 'primary downshift exposure is measurable')

@@ -211,7 +211,11 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
   ok(!/ConviteFilmeGratisAntes[^\n]*(hidden|display: 'none')/.test(pricing), 'T: o convite não esconde os planos')
   ok(/<PerguntaSaidaCheckout origem="volta" tier=\{tier\} billing=\{billing\} onMotivo=/.test(cancel) && /cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout origem="volta"/.test(cancel), 'T: tela de volta com a pergunta nos dois modos (compra e filme incluído)')
   ok(!/data-checkout-cancel-reason=/.test(cancel), 'T: os chips antigos (0 respostas) saíram')
-  ok(/<CheckoutResumeBanner \/><PerguntaSaidaCheckout origem="retorno" \/>/.test(layout), 'T: o layout monta a pergunta de retorno')
+  ok(layout.includes('<CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta /><PerguntaSaidaCheckout origem="retorno" />'), 'T: o layout monta a pergunta de retorno (depois do trecho fixado pelos guardiões de retomada)')
+  // o cartão de retorno some sozinho depois da resposta e não repete o convite que a página já mostra (defeito visto na foto de 390 px)
+  const pergunta = fonte(PERGUNTA)
+  ok(pergunta.includes('const t = setTimeout(() => setFechado(true), FECHA_SOZINHO_MS)') && /if \(!enviado \|\| conviteNoCartao\) return/.test(pergunta), 'T: depois da resposta o cartão some sozinho')
+  ok(pergunta.includes("enviado && motivo === 'testar_antes' && conviteNoCartao && <ConviteFilmeGratisAntes"), 'T: o convite não se repete quando a página já tem um')
   for (const f of [PERGUNTA, CONVITE, 'lib/growth/checkoutSaida3011.ts']) ok(!/\$\s?\d|R\$|US\$|\/mo\b|per month/.test(fonte(f).replace(/^\s*\/\/.*$/gm, '')), `T: nenhum preço escrito em ${f}`)
   // puros
   if (lib) {

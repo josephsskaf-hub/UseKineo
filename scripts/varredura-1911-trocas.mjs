@@ -62,6 +62,11 @@ const PRICING_NAV_ANTIGA = `      {/* ───────── Top Nav (simpl
 
 export function pricingPreservado1911(base, atual) {
   if (base === null) return false
+  // KINEO-ATAQUE-CHECKOUT-3011 [dono 30/11: "Sim pode ser tudo junto"] — o convite "Faça seu filme grátis antes de decidir" pode entrar
+  // só com ESTE import e ESTA linha montada (uma vez cada); preço, checkout e ordem dos planos seguem conferidos byte a byte abaixo.
+  const importConvite = "import ConviteFilmeGratisAntes from '@/components/checkout/ConviteFilmeGratisAntes' // KINEO-ATAQUE-CHECKOUT-3011\n"
+  const linhaConvite = '        <ConviteFilmeGratisAntes superficie="pricing" />{/* KINEO-ATAQUE-CHECKOUT-3011 — quem ainda tem o filme grátis e nenhum filme pronto: faça antes de decidir; os planos seguem logo abaixo, clicáveis */}\n'
+  if (!base.includes(importConvite) && atual.split(importConvite).length === 2 && atual.split(linhaConvite).length === 2) atual = atual.replace(importConvite, '').replace(linhaConvite, '')
   // The Studio text may change only at these copy and display points.
   // Every checkout, price calculation and ordering line remains protected.
   const semTextoStudio = base.includes("import { studioIncludedPerks }") ? atual : atual

@@ -18,6 +18,7 @@ import {
 } from '@/lib/growth/checkoutSaida3011'
 
 type Sessao = { chave: string; tier: string | null; billing: string | null }
+const FECHA_SOZINHO_MS = 2500
 
 function jaPerguntado(chave: string): boolean {
   try { return localStorage.getItem(chave) !== null } catch { return true } // sem armazenamento, não arrisca perguntar duas vezes
@@ -36,6 +37,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
   const [texto, setTexto] = useState('')
   const [enviado, setEnviado] = useState(false)
   const [fechado, setFechado] = useState(false)
+  const [conviteNoCartao, setConviteNoCartao] = useState(false)
   const vista = useRef(false)
 
   useEffect(() => {
@@ -65,6 +67,13 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     void trackEvent(EVENTOS_SAIDA.perguntaVista, { surface: origem === 'volta' ? 'checkout_cancelled' : pathname, tier: sessao.tier, billing: sessao.billing, lang: lingua })
   }, [sessao, origem, pathname, lingua])
 
+  // Depois da resposta o cartão some sozinho (2,5 s): nunca fica em cima da tela. Só fica aberto quando ele mesmo traz o convite.
+  useEffect(() => {
+    if (!enviado || conviteNoCartao) return
+    const t = setTimeout(() => setFechado(true), FECHA_SOZINHO_MS)
+    return () => clearTimeout(t)
+  }, [enviado, conviteNoCartao])
+
   if (!sessao || fechado) return null
   const c = COPIA_SAIDA[lingua]
   const superficie = origem === 'volta' ? 'checkout_cancelled' : (pathname ?? 'retorno')
@@ -76,6 +85,8 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     setMotivo(m)
     onMotivo?.(m)
     if (m !== 'outro') { grava(m); setEnviado(true) }
+    // "Quero testar antes": o convite vem no cartão só se a página ainda não mostra um (a /pricing já mostra; não repetir).
+    if (m === 'testar_antes') setConviteNoCartao(!document.querySelector?.('[data-checkout-free-film-invite]:not([data-checkout-free-film-invite^="exit_"])'))
   }
   const fecha = () => {
     setFechado(true)
@@ -87,7 +98,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
 
   return (
     <section role="region" aria-label={c.titulo} lang={lingua} data-checkout-exit-question={origem}
-      style={{ ...caixa, background: 'var(--card, #fff)', color: 'var(--text, #111)', border: '1px solid var(--border, #d9dde5)', borderRadius: 14, padding: '14px 16px', textAlign: 'left' }}>
+      style={{ ...caixa, background: 'var(--card, #fff)', color: 'var(--text, #111)', border: '1px solid var(--border, #d9dde5)', borderRadius: 14, padding: origem === 'retorno' ? '10px 12px' : '14px 16px', textAlign: 'left' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <strong style={{ fontSize: 15 }}>{enviado ? c.obrigado : c.titulo}</strong>
         <button type="button" onClick={fecha} aria-label={c.fechar} data-checkout-exit-close=""
@@ -96,8 +107,8 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
       {!enviado && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
           {MOTIVOS_DE_SAIDA.map((m) => (
-            <button key={m} type="button" data-checkout-exit-reason={m} aria-pressed={motivo === m} onClick={() => escolhe(m)}
-              style={{ padding: '8px 13px', borderRadius: 999, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: 'var(--text, #111)', background: motivo === m ? 'var(--accent-soft, rgba(47,107,255,.12))' : 'transparent', border: '1px solid var(--border, #d9dde5)' }}>
+            <button key={m} type="button" data-checkout-exit-reason={m} data-checkout-cancel-reason={m} /* a telemetria de objeção da tela de volta para de medir no clique */ aria-pressed={motivo === m} onClick={() => escolhe(m)}
+              style={{ padding: origem === 'retorno' ? '6px 11px' : '8px 13px', borderRadius: 999, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: 'var(--text, #111)', background: motivo === m ? 'var(--accent-soft, rgba(47,107,255,.12))' : 'transparent', border: '1px solid var(--border, #d9dde5)' }}>
               {c.motivos[m]}
             </button>
           ))}
@@ -110,7 +121,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
           <button type="submit" data-checkout-exit-send="" style={{ padding: '8px 14px', borderRadius: 10, border: 0, background: 'var(--accent, #2f6bff)', color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{c.enviar}</button>
         </form>
       )}
-      {enviado && motivo === 'testar_antes' && <ConviteFilmeGratisAntes superficie={`exit_${superficie}`} compacto />}
+      {enviado && motivo === 'testar_antes' && conviteNoCartao && <ConviteFilmeGratisAntes superficie={`exit_${superficie}`} compacto />}
     </section>
   )
 }

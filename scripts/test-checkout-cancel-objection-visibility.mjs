@@ -202,7 +202,10 @@ check(!policy.shouldSampleCheckoutCancelObjection({ active: true, reasonChosen: 
 check(pageSource.includes("import CheckoutCancelObjectionTelemetry from './CheckoutCancelObjectionTelemetry'"), 'page imports the real telemetry caller')
 check(pageSource.includes('id={CHECKOUT_CANCEL_OBJECTION_TARGET_ID}'), 'real objection box owns target id')
 check(pageSource.includes("active={cancelledPrimary === 'checkout' && reasonSent === null}"), 'caller requires resolved checkout state and no selected reason')
-check(pageSource.includes('data-checkout-cancel-reason={value}'), 'real reason buttons expose a closed stop marker')
+// KINEO-ATAQUE-CHECKOUT-3011 — reancorado: os botões de motivo moram agora em components/checkout/PerguntaSaidaCheckout.tsx (a pergunta
+// "O que faltou?"), montada dentro do mesmo bloco de objeção; a marca de parada continua nos botões reais.
+const perguntaSource = fs.readFileSync(path.join(root, 'components/checkout/PerguntaSaidaCheckout.tsx'), 'utf8')
+check(pageSource.includes('<PerguntaSaidaCheckout origem="volta"') && perguntaSource.includes('data-checkout-cancel-reason={m}'), 'real reason buttons expose a closed stop marker')
 check((pageSource.match(/<CheckoutCancelObjectionTelemetry/g) ?? []).length === 1, 'telemetry mounts exactly once')
 check(componentSource.includes("trackClosedEvent(eventName, metadata)"), 'caller uses closed metadata transport')
 check(componentSource.includes('IntersectionObserver'), 'caller observes the real box')
