@@ -113,10 +113,10 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
     { key: 'all', label: 'All', count: vids.length + imgs.length + auds.length },
     { key: 'videos', label: 'Videos', count: vids.length },
     { key: 'ads', label: 'Ads', count: vids.filter(isAdVideo).length }, // KINEO-LIBRARY-TUDO-3110
-    ...(CLIP_VISIVEL || RECREATE_VISIVEL || clps.length > 0 ? [{ key: 'clips' as Tab, label: 'Clips', count: clps.length }] : []), // KINEO-LIBRARY-TUDO-3110 · KINEO-ESCONDE-CLIP-RECREATE-3011 — quem já fez clipe segue vendo a aba com os dele
+    { key: 'clips', label: 'Clips', count: clps.length }, // KINEO-LIBRARY-TUDO-3110
     { key: 'images', label: 'Images', count: imgs.length },
     { key: 'audio', label: 'Audio', count: auds.length },
-  ]
+  ].filter((t) => t.key !== 'clips' || CLIP_VISIVEL || RECREATE_VISIVEL || clps.length > 0) // KINEO-ESCONDE-CLIP-RECREATE-3011 — com o interruptor fechado, a aba Clips só fica para quem já tem clipe (os dele)
 
   // KINEO-SPRINT-UI10-2026-08-30 — busca na estante (continuacao do sprint
   // #9): /history e /my-videos ganharam busca; a Library — a UNICA tela que

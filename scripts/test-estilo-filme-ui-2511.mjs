@@ -17,7 +17,10 @@ const CREATE_FILM = 'app/create/[tab]/page.tsx'
 const DISPATCH = 'app/(dashboard)/generate/GenerateClient.tsx'
 const BASE = '9270f6e05'
 const voiceFile = 'lib/cinematic/filmVoice2511.ts'
-const voiceRollback = { [voiceFile]: read(voiceFile).replace("'off' | 'on' = 'on'", "'off' | 'on' = 'off'") }
+// KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate"] — reancorado: a base congelada tem a porta Clip; a
+// comparação "OFF = base" roda com o interruptor religado (a porta volta igual), e o interruptor fechado é provado em test-esconde-clip-recreate-3011.
+const VIS = 'lib/produtosVisiveis.ts'
+const voiceRollback = { [voiceFile]: read(voiceFile).replace("'off' | 'on' = 'on'", "'off' | 'on' = 'off'"), [VIS]: read(VIS).replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true') }
 const BASE_UI = Object.fromEntries([SIMPLE, LINK].map(file => [file, fromGit(file)]))
 // The frozen composer predates private photo selection. Pair its Generate handler
 // with the reviewed inline box that still implements that contract.

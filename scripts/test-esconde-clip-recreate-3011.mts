@@ -48,7 +48,7 @@ function regras(f: Record<Chave, string>, flags: { clip: boolean; recreate: bool
   if (!/\]\.filter\(\(p\) => linkVisivel\(p\.href\)\)/.test(f.studio)) e.push('T: porta Clip do Studio sem o filtro')
   if (!/\{CLIP_VISIVEL && <button type="button" data-testid="script-mode-clip"/.test(f.studioAvancado)) e.push('T: botão Clip do Studio avançado sem o interruptor')
   if (!/\{CLIP_VISIVEL && <Link className="pill"[^\n]*href="\/clips"/.test(f.library) || /<Link href="\/clips"><UiLabel>Make a clip<\/UiLabel>/.test(f.library.replace(/\{CLIP_VISIVEL && <Link href="\/clips"><UiLabel>Make a clip/g, ''))) e.push('T: Library leva ao Clip')
-  if (!/clps\.length > 0 \? \[\{ key: 'clips'/.test(f.library)) e.push('T: a aba Clips sumiu para quem já tem clipe (My videos não pode perder nada)')
+  if (!f.library.includes("{ key: 'clips', label: 'Clips', count: clps.length }") || !f.library.includes(".filter((t) => t.key !== 'clips' || CLIP_VISIVEL || RECREATE_VISIVEL || clps.length > 0)")) e.push('T: a aba Clips sumiu para quem já tem clipe (My videos não pode perder nada)')
   if (!/useFreeClipGift\(freeClip && CLIP_VISIVEL\)/.test(f.faixaRegiao)) e.push('T: aviso do clipe grátis sem o interruptor')
   if (!/\.filter\(tileVisivel\)/.test(f.grade) || !/recreate = recreate && RECREATE_VISIVEL/.test(f.grade)) e.push('T: grade (home/Made with Kineo) sem o filtro de cartões ou do selo Recreate')
   if (!/\{CLIP_VISIVEL && <a href=\{hrefDoClipeComTexto\(prompt\)\}/.test(f.mudo) || !/CLIP_VISIVEL \? pedidoMudoCopy\(capacityLocale\)\.body : pedidoMudoSemClipe\(capacityLocale\)/.test(f.mudo)) e.push('T: aviso do vídeo mudo ainda manda ao Clip')
@@ -76,7 +76,7 @@ const mutantes: [string, () => string[]][] = [
   ['rodapé com o Recreate fixo', () => regras(troca('rodape', "...(RECREATE_VISIVEL ? [{ href: '/recreate'", "...(true ? [{ href: '/recreate'"), { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco)],
   ['abas ignoram o interruptor', () => regras(troca('abas', '(showClip && CLIP_VISIVEL)', 'showClip'), { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco)],
   ['grade sem filtro', () => regras(troca('grade', /\.filter\(tileVisivel\)/g, ''), { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco)],
-  ['Library some com a aba dos clipes do cliente', () => regras(troca('library', 'clps.length > 0 ? [{', 'false ? [{'), { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco)],
+  ['Library some com a aba dos clipes do cliente', () => regras(troca('library', 'RECREATE_VISIVEL || clps.length > 0)', 'RECREATE_VISIVEL || false)'), { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco)],
   ['rota do Recreate apagada', () => regras(fontes, { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco.filter(r => r !== 'app/recreate/page.tsx'))],
 ]
 let vivos = 0

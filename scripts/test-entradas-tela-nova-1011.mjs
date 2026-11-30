@@ -425,7 +425,11 @@ function renderChecks(o = {}, { so = null } = {}) {
       if (['topo','cabeçalho','lateral','celular'].includes(name)) {
         requireLink(links, a => a['data-nav-item'] === 'video', '/create/film', name+' Films')
         requireLink(links, a => /cartoon/.test(a['data-nav-item'] ?? ''), '/create/cartoon', name+' Cartoon')
-        for (const path of ['/recreate', '/pricing']) requireLink(links, a => pathOf(a.href) === path, path, name)
+        // KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate"] — reancorado: /recreate é exigido enquanto o
+        // interruptor estiver ligado; fechado, nenhuma destas superfícies pode levar a ele (a ordem com ele religado: test-menu-recreate-1211).
+        const recreateVisivel = /export const RECREATE_VISIVEL = true/.test(o['lib/produtosVisiveis.ts'] ?? read('lib/produtosVisiveis.ts'))
+        for (const path of [...(recreateVisivel ? ['/recreate'] : []), '/pricing']) requireLink(links, a => pathOf(a.href) === path, path, name)
+        if (!recreateVisivel) ok(!links.some(a => /^\/(?:recreate|clips|create\/clip)(?:\/|$)/.test(pathOf(a.href))), `${name}: interruptor fechado, nenhum link a Recreate ou Clip`)
         if (name === 'topo' || name === 'cabeçalho') {
           for (const path of ['/made-with-kineo','/kineo-in-claude']) requireLink(links, a => pathOf(a.href) === path, path, name)
           ok(links.filter(a => a['data-nav-item'] === 'video').length === 2, name+': Film no topo e no menu do celular')

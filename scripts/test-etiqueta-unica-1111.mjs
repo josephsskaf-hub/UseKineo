@@ -32,9 +32,14 @@ function cartoes(html) {
   return out
 }
 
+// KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate"] — reancorado: o desenho das etiquetas (selo, ⚡ NEW,
+// nome) segue conferido na vitrine com o interruptor religado, onde os cartões de efeito e clipe existem; o fechado é provado em
+// test-esconde-clip-recreate-3011 (nenhum cartão escondido, nenhum selo Recreate).
+const VIS = 'lib/produtosVisiveis.ts'
+const LIGADO = read(VIS).replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true')
 function all(o = {}) {
   const src = p => (o[p] ?? read(p)).replace(/\r\n/g, '\n')
-  const load = loader(stubs, o)
+  const load = loader(stubs, { [VIS]: LIGADO, ...o })
   const M = load(MOSAIC.replace(/\.tsx$/, ''))
   // 1) Todo cartão tem nome — na home e na vitrine inteira (/made-with-kineo), visitante e logado.
   let fotos = 0, total = 0

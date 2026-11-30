@@ -15,7 +15,10 @@ const idea = 'Íris opens the blue door & asks: Who is there?'
 const speakers = 'HOOK: [Pexels: blue door]\nÍris: Who is there?\nRui: It is me.\nPAYOFF: [Pexels: hallway]\nÍris: Please come in.'
 const gateSource = (src, enabled) => src.replace(/(FILM_VOICE_RELEASE: 'off' \| 'on' = )'(?:off|on)'/, (_, prefix) => prefix + (enabled ? "'on'" : "'off'"))
 const active = { [release]: gateSource(read(release), true) }
-const rollback = { [release]: gateSource(read(release), false) }
+// KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate"] — reancorado: a base congelada do Studio tem a porta
+// Clip; o "OFF = base" roda com o interruptor religado (o fechado é provado em test-esconde-clip-recreate-3011).
+const VIS = 'lib/produtosVisiveis.ts'
+const rollback = { [release]: gateSource(read(release), false), [VIS]: read(VIS).replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true') }
 assert.match(read(release), /FILM_VOICE_RELEASE:.*= 'on'/, 'a chave abre para o cliente')
 
 function fromBase(file, ref = '43a94f1b0') {
