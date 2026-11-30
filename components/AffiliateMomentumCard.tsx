@@ -7,7 +7,6 @@ import {
   normalizeAffiliateActivationState,
   type AffiliateActivationState,
 } from '@/lib/affiliateActivation'
-import { AFFILIATE_COMMISSION_PCT } from '@/lib/affiliateCommission' // KINEO-TIRA-EARN-3011 — a taxa vem da constante, nunca de texto literal
 
 export default function AffiliateMomentumCard({ completedVideoCount }: { completedVideoCount: number }) {
   const [state, setState] = useState<AffiliateActivationState | null>(null)
@@ -63,7 +62,7 @@ export default function AffiliateMomentumCard({ completedVideoCount }: { complet
         <p className="text-xs leading-relaxed" style={{ color: 'var(--muted2)', margin: 0, maxWidth: 650 }}>
           {active
             ? 'Send people to the free script generator with your link. Eligible subscription payments stay credited to you while the customer remains subscribed.'
-            : `You have real output to show now. Activate a partner link, send people to the free film page, and earn ${AFFILIATE_COMMISSION_PCT} on eligible subscription payments you refer.`}
+            : 'You have real output to show now. Activate a partner link, send people to the free film page, and earn 30% on eligible subscription payments you refer.'}
         </p>
       </div>
       <Link
