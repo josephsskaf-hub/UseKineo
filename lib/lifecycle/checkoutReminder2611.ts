@@ -1,7 +1,7 @@
 export type ReminderTier = 'starter' | 'basic' | 'pro'
 export type ReminderBilling = 'monthly' | 'annual'
 
-export const CHECKOUT_REMINDER_24H_ENABLED = false
+export const CHECKOUT_REMINDER_24H_ENABLED = true
 export const CHECKOUT_REMINDER_DELAY = 24 * 60 * 60 * 1000
 
 export type ReminderCandidate = { userId: string; sessionId: string }

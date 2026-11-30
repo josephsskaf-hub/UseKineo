@@ -7,6 +7,12 @@ import ts from 'typescript'
 const repo = new URL('../', import.meta.url)
 // Normalize CRLF so the source mutants match on a Windows checkout too.
 const load = path => readFileSync(new URL(path, repo), 'utf8').replace(/\r\n/g, '\n')
+const routeOverride = {}
+const loadRoute = path => routeOverride[path] ?? load('app/api/' + path + '/route.ts')
+const LEGACY_ROUTES = [
+  'admin/send-abandon-recovery', 'admin/send-card-declined', 'admin/send-checkout-hot-nudge',
+  'admin/send-checkout-recovery', 'admin/send-checkout-rescue',
+]
 const require = createRequire(import.meta.url)
 const coreSource = load('lib/lifecycle/checkoutReminder2611.ts')
 const authoritySource = load('lib/lifecycle/checkoutReminderCutover2611.ts')
@@ -328,15 +334,12 @@ const cases = {
       assert.equal(f.sent.length, 0, mode)
     }
   },
-  'OFF após aceite incerto mantém todos os legados em pausa': async (core, source) => {
+  'se a chave voltar a OFF, o marco mantém os legados em pausa após aceite incerto': async (core, source) => {
     const f = await fromRouteAdapter(source, 'ambiguous-transport', core)
     assert.equal(f.sent.length, 1)
     assert.equal(f.result.delivery_unknown, 1)
-    for (const path of [
-      'cron/send-recovery', 'admin/send-abandon-recovery', 'admin/send-card-declined',
-      'admin/send-checkout-hot-nudge', 'admin/send-checkout-recovery', 'admin/send-checkout-rescue',
-    ]) {
-      const route = load('app/api/' + path + '/route.ts')
+    for (const path of ['cron/send-recovery', ...LEGACY_ROUTES]) {
+      const route = loadRoute(path)
       const guards = route.match(/if \(await checkoutReminderAuthority\(admin\) !== 'legacy'\) \{[\s\S]*?\}/g)
       // Extract the real gate up to the immediate transport call, with only a sentinel instead of fetch.
       const send = route.indexOf("const res = await fetch('https://api.resend.com/emails'")
@@ -348,22 +351,17 @@ const cases = {
         checkoutReminderAuthority,
         NextResponse: { json: x => x.reason },
       })
-      assert.equal(core.CHECKOUT_REMINDER_24H_ENABLED, false)
       assert.equal(await run({ from: authorityFixture('no-cutover') }), 'would_send', path)
       assert.equal(await run({ from: authorityFixture('ambiguous-transport') }), 'checkout_reminder_cutover', path)
       assert.equal(await run({ from: authorityFixture('authority-unknown') }), 'checkout_reminder_cutover', path)
     }
   },
-  'rotas legadas têm a mesma chave OFF e SQL limita conta e caixa': async core => {
-    assert.equal(core.CHECKOUT_REMINDER_24H_ENABLED, false)
-    for (const route of [
-      'send-abandon-recovery', 'send-card-declined', 'send-checkout-hot-nudge',
-      'send-checkout-recovery', 'send-checkout-rescue',
-    ]) {
-      const source = load('app/api/admin/' + route + '/route.ts')
+  'rotas legadas têm a mesma chave e SQL limita conta e caixa': async core => {
+    for (const route of LEGACY_ROUTES) {
+      const source = loadRoute(route)
       assert.match(source, /if \(CHECKOUT_REMINDER_24H_ENABLED\) \{\s*return NextResponse.json\(\{ paused: true/)
     }
-    const cron = load('app/api/cron/send-recovery/route.ts')
+    const cron = loadRoute('cron/send-recovery')
     assert.ok(cron.indexOf('if (!isAuthorized(req))') < cron.indexOf('if (CHECKOUT_REMINDER_24H_ENABLED)'))
     assert.match(cron, /if \(CHECKOUT_REMINDER_24H_ENABLED\)[\s\S]*return NextResponse.json\(await runCheckoutReminderBatch/)
     assert.match(recordSource, /user_id uuid primary key,\s*mailbox_hash text not null unique/)
@@ -376,6 +374,77 @@ const cases = {
     assert.match(recordSource, /revoke all on public\.checkout_reminder_2611 from public, anon, authenticated, service_role;\s*grant select on public\.checkout_reminder_2611 to service_role;/)
     assert.doesNotMatch(recordSource, /grant [a-z, ]*(insert|update|delete)[a-z, ]* on public\.checkout_reminder_2611/)
     assert.equal(recordSource.match(/checkout_reminder_(claim|seal)_2611\([^)]*\)\s*returns boolean\s*language plpgsql security definer set search_path = ''/g)?.length, 2)
+  },
+  'ON: as 5 rotas legadas pausam sempre, antes de qualquer leitura ou envio': async core => {
+    assert.equal(core.CHECKOUT_REMINDER_24H_ENABLED, true)
+    for (const path of LEGACY_ROUTES) {
+      const route = loadRoute(path)
+      const marker = 'if (CHECKOUT_REMINDER_24H_ENABLED) {'
+      assert.equal(route.split(marker).length, 2, path)
+      const at = route.indexOf(marker)
+      const get = route.indexOf('export async function GET(')
+      const body = route.indexOf('{', route.indexOf(')', get))
+      let depth = 0
+      for (const ch of route.slice(body, at)) depth += ch === '{' ? 1 : ch === '}' ? -1 : 0
+      // Top level of the handler's try: nothing can skip it.
+      assert.equal(depth, 2, path)
+      assert.ok(at < route.indexOf('checkoutReminderAuthority(admin)'), path)
+      assert.ok(at < route.indexOf("fetch('https://api.resend.com/emails'"), path)
+      assert.ok(!/\b(?:adminClient|createAdminClient)\(/.test(route.slice(body, at)), path)
+      const gate = route.slice(at, route.indexOf('\n    }\n', at) + 6)
+      for (const mode of ['no-cutover', 'ambiguous-transport', 'authority-unknown']) {
+        const run = runInNewContext('(async (admin) => {' + gate + 'return "would_continue"})', {
+          CHECKOUT_REMINDER_24H_ENABLED: core.CHECKOUT_REMINDER_24H_ENABLED,
+          checkoutReminderAuthority,
+          NextResponse: { json: x => x },
+        })
+        const out = await run({ from: authorityFixture(mode) })
+        assert.deepEqual({ ...out }, { paused: true, sent: 0, reason: 'checkout_reminder_24h_owns_checkout' }, path + ' ' + mode)
+      }
+    }
+  },
+  'ON: o cron das horas pares roda só o lote novo e nunca o legado': async core => {
+    assert.equal(core.CHECKOUT_REMINDER_24H_ENABLED, true)
+    const cron = loadRoute('cron/send-recovery')
+    const marker = 'if (CHECKOUT_REMINDER_24H_ENABLED) {'
+    assert.equal(cron.split(marker).length, 2)
+    const at = cron.indexOf(marker)
+    const body = cron.indexOf('{', cron.indexOf(')', cron.indexOf('export async function GET(')))
+    let depth = 0
+    for (const ch of cron.slice(body, at)) depth += ch === '{' ? 1 : ch === '}' ? -1 : 0
+    assert.equal(depth, 1)
+    assert.ok(cron.indexOf('if (!isAuthorized(req))') < at)
+    const legacy = cron.indexOf("if (await checkoutReminderAuthority(admin) !== 'legacy')")
+    assert.ok(at < legacy && at < cron.indexOf("fetch('https://api.resend.com/emails'"))
+    const importer = "await import('@/lib/lifecycle/checkoutReminder2611Server')"
+    const gate = cron.slice(at, legacy)
+    assert.equal(gate.split(importer).length, 2)
+    for (const mode of ['ok', 'no-cutover', 'authority-unknown']) {
+      const calls = []
+      const run = runInNewContext('(async (admin, RESEND_API_KEY) => {' + gate.split(importer).join('await loadServer()') + 'return "legacy_reached"})', {
+        CHECKOUT_REMINDER_24H_ENABLED: core.CHECKOUT_REMINDER_24H_ENABLED,
+        loadServer: async () => ({ runCheckoutReminderBatch: async (...args) => { calls.push(args); return { batch: mode } } }),
+        NextResponse: { json: x => x },
+      })
+      const admin = { from: authorityFixture(mode) }
+      assert.deepEqual({ ...await run(admin, 'synthetic-resend') }, { batch: mode }, mode)
+      assert.equal(calls.length, 1, mode)
+      assert.equal(calls[0][0], admin)
+      assert.equal(calls[0][1], 'synthetic-resend')
+    }
+  },
+  'ON sem marco não reivindica, não sela e não envia': async (core, source) => {
+    for (const mode of ['no-cutover', 'authority-unknown']) {
+      const f = await fromRouteAdapter(source, mode, core)
+      assert.equal(f.result.paused, true, mode)
+      assert.equal(f.result.sent, 0, mode)
+      assert.equal(f.sent.length, 0, mode)
+      assert.deepEqual(f.lookups, [], mode)
+    }
+    // Positive control: with the marker the same adapter claims and seals once.
+    const ok = await fromRouteAdapter(source, 'ok', core)
+    assert.equal(ok.lookups.filter(n => n === 'checkout_reminder_claim_2611').length, 1)
+    assert.equal(ok.lookups.filter(n => n === 'checkout_reminder_seal_2611').length, 1)
   },
 }
 
@@ -403,18 +472,32 @@ const mutants = [
   ['volta a exigir Customer no perfil', 'server', 'if (!customer || (profileCustomer', 'if (!profileCustomer || !customer || (profileCustomer', 'adaptador usa o Customer da sessão quando o perfil não o guardou'],
   ['canário ignorado', 'server', "const canary = (process.env.CHECKOUT_REMINDER_CANARY_USER ?? '').trim()", "const canary = ''", 'canário: só a conta de teste, sem a fila e com todos os vetos'],
   ['canário inválido segue rodando', 'server', "return { paused: true, reason: 'reminder_canary_invalid', sent: 0 }", "", 'canário: só a conta de teste, sem a fila e com todos os vetos'],
+  ['chave volta a OFF', 'core', 'export const CHECKOUT_REMINDER_24H_ENABLED = true', 'export const CHECKOUT_REMINDER_24H_ENABLED = false', 'ON: as 5 rotas legadas pausam sempre, antes de qualquer leitura ou envio'],
+  ['chave OFF no cron', 'core', 'export const CHECKOUT_REMINDER_24H_ENABLED = true', 'export const CHECKOUT_REMINDER_24H_ENABLED = false', 'ON: o cron das horas pares roda só o lote novo e nunca o legado'],
+  ['ON sem marco sela', 'server', "await checkoutReminderAuthority(admin) !== 'reminder'", "await checkoutReminderAuthority(admin) === 'unknown'", 'ON sem marco não reivindica, não sela e não envia'],
+  ['ON sem marco, autoridade incerta sela', 'server', "await checkoutReminderAuthority(admin) !== 'reminder'", "await checkoutReminderAuthority(admin) === 'legacy'", 'ON sem marco não reivindica, não sela e não envia'],
+  ['rota legada sem pausa', 'route:admin/send-checkout-rescue', "    if (CHECKOUT_REMINDER_24H_ENABLED) {\n      return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_24h_owns_checkout' })\n    }\n", '', 'ON: as 5 rotas legadas pausam sempre, antes de qualquer leitura ou envio'],
+  ['pausa só para quem não é cron', 'route:admin/send-abandon-recovery', "      }\n    }\n    if (CHECKOUT_REMINDER_24H_ENABLED) {\n      return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_24h_owns_checkout' })\n    }\n", "      }\n      if (CHECKOUT_REMINDER_24H_ENABLED) {\n        return NextResponse.json({ paused: true, sent: 0, reason: 'checkout_reminder_24h_owns_checkout' })\n      }\n    }\n", 'ON: as 5 rotas legadas pausam sempre, antes de qualquer leitura ou envio'],
+  ['cron ignora a chave', 'route:cron/send-recovery', 'if (CHECKOUT_REMINDER_24H_ENABLED) {', 'if (false) {', 'ON: o cron das horas pares roda só o lote novo e nunca o legado'],
   ['ignora intent pendente Stripe', 'server', "!['requires_payment_method', 'canceled'].includes(pi.status)", "false", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
 ]
 for (const [label, target, before, after, testName] of mutants) {
-  const original = target === 'core' ? coreSource : serverSource
+  const route = target.startsWith('route:') ? target.slice(6) : null
+  const original = route ? loadRoute(route) : target === 'core' ? coreSource : serverSource
   assert.ok(original.includes(before), label)
-  const changed = original.replace(before, after)
+  const changed = original.replace(before, () => after)
+  assert.notEqual(changed, original, label)
   const subject = target === 'core' ? compile(changed) : core
-  await assert.rejects(
-    () => cases[testName](subject, target === 'server' ? changed : serverSource),
-    error => error?.code === 'ERR_ASSERTION',
-    label,
-  )
+  if (route) routeOverride[route] = changed
+  try {
+    await assert.rejects(
+      () => cases[testName](subject, target === 'server' ? changed : serverSource),
+      error => error?.code === 'ERR_ASSERTION',
+      label,
+    )
+  } finally {
+    if (route) delete routeOverride[route]
+  }
   console.log('MUTANTE REPROVADO ' + label)
 }
 console.log(Object.keys(cases).length + ' grupos, ' + mutants.length + '/' + mutants.length + ' mutantes')
