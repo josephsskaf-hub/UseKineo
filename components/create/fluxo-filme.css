@@ -97,3 +97,23 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 .fluxo-filme[data-um-quadro] .done-result-export{order:2}
 .fluxo-filme[data-um-quadro] .done-result-actions{order:3;max-width:none!important}
 .fluxo-filme[data-um-quadro] .done-result-support{order:4;margin-top:0}
+
+/* KINEO-UM-QUADRO-3011 [dono 30/11: "muito confuso"; Gemini] — o filme pronto: player mudo em loop com "Turn on sound" à vista, um download,
+   uma ação, o "Make it HD" pequeno, a oferta numa linha e o resto no "More" */
+.fluxo-filme[data-um-quadro] .gv-done-frame{position:relative}
+.fluxo-filme .ff-som{position:absolute;left:50%;top:14px;z-index:3;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:rgba(0,0,0,.68);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.fluxo-filme .ff-som:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.fluxo-filme[data-um-quadro] .done-result-heading > h2{font-size:15px!important;margin-top:4px}
+.fluxo-filme[data-um-quadro] .done-result-heading [data-kineo-make-it-hd], .fluxo-filme[data-um-quadro] .done-result-heading .make-it-hd{transform:scale(.9)}
+.fluxo-filme[data-um-quadro] .done-ready-offer > *{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0!important;padding:10px 14px!important;border-radius:14px!important}
+.fluxo-filme[data-um-quadro] .done-ready-offer p{display:none!important}
+.fluxo-filme[data-um-quadro] .done-ready-offer h3, .fluxo-filme[data-um-quadro] .done-ready-offer .done-first-film-label{margin:0!important;font-size:14px!important}
+.fluxo-filme[data-um-quadro] .done-ready-offer a, .fluxo-filme[data-um-quadro] .done-ready-offer button{width:auto!important;margin:0!important;min-height:38px!important;padding:0 14px!important;flex:none}
+.fluxo-filme .ff-mais{width:100%;border-top:1px solid var(--rc-line);margin-top:6px}
+.fluxo-filme .ff-mais > summary{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;cursor:pointer;color:var(--rc-muted);font-size:14px;font-weight:700;list-style:none}
+.fluxo-filme .ff-mais > summary::-webkit-details-marker{display:none}
+.fluxo-filme .ff-mais > summary::after{content:'▾';font-size:12px}
+.fluxo-filme .ff-mais[open] > summary::after{content:'▴'}
+.fluxo-filme .ff-mais[open]{display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:8px}
+/* o bloco de apoio (publicar e ganhar crédito, "What to do next") também é "More": só aparece com o menu aberto */
+.fluxo-filme[data-um-quadro] .done-result:has(.ff-mais:not([open])) .done-result-support{display:none!important}

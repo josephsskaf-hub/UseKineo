@@ -27,6 +27,14 @@ export function reguaDoFilme(passo: 0 | 1 | 2 | 3): { nome: string; estado: 'fei
   return PASSOS_DO_FILME.map((nome, i) => ({ nome, estado: i < passo ? 'feito' : i === passo ? 'agora' : 'depois' }))
 }
 
+/** KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — a linha ao lado dos botões da revisão: o filme grátis só quando a tela sabe que é
+ *  ele (a regra fica com quem chama, lida do código); fora disso, o custo em créditos do próprio botão. Sem preço em dinheiro. */
+export function linhaDaCobranca(s: { gratis: boolean; creditos: number; copy: { gratis: string; custo: string } }): string {
+  if (s.gratis) return s.copy.gratis
+  const n = Number.isFinite(s.creditos) && s.creditos > 0 ? Math.round(s.creditos) : null
+  return n === null ? s.copy.custo.replace(/^[^·]*·\s*/, '') : s.copy.custo.replace('{n}', String(n)).replace('{s}', n === 1 ? '' : 's')
+}
+
 /** KINEO-UM-QUADRO-3011 — UMA frase de estado no lugar da lista de 5 linhas (Creating visuals / Generating voiceover / Adding captions /
  *  Rendering final video / Preparing download). Só com os dados que a tela já tem: quantas cenas estão prontas e a fase do polling.
  *  Reconexão é estado normal, dito em tom neutro (era a faixa vermelha "Your AI scenes are safe. Reconnecting…"). */

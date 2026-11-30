@@ -65,6 +65,9 @@
 .palcoMini[data-atual] > .item { outline: 2px solid var(--accent); outline-offset: 1px; }
 .palcoMini .badge { display: none; }
 .palcoMini:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.palcoGrande { position: relative; }
+.palcoDesfocado .palcoGrande video, .palcoDesfocado .palcoGrande img, .palcoDesfocado .palcoMini video, .palcoDesfocado .palcoMini img { filter: blur(14px) saturate(.75); transform: scale(1.12); }
+.palcoSelo { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 2; white-space: nowrap; padding: 5px 10px; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 11px; font-weight: 650; }
 .palcoRodape { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; text-align: left; padding-top: 12px; border-top: 1px solid var(--border); }
 .palcoRodape .btn { min-height: 34px; padding: 6px 12px; font-size: 13px; }
 

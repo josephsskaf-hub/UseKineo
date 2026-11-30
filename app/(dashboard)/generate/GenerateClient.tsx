@@ -65,7 +65,7 @@ import {
 import { pedeVideoMudo, hrefDoClipeComTexto, pedidoMudoCopy, pedidoMudoSemClipe, PEDIDO_MUDO_EVENTOS } from '@/lib/growth/pedidoMudo' // KINEO-PEDIDO-MUDO-3010
 import { cenasDoPlano, montarRoteiroDoPlano, planoCopy, PLANO_EVENTOS, VISUAL_CUE_MAX, visualCueValues, type EdicaoDeCena } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
 import '@/components/create/fluxo-filme.css' // KINEO-STUDIO-NOVO-3011 — o fluxo do filme no desenho do /create/film
-import { cabecalhoDaEtapa, fraseDoEstado } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
+import { cabecalhoDaEtapa, fraseDoEstado, linhaDaCobranca } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
 import ReguaDoFilme from '@/components/create/ReguaDoFilme' // KINEO-UM-QUADRO-3011 — 1 Idea · 2 Script · 3 Filming · 4 Ready
 
 // ═══ KINEO-REDE-OSCILA-2026-08-28 — o LÍDER de falhas era o wifi do cliente ═
@@ -2088,6 +2088,7 @@ export default function GenerateClient({
   const pedidoMudoVistoRef = useRef(false) // KINEO-PEDIDO-MUDO-3010 — o aviso do vídeo mudo conta uma vez por tela
   const [filmPlanEdit, setFilmPlanEdit] = useState<EdicaoDeCena[] | null>(null)
   const [cenaAberta, setCenaAberta] = useState<number | null>(null) // KINEO-UM-QUADRO-3011 — a cena que a pessoa tocou para editar (as outras ficam em 1 linha)
+  const [somLigadoEm, setSomLigadoEm] = useState<string | null>(null) // KINEO-UM-QUADRO-3011 — o filme pronto começa mudo e em loop; "Turn on sound" liga (por arquivo)
   const [filmPlanTranslation, setFilmPlanTranslation] = useState<{ source: string; language: string; cues: string[] | null } | null>(null)
   const [filmPlanSaving, setFilmPlanSaving] = useState(false)
   const [filmPlanSaveError, setFilmPlanSaveError] = useState(false)
@@ -14695,6 +14696,10 @@ export default function GenerateClient({
   const reconectando = Boolean(error && /Reconnecting/i.test(error))
   // KINEO-UM-QUADRO-3011 — do roteiro ao download, UM cartão só (fluxo-filme.css: [data-um-quadro]); a caixa do passo 1 fica como está.
   const umQuadro = showScriptPreview || showRender
+  // KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — "Your first 15-second film is free — no card" SÓ quando a tela já sabe que este
+  // pedido é o filme grátis: a descida do código (freeFilmFrom, lib/growth/descidaFilmeGratis) levou o pedido ao grátis de 15 s e a conta não
+  // paga. Fora disso, a revisão diz o custo em créditos lido de selectedCost (o mesmo número do botão e do servidor).
+  const filmeGratisNaRevisao = freeFilmFrom !== null && duration === SEEDANCE_SHORT_SECONDS && !isPaidAccount
 
   const firstFilmContinuation = primeiroFilmeEntregue && !fullVersionOfferEligible ? (
     <section className="gv-card done-first-film-offer rounded-2xl px-5 sm:px-8 py-6 mb-4" data-primeiro-filme="entregue">
@@ -14842,13 +14847,14 @@ export default function GenerateClient({
             )}
             {notaSubidaSegura !== null && duration === notaSubidaSegura.para && freeFilmFrom === null && phase !== 'done' && phase !== 'failed' && (<p data-kineo="subida-segura-saldo" className="text-xs mt-1" style={{ color: 'var(--muted2)' }}>{notaSubidaSegura.texto}</p>)}{/* KINEO-MOTOR-15S-1510 — "Your free film is 15 s — longer films need a plan." */}
           </div>
+          {!umQuadro && (/* KINEO-UM-QUADRO-3011 — no cartão do filme o saldo já está na barra de cima */
           <CreditsChip
             credits={credits}
             loading={creditsLoading}
             freeFastPreview={mode === 'fast' && !isPaidAccount}
             pricingHref={withIntentCampaign('/pricing')}
             freeUsedToday={freeFastUsedInWindow}
-          />
+          />)}
         </div>
       </div>
 
@@ -16769,7 +16775,7 @@ export default function GenerateClient({
           {/* KINEO-UM-QUADRO-3011 [dono 30/11: "daí a pessoa vira e fala change my idea, looks right, create my film"] — os dois botões e a
               garantia numa barra que gruda no pé da tela: com 10 cenas no celular eles continuam à vista sem rolar */}
           <div className="flex gap-3 flex-wrap ff-botoes">
-          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="">✓ {planoCopy(capacityLocale).semCobranca}</p>}
+          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? '' : undefined}>✓ {linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, copy: planoCopy(capacityLocale) })}</p>}
             <button
               type="button"
               // KINEO-TSC-2026-07-26 — passar openOutOfCreditsModal direto no
@@ -17673,6 +17679,7 @@ export default function GenerateClient({
               <PremiereStage
                 surface="film"
                 layout="palco"
+                desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
                 status={fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) })}
                 title={(analysis?.title || prompt || 'Your film').slice(0, 120)}
                 items={premiereItems}
@@ -17990,7 +17997,6 @@ export default function GenerateClient({
                 </a>
                 {/* KINEO-DOWNLOAD-OFERTA-2810 — a oferta nasce ao lado do botão apertado; filme limpo pago ganha o HD. */}
                 {renderDownloadUpsell('top')}
-                <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} />
                 {(fullVersionOfferEligible || deliveryOfferSlot === 'next_film' || firstFilmContinuation) && (
                   <div className="done-ready-offer">
                     {fullVersionOfferEligible
@@ -18025,7 +18031,7 @@ export default function GenerateClient({
                     como pago, como no servidor). Conta grátis: crédito não compra
                     filme, então a frase diz a cota de OFFER.copy — sem "per
                     month" nem "3 per 24h" digitados. Ver lib/growth/readyCreditsLine.ts. */}
-                {credits !== null && (
+                {credits !== null && !umQuadro && (/* KINEO-UM-QUADRO-3011 [dono 30/11] — a frase dividia pelo motor de referência e brigava com o selo do motor real; o saldo está na barra de cima */
                   <p className="text-xs mt-2" style={{ color: 'var(--muted2)', lineHeight: 1.5 }}>
                     You have{' '}
                     <span style={{ color: 'var(--text)', fontWeight: 700 }}>
@@ -18140,10 +18146,19 @@ export default function GenerateClient({
                       fitFrameToVideo(e.currentTarget)
                     }}
                     autoPlay
+                    muted={somLigadoEm !== finalVideoUrl} /* KINEO-UM-QUADRO-3011 [Gemini 30/11] — começa mudo e em loop (o navegador não deixa tocar com som sozinho) */
+                    loop
+                    onVolumeChange={(e) => { if (!e.currentTarget.muted && finalVideoUrl) setSomLigadoEm(finalVideoUrl) }}
                     playsInline
                     preload="metadata"
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
+                  {somLigadoEm !== finalVideoUrl && (
+                    <button type="button" className="ff-som" data-ff-som=""
+                      onClick={() => { const v = videoRef.current; if (v) { v.muted = false; void v.play().catch(() => {}) } setSomLigadoEm(finalVideoUrl); void trackEvent('film_ready_sound_on', { video_id: publicVideoId ?? null }) }}>
+                      <span aria-hidden="true">🔊</span> Turn on sound
+                    </button>
+                  )}
                   {playerFailed && (
                     <div
                       role="status"
@@ -18670,7 +18685,7 @@ export default function GenerateClient({
                 className="done-result-actions mt-7 w-full flex flex-col items-center gap-3"
                 style={{ maxWidth: 460, marginLeft: 'auto', marginRight: 'auto' }}
               >
-                {!showPostVideoExportChoice && (
+                {!showPostVideoExportChoice && !umQuadro && (/* KINEO-UM-QUADRO-3011 [dono 30/11: dois downloads] — o "Download MP4" do topo é o único */
                   <a
                     href={finalVideoUrl}
                     onClick={handleDownload}
@@ -18759,7 +18774,7 @@ export default function GenerateClient({
                     no banco — a comparacao topo x rodape segue valida.
                     DELIVER-FIRST INTACTO: continua DEPOIS do download, com peso
                     de acao secundaria ate `watermarkedDownloadConfirmed`. */}
-                {!showPostVideoExportChoice && episode2Seed && (
+                {!showPostVideoExportChoice && episode2Seed && (isPaidAccount || !umQuadro) && (/* KINEO-UM-QUADRO-3011 [Gemini 30/11] — quem não paga segue pela oferta de plano (o crédito vem no clique) */
                   <button
                     ref={nextEpisodeTopBtnRef}
                     type="button"
@@ -18800,6 +18815,13 @@ export default function GenerateClient({
                   </button>
                 )}
 
+                {/* KINEO-UM-QUADRO-3011 [dono 30/11: "muito confuso"; CEO: "o resto vai para More"] — no cartão do filme pronto ficam o player,
+                    o "Download MP4", UMA ação (quem paga: Next episode; quem não paga: a oferta de plano) e o "Make it HD" pequeno. As outras
+                    saídas (Next film / More credits — "Change plan" só para quem não assina —, refazer, ajustar o roteiro, refazer cena,
+                    compartilhar e publicar) moram aqui. */}
+                <details className="ff-mais" data-ff-mais="">
+                  <summary>More</summary>
+                  <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer && !isPaidAccount} />
                 {/* BEGIN COMPRA-CLAREZA-2610 result-review */}
                 <FirstFilmRedo videoId={publicVideoId} />{/* KINEO-REFAZER-1O-FILME-3010 — o 1º vídeo da conta ganha 1 refação grátis */}
                 <ResultScriptReview key={publicVideoId ?? finalVideoUrl ?? 'result'} initialScript={prompt} onReview={handleReviewResultScript} />
@@ -19954,6 +19976,7 @@ export default function GenerateClient({
               </div>
 
               </details>
+                </details>
               </div>
               <div className="done-result-support">
                 <div className="done-result-support-body">

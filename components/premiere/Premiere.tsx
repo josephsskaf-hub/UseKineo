@@ -165,6 +165,8 @@ export function PremiereStage(props: {
   layout?: 'grade' | 'palco'
   /** A frase única do palco ("Filming scene 7 of 10"); sem ela, o texto da linha "now". */
   status?: string | null
+  /** KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — prévia desfocada: a cena solta ainda não passou pelo filtro de nudez (ele confere o filme montado). */
+  desfocarPrevia?: boolean
 }) {
   const { surface, items, kind = 'video' } = props
   const [escolhida, setEscolhida] = useState<string | null>(null)
@@ -181,7 +183,7 @@ export function PremiereStage(props: {
     const grande = items.find((i) => i.key === escolhida) ?? ultimaPronta ?? items.find((i) => i.status === 'working') ?? items[0]
     const ratio = { ['--premiere-ratio' as string]: props.ratio ?? '9 / 16' }
     return (
-      <section className={`${s.stage} ${s.palco}`} aria-label={`Your ${NOUN[surface]} is being made`} aria-live="polite" data-premiere-layout="palco">
+      <section className={`${s.stage} ${s.palco} ${props.desfocarPrevia ? s.palcoDesfocado : ''}`} aria-label={`Your ${NOUN[surface]} is being made`} aria-live="polite" data-premiere-layout="palco" data-premiere-desfocado={props.desfocarPrevia ? '' : undefined}>
         <div className={s.palcoEstado}>
           <p className={s.palcoFrase} data-premiere-status="">{props.status ?? props.now?.text ?? ''}</p>
           {total > 1 && <span className={`${s.count} ${ready === total ? s.countReady : ''}`}>{ready} of {total} ready</span>}
@@ -195,6 +197,7 @@ export function PremiereStage(props: {
         {grande ? (
           <div className={s.palcoGrande} style={ratio}>
             <ItemTile key={grande.key} item={grande} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} />
+            {props.desfocarPrevia ? <span className={s.palcoSelo}>Clear picture after the safety check</span> : null}
           </div>
         ) : null}
         {total > 1 && (
@@ -213,7 +216,8 @@ export function PremiereStage(props: {
         {props.children}
         <div className={s.palcoRodape}>
           {props.notify !== false && <PremiereNotify surface={surface} />}
-          {perguntas}
+          {/* KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — "What best describes you?" saiu da espera do Filme; o componente, o evento
+              e a chave continuam (a pergunta pode voltar em outro lugar) */}
         </div>
         {props.footnote ? <p className={s.foot}>{props.footnote}</p> : null}
       </section>
