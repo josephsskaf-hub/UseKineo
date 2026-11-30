@@ -1,3 +1,5 @@
+import { homeFilmDraftFromPath, validFilmDraftId } from './homeFilmSignupReceipt'
+export { validFilmDraftId } from './homeFilmSignupReceipt'
 import { publicEditorSignup } from '@/lib/analytics'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import { duracoesDoMotor } from './motorOpcional'
@@ -6,8 +8,6 @@ import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 
 export { PUBLIC_CREATE_EDITORS } from './publicEditorRelease'
-export const validFilmDraftId = (value: unknown): value is string =>
-  typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
 
 const durations = [15, 35, 60, 90]
 const aspects = ['9:16', '16:9', '1:1', '4:5']
@@ -30,14 +30,14 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
     resumed: Boolean(draftId || duration),
   }
 }
-export type FilmEntry = ReturnType<typeof filmEntry>
+export type FilmEntry = ReturnType<typeof filmEntry> & { homeDraftCallbackOwner?: string }
 export type GuestFilmDraft = {
   homeHandoff?: true; camera?: string; text: string; duration: number; language: string; aspect: string; verbatim: boolean; engine: string; look?: FilmLook
   dialogue: null | { duration: number; language: string; aspect: string; engine: string; look?: FilmLook }
 }
 const prefix = 'kineo:guest-film:'
 export function filmSignup(draft: GuestFilmDraft, fromHome = false): string {
-  return publicEditorSignup('/create/film', saveGuestFilmDraft(draft, fromHome ? sessionStorage : localStorage, fromHome))
+  return publicEditorSignup('/create/film', saveGuestFilmDraft(draft, localStorage, fromHome))
 }
 
 export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, fromHome = false): URLSearchParams {
@@ -51,21 +51,37 @@ export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, from
   if (storage.getItem(prefix + id) !== value) throw new Error('Draft unavailable')
   return new URLSearchParams({ draft: id, volta: '1' })
 }
-export function restoreFilm(id: string, authenticated = false, owner?: string | null): GuestFilmDraft | null {
+export function bindHomeFilmEmailSignup(path: string, owner: string) {
+  const id = homeFilmDraftFromPath(path)
+  if (!id) return
+  try {
+    const key = prefix + id
+    const raw = localStorage.getItem(key)
+    if (!raw) return
+    const pending = JSON.parse(raw)
+    if (pending.home === true && !pending.homeOwner) {
+      localStorage.setItem(key, JSON.stringify({ ...pending, homeOwner: owner }))
+    }
+  } catch { /* Draft storage is optional for signup. */ }
+}
+
+export function restoreFilm(id: string, authenticated = false, owner?: string | null, callbackOwner?: string): GuestFilmDraft | null {
   try {
     if (!validFilmDraftId(id)) return null
     const key = prefix + id
     const raw = localStorage.getItem(key) ?? sessionStorage.getItem(key)
     const { draft, at, home, homeOwner } = JSON.parse(raw ?? 'null')
-    if (home && (!authenticated || !owner || (homeOwner && homeOwner !== owner))) return null
+    if (home && (!authenticated || !owner || (homeOwner ?? callbackOwner) !== owner)) return null
     if (typeof at !== 'number' || at > Date.now() || Date.now() - at > 2 * 3600_000) return null
     const settingsValid = (s: GuestFilmDraft | NonNullable<GuestFilmDraft['dialogue']>) =>
       s && durations.includes(s.duration) && languageAllowed(s.language) && aspects.includes(s.aspect)
     if (!settingsValid(draft) || typeof draft.engine !== 'string' || typeof draft.verbatim !== 'boolean' || typeof draft.text !== 'string' ||
       draft.text.length > analyzePromptMaxChars(draft.verbatim ? 'verbatim' : 'ai') ||
       (draft.dialogue !== null && !(settingsValid(draft.dialogue) && draft.duration === 15 && draft.language === 'en' && draft.aspect === '9:16'))) return null
-    if (home) sessionStorage.setItem(key, JSON.stringify({ draft, at, home, homeOwner: owner }))
-    else if (authenticated && raw) { sessionStorage.setItem(key, raw); localStorage.removeItem(key) }
+    if (authenticated && raw) {
+      sessionStorage.setItem(key, home ? JSON.stringify({ draft, at, home, homeOwner: owner }) : raw)
+      localStorage.removeItem(key)
+    }
     return home ? { ...draft, homeHandoff: true } : draft
   } catch { return null }
 }

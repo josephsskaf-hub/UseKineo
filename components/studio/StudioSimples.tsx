@@ -270,7 +270,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       setTexto('')
     }
     if (!entry?.draftId || entry.draftId === restoredDraft.current) return
-    const saved = restoreFilm(entry.draftId, !entry.visitor, actor)
+    const saved = restoreFilm(entry.draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner)
     if (!saved) { setAviso('This draft has expired or is unavailable in this tab.'); return }
     restoredDraft.current = entry.draftId
     if (saved.homeHandoff) homeIdeaActor.current = actor

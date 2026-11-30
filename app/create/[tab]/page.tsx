@@ -3,10 +3,11 @@ import { isConfirmedFounder } from '@/lib/internalAccounts'
 // KINEO-TELA-NOVA-1011 [fundador 10/11: "Eu quero no ar os fluxos novos que a gente desenhou para o Recreate, para todos os outros fluxos"]
 // /create/film · /create/cartoon · /create/ads — a moldura do Recreate como porta dos geradores que já existem.
 // Porta: lib/create/access.ts createShellDecision (interruptor CREATE_SHELL_RELEASE em lib/create/release.ts). Nunca indexada.
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { publicEditor } from '@/lib/create/publicEditorServer'
 import { motoresCandidatos } from '@/lib/create/motorOpcional'
-import { filmEntry, validFilmDraftId } from '@/lib/create/publicEditor'
+import { HOME_FILM_CALLBACK_COOKIE } from '@/lib/create/homeFilmSignupReceipt'
+import { filmEntry, validFilmDraftId, type FilmEntry } from '@/lib/create/publicEditor'
 import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
 import CreateMolduraTopo from '@/components/create/CreateMolduraTopo'
 import KidsCartoonTemplate from '@/components/kidsCartoon/KidsCartoonTemplate'
@@ -108,7 +109,10 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     const loggedIn = Boolean(user && !authError)
     if (params.tab === 'film') {
       const trusted = !authError || authError.name === 'AuthSessionMissingError'
-      const entry = filmEntry(searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
+      const entry: FilmEntry = filmEntry(searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
+      if (user && loggedIn && entry.draftId && cookies().get(HOME_FILM_CALLBACK_COOKIE)?.value === entry.draftId + '.' + user.id) {
+        entry.homeDraftCallbackOwner = user.id
+      }
       const campaign = searchParams.intent_campaign === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(searchParams.intent_campaign)
       return <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} /></>
     }

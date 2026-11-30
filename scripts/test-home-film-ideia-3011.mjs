@@ -21,7 +21,7 @@ global.localStorage = {
 const overrideActor = { 'components/AccountActorContext.ts': 'export const useAccountActor = () => globalThis.fixtureActor()' }
 global.fixtureActor = () => actor
 
-function config(url, visitor, country, saved = [], before = false) {
+function config(url, visitor, country, saved = [], before = false, callbackOwner) {
   actor = visitor ? null : 'account-a'
   const overrides = { ...overrideActor }
   if (before) {
@@ -35,6 +35,7 @@ function config(url, visitor, country, saved = [], before = false) {
   for (const item of saved) tab.log.storage.set(...item)
   tab.m('@/lib/analytics').publicEditorSignup = tab.m('lib/analytics').publicEditorSignup
   const entry = tab.m('lib/create/publicEditor').filmEntry(Object.fromEntries(loc.searchParams), visitor, country)
+  if (callbackOwner !== undefined) entry.homeDraftCallbackOwner = callbackOwner
   const component = tab.m('components/create/StudioNaMoldura').default
   return { tab, mount() { tab.mount(React.createElement(component, { entry, motor: 'seedance', campanha: 'nav_door', caixaNova: true, ideiaInicial: entry.text })); return tab.one(field, 'first editable field').props.value } }
 }
@@ -95,15 +96,44 @@ assert.equal(signup.searchParams.get('intent_campaign'), 'nav_door')
 const accountUrl = signup.searchParams.get('redirect')
 assert.ok(!decodeURIComponent(accountUrl).includes(idea))
 assert.match(accountUrl, /draft=[\w-]{36}&volta=1/)
-assert.equal([...shelf.keys()].filter(key => key.startsWith('kineo:guest-film:')).length, 0, 'home handoff remains in this tab')
-const pending = [...visitor.tab.log.storage]
-assert.equal(config(accountUrl, true, true, pending).mount(), '')
-assert.equal(config(accountUrl, false, true).mount(), '')
-const account = config(accountUrl, false, true, pending)
-assert.equal(account.mount(), idea)
-const other = config(accountUrl, false, true, [...account.tab.log.storage])
+const reader = visitor.tab.m('lib/create/publicEditor')
+const { homeFilmDraftFromPath } = visitor.tab.m('lib/create/homeFilmSignupReceipt')
+const draftId = homeFilmDraftFromPath(accountUrl)
+const key = 'kineo:guest-film:' + draftId
+const pending = shelf.get(key)
+assert.ok(pending, 'registration transfer is shared with a new tab in the same browser')
+assert.equal(homeFilmDraftFromPath('/create/cartoon?draft=' + draftId + '&volta=1'), undefined)
+assert.equal(homeFilmDraftFromPath('/create/film?volta=1'), undefined)
+assert.equal(config(accountUrl, true, true).mount(), '')
+assert.equal(config(accountUrl, false, true).mount(), '', 'an unrelated signed session cannot claim an unbound URL')
+assert.equal(shelf.get(key),pending)
+reader.bindHomeFilmEmailSignup(accountUrl, 'account-a')
+const bound = shelf.get(key)
+assert.ok(bound && bound !== pending)
+const impersonated = config(accountUrl, false, true, [], false, 'account-b')
 actor = 'account-b'
-assert.equal(other.mount(), '')
+assert.equal(impersonated.mount(), '', 'email signup owner takes priority over a different callback owner')
+assert.equal(shelf.get(key), bound)
+assert.equal(config('/create/film?volta=1', false, true).mount(), '', 'a URL without UUID does not open a draft')
+const sameTab = config(accountUrl, false, true, [...visitor.tab.log.storage])
+assert.equal(sameTab.mount(), idea)
+for (const [label, record, callback] of [['email in fresh tab',bound,undefined],['OAuth in fresh tab',pending,'account-a']]) {
+  shelf.set(key, record)
+  const newTab = config(accountUrl, false, true, [], false, callback)
+  assert.equal(newTab.mount(), idea, label)
+  assert.equal(shelf.has(key),false, 'cross-tab copy is consumed')
+  const again = config(accountUrl, false, true, [], false, callback)
+  assert.equal(again.mount(), '', 'the consumed draft cannot be opened from another fresh tab')
+  assert.equal(config(accountUrl, false, true, [...newTab.tab.log.storage]).mount(), idea, 'owner can reload in the tab that claimed')
+  const other = config(accountUrl, false, true, [...newTab.tab.log.storage])
+  actor = 'account-b'
+  assert.equal(other.mount(), '')
+}
+shelf.set(key,bound)
+const suppliedExample = config(accountUrl+'&ideia=Sample%20outline', false, true)
+assert.equal(suppliedExample.mount(), 'Sample outline')
+assert.equal(shelf.get(key),bound, 'the sample does not consume a private draft')
+shelf.delete(key)
 assert.equal(config(journey.next, false, true, journey.saved).mount(), '')
 const explicit = config(journey.next.replace('?intent_campaign=nav_door', '?ideia=Sample%20outline&duration=35'), true, true, journey.saved)
 assert.equal(explicit.mount(), 'Sample outline')
