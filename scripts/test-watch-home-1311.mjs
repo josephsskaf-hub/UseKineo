@@ -19,6 +19,7 @@ const { renderToStaticMarkup } = require('react-dom/server')
 const ts = require('typescript')
 const CITATION_EXPORT_BASE = '7b71edb2d9e9'
 const HOME_BASE = '2ec5a1a0b779a756c504655f54229619d428c649'
+const HOME_B_BASE = '17fa8c8ce7136b1b6ebb246c8a2f9d6d8ba72034'
 const LANDING = 'app/KineoLanding.tsx'
 const HOME = 'app/page.tsx'
 const PREVIEW = 'app/watch-preview/page.tsx'
@@ -29,12 +30,13 @@ const compiled = new Map()
 // A árvore de referência não recebe mutações. Congelar também os filhos e constantes
 // faz uma alteração compartilhada entre as duas rotas aparecer na comparação.
 const baselineSources = new Map()
-function baselineSource(rel) {
-  if (!baselineSources.has(rel)) {
-    const contents = execFileSync('git', ['show', `${HOME_BASE}:${rel}`], { cwd: ROOT, encoding: 'utf8' })
-    baselineSources.set(rel, lf(contents))
+function baselineSource(rel, ref) {
+  const key = `${ref}:${rel}`
+  if (!baselineSources.has(key)) {
+    const contents = execFileSync('git', ['show', key], { cwd: ROOT, encoding: 'utf8' })
+    baselineSources.set(key, lf(contents))
   }
-  return baselineSources.get(rel)
+  return baselineSources.get(key)
 }
 
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -70,7 +72,7 @@ function world({ overrides = {}, user = null, flag, baseline = false } = {}) {
   const cache = new Map()
   const clicks = new Map(), events = []
   const source = (rel) => {
-    let s = baseline ? baselineSource(rel) : read(rel)
+    let s = baseline ? baselineSource(rel, baseline === true ? HOME_BASE : baseline) : read(rel)
     if (Object.hasOwn(overrides, rel)) s = typeof overrides[rel] === 'function' ? overrides[rel](s) : overrides[rel]
     if (flag !== undefined && /export\s+const\s+WATCH_HOME_ENABLED\s*(?::\s*boolean)?\s*=/.test(s)) s = s.replace(/(export\s+const\s+WATCH_HOME_ENABLED\s*(?::\s*boolean)?\s*=\s*)(true|false)/, `$1${flag}`)
     return s
@@ -82,6 +84,7 @@ function world({ overrides = {}, user = null, flag, baseline = false } = {}) {
   const realComponents = new Set([
     'components/seo/TrafficCitation2310.tsx', 'components/StructuredData.tsx', 'components/Footer.tsx',
     'components/KineoBolt.tsx', 'components/PublicNavDropdown.tsx', 'components/home/WatchMedia.tsx',
+    'components/home/HomeTwoFormatShowcase.tsx',
   ])
   const query = new Proxy({}, { get: (_, key) => key === 'then' ? (resolve) => Promise.resolve({ data: null, count: 0, error: null }).then(resolve) : () => query })
   const fakeDb = { auth: { getUser: async () => ({ data: { user }, error: null }) }, from: () => query }
@@ -111,7 +114,7 @@ function world({ overrides = {}, user = null, flag, baseline = false } = {}) {
       if (id === '@/lib/billing/annualWelcomeBarServer') return { readAnnualWelcomeBar: async () => null }
       if (id === '@/lib/growth/homeClipsFirstServer') return { resolveHomeVariant: () => ({ variant: 'control', expose: false }) }
       if (id === '@/lib/analytics') return { trackEvent: (name, metadata) => { events.push({ name, metadata }); return Promise.resolve() } }
-      if (id === '@/components/InterfaceLanguage' || id === './InterfaceLanguage') return { UiLabel: Stub, UiText: ({ children, text, template, vars = {} }) => children ?? Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), template ?? text ?? ''), InterfaceLanguageSelect: () => null, useInterfaceLanguage: () => ({ language: 'en', dict: null }) }
+      if (id === '@/components/InterfaceLanguage' || id === './InterfaceLanguage') return { UiLabel: Stub, UiText: ({ children, text, template, vars = {} }) => children ?? Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), template ?? text ?? ''), InterfaceLanguageSelect: () => null, useInterfaceLanguage: () => 'en', useUiCopy: () => en => en }
       if (id === '@/components/WallMedia') return { __esModule: true, default: ({ src, poster }) => React.createElement('video', { src, poster, muted: true, loop: true, playsInline: true, preload: 'none', 'data-offline-wall-media': '1' }) }
       if (id === 'node:crypto' || id === 'crypto') return require(id)
       const target = resolveFile(id, rel)
@@ -225,8 +228,10 @@ function publicEntries(html, guest) {
 const baseGuest = publicEntries(await world({ baseline: true }).render(LANDING), true)
 const baseAuth = publicEntries(await world({ baseline: true, user: fixtureUser }).render(LANDING, { initialUser: fixtureUser, initialEmail: fixtureUser.email }), false)
 
-const baseGuestPage = publicEntries(await world({ baseline: true, flag: false }).render(HOME, {}), true)
-const baseAuthPage = publicEntries(await world({ baseline: true, flag: false, user: fixtureUser }).render(HOME, {}), false)
+// The production route uses the new approved showcase. Keep the historical
+// reference above for the legacy landing and freeze B separately for route parity.
+const baseGuestPage = await world({ baseline: HOME_B_BASE, flag: false }).render(HOME, {})
+const baseAuthPage = await world({ baseline: HOME_B_BASE, flag: false, user: fixtureUser }).render(HOME, {})
 
 // Review-only exports use exactly the SSR harness above, without hydration/network.
 if (process.argv.includes('--export-only')) {
@@ -391,6 +396,7 @@ const mutations = [
   ['mobile signup loses menu surface', () => replacement(LANDING, "const mobileStart = startHref('nav-mobile')", "const mobileStart = startHref('nav')"), 'paridade visitante: flag OFF devolve HTML anterior'],
   ['CSS do menu de conta acompanha o interruptor', () => replacement(LANDING, '${ACCOUNT_MENU_MAY_RENDER ? `@media', '${false ? `@media'), 'paridade visitante: flag OFF devolve HTML anterior'],
   ['geração interna recebe cliente público',()=>replacement('lib/home/watchEntry.ts',"SEU_VIDEO_RELEASE === 'public' && ",''),'política interna/off usa catálogo público sem convite de signup: selfie-confete'],
+  ['SSR visitante perde a vitrine aprovada', () => replacement(HOME, '        showFilmCartoonShowcase', '        showFilmCartoonShowcase={false}'), 'SSR visitante: OFF preserva a home aprovada inteira'],
   ['SSR visitante recebe WATCH com chave OFF', () => replacement(HOME, 'watchVisitor={WATCH_HOME_ENABLED && !user}', 'watchVisitor={!user}'), 'SSR visitante: OFF preserva a home aprovada inteira'],
   ['SSR logado perde a faixa com chave ON', () => replacement(HOME, '(!WATCH_HOME_ENABLED || Boolean(user))', '(!WATCH_HOME_ENABLED)'), 'SSR logado: home aprovada inteira com flag ON e OFF'],
   ['WATCH alcança logado', () => replacement(LANDING, '{watchVisitor && !isSignedIn ? <WatchVisitorHome', '{watchVisitor ? <WatchVisitorHome'), 'paridade logado: WATCH nunca substitui home autenticada'],
