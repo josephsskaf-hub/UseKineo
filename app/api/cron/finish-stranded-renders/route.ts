@@ -34,7 +34,7 @@ import { fal } from '@fal-ai/client'
 import { CINEMATIC_CLAIM_EVENT, authorizeCinematicCompletedUrls, loadVerifiedCinematicClaim, releaseCinematicClaim } from '@/lib/cinematic/claim'
 import { STRANDED_MIN_AGE_MS, CINEMATIC_CLIENT_POLL_EVENT, clientStillAlive } from '@/lib/strandedRescue' // KINEO-RESGATE-RAPIDO-2026-09-19
 import { tomarVezDoCron } from '@/lib/cronLease' // KINEO-FILME-RAPIDO-1710 — uma rodada por vez com o cron de 1 min
-import { cutucarComSegunda, corpoDaCutucada, velocidadeLigada, CUTUCADA_DUPLA_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a 2ª cutucada na hora (o juiz do grátis guarda o veredito e devolve "pending")
+import { cutucarComSegunda, corpoDaCutucada, velocidadeLigada, CUTUCADA_DUPLA_3011, cutucadaCedo, type FilmeDoCron } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a 2ª cutucada na hora (o juiz do grátis guarda o veredito e devolve "pending")
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { videoReadyFooter, type VideoReadyFooter } from '@/lib/lifecycle/videoReadyFooter'
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
@@ -571,6 +571,8 @@ async function alreadySentDirect(
 // banco na trava = esta rodada não roda (o próximo minuto tenta). O compose continua idempotente por si (claim determinístico). [KINEO-FILME-RAPIDO-1710]
 const STRANDED_RUN_LEASE_MS = (maxDuration + 15) * 1000 // KINEO-FILME-RAPIDO-1710
 export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a trava (uma rodada por vez) por fora; a rodada de sempre em rodadaDoResgate
+  const inicioDaRodada3011 = Date.now() // KINEO-VELOCIDADE-3011 — o relógio da rodada (a cauda nunca passa de maxDuration/2)
+  const montadosAgora3011: FilmeDoCron[] = [] // KINEO-VELOCIDADE-3011 — os filmes que ESTA rodada montou
   if (!isAuthorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) // KINEO-FILME-RAPIDO-1710
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL // KINEO-FILME-RAPIDO-1710
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY // KINEO-FILME-RAPIDO-1710
@@ -581,17 +583,25 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
     console.log(`[stranded] rodada pulada: ${vez.motivo}`) // KINEO-FILME-RAPIDO-1710
     return NextResponse.json({ skipped: vez.motivo }) // KINEO-FILME-RAPIDO-1710
   } // KINEO-FILME-RAPIDO-1710
+  let resposta3011: NextResponse // KINEO-VELOCIDADE-3011
   try { // KINEO-FILME-RAPIDO-1710
     // An acknowledged paid intent can predate its first cinematic claim. Retry it even when the buyer closed the tab.
     // Bounded to one leased launch; its frozen screenplay/generation id prevent another film or another scene charge.
     try { await retryPaidFilmCompleteIntents(trava, req.nextUrl.origin) }
     catch { console.warn('[stranded] complete-film retry deferred until the next run') }
-    return await rodadaDoResgate(req) // KINEO-FILME-RAPIDO-1710
+    resposta3011 = await rodadaDoResgate(req, montadosAgora3011) // KINEO-VELOCIDADE-3011 — era: return await rodadaDoResgate(req) // KINEO-FILME-RAPIDO-1710
   } finally { // KINEO-FILME-RAPIDO-1710
     await vez.liberar() // KINEO-FILME-RAPIDO-1710
   } // KINEO-FILME-RAPIDO-1710
+  // KINEO-VELOCIDADE-3011 — a cauda, JÁ SEM A TRAVA (a rodada do minuto seguinte não é pulada): o filme montado agora fica pronto no Creatomate em // KINEO-VELOCIDADE-3011
+  // 25-30 s; cutucá-lo aos 35 s entrega ~1 min antes da rodada seguinte. Só cutuca status (idempotente: portão compare-and-set, videos_render_id_unique). // KINEO-VELOCIDADE-3011
+  if (montadosAgora3011.length > 0) { // KINEO-VELOCIDADE-3011
+    const cauda = await cutucadaCedo({ inicioDaRodada: inicioDaRodada3011, maxDurationCronS: maxDuration, filmes: montadosAgora3011, agora: Date.now, dormir: (ms) => new Promise((r) => setTimeout(r, ms)), cutucar: async (f) => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${f.renderId}`, { headers: serviceHeaders(f.userId) }), { params: { renderId: f.renderId } })) }) // KINEO-VELOCIDADE-3011
+    console.log(`[stranded] KINEO-VELOCIDADE-3011 cauda: ${cauda.motivo} cutucados=${cauda.cutucados} cutucadas=${cauda.cutucadas} rodada=${cauda.fimMs}ms (teto ${maxDuration * 500}ms)`) // KINEO-VELOCIDADE-3011
+  } // KINEO-VELOCIDADE-3011
+  return resposta3011 // KINEO-VELOCIDADE-3011
 } // KINEO-FILME-RAPIDO-1710
-async function rodadaDoResgate(req: NextRequest): Promise<NextResponse> { // KINEO-FILME-RAPIDO-1710 — era: export async function GET(req: NextRequest) {
+async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[] = [] /* KINEO-VELOCIDADE-3011 */): Promise<NextResponse> { // KINEO-FILME-RAPIDO-1710 — era: export async function GET(req: NextRequest) {
   if (!isAuthorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!RESEND_API_KEY) return NextResponse.json({ error: 'RESEND_API_KEY missing' }, { status: 503 })
 
@@ -1095,6 +1105,7 @@ async function rodadaDoResgate(req: NextRequest): Promise<NextResponse> { // KIN
         await admin.from('events').insert({ user_id: userId, name: COMPOSED_EVENT, session_id: genId, metadata: { render_id: rid } })
         console.log(`[stranded] server-finish composed gen=${gen8} renderId=${rid ?? '?'}`)
         results.push({ generation: gen8, outcome: 'composed_server_side' })
+        if (rid) montadosAgora3011.push({ renderId: rid, userId, email: email || null, montadoEm: Date.now() }) // KINEO-VELOCIDADE-3011
       } else if (res.status === 409 && json?.pending === true) {
         await admin.from('events').insert({ user_id: userId, name: PENDING_RACE_EVENT, session_id: genId, metadata: { attempt: attemptCount + 1 } }) // KINEO-FILME-RAPIDO-1710
         results.push({ generation: gen8, outcome: 'compose_pending_race' })

@@ -165,6 +165,124 @@ function provaFios(src) {
   return r
 }
 
+// ═══ (2) a cauda do cron: relógio falso; nunca passa de metade do maxDuration ═══
+async function provaCauda(v, f = fontes()) {
+  const r = []
+  const chk = (c, n) => { checagens++; if (!c) r.push(n) }
+  const relogio = (t0) => { let t = t0; return { agora: () => t, dormir: async (ms) => { t += ms }, andar: (ms) => { t += ms } } }
+  const REV = { phase: 'processing', quality_review: true }
+  const PRONTO = { phase: 'completed' }
+  // o realista: rodada de 3 s, compose aos 2 s; o juiz leva 20 s, a 2ª cutucada 10 s
+  let rl = relogio(3_000); const inicios = []
+  let n = 0
+  let res = await v.cutucadaCedo({ inicioDaRodada: 0, maxDurationCronS: 300, filmes: [{ renderId: 'r', userId: 'u', email: DA_CASA, montadoEm: 2_000 }], agora: rl.agora, dormir: rl.dormir, cutucar: async () => { inicios.push(rl.agora()); n++; rl.andar(n === 1 ? 20_000 : 10_000); return n === 1 ? REV : PRONTO } })
+  chk(res.motivo === 'feito' && res.cutucadas === 2 && inicios[0] === 2_000 + v.CEDO_ESPERA_MS, `realista: espera 35 s depois do compose e cutuca duas vezes (${JSON.stringify(res)})`)
+  chk(res.fimMs === 67_000, `realista: a rodada fecha em 67 s (${res.fimMs})`)
+  // conta de fora: nada
+  rl = relogio(3_000); let tocou = 0
+  res = await v.cutucadaCedo({ inicioDaRodada: 0, maxDurationCronS: 300, filmes: [{ renderId: 'r', userId: 'u', email: ESTRANHO, montadoEm: 2_000 }], agora: rl.agora, dormir: async (ms) => { tocou++; await rl.dormir(ms) }, cutucar: async () => { tocou++; return PRONTO } })
+  chk(res.motivo === 'nenhum' && tocou === 0 && res.fimMs === 3_000, "'internal': conta de fora não espera nem cutuca")
+  // rodada já longa: fica para a seguinte, sem dormir
+  rl = relogio(95_000); tocou = 0
+  res = await v.cutucadaCedo({ inicioDaRodada: 0, maxDurationCronS: 300, filmes: [{ renderId: 'r', userId: 'u', email: DA_CASA, montadoEm: 90_000 }], agora: rl.agora, dormir: async (ms) => { tocou++; await rl.dormir(ms) }, cutucar: async () => { tocou++; return PRONTO } })
+  chk(res.motivo === 'sem_tempo' && tocou === 0, 'rodada de 95 s com compose aos 90 s: 125 + 60 > 150 → fica para a rodada seguinte, sem esperar')
+  // a regra: 500 rodadas sorteadas, cada cutucada até o pior caso (60 s); nunca passa de 150 s e toda cutucada começa com folga
+  let semente = 7
+  const sorte = () => { semente = (semente * 1103515245 + 12345) % 2147483648; return semente / 2147483648 }
+  let pior = 0, violou = 0
+  for (let k = 0; k < 500; k++) {
+    const t0 = Math.floor(sorte() * 140_000)
+    rl = relogio(t0)
+    const filmes = Array.from({ length: 1 + Math.floor(sorte() * 3) }, (_, i) => ({ renderId: 'r' + i, userId: 'u', email: DA_CASA, montadoEm: Math.floor(sorte() * t0) }))
+    res = await v.cutucadaCedo({ inicioDaRodada: 0, maxDurationCronS: 300, filmes, agora: rl.agora, dormir: rl.dormir, cutucar: async () => { if (rl.agora() + 60_000 > 150_000) violou++; rl.andar(Math.floor(1 + sorte() * 59_999)); return sorte() < 0.6 ? REV : PRONTO } })
+    pior = Math.max(pior, res.fimMs)
+  }
+  chk(violou === 0 && pior <= 150_000, `500 rodadas sorteadas: nenhuma cutucada sem folga e a pior rodada fecha em ${pior} ms (teto 150000)`)
+  // a régua do teto bate com os maxDuration REAIS das duas rotas (medido nos arquivos)
+  const md = (txt) => Number((txt.match(/^export const maxDuration = (\d+)$/m) ?? [])[1])
+  chk(md(f.cron) === 300 && md(f.status) * 1000 === v.CUTUCADA_PIOR_MS, `teto medido: cron ${md(f.cron)} s; status ${md(f.status)} s = pior caso de uma cutucada`)
+  chk(v.cabeCutucada(0, 90_000, 300) === true && v.cabeCutucada(0, 90_001, 300) === false, 'cabe: 90 s + 60 s = 150 s (metade de 300) e nem 1 ms a mais')
+  // fios: a cauda vem depois de soltar a trava, com o maxDuration do cron; o compose do cron entra na lista
+  const cr = f.cron
+  const iSolta = cr.indexOf('    await vez.liberar() // KINEO-FILME-RAPIDO-1710\n  } // KINEO-FILME-RAPIDO-1710\n')
+  const iCauda = cr.indexOf('const cauda = await cutucadaCedo({ inicioDaRodada: inicioDaRodada3011, maxDurationCronS: maxDuration, filmes: montadosAgora3011')
+  chk(iSolta > 0 && iCauda > iSolta, 'a cauda roda depois de soltar a trava (a rodada seguinte não é pulada)')
+  chk(/results\.push\(\{ generation: gen8, outcome: 'composed_server_side' \}\)\n        if \(rid\) montadosAgora3011\.push\(\{ renderId: rid, userId, email: email \|\| null, montadoEm: Date\.now\(\) \}\)/.test(cr), 'o filme que o cron monta entra na cauda, com o relógio do compose')
+  chk(/const inicioDaRodada3011 = Date\.now\(\)/.test(cr) && cr.indexOf('const inicioDaRodada3011 = Date.now()') < cr.indexOf('const vez = await tomarVezDoCron('), 'o relógio da rodada começa antes da trava')
+  return r
+}
+
+// ═══ (5) 8 vagas, recuo para 4 no 429 (dublê) ═══
+async function provaVagas(v, f = fontes()) {
+  const r = []
+  const chk = (c, n) => { checagens++; if (!c) r.push(n) }
+  const off = v.novasVagasDaFolha(false)
+  chk(off.largura === 4 && [0, 1, 2, 3].every((i) => off.segue(i)), "'off'/cliente: 4 vagas, como sempre")
+  // a fila do bloco da folha, com o laço da rota e um dublê da fal que devolve o 429 (a forma que pedir() devolve: envioFalhou) na 3ª cena
+  const rodar = async (ligada, cena429) => {
+    const vagas = v.novasVagasDaFolha(ligada)
+    const fila = Array.from({ length: 40 }, (_, i) => i)
+    let ativas = 0, picoAntes = 0, novasDepois = 0, picoDepois = 0, feitas = 0, apos429 = false
+    const vagasDepois = new Set()
+    const gerar = async (c, vaga) => {
+      ativas++
+      if (apos429) { novasDepois++; vagasDepois.add(vaga); picoDepois = Math.max(picoDepois, ativas) } else picoAntes = Math.max(picoAntes, ativas)
+      await new Promise((res) => setTimeout(res, 5 + (c % 3)))
+      ativas--; feitas++
+      if (c === cena429) { apos429 = true; return { url: null, motivo: 'provider_failed', envioFalhou: true } }
+      return { url: 'https://fal/s' + c + '.png', motivo: 'ok' }
+    }
+    const trabalhador = async (vaga = 0) => { while (fila.length > 0 && vagas.segue(vaga)) { const c = fila.shift(); const res = await gerar(c, vaga); if (res.envioFalhou) vagas.bateu() } }
+    await Promise.all(Array.from({ length: Math.min(vagas.largura, fila.length) }, (_, vaga) => trabalhador(vaga)))
+    return { picoAntes, picoDepois, novasDepois, feitas, recuou: vagas.recuou(), vagasDepois: [...vagasDepois] }
+  }
+  const sem = await rodar(true, -1)
+  chk(sem.picoAntes === 8 && sem.feitas === 40 && !sem.recuou, `ligada sem limite: 8 de uma vez (${sem.picoAntes}), as 40 cenas feitas`)
+  const com = await rodar(true, 2)
+  chk(com.recuou && com.feitas === 40, '429 na 3ª cena: recua e ainda faz todas as cenas')
+  chk(com.novasDepois > 0 && com.vagasDepois.every((x) => x < 4), `depois do 429 só as vagas 0-3 pegam cena nova (${com.novasDepois} cenas, vagas ${com.vagasDepois.join(',')})`)
+  const vagas = v.novasVagasDaFolha(true); vagas.bateu()
+  chk([4, 5, 6, 7].every((i) => !vagas.segue(i)) && [0, 1, 2, 3].every((i) => vagas.segue(i)), 'depois do limite: vagas 4-7 param, 0-3 seguem')
+  const desl = await rodar(false, -1)
+  chk(desl.picoAntes === 4, `desligada: 4 de uma vez (${desl.picoAntes})`)
+  chk(/return \{ url: null, motivo: 'provider_failed', envioFalhou: true \}/.test(f.ajuste), 'o dublê tem a forma real: o envio que lança (429/limite) vira envioFalhou')
+  // fios na rota
+  const ro = f.rota
+  chk(/const vagasP3011 = novasVagasDaFolha\(velocidadeLigada\(FOTOS_COM_FOLHA_3011, user\.email\)\)/.test(ro), 'rota: vagas pelo interruptor da conta')
+  chk(/const trabalhadorP = async \(vaga = 0 \/\* KINEO-VELOCIDADE-3011 \*\/\) => \{ while \(filaP\.length > 0 && Date\.now\(\) < prazoP && vagasP3011\.segue\(vaga\)/.test(ro), 'rota: a vaga extra para quando bateu no limite')
+  chk(/motivosP\[r\.motivo\] = \(motivosP\[r\.motivo\] \?\? 0\) \+ 1; if \(r\.envioFalhou\) vagasP3011\.bateu\(\)/.test(ro), 'rota: envio que falhou marca o limite')
+  chk(/Array\.from\(\{ length: Math\.min\(vagasP3011\.largura, filaP\.length\) \}, \(_, vaga\) => trabalhadorP\(vaga\)\)/.test(ro), 'rota: o pool usa a largura do interruptor')
+  return r
+}
+
+// ═══ (6) nudez ao lado do juiz: mesma chave, guardado uma vez, lido na seguinte ═══
+async function provaNudezAoLado(vn, f = fontes()) {
+  const r = []
+  const chk = (c, n) => { checagens++; if (!c) r.push(n) }
+  const linhas = new Map()
+  const db = { from: () => ({ select: () => ({ eq: (_c, id) => ({ maybeSingle: async () => ({ data: linhas.has(id) ? { metadata: linhas.get(id).metadata } : null, error: null }) }) }), upsert: async (row) => { if (!linhas.has(row.id)) linhas.set(row.id, row); return { error: null } }, insert: async () => ({ error: null }) }) }
+  let lidas = 0
+  const deps = { extrair: async () => ({ quadros: Array.from({ length: 8 }, (_, i) => ({ url: `https://fal.media/files/q${i}.jpg`, t: i * 2 })), pedidos: 8, ms: 3000, usd: 0.003 }), ler: async () => { lidas++; return { sexual: 0.0002, flagged: false } } }
+  const args = { db, userId: 'u', superficie: 'film', ref: 'rid', videoUrl: 'https://f002.backblazeb2.com/file/creatomate-x/rid.mp4', segundos: 16, path: '/api/compose/status', meta: {} }
+  const aoLado = await vn.portaoDeNudez({ ...args, deps })
+  const lidasAoLado = lidas
+  const depois = await vn.portaoDeNudez({ ...args, deps })
+  chk(aoLado.acao === 'entrega' && !aoLado.deCache && depois.deCache && lidas === lidasAoLado, 'o portão de baixo lê o veredito que o de cima guardou (sem reler quadros)')
+  const outraUrl = await vn.portaoDeNudez({ ...args, videoUrl: args.videoUrl.replace('rid.mp4', 'rid-reparo.mp4'), deps })
+  chk(!outraUrl.deCache && lidas > lidasAoLado, 'juiz que refez a cena (url nova) = confere de novo')
+  const st = f.status
+  const iLado = st.indexOf('const nudezAoLado3011 = velocidadeLigada(NUDEZ_AO_LADO_3011, user.email)')
+  const iGate = st.indexOf('const gate = await runFree15Gate({ ...ctx, media: { url: state.url')
+  const iEspera = st.indexOf('if (nudezAoLado3011) await nudezAoLado3011')
+  const iPend = st.indexOf("if (gate.status === 'pending') return NextResponse.json({ phase: 'processing', progress: 97, quality_review: true })")
+  chk(iLado > 0 && iLado < iGate && iGate < iEspera && iEspera < iPend, 'ao lado: começa antes do juiz e é esperado antes de qualquer resposta')
+  const chamada = (i) => { const j = st.indexOf('portaoDeNudez({ db: ', i); return st.slice(j, st.indexOf('})', j)) }
+  const lado = chamada(iLado), baixo = chamada(st.indexOf('const nudez = await portaoDeNudez('))
+  const campos = (c) => ['superficie', 'ref', 'path', 'userId'].map((k) => (c.match(new RegExp(k + ': ([^,]+)')) ?? [])[1])
+  chk(JSON.stringify(campos(lado)) === JSON.stringify(campos(baixo)) && /videoUrl: nudezUrlAoLado/.test(lado) && /const nudezUrlAoLado = state\.url/.test(st) && /videoUrl: state\.url/.test(baixo), 'mesma chave nos dois (film + render + url do arquivo)')
+  return r
+}
+
 async function importarCopia(rel, mut) {
   const original = ler(rel)
   const mutado = mut(original)
@@ -176,16 +294,32 @@ async function importarCopia(rel, mut) {
 
 const VEL = 'lib/velocidade3011.ts'
 const v = await import(pathToFileURL(join(RAIZ, VEL)).href)
+const vn = await import(pathToFileURL(join(RAIZ, 'lib/safety/videoNudity.ts')).href)
 const NAO_APLICOU = 'mutante não aplicou'
 const mudar = (texto, troca) => { const novo = troca(texto); if (novo === texto) throw new Error(NAO_APLICOU); return novo }
-const fontes = () => ({ gate: ler('lib/free15GateServer.ts'), status: ler('app/api/compose/status/[renderId]/route.ts'), cron: ler('app/api/cron/finish-stranded-renders/route.ts'), rota: ler('app/api/generate-video-cinematic/route.ts') })
+const fontes = () => ({ ajuste: ler('lib/cinematic/personagemAjusteServer.ts'), gate: ler('lib/free15GateServer.ts'), status: ler('app/api/compose/status/[renderId]/route.ts'), cron: ler('app/api/cron/finish-stranded-renders/route.ts'), rota: ler('app/api/generate-video-cinematic/route.ts') })
 
 for (const f of await provaPura(v)) ok(false, f)
 for (const f of await provaLinhaDoTempo(v)) ok(false, f)
 for (const f of provaFios(fontes())) ok(false, f)
+for (const f of await provaCauda(v)) ok(false, f)
+for (const f of await provaVagas(v)) ok(false, f)
+for (const f of await provaNudezAoLado(vn)) ok(false, f)
 const checagensDoRamo = checagens
 
 const mutantes = [
+  ['cauda com o maxDuration inteiro (não a metade)', async () => provaCauda(await importarCopia(VEL, (s) => s.replace('return agora - inicioDaRodada + CUTUCADA_PIOR_MS <= (maxDurationCronS * 1000) / 2', 'return agora - inicioDaRodada + CUTUCADA_PIOR_MS <= maxDurationCronS * 1000')))],
+  ['pior caso da cutucada de 30 s', async () => provaCauda(await importarCopia(VEL, (s) => s.replace('export const CUTUCADA_PIOR_MS = 60_000', 'export const CUTUCADA_PIOR_MS = 30_000')))],
+  ['2ª cutucada da cauda sem olhar o teto', async () => provaCauda(await importarCopia(VEL, (s) => s.replace('return a.cutucar(f) }, () => cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS))', 'return a.cutucar(f) }, () => true)')))],
+  ['cauda não espera os 35 s', async () => provaCauda(await importarCopia(VEL, (s) => s.replace('export const CEDO_ESPERA_MS = 35_000', 'export const CEDO_ESPERA_MS = 0')))],
+  ['cauda para qualquer conta', async () => provaCauda(await importarCopia(VEL, (s) => s.replace('const filmes = a.filmes.filter((f) => velocidadeLigada(CUTUCADA_CEDO_3011, f.email))', 'const filmes = a.filmes.slice()')))],
+  ['cauda segurando a trava', async () => provaCauda(v, { ...fontes(), cron: mudar(fontes().cron, (t) => t.replace('    await vez.liberar() // KINEO-FILME-RAPIDO-1710\n  } // KINEO-FILME-RAPIDO-1710\n', '  } // KINEO-FILME-RAPIDO-1710\n').replace('  return resposta3011 // KINEO-VELOCIDADE-3011', '  await vez.liberar()\n  return resposta3011 // KINEO-VELOCIDADE-3011')) })],
+  ['vagas extras ignoram o limite', async () => provaVagas(await importarCopia(VEL, (s) => s.replace('segue: (vaga) => vaga < VAGAS_DE_SEMPRE || !limite,', 'segue: () => true,')))],
+  ['ligada com 4 vagas', async () => provaVagas(await importarCopia(VEL, (s) => s.replace('largura: ligada ? VAGAS_CHEIAS : VAGAS_DE_SEMPRE,', 'largura: VAGAS_DE_SEMPRE,')))],
+  ['rota não marca o limite', async () => provaVagas(v, { ...fontes(), rota: mudar(fontes().rota, (t) => t.replace(' if (r.envioFalhou) vagasP3011.bateu()', '')) })],
+  ['nudez ao lado depois do juiz', async () => provaNudezAoLado(vn, { ...fontes(), status: mudar(fontes().status, (t) => t.replace(/(\n          const nudezAoLado3011 = [^\n]*)(\n          const gate = await runFree15Gate\([^\n]*)/, '$2$1')) })],
+  ['nudez ao lado sem esperar', async () => provaNudezAoLado(vn, { ...fontes(), status: mudar(fontes().status, (t) => t.replace('          if (nudezAoLado3011) await nudezAoLado3011 // KINEO-VELOCIDADE-3011\n', '')) })],
+  ['nudez ao lado com outra chave', async () => provaNudezAoLado(vn, { ...fontes(), status: mudar(fontes().status, (t) => t.replace("portaoDeNudez({ db: cinematicAdmin, userId: user.id, superficie: 'film', ref: renderId, videoUrl: nudezUrlAoLado", "portaoDeNudez({ db: cinematicAdmin, userId: user.id, superficie: 'clip', ref: renderId, videoUrl: nudezUrlAoLado")) })],
   ['reconcile também cutuca de novo', async () => provaPura(await importarCopia(VEL, (s) => s.replace("if (c.phase !== 'processing' || c.reconcile === true) return false", "if (c.phase !== 'processing') return false")))],
   ['só quality_review (nudez fica no minuto seguinte)', async () => provaPura(await importarCopia(VEL, (s) => s.replace('return c.quality_review === true || c.safety_review === true', 'return c.quality_review === true')))],
   ['2ª sem olhar o interruptor', async () => provaPura(await importarCopia(VEL, (s) => s.replace('if (!pode) return { cutucadas: 1, corpo: primeira }', '')))],

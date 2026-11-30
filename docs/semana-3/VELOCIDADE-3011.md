@@ -38,36 +38,40 @@ Pedido do dono (30/11): "videos estao demorando muito tambem, o que podemos faze
 - A 2,5 palavras por segundo, 229 palavras dão 92 s, e a regra de não cortar o fim manteve tudo.
 - Proposta à Div. 2: um teto de cerca de 1,15× o alvo na refação.
 
-## Os consertos (`lib/velocidade3011.ts`, interruptor `'internal'`)
+## O pacote: cinco consertos (decisão da CEO, 30/11), cada um com o seu interruptor em `lib/velocidade3011.ts`
 
-1. **Cutucada dupla no cron, nas fases 2 e 3:**
-   - Quando a 1ª cutucada volta com `quality_review` (o juiz rodou agora) ou com `safety_review` (corte do filtro de nudez), o cron cutuca a 2ª vez na hora. Ela lê o veredito guardado e entrega.
-   - Nunca há uma 3ª cutucada, e acerto de crédito (`reconcile`) não dispara a 2ª.
-   - O erro da 1ª sobe como antes; o da 2ª não derruba a rodada.
-   - O religamento continua com uma cutucada só.
-   - Custo: o mesmo número de GET no Creatomate, só que mais cedo. O teto deles é de 30 a cada 10 s.
-   - Ganho esperado: −60 s nos 72% dos filmes montados pelo cron (de 120 s para cerca de 75 a 85 s).
-2. **Folha adiantada no generate-video-cinematic:**
-   - O mesmo pedido da folha (prompt, sufixo, semente, janela e quadro, campo a campo) sai no começo do pool de fotos-base.
-   - No bloco da folha, uma sombra local do gerador usa a promessa em voo, desde que a chave bata byte a byte. Se não bater, gera como sempre.
-   - A linha da folha ficou byte a byte igual.
-   - Ganho esperado: −10 a −20 s nos 61% dos filmes que têm folha.
+Todos nascem em `'internal'` (só a lista exata da casa). A CEO faz um dry-run e vira para `'all'` os que não mudam qualidade (1, 2 e 6). O 4 e o 5 viram depois de 2 filmes reais da casa sem queda de nota.
 
-Para ligar para todos, troque `'internal'` por `'all'` nas duas constantes, depois de medir nas contas da casa.
+| # | Interruptor | O que faz | Ganho esperado | Muda qualidade? |
+|---|---|---|---|---|
+| 1 | `CUTUCADA_DUPLA_3011` | Cron, fases 2 e 3: se a 1ª cutucada volta com `quality_review` ou `safety_review`, a 2ª sai na hora | −60 s nos 72% montados pelo cron | não |
+| 2 | `CUTUCADA_CEDO_3011` | Cron, fim da rodada e já sem a trava: cutuca o filme que acabou de montar 35 s depois do compose | entrega aos ~65–70 s do compose, contra 120 s hoje | não |
+| 4 | `FOLHA_ADIANTADA_3011` | A folha de personagem sai junto com as fotos-base (mesmo pedido, lido por chave byte a byte) | −10 a −20 s nos 61% com folha | não (mesmo pedido), mas vira depois de 2 filmes |
+| 5 | `FOTOS_COM_FOLHA_3011` | Fotos com folha: 8 vagas (eram 4); envio que falha (429/limite) devolve as vagas 4–7 | −10 a −15 s | risco: cena que cai no limite fica com o FLUX |
+| 6 | `NUDEZ_AO_LADO_3011` | O portão de nudez roda ao lado do juiz do grátis, com a mesma chave; a consulta seguinte lê os dois prontos | −10 a −45 s no filme grátis | não |
 
-- **Como medir:**
-  - A cutucada dupla aparece como entrega por volta de N+1 em `compose_stage_timing` → `render_delivered_measured`, nos filmes com `service: true`.
-  - A folha adiantada aparece como queda de `cinematic_character_sheet.ms`.
+### Detalhes e travas
 
-## Propostas que ficam para a CEO
+- **(1)** Nunca há uma 3ª cutucada, e acerto de crédito (`reconcile`) não dispara a 2ª. O erro da 1ª sobe como antes; o da 2ª não derruba a rodada. O religamento continua com uma cutucada só. O número de GET no Creatomate é o mesmo, só que mais cedo (o teto deles é de 30 a cada 10 s).
+- **(2)** Trava da CEO: a rodada nunca passa de metade do `maxDuration` do cron (300 s → 150 s).
+  - Cada cutucada só sai se o tempo da rodada mais o pior caso dela (60 s, o `maxDuration` da rota de status) couber em 150 s. Senão fica para a rodada seguinte, como hoje.
+  - O guardião lê os dois `maxDuration` nos arquivos e sorteia 500 rodadas no pior caso. A pior fechou em ≤ 150 s.
+  - A trava da rodada é solta antes da cauda, então a rodada seguinte não é pulada. A cauda só cutuca status, e isso é idempotente: o portão usa compare-and-set e `videos_render_id_unique` impede linha dupla.
+- **(4)** A linha da folha ficou byte a byte igual. Uma sombra local do gerador no bloco da folha usa a promessa em voo, desde que a chave (o objeto inteiro do pedido) bata; senão gera como sempre.
+- **(5)** O guardião usa um dublê de 429 com a forma real (`envioFalhou`, de `personagemAjusteServer`). Depois do limite, só as vagas 0–3 pegam cena nova, e todas as cenas ainda são feitas.
+- **(6)** A proposta original, "pedir à fal só os quadros usados", não ganha nada: os filmes do Creatomate saem a 24 fps (ffprobe: 391 quadros em 16,3 s; 2201 em 91,7 s), e o pedido de hoje já volta só com o necessário. O que custava era a ordem: o filtro rodava depois do juiz, em série. Agora roda ao lado dele. Se o juiz refaz a cena, a url muda e o filtro confere de novo.
 
-| # | Mudança | Ganho | Risco |
-|---|---|---|---|
-| 2 | 2ª cutucada logo depois do compose do cron (aos ~35 s, em vez de N+1) | −25 s | médio: segura a rodada do cron |
-| 3 | Webhook do Creatomate (`webhook_url`) | montagem = render real | corpo, falha e assinatura não documentados (llms/api.md); só se prova com render pago |
-| 5 | Fotos com folha: 8 de uma vez (era 4) | −10 a −15 s | concorrência da fal |
-| 6 | Filtro de nudez pede à fal só os quadros usados | −5 s (15 s); −25 s (90 s) | baixo |
+### Como medir
 
-Fica de fora: o tempo de cena do motor (Kling 4 leva 5,4 min) e o render do Creatomate.
+- **(1) e (2):** `compose_stage_timing` → `render_delivered_measured` nos filmes com `service: true`. No log, aparece `[stranded] KINEO-VELOCIDADE-3011 cauda: …` com o tempo da rodada.
+- **(4):** queda de `cinematic_character_sheet.ms`.
+- **(5):** no log, `recuo para 4 vagas` quando bate no limite.
+- **(6):** em filme grátis, `content_safety_video_checked` nasce no mesmo segundo do `free15_delivery_gate`.
+
+## Fica de fora
+
+- **(3) Webhook do Creatomate:** NÃO agora (CEO 30/11). Está como próxima jogada em `docs/semana-3/LEIA-ME.md`.
+- **60 s → 92 s:** vai à Div. 2.
+- O tempo de cena do motor (Kling 4 leva 5,4 min) e o render do Creatomate.
 
 Guardião: `scripts/test-velocidade-3011.mjs`.

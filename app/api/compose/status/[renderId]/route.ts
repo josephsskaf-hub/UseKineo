@@ -7,6 +7,7 @@ import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { MAX_EPISODE_MEMORY_CHARS } from '@/lib/episodeMemory'
 import { createClient as createAdminClient, type SupabaseClient } from '@supabase/supabase-js'
 import { pollCreatomateRender } from '@/lib/compose'
+import { velocidadeLigada, NUDEZ_AO_LADO_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — o portão de nudez ao lado do juiz do grátis
 import { persistRenderAssets } from '@/lib/renderAssets'
 import { depoisDaResposta, ehUrlDoFornecedor, podeAdiarParaDepoisDaResposta } from '@/lib/posResposta' // KINEO-FILME-RAPIDO-1710
 import { COMPOSE_STATUS_TIMING_EVENT } from '@/lib/tempoDaMontagem' // KINEO-FILME-RAPIDO-1710 · tempo
@@ -638,7 +639,12 @@ export async function GET(
         if ((isSeedanceShortClaim(prepaidCinematicClaim.response) || kling4TrialEngineFromClaim(prepaidCinematicClaim.response) !== null) && prepaidCinematicClaim.response.free15_gate_version === FREE15_GATE_VERSION && cinematicAdmin) {
           const { runFree15Gate, refundFailedFree15Gate } = await import('@/lib/free15GateServer')
           const ctx = { db: cinematicAdmin, secret: cinematicSecret, userId: user.id, renderId, claim: prepaidCinematicClaim }
+          // KINEO-VELOCIDADE-3011 — o portão de nudez sai AO LADO do juiz (11-36 s), com o mesmo arquivo e a mesma chave do portão de baixo (film + render + url): // KINEO-VELOCIDADE-3011
+          // ele guarda o veredito e o de baixo só o lê. Esperado antes de qualquer resposta (a lambda não o abandona). Juiz que refaz a cena = url nova = confere de novo. // KINEO-VELOCIDADE-3011
+          const nudezUrlAoLado = state.url // KINEO-VELOCIDADE-3011
+          const nudezAoLado3011 = velocidadeLigada(NUDEZ_AO_LADO_3011, user.email) ? import('@/lib/safety/videoNudity').then(({ portaoDeNudez }) => portaoDeNudez({ db: cinematicAdmin, userId: user.id, superficie: 'film', ref: renderId, videoUrl: nudezUrlAoLado, segundos: state.exactDurationSeconds ?? state.durationSeconds ?? null, path: '/api/compose/status', meta: { quality, engine: deliveredEngine, generation_id: prepaidCinematicClaim?.generationId ?? null } })).catch(() => null) : null // KINEO-VELOCIDADE-3011
           const gate = await runFree15Gate({ ...ctx, media: { url: state.url, snapshotUrl: state.snapshotUrl, durationSeconds: state.exactDurationSeconds ?? null } })
+          if (nudezAoLado3011) await nudezAoLado3011 // KINEO-VELOCIDADE-3011
           if (gate.status === 'pending') return NextResponse.json({ phase: 'processing', progress: 97, quality_review: true })
           // KINEO-PORTAO-FREE15-2910 — fundador 29/10 ("A"): crédito só volta com defeito ENCONTRADO. "Não consegui confirmar" a
           // evidência (pixel_evidence_unverified: 22 vezes desde 27/10, 6 de 10 filmes grátis em 24 h, com o juiz respondendo) entrega e

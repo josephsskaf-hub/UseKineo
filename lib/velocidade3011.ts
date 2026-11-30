@@ -1,5 +1,6 @@
 // KINEO-VELOCIDADE-3011 [dono 30/11: "videos estao demorando muito tambem, o que podemos fazer pra serem mais rapidos?"; missão da CEO]
-// Dois consertos de TEMPO, sem mudar motor, qualidade, preço ou pedido ao fornecedor. Diagnóstico em docs/semana-3/VELOCIDADE-3011.md.
+// Cinco consertos de TEMPO (1, 2, 4, 5, 6 da tabela; decisão da CEO 30/11), sem mudar motor, preço ou pedido ao fornecedor; cada um com o seu
+// interruptor. Diagnóstico e tabela em docs/semana-3/VELOCIDADE-3011.md. Os dois primeiros abaixo; (2), (5) e (6) mais adiante.
 //
 // (1) CUTUCADA DUPLA no cron finish-stranded-renders. 41 de 57 filmes (7 dias) são montados pelo cron (a aba não está viva) e saem
 //     120,0 s depois do compose (p90 121 s), contra 65 s quando a aba monta. O Creatomate entrega o filme de 15 s em 25-30 s. A espera
@@ -47,6 +48,69 @@ export async function cutucarComSegunda(
   if (!pode) return { cutucadas: 1, corpo: primeira }
   try { return { cutucadas: 2, corpo: await cutucar() } } catch { return { cutucadas: 2, corpo: primeira } }
 }
+
+// ═══ (2) CUTUCADA CEDO no fim da rodada do cron [CEO 30/11: "a rodada do cron nunca passa de metade do maxDuration da rota"] ═══
+// O filme que o cron acabou de montar fica pronto no Creatomate em 25-30 s. Em vez de esperar a rodada seguinte (+60 s), a MESMA rodada,
+// já sem a trava (a rodada de N+1 não é pulada), espera até 35 s depois do último compose e cutuca (com a 2ª, se pedir). Cada cutucada só
+// sai se o pior caso dela (o maxDuration da rota de status, 60 s) ainda cabe em METADE do maxDuration do cron; senão fica para a rodada
+// seguinte, como hoje.
+export const CUTUCADA_CEDO_3011: ModoVelocidade3011 = 'internal'
+export const CEDO_ESPERA_MS = 35_000
+export const CUTUCADA_PIOR_MS = 60_000 // export const maxDuration = 60 em app/api/compose/status/[renderId]/route.ts
+export type FilmeDoCron = { renderId: string; userId: string; email: string | null; montadoEm: number }
+
+/** Cabe mais uma cutucada sem a rodada passar de metade do maxDuration do cron? */
+export function cabeCutucada(inicioDaRodada: number, agora: number, maxDurationCronS: number): boolean {
+  return agora - inicioDaRodada + CUTUCADA_PIOR_MS <= (maxDurationCronS * 1000) / 2
+}
+
+/** A cauda da rodada. Nunca lança. Devolve o que fez, para o log e para o guardião medir a rodada. */
+export async function cutucadaCedo(a: {
+  inicioDaRodada: number
+  maxDurationCronS: number
+  filmes: ReadonlyArray<FilmeDoCron>
+  agora: () => number
+  dormir: (ms: number) => Promise<void>
+  cutucar: (f: FilmeDoCron) => Promise<unknown>
+}): Promise<{ cutucados: number; cutucadas: number; motivo: 'nenhum' | 'sem_tempo' | 'feito'; fimMs: number }> {
+  const filmes = a.filmes.filter((f) => velocidadeLigada(CUTUCADA_CEDO_3011, f.email))
+  if (filmes.length === 0) return { cutucados: 0, cutucadas: 0, motivo: 'nenhum', fimMs: a.agora() - a.inicioDaRodada }
+  const alvo = Math.max(...filmes.map((f) => f.montadoEm)) + CEDO_ESPERA_MS
+  if (!cabeCutucada(a.inicioDaRodada, Math.max(alvo, a.agora()), a.maxDurationCronS)) return { cutucados: 0, cutucadas: 0, motivo: 'sem_tempo', fimMs: a.agora() - a.inicioDaRodada }
+  const falta = alvo - a.agora()
+  if (falta > 0) await a.dormir(falta)
+  let cutucados = 0, cutucadas = 0
+  for (const f of filmes) {
+    if (!cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS)) break
+    cutucados++
+    const r = await cutucarComSegunda(async () => { cutucadas++; return a.cutucar(f) }, () => cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS)).catch(() => null)
+    void r
+  }
+  return { cutucados, cutucadas, motivo: 'feito', fimMs: a.agora() - a.inicioDaRodada }
+}
+
+// ═══ (5) FOTOS COM FOLHA: 8 de uma vez, recuo para 4 no limite da fal ═══
+// O pool das fotos com folha (nano-banana edit) era de 4: 8 cenas = 2 ondas. Com 8 vagas, 1 onda. Envio que falha (o 429 que a falQueue
+// já repetiu, ou outro limite) = as vagas acima de 4 param de pegar cena nova; as 4 de sempre seguem. 'off' = 4 vagas, byte a byte.
+export const FOTOS_COM_FOLHA_3011: ModoVelocidade3011 = 'internal'
+export const VAGAS_DE_SEMPRE = 4
+export const VAGAS_CHEIAS = 8
+export function novasVagasDaFolha(ligada: boolean): { largura: number; segue: (vaga: number) => boolean; bateu: () => void; recuou: () => boolean } {
+  let limite = false
+  return {
+    largura: ligada ? VAGAS_CHEIAS : VAGAS_DE_SEMPRE,
+    segue: (vaga) => vaga < VAGAS_DE_SEMPRE || !limite,
+    bateu: () => { limite = true },
+    recuou: () => limite,
+  }
+}
+
+// ═══ (6) NUDEZ AO LADO DO JUIZ DO GRÁTIS ═══
+// Os filmes do Creatomate saem a 24 fps (ffprobe 30/11: 391 quadros em 16,3 s; 2201 em 91,7 s): o pedido de quadros já volta com o
+// necessário (o vídeo acaba antes do teto), então "pedir menos quadros" não ganha nada. O que custa é a ORDEM: o filtro roda depois do
+// juiz do grátis (11-36 s). Agora, na consulta em que o juiz roda, o portão de nudez roda AO LADO, com o mesmo arquivo e a mesma chave
+// (superfície + render + url), e guarda o veredito; a consulta seguinte lê os dois prontos. Gate que refaz a cena = url nova = confere de novo.
+export const NUDEZ_AO_LADO_3011: ModoVelocidade3011 = 'internal'
 
 /** Lê o corpo JSON de uma resposta da rota de status sem consumir duas vezes e sem lançar. */
 export async function corpoDaCutucada(res: unknown): Promise<unknown> {
