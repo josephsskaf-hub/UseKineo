@@ -91,6 +91,7 @@ export function rotaDeMudarIdeia(searchParams: { get(k: string): string | null; 
 export function rotaDoFilmeNovo(searchParams: Record<string, string | string[] | undefined>): string {
   const q = new URLSearchParams()
   for (const [k, v] of Object.entries(searchParams ?? {})) for (const x of Array.isArray(v) ? v : [v]) if (typeof x === 'string') q.append(k, x)
-  const s = q.toString()
-  return s ? `/create/film?${s}` : '/create/film'
+  // a atribuição de sempre: a entrada antiga sem campanha conta como studio_simple (como createEntryForLegacyHref em lib/create/entry.ts)
+  if (!q.has('intent_campaign')) q.set('intent_campaign', 'studio_simple')
+  return `/create/film?${q.toString()}`
 }

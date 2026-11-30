@@ -34,6 +34,13 @@ async function all(o = {}) {
   ok(R.usaMolduraNova('/library') && R.usaMolduraNova('/library/abc'), '/library na moldura nova')
   ok(R.usaMolduraNova('/account') && !R.usaMolduraNova('/accounting'), 'Conta usa a moldura sem pegar rotas vizinhas')
   ok(!R.usaMolduraNova('/images') && !R.usaMolduraNova('/libraryx') && !R.usaMolduraNova('/'), 'as outras telas seguem na casca de sempre (decisão do dono para a C)')
+  // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o /studio inteiro (caixa, /studio/create, Studio avançado) entra na moldura, com a aba Film marcada e
+  // o "Buy credits" no topo (superfície studio_top); Library e Conta seguem sem aba marcada, cada uma com a sua superfície; vizinhas não entram.
+  ok(R.usaMolduraNova('/studio') && R.usaMolduraNova('/studio/create') && !R.usaMolduraNova('/studiox') && !R.usaMolduraNova('/studios'), '/studio e /studio/* na moldura nova, sem rotas vizinhas')
+  ok(R.abaDaMoldura('/studio') === 'film' && R.abaDaMoldura('/studio/create') === 'film' && R.abaDaMoldura('/library') === null && R.abaDaMoldura('/account') === null && R.abaDaMoldura('/studiox') === null, 'aba marcada: Film só no /studio')
+  ok(R.superficieDaMoldura('/studio/create') === 'studio_top' && R.superficieDaMoldura('/account') === 'account_top' && R.superficieDaMoldura('/library') === 'library_top' && R.superficieDaMoldura('/library/abc') === 'library_top', 'superfície do Buy credits por rota')
+  const htmlStudio = renderToStaticMarkup(React.createElement(T.default, { showRecreate: true, showClip: true, active: 'film', surface: 'studio_top' }))
+  ok(/data-create-tab="film"[^>]*ct-tab-active|ct-tab-active[^>]*data-create-tab="film"/.test(htmlStudio) && htmlStudio.includes('data-kineo="buy-credits-entry"') && htmlStudio.includes('data-surface="studio_top"'), 'no /studio: aba Film marcada e o Buy credits no topo')
   // 2) O cabeçalho é o da tela nova: abas sem nenhuma marcada, créditos, "My videos ↗", e o "Buy credits" do assinante.
   const html = renderToStaticMarkup(React.createElement(T.default, { showRecreate: true, showClip: true }))
   ok(html.includes('class="rc-nav ct-nav"') && html.includes('class="ct-tabs"'), 'cabeçalho e abas da tela nova')
@@ -55,7 +62,8 @@ async function all(o = {}) {
   const recreateAccess = navLoader('lib/create/clipRecreateJuntos')
   const visibilityRoute = src('app/api/account/create-visibility/route.ts')
   const sameRule = s.includes('useCreateNavigationVisibility(userEmail)') &&
-    /<CreateMolduraTopo showRecreate=\{navigation\.showRecreate\} showClip=\{navigation\.showClip\} surface=\{pathname === '\/account' \? 'account_top' : 'library_top'\} \/>/.test(ramo[1]) &&
+    // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: a superfície e a aba vêm da régua pura (superficieDaMoldura / abaDaMoldura), conferida rota a rota acima
+    /<CreateMolduraTopo showRecreate=\{navigation\.showRecreate\} showClip=\{navigation\.showClip\} surface=\{superficieDaMoldura\(pathname\)\} active=\{abaDaMoldura\(pathname\)\} \/>/.test(ramo[1]) &&
     src('lib/create/useCreateNavigationVisibility.ts').includes("readServerVisibility('/api/account/create-visibility')") &&
     visibilityRoute.includes('abaRecreateVisivel(user?.email)') &&
     src('app/(dashboard)/ads/v2/AdsV2Workspace.tsx').includes('showRecreate: abaRecreateVisivel(user?.email)') &&
@@ -124,8 +132,13 @@ const real = passed
 const r = p => read(p)
 const mutants = [
   ['Conta volta para a lateral', ROTAS, r(ROTAS).replace("'/library', '/account'", "'/library'")],
-  ['Library volta para a casca velha', ROTAS, r(ROTAS).replace("export const MOLDURA_TOPO_ROTAS: readonly string[] = ['/library', '/account']", 'export const MOLDURA_TOPO_ROTAS: readonly string[] = []')],
-  ['C sem decisão do dono (Images também)', ROTAS, r(ROTAS).replace("export const MOLDURA_TOPO_ROTAS: readonly string[] = ['/library', '/account']", "export const MOLDURA_TOPO_ROTAS: readonly string[] = ['/library', '/account', '/images']")],
+  // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: âncoras com o '/studio' que entrou na lista
+  ['Library volta para a casca velha', ROTAS, r(ROTAS).replace("export const MOLDURA_TOPO_ROTAS: readonly string[] = ['/library', '/account', '/studio']", 'export const MOLDURA_TOPO_ROTAS: readonly string[] = []')],
+  ['C sem decisão do dono (Images também)', ROTAS, r(ROTAS).replace("export const MOLDURA_TOPO_ROTAS: readonly string[] = ['/library', '/account', '/studio']", "export const MOLDURA_TOPO_ROTAS: readonly string[] = ['/library', '/account', '/studio', '/images']")],
+  ['/studio volta para a lateral', ROTAS, r(ROTAS).replace("'/library', '/account', '/studio'", "'/library', '/account'")],
+  ['aba Film marcada na Library (régua)', ROTAS, r(ROTAS).replace("return pathname === '/studio' || pathname.startsWith('/studio/') ? 'film' : null", "return 'film'")],
+  ['Buy credits some do /studio', TOPO, r(TOPO).replace("(active === null || surface === 'studio_top') && <BuyCreditsLink", 'active === null && <BuyCreditsLink')],
+  ['casca ignora a aba do /studio', SHELL, r(SHELL).replace(' active={abaDaMoldura(pathname)} />', ' />')],
   ['aba Film marcada na Library', TOPO, r(TOPO).replace('<CreateTabs active={active}', "<CreateTabs active={'film'}")],
   ['assinante perde o Buy credits', TOPO, r(TOPO).replace(/<BuyCreditsLink surface=\{surface\}[^>]*\/>/, '')],
   ['ramo monta a lateral', SHELL, r(SHELL).replace('<CreateMolduraTopo showRecreate', '<Sidebar /><CreateMolduraTopo showRecreate')],

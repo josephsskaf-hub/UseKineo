@@ -27,7 +27,9 @@ const html = renderPage('app/KineoLanding.tsx', false, {}, { initialUser: { id: 
 eq(html.includes('src=engine_bento'), false)
 eq(html.includes('href="/studio/create?src=engine_bento"'), false)
 const source = fs.readFileSync(new URL('../app/(dashboard)/generate/GenerateClient.tsx', import.meta.url), 'utf8')
-eq(source.indexOf("if (entryView !== 'render')") < source.indexOf('className={`px-4 sm:px-6 lg:px-10'), true)
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o <main> do fluxo ganhou a classe fluxo-filme (tokens do /create/film) na frente;
+// a guarda continua tendo de vir ANTES dele (e o <main> tem de existir).
+eq(source.indexOf('className={`fluxo-filme px-4 sm:px-6 lg:px-10') > 0 && source.indexOf("if (entryView !== 'render')") < source.indexOf('className={`fluxo-filme px-4 sm:px-6 lg:px-10'), true)
 eq(source.includes("if (entryView !== 'redirect') return"), true)
 eq(source.indexOf('setEntryHasPendingPrompt(Boolean') < source.indexOf("sessionStorage.removeItem('pendingVideoPrompt')"), true)
 console.log(`Studio entry: ${checks} regression checks passed; no network or generation.`)

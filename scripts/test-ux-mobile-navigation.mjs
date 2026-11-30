@@ -32,6 +32,10 @@ const hooks = {
 const Link = ({ children, ...props }) => React.createElement('a', props, children)
 const TopBar = () => null
 const CreateMolduraTopo = () => null
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: dublês nomeados da lateral e da barra de baixo, para provar que o /studio
+// (que entrou na moldura nova) não monta nenhuma das duas — e que as telas de sempre continuam montando.
+const SidebarStub = () => null
+const MobileNavStub = () => null
 const loadPure = createOfflineLoader()
 // The shell's visibility hook runs with the same SSR hook shim as the shell itself.
 const loadNavigation = createOfflineLoader({ mocks: { react: hooks } })
@@ -51,6 +55,8 @@ function loadComponent(file, loadLibrary = loadPure) {
     if (name === '@/components/InterfaceLanguage') return { UiLabel: ({ children }) => children }
     if (name === '@/components/TopBar') return { default: TopBar }
     if (name === '@/components/create/CreateMolduraTopo') return { default: CreateMolduraTopo }
+    if (name === '@/components/Sidebar') return { default: SidebarStub } // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]
+    if (name === '@/components/MobileNav') return { default: MobileNavStub } // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]
     if (name.startsWith('@/components/')) return { default: () => null }
     throw new Error('Unexpected import: ' + name)
   }
@@ -257,13 +263,37 @@ check('outside pointer listener cleaned up', () => {
 })
 // KINEO-LIBRARY-MOLDURA-NOVA-1211 [fundador 12/11: "a Library volta no fluxo antigo"] — a /library saiu desta lista: ela abre na moldura da tela nova
 // (sem o topo antigo e sem a lateral); a checagem logo abaixo trava isso. As outras telas seguem na casca de sempre.
-for (const [route, title] of Object.entries({ '/studio': 'Studio', '/images': 'Images', '/audio': 'Audio', '/studio/create': 'Studio', '/pricing': 'Pricing', '/history': 'My Videos' })) {
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: '/studio' e '/studio/create' saíram desta lista (entraram na moldura nova,
+// checagem própria abaixo); as outras telas seguem com o topo antigo, o título de sempre, a lateral e a barra de baixo.
+for (const [route, title] of Object.entries({ '/images': 'Images', '/audio': 'Audio', '/pricing': 'Pricing', '/history': 'My Videos' })) {
   check('real shell caller title ' + route, () => {
     pathname = route
     const shell = Shell({ children: null, userEmail: '', isPro: false, generationsUsed: 0, isLoggedIn: false })
     assert.equal(nodes(shell).find((n) => n.type === TopBar).props.title, title)
+    assert.ok(nodes(shell).some((n) => n.type === SidebarStub) && nodes(shell).some((n) => n.type === MobileNavStub)) // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]
   })
 }
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: /studio e /studio/* na moldura do /create/film — sem topo antigo, sem lateral,
+// sem barra de baixo; o cabeçalho novo com a aba Film marcada e o "Buy credits" do topo (superfície studio_top); rota vizinha fica na casca.
+check('/studio opens in the new frame with the Film tab: no old top bar, no sidebar, no bottom nav', () => {
+  const guest = { children: null, userEmail: '', isPro: false, generationsUsed: 0, isLoggedIn: false }
+  const member = { ...guest, userEmail: 'mobile-offline@example.test', isLoggedIn: true }
+  for (const route of ['/studio', '/studio/create']) {
+    pathname = route
+    for (const [session, expected] of [
+      [guest, { showClip: false, showRecreate: true }],
+      [member, { showClip: true, showRecreate: false }],
+    ]) {
+      const shell = nodes(Shell(session))
+      assert.equal(shell.filter((n) => n.type === TopBar || n.type === SidebarStub || n.type === MobileNavStub).length, 0)
+      assert.ok(shell.some((n) => n.props && n.props['data-dashboard-moldura'] === 'nova'))
+      const top = shell.find((n) => n.type === CreateMolduraTopo)
+      assert.deepEqual(top?.props, { ...expected, surface: 'studio_top', active: 'film' })
+    }
+  }
+  pathname = '/studiox'
+  assert.ok(nodes(Shell({ children: null, userEmail: '', isPro: false, generationsUsed: 0, isLoggedIn: false })).some((n) => n.type === TopBar))
+})
 check('/library opens in the new frame: no old top bar, no sidebar', () => { // KINEO-LIBRARY-MOLDURA-NOVA-1211
   pathname = '/library'
   const guest = { children: null, userEmail: '', isPro: false, generationsUsed: 0, isLoggedIn: false }
@@ -276,7 +306,7 @@ check('/library opens in the new frame: no old top bar, no sidebar', () => { // 
     assert.equal(shell.filter((n) => n.type === TopBar).length, 0)
     assert.ok(shell.some((n) => n.props && n.props['data-dashboard-moldura'] === 'nova'))
     const top = shell.find((n) => n.type === CreateMolduraTopo)
-    assert.deepEqual(top?.props, { ...expected, surface: 'library_top' })
+    assert.deepEqual(top?.props, { ...expected, surface: 'library_top', active: null }) // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: a casca passa a aba explícita; na Library, nenhuma
   }
 })
 check('SSR outputs links and controls without network', () => {

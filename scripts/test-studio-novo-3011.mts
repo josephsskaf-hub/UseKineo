@@ -65,7 +65,7 @@ function regras(f: Fontes, p: Puros): string[] {
   const q = { prompt: 'A lighthouse keeper', duration: '15', look: 'photoreal', voice_mode: 'characters', engine: 'seedance', intent_campaign: 'x1', gclid: 'G1', utm_source: 'u1', utm_campaign: 'c1', aspect: '9:16', script_mode: 'ai' }
   const destino = new URL(p.rota(q), 'https://k.test')
   ok(destino.pathname === '/create/film' && Object.entries(q).every(([k, v]) => destino.searchParams.get(k) === v), `R: /studio → /create/film preserva a query inteira (${destino.search})`)
-  ok(p.rota({}) === '/create/film' && p.rota({ utm: ['a', 'b'] }).includes('utm=a&utm=b'), 'R: sem query e com valores repetidos')
+  ok(p.rota({}) === '/create/film?intent_campaign=studio_simple' && p.rota({ utm: ['a', 'b'] }).includes('utm=a&utm=b') && p.rota({ utm: ['a'] }).includes('intent_campaign=studio_simple'), 'R: sem query e com valores repetidos')
   ok(p.aceita(q, { arrival: true }), 'R: o /create/film aceita a query que o /studio manda (sem laço)')
   for (const fora of [{ avancado: '1' }, { texto: 'x' }, { episode: 'e1' }, { voice_mode: 'robot' }, { duration: '17' }]) ok(!p.aceita(fora, { arrival: true }), `R: ${JSON.stringify(fora)} fica no /studio (o /create/film devolveria)`)
   // V — voz

@@ -97,9 +97,10 @@ checa('a tela IMPORTA a fila', /from '@\/lib\/proximoEpisodioFila'/.test(semCome
 checa('importa salvar, ler e limpar', ['salvarIdeiaNaFila', 'lerIdeiaDaFila', 'limparFila'].every((f) => semComentarios.includes(f)))
 checa('lê a fila ao montar a tela', /setIdeiaNaFila\(lerIdeiaDaFila\(\)\)/.test(semComentarios))
 checa('o cartão da espera EXISTE', /function NextIdeaDuringWait\(/.test(semComentarios))
-checa('o cartão da espera é RENDERIZADO', /<NextIdeaDuringWait/.test(semComentarios))
-checa('o cartão fica recolhido nos detalhes da espera, sem vitrine concorrente', /<details className="render-workspace-disclosure">\s*<summary>Next video idea<\/summary>\s*<NextIdeaDuringWait/.test(tela) && !tela.includes('<WaitingShowcase />'))
-checa('salvar está ligado no botão do cartão', /onSave=\{handleSalvarIdeiaDaEspera\}/.test(semComentarios))
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11: "saem ... o cartão CURRENT PROJECT com os acordeões"; "Next video idea vira uma ação simples depois do download"] — o cartão NextIdeaDuringWait foi aposentado do fluxo (o próximo filme é o "Next episode"/"Next film" do pronto); o componente e a fila continuam no código
+checa('o cartão da espera saiu do fluxo do filme (aposentado pelo dono 30/11), sem vitrine concorrente no lugar', !/<NextIdeaDuringWait/.test(semComentarios) && !tela.includes('<WaitingShowcase />'))
+checa('a ação simples depois do download existe no lugar dele (Next episode / Next film)', /'Next episode →'/.test(semComentarios) && /<FilmReadyExits /.test(semComentarios))
+checa('salvar na fila continua implementado para quando o cartão voltar', /function handleSalvarIdeiaDaEspera/.test(semComentarios))
 checa('o botão do pico de alegria EXISTE', /handleUsarIdeiaDaFila\(ideiaNaFila\)/.test(semComentarios))
 checa('o botão do pico de alegria só aparece com fila', /\{ideiaNaFila && \(/.test(semComentarios))
 checa('usar a ideia LIMPA a fila (senão persegue a pessoa para sempre)', /function handleUsarIdeiaDaFila[\s\S]{0,1200}limparFila\(\)/.test(tela))

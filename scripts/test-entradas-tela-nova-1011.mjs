@@ -184,6 +184,9 @@ function moduleChecks(o = {}) {
 // ─── B. /create/film lê o que o /studio lê (as duas páginas executadas) ───────────────────────────────────────────────────
 const Marca = name => { const f = () => null; Object.defineProperty(f, 'name', { value: name }); return { __esModule: true, default: f } }
 const pageFixtures = new WeakMap()
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: a linha que leva o /studio ao /create/film com a mesma query
+const STUDIO_PAGE = 'app/(dashboard)/studio/page.tsx'
+const STUDIO_REDIRECT = /^ *if \(searchParams\.avancado === undefined && .*\) redirect\(.*\)[ \t]*$/m
 function paginas(o, user, country = 'US') {
   if (!pageFixtures.has(o)) pageFixtures.set(o, new Map())
   const fixtures = pageFixtures.get(o), key = JSON.stringify([user?.id, user?.email, country])
@@ -198,7 +201,13 @@ function paginas(o, user, country = 'US') {
     '@/lib/engineWall': { getHouseEngineExamples: () => [] }, '@/lib/auth/signedInFounder': { signedInFounder: async () => false }, '@/app/(dashboard)/ads/v2/AdsV2Workspace': Marca('AdsV2Workspace'), '@/lib/growth/filmesDaPorta0511': { filmesDaPorta0511: () => [] },
   }
   const m = loader(stubs, o)
-  const pages = { create: m('app/create/[tab]/page').default, studio: m('app/(dashboard)/studio/page').default }
+  // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o /studio agora manda ao /create/film (mesma query) tudo o que a aba aceita;
+  // a régua de comparação de B e C passa a ser a CAIXA do /studio (o ramo StudioSimples, que continua no arquivo) sem a linha do redirect.
+  // `studio` segue sendo a página REAL (o redirect é conferido em B); `studioCaixa` é a caixa de antes, para comparar campo a campo.
+  const studioSrc = o[STUDIO_PAGE] ?? read(STUDIO_PAGE)
+  assert.equal(studioSrc.match(new RegExp(STUDIO_REDIRECT.source, 'gm'))?.length, 1, 'a linha do redirect do /studio existe uma vez só')
+  const studioCaixa = loader(stubs, { ...o, [STUDIO_PAGE]: studioSrc.replace(STUDIO_REDIRECT, '') })('app/(dashboard)/studio/page').default
+  const pages = { create: m('app/create/[tab]/page').default, studio: m('app/(dashboard)/studio/page').default, studioCaixa }
   fixtures.set(key, pages)
   return pages
 }
@@ -212,12 +221,32 @@ async function pageChecks(o = {}) {
   const filmEntries = FILM_CASES.filter(([, k, n]) => k === 'film' && n)
   for (const [legacy, , novo, semMotor] of filmEntries) {
     const P = paginas(o, USER)
-    const st = await P.studio({ searchParams: semMotor ? semEngine(sp(legacy)) : sp(legacy) }) // KINEO-ENTRADAS-MOTOR-1011 — sem motor: compara com o /studio sem o motor (o que a aba faz)
+    // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: a régua é a caixa do /studio (StudioSimples) sem o redirect novo
+    const st = await P.studioCaixa({ searchParams: semMotor ? semEngine(sp(legacy)) : sp(legacy) }) // KINEO-ENTRADAS-MOTOR-1011 — sem motor: compara com o /studio sem o motor (o que a aba faz)
     const cr = await P.create({ params: { tab: 'film' }, searchParams: sp(novo) })
     const a = achar(st, 'StudioSimples')?.props, b = achar(cr, 'StudioNaMoldura')?.props
     ok(a && b, `${novo}: as duas páginas montam a caixa`)
     ok(a.motor === b.motor && a.campanha === b.campanha && a.ideiaInicial === b.ideiaInicial, `${novo}: motor (${b.motor}), campanha (${b.campanha}) e ideia (“${b.ideiaInicial}”) = as do /studio`)
     ok(!!achar(st, 'StudioIdeaArrival') && !!achar(cr, 'StudioIdeaArrival'), `${novo}: a chegada do cadastro (conversão do Ads) monta nas duas`)
+    // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o /studio REAL não monta mais a caixa antiga: manda ao /create/film com a
+    // MESMA query (nada reescrito), logado ou visitante; o destino monta a caixa nova com o mesmo motor e a mesma ideia da caixa antiga, e a
+    // mesma campanha quando o link trazia uma; sem intent_campaign, a atribuição de sempre da entrada antiga: studio_simple (rotaDoFilmeNovo).
+    // Parâmetro que a aba não aceita (ex.: engine=fast) fica no /studio, na caixa de sempre (sem laço).
+    const q0 = sp(legacy), vai = entry.filmParamsSupported(q0, { arrival: true })
+    const q1 = new URLSearchParams(q0); if (!q1.has('intent_campaign')) q1.set('intent_campaign', 'studio_simple')
+    const alvo = vai ? '/create/film?' + q1 : null
+    const caixaAntiga = achar(await P.studioCaixa({ searchParams: q0 }), 'StudioSimples')?.props
+    for (const actor of [USER, null]) {
+      let rs = null, fica = null
+      try { fica = await paginas(o, actor).studio({ searchParams: q0 }) } catch (e) { if (!e?.redirect) throw e; rs = e.redirect }
+      ok(rs === alvo, `/studio${legacy.slice(7)} (${actor ? 'logado' : 'visitante'}) → ${rs} (esperado ${alvo})`)
+      if (!vai && actor) ok(JSON.stringify(achar(fica, 'StudioSimples')?.props) === JSON.stringify(caixaAntiga) && !!caixaAntiga, `/studio${legacy.slice(7)}: parâmetro fora da aba fica na caixa do /studio, igual`)
+    }
+    if (vai) {
+      const destino = achar(await P.create({ params: { tab: 'film' }, searchParams: Object.fromEntries(q1) }), 'StudioNaMoldura')?.props // a query que o redirect entrega
+      ok(caixaAntiga && destino && destino.motor === caixaAntiga.motor && destino.ideiaInicial === caixaAntiga.ideiaInicial
+        && destino.campanha === (q0.intent_campaign === undefined ? 'studio_simple' : caixaAntiga.campanha), `/studio${legacy.slice(7)} → ${alvo}: motor, ideia e campanha da caixa antiga chegam à aba Film`)
+    }
     // O retorno do cadastro: OAuth acrescenta ?signup=1, a confirmação de e-mail ?welcome=1 — a aba aceita e segue na caixa.
     for (const k of ['signup', 'welcome']) {
       const back = await P.create({ params: { tab: 'film' }, searchParams: { ...sp(novo), [k]: '1' } })
@@ -336,7 +365,7 @@ async function eventChecks(o = {}) {
   for (const [legacy, , , semMotor] of FILM_CASES.filter(([, k, n]) => k === 'film' && n)) {
     const novo = entry.createEntryHref('film', legacy, true)
     const P = paginas(o, { id: 'u', email: 'customer@example.org' })
-    const a = achar(await P.studio({ searchParams: semMotor ? semEngine(sp(legacy)) : sp(legacy) }), 'StudioSimples').props
+    const a = achar(await P.studioCaixa({ searchParams: semMotor ? semEngine(sp(legacy)) : sp(legacy) }), 'StudioSimples').props // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: régua = a caixa do /studio sem o redirect novo
     const b = achar(await P.create({ params: { tab: 'film' }, searchParams: sp(novo) }), 'StudioNaMoldura').props
     // Uma aba de cada vez: os dublês de navegador (sessionStorage, document) são globais.
     const returning = { cookie: SESSION, credits: { ...TRIAL, hasPaid: true, filmsDelivered: 2 } }
@@ -563,6 +592,9 @@ const changes = [
   ['retorno sem atribuição', PAGE, 'return <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry}', 'return <><StudioNaMoldura caixaNova entry={entry}', ['B'], /chegada do cadastro/],
   ['visitante assumido logado', PAGE, 'filmEntry(searchParams, !loggedIn, trusted', 'filmEntry(searchParams, false, trusted', ['B'], /página Film antes do cadastro/],
   ['grátis para país desconhecido', PAGE, 'trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null', 'true', ['B'], /mercado sem confirmação/],
+  // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o redirect novo do /studio leva a query inteira e não some
+  ['/studio redireciona sem a query', STUDIO_PAGE, 'redirect(rotaDoFilmeNovo(searchParams))', "redirect('/create/film')", ['B'], /\/studio.*→ \/create\/film \(esperado/], // KINEO-STUDIO-NOVO-3011: até o /studio seco leva a campanha studio_simple
+  ['/studio deixa de redirecionar', STUDIO_PAGE, 'filmParamsSupported(searchParams, { arrival: true })) redirect(', 'filmParamsSupported(searchParams, { arrival: true }) && false) redirect(', ['B'], /\/studio.*→ null/],
   ['perde consulta ao regressar', PAGE, 'redirect(\`/studio?\${query}\`)', "redirect('/studio')", ['B'], /create\/film\?/],
   ["aba Cartoon exige login precoce", PAGE, "if (params.tab === 'cartoon') return", "if (loggedIn && params.tab === 'cartoon') return", ['B'], /visitante abre o Cartoon|redirecionou antes/],
   ['Ads perde entry ou UTM', PAGE, 'searchParams={searchParams} moldura', 'searchParams={{}} moldura', ['B'], /Ads na moldura/, null, true],

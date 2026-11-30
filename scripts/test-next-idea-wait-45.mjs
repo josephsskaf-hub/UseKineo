@@ -41,11 +41,10 @@ const produto = tocados.filter((f) => !f.startsWith('docs/') && !f.startsWith('s
 v('um arquivo so de produto mexido', produto.length === 1 && produto[0].includes('GenerateClient.tsx'))
 
 // ── 2. impressao ──────────────────────────────────────────────────────────
-v('evento next_idea_wait_shown existe', src.includes("trackEvent('next_idea_wait_shown'"))
-v('evento sai do call site do cartao', /NextIdeaDuringWait[\s\S]{0,900}next_idea_wait_shown/.test(src))
-v('impressao carrega o estagio', /next_idea_wait_shown'[\s\S]{0,240}stage: phase/.test(src))
-v('impressao carrega o modo', /next_idea_wait_shown'[\s\S]{0,240}mode,/.test(src))
-v('impressao diz se havia sugestao', /next_idea_wait_shown'[\s\S]{0,260}com_sugestao/.test(src))
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11: "saem ... o cartão CURRENT PROJECT com os acordeões"; "Next video idea vira uma ação simples depois do download"] — o cartão NextIdeaDuringWait foi aposentado do fluxo (o próximo filme é o "Next episode"/"Next film" do pronto); o componente e a fila continuam no código
+// sem o cartão, a impressão next_idea_wait_shown não sai mais: o teste passa a exigir que ela não saia de lugar nenhum (impressão = visto)
+v('cartao aposentado do fluxo: nenhum <NextIdeaDuringWait> montado', !/<NextIdeaDuringWait/.test(src))
+v('sem cartao, nenhuma impressao next_idea_wait_shown sai (nao conta o que ninguem viu)', !src.includes("trackEvent('next_idea_wait_shown'"))
 v('prop onShown declarada', /onShown\?: \(visivel: boolean\) => void/.test(src))
 v('visibilidade real por IntersectionObserver', src.includes('new IntersectionObserver') && /threshold: 0\.5/.test(src))
 v('observer so no cartao da espera', (src.match(/cartaoRef/g) || []).length >= 3)
@@ -68,7 +67,7 @@ v('rotulo do atalho nao fala de preco/credito/plano', !/(credit|price|\$\d|plan|
 v('atalho corta rotulo longo', /atalho\.length > 64/.test(src))
 
 // ── 4. a semente e a mesma do botao de serie do done ──────────────────────
-v('call site usa analysis?.title ?? prompt', /sugestao=\{analysis\?\.title \?\? prompt\}/.test(src))
+v('a semente do proximo episodio continua analysis?.title ?? prompt', /analysis\?\.title \?\? prompt/.test(src)) // KINEO-UM-QUADRO-3011 — sem o cartão, a semente segue no botão de série
 v('done_screen usa a MESMA expressao', /handleContinueSeries\(analysis\?\.title \?\? prompt, 'done_screen'/.test(src))
 v('atalho passa pela regua da fila', /normalizarIdeia\(cru\)/.test(src))
 v('atalho recusa texto de varias linhas', /cru\.includes\('\\n'\)/.test(src))
@@ -101,7 +100,7 @@ v('nenhum arquivo do Codex no diff', !contributionFiles.match(/stripe|checkoutPr
 v('vitrine de motores intocada', !contributionFiles.match(/engineWall|EngineCycleCard|previews/i))
 
 // ── 8. o que NAO podia mudar ─────────────────────────────────────────────
-v('cartao opcional recolhido; vitrine removida pelo pedido visual de 23/09', /<details className="render-workspace-disclosure">\s*<summary>Next video idea<\/summary>\s*<NextIdeaDuringWait/.test(src) && !src.includes('<WaitingShowcase />'))
+v('cartao aposentado e vitrine removida pelo pedido visual de 23/09', !/<NextIdeaDuringWait/.test(src) && !src.includes('<WaitingShowcase />')) // KINEO-UM-QUADRO-3011
 v('estado "ja guardado" intacto', src.includes('Video #2 is lined up'))
 v('copy do campo intacta', src.includes("Type it now and it&apos;ll be waiting the second this video is ready."))
 v('botao Line it up intacto', src.includes('Line it up'))

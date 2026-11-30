@@ -8,6 +8,16 @@ import { join } from 'node:path'
 const ESCOPO = JSON.parse(readFileSync(new URL('./desfaz-h3-turbo-0511-fontes.json', import.meta.url), 'utf8'))
 const MARCA = /H3_TURBO|KINEO-H3-TURBO-ABRE-0511/
 const rel = (f) => String(f ?? '').replace(/\\/g, '/')
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o cabeçalho antigo do GenerateClient (o <p> com "One idea in. A ready-to-post
+// Short out." que esta entrega editou) saiu inteiro, trocado pelo cabeçalho de etapa (cabecalhoDaEtapa, texto em lib/create/fluxoDoFilme.ts).
+// Esse trecho não tem mais o que desfazer: pula só ele, e só quando a frase antiga sumiu por completo (nem a versão desta entrega nem a de
+// antes) E o cabeçalho novo está lá uma única vez. Qualquer outro trecho ausente ou repetido continua lançando.
+const SUBTITULO_ANTIGO = 'One idea in. A ready-to-post Short out'
+const CABECALHO_NOVO_3011 = '{(() => { const e = cabecalhoDaEtapa({ pronto: phase === \'done\''
+function cabecalhoSubstituido3011(t, h, file) {
+  return rel(file) === 'app/(dashboard)/generate/GenerateClient.tsx' && h.depois.includes(SUBTITULO_ANTIGO) &&
+    !t.includes(SUBTITULO_ANTIGO) && t.split(CABECALHO_NOVO_3011).length === 2
+}
 export function semH3Turbo0511(source, file) {
   source = semReservaH30611(source, file) // KINEO-RESERVA-H3-0611 — a camada de cima sai antes, por qualquer caminho
   const hunks = ESCOPO[rel(file)]
@@ -16,6 +26,7 @@ export function semH3Turbo0511(source, file) {
   let t = source.replace(/\r\n/g, '\n')
   if (!hunks.some((h) => t.includes(h.depois))) return source
   for (const h of hunks) {
+    if (cabecalhoSubstituido3011(t, h, file)) continue
     if (t.split(h.depois).length !== 2) throw new Error('desfaz-h3-turbo-0511: trecho ausente ou repetido em ' + file)
     t = t.replace(h.depois, () => h.antes)
   }

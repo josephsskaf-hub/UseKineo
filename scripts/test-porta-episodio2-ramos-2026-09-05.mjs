@@ -83,7 +83,14 @@ checa(
 
 // O ramo gated: dentro de `{showPostVideoExportChoice && (`
 const idxGated = tela.indexOf('{showPostVideoExportChoice && (')
-const idxSecaoUngated = tela.indexOf("{!showPostVideoExportChoice && (")
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: no cartão único (umQuadro) o download grande do ramo irmão sai
+// ("dois downloads": o "Download MP4" do topo é o único); o ramo irmão passa a abrir com `!showPostVideoExportChoice && !umQuadro`.
+const ABRE_RAMO_IRMAO = '{!showPostVideoExportChoice && !umQuadro && ('
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: a porta do ramo irmão ganhou `(isPaidAccount || !umQuadro)` (no cartão, quem
+// não paga segue pela oferta de plano); a negação do gate (exclusão mútua) e a semente continuam exigidas, na mesma ordem.
+const GUARDA_PORTA_IRMA = '{!showPostVideoExportChoice && episode2Seed && (isPaidAccount || !umQuadro) && ('
+const RE_GUARDA_PORTA_IRMA = /\{!showPostVideoExportChoice && episode2Seed && \(isPaidAccount \|\| !umQuadro\) && \(/
+const idxSecaoUngated = tela.indexOf(ABRE_RAMO_IRMAO)
 checa('2.3 o ramo da caixa de export limpo existe', idxGated > 0)
 checa('2.4 o ramo irmao (sem a caixa) existe', idxSecaoUngated > idxGated)
 
@@ -100,7 +107,7 @@ checa(
 
 // A segunda porta precisa estar sob guarda de NEGACAO do gate
 const trechoAntesDaSegunda = tela.slice(idxSecaoUngated, idxPortaUngated)
-const guardaDaSegunda = /\{!showPostVideoExportChoice && episode2Seed && \(/.test(trechoAntesDaSegunda)
+const guardaDaSegunda = RE_GUARDA_PORTA_IRMA.test(trechoAntesDaSegunda) // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: guarda nova, ainda com a negação do gate
 checa(
   '2.7 a segunda porta so renderiza quando o gate e FALSO (exclusao mutua)',
   guardaDaSegunda,
@@ -108,7 +115,7 @@ checa(
 )
 checa(
   '2.8 a segunda porta tambem exige uma semente valida',
-  /\{!showPostVideoExportChoice && episode2Seed && \(/.test(trechoAntesDaSegunda),
+  RE_GUARDA_PORTA_IRMA.test(trechoAntesDaSegunda), // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: a semente segue na guarda
 )
 
 // ── 3. DELIVER-FIRST: A PORTA VEM DEPOIS DO DOWNLOAD ──────────────────────
@@ -121,6 +128,16 @@ checa(
   '3.2 a porta vem DEPOIS do download no ramo irmao',
   idxDownloadUngated > 0 && idxPortaUngated > idxDownloadUngated,
   '107 pessoas ja foram embora sem o arquivo (KINEO-DELIVER-FIRST-2026-07-30); a porta nunca vem antes',
+)
+
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: no cartão único o download grande do ramo irmão não monta; a porta
+// (só para quem paga) vem depois do "Download MP4" do topo, que monta sem guarda própria antes dos dois ramos. Deliver-first segue verificável.
+const idxDownloadTopo = tela.indexOf('data-testid="done-download-top"')
+const abreTopo = tela.lastIndexOf('<a', idxDownloadTopo)
+checa('3.5 o "Download MP4" do topo existe e chama handleDownload', idxDownloadTopo > 0 && /void handleDownload\(e\)/.test(tela.slice(abreTopo, idxDownloadTopo)))
+checa(
+  '3.6 no cartão único, o download do topo vem ANTES dos dois ramos e da porta, sem guarda própria',
+  idxDownloadTopo > 0 && idxDownloadTopo < idxGated && idxDownloadTopo < idxPortaUngated && !/&& \($/.test(tela.slice(0, abreTopo).trimEnd()) && !/umQuadro/.test(tela.slice(abreTopo, idxDownloadTopo)),
 )
 
 const idxDownloadGated = tela.indexOf('onClick={handleDownload}', idxGated)
@@ -181,10 +198,10 @@ console.log('\n7) Falsificacao (mutacoes em memoria, o arquivo nao e tocado)')
 function contaFalhasCom(textoMutado) {
   // Reexecuta as 3 afirmacoes estruturais que sustentam a entrega.
   const c = [...textoMutado.matchAll(/handleContinueSeries\(\s*episode2Seed\s*,\s*'done_screen_top'/g)]
-  const iUn = textoMutado.indexOf("{!showPostVideoExportChoice && (")
+  const iUn = textoMutado.indexOf(ABRE_RAMO_IRMAO) // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: âncora nova do ramo irmão
   const iPorta2 = c.length === 2 ? c[1].index : -1
   const iDown = textoMutado.indexOf('onClick={handleDownload}', iUn)
-  const guarda = iPorta2 > 0 && /\{!showPostVideoExportChoice && episode2Seed && \(/.test(textoMutado.slice(iUn, iPorta2))
+  const guarda = iPorta2 > 0 && RE_GUARDA_PORTA_IRMA.test(textoMutado.slice(iUn, iPorta2)) // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: guarda nova
   return {
     duasPortas: c.length === 2,
     guardaExclusiva: guarda,
@@ -193,7 +210,7 @@ function contaFalhasCom(textoMutado) {
 }
 
 // Mutacao A: alguem remove a porta nova (volta ao defeito original)
-const mutA = tela.replace(/\{!showPostVideoExportChoice && episode2Seed && \(/, '{false && episode2Seed && (')
+const mutA = tela.replace(GUARDA_PORTA_IRMA, '{false && episode2Seed && (isPaidAccount || !umQuadro) && (') // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: âncora nova
 const rA = contaFalhasCom(mutA)
 checa(
   '7.1 remover a guarda correta da porta nova REPROVA',
@@ -203,8 +220,8 @@ checa(
 
 // Mutacao B: alguem tira a negacao do gate (os dois ramos coexistiriam)
 const mutB = tela.replace(
-  '{!showPostVideoExportChoice && episode2Seed && (',
-  '{episode2Seed && (',
+  GUARDA_PORTA_IRMA, // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: âncora nova
+  '{episode2Seed && (isPaidAccount || !umQuadro) && (',
 )
 const rB = contaFalhasCom(mutB)
 checa(
@@ -213,7 +230,7 @@ checa(
 )
 
 // Mutacao C: alguem move a porta para ANTES do download (quebra deliver-first)
-const iUn0 = tela.indexOf("{!showPostVideoExportChoice && (")
+const iUn0 = tela.indexOf(ABRE_RAMO_IRMAO) // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: âncora nova
 const iPorta2_0 = chamadas[1].index
 const inicioBloco = tela.lastIndexOf('{/* sprint-retencao #11', iPorta2_0)
 const fimBloco = tela.indexOf(')}', tela.indexOf('</button>', iPorta2_0)) + 2

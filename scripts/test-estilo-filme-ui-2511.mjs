@@ -223,7 +223,17 @@ function leafProps(element, name) {
     if (match) return match
   }
 }
-async function entryProps(file, email, searchParams, error = null, overrides = {}) {
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o /studio manda ao /create/film (mesma query) o que a aba aceita. As
+// checagens de STUDIO abaixo continuam medindo a caixa/Studio avançado do próprio /studio (a linha do redirect tirada só no dublê); o
+// redirect real é conferido à parte (studioRedirect), consulta por consulta.
+const STUDIO_REDIRECT = /^ *if \(searchParams\.avancado === undefined && .*\) redirect\(.*\)[ \t]*$/m
+function studioSemRedirect(overrides) {
+  const src = overrides[STUDIO] ?? read(STUDIO)
+  assert.equal(src.match(new RegExp(STUDIO_REDIRECT.source, 'gm'))?.length, 1, 'a linha do redirect do /studio existe uma vez só')
+  return { ...overrides, [STUDIO]: src.replace(STUDIO_REDIRECT, '') }
+}
+async function entryProps(file, email, searchParams, error = null, overrides = {}, { real = false } = {}) {
+  if (file === STUDIO && !real) overrides = studioSemRedirect(overrides) // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]
   function Simple() { return null }
   function Advanced() { return null }
   function Frame() { return null }
@@ -245,7 +255,11 @@ async function entryProps(file, email, searchParams, error = null, overrides = {
     './AbaComChegada': noop,
     'next/navigation': { redirect: url => { throw new Error(url) }, notFound: () => { throw new Error('Not found') } },
   }, overrides)
-  const tree = await modules(file).default({ params: { tab: 'film' }, searchParams })
+  let tree
+  try { tree = await modules(file).default({ params: { tab: 'film' }, searchParams }) } catch (e) {
+    if (real && /^\/create\/film(\?|$)/.test(e?.message ?? '')) return { __redirect: e.message } // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]
+    throw e
+  }
   return leafProps(tree, file === CREATE_FILM ? 'Frame' : 'Simple') ?? leafProps(tree, 'Advanced')
 }
 for (const page of [STUDIO, CREATE_FILM]) {
@@ -337,6 +351,28 @@ assert.equal(JSON.parse(interceptPost(runEntry(advancedParams, internal))).look,
 const fromEmptyPreview = await entryProps(STUDIO, internal, parse(voltaParaCaixa(cartoon, previewQuery.look)))
 assert.equal(fromEmptyPreview.ideiaInicial, cartoon)
 assert.equal(fromEmptyPreview.initialFilmLook, 'animated3d', 'sem prévia pronta, volta à caixa curta preservando a escolha')
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o /studio REAL, com cada consulta usada acima: o que a aba Film aceita
+// (filmParamsSupported com chegada, sem ?avancado) vai ao /create/film com a MESMA query; o resto fica no /studio com as MESMAS props
+// medidas acima (estilo, ideia, liberação por conta) — nenhuma consulta some no caminho.
+const { filmParamsSupported } = loader({}, {})('lib/create/entry')
+const destinos = { vai: 0, fica: 0 }
+for (const q of [{}, { prompt: cartoon, look: 'anime' }, publicResume, publicFallback, resume, parse(voltaParaCaixa(cartoon, previewQuery.look))]) {
+  const vai = q.avancado === undefined && filmParamsSupported(q, { arrival: true })
+  for (const email of [internal, external, null]) {
+    const real = await entryProps(STUDIO, email, q, null, {}, { real: true })
+    if (vai) {
+      const p1 = new URLSearchParams(q); if (!p1.has('intent_campaign')) p1.set('intent_campaign', 'studio_simple') // KINEO-STUDIO-NOVO-3011: a atribuição de sempre da entrada antiga
+      const qs = p1.toString()
+      assert.equal(real.__redirect, '/create/film?' + qs, '/studio leva a consulta inteira ao /create/film: ' + qs)
+      destinos.vai++
+    } else {
+      assert.equal(real.__redirect, undefined, '/studio com parâmetro que a aba não aceita fica no /studio')
+      assert.deepEqual(real, await entryProps(STUDIO, email, q), '/studio sem redirect = as props medidas acima')
+      destinos.fica++
+    }
+  }
+}
+assert.ok(destinos.vai > 0 && destinos.fica > 0, 'os dois ramos do /studio exercitados: ' + JSON.stringify(destinos))
 
 function mutate(file, before, after) {
   const source = read(file)
@@ -350,4 +386,8 @@ const mutant = mutate(DISPATCH, '...(filmLook ? { look: filmLook } : {})', '...{
 assert.throws(() => assert.equal(JSON.parse(interceptPost('anime', mutant)).look, 'anime', 'POST precisa do enum'), /POST precisa do enum/)
 const anonymous = mutate(ENTRY, 'authError ? null : user?.email', "'" + internal + "'")
 assert.throws(() => assert.equal(runEntry(new URLSearchParams('look=anime'), external, null, anonymous), undefined, 'conta externa não recebe enum'), /conta externa não recebe enum/)
+// KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: mutante — o redirect novo do /studio que perde a consulta (e o estilo) reprova
+assert.equal((await entryProps(STUDIO, external, { prompt: cartoon, look: 'anime' }, null, {}, { real: true })).__redirect, '/create/film?' + new URLSearchParams({ prompt: cartoon, look: 'anime', intent_campaign: 'studio_simple' }), 'sem mutação, a consulta com estilo chega ao /create/film')
+const semQuery = { [STUDIO]: mutate(STUDIO, 'redirect(rotaDoFilmeNovo(searchParams))', "redirect('/create/film')") }
+await assert.rejects(async () => assert.equal((await entryProps(STUDIO, external, { prompt: cartoon, look: 'anime' }, null, semQuery, { real: true })).__redirect, '/create/film?' + new URLSearchParams({ prompt: cartoon, look: 'anime' }), 'redirect com a consulta'), /redirect com a consulta/)
 console.log('Film style UI: home logada, três molduras, acesso SSR, retomada da prévia, escolha persistente, telemetria, POST interceptado, 18 casos sem toque, OFF byte a byte e cinco mutantes.')
