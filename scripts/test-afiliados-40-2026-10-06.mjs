@@ -46,6 +46,7 @@ const F = {
   linkRoute: 'app/a/[code]/route.ts',
   middleware: 'middleware.ts',
   citationRelease: 'lib/growth/citationPagesRelease.ts',
+  bulkPacksPublic: 'lib/bulkPacksPublic.ts', // KINEO-ADS-PARIDADE-3011: o middleware importa o interruptor dos pacotes de agência
   webhook: 'app/api/stripe/webhook/route.ts',
   me: 'app/api/affiliate/me/route.ts',
   apply: 'app/api/affiliate/apply/route.ts',
@@ -248,6 +249,7 @@ async function problems(over = {}) {
     mw = compile(S('middleware'), {
       '@/lib/create/entry': editorEntries,
       '@/lib/growth/citationPagesRelease': pure(S('citationRelease'), F.citationRelease),
+      '@/lib/bulkPacksPublic': pure(S('bulkPacksPublic'), F.bulkPacksPublic), // o módulo real (sem imports): o mesmo valor do site
       'next/server': { NextResponse: { redirect: mkRedirect } },
       '@/lib/growth/visitanteEscreveAntes': { destinoDoVisitanteQueEscreve: () => null }, // KINEO-ESCREVE-ANTES-DO-LOGIN-0411 — este guardião não passa por /signup
       '@/lib/supabase/middleware': { updateSession: async () => ({ passthrough: true, cookies: { set() {} } }) },
