@@ -27,7 +27,7 @@ export function comAcaoAteOFim(planos: readonly string[], segundos: readonly num
   const m = [...p.matchAll(PROTECAO_RE)].find((x) => soProtecao(p.slice(x.index ?? 0)))
   const novo = !m || m.index === undefined
     ? `${p.replace(/[\s.]+$/u, '')}. ${FRASE_ACAO_ATE_O_FIM}`
-    : `${p.slice(0, m.index).replace(/[\s.,;]+$/u, '')}. ${FRASE_ACAO_ATE_O_FIM} ${p.slice(m.index).replace(/^,\s*/u, '')}`
+    : `${p.slice(0, m.index).replace(/[\s.,;]+$/u, '')}. ${FRASE_ACAO_ATE_O_FIM} ${p.slice(m.index).replace(/^,?\s*/u, '')}` // [revisor 30/11] sem o espaço duplo antes de "Mouth closed"
   if (Array.from(novo).length > TETO_COM_A_FRASE_3011) return out
   out[k] = novo
   return out

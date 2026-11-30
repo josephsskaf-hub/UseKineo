@@ -44,7 +44,7 @@ function checagens({ A, K }, rota) {
   // A5 · a proteção do COMEÇO não é o fim: a frase vai para o fim do plano, não antes da ação
   { const comeco = 'Photoreal film, no readable text anywhere. A long tracking shot follows the runner up the hill as the crowd cheers.'
     const r3 = A.comAcaoAteOFim([PLANOS[0], comeco], [6, 9])[1]
-    ok(r3.startsWith('Photoreal film, no readable text anywhere. A long tracking shot') && r3.endsWith(A.FRASE_ACAO_ATE_O_FIM), `A5 a frase entrou no lugar errado: ${r3}`) }
+    ok(r3.startsWith('Photoreal film, no readable text anywhere. A long tracking shot') && r3.endsWith(A.FRASE_ACAO_ATE_O_FIM) && !/s{2}/u.test(r3) && !/s{2}/u.test(r[3]), `A5 a frase entrou no lugar errado: ${r3}`) }
   // A3
   ok(/const acaoAteOFim3011 = acaoAteOFimLigada\(ACAO_ATE_O_FIM_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011/u.test(rota), 'A3 a rota não liga pelo interruptor + conta + pedido explícito')
   ok(/if \(typeof acaoAteOFim3011 !== 'undefined' && acaoAteOFim3011\) r\.prompts = planosComAcaoAteOFim\(r\.prompts, r\.timing\)/u.test(rota), 'A3 o envio (kling4PorSecao) não leva a frase')
@@ -58,7 +58,7 @@ if (base.length) { console.error('FAIL\n' + base.join('\n')); process.exit(1) }
 console.log('ok · A1-A3 passam na ponta')
 const MUT = [
   ['o limiar de 5 s ignorado', (s) => s.replace('(segundos[k] ?? 0) < PLANO_LONGO_3011', 'false')],
-  ['a frase depois da proteção', (s) => s.replace(": `${p.slice(0, m.index).replace(/[\\s.,;]+$/u, '')}. ${FRASE_ACAO_ATE_O_FIM} ${p.slice(m.index).replace(/^,\\s*/u, '')}`", ': `${p} ${FRASE_ACAO_ATE_O_FIM}`')],
+  ['a frase depois da proteção', (s) => s.replace(": `${p.slice(0, m.index).replace(/[\\s.,;]+$/u, '')}. ${FRASE_ACAO_ATE_O_FIM} ${p.slice(m.index).replace(/^,?\\s*/u, '')}`", ': `${p} ${FRASE_ACAO_ATE_O_FIM}`')],
   ['sem o teto da frase', (s) => s.replace('if (Array.from(novo).length > TETO_COM_A_FRASE_3011) return out', '')],
   ['a proteção do começo vale', (s) => s.replace('.find((x) => soProtecao(p.slice(x.index ?? 0)))', '.find(() => true)')],
   ['os segundos errados antes do montador', (s) => s.replace('return comAcaoAteOFim(planos, segundos)', 'return comAcaoAteOFim(planos, segundos.map(() => 3))')],
