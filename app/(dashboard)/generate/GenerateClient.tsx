@@ -16766,8 +16766,10 @@ export default function GenerateClient({
             }}
           />
           </>)}
-          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="">✓ {planoCopy(capacityLocale).semCobranca}</p>}
+          {/* KINEO-UM-QUADRO-3011 [dono 30/11: "daí a pessoa vira e fala change my idea, looks right, create my film"] — os dois botões e a
+              garantia numa barra que gruda no pé da tela: com 10 cenas no celular eles continuam à vista sem rolar */}
           <div className="flex gap-3 flex-wrap ff-botoes">
+          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="">✓ {planoCopy(capacityLocale).semCobranca}</p>}
             <button
               type="button"
               // KINEO-TSC-2026-07-26 — passar openOutOfCreditsModal direto no
