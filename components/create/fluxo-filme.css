@@ -101,7 +101,7 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 /* KINEO-UM-QUADRO-3011 [dono 30/11: "muito confuso"; Gemini] — o filme pronto: player mudo em loop com "Turn on sound" à vista, um download,
    uma ação, o "Make it HD" pequeno, a oferta numa linha e o resto no "More" */
 .fluxo-filme[data-um-quadro] .gv-done-frame{position:relative}
-.fluxo-filme .ff-som{position:absolute;left:50%;top:14px;z-index:3;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:rgba(0,0,0,.68);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.fluxo-filme .ff-som{white-space:nowrap;position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:rgba(0,0,0,.68);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .fluxo-filme .ff-som:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .fluxo-filme[data-um-quadro] .done-result-heading > h2{font-size:15px!important;margin-top:4px}
 .fluxo-filme[data-um-quadro] .done-result-heading [data-kineo-make-it-hd], .fluxo-filme[data-um-quadro] .done-result-heading .make-it-hd{transform:scale(.9)}
@@ -117,3 +117,5 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 .fluxo-filme .ff-mais[open]{display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:8px}
 /* o bloco de apoio (publicar e ganhar crédito, "What to do next") também é "More": só aparece com o menu aberto */
 .fluxo-filme[data-um-quadro] .done-result:has(.ff-mais:not([open])) .done-result-support{display:none!important}
+/* e o que vem depois do cartão pronto (próximos 3 Shorts, pacote de publicação, review, acompanhar, recomeçar) também é "More" */
+main.fluxo-filme[data-um-quadro]:has(.done-result .ff-mais:not([open])) > .done-result ~ *{display:none!important}
