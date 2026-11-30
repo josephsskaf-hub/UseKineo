@@ -740,6 +740,14 @@ export function parseSpeed(raw: string): number | null {
   return Math.max(0.7, Math.min(1.3, n))
 }
 
+export function scriptVisualMarkers(text: string): Array<{ start: number; end: number; query: string }> {
+  return Array.from(text.matchAll(PEXELS_MARKER), match => ({
+    start: match.index,
+    end: match.index + match[0].length,
+    query: match[1].replace(/\s{2,}/g, ' ').trim(),
+  }))
+}
+
 export function parseUserScript(raw: string, preserveSceneLines = false): ParsedScript {
   const text = (raw ?? '').toString()
   const speed = parseSpeed(text)
@@ -760,16 +768,7 @@ export function parseUserScript(raw: string, preserveSceneLines = false): Parsed
   // (or the end of the script). Anything before the first marker is the metadata
   // header block and is intentionally dropped from the per-segment narration —
   // the full `narration` field below still re-derives the complete spoken text.
-  const markers: Array<{ start: number; end: number; query: string }> = []
-  let m: RegExpExecArray | null
-  PEXELS_MARKER.lastIndex = 0
-  while ((m = PEXELS_MARKER.exec(text)) !== null) {
-    markers.push({
-      start: m.index,
-      end: PEXELS_MARKER.lastIndex,
-      query: m[1].replace(/\s{2,}/g, ' ').trim(),
-    })
-  }
+  const markers = scriptVisualMarkers(text)
 
   const segments: ParsedSegment[] = []
   for (let i = 0; i < markers.length; i++) {

@@ -1,7 +1,10 @@
 // KINEO-PLANO-ANTES-DE-GASTAR-3010 + KINEO-REFAZER-1O-FILME-3010 — guardião sem rede (vai do fundador 30/10: C e D).
 import { readFileSync } from 'node:fs'
-import { cenasDoPlano, PLANO_EVENTOS } from '../lib/growth/planoDoFilme'
-import { creditosDoRefazer, podeRefazer, ideiaDoVideo, hrefDoRefazer, REFAZER_TETO_CREDITOS, type VideoDoRefazer } from '../lib/growth/refazerPrimeiroFilme'
+import { createRequire } from 'node:module'
+import type { VideoDoRefazer } from '../lib/growth/refazerPrimeiroFilme'
+const require = createRequire(import.meta.url)
+const { cenasDoPlano, montarRoteiroDoPlano, PLANO_EVENTOS, visualCueValues } = require('../lib/growth/planoDoFilme.ts') as typeof import('../lib/growth/planoDoFilme')
+const { creditosDoRefazer, podeRefazer, ideiaDoVideo, hrefDoRefazer, REFAZER_TETO_CREDITOS } = require('../lib/growth/refazerPrimeiroFilme.ts') as typeof import('../lib/growth/refazerPrimeiroFilme')
 let ok = 0, f = 0
 const check = (n: string, c: boolean) => { if (c) { ok++; console.log('ok   ' + n) } else { f++; console.log('FAIL ' + n) } }
 
@@ -11,10 +14,20 @@ const cenas = cenasDoPlano(ROTEIRO)
 check('C.1 3 blocos viram 3 cenas, na ordem', cenas.length === 3 && cenas[0].texto.startsWith('Mia found') && cenas[2].texto.includes('slumber party'))
 check('C.2 só a última é o final do filme', cenas.map((c) => c.final).join() === 'false,false,true')
 check('C.3 roteiro sem blocos não vira plano (cai na tela antiga)', cenasDoPlano('just an idea').length <= 1)
+check('C.2b a indicação visual é separada da fala', cenas[0].visual === 'girl kitchen' && !cenas[0].texto.includes('girl kitchen'))
+const editado = montarRoteiroDoPlano(ROTEIRO, cenas, cenas.map((cena, i) => i === 1 ? { texto: 'Mia waits at the station.', visual: 'railway station' } : cena))
+check('C.2c ida e volta sem edição preserva bytes', montarRoteiroDoPlano(ROTEIRO, cenas, cenas) === ROTEIRO)
+check('C.2d editar uma cena preserva outras e seus títulos internos', editado === ROTEIRO.replace('pet shop] She ran to the pet shop to buy squishies.', 'railway station] Mia waits at the station.') && cenasDoPlano(editado)[1].visual === 'railway station')
+const dialogue = 'HOOK: [Pexels: blue hatch]\nÍris: Quem está aí?\nRui: Sou eu.\nPAYOFF: [Pexels: Mars corridor]\nÍris: Pode entrar.'
+const dialoguePlan = cenasDoPlano(dialogue, true)
+const editedDialogue = montarRoteiroDoPlano(dialogue, dialoguePlan, dialoguePlan.map((cena, i) => i ? cena : { ...cena, texto: 'Íris: Olá!\nRui: Cheguei.' }))
+check('C.2e preserva nomes, linhas, desfecho e indicações em diálogo', cenasDoPlano(editedDialogue, true)[0]?.texto === 'Íris: Olá!\nRui: Cheguei.' && editedDialogue?.endsWith('PAYOFF: [Pexels: Mars corridor]\nÍris: Pode entrar.') === true)
+check('C.2f rejeita tentativa de inserir marcador pelo campo e tradução incompleta', montarRoteiroDoPlano(ROTEIRO, cenas, cenas.map(cena => ({ ...cena, visual: 'x] [Pexels: y' }))) === null && visualCueValues(['uma só'], 2) === null)
 const gen = readFileSync(new URL('../app/(dashboard)/generate/GenerateClient.tsx', import.meta.url), 'utf8')
 check('C.4 o filme do Studio passa pelo roteiro + plano (sem skipPreview)', gen.includes("handleAnalyze(sp, mode === 'cinematic_ai' ? { fromTopic: true, structureFirst: true } : { fromTopic: true, skipPreview: true })"))
-check('C.5 a tela lista as cenas e destaca o final', gen.includes('cenasDoPlano(structuredScriptRef.current).map((c) =>') && gen.includes('data-film-ending'))
+check('C.5 a tela lista as cenas e destaca o final', gen.includes('filmPlan.map((c, index) =>') && gen.includes('data-film-ending') && gen.includes('data-film-scene-speech') && gen.includes('data-film-scene-visual') && !gen.includes('id="kineo-film-plan-edit"'))
 check('C.6 "Mudar minha ideia" volta com a ideia da pessoa (não apaga mais)', gen.includes("setPrompt(ideiaDoPlanoRef.current ?? '')") && gen.includes('ideiaDoPlanoRef.current = rawSource'))
+check('C.6b editar a prévia manda o texto revisto sem pedir outro roteiro', gen.includes('handleAnalyze(revised, { skipPreview: true })') && gen.includes('montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)'))
 check('C.7 visto, confirmado e editado são medidos', [PLANO_EVENTOS.shown, PLANO_EVENTOS.confirmed, PLANO_EVENTOS.edit].every((e) => e.startsWith('film_plan_')) && ['PLANO_EVENTOS.shown', 'PLANO_EVENTOS.confirmed', 'PLANO_EVENTOS.edit'].every((s) => gen.includes(s)))
 check('C.8 a guarda de saldo continua antes do plano', gen.indexOf('if (credits !== null && outOfCredits()) {') < gen.indexOf("handleAnalyze(sp, mode === 'cinematic_ai'"))
 

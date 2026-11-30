@@ -26,6 +26,8 @@ for (const signedIn of [false, true]) {
   assert.equal((html.match(/data-showcase-piece="film"/g) ?? []).length, 4)
   assert.equal((html.match(/data-showcase-piece="cartoon"/g) ?? []).length, 4)
   assert.equal((html.match(/data-showcase-demo=/g) ?? []).length, 2)
+  assert.match(html, /data-showcase-door="film"[^]*?data-showcase-editor="film"[^>]*>Use this idea<\/a>/)
+  assert.match(html, /data-showcase-door="cartoon"[^]*?data-showcase-editor="cartoon"[^>]*>Use this idea<\/a>/)
   assert.match(html, /data-showcase-door="film".*data-showcase-door="cartoon"/s)
   assert.doesNotMatch(html, /<video|\.mp4|autoPlay|product_ads|ugc_ads/)
   for (const item of [...SHOWCASE_FILMS, ...SHOWCASE_CARTOONS]) {

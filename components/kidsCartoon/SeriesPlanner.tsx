@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { kidsCharacter, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
 import { episodeIdea, savedSeries, startCoraSeries, startSeries, storedSeries, storeSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 import { trackEvent } from '@/lib/analytics'
@@ -11,9 +11,9 @@ const copy = {
   es: { title: 'Planear mi serie', name: 'Nombre de la serie', untitled: 'Serie sin título', chapter: 'Capítulo', labels: ['Inicio', 'Giro', 'Desenlace'], hints: ['¿Dónde empieza la aventura?', '¿Qué cambia para el personaje?', '¿Cómo termina este capítulo?'], from: 'Del capítulo 1', save: 'Guardar ambos capítulos', use: 'Usar este capítulo', close: 'Cancelar', note: 'Planear es gratis. Aquí no se genera ni se cobra.', saved: 'Serie guardada en este navegador.', guest: 'Serie guardada en esta pestaña.', library: 'Abrir serie guardada', limit: 'Acorta el plan para que quepa en el editor.', err: 'No se pudo guardar. Tus cambios siguen abiertos.', count: 'caracteres', project: 'Tu guion en escenas', new: 'Empezar con esta idea', resume: 'Continuar planeando' }
 }
 type Props = { lang: keyof typeof copy; idea: string; preset: KidsIdeaId | null; character: KidsCharacterId; actor: string | null;
-  coraAllowed?: boolean; current: SeriesPlan | null; onSave: (p: SeriesPlan, idea?: string) => void }
+  coraAllowed?: boolean; current: SeriesPlan | null; continuation?: boolean; onSave: (p: SeriesPlan, idea?: string) => void }
 
-export default function SeriesPlanner({ lang, idea, preset, character, actor, current, coraAllowed = false, onSave }: Props) {
+export default function SeriesPlanner({ lang, idea, preset, character, actor, current, coraAllowed = false, continuation = false, onSave }: Props) {
   const c = copy[lang]
   const dateLabel = { en: 'Planned date', pt: 'Data planejada', es: 'Fecha prevista' }[lang]
   const dialog = useRef<HTMLDialogElement>(null)
@@ -29,11 +29,21 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
     setLibrary(saved)
     const latest = current && saved.find(p => p.id === current.id)
     openedVersion.current = JSON.stringify(latest ?? null)
-    setDraft(latest ?? current ?? startSeries(idea, character, preset, lang))
-    setChapter(0); setError(''); setMessage('')
-    dialog.current?.showModal()
+    const initial = latest ?? current ?? startSeries(idea, character, preset, lang)
+    setDraft(continuation && initial.previousEnding === undefined && current?.previousEnding !== undefined
+      ? { ...initial, previousEnding: current.previousEnding }
+      : initial)
+    setChapter(continuation ? 1 : 0); setError(''); setMessage('')
+    if (!dialog.current?.open) dialog.current?.showModal()
     void trackEvent('kids_cartoon_series_opened', { surface: 'create_cartoon' })
   }
+  useEffect(() => {
+    if (continuation && !dialog.current?.open) open()
+    // Opening from the delivery uses the input that produced this mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [continuation])
+
+  const continueLabel = { en: 'Continue with chapter 2', pt: 'Continuar no capítulo 2', es: 'Continuar con el capítulo 2' }[lang]
   const canStartCora = coraAllowed && draft && openedVersion.current === 'null' &&
     !draft.name.trim() && !draft.episodes.some(episode => episode.some(scene => scene.trim()))
   const coraCopy = {
@@ -59,7 +69,7 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
   }
   return <div className="series-tool">
     <style>{styles}</style>
-    <button type="button" className="series-entry" onClick={open}><span>{current?.name || c.title}</span><span aria-hidden="true">↗</span></button>
+    <button type="button" className="series-entry" onClick={open}><span>{continuation ? continueLabel : current?.name || c.title}</span><span aria-hidden="true">↗</span></button>
     <small role="status">{message}</small>
     <dialog ref={dialog} aria-label={c.title} className="series-dialog">
       {draft && <div className="series-body">
@@ -74,7 +84,9 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
         }}><option value="">{c.new}</option>{library.map(p => <option key={p.id} value={p.id}>{p.name || p.episodes[0][0] || c.untitled}</option>)}</select></label>}
         <label>{c.name}<input maxLength={80} value={draft.name} placeholder={c.untitled} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
         <div className="series-tabs">{([0, 1] as const).map(i => <button type="button" key={i} aria-pressed={chapter === i} onClick={() => setChapter(i)}>{c.chapter} {i + 1}</button>)}</div>
-        {chapter === 1 && draft.episodes[0][2].trim() && <p className="series-hook"><strong>{c.from}</strong> · {draft.episodes[0][2]}</p>}
+        {chapter === 1 && <label className="series-hook">{c.from}
+          <textarea rows={2} maxLength={KIDS_IDEA_MAX_CHARS} value={draft.previousEnding ?? draft.episodes[0][2]} onChange={e => setDraft({ ...draft, previousEnding: e.target.value })} />
+        </label>}
         {chapter === 1 && <label className="series-date">{dateLabel}<input type="date" value={draft.dates?.[1] ?? ''} onChange={e => setDraft({ ...draft, dates: ['', e.target.value] })} /></label>}
         {draft.episodes[chapter].map((line, i) => <label key={i}>{c.labels[i]}<textarea rows={2} maxLength={KIDS_IDEA_MAX_CHARS} value={line} placeholder={c.hints[i]} onChange={e => {
           const next = structuredClone(draft)

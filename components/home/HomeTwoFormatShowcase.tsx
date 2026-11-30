@@ -58,6 +58,10 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
     </button>
   }
 
+  function exampleAction(item: ShowcaseExample) {
+    return item.idea || item.example ? 'Use this idea' : CREATE_LABEL[item.kind]
+  }
+
   function editorLink(kind: ShowcaseKind, className: string, label: string, position: number, item?: ShowcaseExample) {
     const href = showcaseEditorHref(kind, signedIn, item)
     return <Link href={href} prefetch={false} className={className} data-home-card={CARD[kind]} data-showcase-editor={kind}
@@ -65,7 +69,9 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
         card: CARD[kind], clip_id: item?.id ?? null, position, href, signed_in: signedIn,
         surface: 'home', card_v: HOME_CARD_TELEMETRY_VERSION, home_variant: 'film_cartoon',
       }, '/') }}>
-      <UiLabel>{label}</UiLabel>
+      {label === 'Use this idea' && language === 'pt' ? 'Usar esta ideia'
+        : label === 'Use this idea' && language === 'es' ? 'Usar esta idea'
+        : <UiLabel>{label}</UiLabel>}
     </Link>
   }
 
@@ -85,7 +91,7 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
           </div>
           <div className="hfc-card-copy">
             <h3>{title(item)}</h3>
-            {editorLink(kind, 'hfc-text-link', CREATE_LABEL[kind], position + index, item)}
+            {editorLink(kind, 'hfc-text-link', exampleAction(item), position + index, item)}
           </div>
         </article>)}
       </div>
@@ -107,7 +113,7 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
             <p>{title(item)}</p>
             <div className="hfc-actions">
               {playButton(item, index + 1)}
-              {editorLink(item.kind, 'hfc-action', CREATE_LABEL[item.kind], index + 1, item)}
+              {editorLink(item.kind, 'hfc-action', exampleAction(item), index + 1, item)}
             </div>
           </div>
         </article>)}
@@ -128,7 +134,7 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
       <article data-showcase-demo="cartoon">
         <h2>{language === 'pt' ? 'Planeje o próximo capítulo' : <UiLabel>Plan the next chapter</UiLabel>}</h2>
         <p>{language === 'pt' ? 'Mantenha a personagem e edite a abertura, a virada e o final dos dois capítulos.' : <UiLabel>Keep the character and edit the opening, turning point and ending of both chapters.</UiLabel>}</p>
-        {editorLink('cartoon', 'hfc-text-link', 'Open the Cartoon editor', 12, SHOWCASE_FEATURED[1])}
+        {editorLink('cartoon', 'hfc-text-link', exampleAction(SHOWCASE_FEATURED[1]), 12, SHOWCASE_FEATURED[1])}
       </article>
     </section>
 
@@ -146,7 +152,7 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
           {language === 'pt' ? 'Prévia indisponível. Você ainda pode abrir o editor.' : <UiLabel>Preview unavailable. You can still open the editor.</UiLabel>}
         </p> : <video ref={player} src={selected.item.src} poster={selected.item.poster} controls playsInline preload="none"
           aria-label={title(selected.item)} onError={() => setFailed(true)} />}
-        {editorLink(selected.item.kind, 'hfc-action', CREATE_LABEL[selected.item.kind], selected.position, selected.item)}
+        {editorLink(selected.item.kind, 'hfc-action', exampleAction(selected.item), selected.position, selected.item)}
       </>}
     </dialog>
   </div>

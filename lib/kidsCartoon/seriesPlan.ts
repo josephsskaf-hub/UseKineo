@@ -1,7 +1,7 @@
 import { isKidsCharacterId, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from './kidsCartoon'
 
 export type Scenes = [string, string, string]
-export type SeriesPlan = { id: string; name: string; character: KidsCharacterId; episodes: [Scenes, Scenes]; dates?: [string, string] }
+export type SeriesPlan = { id: string; name: string; character: KidsCharacterId; episodes: [Scenes, Scenes]; dates?: [string, string]; previousEnding?: string }
 type Actor = string | null
 
 export function readSeries(value: string | undefined, coraAllowed = false): SeriesPlan | null {
@@ -15,6 +15,7 @@ export function readSeries(value: string | undefined, coraAllowed = false): Seri
           ep.every(s => typeof s === 'string' && s.length <= KIDS_IDEA_MAX_CHARS))) return null
     if (p.dates !== undefined && (!Array.isArray(p.dates) || p.dates.length !== 2 ||
         !p.dates.every((v: unknown) => typeof v === 'string' && (v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v))))) return null
+    if (p.previousEnding !== undefined && (typeof p.previousEnding !== 'string' || p.previousEnding.length > KIDS_IDEA_MAX_CHARS)) return null
     return p
   } catch { return null }
 }
@@ -56,7 +57,7 @@ export function startCoraSeries(lang: keyof typeof coraStory): SeriesPlan {
 }
 
 export function episodeIdea(plan: SeriesPlan, index: 0 | 1) {
-  const scenes = index === 1 ? [plan.episodes[0][2], ...plan.episodes[1]] : plan.episodes[0]
+  const scenes = index === 1 ? [plan.previousEnding ?? plan.episodes[0][2], ...plan.episodes[1]] : plan.episodes[0]
   return scenes.map(s => s.trim()).filter(Boolean).join('\n')
 }
 

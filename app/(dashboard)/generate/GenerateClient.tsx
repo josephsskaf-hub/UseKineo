@@ -63,7 +63,7 @@ import {
   verbatimOpeningLine,
 } from '@/lib/growth/instructionPasteNotice'
 import { pedeVideoMudo, hrefDoClipeComTexto, pedidoMudoCopy, pedidoMudoSemClipe, PEDIDO_MUDO_EVENTOS } from '@/lib/growth/pedidoMudo' // KINEO-PEDIDO-MUDO-3010
-import { cenasDoPlano, planoCopy, PLANO_EVENTOS } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
+import { cenasDoPlano, montarRoteiroDoPlano, planoCopy, PLANO_EVENTOS, VISUAL_CUE_MAX, visualCueValues, type EdicaoDeCena } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
 
 // ═══ KINEO-REDE-OSCILA-2026-08-28 — o LÍDER de falhas era o wifi do cliente ═
 //
@@ -83,6 +83,14 @@ import { cenasDoPlano, planoCopy, PLANO_EVENTOS } from '@/lib/growth/planoDoFilm
 // ⚠ USAR SÓ EM ROTA SEM DINHEIRO (generate-script, analyze): são puras e
 // idempotentes — repetir custa nada. O kick do /api/compose debita crédito
 // e tem seu próprio protocolo de claim; NÃO passa por aqui.
+async function translateFilmPlanVisuals(cues: string[], language: string, signal?: AbortSignal): Promise<string[] | null> {
+  try {
+    const res = await fetch('/api/film-plan/visual-cues', { method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cues, language }) })
+    return res.ok ? visualCueValues((await res.json()).cues, cues.length) : null
+  } catch { return null }
+}
+
 async function fetchResilienteSemDinheiro(url: string, init: RequestInit): Promise<Response> {
   const esperas = [0, 900, 2200]
   let ultimoErro: unknown = null
@@ -2075,6 +2083,12 @@ export default function GenerateClient({
   const [language, setLanguage] = useState<NarrationLanguage>(initialLanguage)
   const capacityLocale = useInterfaceLanguage() // PEDIDO-FIEL-2610 — the notice follows the interface, not the narration language.
   const pedidoMudoVistoRef = useRef(false) // KINEO-PEDIDO-MUDO-3010 — o aviso do vídeo mudo conta uma vez por tela
+  const [filmPlanEdit, setFilmPlanEdit] = useState<EdicaoDeCena[] | null>(null)
+  const [filmPlanTranslation, setFilmPlanTranslation] = useState<{ source: string; language: string; cues: string[] | null } | null>(null)
+  const [filmPlanSaving, setFilmPlanSaving] = useState(false)
+  const [filmPlanSaveError, setFilmPlanSaveError] = useState(false)
+  const filmPlanSaveLock = useRef(false)
+  const filmPlanEditOrigin = useRef<{ language: string; visuals: string[] } | null>(null)
   const planoVistoRef = useRef(false) // KINEO-PLANO-ANTES-DE-GASTAR-3010
   const ideiaDoPlanoRef = useRef<string | null>(null) // KINEO-PLANO-ANTES-DE-GASTAR-3010 — a ideia crua, para "Mudar minha ideia" não apagar nada
   const [generationId, setGenerationId] = useState<string | null>(null)
@@ -9025,6 +9039,8 @@ export default function GenerateClient({
       if (!opts?.skipPreview && source !== rawSource) {
         ideiaDoPlanoRef.current = rawSource // KINEO-PLANO-ANTES-DE-GASTAR-3010
         planoVistoRef.current = false
+        setFilmPlanEdit(null)
+        setFilmPlanSaveError(false)
         setPhase('script_preview')
         return // GenerateClient will wait for user to click "Looks good, generate"
       }
@@ -9389,7 +9405,32 @@ export default function GenerateClient({
   // Push #311 — continue from script_preview phase when user confirms.
   // Called by the "Looks good, generate →" button in the preview card.
   async function handleConfirmScript() {
-    await handleAnalyze(undefined, { skipPreview: true })
+    if (filmPlanEditInvalid || filmPlanSaveLock.current) return
+    if (!filmPlanEdit) { await handleAnalyze(undefined, { skipPreview: true }); return }
+    if (!filmPlanSource) return
+    filmPlanSaveLock.current = true
+    setFilmPlanSaving(true)
+    setFilmPlanSaveError(false)
+    try {
+      const origin = filmPlanEditOrigin.current
+      if (!origin) return
+      const changed = filmPlanEdit.map((edit, i) => edit.visual.trim() !== origin.visuals[i])
+      const edits = filmPlanEdit.map((edit, i) => ({ ...edit, visual: changed[i] ? edit.visual.trim() : filmPlan[i].visual }))
+      if (origin.language !== 'en' && changed.some(Boolean)) {
+        const cues = await translateFilmPlanVisuals(edits.filter((_, i) => changed[i]).map(edit => edit.visual), 'en')
+        if (!cues) { setFilmPlanSaveError(true); return }
+        let cursor = 0
+        edits.forEach((edit, i) => { if (changed[i]) edit.visual = cues[cursor++] })
+      }
+      if (structuredScriptRef.current !== filmPlanSource) return
+      const revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
+      if (!revised || revised.length > filmPlanLimit) { setFilmPlanSaveError(true); return }
+      setFilmPlanEdit(null)
+      await handleAnalyze(revised, { skipPreview: true })
+    } finally {
+      filmPlanSaveLock.current = false
+      setFilmPlanSaving(false)
+    }
   }
 
   // Push #439 — Viral Score "Apply" handler. The button used to be inert.
@@ -14097,8 +14138,38 @@ export default function GenerateClient({
 
   const showScriptPreview = phase === 'script_preview'
   const showDialoguePlan = filmVoiceEnabled() && mode === 'cinematic_ai' && voiceForFilm(duration, prompt) === 'characters'
-  const filmPlan = showScriptPreview ? cenasDoPlano(structuredScriptRef.current, showDialoguePlan) : []
+  const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
+  const filmPlan = useMemo(() => cenasDoPlano(filmPlanSource, showDialoguePlan), [filmPlanSource, showDialoguePlan])
   const showFilmPlan = showDialoguePlan ? filmPlan.length > 0 : filmPlan.length > 1
+  const filmPlanLanguage = narrationLanguage(capacityLocale) ?? language
+  const planCopy = planoCopy(capacityLocale)
+  const localization = filmPlanTranslation?.source === filmPlanSource && filmPlanTranslation.language === filmPlanLanguage ? filmPlanTranslation : null
+  const localizingFilmPlan = showFilmPlan && filmPlanLanguage !== 'en' && localization === null
+  const displayVisual = (index: number) => filmPlanLanguage === 'en' ? filmPlan[index].visual : localization?.cues?.[index] ?? ''
+  const filmPlanLimit = analyzePromptMaxChars(scriptMode)
+  const filmPlanEditInvalid = filmPlanEdit !== null && (filmPlanEdit.length !== filmPlan.length || filmPlanEdit.some((row, i) => !row.texto.trim() ||
+    /\[\s*pexels\b/i.test(row.texto) || (row.visual.trim() !== filmPlanEditOrigin.current?.visuals[i] && !visualCueValues([row.visual]))) ||
+    filmPlanEdit.reduce((length, row, i) => length + row.texto.trim().length - filmPlan[i].texto.length, filmPlanSource.length) > filmPlanLimit)
+
+  useEffect(() => {
+    if (!showFilmPlan || filmPlanLanguage === 'en') return
+    const controller = new AbortController()
+    void translateFilmPlanVisuals(filmPlan.map(scene => scene.visual), filmPlanLanguage, controller.signal).then(cues => {
+      if (!controller.signal.aborted) setFilmPlanTranslation({ source: filmPlanSource, language: filmPlanLanguage, cues })
+    })
+    return () => controller.abort()
+  }, [filmPlan, filmPlanLanguage, filmPlanSource, showFilmPlan])
+
+  function startFilmPlanEdit() {
+    const visuals = filmPlan.map((_, index) => displayVisual(index))
+    filmPlanEditOrigin.current = { language: filmPlanLanguage, visuals }
+    setFilmPlanEdit(filmPlan.map((scene, i) => ({ texto: scene.texto, visual: visuals[i] })))
+    void trackEvent(PLANO_EVENTOS.edit, { engine: aiEngine, mode, surface: 'script' })
+  }
+
+  function changeFilmPlanScene(index: number, field: keyof EdicaoDeCena, value: string) {
+    setFilmPlanEdit(current => current?.map((scene, i) => i === index ? { ...scene, [field]: value } : scene) ?? null)
+  }
   // Phase 3 — new intermediate phases
   const showBrollPlanning = phase === 'broll_planning'
   const showVisualDirector = phase === 'visual_director'
@@ -16635,15 +16706,44 @@ export default function GenerateClient({
             <div className="text-xs mt-1" style={{ color: 'var(--muted)' }}>{planoCopy(capacityLocale).sub}</div>
           </div>
           <ol className="mb-3" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }} data-film-scenes="">
-            {filmPlan.map((c) => (
+            {filmPlan.map((c, index) => (
               <li key={c.n} className="rounded-xl px-4 py-3 text-sm leading-relaxed" data-film-ending={c.final ? '' : undefined}
                 style={{ background: c.final ? 'rgba(41,151,255,.12)' : 'rgba(255,255,255,.03)', border: c.final ? '1px solid rgba(41,151,255,.55)' : '1px solid var(--border)', color: 'var(--text)' }}>
                 <span className="text-xs font-black" style={{ color: c.final ? '#5cb3ff' : 'var(--muted)', marginRight: 8 }}>{c.final ? planoCopy(capacityLocale).ending : `${planoCopy(capacityLocale).scene} ${c.n}`}</span>
-                {showDialoguePlan ? <div style={{ whiteSpace: 'pre-wrap' }}>{c.texto}</div> : c.texto}
+                {filmPlanEdit?.[index] ? <div className="mt-2 grid gap-3">
+                  <label className="block"><span className="block text-xs font-semibold mb-1">{planCopy.spoken}</span>
+                    <textarea data-film-scene-speech={c.n} dir="auto" rows={3} disabled={filmPlanSaving} value={filmPlanEdit[index].texto}
+                      className="block w-full rounded-lg border px-3 py-2 text-sm" style={{ background: "var(--bg, #131316)", color: "var(--text)", borderColor: "var(--border)" }}
+                      onChange={event => changeFilmPlanScene(index, 'texto', event.target.value)} />
+                  </label>
+                  <label className="block"><span className="block text-xs font-semibold mb-1">{planCopy.visual}</span>
+                    <textarea data-film-scene-visual={c.n} dir="auto" rows={2} maxLength={VISUAL_CUE_MAX} disabled={filmPlanSaving} value={filmPlanEdit[index].visual}
+                      className="block w-full rounded-lg border px-3 py-2 text-sm" style={{ background: "var(--bg, #131316)", color: "var(--text)", borderColor: "var(--border)" }}
+                      onChange={event => changeFilmPlanScene(index, 'visual', event.target.value)} />
+                  </label>
+                </div> : <>
+                  <div style={{ whiteSpace: "pre-wrap" }}>{c.texto}</div>
+                  {displayVisual(index) && <div className="mt-2 text-xs break-words" style={{ color: "var(--muted)" }}><b>{planCopy.visual}</b> · {displayVisual(index)}</div>}
+                </>}
               </li>
             ))}
           </ol>
-          <div className="text-xs mb-4" style={{ color: 'var(--muted)' }}>{planoCopy(capacityLocale).missing}</div>
+          {localizingFilmPlan && <p role="status" className="my-2 text-xs">{planCopy.loadingVisual}</p>}
+          {localization?.cues === null && <p role="status" className="my-2 text-xs">{planCopy.visualUnavailable}</p>}
+          {filmPlanEdit === null ? (
+            <button type="button" disabled={localizingFilmPlan} className="rounded-xl border px-4 py-3 my-3 text-sm font-semibold" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
+              onClick={startFilmPlanEdit}>
+              {planoCopy(capacityLocale).editScript}
+            </button>
+          ) : (
+            <div className="my-4">
+              {filmPlanEditInvalid && <p role="status" className="my-2 text-xs">{planCopy.invalid}</p>}
+              {filmPlanSaveError && <p role="alert" className="my-2 text-xs">{planCopy.saveVisualFailed}</p>}
+              {filmPlanSaving && <p role="status" className="my-2 text-xs">{planCopy.savingVisual}</p>}
+              <button type="button" disabled={filmPlanSaving} className="rounded-xl px-4 py-2 text-sm" onClick={() => { setFilmPlanEdit(null); setFilmPlanSaveError(false) }}
+                style={{ background: 'rgba(255,255,255,.05)', color: 'var(--text)', border: '1px solid var(--border)', cursor: 'pointer' }}>{planoCopy(capacityLocale).discardEdit}</button>
+            </div>
+          )}
           </>) : (<>
           <div className="flex items-center gap-2 mb-4">
             <span style={{ fontSize: 20 }}>✍️</span>
@@ -16680,6 +16780,7 @@ export default function GenerateClient({
               // `undefined`: o evento passava, e o modal escolhia a cópia pelo
               // objeto do clique. Chamar explicitamente devolve a mensagem
               // certa na tela que decide se o usuário compra ou desiste.
+              disabled={filmPlanEditInvalid || filmPlanSaving}
               onClick={outOfCredits() ? () => openOutOfCreditsModal('credits') : () => { void trackEvent(PLANO_EVENTOS.confirmed, { engine: aiEngine, mode, duration }); void handleConfirmScript() }} // KINEO-PLANO-ANTES-DE-GASTAR-3010: medido
               className="rounded-xl px-6 py-3 font-black text-sm"
               style={{
@@ -16696,7 +16797,8 @@ export default function GenerateClient({
             <button
               type="button"
               // KINEO-PLANO-ANTES-DE-GASTAR-3010 — "Start over" apagava a ideia; agora volta com a ideia da pessoa no campo, para corrigir
-              onClick={() => { void trackEvent(PLANO_EVENTOS.edit, { engine: aiEngine, mode }); setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; planoVistoRef.current = false }}
+              disabled={filmPlanSaving}
+              onClick={() => { void trackEvent(PLANO_EVENTOS.edit, { engine: aiEngine, mode }); setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; setFilmPlanEdit(null); planoVistoRef.current = false }}
               className="rounded-xl px-4 py-3 font-bold text-sm"
               style={{
                 background: 'rgba(255,255,255,.05)',
