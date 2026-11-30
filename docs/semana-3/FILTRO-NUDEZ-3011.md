@@ -57,6 +57,7 @@ Um bloqueio e cinco "deveria corrigir", todos corrigidos e provados no guardião
 - `vestirPrompt` pode deixar uma sobra de pontuação onde tirou um termo ("nude-colored" vira "-colored"). Isso só acontece em prompt que já pedia nudez.
 - O filme grátis que o portão do grátis já estornou e que depois é barrado por nudez responde "You were not charged" com 0 devolvido. Não há estorno duplo.
 - `/api/admin/rescue-composed-films` (manual, com confirmação) não consulta o veredito de nudez.
+- Sem `OPENAI_API_KEY` no ambiente, o portão entrega sem conferir e avisa no log (`[nudez] OPENAI_API_KEY ausente`). Isso existe para o ambiente local e para os guardiões antigos que carregam o `clipServer` real com banco de mentira (parceiro, marca do clipe, fila do Recreate). Em produção a chave existe, porque todo o roteiro depende dela.
 
 - Os clipes de cena chegam ao navegador (`/api/cinematic-clip-status`) para a montagem antes do portão. A tela não os mostra, mas a URL existe.
 - O still do caminho clássico (`lib/hollywood/anchors.ts`) ignora `has_nsfw_concepts` do FLUX. Uma imagem que o checador da fal pintou de preto seria animada como tela preta. Hoje o portão de quadros não barra tela preta (não é nudez).

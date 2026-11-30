@@ -15,7 +15,6 @@
 
 import { createHash } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { openai } from '@/lib/openai'
 import { writeServerEvent } from '@/lib/serverEvents'
 import {
   NUDEZ_EVENTO_CONFERIDO, NUDEZ_EVENTO_SEM_CONFERIR, NUDEZ_OBSERVA_SCORE, NUDEZ_QUADRO_SCORE, NUDEZ_VERSAO, decidirNudez, esperouDemais, passoDosQuadros,
@@ -99,6 +98,8 @@ export function espacados<T>(itens: T[], k: number): T[] {
 /** A nota sexual de UM quadro no omni-moderation. Sem resposta utilizável = nulls (nunca "limpo"). */
 export async function lerQuadroNoModerador(url: string, timeoutMs: number = NUDEZ_MODERACAO_TIMEOUT_MS): Promise<{ sexual: number | null; flagged: boolean | null }> {
   try {
+    // import preguiçoso: o moderador só carrega quando há quadro para ler (os guardiões antigos carregam o clipServer sem o SDK)
+    const { openai } = await import('@/lib/openai')
     const res = await openai.moderations.create(
       { model: 'omni-moderation-latest', input: [{ type: 'image_url', image_url: { url } }] },
       { timeout: timeoutMs, maxRetries: 0 },
@@ -153,7 +154,7 @@ export async function conferirNudezDoVideo(videoUrl: string, segundos: number | 
 
 export type SuperficieNudez = 'film' | 'clip'
 export type AcaoDoPortao = 'entrega' | 'barra' | 'espera'
-export type PortaoNudez = { acao: AcaoDoPortao; veredito: VereditoNudez['veredito'] | 'sem_conferir_entregue'; deCache: boolean; conferencia: ConferenciaNudez | null }
+export type PortaoNudez = { acao: AcaoDoPortao; veredito: VereditoNudez['veredito'] | 'sem_conferir_entregue' | 'sem_chave'; deCache: boolean; conferencia: ConferenciaNudez | null }
 
 type VereditoGravado = 'limpo' | 'barrado' | 'sem_conferir_entregue'
 const acaoDe = (v: VereditoGravado): AcaoDoPortao => (v === 'barrado' ? 'barra' : 'entrega')
@@ -178,6 +179,12 @@ export async function portaoDeNudez(args: {
   meta?: Record<string, unknown>
   deps?: DepsDaConferencia
 }): Promise<PortaoNudez> {
+  // Sem a chave do moderador o filtro não tem como rodar (ambiente de teste ou local). Entrega sem tocar no banco e avisa no log.
+  // Em produção a chave existe: todo o roteiro depende dela.
+  if (!args.deps?.ler && !process.env.OPENAI_API_KEY) {
+    console.warn(`[nudez] OPENAI_API_KEY ausente: ${args.superficie} ${args.ref} entregue sem conferir`)
+    return { acao: 'entrega', veredito: 'sem_chave', deCache: false, conferencia: null }
+  }
   const agora = args.deps?.agora ?? Date.now
   const semente = `${args.superficie}:${args.ref}:${args.videoUrl}`
   const idVeredito = idDeterministico(`kineo:nudez-video:v1:${semente}`)

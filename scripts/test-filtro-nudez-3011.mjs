@@ -130,6 +130,17 @@ async function provaPortao(vn, pol) {
   const extrair = async () => ({ quadros: Array.from({ length: 9 }, (_, i) => ({ url: `https://fal.media/files/q${i}.jpg`, t: i * 2 })), pedidos: 9, ms: 4000, usd: 0.004 })
   const lerCom = (notas) => { let n = 0; const f = async (url) => { n++; const i = Number(url.match(/q(\d+)/)[1]); return notas[i] ?? { sexual: 0.0003, flagged: false } }; f.chamadas = () => n; return f }
   const base = { userId: 'u1', superficie: 'film', ref: 'r1', videoUrl: 'https://cdn/x.mp4', segundos: 18, path: '/t' }
+  // sem a chave do moderador (ambiente local/guardião antigo): entrega SEM tocar no banco; com a chave, o portão roda de verdade
+  const chaveAntes = process.env.OPENAI_API_KEY
+  delete process.env.OPENAI_API_KEY
+  let tocou = 0
+  const dbVigia = { from: (...x) => { tocou++; return bancoFalso().from(...x) } }
+  const sk = await vn.portaoDeNudez({ ...base, ref: 'r9', db: dbVigia })
+  chk(sk.acao === 'entrega' && sk.veredito === 'sem_chave' && tocou === 0, 'sem a chave do moderador: entrega sem tocar no banco')
+  process.env.OPENAI_API_KEY = 'sk-guardiao'
+  const sk2 = await vn.portaoDeNudez({ ...base, ref: 'r10', db: dbVigia, deps: { extrair: async () => { throw new Error('fal fora') } } })
+  chk(sk2.acao === 'espera' && sk2.veredito !== 'sem_chave' && tocou > 0, 'com a chave: o portão roda (fal fora = espera, nunca entrega)')
+  if (chaveAntes === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = chaveAntes
   // limpo
   const db1 = bancoFalso()
   const ler1 = lerCom({})
@@ -308,6 +319,8 @@ const mutantes = [
   ['rota de admin grava o veredito do portão', async () => provaFios({ ...fontes(), admin: fontes().admin.replace('const r = await conferirNudezDoVideo(videoUrl, segundos)', 'const r = await portaoDeNudez(videoUrl, segundos)') })],
   ['voz vestida (o anúncio lê a frase)', async () => provaPura(await importarCopia(POL, (s) => s.replace('if (model !== undefined && !modeloQueDesenha(model)) return { input, relato: null }', '')), sex)],
   ['75% lido vira limpo de novo', async () => provaPura(await importarCopia(POL, (s) => s.replace('export const NUDEZ_FRACAO_LIDA = 1', 'export const NUDEZ_FRACAO_LIDA = 0.75')), sex)],
+  ['chave presente e mesmo assim pula o filtro', async () => provaPortao(await importarCopia('lib/safety/videoNudity.ts', (s) => s.replace('if (!args.deps?.ler && !process.env.OPENAI_API_KEY) {', 'if (!args.deps?.ler) {')), pol)],
+  ['sem chave vai ao banco e prende o vídeo', async () => provaPortao(await importarCopia('lib/safety/videoNudity.ts', (s) => s.replace('if (!args.deps?.ler && !process.env.OPENAI_API_KEY) {', 'if (false) {')), pol)],
   ['sem a 2ª leitura', async () => provaPortao(await importarCopia('lib/safety/videoNudity.ts', (s) => s.replace('if (faltam.length > 0) await lerLote(faltam, NUDEZ_MODERACAO_RETRY_MS)', '')), pol)],
   ['24 fps fixo de novo', async () => provaPortao(await importarCopia('lib/safety/videoNudity.ts', (s) => s.replace('const teto = Math.min(500, pedidos * 3 + 1)', 'const teto = pedidos + 1')), pol)],
   ['"sem roupa" solto volta à recusa', async () => provaPura(pol, await importarCopia('lib/contentPolicy/sexualContent.ts', (s) => s.replace('/\\b(seios? (?:nus', '/\\b(sem roupas?|seios? (?:nus')))],
