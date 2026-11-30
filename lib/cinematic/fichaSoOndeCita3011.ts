@@ -27,7 +27,7 @@ export const FICHA_SO_ONDE_CITA_3011: ModoFichaSoOndeCita = 'internal'
 export const fichaSoOndeCitaLigada = (modo: ModoFichaSoOndeCita, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 /** O evento do passe (só a casa): o relato, o início do roteiro (para casar com o claim do dia) e os prompts das cenas depois do passe. */
 export const FICHA_SO_ONDE_CITA_EVENTO = 'ficha_so_onde_cita_3011'
-export const FICHA_SO_ONDE_CITA_VERSAO = 'ficha_so_onde_cita_3011_v3' // v3 [revisor 30/11]: espécie só no núcleo; pronome por quem já foi citado; 2ª pessoa // v2: a trava e a folha não devolvem a ficha tirada; comida personificada vira a ficha do elenco
+export const FICHA_SO_ONDE_CITA_VERSAO = 'ficha_so_onde_cita_3011_v4' // v4 [revisor 30/11, volta 3]: sobrenome de bicho ("Megan Fox") é gente; frase clivada não é predicado; "the banana guy" é gente // v3 [revisor 30/11]: espécie só no núcleo; pronome por quem já foi citado; 2ª pessoa // v2: a trava e a folha não devolvem a ficha tirada; comida personificada vira a ficha do elenco
 
 export interface PersonagemDaFicha { nome: string; nucleo?: string | null; origem?: string | null; tipo?: string | null; protagonista?: boolean | null; genero?: string | null }
 /** O texto do AUTOR de um plano: a fala que toca nele e o marcador do roteiro ([Pexels: …]). Nada do texto que nós escrevemos. */
@@ -115,7 +115,7 @@ const especieDaPalavra = (w: string): { especie: string; comida: boolean } | nul
   if (BICHO_RE.test(b) || GENERO_DE_DINO_RE.test(w)) return { especie: b === 't-rex' || b === 'trex' ? 'tyrannosaurus' : /(?:us|ss)$/u.test(b) ? b : b.replace(/s$/u, ''), comida: false }
   return null
 }
-const AGENTE_RE = /^\p{Ll}[\p{L}-]*(?:er|ers|or|ors|ist|ists|ian|ians|eur|euse|eiro|eira|ero|era|ista|man|men)$/u
+const AGENTE_RE = /^(?:\p{Ll}[\p{L}-]*(?:er|ers|or|ors|ist|ists|ian|ians|eur|euse|eiro|eira|ero|era|ista|man|men)|guy|guys|gal|dude|lady|person|people|fan|kid|boy|girl|vendor|seller|chef|cook|owner)$/u
 const NAO_AGENTE = new Set(['never', 'ever', 'after', 'over', 'under', 'together', 'whether', 'either', 'neither', 'rather', 'other', 'later', 'forever', 'however', 'whenever', 'wherever', 'whatever', 'faster', 'sooner', 'entera', 'era', 'para', 'pero', 'sobre', 'entre'])
 const frases = (t: string) => norm(t).replace(/\[[^\]]*\]/gu, ' ').split(/(?<=[.!?…])\s+|\n+/u).map((x) => x.trim()).filter(Boolean)
 
@@ -125,7 +125,8 @@ export function especieNaoHumana(roteiro: string, p: PersonagemDaFicha): { espec
   if (!nome) return null
   // 1. o NÚCLEO do papel é a coisa: "the dinosaur", "the old fox" (o modificador não basta: "the apple farmer", "the lion tamer" são gente)
   const pal = nome.split(/\s+/u)
-  { const e = especieDaPalavra(pal[pal.length - 1]); if (e) return e }
+  // nome próprio com sobrenome de bicho ("Megan Fox", "Daniel Wolf") é gente: a palavra com maiúscula só vale se for gênero de dinossauro
+  { const u = pal[pal.length - 1]; const e = /^\p{Lu}/u.test(u) && !GENERO_DE_DINO_RE.test(u) ? null : especieDaPalavra(u); if (e) return e }
   const texto = norm(roteiro).replace(/\[[^\]]*\]/gu, ' ')
   // 1b. o papel com a espécie E o roteiro com o núcleo seguido dela, como as línguas românicas dizem ("the pineapple boss" ← "Le boss ananas")
   if (pal.length >= 2) {
@@ -141,7 +142,7 @@ export function especieNaoHumana(roteiro: string, p: PersonagemDaFicha): { espec
   // só quando o papel é PREDICADO do "it" ("made it the top hunter", "it was the king of …") e o roteiro não tem pronome de gente em inglês
   if (!temNomeProprio(p) && !/(?<![\p{L}])(?:he|she|him|her|his|hers|himself|herself)(?![\p{L}])/iu.test(texto)) {
     const nucleo = chavesDoPersonagem(p)[0] ?? ''
-    const predicado = new RegExp(`(?<![\\p{L}])(?:made it|it (?:was|is|became|becomes|remains|remained)|it['’]s)\\s+(?:the|a|an)\\s+(?:[\\p{L}-]+\\s+){0,2}${escapa(nucleo)}(?![\\p{L}])`, 'iu')
+    const predicado = new RegExp(`(?<![\\p{L}])(?:made it|it (?:was|is|became|becomes|remains|remained)|it['’]s)\\s+(?:the|a|an)\\s+(?:[\\p{L}-]+\\s+){0,2}${escapa(nucleo)}(?![\\p{L}])(?!\\s+(?:who|that|which|whom)(?![\\p{L}]))`, 'iu') // a frase clivada ("It was the detective who heard it") não é o papel
     const fs = frases(texto)
     for (let i = 0; i < fs.length; i++) {
       if (!nucleo || !predicado.test(fs[i])) continue

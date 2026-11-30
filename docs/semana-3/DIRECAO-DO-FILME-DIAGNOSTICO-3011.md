@@ -99,3 +99,18 @@ Causa nos claims: o sujeito do plano é a ação que o NOSSO planejador escreveu
 | 8 | render real da casa (vídeos do dia, série dos pets) entrava no passe | o passe só roda com `dry_run: true` ou `direcao_3011: true` no corpo, além da conta exata; a frase natural do Gemini só com `direcao_3011: true` |
 
 O evento `ficha_so_onde_cita_3011` (só a casa) guarda o relato e os prompts das cenas depois do passe. O SQL `direcao-filme-antes-depois-3011.sql` lê o antes (claim do dia) e o depois (evento do dry-run). Guardião: 26 mutantes.
+
+## Volta 4 · revisor, 2ª volta (BLOQUEIA por 1 achado alto)
+- **Sobrenome de bicho** ("Megan Fox", "Daniel Wolf") virava não humano. Com nome próprio, a palavra com maiúscula só vale como espécie se for gênero de dinossauro.
+- **Frase clivada** ("It was the detective who heard it") não é o papel como predicado. O "who/that/which" depois do papel desliga a regra.
+- **"Kevin, the banana guy"** é gente. Entram na lista de agente guy, gal, dude, lady, person, fan, kid, boy, girl, vendor, seller, chef, cook e owner.
+- Falsos negativos aceitos, porque deixam a ficha como hoje:
+  - documentário com "you" no gancho;
+  - "du" em francês;
+  - Alossauro com algum "he" no roteiro.
+- Os 5 "vermelhos novos" da bateria da volta 3 eram tempo estourado com a máquina carregada. Rodados sozinhos, os 5 passam:
+  - cartoon-so-plano-0411, em 413 s;
+  - ficha-sem-nome-2511;
+  - k4-duracao-pela-voz-1311;
+  - llms-filme-gratis-kling4-2910;
+  - regua-do-fecho-1911.

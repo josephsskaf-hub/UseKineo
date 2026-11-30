@@ -114,6 +114,10 @@ export const REVISOR_GENTE = [
   caso('the detective e o lobo', [{ nome: 'the detective', nucleo: 'detective', tipo: 'humano', origem: 'autor', protagonista: true }], ['A wolf howled at night.', 'The detective heard it and made it the case of the year.']),
   caso('Hulk, bicho protagonista por pronome', [{ nome: 'Hulk', nucleo: 'Hulk', tipo: 'animal', origem: 'autor', protagonista: true }, { nome: 'Tom', nucleo: 'Tom', tipo: 'animal', origem: 'autor', protagonista: false }], ['Hulk the bulldog hates Mondays.', 'He refuses to get off the sofa.', 'Tom tries to pull him.']),
   caso('2ª pessoa', [{ nome: 'the young man', nucleo: 'man', tipo: 'humano', origem: 'deterministica', protagonista: true }], ['You wake up at 3am.', 'Your phone buzzes on the nightstand.', 'You open the message.', 'You freeze.']),
+  caso('Megan Fox', [{ nome: 'Megan Fox', nucleo: 'Megan Fox', tipo: 'humano', origem: 'autor', protagonista: true }], ['Megan Fox walks into the newsroom.', 'Megan Fox reads the leaked file.']),
+  caso('Daniel Wolf', [{ nome: 'Daniel Wolf', nucleo: 'Daniel Wolf', tipo: 'humano', origem: 'autor', protagonista: true }], ['Daniel Wolf opens the door.', 'Daniel Wolf runs to the car.']),
+  caso('frase clivada', [{ nome: 'the detective', nucleo: 'detective', tipo: 'humano', origem: 'autor', protagonista: true }], ['A wolf howled at night.', 'It was the detective who heard it first.']),
+  caso('Kevin, the banana guy', [{ nome: 'Kevin', nucleo: 'Kevin', tipo: 'humano', origem: 'autor', protagonista: true }], ['Kevin, the banana guy, opens his stall.', 'Kevin counts the coins.']),
   caso('Joana e Pedro, "Ela" com gênero', [{ nome: 'Joana', nucleo: 'Joana', tipo: 'humano', origem: 'autor', protagonista: true, genero: 'woman' }, { nome: 'Pedro', nucleo: 'Pedro', tipo: 'humano', origem: 'autor', protagonista: false, genero: 'man' }], ['Joana e Pedro moram juntos.', 'Ela prepara o café na cozinha.']),
 ]
 export const TODOS = [SENTINELA, RICO_OMNI, BANANA, DINO, JOVEM_8, SOSIA, CEGO]

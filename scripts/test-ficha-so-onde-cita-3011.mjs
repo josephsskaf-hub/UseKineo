@@ -81,7 +81,7 @@ function checagens({ L, K }, rota) {
     const d = iDry >= 0 ? iDry : iDry2
     ok(iCena > 0 && d > iCena, 'F8 o passe das cenas precisa vir antes do dry-run e do still') }
   // F11
-  for (const cs of C.REVISOR_GENTE) { const r = L.fichaSoOndeCita(cs), so = cs.nome.startsWith('the detective') ? '1:nao_citado' : ''; ok(r.relato.sem_ficha.map((x) => `${x.plano}:${x.motivo}`).join(',') === so && r.relato.nao_humanos.length === 0 && r.relato.trechos_sem_folha.length === 0 && !r.relato.sem_protagonista, `F11 ${cs.nome}: ${JSON.stringify({ sem: r.relato.sem_ficha, nh: r.relato.nao_humanos })}`) } // o detetive: só o plano do lobo (que não o cita) sai
+  for (const cs of C.REVISOR_GENTE) { const r = L.fichaSoOndeCita(cs), so = cs.nome.startsWith('the detective') || cs.nome === 'frase clivada' ? '1:nao_citado' : ''; ok(r.relato.sem_ficha.map((x) => `${x.plano}:${x.motivo}`).join(',') === so && r.relato.nao_humanos.length === 0 && r.relato.trechos_sem_folha.length === 0 && !r.relato.sem_protagonista, `F11 ${cs.nome}: ${JSON.stringify({ sem: r.relato.sem_ficha, nh: r.relato.nao_humanos })}`) } // o detetive: só o plano do lobo (que não o cita) sai
   { const p = C.REVISOR_GENTE.find((x) => x.nome.startsWith('Joana')); const sem = L.fichaSoOndeCita({ ...p, elenco: p.elenco.map((f) => ({ ...f, genero: null })) }); ok(!sem.relato.mudou, 'F11 sem gênero, o "Ela" vale para os dois já citados') }
   // F12
   ok(/const direcaoPedida3011 = body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true/u.test(rota) && /fichaSoOndeCitaLigada\(FICHA_SO_ONDE_CITA_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011 &&/u.test(rota), 'F12 o render real da casa entra sem o pedido explícito')
@@ -124,13 +124,15 @@ const MUTANTES = [
   ['sem a ficha que já é da coisa', (s) => s.replace('(!naoHumano.has(p.nome) || jaEDaCoisa(p))', '!naoHumano.has(p.nome)')],
   ['sem os trechos sem folha', (s) => s.replace('trechos.forEach((t, i) => { if (donos[i].every(semFolha)) relato.trechos_sem_folha.push(t) })', '')],
   ['elenco sem a coisa personificada', (s) => s.replace("return n ? ({ ...f, tipo: 'criatura'", "return false && n ? ({ ...f, tipo: 'criatura'")],
-  ['espécie em qualquer palavra do papel', (s) => s.replace('{ const e = especieDaPalavra(pal[pal.length - 1]); if (e) return e }', 'for (const w of pal) { const e = especieDaPalavra(w); if (e) return e }')],
+  ['espécie em qualquer palavra do papel', (s) => s.replace('{ const u = pal[pal.length - 1]; const e =', 'for (const u of pal) { const e =')],
   ['aposto sem olhar o agente', (s) => s.replace('if (e && !(m[2] && AGENTE_RE.test(m[2]) && !NAO_AGENTE.has(m[2].toLowerCase()))) return e', 'if (e) return e')],
   ['"it" sem o predicado', (s) => s.replace("(?:made it|it (?:was|is|became|becomes|remains|remained)|it['’]s)\\\\s+(?:the|a|an)\\\\s+(?:[\\\\p{L}-]+\\\\s+){0,2}${escapa(nucleo)}", "(?:it|its)")],
   ['pronome só para o protagonista humano', (s) => s.replace('if (alvos.length) alvos.forEach(marca); else if', 'if (false) alvos.forEach(marca); else if')],
   ['sem a 2ª pessoa', (s) => s.replace('if (protCitavel && segundaNoFilme && SEGUNDA_RE.test(t)) marca(protagonista)', '')],
   ['sem o gênero do pronome', (s) => s.replace("(!p.genero || (masc && p.genero === 'man') || (fem && p.genero === 'woman') || (!masc && !fem))", "(p.genero === 'man')")],
   ['sem o núcleo seguido da espécie (boss ananas)', (s) => s.replace('if (daCoisa.length) for (const m of texto.matchAll(re))', 'if (false) for (const m of texto.matchAll(re))')],
+  ['sobrenome de bicho conta', (s) => s.replace('const e = /^\\p{Lu}/u.test(u) && !GENERO_DE_DINO_RE.test(u) ? null : especieDaPalavra(u)', 'const e = especieDaPalavra(u)')],
+  ['frase clivada como predicado', (s) => s.replace('(?!\\\\s+(?:who|that|which|whom)(?![\\\\p{L}]))', '')],
   ['interruptor sempre ligado', (s) => s.replace("modo === 'all' || (modo === 'internal' && contaDoEnsaio)", 'true')],
 ]
 let vivos = 0
