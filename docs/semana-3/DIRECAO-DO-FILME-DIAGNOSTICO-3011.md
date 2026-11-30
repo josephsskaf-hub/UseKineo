@@ -114,3 +114,20 @@ O evento `ficha_so_onde_cita_3011` (só a casa) guarda o relato e os prompts das
   - k4-duracao-pela-voz-1311;
   - llms-filme-gratis-kling4-2910;
   - regua-do-fecho-1911.
+
+## Pacote 2 (branch `codex/direcao-filme-2-3011`, sobre o pacote 1)
+Todos os interruptores estão em `'internal'`: só a conta exata e só com `dry_run: true` ou `direcao_3011: true` no corpo. Desligado, tudo fica byte a byte.
+
+| Conserto | Causa no claim | O que muda | Guardião |
+|---|---|---|---|
+| **Língua pela escrita** (`lib/linguaPelaEscrita3011.ts`) | 01: roteiro em turco, claim com `language: 'en'`. O detector só conhece en/pt/es/fr/de/it, e os marcadores [Pexels] em inglês puxam o texto (também o português) | a fala é lida sem marcadores; escrita não latina pela fórmula da prévia; letras próprias decidem tr, pl, ro, cs, sk, vi e da | `test-lingua-pela-escrita-3011` (6 mutantes) |
+| **Ação até o fim** (`lib/acaoAteOFim3011.ts`) | 05 a 09: o último plano leva a sobra do clipe (07 3+3+3+6; 09 2+3+3+7) com uma ação curta | o último plano de 5 s ou mais ganha "The action keeps moving through the final seconds…" antes da proteção do fim (Kling 4 e Omni) | `test-acao-ate-o-fim-3011` (4 mutantes) |
+| **Fala sem aspas** (`falaDosPersonagens2511.ts`) | guia do Google [G5]: aspas viram legenda queimada | "X says: texto" | checagem no `test-fala-dos-personagens-2511`, mutante conferido à mão |
+| **Frase clivada com vírgula e posse** | achado médio-baixo da revisão, volta 4 | "It was the detective, who…" e "the detective's case" não fazem do papel um bicho | `test-ficha-so-onde-cita-3011` (28 mutantes) |
+
+**Fica para o pacote 3, com proposta:**
+- **"No subtitles, no background music" do Kling 4:** não entrou. O áudio do clipe já entra mudo na montagem (volume 0%), e a proteção de texto de hoje cobre a legenda.
+- **Frase da referência do Kling 4:** de "Keep the face and outfit" para rosto e cabelo, com a roupa no plano. O guia do Kling pede papel e alcance; a doc do Omni diz que a referência guarda "attire". Pede ensaio pago A/B.
+- **H3:** `prompt_expansion_mode` 'disabled' contra 'balanced', e o molde oficial `[Shot N] At 00:SS.mmm`. Pede ensaio, e a diferença está na imagem, não no texto.
+- **Elemento central:** opções A/B/C na seção do item 2.
+- **Número por extenso:** com a língua certa ('tr'), a voz recebe o pedido na língua do texto. Se o ano ainda sair em inglês, o próximo passo é escrever os números por extenso antes da voz. Prova: uma frase de TTS, menos de US$ 0,01, com o sim da CEO.
