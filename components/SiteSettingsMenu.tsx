@@ -57,6 +57,8 @@ function LegacySiteSettingsMenu({ signedIn }: { signedIn?: boolean }) {
       <AppearanceSettingsButton compact={false} className="site-settings-row" />
       {(signedIn ?? authenticated) && <div className="site-settings-account">
         <Link href="/library" className="site-settings-row" onClick={() => dialog.current?.close()}>{t('My videos')}<span aria-hidden="true">↗</span></Link>
+        {/* KINEO-TIRA-EARN-3011 [dono 30/11] — o "Earn" saiu da lateral e do celular; o painel do afiliado fica aqui, discreto (par do menu de conta). */}
+        <Link href="/affiliate" className="site-settings-row" data-settings-item="affiliate" onClick={() => dialog.current?.close()}>{t('Affiliate program')}<span aria-hidden="true">↗</span></Link>
         <button type="button" className="site-settings-row" disabled={leaving} onClick={() => { setLeaving(true); void sairDaConta() }}>{t(leaving ? 'Signing out…' : 'Sign out')}</button>
       </div>}
     </dialog>, document.body)}

@@ -31,6 +31,7 @@ import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import { footerBusinessDestinationForHref } from '@/lib/growth/footerBusinessDiscovery'
 import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
+import { AFFILIATE_COMMISSION_PCT } from '@/lib/affiliateCommission' // KINEO-TIRA-EARN-3011
 import { AVATAR_PUBLIC } from '@/lib/engineLaunch' // KINEO-AVATAR-FORA-2026-09-28
 // SPRINT16H-B-C-2026-09-27 — as 8 páginas /ads/for/<segmento> (G1, em produção) só tinham
 // entrada pelo sitemap e entre si. Este rodapé é a única superfície global que já carrega o
@@ -141,7 +142,7 @@ const navGroups: { title: string; links: { href: string; label: string; costCalc
       // KINEO-AGENCIAS-2026-10-13 — programa de agências (revenda do Business, 30% recorrente): o rodapé é o link global.
       { href: '/agencies', label: 'Agency partner program - resell Kineo' },
       { href: '/trust', label: 'Trust Center — privacy, payments & ownership' },
-      { href: '/partners', label: 'Affiliate program - 30% recurring' }, // KINEO-AFILIADO-30-NOVOS-2026-10-13 (era 40%, KINEO-AFILIADOS-40-2026-10-06): espelho de AFFILIATE_COMMISSION_PCT (a chave das 15 traduções em lib/ui é este texto)
+      { href: '/partners', label: `Affiliate program - ${AFFILIATE_COMMISSION_PCT} recurring` }, // KINEO-TIRA-EARN-3011 — a taxa vem da constante (hoje o texto é idêntico à chave das traduções) · KINEO-AFILIADO-30-NOVOS-2026-10-13 (era 40%, KINEO-AFILIADOS-40-2026-10-06): espelho de AFFILIATE_COMMISSION_PCT (a chave das 15 traduções em lib/ui é este texto)
       // ═══════════════════════════════════════════════════════════════════════
       // KINEO-AFFILIATE-DEDUPE-2026-07-30 — o segundo link foi REMOVIDO daqui.
       //

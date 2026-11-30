@@ -682,21 +682,10 @@ export default function Sidebar({
           {/* KINEO-MENU-LATERAL-3110 — fundador 30/10: sem o grupo "More tools"; uma lista só de Make a film até Clips, Spaces sai da
               lateral (a página segue no ar e no topo do site) e Library + Pricing descem para o fim (são de conta/configuração). */}
           {sidebarNavItems(clipsOn).map(item => <NavItem key={item.href} {...item} icon={NAV_ICONS[item.icon]} exact={false} pathname={pathname} onClick={onClose} signedIn={isLoggedIn} />)}
-          {/* KINEO-MENU-ENXUTO-2026-10-09 — o "More" saiu (fundador, "1 sim"): Animate/Audio/Autopilot/Channel Builder fora do menu;
-              Invite & Earn + Affiliate viraram um item só, "Earn 30%" (o programa de afiliados; 30% para quem entra desde 14/10 — KINEO-AFILIADO-30-NOVOS-2026-10-13). */}
-          {isLoggedIn && (
-            <div className="workspace-nav-group">
-              <>
-                {/* PUSH #95 — the affiliate program (40% recurring, 90-day attribution,
-                    working /a/[code] tracking + dashboard) shipped with zero internal
-                    links anywhere in the app. Surfacing it here, next to "Invite & Earn"
-                    since it's the same job-to-be-done (grow the account by bringing in
-                    others). Reuses the "pricing" tag icon — closest existing NAV_ICONS
-                    match for a commission/money concept. */}
-                <NavItem href="/affiliate" icon={NAV_ICONS.pricing} label="Earn 30%" exact={false} pathname={pathname} onClick={onClose} />
-              </>
-            </div>
-          )}
+          {/* KINEO-MENU-ENXUTO-2026-10-09 — o "More" saiu (fundador, "1 sim"): Animate/Audio/Autopilot/Channel Builder fora do menu.
+              KINEO-TIRA-EARN-3011 [dono 30/11, print do menu lateral logado: "esse earn precisa tirar tambem"] — o item "Earn" (o programa de
+              afiliados) saiu da lateral e do MobileNav (par). /affiliate segue no ar, por link direto e pelo menu de conta e pela engrenagem
+              ("Affiliate program": lib/ui/accountMenu.ts e components/SiteSettingsMenu.tsx), porque os afiliados ativos usam o painel. */}
           <style dangerouslySetInnerHTML={{__html: `.workspace-nav-group{margin-top:14px;padding-top:10px;border-top:1px solid var(--border)}.workspace-nav-kicker{padding:4px 12px 6px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}.workspace-nav-group>summary{min-height:44px;padding:10px 12px;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer}.workspace-nav-group>summary:focus-visible{outline:2px solid #2997ff;border-radius:8px}`}} />
 
         </nav>

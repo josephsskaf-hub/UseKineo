@@ -373,7 +373,8 @@ async function problems(over = {}) {
   if (!S('llms').includes('${AFFILIATE_COMMISSION_PCT} commission on every eligible payment')) p.push('llms.txt não deriva a taxa')
 
   const footerLabel = `Affiliate program - ${PCT} recurring`
-  if (!semComentarios(S('footer')).includes(`label: '${footerLabel}'`)) p.push('rodapé não diz ' + footerLabel)
+  // KINEO-TIRA-EARN-3011 — reancorado: o rótulo do rodapé deriva da constante (o texto gerado segue igual à chave das 15 traduções).
+  if (!semComentarios(S('footer')).includes('label: `Affiliate program - ${AFFILIATE_COMMISSION_PCT} recurring`') || !S('footer').includes("import { AFFILIATE_COMMISSION_PCT } from '@/lib/affiliateCommission'")) p.push('rodapé não deriva ' + footerLabel + ' da constante')
   for (const d of DICTS) {
     const s = src(d)
     const line = s.split('\n').find((l) => l.includes(`'${footerLabel}':`))
@@ -383,9 +384,12 @@ async function problems(over = {}) {
   }
   // KINEO-MENU-ENXUTO-2026-10-09 — re-ancorado: o item do menu lateral virou "Earn 40%" (fundador, "1 sim").
   // KINEO-AFILIADO-30-NOVOS-2026-10-13 — agora "Earn 30%" (a taxa de quem entra); o par do celular diz o mesmo.
-  if (!S('sidebar').includes(`label="Earn ${PCT}"`)) p.push('menu lateral diz outra taxa')
-  if (!S('mobileNav').includes(`label: 'Earn ${PCT}'`)) p.push('menu do celular diz outra taxa')
-  if (!S('momentum').includes(`earn ${PCT} on eligible subscription payments`)) p.push('cartão de momentum diz outra taxa')
+  // KINEO-TIRA-EARN-3011 [dono 30/11: "esse earn precisa tirar tambem"] — reancorado: o item de afiliado SAIU da lateral e do celular (par);
+  // o painel segue no menu de conta e na engrenagem ("Affiliate program"), e o cartão de momentum lê a taxa da constante.
+  const lateral = semComentarios(S('sidebar')), celular = semComentarios(S('mobileNav'))
+  if (lateral.includes('label: "Earn') || lateral.includes('label="Earn') || lateral.includes('href: "/affiliate"') || lateral.includes('href="/affiliate"')) p.push('menu lateral ainda tem o item de afiliado')
+  if (celular.includes("href: '/affiliate'") || celular.includes('href: "/affiliate"') || celular.includes("label: 'Earn") || celular.includes('label: "Earn')) p.push('menu do celular ainda tem o item de afiliado')
+  if (!S('momentum').includes('earn ${AFFILIATE_COMMISSION_PCT} on eligible subscription payments') || !S('momentum').includes("import { AFFILIATE_COMMISSION_PCT } from '@/lib/affiliateCommission'")) p.push('cartão de momentum não deriva a taxa da constante')
   const row = pure(S('comparison'), F.comparison).kineoAffiliateComparisonRow()
   if (row.commission !== `${PCT} recurring`) p.push('tabela comparativa: Kineo diz ' + row.commission)
   if (!/stays subscribed/.test(row.recurrence)) p.push('tabela comparativa perdeu a duração (enquanto assinar)')
@@ -428,7 +432,7 @@ const mutants = [
   ['M8 FAQ volta a prometer campo de PayPal', F.partners, 'Before your first payout we e-mail you to confirm the PayPal account to pay — there is nothing to set up in the dashboard.', 'Add your PayPal e-mail in the affiliate dashboard so the payout can go out.'],
   ['M9 painel diz 40% a quem não é afiliado', F.panel, 'earn {AFFILIATE_COMMISSION_PCT} recurring\n            </span>', 'earn 40% recurring\n            </span>'],
   ['M10 /api/affiliate/me devolve a taxa crua', F.me, 'commission_rate: effectiveAffiliateCommissionRate(affiliate.commission_rate, affiliate.created_at),', 'commission_rate: affiliate.commission_rate,'],
-  ['M11 rodapé volta a 40%', F.footer, "label: 'Affiliate program - 30% recurring'", "label: 'Affiliate program - 40% recurring'"],
+  ['M11 rodapé volta a 40% digitado', F.footer, 'label: `Affiliate program - ${AFFILIATE_COMMISSION_PCT} recurring`', "label: 'Affiliate program - 40% recurring'"], // KINEO-TIRA-EARN-3011
   ['M12 dicionário pt com a chave velha', 'lib/ui/interface/pt.ts', "'Affiliate program - 30% recurring': 'Programa de afiliados - 30% recorrente'", "'Affiliate program - 40% recurring': 'Programa de afiliados - 40% recorrente'"],
   ['M13 tabela comparativa volta a 40%', F.comparison, "commission: '30% recurring'", "commission: '40% recurring'"],
   ['M14 kit volta a oferecer 40% ao novo', F.kit, 'Earn **30% on every eligible purchase', 'Earn **40% on every eligible purchase'],
@@ -437,7 +441,7 @@ const mutants = [
   ['M17 ?ref=CODE deixa de levar ao /a/', F.middleware, "dest.pathname = '/a/' + ref", "dest.pathname = '/'"],
   ['M18 rota /a/ sem cookie de prova do clique', F.linkRoute, 'res.cookies.set(CLICK_COOKIE, clickProofId', 'void (CLICK_COOKIE, clickProofId'],
   ['M19 cadastro não grava o referral', F.attribution, "if (!click?.id) return { ok: false, reason: 'invalid_click_proof' }", "if (click?.id) return { ok: false, reason: 'invalid_click_proof' }"],
-  ['M20 menu lateral com outra taxa', F.sidebar, 'label="Earn 30%"', 'label="Earn 40%"'],
+  ['M20 item de afiliado volta à lateral', F.sidebar, '{sidebarNavItems(clipsOn).map(', '{<NavItem href="/affiliate" icon={NAV_ICONS.pricing} label="Earn 40%" exact={false} pathname={pathname} onClick={onClose} />}{sidebarNavItems(clipsOn).map('], // KINEO-TIRA-EARN-3011
   ['M21 admin esconde a taxa paga', F.admin, 'paga {Math.round(effectiveAffiliateCommissionRate(a.commission_rate, a.created_at) * 100)}%', 'paga {Math.round((a.commission_rate ?? 0) * 100)}%'],
   ['M22 webhook perde o import da fonte', F.webhook, "import { effectiveAffiliateCommissionRate } from '@/lib/affiliateCommission'", "import { AFFILIATE_COMMISSION_RATE as effectiveAffiliateCommissionRateX } from '@/lib/affiliateCommission'"],
   // KINEO-AFILIADO-30-NOVOS-2026-10-13 — mutantes da regra nova.
@@ -447,7 +451,8 @@ const mutants = [
   ['M26 corte movido para 01/01 (veterano de 06/10 cai a 30%)', F.commission, "export const AFFILIATE_30_CUTOVER_ISO = '2026-10-14T03:00:00Z'", "export const AFFILIATE_30_CUTOVER_ISO = '2026-01-01T00:00:00Z'"],
   ['M27 piso único de 30% para todo mundo', F.commission, '  return t < Date.parse(AFFILIATE_30_CUTOVER_ISO) ? LEGACY_AFFILIATE_COMMISSION_RATE : AFFILIATE_COMMISSION_RATE', '  return AFFILIATE_COMMISSION_RATE'],
   ['M28 /api/affiliate/me não lê created_at', F.me, ".select('id, code, status, commission_rate, coupon_code, created_at')", ".select('id, code, status, commission_rate, coupon_code')"],
-  ['M29 menu do celular com outra taxa', F.mobileNav, "label: 'Earn 30%'", "label: 'Earn 40%'"],
+  ['M29 item de afiliado volta ao celular', F.mobileNav, "  { href: '/account', label: 'Account', signedIn: true },", "  { href: '/affiliate', label: 'Earn 40%', signedIn: true },\n  { href: '/account', label: 'Account', signedIn: true },"], // KINEO-TIRA-EARN-3011
+  ['M29b cartão de momentum volta a 30% digitado', F.momentum, 'earn ${AFFILIATE_COMMISSION_PCT} on eligible', 'earn 30% on eligible'], // KINEO-TIRA-EARN-3011
   ['M30 kit perde a nota do veterano', F.kit, 'quem entrou antes do corte segue com 40%', 'todos passam a 30%'],
 ]
 for (const [label, file, from, to] of mutants) {
