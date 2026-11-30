@@ -66,10 +66,18 @@ async function all(o = {}) {
     { email: 'creator@example.test', showClip: true, showRecreate: false }, // conta externa; planos free e pagos seguem a mesma regra de navegação
     { email: null, showClip: false, showRecreate: true }, // visitante não ganha a aba Clip
   ]
+  // KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate, por enquanto de todos os lugares"] — reancorado: a
+  // régua das abas por conta segue conferida com o interruptor RELIGADO (o que volta); com ele fechado, toda conta vê Film · Cartoon · Ads · Image.
+  const VIS = 'lib/produtosVisiveis.ts'
+  const TLigado = loader(stubs, { ...o, [VIS]: src(VIS).replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true') })(TOPO.replace(/.tsx$/, ''))
+  if (/CLIP_VISIVEL = false/.test(src(VIS)) && /RECREATE_VISIVEL = false/.test(src(VIS))) for (const { email } of [{ email: 'josephsskaf@gmail.com' }, { email: 'creator@example.test' }, { email: null }]) {
+    const fechado = [...renderToStaticMarkup(React.createElement(T.default, { showClip: true, showRecreate: true, ...nav.publicCreateNavigation(email) })).matchAll(/data-create-tab="([^"]+)"/g)].map(m => m[1])
+    ok(JSON.stringify(fechado) === JSON.stringify(['film', 'cartoon', 'ads', 'image']), `interruptor fechado: abas sem Clip e Recreate (${email ?? 'visitante'})`)
+  }
   const tabsMatch = accounts.every(({ email, showClip, showRecreate }) => {
     const flags = nav.publicCreateNavigation(email)
     const serverFlags = { showClip: clipAccess.clipNaMolduraVisivel(email), showRecreate: recreateAccess.abaRecreateVisivel(email) }
-    const actualHtml = renderToStaticMarkup(React.createElement(T.default, flags))
+    const actualHtml = renderToStaticMarkup(React.createElement(TLigado.default, flags))
     const actualTabs = [...actualHtml.matchAll(/data-create-tab="([^"]+)"/g)].map(m => m[1])
     const expectedTabs = ['film', ...(showClip ? ['clip'] : []), 'cartoon', 'ads', 'image', ...(showRecreate ? ['recreate'] : [])]
     return flags.showClip === showClip && flags.showRecreate === showRecreate &&

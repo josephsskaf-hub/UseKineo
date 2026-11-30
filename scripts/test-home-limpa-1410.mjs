@@ -55,7 +55,7 @@ const PROVENANCE = {
 }
 
 // Menu focado aprovado para desktop e celular. A lista é independente do menu do produto.
-const NAV_ITEMS = [
+const NAV_ITEMS_LIGADO = [
   'video',
   'more:cartoon',
   'more:recreate',
@@ -63,6 +63,10 @@ const NAV_ITEMS = [
   'more:mcp',
   'pricing',
 ]
+// KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate, por enquanto de todos os lugares"] — reancorado: com o
+// interruptor fechado o menu é o mesmo sem o Recreate; a lista inteira acima segue conferida com ele religado (check "(M7r)" abaixo).
+const RECREATE_VISIVEL = /export const RECREATE_VISIVEL = true/.test(rd('lib/produtosVisiveis.ts'))
+const NAV_ITEMS = RECREATE_VISIVEL ? NAV_ITEMS_LIGADO : NAV_ITEMS_LIGADO.filter(item => item !== 'more:recreate')
 
 // Frases dos 3 blocos removidos (como aparecem no render).
 const GONE_TEXT = [
@@ -143,14 +147,14 @@ function fileProblems(list, readFile, listDir, sizeOf) {
 // ─── render real ─────────────────────────────────────────────────────────────
 // O render offline da home (scripts/preview-ux-complete.mjs) troca componentes filhos por stub; por isso a galeria é
 // renderizada de verdade à parte (galleryRenderProblems) e o LUGAR dela na home é provado no fonte (sourceProblems).
-function homeRenderProblems(html, signedIn, editorOpen = true, referral = false) {
+function homeRenderProblems(html, signedIn, editorOpen = true, referral = false, navItems = NAV_ITEMS) {
   const p = []
   for (const t of GONE_TEXT) if (html.includes(t)) p.push(`render ainda mostra "${t}"`)
   const more = html.indexOf('class="home-more-tools"') >= 0 ? html.indexOf('class="home-more-tools"') : html.indexOf('<div id="samples">') // reancorado KINEO-HOME-MOSAICO-2910 — fundador 29/10 "sem separações": a galeria entra na vitrine contínua (components/home/HomeMosaic.tsx), ainda antes da prova
   if (more < 0 || more > html.indexOf('class="home-proof"')) p.push('More tools sumiu ou desceu para depois da prova')
   const nav = html.match(/<nav aria-label="Main">[\s\S]*?<\/nav>/)?.[0] ?? ''
   const mobileStart = nav.indexOf('id="mobile-nav-menu"')
-  const expected = signedIn ? NAV_ITEMS : [...NAV_ITEMS, 'login']
+  const expected = signedIn ? navItems : [...navItems, 'login']
   for (const [surface, markup] of [['desktop', nav.slice(0, mobileStart)], ['celular', nav.slice(mobileStart)]]) {
     const items = [...markup.matchAll(/data-nav-item="([^"]+)"/g)].map(m => m[1])
     if (!signedIn) {
@@ -266,6 +270,13 @@ for (const [surface, start, end] of [['desktop', 0, mobileStart], ['celular', mo
     const problems = homeRenderProblems(H.slice(0, start) + changed + H.slice(end), false)
     checa(`(M7) ${surface}: ${label}`, problems.length === 1 && problems[0].startsWith(`menu do topo mudou (${surface})`))
   }
+}
+{ // KINEO-ESCONDE-CLIP-RECREATE-3011 — religando o Recreate (o que o interruptor faz), o menu volta à ordem aprovada, nos dois menus
+  const GUARDA = '{RECREATE_VISIVEL && <Link href={RECREATE_MENU_HREF}'
+  const trocas = rd('app/KineoLanding.tsx').split(GUARDA).length - 1 // o render lê o arquivo mais de uma vez: conta no fonte
+  const religado = renderHome({ initialUser: null }, source => source.replaceAll(GUARDA, '{true && <Link href={RECREATE_MENU_HREF}'))
+  const problems = homeRenderProblems(religado, false, true, false, NAV_ITEMS_LIGADO)
+  checa(`(M7r) Recreate religado volta ao lugar aprovado no desktop e no celular (${trocas} trocas; ${problems.join('; ') || 'ok'})`, trocas === 2 && problems.length === 0)
 }
 mut('M8 Log in perde o modal', homeRenderProblems(H.split('data-auth-modal="login"').join(''), false))
 for (const [surface, source] of [['desktop', 'nav'], ['celular', 'nav-mobile']]) {

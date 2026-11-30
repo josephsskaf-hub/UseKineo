@@ -36,9 +36,13 @@ const CSS_PINOS = [
 ]
 
 /** Devolve a lista de erros. `trocas` muda a fonte antes de carregar; `ler` muda os bytes lidos de public/; `css` muda o texto lido. */
+// KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate, por enquanto de todos os lugares"] — reancorado: o
+// registro de enquadramento cobre a vitrine que volta quando o dono religar o interruptor; por isso a vitrine é medida com Clip e Recreate
+// religados (com eles fechados, os cartões de clipe e efeito só saem da tela; nenhum quadro muda).
+const LIGA = (s) => s.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true')
 function verifica({ trocas = {}, ler = lerPublico, css = (rel, t) => t, dias = 400 } = {}) {
   const e = []
-  const mods = carrega(trocas)
+  const mods = carrega({ 'lib/produtosVisiveis.ts': LIGA, ...trocas })
   const { ENQUADRAMENTO: REG, JANELAS } = mods.registro
   const midias = midiasDaVitrine(mods, { dias })
   const FORMAS = new Set(Object.keys(JANELAS))

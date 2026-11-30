@@ -57,8 +57,13 @@ const MOSAIC = rd('components/home/HomeMosaic.tsx')
 const ENTRADA_RECREATE = rd('lib/recreate/entry.ts')
 const FLUXO_RECREATE = rd('lib/recreate/flowRelease.ts')
 
+// KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate, por enquanto de todos os lugares"] — reancorado: o
+// contrato cartão de clipe → editor segue travado com o interruptor RELIGADO (o que volta quando o dono quiser); com ele fechado, a grade
+// completa não desenha nenhum cartão de clipe (check logo abaixo).
+const VIS = 'lib/produtosVisiveis.ts'
+const VIS_LIGADO = rd(VIS).replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true')
 function verifyClipLinks(overrides = {}) {
-  const load = loader({}, overrides)
+  const load = loader({}, { [VIS]: VIS_LIGADO, ...overrides })
   const Mosaic = load('components/home/HomeMosaic').default
   const { HOME_NEW_CLIPS } = load('components/home/HomeClipsStrip')
   const { galeriaPromptFromUrl } = load('lib/homeGaleria')
@@ -101,6 +106,14 @@ function verifyClipLinks(overrides = {}) {
   }
 }
 verifyClipLinks()
+if (/CLIP_VISIVEL = false/.test(rd(VIS))) { // KINEO-ESCONDE-CLIP-RECREATE-3011
+  const flat = node => Array.isArray(node) ? node.flatMap(flat) : node?.props ? [node.props, ...flat(node.props.children)] : []
+  const Fechado = loader({}, {})('components/home/HomeMosaic').default
+  for (const signedIn of [false, true]) {
+    const cards = flat(Fechado({ signedIn, full: true }))
+    assert.ok(cards.length > 10 && !cards.some(p => / — clip$/.test(p['aria-label'] ?? '') || /^\/(?:clips|create\/clip|recreate)(?:[/?]|$)/.test(p.href ?? '')), 'interruptor fechado: a grade não tem cartão de clipe nem destino escondido')
+  }
+}
 const clipFile = 'app/(dashboard)/clips/ClipsClient.tsx'
 assert.throws(() => verifyClipLinks({[clipFile]: rd(clipFile).replace('engines.find((e) => e.key === wanted) ?? engines[0]', 'engines[0]')}), /catalog engine reaches editor/)
 

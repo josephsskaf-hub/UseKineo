@@ -44,8 +44,13 @@ Module._extensions['.tsx'] = transpila
 Module._extensions['.css'] = () => {}
 const { renderToStaticMarkup } = require('react-dom/server')
 const React = require('react')
+// KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate, por enquanto de todos os lugares"] — reancorado: o
+// Pitch invader é um molde do Recreate. Tudo abaixo segue provado com o interruptor RELIGADO (o cartão que volta quando o dono quiser); com
+// ele fechado, o cartão não aparece na home nem no /made-with-kineo (prova "O0", logo depois das provas principais).
+const VIS = 'lib/produtosVisiveis.ts'
+const LIGA = (s) => s.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true')
 function carrega(novasTrocas = {}) {
-  trocas = novasTrocas
+  trocas = { [VIS]: LIGA, ...novasTrocas }
   for (const k of Object.keys(require.cache)) if (k.startsWith(ROOT) && !k.includes('node_modules')) delete require.cache[k]
   const r = (rel) => require(path.join(ROOT, rel))
   return { lib: r(LIB), mosaico: r(MOSAICO), entry: r(ENTRY), stats: r('lib/home/cardSocialStats.ts'), cat: r('lib/recreate/catalogoServidor.ts'), access: r('lib/recreate/access.ts'), formats: r('lib/recreate/formats.ts') }
@@ -159,6 +164,13 @@ function checa(novasTrocas = {}, fontes = {}) {
 let falhas = 0
 const casos = checa()
 for (const [n, ok] of casos) { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}`); if (!ok) falhas++ }
+if (/RECREATE_VISIVEL = false/.test(rd(VIS))) { // KINEO-ESCONDE-CLIP-RECREATE-3011
+  const { mosaico } = carrega({ [VIS]: (s) => s })
+  const telas = [false, true].flatMap((signedIn) => [{ signedIn }, { signedIn, full: true, styles: [] }]).map((p) => lf(renderToStaticMarkup(React.createElement(mosaico.default, p))))
+  const ok = telas.every((h) => h.includes('data-clip-novo=') && !h.includes(`data-clip-novo="${ID}"`) && !/href="[^"]*recreate/.test(h))
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} O0 interruptor fechado: o Pitch invader e todo link ao Recreate saem da home e do /made-with-kineo (visitante e logado)`)
+  if (!ok) falhas++
+}
 
 const troca = (a, b) => (s) => { if (!s.includes(a)) throw new Error('âncora do mutante sumiu: ' + a.slice(0, 70)); return s.replace(a, b) }
 const fechada = checa({ [RELEASE]: troca('PUBLIC_CREATE_EDITORS = true', 'PUBLIC_CREATE_EDITORS = false') })

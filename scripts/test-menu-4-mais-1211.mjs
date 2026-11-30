@@ -65,7 +65,15 @@ function cabecalhoAtivo(overrides = {}) {
     '@/components/NavUgcAdsLink': { __esModule: true, default: () => null },
     '@/components/SiteSettingsMenu': { __esModule: true, default: () => null },
   }
-  const Component = loader(stubs, overrides)(HEADER).default
+  // KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22] — reancorado: a regra do aria-current segue travada COM o interruptor ligado (o
+  // cabeçalho que volta quando o dono religar); com ele fechado, nenhuma superfície desenha o Recreate, nem na própria /recreate.
+  const VIS = 'lib/produtosVisiveis.ts'
+  const visSrc = overrides[VIS] ?? read(VIS)
+  if (/RECREATE_VISIVEL = false/.test(visSrc)) {
+    const Fechado = loader(stubs, overrides)(HEADER).default
+    for (const currentPath of ['/recreate', '/made-with-kineo']) ok(!renderToStaticMarkup(React.createElement(Fechado, { currentPath })).includes('more:recreate'), `${currentPath}: interruptor fechado, cabeçalho sem Recreate`)
+  }
+  const Component = loader(stubs, { ...overrides, [VIS]: visSrc.replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true') })(HEADER).default
   for (const [currentPath, id] of [['/made-with-kineo', 'more:made-with-kineo'], ['/pricing', 'pricing'], ['/recreate', 'more:recreate'], ['/ai-kids-cartoon-videos', 'more:cartoon'], ['/for-creators', null]]) {
     const html = renderToStaticMarkup(React.createElement(Component, { currentPath }))
     for (const surface of ['top', 'mobile']) {

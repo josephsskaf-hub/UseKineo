@@ -20,6 +20,17 @@ export const PEDIDO_MUDO_COPY = {
   pt: { title: 'O filme sempre vem com narração', body: 'Você pediu um vídeo sem narração. O filme narrado sempre tem voz. Para uma cena só com imagem, faça como Clipe.', cta: 'Fazer como Clipe sem narração' },
   es: { title: 'La película siempre lleva narración', body: 'Pediste un video sin narración. La película narrada siempre tiene voz. Para una escena solo con imagen, hazla como Clip.', cta: 'Hacerlo como Clip sin narración' },
 } as const
+/** KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate"] — o mesmo aviso sem a frase que manda ao Clip, para
+ *  quando o Clip está escondido (lib/produtosVisiveis.ts): a pessoa segue sabendo que o filme sempre narra. */
+export const PEDIDO_MUDO_SEM_CLIPE = {
+  en: 'You asked for a video without narration. A narrated film always has a voice.',
+  pt: 'Você pediu um vídeo sem narração. O filme narrado sempre tem voz.',
+  es: 'Pediste un video sin narración. La película narrada siempre tiene voz.',
+} as const
+export function pedidoMudoSemClipe(language: string | null | undefined): string {
+  const l = String(language ?? '').slice(0, 2).toLowerCase()
+  return l === 'pt' ? PEDIDO_MUDO_SEM_CLIPE.pt : l === 'es' ? PEDIDO_MUDO_SEM_CLIPE.es : PEDIDO_MUDO_SEM_CLIPE.en
+}
 export function pedidoMudoCopy(language: string | null | undefined) {
   const l = String(language ?? '').slice(0, 2).toLowerCase()
   return l === 'pt' ? PEDIDO_MUDO_COPY.pt : l === 'es' ? PEDIDO_MUDO_COPY.es : PEDIDO_MUDO_COPY.en

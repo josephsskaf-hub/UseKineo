@@ -427,6 +427,7 @@ async function scenario(name, run) { await run(); scenarios++; process.stdout.wr
     './WatchMedia': { __esModule: true, default: MediaStub },
     '@/lib/analytics': { trackEvent: () => { throw Error('Pause must not record a conversion event') } },
     '@/lib/home/watchTelemetry': { watchViewportMetadata: () => ({}) },
+    '@/lib/produtosVisiveis': evaluate(compile(read('lib/produtosVisiveis.ts'), 'produtosVisiveis.ts'), {}, { URLSearchParams }), // KINEO-ESCONDE-CLIP-RECREATE-3011 — o interruptor real (puro); os cartões daqui levam a /project/<id>, visíveis
   }).default
   const renderHome = () => { hookIndex = 0; return Home({ preview: true }) }
   const walk = (node, visit, parents = []) => {

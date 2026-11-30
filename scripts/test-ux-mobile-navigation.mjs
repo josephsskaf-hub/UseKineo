@@ -62,15 +62,25 @@ function nodes(tree) {
   if (!tree || typeof tree !== 'object') return []
   return [tree, ...nodes(tree.props?.children)]
 }
-const loadLegacy = createOfflineLoader({
-  source: (file, source) => {
-    if (file !== 'lib/ui/workspaceNavigation.ts') return source
-    const flag = 'const FOCUSED_PRODUCT_NAV_2511 = true'
-    assert.equal(source.split(flag).length, 2)
-    return source.replace(flag, 'const FOCUSED_PRODUCT_NAV_2511 = false')
-  },
-})
+// KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate, por enquanto de todos os lugares"] — reancorado: o
+// contrato antigo (11 destinos) segue travado COM o interruptor ligado, o celular que volta quando o dono religar; com ele fechado, o mesmo
+// menu sem /clips e /recreate (check "interruptor fechado" abaixo).
+const legacySource = (ligado) => (file, source) => {
+  if (ligado && file === 'lib/produtosVisiveis.ts') {
+    assert.ok(/CLIP_VISIVEL = false/.test(source) && /RECREATE_VISIVEL = false/.test(source))
+    return source.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true')
+  }
+  if (file !== 'lib/ui/workspaceNavigation.ts') return source
+  const flag = 'const FOCUSED_PRODUCT_NAV_2511 = true'
+  assert.equal(source.split(flag).length, 2)
+  return source.replace(flag, 'const FOCUSED_PRODUCT_NAV_2511 = false')
+}
+const loadLegacy = createOfflineLoader({ source: legacySource(true) })
+const ligaInterruptor = (file, source) => file === 'lib/produtosVisiveis.ts' ? source.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true') : source
+const ESCONDIDO = /^\/(?:clips|create\/clip|recreate)(?:[/?]|$)/ // KINEO-ESCONDE-CLIP-RECREATE-3011 — destinos que somem com o interruptor fechado
+const loadLigado = createOfflineLoader({ source: ligaInterruptor }) // o menu focado de hoje, com Clip e Recreate religados
 const MobileNav = loadComponent('components/MobileNav.tsx', loadLegacy)
+const MobileNavFechado = loadComponent('components/MobileNav.tsx', createOfflineLoader({ source: legacySource(false) }))
 const Shell = loadComponent('app/(dashboard)/DashboardShell.tsx')
 let passed = 0
 function check(name, test) { test(); passed++; console.log('OK ' + name) }
@@ -91,6 +101,11 @@ const ENTRY = loadPure('@/lib/create/entry')
 const entrada = (href) => ENTRY.createEntryForLegacyHref(href, true) // logado (o render padrão)
 assert.deepEqual(['/studio', '/ads/new', '/kids-cartoon'].map(entrada), ['/create/film?intent_campaign=studio_simple', '/create/ads', '/create/cartoon'])
 check('all 11 approved destinations, no duplicates', () => assert.deepEqual(links.map((n) => n.props.href).sort(), expected.map(entrada).sort()))
+check('interruptor fechado: o mesmo menu sem /clips e /recreate (KINEO-ESCONDE-CLIP-RECREATE-3011)', () => {
+  pathname = '/studio'; effects = []
+  const hrefs = nodes(MobileNavFechado({ isLoggedIn: true })).filter((n) => n.type === Link).map((n) => n.props.href).sort()
+  assert.deepEqual(hrefs, expected.filter((h) => h !== '/clips' && h !== '/recreate').map(entrada).sort())
+})
 for (const href of expected) {
   check('existing route ' + href, () => assert.ok(
     ['app', 'app/(dashboard)'].some((base) => fs.existsSync(path.join(root, base, href.slice(1), 'page.tsx'))),
@@ -103,7 +118,7 @@ check('five primary slots', () => {
 })
 check('focused menu exposes the five product destinations in the agreed order', () => {
   assert.equal(loadPure('@/lib/ui/workspaceNavigation').FOCUSED_PRODUCT_NAV_2511, true)
-  const FocusedMobileNav = loadComponent('components/MobileNav.tsx')
+  const FocusedMobileNav = loadComponent('components/MobileNav.tsx', loadLigado) // KINEO-ESCONDE-CLIP-RECREATE-3011 — a ordem combinada, com o interruptor ligado
   const rowLinks = nodes(FocusedMobileNav({ isLoggedIn: true }))
   const row = rowLinks.find(node => node.props.className === 'kineo-mobile-row')
   const primary = nodes(React.Children.toArray(row.props.children).slice(0, -1)).filter(node => node.type === Link)
@@ -111,8 +126,17 @@ check('focused menu exposes the five product destinations in the agreed order', 
   assert.deepEqual(primary.map(node => node.props.href), expectedPrimary.map(entrada))
   assert.equal(rowLinks.filter(node => node.type === 'details').length, 1)
   assert(!rowLinks.some(node => node.type === Link && /^\/(?:ads|create\/ads)(?:[/?]|$)/.test(node.props.href)))
-  const sidebar = loadPure('@/lib/ui/workspaceNavigation').sidebarNavItems(true)
+  const sidebar = loadLigado('@/lib/ui/workspaceNavigation').sidebarNavItems(true)
   assert.deepEqual(Array.from(sidebar, item => item.href), expectedPrimary)
+})
+check('interruptor fechado: barra focada e lateral sem Recreate (KINEO-ESCONDE-CLIP-RECREATE-3011)', () => {
+  const rowLinks = nodes(loadComponent('components/MobileNav.tsx')({ isLoggedIn: true }))
+  const row = rowLinks.find(node => node.props.className === 'kineo-mobile-row')
+  const primary = nodes(React.Children.toArray(row.props.children).slice(0, -1)).filter(node => node.type === Link)
+  const semRecreate = ['/studio', '/kids-cartoon', '/library', '/pricing']
+  assert.deepEqual(primary.map(node => node.props.href), semRecreate.map(entrada))
+  assert.deepEqual(Array.from(loadPure('@/lib/ui/workspaceNavigation').sidebarNavItems(true), item => item.href), semRecreate)
+  assert.ok(!rowLinks.some(node => node.type === Link && ESCONDIDO.test(node.props.href)))
 })
 
 const guestFilm = '/create/film?intent_campaign=studio_simple'
@@ -130,7 +154,14 @@ function checkGuestMenu(component, focused) {
 
 check('guest editors in focused and classic menus preserve campaign and account boundaries', () => {
   checkGuestMenu(MobileNav, false)
-  checkGuestMenu(loadComponent('components/MobileNav.tsx'), true)
+  checkGuestMenu(loadComponent('components/MobileNav.tsx', loadLigado), true)
+})
+check('interruptor fechado: menu do visitante sem Clip nem Recreate (KINEO-ESCONDE-CLIP-RECREATE-3011)', () => {
+  for (const component of [MobileNavFechado, loadComponent('components/MobileNav.tsx')]) {
+    const hrefs = nodes(component({ isLoggedIn: false })).filter(node => node.type === Link).map(node => node.props.href)
+    assert.ok(hrefs.includes(guestFilm) && hrefs.includes('/create/cartoon') && hrefs.includes('/pricing'))
+    assert.ok(!hrefs.some(href => ESCONDIDO.test(href)), hrefs.join(' '))
+  }
 })
 
 for (const [current, old] of [[guestFilm, '/studio'], ['/create/cartoon', '/kids-cartoon'], ['/create/ads', '/ads/new'], ['/create/clip', '/clips'], ['/create/image', '/images']]) {
@@ -138,6 +169,7 @@ for (const [current, old] of [[guestFilm, '/studio'], ['/create/cartoon', '/kids
     let injected = false
     const mutate = createOfflineLoader({
       source(file, source) {
+        if (file === 'lib/produtosVisiveis.ts') return ligaInterruptor(file, source) // KINEO-ESCONDE-CLIP-RECREATE-3011 — o mutante mede o menu religado
         if (file === 'lib/ui/workspaceNavigation.ts') return source.replace('const FOCUSED_PRODUCT_NAV_2511 = true', 'const FOCUSED_PRODUCT_NAV_2511 = false')
         if (file !== 'lib/create/entry.ts') return source
         const anchor = 'const target = direct(href, opts, false) ?? href'

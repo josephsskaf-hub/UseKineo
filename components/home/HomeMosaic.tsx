@@ -219,6 +219,7 @@ export function tileVisivel(t: Tile): boolean {
   if (CLIP_VISIVEL && RECREATE_VISIVEL) return true
   if (t.kind === 'clip') return CLIP_VISIVEL
   if (t.kind === 'effect') return (CLIP_VISIVEL || RECREATE_VISIVEL) && linkVisivel(effectCardHref(t.effect, true))
+  if (t.kind === 'motion') return !t.clip || tileVisivel({ kind: 'novo', clip: t.clip, grande: true }) // a fileira do topo vira cartão de clipe novo (doTopo)
   if (t.kind === 'style') return linkVisivel(t.style.href)
   if (t.kind !== 'novo') return true
   const c = t.clip

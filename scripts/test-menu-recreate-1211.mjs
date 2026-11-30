@@ -76,11 +76,18 @@ function checks(o = {}) {
   ok(/^more:[a-z0-9_-]+$/.test(menu.RECREATE_MENU_NAV_ITEM), 'id de medição no contrato more:<id>')
 
   // (2b) App: lateral e "More" do celular.
-  const nav = loader({}, o)('lib/ui/workspaceNavigation')
+  // KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate, por enquanto de todos os lugares"] — reancorado: a ordem
+  // de 12/11 continua travada COM o interruptor ligado (é o que volta quando o dono religar); com ele desligado, a lateral não tem Recreate.
+  const visPath = 'lib/produtosVisiveis.ts'
+  const vis = loader({}, o)('lib/produtosVisiveis')
+  const ligado = { ...o, [visPath]: src(visPath).replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true').replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true') }
+  ok(/RECREATE_VISIVEL = true/.test(ligado[visPath]), 'interruptor ligável no arquivo (o teste consegue religar)')
+  if (!vis.RECREATE_VISIVEL) for (const clipsOn of [true, false]) ok(!loader({}, o)('lib/ui/workspaceNavigation').sidebarNavItems(clipsOn).some(i => i.href === '/recreate'), `interruptor fechado: lateral sem Recreate (clips ${clipsOn})`)
+  const nav = loader({}, ligado)('lib/ui/workspaceNavigation')
   ok(nav.RECREATE_NAV?.href === '/recreate' && nav.RECREATE_NAV.label === 'Recreate', 'app: RECREATE_NAV → /recreate')
   const navPath = 'lib/ui/workspaceNavigation.ts'
   const legacySource = src(navPath).replace('const FOCUSED_PRODUCT_NAV_2511 = true', 'const FOCUSED_PRODUCT_NAV_2511 = false')
-  const legacyNav = loader({}, { ...o, [navPath]: legacySource })('lib/ui/workspaceNavigation')
+  const legacyNav = loader({}, { ...ligado, [navPath]: legacySource })('lib/ui/workspaceNavigation')
   for (const menu of [nav, legacyNav]) {
     for (const clipsOn of [true, false]) {
       const items = menu.sidebarNavItems(clipsOn).map(i => i.href)
@@ -146,7 +153,8 @@ console.log(`ok — ${total} verificações`)
 // Mutantes: cada um tem de ficar vermelho.
 const L = read('app/KineoLanding.tsx')
 const mutants = {
-  'Recreate some do topo do computador': { 'app/KineoLanding.tsx': L.replace(/\n\s*<Link href=\{RECREATE_MENU_HREF\}[^\n]*KINEO-MENU-RECREATE-1211 — topo[^\n]*/, '') },
+  'Recreate some do topo do computador': { 'app/KineoLanding.tsx': L.replace(/\n\s*\{RECREATE_VISIVEL && <Link href=\{RECREATE_MENU_HREF\}[^\n]*KINEO-MENU-RECREATE-1211 — topo[^\n]*/, '') }, // KINEO-ESCONDE-CLIP-RECREATE-3011 — âncora: o link mora dentro do interruptor
+  'interruptor fechado, mas a lateral o ignora': { 'lib/ui/workspaceNavigation.ts': read('lib/ui/workspaceNavigation.ts').replace('...WORKSPACE_NAV.filter(item => SIDEBAR_LAST.has(item.href))].filter(item => linkVisivel(item.href))', '...WORKSPACE_NAV.filter(item => SIDEBAR_LAST.has(item.href))]') }, // KINEO-ESCONDE-CLIP-RECREATE-3011
   'Recreate vai para dentro do More': { 'app/KineoLanding.tsx': L.replace('<Link href={RECREATE_MENU_HREF}', '<PublicNavDropdown item="more:menu" label="More"><Link href={RECREATE_MENU_HREF}') },
   'troca em teste aparece na grade': { 'lib/recreate/catalogPublic.ts': read('lib/recreate/catalogPublic.ts').replace('.filter(f => publicRecreatePath(f.id) !== null)', '') },
   'preço no cartão': { 'app/recreate/RecreateCatalogPublic.tsx': read('app/recreate/RecreateCatalogPublic.tsx').replace('Recreate ↗</span>', 'Recreate ↗ 40 credits</span>') },
