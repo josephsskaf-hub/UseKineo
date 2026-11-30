@@ -1,0 +1,115 @@
+// KINEO-FICHA-SO-ONDE-CITA-3011 [CEO semana 3, 30/11: pacote "Direção do filme", item 1] — guardião.
+// A regra: a ficha de um personagem só fica no plano cujo texto do AUTOR (fala + marcador) o cita; roteiro sem protagonista não ganha ficha; ser que o
+// roteiro diz não humano perde a ficha de gente (comida personificada ganha a ficha da coisa). Casos dos filmes da auditoria 1 do Gemini
+// (scripts/test-support/ficha-so-onde-cita-3011-casos.mjs):
+//  F1 · 02 North Sentinel: os 4 planos perdem "Identity: the sentinelese warrior…" (sem_protagonista); ação, sujeito, feições e proteção do fim ficam.
+//  F2 · 05 homem rico: o plano 1 (cita "A wealthy man") fica byte a byte; os planos 2 (Bugattis) e 3 (relógio) perdem a ficha (nao_citado), e o
+//       detector do Kling 4 (planoMostraOPersonagem) passa a dizer que o homem não está neles — a frase "Keep the face and outfit of @Image1" não entra.
+//  F3 · 03 Kevin la banane: o aposto francês faz o Kevin banana e o "pineapple boss" abacaxi; a ficha de gente sai dos 3 planos e entra a da coisa
+//       com rosto onde ela é citada; o 2º passe (o do plano do Kling 4, acrescentarSer false) não mexe de novo.
+//  F4 · 10 T-rex e Alossauro: "made it the top hunter" com o Alossauro na frase anterior = não humano; a jaqueta sai dos 3 planos, sem ficha nova.
+//  F5 · 08 jovem: "An 18-year-old", "He", "him", "his" citam o único protagonista: nada muda.
+//  F6 · 06 1ª pessoa ("my", "me", "I", "someone"): nada muda.
+//  F7 · cego por língua (espanhol, papel em inglês, origem autor): nada muda, e o relato diz "cegos".
+//  F8 · interruptor: 'internal' só a casa; 'off' nunca; e a rota chama o passe nos dois pontos (cenas antes do still; planos do Kling 4) atrás dele.
+//  F9 · entrada vazia ou de tamanhos diferentes: devolve os planos byte a byte.
+// Mutantes (cada um precisa derrubar ao menos uma checagem): sem a regra do sem-protagonista, sem o pronome, sem a pessoa sem nome, sem a 1ª pessoa,
+// sem o aposto, sem o "it", sem o cego, ficha sempre fica, ficha nunca fica, sem a ficha da coisa, sem o acrescentarSer, rota sem o passe.
+import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import * as C from './test-support/ficha-so-onde-cita-3011-casos.mjs'
+
+const MOD = 'lib/cinematic/fichaSoOndeCita3011.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
+const carrega = (troca) => {
+  const load = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (troca && rel === MOD ? troca(text) : text) })
+  return { L: load('@/' + MOD), K: load('@/lib/kling4Trial.ts') }
+}
+const FICHA_RE = /Identity: |The same main character appears in this scene, consistent design: |The only person in this shot is the same main character/u
+function checagens({ L, K }, rota) {
+  const f = []
+  const ok = (cond, msg) => { if (!cond) f.push(msg) }
+  // F1
+  { const r = L.fichaSoOndeCita(C.SENTINELA)
+    ok(r.planos.every((p) => !FICHA_RE.test(p)), 'F1 a ficha do guerreiro ficou em algum plano')
+    ok(r.relato.sem_ficha.length === 4 && r.relato.sem_ficha.every((x) => x.motivo === 'sem_protagonista'), 'F1 relato: 4 planos sem_protagonista')
+    ok(r.planos[0].includes('Main subject of this shot: aerial shot of isolated island, shown in motion.') && r.planos[0].includes('Everyone shown has the natural features of Sentinelese people.') && r.planos[0].endsWith('Mouth closed, no speaking.'), 'F1 a ação, as feições ou a proteção do fim saíram')
+    ok(r.planos[2].includes('Close-up of a Sentinelese warrior holding a traditional'), 'F1 a ação do plano 3 saiu') }
+  // F2
+  { const r = L.fichaSoOndeCita(C.RICO_OMNI)
+    ok(r.planos[0] === C.RICO_OMNI.planos[0], 'F2 o plano 1 (cita o homem) mudou')
+    ok(!FICHA_RE.test(r.planos[1]) && !FICHA_RE.test(r.planos[2]), 'F2 a ficha ficou nos Bugattis ou no relógio')
+    ok(r.relato.sem_ficha.map((x) => `${x.plano}:${x.motivo}`).join(',') === '2:nao_citado,3:nao_citado', `F2 relato ${JSON.stringify(r.relato.sem_ficha)}`)
+    ok(r.planos[1].includes('Aerial view of a striking lineup of Bugatti supercars'), 'F2 a ação dos Bugattis saiu')
+    const nomes = ['the wealthy man'], q = { descricao: 'wealthy man', metade: false, protagonista: true }
+    ok(K.planoMostraOPersonagem(C.RICO_OMNI.planos[1], nomes, q) === true, 'F2 a base deveria pôr o homem nos Bugattis (a ficha estava lá)')
+    ok(K.planoMostraOPersonagem(r.planos[1], nomes, q) === false && K.planoMostraOPersonagem(r.planos[2], nomes, q) === false, 'F2 o Kling 4 ainda põe o homem nos Bugattis/relógio')
+    ok(K.planoMostraOPersonagem(r.planos[0], nomes, q) === true, 'F2 o Kling 4 tirou o homem do plano 1') }
+  // F3
+  { const r = L.fichaSoOndeCita(C.BANANA)
+    ok(r.planos.every((p) => !/a man in his (?:thirties|fifties)|leather jacket|navy suit/u.test(p)), 'F3 a ficha de gente do Kevin ou do chefe ficou')
+    ok(r.planos.every((p) => /Kevin, an anthropomorphic banana character/u.test(p)), 'F3 o Kevin não virou a banana com rosto em todo plano')
+    ok(/the pineapple boss, an anthropomorphic pineapple character/u.test(r.planos[2]) && !/pineapple character/u.test(r.planos[0]), 'F3 o chefe abacaxi: só no plano 3')
+    ok(JSON.stringify(r.relato.nao_humanos) === JSON.stringify([{ nome: 'Kevin', especie: 'banana' }, { nome: 'the pineapple boss', especie: 'pineapple' }]), `F3 nao_humanos ${JSON.stringify(r.relato.nao_humanos)}`)
+    const de_novo = L.fichaSoOndeCita({ ...C.BANANA, planos: r.planos, acrescentarSer: false })
+    ok(!de_novo.relato.mudou && de_novo.planos.every((p, i) => p === r.planos[i]), 'F3 o 2º passe mexeu na ficha da banana')
+    const sem_cena = L.fichaSoOndeCita({ ...C.BANANA, acrescentarSer: false })
+    ok(sem_cena.planos.every((p) => !/anthropomorphic/u.test(p) && !/leather jacket/u.test(p)), 'F3 com acrescentarSer false não pode acrescentar a ficha da coisa') }
+  // F4
+  { const r = L.fichaSoOndeCita(C.DINO)
+    ok(r.planos.every((p) => !/green jacket|khaki trousers|a man in his forties/u.test(p)), 'F4 a jaqueta/calça ficou no dinossauro')
+    ok(r.relato.nao_humanos.length === 1 && r.relato.nao_humanos[0].especie === 'allosaurus', `F4 espécie ${JSON.stringify(r.relato.nao_humanos)}`)
+    ok(r.relato.ser_personificado.length === 0 && r.planos.every((p) => !/anthropomorphic/u.test(p)), 'F4 bicho não ganha ficha de comida')
+    ok(r.planos[2] === 'Photoreal film. An Allosaurus stalking through a Jurassic forest.', `F4 plano 3: ${r.planos[2]}`) }
+  // F5 · F6 · F7
+  for (const [c, tag] of [[C.JOVEM_8, 'F5'], [C.SOSIA, 'F6'], [C.CEGO, 'F7']]) {
+    const r = L.fichaSoOndeCita(c)
+    ok(!r.relato.mudou && r.planos.every((p, i) => p === c.planos[i]), `${tag} mudou: ${JSON.stringify(r.relato.sem_ficha)}`)
+  }
+  ok(JSON.stringify(L.fichaSoOndeCita(C.CEGO).relato.cegos) === '["the man"]', 'F7 o relato não diz cego')
+  // F8
+  ok(L.fichaSoOndeCitaLigada('internal', true) === true && L.fichaSoOndeCitaLigada('internal', false) === false && L.fichaSoOndeCitaLigada('off', true) === false && L.fichaSoOndeCitaLigada('all', false) === true, 'F8 interruptor')
+  ok(L.FICHA_SO_ONDE_CITA_3011 === 'internal', 'F8 o commit não está em internal')
+  ok(/const fichaSoOndeCita3011 = fichaSoOndeCitaLigada\(FICHA_SO_ONDE_CITA_3011, isDryRunAccount\(user\.email\)\)/u.test(rota), 'F8 a rota não liga pelo interruptor + conta exata')
+  ok(/if \(fichaSoOndeCita3011\) \{ try \{ const r3011 = fichaSoOndeCita\(\{ planos: classicScenePrompts,/u.test(rota), 'F8 a rota não passa nas cenas')
+  ok(/if \(fichaSoOndeCita3011\) \{ try \{ const t3011 = textosDoAutor3011\(q \? q\.grupos\.flat\(\) : null\);[^\n]*acrescentarSer: false/u.test(rota), 'F8 a rota não passa nos planos do Kling 4')
+  { const iCena = rota.indexOf('const r3011 = fichaSoOndeCita({ planos: classicScenePrompts'), iDry = rota.indexOf('if (body.dry_run === true && isDryRunAccount(user.email)) {\n      const classicReport'), iDry2 = rota.indexOf('if (body.dry_run === true && isDryRunAccount(user.email)) {\r\n      const classicReport')
+    const d = iDry >= 0 ? iDry : iDry2
+    ok(iCena > 0 && d > iCena, 'F8 o passe das cenas precisa vir antes do dry-run e do still') }
+  // F9
+  { const r = L.fichaSoOndeCita({ ...C.RICO_OMNI, textos: C.RICO_OMNI.textos.slice(1) }); ok(!r.relato.mudou && r.planos.every((p, i) => p === C.RICO_OMNI.planos[i]), 'F9 tamanhos diferentes mexeram')
+    const v = L.fichaSoOndeCita({ ...C.RICO_OMNI, elenco: [] }); ok(!v.relato.mudou, 'F9 elenco vazio mexeu') }
+  return f
+}
+
+const rota = fs.readFileSync(ROTA, 'utf8')
+const base = checagens(carrega(null), rota)
+if (base.length) { console.error('FAIL\n' + base.join('\n')); process.exit(1) }
+console.log('ok · F1-F9 passam na ponta')
+
+const MUTANTES = [
+  ['sem a regra do sem-protagonista', (s) => s.replace("const semProtagonista = a.elenco.every(", 'const semProtagonista = false && a.elenco.every(')],
+  ['sem o pronome da 3ª pessoa', (s) => s.replace('|| (eProtagonista && unicoHumano && citaPorPronome(t, TERCEIRA_RE))', '')],
+  ['sem a pessoa sem nome', (s) => s.replace('|| (eProtagonista && unicoHumano && PESSOA_SEM_NOME_RE.test(t))', '')],
+  ['sem a 1ª pessoa', (s) => s.replace('|| (eProtagonista && primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE))', '')],
+  ['sem o aposto', (s) => s.replace('for (const m of texto.matchAll(ap)) { const e = especieDaPalavra(m[1]); if (e) return e }', '')],
+  ['sem o "it"', (s) => s.replace("if (!/(?<![\\p{L}])(?:it|its|itself)(?![\\p{L}])/iu.test(fs[i])", 'if (true')],
+  ['sem o cego', (s) => s.replace("(relato.cegos.includes(p.nome) || (citados.get(p.nome)?.[k] ?? false))", '(citados.get(p.nome)?.[k] ?? false)')],
+  ['ficha sempre fica', (s) => s.replace('if (todos.some(fica)) return plano', 'if (true) return plano')],
+  ['ficha nunca fica', (s) => s.replace('if (todos.some(fica)) return plano', 'if (false) return plano')],
+  ['sem a ficha da coisa', (s) => s.replace('novo = `${novo.replace(/\\s+$/u, \'\')} The same main character appears in this scene, consistent design: ${ficha}.`', 'void ficha')],
+  ['sem o acrescentarSer', (s) => s.replace('if (a.acrescentarSer === false || !e', 'if (!e')],
+  ['sem a ficha que já é da coisa', (s) => s.replace('(!naoHumano.has(p.nome) || jaEDaCoisa(p))', '!naoHumano.has(p.nome)')],
+  ['interruptor sempre ligado', (s) => s.replace("modo === 'all' || (modo === 'internal' && contaDoEnsaio)", 'true')],
+]
+let vivos = 0
+for (const [nome, troca] of MUTANTES) {
+  const src = fs.readFileSync(MOD, 'utf8')
+  if (troca(src) === src) { console.error(`MUTANTE NÃO APLICOU: ${nome}`); vivos++; continue }
+  const falhas = checagens(carrega(troca), rota)
+  if (!falhas.length) { console.error(`MUTANTE VIVO: ${nome}`); vivos++ } else console.log(`morto · ${nome} (${falhas[0]})`)
+}
+{ const semPasso = rota.replace('if (fichaSoOndeCita3011) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts,', 'if (false) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts,')
+  if (!checagens(carrega(null), semPasso).length) { console.error('MUTANTE VIVO: rota sem o passe das cenas'); vivos++ } else console.log('morto · rota sem o passe das cenas') }
+if (vivos) { console.error(`FAIL · ${vivos} mutante(s) vivo(s)`); process.exit(1) }
+console.log(`PASS · ${MUTANTES.length + 1} mutantes mortos`)
+process.exit(0)

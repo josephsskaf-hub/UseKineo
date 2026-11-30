@@ -73,6 +73,7 @@ import { sistemaPorSecao, notaDoEspaco, secoesQueNaoCabem } from '@/lib/kling4Pl
 import { promptMostraOSujeito, comSujeitoNaCena, sujeitoDoFilme, sujeitoExigidoNoUltimo } from '@/lib/cinematic/sujeitoObrigatorio' // [ensaio A2 19/11] o sujeito do pedido no último plano do A2 · [2º ensaio] só o sujeito do FILME (1ª ou última fala o cita)
 import { FICHA_REPROVADA_NO_HOJE_2011, fichaReprovada } from '@/lib/cinematic/fichaReprovada1911' // KINEO-FICHA-REPROVADA-NO-HOJE-2011
 import { fichaReprovadaLigada, FICHA_REPROVADA_1911, fichaQueVaiAoMotor, FICHA_REPROVADA_EVENTO, referenciaSemFicha, limiteDaImagem } from '@/lib/cinematic/fichaReprovada1911' // KINEO-FICHA-REPROVADA-1911 — ficha reprovada pelo juiz não vai ao motor
+import { fichaSoOndeCita, fichaSoOndeCitaLigada, FICHA_SO_ONDE_CITA_3011, type RelatoFichaSoOndeCita } from '@/lib/cinematic/fichaSoOndeCita3011' // KINEO-FICHA-SO-ONDE-CITA-3011
 import { KLING4_PLANO_POR_SECAO, KLING4_PLANO_POR_SECAO_VERSAO, planoPorSecaoLigado, planosPorSecao } from '@/lib/kling4QuatroPlanos' // KINEO-K4-PLANO-POR-SECAO-1111
 import { comSujeitoNasMetades } from '@/lib/kling4QuatroPlanos' // KINEO-SUJEITO-APARENCIA-1311 (b)
 import { KLING4_PLANO_VARIADO, KLING4_PLANO_VARIADO_VERSAO, planoVariadoLigado, planosComEscalaVariada } from '@/lib/kling4PlanoVariado' // KINEO-K4-PLANO-VARIADO-1111
@@ -7756,6 +7757,12 @@ async function manipularPost(req: NextRequest) {
         if (vFicha) void writeServerEvent({ name: FICHA_ANTES_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { ...fichaAntes.relato, dry_run: body.dry_run === true } }).catch(() => false) // KINEO-FICHA-ANTES-DO-RENDER-1311
       } catch (e) { console.warn('[cinematic] KINEO-FICHA-ANTES-DO-RENDER falhou, prompts seguem como estavam:', e instanceof Error ? e.message : String(e)) } // KINEO-FICHA-ANTES-DO-RENDER-1311
     } // KINEO-FICHA-ANTES-DO-RENDER-1311
+    // KINEO-FICHA-SO-ONDE-CITA-3011 [CEO 30/11, Direção do filme item 1] — passe FINAL antes do dry-run e do still: a ficha de um personagem só fica na cena cujo texto do
+    // autor (fala + marcador) o cita; roteiro sem protagonista e ser não humano tipado como gente perdem a ficha de gente. Só a casa exata; 'off' e cliente = byte a byte.
+    const fichaSoOndeCita3011 = fichaSoOndeCitaLigada(FICHA_SO_ONDE_CITA_3011, isDryRunAccount(user.email)) && !qualidadeHerdada && elencoDoAjuste.length > 0 // KINEO-FICHA-SO-ONDE-CITA-3011
+    const textosDoAutor3011 = (idx: ReadonlyArray<number> | null) => (idx ?? scenes.map((_, i) => i)).map((i) => idx ? { fala: parsedScript.segments[i]?.voiceover ?? '', marcador: parsedScript.segments[i]?.pexelsQuery ?? '' } : { fala: scenes[i]?.voiceover ?? '', marcador: verbatim && parsedScript.hasMarkers ? scenes[i]?.stockSearchQuery ?? '' : '' }) // KINEO-FICHA-SO-ONDE-CITA-3011
+    const relato3011: { cenas: RelatoFichaSoOndeCita | null; planos: RelatoFichaSoOndeCita | null } = { cenas: null, planos: null } // KINEO-FICHA-SO-ONDE-CITA-3011
+    if (fichaSoOndeCita3011) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts, textos: textosDoAutor3011(null), elenco: elencoDoAjuste, roteiro: prompt }); if (r3011.relato.mudou) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = r3011.planos[i]; relato3011.cenas = r3011.relato; if (r3011.relato.mudou) console.log(`[personagem] gen=${generationId} KINEO-FICHA-SO-ONDE-CITA-3011 cenas sem ficha=${r3011.relato.sem_ficha.map((x) => `${x.plano}:${x.motivo}`).join(',')}`) } catch (e) { console.warn('[cinematic] KINEO-FICHA-SO-ONDE-CITA-3011 falhou, prompts seguem como estavam:', e instanceof Error ? e.message : String(e)) } } // KINEO-FICHA-SO-ONDE-CITA-3011
     // [revisor 19/11, 2ª volta do A2] a montagem do envio do Kling 4 grátis é definida AQUI, antes do dry_run, com o mesmo texto de sempre: o eco do
     // ensaio (a2_ensaio) monta pelo MESMO kling4PorSecao do envio. Só definições (nada roda aqui); o envio continua chamando depois da reserva.
     const papelVisual2411 = kling4TrialCandidate && elencoEFigurinoLigado(LEITOR_DO_ELENCO_2411, user.email)
@@ -7780,6 +7787,7 @@ async function manipularPost(req: NextRequest) {
       if (q && typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511) q.prompts.splice(0, q.prompts.length, ...comLugarNasMetades2511(q.prompts, q.grupos, parsedScript.segments)) // KINEO-PLANO-SEM-LUGAR-2511 (B) — a metade do molde sem "Setting:" fica no lugar do plano vizinho (só a casa)
       if (q && sujeitoAparenciaLigada() && kling4Sujeito.r?.relato.planos_com_sujeito?.length) q.prompts.splice(0, q.prompts.length, ...comSujeitoNasMetades(q.prompts, q.grupos, kling4Sujeito.r.relato.sujeito)) // KINEO-SUJEITO-APARENCIA-1311 (b) — o sujeito completo que foi a todo plano vai também a cada metade de cena
       const r = q ? { prompts: q.prompts, approvedStills: q.stills, timing: { voiceovers: q.falas, wordsPerSecond: a.timing.wordsPerSecond, pelaVoz: a.timing.pelaVoz ?? null }, planos: q.grupos } : { ...a, planos: null } // KINEO-K4-PLANO-POR-SECAO-1111
+      if (fichaSoOndeCita3011) { try { const t3011 = textosDoAutor3011(q ? q.grupos.flat() : null); if (t3011.length === r.prompts.length) { const r3011 = fichaSoOndeCita({ planos: r.prompts, textos: t3011, elenco: elencoDoAjuste, roteiro: prompt, acrescentarSer: false }); if (r3011.relato.mudou) r.prompts = r3011.planos; relato3011.planos = r3011.relato } } catch (e) { console.warn('[cinematic] KINEO-FICHA-SO-ONDE-CITA-3011 (planos) falhou:', e instanceof Error ? e.message : String(e)) } } // KINEO-FICHA-SO-ONDE-CITA-3011 — a metade de cena fundida não herda a ficha que a sua seção não cita (Kling 4 e Gemini Omni, que sai deste mesmo pedido)
       if (a.timing.fixedCharacter && verbatim && parsedScript.segments.length > scenes.length && !q) {
         // An unmapped script section must never be advertised as a reference shot.
         r.timing = { ...r.timing, fixedCharacter: undefined }
@@ -7987,6 +7995,7 @@ async function manipularPost(req: NextRequest) {
       const refunded = await releaseBirthClaim('dry_run_no_charge')
       return NextResponse.json({
         dry_run: true,
+        ...(relato3011.cenas ? { ficha_so_onde_cita_3011: relato3011.cenas } : {}), // KINEO-FICHA-SO-ONDE-CITA-3011 — quais cenas perderam a ficha e por quê (só a casa)
         ...(fala2611 ? { fala_2511: fala2611 } : {}), // KINEO-FALA-NO-ENSAIO-2611 — veredito PRÓPRIO do falado (o `verdict` abaixo continua sendo a régua do narrado)
         ...(a2Ensaio1911 ? { a2_ensaio: a2Ensaio1911 } : {}),
         // KINEO-CAMERA-POR-SECAO-2511 [CEO 25/11] o carimbo do ensaio: a chave da câmera, se a política do pedido foi marcada e quantas chamadas por seção ao descritor
