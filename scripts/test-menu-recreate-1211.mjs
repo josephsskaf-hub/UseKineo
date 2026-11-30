@@ -51,7 +51,7 @@ function checks(o = {}) {
 
   // (1) Topo da home no computador: Recreate logo depois de Cartoons e antes do More.
   const landing = src('app/KineoLanding.tsx')
-  const deskStart = landing.indexOf("<Link href={createEntryHref('film',")
+  const deskStart = landing.indexOf('<div className="nav-links" data-nav-surface="top" data-nav-area="public">')
   const deskEnd = landing.indexOf('<div className="nav-right">', deskStart)
   ok(deskStart > 0 && deskEnd > deskStart, 'achou o topo do computador')
   const desk = landing.slice(deskStart, deskEnd)
