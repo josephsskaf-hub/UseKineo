@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 // KINEO-FALA-DOS-PERSONAGENS-2511 — guardião do modo "personagens falam" (sem rede, sem banco, sem fal, sem render). Executa:
 //   A. o módulo puro (lib/cinematic/falaDosPersonagens2511.ts): a chave ('internal' = casa exata), o pedido do corpo, a leitura "Nome: fala", a voz pela ficha,
 //      o pedido FALADO ao Gemini (o cabeçalho da receita de nota 10, a cauda "Mouth closed" trocada pela fala, quem está calado de boca fechada) e a conferência;
@@ -89,6 +90,13 @@ async function suite(change) {
     assert.ok(semTempo(linhas[k + 1]).startsWith(corpo + ' '), `A plano ${k + 1}: o texto de hoje, byte a byte, até a cauda`)
   }
   assert.ok(linhas[1].endsWith(' Elias Ward says: "The storm is coming tonight."') && linhas[2].endsWith(' Mara Quinn says: "I hear a boat calling."'), 'A a fala de quem fala, entre aspas, no fim do plano')
+  { // KINEO-FALA-SEM-ASPAS-3011 [CEO 30/11, guia do Google G5]: com a opção, a mesma fala sem aspas (aspas viram legenda queimada); sem ela, o de hoje
+    const sem = f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES, { semAspas: true })
+    assert.ok('entrada' in sem && sem.entrada.prompt === p.replace(/says: "([^"]*)"/g, 'says: $1') && !/says: "/.test(sem.entrada.prompt), 'KINEO-FALA-SEM-ASPAS-3011: a fala sem aspas, o resto igual')
+    assert.ok(JSON.stringify(f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES, { semAspas: false })) === JSON.stringify(fal), 'KINEO-FALA-SEM-ASPAS-3011: sem a opção, byte a byte')
+    const rota3011 = fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')
+    assert.ok(/geminiFaladoDoKling4\(wire\.input, [^\n]*, \{ semAspas: typeof falaSemAspas3011 !== 'undefined' && falaSemAspas3011 \}\)/u.test(rota3011) && /const falaSemAspas3011 = falaSemAspasLigada\(FALA_SEM_ASPAS_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011/u.test(rota3011), 'KINEO-FALA-SEM-ASPAS-3011: a rota liga pelo interruptor + conta + pedido explícito')
+    assert.ok(f.FALA_SEM_ASPAS_3011 === 'internal' && !f.falaSemAspasLigada('internal', false), 'KINEO-FALA-SEM-ASPAS-3011: interruptor') }
   igual(linhas.slice(1).map((l) => l.match(/^(\d+-\d+) s/)[1]), ['0-4', '4-8', '8-12', '12-15'], 'T4 o tempo dos planos no pedido falado vem das palavras (5, 5, 5, 4)')
   { const longo = f.lerFalas2511(['Elias: ' + Array.from({ length: 30 }, (_, i) => 'w' + i).join(' ') + '.', '', '', ''], NOMES, 4)
     igual(f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], longo.falas, VOZES), { motivo: 'fala_longa' }, 'T4 30 palavras num plano só (9 s, teto 27) = narrado') }

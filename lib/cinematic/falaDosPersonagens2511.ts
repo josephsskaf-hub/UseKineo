@@ -182,8 +182,13 @@ export type EntradaFaladaDoGemini = { prompt: string; image_urls: string[]; dura
 /** O pedido FALADO ao Gemini a partir da entrada do Kling 4 reference já montada (a mesma que geminiDoKling4 lê): o cabeçalho com o diálogo sincronizado e as
  *  vozes, e em cada plano a cauda "Mouth closed" trocada pela fala de quem fala ("X says: …") e por "Y listens with the mouth closed." para quem está no
  *  plano sem falar. Fora do formato = o motivo (o filme sai narrado, pelo pedido de hoje). */
+// KINEO-FALA-SEM-ASPAS-3011 [CEO semana 3, 30/11: guia oficial por motor] — o guia do Google (Veo/Omni, docs/semana-3/GUIA-PROMPT-POR-MOTOR-3011.md §3.7, [G5]):
+// para a fala não virar legenda queimada na tela, dois-pontos depois de quem fala e SEM aspas. Com a opção: 'X says: texto'. Sem ela: o de hoje, byte a byte.
+export type ModoFalaSemAspas3011 = 'off' | 'internal' | 'all'
+export const FALA_SEM_ASPAS_3011: ModoFalaSemAspas3011 = 'internal' // CEO 30/11: só a conta exata, com o pedido explícito (direcao_3011)
+export const falaSemAspasLigada = (modo: ModoFalaSemAspas3011, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray<string | null | undefined>, falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>,
-  vozes: ReadonlyArray<string>): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
+  vozes: ReadonlyArray<string>, opcoes: { semAspas?: boolean } = {}): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
   const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : null
   if (!i || i.duration !== 15 || i.resolution !== '720p' || i.aspect_ratio !== '9:16') return { motivo: 'sem_gemini' }
   const fotos = i.image_urls, tiros = i.multi_prompt
@@ -209,7 +214,7 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
     if ([...refs].some((r) => r >= fotos.length) || /<IMAGE_REF_\d+>/.test(p)) return { motivo: 'sem_gemini' }
     const doPlano = falas[k] ?? []
     if (doPlano.some((l) => l.ref >= fotos.length || !refs.has(l.ref))) return { motivo: 'falante_fora_do_plano' }
-    const ditas = doPlano.map((l) => `${quem[l.ref]} says: "${l.texto}"`)
+    const ditas = doPlano.map((l) => opcoes.semAspas === true ? `${quem[l.ref]} says: ${l.texto.replace(/["“”«»]/gu, '').trim()}` : `${quem[l.ref]} says: "${l.texto}"`) // KINEO-FALA-SEM-ASPAS-3011
     const caladas = [...refs].sort().filter((r) => !doPlano.some((l) => l.ref === r)).map((r) => `${quem[r]} listens with the mouth closed.`)
     const corpo = p.slice(0, -CAUDA_DA_BOCA_2511.length).replace(REF_RE, (_m, n) => `<IMAGE_REF_${Number(n) - 1}>`)
     linhas.push(`${t}-${t + d} s (shot ${k + 1}, hard cut): ${[corpo, ...ditas, ...caladas].join(' ')}`)
