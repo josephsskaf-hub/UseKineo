@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import vm from 'node:vm'
 import { renderPage } from './preview-ux-complete.mjs'
 
 const require = createRequire(import.meta.url)
+const ts = require('typescript')
 const { aba, React } = require('../docs/studio-na-moldura-1011/runtime.cjs')
 const base = '465c7521a65428aeaa21386e09239173dfac2d30'
 const ref = 'https://chatgpt.com/'
@@ -151,3 +153,82 @@ recovery.tab.type(field, '', 'clear')
 assert.equal(recovery.tab.one(field, 'cleared').props.value, '')
 console.log('PASS: before empty; four home clicks, exact text, free/regional behavior, explicit example, clear/back, signup return and owner separation.')
 
+
+const loginPath = 'app/(auth)/login/page.tsx'
+function loginHandler(source, context) {
+  const ast = ts.createSourceFile(loginPath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  let declaration
+  function visit(node) {
+    if (ts.isFunctionDeclaration(node) && node.name?.text === 'handleLogin') declaration = node
+    ts.forEachChild(node, visit)
+  }
+  visit(ast)
+  assert.ok(declaration, 'real password form handler')
+  const js = ts.transpileModule('(' + declaration.getText(ast) + ')', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
+  return vm.runInNewContext(js, context)
+}
+const passwordJourney = config(journey.next, true, true, journey.saved)
+assert.equal(passwordJourney.mount(), idea)
+passwordJourney.tab.click(generate, 'Generate before using an existing account')
+const signUpUrl = new URL(passwordJourney.tab.log.pushes.at(-1), 'https://local.invalid')
+const loginUrl = new URL('/login',signUpUrl)
+loginUrl.searchParams.set('redirect',signUpUrl.searchParams.get('redirect'))
+const target = loginUrl.searchParams.get('redirect')
+const passwordId = homeFilmDraftFromPath(target)
+const passwordKey = 'kineo:guest-film:' + passwordId
+const pendingPassword = shelf.get(passwordKey)
+const originatingTab = global.sessionStorage
+const passwordReader = passwordJourney.tab.m('lib/create/publicEditor')
+const currentLogin = readFileSync(loginPath,'utf8')
+const oldLogin = execFileSync('git',['show','9b37c4c771cf17d14ed0ad1829fab244cec37d6f:'+loginPath],{encoding:'utf8'})
+async function passwordLogin(source, reply, storage, destination = target) {
+  global.sessionStorage = storage
+  const result = { calls: 0, tracked: [] }
+  const handleLogin = loginHandler(source, {
+    Error,
+    getRedirect: () => destination, setLoading: value => result.loading=value, setError: value => result.error=value,
+    trackCheckoutAuthStep: name => result.tracked.push(name), trackSignupSource: () => result.tracked.push('first_touch'),
+    destinoDaIdeia: passwordJourney.tab.m('lib/growth/ideiaPousaNoStudio').destinoDaIdeia,
+    bindHomeFilmPasswordLogin: passwordReader.bindHomeFilmPasswordLogin,
+    email:'fixture@example.invalid',password:'synthetic-only',
+    supabase:{auth:{signInWithPassword:async()=>{result.calls++;return reply()}}},
+    window:{location:{assign: href => result.arrival=href}},
+  })
+  await handleLogin({preventDefault(){}})
+  assert.equal(result.calls,1)
+  return result
+}
+const signIn = id => () => ({ error:null, data:{ session:{ user:{id} } } })
+const beforeLogin = await passwordLogin(oldLogin,signIn('account-a'),originatingTab)
+assert.equal(homeFilmDraftFromPath(beforeLogin.arrival),passwordId)
+assert.equal(passwordReader.restoreFilm(passwordId,true,'account-a'),null,'before: real successful handler leaves draft unbound')
+config(target,false,true)
+const foreign = await passwordLogin(currentLogin,signIn('account-b'),global.sessionStorage)
+assert.equal(homeFilmDraftFromPath(foreign.arrival),passwordId)
+assert.equal(passwordReader.restoreFilm(passwordId,true,'account-b'),null)
+assert.equal(shelf.get(passwordKey),pendingPassword)
+for (const [reply,error] of [
+  [()=>({error:new Error('Invalid login credentials'),data:{session:null}}),'Invalid email or password.'],
+  [()=>{throw new Error('Offline fixture')},'Offline fixture'],
+]) {
+  const failed = await passwordLogin(currentLogin,reply,originatingTab)
+  assert.equal(failed.error,error)
+  assert.equal(failed.loading,false)
+  assert.equal(failed.arrival,undefined)
+  assert.deepEqual(failed.tracked,['method_selected'])
+  assert.equal(shelf.get(passwordKey),pendingPassword)
+}
+const existing = await passwordLogin(currentLogin,signIn('account-a'),originatingTab)
+assert.equal(homeFilmDraftFromPath(existing.arrival),passwordId)
+assert.equal(new URL(existing.arrival,'https://local.invalid').searchParams.get('intent_campaign'),'nav_door')
+assert.deepEqual(existing.tracked,['method_selected','first_touch','completed'])
+await passwordLogin(currentLogin,signIn('account-b'),originatingTab)
+assert.equal(passwordReader.restoreFilm(passwordId,true,'account-b'),null)
+assert.equal(passwordReader.restoreFilm(passwordId,true,'account-a')?.text,idea)
+assert.equal(shelf.has(passwordKey),false)
+assert.equal(passwordReader.restoreFilm(passwordId,true,'account-a')?.text,idea)
+config(target,false,true)
+await passwordLogin(currentLogin,signIn('account-b'),global.sessionStorage)
+assert.equal(passwordReader.restoreFilm(passwordId,true,'account-b'),null)
+assert.equal(passwordReader.restoreFilm(passwordId,true,'account-a'),null)
+console.log('PASS password: real handler red/green, success only in origin tab, exact idea and attribution, foreign account, failed login and consumed draft.')

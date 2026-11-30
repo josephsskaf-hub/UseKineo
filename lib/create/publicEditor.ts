@@ -36,22 +36,33 @@ export type GuestFilmDraft = {
   dialogue: null | { duration: number; language: string; aspect: string; engine: string; look?: FilmLook }
 }
 const prefix = 'kineo:guest-film:'
+const passwordOriginPrefix = 'kineo:home-film-login:'
+const passwordOriginKey = (id: string) => passwordOriginPrefix + id
 export function filmSignup(draft: GuestFilmDraft, fromHome = false): string {
   return publicEditorSignup('/create/film', saveGuestFilmDraft(draft, localStorage, fromHome))
 }
 
 export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, fromHome = false): URLSearchParams {
   const id = crypto.randomUUID()
-  const value = JSON.stringify({ draft, at: Date.now(), ...(fromHome ? { home: true } : {}) })
+  const at = Date.now()
+  const value = JSON.stringify({ draft, at, ...(fromHome ? { home: true } : {}) })
   for (const key of Object.keys(storage)) {
     if (!key.startsWith(prefix)) continue
     try { if (Date.now() - JSON.parse(storage.getItem(key)!).at >= 2 * 3600_000) storage.removeItem(key) } catch { storage.removeItem(key) }
   }
   storage.setItem(prefix + id, value)
   if (storage.getItem(prefix + id) !== value) throw new Error('Draft unavailable')
+  if (fromHome) {
+    try {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith(passwordOriginPrefix) && at - Number(sessionStorage.getItem(key)) >= 2 * 3600_000) sessionStorage.removeItem(key)
+      }
+      sessionStorage.setItem(passwordOriginKey(id), String(at))
+    } catch { /* Other signup methods can still resume. */ }
+  }
   return new URLSearchParams({ draft: id, volta: '1' })
 }
-export function bindHomeFilmEmailSignup(path: string, owner: string) {
+function bindHomeFilmDraftOwner(path: string, owner: string, fromPassword: boolean) {
   const id = homeFilmDraftFromPath(path)
   if (!id) return
   try {
@@ -59,10 +70,19 @@ export function bindHomeFilmEmailSignup(path: string, owner: string) {
     const raw = localStorage.getItem(key)
     if (!raw) return
     const pending = JSON.parse(raw)
-    if (pending.home === true && !pending.homeOwner) {
+    if (pending.home === true && !pending.homeOwner &&
+      (!fromPassword || sessionStorage.getItem(passwordOriginKey(id)) === String(pending.at))) {
       localStorage.setItem(key, JSON.stringify({ ...pending, homeOwner: owner }))
     }
-  } catch { /* Draft storage is optional for signup. */ }
+  } catch { /* Draft storage must not block authentication. */ }
+}
+
+export function bindHomeFilmEmailSignup(path: string, owner: string) {
+  bindHomeFilmDraftOwner(path, owner, false)
+}
+
+export function bindHomeFilmPasswordLogin(path: string, owner: string) {
+  bindHomeFilmDraftOwner(path, owner, true)
 }
 
 export function restoreFilm(id: string, authenticated = false, owner?: string | null, callbackOwner?: string): GuestFilmDraft | null {
@@ -81,6 +101,7 @@ export function restoreFilm(id: string, authenticated = false, owner?: string | 
     if (authenticated && raw) {
       sessionStorage.setItem(key, home ? JSON.stringify({ draft, at, home, homeOwner: owner }) : raw)
       localStorage.removeItem(key)
+      if (home) sessionStorage.removeItem(passwordOriginKey(id))
     }
     return home ? { ...draft, homeHandoff: true } : draft
   } catch { return null }
