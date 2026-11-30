@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
+import { renderPage } from './preview-ux-complete.mjs'
 
 const require = createRequire(import.meta.url)
 const { aba, React } = require('../docs/studio-na-moldura-1011/runtime.cjs')
@@ -63,7 +64,11 @@ const baseline = config('/create/film?utm_source=nav-mobile', true, true, [], tr
 assert.equal(baseline.mount(), '', 'before: visiting Film left the home text behind')
 if (process.env.KINEO_HOME_FILM_ARTIFACT) writeFileSync(process.env.KINEO_HOME_FILM_ARTIFACT + '/antes.html', baseline.tab.html())
 
-for (const href of ['/create/film?intent_campaign=nav_door', '/create/film', '/create/film?utm_source=nav', '/create/film?utm_source=nav-mobile']) {
+const home = renderPage('app/KineoLanding.tsx', false, { pathname: '/' }, { initialUser: null, initialAcquisitionSource: 'chatgpt' })
+const nav = home.match(/<nav aria-label="Main">[\s\S]*?<\/nav>/)?.[0] ?? ''
+const links = [...nav.matchAll(/<a\b[^>]*\bhref="(\/create\/film\?[^\"]+)"[^>]*>/g)].map(([,href]) => href.replaceAll('&amp;', '&'))
+assert.equal(links.length, 4, 'two menu and two Get started links render')
+for (const href of links) {
   const journey = navigate(href, idea)
   assert.match(journey.next, /#home-film=[\w-]{36}$/)
   const loc = new URL(journey.next, 'https://local.invalid')

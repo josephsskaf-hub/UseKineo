@@ -3,7 +3,9 @@ const fragment = '#home-film='
 const lifetime = 5 * 60_000
 
 export function stageHomeFilmIdea(href: string, text: string, storage: Storage, now = Date.now()) {
-  if (!/^\/create\/film(?:\?(?:(?:utm_source|intent_campaign)=[^&#]+)?)?$/.test(href) || !text.trim() || text.length > 1000) return null
+  if (!/^\/create\/film(?:\?[^#]*)?$/.test(href) || !text.trim() || text.length > 1000) return null
+  const query = new URLSearchParams(href.split('?')[1])
+  for (const key of query.keys()) if (key !== 'utm_source' && key !== 'intent_campaign') return null
   const id = crypto.randomUUID()
   storage.setItem(key, JSON.stringify({ id, text, expires: now + lifetime }))
   return href + fragment + id

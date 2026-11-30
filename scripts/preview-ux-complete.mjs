@@ -98,6 +98,8 @@ export function renderPage(entry, before = false, fixture = {}, props = {}, comp
       if(id==='./AutopilotBreakEvenCalculator')return load('app/pricing/AutopilotBreakEvenCalculator.tsx')
       // Explicit demo balance only, never a customer balance or a DB request.
       if(id==='@/components/NavCreditsBadge' && fixture.previewCredits!==undefined)return {__esModule:true,default:()=>React.createElement('a',{href:'/pricing',style:{whiteSpace:'nowrap',padding:'8px 14px',fontSize:13}},`⚡ ${fixture.previewCredits} credits`)}
+      if(id==='@/components/HomeFilmLink')return load('components/HomeFilmLink.tsx')
+      if(id==='@/components/AccountActorContext')return load('components/AccountActorContext.ts')
       if(id.startsWith('@/components/') || id==='./RevealOnScroll' || id==='./HomeTopicForm'){
         const Stub=({children,...props})=>children??null
         return new Proxy({default:Stub},{get:(target,key)=>key==='__esModule'?true:target[key]??Stub})
