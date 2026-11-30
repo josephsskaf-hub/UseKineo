@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { semAdminLeve2310 } from './desfaz-admin-leve-2310.mjs' // KINEO-ADMIN-LEVE-2310 — remove the exact later layer before this complete historical snapshot.
+import { semEscondeAds3011 } from './desfaz-esconde-ads-3011.mjs' // KINEO-ESCONDE-ADS-3011 — a camada mais nova (30/11) sai primeiro
 import { semVitrine2610 } from './desfaz-vitrine-filmes-2610.mjs' // KINEO-VITRINE-FILMES-2610 — historical consumers remove the exact later showcase delta before complete source snapshots; current showcase guardians execute unprojected sources.
 
 export const MARCA_PAGINAS_IA_CLARAS_2110 = 'KINEO-PAGINAS-IA-CLARAS-2110'
@@ -32,6 +33,7 @@ const rel = (p) => String(p ?? '').replace(/\\/g, '/')
 
 /** O texto sem a camada clara (só para os arquivos da tabela; os outros voltam intocados). Ordem (texto, arquivo). */
 export function semPaginasIaClaras2110(texto, p) {
+  texto = semEscondeAds3011(texto, p) // KINEO-ESCONDE-ADS-3011
   texto = semVitrine2610(texto, p) // KINEO-VITRINE-FILMES-2610 — preserve all historical assertions, mutation anchors and frozen snapshots below.
   texto = semAdminLeve2310(texto, p) // KINEO-ADMIN-LEVE-2310 — preserve all 65 historical hashes and full-source comparisons below.
   const r = rel(p)

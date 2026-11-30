@@ -39,7 +39,8 @@ const CSS_PINOS = [
 // KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate, por enquanto de todos os lugares"] — reancorado: o
 // registro de enquadramento cobre a vitrine que volta quando o dono religar o interruptor; por isso a vitrine é medida com Clip e Recreate
 // religados (com eles fechados, os cartões de clipe e efeito só saem da tela; nenhum quadro muda).
-const LIGA = (s) => s.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true')
+// KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30] — o religado também religa o Ads: os anúncios e estilos de anúncio voltam à vitrine com ele.
+const LIGA = (s) => s.replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true').replace('ADS_VISIVEL = false', 'ADS_VISIVEL = true')
 function verifica({ trocas = {}, ler = lerPublico, css = (rel, t) => t, dias = 400 } = {}) {
   const e = []
   const mods = carrega({ 'lib/produtosVisiveis.ts': LIGA, ...trocas })

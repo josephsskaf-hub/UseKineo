@@ -18,7 +18,7 @@ const active = { [release]: gateSource(read(release), true) }
 // KINEO-ESCONDE-CLIP-RECREATE-3011 [dono 30/11 10:22: "esconde o clip e o recreate"] — reancorado: a base congelada do Studio tem a porta
 // Clip; o "OFF = base" roda com o interruptor religado (o fechado é provado em test-esconde-clip-recreate-3011).
 const VIS = 'lib/produtosVisiveis.ts'
-const rollback = { [release]: gateSource(read(release), false), [VIS]: read(VIS).replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true') }
+const rollback = { [release]: gateSource(read(release), false), [VIS]: read(VIS).replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true').replace('ADS_VISIVEL = false', 'ADS_VISIVEL = true') /* KINEO-ESCONDE-ADS-3011: o religado religa também o Ads (a porta Ad do Studio volta) */ }
 assert.match(read(release), /FILM_VOICE_RELEASE:.*= 'on'/, 'a chave abre para o cliente')
 
 function fromBase(file, ref = '43a94f1b0') {

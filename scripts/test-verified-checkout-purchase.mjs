@@ -243,6 +243,8 @@ const page = load('app/checkout/success/page.tsx', {
   '@/lib/growth/wallV1': load('lib/growth/wallV1.ts', { '@/lib/engineLabel': load('lib/engineLabel.ts') }),
   // KINEO-VERSAO-60S-2026-10-13 — a volta da "versão de 60 s" (bilhete na sessionStorage). Módulo REAL, sem imports.
   '@/lib/growth/filmReady60sHandoff': load('lib/growth/filmReady60sHandoff.ts'),
+  // KINEO-ESCONDE-ADS-3011 — o interruptor do Ads (ADS_VISIVEL) entra REAL: módulo puro, sem imports.
+  '@/lib/produtosVisiveis': load('lib/produtosVisiveis.ts'),
   '@/lib/ads/offer': adsOffer,
   '@/lib/ads/models': load('lib/ads/models.ts'),
   '@/lib/ads/accessPublic': adsAccessPublic,

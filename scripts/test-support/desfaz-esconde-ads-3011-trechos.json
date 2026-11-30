@@ -1,0 +1,19 @@
+{
+  "base": "65dcc4cfd68b5f01451a8842b963e8a59e919ae3",
+  "scope": {
+    "app/claude-connector/page.tsx": {
+      "beforeSha256": "e3ec1681e5d121e164b931a2d8cd6865157bab05d477696fdd244e3995ef07a1",
+      "afterSha256": "610d71a334bf6fd14cad2f3a292f676e9a833cd48b0bc42a72a619981be4bace",
+      "hunks": [
+        {
+          "before": "import { MCP_PALETTE as C, MONO } from './palette'\n",
+          "after": "import { MCP_PALETTE as C, MONO } from './palette'\nimport { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011\n"
+        },
+        {
+          "before": "                    <Link href={pr.learnMore} style={{ ...link, fontSize: '0.9rem', fontWeight: 700 }}>Learn more</Link>\n",
+          "after": "                    {linkVisivel(pr.learnMore) && <Link href={pr.learnMore} style={{ ...link, fontSize: '0.9rem', fontWeight: 700 }}>Learn more</Link>}{/* KINEO-ESCONDE-ADS-3011 — o \"Learn more\" que leva ao Ads sai; o pedido pronto ao Claude fica */}\n"
+        }
+      ]
+    }
+  }
+}
