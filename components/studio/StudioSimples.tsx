@@ -23,6 +23,8 @@ import { motorGeravel, motoresCandidatos, duracoesDoMotor, flagsDoCorpo, kling4A
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { filmSignup, restoreFilm, type FilmEntry } from '@/lib/create/publicEditor'
+import { takeHomeFilmIdea } from '@/lib/create/homeFilmIdea'
+import { useAccountActor } from '@/components/AccountActorContext'
 import { readPastedDirectives } from '@/lib/pastedDirectives'
 import { requestFilmProjection } from './requestFilmProjection'
 import { suggestedFilmLook, type FilmLook } from '@/lib/cinematic/filmLook2511'
@@ -153,6 +155,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       changed: choice?.changed === true || next !== (choice?.chosen ?? look),
     }))
   }} />
+  const actor = useAccountActor()
+  const homeIdea = useRef(false)
+  const restoredDraft = useRef<string>()
+  const homeIdeaActor = useRef<string | null | undefined>(undefined)
+  const typedInEditor = useRef(false)
   const touched = useRef(Boolean(entry?.resumed))
   const [checkingAccount, setCheckingAccount] = useState(Boolean(entry && !entry.visitor))
   const [duracao, setDuracao] = useState<number>(entry?.duration ?? (entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && !entry.resumed ? 15 : 60))
@@ -241,9 +248,33 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }, [folha])
 
   useEffect(() => {
-    if (!entry?.draftId) return
-    const saved = restoreFilm(entry.draftId, !entry.visitor)
+    if (!entry || entry.draftId || entry.resumed || entry.verbatim || ideiaInicial || actor === undefined) return
+    const hash = window.location.hash ?? ''
+    if (!hash.startsWith('#home-film=')) return
+    let text: string | null = null
+    try {
+      text = takeHomeFilmIdea(hash, entry.visitor && actor === null && !typedInEditor.current, sessionStorage)
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    } catch { /* Continue with the ordinary editor when local browser storage is blocked. */ }
+    if (text !== null) {
+      homeIdea.current = true
+      homeIdeaActor.current = null
+      setTexto(text)
+    }
+  }, [actor, entry, ideiaInicial])
+
+  useEffect(() => {
+    if (homeIdeaActor.current !== undefined && actor !== undefined && actor !== homeIdeaActor.current) {
+      homeIdeaActor.current = undefined
+      homeIdea.current = false
+      setTexto('')
+    }
+    if (!entry?.draftId || entry.draftId === restoredDraft.current) return
+    const saved = restoreFilm(entry.draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner)
     if (!saved) { setAviso('This draft has expired or is unavailable in this tab.'); return }
+    restoredDraft.current = entry.draftId
+    if (saved.homeHandoff) homeIdeaActor.current = actor
+    setAviso(entry.adjustment || null)
     touched.current = true
     const allowedEngine = (key: string) => motoresCandidatos().includes(key) ? key : 'seedance'
     setEscolhido(allowedEngine(saved.engine))
@@ -259,7 +290,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       setBeforeDialogue({ ...saved.dialogue, style, engine: allowedEngine(saved.dialogue.engine), voice: 'narrator' })
       setVoiceNotice('Dialogue set to 15 s, Realistic and English.')
     }
-  }, [entry?.draftId])
+  }, [entry?.draftId, actor])
 
   const maisOpcoes = useMemo(() => {
     const q = new URLSearchParams({ avancado: '1', engine: motor, intent_campaign: campanha })
@@ -301,7 +332,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (entry?.visitor) {
       try {
         const next = filmSignup({ text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry.look, engine: motor, duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra,
-          dialogue: dialoguePreset && beforeDialogue ? { look: beforeDialogue.style?.chosen ?? entry.look, engine: beforeDialogue.engine, duration: beforeDialogue.duration, aspect: beforeDialogue.aspect, language: beforeDialogue.language } : null })
+          dialogue: dialoguePreset && beforeDialogue ? { look: beforeDialogue.style?.chosen ?? entry.look, engine: beforeDialogue.engine, duration: beforeDialogue.duration, aspect: beforeDialogue.aspect, language: beforeDialogue.language } : null }, homeIdea.current)
         router.push(next)
       } catch { recusar('Your browser could not save this draft. Allow session storage and try again.') }
       return
@@ -354,7 +385,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
 
   // KINEO-STUDIO-NA-MOLDURA-1011 — com a moldura (só /create/film, interruptor CREATE_FILM_INPLACE), troca SÓ o desenho; sem ela, nada muda.
   if (moldura) {
-    const escrever = (v: string) => { setTexto(v); setAviso(entry?.adjustment || null); if (v.trim()) registrar('mrr_idea_entered') } // o mesmo onChange da caixa abaixo
+    const escrever = (v: string) => { typedInEditor.current = true; setTexto(v); setAviso(entry?.adjustment || null); if (v.trim()) registrar('mrr_idea_entered') } // o mesmo onChange da caixa abaixo
     // KINEO-MOTOR-OPCIONAL-1011 — abrir a linha lê as flags uma vez; falhou = só o padrão (falha fechada, como o picker do Studio).
     const abrirMotores = () => {
       if (entry?.visitor) { setMotoresEstado('falhou'); return }

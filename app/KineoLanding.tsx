@@ -106,6 +106,7 @@ import WelcomeOfferModal from '@/components/WelcomeOfferModal' // KINEO-WELCOME2
 import SignupConversionTracker from '@/components/SignupConversionTracker' // KINEO-POUSO-VITRINE-2026-08-25
 import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
 import HomeTopicForm from './HomeTopicForm'
+import HomeFilmLink from '@/components/HomeFilmLink'
 import HomeWelcomeGoalRouter from '@/components/HomeWelcomeGoalRouter'
 import {
   HOME_REFERRAL_BRIDGE_COPY,
@@ -828,6 +829,7 @@ export default function KineoLanding({
     const target = publicCreateCtaHref(legacy)
     return target === legacy && referralBridge ? '#try-kineo' : target
   }
+  const handoffToFilm = !isSignedIn && initialAcquisitionSource === 'chatgpt'
   const desktopStart = startHref('nav')
   const mobileStart = startHref('nav-mobile')
   const starterCheckoutHref = pricingCheckoutHref('/api/stripe/checkout?tier=starter&intro=1', isSignedIn)
@@ -935,7 +937,7 @@ export default function KineoLanding({
                 Pricing + Log in. Dos 12 pagantes, 11 compraram filme narrado; empresa compra anúncio. Clips, Images, Spaces e
                 MCP foram para "More tools" (1 clique para abrir, 1 para entrar: tudo segue a ≤ 2 cliques); nenhuma rota saiu. */}
             {/* KINEO-FILMS-DIRETO-1311 — the approved Films entry opens the existing film flow; visitor and login routing stay centralized. */}
-            <Link href={createEntryHref('film', '/studio?intent_campaign=nav_door', isSignedIn)} data-nav-item="video" className="nav-primary"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></Link>
+            <HomeFilmLink enableHandoff={handoffToFilm} href={createEntryHref('film', '/studio?intent_campaign=nav_door', isSignedIn)} data-nav-item="video" className="nav-primary"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></HomeFilmLink>
             {/* KINEO-NAV-TOPO-ADS-2026-09-30 — /ads/new leva quem está logado ao montador e o visitante à porta pública /ads.
                 KINEO-DUAS-PORTAS-2026-10-13 — vira a 2ª porta do topo, "Product ads", com o mesmo peso do "Make a film". */}
             {!FOCUSED_PRODUCT_NAV_2511 && <Link href={createEntryHref('ads', '/ads/new', isSignedIn)} data-nav-item="business" className="nav-primary"><UiLabel>{NOMES_DE_PRODUTO.product_ads.curto}</UiLabel></Link>}
@@ -961,7 +963,7 @@ export default function KineoLanding({
           {initialUser ? null : <Link className="nav-login" href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>}
           {initialUser
             ? <div className="nav-cta"><NavCreditsBadge opensAccount /><Link className="btn btn-w nav-dashboard" style={{ padding: '12px 20px', fontSize: '14px' }} href={createEntryHref('film', '/studio', isSignedIn)}><UiLabel>Dashboard</UiLabel></Link></div>
-            : <Link className="btn btn-w" style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}><UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel></Link>}
+            : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}><UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel></HomeFilmLink>}
           <div className="nav-toggle-wrap">
             <input type="checkbox" id="nav-toggle" className="nav-toggle-input" aria-label="Menu" aria-controls="mobile-nav-menu" />
             <span className="nav-toggle-btn" aria-hidden="true"><span className="bar" /><span className="bar" /><span className="bar" /></span>
@@ -971,7 +973,7 @@ export default function KineoLanding({
               {/* KINEO-HOME-CLIPES-EM-CIMA-2026-10-05 — par do mega-menu: Clipes em cima, filmes narrados embaixo. */}
               {/* KINEO-DUAS-PORTAS-2026-10-13 — par do topo: as 2 portas + Pricing + Log in/Dashboard em cima; embaixo, sob o
                   rótulo "More tools", tudo o que saiu do topo (Imagem com os motores primeiro, Clips, Spaces, MCP, Examples). */}
-              <Link href={createEntryHref('film', '/studio', isSignedIn)} data-nav-item="video"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></Link>
+              <HomeFilmLink enableHandoff={handoffToFilm} href={createEntryHref('film', '/studio', isSignedIn)} data-nav-item="video"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></HomeFilmLink>
               {!FOCUSED_PRODUCT_NAV_2511 && <Link href={createEntryHref('ads', '/ads/new', isSignedIn)} data-nav-item="business"><UiLabel>{NOMES_DE_PRODUTO.product_ads.curto}</UiLabel></Link>}
               {!FOCUSED_PRODUCT_NAV_2511 && <NavUgcAdsLink data-nav-item="more:ugc" signedIn={isSignedIn} label={NOMES_DE_PRODUTO.ugc_ads.curto} />}{/* KINEO-MENU-UGC-2010 — par do topo no celular */}
               {!FOCUSED_PRODUCT_NAV_2511 && <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>}{/* KINEO-GALERIA-HOME-2710 — par do topo no celular */}
@@ -987,7 +989,7 @@ export default function KineoLanding({
               {/* KINEO-HOME-REMODELA-2010 — par do topo no celular: o rótulo "More tools" e os itens dele saíram (Images, Clips, Spaces, Examples seguem no rodapé) */}
               {initialUser
                 ? null
-                : <Link className="btn btn-w" data-auth-modal={mobileStart.startsWith('/signup?') ? 'signup' : undefined} href={mobileStart}><UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel></Link>}
+                : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-auth-modal={mobileStart.startsWith('/signup?') ? 'signup' : undefined} href={mobileStart}><UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel></HomeFilmLink>}
             </label>
           </div>
         </div>

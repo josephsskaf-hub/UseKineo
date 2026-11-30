@@ -1,3 +1,4 @@
+import { HOME_FILM_CALLBACK_COOKIE, homeFilmDraftFromPath } from '@/lib/create/homeFilmSignupReceipt'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
@@ -209,6 +210,12 @@ export async function GET(request: Request) {
 
       const dest = `${origin}${destinationPath}`
       const response = NextResponse.redirect(dest)
+      const filmDraft = homeFilmDraftFromPath(destinationPath)
+      if (filmDraft && data.user) {
+        response.cookies.set(HOME_FILM_CALLBACK_COOKIE, filmDraft + '.' + data.user.id, {
+          path: '/create/film', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 120,
+        })
+      }
       if (isCheckoutNext) {
         response.cookies.set(CHECKOUT_AUTH_SESSION_COOKIE, '', {
           maxAge: 0,

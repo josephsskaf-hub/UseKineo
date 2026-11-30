@@ -14,6 +14,7 @@ import AuthSavedCreationCard from '@/components/AuthSavedCreationCard'
 import { rememberSignupCampaign, trackEvent, trackSignupSource } from '@/lib/analytics'
 import { isDisposableEmail } from '@/lib/emailValidation'
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
+import { bindHomeFilmEmailSignup } from '@/lib/create/publicEditor'
 import { destinoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio' // KINEO-IDEIA-POUSA-NO-STUDIO-2026-10-03
 import {
   trackCheckoutAuthStep,
@@ -440,6 +441,7 @@ export default function SignupPage() {
       setLoading(false)
       return
     }
+    bindHomeFilmEmailSignup(nextDestination, data.user.id)
     // signUp returns the session when already authenticated. With confirmation
     // enabled it returns a user without a session until they use their link.
     if (!data.session) {

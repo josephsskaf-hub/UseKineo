@@ -179,7 +179,9 @@ const user = {
   last_sign_in_at: '2026-09-01T10:10:00.000Z',
   app_metadata: { provider: 'google' },
 }
+const filmReceipt = loadTs('lib/create/homeFilmSignupReceipt.ts')
 const callbackModule = loadTs('app/auth/callback/route.ts', {
+  '@/lib/create/homeFilmSignupReceipt': filmReceipt,
   'next/server': {
     NextResponse: {
       redirect: (url) => ({
@@ -296,3 +298,23 @@ equal(callbackEvents[0].sessionId, pinnedA, 'checkout tab remains attributable a
 equal(responseCookieWrites.at(-1).options.maxAge, 0, 'the checkout callback consumes and clears its own pin')
 
 console.log(`checkout auth session bridge: ${checks}/${checks} checks passed`)
+
+const opaqueFilmDraft = '12345678-1234-4000-8000-123456789abc'
+const filmReturn = '/create/film?draft=' + opaqueFilmDraft + '&volta=1&intent_campaign=nav_door'
+checkoutCookieValue = null
+exchangeSucceeds = true
+responseCookieWrites.length = 0
+const filmResponse = await invokeCallback(filmReturn)
+assert.equal(new URL(filmResponse.url).searchParams.get('draft'), opaqueFilmDraft)
+assert.equal(new URL(filmResponse.url).searchParams.get('intent_campaign'), 'nav_door')
+assert.deepEqual(responseCookieWrites.find(r => r.name === filmReceipt.HOME_FILM_CALLBACK_COOKIE), {
+  name: filmReceipt.HOME_FILM_CALLBACK_COOKIE, value: opaqueFilmDraft + '.' + user.id,
+  options: { path: '/create/film', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 120 },
+})
+for (const [next, success] of [[filmReturn,false],['/create/film?volta=1',true],['/create/cartoon?draft='+opaqueFilmDraft+'&volta=1',true]]) {
+  responseCookieWrites.length = 0
+  exchangeSucceeds = success
+  await invokeCallback(next)
+  assert.ok(!responseCookieWrites.some(r => r.name === filmReceipt.HOME_FILM_CALLBACK_COOKIE))
+}
+console.log('Film callback passed: the successful exchange binds the same opaque UUID to the authenticated owner.')

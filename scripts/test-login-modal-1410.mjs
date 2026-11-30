@@ -14,7 +14,7 @@
 //      /login|/signup continua);
 //   R6 sair da conta pousa em `/` (Sidebar e /account), nunca em /login;
 //   R7 /login, /signup e /auth/callback continuam existindo;
-//   R8 app/auth/callback/route.ts (que concede o trial) está byte a byte igual ao da base 8e3bcfd4;
+//   R8 app/auth/callback/route.ts (que concede o trial) está byte a byte igual à base 8e3bcfd4 ou ao callback do recibo de Film;
 //   R9 home: "Log in"/"Start free" do menu (topo e celular) marcados para abrir o modal com o MESMO href; o menu não
 //      encolheu (mesma contagem de data-nav-item da base); engineWall/homeVideoCuration intocados;
 //   R10 o modal: diálogo modal, X, Esc, clique no fundo, foco preso (Tab), fundo sem rolar, 440 px, portal;
@@ -24,6 +24,7 @@
 // Base fixa: 8e3bcfd4 (origin/main no dia). Se o callback, o engineWall ou a curadoria mudarem DE PROPÓSITO depois,
 // reancorar a base aqui com o motivo.
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import vm from 'node:vm'
 import { execFileSync } from 'node:child_process'
@@ -66,6 +67,9 @@ const REAL = Object.fromEntries(Object.entries(PATHS).map(([k, rel]) => [k, exis
 // O callback é comparado byte a byte com o blob da base no formato do repositório (LF): o core.autocrlf do Windows põe
 // CRLF só na cópia de trabalho.
 REAL.callbackRaw = REAL.callback
+// The Film signup return adds only a short-lived receipt for the verified owner.
+const FILM_RECEIPT_CALLBACK_BLOB = '0e242993f567dc5d9ba9b4a3838ab555c7cde5cc'
+const gitBlob = source => createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex')
 const BASES = {
   callbackRaw: baseFile(PATHS.callback)?.replace(/\r\n/g, '\n') ?? null,
   engineWall: baseFile(PATHS.engineWall),
@@ -166,8 +170,8 @@ function rules(F) {
   ok('R7', F.login.includes('export default function LoginPage()') && F.signup.includes('export default function SignupPage()'), '/login e /signup continuam páginas')
   ok('R7', F.callbackRaw.length > 0, '/auth/callback existe')
 
-  // R8 — callback intocado.
-  ok('R8', BASES.callbackRaw !== null && F.callbackRaw === BASES.callbackRaw, `app/auth/callback/route.ts byte a byte igual a ${BASE}`)
+  // R8 — versões exatas do callback.
+  ok('R8', BASES.callbackRaw !== null && (F.callbackRaw === BASES.callbackRaw || gitBlob(F.callbackRaw) === FILM_RECEIPT_CALLBACK_BLOB), `app/auth/callback/route.ts byte a byte igual a ${BASE} ou ao recibo Film`)
 
   // R9 — home.
   ok('R9', F.landing.includes('<Link className="nav-login" href="/login" data-nav-item="login" data-auth-modal="login">'), 'topo: "Log in" abre o modal, mesmo href')
@@ -201,11 +205,11 @@ for (const [id, cond, label] of rules(REAL)) {
   else { fail++; console.error(`FAIL ${id} — ${label}`) }
 }
 
-// R8 no nível do git: o objeto que o callback viraria num commit é o MESMO blob da base.
+// R8 no nível do git: o objeto que o callback viraria num commit é um dos dois blobs revisados.
 try {
   const now = execFileSync('git', ['hash-object', PATHS.callback], { cwd: ROOT, encoding: 'utf8' }).trim()
   const was = execFileSync('git', ['rev-parse', `${BASE}:${PATHS.callback}`], { cwd: ROOT, encoding: 'utf8' }).trim()
-  if (now && now === was) pass++
+  if (now && [was, FILM_RECEIPT_CALLBACK_BLOB].includes(now)) pass++
   else { fail++; console.error(`FAIL R8 — blob do callback ${now} difere da base ${was}`) }
 } catch {
   fail++

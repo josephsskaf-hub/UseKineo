@@ -10,6 +10,7 @@ import GoogleSignInButton from '@/components/GoogleSignInButton'
 import AppleSignInButton from '@/components/AppleSignInButton'
 import { trackSignupSource } from '@/lib/analytics'
 import { resolveAuthRedirect } from '@/lib/authRedirect'
+import { bindHomeFilmPasswordLogin } from '@/lib/create/publicEditor'
 import { destinoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio' // KINEO-IDEIA-POUSA-NO-STUDIO-2026-10-03
 import { trackCheckoutAuthStep } from '@/lib/authAnalytics'
 import {
@@ -119,7 +120,7 @@ export default function LoginPage() {
     trackCheckoutAuthStep('method_selected', 'login_page', destination, 'email')
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) {
         const lowered = error.message.toLowerCase()
         const isCreds =
@@ -129,6 +130,7 @@ export default function LoginPage() {
         setLoading(false)
         return
       }
+      if (data.session) bindHomeFilmPasswordLogin(destination, data.session.user.id)
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed. Please try again.'
       setError(msg)
