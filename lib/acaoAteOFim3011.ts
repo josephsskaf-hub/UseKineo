@@ -1,0 +1,27 @@
+// ═══ KINEO-ACAO-ATE-O-FIM-3011 [CEO semana 3, 30/11: Direção do filme — auditoria 1 do Gemini, filmes 05 a 09] ═══════════════════════════════════
+// Os 3 a 7 s finais saíam parados ou mudos (05 relógio parado nos 6 s finais, 07 "4 s finais sem narração", 08 final de costas e parado, 09). Causa nos
+// claims: o último plano leva a sobra do clipe — 05 0-4/4-8/8-15, 06 …/9-15, 07 3+3+3+6, 08 …/9-15, 09 2+3+3+7 — com UMA ação curta; com a duração pela voz,
+// ele também absorve o rabo depois que a voz acaba. O guia oficial (docs/semana-3/GUIA-PROMPT-POR-MOTOR-3011.md §5, regra 5; Kling e Omni: o parâmetro de
+// duração manda sobre o texto) pede que o último trecho tenha ação própria até o fim. Aqui, com o interruptor: o último plano de 5 s ou mais ganha, antes
+// da proteção do fim, uma frase POSITIVA de movimento contínuo até o último quadro. Nada de "no static ending". Puro; o teto de 512 do Kling 4 continua
+// sendo do montador (cabeNoTetoDoPlano / cabeComProtecao2611). Guardião: scripts/test-acao-ate-o-fim-3011.mjs.
+export type ModoAcaoAteOFim = 'off' | 'internal' | 'all'
+/** CEO 30/11: 'internal' = só a conta exata do ensaio, com o pedido explícito (dry_run ou direcao_3011). */
+export const ACAO_ATE_O_FIM_3011: ModoAcaoAteOFim = 'internal'
+export const acaoAteOFimLigada = (modo: ModoAcaoAteOFim, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
+export const PLANO_LONGO_3011 = 5
+export const FRASE_ACAO_ATE_O_FIM = 'The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame.'
+const PROTECAO_RE = /,?\s*(?:no readable text|no legible words|Mouth closed, no speaking)/u
+
+/** O último plano de PLANO_LONGO_3011 s ou mais ganha a frase do movimento até o fim, antes da proteção do fim. Os outros ficam byte a byte. */
+export function comAcaoAteOFim(planos: readonly string[], segundos: readonly number[]): string[] {
+  const out = [...planos]
+  const k = out.length - 1
+  if (k < 0 || segundos.length !== out.length || (segundos[k] ?? 0) < PLANO_LONGO_3011 || out[k].includes(FRASE_ACAO_ATE_O_FIM)) return out
+  const p = out[k]
+  const m = PROTECAO_RE.exec(p)
+  if (!m || m.index === undefined) { out[k] = `${p.replace(/[\s.]+$/u, '')}. ${FRASE_ACAO_ATE_O_FIM}`; return out }
+  const antes = p.slice(0, m.index).replace(/[\s.,;]+$/u, '')
+  out[k] = `${antes}. ${FRASE_ACAO_ATE_O_FIM} ${p.slice(m.index).replace(/^,\s*/u, '')}`
+  return out
+}

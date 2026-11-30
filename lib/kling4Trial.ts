@@ -1,4 +1,5 @@
-// Trial only. Submit once and return the queue receipt; status polls rendering, never birth.
+// Trial only. Submit once and return the queue receipt; status polls rendering, never birth.
+import { comAcaoAteOFim } from '@/lib/acaoAteOFim3011' // KINEO-ACAO-ATE-O-FIM-3011
 import { KLING4_TRIAL_COST_USD } from '@/lib/kling4TrialBudget'
 import { narrationWordCount } from '@/lib/textLanguage'
 import { visualMostraAlguem } from '@/lib/cinematic/personagemAjuste' // KINEO-REFERENCIA-UNICA-PUBLIC-2411 — o detector de alguém na cena que a rota já usa no visual do plano
@@ -205,7 +206,7 @@ export function buildKling4ReferenciaUnicaInput(shots: readonly { prompt: string
 // kettlebell; o HIIT só aparece depois de a fala acabar). `pelaVoz` (só quando o despacho mede a voz e o interruptor está ligado):
 // cada fronteira de plano cai onde a fala da seção termina, na escala da voz MEDIDA; o silêncio depois da fala vai inteiro para o
 // último plano; piso de 2 s por plano (o schema da fal aceita 1–30). Sem `pelaVoz` = a régua de sempre, byte a byte.
-export type Kling4TrialTiming = { papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)
+export type Kling4TrialTiming = { papelVisual2411?: (plano: string) => string; acaoAteOFim3011?: boolean /* KINEO-ACAO-ATE-O-FIM-3011 */; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)
 export const KLING4_PISO_PELA_VOZ = 2
 /** Interruptor. 'all' desde 13/11 05:11: o dono viu o antes e depois com som (prova paga no pedido salvo do 9e902872: cortes 2,08/4,08/7,13 s
  *  contra a fala 4,0/7,0 s) e escolheu "A", ligar para todos. Reverter: 'off' devolve a régua antiga, byte a byte, a todo mundo;
@@ -318,14 +319,15 @@ function montarKling4TrialInput(prompts: readonly string[], approvedStills: read
   const total = kling4TrialClipTotal(timing?.clipSeconds) // KINEO-K4-GRATIS-20S-1711 — 15 sem clipSeconds (hoje)
   const pelaVoz = timing?.pelaVoz ? kling4TrialSceneDurationsPelaVoz(timing.voiceovers, timing.pelaVoz.segundosDaVoz, total) : null // KINEO-K4-DURACAO-PELA-VOZ-1311
   const seconds = pelaVoz ?? kling4TrialSceneDurations(timing?.voiceovers ?? shots.map(() => ''), timing?.wordsPerSecond ?? 1, total)
-  if (timing?.fixedCharacter) return buildKling4ReferenceInput(shots.map((prompt, i) => ({ prompt, duration: seconds[i] })), timing.fixedCharacter)
+  const planos = timing?.acaoAteOFim3011 === true ? comAcaoAteOFim(shots, seconds) : shots // KINEO-ACAO-ATE-O-FIM-3011 — o último plano longo com movimento até o fim (só a casa, com o pedido explícito)
+  if (timing?.fixedCharacter) return buildKling4ReferenceInput(planos.map((prompt, i) => ({ prompt, duration: seconds[i] })), timing.fixedCharacter)
   if (timing?.referenciaUnica) { // KINEO-REFERENCIA-UNICA-2411 — o montador só aceita o clipe de 15 s; o personagem fixo do fundador (acima) ganha
-    const unica = buildKling4ReferenciaUnicaInput(shots.map((prompt, i) => ({ prompt, duration: seconds[i] })), timing.referenciaUnica)
+    const unica = buildKling4ReferenciaUnicaInput(planos.map((prompt, i) => ({ prompt, duration: seconds[i] })), timing.referenciaUnica)
     if (unica) return unica
   }
   const first = approvedStills[0] || null
   const middle: string[] = []
-  const multiPrompt = shots.map((prompt, i) => {
+  const multiPrompt = planos.map((prompt, i) => {
     let reference = ''
     if (first) {
       if (i === 0) reference = 'Scene 1: use the start image. '
