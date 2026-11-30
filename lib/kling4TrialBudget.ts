@@ -169,3 +169,37 @@ export async function gravarSeloDoFilmeGratis2511(admin: SupabaseClient, i: { jo
     return !u.error
   } catch { return false }
 }
+
+// ═══ KINEO-MOTOR-REAL-DA-RESERVA-3011 [CEO 30/11, teste de validação do pacote 2: filme 02f40046] ═══════════════════════════════════════════════
+// O Kling 4 grátis foi aceito e a fal devolveu FAILED (fallback_reason 'provider_failed'); a reserva mandou as 3 cenas ao MiniMax H3 Max Turbo e o filme
+// saiu com elas. videos.engine_used já dizia h3_max_turbo (o selo do cliente estava certo), mas o evento free_film_engine_used — que o /admin e o custo
+// leem — ficava só com engine_used 'seedance15_fallback' (nome de antes de 11/11, regravado pela RPC transition_kling4_trial_fallback) e sem dizer que o
+// Kling falhou nem por quê. Aqui, depois da RPC: o evento ganha o motor REAL da reserva, o modelo, e a falha do Kling (motivo e id do pedido). O
+// engine_used fica como está (o orçamento e os leitores de custo comparam esse código). Melhor esforço: falhar não derruba nada.
+/** O motor real da reserva pelo modelo da fal; null quando não é um modelo de reserva conhecido. */
+export function motorRealDaReserva3011(modelo: unknown): 'h3_max_turbo' | 'seedance15' | null {
+  const m = String(modelo ?? '')
+  if (/minimax\/h3-max-turbo\//u.test(m)) return 'h3_max_turbo'
+  if (/bytedance\/seedance\/v1\.5\//u.test(m)) return 'seedance15'
+  return null
+}
+/** O evento com o motor real (pura): só para o evento da reserva ('seedance15_fallback'); null = nada a mudar. */
+export function seloComMotorReal3011(atual: Record<string, unknown>, i: { modelo: unknown; motivo: unknown; klingId: unknown }): Record<string, unknown> | null {
+  if (!atual || atual.engine_used !== 'seedance15_fallback') return null
+  const real = motorRealDaReserva3011(i.modelo)
+  if (!real) return null
+  return { ...atual, motor_real: real, modelo_real: String(i.modelo), kling4_falhou: { motivo: typeof i.motivo === 'string' ? i.motivo : null, request_id: typeof i.klingId === 'string' ? i.klingId : null } }
+}
+export async function gravarMotorRealDaReserva3011(admin: Pick<SupabaseClient, 'from'>, i: { jobId: string; userId: string; modelo: unknown; motivo: unknown; klingId: unknown }): Promise<boolean> {
+  try {
+    if (!UUID.test(i.userId)) return false
+    const id = await idDoEventoDoFilmeGratis(i.userId, i.jobId)
+    const r = await admin.from('events').select('metadata').eq('id', id).eq('name', 'free_film_engine_used').eq('user_id', i.userId).maybeSingle()
+    const atual = (r.data as { metadata?: Record<string, unknown> } | null)?.metadata
+    if (r.error || !atual || typeof atual !== 'object') return false
+    const novo = seloComMotorReal3011(atual, i)
+    if (!novo || JSON.stringify(novo) === JSON.stringify(atual)) return !!novo
+    const u = await admin.from('events').update({ metadata: novo }).eq('id', id).eq('name', 'free_film_engine_used').eq('user_id', i.userId)
+    return !u.error
+  } catch { return false }
+}

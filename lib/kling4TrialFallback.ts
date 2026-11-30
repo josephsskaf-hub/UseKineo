@@ -3,6 +3,7 @@ import { entradaSemConviteDeLetreiro } from '@/lib/semConviteDeLetreiro' // KINE
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { RESERVA_COM_IMAGEM_2011, RESERVA_COM_IMAGEM_EVENTO, aindaEsperaODono, ambienteDoNossoProjeto, horaDoBanco, reservaComImagemLigada, cenasSemImagem, desenharImagensDaReserva, estiloDoStillDaReserva } from '@/lib/cinematic/reservaComImagem2011' // KINEO-RESERVA-COM-IMAGEM-2011
 import { writeServerEvent } from '@/lib/serverEvents' // KINEO-RESERVA-COM-IMAGEM-2011
+import { gravarMotorRealDaReserva3011 } from '@/lib/kling4TrialBudget' // KINEO-MOTOR-REAL-DA-RESERVA-3011
 import { gravarImagensDaReserva } from '@/lib/cinematic/claim' // KINEO-RESERVA-COM-IMAGEM-2011 [revisor 20/11] — a 2ª CAS (o dono grava as imagens)
 import { RESERVA_H3_MODEL, RESERVA_SEEDANCE_MODEL, entradaDaReserva, loadVerifiedCinematicClaim, modeloDaReservaDoTeste, startKling4TrialFallback, switchKling4TrialToSeedanceFallback, type CinematicClaim } from '@/lib/cinematic/claim'
 
@@ -80,6 +81,7 @@ export async function ensureKling4TrialFallback(args: {
   if (marker.engine_used === 'seedance15_fallback' && marker.fallback_finalized === true) {
     // Repair the canonical event too if an earlier lambda died after its successful authority CAS.
     try { await args.db.rpc('transition_kling4_trial_fallback', { p_job_id: args.generationId, p_user_id: args.userId }) } catch { /* next poll can repair */ }
+    try { await gravarMotorRealDaReserva3011(args.db, { jobId: args.generationId, userId: args.userId, modelo: Array.isArray(marker.fallback_scenes) ? modeloDaReservaDoTeste(marker.fallback_scenes as Parameters<typeof modeloDaReservaDoTeste>[0]) : null, motivo: marker.fallback_reason, klingId: marker.original_request_id }) } catch { /* KINEO-MOTOR-REAL-DA-RESERVA-3011 — melhor esforço */ }
     return { ok: true, claim, pending: false, ambiguous: marker.fallback_ambiguous === true, noAccepted: !claim.falRequestIds.some(Boolean) }
   }
   if (claim.authorizedCompletedUrls.some(Boolean)) return { ok: true, claim, pending: false, ambiguous: false, noAccepted: false }
@@ -173,6 +175,7 @@ export async function ensureKling4TrialFallback(args: {
       requestIds: row.request_ids, ambiguous: row.ambiguous === true, reason: args.reason })
     if (!changed.ok) return pending(claim)
     await args.db.rpc('transition_kling4_trial_fallback', { p_job_id: args.generationId, p_user_id: args.userId })
+    try { await gravarMotorRealDaReserva3011(args.db, { jobId: args.generationId, userId: args.userId, modelo: modeloDaReserva, motivo: args.reason, klingId: original }) } catch { /* KINEO-MOTOR-REAL-DA-RESERVA-3011 — o evento diz o motor real e a falha do Kling; melhor esforço */ }
     return { ok: true, claim: changed.claim, pending: false, ambiguous: row.ambiguous === true, noAccepted: !row.request_ids.some(Boolean) }
   } catch { return pending(claim) }
 }
