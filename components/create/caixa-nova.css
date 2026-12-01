@@ -63,6 +63,15 @@
 
 .cx-gratis{margin:10px 4px 0;font-size:13px;font-weight:600;color:var(--rc-body)}
 
+/* KINEO-GOOGLE-NO-TOPO-0112 — visitante: Google logo abaixo da caixa (1 toque, não obriga). */
+.cx-google-topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 4px 0}
+.cx-google-botao{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--rc-line);background:var(--rc-input);color:var(--rc-text);font-size:14px;font-weight:700;cursor:pointer}
+.cx-google-botao:hover{border-color:var(--rc-accent)}
+.cx-google-botao:disabled{opacity:.7;cursor:wait}
+.cx-google-nota{margin:0;font-size:13px;color:var(--rc-muted)}
+.cx-google-erro{flex-basis:100%;margin:0;font-size:13px;color:var(--danger,#d43b3b)}
+@media (max-width:560px){.cx-google-botao{width:100%}}
+
 /* Linha de confiança: só verdades (lib/create/caixaNovaTexto.ts). */
 .cx-confianca{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 4px 0;padding:0;list-style:none;font-size:13px;color:var(--rc-muted)}
 .cx-confianca li{display:inline-flex;align-items:center;gap:6px}

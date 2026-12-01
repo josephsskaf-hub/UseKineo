@@ -19,6 +19,7 @@ import { engineDisplayName } from '@/lib/enginePlanGate'
 import { CAIXA_NOVA_CONFIANCA, CAIXA_NOVA_EXEMPLOS_DICA, CAIXA_NOVA_EXEMPLOS_TITULO, CAIXA_NOVA_FOTO_FILME, CAIXA_NOVA_PLACEHOLDER, CAIXA_NOVA_TITULO } from '@/lib/create/caixaNovaTexto'
 import '@/app/recreate/recreate.css'
 import './create.css'
+import GoogleNoTopo from './GoogleNoTopo' // KINEO-GOOGLE-NO-TOPO-0112
 
 const ICONE = {
   tempo: <svg viewBox="0 0 16 16" width="15" height="15"><circle cx="8" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M8 5.5v3l2 1.4M6.5 1.5h3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>,
@@ -94,7 +95,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
           chips={chipsDoFilme(c, advanced)}
           gerar={{ aoClicar: advanced.generate, disabled: advanced.blocked, custo: c.checkingAccount || (c.firstFilmFree && !advanced.surcharge) || preco === null ? null : preco + advanced.surcharge, label: c.firstFilmFree && !advanced.surcharge ? 'First film free' : c.checkingAccount ? 'Checking credits…' : undefined, checking: c.checkingAccount, testId: 'studio-simple-generate' }}
           confianca={CAIXA_NOVA_CONFIANCA}
-          nota={c.temFilmeGratis ? <p className="cx-gratis" data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p> : null}
+          nota={c.visitor ? <GoogleNoTopo c={c} /> : c.temFilmeGratis ? <p className="cx-gratis" data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p> : null}
           exemplos={exemplos} exemplosTitulo={CAIXA_NOVA_EXEMPLOS_TITULO} exemplosDica={CAIXA_NOVA_EXEMPLOS_DICA}
           exemploAtivo={ativo?.id ?? null} aoEscolherExemplo={escolher}
         />
