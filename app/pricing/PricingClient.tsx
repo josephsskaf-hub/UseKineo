@@ -797,7 +797,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     void fetch('/api/geo', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw new Error('geo lookup failed')
-        return response.json() as Promise<{ country?: string; currency?: string; region?: string; settlement_currency?: string; local_method?: string | null; first_film_country_eligible?: boolean | null }>
+        return response.json() as Promise<{ country?: string; currency?: string; region?: string; settlement_currency?: string; first_film_country_eligible?: boolean | null; local_method?: string | null }>
       })
       .then(({ country, currency, region, settlement_currency, local_method, first_film_country_eligible }) => {
         if (cancelled) return
