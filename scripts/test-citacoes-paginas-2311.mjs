@@ -17,6 +17,10 @@ mocks['lib/publicSurfacePolicy.ts']={CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED:false
 const gh=source('lib/gptHandoff.ts'),deps={'lib/gptHandoff.ts':gh.replace("import { createHash } from 'node:crypto'","const createHash=()=>{throw Error('No hash in offline SSR')}")}
 const make=(rep={},auth={data:{user:null},error:null})=>offlineModules({mocks:{...mocks,'lib/supabase/server.ts':{createClient:()=>({auth:{getUser:async()=>auth}})}},replacements:{...deps,...rep}})
 const previous=Object.fromEntries([INTENT,CAT,MAP,'components/ugc/UgcPages.tsx'].map(f=>[f,execFileSync('git',['show',`4ba8c750c:${f}`],{encoding:'utf8'})]))
+// KINEO-SEO-LOTE-0112 [dono 01/12 ~19:15: "A: 6 comparações + 10 nichos"] — reancorado com motivo: o sitemap ganhou exatamente as 16
+// URLs ligadas do lote (lib/seo/seoLote0112.ts); elas saem da comparação com a base e têm de aparecer uma vez cada.
+const LOTE0112=make()('lib/seo/seoLote0112.ts').SEO_LOTE_0112_LIGADAS_PATHS.map(p=>'https://www.usekineo.com'+p)
+const semLote=m=>{assert.equal(LOTE0112.length,16,'lote 0112: 16 URLs ligadas');assert.ok(LOTE0112.every(u=>m.filter(x=>x.url===u).length===1),'lote 0112: as 16 ligadas uma vez cada');return m.filter(x=>!LOTE0112.includes(x.url))}
 const old=make(previous),json=x=>JSON.parse(JSON.stringify(x)),oldMap=json(old(MAP).default()),oldSlugs=json(old(CAT).INTENT_SLUGS),oldParams=json(old(INTENT).generateStaticParams())
 const render=(l,f,p={})=>renderToStaticMarkup(React.createElement(l(f).default,p)),schemas=h=>[...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(x=>JSON.parse(x[1]))
 const controls=['urdu','story-videos','faceless-videos','documentary-shorts','instagram-reels'],oldHtml=new Map(controls.map(slug=>[slug,render(old,INTENT,{params:{slug}})]))
@@ -44,7 +48,7 @@ async function verify(rep={}){
  for(const state of ['off','internal']){const closed=make(release(rep,state))
  assert.deepEqual(json(closed(CAT).INTENT_SLUGS),oldSlugs,'INDEX off exactly old slugs')
  assert.deepEqual(json(closed(INTENT).generateStaticParams()),oldParams,'STATIC off exactly old params')
- assert.deepEqual(json(closed(MAP).default()),oldMap,'SITEMAP off exactly old entries')}
+ assert.deepEqual(semLote(json(closed(MAP).default())),oldMap,'SITEMAP off exactly old entries')}
  const sorted=a=>[...a].sort()
  assert.deepEqual(sorted(json(l(CAT).INTENT_SLUGS)),sorted([...oldSlugs,...slugs]),'INDEX public old slugs plus three drafts')
  assert.deepEqual(sorted(json(l(INTENT).generateStaticParams()).map(x=>x.slug)),sorted([...oldParams.map(x=>x.slug),...slugs]),'STATIC public old params plus three drafts')
@@ -91,7 +95,7 @@ async function verify(rep={}){
   if(state==='public')for(const entry of map.filter(x=>toolUrls.includes(x.url)))assert.equal(entry.lastModified,'2026-11-24T12:00:00.000Z','SITEMAP ten tool substantive date')
   const fresh=map.filter(x=>expectedUrls.includes(x.url))
   assert.deepEqual(fresh.map(x=>x.url).sort(),state==='public'?[...expectedUrls].sort():[],'SITEMAP state visibility')
-  assert.deepEqual(map.filter(x=>!expectedUrls.includes(x.url)&&!toolUrls.includes(x.url)),oldMap,'SITEMAP unrelated dates intact')
+  assert.deepEqual(semLote(map).filter(x=>!expectedUrls.includes(x.url)&&!toolUrls.includes(x.url)),oldMap,'SITEMAP unrelated dates intact')
   if(state==='public')for(const entry of fresh.filter(x=>!x.url.endsWith(adPath)))assert.equal(entry.lastModified,'2026-11-23T12:00:00.000Z','SITEMAP new format review date')
   if(state==='public')assert.equal(fresh.find(x=>x.url.endsWith(adPath)).lastModified,'2026-11-23','SITEMAP ad substantive date')
   for(const slug of controls)assert.equal(render(current,INTENT,{params:{slug}}),oldHtml.get(slug),'CONTROL old intent unchanged')

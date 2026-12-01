@@ -21,6 +21,12 @@ function sitemap(rep={}){const l=make(rep),mapMocks={...mocks,'app/free-ai-short
 // Depois da publicação das citações, fixe a comparação da oferta na base que já contém o catálogo vigente.
 const beforeOffer=Object.fromEntries([PAGE,MAP,DATA,PATHS].map(f=>[f,execFileSync('git',['show',`ef87fcf4c:${f}`],{encoding:'utf8'})]))
 const oldMap=sitemap(beforeOffer)
+// KINEO-SEO-LOTE-0112 [dono 01/12 ~19:15: "A: 6 comparações + 10 nichos"] — reancorado com motivo: o sitemap ganhou exatamente as 16
+// URLs ligadas do lote (lista em lib/seo/seoLote0112.ts). Elas saem da comparação com a base e têm de aparecer uma vez cada;
+// qualquer outra URL ou data que mude continua vermelha.
+const LOTE0112=make()('lib/seo/seoLote0112.ts').SEO_LOTE_0112_LIGADAS_PATHS.map(p=>'https://www.usekineo.com'+p)
+assert.equal(LOTE0112.length,16,'lote 0112: 16 URLs ligadas')
+const semLote=m=>m.filter(x=>!LOTE0112.includes(x.url))
 function verify(rep={}){
  const l=make(rep),d=l(DATA).LOTE1_NICHES.cartoon.answer,html=renderToStaticMarkup(l(PAGE).default({params:{niche:'cartoon'}})),visible=html.replace(/<script[\s\S]*?<\/script>/g,'')
  assert.equal(d.reviewedIso,'2026-11-22','real answer review day')
@@ -43,8 +49,9 @@ function verify(rep={}){
  // KINEO-CITACOES-PUBLIC-2411: a virada para 'public' acrescenta exatamente as 4 URLs aprovadas (3 formatos + anúncio pela foto); nada some.
  const approved=['/ai-video-generator/for/cartoon-videos','/ai-video-generator/for/animated-story-videos','/ai-video-generator/for/animal-story-videos','/ai-ugc-ads/product-photo-ads'].map(p=>'https://www.usekineo.com'+p)
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
- assert.deepEqual(map.map(x=>x.url),oldMap.map(x=>x.url),'offer does not insert or remove routes')
- assert.deepEqual(map.filter(x=>x.url!==url&&!approved.includes(x.url)),oldMap.filter(x=>x.url!==url&&!approved.includes(x.url)),'no other URL or timestamp changed')
+ assert.ok(LOTE0112.every(u=>map.filter(x=>x.url===u).length===1),'lote 0112: as 16 ligadas uma vez cada')
+ assert.deepEqual(semLote(map).map(x=>x.url),oldMap.map(x=>x.url),'offer does not insert or remove routes')
+ assert.deepEqual(semLote(map).filter(x=>x.url!==url&&!approved.includes(x.url)),oldMap.filter(x=>x.url!==url&&!approved.includes(x.url)),'no other URL or timestamp changed')
 }
 verify()
 const sub=(file,from,to)=>{const s=source(file).replace(/\r\n/g,'\n');assert.equal(s.split(from).length,2,'exact mutation anchor');return{[file]:s.replace(from,to)}}
