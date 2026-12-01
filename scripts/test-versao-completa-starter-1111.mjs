@@ -86,7 +86,7 @@ function battery(src) {
     if (off.more !== null || off.tier !== 'basic' || !off.billing.includes(creatorFull)) p.push(`${lang}: 'off' não volta ao texto do Creator`)
   }
   // (4) a 2ª opção no UI e no e-mail
-  if (!src[UI].includes("filmCompleteCreatorHref(videoId, 'film_ready')") || !src[UI].includes('{copy.more ? (')) p.push('a oferta na tela não mostra a 2ª opção Creator')
+  if (!src[UI].includes("filmCompleteCreatorHref(videoId, 'film_ready')") || !src[UI].includes('{copy.more && !umaOferta ? (')) p.push('a oferta na tela não mostra a 2ª opção Creator') // KINEO-FUNIL2-0112 — fora do quadro único (lá, uma oferta só: KINEO-UM-QUADRO-3011)
   const mail = copy.filmCompleteEmail({ appUrl: 'https://www.usekineo.com', videoId: '00000000-0000-4000-8000-000000000000', language: 'en' })
   if (!/plan=creator/.test(mail.text) || !/plan=creator/.test(mail.html) || !mail.html.includes('Creator')) p.push('o e-mail não leva a 2ª opção Creator (texto e HTML)')
   if (!mail.text.includes(nums.starter)) p.push('o e-mail não diz o preço do Starter')
@@ -127,7 +127,7 @@ const MUTANTES = [
   ['filme não cabe mais', muta(FC,'export const FILM_COMPLETE_TARGET_SECONDS = 35', 'export const FILM_COMPLETE_TARGET_SECONDS = 180')],
   ['pt sem custo', muta(COPY, 'este filme usa {cost} dos {credits} créditos do mês', 'este filme usa os créditos do mês')],
   ['hi sem Creator', muta(COPY, "more: 'और फ़िल्में चाहिए? Creator {full}/माह'", "more: 'और फ़िल्में चाहिए?'")],
-  ['tela sem 2ª opção', muta(UI, '{copy.more ? (', '{false ? (')],
+  ['tela sem 2ª opção', muta(UI, '{copy.more && !umaOferta ? (', '{false ? (')],
   ['e-mail sem 2ª opção', muta(COPY, "${copy.more ? `${copy.more}: ${creatorHref}\\n` : ''}", "${''}")],
   ['impressão sem plano', muta(UI, "        ...filmReadyOfferMetadata(), // KINEO-VERSAO-COMPLETA-STARTER-1111 — o plano MOSTRADO\n", '')],
   ['clique do servidor sem plano', muta(ROUTE, ", offer_tier: tier, offer_version: offerVersion }", ' }')],

@@ -133,7 +133,7 @@ await film15UiFixtures()
   const component = read('components/FilmReadyFullVersionUpsell.tsx'), generate = read('app/(dashboard)/generate/GenerateClient.tsx')
   assert.ok(component.includes("filmCompleteCheckoutHref(videoId, 'film_ready')"), 'live CTA enters the durable checkout route')
   assert.ok(component.includes('{copy.button}'))
-  assert.ok(generate.includes('<FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} />')) // KINEO-UM-QUADRO-3011 — uma oferta só no cartão do pronto
+  assert.ok(generate.includes('<FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />')) // KINEO-FUNIL2-0112 — + a duração do filme grátis (o número de filmes do Starter) // KINEO-UM-QUADRO-3011 — uma oferta só no cartão do pronto
   assert.ok(generate.includes('film15_free_film_watched'), 'watched denominator is emitted from actual playback sampler')
   for (const file of ['app/api/compose/status/[renderId]/route.ts', 'app/api/cron/send-video-ready/route.ts', 'app/api/cron/finish-stranded-renders/route.ts']) {
     const source = read(file)

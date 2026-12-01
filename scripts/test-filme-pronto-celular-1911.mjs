@@ -18,7 +18,7 @@ function problems(code) {
   check(heading >= 0 && download > heading && offer > download && player > offer && mais > player && exits > mais, 'O download vem antes dos atalhos e da oferta, todos antes do player no HTML')
   check(/className="done-download-primary[^"\n]+"\s+style=\{\{ background: 'var\(--accent\)', color: 'var\(--on-accent\)'/.test(code), 'O download mantém destaque nos dois tamanhos')
   check(code.split('<FilmReadyFullVersionUpsell ').length === 2 && code.split(': firstFilmContinuation}').length === 2, 'Cada oferta tem uma só posição')
-  check(/\{fullVersionOfferEligible\s*\? <FilmReadyFullVersionUpsell videoId=\{publicVideoId\} umaOferta=\{umQuadro\} \/>\s*: deliveryOfferSlot === 'next_film'\s*\? <FilmDeliveryPlanOffer [^<>]+\/>\s*: firstFilmContinuation\}/.test(code), 'A oferta corresponde à conta e ao filme')
+  check(/\{fullVersionOfferEligible\s*\? <FilmReadyFullVersionUpsell videoId=\{publicVideoId\} umaOferta=\{umQuadro\} freeFilmSeconds=\{finalVideoSeconds \?\? duration\} \/>\s*: deliveryOfferSlot === 'next_film'\s*\? <FilmDeliveryPlanOffer [^<>]+\/>\s*: firstFilmContinuation\}/.test(code), 'A oferta corresponde à conta e ao filme')
   return errors
 }
 
