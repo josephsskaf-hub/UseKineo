@@ -17,7 +17,9 @@ const shared = 'lib/growth/filmComplete.ts'
 const component = 'components/FilmReadyFullVersionUpsell.tsx'
 const read = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n')
 
-function fixture(creator = true, forceCreatorMetadata = false) {
+// KINEO-FUNIL2-0112 — o estado PUBLICADO do interruptor, lido da fonte (não presumido).
+const SHIPPED_ON = /FILM_READY_CREATOR_PRIMARY_2511 = 'on'/.test(read(shared))
+function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
   let locale = 'en', welcome = false
   const events = [], modules = new Map()
   let checkout
@@ -59,10 +61,12 @@ function fixture(creator = true, forceCreatorMetadata = false) {
   function load(name) {
     if (modules.has(name)) return modules.get(name)
     let source = read(name)
-    if (name === shared && !creator) {
-      const releaseOn = "FILM_READY_CREATOR_PRIMARY_2511 = 'on'"
-      assert.equal(source.split(releaseOn).length, 2, 'rollback edits exactly one shipped switch')
-      source = source.replace(releaseOn, "FILM_READY_CREATOR_PRIMARY_2511 = 'off'")
+    // KINEO-FUNIL2-0112 — reancorado: o interruptor publicado passou a 'off' (Starter no botão, dono 01/12). A fixture troca a ÚNICA
+    // linha do interruptor para o estado pedido, qualquer que seja o publicado; os dois estados seguem provados inteiros.
+    if (name === shared && creator !== SHIPPED_ON) {
+      const release = /FILM_READY_CREATOR_PRIMARY_2511 = '(on|off)'/g
+      assert.equal((source.match(release) ?? []).length, 1, 'rollback edits exactly one shipped switch')
+      source = source.replace(release, `FILM_READY_CREATOR_PRIMARY_2511 = '${creator ? 'on' : 'off'}'`)
     }
     if (name === shared && forceCreatorMetadata) {
       // F2: attribution always claims Creator, even with the release OFF.
@@ -165,12 +169,12 @@ function checkMeasurements(f, creator) {
   }
 }
 const shipped = fixture()
-checkMeasurements(shipped, true)
-assert.throws(() => checkMeasurements(fixture(false), true), {
+checkMeasurements(shipped, SHIPPED_ON)
+assert.throws(() => checkMeasurements(fixture(!SHIPPED_ON), SHIPPED_ON), {
   code: 'ERR_ASSERTION',
-  message: /ON film15_full_offer_viewed tier/,
+  message: SHIPPED_ON ? /ON film15_full_offer_viewed tier/ : /OFF film15_full_offer_viewed tier/,
 })
-console.log('Mutant killed: switching the shipped Creator offer off fails the ON impression.')
+console.log(`Mutant killed: flipping the shipped switch (${SHIPPED_ON ? 'Creator' : 'Starter'} on the button) fails the shipped impression.`)
 
 assert.throws(() => checkMeasurements(fixture(false, true), false), {
   code: 'ERR_ASSERTION',
@@ -179,7 +183,7 @@ assert.throws(() => checkMeasurements(fixture(false, true), false), {
 console.log('F2 killed: with the release OFF, forcing Creator attribution fails the visible Starter impression.')
 
 for (const creator of [true, false]) {
-  const f = creator ? shipped : fixture(false)
+  const f = creator === SHIPPED_ON ? shipped : fixture(creator)
   checkMeasurements(f, creator)
   const fc=f.load(shared), pricing=f.load('lib/checkoutPricing.ts')
   const {filmCompleteCopy,filmCompleteEmailHref}=f.load('lib/growth/filmCompleteCopy.ts')

@@ -4,7 +4,8 @@ import { useEffect, useRef } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { filmCompleteCheckoutHref, filmCompleteCopy, filmCompleteStarterNumbers } from '@/lib/growth/filmCompleteCopy'
-import { TIER_CREDITS } from '@/lib/checkoutPricing' // KINEO-UM-QUADRO-3011 — os créditos do plano que o botão compra
+import { MONEY_BACK_GUARANTEE, TIER_CREDITS } from '@/lib/checkoutPricing' // KINEO-UM-QUADRO-3011 — os créditos do plano que o botão compra · KINEO-FUNIL2-0112 — a garantia única
+import { mrrFilmCapacity } from '@/lib/growth/mrrRevenueFollowthrough' // KINEO-FUNIL2-0112 — quantos filmes o Starter paga por mês
 import { buyCreatorPrice } from '@/lib/growth/buyCreatorOffer'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { FILM_READY_CREATOR_PRIMARY_2511, FILM_READY_CREATOR_VERSION, filmReadyOfferMetadata } from '@/lib/growth/filmComplete' // KINEO-VERSAO-COMPLETA-STARTER-1111
@@ -15,10 +16,24 @@ import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 
 const creatorPrimary = FILM_READY_CREATOR_PRIMARY_2511 === 'on'
 
+// KINEO-FUNIL2-0112 (3) — a linha DENTRO do botão do Starter: quantos filmes iguais ao grátis (Seedance, mesma duração) os créditos do
+// Starter pagam por mês — mrrFilmCapacity, nada digitado. Só en/pt/es (as outras 13 línguas seguem com a linha de créditos de sempre,
+// que já diz quanto do mês o filme usa). Sem duração do filme grátis, sem número.
+export function filmReadyStarterFilmsLine(language: unknown, freeFilmSeconds: number | null | undefined): string | null {
+  if (typeof freeFilmSeconds !== 'number' || !Number.isFinite(freeFilmSeconds) || freeFilmSeconds <= 0) return null
+  const n = mrrFilmCapacity('starter', 'cinematic_ai', freeFilmSeconds)?.films ?? 0
+  if (!(n >= 1)) return null
+  const lang = String(language ?? 'en').slice(0, 2)
+  if (lang === 'pt') return `Starter: ${n} ${n === 1 ? 'filme' : 'filmes'} como o seu grátis, todo mês`
+  if (lang === 'es') return `Starter: ${n} ${n === 1 ? 'película' : 'películas'} como la gratis, cada mes`
+  if (lang === 'en') return `Starter: ${n} ${n === 1 ? 'film' : 'films'} like your free one, every month`
+  return null
+}
+
 /** Visible only after the free film was delivered. The checkout route saves the owner's film before opening Stripe. */
 /** KINEO-UM-QUADRO-3011 [CEO 30/11: "duas ofertas brigando"] — `umaOferta`: no cartão do filme pronto, UMA oferta só — o plano que o botão
  *  compra, numa linha (preço, créditos do mês e "Cancel anytime", lidos do código); a alternativa Starter sai desta tela (fica no /pricing). */
-export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false }: { videoId: string | null; umaOferta?: boolean }) {
+export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false, freeFilmSeconds = null }: { videoId: string | null; umaOferta?: boolean; freeFilmSeconds?: number | null }) {
   const language = useInterfaceLanguage()
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
   const original = filmCompleteCopy(language, welcomeLive)
@@ -29,6 +44,9 @@ export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false 
   const linhaUnica = umaOferta && copy.tier === 'basic' && String(language ?? 'en').slice(0, 2) === 'en' && !precoCreator.firstMonth
     ? `Creator ${precoCreator.full}/month · ${TIER_CREDITS.basic} monthly credits · this film uses ${filmCompleteStarterNumbers().cost}. Cancel anytime.`
     : copy.billing
+  // KINEO-FUNIL2-0112 (3) — o botão do Starter diz quantos filmes ele paga; a garantia (frase única, só inglês) vai logo abaixo.
+  const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds) : null
+  const showGuarantee = String(language ?? 'en').slice(0, 2) === 'en'
   const root = useRef<HTMLDivElement>(null)
   const viewed = useRef<string | null>(null)
   useEffect(() => {
@@ -68,9 +86,13 @@ export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false 
         }) }}
         className="flex w-full items-center justify-center rounded-xl px-4 py-3 text-center text-sm font-black"
         style={{ background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', lineHeight: 1.45 }}>
-        {copy.button}
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <span>{copy.button}</span>
+          {filmsLine ? <span data-kineo="film15-full-version-films" style={{ marginTop: 2, fontSize: '0.72rem', fontWeight: 700 }}>{filmsLine}</span> : null}
+        </span>
       </a>
       <p data-kineo="film15-full-version-billing" style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{linhaUnica}</p>
+      {showGuarantee ? <p data-kineo="film15-full-version-guarantee" style={{ margin: '4px 0 0', fontSize: '0.72rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{MONEY_BACK_GUARANTEE}</p> : null}
       {showStarterAlternative && (
         <a href={`${filmCompleteCheckoutHref(videoId, 'film_ready')}&offer=${FILM_READY_CREATOR_VERSION}`} data-kineo="film15-full-version-starter"
           onClick={() => { void trackEvent('film15_full_offer_clicked', {
@@ -83,7 +105,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false 
         </a>
       )}
       {/* KINEO-VERSAO-COMPLETA-STARTER-1111 — o Creator como 2ª opção do MESMO filme guardado (o servidor lê `plan=creator`). */}
-      {copy.more ? (
+      {copy.more && !umaOferta ? (/* KINEO-FUNIL2-0112 — no quadro único, uma oferta só: o Creator sai desta tela (fica no /pricing) */
         <a href={filmCompleteCreatorHref(videoId, 'film_ready')} data-kineo="film15-full-version-creator"
           onClick={() => { void trackEvent('film15_full_offer_clicked', {
             version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,

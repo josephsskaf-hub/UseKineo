@@ -18094,7 +18094,7 @@ export default function GenerateClient({
                 {(fullVersionOfferEligible || (!cleanDownloadUpsell.visible && (deliveryOfferSlot === 'next_film' || firstFilmContinuation))) && (
                   <div className="done-ready-offer">
                     {fullVersionOfferEligible
-                      ? <FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} />
+                      ? <FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />
                       : deliveryOfferSlot === 'next_film'
                         ? <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} />
                         : firstFilmContinuation}
