@@ -236,7 +236,11 @@ const semTempoDaHome = (html) => [...TEMPO_DA_HOME].reduce((h, t) => h.split(t).
 const semMexendo = (html) => html
   .replace(/(<div class="hfc-poster">)<span data-offline-child="components\/media\/AutoLoopVideo\.tsx"><\/span>/g, '$1[pôster]')
   .replace(/(<div class="hfc-poster">)<img src="[^"]*" alt="" loading="lazy" decoding="async"\/>/g, '$1[pôster]')
-const sameHome = (actual, expected) => normalizeFilmNavLinks(semTempoDaHome(semGira(semMexendo(actual)))) === normalizeFilmNavLinks(semTempoDaHome(semGira(semMexendo(expected)))) // KINEO-HOME-GIRA-3011 + KINEO-PRICING-CONFIANCA-3011 + KINEO-HOME-MEXENDO-0112: cada um tira só o seu trecho
+// KINEO-HOME-CAIXA-0112 [dono 01/12 "pode fazer"] — a caixa de pedido entra no topo (fim do <div class="hfc-intro">). Componente de
+// cliente: neste mundo offline é o marcador data-offline-child. Só ele sai, e só logo depois do subtítulo da Home B; o resto segue
+// byte a byte. A caixa é vigiada, com mutantes, por scripts/test-home-caixa-0112.mjs.
+const semCaixa = (html) => html.replace(/(<\/p>)<span data-offline-child="components\/home\/HomeIdeaBox\.tsx"><\/span>(<\/div><div class="hfc-lanes">)/, '$1$2')
+const sameHome = (actual, expected) => normalizeFilmNavLinks(semTempoDaHome(semGira(semMexendo(semCaixa(actual))))) === normalizeFilmNavLinks(semTempoDaHome(semGira(semMexendo(semCaixa(expected))))) // KINEO-HOME-GIRA-3011 + KINEO-PRICING-CONFIANCA-3011 + KINEO-HOME-MEXENDO-0112 + KINEO-HOME-CAIXA-0112: cada um tira só o seu trecho
 
 const baseGuest = await world({ baseline: HOME_BASE }).render(LANDING)
 const baseAuth = await world({ baseline: HOME_BASE, user: fixtureUser }).render(LANDING, { initialUser: fixtureUser, initialEmail: fixtureUser.email })
