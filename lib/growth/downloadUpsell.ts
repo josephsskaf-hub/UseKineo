@@ -73,6 +73,102 @@ export function decideDownloadUpsell(input: DownloadUpsellInput): DownloadUpsell
   return { visible: true, reason: 'ok', version }
 }
 
+// ═══ KINEO-FUNIL2-0112 [dono 01/12 ~20:35: "Foco de funil #2 (pós-1º filme → pagante)"] — o download do filme LIMPO ═══
+// O cartão de cima só existe para filme COM marca (`no_watermark` = nada). Os motores novos (Kling 4, H3, Omni, Veo, S25)
+// entregam o 1º filme grátis sem marca, e aí o clique no download não mostrava nada. Este é o cartão deles: curto, no
+// instante do download, um link só, direto ao plano de entrada (Starter mensal). Nada aqui bloqueia, adia ou condiciona o
+// arquivo: a decisão é só estado de tela, o download segue o caminho de sempre.
+// O que NÃO promete (e por quê): "a versão completa" é o /api/film-complete, que só aceita filme Seedance (cinematic_ai)
+// de menos de FILM_COMPLETE_TARGET_SECONDS (35 s, não 60) — nunca Kling/H3/Omni. Então o texto é "o próximo filme", com
+// quantos filmes IGUAIS a este o Starter paga por mês (mrrFilmCapacity: créditos do plano ÷ custo deste motor nesta duração).
+export const DOWNLOAD_UPSELL_CLEAN_VERSION = 'download_upsell_clean_0112'
+/** O plano de entrada, mensal, direto na Stripe (o servidor decide o 1º mês; a moeda é a do país, no servidor). */
+export const DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH = `/api/stripe/checkout?tier=starter&billing=monthly&intro=1&intent_campaign=${DOWNLOAD_UPSELL_CLEAN_VERSION}`
+
+export type CleanDownloadUpsellReason =
+  | 'no_download_yet'
+  | 'has_watermark'
+  | 'not_confirmed_free'
+  | 'paid_unknown'
+  | 'already_paid'
+  | 'trial'
+  | 'full_version_offer'
+  | 'dismissed'
+  | 'ok'
+
+export interface CleanDownloadUpsellInput {
+  /** A pessoa apertou Download NESTE filme. */
+  downloadClicked: boolean
+  /** O arquivo carrega a marca: aí vale o cartão de cima, nunca este. */
+  hasWatermark: boolean
+  /** Conta grátis PROVADA (plano lido = grátis). null/false = não mostra (falha fechada). */
+  confirmedFree: boolean | null
+  /** Prova positiva de pagamento. null = não lido → não mostra. */
+  hasPaid: boolean | null
+  /** Teste grátis em curso: quem está no teste já tem o plano na mão. */
+  trialActive: boolean
+  /** A tela já mostra a "versão completa" deste filme (Seedance curto): uma oferta só. */
+  fullVersionOffer: boolean
+  dismissed: boolean
+}
+
+export function decideCleanDownloadUpsell(input: CleanDownloadUpsellInput): { visible: boolean; reason: CleanDownloadUpsellReason; version: typeof DOWNLOAD_UPSELL_CLEAN_VERSION } {
+  const version = DOWNLOAD_UPSELL_CLEAN_VERSION
+  if (!input.downloadClicked) return { visible: false, reason: 'no_download_yet', version }
+  if (input.hasWatermark) return { visible: false, reason: 'has_watermark', version }
+  if (input.hasPaid === null) return { visible: false, reason: 'paid_unknown', version }
+  if (input.hasPaid) return { visible: false, reason: 'already_paid', version }
+  if (input.confirmedFree !== true) return { visible: false, reason: 'not_confirmed_free', version }
+  if (input.trialActive) return { visible: false, reason: 'trial', version }
+  if (input.fullVersionOffer) return { visible: false, reason: 'full_version_offer', version }
+  if (input.dismissed) return { visible: false, reason: 'dismissed', version }
+  return { visible: true, reason: 'ok', version }
+}
+
+export interface CleanDownloadUpsellCopy {
+  eyebrow: string
+  title: string
+  button: string
+  sub: string
+  dismiss: string
+}
+
+/**
+ * A copy do cartão limpo. `films` = quantos filmes iguais a este o Starter paga por mês (mrrFilmCapacity, nunca digitado);
+ * sem número confiável (< 1 ou nulo), a linha não cita número. `priceLabel` = o preço mensal do Starter já formatado na moeda
+ * da tela (fonte única lib/checkoutPricing.ts); null = botão sem preço. `guarantee` = MONEY_BACK_GUARANTEE (só inglês, como
+ * em todas as telas que a mostram); pt/es dizem "cancele quando quiser".
+ */
+export function cleanDownloadUpsellCopy(input: { priceLabel: string | null; films: number | null; guarantee: string; lang?: string }): CleanDownloadUpsellCopy {
+  const n = typeof input.films === 'number' && Number.isFinite(input.films) && input.films >= 1 ? Math.floor(input.films) : null
+  const p = input.priceLabel
+  if (input.lang === 'pt') {
+    return {
+      eyebrow: '✓ Seu filme está baixando — sem marca d’água',
+      title: 'Faça o seu próximo filme',
+      button: `Assinar o Starter${p ? ` — ${p}/mês` : ''}`,
+      sub: n ? `${n} ${n === 1 ? 'filme' : 'filmes'} como este por mês · cancele quando quiser` : 'Cancele quando quiser',
+      dismiss: 'Agora não',
+    }
+  }
+  if (input.lang === 'es') {
+    return {
+      eyebrow: '✓ Tu película se está descargando — sin marca de agua',
+      title: 'Haz tu próxima película',
+      button: `Suscribirme a Starter${p ? ` — ${p}/mes` : ''}`,
+      sub: n ? `${n} ${n === 1 ? 'película' : 'películas'} como esta al mes · cancela cuando quieras` : 'Cancela cuando quieras',
+      dismiss: 'Ahora no',
+    }
+  }
+  return {
+    eyebrow: '✓ Your film is downloading — no watermark',
+    title: 'Make your next film',
+    button: `Get Starter${p ? ` — ${p}/mo` : ''}${n ? ` · ${n} ${n === 1 ? 'film' : 'films'} like this a month` : ''}`,
+    sub: input.guarantee,
+    dismiss: 'Not now',
+  }
+}
+
 /**
  * Na estante não há veredito do servidor por arquivo. A marca sai nos filmes que o BUILDER CLÁSSICO monta para conta
  * que não paga (Kineo 1 = 'fast', Seedance = 'cinematic_ai' — a mesma lista REBUILD_QUALITIES de compose/unlock);

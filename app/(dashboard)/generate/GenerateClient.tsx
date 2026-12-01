@@ -162,6 +162,11 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 // KINEO-DOWNLOAD-OFERTA-2810 — "Remove watermark + HD" no instante do download; "Make it HD" para filme limpo pago.
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
+// KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
+import { DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH, cleanDownloadUpsellCopy, decideCleanDownloadUpsell } from '@/lib/growth/downloadUpsell'
+import { CleanDownloadUpsellCard } from '@/components/growth/DownloadUpsell'
+import { mrrFilmCapacity } from '@/lib/growth/mrrRevenueFollowthrough'
+import { MONEY_BACK_GUARANTEE } from '@/lib/checkoutPricing'
 // KINEO-RENDER-CONDUZIDO-PELO-SERVIDOR-2026-09-18 — o pedido do Kineo 1 sobrevive à aba fechada (lib/renderJobs.ts).
 import { RENDER_JOB_VERSION } from '@/lib/renderJobs'
 import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17
@@ -6053,6 +6058,17 @@ export default function GenerateClient({
     unlocking: wmUnlocking,
     dismissed: Boolean(downloadUpsellKey) && downloadUpsellDismissedKey === downloadUpsellKey,
   })
+  // KINEO-FUNIL2-0112 — o MESMO clique, no filme LIMPO: conta grátis provada (o mesmo confirmedFree da oferta da entrega), sem teste
+  // em curso e sem a "versão completa" na tela. Quando aparece, ele OCUPA o lugar do cartão "Make another film" (uma oferta só).
+  const cleanDownloadUpsell = decideCleanDownloadUpsell({
+    downloadClicked: Boolean(downloadUpsellKey) && phase === 'done' && downloadUpsellClick?.key === downloadUpsellKey,
+    hasWatermark: currentResultHasWatermark,
+    confirmedFree: activationAccountStatus === 'free' && notPaidProven,
+    hasPaid,
+    trialActive: trialActive === true,
+    fullVersionOffer: fullVersionOfferEligible,
+    dismissed: Boolean(downloadUpsellKey) && downloadUpsellDismissedKey === downloadUpsellKey,
+  })
   const showMakeItHd = decideMakeItHd({
     delivered: phase === 'done' && Boolean(finalVideoUrl),
     hasWatermark: currentResultHasWatermark,
@@ -11365,7 +11381,8 @@ export default function GenerateClient({
     if (!finalVideoUrl) return
     // KINEO-DOWNLOAD-OFERTA-2810 — o instante do download: abre a oferta ao lado do botão apertado. Só estado de tela;
     // o arquivo segue exatamente o mesmo caminho logo abaixo.
-    if (currentResultHasWatermark && !hasPaid && downloadUpsellKey) {
+    // KINEO-FUNIL2-0112 — o filme LIMPO também marca o clique (decideCleanDownloadUpsell decide se há cartão); o arquivo não espera.
+    if (!hasPaid && downloadUpsellKey) {
       const anchor: 'top' | 'main' = e.currentTarget?.dataset?.testid === 'done-download-top' ? 'top' : 'main'
       setDownloadUpsellClick({ key: downloadUpsellKey, anchor })
     }
@@ -13816,8 +13833,19 @@ export default function GenerateClient({
     oneTimePriceLabel: packPriceLabel(),
     oneTimeCredits: PACK_CREDITS.starter,
   })
+  // KINEO-FUNIL2-0112 — quantos filmes IGUAIS a este (motor e duração do filme que acabou de sair) o Starter paga por mês.
+  const cleanUpsellCapacity = mrrFilmCapacity('starter', planFitNormalizedQuality, finalVideoSeconds ?? duration)
   const renderDownloadUpsell = (anchor: 'top' | 'main') =>
-    !useUnifiedDeliveryOffer && downloadUpsell.visible && downloadUpsellClick?.anchor === anchor ? (
+    cleanDownloadUpsell.visible && downloadUpsellClick?.anchor === anchor ? (
+      <CleanDownloadUpsellCard
+        copy={cleanDownloadUpsellCopy({ priceLabel: postVideoRenewalPrice, films: cleanUpsellCapacity?.films ?? null, guarantee: MONEY_BACK_GUARANTEE })}
+        surface={anchor === 'top' ? 'done_screen_top' : 'done_screen_main'}
+        videoId={publicVideoId}
+        href={DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH}
+        onDismiss={() => setDownloadUpsellDismissedKey(downloadUpsellKey)}
+        extra={{ quality_mode: planFitNormalizedQuality, films: cleanUpsellCapacity?.films ?? null, ...(intentCampaign ? { intent_campaign: intentCampaign } : {}), ...(postVideoCurrency ? { display_currency: postVideoCurrency } : {}) }}
+      />
+    ) : !useUnifiedDeliveryOffer && downloadUpsell.visible && downloadUpsellClick?.anchor === anchor ? (
       <DownloadUpsellCard
         copy={downloadUpsellCopyNow}
         surface={anchor === 'top' ? 'done_screen_top' : 'done_screen_main'}
@@ -18062,7 +18090,8 @@ export default function GenerateClient({
                 </a>
                 {/* KINEO-DOWNLOAD-OFERTA-2810 — a oferta nasce ao lado do botão apertado; filme limpo pago ganha o HD. */}
                 {renderDownloadUpsell('top')}
-                {(fullVersionOfferEligible || deliveryOfferSlot === 'next_film' || firstFilmContinuation) && (
+                {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}
+                {(fullVersionOfferEligible || (!cleanDownloadUpsell.visible && (deliveryOfferSlot === 'next_film' || firstFilmContinuation))) && (
                   <div className="done-ready-offer">
                     {fullVersionOfferEligible
                       ? <FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} />

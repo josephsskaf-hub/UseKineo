@@ -5,8 +5,10 @@ import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MER
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import {
+  DOWNLOAD_UPSELL_CLEAN_VERSION, // KINEO-FUNIL2-0112
   DOWNLOAD_UPSELL_VERSION,
   MAKE_IT_HD_COST,
+  type CleanDownloadUpsellCopy, // KINEO-FUNIL2-0112
   type DownloadUpsellCopy,
   type DownloadUpsellOption,
   type DownloadUpsellSurface,
@@ -122,6 +124,75 @@ export function DownloadUpsellCard({
         type="button"
         onClick={() => {
           void trackEvent('download_upsell_dismissed', { version: DOWNLOAD_UPSELL_VERSION, surface, video_id: videoId, this_film: thisFilm })
+          onDismiss()
+        }}
+        style={{ marginTop: 6, background: 'none', border: 'none', color: 'var(--muted)', fontSize: '0.72rem', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}
+      >
+        {copy.dismiss}
+      </button>
+    </div>
+  )
+}
+
+// KINEO-FUNIL2-0112 — o cartão do download do filme LIMPO (Kling 4/H3/Omni/Veo/S25, conta grátis provada). Um link só, direto ao
+// Starter mensal (`href`, sem esperar nada: o download já saiu antes deste cartão existir). Impressão: download_upsell_viewed;
+// clique: download_upsell_clicked; fechar: download_upsell_dismissed — os três com version = DOWNLOAD_UPSELL_CLEAN_VERSION e clean: true.
+export function CleanDownloadUpsellCard({
+  copy,
+  surface,
+  videoId,
+  href,
+  onDismiss,
+  extra,
+}: {
+  copy: CleanDownloadUpsellCopy
+  surface: DownloadUpsellSurface
+  videoId: string | null
+  href: string
+  onDismiss: () => void
+  extra?: Record<string, unknown>
+}) {
+  useEffect(() => {
+    const key = `clean:${surface}:${videoId ?? 'sem-id'}`
+    if (viewedKeys.has(key)) return
+    viewedKeys.add(key)
+    void trackEvent('download_upsell_viewed', { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, video_id: videoId, clean: true, ...(extra ?? {}) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surface, videoId])
+
+  return (
+    <div
+      role="region"
+      aria-label="Make your next film"
+      data-download-upsell={DOWNLOAD_UPSELL_CLEAN_VERSION}
+      data-download-upsell-surface={surface}
+      style={{
+        width: '100%', marginTop: 10, padding: '12px 12px 10px', borderRadius: 14, background: 'var(--card)',
+        border: '1px solid var(--accent)', boxShadow: 'var(--sh-card)', textAlign: 'center',
+      }}
+    >
+      <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.02em' }}>{copy.eyebrow}</div>
+      <div style={{ marginTop: 4, fontSize: '0.92rem', fontWeight: 800, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</div>
+      <a
+        href={href}
+        data-download-upsell-cta="plan"
+        data-cta-primario=""
+        onClick={() => {
+          void trackEvent('download_upsell_clicked', { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, option: 'plan', video_id: videoId, clean: true, tier: 'starter', billing: 'monthly', ...(extra ?? {}) })
+        }}
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 9, padding: '11px 12px',
+          borderRadius: 11, border: '2px solid var(--accent)', background: 'var(--accent)', color: 'var(--on-accent)',
+          fontWeight: 900, fontSize: '0.9rem', textDecoration: 'none', lineHeight: 1.35, minHeight: 44,
+        }}
+      >
+        {copy.button}
+      </a>
+      <p data-download-upsell-guarantee="" style={{ margin: '7px 0 0', fontSize: '0.68rem', fontWeight: 600, lineHeight: 1.4, color: 'var(--muted)' }}>{copy.sub}</p>
+      <button
+        type="button"
+        onClick={() => {
+          void trackEvent('download_upsell_dismissed', { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, video_id: videoId, clean: true })
           onDismiss()
         }}
         style={{ marginTop: 6, background: 'none', border: 'none', color: 'var(--muted)', fontSize: '0.72rem', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}
