@@ -26,7 +26,13 @@ const ENGINES: Record<string, { model: string; min: number; max: number; input: 
   h3_max_turbo: { model: 'minimax/h3-max-turbo/image-to-video', min: 2, max: 15, input: (prompt, image, seconds) => ({ prompt, image_url: image, duration: seconds, resolution: '768P', prompt_expansion_mode: 'disabled' }) },
   kling4_flash: { model: 'kling/v4/flash/image-to-video', min: 3, max: 20, input: (prompt, image, seconds) => ({ prompt, start_image_url: image, duration: seconds, resolution: '720p' }) },
   wan3: { model: 'fal-ai/wan-3/image-to-video', min: 2, max: 30, input: (prompt, image, seconds) => ({ prompt, start_image_url: image, duration: seconds, resolution: '720p', audio: false }) },
+  // KINEO-LOOP-PERSONAGEM-0112 [dono 01/12 pela CEO: "A" — loops de 4 s "tipo Disney" dos personagens do /kids-cartoon] — o Kling 4 i2v com a MESMA foto
+  // no 1º e no último quadro (schema lido em 01/12 em fal.ai/models/kling/v4/image-to-video: end_image_url opcional, duration inteiro 3–30, 720p a
+  // US$ 0,157/s → 4 s = US$ 0,63). O laço fecha sem pulo.
+  kling4_loop: { model: 'kling/v4/image-to-video', min: 3, max: 5, input: (prompt, image, seconds) => ({ prompt, start_image_url: image, end_image_url: image, duration: seconds, resolution: '720p' }) },
 }
+/** KINEO-LOOP-PERSONAGEM-0112 — as fotos dos personagens moram no próprio site (public/kids-cartoon/*.webp): só essa pasta, só https, só o nosso domínio. */
+const PASTA_DOS_PERSONAGENS = 'https://www.usekineo.com/kids-cartoon/'
 
 function engineFrom(raw: unknown) {
   return typeof raw === 'string' && Object.prototype.hasOwnProperty.call(ENGINES, raw) ? ENGINES[raw] : undefined
@@ -44,6 +50,7 @@ function imageAllowed(raw: unknown, storageBase: string): boolean {
   if (typeof raw !== 'string') return false
   const base = storageBase.endsWith('/') ? storageBase : storageBase + '/'
   if (base.startsWith('https://') && raw.startsWith(base)) return true
+  if (raw.startsWith(PASTA_DOS_PERSONAGENS) && /^[a-z]+\.webp$/.test(raw.slice(PASTA_DOS_PERSONAGENS.length))) return true // KINEO-LOOP-PERSONAGEM-0112
   try {
     const u = new URL(raw)
     return u.protocol === 'https:' && !u.username && !u.password && !u.port && (u.hostname === 'fal.media' || u.hostname.endsWith('.fal.media'))
