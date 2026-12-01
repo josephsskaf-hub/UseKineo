@@ -229,7 +229,14 @@ function semGira(html) {
 // medido em 56 filmes de cliente). Só essa frase vira um marcador dos dois lados; qualquer outra diferença na home segue quebrando a paridade.
 const TEMPO_DA_HOME = new Set([world({}).load('lib/growth/homeTextos.ts').HOME_FAQ_TIME_ANSWER, world({ baseline: HOME_BASE }).load('lib/growth/homeTextos.ts').HOME_FAQ_TIME_ANSWER, world({ baseline: HOME_B_BASE }).load('lib/growth/homeTextos.ts').HOME_FAQ_TIME_ANSWER])
 const semTempoDaHome = (html) => [...TEMPO_DA_HOME].reduce((h, t) => h.split(t).join('<tempo-medido>'), html)
-const sameHome = (actual, expected) => normalizeFilmNavLinks(semTempoDaHome(semGira(actual))) === normalizeFilmNavLinks(semTempoDaHome(semGira(expected))) // KINEO-HOME-GIRA-3011 + KINEO-PRICING-CONFIANCA-3011: cada um tira só o seu trecho
+// KINEO-HOME-MEXENDO-0112 [dono 01/12 09:50 "quero todos os vídeos mexendo" + "E trocando"] — nos cartões das prateleiras Films/Cartoons
+// o pôster passa a vir dentro do AutoLoopVideo (componente de cliente; neste mundo offline vira o marcador data-offline-child). Só dentro
+// de <div class="hfc-poster">, a <img> aprovada e o marcador viram o mesmo [pôster]; o resto da home segue byte a byte. Que o pôster é o
+// mesmo (poster={item.poster}), que mexe e troca, e que o título fica fixo é vigiado, com mutantes, por scripts/test-autoloop-0112.mjs.
+const semMexendo = (html) => html
+  .replace(/(<div class="hfc-poster">)<span data-offline-child="components\/media\/AutoLoopVideo\.tsx"><\/span>/g, '$1[pôster]')
+  .replace(/(<div class="hfc-poster">)<img src="[^"]*" alt="" loading="lazy" decoding="async"\/>/g, '$1[pôster]')
+const sameHome = (actual, expected) => normalizeFilmNavLinks(semTempoDaHome(semGira(semMexendo(actual)))) === normalizeFilmNavLinks(semTempoDaHome(semGira(semMexendo(expected)))) // KINEO-HOME-GIRA-3011 + KINEO-PRICING-CONFIANCA-3011 + KINEO-HOME-MEXENDO-0112: cada um tira só o seu trecho
 
 const baseGuest = await world({ baseline: HOME_BASE }).render(LANDING)
 const baseAuth = await world({ baseline: HOME_BASE, user: fixtureUser }).render(LANDING, { initialUser: fixtureUser, initialEmail: fixtureUser.email })

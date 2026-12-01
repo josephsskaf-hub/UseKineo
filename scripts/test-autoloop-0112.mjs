@@ -28,6 +28,7 @@ function confere(c, t, arquivos = true, h = H) {
   if (!/setInterval\(\(\) => \{\s*if \(el\.paused\) return/.test(c)) e.push('troca de cena com o vídeo parado')
   if (!/import AutoLoopVideo from '@\/components\/media\/AutoLoopVideo'/.test(h) || !/cenas=\{HOME_LOOPS_0112\[item\.id\]\}/.test(h)) e.push('a grade da home não usa as cenas')
   if (!/<h3>\{title\(item\)\}<\/h3>/.test(h)) e.push('o título do cartão mudou')
+  if (!/<AutoLoopVideo className="hfc-loop" poster=\{item\.poster\}/.test(h) || !/: <img src=\{item\.poster\} alt="" loading="lazy" decoding="async" \/>/.test(h)) e.push('o pôster do cartão não é o aprovado')
   if (!/import AutoLoopVideo from '@\/components\/media\/AutoLoopVideo'/.test(t)) e.push('o /kids-cartoon não usa o AutoLoopVideo')
   if (!/<AutoLoopVideo className="kkc-face"/.test(t)) e.push('as carinhas dos personagens não tocam')
   for (const id of IDS) if (!new RegExp(`'${id}'`).test(t.slice(t.indexOf('KIDS_LOOPS_0112'), t.indexOf('KIDS_LOOPS_0112') + 300))) e.push(`${id} fora da lista de loops`)
@@ -63,6 +64,7 @@ const mut = [
   ['home sem cenas', C, T, H.replace('cenas={HOME_LOOPS_0112[item.id]}', '')],
   ['home com foto parada', C, T, H.replace("import AutoLoopVideo from '@/components/media/AutoLoopVideo'", "import AutoLoopVideo from './Parado'")],
   ['título troca junto', C, T, H.replace('<h3>{title(item)}</h3>', '<h3>{title(cenaAtual)}</h3>')],
+  ['pôster trocado', C, T, H.replace('<AutoLoopVideo className="hfc-loop" poster={item.poster}', '<AutoLoopVideo className="hfc-loop" poster="/outro.webp"')],
 ]
 for (const [nome, c, t, h = H] of mut) {
   if (c === C && t === T && h === H) { falhas++; console.error('mutante sem alvo:', nome); continue }
