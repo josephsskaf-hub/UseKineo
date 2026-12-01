@@ -89,8 +89,10 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     if (!PERGUNTA_SAIDA_LIGADA) return
     const dia = diaDeBrasilia()
     if (origem === 'volta') {
+      // Na tela de volta só vale a chave do dia: a pergunta é a porta da resposta de preço (o plano mais barato), e o descanso de
+      // 7 dias a esconderia de quem tentou de novo outro dia (revisor 01/12, 2ª volta, achado A).
       const chave = chaveDaSessaoDeCheckout({ tier, billing, dia })
-      if (podePerguntar(chave, tier, billing)) setSessao({ chave, tier, billing })
+      if (!jaPerguntado(chave)) setSessao({ chave, tier, billing })
       return
     }
     // Pagou (/checkout/success, /checkout/guest do visitante) ou foi mandado ao cadastro antes da Stripe (/signup, /login):
@@ -114,10 +116,16 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     // "Sem checkout aberto" há menos de 10 min nesta aba e nenhum clique de compra depois disso: não consulta de novo.
     if (podePularAConsulta(lerSessao(CHAVE_SEM_CHECKOUT), aberto?.at ?? null)) return
     const controle = new AbortController()
+    // A hora do atalho é a da SAÍDA da consulta: um clique de compra durante a consulta é mais novo e anula o atalho (revisor, B).
+    const inicio = Date.now()
     void fetch(`/api/stripe/checkout/resume?surface=${SUPERFICIE_DA_PERGUNTA}`, { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controle.signal })
       .then((r) => (r.ok ? r.json() : null))
-      .then((o: { available?: boolean; tier?: string; billing?: string } | null) => {
-        if (!o || o.available !== true) { if (o) gravarSessao(CHAVE_SEM_CHECKOUT, String(Date.now())); return }
+      .then((o: { available?: boolean; tier?: string; billing?: string; reason?: string } | null) => {
+        if (!o || o.available !== true) {
+          // Só respostas firmes viram atalho; falha passageira (perfil ou cobrança indisponível) consulta de novo na próxima tela.
+          if (o && (o.reason === 'none' || o.reason === 'stale' || o.reason === 'already_subscribed')) gravarSessao(CHAVE_SEM_CHECKOUT, String(inicio))
+          return
+        }
         gravarSessao(CHAVE_SEM_CHECKOUT, null)
         const chave = chaveDaSessaoDeCheckout({ tier: o.tier ?? null, billing: o.billing ?? null, dia })
         if (podePerguntar(chave, o.tier ?? null, o.billing ?? null)) setSessao({ chave, tier: o.tier ?? null, billing: o.billing ?? null })

@@ -218,7 +218,7 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
       ok(Boolean(html(await m.render(() => carrega(PERGUNTA, m, c, g.eventos)({ origem: 'retorno' })))) === deve, `V: o mesmo plano perguntado há ${dias} dia(s) ${deve ? 'volta a ser perguntado' : 'descansa'}`)
       const cv: Cenario = { armazenado: { [L.chaveDoPlanoPerguntado('basic', 'monthly')]: String(Date.now() - dias * 86_400_000) }, fontes }
       const gv = montaGlobais(cv); const mv = motor()
-      ok(Boolean(html(await mv.render(() => carrega(PERGUNTA, mv, cv, gv.eventos)({ origem: 'volta', tier: 'basic', billing: 'monthly' })))) === deve, `V: na tela de volta, o plano perguntado há ${dias} dia(s) ${deve ? 'pergunta' : 'descansa'}`)
+      ok(Boolean(html(await mv.render(() => carrega(PERGUNTA, mv, cv, gv.eventos)({ origem: 'volta', tier: 'basic', billing: 'monthly' })))), `V: na tela de volta (porta da resposta de preço) o plano perguntado há ${dias} dia(s) pergunta de novo: só vale a chave do dia`)
     }
     {
       const c: Cenario = { pathname: '/', cookie: '', armazenado: { [L.CHAVE_CHECKOUT_ABERTO]: marca('pro', 'annual', 1) }, fontes }
@@ -245,6 +245,27 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
       const g = montaGlobais(c); const m = motor()
       await m.render(() => carrega(PERGUNTA, m, c, g.eventos)({ origem: 'retorno' }))
       ok(L.podePularAConsulta(g.sessaoAba.get(L.CHAVE_SEM_CHECKOUT) ?? null, null), 'V: a resposta "sem checkout" fica guardada na aba')
+    }
+    {
+      const c: Cenario = { pathname: '/', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': { available: false, reason: 'profile_unavailable' } }, fontes }
+      const g = montaGlobais(c); const m = motor()
+      await m.render(() => carrega(PERGUNTA, m, c, g.eventos)({ origem: 'retorno' }))
+      ok(!g.sessaoAba.has(L.CHAVE_SEM_CHECKOUT), 'V: falha passageira da rota não vira atalho de 10 min')
+    }
+    {
+      // corrida: o clique de compra acontece DURANTE a consulta; a resposta "sem checkout" chega depois do clique
+      const c: Cenario = { pathname: '/pricing', cookie: COOKIE, fontes }
+      const g = montaGlobais(c); const m = motor()
+      ;(globalThis as Record<string, unknown>).fetch = async () => {
+        await new Promise((ok) => setTimeout(ok, 3))
+        g.armazenamento.set(L.CHAVE_CHECKOUT_ABERTO, L.valorDoCheckoutAberto({ tier: 'starter', billing: 'monthly' }))
+        await new Promise((ok) => setTimeout(ok, 3))
+        return { ok: true, json: async () => ({ available: false, reason: 'none' }) }
+      }
+      await m.render(() => carrega(PERGUNTA, m, c, g.eventos)({ origem: 'retorno' }))
+      await new Promise((ok) => setTimeout(ok, 30))
+      const marcaEm = L.leCheckoutAberto(g.armazenamento.get(L.CHAVE_CHECKOUT_ABERTO))?.at ?? null
+      ok(marcaEm !== null && g.sessaoAba.has(L.CHAVE_SEM_CHECKOUT) && !L.podePularAConsulta(g.sessaoAba.get(L.CHAVE_SEM_CHECKOUT) ?? null, marcaEm), 'V: clique de compra durante a consulta anula o atalho (a hora do atalho é a da saída da consulta)')
     }
   }
   // U — uma vez por sessão de checkout, nas DUAS origens, e "vista sem resposta" também conta
@@ -374,6 +395,9 @@ const mutantes: [string, Record<string, string>][] = [
   ['plano não descansa depois de perguntado', muda(PERGUNTA, "  try { return !planoEmDescanso(localStorage.getItem(chaveDoPlanoPerguntado(tier, billing))) } catch { return false }", '  return true')],
   ['"sem checkout" consulta a cada navegação', muda(PERGUNTA, "    if (podePularAConsulta(lerSessao(CHAVE_SEM_CHECKOUT), aberto?.at ?? null)) return\n", '')],
   ['clique de compra não anula o atalho', muda('lib/growth/checkoutSaida3011.ts', "return !(typeof marcaEm === 'number' && marcaEm >= at)", 'return true')],
+  ['atalho com a hora da resposta', muda(PERGUNTA, 'gravarSessao(CHAVE_SEM_CHECKOUT, String(inicio))', 'gravarSessao(CHAVE_SEM_CHECKOUT, String(Date.now() + 1))')],
+  ['falha passageira vira atalho', muda(PERGUNTA, "if (o && (o.reason === 'none' || o.reason === 'stale' || o.reason === 'already_subscribed'))", 'if (o)')],
+  ['tela de volta descansa 7 dias', muda(PERGUNTA, "      if (!jaPerguntado(chave)) setSessao({ chave, tier, billing })\n", "      if (podePerguntar(chave, tier, billing)) setSessao({ chave, tier, billing })\n")],
   ['pageshow não reconsulta', muda(PERGUNTA, 'if (e.persisted) setVoltaDoHistorico((n) => n + 1)', 'void e')],
   ['marca de compra não expira', muda('lib/growth/checkoutSaida3011.ts', ' || agora - o.at > VALIDADE_DO_CHECKOUT_ABERTO_MS', '')],
 ]

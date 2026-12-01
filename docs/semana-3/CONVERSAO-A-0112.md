@@ -42,6 +42,8 @@ Medido no banco de produção (só SELECT, 01/12 ~19:40 BRT):
 4. **A carga na rota que fala com a Stripe subia.** Agora a resposta "sem checkout" fica guardada 10 min na aba. Um clique de compra mais novo anula esse atalho.
 5. **O `pageshow` e o clique nunca rodavam no guardião.** Agora rodam com os ouvintes reais.
 
+2ª volta (VOLTA, consertada): (A) na tela de volta vale só a chave do dia. A pergunta é a porta da resposta de preço (o plano mais barato), e o descanso de 7 dias a esconderia. (B) A hora do atalho de 10 min é a da saída da consulta: um clique de compra durante a consulta anula o atalho. Falha passageira da rota não vira atalho.
+
 ## 2. Lembrete que mentia
 
 `app/api/cron/send-reminders/route.ts` (carta D+1 "You signed up for Kineo but haven't made your first film yet") não conferia nada. Está ligada em produção.
@@ -77,7 +79,7 @@ Motivos: `preco` (Price), `testar_antes` (I want to try it first), `so_olhando` 
 ## Guardiões
 
 - `scripts/test-conversao-a-0112.mts` (novo): política da rota para a pergunta e para o banner, marca do clique, lembrete EXECUTADO com banco e Resend falsos (quem tem filme pronto ou em produção não recebe; falha na leitura = nada sai). 8 mutantes.
-- `scripts/test-ataque-checkout-3011.mts`: casos "home, nada" e "visitante sem cookie, nada" eram o defeito; agora home e /film-complete perguntam, login e /v não, visitante com marca de 1 h pergunta, com marca de 25 h não; bloco V com os achados do revisor (pago, cadastro, descanso de 7 dias, atalho de 10 min, pageshow e clique). 1942 verificações, 23 mutantes (11 novos).
+- `scripts/test-ataque-checkout-3011.mts`: casos "home, nada" e "visitante sem cookie, nada" eram o defeito; agora home e /film-complete perguntam, login e /v não, visitante com marca de 1 h pergunta, com marca de 25 h não; bloco V com os achados do revisor (pago, cadastro, descanso de 7 dias, atalho de 10 min, pageshow e clique). 2244 verificações, 26 mutantes (14 novos).
 
 ## Provas no navegador interno (servidor local, sem Stripe, nada cobrado)
 
