@@ -65,7 +65,7 @@ import {
 import { pedeVideoMudo, hrefDoClipeComTexto, pedidoMudoCopy, pedidoMudoSemClipe, PEDIDO_MUDO_EVENTOS } from '@/lib/growth/pedidoMudo' // KINEO-PEDIDO-MUDO-3010
 import { cenasDoPlano, montarRoteiroDoPlano, planoCopy, PLANO_EVENTOS, VISUAL_CUE_MAX, visualCueValues, type EdicaoDeCena } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
 import '@/components/create/fluxo-filme.css' // KINEO-STUDIO-NOVO-3011 — o fluxo do filme no desenho do /create/film
-import { cabecalhoDaEtapa, fraseDoEstado, linhaDaCobranca, rotaDeMudarIdeia } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
+import { cabecalhoDaEtapa, fraseDoEstado, linhaDaCobranca, rotaDeMudarIdeia, capasDasCenas } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
 import ReguaDoFilme from '@/components/create/ReguaDoFilme' // KINEO-UM-QUADRO-3011 — 1 Idea · 2 Script · 3 Filming · 4 Ready
 
 // ═══ KINEO-REDE-OSCILA-2026-08-28 — o LÍDER de falhas era o wifi do cliente ═
@@ -5333,7 +5333,7 @@ export default function GenerateClient({
           if (replacement.quality === 'cinematic_hollywood' && typeof replacement.engine_used === 'string') setActualEngineLabel(engineLabelFor(null, replacement.engine_used))
           sceneEnginesRef.current = []
           scenePromptsRef.current = Array.isArray(replacement.scene_prompts) ? replacement.scene_prompts.map(x => typeof x === 'string' ? x : '') : []
-          sceneAnchorsRef.current = Array.isArray(replacement.scene_anchor_urls) ? replacement.scene_anchor_urls.map(x => typeof x === 'string' ? x : null) : []
+          sceneAnchorsRef.current = capasDasCenas(replacement) // KINEO-CAPA-DA-CENA-0112 — scene_anchor_urls ou, no clássico, a imagem de cada cena em scene_fal_inputs
           sceneNarrationsRef.current = Array.isArray(replacement.scene_narrations) ? replacement.scene_narrations.map(x => typeof x === 'string' ? x : null) : []
           sceneSecondsRef.current = Array.isArray(replacement.scene_seconds) ? replacement.scene_seconds.map(x => typeof x === 'number' ? x : 6) : []
           sceneDialoguesRef.current = []
@@ -9628,7 +9628,10 @@ export default function GenerateClient({
     // can overwrite the resumed composing state and orphan the accepted job.
     if (!activeRenderRestoreResolved || resumedRenderRef.current) return
     const sp = searchParams?.get('prompt') ?? ''
-    const auto = searchParams?.get('autoanalyze') === '1'
+    // KINEO-LINK-STUDIO-0112 [CEO 01/12: o link sem autoanalyze ficava para sempre em "Writing your script"] — o endereço do Studio com
+    // studio=1 e ideia, sem o gatilho (o gatilho sai da URL depois de usado: é o endereço que a pessoa copia ou recarrega), também escreve o
+    // roteiro. A análise não cobra (contrato C1) e o filme só começa no "Looks right" da revisão; a marca da aba segura a repetição.
+    const auto = searchParams?.get('autoanalyze') === '1' || (searchParams?.get('studio') === '1' && Boolean(sp.trim()) && !searchParams?.get('resume') && !searchParams?.get('create_intent')) // retomada e criação automática têm o fluxo delas
     if (!auto || !sp.trim()) return
     const key = sp.trim()
     if (autoAnalyzeKeyRef.current === key) return
@@ -9643,6 +9646,13 @@ export default function GenerateClient({
     try { consumidoNaSessao = jaConsumidoNaAba({ marcaRaw: sessionStorage.getItem(autoanalyzeSessionKey(key)), studioGoRaw: sessionStorage.getItem('kineo:studio:go:v1'), agoraMs: Date.now() }) } catch { /* storage bloqueado: vale a chave da montagem */ } // KINEO-STUDIO-FANTASMA-1510
     const passoAuto = decidirAutoanalyze({ auto, prompt: sp, chaveDaMontagem: autoAnalyzeKeyRef.current, consumidoNaSessao, credits, creditsLoading }) // KINEO-STUDIO-FANTASMA-1510
     if (passoAuto === 'ja_consumido') { // KINEO-STUDIO-FANTASMA-1510
+      // KINEO-LINK-STUDIO-0112 — recarregou (ou reabriu) o Studio com um texto que já virou roteiro NESTA aba e nada está andando: a cortina
+      // do studio=1 girava para sempre. Volta à caixa do /create/film com a ideia (como o "Change my idea"); nada é gerado nem cobrado.
+      if (searchParams?.get('studio') === '1' && autoAnalyzeKeyRef.current !== key && phase === 'idle') {
+        void trackEvent('autoanalyze_replay_blocked', { reason: 'same_text_this_tab', prompt_length: key.length, back_to: 'create_film' })
+        window.location.replace(rotaDeMudarIdeia(searchParams, key))
+        return
+      }
       consumirAutoanalyze(key, false)
       setAutoanalyzeSaldo(null)
       void trackEvent('autoanalyze_replay_blocked', { reason: 'same_text_this_tab', prompt_length: key.length })
@@ -10644,7 +10654,7 @@ export default function GenerateClient({
         falModelsRef.current = Array.isArray(data.fal_models) ? data.fal_models.filter((m: unknown): m is string => typeof m === 'string') : []
         sceneEnginesRef.current = Array.isArray(data.scene_engines) ? data.scene_engines.filter((e: unknown): e is string => typeof e === 'string') : []
         scenePromptsRef.current = Array.isArray(data.scene_prompts) ? data.scene_prompts.map((x: unknown) => (typeof x === 'string' ? x : '')) : []
-        sceneAnchorsRef.current = Array.isArray(data.scene_anchor_urls) ? data.scene_anchor_urls.map((x: unknown) => (typeof x === 'string' ? x : null)) : []
+        sceneAnchorsRef.current = capasDasCenas(data) // KINEO-CAPA-DA-CENA-0112 — scene_anchor_urls ou, no clássico (Seedance, H3, Kling 2.5), a imagem de cada cena em scene_fal_inputs
         hollyRetriedRef.current = (kling4PaidReplacement(data, cinematicGenerationId) ?? kling4TrialReplacement(data, cinematicGenerationId)) ? 2 : 0 // Async trial fallback is already finalized; never buy these scenes again.
         sceneNarrationsRef.current = Array.isArray(data.scene_narrations) ? data.scene_narrations.map((n: unknown) => (typeof n === 'string' ? n : null)) : []
         sceneSecondsRef.current = Array.isArray(data.scene_seconds) ? data.scene_seconds.map((s: unknown) => (typeof s === 'number' ? s : 10)) : []

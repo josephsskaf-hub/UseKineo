@@ -86,6 +86,19 @@ export function rotaDeMudarIdeia(searchParams: { get(k: string): string | null; 
   return s ? `/create/film?${s}` : '/create/film'
 }
 
+/** KINEO-CAPA-DA-CENA-0112 [CEO 01/12, conferido no ar: H3/Seedance image-to-video "3 of 3 ready" e tudo desfocado] — a capa de cada cena
+ *  para a prévia. A família hollywood manda `scene_anchor_urls`; o caminho clássico (Seedance, H3, Kling 2.5) não manda, mas a imagem que foi
+ *  à fal em cada cena está em `scene_fal_inputs[i].image_url` (a mesma resposta assinada). Sem nenhuma das duas, null (fica desfocado). */
+export function capasDasCenas(resposta: unknown): (string | null)[] {
+  const r = (resposta ?? {}) as { scene_anchor_urls?: unknown; scene_fal_inputs?: unknown }
+  const comoUrl = (x: unknown) => (typeof x === 'string' && x.length > 0 ? x : null)
+  const ancoras = Array.isArray(r.scene_anchor_urls) ? r.scene_anchor_urls.map(comoUrl) : []
+  if (ancoras.some((x) => x !== null)) return ancoras
+  const entradas = Array.isArray(r.scene_fal_inputs) ? r.scene_fal_inputs : []
+  const dasEntradas = entradas.map((e) => (e && typeof e === 'object' ? comoUrl((e as { image_url?: unknown }).image_url) : null))
+  return dasEntradas.some((x) => x !== null) ? dasEntradas : ancoras
+}
+
 /** KINEO-STUDIO-NOVO-3011 — a entrada antiga /studio vai ao /create/film com a MESMA query, parâmetro por parâmetro (ideia/prompt,
  *  duração, estilo, voz, motor, intent_campaign, gclid, utm…). Nada é reescrito aqui: quem decide o que aceita é o próprio /create/film. */
 export function rotaDoFilmeNovo(searchParams: Record<string, string | string[] | undefined>): string {

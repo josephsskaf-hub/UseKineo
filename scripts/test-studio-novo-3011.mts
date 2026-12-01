@@ -24,7 +24,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { MOLDURA_TOPO_ROTAS, usaMolduraNova, abaDaMoldura, superficieDaMoldura } from '../lib/create/molduraNova'
-import { rotaDeMudarIdeia } from '../lib/create/fluxoDoFilme'
+import { rotaDeMudarIdeia, capasDasCenas } from '../lib/create/fluxoDoFilme'
 import { cabecalhoDaEtapa, rotaDoFilmeNovo, SEM_COBRANCA_NA_REVISAO, reguaDoFilme, fraseDoEstado, linhaDaCobranca } from '../lib/create/fluxoDoFilme'
 import { filmParamsSupported } from '../lib/create/entry'
 import { bf2026BannerHidden } from '../lib/billing/blackFriday2026'
@@ -136,6 +136,15 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(f.gc.includes("if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, reviewed)); return }"), 'R3: "Review this new version" também volta à caixa com o roteiro revisto (sem a cortina)')
   const en3 = planoCopy('en')
   ok(p.linha({ gratis: false, creditos: 9, paga: false, saldo: 3, copy: en3 }) === 'Uses 9 credits' && p.linha({ gratis: false, creditos: 1, paga: false, saldo: 1, copy: en3 }) === 'Uses 1 of your 1 credit' && p.linha({ gratis: false, creditos: 0, paga: false, saldo: 5, copy: en3 }) === 'Nothing is made until you confirm', 'R3: sem "9 of your 3" e sem "charged" para quem não paga, nem com custo 0')
+  // N — achados no ar (CEO 01/12)
+  const fal = 'https://v3b.fal.media/files/a.png'
+  ok(JSON.stringify(capasDasCenas({ scene_fal_inputs: [{ image_url: fal, prompt: 'x' }, { prompt: 'y' }, { image_url: fal }] })) === JSON.stringify([fal, null, fal])
+    && JSON.stringify(capasDasCenas({ scene_anchor_urls: ['https://a.supabase.co/x.png', null], scene_fal_inputs: [{ image_url: fal }] })) === JSON.stringify(['https://a.supabase.co/x.png', null])
+    && JSON.stringify(capasDasCenas({ scene_anchor_urls: [null, null], scene_fal_inputs: [{ image_url: fal }] })) === JSON.stringify([fal])
+    && capasDasCenas({}).length === 0 && capasDasCenas(null).length === 0, 'N: a capa da cena vem de scene_anchor_urls ou, no caminho clássico (H3/Seedance i2v), da imagem em scene_fal_inputs')
+  ok((f.gc.match(/sceneAnchorsRef\.current = capasDasCenas\(/g) ?? []).length === 2 && !f.gc.includes('sceneAnchorsRef.current = Array.isArray('), 'N: o despacho e a retomada usam a mesma leitura das capas')
+  ok(f.gc.includes("const auto = searchParams?.get('autoanalyze') === '1' || (searchParams?.get('studio') === '1' && Boolean(sp.trim()) && !searchParams?.get('resume') && !searchParams?.get('create_intent'))"), 'N: o link do Studio sem autoanalyze (studio=1 + ideia) também escreve o roteiro; retomada e criação automática ficam de fora')
+  ok(f.gc.includes("if (searchParams?.get('studio') === '1' && autoAnalyzeKeyRef.current !== key && phase === 'idle') {") && f.gc.includes('window.location.replace(rotaDeMudarIdeia(searchParams, key))'), 'N: texto já usado na aba com studio=1 volta à caixa (nunca a cortina eterna)')
   // C — a capa conferida (CEO 30/11: "borrado mata isso"): capa limpa = nítida; barrada, sem leitura ou sem chave = desfocada
   ok(p.capa(true, { sexual: 0.001, flagged: false }) && !p.capa(true, { sexual: 0.7, flagged: true }) && !p.capa(true, { sexual: 0.5, flagged: false }) && !p.capa(true, { sexual: 0.1, flagged: true }) && !p.capa(true, { sexual: null, flagged: null }) && !p.capa(false, { sexual: 0.001, flagged: false }) && !p.capa(true, null), 'C: capa limpa = nítida; barrada (≥ 0,5 ou marcada), sem leitura ou sem chave = desfocada')
   ok(capasParaConferir(['https://abc.supabase.co/storage/v1/object/public/x.jpg', 'https://outro.supabase.co/storage/v1/object/public/x.jpg', 'http://abc.supabase.co/a.jpg', 'https://evil.example/a.jpg', 'javascript:1', 7], 'abc.supabase.co').length === 1 && capasParaConferir(['https://abc.supabase.co/x.jpg'], null).length === 0 && capasParaConferir(Array.from({ length: 40 }, (_, i) => `https://v3.fal.media/files/${i}.png`), null).length === 16, 'C: só https do NOSSO projeto do Storage e da fal, no máximo 16 por chamada')
@@ -196,6 +205,9 @@ const mutantes: [string, () => string[]][] = [
   ['os atalhos voltam a montar fechados', () => regras(troca('gc', '{(maisAberto || !umQuadro) && <FilmReadyExits ', '{<FilmReadyExits '), PUROS)],
   ['o More não fecha no filme seguinte', () => regras(troca('gc', "useEffect(() => { setMaisAberto(false) }, [phase === 'done', publicVideoId])", 'void 0'), PUROS)],
   ['"Review this new version" volta a travar', () => regras(troca('gc', "if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, reviewed)); return } ", ''), PUROS)],
+  ['a capa do clássico some de novo', () => regras(troca('gc', '        sceneAnchorsRef.current = capasDasCenas(data)', '        sceneAnchorsRef.current = Array.isArray(data.scene_anchor_urls) ? data.scene_anchor_urls : []'), PUROS)],
+  ['o link sem autoanalyze volta a travar', () => regras(troca('gc', " || (searchParams?.get('studio') === '1' && Boolean(sp.trim()) && !searchParams?.get('resume') && !searchParams?.get('create_intent'))", ''), PUROS)],
+  ['a recarga volta à cortina eterna', () => regras(troca('gc', 'window.location.replace(rotaDeMudarIdeia(searchParams, key))', 'void 0'), PUROS)],
   ['capa sem leitura fica nítida', () => regras(fontes, { ...PUROS, capa: (k, l) => PUROS.capa(k, l) || (k && l?.sexual === null) })],
   ['capa nítida sem chave', () => regras(fontes, { ...PUROS, capa: (k, l) => PUROS.capa(true, l) })],
   ['a rota deixa de exigir login', () => regras(troca('rotaCapas', "status: 401", "status: 200"), PUROS)],
