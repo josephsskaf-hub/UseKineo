@@ -25,5 +25,13 @@ for (const route of ['sora-alternative','omni-flash-vs-sora']) {
 // saiu do sitemap e do llms.txt; /sora-alternative segue descobrível.
 check('sora-alternative: discoverable', source('app/sitemap.ts').includes(`'/sora-alternative'`) && source('app/llms.txt/route.ts').includes('/sora-alternative'))
 check('omni-flash-vs-sora: 301 to /sora-alternative and out of sitemap/llms', source('next.config.js').includes("{ source: '/omni-flash-vs-sora', destination: '/sora-alternative', statusCode: 301 }") && !source('app/sitemap.ts').includes(`'/omni-flash-vs-sora'`) && !source('app/llms.txt/route.ts').includes('/omni-flash-vs-sora'))
-check('Studio link, not generate/payment action', table.includes('href="/studio?') && !table.includes('/api/generate') && !table.includes('/api/stripe/checkout'))
+// KINEO-CI-VERDE-0112 — reancorado com motivo (CEO 01/12): em 27/11 (3255ed9d6) o link passou a sair por publicCreateCtaHref, a porta
+// pública de criação. Continua sendo o link do Studio: o guardião agora AVALIA a função e prova o destino real (o editor de filme ou o
+// /studio, com a campanha intacta), e segue provando que a tabela não leva a gerar nem a pagar.
+const { publicCreateCtaHref } = await moduleAt('lib/create/entry.ts')
+const studioSrc = /href=\{publicCreateCtaHref\("(\/studio\?[^"]+)"\)\}/.exec(table)?.[1]
+const studioDestino = studioSrc ? publicCreateCtaHref(studioSrc) : ''
+check('Studio link, not generate/payment action', Boolean(studioSrc) && /^\/(create\/film|studio)\?/.test(studioDestino)
+  && studioDestino.includes('utm_campaign=gpt_5h_20260924') && !/\/api\//.test(studioDestino)
+  && !table.includes('/api/generate') && !table.includes('/api/stripe/checkout'))
 finish()

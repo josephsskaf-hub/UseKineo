@@ -125,7 +125,9 @@ function outputDurationLabel(before: string): boolean {
   return !/\b(?:scene|shot|clock|timer|countdown|cena|plano|rel[oó]gio|escena|toma|temporizador)(?:\s+\d+)?(?:['’]s)?(?:\s+total)?\s*[:–—-]?\s*$/i.test(owner)
 }
 
-const FILM_DURATION_PREFIX = /\b(?:v[íi]deo|filme?|movie|short|reel|clip|story|hist[oó]ria|pel[ií]cula)\s*(?:(?:de|of|com|with|lasting|tenha|dure|lasts|is|(?:should|must|will|needs to|has to)\s+(?:be|last)|(?:deve|debe)\s+(?:ter|durar))\s+)?[:=]?\s*(?:(?:exactly|precisely|exatamente|exactamente|precisamente)\s+)?$/i
+// KINEO-CI-VERDE-0112 [CEO 01/12]: o conector pode vir grudado no número ("vídeo de1:00", texto colado que perdeu os espaços).
+// 11a4c7c5b (18/11) passou a exigir espaço, e o pedido de 1:00 com 15 s escolhidos deixou de ir à revisão (docs/video-fiel-2610/pedido-test.mjs).
+const FILM_DURATION_PREFIX = /\b(?:v[íi]deo|filme?|movie|short|reel|clip|story|hist[oó]ria|pel[ií]cula)\s*(?:(?:de|of|com|with|lasting|tenha|dure|lasts|is|(?:should|must|will|needs to|has to)\s+(?:be|last)|(?:deve|debe)\s+(?:ter|durar))\s*)?[:=]?\s*(?:(?:exactly|precisely|exatamente|exactamente|precisamente)\s+)?$/i
 const MAKE_IT_PREFIX = /(?:^|[.!?;\n])\s*(?:please\s+)?(?:make|keep)\s+it\s+(?:(?:exactly|precisely)\s+)?$/i
 
 /** PEDIDO-FIEL-2610: mm:ss is duration only next to a film/duration request.

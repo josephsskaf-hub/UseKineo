@@ -213,7 +213,12 @@ check('mutant that bypasses explicit-mode review is caught behaviorally', () => 
 check('mutants that ignore clocks or exempt all marked requests are caught', () => {
   const noClock = createOfflineLoader({ source: (rel, source) => rel === 'lib/pastedDirectives.ts' ? source.replace('if (!explicit && (!film', 'if (true || !explicit && (!film') : source })('lib/requestFidelity.ts')
   assert.equal(noClock.reviewRequestFidelity({ ...base, scriptMode: 'ai', prompt: 'Crie um vídeo de1:00 sobre montanhas.' }), null)
-  const allMarked = createOfflineLoader({ source: (rel, source) => rel === 'lib/scriptParser.ts' ? source.replace('return creation.test(spokenRequest)', 'return false && creation.test(spokenRequest)') : source })('lib/requestFidelity.ts')
+  // KINEO-CI-VERDE-0112 — reancorado com motivo (CEO 01/12): em 20/11 (db07dec55, KINEO-PEDIDO-DE-IDIOMAS-2011 volta 2) a linha virou
+  // "return (creation.test(spokenRequest) && …) || PEDIDO_DE_FR_IT…" e o mutante antigo não trocava mais nada. Mesmo mutante, âncora nova;
+  // a troca tem de acontecer (senão o mutante não prova nada).
+  const ancoraMarcado = '    return (creation.test(spokenRequest)'
+  assert.ok(fs.readFileSync(path.join(ROOT, 'lib/scriptParser.ts'), 'utf8').includes(ancoraMarcado), 'âncora do mutante allMarked sumiu de lib/scriptParser.ts')
+  const allMarked = createOfflineLoader({ source: (rel, source) => rel === 'lib/scriptParser.ts' ? source.replace(ancoraMarcado, '    return false && (creation.test(spokenRequest)') : source })('lib/requestFidelity.ts')
   assert.equal(allMarked.reviewRequestFidelity({ ...base, prompt: 'Crie um vídeo de60segundos. HOOK: [Pexels: mountains] Os alpinistas partiram cedo.' }), null)
 })
 console.log(`PEDIDO-FIEL-2610 PASS: ${checks} behavioral checks, actual route AST guards, no external operations.`)
