@@ -821,8 +821,8 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
         // prova que o portão do middleware aceita para criar a sessão sem login (lib/growth/checkoutRobotGate.ts).
         // Só a URL de /api/stripe/checkout ganha a marca; Stripe direta e /resume voltam iguais. Reatribuída ANTES da
         // navegação para o resgate dos 15 s (que lê a mesma `url`) também abrir com a marca.
-        url = withCheckoutClickMark(url)
         marcaCheckoutAberto(url) // KINEO-CONVERSAO-A-0112: marca local (plano + ciclo) para a pergunta de saída de quem compra sem conta
+        url = withCheckoutClickMark(url)
         window.location.href = url
         return true
       } catch (err) {
