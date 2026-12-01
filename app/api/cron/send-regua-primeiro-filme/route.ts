@@ -3,7 +3,8 @@
 // Cartas, janelas e regras: lib/lifecycle/reguaPrimeiroFilme0112.ts. Decisão e números: docs/semana-2/REGUA-1O-FILME-0112.md.
 //
 // TRÊS TRAVAS para sair um e-mail (todas obrigatórias):
-//   1. env KINEO_REGUA_1O_FILME_0112 === 'on' (ausente = desligada; só liga com o sim do dono, e-mail novo a cliente);
+//   1. env KINEO_REGUA_1O_FILME_0112 com a LISTA de etapas ligadas (ex.: 'd3'; dono 01/12: "Só o D+3"). Ausente,
+//      vazia ou 'on' = nada sai. Etapa fora da lista nunca sai (decidirPasso devolve 'desligada');
 //   2. ?confirm=SEND na URL (sem ele é ensaio: só conta, não grava nada, não envia);
 //   3. Bearer CRON_SECRET (ou sessão de admin, que só pode ensaiar).
 //
@@ -24,7 +25,7 @@ import { claimEmailSlot, recordResendResponse } from '@/lib/email/quota'
 import {
   REGUA_1O_FILME_CLAIM_EVENT, REGUA_1O_FILME_SENT_EVENT, REGUA_1O_FILME_KIND, REGUA_1O_FILME_MAX_PER_RUN,
   REGUA_1O_FILME_SWITCH_ENV, REGUA_CHECKOUT_OWNER_EVENTS, REGUA_SISTERS, REGUA_STEPS, REGUA_WINDOWS_H,
-  decidirPasso, montarCarta, reguaLigada, type ReguaSkip, type ReguaStep,
+  decidirPasso, etapasLigadas, montarCarta, type ReguaSkip, type ReguaStep,
 } from '@/lib/lifecycle/reguaPrimeiroFilme0112'
 
 export const dynamic = 'force-dynamic'
@@ -32,7 +33,9 @@ export const fetchCache = 'force-no-store'
 export const maxDuration = 120
 
 const FROM_EMAIL = 'Kineo Team <hello@usekineo.com>'
-const REPLY_TO = 'hello@usekineo.com'
+// hello@usekineo.com NÃO existe (MX = Google Workspace; send-dfy-offer 08/07: "hello@ does NOT exist"; caixa-suporte 23/11: hello@
+// volta como inexistente). Resposta vai para support@usekineo.com, a caixa do Workspace que recebe atendimento.
+const REPLY_TO = 'support@usekineo.com'
 const SITE = 'https://www.usekineo.com'
 const ROUTE = '/api/cron/send-regua-primeiro-filme'
 const CAMPAIGN = 'regua_1o_filme'
@@ -99,11 +102,14 @@ async function handle(req: NextRequest) {
   const viaCron = isCronAuthorized(req)
   if (!viaCron && !(await isAdminSession())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const ligada = reguaLigada(process.env[REGUA_1O_FILME_SWITCH_ENV])
+  const envSteps = etapasLigadas(process.env[REGUA_1O_FILME_SWITCH_ENV])
+  const ligada = envSteps.size > 0
   // Envio exige as três travas; sessão de admin só ensaia.
   const send = ligada && viaCron && req.nextUrl.searchParams.get('confirm') === 'SEND'
   const ensaio = req.nextUrl.searchParams.get('dry') === '1'
-  if (!send && !ensaio) return NextResponse.json({ off: true, switch: REGUA_1O_FILME_SWITCH_ENV, ligada })
+  if (!send && !ensaio) return NextResponse.json({ off: true, switch: REGUA_1O_FILME_SWITCH_ENV, etapas: [...envSteps] })
+  // No envio valem SÓ as etapas da variável. No ensaio, ?etapas=d3 simula outra lista sem mexer na variável.
+  const enabledSteps = send ? envSteps : (req.nextUrl.searchParams.has('etapas') ? etapasLigadas(req.nextUrl.searchParams.get('etapas')) : envSteps)
 
   const resendKey = process.env.RESEND_API_KEY ?? ''
   if (send && !resendKey) return NextResponse.json({ error: 'RESEND_API_KEY missing' }, { status: 503 })
@@ -129,7 +135,7 @@ async function handle(req: NextRequest) {
   const ids = [...new Set((janela ?? []).filter(v => v.user_id && v.quality_mode !== 'ads_v2').map(v => v.user_id as string))]
   if (ids.length === 0) {
     if (send) await registrarCorrida(admin, corridaAbortada(CAMPAIGN, modo, 'coorte_vazia'))
-    return NextResponse.json({ mode: modo, ligada, coorte: 0 })
+    return NextResponse.json({ mode: modo, etapas: [...enabledSteps], coorte: 0 })
   }
 
   // ── 2. o PRIMEIRO filme de cada conta (vida inteira) ─────────────────────────────────────────────────────────────
@@ -186,6 +192,7 @@ async function handle(req: NextRequest) {
       claimedSteps: claimed,
       sisterEventsSinceFilm: sisters,
       suppressed24h: suppression.isSuppressed(userId),
+      enabledSteps,
     })
     if ('skip' in decision) { bump(`skip:${decision.skip satisfies ReguaSkip}${decision.step ? `:${decision.step}` : ''}`); continue }
     bump(`elegivel:${decision.step}`)
@@ -193,12 +200,14 @@ async function handle(req: NextRequest) {
   }
 
   if (!send) {
-    return NextResponse.json({ mode: modo, ligada, coorte: ids.length, supressao_degradada: suppression.degraded, counts })
+    return NextResponse.json({ mode: modo, etapas: [...enabledSteps], coorte: ids.length, supressao_degradada: suppression.degraded, counts })
   }
 
   // ── 4. envio: reserva → Resend (descadastro de 1 clique) → carimbo ──────────────────────────────────────────────
   let enviados = 0, falhas = 0, pulados = 0, noLote = 0
   for (const t of lote) {
+    // Segunda trava: só etapa escrita na variável chega à reserva (o ensaio nunca chega aqui).
+    if (!envSteps.has(t.step)) { pulados++; continue }
     if (noLote >= REGUA_1O_FILME_MAX_PER_RUN || Date.now() - now > TIME_BUDGET_MS) break
     const slot = await claimEmailSlot({ kind: REGUA_1O_FILME_KIND, priority: 'growth', admin })
     if (!slot.allowed || slot.degraded) break
@@ -248,5 +257,5 @@ async function handle(req: NextRequest) {
     suprimidos_24h: Object.entries(counts).filter(([k]) => k.startsWith('skip:trava_24h')).reduce((a, [, n]) => a + n, 0),
     supressao_degradada: suppression.degraded, elegiveis, no_lote: noLote, enviados, falhas, pulados,
   })
-  return NextResponse.json({ mode: modo, ligada, coorte: ids.length, counts, enviados, falhas, pulados })
+  return NextResponse.json({ mode: modo, etapas: [...enabledSteps], coorte: ids.length, counts, enviados, falhas, pulados })
 }

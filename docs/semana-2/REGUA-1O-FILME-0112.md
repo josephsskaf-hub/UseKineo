@@ -3,14 +3,24 @@
 Origem: doc **12B** do diretor Gemini (pasta "Kineo · Mesa do Gemini"), repassado pelo dono em 01/12.
 Missão: CEO Semana 2. Construída por Claude (Opus 5.5), branch `codex/regua-1o-filme-0112`.
 
-**Status: pronta e desligada.** É e-mail novo a cliente. Só liga com o sim do dono.
+**Status: pronta e desligada.** É e-mail novo a cliente.
+
+**Decisão do dono (01/12 ~19:15, repassada pela CEO): "Só o D+3".** D+0 e D+1 ficam desligados.
 
 ## Como liga
-1. Na Vercel, definir `KINEO_REGUA_1O_FILME_0112=on` e redeploy. Qualquer outro valor, ou a variável ausente, deixa a régua desligada.
-2. O cron já está no `vercel.json` (`55 * * * *`, `?confirm=SEND`). Desligada, a rota responde `{off:true}` e não lê o banco.
-3. Ensaio sem envio, com qualquer interruptor: `GET /api/cron/send-regua-primeiro-filme?dry=1`, logado como admin. Devolve as contagens por passo e por motivo. Não grava nada.
+1. Na Vercel, definir **`KINEO_REGUA_1O_FILME_0112=d3`** e fazer redeploy.
+   - A variável é uma LISTA de etapas (`d0`, `d1`, `d3`, separadas por vírgula ou espaço). Só sai a etapa escrita pelo nome.
+   - Variável ausente ou vazia, `on`, `true`, `all` ou qualquer outra palavra: nada sai. `on` não liga tudo de propósito.
+2. O cron já está no `vercel.json` (`55 * * * *`, `?confirm=SEND`). Sem etapa ligada, a rota responde `{off:true}` e não lê o banco.
+3. Ensaio sem envio: `GET /api/cron/send-regua-primeiro-filme?dry=1` logado como admin. Com `&etapas=d3` simula outra lista sem mexer na variável. Devolve contagens por passo e por motivo e não grava nada.
 
-Para sair um e-mail, as três travas precisam valer juntas: interruptor `on`, `confirm=SEND` e `Bearer CRON_SECRET`. Sessão de admin só faz ensaio.
+Para sair um e-mail, as três travas valem juntas: etapa escrita na variável, `confirm=SEND` e `Bearer CRON_SECRET`. No laço de envio há uma segunda conferência: só etapa da variável chega à reserva. Sessão de admin só faz ensaio.
+
+## Reply-To: support@usekineo.com (hello@ não existe)
+- O MX de usekineo.com é Google Workspace (`smtp.google.com`). O Resend só envia; resposta não passa por ele.
+- O código já registrava "hello@ does NOT exist — replies to hello@ may bounce" (`app/api/admin/send-dfy-offer/route.ts`, 08/07). A caixa de suporte de 23/11 (`docs/caixa-suporte/2026-11-23.md`) registra hello@ voltando como inexistente.
+- A caixa que recebe é support@usekineo.com (Workspace, conta 1 do Chrome do dono). O From segue `Kineo Team <hello@usekineo.com>` (domínio verificado no Resend); a resposta vai para support@.
+- Não conferi o painel do Resend: a chave fica no `.env.local`, que não se lê. A conferência foi por DNS, código e histórico da caixa.
 
 ## Quantas pessoas teriam recebido nos últimos 7 dias
 Simulação em SQL só de leitura (banco cqqukkvjjrguayiyjvhh, 01/12 ~18:15 BRT). Ela roda o cron de hora em hora, no minuto 55, com as mesmas regras.
@@ -38,7 +48,7 @@ O texto foi conferido no código em 01/12. Regra aplicada: nenhuma promessa que 
 | "Creator = about four 60s films", "Starter covers your first 60s film" | saiu | O custo depende do motor e da duração (`lib/credits/engineCost.ts`). A carta mostra só preço e créditos. |
 | "voice, captions and settings already saved for Episode 2" | saiu | O episódio 2 é das cartas irmãs. Esta régua não promete guardar o estilo. |
 | "edit every scene before spending credits" | saiu | Não conferido para todos os motores e contas grátis. |
-| "Joseph, founder… lands in my inbox" | "The Kineo team", Reply-To hello@ | Remetentes de 29/09: quem não respondeu nem comprou não recebe remetente pessoal. |
+| "Joseph, founder… lands in my inbox" | "The Kineo team", Reply-To support@ | Remetentes de 29/09: quem não respondeu nem comprou não recebe remetente pessoal. |
 | "we will suggest three ideas", "a person reads every reply" | "Replies go to our support inbox" | O produto não faz isso sozinho. |
 | preços $9/$19/$59 escritos | `TIER_PRICES` e `TIER_CREDITS` de `lib/checkoutPricing.ts` | Fonte única de preço. O guardião tem um teste que altera o preço no código e confere que a carta muda junto. |
 
@@ -64,8 +74,8 @@ Crédito não é isca: nenhuma carta oferece crédito. O chamariz é o filme pro
 - **Trial** (`trial-lifecycle-emails`: d0_welcome, ending_soon, downgraded_loss): fica com a trava de 24 h.
 
 ## Antes de ligar (para a CEO)
-1. Confirmar que hello@usekineo.com recebe resposta. Há um comentário antigo no código: "hello@ pode não receber". As cartas convidam a responder.
-2. Recomendação: ligar só o D+3. Ele é o único que alcança gente nova (18 por semana). D+0 e D+1 quase não saem e não fazem mal, mas o ganho deles é perto de zero.
+1. FEITO 01/12: hello@ não existe; Reply-To passou a support@usekineo.com (ver acima).
+2. FEITO 01/12: o dono escolheu "Só o D+3". Valor da variável: `d3`.
 3. Achado à parte (não mexi): segundo o mapa, `send-reminders` diz "you haven't made your first film yet" sem conferir se a pessoa já tem filme. Fica como pedido de conserto, fora desta obra.
 
 ## Arquivos
@@ -73,5 +83,5 @@ Crédito não é isca: nenhuma carta oferece crédito. O chamariz é o filme pro
 - `app/api/cron/send-regua-primeiro-filme/route.ts`: rota com as três travas, reserva e envio.
 - `lib/lifecycle/emailEvents.ts`: `regua_1o_filme_emailed` na trava de 24 h.
 - `vercel.json`: cron `55 * * * *`.
-- `scripts/test-regua-1o-filme-0112.mjs`: guardião com 9 verificações, incluindo o teste que altera o preço.
-- `docs/semana-2/regua-1o-filme-0112/*.png`: as 3 cartas em claro e escuro, mais o D+0 de conta BR. O escuro simula os clientes que invertem as cores.
+- `scripts/test-regua-1o-filme-0112.mjs`: guardião com 11 verificações: interruptor por etapa (4 mutantes mortos) e o teste que altera o preço.
+- `docs/semana-2/regua-1o-filme-0112/*.png`: as 3 cartas em claro e escuro, mais D+0 e D+3 de conta BR. O escuro simula os clientes que invertem as cores.

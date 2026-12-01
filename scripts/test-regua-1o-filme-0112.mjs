@@ -1,10 +1,12 @@
 // KINEO-REGUA-1O-FILME-0112 — guardião da régua de e-mail depois do 1º filme (D+0, D+1, D+3).
 // Roda: npx tsx scripts/test-regua-1o-filme-0112.mjs
-// Prova executando o módulo real: (1) desligada por padrão; (2) janelas e regras de irmãs/checkout/descadastro;
-// (3) preço lido de lib/checkoutPricing.ts (mutante de preço muda a carta); (4) nenhuma promessa retirada voltou;
-// (5) a rota exige interruptor + confirm=SEND + CRON_SECRET, reserva antes de enviar e manda List-Unsubscribe.
+// Prova executando o módulo real: (1) interruptor POR ETAPA, nada sem a variável, "on" não liga nada
+// (dono 01/12 ~19:15: "Só o D+3"); (2) janelas e regras de irmãs/checkout/descadastro; (3) preço lido de
+// lib/checkoutPricing.ts (mutante de preço muda a carta); (4) nenhuma promessa retirada voltou; (5) a rota exige
+// a variável + confirm=SEND + CRON_SECRET, reserva antes de enviar, manda List-Unsubscribe e responde em support@;
+// (6) mutantes do interruptor morrem.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 
 const R = await import('../lib/lifecycle/reguaPrimeiroFilme0112.ts')
 const P = await import('../lib/checkoutPricing.ts')
@@ -15,13 +17,33 @@ const H = 3_600_000
 const base = {
   nowMs: 1_000 * H, firstFilmAtMs: 1_000 * H - 3 * H, paid: false, optedOut: false, mailboxOk: true, internal: false,
   checkoutSinceFilm: false, claimedSteps: new Set(), sisterEventsSinceFilm: new Set(), suppressed24h: false,
+  enabledSteps: new Set(['d0', 'd1', 'd3']),
 }
-const at = (h, extra = {}) => R.decidirPasso({ ...base, firstFilmAtMs: base.nowMs - h * H, ...extra })
+const at = (h, extra = {}, mod = R) => mod.decidirPasso({ ...base, firstFilmAtMs: base.nowMs - h * H, ...extra })
+const lista = (v, mod = R) => [...mod.etapasLigadas(v)].sort().join(',')
 
-t('interruptor: só "on" liga', () => {
-  for (const v of [undefined, null, '', 'off', 'true', '1', 'ON ']) assert.equal(R.reguaLigada(v), v === 'ON ')
-  assert.equal(R.reguaLigada('on'), true)
+t('interruptor por etapa: ausente, vazio, "on" ou palavra solta = nada ligado', () => {
+  for (const v of [undefined, null, '', ' ', 'off', 'on', 'ON', 'true', '1', 'all', 'd2', 'd+3', 'D+3']) {
+    assert.equal(lista(v), '', `"${v}" ligou alguma etapa`)
+    assert.equal(R.reguaLigada(v), false)
+  }
+  assert.equal(lista('d3'), 'd3')
+  assert.equal(lista(' D3 '), 'd3')
+  assert.equal(lista('d0,d1,d3'), 'd0,d1,d3')
+  assert.equal(lista('d3; on, all d1'), 'd1,d3')
+  assert.equal(R.reguaLigada('d3'), true)
   assert.equal(R.REGUA_1O_FILME_SWITCH_ENV, 'KINEO_REGUA_1O_FILME_0112')
+})
+
+t('dono 01/12 "Só o D+3": com d3 só a carta D+3 é elegível; sem a variável nada sai', () => {
+  const so3 = { enabledSteps: R.etapasLigadas('d3') }
+  assert.deepEqual(at(3, so3), { skip: 'desligada', step: 'd0' })
+  assert.deepEqual(at(30, so3), { skip: 'desligada', step: 'd1' })
+  assert.deepEqual(at(80, so3), { step: 'd3' })
+  const nada = { enabledSteps: R.etapasLigadas(undefined) }
+  for (const h of [3, 30, 80]) assert.equal(at(h, nada).skip, 'desligada')
+  // desligada decide antes de qualquer outra regra
+  assert.equal(at(30, { ...so3, claimedSteps: new Set(['d1']) }).skip, 'desligada')
 })
 
 t('janelas: D+0 2–12 h, D+1 24–40 h, D+3 72–96 h, nada entre elas', () => {
@@ -37,15 +59,16 @@ t('janelas: D+0 2–12 h, D+1 24–40 h, D+3 72–96 h, nada entre elas', () => 
 t('sem reenvio: passo reservado nunca volta', () => {
   assert.equal(at(30, { claimedSteps: new Set(['d1']) }).skip, 'ja_reservado')
   assert.deepEqual(at(80, { claimedSteps: new Set(['d1']) }), { step: 'd3' })
+  assert.equal(at(80, { claimedSteps: new Set(['d3']) }).skip, 'ja_reservado')
 })
 
 t('barreiras: pagante, descadastrado, casa, checkout, trava de 24 h', () => {
-  assert.equal(at(30, { paid: true }).skip, 'pagante')
-  assert.equal(at(30, { optedOut: true }).skip, 'descadastrado')
-  assert.equal(at(30, { mailboxOk: false }).skip, 'sem_email')
-  assert.equal(at(30, { internal: true }).skip, 'conta_da_casa')
-  assert.equal(at(30, { checkoutSinceFilm: true }).skip, 'foi_ao_checkout')
-  assert.equal(at(30, { suppressed24h: true }).skip, 'trava_24h')
+  assert.equal(at(80, { paid: true }).skip, 'pagante')
+  assert.equal(at(80, { optedOut: true }).skip, 'descadastrado')
+  assert.equal(at(80, { mailboxOk: false }).skip, 'sem_email')
+  assert.equal(at(80, { internal: true }).skip, 'conta_da_casa')
+  assert.equal(at(80, { checkoutSinceFilm: true }).skip, 'foi_ao_checkout')
+  assert.equal(at(80, { suppressed24h: true }).skip, 'trava_24h')
 })
 
 t('irmãs: cada passo cede para a carta que já faz o papel dele', () => {
@@ -96,18 +119,51 @@ t('promessas retiradas do texto do Gemini não voltam; crédito não é isca', (
   }
 })
 
-t('rota: três travas, reserva antes do envio, descadastro de 1 clique, respeita opt-out', () => {
+t('rota: variável + confirm + CRON_SECRET, só etapas da variável, reserva antes do envio, 1 clique, support@', () => {
   const r = readFileSync('app/api/cron/send-regua-primeiro-filme/route.ts', 'utf8')
+  assert.ok(r.includes('const envSteps = etapasLigadas(process.env[REGUA_1O_FILME_SWITCH_ENV])'))
   assert.match(r, /const send = ligada && viaCron && req\.nextUrl\.searchParams\.get\('confirm'\) === 'SEND'/)
+  assert.ok(r.includes('const enabledSteps = send ? envSteps :'), 'envio não usa só a variável')
+  assert.ok(r.includes('if (!envSteps.has(t.step)) { pulados++; continue }'), 'segunda trava no laço de envio sumiu')
+  assert.ok(/suppressed24h: suppression\.isSuppressed\(userId\),\s+enabledSteps,/.test(r), 'decisão sem a lista de etapas')
+  assert.ok(r.indexOf('if (!envSteps.has(t.step))') < r.indexOf('REGUA_1O_FILME_CLAIM_EVENT, path: ROUTE'), 'trava depois da reserva')
   assert.ok(r.includes('unsubscribeHeaders(t.userId)') && r.includes('emailFooterHtml(t.userId)'))
   assert.ok(r.includes('email_opted_out'))
   assert.ok(r.includes('loadLifecycleSuppression'))
   assert.ok(r.indexOf('REGUA_1O_FILME_CLAIM_EVENT, path: ROUTE') < r.indexOf("fetch('https://api.resend.com/emails'"), 'reserva depois do envio')
   assert.ok(r.includes("'Idempotency-Key'"))
+  assert.ok(r.includes("const REPLY_TO = 'support@usekineo.com'"), 'Reply-To fora da caixa que recebe (hello@ não existe)')
   const ev = readFileSync('lib/lifecycle/emailEvents.ts', 'utf8')
   assert.ok(ev.includes(`'${R.REGUA_1O_FILME_SENT_EVENT}'`), 'carimbo fora da trava de 24 h da casa')
   const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'))
   assert.ok(vercel.crons.some(c => c.path === '/api/cron/send-regua-primeiro-filme?confirm=SEND'))
 })
+
+// ── mutantes do interruptor: cada um precisa morrer ──────────────────────────────────────────────────────────────
+const src = readFileSync('lib/lifecycle/reguaPrimeiroFilme0112.ts', 'utf8')
+const linhaDesligada = /^[ \t]*if \(!f\.enabledSteps\.has\(step\)\) return \{ skip: 'desligada', step \}\r?\n/m
+const mutantes = [
+  ['decisão ignora a lista', s => s.replace(linhaDesligada, '')],
+  ['"on" liga tudo', s => s.replace('const out = new Set<ReguaStep>()', "const out = new Set<ReguaStep>((raw ?? '').trim() === 'on' ? REGUA_STEPS : [])")],
+  ['variável ausente liga tudo', s => s.replace(/return out(\r?\n)\}/, 'return out.size ? out : new Set(REGUA_STEPS)$1}')],
+  ['d1 entra junto com d3', s => s.replace('if ((REGUA_STEPS as readonly string[]).includes(token)) out.add(token as ReguaStep)', "if ((REGUA_STEPS as readonly string[]).includes(token)) { out.add(token as ReguaStep); if (token === 'd3') out.add('d1') }")],
+]
+let mortos = 0
+for (const [i, [nome, mut]] of mutantes.entries()) {
+  const m = mut(src)
+  assert.notEqual(m, src, `mutante "${nome}" não aplicou`)
+  const arq = `lib/lifecycle/.mutante-regua-${i}.ts`
+  writeFileSync(arq, m)
+  try {
+    const M = await import(`../${arq}`)
+    const so3 = { enabledSteps: M.etapasLigadas('d3') }
+    const morreu = lista('on', M) !== '' || lista(undefined, M) !== '' || lista('d3', M) !== 'd3'
+      || !('skip' in at(30, so3, M)) || !('skip' in at(3, so3, M))
+    assert.ok(morreu, `mutante "${nome}" sobreviveu`)
+    mortos++
+  } finally { unlinkSync(arq) }
+}
+console.log(`ok mutantes do interruptor: ${mortos}/${mutantes.length} mortos`)
+ok++
 
 console.log(`\n${ok} verificações passaram — KINEO-REGUA-1O-FILME-0112`)

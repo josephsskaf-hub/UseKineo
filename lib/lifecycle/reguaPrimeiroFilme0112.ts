@@ -38,7 +38,7 @@ import {
 import { BRL_PLAN_PRICES_MINOR, settlementNote } from '@/lib/settlementCurrency'
 
 export const REGUA_1O_FILME_MARCA = 'KINEO-REGUA-1O-FILME-0112'
-/** Interruptor. Só 'on' liga. */
+/** Interruptor POR ETAPA (dono 01/12 ~19:15: "Só o D+3"). Valor = lista das etapas ligadas, ex.: 'd3'. Ver etapasLigadas. */
 export const REGUA_1O_FILME_SWITCH_ENV = 'KINEO_REGUA_1O_FILME_0112'
 /** Carimbo gravado ANTES do envio (reserva). Com ele, o passo nunca reenvia — nem se o Resend falhar. */
 export const REGUA_1O_FILME_CLAIM_EVENT = 'regua_1o_filme_claimed'
@@ -106,10 +106,27 @@ export interface ReguaFacts {
   sisterEventsSinceFilm: ReadonlySet<string>
   /** true = recebeu e-mail de ciclo de vida nas últimas 24 h (ou a leitura falhou: fecha). */
   suppressed24h: boolean
+  /** Etapas ligadas no interruptor (etapasLigadas). Etapa fora da lista nunca sai. */
+  enabledSteps: ReadonlySet<ReguaStep>
 }
 
+/**
+ * Lê o interruptor como LISTA de etapas: 'd3' liga só o D+3; 'd0,d1,d3' liga as três. Separador vírgula, espaço ou
+ * ponto e vírgula; maiúscula/minúscula tanto faz. Ausente, vazio ou qualquer palavra que não seja etapa ('on', 'all',
+ * 'true', 'd2') = NADA ligado. De propósito: 'on' NÃO liga tudo — cada etapa precisa ser escrita pelo nome, para que
+ * D+0 e D+1 (desligados pelo dono em 01/12) não saiam por um valor genérico.
+ */
+export function etapasLigadas(raw: string | null | undefined): ReadonlySet<ReguaStep> {
+  const out = new Set<ReguaStep>()
+  for (const token of (raw ?? '').toLowerCase().split(/[\s,;]+/)) {
+    if ((REGUA_STEPS as readonly string[]).includes(token)) out.add(token as ReguaStep)
+  }
+  return out
+}
+
+/** true = ao menos uma etapa ligada. */
 export function reguaLigada(raw: string | null | undefined): boolean {
-  return (raw ?? '').trim().toLowerCase() === 'on'
+  return etapasLigadas(raw).size > 0
 }
 
 /** Qual passo está na janela agora (no máximo um, as janelas não se cruzam). */
@@ -127,6 +144,7 @@ export function passoNaJanela(nowMs: number, firstFilmAtMs: number): ReguaStep |
 export function decidirPasso(f: ReguaFacts): { step: ReguaStep } | { skip: ReguaSkip; step: ReguaStep | null } {
   const step = passoNaJanela(f.nowMs, f.firstFilmAtMs)
   if (!step) return { skip: 'fora_da_janela', step: null }
+  if (!f.enabledSteps.has(step)) return { skip: 'desligada', step }
   if (f.claimedSteps.has(step)) return { skip: 'ja_reservado', step }
   if (f.paid) return { skip: 'pagante', step }
   if (f.optedOut) return { skip: 'descadastrado', step }
