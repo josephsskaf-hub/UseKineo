@@ -534,6 +534,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (shouldDeferPassiveCheckoutResumeForTrial({
     go,
     firstDeliveryEligible: firstDelivery.eligible,
+    surface, // KINEO-CONVERSAO-A-0112: a pergunta de saída (exit_question) não espera o filme grátis
   })) {
     return unavailableResponse(req, false, 'trial_first_delivery_pending')
   }

@@ -85,12 +85,61 @@ export function chaveDaSessaoDeCheckout(parte: { tier?: string | null; billing?:
   return 'kineo:checkout-saida:' + h.toString(36)
 }
 
-/** Telas onde a pergunta global aparece quando há checkout aberto e não pago (de onde o checkout sai e para onde a pessoa volta). */
-const TELAS_DE_RETORNO = ['/pricing', '/studio', '/create', '/library', '/my-videos', '/history', '/kids-cartoon', '/ads']
+/** Onde a pergunta global NÃO aparece. KINEO-CONVERSAO-A-0112 [dono 01/12 ~19:28 "A: conversão primeiro"]: era uma lista de
+ *  telas PERMITIDAS (/pricing, /studio, /create…) e a home ficava fora — medido 30 dias: quem volta com checkout aberto volta mais
+ *  para a home (9 pessoas), /studio/create (11), /studio/previa (6), /film-complete (3) e páginas de nicho. Agora é a MESMA régua do
+ *  banner de retomada (CheckoutResumeBanner): toda tela, menos login/cadastro, as telas do próprio checkout (a de volta tem a
+ *  pergunta dela; a de sucesso nunca pergunta), as não comerciais e as de leitura (/v, /admin, /unsubscribe). */
+const TELAS_SEM_PERGUNTA = [
+  '/login', '/signup', '/forgot-password', '/reset-password', '/auth', '/checkout', '/v', '/admin', '/unsubscribe',
+  '/go', '/support', '/contact', '/privacy', '/terms',
+]
 export function telaDeRetorno(pathname: string | null | undefined): boolean {
   const p = String(pathname ?? '')
-  if (p.startsWith('/checkout/')) return false // a tela de volta tem a própria pergunta; a de sucesso nunca pergunta
-  return TELAS_DE_RETORNO.some((t) => p === t || p.startsWith(t + '/'))
+  if (!p.startsWith('/')) return false
+  return !TELAS_SEM_PERGUNTA.some((t) => p === t || p.startsWith(t + '/'))
+}
+
+/** A rota de retomada ignora, para a PERGUNTA, o "x" do banner e o adiamento do filme grátis (os dois calam o banner de compra,
+ *  não uma pergunta de 1 clique). Medido 14 dias: 24 "x" no banner; e o trial com filme grátis pendente é a coorte que mais abre
+ *  o checkout sem pagar. */
+export const SUPERFICIE_DA_PERGUNTA = 'exit_question' as const
+
+/** Marca local de checkout aberto: quem compra SEM conta (checkout de visitante) não tem o que a rota de retomada consultar.
+ *  O clique de compra grava plano + ciclo + hora; a tela de sucesso apaga; ao voltar ao site sem pagar (aba nova ou o "voltar" do
+ *  navegador), a pergunta aparece. Vale 24 h. Só o necessário: nada de e-mail, id de sessão nem preço. */
+export const CHAVE_CHECKOUT_ABERTO = 'kineo:checkout-saida:aberto'
+export const VALIDADE_DO_CHECKOUT_ABERTO_MS = 24 * 3600_000
+const PLANOS = new Set(['starter', 'basic', 'pro', 'business', 'autopilot'])
+export function planoDoLinkDeCheckout(href: string | null | undefined, base = 'https://www.usekineo.com'): { tier: string; billing: string } | null {
+  if (typeof href !== 'string' || !href) return null
+  let u: URL
+  try { u = new URL(href, base) } catch { return null }
+  if (u.pathname !== '/api/stripe/checkout') return null
+  const tier = String(u.searchParams.get('tier') ?? '').toLowerCase()
+  if (!PLANOS.has(tier)) return null
+  return { tier, billing: u.searchParams.get('billing') === 'annual' ? 'annual' : 'monthly' }
+}
+export function valorDoCheckoutAberto(plano: { tier: string; billing: string }, agora: number = Date.now()): string {
+  return JSON.stringify({ tier: plano.tier, billing: plano.billing, at: agora })
+}
+export function leCheckoutAberto(raw: string | null | undefined, agora: number = Date.now()): { tier: string; billing: string } | null {
+  if (!raw) return null
+  try {
+    const o = JSON.parse(raw) as { tier?: unknown; billing?: unknown; at?: unknown }
+    if (typeof o.tier !== 'string' || !PLANOS.has(o.tier) || typeof o.at !== 'number') return null
+    if (agora - o.at < 0 || agora - o.at > VALIDADE_DO_CHECKOUT_ABERTO_MS) return null
+    return { tier: o.tier, billing: o.billing === 'annual' ? 'annual' : 'monthly' }
+  } catch { return null }
+}
+/** Chamado no clique de compra (useCheckoutLaunch e links diretos). Nunca lança. */
+export function marcaCheckoutAberto(href: string | null | undefined): void {
+  const plano = planoDoLinkDeCheckout(href, typeof window !== 'undefined' ? window.location.origin : undefined)
+  if (!plano) return
+  try { window.localStorage.setItem(CHAVE_CHECKOUT_ABERTO, valorDoCheckoutAberto(plano)) } catch { /* nada */ }
+}
+export function apagaCheckoutAberto(): void {
+  try { window.localStorage.removeItem(CHAVE_CHECKOUT_ABERTO) } catch { /* nada */ }
 }
 
 /** O convite aparece só com prova do servidor: o filme grátis ainda disponível e nenhum filme entregue. */

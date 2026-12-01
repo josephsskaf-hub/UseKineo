@@ -67,6 +67,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { withCheckoutClickMark } from '@/lib/growth/checkoutRobotGate' // KINEO-CHECKOUT-ROBO-1510
+import { marcaCheckoutAberto } from '@/lib/growth/checkoutSaida3011' // KINEO-CONVERSAO-A-0112
 
 // A full-page navigation to /api/stripe/checkout keeps this page alive while
 // the server talks to Stripe (typically < 3 s). 15 s means something is wrong.
@@ -821,6 +822,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
         // Só a URL de /api/stripe/checkout ganha a marca; Stripe direta e /resume voltam iguais. Reatribuída ANTES da
         // navegação para o resgate dos 15 s (que lê a mesma `url`) também abrir com a marca.
         url = withCheckoutClickMark(url)
+        marcaCheckoutAberto(url) // KINEO-CONVERSAO-A-0112: marca local (plano + ciclo) para a pergunta de saída de quem compra sem conta
         window.location.href = url
         return true
       } catch (err) {

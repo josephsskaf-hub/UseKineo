@@ -1,6 +1,8 @@
 import type { PlanFitQuality } from '@/lib/growth/planFit'
 
-export type CheckoutResumeSurface = 'pricing'
+// KINEO-CONVERSAO-A-0112 — 'exit_question': a pergunta "What was missing?" só precisa saber se há checkout aberto e não pago.
+// O "x" do banner e o adiamento do filme grátis calam o BANNER de compra; não calam uma pergunta de 1 clique.
+export type CheckoutResumeSurface = 'pricing' | 'exit_question'
 
 export type CheckoutResumePlanFit = {
   engine: PlanFitQuality
@@ -42,7 +44,7 @@ export function shouldResolveDismissalAgainstDelivery(input: {
   dismissalMode: CheckoutResumeDismissalMode
 }): boolean {
   return !input.go
-    && input.surface !== 'pricing'
+    && input.surface === null
     && input.dismissalMode === 'until_delivery'
 }
 
@@ -68,7 +70,7 @@ export function checkoutResumeDismissalCookieValue(input: {
 }
 
 export function parseCheckoutResumeSurface(value: unknown): CheckoutResumeSurface | null {
-  return value === 'pricing' ? 'pricing' : null
+  return value === 'pricing' ? 'pricing' : value === 'exit_question' ? 'exit_question' : null
 }
 
 export function shouldBlockDismissedCheckoutResume(input: {
@@ -77,7 +79,7 @@ export function shouldBlockDismissedCheckoutResume(input: {
   surface: CheckoutResumeSurface | null
 }): boolean {
   if (input.go || !input.dismissed) return false
-  return input.surface !== 'pricing'
+  return input.surface !== 'pricing' && input.surface !== 'exit_question'
 }
 
 /**
@@ -88,8 +90,9 @@ export function shouldBlockDismissedCheckoutResume(input: {
 export function shouldDeferPassiveCheckoutResumeForTrial(input: {
   go: boolean
   firstDeliveryEligible: boolean
+  surface?: CheckoutResumeSurface | null
 }): boolean {
-  return !input.go && input.firstDeliveryEligible
+  return !input.go && input.firstDeliveryEligible && input.surface !== 'exit_question'
 }
 
 export function formatCheckoutResumeMoney(amount: number, currency: string): string {

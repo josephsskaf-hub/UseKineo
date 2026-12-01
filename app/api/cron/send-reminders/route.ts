@@ -231,10 +231,32 @@ export async function GET(req: NextRequest) {
     supabase,
     candidates.map((u) => u.id as string),
   )
-  const targets = candidates.filter((u) => !suppression.isSuppressed(u.id as string))
+  const naoSuprimidos = candidates.filter((u) => !suppression.isSuppressed(u.id as string))
+
+  // KINEO-CONVERSAO-A-0112 [dono 01/12 ~19:28 "A: conversão primeiro"] — a carta diz "haven't made your first film yet" e
+  // ninguém conferia. Medido 01/12 (só SELECT): 130 envios em 30 dias, 2 para quem já tinha filme pronto (35 na história).
+  // A régua é a da carta de região (app/api/admin/send-region-first-film): qualquer linha em `videos` com status ≠ 'failed'
+  // (pronto ou em produção) = já fez. Falha FECHADA: sem prova de que a pessoa não fez filme, a frase não sai para ninguém.
+  const jaFez = new Set<string>()
+  if (naoSuprimidos.length > 0) {
+    try {
+      // readAll lança no erro (não devolve `error`): o catch é a falha fechada.
+      const { data: feitos } = await readAll(() => supabase
+        .from('videos')
+        .select('user_id')
+        .in('user_id', naoSuprimidos.map((u) => u.id as string))
+        .neq('status', 'failed'), { route: '/api/cron/send-reminders', table: 'videos' })
+      if (!Array.isArray(feitos)) throw new Error('videos lookup returned no rows array')
+      for (const v of feitos) if (v?.user_id) jaFez.add(String(v.user_id))
+    } catch (e) {
+      console.error('[send-reminders] videos lookup failed — refusing to send "first film" copy:', e instanceof Error ? e.message : String(e))
+      return NextResponse.json({ error: 'videos lookup failed; no email sent' }, { status: 500 })
+    }
+  }
+  const targets = naoSuprimidos.filter((u) => !jaFez.has(u.id as string))
 
   console.log(
-    `[send-reminders] ${targets.length} users to remind (${suppression.suppressedCount} suprimido(s) por e-mail recente)`,
+    `[send-reminders] ${targets.length} users to remind (${suppression.suppressedCount} suprimido(s) por e-mail recente, ${jaFez.size} já fizeram vídeo)`,
   )
 
   let sent = 0

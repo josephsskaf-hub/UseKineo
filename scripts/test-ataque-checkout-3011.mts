@@ -65,13 +65,14 @@ type No = { type?: unknown; props?: Record<string, unknown> & { children?: unkno
 const nos = (x: unknown): No[] => Array.isArray(x) ? x.flatMap(nos) : x && typeof x === 'object' && 'props' in (x as No) ? [x as No, ...nos((x as No).props?.children)] : []
 const html = (x: unknown) => (x ? renderToStaticMarkup(x) : '')
 
-type Cenario = { lingua?: string; pathname?: string; cookie?: string; respostas?: Record<string, unknown>; armazenado?: Record<string, string>; fontes?: Record<string, string>; conviteOk?: boolean }
+type Cenario = { lingua?: string; pathname?: string; cookie?: string; respostas?: Record<string, unknown>; armazenado?: Record<string, string>; fontes?: Record<string, string>; conviteOk?: boolean; busca?: string }
 function montaGlobais(c: Cenario) {
   const eventos: { nome: string; meta: Record<string, unknown> }[] = []
   const pedidos: string[] = []
   const armazenamento = new Map(Object.entries(c.armazenado ?? {}))
   const g = globalThis as Record<string, unknown>
   g.document = { cookie: c.cookie ?? '' }
+  g.window = c.busca ? { location: { search: c.busca } } : undefined // KINEO-CONVERSAO-A-0112: só a busca da URL (sem addEventListener)
   g.localStorage = { getItem: (k: string) => armazenamento.get(k) ?? null, setItem: (k: string, v: string) => { armazenamento.set(k, String(v)) }, removeItem: (k: string) => { armazenamento.delete(k) } }
   g.fetch = async (url: string) => {
     pedidos.push(url)
@@ -167,8 +168,16 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
     ['R: volta ao Studio (/studio/create) com checkout aberto', { pathname: '/studio/create', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, true],
     ['R: sem checkout aberto, nada', { pathname: '/pricing', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': { available: false } } }, false],
     ['R: na tela de sucesso, nada', { pathname: '/checkout/success', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
-    ['R: fora das telas de retorno (home), nada', { pathname: '/', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
-    ['R: visitante sem cookie, nada', { pathname: '/pricing', cookie: '', respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
+    // KINEO-CONVERSAO-A-0112 [dono 01/12 ~19:28 "A: conversão primeiro"]: a home ERA "fora das telas de retorno" — e é para onde
+    // mais gente volta com checkout aberto (9 pessoas em 30 dias). Agora pergunta; login e telas de leitura continuam fora.
+    ['R: volta à home com checkout aberto', { pathname: '/', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, true],
+    ['R: volta ao /film-complete com checkout aberto', { pathname: '/film-complete', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, true],
+    ['R: no login, nada', { pathname: '/login', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
+    ['R: no filme público (/v), nada', { pathname: '/v/abc', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
+    ['R: visitante sem cookie e sem marca de compra, nada', { pathname: '/pricing', cookie: '', respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
+    ['R: visitante sem conta com marca de compra de 1 h, pergunta', { pathname: '/', cookie: '', respostas: { '/api/stripe/checkout/resume': RESUME }, armazenado: { [L.CHAVE_CHECKOUT_ABERTO]: L.valorDoCheckoutAberto({ tier: 'starter', billing: 'monthly' }, Date.now() - 3600_000) } }, true],
+    ['R: checkout nem abriu (?checkout_error=), nada', { pathname: '/pricing', cookie: COOKIE, busca: '?checkout_error=Payment%20service&tier=basic', respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
+    ['R: visitante sem conta com marca de compra de 25 h, nada', { pathname: '/', cookie: '', respostas: { '/api/stripe/checkout/resume': RESUME }, armazenado: { [L.CHAVE_CHECKOUT_ABERTO]: L.valorDoCheckoutAberto({ tier: 'starter', billing: 'monthly' }, Date.now() - 25 * 3600_000) } }, false],
   ] as const) {
     const m = motor(); const cc: Cenario = { ...c, fontes }
     const { eventos, pedidos } = montaGlobais(cc)
@@ -177,6 +186,11 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
     const s = h.replace(/\s/g, '')
     ok(Boolean(h) === deve && (deve ? /position:relative/.test(s) && /max-width:720px/.test(s) && !/position:fixed|inset:0|aria-modal/.test(s) : true), nome + (deve ? ' (faixa no fluxo da página: nunca cobre a compra, nunca modal)' : ''))
     if (!cc.cookie) ok(pedidos.length === 0, 'R: visitante nem pergunta à API (sem 401)')
+    if (cc.cookie && deve) ok(pedidos.some((u) => u === `/api/stripe/checkout/resume?surface=${L.SUPERFICIE_DA_PERGUNTA}`), nome + ': consulta a rota como a pergunta (surface=exit_question), não como o banner')
+    if (deve && !cc.cookie) {
+      const vista = eventos.find((x) => x.nome === 'checkout_exit_question_shown')
+      ok(vista?.meta.tier === 'starter' && vista?.meta.billing === 'monthly', nome + ': o plano e o ciclo vêm da marca do clique')
+    }
   }
   // U — uma vez por sessão de checkout, nas DUAS origens, e "vista sem resposta" também conta
   {
@@ -296,6 +310,12 @@ const mutantes: [string, Record<string, string>][] = [
   ['convite some do /pricing', muda('app/pricing/PricingClient.tsx', '{!watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />}', '')],
   ['faixa do /pricing convida sem a prova do servidor', muda('components/pricing/PricingFilmeGratisTopo.tsx', 'deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)', 'true')],
   ['tela de volta perde a pergunta no modo filme incluído', muda('app/checkout/cancelled/page.tsx', "{cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout", "{false && <PerguntaSaidaCheckout")],
+  // KINEO-CONVERSAO-A-0112
+  ['home volta a ficar sem pergunta', muda('lib/growth/checkoutSaida3011.ts', 'const TELAS_SEM_PERGUNTA = [\n', "const TELAS_SEM_PERGUNTA = ['/', '/film-complete',\n")],
+  ['pergunta consulta a rota como o banner (cala com o x e com o filme grátis)', muda(PERGUNTA, 'fetch(`/api/stripe/checkout/resume?surface=${SUPERFICIE_DA_PERGUNTA}`', "fetch('/api/stripe/checkout/resume'")],
+  ['visitante sem conta ignora a marca do clique de compra', muda(PERGUNTA, '      if (!aberto) return\n', '      return\n')],
+  ['pergunta "o que faltou?" quando o checkout nem abriu', muda(PERGUNTA, "new URLSearchParams(window.location.search).has('checkout_error')", "new URLSearchParams(window.location.search).has('nunca_existe')")],
+  ['marca de compra não expira', muda('lib/growth/checkoutSaida3011.ts', ' || agora - o.at > VALIDADE_DO_CHECKOUT_ABERTO_MS', '')],
 ]
 let vivos = 0
 for (const [nome, fontes] of mutantes) {

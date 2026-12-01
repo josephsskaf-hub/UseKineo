@@ -3,6 +3,10 @@
 //   · origem 'volta': na tela de cancelamento (cancel_url), com o plano e o ciclo da própria URL.
 //   · origem 'retorno': em qualquer tela comercial (telaDeRetorno) quando GET /api/stripe/checkout/resume diz que há checkout
 //     aberto e não pago — é por aqui que volta quem usou o "voltar" do navegador ou fechou a aba (28 de 34 em 14 dias).
+//     KINEO-CONVERSAO-A-0112 [dono 01/12 ~19:28 "A: conversão primeiro"]: (1) toda tela comercial, home incluída; (2) a rota
+//     é consultada com surface=exit_question, que não se cala pelo "x" do banner nem pelo filme grátis pendente; (3) o
+//     "voltar" do navegador restaura a página do bfcache sem rodar efeito: o pageshow persisted consulta de novo; (4) quem
+//     comprou sem conta é perguntado pela marca local do clique de compra (CHAVE_CHECKOUT_ABERTO, 24 h), apagada no sucesso.
 // Uma vez por sessão de checkout (localStorage). Fecha com um clique (×) e nunca bloqueia a tela: na volta é um bloco da página;
 // no retorno, uma faixa no topo do fluxo da página (nunca flutua por cima do botão de compra; a foto de 390 px mostrou o cartão
 // flutuante cobrindo o Starter). Grava checkout_exit_reason { reason, tier, billing, surface }.
@@ -16,6 +20,7 @@ import ConviteFilmeGratisAntes from '@/components/checkout/ConviteFilmeGratisAnt
 import {
   COPIA_SAIDA, EVENTOS_SAIDA, MOTIVOS_DE_SAIDA, PERGUNTA_SAIDA_LIGADA, TEXTO_LIVRE_MAX,
   chaveDaSessaoDeCheckout, diaDeBrasilia, limpaTextoLivre, linguaDaSaida, telaDeRetorno, type MotivoDeSaida,
+  CHAVE_CHECKOUT_ABERTO, SUPERFICIE_DA_PERGUNTA, leCheckoutAberto, marcaCheckoutAberto,
 } from '@/lib/growth/checkoutSaida3011'
 
 type Sessao = { chave: string; tier: string | null; billing: string | null }
@@ -44,6 +49,23 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
   const [fechado, setFechado] = useState(false)
   const [conviteNoCartao, setConviteNoCartao] = useState(false)
   const vista = useRef(false)
+  const [voltaDoHistorico, setVoltaDoHistorico] = useState(0)
+
+  // KINEO-CONVERSAO-A-0112 — só na montagem global (retorno): o "voltar" do navegador a partir da Stripe restaura a página do
+  // bfcache sem mudar o pathname e sem rodar efeito; o pageshow persisted força a consulta de novo. E o clique num link direto
+  // de compra (<a href="/api/stripe/checkout?…">) grava a marca local (os botões gravam em useCheckoutLaunch).
+  useEffect(() => {
+    if (origem !== 'retorno' || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
+    const aoMostrar = (e: PageTransitionEvent) => { if (e.persisted) setVoltaDoHistorico((n) => n + 1) }
+    const aoClicar = (e: MouseEvent) => {
+      const alvo = e.target as Element | null
+      const a = typeof alvo?.closest === 'function' ? alvo.closest('a[href]') : null
+      if (a) marcaCheckoutAberto(a.getAttribute('href'))
+    }
+    window.addEventListener('pageshow', aoMostrar)
+    document.addEventListener('click', aoClicar, true)
+    return () => { window.removeEventListener('pageshow', aoMostrar); document.removeEventListener('click', aoClicar, true) }
+  }, [origem])
 
   useEffect(() => {
     if (!PERGUNTA_SAIDA_LIGADA) return
@@ -53,10 +75,26 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
       if (!jaPerguntado(chave)) setSessao({ chave, tier, billing })
       return
     }
-    if (!telaDeRetorno(pathname) || !temCookieDeSessao(document.cookie)) { setSessao(null); return }
+    // Pagou: a tela de sucesso apaga a marca local (nenhuma pergunta depois de uma compra).
+    if (String(pathname ?? '').startsWith('/checkout/success')) { try { localStorage.removeItem(CHAVE_CHECKOUT_ABERTO) } catch { /* nada */ } }
+    if (!telaDeRetorno(pathname)) { setSessao(null); return }
+    // O checkout nem abriu (nosso servidor falhou e voltou com ?checkout_error=): a culpa é nossa, não se pergunta "o que faltou?".
+    if (typeof window !== 'undefined' && typeof window.location?.search === 'string' && new URLSearchParams(window.location.search).has('checkout_error')) {
+      try { localStorage.removeItem(CHAVE_CHECKOUT_ABERTO) } catch { /* nada */ }
+      return
+    }
     if (perguntadoHoje(dia)) return // já perguntado hoje: nem consulta a retomada de novo (ela fala com a Stripe)
+    if (!temCookieDeSessao(document.cookie)) {
+      // Sem conta a rota não tem o que consultar (responde 401): vale a marca local do clique de compra, e nenhum pedido sai.
+      let aberto: { tier: string; billing: string } | null = null
+      try { aberto = leCheckoutAberto(localStorage.getItem(CHAVE_CHECKOUT_ABERTO)) } catch { aberto = null }
+      if (!aberto) return
+      const chave = chaveDaSessaoDeCheckout({ tier: aberto.tier, billing: aberto.billing, dia })
+      if (!jaPerguntado(chave)) setSessao({ chave, tier: aberto.tier, billing: aberto.billing })
+      return
+    }
     const controle = new AbortController()
-    void fetch('/api/stripe/checkout/resume', { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controle.signal })
+    void fetch(`/api/stripe/checkout/resume?surface=${SUPERFICIE_DA_PERGUNTA}`, { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controle.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((o: { available?: boolean; tier?: string; billing?: string } | null) => {
         if (!o || o.available !== true) return
@@ -65,13 +103,14 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
       })
       .catch(() => {})
     return () => controle.abort()
-  }, [origem, tier, billing, pathname])
+  }, [origem, tier, billing, pathname, voltaDoHistorico])
 
   useEffect(() => {
     if (!sessao || vista.current) return
     vista.current = true
     marcar(sessao.chave, 'vista') // uma vez por sessão de checkout: vista conta, mesmo sem resposta
     marcar(CHAVE_HOJE, diaDeBrasilia())
+    try { localStorage.removeItem(CHAVE_CHECKOUT_ABERTO) } catch { /* nada */ } // perguntado: a marca local cumpriu o papel
     void trackEvent(EVENTOS_SAIDA.perguntaVista, { surface: origem === 'volta' ? 'checkout_cancelled' : pathname, tier: sessao.tier, billing: sessao.billing, lang: lingua })
   }, [sessao, origem, pathname, lingua])
 
