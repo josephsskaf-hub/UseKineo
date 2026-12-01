@@ -51,6 +51,10 @@ export interface CaixaDeCriarProps {
   exemplosDica: string
   exemploAtivo: string | null
   aoEscolherExemplo: (e: ExemploDaCaixa) => void
+  /** KINEO-ATIVACAO-1O-FILME-0112 — ideias de 1 toque logo abaixo do texto (acima da dobra no celular). */
+  ideias?: ReactNode
+  /** KINEO-ATIVACAO-1O-FILME-0112 — no lugar da fileira de chips: um botão discreto que abre os ajustes (modo do 1º filme grátis). */
+  chipsRecolhidos?: { rotulo: string; aoAbrir: () => void }
 }
 
 const ALTURA_MAX = 320
@@ -116,12 +120,14 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
           onChange={e => p.aoEscrever(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && temTexto && !p.gerar.checking) { e.preventDefault(); p.gerar.aoClicar() } }} />
       </div>
+      {p.ideias}
       {p.filmStylePicker}
       {p.filmVoicePicker}
       {p.aviso ? <p className="cx-aviso" role="alert">{p.aviso}</p> : null}
       <div className="cx-base">
         <div className="cx-chips" role="toolbar" aria-label="Settings">
-          {p.chips.map(c => <button key={c.id} type="button" className="cx-chip" data-cx-chip={c.id} aria-haspopup="dialog" aria-expanded={aberto === c.id}
+          {p.chipsRecolhidos ? <button type="button" className="cx-avancado" data-cx-avancado="" aria-expanded="false" onClick={p.chipsRecolhidos.aoAbrir}>{p.chipsRecolhidos.rotulo}<span className="cx-chip-seta" aria-hidden="true">▾</span></button> : null}
+          {p.chipsRecolhidos ? null : p.chips.map(c => <button key={c.id} type="button" className="cx-chip" data-cx-chip={c.id} aria-haspopup="dialog" aria-expanded={aberto === c.id}
             aria-label={`${c.nome}: ${c.valor}`} onClick={e => abrir(c, e.currentTarget)}>
             <span className="cx-chip-icone" aria-hidden="true">{c.icone}</span><span>{c.valor}</span><span className="cx-chip-seta" aria-hidden="true">▾</span>
           </button>)}

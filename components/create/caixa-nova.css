@@ -63,6 +63,16 @@
 
 .cx-gratis{margin:10px 4px 0;font-size:13px;font-weight:600;color:var(--rc-body)}
 
+/* KINEO-ATIVACAO-1O-FILME-0112 — ideias de 1 toque logo abaixo do texto; "Advanced options" no lugar dos 5 chips no 1º filme grátis. */
+.cx-ideias{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 2px}
+.cx-ideias-rotulo{font-size:12px;color:var(--rc-muted)}
+.cx-ideia{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--rc-line);background:var(--rc-input);color:var(--rc-text);font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.cx-ideia:hover,.cx-ideia[aria-pressed="true"]{border-color:var(--rc-accent)}
+.cx-avancado{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 6px;border:0;background:none;color:var(--rc-muted);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.cx-avancado:hover{color:var(--rc-text)}
+.cx-gratis-aviso{margin:8px 0 0;font-size:13px;color:var(--rc-body)}
+@media (max-width:560px){.cx-ideias{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -12px 2px;padding:0 12px}.cx-ideia{flex:none;white-space:nowrap}}
+
 /* KINEO-GOOGLE-NO-TOPO-0112 — visitante: Google logo abaixo da caixa (1 toque, não obriga). */
 .cx-google-topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 4px 0}
 .cx-google-botao{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--rc-line);background:var(--rc-input);color:var(--rc-text);font-size:14px;font-weight:700;cursor:pointer}
