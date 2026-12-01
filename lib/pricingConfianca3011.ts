@@ -3,7 +3,7 @@
 // Este módulo junta, num lugar só, os textos de confiança da /pricing e os números que eles citam. Nenhum preço mora aqui
 // (preço é lib/checkoutPricing.ts). Módulo puro: sem rede, sem env.
 
-import { MONTHLY_REFUND_DAYS } from '@/lib/checkoutPricing'
+import { ANNUAL_REFUND_DAYS, MONTHLY_REFUND_DAYS } from '@/lib/checkoutPricing'
 import { kitBfSaleOpen } from '@/lib/ads/kitBfSale'
 import { CARD_SOCIAL_STATS, compactCount } from '@/lib/home/cardSocialStats'
 import { FILMES_DO_MENU, CLIPES_NOVOS, clipeNovoPoster, clipeNovoVideo } from '@/lib/clipesNos2Lugares'
@@ -58,6 +58,13 @@ export const FAIXA_HREF_VISITANTE = `/create/film?intent_campaign=${FAIXA_CAMPAN
 export const FAIXA_FILMES_TITULO = 'Films made with Kineo'
 export const FAIXA_EVENTOS = { vista: 'pricing_free_film_band_viewed', clique: 'pricing_free_film_band_clicked' } as const
 
+// KINEO-PRICING-CONFIANCA-3011 [revisor da CEO 30/11] — `paisComGratis` vem do /api/geo (first_film_country_eligible: país confirmado e na lista
+// PAISES_FILME_GRATIS). Visitante só lê a promessa de grátis com `true`; false ou null (país fora, desconhecido, geo sem resposta) = só os filmes.
+// A conta logada com a prova do servidor (/api/credits) já tem o grátis na mão: essa prova vale mais que o país.
+export function visitanteVeGratis(paisComGratis: boolean | null | undefined): 'sim' | 'nao' | 'lendo' {
+  return paisComGratis === undefined ? 'lendo' : paisComGratis === true ? 'sim' : 'nao'
+}
+
 export interface FilmeDaFaixa { id: string; title: string; video: string; poster: string; views: string | null; source: string | null }
 
 /** Os 3 primeiros filmes narrados da vitrine (a mesma ordem do menu Film e da Made with Kineo), com as views reais do post. */
@@ -72,14 +79,20 @@ export function filmesDaFaixa(): FilmeDaFaixa[] {
 
 // ───────── Moeda: a frase do real só para quem o servidor diz que é Brasil ─────────
 /** Abaixo dos planos para quem NÃO paga em reais (o servidor do checkout decide a moeda; a tela só repete). */
-export const LINHA_COBRANCA_USD = `Billed in USD by Stripe · Visa, Mastercard, Apple Pay, Google Pay · ${MONTHLY_REFUND_DAYS}-day money-back guarantee · Cancel anytime`
+// [revisor da CEO 30/11] — os dias da garantia seguem o plano à vista (mensal 7, anual 14: a mesma régua de MONEY_BACK_GUARANTEE) e as carteiras
+// dizem "when available", como lib/growth/checkoutPaymentGuidance.ts (Apple Pay e Google Pay dependem do aparelho).
+export type CobrancaAVista = 'monthly' | 'annual'
+export function linhaCobrancaUsd(billing: CobrancaAVista): string {
+  const dias = billing === 'annual' ? ANNUAL_REFUND_DAYS : MONTHLY_REFUND_DAYS
+  return `Billed in USD by Stripe · Visa, Mastercard, or Apple Pay / Google Pay when available · ${dias}-day money-back guarantee · Cancel anytime`
+}
 /** Para quem o /api/geo devolve settlement_currency 'brl' (o mesmo resolveSettlementCurrency do checkout). */
 export const LINHA_COBRANCA_BRL = 'Customers in Brazil pay in reais (BRL) at checkout; the card shows the exact amount in BRL.'
 /** A letra pequena do FAQ: a conta da Stripe é brasileira, e alguns bancos de fora cobram tarifa. É verdade, então fica. */
 export const NOTA_TARIFA_DO_BANCO = "Plans are billed in USD. Kineo's Stripe account is registered in Brazil, so some banks add an international or currency conversion fee; your bank decides that fee, not Kineo."
 
-export function linhaDeCobranca(moeda: 'brl' | 'usd'): string {
-  return moeda === 'brl' ? LINHA_COBRANCA_BRL : LINHA_COBRANCA_USD
+export function linhaDeCobranca(moeda: 'brl' | 'usd', billing: CobrancaAVista): string {
+  return moeda === 'brl' ? LINHA_COBRANCA_BRL : linhaCobrancaUsd(billing)
 }
 
 // ───────── Link do Kit Black Friday: some sozinho no fim da venda ─────────

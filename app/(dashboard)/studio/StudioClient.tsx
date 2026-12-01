@@ -1543,7 +1543,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                 como travado. Fast é minutos; motor de IA é vários minutos. */}
             <div className="val" style={{ opacity: 0.75 }}>
               <span><UiLabel>Usually takes</UiLabel></span>
-              <b style={{ fontWeight: 600 }}>{scriptMode === 'clip' ? '1–3 min' : eng.key === 'fast' ? '3–7 min' : RENDER_TIME_RANGE}</b>
+              <b style={{ fontWeight: 600 }}>{scriptMode === 'clip' ? '1–3 min' : eng.key === 'fast' ? '3–7 min' : `${RENDER_TIME_RANGE} for 15-second films`}</b>{/* KINEO-PRICING-CONFIANCA-3011 [revisor da CEO] — a medida é de filmes de 15 s; 60 s e Kling 4 levam mais */}
             </div>
             {/* KINEO-PRECO-VISIVEL-2026-09-02 — o saldo em FILMES, no motor e na
                 duração escolhidos. Nenhum dos nove concorrentes auditados mostra

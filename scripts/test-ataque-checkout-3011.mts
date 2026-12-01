@@ -253,7 +253,7 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
   // KINEO-PRICING-CONFIANCA-3011 — na /pricing o convite virou a faixa do topo (PricingFilmeGratisTopo): a mesma prova do servidor e os
   // mesmos eventos do convite, num cartão só (o ConviteFilmeGratisAntes segue nas outras telas).
   const faixaTopo = fonte('components/pricing/PricingFilmeGratisTopo.tsx')
-  ok(/\{!watchPricing && <PricingFilmeGratisTopo signedIn=\{signedIn\} \/>\}/.test(pricing) && pricing.indexOf('<PricingFilmeGratisTopo') < pricing.indexOf('<div id="plans"') && !/<ConviteFilmeGratisAntes/.test(pricing)
+  ok(/\{!watchPricing && <PricingFilmeGratisTopo signedIn=\{signedIn\} paisComGratis=\{paisComGratis\} \/>\}/.test(pricing) && pricing.indexOf('<PricingFilmeGratisTopo') < pricing.indexOf('<div id="plans"') && !/<ConviteFilmeGratisAntes/.test(pricing)
     && /deveConvidarAoFilmeGratis\(await r\.json\(\), filmeGratisNaCaixa\)/.test(faixaTopo) && /hrefDoConvite\(ultimaIdeia\)/.test(faixaTopo)
     && /EVENTOS_SAIDA\.conviteVisto, \{ surface: 'pricing'/.test(faixaTopo) && /EVENTOS_SAIDA\.conviteClicado, \{ surface: 'pricing'/.test(faixaTopo), 'T: /pricing mostra o convite (faixa do topo) acima dos planos, com a prova do servidor e os eventos do convite')
   ok(!/PricingFilmeGratisTopo[^\n]*(hidden|display: 'none')/.test(pricing), 'T: o convite não esconde os planos')
@@ -293,7 +293,7 @@ const mutantes: [string, Record<string, string>][] = [
   ['retorno volta a flutuar por cima da página', muda(PERGUNTA, "? { position: 'relative', margin: '8px auto',", "? { position: 'fixed', bottom: 84, margin: '8px auto',")],
   ['convite ignora o filme já entregue', muda(CONVITE, 'if (!deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)) { aoDecidir?.(false); return }', 'await r.json()')],
   ['convite perde a ideia', muda(CONVITE, 'setConvite({ href: hrefDoConvite(ultimaIdeia), comIdeia: Boolean(ultimaIdeia) })', 'setConvite({ href: hrefDoConvite(null), comIdeia: Boolean(ultimaIdeia) })')],
-  ['convite some do /pricing', muda('app/pricing/PricingClient.tsx', '{!watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} />}', '')],
+  ['convite some do /pricing', muda('app/pricing/PricingClient.tsx', '{!watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />}', '')],
   ['faixa do /pricing convida sem a prova do servidor', muda('components/pricing/PricingFilmeGratisTopo.tsx', 'deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)', 'true')],
   ['tela de volta perde a pergunta no modo filme incluído', muda('app/checkout/cancelled/page.tsx', "{cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout", "{false && <PerguntaSaidaCheckout")],
 ]

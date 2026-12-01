@@ -15,7 +15,7 @@ import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes'
 import { CONVITE_GRATIS_LIGADO, EVENTOS_SAIDA, deveConvidarAoFilmeGratis, hrefDoConvite, ultimaIdeiaUtil } from '@/lib/growth/checkoutSaida3011'
 import {
   FAIXA_EVENTOS, FAIXA_FILMES_TITULO, FAIXA_FILME_GRATIS_BOTAO, FAIXA_FILME_GRATIS_TEXTO, FAIXA_FILME_GRATIS_TITULO,
-  FAIXA_HREF_VISITANTE, filmesDaFaixa,
+  FAIXA_HREF_VISITANTE, filmesDaFaixa, visitanteVeGratis,
 } from '@/lib/pricingConfianca3011'
 
 type Estado = { tipo: 'decidindo' } | { tipo: 'visitante' } | { tipo: 'conta_com_gratis'; href: string; comIdeia: boolean } | { tipo: 'sem_gratis' }
@@ -40,7 +40,7 @@ const CSS = `
 @media(max-width:767px){.pfg{padding:14px;border-radius:16px}.pfg-t{font-size:17px}.pfg-cta{width:100%;justify-content:center}.pfg-grid{gap:8px}.pfg-cap{font-size:11.5px}}
 `
 
-export default function PricingFilmeGratisTopo({ signedIn }: { signedIn: boolean | null }) {
+export default function PricingFilmeGratisTopo({ signedIn, paisComGratis }: { signedIn: boolean | null; paisComGratis: boolean | null | undefined }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'decidindo' })
   const [reduzMovimento, setReduzMovimento] = useState(false)
   const visto = useRef(false)
@@ -52,14 +52,15 @@ export default function PricingFilmeGratisTopo({ signedIn }: { signedIn: boolean
   useEffect(() => {
     // Sem cookie de sessão = visitante, na hora (é a maioria: 20 dos 34 que abriram o checkout não tinham filme). Com cookie, não espera o
     // getSession da página (se ele falhar, signedIn fica null para sempre): a própria /api/credits diz — 401 é visitante.
-    if (!temCookieDeSessao(document.cookie) || signedIn === false) { setEstado({ tipo: 'visitante' }); return }
+    const comoVisitante = (): void => { const v = visitanteVeGratis(paisComGratis); if (v !== 'lendo') setEstado({ tipo: v === 'sim' ? 'visitante' : 'sem_gratis' }) }
+    if (!temCookieDeSessao(document.cookie) || signedIn === false) { comoVisitante(); return }
     if (!CONVITE_GRATIS_LIGADO) { setEstado({ tipo: 'sem_gratis' }); return }
     let vivo = true
     void (async () => {
       try {
         const r = await fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' })
         if (!vivo) return
-        if (r.status === 401) { setEstado({ tipo: 'visitante' }); return }
+        if (r.status === 401) { comoVisitante(); return }
         if (!r.ok || !deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)) { setEstado({ tipo: 'sem_gratis' }); return }
         let ultimaIdeia: string | null = null
         try {
@@ -72,7 +73,7 @@ export default function PricingFilmeGratisTopo({ signedIn }: { signedIn: boolean
       } catch { if (vivo) setEstado({ tipo: 'sem_gratis' }) /* sem prova do servidor, nada grátis aparece */ }
     })()
     return () => { vivo = false }
-  }, [signedIn])
+  }, [signedIn, paisComGratis])
 
   useEffect(() => {
     if (estado.tipo === 'decidindo' || visto.current) return

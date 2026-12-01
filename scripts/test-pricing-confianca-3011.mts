@@ -14,6 +14,7 @@ import path from 'node:path'
 import * as C from '../lib/pricingConfianca3011'
 import { KIT_BF_SALE_ENDS_AT } from '../lib/ads/kitBfSale'
 import { CHECKOUT_CURRENCY_DISCLOSURE } from '../lib/marketingPrice'
+import { ANNUAL_REFUND_DAYS, MONEY_BACK_GUARANTEE, MONTHLY_REFUND_DAYS } from '../lib/checkoutPricing'
 
 const raiz = path.resolve(import.meta.dirname, '..')
 const ler = (f: string) => fs.readFileSync(path.join(raiz, f), 'utf8').replace(/\r\n/g, '\n')
@@ -33,11 +34,13 @@ const precoDigitado = (s: string) => /(?:US\$|R\$|\$)\s?\d|\d+[.,]\d{2}\s?(?:USD
 const discloseForaDoWatch = (s: string) => semComentario(s).split('\n').some((l) => /(^|[^$])\{CHECKOUT_CURRENCY_DISCLOSURE\}/.test(l) && !l.includes('watchPricing &&'))
 const faqTrocaMoeda = (s: string) => /const faqTexto = \(a: string\): string => settlementCurrency === 'brl' \? a : a\.replace\(CHECKOUT_CURRENCY_DISCLOSURE, NOTA_TARIFA_DO_BANCO\)/.test(s)
   && (s.match(/\{faqTexto\(item\.a\)\}/g) ?? []).length === 2
-const notaPorMoeda = (s: string) => (s.match(/\{linhaDeCobranca\(settlementCurrency\)(?: \/\*[^*]*\*\/)?\}/g) ?? []).length === 2
+const notaPorMoeda = (s: string) => (s.match(/\{linhaDeCobranca\(settlementCurrency, billing === 'annual' \? 'annual' : 'monthly'\)(?: \/\*[^*]*\*\/)?\}/g) ?? []).length === 2
+// [revisor da CEO 30/11] — grátis só onde há: os dois caminhos de visitante (sem cookie e 401) passam pelo país do /api/geo.
+const visitanteRegra = (s: string) => /const comoVisitante = \(\): void => \{ const v = visitanteVeGratis\(paisComGratis\); if \(v !== 'lendo'\) setEstado\(\{ tipo: v === 'sim' \? 'visitante' : 'sem_gratis' \}\) \}/.test(s) && (s.match(/comoVisitante\(\)/g) ?? []).length === 2
 const bfPorData = (s: string) => /\{linkKitBfVisivel\(\) \? <a href=\{BF_EN_PATH\} data-kineo="pricing-bf-link">/.test(s) && (s.match(/pricing-bf-link/g) ?? []).length === 1
 const oitoAVinte = (s: string) => /['"`][^'"`\n]*\b8\s?[–-]\s?20\s?min/.test(semComentario(s))
 const faixaAcimaDosPlanos = (s: string) => {
-  const faixa = s.indexOf('<PricingFilmeGratisTopo signedIn={signedIn} />'), planos = s.indexOf('<div id="plans"')
+  const faixa = s.indexOf('<PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />'), planos = s.indexOf('<div id="plans"')
   return faixa > 0 && planos > faixa && !/<ConviteFilmeGratisAntes/.test(s)
 }
 const videoMudoEmLoop = (s: string) => /<video src=\{f\.video\} poster=\{f\.poster\} muted loop playsInline /.test(s)
@@ -50,9 +53,12 @@ for (const f of [FAIXA, MODULO]) ok(!precoDigitado(ler(f)), `P: ${f} não escrev
 ok(/from '@\/lib\/checkoutPricing'/.test(ler(PRICING)), 'P: a /pricing lê o preço de lib/checkoutPricing.ts')
 
 // B
-ok(/reais|BRL/.test(C.linhaDeCobranca('brl')), 'B: a linha do Brasil fala de reais')
-ok(!/Brazil|reais|BRL/.test(C.linhaDeCobranca('usd')) && C.linhaDeCobranca('usd').startsWith('Billed in USD by Stripe'), 'B: a linha dos outros países é a da cobrança em USD, sem o Brasil')
-ok(C.LINHA_COBRANCA_USD === 'Billed in USD by Stripe · Visa, Mastercard, Apple Pay, Google Pay · 7-day money-back guarantee · Cancel anytime', 'B: a linha USD é a pedida (7 dias lidos de MONTHLY_REFUND_DAYS)')
+ok(/reais|BRL/.test(C.linhaDeCobranca('brl', 'monthly')) && /reais|BRL/.test(C.linhaDeCobranca('brl', 'annual')), 'B: a linha do Brasil fala de reais')
+ok(!/Brazil|reais|BRL/.test(C.linhaDeCobranca('usd', 'monthly')) && C.linhaDeCobranca('usd', 'monthly').startsWith('Billed in USD by Stripe'), 'B: a linha dos outros países é a da cobrança em USD, sem o Brasil')
+// [revisor da CEO 30/11] — os dias seguem o plano à vista (a régua de MONEY_BACK_GUARANTEE) e as carteiras dizem "when available".
+ok(C.linhaCobrancaUsd('monthly') === `Billed in USD by Stripe · Visa, Mastercard, or Apple Pay / Google Pay when available · ${MONTHLY_REFUND_DAYS}-day money-back guarantee · Cancel anytime` && MONTHLY_REFUND_DAYS === 7, 'B: mensal = 7 dias, carteiras "when available"')
+ok(C.linhaCobrancaUsd('annual').includes(`${ANNUAL_REFUND_DAYS}-day money-back guarantee`) && ANNUAL_REFUND_DAYS === 14 && MONEY_BACK_GUARANTEE.includes(`${ANNUAL_REFUND_DAYS} days on annual`), 'B: anual = 14 dias, a mesma régua da frase única')
+ok(!/Apple Pay, Google Pay/.test(C.linhaCobrancaUsd('monthly')) && /when available/.test(C.linhaCobrancaUsd('annual')), 'B: Apple Pay e Google Pay nunca sem "when available"')
 ok(!/reais|Customers in Brazil|BRL/.test(C.NOTA_TARIFA_DO_BANCO) && /bank/.test(C.NOTA_TARIFA_DO_BANCO) && /Stripe account is registered in Brazil/.test(C.NOTA_TARIFA_DO_BANCO), 'B: a nota do FAQ fala da tarifa do banco (a conta da Stripe é brasileira), sem a frase do real')
 const pricing = ler(PRICING)
 ok(!discloseForaDoWatch(pricing), 'B: CHECKOUT_CURRENCY_DISCLOSURE não aparece na /pricing pública (só no WATCH, desligado)')
@@ -89,6 +95,11 @@ ok(videoMudoEmLoop(faixa), 'F: vídeo mudo, em loop, inline')
 ok(faixaAcimaDosPlanos(pricing), 'F: a faixa vem antes dos planos e o convite antigo saiu da /pricing')
 ok(/deveConvidarAoFilmeGratis\(await r\.json\(\), filmeGratisNaCaixa\)/.test(faixa) && /EVENTOS_SAIDA\.conviteVisto/.test(faixa) && /EVENTOS_SAIDA\.conviteClicado/.test(faixa), 'F: conta logada usa a mesma prova e os mesmos eventos do convite do ataque')
 ok(/data-oculto=\{estado\.tipo === 'decidindo'/.test(faixa), 'F: enquanto decide, o título não aparece')
+const { visitanteVeGratis } = C
+ok(visitanteVeGratis(true) === 'sim' && visitanteVeGratis(false) === 'nao' && visitanteVeGratis(null) === 'nao' && visitanteVeGratis(undefined) === 'lendo', 'F: visitante fora da lista (ou país desconhecido) não lê grátis; sem geo ainda, espera')
+ok(/setPaisComGratis\(typeof first_film_country_eligible === 'boolean' \? first_film_country_eligible : null\)/.test(pricing) && /setPaisComGratis\(null\)/.test(pricing), 'F: o país vem do /api/geo (first_film_country_eligible); sem resposta, sem promessa')
+ok(visitanteRegra(faixa), 'F: os dois caminhos de visitante passam pelo país')
+ok(/`\$\{RENDER_TIME_RANGE\} for 15-second films`/.test(ler('app/(dashboard)/studio/StudioClient.tsx')), 'T: o Studio diz que o tempo é o de filmes de 15 s')
 
 // E
 ok(cartaoSemTabela(ler(CARTAO)), 'E: o cartão não monta a tabela por motor quando a página pede')
@@ -102,11 +113,12 @@ const vermelho = (nome: string, regra: (s: string) => boolean, original: string,
   ok(regra(mutado) === esperado, `M: mutante "${nome}" fica vermelho`)
 }
 vermelho('preço digitado na faixa', precoDigitado, faixa, "{FAIXA_FILME_GRATIS_BOTAO} →", "{FAIXA_FILME_GRATIS_BOTAO} · $9 →", true)
-vermelho('frase do real de volta', discloseForaDoWatch, pricing, '{linhaDeCobranca(settlementCurrency)}{/* KINEO-PRICING-CONFIANCA-3011 */}', '{CHECKOUT_CURRENCY_DISCLOSURE}', true)
+vermelho('frase do real de volta', discloseForaDoWatch, pricing, "{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly')}{/* KINEO-PRICING-CONFIANCA-3011 */}", '{CHECKOUT_CURRENCY_DISCLOSURE}', true)
+vermelho('visitante sem país vira convite', visitanteRegra, faixa, 'if (r.status === 401) { comoVisitante(); return }', "if (r.status === 401) { setEstado({ tipo: 'visitante' }); return }", false)
 vermelho('FAQ sem troca', faqTrocaMoeda, pricing, "settlementCurrency === 'brl' ? a : a.replace", "settlementCurrency === 'usd' ? a : a.replace", false)
 vermelho('link BF sem data', bfPorData, ler(BUSINESS), '{linkKitBfVisivel() ? <a href', '{true ? <a href', false)
 vermelho('8–20 de volta', oitoAVinte, ler('app/ph/page.tsx'), '`${RENDER_TIME_TYPICAL} on the AI engines', "'Usually 8–20 min' + `${RENDER_TIME_TYPICAL} on the AI engines", true)
-vermelho('faixa abaixo dos planos', faixaAcimaDosPlanos, pricing, '<PricingFilmeGratisTopo signedIn={signedIn} />', '', false)
+vermelho('faixa abaixo dos planos', faixaAcimaDosPlanos, pricing, '<PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />', '', false)
 vermelho('convite duplicado', faixaAcimaDosPlanos, pricing, '<PricingSavedCheckout />', '<ConviteFilmeGratisAntes superficie="pricing" /><PricingSavedCheckout />', false)
 vermelho('vídeo com som', videoMudoEmLoop, faixa, 'muted loop playsInline', 'loop playsInline', false)
 vermelho('cartão com tabela', cartaoSemTabela, ler(CARTAO), '{/* KINEO-PRICING-CONFIANCA-3011 [CEO 30/11, auditoria do Gemini] — a tabela', '<details className="pv-more"><summary>x</summary></details>{/* a tabela', false)

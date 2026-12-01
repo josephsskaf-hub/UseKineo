@@ -537,6 +537,9 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   // local (lib/dodo localMethodFor); o botão nasce fechado e só acende com o
   // valor real. Brasil não entra aqui: brasileiro assina em reais pela Stripe.
   const [localMethod, setLocalMethod] = useState<'upi' | null>(null)
+  // KINEO-PRICING-CONFIANCA-3011 [revisor da CEO 30/11] — o filme grátis só vale nos países da lista (FREE_FILM_POLICY 'pais_rico'). O /api/geo
+  // responde first_film_country_eligible (país confirmado e na lista); sem resposta ou null, a faixa não promete grátis (undefined = ainda lendo).
+  const [paisComGratis, setPaisComGratis] = useState<boolean | null | undefined>(undefined)
   const currencyTrackedRef = useRef(false)
   const [requestedTier, setRequestedTier] = useState<PricingTierHandoffTier | null>(null)
   // KINEO-PLANO-SELECIONADO-2026-10-09 — o plano escolhido no cartão (começa no Creator; quem chega com ?tier= começa nele).
@@ -794,12 +797,13 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     void fetch('/api/geo', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw new Error('geo lookup failed')
-        return response.json() as Promise<{ country?: string; currency?: string; region?: string; settlement_currency?: string; local_method?: string | null }>
+        return response.json() as Promise<{ country?: string; currency?: string; region?: string; settlement_currency?: string; local_method?: string | null; first_film_country_eligible?: boolean | null }>
       })
-      .then(({ country, currency, region, settlement_currency, local_method }) => {
+      .then(({ country, currency, region, settlement_currency, local_method, first_film_country_eligible }) => {
         if (cancelled) return
         setSettlementCurrency(settlement_currency === 'brl' ? 'brl' : 'usd')
         setLocalMethod(local_method === 'upi' ? 'upi' : null)
+        setPaisComGratis(typeof first_film_country_eligible === 'boolean' ? first_film_country_eligible : null) // KINEO-PRICING-CONFIANCA-3011
         const safeCurrency: DisplayCurrency =
           'usd' // KINEO-USD-ONLY-2026-08-19
         const safeRegion = coercePriceRegion(region)
@@ -815,7 +819,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
         }
       })
       .catch(() => {
-        if (!cancelled) setDisplayCurrency('usd')
+        if (!cancelled) { setDisplayCurrency('usd'); setPaisComGratis(null) } // KINEO-PRICING-CONFIANCA-3011 — sem resposta, sem promessa de grátis
       })
 
     return () => { cancelled = true }
@@ -1496,7 +1500,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             offer; the owner-scoped journey bridge below only appears when it
             can ground that offer in the visitor's actual product experience. */}
 
-        {!watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} />}{/* KINEO-PRICING-CONFIANCA-3011 — filme grátis + 3 filmes reais ACIMA dos planos; na /pricing substitui o ConviteFilmeGratisAntes do ataque ao checkout (mesma prova do servidor, mesmos eventos) */}
+        {!watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />}{/* KINEO-PRICING-CONFIANCA-3011 — filme grátis + 3 filmes reais ACIMA dos planos; na /pricing substitui o ConviteFilmeGratisAntes do ataque ao checkout (mesma prova do servidor, mesmos eventos) */}
         <PricingSavedCheckout />
         {checkoutResumeUnavailable && (
           <div
@@ -1564,7 +1568,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         {/* KINEO-PRECO-NO-TOPO-1111 [CEO 11/11, tarefa 5 do fundador "design mais bonito"] — com os cartões novos, o aviso de moeda desce para baixo deles (antes ficava entre o seletor e o 1º cartão, empurrando o preço para fora da tela do celular) */}
         {valueCards ? null : (
         <p className="-mt-5 mb-7 text-center text-[12px] font-semibold text-[var(--muted)]" data-testid="pricing-currency-note" data-moeda={settlementCurrency}>
-          {linhaDeCobranca(settlementCurrency)}{/* KINEO-PRICING-CONFIANCA-3011 */}
+          {linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly')}{/* KINEO-PRICING-CONFIANCA-3011 */}
         </p>
         )}
         {welcomeEndedNotice ? (
@@ -1707,7 +1711,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                   })}
                 </div>
               </section>
-              {!watchPricing && <p className="mt-5 mb-2 text-center text-[12px] font-semibold text-[var(--muted)]" data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency) /* KINEO-PRICING-CONFIANCA-3011 — o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>}{/* KINEO-PRECO-NO-TOPO-1111 */}
+              {!watchPricing && <p className="mt-5 mb-2 text-center text-[12px] font-semibold text-[var(--muted)]" data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* KINEO-PRICING-CONFIANCA-3011 — o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>}{/* KINEO-PRECO-NO-TOPO-1111 */}
               <style dangerouslySetInnerHTML={{ __html: CREDITOS_POR_MOTOR_CSS }} />{/* KINEO-PRICING-CONFIANCA-3011 — as tabelas por motor (as 3 dos cartões e as do antigo "Compare what each engine costs") num acordeão só, fechado */}
               <details className="pricing-engines" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}><summary>See credits by engine</summary><CreditosPorMotor />{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}</details>
             </>
