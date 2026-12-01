@@ -301,6 +301,9 @@ export function travarElencoCanonico(elenco: ReadonlyArray<Ficha>, args: { texto
   const novo = fundido.elenco.map((f) => {
     const g = fichaComEspecie(f, args.textoDoPedido, args.style)
     if (g.canonica !== f.canonica) { trocas.push([f.canonica, g.canonica]); convertidos.add(g.nome); const e = especieDoPersonagem(f, args.textoDoPedido, args.style); if (e) especies.push(e.especie) }
+    // [revisor 01/12, volta 3] na rota o gancho 1 já converteu (antes do snapshot): no gancho 2 a ficha chega com a forma que fichaComEspecie escreve e
+    // continua sendo "convertida" (senão o "Kevin freezes" do F4 ficava sem o descritor)
+    else if (g.tipo !== 'humano') { const d = descritorDaFicha(g, args.textoDoPedido, args.style); if (d && (g.canonica.startsWith(`${d}; an anthropomorphic `) || g.canonica.startsWith(`${d}, with true `))) convertidos.add(g.nome) }
     return g
   })
   // [revisor 01/12, volta 2, item 5] só quem a trava CONVERTEU (o "Kevin" que entrou como gente) ganha descritor nos planos: o bicho já tipado ("the dog")

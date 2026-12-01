@@ -108,6 +108,11 @@ function checagens(m, rota) {
   checa('F4.8 o plano 3 ("Kevin freezes") ganha o descritor colado ao nome', () => p4[2].includes('Kevin, a yellow 3D banana wearing a white shirt and blue tie, freezes behind his desk'))
   checa('F4.9 nenhum plano DEPOIS descreve gente no lugar do chefe ou do Kevin', () => p4.every((p) => !/early thirties|leather jacket|dark jeans|clean-shaven|la banane/.test(p)))
   checa('F4.10 o chefe aparece no plano 3 com o descritor de abacaxi', () => p4[2].includes(dB))
+  // [revisor 01/12, volta 3] a sequência REAL da rota: gancho 1 (sem narração, antes do snapshot) converte; gancho 2 roda sobre o elenco já convertido
+  const r1 = m.travarElencoCanonico(F4.elenco, { textoDoPedido: textoDo(F4), narracao: null, style: F4.style })
+  const r2 = m.travarElencoCanonico(r1.elenco, { textoDoPedido: textoDo(F4), narracao: F4.narracao, style: F4.style })
+  const pH = F4.planos.map((p) => { let o = p; for (const [de, para] of r1.trocas) o = o.split(de).join(para); return m.planoComElencoCanonico(o, { apelidos: r2.apelidos, descritores: r2.descritores, fichas: r2.elenco.map((f) => f.canonica) }) })
+  checa('F4.12 rota em 2 passadas: o gancho 2 (elenco já convertido pelo gancho 1) ainda dá o descritor e "Kevin freezes" o recebe', () => r1.trocas.length === 2 && r2.trocas.length === 0 && r2.descritores.some((d) => d.descritor === dK) && pH[2].includes(dK + ', freezes behind his desk'))
   checa('F4.11 ANTES: o plano 3 descrevia o chefe como homem (o defeito reproduzido)', () => /early thirties.*leather jacket/.test(F4.planos[2]))
 
   // F2 — sem gente
@@ -249,6 +254,7 @@ const MUTANTES = [
   ['M5m metáfora com "with" volta a fechar a espécie', (s) => troca(s, 'heart|soul|mind|spirit|attitude', 'zzzz|zzzy|zzzx|zzzw|zzzv'), null, /^NV3 /],
   ['M5n bicho já tipado volta a ganhar descritor', (s) => troca(s, "|| !convertidos.has(f.nome)) return []", ') return []'), null, /^NV6 /],
   ['M5o expressão de bicho em filme real vira bicho', (s) => troca(s, '(filmeDesenhado(style) || !!doPedidoDe(k))', 'true'), null, /^NV2 /],
+  ['M5p o gancho 2 esquece quem o gancho 1 converteu', (s) => troca(s, "else if (g.tipo !== 'humano') {", 'else if (false) {'), null, /^F4.12 /],
   ['M6 "its neighbors" conta como gente', (s) => troca(s, ".some((m) => !(/^neighbou?rs?$/iu.test(m[0]) &&", '.some((m) => !(false &&'), null, /^F2\.1 /],
   ['M6b "its passengers" deixa de ser gente', (s) => troca(s, ".some((m) => !(/^neighbou?rs?$/iu.test(m[0]) &&", '.some((m) => !(true &&'), null, /^NS3 /],
   ['M7 fruta vale sem personificação explícita', (s) => troca(s, 'const personificadoDoTipo = (texto: string, k: string) => PERSONIFICADO_RE.test(texto) ||', 'const personificadoDoTipo = (texto: string, k: string) => true ||'), null, /^(N6|NE6|NE7) /],
