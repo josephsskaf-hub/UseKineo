@@ -5784,6 +5784,9 @@ export default function GenerateClient({
   // fechou a barra na mão.
   useEffect(() => {
     if (phase !== 'done') return
+    // KINEO-PRONTO-NO-AR-0112 [revisor] — 'done' está sempre no quadro único (showRender inclui done ⇒ umQuadro), onde a barra
+    // fixa não monta (pecasDoPronto.barraFixaDeEpisodios). Impressão = visto: sem barra, nenhum evento dela.
+    if (!pecasDoPronto({ umQuadro: true, caixaExportacao: false, pagante: false, temEpisodio2: false, gemeoLimpo: false, cartaoPrimeiroFilme: false }).barraFixaDeEpisodios) return
     if (nextIdeasCount <= 0) return
     if (nextDoorShelfInView || nextDoorDismissed) return
     const el = nextShortsAnchorRef.current
@@ -5808,6 +5811,9 @@ export default function GenerateClient({
   // #47 — impressão da barra, uma vez por geração. Fire-and-forget.
   useEffect(() => {
     if (phase !== 'done') return
+    // KINEO-PRONTO-NO-AR-0112 [revisor] — 'done' está sempre no quadro único (showRender inclui done ⇒ umQuadro), onde a barra
+    // fixa não monta (pecasDoPronto.barraFixaDeEpisodios). Impressão = visto: sem barra, nenhum evento dela.
+    if (!pecasDoPronto({ umQuadro: true, caixaExportacao: false, pagante: false, temEpisodio2: false, gemeoLimpo: false, cartaoPrimeiroFilme: false }).barraFixaDeEpisodios) return
     if (nextIdeasCount <= 0) return
     if (nextDoorShelfInView || nextDoorDismissed) return
     const attemptId = generationAttemptRef.current
@@ -9631,7 +9637,7 @@ export default function GenerateClient({
     // KINEO-LINK-STUDIO-0112 [CEO 01/12: o link sem autoanalyze ficava para sempre em "Writing your script"] — o endereço do Studio com
     // studio=1 e ideia, sem o gatilho (o gatilho sai da URL depois de usado: é o endereço que a pessoa copia ou recarrega), também escreve o
     // roteiro. A análise não cobra (contrato C1) e o filme só começa no "Looks right" da revisão; a marca da aba segura a repetição.
-    const auto = searchParams?.get('autoanalyze') === '1' || (searchParams?.get('studio') === '1' && Boolean(sp.trim()) && !searchParams?.get('resume') && !searchParams?.get('create_intent')) // retomada e criação automática têm o fluxo delas
+    const auto = searchParams?.get('autoanalyze') === '1' || (searchParams?.get('studio') === '1' && Boolean(sp.trim()) && !searchParams?.get('resume') && !searchParams?.get('create_intent') && phase === 'idle' && !finalVideoUrl) /* KINEO-LINK-STUDIO-0112 [revisor] — só com nada andando: o endereço studio=1 fica na barra durante o render e no pronto */ // retomada e criação automática têm o fluxo delas
     if (!auto || !sp.trim()) return
     const key = sp.trim()
     if (autoAnalyzeKeyRef.current === key) return
@@ -18780,7 +18786,7 @@ export default function GenerateClient({
                         : `Download clean Short (${finalVideoSeconds ?? duration}s · MP4)`}
                   </a>
                 )}
-                {!showPostVideoExportChoice && currentResultHasWatermark && (
+                {(umQuadro || !showPostVideoExportChoice) && currentResultHasWatermark && (/* KINEO-PRONTO-NO-AR-0112 [revisor] — no quadro único o aviso da marca fica (o download do topo baixa o arquivo marcado) */
                   <p className="text-center" style={{ color: 'var(--muted2)', fontSize: '0.7rem', lineHeight: 1.45, marginTop: -4 }}>
                     {trialPostVideoPhase !== null && !useUnifiedDeliveryOffer
                       ? 'Trial copy — includes a small Kineo watermark. The clean version is available below.'

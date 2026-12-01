@@ -119,7 +119,7 @@ check('post reward does not compete with trial subscription', source.includes("p
 check('next episode competes only when funded repeat owns the primary slot', source.includes('(!showTrialPostVideoOffer || showTrialRepeatEpisode) && (nextEpisode || nextEpisodeLoading)'))
 check('download event uses asset truth', source.includes('const exportType = currentResultHasWatermark'))
 check('download title uses asset truth', source.includes('title={currentResultHasWatermark'))
-check('watermark note uses asset truth', source.includes('!showPostVideoExportChoice && currentResultHasWatermark'))
+check('watermark note uses asset truth', source.includes('(umQuadro || !showPostVideoExportChoice) && currentResultHasWatermark')) // KINEO-PRONTO-NO-AR-0112: no quadro único o aviso fica mesmo com a caixa velha fora
 check('credits follow the tier selected by policy', card.includes('TIER_CREDITS[ladderPrimaryTier]'))
 check('one-time credits remain sourced from PACK_CREDITS', card.includes('PACK_CREDITS.starter'))
 check('price remains sourced from helpers', card.includes('trialOfferPriceNote') && card.includes('packPriceLabel()'))
