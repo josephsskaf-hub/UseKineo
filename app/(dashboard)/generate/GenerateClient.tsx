@@ -9422,6 +9422,9 @@ export default function GenerateClient({
   // Called by the "Looks good, generate →" button in the preview card.
   async function handleConfirmScript() {
     if (filmPlanEditInvalid || filmPlanSaveLock.current) return
+    // KINEO-LOOKS-RIGHT-CRIA-0112 [CEO 01/12, no ar: o link direto sem token abria a tela velha "Pick length and quality"] — o
+    // "Looks right — create my film" É a confirmação: duração e motor já vieram do /create/film. Vale 2 min, como o token do um clique.
+    confirmouNaRevisaoRef.current = Date.now()
     if (!filmPlanEdit) { await handleAnalyze(undefined, { skipPreview: true }); return }
     if (!filmPlanSource) return
     filmPlanSaveLock.current = true
@@ -9753,14 +9756,19 @@ export default function GenerateClient({
   // clicou num botao que dizia o preco. handleGenerateGuarded mantem o modal
   // de sem-creditos como ultima guarda.
   const studioOneClickFiredRef = useRef(false)
+  const confirmouNaRevisaoRef = useRef(0) // KINEO-LOOKS-RIGHT-CRIA-0112 — hora do "Looks right — create my film" (0 = não confirmou)
   // KINEO-AUDIT-CORTINA-2026-08-18 (auditoria #1/#2): a cortina so pode cobrir
   // a fase 'options' enquanto um auto-fire REAL esta pendente. Sem token
   // (reload/back-forward) ou apos o fire (que pode abrir o paywall), ela abre
   // e devolve o painel classico — nunca mais spinner eterno.
   const studioAutoFirePendingRef = useRef(true)
   useEffect(() => {
-    if (phase !== 'options' || studioOneClickFiredRef.current) return
-    if (searchParams?.get('studio') !== '1') return
+    if (phase !== 'options') return
+    // KINEO-LOOKS-RIGHT-CRIA-0112 — o "Looks right" da revisão cria o filme em TODO caminho (link direto, sem token, sem studio=1,
+    // revisão longa): a tela velha de opções não aparece no quadro único. Uma vez por clique; o modal de sem-créditos segue como guarda.
+    const confirmouNaRevisao = confirmouNaRevisaoRef.current > 0 && Date.now() - confirmouNaRevisaoRef.current < 120_000
+    if (studioOneClickFiredRef.current && !confirmouNaRevisao) return
+    if (searchParams?.get('studio') !== '1' && !confirmouNaRevisao) return
     // KINEO-ORDEM-NARRADA-2026-09-07 — a analise acendeu o aviso da ordem
     // colada em verbatim: o one-click nao gasta credito por cima de um aviso
     // que a pessoa ainda nao viu. A cortina levanta, o painel classico abre
@@ -9768,6 +9776,7 @@ export default function GenerateClient({
     if (verbatimOrderHoldRef.current) {
       studioOneClickFiredRef.current = true
       studioAutoFirePendingRef.current = false
+      confirmouNaRevisaoRef.current = 0
       try { sessionStorage.removeItem('kineo:studio:go:v1') } catch {}
       void trackEvent('verbatim_order_autofire_held', { script_mode: scriptMode })
       setVerbatimOrderHeldTick((v) => v + 1)
@@ -9788,10 +9797,11 @@ export default function GenerateClient({
     if (uDur > 0 && uDur < 35 && uEng !== '' && uEng !== 'seedance' && supportedDurationsFor(uEng).includes(uDur) && duration !== uDur) { setDuration(uDur as Duration); return } // KINEO-DURACOES-CURTAS-2026-09-29: a curta do Studio nos outros motores (tabela do servidor)
     try {
       const raw = sessionStorage.getItem('kineo:studio:go:v1')
-      if (!raw) { studioAutoFirePendingRef.current = false; return }
-      sessionStorage.removeItem('kineo:studio:go:v1')
-      const tok = JSON.parse(raw) as { t?: number }
-      if (!tok?.t || Date.now() - tok.t > 120_000) { studioAutoFirePendingRef.current = false; return }
+      if (raw) sessionStorage.removeItem('kineo:studio:go:v1')
+      const tok = raw ? (JSON.parse(raw) as { t?: number }) : null
+      const tokenValido = Boolean(tok?.t && Date.now() - (tok.t as number) <= 120_000)
+      if (!tokenValido && !confirmouNaRevisao) { studioAutoFirePendingRef.current = false; return }
+      confirmouNaRevisaoRef.current = 0 // KINEO-LOOKS-RIGHT-CRIA-0112 — um clique, um filme
       studioOneClickFiredRef.current = true
       handleGenerateGuarded()
       // paywall/erro sincronos ja aconteceram — a cortina libera a tela

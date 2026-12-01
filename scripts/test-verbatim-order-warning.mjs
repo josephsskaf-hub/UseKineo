@@ -144,7 +144,8 @@ ok(client.slice(iChecagem, iChecagem + 200).includes("if (scriptMode === 'verbat
 ok(client.includes('JSON.stringify({ prompt: source, duration: alvoAnalise, language, scriptMode: opts?.scriptModeOverride ?? scriptMode })'), '/api/analyze-idea recebe o scriptMode como antes')
 
 // ─── 3. O one-click do Studio nao gasta por cima do aviso ───────────────────
-const iEfeito = client.indexOf("if (phase !== 'options' || studioOneClickFiredRef.current) return")
+// KINEO-LOOKS-RIGHT-CRIA-0112 [CEO 01/12]: o efeito também dispara pelo "Looks right" da revisão; a guarda do um clique passou a ler a confirmação
+const iEfeito = client.indexOf("if (studioOneClickFiredRef.current && !confirmouNaRevisao) return")
 ok(iEfeito > 0, 'efeito do one-click do Studio existe')
 const iFire = client.indexOf('handleGenerateGuarded()', iEfeito)
 ok(iFire > iEfeito, 'o efeito dispara handleGenerateGuarded')

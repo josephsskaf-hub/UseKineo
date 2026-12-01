@@ -156,6 +156,10 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(f.gc.includes('{pronto.gemeoLimpo && cleanDownloadTwinButton}') && f.gc.includes('{pronto.proximoEpisodio && episode2Seed && ('), 'P: oferta limpa e Next episode seguem a regra do pronto')
   ok(f.gc.includes('caixaExportacao: showPostVideoExportChoice,') && f.gc.includes('pagante: isPaidAccount,') && f.gc.includes('gemeoLimpo: Boolean(cleanDownloadTwinButton),') && f.gc.includes('cartaoPrimeiroFilme: Boolean(firstFilmContinuation),'), 'P: a regra lê o estado real da tela')
   // Gemini 01/12 — capa que chega depois, piso da barra, alvo de 44 px
+  ok(f.gc.includes('    confirmouNaRevisaoRef.current = Date.now()\n    if (!filmPlanEdit) { await handleAnalyze(undefined, { skipPreview: true }); return }')
+    && f.gc.includes("if (searchParams?.get('studio') !== '1' && !confirmouNaRevisao) return")
+    && f.gc.includes('if (!tokenValido && !confirmouNaRevisao) { studioAutoFirePendingRef.current = false; return }')
+    && f.gc.includes('confirmouNaRevisaoRef.current = 0 // KINEO-LOOKS-RIGHT-CRIA-0112 — um clique, um filme'), 'L2: o "Looks right" cria o filme em todo caminho (sem token, sem studio=1): a tela velha de opções não aparece; um clique, um filme')
   ok(f.oferta.includes('<a href={`/pricing?intent_campaign=${CAMPAIGN}#plans`} data-cta-primario=""') && f.gc.includes('#plans`} data-cta-primario="" className="btn btn-w done-first-film-plans"'), 'G2: as 3 ofertas do pronto marcam o botão principal (versão completa, próximo filme e 1º filme)')
   ok(f.gc.includes('}, [phase, falRequestIds, capasVersao])') && (f.gc.match(/sceneAnchorsRef\.current = capasDasCenas\([a-z]+\); setCapasVersao\(\(v\) => v \+ 1\)/g) ?? []).length === 2, 'G2: capa nova (retomada ou polling) dispara a conferência de novo')
   ok(f.premiere.includes('width: `${Math.max(5, pctPalco)}%`') && f.premiere.includes('aria-valuenow={pctPalco}'), 'G2: a barra da espera tem piso de 5% no desenho e o número real no aria')
@@ -240,6 +244,9 @@ const mutantes: [string, () => string[]][] = [
   ['a capa que chega depois não é conferida', () => regras(troca('gc', '}, [phase, falRequestIds, capasVersao])', '}, [phase, falRequestIds])'), PUROS)],
   ['a oferta do 1º filme perde o botão principal', () => regras(troca('gc', '#plans`} data-cta-primario="" className="btn btn-w done-first-film-plans"', '#plans`} className="btn btn-w done-first-film-plans"'), PUROS)],
   ['a oferta do próximo filme perde o botão principal', () => regras(troca('oferta', '#plans`} data-cta-primario=""', '#plans`}'), PUROS)],
+  ['o Looks right volta a abrir a tela de opções', () => regras(troca('gc', 'if (!tokenValido && !confirmouNaRevisao) {', 'if (!tokenValido) {'), PUROS)],
+  ['o Looks right sem studio=1 para nas opções', () => regras(troca('gc', "if (searchParams?.get('studio') !== '1' && !confirmouNaRevisao) return", "if (searchParams?.get('studio') !== '1') return"), PUROS)],
+  ['o Looks right cria dois filmes', () => regras(troca('gc', 'confirmouNaRevisaoRef.current = 0 // KINEO-LOOKS-RIGHT-CRIA-0112 — um clique, um filme', 'void 0'), PUROS)],
   ['a barra volta a nascer vazia', () => regras(troca('premiere', 'Math.max(5, pctPalco)', 'pctPalco'), PUROS)],
   ['o botão do pago volta a depender da ordem', () => regras(troca('upsell', 'data-cta-primario="" onClick=', 'onClick='), PUROS)],
   ['o gatilho do studio=1 atropela o pronto', () => regras(troca('gc', " && phase === 'idle' && !finalVideoUrl) /* KINEO-LINK-STUDIO-0112 [revisor]", ') /* KINEO-LINK-STUDIO-0112 [revisor]'), PUROS)],
