@@ -82,14 +82,17 @@ checa(
 )
 
 // O ramo gated: dentro de `{showPostVideoExportChoice && (`
-const idxGated = tela.indexOf('{showPostVideoExportChoice && (')
+// KINEO-PRONTO-NO-AR-0112 [CEO 01/12, no ar]: os dois ramos agora seguem a regra pura pecasDoPronto (lib/create/fluxoDoFilme) — cartaoVelho = caixaExportacao && !umQuadro; proximoEpisodio exige (umQuadro || !caixaExportacao). A exclusão mútua (o ref nunca colide) é a conjunção das duas, conferida aqui no texto da regra e, executada em todas as combinações, em scripts/test-studio-novo-3011.mts.
+const idxGated = tela.indexOf('{pronto.cartaoVelho && (')
+const regraDoPronto = readFileSync(join(RAIZ, 'lib', 'create', 'fluxoDoFilme.ts'), 'utf8')
+checa('2.0 a regra do pronto mantém os dois ramos exclusivos', regraDoPronto.includes('cartaoVelho: s.caixaExportacao && !s.umQuadro,') && regraDoPronto.includes('proximoEpisodio: s.temEpisodio2 && (s.umQuadro || !s.caixaExportacao)'))
 // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: no cartão único (umQuadro) o download grande do ramo irmão sai
 // ("dois downloads": o "Download MP4" do topo é o único); o ramo irmão passa a abrir com `!showPostVideoExportChoice && !umQuadro`.
 const ABRE_RAMO_IRMAO = '{!showPostVideoExportChoice && !umQuadro && ('
 // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: a porta do ramo irmão ganhou `(isPaidAccount || !umQuadro)` (no cartão, quem
 // não paga segue pela oferta de plano); a negação do gate (exclusão mútua) e a semente continuam exigidas, na mesma ordem.
-const GUARDA_PORTA_IRMA = '{!showPostVideoExportChoice && episode2Seed && (isPaidAccount || !umQuadro) && ('
-const RE_GUARDA_PORTA_IRMA = /\{!showPostVideoExportChoice && episode2Seed && \(isPaidAccount \|\| !umQuadro\) && \(/
+const GUARDA_PORTA_IRMA = '{pronto.proximoEpisodio && episode2Seed && (' // KINEO-PRONTO-NO-AR-0112
+const RE_GUARDA_PORTA_IRMA = /\{pronto\.proximoEpisodio && episode2Seed && \(/
 const idxSecaoUngated = tela.indexOf(ABRE_RAMO_IRMAO)
 checa('2.3 o ramo da caixa de export limpo existe', idxGated > 0)
 checa('2.4 o ramo irmao (sem a caixa) existe', idxSecaoUngated > idxGated)
@@ -210,7 +213,7 @@ function contaFalhasCom(textoMutado) {
 }
 
 // Mutacao A: alguem remove a porta nova (volta ao defeito original)
-const mutA = tela.replace(GUARDA_PORTA_IRMA, '{false && episode2Seed && (isPaidAccount || !umQuadro) && (') // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: âncora nova
+const mutA = tela.replace(GUARDA_PORTA_IRMA, '{false && episode2Seed && (') // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: âncora nova
 const rA = contaFalhasCom(mutA)
 checa(
   '7.1 remover a guarda correta da porta nova REPROVA',
@@ -221,7 +224,7 @@ checa(
 // Mutacao B: alguem tira a negacao do gate (os dois ramos coexistiriam)
 const mutB = tela.replace(
   GUARDA_PORTA_IRMA, // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: âncora nova
-  '{episode2Seed && (isPaidAccount || !umQuadro) && (',
+  '{episode2Seed && (',
 )
 const rB = contaFalhasCom(mutB)
 checa(

@@ -99,6 +99,29 @@ export function capasDasCenas(resposta: unknown): (string | null)[] {
   return dasEntradas.some((x) => x !== null) ? dasEntradas : ancoras
 }
 
+/** KINEO-PRONTO-NO-AR-0112 [CEO 01/12, conferido no ar no filme de um assinante: sob o "Download MP4" do topo voltavam o cartão
+ *  "Your Short is ready" (2º download, Next episode e "clean export from $4.99") e a barra fixa "3 next episodes are already written"].
+ *  O cartão só montava quando o servidor marca o filme com marca d'água (showPostVideoExportChoice) — estado que a simulação das fotos
+ *  não tinha. No quadro único o pronto tem UM download (o do topo), UMA ação secundária e, para quem não paga, UMA oferta. */
+export type EstadoDoPronto = {
+  umQuadro: boolean
+  /** showPostVideoExportChoice: o filme veio com marca e nenhuma oferta unificada tomou o lugar. */
+  caixaExportacao: boolean
+  pagante: boolean
+  temEpisodio2: boolean
+  /** cleanDownloadTwinButton montável (já exige !hasPaid e marca). */
+  gemeoLimpo: boolean
+  cartaoPrimeiroFilme: boolean
+}
+export function pecasDoPronto(s: EstadoDoPronto) {
+  return {
+    cartaoVelho: s.caixaExportacao && !s.umQuadro,
+    barraFixaDeEpisodios: !s.umQuadro,
+    gemeoLimpo: s.gemeoLimpo && (s.umQuadro ? !s.cartaoPrimeiroFilme : !s.caixaExportacao),
+    proximoEpisodio: s.temEpisodio2 && (s.umQuadro || !s.caixaExportacao) && (s.pagante || !s.umQuadro),
+  }
+}
+
 /** KINEO-STUDIO-NOVO-3011 — a entrada antiga /studio vai ao /create/film com a MESMA query, parâmetro por parâmetro (ideia/prompt,
  *  duração, estilo, voz, motor, intent_campaign, gclid, utm…). Nada é reescrito aqui: quem decide o que aceita é o próprio /create/film. */
 export function rotaDoFilmeNovo(searchParams: Record<string, string | string[] | undefined>): string {

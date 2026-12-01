@@ -27,7 +27,7 @@ t('respeita safe-area do iPhone', src.includes('env(safe-area-inset-bottom, 0px)
 t('z-index abaixo dos modais (9000/1000)', /zIndex: 850/.test(src))
 
 // ── 2. só aparece onde deve ─────────────────────────────────────────────
-const guarda = src.match(/\{phase === 'done' && Boolean\(finalVideoUrl\) && Boolean\(analysis\) && nextIdeasCount > 0\n\s*&& !nextDoorDismissed && !nextDoorShelfInView && \(/)
+const guarda = src.match(/\{phase === 'done' && Boolean\(finalVideoUrl\) && Boolean\(analysis\) && nextIdeasCount > 0\n\s*&& !nextDoorDismissed && !nextDoorShelfInView && pronto\.barraFixaDeEpisodios && \(/) // KINEO-PRONTO-NO-AR-0112 [CEO 01/12]: regra pura pecasDoPronto — no quadro único a barra não monta (o Next episode é a ação secundária)
 t('guarda completa (done+url+analysis+ideias+2 desarmes)', Boolean(guarda))
 t('nunca manda para prateleira vazia (nextIdeasCount > 0)', /nextIdeasCount > 0\n\s*&& !nextDoorDismissed/.test(src))
 

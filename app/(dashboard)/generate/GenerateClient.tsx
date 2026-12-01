@@ -65,7 +65,7 @@ import {
 import { pedeVideoMudo, hrefDoClipeComTexto, pedidoMudoCopy, pedidoMudoSemClipe, PEDIDO_MUDO_EVENTOS } from '@/lib/growth/pedidoMudo' // KINEO-PEDIDO-MUDO-3010
 import { cenasDoPlano, montarRoteiroDoPlano, planoCopy, PLANO_EVENTOS, VISUAL_CUE_MAX, visualCueValues, type EdicaoDeCena } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
 import '@/components/create/fluxo-filme.css' // KINEO-STUDIO-NOVO-3011 — o fluxo do filme no desenho do /create/film
-import { cabecalhoDaEtapa, fraseDoEstado, linhaDaCobranca, rotaDeMudarIdeia, capasDasCenas } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
+import { cabecalhoDaEtapa, fraseDoEstado, linhaDaCobranca, rotaDeMudarIdeia, capasDasCenas, pecasDoPronto } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
 import ReguaDoFilme from '@/components/create/ReguaDoFilme' // KINEO-UM-QUADRO-3011 — 1 Idea · 2 Script · 3 Filming · 4 Ready
 
 // ═══ KINEO-REDE-OSCILA-2026-08-28 — o LÍDER de falhas era o wifi do cliente ═
@@ -14746,6 +14746,15 @@ export default function GenerateClient({
       <a href={`/pricing?intent_campaign=${PRIMEIRO_FILME_VERSION}#plans`} className="btn btn-w done-first-film-plans" onClick={() => { void trackEvent('first_film_cta_click', { version: PRIMEIRO_FILME_VERSION, target: 'pricing' }) }}>See plans — from {formatCheckoutMoney('usd', getTierPrice('starter', 'usd'))}/mo</a>
     </section>
   ) : null
+  // KINEO-PRONTO-NO-AR-0112 — o que o pronto monta (regra pura em lib/create/fluxoDoFilme, provada no guardião com o estado do ar)
+  const pronto = pecasDoPronto({
+    umQuadro,
+    caixaExportacao: showPostVideoExportChoice,
+    pagante: isPaidAccount,
+    temEpisodio2: Boolean(episode2Seed),
+    gemeoLimpo: Boolean(cleanDownloadTwinButton),
+    cartaoPrimeiroFilme: Boolean(firstFilmContinuation),
+  })
 
   return (
     // KINEO-CONTENT-REDESIGN-2026-07-10 (Joseph) — the "miolo": wider canvas
@@ -15577,7 +15586,7 @@ export default function GenerateClient({
           pista do Codex fica intocada. É só um empurrão até a prateleira
           que a pessoa nunca vê porque o player 9:16 come a primeira tela. */}
       {phase === 'done' && Boolean(finalVideoUrl) && Boolean(analysis) && nextIdeasCount > 0
-        && !nextDoorDismissed && !nextDoorShelfInView && (
+        && !nextDoorDismissed && !nextDoorShelfInView && pronto.barraFixaDeEpisodios && (/* KINEO-PRONTO-NO-AR-0112 [CEO 01/12, no ar: barra fixa "3 next episodes are already written" sob o pronto] — no quadro único o "Next episode" é a ação secundária; a barra duplicava */
         <div
           role="region"
           aria-label="Your next episode"
@@ -18257,7 +18266,7 @@ export default function GenerateClient({
                   clean Starter first, free watermarked export second. */}
               </div>
               <div className="done-result-export">
-              {showPostVideoExportChoice && (
+              {pronto.cartaoVelho && (/* KINEO-PRONTO-NO-AR-0112 [CEO 01/12, no ar: filme com marca do servidor (serverWatermark) abria o cartão velho — 2º download, Next episode e "clean export from $4.99" até para quem assina]. No quadro único: UM download (o do topo), UMA ação secundária e, para quem não paga, UMA oferta */
                 <div
                   ref={postVideoOfferRef}
                   className="rounded-2xl px-5 py-5 mt-6 w-full"
@@ -18779,7 +18788,7 @@ export default function GenerateClient({
                   </p>
                 )}
                 {/* KINEO-VENDER-NO-DOWNLOAD-2026-09-18 — o gêmeo, no ramo onde o trial cai. */}
-                {!showPostVideoExportChoice && cleanDownloadTwinButton}
+                {pronto.gemeoLimpo && cleanDownloadTwinButton}{/* KINEO-PRONTO-NO-AR-0112 */}
                 {!showPostVideoExportChoice && renderDownloadUpsell('main')}
 
                 {/* sprint-retencao #11 (2026-09-05) — A MESMA PORTA, NO RAMO
@@ -18811,7 +18820,7 @@ export default function GenerateClient({
                     no banco — a comparacao topo x rodape segue valida.
                     DELIVER-FIRST INTACTO: continua DEPOIS do download, com peso
                     de acao secundaria ate `watermarkedDownloadConfirmed`. */}
-                {!showPostVideoExportChoice && episode2Seed && (isPaidAccount || !umQuadro) && (/* KINEO-UM-QUADRO-3011 [Gemini 30/11] — quem não paga segue pela oferta de plano (o crédito vem no clique) */
+                {pronto.proximoEpisodio && episode2Seed && (/* KINEO-PRONTO-NO-AR-0112 — com marca do servidor, o assinante perdia a ação secundária *//* KINEO-UM-QUADRO-3011 [Gemini 30/11] — quem não paga segue pela oferta de plano (o crédito vem no clique) */
                   <button
                     ref={nextEpisodeTopBtnRef}
                     type="button"

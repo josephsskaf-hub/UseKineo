@@ -19,7 +19,7 @@ function check(name, condition) {
   console.error(`FAIL ${name}`)
 }
 
-const cardStart = source.indexOf('{showPostVideoExportChoice && (')
+const cardStart = source.indexOf('{pronto.cartaoVelho && (') // KINEO-PRONTO-NO-AR-0112 [CEO 01/12]: o ramo agora segue a regra pura pecasDoPronto (lib/create/fluxoDoFilme) — no quadro único o cartão não monta
 const cardEnd = source.indexOf('{/* Push #296', cardStart)
 const card = cardStart >= 0 && cardEnd > cardStart ? source.slice(cardStart, cardEnd) : ''
 const directStart = card.indexOf('{watermarkedDownloadConfirmed ? (')

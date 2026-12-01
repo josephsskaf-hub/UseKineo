@@ -24,7 +24,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { MOLDURA_TOPO_ROTAS, usaMolduraNova, abaDaMoldura, superficieDaMoldura } from '../lib/create/molduraNova'
-import { rotaDeMudarIdeia, capasDasCenas } from '../lib/create/fluxoDoFilme'
+import { rotaDeMudarIdeia, capasDasCenas, pecasDoPronto } from '../lib/create/fluxoDoFilme'
 import { cabecalhoDaEtapa, rotaDoFilmeNovo, SEM_COBRANCA_NA_REVISAO, reguaDoFilme, fraseDoEstado, linhaDaCobranca } from '../lib/create/fluxoDoFilme'
 import { filmParamsSupported } from '../lib/create/entry'
 import { bf2026BannerHidden } from '../lib/billing/blackFriday2026'
@@ -43,8 +43,8 @@ const ARQ = {
 } as const
 type Fontes = Record<keyof typeof ARQ, string>
 
-type Puros = { capa: typeof capaNitida; linha: typeof linhaDaCobranca; rotas: readonly string[]; usa: (p: string) => boolean; aba: (p: string) => string | null; sup: (p: string) => string; rota: typeof rotaDoFilmeNovo; aceita: typeof filmParamsSupported; cab: typeof cabecalhoDaEtapa; regua: typeof reguaDoFilme; frase: typeof fraseDoEstado; bf: typeof bf2026BannerHidden }
-const PUROS: Puros = { capa: capaNitida, linha: linhaDaCobranca, rotas: MOLDURA_TOPO_ROTAS, usa: usaMolduraNova, aba: abaDaMoldura, sup: superficieDaMoldura, rota: rotaDoFilmeNovo, aceita: filmParamsSupported, cab: cabecalhoDaEtapa, regua: reguaDoFilme, frase: fraseDoEstado, bf: bf2026BannerHidden }
+type Puros = { pronto: typeof pecasDoPronto; capa: typeof capaNitida; linha: typeof linhaDaCobranca; rotas: readonly string[]; usa: (p: string) => boolean; aba: (p: string) => string | null; sup: (p: string) => string; rota: typeof rotaDoFilmeNovo; aceita: typeof filmParamsSupported; cab: typeof cabecalhoDaEtapa; regua: typeof reguaDoFilme; frase: typeof fraseDoEstado; bf: typeof bf2026BannerHidden }
+const PUROS: Puros = { pronto: pecasDoPronto, capa: capaNitida, linha: linhaDaCobranca, rotas: MOLDURA_TOPO_ROTAS, usa: usaMolduraNova, aba: abaDaMoldura, sup: superficieDaMoldura, rota: rotaDoFilmeNovo, aceita: filmParamsSupported, cab: cabecalhoDaEtapa, regua: reguaDoFilme, frase: fraseDoEstado, bf: bf2026BannerHidden }
 
 const palcoG = (f: Fontes) => f.premiere.slice(f.premiere.indexOf("if (props.layout === 'palco') {"), f.premiere.indexOf('  return (\n    <section className={s.stage}'))
 function regras(f: Fontes, p: Puros): string[] {
@@ -107,7 +107,8 @@ function regras(f: Fontes, p: Puros): string[] {
   // P — o filme pronto e a espera, depois do Gemini e da CEO
   ok(f.gc.includes('muted={somLigadoEm !== finalVideoUrl}') && f.gc.includes('                    loop\n') && f.gc.includes('<span aria-hidden="true">🔊</span> Turn on sound') && /\.fluxo-filme \.ff-som\{[^}]*position:absolute[^}]*top:50%/.test(f.css), 'P: o filme pronto começa mudo e em loop, com "Turn on sound" à vista')
   ok(f.gc.includes('{!showPostVideoExportChoice && !umQuadro && (') && f.gc.includes('data-testid="done-download-top"'), 'P: UM "Download MP4" (o 2º botão de download sai do cartão)')
-  ok(f.gc.includes('{!showPostVideoExportChoice && episode2Seed && (isPaidAccount || !umQuadro) && ('), 'P: "Next episode" é a ação de quem paga; quem não paga segue pela oferta de plano')
+  ok(f.gc.includes('{pronto.proximoEpisodio && episode2Seed && (') && !p.pronto({ umQuadro: true, caixaExportacao: false, pagante: false, temEpisodio2: true, gemeoLimpo: false, cartaoPrimeiroFilme: false }).proximoEpisodio
+    && p.pronto({ umQuadro: true, caixaExportacao: false, pagante: true, temEpisodio2: true, gemeoLimpo: false, cartaoPrimeiroFilme: false }).proximoEpisodio, 'P: "Next episode" é a ação de quem paga; quem não paga segue pela oferta de plano')
   const mais = f.gc.slice(f.gc.indexOf('<details className="ff-mais" data-ff-mais=""'), f.gc.indexOf('<details className="ff-mais" data-ff-mais=""') + 900)
   ok(mais.includes('<FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />') && f.exits.includes('{showPlanLink && <a') && (f.gc.match(/<FilmReadyExits /g) ?? []).length === 1, 'P: Next film / More credits / Change plan no "More"; "Change plan" nunca para quem assina')
   ok(f.gc.indexOf('<details className="ff-mais" data-ff-mais=""') < f.gc.indexOf('<ResultScriptReview') && f.gc.indexOf('<ResultScriptReview') < f.gc.indexOf('<summary>Sharing, publishing & more</summary>') && /\.done-result:has\(\.ff-mais:not\(\[open\]\)\) \.done-result-support\{display:none/.test(f.css), 'P: roteiro, refazer, publicar e o bloco de apoio ficam no "More"')
@@ -136,6 +137,24 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(f.gc.includes("if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, reviewed)); return }"), 'R3: "Review this new version" também volta à caixa com o roteiro revisto (sem a cortina)')
   const en3 = planoCopy('en')
   ok(p.linha({ gratis: false, creditos: 9, paga: false, saldo: 3, copy: en3 }) === 'Uses 9 credits' && p.linha({ gratis: false, creditos: 1, paga: false, saldo: 1, copy: en3 }) === 'Uses 1 of your 1 credit' && p.linha({ gratis: false, creditos: 0, paga: false, saldo: 5, copy: en3 }) === 'Nothing is made until you confirm', 'R3: sem "9 of your 3" e sem "charged" para quem não paga, nem com custo 0')
+  // P — o pronto no ar (CEO 01/12): o estado REAL do filme 8ed9d394 — assinante (pro), filme marcado pelo servidor (serverWatermark),
+  // sem oferta unificada (showPostVideoExportChoice verdadeiro), 3 episódios já escritos, fase 'done' (logo umQuadro).
+  const doAr = { umQuadro: true, caixaExportacao: true, pagante: true, temEpisodio2: true, gemeoLimpo: false, cartaoPrimeiroFilme: false }
+  const ar = p.pronto(doAr)
+  ok(!ar.cartaoVelho && !ar.barraFixaDeEpisodios && ar.proximoEpisodio && !ar.gemeoLimpo, 'P: no estado do ar (assinante, filme com marca, 3 episódios) o pronto tem só o download do topo e o "Next episode" — sem o cartão velho, sem a barra fixa, sem oferta')
+  const naoPagaComMarca = p.pronto({ ...doAr, pagante: false, gemeoLimpo: true })
+  ok(!naoPagaComMarca.cartaoVelho && naoPagaComMarca.gemeoLimpo && !naoPagaComMarca.proximoEpisodio, 'P: quem não paga, com filme marcado, tem UMA oferta (a versão limpa deste filme) e nenhum 2º download')
+  ok(!p.pronto({ ...doAr, pagante: false, gemeoLimpo: true, cartaoPrimeiroFilme: true }).gemeoLimpo, 'P: a versão limpa nunca ao lado do cartão do 1º filme (uma oferta só)')
+  ok(p.pronto({ ...doAr, umQuadro: false }).cartaoVelho && p.pronto({ ...doAr, umQuadro: false }).barraFixaDeEpisodios, 'P: fora do quadro único (telas antigas) nada muda')
+  { const ks = ['umQuadro', 'caixaExportacao', 'pagante', 'temEpisodio2', 'gemeoLimpo', 'cartaoPrimeiroFilme'] as const; let excl = true
+    for (let m = 0; m < 64; m++) { const e = Object.fromEntries(ks.map((k, i) => [k, Boolean(m & (1 << i))])) as Parameters<typeof pecasDoPronto>[0]; const r = p.pronto(e)
+      if ((r.cartaoVelho && r.proximoEpisodio) || (e.umQuadro && (r.cartaoVelho || r.barraFixaDeEpisodios)) || (e.umQuadro && r.gemeoLimpo && (e.pagante && !e.gemeoLimpo))) excl = false }
+    ok(excl, 'P: nas 64 combinações, o cartão velho e o Next episode nunca juntos (o ref não colide) e o quadro único nunca mostra cartão velho nem barra fixa') }
+  ok(/const showRender =[\s\S]{0,400}phase === 'done'/.test(f.gc) && f.gc.includes('const umQuadro = showScriptPreview || showRender'), 'P: todo pronto do filme é quadro único (showRender inclui done)')
+  ok(f.gc.includes('{pronto.cartaoVelho && (') && !/\{showPostVideoExportChoice && \(\n/.test(f.gc), 'P: o cartão velho só monta pela regra do pronto')
+  ok(f.gc.includes('&& !nextDoorDismissed && !nextDoorShelfInView && pronto.barraFixaDeEpisodios && ('), 'P: a barra fixa de episódios segue a regra do pronto')
+  ok(f.gc.includes('{pronto.gemeoLimpo && cleanDownloadTwinButton}') && f.gc.includes('{pronto.proximoEpisodio && episode2Seed && ('), 'P: oferta limpa e Next episode seguem a regra do pronto')
+  ok(f.gc.includes('caixaExportacao: showPostVideoExportChoice,') && f.gc.includes('pagante: isPaidAccount,') && f.gc.includes('gemeoLimpo: Boolean(cleanDownloadTwinButton),') && f.gc.includes('cartaoPrimeiroFilme: Boolean(firstFilmContinuation),'), 'P: a regra lê o estado real da tela')
   // N — achados no ar (CEO 01/12)
   const fal = 'https://v3b.fal.media/files/a.png'
   ok(JSON.stringify(capasDasCenas({ scene_fal_inputs: [{ image_url: fal, prompt: 'x' }, { prompt: 'y' }, { image_url: fal }] })) === JSON.stringify([fal, null, fal])
@@ -189,7 +208,7 @@ const mutantes: [string, () => string[]][] = [
   ['o "grátis" deixa de olhar a conta', () => regras(troca('gc', ' && !isPaidAccount\n', '\n'), PUROS)],
   ['o player volta com som e sem botão', () => regras(troca('gc', 'muted={somLigadoEm !== finalVideoUrl}', 'muted={false}'), PUROS)],
   ['volta o 2º download', () => regras(troca('gc', '{!showPostVideoExportChoice && !umQuadro && (', '{!showPostVideoExportChoice && ('), PUROS)],
-  ['quem não paga ganha Next episode de graça', () => regras(troca('gc', 'episode2Seed && (isPaidAccount || !umQuadro) && (', 'episode2Seed && ('), PUROS)],
+  ['quem não paga ganha Next episode de graça', () => regras(fontes, { ...PUROS, pronto: (s) => ({ ...PUROS.pronto(s), proximoEpisodio: s.temEpisodio2 }) })],
   ['assinante vê "Change plan"', () => regras(troca('gc', 'showPlanLink={!isPaidAccount}', 'showPlanLink'), PUROS)],
   ['o More volta a montar fechado', () => regras(troca('gc', '{(maisAberto || !umQuadro) && <FirstFilmRedo', '{<FirstFilmRedo'), PUROS)],
   ['o preço da oferta some de novo', () => regras(troca('css', '.fluxo-filme[data-um-quadro] .done-ready-offer p{margin:4px 0 0!important', '.fluxo-filme[data-um-quadro] .done-ready-offer p{display:none!important;margin:4px 0 0!important'), PUROS)],
@@ -205,6 +224,12 @@ const mutantes: [string, () => string[]][] = [
   ['os atalhos voltam a montar fechados', () => regras(troca('gc', '{(maisAberto || !umQuadro) && <FilmReadyExits ', '{<FilmReadyExits '), PUROS)],
   ['o More não fecha no filme seguinte', () => regras(troca('gc', "useEffect(() => { setMaisAberto(false) }, [phase === 'done', publicVideoId])", 'void 0'), PUROS)],
   ['"Review this new version" volta a travar', () => regras(troca('gc', "if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, reviewed)); return } ", ''), PUROS)],
+  ['o cartão velho volta no pronto', () => regras(fontes, { ...PUROS, pronto: (s) => ({ ...PUROS.pronto(s), cartaoVelho: s.caixaExportacao }) })],
+  ['a barra fixa volta no pronto', () => regras(fontes, { ...PUROS, pronto: (s) => ({ ...PUROS.pronto(s), barraFixaDeEpisodios: true }) })],
+  ['o assinante com marca perde o Next episode', () => regras(fontes, { ...PUROS, pronto: (s) => ({ ...PUROS.pronto(s), proximoEpisodio: s.temEpisodio2 && !s.caixaExportacao && (s.pagante || !s.umQuadro) }) })],
+  ['duas ofertas para quem não paga', () => regras(fontes, { ...PUROS, pronto: (s) => ({ ...PUROS.pronto(s), gemeoLimpo: s.gemeoLimpo }) })],
+  ['o JSX volta à condição antiga do cartão', () => regras(troca('gc', '{pronto.cartaoVelho && (', '{showPostVideoExportChoice && ('), PUROS)],
+  ['a barra ignora a regra', () => regras(troca('gc', ' && pronto.barraFixaDeEpisodios && (', ' && ('), PUROS)],
   ['a capa do clássico some de novo', () => regras(troca('gc', '        sceneAnchorsRef.current = capasDasCenas(data)', '        sceneAnchorsRef.current = Array.isArray(data.scene_anchor_urls) ? data.scene_anchor_urls : []'), PUROS)],
   ['o link sem autoanalyze volta a travar', () => regras(troca('gc', " || (searchParams?.get('studio') === '1' && Boolean(sp.trim()) && !searchParams?.get('resume') && !searchParams?.get('create_intent'))", ''), PUROS)],
   ['a recarga volta à cortina eterna', () => regras(troca('gc', 'window.location.replace(rotaDeMudarIdeia(searchParams, key))', 'void 0'), PUROS)],
