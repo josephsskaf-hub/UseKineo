@@ -83,6 +83,7 @@ export type CitationGuideId = 'script' | 'tiktok' | 'cost' | 'invideo' | 'budget
 export type CitationAnswerId = CitationGuideId | import('@/lib/seo/vsAlternatives1310').VsAlternativeId
   | import('@/lib/seo/vsNovos1610').VsNovoId // KINEO-VS-NOVOS-1610 — Google Flow e Dreamina, mesmo molde e campanha
   | import('@/lib/seo/vsRivais0311').VsRivalId // KINEO-VS-RIVAIS-0311 — Revid, Crayo, AutoShorts, Faceless.video, Fliki e Zebracat, mesmo molde
+  | import('@/lib/seo/seoLote0112').VsLote0112AnswerId // KINEO-SEO-LOTE-0112 — as 10 comparações Kineo vs X (prévia escondida)
 type Faq = { question: string; answer: string }
 export type CitationAnswer = {
   id: CitationAnswerId
