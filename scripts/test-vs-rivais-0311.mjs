@@ -27,6 +27,7 @@ globalThis.fetch = () => { throw Error('Network forbidden in vs-rivais-0311 test
 
 const BASE = 'https://www.usekineo.com'
 const DAY = '2026-11-03' // Date the pricing source was checked, not every later editorial review.
+const DAY_PIKA = '2026-12-01' // KINEO-VS-PIKA-0112 — o Pika foi lido nas páginas dele em 01/12; cada bloco exige a SUA data
 const INVIDEO_EDITORIAL_DAY = '2026-11-21'
 const INVIDEO_URL = `${BASE}/vs/invideo-alternatives-faceless-shorts`
 const CITATION_STAMP = 'lib/seo/paginasCitadas0511.ts'
@@ -51,6 +52,7 @@ const PAGES = {
   facelessvideo: 'app/vs/faceless-video-alternative/page.tsx',
   fliki: 'app/vs/fliki-alternative/page.tsx',
   zebracat: 'app/vs/zebracat-alternative/page.tsx',
+  pika: 'app/vs/pika-alternative/page.tsx', // KINEO-VS-PIKA-0112
 }
 const FACT_KEYS = ['start', 'output', 'visuals', 'publish', 'price', 'plans', 'free']
 // As promessas que o CLAUDE.md lista como "COPY QUE MENTE", e vencedor universal/nota inventada. Vale para o texto da Kineo: o fato
@@ -119,7 +121,7 @@ async function run(rep = {}) {
     const direct = h.match(/<div class="kc-direct">([\s\S]*?)<\/div>/)?.[1] ?? ''
     const first = direct.match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? ''
     if (!first.startsWith(`Pick ${escapeHtml(c.name)} if`) || !/\. Pick Kineo if /.test(first)) fail('R1', `${id}: a 1ª frase não diz quem escolhe o quê`)
-    if (!h.includes(`Reviewed ${DAY}`)) fail('R1', `${id}: "Reviewed" não é a data da leitura`)
+    if (!h.includes(`Reviewed ${id === 'pika' ? DAY_PIKA : DAY}`)) fail('R1', `${id}: "Reviewed" não é a data da leitura`)
     if (!h.includes(LABEL)) fail('R1', `${id}: sem "${LABEL}" visível`)
     for (const k of FACT_KEYS) {
       const f = c[k]
@@ -187,7 +189,9 @@ async function run(rep = {}) {
     const c = (lines[i - 1] ?? '').match(/^\s+\/\/ fonte: (https:\/\/\S+) \(lido em (\d{4}-\d{2}-\d{2})\)$/)
     if (!c) { fail('R4', `fato sem comentário de fonte: ${l.trim().slice(0, 60)}`); continue }
     if (c[1] !== url) fail('R4', `fonte do comentário ≠ url do fato (${c[1]} vs ${url})`)
-    if (c[2] !== checked || checked !== DAY) fail('R4', `data da fonte ≠ data do fato (${c[2]} vs ${checked})`)
+    const pikaIni = lines.findIndex((x) => /^  pika: {s*$/.test(x)), pikaFim = pikaIni < 0 ? -1 : lines.findIndex((x, j) => j > pikaIni && /^  },?s*$/.test(x))
+    const dia = i > pikaIni && i < pikaFim ? DAY_PIKA : DAY // KINEO-VS-PIKA-0112
+    if (c[2] !== checked || checked !== dia) fail('R4', `data da fonte ≠ data do fato (${c[2]} vs ${checked})`)
     if (!allowedHosts.has(hostOf(url))) fail('R4', `fonte fora do site do próprio concorrente: ${url}`)
   }
   for (const [id, c] of Object.entries(facts.VS_RIVALS)) for (const k of FACT_KEYS) if (c[k] && hostOf(c[k].url) !== hostOf(c.homepage)) fail('R4', `${id}.${k}: fonte de outro site (${c[k].url})`)
@@ -318,6 +322,7 @@ const sub = (file, from, to) => {
 const MUTANTS = [
   ['M1 fato sem comentário de fonte', 'R4', () => sub(FACTS, "    // fonte: https://www.revid.ai/pricing (lido em 2026-11-03)\n    price:", '    price:')],
   ['M2 fonte do comentário ≠ url', 'R4', () => sub(FACTS, "    // fonte: https://crayo.ai/pricing (lido em 2026-11-03)\n    price:", "    // fonte: https://crayo.ai/ (lido em 2026-11-03)\n    price:")],
+  ['M31 Pika com a data antiga da leitura', 'R4', () => sub(FACTS, "free: { text: 'A free plan with no monthly credits (credit packs only), no watermark and no commercial license.', label: 'Pricing page', url: 'https://pika.art/pricing', checkedOn: '2026-12-01' }", "free: { text: 'A free plan with no monthly credits (credit packs only), no watermark and no commercial license.', label: 'Pricing page', url: 'https://pika.art/pricing', checkedOn: '2026-11-03' }")], // KINEO-VS-PIKA-0112
   ['M3 data do fato ≠ data da leitura', 'R4', () => sub(FACTS, "price: { text: 'Starter: USD 20/month, 30 credits, up to 15 videos a month.', label: 'Pricing page', url: 'https://faceless.video/pricing', checkedOn: '2026-11-03' }", "price: { text: 'Starter: USD 20/month, 30 credits, up to 15 videos a month.', label: 'Pricing page', url: 'https://faceless.video/pricing', checkedOn: '2026-10-01' }")],
   ['M4 fonte de terceiros (review, não o site dele)', 'R4', () => sub(FACTS, "    // fonte: https://www.zebracat.ai/pricing (lido em 2026-11-03)\n    price: { text: 'Cat Mode: USD 39/month, or USD 23/month billed yearly, for 15 videos and 350 generative AI credits a month.', label: 'Pricing page', url: 'https://www.zebracat.ai/pricing'", "    // fonte: https://www.g2.com/products/zebracat (lido em 2026-11-03)\n    price: { text: 'Cat Mode: USD 39/month, or USD 23/month billed yearly, for 15 videos and 350 generative AI credits a month.', label: 'Pricing page', url: 'https://www.g2.com/products/zebracat'")],
   ['M5 preço da Kineo digitado na resposta', 'R3', () => sub(ANSWERS, 'const CREATOR_LINE = `Kineo Creator is ${creator.priceLine} for', 'const CREATOR_LINE = `Kineo Creator is $9.90/month for')],

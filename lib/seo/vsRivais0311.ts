@@ -21,7 +21,7 @@ export const VS_RIVAIS_CHECKED_ISO = '2026-11-03'
 /** O carimbo visível de cada página. */
 export const VS_RIVAIS_CHECKED_LABEL = 'Checked November 2026'
 
-export type VsRivalId = 'revid' | 'crayo' | 'autoshorts' | 'facelessvideo' | 'fliki' | 'zebracat'
+export type VsRivalId = 'revid' | 'crayo' | 'autoshorts' | 'facelessvideo' | 'fliki' | 'zebracat' | 'pika'
 
 /** As páginas novas (sitemap, llms.txt, hub e a lista de guias leem daqui). */
 export const VS_RIVAL_PAGES: Record<VsRivalId, { path: string; label: string }> = {
@@ -31,6 +31,7 @@ export const VS_RIVAL_PAGES: Record<VsRivalId, { path: string; label: string }> 
   facelessvideo: { path: '/vs/faceless-video-alternative', label: 'Faceless.video alternative: Kineo vs Faceless.video' },
   fliki: { path: '/vs/fliki-alternative', label: 'Fliki alternative: Kineo vs Fliki' },
   zebracat: { path: '/vs/zebracat-alternative', label: 'Zebracat alternative: Kineo vs Zebracat' },
+  pika: { path: '/vs/pika-alternative', label: 'Pika alternative: Kineo vs Pika' }, // KINEO-VS-PIKA-0112 [Gemini 12E Sprint 2, dono 01/12 "Sim, segue"]
 }
 export const VS_RIVAL_IDS = Object.keys(VS_RIVAL_PAGES) as VsRivalId[]
 export const VS_RIVAL_LINKS = VS_RIVAL_IDS.map((id) => VS_RIVAL_PAGES[id])
@@ -172,6 +173,25 @@ export const VS_RIVALS: Record<VsRivalId, VsRival> = {
     // fonte: https://www.zebracat.ai/pricing (lido em 2026-11-03)
     free: { text: 'Free tier: up to 5 videos with standard AI voices at 720p, up to 30 seconds each, no credit card. Watermark removal is listed on paid plans.', label: 'Pricing page', url: 'https://www.zebracat.ai/pricing', checkedOn: '2026-11-03' },
   },
+  // KINEO-VS-PIKA-0112 — lido nas páginas do próprio Pika em 01/12/2026 (a de preços diz "Last updated October 28, 2026").
+  pika: {
+    name: 'Pika',
+    homepage: 'https://pika.art/',
+    // fonte: https://pika.art/ (lido em 2026-12-01)
+    start: { text: 'A text prompt; some tools start from your own image or video (Relight, Extend Video), and Video Studio works from your references.', label: 'Home page', url: 'https://pika.art/', checkedOn: '2026-12-01' },
+    // fonte: https://pika.art/ (lido em 2026-12-01)
+    output: { text: 'Generated clips, or up to a 30-second multi-shot video in Video Studio. Captions, voiceover and soundtrack are separate apps (Dynamic Captions, Speech Studio, Pika Soundtrack).', label: 'Home page', url: 'https://pika.art/', checkedOn: '2026-12-01' },
+    // fonte: https://pika.art/pricing (lido em 2026-12-01)
+    visuals: { text: 'Its own Pika H3 Flex and Pika 2.5, plus Kling 4.0, Seedance 2.5, MiniMax H3, Wan 3.0 and Gemini Omni 1.1 Flash; the credit table prices each video model per 5-second clip.', label: 'Pricing page', url: 'https://pika.art/pricing', checkedOn: '2026-12-01' },
+    // fonte: https://pika.art/ (lido em 2026-12-01)
+    publish: { text: 'The home page lists no posting or scheduling to social channels.', label: 'Home page', url: 'https://pika.art/', checkedOn: '2026-12-01' },
+    // fonte: https://pika.art/pricing (lido em 2026-12-01)
+    price: { text: 'Starter: USD 10/month, or USD 8/month billed yearly, for 600 credits a month. On December 1, 2026 the page also showed a Black Friday discount.', label: 'Pricing page', url: 'https://pika.art/pricing', checkedOn: '2026-12-01' },
+    // fonte: https://pika.art/pricing (lido em 2026-12-01)
+    plans: { text: 'Starter: USD 10/month, 600 credits. Creator: USD 35/month, 2,600 credits. Fancy: from USD 95/month, 8,550+ credits. Paid plans include a commercial license; plan credits do not roll over.', label: 'Pricing page', url: 'https://pika.art/pricing', checkedOn: '2026-12-01' },
+    // fonte: https://pika.art/pricing (lido em 2026-12-01)
+    free: { text: 'A free plan with no monthly credits (credit packs only), no watermark and no commercial license.', label: 'Pricing page', url: 'https://pika.art/pricing', checkedOn: '2026-12-01' },
+  },
 }
 
 /** A releitura de 03/11 das páginas que já existiam (cada uma entra como fato datado na página dela). */
@@ -209,12 +229,13 @@ const VS_RIVAL_ANGLE: Record<VsRivalId, string> = {
   facelessvideo: 'Faceless.video generates drafts for a series and auto-posts them; Kineo makes one finished narrated film at a time, on an engine you pick by name, and you publish it.',
   fliki: 'Fliki turns ideas, scripts, blog posts and slides into videos with stock media and a large voice library; Kineo generates every scene of a short narrated film from one idea.',
   zebracat: 'Zebracat makes finished videos with stock and generated visuals, avatars and scheduling; Kineo generates every scene of a narrated film on an engine you pick by name.',
+  pika: 'Pika generates clips and effects on many video models, with captions, voice and music as separate apps; Kineo renders one finished narrated film from one idea.',
 }
 
 /** As linhas da seção "Key pages" do /llms.txt. */
 export function vsRivaisLlmsLines(base: string): string {
   return VS_RIVAL_IDS.map((id) => {
     const page = VS_RIVAL_PAGES[id]
-    return `- [${page.label}](${base}${page.path}): ${VS_RIVAL_ANGLE[id]} ${VS_RIVALS[id].name} facts are read on its own pages, dated ${VS_RIVAIS_CHECKED_ISO} and linked.`
+    return `- [${page.label}](${base}${page.path}): ${VS_RIVAL_ANGLE[id]} ${VS_RIVALS[id].name} facts are read on its own pages, dated ${VS_RIVALS[id].price.checkedOn} and linked.`
   }).join('\n')
 }

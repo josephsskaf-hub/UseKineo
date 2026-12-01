@@ -305,4 +305,39 @@ export const VS_RIVAL_ANSWERS: Record<VsRivalId, CitationAnswer> = {
     }, CHARACTER_FAQ, CITATION_TRIAL_FAQ, CITATION_WATERMARK_FAQ, CITATION_CURRENCY_FAQ],
     links: [...others('zebracat'), ...SHARED_LINKS],
   },
+  // KINEO-VS-PIKA-0112 [Gemini 12E Sprint 2, dono 01/12 "Sim, segue"] — fatos do Pika lidos nas páginas dele em 01/12 (lib/seo/vsRivais0311.ts).
+  pika: {
+    ...base('pika'),
+    question: 'What is a good Pika alternative if I want a finished narrated film instead of separate clips?',
+    description: 'Pika generates clips and effects on many models, with captions, voice and music as separate apps; Kineo renders one finished narrated film. Dated sources.',
+    answer: [
+      `Pick Pika if you want individual generated clips, creative effects and a wide model menu to cut together yourself. Pick Kineo if you want one idea turned into a finished narrated film, with scenes, voice, captions and music in a single render; ${KINEO_FREE_FILM_LINE}.`,
+      `Pika pricing: ${r.pika.price.text} ${CREATOR_LINE}.`,
+    ],
+    workflow: workflow('Type one idea or paste your narration; no clip editing or stitching is needed.'),
+    decisionTitle: 'Clips you assemble versus a film that arrives finished',
+    decision: 'Pika and Kineo can run some of the same video models, so the real difference is the job. Pika hands you clips and separate tools for captions, speech and soundtrack; Kineo writes the script, generates every scene, narrates, captions and scores the film in one render. Choose by whether you want to assemble the video or receive it finished.',
+    checks: [{
+      heading: 'When to choose Pika',
+      items: [
+        'You want short generated clips, visual effects or relighting to edit into your own video.',
+        'You want to try many video models from one menu, including Pika’s own.',
+        'You already have an editor and want captions, voice and music as separate steps.',
+      ],
+    }, {
+      heading: 'When to choose Kineo',
+      items: chooseKineo('You want the narration, captions and music done for you, not assembled clip by clip.'),
+    }],
+    faqs: [{
+      question: 'Is Kineo cheaper than Pika?',
+      answer: `Compare the same film on both. ${r.pika.price.text} ${KINEO_ROWS.price} ${REFERENCE_LINE} Pika counts credits per clip and per tool; Kineo counts credits per film by engine and length.`,
+    }, {
+      question: 'Does Pika have a free plan?',
+      answer: `Yes. According to its pricing page: ${lower(r.pika.free.text)} On Kineo, ${KINEO_FREE_FILM_LINE}, with no card.`,
+    }, {
+      question: 'Can Pika make a narrated video with captions in one step?',
+      answer: `Its home page lists captions, voiceover and soundtrack as separate apps: ${lower(r.pika.output.text)} Kineo delivers script, scenes, narration, captions and music in one render.`,
+    }, CHARACTER_FAQ, CITATION_TRIAL_FAQ, CITATION_WATERMARK_FAQ, CITATION_CURRENCY_FAQ],
+    links: [...others('pika'), ...SHARED_LINKS],
+  },
 }
