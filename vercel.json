@@ -101,6 +101,10 @@
       "schedule": "20 * * * *"
     },
     {
+      "path": "/api/cron/send-regua-primeiro-filme?confirm=SEND",
+      "schedule": "55 * * * *"
+    },
+    {
       "path": "/api/wall/refresh",
       "schedule": "45 6 * * *"
     },

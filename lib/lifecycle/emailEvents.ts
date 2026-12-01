@@ -142,6 +142,7 @@ export const LIFECYCLE_EMAIL_EVENT_NAMES = [
   // Resend recusar, a pessoa fica calada 7 dias à toa (erro para o lado seguro). Entra no MESMO commit em que nasce.
   'bf_base_2311_sent',
   'episode2_email_sent',
+  'regua_1o_filme_emailed', // KINEO-REGUA-1O-FILME-0112 — envio aceito pelo Resend (a reserva regua_1o_filme_claimed não entra: não é e-mail)
 ] as const
 
 export type LifecycleEmailEventName = (typeof LIFECYCLE_EMAIL_EVENT_NAMES)[number]
