@@ -12,8 +12,9 @@ import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 
 export const GOOGLE_NO_TOPO_EVENTO = 'create_google_top_clicked'
 
-export function destinoDoGoogleNoTopo(c: Pick<CaixaNaMoldura, 'texto' | 'duracao' | 'formato' | 'lingua' | 'palavraPorPalavra' | 'motor' | 'camera'>, storage: Storage): string {
-  const query = c.texto.trim()
+export function destinoDoGoogleNoTopo(c: Pick<CaixaNaMoldura, 'texto' | 'limiteMax' | 'duracao' | 'formato' | 'lingua' | 'palavraPorPalavra' | 'motor' | 'camera'>, storage: Storage): string {
+  // Texto acima do limite não vira rascunho: depois do login o restoreFilm o recusaria ("draft has expired").
+  const query = c.texto.trim() && c.texto.length <= c.limiteMax
     ? saveGuestFilmDraft({ text: c.texto, ...(c.camera ? { camera: c.camera } : {}), engine: c.motor, duration: c.duracao, aspect: c.formato, language: c.lingua, verbatim: c.palavraPorPalavra, dialogue: null }, storage)
     : new URLSearchParams()
   for (const [key, value] of editorSignupAttribution()) query.set(key, value)
@@ -37,9 +38,9 @@ export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
         provider: 'google',
         options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destino)}` },
       })
-      if (error) { setErro('Google sign-in is unavailable right now. Use First film free to sign up by email.'); setIndo(false) }
+      if (error) { setErro('Google sign-in is unavailable right now. Press the button in the box above to sign up with email.'); setIndo(false) }
     } catch {
-      setErro('Google sign-in is unavailable right now. Use First film free to sign up by email.'); setIndo(false)
+      setErro('Google sign-in is unavailable right now. Press the button in the box above to sign up with email.'); setIndo(false)
     }
   }
 
