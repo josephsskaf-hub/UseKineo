@@ -214,7 +214,18 @@ function normalizeFilmNavLinks(html) {
     return '<a' + properties.sort().join('') + '>'
   }))
 }
-const sameHome = (actual, expected) => normalizeFilmNavLinks(actual) === normalizeFilmNavLinks(expected)
+// KINEO-HOME-GIRA-3011 [dono 30/11 ~17:00: "girasse 4 vídeos… nesses 2 cards"; 17:04: "esse open editor a letra esta horrivel"]
+// — só duas regiões da Home B mudam: os 2 cartões grandes (agora giram 4 vídeos, com pontos e a linha do grátis) e o link
+// das prateleiras (agora botão "Make a film/cartoon"). Elas são vigiadas, com mutantes, por scripts/test-home-gira-3011.mjs;
+// aqui saem das DUAS árvores comparadas, e todo o resto da home segue exigindo paridade byte a byte.
+function semGira(html) {
+  const lanes = /<div class="hfc-lanes">[\s\S]*?<\/section><div class="hfc-paired"/g
+  const shelf = /<a [^>]*class="(?:hfc-action )?hfc-open-shelf"[^>]*>[^<]*<\/a>/g
+  if (!html.includes('data-home-two-formats')) return html
+  if ((html.match(lanes) ?? []).length !== 1 || (html.match(shelf) ?? []).length !== 2) throw new Error('home-gira: âncora da Home B mudou de forma')
+  return html.replace(lanes, '<div class="hfc-lanes">[gira]</section><div class="hfc-paired"').replace(shelf, '[botão da prateleira]')
+}
+const sameHome = (actual, expected) => normalizeFilmNavLinks(semGira(actual)) === normalizeFilmNavLinks(semGira(expected))
 
 const baseGuest = await world({ baseline: HOME_BASE }).render(LANDING)
 const baseAuth = await world({ baseline: HOME_BASE, user: fixtureUser }).render(LANDING, { initialUser: fixtureUser, initialEmail: fixtureUser.email })

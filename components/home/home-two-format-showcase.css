@@ -19,10 +19,18 @@
 .hfc .hfc-lanes, .hfc .hfc-paired, .hfc .hfc-demos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hfc .hfc-lanes { gap: 12px; }
 .hfc .hfc-door { height: clamp(252px, 28vw, 440px); position: relative; border-radius: 16px; overflow: hidden; background: #152237; color: #fff; }
-.hfc .hfc-door img { position: absolute; inset: 0; }
+.hfc .hfc-door img, .hfc .hfc-door-video { position: absolute; inset: 0; }
+/* KINEO-HOME-GIRA-3011 — o vídeo da vez aparece por cima do anterior; o próximo espera invisível. */
+.hfc .hfc-door-video { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 47%; opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+.hfc .hfc-door-video.is-on { opacity: 1; }
+.hfc .hfc-dots { position: absolute; z-index: 4; top: 10px; right: 10px; display: flex; gap: 2px; }
+.hfc .hfc-dot { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.hfc .hfc-dot::before { content: ''; width: 8px; height: 8px; border-radius: 99px; background: #ffffff80; box-shadow: 0 0 0 1px #08152866; transition: width .2s, background .2s; }
+.hfc .hfc-dot[aria-pressed=true]::before { width: 18px; background: #fff; }
+.hfc .hfc-free { font-size: 12px; line-height: 1.35; color: #c9d8f2; margin: 8px 0 0; }
 .hfc .hfc-door img, .hfc .hfc-poster img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 47%; }
-.hfc .hfc-door::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(0deg, #080f20 2%, #080f20b9 32%, transparent 85%); }
-.hfc .hfc-door-copy { position: absolute; z-index: 2; inset: auto 0 0; padding: clamp(10px, 2vw, 24px); }
+.hfc .hfc-door::before { content: ''; position: absolute; z-index: 2; inset: 0; background: linear-gradient(0deg, #080f20 2%, #080f20b9 32%, transparent 85%); }
+.hfc .hfc-door-copy { position: absolute; z-index: 3; inset: auto 0 0; padding: clamp(10px, 2vw, 24px); }
 .hfc .hfc-door-copy h2 { font-size: clamp(23px, 3vw, 48px); letter-spacing: -.04em; line-height: 1.06; color: #fff; }
 .hfc .hfc-door-copy p { font-size: 14px; color: #e0ebff; margin: 5px 0 11px; }
 .hfc .hfc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -33,6 +41,7 @@
 .hfc a:focus-visible, .hfc button:focus-visible { outline: 3px solid var(--blue, #80b3ff); outline-offset: 3px; }
 .hfc .hfc-paired { gap: 24px; margin-block: 32px; scroll-margin-top: 72px; }
 .hfc .hfc-shelf-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.hfc .hfc-shelf-heading .hfc-open-shelf { flex-shrink: 0; }
 .hfc .hfc-shelf-heading h2 { font-size: clamp(25px, 2.7vw, 42px); line-height: 1.1; letter-spacing: -.045em; }
 .hfc .hfc-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .hfc .hfc-card { border-radius: 14px; border: 1px solid var(--line2); overflow: hidden; min-width: 0; background: var(--card); }
@@ -40,8 +49,8 @@
 .hfc .hfc-poster .hfc-play { position: absolute; inset: auto 8px 8px auto; }
 .hfc .hfc-card-copy { padding: 10px 12px; }
 .hfc .hfc-card-copy h3 { font-size: 15px; line-height: 1.35; }
-.hfc .hfc-open-shelf, .hfc .hfc-text-link { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 800; color: var(--home-action, var(--blue)); }
-.hfc .hfc-text-link::after, .hfc .hfc-open-shelf::after { content: '↗'; margin-inline-start: 5px; }
+.hfc .hfc-text-link { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 800; color: var(--home-action, var(--blue)); }
+.hfc .hfc-text-link::after { content: '↗'; margin-inline-start: 5px; }
 .hfc .hfc-demos { gap: 14px; margin-block: 32px; }
 .hfc .hfc-demos article { padding: 22px; border-radius: 17px; }
 .hfc .hfc-demos h2 { font-size: clamp(22px, 2vw, 30px); line-height: 1.1; letter-spacing: -.035em; }
@@ -60,13 +69,17 @@
   .hfc .hfc-intro h1 { font-size: 34px; margin-bottom: 8px; }
   .hfc .hfc-intro p { font-size: 14px; }
   .hfc .hfc-lanes { gap: 8px; }
-  .hfc .hfc-door { height: 244px; }
+  .hfc .hfc-door { height: 300px; } /* KINEO-HOME-GIRA-3011 — 244 → 300: cabe a linha do grátis sem o play encostar nos pontos */
   .hfc .hfc-door-copy p { font-size: 13px; line-height: 1.3; min-height: 34px; }
   .hfc .hfc-actions { flex-direction: column; align-items: flex-start; gap: 4px; }
   .hfc .hfc-actions .hfc-play { position: absolute; inset: auto auto 100% 10px; }
   .hfc .hfc-action { padding-inline: 8px; font-size: 12px; }
   .hfc .hfc-paired { gap: 10px; margin-block: 23px; }
-  .hfc .hfc-open-shelf { display: none; }
+  .hfc .hfc-shelf-heading { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .hfc .hfc-shelf-heading .hfc-open-shelf { padding-inline: 16px; font-size: 14px; }
+  .hfc .hfc-dots { top: 6px; right: 6px; }
+  .hfc .hfc-dot { width: 20px; }
+  .hfc .hfc-free { font-size: 12px; line-height: 1.3; margin-top: 5px; }
   .hfc .hfc-cards, .hfc .hfc-demos { grid-template-columns: minmax(0, 1fr); gap: 9px; }
   .hfc .hfc-card-copy { padding: 8px; }
   .hfc .hfc-card-copy h3, .hfc .hfc-text-link { font-size: 14px; }

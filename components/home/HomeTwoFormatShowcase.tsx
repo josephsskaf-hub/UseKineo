@@ -1,17 +1,130 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { HOME_CARD_EVENT, HOME_CARD_TELEMETRY_VERSION } from '@/lib/ui/homeThreeCards'
 import { marsCardCopy, pumpkinCardCopy } from '@/lib/ui/homeFocusedShowcase2511'
-import { SHOWCASE_CARTOONS, SHOWCASE_FEATURED, SHOWCASE_FILMS, showcaseEditorHref, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
+import { SHOWCASE_CARTOONS, SHOWCASE_FEATURED, SHOWCASE_FILMS, SHOWCASE_FREE_FILM_LINE, SHOWCASE_ROTATION, showcaseEditorHref, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
 import './home-two-format-showcase.css'
 
 const CREATE_LABEL = { film: 'Make a film', cartoon: 'Make a cartoon' } as const
 const CARD = { film: 'films', cartoon: 'kids_cartoon' } as const
 type Selected = { item: ShowcaseExample; position: number }
+
+// KINEO-HOME-GIRA-3011 — cada cartão grande gira os seus 4 vídeos (SHOWCASE_ROTATION). Troca a cada ~4 s ou no fim do vídeo,
+// o que vier antes, e só quando o próximo já pode tocar. No máximo 2 <video> por cartão em qualquer instante: o da vez e o
+// próximo (pré-carregado, invisível); na troca, o próximo aparece por cima do atual e só depois entra o seguinte.
+// Sem vídeo nenhum no HTML do servidor (a capa do 1º é a imagem de sempre), com movimento reduzido ou economia de dados:
+// aí ficam as capas e os pontos para escolher. Escolher um ponto para o giro daquele cartão (o controle de pausa).
+const ROTATE_MS = 4000
+const FADE_MS = 450
+
+export function RotatingDoor({ kind, items, children }: {
+  kind: ShowcaseKind
+  items: readonly ShowcaseExample[]
+  children: (item: ShowcaseExample) => ReactNode
+}) {
+  const [index, setIndex] = useState(0)
+  const [outgoing, setOutgoing] = useState<number | null>(null)
+  const [motion, setMotion] = useState(false)
+  const [seen, setSeen] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [held, setHeld] = useState(false)
+  const [due, setDue] = useState(false)
+  const [ready, setReady] = useState<Record<string, true>>({})
+  const root = useRef<HTMLElement>(null)
+  const videos = useRef(new Map<string, HTMLVideoElement>())
+  const item = items[index]
+  const next = (index + 1) % items.length
+
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
+    const update = () => setMotion(!query.matches && !saveData)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+
+  useEffect(() => {
+    const element = root.current
+    if (!element || typeof IntersectionObserver === 'undefined') return
+    let inView = false
+    const sync = () => setVisible(inView && document.visibilityState === 'visible')
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      if (inView) setSeen(true)
+      sync()
+    }, { threshold: 0.25 })
+    observer.observe(element)
+    document.addEventListener('visibilitychange', sync)
+    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', sync) }
+  }, [])
+
+  const playing = motion && seen && visible
+  // O da vez e o próximo; durante a troca, o que sai e o que entra. Nunca 3.
+  // Em ordem crescente: o <video> que continua montado nunca muda de lugar no DOM (mover pode pausá-lo); quem fica por cima é o z-index.
+  const mounted: number[] = (!motion || !seen ? [] : outgoing !== null ? [outgoing, index] : held ? [index] : [index, next]).sort((a, b) => a - b)
+
+  useEffect(() => {
+    if (outgoing === null) return
+    const timer = window.setTimeout(() => setOutgoing(null), FADE_MS)
+    return () => window.clearTimeout(timer)
+  }, [outgoing])
+
+  useEffect(() => {
+    for (const [id, video] of videos.current) {
+      if (id === items[index].id && playing) {
+        video.muted = true
+        void video.play().catch(() => setReady(r => ({ ...r, [id]: true })))
+      } else if (outgoing === null || id !== items[outgoing].id) {
+        video.pause()
+      }
+    }
+    if (!playing || held) return
+    const timer = window.setTimeout(() => setDue(true), ROTATE_MS)
+    return () => window.clearTimeout(timer)
+  }, [index, playing, held, outgoing, items])
+
+  useEffect(() => {
+    if (!due || held || !playing || outgoing !== null || !ready[items[next].id]) return
+    setDue(false)
+    const video = videos.current.get(items[next].id)
+    if (video) video.currentTime = 0
+    setOutgoing(index)
+    setIndex(next)
+  }, [due, held, playing, outgoing, ready, items, next, index])
+
+  function choose(i: number) {
+    setHeld(true)
+    setDue(false)
+    setOutgoing(null)
+    setIndex(i)
+  }
+
+  return <article ref={root} className="hfc-door" data-showcase-door={kind} data-door-current={item.id}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={item.poster} alt="" style={item.focus ? { objectPosition: item.focus } : undefined} />
+    {mounted.map(i => {
+      const clip = items[i]
+      const on = (i === index && ready[clip.id] === true) || i === outgoing
+      return <video key={clip.id} className={on ? 'hfc-door-video is-on' : 'hfc-door-video'} data-door-video={clip.id}
+        src={clip.src} poster={clip.poster} muted playsInline loop={held} preload="auto" aria-hidden="true" tabIndex={-1}
+        style={{ ...(clip.focus ? { objectPosition: clip.focus } : {}), zIndex: i === index ? 1 : 0 }}
+        ref={element => { if (element) { element.muted = true; videos.current.set(clip.id, element) } else videos.current.delete(clip.id) }}
+        onCanPlay={() => setReady(r => r[clip.id] ? r : { ...r, [clip.id]: true })}
+        onError={() => setReady(r => ({ ...r, [clip.id]: true }))}
+        onEnded={() => { if (i === index) setDue(true) }} />
+    })}
+    <div className="hfc-dots" role="group" aria-label={kind === 'film' ? 'Film examples' : 'Cartoon examples'}>
+      {items.map((clip, i) => <button key={clip.id} type="button" className="hfc-dot" aria-pressed={i === index}
+        aria-label={(i + 1) + ' / ' + items.length + ' · ' + clip.title} onClick={() => choose(i)} />)}
+    </div>
+    {children(item)}
+  </article>
+}
 
 export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean }) {
   const [selected, setSelected] = useState<Selected | null>(null)
@@ -79,7 +192,7 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
     return <section className="hfc-shelf" aria-labelledby={'hfc-' + kind}>
       <div className="hfc-shelf-heading">
         <h2 id={'hfc-' + kind}><UiLabel>{kind === 'film' ? 'Films' : 'Cartoons'}</UiLabel></h2>
-        {editorLink(kind, 'hfc-open-shelf', 'Open editor', position)}
+        {editorLink(kind, 'hfc-action hfc-open-shelf', CREATE_LABEL[kind], position)}{/* KINEO-HOME-GIRA-3011 — dono 30/11 17:04: "esse open editor a letra esta horrivel" */}
       </div>
       <div className="hfc-cards">
         {items.map((item, index) => <article className="hfc-card" key={item.id} data-showcase-piece={kind}>
@@ -105,18 +218,19 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
         <p>{language === 'pt' ? 'Escolha um formato, assista a um exemplo e abra o editor.' : <UiLabel>Choose a format. Watch an example. Open the editor.</UiLabel>}</p>
       </div>
       <div className="hfc-lanes">
-        {SHOWCASE_FEATURED.map((item, index) => <article key={item.id} className="hfc-door" data-showcase-door={item.kind}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={item.poster} alt="" />
-          <div className="hfc-door-copy">
-            <h2><UiLabel>{item.kind === 'film' ? 'Film' : 'Cartoon'}</UiLabel></h2>
+        {(['film', 'cartoon'] as const).map((kind, index) => <RotatingDoor key={kind} kind={kind} items={SHOWCASE_ROTATION[kind]}>
+          {item => <div className="hfc-door-copy">
+            <h2><UiLabel>{kind === 'film' ? 'Film' : 'Cartoon'}</UiLabel></h2>
             <p>{title(item)}</p>
             <div className="hfc-actions">
               {playButton(item, index + 1)}
-              {editorLink(item.kind, 'hfc-action', exampleAction(item), index + 1, item)}
+              {editorLink(kind, 'hfc-action', exampleAction(item), index + 1, item)}
             </div>
-          </div>
-        </article>)}
+            {/* KINEO-HOME-GIRA-3011 — a mesma linha para todo visitante (nada de país, referrer ou navegador); só no Film:
+                o desenho pede plano comprado (lib/kidsVenda/planoDoDesenho.ts). Logado, quem fala do saldo é a conta. */}
+            {kind === 'film' && !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-free" data-showcase-free-line>{SHOWCASE_FREE_FILM_LINE}</p> : null}
+          </div>}
+        </RotatingDoor>)}
       </div>
     </section>
 

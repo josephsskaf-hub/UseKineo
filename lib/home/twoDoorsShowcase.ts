@@ -1,7 +1,12 @@
 import { createEntryHref } from '@/lib/create/entry'
+import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
+import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy'
+import { TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
 import { HOME_ENGINE_EXAMPLES } from '@/lib/homeVideoCuration'
 import { MARS_FILM_PREVIEW, WOLF_CARTOON_PREVIEW } from '@/lib/ui/homeFocusedShowcase2511'
 import { HOME_CARD_CAMPAIGN } from '@/lib/ui/homeThreeCards'
+import { HOME_FEATURED_PLAYLISTS } from '@/lib/ui/homeFeaturedFilms'
+import { WATCH_PREVIEW_MAP } from './watchMedia'
 import { WATCH_PUBLIC_STARTERS } from './watchStarters'
 
 export type ShowcaseKind = 'film' | 'cartoon'
@@ -13,6 +18,8 @@ export type ShowcaseExample = {
   poster: string
   idea?: string
   example?: string
+  /** object-position no cartão grande (horizontal no computador, vertical no celular). */
+  focus?: string
 }
 
 const mars: ShowcaseExample = {
@@ -29,12 +36,50 @@ function houseFilm(id: string, key: string): ShowcaseExample {
   }
 }
 
+// KINEO-HOME-GIRA-3011 — os 9:16 limpos da home de 24/09, na versão leve já aprovada (lib/home/watchMedia.ts).
+function cleanFilm(id: string, asset: string, key: string, focus: string): ShowcaseExample {
+  const film = HOME_FEATURED_PLAYLISTS.flat().find(item => item.id === id && item.posterUrl === '/posters/home-clean-sep24/' + asset + '.webp')
+  const src = WATCH_PREVIEW_MAP['/previews/home-clean-sep24/' + asset + '.mp4']
+  const idea = WATCH_PUBLIC_STARTERS['home-' + id]
+  if (!film?.posterUrl || !src || !idea) throw new Error('Missing approved home film: ' + key)
+  return { id: key, kind: 'film', title: film.title, src, poster: film.posterUrl, idea, focus }
+}
+
 const fox: ShowcaseExample = {
   id: 'raposa-lanterna', kind: 'cartoon', title: 'Fox and the lantern', example: 'raposa-lanterna',
   src: '/previews/galeria/raposa-lanterna.mp4', poster: '/posters/galeria/raposa-lanterna.webp',
 }
 
+const pumpkin: ShowcaseExample = { id: 'pumpkin', kind: 'cartoon', title: 'The pumpkin in the pointed hat', src: '/previews/home-card-novo-pumpkin.mp4', poster: '/posters/home-card-novo-pumpkin.webp' }
+
+/** Os exemplos das demonstrações de baixo (a ideia de Marte e o capítulo da raposa). */
 export const SHOWCASE_FEATURED = [mars, fox] as const
+
+// KINEO-HOME-GIRA-3011 — dono 30/11 ~17:00: "seria melhor se a gente girasse 4 vídeos, né? Nesses 2 cards". Fase 1 (30/11):
+// só exemplos da casa já usados no site, arquivo no nosso public/, ordem = movimento medido nos 3 primeiros segundos (a porta
+// de Marte marcava 2,6; estes vão de 6,9 a 22). Vídeo novo na vitrine pede o sim do dono: se ele recusar um, troca-se só a linha.
+export const SHOWCASE_ROTATION: Readonly<Record<ShowcaseKind, readonly ShowcaseExample[]>> = {
+  film: [
+    { ...houseFilm('cbd676d0-340a-4728-8a5f-439fd9dd64c5', 'mary'), focus: '50% 50%' },
+    { ...houseFilm('6b9b363c-3185-4db7-a877-46b77e334f06', 'volcano'), focus: '50% 50%' },
+    cleanFilm('b5434412-62b9-48f5-9a10-c36e2e725c9f', 'lighthouse-scene', 'lighthouse', '50% 28%'),
+    cleanFilm('36a04f7b-65f7-42d9-a2ab-198b5a7f115e', 'robot-action', 'robots', '50% 35%'),
+  ],
+  cartoon: [
+    { id: 'knight-kitten', kind: 'cartoon', title: 'The knight kitten', src: '/previews/home-card-novo-knight_kitten.mp4', poster: '/posters/home-card-novo-knight_kitten.webp', focus: '50% 42%' },
+    { ...pumpkin, focus: '50% 60%' },
+    { id: 'baby-puppy', kind: 'cartoon', title: 'The baby and the puppy', src: '/previews/home-card-novo-baby_puppy.mp4', poster: '/posters/home-card-novo-baby_puppy.webp', focus: '50% 20%' },
+    { ...fox, focus: '50% 36%' },
+  ],
+}
+// KINEO-HOME-GIRA-3011 — CEO 30/11: a linha do grátis sob o botão do cartão Film, só se a regra do código valer.
+// Vale: o cadastro grátis (sem cartão enquanto CARD_ENTRY_ONLY = false) paga o filme de 15 s, mas só nos países da lista
+// (FREE_FILM_POLICY = 'pais_rico'), por isso a cláusula, a mesma da caixinha do visitante desde a faxina de cloaking de 10/11.
+// Nada aqui lê país, referrer ou navegador. Se o grátis deixar de pagar o filme ou a entrada pedir cartão, a linha some.
+export const SHOWCASE_FREE_FILM_LINE: string | null = !CARD_ENTRY_ONLY && TRIAL_SEEDANCE15_FILMS >= 1
+  ? `1st ${TRIAL_FREE_FILM_SECONDS} s film free${FREE_FILM_COUNTRY_CLAUSE} · No credit card`
+  : null
+
 export const SHOWCASE_FILMS: readonly ShowcaseExample[] = [
   houseFilm('6b9b363c-3185-4db7-a877-46b77e334f06', 'volcano'),
   houseFilm('cbd676d0-340a-4728-8a5f-439fd9dd64c5', 'mary'),
@@ -42,7 +87,7 @@ export const SHOWCASE_FILMS: readonly ShowcaseExample[] = [
   mars,
 ]
 export const SHOWCASE_CARTOONS: readonly ShowcaseExample[] = [
-  { id: 'pumpkin', kind: 'cartoon', title: 'The pumpkin in the pointed hat', src: '/previews/home-card-novo-pumpkin.mp4', poster: '/posters/home-card-novo-pumpkin.webp' },
+  pumpkin,
   { id: 'wolf', kind: 'cartoon', title: 'The little wolf pup', ...WOLF_CARTOON_PREVIEW },
   { id: 'dragaozinho', kind: 'cartoon', title: 'The little dragon afraid of fire', example: 'dragaozinho', src: '/previews/galeria/dragaozinho.mp4', poster: '/posters/galeria/dragaozinho.webp' },
   fox,
