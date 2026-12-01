@@ -8,6 +8,8 @@ import { HOME_CARD_EVENT, HOME_CARD_TELEMETRY_VERSION } from '@/lib/ui/homeThree
 import { marsCardCopy, pumpkinCardCopy } from '@/lib/ui/homeFocusedShowcase2511'
 import { SHOWCASE_CARTOONS, SHOWCASE_FEATURED, SHOWCASE_FILMS, SHOWCASE_FREE_FILM_LINE, SHOWCASE_ROTATION, showcaseEditorHref, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
 import './home-two-format-showcase.css'
+import AutoLoopVideo from '@/components/media/AutoLoopVideo' // KINEO-HOME-MEXENDO-0112 — os cartões da grade mexem e trocam de cena
+import { HOME_LOOPS_0112 } from '@/lib/home/homeLoops0112'
 
 const CREATE_LABEL = { film: 'Make a film', cartoon: 'Make a cartoon' } as const
 const CARD = { film: 'films', cartoon: 'kids_cartoon' } as const
@@ -199,7 +201,9 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
           <div className="hfc-poster">
             {/* local public poster, with fixed aspect ratio from CSS */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.poster} alt="" loading="lazy" decoding="async" />
+            {HOME_LOOPS_0112[item.id]
+              ? <AutoLoopVideo className="hfc-loop" poster={item.poster} mp4={HOME_LOOPS_0112[item.id][0].mp4} webm={HOME_LOOPS_0112[item.id][0].webm} cenas={HOME_LOOPS_0112[item.id]} indice={position + index} estilo={{ position: 'absolute', inset: 0 }} />
+              : <img src={item.poster} alt="" loading="lazy" decoding="async" />}
             {playButton(item, position + index)}
           </div>
           <div className="hfc-card-copy">
