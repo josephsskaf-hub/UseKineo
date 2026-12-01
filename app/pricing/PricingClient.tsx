@@ -157,7 +157,8 @@ import {
   type PricingTierHandoffTier,
 } from '@/lib/growth/pricingTierHandoff'
 import { annualOfferCoversTier } from '@/lib/billing/annualWelcomeOffer' // KINEO-CREDITOS-B-0511
-import { bf2026CoversTier } from '@/lib/billing/blackFriday2026' // KINEO-BF-SO-STARTER-2311
+import { bf2026CoversTier, bf2026Open } from '@/lib/billing/blackFriday2026' // KINEO-BF-SO-STARTER-2311 · KINEO-FUNIL2-0112 (bf2026Open)
+import { pricingWelcomeModalAllowed } from '@/lib/growth/funil2Pricing0112' // KINEO-FUNIL2-0112 (2c) — no máximo 1 oferta por visita
 import { annualSavingMinor, annualSavingWords } from '@/lib/annualSavingCopy' // KINEO-PRECOS-ECONOMIA-0911
 import {
   checkoutSetupFailureStorageKey,
@@ -1444,7 +1445,16 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           justo quando a pessoa começava a ler o cartão novo. Agora ele espera 20 s: chega para quem ficou na página
           pensando, não para quem acabou de chegar. A oferta (20% no 1º mês, Creator/Studio) não muda. */}
       {/* KINEO-WELCOME20-NO-CARTAO-2026-10-09 — com os 20% no cartão, o pop-up não abre mais aqui ("no lugar do pop-up"). */}
-      {PRICING_WELCOME20_ON_CARD || !affiliateOfferChecked || affiliateOffer ? null : <WelcomeOfferModal delayMs={20000} surface="pricing" />}
+      {/* KINEO-FUNIL2-0112 (2c) [dono 01/12] — no máximo 1 oferta por visita: com faixa, relógio ou selo de oferta na tela, o modal não abre (lib/growth/funil2Pricing0112.ts). */}
+      {pricingWelcomeModalAllowed({
+        affiliateChecked: affiliateOfferChecked,
+        affiliateOffer: Boolean(affiliateOffer),
+        welcome20OnCard: PRICING_WELCOME20_ON_CARD,
+        monthlyOfferLive: monthlyOfferDeadline !== null && !planSwitch.subscribed,
+        annualOfferLive,
+        welcomeInBfLive,
+        bfOpen: bf2026Open(),
+      }) ? <WelcomeOfferModal delayMs={20000} surface="pricing" /> : null}
 
       {/* ───────── Pricing ───────── */}
       <section className="relative z-10 mx-auto max-w-5xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
