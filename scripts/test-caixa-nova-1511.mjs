@@ -154,7 +154,7 @@ const MUTANTES = [
   ["M1 interruptor fechado por engano", mut('lib/create/release.ts', "CAIXA_NOVA_RELEASE: InternalRelease = 'public'", "CAIXA_NOVA_RELEASE: InternalRelease = 'off'")],
   ['M2 régua ignora a allowlist', mut('lib/create/access.ts', "release: InternalRelease = CAIXA_NOVA_RELEASE): boolean {\n  return !!email && releaseVisible(email, release)", "release: InternalRelease = CAIXA_NOVA_RELEASE): boolean {\n  return !!email")],
   ['M3 página sem a régua da caixa nova', mut(PAGE, ' && caixaNovaVisivel(user?.email)) return', ') return')],
-  ['M4 Generate que não é o gerar() do Studio', mut('components/create/CaixaNovaDoFilme.tsx', 'aoClicar: advanced.generate,', 'aoClicar: () => c.setDuracao(60),')],
+  ['M4 Generate que não é o gerar() do Studio', mut('components/create/CaixaNovaDoFilme.tsx', 'advanced.generate() // KINEO-ATIVACAO-1O-FILME-0112: o Generate é o gerar() do Studio', 'c.setDuracao(60)') /* reancorado KINEO-ATIVACAO-1O-FILME-0112: o botão chama gerar(), que mede a origem e chama advanced.generate() */],
   ['M5 o exemplo gera sozinho', mut('components/create/CaixaNovaDoFilme.tsx', '// só PREENCHE: o filme nunca começa sozinho', '; c.gerar()')],
   ['M6 o pedido mudou no StudioSimples', mut('components/studio/StudioSimples.tsx', 'router.push(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua, palavraPorPalavra, campanha', 'router.push(pedidoDoStudioSimples({ motor, texto: t, duracao: 90, formato, lingua, palavraPorPalavra, campanha'), 'C8 35 s'],
   ['M7 estorno sumiu do filme', mut('app/api/generate-video-cinematic/route.ts', 'await refundRenderCredits(billingReference)', 'await Promise.resolve(0)')],

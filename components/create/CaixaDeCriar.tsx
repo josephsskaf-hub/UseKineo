@@ -53,6 +53,8 @@ export interface CaixaDeCriarProps {
   aoEscolherExemplo: (e: ExemploDaCaixa) => void
   /** KINEO-ATIVACAO-1O-FILME-0112 — ideias de 1 toque logo abaixo do texto (acima da dobra no celular). */
   ideias?: ReactNode
+  /** KINEO-ATIVACAO-1O-FILME-0112 — linha curta logo depois dos seletores de estilo e voz (ex.: o filme grátis). */
+  depoisDosAjustes?: ReactNode
   /** KINEO-ATIVACAO-1O-FILME-0112 — no lugar da fileira de chips: um botão discreto que abre os ajustes (modo do 1º filme grátis). */
   chipsRecolhidos?: { rotulo: string; aoAbrir: () => void }
 }
@@ -123,6 +125,7 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
       {p.ideias}
       {p.filmStylePicker}
       {p.filmVoicePicker}
+      {p.depoisDosAjustes}
       {p.aviso ? <p className="cx-aviso" role="alert">{p.aviso}</p> : null}
       <div className="cx-base">
         <div className="cx-chips" role="toolbar" aria-label="Settings">

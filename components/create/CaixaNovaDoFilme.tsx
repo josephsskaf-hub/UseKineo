@@ -37,8 +37,15 @@ const ICONE = {
 export const ATIVACAO_EVENTO_CHIP = 'create_idea_chip_clicked'
 export const ATIVACAO_EVENTO_ORIGEM = 'create_film_text_origin'
 export const ATIVACAO_EVENTO_AVANCADO = 'create_advanced_opened'
-export const IDEIAS_DE_UM_TOQUE = SHOWCASE_FILMS.filter((f) => Boolean(f.idea)).slice(0, 3).map((f) => ({ id: f.id, titulo: f.title, ideia: f.idea as string }))
-export type OrigemDoTexto = 'chip' | 'chip_editado' | 'exemplo' | 'link' | 'digitado'
+// [dono 01/12: "3 nichos diferentes"] — 1 história/mistério viral (a da vitrine), 1 anúncio curto de produto, 1 cena cinematográfica.
+// Todas cabem no filme grátis: 15 s, realista, narrador, sem pessoa real nem marca.
+const MISTERIO = SHOWCASE_FILMS.find((f) => f.id === 'mary' && f.idea) ?? SHOWCASE_FILMS.find((f) => Boolean(f.idea))
+export const IDEIAS_DE_UM_TOQUE: readonly { id: string; titulo: string; ideia: string }[] = [
+  ...(MISTERIO?.idea ? [{ id: 'misterio', titulo: MISTERIO.title, ideia: MISTERIO.idea }] : []),
+  { id: 'anuncio', titulo: 'Coffee mug ad', ideia: 'A 15-second product ad for a handmade ceramic coffee mug. Morning light on a wooden table, steam rising, a hand wrapping around the mug, a slow close-up of the glaze. Warm narrator voice, ends with: "Your morning, upgraded."' },
+  { id: 'cena', titulo: 'Neon rooftop scene', ideia: 'A cinematic night scene: a lone detective in a long coat stands on a rain-soaked rooftop above neon city streets. Slow push-in, thunder in the distance, rain on the camera. One line of narration: "Some cities never sleep. This one never forgets."' },
+]
+export type OrigemDoTexto = 'chip' | 'exemplo' | 'link' | 'pre_preenchido' | 'digitado'
 
 const linguaCurta =(l: string) => l === 'auto' ? 'Auto voice' : NARRATION_LANGUAGES.find(x => x.code === l)?.native ?? l
 
@@ -89,36 +96,46 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
   // abrir "Advanced options". Pedir outra duração no texto não troca o botão em silêncio: a linha abaixo explica.
   const [avancado, setAvancado] = useState(false)
   const [jaFoiGratis, setJaFoiGratis] = useState(false)
+  const [usouAjustes, setUsouAjustes] = useState(false)
   useEffect(() => { if (c.firstFilmFree) setJaFoiGratis(true) }, [c.firstFilmFree])
   // Enquanto a conta é conferida (logado), já começa recolhido: quem é novo não vê os menus piscarem; conta paga os vê ao fim da leitura.
-  const modoGratis = (jaFoiGratis || Boolean(c.checkingAccount)) && !avancado
+  // Quem já mexeu nos ajustes nunca os vê sumir no meio do uso (revisor 01/12).
+  const modoGratis = (jaFoiGratis || Boolean(c.firstFilmFree) || Boolean(c.checkingAccount)) && !avancado && !usouAjustes
+  // Origem do texto no Generate. Texto que chegou sem passar por aqui (link na montagem, ideia da home, rascunho depois do cadastro)
+  // é 'pre_preenchido'; 'link' é o que já estava na montagem. Editar depois soma '_editado'.
   const origem = useRef<OrigemDoTexto | null>(c.texto.trim() ? 'link' : null)
-  const ideiaDoChip = useRef<string | null>(null)
+  const editado = useRef(false)
+  const ultimoTexto = useRef(c.texto)
 
   function escrever(v: string) {
-    if (origem.current === 'chip' && v !== ideiaDoChip.current) origem.current = 'chip_editado'
-    else if (origem.current !== 'chip' && origem.current !== 'chip_editado') origem.current = v.trim() ? (origem.current === 'link' || origem.current === 'exemplo' ? origem.current : 'digitado') : null
+    if (!v.trim()) { origem.current = null; editado.current = false }
+    else if (origem.current === null || ultimoTexto.current !== c.texto) { origem.current = ultimoTexto.current !== c.texto && c.texto.trim() ? 'pre_preenchido' : 'digitado'; editado.current = origem.current !== 'digitado' }
+    else if (origem.current !== 'digitado') editado.current = true
+    ultimoTexto.current = v
     c.escrever(v)
   }
 
   function usarIdeia(i: { id: string; ideia: string }, posicao: number) {
     const texto = i.ideia.slice(0, FILM_IDEA_MAX_CHARS)
-    ideiaDoChip.current = texto
-    origem.current = 'chip'
-    c.escrever(texto) // só PREENCHE: o filme nunca começa sozinho
+    origem.current = 'chip'; editado.current = false; ultimoTexto.current = texto
+    c.escrever(texto) // a ideia de 1 toque só preenche: nada gera sozinho
     void trackEvent(ATIVACAO_EVENTO_CHIP, { idea: i.id, position: posicao, free_mode: modoGratis })
     window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-testid="studio-simple-generate"]')?.focus())
   }
 
   function gerar() {
-    void trackEvent(ATIVACAO_EVENTO_ORIGEM, { origin: origem.current ?? 'digitado', free_mode: modoGratis, first_film_free: Boolean(c.firstFilmFree), visitor: Boolean(c.visitor), chars: c.texto.trim().length })
-    advanced.generate()
+    if (c.texto.trim() && !c.checkingAccount && !advanced.blocked) {
+      if (ultimoTexto.current !== c.texto) { origem.current = 'pre_preenchido'; editado.current = false; ultimoTexto.current = c.texto }
+      const base = origem.current ?? 'digitado'
+      void trackEvent(ATIVACAO_EVENTO_ORIGEM, { origin: editado.current && base !== 'digitado' ? `${base}_editado` : base, free_mode: modoGratis, first_film_free: Boolean(c.firstFilmFree), visitor: Boolean(c.visitor), chars: c.texto.trim().length })
+    }
+    advanced.generate() // KINEO-ATIVACAO-1O-FILME-0112: o Generate é o gerar() do Studio
   }
 
   function escolher(e: ExemploDaCaixa) {
     const ideia = exemplos.find(x => x.id === e.id)?.idea
     setAtivo(e)
-    if (ideia) { origem.current = 'exemplo'; c.escrever(ideia.slice(0, FILM_IDEA_MAX_CHARS)) } // só PREENCHE: o filme nunca começa sozinho
+    if (ideia) { origem.current = 'exemplo'; editado.current = false; ultimoTexto.current = ideia.slice(0, FILM_IDEA_MAX_CHARS); c.escrever(ideia.slice(0, FILM_IDEA_MAX_CHARS)) } // só PREENCHE: o filme nunca começa sozinho
     void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'film', example: e.id, box: 'caixa_nova' })
     window.requestAnimationFrame(() => c.caixa.current?.focus())
   }
@@ -128,7 +145,8 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
     <span className="cx-ideias-rotulo">Try:</span>
     {IDEIAS_DE_UM_TOQUE.map((i, n) => <button key={i.id} type="button" className="cx-ideia" aria-pressed={c.texto === i.ideia.slice(0, FILM_IDEA_MAX_CHARS)} data-cx-ideia={i.id} onClick={() => usarIdeia(i, n + 1)}>{i.titulo}</button>)}
   </div> : null
-  const avisoGratis = modoGratis && !c.firstFilmFree && !c.checkingAccount
+  // Só quando o próprio texto pede mais que 15 s; se o servidor negou o grátis, o alerta dele (c.aviso) já explica.
+  const avisoGratis = modoGratis && !c.firstFilmFree && !c.checkingAccount && !c.aviso
     ? <p className="cx-gratis-aviso" role="status" data-cx-gratis-aviso="">This idea asks for a longer film, so it uses credits. Your free film is 15 s.</p> : null
 
   return <main className="recreate create-shell cx-tela" data-create-shell="film" data-caixa-nova-tela="">
@@ -141,9 +159,10 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
           filmVoicePicker={c.filmVoicePicker}
           texto={c.texto} aoEscrever={escrever} caixaRef={c.caixa} placeholder={CAIXA_NOVA_PLACEHOLDER} aviso={c.aviso} limiteMax={c.limiteMax}
           foto={modoGratis ? null : { tipo: 'settings', rotulo: CAIXA_NOVA_FOTO_FILME.rotulo, dica: CAIXA_NOVA_FOTO_FILME.dica }}
-          chips={chipsDoFilme(c, advanced)}
+          chips={chipsDoFilme(c, advanced).map(ch => ({ ...ch, aoAbrir: () => { setUsouAjustes(true); ch.aoAbrir?.() } }))}
           chipsRecolhidos={modoGratis ? { rotulo: 'Advanced options', aoAbrir: () => { setAvancado(true); void trackEvent(ATIVACAO_EVENTO_AVANCADO, { has_text: Boolean(c.texto.trim()) }) } } : undefined}
           ideias={<>{ideias}{avisoGratis}</>}
+          depoisDosAjustes={<p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15 s film · voiced, scored and captioned automatically' : 'Voiced, scored and captioned automatically'}</p>}
           gerar={{ aoClicar: gerar, disabled: advanced.blocked, custo: c.checkingAccount || (c.firstFilmFree && !advanced.surcharge) || preco === null ? null : preco + advanced.surcharge, label: c.firstFilmFree && !advanced.surcharge ? 'First film free' : c.checkingAccount ? 'Checking credits…' : undefined, checking: c.checkingAccount, testId: 'studio-simple-generate' }}
           confianca={CAIXA_NOVA_CONFIANCA}
           nota={c.visitor ? <GoogleNoTopo c={c} /> : c.temFilmeGratis ? <p className="cx-gratis" data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p> : null}

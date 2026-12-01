@@ -36,7 +36,9 @@ export default function FilmVoicePicker({ value = 'narrator', onSelect, disabled
     <div className="film-voice-options">
       {OPTIONS.map(option => <button key={option.mode} type="button" aria-pressed={(available ? value : 'narrator') === option.mode} disabled={disabled || !onSelect || (!adjustOnSelect && !available && option.mode === 'characters')} onClick={() => onSelect?.(option.mode)}>{option.label}</button>)}
     </div>
-    {adjustOnSelect ? <p id={hint} role="status">{notice || 'Eligible films: 15 s, Realistic, English and 29–45 spoken words for up to two adults.'}{undo && <> <button type="button" onClick={undo} style={{ minHeight: 44, paddingInline: 8, font: 'inherit', textDecoration: 'underline' }}>Undo</button></>}</p>
+    {/* KINEO-ATIVACAO-1O-FILME-0112 [dono 01/12: "sem jargão de contagem de palavras"] — na caixa nova, a linha só fala quando há algo a dizer:
+        o aviso da troca, ou o limite curto do "Characters talk". A linha do filme grátis mora na caixa (CaixaNovaDoFilme). */}
+    {adjustOnSelect ? ((notice || undo || (available ? value : 'narrator') === 'characters') ? <p id={hint} role="status">{notice || 'Characters talk: 15 s, English, up to two people.'}{undo && <> <button type="button" onClick={undo} style={{ minHeight: 44, paddingInline: 8, font: 'inherit', textDecoration: 'underline' }}>Undo</button></>}</p> : null)
       : <p id={hint}>{available ? 'For a 15-second photorealistic film in English, write 29–45 spoken words for up to two adults. Use an approved character photo. Other films use narration.' : 'This film uses narration. Character dialogue is available for 15-second photorealistic films in English.'}</p>}
   </div>
 }

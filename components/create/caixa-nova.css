@@ -71,6 +71,9 @@
 .cx-avancado{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 6px;border:0;background:none;color:var(--rc-muted);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .cx-avancado:hover{color:var(--rc-text)}
 .cx-gratis-aviso{margin:8px 0 0;font-size:13px;color:var(--rc-body)}
+.cx-linha-filme{margin:8px 0 0;font-size:13px;color:var(--rc-body)}
+/* [dono 01/12: "sem bloco branco/azul chapado"] — escolha ativa de estilo e voz em tom suave; o único CTA vibrante é o botão de gerar. */
+.cx-caixa .film-style-picker button[aria-pressed=true],.cx-caixa .film-voice-options button[aria-pressed=true]{border-color:var(--rc-accent);background:color-mix(in srgb,var(--rc-accent) 14%,transparent);color:var(--rc-text)}
 @media (max-width:560px){.cx-ideias{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -12px 2px;padding:0 12px}.cx-ideia{flex:none;white-space:nowrap}}
 
 /* KINEO-GOOGLE-NO-TOPO-0112 — visitante: Google logo abaixo da caixa (1 toque, não obriga). */
