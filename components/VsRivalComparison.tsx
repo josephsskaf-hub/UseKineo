@@ -9,7 +9,7 @@ import { CITATION_BASE, CITATION_CTA, CITATION_PLANS, CITATION_REFERENCE_SECONDS
 import { KINEO_FREE_FILM_LINE, KINEO_REFERENCE_COSTS, KINEO_ROWS } from '@/lib/growth/vsRivaisAnswers'
 import { getFreeTierOffer } from '@/lib/freeTierOffer'
 import { dayMonthYear } from '@/lib/seo/engineCitation'
-import { VS_RIVAIS_CHECKED_ISO, VS_RIVAIS_CHECKED_LABEL, VS_RIVALS, VS_RIVAL_PAGES, type VsRivalFact, type VsRivalId } from '@/lib/seo/vsRivais0311'
+import { vsRivalCheckedIso, vsRivalCheckedLabel, VS_RIVALS, VS_RIVAL_PAGES, type VsRivalFact, type VsRivalId } from '@/lib/seo/vsRivais0311'
 
 function Sourced({ fact }: { fact: VsRivalFact }) {
   return <>{fact.text}<span className="kc-source"><br /><a href={fact.url} rel="nofollow noopener noreferrer">{fact.label}</a> ({fact.checkedOn})</span></>
@@ -36,8 +36,8 @@ export function VsRivalHero({ id, answer }: { id: VsRivalId; answer: CitationAns
     inLanguage: 'en',
     isPartOf: { '@type': 'WebSite', name: 'Kineo', url: CITATION_BASE },
     about: [{ '@type': 'SoftwareApplication', name: c.name, url: c.homepage }, { '@type': 'SoftwareApplication', name: 'Kineo', url: CITATION_BASE }],
-    datePublished: VS_RIVAIS_CHECKED_ISO,
-    dateModified: VS_RIVAIS_CHECKED_ISO,
+    datePublished: vsRivalCheckedIso(id),
+    dateModified: vsRivalCheckedIso(id),
     publisher: { '@type': 'Organization', name: 'Kineo', url: CITATION_BASE },
     citation: factUrls(id),
   }
@@ -54,7 +54,7 @@ export function VsRivalHero({ id, answer }: { id: VsRivalId; answer: CitationAns
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(page).replace(/</g, '\\u003c') }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs).replace(/</g, '\\u003c') }} />
     <OrganicCtaLink className="kc-cta" href={answer.startHref ?? '/signup'} source={answer.ctaSource ?? `seo_vs_${id}`} placement="hero">{label}</OrganicCtaLink>
-    <p className="kc-source" data-vs-rival-checked={id}>{VS_RIVAIS_CHECKED_LABEL}: {c.name} facts were read on its own pages on {dayMonthYear(VS_RIVAIS_CHECKED_ISO)} and are linked next to each one.</p>
+    <p className="kc-source" data-vs-rival-checked={id}>{vsRivalCheckedLabel(id)}: {c.name} facts were read on its own pages on {dayMonthYear(vsRivalCheckedIso(id))} and are linked next to each one.</p>
   </>
 }
 
@@ -70,10 +70,10 @@ export default function VsRivalComparison({ id }: { id: VsRivalId }) {
     { label: 'Free option', them: c.free, kineo: `${CITATION_TRIAL} ${CITATION_WATERMARK}` },
   ]
   return <div data-kineo="vs-rival-comparison" data-vs-rival={id}>
-    <p className="kc-source">{VS_RIVAIS_CHECKED_LABEL}. Prices use monthly billing unless stated. A fact we could not confirm on {c.name}’s own pages is left out, not guessed; vendors change tiers, so confirm before you pay. Kineo figures come from the <Link href="/llms.txt">public fact sheet</Link> and <Link href="/pricing">current plans</Link>.</p>
+    <p className="kc-source">{vsRivalCheckedLabel(id)}. Prices use monthly billing unless stated. A fact we could not confirm on {c.name}’s own pages is left out, not guessed; vendors change tiers, so confirm before you pay. Kineo figures come from the <Link href="/llms.txt">public fact sheet</Link> and <Link href="/pricing">current plans</Link>.</p>
     <div className="kc-table-scroll" role="region" aria-label={`${c.name} and Kineo comparison, scroll horizontally for all columns`} tabIndex={0}>
       <table className="kc-table">
-        <caption>{c.name} and Kineo · sources checked {VS_RIVAIS_CHECKED_ISO}</caption>
+        <caption>{c.name} and Kineo · sources checked {vsRivalCheckedIso(id)}</caption>
         <thead><tr><th scope="col">&nbsp;</th><th scope="col">{c.name}</th><th scope="col">Kineo</th></tr></thead>
         <tbody>
           {rows.map((row) => <tr key={row.label}>
@@ -95,7 +95,7 @@ export function VsRivalPricing({ id }: { id: VsRivalId }) {
     <p>The two tools sell different units, so a lower monthly number is not automatically a cheaper film. Compare what you would actually make in a month.</p>
     <div className="kc-table-scroll" role="region" aria-label={`${c.name} and Kineo pricing, scroll horizontally for all columns`} tabIndex={0}>
       <table className="kc-table">
-        <caption>Published plans · sources checked {VS_RIVAIS_CHECKED_ISO}</caption>
+        <caption>Published plans · sources checked {vsRivalCheckedIso(id)}</caption>
         <thead><tr><th scope="col">{c.name}</th><th scope="col">Kineo</th></tr></thead>
         <tbody>
           <tr>

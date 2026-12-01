@@ -20,6 +20,10 @@ export const VS_RIVAIS_MARK = 'KINEO-VS-RIVAIS-0311'
 export const VS_RIVAIS_CHECKED_ISO = '2026-11-03'
 /** O carimbo visível de cada página. */
 export const VS_RIVAIS_CHECKED_LABEL = 'Checked November 2026'
+// KINEO-VS-PIKA-0112 — cada rival mostra a data em que ELE foi lido (o Pika em 01/12); os 6 de 03/11 seguem iguais.
+const MESES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+export function vsRivalCheckedIso(id: VsRivalId): string { return VS_RIVALS[id].price.checkedOn }
+export function vsRivalCheckedLabel(id: VsRivalId): string { const [a, m] = vsRivalCheckedIso(id).split('-'); return 'Checked ' + MESES[Number(m) - 1] + ' ' + a }
 
 export type VsRivalId = 'revid' | 'crayo' | 'autoshorts' | 'facelessvideo' | 'fliki' | 'zebracat' | 'pika'
 

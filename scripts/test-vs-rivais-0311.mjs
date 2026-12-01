@@ -122,7 +122,8 @@ async function run(rep = {}) {
     const first = direct.match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? ''
     if (!first.startsWith(`Pick ${escapeHtml(c.name)} if`) || !/\. Pick Kineo if /.test(first)) fail('R1', `${id}: a 1ª frase não diz quem escolhe o quê`)
     if (!h.includes(`Reviewed ${id === 'pika' ? DAY_PIKA : DAY}`)) fail('R1', `${id}: "Reviewed" não é a data da leitura`)
-    if (!h.includes(LABEL)) fail('R1', `${id}: sem "${LABEL}" visível`)
+    const rotulo = id === 'pika' ? 'Checked December 2026' : LABEL // KINEO-VS-PIKA-0112
+    if (!h.includes(rotulo)) fail('R1', `${id}: sem "${rotulo}" visível`)
     for (const k of FACT_KEYS) {
       const f = c[k]
       if (!f) { fail('R4', `${id}.${k}: fato ausente`); continue }
@@ -140,7 +141,8 @@ async function run(rep = {}) {
       if (q.name !== a.faqs[i].question || q.acceptedAnswer.text !== a.faqs[i].answer || !h.includes(`<summary>${escapeHtml(q.name)}</summary>`) || !h.includes(escapeHtml(q.acceptedAnswer.text))) fail('R1', `${id}: FAQ ≠ JSON-LD (${q.name})`)
     }
     const page = ld.find((x) => x['@type'] === 'WebPage')
-    if (page?.datePublished !== DAY || page?.dateModified !== DAY) fail('R1', `${id}: datePublished/dateModified (${page?.datePublished}/${page?.dateModified})`)
+    const diaPg = id === 'pika' ? DAY_PIKA : DAY // KINEO-VS-PIKA-0112
+    if (page?.datePublished !== diaPg || page?.dateModified !== diaPg) fail('R1', `${id}: datePublished/dateModified (${page?.datePublished}/${page?.dateModified})`)
     if (!page?.citation?.includes(c.price.url)) fail('R1', `${id}: citation sem a fonte do preço`)
 
     // R2 — o link passa pelo escape do HTML; os testes leem o href já desescapado
@@ -332,7 +334,7 @@ const MUTANTS = [
   ['M9 CTA sem a campanha', 'R2', () => sub(ANSWERS, "startHref: buildBlankStudioSignupHref({ campaign }), ctaSource: campaign", "startHref: '/signup', ctaSource: campaign")],
   ['M10 origem do clique sem a campanha', 'R2', () => sub(TEMPLATE, 'const ctaSource = answer.ctaSource ?? `citacoes_01_${answer.id}`', 'const ctaSource = `citacoes_01_${answer.id}`')],
   ['M11 FAQ sem JSON-LD', 'R1', () => sub(TEMPLATE, '<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq).replace(/</g, \'\\\\u003c\') }} />', '')],
-  ['M12 sem dateModified', 'R1', () => sub(COMPONENT, '    dateModified: VS_RIVAIS_CHECKED_ISO,\n', '')],
+  ['M12 sem dateModified', 'R1', () => sub(COMPONENT, '    dateModified: vsRivalCheckedIso(id),\n', '')], // KINEO-VS-PIKA-0112 — a data agora é a do rival
   ['M13 sem o carimbo visível', 'R1', () => sub(FACTS, "'Checked November 2026'", "'Recently checked'")],
   ['M14 fonte some da célula', 'R1', () => sub(COMPONENT, '<a href={fact.url} rel="nofollow noopener noreferrer">{fact.label}</a>', '<a href="https://example.com" rel="nofollow noopener noreferrer">{fact.label}</a>')],
   ['M15 "When to choose" do rival some', 'R1', () => sub(ANSWERS, "heading: 'When to choose Revid',", "heading: 'Why Kineo wins',")],
