@@ -141,8 +141,8 @@ export const LIFECYCLE_EMAIL_EVENT_NAMES = [
   // KINEO-BF-BASE-2311 — a carta da Black Friday para a base (admin/send-bf-base-2311). O selo é gravado antes do envio: se o
   // Resend recusar, a pessoa fica calada 7 dias à toa (erro para o lado seguro). Entra no MESMO commit em que nasce.
   'bf_base_2311_sent',
-  'episode2_email_sent',
   'regua_1o_filme_emailed', // KINEO-REGUA-1O-FILME-0112 — envio aceito pelo Resend (a reserva regua_1o_filme_claimed não entra: não é e-mail)
+  'episode2_email_sent',
 ] as const
 
 export type LifecycleEmailEventName = (typeof LIFECYCLE_EMAIL_EVENT_NAMES)[number]
