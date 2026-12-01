@@ -45,8 +45,7 @@ import { VS_NOVOS_ENRICHED_PATHS, VS_NOVOS_LINKS, VS_NOVOS_REVIEWED_ISO } from '
 import { GUIAS_IA_PATHS, GUIAS_IA_REVIEWED_ISO } from '@/lib/seo/guiasIa1610Paths'
 // KINEO-VS-RIVAIS-0311 — Revid, Crayo, AutoShorts, Faceless.video, Fliki e Zebracat, e as 4 relidas. Módulo PURO, sem import.
 import { VS_RIVAIS_CHECKED_ISO, VS_RIVAIS_REFRESHED_PATHS, VS_RIVAL_LINKS } from '@/lib/seo/vsRivais0311'
-import { SEO_LOTE_0112_CHECKED_ISO, SEO_LOTE_0112_PUBLICO, VS_LOTE_0112_PAGES } from '@/lib/seo/seoLote0112' // KINEO-SEO-LOTE-0112 — prévia escondida: só entra com o interruptor ligado
-import { NICHOS_LOTE_0112_PATHS } from '@/lib/seo/nichosLote0112'
+import { SEO_LOTE_0112_CHECKED_ISO, SEO_LOTE_0112_LIGADAS_PATHS } from '@/lib/seo/seoLote0112' // KINEO-SEO-LOTE-0112 — só as páginas ligadas (dono 01/12, opção A)
 // KINEO-PAGINAS-UGC-2010 — AI UGC Ads (pilar EN/PT, gerador, 12 nichos) e Kit Black Friday (EN/PT). Módulo PURO, sem import.
 import { PAGINAS_UGC_PATHS, PAGINAS_UGC_REVIEWED_ISO, PAGINAS_UGC_TOUCHED_PATHS } from '@/lib/seo/paginasUgc2010'
 import { FOTO_PRODUTO_PATH, FOTO_PRODUTO_REVIEWED_ISO } from '@/lib/growth/paginaFotoProduto2311' // KINEO-CITACOES-FLUXO-D11
@@ -531,9 +530,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
-    // KINEO-SEO-LOTE-0112 — as 10 comparações Kineo vs X e as 10 páginas de nicho do 14E. Interruptor FECHADO = nenhuma URL no mapa
-    // (nem o cron do IndexNow avisa o Bing). Ligar é trocar SEO_LOTE_0112_PUBLICO para true, depois das fotos aprovadas pelo dono.
-    ...(SEO_LOTE_0112_PUBLICO ? [...Object.values(VS_LOTE_0112_PAGES).map(({ path }) => path), ...NICHOS_LOTE_0112_PATHS] : []).map((path) => ({
+    // KINEO-SEO-LOTE-0112 [dono 01/12 ~19:15: "A: 6 comparações + 10 nichos"] — só as páginas LIGADAS (lista em lib/seo/seoLote0112.ts);
+    // Higgsfield, OpusClip, HeyGen e a lista "best" ficam fora. URL nova no mapa = o cron do IndexNow avisa o Bing.
+    ...SEO_LOTE_0112_LIGADAS_PATHS.map((path) => ({
       url: `${BASE}${path}`,
       lastModified: SEO_LOTE_0112_CHECKED_ISO,
       changeFrequency: 'weekly' as const,

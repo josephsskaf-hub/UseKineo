@@ -1,11 +1,10 @@
-// KINEO-SEO-LOTE-0112 — guardião das 10 comparações "Kineo vs X" e das 10 páginas de nicho do 14E (PRÉVIA ESCONDIDA).
+// KINEO-SEO-LOTE-0112 — guardião das 10 comparações "Kineo vs X" e das 10 páginas de nicho do 14E (6 comparações + 10 nichos ligados; 4 escondidas).
 // Rodar: npx tsx scripts/test-seo-lote-0112.mjs   (offline: só lê arquivos e executa os módulos PUROS do lote)
 //
 // Regras (cada uma com mutante que TEM de ficar vermelho, com prova de que o mutante foi aplicado):
-//   R1 interruptor fechado: SEO_LOTE_0112_PUBLICO = false; em produção a página não abre (notFound) e o robots é noindex/nofollow;
-//      cada uma das 20 páginas chama o componente do lote (que checa o interruptor) e exporta o metadata com o robots do lote;
-//   R2 sitemap: as URLs do lote só entram atrás de SEO_LOTE_0112_PUBLICO; nenhuma página do lote aparece em /llms.txt nem em link
-//      interno fora do próprio lote;
+//   R1 lista do que está ligado (dono 01/12 ~19:15, opção A): InVideo, Revid, AutoShorts, CapCut, Pika, Hailuo e os 10 nichos abrem
+//      em produção e indexam; Higgsfield, OpusClip, HeyGen e "best" dão 404 (notFound) e noindex; as 20 páginas passam pelo componente;
+//   R2 sitemap, /llms.txt e hub /vs levam exatamente as 16 ligadas; as 4 escondidas ficam fora deles e de qualquer link interno;
 //   R3 todo fato de concorrente tem `// fonte: <URL> (lido em 2026-12-01)` logo acima, com a MESMA URL no campo url, URL do site do
 //      próprio concorrente e checkedOn = data da leitura;
 //   R4 nenhum preço da Kineo digitado e nenhum "Claude" no texto das páginas: os módulos de texto e os componentes do lote não têm
@@ -37,11 +36,31 @@ const facts = await load(FACTS)
 const nichos = await load(NICHOS)
 
 // ── R1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-function r1(factsSrc, compSrcs, pageSrcs) {
-  assert.match(factsSrc, /export const SEO_LOTE_0112_PUBLICO = false\n/, 'R1: interruptor tem de nascer FECHADO')
-  assert.match(factsSrc, /return SEO_LOTE_0112_PUBLICO \|\| process\.env\.NODE_ENV !== 'production'/, 'R1: em produção só abre com o interruptor')
-  assert.match(factsSrc, /return SEO_LOTE_0112_PUBLICO \? undefined : \{ index: false, follow: false \}/, 'R1: robots noindex com o interruptor fechado')
-  for (const src of compSrcs) assert.match(src, /if \(!seoLote0112Aberto\(\)\) notFound\(\)/, 'R1: componente sem a trava do interruptor')
+// Decisão do dono (01/12 ~19:15, pela CEO): "A: 6 comparações + 10 nichos". As 4 com página antiga de mesma intenção ficam fora.
+const LIGADAS_VS = ['invideo', 'revid', 'autoshorts', 'capcut', 'pika', 'hailuo']
+const ESCONDIDAS_VS = ['higgsfield', 'opusclip', 'heygen', 'best']
+function r1(mod, compSrcs, pageSrcs) {
+  assert.deepEqual([...mod.VS_LOTE_0112_LIGADAS].sort(), [...LIGADAS_VS].sort(), 'R1: as comparações ligadas têm de ser exatamente as 6 da opção A')
+  assert.deepEqual([...mod.NICHOS_LOTE_0112_LIGADOS].sort(), nichos.NICHOS_LOTE_0112.map((n) => n.slug).sort(), 'R1: os 10 nichos do 14E ligados')
+  const env = process.env.NODE_ENV
+  try {
+    process.env.NODE_ENV = 'production'
+    for (const id of LIGADAS_VS) {
+      assert.equal(mod.seoLote0112Aberto(mod.vsLote0112Ligada(id)), true, `R1: ${id} ligada tem de abrir em produção`)
+      assert.equal(mod.seoLote0112Robots(mod.vsLote0112Ligada(id)), undefined, `R1: ${id} ligada tem de ser indexável`)
+    }
+    for (const id of ESCONDIDAS_VS) {
+      assert.equal(mod.seoLote0112Aberto(mod.vsLote0112Ligada(id)), false, `R1: ${id} escondida tem de dar 404 em produção`)
+      assert.deepEqual(mod.seoLote0112Robots(mod.vsLote0112Ligada(id)), { index: false, follow: false }, `R1: ${id} escondida tem de ser noindex`)
+    }
+    for (const n of nichos.NICHOS_LOTE_0112) assert.equal(mod.seoLote0112Aberto(mod.nichoLote0112Ligado(n.slug)), true, `R1: nicho ${n.slug} tem de abrir`)
+    process.env.NODE_ENV = 'development'
+    for (const id of ESCONDIDAS_VS) assert.equal(mod.seoLote0112Aberto(mod.vsLote0112Ligada(id)), true, `R1: em dev a escondida abre (fotos)`)
+  } finally { process.env.NODE_ENV = env }
+  assert.match(compSrcs[0], /if \(!seoLote0112Aberto\(vsLote0112Ligada\(id\)\)\) notFound\(\)/, 'R1: comparação sem a trava da lista')
+  assert.match(compSrcs[0], /robots: seoLote0112Robots\(vsLote0112Ligada\(id\)\)/, 'R1: comparação sem o robots da lista')
+  assert.match(compSrcs[1], /if \(!seoLote0112Aberto\(nichoLote0112Ligado\(slug\)\)\) notFound\(\)/, 'R1: nicho sem a trava da lista')
+  assert.match(compSrcs[1], /robots: seoLote0112Robots\(nichoLote0112Ligado\(slug\)\)/, 'R1: nicho sem o robots da lista')
   for (const [rel, src] of pageSrcs) {
     assert.match(src, /(VsLote0112Page|NichoLote0112Page)/, `R1: ${rel} não usa o componente do lote`)
     assert.match(src, /export const metadata = (vsLote0112Metadata|nichoLote0112Metadata)\(/, `R1: ${rel} sem o metadata (robots) do lote`)
@@ -49,55 +68,67 @@ function r1(factsSrc, compSrcs, pageSrcs) {
 }
 const vsPaths = Object.values(facts.VS_LOTE_0112_PAGES).map((p) => p.path)
 const nichoPaths = nichos.NICHOS_LOTE_0112_PATHS
+const ligadasPaths = [...LIGADAS_VS.map((id) => facts.VS_LOTE_0112_PAGES[id].path), ...nichoPaths]
+const escondidasPaths = ESCONDIDAS_VS.map((id) => facts.VS_LOTE_0112_PAGES[id].path)
 const pageFiles = [...vsPaths, ...nichoPaths].map((p) => `app${p}/page.tsx`)
 const pageSrcs = pageFiles.map((rel) => [rel, read(rel)])
 const compSrcs = [read(VS_COMP), read(NICHO_COMP)]
 assert.equal(vsPaths.length, 10, 'R1: são 10 comparações')
 assert.equal(nichoPaths.length, 10, 'R1: são 10 páginas de nicho')
-r1(read(FACTS), compSrcs, pageSrcs)
-assert.equal(facts.SEO_LOTE_0112_PUBLICO, false)
-assert.deepEqual(facts.seoLote0112Robots(), { index: false, follow: false })
-{ const env = process.env.NODE_ENV; process.env.NODE_ENV = 'production'; assert.equal(facts.seoLote0112Aberto(), false, 'R1: em produção a prévia não abre'); process.env.NODE_ENV = 'development'; assert.equal(facts.seoLote0112Aberto(), true, 'R1: em dev a prévia abre (fotos)'); process.env.NODE_ENV = env }
-pass('R1 interruptor fechado, noindex, 404 em produção, 20 páginas pelo componente do lote')
-{ // mutante: interruptor aberto
-  const m = read(FACTS).replace('export const SEO_LOTE_0112_PUBLICO = false', 'export const SEO_LOTE_0112_PUBLICO = true')
-  assert.notEqual(m, read(FACTS), 'mutante R1 não aplicado')
-  assert.throws(() => r1(m, compSrcs, pageSrcs), /FECHADO/)
-  // mutante: página sem trava
-  const c = compSrcs[1].replace('if (!seoLote0112Aberto()) notFound()', '')
-  assert.notEqual(c, compSrcs[1], 'mutante R1b não aplicado')
-  assert.throws(() => r1(read(FACTS), [compSrcs[0], c], pageSrcs), /trava/)
-  pass('R1 mutantes (interruptor aberto, componente sem trava) ficam vermelhos')
+assert.equal(ligadasPaths.length, 16, 'R1: 16 ligadas')
+r1(facts, compSrcs, pageSrcs)
+pass('R1 lista: as 16 ligadas abrem em produção e indexam; Higgsfield, OpusClip, HeyGen e "best" dão 404 e noindex')
+{ // mutantes: uma escondida entra na lista; a comparação perde a trava
+  const m = { ...facts, VS_LOTE_0112_LIGADAS: [...facts.VS_LOTE_0112_LIGADAS, 'heygen'], vsLote0112Ligada: (id) => [...facts.VS_LOTE_0112_LIGADAS, 'heygen'].includes(id) }
+  assert.throws(() => r1(m, compSrcs, pageSrcs), /exatamente as 6/)
+  const m2 = { ...facts, vsLote0112Ligada: (id) => id === 'heygen' || facts.vsLote0112Ligada(id) }
+  assert.throws(() => r1(m2, compSrcs, pageSrcs), /heygen escondida tem de dar 404/)
+  const c = compSrcs[0].replace('if (!seoLote0112Aberto(vsLote0112Ligada(id))) notFound()', '')
+  assert.notEqual(c, compSrcs[0], 'mutante R1c não aplicado')
+  assert.throws(() => r1(facts, [c, compSrcs[1]], pageSrcs), /trava/)
+  pass('R1 mutantes (HeyGen na lista, HeyGen aberta em produção, comparação sem trava) ficam vermelhos')
 }
 
 // ── R2 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-function r2(sitemapSrc, llmsSrc) {
-  assert.match(sitemapSrc, /\.\.\.\(SEO_LOTE_0112_PUBLICO \? \[\.\.\.Object\.values\(VS_LOTE_0112_PAGES\)\.map\(\(\{ path \}\) => path\), \.\.\.NICHOS_LOTE_0112_PATHS\] : \[\]\)/, 'R2: sitemap sem a trava do interruptor')
-  for (const p of [...vsPaths, ...nichoPaths]) {
-    assert.ok(!sitemapSrc.includes(`'${p}'`), `R2: ${p} digitada no sitemap fora da trava`)
-    assert.ok(!llmsSrc.includes(p), `R2: ${p} no /llms.txt`)
+const HUB = 'app/vs/page.tsx'
+function r2(mod, sitemapSrc, llmsSrc, hubSrc) {
+  assert.match(sitemapSrc, /\.\.\.SEO_LOTE_0112_LIGADAS_PATHS\.map\(\(path\) => \(\{/, 'R2: o sitemap tem de ler a lista das ligadas')
+  assert.deepEqual([...mod.SEO_LOTE_0112_LIGADAS_PATHS].sort(), [...ligadasPaths].sort(), 'R2: o sitemap tem de levar exatamente as 16 ligadas')
+  assert.match(llmsSrc, /seoLote0112LlmsLines\(BASE\)/, 'R2: o /llms.txt tem de ler as linhas das ligadas')
+  const lines = mod.seoLote0112LlmsLines('https://www.usekineo.com')
+  for (const p of ligadasPaths) assert.ok(lines.includes(`(https://www.usekineo.com${p})`), `R2: /llms.txt sem ${p}`)
+  for (const p of escondidasPaths) assert.ok(!lines.includes(p + ')'), `R2: escondida ${p} no /llms.txt`)
+  assert.match(hubSrc, /\.\.\.VS_LOTE_0112_LIGADAS_LINKS,/, 'R2: hub /vs sem as comparações ligadas')
+  assert.deepEqual(mod.VS_LOTE_0112_LIGADAS_LINKS.map((l) => l.path).sort(), LIGADAS_VS.map((id) => facts.VS_LOTE_0112_PAGES[id].path).sort(), 'R2: hub /vs tem de levar só as 6 ligadas')
+  for (const p of escondidasPaths) {
+    assert.ok(!sitemapSrc.includes(`'${p}'`), `R2: escondida ${p} digitada no sitemap`)
+    assert.ok(!llmsSrc.includes(p), `R2: escondida ${p} digitada no /llms.txt`)
   }
 }
-r2(read(SITEMAP), read(LLMS))
-{ // nenhum arquivo fora do lote linka as páginas novas
-  const own = new Set([FACTS, NICHOS, ANSWERS, VS_COMP, NICHO_COMP, SITEMAP, ...pageFiles, 'scripts/test-seo-lote-0112.mjs'].map((x) => path.normalize(x)))
+r2(facts, read(SITEMAP), read(LLMS), read(HUB))
+{ // nenhum arquivo fora do lote linka uma página ESCONDIDA; e nenhuma página LIGADA do lote linka uma escondida
+  const own = new Set([FACTS, NICHOS, ANSWERS, VS_COMP, NICHO_COMP, ...pageFiles, 'scripts/test-seo-lote-0112.mjs'].map((x) => path.normalize(x)))
   const offenders = []
   const walk = (dir) => { for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
     const rel = path.join(dir, e.name)
     if (e.isDirectory()) { if (!['node_modules', '.next', '.git'].includes(e.name)) walk(rel); continue }
     if (!/\.(tsx?|mjs)$/.test(e.name) || own.has(path.normalize(rel))) continue
     const src = fs.readFileSync(path.join(root, rel), 'utf8')
-    for (const p of [...vsPaths, ...nichoPaths]) if (src.includes(`'${p}'`) || src.includes(`"${p}"`) || src.includes(`\`${p}\``)) offenders.push(`${rel} → ${p}`)
+    for (const p of escondidasPaths) if (src.includes(`'${p}'`) || src.includes(`"${p}"`) || src.includes(`\`${p}\``)) offenders.push(`${rel} → ${p}`)
   } }
   for (const d of ['app', 'components', 'lib']) walk(d)
   assert.deepEqual(offenders, [], 'R2: link interno para página escondida')
+  const { VS_LOTE_0112_ANSWERS } = await load(ANSWERS)
+  for (const id of LIGADAS_VS) for (const l of VS_LOTE_0112_ANSWERS[id].links) assert.ok(!escondidasPaths.includes(l.href), `R2: ${id} ligada linka a escondida ${l.href}`)
 }
-pass('R2 sitemap só com o interruptor; fora do /llms.txt e de qualquer link interno')
+pass('R2 sitemap, /llms.txt e hub /vs com as 16 ligadas; as 4 escondidas fora de tudo e sem link interno')
 {
-  const m = read(SITEMAP).replace('...(SEO_LOTE_0112_PUBLICO ? [', '...(true ? [')
+  const m = read(SITEMAP).replace('...SEO_LOTE_0112_LIGADAS_PATHS.map((path) => ({', "...[...SEO_LOTE_0112_LIGADAS_PATHS, '/vs/kineo-vs-heygen-faceless-shorts'].map((path) => ({")
   assert.notEqual(m, read(SITEMAP), 'mutante R2 não aplicado')
-  assert.throws(() => r2(m, read(LLMS)), /trava/)
-  pass('R2 mutante (sitemap sem a trava) fica vermelho')
+  assert.throws(() => r2(facts, m, read(LLMS), read(HUB)), /escondida .* digitada no sitemap|ler a lista/)
+  const mod = { ...facts, seoLote0112LlmsLines: (b) => facts.seoLote0112LlmsLines(b) + `\n- [Kineo vs HeyGen](${b}/vs/kineo-vs-heygen-faceless-shorts): x` }
+  assert.throws(() => r2(mod, read(SITEMAP), read(LLMS), read(HUB)), /escondida .* no \/llms\.txt/)
+  pass('R2 mutantes (escondida no sitemap, escondida no /llms.txt) ficam vermelhos')
 }
 
 // ── R3 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

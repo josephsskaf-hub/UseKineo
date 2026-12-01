@@ -1,7 +1,7 @@
 // KINEO-SEO-LOTE-0112 — as 10 comparações "Kineo vs X" (docs 8B e 12C do diretor Gemini) no MESMO visual das /vs/*-alternative
 // (CitationAnswerPage + classes kc-*): carimbo da data em que o rival foi lido, tabela de duas colunas com fonte e data em cada fato
 // do rival, preços lado a lado, FAQ com schema FAQPage (CitationAnswerPage) e JSON-LD de página com dateModified = dia da leitura.
-// PRÉVIA ESCONDIDA: com o interruptor de lib/seo/seoLote0112.ts fechado, 404 em produção e noindex.
+// LIGADA OU ESCONDIDA pela lista de lib/seo/seoLote0112.ts (dono 01/12, opção A): fora da lista, 404 em produção e noindex.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -15,7 +15,7 @@ import { getFreeTierOffer } from '@/lib/freeTierOffer'
 import { dayMonthYear } from '@/lib/seo/engineCitation'
 import {
   SEO_LOTE_0112_CHECKED_ISO, VS_LOTE_0112_BEST_IDS, VS_LOTE_0112_PAGES, VS_LOTE_0112_RIVALS,
-  seoLote0112Aberto, seoLote0112Robots, vsLote0112CheckedIso, vsLote0112FactUrls, type VsLote0112Id, type VsLote0112PageId,
+  seoLote0112Aberto, seoLote0112Robots, vsLote0112CheckedIso, vsLote0112Ligada, vsLote0112FactUrls, type VsLote0112Id, type VsLote0112PageId,
 } from '@/lib/seo/seoLote0112'
 import type { VsRivalFact } from '@/lib/seo/vsRivais0311'
 
@@ -27,7 +27,7 @@ function Sourced({ fact }: { fact: VsRivalFact }) {
 }
 
 export function vsLote0112Metadata(id: VsLote0112PageId): Metadata {
-  return { ...citationAnswerMetadata(VS_LOTE_0112_ANSWERS[id]), robots: seoLote0112Robots() }
+  return { ...citationAnswerMetadata(VS_LOTE_0112_ANSWERS[id]), robots: seoLote0112Robots(vsLote0112Ligada(id)) }
 }
 
 function Hero({ id, iso, rivals, urls }: { id: VsLote0112PageId; iso: string; rivals: { name: string; homepage: string }[]; urls: string[] }) {
@@ -127,7 +127,7 @@ function BestTable() {
 
 /** A página inteira de uma comparação do lote (404 em produção com o interruptor fechado). */
 export default function VsLote0112Page({ id }: { id: VsLote0112PageId }) {
-  if (!seoLote0112Aberto()) notFound()
+  if (!seoLote0112Aberto(vsLote0112Ligada(id))) notFound()
   const answer = VS_LOTE_0112_ANSWERS[id]
   if (id === 'best') {
     const ids = VS_LOTE_0112_BEST_IDS

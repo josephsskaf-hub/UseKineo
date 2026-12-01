@@ -1,7 +1,7 @@
 // KINEO-SEO-LOTE-0112 — a página de nicho do doc 14E (lote 1, inglês): moldura clara da casa (PaginaClaraTopo, mesmo tema claro/escuro
 // das /free-ai-shorts/<nicho>), o filme REAL da casa pelo NicheHouseFilm com o botão "Use this idea" levando a ideia ao /create/film,
 // 3 ganchos com o mesmo botão, FAQ de 4 perguntas com schema FAQPage e o link para /pricing. Nada renderiza sozinho, nada cobra.
-// PRÉVIA ESCONDIDA: com o interruptor de lib/seo/seoLote0112.ts fechado, 404 em produção e noindex.
+// LIGADA OU ESCONDIDA pela lista de lib/seo/seoLote0112.ts (dono 01/12, opção A): fora da lista, 404 em produção e noindex.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -16,7 +16,7 @@ import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { houseFilms } from '@/lib/seo/houseFilmIdeas'
 import { nichoLote0112, type NichoLote0112, type NichoLote0112Slug } from '@/lib/seo/nichosLote0112'
 import { PAGINA_CLARA, PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110'
-import { seoLote0112Aberto, seoLote0112Robots } from '@/lib/seo/seoLote0112'
+import { nichoLote0112Ligado, seoLote0112Aberto, seoLote0112Robots } from '@/lib/seo/seoLote0112'
 
 export const NICHO_LOTE_0112_CTA = 'Use this idea →'
 
@@ -34,7 +34,7 @@ export function nichoLote0112Metadata(slug: NichoLote0112Slug): Metadata {
     description: n.description,
     alternates: { canonical: url },
     openGraph: { title: n.title, description: n.description, url, type: 'website' },
-    robots: seoLote0112Robots(),
+    robots: seoLote0112Robots(nichoLote0112Ligado(slug)),
   }
 }
 
@@ -50,7 +50,7 @@ function faqs(n: NichoLote0112): { q: string; a: string }[] {
 const CARD = { background: '#FFFFFF', border: '1px solid #E4E4E0' } as const
 
 export default function NichoLote0112Page({ slug }: { slug: NichoLote0112Slug }) {
-  if (!seoLote0112Aberto()) notFound()
+  if (!seoLote0112Aberto(nichoLote0112Ligado(slug))) notFound()
   const n = nichoLote0112(slug)
   const film = houseFilms().find((f) => f.id === n.filmId)
   const campaign = `seo_nicho0112_${n.slug.replace(/-/g, '_')}`

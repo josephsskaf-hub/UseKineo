@@ -25,6 +25,7 @@ import {
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 // KINEO-VS-RIVAIS-0311 — as alternativas datadas (fatos relidos em 03/11) entram no hub: sem isso nascem sem link interno.
 import { VS_RIVAIS_CHECKED_LABEL, VS_RIVAL_LINKS } from '@/lib/seo/vsRivais0311'
+import { VS_LOTE_0112_LIGADAS_LINKS } from '@/lib/seo/seoLote0112' // KINEO-SEO-LOTE-0112 — as 6 comparações Kineo vs X ligadas
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -237,6 +238,7 @@ export default function ComparisonsHubPage() {
         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }} data-kineo="vs-rivals-hub">
           {[
             ...VS_RIVAL_LINKS,
+            ...VS_LOTE_0112_LIGADAS_LINKS, // KINEO-SEO-LOTE-0112 [dono 01/12, opção A]
             { path: '/vs/invideo-alternatives-faceless-shorts', label: 'InVideo alternatives by workflow' },
             { path: '/vs/pictory-alternatives-cinematic-shorts', label: 'Pictory alternatives for a narrated Short' },
             { path: '/vs/opus-clip-alternatives-original-shorts', label: 'OpusClip alternatives for original Shorts' },

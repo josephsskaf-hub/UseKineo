@@ -1,10 +1,12 @@
 // KINEO-SEO-LOTE-0112 [diretor Gemini, docs 8B, 12C e 14E da Mesa; dono repassou em 01/12; CEO Claude Semana 2 pediu PRÉVIA ESCONDIDA]
 // — as 10 comparações "Kineo vs X" e as 10 páginas de nicho em inglês do 14E, ATRÁS DE UM INTERRUPTOR FECHADO.
 //
-// REGRA DO DONO (14/11): página nova só vai ao público depois que ele aprova as fotos em 1920 e 390, claro e escuro. Por isso:
-//   · SEO_LOTE_0112_PUBLICO = false → em produção cada página dá 404 (notFound), o <meta robots> diz noindex/nofollow e nenhuma
-//     URL entra no sitemap, no /llms.txt nem em link interno. Em desenvolvimento a página abre (é onde saem as fotos).
-//   · Ligar = trocar para true NUM commit da CEO, depois da aprovação. Nada mais muda.
+// REGRA DO DONO (14/11): página nova só vai ao público depois que ele aprova as fotos em 1920 e 390, claro e escuro.
+// DECISÃO DO DONO (01/12 ~19:15, pela CEO): "A: 6 comparações + 10 nichos". O interruptor único virou LISTA do que está ligado:
+//   · ligadas (VS_LOTE_0112_LIGADAS + NICHOS_LOTE_0112_LIGADOS): abrem em produção, indexáveis, no sitemap, no /llms.txt e no hub /vs;
+//   · fora da lista (Higgsfield, OpusClip, HeyGen e a lista "best": já existe página com a MESMA intenção): 404 em produção
+//     (notFound), noindex/nofollow, fora do sitemap, do /llms.txt e de qualquer link interno. Em desenvolvimento abrem (fotos).
+//   · Ligar/desligar uma página = pôr/tirar o id da lista NUM commit da CEO. O guardião scripts/test-seo-lote-0112.mjs confere.
 //
 // FATO DE CONCORRENTE: só o que a página OFICIAL dele diz, lido em 01/12/2026, com o comentário `// fonte: <URL> (lido em <data>)`
 // logo acima e a MESMA URL no campo `url` (mesmo contrato de lib/seo/vsRivais0311.ts; o guardião scripts/test-seo-lote-0112.mjs
@@ -17,20 +19,19 @@
 //
 // MÓDULO PURO (só import de módulo puro): o sitemap lê daqui sem arrastar React.
 import { VS_RIVALS, type VsRival, type VsRivalFact } from './vsRivais0311'
+import { NICHOS_LOTE_0112, type NichoLote0112Slug } from './nichosLote0112'
 
 export const SEO_LOTE_0112_MARK = 'KINEO-SEO-LOTE-0112'
-/** O interruptor. false = prévia escondida (404 em produção, noindex, fora do sitemap). Só a CEO liga, depois das fotos aprovadas. */
-export const SEO_LOTE_0112_PUBLICO = false
 /** Dia em que os fatos dos rivais foram lidos nas páginas oficiais (o carimbo visível, o dateModified e o lastmod). */
 export const SEO_LOTE_0112_CHECKED_ISO = '2026-12-01'
 
-/** A página abre? Em produção, só com o interruptor ligado; em desenvolvimento, sempre (prévia para as fotos). */
-export function seoLote0112Aberto(): boolean {
-  return SEO_LOTE_0112_PUBLICO || process.env.NODE_ENV !== 'production'
+/** A página abre? Em produção, só se estiver ligada; em desenvolvimento, sempre (prévia para as fotos). */
+export function seoLote0112Aberto(ligada: boolean): boolean {
+  return ligada || process.env.NODE_ENV !== 'production'
 }
-/** O robots de cada página do lote: noindex/nofollow enquanto o interruptor estiver fechado. */
-export function seoLote0112Robots(): { index: boolean; follow: boolean } | undefined {
-  return SEO_LOTE_0112_PUBLICO ? undefined : { index: false, follow: false }
+/** O robots de cada página do lote: noindex/nofollow enquanto ela não estiver ligada. */
+export function seoLote0112Robots(ligada: boolean): { index: boolean; follow: boolean } | undefined {
+  return ligada ? undefined : { index: false, follow: false }
 }
 
 export type VsLote0112Id = 'invideo' | 'revid' | 'higgsfield' | 'autoshorts' | 'capcut' | 'opusclip' | 'heygen' | 'pika' | 'hailuo'
@@ -55,6 +56,44 @@ export const VS_LOTE_0112_PAGES: Record<VsLote0112PageId, { path: string; label:
   hailuo: { path: '/vs/kineo-vs-hailuo-ai', label: 'Kineo vs Hailuo AI', existing: [] },
 }
 export const VS_LOTE_0112_PAGE_IDS = Object.keys(VS_LOTE_0112_PAGES) as VsLote0112PageId[]
+
+/** As comparações LIGADAS (dono 01/12 ~19:15, opção A). Fora daqui = escondida. */
+export const VS_LOTE_0112_LIGADAS: readonly VsLote0112PageId[] = ['invideo', 'revid', 'autoshorts', 'capcut', 'pika', 'hailuo']
+/** Os nichos LIGADOS (os 10 do 14E, opção A). */
+export const NICHOS_LOTE_0112_LIGADOS: readonly NichoLote0112Slug[] = NICHOS_LOTE_0112.map((n) => n.slug)
+export function vsLote0112Ligada(id: VsLote0112PageId): boolean { return VS_LOTE_0112_LIGADAS.includes(id) }
+export function nichoLote0112Ligado(slug: NichoLote0112Slug): boolean { return NICHOS_LOTE_0112_LIGADOS.includes(slug) }
+/** As URLs ligadas: o sitemap lê daqui (comparações primeiro, nichos depois). */
+export const SEO_LOTE_0112_LIGADAS_PATHS: readonly string[] = [
+  ...VS_LOTE_0112_LIGADAS.map((id) => VS_LOTE_0112_PAGES[id].path),
+  ...NICHOS_LOTE_0112_LIGADOS.map((slug) => '/' + slug),
+]
+/** Os cartões do hub /vs (só as ligadas). */
+export const VS_LOTE_0112_LIGADAS_LINKS: readonly { path: string; label: string }[] = VS_LOTE_0112_LIGADAS.map((id) => ({ path: VS_LOTE_0112_PAGES[id].path, label: VS_LOTE_0112_PAGES[id].label }))
+
+/** O ângulo de cada comparação, numa frase (linha do /llms.txt). Sem preço: o número mora na página, com fonte e data. */
+const VS_LOTE_0112_ANGLE: Record<VsLote0112PageId, string> = {
+  invideo: 'InVideo AI is an AI editor on a multitrack timeline with stock footage and team seats; Kineo turns one idea into a finished narrated vertical film with no timeline.',
+  revid: 'Revid bundles creation with publishing to social accounts and multi-minute videos; Kineo makes one finished narrated vertical film you publish yourself.',
+  higgsfield: 'Higgsfield AI generates shots, images and audio to edit elsewhere; Kineo delivers the finished narrated Short in one render.',
+  autoshorts: 'AutoShorts runs a faceless series that posts itself, with animated scene images; Kineo generates video scenes on an engine you pick and you approve each film.',
+  best: 'Five faceless Shorts tools matched to the job, every rival fact linked and dated.',
+  capcut: 'CapCut is a video editor with AI credits for people who edit their own footage; Kineo makes the finished faceless Short with no editing.',
+  opusclip: 'OpusClip cuts clips from long videos you already recorded; Kineo creates an original narrated film from one idea.',
+  heygen: 'HeyGen makes talking-avatar videos and translations; Kineo tells a story in generated scenes with a narrator and no presenter.',
+  pika: 'Pika generates clips and effects on many models, with captions, voice and music as separate apps; Kineo renders one finished narrated film.',
+  hailuo: 'Hailuo AI is MiniMax’s own app for raw clips and images; Kineo uses MiniMax engines too and assembles the finished narrated Short.',
+}
+
+/** As linhas do /llms.txt: só as ligadas (comparações e nichos), cada uma com a data da leitura. */
+export function seoLote0112LlmsLines(base: string): string {
+  const vs = VS_LOTE_0112_LIGADAS.map((id) => {
+    const page = VS_LOTE_0112_PAGES[id]
+    return `- [${page.label}](${base}${page.path}): ${VS_LOTE_0112_ANGLE[id]} Rival facts read on its own pages, dated ${SEO_LOTE_0112_CHECKED_ISO} and linked.`
+  })
+  const nichos = NICHOS_LOTE_0112.filter((n) => nichoLote0112Ligado(n.slug)).map((n) => `- [${n.h1}](${base}/${n.slug}): ${n.description}`)
+  return [...vs, ...nichos].join('\n')
+}
 
 const D = SEO_LOTE_0112_CHECKED_ISO
 

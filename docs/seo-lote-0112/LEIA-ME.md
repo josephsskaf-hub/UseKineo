@@ -1,14 +1,17 @@
-# SEO lote 0112: 10 comparações e 10 páginas de nicho (prévia escondida)
+# SEO lote 0112: 10 comparações e 10 páginas de nicho (16 ligadas, 4 escondidas)
 
 Pedido: diretor Gemini, docs 8B, 12C e 14E da Mesa. O dono repassou em 01/12, e a CEO Claude (Semana 2) mandou fazer como prévia escondida.
-Branch `codex/seo-comparacoes-0112`, sobre a origin/main `6753ea889` (rebase; nasceu de `bfb9e612e`). Nada publicado. Nada foi enviado a buscador e nada foi gasto.
+Branch `codex/seo-comparacoes-0112`, sobre a origin/main `54beb304d` (rebase; nasceu de `bfb9e612e`). Nada publicado nesta branch (a CEO publica). Nada foi enviado a buscador e nada foi gasto.
 
-## O interruptor
+## Decisão do dono e a lista do que está ligado
 
-- `lib/seo/seoLote0112.ts` → `SEO_LOTE_0112_PUBLICO = false`.
-- Com o interruptor fechado, cada uma das 20 páginas dá 404 em produção (`notFound()`). O robots fica `noindex, nofollow`. Nenhuma URL entra no `sitemap.xml`, no `/llms.txt` ou em link interno. Em desenvolvimento a página abre, e as fotos saíram daí.
-- Para ligar, troque para `true` num commit da CEO, depois que o dono aprovar as fotos. Isso põe as 20 URLs no sitemap com lastmod 2026-12-01, e o cron do IndexNow avisa o Bing na rodada seguinte.
-- Guardião: `npx tsx scripts/test-seo-lote-0112.mjs`. São 10 verificações, cada uma com mutante. Ele confere o interruptor, o sitemap, a fonte de cada fato, que não há preço digitado nem "Claude" no texto, e o CTA para /create/film.
+Decisão do dono em 01/12, por volta das 19:15, repassada pela CEO: "A: 6 comparações + 10 nichos".
+
+- O interruptor único virou uma lista em `lib/seo/seoLote0112.ts`: `VS_LOTE_0112_LIGADAS` (InVideo, Revid, AutoShorts, CapCut, Pika e Hailuo) e `NICHOS_LOTE_0112_LIGADOS` (os 10 do 14E).
+- As 16 ligadas abrem em produção, são indexáveis e entram no `sitemap.xml` (lastmod 2026-12-01) e no `/llms.txt`, com uma linha cada. As 6 comparações também entram no hub `/vs`.
+- As 4 escondidas são Higgsfield, OpusClip, HeyGen e a lista "best". Elas dão 404 em produção, ficam com noindex e ficam fora do sitemap, do `/llms.txt`, do hub e de qualquer link interno. Em desenvolvimento elas ainda abrem.
+- Para ligar ou desligar uma página, ponha ou tire o id da lista.
+- Guardião: `npx tsx scripts/test-seo-lote-0112.mjs`. São 10 verificações, cada uma com mutante. Ele prova as 16 dentro e as 4 fora, além da fonte de cada fato, que não há preço digitado nem "Claude" no texto, e o CTA para /create/film.
 
 ## As 10 comparações (`/vs/...`, molde da /vs/pika-alternative)
 
