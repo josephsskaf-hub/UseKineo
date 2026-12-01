@@ -15,7 +15,7 @@ const semBanco = (r) => {
   const antigos = code.slice(code.indexOf('export async function POST('))
   return !/\.from\(|serviceClient\(/.test(antigos)
 }
-const so3 = (r) => { const b = r.slice(r.indexOf('const ENGINES'), r.indexOf('\n}\n', r.indexOf('const ENGINES'))); return [...b.matchAll(/^ {2}([a-z0-9_]+): \{ model: '([^']+)'/gm)].map((m) => m[1] + '=' + m[2]).join() === 'h3_max_turbo=minimax/h3-max-turbo/image-to-video,kling4_flash=kling/v4/flash/image-to-video,wan3=fal-ai/wan-3/image-to-video' }
+const so3 = (r) => { const b = r.slice(r.indexOf('const ENGINES'), r.indexOf('\n}\n', r.indexOf('const ENGINES'))); return [...b.matchAll(/^ {2}([a-z0-9_]+): \{ model: '([^']+)'/gm)].map((m) => m[1] + '=' + m[2]).join() === 'h3_max_turbo=minimax/h3-max-turbo/image-to-video,kling4_flash=kling/v4/flash/image-to-video,wan3=fal-ai/wan-3/image-to-video,kling4_loop=kling/v4/image-to-video' /* KINEO-LOOP-PERSONAGEM-0112 — reancorado: o 4º motor, o loop de personagem com a mesma foto no 1º e no último quadro */ }
 const quadroFechado = (r) => r.includes("u.hostname === 'fal.media' || u.hostname.endsWith('.fal.media')") && r.includes("if (!imageAllowed(body?.image_url,")
 ok(soAdmin(R), 'POST e GET recusam quem não é administrador antes de tudo')
 ok(!soAdmin(R.replace(GATE, '// sem trava')), 'mutante: sem a trava fica vermelho')
