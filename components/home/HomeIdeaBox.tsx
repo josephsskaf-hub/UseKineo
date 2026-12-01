@@ -44,7 +44,7 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
         <label className="hfc-ideia-label" htmlFor="hfc-ideia-campo"><UiLabel>What&apos;s your film about?</UiLabel></label>
         <div className="hfc-ideia-linha">
           <input id="hfc-ideia-campo" type="text" value={idea} maxLength={HOME_IDEA_MAX_CHARS} autoComplete="off"
-            placeholder="e.g. An astronaut finds a sealed door on Mars" onChange={(e) => setIdea(e.target.value)} />
+            placeholder="e.g. A sealed door on Mars" onChange={(e) => setIdea(e.target.value)} />
           <button type="submit" disabled={!idea.trim()}><UiLabel>Make my film</UiLabel> →</button>
         </div>
       </form>

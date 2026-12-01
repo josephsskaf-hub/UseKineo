@@ -97,4 +97,4 @@
 .hfc .hfc-ideia-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .hfc .hfc-ideia-chips button { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line2, rgba(127,140,160,.35)); background: transparent; color: inherit; font-size: 13px; cursor: pointer; }
 .hfc .hfc-ideia-gratis { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
-@media (max-width: 640px) { .hfc .hfc-ideia-linha { flex-direction: column; } .hfc .hfc-ideia-linha button { width: 100%; } }
+@media (max-width: 640px) { .hfc .hfc-ideia-linha { flex-direction: column; } .hfc .hfc-ideia-linha button { width: 100%; } .hfc .hfc-ideia-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .hfc .hfc-ideia-chips button { flex: 0 0 auto; } }
