@@ -40,6 +40,9 @@ import { ProductStageStyles, useProductStage } from '@/components/ProductStage' 
 import KidsEpisodioGratis from '@/components/kidsCartoon/KidsEpisodioGratis' // KINEO-CARTOON-TELA-0411 — o 1º episódio grátis, sem o quadro de planos
 import { KIDS_EPISODIO_GRATIS_LIVE } from '@/lib/kidsVenda/ofertaKids' // KINEO-CARTOON-SO-PLANO-0411
 import { KIDS_TELA_CSS, kidsTelaCopy } from '@/lib/kidsCartoon/telaCartoon' // KINEO-CARTOON-TELA-0411
+import AutoLoopVideo from '@/components/media/AutoLoopVideo' // KINEO-AUTOLOOP-0112 — os personagens mexem sozinhos (loops de 4 s, Kling 4, dono 01/12)
+// KINEO-AUTOLOOP-0112 — quem tem loop pronto em public/kids-cartoon/loops/<id>.{webm,mp4} e <id>-poster.webp (a Cora não é pública)
+export const KIDS_LOOPS_0112 = new Set(['leo', 'mia', 'dino', 'pip', 'bibi', 'ollie', 'preta', 'guilhermina', 'amora'])
 import {
   KIDS_CARTOON_DEFAULT_DURATION,
   KIDS_CARTOON_DURATIONS,
@@ -644,7 +647,9 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
               {characters.map((c) => (
                 <label key={c.id} className="ace-radio" data-selected={character === c.id} data-kids-character={c.id}>
                   <input type="radio" name="kkc-character" value={c.id} checked={character === c.id} disabled={busy} onChange={() => setCharacter(c.id)} />
-                  <span className="kkc-face" aria-hidden="true">{c.portrait ? <img src={c.portrait} alt="" /> : c.name.slice(0, 1)}</span>
+                  {KIDS_LOOPS_0112.has(c.id)
+                    ? <AutoLoopVideo className="kkc-face" poster={c.portrait || `/kids-cartoon/loops/${c.id}-poster.webp`} webm={`/kids-cartoon/loops/${c.id}.webm`} mp4={`/kids-cartoon/loops/${c.id}.mp4`} />
+                    : <span className="kkc-face" aria-hidden="true">{c.portrait ? <img src={c.portrait} alt="" /> : c.name.slice(0, 1)}</span>}
                   <strong>{c.name}</strong>
                   <small>{c.kind[ideaLang]}</small>
                   {character === c.id ? <span className="ace-check" aria-hidden="true">✓</span> : null}
