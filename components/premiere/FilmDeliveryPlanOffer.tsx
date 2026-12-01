@@ -43,7 +43,7 @@ export default function FilmDeliveryPlanOffer({ currency, region, canContinue }:
         {canContinue ? 'Keep your series going with a paid plan.' : 'Create longer films without a watermark.'}
         {price ? <> Plans from {price}/month.</> : null}
       </p>
-      <a href={`/pricing?intent_campaign=${CAMPAIGN}#plans`}
+      <a href={`/pricing?intent_campaign=${CAMPAIGN}#plans`} data-cta-primario=""
         onClick={() => { void trackEvent('film_delivery_next_offer_clicked', { version: CAMPAIGN, target: 'pricing', surface: 'film_ready' }) }}
         className="mt-3 flex w-full items-center justify-center rounded-xl px-4 text-center text-sm font-semibold"
         style={{ background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', minHeight: 44 }}>

@@ -14750,7 +14750,7 @@ export default function GenerateClient({
       <div className="done-first-film-label text-xs font-bold tracking-widest">YOUR FIRST FILM IS DONE</div>
       <h3 className="mt-1 text-lg font-semibold leading-tight">Continue this series → Episode 2</h3>
       <p className="mt-1.5 text-sm leading-normal">Same character, same voice, next chapter — without the watermark. Episode 2 is part of the Creator plan.</p>
-      <a href={`/pricing?intent_campaign=${PRIMEIRO_FILME_VERSION}#plans`} className="btn btn-w done-first-film-plans" onClick={() => { void trackEvent('first_film_cta_click', { version: PRIMEIRO_FILME_VERSION, target: 'pricing' }) }}>See plans — from {formatCheckoutMoney('usd', getTierPrice('starter', 'usd'))}/mo</a>
+      <a href={`/pricing?intent_campaign=${PRIMEIRO_FILME_VERSION}#plans`} data-cta-primario="" className="btn btn-w done-first-film-plans" onClick={() => { void trackEvent('first_film_cta_click', { version: PRIMEIRO_FILME_VERSION, target: 'pricing' }) }}>See plans — from {formatCheckoutMoney('usd', getTierPrice('starter', 'usd'))}/mo</a>
     </section>
   ) : null
   // KINEO-PRONTO-NO-AR-0112 — o que o pronto monta (regra pura em lib/create/fluxoDoFilme, provada no guardião com o estado do ar)

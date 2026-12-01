@@ -39,7 +39,7 @@ const ARQ = {
   moldura: 'components/create/StudioNaMoldura.tsx', css: 'components/create/fluxo-filme.css',
   exits: 'components/FilmReadyExits.tsx', upsell: 'components/FilmReadyFullVersionUpsell.tsx',
   rotaCapas: 'app/api/film-preview/covers/route.ts', premiereCss: 'components/premiere/premiere.module.css',
-  premiere: 'components/premiere/Premiere.tsx', perguntas: 'components/premiere/EsperaPerguntas0511.tsx', regua: 'components/create/ReguaDoFilme.tsx',
+  premiere: 'components/premiere/Premiere.tsx', oferta: 'components/premiere/FilmDeliveryPlanOffer.tsx', perguntas: 'components/premiere/EsperaPerguntas0511.tsx', regua: 'components/create/ReguaDoFilme.tsx',
 } as const
 type Fontes = Record<keyof typeof ARQ, string>
 
@@ -156,6 +156,7 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(f.gc.includes('{pronto.gemeoLimpo && cleanDownloadTwinButton}') && f.gc.includes('{pronto.proximoEpisodio && episode2Seed && ('), 'P: oferta limpa e Next episode seguem a regra do pronto')
   ok(f.gc.includes('caixaExportacao: showPostVideoExportChoice,') && f.gc.includes('pagante: isPaidAccount,') && f.gc.includes('gemeoLimpo: Boolean(cleanDownloadTwinButton),') && f.gc.includes('cartaoPrimeiroFilme: Boolean(firstFilmContinuation),'), 'P: a regra lê o estado real da tela')
   // Gemini 01/12 — capa que chega depois, piso da barra, alvo de 44 px
+  ok(f.oferta.includes('<a href={`/pricing?intent_campaign=${CAMPAIGN}#plans`} data-cta-primario=""') && f.gc.includes('#plans`} data-cta-primario="" className="btn btn-w done-first-film-plans"'), 'G2: as 3 ofertas do pronto marcam o botão principal (versão completa, próximo filme e 1º filme)')
   ok(f.gc.includes('}, [phase, falRequestIds, capasVersao])') && (f.gc.match(/sceneAnchorsRef\.current = capasDasCenas\([a-z]+\); setCapasVersao\(\(v\) => v \+ 1\)/g) ?? []).length === 2, 'G2: capa nova (retomada ou polling) dispara a conferência de novo')
   ok(f.premiere.includes('width: `${Math.max(5, pctPalco)}%`') && f.premiere.includes('aria-valuenow={pctPalco}'), 'G2: a barra da espera tem piso de 5% no desenho e o número real no aria')
   ok(!f.css.includes('ff-cena-linha{min-height:38px') && !f.css.includes('min-height:38px!important;padding:0 14px') && !f.perguntas.includes('minHeight: 30'), 'G2: nenhum botão do fluxo abaixo de 44 px no celular')
@@ -237,6 +238,8 @@ const mutantes: [string, () => string[]][] = [
   ['a barra ignora a regra', () => regras(troca('gc', ' && pronto.barraFixaDeEpisodios && (', ' && ('), PUROS)],
   ['a capa do clássico some de novo', () => regras(troca('gc', '        sceneAnchorsRef.current = capasDasCenas(data)', '        sceneAnchorsRef.current = Array.isArray(data.scene_anchor_urls) ? data.scene_anchor_urls : []'), PUROS)],
   ['a capa que chega depois não é conferida', () => regras(troca('gc', '}, [phase, falRequestIds, capasVersao])', '}, [phase, falRequestIds])'), PUROS)],
+  ['a oferta do 1º filme perde o botão principal', () => regras(troca('gc', '#plans`} data-cta-primario="" className="btn btn-w done-first-film-plans"', '#plans`} className="btn btn-w done-first-film-plans"'), PUROS)],
+  ['a oferta do próximo filme perde o botão principal', () => regras(troca('oferta', '#plans`} data-cta-primario=""', '#plans`}'), PUROS)],
   ['a barra volta a nascer vazia', () => regras(troca('premiere', 'Math.max(5, pctPalco)', 'pctPalco'), PUROS)],
   ['o botão do pago volta a depender da ordem', () => regras(troca('upsell', 'data-cta-primario="" onClick=', 'onClick='), PUROS)],
   ['o gatilho do studio=1 atropela o pronto', () => regras(troca('gc', " && phase === 'idle' && !finalVideoUrl) /* KINEO-LINK-STUDIO-0112 [revisor]", ') /* KINEO-LINK-STUDIO-0112 [revisor]'), PUROS)],
