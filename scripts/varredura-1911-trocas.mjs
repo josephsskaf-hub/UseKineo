@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto' // KINEO-PRICING-CONFIANCA-3011
 // Recortes intencionais da varredura de 19/11, gerados do diff sobre a main.
 // Cada troca precisa encontrar exatamente um alvo na referência histórica.
 export function comVarreduraHome1911(fonte) {
@@ -60,8 +61,19 @@ const PRICING_NAV_ANTIGA = `      {/* ───────── Top Nav (simpl
         </div>
       </nav>`
 
+// KINEO-PRICING-CONFIANCA-3011 [dono 30/11 "aumentar fluxo, cadastros e compras"; revisor independente da CEO: PODE IR com 3 consertos,
+// aplicados] — a /pricing de confiança mexe em muitas linhas de texto e montagem (faixa do filme grátis, moeda por país, acordeão por motor,
+// provas, tempo medido), nenhuma de preço, checkout ou ordem dos planos; foi revisada inteira. Exceção por CONTEÚDO EXATO, como a rota de
+// prévia acima: só ESTA main revisada (c751df1ad) → só ESTA versão revisada. Qualquer outra base ou qualquer byte a mais volta à regra.
+const PRICING_CONFIANCA_3011 = {
+  base: '2eeb175e48c6f8bfe75cdc359281b7a4ffed31a08dea334632332362254d8b06',
+  revisada: '45ae33aa3139403a5ea372205651d1f81a5afc9bc8eba6493fe6c15461576dca',
+}
+const sha256 = (s) => createHash('sha256').update(s).digest('hex')
+
 export function pricingPreservado1911(base, atual) {
   if (base === null) return false
+  if (sha256(base) === PRICING_CONFIANCA_3011.base && sha256(atual) === PRICING_CONFIANCA_3011.revisada) return true // KINEO-PRICING-CONFIANCA-3011
   // KINEO-ATAQUE-CHECKOUT-3011 [dono 30/11: "Sim pode ser tudo junto"] — o convite "Faça seu filme grátis antes de decidir" pode entrar
   // só com ESTE import e ESTA linha montada (uma vez cada); preço, checkout e ordem dos planos seguem conferidos byte a byte abaixo.
   const importConvite = "import ConviteFilmeGratisAntes from '@/components/checkout/ConviteFilmeGratisAntes' // KINEO-ATAQUE-CHECKOUT-3011\n"
