@@ -32,6 +32,15 @@ Medido no banco de produção (só SELECT, 01/12 ~19:40 BRT):
 - `components/checkout/PerguntaSaidaCheckout.tsx`: consulta com `?surface=exit_question`; `pageshow` persistido consulta de novo; sem conta, usa a marca local (nenhum pedido à API).
 - `lib/checkoutTelemetry.ts`: o lançador de compra grava a marca logo antes de ir à Stripe. Links diretos `<a href="/api/stripe/checkout?...">` são marcados pelo clique (captura global).
 - A pergunta continua uma faixa no fluxo da página (nunca flutua, nunca modal) e fecha com um clique. A compra segue visível.
+- Quando o checkout nem abriu (nosso servidor voltou com `?checkout_error=`), não pergunta.
+
+### Revisão independente (01/12 ~20:00): VOLTA, consertada
+
+1. **Visitante que pagou podia ser perguntado.** O sucesso do visitante é `/checkout/guest`, não `/checkout/success`. Agora a marca some em todo `/checkout/*` (menos a tela de volta).
+2. **Quem foi mandado ao cadastro antes da Stripe era perguntado.** Exemplos: trial com cartão, cupom, Plan Fit. Agora a marca some em `/signup`, `/login` e `/auth`.
+3. **"Uma vez por sessão" virava "uma vez por dia por 30 dias".** A rota guarda a sessão 30 dias. Agora o plano mais o ciclo descansa 7 dias depois de perguntado, nas duas origens.
+4. **A carga na rota que fala com a Stripe subia.** Agora a resposta "sem checkout" fica guardada 10 min na aba. Um clique de compra mais novo anula esse atalho.
+5. **O `pageshow` e o clique nunca rodavam no guardião.** Agora rodam com os ouvintes reais.
 
 ## 2. Lembrete que mentia
 
@@ -68,4 +77,10 @@ Motivos: `preco` (Price), `testar_antes` (I want to try it first), `so_olhando` 
 ## Guardiões
 
 - `scripts/test-conversao-a-0112.mts` (novo): política da rota para a pergunta e para o banner, marca do clique, lembrete EXECUTADO com banco e Resend falsos (quem tem filme pronto ou em produção não recebe; falha na leitura = nada sai). 8 mutantes.
-- `scripts/test-ataque-checkout-3011.mts`: casos "home, nada" e "visitante sem cookie, nada" eram o defeito; agora home e /film-complete perguntam, login e /v não, visitante com marca de 1 h pergunta, com marca de 25 h não. 4 mutantes novos (17 no total).
+- `scripts/test-ataque-checkout-3011.mts`: casos "home, nada" e "visitante sem cookie, nada" eram o defeito; agora home e /film-complete perguntam, login e /v não, visitante com marca de 1 h pergunta, com marca de 25 h não; bloco V com os achados do revisor (pago, cadastro, descanso de 7 dias, atalho de 10 min, pageshow e clique). 1942 verificações, 23 mutantes (11 novos).
+
+## Provas no navegador interno (servidor local, sem Stripe, nada cobrado)
+
+- `/checkout/cancelled` a 1920 (`01`) e 390 (`02`): pergunta visível logo abaixo do botão "Try secure checkout again". Clique em "Price" gravou `checkout_exit_reason {reason: preco, tier: starter, billing: monthly, surface: checkout_cancelled, origin: volta}`.
+- Visitante: "Get Creator" no /pricing gravou a marca; de volta ao site, a pergunta apareceu. Na home (`03`), sem marca nada aparece; com a marca e o `pageshow` persistido (o "voltar" do navegador), a faixa aparece no topo e a marca é consumida.
+- `/pricing?checkout_error=…` com marca: nenhuma pergunta, marca apagada.

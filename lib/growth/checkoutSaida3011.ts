@@ -123,14 +123,43 @@ export function planoDoLinkDeCheckout(href: string | null | undefined, base = 'h
 export function valorDoCheckoutAberto(plano: { tier: string; billing: string }, agora: number = Date.now()): string {
   return JSON.stringify({ tier: plano.tier, billing: plano.billing, at: agora })
 }
-export function leCheckoutAberto(raw: string | null | undefined, agora: number = Date.now()): { tier: string; billing: string } | null {
+export function leCheckoutAberto(raw: string | null | undefined, agora: number = Date.now()): { tier: string; billing: string; at: number } | null {
   if (!raw) return null
   try {
     const o = JSON.parse(raw) as { tier?: unknown; billing?: unknown; at?: unknown }
     if (typeof o.tier !== 'string' || !PLANOS.has(o.tier) || typeof o.at !== 'number') return null
     if (agora - o.at < 0 || agora - o.at > VALIDADE_DO_CHECKOUT_ABERTO_MS) return null
-    return { tier: o.tier, billing: o.billing === 'annual' ? 'annual' : 'monthly' }
+    return { tier: o.tier, billing: o.billing === 'annual' ? 'annual' : 'monthly', at: o.at }
   } catch { return null }
+}
+/** Telas que APAGAM a marca: todo /checkout/* menos a tela de volta (sucesso do assinante, /checkout/guest do visitante que
+ *  pagou, /checkout/item…) e login/cadastro (o servidor mandou a pessoa se cadastrar: ela nem chegou à Stripe). Revisor 01/12. */
+export function telaApagaAMarca(pathname: string | null | undefined): boolean {
+  const p = String(pathname ?? '')
+  if (p === '/checkout/cancelled' || p.startsWith('/checkout/cancelled/')) return false
+  return ['/checkout', '/login', '/signup', '/auth'].some((t) => p === t || p.startsWith(t + '/'))
+}
+
+/** Descanso depois de perguntar: o mesmo plano + ciclo não é perguntado de novo por 7 dias, em nenhuma tela (a chave diária
+ *  sozinha virava "uma vez por dia por 30 dias", o tempo que a rota de retomada guarda a sessão). Revisor 01/12, achado 3. */
+export const PREFIXO_PLANO_PERGUNTADO = 'kineo:checkout-saida:plano:'
+export const DESCANSO_DA_PERGUNTA_MS = 7 * 24 * 3600_000
+export function chaveDoPlanoPerguntado(tier: string | null | undefined, billing: string | null | undefined): string {
+  return `${PREFIXO_PLANO_PERGUNTADO}${tier ?? '?'}|${billing ?? '?'}`
+}
+export function planoEmDescanso(raw: string | null | undefined, agora: number = Date.now()): boolean {
+  const at = Number(raw)
+  return Number.isFinite(at) && at > 0 && agora - at >= 0 && agora - at < DESCANSO_DA_PERGUNTA_MS
+}
+
+/** "Sem checkout aberto" vale 10 min na aba (sessionStorage): a rota fala com a Stripe e a pergunta passou a valer em quase toda
+ *  tela. Um clique de compra MAIS NOVO que essa resposta anula o atalho (a pessoa foi à Stripe e voltou). Revisor 01/12, achado 4. */
+export const CHAVE_SEM_CHECKOUT = 'kineo:checkout-saida:sem-checkout'
+export const ATALHO_SEM_CHECKOUT_MS = 10 * 60_000
+export function podePularAConsulta(semCheckoutEm: string | null | undefined, marcaEm: number | null | undefined, agora: number = Date.now()): boolean {
+  const at = Number(semCheckoutEm)
+  if (!Number.isFinite(at) || at <= 0 || agora - at < 0 || agora - at >= ATALHO_SEM_CHECKOUT_MS) return false
+  return !(typeof marcaEm === 'number' && marcaEm >= at)
 }
 /** Chamado no clique de compra (useCheckoutLaunch e links diretos). Nunca lança. */
 export function marcaCheckoutAberto(href: string | null | undefined): void {

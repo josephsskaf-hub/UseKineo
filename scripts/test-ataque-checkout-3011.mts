@@ -65,14 +65,20 @@ type No = { type?: unknown; props?: Record<string, unknown> & { children?: unkno
 const nos = (x: unknown): No[] => Array.isArray(x) ? x.flatMap(nos) : x && typeof x === 'object' && 'props' in (x as No) ? [x as No, ...nos((x as No).props?.children)] : []
 const html = (x: unknown) => (x ? renderToStaticMarkup(x) : '')
 
-type Cenario = { lingua?: string; pathname?: string; cookie?: string; respostas?: Record<string, unknown>; armazenado?: Record<string, string>; fontes?: Record<string, string>; conviteOk?: boolean; busca?: string }
+type Cenario = { lingua?: string; pathname?: string; cookie?: string; respostas?: Record<string, unknown>; armazenado?: Record<string, string>; fontes?: Record<string, string>; conviteOk?: boolean; busca?: string; sessao?: Record<string, string>; janela?: boolean }
 function montaGlobais(c: Cenario) {
   const eventos: { nome: string; meta: Record<string, unknown> }[] = []
   const pedidos: string[] = []
   const armazenamento = new Map(Object.entries(c.armazenado ?? {}))
   const g = globalThis as Record<string, unknown>
   g.document = { cookie: c.cookie ?? '' }
-  g.window = c.busca ? { location: { search: c.busca } } : undefined // KINEO-CONVERSAO-A-0112: só a busca da URL (sem addEventListener)
+  // KINEO-CONVERSAO-A-0112: a busca da URL; com `janela`, também os ouvintes (pageshow e clique) para o guardião acioná-los.
+  const ouvintes: Record<string, (e: unknown) => void> = {}
+  const ouvir = (t: string, f: (e: unknown) => void) => { ouvintes[t] = f }
+  g.window = c.janela ? { location: { search: c.busca ?? '', origin: 'https://www.usekineo.com' }, addEventListener: ouvir, removeEventListener: () => {}, localStorage: undefined as unknown } : c.busca ? { location: { search: c.busca } } : undefined
+  if (c.janela) (g.document as Record<string, unknown>).addEventListener = ouvir, (g.document as Record<string, unknown>).removeEventListener = () => {}
+  const sessaoAba = new Map(Object.entries(c.sessao ?? {}))
+  g.sessionStorage = { getItem: (k: string) => sessaoAba.get(k) ?? null, setItem: (k: string, v: string) => { sessaoAba.set(k, String(v)) }, removeItem: (k: string) => { sessaoAba.delete(k) } }
   g.localStorage = { getItem: (k: string) => armazenamento.get(k) ?? null, setItem: (k: string, v: string) => { armazenamento.set(k, String(v)) }, removeItem: (k: string) => { armazenamento.delete(k) } }
   g.fetch = async (url: string) => {
     pedidos.push(url)
@@ -80,7 +86,8 @@ function montaGlobais(c: Cenario) {
     if (!chave) return { ok: false, json: async () => null }
     return { ok: true, json: async () => (c.respostas as Record<string, unknown>)[chave] }
   }
-  return { eventos, pedidos, armazenamento }
+  if (c.janela) (g.window as Record<string, unknown>).localStorage = g.localStorage
+  return { eventos, pedidos, armazenamento, ouvintes, sessaoAba }
 }
 function carrega(arquivo: string, m: ReturnType<typeof motor>, c: Cenario, eventos: { nome: string; meta: Record<string, unknown> }[]) {
   const Convite = (p: { superficie: string; aoDecidir?: (ok: boolean) => void }) => { p.aoDecidir?.(c.conviteOk !== false); return realReact.createElement('aside', { 'data-convite-stub': p.superficie }) }
@@ -192,6 +199,54 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
       ok(vista?.meta.tier === 'starter' && vista?.meta.billing === 'monthly', nome + ': o plano e o ciclo vêm da marca do clique')
     }
   }
+  // V — KINEO-CONVERSAO-A-0112, achados do revisor independente (01/12): pago não é perguntado, cadastro antes da Stripe apaga a
+  //     marca, o plano descansa 7 dias, "sem checkout" não reconsulta a cada clique, e o pageshow / clique de compra funcionam.
+  {
+    const marca = (tier: string, billing: string, h: number) => L.valorDoCheckoutAberto({ tier, billing }, Date.now() - h * 3600_000)
+    for (const tela of ['/checkout/guest', '/checkout/success', '/signup', '/login']) {
+      const c: Cenario = { pathname: tela, cookie: '', armazenado: { [L.CHAVE_CHECKOUT_ABERTO]: marca('starter', 'monthly', 1) }, fontes }
+      const g = montaGlobais(c); const m = motor()
+      const h = html(await m.render(() => carrega(PERGUNTA, m, c, g.eventos)({ origem: 'retorno' })))
+      ok(!h && !g.armazenamento.has(L.CHAVE_CHECKOUT_ABERTO), `V: em ${tela} a marca do clique some (pagou ou nem chegou à Stripe) e nada é perguntado`)
+      const c2: Cenario = { pathname: '/', cookie: '', armazenado: Object.fromEntries(g.armazenamento), fontes }
+      const g2 = montaGlobais(c2); const m2 = motor()
+      ok(!html(await m2.render(() => carrega(PERGUNTA, m2, c2, g2.eventos)({ origem: 'retorno' }))), `V: depois de ${tela}, voltar à home não pergunta`)
+    }
+    for (const [dias, deve] of [[1, false], [8, true]] as const) {
+      const c: Cenario = { pathname: '/', cookie: '', armazenado: { [L.CHAVE_CHECKOUT_ABERTO]: marca('starter', 'monthly', 1), [L.chaveDoPlanoPerguntado('starter', 'monthly')]: String(Date.now() - dias * 86_400_000) }, fontes }
+      const g = montaGlobais(c); const m = motor()
+      ok(Boolean(html(await m.render(() => carrega(PERGUNTA, m, c, g.eventos)({ origem: 'retorno' })))) === deve, `V: o mesmo plano perguntado há ${dias} dia(s) ${deve ? 'volta a ser perguntado' : 'descansa'}`)
+      const cv: Cenario = { armazenado: { [L.chaveDoPlanoPerguntado('basic', 'monthly')]: String(Date.now() - dias * 86_400_000) }, fontes }
+      const gv = montaGlobais(cv); const mv = motor()
+      ok(Boolean(html(await mv.render(() => carrega(PERGUNTA, mv, cv, gv.eventos)({ origem: 'volta', tier: 'basic', billing: 'monthly' })))) === deve, `V: na tela de volta, o plano perguntado há ${dias} dia(s) ${deve ? 'pergunta' : 'descansa'}`)
+    }
+    {
+      const c: Cenario = { pathname: '/', cookie: '', armazenado: { [L.CHAVE_CHECKOUT_ABERTO]: marca('pro', 'annual', 1) }, fontes }
+      const g = montaGlobais(c); const m = motor()
+      await m.render(() => carrega(PERGUNTA, m, c, g.eventos)({ origem: 'retorno' }))
+      const v = g.armazenamento.get(L.chaveDoPlanoPerguntado('pro', 'annual'))
+      ok(v !== undefined && L.planoEmDescanso(v), 'V: perguntar grava o descanso do plano + ciclo')
+    }
+    // cache de "sem checkout" + pageshow + clique de compra, com os ouvintes reais
+    {
+      const c: Cenario = { pathname: '/', cookie: COOKIE, janela: true, sessao: { [L.CHAVE_SEM_CHECKOUT]: String(Date.now() - 60_000) }, respostas: { '/api/stripe/checkout/resume': RESUME }, fontes }
+      const g = montaGlobais(c); const m = motor()
+      const P = carrega(PERGUNTA, m, c, g.eventos)
+      ok(!html(await m.render(() => P({ origem: 'retorno' }))) && g.pedidos.length === 0, 'V: "sem checkout" há 1 min nesta aba: não consulta a rota de novo')
+      ;(g.ouvintes.click as (e: unknown) => void)?.({ target: { closest: () => ({ getAttribute: () => '/api/stripe/checkout?tier=pro&billing=annual&kc=1' }) } })
+      const nova = L.leCheckoutAberto(g.armazenamento.get(L.CHAVE_CHECKOUT_ABERTO))
+      ok(nova?.tier === 'pro' && nova?.billing === 'annual', 'V: o clique num link de compra grava a marca (plano e ciclo do link)')
+      ;(g.ouvintes.pageshow as (e: unknown) => void)?.({ persisted: true })
+      const h = html(await m.render(() => P({ origem: 'retorno' })))
+      ok(Boolean(h) && g.pedidos.length === 1, 'V: o "voltar" do navegador (pageshow persistido) depois do clique consulta de novo e pergunta')
+    }
+    {
+      const c: Cenario = { pathname: '/', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': { available: false, reason: 'none' } }, fontes }
+      const g = montaGlobais(c); const m = motor()
+      await m.render(() => carrega(PERGUNTA, m, c, g.eventos)({ origem: 'retorno' }))
+      ok(L.podePularAConsulta(g.sessaoAba.get(L.CHAVE_SEM_CHECKOUT) ?? null, null), 'V: a resposta "sem checkout" fica guardada na aba')
+    }
+  }
   // U — uma vez por sessão de checkout, nas DUAS origens, e "vista sem resposta" também conta
   {
     const c1: Cenario = { fontes }
@@ -301,9 +356,9 @@ const mutantes: [string, Record<string, string>][] = [
   ['as duas origens com chaves diferentes', muda(PERGUNTA, 'const chave = chaveDaSessaoDeCheckout({ tier: o.tier ?? null, billing: o.billing ?? null, dia })', "const chave = chaveDaSessaoDeCheckout({ tier: 'retorno', billing: o.billing ?? null, dia })")],
   ['pergunta do modo compra monta escondida', muda('app/checkout/cancelled/page.tsx', "cancelledPrimary === 'checkout' ? <PerguntaSaidaCheckout", 'true ? <PerguntaSaidaCheckout')],
   ['cartão preso sem direito ao convite', muda(PERGUNTA, 'aoDecidir={(ok) => { if (!ok) setConviteNoCartao(false) }}', 'aoDecidir={() => {}}')],
-  ['pergunta repete na mesma sessão', muda(PERGUNTA, "if (!jaPerguntado(chave)) setSessao({ chave, tier, billing })", 'setSessao({ chave, tier, billing })')],
+  ['pergunta repete na mesma sessão', muda(PERGUNTA, '  if (jaPerguntado(chave)) return false\n', '')], // KINEO-CONVERSAO-A-0112: a chave da sessão vive em podePerguntar
   ['frase sai sem limpeza', muda(PERGUNTA, 'grava(\'outro\', limpaTextoLivre(texto) || undefined)', 'grava(\'outro\', texto || undefined)')],
-  ['retorno sem checar checkout aberto', muda(PERGUNTA, 'if (!o || o.available !== true) return', 'if (!o) return')],
+  ['retorno sem checar checkout aberto', muda(PERGUNTA, 'if (!o || o.available !== true) {', 'if (!o) {')],
   ['retorno volta a flutuar por cima da página', muda(PERGUNTA, "? { position: 'relative', margin: '8px auto',", "? { position: 'fixed', bottom: 84, margin: '8px auto',")],
   ['convite ignora o filme já entregue', muda(CONVITE, 'if (!deveConvidarAoFilmeGratis(await r.json(), filmeGratisNaCaixa)) { aoDecidir?.(false); return }', 'await r.json()')],
   ['convite perde a ideia', muda(CONVITE, 'setConvite({ href: hrefDoConvite(ultimaIdeia), comIdeia: Boolean(ultimaIdeia) })', 'setConvite({ href: hrefDoConvite(null), comIdeia: Boolean(ultimaIdeia) })')],
@@ -315,6 +370,11 @@ const mutantes: [string, Record<string, string>][] = [
   ['pergunta consulta a rota como o banner (cala com o x e com o filme grátis)', muda(PERGUNTA, 'fetch(`/api/stripe/checkout/resume?surface=${SUPERFICIE_DA_PERGUNTA}`', "fetch('/api/stripe/checkout/resume'")],
   ['visitante sem conta ignora a marca do clique de compra', muda(PERGUNTA, '      if (!aberto) return\n', '      return\n')],
   ['pergunta "o que faltou?" quando o checkout nem abriu', muda(PERGUNTA, "new URLSearchParams(window.location.search).has('checkout_error')", "new URLSearchParams(window.location.search).has('nunca_existe')")],
+  ['tela de sucesso do visitante não apaga a marca', muda('lib/growth/checkoutSaida3011.ts', "return ['/checkout', '/login', '/signup', '/auth']", "return ['/checkout/success']")],
+  ['plano não descansa depois de perguntado', muda(PERGUNTA, "  try { return !planoEmDescanso(localStorage.getItem(chaveDoPlanoPerguntado(tier, billing))) } catch { return false }", '  return true')],
+  ['"sem checkout" consulta a cada navegação', muda(PERGUNTA, "    if (podePularAConsulta(lerSessao(CHAVE_SEM_CHECKOUT), aberto?.at ?? null)) return\n", '')],
+  ['clique de compra não anula o atalho', muda('lib/growth/checkoutSaida3011.ts', "return !(typeof marcaEm === 'number' && marcaEm >= at)", 'return true')],
+  ['pageshow não reconsulta', muda(PERGUNTA, 'if (e.persisted) setVoltaDoHistorico((n) => n + 1)', 'void e')],
   ['marca de compra não expira', muda('lib/growth/checkoutSaida3011.ts', ' || agora - o.at > VALIDADE_DO_CHECKOUT_ABERTO_MS', '')],
 ]
 let vivos = 0

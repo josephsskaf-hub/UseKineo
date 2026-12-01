@@ -21,6 +21,7 @@ import {
   COPIA_SAIDA, EVENTOS_SAIDA, MOTIVOS_DE_SAIDA, PERGUNTA_SAIDA_LIGADA, TEXTO_LIVRE_MAX,
   chaveDaSessaoDeCheckout, diaDeBrasilia, limpaTextoLivre, linguaDaSaida, telaDeRetorno, type MotivoDeSaida,
   CHAVE_CHECKOUT_ABERTO, SUPERFICIE_DA_PERGUNTA, leCheckoutAberto, marcaCheckoutAberto,
+  CHAVE_SEM_CHECKOUT, chaveDoPlanoPerguntado, planoEmDescanso, podePularAConsulta, telaApagaAMarca,
 } from '@/lib/growth/checkoutSaida3011'
 
 type Sessao = { chave: string; tier: string | null; billing: string | null }
@@ -31,6 +32,23 @@ function jaPerguntado(chave: string): boolean {
 }
 function marcar(chave: string, valor: string) {
   try { localStorage.setItem(chave, valor) } catch { /* nada */ }
+}
+/** KINEO-CONVERSAO-A-0112 — além da chave do dia, o plano + ciclo descansa 7 dias depois de perguntado (revisor 01/12, achado 3). */
+function podePerguntar(chave: string, tier: string | null, billing: string | null): boolean {
+  if (jaPerguntado(chave)) return false
+  try { return !planoEmDescanso(localStorage.getItem(chaveDoPlanoPerguntado(tier, billing))) } catch { return false }
+}
+function apagaMarca() {
+  try { localStorage.removeItem(CHAVE_CHECKOUT_ABERTO) } catch { /* nada */ }
+}
+function lerMarca(): { tier: string; billing: string; at: number } | null {
+  try { return leCheckoutAberto(localStorage.getItem(CHAVE_CHECKOUT_ABERTO)) } catch { return null }
+}
+function lerSessao(chave: string): string | null {
+  try { return sessionStorage.getItem(chave) } catch { return null }
+}
+function gravarSessao(chave: string, valor: string | null) {
+  try { if (valor === null) sessionStorage.removeItem(chave); else sessionStorage.setItem(chave, valor) } catch { /* nada */ }
 }
 const CHAVE_HOJE = 'kineo:checkout-saida:hoje'
 function perguntadoHoje(dia: string): boolean {
@@ -72,34 +90,37 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     const dia = diaDeBrasilia()
     if (origem === 'volta') {
       const chave = chaveDaSessaoDeCheckout({ tier, billing, dia })
-      if (!jaPerguntado(chave)) setSessao({ chave, tier, billing })
+      if (podePerguntar(chave, tier, billing)) setSessao({ chave, tier, billing })
       return
     }
-    // Pagou: a tela de sucesso apaga a marca local (nenhuma pergunta depois de uma compra).
-    if (String(pathname ?? '').startsWith('/checkout/success')) { try { localStorage.removeItem(CHAVE_CHECKOUT_ABERTO) } catch { /* nada */ } }
+    // Pagou (/checkout/success, /checkout/guest do visitante) ou foi mandado ao cadastro antes da Stripe (/signup, /login):
+    // a marca local some — nenhuma pergunta depois de uma compra, nem a quem não chegou a ver o pagamento (revisor 01/12).
+    if (telaApagaAMarca(pathname)) apagaMarca()
     if (!telaDeRetorno(pathname)) { setSessao(null); return }
     // O checkout nem abriu (nosso servidor falhou e voltou com ?checkout_error=): a culpa é nossa, não se pergunta "o que faltou?".
     if (typeof window !== 'undefined' && typeof window.location?.search === 'string' && new URLSearchParams(window.location.search).has('checkout_error')) {
-      try { localStorage.removeItem(CHAVE_CHECKOUT_ABERTO) } catch { /* nada */ }
+      apagaMarca()
       return
     }
     if (perguntadoHoje(dia)) return // já perguntado hoje: nem consulta a retomada de novo (ela fala com a Stripe)
+    const aberto = lerMarca()
     if (!temCookieDeSessao(document.cookie)) {
       // Sem conta a rota não tem o que consultar (responde 401): vale a marca local do clique de compra, e nenhum pedido sai.
-      let aberto: { tier: string; billing: string } | null = null
-      try { aberto = leCheckoutAberto(localStorage.getItem(CHAVE_CHECKOUT_ABERTO)) } catch { aberto = null }
       if (!aberto) return
       const chave = chaveDaSessaoDeCheckout({ tier: aberto.tier, billing: aberto.billing, dia })
-      if (!jaPerguntado(chave)) setSessao({ chave, tier: aberto.tier, billing: aberto.billing })
+      if (podePerguntar(chave, aberto.tier, aberto.billing)) setSessao({ chave, tier: aberto.tier, billing: aberto.billing })
       return
     }
+    // "Sem checkout aberto" há menos de 10 min nesta aba e nenhum clique de compra depois disso: não consulta de novo.
+    if (podePularAConsulta(lerSessao(CHAVE_SEM_CHECKOUT), aberto?.at ?? null)) return
     const controle = new AbortController()
     void fetch(`/api/stripe/checkout/resume?surface=${SUPERFICIE_DA_PERGUNTA}`, { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controle.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((o: { available?: boolean; tier?: string; billing?: string } | null) => {
-        if (!o || o.available !== true) return
+        if (!o || o.available !== true) { if (o) gravarSessao(CHAVE_SEM_CHECKOUT, String(Date.now())); return }
+        gravarSessao(CHAVE_SEM_CHECKOUT, null)
         const chave = chaveDaSessaoDeCheckout({ tier: o.tier ?? null, billing: o.billing ?? null, dia })
-        if (!jaPerguntado(chave)) setSessao({ chave, tier: o.tier ?? null, billing: o.billing ?? null })
+        if (podePerguntar(chave, o.tier ?? null, o.billing ?? null)) setSessao({ chave, tier: o.tier ?? null, billing: o.billing ?? null })
       })
       .catch(() => {})
     return () => controle.abort()
@@ -110,7 +131,8 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     vista.current = true
     marcar(sessao.chave, 'vista') // uma vez por sessão de checkout: vista conta, mesmo sem resposta
     marcar(CHAVE_HOJE, diaDeBrasilia())
-    try { localStorage.removeItem(CHAVE_CHECKOUT_ABERTO) } catch { /* nada */ } // perguntado: a marca local cumpriu o papel
+    marcar(chaveDoPlanoPerguntado(sessao.tier, sessao.billing), String(Date.now())) // o plano + ciclo descansa 7 dias
+    apagaMarca() // perguntado: a marca local cumpriu o papel
     void trackEvent(EVENTOS_SAIDA.perguntaVista, { surface: origem === 'volta' ? 'checkout_cancelled' : pathname, tier: sessao.tier, billing: sessao.billing, lang: lingua })
   }, [sessao, origem, pathname, lingua])
 
