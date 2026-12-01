@@ -5,7 +5,7 @@ import { trackEvent } from '@/lib/analytics'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { filmCompleteCheckoutHref, filmCompleteCopy, filmCompleteStarterNumbers } from '@/lib/growth/filmCompleteCopy'
 import { MONEY_BACK_GUARANTEE, TIER_CREDITS } from '@/lib/checkoutPricing' // KINEO-UM-QUADRO-3011 — os créditos do plano que o botão compra · KINEO-FUNIL2-0112 — a garantia única
-import { mrrFilmCapacity } from '@/lib/growth/mrrRevenueFollowthrough' // KINEO-FUNIL2-0112 — quantos filmes o Starter paga por mês
+import { filmReadyStarterFilmsLine } from '@/lib/growth/funil2Pricing0112' // KINEO-FUNIL2-0112 — quantos filmes o Starter paga por mês
 import { buyCreatorPrice } from '@/lib/growth/buyCreatorOffer'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { FILM_READY_CREATOR_PRIMARY_2511, FILM_READY_CREATOR_VERSION, filmReadyOfferMetadata } from '@/lib/growth/filmComplete' // KINEO-VERSAO-COMPLETA-STARTER-1111
@@ -16,19 +16,6 @@ import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 
 const creatorPrimary = FILM_READY_CREATOR_PRIMARY_2511 === 'on'
 
-// KINEO-FUNIL2-0112 (3) — a linha DENTRO do botão do Starter: quantos filmes iguais ao grátis (Seedance, mesma duração) os créditos do
-// Starter pagam por mês — mrrFilmCapacity, nada digitado. Só en/pt/es (as outras 13 línguas seguem com a linha de créditos de sempre,
-// que já diz quanto do mês o filme usa). Sem duração do filme grátis, sem número.
-export function filmReadyStarterFilmsLine(language: unknown, freeFilmSeconds: number | null | undefined): string | null {
-  if (typeof freeFilmSeconds !== 'number' || !Number.isFinite(freeFilmSeconds) || freeFilmSeconds <= 0) return null
-  const n = mrrFilmCapacity('starter', 'cinematic_ai', freeFilmSeconds)?.films ?? 0
-  if (!(n >= 1)) return null
-  const lang = String(language ?? 'en').slice(0, 2)
-  if (lang === 'pt') return `Starter: ${n} ${n === 1 ? 'filme' : 'filmes'} como o seu grátis, todo mês`
-  if (lang === 'es') return `Starter: ${n} ${n === 1 ? 'película' : 'películas'} como la gratis, cada mes`
-  if (lang === 'en') return `Starter: ${n} ${n === 1 ? 'film' : 'films'} like your free one, every month`
-  return null
-}
 
 /** Visible only after the free film was delivered. The checkout route saves the owner's film before opening Stripe. */
 /** KINEO-UM-QUADRO-3011 [CEO 30/11: "duas ofertas brigando"] — `umaOferta`: no cartão do filme pronto, UMA oferta só — o plano que o botão

@@ -6,6 +6,7 @@
 // Hoje o modal já está desligado por PROMO_CARDS_LIVE = false (lib/growth/promoCards.ts, desde 04/11): esta regra é a trava
 // para o dia em que ele voltar — ele nunca mais disputa a tela com outra oferta.
 // MÓDULO PURO: nada de React, rede ou relógio próprio (o relógio da Black Friday entra pelo chamador, de bf2026Open).
+import { mrrFilmCapacity } from '@/lib/growth/mrrRevenueFollowthrough'
 
 export interface PricingWelcomeModalInput {
   /** A leitura do link de parceiro já respondeu. */
@@ -27,4 +28,18 @@ export interface PricingWelcomeModalInput {
 export function pricingWelcomeModalAllowed(i: PricingWelcomeModalInput): boolean {
   if (!i.affiliateChecked) return false
   return !(i.affiliateOffer || i.welcome20OnCard || i.monthlyOfferLive || i.annualOfferLive || i.welcomeInBfLive || i.bfOpen)
+}
+
+// KINEO-FUNIL2-0112 (3) — a linha DENTRO do botão do Starter: quantos filmes iguais ao grátis (Seedance, mesma duração) os créditos do
+// Starter pagam por mês — mrrFilmCapacity, nada digitado. Só en/pt/es (as outras 13 línguas seguem com a linha de créditos de sempre,
+// que já diz quanto do mês o filme usa). Sem duração do filme grátis, sem número.
+export function filmReadyStarterFilmsLine(language: unknown, freeFilmSeconds: number | null | undefined): string | null {
+  if (typeof freeFilmSeconds !== 'number' || !Number.isFinite(freeFilmSeconds) || freeFilmSeconds <= 0) return null
+  const n = mrrFilmCapacity('starter', 'cinematic_ai', freeFilmSeconds)?.films ?? 0
+  if (!(n >= 1)) return null
+  const lang = String(language ?? 'en').slice(0, 2)
+  if (lang === 'pt') return `Starter: ${n} ${n === 1 ? 'filme' : 'filmes'} como o seu grátis, todo mês`
+  if (lang === 'es') return `Starter: ${n} ${n === 1 ? 'película' : 'películas'} como la gratis, cada mes`
+  if (lang === 'en') return `Starter: ${n} ${n === 1 ? 'film' : 'films'} like your free one, every month`
+  return null
 }
