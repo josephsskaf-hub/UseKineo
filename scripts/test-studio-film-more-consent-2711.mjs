@@ -24,6 +24,8 @@ for (const change of ['withdraw', 'withdraw-and-restore', 'remove', 'keep']) {
   tab.mount(React.createElement(Film, { entry, motor: 'seedance', caixaNova: true, campanha: 'film_more_test' }))
   await tab.settle()
   tab.type(p => p.id === 'cx-ideia', 'A gardener opens the greenhouse.', 'idea')
+  // reancorado KINEO-ATIVACAO-1O-FILME-0112: no 1º filme grátis os chips ficam atrás de "Advanced options"; abre-o antes, só se recolhido.
+  if (tab.all(p => p['data-cx-avancado'] !== undefined).length) tab.click(p => p['data-cx-avancado'] !== undefined, 'Advanced options')
   tab.click(more, 'More')
   tab.type(consent, true, 'consent')
   const target = { files: [new File(['fixture'], 'reference.jpg', { type: 'image/jpeg' })], value: '' }

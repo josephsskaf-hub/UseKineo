@@ -115,6 +115,16 @@ const submit = tab => {
   assert.equal(tab.log.pushes.length, before + 1, 'o clique navega uma vez')
   return new URL(tab.log.pushes[before], 'https://example.invalid')
 }
+// reancorado KINEO-ATIVACAO-1O-FILME-0112: tira só os nós que a caixa ganhou de propósito, cada um inteiro e sem aninhar a mesma tag;
+// nenhum deles pode levar estilo ou voz (senão o OFF esconderia um seletor ali dentro).
+const NO_NOVO = /<(p|div|button)\b[^>]*\bdata-cx-(?:ideias|avancado|linha-filme)=""[^>]*>[\s\S]*?<\/\1>/g
+function semNosNovos(html) {
+  return html.replace(NO_NOVO, (no, tag) => {
+    assert.equal(no.split('<' + tag).length, 2, 'nó novo sem a mesma tag aninhada: ' + no)
+    assert.doesNotMatch(no, /film-(style|voice)|Realistic|Cartoon|Anime|Narrator|Characters talk/, 'nó novo sem estilo nem voz: ' + no)
+    return ''
+  })
+}
 const styleEvents = tab => tab.log.events.filter(([name]) => name === 'studio_film_style_submitted').map(([, props]) => JSON.parse(JSON.stringify(props)))
 
 function manual(surface, overrides) {
@@ -150,7 +160,11 @@ for (const surface of ['simple', 'steps', 'box']) {
   const off = mount(surface, false, voiceRollback, ordinary)
   const existing = mount(surface, false, { ...BASE_UI, ...(surface === 'box' ? BASE_BOX : {}), ...voiceRollback }, ordinary)
   // Each harness shares the globals it installs. Compare markup before the click and keep the requests independent.
-  assert.equal(off.html(), existing.html(), 'OFF preserva o HTML da base')
+  // reancorado KINEO-ATIVACAO-1O-FILME-0112: a caixa ganhou de propósito 3 nós marcados (ideias, "Advanced options", linha do filme)
+  // que a base 61c5a5d não tem. A base continua a de antes; sai dos DOIS lados, com a mesma regra, só o nó marcado inteiro.
+  const baseHtml = existing.html()
+  assert.equal(semNosNovos(baseHtml), baseHtml, 'a base não tem nó novo: a regra não apaga nada dela')
+  assert.equal(semNosNovos(off.html()), semNosNovos(baseHtml), 'OFF preserva o HTML da base')
   assert.equal(submit(off).href, submit(existing).href, 'OFF preserva o pedido da base byte a byte')
   assert.deepEqual(styleEvents(off), [])
 }

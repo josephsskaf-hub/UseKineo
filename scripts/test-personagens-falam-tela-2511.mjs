@@ -95,6 +95,16 @@ function launch(file, props, overrides, selection) {
   assert.equal(tab.log.pushes.length, 1)
   return { html, url: tab.log.pushes[0] }
 }
+// reancorado KINEO-ATIVACAO-1O-FILME-0112: tira só os nós que a caixa ganhou de propósito, cada um inteiro e sem aninhar a mesma tag;
+// nenhum deles pode levar estilo ou voz (senão o OFF esconderia um seletor ali dentro).
+const NO_NOVO = /<(p|div|button)\b[^>]*\bdata-cx-(?:ideias|avancado|linha-filme)=""[^>]*>[\s\S]*?<\/\1>/g
+function semNosNovos(html) {
+  return html.replace(NO_NOVO, (no, tag) => {
+    assert.equal(no.split('<' + tag).length, 2, 'nó novo sem a mesma tag aninhada: ' + no)
+    assert.doesNotMatch(no, /film-(style|voice)|Realistic|Cartoon|Anime|Narrator|Characters talk/, 'nó novo sem estilo nem voz: ' + no)
+    return ''
+  })
+}
 function makeWorld(enabled) {
   return createOfflineLoader({ source: (file, str) => file === release ? gateSource(str, enabled) : str })
 }
@@ -141,7 +151,12 @@ for (const [file, props] of [
       stable[path] = fromBase(path, '61c5a5d7d708ddd0b56badb088f9c096e2387a87')
     }
   }
-  assert.deepEqual(launch(file, props, rollback, null), launch(file, props, { ...stable, ...rollback }, null), 'OFF preserva montagem e destino')
+  // reancorado KINEO-ATIVACAO-1O-FILME-0112: a caixa ganhou de propósito 3 nós marcados (ideias, "Advanced options", linha do filme)
+  // que a base 61c5a5d não tem. A base continua a de antes; sai dos DOIS lados, com a mesma regra, só o nó marcado inteiro.
+  const desligado = launch(file, props, rollback, null)
+  const base = launch(file, props, { ...stable, ...rollback }, null)
+  assert.equal(semNosNovos(base.html), base.html, 'a base não tem nó novo: a regra não apaga nada dela')
+  assert.deepEqual({ ...desligado, html: semNosNovos(desligado.html) }, { ...base, html: semNosNovos(base.html) }, 'OFF preserva montagem e destino')
   for (const selection of ['characters', 'narrator']) {
     const clicked = launch(file, props, active, selection)
     const path = new URL(clicked.url, 'https://example.invalid')
