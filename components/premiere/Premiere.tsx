@@ -197,7 +197,7 @@ export function PremiereStage(props: {
         </div>
         {pctPalco != null && (
           <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pctPalco} data-premiere-pct={pctPalco}>
-            <div className={s.barFill} style={{ width: `${pctPalco}%` }} />
+            <div className={s.barFill} style={{ width: `${Math.max(5, pctPalco)}%` }} />{/* KINEO-PRONTO-NO-AR-0112 [Gemini 01/12] — piso de 5% (só o desenho; aria-valuenow segue o número real) */}
           </div>
         )}
         {props.afterTitle}

@@ -80,7 +80,7 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 .fluxo-filme .ff-cena-texto{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:var(--rc-text)}
 .fluxo-filme .ff-cena-lapis{flex:none;font-size:13px;color:var(--rc-muted);opacity:.55}
 .fluxo-filme .ff-cena-linha:hover .ff-cena-lapis{opacity:1}
-@media (max-width:640px){.fluxo-filme .ff-cena-linha{min-height:38px;padding:7px 10px;gap:8px}.fluxo-filme .ff-cena-n{min-width:50px}}
+@media (max-width:640px){.fluxo-filme .ff-cena-linha{min-height:44px;padding:7px 10px;gap:8px}.fluxo-filme .ff-cena-n{min-width:50px}}
 .fluxo-filme .ff-link{display:inline-flex;align-items:center;min-height:32px;margin:6px 0!important;padding:4px 0!important;border:0!important;background:none!important;color:var(--rc-accent)!important;font-size:13px;font-weight:700;cursor:pointer}
 .fluxo-filme .ff-botoes{position:sticky;bottom:0;z-index:5;margin:0 -4px;padding:10px 4px 12px;background:var(--rc-card);border-top:1px solid var(--rc-line)}
 .fluxo-filme .ff-gratis-botoes{flex:0 0 100%;margin:0;padding:0;border:0;background:none;font-size:12px;color:var(--rc-muted)}
@@ -92,15 +92,15 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 /* [CEO 30/11, depois do Gemini] no computador o player fica em ~400 px de altura: player, downloads e a oferta inteira cabem sem rolar */
 @media (min-width:641px){.fluxo-filme[data-um-quadro] .done-result-preview .gv-done-frame{width:min(100%,225px)!important}}
 /* quem não paga: a oferta paga é o botão principal (cheio, largura total) e o "Download MP4" vem logo abaixo, em contorno; quem assina não muda */
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga]:has(.done-ready-offer){display:flex;flex-direction:column;align-items:stretch}
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga]:has(.done-ready-offer) > *{order:5}
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga]:has(.done-ready-offer) > h2{order:1}
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga]:has(.done-ready-offer) > p{order:2}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga][data-ff-oferta]{display:flex;flex-direction:column;align-items:stretch}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga][data-ff-oferta] > *{order:5}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga][data-ff-oferta] > h2{order:1}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga][data-ff-oferta] > p{order:2}
 .fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer{order:3;margin-top:10px}
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga]:has(.done-ready-offer) .done-download-primary{order:4;margin-top:8px!important;background:transparent!important;color:var(--rc-text)!important;border:1px solid var(--rc-line)!important}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga][data-ff-oferta] .done-download-primary{order:4;margin-top:8px!important;background:transparent!important;color:var(--rc-text)!important;border:1px solid var(--rc-line)!important}
 .fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer > *{flex-direction:column!important;align-items:stretch!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer a:not(:first-of-type){width:auto!important;min-height:0!important;margin-top:6px!important;padding:0!important;background:none!important;color:var(--rc-muted)!important;font-size:12px!important;font-weight:600!important;text-decoration:underline;text-align:center}
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer a:first-of-type{width:100%!important;min-height:48px!important;justify-content:center;background:var(--rc-primary)!important;color:var(--rc-on-primary,#fff)!important;border:0!important;border-radius:14px!important;font-size:15px!important;font-weight:800!important}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer a:not([data-cta-primario]){width:auto!important;min-height:0!important;margin-top:6px!important;padding:0!important;background:none!important;color:var(--rc-muted)!important;font-size:12px!important;font-weight:600!important;text-decoration:underline;text-align:center}
+.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer a[data-cta-primario]{width:100%!important;min-height:48px!important;justify-content:center;background:var(--rc-primary)!important;color:var(--rc-on-primary,#fff)!important;border:0!important;border-radius:14px!important;font-size:15px!important;font-weight:800!important}
 .fluxo-filme[data-um-quadro] .done-result-preview .gv-done-frame[data-kineo-frame-ratio="landscape"]{width:100%!important}
 .fluxo-filme[data-um-quadro] .done-result-heading{order:1;margin:0!important;text-align:center}
 .fluxo-filme[data-um-quadro] .done-result-heading .done-download-primary{width:100%;min-height:48px;font-size:15px}
@@ -120,7 +120,7 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 .fluxo-filme[data-um-quadro] .done-ready-offer > *{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0!important;padding:10px 14px!important;border-radius:14px!important}
 .fluxo-filme[data-um-quadro] .done-ready-offer p{margin:4px 0 0!important;font-size:12px!important;line-height:1.45!important}
 .fluxo-filme[data-um-quadro] .done-ready-offer h3, .fluxo-filme[data-um-quadro] .done-ready-offer .done-first-film-label{margin:0!important;font-size:14px!important}
-.fluxo-filme[data-um-quadro] .done-ready-offer a, .fluxo-filme[data-um-quadro] .done-ready-offer button{width:auto!important;max-width:100%;margin:0!important;min-height:38px!important;padding:0 14px!important;flex:0 1 auto;white-space:normal;overflow-wrap:anywhere}
+.fluxo-filme[data-um-quadro] .done-ready-offer a, .fluxo-filme[data-um-quadro] .done-ready-offer button{width:auto!important;max-width:100%;margin:0!important;min-height:44px!important;padding:0 14px!important;flex:0 1 auto;white-space:normal;overflow-wrap:anywhere}
 .fluxo-filme .ff-mais{width:100%;border-top:1px solid var(--rc-line);margin-top:6px}
 .fluxo-filme .ff-mais > summary{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;cursor:pointer;color:var(--rc-muted);font-size:14px;font-weight:700;list-style:none}
 .fluxo-filme .ff-mais > summary::-webkit-details-marker{display:none}

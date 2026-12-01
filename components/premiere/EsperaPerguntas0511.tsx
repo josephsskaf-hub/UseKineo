@@ -34,8 +34,8 @@ export default function EsperaPerguntas0511() {
     <section data-kineo="espera-perguntas" style={{ margin: 0, padding: 0, textAlign: 'left', flex: '1 1 320px', minWidth: 0 }}>
       <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: 'var(--muted, #5A5F67)' }}><UiLabel>{atual.q}</UiLabel></p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {atual.a.map((r) => <button key={r} type="button" onClick={() => responder(r)} style={{ padding: '4px 10px', minHeight: 30, border: '1px solid var(--border, #D2D2CD)', borderRadius: 999, background: 'transparent', color: 'var(--text, #0E1116)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}><UiLabel>{r}</UiLabel></button>)}
-        <button type="button" onClick={pular} style={{ padding: '4px 6px', minHeight: 30, border: 0, background: 'transparent', color: 'var(--muted, #5A5F67)', fontSize: 12, cursor: 'pointer', textDecoration: 'underline' }}><UiLabel>Not now</UiLabel></button>
+        {atual.a.map((r) => <button key={r} type="button" onClick={() => responder(r)} style={{ padding: '4px 10px', minHeight: 44, border: '1px solid var(--border, #D2D2CD)', borderRadius: 999, background: 'transparent', color: 'var(--text, #0E1116)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}><UiLabel>{r}</UiLabel></button>)}
+        <button type="button" onClick={pular} style={{ padding: '4px 6px', minHeight: 44, border: 0, background: 'transparent', color: 'var(--muted, #5A5F67)', fontSize: 12, cursor: 'pointer', textDecoration: 'underline' }}><UiLabel>Not now</UiLabel></button>
       </div>
     </section>
   )

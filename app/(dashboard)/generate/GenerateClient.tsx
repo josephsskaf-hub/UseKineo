@@ -2088,6 +2088,7 @@ export default function GenerateClient({
   const pedidoMudoVistoRef = useRef(false) // KINEO-PEDIDO-MUDO-3010 — o aviso do vídeo mudo conta uma vez por tela
   const [filmPlanEdit, setFilmPlanEdit] = useState<EdicaoDeCena[] | null>(null)
   const [cenaAberta, setCenaAberta] = useState<number | null>(null) // KINEO-UM-QUADRO-3011 — a cena que a pessoa tocou para editar (as outras ficam em 1 linha)
+  const [capasVersao, setCapasVersao] = useState(0) // KINEO-CAPA-DA-CENA-0112 [Gemini 01/12] — sobe a cada leitura de capas: o efeito da conferência roda de novo
   const [capasConferidas, setCapasConferidas] = useState<Record<string, boolean>>({}) // KINEO-CAPA-CONFERIDA-3011 — capa da cena → nítida (true) só depois do moderador
   const capasPedidasRef = useRef<Set<string>>(new Set())
   const [somLigadoEm, setSomLigadoEm] = useState<string | null>(null)
@@ -5333,7 +5334,7 @@ export default function GenerateClient({
           if (replacement.quality === 'cinematic_hollywood' && typeof replacement.engine_used === 'string') setActualEngineLabel(engineLabelFor(null, replacement.engine_used))
           sceneEnginesRef.current = []
           scenePromptsRef.current = Array.isArray(replacement.scene_prompts) ? replacement.scene_prompts.map(x => typeof x === 'string' ? x : '') : []
-          sceneAnchorsRef.current = capasDasCenas(replacement) // KINEO-CAPA-DA-CENA-0112 — scene_anchor_urls ou, no clássico, a imagem de cada cena em scene_fal_inputs
+          sceneAnchorsRef.current = capasDasCenas(replacement); setCapasVersao((v) => v + 1) // KINEO-CAPA-DA-CENA-0112 — scene_anchor_urls ou, no clássico, a imagem de cada cena em scene_fal_inputs
           sceneNarrationsRef.current = Array.isArray(replacement.scene_narrations) ? replacement.scene_narrations.map(x => typeof x === 'string' ? x : null) : []
           sceneSecondsRef.current = Array.isArray(replacement.scene_seconds) ? replacement.scene_seconds.map(x => typeof x === 'number' ? x : 6) : []
           sceneDialoguesRef.current = []
@@ -10660,7 +10661,7 @@ export default function GenerateClient({
         falModelsRef.current = Array.isArray(data.fal_models) ? data.fal_models.filter((m: unknown): m is string => typeof m === 'string') : []
         sceneEnginesRef.current = Array.isArray(data.scene_engines) ? data.scene_engines.filter((e: unknown): e is string => typeof e === 'string') : []
         scenePromptsRef.current = Array.isArray(data.scene_prompts) ? data.scene_prompts.map((x: unknown) => (typeof x === 'string' ? x : '')) : []
-        sceneAnchorsRef.current = capasDasCenas(data) // KINEO-CAPA-DA-CENA-0112 — scene_anchor_urls ou, no clássico (Seedance, H3, Kling 2.5), a imagem de cada cena em scene_fal_inputs
+        sceneAnchorsRef.current = capasDasCenas(data); setCapasVersao((v) => v + 1) // KINEO-CAPA-DA-CENA-0112 — scene_anchor_urls ou, no clássico (Seedance, H3, Kling 2.5), a imagem de cada cena em scene_fal_inputs
         hollyRetriedRef.current = (kling4PaidReplacement(data, cinematicGenerationId) ?? kling4TrialReplacement(data, cinematicGenerationId)) ? 2 : 0 // Async trial fallback is already finalized; never buy these scenes again.
         sceneNarrationsRef.current = Array.isArray(data.scene_narrations) ? data.scene_narrations.map((n: unknown) => (typeof n === 'string' ? n : null)) : []
         sceneSecondsRef.current = Array.isArray(data.scene_seconds) ? data.scene_seconds.map((s: unknown) => (typeof s === 'number' ? s : 10)) : []
@@ -14662,7 +14663,7 @@ export default function GenerateClient({
         setCapasConferidas((atual) => ({ ...atual, ...lidas }))
       })
       .catch(() => { novas.forEach((u) => capasPedidasRef.current.delete(u)) /* sem leitura = continua desfocada; pode pedir de novo */ })
-  }, [phase, falRequestIds])
+  }, [phase, falRequestIds, capasVersao])
 
   // Bare/attribution-only legacy entries must not paint the retired form
   // while the existing recovery check and client navigation settle.
@@ -18008,7 +18009,7 @@ export default function GenerateClient({
               className="gv-card done-result rounded-2xl px-5 sm:px-8 py-8 sm:py-10 mb-6 flex flex-col items-center"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
             >
-              <div className="done-result-heading" data-ff-quem={isPaidAccount ? 'paga' : 'nao-paga'}>
+              <div className="done-result-heading" data-ff-quem={isPaidAccount ? 'paga' : 'nao-paga'} data-ff-oferta={fullVersionOfferEligible || deliveryOfferSlot === 'next_film' || firstFilmContinuation ? '' : undefined}>
                 {/* Dia 7 (13/08) — cerimonia: check que se desenha + a moldura
                     abaixo entra em pop com um pulso de glow azul, 1x so. */}
                 <svg className="done-result-check" width="34" height="34" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ display: 'block', margin: '0 auto 10px' }}>
