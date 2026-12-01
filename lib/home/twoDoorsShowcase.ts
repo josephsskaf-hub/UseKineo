@@ -55,10 +55,9 @@ const pumpkin: ShowcaseExample = { id: 'pumpkin', kind: 'cartoon', title: 'The p
 /** Os exemplos das demonstrações de baixo (a ideia de Marte e o capítulo da raposa). */
 export const SHOWCASE_FEATURED = [mars, fox] as const
 
-// KINEO-HOME-GIRA-3011 — dono 30/11 ~17:00: "seria melhor se a gente girasse 4 vídeos, né? Nesses 2 cards". Fase 1 (30/11):
-// só exemplos da casa já usados no site, arquivo no nosso public/, ordem = movimento medido nos 3 primeiros segundos (a porta
-// de Marte marcava 2,6; estes vão de 6,9 a 22). Vídeo novo na vitrine pede o sim do dono: se ele recusar um, troca-se só a linha.
-export const SHOWCASE_ROTATION: Readonly<Record<ShowcaseKind, readonly ShowcaseExample[]>> = {
+// KINEO-HOME-GIRA-3011 — os 8 da fase 1 (30/11), ordem = movimento medido nos 3 primeiros segundos (a porta de Marte marcava
+// 2,6; estes vão de 6,9 a 22). AGUARDAM O SIM DO DONO (vídeo novo na vitrine): com o sim, SHOWCASE_ROTATION passa a ser esta.
+export const SHOWCASE_ROTATION_FASE1: Readonly<Record<ShowcaseKind, readonly ShowcaseExample[]>> = {
   film: [
     { ...houseFilm('cbd676d0-340a-4728-8a5f-439fd9dd64c5', 'mary'), focus: '50% 50%' },
     { ...houseFilm('6b9b363c-3185-4db7-a877-46b77e334f06', 'volcano'), focus: '50% 50%' },
@@ -92,6 +91,29 @@ export const SHOWCASE_CARTOONS: readonly ShowcaseExample[] = [
   { id: 'dragaozinho', kind: 'cartoon', title: 'The little dragon afraid of fire', example: 'dragaozinho', src: '/previews/galeria/dragaozinho.mp4', poster: '/posters/galeria/dragaozinho.webp' },
   fox,
 ]
+
+// KINEO-HOME-GIRA-3011 — dono 01/12 de manhã: "Eu pedi para ficar 4 vídeos trocando nesses 2 cards principais." Até o sim dele
+// aos 8 novos, cada cartão gira os 4 que JÁ estão na vitrine logo abaixo (Films e Cartoons, aprovados), sem vídeo novo.
+// Ordem: o que mais se mexe nos 3 primeiros segundos primeiro (Mary 22, vulcão 15,8, Tunguska 13,1, Marte 2,6; abóbora 17,4 abre os desenhos).
+const fromShelf = (shelf: readonly ShowcaseExample[], id: string, focus: string): ShowcaseExample => {
+  const item = shelf.find(x => x.id === id)
+  if (!item) throw new Error('Missing showcase shelf item: ' + id)
+  return { ...item, focus }
+}
+export const SHOWCASE_ROTATION: Readonly<Record<ShowcaseKind, readonly ShowcaseExample[]>> = {
+  film: [
+    fromShelf(SHOWCASE_FILMS, 'mary', '50% 50%'),
+    fromShelf(SHOWCASE_FILMS, 'volcano', '50% 50%'),
+    fromShelf(SHOWCASE_FILMS, 'tunguska', '50% 50%'),
+    fromShelf(SHOWCASE_FILMS, 'mars', '50% 58%'),
+  ],
+  cartoon: [
+    fromShelf(SHOWCASE_CARTOONS, 'pumpkin', '50% 60%'),
+    fromShelf(SHOWCASE_CARTOONS, 'dragaozinho', '50% 56%'),
+    fromShelf(SHOWCASE_CARTOONS, 'raposa-lanterna', '50% 36%'),
+    fromShelf(SHOWCASE_CARTOONS, 'wolf', '50% 50%'),
+  ],
+}
 
 export function showcaseEditorHref(kind: ShowcaseKind, signedIn: boolean, item?: ShowcaseExample) {
   if (kind === 'film') {

@@ -133,11 +133,18 @@ function verify(overrides = {}) {
   const loadWith = React => loader(stubs(React), overrides)
   const src = { comp: overrides[COMP] ?? read(COMP), data: overrides[DATA] ?? read(DATA), css: read(CSS) }
 
-  check('dados: 4 por cartão, na ordem da fase 1, arquivos no nosso public/', () => {
-    const { SHOWCASE_ROTATION, showcaseEditorHref } = fresh()(DATA)
-    assert.deepEqual(SHOWCASE_ROTATION.film.map(i => i.id), ['mary', 'volcano', 'lighthouse', 'robots'])
-    assert.deepEqual(SHOWCASE_ROTATION.cartoon.map(i => i.id), ['knight-kitten', 'pumpkin', 'baby-puppy', 'raposa-lanterna'])
-    for (const kind of ['film', 'cartoon']) for (const item of SHOWCASE_ROTATION[kind]) {
+  check('dados: 4 por cartão, só vídeos que já estão na vitrine aprovada, arquivos no nosso public/', () => {
+    const { SHOWCASE_ROTATION, SHOWCASE_ROTATION_FASE1, SHOWCASE_FILMS, SHOWCASE_CARTOONS, showcaseEditorHref } = fresh()(DATA)
+    assert.deepEqual(SHOWCASE_ROTATION.film.map(i => i.id), ['mary', 'volcano', 'tunguska', 'mars'])
+    assert.deepEqual(SHOWCASE_ROTATION.cartoon.map(i => i.id), ['pumpkin', 'dragaozinho', 'raposa-lanterna', 'wolf'])
+    // dono: vídeo novo na vitrine pede o sim dele; até lá o giro só usa o que já está nas prateleiras, com o mesmo arquivo e a mesma capa
+    for (const [kind, shelf] of [['film', SHOWCASE_FILMS], ['cartoon', SHOWCASE_CARTOONS]]) for (const item of SHOWCASE_ROTATION[kind]) {
+      const same = shelf.find(x => x.id === item.id)
+      assert.ok(same && same.src === item.src && same.poster === item.poster, 'vídeo fora da vitrine aprovada: ' + item.id)
+    }
+    assert.deepEqual(SHOWCASE_ROTATION_FASE1.film.map(i => i.id), ['mary', 'volcano', 'lighthouse', 'robots'])
+    assert.deepEqual(SHOWCASE_ROTATION_FASE1.cartoon.map(i => i.id), ['knight-kitten', 'pumpkin', 'baby-puppy', 'raposa-lanterna'])
+    for (const kind of ['film', 'cartoon']) for (const item of [...SHOWCASE_ROTATION[kind], ...SHOWCASE_ROTATION_FASE1[kind]]) {
       assert.equal(item.kind, kind)
       assert.ok(item.src.startsWith('/previews/') && fs.existsSync('public' + item.src), item.src)
       assert.ok(item.poster.startsWith('/posters/') || item.poster.startsWith('/previews/'), item.poster)
@@ -172,7 +179,7 @@ function verify(overrides = {}) {
       const html = renderToStaticMarkup(RealReact.createElement(Showcase, { signedIn }))
       assert.doesNotMatch(html, /<video|autoPlay/)
       assert.match(html, /data-showcase-door="film" data-door-current="mary"[^]*?data-showcase-editor="film"[^>]*>Use this idea<\/a>/)
-      assert.match(html, /data-showcase-door="cartoon" data-door-current="knight-kitten"[^]*?data-showcase-editor="cartoon"[^>]*>Make a cartoon<\/a>/)
+      assert.match(html, /data-showcase-door="cartoon" data-door-current="pumpkin"[^]*?data-showcase-editor="cartoon"[^>]*>Make a cartoon<\/a>/)
       assert.equal((html.match(/class="hfc-dot"/g) ?? []).length, 8)
       const free = html.match(/data-showcase-free-line/g) ?? []
       assert.equal(free.length, signedIn ? 0 : 1, 'linha do grátis com signedIn=' + signedIn)
@@ -286,7 +293,8 @@ const MUTANTS = {
   'linha para logado': troca(COMP, "kind === 'film' && !signedIn && SHOWCASE_FREE_FILM_LINE", "kind === 'film' && SHOWCASE_FREE_FILM_LINE"),
   'linha no desenho': troca(COMP, "kind === 'film' && !signedIn && SHOWCASE_FREE_FILM_LINE", "!signedIn && SHOWCASE_FREE_FILM_LINE"),
   'volta o Open editor': troca(COMP, "editorLink(kind, 'hfc-action hfc-open-shelf', CREATE_LABEL[kind], position)", "editorLink(kind, 'hfc-action hfc-open-shelf', 'Open editor', position)"),
-  'vídeo com marca na lista': troca(DATA, "{ ...houseFilm('cbd676d0-340a-4728-8a5f-439fd9dd64c5', 'mary'), focus: '50% 50%' }", "{ ...houseFilm('cbd676d0-340a-4728-8a5f-439fd9dd64c5', 'mary'), src: '/previews/curation-sep07/cbd676d0-340a-4728-8a5f-439fd9dd64c5-v.mp4', focus: '50% 50%' }"),
+  'vídeo com marca na lista': troca(DATA, "fromShelf(SHOWCASE_FILMS, 'mary', '50% 50%'),", "{ ...fromShelf(SHOWCASE_FILMS, 'mary', '50% 50%'), src: '/previews/curation-sep07/cbd676d0-340a-4728-8a5f-439fd9dd64c5-v.mp4' },"),
+  'vídeo novo sem o sim do dono': troca(DATA, "fromShelf(SHOWCASE_CARTOONS, 'wolf', '50% 50%'),", "SHOWCASE_ROTATION_FASE1.cartoon[0],"),
 }
 let killed = 0
 for (const [name, ov] of Object.entries(MUTANTS)) {
