@@ -55,17 +55,24 @@ const TRADUCAO: Record<string, string> = {
   'limón': 'lemon', 'limão': 'lemon', 'pastèque': 'watermelon', 'sandía': 'watermelon', melancia: 'watermelon', champignon: 'mushroom', 'œuf': 'egg', huevo: 'egg', ovo: 'egg',
 }
 const ANIMAIS_LISTA = ESPECIES_DA_FOLHA.animais
-const CRIATURAS_LISTA = ESPECIES_DA_FOLHA.criaturas
-const TIPO_RE = new RegExp(`${SEM_LETRA_ANTES}(${COISAS}|${ANIMAIS_LISTA}|${CRIATURAS_LISTA}|${Object.keys(TRADUCAO).map(escapaRe).join('|')})(?:s|es)?${SEM_LETRA_DEPOIS}`, 'iu')
-const PESSOA_RE = new RegExp(`${SEM_LETRA_ANTES}(?:${PESSOAS_DA_FOLHA}|person|people|lady|gentleman|guy|millionaire|billionaire|worker|employee|colleague|boss|ceo|buyer|seller|customer|owner|founder|entrepreneur|investor|trader|businessman|businesswoman|narrator)s?${SEM_LETRA_DEPOIS}`, 'iu')
+/** [revisor 01/12, bloqueio 2] criatura de corpo de GENTE (bruxa, mago, gigante, anjo, elfo, anão, vampiro, gênio, fada, sereia, lobisomem, troll, gnomo,
+ *  goblin, zumbi, demônio, fantasma) segue gente: só entram as de corpo não humano (dragão, robô, dinossauro, unicórnio, monstro, alien…). */
+const CORPO_DE_GENTE = new Set(['witch', 'wizard', 'giant', 'angel', 'elf', 'dwarf', 'vampire', 'genie', 'fairy', 'mermaid', 'werewolf', 'troll', 'gnome', 'goblin', 'zombie', 'demon', 'ghost'])
+const CRIATURAS_LISTA = ESPECIES_DA_FOLHA.criaturas.split('|').filter((c) => !CORPO_DE_GENTE.has(c)).join('|')
+const TRADUCAO_ALT = Object.keys(TRADUCAO).map(escapaRe).join('|')
+const TIPO_RE = new RegExp(`${SEM_LETRA_ANTES}(${COISAS}|${ANIMAIS_LISTA}|${CRIATURAS_LISTA}|${TRADUCAO_ALT})(?:s|es)?${SEM_LETRA_DEPOIS}`, 'iu')
+/** Gente: os papéis da folha + família, trabalho e indefinidos ("someone"). Usado para achar OUTRA pessoa na narração e gente no pedido. */
+const PESSOA_RE = new RegExp(`${SEM_LETRA_ANTES}(?:${PESSOAS_DA_FOLHA}|person|people|lady|gentleman|guy|millionaire|billionaire|worker|employee|colleague|boss|ceo|buyer|seller|customer|owner|founder|entrepreneur|investor|trader|businessman|businesswoman|narrator|wife|husband|dad|mom|mum|grandpa|grandma|uncle|aunt|cousin|partner|boyfriend|girlfriend|suspect|victim|someone|somebody|everyone|anyone|crowd|family|families|troops|passengers?|commuters?|tourists?|pedestrians?|residents?|inhabitants?|citizens?|audience|staff|soldiers?|shopkeeper|clerk|waiter|waitress|nurse)s?${SEM_LETRA_DEPOIS}`, 'iu')
 const tipoEmIngles = (w: string): string => { const b = w.toLowerCase().replace(/(?:es|s)$/u, ''); return TRADUCAO[w.toLowerCase()] ?? TRADUCAO[b] ?? (new RegExp(`^(?:${COISAS}|${ANIMAIS_LISTA}|${CRIATURAS_LISTA})$`, 'iu').test(w) ? w.toLowerCase() : b) }
 const tipoDoSer = (k: string): Ficha['tipo'] => (new RegExp(`^(?:${ANIMAIS_LISTA})$`, 'iu').test(k) ? 'animal' : 'criatura')
 const ehCoisa = (k: string) => new RegExp(`^(?:${COISAS})$`, 'iu').test(k)
 
 /** Traço físico que vale no descritor (cor, tamanho, material, acabamento). "angry", "suspicious" e "funny" não são aparência. */
 const TRACO_RE = /^(?:yellow|red|green|blue|pink|purple|orange|brown|black|white|grey|gray|golden|silver|tan|cream|ginger|spotted|striped|ripe|shiny|fluffy|furry|round|tall|short|tiny|small|little|big|large|giant|huge|chubby|plump|skinny|wooden|metal|glass|clay|plush|knitted|3d|old|young|baby|bearded)$/i
-/** O pedido fala em personagem-fruta/objeto ("anthropomorphic fruit characters", "talking teapot")? */
-const PERSONIFICADO_RE = /\b(?:anthropomorphic|personified|talking|living|walking)\s+(?:[a-z-]+\s+){0,2}?(?:fruits?|foods?|vegetables?|objects?|toys?|characters?|[a-z]+)\b|\b(?:fruit|food|vegetable|object|toy)\s+characters?\b/i
+/** [revisor 01/12, bloqueio 2] personificação EXPLÍCITA no pedido ("anthropomorphic fruit characters", "talking teapot", "fruit characters"). Sem curinga:
+ *  "living room", "walking tour" e filme desenhado sozinho não fazem de ninguém uma fruta. */
+const PERSONIFICADO_RE = /\b(?:anthropomorphic|personified|talking)\s+(?:[a-z-]+\s+){0,2}?(?:fruits?|foods?|vegetables?|objects?|toys?|animals?|characters?|creatures?)\b|\b(?:fruit|food|vegetable|object|toy|animal)\s+characters?\b/i
+const personificadoDoTipo = (texto: string, k: string) => PERSONIFICADO_RE.test(texto) || new RegExp(`\\b(?:anthropomorphic|personified|talking)\\s+(?:[\\p{L}-]+\\s+){0,2}?${escapaRe(k)}${SEM_LETRA_DEPOIS}`, 'iu').test(texto)
 const filmeDesenhado = (s: Estilo | null | undefined) => !!s && s.look !== 'photoreal' && s.look !== 'noir'
 const tracos3d = (s: Estilo | null | undefined) => !!s && (s.look === 'animated3d' || /\b3D\b/.test(String(s.lookPhrase ?? '')))
 
@@ -74,17 +81,21 @@ const nomeProprio = (f: Pick<Ficha, 'nome'>) => /^\p{Lu}/u.test(semArtigo(f.nome
 // ═══ 1. A espécie de quem não é gente ══════════════════════════════════════════════════════════════════════════════════
 export interface EspecieDoPersonagem { especie: string; tracos: string[]; roupa: string | null; fonte: 'nome' | 'ficha' | 'pedido' }
 const ADJS = "((?:[\\p{L}0-9'-]+[\\s,]+){0,3}?)"
-/** As frases do pedido em que o personagem é dito: "Kevin the banana", "Kevin, a yellow banana", "a yellow banana office worker named Kevin",
- *  "Kevin is a …", "His boss is an angry pineapple". Devolve a espécie (inglês), os traços físicos e a roupa (até 8 palavras). */
-function especieNoPedido(f: Ficha, texto: string): { especie: string; tracos: string[]; roupa: string | null } | null {
+/** [revisor 01/12, bloqueio 2] a espécie FECHA a frase: depois dela vem pontuação, fim, ou wearing/with/named/called/who/that/"in a". "Sam, a dog trainer",
+ *  "Lucas, the dog's owner", "Kevin is a banana farmer", "Maria is a wolf in sheep's clothing" e "Ana is a cat person" não fecham: são gente. */
+const FECHO = "(?=\\s*(?:[,.;:!?)\\n]|$)|\\s+(?:wearing|with|named|called|who|that|in\\s+(?:a|an|his|her|its))\\b)"
+/** As frases do pedido em que o personagem é dito: "Kevin, a yellow banana", "Juno, a golden dog with…", "His boss is an angry pineapple wearing…" e, só
+ *  com personificação explícita, "a yellow banana office worker named Kevin". A espécie da 1ª, os traços físicos de todas, a roupa (até 8 palavras). */
+function especieNoPedido(f: Ficha, texto: string, personificado: boolean): { especie: string; tracos: string[]; roupa: string | null } | null {
   const alvo = nomeProprio(f) ? escapaRe(semArtigo(f.nome)) : escapaRe(String(f.nucleo || semArtigo(f.nome)))
-  const T = `(${COISAS}|${ANIMAIS_LISTA}|${CRIATURAS_LISTA}|${Object.keys(TRADUCAO).map(escapaRe).join('|')})`
+  const T = `(${COISAS}|${ANIMAIS_LISTA}|${CRIATURAS_LISTA}|${TRADUCAO_ALT})`
   const padroes = [
-    new RegExp(`${SEM_LETRA_ANTES}${alvo}\\s*,?\\s+(?:the|a|an|la|le|el|o)\\s+${ADJS}${T}(?:s)?${SEM_LETRA_DEPOIS}(?!\\s+(?:seller|vendor|farmer|picker|grower|merchant|man|woman|boy|girl|lover|eater|shop|stand|farm|tree|field|plantation|company|juice|bread|cake|pie|split))`, 'iu'),
-    new RegExp(`${SEM_LETRA_ANTES}(?:a|an|the)\\s+${ADJS}${T}(?:\\s+[\\p{L}-]+){0,3}?\\s+(?:named|called)\\s+${alvo}${SEM_LETRA_DEPOIS}`, 'iu'),
-    new RegExp(`${SEM_LETRA_ANTES}${alvo}\\s+(?:is|was|as)\\s+(?:a|an|the)\\s+${ADJS}${T}${SEM_LETRA_DEPOIS}`, 'iu'),
+    new RegExp(`${SEM_LETRA_ANTES}${alvo}\\s*,?\\s+(?:the|a|an|la|le|el|o)\\s+${ADJS}${T}(?:s)?${FECHO}`, 'iu'),
+    new RegExp(`${SEM_LETRA_ANTES}(?:a|an|the)\\s+${ADJS}${T}\\s+(?:named|called)\\s+${alvo}${SEM_LETRA_DEPOIS}`, 'iu'),
+    new RegExp(`${SEM_LETRA_ANTES}${alvo}\\s+(?:is|was|as)\\s+(?:a|an|the)\\s+${ADJS}${T}${FECHO}`, 'iu'),
+    ...(personificado ? [new RegExp(`${SEM_LETRA_ANTES}(?:a|an|the)\\s+${ADJS}${T}(?:\\s+[\\p{L}-]+){1,3}?\\s+(?:named|called)\\s+${alvo}${SEM_LETRA_DEPOIS}`, 'iu')] : []),
   ]
-  // todas as frases que dizem o personagem ("Kevin la banane" no roteiro E "A yellow banana … named Kevin" no pedido): a espécie da 1ª, os traços de todas
+  // todas as frases que dizem o personagem: a espécie da 1ª, os traços de todas
   let especie: string | null = null
   const tracos: string[] = []
   for (const re of padroes) {
@@ -108,32 +119,36 @@ function roupaNoPedido(f: Ficha, especie: string | null, texto: string): string 
 }
 
 /**
- * A espécie do personagem que NÃO é gente, ou null. Fontes, em ordem: o nome ("the pineapple boss"), a ficha do autor ("Kevin, la banane"),
- * o pedido ("A yellow banana office worker named Kevin"). Fruta/comida/objeto só com o pedido de personagem-coisa ou num filme desenhado
- * ("the banana seller" num filme real é gente). Bicho/criatura do pedido vale sempre; no NOME, bicho antes de um papel de gente ("the fox
- * hunter") é gente.
+ * A espécie do personagem que NÃO é gente, ou null. [revisor 01/12, bloqueio 2] Fontes, em ordem:
+ *   a) o NOME de papel (nunca nome próprio: "Bear Grylls", "Peach", "Dino" e "Angel" ficam gente): a espécie como núcleo ("the banana", "the old dog");
+ *      fruta/objeto ANTES de um papel ("the pineapple boss") só com personificação explícita no pedido; bicho antes de papel ("the dog walker") nunca;
+ *   b) a cabeça da ficha logo depois do nome, terminando na espécie ("Kevin, la banane"; "Tom, the robot engineer" não);
+ *   c) o pedido, com a espécie fechando a frase (especieNoPedido).
+ * Fruta/comida/objeto vindo do pedido ou do nome só com personificação explícita; da ficha (o texto que já vai ao motor) vale.
  */
-export function especieDoPersonagem(f: Ficha, textoDoPedido: string, style?: Estilo | null): EspecieDoPersonagem | null {
+export function especieDoPersonagem(f: Ficha, textoDoPedido: string, _style?: Estilo | null): EspecieDoPersonagem | null {
   const texto = limpa(textoDoPedido)
-  const coisaPode = PERSONIFICADO_RE.test(texto) || filmeDesenhado(style)
-  const aceita = (k: string, fonte: 'nome' | 'ficha' | 'pedido') => (ehCoisa(k) ? coisaPode : fonte !== 'nome' || !PESSOA_RE.test(semArtigo(f.nome)))
-  // a) o nome: "the pineapple boss" (a coisa antes do papel), "the banana"
-  const nomeM = TIPO_RE.exec(semArtigo(f.nome))
-  const doPedido = especieNoPedido(f, texto)
-  if (nomeM) {
-    const k = tipoEmIngles(nomeM[1])
-    if (aceita(k, 'nome')) return { especie: k, tracos: doPedido?.especie === k ? doPedido.tracos : [], roupa: doPedido?.especie === k ? doPedido.roupa : roupaNoPedido(f, k, texto), fonte: 'nome' }
+  const doPedidoDe = (k: string | null) => { const d = especieNoPedido(f, texto, k ? personificadoDoTipo(texto, k) : PERSONIFICADO_RE.test(texto)); return d && (!k || d.especie === k) ? d : null }
+  const com = (k: string, fonte: EspecieDoPersonagem['fonte']): EspecieDoPersonagem => { const d = doPedidoDe(k); return { especie: k, tracos: d?.tracos ?? [], roupa: d?.roupa ?? roupaNoPedido(f, k, texto), fonte } }
+  // a) o nome de papel
+  if (!nomeProprio(f)) {
+    const palavras = semArtigo(f.nome).split(/\s+/)
+    const ultima = palavras[palavras.length - 1] ?? ''
+    const nucleoM = new RegExp(`^${TIPO_RE.source}$`, 'iu').exec(ultima)
+    if (nucleoM) { const k = tipoEmIngles(nucleoM[1]); if (!ehCoisa(k) || personificadoDoTipo(texto, k)) return com(k, 'nome') }
+    else {
+      const modM = TIPO_RE.exec(palavras.slice(0, -1).join(' '))
+      if (modM) { const k = tipoEmIngles(modM[1]); if (ehCoisa(k) && personificadoDoTipo(texto, k)) return com(k, 'nome') }
+    }
   }
-  // b) a ficha do autor, logo depois do nome (até 6 palavras, antes de with/wearing/holding): "Kevin, la banane, exactly as…"
+  // b) a cabeça da ficha, terminando na espécie
   const primeiro = String(f.canonica ?? '').split(';')[0].replace(new RegExp(`^\\s*${escapaRe(limpa(f.nome))}\\s*,?\\s*`, 'iu'), '')
-  const cabeca = primeiro.split(/,|\b(?:with|wearing|holding|exactly)\b/iu)[0].split(/\s+/).slice(0, 6).join(' ')
-  const fichaM = TIPO_RE.exec(cabeca)
-  if (fichaM) {
-    const k = tipoEmIngles(fichaM[1])
-    if (aceita(k, 'ficha')) return { especie: k, tracos: doPedido?.especie === k ? doPedido.tracos : [], roupa: doPedido?.especie === k ? doPedido.roupa : roupaNoPedido(f, k, texto), fonte: 'ficha' }
-  }
-  // c) o pedido do cliente
-  if (doPedido && aceita(doPedido.especie, 'pedido')) return { ...doPedido, fonte: 'pedido' }
+  const cabeca = limpa(primeiro.split(/,|\b(?:with|wearing|holding|exactly)\b/iu)[0]).split(/\s+/).slice(0, 6)
+  const fichaM = cabeca.length ? new RegExp(`^${TIPO_RE.source}$`, 'iu').exec(cabeca[cabeca.length - 1]) : null
+  if (fichaM) return com(tipoEmIngles(fichaM[1]), 'ficha')
+  // c) o pedido
+  const d = doPedidoDe(null)
+  if (d && (!ehCoisa(d.especie) || personificadoDoTipo(texto, d.especie))) return { ...d, fonte: 'pedido' }
   return null
 }
 
@@ -196,34 +211,55 @@ export function fichaComEspecie(f: Ficha, textoDoPedido: string, style?: Estilo 
 }
 
 // ═══ 3. Uma ficha por personagem ═══════════════════════════════════════════════════════════════════════════════════════
-/** Narração com mais de uma pessoa: plural de gente, número, "both/together", ou ele E ela. Na dúvida (texto vazio), singular. */
-const PLURAL_DE_GENTE_RE = /(?<![\p{L}])(?:they|them|their|theirs|themselves|both|together|each other|one another|two|three|couple|pair|duo|twins|brothers|sisters|friends|family|parents|team|crew|ellos|ellas|ambos|juntos|juntas|eles|elas|ils|elles|ensemble|deux|dos|dois)(?![\p{L}])/iu
+/** Narração com mais de uma pessoa: plural de gente, número, "both/together", ou ele E ela. */
+const PLURAL_DE_GENTE_RE = /(?<![\p{L}])(?:they|them|their|theirs|themselves|both|together|each other|one another|two|three|couple|pair|duo|twins|brothers|sisters|friends|family|parents|team|crew|we|us|our)(?![\p{L}])/iu
 const ELE_RE = /(?<![\p{L}])(?:he|him|his|himself)(?![\p{L}])/iu
 const ELA_RE = /(?<![\p{L}])(?:she|her|hers|herself)(?![\p{L}])/iu
+/** [revisor 01/12, bloqueio 1] só o papel GENÉRICO que o escritor de cenas inventa é apelido; profissão, parentesco e papel com função ("the suspect",
+ *  "the shopkeeper", "the father") são outra pessoa. */
+const NUCLEO_GENERICO_RE = /^(?:man|woman|boy|girl|person|guy|lady|gentleman|kid|child|teen|teenager|youth|figure)$/i
+/** [revisor 01/12, bloqueio 1] as guardas leem inglês: a fusão só roda com a narração em inglês (PT, ES e FR ficam com as fichas de hoje). */
+const PALAVRA_EN_RE = /(?<![\p{L}])(?:the|and|he|she|his|her|is|was|of|to|in|with|at|by|it|this|that|today|just)(?![\p{L}])/giu
+const PALAVRA_OUTRA_RE = /(?<![\p{L}])(?:de|que|el|los|las|um|uma|não|nao|y|es|une|les|est|et|il|elle|ele|ela|una|del|com|por|para|en|se|su|seu|sua|le|dans|pour|mais|pero|muy|muito)(?![\p{L}])/giu
+export function narracaoEmIngles(narr: string): boolean {
+  const en = (String(narr ?? '').match(PALAVRA_EN_RE) ?? []).length, outra = (String(narr ?? '').match(PALAVRA_OUTRA_RE) ?? []).length
+  return en >= 3 && outra * 3 <= en
+}
 const PALAVRAS_SO_DE_IDADE = /^(?:young|old|little|elderly|teenage|middle-aged|adult|small|tall|lonely|lone|mysterious|shadowy|another|same)$/i
 const citaNaNarracao = (f: Ficha, narr: string): boolean => {
   const ws = [...semArtigo(f.nome).split(/\s+/), String(f.nucleo ?? '')].map((w) => w.toLowerCase()).filter((w) => w.length >= 2 && !PALAVRAS_SO_DE_IDADE.test(w))
   return ws.some((w) => palavra(w).test(narr))
 }
+/** O visual cita o personagem pelo papel/nome (com até 2 adjetivos depois do artigo). */
+const citaNoVisual = (f: Ficha, visual: string): boolean => {
+  const n = semArtigo(f.nome)
+  if (!n) return false
+  return new RegExp(`${SEM_LETRA_ANTES}(?:(?:a|an|the|this|that)\\s+${ADJ_DO_APELIDO})?${escapaRe(n)}${SEM_LETRA_DEPOIS}`, 'iu').test(visual) || (!!f.nucleo && f.nucleo.toLowerCase() !== n.toLowerCase() && !NUCLEO_GENERICO_RE.test(f.nucleo) && palavra(f.nucleo).test(visual))
+}
 export interface Apelido { de: string; para: string; /** a canônica da ficha fundida: a cláusula dela sai dos planos já escritos */ canonica?: string }
 /**
- * A narração tem UMA pessoa e o elenco tem duas fichas humanas: a ficha sem nome próprio que a narração NÃO cita (só os visuais a
- * escreveram: "the young man" ao lado de "the millionaire") é o protagonista. Sai do elenco e vira apelido. Nunca funde: nome próprio,
- * quem a narração cita, gênero diferente, narração com plural de gente ou com ele E ela, ou outra pessoa citada na narração.
+ * A narração tem UMA pessoa e o elenco tem uma 2ª ficha humana que é só o papel genérico que o escritor de cenas pôs nos visuais ("the young man" ao lado
+ * de "the millionaire"): ela é o protagonista, sai do elenco e vira apelido. [revisor 01/12, bloqueio 1] Só funde quando TUDO vale: narração em inglês;
+ * ficha 'deterministica' com núcleo genérico (man/woman/boy/girl/person…), sem nome próprio e que a narração não cita; nenhum visual mostra os dois juntos;
+ * a narração sem plural de gente, sem ele E ela, sem outra pessoa (pai, esposa, "someone"…); e o gênero do apelido bate com o pronome da narração.
  */
-export function fundirSinonimos(elenco: ReadonlyArray<Ficha>, narracao: string | null | undefined): { elenco: Ficha[]; apelidos: Apelido[] } {
+export function fundirSinonimos(elenco: ReadonlyArray<Ficha>, narracao: string | null | undefined, visuais: ReadonlyArray<string> = []): { elenco: Ficha[]; apelidos: Apelido[] } {
   const lista = elenco.map((f) => ({ ...f }))
   const narr = limpa(narracao)
   const prot = lista.find((f) => f.protagonista) ?? lista[0]
-  if (!narr || !prot || prot.tipo !== 'humano' || lista.length < 2) return { elenco: lista, apelidos: [] }
-  if (PLURAL_DE_GENTE_RE.test(narr) || (ELE_RE.test(narr) && ELA_RE.test(narr))) return { elenco: lista, apelidos: [] }
+  const nada = { elenco: lista, apelidos: [] as Apelido[] }
+  if (!narr || !prot || prot.tipo !== 'humano' || lista.length < 2 || !narracaoEmIngles(narr)) return nada
+  const ele = ELE_RE.test(narr), ela = ELA_RE.test(narr)
+  if (PLURAL_DE_GENTE_RE.test(narr) || (ele && ela)) return nada
   const doProt = new Set([...semArtigo(prot.nome).toLowerCase().split(/\s+/), String(prot.nucleo ?? '').toLowerCase()])
   const outrasPessoas = [...narr.matchAll(new RegExp(PESSOA_RE.source, 'giu'))].map((m) => m[0].toLowerCase().replace(/s$/u, '')).filter((w) => !doProt.has(w) && !doProt.has(`${w}s`))
-  if (outrasPessoas.length > 0) return { elenco: lista, apelidos: [] }
+  if (outrasPessoas.length > 0) return nada
   const apelidos: Apelido[] = []
   const fica = lista.filter((f) => {
-    if (f === prot || f.tipo !== 'humano' || nomeProprio(f) || citaNaNarracao(f, narr)) return true
+    if (f === prot || f.tipo !== 'humano' || nomeProprio(f) || (f.origem as string) !== 'deterministica' || !NUCLEO_GENERICO_RE.test(String(f.nucleo ?? ''))) return true
+    if (citaNaNarracao(f, narr) || visuais.some((v) => citaNoVisual(f, String(v ?? '')) && citaNoVisual(prot, String(v ?? '')))) return true
     if (prot.genero && f.genero && prot.genero !== f.genero) return true
+    if ((f.genero === 'man' && !(ele && !ela)) || (f.genero === 'woman' && !(ela && !ele))) return true
     apelidos.push({ de: limpa(f.nome), para: limpa(prot.nome), canonica: String(f.canonica ?? '') })
     return false
   })
@@ -240,9 +276,10 @@ export interface ElencoCanonico {
   trocas: Array<[string, string]>
   relato: { versao: typeof ELENCO_CANONICO_0112_VERSAO; fundidos: number; especies: string[]; descritores: number }
 }
-/** A trava inteira sobre o elenco: funde sinônimos (com a narração), põe a espécie em quem não é gente e calcula o descritor de cada um. */
-export function travarElencoCanonico(elenco: ReadonlyArray<Ficha>, args: { textoDoPedido: string; narracao?: string | null; style?: Estilo | null }): ElencoCanonico {
-  const fundido = fundirSinonimos(elenco, args.narracao ?? null)
+/** A trava inteira sobre o elenco: funde sinônimos (com a narração e os visuais), põe a espécie em quem não é gente e calcula o descritor de quem NÃO é
+ *  gente ([revisor 01/12, item 5] em gente o descritor só repetia o substantivo: "The woman, a woman, walks"; a ficha de gente já vai em todo plano). */
+export function travarElencoCanonico(elenco: ReadonlyArray<Ficha>, args: { textoDoPedido: string; narracao?: string | null; visuais?: ReadonlyArray<string>; style?: Estilo | null }): ElencoCanonico {
+  const fundido = fundirSinonimos(elenco, args.narracao ?? null, args.visuais ?? [])
   const trocas: Array<[string, string]> = []
   const especies: string[] = []
   const novo = fundido.elenco.map((f) => {
@@ -251,81 +288,99 @@ export function travarElencoCanonico(elenco: ReadonlyArray<Ficha>, args: { texto
     return g
   })
   const descritores = novo.flatMap((f): DescritorDoElenco[] => {
-    const d = f.tipo === 'humano' ? descritorDaFicha(f, args.textoDoPedido, args.style) : descritorDaFicha(f, args.textoDoPedido, args.style) ?? String(f.canonica ?? '').split(';')[0].split(/, with\b/)[0]
+    if (f.tipo === 'humano') return []
+    const d = descritorDaFicha(f, args.textoDoPedido, args.style)
     return d && d.length > limpa(f.nome).length + 2 ? [{ nome: limpa(f.nome), nucleo: limpa(f.nucleo), descritor: d }] : []
   })
   return { elenco: novo, apelidos: fundido.apelidos, descritores, trocas, relato: { versao: ELENCO_CANONICO_0112_VERSAO, fundidos: fundido.apelidos.length, especies, descritores: descritores.length } }
 }
 
 // ═══ 5. Os planos ═════════════════════════════════════════════════════════════════════════════════════════════════════
+/** [revisor 01/12, bloqueio 3] o texto das FICHAS no plano é intocável (a ficha do protagonista, a ordem "The only person in this shot…", a de outro
+ *  personagem): trocarFichaNoPrompt e fichaSoOndeCita3011 casam por texto exato depois daqui. Apelido e descritor só mexem no resto (a ação). */
+function foraDasFichas(plano: string, fichas: ReadonlyArray<string>, fn: (t: string) => string): string {
+  const guardadas: string[] = []
+  let t = String(plano ?? '')
+  for (const c of [...new Set(fichas.map((x) => String(x ?? '')).filter((x) => x.length >= 8))].sort((a, b) => b.length - a.length)) {
+    if (!t.includes(c)) continue
+    t = t.split(c).join(`\u0000${guardadas.length}\u0000`)
+    guardadas.push(c)
+  }
+  const feito = fn(t)
+  return feito.replace(/\u0000(\d+)\u0000/g, (_m, i) => guardadas[Number(i)] ?? '')
+}
 /** Até 2 adjetivos entre o artigo e o papel ("A confident young man"); nunca palavra de ligação ("the city and young man" não casa). */
 const ADJ_DO_APELIDO = '(?:(?!(?:and|or|of|with|in|on|at|to|from|by|for|as|is|was|his|her|their|its)\\s)\\p{Ll}[\\p{Ll}-]*\\s+){0,2}?'
-/** "a young man adjusts…" → "the millionaire adjusts…" (o apelido fundido vira o protagonista no texto do plano). */
-export function trocarApelidosNoPlano(plano: string, apelidos: ReadonlyArray<Apelido>): string {
+/** "a young man adjusts…" → "the millionaire adjusts…" (o apelido fundido vira o protagonista no texto do plano); a cláusula da ficha fundida sai. */
+export function trocarApelidosNoPlano(plano: string, apelidos: ReadonlyArray<Apelido>, fichas: ReadonlyArray<string> = []): string {
   let out = String(plano ?? '')
   for (const a of apelidos) {
     const nucleo = semArtigo(a.de)
     if (!nucleo) continue
     if (a.canonica) out = out.split(` The same main character appears in this scene, consistent design: ${a.canonica}.`).join('').split(a.canonica).join(a.para) // CLAUSULA_FICHA da ficha fundida
-    // "a young man", "A confident young man", "the same young man" → o protagonista (até 2 adjetivos entre o artigo e o papel)
-    out = out.replace(new RegExp(`${SEM_LETRA_ANTES}(?:a|an|the|this|that)\\s+${ADJ_DO_APELIDO}${escapaRe(nucleo)}${SEM_LETRA_DEPOIS}`, 'gu'), () => a.para)
-    out = out.replace(new RegExp(`${SEM_LETRA_ANTES}(?:A|An|The|This|That)\\s+${ADJ_DO_APELIDO}${escapaRe(nucleo)}${SEM_LETRA_DEPOIS}`, 'gu'), () => a.para.replace(/^\p{Ll}/u, (c) => c.toUpperCase()))
+    out = foraDasFichas(out, fichas, (t) => t
+      .replace(new RegExp(`${SEM_LETRA_ANTES}(?:a|an|the|this|that)\\s+${ADJ_DO_APELIDO}${escapaRe(nucleo)}${SEM_LETRA_DEPOIS}`, 'gu'), () => a.para)
+      .replace(new RegExp(`${SEM_LETRA_ANTES}(?:A|An|The|This|That)\\s+${ADJ_DO_APELIDO}${escapaRe(nucleo)}${SEM_LETRA_DEPOIS}`, 'gu'), () => a.para.replace(/^\p{Ll}/u, (c) => c.toUpperCase())))
   }
   return out
 }
 
-/** A 1ª menção de cada personagem no plano ganha o descritor ("Kevin" → "Kevin, a yellow 3D banana …,"). Já ancorado (descritor no plano,
- *  aposto logo depois do nome ou a espécie colada) = igual. O plano que não cita o personagem não muda (a cláusula da ficha já vai nele). */
-export function descritorNoPlano(plano: string, descritores: ReadonlyArray<DescritorDoElenco>): string {
-  let out = String(plano ?? '')
-  for (const d of descritores) {
-    const resto = d.descritor.slice(d.nome.length) // ", a yellow 3D banana …"
-    if (!resto.startsWith(', ')) continue
-    const ehProprio = /^\p{Lu}/u.test(semArtigo(d.nome)) && !/^(?:the|a|an)\s/i.test(d.nome)
-    const alvo = ehProprio ? escapaRe(d.nome) : `(?:the|a|an)\\s+${escapaRe(semArtigo(d.nome))}`
-    const re = new RegExp(`${SEM_LETRA_ANTES}${alvo}${SEM_LETRA_DEPOIS}(?!['’]s)`, ehProprio ? 'gu' : 'giu')
-    // a 1ª menção NUA (a cláusula da ficha, que já começa pelo descritor, não conta: no F4 ela estava lá e a ação dizia só "Kevin")
-    const m = [...out.matchAll(re)].find((x) => !out.slice((x.index ?? 0) + x[0].length).startsWith(resto))
-    if (!m || m.index === undefined) continue
-    const fim = m.index + m[0].length
-    const depois = out.slice(fim, fim + 40)
-    const especie = /([\p{L}-]+)(?: wearing .*)?$/u.exec(resto)?.[1] ?? ''
-    if (/^\s*,\s*(?:a|an|the)\s/iu.test(depois)) continue // aposto do próprio plano ("Kevin, the office banana, …")
-    // "Kevin the banana" / "Kevin la banane": a espécie colada vira o descritor inteiro (os mesmos traços em todo plano)
-    const colada = especie ? new RegExp(`^\\s+(?:the|la|le|el|o|a)\\s+(?:[\\p{L}-]+\\s+){0,2}?(?:${escapaRe(especie)}|${Object.entries(TRADUCAO).filter(([, v]) => v === especie).map(([k]) => escapaRe(k)).join('|') || '(?!)'})(?![\\p{L}])`, 'iu').exec(depois) : null
-    if (colada) { const cauda = out.slice(fim + colada[0].length); out = `${out.slice(0, fim)}${resto}${/^\s*[,.;:)!?]/.test(cauda) || !cauda.trim() ? '' : ','}${cauda}`; continue }
-    const virgula = /^[\s]*[,.;:)]/.test(depois) ? '' : ','
-    out = `${out.slice(0, m.index + m[0].length)}${resto}${virgula}${out.slice(m.index + m[0].length)}`
-  }
-  return out
+/** A 1ª menção NUA de cada personagem no plano (fora das fichas) ganha o descritor ("Kevin" → "Kevin, a yellow 3D banana …,"). Aposto do próprio
+ *  plano = igual; a espécie colada ("Kevin the banana") vira o descritor inteiro. O plano que não cita o personagem não muda. */
+export function descritorNoPlano(plano: string, descritores: ReadonlyArray<DescritorDoElenco>, fichas: ReadonlyArray<string> = []): string {
+  return foraDasFichas(String(plano ?? ''), fichas, (texto) => {
+    let out = texto
+    for (const d of descritores) {
+      const resto = d.descritor.slice(d.nome.length) // ", a yellow 3D banana …"
+      if (!resto.startsWith(', ')) continue
+      const ehProprio = /^\p{Lu}/u.test(semArtigo(d.nome)) && !/^(?:the|a|an)\s/i.test(d.nome)
+      const alvo = ehProprio ? escapaRe(d.nome) : `(?:the|a|an)\\s+${escapaRe(semArtigo(d.nome))}`
+      const re = new RegExp(`${SEM_LETRA_ANTES}${alvo}${SEM_LETRA_DEPOIS}(?!['’]s)`, ehProprio ? 'gu' : 'giu')
+      const m = [...out.matchAll(re)].find((x) => !out.slice((x.index ?? 0) + x[0].length).startsWith(resto))
+      if (!m || m.index === undefined) continue
+      const fim = m.index + m[0].length
+      const depois = out.slice(fim, fim + 40)
+      const especie = /([\p{L}-]+)(?: wearing .*)?$/u.exec(resto)?.[1] ?? ''
+      if (/^\s*,\s*(?:a|an|the)\s/iu.test(depois)) continue // aposto do próprio plano ("Kevin, the office banana, …")
+      const colada = especie ? new RegExp(`^\\s+(?:the|la|le|el|o|a)\\s+(?:[\\p{L}-]+\\s+){0,2}?(?:${escapaRe(especie)}|${Object.entries(TRADUCAO).filter(([, v]) => v === especie).map(([k]) => escapaRe(k)).join('|') || '(?!)'})(?![\\p{L}])`, 'iu').exec(depois) : null
+      if (colada) { const cauda = out.slice(fim + colada[0].length); out = `${out.slice(0, fim)}${resto}${/^\s*[,.;:)!?]/.test(cauda) || !cauda.trim() ? '' : ','}${cauda}`; continue }
+      const virgula = /^\s*[,.;:)]/.test(depois) ? '' : ','
+      out = `${out.slice(0, fim)}${resto}${virgula}${out.slice(fim)}`
+    }
+    return out
+  })
 }
 
 // ═══ 6. Pedido sem gente ═════════════════════════════════════════════════════════════════════════════════════════════
-/** Maquete, diorama, objeto, ou "sem pessoas" dito pelo cliente. */
-const MAQUETE_RE = /\b(?:dioramas?|miniatures?|maquettes?|maquetas?|maquetes?|scale models?|architectural (?:models?|renders?|visuali[sz]ations?)|isometric|low[- ]poly|floor ?plans?|blueprints?|tilt[- ]shift|3d model of|product (?:shot|render|close-?up)s?)\b/i
+/** [revisor 01/12, bloqueio 4] maquete de verdade: diorama, maquete, modelo em escala ou de arquitetura, planta. "Tilt-shift", "isometric", "product
+ *  shot" e "miniature" sozinhos não dizem que não há gente ("tiny commuters rush", "on a wrist"). Ou o cliente diz "sem pessoas". */
+const MAQUETE_RE = /\b(?:dioramas?|maquettes?|maquetas?|maquetes?|scale models?|architectural (?:models?|renders?|visuali[sz]ations?)|floor ?plans?|blueprints?)\b/i
 const SEM_PESSOAS_DITO_RE = /\b(?:no (?:people|humans?|persons?|characters|human characters|faces)|without (?:any )?(?:people|humans?|characters)|sin (?:personas|gente|personajes)|sem (?:pessoas|gente|personagens)|sans (?:personnages?|personne))\b/i
 /** Frases que falam da VOZ, da música ou da legenda: o "adult male narrator" não é gente em cena. */
 const FRASE_DE_VOZ_RE = /\b(?:narrat(?:or|ion|e)|voice(?:-?over)?|voz|narrador|narradora|narração|narración|locutor|music|música|soundtrack|subtitles?|captions?|accent|sotaque|acento)\b/i
-/** Gente escrita no pedido (fora das frases de voz). */
-const GENTE_NO_PEDIDO_RE = new RegExp(`${PESSOA_RE.source}|(?<![\\p{L}])(?:he|she|his|her|him|they|them|hombre|mujer|niño|niña|homem|mulher|menino|menina|pessoa|persona|personne|homme|femme)(?![\\p{L}])`, 'iu')
+/** Gente escrita no pedido (fora das frases de voz): os papéis, "you/I/we", e gente em PT/ES/FR (inclusive plural e coletivo). */
+const GENTE_NO_PEDIDO_RE = new RegExp(`${PESSOA_RE.source}|(?<![\\p{L}])(?:he|she|his|her|him|they|them|you|your|i|me|my|we|us|our|você|vocês|tú|usted|ustedes|yo|eu|nós|nosotros|hombres?|mujer(?:es)?|niños?|niñas?|homens?|homem|mulher(?:es)?|meninos?|meninas?|crianças?|pessoas?|personas?|gente|família|familia|tropas|soldados|passageiros|pasajeros|turistas|personne|personnes|homme|hommes|femme|femmes|enfants?|foule|multidão|multitud)(?![\\p{L}])`, 'iu')
+/** Nome próprio de gente que age no pedido ("com Napoleão comandando"): maiúscula no meio da frase seguida de verbo em -ing/-ndo. */
+const NOME_QUE_AGE_RE = /(?<=[\p{Ll},]\s)\p{Lu}[\p{Ll}]+\s+(?:\p{Ll}+ing|\p{Ll}+ndo)\b/u
 /**
- * O filme não tem gente: o pedido é maquete/diorama/objeto (ou diz "sem pessoas"), o elenco está vazio e o pedido não escreve ninguém (as
- * frases de narrador, voz e música não contam). Na dúvida, false (o plano fica como está).
+ * O filme não tem gente: o pedido é diorama/maquete/modelo (ou diz "sem pessoas"), o elenco está vazio, não há Estrela (a foto do cliente é gente) e o
+ * pedido não escreve ninguém (frases de narrador, voz e música não contam). Na dúvida, false (o plano fica como está).
  */
-export function pedidoSemGente(textoDoPedido: string, elenco: ReadonlyArray<Pick<Ficha, 'tipo'>>): boolean {
-  if (elenco.length > 0) return false
+export function pedidoSemGente(textoDoPedido: string, elenco: ReadonlyArray<Pick<Ficha, 'tipo'>>, opts: { estrela?: boolean } = {}): boolean {
+  if (elenco.length > 0 || opts.estrela) return false
   const frases = String(textoDoPedido ?? '').split(/(?<=[.!?\n])\s+|\n+/u).map(limpa).filter(Boolean).filter((s) => !FRASE_DE_VOZ_RE.test(s))
   const texto = frases.join(' ')
   if (!MAQUETE_RE.test(texto) && !SEM_PESSOAS_DITO_RE.test(texto)) return false
   const semNegada = texto.replace(new RegExp(SEM_PESSOAS_DITO_RE.source, 'giu'), ' ')
-  // "slightly taller than its neighbors" (os prédios do F2): gente de coisa ("its …") não é gente
-  return ![...semNegada.matchAll(new RegExp(GENTE_NO_PEDIDO_RE.source, 'giu'))].some((m) => !/(?<![\p{L}])its\s+$/iu.test(semNegada.slice(Math.max(0, (m.index ?? 0) - 8), m.index ?? 0)))
+  if (NOME_QUE_AGE_RE.test(semNegada)) return false
+  // "slightly taller than its neighbors" (os prédios do F2): só "its neighbo(u)rs" é de coisa; "its passengers" é gente
+  return ![...semNegada.matchAll(new RegExp(GENTE_NO_PEDIDO_RE.source, 'giu'))].some((m) => !(/^neighbou?rs?$/iu.test(m[0]) && /(?<![\p{L}])its\s+$/iu.test(semNegada.slice(Math.max(0, (m.index ?? 0) - 8), m.index ?? 0))))
 }
 export const FRASE_SEM_GENTE_0112 = 'No human characters: only the places, buildings and objects of the scene.'
 /** A origem da gente que a rota põe em plano sem ficha ("The main person, if one is shown in this shot, is Spanish…"): sem gente, sai. */
 const ORIGEM_DA_PESSOA_RE = /The main person, if one is shown in this shot, is [^.]*\.\s*/g
 /** O plano sem gente: a frase positiva na frente, a marca da casa no fim, sem a frase de origem de pessoa. Idempotente. Com teto (Kling 4: 512),
- *  o corpo é cortado no fim, nunca a frase. */
+ *  o corpo é cortado no fim, nunca a frase nem a marca. */
 export function planoSemGente(plano: string, max?: number): string {
   let out = String(plano ?? '')
   if (out.includes(FRASE_SEM_GENTE_0112)) return out
@@ -335,17 +390,19 @@ export function planoSemGente(plano: string, max?: number): string {
   if (typeof max === 'number' && max > 0 && Array.from(out).length > max) {
     const cabe = max - MARCA_SEM_GENTE_1411.length - 1
     const corpo = Array.from(out.replace(` ${MARCA_SEM_GENTE_1411}`, '')).slice(0, cabe).join('').replace(/\s+\S*$/, '')
-    out = `${corpo} ${MARCA_SEM_GENTE_1411}`
+    out = Array.from(corpo).length >= FRASE_SEM_GENTE_0112.length ? `${corpo} ${MARCA_SEM_GENTE_1411}` : String(plano ?? '') // teto menor que a frase: o plano fica como estava
   }
   return out
 }
 
-/** A passada final num plano: apelidos → protagonista, descritor na 1ª menção, e (sem gente) a frase. Com teto, o descritor só entra se couber. */
-export function planoComElencoCanonico(plano: string, args: { apelidos?: ReadonlyArray<Apelido>; descritores?: ReadonlyArray<DescritorDoElenco>; semGente?: boolean; max?: number }): string {
+/** A passada final num plano: apelidos → protagonista, descritor na 1ª menção nua, e (sem gente) a frase. O texto das fichas não muda. [revisor 01/12,
+ *  item 6] Com teto, o RESULTADO inteiro cabe: sem o descritor se precisar; se nem assim couber, o plano de entrada (só a frase sem gente, que corta o corpo). */
+export function planoComElencoCanonico(plano: string, args: { apelidos?: ReadonlyArray<Apelido>; descritores?: ReadonlyArray<DescritorDoElenco>; semGente?: boolean; max?: number; fichas?: ReadonlyArray<string> }): string {
   const antes = String(plano ?? '')
-  let out = trocarApelidosNoPlano(antes, args.apelidos ?? [])
-  const comDescritor = descritorNoPlano(out, args.descritores ?? [])
-  if (typeof args.max !== 'number' || Array.from(comDescritor).length <= args.max) out = comDescritor
+  const cabe = (t: string) => typeof args.max !== 'number' || Array.from(t).length <= args.max
+  const comApelido = trocarApelidosNoPlano(antes, args.apelidos ?? [], args.fichas ?? [])
+  const comDescritor = descritorNoPlano(comApelido, args.descritores ?? [], args.fichas ?? [])
+  let out = cabe(comDescritor) ? comDescritor : cabe(comApelido) ? comApelido : antes
   if (args.semGente) out = planoSemGente(out, args.max)
-  return out
+  return cabe(out) ? out : antes
 }

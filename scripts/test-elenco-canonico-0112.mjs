@@ -33,6 +33,11 @@ const F5 = {
   ],
 }
 const CL = (c) => ` The same main character appears in this scene, consistent design: ${c}.`
+F5.visuais = [
+  'A luxurious private jet interior, plush leather seats and soft ambient lighting, as a young man admires his gleaming luxury watch.',
+  'A confident young man focused on trading stocks, surrounded by multiple stock market trading monitors.',
+  'A breathtaking view from a penthouse, the city skyline bathed in golden sunset light, as the young millionaire reflects on his journey.',
+]
 F5.planos = [
   'Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. A luxurious private jet interior, plush leather seats and soft ambient lighting, as a young man admires his gleaming luxury watch. 9:16 vertical framing, same photorealistic look in every scene.' + CL(F5.elenco[1].canonica) + CL(F5.elenco[0].canonica),
   'Film visual medium: photorealistic, ultra-detailed. Close-up on a telling detail of the action. A confident young man focused on trading stocks, surrounded by multiple stock market trading monitors displaying vibrant graphs and numbers. 9:16 vertical framing.' + CL(F5.elenco[1].canonica),
@@ -73,10 +78,11 @@ const MARCA = 'No people, no human figures and no faces anywhere in this shot.'
 function checagens(m, rota) {
   const r = []
   const checa = (n, f) => { let c = false; try { c = !!f() } catch (e) { c = false } r.push([n, c]) }
-  const aplica = (trava, planos, extra = {}) => planos.map((p) => { let o = p; for (const [de, para] of trava.trocas) o = o.split(de).join(para); return m.planoComElencoCanonico(o, { apelidos: trava.apelidos, descritores: trava.descritores, ...extra }) })
+  // emula a rota: gancho 2 (troca da ficha + apelido, fichas protegidas) e gancho 3 (descritor, fichas protegidas)
+  const aplica = (trava, planos, extra = {}) => planos.map((p) => { let o = p; for (const [de, para] of trava.trocas) o = o.split(de).join(para); const fichas = trava.elenco.map((f) => f.canonica); o = m.planoComElencoCanonico(o, { apelidos: trava.apelidos, fichas }); return m.planoComElencoCanonico(o, { apelidos: trava.apelidos, descritores: trava.descritores, fichas, ...extra }) })
 
   // F5 — uma ficha por personagem
-  const t5 = m.travarElencoCanonico(F5.elenco, { textoDoPedido: textoDo(F5), narracao: F5.narracao, style: F5.style })
+  const t5 = m.travarElencoCanonico(F5.elenco, { textoDoPedido: textoDo(F5), narracao: F5.narracao, visuais: F5.visuais, style: F5.style })
   const p5 = aplica(t5, F5.planos)
   checa('F5.1 o elenco ANTES tem 2 fichas humanas (o defeito)', () => F5.elenco.length === 2)
   checa('F5.2 DEPOIS: uma ficha só, o protagonista "the millionaire"', () => t5.elenco.length === 1 && t5.elenco[0].nome === 'the millionaire' && t5.elenco[0].protagonista === true)
@@ -118,7 +124,7 @@ function checagens(m, rota) {
   const menina = { nome: 'the girl', tipo: 'humano', genero: 'woman', nucleo: 'girl', origem: 'deterministica', canonica: 'the girl, a young girl with curly hair', protagonista: true }
   const avo = { nome: 'the elderly man', tipo: 'humano', genero: 'man', nucleo: 'man', origem: 'deterministica', canonica: 'the elderly man, an elderly man with a grey beard', protagonista: false }
   checa('N1 duas pessoas na narração ("She gives it to her grandfather") não fundem', () => m.fundirSinonimos([menina, avo], 'A girl finds a blue key. She gives it to her grandfather.').elenco.length === 2)
-  checa('N2 narração com "they" não funde', () => m.fundirSinonimos(F5.elenco, 'Meet the youngest millionaire. They bought a jet together.').elenco.length === 2)
+  checa('N2 narração com "they" não funde', () => m.fundirSinonimos(F5.elenco, 'Meet the youngest millionaire. He bought a jet in the spring. They flew it to the coast.').elenco.length === 2)
   checa('N3 nome próprio nunca é fundido ("Mara")', () => m.fundirSinonimos([F5.elenco[0], { ...F5.elenco[1], nome: 'Mara', nucleo: 'Mara', genero: null }], F5.narracao).elenco.length === 2)
   checa('N4 papel que a narração cita não é fundido', () => m.fundirSinonimos(F5.elenco, 'Meet the millionaire. A young man asked him for advice.').elenco.length === 2)
   checa('N5 ele E ela na narração = duas pessoas', () => m.fundirSinonimos(F5.elenco, 'He bought a watch. She sold it.').elenco.length === 2)
@@ -131,6 +137,39 @@ function checagens(m, rota) {
   checa('N12 "the city and young man" não come "city and" (palavra de ligação)', () => m.trocarApelidosNoPlano('Rain over the city and young man walks', [{ de: 'the young man', para: 'the millionaire' }]) === 'Rain over the city and young man walks')
   checa('N13 o plano que não cita o personagem não muda', () => m.descritorNoPlano('A wide shot of the office at night.', t4.descritores) === 'A wide shot of the office at night.')
   checa('N14 "Juno, a golden retriever" (bicho do pedido) é animal, com espécie', () => { const e = m.especieDoPersonagem({ nome: 'Juno', tipo: 'humano', nucleo: 'Juno', canonica: 'Juno, as written', origem: 'autor', genero: null, protagonista: true }, 'Juno, a golden dog with a red bandana, waits at the door', { look: 'photoreal' }); return e && e.especie === 'dog' })
+  // [revisor 01/12] os cenários que passavam no guardião antigo — agora como negativos
+  const humano = (nome, nucleo, canonica, extra = {}) => ({ nome, nucleo, tipo: 'humano', canonica, origem: 'deterministica', genero: null, protagonista: false, ...extra })
+  const menino = humano('the boy', 'boy', 'the boy, a young boy', { protagonista: true, genero: 'man' })
+  const homem = humano('the middle-aged man', 'man', 'the middle-aged man, a man in his forties', { genero: 'man' })
+  const funde = (el, narr, vis = []) => m.fundirSinonimos(el, narr, vis).elenco.length
+  checa('NR1 PT "O menino encontra uma chave… O pai sorri" não funde', () => funde([menino, { ...homem, genero: null }], 'O menino encontra uma chave no sótão. O pai sorri e conta a história.') === 2)
+  checa('NR2 ES "El niño encuentra una llave. Su padre sonríe." não funde', () => funde([menino, { ...homem, genero: null }], 'El niño encuentra una llave. Su padre sonríe.') === 2)
+  checa('NR3 "The boy… His dad smiles" não funde (outra pessoa na narração)', () => funde([menino, homem], 'The boy finds a key in the attic. His dad smiles at him.') === 2)
+  checa('NR4 "He married his wife" + "the young woman" não funde (esposa; e gênero do pronome)', () => funde([F5.elenco[0], humano('the young woman', 'woman', 'the young woman, a woman', { genero: 'woman' })], 'Meet the youngest millionaire. He married his wife at twenty.') === 2)
+  checa('NR5 "the detective" + "the suspect" (do autor) não funde', () => funde([{ ...humano('the detective', 'detective', 'the detective, a woman', { protagonista: true }), origem: 'autor' }, { ...humano('the suspect', 'suspect', 'the suspect, a man'), origem: 'autor' }], 'Someone is waiting in the corner. The case is cold.') === 2)
+  checa('NR6 figurante: o visual mostra o protagonista E o "young man" juntos → não funde', () => funde(F5.elenco, F5.narracao, ['The millionaire watches as a shopkeeper hands a gleaming watch to a young man.']) === 2)
+  checa('NR7 profissão nunca é apelido ("the shopkeeper" dos visuais)', () => funde([F5.elenco[0], humano('the shopkeeper', 'shopkeeper', 'the shopkeeper, an old man')], F5.narracao) === 2)
+  const real = { look: 'photoreal', lookPhrase: 'photorealistic' }, des = { look: 'animated3d', lookPhrase: LOOK3D }
+  const esp = (nome, nucleo, canonica, pedido, st = real) => m.especieDoPersonagem(humano(nome, nucleo, canonica, { protagonista: true }), pedido, st)
+  checa('NE1 "Bear Grylls" e "Tiger Woods" seguem gente', () => esp('Bear Grylls', 'Bear Grylls', 'Bear Grylls, a British adventurer', 'Bear Grylls climbs the cliff') === null && esp('Tiger Woods', 'Tiger Woods', 'Tiger Woods, a golfer', 'Tiger Woods swings') === null)
+  checa('NE2 "the dog walker" é gente', () => esp('the dog walker', 'walker', 'the dog walker, a young woman', 'the dog walker crosses the park') === null)
+  checa('NE3 "Sam was a dog trainer", "Sam, a dog trainer", "Lucas, the dog\'s owner", "A horse trainer named Jake" são gente', () => esp('Sam', 'Sam', 'Sam, as written', 'Sam was a dog trainer in Ohio.') === null && esp('Sam', 'Sam', 'Sam, as written', 'Sam, a dog trainer, wakes up.') === null && esp('Lucas', 'Lucas', 'Lucas, as written', "Lucas, the dog's owner, waits.") === null && esp('Jake', 'Jake', 'Jake, as written', 'A horse trainer named Jake rides at dawn.') === null)
+  checa('NE4 "Maria is a wolf in sheep\'s clothing" e "Ana is a cat person" são gente', () => esp('Maria', 'Maria', 'Maria, as written', "Maria is a wolf in sheep's clothing.") === null && esp('Ana', 'Ana', 'Ana, as written', 'Ana is a cat person.') === null)
+  checa('NE5 "the old witch", "the wizard", "the gentle giant", "Angel", "Dino" e "Tom, the robot engineer" seguem gente', () => [['the old witch', 'witch'], ['the wizard', 'wizard'], ['the gentle giant', 'giant']].every(([n, k]) => esp(n, k, n + ', an old woman', n + ' walks') === null) && esp('Angel', 'Angel', 'Angel, a nurse', 'Angel works nights') === null && esp('Dino', 'Dino', 'Dino, a boy', 'Dino runs home') === null && esp('Tom', 'Tom', 'Tom, the robot engineer, with grey hair', 'Tom builds machines') === null)
+  checa('NE6 em DESENHO sem personagem-fruta: "the banana seller", "the Apple CEO", "the pizza chef", "the egg farmer", "Peach", "Cherry" são gente', () => [['the banana seller', 'seller'], ['the Apple CEO', 'ceo'], ['the pizza chef', 'chef'], ['the egg farmer', 'farmer']].every(([n, k]) => esp(n, k, n + ', a man', 'A cartoon about ' + n, des) === null) && esp('Peach', 'Peach', 'Peach, a young princess', 'Peach smiles', des) === null && esp('Cherry', 'Cherry', 'Cherry, a girl', 'Cherry waves', des) === null)
+  checa('NE7 "Kevin is a banana farmer… in his living room" é gente', () => esp('Kevin', 'Kevin', 'Kevin, as written', 'Kevin is a banana farmer who sits in his living room.') === null)
+  const sem = (t, el = [], o = {}) => m.pedidoSemGente(t, el, o)
+  checa('NS1 "tilt-shift de mercado", "isometric … you wake up", "product shot on a wrist", "miniature: tiny commuters" NÃO são sem gente', () => !sem('Tilt-shift video of a busy market') && !sem('Isometric animation of your morning routine: you wake up and brew coffee') && !sem('Product shot of a luxury watch on a wrist') && !sem('Miniature world: tiny commuters rush to work'))
+  checa('NS2 "Diorama da Batalha de Waterloo, com Napoleão comandando as tropas" e "Maquete 3D… onde uma criança brinca" NÃO são sem gente', () => !sem('Diorama da Batalha de Waterloo, com Napoleão comandando as tropas') && !sem('Maquete 3D de um bairro onde uma criança brinca no parque'))
+  checa('NS3 "low-poly diorama of a family dinner" e "the Titanic and its passengers" NÃO são sem gente', () => !sem('Low-poly diorama of a family dinner') && !sem('A diorama of the Titanic and its passengers'))
+  checa('NS4 com a Estrela (foto do cliente) nunca é sem gente', () => !sem(textoDo(F2), [], { estrela: true }))
+  // [revisor 01/12, bloqueio 3] o texto das fichas no plano é intocável
+  const mil2 = { ...F5.elenco[0], canonica: 'the millionaire, a young man in a beige suit; ' + REAL_PHOTO }
+  const t52 = m.travarElencoCanonico([mil2, F5.elenco[1]], { textoDoPedido: textoDo(F5), narracao: F5.narracao, style: F5.style })
+  checa('NF1 a ficha do protagonista que diz "a young man" fica intacta no plano (só a ação troca)', () => { const q = aplica(t52, ['A young man boards the jet.' + CL(mil2.canonica)])[0]; return q.includes(CL(mil2.canonica)) && q.startsWith('The millionaire boards the jet.') })
+  checa('NF2 a menção de Kevin dentro da ficha de OUTRO personagem não ganha descritor', () => { const outra = "the strawberry colleague, Kevin's best friend at the office"; const q = m.planoComElencoCanonico('A wide shot of the office.' + CL(outra), { descritores: t4.descritores, fichas: [outra] }); return q === 'A wide shot of the office.' + CL(outra) })
+  checa('NF3 gente não ganha descritor ("The woman walks" fica igual)', () => m.travarElencoCanonico([humano('the woman', 'woman', 'the woman, a woman with red hair', { protagonista: true })], { textoDoPedido: 'a woman walks', narracao: 'A woman walks.', style: real }).descritores.length === 0)
+  checa('NF4 com teto, o resultado inteiro (inclusive o apelido) nunca passa de 512', () => { const longo = ('a young man waits. ').repeat(26).slice(0, 510); return Array.from(m.planoComElencoCanonico(longo, { apelidos: t5.apelidos, max: 512 })).length <= 512 })
   // Idempotência e interruptor
   checa('I1 a trava inteira é idempotente (2ª passada não muda elenco nem planos)', () => { const t = m.travarElencoCanonico(t4.elenco, { textoDoPedido: textoDo(F4), narracao: F4.narracao, style: F4.style }); return t.trocas.length === 0 && JSON.stringify(t.elenco) === JSON.stringify(t4.elenco) && aplica(t4, p4).every((p, i) => p === p4[i]) })
   checa('I2 interruptor: "off" desliga; o commit nasce "public" (decisão do dono)', () => m.elencoCanonicoLigado('off') === false && m.elencoCanonicoLigado('public') === true && m.ELENCO_CANONICO_0112 === 'public')
@@ -139,14 +178,14 @@ function checagens(m, rota) {
   // Fiação na rota (texto): os 4 ganchos, na ordem, com o elenco certo
   const at = (s) => rota.indexOf(s)
   const h1 = at('KINEO-ELENCO-CANONICO-0112 (1/4)'), snap = at('    qualitySnapshot = { version: FILM_QUALITY_VERSION')
-  const h2 = at('KINEO-ELENCO-CANONICO-0112 (2/4)'), ajuste = at('const elencoDoAjuste = canonico0112 ? canonico0112.elenco : elencoDoAjusteBase0112'), quem = at('const chamadaQuemAparece2511')
-  const epoca = at("} catch (e) { console.warn('[cinematic] KINEO-ELENCO-EPOCA falhou"), h3 = at('KINEO-ELENCO-CANONICO-0112 (3/4)'), romance = at('if (romanceAdulto.ativo) { // KINEO-ROMANCE-ADULTO-2026-10-13')
+  const h2 = at('KINEO-ELENCO-CANONICO-0112 (2/4)'), ajuste = at('const c0112 = travarElencoCanonico(elencoDoAjuste,'), quem = at('const chamadaQuemAparece2511')
+  const epoca = at('if (travaEstiloDaCena && travaEstiloDaCena.trocas.length > 0) { elencoDoAjuste.splice'), h3 = at('KINEO-ELENCO-CANONICO-0112 (3/4)'), romance = at('    // KINEO-DESENHO-LEO-0111 — desenho infantil: o ÚLTIMO toque antes do dry-run')
   const k4 = at('kling4Prompts[i] = promptDaCenaKling4(classicScenePrompts[i], styleAnchor, i, true)'), h4 = at('KINEO-ELENCO-CANONICO-0112 (4/4)'), timing = at('const kling4Timing: {')
   checa('R1 gancho 1 (espécie no elenco do pedido) antes do snapshot assinado, e refaz a ficha do protagonista', () => h1 > 0 && h1 < snap && /canonicoDoPedido0112[\s\S]{0,600}classicVisualPolicy\.character = fichaDoProtagonista\(personagemElenco\.elenco\)/.test(rota.slice(h1, snap)))
-  checa('R2 gancho 2: elencoDoAjuste sai da trava (com a narração das cenas) antes da leitura de quem aparece', () => h2 > 0 && ajuste > h2 && quem > ajuste && rota.slice(h2, ajuste).includes("narracao: scenes.map((s) => s.voiceover ?? '').join(' ')"))
-  checa('R3 gancho 2 troca a ficha antiga e o apelido nos prompts já escritos, nos visuais e no aiPrompt', () => /for \(let i = 0; i < classicScenePrompts\.length; i\+\+\) classicScenePrompts\[i\] = troca0112/.test(rota) && /visuaisDoPlano15\[i\] = troca0112\(v\)/.test(rota) && /sc\.aiPrompt = troca0112\(sc\.aiPrompt\)/.test(rota))
-  checa('R4 gancho 3 depois da época e antes da moderação do romance, com descritores e sem gente', () => h3 > epoca && epoca > 0 && romance > h3 && /planoComElencoCanonico\(antes0112, \{ apelidos: canonico0112\?\.apelidos \?\? \[\], descritores: canonico0112\?\.descritores \?\? \[\], semGente: semGente0112 \}\)/.test(rota))
-  checa('R5 gancho 4 depois do corte do Kling 4 e antes do timing, com o teto KLING4_PROMPT_MAX', () => h4 > k4 && k4 > 0 && timing > h4 && rota.slice(h4, timing).includes('max: KLING4_PROMPT_MAX'))
+  checa('R2 gancho 2: a trava lê a narração e os visuais e troca o elenco NO LUGAR (splice), antes da leitura de quem aparece', () => h2 > 0 && ajuste > h2 && quem > ajuste && rota.slice(ajuste, quem).includes("narracao: scenes.map((s) => s.voiceover ?? '').join(' '), visuais: visuaisDoPlano15") && rota.slice(ajuste, quem).includes('elencoDoAjuste.splice(0, elencoDoAjuste.length, ...c0112.elenco)'))
+  checa('R3 gancho 2 troca a ficha (trocarFichaNoPrompt + trocasDaFicha) e o apelido, com as fichas protegidas, nos prompts, nos visuais e no aiPrompt', () => rota.includes('planoComElencoCanonico(trocarFichaNoPrompt(t, pares0112), { apelidos: c0112.apelidos, fichas: fichas0112 })') && rota.includes('pares0112 = trocasDaFicha(c0112.trocas, styleAnchor)') && /classicScenePrompts\[i\] = prompts0112\[i\]/.test(rota) && /visuaisDoPlano15\[i\] = visuais0112\[i\]/.test(rota) && /sc\.aiPrompt = ai0112\[i\]/.test(rota))
+  checa('R4 gancho 3 depois da última troca de ficha (trava de estilo da cena) e antes do desenho infantil, com descritores, sem gente (sem Estrela) e fichas protegidas', () => h3 > epoca && epoca > 0 && romance > h3 && rota.slice(h3, romance).includes('planoComElencoCanonico(antes0112, { apelidos: canonico0112?.apelidos ?? [], descritores: canonico0112?.descritores ?? [], semGente: semGente0112, fichas: fichasDoPlano0112 })') && rota.slice(h3, romance).includes('{ estrela: estrelaAtiva || !!estrelaFicha }'))
+  checa('R5 gancho 4 depois do corte do Kling 4 e antes do timing, com o teto KLING4_PROMPT_MAX', () => h4 > k4 && k4 > 0 && timing > h4 && rota.slice(h4, timing).includes('max: KLING4_PROMPT_MAX, fichas: elencoDoAjuste.map((f) => f.canonica)'))
   checa('R6 o evento só leva contagens (nada de nome nem texto do cliente)', () => /name: EVENTO_ELENCO_CANONICO_0112[^\n]*metadata: \{ versao: ELENCO_CANONICO_0112_VERSAO, generation_id: generationId, engine: body\.engine, fundidos: [^\n]*cenas_mudadas: mudadas0112, dry_run: body\.dry_run === true \}/.test(rota))
   checa('R7 toda passada tem try/catch (erro = o de antes)', () => (rota.match(/KINEO-ELENCO-CANONICO-0112 \([1-4]\/4\) falhou|catch \{ classicScenePrompts\[i\] = antes0112 \}|catch \{ \/\* o plano fica como estava \*\/ \}/g) ?? []).length >= 4)
   return r
@@ -176,19 +215,29 @@ for (const [n, c] of base) { if (c) { ok++; console.log('  ok  ' + n) } else { f
 
 // ═══ MUTANTES — cada regra fica vermelha quando quebrada ═════════════════════════════════════════════════════════════════════
 const MUTANTES = [
-  ['M1 sem fusão de sinônimos', (s) => troca(s, '    apelidos.push({ de: limpa(f.nome), para: limpa(prot.nome), canonica: String(f.canonica ?? \'\') })\n    return false', '    return true'), null, /^F5\.[2-7]/],
-  ['M2 sem espécie (quem não é gente segue humano)', (s) => troca(s, 'export function especieDoPersonagem(f: Ficha, textoDoPedido: string, style?: Estilo | null): EspecieDoPersonagem | null {', 'export function especieDoPersonagem(f: Ficha, textoDoPedido: string, style?: Estilo | null): EspecieDoPersonagem | null {\n  return null'), null, /^F4\.(1|2|3|4) /],
-  ['M3 descritor não entra no plano', (s) => troca(s, '  let out = String(plano ?? \'\')\n  for (const d of descritores) {', '  let out = String(plano ?? \'\')\n  for (const d of descritores.slice(0, 0)) {'), null, /^F4\.(6|7|8) /],
-  ['M4 pedido sem gente nunca reconhecido', (s) => troca(s, '  if (elenco.length > 0) return false\n', '  if (elenco.length >= 0) return false\n'), null, /^F2\.(1|2|3|4) /],
-  ['M5 sem a guarda do plural ("they" funde)', (s) => troca(s, 'if (PLURAL_DE_GENTE_RE.test(narr) || (ELE_RE.test(narr) && ELA_RE.test(narr)))', 'if (ELE_RE.test(narr) && ELA_RE.test(narr))'), null, /^N2 /],
-  ['M6 "its neighbors" conta como gente', (s) => troca(s, '.some((m) => !/(?<![\\p{L}])its\\s+$/iu.test(', '.some((m) => !/(?!)/iu.test('), null, /^F2\.1 /],
-  ['M7 fruta vale mesmo em filme real sem personagem-fruta', (s) => troca(s, 'const coisaPode = PERSONIFICADO_RE.test(texto) || filmeDesenhado(style)', 'const coisaPode = true'), null, /^N6 /],
+  ['M1 sem fusão de sinônimos', (s) => troca(s, "    apelidos.push({ de: limpa(f.nome), para: limpa(prot.nome), canonica: String(f.canonica ?? '') })\n    return false", '    return true'), null, /^F5\.[2-7]/],
+  ['M2 sem espécie (quem não é gente segue humano)', (s) => troca(s, 'export function especieDoPersonagem(f: Ficha, textoDoPedido: string, _style?: Estilo | null): EspecieDoPersonagem | null {', 'export function especieDoPersonagem(f: Ficha, textoDoPedido: string, _style?: Estilo | null): EspecieDoPersonagem | null {\n  return null'), null, /^F4\.(1|2|3|4) /],
+  ['M3 descritor não entra no plano', (s) => troca(s, '    for (const d of descritores) {\n      const resto', '    for (const d of descritores.slice(0, 0)) {\n      const resto'), null, /^F4\.(6|7|8) /],
+  ['M4 pedido sem gente nunca reconhecido', (s) => troca(s, '  if (elenco.length > 0 || opts.estrela) return false', '  if (true) return false'), null, /^F2\.(1|2|3|4) /],
+  ['M5 sem a guarda do plural ("they" funde)', (s) => troca(s, 'if (PLURAL_DE_GENTE_RE.test(narr) || (ele && ela))', 'if (ele && ela)'), null, /^N2 /],
+  ['M5b fusão em qualquer língua', (s) => troca(s, "|| !narracaoEmIngles(narr)) return nada", ') return nada'), null, /^NR[12] /],
+  ['M5c fusão de qualquer papel (profissão, do autor)', (s) => troca(s, " || (f.origem as string) !== 'deterministica' || !NUCLEO_GENERICO_RE.test(String(f.nucleo ?? ''))) return true", ') return true'), null, /^NR[57] /],
+  ['M5d fusão mesmo com os dois no mesmo visual', (s) => troca(s, ' || visuais.some((v) => citaNoVisual(f, String(v ?? \'\')) && citaNoVisual(prot, String(v ?? \'\')))', ''), null, /^NR6 /],
+  ['M5e espécie que não fecha a frase ("a dog trainer")', (s) => troca(s, 'const FECHO = "', 'const FECHO = "" && "'), null, /^NE[34] /],
+  ['M5f nome próprio vira espécie ("Bear Grylls", "Dino")', (s) => troca(s, '  if (!nomeProprio(f)) {\n    const palavras', '  if (true) {\n    const palavras'), null, /^NE[15] /],
+  ['M5g criaturas de corpo de gente voltam', (s) => troca(s, "ESPECIES_DA_FOLHA.criaturas.split('|').filter((c) => !CORPO_DE_GENTE.has(c)).join('|')", 'ESPECIES_DA_FOLHA.criaturas'), null, /^NE5 /],
+  ['M5h ficha no plano deixa de ser protegida', (s) => troca(s, "    if (!t.includes(c)) continue\n", '    continue\n'), null, /^NF[12] /],
+  ['M5i sem gente aceita tilt-shift/miniature/product shot', (s) => troca(s, 'const MAQUETE_RE = /\\b(?:dioramas?|', 'const MAQUETE_RE = /\\b(?:tilt[- ]shift|miniatures?|isometric|product shot|dioramas?|'), null, /^NS1 /],
+  ['M5j sem gente com Estrela', (s) => troca(s, '  if (elenco.length > 0 || opts.estrela) return false', '  if (elenco.length > 0) return false'), null, /^NS4 /],
+  ['M6 "its neighbors" conta como gente', (s) => troca(s, ".some((m) => !(/^neighbou?rs?$/iu.test(m[0]) &&", '.some((m) => !(false &&'), null, /^F2\.1 /],
+  ['M6b "its passengers" deixa de ser gente', (s) => troca(s, ".some((m) => !(/^neighbou?rs?$/iu.test(m[0]) &&", '.some((m) => !(true &&'), null, /^NS3 /],
+  ['M7 fruta vale sem personificação explícita', (s) => troca(s, 'const personificadoDoTipo = (texto: string, k: string) => PERSONIFICADO_RE.test(texto) ||', 'const personificadoDoTipo = (texto: string, k: string) => true ||'), null, /^(N6|NE6|NE7) /],
   ['M8 apelido come palavra de ligação', (s) => troca(s, "'(?:(?!(?:and|or|of|with|in|on|at|to|from|by|for|as|is|was|his|her|their|its)\\\\s)\\\\p{Ll}[\\\\p{Ll}-]*\\\\s+){0,2}?'", "'(?:\\\\p{Ll}[\\\\p{Ll}-]*\\\\s+){0,2}?'"), null, /^N12 /],
   ['M9 cláusula da ficha fundida fica no plano', (s) => troca(s, '    if (a.canonica) out = out.split(', '    if (false && a.canonica) out = out.split('), null, /^F5\.4 /],
-  ['M10 o teto do Kling 4 é ignorado', (s) => troca(s, "  if (typeof args.max !== 'number' || Array.from(comDescritor).length <= args.max) out = comDescritor", '  out = comDescritor'), null, /^I3 /],
+  ['M10 o teto do Kling 4 é ignorado', (s) => troca(s, '  return cabe(out) ? out : antes\n', '  return out\n').replace('let out = cabe(comDescritor) ? comDescritor : cabe(comApelido) ? comApelido : antes', 'let out = comDescritor'), null, /^(I3|NF4) /],
   ['M11 rota sem o gancho 3 (planos da estrada clássica)', null, (r) => troca(r, 'try { classicScenePrompts[i] = planoComElencoCanonico(antes0112,', 'try { classicScenePrompts[i] = (antes0112,'), /^R4 /],
-  ['M12 rota sem o teto no gancho 4', null, (r) => troca(r, 'semGente: semGente0112, max: KLING4_PROMPT_MAX })', 'semGente: semGente0112 })'), /^R5 /],
-  ['M13 rota: elencoDoAjuste sem a trava', null, (r) => troca(r, 'const elencoDoAjuste = canonico0112 ? canonico0112.elenco : elencoDoAjusteBase0112', 'const elencoDoAjuste = elencoDoAjusteBase0112'), /^R2 /],
+  ['M12 rota sem o teto no gancho 4', null, (r) => troca(r, 'semGente: semGente0112, max: KLING4_PROMPT_MAX, fichas', 'semGente: semGente0112, fichas'), /^R5 /],
+  ['M13 rota: elencoDoAjuste sem a trava', null, (r) => troca(r, 'elencoDoAjuste.splice(0, elencoDoAjuste.length, ...c0112.elenco)', 'void 0'), /^R2 /],
   ['M14 rota: gancho 1 depois do snapshot', null, (r) => { const i = r.indexOf('    // KINEO-ELENCO-CANONICO-0112 (1/4)'); const j = r.indexOf('    // The founder may already have a subscription'); const bloco = r.slice(i, j); const sem = r.slice(0, i) + r.slice(j); const k = sem.indexOf('    const registrarStillAprovado'); return sem.slice(0, k) + bloco + sem.slice(k) }, /^R1 /],
 ]
 console.log('\nMUTANTES')
