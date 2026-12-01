@@ -323,7 +323,7 @@ function foraDasFichas(plano: string, fichas: ReadonlyArray<string>, fn: (t: str
   const guardadas: string[] = []
   let t = String(plano ?? '')
   // a ficha inteira e a forma sem o nome na frente (a que o sceneStyle escreve: "the dog is a small brown dog …")
-  const formas = fichas.flatMap((x) => { const c = String(x ?? ''); const semNome = /^[^,;]{1,40},\s+(.+)$/su.exec(c)?.[1] ?? ''; return [c, semNome] })
+  const formas = fichas.flatMap((x) => { const c = String(x ?? ''); const semNome = /^[^,;]{1,40},\s+([\s\S]+)$/u.exec(c)?.[1] ?? ''; return [c, semNome] })
   for (const c of [...new Set(formas.filter((x) => x.length >= 8))].sort((a, b) => b.length - a.length)) {
     if (!t.includes(c)) continue
     t = t.split(c).join(`\u0000${guardadas.length}\u0000`)

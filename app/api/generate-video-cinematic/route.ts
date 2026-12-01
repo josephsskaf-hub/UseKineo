@@ -7662,7 +7662,7 @@ ${prompt}`, narracao: null, style: styleAnchor })
     // como a origem e a trava de estilo) e o apelido pelo protagonista, fora do texto das fichas. Desligado, nada mudou ou erro: o de antes, byte a byte.
     const elencoDoAjuste = elencoFilme15 && elencoFilme15.elenco.length > 0 ? elencoFilme15.elenco : personagemElenco.elenco // KINEO-FILME15-ELENCO-2610
     let canonico0112: ElencoCanonico | null = null
-    if (!qualidadeHerdada && elencoCanonicoLigado() && elencoDoAjuste.length > 0) {
+    if (typeof elencoCanonicoLigado === 'function' && typeof travarElencoCanonico === 'function' && !qualidadeHerdada && elencoCanonicoLigado() && elencoDoAjuste.length > 0) { // typeof: as fatias que os guardiões executam (test-quem-aparece-2511) não têm a trava no escopo
       try {
         const c0112 = travarElencoCanonico(elencoDoAjuste, { textoDoPedido: `${pedidoDoCliente ?? ''}
 ${prompt}`, narracao: scenes.map((s) => s.voiceover ?? '').join(' '), visuais: visuaisDoPlano15.map((v) => String(v ?? '')), style: styleAnchor })
