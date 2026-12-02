@@ -73,6 +73,8 @@ export interface ComposerUrlOptions {
   readonly source?: string
   /** `utm_medium`. Default `email`. */
   readonly medium?: string
+  /** Caminho do destino (default COMPOSER_PATH). */
+  readonly path?: string
   /**
    * KINEO-PROMESSA-COM-LASTRO-2026-09-06 — sprint-assinaturas #11.
    *
@@ -103,7 +105,7 @@ export const COMPOSER_PREFILL_MAX_CHARS = 120
  * impede o porteiro de `/generate` de degradar o destino para a vitrine, caso
  * alguém volte a apontar um CTA para lá no futuro.
  */
-export function composerUrl({ base, campaign, source = 'lifecycle', medium = 'email', prompt }: ComposerUrlOptions): string {
+export function composerUrl({ base, campaign, source = 'lifecycle', medium = 'email', prompt, path = COMPOSER_PATH }: ComposerUrlOptions): string {
   const params = new URLSearchParams({
     utm_source: source,
     utm_medium: medium,
@@ -111,5 +113,5 @@ export function composerUrl({ base, campaign, source = 'lifecycle', medium = 'em
   })
   const prefill = (prompt ?? '').trim().slice(0, COMPOSER_PREFILL_MAX_CHARS).trim()
   if (prefill) params.set('prompt', prefill)
-  return `${base.replace(/\/+$/, '')}${COMPOSER_PATH}?${params.toString()}`
+  return `${base.replace(/\/+$/, '')}${path}?${params.toString()}`
 }

@@ -275,7 +275,7 @@ const BASE = 'https://www.usekineo.com'
 function confereLinks(ideias, campanha) {
   for (const i of ideias) {
     const u = new URL(i.href)
-    ok(u.origin + u.pathname === `${BASE}/studio/create`, 'link abre o compositor')
+    ok(u.origin + u.pathname === `${BASE}/create/film` || u.origin + u.pathname === `${BASE}/studio/create`, 'link abre o criador de filme (/create/film)')
     ok(u.searchParams.get('prompt') === i.titulo, 'a ideia inteira vai na caixa')
     ok(u.searchParams.get('engine') === 'seedance' && u.searchParams.get('duration') === '15', 'Seedance 1.5 de 15 s')
     ok(u.searchParams.get('utm_campaign') === campanha, `campanha ${campanha}`)
@@ -301,7 +301,7 @@ ok(/\.select\('signup_utm_campaign'\)\.eq\('id', u\.id\)\.maybeSingle\(\)/.test(
 ok(nudge.indexOf('const escolha = ideiasDoPrimeiroFilme') > nudge.indexOf('if (!podeGerarParaLembrete(') &&
   nudge.indexOf('const escolha = ideiasDoPrimeiroFilme') > nudge.indexOf("in('name', ['generate_started', 'video_generation_started'])"),
   'a leitura do nicho vem DEPOIS de todos os filtros (coorte e pulos intactos)')
-ok(/comMotorDeEntrada\(composerUrl\(\{ base: APP_URL, campaign: LEMBRETE_IDEIA_CAMPAIGN, prompt: ideia \}\)\)/.test(nudge), 'a ideia DELA também abre no Seedance 15 s')
+ok(/comMotorDeEntrada\(composerUrl\(\{ base: APP_URL, campaign: LEMBRETE_IDEIA_CAMPAIGN, prompt: ideia(?:, path: '[^']+')? \}\)\)/.test(nudge), 'a ideia DELA também abre no Seedance 15 s')
 ok(!/create_intent|autoanalyze/.test(semComentario(nudge)) && !/create_intent/.test(semComentario(lib3)), 'nunca auto-start')
 ok(!/video_credits|admin_credits_granted/.test(semComentario(nudge)), 'nenhum crédito como isca')
 const V = JSON.parse(read('vercel.json'))

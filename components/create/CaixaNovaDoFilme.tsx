@@ -97,6 +97,25 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
   const [avancado, setAvancado] = useState(false)
   const [jaFoiGratis, setJaFoiGratis] = useState(false)
   const [usouAjustes, setUsouAjustes] = useState(false)
+  const [isChatGpt, setIsChatGpt] = useState(false)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const p = new URLSearchParams(window.location.search)
+    const explicitParam = (
+      p.get('source')?.toLowerCase() === 'chatgpt' ||
+      p.get('from')?.toLowerCase() === 'chatgpt' ||
+      p.get('chatgpt') === '1' ||
+      p.get('utm_source')?.toLowerCase().includes('chatgpt') ||
+      Boolean(p.get('chatgpt_quickstart'))
+    )
+    const postSignupWithChatGpt = !c.visitor && (
+      sessionStorage.getItem('kineo_signup_source') === 'chatgpt' ||
+      sessionStorage.getItem('kineo_first_touch_chatgpt') === '1'
+    )
+    if (explicitParam || postSignupWithChatGpt) {
+      setIsChatGpt(true)
+    }
+  }, [c.visitor])
   useEffect(() => { if (c.firstFilmFree) setJaFoiGratis(true) }, [c.firstFilmFree])
   // Enquanto a conta é conferida (logado), já começa recolhido: quem é novo não vê os menus piscarem; conta paga os vê ao fim da leitura.
   // Quem já mexeu nos ajustes nunca os vê sumir no meio do uso (revisor 01/12).
@@ -154,15 +173,15 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
     <div className="cx-area">
       <div className="cx-coluna">
         <CaixaDeCriar
-          titulo={CAIXA_NOVA_TITULO}
+          titulo={isChatGpt ? 'Paste your ChatGPT script — your first 15s film is free' : CAIXA_NOVA_TITULO}
           filmStylePicker={c.filmStylePicker}
           filmVoicePicker={c.filmVoicePicker}
-          texto={c.texto} aoEscrever={escrever} caixaRef={c.caixa} placeholder={CAIXA_NOVA_PLACEHOLDER} aviso={c.aviso} limiteMax={c.limiteMax}
+          texto={c.texto} aoEscrever={escrever} caixaRef={c.caixa} placeholder={isChatGpt ? 'Paste your ChatGPT script here…' : CAIXA_NOVA_PLACEHOLDER} aviso={c.aviso} limiteMax={c.limiteMax}
           foto={modoGratis ? null : { tipo: 'settings', rotulo: CAIXA_NOVA_FOTO_FILME.rotulo, dica: CAIXA_NOVA_FOTO_FILME.dica }}
           chips={chipsDoFilme(c, advanced).map(ch => ({ ...ch, aoAbrir: () => { setUsouAjustes(true); ch.aoAbrir?.() } }))}
           chipsRecolhidos={modoGratis ? { rotulo: 'Advanced options', aoAbrir: () => { setAvancado(true); void trackEvent(ATIVACAO_EVENTO_AVANCADO, { has_text: Boolean(c.texto.trim()) }) } } : undefined}
           ideias={<>{ideias}{avisoGratis}</>}
-          depoisDosAjustes={<p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15 s film · voiced, scored and captioned automatically' : 'Voiced, scored and captioned automatically'}</p>}
+          depoisDosAjustes={<p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15s film · voiced, scored & captioned automatically' : 'Voiced, scored and captioned automatically'}</p>}
           gerar={{ aoClicar: gerar, disabled: advanced.blocked, custo: c.checkingAccount || (c.firstFilmFree && !advanced.surcharge) || preco === null ? null : preco + advanced.surcharge, label: c.firstFilmFree && !advanced.surcharge ? 'First film free' : c.checkingAccount ? 'Checking credits…' : undefined, checking: c.checkingAccount, testId: 'studio-simple-generate' }}
           confianca={CAIXA_NOVA_CONFIANCA}
           nota={c.visitor ? <GoogleNoTopo c={c} /> : c.temFilmeGratis ? <p className="cx-gratis" data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p> : null}

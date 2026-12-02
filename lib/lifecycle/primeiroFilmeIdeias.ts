@@ -121,7 +121,7 @@ export function ideiasCampeas(): Array<{ titulo: string; gancho: string }> {
  * Ou as TRÊS, ou nenhuma (mesma regra do episodiosProntos: carta com 1 exemplo lê como "não tinham mais ideias").
  */
 export function ideiasDoPrimeiroFilme(base: string, nicho: string | null): { fonte: FonteDasIdeias; ideias: IdeiaPronta[] } {
-  const link = (titulo: string, campaign: string) => comMotorDeEntrada(composerUrl({ base, campaign, prompt: titulo }))
+  const link = (titulo: string, campaign: string) => comMotorDeEntrada(composerUrl({ base, campaign, prompt: titulo, path: '/create/film' }))
   if (nicho && Object.prototype.hasOwnProperty.call(NICHE_FIRST_FILM_IDEAS, nicho)) {
     const n = NICHE_FIRST_FILM_IDEAS[nicho]
     const ideias = n.ideas.map((titulo) => ({ titulo, gancho: '', href: link(titulo, PRIMEIRO_FILME_CAMPANHA_NICHO) }))

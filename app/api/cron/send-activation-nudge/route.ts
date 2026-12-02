@@ -134,7 +134,7 @@ function episodiosProntos(): EpisodioPronto[] {
       out.push({
         titulo,
         gancho,
-        href: composerUrl({ base: APP_URL, campaign: 'd0_activation_topic', prompt: titulo }),
+        href: composerUrl({ base: APP_URL, campaign: 'd0_activation_topic', prompt: titulo, path: '/create/film' }),
       })
       if (out.length === 3) break
     }
@@ -263,8 +263,9 @@ export async function GET(req: NextRequest) {
   // interrupção maior que 5h consecutivas, sim: quem cadastrou naquele intervalo
   // sai da janela e nunca é nudgeado. É o preço de um e-mail que chega na hora
   // certa, e o mesmo risco que o desenho original já aceitava.
+  // Users created 30m–6h ago, never nudged, still on free plan.
   const from = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString()
-  const to = new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString()
+  const to = new Date(Date.now() - 30 * 60 * 1000).toISOString()
 
   const { data: candidates, error } = await readAll(() => admin
     .from('profiles')
