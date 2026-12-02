@@ -87,6 +87,7 @@ function checagens({ eb, ec, es }, rota, canon) {
   checa('P8 dois personagens, cada um com a sua espécie (peixe e tubarão)', () => { const t = trava([humano('Flippy'), { ...humano('Bruce'), protagonista: false }], 'Flippy, a little fish, and Bruce, a friendly shark, explore the reef.'); return t.elenco[0].tipo === 'animal' && /^Flippy, a little 3D fish/.test(t.elenco[0].canonica) && t.elenco[1].tipo === 'animal' && /^Bruce, a 3D shark/.test(t.elenco[1].canonica) })
   checa('P9 ficha de bicho SEM espécie (o leitor leu só "animal") ganha a espécie da ideia', () => { const f = { nome: 'Flippy', nucleo: 'Flippy', tipo: 'animal', origem: 'deterministica', protagonista: true, genero: null, canonica: 'Flippy, a small sky blue animal with big round eyes' }; return /^Flippy, a little 3D fish, with true fish anatomy/.test(trava([f], IDEIA).elenco[0].canonica) })
   checa('P10 o PT da ideia com o roteiro em inglês (a rota junta os dois) também vale', () => trava([FICHA_T3], `Flippy, um peixinho aventureiro, descobre um recife.\n${ROTEIRO}`).elenco[0].tipo === 'animal')
+  checa('P11 "a story about Flippy, a little fish," continua valendo (about fica fora da guarda da preposição)', () => esp('Flippy', 'A story about Flippy, a little fish, and his reef.') === 'fish')
 
   // Negativos — na dúvida, nada (a ficha de hoje, byte a byte)
   const igual = (f, texto) => { const t = trava([f], texto); return t.trocas.length === 0 && t.elenco[0].canonica === f.canonica && t.elenco[0].tipo === f.tipo }
@@ -109,6 +110,12 @@ function checagens({ eb, ec, es }, rota, canon) {
   checa('N17 a ideia sem espécie ("Flippy discovers a reef") deixa a ficha do T3 como está', () => igual(FICHA_T3, `Flippy discovers a colorful coral reef.\n${ROTEIRO}`))
   checa('N18 nunca põe gente: nenhuma ficha convertida é humano', () => [g1.elenco, g2.elenco].flat().every((f) => f.tipo !== 'humano'))
   checa('N19 interruptor: \'off\' devolve null', () => eb.especieDoBichoNaIdeia('Flippy', IDEIA, 'off') === null && eb.especieDoBichoLigada('off') === false && eb.ESPECIE_DO_BICHO_0212 === 'public')
+  // volta 1 [revisão Gemini 02/12] — os 2 BLOQUEIA reproduzidos
+  checa('N20 adjetivo com maiúscula: "Tony, a Wall Street shark," segue gente', () => esp('Tony', 'Tony, a Wall Street shark, closes the deal.') === null && igual(humano('Tony'), 'Tony, a Wall Street shark, closes the deal.'))
+  checa('N21 "Mark, a Detroit lion," segue gente', () => esp('Mark', 'Mark, a Detroit lion, scores again.') === null)
+  checa('N22 nome depois de preposição: "Beside Anna, a stray dog… barked" não faz da Anna um cão', () => esp('Anna', 'Beside Anna, a stray dog wearing a red collar barked.') === null && esp('Anna', 'Ao lado de Anna, um cachorro de rua latiu.') === null)
+  checa('N23 ficha que já diz gente ("a 28-year-old woman") nunca vira bicho', () => igual({ nome: 'Anna', nucleo: 'Anna', tipo: 'humano', origem: 'deterministica', protagonista: true, genero: 'female', canonica: 'Anna, a 28-year-old woman with short brown hair' }, 'Anna, a little fish, swims at the door.'))
+  checa('N24 o caso do revisor na trava inteira: "Beside Anna, a stray dog…" deixa a ficha da Anna como está', () => igual({ nome: 'Anna', nucleo: 'Anna', tipo: 'humano', origem: 'deterministica', protagonista: true, genero: 'female', canonica: 'Anna, a 28-year-old woman with short brown hair' }, 'Beside Anna, a stray dog wearing a red collar barked.'))
 
   // As listas: as espécies novas são disjuntas das listas da casa (as fichas de antes não mudam de tipo)
   const lista = (nome) => { const m = new RegExp(`const ${nome} = '([^']+)'`).exec(canon); return m ? m[1].split('|') : null }
@@ -116,7 +123,7 @@ function checagens({ eb, ec, es }, rota, canon) {
   checa('L2 bichoNovo0212 só diz sim às novas ("fish" sim; "dog" e "dragon" seguem as listas da casa)', () => eb.bichoNovo0212('fish') && !eb.bichoNovo0212('dog') && !eb.bichoNovo0212('dragon'))
 
   // Fiação
-  checa('R1 a trava importa a camada nova e a usa como última fonte (d)', () => canon.includes("from '@/lib/cinematic/especieDoBicho0212'") && /\/\/ d\) KINEO-ESPECIE-DO-BICHO-0212[\s\S]{0,600}especieDoBichoNaIdeia\(semArtigo\(f\.nome\), texto\)/.test(canon))
+  checa('R1 a trava importa a camada nova e a usa como última fonte (d)', () => canon.includes("from '@/lib/cinematic/especieDoBicho0212'") && /\/\/ d\) KINEO-ESPECIE-DO-BICHO-0212[\s\S]{0,900}especieDoBichoNaIdeia\(semArtigo\(f\.nome\), texto\)/.test(canon))
   checa('R2 a rota: pedidoDoCliente é a ideia da tela (original_idea) ou o pedido escrito (modo IA)', () => rota.includes("const pedidoDoCliente = typeof body.original_idea === 'string' && body.original_idea.trim() ? body.original_idea : isSeriesContinuationPrompt(intake.text) ? null : intake.text"))
   checa('R3 a rota: o gancho 1 da trava lê a ideia + o roteiro', () => /travarElencoCanonico\(personagemElenco\.elenco, \{ textoDoPedido: `\$\{pedidoDoCliente \?\? ''\}\n\$\{prompt\}`, narracao: null/.test(rota))
   checa('R4 a rota: o gancho 2 da trava lê a ideia + o roteiro e põe o descritor nos planos', () => /travarElencoCanonico\(elencoDoAjuste, \{ textoDoPedido: `\$\{pedidoDoCliente \?\? ''\}\n\$\{prompt\}`/.test(rota) && rota.includes('descritores: canonico0112?.descritores ?? []'))
@@ -131,7 +138,7 @@ const falhas = []
 for (const [n, c] of base) { if (c) ok++; else falhas.push(n); console.log(`  ${c ? 'ok ' : 'FALHA'} ${n}`) }
 
 const MUTANTES = [
-  ['M1 a trava sem a fonte (d)', null, (s) => troca(s, '  if (nomeProprio(f)) {\n    const x = especieDoBichoNaIdeia(semArtigo(f.nome), texto)', '  if (false) {\n    const x = especieDoBichoNaIdeia(semArtigo(f.nome), texto)'), /^(T2|T3|P1) /],
+  ['M1 a trava sem a fonte (d)', null, (s) => troca(s, '  if (nomeProprio(f) && !fichaDizGente0212) {\n    const x = especieDoBichoNaIdeia(semArtigo(f.nome), texto)', '  if (false) {\n    const x = especieDoBichoNaIdeia(semArtigo(f.nome), texto)'), /^(T2|T3|P1) /],
   ['M2 "fish" vira criatura (tipoDoSer sem as espécies novas)', null, (s) => troca(s, ' || bichoNovo0212(k) /*', ' || false /*'), /^(T2|T3) /],
   ['M3 a camada desligada por padrão', (s) => troca(s, "export const ESPECIE_DO_BICHO_0212: ModoEspecieDoBicho0212 = 'public'", "export const ESPECIE_DO_BICHO_0212: ModoEspecieDoBicho0212 = 'off'"), null, /^(T1|P3|N19) /],
   ['M4 sem o fecho da frase ("a shark trainer" vira tubarão)', (s) => troca(s, 'const FECHO_EN = "(?=', 'const FECHO_EN = "(?:)" || "(?='), null, /^N11 /],
@@ -145,8 +152,13 @@ const MUTANTES = [
   ['M13 ficha de bicho que já diz a espécie é trocada', null, (s) => troca(s, " || TIPO_RE.test(cabeca0212) || temEspecieNaFrase0212(cabeca0212)) return f", ') return f'), /^N15 /],
   ['M14 ficha de bicho do autor é trocada', null, (s) => troca(s, "    if (f.origem === 'autor' || !nomeProprio(f) ||", '    if (!nomeProprio(f) ||'), /^N16 /],
   ['M15 bicho sem espécie fica sem a espécie (gate antigo)', null, (s) => troca(s, "  if ((f.origem as string) === 'mitica') return f\n", "  if (f.tipo !== 'humano' || (f.origem as string) === 'mitica') return f\n"), /^P9 /],
-  ['M16 sem o PT/ES', (s) => troca(s, "    { re: new RegExp(`${ANTES}${N}\\\\s*,\\\\s+(?:um|uma|o|a|un|una|el|la)", "    { re: new RegExp(`(?!)${ANTES}${N}\\\\s*,\\\\s+(?:um|uma|o|a|un|una|el|la)"), null, /^(P4|P6|P7) /],
+  ['M16 sem o PT/ES', (s) => troca(s, "    { re: new RegExp(`${SEM_PREPOSICAO}${ANTES}${N}\\\\s*,\\\\s+(?:um|uma|o|a|un|una|el|la)", "    { re: new RegExp(`(?!)${ANTES}${N}\\\\s*,\\\\s+(?:um|uma|o|a|un|una|el|la)"), null, /^(P4|P6|P7) /],
   ['M17 gíria "gata" entra', (s) => troca(s, "  gatito: 'kitten',", "  gatito: 'kitten', gata: 'cat',"), null, /^N13 /],
+  ['M18 adjetivo com maiúscula entra', (s) => troca(s, '      if (lista.some((a) => a !== a.toLowerCase())) return null\n', ''), null, /^(N20|N21) /],
+  ['M19 sem a guarda da preposição', (s) => s.split('`${SEM_PREPOSICAO}${ANTES}').join('`${ANTES}'), null, /^N22 /],
+  ['M20 sem a guarda da ficha que diz gente', null, (s) => troca(s, '  if (nomeProprio(f) && !fichaDizGente0212) {', '  if (nomeProprio(f)) {'), /^N23 /],
+  ['M21 a fonte (c) da casa sem a guarda da preposição', null, (s) => s.split('new RegExp(`${SEM_PREPOSICAO_0212}${SEM_LETRA_ANTES}').join('new RegExp(`${SEM_LETRA_ANTES}'), /^N24 /],
+  ['M22 "about" entra na lista de preposições', (s) => troca(s, '(?:beside|besides|', '(?:about|beside|besides|'), null, /^P11 /],
 ]
 console.log('\nMUTANTES')
 let mordidos = 0

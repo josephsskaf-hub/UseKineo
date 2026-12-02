@@ -120,6 +120,12 @@ const ADJ_EN = "((?:(?!(?:and|or|of|with|in|on|at|to|from|by|for|as|is|was|who|t
 const ADJ_PT_ES_ANTES = '((?:(?!(?:e|y|o|a|de|do|da|que|com|con|chamad[oa]|llamad[oa])\\s)\\p{Ll}[\\p{Ll}-]*\\s+){0,2}?)'
 const ADJ_PT_ES_DEPOIS = '((?:\\s+(?!(?:e|y|de|do|da|que|com|con|chamad[oa]|llamad[oa])(?![\\p{L}]))\\p{Ll}[\\p{Ll}-]*){0,2}?)'
 
+/** KINEO-ESPECIE-DO-BICHO-0212 volta 1 [revisão Gemini 02/12: BLOQUEIA 2] — o nome depois de preposição não é o sujeito do aposto: em "Beside Anna, a
+ * stray dog wearing a red collar barked." o cão é outro ser. Preposição (EN/PT/ES) logo antes do nome = a forma do aposto não vale. */
+const SEM_PREPOSICAO = String.raw`(?<!(?<![\p{L}])(?:beside|besides|with|without|near|behind|beneath|below|above|under|over|from|at|by|past|against|among|between|alongside|around|after|before|toward|towards|into|onto|upon|on|next\s+to|ao\s+lado\s+de|junto\s+a|junto\s+de|perto\s+de|com|sem|atrás\s+de|contra|entre|sob|cerca\s+de|con|sin|hacia|detrás\s+de|al\s+lado\s+de)\s+)`
+// "a story about/of Flippy, a little fish" e "meet Flippy, a fish" seguem valendo: about, of, for, to e like ficam fora da lista de propósito.
+export const SEM_PREPOSICAO_0212 = SEM_PREPOSICAO
+
 export interface EspecieDaIdeia { especie: string; adjetivos: string[]; forma: 'en_aposto' | 'en_the_verbo' | 'en_named' | 'pt_es_aposto' | 'pt_es_chamado' }
 
 /**
@@ -135,10 +141,10 @@ export function especieDoBichoNaIdeia(nome: string, texto: string, modo: ModoEsp
   const N = escapaRe(n)
   const SEM_N = '(?![\\p{L}\\p{N}])'
   const padroes: Array<{ re: RegExp; forma: EspecieDaIdeia['forma']; kind: number; adjs: number[] }> = [
-    { re: new RegExp(`${ANTES}${N}\\s*,\\s+(?:a|an|the)\\s+${ADJ_EN}(${EN_KIND})${DEPOIS}${FECHO_EN}`, 'giu'), forma: 'en_aposto', kind: 2, adjs: [1] },
+    { re: new RegExp(`${SEM_PREPOSICAO}${ANTES}${N}\\s*,\\s+(?:a|an|the)\\s+${ADJ_EN}(${EN_KIND})${DEPOIS}${FECHO_EN}`, 'giu'), forma: 'en_aposto', kind: 2, adjs: [1] },
     { re: new RegExp(`${ANTES}${N}\\s+the\\s+${ADJ_EN}(${EN_KIND})${DEPOIS}(?:${FECHO_EN}|\\s+(?:${VERBO_DE_CONTO})(?![\\p{L}]))`, 'giu'), forma: 'en_the_verbo', kind: 2, adjs: [1] },
     { re: new RegExp(`${ANTES}(?:a|an)\\s+${ADJ_EN}(${EN_KIND})${DEPOIS}\\s+(?:named|called)\\s+${N}${SEM_N}`, 'giu'), forma: 'en_named', kind: 2, adjs: [1] },
-    { re: new RegExp(`${ANTES}${N}\\s*,\\s+(?:um|uma|o|a|un|una|el|la)\\s+${ADJ_PT_ES_ANTES}(${PT_ES_KIND})${DEPOIS}${ADJ_PT_ES_DEPOIS}${FECHO_PT_ES}`, 'giu'), forma: 'pt_es_aposto', kind: 2, adjs: [1, 3] },
+    { re: new RegExp(`${SEM_PREPOSICAO}${ANTES}${N}\\s*,\\s+(?:um|uma|o|a|un|una|el|la)\\s+${ADJ_PT_ES_ANTES}(${PT_ES_KIND})${DEPOIS}${ADJ_PT_ES_DEPOIS}${FECHO_PT_ES}`, 'giu'), forma: 'pt_es_aposto', kind: 2, adjs: [1, 3] },
     { re: new RegExp(`${ANTES}(?:um|uma|un|una)\\s+${ADJ_PT_ES_ANTES}(${PT_ES_KIND})${DEPOIS}${ADJ_PT_ES_DEPOIS}\\s+(?:chamad[oa]|llamad[oa])\\s+${N}${SEM_N}`, 'giu'), forma: 'pt_es_chamado', kind: 2, adjs: [1, 3] },
   ]
   const achados: EspecieDaIdeia[] = []
@@ -148,6 +154,9 @@ export function especieDoBichoNaIdeia(nome: string, texto: string, modo: ModoEsp
       if (!palavra || palavra !== palavra.toLowerCase()) return null // "the Fish King", "a Jaguar": título ou marca
       const adjs = p.adjs.map((i) => m[i] ?? '').join(' ')
       const lista = limpa(adjs.replace(/,/g, ' ')).split(' ').filter(Boolean)
+      // KINEO-ESPECIE-DO-BICHO-0212 volta 1 [revisão Gemini 02/12: BLOQUEIA 1] — com a flag i, \p{Ll} aceita maiúscula: "Tony, a Wall Street shark," e
+      // "Mark, a Detroit lion," passavam. Adjetivo com maiúscula = lugar, marca ou time: na dúvida, nada.
+      if (lista.some((a) => a !== a.toLowerCase())) return null
       if (lista.some((a) => ADJ_DE_GENTE_RE.test(a))) return null
       if (idiomatica(lista.join(' '), palavra)) return null
       achados.push({ especie: paraIngles(palavra), adjetivos: lista.map((a) => a.toLowerCase()), forma: p.forma })

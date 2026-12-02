@@ -25,7 +25,7 @@
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { ESPECIES_DA_FOLHA, PESSOAS_DA_FOLHA, MARCA_SEM_GENTE_1411 } from '@/lib/cinematic/folhaDePersonagem'
 import { descricaoDoSerPersonificado } from '@/lib/cinematic/seresFieis' // KINEO-JUIZ-REFAZ-2810 — a forma da casa para personagem-comida/objeto
-import { especieDoBichoNaIdeia, bichoNovo0212, temEspecieNaFrase0212 } from '@/lib/cinematic/especieDoBicho0212' // KINEO-ESPECIE-DO-BICHO-0212 — a espécie que a ideia diz do nome (peixe, tubarão, raça, PT/ES), quando as listas da casa não a têm
+import { especieDoBichoNaIdeia, bichoNovo0212, temEspecieNaFrase0212, SEM_PREPOSICAO_0212 } from '@/lib/cinematic/especieDoBicho0212' // KINEO-ESPECIE-DO-BICHO-0212 — a espécie que a ideia diz do nome (peixe, tubarão, raça, PT/ES), quando as listas da casa não a têm
 
 export const MARCA_ELENCO_CANONICO_0112 = 'KINEO-ELENCO-CANONICO-0112'
 export const ELENCO_CANONICO_0112_VERSAO = 'elenco_canonico_0112_v1'
@@ -92,7 +92,8 @@ function especieNoPedido(f: Ficha, texto: string, personificado: boolean): { esp
   const alvo = nomeProprio(f) ? escapaRe(semArtigo(f.nome)) : escapaRe(String(f.nucleo || semArtigo(f.nome)))
   const T = `(${COISAS}|${ANIMAIS_LISTA}|${CRIATURAS_LISTA}|${TRADUCAO_ALT})`
   const padroes = [
-    new RegExp(`${SEM_LETRA_ANTES}${alvo}\\s*,?\\s+(?:the|a|an|la|le|el|o)\\s+${ADJS}${T}(?:s)?${FECHO}`, 'iu'),
+    // KINEO-ESPECIE-DO-BICHO-0212 volta 1 [revisão Gemini 02/12: BLOQUEIA 2] — nome depois de preposição não é sujeito do aposto ("Beside Anna, a stray dog… barked")
+    new RegExp(`${SEM_PREPOSICAO_0212}${SEM_LETRA_ANTES}${alvo}\\s*,?\\s+(?:the|a|an|la|le|el|o)\\s+${ADJS}${T}(?:s)?${FECHO}`, 'iu'),
     new RegExp(`${SEM_LETRA_ANTES}(?:a|an|the)\\s+${ADJS}${T}\\s+(?:named|called)\\s+${alvo}${SEM_LETRA_DEPOIS}`, 'iu'),
     new RegExp(`${SEM_LETRA_ANTES}${alvo}\\s+(?:is|was|as)\\s+(?:a|an|the)\\s+${ADJS}${T}${FECHO}`, 'iu'),
     ...(personificado ? [new RegExp(`${SEM_LETRA_ANTES}(?:a|an|the)\\s+${ADJS}${T}(?:\\s+[\\p{L}-]+){1,3}?\\s+(?:named|called)\\s+${alvo}${SEM_LETRA_DEPOIS}`, 'iu')] : []),
@@ -159,7 +160,9 @@ export function especieDoPersonagem(f: Ficha, textoDoPedido: string, style?: Est
   // d) KINEO-ESPECIE-DO-BICHO-0212 — a ideia do cliente diz o que o personagem de NOME PRÓPRIO é, numa espécie fora das listas da casa ou numa forma que
   // o (c) não lê ("Flippy, a little adventurous fish" do T3 d87c98fd; "Max, a golden retriever"; "a shark named Bruce"; "Luna the owl watches"; "Flippy,
   // um peixinho"; "un pez llamado Flippy"). Só quando a…c não acharam nada; na dúvida, null (a ficha de hoje, byte a byte).
-  if (nomeProprio(f)) {
+  // volta 1 [revisão Gemini 02/12: BLOQUEIA 2] — ficha que já diz GENTE ("Anna, a 28-year-old woman") nunca vira bicho por esta camada.
+  const fichaDizGente0212 = f.tipo === 'humano' && (PESSOA_RE.test(primeiro) || /\b\d{1,3}[- ]?(?:year|yr)s?[- ]old\b/i.test(primeiro))
+  if (nomeProprio(f) && !fichaDizGente0212) {
     const x = especieDoBichoNaIdeia(semArtigo(f.nome), texto)
     if (x && !ehCoisa(x.especie)) {
       const tracos = x.adjetivos.flatMap((w) => (TRACO_RE.test(w) ? [/^3d$/i.test(w) ? '3D' : w.toLowerCase()] : []))
