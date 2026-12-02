@@ -43,7 +43,7 @@ import { planoDePalavras, instrucaoDoPlano, pedidoDeTamanho, escolherVersao, tet
 import { faixaDoKling4ParaOPedido, instrucaoDoKling4NoEscritor, palavrasNoPortao } from '@/lib/kling4TrialScript' // KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "2 c"] — o roteiro do filme grátis Kling 4 nasce para caber nos 15 s
 import { coladoVaiNaFaixaDoKling4, instrucaoDoColadoNoKling4, pedidoDeAparaDoKling4, aparaDoKling4Serve } from '@/lib/kling4TrialScript' // KINEO-K4-FAIXA-TETO-0511 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — texto colado que o escritor condensa entra na faixa; acima do teto, uma apara
 import { palavrasPorSecao, aparaGuardaARevelacao } from '@/lib/shortFilmScript' // KINEO-K4-FAIXA-TETO-0511 — a apara não pode perder seção · 0511B: nem a revelação
-import { FALA_15S_GRATIS_0212, FALA_15S_GRATIS_EVENTO_0212, FALA_15S_CANDIDATOS_POR_CHAMADA, reescritaSeAplica0212, reescreverFala0212 } from '@/lib/cinematic/fala15sGratis0212' // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — roteiro nosso do grátis de 15 s acima do que cabe: reescrito inteiro, mais curto
+import { FALA_15S_GRATIS_0212, FALA_15S_GRATIS_EVENTO_0212, FALA_15S_CANDIDATOS_POR_CHAMADA, reescritaSeAplica0212, reescritaPodeSeAplicar0212, admissaoDoGratis0212, prazoDaReescrita0212, gravarComTeto0212, reescreverFala0212 } from '@/lib/cinematic/fala15sGratis0212' // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — roteiro nosso do grátis de 15 s acima do que cabe: reescrito inteiro, mais curto · volta 2: admissão real, revelação fiel, orçamento até o retorno
 import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-K4-PAGO-CABE-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — e o do Kling 4 PAGO de 15 s também
 import { regraDaDataReal } from '@/lib/dataRealDoEscritor' // KINEO-ANO-INVENTADO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a data real do pedido + a regra do ano: o escritor nunca inventa "2023"
 import { pessoaInventadaNoRoteiro } from '@/lib/pessoaInventadaNoRoteiro' // KINEO-SEM-PERSONAGEM-INVENTADO-1111 — mede o personagem que o roteiro trouxe e o pedido não tem
@@ -812,7 +812,10 @@ export async function POST(req: NextRequest) {
     // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — filme grátis de 15 s com roteiro NOSSO (não colado, não pago) ainda com fala estimada acima de 15,5 s depois
     // da nova tentativa e da apara: o escritor reescreve o roteiro INTEIRO mais curto (até 2 chamadas de 3 candidatos, lib/cinematic/fala15sGratis0212). Adota o
     // 1º candidato dentro da faixa, com as seções, as frases inteiras e a revelação (a régua da apara). Nenhum serviu, sem tempo ou 'off' = o roteiro de antes.
-    if (faixaK4 && !faixaK4Pago && reescritaSeAplica0212({ modo: FALA_15S_GRATIS_0212, faixaGratis: faixaK4, pago: false, colado: colado.pasted, segundosDoFilme: alvoSegundos, palavras: palavrasDoFilmeCurto(script) })) {
+    // Volta 2: só conta ADMITIDA ao filme grátis (perfil lido aqui, só quando o resto já vale: nunca 'region_paid_only'); a revelação do candidato é a de antes,
+    // palavra por palavra; cada chamada aborta no prazo e a reescrita deixa FALA_15S_RESERVA_FINAL_MS livres; o evento não segura a resposta.
+    const caso0212 = { modo: FALA_15S_GRATIS_0212, faixaGratis: faixaK4, pago: false, colado: colado.pasted, segundosDoFilme: alvoSegundos, palavras: palavrasDoFilmeCurto(script) }
+    if (faixaK4 && !faixaK4Pago && reescritaPodeSeAplicar0212(caso0212) && reescritaSeAplica0212({ ...caso0212, admitido: await (async () => { try { const { data: p, error } = await supabase.from('profiles').select(`plan, has_paid, created_at, ${TRIAL_ENTITLEMENT_COLUMNS}`).eq('id', user.id).maybeSingle(); return error || !p ? null : admissaoDoGratis0212(p as Parameters<typeof admissaoDoGratis0212>[0], req.headers) } catch { return null } })() })) {
       const inteiro0212 = inteiroDoK4.get(script) ?? script
       const medir0212 = (texto: string) => {
         const fim = finishShortFilmScript(texto, { maxWords: Number.MAX_SAFE_INTEGER, minWords: 0, countWords: palavrasDoFilmeCurto })
@@ -821,15 +824,15 @@ export async function POST(req: NextRequest) {
       }
       const fins0212 = new Map<string, ReturnType<typeof finishShortFilmScript>>()
       const r0212 = await reescreverFala0212({
-        palavras: palavrasDoFilmeCurto(script), secoes: palavrasPorSecao(inteiro0212), faixa: faixaK4,
-        prazoMs: () => prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS),
-        escrever: async (pedido, prazo) => {
+        palavras: palavrasDoFilmeCurto(script), secoes: palavrasPorSecao(inteiro0212), faixa: faixaK4, original: inteiro0212,
+        prazoMs: () => prazoDaReescrita0212(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS),
+        escrever: async (pedido, prazo, signal) => {
           const c = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.6, n: FALA_15S_CANDIDATOS_POR_CHAMADA, max_tokens: tokensDoRoteiro, messages: [
             { role: 'system', content: PROMPT_DO_ROTEIRO },
             { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaDoEscritor },
             { role: 'assistant', content: inteiro0212 },
             { role: 'user', content: pedido },
-          ] }, { timeout: prazo, maxRetries: 0 })
+          ] }, { timeout: prazo, maxRetries: 0, signal })
           return (c.choices ?? []).map((ch) => ch?.message?.content?.trim() ?? '').filter(Boolean)
         },
         medir: (texto) => { const m = medir0212(texto); fins0212.set(m.script, m.fim); return m },
@@ -837,7 +840,7 @@ export async function POST(req: NextRequest) {
       const fim0212 = r0212.script !== null ? fins0212.get(r0212.script) : undefined
       if (r0212.script !== null && fim0212) { script = r0212.script; fimDoFilmeCurto = fim0212 }
       console.log(`[generate-script] KINEO-FALA-15S-GRATIS-0212 reescrita: ${r0212.relato.palavras_antes} → ${r0212.relato.palavras_depois ?? '-'} palavras, ${r0212.relato.motivo} em ${r0212.relato.tentativas} tentativa(s)`)
-      await writeServerEvent({ name: FALA_15S_GRATIS_EVENTO_0212, userId: user.id, path: '/api/generate-script', metadata: { ...r0212.relato, language, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos } })
+      await gravarComTeto0212(() => writeServerEvent({ name: FALA_15S_GRATIS_EVENTO_0212, userId: user.id, path: '/api/generate-script', metadata: { ...r0212.relato, language, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos } }))
     }
     } // KINEO-PRIMEIRO-FILME-2026-10-13 — fim do "sem 3ª chamada depois da tentativa da história"
     // KINEO-ROTEIRO-CURTO-15S-2026-09-29 — a trava final, antes do forceAuthoring e do retorno normal (vale para os dois).
