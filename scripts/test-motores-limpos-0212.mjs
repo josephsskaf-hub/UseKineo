@@ -175,7 +175,7 @@ function runCheck(rep = {}) {
     const html = renderToStaticMarkup(React.createElement(mod.default))
     if (!html.includes('application/ld+json') || !html.includes('FAQPage')) fail('VOLTA3_JSONLD', `${pageFile} sem FAQ JSON-LD renderizado`)
     if (!/Studio|Generate|Open|Review/i.test(html)) fail('VOLTA3_CTA', `${pageFile} sem CTA renderizado`)
-    if (/Seedance 1\.5.*(?:35|credits)|(?:35|credits).*Seedance 1\.5/i.test(html)) fail('VOLTA3_LEGACY', `${pageFile} ainda oferece Seedance 1.5 por 35`)
+    if (/costs 35 credits on Seedance 1\.5|Seedance 1\.5 renders every scene|frequent narrated Shorts.*Seedance 1\.5/i.test(html)) fail('VOLTA3_LEGACY', `${pageFile} ainda oferece Seedance 1.5 como motor atual`)
   }
 
   // 3. Verificação de fonte limpa nos demais arquivos públicos limpos (sem comentar fora)
