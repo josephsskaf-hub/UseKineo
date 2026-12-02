@@ -42,7 +42,9 @@ export const ATIVACAO_EVENTO_AVANCADO = 'create_advanced_opened'
 const MISTERIO = SHOWCASE_FILMS.find((f) => f.id === 'mary' && f.idea) ?? SHOWCASE_FILMS.find((f) => Boolean(f.idea))
 export const IDEIAS_DE_UM_TOQUE: readonly { id: string; titulo: string; ideia: string }[] = [
   ...(MISTERIO?.idea ? [{ id: 'misterio', titulo: MISTERIO.title, ideia: MISTERIO.idea }] : []),
-  { id: 'anuncio', titulo: 'Coffee mug ad', ideia: 'A 15-second product ad for a handmade ceramic coffee mug. Morning light on a wooden table, steam rising, a hand wrapping around the mug, a slow close-up of the glaze. Warm narrator voice, ends with: "Your morning, upgraded."' },
+  // [Gemini, Mesa pedido 14b, 01/12: a caneca com mão e texto é a mais fraca (texto inventado, mão deformada, caneca mudando)]:
+  // sem mão, sem gente, sem texto nem logo na caneca.
+  { id: 'anuncio', titulo: 'Coffee mug ad', ideia: 'A 15-second product ad for a minimalist matte black ceramic coffee mug with no text or logo, on a dark stone counter. Golden morning sunlight hits the steam rising from dark espresso; crisp slow-motion macro shots, studio commercial lighting, no hands, no people. Calm narrator voice about starting the morning unhurried.' },
   { id: 'cena', titulo: 'Neon rooftop scene', ideia: 'A cinematic night scene: a lone detective in a long coat stands on a rain-soaked rooftop above neon city streets. Slow push-in, thunder in the distance, rain on the camera. One line of narration: "Some cities never sleep. This one never forgets."' },
 ]
 export type OrigemDoTexto = 'chip' | 'exemplo' | 'link' | 'pre_preenchido' | 'digitado'
