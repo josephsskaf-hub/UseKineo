@@ -4,7 +4,7 @@
 // Por quê: desde 30/11 o /studio (que pedia login cedo) leva ao /create/film, onde o cadastro só aparecia no "First film free";
 // os cadastros caíram de ~12 para 4 por dia. Não obriga: quem não clicar segue escrevendo. A ideia digitada vira o MESMO
 // rascunho do "First film free" (saveGuestFilmDraft) e volta preenchida depois do /auth/callback.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
 import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
@@ -25,6 +25,9 @@ export function destinoDoGoogleNoTopo(c: Pick<CaixaNaMoldura, 'texto' | 'limiteM
 export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
   const [indo, setIndo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  useEffect(() => {
+    if (c.visitor) window.dispatchEvent(new Event('film-cookie-slot-ready'))
+  }, [c.visitor])
   if (!c.visitor) return null
 
   async function entrar() {
@@ -44,7 +47,7 @@ export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
     }
   }
 
-  return <section className="cx-google-topo" data-create-google-top="" aria-label="Sign in">
+  return <><section className="cx-google-topo" data-create-google-top="" aria-label="Sign in">
     <button type="button" className="cx-google-botao" onClick={entrar} disabled={indo} data-testid="create-google-top">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
         <path d="M17.64 9.2045c0-.6381-.0573-1.2518-.1636-1.8409H9v3.4814h4.8436c-.209 1.125-.8431 2.0782-1.7973 2.7164v2.2581h2.9087c1.7018-1.5668 2.685-3.874 2.685-6.615z" fill="#4285F4" />
@@ -56,5 +59,5 @@ export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
     </button>
     <p className="cx-google-nota">{c.firstFilmFree ? 'Sign in to save your idea and get your free film.' : 'Sign in to save your idea.'}</p>
     {erro ? <p className="cx-google-erro" role="alert">{erro}</p> : null}
-  </section>
+  </section><div id="film-cookie-slot" /></>
 }

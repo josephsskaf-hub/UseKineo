@@ -137,24 +137,31 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
   const copy = consentCopyFor(language, browserLanguages)
   const showUi = bannerVisible || panelOpen
   const pathname = usePathname()
-  const [watchSlot, setWatchSlot] = useState<HTMLElement | null>(null)
+  const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!bannerVisible || panelOpen) {
-      setWatchSlot(null)
+      setNoticeSlot(null)
       return
     }
     const mobile = window.matchMedia('(max-width: 760px)')
-    const sync = () => setWatchSlot(mobile.matches ? document.getElementById('watch-cookie-slot') : null)
+    const sync = () => {
+      const filmSlot = pathname === '/create/film' ? document.getElementById('film-cookie-slot') : null
+      setNoticeSlot(filmSlot ?? (mobile.matches ? document.getElementById('watch-cookie-slot') : null))
+    }
     sync()
     mobile.addEventListener('change', sync)
     window.addEventListener('watch-cookie-slot-ready', sync)
+    window.addEventListener('film-cookie-slot-ready', sync)
     return () => {
       mobile.removeEventListener('change', sync)
       window.removeEventListener('watch-cookie-slot-ready', sync)
+      window.removeEventListener('film-cookie-slot-ready', sync)
     }
   }, [bannerVisible, panelOpen, pathname])
 
+  const inlineSlot = !panelOpen && noticeSlot?.isConnected ? noticeSlot : null
+  const filmInline = pathname === '/create/film' && inlineSlot?.id === 'film-cookie-slot'
   const notice = showUi ? (
         <div
           role="dialog"
@@ -162,13 +169,9 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
           aria-labelledby="kineo-consent-title"
           className="kineo-consent"
           style={{
-            position: 'fixed',
-            left: 16,
-            right: 16,
-            bottom: 16,
-            zIndex: 9990,
-            maxWidth: 420,
-            padding: '14px 16px',
+            ...(filmInline
+              ? { position: 'static', margin: '12px 4px 0', padding: '10px 12px' }
+              : { position: 'fixed', left: 16, right: 16, bottom: 16, zIndex: 9990, maxWidth: 420, padding: '14px 16px' }),
             borderRadius: 14,
             border: '1px solid var(--border, rgba(127,127,127,.35))',
             background: 'var(--bg, #0d0d14)',
@@ -209,7 +212,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
     <>
       {allowed ? marketing : null}
       {allowed ? clarity : null}
-      {watchSlot && !panelOpen && watchSlot.isConnected ? createPortal(notice, watchSlot) : notice}
+      {inlineSlot ? createPortal(notice, inlineSlot) : notice}
     </>
   )
 }
