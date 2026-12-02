@@ -23,10 +23,14 @@ export { GEMINI_NA_ESTEIRA_2511, type ModoGeminiNaEsteira2511 } from '@/lib/cine
 export const geminiNaEsteiraLigado = (modo: ModoGeminiNaEsteira2511, email: string | null | undefined): boolean =>
   modo === 'public' || (modo === 'internal' && contaDaCasaExata(email))
 export const GEMINI_OMNI_REF_MODEL = 'google/gemini-omni-flash/v1.2/reference-to-video'
+// KINEO-TRIAL-OMNI-0212 [dono 02/12] — o filme grátis sem foto também vai ao Gemini (i2v e t2v); o interruptor e os nomes moram no módulo puro
+import { TRIAL_OMNI_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL, rotaDoGratis0212, ehModeloGeminiDoGratis, type ModoTrialOmni0212 } from '@/lib/cinematic/trialOmni0212'
+export { TRIAL_OMNI_0212, TRIAL_OMNI_0212_VERSAO, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL, ehModeloGeminiDoGratis } from '@/lib/cinematic/trialOmni0212'
 const GEMINI_FILA = 'https://queue.fal.run/google/gemini-omni-flash'
-/** Preço por segundo a 720p (ficha da fal, 25/11), sem os tokens de entrada e de saída (a ficha não dá o preço deles e a resposta não traz o uso). */
+/** Preço por segundo a 720p (ficha da fal, 25/11; KINEO-TRIAL-OMNI-0212: o mesmo nos endpoints v1.2 i2v e t2v, lido em 02/12), sem os tokens de entrada e de saída (a ficha não dá o preço deles e a resposta não traz o uso). */
 export const GEMINI_OMNI_REF_USD_PER_S_720P = 0.0819
-/** O prazo do Gemini antes de UMA consulta grátis; rodando = espera até o extra; na fila ou sem resposta = a queda para o Kling 4. */
+/** O prazo do Gemini antes de UMA consulta grátis; rodando = espera até o extra; na fila ou sem resposta = a queda para o Kling 4.
+ *  KINEO-TRIAL-OMNI-0212 ('on'): o prazo NÃO derruba mais o Gemini — na fila ou rodando, espera; só a API fora do ar depois do prazo + o extra cai. */
 export const GEMINI_PRAZO_MS = 4 * 60_000
 export const GEMINI_ESPERA_EXTRA_MS = 2 * 60_000
 /** A queda iniciada por um servidor que morreu antes de gravar o recibo do Kling 4: depois disto ninguém espera mais (a regra de hoje: nunca reenviar). */
@@ -81,15 +85,52 @@ export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | nul
   return { prompt: [cabeca, ...linhas].join('\n'), image_urls: [...(fotos as string[])], duration: 15, resolution: '720p', aspect_ratio: '9:16' }
 }
 
+// ═══ KINEO-TRIAL-OMNI-0212 [dono 02/12: o filme grátis 100% no Gemini Omni Flash 1.2] — o pedido do Kling 4 i2v/t2v já montado vira o do Gemini ═══
+// Os mesmos planos, byte a byte, num texto só (o Gemini não tem multi_prompt): o cabeçalho e uma linha por plano "a-b s (shot k, hard cut): …", como no
+// pedido com referência. Sai só a etiqueta de imagem que o Kling 4 põe na frente ("Scene k: use the start image." etc.), que não tem sentido para o Gemini.
+// i2v: a imagem-chave aprovada do 1º plano é o 1º quadro (image_url); as do meio não vão (o schema v1.2 não tem quadro do meio; end_image_url corta em
+// 10 s). Fora do formato (não 15 s, não 720p, plano vazio, citação @Image) = null: o Kling 4 de sempre.
+export type EntradaGeminiI2V = { prompt: string; image_url: string; duration: number; resolution: '720p'; aspect_ratio: '9:16' }
+export type EntradaGeminiT2V = { prompt: string; duration: number; resolution: '720p'; aspect_ratio: '9:16' }
+export type EntradaGeminiSimples = EntradaGeminiI2V | EntradaGeminiT2V
+const ETIQUETA_DO_KLING4 = /^Scene \d+: (?:use the start image\.|use middle keyframe \d+\.|text-directed shot, no new keyframe for this scene\.)\s*/
+export function geminiDoGratis0212(modo: ModoTrialOmni0212, kling4Model: unknown, input: unknown): { model: string; entrada: EntradaGeminiSimples } | null {
+  const rota = rotaDoGratis0212(modo, kling4Model)
+  if (rota !== 'gemini_i2v' && rota !== 'gemini_t2v') return null
+  const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : null
+  if (!i || i.duration !== 15 || i.resolution !== '720p') return null
+  const tiros = i.multi_prompt
+  if (!Array.isArray(tiros) || tiros.length < 1 || tiros.length > 6) return null
+  const foto = rota === 'gemini_i2v' ? i.start_image_url : null
+  if (rota === 'gemini_i2v' && (typeof foto !== 'string' || !/^https:\/\/\S+$/.test(foto))) return null
+  if (rota === 'gemini_t2v' && i.aspect_ratio !== '9:16') return null
+  let t = 0
+  const linhas: string[] = []
+  for (let k = 0; k < tiros.length; k++) {
+    const s = tiros[k] && typeof tiros[k] === 'object' ? (tiros[k] as Record<string, unknown>) : null
+    const d = s?.duration, p = typeof s?.prompt === 'string' ? s.prompt.replace(ETIQUETA_DO_KLING4, '').trim() : ''
+    if (typeof d !== 'number' || !Number.isInteger(d) || d < 1 || !p || /@Image\d|<IMAGE_REF_\d+>/.test(p)) return null
+    linhas.push(`${t}-${t + d} s (shot ${k + 1}, hard cut): ${p}`)
+    t += d
+  }
+  if (t !== 15) return null
+  const cabeca = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts.${rota === 'gemini_i2v' ? ' The provided image is the first frame of shot 1.' : ''}`
+  const prompt = [cabeca, ...linhas].join('\n')
+  return rota === 'gemini_i2v'
+    ? { model: GEMINI_OMNI_I2V_MODEL, entrada: { prompt, image_url: foto as string, duration: 15, resolution: '720p', aspect_ratio: '9:16' } }
+    : { model: GEMINI_OMNI_T2V_MODEL, entrada: { prompt, duration: 15, resolution: '720p', aspect_ratio: '9:16' } }
+}
+
 /** O envio recusado de cara (4xx): nada aceito, nada cobrado; a rota manda o Kling 4 na hora, com a mesma entrada. */
 export class GeminiRecusadoNoEnvio extends Error { constructor(readonly http: number) { super('gemini_recusado_no_envio') } }
 type Rede = { apiKey: string; fetchImpl?: typeof fetch; now?: () => number; onPost?: () => void }
 /** UM POST, sem repetição. 4xx = recusa explícita; 5xx, prazo ou recibo ilegível = ambíguo (quem chama NÃO reenvia). */
-export async function submitGeminiTrialVideo(entrada: EntradaDoGemini, deps: Rede): Promise<{ requestId: string; model: string; submittedAt: string }> {
+export async function submitGeminiTrialVideo(entrada: EntradaDoGemini | EntradaGeminiSimples, deps: Rede, model: string = GEMINI_OMNI_REF_MODEL): Promise<{ requestId: string; model: string; submittedAt: string }> {
   if (!deps.apiKey) throw new Error('gemini_indisponivel')
+  if (!ehModeloGeminiDoGratis(model)) throw new Error('gemini_modelo_fora_da_lista') // KINEO-TRIAL-OMNI-0212 — só os três endpoints v1.2 (antes de qualquer POST)
   const submittedAt = new Date((deps.now ?? Date.now)()).toISOString()
   deps.onPost?.()
-  const r = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${GEMINI_OMNI_REF_MODEL}`, {
+  const r = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${model}`, {
     method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(entrada), signal: AbortSignal.timeout(10_000), cache: 'no-store',
   })
@@ -97,7 +138,7 @@ export async function submitGeminiTrialVideo(entrada: EntradaDoGemini, deps: Red
   const recibo = await r.json().catch(() => null) as { request_id?: unknown } | null
   const requestId = typeof recibo?.request_id === 'string' ? recibo.request_id.trim() : ''
   if (!requestId || requestId.length > 512) throw new Error('gemini_sem_recibo')
-  return { requestId, model: GEMINI_OMNI_REF_MODEL, submittedAt }
+  return { requestId, model, submittedAt }
 }
 
 /** O texto de erro da fal, sem texto de cliente: só o tipo e a mensagem do 1º detalhe (a fal não ecoa o prompt), cortados. */
@@ -109,35 +150,40 @@ export function erroDaFal(corpo: unknown, http: number | null): string {
   const msg = typeof d?.msg === 'string' ? d.msg : typeof det === 'string' ? det : typeof o?.error === 'string' ? o.error : null
   return [http ? `http_${http}` : null, tipo, msg].filter(Boolean).join(' · ').replace(/https?:\/\/\S+/g, '<url>').replace(/\s+/g, ' ').slice(0, 300) || 'sem_detalhe'
 }
-export type ConsultaDoGemini = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null; erro: string | null }
-/** Um ciclo de status e resultado. Erro de rede ou resposta estranha = 'processing' (espera); só a falha provada vira 'failed'. */
+export type ConsultaDoGemini = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null; erro: string | null; apiFora?: true }
+/** Um ciclo de status e resultado. Erro de rede ou resposta estranha = 'processing' (espera); só a falha provada vira 'failed'.
+ *  KINEO-TRIAL-OMNI-0212 — a API sem resposta (rede, prazo da chamada ou HTTP 5xx) vem marcada com apiFora: é a "queda de API" que autoriza a troca. */
 export async function pollGeminiTrialVideo(requestId: string, deps: { apiKey: string; fetchImpl?: typeof fetch }): Promise<ConsultaDoGemini> {
   const rodando: ConsultaDoGemini = { status: 'processing', url: null, erro: null }
   if (!deps.apiKey || !requestId) return rodando
   const base = `${GEMINI_FILA}/requests/${encodeURIComponent(requestId)}`
   const get = (url: string) => (deps.fetchImpl ?? fetch)(url, { headers: { Authorization: `Key ${deps.apiKey}` }, signal: AbortSignal.timeout(8_000), cache: 'no-store' })
+  const fora = (porque: string): ConsultaDoGemini => ({ status: 'processing', url: null, erro: `api_fora · ${porque}`, apiFora: true }) // KINEO-TRIAL-OMNI-0212
   try {
     const st = await get(`${base}/status`)
-    if (!st.ok) return rodando
+    if (!st.ok) return st.status >= 500 ? fora(`http_${st.status}`) : rodando
     const s = await st.json() as { request_id?: unknown; status?: string; error?: unknown }
     if (s.request_id !== requestId) return rodando
     if (s.status === 'FAILED' || (s.status === 'COMPLETED' && s.error)) return { status: 'failed', url: null, erro: erroDaFal(s, null) }
     if (s.status === 'IN_QUEUE') return { status: 'pending', url: null, erro: null }
     if (s.status !== 'COMPLETED') return rodando
     const res = await get(base)
-    if (!res.ok) return res.status === 422 || res.status === 400 ? { status: 'failed', url: null, erro: erroDaFal(await res.json().catch(() => null), res.status) } : rodando
+    if (!res.ok) return res.status === 422 || res.status === 400 ? { status: 'failed', url: null, erro: erroDaFal(await res.json().catch(() => null), res.status) } : res.status >= 500 ? fora(`http_${res.status}`) : rodando
     const data = await res.json() as { video?: { url?: unknown }; error?: unknown }
     const url = typeof data.video?.url === 'string' && /^https:\/\//.test(data.video.url) ? data.video.url : null
     return url && !data.error ? { status: 'done', url, erro: null } : { status: 'failed', url: null, erro: erroDaFal(data, null) }
-  } catch { return rodando }
+  } catch { return fora('rede') }
 }
 
 /** A decisão do acompanhamento sobre o Gemini. 'queda' = mandar o Kling 4 (motivo junto); 'esperar' = nada a fazer agora. */
-export type DecisaoDoGemini = { acao: 'entregar'; url: string } | { acao: 'esperar' } | { acao: 'queda'; motivo: 'recusa' | 'prazo'; erro: string | null }
-export function decisaoDoGemini(c: ConsultaDoGemini, idadeMs: number): DecisaoDoGemini {
+export type DecisaoDoGemini = { acao: 'entregar'; url: string } | { acao: 'esperar' } | { acao: 'queda'; motivo: 'recusa' | 'prazo' | 'api_fora'; erro: string | null }
+export function decisaoDoGemini(c: ConsultaDoGemini, idadeMs: number, modo: ModoTrialOmni0212 = TRIAL_OMNI_0212): DecisaoDoGemini {
   if (c.status === 'done' && c.url) return { acao: 'entregar', url: c.url }
   if (c.status === 'failed') return { acao: 'queda', motivo: 'recusa', erro: c.erro }
   if (idadeMs < GEMINI_PRAZO_MS) return { acao: 'esperar' }
+  // KINEO-TRIAL-OMNI-0212 [dono 02/12: fallback SÓ em erro ou queda de API] — passou do prazo com a fal respondendo (na fila ou rodando): espera, nunca troca
+  // de motor em silêncio. Só a API sem resposta depois do prazo + o extra cai (motivo 'api_fora', com o evento da queda). 'off' = a regra de antes.
+  if (modo === 'on') return c.apiFora === true && idadeMs >= GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS ? { acao: 'queda', motivo: 'api_fora', erro: c.erro } : { acao: 'esperar' }
   if (c.status === 'processing' && idadeMs < GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS) return { acao: 'esperar' }
   return { acao: 'queda', motivo: 'prazo', erro: null }
 }

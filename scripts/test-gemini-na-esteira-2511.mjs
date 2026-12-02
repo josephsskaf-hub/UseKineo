@@ -134,8 +134,14 @@ async function prova(over = {}) {
     no((await m.pollGeminiTrialVideo('gem-1', { apiKey: 'k', fetchImpl: consulta('COMPLETED', {}, 500) })).status !== 'processing', '3j 500 no resultado = espera')
     no(m.erroDaFal({ detail: 'see https://fal.ai/x?y=1 now' }, 400) !== 'http_400 · see <url> now', '3k o erro sem endereço')
     const P = { status: 'processing', url: null, erro: null }, Q = { status: 'pending', url: null, erro: null }
-    igual([m.decisaoDoGemini(P, 3 * MIN), m.decisaoDoGemini(P, 5 * MIN), m.decisaoDoGemini(Q, 5 * MIN), m.decisaoDoGemini(P, 6.5 * MIN), m.decisaoDoGemini(Q, 3 * MIN), m.decisaoDoGemini({ status: 'failed', url: null, erro: 'x' }, 1000), m.decisaoDoGemini({ status: 'done', url: 'https://v', erro: null }, 9 * MIN)],
-      [{ acao: 'esperar' }, { acao: 'esperar' }, { acao: 'queda', motivo: 'prazo', erro: null }, { acao: 'queda', motivo: 'prazo', erro: null }, { acao: 'esperar' }, { acao: 'queda', motivo: 'recusa', erro: 'x' }, { acao: 'entregar', url: 'https://v' }], '3l o prazo: 4 min, +2 só rodando; a falha na hora; pronto entrega')
+    igual([m.decisaoDoGemini(P, 3 * MIN, 'off'), m.decisaoDoGemini(P, 5 * MIN, 'off'), m.decisaoDoGemini(Q, 5 * MIN, 'off'), m.decisaoDoGemini(P, 6.5 * MIN, 'off'), m.decisaoDoGemini(Q, 3 * MIN, 'off'), m.decisaoDoGemini({ status: 'failed', url: null, erro: 'x' }, 1000, 'off'), m.decisaoDoGemini({ status: 'done', url: 'https://v', erro: null }, 9 * MIN, 'off')],
+      [{ acao: 'esperar' }, { acao: 'esperar' }, { acao: 'queda', motivo: 'prazo', erro: null }, { acao: 'queda', motivo: 'prazo', erro: null }, { acao: 'esperar' }, { acao: 'queda', motivo: 'recusa', erro: 'x' }, { acao: 'entregar', url: 'https://v' }], "3l ('off', a regra de antes) o prazo: 4 min, +2 só rodando; a falha na hora; pronto entrega")
+    // KINEO-TRIAL-OMNI-0212 [dono 02/12: fallback SÓ em erro ou queda de API] — a chave do código ('on'): passar do prazo na fila ou rodando = espera (nunca troca);
+    // a API fora (rede ou 5xx) só cai depois do prazo + o extra; a falha provada cai na hora; pronto entrega
+    const F = { status: 'processing', url: null, erro: 'api_fora · http_503', apiFora: true }
+    igual([m.decisaoDoGemini(P, 30 * MIN), m.decisaoDoGemini(Q, 30 * MIN), m.decisaoDoGemini(F, 5 * MIN), m.decisaoDoGemini(F, 6 * MIN), m.decisaoDoGemini({ status: 'failed', url: null, erro: 'x' }, 1000), m.decisaoDoGemini({ status: 'done', url: 'https://v', erro: null }, 9 * MIN)],
+      [{ acao: 'esperar' }, { acao: 'esperar' }, { acao: 'esperar' }, { acao: 'queda', motivo: 'api_fora', erro: 'api_fora · http_503' }, { acao: 'queda', motivo: 'recusa', erro: 'x' }, { acao: 'entregar', url: 'https://v' }], "3l2 ('on') o prazo não derruba o Gemini; só a API fora depois de 6 min; a falha na hora; pronto entrega")
+    no(m.TRIAL_OMNI_0212 !== 'on', "3l3 a chave do código está 'on'")
     for (const [st, amb] of [[422, false], [403, false], [408, true], [503, true]]) { let e = null; try { await m.submitKling4DaQueda(K4R, FIX.kling4_input, { apiKey: 'k', fetchImpl: async () => resp(st, {}) }) } catch (x) { e = x } no(!(e instanceof m.EnvioDoKling4Incerto) || e.ambiguo !== amb, `3m o POST do Kling 4 da queda, HTTP ${st}`) }
 
     // ── 4. a queda, com o claim assinado e a CAS de verdade ──
@@ -169,9 +175,11 @@ async function prova(over = {}) {
     { const n = nascimento(c); const k = []; const deps = (st) => ({ pollGemini: async () => ({ status: st, url: null, erro: null }), submitKling: async () => { k.push(1); return 'k4-p' } })
       const x1 = await avanca(n, { now: T0 + 3 * MIN, deps: deps('processing') }), x2 = await avanca(n, { now: T0 + 5 * MIN, deps: deps('processing') })
       igual([x1.kind, x2.kind, k.length], ['pending', 'pending', 0], '4i no prazo e rodando no extra: espera, nada enviado')
-      await avanca(n, { now: T0 + 5 * MIN, deps: deps('pending') })
+      const x3 = await avanca(n, { now: T0 + 25 * MIN, deps: deps('pending') })
+      igual([x3.kind, k.length, n.db.updates], ['pending', 0, 0], "4j (KINEO-TRIAL-OMNI-0212 'on') na fila 25 min depois: espera, nenhum Kling 4, nada trocado")
+      await avanca(n, { now: T0 + 6 * MIN, deps: { pollGemini: async () => ({ status: 'processing', url: null, erro: 'api_fora · rede', apiFora: true }), submitKling: async () => { k.push(1); return 'k4-p' } } })
       const lido = await CL.loadVerifiedCinematicClaim({ db: n.db, secret: SEGREDO, userId: USER, generationId: GEN })
-      igual([k.length, lido.claim.response.kling4_trial.gemini_queda.motivo], [1, 'prazo'], '4j na fila depois do prazo: a queda por prazo') }
+      igual([k.length, lido.claim.response.kling4_trial.gemini_queda.motivo, lido.claim.response.kling4_trial.gemini_queda.erro], [1, 'api_fora', 'api_fora · rede'], '4j2 a API do Gemini fora depois do prazo + o extra: UMA queda, motivo api_fora') }
     // 4k erro de rede na consulta: espera
     { const n = nascimento(c); const x = await avanca(n, { now: T0 + 7 * MIN, deps: { pollGemini: async () => { throw new Error('rede') }, submitKling: proibido('POST') } }); no(x.kind !== 'pending' || n.db.updates !== 0, '4k consulta que falha = espera') }
     // 4l o POST do Kling 4 recusado: a reserva de hoje, sem tentar o Kling de novo
@@ -284,6 +292,7 @@ function provaDoTexto(over = {}) {
     const envios = []; let montagens = 0
     const escopo = { motorDoFilmeGratis2511: async () => chave, cinematicAdmin: {}, geminiNaEsteiraLigado: m.geminiNaEsteiraLigado, GEMINI_NA_ESTEIRA_2511: modo, user: { email, id: USER }, kling4PorSecao: (x) => { montagens++; return x }, kling4Prompts: [], kling4ApprovedStills: [], kling4Timing: timing ?? { referenciaUnica: { nomes: ['Elias Ward', 'Elias'], segundo: { nomes: ['Mara Quinn'] } } },
       buildKling4TrialInput: (_p, _s, tm) => ({ model, input: tm?.papelVisual2411 ? { ...input, multi_prompt: input.multi_prompt.map((x) => ({ ...x, prompt: tm.papelVisual2411(x.prompt) })) } : input }), KLING4_REFERENCE_MODEL: K4R, geminiDoKling4: m.geminiDoKling4, submitGeminiTrialVideo: async (e) => { envios.push(e); if (envio) return envio(); return { requestId: 'gem-1', model: GEM, submittedAt: 'x' } },
+      geminiDoGratis0212: m.geminiDoGratis0212, TRIAL_OMNI_0212: 'off' /* KINEO-TRIAL-OMNI-0212 — a reversão; o 'on' em test-trial-omni-0212 */,
       GeminiRecusadoNoEnvio: m.GeminiRecusadoNoEnvio, writeServerEvent: async () => true, GEMINI_ENVIO_EVENTO: 'x', generationId: GEN, ctxDespacho: () => ({ totalPosts: 0 }), kling4Posts: 0, process: { env: {} } }
     const corpo = ts.transpile('let kling4Posts = 0\n' + trecho + '\nreturn (async () => ({ job: await tentarGemini2511(), gemini2511 }))()', { target: ts.ScriptTarget.ES2022 })
     const r = await Function(...Object.keys(escopo).filter((k) => k !== 'kling4Posts'), corpo)(...Object.entries(escopo).filter(([k]) => k !== 'kling4Posts').map(([, v]) => v))
@@ -333,9 +342,9 @@ async function suite(over = {}) {
   } catch (e) { t.f.push('R lançou: ' + String(e?.message ?? e)) }
   const { no, rota, status, sonda } = t
   no(!rota.includes('submit: async () => { await aplicarSujeitoNoKling4(); { const viaGemini2511 = await tentarGemini2511(); if (viaGemini2511) return viaGemini2511 } /* KINEO-GEMINI-NA-ESTEIRA-2511 */ return submitKling4TrialVideo(kling4PorSecao({'), 'R4 o envio tenta o Gemini antes do Kling 4 e cai nele sem o Gemini')
-  no(!rota.includes("if (kling4Trial.job && kling4Trial.job.model === GEMINI_OMNI_REF_MODEL && gemini2511.entrada && gemini2511.kling4) Object.assign(response.kling4_trial as Record<string, unknown>, { motor_do_clipe: 'gemini_omni_flash'"), 'R5 o marcador só com o Gemini aceito')
+  no(!rota.includes("if (kling4Trial.job && (kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) /* KINEO-TRIAL-OMNI-0212: + i2v e t2v */ && gemini2511.entrada && gemini2511.kling4) Object.assign(response.kling4_trial as Record<string, unknown>, { motor_do_clipe: 'gemini_omni_flash'"), 'R5 o marcador só com o Gemini aceito (KINEO-TRIAL-OMNI-0212: ref, i2v e t2v)')
   no(!rota.includes('kling4_reserva: gemini2511.kling4,'), 'R6 a entrada do Kling 4 guardada no claim')
-  no(!rota.includes("if (kling4Trial.job.model === GEMINI_OMNI_REF_MODEL && gemini2511.entrada) response.scene_fal_inputs = [gemini2511.entrada]"), 'R7 o claim registra o que foi à fal')
+  no(!rota.includes("if ((kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) && gemini2511.entrada) response.scene_fal_inputs = [gemini2511.entrada]"), 'R7 o claim registra o que foi à fal')
   no(!status.includes("'google/gemini-omni-flash/v1.2/reference-to-video', // KINEO-GEMINI-NA-ESTEIRA-2511"), 'R8 a consulta do filme aceita o modelo do Gemini')
   no(!sonda.includes('resultado: res.data ?? null'), 'R9 a sonda devolve o resultado inteiro')
   no(/debitVideoCredits|debit\(/.test(read(A)) || /debitVideoCredits/.test(read(M)), 'R10 a queda não debita')
@@ -386,12 +395,12 @@ const MUTANTES = [
   [C, 'scene_fal_inputs: [reserva.input],', 'scene_fal_inputs: current.response?.scene_fal_inputs,'],
   [C, "original_request_id: args.kling4RequestId, submitted_at: args.agoraIso,", 'original_request_id: args.kling4RequestId,'],
   [C, "erro: args.erro ? String(args.erro).slice(0, 300) : null }", 'erro: null }'],
-  [C, ", GEMINI_OMNI_REF_MODEL /* KINEO-GEMINI-NA-ESTEIRA-2511 */].includes(current.falModels[0])", '].includes(current.falModels[0])'],
+  [C, ", ...MODELOS_GEMINI_DO_GRATIS /* KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212: ref, i2v e t2v */].includes(current.falModels[0])", '].includes(current.falModels[0])'], // KINEO-TRIAL-OMNI-0212: a âncora nova da mesma lista
   [ROUTE, "      if (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)) return null\n", ''],
   [ROUTE, "      if (motor2511 === 'kling4' || motor2511 === 'reserva') return null\n", ''], // [tomada] a chave não tira o Gemini
   [ROUTE, "motor2511 === 'kling4' || motor2511 === 'reserva'", "motor2511 === 'kling4'"], // [tomada] 'reserva' esquecida
   [ROUTE, "      if (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(", '      if (!geminiNaEsteiraLigado('], // [tomada] 'gemini' não liga com o código desligado
-  [ROUTE, '      if (wire.model !== KLING4_REFERENCE_MODEL) return null\n', ''],
+  [ROUTE, '        if (!simples0212) return null\n', ''], // KINEO-TRIAL-OMNI-0212: a âncora nova da porta (sem o montador i2v/t2v, nada vai ao Gemini por fora da referência)
   [ROUTE, '        gemini2511.entrada = entrada2511; gemini2511.kling4 = { model: wire.model, input: wire.input }', '        gemini2511.entrada = entrada2511'], // KINEO-FALA-DOS-PERSONAGENS-2511: a âncora nova (entrada2511 = o pedido de hoje sem o modo falado)
   [ROUTE, "const entrada = geminiDoKling4(wire.input, [nome2511(ru?.nomes?.[0]), nome2511(ru?.segundo?.nomes?.[0])])", "const entrada = geminiDoKling4(wire.input, [nome2511(ru?.nomes?.[1]), nome2511(ru?.segundo?.nomes?.[0])])"],
   [ROUTE, "const entrada = geminiDoKling4(wire.input, [nome2511(ru?.nomes?.[0]), nome2511(ru?.segundo?.nomes?.[0])])", "const entrada = geminiDoKling4(wire.input, [ru?.nomes?.[0], ru?.segundo?.nomes?.[0]])"], // [para todos] o nome cru no cabeçalho

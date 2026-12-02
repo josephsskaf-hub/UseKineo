@@ -46,7 +46,7 @@ import { kling4GratisDentroDoTeto } from '@/lib/kling4GratisTetoServer' // KINEO
 import { medirFalaDoKling4Trial, type FalaK4 } from '@/lib/kling4TrialScript' // KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "2 c"]
 import { fixedCharacterEnabled, fixedCharacterReference, referenceRehearsal } from '@/lib/cinematic/kling4PersonagemFixo'
 import { KLING4_REFERENCE_MODEL, type Kling4CharacterReference } from '@/lib/kling4Trial'
-import { GEMINI_NA_ESTEIRA_2511, GEMINI_NA_ESTEIRA_2511_VERSAO, GEMINI_ENVIO_EVENTO, GEMINI_OMNI_REF_MODEL, GEMINI_OMNI_REF_USD_PER_S_720P, GeminiRecusadoNoEnvio, geminiDoKling4, geminiNaEsteiraLigado, geminiRefNaturalLigada, GEMINI_REF_NATURAL_3011, submitGeminiTrialVideo, type EntradaDoGemini } from '@/lib/cinematic/geminiNaEsteira2511' // KINEO-GEMINI-NA-ESTEIRA-2511
+import { GEMINI_NA_ESTEIRA_2511, GEMINI_NA_ESTEIRA_2511_VERSAO, GEMINI_ENVIO_EVENTO, GEMINI_OMNI_REF_MODEL, GEMINI_OMNI_REF_USD_PER_S_720P, GeminiRecusadoNoEnvio, geminiDoKling4, geminiNaEsteiraLigado, geminiRefNaturalLigada, GEMINI_REF_NATURAL_3011, submitGeminiTrialVideo, type EntradaDoGemini, geminiDoGratis0212, TRIAL_OMNI_0212, TRIAL_OMNI_0212_VERSAO, ehModeloGeminiDoGratis, type EntradaGeminiSimples } from '@/lib/cinematic/geminiNaEsteira2511' // KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212
 import { ELENCO_E_FIGURINO_2411, FIGURINO_DO_PEDIDO_2411, elencoEFigurinoLigado, elencoComNomeCompleto, aceitaPapelSemPista, fichaComDescricaoDoPedido, relatoDoElenco2411, medidaDaLeitura2411, medidaDaRegra2411, type MedidaDaLeitura2411, ELENCO_E_FIGURINO_2411_VERSAO } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-ELENCO-E-FIGURINO-2411
 import { FOLHA_DA_REFERENCIA_2411, folhaDaReferenciaLigada, folhaServeAReferencia2411, retratoDaReferencia2411 } from '@/lib/cinematic/folhaDaReferencia2411' // KINEO-FOLHA-DA-REFERENCIA-2411
 import { LEITOR_DO_ELENCO_2411, LEITOR_DO_ELENCO_2411_VERSAO, elencoDoLeitor2411, prepararPapeisVisuais2411 } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-LEITOR-DO-ELENCO-2411
@@ -8805,7 +8805,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // KINEO-GEMINI-NA-ESTEIRA-2511 [CEO 25/11 11:05] — só a casa exata e só com a referência admitida: o pedido do Kling 4 já montado vira o do Gemini (um texto só,
     // os planos byte a byte); a entrada EXATA do Kling 4 fica guardada no claim para a queda. 4xx no envio = o Kling 4 na hora, com a mesma entrada; 5xx ou prazo
     // = ambíguo, sem reenviar (como o Kling 4 hoje). Cliente e 'off': nenhum pedido ao Gemini, nada muda.
-    const gemini2511: { entrada: EntradaDoGemini | null; kling4: { model: string; input: Record<string, unknown> } | null; recusaNoEnvio: number | null } = { entrada: null, kling4: null, recusaNoEnvio: null }
+    const gemini2511: { entrada: EntradaDoGemini | EntradaGeminiSimples /* KINEO-TRIAL-OMNI-0212 */ | null; kling4: { model: string; input: Record<string, unknown> } | null; recusaNoEnvio: number | null } = { entrada: null, kling4: null, recusaNoEnvio: null }
     // KINEO-FALA-DOS-PERSONAGENS-2511 [CEO 25/11 18:00, dono: nota 10] o modo "personagens falam": só com a chave (casa exata) E o corpo pedindo voz 'personagens'.
     // Sem isso = nenhum campo novo, o pedido de hoje byte a byte. Com isso, o filme nasce NARRADO (com o motivo) até o pedido falado ao Gemini ser aceito.
     const fala2511: { marcador: MarcadorDaFala2511 | null } = { marcador: typeof falaDosPersonagensLigada === 'function' && vozPedida2511(body) === 'personagens' && falaDosPersonagensLigada(FALA_DOS_PERSONAGENS_2511, user.email)
@@ -8818,7 +8818,25 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)) return null
       const e = kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing })
       const wire = buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)
-      if (wire.model !== KLING4_REFERENCE_MODEL) return null
+      if (wire.model !== KLING4_REFERENCE_MODEL) {
+        // KINEO-TRIAL-OMNI-0212 [dono 02/12 ~00h50: "o filme grátis de 15 s sai do h3_max_turbo e vai 100% para o Gemini Omni Flash 1.2"] — sem a foto de referência
+        // admitida, o MESMO pedido do Kling 4 i2v/t2v já montado vira o do Gemini i2v/t2v (lib/cinematic/geminiNaEsteira2511 geminiDoGratis0212); a entrada EXATA do
+        // Kling 4 fica guardada para a queda, que só acontece com erro de API. Recusa no envio (4xx) = o Kling 4 na hora; 5xx ou prazo do POST = ambíguo, sem
+        // reenviar (a mesma regra do pedido com referência). Fora do formato ou TRIAL_OMNI_0212 'off' = o Kling 4 de sempre. (typeof: as fatias dos guardiões)
+        const simples0212 = typeof geminiDoGratis0212 === 'function' && typeof TRIAL_OMNI_0212 !== 'undefined' ? geminiDoGratis0212(TRIAL_OMNI_0212, wire.model, wire.input) : null
+        if (!simples0212) return null
+        try {
+          const job = await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { kling4Posts++; ctxDespacho().totalPosts++ } }, simples0212.model)
+          gemini2511.entrada = simples0212.entrada; gemini2511.kling4 = { model: wire.model, input: wire.input }
+          void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, request_id: job.requestId, aceito: true, modelo: simples0212.model, fotos: 'image_url' in simples0212.entrada ? 1 : 0, planos: (wire.input.multi_prompt as unknown[]).length, caracteres: simples0212.entrada.prompt.length } }).catch(() => false)
+          return job
+        } catch (err) {
+          if (!(err instanceof GeminiRecusadoNoEnvio)) throw err
+          gemini2511.recusaNoEnvio = err.http
+          void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, aceito: false, http: err.http, modelo: simples0212.model } }).catch(() => false)
+          return null
+        }
+      }
       const ru = e.timing?.referenciaUnica
       // [revisora 25/11, para todos] o nome do cabeçalho ("<IMAGE_REF_0> is …") passa pela MESMA limpeza de nomes de obra que o texto dos planos (timing.papelVisual2411,
       // aplicada em buildKling4TrialInput): nome de obra vira o papel, nome comum fica igual (a nota 10 continua byte a byte)
@@ -9171,8 +9189,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         response.k4_reference_plan = { story: [pedidoDoCliente, prompt].filter(Boolean).join('\n'), quality: qualitySnapshot,
           shots: e.prompts.map((p, i) => ({ prompt: p, duration: shots[i].duration })) }
       }
-      if (kling4Trial.job && kling4Trial.job.model === GEMINI_OMNI_REF_MODEL && gemini2511.entrada && gemini2511.kling4) Object.assign(response.kling4_trial as Record<string, unknown>, { motor_do_clipe: 'gemini_omni_flash', gemini_versao: GEMINI_NA_ESTEIRA_2511_VERSAO,
-        kling4_reserva: gemini2511.kling4, gemini_est_usd: Math.round(15 * GEMINI_OMNI_REF_USD_PER_S_720P * 10000) / 10000, gemini_caracteres: gemini2511.entrada.prompt.length, gemini_fotos: gemini2511.entrada.image_urls.length }) // KINEO-GEMINI-NA-ESTEIRA-2511
+      if (kling4Trial.job && (kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) /* KINEO-TRIAL-OMNI-0212: + i2v e t2v */ && gemini2511.entrada && gemini2511.kling4) Object.assign(response.kling4_trial as Record<string, unknown>, { motor_do_clipe: 'gemini_omni_flash', gemini_versao: GEMINI_NA_ESTEIRA_2511_VERSAO,
+        kling4_reserva: gemini2511.kling4, gemini_est_usd: Math.round(15 * GEMINI_OMNI_REF_USD_PER_S_720P * 10000) / 10000, gemini_caracteres: gemini2511.entrada.prompt.length, gemini_fotos: 'image_urls' in gemini2511.entrada ? gemini2511.entrada.image_urls.length : 'image_url' in gemini2511.entrada ? 1 : 0,
+        ...(kling4Trial.job.model !== GEMINI_OMNI_REF_MODEL ? { gemini_modelo: kling4Trial.job.model, trial_omni: TRIAL_OMNI_0212_VERSAO } : {}) }) // KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212 (o endpoint i2v/t2v que recebeu o pedido)
       if (typeof fala2511 !== 'undefined' && fala2511.marcador) { // KINEO-FALA-DOS-PERSONAGENS-2511 — o modo real (falado ou narrado) e o motivo, no claim e num evento só com códigos
         const f2511 = fala2511.marcador
         if (f2511.modo !== 'falado' && f2511.motivo === 'sem_gemini' && !kling4Timing.referenciaUnica) f2511.motivo = 'sem_referencia'
@@ -9211,7 +9230,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           ...((() => { const e = kling4EnvioDoFilme(); const w = buildKling4TrialInput(e.prompts, e.approvedStills, e.timing); const ru = relatoReferenciaUnica(e.timing, w); const sem = ru ? null : relatoClienteSemReferencia2411(kling4Timing, w); return ru ? { kling4_referencia_unica: ru } : sem ? { kling4_referencia_unica_cliente: sem } : {} })()), // KINEO-REFERENCIA-UNICA-2411 — para medir (desligado = nenhum campo novo) · KINEO-REFERENCIA-UNICA-HUMANO-2411: cliente sem a referência = só o código do motivo
           clip_seconds: [kling4TrialClipTotal(kling4Timing.clipSeconds)], clip_word_starts: [0], // KINEO-K4-GRATIS-20S-1711 — [15] como sempre sem o caminho de até 20 s
         })
-        if (kling4Trial.job.model === GEMINI_OMNI_REF_MODEL && gemini2511.entrada) response.scene_fal_inputs = [gemini2511.entrada] // KINEO-GEMINI-NA-ESTEIRA-2511: o que foi à fal
+        if ((kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) && gemini2511.entrada) response.scene_fal_inputs = [gemini2511.entrada] // KINEO-GEMINI-NA-ESTEIRA-2511: o que foi à fal · KINEO-TRIAL-OMNI-0212: + i2v e t2v
       }
     }
     // The signed claim records the ACTUAL per-scene model (usedModels). When

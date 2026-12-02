@@ -8,6 +8,7 @@ import {
   verifyComposeClaim,
 } from '@/lib/composeClaim'
 import { cenasComImagens, cenasSemImagem, RESERVA_COM_IMAGEM_VERSAO } from '@/lib/cinematic/reservaComImagem2011' // KINEO-RESERVA-COM-IMAGEM-2011
+import { MODELOS_GEMINI_DO_GRATIS, MODELOS_KLING4_DA_QUEDA } from '@/lib/cinematic/trialOmni0212' // KINEO-TRIAL-OMNI-0212 — módulo puro, sem import
 
 // KINEO-RESERVA-H3-0611 [TRAVA 8.2 — fundador 06/11: "quero sim o H3... pode trocar"]: quando o Kling 4 do filme grátis não entrega, a reserva é o H3 Max Turbo.
 // O H3 só anda a partir de uma imagem: com as 3 cenas com imagem aprovada, vai H3; faltando alguma, o filme inteiro segue no Seedance de texto, sem misturar motor.
@@ -1017,6 +1018,7 @@ export async function gravarConferenciaDaFala2511(args: { db: SupabaseClient; se
 // (id, modelo, a entrada EXATA guardada no nascimento, o relógio do Kling 4 de novo), e daí vale a lógica de hoje. Sem recibo (recusado, incerto ou o
 // servidor que morreu): 'sem_kling4', e o filme vai à reserva de hoje (startKling4TrialFallback aceita a origem Gemini). Nada aqui cobra crédito.
 const GEMINI_OMNI_REF_MODEL = 'google/gemini-omni-flash/v1.2/reference-to-video' // = lib/cinematic/geminiNaEsteira2511 (sem import: esta camada não depende do módulo)
+// KINEO-TRIAL-OMNI-0212 [dono 02/12] — o filme grátis no Gemini também por i2v e t2v (MODELOS_GEMINI_DO_GRATIS); a queda reenvia o Kling 4 i2v/t2v guardado
 type QuedaDoGemini2511 = { estado: 'iniciada' | 'feita' | 'sem_kling4'; token: string; desde: string; motivo: string; erro: string | null; kling4_request_id?: string; sem_kling4?: string }
 function geminiDoClaim2511(current: CinematicClaim, geminiRequestId: string): Record<string, unknown> | null {
   const response = current.response
@@ -1024,10 +1026,10 @@ function geminiDoClaim2511(current: CinematicClaim, geminiRequestId: string): Re
   if ((current.status !== 'done' && current.status !== 'settled') || current.quality !== 'cinematic_ai' || response?.duration !== 15 || response.aspect !== '9:16' ||
       !marker || marker.version !== 'kling4_trial_2810' || marker.engine_used !== 'kling4' || marker.motor_do_clipe !== 'gemini_omni_flash' ||
       current.falRequestIds.length !== 1 || current.falRequestIds[0] !== geminiRequestId || marker.original_request_id !== geminiRequestId ||
-      current.falModels[0] !== GEMINI_OMNI_REF_MODEL || current.authorizedCompletedUrls.some(Boolean)) return null
+      !MODELOS_GEMINI_DO_GRATIS.includes(current.falModels[0]) /* KINEO-TRIAL-OMNI-0212: era só GEMINI_OMNI_REF_MODEL */ || current.authorizedCompletedUrls.some(Boolean)) return null
   return marker
 }
-export async function iniciarQuedaDoGemini2511(args: { db: SupabaseClient; secret: string; userId: string; generationId: string; geminiRequestId: string; token: string; motivo: 'recusa' | 'prazo'; erro: string | null; agoraIso: string }): Promise<CinematicClaimMutation> {
+export async function iniciarQuedaDoGemini2511(args: { db: SupabaseClient; secret: string; userId: string; generationId: string; geminiRequestId: string; token: string; motivo: 'recusa' | 'prazo' | 'api_fora' /* KINEO-TRIAL-OMNI-0212 */; erro: string | null; agoraIso: string }): Promise<CinematicClaimMutation> {
   const loaded = await loadVerifiedCinematicClaim(args)
   if (!loaded.ok || !loaded.claim) return { ok: false, error: loaded.ok ? 'claim not found' : loaded.error }
   const current = loaded.claim
@@ -1035,7 +1037,7 @@ export async function iniciarQuedaDoGemini2511(args: { db: SupabaseClient; secre
   if (!marker) return { ok: false, error: 'not a Gemini trial', conflict: true }
   if (marker.gemini_queda) return { ok: true, claim: current } // outro servidor já começou: quem chama lê o token
   const reserva = marker.kling4_reserva as { model?: unknown; input?: unknown } | undefined
-  if (!reserva || reserva.model !== 'kling/v4/reference-to-video' || !reserva.input || typeof reserva.input !== 'object') return { ok: false, error: 'kling4 reserve missing' }
+  if (!reserva || typeof reserva.model !== 'string' || !MODELOS_KLING4_DA_QUEDA.includes(reserva.model) /* KINEO-TRIAL-OMNI-0212: + i2v e t2v */ || !reserva.input || typeof reserva.input !== 'object') return { ok: false, error: 'kling4 reserve missing' }
   const queda: QuedaDoGemini2511 = { estado: 'iniciada', token: args.token, desde: args.agoraIso, motivo: args.motivo, erro: args.erro ? String(args.erro).slice(0, 300) : null }
   const nextResponse = { ...current.response, kling4_trial: { ...marker, gemini_queda: queda } }
   const candidate = withSignature(args.secret, { ...current, response: nextResponse, responseHash: cinematicValueHash(nextResponse) })
@@ -1095,7 +1097,7 @@ export async function startKling4TrialFallback(args: {
   }
   if (marker.engine_used === 'seedance15_fallback' || (marker.engine_used === 'kling4' && marker.fallback_started === true)) return { ok: true, claim: current }
   if (marker.engine_used !== 'kling4' || current.falRequestIds.length !== 1 || current.falRequestIds[0] !== args.originalRequestId ||
-      !['kling/v4/text-to-video','kling/v4/image-to-video','kling/v4/reference-to-video', GEMINI_OMNI_REF_MODEL /* KINEO-GEMINI-NA-ESTEIRA-2511 */].includes(current.falModels[0]) || current.authorizedCompletedUrls.some(Boolean)) {
+      !['kling/v4/text-to-video','kling/v4/image-to-video','kling/v4/reference-to-video', ...MODELOS_GEMINI_DO_GRATIS /* KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212: ref, i2v e t2v */].includes(current.falModels[0]) || current.authorizedCompletedUrls.some(Boolean)) {
     return { ok: false, error: 'original source changed or already authorized', conflict: true }
   }
   // KINEO-RESERVA-COM-IMAGEM-2011 — a reserva com imagem é decidida AQUI, na mesma CAS que começa a reserva: quem chegar depois lê as cenas assinadas
@@ -1123,7 +1125,7 @@ export async function switchKling4TrialToSeedanceFallback(args: {
     return sameArray(current.falRequestIds, args.requestIds) ? { ok: true, claim: current } : { ok: false, error: 'fallback already frozen', conflict: true }
   }
   if (marker.engine_used !== 'kling4' || marker.fallback_started !== true || current.falRequestIds.length !== 1 || current.falRequestIds[0] !== args.originalRequestId ||
-      !['kling/v4/text-to-video','kling/v4/image-to-video','kling/v4/reference-to-video', GEMINI_OMNI_REF_MODEL /* KINEO-GEMINI-NA-ESTEIRA-2511 */].includes(current.falModels[0]) || current.authorizedCompletedUrls.some(Boolean)) {
+      !['kling/v4/text-to-video','kling/v4/image-to-video','kling/v4/reference-to-video', ...MODELOS_GEMINI_DO_GRATIS /* KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212: ref, i2v e t2v */].includes(current.falModels[0]) || current.authorizedCompletedUrls.some(Boolean)) {
     return { ok: false, error: 'original source changed or already authorized', conflict: true }
   }
   const fallback = marker.fallback_response as Record<string, unknown> | undefined

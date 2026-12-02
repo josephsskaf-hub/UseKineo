@@ -49,8 +49,9 @@ function loader(overrides = {}) {
 }
 
 // KINEO-LLMS-K4-2910 — expectations are independent of the canonical copy implementation.
-async function verify(live, overrides = {}, gemini = true) {
+async function verify(live, overrides = {}, gemini = true, todos = true) { // KINEO-TRIAL-OMNI-0212: todos = TRIAL_OMNI_0212 'on' (todo filme grátis tenta o Gemini)
   const load = loader(overrides)
+  assert.equal(load('lib/cinematic/trialOmni0212.ts').TRIAL_OMNI_0212 === 'on', todos) // KINEO-TRIAL-OMNI-0212
   const expected1111 = live ? 'Kling 4.0 / MiniMax H3 Turbo' : 'MiniMax H3 Turbo' // KINEO-COMPRA-SEM-SEEDANCE-1111 — a reserva do grátis roda no H3 Turbo desde ead4a920a (a fal tirou o Seedance 1.5 em 11/11) · KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — selo honesto: Kling 4.0 só quando a história cabe em 15 s
   const expected = (live && gemini ? 'Gemini Omni Flash 1.2 / ' : '') + expected1111 // KINEO-NOME-HONESTO-2511 — com o Gemini 'public' e o Kling 4 grátis ligado, o Gemini entra PRIMEIRO (a ordem que o filme tenta)
   assert.equal(load('lib/cinematic/geminiNaEsteiraChave2511.ts').GEMINI_NA_ESTEIRA_2511 === 'public', gemini) // KINEO-NOME-HONESTO-2511
@@ -75,7 +76,8 @@ async function verify(live, overrides = {}, gemini = true) {
     assert.doesNotMatch(llms, /free 15-second film \(Seedance 1\.5\)|free (?:first )?film (?:uses|runs on) Seedance 1\.5|trial film uses Seedance 1\.5/i)
     assert.match(offer.FREE_FILM_LABEL, /Kling 4\.0 \/ MiniMax H3 Turbo/) // KINEO-K4-NARRACAO-CABE-0111 — o rótulo nomeia os dois motores (antes: proibia citar o Seedance) · KINEO-COMPRA-SEM-SEEDANCE-1111 — o segundo é o H3 Turbo
     // KINEO-NOME-HONESTO-2511 [CEO 25/11: SIM] com o Gemini 'public' a cláusula diz quando cada motor entra; fora de 'public', a de antes byte a byte
-    const clausula = gemini ? ', on Gemini Omni Flash 1.2 with an approved reference photo, otherwise on Kling 4.0 when the story fits 15 seconds' : ', on Kling 4.0 when the story fits 15 seconds'
+    // KINEO-TRIAL-OMNI-0212 [dono 02/12: o filme grátis 100% no Gemini] com TRIAL_OMNI_0212 'on' o Gemini é o motor de todo filme que cabe em 15 s; Kling 4.0 e H3 Turbo só de reserva
+    const clausula = gemini ? (todos ? ', on Gemini Omni Flash 1.2 when the story fits 15 seconds, with Kling 4.0 or MiniMax H3 Turbo only as a backup' : ', on Gemini Omni Flash 1.2 with an approved reference photo, otherwise on Kling 4.0 when the story fits 15 seconds') : ', on Kling 4.0 when the story fits 15 seconds'
     assert.equal(load('lib/freeFilmEngine.ts').FREE_FILM_ON_KLING4_CLAUSE, clausula, 'a cláusula derivada da chave')
     assert.ok(load('lib/entryPolicy.ts').FREE_ENTRY_COPY.sentence.includes(`free 15-second film (${expected})${clausula} — with no card`)) // KINEO-K4-NARRACAO-CABE-0111 · KINEO-NOME-HONESTO-2511 (o nome derivado)
   }
@@ -99,6 +101,16 @@ await verify(false, { ...off, [CHAVE_G]: read(CHAVE_G).replace("= 'public'", "= 
 // o nome que esquece o Gemini com a chave pública, ou o põe com a chave fora, fica vermelho
 await assert.rejects(() => verify(true, { 'lib/freeFilmEngine.ts': "export const FREE_FILM_ENGINE_NAME = 'Kling 4.0 / MiniMax H3 Turbo'" }), /Gemini Omni Flash 1\.2/)
 await assert.rejects(() => verify(true, { [CHAVE_G]: read(CHAVE_G).replace("= 'public'", "= 'internal'"), 'lib/freeFilmEngine.ts': "export const FREE_FILM_ENGINE_NAME = 'Gemini Omni Flash 1.2 / Kling 4.0 / MiniMax H3 Turbo'" }, false))
+// KINEO-TRIAL-OMNI-0212 — 'off' devolve a cláusula da referência, byte a byte; a cláusula velha com 'on' (ou a nova com 'off') fica vermelha
+const OMNI = 'lib/cinematic/trialOmni0212.ts'
+assert.match(read(OMNI), /export const TRIAL_OMNI_0212: ModoTrialOmni0212 = 'on'/)
+const omniOff = { [OMNI]: read(OMNI).replace("TRIAL_OMNI_0212: ModoTrialOmni0212 = 'on'", "TRIAL_OMNI_0212: ModoTrialOmni0212 = 'off'") }
+await verify(true, omniOff, true, false)
+const clausulaVelha = read('lib/freeFilmEngine.ts').replace("FREE_FILM_ALL_GEMINI = FREE_FILM_TRIES_GEMINI && TRIAL_OMNI_0212 === 'on'", 'FREE_FILM_ALL_GEMINI = false')
+assert.notEqual(clausulaVelha, read('lib/freeFilmEngine.ts'))
+await assert.rejects(() => verify(true, { 'lib/freeFilmEngine.ts': clausulaVelha }), /cláusula/)
+await assert.rejects(() => verify(true, { ...omniOff, 'lib/freeFilmEngine.ts': read('lib/freeFilmEngine.ts').replace("TRIAL_OMNI_0212 === 'on'", "TRIAL_OMNI_0212 !== 'x'") }, true, false), /cláusula/)
+console.log('PASS KINEO-TRIAL-OMNI-0212: on = "on Gemini Omni Flash 1.2 when the story fits 15 seconds, with Kling 4.0 or MiniMax H3 Turbo only as a backup"; off = a cláusula da referência')
 console.log('PASS nome honesto: Gemini public = "Gemini Omni Flash 1.2 / Kling 4.0 / MiniMax H3 Turbo"; internal/off = o texto de antes; Kling 4 grátis desligado = MiniMax H3 Turbo')
 console.log('PASS rollback stub: the same public output returns to MiniMax H3 Turbo') // KINEO-COMPRA-SEM-SEEDANCE-1111
 

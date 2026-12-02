@@ -1,5 +1,6 @@
 // KINEO-GEMINI-NA-ESTEIRA-2511 — o acompanhamento do filme grátis que nasceu no Gemini Omni Flash 1.2 (lib/kling4TrialAsyncStatus o chama). Ordem:
 //   pronto = entrega; falha provada (422/FAILED) = queda na hora; passou do prazo = UMA consulta (já feita aqui) e a espera extra só se está rodando;
+//   KINEO-TRIAL-OMNI-0212 [dono 02/12]: com TRIAL_OMNI_0212 'on', passar do prazo NÃO derruba o Gemini — só a API sem resposta depois do prazo + o extra;
 //   a queda = (1) UM servidor ganha a vez no claim, (2) UM POST do Kling 4 reference com a entrada EXATA guardada no nascimento, (3) o claim troca para o
 //   Kling 4 (daí, a lógica de hoje: prazo de 8 min e a reserva das cenas). Sem recibo do Kling 4 (recusado, incerto, ou o dono da vez sumido) = a reserva de
 //   hoje, direto. Nenhuma linha aqui debita crédito. Cada queda grava o evento gemini_esteira_queda (motivo, erro da fal, sem texto de cliente).
@@ -7,8 +8,9 @@ import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CinematicClaim } from '@/lib/cinematic/claim'
 import { iniciarQuedaDoGemini2511, semKling4NaQuedaDoGemini2511, trocarGeminiPorKling4_2511 } from '@/lib/cinematic/claim'
-import { GEMINI_OMNI_REF_MODEL, GEMINI_QUEDA_EVENTO, GEMINI_QUEDA_ORFA_MS, EnvioDoKling4Incerto, decisaoDoGemini, pollGeminiTrialVideo, submitKling4DaQueda, type ConsultaDoGemini } from '@/lib/cinematic/geminiNaEsteira2511'
+import { GEMINI_QUEDA_EVENTO, GEMINI_QUEDA_ORFA_MS, EnvioDoKling4Incerto, decisaoDoGemini, pollGeminiTrialVideo, submitKling4DaQueda, type ConsultaDoGemini } from '@/lib/cinematic/geminiNaEsteira2511'
 import { ensureKling4TrialFallback } from '@/lib/kling4TrialFallback'
+import { ehModeloGeminiDoGratis } from '@/lib/cinematic/trialOmni0212' // KINEO-TRIAL-OMNI-0212
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // [revisora 25/11, conserto 1]
 import { writeServerEvent } from '@/lib/serverEvents'
 
@@ -24,7 +26,7 @@ export type DepsDoGemini = {
 /** O claim é de um filme que está no Gemini agora (o marcador e o modelo assinados dizem). */
 export function filmeNoGemini2511(claim: CinematicClaim): boolean {
   const m = claim.response?.kling4_trial as Record<string, unknown> | undefined
-  return !!m && m.motor_do_clipe === 'gemini_omni_flash' && claim.falModels[0] === GEMINI_OMNI_REF_MODEL
+  return !!m && m.motor_do_clipe === 'gemini_omni_flash' && ehModeloGeminiDoGratis(claim.falModels[0]) // KINEO-TRIAL-OMNI-0212: ref, i2v e t2v (era só o ref)
 }
 
 export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {}): Promise<Avanco> {
