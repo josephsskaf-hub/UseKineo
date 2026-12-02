@@ -164,7 +164,7 @@ function runCheck(rep = {}) {
 
   // VOLTA 3: render the six pages whose tables/FAQ/CTA were refreshed, not only their source modules.
   for (const pageFile of [
-    'app/seedance-vs-veo-vs-kling/page.tsx',
+    'app/arena/page.tsx',
     'app/sora-alternative/page.tsx',
     'app/omni-flash-vs-sora/page.tsx',
     'app/cheapest-ai-shorts-maker/page.tsx',
