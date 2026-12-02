@@ -174,6 +174,7 @@ function runCheck(rep = {}) {
   const arenaHead = arenaCode.slice(0, iCards)
   if (/Seedance 1\.5|\bKling 3\b/.test(arenaHead)) fail('ARENA', 'metadata/lista da arena ainda cita Seedance 1.5 ou Kling 3')
   const arenaCards = arenaCode.slice(iCards, iFaq)
+  if (!arenaCards.includes('${FREE_FILM_ENGINE_NAME}')) fail('ARENA_FREE_FILM', 'arena não exige o nome derivado do motor do filme grátis')
   if (/this is what your free trial renders/i.test(arenaCards)) fail('ARENA_CARDS', 'card Seedance 1.5 ainda afirma "this is what your free trial renders"')
   if (!arenaCards.includes('This film was made on Seedance 1.5, the standard engine before ${STANDARD_FILM_NAME}')) fail('ARENA_CARDS', 'card Seedance 1.5 sem frase datada honesta')
   // Nenhum card fora dos selos históricos (badge KLING 3 / SEEDANCE 1.5 e suas frases "This film was made on...") pode citar Seedance 1.5 ou Kling 3

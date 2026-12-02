@@ -314,13 +314,13 @@ export default async function SeedanceVsVeoVsKlingPage() {
         <section style={{ ...CARD, textAlign: 'center', padding: '26px 20px', margin: '44px 0 0' }}>
           <h2 style={{ fontSize: '1.3rem', fontWeight: 900, margin: 0 }}>Try the engine people finish with</h2>
           <p style={{ color: MUTED, margin: '8px 0 18px', fontSize: '0.95rem' }}>
-            Paste your script or one idea — {ENGINES.seedance.name} renders every scene, with voice and captions.
+            Paste your script or one idea — {STANDARD_FILM_NAME} renders every scene, with voice and captions.
           </p>
           <Link
             href="/ai-video-generator/seedance?from=benchmark_bridge"
             style={{ display: 'inline-block', background: '#f5f5f7', color: '#000', fontWeight: 900, padding: '14px 30px', borderRadius: 980, textDecoration: 'none' }}
           >
-            Open {ENGINES.seedance.name} →
+            Open {STANDARD_FILM_NAME} →
           </Link>
           <p style={{ margin: '14px 0 0', fontSize: '0.85rem' }}>
             <Link href="/state-of-ai-shorts-2026" style={{ color: ACCENT, textDecoration: 'none', fontWeight: 700 }}>State of AI Shorts 2026</Link>

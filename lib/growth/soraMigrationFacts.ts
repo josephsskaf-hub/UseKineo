@@ -1,11 +1,12 @@
 import { PLANS } from '@/lib/pricing'
 import { creditCostForDuration, DURATION_REFERENCE_SECONDS, type Quality } from '@/lib/credits/engineCost'
 import { enginePaused } from '@/lib/engineLaunch'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 
 export const SORA_API_SHUTDOWN = 'Sora 2 shut down on September 24, 2026'
 export const SORA_API_SOURCE = 'https://developers.openai.com/api/docs/deprecations'
 export const SORA_REPLACEMENTS = ([
-  { name: 'Seedance 1.5', quality: 'cinematic_ai', key: 'seedance' },
+  { name: STANDARD_FILM_NAME, quality: 'cinematic_ai', key: 'seedance' },
   { name: 'Kling 4.0', quality: 'cinematic_hollywood', key: 'hollywood' }, // KINEO-MOTORES-SAEM-0511
   { name: 'MiniMax H3', quality: 'cinematic_h3', key: 'h3' }, // KINEO-MOTORES-SAEM-0511: no lugar do Veo 3.1
   // KINEO-OMNI-FORA-2026-10-12 — a linha do Omni Flash saiu (motor fora da oferta, lib/engineLaunch.ts

@@ -420,14 +420,14 @@ export function compareExtras1610(): { whenNot: string[]; faq: { q: string; a: s
   return {
     whenNot: [
       'Do not use an engine comparison to choose a tool for exact product demonstrations, factual evidence or identity-critical footage: if a shot must prove what a real object did, film the object.',
-      'Do not pick a premium engine because its version number is higher: Kling 4.0 costs more per film, and a frequent narrated story is usually fine on Seedance 1.5.',
+      `Do not pick a premium engine because its version number is higher: Kling 4.0 costs more per film, and a frequent narrated story is usually fine on ${engineOfferRef('seedance').name}.`,
     ],
     faq: [
       {
         q: 'Can every engine make characters talk on Kineo?',
         a: engineListed('h3')
-          ? 'No. MiniMax H3 is the engine Kineo builds around a character speaking on camera. Seedance 1.5 and Kling 4.0 films are narrated: Kineo’s narrator speaks over the scenes. Supplier demos of native dialogue do not describe Kineo’s finished-film workflow.'
-          : 'Seedance 1.5 and Kling 4.0 films are narrated: Kineo’s narrator speaks over the scenes. Supplier demos of native dialogue do not describe Kineo’s finished-film workflow.',
+          ? `No. MiniMax H3 is the engine Kineo builds around a character speaking on camera. ${engineOfferRef('seedance').name} and Kling 4.0 films are narrated: Kineo’s narrator speaks over the scenes. Supplier demos of native dialogue do not describe Kineo’s finished-film workflow.`
+          : `${engineOfferRef('seedance').name} and Kling 4.0 films are narrated: Kineo’s narrator speaks over the scenes. Supplier demos of native dialogue do not describe Kineo’s finished-film workflow.`,
       },
       {
         q: 'Are the dollar amounts the price of one video?',
