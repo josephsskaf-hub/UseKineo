@@ -1,0 +1,52 @@
+name: Gemini Agent
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  gemini:
+    if: >-
+      github.actor == 'josephsskaf-hub' &&
+      contains(github.event.comment.body, '@gemini-cli')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run Gemini CLI
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: |
+            You are working on repository ${{ github.repository }}.
+            Read GEMINI.md and CLAUDE.md first if they exist.
+            Issue #${{ github.event.issue.number }}: ${{ github.event.issue.title }}
+            Description: ${{ github.event.issue.body }}
+            User command: ${{ github.event.comment.body }}
+
+            Rules:
+            1. Never push directly to main. Always create a new branch `gemini/issue-${{ github.event.issue.number }}`.
+            2. Make only the requested changes, run TypeScript check (`npx tsc --noEmit`) and relevant tests.
+            3. Commit, push the branch, and open a Pull Request via `gh pr create` summarizing the exact files/lines changed and test results.
+            4. Post a short reply on issue #${{ github.event.issue.number }} with the PR link.
