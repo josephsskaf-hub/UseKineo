@@ -39,6 +39,7 @@ function loadAll(rep = {}) {
       'components/OrganicCtaLink.tsx': base('components/OrganicCtaLink.tsx'),
       'components/BuyCreatorCta.tsx': { __esModule: true, default: ({ page }) => React.createElement('a', { href: buy.buyCreatorHref(page) }, buy.buyCreatorCopy('en').button) },
       'lib/engineBenchmarkStats.ts': { __esModule: true, getEngineBenchmarkStats: () => [] },
+      'lib/studyStats.ts': { __esModule: true, STUDY_REVALIDATE_SECONDS: 0 },
       'components/Footer.tsx': { __esModule: true, default: plain },
       'components/seo/PaginaClara.tsx': { PaginaClaraTopo: plain, PaginaClaraCards: plain, PaginaClaraVitrine: plain },
     },
