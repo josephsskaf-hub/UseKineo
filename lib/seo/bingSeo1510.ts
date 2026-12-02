@@ -21,6 +21,7 @@
 import { cheapestAnswer, cheapestCreditPlan, kineoCostRows, usd } from './paginasMotor1610'
 import { TIER_CREDITS, TIER_PRICES } from '../checkoutPricing'
 import { PLANS } from '../pricing'
+import { FREE_FILM_ENGINE_NAME } from '../freeFilmEngine'
 import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_SEEDANCE15_FILMS } from '../freeTierOffer'
 
 export const BING_SEO_1510_MARK = 'KINEO-BING-SEO-1510'
@@ -36,9 +37,9 @@ export const DESCRIPTION_MIN = 120
 export const DESCRIPTION_MAX = 160
 
 // ─── metadados (texto fixo; o guardião mede o comprimento RENDERIZADO, com os números que vêm do código) ─────────────
-export const HOME_TITLE_1510 = 'Kineo AI — Faceless YouTube Shorts: Kling, MiniMax, Seedance'
+export const HOME_TITLE_1510 = 'Kineo AI — Faceless YouTube Shorts Generator'
 export const HOME_DESCRIPTION_1510 =
-  'Pick an engine — Kling 4.0, MiniMax H3 or Seedance 1.5 — type a topic and get a finished faceless YouTube Short with script, voice and captions.'
+  `Make a finished faceless YouTube Short from a topic or script with narration and captions. Video engines: ${FREE_FILM_ENGINE_NAME.replaceAll(' / ', ', ')}.`
 export const FACELESS_TITLE_1510 = 'Faceless YouTube Shorts Generator: Cost per Short | Kineo'
 export const FACELESS_DESCRIPTION_1510 =
   'Type a topic or paste a script and get a finished faceless YouTube Short: script, AI voiceover, scenes, captions and music. Dated price per Short, every model.'

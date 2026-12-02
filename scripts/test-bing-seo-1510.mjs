@@ -219,6 +219,7 @@ async function rodarCron({ rep = {}, query = '', snapshot = null, sent24h = 0, v
 }
 
 // ── as provas ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+const homeOnly = process.argv.includes('--home-only')
 async function verificar(rep = {}) {
   const falhas = []
   const ok = (cond, msg) => { if (!cond) falhas.push(msg) }
@@ -241,7 +242,12 @@ async function verificar(rep = {}) {
     ok(titleOk(M.HOME_TITLE_1510), `home: título ≤ 60 (${M.HOME_TITLE_1510.length})`)
     ok(descOk(M.HOME_DESCRIPTION_1510), `home: description 120–160 (${M.HOME_DESCRIPTION_1510.length})`)
     ok(!/Kineo 1/.test(M.HOME_DESCRIPTION_1510), 'home: description sem o motor aposentado')
+    const engineNames = L('lib/freeFilmEngine.ts').FREE_FILM_ENGINE_NAME.split(' / ')
+    ok(/faceless/i.test(M.HOME_TITLE_1510) && /faceless/i.test(M.HOME_DESCRIPTION_1510), 'home: faceless no título e na description')
+    ok(engineNames.every(name => M.HOME_DESCRIPTION_1510.includes(name)), 'home: nomes seguem os motores configurados')
+    ok(!/Seedance 1\.5/.test(M.HOME_TITLE_1510 + M.HOME_DESCRIPTION_1510), 'home: sem Seedance 1.5 nos metadados')
   })
+  if (homeOnly) return falhas
   for (const [nome, rel] of [['faceless', FACELESS], ['monetize', MONETIZE], ['roundup', ROUNDUP], ['text-to-video', T2V]]) {
     await tentar(`${nome}: metadata`, async () => {
       const m = L(rel).metadata
@@ -468,7 +474,7 @@ function baseDe(rel) {
 // ── execução: verde na árvore real, vermelho em cada mutante ───────────────────────────────────────────────────────────
 const base = await verificar()
 for (const f of base) console.log('FAIL', f)
-console.log(base.length === 0 ? 'PASS árvore real: todas as provas B1–B7' : `FAIL árvore real: ${base.length} falha(s)`)
+console.log(base.length === 0 ? (homeOnly ? 'PASS home: metadados, comprimentos, faceless e motores' : 'PASS árvore real: todas as provas B1–B7') : `FAIL árvore real: ${base.length} falha(s)`)
 
 function trocar(rel, de, para) {
   const s = source(rel)
@@ -478,8 +484,12 @@ function trocar(rel, de, para) {
   return { [rel]: out }
 }
 const NL = (rel) => (source(rel).includes('\r\n') ? '\r\n' : '\n')
-const MUTANTES = [
-  ['título da home longo', () => trocar(MOD, "'Kineo AI — Faceless YouTube Shorts: Veo 3.1, Kling, Seedance'", "'Kineo AI — Faceless YouTube Shorts: Veo 3.1, Kling 3, Seedance 1.5 and more'")],
+const HOME_MUTANTES = [
+  ['título da home longo', () => trocar(MOD, "'Kineo AI — Faceless YouTube Shorts Generator'", "'Kineo AI — Faceless YouTube Shorts Generator with Every Video Engine'")],
+  ['description da home longa', () => trocar(MOD, 'from a topic or script with narration', 'from a topic or script with professionally generated and fully synchronized cinematic narration')],
+]
+const MUTANTES = homeOnly ? HOME_MUTANTES : [
+  ...HOME_MUTANTES,
   ['description do monetize curta', () => trocar(MOD, "'Yes, if the channel is in the Partner Program and the video is original. YouTube does not pay for mass-produced, templated AI content. Official rules, dated.'", "'Yes, with rules.'")],
   ['meta do Seedance some (volta a padrão de 248)', () => trocar('lib/growth/enginePageCatalog.ts', '    metaDescription: `Seedance 1.5 in Kineo:', '    metaDescriptionX: `Seedance 1.5 in Kineo:')],
   ['alt vazio volta no Trending', () => trocar('components/TrendingRow.tsx', 'alt={posterAlt1510(video)}', 'alt=""')],
