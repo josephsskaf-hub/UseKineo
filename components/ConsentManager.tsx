@@ -171,7 +171,15 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
           style={{
             ...(filmInline
               ? { position: 'static', margin: '12px 4px 0', padding: '10px 12px' }
-              : { position: 'fixed', left: 16, right: 16, bottom: 16, zIndex: 9990, maxWidth: 420, padding: '14px 16px' }),
+              : {
+                position: 'fixed',
+                left: 16,
+                right: 16,
+                bottom: 16,
+                zIndex: 9990,
+                maxWidth: 420,
+                padding: '14px 16px',
+              }),
             borderRadius: 14,
             border: '1px solid var(--border, rgba(127,127,127,.35))',
             background: 'var(--bg, #0d0d14)',

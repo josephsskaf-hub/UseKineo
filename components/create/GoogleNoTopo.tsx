@@ -26,7 +26,7 @@ export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
   const [indo, setIndo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => {
-    if (c.visitor) window.dispatchEvent(new Event('film-cookie-slot-ready'))
+    if (c.visitor && typeof window !== 'undefined') window.dispatchEvent?.(new Event('film-cookie-slot-ready'))
   }, [c.visitor])
   if (!c.visitor) return null
 
