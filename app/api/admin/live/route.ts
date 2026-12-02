@@ -26,7 +26,9 @@ import { LEDGER_GRANT_EVENTS, summarizeLedgerGrants, type LedgerGrantEvent } fro
 import { rotuloCredito } from '@/lib/admin/rotuloCredito' // KINEO-ROTULO-CREDITO-1510
 import { isNarrationCompletionEvent } from '@/lib/admin/narrationCompletion' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 import { createLiveCache } from '@/lib/admin/liveCache'
+import { liveArrivalFor, liveSessionStarts, type LiveArrival } from '@/lib/admin/livePresence'
 import { visitJourney, type VisitJourney } from '@/lib/admin/visitJourney'
+import { requestedFilmModeLabel } from '@/lib/engineLabel'
 import { motorEntregueDe, rotuloMotorGrupo, type MotorEntregue } from '@/lib/admin/motorEntregue' // KINEO-PAINEL-MOTOR-ENTREGUE-0211
 import { filmeEmVoo, type EventoDoFilme } from '@/lib/admin/filmeEmVoo' // KINEO-PAINEL-FILME-EM-VOO-0311
 import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy' // KINEO-PAINEL-MOTOR-ENTREGUE-0211 — Kling 4 pago é vendido como "Kling 4.0"
@@ -56,6 +58,7 @@ export interface LiveVisitor {
   name: string | null
   country: string | null
   minutes_ago: number
+  arrival?: LiveArrival | null
   last_page: string | null
   journey?: VisitJourney | null
   credits: number | null
@@ -234,7 +237,9 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
     // (só navegador) média 0,4 / máx 3 por 5 min; o painel mostrava média 2,3 / máx 78. Regra POSITIVA: presença é
     // evento que o rastreador do navegador emite (metadata.is_bot presente e falso) ou a batida da aba de render
     // (cinematic_client_poll); nada vindo de /api/cron ou /admin conta.
-    const onlineRows = ((evOnline.data ?? []) as OnlineRow[]).filter((r) => {
+    const recentEvents = (evOnline.data ?? []) as OnlineRow[]
+    const sessionStarts = liveSessionStarts(recentEvents, now)
+    const onlineRows = recentEvents.filter((r) => {
       if (!r.user_id || !r.session_id) return false
       const p = r.path ?? ''
       if (p.startsWith('/api/cron') || p.startsWith('/admin')) return false
@@ -469,13 +474,7 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
         if (uid) bump(uid, 'aud', ((r as { model?: string }).model ?? '?').split('/').pop() ?? '?')
       }
       // "Seedance×2 (40cr) · Kineo 1×3 (6cr)" — o extrato de hoje, por pessoa.
-      const ENGINE_SHORT: Record<string, string> = {
-        fast: 'Kineo 1', cinematic_ai: 'Seedance', cinematic_kling: 'Kling 2.5',
-        cinematic_h3: 'H3', cinematic_h3max: 'H3 Max' /* KINEO-H3MAX-2026-10-13 */, cinematic_veo: 'Veo', cinematic_hollywood: 'Kling 3',
-        cinematic_omni: 'Omni', // KINEO-OMNI-2026-08-25
-        cinematic_s25: 'Seedance 2.5',
-        avatar: 'Avatar', presenter: 'Presenter',
-      }
+      const requestedWithoutReceipt = (quality: string) => `${requestedFilmModeLabel(quality) ?? 'Modo desconhecido'} · motor sem recibo`
       // ═══ KINEO-EXTRATO-VERDADE-2026-08-25 (fundador, print do Pedro na mão:
       // "2 vídeos no Seedance · 24 créditos — as contas não estão batendo").
       // DOIS defeitos na versão antiga (que lia os CLAIMS):
@@ -499,7 +498,7 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
         }) as Array<{ user_id: string; render_id: string; amount: number }>
         const renderIds = dayDebits.map((d) => d.render_id).filter(Boolean)
         const jobQuality = new Map<string, string>()
-        const genByRef = new Map<string, string>(), freeEngineByGen = new Map<string, string>(), videoEngineByGen = new Map<string, string>() // KINEO-PAINEL-MOTOR-ENTREGUE-0211
+        const genByRef = new Map<string, string>(), freeEngineByGen = new Map<string, { engineUsed: string; motorReal?: string }>(), videoEngineByGen = new Map<string, string>() // KINEO-PAINEL-MOTOR-ENTREGUE-0211
         if (renderIds.length > 0) {
           const { data: jobs } = await readAll(() => admin
             .from('render_jobs').select('render_id, quality').in('render_id', renderIds), { route: '/api/admin/live', table: 'render_jobs', key: 'render_id' })
@@ -534,7 +533,7 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
           for (const e of free ?? []) {
             const md = ((e as { metadata?: Record<string, unknown> }).metadata ?? {}) as Record<string, unknown>
             const gen = typeof md.generation_id === 'string' ? md.generation_id : null
-            if (gen && typeof md.engine_used === 'string' && !freeEngineByGen.has(gen)) freeEngineByGen.set(gen, md.engine_used)
+            if (gen && typeof md.engine_used === 'string' && !freeEngineByGen.has(gen)) freeEngineByGen.set(gen, { engineUsed: md.engine_used, motorReal: typeof md.motor_real === 'string' ? md.motor_real : undefined })
           }
           const engineByRender = new Map<string, string>()
           for (const v of vids24 ?? []) {
@@ -561,7 +560,8 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
           m.set(q, cur); spentBy.set(d.user_id, m)
           const gen = genByRef.get(String(d.render_id)) // KINEO-PAINEL-MOTOR-ENTREGUE-0211
           const em = entregueBy.get(d.user_id) ?? new Map<string, Array<MotorEntregue | null>>()
-          em.set(q, [...(em.get(q) ?? []), gen ? motorEntregueDe(freeEngineByGen.get(gen), videoEngineByGen.get(gen)) : null])
+          const free = gen ? freeEngineByGen.get(gen) : undefined
+          em.set(q, [...(em.get(q) ?? []), gen ? motorEntregueDe(free?.engineUsed, videoEngineByGen.get(gen), free?.motorReal) : null])
           entregueBy.set(d.user_id, em)
         }
       }
@@ -674,7 +674,7 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
           const iDone = iDoneCandidates.length > 0 ? Math.min(...iDoneCandidates) : -1
           const rendering = iStart >= 0 && (iDone === -1 || iStart < iDone)
           // KINEO-PAINEL-FILME-EM-VOO-0311 — o filme em voo, com motor e tema, ao lado do selo (lib/admin/filmeEmVoo.ts).
-          const renderingFilm = rendering || did.some((d) => d.startsWith('⏳ montando')) ? filmeEmVoo(filmeEventos.get(p.id as string) ?? [], KLING4_PAID_LIVE) : null
+          const renderingFilm = rendering || did.some((d) => d.startsWith('⏳ montando')) ? filmeEmVoo(filmeEventos.get(p.id as string) ?? []) : null
           const failed = row.details.filter((event) => event.name === 'video_generation_failed' && !isNarrationCompletionEvent(event)).length // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
           const lastEngine =
             [...names].find((n) => n.startsWith('engine_')) ?? null
@@ -737,7 +737,7 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
               const entrega = montando === 0 ? (v.n === 1 ? 'pronto' : 'todos prontos') : `${prontos} pronto${prontos === 1 ? '' : 's'} · ${montando} montando`
               void plural
               parts.push(
-                `🎬 24h: ${v.n} ${v.n === 1 ? 'pedido' : 'pedidos'} no ${rotuloMotorGrupo(q, entregueBy.get(p.id as string)?.get(q) ?? [], ENGINE_SHORT[q] ?? q, KLING4_PAID_LIVE)} (${entrega}) · ${v.cr} ${v.cr === 1 ? 'crédito' : 'créditos'}` +
+                `🎬 24h: ${v.n} ${v.n === 1 ? 'pedido' : 'pedidos'} no ${rotuloMotorGrupo(q, entregueBy.get(p.id as string)?.get(q) ?? [], requestedWithoutReceipt(q), KLING4_PAID_LIVE)} (${entrega}) · ${v.cr} ${v.cr === 1 ? 'crédito' : 'créditos'}` +
                 (mistoDePrecos ? ' (preço da época)' : ''),
               )
             }
@@ -799,6 +799,7 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
             country: ((p.signup_country ?? p.last_country) as string | null) ?? null,
             minutes_ago: Math.max(0, Math.round((now - Date.parse(row.last.created_at)) / 60000)),
             last_page: row.last.path ?? null,
+            arrival: liveArrivalFor(row.details, sessionStarts, p.id as string, createdAt, now),
             journey: visitJourney(row.details, p.id as string),
             credits: typeof p.video_credits === 'number' ? p.video_credits : null,
             plan: (p.plan as string | null) ?? null,
@@ -827,7 +828,7 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
       // KINEO-PAINEL-30MIN-0311 — quem não teve evento nos últimos 5 min sai do "online" e vai para a lista da meia hora.
       const estaOnline = (v: LiveVisitor) => { const r = byUser.get(v.user_id); return !!r && now - Date.parse(r.last.created_at) <= ONLINE }
       recentes = online.filter((v) => !estaOnline(v)).sort((a, b) => a.minutes_ago - b.minutes_ago)
-      online = online.filter(estaOnline)
+      online = online.filter(estaOnline).sort((a, b) => Number(Boolean(b.arrival)) - Number(Boolean(a.arrival)))
     }
 
     const data: LiveData = {

@@ -1,3 +1,5 @@
+import type { FilmNotes } from './filmNotes'
+
 // KINEO-ADMIN-NUMEROS-0311 — tipos e montagem pura do quadro "Números da empresa" do /admin (fonte: RPC admin_numeros_empresa).
 export type PeriodoChave = 'hoje' | 'ontem' | 'd7' | 'd10' | 'media7' | 'media7antes' | 'media30'
 export type Periodo = {
@@ -10,6 +12,8 @@ export type NotaDia = { dia: string; filmes: number; nota: number }
 export type CadastroRecente = {
   id: string; email: string; entrou: string; pais: string | null; origem: string | null; creditos: number | null
   pagou: boolean | null; sem_gratis: boolean | null; filme: string | null; motor: string | null; baixou: boolean; nota: number | null
+  filmNotes?: FilmNotes
+  filmDeliveredAt?: string
 }
 export type NumerosEmpresa = { periodos: Periodo[]; nota_dias: NotaDia[]; cadastros: CadastroRecente[] }
 

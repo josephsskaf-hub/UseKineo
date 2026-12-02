@@ -4,10 +4,11 @@
 import { useEffect, useState } from 'react'
 import { startVisiblePolling } from '@/lib/admin/visiblePolling'
 import { COLUNAS, LINHAS, VER_MAIS_PASSO, cadastrosVisiveis, diaCurto, entrouEm, formataValor, type NumerosEmpresa as Dados } from '@/lib/admin/numerosEmpresa'
+import FilmNoteCards from './FilmNoteCards'
 import { engineLabelFor } from '@/lib/engineLabel'
 import { PessoaLink } from '@/components/admin/PessoaLink'
 
-const REFRESH_MS = 5 * 60_000
+const REFRESH_MS = 60_000
 const CARD: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14 }
 const TITULO: React.CSSProperties = { fontSize: '0.62rem', color: 'var(--muted2)' }
 
@@ -42,7 +43,7 @@ export function UltimosCadastros({ dados, erro }: { dados: Dados | null; erro: b
       {!erro && !dados && <div className="px-3 pb-3 text-xs" style={{ color: 'var(--muted2)' }}>Carregando…</div>}
       {lista && lista.visiveis.length === 0 && <div className="px-3 pb-3 text-xs" style={{ color: 'var(--muted2)' }}>Ninguém se cadastrou nas últimas 24 horas.</div>}
       {lista && lista.visiveis.length > 0 && (
-        <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
+        <table className="admin-cadastros w-full text-sm" style={{ borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'rgba(255,255,255,0.04)' }}>
               {['Quem', 'Entrou', 'País · origem', '1º filme', 'Nota', 'Baixou'].map((h) => (
@@ -53,19 +54,19 @@ export function UltimosCadastros({ dados, erro }: { dados: Dados | null; erro: b
           <tbody>
             {lista.visiveis.map((c) => (
               <tr key={c.id} style={{ borderTop: '1px solid var(--border)' }}>
-                <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', fontSize: '0.78rem' }}>
+                <td data-label="Quem" style={{ padding: '8px 12px', whiteSpace: 'nowrap', fontSize: '0.78rem' }}>
                   <PessoaLink id={c.id} email={c.email} style={{ color: '#8DB4FF', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{c.email}</PessoaLink>
                   {c.pagou && <span className="ml-2" style={{ color: '#5FD4A4', fontWeight: 800 }}>pagou</span>}
                 </td>
-                <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', color: 'var(--muted2)', fontSize: '0.75rem' }}>{entrouEm(c.entrou)}</td>
-                <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', color: 'var(--muted2)', fontSize: '0.75rem' }}>{c.pais ?? '—'}{c.origem ? ` · ${c.origem}` : ''}</td>
-                <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
+                <td data-label="Entrou" style={{ padding: '8px 12px', whiteSpace: 'nowrap', color: 'var(--muted2)', fontSize: '0.75rem' }}>{entrouEm(c.entrou)}</td>
+                <td data-label="País · origem" style={{ padding: '8px 12px', whiteSpace: 'nowrap', color: 'var(--muted2)', fontSize: '0.75rem' }}>{c.pais ?? '—'}{c.origem ? ` · ${c.origem}` : ''}</td>
+                <td data-label="1º filme" style={{ padding: '8px 12px', whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
                   {c.filme
                     ? <a href={c.filme} target="_blank" rel="noreferrer" style={{ color: '#C4B5FD', textDecoration: 'underline' }}>{nomeDoMotor(c.motor)}</a>
                     : <span style={{ color: 'var(--muted2)' }}>{c.sem_gratis ? 'país sem grátis' : 'sem filme'}</span>}
                 </td>
-                <td style={{ padding: '8px 12px', color: 'var(--text)', fontSize: '0.78rem', fontWeight: 700 }}>{formataValor(c.nota)}</td>
-                <td style={{ padding: '8px 12px', color: c.baixou ? '#5FD4A4' : 'var(--muted2)', fontSize: '0.75rem' }}>{c.filme ? (c.baixou ? 'sim' : 'não') : '—'}</td>
+                <td data-label="Nota" style={{ padding: '8px 12px' }}>{c.filme ? <FilmNoteCards notes={c.filmNotes} deliveredAt={c.filmDeliveredAt ?? null} now={Date.now()} /> : '—'}</td>
+                <td data-label="Baixou" style={{ padding: '8px 12px', color: c.baixou ? '#5FD4A4' : 'var(--muted2)', fontSize: '0.75rem' }}>{c.filme ? (c.baixou ? 'sim' : 'não') : '—'}</td>
               </tr>
             ))}
           </tbody>

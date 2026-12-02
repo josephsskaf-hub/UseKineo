@@ -3,11 +3,11 @@
 // (evento nota_auto v3, sombra) pelo id do vídeo. Grátis = conta no plano free hoje, sem contas internas (régua da partida da CEO).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readAll } from '@/lib/supabase/readAll'
+import { readAutoFilmNotes } from './filmNotesRead'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { inicioDaLeitura, type FilmeDoPlacar } from '@/lib/admin/placarFilmeGratis'
 
 const ROTA = '/api/admin/placar-filme-gratis'
-const NOTA_AUTO_VERSAO = 'nota_auto_v3_regua19'
 const LOTE = 100
 
 type Video = { id: string; user_id: string; created_at: string; engine_used: string | null; video_url: string | null; quality_mode: string | null }
@@ -37,13 +37,7 @@ export async function lerFilmesDoPlacar(admin: SupabaseClient, agora: number): P
   const links = filmes.map((v) => v.video_url).filter((l): l is string => !!l)
   const notas = await emLotes(links, async (ls) => (await readAll<{ link: string; nota: number | string | null; defeitos: string[] | null; fonte: string | null }>(() => admin.from('film_review_notes').select('link,nota,defeitos,fonte').in('link', ls) as never, { route: ROTA, table: 'film_review_notes', key: 'link' })).data ?? [])
   const notaPorLink = new Map(notas.filter((n) => n.fonte !== 'auto' && n.nota !== null && Number.isFinite(Number(n.nota))).map((n) => [n.link, n]))
-  const eventos = await emLotes(filmes.map((v) => v.id), async (ids) => (await readAll<{ id: string; session_id: string; created_at: string; score: unknown; versao: string | null }>(() => admin.from('events').select('id,session_id,created_at,score:metadata->score,versao:metadata->>version').eq('name', 'nota_auto').in('session_id', ids) as never, { route: ROTA, table: 'events' })).data ?? [])
-  const autoPorVideo = new Map<string, { t: string; nota: number }>()
-  for (const e of eventos) {
-    if (e.versao !== NOTA_AUTO_VERSAO || typeof e.score !== 'number' || !Number.isFinite(e.score)) continue
-    const a = autoPorVideo.get(e.session_id)
-    if (!a || e.created_at > a.t) autoPorVideo.set(e.session_id, { t: e.created_at, nota: e.score })
-  }
+  const autoPorVideo = await readAutoFilmNotes(admin, filmes.map(v => v.id), ROTA)
   return filmes.map((v) => {
     const n = v.video_url ? notaPorLink.get(v.video_url) : undefined
     return {
@@ -53,7 +47,7 @@ export async function lerFilmesDoPlacar(admin: SupabaseClient, agora: number): P
       primeiro: !jaTinha.has(v.user_id) && primeiroNaJanela.get(v.user_id)?.id === v.id,
       notaRevisor: n ? Number(n.nota) : null,
       defeitos: n?.defeitos ?? [],
-      notaAuto: autoPorVideo.get(v.id)?.nota ?? null,
+      notaAuto: autoPorVideo.get(v.id)?.score ?? null,
     }
   })
 }

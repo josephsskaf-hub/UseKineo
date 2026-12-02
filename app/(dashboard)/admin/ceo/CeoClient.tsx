@@ -19,6 +19,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { startVisiblePolling } from '@/lib/admin/visiblePolling'
 import type { CeoData, FunnelWindow } from '@/app/api/admin/ceo/compute'
+import LiveNowProvider from '@/components/admin/LiveNowData'
 import LiveNowPanel from '@/components/LiveNowPanel' // KINEO-ADMIN-LIVE-2026-08-19
 import { PessoaLink } from '@/components/admin/PessoaLink' // KINEO-ADMIN-PESSOA-1910 — o e-mail abre a tela da pessoa
 
@@ -141,7 +142,7 @@ export default function CeoClient({ data: initialData, viewerEmail, denied, home
         <AdminNav active={home ? 'home' : 'ceo'} />
       </header>
 
-      <LiveNowPanel />
+      {!home && <LiveNowProvider><LiveNowPanel /></LiveNowProvider>}
 
 
       {/* ── Row 1: Revenue ───────────────────────────────────────────────── */}

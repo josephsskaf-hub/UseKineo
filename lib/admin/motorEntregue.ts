@@ -12,21 +12,26 @@
 //   · Kling 4 pago (quality cinematic_hollywood com KLING4_PAID_LIVE) é vendido como "Kling 4.0": entregue kling4 → "Kling 4.0", sem seta;
 //   · grupo misto, sem motor entregue, ou valor de fornecedor desconhecido → o texto de antes, byte a byte.
 // Nomes públicos: lib/engineLabel.ts (única tradução de motor para nome).
-import { engineLabelFor } from '@/lib/engineLabel'
+import { engineLabelFor, isLegacyFreeFilmFallback, recordedFilmEngine, verifiedFilmEngine } from '@/lib/engineLabel'
 
-export type MotorEntregue = { code: string; freeFilm: boolean }
+export type MotorEntregue = { code: string; freeFilm: boolean; fallback?: boolean }
 
-/** Junta as duas fontes do motor entregue de UMA geração: o evento do filme grátis manda; videos.engine_used é a reserva. */
-export function motorEntregueDe(freeFilmEngine: string | null | undefined, videoEngine: string | null | undefined): MotorEntregue | null {
-  const free = typeof freeFilmEngine === 'string' ? freeFilmEngine.trim() : ''
+/** Prefer the free-film receipt, except a legacy fallback code still needs the actual renderer. */
+export function motorEntregueDe(freeFilmEngine: string | null | undefined, videoEngine: string | null | undefined, motorReal?: string): MotorEntregue | null {
+  const nominal = recordedFilmEngine(freeFilmEngine)
+  if (isLegacyFreeFilmFallback(nominal)) {
+    const code = verifiedFilmEngine(videoEngine, { engine_used: nominal, motor_real: motorReal })
+    return code ? { code, freeFilm: true, fallback: true } : null
+  }
+  const free = verifiedFilmEngine(undefined, { engine_used: freeFilmEngine })
   if (free) return { code: free, freeFilm: true }
-  const vid = typeof videoEngine === 'string' ? videoEngine.trim() : ''
-  return vid ? { code: vid, freeFilm: false } : null
+  const code = verifiedFilmEngine(videoEngine)
+  return code ? { code, freeFilm: false } : null
 }
 
 /** O nome do produto VENDIDO para um quality (Kling 3 vira Kling 4.0 quando o Kling 4 pago está no ar). */
 export function nomeVendido(quality: string, paidLive: boolean): string | null {
-  if (quality === 'cinematic_hollywood' && paidLive) return 'Kling 4.0'
+  if (quality === 'cinematic_hollywood' && paidLive) return engineLabelFor(null, 'kling4')
   return engineLabelFor(quality)
 }
 
@@ -45,7 +50,6 @@ export function rotuloMotorGrupo(quality: string, entregues: Array<MotorEntregue
   if (!vendido) return curto
   // KINEO-PAINEL-MOTOR-CLARO-0311 — fundador 03/11: "deixa mais claro qual é o filme que está renderizando". "Seedance 1.5 → Kling 4.0 (filme grátis)"
   // KINEO-PAINEL-MOTOR-CLARO-0311 — obrigava a decifrar a seta: o motor que roda vem primeiro e sozinho; o escolhido na tela só aparece quando foi venda paga diferente.
-  if (entregues.every((e) => e!.freeFilm)) return `${nomeEntregue}, ${entregues[0]!.code.endsWith('_fallback') ? 'reserva do filme grátis' : 'filme grátis'}`
-  if (vendido === nomeEntregue) return vendido === engineLabelFor(quality) ? curto : vendido
-  return `${nomeEntregue} (vendido como ${vendido})`
+  if (entregues.every((e) => e!.freeFilm)) return `${nomeEntregue}, ${entregues.some(e => e?.fallback) ? 'reserva do filme grátis' : 'filme grátis'}`
+  return nomeEntregue
 }

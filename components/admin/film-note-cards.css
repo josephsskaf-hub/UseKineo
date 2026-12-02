@@ -1,0 +1,28 @@
+.an-wrap{min-width:0;display:block;text-align:left;font-variant-numeric:tabular-nums}
+.an-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.an-score{min-width:0;display:grid;align-content:start;gap:3px;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--card2);color:var(--text);font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.an-score strong{font-size:14px;font-weight:800}
+.an-score small,.an-missing{font-size:12px;color:var(--muted2)}
+.an-score[data-reviewer=auto]{background:transparent}
+.an-warning,.an-score .an-warning{color:var(--warning,#a65705);font-size:12px;font-weight:800}
+.an-wrap[data-nota-atrasada]{border-inline-start:3px solid var(--warning,#a65705);padding-inline-start:5px}
+.an-summary{padding:16px 20px;border-top:1px solid var(--border);color:var(--text);font-size:13px}
+.an-summary h3,.an-summary h4{margin:6px 0;font-weight:800}
+.an-summary p{margin:4px 0 12px;color:var(--muted2)}
+.an-summary table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
+.an-summary th,.an-summary td{padding:6px;vertical-align:top;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.an-summary th:first-child{width:42%}
+.fm-monitor .fm-rating-main{flex:1;min-width:0}
+.fm-list button:has(.an-wrap){align-items:flex-start}
+.fm-list .an-score b,.fm-list .an-score small{margin:0}
+.admin-cadastros .an-wrap{min-width:240px}
+@media(max-width:640px){
+  .an-summary{padding:12px}
+  .admin-cadastros,.admin-cadastros tbody{display:block;width:100%}
+  .admin-cadastros thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  .admin-cadastros tbody tr{display:grid;grid-template-columns:1fr 1fr}
+  .admin-cadastros tbody td{min-width:0;white-space:normal!important;overflow-wrap:anywhere}
+  .admin-cadastros td[data-label="Nota"],.admin-cadastros td[data-label="Quem"]{grid-column:1/-1}
+  .admin-cadastros td::before{content:attr(data-label);display:block;color:var(--muted2);font-size:12px}
+  .admin-cadastros .an-wrap{min-width:0}
+}

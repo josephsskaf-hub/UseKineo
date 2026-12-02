@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FilmMonitorSnapshot, MonitorFilm } from '@/lib/admin/filmMonitor'
 import './film-monitor.css'
+import { useLiveNow } from './LiveNowData'
+import FilmNoteCards, { FilmNoteStats } from './FilmNoteCards'
 import TresFiltros from './TresFiltros' // KINEO-ADMIN-3-FILTROS-0112
 import type { TresFiltros as TresFiltrosData } from '@/lib/admin/tresFiltros0112'
 
@@ -13,6 +15,7 @@ const time = (raw: string) => new Date(raw).toLocaleTimeString('pt-BR',{hour:'2-
 const day = (raw: string) => new Date(raw).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})
 
 export default function FilmMonitor({ business, filtros = null }: { business: BusinessSummary | null; filtros?: TresFiltrosData | null }) {
+  const { data: live, err: liveError } = useLiveNow()
   const [snap,setSnap] = useState<FilmMonitorSnapshot | null>(null)
   const [mode,setMode] = useState<Mode>('recent')
   const [query,setQuery] = useState('')
@@ -52,36 +55,44 @@ export default function FilmMonitor({ business, filtros = null }: { business: Bu
   },[paused,refresh])
 
   const recent = snap?.recent ?? []
-  const pending = recent.filter(f => f.score===null).length
-  const list = (mode==='reviews' ? snap?.reviews ?? [] : recent).filter(f => (mode!=='pending' || f.score===null) && (f.title+' '+(f.engine||'')+' '+(f.secondary||'')).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  const needsReviewer = (f: MonitorFilm) => f.notes ? !f.notes.gemini && !f.notes.claude : f.score === null
+  const pending = recent.filter(needsReviewer).length
+  const now = snap ? Date.parse(snap.checked) : Date.now()
+  const list = (mode==='reviews' ? snap?.reviews ?? [] : recent).filter(f => (mode!=='pending' || needsReviewer(f)) && (f.title+' '+(f.engine||'')+' '+(f.secondary||'')).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   const film = list.find(f => f.id===selected) ?? list[0]
   function tab(m: Mode) {setMode(m); setSelected(null)}
   return <section className="fm-desk" aria-labelledby="fm-title">
     <header className="fm-title"><div><p>Administração</p><h1 id="fm-title">Visão geral</h1></div><a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório completo ↓</a></header>
     <TresFiltros dados={filtros} /> {/* KINEO-ADMIN-3-FILTROS-0112 — logo acima do MRR */}
-    <div className="fm-kpis">
-      <a href="/admin/paying"><span>Receita recorrente mensal</span><b>{business ? business.mrr.toLocaleString('en-US',{style:'currency',currency:'USD'}) : '—'}</b><small>Ver receita por plano ↗</small></a>
-      <a href="/admin/paying"><span>Clientes pagantes</span><b>{business?.paying ?? '—'}</b><small>Ver assinaturas ↗</small></a>
-      <a href="/admin/clientes"><span>Novas contas · 7 dias</span><b>{business?.newUsers ?? '—'}</b><small>Ver clientes ↗</small></a>
+    <div className="fm-kpis" aria-label="Indicadores principais">
+      <a href="#admin-live" data-admin-metric="online"><span>Online agora</span><b>{live?.online_now ?? '—'}</b><small>Contas logadas · 5 min</small></a>
+      <a href="#admin-live" data-admin-metric="24h"><span>Últimas 24 h</span><b>{live?.visitors_24h.toLocaleString('pt-BR') ?? '—'}</b><small>Sessões distintas</small></a>
+      <a href="#admin-live" data-admin-metric="7d"><span>Últimos 7 dias</span><b>{live?.visitors_7d.toLocaleString('pt-BR') ?? '—'}</b><small>Sessões distintas</small></a>
+      <a href="/admin/clientes" data-admin-metric="signups"><span>Cadastros</span><b>{business?.newUsers.toLocaleString('pt-BR') ?? '—'}</b><small>Contas novas · 7 dias</small></a>
+      <a href="/admin/paying" data-admin-metric="paying"><span>Pagantes</span><b>{business?.paying.toLocaleString('pt-BR') ?? '—'}</b><small>Clientes ativos</small></a>
+      <a href="/admin/paying" data-admin-metric="mrr"><span>Receita recorrente</span><b>{business ? business.mrr.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</b><small>MRR · USD por mês</small></a>
     </div>
+    {liveError && <p role="status" className="fm-live-error">Leitura de presença indisponível{live ? ' · exibindo a última leitura' : ''}.</p>}
     <div className="fm-monitor">
       <header className="fm-heading"><div><h2>Qualidade dos filmes</h2><p>Nota do revisor · escala de 0 a 10</p></div>
         <div className="fm-actions"><button type="button" aria-pressed={!paused} onClick={()=>setPaused(!paused)}>{paused?'Retomar':'Pausar'}</button><button type="button" disabled={loading} onClick={()=>void refresh()}>{loading?'Atualizando…':'Atualizar'}</button></div>
       </header>
       <p className={'fm-status'+(error?' fm-error':'')} role="status">{error ? error+' ' : paused ? 'Atualização pausada · ' : 'Atualiza a cada 15 s · '}{snap?'Última leitura '+day(snap.checked)+' às '+time(snap.checked)+' BRT':loading?'Carregando notas…':'Sem leitura confirmada'}</p>
       <div className="fm-controls"><div role="group" aria-label="Filtrar filmes">{([['recent','Filmes recentes'],['reviews','Últimas avaliações'],['pending','Pendentes'+(snap?' · '+pending:'')]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={mode===key} onClick={()=>tab(key)}>{label}</button>)}</div><input type="search" aria-label="Buscar no recorte" placeholder="Buscar filme ou motor" value={query} onChange={e=>setQuery(e.target.value)} /></div>
-      <div className="fm-grid"><div><p className="fm-range">{mode==='reviews'?'Até 30 avaliações mais recentes por data da revisão':'Até 30 filmes concluídos mais recentes por data de criação'}</p>
-        <div className="fm-list" aria-label="Lista de filmes">{list.map(f=><button type="button" key={f.id} data-film-id={f.id} aria-pressed={film?.id===f.id} aria-controls="fm-detail" onClick={()=>{setSelected(f.id);if(window.matchMedia("(max-width: 850px)").matches)document.getElementById("fm-detail")?.focus()}}><span><b>{f.title}</b><small>{f.engine || 'Motor não registrado'}{f.created?' · '+day(f.created):''}</small></span><strong className={f.score===null?'fm-pending':'fm-score'}>{f.score===null?'Pendente':formatScore(f.score)}</strong></button>)}
+      <div className="fm-grid"><div><p className="fm-range">{mode==='reviews'?'Até 30 filmes com avaliações recentes':'Até 30 filmes concluídos mais recentes por data de criação'}</p>
+        <div className="fm-list" aria-label="Lista de filmes">{list.map(f=><button type="button" key={f.id} data-film-id={f.id} aria-pressed={film?.id===f.id} aria-controls="fm-detail" onClick={()=>{setSelected(f.id);if(window.matchMedia("(max-width: 850px)").matches)document.getElementById("fm-detail")?.focus()}}><span className="fm-rating-main"><b>{f.title}</b><small>{f.engine || (f.reviewEngine ? 'Nota · ' + f.reviewEngine : 'Motor não registrado')}{f.created?' · '+day(f.created):''}</small>{f.notes && <FilmNoteCards notes={f.notes} deliveredAt={f.created} now={now} />}</span>{!f.notes && <strong className={f.score===null?'fm-pending':'fm-score'}>{f.score===null?'Pendente':formatScore(f.score)}</strong>}</button>)}
         {!list.length && <p>{error && !snap?'Não foi possível carregar os filmes.':!snap?'Aguardando leitura.':query?'Nenhum filme corresponde à busca.':mode==='pending'?'Nenhuma nota pendente neste recorte.':'Nenhum registro neste recorte.'}</p>}</div>
-      </div><FilmDetail film={film} /></div>
+      </div><FilmDetail film={film} now={now} /></div>
+      <FilmNoteStats windows={snap?.noteStats} />
     </div>
   </section>
 }
-function FilmDetail({film}:{film?:MonitorFilm}) {
+function FilmDetail({film, now}:{film?:MonitorFilm; now: number}) {
   return <aside id="fm-detail" tabIndex={-1} aria-label="Detalhes do filme" className="fm-detail">{film ? <>
     <p>Filme selecionado</p><h3>{film.title}</h3>
-    <div className="fm-grade"><b>{film.score===null?'—':formatScore(film.score)}</b><span>/ 10 · revisor</span></div>
+    {film.notes ? <FilmNoteCards notes={film.notes} deliveredAt={film.created} now={now} /> : <div className="fm-grade"><b>{film.score===null?'—':formatScore(film.score)}</b><span>/ 10 · revisor</span></div>}
     <dl><dt>Motor de render</dt><dd>{film.engine||'Sem registro'}</dd><dt>{film.engineNote?.startsWith('Render conjunto')?'Outro motor do render':'Motor secundário'}</dt><dd>{film.secondary || 'Sem registro'}</dd><dt>Avaliação</dt><dd>{film.reviewed?day(film.reviewed)+' · '+time(film.reviewed)+' BRT':film.score===null?'Pendente':'Data não disponível'}</dd></dl>
+    {!film.engine && film.reviewEngine && <p>Motor registrado na nota · {film.reviewEngine}</p>}
     {film.engineNote && <p>{film.engineNote}</p>}
     <h4>Defeitos registrados</h4>{film.defects?.length?<ul>{film.defects.map((d,i)=><li key={i}>{d}</li>)}</ul>:<p>{film.score===null?'Aguardando a avaliação.':film.defects===null?'Detalhes indisponíveis nesta leitura.':'Nenhum defeito registrado nesta avaliação.'}</p>}
     {film.url && <a href={film.url} target="_blank" rel="noreferrer">Abrir filme ↗</a>}

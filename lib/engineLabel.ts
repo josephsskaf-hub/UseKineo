@@ -1,3 +1,5 @@
+import { GEMINI_OMNI_NOME_PUBLICO_2511 } from './cinematic/geminiNaEsteiraChave2511'
+
 // KINEO-SELO-MOTOR-2026-08-28 — pedido do fundador, na hora em que um
 // Seedance de 25 caracteres saiu perfeito: "cada vídeo no My Videos tem que
 // dizer qual motor foi usado — hoje a pessoa tem que adivinhar".
@@ -43,13 +45,14 @@ export function engineUsedDoFilmePadrao(claim: { quality?: unknown; falModels?: 
 }
 
 const deliveredLabels: Record<string, string> = {
-  omni: 'Omni Flash', s25: 'Seedance 2.5', sora: 'Sora', avatar: 'Avatar',
+  omni: GEMINI_OMNI_NOME_PUBLICO_2511, s25: 'Seedance 2.5', sora: 'Sora', avatar: 'Avatar',
   h3_max_reference: 'MiniMax H3 Max', h3_max: 'MiniMax H3 Max', h3: 'MiniMax H3', kineo1: 'Kineo 1', kling25: 'Kling 2.5',
   kling4: 'Kling 4.0', kling3: 'Kling 3',
   h3_max_turbo: 'MiniMax H3 Turbo', // KINEO-H3-TURBO-ABRE-0511
   seedance15_fallback: 'Seedance 1.5', seedance15_cap: 'Seedance 1.5',
   seedance: 'Seedance 1.5', seedance2: 'Seedance 2', veo31: 'Veo 3.1',
 }
+const receiptAlias = (code: string) => code === 'gemini_omni_flash' ? 'omni' : code === 'seedance15' ? 'seedance' : code
 const knownLabel = (code: string) => Object.prototype.hasOwnProperty.call(deliveredLabels, code) ? deliveredLabels[code] : null
 
 /** Only a known receipt, including a list of distinct verified engines, can be persisted or exposed as actual. */
@@ -63,12 +66,43 @@ export function recordedFilmEngine(value?: string | null): string | null {
   return codes.length > 1 && labels.every(Boolean) && new Set(labels).size === codes.length ? 'mixed:' + codes.sort().join(',') : null
 }
 
+// Decode provider aliases only when reading. The persistence validator above stays unchanged.
+function displayedFilmEngine(value?: string | null) {
+  const raw = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  const alias = raw.startsWith('mixed:') ? 'mixed:' + raw.slice(6).split(',').map(receiptAlias).join(',') : receiptAlias(raw)
+  return recordedFilmEngine(alias)
+}
+
 export function engineLabelFor(qualityMode: string | null | undefined, engineUsed?: string | null): string | null {
-  const actual = recordedFilmEngine(engineUsed)
+  const actual = displayedFilmEngine(engineUsed)
   if (actual?.startsWith('mixed:')) return 'Multiple engines · ' + actual.slice(6).split(',').map(knownLabel).join(' + ')
   if (actual) return knownLabel(actual)
   const quality = typeof qualityMode === 'string' ? qualityMode.trim().toLowerCase() : ''
   return quality && Object.prototype.hasOwnProperty.call(MAPA, quality) ? MAPA[quality] : null
+}
+
+export type FilmEngineEvent = { engine_used?: unknown; motor_real?: unknown; motores?: unknown }
+
+export function isLegacyFreeFilmFallback(code: string | null) {
+  return code === 'seedance15_fallback' || code === 'seedance15_cap'
+}
+
+/** A cost marker can retain a legacy code after a different provider delivered the film. */
+export function verifiedFilmEngine(videoCode: string | null | undefined, event?: FilmEngineEvent) {
+  const video = displayedFilmEngine(videoCode)
+  if (video && !isLegacyFreeFilmFallback(video)) return video
+
+  const eventCode = typeof event?.engine_used === 'string' ? displayedFilmEngine(event.engine_used) : null
+  if (isLegacyFreeFilmFallback(eventCode)) {
+    const real = typeof event?.motor_real === 'string' ? displayedFilmEngine(event.motor_real) : null
+    return real === 'h3_max_turbo' || real === 'seedance' ? real : null
+  }
+  return eventCode
+}
+
+/** A quality selects a workflow. It does not identify the provider that delivered a film. */
+export function requestedFilmModeLabel(quality: string) {
+  return quality === 'cinematic_ai' ? 'Filme padrão' : engineLabelFor(quality)
 }
 
 // KINEO-RESERVA-H3-0611 — a reserva do filme grátis leva o selo do motor que rodou de verdade. Kling 4 entregue não entra.

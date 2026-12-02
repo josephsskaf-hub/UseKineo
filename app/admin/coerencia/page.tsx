@@ -10,7 +10,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { readAll } from '@/lib/supabase/readAll'
 import { isAdminEmail, serviceClient } from '@/app/api/admin/_shared/db'
-import { ENGINE_LABEL, listFastCoherence, type FastCoherenceRow } from '@/lib/admin/fastCoherence'
+import { listFastCoherence, type FastCoherenceRow } from '@/lib/admin/fastCoherence'
+import { engineLabelFor, isLegacyFreeFilmFallback, recordedFilmEngine, requestedFilmModeLabel } from '@/lib/engineLabel'
 import { ROTULO_CRITERIO, type CriterioJuiz, type JuizStillPainel } from '@/lib/hollywood/juizStill' // KINEO-JUIZ-STILL-2026-10-06
 import PedirFeedback from './PedirFeedback'
 import AvaliarPendentes from './AvaliarPendentes' // KINEO-ADMIN-RAPIDO-1710
@@ -39,7 +40,12 @@ function fmt(iso: string): string {
   const d = new Date(iso)
   return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}Z`
 }
-const motor = (q: string) => ENGINE_LABEL[q] ?? q
+const motor = (q: string) => {
+  if (isLegacyFreeFilmFallback(recordedFilmEngine(q))) return 'Reserva · motor sem recibo'
+  const actual = engineLabelFor(null, q)
+  const requested = requestedFilmModeLabel(q)
+  return actual ?? (requested ? `Pedido · ${requested}` : 'Motor não identificado')
+}
 const primeiraLinha = (t: string, max = 150) => {
   const s = t.replace(/\s+/g, ' ').trim()
   return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s

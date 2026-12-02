@@ -25,6 +25,8 @@ import CeoClient from '@/app/(dashboard)/admin/ceo/CeoClient'
 // KINEO-ADMIN-JORNADA-1510 — abas no topo: Visão geral (esta tela, conteúdo intocado) | Clientes (/admin/clientes, só carrega quando aberta).
 import { redirect } from 'next/navigation'
 import FilmMonitor from '@/components/admin/FilmMonitor'
+import LiveNowProvider from '@/components/admin/LiveNowData'
+import LiveNowPanel from '@/components/LiveNowPanel'
 import AdminAbas from '@/components/admin/AdminAbas'
 import FunilDoDia3110 from '@/components/admin/FunilDoDia3110' // KINEO-EP2-PAINEL-3110 — cartão compacto das mudanças de 31/10, só depois do portão
 
@@ -58,7 +60,10 @@ export default async function AdminHomePage({ searchParams }: { searchParams?: R
   return (
     <>
       <AdminAbas atual="visao" />
-      <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}
+      <LiveNowProvider>
+        <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}
+        <div className="fm-live-wrap" id="admin-live"><LiveNowPanel summaryAlreadyShown /></div>
+      </LiveNowProvider>
       <details id="admin-full-report" className="fm-report"><summary>Relatório completo e atividade</summary>
       <CeoClient data={data ?? undefined} viewerEmail={email} home />
       <FunilDoDia3110 /> {/* KINEO-EP2-PAINEL-3110 */}

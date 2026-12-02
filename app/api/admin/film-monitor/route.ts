@@ -2,25 +2,32 @@ import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isAdminEmail, serviceClient } from '../_shared/db'
+import { engineLabelFor, isLegacyFreeFilmFallback, recordedFilmEngine, verifiedFilmEngine, type FilmEngineEvent } from '@/lib/engineLabel'
+import { readAll } from '@/lib/supabase/readAll'
+import { FILM_NOTE_HOUR_MS, reviewerFilmStats, reviewerNotesByLink, type FilmNotes, type FilmNoteWindow } from '@/lib/admin/filmNotes'
+import { readAutoFilmNotes, readFilmEngineEvents, readReviewerFilmNotes } from '@/lib/admin/filmNotesRead'
 import { createLiveCache } from '@/lib/admin/liveCache'
 import { MONITOR_LIMIT, filmEngineProfile, reviewerScore, type FilmMonitorSnapshot, type MonitorFilm } from '@/lib/admin/filmMonitor'
 
 export const dynamic = 'force-dynamic'
 const headers = { 'Cache-Control': 'private, no-store' }
 const cache = createLiveCache<FilmMonitorSnapshot>(5_000)
+const statsCache = createLiveCache<FilmNoteWindow[]>(60_000)
+const route = '/api/admin/film-monitor'
 const columns = 'id,topic,title,created_at,engine_used,video_url,render_id'
-const reviewColumns = 'link,nota,quando,motor,defeitos'
-type EngineEvent = { engine_used?: unknown; motores?: unknown }
+const reviewColumns = 'link,nota,quando,motor,defeitos,fonte,updated_at'
 type Video = { title: string | null; render_id: string | null; id: string; topic: string | null; created_at: string; engine_used: string | null; video_url: string | null }
-type Review = { link: string; nota: string | number | null; quando: string; motor: string | null; defeitos: string[] | null }
+type Review = { link: string; nota: string | number | null; quando: string; motor: string | null; defeitos: string[] | null; fonte: string | null; updated_at: string | null }
 
-function view(video?: Video, review?: Review, event?: EngineEvent): MonitorFilm {
+function view(video: Video | undefined, review: Review | undefined, event: FilmEngineEvent | undefined, notes: FilmNotes): MonitorFilm {
   const url = video?.video_url || review?.link || ''
   return {
     id: video?.id || createHash('sha256').update(url).digest('hex'),
     title: (video?.title || video?.topic)?.replace(/\s+/g, ' ').trim().slice(0, 140) || 'Filme sem título',
     ...filmEngineProfile(video?.engine_used, event),
-    created: video?.created_at || null, reviewed: review?.quando || null,
+    reviewEngine: isLegacyFreeFilmFallback(recordedFilmEngine(review?.motor)) ? null : engineLabelFor(null, review?.motor),
+    created: video?.created_at || review?.quando || null, reviewed: review?.updated_at || null,
+    notes,
     score: reviewerScore(review?.nota), defects: Array.isArray(review?.defeitos) ? review.defeitos.filter(x => typeof x === 'string') : null,
     url: /^https:\/\//i.test(url) ? url : null,
   }
@@ -32,47 +39,65 @@ export async function GET() {
   const db = serviceClient()
   if (!db) return NextResponse.json({ error: 'Unavailable' }, { status: 503, headers })
   try {
+    const noteStats = statsCache.get(async () => {
+      const now = Date.now()
+      const since = new Date(now - 168 * FILM_NOTE_HOUR_MS).toISOString()
+      const { data } = await readAll<Video>(() => db.from('videos').select('id,created_at,engine_used,video_url,render_id')
+        .like('quality_mode', 'cinematic%').eq('status', 'completed').gte('created_at', since)
+        .not('video_url', 'is', null) as never, { route, table: 'videos' })
+      const films = (data ?? []).filter(film => film.video_url)
+      const [reviews, receipts] = await Promise.all([
+        readReviewerFilmNotes(db, films.flatMap(film => film.video_url ? [film.video_url] : []), route),
+        readFilmEngineEvents(db, films.flatMap(film => film.render_id && !verifiedFilmEngine(film.engine_used) ? [film.render_id] : []), route),
+      ])
+      return reviewerFilmStats(films.map(film => ({
+        id: film.id,
+        deliveredAt: film.created_at,
+        engine: engineLabelFor(null, verifiedFilmEngine(film.engine_used, film.render_id ? receipts.get(film.render_id) : undefined)),
+        notes: reviews.get(film.video_url ?? '') ?? { gemini: null, claude: null },
+      })), now)
+    }).catch(() => null)
+
     const snapshot = await cache.get(async () => {
       const films = () => db.from('videos').select(columns).like('quality_mode','cinematic%').eq('status','completed')
       const notes = () => db.from('film_review_notes').select(reviewColumns).eq('produto','filme').or('fonte.is.null,fonte.neq.auto').not('nota','is',null)
       const [v,n] = await Promise.all([
         films().order('created_at',{ascending:false}).order('id').limit(MONITOR_LIMIT),
-        notes().order('quando',{ascending:false,nullsFirst:false}).order('link').limit(MONITOR_LIMIT),
+        notes().order('updated_at',{ascending:false,nullsFirst:false}).order('quando',{ascending:false,nullsFirst:false}).order('link').limit(MONITOR_LIMIT),
       ])
       if (v.error || n.error) throw Error('read failed')
       const videos: Video[] = v.data ?? [], reviews: Review[] = n.data ?? []
       const links = videos.flatMap(f => f.video_url ? [f.video_url] : [])
       const reviewLinks = reviews.map(r => r.link)
       const [matchedNotes, matchedFilms] = await Promise.all([
-        links.length ? notes().in('link',links).order('quando',{ascending:false,nullsFirst:false}) : { data: [], error: null },
+        links.length || reviewLinks.length ? notes().in('link',[...new Set([...links, ...reviewLinks])]).order('updated_at',{ascending:false,nullsFirst:false}).order('quando',{ascending:false,nullsFirst:false}) : { data: [], error: null },
         reviewLinks.length ? films().in('video_url',reviewLinks) : { data: [], error: null },
       ])
       if (matchedNotes.error || matchedFilms.error) throw Error('match failed')
       const byVideo = new Map((matchedFilms.data || []).map(f => [f.video_url,f]))
       const byReview = new Map((matchedNotes.data || []).slice().reverse().map(r => [r.link,r]))
-      const renderIds = [...new Set([...videos, ...(matchedFilms.data ?? [])].map(f => f.render_id).filter((v): v is string => !!v))]
-      const receipts = new Map<string, EngineEvent>()
-      if (renderIds.length) {
-        const claims = await db.from('events')
-          .select('render:metadata->>render_id,generation:metadata->>generation_id')
-          .eq('name','compose_submission_claim').in('metadata->>render_id',renderIds)
-        if (claims.error) throw Error('could not read render receipts')
-        const ids = [...new Set((claims.data ?? []).map(c => c.generation).filter(Boolean))]
-        if (ids.length) {
-          const events = await db.from('events')
-            .select('generation:metadata->>generation_id,engine_used:metadata->>engine_used,motores:metadata->motores')
-            .eq('name','free_film_engine_used').in('metadata->>generation_id',ids)
-          if (events.error) throw Error('could not read renderer history')
-          const byGeneration = new Map((events.data ?? []).map(e => [e.generation,e]))
-          for (const c of claims.data ?? []) {
-            const event = byGeneration.get(c.generation)
-            if (event && c.render) receipts.set(c.render,event)
-          }
-        }
+      const selectedFilms = [...videos, ...(matchedFilms.data ?? [])]
+      const [receipts, automatic] = await Promise.all([
+        readFilmEngineEvents(db, selectedFilms.flatMap(film => film.render_id ? [film.render_id] : []), route),
+        readAutoFilmNotes(db, selectedFilms.map(film => film.id), route).catch(() => null),
+      ])
+      const reviewers = reviewerNotesByLink([...(matchedNotes.data ?? []), ...reviews])
+      const render = (film?: Video, review?: Review) => {
+        const row = reviewers.get(film?.video_url ?? review?.link ?? '')
+        return view(film, review, film?.render_id ? receipts.get(film.render_id) : undefined, {
+          gemini: row?.gemini ?? null,
+          claude: row?.claude ?? null,
+          auto: film ? automatic?.get(film.id) ?? null : null,
+          autoUnavailable: automatic === null,
+        })
       }
-      const render = (film?: Video, review?: Review) => view(film, review, film?.render_id ? receipts.get(film.render_id) : undefined)
-      return { recent: videos.map(f => render(f,byReview.get(f.video_url))), reviews: reviews.map(r => render(byVideo.get(r.link),r)), checked: new Date().toISOString() }
+      const reviewedFilms = new Map<string, MonitorFilm>()
+      for (const review of reviews) {
+        const film = render(byVideo.get(review.link), review)
+        if (!reviewedFilms.has(film.id)) reviewedFilms.set(film.id, film)
+      }
+      return { recent: videos.map(f => render(f,byReview.get(f.video_url))), reviews: [...reviewedFilms.values()], checked: new Date().toISOString() }
     })
-    return NextResponse.json(snapshot,{ headers })
+    return NextResponse.json({ ...snapshot, noteStats: await noteStats }, { headers })
   } catch { return NextResponse.json({ error: 'Could not read film scores' }, { status: 502, headers }) }
 }

@@ -8,8 +8,7 @@
 // Auto-refresh de 60s, somente com a aba visível. E-mail é clicável: abre o Gmail com assunto já
 // escrito conforme o CALOR do visitante — 🚨 no checkout ganha um assunto
 // diferente de quem só está navegando.
-import { useEffect, useState } from 'react'
-import { startVisiblePolling } from '@/lib/admin/visiblePolling'
+import { useLiveNow } from '@/components/admin/LiveNowData'
 import VisitJourneyDetails from './admin/VisitJourneyDetails'
 import { finalPaths } from '@/lib/admin/visitJourney'
 import type { LiveData, LiveVisitor } from '@/app/api/admin/live/route'
@@ -17,7 +16,6 @@ import { EmailBotao, PessoaLink } from '@/components/admin/PessoaLink' // KINEO-
 import { NumerosDaEmpresa, UltimosCadastros, useNumerosEmpresa } from '@/components/admin/NumerosEmpresa' // KINEO-ADMIN-NUMEROS-0311
 import { PlacarFilmeGratis } from '@/components/admin/PlacarFilmeGratis' // KINEO-PLACAR-FILME-GRATIS-1611
 
-const REFRESH_MS = 60_000
 
 function flag(cc: string | null): string {
   if (!cc || cc.length !== 2) return ''
@@ -80,22 +78,9 @@ export function CheckoutHonestoCard({ loaded, value, cardStyle }: {
   )
 }
 
-export default function LiveNowPanel() {
-  const [data, setData] = useState<LiveData | null>(null)
-  const [err, setErr] = useState(false)
-  const numeros = useNumerosEmpresa() // KINEO-ADMIN-NUMEROS-0311
-
-  useEffect(() => {
-    let cancelled = false
-    const load = () => {
-      return fetch('/api/admin/live', { cache: 'no-store' })
-        .then(async (r) => (r.ok ? (r.json() as Promise<LiveData>) : Promise.reject()))
-        .then((d) => { if (!cancelled) { setData(d); setErr(false) } })
-        .catch(() => { if (!cancelled) setErr(true) })
-    }
-    const stopPolling = startVisiblePolling(load, REFRESH_MS)
-    return () => { cancelled = true; stopPolling() }
-  }, [])
+export default function LiveNowPanel({ summaryAlreadyShown = false }: { summaryAlreadyShown?: boolean }) {
+  const { data, err } = useLiveNow()
+  const numeros = useNumerosEmpresa()
 
   const CARD: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14 }
   const endings = finalPaths(data?.recentes ?? [])
@@ -105,20 +90,22 @@ export default function LiveNowPanel() {
       <div className="flex items-center gap-2 mb-3">
         <span className="inline-block w-2 h-2 rounded-full animate-pulse" style={{ background: '#5FD4A4' }} />
         <h2 className="font-black tracking-tight" style={{ fontSize: '0.88rem', color: 'var(--muted2)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-          Live · who&apos;s on the site
+          Presença no site
         </h2>
       </div>
 
       {/* Placar de tráfego: 7 dias · 24h · agora */}
       <div className="grid gap-3 mb-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))' }}>
         {[
-          ['Visitors 7d', data?.visitors_7d, 'var(--text)'],
-          ['Visitors 24h', data?.visitors_24h, 'var(--text)'],
+          ...(!summaryAlreadyShown ? [
+            ['Sessões · 7 dias', data?.visitors_7d, 'var(--text)'],
+            ['Sessões · 24 h', data?.visitors_24h, 'var(--text)'],
+            ['Online · 5 min', data?.online_now, 'var(--success)'],
+          ] : []),
           ['Signups 24h', data?.signups_24h, '#8DB4FF'],
           ['Videos 24h', data?.videos_24h, '#C4B5FD'],
           // KINEO-CHECKOUT-HONESTO-2026-10-07 — o 'Checkouts 24h' (um número só) saiu daqui: virou o card de três
           // linhas logo abaixo (CheckoutHonestoCard).
-          ['🟢 Online now', data?.online_now, '#5FD4A4'],
         ].map(([label, value, color]) => (
           <div key={label as string} className="px-3 py-2.5" style={CARD}>
             <div className="text-[10px] font-black uppercase tracking-widest" style={{ color: 'var(--muted2)' }}>{label}</div>
@@ -136,6 +123,12 @@ export default function LiveNowPanel() {
       <style>{`
         .lnp-paineis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
         .lnp-atividade { container-type: inline-size; }
+        .lnp-atividade [data-presence] { --presence: var(--muted2); }
+        .lnp-atividade [data-presence="arrival"] { --presence: var(--accent); background: color-mix(in srgb, var(--presence) 8%, var(--card)); }
+        .lnp-atividade [data-presence="online"] { --presence: var(--success, #16865a); }
+        .lnp-atividade [data-presence] td:first-child { box-shadow: inset 3px 0 var(--presence); }
+        .lnp-presence-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; font-size: 12px; color: var(--muted2); }
+        .lnp-presence-badge { color: var(--presence); font-weight: 800; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; }
         .lnp-tabela { width: 100%; table-layout: fixed; }
         .lnp-tabela th, .lnp-tabela td { overflow-wrap: anywhere; vertical-align: top; }
         .lnp-tabela th:nth-child(1) { width: 25%; }
@@ -161,7 +154,7 @@ export default function LiveNowPanel() {
         </details>}
         {data && data.online.length === 0 && (
           <div className="px-4 py-6 text-center text-xs" style={{ color: 'var(--muted2)' }}>
-            Nobody signed-in on the site in the last 5 minutes.
+            Nenhuma conta logada deu sinal nos últimos 5 minutos.
           </div>
         )}
         <style>{'.lnp-cel{display:none}@media (max-width:760px){.lnp-cel{display:block}}'}</style>
@@ -181,15 +174,21 @@ export default function LiveNowPanel() {
           <table className="lnp-tabela text-sm" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'rgba(255,255,255,0.04)' }}>
-                {['Quem', 'Atividade · 30 min', 'Saldo e no que gastou', 'Vídeos (total)', 'Age', 'From', 'Seen'].map((h) => (
+                {['Quem', 'Atividade · 30 min', 'Saldo e no que gastou', 'Vídeos (total)', 'Conta', 'Origem', 'Último sinal'].map((h) => (
                   <th key={h} className="font-black uppercase tracking-widest" style={{ fontSize: '0.58rem', color: 'var(--muted2)', textAlign: 'left', padding: '8px 12px' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {lista.map((v) => (
-                <tr key={v.user_id} style={{ borderTop: '1px solid var(--border)' }}>
+                <tr key={v.user_id} data-presence={chave === 'recentes' ? 'recent' : v.arrival ? 'arrival' : 'online'} style={{ borderTop: '1px solid var(--border)' }}>
                   <td data-label="Quem" style={{ padding: '9px 12px' }}>
+                    <div className="lnp-presence-line">
+                      <span className="lnp-presence-badge">{chave === 'recentes' ? 'Saiu há pouco' : v.arrival ? 'Chegou agora' : 'Online'}</span>
+                      {chave === 'online' && v.arrival && (
+                        <span>há {v.arrival.minutesAgo} min{v.arrival.account === 'new' ? ' · Conta nova' : v.arrival.account === 'returning' ? ' · Cliente que voltou' : ''}</span>
+                      )}
+                    </div>
                     {/* KINEO-ADMIN-PESSOA-1910 — o e-mail abre a TELA DA PESSOA; escrever e-mail virou o ✉ pequeno ao lado. */}
                     {/* KINEO-ADM-PAIS-2810 — fundador 28/10 no celular: o país na frente do e-mail (a coluna From fica fora da tela). */}
                     <span title={v.country ?? 'país desconhecido'} style={{ marginRight: 6, fontSize: '0.8rem' }}>{flag(v.country)} <span style={{ color: 'var(--muted2)', fontSize: '0.7rem', fontWeight: 700 }}>{v.country ?? '??'}</span></span>
@@ -278,8 +277,8 @@ export default function LiveNowPanel() {
                   <td data-label="From" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
                     {flag(v.country)} {v.country ?? '—'}{v.source ? ` · ${v.source}` : ''}
                   </td>
-                  <td data-label="Seen" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
-                    {v.minutes_ago === 0 ? 'now' : `${v.minutes_ago}m ago`}
+                  <td data-label="Último sinal" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
+                    {v.minutes_ago === 0 ? 'Agora' : `Há ${v.minutes_ago} min`}
                   </td>
                 </tr>
               ))}
@@ -290,7 +289,7 @@ export default function LiveNowPanel() {
         ))}
       </div>
       <p className="text-[10px] mt-2" style={{ color: 'var(--muted2)' }}>
-        Online = visitante logado com atividade nos últimos 5 min · última meia hora = quem esteve logado entre 5 e 30 min atrás · atualiza a cada 60s com a aba visível · clique no e-mail para abrir a tela da pessoa · ✉ para escrever agora.
+        Chegou agora = início de sessão observado há até 2 min. Online = atividade de conta logada nos últimos 5 min. Saiu há pouco = último sinal entre 5 e 30 min. Atualiza a cada 60 s com a aba visível.
         {' '}<b>rendering</b> = geração em voo: o crédito já saiu, o vídeo ainda não existe — é isso que explica &quot;crédito gasto, zero vídeo&quot;.
       </p>
       <div style={{ minWidth: 0 }}>
