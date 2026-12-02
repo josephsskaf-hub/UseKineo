@@ -49,6 +49,7 @@ function verificar({ load, fonte }) {
   const cp = load(F.cp)
   const mrr = load(F.mrr)
   const dl = load(F.dl)
+  const f2 = load(F.f2)
 
   // ── (1) a regra do cartão do filme limpo ──────────────────────────────────────────────────────────────────────
   const base = { downloadClicked: true, hasWatermark: false, confirmedFree: true, hasPaid: false, trialActive: false, fullVersionOffer: false, dismissed: false }
@@ -84,8 +85,8 @@ function verificar({ load, fonte }) {
   assert(!/download/i.test(en.eyebrow), '(1) v2: o título não afirma que o download deu certo (ele pode falhar)')
   // v2 [revisão 01/12] — o custo que o SERVIDOR cobra. Kling 4 de 15 s pago = kling4PaidCredits(15) = 45 > 40 do Starter: nada de "1 film".
   const k4 = load('lib/kling4PaidPricing.ts')
-  const offK4 = dl.cleanUpsellOffer({ quality: 'cinematic_hollywood', seconds: 15, kling4PaidLive: true })
-  assert.equal(dl.cleanUpsellFilmCost({ quality: 'cinematic_hollywood', seconds: 15, kling4PaidLive: true }), k4.kling4PaidCredits(15), '(1) Kling 4 pago: o custo do servidor')
+  const offK4 = f2.cleanUpsellOffer({ quality: 'cinematic_hollywood', seconds: 15, kling4PaidLive: true })
+  assert.equal(f2.cleanUpsellFilmCost({ quality: 'cinematic_hollywood', seconds: 15, kling4PaidLive: true }), k4.kling4PaidCredits(15), '(1) Kling 4 pago: o custo do servidor')
   assert(Math.floor(cp.TIER_CREDITS.starter / k4.kling4PaidCredits(15)) < 1, 'premissa: o Starter não paga um Kling 4 de 15 s')
   assert.equal(offK4.tier, 'basic', '(1) Starter não paga nenhum Kling 4 igual: o link vai ao Creator')
   assert.equal(offK4.films, Math.floor(cp.TIER_CREDITS.basic / k4.kling4PaidCredits(15)), '(1) com o número do Creator')
@@ -93,11 +94,11 @@ function verificar({ load, fonte }) {
   assert.equal(new URL(offK4.href, 'https://x.test').searchParams.get('billing'), 'monthly')
   const copyK4 = dl.cleanDownloadUpsellCopy({ priceLabel: preco, films: offK4.films, guarantee: cp.MONEY_BACK_GUARANTEE, tier: offK4.tier })
   assert(copyK4.button.startsWith('Get Creator') && !/\b1 film\b/.test(copyK4.button), '(1) Kling 4 de 15 s: nunca "1 film" no Starter')
-  const semLeitura = dl.cleanUpsellOffer({ quality: 'cinematic_hollywood', seconds: 15, kling4PaidLive: null })
+  const semLeitura = f2.cleanUpsellOffer({ quality: 'cinematic_hollywood', seconds: 15, kling4PaidLive: null })
   assert.deepEqual([semLeitura.tier, semLeitura.films], ['starter', null], '(1) disponibilidade do Kling 4 não lida: Starter sem número')
-  const h3 = dl.cleanUpsellOffer({ quality: 'cinematic_h3', seconds: 10, kling4PaidLive: null })
+  const h3 = f2.cleanUpsellOffer({ quality: 'cinematic_h3', seconds: 10, kling4PaidLive: null })
   assert.deepEqual([h3.tier, h3.films, h3.href], ['starter', cap.films, dl.DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH], '(1) H3 de 10 s: Starter com o número')
-  const nada = dl.cleanUpsellOffer({ quality: 'cinematic_hollywood', seconds: 45, kling4PaidLive: true })
+  const nada = f2.cleanUpsellOffer({ quality: 'cinematic_hollywood', seconds: 45, kling4PaidLive: true })
   assert.deepEqual([nada.tier, nada.films], ['starter', null], '(1) duração que o Kling 4 pago não vende (45 s): custo desconhecido, Starter sem número')
   const semNumero = dl.cleanDownloadUpsellCopy({ priceLabel: null, films: null, guarantee: cp.MONEY_BACK_GUARANTEE })
   assert(!/\d/.test(semNumero.button), '(1) sem preço e sem número lidos, o botão não inventa número')
@@ -142,7 +143,6 @@ function verificar({ load, fonte }) {
   assert.equal(cp.annualSavingsPercent('starter'), cp.ANNUAL_DISCOUNT_PERCENT, '(2b) o número do selo é o desconto real')
 
   // ── (2c) no máximo 1 oferta por visita ────────────────────────────────────────────────────────────────────────
-  const f2 = load(F.f2)
   const calmo = { affiliateChecked: true, affiliateOffer: false, welcome20OnCard: false, monthlyOfferLive: false, annualOfferLive: false, welcomeInBfLive: false, bfOpen: false }
   assert.equal(f2.pricingWelcomeModalAllowed(calmo), true, '(2c) sem outra oferta, o modal pode abrir')
   assert.equal(f2.pricingWelcomeModalAllowed({ ...calmo, affiliateChecked: false }), false)
@@ -202,9 +202,9 @@ const MUTANTES = [
   ['M12 o Creator volta ao botão', { [F.fc]: troca("FILM_READY_CREATOR_PRIMARY_2511 = 'off'", "FILM_READY_CREATOR_PRIMARY_2511 = 'on'") }],
   ['M13 o Creator volta ao quadro único', { [F.ready]: troca('{copy.more && !umaOferta ?', '{copy.more ?') }],
   ['M14 número de filmes digitado', { [F.f2]: troca('const n = cap?.films ?? 0', 'const n = 4') }],
-  ['M16 Kling 4 pelo custo do navegador (38)', { [F.dl]: troca('    if (input.kling4PaidLive) return s === 15 || s === 30 || s === 60 ? kling4PaidCredits(s) : null\n', '') }],
-  ['M17 Kling 4 sem leitura vira número', { [F.dl]: troca('    if (input.kling4PaidLive === null) return null\n', '') }],
-  ['M18 Starter que não paga continua com o link', { [F.dl]: troca('if (cost && starter < 1 && creator >= 1)', 'if (false)') }],
+  ['M16 Kling 4 pelo custo do navegador (38)', { [F.f2]: troca('    if (input.kling4PaidLive) return s === 15 || s === 30 || s === 60 ? kling4PaidCredits(s) : null\n', '') }],
+  ['M17 Kling 4 sem leitura vira número', { [F.f2]: troca('    if (input.kling4PaidLive === null) return null\n', '') }],
+  ['M18 Starter que não paga continua com o link', { [F.f2]: troca('if (cost && starter < 1 && creator >= 1)', 'if (false)') }],
   ['M19 a linha ignora a versão completa', { [F.f2]: troca('const k = Math.floor(sobra / cap.cost)', 'const k = Math.floor(TIER_CREDITS.starter / cap.cost)') }],
   ['M20 o título volta a dizer que está baixando', { [F.dl]: troca("    eyebrow: 'This film has no watermark',", "    eyebrow: '✓ Your film is downloading — no watermark',") }],
   ['M15 o clique grava a versão velha', { [F.card]: troca("trackEvent('download_upsell_clicked', { version: DOWNLOAD_UPSELL_CLEAN_VERSION", "trackEvent('download_upsell_clicked', { version: DOWNLOAD_UPSELL_VERSION") }],

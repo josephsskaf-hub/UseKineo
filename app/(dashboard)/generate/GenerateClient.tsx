@@ -163,7 +163,8 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
-import { cleanDownloadUpsellCopy, cleanUpsellOffer, decideCleanDownloadUpsell } from '@/lib/growth/downloadUpsell'
+import { cleanDownloadUpsellCopy, decideCleanDownloadUpsell } from '@/lib/growth/downloadUpsell'
+import { cleanUpsellOffer } from '@/lib/growth/funil2Pricing0112'
 import { CleanDownloadUpsellCard } from '@/components/growth/DownloadUpsell'
 import { MONEY_BACK_GUARANTEE } from '@/lib/checkoutPricing'
 // KINEO-RENDER-CONDUZIDO-PELO-SERVIDOR-2026-09-18 — o pedido do Kineo 1 sobrevive à aba fechada (lib/renderJobs.ts).

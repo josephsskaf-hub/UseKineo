@@ -7,7 +7,9 @@
 // para o dia em que ele voltar — ele nunca mais disputa a tela com outra oferta.
 // MÓDULO PURO: nada de React, rede ou relógio próprio (o relógio da Black Friday entra pelo chamador, de bf2026Open).
 import { mrrFilmCapacity } from '@/lib/growth/mrrRevenueFollowthrough'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
+import { kling4PaidCredits } from '@/lib/kling4PaidPricing'
+import { DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH, DOWNLOAD_UPSELL_CLEAN_CREATOR_CHECKOUT_PATH, type CleanUpsellTier } from '@/lib/growth/downloadUpsell'
 import { TIER_CREDITS } from '@/lib/checkoutPricing'
 import { FILM_COMPLETE_TARGET_SECONDS } from '@/lib/growth/filmComplete'
 
@@ -57,4 +59,43 @@ export function filmReadyStarterFilmsLine(language: unknown, freeFilmSeconds: nu
     ? `Starter: this full version + ${k} more ${k === 1 ? 'film' : 'films'} like your free one this month, then ${n} a month`
     : `Starter: this full version this month, then ${n} ${n === 1 ? 'film' : 'films'} like your free one a month`
   return null
+}
+
+// ── KINEO-FUNIL2-0112 v2 (fica aqui e não em downloadUpsell.ts, que não importa nada: o guardião test-download-oferta-2810 a roda sozinha) [revisão independente 01/12: VOLTA — "Kling 4 promete filme que o Starter não paga"] ──────────────
+// O custo do filme IGUAL a este, do jeito que o SERVIDOR cobra. O Kling 4 (cinematic_hollywood) pago custa kling4PaidCredits
+// (15 s = 45) só quando a disponibilidade lida diz paidLive; creditCostForDuration lê KLING4_PAID_LIVE, que não é NEXT_PUBLIC e no
+// navegador vale sempre falso (daria 38 e "1 film" num Starter de 40). Por isso o Kling 4 entra pela MESMA conta da tela do pedido
+// (GenerateClient, custo por motor): paidLive → kling4PaidCredits; disponibilidade não lida (null) → sem número. A promoção de 0
+// crédito do assinante não entra: ela é do plano, não do filme que esta conta grátis faria depois de assinar.
+export interface CleanUpsellOffer {
+  /** O plano do link: o Starter (entrada); o Creator só quando o Starter não paga NENHUM filme igual e o Creator paga. */
+  tier: CleanUpsellTier
+  /** Quantos filmes iguais a este o plano do link paga por mês; null = sem número confiável (não promete nada). */
+  films: number | null
+  href: string
+}
+
+/** Custo, em créditos de assinante, de um filme igual a este; null = não dá para afirmar (motor/duração/disponibilidade). */
+export function cleanUpsellFilmCost(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null }): number | null {
+  const s = input.seconds
+  if (typeof s !== 'number' || !Number.isFinite(s) || s <= 0) return null
+  if (input.quality === 'cinematic_hollywood') {
+    if (input.kling4PaidLive === null) return null
+    if (input.kling4PaidLive) return s === 15 || s === 30 || s === 60 ? kling4PaidCredits(s) : null
+  }
+  const cost = creditCostForDuration(input.quality, true, s)
+  return Number.isFinite(cost) && cost > 0 ? cost : null
+}
+
+/**
+ * A oferta do cartão limpo (a escolha mais honesta, revisão 01/12): Starter com o número quando ele paga ≥ 1 filme igual; se o
+ * Starter paga 0 e o Creator paga ≥ 1, o link vai ao Creator com o número DELE (vender o Starter "para o próximo filme igual" seria
+ * vender o que ele não compra); custo desconhecido, ou nem o Creator paga, → Starter SEM número (nenhum filme igual prometido).
+ */
+export function cleanUpsellOffer(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null }): CleanUpsellOffer {
+  const cost = cleanUpsellFilmCost(input)
+  const starter = cost ? Math.floor(TIER_CREDITS.starter / cost) : 0
+  const creator = cost ? Math.floor(TIER_CREDITS.basic / cost) : 0
+  if (cost && starter < 1 && creator >= 1) return { tier: 'basic', films: creator, href: DOWNLOAD_UPSELL_CLEAN_CREATOR_CHECKOUT_PATH }
+  return { tier: 'starter', films: cost && starter >= 1 ? starter : null, href: DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH }
 }

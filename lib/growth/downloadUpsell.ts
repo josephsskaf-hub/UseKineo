@@ -14,10 +14,6 @@
 // do MESMO filme (`/api/compose/unlock` com os insumos em `kineo_wm_unlock`) e o HD (✨ Enhance, `/api/enhance`,
 // Topaz, 10 créditos). Esta peça só decide QUANDO mostrar, O QUE dizer e guarda os insumos para a estante.
 
-import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost' // KINEO-FUNIL2-0112 v2
-import { kling4PaidCredits } from '@/lib/kling4PaidPricing' // KINEO-FUNIL2-0112 v2 — o preço do Kling 4 pago, o mesmo do servidor
-import { TIER_CREDITS } from '@/lib/checkoutPricing' // KINEO-FUNIL2-0112 v2
-
 export const DOWNLOAD_UPSELL_VERSION = 'download_upsell_v1'
 
 /** O MESMO checkout do "remove watermark" da tela do filme (handleRemoveWatermark). Nada de preço novo. */
@@ -131,45 +127,7 @@ export function decideCleanDownloadUpsell(input: CleanDownloadUpsellInput): { vi
   return { visible: true, reason: 'ok', version }
 }
 
-// ── KINEO-FUNIL2-0112 v2 [revisão independente 01/12: VOLTA — "Kling 4 promete filme que o Starter não paga"] ──────────────
-// O custo do filme IGUAL a este, do jeito que o SERVIDOR cobra. O Kling 4 (cinematic_hollywood) pago custa kling4PaidCredits
-// (15 s = 45) só quando a disponibilidade lida diz paidLive; creditCostForDuration lê KLING4_PAID_LIVE, que não é NEXT_PUBLIC e no
-// navegador vale sempre falso (daria 38 e "1 film" num Starter de 40). Por isso o Kling 4 entra pela MESMA conta da tela do pedido
-// (GenerateClient, custo por motor): paidLive → kling4PaidCredits; disponibilidade não lida (null) → sem número. A promoção de 0
-// crédito do assinante não entra: ela é do plano, não do filme que esta conta grátis faria depois de assinar.
-export type CleanUpsellTier = 'starter' | 'basic'
-export interface CleanUpsellOffer {
-  /** O plano do link: o Starter (entrada); o Creator só quando o Starter não paga NENHUM filme igual e o Creator paga. */
-  tier: CleanUpsellTier
-  /** Quantos filmes iguais a este o plano do link paga por mês; null = sem número confiável (não promete nada). */
-  films: number | null
-  href: string
-}
-
-/** Custo, em créditos de assinante, de um filme igual a este; null = não dá para afirmar (motor/duração/disponibilidade). */
-export function cleanUpsellFilmCost(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null }): number | null {
-  const s = input.seconds
-  if (typeof s !== 'number' || !Number.isFinite(s) || s <= 0) return null
-  if (input.quality === 'cinematic_hollywood') {
-    if (input.kling4PaidLive === null) return null
-    if (input.kling4PaidLive) return s === 15 || s === 30 || s === 60 ? kling4PaidCredits(s) : null
-  }
-  const cost = creditCostForDuration(input.quality, true, s)
-  return Number.isFinite(cost) && cost > 0 ? cost : null
-}
-
-/**
- * A oferta do cartão limpo (a escolha mais honesta, revisão 01/12): Starter com o número quando ele paga ≥ 1 filme igual; se o
- * Starter paga 0 e o Creator paga ≥ 1, o link vai ao Creator com o número DELE (vender o Starter "para o próximo filme igual" seria
- * vender o que ele não compra); custo desconhecido, ou nem o Creator paga, → Starter SEM número (nenhum filme igual prometido).
- */
-export function cleanUpsellOffer(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null }): CleanUpsellOffer {
-  const cost = cleanUpsellFilmCost(input)
-  const starter = cost ? Math.floor(TIER_CREDITS.starter / cost) : 0
-  const creator = cost ? Math.floor(TIER_CREDITS.basic / cost) : 0
-  if (cost && starter < 1 && creator >= 1) return { tier: 'basic', films: creator, href: DOWNLOAD_UPSELL_CLEAN_CREATOR_CHECKOUT_PATH }
-  return { tier: 'starter', films: cost && starter >= 1 ? starter : null, href: DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH }
-}
+export type CleanUpsellTier = 'starter' | 'basic' // v2 — o plano do link (a escolha mora em lib/growth/funil2Pricing0112.ts, cleanUpsellOffer)
 
 export interface CleanDownloadUpsellCopy {
   eyebrow: string
