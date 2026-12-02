@@ -39,7 +39,7 @@ checa('hreflang: 16 línguas + x-default, cada uma na sua URL', Object.keys(alt)
 console.log('2) a página')
 const page = rd('app/free-shorts-generator/[lang]/page.tsx')
 checa('rota estática por língua, 404 fora do catálogo', page.includes('export const dynamicParams = false') && page.includes('FREE_SHORTS_LANGS.map((l) => ({ lang: l.code }))') && page.includes('if (!L) notFound()'))
-checa('metadata: canonical próprio + hreflang das 16', page.includes('alternates: { canonical: url, languages: freeShortsAlternates(BASE) }'))
+checa('metadata: canonical próprio + hreflang indexável', page.includes('alternates: { canonical: url, languages: alternatesDasLinguasIndexadas(freeShortsAlternates(BASE)) }'))
 checa('<main lang e dir vêm do catálogo', page.includes('<main lang={L.locale} dir={L.dir}'))
 checa('formulário leva language={L.code} e campanha seo_ (atribuição orgânica)', page.includes('language={L.code}') && page.includes('const campaign = `seo_gerador_${L.code}`') && page.includes('campaign={campaign}'))
 checa('handoff de roteiro na mesma língua', page.includes('campaign={`seo_chatgpt_to_shorts_${L.code}`}') && (page.match(/language=\{L\.code\}/g) || []).length === 2)
@@ -49,7 +49,7 @@ checa('mesma prova viva e mesmo exit-intent da porta PT', page.includes('PUBLIC_
 console.log('3) as 3 portas antigas apontam para as 16')
 for (const f of ['app/free-ai-shorts-generator/page.tsx', 'app/gerador-de-shorts-gratis/page.tsx', 'app/generador-de-shorts-gratis/page.tsx']) {
   const s = rd(f)
-  checa(`${f}: languages: freeShortsAlternates(BASE)`, s.includes('languages: freeShortsAlternates(BASE),') && s.includes("import { freeShortsAlternates } from '@/lib/seo/freeShortsGeneratorLangs'"))
+  checa(`${f}: languages: alternatesDasLinguasIndexadas(freeShortsAlternates(BASE))`, s.includes('languages: alternatesDasLinguasIndexadas(freeShortsAlternates(BASE)),') && s.includes("import { freeShortsAlternates } from '@/lib/seo/freeShortsGeneratorLangs'"))
 }
 
 console.log('4) sitemap e cadastro')

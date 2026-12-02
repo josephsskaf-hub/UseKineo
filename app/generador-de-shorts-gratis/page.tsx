@@ -1,3 +1,4 @@
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { BuyerBatch2Lead, BuyerBatch2Details } from '@/components/seo/BuyerQuestions2111'
 import { buyerBatch2, batch2TrialEngine } from '@/lib/seo/buyerQuestions2111'
 // AQUISICAO 5 (14/08) — [KINEO-PORTAS-INTL-2026-08-14]
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: `${BASE}/generador-de-shorts-gratis`,
     // KINEO-PORTAS-16-LINGUAS-2026-09-20 — hreflang das 16 portas (en/pt/es + 13 em /free-shorts-generator/<lang>).
-    languages: freeShortsAlternates(BASE),
+    languages: alternatesDasLinguasIndexadas(freeShortsAlternates(BASE)),
   },
   openGraph: {
     title: 'Generador de Shorts con IA Gratis — Kineo',

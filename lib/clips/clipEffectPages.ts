@@ -1,3 +1,4 @@
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { CLIP_EFFECTS, CLIP_EFFECTS_PUBLIC, type ClipEffect } from './clipEffects'
 import { CLIPS_PUBLIC } from './clipLaunch'
 import { enginePaused } from '@/lib/engineLaunch'
@@ -56,7 +57,7 @@ export function effectMetadata(effect: ClipEffect, language: InterfaceLanguage) 
   const image = EFFECT_BASE + effect.preview!.poster
   return {
     title: { absolute: title }, description,
-    alternates: { canonical: url, languages: effectAlternates(effectSlug(effect)) },
+    alternates: { canonical: url, languages: alternatesDasLinguasIndexadas(effectAlternates(effectSlug(effect))) },
     openGraph: { title, description, url, locale: OG_LOCALES[language], type: 'website' as const, images: [{ url: image, alt: effectText(language, effect.title) }] },
     twitter: { card: 'summary_large_image' as const, title, description, images: [image] },
   }

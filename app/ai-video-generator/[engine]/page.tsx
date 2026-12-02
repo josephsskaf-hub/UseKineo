@@ -1,3 +1,4 @@
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 // KINEO-ENGINE-SEO-2026-08-15 — o cluster de SEO por MOTOR.
 //
 // POR QUE ESTA PÁGINA EXISTE (docs/SPRINT-2026-08-15-10H.md, seção 5):
@@ -100,7 +101,7 @@ export function generateMetadata({ params }: { params: { engine: string } }): Me
     title,
     description,
     // KINEO-MOTORES-16-LINGUAS-2026-09-21 — hreflang das 14 versões nas 3 páginas que têm tradução.
-    alternates: { canonical: url, ...((LOCALIZED_ENGINE_SLUGS as readonly string[]).includes(params.engine) ? { languages: engineAlternates(BASE, params.engine as LocalizedEngineSlug) } : {}) },
+    alternates: { canonical: url, ...((LOCALIZED_ENGINE_SLUGS as readonly string[]).includes(params.engine) ? { languages: alternatesDasLinguasIndexadas(engineAlternates(BASE, params.engine as LocalizedEngineSlug)) } : {}) },
     openGraph: { title, description, url, siteName: 'Kineo (usekineo.com)', type: 'website' },
     twitter: { card: 'summary_large_image', title, description },
   }

@@ -49,6 +49,17 @@ export function caminhoForaDasLinguas(pathname: string | null | undefined): bool
   return false
 }
 
+export function alternatesDasLinguasIndexadas(languages: Record<string, string | undefined>): Record<string, string> {
+  const filtered: Record<string, string> = {}
+  for (const [locale, url] of Object.entries(languages)) {
+    if (typeof url !== 'string' || (locale !== 'x-default' && !linguaIndexada(locale))) continue
+    let path = url
+    try { path = new URL(url).pathname } catch { /* Accept a relative site path. */ }
+    if (!caminhoForaDasLinguas(path)) filtered[locale] = url
+  }
+  return filtered
+}
+
 type Entrada = { url: string; alternates?: { languages?: Record<string, string | undefined> } }
 
 /** O sitemap sem as páginas de língua fora das 5, e sem alternates apontando para elas. Nunca lança; a ordem é preservada. */
@@ -60,14 +71,7 @@ export function filtrarSitemapPorLingua<T extends Entrada>(entradas: readonly T[
     if (caminhoForaDasLinguas(caminho)) continue
     const langs = e.alternates?.languages
     if (langs && typeof langs === 'object') {
-      const podadas: Record<string, string> = {}
-      for (const [loc, href] of Object.entries(langs)) {
-        if (typeof href !== 'string') continue
-        let alvo = ''
-        try { alvo = new URL(href).pathname } catch { alvo = String(href ?? '') }
-        if (loc === 'x-default' || (linguaIndexada(loc) && !caminhoForaDasLinguas(alvo))) podadas[loc] = href
-      }
-      out.push({ ...e, alternates: { ...e.alternates, languages: podadas } })
+      out.push({ ...e, alternates: { ...e.alternates, languages: alternatesDasLinguasIndexadas(langs) } })
     } else {
       out.push(e)
     }

@@ -1,3 +1,4 @@
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 import type { Metadata } from 'next'
@@ -82,7 +83,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: `${BASE}/free-ai-shorts-generator`,
     // KINEO-PORTAS-16-LINGUAS-2026-09-20 — hreflang das 16 portas (en/pt/es + 13 em /free-shorts-generator/<lang>).
-    languages: freeShortsAlternates(BASE),
+    languages: alternatesDasLinguasIndexadas(freeShortsAlternates(BASE)),
   },
   openGraph: {
     title: 'Free AI Shorts Generator - Kineo',

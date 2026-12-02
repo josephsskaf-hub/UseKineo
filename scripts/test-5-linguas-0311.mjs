@@ -51,6 +51,8 @@ function checa(over = {}) {
   const alt = filtrado[0]?.alternates?.languages ?? {}
   req(alt['en-US'] && alt['pt-BR'] && alt['x-default'] && !alt['vi-VN'], 'B alternates: vi sai; en, pt e x-default ficam')
   req(Array.isArray(L.filtrarSitemapPorLingua([])) && L.filtrarSitemapPorLingua([{ url: 'nao-e-url' }]).length === 1, 'B nunca lança com entrada estranha')
+  const badDefault = L.alternatesDasLinguasIndexadas({ 'x-default': '/effects/hug/ur', en: '/effects/hug' })
+  req(!badDefault['x-default'] && badDefault.en === '/effects/hug', 'B x-default só para destino indexável')
   // (C)
   const sm = over[F.sitemap] ?? read(F.sitemap)
   req(/return (?:carimbaPaginasCitaveis1011\()?(?:carimbaPaginasCitadas0511\()?filtrarSitemapPorLingua\(trafego2310Sitemap\(carimbaBingSeo1510\(\[/.test(sm), 'C o sitemap inteiro passa pelo filtro') // KINEO-PAGINAS-CITADAS-0511 (reancorado 05/11): o carimbo de data das 6 páginas citadas entra por fora do filtro e não tira nem põe URL · KINEO-PAGINAS-CITAVEIS-1011 (reancorado 10/11): o carimbo de 10/11 embrulha o de 05/11, só muda data
@@ -72,7 +74,7 @@ const MUTANTES = [
   ['francês sai do índice', { [F.lib]: lib.replace("['en', 'de', 'es', 'pt', 'fr'] as const", "['en', 'de', 'es', 'pt'] as const") }],
   ['qualquer 2 letras no fim vira língua', { [F.lib]: lib.replace('FAMILIAS_LOCALIZADAS.some((f) => p.startsWith(f)) && ', '') }],
   ['/for/urdu fica', { [F.lib]: lib.replace("return !NOMES_INDEXADOS.has(ultimo)", 'return false') }],
-  ['alternate de fora sobrevive', { [F.lib]: lib.replace("if (loc === 'x-default' || (linguaIndexada(loc) && !caminhoForaDasLinguas(alvo))) podadas[loc] = href", 'podadas[loc] = href') }],
+  ['alternate de fora sobrevive', { [F.lib]: lib.replace(" || (locale !== 'x-default' && !linguaIndexada(locale))", '').replace('if (!caminhoForaDasLinguas(path)) filtered[locale] = url', 'filtered[locale] = url') }],
   ['middleware sem noindex', { [F.mw]: mw.replace("    linguaResponse.headers.set('X-Robots-Tag', 'noindex, follow')\n", '') }],
 ]
 for (const [nome, over] of MUTANTES) {

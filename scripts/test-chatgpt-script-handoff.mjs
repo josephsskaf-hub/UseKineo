@@ -315,7 +315,7 @@ try {
   ok(!portuguesePage.includes('senão, usa Fast'), 'Portuguese copy no longer promises a Fast fallback')
   includes(spanishPage, 'Seedance si el saldo de la prueba activa alcanza; si no, usa Fast', 'Spanish copy names the bounded trial router')
   // KINEO-PORTAS-16-LINGUAS-2026-09-20: o hreflang das portas vem de uma fonte única (16 línguas + x-default).
-  includes(spanishPage, 'languages: freeShortsAlternates(BASE)', 'Spanish hreflang comes from the shared 16-language map')
+  includes(spanishPage, 'languages: alternatesDasLinguasIndexadas(freeShortsAlternates(BASE))', 'Spanish hreflang comes from the shared 16-language map')
   includes(read('lib/seo/freeShortsGeneratorLangs.ts'), "'pt-BR': `${base}/gerador-de-shorts-gratis`", 'Spanish hreflang sends Portuguese visitors to the Portuguese page')
 
   for (const preview of [

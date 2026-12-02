@@ -1,3 +1,4 @@
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 // ═══ KINEO-PORTAS-16-LINGUAS-2026-09-20 — a porta grátis nas 13 línguas que faltavam ═══
 //
 // Fundador (20/09): "quem traz pagantes é o GPT, vamos focar no GPT". A porta /free-ai-shorts-generator converte 51%
@@ -32,7 +33,7 @@ export function generateMetadata({ params }: { params: { lang: string } }): Meta
   return {
     title: L.title,
     description: L.description,
-    alternates: { canonical: url, languages: freeShortsAlternates(BASE) },
+    alternates: { canonical: url, languages: alternatesDasLinguasIndexadas(freeShortsAlternates(BASE)) },
     openGraph: {
       title: L.title,
       description: L.description,

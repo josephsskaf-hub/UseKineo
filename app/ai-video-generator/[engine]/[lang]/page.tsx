@@ -1,3 +1,4 @@
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 // ═══ KINEO-MOTORES-16-LINGUAS-2026-09-21 — a página de motor nas 13 línguas que faltavam (T1 do plano da semana) ═══
 //
 // Por quê: /ai-video-generator/kineo-1 é a página que mais recebe chegada do ChatGPT (98 → 36 cadastros em 14 d) e
@@ -56,7 +57,7 @@ export function generateMetadata({ params }: { params: { engine: string; lang: s
     metadataBase: new URL(BASE),
     title,
     description,
-    alternates: { canonical: url, languages: engineAlternates(BASE, r.slug) },
+    alternates: { canonical: url, languages: alternatesDasLinguasIndexadas(engineAlternates(BASE, r.slug)) },
     openGraph: { title, description, url, type: 'website', locale: r.P.locale },
     twitter: { card: 'summary_large_image', title, description },
   }

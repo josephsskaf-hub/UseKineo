@@ -49,12 +49,12 @@ checa('custo e "cobre?" vêm do catálogo e do trial (TRIAL_CREDITS_SHOWN >= cre
 checa('formulário leva a língua da página e a intenção certa (fast no Kineo 1; trial_best nos motores de IA)', page.includes('language={P.code}') && page.includes("creationIntent={slug === 'kineo-1' ? 'fast' : 'trial_best'}"))
 checa('campanha seo_engine_<motor>_<lang> (atribuição orgânica)', page.includes('const campaign = `seo_engine_${slug}_${P.code}`'))
 checa('prova viva = renders REAIS do motor (mesma getEngineRenders da página inglesa)', page.includes('const renders = await getEngineRenders(e.qualityMode, 8)') && page.includes('<WallMedia src={v.videoUrl} />'))
-checa('metadata: canonical próprio + hreflang das 14 + locale', page.includes('alternates: { canonical: url, languages: engineAlternates(BASE, r.slug) }') && page.includes('locale: r.P.locale'))
+checa('metadata: canonical próprio + hreflang indexável + locale', page.includes('alternates: { canonical: url, languages: alternatesDasLinguasIndexadas(engineAlternates(BASE, r.slug)) }') && page.includes('locale: r.P.locale'))
 checa('<main lang e dir do catálogo (árabe/urdu RTL)', page.includes('<main lang={P.locale} dir={P.dir}'))
 
 console.log('3) inglês aponta para as 13; sitemap registra')
 const en = rd('app/ai-video-generator/[engine]/page.tsx')
-checa('página inglesa dos 3 motores com languages: engineAlternates(...)', en.includes("(LOCALIZED_ENGINE_SLUGS as readonly string[]).includes(params.engine) ? { languages: engineAlternates(BASE, params.engine as LocalizedEngineSlug) } : {}"))
+checa('página inglesa dos 3 motores com languages: alternatesDasLinguasIndexadas(engineAlternates(...))', en.includes("(LOCALIZED_ENGINE_SLUGS as readonly string[]).includes(params.engine) ? { languages: alternatesDasLinguasIndexadas(engineAlternates(BASE, params.engine as LocalizedEngineSlug)) } : {}"))
 const sm = rd('app/sitemap.ts')
 checa('sitemap: 3 × 13 em 0.8', sm.includes('for (const slug of LOCALIZED_ENGINE_SLUGS) for (const lang of ENGINE_LANG_CODES) {') && sm.includes('routes.push({ path: `/ai-video-generator/${slug}/${lang}`, priority: 0.8, freq: \'weekly\' })'))
 
