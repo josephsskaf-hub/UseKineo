@@ -40,6 +40,7 @@
 //      de sempre espera no máximo até o prazo + FALA_15S_FOLGA_FINAL_MS (o resto vai para o waitUntil). Com 'off' ou sem chamada nova,
 //      o script_written é o de sempre.
 //   3. (MENOR) a ordem dos acontecimentos: trocar os conteúdos sob os números das seções do meio é recusado (ordemDosAcontecimentos0212).
+// VOLTA 4: o limite do script_written vale desde a LEITURA da admissão (limiteDoEscrito0212), também quando ela esgota o teto sem chamada.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { orcamentoPorSecao } from '@/lib/kling4TrialScript'
@@ -360,15 +361,24 @@ export async function gravarComTeto0212(gravar: () => Promise<unknown>, tetoMs: 
   return r
 }
 
-/** Volta 3 — o teto do evento novo: FALA_15S_TETO_DO_EVENTO_MS, nunca além do prazo absoluto. */
-export function tetoDoEvento0212(decorridoMs: number): number {
+/**
+ * Volta 3 — o teto do evento novo: FALA_15S_TETO_DO_EVENTO_MS, nunca além do prazo absoluto. Volta 4: sem chamada ao modelo (tentativas 0),
+ * teto 0 — a gravação sai (ou vai ao waitUntil) sem segurar a resposta, para o tempo da chave sem reescrita ficar só no teto da admissão.
+ */
+export function tetoDoEvento0212(decorridoMs: number, tentativas: number): number {
+  if (!(tentativas > 0)) return 0
   const sobra = FALA_15S_PRAZO_ABSOLUTO_MS - (Number.isFinite(decorridoMs) ? Math.max(0, decorridoMs) : Number.POSITIVE_INFINITY)
   return Math.max(0, Math.floor(Math.min(FALA_15S_TETO_DO_EVENTO_MS, sobra)))
 }
 
-/** Volta 3 — o limite (em ms desde o início do POST) da espera do script_written quando a reescrita chamou o modelo; senão null (o de sempre). */
-export function limiteDoEscrito0212(relato: Pick<RelatoDaFala0212, 'tentativas'> | null | undefined): number | null {
-  return relato && relato.tentativas > 0 ? FALA_15S_PRAZO_ABSOLUTO_MS + FALA_15S_FOLGA_FINAL_MS : null
+/**
+ * O limite (em ms desde o início do POST) da espera do script_written; null = o await de sempre.
+ * Volta 4 (o BLOQUEIA que sobrou): o limite vale assim que a chave ON LÊ a admissão — e não só quando a reescrita chamou o modelo —, porque a
+ * leitura que esgota o teto (2,5 s) sem chamada nenhuma também empurra o script_written para depois. Com o limite, o POST ON sai no máximo em
+ * max(base, 46,5 s) e nunca mais que 2,5 s depois da base. Sem leitura (OFF, faixa paga, colado, dentro da faixa ou sem tempo) = null.
+ */
+export function limiteDoEscrito0212(leuAdmissao: boolean): number | null {
+  return leuAdmissao === true ? FALA_15S_PRAZO_ABSOLUTO_MS + FALA_15S_FOLGA_FINAL_MS : null
 }
 
 /**

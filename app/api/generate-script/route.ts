@@ -818,7 +818,9 @@ export async function POST(req: NextRequest) {
     const caso0212 = { modo: FALA_15S_GRATIS_0212, faixaGratis: faixaK4, pago: false, colado: colado.pasted, segundosDoFilme: alvoSegundos, palavras: palavrasDoFilmeCurto(script) }
     // Volta 3: a admissão é a MESMA da rota do filme (trial; região de quem já ganhou; cota semanal com o país FIXADO), lida só se ainda há tempo para uma
     // chamada antes do prazo absoluto e com teto próprio (estourou = o roteiro de antes); o evento novo e o script_written não passam do prazo + a folga.
-    if (faixaK4 && !faixaK4Pago && reescritaPodeSeAplicar0212(caso0212) && prazoDaReescrita0212(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS) !== null && reescritaSeAplica0212({ ...caso0212, admitido: await admissaoComPrazo0212(leitorasDaAdmissao0212(supabase, user.id), req.headers, Date.now() - inicioDaRota) })) {
+    const leAdmissao0212 = !!faixaK4 && !faixaK4Pago && reescritaPodeSeAplicar0212(caso0212) && prazoDaReescrita0212(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS) !== null // KINEO-FALA-15S-GRATIS-0212 volta 4
+    limiteDoEscrito0212Ms = limiteDoEscrito0212(leAdmissao0212) // KINEO-FALA-15S-GRATIS-0212 volta 4 — leu a admissão (mesmo que ela estoure o teto sem chamada): o script_written espera no máximo até o prazo absoluto + a folga
+    if (faixaK4 && leAdmissao0212 && reescritaSeAplica0212({ ...caso0212, admitido: await admissaoComPrazo0212(leitorasDaAdmissao0212(supabase, user.id), req.headers, Date.now() - inicioDaRota) })) {
       const inteiro0212 = inteiroDoK4.get(script) ?? script
       const medir0212 = (texto: string) => {
         const fim = finishShortFilmScript(texto, { maxWords: Number.MAX_SAFE_INTEGER, minWords: 0, countWords: palavrasDoFilmeCurto })
@@ -843,8 +845,7 @@ export async function POST(req: NextRequest) {
       const fim0212 = r0212.script !== null ? fins0212.get(r0212.script) : undefined
       if (r0212.script !== null && fim0212) { script = r0212.script; fimDoFilmeCurto = fim0212 }
       console.log(`[generate-script] KINEO-FALA-15S-GRATIS-0212 reescrita: ${r0212.relato.palavras_antes} → ${r0212.relato.palavras_depois ?? '-'} palavras, ${r0212.relato.motivo} em ${r0212.relato.tentativas} tentativa(s)`)
-      limiteDoEscrito0212Ms = limiteDoEscrito0212(r0212.relato) // KINEO-FALA-15S-GRATIS-0212 volta 3 — chamou o modelo: o script_written espera no máximo até o prazo absoluto + a folga
-      await gravarComTeto0212(() => writeServerEvent({ name: FALA_15S_GRATIS_EVENTO_0212, userId: user.id, path: '/api/generate-script', metadata: { ...r0212.relato, language, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos } }), tetoDoEvento0212(Date.now() - inicioDaRota))
+      await gravarComTeto0212(() => writeServerEvent({ name: FALA_15S_GRATIS_EVENTO_0212, userId: user.id, path: '/api/generate-script', metadata: { ...r0212.relato, language, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos } }), tetoDoEvento0212(Date.now() - inicioDaRota, r0212.relato.tentativas))
     }
     } // KINEO-PRIMEIRO-FILME-2026-10-13 — fim do "sem 3ª chamada depois da tentativa da história"
     // KINEO-ROTEIRO-CURTO-15S-2026-09-29 — a trava final, antes do forceAuthoring e do retorno normal (vale para os dois).
