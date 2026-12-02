@@ -59,6 +59,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { kling4TrialEngineFromClaim, kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { advanceKling4TrialStatus, type Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
 import { advanceKling4PaidStatus, kling4PaidMarker, type Kling4PaidAdvance } from '@/lib/kling4PaidAsyncStatus'
+import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 
 export const dynamic = 'force-dynamic'
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
@@ -876,6 +877,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     const requestIds = paidAdvance?.claim.falRequestIds ?? trialAdvance?.claim.falRequestIds ?? (Array.isArray(md.fal_request_ids) ? (md.fal_request_ids as Array<string | null>) : [])
     const models = paidAdvance?.claim.falModels ?? trialAdvance?.claim.falModels ?? (Array.isArray(md.fal_models) ? (md.fal_models as string[]) : [])
     const frozenTrialFallback = kling4TrialReplacement(trialAdvance?.claim.response ?? md.response, genId) !== null
+    const portaTardia0212 = frozenTrialFallback && reservaTardiaDaPorta0212(trialAdvance?.claim.response ?? md.response) // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a coleta guarda o erro real e a cena falhada ganha o reenvio do H3 direto
     const frozenPaidFallback = paidAdvance ? kling4PaidMarker(paidAdvance.claim)?.fallback_finalized === true : false
     if (requestIds.length === 0) { results.push({ generation: gen8, outcome: 'no_request_ids' }); continue }
     const sourceClaim = await loadVerifiedCinematicClaim({ db: admin, secret, userId, generationId: genId })
@@ -897,7 +899,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       ? { state: 'ready', clips: [{ requestId: requestIds[0]!, model: models[0], url: trialAdvance.url! }], dead: 0 }
       : trialAdvance?.kind === 'fallback_empty'
         ? { state: 'too_few', done: 0, total: requestIds.length, dead: requestIds.length }
-        : await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, frozenTrialFallback || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls) // KINEO-RETENTAR-CENA-1410
+        : await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls) // KINEO-RETENTAR-CENA-1410
     if ((frozenTrialFallback || frozenPaidFallback) && rastroDaColeta.falhas.length > 0) {
       const failures = await authorizeCinematicTerminalFailures({ db: admin, secret, userId, generationId: genId,
         failed: rastroDaColeta.falhas.map(f => ({ requestId: f.requestId, model: f.model })) })
@@ -914,7 +916,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     }
     if (collected.dead > 0) console.log(`[stranded] gen=${gen8} dead_scenes=${collected.dead} age=${Math.round(claimAgeMin)}min`)
     // KINEO-RETENTAR-CENA-1410 — cena terminada com erro retentável: refaz ANTES de decidir too_few (estorno) ou montar com N-1.
-    if (rastroDaColeta.falhas.length > 0 && !frozenTrialFallback && !paidAdvance) { // KINEO-RETENTAR-CENA-1410
+    if (rastroDaColeta.falhas.length > 0 && (!frozenTrialFallback || portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) && !paidAdvance) { // KINEO-RETENTAR-CENA-1410
       const retentativa = await retentarCenasDoFilme({ admin, secret, userId, genId, claimCreatedAt: claim.created_at, claimAgeMin, rastro: rastroDaColeta }) // KINEO-RETENTAR-CENA-1410
       if (retentativa.segurar) { results.push({ generation: gen8, outcome: `scene_retry_wait:${retentativa.reenviadas}/${requestIds.length}` }); continue } // KINEO-RETENTAR-CENA-1410
     } // KINEO-RETENTAR-CENA-1410

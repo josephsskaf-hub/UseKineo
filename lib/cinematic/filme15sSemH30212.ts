@@ -96,3 +96,42 @@ export function seloDoFilme15s0212(marker: Record<string, unknown> | null | unde
   }
   return null
 }
+
+// ═══ KINEO-FILME-15S-SEM-H3-0212 etapa 2 [revisor independente 02/12: os bloqueios para um dia ligar 'public'] ═══
+/** etapa 2: o evento do teto do Kling 4 que DESISTIU (a contagem depois do próprio insert passou do teto): renomeado, sai da contagem do dia. */
+export const FILME_15S_KLING4_DEVOLVIDO_0212 = 'film15_kling4_0212_devolvido'
+
+/** etapa 2: a contagem lida DEPOIS do próprio insert (inclui o próprio evento) cabe no teto? Contagem sem o próprio evento (0, nula, inválida) = não cabe. */
+export function kling4DaPortaPassou0212(contagemComOProprio: number | null, teto: number = FILME_15S_KLING4_TETO_DIA_0212): boolean {
+  return typeof contagemComOProprio === 'number' && Number.isInteger(contagemComOProprio) && contagemComOProprio >= 1 && contagemComOProprio <= teto
+}
+
+/**
+ * etapa 2: a reserva H3 TARDIA da porta (o Gemini ou o Kling 4 foram aceitos e o filme caiu nas cenas do H3; marcador assinado com porta_0212). Para a
+ * recuperação de cena (reenvio da cena falhada), ela é um H3 direto: o pagante desta porta tem o mesmo reenvio que tinha antes da obra. Sem a porta = false.
+ */
+export function reservaTardiaDaPorta0212(response: unknown): boolean {
+  if (!response || typeof response !== 'object' || Array.isArray(response)) return false
+  const m = (response as Record<string, unknown>).kling4_trial as Record<string, unknown> | undefined
+  return !!m && typeof m === 'object' && typeof m.porta_0212 === 'string' && m.engine_used === 'seedance15_fallback' && m.fallback_finalized === true
+}
+
+/**
+ * etapa 2: o que o nascimento pode ter cobrado antes de cair no H3. A rota marca a fase ('gemini' | 'kling4') e a contagem de POSTs antes de cada envio;
+ * só o envio que POSTOU e terminou ambíguo (reason 'provider_submit_failed': nem recusa explícita, nem erro antes do POST) é 'possivel'.
+ */
+export function cobrancaDoNascimento0212(i: { reason: string | null | undefined; fase: 'gemini' | 'kling4' | null; postsAntes: number; postsDepois: number }): { gemini: 'nao' | 'possivel'; kling4: 'nao' | 'possivel' } {
+  const ambiguo = i.reason === 'provider_submit_failed' && Number.isFinite(i.postsDepois) && Number.isFinite(i.postsAntes) && i.postsDepois > i.postsAntes
+  return { gemini: ambiguo && i.fase === 'gemini' ? 'possivel' : 'nao', kling4: ambiguo && i.fase === 'kling4' ? 'possivel' : 'nao' }
+}
+
+/** etapa 2: o selo do filme que NASCEU no H3 (nenhum Gemini nem Kling 4 aceito). O custo assumido soma o envio ambíguo que pode ter cobrado. */
+export function seloDoNascimentoH3_0212(i: { generationId: string; porta: string; segundosH3: number; estourouTeto: boolean; motivo: string | null | undefined; postsAntes: number
+  cobranca: { gemini: 'nao' | 'possivel'; kling4: 'nao' | 'possivel' } }): Record<string, unknown> {
+  const h3 = i.segundosH3 * FILME_15S_USD_POR_S_0212.h3
+  const gemini = i.cobranca.gemini === 'possivel' ? 15 * FILME_15S_USD_POR_S_0212.gemini : 0
+  const kling4 = i.cobranca.kling4 === 'possivel' ? 15 * FILME_15S_USD_POR_S_0212.kling4 : 0
+  return { generation_id: i.generationId, porta: i.porta, engine_used: 'h3_max_turbo', modelo: null, motivo: i.estourouTeto ? 'teto_kling4_0212' : i.motivo ?? null,
+    cost_usd: Math.round((h3 + gemini + kling4) * 10000) / 10000, gemini_cobrado: i.cobranca.gemini, kling4_cobrado: i.cobranca.kling4, posts_antes: i.postsAntes,
+    cost_basis: 'assumed_per_second', seconds: 15, versao: FILME_15S_SEM_H3_0212_VERSAO }
+}

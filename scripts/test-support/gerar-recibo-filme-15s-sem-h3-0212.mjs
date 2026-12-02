@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto'
 
 const BASE = process.argv[2] ?? '1f210d7059b8491d9062f7afcdd1600bb547d7be'
 const base = execFileSync('git', ['rev-parse', BASE], { encoding: 'utf8' }).trim()
-const MUDADOS = ['app/api/generate-video-cinematic/route.ts', 'app/api/compose/route.ts', 'lib/cinematic/geminiNaEsteiraAsync2511.ts', 'lib/free15GateServer.ts']
+const MUDADOS = ['app/api/generate-video-cinematic/route.ts', 'app/api/compose/route.ts', 'lib/cinematic/geminiNaEsteiraAsync2511.ts', 'lib/free15GateServer.ts', /* etapa 2: o reenvio de cena da reserva tardia */ 'app/api/cinematic-clip-status/route.ts', 'lib/cinematic/sceneRecovery.ts', 'app/api/retry-hollywood-scene/route.ts', 'app/api/cron/finish-stranded-renders/route.ts']
 const NOVOS = ['lib/cinematic/filme15sSemH30212.ts', 'lib/cinematic/filme15sSemH30212Server.ts']
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
 const sha = (t) => createHash('sha256').update(t).digest('hex')

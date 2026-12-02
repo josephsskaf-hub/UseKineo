@@ -9,6 +9,7 @@ import { readVerifiedSceneRetryHold } from './sceneRetry'
 import { CENA_RETRY_EVENT, classificarFalhaDeCena, executarRetentativas, type FalhaDeCena, type PlanoDaCena } from './sceneRetryPolicy'
 import { HOLLYWOOD_SCENE_RETRIED_EVENT } from '@/lib/stuckScene'
 import { SCENE_RETRY_BUDGET_EVENT, sceneRetryBudgetId } from '@/lib/sceneRetryBudget'
+import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 
 export function sceneRetryPollIdsMatch(ids: readonly (string | null)[], claim: CinematicClaim): boolean {
   if (ids.length !== claim.falRequestIds.length) return false
@@ -34,7 +35,7 @@ export async function recoverSceneFailures(a: {
   let claim = loaded.claim
   if (claim.status !== 'settled') return { reenviadas: 0, segurar: false, claim }
   // Frozen Kling4 ledgers already own their fallback allowance; never buy another slot.
-  if (claim.response?.kling4_trial || claim.response?.kling4_paid) return { reenviadas: 0, segurar: false, claim }
+  if ((claim.response?.kling4_trial && !reservaTardiaDaPorta0212(claim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2: a porta não usa o razão do grátis */) || claim.response?.kling4_paid) return { reenviadas: 0, segurar: false, claim }
   const started = Date.parse(claim.startedAt), age = (now - started) / 60_000
   const inTime = Number.isFinite(age) && age >= 0 && age < 70
   if (!inTime) return { reenviadas: 0, segurar: false, claim }

@@ -24,6 +24,7 @@ import { advanceKling4PaidStatus, kling4PaidMarker, kling4PaidPollIdsMatch } fro
 import { recoverSceneFailures, sceneRetryPollIdsMatch } from '@/lib/cinematic/sceneRecovery' // KINEO-CENA-RETRY-3010 [TRAVA 8.2 — pedido do fundador 30/10]
 import type { FalhaDeCena } from '@/lib/cinematic/sceneRetryPolicy'
 import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
+import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120 // Queue GETs and at most one durable Seedance fallback dispatch; never wait for a render.
@@ -378,7 +379,7 @@ export async function GET(req: NextRequest) {
       }
       durableClaim = authorized.claim
     }
-    if (recoveryFailures.length > 0 && !paidMarker && !durableClaim.response?.kling4_trial) {
+    if (recoveryFailures.length > 0 && !paidMarker && (!durableClaim.response?.kling4_trial || reservaTardiaDaPorta0212(durableClaim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */)) {
       const recovery = await recoverSceneFailures({ db: admin, secret, userId: user.id, generationId,
         failures: recoveryFailures, completed, via: 'poll' })
       if (recovery.segurar) {

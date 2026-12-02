@@ -20,6 +20,7 @@ import { openai } from '@/lib/openai'
 import { normalizeAspect } from '@/lib/aspect' // LOTE2-RESGATE-FIEL-2026-09-23
 import { CLASSIC, CLASSIC_I2V } from '@/lib/classicSceneRetry' // KINEO-CENA-CLASSICA-2026-09-28
 import { reserveSceneRetryBudget, sceneRetryBudgetOpen } from '@/lib/sceneRetryBudget' // KINEO-RETRY-BUDGET-3010
+import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 
 // KINEO-CENA-CLASSICA-2026-09-28 — teto EXPLÍCITO de 60 s (antes a rota herdava o padrão da plataforma). O marcador
 // 'submitting' do mutex vale 120 s no compose, no /api/compose/active e aqui: com a OpenAI a 20 s sem retentativa e o POST
@@ -232,7 +233,7 @@ export async function POST(req: NextRequest) {
   catch { return NextResponse.json({ error: 'Generation verification unavailable', retryable: false }, { status: 503 }) }
   if (!loaded.ok || !loaded.claim || !retryableSlot(loaded.claim, slot)) return refused()
   // The async trial coordinator already froze all three Seedance attempts. This route cannot spend on a fourth.
-  if (kling4TrialReplacement(loaded.claim.response, args.generationId)) return refused()
+  if (kling4TrialReplacement(loaded.claim.response, args.generationId) && !reservaTardiaDaPorta0212(loaded.claim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) return refused()
   // Paid Kling4 owns its once-only backup in the signed paid queue ledger.
   // Browser retries must never buy a second, unbudgeted inference request.
   if ((loaded.claim.response?.kling4_paid as { version?: unknown } | undefined)?.version === 'kling4_paid_2810') return refused()
