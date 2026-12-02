@@ -38,6 +38,7 @@ function loadAll(rep = {}) {
       'lib/kineoFacts.ts': kineoFacts,
       'components/OrganicCtaLink.tsx': base('components/OrganicCtaLink.tsx'),
       'components/BuyCreatorCta.tsx': { __esModule: true, default: ({ page }) => React.createElement('a', { href: buy.buyCreatorHref(page) }, buy.buyCreatorCopy('en').button) },
+      'lib/engineBenchmarkStats.ts': { __esModule: true, getEngineBenchmarkStats: () => [] },
       'components/Footer.tsx': { __esModule: true, default: plain },
       'components/seo/PaginaClara.tsx': { PaginaClaraTopo: plain, PaginaClaraCards: plain, PaginaClaraVitrine: plain },
     },
@@ -158,6 +159,22 @@ function runCheck(rep = {}) {
       : html
     if (/Seedance 1\.5/i.test(ownHtml)) fail('HTML', `${pageFile} ainda renderiza "Seedance 1.5"`)
     if (/\bKling 3\b/i.test(ownHtml)) fail('HTML', `${pageFile} ainda renderiza "Kling 3"`)
+  }
+
+  // VOLTA 3: render the six pages whose tables/FAQ/CTA were refreshed, not only their source modules.
+  for (const pageFile of [
+    'app/seedance-vs-veo-vs-kling/page.tsx',
+    'app/sora-alternative/page.tsx',
+    'app/omni-flash-vs-sora/page.tsx',
+    'app/cheapest-ai-shorts-maker/page.tsx',
+    'app/ai-video-generator/seedance-2-5/page.tsx',
+    'app/youtube-shorts-script-timer/page.tsx',
+  ]) {
+    const mod = load(pageFile)
+    const html = renderToStaticMarkup(React.createElement(mod.default))
+    if (!html.includes('application/ld+json') || !html.includes('FAQPage')) fail('VOLTA3_JSONLD', `${pageFile} sem FAQ JSON-LD renderizado`)
+    if (!/Studio|Generate|Open|Review/i.test(html)) fail('VOLTA3_CTA', `${pageFile} sem CTA renderizado`)
+    if (/Seedance 1\.5.*(?:35|credits)|(?:35|credits).*Seedance 1\.5/i.test(html)) fail('VOLTA3_LEGACY', `${pageFile} ainda oferece Seedance 1.5 por 35`)
   }
 
   // 3. Verificação de fonte limpa nos demais arquivos públicos limpos (sem comentar fora)
