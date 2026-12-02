@@ -11,13 +11,15 @@ const ts = require('typescript')
 const component = 'components/seo/GoogleCreatorDoor.tsx'
 const pages = [
   // KINEO-CITACOES-HORAS-1711 (CEO, 17/11): recibo reancorado por UMA linha nova na lista 'Keep going' (link para a página das 4.000 horas). Título, H1, texto e tabelas iguais.
-  ['how-much-do-youtube-shorts-pay', '91ddf6615623477906c9e7436e8aaa240585e9b0be71c1fc7f895e6fc1058c3b'],
+  // The single new literal is the exact page key of the exposure switch.
+  ['how-much-do-youtube-shorts-pay', '9f2a087fe2984698c22a61df036ec11e94c9ee1b67dfd28a1f3fb6911c093841'],
   ['youtube-shorts-rpm-by-niche', 'be4ed2613d63b070dd32133f85c38926d338658d97607504a0f4b89f40135974'],
 ]
 
 const PAY_FILE = 'app/how-much-do-youtube-shorts-pay/page.tsx'
-const reviewedCalls = [REVIEWED_FILM_CALLER]
-assert.equal(reviewedCalls.length, 1, 'One film caller in independently approved e8ba586cd')
+const originalCallerAnchor = 'placement={"article_intro_2411"} preserveHandoffForSignedIn'
+assert.equal(REVIEWED_FILM_CALLER.split(originalCallerAnchor).length, 2, 'Reviewed caller has one exact placement and handoff anchor')
+const reviewedCall = REVIEWED_FILM_CALLER.replace(originalCallerAnchor, 'placement={"article_intro_2411"} exposurePage="/how-much-do-youtube-shorts-pay" preserveHandoffForSignedIn')
 
 // Receipts from origin/main 999f2de68, 17/11: title, H1, prose, tables,
 // metadata and structured-data literals stay intact; ignore the added door.
@@ -35,7 +37,7 @@ function contentReceipt(name, text) {
     }
     if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(file) === 'TextToVideoIntentForm') {
       assert.equal(name, PAY_FILE, 'Film caller exception only on payout article')
-      assert.equal(node.getText(file), reviewedCalls[0], 'Exact independently approved film caller; no prose/table exception')
+      assert.equal(node.getText(file), reviewedCall, 'Exact independently approved film caller; no prose/table exception')
       return
     }
     if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(file) === 'GoogleCreatorDoor') return
@@ -95,6 +97,12 @@ console.log('PASS: both article doors preserve content, navigate only and attrib
 const base = source(component)
 const pay = 'app/how-much-do-youtube-shorts-pay/page.tsx'
 const rpm = 'app/youtube-shorts-rpm-by-niche/page.tsx'
+function mutateReviewedCall(from, to) {
+  const text = source(pay).replace(/\r\n/g, '\n')
+  assert.equal(text.split(reviewedCall).length, 2, 'Exactly one full caller to mutate')
+  assert.equal(reviewedCall.split(from).length, 2, 'Exactly one attribute to mutate')
+  return { [pay]: text.replace(reviewedCall, reviewedCall.replace(from, to)) }
+}
 const mutants = [
   ['automatic generation in URL', { [component]: base.replace('href="/for-creators"', 'href="/for-creators?create_intent=fast"') }],
   ['lost origin', { [component]: base.replace('source_page: sourcePage', "source_page: '/wrong-page'") }],
@@ -102,7 +110,8 @@ const mutants = [
   ['H1 rewritten', { [pay]: source(pay).replace('How Much Do YouTube Shorts Pay? (2026)', 'A different H1') }],
   ['intro rewritten', { [rpm]: source(rpm).replace('Not all Shorts views are worth the same money.', 'All Shorts pay the same.') }],
   ['table changed', { [rpm]: source(rpm).replace("rpm: '$0.15–$0.40+'", "rpm: '$9.00'") }],
-  ['approved film caller changed', { [pay]: source(pay).replace('placement={"article_intro_2411"} preserveHandoffForSignedIn', 'placement={"article_intro_2411"} preserveHandoffForSignedIn={false}') }],
+  ['approved film caller changed', mutateReviewedCall(' preserveHandoffForSignedIn', ' preserveHandoffForSignedIn={false}')],
+  ['film exposure attributed to a different page', mutateReviewedCall('exposurePage="/how-much-do-youtube-shorts-pay"', 'exposurePage="/how-much-do-instagram-reels-pay"')],
   ['door omitted', { [pay]: source(pay).replace('<GoogleCreatorDoor sourcePage="/how-much-do-youtube-shorts-pay" />', '') }],
 ]
 for (const [name, mutation] of mutants) {
