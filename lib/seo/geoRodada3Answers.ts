@@ -126,21 +126,25 @@ const MODEL_STRENGTH: Record<(typeof MODEL_SLUGS)[number], string> = {
 export function modelsAnswer(): Round3Answer | null {
   const models = MODEL_SLUGS.map((slug) => ({ slug, geo: ENGINE_GEO[slug] ?? null, e: ENGINES[slug] ?? null })).filter((m): m is { slug: (typeof MODEL_SLUGS)[number]; geo: EngineCitation; e: NonNullable<typeof m.e> } => Boolean(m.geo && m.e))
   if (models.length < 2) return null
-  const withTime = models.map((m) => ({ ...m, t: measuredTimeFor(m.geo.quality) }))
+  const withTime = models.map((m) => ({
+    ...m,
+    offerName: m.slug === 'seedance' ? STANDARD_FILM_NAME : m.geo.name,
+    t: measuredTimeFor(m.geo.quality),
+  }))
   const reference = withTime[0].geo.reference
   const cheapest = [...withTime].sort((a, b) => a.geo.rows.film60.credits - b.geo.rows.film60.credits)[0]
   const byPrice = new Map<number, string[]>()
-  for (const m of withTime) byPrice.set(m.geo.rows.film60.credits, [...(byPrice.get(m.geo.rows.film60.credits) ?? []), m.geo.name])
+  for (const m of withTime) byPrice.set(m.geo.rows.film60.credits, [...(byPrice.get(m.geo.rows.film60.credits) ?? []), m.offerName])
   const priceParts = [...byPrice.entries()].sort((a, b) => a[0] - b[0]).map(([cr, names], i) => `${cr}${i === 0 ? ' credits' : ''} on ${names.join(' or ')}`)
   const timed = withTime.filter((m) => m.t)
   const allIndicative = timed.every((m) => m.t?.source !== 'customers')
   const lead =
-    `${models.map((m) => m.geo.name).join(' vs ')} for Shorts: on Kineo a finished 60-second film costs ${joinAnd(priceParts)} ` +
+    `${withTime.map((m) => m.offerName).join(' vs ')} for Shorts: on Kineo a finished 60-second film costs ${joinAnd(priceParts)} ` +
     `(about ${joinAnd([...byPrice.keys()].sort((a, b) => a - b).map((cr) => usd(Math.round((cr * reference.usdCents) / reference.credits))))} at the ${reference.label} plan’s credit price)` +
     (timed.length
       ? `, and ${allIndicative ? 'Kineo’s internal test renders' : 'measured renders'} took a median ${joinAnd(timed.map((m) => `${fmtMeasured((m.t as IndexEngineTime).medianMinutes)} minutes on ${m.geo.name}`))} from request to finished film${allIndicative ? ' (indicative)' : ''}. `
       : '. ') +
-    `Pick ${cheapest.geo.name} for the lowest price of the three, and choose by strength: ${withTime.map((m) => `${m.geo.name} for ${MODEL_STRENGTH[m.slug]}${m.geo.paidPlansOnly ? ' (paid plans only)' : ''}`).join('; ')}.`
+    `Pick ${cheapest.offerName} for the lowest price of the three, and choose by strength: ${withTime.map((m) => `${m.offerName} for ${MODEL_STRENGTH[m.slug]}${m.geo.paidPlansOnly ? ' (paid plans only)' : ''}`).join('; ')}.`
 
   const rows: Round3Row[] = [
     { label: 'Kineo price, 60-second film', cells: withTime.map((m) => `${m.geo.rows.film60.credits} credits (about ${usd(m.geo.rows.film60.usdCents)})`) },
@@ -170,7 +174,7 @@ export function modelsAnswer(): Round3Answer | null {
   const noFilm = withTime.filter((m) => !films.some((f) => f.engine === m.geo.quality)).map((m) => m.geo.name)
   const faq = [
     {
-      q: `${models.map((m) => m.geo.name).join(' vs ')} — which AI video model is best for Shorts?`,
+      q: `${withTime.map((m) => m.offerName).join(' vs ')} — which AI video model is best for Shorts?`,
       a: lead,
     },
     {
@@ -181,9 +185,9 @@ export function modelsAnswer(): Round3Answer | null {
   return {
     key: 'models',
     lead,
-    heading: `${models.map((m) => m.geo.name).join(' vs ')}: measured on Kineo`,
+    heading: `${withTime.map((m) => m.offerName).join(' vs ')}: current prices and historical measurements`,
     intro: `The three premium models side by side on one account: what a finished film costs on Kineo, how long Kineo’s renders took (${indexEditionRef()}), what the raw video costs at the provider and the cheapest direct route we found on the official price pages.${noFilm.length ? ` No Kineo-owned film on ${joinAnd(noFilm)} is published yet.` : ''}`,
-    columns: ['', ...withTime.map((m) => m.geo.name)],
+    columns: ['', ...withTime.map((m) => m.offerName === m.geo.name ? m.offerName : `${m.offerName} (historical data: ${m.geo.name})`)],
     rows,
     sources: [
       { label: 'Runway plans', url: DIRECT.runwayPlansUrl, checkedOn: DIRECT.checkedOn },
@@ -193,7 +197,7 @@ export function modelsAnswer(): Round3Answer | null {
     faq,
     films,
     links: [
-      ...withTime.map((m) => ({ href: `/ai-video-generator/${m.slug}`, label: `${m.geo.name} — price per video` })),
+      ...withTime.map((m) => ({ href: `/ai-video-generator/${m.slug}`, label: `${m.offerName} — price per video` })),
       { href: AI_VIDEO_INDEX_PATH, label: 'Kineo AI Video Index' },
       { href: '/pricing', label: 'Kineo pricing' },
       { href: '/studio', label: 'Open the Studio' },

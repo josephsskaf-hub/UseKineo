@@ -25,6 +25,7 @@ import { SPEECH_RATE_BASE, speechFamilyForQuality, speechRateFor, type SpeechFam
 import { parseSpeed, parseUserScript } from '../scriptParser'
 import { selectPersonaForScript } from '../narration/niche-mapping'
 import { resolveNarrationLanguage, type NarrationLanguage } from '../textLanguage'
+import { STANDARD_FILM_NAME } from '../seo/citacoesRotina1711'
 import { ENGINE_LANDING_LABELS, ENGINE_LANDING_PARAMS } from './engineLandingIntent'
 import { KINEO1_PUBLIC, engineOffered, enginePaused } from '../engineLaunch'
 import { countScriptWords } from './shortsScriptTimer'
@@ -64,7 +65,7 @@ export interface ScriptTimerEnginesResult {
 
 /** Os motores de cada família que estão no ar hoje (Kineo 1 só quando público; motor pausado fica de fora). */
 export function engineNamesFor(family: SpeechFamily): string[] {
-  return ENGINE_LANDING_PARAMS.filter((p) => (p !== 'fast' || KINEO1_PUBLIC) && engineOffered(p) && !enginePaused(p) && speechFamilyForQuality(p) === family).map((p) => ENGINE_LANDING_LABELS[p])
+  return ENGINE_LANDING_PARAMS.filter((p) => (p !== 'fast' || KINEO1_PUBLIC) && engineOffered(p) && !enginePaused(p) && speechFamilyForQuality(p) === family).map((p) => p === 'seedance' ? STANDARD_FILM_NAME : ENGINE_LANDING_LABELS[p])
 }
 
 /** O passo da voz clássica para um texto: a persona que o compose escolheria (tier cinematic) × velocidade escrita no roteiro. */

@@ -25,6 +25,7 @@
 //     "the on-camera engines lip-sync English only"); sem pessoa real; hostFits=false → zero cenas de diálogo.
 // MÓDULO PURO: só imports relativos de módulos puros — o guardião scripts/test-paginas-motor-1610.mjs o executa isolado.
 import { creditCostForDuration, type Quality } from '../credits/engineCost'
+import { KLING4_PAID_CREDITS, kling4PaidCredits } from '../kling4PaidPricing'
 import { supportedDurationsFor } from '../durationByEngine'
 import { TIER_CREDITS, TIER_PRICES } from '../checkoutPricing'
 import { PLANS } from '../pricing'
@@ -240,7 +241,7 @@ export function engineGuideFor(slug: string): EngineGuide | null {
     whenNot: [
       ...(TRIAL_SEEDANCE15_FILMS >= 1 ? [`You are on the free trial — start with the ${FREE_FILM_LABEL}${GRANT_COUNTRY_CLAUSE}.`] : []),
       `You publish several films a week on a small plan — ${ENGINE_REFS.seedance.name} costs ${s60} credits per 60 seconds.`,
-      ...(k3 !== null ? ['A character speaking on camera is the point of the film — choose Kling 3 (English lines only).'] : []),
+      'For on-camera speech, check the Film editor for Characters talk availability before choosing a model.',
       'The film depends on readable text on screen or very close faces.',
     ],
   }
@@ -364,10 +365,11 @@ export function kineoCostRows(): CostRow[] {
   const order: EngineKey[] = ['seedance', 'kling', 'h3', 'veo', 'hollywood', 's25']
   return order.filter(engineListed).map((k) => ({
     key: k,
-    name: ENGINE_REFS[k].name,
-    path: ENGINE_REFS[k].path,
+    ...engineOfferRef(k),
     cells: GUIDE_FILM_SECONDS.map((s) => {
-      const credits = filmCredits(k, s)
+      const credits = k === 'hollywood'
+        ? (s in KLING4_PAID_CREDITS ? kling4PaidCredits(s) : null)
+        : filmCredits(k, s)
       return { seconds: s, credits, usdCents: credits === null ? null : creditsToCents(credits) }
     }),
   }))

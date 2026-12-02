@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import htmlParser from 'next/dist/compiled/node-html-parser/index.js'
 import { fileURLToPath } from 'node:url'
 import { offlineModules, React, renderToStaticMarkup } from './gpt24h-offline-support.mjs'
 import { moduleAt } from './gpt-5h-test-support.mjs'
@@ -38,7 +39,7 @@ function loadAll(rep = {}) {
       'lib/kineoFacts.ts': kineoFacts,
       'components/OrganicCtaLink.tsx': base('components/OrganicCtaLink.tsx'),
       'components/BuyCreatorCta.tsx': { __esModule: true, default: ({ page }) => React.createElement('a', { href: buy.buyCreatorHref(page) }, buy.buyCreatorCopy('en').button) },
-      'lib/engineBenchmarkStats.ts': { __esModule: true, getEngineBenchmarkStats: () => [] },
+      'lib/engineBenchmarkStats.ts': { __esModule: true, getEngineBenchmarkStats: async () => ({ rows: [], totalFilms: 0, measured: true, measuredOn: '2026-12-02', windowDays: 30 }) },
       'lib/studyStats.ts': { __esModule: true, STUDY_REVALIDATE_SECONDS: 0 },
       'components/Footer.tsx': { __esModule: true, default: plain },
       'components/seo/PaginaClara.tsx': { PaginaClaraTopo: plain, PaginaClaraCards: plain, PaginaClaraVitrine: plain },
@@ -69,7 +70,7 @@ const CLEAN_SOURCE_FILES = [
   'app/youtube-shorts-script-timer/ScriptTimerClient.tsx',
 ]
 
-function runCheck(rep = {}) {
+async function runCheck(rep = {}) {
   const fails = []
   const fail = (tag, msg) => fails.push(`${tag}: ${msg}`)
   const load = loadAll(rep)
@@ -162,6 +163,25 @@ function runCheck(rep = {}) {
     if (/\bKling 3\b/i.test(ownHtml)) fail('HTML', `${pageFile} ainda renderiza "Kling 3"`)
   }
 
+  // The benchmark is an async server component. Read current offers from the
+  // visible answer and each FAQ item. Historical measurements share the page.
+  const benchmark = load('app/seedance-vs-veo-vs-kling/page.tsx')
+  const comparison = htmlParser.parse(renderToStaticMarkup(await benchmark.default()))
+  const standard = load('lib/seo/citacoesRotina1711.ts').STANDARD_FILM_NAME
+  const expected = 'Pick ' + standard + ' for the lowest price'
+  const faqItems = comparison.querySelectorAll('script[type="application/ld+json"]')
+    .flatMap((script) => JSON.parse(script.textContent))
+    .filter((item) => item['@type'] === 'FAQPage')
+    .flatMap((item) => item.mainEntity.map((question) => question.acceptedAnswer.text))
+  const visible = comparison.querySelectorAll('p').map((node) => node.textContent)
+  for (const answers of [visible, faqItems]) {
+    const offer = answers.find((answer) => answer.includes(expected))
+    if (!offer || !offer.includes('credits on ' + standard) ||
+      answers.some((answer) => /Pick Seedance 1\.5 for the lowest price|costs 35 credits on Seedance 1\.5|Seedance 1\.5 renders every scene|frequent narrated Shorts on Seedance 1\.5/i.test(answer))) {
+      fail('COMPARISON_FAQ', 'current price/choice is missing or a legacy recommendation survived')
+    }
+  }
+
   // VOLTA 3: render the six pages whose tables/FAQ/CTA were refreshed, not only their source modules.
   for (const pageFile of [
     'app/arena/page.tsx',
@@ -172,7 +192,28 @@ function runCheck(rep = {}) {
     'app/youtube-shorts-script-timer/page.tsx',
   ]) {
     const mod = load(pageFile)
-    const html = renderToStaticMarkup(React.createElement(mod.default))
+    const html = renderToStaticMarkup(await mod.default())
+    const doc = htmlParser.parse(html)
+    if (pageFile.includes('cheapest-ai-shorts-maker')) {
+      const row = doc.querySelectorAll('[data-kineo="cheapest-answer-1610"] tbody tr')
+        .find((r) => r.querySelector('a')?.getAttribute('href') === '/ai-video-generator/kling-4')
+      const cells = row?.querySelectorAll('td').map((cell) => cell.textContent) ?? []
+      const paid = load('lib/kling4PaidPricing.ts').kling4PaidCredits
+      if (cells[0] !== 'Kling 4.0' || !cells[1]?.startsWith(paid(15) + ' cr') || cells[2] !== '—' || !cells[3]?.startsWith(paid(60) + ' cr')) {
+        fail('COST_TABLE', 'premium label, price, link or unavailable duration is wrong')
+      }
+    }
+    if (pageFile.includes('seedance-2-5') || pageFile.includes('youtube-shorts-script-timer')) {
+      const offer = pageFile.includes('seedance-2-5') ? ' films start at' : ' at the pace of the narrator voice'
+      const faq = doc.querySelectorAll('script[type="application/ld+json"]').flatMap((node) => JSON.parse(node.textContent))
+        .filter((item) => item['@type'] === 'FAQPage').flatMap((item) => item.mainEntity.map((entry) => entry.acceptedAnswer.text))
+      const body = doc.querySelectorAll('p, li').map((node) => node.textContent)
+      for (const values of [body, faq]) {
+        if (!values.some((value) => value.includes(standard + offer)) || values.some((value) => /choose Kling 3 \(English lines only\)|Seedance 1\.5 films start at|Seedance 1\.5 at the pace/.test(value))) {
+          fail('CURRENT_OFFER', pageFile + ' named a retired engine or lost its specific answer')
+        }
+      }
+    }
     if (!html.includes('application/ld+json') || !html.includes('FAQPage')) fail('VOLTA3_JSONLD', `${pageFile} sem FAQ JSON-LD renderizado`)
     if (!/Studio|Generate|Open|Review/i.test(html)) fail('VOLTA3_CTA', `${pageFile} sem CTA renderizado`)
     if (/costs 35 credits on Seedance 1\.5|Seedance 1\.5 renders every scene|frequent narrated Shorts.*Seedance 1\.5/i.test(html)) fail('VOLTA3_LEGACY', `${pageFile} ainda oferece Seedance 1.5 como motor atual`)
@@ -215,7 +256,7 @@ function runCheck(rep = {}) {
   return fails
 }
 
-const real = runCheck()
+const real = await runCheck()
 assert.deepEqual(real, [], `Falhas no mundo real:\n${real.join('\n')}`)
 console.log('ok   mundo real: 0 ocorrências de "Seedance 1.5" ou "Kling 3" como motor atual, maker MiniMax e Kling 4.0 45/80/150 conferidos')
 
@@ -226,6 +267,7 @@ const sub = (rel, from, to) => {
 }
 
 const MUTANTS = [
+  ['FAQ volta a recomendar o motor histórico', () => sub('lib/seo/geoRodada3Answers.ts', 'Pick ${cheapest.offerName}', 'Pick ${cheapest.geo.name}')],
   ['M1 vsRivaisAnswers volta Seedance 1.5', () => sub('lib/growth/vsRivaisAnswers.ts', '${CITATION_COST_ENGINE_NAME}', 'Seedance 1.5')],
   ['M2 vsLote0112Answers volta Seedance 1.5', () => sub('lib/growth/vsLote0112Answers.ts', '${CITATION_COST_ENGINE_NAME}', 'Seedance 1.5')],
   ['M3 vsAlternativeAnswers volta Seedance 1.5', () => sub('lib/growth/vsAlternativeAnswers.ts', '${CITATION_COST_ENGINE_NAME}', 'Seedance 1.5')],
@@ -253,7 +295,7 @@ const MUTANTS = [
 
 for (const [name, make] of MUTANTS) {
   let fails
-  try { fails = runCheck(make()) } catch (e) { fails = ['exceção: ' + String(e && e.message)] }
+  try { fails = await runCheck(make()) } catch (e) { fails = ['exceção: ' + String(e && e.message)] }
   assert.ok(fails.length > 0, `mutante ${name} NÃO ficou vermelho!`)
   console.log(`ok   mutante ${name} -> vermelho (${fails[0]})`)
 }
