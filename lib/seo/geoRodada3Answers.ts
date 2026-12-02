@@ -23,6 +23,7 @@ import { houseFilms, type HouseFilm } from '@/lib/seo/houseFilmIdeas'
 import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
 import { CAPCUT_FACTS, COMPETITOR_PRICES_CHECKED_ON, DIRECT_MODEL_ROUTES_2026_10_08 as DIRECT, GEO_RODADA3_ANSWER_PAGES, GEO_RODADA3_REVIEWED_ISO, HEYGEN_FACTS, OPUSCLIP_FACTS, SCRIPT_TIMER_PATH } from '@/lib/seo/geoRodada3'
 import { scriptTimerRulerFacts } from '@/lib/growth/scriptTimerEngines'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 
 export type Round3Key = keyof typeof GEO_RODADA3_ANSWER_PAGES
 export interface Round3Row { label: string; cells: string[] }
@@ -106,7 +107,7 @@ function kineoPlanLine(): string {
 function baseLinks(extra: { href: string; label: string }[] = []): { href: string; label: string }[] {
   return [
     ...extra,
-    { href: '/ai-video-generator/seedance', label: 'Seedance 1.5 — price per video' },
+    { href: '/ai-video-generator/seedance', label: `${STANDARD_FILM_NAME} — price per video` },
     { href: AI_VIDEO_INDEX_PATH, label: 'Kineo AI Video Index (how these numbers are measured)' },
     { href: '/pricing', label: 'Kineo pricing' },
     { href: '/studio', label: 'Open the Studio' },
@@ -118,7 +119,7 @@ const MODEL_SLUGS = ['seedance-2-5', 'seedance', 'minimax-h3'] as const // KINEO
 /** O ponto forte de cada modelo, nas palavras do catálogo (bestFor das páginas de motor) — resumido, nunca inventado. */
 const MODEL_STRENGTH: Record<(typeof MODEL_SLUGS)[number], string> = {
   'seedance-2-5': 'spectacle — weather, crowds, machines and historical set pieces',
-  seedance: 'frequent narrated Shorts at the lowest cost per film',
+  seedance: `frequent narrated Shorts on ${STANDARD_FILM_NAME}`,
   'minimax-h3': 'characters who speak on camera with lip sync',
 }
 

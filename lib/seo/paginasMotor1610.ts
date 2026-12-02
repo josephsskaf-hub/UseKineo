@@ -30,6 +30,7 @@ import { TIER_CREDITS, TIER_PRICES } from '../checkoutPricing'
 import { PLANS } from '../pricing'
 import { AVATAR_PUBLIC, S25_PUBLIC, enginePaused, engineOffered } from '../engineLaunch'
 import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '../freeTierOffer'
+import { STANDARD_FILM_NAME } from './citacoesRotina1711'
 
 export const PAGINAS_MOTOR_1610_MARK = 'KINEO-PAGINAS-MOTOR-1610'
 /** Data da leitura das fontes externas e da revisão do texto. */
@@ -44,7 +45,7 @@ type EngineKey = 'seedance' | 'kling' | 'h3' | 'veo' | 'hollywood' | 's25'
 interface EngineRef { key: EngineKey; name: string; quality: Quality; path: string }
 /** Os motores das tabelas (nomes = selos de lib/growth/enginePageCatalog.ts; o guardião confere). */
 export const ENGINE_REFS: Record<EngineKey, EngineRef> = {
-  seedance: { key: 'seedance', name: 'Seedance 1.5', quality: 'cinematic_ai', path: '/ai-video-generator/seedance' },
+  seedance: { key: 'seedance', name: STANDARD_FILM_NAME, quality: 'cinematic_ai', path: '/ai-video-generator/seedance' },
   kling: { key: 'kling', name: 'Kling 2.5', quality: 'cinematic_kling', path: '/ai-video-generator/kling' },
   h3: { key: 'h3', name: 'MiniMax H3', quality: 'cinematic_h3', path: '/ai-video-generator/minimax-h3' },
   veo: { key: 'veo', name: 'Veo 3.1', quality: 'cinematic_veo', path: '/ai-video-generator/veo' },
