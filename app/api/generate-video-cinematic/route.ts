@@ -11,6 +11,8 @@ import { prepararEpocaVisual, aplicarEpocaVisual } from '@/lib/cinematic/epocaVi
 import { promptDaCenaKling4 } from '@/lib/cinematic/cenaKling4' // KINEO-CENA-PEDIDO-3010
 import { eixosDoFilmeGratis, semEixoDoFilmeGratis } from '@/lib/cinematic/cenaKling4' // KINEO-REPETICAO-FREE15-1011 (linha própria)
 import { KLING4_PROMPT_MAX } from '@/lib/cinematic/cenaKling4' // KINEO-ELENCO-CANONICO-0112 — o teto do plano do Kling 4 (a trava nunca o passa)
+import { pedidoSoDeBichos, semGenteInventada0112, planoSoDeBichos } from '@/lib/cinematic/elencoCanonico0112' // KINEO-FILTROS-2-3-0112 (b) — filme de bicho sem gente
+import { generoDoNarradorPedido } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c) — o gênero do narrador pedido
 import { planoComCloseSemMarca0112 } from '@/lib/cinematic/closeSemMarca0112' // KINEO-FILTROS-2-3-0112 (d) — close de relógio, placa ou documento sem marca nem letra
 import { travarElencoCanonico, pedidoSemGente, planoComElencoCanonico, elencoCanonicoLigado, ELENCO_CANONICO_0112_VERSAO, EVENTO_ELENCO_CANONICO_0112, type ElencoCanonico } from '@/lib/cinematic/elencoCanonico0112' // KINEO-ELENCO-CANONICO-0112 [dono 01/12 18:49 "B: só construir"] — uma ficha por personagem, descritor fixo, sem gente na maquete
 import { comSuperficieSemTexto } from '@/lib/cinematic/superficieSemTexto' // KINEO-CENA-PEDIDO-3010
@@ -2128,9 +2130,13 @@ async function manipularPost(req: NextRequest) {
     const vozCurta = vozCurtaBase3011 && vozQueCabeLigada(VOZ_QUE_CABE_3011, isDryRunAccount(user.email)) && (!isDryRunAccount(user.email) || body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true) // KINEO-VIRAR-PACOTE2-3011
       ? vozQueCabe(vozCurtaBase3011, (v) => { const ps = ritmoDaVozNoIdioma(speechRateFor({ family: 'classic', speed: parsedScript.speed, language: narrationLanguage.language, voice: vozCurtaBase3011.voice, personaSpeed: v }).wordsPerSecond, narrationLanguage.language); return ps > 0 ? narrationWordCount(parsedScript.narration || prompt, narrationLanguage.language) / ps : 0 }, duration)
       : vozCurtaBase3011 // KINEO-VOZ-QUE-CABE-3011
+    // KINEO-FILTROS-2-3-0112 (c) [dono 01/12 22:47] — o gênero do narrador que o pedido escreve ("male narrator", "voz masculina", "narradora"): vai assinado no
+    // claim (response.narration_gender) e o /api/compose fala a voz desse gênero (lib/narration/generoDoNarrador0112); a régua daqui mede a mesma voz.
+    const generoPedido0112 = (() => { try { return generoDoNarradorPedido(`${pedidoDoCliente ?? ''}
+${prompt}`) } catch { return null } })()
     const classicPersona = hollywoodPath ? null : (() => {
       if (vozCurta) return vozCurta
-      try { return selectPersonaForScript(prompt, typeof body.vertical === 'string' && body.vertical.trim() ? body.vertical.trim().toLowerCase() : undefined, 'cinematic', narrationLanguage.language) } catch { return null }
+      try { return selectPersonaForScript(prompt, typeof body.vertical === 'string' && body.vertical.trim() ? body.vertical.trim().toLowerCase() : undefined, 'cinematic', narrationLanguage.language, generoPedido0112) } catch { return null } // KINEO-FILTROS-2-3-0112 (c)
     })()
     const narrationRate = speechRateFor({ family: hollywoodPath ? 'hollywood' : 'classic', speed: parsedScript.speed, language: narrationLanguage.language, voice: classicPersona?.voice, personaSpeed: classicPersona?.defaultSpeed })
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-RITMO-POR-IDIOMA-15S-2026-09-29 — no filme de 15 s do Seedance 1.5
@@ -6234,6 +6240,7 @@ ${prompt}`, narracao: null, style: styleAnchor })
           cost_basis: 'reserved_upper_bound', cost_usd: kling4PaidBudget(duration).falMilliUsd / 1000,
           promo_reason: paidKling4Promo?.reason ?? 'disabled' }
         const response: Record<string, unknown> = {
+          ...(generoPedido0112 ? { narration_gender: generoPedido0112 } : {}), // KINEO-FILTROS-2-3-0112 (c)
           mode: 'cinematic_ai', freeTrial: false, generationId, prompt, duration, requested_duration: requestedDuration, aspect: '9:16',
           language: narrationLanguage.language, quality: claimQuality, verbatim, speed: parsedScript.speed,
           ...(usaReguaDoKling4Pago({ paidKling4, seconds: duration }) ? { host_voice: hostVoiceDoKling4Pago(vozPinadaDoKling4Pago({ fala: narration, language: hollywoodLanguage, vertical: hollywoodVertical })) } : {}), // KINEO-K4-PAGO-SILENCIO-0211d — a voz que a régua julgou, pinada para o compose (sem re-escolha)
@@ -7661,6 +7668,11 @@ ${prompt}`, narracao: null, style: styleAnchor })
     // (idempotente) em quem os visuais acrescentaram. A troca é NO LUGAR (splice): o elenco do pedido e o do filme de 15 s continuam o mesmo array que
     // os ajustes seguintes e o ensaio do dry-run leem [revisor 01/12, item 7]. Os prompts já escritos trocam a ficha (trocarFichaNoPrompt + trocasDaFicha,
     // como a origem e a trava de estilo) e o apelido pelo protagonista, fora do texto das fichas. Desligado, nada mudou ou erro: o de antes, byte a byte.
+    // KINEO-FILTROS-2-3-0112 (b) [dono 01/12 22:47] — filme de BICHO sem gente no pedido (lib/cinematic/elencoCanonico0112 pedidoSoDeBichos): os visuais das cenas
+    // não põem gente no elenco do 15 s (sai o humano que não veio do autor) e, mais abaixo, todo plano leva FRASE_SO_BICHOS_0112. typeof: as fatias dos guardiões.
+    const soBichos0112 = typeof pedidoSoDeBichos === 'function' && typeof elencoCanonicoLigado === 'function' && !qualidadeHerdada && elencoCanonicoLigado() && (() => { try { return pedidoSoDeBichos(`${pedidoDoCliente ?? ''}
+${prompt}`, personagemElenco.elenco, { estrela: estrelaAtiva || !!estrelaFicha }) } catch { return false } })()
+    if (soBichos0112 && elencoFilme15 && typeof semGenteInventada0112 === 'function') elencoFilme15.elenco = semGenteInventada0112(elencoFilme15.elenco, personagemElenco.elenco) // volta 2: sai só quem os visuais puseram (nunca a "Lucy" lida do pedido)
     const elencoDoAjuste = elencoFilme15 && elencoFilme15.elenco.length > 0 ? elencoFilme15.elenco : personagemElenco.elenco // KINEO-FILME15-ELENCO-2610
     let canonico0112: ElencoCanonico | null = null
     if (typeof elencoCanonicoLigado === 'function' && typeof travarElencoCanonico === 'function' && !qualidadeHerdada && elencoCanonicoLigado() && elencoDoAjuste.length > 0) { // typeof: as fatias que os guardiões executam (test-quem-aparece-2511) não têm a trava no escopo
@@ -7799,6 +7811,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       }
       if (mudadas0112.length > 0 || (canonico0112 && (canonico0112.relato.fundidos > 0 || canonico0112.relato.especies.length > 0))) void writeServerEvent({ name: EVENTO_ELENCO_CANONICO_0112, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { versao: ELENCO_CANONICO_0112_VERSAO, generation_id: generationId, engine: body.engine, fundidos: canonico0112?.relato.fundidos ?? 0, especies: canonico0112?.relato.especies ?? [], descritores: canonico0112?.relato.descritores ?? 0, sem_gente: semGente0112, cenas_mudadas: mudadas0112, dry_run: body.dry_run === true } }).catch(() => false) // só contagens e espécies da lista da casa, nunca texto do cliente
     }
+    if (soBichos0112 && !semGente0112) { for (let i = 0; i < classicScenePrompts.length; i++) { try { classicScenePrompts[i] = planoSoDeBichos(classicScenePrompts[i]) } catch { /* o plano fica como estava */ } } console.log(`[personagem] gen=${generationId} KINEO-FILTROS-2-3-0112: filme de bicho, sem gente (${classicScenePrompts.length} plano(s))`) } // KINEO-FILTROS-2-3-0112 (b)
     if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < classicScenePrompts.length; i++) { try { classicScenePrompts[i] = planoComCloseSemMarca0112(classicScenePrompts[i]) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — close de relógio, placa ou documento: "Unbranded, no text, no letters."
     // KINEO-DESENHO-LEO-0111 — desenho infantil: o ÚLTIMO toque antes do dry-run, do still e do clipe — o personagem escolhido NA FRENTE de toda cena
     // KINEO-DESENHO-LEO-0111 — (o esquilo é no máximo coadjuvante), sem a cláusula "No people", e o objeto + cenário da história repetidos (a luva listrada não vira vermelha, o outono não vira neve).
@@ -8648,6 +8661,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (kling4TrialCandidate) for (let i = 0; i < kling4Prompts.length; i++) kling4Prompts[i] = promptDaCenaKling4(classicScenePrompts[i], styleAnchor, i, true) // KINEO-REPETICAO-FREE15-1011 — filme grátis: o clipe pede só o plano da imagem-chave; cena com plano próprio fica sem eixo (nunca o rodízio antigo nem "subject small"). Pago: a linha acima, byte a byte
     // KINEO-ELENCO-CANONICO-0112 (4/4) — o corte dos 512 do Kling 4 (que também vira o pedido do Gemini) pode tirar o descritor ou a frase sem gente: a passada de novo, sem passar do teto
     if (canonico0112 || semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComElencoCanonico(kling4Prompts[i], { apelidos: canonico0112?.apelidos ?? [], descritores: canonico0112?.descritores ?? [], semGente: semGente0112, max: KLING4_PROMPT_MAX, fichas: elencoDoAjuste.map((f) => f.canonica) }) } catch { /* o plano fica como estava */ } }
+    if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (b) — o teto do Kling 4
     if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComCloseSemMarca0112(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — o teto do Kling 4; a cauda da boca segue no fim
     // Final scene speech, after short-film repairs; this is the same voice/language/speed ruler signed for compose.
     const kling4Timing: { fixedCharacter?: Kling4CharacterReference; referenciaUnica?: ReferenciaUnica2411 /* KINEO-REFERENCIA-UNICA-2411 */; referenciaUnicaRecusa?: MotivoClienteSemReferencia2411 /* KINEO-REFERENCIA-UNICA-HUMANO-2411 — só o código, para o claim */; referenciaUnicaDoCliente?: true /* [revisora 24/11, volta 3] admitido pela guarda: o claim conta quando o montador recusa */; voiceovers: string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number } = { voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond } // KINEO-K4-DURACAO-PELA-VOZ-1311: + pelaVoz (preenchido depois da medida da voz)
@@ -9158,6 +9172,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // persona ficam de rastro); o /api/compose os põe no corpo antes de escolher a voz, em vez do `vertical` do navegador (que
     // o resgate do cron nem manda). Todo outro filme: resposta intacta.
     if (seedanceShortFilm && vozCurta) response.narration_voice = campoDaVozAssinada(vozCurta)
+    if (generoPedido0112) response.narration_gender = generoPedido0112 // KINEO-FILTROS-2-3-0112 (c) — assinado: o compose (aba, retomada e cron) fala a voz do gênero pedido
     if (desenhoInfantil.ativo) response.kids_cartoon = kidsClaimField({ character: desenhoInfantil.personagem.id, captions: (body as { kids_captions?: unknown }).kids_captions !== false }) // KINEO-DESENHO-SOM-2110 — assinado: a montagem (e o resgate do cron) sabe que é desenho e se a legenda vai
     if (desenhoInfantil.ativo && !response.narration_voice) { const vozInfantil = vozQueOComposeEscolhe({ narration: parsedScript.narration || prompt, vertical: KIDS_NARRATION_VERTICAL, tier: 'cinematic', language: narrationLanguage.language }); response.narration_voice = { vertical: KIDS_NARRATION_VERTICAL, speed_factor: 1, voice: vozInfantil.voice, speed: vozInfantil.defaultSpeed, persona_id: vozInfantil.id } } // KINEO-DESENHO-SOM-2110 — o 35 s também leva a voz assinada (fator 1: a velocidade do roteiro não muda)
     // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-DURACOES-CURTAS-2026-09-29 — o filme de 15 s do Kling 2.5 e do Veo 3.1 fala a MESMA voz

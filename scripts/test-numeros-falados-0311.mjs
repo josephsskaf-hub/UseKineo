@@ -117,7 +117,7 @@ const comp = lf(fs.readFileSync('lib/compose.ts', 'utf8'))
 const corpoTts = comp.slice(comp.indexOf('export async function generateTTS('), comp.indexOf('// OpenAI tts-1 emits constant-bitrate MP3'))
 checa('o cache de voz continua chaveado pelo texto de exibição (computeVoiceoverCacheKey intocado; a normalização mora DENTRO da síntese)', /computeVoiceoverCacheKey\(\{\s*script: scaledScript,/.test(rota) && corpoTts.includes('const falado = falarNumerosParaTts(cleaned, language).texto') && !/computeVoiceoverCacheKey[\s\S]{0,200}falarNumeros/.test(rota))
 const k4 = lf(fs.readFileSync('lib/audioNoCliqueServer.ts', 'utf8'))
-checa('a fala medida do Kling 4 (aquecível) sintetiza pelo MESMO generateTTS da montagem', /await generateTTS\(a\.script, a\.speed, a\.vertical, tier, a\.language\)/.test(k4))
+checa('a fala medida do Kling 4 (aquecível) sintetiza pelo MESMO generateTTS da montagem', /await generateTTS\(a\.script, a\.speed, a\.vertical, tier, a\.language, a\.genero\)/.test(k4)) // reancorado KINEO-FILTROS-2-3-0112: o MESMO generateTTS, agora com o gênero do narrador assinado (≡ compose)
 
 console.log('M) mutantes')
 const mut = [

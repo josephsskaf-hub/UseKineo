@@ -63,7 +63,7 @@ await check('o Studio de filme e Cartoon leem a lista única; idioma da interfac
 await check('generateTTS e cache escolhem MiniMax apenas nas línguas novas', async () => {
   // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"] — regra nova:
   // a MiniMax recebe `falado` (o MESMO texto limpo, com número por extenso em en/pt/es; sem número = idêntico a `cleaned`). A prova da língua não muda.
-  const s=rd('lib/compose.ts'); assert.match(s,/const falado = falarNumerosParaTts\(cleaned, language\)\.texto[\s\S]*?if \(usesMiniMaxNarration\(language\)\) \{[\s\S]*?synthesizeTtsFallback\(falado, \{ language, speed \}\)/)
+  const s=rd('lib/compose.ts'); assert.match(s,/const falado = falarNumerosParaTts\(cleaned, language\)\.texto[\s\S]*?if \(usesMiniMaxNarration\(language\)\) \{[\s\S]*?synthesizeTtsFallback\(falado, \{ language, speed, \.\.\.\(genero \? \{ gender: genero \} : \{\}\) \}\)/) // reancorado KINEO-FILTROS-2-3-0112: a voz MiniMax também respeita o gênero do narrador pedido (sem pedido, o objeto de sempre)
   const M=modules(); const C=M.load('@/lib/compose')
   for(const code of ['zh','yue','ja','ko','th','he','af']) { const id=C.resolveTtsVoiceIdentity('sample',1.1,undefined,'free',code,'tts-1-hd');assert.equal(id.model,'fal-ai/minimax/speech-2.8-hd');assert.equal(id.voice,M.T.minimaxVoiceFor(code));assert.equal(id.speed,1.1) }
   assert.equal(C.resolveTtsVoiceIdentity('sample',1,undefined,'free','en','tts-1-hd').model,'tts-1-hd')

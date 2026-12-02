@@ -6,6 +6,7 @@ import { narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/
 // dynamically import it below.
 
 import { createHash } from 'node:crypto'
+import { vozComGenero, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 import { captionFontFor, DEFAULT_CAPTION_FONT, usesMiniMaxNarration, minimaxVoiceFor, isRtlLanguage, textDirectionOf, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17 // KINEO-LEGENDA-RTL-2710
 import { algarismosDaLegendaRtl, numeroPresoAPalavraRtl } from '@/lib/textLanguage' // KINEO-LEGENDA-NUMERO-RTL-0111
 import { planoDaNegacao, linhasDaLegenda, LEGENDA_NEGACAO_LINHAS, LEGENDA_NEGACAO_PALAVRAS } from '@/lib/legendaNegacao' // KINEO-LEGENDA-NEGACAO-0911
@@ -615,6 +616,7 @@ export async function generateTTS(
   vertical?: string,
   userTier: 'free' | 'premium' | 'cinematic' = 'free',
   language: NarrationLanguage = 'en', // KINEO-IDIOMAS-15
+  genero?: GeneroDoNarrador | null, // KINEO-FILTROS-2-3-0112 (c) — o gênero do narrador pedido (assinado no claim); sem ele, a voz de sempre
 ): Promise<Buffer> {
   // Push #236 — last line of defense: strip any residual script markers /
   // directives so the narrator can never speak "[Pexels: ...]" or a "speed:"
@@ -631,7 +633,7 @@ export async function generateTTS(
   const falado = falarNumerosParaTts(cleaned, language).texto // KINEO-NUMEROS-FALADOS-0311
   if (usesMiniMaxNarration(language)) { // KINEO-IDIOMAS-FORMATOS-2410
     const { synthesizeTtsFallback } = await import('@/lib/ttsFallback') // KINEO-IDIOMAS-FORMATOS-2410
-    return synthesizeTtsFallback(falado, { language, speed }) // KINEO-IDIOMAS-FORMATOS-2410 · KINEO-NUMEROS-FALADOS-0311
+    return synthesizeTtsFallback(falado, { language, speed, ...(genero ? { gender: genero } : {}) }) // KINEO-IDIOMAS-FORMATOS-2410 · KINEO-NUMEROS-FALADOS-0311 · KINEO-FILTROS-2-3-0112 (c)
   } // KINEO-IDIOMAS-FORMATOS-2410
   if (!cleaned.trim()) throw new Error('TTS input is empty after sanitization') // KINEO-ESTORNO-NARRACAO-2026-10-13 — nunca chama a OpenAI com ''
 
@@ -644,7 +646,7 @@ export async function generateTTS(
   if (isElevenLabsEnabled(userTier)) {
     try {
       const persona = vertical
-        ? selectPersonaForScript(cleaned, vertical, userTier, language)
+        ? selectPersonaForScript(cleaned, vertical, userTier, language, genero) // KINEO-FILTROS-2-3-0112 (c)
         : undefined
       const voiceId =
         persona?.elevenVoiceId ||
@@ -673,11 +675,11 @@ export async function generateTTS(
   }
 
   // ── Phase 1: Narration Engine — persona-driven voice + speed ──────────────
-  let resolvedVoice: 'alloy' | 'echo' | 'fable' | 'nova' | 'onyx' | 'shimmer' = 'onyx'
+  let resolvedVoice: 'alloy' | 'echo' | 'fable' | 'nova' | 'onyx' | 'shimmer' = vozComGenero('onyx', genero) // KINEO-FILTROS-2-3-0112 (c) — sem vertical: a onyx, ou a nova se o pedido quis narradora
   let baseSpeed = speed
 
   if (vertical) {
-    const persona = selectPersonaForScript(cleaned, vertical, userTier, language)
+    const persona = selectPersonaForScript(cleaned, vertical, userTier, language, genero) // KINEO-FILTROS-2-3-0112 (c)
     resolvedVoice = persona.voice
     baseSpeed = persona.defaultSpeed * speed
     console.log(
@@ -1779,18 +1781,19 @@ export function resolveTtsVoiceIdentity(
   userTier: 'free' | 'premium' | 'cinematic',
   language: NarrationLanguage, // KINEO-IDIOMAS-15
   model: string,
+  genero?: GeneroDoNarrador | null, // KINEO-FILTROS-2-3-0112 (c) — espelho de generateTTS: a mesma voz, a mesma chave do cache
 ): { voice: string; speed: number; model: string } {
-  if (usesMiniMaxNarration(language)) return { voice: minimaxVoiceFor(language), speed: Math.max(0.7, Math.min(1.3, speed)), model: 'fal-ai/minimax/speech-2.8-hd' } // KINEO-IDIOMAS-FORMATOS-2410
+  if (usesMiniMaxNarration(language)) return { voice: minimaxVoiceFor(language, genero ?? undefined), speed: Math.max(0.7, Math.min(1.3, speed)), model: 'fal-ai/minimax/speech-2.8-hd' } // KINEO-IDIOMAS-FORMATOS-2410
   const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script) // KINEO-ESTORNO-NARRACAO-2026-10-13 — espelho de generateTTS (mesma persona, mesma chave de cache)
   if (vertical) {
     try {
-      const persona = selectPersonaForScript(cleaned, vertical, userTier, language)
+      const persona = selectPersonaForScript(cleaned, vertical, userTier, language, genero) // KINEO-FILTROS-2-3-0112 (c)
       return { voice: persona.voice, speed: persona.defaultSpeed * speed, model }
     } catch {
       // fall through to legacy identity
     }
   }
-  return { voice: 'onyx', speed, model }
+  return { voice: vozComGenero('onyx', genero), speed, model } // KINEO-FILTROS-2-3-0112 (c)
 }
 
 /**

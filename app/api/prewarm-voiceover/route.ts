@@ -49,6 +49,8 @@ import { stripScriptMarkers, salvageScriptNarration } from '@/lib/scriptParser'
 import { transcreverNaEscritaDoRoteiro } from '@/lib/whisperNaEscrita' // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-ESCRITA-2010 — Whisper com o idioma que a escrita do roteiro diz (linha própria)
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { lerAquecimento } from '@/lib/audioNoClique' // KINEO-FILME-RAPIDO-1710
+import { loadVerifiedCinematicClaim } from '@/lib/cinematic/claim' // KINEO-FILTROS-2-3-0112 (c)
+import { generoDoNarradorNoClaim, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -90,6 +92,15 @@ export async function POST(req: NextRequest) {
       const reg = await lerAquecimento(createAdminClient(svcUrl, svcKey, { auth: { persistSession: false, autoRefreshToken: false } }), genId)
       if (reg?.voz) return NextResponse.json({ warmed: false, reason: 'server_prewarm' })
     }
+    // KINEO-FILTROS-2-3-0112 (c) [revisor 02/12] — a voz do compose leva o gênero do narrador assinado no claim (response.narration_gender): o aquecimento
+    // lê o MESMO claim e aquece a MESMA voz. Com o id do filme e o claim ilegível, não aquece (seria uma TTS que o filme talvez não use).
+    let genero: GeneroDoNarrador | null = null
+    if (genId) {
+      if (!/^[A-Za-z0-9_-]{8,100}$/.test(genId) || !svcUrl || !svcKey) return NextResponse.json({ warmed: false, reason: 'claim_unread' })
+      const carga = await loadVerifiedCinematicClaim({ db: createAdminClient(svcUrl, svcKey, { auth: { persistSession: false, autoRefreshToken: false } }), secret: svcKey, userId: user.id, generationId: genId }).catch(() => null)
+      if (!carga || !carga.ok) return NextResponse.json({ warmed: false, reason: 'claim_unread' })
+      genero = generoDoNarradorNoClaim(carga.claim?.response)
+    }
     // Sem speed explícito o compose reescala o texto via GPT antes do hash —
     // a chave não é derivável aqui. Recusar é o correto; chutar aqueceria lixo.
     if (speed == null) return NextResponse.json({ warmed: false, reason: 'no_explicit_speed' })
@@ -100,7 +111,7 @@ export async function POST(req: NextRequest) {
       quality.startsWith('cinematic_') ? 'cinematic' : quality === 'pro' ? 'premium' : 'free'
 
     const model = ttsModelForTier(narrationTier)
-    const identity = resolveTtsVoiceIdentity(script, speed, vertical, narrationTier, language, model)
+    const identity = resolveTtsVoiceIdentity(script, speed, vertical, narrationTier, language, model, genero) // KINEO-FILTROS-2-3-0112 (c)
     const cacheKey = computeVoiceoverCacheKey({
       script,
       voice: identity.voice,
@@ -111,7 +122,7 @@ export async function POST(req: NextRequest) {
     const hit = await lookupCachedVoiceover(cacheKey)
     if (hit) return NextResponse.json({ warmed: true, cached: true })
 
-    const audio = await generateTTS(script, speed, vertical, narrationTier, language)
+    const audio = await generateTTS(script, speed, vertical, narrationTier, language, genero) // KINEO-FILTROS-2-3-0112 (c)
     if (!audio || audio.length === 0) return NextResponse.json({ warmed: false, reason: 'tts_empty' })
     const duration = estimateMp3DurationSeconds(audio)
     if (!(duration > 0.5)) return NextResponse.json({ warmed: false, reason: 'duration' })

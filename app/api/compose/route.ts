@@ -106,6 +106,7 @@ import { montagemFalada2511, conferirFala2511, type LinhaDeFala2511 } from '@/li
 import { semRotulosDaFala2611, falaPedidaNoClaim2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-PARA-CLIENTE-2611 (1) e (4)
 import { gravarConferenciaDaFala2511 } from '@/lib/cinematic/claim' // KINEO-FALA-DOS-PERSONAGENS-2511
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29
+import { generoDoNarradorNoClaim } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 import { collectSceneNarrations, verifyObservedSpeech } from '@/lib/cinematic/speechContract'
 // KINEO-COMPOSE-REJECT-NOREFUND-2026-08-10 — ver o cabeçalho do arquivo: numa
 // recusa TERMINAL do fornecedor nenhum render_id nasce, logo /api/compose/status
@@ -1776,6 +1777,9 @@ export async function POST(req: NextRequest) {
     // vence o corpo ANTES de `vertical` e `explicitSpeed` nascerem: régua, cache, TTS e corretivo de sempre falam essa voz —
     // no navegador, na retomada e no resgate do cron (que não manda `vertical`). Sem o campo: null, o corpo do cliente intacto.
     const vozAssinada = vozAssinadaDoClaim(cinematicBirthClaim?.response)
+    // KINEO-FILTROS-2-3-0112 (c) [dono 01/12 22:47] — o gênero do narrador que o pedido escreveu ("male narrator", "narradora"), assinado no claim pela rota do
+    // filme: a régua, a chave do cache e o TTS falam a voz desse gênero (lib/narration/generoDoNarrador0112). Sem o campo: null, a voz de sempre.
+    const generoDoNarrador = generoDoNarradorNoClaim(cinematicBirthClaim?.response)
     if (vozAssinada) { body.vertical = vozAssinada.vertical; body.speed = vozAssinada.speed }
     // Phase 1 Narration Engine — content vertical from analyze-idea (e.g. 'mystery',
     // 'finance', 'geography'). Used by selectPersonaForScript() inside generateTTS()
@@ -2973,7 +2977,7 @@ export async function POST(req: NextRequest) {
     const composeRate = (() => {
       const family = speechFamilyForQuality(quality)
       try {
-        const p = selectPersonaForScript(voiceoverScript, vertical, narrationTier, language)
+        const p = selectPersonaForScript(voiceoverScript, vertical, narrationTier, language, generoDoNarrador) // KINEO-FILTROS-2-3-0112 (c)
         return { ...speechRateFor({ family, speed: explicitSpeed, language, voice: p.voice, personaSpeed: p.defaultSpeed }), personaSpeed: p.defaultSpeed }
       } catch { return { ...speechRateFor({ family, speed: explicitSpeed, language }), personaSpeed: 1 } }
     })()
@@ -3126,6 +3130,7 @@ export async function POST(req: NextRequest) {
             narrationTier,
             language,
             model,
+            generoDoNarrador, // KINEO-FILTROS-2-3-0112 (c)
           )
           // PUSH #94 — mix VOICEOVER_ENGINE_VERSION into the hashed identity so
           // the #93 splice fix invalidates pre-#93 entries. Only the value fed
@@ -3160,7 +3165,7 @@ export async function POST(req: NextRequest) {
       const inicioTts = Date.now() // KINEO-PLANO-B-OPENAI-2026-09-28 — o plano B de voz só entra em falha rápida
       try {
         if (!cachedVoiceover && (!audioBuffer || audioBuffer.length === 0) && !(typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611)) { // KINEO-FALA-PARA-CLIENTE-2611 (4)
-          audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language)
+          audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador) // KINEO-FILTROS-2-3-0112 (c)
         }
         if (!cachedVoiceover) {
           console.log(
@@ -3297,7 +3302,7 @@ export async function POST(req: NextRequest) {
         for (let tentativa = 1; tentativa <= 2 && !retryBuffer; tentativa++) {
           const inicioTentativa = Date.now() // KINEO-PLANO-B-OPENAI-2026-09-28
           try {
-            retryBuffer = await generateTTS(scaledScript, correctiveSpeed, vertical, narrationTier, language)
+            retryBuffer = await generateTTS(scaledScript, correctiveSpeed, vertical, narrationTier, language, generoDoNarrador) // KINEO-FILTROS-2-3-0112 (c)
           } catch (e) {
             // KINEO-PLANO-B-OPENAI-2026-09-28 — conta sem crédito não volta em 1 s: a 2ª tentativa só
             // repetiria a recusa. Vai direto ao plano B (voz reserva, sem velocidade: o `improved` abaixo
@@ -3433,7 +3438,7 @@ export async function POST(req: NextRequest) {
 
     // Phase 5 — Detect persona for response metadata (observability + future UI).
     const detectedPersonaId: string | undefined = vertical
-      ? selectPersonaForScript(scaledScript, vertical, narrationTier, language).id
+      ? selectPersonaForScript(scaledScript, vertical, narrationTier, language, generoDoNarrador).id // KINEO-FILTROS-2-3-0112 (c)
       : undefined
 
     // Step 4 — Build the Creatomate source.

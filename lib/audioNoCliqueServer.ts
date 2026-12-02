@@ -21,6 +21,7 @@ import { ttsModelForTier } from '@/lib/narration/elevenlabs'
 import { stripScriptMarkers, salvageScriptNarration } from '@/lib/scriptParser'
 import { narrationLanguage, resolveNarrationLanguage, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-VOZ-NATIVA-HOLLYWOOD-0211b — resolveNarrationLanguage: a MESMA resolução do compose
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto'
+import { generoDoNarradorNoClaim, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 import { resolveMusicDirection } from '@/lib/musicDirection'
 import { esperarLyria, lyriaPromptFor, submeterLyria } from '@/lib/lyriaMusic'
 import { hollywoodVoiceFromClaim, resolveHollywoodVoice, synthesizeHostSpeech } from '@/lib/hollywood/hostVoice'
@@ -54,15 +55,17 @@ export function vozClassicaAquecivel(a: {
   language: NarrationLanguage
   quality: string
   log?: string
+  /** KINEO-FILTROS-2-3-0112 (c) — ≡ compose: o gênero do narrador assinado no claim (response.narration_gender). */
+  genero?: GeneroDoNarrador | null
 }): { chave: string; produzir: () => Promise<boolean> } | null {
   if (!a.script) return null
   const tier = tierDa(a.quality)
   const model = ttsModelForTier(tier)
-  const identity = resolveTtsVoiceIdentity(a.script, a.speed, a.vertical, tier, a.language, model)
+  const identity = resolveTtsVoiceIdentity(a.script, a.speed, a.vertical, tier, a.language, model, a.genero) // KINEO-FILTROS-2-3-0112 (c)
   const chave = computeVoiceoverCacheKey({ script: a.script, voice: identity.voice, speed: identity.speed, model: `${model}|engine=${VOICEOVER_ENGINE_VERSION}` })
   const produzir = async (): Promise<boolean> => {
     if (await lookupCachedVoiceover(chave)) return true
-    const audio = await generateTTS(a.script, a.speed, a.vertical, tier, a.language)
+    const audio = await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero) // KINEO-FILTROS-2-3-0112 (c)
     if (!audio || audio.length === 0) return false
     const duration = estimateMp3DurationSeconds(audio)
     if (!(duration > 0.5)) return false
@@ -122,7 +125,7 @@ export async function agendarAudioNoClique(a: {
       // ≡ compose: o texto só é falado como está com speed explícito ou roteiro verbatim no claim; fora disso o compose
       // reescreve o texto antes do TTS e a chave não é derivável daqui.
       if ((explicitSpeed != null || r.verbatim === true) && !falaEnviada2611) { // KINEO-FALA-PARA-CLIENTE-2611 (4)
-        voz = vozClassicaAquecivel({ script: voiceoverScript, speed: explicitSpeed ?? 1.0, vertical, language, quality: a.quality, log: `gen=${a.generationId.slice(0, 8)}` })
+        voz = vozClassicaAquecivel({ script: voiceoverScript, speed: explicitSpeed ?? 1.0, vertical, language, quality: a.quality, log: `gen=${a.generationId.slice(0, 8)}`, genero: generoDoNarradorNoClaim(r) /* KINEO-FILTROS-2-3-0112 (c) */ })
       }
     } else {
       // ≡ compose (estrada hollywood): engines normalizados, narrações por cena, voz fixada pelo claim (host_voice) ou

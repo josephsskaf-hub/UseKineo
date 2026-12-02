@@ -8,6 +8,7 @@
  */
 
 import { VOICE_PERSONAS, type VoicePersona } from './personas'
+import { personaComGenero, type GeneroDoNarrador } from './generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 import type { NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17
 
 // ─── Niche types ─────────────────────────────────────────────────────────────
@@ -183,6 +184,17 @@ export function selectPersonaForScript(
   vertical?: string,
   userTier: 'free' | 'premium' | 'cinematic' = 'free',
   language: NarrationLanguage = 'en',
+  genero?: GeneroDoNarrador | null, // KINEO-FILTROS-2-3-0112 (c) — o gênero do narrador que o pedido escreveu (assinado no claim); sem ele, o de sempre
+): VoicePersona {
+  return personaComGenero(personaDoNicho(script, vertical, userTier, language), genero) // KINEO-FILTROS-2-3-0112 (c)
+}
+
+/** A escolha pelo nicho (o corpo de sempre do selectPersonaForScript, antes do gênero pedido). */
+function personaDoNicho(
+  script: string,
+  vertical: string | undefined,
+  userTier: 'free' | 'premium' | 'cinematic',
+  language: NarrationLanguage,
 ): VoicePersona {
   const niche = detectNiche(script, vertical)
   const mapping = NICHE_PERSONA_MAP[niche]

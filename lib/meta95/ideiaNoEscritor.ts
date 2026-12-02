@@ -38,6 +38,7 @@ import { fastestClassicPersonaRate } from '@/lib/scriptWriterRate'
 import { isShortFilmTarget } from '@/lib/shortFilmScript'
 import { checarFalaDoFilmeCurto, checarFalaCurtaDoMotor, faixaAceitaNoFilmeCurtoDoMotor, maxWordsCurtoDoMotor } from '@/lib/durationByEngine'
 import { PASTED_SCRIPT_MIN_WORDS } from '@/lib/pastedScript'
+import { listaPedida0112, listaCompleta0112, temaComListaCompleta0112 } from '@/lib/meta95/listaPedida0112' // KINEO-FILTROS-2-3-0112 (d) — a lista pedida sai inteira
 
 export const META95_IDEIA_VERSAO = 'meta95_ideia_1910'
 export const IDEIA_ESCRITA_EVENTO = 'idea_written_on_server'
@@ -364,8 +365,24 @@ export async function escreverIdeiaNoServidor(args: { prompt: string; scriptMode
   const limpo = roteiroSemMetaTexto(escrito)
   const aval = avaliarRoteiroEscrito({ script: limpo.script, engine, seconds: args.seconds, language: args.language, ...(args.falado === true ? { falado: true } : {}) })
   if (!aval.ok) return fallback(aval.motivo, { words: aval.palavras, floor: aval.piso, blocks: aval.blocos, meta_removed: limpo.removidas.length })
-  const comIdeia = promptComRoteiro(prompt, limpo.script)
-  const novoPrompt = mesmaFalaQueORoteiro(comIdeia, limpo.script) ? comIdeia : limpo.script
-  await rastro(IDEIA_ESCRITA_EVENTO, { outcome: 'used', reason: null, film_seconds: args.seconds, engine, language: args.language, words: aval.palavras, floor: aval.piso, blocks: aval.blocos, meta_removed: limpo.removidas.length, condensed: tema.condensada, length_adjusted: tema.duracaoAjustada, idea_line: novoPrompt !== limpo.script, writer_min_words: typeof corpo.minWords === 'number' ? corpo.minWords : null, writer_family: typeof corpo.family === 'string' ? corpo.family : null })
-  return { usar: true, prompt: novoPrompt, outcome: 'used', motivo: null, roteiro: limpo.script, metaRemovidas: limpo.removidas, tema }
+  // KINEO-FILTROS-2-3-0112 (d) [dono 01/12 22:47] — a ideia pede uma lista ("3 rules") e a fala não chega ao último item: o escritor refaz UMA vez com o pedido
+  // explícito; se ainda faltar (ou a 2ª não passar na régua), [volta 2, revisor 02/12] fica o 1º roteiro, que já passava na régua, com
+  // list_incomplete no rastro (nunca o caminho de antes, que é pior). Ideia sem lista: nada muda.
+  const lista0112 = listaPedida0112(prompt)
+  let usado = { limpo, aval } // o roteiro que entra (o da 2ª tentativa, quando ela completa a lista)
+  let corpoUsado = corpo, listaIncompleta0112 = false
+  if (lista0112 && !listaCompleta0112(limpo.script, lista0112.itens)) {
+    let segunda: RespostaDoEscritor | null = null
+    try { segunda = await args.escritor({ topic: temaComListaCompleta0112(tema.tema, lista0112.itens), language: args.language, targetSeconds: args.seconds, engine }) } catch { segunda = null }
+    const corpo2 = (segunda && typeof segunda.json === 'object' && segunda.json !== null ? segunda.json : {}) as Record<string, unknown>
+    const escrito2 = segunda && segunda.status === 200 && typeof corpo2.script === 'string' ? corpo2.script.trim() : ''
+    const limpo2 = escrito2 ? roteiroSemMetaTexto(escrito2) : null
+    const aval2 = limpo2 ? avaliarRoteiroEscrito({ script: limpo2.script, engine, seconds: args.seconds, language: args.language, ...(args.falado === true ? { falado: true } : {}) }) : null
+    if (!limpo2 || !aval2 || !aval2.ok || !listaCompleta0112(limpo2.script, lista0112.itens)) listaIncompleta0112 = true
+    else { usado = { limpo: limpo2, aval: aval2 }; corpoUsado = corpo2 }
+  }
+  const comIdeia = promptComRoteiro(prompt, usado.limpo.script)
+  const novoPrompt = mesmaFalaQueORoteiro(comIdeia, usado.limpo.script) ? comIdeia : usado.limpo.script
+  await rastro(IDEIA_ESCRITA_EVENTO, { outcome: 'used', reason: null, film_seconds: args.seconds, engine, language: args.language, words: usado.aval.palavras, floor: usado.aval.piso, blocks: usado.aval.blocos, meta_removed: usado.limpo.removidas.length, condensed: tema.condensada, length_adjusted: tema.duracaoAjustada, idea_line: novoPrompt !== usado.limpo.script, writer_min_words: typeof corpoUsado.minWords === 'number' ? corpoUsado.minWords : null, writer_family: typeof corpoUsado.family === 'string' ? corpoUsado.family : null, ...(lista0112 ? { list_items: lista0112.itens, list_retried: usado.limpo !== limpo || listaIncompleta0112, list_incomplete: listaIncompleta0112 } : {}) })
+  return { usar: true, prompt: novoPrompt, outcome: 'used', motivo: null, roteiro: usado.limpo.script, metaRemovidas: usado.limpo.removidas, tema }
 }

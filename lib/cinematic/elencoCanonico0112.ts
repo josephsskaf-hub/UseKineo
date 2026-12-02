@@ -378,6 +378,9 @@ export function descritorNoPlano(plano: string, descritores: ReadonlyArray<Descr
 /** [revisor 01/12, bloqueio 4] maquete de verdade: diorama, maquete, modelo em escala ou de arquitetura, planta. "Tilt-shift", "isometric", "product
  *  shot" e "miniature" sozinhos não dizem que não há gente ("tiny commuters rush", "on a wrist"). Ou o cliente diz "sem pessoas". */
 const MAQUETE_RE = /\b(?:dioramas?|maquettes?|maquetas?|maquetes?|scale models?|architectural (?:models?|renders?|visuali[sz]ations?)|floor ?plans?|blueprints?)\b/i
+// KINEO-FILTROS-2-3-0112 (b) [dono 01/12 22:47, Mesa do Gemini] — a cena CONCEITUAL também é sem gente quando ninguém é escrito: a maquete em inglês
+// ("mockup"), a animação/visualização/render de conceito, o infográfico, o corte e a vista explodida. "Isometric", "tilt-shift" e "product shot" sozinhos seguem fora.
+const CONCEITO_SEM_GENTE_RE = /\b(?:mock-?ups?|concept(?:ual)? (?:animations?|visuali[sz]ations?|renders?|art|explainers?)|infographics?|cross-sections?|cutaways?|exploded views?)\b/i
 const SEM_PESSOAS_DITO_RE = /\b(?:no (?:people|humans?|persons?|characters|human characters|faces)|without (?:any )?(?:people|humans?|characters)|sin (?:personas|gente|personajes)|sem (?:pessoas|gente|personagens)|sans (?:personnages?|personne))\b/i
 /** Frases que falam da VOZ, da música ou da legenda: o "adult male narrator" não é gente em cena. */
 const FRASE_DE_VOZ_RE = /\b(?:narrat(?:or|ion|e)|voice(?:-?over)?|voz|narrador|narradora|narração|narración|locutor|music|música|soundtrack|subtitles?|captions?|accent|sotaque|acento)\b/i
@@ -393,7 +396,7 @@ export function pedidoSemGente(textoDoPedido: string, elenco: ReadonlyArray<Pick
   if (elenco.length > 0 || opts.estrela) return false
   const frases = String(textoDoPedido ?? '').split(/(?<=[.!?\n])\s+|\n+/u).map(limpa).filter(Boolean).filter((s) => !FRASE_DE_VOZ_RE.test(s))
   const texto = frases.join(' ')
-  if (!MAQUETE_RE.test(texto) && !SEM_PESSOAS_DITO_RE.test(texto)) return false
+  if (!MAQUETE_RE.test(texto) && !CONCEITO_SEM_GENTE_RE.test(texto) && !SEM_PESSOAS_DITO_RE.test(texto)) return false // KINEO-FILTROS-2-3-0112 (b) + a cena conceitual
   const semNegada = texto.replace(new RegExp(SEM_PESSOAS_DITO_RE.source, 'giu'), ' ')
   if (NOME_QUE_AGE_RE.test(semNegada)) return false
   // "slightly taller than its neighbors" (os prédios do F2): só "its neighbo(u)rs" é de coisa; "its passengers" é gente
@@ -420,12 +423,84 @@ export function planoSemGente(plano: string, max?: number): string {
 
 /** A passada final num plano: apelidos → protagonista, descritor na 1ª menção nua, e (sem gente) a frase. O texto das fichas não muda. [revisor 01/12,
  *  item 6] Com teto, o RESULTADO inteiro cabe: sem o descritor se precisar; se nem assim couber, o plano de entrada (só a frase sem gente, que corta o corpo). */
-export function planoComElencoCanonico(plano: string, args: { apelidos?: ReadonlyArray<Apelido>; descritores?: ReadonlyArray<DescritorDoElenco>; semGente?: boolean; max?: number; fichas?: ReadonlyArray<string> }): string {
+export function planoComElencoCanonico(plano: string, args: { apelidos?: ReadonlyArray<Apelido>; descritores?: ReadonlyArray<DescritorDoElenco>; semGente?: boolean; soBichos?: boolean; max?: number; fichas?: ReadonlyArray<string> }): string {
   const antes = String(plano ?? '')
   const cabe = (t: string) => typeof args.max !== 'number' || Array.from(t).length <= args.max
   const comApelido = trocarApelidosNoPlano(antes, args.apelidos ?? [], args.fichas ?? [])
   const comDescritor = descritorNoPlano(comApelido, args.descritores ?? [], args.fichas ?? [])
   let out = cabe(comDescritor) ? comDescritor : cabe(comApelido) ? comApelido : antes
   if (args.semGente) out = planoSemGente(out, args.max)
+  else if (args.soBichos) out = planoSoDeBichos(out, args.max) // KINEO-FILTROS-2-3-0112 (b)
   return cabe(out) ? out : antes
+}
+
+// ═══ 7. KINEO-FILTROS-2-3-0112 (b) [dono 01/12 22:47, Mesa do Gemini: "roteiro de animal … nenhum personagem humano padrão injetado"] ══════════════
+// A trava acima cobre a maquete SEM elenco (planoSemGente). Faltava o filme de BICHO: o elenco tem o bicho (ou o pedido escreve um bicho), ninguém do
+// pedido é gente e o texto não escreve gente como substantivo (pronome não conta: "he wags his tail" é o cachorro). Aí (1) os visuais não acrescentam
+// gente ao elenco do filme de 15 s (semGenteInventada0112: sai o humano que NÃO veio do autor) e (2) todo plano leva "Natural animal anatomy, no human
+// limbs, no human characters." na frente, sem a frase de origem de pessoa ("The main person, if one is shown…", a gente padrão da rota). A marca
+// MARCA_SEM_GENTE_1411 NÃO entra: ela diz "no faces", e bicho tem cara. Na dúvida, false (o plano fica como está).
+export const FRASE_SO_BICHOS_0112 = 'Natural animal anatomy, no human limbs, no human characters.'
+const ANIMAL_NO_PEDIDO_RE = new RegExp(`${SEM_LETRA_ANTES}(?:${ANIMAIS_LISTA})(?:s|es)?${SEM_LETRA_DEPOIS}`, 'iu')
+/** Gente escrita como SUBSTANTIVO (os papéis e os coletivos em PT/ES/FR), sem os pronomes de GENTE_NO_PEDIDO_RE. */
+const GENTE_SUBSTANTIVO_RE = new RegExp(`${PESSOA_RE.source}|(?<![\p{L}])(?:hombres?|mujer(?:es)?|niños?|niñas?|homens?|homem|mulher(?:es)?|meninos?|meninas?|crianças?|pessoas?|personas?|gente|família|familia|tropas|soldados|passageiros|pasajeros|turistas|personne|personnes|homme|hommes|femme|femmes|enfants?|foule|multidão|multitud|fazendeiros?|granjeros?|donos?|donas?|tutora?s?)(?![\p{L}])`, 'iu')
+const AMIGO_DE_BICHO_RE = /(?<![\p{L}])(?:best\s+)?(?:friends?|friendship|buddies|buddy|pals?|companions?|amig[oa]s?|amizade|compañer[oa]s?)(?![\p{L}])/giu
+// KINEO-FILTROS-2-3-0112 (b) volta 2 [revisor independente 02/12: VOLTA] — "a dog and his friends", "a puppy and the mailman", "a dog rescued by
+// firefighters", "my dog and me", "a dog and her best friend Sarah" davam bicho só; "Tiger Woods", "bear market" e "The Wolf of Wall Street" davam bicho.
+// Agora: qualquer humano no elenco do pedido (autor, determinística ou modelo) barra; gente escrita como substantivo (+ os papéis de bicho: dono, tutor,
+// carteiro, veterinário, bombeiro, "his human"), nome próprio de gente e "me/my/I/we" barram; "friends" só é amizade de bicho com 2 bichos ou mais;
+// expressões e nomes próprios com nome de bicho não contam como bicho.
+const GENTE_DO_BICHO_RE = /(?<![\p{L}])(?:humans?|mail(?:man|men)|post(?:man|men)|vets?|veterinarians?|fire(?:fighters?|man|men)|masters?|surfers?|lifeguards?|zookeepers?|trainers?|caretakers?|police(?:man|men)?|cops?|rangers?|keepers?|riders?|tutor(?:a|es|as)?|carteir[oa]s?|veterinári[oa]s?|bombeir[oa]s?|domador(?:a|es)?)(?![\p{L}])/iu
+const EU_NO_PEDIDO_RE = /(?<![\p{L}])(?:i|me|my|mine|myself|we|us|our|ours|eu|meu|minha|meus|minhas|comigo|nós|nosso|nossa|yo|mi|mis|conmigo|nosotros|nuestro|nuestra)(?![\p{L}])/iu
+/** Expressões e nomes próprios com nome de bicho que NÃO são bicho em cena. */
+const BICHO_DE_EXPRESSAO_RE = /(?<![\p{L}])(?:bear\s+markets?|bull\s+(?:markets?|runs?)|bear\s+runs?|tiger\s+woods|wolf\s+of\s+wall\s+street|lone\s+wolf|cash\s+cows?|dark\s+horses?|black\s+swans?|paper\s+tigers?|elephant\s+in\s+the\s+room|top\s+dogs?|underdogs?|hot\s+dogs?|copycats?|fat\s+cats?|night\s+owls?|early\s+birds?|guinea\s+pigs?|red\s+herrings?|white\s+elephants?)(?![\p{L}])/giu
+/** Palavras com maiúscula que não são nome de gente (início de frase, títulos, lugares comuns). */
+const MAIUSCULA_COMUM_RE = /^(?:A|An|The|He|She|It|They|Him|Them|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Dois|Duas|Três|Tres|Cinco|And|Or|But|In|On|At|To|Of|For|With|By|From|When|While|After|Before|Once|One|Every|This|That|These|Those|His|Her|Its|Their|Our|Your|What|Why|How|Who|Where|Um|Uma|Os|As|O|E|No|Na|Em|De|Do|Da|El|La|Los|Las|Un|Una|Y|En|Del|Story|Film|Video|Short|Cartoon|Animated|Cute|Funny|Sad|Happy|Little|Big|Old|Young|Brave|Lost|Lonely|Hungry|Tiny|Giant|Christmas|Halloween|Easter|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|Africa|Asia|Europe|America|Amazon|Arctic|Antarctica|Sahara|Paris|London|Tokyo|Japan|Brazil|India|China|Australia)$/u
+const contaBichos = (t: string): number => [...t.matchAll(new RegExp(ANIMAL_NO_PEDIDO_RE.source, 'giu'))].length
+/** Nome próprio de GENTE no texto: palavra com maiúscula que não é comum nem bicho, e que não é o nome do bicho ("Max the dog", "a dog named Max",
+ *  "Max, a puppy", o nome de bicho do elenco). */
+function nomeDeGenteNoTexto(texto: string, nomesDeBicho: ReadonlyArray<string>): boolean {
+  const bichos = new Set(nomesDeBicho.map((n) => semArtigo(n).toLowerCase()).filter(Boolean))
+  for (const m of texto.matchAll(/(?<![\p{L}\p{N}'’])(\p{Lu}[\p{Ll}'’-]+)(?![\p{L}])/gu)) {
+    const w = m[1], i = m.index ?? 0
+    if (MAIUSCULA_COMUM_RE.test(w) || bichos.has(w.toLowerCase()) || new RegExp(`^(?:${ANIMAIS_LISTA})(?:s|es)?$`, 'iu').test(w)) continue
+    const antes = texto.slice(Math.max(0, i - 12), i), depois = texto.slice(i + w.length, i + w.length + 40)
+    if (/(?:named|called|chamad[oa]|llamad[oa])\s+$/iu.test(antes)) continue
+    if (new RegExp(`^(?:,?\\s+(?:the|a|an|o|a|el|la|um|uma|un|una)\\s+(?:[\\p{L}-]+\\s+){0,2}?(?:${ANIMAIS_LISTA})(?:s|es)?(?![\\p{L}]))`, 'iu').test(depois)) continue
+    return true
+  }
+  return false
+}
+/** O filme é de bicho e de ninguém mais: sem Estrela, nenhum humano no elenco do pedido (qualquer origem), com bicho de verdade (no elenco ou no texto,
+ *  fora das expressões) e sem gente escrita: substantivo, papel de bicho, nome próprio de gente ou "me/my/I/we". */
+export function pedidoSoDeBichos(textoDoPedido: string, elenco: ReadonlyArray<Pick<Ficha, 'tipo' | 'origem'> & { nome?: string }>, opts: { estrela?: boolean } = {}): boolean {
+  if (opts.estrela) return false
+  if (elenco.some((f) => f.tipo === 'humano')) return false
+  const semVoz = String(textoDoPedido ?? '').split(/(?<=[.!?\n])\s+|\n+/u).map(limpa).filter(Boolean).filter((s) => !FRASE_DE_VOZ_RE.test(s)).join(' ')
+  const semExpressao = semVoz.replace(BICHO_DE_EXPRESSAO_RE, ' ')
+  const bichos = contaBichos(String(textoDoPedido ?? '').replace(BICHO_DE_EXPRESSAO_RE, ' ')) // o bicho conta no texto inteiro ("a dog story told by a male narrator")
+  if (!elenco.some((f) => f.tipo === 'animal') && bichos === 0) return false
+  if (EU_NO_PEDIDO_RE.test(semExpressao) || GENTE_DO_BICHO_RE.test(semExpressao)) return false
+  if (nomeDeGenteNoTexto(semExpressao, elenco.filter((f) => f.tipo !== 'humano').map((f) => String(f.nome ?? '')))) return false
+  // "a fox and a rabbit become friends": amizade entre bichos só com 2 bichos ou mais no texto; com 1 bicho, "his friends" é gente
+  const semAmizade = bichos >= 2 ? semExpressao.replace(AMIGO_DE_BICHO_RE, ' ') : semExpressao
+  return !GENTE_SUBSTANTIVO_RE.test(semAmizade)
+}
+/** O elenco do 15 s sem a gente que os VISUAIS das cenas puseram: sai só o humano que não está no elenco do pedido (pelo nome); quem veio do pedido fica
+ *  sempre. O 1º que sobra é o protagonista. Nada a tirar = o mesmo elenco. */
+export function semGenteInventada0112<T extends Pick<Ficha, 'tipo' | 'protagonista'> & { nome: string }>(elenco: ReadonlyArray<T>, elencoDoPedido: ReadonlyArray<{ nome: string }>): T[] {
+  const doPedido = new Set(elencoDoPedido.map((f) => limpa(f.nome).toLowerCase()))
+  const fica = elenco.filter((f) => !(f.tipo === 'humano' && !doPedido.has(limpa(f.nome).toLowerCase())))
+  if (fica.length === elenco.length) return [...elenco]
+  return fica.map((f, i) => ({ ...f, protagonista: i === 0 }))
+}
+/** O plano do filme de bicho: a frase na frente, sem a origem de pessoa. Idempotente. Com teto (Kling 4 grátis: 512), sai PRIMEIRO a frase nova — nunca
+ *  um pedaço da ação nem a cauda " Mouth closed, no speaking."; sem a frase, o plano sem a origem de pessoa (que só encurta). */
+export function planoSoDeBichos(plano: string, max?: number): string {
+  const antes = String(plano ?? '')
+  if (antes.includes(FRASE_SO_BICHOS_0112)) return antes
+  const semOrigem = antes.replace(ORIGEM_DA_PESSOA_RE, '').trim()
+  const out = `${FRASE_SO_BICHOS_0112} ${semOrigem}`
+  const cabe = (t: string) => typeof max !== 'number' || !(max > 0) || Array.from(t).length <= max
+  return cabe(out) ? out : cabe(semOrigem) ? semOrigem : antes
 }

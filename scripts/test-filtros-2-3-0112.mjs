@@ -2,8 +2,10 @@
 // Executa os módulos REAIS (loader offline) e confere onde a rota, o compose e as telas os ligam. Cada mutante muda UMA fonte e precisa deixar ao
 // menos uma verificação vermelha: é a prova de que o guardião morde.
 //   (a) o pedido FALADO ao Gemini: referência em linguagem natural (nenhum <IMAGE_REF_n>) e a fala sem aspas;
-//   (b), (c) e a lista do (d): na 2ª entrega (mesma branch), com o guardião estendido.
-//   (d) close de relógio/placa/documento sem marca nem letra;
+//   (b) filme de bicho sem gente no pedido: nenhum humano inventado no elenco do 15 s e "Natural animal anatomy, no human limbs, no human characters."
+//       nos planos; cena conceitual (mockup, concept render) sem elenco = sem gente; pedido com gente = nada muda;
+//   (c) o gênero do narrador pedido ("male narrator", "narradora") escolhe a voz, assinado no claim e lido pelo compose, pelo TTS e pelo aquecimento;
+//   (d) lista pedida ("3 rules") sai inteira (o escritor refaz uma vez; senão o caminho de antes) e close de relógio/placa/documento sem marca nem letra;
 //   (F3) uma oferta por vez no /pricing: relógios, cartão de resgate, aviso de saída e modal; a Black Friday some em BF2026_ENDS_AT.
 // Rodar: node scripts/test-filtros-2-3-0112.mjs
 import assert from 'node:assert/strict'
@@ -33,6 +35,7 @@ const F = {
   modal: 'components/WelcomeOfferModal.tsx',
   bf: 'components/BlackFridayBanner.tsx',
   popup: 'lib/growth/popupDaVisita0112.ts',
+  prewarm: 'app/api/prewarm-voiceover/route.ts',
   ugc: 'components/ugc/UgcPages.tsx',
 }
 const igual = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m)
@@ -43,6 +46,32 @@ function mundo(mutar = {}) {
   const load = createOfflineLoader({ env: { OPENAI_API_KEY: 'k' }, source: (rel, src) => { const r = norm(rel); return mutar[r] ? mutar[r](src.replace(/\r\n/g, '\n')) : src } })
   const fonte = (rel) => (mutar[rel] ? mutar[rel](lf(rel)) : lf(rel))
   return { load: (rel) => load('@/' + rel), fonte }
+}
+
+const ROTEIRO = (itens) => [
+  'HOOK (0-2s): [Pexels: ghost ship fog ocean] Three rules kept every sailor alive on a ghost ship.',
+  '',
+  `MICRO REWARD 1: [Pexels: old sailing ship deck] ${itens[0]} In 1872, the Mary Celeste was found drifting near the Azores, sails half set, cargo intact.`,
+  '',
+  `MICRO REWARD 2: [Pexels: old captain logbook] ${itens[1]} The last log entry was written nine days earlier, and the lifeboat was gone.`,
+  '',
+  `MICRO REWARD 3: [Pexels: wooden barrels cargo hold] ${itens[2]} Nine of the 1,701 barrels of alcohol on board were empty — red oak, not white.`,
+  '',
+  'ESCALATION: [Pexels: stormy sea night] Ten people vanished from a seaworthy ship, with six months of food still in the galley.',
+  '',
+  'RHYTHM: [Pexels: waves crashing hull] No storm. No blood. No bodies.',
+  '',
+  'PAYOFF: [Pexels: ship sailing away horizon] The leading theory... alcohol fumes from the leaking red oak barrels sparked a panicked evacuation, and the lifeboat drifted away forever — the ship sailed on without them.',
+  'Follow for the next mystery.',
+].join('\n')
+const COMPLETO = ROTEIRO(['Rule one: never leave the ship.', 'Rule two: always log the weather.', 'Rule three: count the barrels.'])
+const INCOMPLETO = ROTEIRO(['Never leave the ship.', 'Always log the weather.', 'Count the barrels.'])
+const respOk = (script) => ({ status: 200, json: { script, alreadyStructured: false, words: 0, minWords: 0, family: 'classic' } })
+function escritor(respostas) {
+  const chamadas = []
+  const f = async (corpo) => { chamadas.push(corpo); return respOk(respostas[Math.min(chamadas.length - 1, respostas.length - 1)]) }
+  f.chamadas = chamadas
+  return f
 }
 
 async function verificar({ load, fonte }) {
@@ -63,8 +92,139 @@ async function verificar({ load, fonte }) {
   }
   assert.equal(fala.FALA_SEM_ASPAS_3011, 'all', '(a) a chave das aspas vale para todo cliente')
 
+  // ── (b) bicho e cena conceitual sem gente (volta 2: as sondas do revisor independente, 02/12) ────────────────────
+  const el = load(F.elenco)
+  const cao = { nome: 'Max', nucleo: 'Max', tipo: 'animal', canonica: 'Max, a small brown dog', origem: 'autor', protagonista: true, genero: null }
+  // a gente lida do PEDIDO pela leitura determinística (não pelos visuais): é pedido, nunca "inventada"
+  const lucy = { nome: 'Lucy', nucleo: 'Lucy', tipo: 'humano', canonica: 'Lucy, a girl of about nine', origem: 'deterministica', protagonista: false, genero: 'woman' }
+  const doVisual = { nome: 'the farmer', nucleo: 'farmer', tipo: 'humano', canonica: 'the farmer, a man in his fifties', origem: 'deterministica', protagonista: false, genero: 'man' }
+  for (const t of ['A story about Max the dog who wags his tail and finds his way home. He is brave.', 'A fox and a rabbit become friends in the snowy forest.',
+    'Max the dog chases the ball in the park', 'a dog named Rex learns to swim', 'Luna, a tiny kitten, explores the garden', 'Three penguins slide on the ice in Antarctica',
+    'A dog story told by a male narrator.']) assert.equal(el.pedidoSoDeBichos(t, []), true, `(b) só bicho: "${t}"`)
+  assert.equal(el.pedidoSoDeBichos('Max chases the ball', [cao]), true, '(b) o nome do bicho do elenco não é gente')
+  const GENTE = ['a dog and his friends at the beach', 'a puppy and the mailman', 'a dog and the vet', 'a dog rescued by firefighters', 'a dog waiting for his human',
+    'a dog and his master', 'my dog and me', 'a dog and her best friend Sarah', 'Max the dog and Lucy play in the park', 'a girl and her dog', 'the fox and the hunter',
+    'a cat meets a stranger', 'a dog and a kid', 'a cat and a baby', 'a horse and its rider', 'a cat and the old fisherman', 'my dog and me at the beach', 'a dog and a teenager',
+    'a lion and the explorers', 'a cowboy and his horse', 'a knight rides a dragon', 'a dog meets a police officer', 'shark attack on surfers', 'the dog and the mailman',
+    'a dog and Grandpa Joe', 'um cachorro e seu dono', 'a dog and his owner', 'a dog with a child', 'a fox and a farmer', 'cat and the chef', 'a cat and a pirate',
+    'a dog with a princess', 'a pig and a king', 'a cat and the doctor', 'a dog and a student', 'a dog and his boy', 'Uma menina e seu cachorro brincam no parque.']
+  for (const t of GENTE) assert.equal(el.pedidoSoDeBichos(t, []), false, `(b) tem gente: "${t}"`)
+  for (const t of ['Tiger Woods comeback story', 'bear market crash explained', 'The Wolf of Wall Street true story', 'bull run of 2021 explained', 'friends at the beach', 'Kevin the banana'])
+    assert.equal(el.pedidoSoDeBichos(t, []), false, `(b) não é bicho: "${t}"`)
+  assert.equal(el.pedidoSoDeBichos('A story about Max the dog.', [cao], { estrela: true }), false, '(b) com Estrela (foto do cliente) não')
+  for (const origem of ['autor', 'deterministica', 'modelo']) assert.equal(el.pedidoSoDeBichos('a dog in the park', [cao, { ...lucy, origem }]), false, `(b) humano no elenco do pedido (${origem}) barra`)
+  assert.equal(el.pedidoSoDeBichos('A city skyline at night.', []), false, '(b) sem bicho = não')
+  const sem = el.semGenteInventada0112([{ ...doVisual, protagonista: true }, { ...cao, protagonista: false }], [cao])
+  assert.equal(sem.length, 1, '(b) a gente que os VISUAIS puseram sai do elenco do 15 s')
+  assert.equal(sem[0].nome, 'Max'); assert.equal(sem[0].protagonista, true, '(b) o bicho vira o protagonista')
+  const comLucy = [cao, lucy]
+  igual(el.semGenteInventada0112(comLucy, [cao, lucy]), comLucy, '(b) a Lucy lida do pedido (determinística) fica: nunca é "inventada"')
+  const plano = 'The main person, if one is shown in this shot, is Spanish, with the natural features of Spanish people. Max runs across the field. Mouth closed, no speaking.'
+  const pb = el.planoSoDeBichos(plano)
+  assert(pb.startsWith('Natural animal anatomy, no human limbs, no human characters. '), '(b) a frase do bicho na frente do plano')
+  assert(!pb.includes('The main person'), '(b) a frase de origem de pessoa (a gente padrão) sai')
+  assert(!pb.includes(el.FRASE_SEM_GENTE_0112) && !pb.includes('no faces'), '(b) sem a marca "no faces": bicho tem cara')
+  assert.equal(el.planoSoDeBichos(pb), pb, '(b) idempotente')
+  // o teto do Kling 4 grátis (512): sai PRIMEIRO a frase nova; a ação e a cauda da boca ficam inteiras
+  const acao = 'Max the dog runs across the wet field and leaps over a fallen log while rain falls. '.repeat(5).trim() + ' The rain keeps falling on the quiet green hills. Mouth closed, no speaking.'
+  assert(Array.from(acao).length <= 512 && Array.from(`${el.FRASE_SO_BICHOS_0112} ${acao}`).length > 512, '(b) o caso de teto é real')
+  assert.equal(el.planoSoDeBichos(acao, 512), acao, '(b) no teto, o plano fica inteiro (sem cortar a ação nem a cauda)')
+  const curto = 'Max runs. Mouth closed, no speaking.'
+  assert.equal(el.planoSoDeBichos(curto, 512), `${el.FRASE_SO_BICHOS_0112} ${curto}`, '(b) com espaço, a frase entra e a cauda segue no fim')
+  const comOrigemNoTeto = 'The main person, if one is shown in this shot, is Spanish, with the natural features of Spanish people. ' + acao.slice(0, 400) + ' Mouth closed, no speaking.'
+  const r512 = el.planoSoDeBichos(comOrigemNoTeto, 512)
+  assert(Array.from(r512).length <= 512 && r512.endsWith(' Mouth closed, no speaking.') && !r512.includes('The main person'), '(b) no teto: nunca corta no meio, a cauda fica e a origem de pessoa sai')
+  assert.equal(el.planoComElencoCanonico('Max runs.', { soBichos: true }), 'Natural animal anatomy, no human limbs, no human characters. Max runs.', '(b) a passada final aceita soBichos')
+  assert.equal(el.pedidoSemGente('A concept animation of how a black hole bends light.', []), true, '(b) animação conceitual sem elenco = sem gente')
+  assert.equal(el.pedidoSemGente('A product mockup of a coffee cup on a desk.', []), true, '(b) mockup = maquete')
+  assert.equal(el.pedidoSemGente('A concept render of a family living in a smart house.', []), false, '(b) conceitual COM gente escrita = não')
+  assert.equal(el.pedidoSemGente('An isometric city at sunset.', []), false, '(b) isometric sozinho segue fora')
   const rota = fonte(F.rota)
-  // ── (d) o close sem marca ──
+  assert(rota.includes("const soBichos0112 = typeof pedidoSoDeBichos === 'function'") && rota.includes('elencoFilme15.elenco = semGenteInventada0112(elencoFilme15.elenco, personagemElenco.elenco)'), '(b) a rota tira só a gente dos visuais (o elenco do pedido fica)')
+  assert(rota.indexOf('const soBichos0112') < rota.indexOf('const elencoDoAjuste = elencoFilme15'), '(b) antes do elenco do ajuste')
+  assert(rota.includes('if (soBichos0112 && !semGente0112) { for (let i = 0; i < classicScenePrompts.length; i++) { try { classicScenePrompts[i] = planoSoDeBichos(classicScenePrompts[i]) }'), '(b) os planos clássicos levam a frase')
+  assert(rota.includes('if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX) }'), '(b) os planos do Kling 4 também, no teto')
+
+  // ── (c) o gênero do narrador (volta 2: só pedido explícito) ─────────────────────────────────────────────────────
+  const gen = load(F.genero)
+  for (const [t, g] of [['A mystery film with a male narrator', 'male'], ['narrated by a woman', 'female'], ['quero voz masculina', 'male'], ['narrador homem, tom grave', 'male'],
+    ['Female narrator, warm tone', 'female'], ['com narradora', 'female'], ['voz femenina por favor', 'female'], ['female voiceover please', 'female'], ['the narradora of the tale', 'female'],
+    ["A woman's voice whispers from the fog", null], ['a male host interviews a dog', null], ['A male voice calls out in the dark', null], ['uma voz feminina sussurra na névoa', null],
+    ['O narrador conta a história', null], ['A mystery about a ship', null], ['male narrator and female narrator', null], [null, null]]) {
+    assert.equal(gen.generoDoNarradorPedido(t), g, `(c) gênero de "${t}"`)
+  }
+  const nicho = load(F.nicho)
+  const misterio = 'The haunted lighthouse mystery: nobody knows what happened that night. A dark secret.'
+  const base = nicho.selectPersonaForScript(misterio, 'mystery', 'cinematic', 'en')
+  assert.equal(gen.GENERO_DA_VOZ_0112[base.voice], 'male', '(c) a base do mistério é voz de homem (onyx)')
+  const fem = nicho.selectPersonaForScript(misterio, 'mystery', 'cinematic', 'en', 'female')
+  assert.equal(gen.GENERO_DA_VOZ_0112[fem.voice], 'female', '(c) "narradora" no mistério = voz de mulher')
+  assert.equal(fem.id, base.id, '(c) só a voz muda (a persona e o ritmo ficam)')
+  assert.equal(fem.defaultSpeed, base.defaultSpeed)
+  assert.equal(nicho.selectPersonaForScript(misterio, 'mystery', 'cinematic', 'en', 'male'), base, '(c) já do gênero pedido = a mesma persona')
+  igual(nicho.selectPersonaForScript(misterio, 'mystery', 'cinematic', 'en', null), base, '(c) sem pedido = o de sempre')
+  const kids = nicho.selectPersonaForScript('A bunny story', 'kids_story', 'cinematic', 'pt', 'male')
+  assert.equal(gen.GENERO_DA_VOZ_0112[kids.voice], 'male', '(c) o desenho infantil (nova) com "voz masculina" = voz de homem')
+  assert.equal(gen.vozComGenero('alloy', 'male'), 'onyx', '(c) a neutra não serve como do gênero')
+  assert.equal(gen.generoDoNarradorNoClaim({ narration_gender: 'female' }), 'female')
+  assert.equal(gen.generoDoNarradorNoClaim({ narration_gender: 'robot' }), null, '(c) campo estranho = o de sempre')
+  assert(rota.includes("const generoPedido0112 = (() => { try { return generoDoNarradorPedido(`${pedidoDoCliente ?? ''}") && rota.includes("'cinematic', narrationLanguage.language, generoPedido0112)"), '(c) a rota lê o gênero do pedido e mede a régua na voz dele')
+  assert(rota.includes('if (generoPedido0112) response.narration_gender = generoPedido0112'), '(c) o gênero vai assinado no claim do filme clássico')
+  assert(rota.includes('...(generoPedido0112 ? { narration_gender: generoPedido0112 } : {}),'), '(c) e no do Kling 4 pago')
+  const compose = fonte(F.compose)
+  assert(compose.includes('const generoDoNarrador = generoDoNarradorNoClaim(cinematicBirthClaim?.response)'), '(c) o compose lê o gênero assinado')
+  assert(compose.includes('audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador)') && compose.includes('retryBuffer = await generateTTS(scaledScript, correctiveSpeed, vertical, narrationTier, language, generoDoNarrador)'), '(c) as duas sínteses (TTS e corretivo) falam a voz do gênero')
+  assert(compose.includes('            model,\n            generoDoNarrador, // KINEO-FILTROS-2-3-0112 (c)'), '(c) a chave do cache usa a mesma voz')
+  assert(compose.includes('selectPersonaForScript(voiceoverScript, vertical, narrationTier, language, generoDoNarrador)'), '(c) a régua do compose mede a mesma voz')
+  const lib = fonte(F.composeLib)
+  assert(lib.includes("= vozComGenero('onyx', genero)") && lib.includes("return { voice: vozComGenero('onyx', genero), speed, model }"), '(c) sem vertical: a voz do gênero também')
+  assert.equal(lib.split('selectPersonaForScript(cleaned, vertical, userTier, language, genero)').length - 1, 3, '(c) TTS, ElevenLabs e a identidade do cache escolhem com o gênero')
+  assert(lib.includes('synthesizeTtsFallback(falado, { language, speed, ...(genero ? { gender: genero } : {}) })') && lib.includes('minimaxVoiceFor(language, genero ?? undefined)'), '(c) a voz MiniMax (outras línguas) também')
+  const clique = fonte(F.clique)
+  assert(clique.includes('genero: generoDoNarradorNoClaim(r)') && clique.includes('resolveTtsVoiceIdentity(a.script, a.speed, a.vertical, tier, a.language, model, a.genero)') && clique.includes('generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero)'), '(c) o aquecimento do clique fala a mesma voz')
+  const pre = fonte(F.prewarm)
+  assert(pre.includes('genero = generoDoNarradorNoClaim(carga.claim?.response)') && pre.includes('resolveTtsVoiceIdentity(script, speed, vertical, narrationTier, language, model, genero)') && pre.includes('generateTTS(script, speed, vertical, narrationTier, language, genero)'), '(c) o prewarm da aba aquece a MESMA voz do filme (o gênero do claim)')
+  assert(pre.includes("if (!carga || !carga.ok) return NextResponse.json({ warmed: false, reason: 'claim_unread' })") && pre.indexOf("reason: 'claim_unread'") < pre.indexOf('const identity = resolveTtsVoiceIdentity('), '(c) claim ilegível: não paga uma TTS que o filme talvez não use')
+
+  // ── (d) a lista pedida (volta 2: só padrão explícito; a 2ª tentativa falhou = fica o 1º roteiro) ────────────────
+  const li = load(F.lista)
+  for (const [t, n] of [['3 rules sailors never break', 3], ['the 5 biggest mistakes people make', 5], ['top 7 places in Japan', 7], ['três regras de ouro', 3], ['cinco dicas para dormir', 5],
+    ['tres consejos para ahorrar', 3], ['three secrets of Rome', 3], ['5 reasons to wake up early', 5], ['a list of 5 habits', 5], ['3 rules of money', 3], ['top 5 places to visit', 5],
+    ['the mystery of the Mary Celeste', null], ['1 rule', null], ['a story in 15 seconds', null], ['A Tale of Two Cities summary', null], ['10 years ago things changed', null],
+    ['the 3 little pigs', null], ['two friends find a dog', null], ['two signs of the zodiac', null]]) {
+    igual(li.listaPedida0112(t), n === null ? null : { itens: n }, `(d) lista de "${t}"`)
+  }
+  assert.equal(li.listaCompleta0112(COMPLETO, 3), true, '(d) "Rule three" = completa')
+  assert.equal(li.listaCompleta0112(INCOMPLETO, 3), false, '(d) sem o 3º item = incompleta ("MICRO REWARD 3:" e "[Pexels]" não contam)')
+  assert.equal(li.listaCompleta0112('First, eat. Second, sleep. And finally, rest.', 3), true, '(d) "finally" junto do 2º = o último')
+  assert.equal(li.listaCompleta0112('Primeiro, coma. Segundo, durma. Terceiro, descanse.', 3), true, '(d) ordinal em português')
+  assert.equal(li.listaCompleta0112('Tip 1. Eat. Tip 2. Sleep.', 3), false, '(d) parou no 2')
+  const ideia = load(F.ideia)
+  const IDEIA = 'the 3 rules that kept sailors alive on the Mary Celeste'
+  const registro = () => { const eventos = []; const f = async (name, metadata) => { eventos.push({ name, metadata }) }; f.eventos = eventos; return f }
+  const usado = (reg) => reg.eventos.find((e) => e.name === ideia.IDEIA_ESCRITA_EVENTO && e.metadata.outcome === 'used')?.metadata
+  const e1 = escritor([COMPLETO]), r1 = registro()
+  const o1 = await ideia.escreverIdeiaNoServidor({ prompt: IDEIA, scriptMode: 'ai', engine: 'seedance', seconds: 35, language: 'en', escritor: e1, registrar: r1 })
+  assert(o1.usar === true && e1.chamadas.length === 1 && usado(r1).list_retried === false, '(d) completa de primeira: usa, uma chamada')
+  const e2 = escritor([INCOMPLETO, COMPLETO]), r2 = registro()
+  const o2 = await ideia.escreverIdeiaNoServidor({ prompt: IDEIA, scriptMode: 'ai', engine: 'seedance', seconds: 35, language: 'en', escritor: e2, registrar: r2 })
+  assert(o2.usar === true && e2.chamadas.length === 2 && o2.roteiro.includes('Rule three'), '(d) incompleta: o escritor refaz uma vez e entra a completa')
+  assert(e2.chamadas[1].topic.includes('Deliver ALL 3 items'), '(d) a 2ª chamada pede a lista inteira')
+  assert(usado(r2).list_retried === true && usado(r2).list_incomplete === false, '(d) o rastro diz que refez e completou')
+  assert.equal(usado(r2).idea_line, o2.prompt !== o2.roteiro, '(d) idea_line compara com o roteiro que ENTROU (o novo)')
+  const e3 = escritor([INCOMPLETO, INCOMPLETO]), r3 = registro()
+  const o3 = await ideia.escreverIdeiaNoServidor({ prompt: IDEIA, scriptMode: 'ai', engine: 'seedance', seconds: 35, language: 'en', escritor: e3, registrar: r3 })
+  assert(o3.usar === true && e3.chamadas.length === 2 && !o3.roteiro.includes('Rule three') && o3.roteiro.includes('Count the barrels.'), '(d) a 2ª também incompleta: fica o 1º roteiro (passava na régua), nunca o caminho de antes')
+  assert(usado(r3).list_incomplete === true, '(d) e o rastro marca list_incomplete')
+  const e5 = { chamadas: [] }
+  const f5 = async (corpo) => { e5.chamadas.push(corpo); return e5.chamadas.length === 1 ? respOk(INCOMPLETO) : { status: 500, json: {} } }
+  const o5 = await ideia.escreverIdeiaNoServidor({ prompt: IDEIA, scriptMode: 'ai', engine: 'seedance', seconds: 35, language: 'en', escritor: f5 })
+  assert(o5.usar === true && o5.roteiro.includes('Count the barrels.'), '(d) a 2ª falhou (HTTP 500): fica o 1º roteiro')
+  assert(fonte(F.ideia).includes('idea_line: novoPrompt !== usado.limpo.script') && fonte(F.ideia).includes('writer_min_words: typeof corpoUsado.minWords'), '(d) a telemetria fala do roteiro que entrou')
+  const e4 = escritor([INCOMPLETO])
+  const o4 = await ideia.escreverIdeiaNoServidor({ prompt: 'the mystery of the Mary Celeste ghost ship', scriptMode: 'ai', engine: 'seedance', seconds: 35, language: 'en', escritor: e4 })
+  assert(o4.usar === true && e4.chamadas.length === 1, '(d) ideia sem lista: nada muda')
+
   const cl = load(F.close)
   const K4 = 'Extreme close-up of an old wristwatch on a wooden table, soft light. Mouth closed, no speaking.'
   assert.equal(cl.planoComCloseSemMarca0112(K4), 'Extreme close-up of an old wristwatch on a wooden table, soft light. Unbranded, no text, no letters. Mouth closed, no speaking.', '(d) close de relógio: a frase antes da cauda da boca')
@@ -138,7 +298,7 @@ async function verificar({ load, fonte }) {
 }
 
 await verificar(mundo())
-console.log('ok · real: (a) fala natural sem aspas, (d) close sem marca, (F3) uma oferta por vez e fim da BF')
+console.log('ok · real: (a) fala natural sem aspas, (b) bicho sem gente, (c) voz do gênero, (d) lista inteira e close sem marca, (F3) uma oferta por vez e fim da BF')
 
 const troca = (a, b) => (src) => {
   assert.equal(src.split(a).length, 2, `mutante sem alvo único: ${a.slice(0, 70)}`)
@@ -148,6 +308,36 @@ const MUTANTES = [
   ['a1 a referência volta a <IMAGE_REF_n>', { [F.fala]: troca('`the person in the ${ORDINAL_DA_REFERENCIA_0112[Number(n) - 1]} reference image`', '`<IMAGE_REF_${Number(n) - 1}>`') }],
   ['a2 a fala volta entre aspas', { [F.fala]: troca("`${quem[l.ref]} says: ${l.texto.replace(/[\"“”«»]/gu, '').trim()}`", '`${quem[l.ref]} says: "${l.texto}"`') }],
   ['a3 o cabeçalho volta ao <IMAGE_REF_0>', { [F.fala]: troca('    ? `The first reference image shows ${quem[0]} and the second reference image shows ${quem[1]};', '    ? `<IMAGE_REF_0> is ${quem[0]} and <IMAGE_REF_1> is ${quem[1]};') }, ],
+  ['b1 pedido com gente vira só de bicho', { [F.elenco]: troca('  return !GENTE_SUBSTANTIVO_RE.test(semAmizade)', '  return true') }],
+  ['b2 a gente padrão fica no plano do bicho', { [F.elenco]: troca("const semOrigem = antes.replace(ORIGEM_DA_PESSOA_RE, '').trim()", 'const semOrigem = antes.trim()') }],
+  ['b3 a gente dos visuais fica no elenco', { [F.elenco]: troca("const fica = elenco.filter((f) => !(f.tipo === 'humano' && !doPedido.has(limpa(f.nome).toLowerCase())))", 'const fica = [...elenco]') }],
+  ['b4 cena conceitual volta a ter gente', { [F.elenco]: troca(' && !CONCEITO_SEM_GENTE_RE.test(texto)', '') }],
+  ['b5 a rota não põe a frase nos planos do Kling 4', { [F.rota]: troca('kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX)', 'kling4Prompts[i] = kling4Prompts[i]') }],
+  ['b6 a Estrela vira bicho', { [F.elenco]: troca("  if (opts.estrela) return false\n  if (elenco.some((f) => f.tipo === 'humano')) return false", "  if (elenco.some((f) => f.tipo === 'humano')) return false") }],
+  ['b7 humano determinístico do pedido não barra', { [F.elenco]: troca("  if (elenco.some((f) => f.tipo === 'humano')) return false", "  if (elenco.some((f) => f.tipo === 'humano' && f.origem === 'autor')) return false") }],
+  ['b8 a Lucy do pedido some do elenco', { [F.elenco]: troca("!(f.tipo === 'humano' && !doPedido.has(limpa(f.nome).toLowerCase()))", "!(f.tipo === 'humano' && f.origem !== 'autor')") }],
+  ['b9 "friends" com um bicho só vira amizade de bicho', { [F.elenco]: troca('bichos >= 2 ? semExpressao.replace(AMIGO_DE_BICHO_RE', 'bichos >= 1 ? semExpressao.replace(AMIGO_DE_BICHO_RE') }],
+  ['b10 nome próprio de gente não barra', { [F.elenco]: troca('  if (nomeDeGenteNoTexto(semExpressao,', '  if (false && nomeDeGenteNoTexto(semExpressao,') }],
+  ['b11 "me/my" não barra', { [F.elenco]: troca('  if (EU_NO_PEDIDO_RE.test(semExpressao) || GENTE_DO_BICHO_RE.test(semExpressao)) return false', '  if (GENTE_DO_BICHO_RE.test(semExpressao)) return false') }],
+  ['b12 carteiro, veterinário e bombeiro não barram', { [F.elenco]: troca('  if (EU_NO_PEDIDO_RE.test(semExpressao) || GENTE_DO_BICHO_RE.test(semExpressao)) return false', '  if (EU_NO_PEDIDO_RE.test(semExpressao)) return false') }],
+  ['b13 "bear market" vira bicho', { [F.elenco]: troca(".replace(BICHO_DE_EXPRESSAO_RE, ' ')) // o bicho conta", ") // o bicho conta") }],
+  ['b14 o teto corta a ação', { [F.elenco]: troca('return cabe(out) ? out : cabe(semOrigem) ? semOrigem : antes', "return cabe(out) ? out : Array.from(out).slice(0, max).join('')") }],
+  ['b15 a rota tira a gente do pedido', { [F.rota]: troca('semGenteInventada0112(elencoFilme15.elenco, personagemElenco.elenco)', 'semGenteInventada0112(elencoFilme15.elenco, [])') }],
+  ['c1 a persona ignora o gênero', { [F.nicho]: troca('  return personaComGenero(personaDoNicho(script, vertical, userTier, language), genero)', '  return personaDoNicho(script, vertical, userTier, language)') }],
+  ['c2 "narradora" não decide', { [F.genero]: troca('|narradora|locutora|', '|locutora|') }],
+  ['c3 o compose não passa o gênero ao TTS', { [F.compose]: troca('audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador)', 'audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language)') }],
+  ['c4 a rota não assina o gênero', { [F.rota]: troca('    if (generoPedido0112) response.narration_gender = generoPedido0112', '    if (false) response.narration_gender = generoPedido0112') }],
+  ['c5 a neutra passa por do gênero', { [F.genero]: troca("  alloy: 'neutra',", "  alloy: 'male',") }],
+  ['c6 a chave do cache sem o gênero', { [F.composeLib]: troca("  return { voice: vozComGenero('onyx', genero), speed, model }", "  return { voice: 'onyx', speed, model }") }],
+  ['c7 "male host" volta a ser pedido', { [F.genero]: troca('(?:male|man|masculine) (?:narrator|narration|voice-?over|voiceover|storyteller)', '(?:male|man|masculine) (?:narrator|narration|voice-?over|voiceover|storyteller|host)') }],
+  ['c8 "a woman\'s voice whispers" volta a ser pedido', { [F.genero]: troca('|narradora|locutora|', "|woman's voice|narradora|locutora|") }],
+  ['c9 o prewarm aquece a voz sem o gênero', { [F.prewarm]: troca('generateTTS(script, speed, vertical, narrationTier, language, genero)', 'generateTTS(script, speed, vertical, narrationTier, language)') }],
+  ['d1 toda lista é completa', { [F.lista]: troca('  if (!(itens >= 2)) return true', '  return true') }],
+  ['d2 o escritor não refaz', { [F.ideia]: troca('    try { segunda = await args.escritor(', '    try { segunda = null; void (') }],
+  ['d3 o rótulo "MICRO REWARD 3:" conta como item', { [F.lista]: troca(".replace(ROTULO_DE_SECAO_RE, ' ')", '') }],
+  ['d7 número por extenso pequeno vira lista', { [F.lista]: troca(' && (n < 3 ||', ' && (false ||') }],
+  ['d8 a 2ª falha vira o caminho de antes', { [F.ideia]: troca('!listaCompleta0112(limpo2.script, lista0112.itens)) listaIncompleta0112 = true', "!listaCompleta0112(limpo2.script, lista0112.itens)) return fallback('lista_incompleta', {})") }],
+  ['d9 idea_line volta ao 1º roteiro', { [F.ideia]: troca('idea_line: novoPrompt !== usado.limpo.script', 'idea_line: novoPrompt !== limpo.script') }],
   ['d4 close de relógio sem a frase', { [F.close]: troca('(?:wrist)?watch(?:es)?|wristwatch(?:es)?|', '') }],
   ['d5 a frase depois da cauda da boca', { [F.close]: troca("${FRASE_CLOSE_SEM_MARCA_0112}${comCauda ? CAUDA_DO_KLING4 : ''}", "${comCauda ? CAUDA_DO_KLING4 : ''} ${FRASE_CLOSE_SEM_MARCA_0112}") }],
   ['d6 letra pedida de propósito some', { [F.close]: troca(' || PEDE_LETRA_RE.test(lido)', '') }],

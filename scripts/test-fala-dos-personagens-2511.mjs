@@ -300,7 +300,8 @@ async function suite(change) {
     assert.equal(avalia({ voice_mode: 'characters' }, CLIENTE, 'en'), true, 'F a rota: o cliente com a chave publicada escapa do 422 como a casa')
     for (const [nome, corpo, email, lingua, chave] of [['sem voice_mode', {}, CASA, 'en'], ['narrator', { voice_mode: 'narrator' }, CASA, 'en'], ['cliente (chave interna)', { voice_mode: 'characters' }, CLIENTE, 'en', 'internal'], ['outra língua', { voice_mode: 'characters' }, CASA, 'pt']])
       assert.equal(avalia(corpo, email, lingua, undefined, chave), false, 'F a rota: ' + nome + ' = o 422 de hoje') }
-  assert.ok(local(IDEIA).includes("  const aval = avaliarRoteiroEscrito({ script: limpo.script, engine, seconds: args.seconds, language: args.language, ...(args.falado === true ? { falado: true } : {}) })"), 'F o escritor do servidor repassa o falado à avaliação')
+  // reancorado KINEO-FILTROS-2-3-0112: a 2ª tentativa da lista pedida (lib/meta95/listaPedida0112) também repassa o falado à avaliação
+  assert.ok(local(IDEIA).includes("  const aval = avaliarRoteiroEscrito({ script: limpo.script, engine, seconds: args.seconds, language: args.language, ...(args.falado === true ? { falado: true } : {}) })") && local(IDEIA).includes("avaliarRoteiroEscrito({ script: limpo2.script, engine, seconds: args.seconds, language: args.language, ...(args.falado === true ? { falado: true } : {}) })"), 'F o escritor do servidor repassa o falado à avaliação')
   assert.ok(compose.includes("captionEvidence: typeof falaMontada2511 !== 'undefined' && falaMontada2511 ? { ...captionEvidence, status: 'not_applicable' as const } : captionEvidence"), 'F o portão do grátis não lê a evidência da TTS que não toca')
 }
 
