@@ -43,6 +43,7 @@ import { planoDePalavras, instrucaoDoPlano, pedidoDeTamanho, escolherVersao, tet
 import { faixaDoKling4ParaOPedido, instrucaoDoKling4NoEscritor, palavrasNoPortao } from '@/lib/kling4TrialScript' // KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "2 c"] — o roteiro do filme grátis Kling 4 nasce para caber nos 15 s
 import { coladoVaiNaFaixaDoKling4, instrucaoDoColadoNoKling4, pedidoDeAparaDoKling4, aparaDoKling4Serve } from '@/lib/kling4TrialScript' // KINEO-K4-FAIXA-TETO-0511 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — texto colado que o escritor condensa entra na faixa; acima do teto, uma apara
 import { palavrasPorSecao, aparaGuardaARevelacao } from '@/lib/shortFilmScript' // KINEO-K4-FAIXA-TETO-0511 — a apara não pode perder seção · 0511B: nem a revelação
+import { FALA_15S_GRATIS_0212, FALA_15S_GRATIS_EVENTO_0212, reescritaSeAplica0212, reescreverFala0212 } from '@/lib/cinematic/fala15sGratis0212' // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — roteiro nosso do grátis de 15 s acima do que cabe: reescrito inteiro, mais curto
 import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-K4-PAGO-CABE-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — e o do Kling 4 PAGO de 15 s também
 import { regraDaDataReal } from '@/lib/dataRealDoEscritor' // KINEO-ANO-INVENTADO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a data real do pedido + a regra do ano: o escritor nunca inventa "2023"
 import { pessoaInventadaNoRoteiro } from '@/lib/pessoaInventadaNoRoteiro' // KINEO-SEM-PERSONAGEM-INVENTADO-1111 — mede o personagem que o roteiro trouxe e o pedido não tem
@@ -807,6 +808,36 @@ export async function POST(req: NextRequest) {
         console.warn('[generate-script] KINEO-K4-FAIXA-TETO-0511 apara falhou (fica a versão anterior):', erroDaApara instanceof Error ? erroDaApara.message : String(erroDaApara))
       }
       console.log(`[generate-script] KINEO-K4-FAIXA-TETO-0511 apara: ${palavrasAntes} → ${aparaDoK4.to ?? '-'} palavras, ${aparaDoK4.adopted ? 'adotada' : 'não adotada'} (faixa ${faixaK4.min}-${faixaK4.max})`)
+    }
+    // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — filme grátis de 15 s com roteiro NOSSO (não colado, não pago) ainda com fala estimada acima de 15,5 s depois
+    // da nova tentativa e da apara: o escritor reescreve o roteiro INTEIRO mais curto (até 2 vezes, lib/cinematic/fala15sGratis0212). Adota só a versão entre o
+    // piso da faixa e 15 s, com as seções, as frases inteiras e a revelação (a régua da apara). Nenhuma serviu, sem tempo ou 'off' = o roteiro de antes.
+    if (faixaK4 && !faixaK4Pago && reescritaSeAplica0212({ modo: FALA_15S_GRATIS_0212, faixaGratis: faixaK4, pago: false, colado: colado.pasted, segundosDoFilme: alvoSegundos, palavras: palavrasDoFilmeCurto(script) })) {
+      const inteiro0212 = inteiroDoK4.get(script) ?? script
+      const medir0212 = (texto: string) => {
+        const fim = finishShortFilmScript(texto, { maxWords: Number.MAX_SAFE_INTEGER, minWords: 0, countWords: palavrasDoFilmeCurto })
+        const estruturaIntacta = !looksLikeModelRefusal(texto) && missingElements(fim.script).filter((m) => m === 'HOOK' || m === 'PAYOFF').length === 0 && !payoffIsEmpty(fim.script) && truncatedSentences(fim.script).length === 0 && palavrasPorSecao(fim.script).filter((s) => s.words > 0).length >= palavrasPorSecao(inteiro0212).filter((s) => s.words > 0).length && aparaGuardaARevelacao(inteiro0212, fim.script) && !finalFracoDoRoteiro(fim.script)
+        return { script: fim.script, palavras: palavrasDoFilmeCurto(fim.script), pisoContado: Math.min(palavrasNoPortao(fim.script), falaNaReguaDaGuarda(fim.script)), estruturaIntacta, fim }
+      }
+      const fins0212 = new Map<string, ReturnType<typeof finishShortFilmScript>>()
+      const r0212 = await reescreverFala0212({
+        palavras: palavrasDoFilmeCurto(script), secoes: palavrasPorSecao(inteiro0212), faixa: faixaK4,
+        prazoMs: () => prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS),
+        escrever: async (pedido, prazo) => {
+          const c = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.6, max_tokens: tokensDoRoteiro, messages: [
+            { role: 'system', content: PROMPT_DO_ROTEIRO },
+            { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaDoEscritor },
+            { role: 'assistant', content: inteiro0212 },
+            { role: 'user', content: pedido },
+          ] }, { timeout: prazo, maxRetries: 0 })
+          return c.choices[0]?.message?.content?.trim() || null
+        },
+        medir: (texto) => { const m = medir0212(texto); fins0212.set(m.script, m.fim); return m },
+      })
+      const fim0212 = r0212.script !== null ? fins0212.get(r0212.script) : undefined
+      if (r0212.script !== null && fim0212) { script = r0212.script; fimDoFilmeCurto = fim0212 }
+      console.log(`[generate-script] KINEO-FALA-15S-GRATIS-0212 reescrita: ${r0212.relato.palavras_antes} → ${r0212.relato.palavras_depois ?? '-'} palavras, ${r0212.relato.motivo} em ${r0212.relato.tentativas} tentativa(s)`)
+      await writeServerEvent({ name: FALA_15S_GRATIS_EVENTO_0212, userId: user.id, path: '/api/generate-script', metadata: { ...r0212.relato, language, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos } })
     }
     } // KINEO-PRIMEIRO-FILME-2026-10-13 — fim do "sem 3ª chamada depois da tentativa da história"
     // KINEO-ROTEIRO-CURTO-15S-2026-09-29 — a trava final, antes do forceAuthoring e do retorno normal (vale para os dois).
