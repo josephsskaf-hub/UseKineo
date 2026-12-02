@@ -120,7 +120,8 @@ export default function LiveNowPanel({ summaryAlreadyShown = false }: { summaryA
       {/* KINEO-PLACAR-FILME-GRATIS-1611 — CEO 16/11: o placar do 1º filme grátis em largura cheia, logo abaixo do tráfego e antes das duas colunas. */}
       <PlacarFilmeGratis />
 
-      <style>{`
+      {/* KINEO-ADMIN-HIDRATACAO-0212 (CEO): CSS com aspas não pode ser FILHO de <style> — o servidor escapa (&quot;), o cliente não, e o /admin inteiro perdia a hidratação (#425/#418/#423). */}
+      <style dangerouslySetInnerHTML={{ __html: `
         .lnp-paineis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
         .lnp-atividade { container-type: inline-size; }
         .lnp-atividade [data-presence] { --presence: var(--muted2); }
@@ -141,7 +142,7 @@ export default function LiveNowPanel({ summaryAlreadyShown = false }: { summaryA
           .lnp-tabela td:nth-child(-n+3) { grid-column: 1 / -1; }
           .lnp-tabela td[data-label]::before { content: attr(data-label); display: block; color: var(--muted2); font-size: .7rem; font-weight: 600; }
         }
-      `}</style>
+      ` }} />
       <div className="lnp-paineis">
       {/* Lista de quem está online: mais quente primeiro */}
       <div className="lnp-atividade" style={{ ...CARD, padding: 0 }}>
