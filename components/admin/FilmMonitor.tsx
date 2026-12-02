@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FilmMonitorSnapshot, MonitorFilm } from '@/lib/admin/filmMonitor'
 import './film-monitor.css'
+import TresFiltros from './TresFiltros' // KINEO-ADMIN-3-FILTROS-0112
+import type { TresFiltros as TresFiltrosData } from '@/lib/admin/tresFiltros0112'
 
 type Mode = 'recent' | 'reviews' | 'pending'
 export interface BusinessSummary { mrr: number; paying: number; newUsers: number }
@@ -10,7 +12,7 @@ const formatScore = (n: number) => n.toLocaleString('pt-BR',{ maximumFractionDig
 const time = (raw: string) => new Date(raw).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})
 const day = (raw: string) => new Date(raw).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})
 
-export default function FilmMonitor({ business }: { business: BusinessSummary | null }) {
+export default function FilmMonitor({ business, filtros = null }: { business: BusinessSummary | null; filtros?: TresFiltrosData | null }) {
   const [snap,setSnap] = useState<FilmMonitorSnapshot | null>(null)
   const [mode,setMode] = useState<Mode>('recent')
   const [query,setQuery] = useState('')
@@ -56,6 +58,7 @@ export default function FilmMonitor({ business }: { business: BusinessSummary | 
   function tab(m: Mode) {setMode(m); setSelected(null)}
   return <section className="fm-desk" aria-labelledby="fm-title">
     <header className="fm-title"><div><p>Administração</p><h1 id="fm-title">Visão geral</h1></div><a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório completo ↓</a></header>
+    <TresFiltros dados={filtros} /> {/* KINEO-ADMIN-3-FILTROS-0112 — logo acima do MRR */}
     <div className="fm-kpis">
       <a href="/admin/paying"><span>Receita recorrente mensal</span><b>{business ? business.mrr.toLocaleString('en-US',{style:'currency',currency:'USD'}) : '—'}</b><small>Ver receita por plano ↗</small></a>
       <a href="/admin/paying"><span>Clientes pagantes</span><b>{business?.paying ?? '—'}</b><small>Ver assinaturas ↗</small></a>

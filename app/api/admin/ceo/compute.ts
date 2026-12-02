@@ -23,10 +23,13 @@
 import { stripe } from '@/lib/stripe'
 import { INTERNAL_ACCOUNTS_LABEL, isInternalEmail } from '@/lib/internalAccounts'
 import { fetchAllRows, serviceClient } from '../_shared/db'
+import { readAll } from '@/lib/supabase/readAll' // KINEO-ADMIN-3-FILTROS-0112
 import { cachedAdminStripe } from '../_shared/stripeCache' // KINEO-ADMIN-RAPIDO-1710 — sessions da Stripe com cache de 10 min
 // KINEO-CORTESIA-2026-10-03 — cortesia do admin entra com o plano real (free): fora de pagante e MRR.
 import { maskCourtesyPlans } from '@/lib/courtesy'
 import { loadActiveCourtesyGrants } from '@/lib/courtesyStore'
+// KINEO-ADMIN-3-FILTROS-0112 — o card de 3 colunas acima do MRR (ativação 24 h, nota do 1º filme, 1º filme → pagante).
+import { calcularTresFiltros, type NotaTF, type TresFiltros } from '@/lib/admin/tresFiltros0112'
 import {
   formatUsd,
   isPaidPlan,
@@ -152,6 +155,9 @@ export interface CeoData {
   checkoutCompleted: number
   checkoutAbandoned: number
   checkoutConversionRate: string
+
+  /** KINEO-ADMIN-3-FILTROS-0112 — card de 3 colunas acima do MRR na tela inicial do /admin (definições em lib/admin/tresFiltros0112). */
+  tresFiltros: TresFiltros
 }
 
 // ── row types ───────────────────────────────────────────────────────────────
@@ -169,6 +175,10 @@ interface ProfileRow {
 interface VideoRow {
   user_id: string | null
   created_at: string | null
+  // KINEO-ADMIN-3-FILTROS-0112 — status, tipo e link para o card de 3 filtros (1º filme concluído e a nota dele).
+  status: string | null
+  quality_mode: string | null
+  video_url: string | null
 }
 
 // ── funnel ──────────────────────────────────────────────────────────────────
@@ -270,10 +280,10 @@ export async function computeCeoData(): Promise<CeoData | null> {
       })
     : Promise.resolve(null)
 
-  const [profilesRaw, videos, paidEvents, courtesy, checkoutEvents, compactSessions] = await Promise.all([
+  const [profilesRaw, videos, paidEvents, courtesy, checkoutEvents, compactSessions, filmNotes] = await Promise.all([
     fetchAllRows<ProfileRow>(admin, 'profiles', 'id, email, plan, created_at, stripe_customer_id, stripe_subscription_id, video_credits, has_paid', undefined, '/api/admin/ceo'
     ),
-    fetchAllRows<VideoRow>(admin, 'videos', 'user_id, created_at', undefined, '/api/admin/ceo'),
+    fetchAllRows<VideoRow>(admin, 'videos', 'user_id, created_at, status, quality_mode, video_url', undefined, '/api/admin/ceo'),
     // KINEO-MRR-PRECO-PAGO-2026-09-28 — os eventos com valor pago de assinatura (checkout + faturas).
     fetchAllRows<PaidAmountEvent>(admin, 'events', 'id, user_id, name, created_at, metadata', {
       column: 'name',
@@ -283,6 +293,8 @@ export async function computeCeoData(): Promise<CeoData | null> {
     // KINEO-PAINEL-VERDADE-2026-08-27 — `checkout_started` é o fato (explicação completa no card do vazamento, abaixo).
     fetchAllRows<{ user_id: string | null }>(admin, 'events', 'id, user_id', { column: 'name', values: ['checkout_started'] }, '/api/admin/ceo'),
     sessionsP,
+    // KINEO-ADMIN-3-FILTROS-0112 — notas do revisor, só filme (a tabela é pequena; a régua de fonte fica em calcularTresFiltros).
+    readAll<NotaTF>(() => admin.from('film_review_notes').select('link, nota, produto, fonte, updated_at').eq('produto', 'filme') as never, { route: '/api/admin/ceo', table: 'film_review_notes', key: 'link' }).then((r) => r.data ?? []),
   ])
   const profiles = maskCourtesyPlans(profilesRaw, courtesy)
   if (profiles.length === 0) return null
@@ -547,6 +559,9 @@ export async function computeCeoData(): Promise<CeoData | null> {
     checkoutCompleted,
     checkoutAbandoned,
     checkoutConversionRate: pct(checkoutCompleted, checkoutCompleted + checkoutAbandoned),
+
+    // KINEO-ADMIN-3-FILTROS-0112 — perfis crus (a conta tira as internas pela mesma lista do admin) e os payment_success que já vieram.
+    tresFiltros: calcularTresFiltros({ perfis: profiles, videos, notas: filmNotes, eventos: paidEvents }, now),
   }
   ceoMemo = { at: Date.now(), data: result } // KINEO-ADMIN-RAPIDO-1710 — o /admin (SSR) deixa o cálculo para a rota e para /admin/leads
   return result

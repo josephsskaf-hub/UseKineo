@@ -425,7 +425,8 @@ function semMonitor(text, file) {
   if (file !== F.home) return text
   const inserts = [
     "import FilmMonitor from '@/components/admin/FilmMonitor'",
-    '      <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} />',
+    // KINEO-ADMIN-3-FILTROS-0112 — re-ancorado: a mesma linha do monitor agora leva também o card de 3 filtros; sai inteira, como antes.
+    '      <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}',
     '      <details id="admin-full-report" className="fm-report"><summary>Relatório completo e atividade</summary>',
     '      </details>',
   ]

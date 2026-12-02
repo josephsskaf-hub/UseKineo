@@ -1,0 +1,17 @@
+/* KINEO-ADMIN-3-FILTROS-0112 — card de 3 colunas acima do MRR. Só os tokens do admin (os mesmos do .fm-desk: --ink, --mut,
+   --stroke, --surface, --key, com --success/--warning da paleta do admin). Compacto para o MRR ficar na 1ª dobra do desktop;
+   uma coluna por linha abaixo de 720 px, sem rolagem lateral. */
+.tf-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--stroke);border-radius:16px;background:var(--surface);margin:0 0 12px;overflow:hidden}
+.tf-col{min-width:0;padding:12px clamp(12px,1.6vw,20px);border-left:1px solid var(--stroke)}
+.tf-col:first-child{border-left:0}
+.tf-col h2{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.35}
+.tf-col p{margin:0;overflow-wrap:anywhere}
+.tf-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.tf-big b{font-size:clamp(22px,2.2vw,30px);line-height:1.15;letter-spacing:-.04em;color:var(--ink)}
+.tf-big span{font-size:12px;font-weight:650;padding:2px 8px;border-radius:999px;border:1px solid var(--stroke)}
+.tf-ok{color:var(--success,#5FD4A4)}
+.tf-low{color:var(--warning,#FFBF58)}
+.tf-frac{font-size:13px;color:var(--ink);margin-top:2px!important}
+.tf-30{font-size:12px;color:var(--ink);opacity:.86;margin-top:4px!important}
+.tf-def{font-size:11px;color:var(--mut);margin-top:2px!important;line-height:1.35}
+@media(max-width:720px){.tf-card{grid-template-columns:1fr}.tf-col{border-left:0;border-top:1px solid var(--stroke);padding:10px 12px}.tf-col:first-child{border-top:0}}
