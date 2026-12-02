@@ -435,8 +435,8 @@ for (const [nome, mutar, mutarRota = null, post = false] of MUTANTES) {
   let falhas
   try { falhas = await bateria(carrega(mutar, mutarRota, post)) } catch (e) { falhas = ['lançou: ' + (e instanceof Error ? e.message : String(e))] }
   if (falhas.length) mortos++
-  if (process.env.MOSTRAR_MUTANTES && falhas.length) console.log(`morto: ${nome} ← ${falhas.slice(0, 3).join(' | ')}`)
-  else console.error(`MUTANTE VIVO: ${nome}`)
+  if (!falhas.length) console.error(`MUTANTE VIVO: ${nome}`) // volta 3 (CEO): o aviso só sai para mutante que sobreviveu de verdade
+  else if (process.env.MOSTRAR_MUTANTES) console.log(`morto: ${nome} ← ${falhas.slice(0, 3).join(' | ')}`)
 }
 console.log(`test-fala-15s-gratis-0212: ${mortos}/${MUTANTES.length} mutantes mortos; código real verde`)
 if (mortos !== MUTANTES.length) process.exit(1)
