@@ -16,6 +16,7 @@ import { engineLandingPublicPath, type EngineLandingParam } from '@/lib/growth/e
 import { dayMonthYear, monthYear, usd, type CitationPlan, type DirectRoute, type EngineCitation } from '@/lib/seo/engineCitation'
 import { ENGINE_MARKET, marketQuotesFor, quotePlanListsModel, quoteUsdPerSecond } from '@/lib/clips/clipPriceVsMarket'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch' // KINEO-MOTORES-LIMPOS-0212
 
 export const HUB_MARK = 'KINEO-VISIBILIDADE-CHATGPT-2026-10-06'
 /** Data real da revisão das 4 páginas (sitemap lastmod e o "Prices as of" visível).
@@ -61,7 +62,7 @@ export function hubEngines(): HubEngine[] {
     const e = ENGINES[slug]
     if (!geo || !e) continue
     const param = e.param as EngineLandingParam
-    out.push({ slug, path: engineLandingPublicPath(param) || `/ai-video-generator/${slug}`, param, name: slug === 'kling-3' ? 'Kling 4.0' : slug === 'seedance' ? STANDARD_FILM_NAME : geo.name, maker: MAKER[geo.key] ?? '', geo }) // KINEO-MOTORES-LIMPOS-0212
+    out.push({ slug, path: engineLandingPublicPath(param) || `/ai-video-generator/${slug}`, param, name: slug === 'kling-3' ? 'Kling 4.0' : slug === 'seedance' ? STANDARD_FILM_NAME : geo.name, maker: slug === 'seedance' && H3_TURBO_PUBLIC ? 'MiniMax' : (MAKER[geo.key] ?? ''), geo }) // KINEO-MOTORES-LIMPOS-0212
   }
   return out.sort((a, b) => a.geo.rows.film60.credits - b.geo.rows.film60.credits || a.name.localeCompare(b.name))
 }

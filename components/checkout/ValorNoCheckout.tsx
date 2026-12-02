@@ -10,8 +10,8 @@ import { trackEvent } from '@/lib/analytics'
 import { formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { pricingTierCardId } from '@/lib/growth/pricingTierHandoff'
 import {
-  PLAN_FINDER_ENGINES, PLAN_FINDER_LENGTHS, PLAN_FINDER_OPENED_EVENT, PLAN_FINDER_PER_WEEK, PLAN_FINDER_RECOMMENDED_EVENT,
-  VALOR_NO_CHECKOUT_VERSION, filmsLikeThis, filmsLikeThisLine, filmsLikeThisMath, filmsMadeLine, planFinderMathLine, planFinderVerdictLine,
+  PLAN_FINDER_ENGINES, PLAN_FINDER_OPENED_EVENT, PLAN_FINDER_PER_WEEK, PLAN_FINDER_RECOMMENDED_EVENT,
+  VALOR_NO_CHECKOUT_VERSION, filmsLikeThis, filmsLikeThisLine, filmsLikeThisMath, filmsMadeLine, planFinderLengthsFor, planFinderMathLine, planFinderVerdictLine,
   recommendPlan, type PlanFinderEngine,
 } from '@/lib/valorNoCheckout'
 import { PUBLIC_STATS_ENDPOINT, parsePublicStats } from '@/lib/publicStats'
@@ -108,11 +108,14 @@ export function PlanFinder() {
           </div>
           <p className="vnc-q">2. How long is each video?</p>
           <div className="vnc-seg" role="group" aria-label="Video length">
-            {PLAN_FINDER_LENGTHS.map((s) => <button key={s} type="button" className="vnc-opt" aria-pressed={seconds === s} onClick={() => setSeconds(s)}>{s} seconds</button>)}
+            {planFinderLengthsFor(engine).map((s) => <button key={s} type="button" className="vnc-opt" aria-pressed={seconds === s} onClick={() => setSeconds(s)}>{s} seconds</button>)}
           </div>
           <p className="vnc-q">3. Which look?</p>
           <div className="vnc-seg" role="group" aria-label="Engine">
-            {PLAN_FINDER_ENGINES.map((e) => <button key={e.key} type="button" className="vnc-opt" aria-pressed={engine === e.key} onClick={() => setEngine(e.key)}>{e.label}<small>{e.hint}</small></button>)}
+            {PLAN_FINDER_ENGINES.map((e) => <button key={e.key} type="button" className="vnc-opt" aria-pressed={engine === e.key} onClick={() => {
+              setEngine(e.key)
+              if (seconds !== null && !planFinderLengthsFor(e.key).includes(seconds)) setSeconds(null)
+            }}>{e.label}<small>{e.hint}</small></button>)}
           </div>
           {result ? (
             <div className="vnc-out" aria-live="polite" data-tier={result.tier} data-covers={result.covers ? '1' : '0'}>

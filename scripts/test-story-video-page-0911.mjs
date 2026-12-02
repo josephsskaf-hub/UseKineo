@@ -55,7 +55,16 @@ assert.equal(signup.searchParams.get('utm_source'), null)
 const metadata = load(pagePath).generateMetadata({ params: { slug: 'story-videos' } })
 assert.equal(metadata.alternates.canonical, 'https://www.usekineo.com/ai-video-generator/for/story-videos')
 assert.match(metadata.description, /MiniMax H3 Turbo/)
-for (const slug of ['instagram-reels', 'urdu']) assert.equal(render(load, slug), render(controls, slug), `${slug} keeps its existing output`)
+// reancorado KINEO-MOTORES-LIMPOS-0212: oferta atual de /for/* usa STANDARD_FILM_NAME (MiniMax H3 Turbo); selo histórico VideoObject segue Seedance 1.5.
+assert.equal(render(load, 'urdu'), render(controls, 'urdu'), 'urdu keeps its existing output')
+const reelsHtml = render(load, 'instagram-reels')
+const reelsOld = render(controls, 'instagram-reels')
+assert.deepEqual(videos(reelsHtml), videos(reelsOld), 'instagram-reels preserves historical VideoObject attribution')
+const reelsExpected = reelsOld
+  .replaceAll('Seedance 1.5 · ', 'MiniMax H3 Turbo · ')
+  .replaceAll('Seedance 1.5 costs ', 'MiniMax H3 Turbo costs ')
+  .replaceAll('Seedance 1.5 generates a scene', 'MiniMax H3 Turbo generates a scene')
+assert.equal(reelsHtml, reelsExpected, 'instagram-reels only updates current offer engine name to MiniMax H3 Turbo')
 const launch = 'lib/engineLaunch.ts'
 const rollback = offlineModules({ mocks, replacements: { [launch]: source(launch).replace('H3_TURBO_PUBLIC = true', 'H3_TURBO_PUBLIC = false') } })
 assert.match(rollback(pagePath).generateMetadata({ params: { slug: 'story-videos' } }).description, /Seedance 1\.5/)

@@ -1,4 +1,5 @@
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 // KINEO-BENCHMARK-MOTORES-2026-09-23 — "Seedance vs Veo vs Kling", medido nos renders reais da casa.
 //
 // POR QUE ESTA PÁGINA EXISTE (medido 23/09): o ChatGPT manda ~200 sessões/semana; a /state-of-ai-shorts-2026 é a 2ª
@@ -82,7 +83,7 @@ const RETIRED_MEASURED: Readonly<Record<string, string>> = { cinematic_veo: 'veo
 const VITRINE = vitrineDaPagina('/seedance-vs-veo-vs-kling')
 const VITRINE_CAMPAIGN = 'seo_seedance_vs_veo_vs_kling'
 const VITRINE_HREF = buildEngineLandingSignupHref({ engine: 'seedance', campaign: VITRINE_CAMPAIGN })
-const RETIRED_NOTICE = 'Veo 3.1 and Kling 2.5 left Kineo’s engine list on November 5, 2026, so they cannot be picked for new films. Films already made with them keep their engine label and stay in your library. For new films: Seedance 1.5 for frequent narrated Shorts, MiniMax H3 for a character who speaks on camera, Kling 4.0 for premium directed films.'
+const RETIRED_NOTICE = `Veo 3.1 and Kling 2.5 left Kineo’s engine list on November 5, 2026, so they cannot be picked for new films. Films already made with them keep their engine label and stay in your library. For new films: ${STANDARD_FILM_NAME} for frequent narrated Shorts, MiniMax H3 for a character who speaks on camera, Kling 4.0 for premium directed films.` // KINEO-MOTORES-LIMPOS-0212
 
 function buildRows(rows: EngineBenchmarkRow[]): TableRow[] {
   const starterMinorPerCredit = TIER_PRICES.starter.usd / TIER_CREDITS.starter
@@ -116,7 +117,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = titleFor(s.totalFilms)
   const description =
     `How many finished Shorts each AI video engine actually delivered on Kineo in the last ${s.windowDays} days — ` +
-    `Seedance 1.5, MiniMax H3 and Kling 4.0, plus Veo 3.1 and Kling 2.5 until they left the list on November 5, 2026 — with distinct creators, median length and ` + // KINEO-FILME-GRATIS-15S-2026-09-29 · KINEO-MOTORES-SAEM-0511
+    `${STANDARD_FILM_NAME}, MiniMax H3 and Kling 4.0, plus Veo 3.1 and Kling 2.5 until they left the list on November 5, 2026 — with distinct creators, median length and ` + // KINEO-FILME-GRATIS-15S-2026-09-29 · KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
     `credits per 60-second film. Internal accounts excluded, free to cite.`
   return {
     title,
@@ -144,8 +145,8 @@ export default async function SeedanceVsVeoVsKlingPage() {
     {
       q: 'Which is better for YouTube Shorts: Seedance, Veo or Kling?',
       a:
-        `On Kineo's own data for the last ${s.windowDays} days, Seedance 1.5 is the generative engine people actually ` +
-        `finish films with: ${seedance?.films ?? 0} finished Shorts by ${seedance?.people ?? 0} people, against ` +
+        `On Kineo's own data for the last ${s.windowDays} days, the standard lane (${STANDARD_FILM_NAME}, which replaced Seedance 1.5) is where people actually ` +
+        `finish films: ${seedance?.films ?? 0} finished Shorts by ${seedance?.people ?? 0} people, against ` +
         `${veo?.films ?? 0} on Veo 3.1 and ${kling?.films ?? 0} on Kling 2.5, read as "rarely chosen", not as a quality verdict. ` +
         RETIRED_NOTICE,
     },
@@ -168,7 +169,7 @@ export default async function SeedanceVsVeoVsKlingPage() {
       q: 'Can I paste a script I wrote with ChatGPT?',
       a:
         'Yes. Paste the script into Kineo, choose "Use my script as is", and the engine you pick narrates it word for ' +
-        `word — Seedance 1.5 generates every scene with AI. A new account${GRANT_COUNTRY_CLAUSE} gets one free 15-second film made with ${FREE_FILM_ENGINE_NAME}.`, // KINEO-LLMS-K4-2910
+        `word — ${STANDARD_FILM_NAME} generates every scene with AI. A new account${GRANT_COUNTRY_CLAUSE} gets one free 15-second film made with ${FREE_FILM_ENGINE_NAME}.`, // KINEO-LLMS-K4-2910 · KINEO-MOTORES-LIMPOS-0212
     },
     ...extras1610.faq, // KINEO-PAGINAS-MOTOR-1610
   ]
@@ -274,7 +275,7 @@ export default async function SeedanceVsVeoVsKlingPage() {
 
         <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: '44px 0 10px' }}>What the numbers say</h2>
         <p style={{ color: '#d2d2d7', lineHeight: 1.65, margin: '0 0 12px' }}>
-          Seedance 1.5 is where generative Shorts actually get finished: {seedance?.films ?? 0} films by {seedance?.people ?? 0}{' '}
+          {STANDARD_FILM_NAME} (Kineo&rsquo;s current standard engine, replacing Seedance 1.5) is where generative Shorts actually get finished: {seedance?.films ?? 0} films by {seedance?.people ?? 0}{' '}
           people, at {seedance?.credits60 ?? '—'} credits for 60 seconds. Veo 3.1 ({veo?.films ?? 0} films) and Kling 2.5
           ({kling?.films ?? 0}) were chosen far less often before they left the list, and at that size of sample the honest reading is &ldquo;rarely picked&rdquo;, not &ldquo;worse&rdquo;.
           {/* KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 saiu do catálogo público e desta tabela (ENGINE_SLUGS). */}

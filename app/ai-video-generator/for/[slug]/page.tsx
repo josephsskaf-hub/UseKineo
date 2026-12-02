@@ -34,7 +34,9 @@ import H3TurboDetails from '@/components/H3TurboDetails'
 const OFFER = getFreeTierOffer()
 const BASE = 'https://www.usekineo.com'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
+// Selo histórico dos vídeos já gravados (VideoObject uploadDate 2026-09-07) separado do nome da oferta atual (KINEO-MOTORES-LIMPOS-0212).
 const ENGINE_NAME: Record<IntentEngine, string> = { fast: 'Kineo 1', cinematic_ai: 'Seedance 1.5' }
+const OFFER_ENGINE_NAME: Record<IntentEngine, string> = { fast: 'Kineo 1', cinematic_ai: STANDARD_FILM_NAME }
 // Only the three unpublished d09 formats adopt the current standard-film label. Historical examples stay intact.
 const DRAWING_INTENTS_2311 = new Set(['cartoon-videos', 'animated-story-videos', 'animal-story-videos'])
 
@@ -52,7 +54,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   const tool = getCitationTool(params.slug)
   if (tool) return citationToolMetadata(tool)
   const url = `${BASE}${intentPagePath(p.slug)}`
-  const description = p.slug === 'story-videos' ? STORY_VIDEO_COPY.description : `${p.intro.slice(0, 150).replace(/\s+\S*$/, '')}… Real films, ${p.slug === 'urdu' || buyerBatch2ForIntent(p.slug) || DRAWING_INTENTS_2311.has(p.slug) ? STANDARD_FILM_NAME : ENGINE_NAME[p.engine]} and generative engines, free trial with no card.`
+  const description = p.slug === 'story-videos' ? STORY_VIDEO_COPY.description : `${p.intro.slice(0, 150).replace(/\s+\S*$/, '')}… Real films, ${OFFER_ENGINE_NAME[p.engine]} and generative engines, free trial with no card.`
   return {
     metadataBase: new URL(BASE),
     title: p.title,
@@ -108,7 +110,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const engineCost = creditsPerReferenceVideo(p.engine)
   const story = p.slug === 'story-videos'
   const batchPage = buyerBatch2ForIntent(params.slug)
-  const offerName = story ? STORY_VIDEO_ENGINE : p.slug === 'urdu' || batchPage || DRAWING_INTENTS_2311.has(p.slug) ? STANDARD_FILM_NAME : ENGINE_NAME[p.engine]
+  const offerName = story ? STORY_VIDEO_ENGINE : OFFER_ENGINE_NAME[p.engine]
   // KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 ('fast') não é mais oferecido a conta nova: a página não diz que o trial
   // cobre filmes dele (era "the trial covers 2 Kineo 1 films"). O que o trial paga é o Seedance 1.5 de 15 s.
   const trialFilms = p.engine === 'fast' ? 0 : trialFilmsForEngine(engineCost)
@@ -126,11 +128,11 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const card = formatHero ? { background: tint('#FFFFFF'), border: tint('1px solid #E4E4E0'), borderRadius: 16 } : CARD
   const siblings = INTENT_PAGES.filter((x) => x.family === p.family && x.slug !== p.slug).slice(0, 8)
   const sourcePageFaqs = p.slug === 'urdu' ? [...p.faq, { q: BUYER_2011.urdu.q, a: BUYER_2011.urdu.answer }] : p.faq
-  const pageFaqs = batchPage || DRAWING_INTENTS_2311.has(p.slug) ? sourcePageFaqs.map(f => ({ ...f, a: f.a.replaceAll('Seedance 1.5', STANDARD_FILM_NAME) })) : sourcePageFaqs
+  const pageFaqs = sourcePageFaqs.map(f => ({ ...f, a: f.a.replaceAll('Seedance 1.5', STANDARD_FILM_NAME) }))
   const originalFaqs = story
     ? [...STORY_VIDEO_COPY.faq, { q: 'Which model creates the story scenes?', a: STORY_VIDEO_COPY.engineAnswer }, { q: 'How much does it cost?', a: STORY_VIDEO_COPY.costAnswer }]
-    : [...pageFaqs, { q: 'How much does it cost?', a: `The free trial gives ${TRIAL_CREDITS_SHOWN} credits with no card. ${p.slug === 'urdu' || batchPage || DRAWING_INTENTS_2311.has(p.slug) ? STANDARD_FILM_NAME : ENGINE_NAME[p.engine]} costs ${engineCost} credits for a 60-second film${trialFilms > 0 ? `, so the trial covers ${trialFilms} film${trialFilms > 1 ? 's' : ''}` : `, which needs a plan${trialFreeFilm}`}. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} credits.` }]
-  const originalVisibleFaqs = story ? originalFaqs : [...pageFaqs, { q: 'How much does it cost?', a: `The free trial gives ${TRIAL_CREDITS_SHOWN} credits with no card. ${p.slug === 'urdu' || batchPage || DRAWING_INTENTS_2311.has(p.slug) ? STANDARD_FILM_NAME : ENGINE_NAME[p.engine]} costs ${engineCost} credits per 60-second film${trialFilms > 0 ? `, so the trial covers ${trialFilms} film${trialFilms > 1 ? 's' : ''}` : `, which needs a plan${trialFreeFilm}`}. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} credits.` }]
+    : [...pageFaqs, { q: 'How much does it cost?', a: `The free trial gives ${TRIAL_CREDITS_SHOWN} credits with no card. ${OFFER_ENGINE_NAME[p.engine]} costs ${engineCost} credits for a 60-second film${trialFilms > 0 ? `, so the trial covers ${trialFilms} film${trialFilms > 1 ? 's' : ''}` : `, which needs a plan${trialFreeFilm}`}. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} credits.` }]
+  const originalVisibleFaqs = story ? originalFaqs : [...pageFaqs, { q: 'How much does it cost?', a: `The free trial gives ${TRIAL_CREDITS_SHOWN} credits with no card. ${OFFER_ENGINE_NAME[p.engine]} costs ${engineCost} credits per 60-second film${trialFilms > 0 ? `, so the trial covers ${trialFilms} film${trialFilms > 1 ? 's' : ''}` : `, which needs a plan${trialFreeFilm}`}. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} credits.` }]
 
   const batchFaqs = batchPage ? buyerBatch2(batchPage).faqs : []
   const faqs = [...batchFaqs, ...originalFaqs]
@@ -198,7 +200,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           <p style={{ fontSize: '0.82rem', color: tint('#5A5F67'), margin: '12px 0 0' }}>
             {story ? 'Review the prepared story, selected model, duration and credit cost in Studio before generating.' : <>
               {ft(OFFER, `${TRIAL_CREDITS_SHOWN} free credits, no card`, OFFER.copy.chip)}
-              {trialFilms > 0 ? ` · the trial covers ${trialFilms} ${p.slug === 'urdu' || batchPage || DRAWING_INTENTS_2311.has(p.slug) ? STANDARD_FILM_NAME : ENGINE_NAME[p.engine]} film${trialFilms > 1 ? 's' : ''}` : `${TRIAL_SEEDANCE15_FILMS >= 1 ? ` · the trial pays for one ${FREE_FILM_LABEL}` : ''} · 60-second films on a plan (from ${STARTER_MONTH})`}
+              {trialFilms > 0 ? ` · the trial covers ${trialFilms} ${OFFER_ENGINE_NAME[p.engine]} film${trialFilms > 1 ? 's' : ''}` : `${TRIAL_SEEDANCE15_FILMS >= 1 ? ` · the trial pays for one ${FREE_FILM_LABEL}` : ''} · 60-second films on a plan (from ${STARTER_MONTH})`}
             </>}
           </p>
         </section>

@@ -8,6 +8,7 @@ import CitableHubShell, { HUB_CARD, HUB_LINK, HUB_MUTED, HUB_PRIMARY, HUB_SECOND
 import { BRAND_WITH_DOMAIN, BRAND_DISAMBIGUATION_PATH } from '@/lib/brandIdentity'
 import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
 import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { dayMonthYear, money, usd } from '@/lib/seo/engineCitation'
 import {
   BASE,
@@ -27,7 +28,7 @@ export const dynamic = 'force-static'
 const PAGE = HUB_PAGES.oneplace
 const CAMPAIGN = 'seo_hub_one_place'
 const TITLE = `Seedance, Kling and MiniMax in One Place — Price per Video (${HUB_REVIEWED_MONTH}) | ${BRAND_WITH_DOMAIN}`
-const DESCRIPTION = 'Use Seedance 1.5, Seedance 2.5, Kling 4.0 and MiniMax H3 from one account and one credit balance. Price per finished video for every model, dated.'
+const DESCRIPTION = `Use ${STANDARD_FILM_NAME}, Seedance 2.5, Kling 4.0 and MiniMax H3 from one account and one credit balance. Price per finished video for every model, dated.` // KINEO-MOTORES-LIMPOS-0212
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE),
@@ -186,7 +187,7 @@ export default function SeedanceKlingVeoInOnePlacePage() {
       <section style={{ marginTop: 44, textAlign: 'center', ...HUB_CARD, borderRadius: 18, padding: '28px 20px' }}>
         <h2 style={{ fontSize: '1.35rem', fontWeight: 900, margin: 0 }}>Try the same idea on two models</h2>
         <p style={{ color: HUB_MUTED, margin: '8px 0 18px', fontSize: '0.95rem' }}>Type one sentence or paste your script, pick a model, get a finished video.</p>
-        <OrganicCtaLink href={signupHref} source={CAMPAIGN} placement="final" style={HUB_PRIMARY}>Start with Seedance 1.5 →</OrganicCtaLink>
+        <OrganicCtaLink href={signupHref} source={CAMPAIGN} placement="final" style={HUB_PRIMARY}>Start with {STANDARD_FILM_NAME} →</OrganicCtaLink>
         <p style={{ margin: '12px 0 0', fontSize: '0.82rem' }}>
           <Link href={BRAND_DISAMBIGUATION_PATH} style={{ color: HUB_MUTED, textDecoration: 'none' }}>Kineo (usekineo.com) is not kineo.studio →</Link>
         </p>

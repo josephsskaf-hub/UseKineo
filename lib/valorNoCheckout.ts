@@ -16,6 +16,7 @@ import { buildCheckoutValueContext, checkoutPlanLine, type CheckoutValueContextI
 import { engineLabelFor } from './engineLabel'
 import { H3_TURBO_PUBLIC, PREMIUM_FILM_ENGINE_OFFER_NAME } from './engineLaunch' // KINEO-MOTORES-LIMPOS-0212
 import { KLING4_PAID_LIVE } from './kling4PaidPolicy'
+import { kling4PaidCredits } from './kling4PaidPricing' // KINEO-MOTORES-LIMPOS-0212
 
 export const VALOR_NO_CHECKOUT_VERSION = 'valor_no_checkout_3110' as const
 export const PLAN_FINDER_OPENED_EVENT = 'plan_finder_opened' as const
@@ -48,11 +49,12 @@ export interface FilmsLikeThis {
 export function filmsLikeThis(qualityMode: string | null | undefined, seconds: number | null | undefined): FilmsLikeThis | null {
   const q = String(qualityMode ?? '').toLowerCase().trim()
   if (!FILM_QUALITIES.has(q)) return null
-  const engineLabel = q === 'cinematic_hollywood' && KLING4_PAID_LIVE ? 'Kling 4.0' : engineLabelFor(q)
+  const isKling4Offer = q === 'cinematic_hollywood' && (KLING4_PAID_LIVE || PREMIUM_FILM_ENGINE_OFFER_NAME === 'Kling 4.0')
+  const engineLabel = isKling4Offer ? PREMIUM_FILM_ENGINE_OFFER_NAME : engineLabelFor(q)
   if (!engineLabel) return null
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null
   const secs = Math.round(seconds)
-  const creditsEach = creditCostForDuration(q as Quality, true, secs)
+  const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs)
   if (!(creditsEach > 0)) return null
   const tiers = VALOR_TIERS.map((tier) => ({ tier, name: VALOR_TIER_NAMES[tier], credits: TIER_CREDITS[tier], films: Math.floor(TIER_CREDITS[tier] / creditsEach) }))
   return { engineLabel, seconds: secs, creditsEach, tiers }
@@ -84,8 +86,13 @@ export const PLAN_FINDER_ENGINES: readonly PlanFinderEngineOption[] = [
   { key: 'seedance', quality: 'cinematic_ai', label: H3_TURBO_PUBLIC ? 'MiniMax H3 Turbo' : 'Seedance 1.5', hint: 'AI scenes · best value' }, // KINEO-MOTORES-LIMPOS-0212
   { key: 'cinematic', quality: 'cinematic_hollywood', label: PREMIUM_FILM_ENGINE_OFFER_NAME, hint: 'top cinematic' }, // KINEO-MOTORES-LIMPOS-0212: cliente nunca lia process.env.KLING4_PAID_LIVE
 ]
-/** Durações que as três estradas aceitam (lib/durationByEngine.ts supportedDurationsFor: 15/35/60/90 em todas). */
+/** Durações do filme padrão (MiniMax H3 Turbo: 15/35/60/90). */
 export const PLAN_FINDER_LENGTHS: readonly number[] = [15, 35, 60, 90]
+/** Durações do Kling 4.0 pago (kling4PaidCredits: 15/30/60; 35 e 90 não existem no Kling 4.0). */
+export const KLING4_PLAN_FINDER_LENGTHS: readonly number[] = [15, 30, 60]
+export function planFinderLengthsFor(engine: PlanFinderEngine | null): readonly number[] {
+  return engine === 'cinematic' ? KLING4_PLAN_FINDER_LENGTHS : PLAN_FINDER_LENGTHS
+}
 export const PLAN_FINDER_PER_WEEK: readonly { value: number; label: string }[] = [
   { value: 1, label: '1 a week' },
   { value: 3, label: '3 a week' },
@@ -111,9 +118,10 @@ export interface PlanFinderResult {
 export function recommendPlan(input: PlanFinderInput): PlanFinderResult | null {
   const engine = PLAN_FINDER_ENGINES.find((e) => e.key === input.engine)
   if (!engine) return null
-  if (!PLAN_FINDER_LENGTHS.includes(input.seconds)) return null
+  if (!planFinderLengthsFor(engine.key).includes(input.seconds)) return null
   if (!PLAN_FINDER_PER_WEEK.some((p) => p.value === input.perWeek)) return null
-  const creditsEach = creditCostForDuration(engine.quality, true, input.seconds)
+  // KINEO-MOTORES-LIMPOS-0212: no navegador process.env.KLING4_PAID_LIVE não existe; Kling 4.0 lê kling4PaidCredits (15→45, 30→80, 60→150).
+  const creditsEach = engine.quality === 'cinematic_hollywood' ? kling4PaidCredits(input.seconds) : creditCostForDuration(engine.quality, true, input.seconds)
   if (!(creditsEach > 0)) return null
   const filmsPerMonth = Math.ceil(input.perWeek * WEEKS_PER_MONTH)
   const creditsNeeded = filmsPerMonth * creditsEach

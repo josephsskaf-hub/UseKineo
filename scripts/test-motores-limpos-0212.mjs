@@ -1,6 +1,6 @@
 // KINEO-MOTORES-LIMPOS-0212 — guardião offline da limpeza de "Seedance 1.5" e "Kling 3" como motor atual no texto público.
-// Executa os módulos reais (sem rede/banco) e testa mutantes que reinjetam os nomes antigos.
-// Rodar: npx tsx scripts/test-motores-limpos-0212.mjs
+// Executa os módulos reais (sem rede/banco) e testa mutantes que reinjetam os nomes antigos ou quebram maker/durações/preços.
+// Rodar: node scripts/test-motores-limpos-0212.mjs
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -31,12 +31,15 @@ function loadAll(rep = {}) {
     },
   })
   const buy = base('lib/growth/buyCreatorOffer.ts')
+  const plain = ({ children }) => React.createElement('div', null, children)
   return offlineModules({
     replacements: rep,
     mocks: {
       'lib/kineoFacts.ts': kineoFacts,
       'components/OrganicCtaLink.tsx': base('components/OrganicCtaLink.tsx'),
       'components/BuyCreatorCta.tsx': { __esModule: true, default: ({ page }) => React.createElement('a', { href: buy.buyCreatorHref(page) }, buy.buyCreatorCopy('en').button) },
+      'components/Footer.tsx': { __esModule: true, default: plain },
+      'components/seo/PaginaClara.tsx': { PaginaClaraTopo: plain, PaginaClaraCards: plain, PaginaClaraVitrine: plain },
     },
   })
 }
@@ -48,6 +51,7 @@ const CLEAN_SOURCE_FILES = [
   'components/CitationAnswerPage.tsx',
   'components/CitationComparisonDecision.tsx',
   'components/Kling4PaidEnginePage.tsx',
+  'app/seedance-kling-veo-in-one-place/page.tsx',
   'app/ai-video-generator/page.tsx',
   'app/ai-video-generator/kling-4/page.tsx',
   'app/ai-video-generator/chatgpt-script-to-finished-short/page.tsx',
@@ -69,7 +73,7 @@ function runCheck(rep = {}) {
   const load = loadAll(rep)
   const srcOf = (rel) => (rep[rel] ?? read(rel))
 
-  // 1. Módulos executados com flags atuais (H3_TURBO_PUBLIC=true, KLING4_PAID_LIVE=true)
+  // 1. Módulos executados com flags atuais (H3_TURBO_PUBLIC=true)
   const launch = load('lib/engineLaunch.ts')
   assert.equal(launch.H3_TURBO_PUBLIC, true, 'H3_TURBO_PUBLIC esperado ligado')
 
@@ -100,27 +104,60 @@ function runCheck(rep = {}) {
   if (!cmp.TOOLS.kineo.exportLimits.includes('MiniMax H3 Turbo')) fail('COMPARISONS_KINEO', 'exportLimits sem MiniMax H3 Turbo')
   checkPayload('COMPARISONS_ALL', cmp.PAIRS)
 
+  // Item 1 (BLOQUEIA): citableHubPages.hubEngines() precisa casar MiniMax H3 Turbo com maker MiniMax (nunca ByteDance)
   const hub = load('lib/seo/citableHubPages.ts')
   const hubEngs = hub.hubEngines()
   checkPayload('HUB_ENGINES', hubEngs.map((e) => e.name))
-  if (!hubEngs.some((e) => e.name === 'MiniMax H3 Turbo')) fail('HUB_ENGINES', 'hubEngines sem MiniMax H3 Turbo')
+  const stdRow = hubEngs.find((e) => e.slug === 'seedance')
+  if (!stdRow || stdRow.name !== 'MiniMax H3 Turbo') fail('HUB_ENGINES', 'hubEngines sem MiniMax H3 Turbo na linha seedance')
+  if (!stdRow || stdRow.maker !== 'MiniMax') fail('HUB_MAKER', `linha seedance (MiniMax H3 Turbo) com maker=${stdRow?.maker} (esperado MiniMax)`)
 
+  // Item 6a: valorNoCheckout no navegador (sem process.env.KLING4_PAID_LIVE): Kling 4.0 usa kling4PaidCredits (45/80/150) e recusa 35/90 s
   const valor = load('lib/valorNoCheckout.ts')
   checkPayload('VALOR_CHECKOUT', valor.PLAN_FINDER_ENGINES)
   if (!valor.PLAN_FINDER_ENGINES.some((e) => e.label === 'MiniMax H3 Turbo')) fail('VALOR_CHECKOUT', 'PLAN_FINDER_ENGINES sem MiniMax H3 Turbo')
+  const k4_15 = valor.recommendPlan({ perWeek: 1, seconds: 15, engine: 'cinematic' })
+  const k4_30 = valor.recommendPlan({ perWeek: 1, seconds: 30, engine: 'cinematic' })
+  const k4_60 = valor.recommendPlan({ perWeek: 1, seconds: 60, engine: 'cinematic' })
+  if (!k4_15 || k4_15.creditsEach !== 45) fail('VALOR_K4_COST', `Kling 4.0 15 s = ${k4_15?.creditsEach} cr (esperado 45)`)
+  if (!k4_30 || k4_30.creditsEach !== 80) fail('VALOR_K4_COST', `Kling 4.0 30 s = ${k4_30?.creditsEach} cr (esperado 80)`)
+  if (!k4_60 || k4_60.creditsEach !== 150) fail('VALOR_K4_COST', `Kling 4.0 60 s = ${k4_60?.creditsEach} cr (esperado 150)`)
+  if (valor.recommendPlan({ perWeek: 1, seconds: 35, engine: 'cinematic' }) !== null) fail('VALOR_K4_LEN', 'Kling 4.0 aceitou 35 s')
+  if (valor.recommendPlan({ perWeek: 1, seconds: 90, engine: 'cinematic' }) !== null) fail('VALOR_K4_LEN', 'Kling 4.0 aceitou 90 s')
 
-  // 2. Render HTML real de páginas /vs chave e kineo-vs-higgsfield
+  // Item 4: lib/seo/intentPages.ts e app/ai-video-generator/for/[slug]/page.tsx (~135 páginas) sem Seedance 1.5/Kling 3 na oferta; VideoObject histórico preservado
+  const intents = load('lib/seo/intentPages.ts')
+  checkPayload('INTENT_PAGES', intents.INTENT_PAGES)
+  const forPage = load('app/ai-video-generator/for/[slug]/page.tsx')
+  for (const slug of ['instagram-reels', 'invideo-alternative', 'youtube-shorts']) {
+    const meta = forPage.generateMetadata({ params: { slug } })
+    if (/Seedance 1\.5|\bKling 3\b/i.test(String(meta.description ?? ''))) fail('FOR_META', `/for/${slug} meta ainda cita Seedance 1.5/Kling 3`)
+    const html = renderToStaticMarkup(React.createElement(forPage.default, { params: { slug } }))
+    const withoutVideoObj = html.replace(/<script type="application\/ld\+json">\[[\s\S]*?\]<\/script>/g, '')
+    if (/Seedance 1\.5|\bKling 3\b/i.test(withoutVideoObj)) fail('FOR_HTML', `/for/${slug} ainda renderiza Seedance 1.5/Kling 3 fora do VideoObject histórico`)
+    if (!html.includes('A short film made with Kineo on Seedance 1.5:')) fail('FOR_VIDEO_OBJ', `/for/${slug} perdeu selo histórico do VideoObject`)
+  }
+
+  // 2. Render HTML real de páginas /vs chave, kineo-vs-higgsfield e seedance-kling-veo-in-one-place (Item 3)
   for (const pageFile of [
     'app/vs/revid-alternative/page.tsx',
     'app/vs/pika-alternative/page.tsx',
     'app/vs/pictory-alternatives-cinematic-shorts/page.tsx',
     'app/vs/invideo-alternatives-faceless-shorts/page.tsx',
     'app/kineo-vs-higgsfield/page.tsx',
+    'app/seedance-kling-veo-in-one-place/page.tsx',
   ]) {
     const mod = load(pageFile)
+    if (mod.metadata?.description && /Seedance 1\.5|\bKling 3\b/i.test(String(mod.metadata.description))) {
+      fail('META', `${pageFile} metadata.description ainda cita Seedance 1.5 ou Kling 3`)
+    }
     const html = renderToStaticMarkup(React.createElement(mod.default))
-    if (/Seedance 1\.5/i.test(html)) fail('HTML', `${pageFile} ainda renderiza "Seedance 1.5"`)
-    if (/\bKling 3\b/i.test(html)) fail('HTML', `${pageFile} ainda renderiza "Kling 3"`)
+    // Na página /seedance-kling-veo-in-one-place, o card de terceiros Kenerate AI cita literalmente os modelos da própria Kenerate ("Kling 3.0").
+    const ownHtml = pageFile === 'app/seedance-kling-veo-in-one-place/page.tsx'
+      ? html.replace(/<article[^>]*><h3[^>]*>Kenerate AI<\/h3>[\s\S]*?<\/article>/, '')
+      : html
+    if (/Seedance 1\.5/i.test(ownHtml)) fail('HTML', `${pageFile} ainda renderiza "Seedance 1.5"`)
+    if (/\bKling 3\b/i.test(ownHtml)) fail('HTML', `${pageFile} ainda renderiza "Kling 3"`)
   }
 
   // 3. Verificação de fonte limpa nos demais arquivos públicos limpos (sem comentar fora)
@@ -130,19 +167,38 @@ function runCheck(rep = {}) {
     if (/\bKling 3\b/.test(code)) fail('SRC', `${rel} ainda tem literal "Kling 3"`)
   }
 
-  // 4. Arena: metadata + FAQ sem Seedance 1.5 nem Kling 3 (preserva selo honesto de vídeo já gravado no card)
+  // 4. Item 5 & Item 9: Arena — metadata, FIGHTER_CARDS (selos históricos datados, sem "this is what your free trial renders" e sem vazamento nos demais cards) e FAQ
   const arenaCode = stripComments(srcOf('app/arena/page.tsx'))
-  const arenaHead = arenaCode.slice(0, arenaCode.indexOf('const FIGHTER_CARDS'))
+  const iCards = arenaCode.indexOf('const FIGHTER_CARDS')
+  const iFaq = arenaCode.indexOf('const FAQ_JSONLD')
+  const arenaHead = arenaCode.slice(0, iCards)
   if (/Seedance 1\.5|\bKling 3\b/.test(arenaHead)) fail('ARENA', 'metadata/lista da arena ainda cita Seedance 1.5 ou Kling 3')
-  const arenaFaq = arenaCode.slice(arenaCode.indexOf('const FAQ_JSONLD'))
+  const arenaCards = arenaCode.slice(iCards, iFaq)
+  if (/this is what your free trial renders/i.test(arenaCards)) fail('ARENA_CARDS', 'card Seedance 1.5 ainda afirma "this is what your free trial renders"')
+  if (!arenaCards.includes('This film was made on Seedance 1.5, the standard engine before ${STANDARD_FILM_NAME}')) fail('ARENA_CARDS', 'card Seedance 1.5 sem frase datada honesta')
+  // Nenhum card fora dos selos históricos (badge KLING 3 / SEEDANCE 1.5 e suas frases "This film was made on...") pode citar Seedance 1.5 ou Kling 3
+  const arenaCardsSemSelosHistoricos = arenaCards
+    .replace(/badge:\s*'KLING 3'/g, '')
+    .replace(/strength:\s*'This film was made on Kling 3,[^']*'/g, '')
+    .replace(/badge:\s*'SEEDANCE 1\.5'/g, '')
+    .replace(/strength:\s*`This film was made on Seedance 1\.5,[^`]*`/g, '')
+  if (/Seedance 1\.5|\bKling 3\b/i.test(arenaCardsSemSelosHistoricos)) fail('ARENA_CARDS', 'FIGHTER_CARDS cita Seedance 1.5 ou Kling 3 fora dos selos históricos')
+  const arenaFaq = arenaCode.slice(iFaq)
   if (/Seedance 1\.5|\bKling 3\b/.test(arenaFaq)) fail('ARENA', 'FAQ da arena ainda cita Seedance 1.5 ou Kling 3')
+
+  // 5. Item 6b: app/seedance-vs-veo-vs-kling/page.tsx sem Seedance 1.5 como motor atual em RETIRED_NOTICE, metadata, FAQs e "What the numbers say"
+  const vsBenchCode = stripComments(srcOf('app/seedance-vs-veo-vs-kling/page.tsx'))
+  if (/For new films:\s*Seedance 1\.5/.test(vsBenchCode)) fail('BENCH', 'RETIRED_NOTICE ainda indica Seedance 1.5 para novos filmes')
+  if (/Seedance 1\.5 is (?:the generative engine|where generative Shorts)/.test(vsBenchCode)) fail('BENCH', 'seedance-vs-veo-vs-kling ainda coloca Seedance 1.5 no presente')
+  if (/Seedance 1\.5 generates every scene with AI/.test(vsBenchCode)) fail('BENCH', 'FAQ ChatGPT ainda cita Seedance 1.5 no presente')
+  if (/`Seedance 1\.5, MiniMax H3 and Kling 4\.0/.test(vsBenchCode)) fail('BENCH', 'metadata description ainda lista Seedance 1.5 como atual')
 
   return fails
 }
 
 const real = runCheck()
 assert.deepEqual(real, [], `Falhas no mundo real:\n${real.join('\n')}`)
-console.log('ok   mundo real: 0 ocorrências de "Seedance 1.5" ou "Kling 3" como motor atual nas superfícies limpas')
+console.log('ok   mundo real: 0 ocorrências de "Seedance 1.5" ou "Kling 3" como motor atual, maker MiniMax e Kling 4.0 45/80/150 conferidos')
 
 const sub = (rel, from, to) => {
   const raw = read(rel)
@@ -165,10 +221,20 @@ const MUTANTS = [
   ['M12 citationAnswers trialFaq volta Seedance 1.5', () => sub('lib/growth/citationAnswers.ts', 'with ${CITATION_COST_ENGINE_NAME}.', 'with Seedance 1.5.')],
   ['M13 citableHubPages volta Seedance 1.5', () => sub('lib/seo/citableHubPages.ts', "slug === 'seedance' ? STANDARD_FILM_NAME : geo.name", 'geo.name')],
   ['M14 vsRivaisAnswers KINEO_ENGINE_LIST volta Kling 3', () => sub('lib/growth/vsRivaisAnswers.ts', 'export const KINEO_ENGINE_LIST = VIDEO_ENGINE_LIST_COPY', "export const KINEO_ENGINE_LIST = VIDEO_ENGINE_LIST_COPY.replace('Kling 4.0', 'Kling 3')")],
+  ['M15 citableHubPages maker volta ByteDance (Item 1)', () => sub('lib/seo/citableHubPages.ts', "maker: slug === 'seedance' && H3_TURBO_PUBLIC ? 'MiniMax' : (MAKER[geo.key] ?? '')", "maker: MAKER[geo.key] ?? ''")],
+  ['M16 seedance-kling-veo-in-one-place CTA volta Seedance 1.5 (Item 3)', () => sub('app/seedance-kling-veo-in-one-place/page.tsx', 'Start with {STANDARD_FILM_NAME} →', 'Start with Seedance 1.5 →')],
+  ['M17 intentPages FAQ volta Seedance 1.5 (Item 4)', () => sub('lib/seo/intentPages.ts', 'Start with the free 15-second trial film on ${FREE_FILM_ENGINE_NAME}', 'Seedance 1.5: a new account trial')],
+  ['M18 for/[slug] oferta volta Seedance 1.5 (Item 4)', () => sub('app/ai-video-generator/for/[slug]/page.tsx', 'const offerName = story ? STORY_VIDEO_ENGINE : OFFER_ENGINE_NAME[p.engine]', 'const offerName = story ? STORY_VIDEO_ENGINE : ENGINE_NAME[p.engine]')],
+  ['M19 arena FIGHTER_CARDS volta "this is what your free trial renders" (Item 5)', () => sub('app/arena/page.tsx', '`This film was made on Seedance 1.5, the standard engine before ${STANDARD_FILM_NAME}. New standard films run on ${STANDARD_FILM_NAME}, and the free 15-second trial runs on ${FREE_FILM_ENGINE_NAME}.`', "'The workhorse — this is what your free trial renders.'")],
+  ['M20 arena FIGHTER_CARDS card Kling 2.5 vaza Kling 3 (Item 9 / R2)', () => sub('app/arena/page.tsx', 'without paying the Veo or ${PREMIUM_FILM_ENGINE_OFFER_NAME} tier.', 'without paying the Veo or Kling 3 tier.')],
+  ['M21 valorNoCheckout Kling 4.0 volta 38 cr em 15 s (Item 6a)', () => sub('lib/valorNoCheckout.ts', "const creditsEach = engine.quality === 'cinematic_hollywood' ? kling4PaidCredits(input.seconds) : creditCostForDuration(engine.quality, true, input.seconds)", 'const creditsEach = creditCostForDuration(engine.quality, true, input.seconds)')],
+  ['M22 valorNoCheckout Kling 4.0 volta aceitar 35/90 s (Item 6a)', () => sub('lib/valorNoCheckout.ts', "return engine === 'cinematic' ? KLING4_PLAN_FINDER_LENGTHS : PLAN_FINDER_LENGTHS", 'return PLAN_FINDER_LENGTHS')],
+  ['M23 seedance-vs-veo-vs-kling volta Seedance 1.5 no presente (Item 6b)', () => sub('app/seedance-vs-veo-vs-kling/page.tsx', '${STANDARD_FILM_NAME} generates every scene with AI', 'Seedance 1.5 generates every scene with AI')],
 ]
 
 for (const [name, make] of MUTANTS) {
-  const fails = runCheck(make())
+  let fails
+  try { fails = runCheck(make()) } catch (e) { fails = ['exceção: ' + String(e && e.message)] }
   assert.ok(fails.length > 0, `mutante ${name} NÃO ficou vermelho!`)
   console.log(`ok   mutante ${name} -> vermelho (${fails[0]})`)
 }

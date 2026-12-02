@@ -27,6 +27,7 @@ import { TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOf
 import { getPublicEngineExample } from '@/lib/publicExamples'
 import { KINEO1_PUBLIC, PREMIUM_FILM_ENGINE_OFFER_NAME, engineOffered } from '@/lib/engineLaunch' // KINEO-OMNI-FORA-2026-10-12 · KINEO-MOTORES-LIMPOS-0212
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-MOTORES-LIMPOS-0212
 
 export const dynamic = 'force-static'
 
@@ -121,7 +122,7 @@ const FIGHTER_CARDS: Fighter[] = soNaOferta([
     engineParam: 'seedance',
     quality: 'cinematic_ai',
     exampleId: '75728dfb-3b29-47fa-aea8-b806d549a2b9',
-    strength: 'The workhorse. Fast, dependable, and the cheapest full AI film in the lineup — this is what your free trial renders.',
+    strength: `This film was made on Seedance 1.5, the standard engine before ${STANDARD_FILM_NAME}. New standard films run on ${STANDARD_FILM_NAME}, and the free 15-second trial runs on ${FREE_FILM_ENGINE_NAME}.`, // KINEO-MOTORES-LIMPOS-0212: selo histórico preservado como no card do Kling 3
     watchOut: 'Simpler motion than the premium engines.',
     bestFor: 'Volume: posting every day without burning the budget.',
   },

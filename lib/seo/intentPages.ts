@@ -1,6 +1,8 @@
 import { CITATION_TOOLS } from './citationTools2411'
 import { citationReleaseForSlug, isCitationDraftSlug } from '../growth/citationPagesRelease'
 import { FREE_FILM_ENGINE_NAME } from '../freeFilmEngine' // KINEO-LLMS-K4-2910
+import { STANDARD_FILM_NAME } from './citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { PREMIUM_FILM_ENGINE_OFFER_NAME } from '../engineLaunch' // KINEO-MOTORES-LIMPOS-0212
 // PROJETO 1 — GOOGLE (docs/PROJETO-1-GOOGLE-2026-09-17.md) — o catálogo das páginas de intenção.
 //
 // Fundador (17/09/2026 00:40 BRT): "os concorrentes pagam o Google?" — pouco; Fliki tem ~1 milhão de
@@ -183,7 +185,7 @@ const KINEO_TRUTHS = {
   finished: 'Kineo delivers a finished MP4: script, AI voice, matched scenes, captions and music, from one idea or a pasted script.',
   // KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 deixou de caber no trial de conta nova (fora do catálogo público); o filme
   // grátis é o Seedance 1.5 de 15 s. O motor padrão das páginas (engine) é decisão da E2b — aqui só o texto.
-  engines: `You choose the engine per film: Seedance 1.5, MiniMax H3 or Kling 4.0. A new account's trial pays for one free 15-second film made with ${FREE_FILM_ENGINE_NAME}.`, // KINEO-LLMS-K4-2910
+  engines: `You choose the engine per film: ${STANDARD_FILM_NAME}, MiniMax H3 or ${PREMIUM_FILM_ENGINE_OFFER_NAME}. A new account's trial pays for one free 15-second film made with ${FREE_FILM_ENGINE_NAME}.`, // KINEO-LLMS-K4-2910 · KINEO-MOTORES-LIMPOS-0212
   noCard: 'The free trial needs no card; the trial size and every price on this page are read live from the same source as the pricing page.',
   series: 'Every finished film comes with a written next episode, so a channel becomes a series instead of one-off videos.',
 }
@@ -235,7 +237,7 @@ function nichePage(n: NicheSeed): IntentPage {
     intro: n.answer ?? `Built for ${n.who}. You type one idea; Kineo writes the hook and the script, records the voice, matches a scene to every line, burns in captions and hands you a vertical MP4, usually in about three minutes.`,
     examplePrompt: n.prompt,
     engine,
-    engineWhy: n.why ?? 'Seedance 1.5 generates a scene for every line of the script.',
+    engineWhy: n.why ?? `${STANDARD_FILM_NAME} generates a scene for every line of the script.`, // KINEO-MOTORES-LIMPOS-0212
     faq: [
       { q: `Do I need to record anything for ${n.name} videos?`, a: 'No. The narration is an AI voice, the scenes are matched or generated from your text, and the captions are timed automatically. You only write the idea or paste a script.' },
       { q: `Can I use my own script for ${n.name}?`, a: 'Yes. Choose "Use my script as is" and Kineo narrates it word for word, then matches scenes to each sentence.' },
@@ -254,7 +256,7 @@ function formatPage(f: FormatSeed): IntentPage {
     intro: `What you get: ${f.what}. What you write: one idea or a full script. Kineo does the script, the voice, the scenes, the captions and the music.`,
     examplePrompt: f.prompt,
     engine,
-    engineWhy: f.why ?? 'Seedance 1.5 generates a scene for every line of the script.',
+    engineWhy: f.why ?? `${STANDARD_FILM_NAME} generates a scene for every line of the script.`, // KINEO-MOTORES-LIMPOS-0212
     faq: [
       { q: `How long does a ${f.name.replace(/s$/, '')} take?`, a: 'Every scene is rendered from your text, so it takes a few minutes; the screen shows the estimate before you start.' },
       { q: 'Can I pick the length and the format?', a: 'Yes: 15, 30, 35, 60 or 90 seconds depending on the engine, and 9:16, 16:9, 1:1 or 4:5.' },
@@ -295,7 +297,7 @@ function altPage(a: AltSeed): IntentPage {
     faq: [
       { q: `Can I try Kineo before leaving ${a.name}?`, a: 'Yes. The free trial needs no card, and the first film shows you the full result: script, voice, scenes and captions.' },
       { q: 'Can I bring a script I already wrote?', a: 'Yes. "Use my script as is" narrates it word for word and matches scenes to every sentence.' },
-      { q: 'Which engine should I start with?', a: 'Seedance 1.5: a new account\'s trial pays for one free 15-second film on it, and it generates every scene (a story, a place that cannot be filmed, the past). Kling 3 or Veo 3.1 when you need the most cinematic look.' },
+      { q: 'Which engine should I start with?', a: `Start with the free 15-second trial film on ${FREE_FILM_ENGINE_NAME}, or use ${STANDARD_FILM_NAME} for lower-credit everyday scenes. Choose ${PREMIUM_FILM_ENGINE_OFFER_NAME} when you want the most cinematic look.` }, // KINEO-MOTORES-LIMPOS-0212
     ],
     competitor: { name: a.name, differences: a.differences },
   }

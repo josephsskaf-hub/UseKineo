@@ -37,7 +37,7 @@ const analyticsMock = { trackEvent: async () => {} }
 function problems(replacements = {}) {
   const p = []
   const src = (rel) => replacements[rel] ?? SRC[rel]
-  let lib, ec, cp, cv, ui
+  let lib, ec, cp, cv, ui, k4p
   try {
     const load = offlineModules({ replacements, mocks: { 'lib/analytics.ts': analyticsMock } })
     lib = load(LIB)
@@ -45,6 +45,7 @@ function problems(replacements = {}) {
     cp = load('lib/checkoutPricing.ts')
     cv = load('lib/growth/checkoutValueContext.ts')
     ui = load(UI)
+    k4p = load('lib/kling4PaidPricing.ts')
   } catch (e) {
     return ['módulos carregam: ' + String(e && e.message)]
   }
@@ -72,12 +73,12 @@ function problems(replacements = {}) {
   if (!line35 || !line35.startsWith(want35) || !line35.includes(' on Creator') || !line35.includes(' on Studio')) p.push(`linha "films like this": ${line35}`)
   if (lib.filmsLikeThisMath(sd35) !== `35-second film · ${ec.creditCostForDuration('cinematic_ai', true, 35)} credits each`) /* KINEO-PAREDE-BOTAO-SEM-MOTOR-1211 — sem nome de motor */ p.push(`conta à vista: ${lib.filmsLikeThisMath(sd35)}`)
 
-  // 2. plan finder — todas as combinações
+  // 2. plan finder — todas as combinações válidas por motor (reancorado KINEO-MOTORES-LIMPOS-0212: Kling 4.0 = 15/30/60 s com kling4PaidCredits mesmo no navegador sem env)
   let combos = 0
-  for (const pw of lib.PLAN_FINDER_PER_WEEK.map((o) => o.value)) for (const s of lib.PLAN_FINDER_LENGTHS) for (const e of lib.PLAN_FINDER_ENGINES) {
+  for (const pw of lib.PLAN_FINDER_PER_WEEK.map((o) => o.value)) for (const e of lib.PLAN_FINDER_ENGINES) for (const s of lib.planFinderLengthsFor(e.key)) {
     combos++
     const r = lib.recommendPlan({ perWeek: pw, seconds: s, engine: e.key })
-    const each = ec.creditCostForDuration(e.quality, true, s)
+    const each = e.quality === 'cinematic_hollywood' ? k4p.kling4PaidCredits(s) : ec.creditCostForDuration(e.quality, true, s)
     const films = Math.ceil(pw * 52 / 12)
     const need = films * each
     const cheapest = TIERS.find((t) => cp.TIER_CREDITS[t] >= need)
@@ -90,8 +91,9 @@ function problems(replacements = {}) {
     const math = lib.planFinderMathLine(r)
     if (!math.includes(`${films} `) || !math.includes(`× ${each} credits = ${need} credits`) || !math.includes(`includes ${cp.TIER_CREDITS[tier]}`)) p.push(`finder ${pw}/${s}/${e.key}: conta à vista "${math}"`)
   }
-  if (combos !== 24) p.push(`finder: ${combos} combinações (esperado 2 × 4 × 3 = 24)`)
-  if (lib.recommendPlan({ perWeek: 2, seconds: 35, engine: 'seedance' }) !== null || lib.recommendPlan({ perWeek: 1, seconds: 30, engine: 'seedance' }) !== null || lib.recommendPlan({ perWeek: 1, seconds: 35, engine: 'veo' }) !== null) p.push('finder aceita resposta fora das opções')
+  if (combos !== 21) p.push(`finder: ${combos} combinações (esperado (4 + 3) × 3 = 21)`)
+  if (lib.recommendPlan({ perWeek: 2, seconds: 35, engine: 'seedance' }) !== null || lib.recommendPlan({ perWeek: 1, seconds: 30, engine: 'seedance' }) !== null || lib.recommendPlan({ perWeek: 1, seconds: 35, engine: 'veo' }) !== null || lib.recommendPlan({ perWeek: 1, seconds: 35, engine: 'cinematic' }) !== null || lib.recommendPlan({ perWeek: 1, seconds: 90, engine: 'cinematic' }) !== null) p.push('finder aceita resposta fora das opções')
+  if (lib.recommendPlan({ perWeek: 1, seconds: 15, engine: 'cinematic' })?.creditsEach !== 45) p.push('finder: Kling 4.0 15 s precisa custar 45 créditos (kling4PaidCredits)')
   const engines = lib.PLAN_FINDER_ENGINES.map((e) => e.quality).join(',')
   if (engines !== 'cinematic_ai,cinematic_hollywood') p.push(`finder: motores ${engines}`)
 
@@ -186,7 +188,9 @@ const muta = (rel, from, to) => {
 }
 const MUTANTES = [
   ['contagem arredonda para cima', muta(LIB, 'films: Math.floor(TIER_CREDITS[tier] / creditsEach) }))', 'films: Math.ceil(TIER_CREDITS[tier] / creditsEach) }))')],
-  ['custo de conta free (0)', muta(LIB, 'const creditsEach = creditCostForDuration(q as Quality, true, secs)', 'const creditsEach = creditCostForDuration(q as Quality, false, secs) || 1')],
+  ['custo de conta free (0)', muta(LIB, 'const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs)', 'const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : (creditCostForDuration(q as Quality, false, secs) || 1)')],
+  ['Kling 4.0 calcula 38 cr em 15 s sem env', muta(LIB, "const creditsEach = engine.quality === 'cinematic_hollywood' ? kling4PaidCredits(input.seconds) : creditCostForDuration(engine.quality, true, input.seconds)", 'const creditsEach = creditCostForDuration(engine.quality, true, input.seconds)')],
+  ['Kling 4.0 aceita 35/90 s', muta(LIB, "return engine === 'cinematic' ? KLING4_PLAN_FINDER_LENGTHS : PLAN_FINDER_LENGTHS", 'return PLAN_FINDER_LENGTHS')],
   ['anúncio vira filme', muta(LIB, "if (!FILM_QUALITIES.has(q)) return null", "if (!q) return null")],
   ['finder pega o plano maior', muta(LIB, 'const fit = VALOR_TIERS.find((t) => TIER_CREDITS[t] >= creditsNeeded)', 'const fit = [...VALOR_TIERS].reverse().find((t) => TIER_CREDITS[t] >= creditsNeeded)')],
   ['finder conta 4 semanas', muta(LIB, 'export const WEEKS_PER_MONTH = 52 / 12', 'export const WEEKS_PER_MONTH = 4')],
@@ -207,7 +211,8 @@ const MUTANTES = [
   ['ui sem evento de abertura', muta(UI, 'trackEvent(PLAN_FINDER_OPENED_EVENT', 'void (PLAN_FINDER_OPENED_EVENT')],
 ]
 for (const [nome, repl] of MUTANTES) {
-  const r = problems(repl)
+  let r
+  try { r = problems(repl) } catch (e) { r = ['exceção: ' + String(e && e.message)] }
   console.log(`${r.length ? 'PASS' : 'FAIL'} mutante "${nome}" ${r.length ? 'pego' : 'NÃO pego'}${r.length ? ' — ' + r[0] : ''}`)
   if (!r.length) failed++
 }

@@ -4,6 +4,7 @@
 // estes trechos devolver EXATAMENTE a origin/main — edição desconhecida, parcial ou a mais continua reprovando. Nunca usar em lib/app.
 import { readFileSync } from 'node:fs'
 import { semElencoFim0511 } from './desfaz-elenco-fim-0511.mjs' // KINEO-ELENCO-ATE-O-FIM-0511 — a camada mais nova sai primeiro
+import { semMotoresLimpos0212 } from './desfaz-motores-limpos-0212.mjs' // KINEO-MOTORES-LIMPOS-0212 — camada mais nova (02/12) sai primeiro
 import { createHash } from 'node:crypto'
 
 export const MOTORES_SAEM_0511 = JSON.parse(readFileSync(new URL('./desfaz-motores-saem-0511-fontes.json', import.meta.url), 'utf8'))
@@ -13,6 +14,7 @@ const rel = (f) => String(f ?? '').replace(/\\/g, '/')
 
 /** O texto de hoje sem esta entrega (exato) — ou o mesmo texto, se ele não é o "depois" desta entrega. */
 export function semMotoresSaem0511(source, file) {
+  source = semMotoresLimpos0212(source, file) // KINEO-MOTORES-LIMPOS-0212
   source = semElencoFim0511(source, file) // KINEO-ELENCO-ATE-O-FIM-0511
   const entry = MOTORES_SAEM_0511.scope[rel(file)]
   if (typeof source !== 'string' || !entry) return source
