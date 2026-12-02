@@ -25,6 +25,7 @@
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { ESPECIES_DA_FOLHA, PESSOAS_DA_FOLHA, MARCA_SEM_GENTE_1411 } from '@/lib/cinematic/folhaDePersonagem'
 import { descricaoDoSerPersonificado } from '@/lib/cinematic/seresFieis' // KINEO-JUIZ-REFAZ-2810 — a forma da casa para personagem-comida/objeto
+import { especieDoBichoNaIdeia, bichoNovo0212, temEspecieNaFrase0212 } from '@/lib/cinematic/especieDoBicho0212' // KINEO-ESPECIE-DO-BICHO-0212 — a espécie que a ideia diz do nome (peixe, tubarão, raça, PT/ES), quando as listas da casa não a têm
 
 export const MARCA_ELENCO_CANONICO_0112 = 'KINEO-ELENCO-CANONICO-0112'
 export const ELENCO_CANONICO_0112_VERSAO = 'elenco_canonico_0112_v1'
@@ -64,7 +65,7 @@ const TIPO_RE = new RegExp(`${SEM_LETRA_ANTES}(${COISAS}|${ANIMAIS_LISTA}|${CRIA
 /** Gente: os papéis da folha + família, trabalho e indefinidos ("someone"). Usado para achar OUTRA pessoa na narração e gente no pedido. */
 const PESSOA_RE = new RegExp(`${SEM_LETRA_ANTES}(?:${PESSOAS_DA_FOLHA}|person|people|lady|gentleman|guy|millionaire|billionaire|worker|employee|colleague|boss|ceo|buyer|seller|customer|owner|founder|entrepreneur|investor|trader|businessman|businesswoman|narrator|wife|husband|dad|mom|mum|grandpa|grandma|uncle|aunt|cousin|partner|boyfriend|girlfriend|suspect|victim|mentor|coach|lawyer|attorney|agent|manager|landlord|landlady|rival|assistant|mentee|therapist|someone|somebody|everyone|anyone|crowd|family|families|troops|passengers?|commuters?|tourists?|pedestrians?|residents?|inhabitants?|citizens?|audience|staff|soldiers?|shopkeeper|clerk|waiter|waitress|nurse)s?${SEM_LETRA_DEPOIS}`, 'iu')
 const tipoEmIngles = (w: string): string => { const b = w.toLowerCase().replace(/(?:es|s)$/u, ''); return TRADUCAO[w.toLowerCase()] ?? TRADUCAO[b] ?? (new RegExp(`^(?:${COISAS}|${ANIMAIS_LISTA}|${CRIATURAS_LISTA})$`, 'iu').test(w) ? w.toLowerCase() : b) }
-const tipoDoSer = (k: string): Ficha['tipo'] => (new RegExp(`^(?:${ANIMAIS_LISTA})$`, 'iu').test(k) ? 'animal' : 'criatura')
+const tipoDoSer = (k: string): Ficha['tipo'] => (new RegExp(`^(?:${ANIMAIS_LISTA})$`, 'iu').test(k) || bichoNovo0212(k) /* KINEO-ESPECIE-DO-BICHO-0212 — só as espécies novas (disjuntas das listas da casa): as de antes, byte a byte */ ? 'animal' : 'criatura')
 const ehCoisa = (k: string) => new RegExp(`^(?:${COISAS})$`, 'iu').test(k)
 
 /** Traço físico que vale no descritor (cor, tamanho, material, acabamento). "angry", "suspicious" e "funny" não são aparência. */
@@ -155,6 +156,16 @@ export function especieDoPersonagem(f: Ficha, textoDoPedido: string, style?: Est
   // c) o pedido
   const d = doPedidoDe(null)
   if (d && (!ehCoisa(d.especie) || personificadoDoTipo(texto, d.especie))) return { ...d, fonte: 'pedido' }
+  // d) KINEO-ESPECIE-DO-BICHO-0212 — a ideia do cliente diz o que o personagem de NOME PRÓPRIO é, numa espécie fora das listas da casa ou numa forma que
+  // o (c) não lê ("Flippy, a little adventurous fish" do T3 d87c98fd; "Max, a golden retriever"; "a shark named Bruce"; "Luna the owl watches"; "Flippy,
+  // um peixinho"; "un pez llamado Flippy"). Só quando a…c não acharam nada; na dúvida, null (a ficha de hoje, byte a byte).
+  if (nomeProprio(f)) {
+    const x = especieDoBichoNaIdeia(semArtigo(f.nome), texto)
+    if (x && !ehCoisa(x.especie)) {
+      const tracos = x.adjetivos.flatMap((w) => (TRACO_RE.test(w) ? [/^3d$/i.test(w) ? '3D' : w.toLowerCase()] : []))
+      return { especie: x.especie, tracos: [...new Set(tracos)], roupa: roupaNoPedido(f, x.especie, texto), fonte: 'pedido' }
+    }
+  }
   return null
 }
 
@@ -197,7 +208,15 @@ const ANCORA_DE_GENTE_RE = /^(?:clean-shaven|facial hair:.*|.*\bhair\b.*|.*\bbea
  * espécie certa, ou sem espécie segura: a MESMA ficha (idempotente).
  */
 export function fichaComEspecie(f: Ficha, textoDoPedido: string, style?: Estilo | null): Ficha {
-  if (f.tipo !== 'humano' || (f.origem as string) === 'mitica') return f
+  if ((f.origem as string) === 'mitica') return f
+  // KINEO-ESPECIE-DO-BICHO-0212 — bicho/criatura de NOME PRÓPRIO cuja ficha não diz espécie nenhuma ("Flippy, a small animal …": o leitor do elenco leu
+  // o tipo sem a espécie, porque o roteiro só tem o nome) ganha a espécie NOVA que a ideia diz. Ficha do autor, ficha que já diz uma espécie, ou sem
+  // espécie lida pela camada nova: a MESMA ficha (as fichas não humanas de antes ficam byte a byte).
+  if (f.tipo !== 'humano') {
+    const cabeca0212 = String(f.canonica ?? '').split(';')[0].replace(new RegExp(`^\\s*${escapaRe(limpa(f.nome))}\\s*,?`, 'iu'), '')
+    if (f.origem === 'autor' || !nomeProprio(f) || TIPO_RE.test(cabeca0212) || temEspecieNaFrase0212(cabeca0212)) return f
+    if (!especieDoBichoNaIdeia(semArtigo(f.nome), limpa(textoDoPedido))) return f
+  }
   const e = especieDoPersonagem(f, textoDoPedido, style)
   if (!e) return f
   const descritor = descritorDaFicha(f, textoDoPedido, style)
