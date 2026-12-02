@@ -1,4 +1,5 @@
 import CitationFilmProof from '@/components/seo/CitationFilmProof'
+import { ORGANIC_FILM_BOX_PAGES } from '@/lib/growth/organicFilmBox0212'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 import CitationIdeaForm from '@/components/seo/CitationIdeaForm'
@@ -224,7 +225,7 @@ export default function HowMuchDoYouTubeShortsPayPage() {
   }
 
   return (
-    <CitationFilmExperiment><main
+    <CitationFilmExperiment pageEnabled={ORGANIC_FILM_BOX_PAGES['/how-much-do-youtube-shorts-pay'].enabled}><main
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
@@ -278,7 +279,7 @@ export default function HowMuchDoYouTubeShortsPayPage() {
           audience lives. Here is exactly how the payout math works, and what moves it.
         </p>
 
-        <CitationFilmSlot active><CitationFilmProof><TextToVideoIntentForm formId={PAYOUT_STARTER_ID} campaign={STARTER_SOURCE} placement={"article_intro_2411"} preserveHandoffForSignedIn topicOptions={{source: STARTER_SOURCE,
+        <CitationFilmSlot active><CitationFilmProof><TextToVideoIntentForm formId={PAYOUT_STARTER_ID} campaign={STARTER_SOURCE} placement={"article_intro_2411"} exposurePage="/how-much-do-youtube-shorts-pay" preserveHandoffForSignedIn topicOptions={{source: STARTER_SOURCE,
 examples: [
               'The compound interest mistake that costs 20 years of savings',
               'How much a small YouTube channel really earns in year one',

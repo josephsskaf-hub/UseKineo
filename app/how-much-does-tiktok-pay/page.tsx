@@ -1,3 +1,4 @@
+import OrganicFilmBox from '@/components/seo/OrganicFilmBox'
 // SEO / citacoes: /how-much-does-tiktok-pay responde "how much does TikTok pay
 // per 1,000 views in 2026". Irma de /how-much-do-youtube-shorts-pay (mesmo
 // molde: server component, force-static, tema escuro, FAQPage + BreadcrumbList
@@ -401,6 +402,8 @@ export default function HowMuchDoesTikTokPayPage() {
           No figure on this page is a promise of earnings. Every number below carries
           its source and the date it was checked.
         </p>
+
+        <OrganicFilmBox page="/how-much-does-tiktok-pay" />
 
         <section
           aria-labelledby="verified-answer"

@@ -14,13 +14,13 @@ main:has([data-citation-film-controls-2411])>div[style*="max-width"][style*="pad
 
 const Context = createContext({ enabled: false, draftKey: 'public:0' })
 
-export default function CitationFilmExperiment({ children }: { children: ReactNode }) {
+export default function CitationFilmExperiment({ children, pageEnabled = true }: { children: ReactNode; pageEnabled?: boolean }) {
   const [user, setUser] = useState<VerifiedUser | null>(null)
   const [accessGranted, setAccessGranted] = useState(false)
   const verified = useRef<VerifiedUser | null>(null)
   const [draftVersion, setDraftVersion] = useState(0)
   useEffect(() => {
-    if (CITATION_FILM_RELEASE !== 'internal') return
+    if (!pageEnabled || CITATION_FILM_RELEASE !== 'internal') return
     let active = true
     let generation = 0
     let unsubscribe = () => {}
@@ -75,9 +75,9 @@ export default function CitationFilmExperiment({ children }: { children: ReactNo
       unsubscribe = () => subscription.unsubscribe()
     }).catch(() => { if (active) { verified.current = null; setUser(null); setAccessGranted(false); setDraftVersion(value => value + 1) } })
     return () => { active = false; generation++; unsubscribe() }
-  }, [])
+  }, [pageEnabled])
 
-  const enabled = CITATION_FILM_RELEASE === 'public' || (CITATION_FILM_RELEASE === 'internal' && accessGranted)
+  const enabled = pageEnabled && (CITATION_FILM_RELEASE === 'public' || (CITATION_FILM_RELEASE === 'internal' && accessGranted))
   return <Context.Provider value={{ enabled, draftKey: `${user?.id ?? 'public'}:${draftVersion}` }}>{enabled ? <style data-citation-film-layout-2411="" dangerouslySetInnerHTML={{ __html: FILM_LAYOUT }} /> : null}{children}</Context.Provider>
 }
 

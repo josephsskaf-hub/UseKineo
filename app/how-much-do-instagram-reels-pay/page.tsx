@@ -1,4 +1,5 @@
 import CitationFilmShortAnswer from '@/components/seo/CitationFilmShortAnswer'
+import { ORGANIC_FILM_BOX_PAGES } from '@/lib/growth/organicFilmBox0212'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 // SEO / citações: /how-much-do-instagram-reels-pay. Irmã de
@@ -316,7 +317,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
   }
 
   return (
-    <CitationFilmExperiment><main
+    <CitationFilmExperiment pageEnabled={ORGANIC_FILM_BOX_PAGES['/how-much-do-instagram-reels-pay'].enabled}><main
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
@@ -365,7 +366,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
           {SHORT_ANSWER}
         </p></CitationFilmSlot>
         <CitationFilmSlot active><CitationFilmShortAnswer>{SHORT_ANSWER.split('. ')[0] + '.'}</CitationFilmShortAnswer></CitationFilmSlot>
-        <CitationFilmSlot active><TextToVideoIntentForm formId={REELS_STARTER_ID} campaign={STARTER_SOURCE} placement={"article_intro_2411"} preserveHandoffForSignedIn topicOptions={{source: STARTER_SOURCE,
+        <CitationFilmSlot active><TextToVideoIntentForm formId={REELS_STARTER_ID} campaign={STARTER_SOURCE} placement={"article_intro_2411"} exposurePage="/how-much-do-instagram-reels-pay" preserveHandoffForSignedIn topicOptions={{source: STARTER_SOURCE,
 examples: [
               'Why the Statue of Liberty turned green',
               'How lighthouses worked before electricity',

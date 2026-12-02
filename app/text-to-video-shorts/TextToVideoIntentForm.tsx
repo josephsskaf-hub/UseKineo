@@ -1,7 +1,9 @@
 'use client'
 
 // KINEO-PAGINAS-IA-CLARAS-2110 — cores em var(--kpl-*, <cor de antes>): claras só dentro de <main className="kpl"> (as páginas de entrada do ChatGPT); nas outras páginas, a cor de antes.
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { trackClosedEvent } from '@/lib/analytics'
+import { ORGANIC_FILM_BOX_EXPOSURE, ORGANIC_FILM_BOX_VARIANT, type OrganicFilmBoxPage } from '@/lib/growth/organicFilmBox0212'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import {
   getTextToVideoInputMode,
@@ -34,15 +36,37 @@ const FORM_COPY = {
   },
 } as const
 
-export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO_CAMPAIGN, placement = 'hero_form', preserveHandoffForSignedIn = false, topicOptions, renderInput }: { formId: string; campaign?: string; placement?: string; preserveHandoffForSignedIn?: boolean; topicOptions?: ComponentProps<typeof TopicGeneratorForm>; renderInput?: (mode: { scriptMode: 'ai' | 'verbatim' }) => ReactNode }) {
+export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO_CAMPAIGN, placement = 'hero_form', preserveHandoffForSignedIn = false, topicOptions, renderInput, exposurePage }: { formId: string; campaign?: string; placement?: string; preserveHandoffForSignedIn?: boolean; topicOptions?: ComponentProps<typeof TopicGeneratorForm>; renderInput?: (mode: { scriptMode: 'ai' | 'verbatim' }) => ReactNode; exposurePage?: OrganicFilmBoxPage }) {
   const [inputMode, setInputMode] = useState<TextToVideoInputMode>('idea')
   const selected = getTextToVideoInputMode(inputMode)
   const isFinishedScript = selected.id === 'finished_script'
+  const startingOptions = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!exposurePage || !startingOptions.current || typeof IntersectionObserver === 'undefined') return
+    let visible = false
+    let sent = false
+    const record = () => {
+      if (sent || !visible || document.visibilityState !== 'visible') return
+      sent = true
+      void trackClosedEvent(ORGANIC_FILM_BOX_EXPOSURE, { variant: ORGANIC_FILM_BOX_VARIANT }, exposurePage)
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= 0.5
+      record()
+    }, { threshold: 0.5 })
+    observer.observe(startingOptions.current)
+    document.addEventListener('visibilitychange', record)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', record)
+    }
+  }, [exposurePage])
 
   return (
     <section
       aria-labelledby={`${formId}-mode-heading`}
       data-variant={TEXT_TO_VIDEO_INTENT_VARIANT}
+      data-organic-film-box={exposurePage}
       data-citation-film-controls-2411={topicOptions || renderInput ? '' : undefined}
       style={{ marginTop: topicOptions || renderInput ? 18 : 30 }}
     >
@@ -61,6 +85,7 @@ export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO
           What are you starting with?
         </p>
         <div
+          ref={startingOptions}
           role="group"
           aria-labelledby={`${formId}-mode-heading`}
           style={{ display: 'grid', gridTemplateColumns: topicOptions || renderInput ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: 9 }}

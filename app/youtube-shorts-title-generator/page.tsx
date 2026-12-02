@@ -1,3 +1,4 @@
+import OrganicFilmBox from '@/components/seo/OrganicFilmBox'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
@@ -130,6 +131,8 @@ export default function YouTubeShortsTitleGeneratorPage() {
           <h1>YouTube Shorts titles, description and hashtags — from one topic.</h1>
           <p>Pick an angle before you post. Get 10 concise title options, one editable description and up to 10 focused hashtags without uploading a video or opening an account.</p>
         </header>
+
+        <OrganicFilmBox page="/youtube-shorts-title-generator" />
 
         <PublishKitClient />
 
