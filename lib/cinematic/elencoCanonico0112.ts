@@ -443,14 +443,21 @@ export function planoComElencoCanonico(plano: string, args: { apelidos?: Readonl
 export const FRASE_SO_BICHOS_0112 = 'Natural animal anatomy, no human limbs, no human characters.'
 const ANIMAL_NO_PEDIDO_RE = new RegExp(`${SEM_LETRA_ANTES}(?:${ANIMAIS_LISTA})(?:s|es)?${SEM_LETRA_DEPOIS}`, 'iu')
 /** Gente escrita como SUBSTANTIVO (os papéis e os coletivos em PT/ES/FR), sem os pronomes de GENTE_NO_PEDIDO_RE. */
-const GENTE_SUBSTANTIVO_RE = new RegExp(`${PESSOA_RE.source}|(?<![\p{L}])(?:hombres?|mujer(?:es)?|niños?|niñas?|homens?|homem|mulher(?:es)?|meninos?|meninas?|crianças?|pessoas?|personas?|gente|família|familia|tropas|soldados|passageiros|pasajeros|turistas|personne|personnes|homme|hommes|femme|femmes|enfants?|foule|multidão|multitud|fazendeiros?|granjeros?|donos?|donas?|tutora?s?)(?![\p{L}])`, 'iu')
+// volta 3 [revisor independente 02/12]: o `\p{L}` dentro do template literal virava `p{L}` (o "inteligente" casava "gente", o "abandonado" casava "dono").
+// Agora `\\p{L}`: a fronteira de palavra vale de novo.
+const GENTE_SUBSTANTIVO_RE = new RegExp(`${PESSOA_RE.source}|(?<![\\p{L}])(?:hombres?|mujer(?:es)?|niños?|niñas?|homens?|homem|mulher(?:es)?|meninos?|meninas?|crianças?|pessoas?|personas?|gente|família|familia|tropas|soldados|passageiros|pasajeros|turistas|personne|personnes|homme|hommes|femme|femmes|enfants?|foule|multidão|multitud|fazendeiros?|granjeros?|donos?|donas?|tutora?s?)(?![\\p{L}])`, 'iu')
 const AMIGO_DE_BICHO_RE = /(?<![\p{L}])(?:best\s+)?(?:friends?|friendship|buddies|buddy|pals?|companions?|amig[oa]s?|amizade|compañer[oa]s?)(?![\p{L}])/giu
 // KINEO-FILTROS-2-3-0112 (b) volta 2 [revisor independente 02/12: VOLTA] — "a dog and his friends", "a puppy and the mailman", "a dog rescued by
 // firefighters", "my dog and me", "a dog and her best friend Sarah" davam bicho só; "Tiger Woods", "bear market" e "The Wolf of Wall Street" davam bicho.
 // Agora: qualquer humano no elenco do pedido (autor, determinística ou modelo) barra; gente escrita como substantivo (+ os papéis de bicho: dono, tutor,
 // carteiro, veterinário, bombeiro, "his human"), nome próprio de gente e "me/my/I/we" barram; "friends" só é amizade de bicho com 2 bichos ou mais;
 // expressões e nomes próprios com nome de bicho não contam como bicho.
-const GENTE_DO_BICHO_RE = /(?<![\p{L}])(?:humans?|mail(?:man|men)|post(?:man|men)|vets?|veterinarians?|fire(?:fighters?|man|men)|masters?|surfers?|lifeguards?|zookeepers?|trainers?|caretakers?|police(?:man|men)?|cops?|rangers?|keepers?|riders?|tutor(?:a|es|as)?|carteir[oa]s?|veterinári[oa]s?|bombeir[oa]s?|domador(?:a|es)?)(?![\p{L}])/iu
+const GENTE_DO_BICHO_RE = new RegExp(`(?<![\\p{L}])(?:humans?|mail(?:man|men)|post(?:man|men)|vets?|veterinarians?|fire(?:fighters?|man|men)|masters?|surfers?|lifeguards?|zookeepers?|trainers?|caretakers?|police(?:man|men)?|cops?|rangers?|keepers?|riders?|tutor(?:a|es|as)?|carteir[oa]s?|veterinári[oa]s?|bombeir[oa]s?|domador(?:a|es)?|` +
+  // volta 3 [revisor independente 02/12]: a bruxa, o samurai, o jóquei… sumiam do filme. A lista ajuda, mas a TRAVA é o leitor do elenco (abaixo).
+  `samurais?|ninjas?|jockeys?|hikers?|swimmers?|divers?|climbers?|runners?|skaters?|skiers?|gladiators?|warriors?|knights?|witch(?:es)?|wizards?|sorcer(?:er|ers|ess|esses)|` +
+  `couples?|santa|santa claus|elves|elf|campers?|cyclists?|bikers?|travell?ers?|explorers?|hunters?|fishermen|fisherman|farmers?|shepherds?|sailors?|pirates?|cowboys?|` +
+  `kings?|queens?|princes?|princess(?:es)?|monks?|priests?|nuns?|scientists?|astronauts?|teachers?|students?|kids?|children|child|boys?|girls?|men|man|women|woman|` +
+  `bruxas?|bruxos?|samurais?|cavaleiros?|caçador(?:a|es)?|pescador(?:a|es)?|marinheiros?|piratas?|reis?|rainhas?|príncipes?|princesas?|velhinh[oa]s?|casal|ciclistas?|brujas?|caballeros?|cazador(?:a|es)?|pescador(?:a|es)?)(?![\\p{L}])`, 'iu')
 const EU_NO_PEDIDO_RE = /(?<![\p{L}])(?:i|me|my|mine|myself|we|us|our|ours|eu|meu|minha|meus|minhas|comigo|nós|nosso|nossa|yo|mi|mis|conmigo|nosotros|nuestro|nuestra)(?![\p{L}])/iu
 /** Expressões e nomes próprios com nome de bicho que NÃO são bicho em cena. */
 const BICHO_DE_EXPRESSAO_RE = /(?<![\p{L}])(?:bear\s+markets?|bull\s+(?:markets?|runs?)|bear\s+runs?|tiger\s+woods|wolf\s+of\s+wall\s+street|lone\s+wolf|cash\s+cows?|dark\s+horses?|black\s+swans?|paper\s+tigers?|elephant\s+in\s+the\s+room|top\s+dogs?|underdogs?|hot\s+dogs?|copycats?|fat\s+cats?|night\s+owls?|early\s+birds?|guinea\s+pigs?|red\s+herrings?|white\s+elephants?)(?![\p{L}])/giu
@@ -471,10 +478,23 @@ function nomeDeGenteNoTexto(texto: string, nomesDeBicho: ReadonlyArray<string>):
   }
   return false
 }
+/** O que o leitor semântico do elenco devolve (ResultadoDoLeitor de lib/cinematic/elencoSemantico, só os campos lidos aqui). */
+export type LeituraDoElenco0112 = { elenco: { protagonist: { kind?: string | null } | null; supporting?: ReadonlyArray<{ kind?: string | null } | null> | null } | null }
+/** O leitor rodou e só leu bicho ou objeto (ninguém, também vale: o texto ainda precisa do bicho). Qualquer outra coisa = false. */
+export function leitorSoDeBichos0112(leitura: LeituraDoElenco0112 | null | undefined): boolean {
+  const e = leitura?.elenco
+  if (!e || typeof e !== 'object') return false
+  const lidos = [e.protagonist, ...(Array.isArray(e.supporting) ? e.supporting : [])].filter((p): p is { kind?: string | null } => !!p)
+  return lidos.every((p) => p.kind === 'animal' || p.kind === 'object')
+}
 /** O filme é de bicho e de ninguém mais: sem Estrela, nenhum humano no elenco do pedido (qualquer origem), com bicho de verdade (no elenco ou no texto,
- *  fora das expressões) e sem gente escrita: substantivo, papel de bicho, nome próprio de gente ou "me/my/I/we". */
-export function pedidoSoDeBichos(textoDoPedido: string, elenco: ReadonlyArray<Pick<Ficha, 'tipo' | 'origem'> & { nome?: string }>, opts: { estrela?: boolean } = {}): boolean {
+ *  fora das expressões) e sem gente escrita: substantivo, papel de bicho, nome próprio de gente ou "me/my/I/we".
+ *  volta 3 [revisor independente 02/12: "A cat and a witch fly at night" — o elencoDoRoteiro só vê o gato e a bruxa sumia]: a TRAVA é o leitor semântico
+ *  do elenco (pedirElencoSemantico). Só vale quando ele RODOU (elenco lido, não null) e não leu ninguém que não seja bicho ou objeto (humano ou criatura
+ *  = não). Sem leitor, com prazo estourado ou falha: false (o filme fica como estava). */
+export function pedidoSoDeBichos(textoDoPedido: string, elenco: ReadonlyArray<Pick<Ficha, 'tipo' | 'origem'> & { nome?: string }>, opts: { estrela?: boolean; leitura?: LeituraDoElenco0112 | null } = {}): boolean {
   if (opts.estrela) return false
+  if (!leitorSoDeBichos0112(opts.leitura)) return false
   if (elenco.some((f) => f.tipo === 'humano')) return false
   const semVoz = String(textoDoPedido ?? '').split(/(?<=[.!?\n])\s+|\n+/u).map(limpa).filter(Boolean).filter((s) => !FRASE_DE_VOZ_RE.test(s)).join(' ')
   const semExpressao = semVoz.replace(BICHO_DE_EXPRESSAO_RE, ' ')
@@ -499,8 +519,21 @@ export function semGenteInventada0112<T extends Pick<Ficha, 'tipo' | 'protagonis
 export function planoSoDeBichos(plano: string, max?: number): string {
   const antes = String(plano ?? '')
   if (antes.includes(FRASE_SO_BICHOS_0112)) return antes
-  const semOrigem = antes.replace(ORIGEM_DA_PESSOA_RE, '').trim()
+  const semOrigem = antes.replace(ORIGEM_DA_PESSOA_RE, '').replace(/[ \t]{2,}/g, ' ').trim() // volta 3: sem espaço duplo onde a origem saiu
   const out = `${FRASE_SO_BICHOS_0112} ${semOrigem}`
   const cabe = (t: string) => typeof max !== 'number' || !(max > 0) || Array.from(t).length <= max
   return cabe(out) ? out : cabe(semOrigem) ? semOrigem : antes
 }
+/** volta 3 [revisor independente 02/12: a frase entrava no plano clássico ANTES do corte dos 512 do Kling 4 e o corte comia a ação — 435 → 419, sem
+ *  "both animals freezing as a gust of wind…"]: o plano clássico SEM a frase, para o corte do Kling 4 trabalhar no texto de antes; a frase volta
+ *  depois, por planoSoDeBichos(…, KLING4_PROMPT_MAX), que só a põe se couber. Sem a frase: o mesmo texto. */
+export function semFraseSoDeBichos0112(plano: string): string {
+  const antes = String(plano ?? '')
+  return antes.includes(FRASE_SO_BICHOS_0112) ? antes.replace(`${FRASE_SO_BICHOS_0112} `, '').replace(FRASE_SO_BICHOS_0112, '').trim() : antes
+}
+/** O plano do Kling 4 de um filme de bicho: o corte do motor (promptDaCenaKling4) no plano SEM a frase, e a frase depois, só se couber. */
+export function planoKling4SoDeBichos0112(plano: string, cortar: (p: string) => string, max: number): string {
+  return planoSoDeBichos(cortar(semFraseSoDeBichos0112(plano)), max)
+}
+/** O evento do filme de bicho (só contagens). */
+export const EVENTO_SO_BICHOS_0112 = 'cinematic_animals_only'

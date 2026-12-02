@@ -98,22 +98,37 @@ async function verificar({ load, fonte }) {
   // a gente lida do PEDIDO pela leitura determinística (não pelos visuais): é pedido, nunca "inventada"
   const lucy = { nome: 'Lucy', nucleo: 'Lucy', tipo: 'humano', canonica: 'Lucy, a girl of about nine', origem: 'deterministica', protagonista: false, genero: 'woman' }
   const doVisual = { nome: 'the farmer', nucleo: 'farmer', tipo: 'humano', canonica: 'the farmer, a man in his fifties', origem: 'deterministica', protagonista: false, genero: 'man' }
-  for (const t of ['A story about Max the dog who wags his tail and finds his way home. He is brave.', 'A fox and a rabbit become friends in the snowy forest.',
+  // volta 3: a TRAVA é o leitor semântico do elenco — só vale quando ele RODOU e não leu gente (LEU = a leitura com só bicho)
+  const LEU = { elenco: { protagonist: { kind: 'animal' }, supporting: [{ kind: 'animal' }, { kind: 'object' }] }, status: 'ok' }
+  const SO_BICHO = ['A story about Max the dog who wags his tail and finds his way home. He is brave.', 'A fox and a rabbit become friends in the snowy forest.',
     'Max the dog chases the ball in the park', 'a dog named Rex learns to swim', 'Luna, a tiny kitten, explores the garden', 'Three penguins slide on the ice in Antarctica',
-    'A dog story told by a male narrator.']) assert.equal(el.pedidoSoDeBichos(t, []), true, `(b) só bicho: "${t}"`)
-  assert.equal(el.pedidoSoDeBichos('Max chases the ball', [cao]), true, '(b) o nome do bicho do elenco não é gente')
+    'A dog story told by a male narrator.', 'A familiar dog barks', 'a dog watching a tutorial']
+  for (const t of SO_BICHO) assert.equal(el.pedidoSoDeBichos(t, [], { leitura: LEU }), true, `(b) só bicho: "${t}"`)
+  // volta 3: o `\p{L}` sem escape no template literal ("inteligente" casava "gente", "abandonado" casava "dono", "familiar", "tutorial"): com o bicho no elenco
+  for (const t of ['um cachorro abandonado', 'um gato inteligente', 'A familiar dog barks', 'a dog watching a tutorial'])
+    assert.equal(el.pedidoSoDeBichos(t, [{ ...cao, nome: 'o cachorro', nucleo: 'cachorro' }], { leitura: LEU }), true, `(b) volta 3, bicho no elenco: "${t}"`)
+  for (const leitura of [undefined, null, { elenco: null, status: 'timeout' }, { elenco: null, status: 'falhou' }])
+    assert.equal(el.pedidoSoDeBichos('a dog named Rex learns to swim', [], { leitura }), false, `(b) sem leitor do elenco (ou prazo estourado): o filtro não age (${JSON.stringify(leitura)})`)
+  for (const kind of ['human', 'creature', undefined])
+    assert.equal(el.pedidoSoDeBichos('A cat flies at night over the village', [], { leitura: { elenco: { protagonist: { kind: 'animal' }, supporting: [{ kind }] } } }), false, `(b) o leitor leu um ${kind}: não age`)
+  assert.equal(el.pedidoSoDeBichos('A cat flies at night', [], { leitura: { elenco: { protagonist: { kind: 'human' }, supporting: [] } } }), false, '(b) protagonista humano no leitor: não age')
+  // volta 3: a gente que o elencoDoRoteiro não vê; mesmo que o leitor tivesse falhado em ler, a lista maior barra
+  for (const t of ['A cat and a witch fly at night over the village', 'a samurai and his horse', 'a jockey and the horse', 'a hiker meets a bear', 'a swimmer and a dolphin',
+    'a gladiator faces a lion', 'a ninja cat and a ninja', 'an elderly couple feeds the ducks', 'santa and his reindeer', 'campers see a bear', 'a cyclist and a dog'])
+    assert.equal(el.pedidoSoDeBichos(t, [], { leitura: LEU }), false, `(b) tem gente (lista maior): "${t}"`)
+  assert.equal(el.pedidoSoDeBichos('Max chases the ball', [cao], { leitura: LEU }), true, '(b) o nome do bicho do elenco não é gente')
   const GENTE = ['a dog and his friends at the beach', 'a puppy and the mailman', 'a dog and the vet', 'a dog rescued by firefighters', 'a dog waiting for his human',
     'a dog and his master', 'my dog and me', 'a dog and her best friend Sarah', 'Max the dog and Lucy play in the park', 'a girl and her dog', 'the fox and the hunter',
     'a cat meets a stranger', 'a dog and a kid', 'a cat and a baby', 'a horse and its rider', 'a cat and the old fisherman', 'my dog and me at the beach', 'a dog and a teenager',
     'a lion and the explorers', 'a cowboy and his horse', 'a knight rides a dragon', 'a dog meets a police officer', 'shark attack on surfers', 'the dog and the mailman',
     'a dog and Grandpa Joe', 'um cachorro e seu dono', 'a dog and his owner', 'a dog with a child', 'a fox and a farmer', 'cat and the chef', 'a cat and a pirate',
     'a dog with a princess', 'a pig and a king', 'a cat and the doctor', 'a dog and a student', 'a dog and his boy', 'Uma menina e seu cachorro brincam no parque.']
-  for (const t of GENTE) assert.equal(el.pedidoSoDeBichos(t, []), false, `(b) tem gente: "${t}"`)
+  for (const t of GENTE) assert.equal(el.pedidoSoDeBichos(t, [], { leitura: LEU }), false, `(b) tem gente: "${t}"`)
   for (const t of ['Tiger Woods comeback story', 'bear market crash explained', 'The Wolf of Wall Street true story', 'bull run of 2021 explained', 'friends at the beach', 'Kevin the banana'])
-    assert.equal(el.pedidoSoDeBichos(t, []), false, `(b) não é bicho: "${t}"`)
-  assert.equal(el.pedidoSoDeBichos('A story about Max the dog.', [cao], { estrela: true }), false, '(b) com Estrela (foto do cliente) não')
-  for (const origem of ['autor', 'deterministica', 'modelo']) assert.equal(el.pedidoSoDeBichos('a dog in the park', [cao, { ...lucy, origem }]), false, `(b) humano no elenco do pedido (${origem}) barra`)
-  assert.equal(el.pedidoSoDeBichos('A city skyline at night.', []), false, '(b) sem bicho = não')
+    assert.equal(el.pedidoSoDeBichos(t, [], { leitura: LEU }), false, `(b) não é bicho: "${t}"`)
+  assert.equal(el.pedidoSoDeBichos('A story about Max the dog.', [cao], { estrela: true, leitura: LEU }), false, '(b) com Estrela (foto do cliente) não')
+  for (const origem of ['autor', 'deterministica', 'modelo']) assert.equal(el.pedidoSoDeBichos('a dog in the park', [cao, { ...lucy, origem }], { leitura: LEU }), false, `(b) humano no elenco do pedido (${origem}) barra`)
+  assert.equal(el.pedidoSoDeBichos('A city skyline at night.', [], { leitura: LEU }), false, '(b) sem bicho = não')
   const sem = el.semGenteInventada0112([{ ...doVisual, protagonista: true }, { ...cao, protagonista: false }], [cao])
   assert.equal(sem.length, 1, '(b) a gente que os VISUAIS puseram sai do elenco do 15 s')
   assert.equal(sem[0].nome, 'Max'); assert.equal(sem[0].protagonista, true, '(b) o bicho vira o protagonista')
@@ -135,6 +150,17 @@ async function verificar({ load, fonte }) {
   const r512 = el.planoSoDeBichos(comOrigemNoTeto, 512)
   assert(Array.from(r512).length <= 512 && r512.endsWith(' Mouth closed, no speaking.') && !r512.includes('The main person'), '(b) no teto: nunca corta no meio, a cauda fica e a origem de pessoa sai')
   assert.equal(el.planoComElencoCanonico('Max runs.', { soBichos: true }), 'Natural animal anatomy, no human limbs, no human characters. Max runs.', '(b) a passada final aceita soBichos')
+  assert(!el.planoSoDeBichos('Max runs.  The main person, if one is shown in this shot, is Spanish.  The fox waits.').includes('  '), '(b) volta 3: sem espaço duplo onde a origem saiu')
+  // volta 3: o corte dos 512 do Kling 4 trabalha no plano SEM a frase; a ação inteira fica e a frase só volta se couber
+  const ACAO_K4 = 'A red fox and a grey rabbit stand on a snowy hill at dusk, ears up, snow falling softly around them. The fox steps closer, sniffing the cold air, and the rabbit does not run away. ' +
+    'Pine trees sway behind them while the last orange light fades over the valley and the wind picks up. Both animals freezing as a gust of wind rattles the old weathervane overhead.'
+  const corte = (p) => { const fs2 = p.split(/(?<=\.)\s+/); let out = ''; for (const f of fs2) { if (Array.from(`${out} ${f}`.trim()).length > 400) break; out = `${out} ${f}`.trim() } return out }
+  assert(corte(`${el.FRASE_SO_BICHOS_0112} ${ACAO_K4}`).length < Array.from(ACAO_K4).length && !corte(`${el.FRASE_SO_BICHOS_0112} ${ACAO_K4}`).includes('weathervane'), '(b) o caso do revisor é real: com a frase ANTES do corte, a ação some')
+  const k4bicho = el.planoKling4SoDeBichos0112(el.planoSoDeBichos(ACAO_K4), corte, 512)
+  assert(k4bicho.includes('Both animals freezing as a gust of wind rattles the old weathervane overhead.'), '(b) volta 3: a ação do plano sobrevive ao corte do Kling 4')
+  assert(Array.from(k4bicho).length <= 512 && !k4bicho.includes('  '), '(b) e o plano cabe no teto, sem espaço duplo')
+  assert.equal(el.semFraseSoDeBichos0112(el.planoSoDeBichos(ACAO_K4)), ACAO_K4, '(b) tirar a frase devolve o plano de antes')
+  assert.equal(el.semFraseSoDeBichos0112(ACAO_K4), ACAO_K4, '(b) sem a frase: o mesmo texto')
   assert.equal(el.pedidoSemGente('A concept animation of how a black hole bends light.', []), true, '(b) animação conceitual sem elenco = sem gente')
   assert.equal(el.pedidoSemGente('A product mockup of a coffee cup on a desk.', []), true, '(b) mockup = maquete')
   assert.equal(el.pedidoSemGente('A concept render of a family living in a smart house.', []), false, '(b) conceitual COM gente escrita = não')
@@ -144,13 +170,26 @@ async function verificar({ load, fonte }) {
   assert(rota.indexOf('const soBichos0112') < rota.indexOf('const elencoDoAjuste = elencoFilme15'), '(b) antes do elenco do ajuste')
   assert(rota.includes('if (soBichos0112 && !semGente0112) { for (let i = 0; i < classicScenePrompts.length; i++) { try { classicScenePrompts[i] = planoSoDeBichos(classicScenePrompts[i]) }'), '(b) os planos clássicos levam a frase')
   assert(rota.includes('if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX) }'), '(b) os planos do Kling 4 também, no teto')
+  assert(rota.includes('{ estrela: estrelaAtiva || !!estrelaFicha, leitura: pedidoSemantico'), '(b) volta 3: a rota passa o leitor do elenco')
+  assert(rota.indexOf('const pedidoSemantico = ') > 0 && rota.indexOf('const pedidoSemantico = ') < rota.indexOf('const soBichos0112'), '(b) o leitor já rodou quando a rota decide')
+  const refazK4 = 'kling4Prompts[i] = promptDaCenaKling4(semFraseSoDeBichos0112(classicScenePrompts[i]), styleAnchor, i, !!kling4TrialCandidate)'
+  const iK4Gratis = rota.indexOf('if (kling4TrialCandidate) for (let i = 0; i < kling4Prompts.length; i++) kling4Prompts[i] = promptDaCenaKling4(classicScenePrompts[i], styleAnchor, i, true)')
+  assert(iK4Gratis > 0 && rota.indexOf(refazK4) > iK4Gratis && rota.indexOf(refazK4) < rota.indexOf('kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX)'), '(b) volta 3: o Kling 4 refaz o corte SEM a frase, depois dos cortes de sempre e antes da frase no teto')
+  assert(rota.includes('kling4[i] = planoSoDeBichos(promptDaCenaKling4(semFraseSoDeBichos0112(ps[i]), styleAnchor, i, true), KLING4_PROMPT_MAX)'), '(b) o ensaio segue a rota')
+  assert(rota.includes('void writeServerEvent({ name: EVENTO_SO_BICHOS_0112, userId: user.id,') && /name: EVENTO_SO_BICHOS_0112[^\n]*metadata: \{ generation_id: generationId, engine: body\.engine, planos: classicScenePrompts\.length, com_frase: [^\n]*gente_removida: /.test(rota), '(b) volta 3: o evento grava (só contagens)')
 
   // ── (c) o gênero do narrador (volta 2: só pedido explícito) ─────────────────────────────────────────────────────
   const gen = load(F.genero)
   for (const [t, g] of [['A mystery film with a male narrator', 'male'], ['narrated by a woman', 'female'], ['quero voz masculina', 'male'], ['narrador homem, tom grave', 'male'],
-    ['Female narrator, warm tone', 'female'], ['com narradora', 'female'], ['voz femenina por favor', 'female'], ['female voiceover please', 'female'], ['the narradora of the tale', 'female'],
+    ['Female narrator, warm tone', 'female'], ['com narradora', 'female'], ['voz femenina por favor', 'female'], ['female voiceover please', 'female'], ['the narradora of the tale', null],
     ["A woman's voice whispers from the fog", null], ['a male host interviews a dog', null], ['A male voice calls out in the dark', null], ['uma voz feminina sussurra na névoa', null],
-    ['O narrador conta a história', null], ['A mystery about a ship', null], ['male narrator and female narrator', null], [null, null]]) {
+    ['O narrador conta a história', null], ['A mystery about a ship', null], ['male narrator and female narrator', null], [null, null],
+    // volta 3: personagem da história não conta; só instrução de produção
+    ['A locutora da rádio desaparece misteriosamente', null], ['A história de uma narradora que perdeu a voz', null], ['The female narrator of the novel is unreliable', null],
+    ['Ouviu-se voz feminina no corredor', null], ['A robot with a male voice greets the hero', null], ['narradora', 'female'],
+    ['The lighthouse keeper vanished in 1900. Narrated by a woman.', 'female'], ['A ghost story with a female narrator voice', 'female'], ['The fall of Rome. Use a male voice.', 'male'],
+    ['Voz: masculina. A queda de Roma.', 'male'], ['A queda de Roma, com narração feminina', 'female'], ['The fall of Rome.\nNarrator: female', 'female'], ['Why the Titanic sank (male narrator)', 'male'],
+    ['A história do farol. Narradora.', 'female'], ['La caída de Roma, con voz femenina', 'female']]) {
     assert.equal(gen.generoDoNarradorPedido(t), g, `(c) gênero de "${t}"`)
   }
   const nicho = load(F.nicho)
@@ -166,6 +205,14 @@ async function verificar({ load, fonte }) {
   const kids = nicho.selectPersonaForScript('A bunny story', 'kids_story', 'cinematic', 'pt', 'male')
   assert.equal(gen.GENERO_DA_VOZ_0112[kids.voice], 'male', '(c) o desenho infantil (nova) com "voz masculina" = voz de homem')
   assert.equal(gen.vozComGenero('alloy', 'male'), 'onyx', '(c) a neutra não serve como do gênero')
+  // volta 3: com a ElevenLabs ligada, "male" caía na Rachel (a persona com voz OpenAI de homem e ElevenLabs de mulher)
+  const fableRachel = { id: 'x', voice: 'fable', elevenVoiceId: '21m00Tcm4TlvDq8ikWAM' }
+  assert.equal(gen.GENERO_DA_VOZ_ELEVEN_0112[gen.personaComGenero(fableRachel, 'male').elevenVoiceId], 'male', '(c) volta 3: "male" com ElevenLabs = voz ElevenLabs de homem')
+  assert.equal(gen.personaComGenero(fableRachel, 'male').voice, 'fable', '(c) a voz OpenAI já do gênero fica')
+  assert.equal(gen.GENERO_DA_VOZ_ELEVEN_0112[gen.personaComGenero({ voice: 'onyx', elevenVoiceId: 'pNInz6obpgDQGcFmaJgB' }, 'female').elevenVoiceId], 'female', '(c) "female" troca a ElevenLabs também')
+  assert.equal(gen.personaComGenero(fableRachel, null), fableRachel, '(c) sem pedido: o mesmo objeto')
+  assert.equal(gen.vozElevenComGenero(undefined, 'male'), gen.VOZ_ELEVEN_DO_GENERO_0112.male, '(c) sem persona: a ElevenLabs do gênero')
+  assert.equal(gen.vozElevenComGenero(undefined, null), undefined, '(c) sem persona e sem pedido: o de sempre (a variável de ambiente)')
   assert.equal(gen.generoDoNarradorNoClaim({ narration_gender: 'female' }), 'female')
   assert.equal(gen.generoDoNarradorNoClaim({ narration_gender: 'robot' }), null, '(c) campo estranho = o de sempre')
   assert(rota.includes("const generoPedido0112 = (() => { try { return generoDoNarradorPedido(`${pedidoDoCliente ?? ''}") && rota.includes("'cinematic', narrationLanguage.language, generoPedido0112)"), '(c) a rota lê o gênero do pedido e mede a régua na voz dele')
@@ -179,6 +226,7 @@ async function verificar({ load, fonte }) {
   const lib = fonte(F.composeLib)
   assert(lib.includes("= vozComGenero('onyx', genero)") && lib.includes("return { voice: vozComGenero('onyx', genero), speed, model }"), '(c) sem vertical: a voz do gênero também')
   assert.equal(lib.split('selectPersonaForScript(cleaned, vertical, userTier, language, genero)').length - 1, 3, '(c) TTS, ElevenLabs e a identidade do cache escolhem com o gênero')
+  assert(lib.includes('        persona?.elevenVoiceId ||\n        vozElevenComGenero(undefined, genero) ||'), '(c) volta 3: ElevenLabs sem persona fala a voz do gênero antes da variável de ambiente')
   assert(lib.includes('synthesizeTtsFallback(falado, { language, speed, ...(genero ? { gender: genero } : {}) })') && lib.includes('minimaxVoiceFor(language, genero ?? undefined)'), '(c) a voz MiniMax (outras línguas) também')
   const clique = fonte(F.clique)
   assert(clique.includes('genero: generoDoNarradorNoClaim(r)') && clique.includes('resolveTtsVoiceIdentity(a.script, a.speed, a.vertical, tier, a.language, model, a.genero)') && clique.includes('generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero)'), '(c) o aquecimento do clique fala a mesma voz')
@@ -191,7 +239,10 @@ async function verificar({ load, fonte }) {
   for (const [t, n] of [['3 rules sailors never break', 3], ['the 5 biggest mistakes people make', 5], ['top 7 places in Japan', 7], ['três regras de ouro', 3], ['cinco dicas para dormir', 5],
     ['tres consejos para ahorrar', 3], ['three secrets of Rome', 3], ['5 reasons to wake up early', 5], ['a list of 5 habits', 5], ['3 rules of money', 3], ['top 5 places to visit', 5],
     ['the mystery of the Mary Celeste', null], ['1 rule', null], ['a story in 15 seconds', null], ['A Tale of Two Cities summary', null], ['10 years ago things changed', null],
-    ['the 3 little pigs', null], ['two friends find a dog', null], ['two signs of the zodiac', null]]) {
+    ['the 3 little pigs', null], ['two friends find a dog', null], ['two signs of the zodiac', null],
+    // volta 3: número no meio de uma narração não conta; abrindo o pedido, a frase ou o título, sim
+    ['She visited 3 countries in a week', null], ['He wrote 3 books before dying', null], ['He had 3 secrets he never told', null], ['A family of 5 animals in the zoo', null],
+    ['Money video: 5 habits of rich people', 5], ['The fall of Rome.\n3 reasons it collapsed', 3], ['"7 secrets of the pyramids"', 7], ['Top 5 cities to visit', 5], ['Make a list of 4 tips for sleep', 4]]) {
     igual(li.listaPedida0112(t), n === null ? null : { itens: n }, `(d) lista de "${t}"`)
   }
   assert.equal(li.listaCompleta0112(COMPLETO, 3), true, '(d) "Rule three" = completa')
@@ -309,11 +360,22 @@ const MUTANTES = [
   ['a2 a fala volta entre aspas', { [F.fala]: troca("`${quem[l.ref]} says: ${l.texto.replace(/[\"“”«»]/gu, '').trim()}`", '`${quem[l.ref]} says: "${l.texto}"`') }],
   ['a3 o cabeçalho volta ao <IMAGE_REF_0>', { [F.fala]: troca('    ? `The first reference image shows ${quem[0]} and the second reference image shows ${quem[1]};', '    ? `<IMAGE_REF_0> is ${quem[0]} and <IMAGE_REF_1> is ${quem[1]};') }, ],
   ['b1 pedido com gente vira só de bicho', { [F.elenco]: troca('  return !GENTE_SUBSTANTIVO_RE.test(semAmizade)', '  return true') }],
-  ['b2 a gente padrão fica no plano do bicho', { [F.elenco]: troca("const semOrigem = antes.replace(ORIGEM_DA_PESSOA_RE, '').trim()", 'const semOrigem = antes.trim()') }],
+  ['b2 a gente padrão fica no plano do bicho', { [F.elenco]: troca("const semOrigem = antes.replace(ORIGEM_DA_PESSOA_RE, '').replace(", 'const semOrigem = antes.replace(') }],
   ['b3 a gente dos visuais fica no elenco', { [F.elenco]: troca("const fica = elenco.filter((f) => !(f.tipo === 'humano' && !doPedido.has(limpa(f.nome).toLowerCase())))", 'const fica = [...elenco]') }],
   ['b4 cena conceitual volta a ter gente', { [F.elenco]: troca(' && !CONCEITO_SEM_GENTE_RE.test(texto)', '') }],
   ['b5 a rota não põe a frase nos planos do Kling 4', { [F.rota]: troca('kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX)', 'kling4Prompts[i] = kling4Prompts[i]') }],
-  ['b6 a Estrela vira bicho', { [F.elenco]: troca("  if (opts.estrela) return false\n  if (elenco.some((f) => f.tipo === 'humano')) return false", "  if (elenco.some((f) => f.tipo === 'humano')) return false") }],
+  ['b6 a Estrela vira bicho', { [F.elenco]: troca("  if (opts.estrela) return false\n  if (!leitorSoDeBichos0112(opts.leitura)) return false", "  if (!leitorSoDeBichos0112(opts.leitura)) return false") }],
+  ['b16 sem o leitor do elenco o filtro age', { [F.elenco]: troca("  if (!leitorSoDeBichos0112(opts.leitura)) return false\n", '') }],
+  ['b17 o leitor leu gente e o filtro age', { [F.elenco]: troca("  return lidos.every((p) => p.kind === 'animal' || p.kind === 'object')", '  return true') }],
+  ['b18 o leitor que falhou vale como "sem gente"', { [F.elenco]: troca("  if (!e || typeof e !== 'object') return false", "  if (!e || typeof e !== 'object') return true") }],
+  ['b19 a criatura passa por bicho', { [F.elenco]: troca("p.kind === 'animal' || p.kind === 'object')", "p.kind === 'animal' || p.kind === 'object' || p.kind === 'creature' || p.kind === undefined)") }],
+  ['b20 a bruxa e o samurai fora da lista', { [F.elenco]: troca('`samurais?|ninjas?|jockeys?|hikers?|swimmers?|', '`') }],
+  ['b21 o escape volta a faltar no template', { [F.elenco]: troca('donas?|tutora?s?)(?![\\\\p{L}])`', 'donas?|tutora?s?)(?![\\p{L}])`') }],
+  ['b22 a rota não passa o leitor', { [F.rota]: troca(', leitura: pedidoSemantico /*', ' /*') }],
+  ['b23 o Kling 4 corta com a frase dentro', { [F.elenco]: troca('  return antes.includes(FRASE_SO_BICHOS_0112) ?', '  return false ?') }],
+  ['b24 a rota não refaz o corte do Kling 4 sem a frase', { [F.rota]: troca('kling4Prompts[i] = promptDaCenaKling4(semFraseSoDeBichos0112(classicScenePrompts[i]), styleAnchor, i, !!kling4TrialCandidate)', 'void 0') }],
+  ['b25 espaço duplo onde a origem saiu', { [F.elenco]: troca(".replace(/[ \\t]{2,}/g, ' ').trim() // volta 3", '.trim() // volta 3') }],
+  ['b26 o evento do bicho não grava', { [F.rota]: troca('void writeServerEvent({ name: EVENTO_SO_BICHOS_0112,', 'void ({ name: EVENTO_SO_BICHOS_0112,') }],
   ['b7 humano determinístico do pedido não barra', { [F.elenco]: troca("  if (elenco.some((f) => f.tipo === 'humano')) return false", "  if (elenco.some((f) => f.tipo === 'humano' && f.origem === 'autor')) return false") }],
   ['b8 a Lucy do pedido some do elenco', { [F.elenco]: troca("!(f.tipo === 'humano' && !doPedido.has(limpa(f.nome).toLowerCase()))", "!(f.tipo === 'humano' && f.origem !== 'autor')") }],
   ['b9 "friends" com um bicho só vira amizade de bicho', { [F.elenco]: troca('bichos >= 2 ? semExpressao.replace(AMIGO_DE_BICHO_RE', 'bichos >= 1 ? semExpressao.replace(AMIGO_DE_BICHO_RE') }],
@@ -324,18 +386,21 @@ const MUTANTES = [
   ['b14 o teto corta a ação', { [F.elenco]: troca('return cabe(out) ? out : cabe(semOrigem) ? semOrigem : antes', "return cabe(out) ? out : Array.from(out).slice(0, max).join('')") }],
   ['b15 a rota tira a gente do pedido', { [F.rota]: troca('semGenteInventada0112(elencoFilme15.elenco, personagemElenco.elenco)', 'semGenteInventada0112(elencoFilme15.elenco, [])') }],
   ['c1 a persona ignora o gênero', { [F.nicho]: troca('  return personaComGenero(personaDoNicho(script, vertical, userTier, language), genero)', '  return personaDoNicho(script, vertical, userTier, language)') }],
-  ['c2 "narradora" não decide', { [F.genero]: troca('|narradora|locutora|', '|locutora|') }],
+  ['c2 "com narradora" não decide', { [F.genero]: troca("    ...(g === 'female' ? [", '    ...(false ? [') }],
   ['c3 o compose não passa o gênero ao TTS', { [F.compose]: troca('audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador)', 'audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language)') }],
   ['c4 a rota não assina o gênero', { [F.rota]: troca('    if (generoPedido0112) response.narration_gender = generoPedido0112', '    if (false) response.narration_gender = generoPedido0112') }],
   ['c5 a neutra passa por do gênero', { [F.genero]: troca("  alloy: 'neutra',", "  alloy: 'male',") }],
   ['c6 a chave do cache sem o gênero', { [F.composeLib]: troca("  return { voice: vozComGenero('onyx', genero), speed, model }", "  return { voice: 'onyx', speed, model }") }],
-  ['c7 "male host" volta a ser pedido', { [F.genero]: troca('(?:male|man|masculine) (?:narrator|narration|voice-?over|voiceover|storyteller)', '(?:male|man|masculine) (?:narrator|narration|voice-?over|voiceover|storyteller|host)') }],
-  ['c8 "a woman\'s voice whispers" volta a ser pedido', { [F.genero]: troca('|narradora|locutora|', "|woman's voice|narradora|locutora|") }],
-  ['c9 o prewarm aquece a voz sem o gênero', { [F.prewarm]: troca('generateTTS(script, speed, vertical, narrationTier, language, genero)', 'generateTTS(script, speed, vertical, narrationTier, language)') }],
+  ['c7 a narradora da história volta a ser pedido', { [F.genero]: troca('  const pede = (g: GeneroDoNarrador) => PADROES[g].some(', "  const pede = (g: GeneroDoNarrador) => new RegExp(`(?:${PARTES[g].so})|(?:^|\\\\s)(?:${PARTES[g].en}) narrator`, 'iu').test(t) || PADROES[g].some(") }],
+  ['c8 "with a male voice" (personagem) volta a ser pedido', { [F.genero]: troca('(?:use|using|want|need|prefer|choose|pick)\\\\s+', '(?:use|using|want|need|prefer|choose|pick|with)\\\\s+') }],
+  ['c10 o marcador na ponta do pedido não vale', { [F.genero]: troca(' || pontas.some((f) => marcadorDaPonta(f, g))', '') }],
+  ['c11 a ElevenLabs da persona ignora o gênero', { [F.genero]: troca('  const eleven = vozElevenComGenero(persona.elevenVoiceId, genero)', '  const eleven = persona.elevenVoiceId') }],
+  ['c12 ElevenLabs sem persona cai na variável de ambiente', { [F.composeLib]: troca('        vozElevenComGenero(undefined, genero) ||', '') }],  ['c9 o prewarm aquece a voz sem o gênero', { [F.prewarm]: troca('generateTTS(script, speed, vertical, narrationTier, language, genero)', 'generateTTS(script, speed, vertical, narrationTier, language)') }],
   ['d1 toda lista é completa', { [F.lista]: troca('  if (!(itens >= 2)) return true', '  return true') }],
   ['d2 o escritor não refaz', { [F.ideia]: troca('    try { segunda = await args.escritor(', '    try { segunda = null; void (') }],
   ['d3 o rótulo "MICRO REWARD 3:" conta como item', { [F.lista]: troca(".replace(ROTULO_DE_SECAO_RE, ' ')", '') }],
-  ['d7 número por extenso pequeno vira lista', { [F.lista]: troca(' && (n < 3 ||', ' && (false ||') }],
+  ['d7 número por extenso pequeno vira lista', { [F.lista]: troca(' && n < 3) continue // por extenso', ' && false) continue // por extenso') }],
+  ['d10 número no meio da narração vira lista', { [F.lista]: troca('    if (!ABRE_ANTES_RE.test(t.slice(0, m.index ?? 0))) continue', '') }],
   ['d8 a 2ª falha vira o caminho de antes', { [F.ideia]: troca('!listaCompleta0112(limpo2.script, lista0112.itens)) listaIncompleta0112 = true', "!listaCompleta0112(limpo2.script, lista0112.itens)) return fallback('lista_incompleta', {})") }],
   ['d9 idea_line volta ao 1º roteiro', { [F.ideia]: troca('idea_line: novoPrompt !== usado.limpo.script', 'idea_line: novoPrompt !== limpo.script') }],
   ['d4 close de relógio sem a frase', { [F.close]: troca('(?:wrist)?watch(?:es)?|wristwatch(?:es)?|', '') }],

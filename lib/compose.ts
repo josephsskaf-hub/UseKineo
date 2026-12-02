@@ -6,7 +6,7 @@ import { narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/
 // dynamically import it below.
 
 import { createHash } from 'node:crypto'
-import { vozComGenero, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
+import { vozComGenero, vozElevenComGenero, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 import { captionFontFor, DEFAULT_CAPTION_FONT, usesMiniMaxNarration, minimaxVoiceFor, isRtlLanguage, textDirectionOf, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17 // KINEO-LEGENDA-RTL-2710
 import { algarismosDaLegendaRtl, numeroPresoAPalavraRtl } from '@/lib/textLanguage' // KINEO-LEGENDA-NUMERO-RTL-0111
 import { planoDaNegacao, linhasDaLegenda, LEGENDA_NEGACAO_LINHAS, LEGENDA_NEGACAO_PALAVRAS } from '@/lib/legendaNegacao' // KINEO-LEGENDA-NEGACAO-0911
@@ -650,6 +650,7 @@ export async function generateTTS(
         : undefined
       const voiceId =
         persona?.elevenVoiceId ||
+        vozElevenComGenero(undefined, genero) || // KINEO-FILTROS-2-3-0112 (c) volta 3 — sem persona: a voz ElevenLabs do gênero pedido (nunca a Rachel para "male")
         (process.env.ELEVENLABS_VOICE_ID ?? '').trim() ||
         ELEVENLABS_DEFAULT_VOICE_ID
       const elBuffer = await synthesizeWithElevenLabs({

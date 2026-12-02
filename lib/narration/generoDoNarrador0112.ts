@@ -16,14 +16,58 @@ export const GENERO_DO_NARRADOR_0112_VERSAO = 'genero_do_narrador_0112_v1'
 // from the fog" e "a male host interviews…" são cena, não pedido. Valem: "male/female narrator", "male/female narration", "male/female voice-over",
 // "male/female storyteller", "narrated by a man/woman", "narrator: male", "voz masculina/feminina" (sem "uma voz … sussurra"), "narradora", "locutora",
 // "narrador homem/masculino". "male voice" solto e "man's voice" solto não contam.
-const MASCULINO_RE = /(?<![\p{L}])(?:(?:male|man|masculine) (?:narrator|narration|voice-?over|voiceover|storyteller)|narrated by (?:a |an )?(?:man|male)|narrator\s*[:=]\s*male|(?<!(?:uma|una) )voz (?:masculina|de homem|de hombre)|narra(?:dor|ção|ción) (?:homem|masculin[oa]|hombre|com voz masculina|en voz masculina|em voz masculina)|locutor (?:homem|masculino)|voix masculine|narrateur homme)(?![\p{L}])/iu
-const FEMININO_RE = /(?<![\p{L}])(?:(?:female|woman|feminine) (?:narrator|narration|voice-?over|voiceover|storyteller)|narrated by (?:a |an )?(?:woman|female)|narrator\s*[:=]\s*female|(?<!(?:uma|una) )voz (?:feminina|femenina|de mulher|de mujer)|narradora|locutora|voix féminine|narratrice)(?![\p{L}])/iu
+// volta 3 [revisor independente 02/12: VOLTA] — "narradora"/"locutora" soltas e "female narrator" no meio da história contavam: "A locutora da rádio
+// desaparece", "A história de uma narradora que perdeu a voz", "The female narrator of the novel is unreliable", "Ouviu-se voz feminina no corredor" davam
+// female. Agora só conta INSTRUÇÃO DE PRODUÇÃO: (1) um verbo de pedido antes ("use a male voice", "with a female narrator", "com narração feminina",
+// "quero voz masculina", "con voz femenina"); (2) "narrated/voiced/told by a woman", "narrado por uma mulher"; (3) "female voiceover", "female narrator
+// voice" (termo de produção); (4) rótulo "Narrator: female", "Voz: masculina"; (5) entre parênteses ou colchetes "(female narrator)"; (6) a frase
+// inteira que ABRE ou FECHA o pedido é só o marcador ("Female narrator.", "Narradora.", "Voz masculina, tom grave."). Personagem da história não conta.
+type Partes = { en: string; pt: string; so: string }
+const PARTES: Record<GeneroDoNarrador, Partes> = {
+  male: { en: 'male|man|masculine', pt: 'masculin[oa]|de homem|homem|de hombre|hombre|masculine', so: 'narrateur|locutor homem' },
+  female: { en: 'female|woman|feminine', pt: 'feminin[oa]|femenin[oa]|de mulher|mulher|de mujer|mujer|féminine', so: 'narradora|locutora|narratrice' },
+}
+const ADJ_DE_VOZ = '(?:(?:deep|calm|warm|soft|young|old|older|british|american|strong|gentle|dramatic|clear|natural|friendly|grave|suave|calma|calmo|jovem|joven|grav[ea]|quente|cálida|calida)\\s+)?'
+const TERMO_EN = 'narrator|narration|voice-?over|voiceover|storyteller'
+const TERMO_PT = 'narrador|narradora|narração|narracao|narración|narracion|locutor|locutora|locução|locucao|locución|locucion|voz|voix|narrateur'
+const VERBO_EN = 'use|using|with|want|need|prefer|choose|pick|get|in'
+const VERBO_PT = 'com|con|avec|usar|use|usa|usando|quero|queria|prefiro|prefiero|quiero|escolha|elige|pon|ponha|coloque'
+function padroes(g: GeneroDoNarrador): RegExp[] {
+  const p = PARTES[g]
+  const B = '(?<![\\p{L}])', E = '(?![\\p{L}])'
+  return [
+    // (1) verbo de pedido + (artigo) + adjetivo de voz? + gênero + termo; "voice" sozinho só com verbo que não é "with/in" (um robô "with a male voice" é cena)
+    new RegExp(`${B}(?:${VERBO_EN})\\s+(?:(?:a|an|the)\\s+)?${ADJ_DE_VOZ}(?:${p.en})\\s+(?:${TERMO_EN})${E}`, 'iu'),
+    new RegExp(`${B}(?:use|using|want|need|prefer|choose|pick)\\s+(?:(?:a|an|the)\\s+)?${ADJ_DE_VOZ}(?:${p.en})\\s+voice${E}`, 'iu'),
+    new RegExp(`${B}(?:${VERBO_PT})\\s+(?:(?:um|uma|un|una|une)\\s+)?(?:${TERMO_PT})\\s+(?:${p.pt})${E}`, 'iu'),
+    ...(g === 'female' ? [new RegExp(`${B}(?:${VERBO_PT}|por)\\s+(?:(?:uma|una|une)\\s+)?(?:narradora|locutora|narratrice)${E}`, 'iu')] : []),
+    // (2) narrado por
+    new RegExp(`${B}(?:narrated|voiced|told|read)\\s+by\\s+(?:a\\s+|an\\s+)?(?:${p.en})(?:\\s+(?:voice|narrator))?${E}`, 'iu'),
+    new RegExp(`${B}(?:narrad[oa]|contad[oa]|locutad[oa])\\s+(?:por|par)\\s+(?:um|uma|un|una|une)\\s+(?:${p.pt})${E}`, 'iu'),
+    // (3) termo de produção
+    new RegExp(`${B}(?:${p.en})\\s+(?:voice-?over|voiceover|narrator\\s+voice|voice\\s+narration)${E}`, 'iu'),
+    // (4) rótulo
+    new RegExp(`${B}(?:narrator|voice|narration|voice-?over|${TERMO_PT})\\s*[:=]\\s*(?:${p.en}|${p.pt})${E}`, 'iu'),
+    // (5) entre parênteses ou colchetes
+    new RegExp(`[(\\[]\\s*${ADJ_DE_VOZ}(?:(?:${p.en})\\s+(?:${TERMO_EN}|voice)|(?:${TERMO_PT})\\s+(?:${p.pt})|${p.so})\\s*[)\\]]`, 'iu'),
+  ]
+}
+const PADROES: Record<GeneroDoNarrador, RegExp[]> = { male: padroes('male'), female: padroes('female') }
+/** (6) a frase que abre ou fecha o pedido é só o marcador: "Female narrator.", "Narradora.", "Voz masculina, tom grave.", "Male voiceover please". */
+function marcadorDaPonta(frase: string, g: GeneroDoNarrador): boolean {
+  const p = PARTES[g]
+  const resto = '(?:\\s*[,;-]\\s*(?:(?:tom|tone|tono|ritmo|pace|calm|warm|deep|grave|suave|calmo|calma|lento|slow|please|por favor|s\\.v\\.p\\.)[\\p{L}\\s]{0,24}))?'
+  return new RegExp(`^${ADJ_DE_VOZ}(?:(?:${p.en})\\s+(?:${TERMO_EN}|voice)|(?:${TERMO_PT})\\s+(?:${p.pt})|${p.so})(?:\\s+(?:please|por favor))?${resto}[.!]?$`, 'iu').test(frase.trim())
+}
 
-/** O gênero do narrador que o pedido escreve; null = não pediu (ou pediu os dois). */
+/** O gênero do narrador que o pedido escreve como instrução de produção; null = não pediu (ou pediu os dois, ou só a história tem narradora). */
 export function generoDoNarradorPedido(texto: unknown): GeneroDoNarrador | null {
-  const t = typeof texto === 'string' ? texto.replace(/\s+/g, ' ') : ''
+  const t = typeof texto === 'string' ? texto.replace(/[ \t]+/g, ' ').trim() : ''
   if (!t) return null
-  const m = MASCULINO_RE.test(t), f = FEMININO_RE.test(t)
+  const frases = t.split(/(?<=[.!?])\s+|\n+/u).map((s) => s.trim()).filter(Boolean)
+  const pontas = frases.length > 0 ? [frases[0], frases[frases.length - 1]] : []
+  const pede = (g: GeneroDoNarrador) => PADROES[g].some((re) => re.test(t.replace(/\s+/g, ' '))) || pontas.some((f) => marcadorDaPonta(f, g))
+  const m = pede('male'), f = pede('female')
   return m === f ? null : m ? 'male' : 'female'
 }
 
@@ -41,11 +85,29 @@ export function vozComGenero<V extends string>(voz: V, genero: GeneroDoNarrador 
   return GENERO_DA_VOZ_0112[voz] === genero ? voz : VOZ_DO_GENERO_0112[genero]
 }
 
-/** A persona com a voz do gênero pedido (o resto igual). Sem pedido ou voz já do gênero: o MESMO objeto. */
+/** volta 3 [revisor 02/12: com a ElevenLabs ligada, "male" caía na Rachel]: o gênero das vozes ElevenLabs que as personas usam (lib/narration/personas.ts)
+ *  e a voz ElevenLabs de cada gênero (Adam e Rachel, já da casa). Id fora da tabela não serve como do gênero. */
+export const GENERO_DA_VOZ_ELEVEN_0112: Readonly<Record<string, GeneroDoNarrador>> = {
+  '21m00Tcm4TlvDq8ikWAM': 'female', // Rachel
+  EXAVITQu4vr4xnSDxMaL: 'female', // Bella
+  pNInz6obpgDQGcFmaJgB: 'male', // Adam
+  VR6AewLTigWG4xSOukaG: 'male', // Arnold
+  ErXwobaYiN019PkySvjV: 'male', // Antoni
+  TxGEqnHWrfWFTfGW9XjX: 'male', // Josh
+}
+export const VOZ_ELEVEN_DO_GENERO_0112 = { male: 'pNInz6obpgDQGcFmaJgB', female: '21m00Tcm4TlvDq8ikWAM' } as const
+/** A voz ElevenLabs que fala: a da persona se já é do gênero pedido; senão a do gênero. Sem pedido: a da persona (ou nada). */
+export function vozElevenComGenero(id: string | undefined, genero: GeneroDoNarrador | null | undefined): string | undefined {
+  if (genero !== 'male' && genero !== 'female') return id
+  return id && GENERO_DA_VOZ_ELEVEN_0112[id] === genero ? id : VOZ_ELEVEN_DO_GENERO_0112[genero]
+}
+
+/** A persona com a voz do gênero pedido (o resto igual), na OpenAI e na ElevenLabs. Sem pedido ou as duas vozes já do gênero: o MESMO objeto. */
 export function personaComGenero<P extends { voice: string; elevenVoiceId?: string }>(persona: P, genero: GeneroDoNarrador | null | undefined): P {
   const voz = vozComGenero(persona.voice, genero)
-  if (voz === persona.voice) return persona
-  return { ...persona, voice: voz, elevenVoiceId: undefined } as P
+  const eleven = vozElevenComGenero(persona.elevenVoiceId, genero)
+  if (voz === persona.voice && eleven === persona.elevenVoiceId) return persona
+  return { ...persona, voice: voz, elevenVoiceId: eleven } as P
 }
 
 /** O gênero assinado no claim (response.narration_gender); qualquer outra coisa = null (o de sempre). */

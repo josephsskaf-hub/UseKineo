@@ -33,13 +33,18 @@ function valorDoNumero(w: string): number | null {
 }
 
 /** A lista que a ideia pede: { itens: N } com 2 ≤ N ≤ 10; null = a ideia não pede lista numerada. */
+// volta 3 [revisor independente 02/12: VOLTA] — "She visited 3 countries in a week", "He wrote 3 books before dying", "He had 3 secrets he never told",
+// "A family of 5 animals in the zoo" viravam lista. Agora o número (com "the"/"os"/"las" no máximo) tem que ABRIR o pedido, uma linha, uma frase ou
+// um título (depois de ":", aspas, travessão ou marcador); ou vir com "top"/"list of"/"lista de" (TOP_RE). Número no meio de uma narração não conta.
+const ABRE_ANTES_RE = /(?:^|[\n.!?:;"“”«»'‘’(\[—–•*#-])\s*(?:(?:the|os|as|las|los|el|la|o|a)\s+)?$/iu
 export function listaPedida0112(ideia: unknown): { itens: number } | null {
-  const t = typeof ideia === 'string' ? ideia.replace(/\s+/g, ' ') : ''
+  const t = typeof ideia === 'string' ? ideia.replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim() : ''
   if (!t) return null
   for (const m of t.matchAll(LISTA_RE)) {
     const w = m[1], n = valorDoNumero(w)
     if (n === null || n < 2 || n > 10) continue
-    if (!/^\d+$/.test(w) && (n < 3 || (/^\p{Lu}/u.test(w) && (m.index ?? 0) > 0))) continue // por extenso: de 3 em diante, minúscula (ou abrindo o texto)
+    if (!ABRE_ANTES_RE.test(t.slice(0, m.index ?? 0))) continue // o número abre o pedido, a frase ou o título
+    if (!/^\d+$/.test(w) && n < 3) continue // por extenso: de 3 em diante
     return { itens: n }
   }
   const top = TOP_RE.exec(t)
