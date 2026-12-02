@@ -13,9 +13,10 @@
 //   · gatilho: fala estimada acima de 15,5 s (en: 33+ palavras) — a mesma fronteira da medição; dentro da faixa, nada muda;
 //   · alvo: 13,8 a 14,5 s, mas NUNCA abaixo do piso da faixa (o piso protege a voz mais rápida e o portão da reserva; na dúvida o filtro
 //     não age): en pede 31 palavras (≈ 14,8 s);
-//   · adota só com: piso ≤ palavras ≤ o que cabe em 15,0 s (nunca acima de 15 s, e nunca acima do teto da faixa) e estrutura inteira
+//   · adota só dentro da faixa inteira [piso, teto] — a mesma janela em que um roteiro ORIGINAL já fica como está (volta 1 da CEO 02/12:
+//     recusar uma reescrita de 32 em en era incoerente com aceitar o original de 32) — e com a estrutura inteira
 //     (mesmas seções, frases inteiras, o mesmo PAYOFF com a resposta — a régua da apara). Nada é cortado: é o roteiro inteiro mais enxuto.
-//   · no máximo 2 tentativas; sem tempo na rota, recusa do modelo ou nenhuma que sirva = o roteiro de antes, byte a byte.
+//   · no máximo 2 chamadas ao escritor, cada uma com 3 candidatos (n: 3); o laço mede os candidatos na ordem e adota o PRIMEIRO que serve; sem tempo na rota, recusa do modelo ou nenhuma que sirva = o roteiro de antes, byte a byte.
 // Interruptor FALA_15S_GRATIS_0212: 'off' = nenhuma linha nova roda (o escritor de antes, byte a byte).
 import { orcamentoPorSecao } from '@/lib/kling4TrialScript'
 
@@ -27,7 +28,7 @@ export const FALA_15S_SEGUNDOS_DO_FILME = 15
 export const FALA_15S_GATILHO_SEGUNDOS = 15.5
 export const FALA_15S_ALVO_MIN_SEGUNDOS = 13.8
 export const FALA_15S_ALVO_MAX_SEGUNDOS = 14.5
-export const FALA_15S_TETO_SEGUNDOS = 15
+export const FALA_15S_CANDIDATOS_POR_CHAMADA = 3 // volta 1 da CEO 02/12: n: 3 na chamada da reescrita
 export const FALA_15S_TENTATIVAS = 2
 
 export interface FaixaDaFala0212 { min: number; max: number }
@@ -47,10 +48,10 @@ export function segundosEstimados0212(palavras: number, faixa: FaixaDaFala0212 |
   return Math.round((palavras / passo) * 100) / 100
 }
 
-/** O orçamento da reescrita: alvo (palavras pedidas ao escritor) e a janela que é adotada [min, teto]. */
+/** O orçamento da reescrita: alvo (palavras pedidas ao escritor, o piso em en) e a janela que é adotada = a faixa inteira [min, teto]. */
 export function orcamentoDaFala0212(faixa: FaixaDaFala0212): { alvo: number; min: number; teto: number } {
   const passo = passoDaFaixa0212(faixa) as number
-  const teto = Math.min(faixa.max, Math.max(faixa.min, Math.floor(FALA_15S_TETO_SEGUNDOS * passo + 1e-9)))
+  const teto = faixa.max
   const alvo = Math.min(teto, Math.max(faixa.min, Math.floor(FALA_15S_ALVO_MAX_SEGUNDOS * passo + 1e-9)))
   return { alvo, min: faixa.min, teto }
 }
@@ -66,7 +67,7 @@ export function reescritaSeAplica0212(a: { modo: ModoFala15sGratis0212; faixaGra
   return s !== null && s > FALA_15S_GATILHO_SEGUNDOS
 }
 
-/** A versão reescrita fica? Entre o piso e o teto de 15 s, contada como o portão conta, e com a estrutura inteira. */
+/** A versão reescrita fica? Dentro da faixa [piso, teto], com o piso contado como o portão conta, e com a estrutura inteira. */
 export function reescritaServe0212(a: { palavras: number; pisoContado: number; estruturaIntacta: boolean; faixa: FaixaDaFala0212 }): boolean {
   if (!a.estruturaIntacta || !faixaValida(a.faixa)) return false
   const o = orcamentoDaFala0212(a.faixa)
@@ -95,7 +96,10 @@ export interface RelatoDaFala0212 {
   alvo_palavras: number
   faixa_min: number
   faixa_max: number
-  palavras_por_tentativa: (number | null)[]
+  /** Palavras de cada candidato medido, uma lista por chamada (na ordem em que foram medidos; o laço para no 1º que serve). */
+  palavras_por_tentativa: number[][]
+  /** Quantos candidatos (não vazios) foram MEDIDOS em cada chamada. */
+  candidatos_por_tentativa: number[]
 }
 export interface VersaoMedida0212 { script: string; palavras: number; pisoContado: number; estruturaIntacta: boolean }
 
@@ -109,8 +113,8 @@ export async function reescreverFala0212(a: {
   faixa: FaixaDaFala0212
   /** null = sem tempo na rota para mais uma chamada. */
   prazoMs: () => number | null
-  /** O escritor: devolve o texto cru (ou null: vazio, recusa). */
-  escrever: (pedido: string, prazoMs: number) => Promise<string | null>
+  /** O escritor: devolve os candidatos crus da chamada (n: 3); vazios são descartados aqui. null/[] = nada. */
+  escrever: (pedido: string, prazoMs: number) => Promise<string[] | null>
   /** Fecha e conta a versão como o escritor conta (seções, frases inteiras, revelação). */
   medir: (texto: string) => VersaoMedida0212
 }): Promise<{ script: string | null; relato: RelatoDaFala0212 }> {
@@ -118,7 +122,7 @@ export async function reescreverFala0212(a: {
   const relato: RelatoDaFala0212 = {
     versao: FALA_15S_GRATIS_0212_VERSAO, segundos_antes: segundosEstimados0212(a.palavras, a.faixa), segundos_depois: null,
     palavras_antes: a.palavras, palavras_depois: null, tentativas: 0, coube: false, motivo: 'nao_serve', alvo_palavras: o.alvo,
-    faixa_min: a.faixa.min, faixa_max: a.faixa.max, palavras_por_tentativa: [],
+    faixa_min: a.faixa.min, faixa_max: a.faixa.max, palavras_por_tentativa: [], candidatos_por_tentativa: [],
   }
   let anterior: number | null = null
   try {
@@ -126,15 +130,23 @@ export async function reescreverFala0212(a: {
       const prazo = a.prazoMs()
       if (prazo === null) { relato.motivo = 'prazo'; break }
       relato.tentativas = t
-      const texto = await a.escrever(pedidoDaFala0212({ palavras: a.palavras, secoes: a.secoes, faixa: a.faixa, tentativa: t, anterior }), prazo)
-      if (!texto || !texto.trim()) { relato.motivo = 'sem_texto'; relato.palavras_por_tentativa.push(null); continue }
-      const v = a.medir(texto)
-      relato.palavras_por_tentativa.push(v.palavras)
-      anterior = v.palavras
-      if (reescritaServe0212({ palavras: v.palavras, pisoContado: v.pisoContado, estruturaIntacta: v.estruturaIntacta, faixa: a.faixa })) {
-        Object.assign(relato, { coube: true, motivo: 'coube', palavras_depois: v.palavras, segundos_depois: segundosEstimados0212(v.palavras, a.faixa) })
-        return { script: v.script, relato }
+      const brutos = await a.escrever(pedidoDaFala0212({ palavras: a.palavras, secoes: a.secoes, faixa: a.faixa, tentativa: t, anterior }), prazo)
+      const textos = (Array.isArray(brutos) ? brutos : []).filter((x): x is string => typeof x === 'string' && x.trim().length > 0).slice(0, FALA_15S_CANDIDATOS_POR_CHAMADA)
+      const medidas: number[] = []
+      relato.palavras_por_tentativa.push(medidas)
+      relato.candidatos_por_tentativa.push(0)
+      if (!textos.length) { relato.motivo = 'sem_texto'; continue }
+      for (const texto of textos) {
+        const v = a.medir(texto)
+        medidas.push(v.palavras)
+        relato.candidatos_por_tentativa[t - 1] = medidas.length
+        if (reescritaServe0212({ palavras: v.palavras, pisoContado: v.pisoContado, estruturaIntacta: v.estruturaIntacta, faixa: a.faixa })) {
+          Object.assign(relato, { coube: true, motivo: 'coube', palavras_depois: v.palavras, segundos_depois: segundosEstimados0212(v.palavras, a.faixa) })
+          return { script: v.script, relato }
+        }
       }
+      // a 2ª chamada recebe a contagem do candidato mais perto do alvo
+      anterior = medidas.reduce((m, w) => (Math.abs(w - o.alvo) < Math.abs(m - o.alvo) ? w : m), medidas[0])
       relato.motivo = 'nao_serve'
     }
   } catch {
