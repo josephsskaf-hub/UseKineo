@@ -44,7 +44,7 @@ export function FilmNoteStats({ windows }: { windows?: FilmNoteWindow[] | null }
   return (
     <section className="an-summary" aria-labelledby="admin-notes-engine">
       <h3 id="admin-notes-engine">Notas por motor entregue</h3>
-      <p>Filmes concluídos no período. Uma nota por filme e revisor. Claude está desligado desde 01/12, com histórico preservado.</p>
+      <p>Filmes de contas externas concluídos no período. Uma nota por filme e revisor. Claude está desligado desde 01/12, com histórico preservado.</p>
       {!windows ? <p>Resumo indisponível.</p> : windows.map(window => (
         <section key={window.hours} aria-label={window.hours === 24 ? 'Últimas 24 h' : 'Últimos 7 dias'}>
           <h4>{window.hours === 24 ? 'Últimas 24 h' : 'Últimos 7 dias'}</h4>
@@ -54,7 +54,7 @@ export function FilmNoteStats({ windows }: { windows?: FilmNoteWindow[] | null }
               <tr key={row.engine ?? 'unknown'}>
                 <th scope="row">{row.engine ?? 'Motor sem recibo'}</th>
                 {[row.gemini, row.claude].map((stats, i) => (
-                  <td key={i}><strong>{stats.count}</strong> filmes<br />Média {stats.mean === null ? '—' : number.format(stats.mean)}<br />{stats.eightPlus} com nota ≥ 8</td>
+                  <td key={i}><strong>{stats.count}</strong> {stats.count === 1 ? 'filme' : 'filmes'}<br />Média {stats.mean === null ? '—' : number.format(stats.mean)}<br />{stats.eightPlus} com nota ≥ 8</td>
                 ))}
               </tr>
             )) : <tr><td colSpan={3}>Nenhuma nota de revisor neste período.</td></tr>}</tbody>

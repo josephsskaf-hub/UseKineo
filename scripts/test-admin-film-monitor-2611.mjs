@@ -32,15 +32,20 @@ assert.equal(helpers.filmEngineProfile('h3_max',history).secondary,null)
 for (const invalid of [null, undefined, '', ' ', -1, 11, Infinity, true]) assert.equal(helpers.reviewerScore(invalid),null)
 for (const valid of [0, 5.5, 10]) assert.equal(helpers.reviewerScore(String(valid)),valid)
 let allowed = false, broken = false, services = 0, haveDb = true
+let testHouse = false
 const link = 'https://example.invalid/test.mp4'
-const v = { id:'a', topic:'First', video_url:link, render_id:'render-a', engine_used:'kling4', created_at:new Date().toISOString() }
+const v = { id:'a', user_id:'external', topic:'First', video_url:link, render_id:'render-a', engine_used:'kling4', created_at:new Date().toISOString() }
 const r = { link, nota:0, fonte:'revisor', defeitos:['Som'], quando:'2026-11-01T11:00:00Z', updated_at:'2026-11-01T11:00:00Z' }
+const house = { ...v, id:'house-film', user_id:'house', render_id:null, video_url:'https://example.invalid/house.mp4' }
+const houseNote = { ...r, link:house.video_url, fonte:'gemini', nota:2, defeitos:null }
+const noProfile = { ...house, id:'unknown-film', user_id:'unknown', video_url:'https://example.invalid/unknown.mp4' }
+const unknownNote = { ...houseNote, link:noProfile.video_url, nota:1 }
 const calls = []
 function read(table) {
   const actions = []
   const builder = { then(resolve) {
     calls.push({table,actions})
-    const rows = table==='videos' ? [v] : table==='film_review_notes' ? [r] : actions.some(([fn,col,val])=>fn==='eq' && col==='name' && val==='compose_submission_claim') ? [{render:'render-a',generation:'gen-a'}] : actions.some(([fn,col,val])=>fn==='eq' && col==='name' && val==='nota_auto') ? [{session_id:'a',created_at:'2026-11-01T11:01:00Z',nota:3,versao:noteHelpers.FILM_AUTO_NOTE_VERSION}] : [{generation:'gen-a', ...history}]
+    const rows = table==='videos' ? (testHouse?[v,house,noProfile]:[v]) : table==='film_review_notes' ? (testHouse?[r,houseNote,unknownNote]:[r]) : table==='profiles' ? [{id:'external',email:'outside@example.invalid'},{id:'house',email:'house@example.invalid'}] : actions.some(([fn,col,val])=>fn==='eq' && col==='name' && val==='compose_submission_claim') ? [{render:'render-a',generation:'gen-a'}] : actions.some(([fn,col,val])=>fn==='eq' && col==='name' && val==='nota_auto') ? [{session_id:'a',created_at:'2026-11-01T11:01:00Z',nota:3,versao:noteHelpers.FILM_AUTO_NOTE_VERSION}] : [{generation:'gen-a', ...history}]
     return Promise.resolve({ data:broken?null:rows, error:broken?{message:'fixture'}:null }).then(resolve)
   }}
   for (const name of ['select','eq','like','or','not','order','limit','in','gte']) builder[name]=(...args)=>{ actions.push([name,...args]);return builder }
@@ -55,6 +60,7 @@ const route=()=>load('app/api/admin/film-monitor/route.ts',{
   '@/lib/admin/filmNotes':noteHelpers,
   '@/lib/admin/filmNotesRead':noteReaders,
   '@/lib/engineLabel':labels,
+  '@/lib/internalAccounts':{isInternalEmail:email=>email==='house@example.invalid'},
   '@/lib/supabase/readAll':{readAll}
 }).GET
 const get = route()
@@ -70,7 +76,7 @@ assert.deepEqual(snapshot.recent[0].notes.claude,{score:0,at:r.updated_at})
 assert.equal(snapshot.recent[0].notes.auto.score,3)
 assert.equal(snapshot.noteStats[0].engines[0].claude.count,1)
 const initialReads = calls.length
-assert.equal(initialReads,9)
+assert.equal(initialReads,10)
 assert.deepEqual(snapshot.reviews[0].defects,['Som'])
 assert.equal(snapshot.reviews[0].title,'First')
 assert.equal(snapshot.recent[0].engine,'Kling 4.0')
@@ -85,7 +91,15 @@ assert.equal(calls.filter(c=>c.actions.some(([fn,limit])=>fn==='limit' && limit=
 allowed=false
 assert.equal((await get()).status,403)
 assert.equal(calls.length,initialReads)
-allowed=true; haveDb=false
+allowed=true
+testHouse=true
+const extra=await (await route()()).json()
+assert(extra.recent.some(film=>film.id===house.id))
+for (const window of extra.noteStats) {
+  assert.deepEqual(window.engines[0].gemini,{count:0,mean:null,eightPlus:0})
+  assert.deepEqual(window.engines[0].claude,{count:1,mean:0,eightPlus:0})
+}
+haveDb=false
 assert.equal((await route()()).status,503)
 haveDb=true; broken=true
 assert.equal((await route()()).status,502)

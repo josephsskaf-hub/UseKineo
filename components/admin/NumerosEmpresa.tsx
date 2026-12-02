@@ -55,14 +55,14 @@ export function UltimosCadastros({ dados, erro }: { dados: Dados | null; erro: b
             {lista.visiveis.map((c) => (
               <tr key={c.id} style={{ borderTop: '1px solid var(--border)' }}>
                 <td data-label="Quem" style={{ padding: '8px 12px', whiteSpace: 'nowrap', fontSize: '0.78rem' }}>
-                  <PessoaLink id={c.id} email={c.email} style={{ color: '#8DB4FF', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{c.email}</PessoaLink>
+                  <PessoaLink id={c.id} email={c.email} style={{ color: 'var(--accent)', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{c.email}</PessoaLink>
                   {c.pagou && <span className="ml-2" style={{ color: '#5FD4A4', fontWeight: 800 }}>pagou</span>}
                 </td>
                 <td data-label="Entrou" style={{ padding: '8px 12px', whiteSpace: 'nowrap', color: 'var(--muted2)', fontSize: '0.75rem' }}>{entrouEm(c.entrou)}</td>
                 <td data-label="País · origem" style={{ padding: '8px 12px', whiteSpace: 'nowrap', color: 'var(--muted2)', fontSize: '0.75rem' }}>{c.pais ?? '—'}{c.origem ? ` · ${c.origem}` : ''}</td>
                 <td data-label="1º filme" style={{ padding: '8px 12px', whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
                   {c.filme
-                    ? <a href={c.filme} target="_blank" rel="noreferrer" style={{ color: '#C4B5FD', textDecoration: 'underline' }}>{nomeDoMotor(c.motor)}</a>
+                    ? <a href={c.filme} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{nomeDoMotor(c.motor)}</a>
                     : <span style={{ color: 'var(--muted2)' }}>{c.sem_gratis ? 'país sem grátis' : 'sem filme'}</span>}
                 </td>
                 <td data-label="Nota" style={{ padding: '8px 12px' }}>{c.filme ? <FilmNoteCards notes={c.filmNotes} deliveredAt={c.filmDeliveredAt ?? null} now={Date.now()} /> : '—'}</td>

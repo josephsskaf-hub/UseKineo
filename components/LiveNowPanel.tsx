@@ -192,7 +192,7 @@ export default function LiveNowPanel({ summaryAlreadyShown = false }: { summaryA
                     {/* KINEO-ADMIN-PESSOA-1910 — o e-mail abre a TELA DA PESSOA; escrever e-mail virou o ✉ pequeno ao lado. */}
                     {/* KINEO-ADM-PAIS-2810 — fundador 28/10 no celular: o país na frente do e-mail (a coluna From fica fora da tela). */}
                     <span title={v.country ?? 'país desconhecido'} style={{ marginRight: 6, fontSize: '0.8rem' }}>{flag(v.country)} <span style={{ color: 'var(--muted2)', fontSize: '0.7rem', fontWeight: 700 }}>{v.country ?? '??'}</span></span>
-                    <PessoaLink id={v.user_id} email={v.email} style={{ color: '#8DB4FF', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.8rem' }}>
+                    <PessoaLink id={v.user_id} email={v.email} style={{ color: 'var(--accent)', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.8rem' }}>
                       {v.email}
                     </PessoaLink>
                     <EmailBotao email={v.email} assunto={mailtoSubjectFor(v)} title="Email this person now" />
@@ -271,10 +271,10 @@ export default function LiveNowPanel({ summaryAlreadyShown = false }: { summaryA
                     )}
                   </td>
                   <td data-label="Vídeos (total)" style={{ padding: '9px 12px', color: 'var(--text)', fontSize: '0.8rem' }}>{v.videos}</td>
-                  <td data-label="Age" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
+                  <td data-label="Conta" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
                     {v.hoursOld < 1 ? 'novo' : v.hoursOld < 48 ? `${v.hoursOld}h` : `${Math.round(v.hoursOld / 24)}d`}
                   </td>
-                  <td data-label="From" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
+                  <td data-label="Origem" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
                     {flag(v.country)} {v.country ?? '—'}{v.source ? ` · ${v.source}` : ''}
                   </td>
                   <td data-label="Último sinal" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>

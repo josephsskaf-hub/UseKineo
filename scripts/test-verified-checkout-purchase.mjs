@@ -240,7 +240,7 @@ const page = load('app/checkout/success/page.tsx', {
   // ao rascunho (checkoutSuccessResumeHref) e o carimbo WALL_V1_VERSION. O
   // modulo REAL entra no mapa, com o seu unico import (engineLabel), para que
   // um import novo derrube este contrato em vez de mata-lo antes da 1a checagem.
-  '@/lib/growth/wallV1': load('lib/growth/wallV1.ts', { '@/lib/engineLabel': load('lib/engineLabel.ts') }),
+  '@/lib/growth/wallV1': load('lib/growth/wallV1.ts', { '@/lib/engineLabel': load('lib/engineLabel.ts', { './cinematic/geminiNaEsteiraChave2511': load('lib/cinematic/geminiNaEsteiraChave2511.ts') }) }),
   // KINEO-VERSAO-60S-2026-10-13 — a volta da "versão de 60 s" (bilhete na sessionStorage). Módulo REAL, sem imports.
   '@/lib/growth/filmReady60sHandoff': load('lib/growth/filmReady60sHandoff.ts'),
   // KINEO-ESCONDE-ADS-3011 — o interruptor do Ads (ADS_VISIVEL) entra REAL: módulo puro, sem imports.

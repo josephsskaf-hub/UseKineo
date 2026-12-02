@@ -846,7 +846,7 @@ async function provaTela(transforms = {}) {
   const p = []
   const react = nodeRequire('react')
   const { renderToStaticMarkup } = nodeRequire('react-dom/server')
-  const panel = makeWorld({ stubs: { react, 'react/jsx-runtime': nodeRequire('react/jsx-runtime') }, transforms }).load(PANEL)
+  const panel = makeWorld({ stubs: { react, 'react/jsx-runtime': nodeRequire('react/jsx-runtime'), './film-note-cards.css': {} }, transforms }).load(PANEL)
   if (typeof panel.CheckoutHonestoCard !== 'function') return ['D1: o LiveNowPanel não exporta CheckoutHonestoCard']
   const L = libWorld().load(LIB)
   const r = classifica(L, retrato0710())

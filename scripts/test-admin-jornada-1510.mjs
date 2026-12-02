@@ -253,6 +253,8 @@ async function provas(over = {}) {
       '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: email ? { email } : null } }) } }) },
       '@/app/api/admin/_shared/db': { isAdminEmail: (e) => ADMINS.has(String(e ?? '').trim().toLowerCase()) },
       '@/app/api/admin/ceo/compute': { computeCeoData: async () => { espias.ceo++; return { ok: true } } },
+      '@/components/admin/LiveNowData': { __esModule: true, default: ({ children }) => React.createElement('div', { 'data-live-provider': true }, children) },
+      '@/components/LiveNowPanel': { __esModule: true, default: () => React.createElement('section', { 'data-live-panel': true }) },
       '@/components/admin/FilmMonitor': { __esModule: true, default: () => React.createElement('section', { 'data-film-monitor': true }) },
       '@/app/(dashboard)/admin/ceo/CeoClient': { __esModule: true, default: (p) => React.createElement('div', { 'data-ceo': p.denied ? 'negado' : 'visao' }) },
       'next/navigation': { redirect: (u) => { espias.redirect = u; throw new Error('NEXT_REDIRECT') } },
@@ -426,7 +428,12 @@ function semMonitor(text, file) {
   const inserts = [
     "import FilmMonitor from '@/components/admin/FilmMonitor'",
     // KINEO-ADMIN-3-FILTROS-0112 — re-ancorado: a mesma linha do monitor agora leva também o card de 3 filtros; sai inteira, como antes.
-    '      <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}',
+    "import LiveNowProvider from '@/components/admin/LiveNowData'",
+    "import LiveNowPanel from '@/components/LiveNowPanel'",
+    '      <LiveNowProvider>',
+    '        <div className="fm-live-wrap" id="admin-live"><LiveNowPanel summaryAlreadyShown /></div>',
+    '      </LiveNowProvider>',
+    '        <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}',
     '      <details id="admin-full-report" className="fm-report"><summary>Relatório completo e atividade</summary>',
     '      </details>',
   ]

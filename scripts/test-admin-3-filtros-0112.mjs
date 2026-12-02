@@ -136,7 +136,7 @@ checa('payment_success vem nos eventos de MRR já lidos', /MRR_PAID_EVENT_NAMES 
 const porta = page.indexOf('if (!user || !isAdminEmail(email))'), calc = page.indexOf('await computeCeoData()'), passa = page.indexOf('filtros={data?.tresFiltros ?? null}')
 checa('página: porta do admin antes do cálculo, e o card recebe os números do servidor', porta > 0 && calc > porta && passa > calc)
 checa('rota JSON mantém a porta (403 fora do admin)', rota.includes("if (!user || !isAdminEmail(user.email)) {\n      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })"))
-const card = monitor.indexOf('<TresFiltros dados={filtros} />'), mrr = monitor.indexOf('<div className="fm-kpis">'), titulo = monitor.indexOf('<header className="fm-title">')
+const card = monitor.indexOf('<TresFiltros dados={filtros} />'), mrr = monitor.indexOf('<div className="fm-kpis"'), titulo = monitor.indexOf('<header className="fm-title">')
 checa('card logo ACIMA do bloco de MRR, depois do título', titulo > 0 && card > titulo && mrr > card && !monitor.slice(card, mrr).includes('<div'))
 checa('componente não busca nada sozinho (sem fetch, sem efeito, sem "use client")', !/fetch\(|useEffect|useState|'use client'/.test(comp))
 checa('uma coluna por linha em tela estreita; 3 colunas no desktop', css.includes('grid-template-columns:repeat(3,minmax(0,1fr))') && /@media\(max-width:720px\)\{\.tf-card\{grid-template-columns:1fr\}/.test(css))

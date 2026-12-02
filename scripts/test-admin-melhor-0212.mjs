@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
+const plain = (value) => JSON.parse(JSON.stringify(value))
 const load = createOfflineLoader()
 const presence = load('lib/admin/livePresence.ts')
 const notes = load('lib/admin/filmNotes.ts')
@@ -33,7 +34,7 @@ const reviewers = notes.reviewerNotesByLink([
   { link, fonte: 'revisor', nota: 4, updated_at: at(5000) },
   { link, fonte: 'auto', nota: 9, updated_at: at(1000) },
 ])
-assert.deepEqual(reviewers.get(link), { gemini: { score: 8, at: at(4000) }, claude: { score: 0, at: at(3500) } })
+assert.deepEqual(plain(reviewers.get(link)), { gemini: { score: 8, at: at(4000) }, claude: { score: 0, at: at(3500) } })
 const auto = (session_id, age, rest) => ({ session_id, created_at: at(age), versao: notes.FILM_AUTO_NOTE_VERSION, ...rest })
 const automatic = notes.autoNotesByVideoId([
   auto('film', 6000, { nota: 3 }),
@@ -42,10 +43,10 @@ const automatic = notes.autoNotesByVideoId([
   auto('unrelated-film', 1000, { nota: 10, video_url: link }),
   auto('', 1000, { nota: 10, video_url: link }),
 ])
-assert.deepEqual(automatic.get('film'), { score: 5, at: at(5000) })
+assert.deepEqual(plain(automatic.get('film')), { score: 5, at: at(5000) })
 assert.equal(automatic.has(link), false)
 const merged = { ...reviewers.get(link), auto: automatic.get('film') }
-assert.deepEqual(notes.filmNoteSignals(merged, at(7 * hour), now).divergent, ['gemini', 'claude'])
+assert.deepEqual(plain(notes.filmNoteSignals(merged, at(7 * hour), now).divergent), ['gemini', 'claude'])
 const waiting = { gemini: null, claude: null, auto: automatic.get('film') }
 assert.equal(notes.filmNoteSignals(waiting, at(6 * hour), now).overdue, false)
 assert.equal(notes.filmNoteSignals(waiting, at(6 * hour + 1), now).overdue, true)
@@ -57,11 +58,11 @@ const [today, week] = notes.reviewerFilmStats([
   film('b', 168 * hour, { ...waiting, gemini: { score: 10, at: at(2000) } }),
   film('c', hour, waiting), film('old', 168 * hour + 1, merged), film('future', -1, merged),
 ], now)
-assert.deepEqual(today.engines[0].gemini, { count: 1, mean: 8, eightPlus: 1 })
-assert.deepEqual(week.engines[0].gemini, { count: 2, mean: 9, eightPlus: 2 })
-assert.deepEqual(week.engines[0].claude, { count: 1, mean: 0, eightPlus: 0 })
+assert.deepEqual(plain(today.engines[0].gemini), { count: 1, mean: 8, eightPlus: 1 })
+assert.deepEqual(plain(week.engines[0].gemini), { count: 2, mean: 9, eightPlus: 2 })
+assert.deepEqual(plain(week.engines[0].claude), { count: 1, mean: 0, eightPlus: 0 })
 assert.equal(engines.verifiedFilmEngine('seedance15_fallback'), null)
-assert.equal(engines.verifiedFilmEngine('seedance15_fallback', { motor_real: 'h3_max_turbo' }), 'h3_max_turbo')
+assert.equal(engines.verifiedFilmEngine('seedance15_fallback', { engine_used: 'seedance15_fallback', motor_real: 'h3_max_turbo' }), 'h3_max_turbo')
 assert.equal(engines.engineLabelFor(null, 'seedance15'), 'Seedance 1.5')
 assert.equal(engines.engineLabelFor(null, 'gemini_omni_flash'), 'Gemini Omni Flash 1.2')
 assert.equal(engines.recordedFilmEngine('gemini_omni_flash'), null)

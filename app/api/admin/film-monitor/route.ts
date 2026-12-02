@@ -4,8 +4,9 @@ import { createClient } from '@/lib/supabase/server'
 import { isAdminEmail, serviceClient } from '../_shared/db'
 import { engineLabelFor, isLegacyFreeFilmFallback, recordedFilmEngine, verifiedFilmEngine, type FilmEngineEvent } from '@/lib/engineLabel'
 import { readAll } from '@/lib/supabase/readAll'
+import { isInternalEmail } from '@/lib/internalAccounts'
 import { FILM_NOTE_HOUR_MS, reviewerFilmStats, reviewerNotesByLink, type FilmNotes, type FilmNoteWindow } from '@/lib/admin/filmNotes'
-import { readAutoFilmNotes, readFilmEngineEvents, readReviewerFilmNotes } from '@/lib/admin/filmNotesRead'
+import { readAutoFilmNotes, readFilmBatches, readFilmEngineEvents, readReviewerFilmNotes } from '@/lib/admin/filmNotesRead'
 import { createLiveCache } from '@/lib/admin/liveCache'
 import { MONITOR_LIMIT, filmEngineProfile, reviewerScore, type FilmMonitorSnapshot, type MonitorFilm } from '@/lib/admin/filmMonitor'
 
@@ -42,10 +43,15 @@ export async function GET() {
     const noteStats = statsCache.get(async () => {
       const now = Date.now()
       const since = new Date(now - 168 * FILM_NOTE_HOUR_MS).toISOString()
-      const { data } = await readAll<Video>(() => db.from('videos').select('id,created_at,engine_used,video_url,render_id')
+      const { data } = await readAll<Video & { user_id: string }>(() => db.from('videos').select('id,user_id,created_at,engine_used,video_url,render_id')
         .like('quality_mode', 'cinematic%').eq('status', 'completed').gte('created_at', since)
         .not('video_url', 'is', null) as never, { route, table: 'videos' })
-      const films = (data ?? []).filter(film => film.video_url)
+      const videos = data ?? []
+      const owners = await readFilmBatches(videos.flatMap(film => film.user_id ? [film.user_id] : []), async batch =>
+        (await readAll<{ id: string; email: string | null }>(() => db.from('profiles')
+          .select('id,email').in('id', batch) as never, { route, table: 'profiles' })).data ?? [])
+      const external = new Set(owners.filter(owner => owner.email?.trim() && !isInternalEmail(owner.email)).map(owner => owner.id))
+      const films = videos.filter(film => film.video_url && external.has(film.user_id))
       const [reviews, receipts] = await Promise.all([
         readReviewerFilmNotes(db, films.flatMap(film => film.video_url ? [film.video_url] : []), route),
         readFilmEngineEvents(db, films.flatMap(film => film.render_id && !verifiedFilmEngine(film.engine_used) ? [film.render_id] : []), route),
