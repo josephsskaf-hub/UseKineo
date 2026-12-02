@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { composeClaimId, signComposeClaim, COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH } from '@/lib/composeClaim'
 import { refundRenderCredits } from '@/lib/credits/refund'
 import { authorizeCinematicCompletedUrls, authorizeCinematicTerminalFailures, cinematicJobsAreTerminal, loadVerifiedCinematicClaim, releaseCinematicClaim } from './claim'
+import { slotsDoPisoDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 4
 
 // Both callers stop by 300s; reclaim only after that invocation must have ended, using authority CAS.
 export const FAILURE_FINALIZER_LEASE_MS = 360_000
@@ -65,7 +66,7 @@ export async function finalizeSceneFailure(a: {
     if (!failed.ok) { await unlock(); return pending }; claim = failed.claim
   }
   const done = claim.authorizedCompletedUrls.filter(Boolean).length
-  const submitted = a.ids.filter((id, i) => !!id && !!a.models[i]).length
+  const submitted = slotsDoPisoDaPorta0212(claim.response, a.ids, a.ids.filter((id, i) => !!id && !!a.models[i]).length) // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — na porta tardia o piso conta os slots nulos (o par do cron)
   if (!cinematicJobsAreTerminal(claim) || (a.allFailed ? done > 0 : done >= Math.ceil(submitted * 0.6))) {
     await unlock(); return pending
   }

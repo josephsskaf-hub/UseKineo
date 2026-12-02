@@ -25,6 +25,7 @@ import { recoverSceneFailures, sceneRetryPollIdsMatch } from '@/lib/cinematic/sc
 import type { FalhaDeCena } from '@/lib/cinematic/sceneRetryPolicy'
 import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
+import { portaComSlotNuloAbaixoDoPiso0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 4
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120 // Queue GETs and at most one durable Seedance fallback dispatch; never wait for a render.
@@ -393,8 +394,15 @@ export async function GET(req: NextRequest) {
       clips.every((clip) => clip.status === 'done' || clip.status === 'failed')
     const failedCount = clips.filter((clip) => clip.status === 'failed').length
     const paidFallbackIncomplete = Boolean(paidMarker && kling4PaidMarker(durableClaim)?.fallback_finalized && failedCount > 0)
+    if (allDone && !paidMarker && failedCount < clips.length && portaComSlotNuloAbaixoDoPiso0212(durableClaim.response, durableClaim.falRequestIds, completed.length)) { // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — 1 de 3 com slots nulos: estorno do finalizador (mutex), como o cron
+      const finalized = await finalizeSceneFailure({ db: admin, secret, userId: user.id, generationId, // KINEO-FILME-15S-SEM-H3-0212 etapa 4
+        ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: false }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
+      return finalized.closed // KINEO-FILME-15S-SEM-H3-0212 etapa 4
+        ? NextResponse.json({ error: 'Too few AI clips finished. Your credits were refunded automatically.', clips }, { status: 502 }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
+        : NextResponse.json({ pending: true, clips, allDone: false, anyDone: false, done: 0, total: clips.length, failed: failedCount, retry_after_ms: 6000 }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
+    } // KINEO-FILME-15S-SEM-H3-0212 etapa 4
     if (allDone && (failedCount === clips.length || paidFallbackIncomplete)) {
-      if (!paidMarker && !durableClaim.response?.kling4_trial) {
+      if (!paidMarker && (!durableClaim.response?.kling4_trial || reservaTardiaDaPorta0212(durableClaim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 4: a porta tardia colide no mutex como o H3 direto */)) {
         const finalized = await finalizeSceneFailure({ db: admin, secret, userId: user.id, generationId,
           ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: true })
         return finalized.closed

@@ -15,6 +15,8 @@
 //   I. etapa 3 [revisão independente 02/12 sobre a220f2b0c]: (1) slot nulo da reserva tardia da porta nunca é reenviado; (2) o cron não monta 1 de 3 da
 //      porta (too_few = estorno do H3 direto); (3) o teto só passa quem vê a PRÓPRIA linha (leitura defasada desiste); (4) a virada do dia UTC usa o
 //      created_at do banco.
+//   J. etapa 4 [revisão independente 02/12 sobre c5bca69ac]: (1) a aba com 3 de 3 falhas da porta tardia vai ao finalizador (colide no mutex da
+//      retomada); (2) ['h3-0', null, null] na porta = too_few e estorno: o piso conta os 3 slots na coleta do cron, no finalizador e na aba.
 // Mutantes no fim: cada um precisa derrubar pelo menos uma asserção.
 import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
@@ -337,7 +339,7 @@ async function bateria(over = {}) {
     return avalia(condCron, ['rastroDaColeta', 'frozenTrialFallback', 'portaTardia0212', 'paidAdvance'], [{ falhas: [{}] }, frozen, portaTardia0212, pago ? {} : null]) }
   await checa('H2e o cron (trechos reais, avaliados): a reserva tardia da porta reenvia como o H3 direto; o grátis congelado e o Kling 4 pago não; a coleta guarda o erro real só para a porta', () =>
     exprTardia.length > 0 && condCron.length > 0 && cronRetenta(false, null, false) === true && cronRetenta(true, tardia, false) === true && cronRetenta(true, gratisTardia, false) === false && cronRetenta(false, null, true) === false &&
-    cron.includes('await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls)'))
+    cron.includes('await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls, portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 4 */) // KINEO-RETENTAR-CENA-1410'))
 
   // H3 (item 3) a corrida: 40 pedidos simultâneos, com 7 já gravados, em ordens aleatórias; nunca passam mais que o teto
   const corrida = async (semente) => {
@@ -439,6 +441,77 @@ async function bateria(over = {}) {
     const r = await S.reservarKling4DaPorta0212(b, { userId: 'u', generationId: 'g', origem: 'nascimento', agoraMs: Date.parse('2026-12-03T00:00:00.100Z') })
     return r.ok && b.gte === '2026-12-02T00:00:00.000Z' && b.lt === '2026-12-03T00:00:00.000Z' && m.fimDoDiaUtc0212(Date.parse('2026-12-31T12:00:00Z')) === '2027-01-01T00:00:00.000Z'
   })
+  // ═══ J. etapa 4 [KINEO-FILME-15S-SEM-H3-0212 etapa 4, revisão independente 02/12 sobre c5bca69ac, PEDIDO H 2.2 e 2.3] ═══════════════════════════════
+  const FIN = 'lib/cinematic/sceneFailureFinalizer.ts', statusTxt = src(STATUS)
+  const semComent = (t) => t.split('\n').map((l) => l.replace(/ \/\/ .*$/, '')).join('\n')
+  const entre = (txt, ini, fim) => { const a = txt.indexOf(ini), b = a < 0 ? -1 : txt.indexOf(fim, a + ini.length); return a < 0 || b < 0 ? '' : semComent(txt.slice(a + ini.length, b)) }
+  const dbFin = (colide, log) => ({ from: (t) => { const q = {
+    insert: async () => { log.push('insert'); return colide ? { error: { code: '23505' } } : { error: null } },
+    select: () => q, eq: () => q, is: () => q, delete: () => { log.push('delete'); return q }, update: () => { log.push('update'); return q },
+    maybeSingle: async () => t === 'credit_debits' ? { data: null, error: null } : { error: null, data: { metadata: { status: 'pending', authority: 'mutex-da-retomada', credit_hold: false, scene_retry: { phase: 'submitting' } } } },
+    then: (r) => r({ error: null }) }; return q } })
+  const claimFin = (response, ids, urls) => ({ status: 'settled', falRequestIds: ids, falModels: ids.map(() => 'minimax/h3-max-turbo/text-to-video'), authorizedCompletedUrls: urls, response, resolutionReference: 'ref-9', quality: 'cinematic_ai', creditCost: 9 })
+  const fin = async (claim, colide, args) => { // o finalizador REAL (lib/cinematic/sceneFailureFinalizer.ts) com o claim, o reembolso e a liberação falsos
+    const log = []
+    const F = loader(over, { '@/lib/credits/refund': { refundRenderCredits: async (ref) => { log.push('refund:' + ref); return 9 } },
+      './claim': { loadVerifiedCinematicClaim: async () => ({ ok: true, claim }), cinematicJobsAreTerminal: () => true, releaseCinematicClaim: async (x) => { log.push('release:' + x.reason); return { ok: true } },
+        authorizeCinematicCompletedUrls: proibido('authorize'), authorizeCinematicTerminalFailures: proibido('authorize') } })(FIN)
+    const r = await F.finalizeSceneFailure({ db: dbFin(colide, log), secret: 's', userId: 'u', generationId: 'gen', ...args })
+    return { r, log: log.join(',') }
+  }
+  const objDaAba = (texto) => (claim, colide) => { const log = [], o = avalia(texto, ['admin', 'secret', 'user', 'generationId', 'durableClaim'], [null, 's', { id: 'u' }, 'gen', claim]); return { ids: o.ids, models: o.models, allFailed: o.allFailed, ok: o.db === null && o.userId === 'u' && o.generationId === 'gen' } }
+
+  // J1 (PEDIDO H 2.3) a aba com as 3 cenas falhadas na reserva tardia da porta: o caminho do H3 direto (finalizeSceneFailure, que colide no mutex)
+  const linhaA = statusTxt.split('\n').find((l) => l.trimStart().startsWith('if (!paidMarker && (!durableClaim.response?.kling4_trial ||')) ?? ''
+  const condA = linhaCond(linhaA, 'if (!paidMarker && (!durableClaim.response?.kling4_trial ||')
+  const tudoFalhou = (resp, pago) => avalia(condA, ['paidMarker', 'durableClaim', 'reservaTardiaDaPorta0212'], [pago ? {} : null, { response: resp }, m.reservaTardiaDaPorta0212])
+  const argsA = entre(statusTxt, linhaA + '\n        const finalized = await finalizeSceneFailure(', ')\n        return finalized.closed\n')
+  await checa('J1 aba (trechos reais + finalizador real): 3 de 3 falhas da porta com o mutex da retomada preso = pending, sem estorno e sem liberar; sem mutex = estorna; grátis e pago fora; H3 direto igual', async () => {
+    const o = objDaAba(argsA)(claimFin({ kling4_trial: tardia }, ['a', 'b', 'c'], [null, null, null]))
+    const preso = await fin(claimFin({ kling4_trial: tardia }, ['a', 'b', 'c'], [null, null, null]), true, o)
+    const livre = await fin(claimFin({ kling4_trial: tardia }, ['a', 'b', 'c'], [null, null, null]), false, o)
+    return condA.length > 0 && argsA.length > 0 && o.ok && o.allFailed === true && tudoFalhou({ kling4_trial: tardia }, false) === true && tudoFalhou({ kling4_trial: gratisTardia }, false) === false &&
+      tudoFalhou({}, false) === true && tudoFalhou({ kling4_trial: tardia }, true) === false &&
+      preso.r.closed === false && preso.r.refunded === 0 && preso.log === 'insert' &&
+      livre.r.closed === true && livre.log === 'insert,refund:ref-9,release:provider_all_failed_refunded,delete'
+  })
+
+  // J2 (PEDIDO H 2.2) o cron: ['h3-0', null, null] na porta = too_few (o piso conta os 3 slots); o grátis e o H3 direto seguem 'ready' com 1
+  const ini2 = cron.indexOf('async function collectFinishedClips('), fim2 = cron.indexOf('\n}\n', ini2)
+  const jsCol = ini2 < 0 || fim2 < 0 ? '' : ts.transpileModule('export ' + cron.slice(ini2, fim2 + 2), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  const falFalso = { config: () => {}, queue: { status: async (_m, { requestId }) => ({ status: 'COMPLETED', request_id: requestId }), result: async (_m, { requestId }) => ({ data: { video: { url: 'https://v/' + requestId } } }) } }
+  const colFn = () => { const mod = { exports: {} }; new Function('module', 'exports', 'fal', 'process', 'STALE_SCENE_MINUTES', 'console', jsCol)(mod, mod.exports, falFalso, { env: { FAL_KEY: 'k' } }, 120, { warn: () => {}, log: () => {} }); return mod.exports.collectFinishedClips }
+  const linhaChamada = cron.split('\n').find((l) => l.trimStart().startsWith(': await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta,')) ?? ''
+  const exprChamada = linhaChamada.trim().replace(/^: await /, '').replace(/ \/\/ KINEO-RETENTAR-CENA-1410$/, '')
+  const chamada = async (frozen, porta) => avalia(exprChamada, ['collectFinishedClips', 'requestIds', 'models', 'claimAgeMin', 'rastroDaColeta', 'frozenTrialFallback', 'portaTardia0212', 'frozenPaidFallback', 'sourceClaim'],
+    [colFn(), ['h3-0', null, null], ['m', 'm', 'm'], 0, { falhas: [], prontas: [], mortasPorIdade: [] }, frozen, porta, false, { claim: { authorizedCompletedUrls: ['https://v/h3-0', null, null] } }])
+  await checa('J2 cron (coleta real + a chamada real): porta com ["h3-0", null, null] = too_few; grátis (porta nula) e H3 direto = "ready" com 1 clipe, como hoje', async () => {
+    const p = await chamada(true, true), g = await chamada(true, false), h = await chamada(false, false)
+    return jsCol.length > 0 && exprChamada.length > 0 && p.state === 'too_few' && p.done === 1 && g.state === 'ready' && g.clips.length === 1 && h.state === 'ready' && h.clips.length === 1
+  })
+
+  // J3 (PEDIDO H 2.2, o par) o finalizador real: porta com 1 de 3 e 2 nulos = estorno dos 9 e claim liberado; grátis e H3 direto = pending (como hoje)
+  await checa('J3 finalizador real: porta ["h3-0", null, null] com 1 pronta = estorna (refund ref-9) e libera; grátis e H3 direto com o mesmo claim = pending, sem estorno', async () => {
+    const ids = ['h3-0', null, null], urls = ['https://v/h3-0', null, null], args = { ids, models: ids.map(() => 'minimax/h3-max-turbo/text-to-video'), allFailed: false }
+    const p = await fin(claimFin({ kling4_trial: tardia }, ids, urls), false, args), g = await fin(claimFin({ kling4_trial: gratisTardia }, ids, urls), false, args), h = await fin(claimFin({}, ids, urls), false, args)
+    return p.r.closed === true && p.r.refunded === 9 && p.log === 'insert,refund:ref-9,release:provider_failed_refunded,delete' &&
+      g.r.closed === false && g.log === 'insert,delete' && h.r.closed === false && h.log === 'insert,delete'
+  })
+
+  // J4 a aba com o mesmo caso: hoje monta 1 de 3 (5 s por 9 créditos); na porta com slot nulo vai ao finalizador (estorno, com o mutex)
+  const linhaB = statusTxt.split('\n').find((l) => l.trimStart().startsWith('if (allDone && !paidMarker && failedCount < clips.length && portaComSlotNuloAbaixoDoPiso0212(')) ?? ''
+  const condB = linhaCond(linhaB, 'if (allDone && !paidMarker && failedCount < clips.length && portaComSlotNuloAbaixoDoPiso0212(')
+  const abaixo = (resp, ids, prontas, falhas = ids.length - prontas) => avalia(condB, ['allDone', 'paidMarker', 'failedCount', 'clips', 'portaComSlotNuloAbaixoDoPiso0212', 'durableClaim', 'completed'],
+    [true, null, falhas, ids.map(() => ({})), m.portaComSlotNuloAbaixoDoPiso0212, { response: resp, falRequestIds: ids }, Array.from({ length: prontas }, () => ({}))])
+  const argsB = entre(statusTxt, linhaB + '\n      const finalized = await finalizeSceneFailure(', ') // KINEO-FILME-15S-SEM-H3-0212 etapa 4\n      return finalized.closed')
+  await checa('J4 aba (trechos reais + finalizador real): porta ["h3-0", null, null] = estorno pelo finalizador; sem slot nulo (paridade 2.4), 2 de 3, grátis e H3 direto = o caminho de hoje', async () => {
+    const ids = ['h3-0', null, null], urls = ['https://v/h3-0', null, null], claim = claimFin({ kling4_trial: tardia }, ids, urls)
+    const o = objDaAba(argsB)(claim), r = await fin(claim, false, o), preso = await fin(claim, true, o)
+    return condB.length > 0 && argsB.length > 0 && o.ok && abaixo({ kling4_trial: tardia }, ids, 1) === true && abaixo({ kling4_trial: tardia }, ['a', 'b', 'c'], 1) === false &&
+      abaixo({ kling4_trial: tardia }, ['a', 'b', null], 2) === false && abaixo({ kling4_trial: gratisTardia }, ids, 1) === false && abaixo({}, ids, 1) === false &&
+      r.r.closed === true && r.r.refunded === 9 && preso.r.closed === false && preso.log === 'insert'
+  })
+
   await checa('G4 o marcador do claim leva porta_0212 só quando há porta (o "off" e o grátis: marcador de antes)', () =>
     route.includes("...(porta0212 ? { porta_0212: porta0212, porta_0212_versao: FILME_15S_SEM_H3_0212_VERSAO } : {}),"))
   return falhas
@@ -447,8 +520,8 @@ async function bateria(over = {}) {
 // ── R. o recibo de desfazer ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const falhasR = []
 const checaR = (nome, ok) => { if (ok !== true) falhasR.push(nome) }
-checaR('R1 o recibo nomeia o commit-base e cobre os 8 arquivos tocados (4 da etapa 1 + 4 da etapa 2) + os 2 novos', /^[0-9a-f]{40}$/.test(RECIBO.base) &&
-  JSON.stringify([...ARQUIVOS_FILME_15S_SEM_H3_0212].sort()) === JSON.stringify([ASYNC, COMPOSE, ROUTE, GATE, STATUS, RECOVERY, RETRY, CRON].sort()) && JSON.stringify(Object.keys(RECIBO.addedSources).sort()) === JSON.stringify([...NOVOS].sort()))
+checaR('R1 o recibo nomeia o commit-base e cobre os 9 arquivos tocados (4 da etapa 1 + 4 da etapa 2 + o finalizador da etapa 4) + os 2 novos', /^[0-9a-f]{40}$/.test(RECIBO.base) &&
+  JSON.stringify([...ARQUIVOS_FILME_15S_SEM_H3_0212].sort()) === JSON.stringify([ASYNC, COMPOSE, ROUTE, GATE, STATUS, RECOVERY, RETRY, CRON, 'lib/cinematic/sceneFailureFinalizer.ts'].sort()) && JSON.stringify(Object.keys(RECIBO.addedSources).sort()) === JSON.stringify([...NOVOS].sort()))
 for (const f of ARQUIVOS_FILME_15S_SEM_H3_0212) {
   const antes = git(['show', `${RECIBO.base}:${f}`]), hoje = read(f)
   checaR(`R2 ${f}: hashes batem (antes = base, depois = hoje)`, typeof antes === 'string' && sha(antes) === RECIBO.scope[f].beforeSha256 && sha(hoje) === RECIBO.scope[f].afterSha256)
@@ -513,6 +586,14 @@ const MUTANTES = [
   ['Y4a a virada do dia usa o relógio do servidor (o G5 do revisor)', troca(SRV, 'await idsDoDiaDaPorta0212(db, criadoMs, teto + 1)', 'await idsDoDiaDaPorta0212(db, i.agoraMs ?? criadoMs, teto + 1)')],
   ['Y4b a janela não fecha no fim do dia', troca(MOD, 'Date.parse(inicioDoDiaUtc0212(agoraMs)) + 86_400_000', 'Date.parse(inicioDoDiaUtc0212(agoraMs)) + 2 * 86_400_000')],
   ['Y4c sem created_at do banco lê o dia do servidor', troca(SRV, 'const ids = Number.isFinite(criadoMs) ? await idsDoDiaDaPorta0212(db, criadoMs, teto + 1) : null', 'const ids = await idsDoDiaDaPorta0212(db, Number.isFinite(criadoMs) ? criadoMs : (i.agoraMs ?? Date.now()), teto + 1)')],
+  // etapa 4 (KINEO-FILME-15S-SEM-H3-0212 etapa 4): PEDIDO H 2.2 e 2.3
+  ['Z1 a aba estorna a porta sem o mutex (a linha 397 de antes)', troca(STATUS, " || reservaTardiaDaPorta0212(durableClaim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 4: a porta tardia colide no mutex como o H3 direto */))", '))')],
+  ['Z2a a coleta do cron conta só os enviados na porta', troca(CRON, '(pisoDaPorta0212 ? requestIds.length : submitted)', '(submitted)')],
+  ['Z2b a chamada do cron não passa a porta à coleta', troca(CRON, ', portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 4 */) // KINEO-RETENTAR-CENA-1410', ') // KINEO-RETENTAR-CENA-1410')],
+  ['Z2c o finalizador conta só os enviados (sem o par do cron)', troca('lib/cinematic/sceneFailureFinalizer.ts', 'slotsDoPisoDaPorta0212(claim.response, a.ids, a.ids.filter', 'slotsDoPisoDaPorta0212(null, a.ids, a.ids.filter')],
+  ['Z2d o piso da porta volta a contar só os enviados (módulo)', troca(MOD, 'return reservaTardiaDaPorta0212(response) ? ids.length : enviados', 'return enviados')],
+  ['Z3a a aba barra a porta sem slot nulo (mexe na paridade 2.4)', troca(MOD, 'reservaTardiaDaPorta0212(response) && ids.some((id) => !id) && prontas', 'reservaTardiaDaPorta0212(response) && prontas')],
+  ['Z3b a aba chama o finalizador como "tudo falhou" (nunca estorna 1 de 3)', troca(STATUS, 'ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: false }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4', 'ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: true }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4')],
 ]
 const vivos = []
 for (const [nome, over] of MUTANTES) { const f = await bateria(over); if (f.length === 0) vivos.push(nome) }

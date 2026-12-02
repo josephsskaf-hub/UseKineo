@@ -120,6 +120,20 @@ export function fimDoDiaUtc0212(agoraMs: number): string {
  * reenviado, ambíguo ou não. É a invariante de lib/cinematic/claim.ts (switchKling4TrialToSeedanceFallback: "Null slots are deliberately excluded after the
  * three once-only attempts finish. They are never retried"), que grava submission_uncertain:false mesmo com fallback_ambiguous:true. Fora da porta = false.
  */
+/**
+ * etapa 4 [revisor 02/12, PEDIDO H 2.2] — a reserva tardia da porta pode terminar com slots NULOS (['h3-0', null, null]) que nunca são reenviados
+ * (slotNuloDaPortaBarrado0212). O piso de 60% conta TODOS os slots da porta (slot nulo = cena que falhou), e não só os enviados: 1 de 3 = abaixo do piso.
+ * Fora da porta = o número de sempre (só os enviados).
+ */
+export function slotsDoPisoDaPorta0212(response: unknown, ids: readonly (string | null)[], enviados: number): number {
+  return reservaTardiaDaPorta0212(response) ? ids.length : enviados
+}
+
+/** etapa 4: na aba, a porta com slot nulo e abaixo do piso (contando os nulos) vai ao estorno do finalizador, como o cron. Fora da porta = false. */
+export function portaComSlotNuloAbaixoDoPiso0212(response: unknown, ids: readonly (string | null)[], prontas: number): boolean {
+  return reservaTardiaDaPorta0212(response) && ids.some((id) => !id) && prontas < Math.ceil(ids.length * 0.6)
+}
+
 export function slotNuloDaPortaBarrado0212(response: unknown, oldRequestId: string | null | undefined): boolean {
   return reservaTardiaDaPorta0212(response) && (oldRequestId === null || oldRequestId === undefined || oldRequestId === '')
 }
