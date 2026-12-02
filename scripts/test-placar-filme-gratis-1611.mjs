@@ -76,7 +76,7 @@ function falsoBanco() {
       const filtros = []; let colunas = ''
       const q = {
         select(c) { colunas = c; return q },
-        eq(c, v) { filtros.push((r) => r[c] === v); return q },
+        eq(c, v) { filtros.push((r) => (c.startsWith("metadata->>") ? r.metadata?.[c.slice(11)] : r[c]) === v); return q },
         gte(c, v) { filtros.push((r) => r[c] >= v); return q },
         lt(c, v) { filtros.push((r) => r[c] < v); return q },
         in(c, vs) { filtros.push((r) => vs.includes(r[c])); return q },
@@ -84,7 +84,7 @@ function falsoBanco() {
         range(a, b) {
           const linhas = T[tabela].filter((r) => filtros.every((fn) => fn(r))).slice(a, b + 1).map((r) => {
             if (tabela !== 'events') return r
-            return { ...r, score: r.metadata.score, versao: r.metadata.version }
+            return { ...r, score: r.metadata.score, nota: r.metadata.nota, versao: r.metadata.version }
           })
           return Promise.resolve({ data: linhas, error: null })
         },

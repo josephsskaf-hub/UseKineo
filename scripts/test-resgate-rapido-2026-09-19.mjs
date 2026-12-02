@@ -50,7 +50,7 @@ console.log('4) painel')
 // KINEO-PAINEL-FILME-EM-VOO-0311 — a rota ganhou a linha do filme em voo; a checagem lê a rota de hoje, com o nome do motor entregue na linha de gasto.
 const live = rd('app/api/admin/live/route.ts')
 checa('"montando" quando há claim cobrado sem filme pronto nem falha', live.includes("did.push('⏳ montando (crédito cobrado, filme a caminho)')"))
-checa('linha de gasto: pedidos × prontos × montando', live.includes('const prontos = Math.min(v.n, delivered24.get(') && live.includes("`🎬 24h: ${v.n} ${v.n === 1 ? 'pedido' : 'pedidos'} no ${rotuloMotorGrupo(q, entregueBy.get(p.id as string)?.get(q) ?? [], ENGINE_SHORT[q] ?? q, KLING4_PAID_LIVE)} (${entrega})"))
+checa('linha de gasto: pedidos × prontos × montando', live.includes('const prontos = Math.min(v.n, delivered24.get(') && live.includes("`🎬 24h: ${v.n} ${v.n === 1 ? 'pedido' : 'pedidos'} no ${rotuloMotorGrupo(q, entregueBy.get(p.id as string)?.get(q) ?? [], requestedWithoutReceipt(q), KLING4_PAID_LIVE)} (${entrega})"))
 
 console.log(`\n═══ ${ok} passaram, ${falhas.length} falharam ═══`)
 process.exit(falhas.length ? 1 : 0)

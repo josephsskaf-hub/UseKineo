@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { LiveData } from '@/app/api/admin/live/route'
 import { startVisiblePolling } from '@/lib/admin/visiblePolling'
 
+const REFRESH_MS = 60_000
 const LiveNowContext = createContext<{ data: LiveData | null; err: boolean }>({ data: null, err: false })
 export const useLiveNow = () => useContext(LiveNowContext)
 
@@ -13,7 +14,7 @@ export default function LiveNowProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
-    const stopPolling = startVisiblePolling(async () => {
+    const load = async () => {
       try {
         const response = await fetch('/api/admin/live', { cache: 'no-store' })
         if (!response.ok) throw Error('Live data unavailable')
@@ -25,7 +26,8 @@ export default function LiveNowProvider({ children }: { children: ReactNode }) {
       } catch {
         if (!cancelled) setErr(true)
       }
-    }, 60_000)
+    }
+    const stopPolling = startVisiblePolling(load, REFRESH_MS)
     return () => { cancelled = true; stopPolling() }
   }, [])
 

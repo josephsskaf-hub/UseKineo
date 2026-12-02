@@ -251,7 +251,7 @@ async function prova(over = {}) {
             if (tipo === 'rpc') { if (!ev) ev = { ...doRpc, engine_used: x, cost_usd: x === 'kling4' || x === 'seedance15_fallback' ? 2.355 : 0 } }
             else if (tipo === 'transicao') { if (ev && (ev.engine_used === 'kling4' || ev.engine_used === 'seedance15_fallback')) ev = { ...ev, engine_used: 'seedance15_fallback' } }
             else if (tipo === 'selo') { const n = b.seloDoFilmeGratis2511(x, ev); if (n) ev = n } }
-          return { ev, rotulo: me2.rotuloMotorGrupo('cinematic_ai', [me2.motorEntregueDe(ev.engine_used, null)], 'x', false) } }
+          return { ev, rotulo: me2.rotuloMotorGrupo('cinematic_ai', [me2.motorEntregueDe(ev.engine_used, null, ev.motor_real)], 'Motor sem recibo', false) } }
         const quedaK4 = (motivo) => ({ ...noAr, motor_do_clipe: 'kling4', reserva_de: 'gemini_omni_flash', gemini_queda: { estado: 'feita', motivo } })
         const semK4 = { ...noAr, gemini_queda: { estado: 'sem_kling4', motivo: 'recusa', sem_kling4: 'kling4_incerto' } }
         const D = desfecho([['rpc', 'kling4'], ['selo', noAr], ['selo', semK4], ['transicao'], ['selo', { ...semK4, fallback_started: true }], ['rpc', 'seedance15_fallback'], ['transicao'], ['selo', { ...semK4, fallback_started: true, engine_used: 'seedance15_fallback', fallback_finalized: true }]])
@@ -262,18 +262,18 @@ async function prova(over = {}) {
           C: desfecho([['rpc', 'kling4'], ['selo', noAr], ['selo', quedaK4('prazo')], ['rpc', 'kling4'], ['selo', quedaK4('prazo')]]), D, E }
         const linha = (x) => [x.rotulo, x.ev.engine_used, x.ev.cost_usd, x.ev.motores ?? null, x.ev.gemini_est_usd ?? null]
         igual(Object.fromEntries(Object.entries(tabela).map(([k, x]) => [k, linha(x)])), {
-          A: ['Omni Flash, filme grátis', 'omni', 1.2285, null, null],
+          A: ['Gemini Omni Flash 1.2, filme grátis', 'omni', 1.2285, null, null],
           B: ['Kling 4.0, filme grátis', 'kling4', 2.355, ['gemini_omni_flash', 'kling4'], 1.2285],
           C: ['Kling 4.0, filme grátis', 'kling4', 2.355, ['gemini_omni_flash', 'kling4'], 1.2285],
-          D: ['Seedance 1.5, reserva do filme grátis', 'seedance15_fallback', 2.355, ['gemini_omni_flash', 'seedance15_fallback'], 1.2285],
-          E: ['Seedance 1.5, reserva do filme grátis', 'seedance15_fallback', 2.355, ['gemini_omni_flash', 'seedance15_fallback'], 1.2285] },
+          D: ['Motor sem recibo', 'seedance15_fallback', 2.355, ['gemini_omni_flash', 'seedance15_fallback'], 1.2285],
+          E: ['Motor sem recibo', 'seedance15_fallback', 2.355, ['gemini_omni_flash', 'seedance15_fallback'], 1.2285] },
           '5k os 5 desfechos: o selo e o custo são os do motor que entregou (A Gemini, B/C queda para o Kling 4, D sem Kling 4 → a reserva, E o Kling 4 da queda estoura → a reserva)')
         no('teto_reservado_usd' in D.ev || 'motor_do_clipe' in D.ev, '5k D: sem os campos do Gemini no ar')
         igual(desfecho([['rpc', 'kling4'], ['selo', noAr], ['selo', semK4]]).ev.engine_used, 'seedance15_fallback', '5k D já na hora do sem_kling4 (antes da reserva terminar): a reserva') }
       // o rótulo do /admin a partir do evento regravado
       const me = loader(over)('lib/admin/motorEntregue.ts')
       igual([me.rotuloMotorGrupo('cinematic_ai', [me.motorEntregueDe(g.engine_used, 'omni')], 'x', false), me.rotuloMotorGrupo('cinematic_ai', [me.motorEntregueDe(q.engine_used, 'kling4')], 'x', false)],
-        ['Omni Flash, filme grátis', 'Kling 4.0, filme grátis'], '5j o /admin: Omni Flash quando o Gemini entrega; Kling 4.0 na queda') }
+        ['Gemini Omni Flash 1.2, filme grátis', 'Kling 4.0, filme grátis'], '5j o /admin: Omni Flash quando o Gemini entrega; Kling 4.0 na queda') }
   } catch (e) { falhas.push('lançou: ' + (e?.stack ?? e).toString().split('\n').slice(0, 3).join(' | ')) }
   return falhas
 }

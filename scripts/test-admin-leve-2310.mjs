@@ -10,7 +10,7 @@ const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(process.argv.find((a) => a.startsWith('--root='))?.slice(7) || path.join(path.dirname(SELF), '..'))
 const MARK = 'KINEO-ADMIN-LEVE-2310'
 const F = { cache: 'lib/admin/liveCache.ts', polling: 'lib/admin/visiblePolling.ts', route: 'app/api/admin/live/route.ts' }
-const POLLERS = ['components/LiveNowPanel.tsx', 'app/(dashboard)/admin/users/UsersClient.tsx', 'app/(dashboard)/admin/metrics/MetricsClient.tsx', 'app/(dashboard)/admin/ceo/CeoClient.tsx', 'app/(dashboard)/admin/funnel/FunnelClient.tsx', 'app/admin/leads/LeadsClient.tsx', 'app/admin/demo/DemoClient.tsx']
+const POLLERS = ['components/admin/LiveNowData.tsx', 'app/(dashboard)/admin/users/UsersClient.tsx', 'app/(dashboard)/admin/metrics/MetricsClient.tsx', 'app/(dashboard)/admin/ceo/CeoClient.tsx', 'app/(dashboard)/admin/funnel/FunnelClient.tsx', 'app/admin/leads/LeadsClient.tsx', 'app/admin/demo/DemoClient.tsx']
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 const quiet = { log() {}, warn() {}, error() {} }
 const forbidden = (name) => () => { throw new Error('Offline guardian forbids ' + name) }
@@ -245,7 +245,7 @@ const mutants = [
   ['polling-listener-leaks', F.polling, (s) => replaceOnce(s, "document.removeEventListener('visibilitychange', onVisibility)", '/* mutant: visibility listener leaks */')],
   ['polling-pending-rearms-after-unmount', F.polling, (s) => replaceOnce(s, 'if (!stopped && visible()) timer = window.setTimeout', 'if (visible()) timer = window.setTimeout')],
   ['polling-ignores-ssr-seed', F.polling, (s) => replaceOnce(s, 'if (options.immediate === false)', 'if (false && options.immediate === false)')],
-  ['live-caller-drops-load', 'components/LiveNowPanel.tsx', (s) => replaceOnce(s, 'startVisiblePolling(load, REFRESH_MS)', 'startVisiblePolling(() => Promise.resolve(), REFRESH_MS)')],
+  ['live-caller-drops-load', 'components/admin/LiveNowData.tsx', (s) => replaceOnce(s, 'startVisiblePolling(load, REFRESH_MS)', 'startVisiblePolling(() => Promise.resolve(), REFRESH_MS)')],
 ]
 function replaceOnce(source, before, after) { if (source.split(before).length !== 2) throw new Error('Mutation anchor is not unique: ' + before); return source.replace(before, after) }
 function diskMutants() {

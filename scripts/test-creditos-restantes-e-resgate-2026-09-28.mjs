@@ -52,7 +52,7 @@ function carregar(rel, codigo, mocks = {}) {
 
 // Módulos reais de apoio (nenhum deles é alvo de mutação).
 const engine = carregar('lib/credits/engineCost.ts', ler('lib/credits/engineCost.ts'))
-const rotulo = carregar('lib/engineLabel.ts', ler('lib/engineLabel.ts'))
+const rotulo = carregar('lib/engineLabel.ts', ler('lib/engineLabel.ts'), { './cinematic/geminiNaEsteiraChave2511': carregar('lib/cinematic/geminiNaEsteiraChave2511.ts', ler('lib/cinematic/geminiNaEsteiraChave2511.ts')) })
 const entrada = carregar('lib/entryPolicy.ts', ler('lib/entryPolicy.ts'))
 const oferta = carregar('lib/freeTierOffer.ts', ler('lib/freeTierOffer.ts'), {
   './credits/engineCost': engine,

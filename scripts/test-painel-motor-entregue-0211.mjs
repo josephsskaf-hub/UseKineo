@@ -45,13 +45,13 @@ console.log('== 1. painel /admin "online agora": motor entregue (só o texto) ==
   const k4free = { code: 'kling4', freeFilm: true }
   // KINEO-PAINEL-MOTOR-CLARO-0311 — fundador 03/11: "deixa mais claro": o motor que roda vem primeiro, sem seta.
   checa('1.1 Seedance escolhido + Kling 4 do filme grátis → "Kling 4.0, filme grátis"', M.rotuloMotorGrupo('cinematic_ai', [k4free], 'Seedance', false) === 'Kling 4.0, filme grátis')
-  checa('1.1b o filme grátis que caiu na reserva diz que é reserva', M.rotuloMotorGrupo('cinematic_ai', [{ code: 'seedance15_fallback', freeFilm: true }], 'Seedance', false) === 'Seedance 1.5, reserva do filme grátis')
+  checa('1.1b o filme grátis que caiu na reserva diz que é reserva', M.rotuloMotorGrupo('cinematic_ai', [M.motorEntregueDe('seedance15_fallback', null, 'h3_max_turbo')], 'Seedance', false) === 'MiniMax H3 Turbo, reserva do filme grátis' && M.motorEntregueDe('seedance15_fallback', null) === null)
   checa('1.2 grupo MISTO (Kling 4 + Seedance) → texto de antes', M.rotuloMotorGrupo('cinematic_ai', [k4free, { code: 'seedance15_cap', freeFilm: false }], 'Seedance', false) === 'Seedance')
   checa('1.3 grupo com um débito sem motor entregue → texto de antes', M.rotuloMotorGrupo('cinematic_ai', [k4free, null], 'Seedance', false) === 'Seedance' && M.rotuloMotorGrupo('cinematic_ai', [], 'Seedance', false) === 'Seedance')
-  checa('1.4 entregue = vendido (Seedance 1.5) → texto de antes, sem seta', M.rotuloMotorGrupo('cinematic_ai', [{ code: 'seedance15_cap', freeFilm: false }], 'Seedance', false) === 'Seedance')
+  checa('1.4 entregue = vendido (Seedance 1.5) → texto de antes, sem seta', M.rotuloMotorGrupo('cinematic_ai', [M.motorEntregueDe(null, 'seedance15')], 'Seedance', false) === 'Seedance 1.5')
   checa('1.5 Kling 4 pago (cinematic_hollywood + paidLive) entregue kling4 → "Kling 4.0", sem seta', M.rotuloMotorGrupo('cinematic_hollywood', [{ code: 'kling4', freeFilm: false }, { code: 'kling4', freeFilm: false }], 'Kling 3', true) === 'Kling 4.0')
-  checa('1.6 o mesmo sem paidLive → "Kling 4.0 (vendido como Kling 3)"', M.rotuloMotorGrupo('cinematic_hollywood', [{ code: 'kling4', freeFilm: false }], 'Kling 3', false) === 'Kling 4.0 (vendido como Kling 3)')
-  checa('1.7 Kling 4 pago que caiu no Seedance → "Seedance 1.5 (vendido como Kling 4.0)"', M.rotuloMotorGrupo('cinematic_hollywood', [{ code: 'seedance15_fallback', freeFilm: false }], 'Kling 3', true) === 'Seedance 1.5 (vendido como Kling 4.0)')
+  checa('1.6 o mesmo sem paidLive ainda tem recibo Kling 4.0', M.rotuloMotorGrupo('cinematic_hollywood', [{ code: 'kling4', freeFilm: false }], 'Kling 3', false) === 'Kling 4.0')
+  checa('1.7 o recibo histórico é Seedance 1.5 sem inferir a venda', M.rotuloMotorGrupo('cinematic_hollywood', [M.motorEntregueDe(null, 'seedance15')], 'Kling 3', true) === 'Seedance 1.5')
   checa('1.8 valor de fornecedor desconhecido nunca vira selo', M.rotuloMotorGrupo('cinematic_ai', [{ code: 'kling9-novo', freeFilm: true }], 'Seedance', false) === 'Seedance')
   checa('1.9 free_film_engine_used manda; videos.engine_used é reserva', JSON.stringify(M.motorEntregueDe('kling4', 'seedance')) === JSON.stringify(k4free) && JSON.stringify(M.motorEntregueDe(null, 'kling4')) === JSON.stringify({ code: 'kling4', freeFilm: false }) && M.motorEntregueDe(null, null) === null)
 
@@ -108,13 +108,13 @@ console.log('== 1. painel /admin "online agora": motor entregue (só o texto) ==
   const l1 = await linhaDaRota()
   checa('1.10 a rota real escreve "🎬 24h: 1 pedido no Kling 4.0, filme grátis (pronto) · 9 créditos"', l1.includes('🎬 24h: 1 pedido no Kling 4.0, filme grátis (pronto) · 9 créditos') && !l1.includes('no Seedance (pronto)'))
   DB.events = DB.events.filter((e) => e.name !== 'free_film_engine_used')
-  checa('1.11 reserva videos.engine_used (render → generation pelo compose claim): sem "filme grátis"', (await linhaDaRota()).includes('1 pedido no Kling 4.0 (vendido como Seedance 1.5) (pronto) · 9 créditos'))
+  checa('1.11 reserva videos.engine_used (render → generation pelo compose claim): sem "filme grátis"', (await linhaDaRota()).includes('1 pedido no Kling 4.0 (pronto) · 9 créditos'))
   // Refutação da 1ª leva: 2 débitos Seedance, um Kling 4 grátis e outro sem motor entregue, 1 vídeo pronto.
   DB = casoReal()
   DB.credit_debits.push({ user_id: USER, amount: 9, refunded_at: null, render_id: 'cinematic-outro', created_at: '2026-11-02T14:10:00Z' })
   DB.events.push({ user_id: USER, session_id: 'gen-2', name: 'cinematic_dispatch_result', path: '/api/generate-video-cinematic', created_at: '2026-11-02T14:10:30Z', metadata: { billing_reference: 'cinematic-outro', quality: 'cinematic_ai', generation_id: 'gen-2' } })
   const l3 = await linhaDaRota()
-  checa('1.12 grupo misto: UMA linha, texto de antes e "prontos" contados uma vez ("2 pedidos no Seedance (1 pronto · 1 montando) · 18 créditos")', (l3.match(/🎬 24h/g) ?? []).length === 1 && l3.includes('🎬 24h: 2 pedidos no Seedance (1 pronto · 1 montando) · 18 créditos'))
+  checa('1.12 grupo misto: UMA linha, texto de antes e "prontos" contados uma vez ("2 pedidos no Filme padrão · motor sem recibo (1 pronto · 1 montando) · 18 créditos")', (l3.match(/🎬 24h/g) ?? []).length === 1 && l3.includes('🎬 24h: 2 pedidos no Filme padrão · motor sem recibo (1 pronto · 1 montando) · 18 créditos'))
   // KINEO-PAINEL-FILME-EM-VOO-0311 — fundador 03/11: "deixa mais claro qual é o filme que está renderizando" (caso real: gabriela, kit de presilhas).
   DB = casoReal()
   const TEMA = 'Meninas, olha que lindo esse kit de presilhas! São peças delicadas e práticas'
@@ -139,7 +139,7 @@ console.log('== 1. painel /admin "online agora": motor entregue (só o texto) ==
   const V = createOfflineLoader()('lib/admin/filmeEmVoo.ts')
   const inicio = { name: 'video_generation_started' }, velho = { name: 'free_film_engine_used', metadata: { engine_used: 'kling4' } }
   checa('1.18 o motor do filme anterior não vaza para o filme novo', V.filmeEmVoo([inicio, velho], true) === 'motor sendo definido')
-  checa('1.19 reserva, despacho Kling 4 e venda paga dizem o motor certo', V.filmeEmVoo([{ name: 'free_film_engine_used', metadata: { engine_used: 'seedance15_fallback' } }, inicio], true) === 'Seedance 1.5, reserva do filme grátis' && V.filmeEmVoo([{ name: 'cinematic_dispatch_result', metadata: { engine: 'kling/v4/text-to-video', quality: 'cinematic_hollywood' } }, inicio], true) === 'Kling 4.0' && V.filmeEmVoo([{ name: 'cinematic_dispatch_result', metadata: { quality: 'cinematic_veo' } }, inicio], true) === 'Veo 3.1')
+  checa('1.19 reserva, despacho Kling 4 e venda paga dizem o motor certo', V.filmeEmVoo([{ name: 'free_film_engine_used', metadata: { engine_used: 'seedance15_fallback', motor_real: 'h3_max_turbo' } }, inicio], true) === 'MiniMax H3 Turbo, reserva do filme grátis' && V.filmeEmVoo([{ name: 'cinematic_dispatch_result', metadata: { engine: 'kling/v4/text-to-video', quality: 'cinematic_hollywood' } }, inicio], true) === 'Kling 4.0' && V.filmeEmVoo([{ name: 'cinematic_dispatch_result', metadata: { quality: 'cinematic_veo' } }, inicio], true) === 'motor sendo definido')
   checa('1.20 motor de fornecedor desconhecido não vira selo', V.filmeEmVoo([{ name: 'free_film_engine_used', metadata: { engine_used: 'kling9-novo' } }, inicio], true) === 'motor sendo definido')
   // KINEO-PAINEL-30MIN-0311 — fundador 03/11: "não só quem está online, mas também quem entrou na última meia hora".
   const visto = (msAtras) => ({ user_id: USER, session_id: 'sess-1', name: 'studio_tiles_shown', path: '/studio', created_at: iso(agora - msAtras), metadata: {}, is_bot: 'false' })
