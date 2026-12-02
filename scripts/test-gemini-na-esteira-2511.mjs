@@ -139,8 +139,8 @@ async function prova(over = {}) {
     // KINEO-TRIAL-OMNI-0212 [dono 02/12: fallback SÓ em erro ou queda de API] — a chave do código ('on'): passar do prazo na fila ou rodando = espera (nunca troca);
     // a API fora (rede ou 5xx) só cai depois do prazo + o extra; a falha provada cai na hora; pronto entrega
     const F = { status: 'processing', url: null, erro: 'api_fora · http_503', apiFora: true }
-    igual([m.decisaoDoGemini(P, 30 * MIN), m.decisaoDoGemini(Q, 30 * MIN), m.decisaoDoGemini(F, 5 * MIN), m.decisaoDoGemini(F, 6 * MIN), m.decisaoDoGemini({ status: 'failed', url: null, erro: 'x' }, 1000), m.decisaoDoGemini({ status: 'done', url: 'https://v', erro: null }, 9 * MIN)],
-      [{ acao: 'esperar' }, { acao: 'esperar' }, { acao: 'esperar' }, { acao: 'queda', motivo: 'api_fora', erro: 'api_fora · http_503' }, { acao: 'queda', motivo: 'recusa', erro: 'x' }, { acao: 'entregar', url: 'https://v' }], "3l2 ('on') o prazo não derruba o Gemini; só a API fora depois de 6 min; a falha na hora; pronto entrega")
+    igual([m.decisaoDoGemini(P, 29 * MIN), m.decisaoDoGemini(Q, 14 * MIN), m.decisaoDoGemini(F, 5 * MIN), m.decisaoDoGemini(F, 6 * MIN), m.decisaoDoGemini({ status: 'failed', url: null, erro: 'x' }, 1000), m.decisaoDoGemini({ status: 'done', url: 'https://v', erro: null }, 9 * MIN)],
+      [{ acao: 'esperar' }, { acao: 'esperar' }, { acao: 'esperar' }, { acao: 'queda', motivo: 'api_fora', erro: 'api_fora · http_503' }, { acao: 'queda', motivo: 'recusa', erro: 'x' }, { acao: 'entregar', url: 'https://v' }], "3l2 ('on') o prazo não derruba o Gemini abaixo dos tetos (fila 15 min, rodando 30 min; os tetos em test-trial-omni-0212); só a API fora depois de 6 min; a falha na hora; pronto entrega")
     no(m.TRIAL_OMNI_0212 !== 'on', "3l3 a chave do código está 'on'")
     for (const [st, amb] of [[422, false], [403, false], [408, true], [503, true]]) { let e = null; try { await m.submitKling4DaQueda(K4R, FIX.kling4_input, { apiKey: 'k', fetchImpl: async () => resp(st, {}) }) } catch (x) { e = x } no(!(e instanceof m.EnvioDoKling4Incerto) || e.ambiguo !== amb, `3m o POST do Kling 4 da queda, HTTP ${st}`) }
 
@@ -175,9 +175,9 @@ async function prova(over = {}) {
     { const n = nascimento(c); const k = []; const deps = (st) => ({ pollGemini: async () => ({ status: st, url: null, erro: null }), submitKling: async () => { k.push(1); return 'k4-p' } })
       const x1 = await avanca(n, { now: T0 + 3 * MIN, deps: deps('processing') }), x2 = await avanca(n, { now: T0 + 5 * MIN, deps: deps('processing') })
       igual([x1.kind, x2.kind, k.length], ['pending', 'pending', 0], '4i no prazo e rodando no extra: espera, nada enviado')
-      const x3 = await avanca(n, { now: T0 + 25 * MIN, deps: deps('pending') })
-      igual([x3.kind, k.length, n.db.updates], ['pending', 0, 0], "4j (KINEO-TRIAL-OMNI-0212 'on') na fila 25 min depois: espera, nenhum Kling 4, nada trocado")
-      await avanca(n, { now: T0 + 6 * MIN, deps: { pollGemini: async () => ({ status: 'processing', url: null, erro: 'api_fora · rede', apiFora: true }), submitKling: async () => { k.push(1); return 'k4-p' } } })
+      const x3 = await avanca(n, { now: T0 + 14 * MIN, deps: deps('pending') })
+      igual([x3.kind, k.length, n.db.updates], ['pending', 0, 0], "4j (KINEO-TRIAL-OMNI-0212 'on') na fila 14 min depois (abaixo do teto de 15 min): espera, nenhum Kling 4, nada trocado")
+      await avanca(n, { now: T0 + 6 * MIN, deps: { pollGemini: async () => ({ status: 'processing', url: null, erro: 'api_fora · rede', apiFora: true }), submitKling: async () => { k.push(1); return 'k4-p' }, cancelGemini: async () => true } })
       const lido = await CL.loadVerifiedCinematicClaim({ db: n.db, secret: SEGREDO, userId: USER, generationId: GEN })
       igual([k.length, lido.claim.response.kling4_trial.gemini_queda.motivo, lido.claim.response.kling4_trial.gemini_queda.erro], [1, 'api_fora', 'api_fora · rede'], '4j2 a API do Gemini fora depois do prazo + o extra: UMA queda, motivo api_fora') }
     // 4k erro de rede na consulta: espera

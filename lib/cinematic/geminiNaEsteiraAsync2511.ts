@@ -1,6 +1,7 @@
 // KINEO-GEMINI-NA-ESTEIRA-2511 — o acompanhamento do filme grátis que nasceu no Gemini Omni Flash 1.2 (lib/kling4TrialAsyncStatus o chama). Ordem:
 //   pronto = entrega; falha provada (422/FAILED) = queda na hora; passou do prazo = UMA consulta (já feita aqui) e a espera extra só se está rodando;
-//   KINEO-TRIAL-OMNI-0212 [dono 02/12]: com TRIAL_OMNI_0212 'on', passar do prazo NÃO derruba o Gemini — só a API sem resposta depois do prazo + o extra;
+//   KINEO-TRIAL-OMNI-0212 [dono 02/12]: com TRIAL_OMNI_0212 'on', passar do prazo NÃO derruba o Gemini — só a API sem resposta depois do prazo + o extra
+//   (duas consultas seguidas) e os tetos [revisor 02/12]: na fila 15 min, rodando ou ilegível 30 min; quem ganha a vez pede à fal o cancelamento do Gemini;
 //   a queda = (1) UM servidor ganha a vez no claim, (2) UM POST do Kling 4 reference com a entrada EXATA guardada no nascimento, (3) o claim troca para o
 //   Kling 4 (daí, a lógica de hoje: prazo de 8 min e a reserva das cenas). Sem recibo do Kling 4 (recusado, incerto, ou o dono da vez sumido) = a reserva de
 //   hoje, direto. Nenhuma linha aqui debita crédito. Cada queda grava o evento gemini_esteira_queda (motivo, erro da fal, sem texto de cliente).
@@ -8,7 +9,7 @@ import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CinematicClaim } from '@/lib/cinematic/claim'
 import { iniciarQuedaDoGemini2511, semKling4NaQuedaDoGemini2511, trocarGeminiPorKling4_2511 } from '@/lib/cinematic/claim'
-import { GEMINI_QUEDA_EVENTO, GEMINI_QUEDA_ORFA_MS, EnvioDoKling4Incerto, decisaoDoGemini, pollGeminiTrialVideo, submitKling4DaQueda, type ConsultaDoGemini } from '@/lib/cinematic/geminiNaEsteira2511'
+import { GEMINI_QUEDA_EVENTO, GEMINI_QUEDA_ORFA_MS, EnvioDoKling4Incerto, cancelarGeminiNaFal, decisaoDoGemini, pollGeminiTrialVideo, submitKling4DaQueda, type ConsultaDoGemini } from '@/lib/cinematic/geminiNaEsteira2511'
 import { ensureKling4TrialFallback } from '@/lib/kling4TrialFallback'
 import { ehModeloGeminiDoGratis } from '@/lib/cinematic/trialOmni0212' // KINEO-TRIAL-OMNI-0212
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // [revisora 25/11, conserto 1]
@@ -19,6 +20,7 @@ type Avanco = { kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty'; 
 export type DepsDoGemini = {
   pollGemini?: (requestId: string) => Promise<ConsultaDoGemini>
   submitKling?: (model: string, input: Record<string, unknown>) => Promise<string>
+  cancelGemini?: (requestId: string) => Promise<boolean> // KINEO-TRIAL-OMNI-0212 [revisor 02/12]
   fallback?: typeof ensureKling4TrialFallback
   evento?: (metadata: Record<string, unknown>) => void
 }
@@ -70,16 +72,19 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   if (!ini?.ok) return { kind: 'pending', claim }
   const minha = (ini.claim.response?.kling4_trial as Record<string, unknown> | undefined)?.gemini_queda as { token?: string } | undefined
   if (minha?.token !== token) return { kind: 'pending', claim: ini.claim }
+  // KINEO-TRIAL-OMNI-0212 [revisor 02/12, conserto 2] — só quem ganhou a vez, e só sem falha provada: pede à fal o cancelamento do Gemini (na fila não cobra;
+  // best-effort, nunca lança) antes do POST do Kling 4, para a queda não pagar dois motores
+  const geminiCancelado = d.motivo === 'recusa' ? null : await (deps.cancelGemini ?? ((id: string) => cancelarGeminiNaFal(id, { apiKey: process.env.FAL_KEY ?? '' })))(gid).catch(() => false)
   const guardada = marker.kling4_reserva as { model: string; input: Record<string, unknown> }
   let kid: string
   try { kid = await (deps.submitKling ?? ((m: string, i: Record<string, unknown>) => submitKling4DaQueda(m, i, { apiKey: process.env.FAL_KEY ?? '' })))(guardada.model, guardada.input) }
   catch (e) {
     const porque = e instanceof EnvioDoKling4Incerto ? (e.ambiguo ? 'kling4_incerto' : 'kling4_recusado') : 'kling4_incerto'
-    evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, kling4_aceito: false, sem_kling4: porque })
+    evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: porque })
     const r = await semKling4NaQuedaDoGemini2511({ db: args.db, secret: args.secret, userId: args.userId, generationId: args.generationId, geminiRequestId: gid, porque }).catch(() => null)
     return r?.ok ? reserva(r.claim) : { kind: 'pending', claim: ini.claim }
   }
-  evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, kling4_aceito: true, kling4_request_id: kid })
+  evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: true, kling4_request_id: kid })
   // o recibo do Kling 4: repetir a GRAVAÇÃO é seguro; repetir o POST não
   for (let tentativa = 0; tentativa < 2; tentativa++) {
     const t = await trocarGeminiPorKling4_2511({ ...args, geminiRequestId: gid, token, kling4RequestId: kid, agoraIso }).catch(() => null)

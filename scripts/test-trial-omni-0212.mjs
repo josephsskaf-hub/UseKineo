@@ -6,7 +6,8 @@
 //   2. com a imagem-chave aprovada → Omni i2v (a imagem do 1º plano é o 1º quadro); com a foto de referência → Omni reference (o caminho de 25/11, intacto);
 //   3. erro de API → a queda: 4xx no envio = o Kling 4 na hora; FAILED/422 depois do envio = UM POST do Kling 4 i2v/t2v com a entrada EXATA guardada;
 //      a API fora (rede/5xx) depois do prazo + o extra = a mesma queda (motivo api_fora);
-//   4. prazo → NÃO troca: na fila ou rodando 10, 30, 90 min depois = espera, nenhum POST, o claim intacto;
+//   4. prazo → NÃO troca até os tetos [revisor 02/12]: na fila até 15 min, rodando ou com status ilegível até 30 min = espera; no teto = cancela o Gemini
+//      na fal e UMA queda para o Kling 4; um soluço (rede, timeout, 5xx, 200 sem JSON) não derruba: a consulta repete uma vez e só cai com as duas falhas;
 //   5. o filme pago não muda: a tentativa do Gemini só existe dentro do bloco do Kling 4 grátis (candidato = não pagante), o montador só é chamado ali, e
 //      nada do caminho novo toca crédito; o nome público diz a verdade (Gemini primeiro, Kling 4.0 e H3 Turbo só de reserva); custo 15 × 0,0819 = 1,2285.
 // Mutantes no fim: cada um precisa derrubar pelo menos uma asserção.
@@ -144,12 +145,36 @@ async function suite(over = {}) {
     const http503 = await m.pollGeminiTrialVideo('g-1', { apiKey: 'k', fetchImpl: consulta('x', 503) })
     const http404 = await m.pollGeminiTrialVideo('g-1', { apiKey: 'k', fetchImpl: consulta('x', 404) })
     igual([fila.apiFora, rodando.apiFora, rede.apiFora, http503.apiFora, http404.apiFora, rede.status, http503.erro], [undefined, undefined, true, true, undefined, 'processing', 'api_fora · http_503'], '3d a API fora só com rede ou 5xx (a fila, o rodando e o 404 não)')
-
-    // ── 4. o prazo NÃO troca ──
-    for (const st of ['pending', 'processing']) for (const min of [4, 6, 10, 30, 90]) {
-      const d = m.decisaoDoGemini({ status: st, url: null, erro: null }, min * MIN)
-      no(d.acao !== 'esperar', `4a ${st} aos ${min} min: espera (era a queda por prazo)`)
+    // [revisor 02/12, conserto 2] um soluço não derruba: a consulta repete UMA vez e só marca apiFora se as duas falharem
+    const roteiro = (...passos) => { const urls = []; let i = 0; return { urls, f: async (u, o) => { urls.push([o?.method ?? 'GET', u]); const p = passos[Math.min(i++, passos.length - 1)]; return p(u) } } }
+    const cai = () => { throw new Error('rede') }, st = (status, http = 200) => () => resp(http, { request_id: 'g-1', status }), naoJson = () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('html') } })
+    for (const [rotulo, primeiro] of [['rede', cai], ['timeout', () => { throw Object.assign(new Error('timeout'), { name: 'TimeoutError' }) }], ['5xx', st('x', 502)], ['200 sem JSON', naoJson]]) {
+      const r1 = roteiro(primeiro, st('IN_PROGRESS')); const x1 = await m.pollGeminiTrialVideo('g-1', { apiKey: 'k', fetchImpl: r1.f })
+      igual([x1, r1.urls.length], [{ status: 'processing', url: null, erro: null }, 2], `3i um soluço (${rotulo}) e a 2ª consulta responde: rodando, sem apiFora`)
+      const r2 = roteiro(primeiro); const x2 = await m.pollGeminiTrialVideo('g-1', { apiKey: 'k', fetchImpl: r2.f })
+      igual([x2.apiFora, r2.urls.length], [true, 2], `3j duas falhas seguidas (${rotulo}): apiFora, com duas consultas`)
     }
+    { const r = roteiro(st('x', 404)); const x = await m.pollGeminiTrialVideo('g-1', { apiKey: 'k', fetchImpl: r.f })
+      igual([x.status, x.apiFora, x.ilegivel, x.erro, r.urls.length], ['processing', undefined, true, 'status_ilegivel · http_404', 1], '3k o 404 é status ilegível (entra no teto), não "rodando" puro nem API fora') }
+    { const r = roteiro(() => resp(200, { request_id: 'outro', status: 'IN_PROGRESS' })); const x = await m.pollGeminiTrialVideo('g-1', { apiKey: 'k', fetchImpl: r.f })
+      igual([x.ilegivel, x.erro], [true, 'status_ilegivel · outro_id'], '3l outro id é status ilegível') }
+    { const r = roteiro(() => resp(200, { request_id: 'g-1', status: 'WAT' })); const x = await m.pollGeminiTrialVideo('g-1', { apiKey: 'k', fetchImpl: r.f })
+      igual([x.ilegivel, x.erro], [true, 'status_ilegivel · status_desconhecido'], '3m status desconhecido é ilegível') }
+    { const r = roteiro(st('COMPLETED'), naoJson, st('COMPLETED'), () => resp(200, { video: { url: 'https://v3.fal.media/g.mp4' } })); const x = await m.pollGeminiTrialVideo('g-1', { apiKey: 'k', fetchImpl: r.f })
+      igual([x.status, x.url, r.urls.length], ['done', 'https://v3.fal.media/g.mp4', 4], '3n o resultado sem JSON uma vez: a 2ª consulta entrega') }
+    // o cancelamento na fal: PUT no endpoint de cancelamento da fila do Gemini; nunca lança
+    { const r = roteiro(() => resp(202, { status: 'CANCELLATION_REQUESTED' })); const ok = await m.cancelarGeminiNaFal('g-1', { apiKey: 'k', fetchImpl: r.f })
+      igual([ok, r.urls], [true, [['PUT', 'https://queue.fal.run/google/gemini-omni-flash/requests/g-1/cancel']]], '3o o cancelamento: PUT .../requests/<id>/cancel')
+      igual([await m.cancelarGeminiNaFal('g-1', { apiKey: 'k', fetchImpl: cai }), await m.cancelarGeminiNaFal('g-1', { apiKey: 'k', fetchImpl: async () => resp(400, {}) }), await m.cancelarGeminiNaFal('g-1', { apiKey: '', fetchImpl: proibido('cancel sem chave') })], [false, false, false], '3p o cancelamento é best-effort: rede, 400 ou sem chave = false, sem lançar') }
+
+    // ── 4. o prazo NÃO troca, até os tetos [revisor 02/12, conserto 1]: na fila 15 min; rodando ou ilegível 30 min (bem abaixo dos 100 min do refund-sweep) ──
+    no(m.GEMINI_TETO_FILA_MS !== 15 * MIN || m.GEMINI_TETO_RODANDO_MS !== 30 * MIN || m.GEMINI_TETO_RODANDO_MS + 8 * MIN >= 100 * MIN, '4t os tetos: fila 15 min, rodando 30 min; teto + o prazo do Kling 4 abaixo do refund-sweep')
+    for (const min of [4, 6, 10, 14.9]) no(m.decisaoDoGemini({ status: 'pending', url: null, erro: null }, min * MIN).acao !== 'esperar', `4a pending aos ${min} min: espera (era a queda por prazo)`)
+    for (const min of [4, 6, 10, 15, 29.9]) no(m.decisaoDoGemini({ status: 'processing', url: null, erro: null }, min * MIN).acao !== 'esperar', `4a processing aos ${min} min: espera`)
+    for (const min of [15, 20, 90]) igual(m.decisaoDoGemini({ status: 'pending', url: null, erro: null }, min * MIN), { acao: 'queda', motivo: 'prazo', erro: 'teto_fila_15min' }, `4u na fila aos ${min} min: a queda pelo teto da fila`)
+    for (const min of [30, 90, 24 * 60]) igual(m.decisaoDoGemini({ status: 'processing', url: null, erro: null }, min * MIN), { acao: 'queda', motivo: 'prazo', erro: 'teto_30min' }, `4v rodando aos ${min} min: a queda pelo teto (nunca espera para sempre)`)
+    { const IL = { status: 'processing', url: null, erro: 'status_ilegivel · http_404', ilegivel: true }
+      igual([m.decisaoDoGemini(IL, 29 * MIN), m.decisaoDoGemini(IL, 30 * MIN), m.decisaoDoGemini(IL, 24 * 60 * MIN)], [{ acao: 'esperar' }, { acao: 'queda', motivo: 'prazo', erro: 'teto_30min · status_ilegivel · http_404' }, { acao: 'queda', motivo: 'prazo', erro: 'teto_30min · status_ilegivel · http_404' }], '4w o status ilegível (404/outro id) entra no mesmo teto de 30 min') }
     no(m.decisaoDoGemini({ status: 'processing', url: null, erro: 'api_fora · rede', apiFora: true }, 5 * MIN).acao !== 'esperar', '4b a API fora antes do prazo + o extra: ainda espera')
     no(m.decisaoDoGemini({ status: 'pending', url: null, erro: null }, 5 * MIN, 'off').acao !== 'queda', "4c 'off' = a queda por prazo de antes (a reversão)")
 
@@ -158,13 +183,28 @@ async function suite(over = {}) {
     const fallback = async (a) => { fb.push(a.reason); return { ok: true, claim: a.claim, pending: false, ambiguous: false, noAccepted: false } }
     const avanca = (n, now, deps) => s.advanceKling4TrialStatus({ db: n.db, secret: SEGREDO, userId: USER, generationId: GEN, claim: n.claim, now }, { fallback, gemini: deps })
     for (const [rotulo, gm, km, kin, ent] of [['t2v', GT2V, KT2V, k4t2v.input, t2v.entrada], ['i2v', GI2V, KI2V, k4i2v.input, i2v.entrada]]) {
-      // prazo: na fila e rodando, 10, 30 e 90 min depois: nada enviado, nada trocado, nenhuma reserva
-      { const n = nascimento(c, { gModel: gm, kModel: km, kInput: kin, entrada: ent }); const posts = []; fb.length = 0
-        for (const [min, st] of [[10, 'pending'], [30, 'processing'], [90, 'pending']]) {
-          const x = await avanca(n, T0 + min * MIN, { pollGemini: async () => ({ status: st, url: null, erro: null }), submitKling: async () => { posts.push(1); return 'k' } })
+      // prazo: na fila até 14 min e rodando até 29 min: nada enviado, nada trocado, nenhuma reserva, nada cancelado
+      { const n = nascimento(c, { gModel: gm, kModel: km, kInput: kin, entrada: ent }); const posts = [], cancel = []; fb.length = 0
+        for (const [min, st] of [[10, 'pending'], [14, 'pending'], [20, 'processing'], [29, 'processing']]) {
+          const x = await avanca(n, T0 + min * MIN, { pollGemini: async () => ({ status: st, url: null, erro: null }), submitKling: async () => { posts.push(1); return 'k' }, cancelGemini: async (id) => { cancel.push(id); return true } })
           no(x.kind !== 'pending', `4d ${rotulo} ${st} aos ${min} min: pendente`)
         }
-        igual([posts.length, n.db.updates, fb.length], [0, 0, 0], `4e ${rotulo} o prazo não troca: nenhum POST do Kling 4, claim intacto, nenhuma reserva H3`) }
+        igual([posts.length, n.db.updates, fb.length, cancel.length], [0, 0, 0, 0], `4e ${rotulo} o prazo não troca: nenhum POST do Kling 4, claim intacto, nenhuma reserva H3`) }
+      // [revisor 02/12, conserto 2] um soluço na consulta real (rede, depois rodando) 7 min depois: nenhuma queda, nenhum Kling 4 pago por cima
+      { const n = nascimento(c, { gModel: gm, kModel: km, kInput: kin, entrada: ent }); const posts = []; let chamadas = 0
+        const soluco = async (u) => { chamadas++; if (chamadas === 1) throw new Error('rede'); return resp(200, u.endsWith('/status') ? { request_id: 'gem-t2v', status: 'IN_PROGRESS' } : {}) }
+        const x = await avanca(n, T0 + 7 * MIN, { pollGemini: (id) => m.pollGeminiTrialVideo(id, { apiKey: 'k', fetchImpl: soluco }), submitKling: async () => { posts.push(1); return 'k' }, cancelGemini: proibido('cancelar num soluço') })
+        igual([x.kind, posts.length, n.db.updates, chamadas], ['pending', 0, 0, 2], `4f ${rotulo} um soluço de rede depois de 6 min: espera (a 2ª consulta respondeu), nenhum Kling 4`) }
+      // [revisor 02/12, conserto 1] os tetos: na fila 15 min / rodando 30 min / ilegível 30 min = cancela o Gemini na fal e UMA queda para o Kling 4 guardado
+      for (const [rotTeto, min, cons, erroEsperado] of [['fila', 15, { status: 'pending', url: null, erro: null }, 'teto_fila_15min'], ['rodando', 30, { status: 'processing', url: null, erro: null }, 'teto_30min'], ['ilegível', 31, { status: 'processing', url: null, erro: 'status_ilegivel · http_404', ilegivel: true }, 'teto_30min · status_ilegivel · http_404']]) {
+        eventos.length = 0
+        const n = nascimento(c, { gModel: gm, kModel: km, kInput: kin, entrada: ent }); const posts = [], cancel = []
+        const x = await avanca(n, T0 + min * MIN, { pollGemini: async () => cons, submitKling: async (model, input) => { posts.push([model, input]); return 'k4-teto' }, cancelGemini: async (id) => { cancel.push(id); return true } })
+        const lido = await CL.loadVerifiedCinematicClaim({ db: n.db, secret: SEGREDO, userId: USER, generationId: GEN })
+        const mk = lido.claim?.response?.kling4_trial
+        igual([x.kind, posts, cancel, lido.claim?.falModels, mk?.gemini_queda?.motivo, mk?.gemini_queda?.erro], ['pending', [[km, kin]], ['gem-t2v'], [km], 'prazo', erroEsperado], `4g ${rotulo} teto ${rotTeto} (${min} min): cancela o Gemini na fal e UM POST do Kling 4 com a entrada guardada`)
+        no(eventos.filter((e) => e.name === 'gemini_esteira_queda' && e.metadata?.motivo === 'prazo' && e.metadata?.gemini_cancelado === true).length !== 1, `4h ${rotulo} teto ${rotTeto}: o evento da queda diz que o Gemini foi cancelado`)
+      }
       // pronto = entrega
       { const n = nascimento(c, { gModel: gm, kModel: km, kInput: kin, entrada: ent })
         const x = await avanca(n, T0 + 3 * MIN, { pollGemini: async () => ({ status: 'done', url: 'https://v3.fal.media/g.mp4', erro: null }), submitKling: proibido('POST') })
@@ -172,8 +212,9 @@ async function suite(over = {}) {
       // erro de API provado (422): UM POST do Kling 4 com a entrada EXATA; o claim troca e segue o Kling 4
       for (const [motivo, consultaRuim, quando] of [['recusa', async () => ({ status: 'failed', url: null, erro: 'http_422 · invalid_request' }), T0 + 2 * MIN], ['api_fora', async () => ({ status: 'processing', url: null, erro: 'api_fora · http_502', apiFora: true }), T0 + 7 * MIN]]) {
         eventos.length = 0
-        const n = nascimento(c, { gModel: gm, kModel: km, kInput: kin, entrada: ent }); const posts = []
-        const x = await avanca(n, quando, { pollGemini: consultaRuim, submitKling: async (model, input) => { posts.push([model, input]); return 'k4-' + rotulo } })
+        const n = nascimento(c, { gModel: gm, kModel: km, kInput: kin, entrada: ent }); const posts = [], cancel = []
+        const x = await avanca(n, quando, { pollGemini: consultaRuim, submitKling: async (model, input) => { posts.push([model, input]); return 'k4-' + rotulo }, cancelGemini: async (id) => { cancel.push(id); return false } })
+        igual(cancel, motivo === 'recusa' ? [] : ['gem-t2v'], `3i2 ${rotulo} ${motivo}: ${motivo === 'recusa' ? 'a falha provada não pede cancelamento' : 'a API fora: tenta cancelar o Gemini (best-effort) antes do Kling 4'}`)
         const lido = await CL.loadVerifiedCinematicClaim({ db: n.db, secret: SEGREDO, userId: USER, generationId: GEN })
         const mk = lido.claim?.response?.kling4_trial
         igual(posts, [[km, kin]], `3f ${rotulo} ${motivo}: UM POST do Kling 4 ${km} com a entrada guardada, byte a byte`)
@@ -252,12 +293,30 @@ const MUTANTES = [
   [M, "const r = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${model}`, {", "const r = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${GEMINI_OMNI_REF_MODEL}`, {"],
   [M, "  return { requestId, model, submittedAt }", '  return { requestId, model: GEMINI_OMNI_REF_MODEL, submittedAt }'],
   [M, "  if (!ehModeloGeminiDoGratis(model)) throw new Error('gemini_modelo_fora_da_lista')", ''],
-  [M, "  if (modo === 'on') return c.apiFora === true && idadeMs >= GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS ? { acao: 'queda', motivo: 'api_fora', erro: c.erro } : { acao: 'esperar' }", ''],
-  [M, "c.apiFora === true && idadeMs >= GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS ?", 'idadeMs >= GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS ?'],
-  [M, "c.apiFora === true && idadeMs >= GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS ?", 'c.apiFora === true ?'],
-  [M, "    if (!st.ok) return st.status >= 500 ? fora(`http_${st.status}`) : rodando", '    if (!st.ok) return rodando'],
-  [M, "    if (!st.ok) return st.status >= 500 ? fora(`http_${st.status}`) : rodando", '    if (!st.ok) return fora(`http_${st.status}`)'],
+  [M, "  if (modo === 'on') {\n", "  if (modo === 'on') { return { acao: 'esperar' }\n"],
+  [M, "    if (c.apiFora === true && idadeMs >= GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS) return", '    if (idadeMs >= GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS) return'],
+  [M, "    if (c.apiFora === true && idadeMs >= GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS) return", '    if (c.apiFora === true) return'],
+  [M, "    if (!st.ok) return st.status >= 500 ? fora(`http_${st.status}`) : ilegivel(`http_${st.status}`)", '    if (!st.ok) return rodando'],
+  [M, "    if (!st.ok) return st.status >= 500 ? fora(`http_${st.status}`) : ilegivel(`http_${st.status}`)", '    if (!st.ok) return fora(`http_${st.status}`)'],
   [M, "  } catch { return fora('rede') }", '  } catch { return rodando }'],
+  // [revisor 02/12] conserto 1: os tetos e o status ilegível
+  [M, "    if (c.status === 'pending' && idadeMs >= GEMINI_TETO_FILA_MS) return", '    if (false) return'],
+  [M, "    if (idadeMs >= GEMINI_TETO_RODANDO_MS) return", '    if (false) return'],
+  [M, "    if (idadeMs >= GEMINI_TETO_RODANDO_MS) return", "    if (c.status === 'processing' && !c.ilegivel && idadeMs >= GEMINI_TETO_RODANDO_MS) return"],
+  [M, 'export const GEMINI_TETO_FILA_MS = 15 * 60_000', 'export const GEMINI_TETO_FILA_MS = 150 * 60_000'],
+  [M, 'export const GEMINI_TETO_RODANDO_MS = 30 * 60_000', 'export const GEMINI_TETO_RODANDO_MS = 300 * 60_000'],
+  [M, "    if (s?.request_id !== requestId) return ilegivel('outro_id')", '    if (s?.request_id !== requestId) return rodando'],
+  [M, "    if (s.status !== 'COMPLETED') return ilegivel('status_desconhecido')", "    if (s.status !== 'COMPLETED') return rodando"],
+  // conserto 2: a consulta repetida e o cancelamento
+  [M, "  if (primeira.apiFora !== true) return primeira\n", '  return primeira\n'],
+  [M, "  return umaConsultaDoGemini(requestId, deps) // KINEO-TRIAL-OMNI-0212", "  return primeira // KINEO-TRIAL-OMNI-0212"],
+  [M, "    if (s === undefined) return fora('sem_json')\n    if (s?.request_id", '    if (s?.request_id'],
+  [M, "    if (data === undefined) return fora('sem_json')\n", ''],
+  [M, "/cancel`, { method: 'PUT'", "/cancel`, { method: 'POST'"],
+  [M, "    return r.ok\n  } catch { return false }", '    return r.ok\n  } catch { throw new Error(\'cancel\') }'],
+  [A, "const geminiCancelado = d.motivo === 'recusa' ? null : await", 'const geminiCancelado = true ? null : await'],
+  [A, "const geminiCancelado = d.motivo === 'recusa' ? null : await", 'const geminiCancelado = await'],
+  [A, "gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: true", 'gemini_request_id: gid, kling4_aceito: true'],
   [A, "ehModeloGeminiDoGratis(claim.falModels[0]) // KINEO-TRIAL-OMNI-0212", "claim.falModels[0] === 'google/gemini-omni-flash/v1.2/reference-to-video' // KINEO-TRIAL-OMNI-0212"],
   [C, "!MODELOS_GEMINI_DO_GRATIS.includes(current.falModels[0]) /* KINEO-TRIAL-OMNI-0212: era só GEMINI_OMNI_REF_MODEL */", "current.falModels[0] !== GEMINI_OMNI_REF_MODEL"],
   [C, "!MODELOS_KLING4_DA_QUEDA.includes(reserva.model) /* KINEO-TRIAL-OMNI-0212: + i2v e t2v */", "reserva.model !== 'kling/v4/reference-to-video'"],
@@ -278,5 +337,5 @@ for (const [file, de, para] of MUTANTES) {
   if (f.length) mortos++; else vivos.push(file + ': ' + de.slice(0, 90))
 }
 for (const v of vivos) console.error('MUTANTE VIVO · ' + v)
-console.log(`${real.length ? 'FALHOU' : 'PASS'} KINEO-TRIAL-OMNI-0212: grátis de 15 s sem foto → Omni t2v; com a imagem-chave → Omni i2v; com a referência → Omni reference (nota 10, byte a byte); erro de API (4xx no envio, FAILED/422, API fora depois do prazo + extra) → UMA queda para o Kling 4 com a entrada guardada e o evento; prazo (na fila/rodando até 90 min) → NÃO troca; o pago e o crédito intactos; selo honesto; US$ 1,2285 por filme; ${mortos}/${MUTANTES.length} mutantes mortos.`)
+console.log(`${real.length ? 'FALHOU' : 'PASS'} KINEO-TRIAL-OMNI-0212: grátis de 15 s sem foto → Omni t2v; com a imagem-chave → Omni i2v; com a referência → Omni reference (nota 10, byte a byte); erro de API (4xx no envio, FAILED/422, API fora depois do prazo + extra) → UMA queda para o Kling 4 com a entrada guardada e o evento; prazo → NÃO troca até os tetos (fila 15 min, rodando/ilegível 30 min: cancela o Gemini e cai); um soluço não paga dois motores (consulta repetida); o pago e o crédito intactos; selo honesto; US$ 1,2285 por filme; ${mortos}/${MUTANTES.length} mutantes mortos.`)
 if (real.length || vivos.length) process.exit(1)

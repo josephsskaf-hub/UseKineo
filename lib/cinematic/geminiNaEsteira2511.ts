@@ -30,9 +30,13 @@ const GEMINI_FILA = 'https://queue.fal.run/google/gemini-omni-flash'
 /** Preço por segundo a 720p (ficha da fal, 25/11; KINEO-TRIAL-OMNI-0212: o mesmo nos endpoints v1.2 i2v e t2v, lido em 02/12), sem os tokens de entrada e de saída (a ficha não dá o preço deles e a resposta não traz o uso). */
 export const GEMINI_OMNI_REF_USD_PER_S_720P = 0.0819
 /** O prazo do Gemini antes de UMA consulta grátis; rodando = espera até o extra; na fila ou sem resposta = a queda para o Kling 4.
- *  KINEO-TRIAL-OMNI-0212 ('on'): o prazo NÃO derruba mais o Gemini — na fila ou rodando, espera; só a API fora do ar depois do prazo + o extra cai. */
+ *  KINEO-TRIAL-OMNI-0212 ('on'): o prazo NÃO derruba mais o Gemini — na fila ou rodando, espera até os tetos abaixo; a API fora do ar depois do prazo + o extra cai. */
 export const GEMINI_PRAZO_MS = 4 * 60_000
 export const GEMINI_ESPERA_EXTRA_MS = 2 * 60_000
+/** KINEO-TRIAL-OMNI-0212 [revisor 02/12, conserto 1] — os tetos do 'on', bem abaixo dos 100 min do refund-sweep (lib/cinematic/refund.ts): na fila (IN_QUEUE)
+ *  há 15 min = cancela na fal (fila não cobra) e cai para o Kling 4; rodando, ou com o status ilegível (404, outro id, status desconhecido), há 30 min = cai. */
+export const GEMINI_TETO_FILA_MS = 15 * 60_000
+export const GEMINI_TETO_RODANDO_MS = 30 * 60_000
 /** A queda iniciada por um servidor que morreu antes de gravar o recibo do Kling 4: depois disto ninguém espera mais (a regra de hoje: nunca reenviar). */
 export const GEMINI_QUEDA_ORFA_MS = 90_000
 export const GEMINI_ENVIO_EVENTO = 'gemini_esteira_envio'
@@ -150,29 +154,49 @@ export function erroDaFal(corpo: unknown, http: number | null): string {
   const msg = typeof d?.msg === 'string' ? d.msg : typeof det === 'string' ? det : typeof o?.error === 'string' ? o.error : null
   return [http ? `http_${http}` : null, tipo, msg].filter(Boolean).join(' · ').replace(/https?:\/\/\S+/g, '<url>').replace(/\s+/g, ' ').slice(0, 300) || 'sem_detalhe'
 }
-export type ConsultaDoGemini = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null; erro: string | null; apiFora?: true }
+export type ConsultaDoGemini = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null; erro: string | null; apiFora?: true; ilegivel?: true }
 /** Um ciclo de status e resultado. Erro de rede ou resposta estranha = 'processing' (espera); só a falha provada vira 'failed'.
- *  KINEO-TRIAL-OMNI-0212 — a API sem resposta (rede, prazo da chamada ou HTTP 5xx) vem marcada com apiFora: é a "queda de API" que autoriza a troca. */
+ *  KINEO-TRIAL-OMNI-0212 — a API sem resposta (rede, prazo da chamada, HTTP 5xx ou 200 que não é JSON) vem marcada com apiFora: é a "queda de API" que
+ *  autoriza a troca; [revisor 02/12, conserto 2] só depois de DUAS consultas seguidas sem resposta (um soluço não paga dois motores). O status que não se
+ *  lê (404, outro id, status desconhecido) vem marcado com ilegivel: espera, mas dentro do teto de 30 min (nunca "rodando" para sempre). */
 export async function pollGeminiTrialVideo(requestId: string, deps: { apiKey: string; fetchImpl?: typeof fetch }): Promise<ConsultaDoGemini> {
+  const primeira = await umaConsultaDoGemini(requestId, deps)
+  if (primeira.apiFora !== true) return primeira
+  return umaConsultaDoGemini(requestId, deps) // KINEO-TRIAL-OMNI-0212 [revisor 02/12, conserto 2] — repete UMA vez; apiFora só se as duas falharem
+}
+async function umaConsultaDoGemini(requestId: string, deps: { apiKey: string; fetchImpl?: typeof fetch }): Promise<ConsultaDoGemini> {
   const rodando: ConsultaDoGemini = { status: 'processing', url: null, erro: null }
   if (!deps.apiKey || !requestId) return rodando
   const base = `${GEMINI_FILA}/requests/${encodeURIComponent(requestId)}`
   const get = (url: string) => (deps.fetchImpl ?? fetch)(url, { headers: { Authorization: `Key ${deps.apiKey}` }, signal: AbortSignal.timeout(8_000), cache: 'no-store' })
   const fora = (porque: string): ConsultaDoGemini => ({ status: 'processing', url: null, erro: `api_fora · ${porque}`, apiFora: true }) // KINEO-TRIAL-OMNI-0212
+  const ilegivel = (porque: string): ConsultaDoGemini => ({ status: 'processing', url: null, erro: `status_ilegivel · ${porque}`, ilegivel: true }) // [revisor 02/12, conserto 1]
   try {
     const st = await get(`${base}/status`)
-    if (!st.ok) return st.status >= 500 ? fora(`http_${st.status}`) : rodando
-    const s = await st.json() as { request_id?: unknown; status?: string; error?: unknown }
-    if (s.request_id !== requestId) return rodando
+    if (!st.ok) return st.status >= 500 ? fora(`http_${st.status}`) : ilegivel(`http_${st.status}`)
+    const s = await st.json().catch(() => undefined) as { request_id?: unknown; status?: string; error?: unknown } | null | undefined
+    if (s === undefined) return fora('sem_json')
+    if (s?.request_id !== requestId) return ilegivel('outro_id')
     if (s.status === 'FAILED' || (s.status === 'COMPLETED' && s.error)) return { status: 'failed', url: null, erro: erroDaFal(s, null) }
     if (s.status === 'IN_QUEUE') return { status: 'pending', url: null, erro: null }
-    if (s.status !== 'COMPLETED') return rodando
+    if (s.status === 'IN_PROGRESS') return rodando
+    if (s.status !== 'COMPLETED') return ilegivel('status_desconhecido')
     const res = await get(base)
-    if (!res.ok) return res.status === 422 || res.status === 400 ? { status: 'failed', url: null, erro: erroDaFal(await res.json().catch(() => null), res.status) } : res.status >= 500 ? fora(`http_${res.status}`) : rodando
-    const data = await res.json() as { video?: { url?: unknown }; error?: unknown }
-    const url = typeof data.video?.url === 'string' && /^https:\/\//.test(data.video.url) ? data.video.url : null
-    return url && !data.error ? { status: 'done', url, erro: null } : { status: 'failed', url: null, erro: erroDaFal(data, null) }
+    if (!res.ok) return res.status === 422 || res.status === 400 ? { status: 'failed', url: null, erro: erroDaFal(await res.json().catch(() => null), res.status) } : res.status >= 500 ? fora(`http_${res.status}`) : ilegivel(`http_${res.status}`)
+    const data = await res.json().catch(() => undefined) as { video?: { url?: unknown }; error?: unknown } | null | undefined
+    if (data === undefined) return fora('sem_json')
+    const url = typeof data?.video?.url === 'string' && /^https:\/\//.test(data.video.url) ? data.video.url : null
+    return url && !data?.error ? { status: 'done', url, erro: null } : { status: 'failed', url: null, erro: erroDaFal(data, null) }
   } catch { return fora('rede') }
+}
+
+/** KINEO-TRIAL-OMNI-0212 [revisor 02/12] — ao cair, pede à fal que cancele o pedido do Gemini (na fila, não cobra). Best-effort: nunca lança, nunca reenvia. */
+export async function cancelarGeminiNaFal(requestId: string, deps: { apiKey: string; fetchImpl?: typeof fetch }): Promise<boolean> {
+  if (!deps.apiKey || !requestId) return false
+  try {
+    const r = await (deps.fetchImpl ?? fetch)(`${GEMINI_FILA}/requests/${encodeURIComponent(requestId)}/cancel`, { method: 'PUT', headers: { Authorization: `Key ${deps.apiKey}` }, signal: AbortSignal.timeout(5_000), cache: 'no-store' })
+    return r.ok
+  } catch { return false }
 }
 
 /** A decisão do acompanhamento sobre o Gemini. 'queda' = mandar o Kling 4 (motivo junto); 'esperar' = nada a fazer agora. */
@@ -181,9 +205,16 @@ export function decisaoDoGemini(c: ConsultaDoGemini, idadeMs: number, modo: Modo
   if (c.status === 'done' && c.url) return { acao: 'entregar', url: c.url }
   if (c.status === 'failed') return { acao: 'queda', motivo: 'recusa', erro: c.erro }
   if (idadeMs < GEMINI_PRAZO_MS) return { acao: 'esperar' }
-  // KINEO-TRIAL-OMNI-0212 [dono 02/12: fallback SÓ em erro ou queda de API] — passou do prazo com a fal respondendo (na fila ou rodando): espera, nunca troca
-  // de motor em silêncio. Só a API sem resposta depois do prazo + o extra cai (motivo 'api_fora', com o evento da queda). 'off' = a regra de antes.
-  if (modo === 'on') return c.apiFora === true && idadeMs >= GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS ? { acao: 'queda', motivo: 'api_fora', erro: c.erro } : { acao: 'esperar' }
+  // KINEO-TRIAL-OMNI-0212 [dono 02/12: fallback SÓ em erro ou queda de API] — passou do prazo com a fal respondendo: espera, sem trocar de motor em
+  // silêncio, até os tetos (fila 15 min; rodando ou ilegível 30 min; motivo 'prazo', com o evento da queda). A API sem resposta em duas consultas seguidas
+  // depois do prazo + o extra cai (motivo 'api_fora'). 'off' = a regra de antes.
+  if (modo === 'on') {
+    if (c.apiFora === true && idadeMs >= GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS) return { acao: 'queda', motivo: 'api_fora', erro: c.erro }
+    // [revisor 02/12, conserto 1] os tetos: ninguém fica no carregando até o refund-sweep (100 min) sem filme
+    if (c.status === 'pending' && idadeMs >= GEMINI_TETO_FILA_MS) return { acao: 'queda', motivo: 'prazo', erro: 'teto_fila_15min' }
+    if (idadeMs >= GEMINI_TETO_RODANDO_MS) return { acao: 'queda', motivo: 'prazo', erro: c.erro ? `teto_30min · ${c.erro}` : 'teto_30min' }
+    return { acao: 'esperar' }
+  }
   if (c.status === 'processing' && idadeMs < GEMINI_PRAZO_MS + GEMINI_ESPERA_EXTRA_MS) return { acao: 'esperar' }
   return { acao: 'queda', motivo: 'prazo', erro: null }
 }
