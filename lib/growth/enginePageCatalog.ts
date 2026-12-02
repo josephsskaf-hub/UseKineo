@@ -4,6 +4,8 @@ import { S25_PUBLIC, AVATAR_PUBLIC, enginePaused } from '@/lib/engineLaunch'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { H3MAX_PUBLIC, engineOffered } from '@/lib/engineLaunch' // KINEO-H3MAX-2026-10-13 · KINEO-MOTORES-SAEM-0511
 import { engineIsPaidPlansOnly } from '@/lib/engineLaunch' // KINEO-S25-ABRE-2026-10-06
+import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch' // KINEO-RODAPE-SEEDANCE-0212
+import { STANDARD_FILM_NAME as STANDARD_FILM_NAME_0212 } from '@/lib/seo/citacoesRotina1711' // KINEO-RODAPE-SEEDANCE-0212 — 'MiniMax H3 Turbo' com o H3 Turbo público
 import { CLIP_S25_PUBLIC } from '@/lib/clips/clipLaunch' // KINEO-S25-CLIPES-2026-10-06 — o interruptor único do clipe do 2.5
 import { FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { STARTER_MONTH, MARKETING_REFERENCE_SECONDS, creditsPerReferenceVideo, videosPerMonth } from '@/lib/marketingPrice'
@@ -477,7 +479,10 @@ export const ENGINE_GEO: Record<string, EngineCitation | null> = {
 }
 // KINEO-MOTORES-SAEM-0511 — o nome e o destino NA OFERTA. A página /ai-video-generator/kling-3 fica no ar (descreve o clipe Kling 3, que é real); as tabelas, o hub e os links
 // "outros motores" falam do filme premium, que renderiza Kling 4.0, e levam à página dele.
+// KINEO-RODAPE-SEEDANCE-0212 [Google Ads 02/12: o link do rodapé "Seedance 1.5" voltou na revisão] — com o H3 Turbo público, a página
+// /ai-video-generator/seedance mostra o filme padrão (MiniMax H3 Turbo); o rótulo da oferta diz o motor real, não o de antes.
 export function engineOfferName(slug: string): string {
+  if (slug === 'seedance' && H3_TURBO_PUBLIC) return STANDARD_FILM_NAME_0212
   return slug === 'kling-3' ? 'Kling 4.0' : ENGINES[slug]?.name ?? slug
 }
 export function engineOfferPath(slug: string): string {
