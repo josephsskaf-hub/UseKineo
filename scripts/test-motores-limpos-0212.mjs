@@ -204,12 +204,15 @@ async function runCheck(rep = {}) {
       }
     }
     if (pageFile.includes('seedance-2-5') || pageFile.includes('youtube-shorts-script-timer')) {
-      const offer = pageFile.includes('seedance-2-5') ? ' films start at' : ' at the pace of the narrator voice'
+      const starter = load('lib/growth/s25EnginePage.ts').s25PageFacts().seedance15
+      const offer = pageFile.includes('seedance-2-5')
+        ? `Standard films start at ${starter.credits} credits (${starter.seconds} seconds)`
+        : standard + ' at the pace of the narrator voice'
       const faq = doc.querySelectorAll('script[type="application/ld+json"]').flatMap((node) => JSON.parse(node.textContent))
         .filter((item) => item['@type'] === 'FAQPage').flatMap((item) => item.mainEntity.map((entry) => entry.acceptedAnswer.text))
       const body = doc.querySelectorAll('p, li').map((node) => node.textContent)
       for (const values of [body, faq]) {
-        if (!values.some((value) => value.includes(standard + offer)) || values.some((value) => /choose Kling 3 \(English lines only\)|Seedance 1\.5 films start at|Seedance 1\.5 at the pace/.test(value))) {
+        if (!values.some((value) => value.includes(offer)) || values.some((value) => /choose Kling 3 \(English lines only\)|(?:Seedance 1\.5|MiniMax H3 Turbo) films start at|Seedance 1\.5 at the pace/.test(value))) {
           fail('CURRENT_OFFER', pageFile + ' named a retired engine or lost its specific answer')
         }
       }
@@ -267,6 +270,7 @@ const sub = (rel, from, to) => {
 }
 
 const MUTANTS = [
+  ['preço de entrada volta a prometer H3 Turbo', () => sub('lib/growth/s25EnginePage.ts', 'Standard films start at', 'MiniMax H3 Turbo films start at')],
   ['FAQ volta a recomendar o motor histórico', () => sub('lib/seo/geoRodada3Answers.ts', 'Pick ${cheapest.offerName}', 'Pick ${cheapest.geo.name}')],
   ['M1 vsRivaisAnswers volta Seedance 1.5', () => sub('lib/growth/vsRivaisAnswers.ts', '${CITATION_COST_ENGINE_NAME}', 'Seedance 1.5')],
   ['M2 vsLote0112Answers volta Seedance 1.5', () => sub('lib/growth/vsLote0112Answers.ts', '${CITATION_COST_ENGINE_NAME}', 'Seedance 1.5')],
