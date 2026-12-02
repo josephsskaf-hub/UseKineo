@@ -17301,7 +17301,7 @@ export default function GenerateClient({
                   'failed'), nunca no preflight — ali nada foi debitado e dizer
                   "devolvemos" seria mentira. */}
               {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — server returned charged:false, no refund amount invented. */}
-              <p className="text-sm mb-3" style={{ color: 'var(--muted2)' }}>Nothing was charged. Review the script before generating.</p>
+              <p className="text-sm mb-3" style={{ color: 'var(--muted2)' }}>{isPaidAccount ? 'Nothing was charged. Review the script before generating.' : 'Your first 15s film is free — no card needed.'}</p>
 
               {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — progress while the writer runs. */}
               {authoring ? (

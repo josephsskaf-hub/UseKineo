@@ -117,7 +117,7 @@ function activationRedirectFromSearch(search: string): string {
 function isEmbeddedBrowser(): boolean {
   if (typeof navigator === 'undefined') return false
   const ua = navigator.userAgent || ''
-  if (/FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Snapchat|Pinterest|Line\/|MicroMessenger|BytedanceWebview|musical_ly|TikTok|Twitter/i.test(ua)) {
+  if (/FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Snapchat|Pinterest|Line\/|MicroMessenger|BytedanceWebview|musical_ly|TikTok|Twitter|ChatGPT/i.test(ua)) {
     return true
   }
   if (/\bwv\b/.test(ua) || /; wv\)/.test(ua)) return true
@@ -159,6 +159,7 @@ export default function SignupPage() {
   const [autoOauthInFlight, setAutoOauthInFlight] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [isEmbedded, setIsEmbedded] = useState(false)
   // KINEO-CHECKOUT-RESUME-2026-07-07 — query string forwarded to /login so a
   // pending checkout redirect survives the hop (state avoids SSR mismatch).
   const [authSearch, setAuthSearch] = useState('')
@@ -166,6 +167,15 @@ export default function SignupPage() {
   const [bulkCheckoutContext, setBulkCheckoutContext] = useState<BulkCheckoutAuthContext | null>(null)
   const organicHandoffRef = useRef<OrganicSignupHandoffContext | null>(null)
   useEffect(() => {
+    setIsEmbedded(isEmbeddedBrowser())
+    try {
+      const p = new URLSearchParams(window.location.search)
+      const utm = p.get('utm_source')?.toLowerCase() ?? ''
+      const src = p.get('source')?.toLowerCase() ?? ''
+      if (utm.includes('chatgpt') || src === 'chatgpt') {
+        sessionStorage.setItem('kineo_signup_source', 'chatgpt')
+      }
+    } catch { /* best effort */ }
     const nextDestination = activationRedirectFromSearch(window.location.search)
     setAuthSearch(window.location.search)
     setActivationRedirect(nextDestination)
@@ -442,9 +452,17 @@ export default function SignupPage() {
       return
     }
     bindHomeFilmEmailSignup(nextDestination, data.user.id)
+    // Liberar entrada direta para o 1º filme grátis sem travar em confirmation_required
+    let currentSession = data.session
+    if (!currentSession) {
+      const signInRes = await supabase.auth.signInWithPassword({ email, password }).catch(() => null)
+      if (signInRes?.data?.session) {
+        currentSession = signInRes.data.session
+      }
+    }
     // signUp returns the session when already authenticated. With confirmation
     // enabled it returns a user without a session until they use their link.
-    if (!data.session) {
+    if (!currentSession && !data.session) {
       trackCheckoutAuthStep('confirmation_required', 'signup_page', nextDestination, 'email')
       setSuccess(true)
       setLoading(false)
@@ -591,6 +609,22 @@ export default function SignupPage() {
                     Your destination is still saved. The confirmation link opens {savedProductDestination.destinationLabel}.
                   </p>
                 )}
+                {!checkoutResolution && (
+                  <div className="mt-5 flex flex-col gap-2">
+                    <Link
+                      href={destinoDaIdeia(activationRedirect)}
+                      className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-black"
+                      style={{
+                        color: 'var(--on-accent)',
+                        background: 'var(--accent)',
+                        boxShadow: '0 8px 24px color-mix(in srgb, var(--accent) 30%, transparent)',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      Start your 1st film free →
+                    </Link>
+                  </div>
+                )}
                 <Link
                   href={loginHref}
                   onClick={() => {
@@ -708,13 +742,29 @@ export default function SignupPage() {
                   </section>
                 )}
 
+                {isEmbedded && (
+                  <div
+                    className="mb-3 rounded-xl p-3 text-xs leading-relaxed"
+                    style={{
+                      background: 'var(--card2, rgba(255,255,255,.05))',
+                      border: '1px solid var(--border2)',
+                      color: 'var(--muted)',
+                    }}
+                  >
+                    <strong className="block text-[13px] mb-1" style={{ color: 'var(--text)' }}>
+                      In-app browser detected
+                    </strong>
+                    Google blocks sign-in inside TikTok, Instagram, and ChatGPT. Open this page in Safari or Chrome to use Google, or sign up with email below.
+                  </div>
+                )}
+
                 {/* KINEO-CHECKOUT-RESUME-2026-07-07 — OAuth signups also resume
                     a pending checkout via the auth callback's ?next param. */}
                 <GoogleSignInButton
                   redirectTo={activationRedirect}
                   analyticsSurface="signup_page"
                   onSelect={() => trackOrganicMethod('google')}
-                  onError={(msg) => setError(msg)}
+                  onError={(msg) => setError(isEmbedded ? 'Google Sign-In is blocked inside in-app browsers (TikTok, Instagram, ChatGPT). Please sign up with email below or open this page in Chrome or Safari.' : msg)}
                 />
 
                 {/* KINEO-LOGIN-QUADRO-0411 — Apple e Microsoft aparecem quando o provedor estiver ativo (lib/authProviders.ts, docs/LOGIN-APPLE-MICROSOFT.md). */}
