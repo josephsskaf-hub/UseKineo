@@ -14,6 +14,10 @@
 // do MESMO filme (`/api/compose/unlock` com os insumos em `kineo_wm_unlock`) e o HD (✨ Enhance, `/api/enhance`,
 // Topaz, 10 créditos). Esta peça só decide QUANDO mostrar, O QUE dizer e guarda os insumos para a estante.
 
+import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost' // KINEO-FUNIL2-0112 v2
+import { kling4PaidCredits } from '@/lib/kling4PaidPricing' // KINEO-FUNIL2-0112 v2 — o preço do Kling 4 pago, o mesmo do servidor
+import { TIER_CREDITS } from '@/lib/checkoutPricing' // KINEO-FUNIL2-0112 v2
+
 export const DOWNLOAD_UPSELL_VERSION = 'download_upsell_v1'
 
 /** O MESMO checkout do "remove watermark" da tela do filme (handleRemoveWatermark). Nada de preço novo. */
@@ -80,10 +84,12 @@ export function decideDownloadUpsell(input: DownloadUpsellInput): DownloadUpsell
 // arquivo: a decisão é só estado de tela, o download segue o caminho de sempre.
 // O que NÃO promete (e por quê): "a versão completa" é o /api/film-complete, que só aceita filme Seedance (cinematic_ai)
 // de menos de FILM_COMPLETE_TARGET_SECONDS (35 s, não 60) — nunca Kling/H3/Omni. Então o texto é "o próximo filme", com
-// quantos filmes IGUAIS a este o Starter paga por mês (mrrFilmCapacity: créditos do plano ÷ custo deste motor nesta duração).
+// quantos filmes IGUAIS a este o plano paga por mês (cleanUpsellOffer: créditos do plano ÷ o custo que o servidor cobra deste motor).
 export const DOWNLOAD_UPSELL_CLEAN_VERSION = 'download_upsell_clean_0112'
 /** O plano de entrada, mensal, direto na Stripe (o servidor decide o 1º mês; a moeda é a do país, no servidor). */
 export const DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH = `/api/stripe/checkout?tier=starter&billing=monthly&intro=1&intent_campaign=${DOWNLOAD_UPSELL_CLEAN_VERSION}`
+/** v2 — o Creator mensal, só quando o Starter não paga nenhum filme igual a este e o Creator paga (ver cleanUpsellOffer). */
+export const DOWNLOAD_UPSELL_CLEAN_CREATOR_CHECKOUT_PATH = `/api/stripe/checkout?tier=basic&billing=monthly&intro=1&intent_campaign=${DOWNLOAD_UPSELL_CLEAN_VERSION}`
 
 export type CleanDownloadUpsellReason =
   | 'no_download_yet'
@@ -125,6 +131,46 @@ export function decideCleanDownloadUpsell(input: CleanDownloadUpsellInput): { vi
   return { visible: true, reason: 'ok', version }
 }
 
+// ── KINEO-FUNIL2-0112 v2 [revisão independente 01/12: VOLTA — "Kling 4 promete filme que o Starter não paga"] ──────────────
+// O custo do filme IGUAL a este, do jeito que o SERVIDOR cobra. O Kling 4 (cinematic_hollywood) pago custa kling4PaidCredits
+// (15 s = 45) só quando a disponibilidade lida diz paidLive; creditCostForDuration lê KLING4_PAID_LIVE, que não é NEXT_PUBLIC e no
+// navegador vale sempre falso (daria 38 e "1 film" num Starter de 40). Por isso o Kling 4 entra pela MESMA conta da tela do pedido
+// (GenerateClient, custo por motor): paidLive → kling4PaidCredits; disponibilidade não lida (null) → sem número. A promoção de 0
+// crédito do assinante não entra: ela é do plano, não do filme que esta conta grátis faria depois de assinar.
+export type CleanUpsellTier = 'starter' | 'basic'
+export interface CleanUpsellOffer {
+  /** O plano do link: o Starter (entrada); o Creator só quando o Starter não paga NENHUM filme igual e o Creator paga. */
+  tier: CleanUpsellTier
+  /** Quantos filmes iguais a este o plano do link paga por mês; null = sem número confiável (não promete nada). */
+  films: number | null
+  href: string
+}
+
+/** Custo, em créditos de assinante, de um filme igual a este; null = não dá para afirmar (motor/duração/disponibilidade). */
+export function cleanUpsellFilmCost(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null }): number | null {
+  const s = input.seconds
+  if (typeof s !== 'number' || !Number.isFinite(s) || s <= 0) return null
+  if (input.quality === 'cinematic_hollywood') {
+    if (input.kling4PaidLive === null) return null
+    if (input.kling4PaidLive) return s === 15 || s === 30 || s === 60 ? kling4PaidCredits(s) : null
+  }
+  const cost = creditCostForDuration(input.quality, true, s)
+  return Number.isFinite(cost) && cost > 0 ? cost : null
+}
+
+/**
+ * A oferta do cartão limpo (a escolha mais honesta, revisão 01/12): Starter com o número quando ele paga ≥ 1 filme igual; se o
+ * Starter paga 0 e o Creator paga ≥ 1, o link vai ao Creator com o número DELE (vender o Starter "para o próximo filme igual" seria
+ * vender o que ele não compra); custo desconhecido, ou nem o Creator paga, → Starter SEM número (nenhum filme igual prometido).
+ */
+export function cleanUpsellOffer(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null }): CleanUpsellOffer {
+  const cost = cleanUpsellFilmCost(input)
+  const starter = cost ? Math.floor(TIER_CREDITS.starter / cost) : 0
+  const creator = cost ? Math.floor(TIER_CREDITS.basic / cost) : 0
+  if (cost && starter < 1 && creator >= 1) return { tier: 'basic', films: creator, href: DOWNLOAD_UPSELL_CLEAN_CREATOR_CHECKOUT_PATH }
+  return { tier: 'starter', films: cost && starter >= 1 ? starter : null, href: DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH }
+}
+
 export interface CleanDownloadUpsellCopy {
   eyebrow: string
   title: string
@@ -139,31 +185,32 @@ export interface CleanDownloadUpsellCopy {
  * da tela (fonte única lib/checkoutPricing.ts); null = botão sem preço. `guarantee` = MONEY_BACK_GUARANTEE (só inglês, como
  * em todas as telas que a mostram); pt/es dizem "cancele quando quiser".
  */
-export function cleanDownloadUpsellCopy(input: { priceLabel: string | null; films: number | null; guarantee: string; lang?: string }): CleanDownloadUpsellCopy {
+export function cleanDownloadUpsellCopy(input: { priceLabel: string | null; films: number | null; guarantee: string; lang?: string; tier?: CleanUpsellTier }): CleanDownloadUpsellCopy {
   const n = typeof input.films === 'number' && Number.isFinite(input.films) && input.films >= 1 ? Math.floor(input.films) : null
   const p = input.priceLabel
+  const plano = input.tier === 'basic' ? 'Creator' : 'Starter' // v2 — o nome do plano que o link abre
   if (input.lang === 'pt') {
     return {
-      eyebrow: '✓ Seu filme está baixando — sem marca d’água',
+      eyebrow: 'Este filme saiu sem marca d’água',
       title: 'Faça o seu próximo filme',
-      button: `Assinar o Starter${p ? ` — ${p}/mês` : ''}`,
+      button: `Assinar o ${plano}${p ? ` — ${p}/mês` : ''}`,
       sub: n ? `${n} ${n === 1 ? 'filme' : 'filmes'} como este por mês · cancele quando quiser` : 'Cancele quando quiser',
       dismiss: 'Agora não',
     }
   }
   if (input.lang === 'es') {
     return {
-      eyebrow: '✓ Tu película se está descargando — sin marca de agua',
+      eyebrow: 'Esta película salió sin marca de agua',
       title: 'Haz tu próxima película',
-      button: `Suscribirme a Starter${p ? ` — ${p}/mes` : ''}`,
+      button: `Suscribirme a ${plano}${p ? ` — ${p}/mes` : ''}`,
       sub: n ? `${n} ${n === 1 ? 'película' : 'películas'} como esta al mes · cancela cuando quieras` : 'Cancela cuando quieras',
       dismiss: 'Ahora no',
     }
   }
   return {
-    eyebrow: '✓ Your film is downloading — no watermark',
+    eyebrow: 'This film has no watermark',
     title: 'Make your next film',
-    button: `Get Starter${p ? ` — ${p}/mo` : ''}${n ? ` · ${n} ${n === 1 ? 'film' : 'films'} like this a month` : ''}`,
+    button: `Get ${plano}${p ? ` — ${p}/mo` : ''}${n ? ` · ${n} ${n === 1 ? 'film' : 'films'} like this a month` : ''}`,
     sub: input.guarantee,
     dismiss: 'Not now',
   }

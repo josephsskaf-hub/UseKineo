@@ -60,7 +60,8 @@ export function filmCompleteWriterRetryNote(i: { attempt: number; reason: unknow
 // aceitos no checkout, no pagamento e no início do filme, para nenhuma sessão já aberta (Starter ou Creator) quebrar.
 export const KINEO_VERSAO_COMPLETA_STARTER_1111 = 'on' as 'on' | 'off'
 // KINEO-FUNIL2-0112 (3) [dono 01/12 ~20:35: "Degrau mais leve no pós-1º filme"] — o botão principal do filme pronto VOLTA ao Starter mensal
-// (o Creator fica como a 2ª opção "Want more films?"). Volta: 'on' → o Creator no botão, como de 25/11 a 01/12.
+// O Creator só aparece como 2ª opção ("Want more films?") FORA do quadro único; no quadro único (todo pronto do filme hoje,
+// KINEO-UM-QUADRO-3011) ele sai e fica no /pricing: uma oferta só. Volta: 'on' → o Creator no botão, como de 25/11 a 01/12.
 export const FILM_READY_CREATOR_PRIMARY_2511 = 'off' as 'on' | 'off'
 export const FILM_READY_CREATOR_VERSION = 'film_ready_creator_primary_2511'
 export const FILM_COMPLETE_OFFER_VERSION = 'versao_completa_starter_1111'

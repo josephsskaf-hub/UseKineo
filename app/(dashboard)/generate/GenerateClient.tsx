@@ -163,9 +163,8 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
-import { DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH, cleanDownloadUpsellCopy, decideCleanDownloadUpsell } from '@/lib/growth/downloadUpsell'
+import { cleanDownloadUpsellCopy, cleanUpsellOffer, decideCleanDownloadUpsell } from '@/lib/growth/downloadUpsell'
 import { CleanDownloadUpsellCard } from '@/components/growth/DownloadUpsell'
-import { mrrFilmCapacity } from '@/lib/growth/mrrRevenueFollowthrough'
 import { MONEY_BACK_GUARANTEE } from '@/lib/checkoutPricing'
 // KINEO-RENDER-CONDUZIDO-PELO-SERVIDOR-2026-09-18 — o pedido do Kineo 1 sobrevive à aba fechada (lib/renderJobs.ts).
 import { RENDER_JOB_VERSION } from '@/lib/renderJobs'
@@ -13834,16 +13833,26 @@ export default function GenerateClient({
     oneTimeCredits: PACK_CREDITS.starter,
   })
   // KINEO-FUNIL2-0112 — quantos filmes IGUAIS a este (motor e duração do filme que acabou de sair) o Starter paga por mês.
-  const cleanUpsellCapacity = mrrFilmCapacity('starter', planFitNormalizedQuality, finalVideoSeconds ?? duration)
+  // v2 [revisão 01/12] — o custo como o SERVIDOR cobra: Kling 4 pela disponibilidade lida (paidLive → kling4PaidCredits, a mesma conta da
+  // tela do pedido); sem a leitura, sem número. Starter que não paga nenhum filme igual → Creator, se ele pagar; senão Starter sem número.
+  const cleanUpsell = cleanUpsellOffer({
+    quality: planFitNormalizedQuality,
+    seconds: finalVideoSeconds ?? duration,
+    kling4PaidLive: kling4DispatchAvailability == null ? null : kling4DispatchAvailability.paidLive === true,
+  })
+  const cleanUpsellPrice = postVideoCurrency
+    ? (cleanUpsell.tier === 'basic' ? formatCheckoutMoney(postVideoCurrency, getTierPrice('basic', postVideoCurrency, postVideoRegion)) : postVideoRenewalPrice)
+    : null
   const renderDownloadUpsell = (anchor: 'top' | 'main') =>
     cleanDownloadUpsell.visible && downloadUpsellClick?.anchor === anchor ? (
       <CleanDownloadUpsellCard
-        copy={cleanDownloadUpsellCopy({ priceLabel: postVideoRenewalPrice, films: cleanUpsellCapacity?.films ?? null, guarantee: MONEY_BACK_GUARANTEE })}
+        copy={cleanDownloadUpsellCopy({ priceLabel: cleanUpsellPrice, films: cleanUpsell.films, guarantee: MONEY_BACK_GUARANTEE, tier: cleanUpsell.tier })}
         surface={anchor === 'top' ? 'done_screen_top' : 'done_screen_main'}
         videoId={publicVideoId}
-        href={DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH}
+        href={cleanUpsell.href}
+        tier={cleanUpsell.tier}
         onDismiss={() => setDownloadUpsellDismissedKey(downloadUpsellKey)}
-        extra={{ quality_mode: planFitNormalizedQuality, films: cleanUpsellCapacity?.films ?? null, ...(intentCampaign ? { intent_campaign: intentCampaign } : {}), ...(postVideoCurrency ? { display_currency: postVideoCurrency } : {}) }}
+        extra={{ quality_mode: planFitNormalizedQuality, films: cleanUpsell.films, ...(intentCampaign ? { intent_campaign: intentCampaign } : {}), ...(postVideoCurrency ? { display_currency: postVideoCurrency } : {}) }}
       />
     ) : !useUnifiedDeliveryOffer && downloadUpsell.visible && downloadUpsellClick?.anchor === anchor ? (
       <DownloadUpsellCard

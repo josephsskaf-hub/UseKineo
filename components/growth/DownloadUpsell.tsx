@@ -142,6 +142,7 @@ export function CleanDownloadUpsellCard({
   surface,
   videoId,
   href,
+  tier,
   onDismiss,
   extra,
 }: {
@@ -149,6 +150,8 @@ export function CleanDownloadUpsellCard({
   surface: DownloadUpsellSurface
   videoId: string | null
   href: string
+  /** v2 — o plano que o link abre ('starter', ou 'basic' = Creator quando só ele paga um filme igual). */
+  tier: 'starter' | 'basic'
   onDismiss: () => void
   extra?: Record<string, unknown>
 }) {
@@ -178,7 +181,7 @@ export function CleanDownloadUpsellCard({
         data-download-upsell-cta="plan"
         data-cta-primario=""
         onClick={() => {
-          void trackEvent('download_upsell_clicked', { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, option: 'plan', video_id: videoId, clean: true, tier: 'starter', billing: 'monthly', ...(extra ?? {}) })
+          void trackEvent('download_upsell_clicked', { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, option: 'plan', video_id: videoId, clean: true, tier, billing: 'monthly', ...(extra ?? {}) })
         }}
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 9, padding: '11px 12px',
