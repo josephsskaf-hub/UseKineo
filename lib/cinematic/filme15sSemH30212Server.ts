@@ -1,7 +1,7 @@
 // KINEO-FILME-15S-SEM-H3-0212 — o lado do banco da porta (só o servidor, com o admin de service role). Nada aqui chama a fal nem debita crédito.
 import { createHash, randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { FILME_15S_KLING4_EVENTO_0212, FILME_15S_KLING4_TETO_DIA_0212, FILME_15S_MOTOR_EVENTO_0212, FILME_15S_KLING4_DEVOLVIDO_0212, inicioDoDiaUtc0212, kling4DaPortaPassou0212 } from '@/lib/cinematic/filme15sSemH30212' // etapa 2: + o devolvido e a contagem depois do insert
+import { FILME_15S_KLING4_EVENTO_0212, FILME_15S_KLING4_TETO_DIA_0212, FILME_15S_MOTOR_EVENTO_0212, FILME_15S_KLING4_DEVOLVIDO_0212, inicioDoDiaUtc0212, fimDoDiaUtc0212, kling4DaPortaProvou0212 } from '@/lib/cinematic/filme15sSemH30212' // etapa 2: + o devolvido · etapa 3: a prova da própria linha
 
 type Db = Pick<SupabaseClient, 'from'>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
@@ -21,6 +21,9 @@ export async function kling4DaPortaHoje0212(db: Db, agoraMs: number = Date.now()
  * todo pedido que passa já estava gravado antes de contar, então o ÚLTIMO a passar vê todos os que passaram (leitura depois da própria gravação, no mesmo
  * banco). O lado que sobra é o seguro: pedidos simultâneos na beirada podem TODOS desistir (o filme vai à reserva H3) e um renomear que falhou deixa a vaga
  * presa até o fim do dia. A contagem que não vê o próprio evento (0) ou falhou = desiste.
+ * etapa 3 [revisor 02/12]: em vez da contagem, a leitura traz os ids do dia do PRÓPRIO evento (created_at do banco, janela [início, fim) do dia UTC, ordem
+ * created_at e id, limite teto+1) e só passa quem vê a PRÓPRIA linha e no máximo `teto` linhas. Leitura defasada que não traz a própria linha = desiste
+ * (antes, uma contagem de 10 sem a própria linha passava). Sem created_at do banco = desiste.
  */
 export async function reservarKling4DaPorta0212(db: Db, i: { userId: string; generationId: string; origem: 'nascimento' | 'queda_do_gemini'; teto?: number; agoraMs?: number }): Promise<{ ok: boolean; usados: number | null }> {
   const id = randomUUID()
@@ -32,11 +35,22 @@ export async function reservarKling4DaPorta0212(db: Db, i: { userId: string; gen
     if (r.error) return { ok: false, usados: null }
     criadoMs = Date.parse(String((r.data as { created_at?: unknown } | null)?.created_at ?? ''))
   } catch { return { ok: false, usados: null } }
-  const contagem = await kling4DaPortaHoje0212(db, Number.isFinite(criadoMs) ? criadoMs : i.agoraMs) // o dia do PRÓPRIO evento (o relógio do banco)
-  const usados = typeof contagem === 'number' ? Math.max(0, contagem - 1) : null
-  if (kling4DaPortaPassou0212(contagem, i.teto ?? FILME_15S_KLING4_TETO_DIA_0212)) return { ok: true, usados }
-  try { await db.from('events').update({ name: FILME_15S_KLING4_DEVOLVIDO_0212, metadata: { ...metadata, devolvido: true, contagem } }).eq('id', id) } catch { /* fica contado: o lado seguro */ }
+  const teto = i.teto ?? FILME_15S_KLING4_TETO_DIA_0212
+  const ids = Number.isFinite(criadoMs) ? await idsDoDiaDaPorta0212(db, criadoMs, teto + 1) : null // o dia do PRÓPRIO evento (o relógio do banco) · etapa 3
+  const contagem = ids ? ids.length : null
+  const usados = ids ? Math.max(0, ids.length - (ids.includes(id) ? 1 : 0)) : null
+  if (ids && kling4DaPortaProvou0212(ids, id, teto)) return { ok: true, usados }
+  try { await db.from('events').update({ name: FILME_15S_KLING4_DEVOLVIDO_0212, metadata: { ...metadata, devolvido: true, contagem, viu_a_propria: !!ids?.includes(id) } }).eq('id', id) } catch { /* fica contado: o lado seguro */ }
   return { ok: false, usados }
+}
+
+/** etapa 3: os ids do teto do Kling 4 no dia UTC de `diaMs` (ordem created_at e id, até `limite`). Erro = null. */
+export async function idsDoDiaDaPorta0212(db: Db, diaMs: number, limite: number): Promise<string[] | null> {
+  try {
+    const r = await db.from('events').select('id').eq('name', FILME_15S_KLING4_EVENTO_0212).gte('created_at', inicioDoDiaUtc0212(diaMs)).lt('created_at', fimDoDiaUtc0212(diaMs))
+      .order('created_at', { ascending: true }).order('id', { ascending: true }).limit(limite)
+    return r.error || !Array.isArray(r.data) ? null : (r.data as { id?: unknown }[]).map((x) => String(x?.id ?? ''))
+  } catch { return null }
 }
 
 /** O id do evento único por filme (o mesmo desenho do free_film_engine_used: md5 do nome, da conta e do filme). */

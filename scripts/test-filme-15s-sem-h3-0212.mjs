@@ -12,6 +12,9 @@
 //   H. etapa 2 [revisor independente 02/12]: (1) "Use my script as is" nunca é reescrito na porta; (2) a reserva H3 TARDIA da porta tem o reenvio de cena do
 //      H3 direto (aba, recuperação, retomada e cron); (3) o teto do Kling 4 insere ANTES e conta DEPOIS (corrida simulada); (4) a queda usa o resultado do
 //      teto na ligação de PRODUÇÃO, o teto de 24 h do grátis fica byte a byte e o selo do nascimento é puro e avaliado; (5) o envio ambíguo entra no selo.
+//   I. etapa 3 [revisão independente 02/12 sobre a220f2b0c]: (1) slot nulo da reserva tardia da porta nunca é reenviado; (2) o cron não monta 1 de 3 da
+//      porta (too_few = estorno do H3 direto); (3) o teto só passa quem vê a PRÓPRIA linha (leitura defasada desiste); (4) a virada do dia UTC usa o
+//      created_at do banco.
 // Mutantes no fim: cada um precisa derrubar pelo menos uma asserção.
 import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
@@ -202,26 +205,26 @@ async function bateria(over = {}) {
   })
   // o contador e o selo: só a tabela events, nunca rpc
   const S = loader(over)(SRV)
-  const banco = ({ count = 0, erro = false, insertErro = false } = {}) => { // etapa 2: + insert().select().single() e update().eq()
-    const log = [], b = { log, idIns: null, idUpd: null }
+  const banco = ({ outros = 0, comProprio = true, erro = false, insertErro = false, criado = '2026-12-02T10:00:00.000Z' } = {}) => { // etapa 3: a leitura traz os ids do dia
+    const log = [], b = { log, idIns: null, idUpd: null, gte: null, lt: null, limite: null }
     b.rpc = proibido('rpc')
-    b.from = (t) => { log.push('from:' + t); const q = { select: () => q, eq: () => q, gte: async () => (erro ? { error: { message: 'x' }, count: null } : { error: null, count }),
-      insert: (row) => { log.push('insert:' + row.name); b.idIns = row.id; return { select: () => ({ single: async () => insertErro ? { error: { message: 'x' }, data: null } : { error: null, data: { created_at: '2026-12-02T10:00:00.000Z' } } }) } },
+    b.from = (t) => { log.push('from:' + t); const q = { select: () => q, eq: () => q, gte: (k, v) => { b.gte = v; return q }, lt: (k, v) => { b.lt = v; return q }, order: () => q,
+      limit: async (n) => { b.limite = n; return erro ? { error: { message: 'x' }, data: null } : { error: null, data: [...Array.from({ length: outros }, (_, k) => ({ id: 'o' + k })), ...(comProprio ? [{ id: b.idIns }] : [])].slice(0, n) } },
+      insert: (row) => { log.push('insert:' + row.name); b.idIns = row.id; return { select: () => ({ single: async () => insertErro ? { error: { message: 'x' }, data: null } : { error: null, data: { created_at: criado } } }) } },
       update: (row) => { log.push('update:' + row.name); return { eq: async (k, v) => { if (k === 'id') b.idUpd = v; return { error: null } } } },
       upsert: async (row, o) => { log.push('upsert:' + row.name + ':' + o.onConflict + ':' + row.id); return { error: null } } }; return q }
     return b
   }
-  let b1, b2, b3, b4, b5
-  await checa('D7 o contador do Kling 4 (etapa 2): INSERE film15_kling4_0212 ANTES e conta DEPOIS (com o próprio); passou do teto, não viu o próprio ou falhou = renomeia para o devolvido', async () => {
-    const r1 = await S.reservarKling4DaPorta0212(b1 = banco({ count: 10 }), { userId: 'u', generationId: 'g', origem: 'nascimento' })
-    const r2 = await S.reservarKling4DaPorta0212(b2 = banco({ count: 11 }), { userId: 'u', generationId: 'g', origem: 'nascimento' })
-    const r3 = await S.reservarKling4DaPorta0212(b3 = banco({ erro: true }), { userId: 'u', generationId: 'g', origem: 'queda_do_gemini' })
-    const r4 = await S.reservarKling4DaPorta0212(b4 = banco({ count: 0, insertErro: true }), { userId: 'u', generationId: 'g', origem: 'nascimento' })
-    const r5 = await S.reservarKling4DaPorta0212(b5 = banco({ count: 0 }), { userId: 'u', generationId: 'g', origem: 'nascimento' })
-    return r1.ok && r1.usados === 9 && b1.log.join() === 'from:events,insert:film15_kling4_0212,from:events' &&
-      !r2.ok && b2.log.join() === 'from:events,insert:film15_kling4_0212,from:events,from:events,update:film15_kling4_0212_devolvido' && b2.idUpd === b2.idIns && !!b2.idIns &&
-      !r3.ok && b3.log.join() === 'from:events,insert:film15_kling4_0212,from:events,from:events,update:film15_kling4_0212_devolvido' &&
-      !r4.ok && b4.log.join() === 'from:events,insert:film15_kling4_0212' && !r5.ok && b5.log.at(-1) === 'update:film15_kling4_0212_devolvido' &&
+  let b1, b2, b3, b4, b5, b6
+  await checa('D7 o contador do Kling 4 (etapas 2 e 3): INSERE film15_kling4_0212 ANTES e lê os ids do dia DEPOIS (limite teto+1); passa só com a própria linha e no máximo o teto; senão renomeia para o devolvido', async () => {
+    const R = (b, o = 'nascimento') => S.reservarKling4DaPorta0212(b, { userId: 'u', generationId: 'g', origem: o })
+    const r1 = await R(b1 = banco({ outros: 9 })), r2 = await R(b2 = banco({ outros: 10 })), r3 = await R(b3 = banco({ erro: true }), 'queda_do_gemini')
+    const r4 = await R(b4 = banco({ insertErro: true })), r5 = await R(b5 = banco({ outros: 0, comProprio: false })), r6 = await R(b6 = banco({ criado: null }))
+    const des = 'from:events,insert:film15_kling4_0212,from:events,from:events,update:film15_kling4_0212_devolvido'
+    return r1.ok && r1.usados === 9 && b1.log.join() === 'from:events,insert:film15_kling4_0212,from:events' && b1.limite === 11 &&
+      !r2.ok && b2.log.join() === des && b2.idUpd === b2.idIns && !!b2.idIns && !r3.ok && b3.log.join() === des &&
+      !r4.ok && b4.log.join() === 'from:events,insert:film15_kling4_0212' && !r5.ok && b5.log.join() === des &&
+      !r6.ok && b6.log.join() === 'from:events,insert:film15_kling4_0212,from:events,update:film15_kling4_0212_devolvido' && b6.gte === null &&
       m.FILME_15S_KLING4_DEVOLVIDO_0212 === 'film15_kling4_0212_devolvido'
   })
 
@@ -237,11 +240,13 @@ async function bateria(over = {}) {
     const antes = baseRoute.split('\n').filter((l) => FORA.test(l)).join('\n')
     return hoje.length > 0 && hoje === antes.split('\n').map((l) => l.includes('reserve: () => reserveKling4Trial(') ? null : l).filter((x) => x !== null).join('\n')
   })
-  await checa('E3 nenhum outro arquivo de produto mudou (clipe, refazer cena, preço, telas): só os 8 tocados + os 2 novos', () => {
-    const nomes = git(['diff', '--name-only', RECIBO.base, '--', 'app', 'lib', 'components', 'supabase', 'public', 'middleware.ts'])
-    const novos = git(['ls-files', '--others', '--exclude-standard', '--', 'app', 'lib', 'components', 'supabase'])
-    if (nomes === null || novos === null) return false
-    const todos = [...nomes.split('\n'), ...novos.split('\n')].map((x) => x.trim()).filter(Boolean).sort()
+  await checa('E3 nenhum outro arquivo de produto mudou (clipe, refazer cena, preço, telas): os commits da entrega e o disco tocam só os 8 + os 2 novos', () => {
+    const AREAS = ['app', 'lib', 'components', 'supabase', 'public', 'middleware.ts']
+    const etapa1 = git(['show', '--name-only', '--format=', 'a7090a24a', '--', ...AREAS]) // etapa 1 (já na main; a mensagem não traz a marca)
+    const etapas = git(['log', '--name-only', '--format=', '--grep=^KINEO-FILME-15S-SEM-H3-0212', RECIBO.base + '..HEAD', '--', ...AREAS])
+    const disco = git(['diff', '--name-only', 'HEAD', '--', ...AREAS]), novos = git(['ls-files', '--others', '--exclude-standard', '--', 'app', 'lib', 'components', 'supabase'])
+    if ([etapa1, etapas, disco, novos].some((x) => x === null)) return false
+    const todos = [...new Set([etapa1, etapas, disco, novos].join('\n').split('\n').map((x) => x.trim()).filter(Boolean))].sort()
     return JSON.stringify(todos) === JSON.stringify([...ARQUIVOS_FILME_15S_SEM_H3_0212, ...NOVOS].sort())
   })
 
@@ -339,7 +344,7 @@ async function bateria(over = {}) {
     let x = semente; const rnd = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648 }
     const linhas = Array.from({ length: 7 }, (_, k) => ({ id: 'old' + k, name: 'film15_kling4_0212' }))
     const pausa = () => new Promise((r) => setTimeout(r, Math.floor(rnd() * 4)))
-    const db = { from: () => { const q = { _f: {}, select: () => q, eq: (k, v) => { q._f[k] = v; return q }, gte: async () => { await pausa(); return { error: null, count: linhas.filter((l) => l.name === q._f.name).length } },
+    const db = { from: () => { const q = { _f: {}, select: () => q, eq: (k, v) => { q._f[k] = v; return q }, gte: () => q, lt: () => q, order: () => q, limit: async (n) => { await pausa(); return { error: null, data: linhas.filter((l) => l.name === q._f.name).map((l) => ({ id: l.id })).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, n) } },
       insert: (row) => ({ select: () => ({ single: async () => { await pausa(); linhas.push({ ...row }); await pausa(); return { error: null, data: { created_at: '2026-12-02T10:00:00.000Z' } } } }) }),
       update: (row) => ({ eq: async (k, v) => { await pausa(); const l = linhas.find((y) => y.id === v); if (l) l.name = row.name; return { error: null } } }) }; return q } }
     const rs = await Promise.all(Array.from({ length: 40 }, (_, k) => S.reservarKling4DaPorta0212(db, { userId: 'u', generationId: 'g' + k, origem: 'nascimento' })))
@@ -349,8 +354,9 @@ async function bateria(over = {}) {
     for (const sem of [1, 7, 42, 99, 1234, 777]) { const n = await corrida(sem); if (n > 3) return false }
     return true
   })
-  await checa('H3b kling4DaPortaPassou0212: com o próprio, 1..teto passa; 0 (não viu o próprio), teto+1, nulo, fração = não', () =>
-    m.kling4DaPortaPassou0212(1) && m.kling4DaPortaPassou0212(10) && !m.kling4DaPortaPassou0212(11) && !m.kling4DaPortaPassou0212(0) && !m.kling4DaPortaPassou0212(null) && !m.kling4DaPortaPassou0212(2.5))
+  await checa('H3b kling4DaPortaProvou0212 (etapa 3): passa só com a própria linha e no máximo o teto; sem a própria (leitura defasada), teto+1 ou nulo = não', () =>
+    m.kling4DaPortaProvou0212(['a'], 'a') && m.kling4DaPortaProvou0212([...'abcdefghi', 'p'], 'p') && !m.kling4DaPortaProvou0212([...'abcdefghij'], 'p') &&
+    !m.kling4DaPortaProvou0212([...'abcdefghij', 'p'], 'p') && !m.kling4DaPortaProvou0212(null, 'p') && !m.kling4DaPortaProvou0212([], 'p') && !m.kling4DaPortaProvou0212(['', 'x'], ''))
 
   // H4 (item 4, X4) a queda pela ligação de PRODUÇÃO
   await checa('H4 a queda SEM a dependência injetada (a ligação de produção): teto recusado = nenhum POST do Kling 4; teto livre = um POST', async () => {
@@ -390,6 +396,48 @@ async function bateria(over = {}) {
     const g = linha.indexOf("Object.assign(envio0212, { fase: 'gemini', postsAntes: kling4Posts })"), tg = linha.indexOf('await tentarGemini2511()')
     const t = linha.indexOf('teto0212.estourou = true'), k = linha.indexOf("Object.assign(envio0212, { fase: 'kling4', postsAntes: kling4Posts })"), sk = linha.indexOf('return submitKling4TrialVideo(')
     return g > 0 && tg > g && t > tg && k > t && sk > k
+  })
+  // ═══ I. etapa 3 [KINEO-FILME-15S-SEM-H3-0212 etapa 3, revisão independente 02/12 sobre a220f2b0c] ════════════════════════════════════════
+  // I1 (bloqueio 1) o slot nulo da reserva tardia da porta nunca é reenviado (a invariante de claim.ts), na rota que faz o POST; os outros 3 portões não o mandam
+  await checa('I1a slotNuloDaPortaBarrado0212: porta + slot nulo = barrado; porta + id real, grátis + nulo, H3 direto + nulo = não', () =>
+    m.slotNuloDaPortaBarrado0212({ kling4_trial: tardia }, null) && m.slotNuloDaPortaBarrado0212({ kling4_trial: { ...tardia, fallback_ambiguous: true } }, null) && m.slotNuloDaPortaBarrado0212({ kling4_trial: tardia }, undefined) &&
+    !m.slotNuloDaPortaBarrado0212({ kling4_trial: tardia }, 'b') && !m.slotNuloDaPortaBarrado0212({ kling4_trial: gratisTardia }, null) && !m.slotNuloDaPortaBarrado0212({}, null))
+  const retryTxt = src(RETRY)
+  const linhaNulo = (retryTxt.split('\n').find((l) => l.trimStart().startsWith('if (slotNuloDaPortaBarrado0212(')) ?? '').replace(/ \/\/ KINEO-FILME-15S-SEM-H3-0212 etapa 3 .*$/, '')
+  const condNulo = linhaCond(linhaNulo, 'if (slotNuloDaPortaBarrado0212(') // a linha real, sem o comentário do fim
+  const nulo = (marker, old) => avalia(condNulo, ['slotNuloDaPortaBarrado0212', 'loaded', 'slot'], [m.slotNuloDaPortaBarrado0212, { claim: { response: resp(marker) } }, { index: 1, oldRequestId: old, model: 'minimax/h3-max-turbo/text-to-video' }])
+  await checa('I1b a retomada (trecho real, avaliado): slot nulo AMBÍGUO da porta = recusa ANTES de qualquer gasto; slot com id da porta segue; a linha da etapa 2 continua', () => {
+    const iNulo = retryTxt.indexOf('  if (slotNuloDaPortaBarrado0212(loaded.claim.response, slot.oldRequestId)) return refused()'), iEt2 = retryTxt.indexOf('/* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) return refused()')
+    const iGasto = retryTxt.indexOf('const classic = CLASSIC.has(slot.model)', iNulo)
+    return condNulo.length > 0 && nulo({ ...tardia, fallback_ambiguous: true }, null) === true && nulo(tardia, 'b') === false && nulo(gratisTardia, null) === false && iEt2 > 0 && iNulo > iEt2 && iGasto > iNulo
+  })
+  await checa('I1c os outros 3 portões não mandam slot nulo à retomada (âncoras exatas: a aba, a regra da recuperação e a coleta do cron)', () =>
+    src(STATUS).includes("        if (!id) return Promise.resolve({ id: null, status: 'failed' as const, url: null })\n") &&
+    src('lib/cinematic/sceneRetryPolicy.ts').includes('vistas.has(falha.index) || !falha.requestId || !falha.model) continue') &&
+    src(CRON).includes('    const id = requestIds[i]\n    const model = models[i]\n    if (!id || !model) continue\n'))
+
+  // I2 (bloqueio 2) o cron: too_few da porta = estorno do H3 direto (finalizeSceneFailure); o "1 cena enche os 15 s" fica só para o grátis
+  const condUmaCena = linhaCond(cron, 'if (frozenTrialFallback && !portaTardia0212')
+  const condEstorno = linhaCond(cron, 'if ((!frozenTrialFallback || portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3')
+  const umaCena = (frozen, porta) => avalia(condUmaCena, ['frozenTrialFallback', 'portaTardia0212', 'collected', 'rastroDaColeta'], [frozen, porta, { state: 'too_few' }, { prontas: [{}] }])
+  const estorno = (frozen, porta, pago) => avalia(condEstorno, ['frozenTrialFallback', 'portaTardia0212', 'paidAdvance'], [frozen, porta, pago ? {} : null])
+  await checa('I2 o cron (trechos reais, avaliados): porta com 1 de 3 prontas NÃO vira "ready" e vai ao estorno do H3 direto; o grátis segue montando 1 cena; o piso da morte por idade é o do H3 direto', () =>
+    condUmaCena.length > 0 && condEstorno.length > 0 && umaCena(true, true) === false && umaCena(true, false) === true &&
+    estorno(true, true, false) === true && estorno(true, false, false) === false && estorno(false, false, false) === true && estorno(false, false, true) === false &&
+    cron.includes('        piso: frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3 */ ? 0 : undefined })'))
+
+  // I3 (item 3) a leitura defasada do revisor: 10 linhas sem a própria = desiste (antes passava e furava para 11; 5 em paralelo, 15)
+  await checa('I3 leitura defasada (10 linhas visíveis, a própria não): desiste e renomeia; 5 em paralelo assim = 0 passam', async () => {
+    const bs = Array.from({ length: 5 }, () => banco({ outros: 10, comProprio: false }))
+    const rs = await Promise.all(bs.map((b) => S.reservarKling4DaPorta0212(b, { userId: 'u', generationId: 'g', origem: 'nascimento' })))
+    return rs.every((r) => !r.ok) && bs.every((b) => b.log.at(-1) === 'update:film15_kling4_0212_devolvido' && b.idUpd === b.idIns)
+  })
+
+  // I4 (item 4, o G5 do revisor) a virada do dia UTC: a janela é a do created_at do BANCO, não a do relógio do servidor
+  await checa('I4 virada do dia: created_at do banco 23:59:59,9 do dia 2 e agoraMs 00:00:00,1 do dia 3 = lê [dia 2, dia 3)', async () => {
+    const b = banco({ outros: 3, criado: '2026-12-02T23:59:59.900Z' })
+    const r = await S.reservarKling4DaPorta0212(b, { userId: 'u', generationId: 'g', origem: 'nascimento', agoraMs: Date.parse('2026-12-03T00:00:00.100Z') })
+    return r.ok && b.gte === '2026-12-02T00:00:00.000Z' && b.lt === '2026-12-03T00:00:00.000Z' && m.fimDoDiaUtc0212(Date.parse('2026-12-31T12:00:00Z')) === '2027-01-01T00:00:00.000Z'
   })
   await checa('G4 o marcador do claim leva porta_0212 só quando há porta (o "off" e o grátis: marcador de antes)', () =>
     route.includes("...(porta0212 ? { porta_0212: porta0212, porta_0212_versao: FILME_15S_SEM_H3_0212_VERSAO } : {}),"))
@@ -444,10 +492,10 @@ const MUTANTES = [
   ['X2d o cron não reenvia a reserva tardia', troca(CRON, '(!frozenTrialFallback || portaTardia0212 /*', '(!frozenTrialFallback /*')],
   ['X2e a reserva tardia vale para o grátis', troca(MOD, "typeof m.porta_0212 === 'string' && m.engine_used === 'seedance15_fallback'", "m.engine_used === 'seedance15_fallback'")],
   ['X2f o cron coleta a porta como congelada (perde o erro real)', troca(CRON, '(frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback', 'frozenTrialFallback || frozenPaidFallback')],
-  ['X3a o teto volta a contar ANTES de inserir', troca(SRV, "  const id = randomUUID()\n", "  const id = randomUUID(), antes0212 = await kling4DaPortaHoje0212(db, i.agoraMs)\n  if (!kling4DaPortaPassou0212((antes0212 ?? 99) + 1, i.teto ?? FILME_15S_KLING4_TETO_DIA_0212)) return { ok: false, usados: antes0212 }\n")],
+  ['X3a o teto volta a contar ANTES de inserir', troca(SRV, "  const id = randomUUID()\n", "  const id = randomUUID(), antes0212 = await kling4DaPortaHoje0212(db, i.agoraMs)\n  if (!((antes0212 ?? 99) < (i.teto ?? FILME_15S_KLING4_TETO_DIA_0212))) return { ok: false, usados: antes0212 }\n")],
   ['X3b quem desiste não devolve a vaga', troca(SRV, "  try { await db.from('events').update({ name: FILME_15S_KLING4_DEVOLVIDO_0212,", "  try { if (Date.now() < 0) await db.from('events').update({ name: FILME_15S_KLING4_DEVOLVIDO_0212,")],
-  ['X3c a contagem sem o próprio evento passa', troca(MOD, 'contagemComOProprio >= 1 && contagemComOProprio <= teto', 'contagemComOProprio >= 0 && contagemComOProprio <= teto')],
-  ['X3d a contagem com o próprio passa um a mais', troca(MOD, 'contagemComOProprio >= 1 && contagemComOProprio <= teto', 'contagemComOProprio >= 1 && contagemComOProprio <= teto + 1')],
+  ['X3c a leitura sem a própria linha passa (a defasada do revisor)', troca(MOD, 'proprioId.length > 0 && idsDoDia.includes(proprioId)', 'proprioId.length > 0')],
+  ['X3d a leitura com o próprio passa um a mais', troca(MOD, 'Array.isArray(idsDoDia) && idsDoDia.length <= teto &&', 'Array.isArray(idsDoDia) && idsDoDia.length <= teto + 1 &&')],
   ['X4 a queda ignora o resultado do teto na ligação de produção', troca(ASYNC, '.then((r) => r.ok)))(args.generationId)', '.then(() => true)))(args.generationId)')],
   ['X6 o teto de 24 h do grátis com pago: true', troca(ROUTE, 'modoServico: isServiceJob, pago: isPaidUser })', 'modoServico: isServiceJob, pago: true })')],
   ['X7a o selo do nascimento grava engine_used errado (lib)', troca(MOD, "porta: i.porta, engine_used: 'h3_max_turbo', modelo: null, motivo: i.estourouTeto", "porta: i.porta, engine_used: 'kling4', modelo: null, motivo: i.estourouTeto")],
@@ -455,6 +503,16 @@ const MUTANTES = [
   ['X5a o selo ignora a fase do Gemini ambíguo (rota)', troca(ROUTE, 'cobranca: cobrancaDoNascimento0212({ reason: kling4Trial.reason, fase: envio0212.fase,', 'cobranca: cobrancaDoNascimento0212({ reason: kling4Trial.reason, fase: null,')],
   ['X5b o custo não soma o Gemini possível', troca(MOD, "const gemini = i.cobranca.gemini === 'possivel' ? 15 * FILME_15S_USD_POR_S_0212.gemini : 0", 'const gemini = 0')],
   ['X5c a fase do Gemini não é marcada antes do envio', troca(ROUTE, "Object.assign(envio0212, { fase: 'gemini', postsAntes: kling4Posts }) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */; ", '')],
+  // etapa 3 (KINEO-FILME-15S-SEM-H3-0212 etapa 3): os bloqueios da revisão independente sobre a220f2b0c
+  ['Y1a a retomada reenvia o slot nulo da porta', troca(RETRY, '  if (slotNuloDaPortaBarrado0212(loaded.claim.response, slot.oldRequestId)) return refused()', '  if (false && slotNuloDaPortaBarrado0212(loaded.claim.response, slot.oldRequestId)) return refused()')],
+  ['Y1b o slot nulo só barra fora do ambíguo', troca(MOD, "return reservaTardiaDaPorta0212(response) && (oldRequestId === null ||", "return reservaTardiaDaPorta0212(response) && ((response as { kling4_trial?: { fallback_ambiguous?: unknown } }).kling4_trial?.fallback_ambiguous !== true) && (oldRequestId === null ||")],
+  ['Y2a o cron monta 1 de 3 da porta', troca(CRON, 'if (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3: a porta paga não monta 1 de 3 */ &&', 'if (frozenTrialFallback /* KINEO-FILME-15S-SEM-H3-0212 etapa 3: a porta paga não monta 1 de 3 */ &&')],
+  ['Y2b o too_few da porta não vai ao estorno do H3 direto', troca(CRON, '(!frozenTrialFallback || portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3: estorno do H3 direto */)', '(!frozenTrialFallback /* KINEO-FILME-15S-SEM-H3-0212 etapa 3: estorno do H3 direto */)')],
+  ['Y2c o piso da morte por idade da porta é o do grátis', troca(CRON, 'piso: frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3 */ ? 0', 'piso: frozenTrialFallback /* KINEO-FILME-15S-SEM-H3-0212 etapa 3 */ ? 0')],
+  ['Y3 a leitura defasada passa (só conta as linhas)', troca(SRV, '  if (ids && kling4DaPortaProvou0212(ids, id, teto)) return { ok: true, usados }', '  if (ids && ids.length <= teto) return { ok: true, usados }')],
+  ['Y4a a virada do dia usa o relógio do servidor (o G5 do revisor)', troca(SRV, 'await idsDoDiaDaPorta0212(db, criadoMs, teto + 1)', 'await idsDoDiaDaPorta0212(db, i.agoraMs ?? criadoMs, teto + 1)')],
+  ['Y4b a janela não fecha no fim do dia', troca(MOD, 'Date.parse(inicioDoDiaUtc0212(agoraMs)) + 86_400_000', 'Date.parse(inicioDoDiaUtc0212(agoraMs)) + 2 * 86_400_000')],
+  ['Y4c sem created_at do banco lê o dia do servidor', troca(SRV, 'const ids = Number.isFinite(criadoMs) ? await idsDoDiaDaPorta0212(db, criadoMs, teto + 1) : null', 'const ids = await idsDoDiaDaPorta0212(db, Number.isFinite(criadoMs) ? criadoMs : (i.agoraMs ?? Date.now()), teto + 1)')],
 ]
 const vivos = []
 for (const [nome, over] of MUTANTES) { const f = await bateria(over); if (f.length === 0) vivos.push(nome) }

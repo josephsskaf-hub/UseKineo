@@ -911,7 +911,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         dead: requestIds.length - rastroDaColeta.prontas.length }
     }
     // One surviving fallback scene can fill the 15s timeline. Pending jobs still wait, and no fourth POST is allowed.
-    if (frozenTrialFallback && collected.state === 'too_few' && rastroDaColeta.prontas.length > 0) {
+    if (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3: a porta paga não monta 1 de 3 */ && collected.state === 'too_few' && rastroDaColeta.prontas.length > 0) {
       collected = { state: 'ready', clips: rastroDaColeta.prontas, dead: collected.dead }
     }
     if (collected.dead > 0) console.log(`[stranded] gen=${gen8} dead_scenes=${collected.dead} age=${Math.round(claimAgeMin)}min`)
@@ -931,7 +931,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     // "gerando". Agora: mesmo estorno idempotente do clip-status (refundRenderCredits + releaseCinematicClaim com
     // 'provider_too_few_refunded'); o claim vira 'released', o poller da aba recebe 404 e mostra "créditos devolvidos".
     if (collected.state === 'too_few') {
-      if (!frozenTrialFallback && !paidAdvance) {
+      if ((!frozenTrialFallback || portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3: estorno do H3 direto */) && !paidAdvance) {
         const finalized = await finalizeSceneFailure({ db: admin, secret, userId, generationId: genId,
           ids: requestIds, models, allFailed: false, completed: rastroDaColeta.prontas,
           failed: rastroDaColeta.falhas.map(f => ({ requestId: f.requestId, model: f.model })) })
@@ -1001,7 +1001,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     if (rastroDaColeta.mortasPorIdade && rastroDaColeta.mortasPorIdade.length > 0) {
       const decisao = cenasMortasParaOClaim({ requestIds, models, prontas: clips.length,
         mortas: rastroDaColeta.mortasPorIdade, authorizedUrls: authorized.claim?.authorizedCompletedUrls,
-        piso: frozenTrialFallback ? 0 : undefined }) // o reserva do trial de 15 s já aceita 1 cena (regra acima)
+        piso: frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3 */ ? 0 : undefined }) // o reserva do trial de 15 s já aceita 1 cena (regra acima)
       if (!decisao.ok) { results.push({ generation: gen8, outcome: `stale_death_refused:${decisao.motivo}` }); continue }
       const bound = await authorizeCinematicTerminalFailures({ db: admin, secret, userId, generationId: genId, failed: decisao.failed })
       if (!bound.ok) { results.push({ generation: gen8, outcome: 'stale_death_binding_pending', error: String(bound.error ?? '').slice(0, 80) }); continue }

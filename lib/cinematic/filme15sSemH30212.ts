@@ -101,9 +101,27 @@ export function seloDoFilme15s0212(marker: Record<string, unknown> | null | unde
 /** etapa 2: o evento do teto do Kling 4 que DESISTIU (a contagem depois do próprio insert passou do teto): renomeado, sai da contagem do dia. */
 export const FILME_15S_KLING4_DEVOLVIDO_0212 = 'film15_kling4_0212_devolvido'
 
-/** etapa 2: a contagem lida DEPOIS do próprio insert (inclui o próprio evento) cabe no teto? Contagem sem o próprio evento (0, nula, inválida) = não cabe. */
-export function kling4DaPortaPassou0212(contagemComOProprio: number | null, teto: number = FILME_15S_KLING4_TETO_DIA_0212): boolean {
-  return typeof contagemComOProprio === 'number' && Number.isInteger(contagemComOProprio) && contagemComOProprio >= 1 && contagemComOProprio <= teto
+/**
+ * etapa 3 [revisor 02/12: a contagem defasada que devolvia 10 sem a própria linha furava para 11] — a leitura DEPOIS do próprio insert traz os ids do dia
+ * (limite teto+1). Passa só quem PROVA: a própria linha está na leitura e a leitura tem no máximo `teto` linhas. Leitura nula, sem a própria linha ou com
+ * teto+1 linhas = desiste.
+ */
+export function kling4DaPortaProvou0212(idsDoDia: readonly string[] | null, proprioId: string, teto: number = FILME_15S_KLING4_TETO_DIA_0212): boolean {
+  return Array.isArray(idsDoDia) && idsDoDia.length <= teto && typeof proprioId === 'string' && proprioId.length > 0 && idsDoDia.includes(proprioId)
+}
+
+/** etapa 3: o fim (exclusivo) do dia UTC que começa em inicioDoDiaUtc0212. */
+export function fimDoDiaUtc0212(agoraMs: number): string {
+  return new Date(Date.parse(inicioDoDiaUtc0212(agoraMs)) + 86_400_000).toISOString()
+}
+
+/**
+ * etapa 3 [revisor 02/12, bloqueio 1] — na reserva tardia da porta, o slot NULO (o envio da reserva que não deixou id: recusado ou AMBÍGUO) nunca é
+ * reenviado, ambíguo ou não. É a invariante de lib/cinematic/claim.ts (switchKling4TrialToSeedanceFallback: "Null slots are deliberately excluded after the
+ * three once-only attempts finish. They are never retried"), que grava submission_uncertain:false mesmo com fallback_ambiguous:true. Fora da porta = false.
+ */
+export function slotNuloDaPortaBarrado0212(response: unknown, oldRequestId: string | null | undefined): boolean {
+  return reservaTardiaDaPorta0212(response) && (oldRequestId === null || oldRequestId === undefined || oldRequestId === '')
 }
 
 /**
