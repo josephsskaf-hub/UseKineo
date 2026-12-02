@@ -29,10 +29,24 @@
 //   3. Orçamento do início ao retorno: a reescrita só começa/insiste com FALA_15S_RESERVA_FINAL_MS livres antes dos 60 s; cada chamada
 //      tem AbortController + corrida com o prazo (o SDK não corta a leitura tardia do JSON só com `timeout`); o evento novo vai para
 //      depois da resposta (waitUntil) ou espera no máximo FALA_15S_TETO_DO_EVENTO_MS.
+//
+// VOLTA 3 (os 2 BLOQUEIA, o DEVERIA e o MENOR do revisor independente, 02/12):
+//   1. A admissão é a MESMA da rota do filme (app/api/generate-video-cinematic): trial ativo; filme de região de quem já ganhou (concessão
+//      gravada até o corte + nenhum filme não falho); cota semanal com o país FIXADO (o 1º evento free_weekly_* tem de ser o país do pedido,
+//      freeWeeklyCountryMatches) e nenhum filme da cota nos 7 dias. As funções canônicas são as da rota; leitura que falha = não admite.
+//   2. Um prazo ABSOLUTO desde o início do POST (FALA_15S_PRAZO_ABSOLUTO_MS) para tudo o que a chave acrescenta: a leitura da admissão
+//      tem teto próprio (FALA_15S_TETO_DA_ADMISSAO_MS: sem chamada nova, o POST passa da base no máximo isso) e só começa se ainda houver
+//      tempo para uma chamada; a reescrita e o evento novo acabam até o prazo; e, só quando a reescrita chamou o modelo, o script_written
+//      de sempre espera no máximo até o prazo + FALA_15S_FOLGA_FINAL_MS (o resto vai para o waitUntil). Com 'off' ou sem chamada nova,
+//      o script_written é o de sempre.
+//   3. (MENOR) a ordem dos acontecimentos: trocar os conteúdos sob os números das seções do meio é recusado (ordemDosAcontecimentos0212).
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { orcamentoPorSecao } from '@/lib/kling4TrialScript'
-import { isTrialActive } from '@/lib/reverseTrial'
-import { freeWeeklyFilmEligibility } from '@/lib/freeWeeklyFilm'
-import { paisDoRequest, REGION_PAID_ONLY_TRIAL_STATUS } from '@/lib/freeFilmPolicy'
+import { isTrialActive, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
+import { freeWeeklyFilmEligibility, freeWeeklyCountryMatches, freeWeeklyFilmAdmissible, FREE_WEEKLY_FILM_QUALITY, FREE_WEEKLY_FILM_SECONDS, FREE_WEEKLY_FILM_WINDOW_MS, FREE_WEEKLY_FILM_COUNTRY_EVENTS } from '@/lib/freeWeeklyFilm'
+import { paisDoRequest, REGION_FREE_FILM_LIVE, REGION_FREE_FILM_QUALITY, REGION_FREE_FILM_SECONDS, regionFreeFilmNeedsGrantRead, regionFreeFilmEligibilityFor, regionFreeFilmAdmissible } from '@/lib/freeFilmPolicy'
+import { readRegionFreeFilmGrantOnRecord } from '@/lib/regionFreeFilmGrant'
 import { waitUntilDaRequisicao } from '@/lib/posResposta'
 
 export type ModoFala15sGratis0212 = 'off' | 'on'
@@ -47,12 +61,18 @@ export const FALA_15S_CANDIDATOS_POR_CHAMADA = 3 // volta 1 da CEO 02/12: n: 3 n
 export const FALA_15S_TENTATIVAS = 2
 /** Volta 2 — o maxDuration da rota do escritor. */
 export const FALA_15S_PRAZO_DA_ROTA_MS = 60_000
-/** Volta 2 — o que fica livre DEPOIS da reescrita: o evento novo (teto abaixo), o script_written e a resposta. */
-export const FALA_15S_RESERVA_FINAL_MS = 8_000
-/** Volta 2 — a menor chamada útil (a mesma régua da nova tentativa do escritor). */
-export const FALA_15S_MENOR_PRAZO_MS = 10_000
+/** Volta 3 — o prazo ABSOLUTO (desde o início do POST) de tudo o que a chave ON acrescenta: leitura da admissão, reescrita e evento novo. */
+export const FALA_15S_PRAZO_ABSOLUTO_MS = 45_000
 /** Volta 2 — o evento novo nunca segura a resposta mais que isto (sem waitUntil). Evento perdido é aceitável; resposta acima de 60 s, não. */
 export const FALA_15S_TETO_DO_EVENTO_MS = 1_500
+/** Volta 3 — o que fica livre DEPOIS da reescrita, antes do prazo absoluto: o teto do evento novo. */
+export const FALA_15S_RESERVA_FINAL_MS = FALA_15S_TETO_DO_EVENTO_MS
+/** Volta 2 — a menor chamada útil (a mesma régua da nova tentativa do escritor). */
+export const FALA_15S_MENOR_PRAZO_MS = 10_000
+/** Volta 3 — a leitura da admissão (perfil, país fixado, concessão, contagens) nunca segura o POST mais que isto. Estourou = não admite. */
+export const FALA_15S_TETO_DA_ADMISSAO_MS = 2_500
+/** Volta 3 — a folga explícita: com a reescrita chamada, o script_written de sempre espera no máximo até o prazo absoluto + isto. */
+export const FALA_15S_FOLGA_FINAL_MS = 1_500
 
 export interface FaixaDaFala0212 { min: number; max: number }
 
@@ -81,22 +101,93 @@ export function orcamentoDaFala0212(faixa: FaixaDaFala0212): { alvo: number; min
 
 export interface PerfilDaAdmissao0212 { plan?: string | null; has_paid?: boolean | null; trial_status?: string | null; trial_ends_at?: unknown; trial_credits_used?: unknown; created_at?: string | null }
 
+/** Volta 3 — as leituras que a admissão da rota do filme faz (cada uma: null/ilegível = não admite). */
+export interface LeitorasDaAdmissao0212 {
+  perfil: () => Promise<PerfilDaAdmissao0212 | null>
+  /** O 1º evento free_weekly_* da conta (o país FIXADO). lido=false = a leitura falhou. */
+  paisFixado: () => Promise<{ lido: boolean; pais: string | null }>
+  /** Filmes da cota (cinematic_ai, não falhos) nos últimos 7 dias. */
+  filmesDaSemana: () => Promise<number | null>
+  /** A concessão do filme de região gravada até o corte (readRegionFreeFilmGrantOnRecord). */
+  concessaoDaRegiao: () => Promise<boolean | null>
+  /** Filmes não falhos na vida da conta. */
+  filmesNaVida: () => Promise<number | null>
+}
+
 /**
- * Volta 2 (BLOQUEIA 1) — a conta VAI ganhar o filme grátis de 15 s? Espelho conservador da admissão da rota do cinematic
- * (trialActive || freeWeeklyAdmitted). O filme de região fica de fora: 'region_paid_only' nunca entra aqui. Ilegível = não.
+ * Volta 3 (BLOQUEIA 1 e DEVERIA) — a conta VAI ganhar o filme grátis de 15 s? A MESMA admissão da rota do cinematic, na mesma ordem e com
+ * as mesmas funções canônicas: pago não; trial ativo (isTrialActive) sim; filme de região de quem já ganhou (regionFreeFilmNeedsGrantRead →
+ * regionFreeFilmEligibilityFor → regionFreeFilmAdmissible com os filmes da vida); cota semanal (freeWeeklyFilmEligibility no país do pedido
+ * → freeWeeklyCountryMatches com o país FIXADO → freeWeeklyFilmAdmissible com os filmes da semana). O filme grátis de 15 s do escritor é o
+ * Seedance (a faixa exige isSeedance15), então a qualidade é 'cinematic_ai'. Qualquer leitura ilegível ou erro = false.
  */
-export function admissaoDoGratis0212(perfil: PerfilDaAdmissao0212 | null | undefined, cabecalhos: { get(name: string): string | null } | null | undefined, agora: number = Date.now()): boolean {
+export async function admissaoDoGratis0212(l: LeitorasDaAdmissao0212, cabecalhos: { get(name: string): string | null } | null | undefined, agora: number = Date.now()): Promise<boolean> {
   try {
+    const perfil = await l.perfil()
     if (!perfil || typeof perfil !== 'object') return false
-    if (perfil.trial_status === REGION_PAID_ONLY_TRIAL_STATUS) return false
     if (perfil.has_paid === true) return false
     const plano = typeof perfil.plan === 'string' ? perfil.plan.trim().toLowerCase() : ''
     if (plano !== '' && plano !== 'free') return false
     if (isTrialActive(perfil, agora)) return true
-    return freeWeeklyFilmEligibility(perfil, paisDoRequest(cabecalhos), agora) === 'eligible'
+    // o filme de região de quem já ganhou (KINEO-DECISOES-PRECO-3110 na rota do cinematic)
+    const concessao: boolean | null = regionFreeFilmNeedsGrantRead(perfil) ? await l.concessaoDaRegiao() : false
+    if (REGION_FREE_FILM_LIVE || concessao === true) {
+      const elegivelRegiao = regionFreeFilmEligibilityFor(perfil, concessao)
+      const filmesAntes = elegivelRegiao === 'eligible' ? await l.filmesNaVida() : null
+      if (regionFreeFilmAdmissible({ quality: REGION_FREE_FILM_QUALITY, durationSeconds: REGION_FREE_FILM_SECONDS, eligibility: elegivelRegiao, priorFilms: filmesAntes })) return true
+    }
+    // a cota semanal, com o país FIXADO (KINEO-E4-CONSERTO-2026-09-29 achado 4 na rota do cinematic)
+    const pais = paisDoRequest(cabecalhos)
+    const semanal = freeWeeklyFilmEligibility(perfil, pais, agora)
+    let recentes: number | null = null
+    if (semanal === 'eligible') {
+      const [n, fixado] = await Promise.all([l.filmesDaSemana(), l.paisFixado()])
+      recentes = n
+      if (!freeWeeklyCountryMatches({ firstRead: fixado.lido === true, firstCountry: fixado.pais, country: pais })) recentes = null
+    }
+    return freeWeeklyFilmAdmissible({ quality: FREE_WEEKLY_FILM_QUALITY, durationSeconds: FREE_WEEKLY_FILM_SECONDS, eligibility: semanal, recentSeedanceFilms: recentes })
   } catch {
     return false
   }
+}
+
+/** Volta 3 — o país FIXADO da cota semanal: a MESMA leitura da rota do cinematic (events, service role, 1º free_weekly_* da conta). */
+export async function lerPaisFixadoDaCota0212(userId: string): Promise<{ lido: boolean; pais: string | null }> {
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!url || !key) return { lido: false, pais: null }
+    const r = await createAdminClient(url, key, { auth: { persistSession: false } }).from('events').select('metadata').eq('user_id', userId).in('name', [...FREE_WEEKLY_FILM_COUNTRY_EVENTS]).order('created_at', { ascending: true }).limit(1)
+    if (r.error) return { lido: false, pais: null }
+    const meta = Array.isArray(r.data) && r.data.length > 0 ? (r.data[0] as { metadata?: Record<string, unknown> | null }).metadata ?? null : null
+    return { lido: true, pais: meta && typeof meta.country === 'string' ? meta.country : null }
+  } catch {
+    return { lido: false, pais: null }
+  }
+}
+
+/** Volta 3 — as leituras da admissão no escritor (as mesmas consultas da rota do cinematic). */
+export function leitorasDaAdmissao0212(supabase: SupabaseClient, userId: string): LeitorasDaAdmissao0212 {
+  const contar = async (q: PromiseLike<{ count: number | null; error: unknown }>): Promise<number | null> => { const { count, error } = await q; return error || typeof count !== 'number' ? null : count }
+  return {
+    perfil: async () => { const { data, error } = await supabase.from('profiles').select(`plan, has_paid, created_at, ${TRIAL_ENTITLEMENT_COLUMNS}`).eq('id', userId).maybeSingle(); return error || !data ? null : (data as PerfilDaAdmissao0212) },
+    paisFixado: () => lerPaisFixadoDaCota0212(userId),
+    filmesDaSemana: () => contar(supabase.from('videos').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('quality_mode', FREE_WEEKLY_FILM_QUALITY).neq('status', 'failed').gte('created_at', new Date(Date.now() - FREE_WEEKLY_FILM_WINDOW_MS).toISOString())),
+    concessaoDaRegiao: () => readRegionFreeFilmGrantOnRecord(userId),
+    filmesNaVida: () => contar(supabase.from('videos').select('id', { count: 'exact', head: true }).eq('user_id', userId).neq('status', 'failed')),
+  }
+}
+
+/** Volta 3 — o teto da leitura da admissão: o menor entre FALA_15S_TETO_DA_ADMISSAO_MS e o que falta até o prazo absoluto. */
+export function tetoDaAdmissao0212(decorridoMs: number): number {
+  const sobra = FALA_15S_PRAZO_ABSOLUTO_MS - (Number.isFinite(decorridoMs) ? Math.max(0, decorridoMs) : Number.POSITIVE_INFINITY)
+  return Math.max(0, Math.floor(Math.min(FALA_15S_TETO_DA_ADMISSAO_MS, sobra)))
+}
+
+/** Volta 3 — a admissão com prazo: estourou o teto = null (não admite; a reescrita não roda). Nunca lança. */
+export async function admissaoComPrazo0212(l: LeitorasDaAdmissao0212, cabecalhos: { get(name: string): string | null } | null | undefined, decorridoMs: number): Promise<boolean | null> {
+  const teto = tetoDaAdmissao0212(decorridoMs)
+  if (teto <= 0) return null
+  try { return await comPrazo0212(() => admissaoDoGratis0212(l, cabecalhos), teto) } catch { return null }
 }
 
 /** Tudo menos a admissão: o escritor só lê o perfil quando isto é true (com 'off', nenhuma leitura nova). */
@@ -223,13 +314,16 @@ export function semNegacaoNova0212(antes: string, depois: string): boolean {
 const reticencias0212 = (t: string) => (String(t ?? '').match(/\.\.\.|…/g) ?? []).length
 /** A régua inteira da fidelidade (volta 2): revelação igual, sem negação nova, sem reticências novas (o MENOR do revisor). */
 export function fielAoDeAntes0212(antes: string, depois: string): boolean {
-  return revelacaoFiel0212(antes, depois) && semNegacaoNova0212(antes, depois) && reticencias0212(depois) <= reticencias0212(antes)
+  return revelacaoFiel0212(antes, depois) && semNegacaoNova0212(antes, depois) && reticencias0212(depois) <= reticencias0212(antes) && ordemDosAcontecimentos0212(antes, depois) // volta 3: e a ordem dos acontecimentos
 }
 
 // ═══ Volta 2 (BLOQUEIA 3) — orçamento do início ao retorno ═══
-/** O prazo de UMA chamada da reescrita: o menor entre o timeout de sempre e o que sobra antes de FALA_15S_RESERVA_FINAL_MS. null = não começa. */
+/**
+ * O prazo de UMA chamada da reescrita: o menor entre o timeout de sempre e o que sobra antes do prazo ABSOLUTO menos FALA_15S_RESERVA_FINAL_MS
+ * (volta 3: o prazo é o absoluto de 45 s, não o maxDuration de 60 s). null = não começa (nem lê a admissão).
+ */
 export function prazoDaReescrita0212(decorridoMs: number, timeoutMs: number): number | null {
-  const sobra = FALA_15S_PRAZO_DA_ROTA_MS - FALA_15S_RESERVA_FINAL_MS - Math.max(0, Number.isFinite(decorridoMs) ? decorridoMs : Number.POSITIVE_INFINITY)
+  const sobra = FALA_15S_PRAZO_ABSOLUTO_MS - FALA_15S_RESERVA_FINAL_MS - Math.max(0, Number.isFinite(decorridoMs) ? decorridoMs : Number.POSITIVE_INFINITY)
   const prazo = Math.min(timeoutMs, sobra)
   if (!Number.isFinite(prazo) || prazo < FALA_15S_MENOR_PRAZO_MS) return null
   return Math.floor(prazo)
@@ -264,6 +358,70 @@ export async function gravarComTeto0212(gravar: () => Promise<unknown>, tetoMs: 
   const r = await Promise.race([p.then(() => 'gravado' as const), new Promise<'teto'>((ok) => { timer = setTimeout(() => ok('teto'), Math.max(0, tetoMs)) })])
   if (timer !== undefined) clearTimeout(timer)
   return r
+}
+
+/** Volta 3 — o teto do evento novo: FALA_15S_TETO_DO_EVENTO_MS, nunca além do prazo absoluto. */
+export function tetoDoEvento0212(decorridoMs: number): number {
+  const sobra = FALA_15S_PRAZO_ABSOLUTO_MS - (Number.isFinite(decorridoMs) ? Math.max(0, decorridoMs) : Number.POSITIVE_INFINITY)
+  return Math.max(0, Math.floor(Math.min(FALA_15S_TETO_DO_EVENTO_MS, sobra)))
+}
+
+/** Volta 3 — o limite (em ms desde o início do POST) da espera do script_written quando a reescrita chamou o modelo; senão null (o de sempre). */
+export function limiteDoEscrito0212(relato: Pick<RelatoDaFala0212, 'tentativas'> | null | undefined): number | null {
+  return relato && relato.tentativas > 0 ? FALA_15S_PRAZO_ABSOLUTO_MS + FALA_15S_FOLGA_FINAL_MS : null
+}
+
+/**
+ * Volta 3 (BLOQUEIA 2) — espera `fazer` (o script_written de sempre). `limiteMs` null = exatamente o `await` de antes (mesmo valor, mesmo
+ * erro). Com limite: espera no máximo até `limiteMs` desde `inicio` (relógio de `agora`); depois disso a gravação segue no waitUntil (quando
+ * há) e a resposta sai. 'gravado' | 'adiado' | 'teto'.
+ */
+export async function aguardarComLimite0212(limiteMs: number | null, inicio: number, fazer: () => Promise<unknown>, agora: () => number = Date.now, adiar: ((p: Promise<unknown>) => void) | null = waitUntilDaRequisicao()): Promise<'gravado' | 'adiado' | 'teto'> {
+  if (limiteMs === null) { await fazer(); return 'gravado' }
+  const p = fazer()
+  p.catch(() => undefined) // depois do limite, um erro tardio não vira rejeição solta
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const r = await Promise.race([p.then(() => 'gravado' as const), new Promise<'teto'>((ok) => { timer = setTimeout(() => ok('teto'), Math.max(0, inicio + limiteMs - agora())) })])
+  if (timer !== undefined) clearTimeout(timer)
+  if (r === 'teto' && adiar) { try { adiar(p); return 'adiado' } catch { /* sem contexto: a gravação segue sozinha */ } }
+  return r
+}
+
+// ═══ Volta 3 (MENOR) — a ordem dos acontecimentos ═══
+// O normalizador do escritor já põe as seções na ordem dos rótulos; o que escapava era trocar os CONTEÚDOS sob os números (MICRO REWARD 1
+// com o fato do 2 e vice-versa). Cada seção do meio do candidato é casada com a seção do meio do roteiro de antes com que mais divide
+// palavras de conteúdo (empate ou nenhuma = não casa, não conta); a sequência casada tem de andar só para a frente.
+const PALAVRAS_VAZIAS_0212: ReadonlySet<string> = new Set([
+  'that', 'this', 'with', 'from', 'they', 'them', 'then', 'than', 'there', 'their', 'were', 'what', 'when', 'where', 'which', 'while', 'have', 'into', 'about', 'after', 'before', 'just', 'only', 'even', 'every', 'some', 'will', 'would', 'could', 'should', 'your', 'yours',
+  'como', 'para', 'mais', 'quando', 'porque', 'depois', 'antes', 'esse', 'essa', 'isso', 'este', 'esta', 'isto', 'pelo', 'pela', 'eles', 'elas', 'muito', 'ainda', 'sobre', 'entre', 'cada', 'todo', 'toda', 'tudo',
+  'pero', 'cuando', 'desde', 'hasta', 'también', 'tambien', 'todos', 'todas',
+])
+function secoesDoMeio0212(script: string): string[] {
+  const secoes: { rotulo: string; partes: string[] }[] = []
+  for (const linha of String(script ?? '').split(/\r?\n/)) {
+    const m = linha.match(CABECALHO_0212)
+    if (m) { const p = linha.match(PREFIXO_0212); secoes.push({ rotulo: m[1].toUpperCase(), partes: [linha.slice(p ? p[0].length : 0)] }); continue }
+    if (secoes.length) secoes[secoes.length - 1].partes.push(linha)
+  }
+  return secoes.filter((s) => !/^(HOOK|PAYOFF)$/.test(s.rotulo)).map((s) => s.partes.join(' ').replace(/\[[^\]\n]*\]/g, ' '))
+}
+function palavrasDeConteudo0212(texto: string): Set<string> {
+  const t = String(texto ?? '').normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  return new Set(t.filter((w) => w.length >= 4 && !PALAVRAS_VAZIAS_0212.has(w)))
+}
+/** O candidato conta os acontecimentos do meio na ordem do roteiro de antes? (Na dúvida — sem casamento claro — não reprova.) */
+export function ordemDosAcontecimentos0212(antes: string, depois: string): boolean {
+  const orig = secoesDoMeio0212(antes).map(palavrasDeConteudo0212)
+  let ultimo = -1
+  for (const sec of secoesDoMeio0212(depois).map(palavrasDeConteudo0212)) {
+    const pontos = orig.map((o) => { let n = 0; for (const w of sec) if (o.has(w)) n++; return n })
+    const max = Math.max(0, ...pontos)
+    if (max < 1 || pontos.filter((n) => n === max).length !== 1) continue
+    const j = pontos.indexOf(max)
+    if (j < ultimo) return false
+    ultimo = j
+  }
+  return true
 }
 
 export type MotivoDaFala0212 = 'coube' | 'prazo' | 'sem_texto' | 'nao_serve' | 'erro'

@@ -8,17 +8,25 @@
 // (2) candidato de 31 palavras que NEGA a revelação ("flooded" → "never flooded") é recusado e o próximo fiel é adotado; (3) orçamento: 2ª
 // chamada que estoura + evento lento de 4,5 s não seguram a rota — cada chamada aborta e a espera acaba no prazo, mesmo com transporte que
 // ignora o sinal; o evento vai para depois da resposta ou espera no máximo o teto. Transporte SIMULADO: nenhuma chamada à OpenAI.
+// VOLTA 3 (os 2 BLOQUEIA, o DEVERIA e o MENOR do revisor): o POST REAL do escritor roda com relógio e transportes simulados
+// (test-support/relogio-fala-15s-gratis-0212.mjs), contra a base desfeita pelo recibo e contra o 'off': (1) país fixado US + pedido DE não chama;
+// (2a) leitura lenta do perfil e (2b) script_written lento não levam o POST perto de 60 s; (3) filme de região de quem já ganhou reescreve;
+// (4) trocar os conteúdos sob os números das seções é recusado. 'off' = a base em resposta, leituras, chamadas, eventos e tempo.
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { postarComRelogio } from './test-support/relogio-fala-15s-gratis-0212.mjs'
+import { semFala15sGratis0212 } from './test-support/desfaz-fala-15s-gratis-0212.mjs'
 
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
 const MOD = 'lib/cinematic/fala15sGratis0212.ts'
 const ROTA = 'app/api/generate-script/route.ts'
 const rota = lf(fs.readFileSync(ROTA, 'utf8'))
-const carrega = (mutar = null) => {
+const carrega = (mutar = null, mutarRota = null, post = true) => {
   const L = createOfflineLoader({ env: { KINEO_REVERSE_TRIAL_ENABLED: 'true' }, globals: { setTimeout, clearTimeout, AbortController }, source: (rel, text) => (mutar && rel.replace(/\\/g, '/').endsWith(MOD) ? mutar(lf(text)) : text) })
-  return { m: L(MOD), k: L('lib/kling4TrialScript.ts') }
+  return { m: L(MOD), k: L('lib/kling4TrialScript.ts'), mutar, mutarRota, post }
 }
+const BASE_ROTA = semFala15sGratis0212(fs.readFileSync(ROTA, 'utf8'), ROTA) // a base exata (o recibo desfaz esta entrega); lança se a rota não for o "depois" do recibo
+const basesCache = new Map()
 const troca = (src, de, para) => { if (!src.includes(de)) throw new Error('mutante: trecho ausente — ' + de.slice(0, 80)); return src.replace(de, para) }
 
 const SECOES = [{ label: 'HOOK', words: 10 }, { label: 'MICRO REWARD 1', words: 11 }, { label: 'MICRO REWARD 2', words: 10 }, { label: 'PAYOFF', words: 11 }]
@@ -32,9 +40,10 @@ const H = (pais) => ({ get: (n) => (n === 'x-vercel-ip-country' ? pais : null) }
 const ANTIGA = '2026-09-01T00:00:00Z'
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
 
-async function bateria({ m, k }) {
+async function bateria({ m, k, mutar = null, mutarRota = null, post = true }) {
   const falhas = []
   const ok = (cond, nome) => { if (!cond) falhas.push(nome) }
+  ok(lf(BASE_ROTA) !== rota && !BASE_ROTA.includes('KINEO-FALA-15S-GRATIS-0212'), 'v3: o recibo desfaz a rota de hoje até a base (sem nenhuma linha da entrega)')
   const EN = k.faixaDoKling4NoEscritor('en', null)
   const PT = k.faixaDoKling4NoEscritor('pt', null)
   ok(EN.min === 31 && EN.max === 32, `faixa en real 31–32 (veio ${EN.min}–${EN.max})`)
@@ -120,18 +129,40 @@ async function bateria({ m, k }) {
   t = await roda([['31', '32', '31']], { medir: (x) => versao(x, { estruturaIntacta: false }) })
   ok(t.r.script === null, 'laço: versão amputada não entra')
   // ═══ VOLTA 2 · BLOQUEIA 1 — só quem VAI ganhar o filme grátis ═══
-  const adm = m.admissaoDoGratis0212
+  // volta 3: a admissão lê o que a rota do filme lê (leitoras injetadas) e usa as MESMAS funções canônicas
+  const leit = (perfil, o = {}) => ({ perfil: async () => perfil, paisFixado: async () => o.fixado ?? { lido: true, pais: null }, filmesDaSemana: async () => (o.semana === undefined ? 0 : o.semana), concessaoDaRegiao: async () => (o.concessao === undefined ? false : o.concessao), filmesNaVida: async () => (o.vida === undefined ? 0 : o.vida) })
+  const adm = (perfil, h, o) => m.admissaoDoGratis0212(leit(perfil, o), h)
   const regiao = { plan: 'free', has_paid: false, trial_status: 'region_paid_only', created_at: ANTIGA, trial_ends_at: null, trial_credits_used: 0 }
-  ok(adm(regiao, H('IN')) === false && adm(regiao, H('US')) === false, "v2 adm: 'region_paid_only' com saldo 0 não entra (nem com IP de país da lista)")
-  ok(m.reescritaSeAplica0212({ ...base, palavras: 33, admitido: adm(regiao, H('IN')) }) === false, 'v2 cenário do revisor 1: region_paid_only + 33 palavras = nenhuma chamada nova')
+  ok((await adm(regiao, H('IN'))) === false && (await adm(regiao, H('US'))) === false, "v2 adm: 'region_paid_only' sem concessão gravada não entra (nem com IP de país da lista)")
+  ok(m.reescritaSeAplica0212({ ...base, palavras: 33, admitido: await adm(regiao, H('IN')) }) === false, 'v2 cenário do revisor 1: region_paid_only + 33 palavras = nenhuma chamada nova')
   const futuro = new Date(Date.now() + 3 * 86400e3).toISOString()
-  ok(adm({ plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: futuro, trial_credits_used: 0, created_at: ANTIGA }, H(null)) === true, 'v2 adm: trial ativo entra')
-  ok(adm({ plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: '2026-01-01T00:00:00Z', trial_credits_used: 0, created_at: ANTIGA }, H('IN')) === false, 'v2 adm: trial vencido fora da lista não entra')
-  ok(adm({ plan: 'free', has_paid: false, trial_status: 'downgraded', created_at: ANTIGA }, H('US')) === true, 'v2 adm: cota semanal elegível (downgraded, país da lista) entra')
-  ok(adm({ plan: 'free', has_paid: false, trial_status: 'downgraded', created_at: ANTIGA }, H('IN')) === false, 'v2 adm: cota semanal fora da lista não entra')
-  ok(adm({ plan: 'free', has_paid: true, trial_status: 'active', trial_ends_at: futuro, trial_credits_used: 0 }, H('US')) === false, 'v2 adm: has_paid não entra')
-  ok(adm({ plan: 'creator', has_paid: false, trial_status: 'active', trial_ends_at: futuro, trial_credits_used: 0 }, H('US')) === false, 'v2 adm: plano pago não entra')
-  ok(adm(null, H('US')) === false && adm(undefined, null) === false, 'v2 adm: perfil ilegível não entra')
+  ok((await adm({ plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: futuro, trial_credits_used: 0, created_at: ANTIGA }, H(null))) === true, 'v2 adm: trial ativo entra')
+  ok((await adm({ plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: '2026-01-01T00:00:00Z', trial_credits_used: 0, created_at: ANTIGA }, H('IN'))) === false, 'v2 adm: trial vencido fora da lista não entra')
+  const sem = { plan: 'free', has_paid: false, trial_status: 'downgraded', created_at: ANTIGA }
+  ok((await adm(sem, H('US'))) === true, 'v2 adm: cota semanal elegível (downgraded, país da lista, 1ª vez) entra')
+  ok((await adm(sem, H('IN'))) === false, 'v2 adm: cota semanal fora da lista não entra')
+  ok((await adm({ plan: 'free', has_paid: true, trial_status: 'active', trial_ends_at: futuro, trial_credits_used: 0 }, H('US'))) === false, 'v2 adm: has_paid não entra')
+  ok((await adm({ plan: 'creator', has_paid: false, trial_status: 'active', trial_ends_at: futuro, trial_credits_used: 0 }, H('US'))) === false, 'v2 adm: plano pago não entra')
+  ok((await adm(null, H('US'))) === false && (await adm(undefined, null)) === false, 'v2 adm: perfil ilegível não entra')
+  // ═══ VOLTA 3 · BLOQUEIA 1 — o país FIXADO da cota semanal (a checagem da rota do filme, freeWeeklyCountryMatches) ═══
+  ok((await adm(sem, H('DE'), { fixado: { lido: true, pais: 'US' } })) === false, 'v3 adm: fixado US + pedido DE = não (o cenário do revisor)')
+  ok((await adm(sem, H('US'), { fixado: { lido: true, pais: 'US' } })) === true, 'v3 adm: fixado US + pedido US = sim (o controle)')
+  ok((await adm(sem, H('US'), { fixado: { lido: false, pais: null } })) === false, 'v3 adm: leitura do país fixado falhou = não')
+  ok((await adm(sem, H('US'), { semana: 1 })) === false && (await adm(sem, H('US'), { semana: null })) === false, 'v3 adm: filme da cota na semana (ou contagem ilegível) = não')
+  // ═══ VOLTA 3 · DEVERIA — o filme de região de quem JÁ ganhou (regionFreeFilmEligibilityFor + regionFreeFilmAdmissible) ═══
+  ok((await adm({ ...regiao, video_credits: 15 }, H('PK'), { concessao: true })) === true, 'v3 adm: region_paid_only com concessão gravada e nenhum filme = sim')
+  ok((await adm(regiao, H('PK'), { concessao: true, vida: 1 })) === false && (await adm(regiao, H('PK'), { concessao: true, vida: null })) === false, 'v3 adm: região com filme feito (ou contagem ilegível) = não')
+  ok((await adm(regiao, H('PK'), { concessao: null })) === false, 'v3 adm: concessão ilegível = não')
+  ok((await adm({ ...regiao, has_paid: true }, H('PK'), { concessao: true })) === false, 'v3 adm: região que já pagou = não')
+  ok((await m.admissaoDoGratis0212({ ...leit(sem), perfil: async () => { throw new Error('banco') } }, H('US'))) === false, 'v3 adm: leitura que lança = não')
+  // o teto da leitura da admissão
+  ok(m.tetoDaAdmissao0212(0) === 2500 && m.tetoDaAdmissao0212(44000) === 1000 && m.tetoDaAdmissao0212(46000) === 0 && m.tetoDaAdmissao0212(NaN) === 0, 'v3 teto da admissão: 2,5 s, nunca além do prazo absoluto')
+  {
+    const t0 = Date.now()
+    const r = await m.admissaoComPrazo0212({ ...leit(sem), perfil: () => espera(400).then(() => sem) }, H('US'), m.FALA_15S_PRAZO_ABSOLUTO_MS - 60)
+    ok(r === null && Date.now() - t0 < 300, `v3 admissão com prazo: leitura lenta = null no teto (veio ${r} em ${Date.now() - t0} ms)`)
+    ok((await m.admissaoComPrazo0212(leit(sem), H('US'), 0)) === true && (await m.admissaoComPrazo0212(leit(sem), H('US'), 50000)) === null, 'v3 admissão com prazo: a tempo passa; depois do prazo absoluto nem lê')
+  }
   ok(m.reescritaSeAplica0212({ ...base, palavras: 42, admitido: false }) === false && m.reescritaSeAplica0212({ ...base, palavras: 42, admitido: null }) === false, 'v2: admissão false/null = não')
   ok(m.reescritaPodeSeAplicar0212({ modo: 'on', faixaGratis: EN, pago: false, colado: false, segundosDoFilme: 15, palavras: 42 }) === true && m.reescritaPodeSeAplicar0212({ modo: 'off', faixaGratis: EN, pago: false, colado: false, segundosDoFilme: 15, palavras: 42 }) === false, "v2: o pré-teste sem admissão ('off' nem lê o perfil)")
 
@@ -169,20 +200,45 @@ async function bateria({ m, k }) {
   ok(t.r.script === null && t.r.relato.motivo === 'nao_serve' && t.r.relato.recusados_por_fidelidade === 3, 'v2 laço: nenhum fiel = o roteiro de antes')
 
   // ═══ VOLTA 2 · BLOQUEIA 3 — orçamento do início ao retorno ═══
-  ok(m.prazoDaReescrita0212(0, 35000) === 35000 && m.prazoDaReescrita0212(30000, 35000) === 22000 && m.prazoDaReescrita0212(41000, 35000) === 11000, 'v2 prazo: 30 s → 22 s; 41 s → 11 s (o revisor deu 27 e 16)')
-  ok(m.prazoDaReescrita0212(42001, 35000) === null && m.prazoDaReescrita0212(NaN, 35000) === null, 'v2 prazo: sem 10 s úteis antes da reserva, não começa nem insiste')
+  ok(m.prazoDaReescrita0212(0, 35000) === 35000 && m.prazoDaReescrita0212(30000, 35000) === 13500 && m.prazoDaReescrita0212(33500, 35000) === 10000, 'v3 prazo: contra o prazo absoluto de 45 s menos 1,5 s (30 s → 13,5 s; 33,5 s → 10 s)')
+  ok(m.prazoDaReescrita0212(33501, 35000) === null && m.prazoDaReescrita0212(NaN, 35000) === null, 'v3 prazo: sem 10 s úteis antes do prazo absoluto, não começa nem insiste')
   let pior = 0
-  for (let d = 0; d <= 60000; d += 250) { const pz = m.prazoDaReescrita0212(d, 35000); if (pz !== null) pior = Math.max(pior, d + pz + m.FALA_15S_TETO_DO_EVENTO_MS) }
-  ok(pior > 0 && pior <= 54000, `v2 prazo: o fim da reescrita + o teto do evento nunca passa de 54 s (veio ${pior})`)
-  ok(m.FALA_15S_TETO_DO_EVENTO_MS <= 2000, 'v2 evento: teto curto')
-  // cenário do revisor 3 em relógio simulado: 1ª reescrita a 30 s volta a 41 s sem servir; a 2ª estoura; o evento leva 4,5 s.
+  for (let d = 0; d <= 60000; d += 250) { const pz = m.prazoDaReescrita0212(d, 35000); if (pz !== null) pior = Math.max(pior, d + pz + m.tetoDoEvento0212(d + pz)) }
+  ok(pior > 0 && pior <= m.FALA_15S_PRAZO_ABSOLUTO_MS && m.FALA_15S_PRAZO_ABSOLUTO_MS <= 45000, `v3 prazo: o fim da reescrita + o teto do evento nunca passa de 45 s (veio ${pior})`)
+  ok(m.FALA_15S_TETO_DO_EVENTO_MS <= 2000 && m.tetoDoEvento0212(0) === 1500 && m.tetoDoEvento0212(44000) === 1000 && m.tetoDoEvento0212(45000) === 0, 'v3 evento: teto curto, nunca além do prazo absoluto')
+  ok(m.limiteDoEscrito0212({ tentativas: 1 }) === 46500 && m.limiteDoEscrito0212({ tentativas: 0 }) === null && m.limiteDoEscrito0212(null) === null, 'v3 script_written: limite 45 s + 1,5 s só quando a reescrita chamou o modelo')
+  // cenário do revisor (volta 2) em relógio simulado: 1ª reescrita a 30 s volta a 41 s sem servir; não sobra 10 s para a 2ª; o evento leva 4,5 s.
   {
     let v = 30000
     const r = await m.reescreverFala0212({ palavras: 42, secoes: SECOES, faixa: EN, original: ORIG, prazoMs: () => m.prazoDaReescrita0212(v, 35000),
       escrever: async (pedido, prazo) => { if (v === 30000) { v += 11000; return [cand(40), cand(40), cand(40)] } v += prazo; throw new Error('prazo_0212') }, medir: (x) => versao(x) })
     const ev = await m.gravarComTeto0212(() => espera(4500 / 50), 1500 / 50, null) // escala 1:50 do teto e do atraso
     if (ev === 'teto') v += m.FALA_15S_TETO_DO_EVENTO_MS
-    ok(r.script === null && r.relato.motivo === 'prazo' && r.relato.tentativas === 2 && ev === 'teto' && v <= 54000, `v2 cenário do revisor 3: 2ª estoura + evento lento → volta em ${v} ms com o roteiro de antes (antes: 61620)`)
+    ok(r.script === null && r.relato.motivo === 'prazo' && r.relato.tentativas === 1 && ev === 'teto' && v <= 45000, `v3 cenário do revisor: 2ª não começa + evento lento → volta em ${v} ms com o roteiro de antes`)
+  }
+  // a espera do script_written: null = o await de sempre (mesmo erro); com limite, sai no limite e adia o resto
+  {
+    let erro = null
+    try { await m.aguardarComLimite0212(null, 0, () => Promise.reject(new Error('igual'))) } catch (e) { erro = e }
+    ok(erro?.message === 'igual', 'v3 aguardar: sem limite, o erro sai como saía')
+    ok((await m.aguardarComLimite0212(null, 0, () => espera(80).then(() => 1), () => 0, null)) === 'gravado', 'v3 aguardar: sem limite, espera tudo')
+    const t0 = Date.now(), adiados = []
+    const r1 = await m.aguardarComLimite0212(100, t0, () => espera(1000), Date.now, null)
+    ok(r1 === 'teto' && Date.now() - t0 < 600, `v3 aguardar: com limite, sai no limite (veio ${r1} em ${Date.now() - t0} ms)`)
+    const r2 = await m.aguardarComLimite0212(60, Date.now(), () => espera(1000), Date.now, (p) => adiados.push(p))
+    ok(r2 === 'adiado' && adiados.length === 1, 'v3 aguardar: com limite e waitUntil, o resto é adiado')
+    ok((await m.aguardarComLimite0212(500, Date.now(), async () => true, Date.now, null)) === 'gravado', 'v3 aguardar: rápido grava')
+  }
+  // ═══ VOLTA 3 · MENOR — a ordem dos acontecimentos ═══
+  {
+    const S = (h, a, b, p) => `HOOK: [Pexels: x] ${h}\n\nMICRO REWARD 1: [Pexels: y] ${a}\n\nMICRO REWARD 2: [Pexels: z] ${b}\n\nPAYOFF: [Pexels: w] ${p}`
+    const O = S('Why did the old lighthouse go dark on a clear night?', 'Engineers inspected the wires before dawn and found no broken glass.', 'The tower had no fuel leak and the keeper heard nothing.', 'The lighthouse went dark because salt water flooded the battery case.')
+    const certo = S('Why did the lighthouse go dark?', 'Engineers tested the wires and found them intact.', 'The keeper checked the lantern silently.', 'The lighthouse went dark because salt water flooded the battery case.')
+    const trocado = S('Why did the lighthouse go dark?', 'The keeper checked the lantern silently.', 'Engineers tested the wires and found them intact.', 'The lighthouse went dark because salt water flooded the battery case.')
+    ok(m.ordemDosAcontecimentos0212(O, certo) === true && m.fielAoDeAntes0212(O, certo) === true, 'v3 ordem: os acontecimentos na ordem de antes = aceito')
+    ok(m.ordemDosAcontecimentos0212(O, trocado) === false && m.fielAoDeAntes0212(O, trocado) === false, 'v3 ordem: conteúdos trocados sob os números (MR1 ↔ MR2) = recusado (o caso do revisor)')
+    ok(m.ordemDosAcontecimentos0212(O, S('Why?', 'The lantern stayed quiet.', 'Nothing else.', 'x')) === true, 'v3 ordem: sem casamento claro, não reprova (na dúvida não age)')
+    ok(m.ordemDosAcontecimentos0212(ORIG, cand(31)) === true, 'v3 ordem: candidato sem seções do meio passa')
   }
   // transporte que IGNORA o sinal e responde tarde (o SDK 4.104 terminou de ler o JSON com o timer já limpo)
   {
@@ -216,9 +272,20 @@ async function bateria({ m, k }) {
   const iNovo = rota.indexOf('const caso0212 = {')
   ok(iApara > 0 && iNovo > iApara && iNovo < rota.indexOf('} // KINEO-PRIMEIRO-FILME-2026-10-13 — fim'), 'fiação: depois da apara, dentro do "sem 3ª chamada da história"')
   const bloco = rota.slice(iNovo - 200, rota.indexOf('} // KINEO-PRIMEIRO-FILME-2026-10-13 — fim'))
-  ok(/const caso0212 = \{ modo: FALA_15S_GRATIS_0212, faixaGratis: faixaK4, pago: false, colado: colado\.pasted, segundosDoFilme: alvoSegundos, palavras: palavrasDoFilmeCurto\(script\) \}/.test(bloco) && /if \(faixaK4 && !faixaK4Pago && reescritaPodeSeAplicar0212\(caso0212\) && reescritaSeAplica0212\(\{ \.\.\.caso0212, admitido: await/.test(bloco), 'fiação: só a faixa do grátis, não pago, não colado, 15 s, e a admissão só é lida depois do resto')
+  ok(/const caso0212 = \{ modo: FALA_15S_GRATIS_0212, faixaGratis: faixaK4, pago: false, colado: colado\.pasted, segundosDoFilme: alvoSegundos, palavras: palavrasDoFilmeCurto\(script\) \}/.test(bloco) && /if \(faixaK4 && !faixaK4Pago && reescritaPodeSeAplicar0212\(caso0212\) && prazoDaReescrita0212\(Date\.now\(\) - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS\) !== null && reescritaSeAplica0212\(\{ \.\.\.caso0212, admitido: await/.test(bloco), 'fiação: só a faixa do grátis, não pago, não colado, 15 s, e a admissão só é lida depois do resto')
   // ── VOLTA 2 · BLOQUEIA 1 na rota: a admissão vem do perfil (trial/cota semanal), nunca presumida ──
-  ok(/\.from\('profiles'\)\.select\(`plan, has_paid, created_at, \$\{TRIAL_ENTITLEMENT_COLUMNS\}`\)\.eq\('id', user\.id\)\.maybeSingle\(\); return error \|\| !p \? null : admissaoDoGratis0212\(p as Parameters<typeof admissaoDoGratis0212>\[0\], req\.headers\)/.test(bloco), 'volta 2 fiação: admitido = admissaoDoGratis0212(perfil, país do pedido); ilegível = null')
+  ok(/reescritaPodeSeAplicar0212\(caso0212\) && prazoDaReescrita0212\(Date\.now\(\) - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS\) !== null && reescritaSeAplica0212\(\{ \.\.\.caso0212, admitido: await admissaoComPrazo0212\(leitorasDaAdmissao0212\(supabase, user\.id\), req\.headers, Date\.now\(\) - inicioDaRota\) \}\)/.test(bloco), 'volta 3 fiação: a admissão da rota do filme, com teto, só lida quando ainda há tempo para uma chamada')
+  // volta 3: a rota do filme continua usando as MESMAS funções e a MESMA leitura do país fixado que a admissão do escritor espelha (deriva = vermelho)
+  const cine = lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'))
+  const modSrc = lf(fs.readFileSync(MOD, 'utf8'))
+  ok(cine.includes("if (!freeWeeklyCountryMatches({ firstRead: !primeiraVez.error, firstCountry: primeiraMeta && typeof primeiraMeta.country === 'string' ? primeiraMeta.country : null, country: paisDoRequest(req.headers) })) recentes = null")
+    && cine.includes(".from('events').select('metadata').eq('user_id', user.id).in('name', [...FREE_WEEKLY_FILM_COUNTRY_EVENTS]).order('created_at', { ascending: true }).limit(1)")
+    && modSrc.includes(".from('events').select('metadata').eq('user_id', userId).in('name', [...FREE_WEEKLY_FILM_COUNTRY_EVENTS]).order('created_at', { ascending: true }).limit(1)")
+    && cine.includes('freeWeeklyAdmitted = freeWeeklyFilmAdmissible({ quality: costQuality, durationSeconds: duration, eligibility: semanal, recentSeedanceFilms: recentes })')
+    && cine.includes('return regionFreeFilmAdmissible({ quality: costQuality, durationSeconds: duration, eligibility: elegivelRegiao, priorFilms: filmesAntes })')
+    && cine.includes('const elegivelRegiao = regionFreeFilmEligibilityFor(profile, regionGrantOnRecord3110)')
+    && cine.includes("regionFreeFilmNeedsGrantRead(profile) ? await readRegionFreeFilmGrantOnRecord(user.id) : false"), 'volta 3 fiação: a admissão do escritor espelha a da rota do filme (país fixado, cota, região)')
+  ok(/await aguardarComLimite0212\(limiteDoEscrito0212Ms, inicioDaRota, async \(\) => \{[^\n]*\n    await writeServerEvent\(\{ \/\/ await: `void` antes do return morre na Vercel \(memória da casa\)\n      name: 'script_written',/.test(rota) && /limiteDoEscrito0212Ms = limiteDoEscrito0212\(r0212\.relato\)/.test(bloco), 'volta 3 fiação: o script_written de sempre, com limite só depois de uma chamada da reescrita')
   // ── VOLTA 2 · BLOQUEIA 2 na rota: o roteiro de antes vai ao laço (a revelação de referência) ──
   ok(/faixa: faixaK4, original: inteiro0212,/.test(bloco), 'volta 2 fiação: original = o roteiro inteiro de antes')
   // ── VOLTA 2 · BLOQUEIA 3 na rota: prazo com reserva, sinal no SDK, evento com teto ──
@@ -231,7 +298,73 @@ async function bateria({ m, k }) {
   ok(/n: FALA_15S_CANDIDATOS_POR_CHAMADA, max_tokens: tokensDoRoteiro/.test(bloco) && /return \(c\.choices \?\? \[\]\)\.map\(\(ch\) => ch\?\.message\?\.content\?\.trim\(\) \?\? ''\)\.filter\(Boolean\)/.test(bloco), 'fiação: n: 3 e todos os candidatos voltam ao laço')
   ok(/name: 'script_written'/.test(rota) && /kling4_trim/.test(rota), 'eventos existentes continuam')
   ok((rota.match(/KINEO-FALA-15S-GRATIS-0212/g) ?? []).length >= 2, 'etiqueta no escritor')
+  if (post) await bateriaDoPost(ok, m, mutar, mutarRota)
   return falhas
+}
+
+// ═══ VOLTA 3 — o POST REAL, relógio e transportes simulados (o ensaio do revisor) ═══
+const L4 = (a, b, c, d) => ['HOOK: [Pexels: lighthouse night] ' + a, 'MICRO REWARD 1: [Pexels: electrical wires] ' + b, 'MICRO REWARD 2: [Pexels: lantern] ' + c, 'PAYOFF: [Pexels: flooded battery] ' + d].join('\n\n')
+const FAROL_REV = 'The lighthouse went dark because salt water flooded the battery case.'
+const FAROL = L4('Why did the old lighthouse go dark on a clear night?', 'Engineers inspected the wires before dawn and found no broken glass.', 'The tower had no fuel leak and the keeper heard nothing.', FAROL_REV)
+const FAROL32 = L4('Why did the lighthouse suddenly go dark?', 'Engineers tested the wires and found them intact.', 'The keeper checked the lantern silently.', FAROL_REV)
+const FAROL31 = FAROL32.replace(' suddenly', '')
+const FAROL_SEM_PAYOFF = FAROL32.replace(FAROL_REV, 'The distant shadows slowly vanished while the night became even quieter.')
+const FAROL_TROCADO = L4('Why did the lighthouse suddenly go dark?', 'The keeper checked the lantern silently.', 'Engineers tested the wires and found them intact.', FAROL_REV)
+const TEMA = 'Explain why a lighthouse lost power when the battery case flooded.'
+const PREP = [{ textos: [FAROL], atraso: 22000 }, { textos: [FAROL], atraso: 6000 }, { textos: [FAROL], atraso: 2000 }] // a 1ª escrita, a nova tentativa e a apara: 30 s
+const ATRASADAS = [{ textos: [FAROL_SEM_PAYOFF], atraso: 11000 }, { textos: [FAROL31], atraso: 30000, ignoraSinal: true }]
+const SEMANAL = { plan: 'free', has_paid: false, trial_status: 'downgraded', created_at: '2026-09-01T00:00:00Z', trial_ends_at: null }
+const CASOS_DO_POST = {
+  trial: { reescritas: [{ textos: [FAROL31] }] },
+  semanalFixadoUSPedidoDE: { perfil: SEMANAL, pais: 'DE', paisFixado: 'US', reescritas: [{ textos: [FAROL31] }] },
+  semanalFixadoUSPedidoUS: { perfil: SEMANAL, pais: 'US', paisFixado: 'US', reescritas: [{ textos: [FAROL31] }] },
+  semanalComFilmeNaSemana: { perfil: SEMANAL, pais: 'US', paisFixado: 'US', filmesDaSemana: 1, reescritas: [{ textos: [FAROL31] }] },
+  regiaoComConcessao: { perfil: { trial_status: 'region_paid_only', video_credits: 15, trial_ends_at: null }, pais: 'PK', concessao: true, reescritas: [{ textos: [FAROL31] }] },
+  regiaoSemConcessao: { perfil: { trial_status: 'region_paid_only', video_credits: 0, trial_ends_at: null }, pais: 'PK', concessao: false, reescritas: [{ textos: [FAROL31] }] },
+  perfilLento: { legado: PREP, atrasoDoPerfil: 31500, reescritas: ATRASADAS },
+  escritoLento: { legado: PREP, reescritas: ATRASADAS, atrasoDoEvento: { gratis_fala_reescrita_0212: 12000, script_written: 8500 } },
+  escritoLentoComWaitUntil: { legado: PREP, reescritas: ATRASADAS, atrasoDoEvento: { gratis_fala_reescrita_0212: 12000, script_written: 8500 }, waitUntil: true },
+  tudoLentoCedo: { legado: [{ textos: [FAROL], atraso: 5000 }], reescritas: [{ textos: [FAROL_SEM_PAYOFF], atraso: 34000 }, { textos: [FAROL31], atraso: 30000, ignoraSinal: true }], atrasoDoEvento: { gratis_fala_reescrita_0212: 20000, script_written: 20000 } },
+  semTempo: { legado: [{ textos: [FAROL], atraso: 34000 }], reescritas: [{ textos: [FAROL31] }], atrasoDoEvento: { script_written: 9000 } },
+  conteudosTrocados: { reescritas: [{ textos: [FAROL_TROCADO] }] },
+  trocadoDepoisCerto: { reescritas: [{ textos: [FAROL_TROCADO, FAROL32] }] },
+}
+async function bateriaDoPost(ok, m, mutar, mutarRota) {
+  const LIMITE = m.FALA_15S_PRAZO_ABSOLUTO_MS + m.FALA_15S_FOLGA_FINAL_MS, FOLGA_DA_LEITURA = m.FALA_15S_TETO_DA_ADMISSAO_MS
+  const r = {}
+  for (const [nome, c] of Object.entries(CASOS_DO_POST)) {
+    const caso = { topic: TEMA, original: FAROL, ...c }
+    if (!basesCache.has(nome)) basesCache.set(nome, await postarComRelogio(caso, { rotaSrc: BASE_ROTA }))
+    const base = basesCache.get(nome)
+    const on = await postarComRelogio(caso, { mutar, mutarRota })
+    const off = await postarComRelogio(caso, { mutar, mutarRota, off: true })
+    r[nome] = { on, base }
+    if (process.env.MOSTRAR_TEMPOS && !mutar && !mutarRota) console.log(`tempo ${nome}: base ${base.decorrido} · off ${off.decorrido} · on ${on.decorrido} ms · reescritas ${on.modelo.filter((c) => c.tipo === 'reescrita').length}`)
+    ok(JSON.stringify(off) === JSON.stringify(base), `v3 POST ${nome}: 'off' = a base (resposta, leituras, chamadas, eventos, tempo)`)
+    ok(on.status === 200 && on.decorrido < 50000 && on.decorrido <= Math.max(base.decorrido + FOLGA_DA_LEITURA, LIMITE), `v3 POST ${nome}: ON em ${on.decorrido} ms ≤ max(base ${base.decorrido} + ${FOLGA_DA_LEITURA}, ${LIMITE}) e longe de 60 s`)
+  }
+  const chamou = (x) => x.modelo.filter((c) => c.tipo === 'reescrita').length
+  const adotou = (x) => typeof x.on.script === 'string' && x.on.script.includes('Why did the lighthouse go dark?') && !x.on.script.includes('old lighthouse')
+  const ficou = (x) => x.on.script === x.base.script
+  ok(chamou(r.trial.on) === 1 && adotou(r.trial) && r.trial.on.eventos.some((e) => e.name === 'gratis_fala_reescrita_0212'), 'v3 POST trial: reescreve e adota (o caminho feliz segue)')
+  ok(r.trial.base.script.includes('old lighthouse'), 'v3 POST: na base, o roteiro longo fica (o defeito da obra)')
+  // BLOQUEIA 1
+  ok(chamou(r.semanalFixadoUSPedidoDE.on) === 0 && ficou(r.semanalFixadoUSPedidoDE) && r.semanalFixadoUSPedidoDE.on.leituras.some((l) => l.tabela === 'admin:events'), 'v3 BLOQUEIA 1: país fixado US + pedido DE = nenhuma chamada adicional, o roteiro de antes (o país fixado foi lido)')
+  ok(chamou(r.semanalFixadoUSPedidoUS.on) === 1 && adotou(r.semanalFixadoUSPedidoUS), 'v3 BLOQUEIA 1 controle: fixado US + pedido US reescreve')
+  ok(chamou(r.semanalComFilmeNaSemana.on) === 0 && ficou(r.semanalComFilmeNaSemana), 'v3: cota semanal já usada na semana = nenhuma chamada')
+  // DEVERIA
+  ok(chamou(r.regiaoComConcessao.on) === 1 && adotou(r.regiaoComConcessao), 'v3 DEVERIA: região de quem já ganhou (concessão gravada, saldo 15) reescreve')
+  ok(chamou(r.regiaoSemConcessao.on) === 0 && ficou(r.regiaoSemConcessao), 'v3: região sem concessão = nenhuma chamada')
+  // BLOQUEIA 2
+  const pl = r.perfilLento, el = r.escritoLento, ew = r.escritoLentoComWaitUntil
+  ok(pl.base.decorrido === 30000 && chamou(pl.on) === 0 && ficou(pl) && pl.on.decorrido <= pl.base.decorrido + FOLGA_DA_LEITURA, `v3 BLOQUEIA 2a: perfil lento (31,5 s) → ON em ${pl.on.decorrido} ms (base ${pl.base.decorrido}; antes da volta 3: 61500), o roteiro de antes`)
+  ok(el.base.decorrido === 38500 && chamou(el.on) >= 1 && ficou(el) && el.on.decorrido <= LIMITE && el.on.escrito !== null, `v3 BLOQUEIA 2b: script_written lento depois da reescrita → ON em ${el.on.decorrido} ms (base ${el.base.decorrido}; antes da volta 3: 62000), o script_written foi gravado`)
+  ok(ew.on.decorrido <= LIMITE && ew.on.adiados === 2 && ficou(ew), `v3 BLOQUEIA 2b com waitUntil: o evento novo e o resto do script_written vão para depois da resposta (adiados ${ew.on.adiados}, ${ew.on.decorrido} ms)`)
+  ok(r.tudoLentoCedo.on.decorrido <= LIMITE && ficou(r.tudoLentoCedo) && r.tudoLentoCedo.on.modelo.filter((c) => c.tipo === 'reescrita').every((c) => (c.fim ?? 0) <= m.FALA_15S_PRAZO_ABSOLUTO_MS || c.sinal), `v3: tudo lento desde cedo → ON em ${r.tudoLentoCedo.on.decorrido} ms`)
+  ok(JSON.stringify(r.semTempo.on) === JSON.stringify(r.semTempo.base), 'v3: sem tempo para uma chamada (34 s) = nem lê a admissão; ON = a base inteira')
+  // MENOR
+  ok(chamou(r.conteudosTrocados.on) >= 1 && ficou(r.conteudosTrocados), 'v3 MENOR: conteúdos trocados sob os números das seções = recusado, o roteiro de antes')
+  ok(chamou(r.trocadoDepoisCerto.on) === 1 && r.trocadoDepoisCerto.on.script.includes('Why did the lighthouse suddenly go dark?') && r.trocadoDepoisCerto.on.script.indexOf('Engineers tested') > 0 && r.trocadoDepoisCerto.on.script.indexOf('Engineers tested') < r.trocadoDepoisCerto.on.script.indexOf('keeper checked'), 'v3 MENOR: o trocado é pulado e o candidato na ordem é adotado')
 }
 
 const verde = await bateria(carrega())
@@ -258,9 +391,9 @@ const MUTANTES = [
   ['faixa inválida age', (s) => troca(s, '!!f && Number.isInteger(f.min) && Number.isInteger(f.max) && f.min > 0 && f.max >= f.min', '!!f')],
   // ── volta 2 ──
   ['v2 admissão ignorada', (s) => troca(s, '  if (a.admitido !== true) return false\n', '')],
-  ['v2 region_paid_only entra', (s) => troca(s, 'if (perfil.trial_status === REGION_PAID_ONLY_TRIAL_STATUS) return false', 'if (perfil.trial_status === REGION_PAID_ONLY_TRIAL_STATUS) return true')],
+  ['v2 region_paid_only entra sem concessão', (s) => troca(s, 'regionFreeFilmNeedsGrantRead(perfil) ? await l.concessaoDaRegiao() : false', 'regionFreeFilmNeedsGrantRead(perfil) ? true : false')],
   ['v2 has_paid entra', (s) => troca(s, '    if (perfil.has_paid === true) return false\n', '')],
-  ['v2 sem cota semanal', (s) => troca(s, "return freeWeeklyFilmEligibility(perfil, paisDoRequest(cabecalhos), agora) === 'eligible'", 'return false')],
+  ['v2 sem cota semanal', (s) => troca(s, 'return freeWeeklyFilmAdmissible({ quality: FREE_WEEKLY_FILM_QUALITY', 'return false && freeWeeklyFilmAdmissible({ quality: FREE_WEEKLY_FILM_QUALITY')],
   ['v2 sem trial', (s) => troca(s, '    if (isTrialActive(perfil, agora)) return true\n', '')],
   ['v2 fidelidade ignorada', (s) => troca(s, 'if (!fielAoDeAntes0212(a.original, v.script)) { relato.recusados_por_fidelidade += 1; continue }', '')],
   ['v2 negação nova aceita', (s) => troca(s, 'if (n > (na.get(t) ?? 0)) return false', 'if (n < 0) return false')],
@@ -269,7 +402,7 @@ const MUTANTES = [
   ['v2 reticências novas aceitas', (s) => troca(s, ' && reticencias0212(depois) <= reticencias0212(antes)', '')],
   ['v2 pedido sem a revelação', (s) => troca(s, 'const fiel = rev ? ', 'const fiel = false ? ')],
   ['v2 orçamento do PAYOFF ignora a revelação', (s) => troca(s, 'if (iPayoff >= 0 && palavrasDaRev > limites[iPayoff]', 'if (false && iPayoff >= 0 && palavrasDaRev > limites[iPayoff]')],
-  ['v2 reserva volta a 3 s', (s) => troca(s, 'export const FALA_15S_RESERVA_FINAL_MS = 8_000', 'export const FALA_15S_RESERVA_FINAL_MS = 3_000')],
+  ['v3 reserva some', (s) => troca(s, 'export const FALA_15S_RESERVA_FINAL_MS = FALA_15S_TETO_DO_EVENTO_MS', 'export const FALA_15S_RESERVA_FINAL_MS = 0')],
   ['v2 insiste sem 10 s', (s) => troca(s, 'prazo < FALA_15S_MENOR_PRAZO_MS) return null', 'prazo < 0) return null')],
   ['v2 sem corrida com o prazo', (s) => troca(s, 'return Promise.race([trabalho, prazo]).finally', 'return trabalho.finally')],
   ['v2 sem abort', (s) => troca(s, 'try { controle.abort() } catch { /* nada */ } ', '')],
@@ -277,12 +410,32 @@ const MUTANTES = [
   ['v2 estouro vira erro', (s) => troca(s, "?.message === 'prazo_0212' ? 'prazo' : 'erro'", "?.message === 'outro' ? 'prazo' : 'erro'")],
   ['v2 evento sem teto', (s) => troca(s, "const r = await Promise.race([p.then(() => 'gravado' as const), new Promise<'teto'>((ok) => { timer = setTimeout(() => ok('teto'), Math.max(0, tetoMs)) })])", "const r = await p.then(() => 'gravado' as const)")],
   ['v2 evento não adia', (s) => troca(s, 'if (adiar) { try { adiar(p)', 'if (adiar && false) { try { adiar(p)')],
+  // ── volta 3 (o 4º campo = true roda também o POST com relógio; o 3º muta a rota) ──
+  ['v3 país fixado ignorado (BLOQUEIA 1)', (s) => troca(s, '      if (!freeWeeklyCountryMatches({ firstRead: fixado.lido === true, firstCountry: fixado.pais, country: pais })) recentes = null\n', ''), null, true],
+  ['v3 leitura do país fixado que falha vale', (s) => troca(s, 'firstRead: fixado.lido === true', 'firstRead: true'), null, false],
+  ['v3 filmes da semana ignorados', (s) => troca(s, '      recentes = n\n', '      recentes = 0\n'), null, true],
+  ['v3 região de quem ganhou fica de fora (DEVERIA)', (s) => troca(s, 'if (REGION_FREE_FILM_LIVE || concessao === true) {', 'if (false) {'), null, true],
+  ['v3 região com filme feito entra', (s) => troca(s, "const filmesAntes = elegivelRegiao === 'eligible' ? await l.filmesNaVida() : null", 'const filmesAntes = 0'), null, false],
+  ['v3 admissão sem teto (BLOQUEIA 2a)', (s) => troca(s, 'try { return await comPrazo0212(() => admissaoDoGratis0212(l, cabecalhos), teto) } catch { return null }', 'try { return await admissaoDoGratis0212(l, cabecalhos) } catch { return null }'), null, true],
+  ['v3 teto da admissão vira 35 s', (s) => troca(s, 'export const FALA_15S_TETO_DA_ADMISSAO_MS = 2_500', 'export const FALA_15S_TETO_DA_ADMISSAO_MS = 35_000'), null, true],
+  ['v3 prazo absoluto vira 58,5 s (BLOQUEIA 2b)', (s) => troca(s, 'export const FALA_15S_PRAZO_ABSOLUTO_MS = 45_000', 'export const FALA_15S_PRAZO_ABSOLUTO_MS = 58_500'), null, true],
+  ['v3 script_written sem limite (BLOQUEIA 2b)', (s) => troca(s, 'return relato && relato.tentativas > 0 ? FALA_15S_PRAZO_ABSOLUTO_MS + FALA_15S_FOLGA_FINAL_MS : null', 'return null'), null, true],
+  ['v3 aguardar ignora o limite', (s) => troca(s, "const r = await Promise.race([p.then(() => 'gravado' as const), new Promise<'teto'>((ok) => { timer = setTimeout(() => ok('teto'), Math.max(0, inicio + limiteMs - agora())) })])", "const r = await p.then(() => 'gravado' as const)"), null, true],
+  ['v3 aguardar sem limite vira void (OFF muda)', (s) => troca(s, "if (limiteMs === null) { await fazer(); return 'gravado' }", "if (limiteMs === null) { void fazer(); return 'gravado' }"), null, true],
+  ['v3 evento passa do prazo absoluto', (s) => troca(s, 'return Math.max(0, Math.floor(Math.min(FALA_15S_TETO_DO_EVENTO_MS, sobra)))', 'return FALA_15S_TETO_DO_EVENTO_MS'), null, false],
+  ['v3 ordem ignorada (MENOR)', (s) => troca(s, ' && ordemDosAcontecimentos0212(antes, depois) // volta 3', ' // volta 3'), null, true],
+  ['v3 ordem invertida aceita', (s) => troca(s, '    if (j < ultimo) return false\n', ''), null, false],
+  ['v3 rota: admissão lida sem tempo', null, (r) => troca(r, ' && prazoDaReescrita0212(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS) !== null && reescritaSeAplica0212', ' && reescritaSeAplica0212'), true],
+  ['v3 rota: script_written sem o limite', null, (r) => troca(r, 'await aguardarComLimite0212(limiteDoEscrito0212Ms, inicioDaRota, async () => {', 'await aguardarComLimite0212(null, inicioDaRota, async () => {'), true],
+  ['v3 rota: evento sem o teto do prazo', null, (r) => troca(r, ', tetoDoEvento0212(Date.now() - inicioDaRota))', ', 60_000)'), true],
 ]
 let mortos = 0
-for (const [nome, mutar] of MUTANTES) {
+process.on('unhandledRejection', () => {}) // um mutante pode soltar uma rejeição (o 'void' no lugar do await): conta como morto pela checagem, não derruba o guardião
+for (const [nome, mutar, mutarRota = null, post = false] of MUTANTES) {
   let falhas
-  try { falhas = await bateria(carrega(mutar)) } catch (e) { falhas = ['lançou: ' + (e instanceof Error ? e.message : String(e))] }
+  try { falhas = await bateria(carrega(mutar, mutarRota, post)) } catch (e) { falhas = ['lançou: ' + (e instanceof Error ? e.message : String(e))] }
   if (falhas.length) mortos++
+  if (process.env.MOSTRAR_MUTANTES && falhas.length) console.log(`morto: ${nome} ← ${falhas.slice(0, 3).join(' | ')}`)
   else console.error(`MUTANTE VIVO: ${nome}`)
 }
 console.log(`test-fala-15s-gratis-0212: ${mortos}/${MUTANTES.length} mutantes mortos; código real verde`)
