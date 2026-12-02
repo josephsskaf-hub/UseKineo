@@ -22,10 +22,16 @@ jobs:
         with:
           fetch-depth: 0
 
+      # KINEO-GEMINI-100-0112 — cache do npm + dependências instaladas ANTES do agente: ele já encontra node_modules
+      # pronto para o `npx tsc --noEmit` e os guardiões, em vez de instalar no meio da sessão.
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund --prefer-offline
 
       - name: Run Gemini CLI
         uses: google-github-actions/run-gemini-cli@v0
@@ -45,8 +51,9 @@ jobs:
             Description: ${{ github.event.issue.body }}
             User command: ${{ github.event.comment.body }}
 
-            Rules:
+            Rules (full list in GEMINI.md — follow it):
             1. Never push directly to main. Always create a new branch `gemini/issue-${{ github.event.issue.number }}`.
-            2. Make only the requested changes, run TypeScript check (`npx tsc --noEmit`) and relevant tests.
+            2. Make only the requested changes, run TypeScript check (`npx tsc --noEmit -p .`) and the guardians that read the files you touched (node_modules is already installed).
+            2b. Prices only from lib/checkoutPricing.ts; never promise "free" unless the server proved the free film; no HTML that varies by user-agent/referrer.
             3. Commit, push the branch, and open a Pull Request via `gh pr create` summarizing the exact files/lines changed and test results.
             4. Post a short reply on issue #${{ github.event.issue.number }} with the PR link.

@@ -39,3 +39,7 @@ porta-v2-celular.html
 
 # Generated Supabase CLI cache; preserve locally, never include in reviewed publication candidates.
 /supabase/.temp/
+
+# KINEO-GEMINI-100-0112 — estado local do @gemini-cli e credenciais do GitHub Actions
+.gemini/
+gha-creds-*.json

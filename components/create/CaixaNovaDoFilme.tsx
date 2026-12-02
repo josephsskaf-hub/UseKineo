@@ -173,7 +173,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
     <div className="cx-area">
       <div className="cx-coluna">
         <CaixaDeCriar
-          titulo={isChatGpt ? 'Paste your ChatGPT script — your first 15s film is free' : CAIXA_NOVA_TITULO}
+          titulo={isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : CAIXA_NOVA_TITULO /* KINEO-GEMINI-100-0112: "free" só com o grátis provado (fora da lista de países ou conta paga, não há grátis) */}
           filmStylePicker={c.filmStylePicker}
           filmVoicePicker={c.filmVoicePicker}
           texto={c.texto} aoEscrever={escrever} caixaRef={c.caixa} placeholder={isChatGpt ? 'Paste your ChatGPT script here…' : CAIXA_NOVA_PLACEHOLDER} aviso={c.aviso} limiteMax={c.limiteMax}
