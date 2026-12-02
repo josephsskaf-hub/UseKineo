@@ -112,7 +112,7 @@ export const VS_LOTE_0112_RIVALS: Record<VsLote0112Id, VsRival> = {
     // fonte: https://invideo.io/pricing (lido em 2026-12-01)
     price: { text: 'Basic: USD 9 per seat a month billed monthly (USD 4 billed annually), for 190 credits per seat.', label: 'Pricing page', url: 'https://invideo.io/pricing', checkedOn: D },
     // fonte: https://invideo.io/pricing (lido em 2026-12-01)
-    plans: { text: 'Basic: USD 9 per seat/month, 190 credits, with Seedance 2.0 Fast and 2.0 Mini but no Seedance 2.5. Pro: USD 30, 1,000 credits, with Seedance 2.5. Ultra: USD 80 shown with USD 72, 3,000 credits. Unused credits do not roll over.', label: 'Pricing page', url: 'https://invideo.io/pricing', checkedOn: D },
+    plans: { text: 'Basic: USD 9 per seat/month, 190 credits, with Seedance 2.0 Fast and 2.0 Mini but no Seedance 2.5. Pro: USD 30, 1,000 credits, with Seedance 2.5. Ultra: USD 80 per seat/month, 3,000 credits (an introductory USD 72 was shown on Dec 1, 2026). Unused credits do not roll over.', label: 'Pricing page', url: 'https://invideo.io/pricing', checkedOn: D },
     // fonte: https://invideo.io/pricing (lido em 2026-12-01)
     free: { text: 'No free plan is shown on its pricing page.', label: 'Pricing page', url: 'https://invideo.io/pricing', checkedOn: D },
   },
@@ -237,10 +237,10 @@ export const VS_LOTE_0112_RIVALS: Record<VsLote0112Id, VsRival> = {
     visuals: { text: 'MiniMax H3 for video and MiniMax H3 Image for stills; its tools list also shows Seedance 2.0 and Nano Banana 2.', label: 'Home page', url: 'https://hailuoai.video/', checkedOn: D },
     // fonte: https://hailuoai.video/ (lido em 2026-12-01)
     publish: { text: 'The pages we read list no posting or scheduling to social channels.', label: 'Home page', url: 'https://hailuoai.video/', checkedOn: D },
-    // fonte: https://hailuoai.video/pages/blog/paid-vs-free-ai-video-generators (lido em 2026-12-01)
-    price: { text: 'Its subscription page did not show prices to our reader; Hailuo’s own blog says the Standard plan starts at USD 9.99 a month.', label: 'Hailuo’s own blog, updated July 27, 2026', url: 'https://hailuoai.video/pages/blog/paid-vs-free-ai-video-generators', checkedOn: D },
-    // fonte: https://hailuoai.video/pages/blog/paid-vs-free-ai-video-generators (lido em 2026-12-01)
-    plans: { text: 'Standard: USD 9.99/month. Pro: USD 34.99/month. Master: USD 79.99/month. Credit amounts are not stated; this blog dates from July, so check the subscription page before paying.', label: 'Hailuo’s own blog, updated July 27, 2026', url: 'https://hailuoai.video/pages/blog/paid-vs-free-ai-video-generators', checkedOn: D },
+    // fonte: https://hailuoai.video/subscribe (lido em 2026-12-01)
+    price: { text: 'Hailuo’s subscription page loads its prices in the browser and did not show them to our reader on Dec 1, 2026; check hailuoai.video/subscribe before paying.', label: 'Subscription page', url: 'https://hailuoai.video/subscribe', checkedOn: D },
+    // fonte: https://hailuoai.video/subscribe (lido em 2026-12-01)
+    plans: { text: 'Plan names and prices load in the browser on Hailuo’s subscription page and were not readable to us on Dec 1, 2026; check hailuoai.video/subscribe for current plans.', label: 'Subscription page', url: 'https://hailuoai.video/subscribe', checkedOn: D },
     // fonte: https://hailuoai.video/ (lido em 2026-12-01)
     free: { text: 'The pages we could read do not state Hailuo’s free-plan terms; check hailuoai.video before relying on one.', label: 'Home page', url: 'https://hailuoai.video/', checkedOn: D },
   },
