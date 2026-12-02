@@ -63,7 +63,8 @@ async function pollScene(model: string, requestId: string) {
  */
 export async function primeiroFilmeGratis0311(a: { db: SupabaseClient; userId: string; renderId: string; claim: Pick<CinematicClaim, 'response'> }): Promise<boolean> {
   if (kling4TrialEngineFromClaim(a.claim.response) === null) return false
-  const marcador = a.claim.response?.kling4_trial as { country?: unknown } | undefined
+  const marcador = a.claim.response?.kling4_trial as { country?: unknown; porta_0212?: unknown } | undefined
+  if (typeof marcador?.porta_0212 === 'string') return false // KINEO-FILME-15S-SEM-H3-0212 — o filme padrão de 15 s na esteira do grátis não é o 1º filme grátis
   if (!filmeGratisPermitido(typeof marcador?.country === 'string' ? marcador.country : null)) return false
   const { count, error } = await a.db.from('videos').select('id', { count: 'exact', head: true }).eq('user_id', a.userId).neq('status', 'failed').neq('render_id', a.renderId)
   return !error && count === 0

@@ -102,6 +102,8 @@ import { isSeedanceShortClaim, SEEDANCE_SHORT_CLIP_STEPS } from '@/lib/durationB
 import { kling4TrialEngineFromClaim, kling4TrialClipSecondsFromClaim } from '@/lib/kling4TrialClaim' // KINEO-K4-GRATIS-20S-1711: + kling4TrialClipSecondsFromClaim
 import { recordKling4TrialFilm } from '@/lib/kling4TrialBudget'
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
+import { seloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212
+import { gravarSeloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
 import { montagemFalada2511, conferirFala2511, type LinhaDeFala2511 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-DOS-PERSONAGENS-2511
 import { semRotulosDaFala2611, falaPedidaNoClaim2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-PARA-CLIENTE-2611 (1) e (4)
 import { gravarConferenciaDaFala2511 } from '@/lib/cinematic/claim' // KINEO-FALA-DOS-PERSONAGENS-2511
@@ -853,9 +855,13 @@ export async function POST(req: NextRequest) {
       aspectRequested = '9:16'
       // Recovery can reach compose without replaying birth; restore its one-per-film event too.
       const marker = cinematicBirthClaim!.response!.kling4_trial as { country?: string | null; cost_usd: number }
+      const porta0212 = (marker as { porta_0212?: unknown }).porta_0212 // KINEO-FILME-15S-SEM-H3-0212 — o filme padrão de 15 s na esteira do grátis: nada no razão do grátis; o evento próprio
+      if (typeof porta0212 === 'string') await gravarSeloDoFilme15s0212(composeAdmin, { userId: authenticatedUserId, generationId, metadata: seloDoFilme15s0212(marker as unknown as Record<string, unknown>, cinematicBirthClaim!.falModels ?? [], { generationId, porta: porta0212 }) }) // KINEO-FILME-15S-SEM-H3-0212
+      else { // KINEO-FILME-15S-SEM-H3-0212 — o grátis de sempre, byte a byte
       await recordKling4TrialFilm(composeAdmin, { jobId: generationId, userId: authenticatedUserId,
         country: marker.country, engineUsed: trialEngine, costUsd: marker.cost_usd })
       if (typeof gravarSeloDoFilmeGratis2511 === 'function') await gravarSeloDoFilmeGratis2511(composeAdmin, { jobId: generationId, userId: authenticatedUserId, marker }) // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
+      } // KINEO-FILME-15S-SEM-H3-0212
     }
     { // KINEO-FILME15-FIEL-2610 — o idioma que a rota de geração resolveu viaja no claim assinado e VENCE o da interface (pena dourada 26/10: rota pt, compose 'en' → voz inglesa, Whisper sem idioma, legenda errada)
       const idiomaDoClaim = narrationLanguage((cinematicBirthClaim?.response as { language?: unknown } | undefined)?.language) // KINEO-FILME15-FIEL-2610

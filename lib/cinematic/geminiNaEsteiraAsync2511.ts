@@ -14,6 +14,7 @@ import { ensureKling4TrialFallback } from '@/lib/kling4TrialFallback'
 import { ehModeloGeminiDoGratis } from '@/lib/cinematic/trialOmni0212' // KINEO-TRIAL-OMNI-0212
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // [revisora 25/11, conserto 1]
 import { writeServerEvent } from '@/lib/serverEvents'
+import { reservarKling4DaPorta0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
 
 type Identity = { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim; now?: number }
 type Avanco = { kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty'; claim: CinematicClaim; url?: string }
@@ -23,6 +24,7 @@ export type DepsDoGemini = {
   cancelGemini?: (requestId: string) => Promise<boolean> // KINEO-TRIAL-OMNI-0212 [revisor 02/12]
   fallback?: typeof ensureKling4TrialFallback
   evento?: (metadata: Record<string, unknown>) => void
+  kling4DaPorta?: (generationId: string) => Promise<boolean> // KINEO-FILME-15S-SEM-H3-0212 — só para o guardião
 }
 
 /** O claim é de um filme que está no Gemini agora (o marcador e o modelo assinados dizem). */
@@ -76,6 +78,12 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   // best-effort, nunca lança) antes do POST do Kling 4, para a queda não pagar dois motores
   const geminiCancelado = d.motivo === 'recusa' ? null : await (deps.cancelGemini ?? ((id: string) => cancelarGeminiNaFal(id, { apiKey: process.env.FAL_KEY ?? '' })))(gid).catch(() => false)
   const guardada = marker.kling4_reserva as { model: string; input: Record<string, unknown> }
+  // KINEO-FILME-15S-SEM-H3-0212 — o filme padrão de 15 s (porta_0212) tem teto próprio de Kling 4 por dia: estourou (ou a contagem falhou) = a reserva H3 de hoje, sem POST do Kling 4
+  if (typeof marker.porta_0212 === 'string' && !(await (deps.kling4DaPorta ?? ((g: string) => reservarKling4DaPorta0212(args.db, { userId: args.userId, generationId: g, origem: 'queda_do_gemini' }).then((r) => r.ok)))(args.generationId).catch(() => false))) {
+    evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: 'teto_kling4_0212' })
+    const r = await semKling4NaQuedaDoGemini2511({ db: args.db, secret: args.secret, userId: args.userId, generationId: args.generationId, geminiRequestId: gid, porque: 'teto_kling4_0212' }).catch(() => null)
+    return r?.ok ? reserva(r.claim) : { kind: 'pending', claim: ini.claim }
+  }
   let kid: string
   try { kid = await (deps.submitKling ?? ((m: string, i: Record<string, unknown>) => submitKling4DaQueda(m, i, { apiKey: process.env.FAL_KEY ?? '' })))(guardada.model, guardada.input) }
   catch (e) {

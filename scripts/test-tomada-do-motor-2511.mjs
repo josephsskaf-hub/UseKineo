@@ -108,7 +108,7 @@ async function checar(src, verbose) {
     const iEnvio = r.indexOf('submitGeminiTrialVideo(entrada', iT)
     ok(iT > 0 && iL > iT && iK > iL && iG > iK && iEnvio > iG, 'D dentro de tentarGemini2511: lê a chave → kling4/reserva saem → gemini ou a constante → só então o envio ao Gemini')
     ok(r.split('motorDoFilmeGratis2511(').length - 1 === 1, 'D a rota lê a chave num lugar só (o envio novo); o acompanhamento de pedido já enviado não lê')
-    const iReserve = r.indexOf('reserve: () => reserveKling4Trial(cinematicAdmin'), iSubmit = r.indexOf('const viaGemini2511 = await tentarGemini2511()', iReserve)
+    const iReserve = r.indexOf('reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin'), iSubmit = r.indexOf('const viaGemini2511 = await tentarGemini2511()', iReserve) // KINEO-FILME-15S-SEM-H3-0212 — reancorado: a reserva ganhou a porta do filme de 15 s (sem o razão; a chave 'reserva' também a nega); a ordem reserva → Gemini é a mesma
     ok(iReserve > 0 && iSubmit > iReserve, 'D o Gemini só é tentado no submit, depois da reserva do teto (a reserva negada = nem Gemini nem Kling 4)')
 
     // E. a migration

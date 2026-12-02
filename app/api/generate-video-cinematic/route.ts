@@ -38,6 +38,8 @@ import { characterVoiceAvailable } from '@/lib/cinematic/characterVoiceAvailable
 import { FALA_DOS_PERSONAGENS_2511, FALA_DOS_PERSONAGENS_2511_VERSAO, falaDosPersonagensLigada, vozPedida2511, lerFalas2511, vozDaFicha2511, geminiFaladoDoKling4, falaSemAspasLigada, FALA_SEM_ASPAS_3011, admitirFalantes2511, nomesDaFala2511, type MarcadorDaFala2511 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-DOS-PERSONAGENS-2511 — o modo "personagens falam" (só a casa)
 import { ensaioDaFala2611, descricoesDasMarcas2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-NO-ENSAIO-2611 — o dry_run da casa prevê o falado
 import { motorDoFilmeGratis2511 } from '@/lib/cinematic/chaveDoMotor2511' // KINEO-TOMADA-DO-MOTOR-2511 — o motor do filme grátis sem deploy
+import { FILME_15S_SEM_H3_0212, FILME_15S_SEM_H3_0212_VERSAO, FILME_15S_USD_POR_S_0212, filme15sSemH3Ligado, portaDoFilme15s0212, ordemDaPorta0212, kling4DaPortaCabe0212, type PortaDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212
+import { reservarKling4DaPorta0212, kling4DaPortaHoje0212, gravarSeloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
 import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScript' // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"]
 import { K4_REGUA_DO_FECHO_1911, reguaDoFechoLigada } from '@/lib/kling4TrialEncaixe' // KINEO-REGUA-DO-FECHO-1911
@@ -48,6 +50,7 @@ import { kling4GratisDentroDoTeto } from '@/lib/kling4GratisTetoServer' // KINEO
 import { medirFalaDoKling4Trial, type FalaK4 } from '@/lib/kling4TrialScript' // KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "2 c"]
 import { fixedCharacterEnabled, fixedCharacterReference, referenceRehearsal } from '@/lib/cinematic/kling4PersonagemFixo'
 import { KLING4_REFERENCE_MODEL, type Kling4CharacterReference } from '@/lib/kling4Trial'
+import { Kling4TrialRefusedError } from '@/lib/kling4Trial' // KINEO-FILME-15S-SEM-H3-0212 — o teto do Kling 4 da porta sai pela recusa (a reserva H3 de hoje, sem cobrança do Kling 4)
 import { GEMINI_NA_ESTEIRA_2511, GEMINI_NA_ESTEIRA_2511_VERSAO, GEMINI_ENVIO_EVENTO, GEMINI_OMNI_REF_MODEL, GEMINI_OMNI_REF_USD_PER_S_720P, GeminiRecusadoNoEnvio, geminiDoKling4, geminiNaEsteiraLigado, geminiRefNaturalLigada, GEMINI_REF_NATURAL_3011, submitGeminiTrialVideo, type EntradaDoGemini, geminiDoGratis0212, TRIAL_OMNI_0212, TRIAL_OMNI_0212_VERSAO, ehModeloGeminiDoGratis, type EntradaGeminiSimples } from '@/lib/cinematic/geminiNaEsteira2511' // KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212
 import { ELENCO_E_FIGURINO_2411, FIGURINO_DO_PEDIDO_2411, elencoEFigurinoLigado, elencoComNomeCompleto, aceitaPapelSemPista, fichaComDescricaoDoPedido, relatoDoElenco2411, medidaDaLeitura2411, medidaDaRegra2411, type MedidaDaLeitura2411, ELENCO_E_FIGURINO_2411_VERSAO } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-ELENCO-E-FIGURINO-2411
 import { FOLHA_DA_REFERENCIA_2411, folhaDaReferenciaLigada, folhaServeAReferencia2411, retratoDaReferencia2411 } from '@/lib/cinematic/folhaDaReferencia2411' // KINEO-FOLHA-DA-REFERENCIA-2411
@@ -3216,7 +3219,7 @@ ${prompt}`) } catch { return null } })()
       // The signed response is durable before settlement. Replays repair an interrupted event write.
       if ((response.plano_da_fala as { so_no_claim?: unknown } | undefined)?.so_no_claim === true) { const { plano_da_fala: _soNoClaim2511, ...semRegistro2511 } = response; response = semRegistro2511 } // KINEO-QUEM-APARECE-2511 [CEO 25/11 10:20] o registro novo fica no claim; ao navegador, só o que já ia
       const trialEngine = kling4TrialEngineFromClaim(response)
-      if (trialEngine && (claim.status === 'done' || claim.status === 'settled')) {
+      if (trialEngine && (claim.status === 'done' || claim.status === 'settled') && typeof (response.kling4_trial as { porta_0212?: unknown } | undefined)?.porta_0212 !== 'string') { // KINEO-FILME-15S-SEM-H3-0212 — a porta nova nunca escreve no razão do grátis
         const marker = response.kling4_trial as { country?: string | null; cost_usd: number }
         await recordKling4TrialFilm(cinematicAdmin, { jobId: generationId, userId: user.id,
           country: marker.country, engineUsed: trialEngine, costUsd: marker.cost_usd })
@@ -4072,6 +4075,7 @@ ${prompt}`) } catch { return null } })()
     // Admission and countries have ALREADY passed the existing gates. Count lifetime films/debits,
     // excluding this birth's own prepaid debit; a weekly repeat or a paid film never enters the experiment.
     let kling4TrialCandidate = false
+    const prior0212: { filmes: number | null; debitos: number | null; barrado: boolean } = { filmes: null, debitos: null, barrado: false } // KINEO-FILME-15S-SEM-H3-0212 — a contagem que o grátis já faz (nenhuma leitura nova)
     // KINEO-K4-GRATIS-20S-1711 — o ensaio do fundador: `k4_gratis_ensaio: true` de conta isDryRunAccount põe ESTE pedido no caminho do Kling 4 grátis
     // (mesmo com filmes e plano na conta, e também com dry_run) e com o teto de KLING4_TRIAL_MAX_SECONDS_ENSAIO. Qualquer outra conta: ignorado.
     const k4GratisEnsaio = body.k4_gratis_ensaio === true && isDryRunAccount(user.email) // KINEO-K4-GRATIS-20S-1711
@@ -4090,11 +4094,21 @@ ${prompt}`) } catch { return null } })()
         ])
         kling4TrialCandidate = kling4TrialEligible({ paid: isPaidUser, admitted: true, shortFilm: seedanceShortFilm,
           priorFilms: films.error ? null : films.count, priorDebits: debits.error ? null : debits.count })
+        prior0212.filmes = films.error ? null : films.count ?? null; prior0212.debitos = debits.error ? null : debits.count ?? null // KINEO-FILME-15S-SEM-H3-0212
       } catch { /* Unproven first film keeps Seedance, with no paid Kling request. */ }
+      prior0212.barrado = kling4TrialCandidate // KINEO-FILME-15S-SEM-H3-0212 — elegível ao grátis: se a trava ou o teto abaixo o tirarem, fica FORA da porta nova (antifraude intocada)
       if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisPassaNaTrava(cinematicAdmin, { userId: user.id, email: user.email }) // KINEO-TRAVA-K4-GRATIS-1111 — "+", relay, aparelho repetido ou caixa repetida: o MESMO filme grátis, no motor barato (lib/kling4GratisTrava.ts)
       if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisDentroDoTeto(cinematicAdmin, { userId: user.id, email: user.email, generationId, modoServico: isServiceJob, pago: isPaidUser }) // KINEO-TETO-K4-GRATIS-1111 — retomada do robô da fila ou 2º envio em 24 h (conta ou aparelho): o MESMO filme grátis, no motor barato (lib/kling4GratisTeto.ts)
       if (kling4TrialCandidate) aspectRequested = '9:16'
     }
+    // ═══ KINEO-FILME-15S-SEM-H3-0212 [dono 02/12, "Caminho A"] — o filme padrão de 15 s que ia direto ao H3 Turbo entra na esteira do grátis (Gemini → Kling 4 → reserva H3),
+    // SEM o razão do filme grátis (a reserva desta porta não toca kling4_trial_films) e com o MESMO débito de 9 créditos (o `cost` acima não muda). Chave 'off' = nada aqui.
+    if (prior0212.barrado && kling4TrialCandidate) prior0212.barrado = false // KINEO-FILME-15S-SEM-H3-0212 — passou na trava e no teto: é o grátis de sempre
+    const casaExata0212 = contaDaCasaExata2511(user.email) // KINEO-FILME-15S-SEM-H3-0212
+    const porta0212: PortaDoFilme15s0212 | null = KLING4_TRIAL_LIVE ? portaDoFilme15s0212({ ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212), filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, // KINEO-FILME-15S-SEM-H3-0212
+      desenhoInfantil: kidsPedidoAdmitido, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
+      admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FILME-15S-SEM-H3-0212
+    if (porta0212) kling4TrialCandidate = true // KINEO-FILME-15S-SEM-H3-0212 — o mesmo preparo do grátis (planos, imagens aprovadas, voz medida); o despacho abaixo troca só a reserva
 
     // ═══ KINEO-ESCRITOR-CLASSICO-SABE-A-DURACAO-2026-09-12 — o pente fino de $0
     // (12/09) mostrou o Seedance em modo IA nascendo com 74 palavras para 60 s
@@ -8085,8 +8099,17 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         } catch (e) { return { versao: 'fala_no_ensaio_2611_v1', veredito: 'FAIL' as const, modo: 'narrado' as const, motivo: 'erro', erro: String(e instanceof Error ? e.message : e).slice(0, 160) } }
       })() : null
       const refunded = await releaseBirthClaim('dry_run_no_charge')
+      const ensaio0212 = porta0212 ? await (async () => { // KINEO-FILME-15S-SEM-H3-0212 — o ensaio diz a porta e a ordem dos motores (leituras grátis: a chave e o contador do dia; nenhum POST)
+        const chave = await motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)
+        const usados = await kling4DaPortaHoje0212(cinematicAdmin)
+        const ordem = ordemDaPorta0212(chave, geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email), kling4DaPortaCabe0212(usados))
+        const planoCabe = scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6))
+        return { versao: FILME_15S_SEM_H3_0212_VERSAO, chave: FILME_15S_SEM_H3_0212, porta: porta0212, motor_previsto: planoCabe ? ordem[0] : 'h3_max_turbo', ordem: planoCabe ? ordem : ['h3_max_turbo'], plano_cabe: planoCabe,
+          condicao: 'a voz medida no render precisa caber em 15,5 s; senão a reserva H3', kling4_hoje: usados, chave_do_motor: chave, creditos: cost, razao_do_gratis: 'nao_toca' }
+      })() : null
       return NextResponse.json({
         dry_run: true,
+        ...(ensaio0212 ? { filme15_0212: ensaio0212 } : {}), // KINEO-FILME-15S-SEM-H3-0212
         ...(relato3011.cenas ? { ficha_so_onde_cita_3011: relato3011.cenas } : {}), // KINEO-FICHA-SO-ONDE-CITA-3011 — quais cenas perderam a ficha e por quê (só a casa)
         ...(fala2611 ? { fala_2511: fala2611 } : {}), // KINEO-FALA-NO-ENSAIO-2611 — veredito PRÓPRIO do falado (o `verdict` abaixo continua sendo a régua do narrado)
         ...(a2Ensaio1911 ? { a2_ensaio: a2Ensaio1911 } : {}),
@@ -8905,15 +8928,24 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         return null
       }
     }
+    const teto0212 = { estourou: false } // KINEO-FILME-15S-SEM-H3-0212
+    // KINEO-FILME-15S-SEM-H3-0212 — a reserva da porta: nenhuma linha no razão do grátis. A chave sem deploy 'reserva' (chaves_de_motor) também vale aqui: o H3 de hoje.
+    const reservaDaPorta0212 = async (): Promise<{ allowed: boolean; reason?: string; release?: () => Promise<unknown> }> => (await motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)) === 'reserva' ? { allowed: false, reason: 'chave_reserva' } : { allowed: true, release: async () => true }
     if (kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) && kling4Fala?.cabe) { // KINEO-K4-NARRACAO-CABE-0111: + fala medida ≤ 15,5 s
       kling4Trial = await orchestrateKling4Trial({
-        reserve: () => reserveKling4Trial(cinematicAdmin, { jobId: generationId, userId: user.id, country: paisDoRequest(req.headers), clipSeconds: kling4Timing.clipSeconds }), // KINEO-K4-TETO-FILME-LONGO-1711 — a reserva é o preço do clipe já medido (sem clipSeconds = 15 s = 2355, hoje)
-        submit: async () => { await aplicarSujeitoNoKling4(); { const viaGemini2511 = await tentarGemini2511(); if (viaGemini2511) return viaGemini2511 } /* KINEO-GEMINI-NA-ESTEIRA-2511 */ return submitKling4TrialVideo(kling4PorSecao({ // KINEO-K4-SUJEITO-0111 v5 — o sujeito entra depois da reserva aprovada, antes do POST pago · KINEO-K4-PLANO-POR-SECAO-1111: kling4PorSecao
+        reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin, { jobId: generationId, userId: user.id, country: paisDoRequest(req.headers), clipSeconds: kling4Timing.clipSeconds }), // KINEO-K4-TETO-FILME-LONGO-1711 — a reserva é o preço do clipe já medido (sem clipSeconds = 15 s = 2355, hoje)
+        submit: async () => { await aplicarSujeitoNoKling4(); { const viaGemini2511 = await tentarGemini2511(); if (viaGemini2511) return viaGemini2511 } /* KINEO-GEMINI-NA-ESTEIRA-2511 */ if (porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) { teto0212.estourou = true; throw new Kling4TrialRefusedError(0) } /* KINEO-FILME-15S-SEM-H3-0212 — o teto do Kling 4 da porta: estourou = a reserva H3 */ return submitKling4TrialVideo(kling4PorSecao({ // KINEO-K4-SUJEITO-0111 v5 — o sujeito entra depois da reserva aprovada, antes do POST pago · KINEO-K4-PLANO-POR-SECAO-1111: kling4PorSecao
           prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing,
         }), { apiKey: process.env.FAL_KEY ?? '', onPost: () => { kling4Posts++; ctxDespacho().totalPosts++ } }) },
       })
     } else if (kling4TrialCandidate) {
       kling4Trial = { engineUsed: 'seedance15_fallback', costUsd: 0, reason: kling4Fala && !kling4Fala.cabe ? kling4Fala.reason : 'fallback_plan_unavailable' } // KINEO-K4-NARRACAO-CABE-0111
+    }
+    if (porta0212 && kling4Trial && !kling4Trial.job) { // KINEO-FILME-15S-SEM-H3-0212 — nenhum Gemini nem Kling 4 aceito no nascimento: o filme é o H3 de hoje, SEM o marcador do grátis (nada no razão)
+      const segundosH3 = scenes.reduce((s, c) => s + (c.clipSeconds ?? 6), 0)
+      void gravarSeloDoFilme15s0212(cinematicAdmin, { userId: user.id, generationId, metadata: { generation_id: generationId, porta: porta0212, engine_used: 'h3_max_turbo', modelo: null, motivo: teto0212.estourou ? 'teto_kling4_0212' : kling4Trial.reason ?? null,
+        cost_usd: Math.round(segundosH3 * FILME_15S_USD_POR_S_0212.h3 * 10000) / 10000, posts_antes: kling4Posts, cost_basis: 'assumed_per_second', seconds: 15, versao: FILME_15S_SEM_H3_0212_VERSAO } }).catch(() => false)
+      kling4Trial = null
     }
     const submittedScenes = kling4Trial?.job
       ? { ids: [kling4Trial.job.requestId], models: [kling4Trial.job.model] }
@@ -9189,6 +9221,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const promptsDaReserva = papelVisual2411 ? classicScenePrompts.map(visualParaImagemOuReserva) : classicScenePrompts
       response.kling4_trial = {
         version: 'kling4_trial_2810', engine_used: kling4Trial.engineUsed,
+        ...(porta0212 ? { porta_0212: porta0212, porta_0212_versao: FILME_15S_SEM_H3_0212_VERSAO } : {}), // KINEO-FILME-15S-SEM-H3-0212 — não é o 1º filme grátis (o refazer de cena grátis não vale) nem linha do razão
         cost_usd: kling4Trial.costUsd, country: paisDoRequest(req.headers),
         sujeito_obrigatorio: kling4Sujeito.r?.relato ?? null, // KINEO-K4-SUJEITO-0111 — o sujeito central exigido, se já estava em cena e se a checagem corrigiu (cena, imagem-chave retirada)
         ...(kling4Trial.reason ? { reason: kling4Trial.reason } : {}), ...(kling4Fala ? { narration_fit: kling4Fala } : {}), // KINEO-K4-NARRACAO-CABE-0111 — rastro: fala medida × teto do clipe de 15 s

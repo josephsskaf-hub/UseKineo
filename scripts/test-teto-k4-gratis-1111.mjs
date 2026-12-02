@@ -141,7 +141,7 @@ async function suite(S) {
   const i916 = S.route.indexOf("if (kling4TrialCandidate) aspectRequested = '9:16'")
   t(iTrava > 0 && iTeto > iTrava && i916 > iTeto && S.route.slice(iTrava, i916).split('\n').length === 3, 'C1 uma linha, depois da trava e antes do 9:16')
   t((S.route.match(/kling4GratisDentroDoTeto/g) || []).length === 2 && /import \{ kling4GratisDentroDoTeto \} from '@\/lib\/kling4GratisTetoServer'/.test(S.route), 'C2 importada e chamada uma vez')
-  const iReserva = S.route.indexOf('reserve: () => reserveKling4Trial(')
+  const iReserva = S.route.indexOf('reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin') // KINEO-FILME-15S-SEM-H3-0212 — reancorado: o ramo do grátis (reserveKling4Trial) é o mesmo; a porta nova não é candidata ao grátis (o teto do grátis não vale para ela; ela tem o teto próprio do Kling 4)
   t(iReserva > iTeto, 'C3 o teto decide ANTES da reserva (nenhum envio pago sem passar por ele)')
   // ── D ──
   const iSet = S.events.indexOf('SERVER_ONLY_EVENTS')
