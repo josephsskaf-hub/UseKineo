@@ -1,4 +1,3 @@
-import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 // KINEO-ENGINE-SEO-2026-08-15 — o cluster de SEO por MOTOR.
 //
 // POR QUE ESTA PÁGINA EXISTE (docs/SPRINT-2026-08-15-10H.md, seção 5):
@@ -55,6 +54,7 @@ import { EngineAnswerLead, EnginePriceCard, engineGeoFor, pausedAccessNote } fro
 import { EngineBuyerGuide } from '@/components/PaginasMotor1610' // KINEO-PAGINAS-MOTOR-1610
 import { S25_PAGE_SLUG } from '@/lib/growth/s25EnginePage' // KINEO-S25-ABRE-2026-10-06 — rota própria do 2.5
 import { enginePaused, H3_TURBO_PUBLIC } from '@/lib/engineLaunch'
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { engineAlternates, LOCALIZED_ENGINE_SLUGS, type LocalizedEngineSlug } from '@/lib/seo/enginePageLangs' // KINEO-MOTORES-16-LINGUAS-2026-09-21
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110

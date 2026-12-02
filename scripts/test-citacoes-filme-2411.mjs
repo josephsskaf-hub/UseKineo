@@ -27,6 +27,14 @@ const release=(rep,v)=>{const t=(rep[RELEASE]??source(RELEASE)).replace(/(CITATI
 const render=(l,f,p={})=>renderToStaticMarkup(React.createElement(l(f).default,p))
 const strip=h=>h.replaceAll('<i data-form-placeholder="yes"></i>','').replace(/<style data-citation-film-layout-2411="">[\s\S]*?<\/style>/g,'')
 const schemas=h=>[...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(x=>JSON.parse(x[1]))
+const FREE_HREFLANG={
+  en:'https://www.usekineo.com/free-ai-shorts-generator',
+  'pt-BR':'https://www.usekineo.com/gerador-de-shorts-gratis',
+  es:'https://www.usekineo.com/generador-de-shorts-gratis',
+  fr:'https://www.usekineo.com/free-shorts-generator/fr',
+  de:'https://www.usekineo.com/free-shorts-generator/de',
+  'x-default':'https://www.usekineo.com/free-ai-shorts-generator',
+}
 const decode=s=>s.replaceAll('&amp;','&').replaceAll('&quot;','"').replaceAll('&#x27;',"'")
 const hidden=h=>new URLSearchParams([...h.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)].map(x=>[decode(x[1]),decode(x[2])]))
 const sample='The brass owl counted three lanterns. At dawn only the smallest one glowed.'
@@ -66,7 +74,13 @@ async function verify(rep={}){
     assert.equal((h.match(/<form\b/g)||[]).length,1,'ONE form per page')
     assert.ok(h.includes('action="/api/citations/film-entry"'),'ENTRY real server routing')
     assert.deepEqual(schemas(h),schemas(b),'SCHEMA exact')
-    assert.deepEqual(JSON.parse(JSON.stringify(l(f).metadata ?? await l(f).generateMetadata())),JSON.parse(JSON.stringify(old(f).metadata ?? await old(f).generateMetadata())),'META exact')
+    const metadata=JSON.parse(JSON.stringify(l(f).metadata ?? await l(f).generateMetadata()))
+    const expected=JSON.parse(JSON.stringify(old(f).metadata ?? await old(f).generateMetadata()))
+    if(f===FREE){
+     assert.deepEqual(metadata.alternates.languages,FREE_HREFLANG,'META exact indexable hreflang')
+     expected.alternates.languages=FREE_HREFLANG
+    }
+    assert.deepEqual(metadata,expected,'META exact')
     const expectedCampaign=hidden(b).get('intent_campaign')
     assert.equal(params.get('intent_campaign'),expectedCampaign,'CAMPAIGN preserved')
     assert.equal(params.get('create_intent'),hidden(b).get('create_intent'),'OFFER preserved')
@@ -97,6 +111,7 @@ async function verify(rep={}){
 await verify()
 const sub=(file,a,b)=>{const s=source(file).replace(/\r\n/g,'\n');assert.equal(s.split(a).length,2,'unique mutant anchor');return{[file]:s.replace(a,b)}}
 const mutants=[
+ ['non-indexable hreflang',()=>sub(FREE,'languages: alternatesDasLinguasIndexadas(freeShortsAlternates(BASE))','languages: { ...alternatesDasLinguasIndexadas(freeShortsAlternates(BASE)), it: BASE + "/free-shorts-generator/it" }'),'META exact indexable hreflang'],
  ['default back to internal',()=>sub(RELEASE,"CITATION_FILM_RELEASE: CitationFilmRelease = 'public'","CITATION_FILM_RELEASE: CitationFilmRelease = 'internal'"),'DEFAULT switch public'],
  ['default back to off',()=>sub(RELEASE,"CITATION_FILM_RELEASE: CitationFilmRelease = 'public'","CITATION_FILM_RELEASE: CitationFilmRelease = 'off'"),'DEFAULT switch public'],
  ['duplicate positions',()=>sub(PROVIDER,'if (state.enabled !== active) return null','if (false) return null'),'OFF original HTML exact'],

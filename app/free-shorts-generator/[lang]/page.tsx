@@ -1,4 +1,3 @@
-import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 // ═══ KINEO-PORTAS-16-LINGUAS-2026-09-20 — a porta grátis nas 13 línguas que faltavam ═══
 //
 // Fundador (20/09): "quem traz pagantes é o GPT, vamos focar no GPT". A porta /free-ai-shorts-generator converte 51%
@@ -17,6 +16,7 @@ import ExitIntentOffer from '@/components/ExitIntentOffer'
 import Footer from '@/components/Footer'
 import LocalizedScriptHandoff from '@/components/LocalizedScriptHandoff'
 import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { FREE_SHORTS_LANGS, FREE_SHORTS_LANG_BY_CODE, freeShortsAlternates } from '@/lib/seo/freeShortsGeneratorLangs'
 
 const BASE = 'https://www.usekineo.com'

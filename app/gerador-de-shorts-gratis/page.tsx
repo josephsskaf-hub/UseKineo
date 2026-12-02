@@ -1,4 +1,3 @@
-import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { BuyerBatch2Lead, BuyerBatch2Details } from '@/components/seo/BuyerQuestions2111'
 import { buyerBatch2 } from '@/lib/seo/buyerQuestions2111'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
@@ -22,6 +21,7 @@ import LocalizedScriptHandoff from '@/components/LocalizedScriptHandoff'
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
 import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { freeShortsAlternates } from '@/lib/seo/freeShortsGeneratorLangs'
 // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — compra direta do Creator na primeira dobra (versão em português) e a verdade de hoje
 // sobre o grátis: 1 filme de 15 s no Seedance 1.5, com marca d'água, sem cartão (o "vídeo Fast" saiu da entrada em 29/09).

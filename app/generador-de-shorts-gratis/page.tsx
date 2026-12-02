@@ -1,4 +1,3 @@
-import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { BuyerBatch2Lead, BuyerBatch2Details } from '@/components/seo/BuyerQuestions2111'
 import { buyerBatch2, batch2TrialEngine } from '@/lib/seo/buyerQuestions2111'
 // AQUISICAO 5 (14/08) — [KINEO-PORTAS-INTL-2026-08-14]
@@ -16,6 +15,7 @@ import LocalizedScriptHandoff from '@/components/LocalizedScriptHandoff'
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
 import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { freeShortsAlternates } from '@/lib/seo/freeShortsGeneratorLangs'
 
 const BASE = 'https://www.usekineo.com'

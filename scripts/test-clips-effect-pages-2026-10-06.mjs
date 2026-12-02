@@ -47,7 +47,10 @@ function check(data) {
       assert.equal(meta.alternates.canonical,expected)
       assert.equal(meta.openGraph.url,expected)
       assert.equal(meta.openGraph.images[0].url,data.EFFECT_BASE+effect.preview.poster)
-      assert.equal(Object.keys(meta.alternates.languages).length,17)
+      const indexable=['en','de','es','pt','fr']
+      const expectedAlternates=Object.fromEntries(indexable.map(code=>[code,data.EFFECT_BASE+data.effectPagePath(slug,code)]))
+      expectedAlternates['x-default']=data.EFFECT_BASE+data.effectPagePath(slug,'en')
+      assert.deepEqual({...meta.alternates.languages},expectedAlternates,'Exact indexable effect hreflang')
       assert.ok(entries.some(e=>e.url===expected))
       titles.add(meta.title.absolute)
       for(const key of [...data.EFFECT_PAGE_COPY,effect.title,effect.sub]){
@@ -58,6 +61,11 @@ function check(data) {
   assert.ok(titles.size>=130,'Specific translated titles')
 }
 check(load())
+const alternateAnchor='languages: alternatesDasLinguasIndexadas(effectAlternates(effectSlug(effect)))'
+assert.equal(read(FILE).split(alternateAnchor).length,2,'Unique HTML alternate anchor')
+const withNonIndexable=load([alternateAnchor,'languages: { ...alternatesDasLinguasIndexadas(effectAlternates(effectSlug(effect))), it: EFFECT_BASE + effectPagePath(effectSlug(effect), "it") }'])
+assert.throws(()=>check(withNonIndexable),{code:'ERR_ASSERTION',message:/^Exact indexable effect hreflang/})
+console.log('Mutant rejected: non-indexable effect hreflang')
 assert.equal(load(null,true).publicEffectPages().length,0)
 assert.equal(load(null,true).effectSitemapEntries().length,0)
 assert.equal(load(null,true).effectPage('melt'),null)
@@ -89,5 +97,5 @@ for(const [name,from,to] of variants){
 }
 assert.ok(read(FILE).includes('CLIP_EFFECT_PAGES_PUBLIC && CLIPS_PUBLIC && CLIP_EFFECTS_PUBLIC'))
 assert.notEqual(load(['CLIP_EFFECT_PAGES_PUBLIC && CLIPS_PUBLIC && CLIP_EFFECTS_PUBLIC','true'],true).effectSitemapEntries().length,0,'Off-switch mutant detected')
-console.log('PASS: 12 effect pages × 16 languages, real previews, SEO, signup handoff, price-free cards, 6 mutants.')
+console.log('PASS: 28 effect pages × 16 languages, six exact HTML alternates, real previews, SEO, signup handoff, price-free cards, 7 mutants.')
 

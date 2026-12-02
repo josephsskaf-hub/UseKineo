@@ -1,4 +1,3 @@
-import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 // ═══ KINEO-MOTORES-16-LINGUAS-2026-09-21 — a página de motor nas 13 línguas que faltavam (T1 do plano da semana) ═══
 //
 // Por quê: /ai-video-generator/kineo-1 é a página que mais recebe chegada do ChatGPT (98 → 36 cadastros em 14 d) e
@@ -23,6 +22,7 @@ import { H3_TURBO_PAGE } from '@/lib/growth/h3TurboPage'
 import { H3_TURBO_LOCALIZED } from '@/lib/growth/h3TurboLocalized'
 import H3TurboDetails from '@/components/H3TurboDetails'
 import { FREE_SHORTS_LANG_BY_CODE } from '@/lib/seo/freeShortsGeneratorLangs'
+import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { ENGINE_LANGS, ENGINE_LANG_CODES, LOCALIZED_ENGINE_SLUGS, engineAlternates, type LocalizedEngineSlug } from '@/lib/seo/enginePageLangs'
 // KINEO-GEO-RODADA3-2026-10-08 — a FAQ do tempo cita a mediana MEDIDA do motor no Kineo AI Video Index (era uma faixa digitada).
 import { measuredLangFacts } from '@/lib/seo/measuredRenderTime'
