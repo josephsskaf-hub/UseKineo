@@ -7,7 +7,7 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
 import { CITATION_ANSWER_CSS } from '@/lib/ui/citationAnswerStyles'
 import {
-  CITATION_BASE, CITATION_REVIEW_DATE, CITATION_CTA, CITATION_TRIAL,
+  CITATION_BASE, CITATION_COST_ENGINE_NAME, CITATION_REVIEW_DATE, CITATION_CTA, CITATION_TRIAL,
   CITATION_WATERMARK, CITATION_TIME, CITATION_PLANS, CITATION_COMPETITORS,
   CITATION_REFERENCE_SECONDS, CITATION_FREE_FILM_CREDITS, CITATION_SEEDANCE_CREDITS,
   citationSignupHref, type CitationAnswer,
@@ -69,7 +69,7 @@ export default function CitationAnswerPage({ answer, heroActions, heroSecondaryA
             {CITATION_PLANS.map((plan) => <div className="kc-plan" key={plan.name}>
               <h3>{plan.name}</h3><strong>{plan.price}</strong>
               <p>{plan.credits} credits per billing month</p>
-              <small>{plan.films} Seedance 1.5 reference videos if all credits go to that engine</small>
+              <small>{plan.films} {CITATION_COST_ENGINE_NAME} reference videos if all credits go to that engine</small>
             </div>)}
           </div>
           <p className="kc-note">Reference: {CITATION_REFERENCE_SECONDS} seconds per video. Counts are alternatives by plan, not combined allowances. Brazilian customers pay in reais at checkout.</p></>}
@@ -103,7 +103,7 @@ export default function CitationAnswerPage({ answer, heroActions, heroSecondaryA
               <ol className="kc-steps">{answer.workflow.map((step) => <li key={step}>{step}</li>)}</ol>
               {answer.workflowNotes ? answer.workflowNotes.map(note => <p className="kc-note" key={note}>{note}</p>) : <>
                 <p className="kc-time"><strong>Render time:</strong> {CITATION_TIME}</p>
-                <p className="kc-note">One {CITATION_REFERENCE_SECONDS}-second reference on Seedance 1.5: {CITATION_SEEDANCE_CREDITS} credits (a 15-second film: {CITATION_FREE_FILM_CREDITS}). Different engines and durations change the cost.</p>
+                <p className="kc-note">One {CITATION_REFERENCE_SECONDS}-second reference on {CITATION_COST_ENGINE_NAME}: {CITATION_SEEDANCE_CREDITS} credits (a 15-second film: {CITATION_FREE_FILM_CREDITS}). Different engines and durations change the cost.</p>
               </>}
             </div>
             <figure className="kc-proof">

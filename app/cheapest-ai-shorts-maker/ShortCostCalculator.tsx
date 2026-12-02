@@ -1,6 +1,7 @@
 'use client'
 
 import { KINEO1_PUBLIC, S25_PUBLIC, VIDEO_ENGINE_COUNT_WORD } from '@/lib/engineLaunch'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
@@ -28,7 +29,7 @@ type PublicEngine = {
 const PUBLIC_DEFAULT_QUALITY: PlanFitQuality = KINEO1_PUBLIC ? 'fast' : 'cinematic_ai'
 const PUBLIC_ENGINES: readonly PublicEngine[] = [
   ...(KINEO1_PUBLIC ? [{ quality: 'fast' as const, detail: 'Matched stock footage + AI voiceover' }] : []),
-  { quality: 'cinematic_ai', detail: 'Seedance 1.5 generated scenes' },
+  { quality: 'cinematic_ai', detail: `${STANDARD_FILM_NAME} generated scenes` }, // KINEO-MOTORES-LIMPOS-0212
   { quality: 'cinematic_h3', detail: 'MiniMax H3, characters can speak with lip sync' }, // KINEO-MOTORES-SAEM-0511: saem Kling 2.5 e Veo 3.1
   { quality: 'cinematic_hollywood', detail: 'Kling 4.0 directed film scenes (15, 30 or 60 s)' },
   ...(S25_PUBLIC ? [{ quality: 'cinematic_s25' as const, detail: 'Seedance 2.5, newest ByteDance model (480p→HD)' }] : []),

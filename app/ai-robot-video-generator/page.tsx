@@ -23,7 +23,8 @@ import {
 // KINEO-OMNI-FORA-2026-10-12 — o Omni saiu da OFERTA (lib/engineLaunch.ts OFFER_RETIRED_ENGINE_KEYS); o FILME fica
 // (ordem do fundador: "deixa os vídeos"). A página não vende mais o Omni nem o "#1-ranked" e não põe selo de motor no
 // filme (como o pop-up de boas-vindas); todo número de compra é do Kling 3 — o motor que o cliente aperta hoje.
-const PLAN_ENGINE = { quality: 'cinematic_hollywood', name: 'Kling 3' } as const
+import { PREMIUM_FILM_ENGINE_OFFER_NAME } from '@/lib/engineLaunch' // KINEO-MOTORES-LIMPOS-0212
+const PLAN_ENGINE = { quality: 'cinematic_hollywood', name: PREMIUM_FILM_ENGINE_OFFER_NAME } as const // KINEO-MOTORES-LIMPOS-0212
 
 export const dynamic = 'force-static'
 

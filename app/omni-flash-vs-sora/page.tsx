@@ -2,14 +2,15 @@
 import type { Metadata } from 'next'
 import SoraReplacementTable from '@/components/SoraReplacementTable'
 import { SORA_API_SHUTDOWN, SORA_API_SOURCE } from '@/lib/growth/soraMigrationFacts'
-import { enginePaused } from '@/lib/engineLaunch'
+import { enginePaused, PREMIUM_FILM_ENGINE_OFFER_NAME } from '@/lib/engineLaunch' // KINEO-MOTORES-LIMPOS-0212
 import { FREE_FILM_LABEL, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 
 export const dynamic = 'force-static'
 const BASE = 'https://www.usekineo.com'
 export const metadata: Metadata = {
   title: 'Omni Flash vs Sora — API Shutdown and Current Alternatives | Kineo',
-  description: 'Sora 2 API shutdown on September 24, 2026. Omni Flash is paused on Kineo. Compare available Seedance 1.5, Kling 3 and Veo 3.1 workflows and current credit costs.',
+  description: `Sora 2 API shutdown on September 24, 2026. Omni Flash is paused on Kineo. Compare available ${STANDARD_FILM_NAME}, ${PREMIUM_FILM_ENGINE_OFFER_NAME} and MiniMax H3 workflows and current credit costs.`, // KINEO-MOTORES-LIMPOS-0212
   alternates: { canonical: `${BASE}/omni-flash-vs-sora` },
   openGraph: { title: 'Omni Flash vs Sora — current availability, not launch claims', url: `${BASE}/omni-flash-vs-sora`, type: 'article' },
 }
@@ -28,7 +29,7 @@ export default function OmniVsSoraPage() {
     <p>{SORA_API_SHUTDOWN} in the OpenAI API. This is the shutdown date for the Videos API and Sora 2 models in <a href={SORA_API_SOURCE} style={{ color: '#71b8ff' }}>OpenAI’s official deprecations schedule</a>, not a claim that the consumer app closed today.</p>
     <aside style={{ border: '1px solid #766039', background: '#282316', borderRadius: 12, padding: 20 }}>
       <strong>{paused ? 'Omni Flash is paused on Kineo.' : 'Omni Flash is available in Studio.'}</strong>
-      <p style={{ marginBottom: 0 }}>{paused ? 'Do not choose Kineo expecting to generate with Omni today. Its earlier launch page is not evidence of current availability. Seedance 1.5, Kling 3 and Veo 3.1 offer other paths for new films.' : 'Check the current plan and credit estimate before generating. This comparison is not a ranking guarantee.'}</p>
+      <p style={{ marginBottom: 0 }}>{paused ? `Do not choose Kineo expecting to generate with Omni today. Its earlier launch page is not evidence of current availability. ${STANDARD_FILM_NAME}, ${PREMIUM_FILM_ENGINE_OFFER_NAME} and MiniMax H3 offer other paths for new films.` : 'Check the current plan and credit estimate before generating. This comparison is not a ranking guarantee.'}</p>
     </aside>
     <SoraReplacementTable />
     <h2 style={{ fontSize: 22 }}>A finished video, not just a replacement API</h2>

@@ -9,7 +9,7 @@
 import { AUTOPILOT_PUBLIC } from '@/lib/autopilotPublic'
 import { buyCreatorCopy } from '@/lib/growth/buyCreatorOffer'
 import {
-  CITATION_CURRENCY_FAQ, CITATION_FREE_FILM_CREDITS, CITATION_PLANS, CITATION_REFERENCE_SECONDS, CITATION_SEEDANCE_CREDITS,
+  CITATION_COST_ENGINE_NAME, CITATION_CURRENCY_FAQ, CITATION_FREE_FILM_CREDITS, CITATION_PLANS, CITATION_REFERENCE_SECONDS, CITATION_SEEDANCE_CREDITS,
   CITATION_TRIAL_FAQ, CITATION_WATERMARK_FAQ, type CitationAnswer,
 } from '@/lib/growth/citationAnswers'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
@@ -26,15 +26,15 @@ const creator = buyCreatorCopy('en')
 const [starterPlan, creatorPlan] = CITATION_PLANS
 const VEO_OFFERED = engineOffered('veo') && !enginePaused('veo')
 
-/** Os motores que a Kineo oferece HOJE: a lista derivada dos interruptores, com o Kling 4.0 no lugar do Kling 3 no plano pago. */
-export const KINEO_ENGINE_LIST = KLING4_PAID_LIVE ? VIDEO_ENGINE_LIST_COPY : VIDEO_ENGINE_LIST_COPY.replace('Kling 4.0', 'Kling 3') // KINEO-MOTORES-SAEM-0511: a lista já nasce com o nome da oferta
+/** Os motores que a Kineo oferece HOJE: a lista derivada de lib/engineLaunch (Kling 4.0 na oferta atual). */
+export const KINEO_ENGINE_LIST = VIDEO_ENGINE_LIST_COPY // KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212: não regredir Kling 4.0 para Kling 3 sem env de build
 const CHARACTER_ENGINE = 'MiniMax H3' // KINEO-MOTORES-SAEM-0511: o Kling 4.0 pago não tem fala em cena (lib/kling4PaidClaim.ts)
 /** O filme grátis, sempre com a cláusula de país: é "in supported countries" enquanto a política for essa. */
 export const KINEO_FREE_FILM_LINE = `the first one is a ${FREE_FILM_LABEL}${FREE_FILM_COUNTRY_CLAUSE}`
 
-/** "Kineo Creator is <preço> for N credits a month (M films of 60 seconds on Seedance 1.5)". */
-const CREATOR_LINE = `Kineo Creator is ${creator.priceLine} for ${creatorPlan.credits} credits a month (${creatorPlan.films} films of ${CITATION_REFERENCE_SECONDS} seconds on Seedance 1.5)`
-const SEEDANCE_STEP = `The free first film is made with ${FREE_FILM_ENGINE_NAME}: ${CITATION_FREE_FILM_CREDITS} credits for ${TRIAL_FREE_FILM_SECONDS} seconds. The paid Seedance 1.5 reference uses ${CITATION_SEEDANCE_CREDITS} credits for ${CITATION_REFERENCE_SECONDS} seconds.`
+/** "Kineo Creator is <preço> for N credits a month (M films of 60 seconds on <motor padrão>)". */
+const CREATOR_LINE = `Kineo Creator is ${creator.priceLine} for ${creatorPlan.credits} credits a month (${creatorPlan.films} films of ${CITATION_REFERENCE_SECONDS} seconds on ${CITATION_COST_ENGINE_NAME})` // KINEO-MOTORES-LIMPOS-0212
+const SEEDANCE_STEP = `The free first film is made with ${FREE_FILM_ENGINE_NAME}: ${CITATION_FREE_FILM_CREDITS} credits for ${TRIAL_FREE_FILM_SECONDS} seconds. The paid ${CITATION_COST_ENGINE_NAME} reference uses ${CITATION_SEEDANCE_CREDITS} credits for ${CITATION_REFERENCE_SECONDS} seconds.` // KINEO-MOTORES-LIMPOS-0212
 const REVIEW_STEP = 'Kineo writes or keeps the narration, voices it, cuts the scenes, burns in captions and adds music; watch the MP4 before you publish it.'
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
@@ -51,7 +51,7 @@ export const KINEO_ROWS = {
 
 /** Quanto custa um filme de referência na Kineo, motor por motor (o número que o servidor cobra). */
 export const KINEO_REFERENCE_COSTS = [
-  `${creditsPerReferenceVideo('cinematic_ai')} credits on Seedance 1.5`,
+  `${creditsPerReferenceVideo('cinematic_ai')} credits on ${CITATION_COST_ENGINE_NAME}`, // KINEO-MOTORES-LIMPOS-0212
   `${creditsPerReferenceVideo('cinematic_h3')} on MiniMax H3`,
   ...(VEO_OFFERED ? [`${creditsPerReferenceVideo('cinematic_veo')} on Veo 3.1`] : []),
   ...(KLING4_PAID_LIVE ? [`${KLING4_PAID_CREDITS[60]} on Kling 4.0`] : []),
@@ -94,7 +94,7 @@ function others(id: VsRivalId) {
 const SHARED_LINKS = [
   { href: '/vs/invideo-alternatives-faceless-shorts', label: 'InVideo alternatives by workflow' },
   { href: '/vs/opus-clip-alternatives-original-shorts', label: 'OpusClip alternatives for original Shorts' },
-  { href: '/ai-video-generator/seedance', label: 'Seedance 1.5 on Kineo: generated scenes and paid reference costs' },
+  { href: '/ai-video-generator/seedance', label: `${CITATION_COST_ENGINE_NAME} on Kineo: generated scenes and paid reference costs` }, // KINEO-MOTORES-LIMPOS-0212
   { href: '/pricing', label: 'Check current Kineo plans' },
 ]
 

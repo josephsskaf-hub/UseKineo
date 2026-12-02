@@ -25,8 +25,8 @@ import { creditCostFor } from '@/lib/credits/engineCost'
 import { formatCheckoutMoney, getTierPrice } from '@/lib/checkoutPricing'
 import { TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
 import { getPublicEngineExample } from '@/lib/publicExamples'
-import { KINEO1_PUBLIC } from '@/lib/engineLaunch'
-import { engineOffered } from '@/lib/engineLaunch' // KINEO-OMNI-FORA-2026-10-12
+import { KINEO1_PUBLIC, PREMIUM_FILM_ENGINE_OFFER_NAME, engineOffered } from '@/lib/engineLaunch' // KINEO-OMNI-FORA-2026-10-12 · KINEO-MOTORES-LIMPOS-0212
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 
 export const dynamic = 'force-static'
 
@@ -41,10 +41,10 @@ const STARTER_PRICE_LABEL = formatCheckoutMoney('usd', getTierPrice('starter', '
 // FAQ deixam de citá-lo. O filme dos robôs segue na vitrine da home e do /examples.
 const ARENA_COUNT = KINEO1_PUBLIC ? 'four' : 'three' // KINEO-MOTORES-SAEM-0511: saíram os cards do Veo e do Kling 2.5
 const ARENA_COUNT_CAP = KINEO1_PUBLIC ? 'Four' : 'Three'
-const ARENA_ENGINE_LIST = 'Kling 4.0, MiniMax H3' + (KINEO1_PUBLIC ? ', Seedance 1.5 and Kineo 1' : ' and Seedance 1.5') // KINEO-MOTORES-SAEM-0511
+const ARENA_ENGINE_LIST = `${PREMIUM_FILM_ENGINE_OFFER_NAME}, MiniMax H3` + (KINEO1_PUBLIC ? `, ${STANDARD_FILM_NAME} and Kineo 1` : ` and ${STANDARD_FILM_NAME}`) // KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
 
 export const metadata: Metadata = {
-  title: 'AI Video Engine Arena — Kling 4.0 vs MiniMax H3 vs Seedance 1.5 | Kineo',
+  title: `AI Video Engine Arena — ${PREMIUM_FILM_ENGINE_OFFER_NAME} vs MiniMax H3 vs ${STANDARD_FILM_NAME} | Kineo`, // KINEO-MOTORES-LIMPOS-0212
   description:
     `The same kind of script, rendered by ${ARENA_COUNT} different AI video engines — real Kineo renders, honest engine labels, credit cost per film. Pick the engine by what you actually see, not by a demo reel.`,
   alternates: { canonical: `${BASE}/arena` },
@@ -112,8 +112,8 @@ const FIGHTER_CARDS: Fighter[] = soNaOferta([
     engineParam: 'kling',
     quality: 'cinematic_kling',
     exampleId: 'c4e4fbab-0978-4daa-9fcf-119096370210',
-    strength: 'Lower-credit cinematic camera work — dolly, crane and orbit — without paying the Veo or Kling 3 tier.',
-    watchOut: 'No directed lip-synced dialogue — for a character who speaks on camera, use Kling 3 or MiniMax H3.',
+    strength: `Lower-credit cinematic camera work — dolly, crane and orbit — without paying the Veo or ${PREMIUM_FILM_ENGINE_OFFER_NAME} tier.`, // KINEO-MOTORES-LIMPOS-0212
+    watchOut: 'No directed lip-synced dialogue — for a character who speaks on camera, use MiniMax H3.', // KINEO-MOTORES-LIMPOS-0212
     bestFor: 'The daily driver for cinematic Shorts on a budget.',
   },
   {
@@ -146,7 +146,7 @@ const FAQ_JSONLD = {
       name: 'Which AI video model is the best in 2026?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: '"Best" depends on the shot: Kling 4.0 leads on premium directed scenes; MiniMax H3 supports directed lip-synced dialogue at a lower credit cost; and Seedance 1.5 is the lower-credit everyday option. On Kineo all of them run in the same pipeline, so you pick per video instead of per subscription.',
+        text: `"Best" depends on the shot: ${PREMIUM_FILM_ENGINE_OFFER_NAME} leads on premium directed scenes; MiniMax H3 supports directed lip-synced dialogue at a lower credit cost; and ${STANDARD_FILM_NAME} is the lower-credit everyday option. On Kineo all of them run in the same pipeline, so you pick per video instead of per subscription.`, // KINEO-MOTORES-LIMPOS-0212
       },
     },
     {

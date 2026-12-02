@@ -5,7 +5,8 @@ import Kling4PaidEnginePage from '@/components/Kling4PaidEnginePage'
 import Footer from '@/components/Footer'
 import { KLING4_PAID_LIVE, KLING4_PROMO_SIGNUP_CUTOFF, kling4PromoPolicy, kling4PromoPolicyReason } from '@/lib/kling4PaidPolicy'
 import { KLING4_PAID_CREDITS } from '@/lib/kling4PaidPricing'
-import { FREE_FILM_IS_KLING4, FREE_FILM_FITS_CLAUSE } from '@/lib/freeFilmEngine' // KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — selo honesto: Kling 4.0 grátis só quando a história cabe em 15 s
+import { FREE_FILM_ENGINE_NAME, FREE_FILM_IS_KLING4, FREE_FILM_FITS_CLAUSE, FREE_FILM_ON_KLING4_CLAUSE } from '@/lib/freeFilmEngine' // KINEO-K4-NARRACAO-CABE-0111 · KINEO-MOTORES-LIMPOS-0212
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import { TIER_PRICES, TIER_CREDITS, formatCheckoutMoney } from '@/lib/checkoutPricing'
@@ -57,7 +58,7 @@ const faq: Array<{ q: string; a: string }> = [
   {
     q: 'Is Kling 4.0 free?',
     a: (freeFilmIsKling4
-      ? `On Kineo, new accounts${GRANT_COUNTRY_CLAUSE} get their first ${TRIAL_FREE_FILM_SECONDS}-second film free on Kling 4.0${FREE_FILM_FITS_CLAUSE}${noCard}. If the narration runs past 15 seconds or the day's free Kling 4.0 capacity is used up, the free film is made with Seedance 1.5 instead. `
+      ? `On Kineo, new accounts${GRANT_COUNTRY_CLAUSE} get their first ${TRIAL_FREE_FILM_SECONDS}-second film free (${FREE_FILM_ENGINE_NAME})${FREE_FILM_ON_KLING4_CLAUSE}${noCard}. If the narration runs past 15 seconds, the free film is made with ${STANDARD_FILM_NAME} instead. ` // KINEO-MOTORES-LIMPOS-0212
       : '') +
       `After that, a Kling 4.0 film costs ${credits(15)} credits (15 s), ${credits(30)} (30 s) or ${credits(60)} (60 s).` +
       (promoOn ? ` Subscribe to Creator or above by ${promoUntil} and Kling 4.0 is free for 30 days — up to 3 films or ads a day, up to 60 seconds each, with no credits used.` : ''),

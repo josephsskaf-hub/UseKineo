@@ -10,6 +10,7 @@ import { COMPOSE_RESCALE_TOLERANCE } from '@/lib/cinematic/classicDryRun'
 import { FILM_SECONDS, estimateByEngineFamily, type FilmSeconds } from '@/lib/growth/scriptTimerEngines'
 import { STUDIO_HANDOFF_MAX_CHARS, studioScriptHref } from '@/lib/seo/geoRodada3'
 import { LANGUAGE_NAMES } from '@/lib/textLanguage'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 
 const CAMPAIGN = 'growth_script_timer_20260828'
 /** utm_content do botão (o mesmo nome no evento organic_cta_clicked não existe aqui: a medida é a URL). */
@@ -161,8 +162,8 @@ export default function ScriptTimerClient() {
                   <h3>Make this film in the Studio.</h3>
                   <p>
                     {fits
-                      ? `Opens the Studio with this script, Seedance 1.5, ${target} seconds and “Use my script as is” — nothing renders until you press Generate.`
-                      : `This script is longer than ${STUDIO_HANDOFF_MAX_CHARS} characters, the most a link can carry: the Studio opens on Seedance 1.5 at ${target} seconds — paste it there.`}
+                      ? `Opens the Studio with this script, ${STANDARD_FILM_NAME}, ${target} seconds and “Use my script as is” — nothing renders until you press Generate.`
+                      : `This script is longer than ${STUDIO_HANDOFF_MAX_CHARS} characters, the most a link can carry: the Studio opens on ${STANDARD_FILM_NAME} at ${target} seconds — paste it there.`}
                   </p>
                 </div>
                 <Link href={makeFilmHref} data-kineo="make-this-film">Make this film →</Link>

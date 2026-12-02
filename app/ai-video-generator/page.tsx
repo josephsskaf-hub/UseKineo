@@ -12,6 +12,7 @@ import WallMedia from '@/components/WallMedia'
 import CitationAnswerLinks from '@/components/CitationAnswerLinks'
 import { getEngineRenders, getHouseEngineExamples } from '@/lib/engineWall'
 import { enginePaused, KINEO1_PUBLIC } from '@/lib/engineLaunch'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { ENGINES, ENGINE_SLUGS, engineOfferName, engineOfferPath } from '@/lib/growth/enginePageCatalog'
 import { buildProductSurfaceSignupHref } from '@/lib/growth/productSurfaceIntent'
 import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
@@ -31,7 +32,7 @@ const ENGINE_HUB_SIGNUP_HREF = buildProductSurfaceSignupHref({
 // Revisão da E2b (texto, achado 7): o título e o parágrafo seguem o interruptor do Kineo 1 (fora do catálogo público
 // desde a E1), como o /arena — antes o hub ainda publicava "Seedance, Kling, Veo & Kineo 1" e "its own Kineo 1".
 const HUB_TITLE = KINEO1_PUBLIC ? 'AI Video Generator — Seedance, Kling & Kineo 1 | Kineo' : 'AI Video Generator — Seedance, Kling & MiniMax H3 | Kineo' // KINEO-MOTORES-SAEM-0511
-const HUB_ENGINE_LIST = KINEO1_PUBLIC ? 'Seedance 1.5, MiniMax H3, Kling 4.0 and its own Kineo 1' : 'Seedance 1.5, MiniMax H3 and Kling 4.0' // KINEO-MOTORES-SAEM-0511
+const HUB_ENGINE_LIST = KINEO1_PUBLIC ? `${STANDARD_FILM_NAME}, MiniMax H3, Kling 4.0 and its own Kineo 1` : `${STANDARD_FILM_NAME}, MiniMax H3 and Kling 4.0` // KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
 
 const HUB_DESCRIPTION = 'Compare Kineo video engines for finished vertical Shorts with narration and captions. Open each engine page for credit costs, limits and current availability.'
 

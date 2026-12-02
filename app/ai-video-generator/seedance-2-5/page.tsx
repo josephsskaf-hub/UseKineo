@@ -23,6 +23,7 @@ import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { EngineAnswerLead, EnginePriceCard, engineGeoFor } from '@/components/EngineCitationAnswer'
 import { EngineBuyerGuide } from '@/components/PaginasMotor1610' // KINEO-PAGINAS-MOTOR-1610
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { ENGINES, isIndexableEngineSlug } from '@/lib/growth/enginePageCatalog'
 import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
 import { S25_PUBLIC, enginePaused } from '@/lib/engineLaunch'
@@ -176,7 +177,7 @@ export default function Seedance25Page() {
           <h2 style={{ fontSize: '1.05rem', fontWeight: 900, margin: 0 }}>Want more films per month?</h2>
           <p style={{ margin: '6px 0 0', color: '#a1a1a8', lineHeight: 1.6, fontSize: '0.92rem' }}>
             {copy.moreFilms}{' '}
-            <Link href="/ai-video-generator/seedance" style={{ color: '#2997ff', fontWeight: 700, textDecoration: 'none' }}>See Seedance 1.5 →</Link>
+            <Link href="/ai-video-generator/seedance" style={{ color: '#2997ff', fontWeight: 700, textDecoration: 'none' }}>See {STANDARD_FILM_NAME} →</Link>
           </p>
         </section>
 

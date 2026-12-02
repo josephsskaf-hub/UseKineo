@@ -14,6 +14,7 @@ import { creditCostForDuration, type Quality } from './credits/engineCost'
 import { TIER_CREDITS, TIER_PRICES, type CheckoutTier } from './checkoutPricing'
 import { buildCheckoutValueContext, checkoutPlanLine, type CheckoutValueContextInput } from './growth/checkoutValueContext'
 import { engineLabelFor } from './engineLabel'
+import { H3_TURBO_PUBLIC, PREMIUM_FILM_ENGINE_OFFER_NAME } from './engineLaunch' // KINEO-MOTORES-LIMPOS-0212
 import { KLING4_PAID_LIVE } from './kling4PaidPolicy'
 
 export const VALOR_NO_CHECKOUT_VERSION = 'valor_no_checkout_3110' as const
@@ -80,8 +81,8 @@ export interface PlanFinderEngineOption { key: PlanFinderEngine; quality: Qualit
 
 /** As estradas que o público vê (Seedance 1.5 · Kling 4.0), do custo menor ao maior. KINEO-MOTORES-SAEM-0511: saiu o Kling 2.5. */
 export const PLAN_FINDER_ENGINES: readonly PlanFinderEngineOption[] = [
-  { key: 'seedance', quality: 'cinematic_ai', label: 'Seedance 1.5', hint: 'AI scenes · best value' },
-  { key: 'cinematic', quality: 'cinematic_hollywood', label: KLING4_PAID_LIVE ? 'Kling 4.0' : 'Kling 3', hint: 'top cinematic' },
+  { key: 'seedance', quality: 'cinematic_ai', label: H3_TURBO_PUBLIC ? 'MiniMax H3 Turbo' : 'Seedance 1.5', hint: 'AI scenes · best value' }, // KINEO-MOTORES-LIMPOS-0212
+  { key: 'cinematic', quality: 'cinematic_hollywood', label: PREMIUM_FILM_ENGINE_OFFER_NAME, hint: 'top cinematic' }, // KINEO-MOTORES-LIMPOS-0212: cliente nunca lia process.env.KLING4_PAID_LIVE
 ]
 /** Durações que as três estradas aceitam (lib/durationByEngine.ts supportedDurationsFor: 15/35/60/90 em todas). */
 export const PLAN_FINDER_LENGTHS: readonly number[] = [15, 35, 60, 90]

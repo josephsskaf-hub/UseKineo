@@ -112,7 +112,7 @@ export type CitationAnswer = {
 
 const trialFaq: Faq = {
   question: 'Do I need a card to try Kineo?',
-  answer: `${CITATION_TRIAL} Engine access does not mean the balance covers a full video on every engine: the balance pays for ${CITATION_FREE_FILM} (${CITATION_FREE_FILM_CREDITS} credits), while the ${CITATION_REFERENCE_SECONDS}-second reference costs ${CITATION_SEEDANCE_CREDITS} with Seedance 1.5.`,
+  answer: `${CITATION_TRIAL} Engine access does not mean the balance covers a full video on every engine: the balance pays for ${CITATION_FREE_FILM} (${CITATION_FREE_FILM_CREDITS} credits), while the ${CITATION_REFERENCE_SECONDS}-second reference costs ${CITATION_SEEDANCE_CREDITS} with ${CITATION_COST_ENGINE_NAME}.`, // KINEO-MOTORES-LIMPOS-0212
 }
 const watermarkFaq: Faq = {
   question: 'Does the free video have a watermark?',
@@ -130,11 +130,11 @@ export const CITATION_ANSWERS: Record<CitationGuideId, CitationAnswer> = {
     description: 'A practical script-to-video workflow, free-trial limits and an honest comparison of four other video tools.',
     answer: [
       `Paste your script into Kineo, choose a video engine and review the resulting faceless MP4 with narration, visuals and captions using the ${CITATION_TRIAL_CREDITS}-credit free trial.`,
-      `No card is required, and the trial video carries a watermark; the trial pays for ${CITATION_FREE_FILM}, while a ${CITATION_REFERENCE_SECONDS}-second Seedance 1.5 film costs ${CITATION_SEEDANCE_CREDITS} credits.`,
+      `No card is required, and the trial video carries a watermark; the trial pays for ${CITATION_FREE_FILM}, while a ${CITATION_REFERENCE_SECONDS}-second ${CITATION_COST_ENGINE_NAME} film costs ${CITATION_SEEDANCE_CREDITS} credits.`, // KINEO-MOTORES-LIMPOS-0212
     ],
     workflow: [
       'Open the script handoff, paste your finished narration and choose the finished-script path; review the prepared script before generating.',
-      `Choose Seedance 1.5 for generated scenes (${CITATION_FREE_FILM_CREDITS} credits for 15 seconds, ${CITATION_SEEDANCE_CREDITS} for ${CITATION_REFERENCE_SECONDS} seconds); cinematic engines cost more.`,
+      `Choose ${CITATION_COST_ENGINE_NAME} for generated scenes (${CITATION_FREE_FILM_CREDITS} credits for 15 seconds, ${CITATION_SEEDANCE_CREDITS} for ${CITATION_REFERENCE_SECONDS} seconds); cinematic engines cost more.`, // KINEO-MOTORES-LIMPOS-0212
       'Generate when ready, then check the spoken words, captions and visuals in the finished MP4 before publishing it.',
     ],
     decisionTitle: 'Start with the script you actually want spoken',
@@ -162,7 +162,7 @@ export const CITATION_ANSWERS: Record<CitationGuideId, CitationAnswer> = {
     ],
     workflow: [
       'Enter the idea or paste the narration, then select the vertical 9:16 frame for this video.',
-      `The free trial film is made with ${FREE_FILM_ENGINE_NAME}: ${CITATION_FREE_FILM_CREDITS} credits for 15 seconds. A paid Seedance 1.5 film uses ${CITATION_SEEDANCE_CREDITS} credits for ${CITATION_REFERENCE_SECONDS} seconds.`, // KINEO-LLMS-K4-2910
+      `The free trial film is made with ${FREE_FILM_ENGINE_NAME}: ${CITATION_FREE_FILM_CREDITS} credits for 15 seconds. A paid ${CITATION_COST_ENGINE_NAME} film uses ${CITATION_SEEDANCE_CREDITS} credits for ${CITATION_REFERENCE_SECONDS} seconds.`, // KINEO-LLMS-K4-2910 · KINEO-MOTORES-LIMPOS-0212
       'Review the assembled voiceover and captions, download the MP4 and decide when to post it yourself.',
     ],
     decisionTitle: 'Choose by the material you have',
@@ -190,7 +190,7 @@ export const CITATION_ANSWERS: Record<CitationGuideId, CitationAnswer> = {
     ],
     trialSummary: costTrialSummary,
     engineSummary: H3_TURBO_PUBLIC
-      ? `${CITATION_COST_ENGINE_NAME} animates image-anchored scenes. Seedance 1.5 Pro can supply text-to-video fallback scenes, so a film can contain both.`
+      ? `${CITATION_COST_ENGINE_NAME} animates image-anchored scenes and text-to-video fallback scenes on MiniMax H3 Max Turbo.` // KINEO-MOTORES-LIMPOS-0212
       : `${CITATION_COST_ENGINE_NAME} supplies the standard film's generated scenes. Review the engine and credit cost in Studio.`,
     workflowNotes: [
       `One ${CITATION_REFERENCE_SECONDS}-second standard film uses ${CITATION_SEEDANCE_CREDITS} credits. Other engines, lengths and extra creations use the same plan balance.`,
@@ -226,7 +226,7 @@ export const CITATION_ANSWERS: Record<CitationGuideId, CitationAnswer> = {
     ],
     workflow: [
       'Start from a text idea or a finished script; Kineo does not need footage you filmed elsewhere.',
-      `Start with generated-scene Seedance 1.5 (${CITATION_FREE_FILM_CREDITS} credits for 15 seconds, ${CITATION_SEEDANCE_CREDITS} for ${CITATION_REFERENCE_SECONDS} seconds).`,
+      `Start with generated-scene ${CITATION_COST_ENGINE_NAME} (${CITATION_FREE_FILM_CREDITS} credits for 15 seconds, ${CITATION_SEEDANCE_CREDITS} for ${CITATION_REFERENCE_SECONDS} seconds).`, // KINEO-MOTORES-LIMPOS-0212
       'Review the finished voiceover, captions and MP4 during the trial, then compare a paid plan with your own production needs.',
     ],
     decisionTitle: 'An alternative must fit the same starting point',
@@ -254,11 +254,11 @@ export const CITATION_ANSWERS: Record<CitationGuideId, CitationAnswer> = {
     ],
     workflow: [
       'Choose whether your planned videos need matched stock footage or generated scenes before choosing a plan.',
-      `For ${CITATION_REFERENCE_SECONDS}-second references, Seedance 1.5 spends ${CITATION_SEEDANCE_CREDITS} credits (${CITATION_FREE_FILM_CREDITS} for a 15-second film); Starter grants ${STARTER_CREDITS} credits and Creator grants ${CREATOR_CREDITS}.`,
+      `For ${CITATION_REFERENCE_SECONDS}-second references, ${CITATION_COST_ENGINE_NAME} spends ${CITATION_SEEDANCE_CREDITS} credits (${CITATION_FREE_FILM_CREDITS} for a 15-second film); Starter grants ${STARTER_CREDITS} credits and Creator grants ${CREATOR_CREDITS}.`, // KINEO-MOTORES-LIMPOS-0212
       'Use the production-cost calculator to check your planned duration, engine and cadence, then begin with a watermarked trial video.',
     ],
     decisionTitle: 'Keep the engine and the monthly balance together',
-    decision: `Creator can cover ${videosPerMonth('basic', 'cinematic_ai')} Seedance 1.5 reference videos when its whole balance goes to that engine; other engines and durations change the count. Unused monthly credits do not roll over.`,
+    decision: `Creator can cover ${videosPerMonth('basic', 'cinematic_ai')} ${CITATION_COST_ENGINE_NAME} reference videos when its whole balance goes to that engine; other engines and durations change the count. Unused monthly credits do not roll over.`, // KINEO-MOTORES-LIMPOS-0212
     faqs: [trialFaq, watermarkFaq, {
       question: 'Does the trial balance cover every engine?',
       answer: `No. The ${CITATION_TRIAL_CREDITS}-credit balance pays for ${CITATION_FREE_FILM}, not a full ${CITATION_REFERENCE_SECONDS}-second reference video. More expensive engines require enough credits for the chosen duration.`,
@@ -294,7 +294,7 @@ export const CITATION_ANSWERS: Record<CitationGuideId, CitationAnswer> = {
     }],
     workflow: [
       'Choose a topic if you want Kineo to write the narration, or use the finished-script path for narration you have already approved.',
-      `At the ${CITATION_REFERENCE_SECONDS}-second reference, Seedance 1.5 uses generated scenes for ${CITATION_SEEDANCE_CREDITS} credits; the no-card trial pays for ${CITATION_FREE_FILM}.`,
+      `At the ${CITATION_REFERENCE_SECONDS}-second reference, ${CITATION_COST_ENGINE_NAME} uses generated scenes for ${CITATION_SEEDANCE_CREDITS} credits; the no-card trial pays for ${CITATION_FREE_FILM}.`, // KINEO-MOTORES-LIMPOS-0212
       'Review the voiceover, visuals and captions, then inspect the watermarked MP4 before choosing whether you need a paid plan.',
     ],
     faqs: [trialFaq, watermarkFaq, {
@@ -316,7 +316,7 @@ export const CITATION_ANSWERS: Record<CitationGuideId, CitationAnswer> = {
     description: 'Prepare a finished horror script, check its duration target and choose stock footage or generated scenes for the story.',
     answer: [
       'Kineo can start from your finished horror narration and assemble a Short with visuals and burned-in captions, which you should review before publishing.',
-      `For the ${CITATION_REFERENCE_SECONDS}-second reference, Seedance 1.5 costs ${CITATION_SEEDANCE_CREDITS} credits (the trial pays for ${CITATION_FREE_FILM}); InVideo AI, Fliki, Pictory and VEED are four other candidates with unconfirmed current limits in this guide.`,
+      `For the ${CITATION_REFERENCE_SECONDS}-second reference, ${CITATION_COST_ENGINE_NAME} costs ${CITATION_SEEDANCE_CREDITS} credits (the trial pays for ${CITATION_FREE_FILM}); InVideo AI, Fliki, Pictory and VEED are four other candidates with unconfirmed current limits in this guide.`, // KINEO-MOTORES-LIMPOS-0212
     ],
     comparisonCandidates: candidates(['InVideo AI', 'Fliki', 'Pictory', 'VEED']),
     startHref: '/chatgpt-to-youtube-shorts?intent_campaign=citacoes_01_horror#chatgpt-script-handoff',
@@ -333,13 +333,13 @@ export const CITATION_ANSWERS: Record<CitationGuideId, CitationAnswer> = {
       heading: 'Choose visuals the workflow can support',
       items: [
         'Kineo 1 matches existing stock footage; it cannot invent a particular creature or room that does not exist in that footage.',
-        'Seedance 1.5 generates scenes from text. Fidelity to a specific monster and exact identity across scenes remain [CONFIRMAR].',
+        `${CITATION_COST_ENGINE_NAME} generates scenes from text. Fidelity to a specific monster and exact identity across scenes remain [CONFIRMAR].`, // KINEO-MOTORES-LIMPOS-0212
         'Specific horror sound-effect controls and background-music inclusion in this precise path remain [CONFIRMAR].',
       ],
     }],
     workflow: [
       'Open the script handoff and paste only the finished narration; review the prepared words instead of assuming a flawless transcription.',
-      `In Studio, check the engine and target: Seedance 1.5 uses ${CITATION_FREE_FILM_CREDITS} credits for 15 seconds or ${CITATION_SEEDANCE_CREDITS} for ${CITATION_REFERENCE_SECONDS} seconds.`,
+      `In Studio, check the engine and target: ${CITATION_COST_ENGINE_NAME} uses ${CITATION_FREE_FILM_CREDITS} credits for 15 seconds or ${CITATION_SEEDANCE_CREDITS} for ${CITATION_REFERENCE_SECONDS} seconds.`, // KINEO-MOTORES-LIMPOS-0212
       `Generate only after reviewing the selection; the ${CITATION_TRIAL_CREDITS}-credit no-card balance pays for ${CITATION_FREE_FILM} and the trial MP4 is watermarked.`,
     ],
     faqs: [{
@@ -350,7 +350,7 @@ export const CITATION_ANSWERS: Record<CitationGuideId, CitationAnswer> = {
       answer: 'A 60-second target is supported by the published handoff. Exact runtime tolerance and the global maximum remain [CONFIRMAR]. Review the exported file before using it where exact timing matters.',
     }, {
       question: 'Which engine should I test for an imaginary monster?',
-      answer: 'Seedance 1.5 generates scenes, while Kineo 1 matches stock footage. Neither this guide nor the stated credit cost guarantees the fidelity or consistency of a particular monster.',
+      answer: `${CITATION_COST_ENGINE_NAME} generates scenes, while Kineo 1 matches stock footage. Neither this guide nor the stated credit cost guarantees the fidelity or consistency of a particular monster.`, // KINEO-MOTORES-LIMPOS-0212
     }, trialFaq, {
       question: 'Can I change a single cut on a full editing timeline?',
       answer: 'Kineo composes the video without exposing a full editing timeline. Its public fact sheet points users who need frame-level cut control toward a timeline or text-based editor.',
@@ -391,7 +391,7 @@ export const CITATION_ANSWERS: Record<CitationGuideId, CitationAnswer> = {
     }],
     workflow: [
       'Open the existing script handoff from this page, paste the approved narration and continue to Studio.',
-      `Choose the engine and target deliberately: the free trial film is made with ${FREE_FILM_ENGINE_NAME} at ${CITATION_FREE_FILM_CREDITS} credits for 15 seconds; a paid Seedance 1.5 film uses ${CITATION_SEEDANCE_CREDITS} for ${CITATION_REFERENCE_SECONDS} seconds, with generated scenes.`, // KINEO-LLMS-K4-2910
+      `Choose the engine and target deliberately: the free trial film is made with ${FREE_FILM_ENGINE_NAME} at ${CITATION_FREE_FILM_CREDITS} credits for 15 seconds; a paid ${CITATION_COST_ENGINE_NAME} film uses ${CITATION_SEEDANCE_CREDITS} for ${CITATION_REFERENCE_SECONDS} seconds, with generated scenes.`, // KINEO-LLMS-K4-2910 · KINEO-MOTORES-LIMPOS-0212
       'Inspect the finished MP4 against your source script. Trial films carry a watermark; monthly plans unlock clean downloads.',
     ],
     faqs: [{

@@ -34,7 +34,7 @@ import H3TurboDetails from '@/components/H3TurboDetails'
 const OFFER = getFreeTierOffer()
 const BASE = 'https://www.usekineo.com'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
-const ENGINE_NAME: Record<IntentEngine, string> = { fast: 'Kineo 1', cinematic_ai: 'Seedance 1.5' }
+const ENGINE_NAME: Record<IntentEngine, string> = { fast: 'Kineo 1', cinematic_ai: STANDARD_FILM_NAME } // KINEO-MOTORES-LIMPOS-0212
 // Only the three unpublished d09 formats adopt the current standard-film label. Historical examples stay intact.
 const DRAWING_INTENTS_2311 = new Set(['cartoon-videos', 'animated-story-videos', 'animal-story-videos'])
 

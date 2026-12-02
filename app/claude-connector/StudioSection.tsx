@@ -9,6 +9,7 @@ import { CLAUDE_ADD_CONNECTOR_URL, CLAUDE_STUDIO_CONNECT_ANCHOR, CLAUDE_STUDIO_M
 import { studioLiveMode } from '@/lib/mcp/studioLaunch'
 import { CopyField } from './ConnectPanel'
 import { GENERATE_IN_CLAUDE_PATH } from '@/lib/generateInClaude' // KINEO-NO-CLAUDE-0911
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { MCP_PALETTE as C } from './palette'
 
 const CARD: CSSProperties = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 16, padding: '18px 20px' }
@@ -103,7 +104,7 @@ export default function StudioSection() {
       <p style={{ ...small, margin: '4px 0 0', maxWidth: 820 }}>
         <a href={CLAUDE_ADD_CONNECTOR_URL} target="_blank" rel="noopener noreferrer" style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>Open Claude&apos;s “Add custom connector” dialog ↗</a>
         {' '}· Tools: kineo_account, kineo_create_video, kineo_video_status, kineo_list_videos. Each render is one film; a
-        15-second Seedance 1.5 film is the cheapest way to try. To revoke access at any time, remove the connector in the app you
+        15-second {STANDARD_FILM_NAME} film is the cheapest way to try. To revoke access at any time, remove the connector in the app you
         connected (Claude or ChatGPT). Current prices: <Link href="/pricing?utm_source=claude_studio_connector" style={{ color: C.accent, textDecoration: 'none' }}>plans</Link>.
       </p>
 

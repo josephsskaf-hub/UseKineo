@@ -18,7 +18,8 @@ import { filmsAndScenes } from '@/lib/marketingPrice'
 // desde 15/09 vendido como diferencial. Contagem e lista agora são as derivadas dos interruptores.
 import { VIDEO_ENGINE_COUNT_WORD, VIDEO_ENGINE_LIST_COPY } from '@/lib/engineLaunch'
 import { KLING4_PAID_LIVE, KLING4_PROMO_SIGNUP_CUTOFF, kling4PromoPolicy, kling4PromoPolicyReason } from '@/lib/kling4PaidPolicy' // KINEO-VENDER-3-2910
-import { FREE_FILM_IS_KLING4, FREE_FILM_FITS_CLAUSE } from '@/lib/freeFilmEngine' // KINEO-VENDER-3-2910 · KINEO-K4-NARRACAO-CABE-0111 (selo honesto)
+import { FREE_FILM_ENGINE_NAME, FREE_FILM_IS_KLING4, FREE_FILM_ON_KLING4_CLAUSE } from '@/lib/freeFilmEngine' // KINEO-VENDER-3-2910 · KINEO-K4-NARRACAO-CABE-0111 · KINEO-VS-MOTORES-LIMPOS-0212
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-VS-MOTORES-LIMPOS-0212
 import { CHECKOUT_FIRST_FILM_GUARANTEE_SENTENCE } from '@/lib/growth/checkoutValueContext' // KINEO-VENDER-3-2910
 import { TRIAL_CREDITS_SHOWN, TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05 · KINEO-MOTORES-GEO-2026-10-06 (país)
 // KINEO-VS-RIVAIS-0311 — higgsfield.ai/pricing relida em 03/11: o preço do concorrente mora num fato com URL e data, e a página
@@ -29,7 +30,7 @@ const ENGINE_COUNT = VIDEO_ENGINE_COUNT_WORD.toLowerCase()
 // KINEO-VENDER-3-2910 — quem procura "Higgsfield alternative" já paga por vídeo com IA e mora onde se paga. A página falava
 // de Kling 3 (substituído pelo Kling 4.0 no plano pago em 29/10) e não tocava em cobrança, a reclamação mais comum sobre
 // eles. Tudo derivado dos interruptores; os fatos sobre o Higgsfield vêm da central de ajuda deles (out/2026).
-const ENGINE_LIST = KLING4_PAID_LIVE ? VIDEO_ENGINE_LIST_COPY : VIDEO_ENGINE_LIST_COPY.replace('Kling 4.0', 'Kling 3') // KINEO-MOTORES-SAEM-0511
+const ENGINE_LIST = VIDEO_ENGINE_LIST_COPY // KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
 const FREE_IS_K4 = FREE_FILM_IS_KLING4 // KINEO-K4-NARRACAO-CABE-0111
 const PROMO_ON = KLING4_PAID_LIVE && kling4PromoPolicyReason(kling4PromoPolicy()) === 'ok'
 const PROMO_UNTIL = new Date(Date.parse(KLING4_PROMO_SIGNUP_CUTOFF) - 1).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -79,9 +80,7 @@ const FAQ_JSONLD = {
       name: 'Does Kineo have the same AI models?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: KLING4_PAID_LIVE // KINEO-VENDER-3-2910
-          ? `Kineo runs ${ENGINE_COUNT} engines you can use today — ${ENGINE_LIST} — all inside one subscription, selectable per video.`
-          : `Kineo runs ${ENGINE_COUNT} engines you can use today — ${ENGINE_LIST}, with Kling 3 adding native voice and lip sync — all inside one subscription, selectable per video.`, // KINEO-FILME-GRATIS-15S-2026-09-29 — Kineo 1 fora do catálogo público
+        text: `Kineo runs ${ENGINE_COUNT} engines you can use today — ${ENGINE_LIST} — all inside one subscription, selectable per video.`, // KINEO-VENDER-3-2910 · KINEO-MOTORES-LIMPOS-0212
       },
     },
     // KINEO-VENDER-3-2910 — as duas perguntas de quem está saindo de lá.
@@ -90,7 +89,7 @@ const FAQ_JSONLD = {
       name: 'Can I try Kling 4.0 for free?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `Yes — on Kineo, new accounts${GRANT_COUNTRY_CLAUSE} get their first 15-second film free on Kling 4.0${FREE_FILM_FITS_CLAUSE}, no card (if the narration runs past 15 seconds or the day's free Kling 4.0 capacity is used up, it is made with Seedance 1.5).` /* KINEO-K4-NARRACAO-CABE-0111 */ +
+        text: `Yes — on Kineo, new accounts${GRANT_COUNTRY_CLAUSE} get their first 15-second film free (${FREE_FILM_ENGINE_NAME})${FREE_FILM_ON_KLING4_CLAUSE}, no card (if the narration runs past 15 seconds, it is made with ${STANDARD_FILM_NAME}).` /* KINEO-K4-NARRACAO-CABE-0111 · KINEO-MOTORES-LIMPOS-0212 */ +
           (PROMO_ON ? ` Creator or above, bought by ${PROMO_UNTIL}, includes Kling 4.0 free for 30 days, up to 3 films a day.` : ''),
       },
     }] : []),
@@ -110,9 +109,7 @@ const ROWS: Array<[string, string, string]> = [
   ['Soundtrack', 'Add it yourself', 'Included — mood-matched per genre'],
   ['Character/world consistency', 'Per generation', 'Anchored across every scene of the film'],
   ['Top engines', 'Yes — several', `Yes — ${ENGINE_COUNT}: ${ENGINE_LIST}`],
-  KLING4_PAID_LIVE // KINEO-VENDER-3-2910 — o Kling 4.0 entrou no lugar do Kling 3 no plano pago
-    ? ['Kling 4.0', 'Clips you edit', PROMO_ON ? `Finished Kling 4.0 films — free for 30 days with Creator or above (up to 3 a day)` : 'Finished Kling 4.0 films with narration, captions and music']
-    : ['Talking character with lip sync', 'Limited', 'Kling 3 renders a character speaking your line'],
+  ['Kling 4.0', 'Clips you edit', PROMO_ON ? `Finished Kling 4.0 films — free for 30 days with Creator or above (up to 3 a day)` : 'Finished Kling 4.0 films with narration, captions and music'], // KINEO-VENDER-3-2910 · KINEO-MOTORES-LIMPOS-0212
   ['Plan prices', HIGGS.text, `Starter ${usd(TIER_PRICES.starter.usd)}/month, ${TIER_CREDITS.starter} credits. Creator ${usd(TIER_PRICES.basic.usd)}/month, ${TIER_CREDITS.basic} credits.`], // KINEO-VS-RIVAIS-0311
   ['Entry', 'No trial period; limited free tier', FREE_IS_K4 ? `Free first film${GRANT_COUNTRY_CLAUSE} made with Kling 4.0, no card` : `Free trial${GRANT_COUNTRY_CLAUSE}: ${TRIAL_FIRST_FILM_SHORT}, no card`], // KINEO-VENDER-3-2910
   ['Refunds', 'Initial purchase only, within 7 days, if no credits used', '7-day money-back on monthly plans + first-film redo or refund'], // KINEO-VENDER-3-2910

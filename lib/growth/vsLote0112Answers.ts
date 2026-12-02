@@ -8,7 +8,7 @@
 // Do texto dos docs 8B/12C entrou só o que a página oficial do rival confirmou em 01/12; o resto saiu (docs/seo-lote-0112/LEIA-ME.md).
 import { buyCreatorCopy } from '@/lib/growth/buyCreatorOffer'
 import {
-  CITATION_CURRENCY_FAQ, CITATION_FREE_FILM_CREDITS, CITATION_PLANS, CITATION_REFERENCE_SECONDS, CITATION_SEEDANCE_CREDITS,
+  CITATION_COST_ENGINE_NAME, CITATION_CURRENCY_FAQ, CITATION_FREE_FILM_CREDITS, CITATION_PLANS, CITATION_REFERENCE_SECONDS, CITATION_SEEDANCE_CREDITS,
   CITATION_TRIAL_FAQ, CITATION_WATERMARK_FAQ, type CitationAnswer,
 } from '@/lib/growth/citationAnswers'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
@@ -29,7 +29,7 @@ const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
 const CREATOR_LINE = `Kineo starts at ${starterPlan.price} on ${starterPlan.name}; ${creatorPlan.name} is ${creator.priceLine} for ${creatorPlan.credits} credits a month`
 const REFERENCE_LINE = `A finished ${CITATION_REFERENCE_SECONDS}-second Kineo film uses ${KINEO_REFERENCE_COSTS}.`
-const SEEDANCE_STEP = `The free first film is made with ${FREE_FILM_ENGINE_NAME}: ${CITATION_FREE_FILM_CREDITS} credits for ${TRIAL_FREE_FILM_SECONDS} seconds. The paid Seedance 1.5 reference uses ${CITATION_SEEDANCE_CREDITS} credits for ${CITATION_REFERENCE_SECONDS} seconds.`
+const SEEDANCE_STEP = `The free first film is made with ${FREE_FILM_ENGINE_NAME}: ${CITATION_FREE_FILM_CREDITS} credits for ${TRIAL_FREE_FILM_SECONDS} seconds. The paid ${CITATION_COST_ENGINE_NAME} reference uses ${CITATION_SEEDANCE_CREDITS} credits for ${CITATION_REFERENCE_SECONDS} seconds.` // KINEO-MOTORES-LIMPOS-0212
 const REVIEW_STEP = `Kineo writes or keeps the narration, voices it in any of ${LANGS} languages, generates the scenes, burns in captions and adds music; watch the MP4 before you publish it.`
 const COMMERCIAL_FAQ = (name: string) => ({
   question: `Can I monetize videos from Kineo and ${name}?`,

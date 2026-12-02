@@ -27,6 +27,7 @@ import { videosPerMonth } from '@/lib/marketingPrice' // KINEO-FILME-GRATIS-15S-
 // X puxam como prévia do link. O site dizia oito e o cartão de compartilhamento
 // do lançamento dizia nove.
 import { VIDEO_ENGINE_COUNT_WORD, VIDEO_ENGINE_LIST_COPY, AVATAR_PUBLIC } from '@/lib/engineLaunch'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { RENDER_TIME_TYPICAL } from '@/lib/pricingConfianca3011' // KINEO-PRICING-CONFIANCA-3011
 
 export const dynamic = 'force-static'
@@ -65,7 +66,7 @@ export const metadata: Metadata = {
 }
 
 const ENGINE_KEY: Record<string, string> = {
-  cinematic_ai: 'Seedance 1.5',
+  cinematic_ai: STANDARD_FILM_NAME, // KINEO-MOTORES-LIMPOS-0212
   fast: 'Kineo 1',
 }
 
@@ -180,8 +181,8 @@ export default function PhPage() {
           {([
             // KINEO-FILME-GRATIS-15S-2026-09-29 — "3 films a week"/"1 film a day" eram a conta do Kineo 1 (fora do catálogo
             // público); agora a promessa é a contagem derivada de Seedance 1.5 de 60 s.
-            ['Starter', TIER_PRICES.starter.usd, `${videosPerMonth('starter', 'cinematic_ai')} AI films a month`, 'Seedance 1.5'],
-            ['Creator', TIER_PRICES.basic.usd, `${videosPerMonth('basic', 'cinematic_ai')} AI films a month`, 'Seedance 1.5'],
+            ['Starter', TIER_PRICES.starter.usd, `${videosPerMonth('starter', 'cinematic_ai')} AI films a month`, STANDARD_FILM_NAME], // KINEO-MOTORES-LIMPOS-0212
+            ['Creator', TIER_PRICES.basic.usd, `${videosPerMonth('basic', 'cinematic_ai')} AI films a month`, STANDARD_FILM_NAME], // KINEO-MOTORES-LIMPOS-0212
             // KINEO-AVATAR-FORA-2026-09-28 — ', Avatar' só com AVATAR_PUBLIC=true (Avatar fora do catálogo desde 27/09).
             // KINEO-SELO-OMNI-POPUP-2026-09-30 · KINEO-OMNI-FORA-2026-10-12 — ', Omni Flash' saiu de vez (motor fora da oferta).
             ['Studio', TIER_PRICES.pro.usd, 'Every engine', `Kling 4.0, MiniMax H3${AVATAR_PUBLIC ? ', Avatar' : ''}`],

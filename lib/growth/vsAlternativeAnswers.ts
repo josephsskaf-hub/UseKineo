@@ -8,7 +8,7 @@ import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-29
 // fato de concorrente vem de lib/seo/vsAlternatives1310.ts, onde cada um tem URL e data. O guardião
 // scripts/test-vs-alternativas-1310.mjs reprova "$<número>"/"USD <número>" neste arquivo e as promessas proibidas.
 import {
-  CITATION_CURRENCY_FAQ, CITATION_FREE_FILM_CREDITS, CITATION_PLANS, CITATION_REFERENCE_SECONDS, CITATION_SEEDANCE_CREDITS,
+  CITATION_COST_ENGINE_NAME, CITATION_CURRENCY_FAQ, CITATION_FREE_FILM_CREDITS, CITATION_PLANS, CITATION_REFERENCE_SECONDS, CITATION_SEEDANCE_CREDITS,
   CITATION_TRIAL_FAQ, CITATION_WATERMARK_FAQ, type CitationAnswer,
 } from '@/lib/growth/citationAnswers'
 import { FREE_FILM_LABEL } from '@/lib/freeTierOffer'
@@ -21,9 +21,9 @@ import { VS_RIVAL_PAGES } from '@/lib/seo/vsRivais0311' // KINEO-VS-RIVAIS-0311 
 
 const creator = buyCreatorCopy('en')
 /** "Kineo Creator is <1º mês> for the first month, then <cheio>/month for N credits…" — só o cheio com o WELCOME20 desligado. */
-const CREATOR_LINE = `Kineo Creator is ${creator.priceLine} for ${CITATION_PLANS[1].credits} credits a month (${CITATION_PLANS[1].films} films of ${CITATION_REFERENCE_SECONDS} seconds on Seedance 1.5)`
+const CREATOR_LINE = `Kineo Creator is ${creator.priceLine} for ${CITATION_PLANS[1].credits} credits a month (${CITATION_PLANS[1].films} films of ${CITATION_REFERENCE_SECONDS} seconds on ${CITATION_COST_ENGINE_NAME})` // KINEO-MOTORES-LIMPOS-0212
 const FIRST_FILM = `the first one is a ${FREE_FILM_LABEL}`
-const SEEDANCE_STEP = `The free first film is made with ${FREE_FILM_ENGINE_NAME}: ${CITATION_FREE_FILM_CREDITS} credits for 15 seconds. The paid Seedance 1.5 reference uses ${CITATION_SEEDANCE_CREDITS} credits for ${CITATION_REFERENCE_SECONDS} seconds.` // KINEO-LLMS-K4-2910
+const SEEDANCE_STEP = `The free first film is made with ${FREE_FILM_ENGINE_NAME}: ${CITATION_FREE_FILM_CREDITS} credits for 15 seconds. The paid ${CITATION_COST_ENGINE_NAME} reference uses ${CITATION_SEEDANCE_CREDITS} credits for ${CITATION_REFERENCE_SECONDS} seconds.` // KINEO-LLMS-K4-2910 · KINEO-MOTORES-LIMPOS-0212
 const REVIEW_STEP = 'Kineo writes or keeps the narration, voices it, cuts the scenes and burns in captions; watch the MP4 before you publish it.'
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
@@ -36,7 +36,7 @@ function base(id: VsAlternativeId) {
 // de anúncio para lojas. Só o href: as páginas são de outras sessões.
 const VEO_OFFERED = engineOffered('veo') && !enginePaused('veo')
 const ENGINE_LINKS: { href: string; label: string }[] = [
-  { href: '/ai-video-generator/seedance', label: 'Seedance 1.5 on Kineo: generated scenes and paid reference costs' }, // KINEO-LLMS-K4-2910
+  { href: '/ai-video-generator/seedance', label: `${CITATION_COST_ENGINE_NAME} on Kineo: generated scenes and paid reference costs` }, // KINEO-LLMS-K4-2910 · KINEO-MOTORES-LIMPOS-0212
   ...(VEO_OFFERED ? [{ href: '/ai-video-generator/veo', label: 'Veo 3.1 on Kineo: Google’s model inside a finished film' }] : []),
   ...(S25_PUBLIC ? [{ href: '/ai-video-generator/seedance-2-5', label: 'Seedance 2.5 on Kineo (paid plans)' }] : []),
 ]
@@ -67,7 +67,7 @@ export const VS_ALTERNATIVE_ANSWERS: Record<VsAlternativeId, CitationAnswer> = {
       answer: 'Not as a URL or document import. Kineo starts from an idea or a script you paste. If repurposing a long article is the job, Pictory is built for it and Kineo is not.',
     }, {
       question: 'Does Kineo use stock footage like Pictory?',
-      answer: `The free first film is made with ${FREE_FILM_ENGINE_NAME}; the paid reference costs on this page use Seedance 1.5. Both generate scenes instead of matching stock clips. Generated scenes can still differ from what you pictured, so watch the film before publishing.`, // KINEO-LLMS-K4-2910
+      answer: `The free first film is made with ${FREE_FILM_ENGINE_NAME}; the paid reference costs on this page use ${CITATION_COST_ENGINE_NAME}. Both generate scenes instead of matching stock clips. Generated scenes can still differ from what you pictured, so watch the film before publishing.`, // KINEO-LLMS-K4-2910 · KINEO-MOTORES-LIMPOS-0212
     }, CITATION_TRIAL_FAQ, CITATION_WATERMARK_FAQ, CITATION_CURRENCY_FAQ],
     links: [
       { href: '/vs/kineo-vs-pictory', label: 'Read the Kineo vs Pictory comparison' },
@@ -168,7 +168,7 @@ export const VS_ALTERNATIVE_ANSWERS: Record<VsAlternativeId, CitationAnswer> = {
       answer: 'No. Kineo generates from text and does not recut an uploaded recording. For that job, a clipper such as OpusClip is the right tool.',
     }, {
       question: 'Is a Kineo film new footage?',
-      answer: 'Yes. Seedance 1.5 generates the scenes from the narration, so the visuals are new rather than cut from a recording. Watch the film before publishing.',
+      answer: `Yes. ${CITATION_COST_ENGINE_NAME} generates the scenes from the narration, so the visuals are new rather than cut from a recording. Watch the film before publishing.`, // KINEO-MOTORES-LIMPOS-0212
     }, CITATION_TRIAL_FAQ, CITATION_WATERMARK_FAQ, CITATION_CURRENCY_FAQ],
     links: [
       { href: '/vs/kineo-vs-opus-clip', label: 'Read the Kineo vs OpusClip comparison' },

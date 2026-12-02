@@ -9,6 +9,7 @@ import Link from 'next/link'
 import Footer from '@/components/Footer'
 import ScriptTimerClient from './ScriptTimerClient'
 import { scriptTimerRulerFacts } from '@/lib/growth/scriptTimerEngines'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 
 const BASE = 'https://www.usekineo.com'
 
@@ -180,7 +181,7 @@ export default function YouTubeShortsScriptTimerPage() {
           <p>
             Most word counters divide every word on the page by one generic speaking speed. This one first removes structural labels,
             bracketed shot directions and production metadata with the narration parser Kineo uses for verbatim scripts, then applies the
-            pace each engine family really uses before it renders: the Kineo narrator voice your script would get on Seedance 1.5,
+            pace each engine family really uses before it renders: the Kineo narrator voice your script would get on {STANDARD_FILM_NAME},
             and the engine-voice pace on Kling 4.0, MiniMax H3 and Seedance 2.5. The numbers are estimates, not audio measurements.
             How long the render itself takes is measured separately, every month, in the <Link href="/ai-video-index">Kineo AI Video Index</Link>.
           </p>
@@ -198,7 +199,7 @@ export default function YouTubeShortsScriptTimerPage() {
         </section>
 
         <p className="timer-links">
-          Engines: <Link href="/ai-video-generator/seedance">Seedance 1.5</Link> · <Link href="/ai-video-generator/kling-4">Kling 4.0</Link> · <Link href="/seedance-vs-veo-vs-kling">Engine comparison</Link> · <Link href="/pricing">Pricing</Link> · <Link href={publicCreateCtaHref("/studio")}>Open the Studio</Link>
+          Engines: <Link href="/ai-video-generator/seedance">{STANDARD_FILM_NAME}</Link> · <Link href="/ai-video-generator/kling-4">Kling 4.0</Link> · <Link href="/seedance-vs-veo-vs-kling">Engine comparison</Link> · <Link href="/pricing">Pricing</Link> · <Link href={publicCreateCtaHref("/studio")}>Open the Studio</Link>
         </p>
       </div>
       <Footer showStats={false} />

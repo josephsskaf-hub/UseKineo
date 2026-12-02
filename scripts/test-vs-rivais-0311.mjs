@@ -168,11 +168,12 @@ async function run(rep = {}) {
   if (/^import /m.test(factsSrc)) fail('R3', `${FACTS}: deixou de ser puro (tem import)`)
   if (/Kineo[^.\n]{0,60}(\$|USD)\s?\d/.test(factsSrc)) fail('R3', `${FACTS}: preço da Kineo digitado`)
   const usd = (cents) => `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`
+  const citationCostEngine = load('lib/growth/citationAnswers.ts').CITATION_COST_ENGINE_NAME // reancorado KINEO-MOTORES-LIMPOS-0212: acompanha H3_TURBO_PUBLIC (MiniMax H3 Turbo)
   const expected = [
     `Starter: ${usd(checkout.TIER_PRICES.starter.usd)}/month, ${checkout.TIER_CREDITS.starter} credits`,
     `Creator: ${usd(checkout.TIER_PRICES.basic.usd)}/month, ${checkout.TIER_CREDITS.basic} credits`,
     `Studio: ${usd(checkout.TIER_PRICES.pro.usd)}/month, ${checkout.TIER_CREDITS.pro} credits`,
-    `${market.creditsPerReferenceVideo('cinematic_ai')} credits on Seedance 1.5`,
+    `${market.creditsPerReferenceVideo('cinematic_ai')} credits on ${citationCostEngine}`,
     `${market.creditsPerReferenceVideo('cinematic_h3')} on MiniMax H3`,
     ...(k4Policy.KLING4_PAID_LIVE ? [`${k4.KLING4_PAID_CREDITS[60]} on Kling 4.0`] : []),
   ]
@@ -329,7 +330,7 @@ const MUTANTS = [
   ['M4 fonte de terceiros (review, não o site dele)', 'R4', () => sub(FACTS, "    // fonte: https://www.zebracat.ai/pricing (lido em 2026-11-03)\n    price: { text: 'Cat Mode: USD 39/month, or USD 23/month billed yearly, for 15 videos and 350 generative AI credits a month.', label: 'Pricing page', url: 'https://www.zebracat.ai/pricing'", "    // fonte: https://www.g2.com/products/zebracat (lido em 2026-11-03)\n    price: { text: 'Cat Mode: USD 39/month, or USD 23/month billed yearly, for 15 videos and 350 generative AI credits a month.', label: 'Pricing page', url: 'https://www.g2.com/products/zebracat'")],
   ['M5 preço da Kineo digitado na resposta', 'R3', () => sub(ANSWERS, 'const CREATOR_LINE = `Kineo Creator is ${creator.priceLine} for', 'const CREATOR_LINE = `Kineo Creator is $9.90/month for')],
   ['M6 preço da Kineo digitado na tabela', 'R3', () => sub(COMPONENT, '{CITATION_PLANS.map((plan) => `${plan.name}: ${plan.price}, ${plan.credits} credits a month.`).join(\' \')}', 'Starter: $9.90/month, 40 credits a month.')],
-  ['M7 crédito do filme digitado', 'R3', () => sub(ANSWERS, "`${creditsPerReferenceVideo('cinematic_ai')} credits on Seedance 1.5`", "'20 credits on Seedance 1.5'")],
+  ['M7 crédito do filme digitado', 'R3', () => sub(ANSWERS, "`${creditsPerReferenceVideo('cinematic_ai')} credits on ${CITATION_COST_ENGINE_NAME}`", "'20 credits on MiniMax H3 Turbo'")], // reancorado KINEO-MOTORES-LIMPOS-0212
   ['M8 número do concorrente digitado na resposta', 'R4', () => sub(ANSWERS, 'Revid pricing: ${r.revid.price.text}', 'Revid pricing: Growth has 2,000 AI credits.')],
   ['M9 CTA sem a campanha', 'R2', () => sub(ANSWERS, "startHref: buildBlankStudioSignupHref({ campaign }), ctaSource: campaign", "startHref: '/signup', ctaSource: campaign")],
   ['M10 origem do clique sem a campanha', 'R2', () => sub(TEMPLATE, 'const ctaSource = answer.ctaSource ?? `citacoes_01_${answer.id}`', 'const ctaSource = `citacoes_01_${answer.id}`')],
@@ -344,7 +345,7 @@ const MUTANTS = [
   ['M19 hub sem as páginas', 'R5', () => sub(HUB, '...VS_RIVAL_LINKS,', '')],
   ['M20 promessa proibida na resposta', 'R6', () => sub(ANSWERS, "output: 'One finished film:", "output: 'Priority queue and one finished film:")],
   ['M21 filme grátis sem a cláusula de país', 'R6', () => sub(ANSWERS, '`the first one is a ${FREE_FILM_LABEL}${FREE_FILM_COUNTRY_CLAUSE}`', '`the first one is a ${FREE_FILM_LABEL}`')],
-  ['M22 lista de motores digitada com motor pausado', 'R6', () => sub(ANSWERS, "export const KINEO_ENGINE_LIST = KLING4_PAID_LIVE ? VIDEO_ENGINE_LIST_COPY : VIDEO_ENGINE_LIST_COPY.replace('Kling 4.0', 'Kling 3')", "export const KINEO_ENGINE_LIST = 'Omni Flash, Kling 3 and Seedance 2.5'")],
+  ['M22 lista de motores digitada com motor pausado', 'R6', () => sub(ANSWERS, 'export const KINEO_ENGINE_LIST = VIDEO_ENGINE_LIST_COPY', "export const KINEO_ENGINE_LIST = 'Omni Flash, Kling 3 and Seedance 2.5'")], // reancorado KINEO-MOTORES-LIMPOS-0212
   ['M23 Pictory volta a 13/10', 'R7', () => sub(PICTORY_PAGE, 'reviewDate={VS_RIVAIS_CHECKED_ISO}', "reviewDate={'2026-10-13'}")],
   ['M24 preço do Higgsfield digitado de novo', 'R7', () => sub(HIGGS_PAGE, "on Higgsfield's own pricing page (checked November 2026): ${HIGGS.text}", "Higgsfield's plans start at $15/month.")],
   ['M25 relida com lastmod velho', 'R7', () => sub(SITEMAP, '...[...VS_RIVAL_LINKS.map(({ path }) => path), ...VS_RIVAIS_REFRESHED_PATHS]', '...VS_RIVAL_LINKS.map(({ path }) => path)')],

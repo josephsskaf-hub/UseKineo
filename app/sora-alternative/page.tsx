@@ -17,6 +17,7 @@ import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorFo
 import SoraReplacementTable from '@/components/SoraReplacementTable'
 import { SORA_API_SHUTDOWN, SORA_API_SOURCE } from '@/lib/growth/soraMigrationFacts'
 import { FREE_FILM_LABEL, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 
 export const dynamic = 'force-static'
 
@@ -62,7 +63,7 @@ const FAQ_JSONLD = {
       name: 'What is the best Sora alternative for short-form creators?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `Kineo combines script, narration, footage and captions for finished videos. Seedance 1.5, MiniMax H3 and Kling 4.0 require a paid plan and sufficient credits. The no-card trial has ${TRIAL_CREDITS_SHOWN} credits — enough for one ${FREE_FILM_LABEL} — not free access to every generative engine.`,
+        text: `Kineo combines script, narration, footage and captions for finished videos. ${STANDARD_FILM_NAME}, MiniMax H3 and Kling 4.0 require a paid plan and sufficient credits. The no-card trial has ${TRIAL_CREDITS_SHOWN} credits — enough for one ${FREE_FILM_LABEL} — not free access to every generative engine.`, // KINEO-MOTORES-LIMPOS-0212
       },
     },
   ],
