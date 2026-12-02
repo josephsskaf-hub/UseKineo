@@ -100,21 +100,25 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
   const [isChatGpt, setIsChatGpt] = useState(false)
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const p = new URLSearchParams(window.location.search)
-    const explicitParam = (
-      p.get('source')?.toLowerCase() === 'chatgpt' ||
-      p.get('from')?.toLowerCase() === 'chatgpt' ||
-      p.get('chatgpt') === '1' ||
-      p.get('utm_source')?.toLowerCase().includes('chatgpt') ||
-      Boolean(p.get('chatgpt_quickstart'))
-    )
-    const postSignupWithChatGpt = !c.visitor && (
-      sessionStorage.getItem('kineo_signup_source') === 'chatgpt' ||
-      sessionStorage.getItem('kineo_first_touch_chatgpt') === '1'
-    )
-    if (explicitParam || postSignupWithChatGpt) {
-      setIsChatGpt(true)
-    }
+    // KINEO-GEMINI-100-0112: leitura defensiva (location/sessionStorage podem faltar: guardiões, navegador sem storage).
+    try {
+      const p = new URLSearchParams(window.location?.search ?? '')
+      const explicitParam = (
+        p.get('source')?.toLowerCase() === 'chatgpt' ||
+        p.get('from')?.toLowerCase() === 'chatgpt' ||
+        p.get('chatgpt') === '1' ||
+        p.get('utm_source')?.toLowerCase().includes('chatgpt') ||
+        Boolean(p.get('chatgpt_quickstart'))
+      )
+      let postSignupWithChatGpt = false
+      try {
+        postSignupWithChatGpt = !c.visitor && (
+          sessionStorage.getItem('kineo_signup_source') === 'chatgpt' ||
+          sessionStorage.getItem('kineo_first_touch_chatgpt') === '1'
+        )
+      } catch { /* sem storage: só o parâmetro conta */ }
+      if (explicitParam || postSignupWithChatGpt) setIsChatGpt(true)
+    } catch { /* recepção do ChatGPT é só texto: nunca quebra a caixa */ }
   }, [c.visitor])
   useEffect(() => { if (c.firstFilmFree) setJaFoiGratis(true) }, [c.firstFilmFree])
   // Enquanto a conta é conferida (logado), já começa recolhido: quem é novo não vê os menus piscarem; conta paga os vê ao fim da leitura.
