@@ -81,29 +81,31 @@ async function suite(change) {
   const fal = f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES)
   assert.ok('entrada' in fal, 'A o pedido falado nasce')
   const p = fal.entrada.prompt, linhas = p.split('\n')
-  assert.ok(linhas[0].startsWith('15-second vertical 9:16 film, 4 shots with hard cuts, with synchronized spoken dialogue in English. REFERENCES: <IMAGE_REF_0> is Elias Ward and <IMAGE_REF_1> is Mara Quinn; each keeps the same look and the same voice in every shot where they appear. VOICES: Elias Ward speaks in a clear, natural older man\'s voice. Mara Quinn speaks in a clear, natural young woman\'s voice. Only the lines written below are spoken, exactly as written, with the lips in sync; no narrator, no other speech, no singing.'), 'A o cabeçalho da receita de nota 10')
+  assert.ok(linhas[0].startsWith('15-second vertical 9:16 film, 4 shots with hard cuts, with synchronized spoken dialogue in English. REFERENCES: The first reference image shows Elias Ward and the second reference image shows Mara Quinn; each keeps the same look and the same voice in every shot where they appear. VOICES: Elias Ward speaks in a clear, natural older man\'s voice. Mara Quinn speaks in a clear, natural young woman\'s voice. Only the lines written below are spoken, exactly as written, with the lips in sync; no narrator, no other speech, no singing.'), 'A o cabeçalho da receita de nota 10') // reancorado KINEO-FILTROS-2-3-0112: a ordem do dono (01/12 22:47) troca <IMAGE_REF_n> por linguagem natural (doc oficial do Omni), como o narrado desde 30/11
   assert.ok(!p.includes('Mouth closed, no speaking'), 'A nenhuma cauda "Mouth closed" no pedido falado')
   const hoje = FIX.gemini_input_nota_10.prompt.split('\n')
   for (let k = 0; k < 4; k++) {
     const semTempo = (l) => l.replace(/^\d+-\d+ s \(shot \d+, hard cut\): /, '')
-    const corpo = semTempo(hoje[k + 1]).slice(0, -' Mouth closed, no speaking.'.length)
+    // reancorado KINEO-FILTROS-2-3-0112: o corpo de hoje com <IMAGE_REF_0/1> na linguagem natural ("the person in the first/second reference image"); o resto, byte a byte
+    const corpo = semTempo(hoje[k + 1]).slice(0, -' Mouth closed, no speaking.'.length).replace(/<IMAGE_REF_([01])>/g, (_m, n) => `the person in the ${['first', 'second'][Number(n)]} reference image`)
+    assert.ok(!/IMAGE_REF/.test(linhas[k + 1]), `A plano ${k + 1}: nenhum <IMAGE_REF_n> (KINEO-FILTROS-2-3-0112)`)
     assert.ok(semTempo(linhas[k + 1]).startsWith(corpo + ' '), `A plano ${k + 1}: o texto de hoje, byte a byte, até a cauda`)
   }
-  assert.ok(linhas[1].endsWith(' Elias Ward says: "The storm is coming tonight."') && linhas[2].endsWith(' Mara Quinn says: "I hear a boat calling."'), 'A a fala de quem fala, entre aspas, no fim do plano')
+  assert.ok(linhas[1].endsWith(' Elias Ward says: The storm is coming tonight.') && linhas[2].endsWith(' Mara Quinn says: I hear a boat calling.'), 'A a fala de quem fala, SEM aspas, no fim do plano') // reancorado KINEO-FILTROS-2-3-0112: a ordem do dono tira as aspas (viram legenda fantasma) para todo cliente
   { // KINEO-FALA-SEM-ASPAS-3011 [CEO 30/11, guia do Google G5]: com a opção, a mesma fala sem aspas (aspas viram legenda queimada); sem ela, o de hoje
     const sem = f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES, { semAspas: true })
-    assert.ok('entrada' in sem && sem.entrada.prompt === p.replace(/says: "([^"]*)"/g, 'says: $1') && !/says: "/.test(sem.entrada.prompt), 'KINEO-FALA-SEM-ASPAS-3011: a fala sem aspas, o resto igual')
-    assert.ok(JSON.stringify(f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES, { semAspas: false })) === JSON.stringify(fal), 'KINEO-FALA-SEM-ASPAS-3011: sem a opção, byte a byte')
+    assert.ok('entrada' in sem && sem.entrada.prompt === p && !/says: "/.test(sem.entrada.prompt), 'KINEO-FALA-SEM-ASPAS-3011: a fala sem aspas, o resto igual') // reancorado KINEO-FILTROS-2-3-0112: sem aspas sempre, com ou sem a opção
+    assert.ok(JSON.stringify(f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES, { semAspas: false })) === JSON.stringify(fal), 'KINEO-FALA-SEM-ASPAS-3011: sem a opção, o mesmo pedido (já sem aspas)')
     const rota3011 = fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')
     assert.ok(/geminiFaladoDoKling4\(wire\.input, [^\n]*, \{ semAspas: typeof falaSemAspas3011 !== 'undefined' && falaSemAspas3011 \}\)/u.test(rota3011) && /const falaSemAspas3011 = falaSemAspasLigada\(FALA_SEM_ASPAS_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011/u.test(rota3011), 'KINEO-FALA-SEM-ASPAS-3011: a rota liga pelo interruptor + conta + pedido explícito')
-    assert.ok(f.FALA_SEM_ASPAS_3011 === 'internal' && !f.falaSemAspasLigada('internal', false), 'KINEO-FALA-SEM-ASPAS-3011: interruptor') }
+    assert.ok(f.FALA_SEM_ASPAS_3011 === 'all' && !f.falaSemAspasLigada('internal', false) && f.falaSemAspasLigada('all', false), 'KINEO-FALA-SEM-ASPAS-3011: interruptor') } // reancorado KINEO-FILTROS-2-3-0112: 'all' (ordem do dono 01/12 22:47)
   igual(linhas.slice(1).map((l) => l.match(/^(\d+-\d+) s/)[1]), ['0-4', '4-8', '8-12', '12-15'], 'T4 o tempo dos planos no pedido falado vem das palavras (5, 5, 5, 4)')
   { const longo = f.lerFalas2511(['Elias: ' + Array.from({ length: 30 }, (_, i) => 'w' + i).join(' ') + '.', '', '', ''], NOMES, 4)
     igual(f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], longo.falas, VOZES), { motivo: 'fala_longa' }, 'T4 30 palavras num plano só (9 s, teto 27) = narrado') }
   igual([fal.entrada.image_urls, fal.entrada.duration, fal.entrada.resolution, fal.entrada.aspect_ratio], [FIX.gemini_input_nota_10.image_urls, 15, '720p', '9:16'], 'A as mesmas fotos, 15 s, 720p, 9:16')
   { const doisNoPlano = JSON.parse(JSON.stringify(FIX.kling4_input)); doisNoPlano.multi_prompt[0].prompt = doisNoPlano.multi_prompt[0].prompt.replace(' Mouth closed, no speaking.', ' Keep the face and outfit of @Image2. Mouth closed, no speaking.')
     const x = f.geminiFaladoDoKling4(doisNoPlano, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES)
-    assert.ok(x.entrada.prompt.split('\n')[1].endsWith('Elias Ward says: "The storm is coming tonight." Mara Quinn listens with the mouth closed.'), 'A quem está no plano sem falar: boca fechada') }
+    assert.ok(x.entrada.prompt.split('\n')[1].endsWith('Elias Ward says: The storm is coming tonight. Mara Quinn listens with the mouth closed.'), 'A quem está no plano sem falar: boca fechada') } // reancorado KINEO-FILTROS-2-3-0112: fala sem aspas
   { const semElias = JSON.parse(JSON.stringify(FIX.kling4_input)); semElias.multi_prompt[0].prompt = semElias.multi_prompt[0].prompt.replace(/@Image1/g, 'him')
     igual(f.geminiFaladoDoKling4(semElias, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES), { motivo: 'falante_fora_do_plano' }, 'A quem fala tem de estar no plano') }
   { const semCauda = JSON.parse(JSON.stringify(FIX.kling4_input)); semCauda.multi_prompt[2].prompt = semCauda.multi_prompt[2].prompt.replace(' Mouth closed, no speaking.', '')
@@ -189,7 +191,7 @@ async function suite(change) {
     igual(x.fala2511.marcador, { versao: 'fala_dos_personagens_2511_v1', pedida: 'characters', modo: 'falado', motivo: null, falas: lidas.falas }, 'B o marcador: falado, com as falas') }
   { const x = await rodar({ falas: ['Elias: The storm is coming tonight.', 'Operator: I hear a boat calling.', '', ''], fichas: [{ nome: 'Elias Ward', genero: 'man', tipo: 'humano', canonica: 'appearance anchors: 50-60' }, { nome: 'Mara Quinn', genero: 'woman', tipo: 'humano', canonica: 'Mara Quinn, a radio operator, appearance anchors: 20-30' }] })
     assert.equal(x.fala2511.marcador.modo, 'falado', 'B rótulo pelo papel: "Operator:" = Mara, a operadora de rádio (falado)')
-    assert.ok(x.envios[0].prompt.includes('Mara Quinn says: "I hear a boat calling."'), 'B o motor recebe o NOME (o papel só serve à leitura)') }
+    assert.ok(x.envios[0].prompt.includes('Mara Quinn says: I hear a boat calling.'), 'B o motor recebe o NOME (o papel só serve à leitura)') } // reancorado KINEO-FILTROS-2-3-0112: fala sem aspas
   { const x = await rodar({ verbatim: false }) // [CEO 25/11] não depende de script_mode: o roteiro do nosso escritor com "Nome: fala" vale igual
     igual(x.envios, [fal.entrada], 'B fora do verbatim (o escritor): o pedido falado'); assert.equal(x.fala2511.marcador.modo, 'falado', 'B fora do verbatim: falado') }
   for (const [nome, opts, motivo] of [['outra língua', { lingua: 'pt' }, 'lingua'], ['roteiro sem falas', { falas: ['', '', '', ''] }, 'roteiro_sem_falas'],

@@ -35,6 +35,52 @@ export function pricingWelcomeModalAllowed(i: PricingWelcomeModalInput): boolean
   return !(i.affiliateOffer || i.welcome20OnCard || i.monthlyOfferLive || i.annualOfferLive || i.welcomeInBfLive || i.bfOpen)
 }
 
+// ═══ KINEO-FILTROS-2-3-0112 (Filtro 3) [dono 01/12 22:47, Mesa do Gemini: "confira se AnnualOfferCountdown e ExitIntentOffer podem aparecer ao mesmo
+// tempo que outra oferta"] — podiam: (1) o relógio das 3 h (mensal 30% ou anual 50%) junto da faixa do parceiro ou da faixa do WELCOME20 no topo; (2) o
+// cartão de resgate de US$ 2,90 (Offer290RescueCard, o único cartão de oferta que NÃO passa por PROMO_CARDS_LIVE) junto de qualquer relógio, faixa ou
+// selo; (3) o aviso de saída (ExitIntentOffer) sem regra nenhuma de convivência (hoje calado por PROMO_CARDS_LIVE = false, como o modal). A MESMA regra
+// do modal, estendida a eles, numa visita:
+//   · a oferta PRINCIPAL (faixa do parceiro, faixa/cartão WELCOME20, os relógios das 3 h, a Black Friday) vence; os relógios cedem às faixas do topo;
+//   · os EXTRAS (cartão de resgate, aviso de saída, modal de boas-vindas) só com nenhuma principal na tela e, uma vez que uma principal apareceu na
+//     visita, nunca mais (ofertaPrincipalVista); só depois das duas leituras (parceiro e as 3 h) — falha fechada;
+//   · entre os extras, um por vez: o cartão de resgate (o servidor já disse que a pessoa voltou do checkout) vem antes; aviso de saída e modal só com
+//     a leitura do cartão feita e negativa, e o primeiro que abrir cala o outro.
+// Os preços dos cartões não mudam aqui: eles seguem o que o checkout cobra (a regra é sobre o que pula na tela).
+export interface PricingOfertaUnicaInput extends PricingWelcomeModalInput {
+  /** A leitura das ofertas das 3 h (/api/offers/annual-welcome) já respondeu (ou falhou). */
+  welcomeOffersChecked: boolean
+  /** Uma oferta principal já esteve na tela nesta visita (fica true). */
+  ofertaPrincipalVista: boolean
+  /** O cartão de resgate leu o servidor: true = está na tela, false = não é para esta pessoa, null = ainda não leu (ou nem montou). */
+  rescueCardShown: boolean | null
+  /** O pop-up de oferta que já abriu nesta visita, se algum. */
+  popupShown: 'exit_intent' | 'welcome_modal' | null
+}
+export interface PricingOfertaUnica {
+  /** Os relógios das 3 h (mensal e anual) podem aparecer: nenhuma faixa de oferta no topo. */
+  countdown: boolean
+  /** O cartão de resgate de US$ 2,90 pode montar. */
+  rescueCard: boolean
+  /** O aviso de saída pode abrir. */
+  exitIntent: boolean
+  /** O modal de boas-vindas pode montar. */
+  welcomeModal: boolean
+}
+/** Há oferta principal na tela agora. */
+export function pricingOfertaPrincipalNaTela(i: PricingWelcomeModalInput): boolean {
+  return !pricingWelcomeModalAllowed({ ...i, affiliateChecked: true }) // a MESMA lista do modal (KINEO-FUNIL2-0112 2c): uma fonte só
+}
+export function pricingOfertaUnica0112(i: PricingOfertaUnicaInput): PricingOfertaUnica {
+  const extras = i.affiliateChecked && i.welcomeOffersChecked && !i.ofertaPrincipalVista && !pricingOfertaPrincipalNaTela(i)
+  const popup = extras && i.rescueCardShown === false
+  return {
+    countdown: !(i.affiliateOffer || i.welcome20OnCard),
+    rescueCard: extras,
+    exitIntent: popup && i.popupShown !== 'welcome_modal',
+    welcomeModal: popup && i.popupShown !== 'exit_intent' && pricingWelcomeModalAllowed(i),
+  }
+}
+
 // KINEO-FUNIL2-0112 (3) — a linha DENTRO do botão do Starter: quantos filmes iguais ao grátis (Seedance, mesma duração) os créditos do
 // Starter pagam. v2 [revisão 01/12]: a versão completa sai DESSES créditos (a linha de baixo diz "uses 21 of its 40"), então a frase
 // separa o mês da compra (a versão completa + o que sobra) dos meses seguintes (créditos cheios). Todo número vem do código:

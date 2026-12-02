@@ -10,7 +10,7 @@ export type AnnualOfferState = { kind: AnnualOfferKind; deadlineMs: number }
 /** KINEO-MENSAL-3H-0911 — os 30% do 1º mês: o fim no relógio deste navegador (reancorado no tempo do servidor). `ended` = a janela fechou com a página aberta. */
 export type MonthlyOfferState = { deadlineMs: number | null; ended: boolean }
 /** KINEO-BF-SO-STARTER-2311 — `annualWelcomeInBf`: com a Black Friday aberta (só Starter), as 3 h da conta nova nos planos fora dela (o Creator), com o relógio delas. */
-export type WelcomeOffersState = { annual: AnnualOfferState | null; monthly: MonthlyOfferState; annualWelcomeInBf: AnnualOfferState | null }
+export type WelcomeOffersState = { annual: AnnualOfferState | null; monthly: MonthlyOfferState; annualWelcomeInBf: AnnualOfferState | null; /** KINEO-FILTROS-2-3-0112 — a leitura respondeu (ou falhou) */ checked?: boolean }
 const SET_TIMEOUT_MAX_MS = 2_147_000_000
 
 /** UMA leitura de /api/offers/annual-welcome para as duas ofertas das 3 h: o anual (50%) e o 1º mês do mensal (30%). Mesmo relógio, mesma resposta. */
@@ -18,6 +18,7 @@ export function useWelcomeOffers(): WelcomeOffersState {
   const [offer, setOffer] = useState<AnnualOfferState | null>(null)
   const [monthly, setMonthly] = useState<MonthlyOfferState>({ deadlineMs: null, ended: false })
   const [welcomeInBf, setWelcomeInBf] = useState<AnnualOfferState | null>(null) // KINEO-BF-SO-STARTER-2311
+  const [checked, setChecked] = useState(false) // KINEO-FILTROS-2-3-0112 — o /pricing só mostra oferta extra depois desta leitura (uma oferta por vez)
   useEffect(() => {
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -51,9 +52,10 @@ export function useWelcomeOffers(): WelcomeOffersState {
         timer = setTimeout(() => { if (alive) setOffer(null) }, Math.min(msLeft, SET_TIMEOUT_MAX_MS))
       })
       .catch(() => undefined)
+      .finally(() => { if (alive) setChecked(true) }) // KINEO-FILTROS-2-3-0112
     return () => { alive = false; if (timer) clearTimeout(timer); if (monthlyTimer) clearTimeout(monthlyTimer); if (welcomeInBfTimer) clearTimeout(welcomeInBfTimer) }
   }, [])
-  return { annual: offer, monthly, annualWelcomeInBf: welcomeInBf }
+  return { annual: offer, monthly, annualWelcomeInBf: welcomeInBf, checked } // KINEO-FILTROS-2-3-0112 (+ checked)
 }
 
 export function useAnnualOffer(): AnnualOfferState | null {

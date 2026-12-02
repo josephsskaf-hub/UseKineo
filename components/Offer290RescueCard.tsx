@@ -19,8 +19,11 @@ import {
 
 export type Offer290RescueSurface = 'cancelled' | 'pricing'
 
-export default function Offer290RescueCard({ surface }: { surface: Offer290RescueSurface }) {
+/** KINEO-FILTROS-2-3-0112 — `onEligibility`: o /pricing fica sabendo se o cartão está na tela (true) ou não é para esta pessoa (false), para não abrir outra oferta junto. */
+export default function Offer290RescueCard({ surface, onEligibility }: { surface: Offer290RescueSurface; onEligibility?: (shown: boolean) => void }) {
   const [elig, setElig] = useState<Offer290RescueEligibility | null>(null)
+  const onEligibilityRef = useRef(onEligibility) // KINEO-FILTROS-2-3-0112
+  onEligibilityRef.current = onEligibility
   const shown = useRef(false)
   const checkout = useCheckoutLaunch(`offer290_rescue_${surface}`)
 
@@ -28,8 +31,8 @@ export default function Offer290RescueCard({ surface }: { surface: Offer290Rescu
     let alive = true
     fetch('/api/offers/offer290-rescue', { credentials: 'same-origin', cache: 'no-store' })
       .then((r) => (r.ok ? (r.json() as Promise<Offer290RescueEligibility>) : null))
-      .then((e) => { if (alive && e) setElig(e) })
-      .catch(() => { /* sem oferta é o padrão seguro */ })
+      .then((e) => { if (alive && e) setElig(e); if (alive) onEligibilityRef.current?.(!!e?.eligible) }) // KINEO-FILTROS-2-3-0112
+      .catch(() => { if (alive) onEligibilityRef.current?.(false) /* sem oferta é o padrão seguro */ })
     return () => { alive = false }
   }, [])
 

@@ -176,6 +176,7 @@ export function vozDaFicha2511(f: { nome?: unknown; genero?: unknown; tipo?: unk
 
 const REF_RE = /@Image([12])\b/g
 /** A cauda que todo plano do Kling 4 grátis leva (lib/cinematic/filmQuality.ts). No modo falado ela sai do texto do GEMINI (o do Kling 4 fica igual). */
+const ORDINAL_DA_REFERENCIA_0112 = ['first', 'second'] as const // KINEO-FILTROS-2-3-0112 (a)
 export const CAUDA_DA_BOCA_2511 = ' Mouth closed, no speaking.'
 export type EntradaFaladaDoGemini = { prompt: string; image_urls: string[]; duration: number; resolution: '720p'; aspect_ratio: '9:16' }
 
@@ -185,7 +186,7 @@ export type EntradaFaladaDoGemini = { prompt: string; image_urls: string[]; dura
 // KINEO-FALA-SEM-ASPAS-3011 [CEO semana 3, 30/11: guia oficial por motor] — o guia do Google (Veo/Omni, docs/semana-3/GUIA-PROMPT-POR-MOTOR-3011.md §3.7, [G5]):
 // para a fala não virar legenda queimada na tela, dois-pontos depois de quem fala e SEM aspas. Com a opção: 'X says: texto'. Sem ela: o de hoje, byte a byte.
 export type ModoFalaSemAspas3011 = 'off' | 'internal' | 'all'
-export const FALA_SEM_ASPAS_3011: ModoFalaSemAspas3011 = 'internal' // CEO 30/11: só a conta exata, com o pedido explícito (direcao_3011)
+export const FALA_SEM_ASPAS_3011: ModoFalaSemAspas3011 = 'all' // KINEO-FILTROS-2-3-0112 (a) [dono 01/12 22:47]: todo cliente (era 'internal' desde 30/11); a função abaixo já não põe aspas em nenhum caso
 export const falaSemAspasLigada = (modo: ModoFalaSemAspas3011, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray<string | null | undefined>, falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>,
   vozes: ReadonlyArray<string>, opcoes: { semAspas?: boolean } = {}): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
@@ -214,16 +215,21 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
     if ([...refs].some((r) => r >= fotos.length) || /<IMAGE_REF_\d+>/.test(p)) return { motivo: 'sem_gemini' }
     const doPlano = falas[k] ?? []
     if (doPlano.some((l) => l.ref >= fotos.length || !refs.has(l.ref))) return { motivo: 'falante_fora_do_plano' }
-    const ditas = doPlano.map((l) => opcoes.semAspas === true ? `${quem[l.ref]} says: ${l.texto.replace(/["“”«»]/gu, '').trim()}` : `${quem[l.ref]} says: "${l.texto}"`) // KINEO-FALA-SEM-ASPAS-3011
+    // KINEO-FILTROS-2-3-0112 (a) [dono 01/12 22:47, Mesa do Gemini] — a fala vai SEMPRE sem aspas (o guia do Google, [G5]: aspas viram legenda queimada na
+    // imagem); `opcoes.semAspas` fica só para quem chama (o resultado é o mesmo com ou sem ela).
+    void opcoes
+    const ditas = doPlano.map((l) => `${quem[l.ref]} says: ${l.texto.replace(/["“”«»]/gu, '').trim()}`) // KINEO-FALA-SEM-ASPAS-3011 → KINEO-FILTROS-2-3-0112 (a)
     const caladas = [...refs].sort().filter((r) => !doPlano.some((l) => l.ref === r)).map((r) => `${quem[r]} listens with the mouth closed.`)
-    const corpo = p.slice(0, -CAUDA_DA_BOCA_2511.length).replace(REF_RE, (_m, n) => `<IMAGE_REF_${Number(n) - 1}>`)
+    // KINEO-FILTROS-2-3-0112 (a) — a referência em LINGUAGEM NATURAL, como o pedido narrado (geminiNaEsteira2511 KINEO-GEMINI-REF-NATURAL-3011, 'all' desde 30/11):
+    // a doc oficial do Omni descontinuou <IMAGE_REF_0>/<IMAGE_REF_1>; @Image1/@Image2 viram "the person in the first/second reference image".
+    const corpo = p.slice(0, -CAUDA_DA_BOCA_2511.length).replace(REF_RE, (_m, n) => `the person in the ${ORDINAL_DA_REFERENCIA_0112[Number(n) - 1]} reference image`)
     linhas.push(`${t}-${t + d} s (shot ${k + 1}, hard cut): ${[corpo, ...ditas, ...caladas].join(' ')}`)
     t += d
   }
   if (t !== 15) return { motivo: 'sem_gemini' }
-  const referencias = quem.length === 2
-    ? `<IMAGE_REF_0> is ${quem[0]} and <IMAGE_REF_1> is ${quem[1]}; each keeps the same look and the same voice in every shot where they appear.`
-    : `<IMAGE_REF_0> is ${quem[0]}, who keeps the same look and the same voice in every shot where they appear.`
+  const referencias = quem.length === 2 // KINEO-FILTROS-2-3-0112 (a) — o cabeçalho diz qual imagem é quem, sem <IMAGE_REF_n>
+    ? `The first reference image shows ${quem[0]} and the second reference image shows ${quem[1]}; each keeps the same look and the same voice in every shot where they appear.`
+    : `The first reference image shows ${quem[0]}, who keeps the same look and the same voice in every shot where they appear.`
   const voz = quem.map((n, k) => `${n} ${vozes[k]}.`).join(' ')
   const cabeca = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts, with synchronized spoken dialogue in English. ` +
     `REFERENCES: ${referencias} VOICES: ${voz} Only the lines written below are spoken, exactly as written, with the lips in sync; no narrator, no other speech, no singing.`

@@ -159,6 +159,8 @@ import {
 import { annualOfferCoversTier } from '@/lib/billing/annualWelcomeOffer' // KINEO-CREDITOS-B-0511
 import { bf2026CoversTier, bf2026Open } from '@/lib/billing/blackFriday2026' // KINEO-BF-SO-STARTER-2311 · KINEO-FUNIL2-0112 (bf2026Open)
 import { pricingWelcomeModalAllowed } from '@/lib/growth/funil2Pricing0112' // KINEO-FUNIL2-0112 (2c) — no máximo 1 oferta por visita
+import { ouvirPopupDaVisita0112, popupDaVisita0112 } from '@/lib/growth/popupDaVisita0112' // KINEO-FILTROS-2-3-0112 — um pop-up de oferta por visita
+import { pricingOfertaPrincipalNaTela, pricingOfertaUnica0112 } from '@/lib/growth/funil2Pricing0112' // KINEO-FILTROS-2-3-0112 (Filtro 3) — a mesma regra nos relógios, no cartão de resgate e no aviso de saída
 import { annualSavingMinor, annualSavingWords } from '@/lib/annualSavingCopy' // KINEO-PRECOS-ECONOMIA-0911
 import {
   checkoutSetupFailureStorageKey,
@@ -680,6 +682,25 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const monthlyOfferOnCard = (tier: string): boolean =>
     monthlyOfferDeadline !== null && billing === 'monthly' && monthlyFirstMonthCoversTier(tier) && !planSwitch.subscribed && !arrivedWithPromo && !affiliateOnCard(tier) && !welcomeOnCard(tier)
   const monthlyOfferShown = monthlyOfferOnCard('starter') || monthlyOfferOnCard('basic') || monthlyOfferOnCard('pro')
+  // ═══ KINEO-FILTROS-2-3-0112 (Filtro 3) [dono 01/12 22:47] — UMA oferta por vez na visita (lib/growth/funil2Pricing0112 pricingOfertaUnica0112): os relógios
+  // das 3 h cedem às faixas do topo (parceiro, WELCOME20); o cartão de resgate, o aviso de saída e o modal só sem oferta principal na tela e nunca depois
+  // de uma principal nesta visita; entre eles, um só. As mesmas leituras do modal (KINEO-FUNIL2-0112 2c) + a das 3 h respondida.
+  const ofertasDaVisita0112 = {
+    affiliateChecked: affiliateOfferChecked,
+    affiliateOffer: Boolean(affiliateOffer),
+    welcome20OnCard: PRICING_WELCOME20_ON_CARD,
+    monthlyOfferLive: monthlyOfferDeadline !== null && !planSwitch.subscribed,
+    annualOfferLive,
+    welcomeInBfLive,
+    bfOpen: bf2026Open(Date.now()), // o relógio da BF (o mesmo do modal, abaixo)
+  }
+  const principalNaTela0112 = pricingOfertaPrincipalNaTela(ofertasDaVisita0112)
+  const [ofertaPrincipalVista0112, setOfertaPrincipalVista0112] = useState(false)
+  useEffect(() => { if (principalNaTela0112) setOfertaPrincipalVista0112(true) }, [principalNaTela0112])
+  const [rescueCardShown0112, setRescueCardShown0112] = useState<boolean | null>(null)
+  const [popupShown0112, setPopupShown0112] = useState<'exit_intent' | 'welcome_modal' | null>(null)
+  useEffect(() => { setPopupShown0112(popupDaVisita0112()); return ouvirPopupDaVisita0112(() => setPopupShown0112(popupDaVisita0112())) }, []) // o pop-up da visita (lib/growth/popupDaVisita0112)
+  const ofertaUnica0112 = pricingOfertaUnica0112({ ...ofertasDaVisita0112, welcomeOffersChecked: welcomeOffers.checked === true, ofertaPrincipalVista: ofertaPrincipalVista0112, rescueCardShown: rescueCardShown0112, popupShown: popupShown0112 })
   const monthlyOfferEndedNotice = welcomeOffers.monthly.ended && billing === 'monthly' && !planSwitch.subscribed
   // KINEO-CHECKOUT-CLAREZA-1610 — o cartão mostrou os 20% (mensal) a quem tem conta: é a pessoa vendo a oferta.
   const welcomeCardShown = welcomeOnCard('basic') || welcomeOnCard('pro')
@@ -1438,7 +1459,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
       <PublicSiteHeader signedIn={signedIn ?? undefined} currentPath="/pricing" />
 
       {/* ───────── Exit-intent modal (Starter Pack rescue offer) ───────── */}
-      <ExitIntentOffer />
+      <ExitIntentOffer allowed={ofertaUnica0112.exitIntent} />{/* KINEO-FILTROS-2-3-0112 — uma oferta por visita */}
       {/* KINEO-WELCOME20-2026-08-25 — quem está OLHANDO O PREÇO recebe o
           convite com nome mais rápido (1.5s): é o momento de maior intenção.
           KINEO-POPUP-SEGURADO-2026-10-09 — fundador ("o 2 pode fazer sim", 09/10): em 1,5 s o pop-up cobria os planos
@@ -1454,7 +1475,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         annualOfferLive,
         welcomeInBfLive,
         bfOpen: bf2026Open(),
-      }) ? <WelcomeOfferModal delayMs={20000} surface="pricing" /> : null}
+      }) && ofertaUnica0112.welcomeModal ? <WelcomeOfferModal delayMs={20000} surface="pricing" /> : null}{/* KINEO-FILTROS-2-3-0112 */}
 
       {/* ───────── Pricing ───────── */}
       <section className="relative z-10 mx-auto max-w-5xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
@@ -1563,11 +1584,14 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         {/* KINEO-BLACK-FRIDAY-2026 — o selo da aba anual: só de 24/11 a 01/12 (relógio do servidor), link para /black-friday. */}
         {billing === 'annual' ? <Bf2026PricingBadge /> : null}
         {/* KINEO-OFERTA-3H-0411 — uma linha discreta, com o fim que o servidor deu. A Black Friday tem o selo acima. */}
+        {/* KINEO-FILTROS-2-3-0112 (Filtro 3) — os relógios das 3 h cedem à faixa do parceiro ou do WELCOME20 no topo (uma oferta por vez). */}
+        {ofertaUnica0112.countdown ? (<>
         {billing === 'annual' && annualOfferLive && annualOffer?.kind === 'welcome_3h' ? <AnnualOfferCountdown deadlineMs={annualOffer.deadlineMs} percentOff={ANNUAL_WELCOME_DISCOUNT_PERCENT} /> : null}
         {/* KINEO-BF-SO-STARTER-2311 — na Black Friday, o relógio das 3 h fala só do Creator (o Starter vai até 01/12, pelo selo acima). */}
         {billing === 'annual' && welcomeInBfLive && welcomeInBf ? <AnnualOfferCountdown deadlineMs={welcomeInBf.deadlineMs} percentOff={ANNUAL_WELCOME_DISCOUNT_PERCENT} what={`Creator ${ANNUAL_WELCOME_DISCOUNT_PERCENT}%`} testId="annual-welcome-creator-countdown" /> : null}
         {/* KINEO-MENSAL-3H-0911 — no mensal, a mesma linha com o MESMO relógio do servidor; ao fechar a janela com a página aberta, o aviso de que acabou. */}
         {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF} what={`Your ${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month`} testId="monthly-first-month-countdown" /> : null}
+        </>) : null}
         {monthlyOfferEndedNotice ? (
           <p role="status" data-testid="monthly-first-month-ended" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">
             {MONTHLY_FIRST_MONTH_ENDED_NOTICE}
@@ -1612,7 +1636,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         {/* KINEO-STUDIO50-2026-09-22 — a oferta mora onde a pessoa volta sozinha; o servidor decide se ela existe. */}
         <Studio50OfferBanner surface="pricing" />
         {/* KINEO-AVULSO-290-2CHECKOUT-0111 — quem já abriu um checkout e voltou aos planos (o 2º checkout) vê a saída de US$ 2,90. */}
-        <Offer290RescueCard surface="pricing" />
+        {ofertaUnica0112.rescueCard ? <Offer290RescueCard surface="pricing" onEligibility={setRescueCardShown0112} /> : null}{/* KINEO-FILTROS-2-3-0112 — só sem outra oferta na visita */}
         {/* KINEO-PRECOS-CARTAO-VALOR-2026-10-09 — com o cartão novo, os planos vêm logo depois do seletor mensal/anual (como
             a InVideo); a prova do filme desce para baixo do palco, sem sumir. */}
 

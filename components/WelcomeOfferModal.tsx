@@ -27,6 +27,7 @@ import KineoBolt from '@/components/KineoBolt'
 //     desconto, não uma mentira com relógio.
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { reservarPopupDaVisita0112 } from '@/lib/growth/popupDaVisita0112' // KINEO-FILTROS-2-3-0112 — um pop-up de oferta por visita
 import { trackEvent } from '@/lib/analytics'
 import { useKling4PaidAvailability } from '@/components/Kling4PaidNotice' // KINEO-POPUP-KLING4-2910
 import { KLING4_PAID_COPY, kling4PromoVisible } from '@/lib/kling4PaidPresentation' // KINEO-POPUP-KLING4-2910
@@ -228,6 +229,7 @@ export default function WelcomeOfferModal({
         if (cancelled || !welcome20OfferAllowed(deadline.state)) return
         setDeadline(deadline)
       }
+      if (!reservarPopupDaVisita0112('welcome_modal')) return // KINEO-FILTROS-2-3-0112 — o aviso de saída já abriu nesta visita
       markWelcomeOfferSeen(Date.now())
       setOpen(true)
       if (isWelcomeOfferMeasurementHost(window.location.hostname)) {

@@ -39,6 +39,7 @@
 // has_paid=true, which the banner already filters out server-side.
 
 import { PROMO_CARDS_LIVE } from '@/lib/growth/promoCards' // KINEO-SEM-CARD-DE-PROMO-0411
+import { reservarPopupDaVisita0112 } from '@/lib/growth/popupDaVisita0112' // KINEO-FILTROS-2-3-0112 — um pop-up de oferta por visita
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { trackEvent as trackAnalyticsEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
@@ -123,7 +124,12 @@ const EXIT_FREE_HEADLINE = 'You haven’t tried it yet — and trying it is free
 // Na home o objetivo do exit-intent é CADASTRO, não venda: variant="free"
 // vende os 3 vídeos grátis sem cartão. O /pricing continua com o deal —
 // lá a pessoa já está decidindo preço.
-export default function ExitIntentOffer({ variant = 'deal' }: { variant?: 'deal' | 'free' } = {}) {
+// KINEO-FILTROS-2-3-0112 — `allowed` (o /pricing: uma oferta por visita, lib/growth/funil2Pricing0112 pricingOfertaUnica0112) é lido NA HORA do gatilho:
+// false = o gatilho passa sem abrir e sem gastar a vez da sessão. Antes de abrir, reserva a vaga do pop-up da visita (lib/growth/popupDaVisita0112):
+// se o convite de boas-vindas já abriu, este não abre. Sem `allowed`: o de sempre.
+export default function ExitIntentOffer({ variant = 'deal', allowed = true }: { variant?: 'deal' | 'free'; allowed?: boolean } = {}) {
+  const allowedRef = useRef(allowed) // KINEO-FILTROS-2-3-0112
+  allowedRef.current = allowed
   const [open, setOpen] = useState(false)
   // KINEO-VITRINE-MOEDA-2026-08-19 — moeda + região do visitante, resolvidas
   // só quando o modal abre (é exit-intent: na maioria das visitas ele nunca
@@ -150,6 +156,7 @@ export default function ExitIntentOffer({ variant = 'deal' }: { variant?: 'deal'
 
   const show = useCallback(() => {
     if (shownRef.current) return
+    if (!allowedRef.current) return // KINEO-FILTROS-2-3-0112 — outra oferta na tela (ou já vista nesta visita)
     // Never fire while the visitor is actively typing somewhere on the page.
     if (isFormFieldFocused()) return
     shownRef.current = true
@@ -160,6 +167,7 @@ export default function ExitIntentOffer({ variant = 'deal' }: { variant?: 'deal'
       // sessionStorage unavailable (private mode) — still show once via ref
     }
     if (!PROMO_CARDS_LIVE) return // KINEO-SEM-CARD-DE-PROMO-0411
+    if (!reservarPopupDaVisita0112('exit_intent')) return // KINEO-FILTROS-2-3-0112 — o convite de boas-vindas já abriu nesta visita
     // KINEO-REBASE-2026-07-10 — arm the post-exit $2.90 countdown
     // (Offer290Banner). Written at show time; converters become has_paid
     // and the banner filters them out server-side.

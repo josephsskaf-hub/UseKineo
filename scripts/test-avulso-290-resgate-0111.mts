@@ -106,7 +106,8 @@ const cancelled = rd('app/checkout/cancelled/page.tsx')
 ok(/<Offer290RescueCard surface="cancelled" \/>/.test(cancelled), '/checkout/cancelled (cancel_url da assinatura) mostra o card')
 ok(/cancel_url: `\$\{appUrl\}\/checkout\/cancelled\?/.test(route), 'o cancel_url da assinatura é mesmo /checkout/cancelled')
 const pricing = rd('app/pricing/PricingClient.tsx')
-ok(/<Offer290RescueCard surface="pricing" \/>/.test(pricing), '/pricing (2º checkout) mostra o card')
+// reancorado KINEO-FILTROS-2-3-0112: o card continua no /pricing, agora dentro da regra "uma oferta por vez" (lib/growth/funil2Pricing0112) e dizendo se está na tela
+ok(/\{ofertaUnica0112\.rescueCard \? <Offer290RescueCard surface="pricing" onEligibility=\{setRescueCardShown0112\} \/> : null\}/.test(pricing), '/pricing (2º checkout) mostra o card')
 
 console.log('— banner antigo das 24 h')
 const old = rd('app/(dashboard)/generate/Offer290Banner.tsx')

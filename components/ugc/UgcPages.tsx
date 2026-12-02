@@ -17,6 +17,12 @@ import { ADS_V2_PRESENTER_LIBRARY, type AdsV2PresenterEntry } from '@/lib/ads/v2
 import { ADS_V2_PRESENTER_V2_APPROVED, adsV2PresenterV2Visible } from '@/lib/ads/v2PresenterV2'
 import { HOME_CARD_BADGE, HOME_CARD_CLIPS } from '@/lib/ui/homeThreeCards'
 import { KIT_BF_CHECKOUT_HREF } from '@/lib/ads/kitBfSale'
+import { BF2026_ENDS_AT } from '@/lib/billing/blackFriday2026' // KINEO-FILTROS-2-3-0112 — os links de Black Friday do menu e dos relacionados saem por data
+// KINEO-FILTROS-2-3-0112 (Filtro 3) [dono 01/12 22:47] — "links antigos de Black Friday … desligue por data, pela mesma constante BF2026_ENDS_AT": o item
+// "Black Friday" do menu e o "Black Friday video ads kit" dos relacionados somem depois de 02/12 05:00Z (página estática: vale a partir do build seguinte).
+// As páginas do Kit Black Friday continuam no ar (o texto que o ChatGPT cita não sai); só os atalhos para elas deixam de ser oferecidos.
+export const bfLinksVisiveis0112 = (nowMs: number = Date.now()): boolean => Number.isFinite(nowMs) && nowMs < Date.parse(BF2026_ENDS_AT)
+const semBfDepoisDoFim0112 = <T extends { href: string }>(links: T[]): T[] => bfLinksVisiveis0112() ? links : links.filter((l) => l.href !== BF_EN_PATH && l.href !== BF_PT_PATH)
 import { paginasUgcFacts } from '@/lib/growth/paginasUgc2010Facts'
 import { BlocoCitavel1011 } from '@/components/seo/BlocoCitavel1011' // KINEO-PAGINAS-CITAVEIS-1011 — resposta direta + fatos + tabela de custo por anúncio + data
 import { ugcBloco } from '@/lib/seo/paginasCitaveis1011' // KINEO-PAGINAS-CITAVEIS-1011
@@ -185,7 +191,7 @@ function Nav({ lang }: { lang: UgcLang }) {
         <Link className="kug-brand" href="/">Kineo</Link>
         <Link className="kug-hide-sm" href={pt ? UGC_PILLAR_PT_PATH : UGC_PILLAR_PATH}>{pt ? 'Anúncios UGC' : 'AI UGC Ads'}</Link>
         <Link className="kug-hide-sm" href="/ads">{pt ? 'Anúncios de produto' : 'Product ads'}</Link>
-        <Link href={pt ? BF_PT_PATH : BF_EN_PATH}>Black Friday</Link>
+        {bfLinksVisiveis0112() ? <Link href={pt ? BF_PT_PATH : BF_EN_PATH}>Black Friday</Link> : null}{/* KINEO-FILTROS-2-3-0112 */}
         <Link href="/pricing">{pt ? 'Preços' : 'Pricing'}</Link>
       </nav>
     </div>
@@ -277,9 +283,9 @@ export function UgcPillarPage({ lang }: { lang: UgcLang }) {
   }
   const howToLd = { '@context': 'https://schema.org', '@type': 'HowTo', name: c.howToName, step: c.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: s.body, url: `${BASE}${path}#how` })) }
   const videoLd = { '@context': 'https://schema.org', '@type': 'VideoObject', name: c.examples[0].title, description: c.videoCaption, thumbnailUrl: [`${BASE}${HERO_CLIP.poster}`], uploadDate: HERO_CLIP_DATE, duration: `PT${HERO_CLIP_SECONDS}S`, contentUrl: `${BASE}${HERO_CLIP.src}`, embedUrl: `${BASE}${path}` }
-  const related = pt
+  const related = semBfDepoisDoFim0112(pt // KINEO-FILTROS-2-3-0112
     ? [{ href: BF_PT_PATH, label: 'Anúncios de Black Friday com IA' }, { href: UGC_PILLAR_PATH, label: 'AI UGC Ads (English)' }, { href: '/ads', label: 'Anúncios de produto (Studio Ads)' }, { href: '/pricing', label: 'Preços' }]
-    : [{ href: UGC_GENERATOR_PATH, label: 'AI UGC video generator' }, { href: BF_EN_PATH, label: 'Black Friday video ads kit' }, { href: '/ads', label: 'AI Product Ads (Studio Ads)' }, { href: '/vs/arcads-alternative', label: 'Kineo vs Arcads' }, { href: '/vs/creatify-alternative', label: 'Kineo vs Creatify' }, { href: UGC_PILLAR_PT_PATH, label: 'Anúncios UGC com IA (Português)' }, { href: '/pricing', label: 'Pricing' }]
+    : [{ href: UGC_GENERATOR_PATH, label: 'AI UGC video generator' }, { href: BF_EN_PATH, label: 'Black Friday video ads kit' }, { href: '/ads', label: 'AI Product Ads (Studio Ads)' }, { href: '/vs/arcads-alternative', label: 'Kineo vs Arcads' }, { href: '/vs/creatify-alternative', label: 'Kineo vs Creatify' }, { href: UGC_PILLAR_PT_PATH, label: 'Anúncios UGC com IA (Português)' }, { href: '/pricing', label: 'Pricing' }])
   return (
     <Shell lang={lang} mark={pt ? 'pillar-pt' : 'pillar'}>
       {ld(faqLd(c.faqs))}{ld(howToLd)}{ld(videoLd)}{ld(productLd)}{ld(crumbsLd([{ name: 'Kineo', path: '/' }, { name: c.eyebrow, path }]))}
@@ -469,11 +475,11 @@ export function UgcNichePage({ slug }: { slug: UgcNicheSlug }) {
         </div>
       </section>
       <Faq heading={`AI UGC ads for ${n.name.toLowerCase()}: questions`} faqs={faqs} />
-      <Related heading="More niches and guides" links={[
+      <Related heading="More niches and guides" links={semBfDepoisDoFim0112([ // KINEO-FILTROS-2-3-0112
         ...n.related.map((r) => ({ href: ugcNichePath(r), label: `AI UGC ads for ${UGC_NICHES[r].name.toLowerCase()}` })),
         { href: UGC_PILLAR_PATH, label: 'AI UGC Ads: the full guide' },
         { href: BF_EN_PATH, label: 'Black Friday video ads kit' },
-      ]} />
+      ])} />
       <div className="kug-wrap">
         <div className="kug-closing">
           <div><h2>Your {n.name.toLowerCase()} product, in an AI presenter&apos;s hands</h2><p>Upload the photos, write one sentence, pick the presenter.</p></div>

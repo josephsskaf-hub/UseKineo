@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
 import {
+  BF2026_ENDS_AT,
   BF2026_EVENTS,
   BF2026_PAGE_PATH,
   BF2026_PERCENT_OFF,
@@ -60,19 +61,29 @@ function fetchSubscribed(): Promise<boolean | null> {
   return subCached
 }
 
+// KINEO-FILTROS-2-3-0112 (Filtro 3) [dono 01/12 22:47: "links antigos de Black Friday que continuem visíveis depois de 02/12 05:00Z: desligue por data, pela
+// mesma constante BF2026_ENDS_AT"] — a aba aberta antes da virada guardava o 'open' do servidor e a faixa e o selo (com o link /black-friday) seguiam na
+// tela depois do fim. Agora o relógio do navegador APAGA (nunca acende): passado BF2026_ENDS_AT não pinta, e com a faixa acesa um timer a apaga na virada.
+export function bf2026EncerradaNoNavegador(nowMs: number = Date.now()): boolean {
+  return !Number.isFinite(nowMs) || nowMs >= Date.parse(BF2026_ENDS_AT)
+}
+
 /** true só com a janela aberta segundo o servidor E para quem não assina hoje (bf2026OfferVisible). */
 export function useBf2026Open(enabled = true): boolean {
   const [open, setOpen] = useState(false)
   useEffect(() => {
-    if (!enabled || !bf2026WorthAsking(Date.now())) { setOpen(false); return }
+    if (!enabled || !bf2026WorthAsking(Date.now()) || bf2026EncerradaNoNavegador()) { setOpen(false); return } // KINEO-FILTROS-2-3-0112
     let alive = true
+    let fim: ReturnType<typeof setTimeout> | undefined
     void fetchState().then(async (s) => {
       if (!alive) return
       if (s !== 'open') { setOpen(false); return }
       const subscribed = await fetchSubscribed()
-      if (alive) setOpen(bf2026OfferVisible({ serverState: s, subscribed }))
+      if (!alive || bf2026EncerradaNoNavegador()) { if (alive) setOpen(false); return } // KINEO-FILTROS-2-3-0112
+      setOpen(bf2026OfferVisible({ serverState: s, subscribed }))
+      fim = setTimeout(() => { if (alive) setOpen(false) }, Math.max(0, Math.min(Date.parse(BF2026_ENDS_AT) - Date.now(), 2_147_000_000))) // KINEO-FILTROS-2-3-0112 — some na virada
     })
-    return () => { alive = false }
+    return () => { alive = false; if (fim) clearTimeout(fim) }
   }, [enabled])
   return open
 }
