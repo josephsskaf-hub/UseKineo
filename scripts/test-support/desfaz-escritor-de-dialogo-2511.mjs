@@ -5,6 +5,7 @@
 // reprovando. É a camada MAIS NOVA do escritor: desfaz-escritor-condensa-1311 (a anterior) a tira primeiro. Nunca usar em lib/app.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { semFala15sGratis0212 } from './desfaz-fala-15s-gratis-0212.mjs' // KINEO-FALA-15S-GRATIS-0212 — a camada mais nova do escritor (02/12) sai primeiro
 
 export const ESCRITOR_DE_DIALOGO_2511 = JSON.parse(readFileSync(new URL('./desfaz-escritor-de-dialogo-2511-fontes.json', import.meta.url), 'utf8'))
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
@@ -13,6 +14,7 @@ const rel = (f) => String(f ?? '').replace(/\\/g, '/').replace(/^.*?(app\/|lib\/
 
 /** O texto de hoje sem esta entrega (exato) — ou o mesmo texto, se ele não é o "depois" desta entrega. */
 export function semEscritorDeDialogo2511(source, file) {
+  source = semFala15sGratis0212(source, file) // KINEO-FALA-15S-GRATIS-0212
   const entry = ESCRITOR_DE_DIALOGO_2511.scope[rel(file)]
   if (typeof source !== 'string' || !entry) return source
   const text = lf(source)

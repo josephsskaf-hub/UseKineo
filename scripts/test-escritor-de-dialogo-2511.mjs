@@ -414,7 +414,9 @@ async function suite(change) {
 
   // ── 7. byte a byte: a rota só GANHA linhas (o import e o bloco); nenhuma linha de hoje muda ──────────────────────────────────────────
   if (!change) { const diff = execSync(`git diff --no-color -U0 ${BASE} -- ${ROTA}`, { encoding: 'utf8', maxBuffer: 1 << 26 }).replaceAll('\r\n', '\n').split('\n')
-    const tirou = diff.filter((l) => l.startsWith('-') && !l.startsWith('---')), pos = diff.filter((l) => l.startsWith('+') && !l.startsWith('+++'))
+    // KINEO-FALA-15S-GRATIS-0212 — as linhas da entrega de 02/12 (recibo exato em test-support/desfaz-fala-15s-gratis-0212) não são desta entrega
+    const linhas0212 = new Set(Object.values((await import('./test-support/desfaz-fala-15s-gratis-0212.mjs')).FALA_15S_GRATIS_0212_RECIBO.scope).flatMap((e) => e.hunks.flatMap((h) => h.after.split('\n').filter(Boolean).map((l) => '+' + l))))
+    const tirou = diff.filter((l) => l.startsWith('-') && !l.startsWith('---')), pos = diff.filter((l) => l.startsWith('+') && !l.startsWith('+++') && !linhas0212.has(l))
     igual(tirou, [], 'nenhuma linha de hoje sai nem muda')
     // a camada da cadeia dos guardiões históricos: desfazer esta entrega devolve EXATAMENTE a base (e a anterior, a condensa, a tira primeiro)
     const { semEscritorDeDialogo2511 } = await import('./test-support/desfaz-escritor-de-dialogo-2511.mjs')

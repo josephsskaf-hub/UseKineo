@@ -24,6 +24,8 @@ const BASE_REF = (() => {
 })()
 const ROUTE = 'app/api/generate-script/route.ts'
 const K4 = 'lib/kling4TrialScript.ts'
+const FALA_0212 = 'lib/cinematic/fala15sGratis0212.ts' // KINEO-FALA-15S-GRATIS-0212
+const semFala0212Ligada = (src) => { const de = "export const FALA_15S_GRATIS_0212: ModoFala15sGratis0212 = 'on'"; if (!src.includes(de)) throw new Error('KINEO-FALA-15S-GRATIS-0212: interruptor não achado'); return src.replace(de, "export const FALA_15S_GRATIS_0212: ModoFala15sGratis0212 = 'off'") }
 const BASE_ROUTE = lf(git('show', `${BASE_REF}:${ROUTE}`))
 let pass = 0, fail = 0
 const ok = (c, m) => { if (c) { pass++; console.log('  ok   ' + m) } else { fail++; console.log('  FALHA ' + m) } }
@@ -85,7 +87,9 @@ async function postar({ routeSrc = null, k4Src = null, body, gpt, plan = 'free',
       '@/lib/safety/topicModeration': { moderateTopic: async () => ({ ok: true }) },
       '@/lib/reverseTrial': { getEffectiveEntitlement: () => ({ maxDurationSeconds: null }), TRIAL_ENTITLEMENT_COLUMNS: 'plan' },
     },
-    source: (rel, src) => (routeSrc !== null && rel === ROUTE ? routeSrc : k4Src !== null && rel === K4 ? k4Src : src),
+    // KINEO-FALA-15S-GRATIS-0212 — este guardião prova o contrato da apara (0511) sozinho: a reescrita de 02/12, que vem DEPOIS dela, fica no seu 'off'
+    // (= o escritor de antes, byte a byte). A reescrita ligada tem o próprio guardião (scripts/test-fala-15s-gratis-0212.mjs).
+    source: (rel, src) => (routeSrc !== null && rel === ROUTE ? routeSrc : k4Src !== null && rel === K4 ? k4Src : rel.replace(/\\/g, '/').endsWith(FALA_0212) ? semFala0212Ligada(src) : src),
   })
   const route = load('@/' + ROUTE)
   const res = await route.POST({ json: async () => body })
