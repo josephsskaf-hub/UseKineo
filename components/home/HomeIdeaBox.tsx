@@ -6,9 +6,10 @@
 // só para visitante) e a faixa de quem chega do ChatGPT.
 // REGRA DA FAXINA DE CLOAKING (10/11): nada aqui lê país, referrer nem navegador. A faixa do ChatGPT depende SÓ do utm_source do
 // próprio link (a mesma URL mostra a mesma página para pessoa e robô).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { HOME_SCRIPT_ENTRY_0312, HOME_SCRIPT_EXPOSURE, homeScriptEditorHref } from '@/lib/growth/homeScriptEntry0312'
 import { UiLabel } from '@/components/InterfaceLanguage'
-import { trackEvent } from '@/lib/analytics'
+import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { SHOWCASE_FILMS, SHOWCASE_FREE_FILM_LINE, showcaseEditorHref, type ShowcaseExample } from '@/lib/home/twoDoorsShowcase'
 
 export const HOME_IDEA_MAX_CHARS = 500
@@ -24,6 +25,34 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
   const [idea, setIdea] = useState('')
   const [chatgpt, setChatgpt] = useState(false)
 
+  const box = useRef<HTMLDivElement>(null)
+  const [scriptHref, setScriptHref] = useState(() => homeScriptEditorHref(''))
+  const scriptEntry = !signedIn && HOME_SCRIPT_ENTRY_0312
+
+  useEffect(() => {
+    if (signedIn || !box.current) return
+    const element = box.current
+    setScriptHref(homeScriptEditorHref(window.location.search))
+    if (!('IntersectionObserver' in window)) return
+    let visible = false
+    let recorded = false
+    const record = () => {
+      if (recorded || !visible || document.visibilityState !== 'visible') return
+      recorded = true
+      void trackClosedEvent(HOME_SCRIPT_EXPOSURE, { variant: scriptEntry ? 'script_link' : 'control' }, '/')
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= 0.5
+      record()
+    }, { threshold: 0.5 })
+    observer.observe(element)
+    document.addEventListener('visibilitychange', record)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', record)
+    }
+  }, [signedIn, scriptEntry])
+
   useEffect(() => { setChatgpt(veioDoChatGpt(window.location.search)) }, [])
 
   function ir(texto: string, origem: 'caixa' | 'ideia_pronta') {
@@ -34,8 +63,14 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
   }
 
   return (
-    <div className="hfc-ideia" data-home-idea-box="">
-      {chatgpt ? (
+    <div className="hfc-ideia" data-home-idea-box="" ref={box}>
+      {scriptEntry && !idea ? (
+        <p className="hfc-ideia-chatgpt">
+          <a href={scriptHref} data-home-script-entry="" onClick={() => {
+            void trackClosedEvent('home_script_entry_clicked', { variant: 'script_link' }, '/')
+          }}><UiLabel>Use my finished script</UiLabel> →</a>
+        </p>
+      ) : chatgpt && !scriptEntry ? (
         <p className="hfc-ideia-chatgpt" data-home-idea-chatgpt="">
           <UiLabel>Coming from ChatGPT? Paste your script below.</UiLabel>
         </p>
