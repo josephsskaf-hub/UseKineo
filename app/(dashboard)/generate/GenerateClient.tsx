@@ -14774,6 +14774,11 @@ export default function GenerateClient({
       .catch(() => { novas.forEach((u) => capasPedidasRef.current.delete(u)) /* sem leitura = continua desfocada; pode pedir de novo */ })
   }, [phase, falRequestIds, capasVersao])
 
+  // KINEO-HOOK-ANTES-DO-RETURN-0312 — este hook mora ANTES do return antecipado abaixo: depois dele, a troca de entryView para render
+  // muda a contagem de hooks e o React derruba a tela (erro 310) em todo filme. Nenhum hook pode vir depois daquele return.
+  const fullVersionOfferRef = useDeliveryOfferImpression(fullVersionOfferEligible ? publicVideoId : null, 'zero_click_ready',
+    'full_version', 'done_screen_top')
+
   // Bare/attribution-only legacy entries must not paint the retired form
   // while the existing recovery check and client navigation settle.
   if (entryView !== 'render') {
@@ -14866,8 +14871,6 @@ export default function GenerateClient({
   // KINEO-PRONTO-NO-AR-0112 — o que o pronto monta (regra pura em lib/create/fluxoDoFilme, provada no guardião com o estado do ar)
   const showReadyOffer = fullVersionOfferEligible || (!cleanReadySlot && !cleanDownloadUpsell.visible &&
     (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))
-  const fullVersionOfferRef = useDeliveryOfferImpression(fullVersionOfferEligible ? publicVideoId : null, 'zero_click_ready',
-    'full_version', 'done_screen_top')
   const pronto = pecasDoPronto({
     umQuadro,
     caixaExportacao: showPostVideoExportChoice,
