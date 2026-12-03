@@ -27,6 +27,7 @@ import { TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOf
 import { getPublicEngineExample } from '@/lib/publicExamples'
 import { KINEO1_PUBLIC, PREMIUM_FILM_ENGINE_OFFER_NAME, engineOffered } from '@/lib/engineLaunch' // KINEO-OMNI-FORA-2026-10-12 · KINEO-MOTORES-LIMPOS-0212
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-MOTORES-LIMPOS-0212
 
 export const dynamic = 'force-static'
@@ -42,16 +43,19 @@ const STARTER_PRICE_LABEL = formatCheckoutMoney('usd', getTierPrice('starter', '
 // FAQ deixam de citá-lo. O filme dos robôs segue na vitrine da home e do /examples.
 const ARENA_COUNT = KINEO1_PUBLIC ? 'four' : 'three' // KINEO-MOTORES-SAEM-0511: saíram os cards do Veo e do Kling 2.5
 const ARENA_COUNT_CAP = KINEO1_PUBLIC ? 'Four' : 'Three'
-const ARENA_ENGINE_LIST = `${PREMIUM_FILM_ENGINE_OFFER_NAME}, MiniMax H3` + (KINEO1_PUBLIC ? `, ${STANDARD_FILM_NAME} and Kineo 1` : ` and ${STANDARD_FILM_NAME}`) // KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
+const standard15 = standardFilm15PricingSentence0212()
+const ARENA_ENGINE_LIST = standard15
+  ? `Historical examples and current workflows${KINEO1_PUBLIC ? ', including Kineo 1' : ''}`
+  : `${PREMIUM_FILM_ENGINE_OFFER_NAME}, MiniMax H3` + (KINEO1_PUBLIC ? `, ${STANDARD_FILM_NAME} and Kineo 1` : ` and ${STANDARD_FILM_NAME}`) // KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
 
 export const metadata: Metadata = {
-  title: `AI Video Engine Arena — ${PREMIUM_FILM_ENGINE_OFFER_NAME} vs MiniMax H3 vs ${STANDARD_FILM_NAME} | Kineo`, // KINEO-MOTORES-LIMPOS-0212
+  title: standard15 ? 'AI Video Engine Arena — historical renders and current workflows | Kineo' : `AI Video Engine Arena — ${PREMIUM_FILM_ENGINE_OFFER_NAME} vs MiniMax H3 vs ${STANDARD_FILM_NAME} | Kineo`, // KINEO-MOTORES-LIMPOS-0212
   description:
     `The same kind of script, rendered by ${ARENA_COUNT} different AI video engines — real Kineo renders, honest engine labels, credit cost per film. Pick the engine by what you actually see, not by a demo reel.`,
   alternates: { canonical: `${BASE}/arena` },
   openGraph: {
     title: `AI Video Engine Arena — ${ARENA_COUNT} engines, real renders, one pipeline`,
-    description: `${ARENA_ENGINE_LIST} — side by side, honestly labeled.`,
+    description: standard15 ? `${ARENA_ENGINE_LIST}, with each render labeled by its actual engine.` : `${ARENA_ENGINE_LIST} — side by side, honestly labeled.`,
     url: `${BASE}/arena`,
     type: 'website',
   },
@@ -122,7 +126,9 @@ const FIGHTER_CARDS: Fighter[] = soNaOferta([
     engineParam: 'seedance',
     quality: 'cinematic_ai',
     exampleId: '75728dfb-3b29-47fa-aea8-b806d549a2b9',
-    strength: `This film was made on Seedance 1.5, the standard engine before ${STANDARD_FILM_NAME}. New standard films run on ${STANDARD_FILM_NAME}, and the free 15-second trial runs on ${FREE_FILM_ENGINE_NAME}.`, // KINEO-MOTORES-LIMPOS-0212: selo histórico preservado como no card do Kling 3
+    strength: standard15
+      ? `This example was rendered on Seedance 1.5. ${standard15} Standard films of 35, 60 and 90 seconds, and 15-second landscape films, use ${STANDARD_FILM_NAME}. The free 15-second trial uses ${FREE_FILM_ENGINE_NAME}.`
+      : `This film was made on Seedance 1.5, the standard engine before ${STANDARD_FILM_NAME}. New standard films run on ${STANDARD_FILM_NAME}, and the free 15-second trial runs on ${FREE_FILM_ENGINE_NAME}.`, // KINEO-MOTORES-LIMPOS-0212: selo histórico preservado como no card do Kling 3
     watchOut: 'Simpler motion than the premium engines.',
     bestFor: 'Volume: posting every day without burning the budget.',
   },
@@ -147,7 +153,9 @@ const FAQ_JSONLD = {
       name: 'Which AI video model is the best in 2026?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `"Best" depends on the shot: ${PREMIUM_FILM_ENGINE_OFFER_NAME} leads on premium directed scenes; MiniMax H3 supports directed lip-synced dialogue at a lower credit cost; and ${STANDARD_FILM_NAME} is the lower-credit everyday option. On Kineo all of them run in the same pipeline, so you pick per video instead of per subscription.`, // KINEO-MOTORES-LIMPOS-0212
+        text: standard15
+          ? `Choose by the shot: ${PREMIUM_FILM_ENGINE_OFFER_NAME} is the premium directed option and MiniMax H3 supports lip-synced dialogue. For Standard films, ${STANDARD_FILM_NAME} remains the engine at 35, 60 and 90 seconds and for 15 seconds in landscape. ${standard15}`
+          : `"Best" depends on the shot: ${PREMIUM_FILM_ENGINE_OFFER_NAME} leads on premium directed scenes; MiniMax H3 supports directed lip-synced dialogue at a lower credit cost; and ${STANDARD_FILM_NAME} is the lower-credit everyday option. On Kineo all of them run in the same pipeline, so you pick per video instead of per subscription.`, // KINEO-MOTORES-LIMPOS-0212
       },
     },
     {
@@ -213,12 +221,12 @@ export default function ArenaPage() {
               <p style={{ color: '#a1a1a8', fontSize: 12.5, margin: '0 0 10px' }}><b style={{ color: '#e0a458' }}>Trade-off.</b> {f.watchOut}</p>
               <p style={{ color: '#a1a1a8', fontSize: 12.5, margin: '0 0 14px' }}><b style={{ color: '#34d399' }}>Best for.</b> {f.bestFor}</p>
               <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <span style={{ color: '#86868b', fontSize: 11.5, fontWeight: 700 }}>{creditCostFor(f.quality, true)} credits / film</span>
+                <span style={{ color: '#86868b', fontSize: 11.5, fontWeight: 700 }}>{creditCostFor(f.quality, true)} credits / {standard15 ? '60 s film' : 'film'}</span>
                 <Link
                   href={publicCreateCtaHref(`/studio?engine=${f.engineParam}&intent_campaign=arena`)}
                   style={{ background: '#2997ff', color: '#fff', fontWeight: 900, fontSize: 12.5, padding: '8px 14px', borderRadius: 10, textDecoration: 'none' }}
                 >
-                  Try this engine →
+                  {standard15 && f.engineParam === 'seedance' ? 'Try Standard →' : 'Try this engine →'}
                 </Link>
               </div>
             </div>

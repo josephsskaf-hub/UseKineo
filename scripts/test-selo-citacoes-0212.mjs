@@ -82,11 +82,13 @@ const stamped = [
   '/ai-video-generator/for/story-videos', '/alternatives/runwayml',
   ...CITATION_TOOL_DRAFT_SLUGS.map(intentPagePath),
 ]
+const editorial = ['/claude-connector', '/arena', '/seedance-vs-veo-vs-kling']
+const editorialStamp = '2026-12-03T03:00:00.000Z'
 const oldDate = '2026-11-05T12:00:00.000Z'
 const stamp = '2026-12-02T12:00:00.000Z'
 const recent = new Date('2026-12-03T12:00:00.000Z')
 const unchanged = ['/create/film', '/ai-video-generator/kling-4', '/ai-video-generator/seedance/es']
-const entries = [...stamped, ...unchanged].map(path => ({
+const entries = [...stamped, ...editorial, ...unchanged].map(path => ({
   url: 'https://www.usekineo.com' + path, lastModified: oldDate, priority: 0.8,
 }))
 function checkSitemap(body) {
@@ -101,12 +103,16 @@ function checkSitemap(body) {
     const actual = updated[index]
     assert.equal(actual.url, entry.url)
     assert.equal(actual.priority, entry.priority)
-    assert.equal(new Date(actual.lastModified).toISOString(), index < stamped.length ? stamp : oldDate, entry.url)
+    const expected = index < stamped.length ? stamp : index < stamped.length + editorial.length ? editorialStamp : oldDate
+    assert.equal(new Date(actual.lastModified).toISOString(), expected, entry.url)
   }
   const newer = { ...entries[0], lastModified: recent }
   assert.equal(map('public', [newer])[0], newer)
+  const newerEditorial = { ...entries[stamped.length], lastModified: recent }
+  assert.equal(map('public', [newerEditorial])[0], newerEditorial)
 }
 checkSitemap(mapBody)
 assert.throws(() => checkSitemap(mapBody.replace('return entries', 'entries')), assert.AssertionError)
 assert.throws(() => checkSitemap(mapBody.replace('previous && previous >= reviewed', 'false')), assert.AssertionError)
-console.log('Sitemap: lista de URLs alteradas em public, OFF/internal idênticos, carimbos mais recentes preservados; 2 mutantes.')
+assert.throws(() => checkSitemap(mapBody.replace("'/arena', ", '')), assert.AssertionError)
+console.log('Sitemap: URLs alteradas em public, carimbos editoriais, OFF/internal idênticos e datas mais recentes preservadas; 3 mutantes.')

@@ -10,6 +10,7 @@ import { studioLiveMode } from '@/lib/mcp/studioLaunch'
 import { CopyField } from './ConnectPanel'
 import { GENERATE_IN_CLAUDE_PATH } from '@/lib/generateInClaude' // KINEO-NO-CLAUDE-0911
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212'
 import { MCP_PALETTE as C } from './palette'
 
 const CARD: CSSProperties = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 16, padding: '18px 20px' }
@@ -59,6 +60,8 @@ export default function StudioSection() {
   const stepTitle: CSSProperties = { margin: '0 0 4px', fontWeight: 800, fontSize: '0.98rem' }
   const num: CSSProperties = { display: 'inline-flex', width: 24, height: 24, borderRadius: 999, background: C.accent, color: C.onAccent, fontWeight: 900, fontSize: 12, alignItems: 'center', justifyContent: 'center', marginRight: 8 }
   const status = STATUS_COPY[mode]
+  const standard15 = standardFilm15PricingSentence0212()
+  const standard15Pt = standardFilm15PricingSentence0212('pt')
 
   const steps = (list: typeof STEPS_EN | typeof STEPS_PT | typeof STEPS_CHATGPT_EN | typeof STEPS_CHATGPT_PT) => ( // KINEO-MCP-STUDIO-AJUSTE-2010: + ChatGPT
     <ol style={grid}>
@@ -103,8 +106,7 @@ export default function StudioSection() {
       </p>
       <p style={{ ...small, margin: '4px 0 0', maxWidth: 820 }}>
         <a href={CLAUDE_ADD_CONNECTOR_URL} target="_blank" rel="noopener noreferrer" style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>Open Claude&apos;s “Add custom connector” dialog ↗</a>
-        {' '}· Tools: kineo_account, kineo_create_video, kineo_video_status, kineo_list_videos. Each render is one film; a
-        15-second {STANDARD_FILM_NAME} film is the cheapest way to try. To revoke access at any time, remove the connector in the app you
+        {' '}· Tools: kineo_account, kineo_create_video, kineo_video_status, kineo_list_videos. Each render is one film; {standard15 ?? `a 15-second ${STANDARD_FILM_NAME} film is the cheapest way to try.`} To revoke access at any time, remove the connector in the app you
         connected (Claude or ChatGPT). Current prices: <Link href="/pricing?utm_source=claude_studio_connector" style={{ color: C.accent, textDecoration: 'none' }}>plans</Link>.
       </p>
 
@@ -124,6 +126,7 @@ export default function StudioSection() {
       {steps(STEPS_PT)}
       <p style={sub}>No ChatGPT {mode === 'all' && <span style={live}>No ar</span>}</p>
       {steps(STEPS_CHATGPT_PT)}
+      {standard15Pt && <p style={{ ...small, maxWidth: 820 }}>{standard15Pt}</p>}
       <p style={{ ...small, margin: '4px 0 0' }}>
         Para revogar o acesso, remova o conector no app em que você conectou (Claude ou ChatGPT). Dúvidas: <a href="mailto:support@usekineo.com" style={{ color: C.accent, textDecoration: 'none' }}>support@usekineo.com</a>.
       </p>

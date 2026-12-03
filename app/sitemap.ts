@@ -138,9 +138,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/ai-video-generator/for/story-videos',
     '/alternatives/runwayml',
   ])
-  const reviewed = new Date('2026-12-02T12:00:00.000Z')
+  const editorialPaths = new Set(['/claude-connector', '/arena', '/seedance-vs-veo-vs-kling'])
+  const sealReviewed = new Date('2026-12-02T12:00:00.000Z')
+  const editorialReviewed = new Date('2026-12-03T03:00:00.000Z')
   return entries.map(entry => {
-    if (!paths.has(new URL(entry.url).pathname)) return entry
+    const path = new URL(entry.url).pathname
+    const reviewed = editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null
+    if (!reviewed) return entry
     const previous = entry.lastModified ? new Date(entry.lastModified) : null
     return previous && previous >= reviewed ? entry : { ...entry, lastModified: reviewed }
   })
