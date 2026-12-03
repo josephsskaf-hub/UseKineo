@@ -93,6 +93,46 @@ export interface PedidoDeSer { // KINEO-JUIZ-REFAZ-2810
 /** A frase "cute" do conto infantil — nunca sai sozinha, sempre por cima da anatomia da espécie. */ // KINEO-JUIZ-REFAZ-2810
 export const ESTILO_INFANTIL = 'drawn in a soft friendly cartoon style with a rounded body and big expressive eyes' // KINEO-JUIZ-REFAZ-2810
 
+// ═══ KINEO-ANATOMIA-PELA-ESPECIE-0312 [CEO 03/12, lista N2-d; MOTORES-NOTA-8-0312, acréscimo de 19:38] ═══
+// Ensaio de 03/12: a tartaruga "Milo" foi ao motor com pelo, orelhas e patas. O bicho do conto infantil levava "(the real ears, snout, paws
+// and tail of a turtle)" — as partes de um mamífero para TODA espécie. Agora as partes seguem o grupo da espécie escrita (casco, escama, pena,
+// barbatana, concha, pata de inseto); mamífero e espécie fora das listas ficam como antes, byte a byte. false = byte a byte o de 02/12.
+export const ANATOMIA_PELA_ESPECIE_0312: boolean = true // desligar = false
+export const CASCO_0312_RE = /\b(?:turtles?|tortoises?|terrapins?)\b/
+export const REPTIL_0312_RE = /\b(?:lizards?|geckos?|iguanas?|chameleons?|crocodiles?|alligators?|caimans?|komodo|skinks?|monitor lizards?)\b/
+export const COBRA_0312_RE = /\b(?:snakes?|serpents?|pythons?|cobras?|vipers?|boas?|rattlesnakes?|anacondas?)\b/
+export const ANFIBIO_0312_RE = /\b(?:frogs?|toads?|tadpoles?|salamanders?|newts?|axolotls?)\b/
+export const AVE_0312_RE = /\b(?:birds?|owls?|ducks?|ducklings?|penguins?|parrots?|eagles?|hawks?|chickens?|hens?|roosters?|chicks?|puffins?|sparrows?|robins?|pigeons?|doves?|crows?|ravens?|flamingos?|swans?|geese|goose|gulls?|seagulls?|hummingbirds?|peacocks?|ostrich(?:es)?|toucans?|woodpeckers?|kingfishers?|falcons?|vultures?|storks?|herons?|pelicans?|canar(?:y|ies)|finch(?:es)?|parakeets?|macaws?|cockatoos?|turkeys?|kiwis?|cockatiels?|budgies?|magpies?|swallows?|larks?|bluebirds?|cardinals?|blue jays?|jays?|wrens?)\b/
+export const PEIXE_0312_RE = /\b(?:fish|fishes|goldfish|clownfish|salmon|tuna|trout|carp|koi|guppy|guppies|piranhas?|sharks?|eels?|seahorses?|swordfish|catfish|pufferfish|stingrays?|rays?)\b/
+export const CETACEO_0312_RE = /\b(?:whales?|dolphins?|orcas?|porpoises?)\b/
+export const POLVO_0312_RE = /\b(?:octopus|octopuses|octopi|squids?|cuttlefish|jellyfish)\b/
+export const CRUSTACEO_0312_RE = /\b(?:crabs?|lobsters?|shrimps?|prawns?|crayfish|crawfish|krill|barnacles?)\b/
+export const CARACOL_0312_RE = /\b(?:snails?|slugs?|clams?|oysters?|mussels?|scallops?)\b/
+export const ARANHA_0312_RE = /\b(?:spiders?|tarantulas?|scorpions?)\b/
+export const LAGARTA_0312_RE = /\b(?:caterpillars?|worms?|earthworms?|larva|larvae|grubs?)\b/
+export const INSETO_ALADO_0312_RE = /\b(?:bees?|bumblebees?|honeybees?|butterfl(?:y|ies)|moths?|ladybugs?|ladybirds?|dragonfl(?:y|ies)|fireflies|firefly|wasps?|hornets?|flies|fly|mosquito(?:es)?)\b/
+export const INSETO_0312_RE = /\b(?:ants?|beetles?|grasshoppers?|crickets?|mantis|cockroach(?:es)?)\b/
+/** As partes do corpo que o motor precisa ver para a espécie existir (o grupo da espécie; mamífero = o de sempre). */
+export function partesDaEspecie0312(especie: string): string {
+  const e = normaliza(especie)
+  if (!ANATOMIA_PELA_ESPECIE_0312) return 'ears, snout, paws and tail'
+  if (CASCO_0312_RE.test(e)) return 'domed hard shell, scaly head and legs, beak-like mouth and short tail'
+  if (COBRA_0312_RE.test(e)) return 'long legless scaly body, scaled head and forked tongue'
+  if (REPTIL_0312_RE.test(e)) return 'scaly skin, clawed feet and long tail'
+  if (ANFIBIO_0312_RE.test(e)) return 'smooth moist skin, wide mouth and webbed feet'
+  if (AVE_0312_RE.test(e)) return 'beak, feathers, wings, two thin legs and tail feathers'
+  if (CETACEO_0312_RE.test(e)) return 'smooth skin, flippers, dorsal fin and tail flukes'
+  if (POLVO_0312_RE.test(e)) return 'soft body and tentacles'
+  if (PEIXE_0312_RE.test(e)) return 'scales, fins, gills and tail fin'
+  if (CRUSTACEO_0312_RE.test(e)) return 'hard shell, jointed legs and claws'
+  if (CARACOL_0312_RE.test(e)) return 'shell and soft body'
+  if (ARANHA_0312_RE.test(e)) return 'eight jointed legs and segmented body'
+  if (LAGARTA_0312_RE.test(e)) return 'soft segmented body'
+  if (INSETO_ALADO_0312_RE.test(e)) return 'six thin legs, wings, segmented body and antennae'
+  if (INSETO_0312_RE.test(e)) return 'six thin legs, segmented body and antennae'
+  return 'ears, snout, paws and tail'
+}
+
 /**
  * A descrição fiel de um ser não humano. Mesmo pedido → mesmo texto. Nunca devolve "big round friendly eyes and a short tail":
  * a anatomia da espécie vem primeiro; o estilo fofo só no conto infantil e só para ser que não é sagrado nem sombrio.
@@ -109,7 +149,7 @@ export function descricaoFielDoSer(p: PedidoDeSer): string { // KINEO-JUIZ-REFAZ
     return `${p.nome}, a ${porte}${cor} ${esp} — ${anatomia.replace(/^an? (?:\w+ )?(?=\w)/, '')}, ${ESTILO_INFANTIL}` // KINEO-JUIZ-REFAZ-2810
   } // KINEO-JUIZ-REFAZ-2810
   if (p.tipo === 'animal' && esp !== 'animal') { // KINEO-JUIZ-REFAZ-2810 — bicho real: a anatomia do bicho, não a de um mascote
-    if (p.infantil) return `${p.nome}, a ${porte}${corDita ?? p.corSorteada} ${esp} with true ${esp} anatomy (the real ears, snout, paws and tail of a ${esp}), ${ESTILO_INFANTIL}` // KINEO-JUIZ-REFAZ-2810
+    if (p.infantil) return `${p.nome}, a ${porte}${corDita ?? p.corSorteada} ${esp} with true ${esp} anatomy (the real ${partesDaEspecie0312(esp)} of a ${esp}), ${ESTILO_INFANTIL}` // KINEO-JUIZ-REFAZ-2810 · KINEO-ANATOMIA-PELA-ESPECIE-0312: era "ears, snout, paws and tail" para todo bicho
     return `${p.nome}, a ${p.pequeno ? 'young ' : ''}${esp} with realistic ${esp} anatomy and natural colours${corDita ? `, ${corDita} in colour` : ''}` // KINEO-JUIZ-REFAZ-2810
   } // KINEO-JUIZ-REFAZ-2810
   // coisa que vira personagem só no conto infantil (nuvem, estrela, biscoito): ainda com a FORMA da coisa // KINEO-JUIZ-REFAZ-2810
