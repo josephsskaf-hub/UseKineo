@@ -138,6 +138,32 @@ export function cleanUpsellFilmCost(input: { quality: Quality; seconds: number |
  * Starter paga 0 e o Creator paga ≥ 1, o link vai ao Creator com o número DELE (vender o Starter "para o próximo filme igual" seria
  * vender o que ele não compra); custo desconhecido, ou nem o Creator paga, → Starter SEM número (nenhum filme igual prometido).
  */
+/** Use the actual debit when available, otherwise the existing cost for the measured configuration. */
+export function trialCanAffordAnotherCleanFilm(
+  balance: number | null, cost: number | null,
+): boolean | null {
+  if (typeof balance !== 'number' || !Number.isFinite(balance) || balance < 0 ||
+      typeof cost !== 'number' || !Number.isFinite(cost) || cost <= 0) return null
+  return balance >= cost
+}
+
+/** Only delivered engine codes known to produce clean files qualify for the passive Library offer. */
+export function cleanLibraryFilmQuality(engine: unknown, quality: unknown): Quality | null {
+  if (typeof quality !== 'string' || !quality.startsWith('cinematic_')) return null
+  switch (engine) {
+    // A Standard request can be delivered by Kling 4 as a fallback at Standard cost.
+    case 'kling4': return quality === 'cinematic_ai' ? 'cinematic_ai' : 'cinematic_hollywood'
+    case 'h3_max_turbo': return quality === 'cinematic_ai' ? 'cinematic_ai' : 'cinematic_h3max'
+    case 'h3_max_reference':
+    case 'h3_max': return 'cinematic_h3max'
+    case 'h3': return 'cinematic_h3'
+    case 'omni':
+    case 'gemini_omni_flash': return quality === 'cinematic_ai' ? 'cinematic_ai' : 'cinematic_omni'
+    case 's25': return 'cinematic_s25'
+    default: return null
+  }
+}
+
 export function cleanUpsellOffer(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null }): CleanUpsellOffer {
   const cost = cleanUpsellFilmCost(input)
   const starter = cost ? Math.floor(TIER_CREDITS.starter / cost) : 0

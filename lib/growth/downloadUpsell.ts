@@ -98,7 +98,12 @@ export type CleanDownloadUpsellReason =
   | 'dismissed'
   | 'ok'
 
+export type CleanDownloadOfferTrigger = 'zero_click_ready' | 'download_click' | 'library'
+
 export interface CleanDownloadUpsellInput {
+  trigger?: CleanDownloadOfferTrigger
+  /** Unknown affordability keeps the existing trial exclusion. */
+  trialCanAffordAnother?: boolean | null
   /** A pessoa apertou Download NESTE filme. */
   downloadClicked: boolean
   /** O arquivo carrega a marca: aí vale o cartão de cima, nunca este. */
@@ -116,15 +121,28 @@ export interface CleanDownloadUpsellInput {
 
 export function decideCleanDownloadUpsell(input: CleanDownloadUpsellInput): { visible: boolean; reason: CleanDownloadUpsellReason; version: typeof DOWNLOAD_UPSELL_CLEAN_VERSION } {
   const version = DOWNLOAD_UPSELL_CLEAN_VERSION
-  if (!input.downloadClicked) return { visible: false, reason: 'no_download_yet', version }
+  if ((!input.trigger || input.trigger === 'download_click') && !input.downloadClicked) {
+    return { visible: false, reason: 'no_download_yet', version }
+  }
   if (input.hasWatermark) return { visible: false, reason: 'has_watermark', version }
   if (input.hasPaid === null) return { visible: false, reason: 'paid_unknown', version }
   if (input.hasPaid) return { visible: false, reason: 'already_paid', version }
   if (input.confirmedFree !== true) return { visible: false, reason: 'not_confirmed_free', version }
-  if (input.trialActive) return { visible: false, reason: 'trial', version }
+  if (input.trialActive && input.trialCanAffordAnother !== false) return { visible: false, reason: 'trial', version }
   if (input.fullVersionOffer) return { visible: false, reason: 'full_version_offer', version }
   if (input.dismissed) return { visible: false, reason: 'dismissed', version }
   return { visible: true, reason: 'ok', version }
+}
+
+/** Use the same positive evidence as the Film editor. An incomplete response is not a free account. */
+export function readConfirmedFreeOfferAccount(value: unknown): { balance: number; trialActive: boolean } | null {
+  if (!value || typeof value !== 'object') return null
+  const account = value as Record<string, unknown>
+  if (account.entitlementsResolved !== true || account.hasPaid !== false || account.plan !== 'free' ||
+      account.isStarter === true || account.isCreator === true || account.isStudio === true ||
+      typeof account.credits !== 'number' || !Number.isFinite(account.credits) || account.credits < 0 ||
+      typeof account.trialActive !== 'boolean') return null
+  return { balance: account.credits, trialActive: account.trialActive }
 }
 
 export type CleanUpsellTier = 'starter' | 'basic' // v2 — o plano do link (a escolha mora em lib/growth/funil2Pricing0112.ts, cleanUpsellOffer)

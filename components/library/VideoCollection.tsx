@@ -66,5 +66,5 @@ export default async function VideoCollection({ embedded = false }: { embedded?:
 
   const creatorProfile = await creatorProfileRead
   const creatorTrialEligible = !creatorProfile.error && isPostFilmCreatorEligible(creatorProfile.data)
-  return <MyVideosClient embedded={embedded} videos={videos ?? []} snapshotTime={Date.now()} loadError={Boolean(loadError)} creatorTrialEligible={creatorTrialEligible} />
+  return <MyVideosClient key={embedded ? user.id : undefined} embedded={embedded} videos={videos ?? []} snapshotTime={Date.now()} loadError={Boolean(loadError)} creatorTrialEligible={creatorTrialEligible} />
 }

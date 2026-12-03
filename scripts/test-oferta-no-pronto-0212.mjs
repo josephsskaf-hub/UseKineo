@@ -1,0 +1,373 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
+import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const policy = 'lib/growth/downloadUpsell.ts'
+const offer = 'lib/growth/funil2Pricing0112.ts'
+const create = 'app/(dashboard)/generate/GenerateClient.tsx'
+const history = 'app/(dashboard)/history/HistoryClient.tsx'
+const card = 'components/growth/DownloadUpsell.tsx'
+const stylesheet = 'components/create/fluxo-filme.css'
+const sources = file => readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+function check(over = {}) {
+  const read = file => over[file] ?? sources(file)
+  const load = createOfflineLoader({ env: { KINEO_REVERSE_TRIAL_ENABLED: 'true' }, source: (file, original) => over[file] ?? original })
+  const { decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } = load(policy)
+  const { cleanLibraryFilmQuality, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } = load(offer)
+  const { isTrialActive, TRIAL_GRANT_CREDITS } = load('lib/reverseTrial.ts')
+  const cost = load('lib/credits/engineCost.ts').creditCostForDuration('cinematic_ai', true, 15)
+  const used = { trial_status: 'active', trial_ends_at: '2026-12-04T02:20:00Z', trial_credits_granted: TRIAL_GRANT_CREDITS, trial_credits_used: cost }
+  const trialActive = isTrialActive(used, Date.parse('2026-12-03T01:20:00Z'))
+  const credits = used.trial_credits_granted - used.trial_credits_used
+  assert.equal(credits, 1)
+  assert.equal(trialActive, true)
+  const payload = { plan: 'free', hasPaid: false, entitlementsResolved: true, credits, trialActive }
+  const account = readConfirmedFreeOfferAccount(payload)
+  assert.equal(account.balance, 1)
+  for (const body of [null, {}, {...payload, entitlementsResolved:false}, {...payload, hasPaid:true}, {...payload, isCreator:true}, {...payload, plan:null}, {...payload, credits:null}]) {
+    assert.equal(readConfirmedFreeOfferAccount(body), null)
+  }
+  const base = { downloadClicked:false, hasWatermark:false, confirmedFree:true, hasPaid:false, trialActive, fullVersionOffer:false, dismissed:false }
+  for (const trigger of ['zero_click_ready','library']) {
+    const unpaid = { ...base, trigger, trialCanAffordAnother: trialCanAffordAnotherCleanFilm(credits, cost) }
+    assert.equal(decideCleanDownloadUpsell(unpaid).visible, true)
+    assert.equal(decideCleanDownloadUpsell({ ...unpaid, trialCanAffordAnother: trialCanAffordAnotherCleanFilm(cost, cost) }).reason, 'trial')
+    for (const blocked of [{hasPaid:true},{hasPaid:null},{confirmedFree:false},{fullVersionOffer:true},{hasWatermark:true},{dismissed:true},{trialCanAffordAnother:null}]) {
+      assert.equal(decideCleanDownloadUpsell({...unpaid,...blocked}).visible, false)
+    }
+  }
+  assert.equal(decideCleanDownloadUpsell({...base, trigger:'download_click', trialCanAffordAnother:false}).visible, false)
+  assert.equal(decideCleanDownloadUpsell({...base, trigger:'download_click', downloadClicked:true, trialCanAffordAnother:false}).visible, true)
+  assert.equal(cleanLibraryFilmQuality('omni', 'cinematic_ai'), 'cinematic_ai')
+  assert.equal(cleanLibraryFilmQuality('kling4', 'cinematic_ai'), 'cinematic_ai')
+  assert.equal(cleanLibraryFilmQuality('kling4', 'cinematic_hollywood'), 'cinematic_hollywood')
+  const studioStandard = cleanUpsellOffer({ quality:'cinematic_ai', seconds:15, kling4PaidLive:true })
+  const libraryStandard = cleanUpsellOffer({ quality:cleanLibraryFilmQuality('kling4','cinematic_ai'), seconds:15, kling4PaidLive:true })
+  assert.equal(studioStandard.tier, 'starter')
+  assert.equal(studioStandard.films, 4)
+  assert.deepEqual(libraryStandard, studioStandard)
+  assert.equal(cleanLibraryFilmQuality(null,'cinematic_ai'), null)
+  assert.equal(cleanLibraryFilmQuality('omni','fast'), null)
+  assert.equal(cleanLibraryFilmQuality('veo','cinematic_veo'), null)
+  assert.match(read(create), /!cleanReadySlot \|\| \(cleanReadyFileProven && !waitingForFullVersionTiming\)/)
+  assert.equal(cleanUpsellOffer({quality:'cinematic_hollywood',seconds:15,kling4PaidLive:true}).tier, 'basic')
+  assert.equal(cleanUpsellOffer({quality:'cinematic_hollywood',seconds:15,kling4PaidLive:null}).films, null)
+  assert.match(read(create), /cleanReadySlot \? anchor === 'top' : downloadUpsellClick\?\.anchor === anchor/)
+  assert.match(read(create), /\!cleanReadySlot && \!cleanDownloadUpsell.visible/)
+  assert.match(read(create), /data-testid="done-download-top"[\s\S]*?renderDownloadUpsell\('top'\)/)
+  assert.doesNotMatch(read(stylesheet), /\.done-download-primary\{[^}]*order:4/)
+  assert.match(read(history), /cleanLibraryOffer && cleanOfferVideo\?\.id === video.id/)
+  assert.match(read(card), /intersectionRatio >= 0\.5/)
+  assert.match(read(card), /kineo_clean_offer_seen:\$\{videoId\}/)
+  assert.match(read(card), /checkout\.launch\(tier, href, metadata\)/)
+}
+check()
+for (const [file, old, changed] of [
+  [offer,"case 'kling4': return quality === 'cinematic_ai' ? 'cinematic_ai' : 'cinematic_hollywood'","case 'kling4': return 'cinematic_hollywood'"],
+  [policy,'account.entitlementsResolved !== true || ',''],
+  [policy,'input.trialActive && input.trialCanAffordAnother !== false','input.trialActive'],
+  [policy,'input.trialActive && input.trialCanAffordAnother !== false','false'],
+  [create,"cleanReadySlot ? anchor === 'top' : downloadUpsellClick?.anchor === anchor","downloadUpsellClick?.anchor === anchor"],
+  [create,'!cleanReadySlot && !cleanDownloadUpsell.visible','!cleanDownloadUpsell.visible'],
+  [history,'cleanLibraryOffer && cleanOfferVideo?.id === video.id','cleanLibraryOffer'],
+  [card,'entry.intersectionRatio >= 0.5','true'],
+  [card,'kineo_clean_offer_seen:','surface_offer_seen:'],
+]) {
+  const original = sources(file), mutant = original.replace(old, changed)
+  assert.notEqual(mutant,original,old)
+  assert.throws(() => check({[file]:mutant}), {name:'AssertionError'}, old)
+}
+console.log('Trial ativo com 1 crédito, oferta visível e exclusiva, checkout e impressão por filme; 9 mutantes.')
+
+
+function libraryPriceExpression(code) {
+  const price = code.match(/trigger="library"\s+copy=\{cleanDownloadUpsellCopy\(\{\s*priceLabel:\s*([\s\S]+?),\s*films:/)?.[1]
+  assert.ok(price, 'the actual Library card supplies priceLabel')
+  return price
+}
+
+async function checkLibraryPrice(code) {
+  const owner = 'fixture-owner'
+  const other = 'fixture-other'
+  const matchingFailure = { id: 'attempt', name: 'checkout_payment_failed', user_id: owner, 'metadata->>card_country': 'BR', 'metadata->>currency': 'usd' }
+  let row = { ...matchingFailure, user_id: other }
+  let lookupError = false
+  let signedIn = true
+  let lookedUp = 0
+  const deps = createOfflineLoader({
+    env: { NEXT_PUBLIC_SUPABASE_URL: 'https://fixture.invalid', SUPABASE_SERVICE_ROLE_KEY: 'offline-fixture' },
+    mocks: {
+      'next/server': { NextResponse: { json: (body, response) => ({ body, ...response }) } },
+      '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: signedIn ? { id: owner } : null } }) } }) },
+      '@supabase/supabase-js': { createClient: () => ({ from(table) {
+        lookedUp++
+        assert.equal(table, 'events')
+        const filters = []
+        return {
+          select(fields) { assert.equal(fields, 'id'); return this },
+          eq(key, value) { filters.push([key, value]); return this },
+          async limit(count) {
+            assert.equal(count, 1)
+            assert.deepEqual(Object.fromEntries(filters), {
+              name: 'checkout_payment_failed', user_id: owner, 'metadata->>card_country': 'BR', 'metadata->>currency': 'usd',
+            })
+            return lookupError ? { data: null, error: { code: 'fixture' } }
+              : { data: filters.every(([key,value]) => row[key] === value) ? [{ id: row.id }] : [], error: null }
+          },
+        }
+      } }) },
+    },
+  })
+  const checkout = deps('lib/checkoutPricing.ts')
+  const settlement = deps('lib/settlementCurrency.ts')
+  const route = deps('app/api/library/offer-currency/route.ts')
+  const fromCountry = (country, language, query = '') => route.GET(new Request('https://fixture.invalid/api/library/offer-currency' + query, { headers: {
+    'x-vercel-ip-country': country, 'accept-language': language,
+  } }))
+  signedIn = false
+  const anonymous = await fromCountry('US', 'en-US')
+  assert.equal(anonymous.status, 401)
+  assert.equal(anonymous.body.settlement_currency, null)
+  assert.equal(lookedUp, 0, 'no service read without a verified identity')
+  signedIn = true
+  const { body: br, headers } = await fromCountry('BR', 'pt-BR', '?currency=usd')
+  assert.equal(lookedUp, 0, 'BRL is known without the historical USD lookup')
+  assert.match(headers['Cache-Control'], /private.*no-store/)
+  const { body: us } = await fromCountry('US', 'en-US')
+  const { body: fr } = await fromCountry('FR', 'fr-FR')
+  assert.deepEqual([br.settlement_currency, us.settlement_currency, fr.settlement_currency], ['brl', 'usd', 'usd'])
+  row = matchingFailure
+  const { body: brRetry } = await fromCountry('FR', 'fr-FR', '?currency=usd&user_id=' + other)
+  assert.equal(brRetry.settlement_currency, 'brl', 'the owning account receives the retry currency even while abroad')
+  assert.deepEqual(Object.keys(brRetry).sort(), ['region', 'settlement_currency'])
+  lookupError = true
+  const { body: unconfirmed } = await fromCountry('US', 'en-US')
+  assert.equal(unconfirmed.settlement_currency, null)
+  assert.equal((await fromCountry('US', 'pt-BR')).body.settlement_currency, 'brl')
+  const paths = deps(policy)
+  for (const href of [paths.DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH, paths.DOWNLOAD_UPSELL_CLEAN_CREATOR_CHECKOUT_PATH]) {
+    const query = new URL(href, 'https://fixture.invalid').searchParams
+    assert.equal(query.get('billing'), 'monthly')
+    assert.equal(query.has('currency'), false, 'the real CTA cannot override the quoted currency')
+  }
+  const effect = code.match(/useEffect\(\(\) => \{\s*if \(!cleanLibraryOffer\) return[\s\S]+?\}, \[cleanLibraryOffer\]\)/)?.[0]
+  assert.ok(effect, 'execute the real Library geo effect')
+  const js = ts.transpileModule(effect, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
+  const cardPrice = libraryPriceExpression(code)
+  const priceIn = (tier, expectedCurrency, region) => {
+    const usd = checkout.getTierPrice(tier, 'usd', checkout.coercePriceRegion(region))
+    return expectedCurrency === 'brl'
+      ? settlement.formatSettlementMoney('brl', settlement.planSettlementAmountMinor(tier, 'monthly', 'brl', usd))
+      : expectedCurrency === 'usd' ? checkout.formatCheckoutMoney('usd', usd) : null
+  }
+  async function observedPrice(geoBody, tier, { ok = true, unmounted = false, eligible = true, backFromCheckout = null } = {}) {
+    let cleanOfferQuote = null
+    let fetches = 0
+    let restore
+    const deps = {
+      cleanLibraryOffer: eligible, cleanOfferQuote,
+      setCleanOfferQuote(value) { cleanOfferQuote = value },
+      useEffect(effect) { const cleanup = effect(); if (unmounted) cleanup?.() },
+      window: {
+        addEventListener(event, listener) { assert.equal(event, 'pageshow'); restore = listener },
+        removeEventListener(event) { assert.equal(event, 'pageshow'); restore = undefined },
+      },
+      async fetch(url) {
+        assert.equal(url, '/api/library/offer-currency')
+        fetches++
+        return { ok, json: async () => fetches === 1 ? geoBody : backFromCheckout }
+      },
+      coercePriceRegion: checkout.coercePriceRegion,
+    }
+    runInNewContext(js, deps)
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(fetches, eligible ? 1 : 0)
+    if (backFromCheckout) {
+      restore({ persisted: true })
+      assert.equal(cleanOfferQuote, null, 'stale quote is immediately cleared after returning from checkout')
+      await new Promise(resolve => setImmediate(resolve))
+      assert.equal(fetches, 2)
+    }
+    return runInNewContext(cardPrice, {
+      cleanOfferQuote, cleanOffer: { tier },
+      formatCheckoutMoney: checkout.formatCheckoutMoney, getTierPrice: checkout.getTierPrice,
+      formatSettlementMoney: settlement.formatSettlementMoney, planSettlementAmountMinor: settlement.planSettlementAmountMinor,
+    })
+  }
+  const { cleanDownloadUpsellCopy } = deps(policy)
+  for (const tier of ['starter', 'basic']) {
+    for (const response of [br, us, fr, brRetry]) {
+      const label = await observedPrice(response, tier)
+      assert.equal(label, priceIn(tier, response.settlement_currency, response.region), tier + '/' + response.settlement_currency)
+      const copy = cleanDownloadUpsellCopy({ priceLabel: label, guarantee: '', films: 1, lang: 'pt', tier })
+      assert.ok(copy.button.includes(label + '/mês'), 'the figure is the monthly subscription rate')
+      assert.doesNotMatch(copy.button, /hoje|primeiro pagamento/)
+      assert.ok(!copy.button.includes('€'), 'no EUR tariff exists')
+    }
+    for (const response of [null, unconfirmed, {}, { currency: 'usd' }, { settlement_currency: 'eur' }, { settlement_currency: 'unknown' }]) {
+      assert.equal(await observedPrice(response, tier), null, 'no invented or assumed currency')
+    }
+    assert.equal(await observedPrice(us, tier, { backFromCheckout: brRetry }), priceIn(tier, 'brl', brRetry.region))
+    assert.equal(await observedPrice(us, tier, { backFromCheckout: unconfirmed }), null)
+    assert.equal(await observedPrice(br, tier, { ok: false }), null)
+    assert.equal(await observedPrice(br, tier, { unmounted: true }), null)
+    assert.equal(await observedPrice(br, tier, { eligible: false }), null)
+  }
+}
+
+const historySource = sources(history)
+await checkLibraryPrice(historySource)
+for (const [from, to] of [
+  [libraryPriceExpression(historySource), "'$19'"],
+  ['geo?.settlement_currency', 'geo?.currency'],
+  ["currency === 'usd' || currency === 'brl'", "currency === 'usd'"],
+]) {
+  const mutant = historySource.replace(from, to)
+  assert.notEqual(mutant, historySource, from)
+  await assert.rejects(() => checkLibraryPrice(mutant), { name: 'AssertionError' }, from)
+}
+console.log('Library: preço real em BRL/USD, França em USD, EUR sem tarifa omitido; recotação na volta, MW3 e 2 mutantes de moeda.')
+
+function makeTracker(code, state) {
+  const start = code.indexOf('const viewedKeys =')
+  const end = code.indexOf('export function DownloadUpsellCard', start)
+  assert.ok(start >= 0 && end > start)
+  const js = ts.transpileModule(code.slice(start, end), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
+  const parseConsentCookie = createOfflineLoader()('lib/consent.ts').parseConsentCookie
+  return runInNewContext(js + '\nsaveCleanOfferView', { ...state, parseConsentCookie })
+}
+async function checkImpressionTransport(code) {
+  const stored = new Map()
+  const writes = []
+  let accept = false
+  let navigations = Promise.resolve()
+  const document = { cookie: '' }
+  const navigator = { globalPrivacyControl: false, locks: { request(key, callback) {
+    assert.ok(key.startsWith('kineo_clean_offer_seen:'))
+    const run = navigations.then(callback)
+    navigations = run.catch(() => {})
+    return run
+  } } }
+  const state = {
+    document, navigator,
+    localStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) },
+    trackEvent: async (event, metadata) => { writes.push({event, ...metadata}); return accept },
+  }
+  const one = makeTracker(code, state), two = makeTracker(code, state)
+  const key = 'kineo_clean_offer_seen:film-A'
+  const ready = {trigger:'zero_click_ready'}, library = {trigger:'library'}
+  await one(key, ready)
+  assert.equal(stored.has(key), false)
+  accept = true
+  await Promise.all([one(key, library), two(key, ready)])
+  await two(key, ready)
+  assert.equal(stored.get(key), '1')
+  assert.deepEqual(writes.map(row => [row.event,row.trigger]), [['download_upsell_viewed','zero_click_ready'],['download_upsell_viewed','library']])
+  document.cookie = 'kineo_consent=v1.denied'
+  await one('kineo_clean_offer_seen:film-B', ready)
+  document.cookie = 'kineo_consent=v1.granted'
+  navigator.globalPrivacyControl = true
+  await one('kineo_clean_offer_seen:film-C', ready)
+  assert.equal(stored.size, 1)
+  assert.equal(writes.length, 2)
+}
+const currentCard = sources(card)
+await checkImpressionTransport(currentCard)
+for (const [before, after] of [
+  ["if (!(await trackEvent('download_upsell_viewed', metadata))) return", "await trackEvent('download_upsell_viewed', metadata)"],
+  ['if (locks) await locks.request(key, save)', 'if (locks) await save()'],
+  ['return !gpc && parseConsentCookie(document.cookie)', 'return parseConsentCookie(document.cookie)'],
+  ["parseConsentCookie(document.cookie) !== 'denied'", 'true'],
+]) {
+  const mutant = currentCard.replace(before, after)
+  assert.notEqual(mutant, currentCard, before)
+  await assert.rejects(() => checkImpressionTransport(mutant), {name:'AssertionError'}, before)
+}
+console.log('Impressão: retry, concorrência, recusa e GPC executados; 4 mutantes.')
+
+const eventsRoute = 'app/api/events/route.ts'
+async function checkReceiver(code) {
+  const owner = '00000000-0000-4000-8000-000000000021'
+  const other = '00000000-0000-4000-8000-000000000022'
+  const film = '00000000-0000-4000-8000-0000000000ab'
+  const secondFilm = '00000000-0000-4000-8000-0000000000bc'
+  let activeUser = owner
+  const films = new Map([[film,owner],[secondFilm,owner]])
+  const rows = new Map()
+  let generic = 0
+  const admin = { from(table) {
+    if (table === 'videos') {
+      const filters = new Map()
+      const query = {
+        select(fields) { assert.equal(fields, 'id'); return query },
+        eq(field, value) { filters.set(field, value); return query },
+        async maybeSingle() {
+          const id = filters.get('id')
+          return { error:null, data:films.has(id) && films.get(id)===filters.get('user_id') ? {id} : null }
+        },
+      }
+      return query
+    }
+    assert.equal(table, 'events')
+    return {
+      async upsert(row, options) {
+        assert.equal(options.onConflict, 'id')
+        assert.match(row.id,/^[0-9a-f-]{36}$/)
+        if (!rows.has(row.id) || !options.ignoreDuplicates) rows.set(row.id, structuredClone(row))
+        return {error:null}
+      },
+      async insert(row) { rows.set('ordinary-'+generic++, structuredClone(row)); return {error:null} },
+    }
+  } }
+  const load = createOfflineLoader({
+    env: { NEXT_PUBLIC_SUPABASE_URL:'https://fixture.invalid', SUPABASE_SERVICE_ROLE_KEY:'fixture-only' },
+    source: (file, original) => file === eventsRoute ? code : original,
+    mocks: {
+      'next/server': { NextResponse: { json: body => body } },
+      '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({data:{user:activeUser===null?null:{id:activeUser}}}) } }) },
+      '@supabase/supabase-js': { createClient: () => admin },
+    },
+  })
+  const { POST } = load(eventsRoute)
+  const metadata = { version:'download_upsell_clean_0112', clean:true, trigger:'zero_click_ready', video_id:film.toUpperCase(), surface:'done_screen_top' }
+  const submit = (fields = {}, headers = {}, name = 'download_upsell_viewed') =>
+    POST({ nextUrl: new URL('https://fixture.invalid/api/events'), headers: new Headers(headers), json: async () => ({ name, user_id:other, metadata:{...metadata,...fields} }) })
+  // First store succeeded. The client loses its receipt and sees the Library next.
+  await submit()
+  assert.equal((await submit({trigger:'library', video_id:film, surface:'library_card'})).stored, true)
+  assert.equal(rows.size, 1)
+  const first = [...rows.values()][0]
+  assert.equal(first.user_id, owner)
+  assert.equal(first.metadata.video_id, film)
+  assert.equal(first.metadata.trigger, 'zero_click_ready')
+  assert.equal((await submit({video_id:secondFilm}, {cookie:'kineo_consent=v1.denied'})).stored,false)
+  assert.equal((await submit({video_id:secondFilm}, {'sec-gpc':'1'})).stored,false)
+  assert.equal((await submit({video_id:'not-a-uuid'})).stored,false)
+  assert.equal((await submit({trigger:'bad'})).stored,false)
+  activeUser = other
+  assert.equal((await submit()).stored, false)
+  activeUser = null
+  assert.equal((await submit()).stored, false)
+  activeUser = owner
+  assert.equal(rows.size,1)
+  assert.equal((await submit({video_id:secondFilm,trigger:'library'})).stored,true)
+  assert.equal(rows.size,2)
+  assert.equal((await submit({}, {}, 'ordinary_fixture')).stored,true)
+  assert.equal(generic,1)
+}
+const receiver = sources(eventsRoute)
+await checkReceiver(receiver)
+for (const [before, after] of [
+  ["ignoreDuplicates: true","ignoreDuplicates: false"],
+  ["await admin.from('events').upsert(row, { onConflict: 'id', ignoreDuplicates: true })","await admin.from('events').insert(row)"],
+  ["(trigger !== 'zero_click_ready' && trigger !== 'download_click' && trigger !== 'library')","false"],
+  ["req.headers?.get('sec-gpc') === '1' || ",""],
+  ["parseConsentCookie(consentCookie) === 'denied'","false"],
+]) {
+  const mutant=receiver.replace(before,after)
+  assert.notEqual(mutant,receiver,before)
+  await assert.rejects(()=>checkReceiver(mutant),{name:'AssertionError'},before)
+}
+console.log('Coletor: primeira origem preservada após perda do recibo, titularidade e consentimento respeitados; 5 mutantes.')
