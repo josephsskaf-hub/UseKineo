@@ -3,6 +3,7 @@ import {
   SCRIPT_MAX_CHARS, STUDIO_PROMPT_MAX_CHARS, engineFamily,
 } from '@/lib/gptHandoff'
 import type { McpTool } from '@/lib/mcp/kineoMcp'
+import { notaDaPorta15s0212 } from '@/lib/mcp/studioMcp' // KINEO-PLUGIN-MOTOR-HONESTO-0312 — a MESMA nota da porta de 15 s que o conector Kineo Studio já mostra
 
 // ═══ KINEO-CHATGPT-CONTRATO-V1-2026-10-06 — o que a OpenAI revisa não muda por efeito colateral ═══════════
 // "Kineo Script Studio" v1.0.0 foi enviado à revisão da OpenAI em 05/10/2026 18:40 UTC (protocolo C-BnHX0bXXKQDc),
@@ -82,10 +83,21 @@ export const CHATGPT_HANDOFF_SCHEMA = {
   ],
 }
 
+// KINEO-PLUGIN-MOTOR-HONESTO-0312 [dono 03/12: "corrige o nome do motor"] — selo honesto na RESPOSTA do kineo_facts: com a porta do filme de 15 s em 'public'
+// (lib/cinematic/filme15sSemH30212), o 'seedance' leva no `name` a nota da porta (notaDaPorta15s0212, a mesma do conector Kineo Studio). O item de `engines`
+// tem additionalProperties:false no outputSchema v1.0.0: a nota vai no VALOR de `name` (string), sem campo novo. tools/list (metadado aprovado pela OpenAI)
+// não muda. Porta 'off'/'internal' = resposta de antes, byte a byte. Chave abaixo em false = resposta de antes em qualquer estado da porta.
+// Guardião: scripts/test-plugin-motor-honesto-0312.mjs.
+export const PLUGIN_MOTOR_HONESTO_0312 = true
+function nomeDoMotorNoPlugin0312(id: (typeof HANDOFF_ENGINES)[number]): string {
+  const nota = PLUGIN_MOTOR_HONESTO_0312 && id === 'seedance' ? notaDaPorta15s0212(id) : null
+  return nota ? `${ENGINE_LABELS[id]} — ${nota}` : ENGINE_LABELS[id]
+}
+
 export function chatgptCapabilities(pausedEngines: readonly string[]): Record<string, unknown> {
   return {
     engines: HANDOFF_ENGINES.filter(e => !pausedEngines.includes(e)).map(id => ({
-      id, name: ENGINE_LABELS[id], family: engineFamily(id),
+      id, name: nomeDoMotorNoPlugin0312(id) /* KINEO-PLUGIN-MOTOR-HONESTO-0312 — era: ENGINE_LABELS[id] */, family: engineFamily(id),
       durations: DURATIONS.filter(seconds => seconds !== HANDOFF_SHORT_DURATION || id === 'seedance'),
     })),
     aspects: [...ASPECTS], scriptMaxChars: SCRIPT_MAX_CHARS, studioMaxChars: STUDIO_PROMPT_MAX_CHARS,

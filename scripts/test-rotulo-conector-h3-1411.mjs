@@ -44,7 +44,9 @@ function bateria(over = {}) {
   ok(H.ROTULOS_DO_CONTRATO_CONGELADO.seedance === 'Seedance 1.5' && Object.keys(H.ROTULOS_DO_CONTRATO_CONGELADO).every((k) => k === 'seedance' || H.ROTULOS_DO_CONTRATO_CONGELADO[k] === H.ENGINE_LABELS[k]), '(14b) o rótulo congelado difere do vivo SÓ na chave seedance')
   const cap = C.chatgptCapabilities([])
   const sd = cap.engines.find((e) => e.id === 'seedance')
-  ok(sd && sd.name === 'MiniMax H3 Turbo' && sd.family === 'classic', '(15) app do ChatGPT: capacidades com id seedance e nome MiniMax H3 Turbo')
+  // KINEO-PLUGIN-MOTOR-HONESTO-0312 — com a porta de 15 s em 'public' o nome leva a nota da porta (a mesma do conector); o rótulo do motor continua na frente
+  const nota0312 = S.notaDaPorta15s0212('seedance')
+  ok(sd && sd.name === (nota0312 ? `MiniMax H3 Turbo — ${nota0312}` : 'MiniMax H3 Turbo') && sd.family === 'classic', '(15) app do ChatGPT: capacidades com id seedance e nome MiniMax H3 Turbo (+ a nota da porta de 15 s)')
   ok(H.HANDOFF_ENGINES.includes('seedance') && H.DEFAULT_ENGINE === 'seedance', '(16) app do ChatGPT: o valor do parâmetro segue seedance')
   return p
 }
