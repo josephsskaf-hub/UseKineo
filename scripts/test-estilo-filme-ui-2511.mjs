@@ -377,37 +377,54 @@ assert.equal(quickstartOff.publicQuickstartLook, false)
 assert.equal((await entryProps(STUDIO, external, { prompt: ordinary, avancado: '1' }, null, {}, {real: true})).publicQuickstartLook, false)
 
 async function checkQuickstartClick({ select = false, source = advancedSource, props = quickstartProps } = {}) {
-  const fixtureQuery = JSON.stringify(new URL(quickstartHref, 'https://example.invalid').search)
-  const withRouterQuery = source.replace('const searchParams = useSearchParams()', 'const searchParams = new URLSearchParams(' + fixtureQuery + ')')
-  assert.notEqual(withRouterQuery, source, 'a URL real do quickstart alimenta StudioClient')
-  const tab = aba({ [ADVANCED]: withRouterQuery })
-  document.documentElement = { dataset: {} }
-  document.getElementById = () => null
-  window.location = new URL(quickstartHref, 'https://example.invalid')
-  tab.mount(React.createElement(tab.m(ADVANCED).default, props))
-  await tab.settle()
-  assert.equal(tab.all(styleButton).length,props.publicQuickstartLook ? 3 : 0)
-  assert.equal(tab.all(styleButton).filter(el=>el.props['aria-pressed']).length,0, 'sem escolha, não marca estilo')
-  if (select) {
-    tab.click((p, tag) => styleButton(p, tag) && p.children === 'Cartoon', 'Cartoon no Studio do ChatGPT')
-    assert.equal(marked(tab),'Cartoon')
+  // The offline hook harness does not unmount the Studio. Dispose of its browser timers after each fixture.
+  const originalTimeout = globalThis.setTimeout
+  const originalInterval = globalThis.setInterval
+  const timers = new Set()
+  const capture = schedule => (...args) => {
+    const timer = schedule(...args)
+    timers.add(timer)
+    return timer
   }
-  assert.equal(tab.log.pushes.length,0,'selecionar estilo não gera nem navega')
-  const go = (p, tag) => tag === 'button' && /^go /.test(p.className ?? '')
-  assert.equal(tab.one(go,'Generate').props.disabled,false)
-  tab.click(go,'Generate no Studio do ChatGPT')
-  assert.equal(tab.log.pushes.length,1)
-  const next = new URL(tab.log.pushes[0], 'https://example.invalid')
-  assert.equal(next.pathname, '/studio/create')
-  assert.equal(next.searchParams.get('intent_campaign'), quickstartQuery.intent_campaign)
-  assert.equal(next.searchParams.get('prompt'), ordinary)
-  assert.equal(next.searchParams.get('script_mode'), 'verbatim')
-  assert.equal(next.searchParams.get('look'),select ? 'animated3d' : null)
-  assert.equal(next.searchParams.get('look_source'),select ? 'create_film' : null)
-  const authorized = runEntry(next.searchParams, external)
-  const payload = JSON.parse(interceptPost(authorized, read(DISPATCH), next.searchParams.get('look_source') === 'create_film'))
-  assert.equal(payload.look, select ? 'animated3d' : undefined)
-  assert.equal(payload.look_source, select ? 'create_film' : undefined)
+  globalThis.setTimeout = capture(originalTimeout)
+  globalThis.setInterval = capture(originalInterval)
+  try {
+    const fixtureQuery = JSON.stringify(new URL(quickstartHref, 'https://example.invalid').search)
+    const withRouterQuery = source.replace('const searchParams = useSearchParams()', 'const searchParams = new URLSearchParams(' + fixtureQuery + ')')
+    assert.notEqual(withRouterQuery, source, 'a URL real do quickstart alimenta StudioClient')
+    const tab = aba({ [ADVANCED]: withRouterQuery })
+    document.documentElement = { dataset: {} }
+    document.getElementById = () => null
+    window.location = new URL(quickstartHref, 'https://example.invalid')
+    tab.mount(React.createElement(tab.m(ADVANCED).default, props))
+    await tab.settle()
+    assert.equal(tab.all(styleButton).length,props.publicQuickstartLook ? 3 : 0)
+    assert.equal(tab.all(styleButton).filter(el=>el.props['aria-pressed']).length,0, 'sem escolha, não marca estilo')
+    if (select) {
+      tab.click((p, tag) => styleButton(p, tag) && p.children === 'Cartoon', 'Cartoon no Studio do ChatGPT')
+      assert.equal(marked(tab),'Cartoon')
+    }
+    assert.equal(tab.log.pushes.length,0,'selecionar estilo não gera nem navega')
+    const go = (p, tag) => tag === 'button' && /^go /.test(p.className ?? '')
+    assert.equal(tab.one(go,'Generate').props.disabled,false)
+    tab.click(go,'Generate no Studio do ChatGPT')
+    assert.equal(tab.log.pushes.length,1)
+    const next = new URL(tab.log.pushes[0], 'https://example.invalid')
+    assert.equal(next.pathname, '/studio/create')
+    assert.equal(next.searchParams.get('intent_campaign'), quickstartQuery.intent_campaign)
+    assert.equal(next.searchParams.get('prompt'), ordinary)
+    assert.equal(next.searchParams.get('script_mode'), 'verbatim')
+    assert.equal(next.searchParams.get('look'),select ? 'animated3d' : null)
+    assert.equal(next.searchParams.get('look_source'),select ? 'create_film' : null)
+    const authorized = runEntry(next.searchParams, external)
+    const payload = JSON.parse(interceptPost(authorized, read(DISPATCH), next.searchParams.get('look_source') === 'create_film'))
+    assert.equal(payload.look, select ? 'animated3d' : undefined)
+    assert.equal(payload.look_source, select ? 'create_film' : undefined)
+  } finally {
+    globalThis.setTimeout = originalTimeout
+    globalThis.setInterval = originalInterval
+    for (const timer of timers) clearTimeout(timer)
+  }
 }
 await checkQuickstartClick()
 await checkQuickstartClick({ select: true })
