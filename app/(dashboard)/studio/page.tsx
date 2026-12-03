@@ -19,6 +19,8 @@ import { campanhaDaCaixa, motorDaCaixa, usarCaixaUnica } from '@/lib/growth/stud
 import StudioIdeaArrival from '@/components/StudioIdeaArrival'
 import { SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch' // KINEO-STUDIO-CLS-2026-10-13 — o motor que a tela abre (o mesmo useState do StudioClient)
 
+import { isChatGptQuickstartChoice } from '@/lib/growth/chatgptQuickstart'
+import { publicFilmEditor } from '@/lib/create/publicFilmEditorServer'
 import { signedInFounder } from '@/lib/auth/signedInFounder'
 import { createClient } from '@/lib/supabase/server'
 import { voiceModeFields } from '@/lib/cinematic/filmVoice2511'
@@ -110,17 +112,20 @@ export default function StudioPage({ searchParams = {} }: { searchParams?: Recor
   if (usarCaixaUnica(entryParams)) {
     return filmLookEnabled(true) ? filmStyleEmail().then(email => simpleEntry(filmLookAccount(email))) : simpleEntry(false)
   }
+  const quickstartChoice = searchParams.chatgpt_quickstart
+  const publicQuickstartLook = typeof quickstartChoice === 'string' && isChatGptQuickstartChoice(quickstartChoice) && publicFilmEditor()
   const advancedEntry = (initialFilmLook?: FilmLook) => (
     <>
       {lcpPoster ? <link rel="preload" as="image" href={lcpPoster} fetchPriority="high" /> : null}
       <StudioIdeaArrival />
-      <StudioClient key={initialFilmLook} {...(initialVoiceMode ? { initialVoiceMode } : {})} engineHeroes={engineHeroes} bestFilms={bestFilms} initialFilmLook={initialFilmLook} />
+      <StudioClient key={initialFilmLook} {...(initialVoiceMode ? { initialVoiceMode } : {})} engineHeroes={engineHeroes} bestFilms={bestFilms} initialFilmLook={initialFilmLook} publicQuickstartLook={publicQuickstartLook} />
     </>
   )
   const { look, look_source, ...entryWithoutLook } = entryParams
-  if ((!filmLookEnabled(true) && look_source !== 'create_film') || typeof look !== 'string') return advancedEntry()
+  if ((!filmLookEnabled(true) && look_source !== 'create_film' && !publicQuickstartLook) || typeof look !== 'string') return advancedEntry()
   return filmStyleEmail().then(email => {
-    const initialFilmLook = selectedFilmLook(look, email, searchParams)
+    const lookRequest = publicQuickstartLook ? { ...searchParams, look_source: 'create_film' } : searchParams
+    const initialFilmLook = selectedFilmLook(look, email, lookRequest)
     return initialFilmLook && usarCaixaUnica(entryWithoutLook) ? simpleEntry(true, initialFilmLook) : advancedEntry(initialFilmLook)
   })
 }

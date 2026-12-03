@@ -18,7 +18,7 @@ const CSS = `
 .film-style-picker button[aria-pressed=true]{border-color:var(--rc-text,var(--text));background:var(--rc-text,var(--text));color:var(--rc-card,var(--card))}
 `
 
-export default function FilmStylePicker({ look, text, onSelect }: { look: FilmLook; text: string; onSelect: (look: FilmLook) => void }) {
+export default function FilmStylePicker({ look, text, onSelect }: { look?: FilmLook; text: string; onSelect: (look: FilmLook) => void }) {
   return <div className="film-style-picker" role="group" aria-label="Film style">
     <style>{CSS}</style>
     <span className="film-style-picker-label" aria-hidden="true">Film style</span>
@@ -29,6 +29,6 @@ export default function FilmStylePicker({ look, text, onSelect }: { look: FilmLo
         </button>
       ))}
     </div>
-    {look !== 'photoreal' && decidirRomanceAdulto(text).ativo && <p role="status">Romance films use Realistic.</p>}
+    {look && look !== 'photoreal' && decidirRomanceAdulto(text).ativo && <p role="status">Romance films use Realistic.</p>}
   </div>
 }

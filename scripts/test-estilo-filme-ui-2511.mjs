@@ -359,9 +359,70 @@ const carryLook = advancedSource.match(/    if \(filmLook\) \{[\s\S]*?\n    }/)?
 assert.ok(carryLook, 'a montagem do Studio avançado inclui o estilo')
 const advancedParams = runJS('const q = ' + advancedQ + '\n' + carryLook + '\nq', {
   URLSearchParams, engine: mode, finalPrompt: ordinary, duration: 15, scriptMode: 'verbatim', campaignRef: { current: 'scene_preview' },
-  searchParams: new URLSearchParams(resume), filmLook: fromPreview.initialFilmLook, initialFilmLook: fromPreview.initialFilmLook, filmLookChanged: false, trackEvent() {},
+  searchParams: new URLSearchParams(resume), publicQuickstartLook: false, filmLook: fromPreview.initialFilmLook, initialFilmLook: fromPreview.initialFilmLook, filmLookChanged: false, trackEvent() {},
 })
 assert.equal(JSON.parse(interceptPost(runEntry(advancedParams, internal))).look, 'animated3d', 'a retomada chega ao POST com a seleção')
+
+const quickstartHref = load('@/lib/growth/chatgptQuickstart').buildChatGptQuickstartHref('finished_script', ordinary)
+const quickstartQuery = parse(quickstartHref)
+const quickstartProps = await entryProps(STUDIO, external, quickstartQuery, null, {}, {real: true})
+assert.equal(quickstartProps.publicQuickstartLook, true)
+assert.equal(quickstartProps.initialFilmLook, undefined)
+assert.equal((await entryProps(STUDIO, external, {...quickstartQuery, look:'animated3d'}, null, {}, {real: true})).initialFilmLook, 'animated3d')
+assert.equal((await entryProps(STUDIO, external, {...quickstartQuery, look:'wrong'}, null, {}, {real: true})).initialFilmLook, undefined)
+assert.equal((await entryProps(STUDIO, external, {...quickstartQuery, chatgpt_quickstart:['idea','finished_script']}, null, {}, {real: true})).publicQuickstartLook, false)
+const offPublic = { 'lib/create/publicEditorRelease.ts': 'export const PUBLIC_CREATE_EDITORS = false' }
+const quickstartOff = await entryProps(STUDIO, external, quickstartQuery, null, offPublic, {real: true})
+assert.equal(quickstartOff.publicQuickstartLook, false)
+assert.equal((await entryProps(STUDIO, external, { prompt: ordinary, avancado: '1' }, null, {}, {real: true})).publicQuickstartLook, false)
+
+async function checkQuickstartClick({ select = false, source = advancedSource, props = quickstartProps } = {}) {
+  const fixtureQuery = JSON.stringify(new URL(quickstartHref, 'https://example.invalid').search)
+  const withRouterQuery = source.replace('const searchParams = useSearchParams()', 'const searchParams = new URLSearchParams(' + fixtureQuery + ')')
+  assert.notEqual(withRouterQuery, source, 'a URL real do quickstart alimenta StudioClient')
+  const tab = aba({ [ADVANCED]: withRouterQuery })
+  document.documentElement = { dataset: {} }
+  document.getElementById = () => null
+  window.location = new URL(quickstartHref, 'https://example.invalid')
+  tab.mount(React.createElement(tab.m(ADVANCED).default, props))
+  await tab.settle()
+  assert.equal(tab.all(styleButton).length,props.publicQuickstartLook ? 3 : 0)
+  assert.equal(tab.all(styleButton).filter(el=>el.props['aria-pressed']).length,0, 'sem escolha, não marca estilo')
+  if (select) {
+    tab.click((p, tag) => styleButton(p, tag) && p.children === 'Cartoon', 'Cartoon no Studio do ChatGPT')
+    assert.equal(marked(tab),'Cartoon')
+  }
+  assert.equal(tab.log.pushes.length,0,'selecionar estilo não gera nem navega')
+  const go = (p, tag) => tag === 'button' && /^go /.test(p.className ?? '')
+  assert.equal(tab.one(go,'Generate').props.disabled,false)
+  tab.click(go,'Generate no Studio do ChatGPT')
+  assert.equal(tab.log.pushes.length,1)
+  const next = new URL(tab.log.pushes[0], 'https://example.invalid')
+  assert.equal(next.pathname, '/studio/create')
+  assert.equal(next.searchParams.get('intent_campaign'), quickstartQuery.intent_campaign)
+  assert.equal(next.searchParams.get('prompt'), ordinary)
+  assert.equal(next.searchParams.get('script_mode'), 'verbatim')
+  assert.equal(next.searchParams.get('look'),select ? 'animated3d' : null)
+  assert.equal(next.searchParams.get('look_source'),select ? 'create_film' : null)
+  const authorized = runEntry(next.searchParams, external)
+  const payload = JSON.parse(interceptPost(authorized, read(DISPATCH), next.searchParams.get('look_source') === 'create_film'))
+  assert.equal(payload.look, select ? 'animated3d' : undefined)
+  assert.equal(payload.look_source, select ? 'create_film' : undefined)
+}
+await checkQuickstartClick()
+await checkQuickstartClick({ select: true })
+await checkQuickstartClick({ props: quickstartOff })
+for (const [before, after] of [
+  ["(filmLook || (publicQuickstartLook && chatGptQuickstart))", 'filmLook'],
+  ["q.set('look', filmLook)", "q.set('look', 'photoreal')"],
+  ["publicQuickstartLook || searchParams.get('look_source')", "searchParams.get('look_source')"],
+]) {
+  const mutant = advancedSource.replace(before, after)
+  assert.notEqual(mutant, advancedSource)
+  await assert.rejects(() => checkQuickstartClick({ select:true, source:mutant }), {name:'AssertionError'})
+}
+console.log('Quickstart ChatGPT: clique Cartoon no Studio real até o POST, opção vazia e porta desligada; 3 mutantes.')
+
 const fromEmptyPreview = await entryProps(STUDIO, internal, parse(voltaParaCaixa(cartoon, previewQuery.look)))
 assert.equal(fromEmptyPreview.ideiaInicial, cartoon)
 assert.equal(fromEmptyPreview.initialFilmLook, 'animated3d', 'sem prévia pronta, volta à caixa curta preservando a escolha')

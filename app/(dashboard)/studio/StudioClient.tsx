@@ -288,7 +288,7 @@ function EngineHero({ name, desc, meta, videos, fallback }: { name: string; desc
   )
 }
 
-export default function StudioClient({ engineHeroes = {}, bestFilms = [], initialFilmLook, initialVoiceMode }: { engineHeroes?: Record<string, StudioHeroVideo[]>; bestFilms?: StudioBestFilm[]; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode } = {}) {
+export default function StudioClient({ engineHeroes = {}, bestFilms = [], initialFilmLook, initialVoiceMode, publicQuickstartLook = false }: { engineHeroes?: Record<string, StudioHeroVideo[]>; bestFilms?: StudioBestFilm[]; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode; publicQuickstartLook?: boolean } = {}) {
   const t = useUiCopy()
   // KINEO-STUDIO-MELHORES-2026-09-30 — o filme da vitrine clicado abre no palco do motor dele.
   const [heroPick, setHeroPick] = useState<StudioBestFilm | null>(null)
@@ -999,7 +999,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     if (voice_mode) q.set('voice_mode', voice_mode)
     if (filmLook) {
       q.set('look', filmLook)
-        if (searchParams.get('look_source') === 'create_film') q.set('look_source', 'create_film')
+      if (publicQuickstartLook || searchParams.get('look_source') === 'create_film') q.set('look_source', 'create_film')
       void trackEvent('studio_film_style_submitted', { initial_look: initialFilmLook, chosen_look: filmLook, changed: filmLookChanged })
     }
     // [TRAVA 8.2 — vai do fundador 13/10 'tudo sim nos 3 consertos'] (CONSERTO 1) — o Gerar com uma duração que o // KINEO-PRIMEIRO-FILME-2026-10-13
@@ -1241,7 +1241,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                   ? (t('Paste the idea from ChatGPT here…', 'Pega aquí la idea de ChatGPT…'))
                   : (t('What’s your video about? One idea in — a finished film out: voiced, scored and captioned.', '¿De qué trata tu vídeo? Una idea se convierte en un vídeo con voz, música y subtítulos.'))} />
             {voiceMode && scriptMode !== 'clip' && <FilmVoicePicker value={voiceMode} onSelect={setVoiceMode} available={voiceAvailable} />}
-            {filmLook && scriptMode !== 'clip' && <FilmStylePicker look={filmLook} text={finalPrompt} onSelect={next => {
+            {(filmLook || (publicQuickstartLook && chatGptQuickstart)) && scriptMode !== 'clip' && <FilmStylePicker look={filmLook} text={finalPrompt} onSelect={next => {
               setFilmLook(next)
               if (next !== filmLook) setFilmLookChanged(true)
             }} />}
