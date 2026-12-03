@@ -34,7 +34,7 @@ function bateria(over = {}) {
   const tools = (over[TOOLS] ?? lf(TOOLS)).replace(/\/\/[^\n]*/g, '')
   ok(!/Seedance 1\.5/.test(tools), '(10) studioTools sem "Seedance 1.5" digitado')
   ok(tools.includes("A 15-second ${studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' })} film is the cheapest way to try."), '(11) a nota do kineo_account lê o rótulo (KINEO-ROTULO-PORTA-15S-0212: o rótulo do PEDIDO de 15 s, que segue a porta; a prova dos 3 estados está em test-rotulo-porta-15s-0212)')
-  ok(tools.includes('engine_label: studioEngineLabel(job.engine as never, job.created_at)'), '(12) o status do conector passa a data do filme')
+  ok(tools.includes('engine_label: portaDoJob ? rotuloDaPorta15s0212() : studioEngineLabel(job.engine as never, job.created_at)'), '(12) o status do conector passa a data do filme (KINEO-ROTULO-PORTA-15S-0212, revisão 03/12: o pedido gravado na porta diz a ordem da porta; a prova está em test-rotulo-porta-15s-0212)')
   // o app do ChatGPT
   const ferramentas = K.buildTools({ pausedEngines: [] })
   ok(JSON.stringify(ferramentas.map((t) => t.name)) === NOMES_DAS_FERRAMENTAS_DO_CHATGPT, '(13) app do ChatGPT: nomes das ferramentas iguais: ' + JSON.stringify(ferramentas.map((t) => t.name)))

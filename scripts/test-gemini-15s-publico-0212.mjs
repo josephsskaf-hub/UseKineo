@@ -4,7 +4,8 @@
 //   B. o filme padrão de 15 s ('cinematic_ai') custa 10 créditos; 10, 35, 60 e 90 s e os outros motores não mudaram; o espelho de região acompanha;
 //      o teste grátis (10 créditos) paga o filme e fica com 0, e a rota só recusa com saldo MENOR que o custo;
 //   C. a chave FILME_15S_SEM_H3_0212 é 'public': conta comum (pagante ou grátis com filme anterior) entra na porta, como a casa;
-//   D. o roteiro do cliente continua verbatim: a porta não reescreve roteiro confirmado e texto colado não ganha a faixa.
+//   D. o roteiro do cliente continua verbatim: a porta não reescreve roteiro confirmado e texto colado não ganha a faixa;
+//   E. [revisão 03/12] o refazer grátis do 1º filme devolve o preço de hoje do filme padrão de 15 s (derivado), sem subir nenhum outro produto.
 // Mutantes no fim: cada um desfaz uma das três mudanças (ou afrouxa uma régua) e precisa derrubar pelo menos uma asserção.
 import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
@@ -19,6 +20,7 @@ const read = (p) => lf(readFileSync(join(root, p), 'utf8'))
 const proibido = (o) => () => { throw new Error(`proibido no guardião: ${o}`) }
 const COST = 'lib/credits/engineCost.ts', PORTA = 'lib/cinematic/filme15sSemH30212.ts', ESCRITOR = 'lib/cinematic/escritor15sPorta0212.ts'
 const SCRIPT = 'app/api/generate-script/route.ts', ROUTE = 'app/api/generate-video-cinematic/route.ts', REGIAO = 'lib/freeFilmPolicy.ts'
+const REFAZER = 'lib/growth/refazerPrimeiroFilme.ts', REDO = 'app/api/first-film-redo/route.ts' // revisão 03/12, achado 1
 
 function loader(over) {
   const cache = new Map()
@@ -120,6 +122,23 @@ async function bateria(over = {}) {
     r.includes("if (porta0212 && verbatim) return fala // KINEO-FILME-15S-SEM-H3-0212 etapa 2") && r.indexOf('if (porta0212 && verbatim) return fala') < r.indexOf('const encaixe = await encaixarFalaNoKling4({'))
   await checa('D2 texto colado não ganha a faixa da porta (fica com as palavras da pessoa)', () =>
     e.faixaDaPortaParaOPedido0212({ engine: 'cinematic_ai', seconds: 15, language: 'en', colado: true, modo: 'public', casaExata: true }) === null && s.includes('colado: colado.pasted, modo: FILME_15S_SEM_H3_0212'))
+
+  // ── E. [revisão 03/12, achado 1] o refazer grátis do 1º filme devolve o preço de hoje do filme padrão de 15 s ────────────────────────────────────────
+  const rf = load(REFAZER), rota = src(REDO)
+  const preco15 = c.creditCostForDuration('cinematic_ai', true, 15)
+  await checa('E1 a devolução do filme grátis deriva do preço (creditCostForDuration, 10), nunca número digitado', () =>
+    rf.REFAZER_CREDITOS_FILME_GRATIS === preco15 && preco15 === 10 && !/REFAZER_CREDITOS_FILME_GRATIS\s*=\s*\d/.test(src(REFAZER)) && !/REFAZER_PRECO_ANTIGO_FILME_15S\s*=\s*\d/.test(src(REFAZER)))
+  await checa('E2 o preço antigo dos 15 s é a régua por duração (9), derivado; só o 15 s custava isso no filme padrão', () =>
+    rf.REFAZER_PRECO_ANTIGO_FILME_15S === regra('cinematic_ai', 15) && rf.REFAZER_PRECO_ANTIGO_FILME_15S === 9 && [10, 30, 35, 60, 90].every((seg) => regra('cinematic_ai', seg) !== rf.REFAZER_PRECO_ANTIGO_FILME_15S))
+  await checa('E3 filme grátis (0/nulo) e 15 s cobrado a 9 antes da virada devolvem 10: a pessoa consegue pagar o filme de novo', () =>
+    [rf.creditosDoRefazer(0), rf.creditosDoRefazer(null), rf.creditosDoRefazer(undefined), rf.creditosDoRefazer(0, 'cinematic_ai'), rf.creditosDoRefazer(9, 'cinematic_ai'), rf.creditosDoRefazer(10, 'cinematic_ai')].every((x) => x === preco15))
+  await checa('E4 nenhum outro produto sobe e o teto de 40 vale: clipe, imagem, sem qualidade, H3, filme de 10 s, Fast, 35 s, Kling 4 pago', () =>
+    rf.creditosDoRefazer(9, 'clip') === 9 && rf.creditosDoRefazer(9, null) === 9 && rf.creditosDoRefazer(9) === 9 && rf.creditosDoRefazer(9, 'cinematic_h3') === 9 && rf.creditosDoRefazer(9, 'image') === 9 &&
+    rf.creditosDoRefazer(6, 'cinematic_ai') === 6 && rf.creditosDoRefazer(8, 'cinematic_ai') === 8 && rf.creditosDoRefazer(1, 'fast') === 1 && rf.creditosDoRefazer(21, 'cinematic_ai') === 21 &&
+    rf.creditosDoRefazer(45, 'cinematic_hollywood') === 40 && rf.creditosDoRefazer(150, 'cinematic_ai') === 40 && rf.creditosDoRefazer(9.7, 'clip') === 9)
+  await checa('E5 a rota passa o quality_mode do vídeo no GET e no POST e credita só pelo add_video_credits de sempre (um RPC, o valor de creditosDoRefazer)', () =>
+    rota.includes('creditosDoRefazer(r.video.credits_used, r.video.quality_mode)') && rota.includes('const credits = creditosDoRefazer(video.credits_used, video.quality_mode)') &&
+    rota.split('.rpc(').length === 2 && rota.includes("admin.rpc('add_video_credits', { p_user: user.id, p_amount: credits })") && rota.includes(".select('id, user_id, status, credits_used, created_at, prompt, topic, quality_mode')"))
   return falhas
 }
 
@@ -140,6 +159,13 @@ const MUTANTES = [
   ['M11 a faixa ignora a chave', troca(ESCRITOR, '  if (!filme15sSemH3Ligado(a.modo, a.casaExata)) return null\n', '')],
   ['M12 a porta reescreve o roteiro do cliente', troca(ROUTE, 'if (porta0212 && verbatim) return fala', 'if (porta0212 && verbatim && false) return fala')],
   ['M13 a rota recusa com saldo igual ao custo', troca(ROUTE, '    if (balance < cost) {\n      hold = await creditsHeldByUnsettledRender(user.id)', '    if (balance <= cost) {\n      hold = await creditsHeldByUnsettledRender(user.id)')],
+  // revisão 03/12, achado 1 (o refazer do 1º filme)
+  ['E1m a devolução do filme grátis volta a 9 digitado', troca(REFAZER, 'export const REFAZER_CREDITOS_FILME_GRATIS = creditCostForDuration(REFAZER_QUALIDADE_FILME_PADRAO, true, FILME_PADRAO_15S_SEGUNDOS_0212)', 'export const REFAZER_CREDITOS_FILME_GRATIS = 9')],
+  ['E2m o 15 s cobrado a 9 devolve só 9 (sem o piso)', troca(REFAZER, '  if (qualityMode === REFAZER_QUALIDADE_FILME_PADRAO && c === REFAZER_PRECO_ANTIGO_FILME_15S && c < REFAZER_CREDITOS_FILME_GRATIS)', '  if (false)')],
+  ['E3m o piso vale para todo produto', troca(REFAZER, '  if (qualityMode === REFAZER_QUALIDADE_FILME_PADRAO && c === REFAZER_PRECO_ANTIGO_FILME_15S &&', '  if (c === REFAZER_PRECO_ANTIGO_FILME_15S &&')],
+  ['E4m o piso vale para todo filme padrão mais barato', troca(REFAZER, ' && c === REFAZER_PRECO_ANTIGO_FILME_15S && c < REFAZER_CREDITOS_FILME_GRATIS)', ' && c < REFAZER_CREDITOS_FILME_GRATIS)')],
+  ['E5m o teto de 40 some', troca(REFAZER, '  return Math.min(c, REFAZER_TETO_CREDITOS)\n}', '  return c\n}')],
+  ['E6m o POST não passa o quality_mode', troca(REDO, 'const credits = creditosDoRefazer(video.credits_used, video.quality_mode)', 'const credits = creditosDoRefazer(video.credits_used)')],
   ['M14 o escritor usa a chave de mentira', troca(SCRIPT, 'modo: FILME_15S_SEM_H3_0212, casaExata: contaDaCasaExata0212(user.email)', "modo: 'public', casaExata: contaDaCasaExata0212(user.email)")],
 ]
 let mortos = 0
@@ -149,5 +175,5 @@ for (const [nome, over] of MUTANTES) {
   else console.log('MUTANTE VIVO:', nome)
 }
 const ok = limpas.length === 0 && mortos === MUTANTES.length
-console.log(`gemini-15s-publico-0212: ${limpas.length === 0 ? 'verde' : `${limpas.length} vermelhos`} · asserções por rodada 22 · mutantes mortos ${mortos}/${MUTANTES.length}`)
+console.log(`gemini-15s-publico-0212: ${limpas.length === 0 ? 'verde' : `${limpas.length} vermelhos`} · asserções por rodada 27 · mutantes mortos ${mortos}/${MUTANTES.length}`)
 process.exit(ok ? 0 : 1)

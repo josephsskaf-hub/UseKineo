@@ -109,14 +109,25 @@ export function estimateCredits(engine: StudioEngine, seconds: number): number {
   return creditCostForDuration(STUDIO_ENGINE_QUALITY[engine], true, seconds)
 }
 
+// KINEO-ROTULO-PORTA-15S-0212 [revisão 03/12, achado 2] — a OFERTA (kineo_account e tools/list) diz a porta: com a chave 'public', o motor 'seedance' leva a nota de
+// que o filme de 15 s vertical (9:16) tenta o Gemini primeiro; 35 s, 16:9 e os outros motores seguem o rótulo do motor. Com 'off'/'internal', nada muda (sem nota).
+export function notaDaPorta15s0212(engine: StudioEngine, modo: ModoFilme15sSemH30212 = FILME_15S_SEM_H3_0212): string | null {
+  if (!portaPublica15s0212({ engine, seconds: 15, aspect: '9:16', format: 'film' }, modo)) return null
+  return `the 15s vertical (9:16) film tries ${rotuloDaPorta15s0212()}; other lengths and aspects: ${studioEngineLabel(engine)}`
+}
+
 /** Catálogo que kineo_account devolve: cada motor com o preço por duração. */
-export function engineCatalog(pausedEngines: readonly string[]): { engine: StudioEngine; label: string; family: 'standard' | 'premium'; durations: { seconds: number; credits: number }[] }[] {
-  return activeStudioEngines(pausedEngines).map((engine) => ({
-    engine,
-    label: studioEngineLabel(engine),
-    family: engine === 'hollywood' || engine === 'h3' ? 'premium' : 'standard',
-    durations: durationsFor(engine).map((seconds) => ({ seconds, credits: estimateCredits(engine, seconds) })),
-  }))
+export function engineCatalog(pausedEngines: readonly string[], modo: ModoFilme15sSemH30212 = FILME_15S_SEM_H3_0212): { engine: StudioEngine; label: string; note?: string; family: 'standard' | 'premium'; durations: { seconds: number; credits: number }[] }[] {
+  return activeStudioEngines(pausedEngines).map((engine) => {
+    const note = notaDaPorta15s0212(engine, modo) // KINEO-ROTULO-PORTA-15S-0212
+    return {
+      engine,
+      label: studioEngineLabel(engine),
+      ...(note ? { note } : {}), // KINEO-ROTULO-PORTA-15S-0212 — só com a porta 'public' e só no 'seedance'
+      family: engine === 'hollywood' || engine === 'h3' ? 'premium' : 'standard',
+      durations: durationsFor(engine).map((seconds) => ({ seconds, credits: estimateCredits(engine, seconds) })),
+    }
+  })
 }
 
 /** Minutos que a pessoa deve esperar (ordem de grandeza medida no site: clássico ~3-6 min, premium ~8-15). */
@@ -243,7 +254,7 @@ export function buildStudioTools(opts: { pausedEngines: readonly string[] }): St
   const catalog = engineCatalog(opts.pausedEngines)
   const engines = catalog.map((c) => c.engine)
   const priceLine = catalog
-    .map((c) => `${c.engine} = ${c.label} (${c.durations.map((d) => `${d.seconds}s: ${d.credits} cr`).join(', ')})`)
+    .map((c) => `${c.engine} = ${c.label} (${c.durations.map((d) => `${d.seconds}s: ${d.credits} cr`).join(', ')})${c.note ? ` — ${c.note}` : ''}`) // KINEO-ROTULO-PORTA-15S-0212
     .join('; ')
   const accountTitle = 'Get my Kineo plan, credits and engines'
   const createTitle = 'Create a video in my Kineo account'
@@ -276,7 +287,7 @@ export function buildStudioTools(opts: { pausedEngines: readonly string[] }): St
           idea: { type: 'string', maxLength: STUDIO_IDEA_MAX_CHARS, description: 'Topic or one-line brief. Kineo writes a narration sized for the length and engine.' },
           script: { type: 'string', maxLength: STUDIO_SCRIPT_MAX_CHARS, description: 'The full narration, read exactly as written. Use idea OR script.' },
           format: { type: 'string', enum: [...STUDIO_FORMATS], default: 'film', description: 'film = narrated short film (available now). Other formats return a Studio link without charging.' },
-          engine: { type: 'string', enum: engines, default: STUDIO_DEFAULT_ENGINE, description: `Video engine: ${catalog.map((c) => `${c.engine} = ${c.label}`).join(', ')}. Use ${STUDIO_DEFAULT_ENGINE} unless the person names another.` },
+          engine: { type: 'string', enum: engines, default: STUDIO_DEFAULT_ENGINE, description: `Video engine: ${catalog.map((c) => `${c.engine} = ${c.label}${c.note ? ` (${c.note})` : ''}`).join(', ')}. Use ${STUDIO_DEFAULT_ENGINE} unless the person names another.` },
           duration: { type: 'integer', enum: [...STUDIO_DURATIONS], default: STUDIO_DEFAULT_DURATION, description: `Film length in seconds. Allowed per engine: ${catalog.map((c) => `${c.engine}: ${c.durations.map((d) => d.seconds).join('/')}`).join('; ')}.` },
           language: { type: 'string', enum: [...NARRATION_LANGUAGE_CODES], default: 'en', description: 'Narration language code.' },
           aspect: { type: 'string', enum: [...STUDIO_ASPECTS], default: '9:16', description: '9:16 vertical for Shorts/TikTok/Reels unless the person asks for widescreen (16:9), square (1:1) or feed (4:5).' },

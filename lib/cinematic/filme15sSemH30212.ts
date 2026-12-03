@@ -1,12 +1,12 @@
 // KINEO-FILME-15S-SEM-H3-0212 [dono 02/12, "Caminho A"] — o MiniMax H3 Turbo sai do filme PADRÃO de 15 s. O filme que hoje vai direto ao H3 (o pagante,
 // a conta grátis que já teve filme e a casa) entra na MESMA esteira do filme grátis: Gemini Omni Flash 1.2 → Kling 4.0 (recusa ou falha do Gemini) → a
-// reserva H3 Turbo de hoje (só como última). O débito NÃO muda: os mesmos 9 créditos do mesmo ensureCinematicDebit/debitVideoCredits.
+// reserva H3 Turbo de hoje (só como última). O débito é o do filme padrão de 15 s (creditCostForDuration: 10 créditos desde 02/12), no mesmo ensureCinematicDebit/debitVideoCredits.
 // O que muda em relação ao filme grátis:
 //   · nenhuma reserva no razão do filme grátis (kling4_trial_films / reserve_kling4_trial, US$ 60 por dia): a reserva desta porta não toca o banco;
 //   · a queda para o Kling 4.0 tem teto próprio por dia UTC (FILME_15S_KLING4_TETO_DIA_0212), contado nos eventos FILME_15S_KLING4_EVENTO_0212 que a rota
 //     e o acompanhamento gravam ANTES de cada POST do Kling 4; estourou (ou a contagem falhou) = a reserva H3 de hoje;
 //   · o marcador do claim leva `porta_0212` (o filme não é "o 1º filme grátis": o refazer de cena grátis do 1º filme não vale para ele).
-// Portas que NÃO mudam aqui: trava antifraude e teto de 24 h do grátis, teto diário e chave 'reserva' do grátis, Kling 4 pago, desenho infantil, refazer cena
+// Portas que NÃO mudam aqui: trava antifraude e teto de 24 h do grátis, teto diário e chave 'reserva' do grátis, Kling 4 pago, desenho infantil (pedido avulso/cron e template /kids-cartoon), refazer cena
 // e o clipe. Módulo PURO (sem import de lista de contas, sem banco): a rota decide a casa com contaDaCasaExata e passa o booleano.
 // Guardião: scripts/test-filme-15s-sem-h3-0212.mjs.
 import { GEMINI_OMNI_NOME_PUBLICO_2511 } from '@/lib/cinematic/geminiNaEsteiraChave2511'

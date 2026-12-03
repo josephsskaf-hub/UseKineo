@@ -3,10 +3,16 @@
 // Refazer grátis": a pessoa marca o defeito (vira caso rotulado para o revisor), recebe de volta EXATAMENTE os créditos que o
 // vídeo custou (videos.credits_used, teto 40) e volta ao Studio com a ideia preenchida — onde o plano (C) aparece antes de gastar.
 // 1 por conta: a chave primária de public.first_film_redos é a conta (clique duplo bate na PK, nunca credita duas vezes).
+// KINEO-GEMINI-15S-PUBLICO-0212 — o preço do filme padrão de 15 s vem da fonte única (era 9 digitado; desde 02/12 custa 10):
+// devolver menos que o preço queima a única refação da conta sem deixar a pessoa pagar o filme de novo.
+import { creditCostFor, creditCostForDuration, DURATION_REFERENCE_SECONDS, FILME_PADRAO_15S_SEGUNDOS_0212 } from '@/lib/credits/engineCost'
 
 export const REFAZER_TETO_CREDITOS = 40
-/** Filme grátis (credits_used = 0): devolve o preço de um filme curto, para a refação também sair. */
-export const REFAZER_CREDITOS_FILME_GRATIS = 9
+export const REFAZER_QUALIDADE_FILME_PADRAO = 'cinematic_ai' as const
+/** Filme grátis (credits_used = 0): devolve o preço do filme padrão de 15 s, para a refação também sair. */
+export const REFAZER_CREDITOS_FILME_GRATIS = creditCostForDuration(REFAZER_QUALIDADE_FILME_PADRAO, true, FILME_PADRAO_15S_SEGUNDOS_0212)
+/** O preço do filme padrão de 15 s ANTES da virada de 02/12 (a régua por duração, ceil(base × 15/60)): derivado, nunca digitado. */
+export const REFAZER_PRECO_ANTIGO_FILME_15S = Math.ceil(creditCostFor(REFAZER_QUALIDADE_FILME_PADRAO, true) * FILME_PADRAO_15S_SEGUNDOS_0212 / DURATION_REFERENCE_SECONDS)
 export const REFAZER_JANELA_HORAS = 72
 export const REFAZER_DEFEITOS = ['ending', 'request', 'character', 'text', 'other'] as const
 export type DefeitoDoRefazer = typeof REFAZER_DEFEITOS[number]
@@ -14,10 +20,14 @@ export const REFAZER_EVENTOS = { shown: 'first_film_redo_shown', granted: 'first
 
 export interface VideoDoRefazer { id: string; user_id: string; status: string | null; credits_used: number | null; created_at: string; prompt: string | null; topic: string | null; quality_mode: string | null }
 
-/** Os créditos devolvidos: o que o vídeo custou (teto 40); filme grátis devolve o preço de um filme curto. */
-export function creditosDoRefazer(creditsUsed: number | null | undefined): number {
+/** Os créditos devolvidos: o que o vídeo custou (teto 40); filme grátis devolve o preço do filme padrão de 15 s.
+ *  Filme padrão de 15 s cobrado no preço antigo (quality_mode 'cinematic_ai' com credits_used igual ao preço antigo dos 15 s; nenhuma
+ *  outra duração 'cinematic_ai' custava isso) devolve o preço de hoje, para a refação caber. Nenhum outro produto sobe. */
+export function creditosDoRefazer(creditsUsed: number | null | undefined, qualityMode?: string | null): number {
   const c = Math.floor(Number(creditsUsed ?? 0))
-  if (!Number.isFinite(c) || c <= 0) return REFAZER_CREDITOS_FILME_GRATIS
+  if (!Number.isFinite(c) || c <= 0) return Math.min(REFAZER_CREDITOS_FILME_GRATIS, REFAZER_TETO_CREDITOS)
+  if (qualityMode === REFAZER_QUALIDADE_FILME_PADRAO && c === REFAZER_PRECO_ANTIGO_FILME_15S && c < REFAZER_CREDITOS_FILME_GRATIS) // KINEO-GEMINI-15S-PUBLICO-0212
+    return Math.min(REFAZER_CREDITOS_FILME_GRATIS, REFAZER_TETO_CREDITOS) // KINEO-GEMINI-15S-PUBLICO-0212
   return Math.min(c, REFAZER_TETO_CREDITOS)
 }
 
