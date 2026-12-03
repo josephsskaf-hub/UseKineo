@@ -81,6 +81,155 @@ for (const [file, old, changed] of [
 }
 console.log('Trial ativo com 1 crédito, oferta visível e exclusiva, checkout e impressão por filme; 9 mutantes.')
 
+
+function libraryPriceExpression(code) {
+  const price = code.match(/trigger="library"\s+copy=\{cleanDownloadUpsellCopy\(\{\s*priceLabel:\s*([\s\S]+?),\s*films:/)?.[1]
+  assert.ok(price, 'the actual Library card supplies priceLabel')
+  return price
+}
+
+async function checkLibraryPrice(code) {
+  const owner = 'fixture-owner'
+  const other = 'fixture-other'
+  const matchingFailure = { id: 'attempt', name: 'checkout_payment_failed', user_id: owner, 'metadata->>card_country': 'BR', 'metadata->>currency': 'usd' }
+  let row = { ...matchingFailure, user_id: other }
+  let lookupError = false
+  let signedIn = true
+  let lookedUp = 0
+  const deps = createOfflineLoader({
+    env: { NEXT_PUBLIC_SUPABASE_URL: 'https://fixture.invalid', SUPABASE_SERVICE_ROLE_KEY: 'offline-fixture' },
+    mocks: {
+      'next/server': { NextResponse: { json: (body, response) => ({ body, ...response }) } },
+      '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: signedIn ? { id: owner } : null } }) } }) },
+      '@supabase/supabase-js': { createClient: () => ({ from(table) {
+        lookedUp++
+        assert.equal(table, 'events')
+        const filters = []
+        return {
+          select(fields) { assert.equal(fields, 'id'); return this },
+          eq(key, value) { filters.push([key, value]); return this },
+          async limit(count) {
+            assert.equal(count, 1)
+            assert.deepEqual(Object.fromEntries(filters), {
+              name: 'checkout_payment_failed', user_id: owner, 'metadata->>card_country': 'BR', 'metadata->>currency': 'usd',
+            })
+            return lookupError ? { data: null, error: { code: 'fixture' } }
+              : { data: filters.every(([key,value]) => row[key] === value) ? [{ id: row.id }] : [], error: null }
+          },
+        }
+      } }) },
+    },
+  })
+  const checkout = deps('lib/checkoutPricing.ts')
+  const settlement = deps('lib/settlementCurrency.ts')
+  const route = deps('app/api/library/offer-currency/route.ts')
+  const fromCountry = (country, language, query = '') => route.GET(new Request('https://fixture.invalid/api/library/offer-currency' + query, { headers: {
+    'x-vercel-ip-country': country, 'accept-language': language,
+  } }))
+  signedIn = false
+  const anonymous = await fromCountry('US', 'en-US')
+  assert.equal(anonymous.status, 401)
+  assert.equal(anonymous.body.settlement_currency, null)
+  assert.equal(lookedUp, 0, 'no service read without a verified identity')
+  signedIn = true
+  const { body: br, headers } = await fromCountry('BR', 'pt-BR', '?currency=usd')
+  assert.equal(lookedUp, 0, 'BRL is known without the historical USD lookup')
+  assert.match(headers['Cache-Control'], /private.*no-store/)
+  const { body: us } = await fromCountry('US', 'en-US')
+  const { body: fr } = await fromCountry('FR', 'fr-FR')
+  assert.deepEqual([br.settlement_currency, us.settlement_currency, fr.settlement_currency], ['brl', 'usd', 'usd'])
+  row = matchingFailure
+  const { body: brRetry } = await fromCountry('FR', 'fr-FR', '?currency=usd&user_id=' + other)
+  assert.equal(brRetry.settlement_currency, 'brl', 'the owning account receives the retry currency even while abroad')
+  assert.deepEqual(Object.keys(brRetry).sort(), ['region', 'settlement_currency'])
+  lookupError = true
+  const { body: unconfirmed } = await fromCountry('US', 'en-US')
+  assert.equal(unconfirmed.settlement_currency, null)
+  assert.equal((await fromCountry('US', 'pt-BR')).body.settlement_currency, 'brl')
+  const paths = deps(policy)
+  for (const href of [paths.DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH, paths.DOWNLOAD_UPSELL_CLEAN_CREATOR_CHECKOUT_PATH]) {
+    const query = new URL(href, 'https://fixture.invalid').searchParams
+    assert.equal(query.get('billing'), 'monthly')
+    assert.equal(query.has('currency'), false, 'the real CTA cannot override the quoted currency')
+  }
+  const effect = code.match(/useEffect\(\(\) => \{\s*if \(!cleanLibraryOffer\) return[\s\S]+?\}, \[cleanLibraryOffer\]\)/)?.[0]
+  assert.ok(effect, 'execute the real Library geo effect')
+  const js = ts.transpileModule(effect, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
+  const cardPrice = libraryPriceExpression(code)
+  const priceIn = (tier, expectedCurrency, region) => {
+    const usd = checkout.getTierPrice(tier, 'usd', checkout.coercePriceRegion(region))
+    return expectedCurrency === 'brl'
+      ? settlement.formatSettlementMoney('brl', settlement.planSettlementAmountMinor(tier, 'monthly', 'brl', usd))
+      : expectedCurrency === 'usd' ? checkout.formatCheckoutMoney('usd', usd) : null
+  }
+  async function observedPrice(geoBody, tier, { ok = true, unmounted = false, eligible = true, backFromCheckout = null } = {}) {
+    let cleanOfferQuote = null
+    let fetches = 0
+    let restore
+    const deps = {
+      cleanLibraryOffer: eligible, cleanOfferQuote,
+      setCleanOfferQuote(value) { cleanOfferQuote = value },
+      useEffect(effect) { const cleanup = effect(); if (unmounted) cleanup?.() },
+      window: {
+        addEventListener(event, listener) { assert.equal(event, 'pageshow'); restore = listener },
+        removeEventListener(event) { assert.equal(event, 'pageshow'); restore = undefined },
+      },
+      async fetch(url) {
+        assert.equal(url, '/api/library/offer-currency')
+        fetches++
+        return { ok, json: async () => fetches === 1 ? geoBody : backFromCheckout }
+      },
+      coercePriceRegion: checkout.coercePriceRegion,
+    }
+    runInNewContext(js, deps)
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(fetches, eligible ? 1 : 0)
+    if (backFromCheckout) {
+      restore({ persisted: true })
+      assert.equal(cleanOfferQuote, null, 'stale quote is immediately cleared after returning from checkout')
+      await new Promise(resolve => setImmediate(resolve))
+      assert.equal(fetches, 2)
+    }
+    return runInNewContext(cardPrice, {
+      cleanOfferQuote, cleanOffer: { tier },
+      formatCheckoutMoney: checkout.formatCheckoutMoney, getTierPrice: checkout.getTierPrice,
+      formatSettlementMoney: settlement.formatSettlementMoney, planSettlementAmountMinor: settlement.planSettlementAmountMinor,
+    })
+  }
+  const { cleanDownloadUpsellCopy } = deps(policy)
+  for (const tier of ['starter', 'basic']) {
+    for (const response of [br, us, fr, brRetry]) {
+      const label = await observedPrice(response, tier)
+      assert.equal(label, priceIn(tier, response.settlement_currency, response.region), tier + '/' + response.settlement_currency)
+      const copy = cleanDownloadUpsellCopy({ priceLabel: label, guarantee: '', films: 1, lang: 'pt', tier })
+      assert.ok(copy.button.includes(label + '/mês'), 'the figure is the monthly subscription rate')
+      assert.doesNotMatch(copy.button, /hoje|primeiro pagamento/)
+      assert.ok(!copy.button.includes('€'), 'no EUR tariff exists')
+    }
+    for (const response of [null, unconfirmed, {}, { currency: 'usd' }, { settlement_currency: 'eur' }, { settlement_currency: 'unknown' }]) {
+      assert.equal(await observedPrice(response, tier), null, 'no invented or assumed currency')
+    }
+    assert.equal(await observedPrice(us, tier, { backFromCheckout: brRetry }), priceIn(tier, 'brl', brRetry.region))
+    assert.equal(await observedPrice(us, tier, { backFromCheckout: unconfirmed }), null)
+    assert.equal(await observedPrice(br, tier, { ok: false }), null)
+    assert.equal(await observedPrice(br, tier, { unmounted: true }), null)
+    assert.equal(await observedPrice(br, tier, { eligible: false }), null)
+  }
+}
+
+const historySource = sources(history)
+await checkLibraryPrice(historySource)
+for (const [from, to] of [
+  [libraryPriceExpression(historySource), "'$19'"],
+  ['geo?.settlement_currency', 'geo?.currency'],
+  ["currency === 'usd' || currency === 'brl'", "currency === 'usd'"],
+]) {
+  const mutant = historySource.replace(from, to)
+  assert.notEqual(mutant, historySource, from)
+  await assert.rejects(() => checkLibraryPrice(mutant), { name: 'AssertionError' }, from)
+}
+console.log('Library: preço real em BRL/USD, França em USD, EUR sem tarifa omitido; recotação na volta, MW3 e 2 mutantes de moeda.')
+
 function makeTracker(code, state) {
   const start = code.indexOf('const viewedKeys =')
   const end = code.indexOf('export function DownloadUpsellCard', start)

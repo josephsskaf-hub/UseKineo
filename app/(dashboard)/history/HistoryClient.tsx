@@ -64,6 +64,7 @@ import { resolveHistoryMilestoneMode } from '@/lib/growth/historyMilestone'
 // "60 credits" DIGITADOS em três lugares, e os três estavam errados no dia
 // seguinte ao reprice. USD fixo aqui (o checkout re-resolve a moeda pelo IP no
 // servidor), mas nunca mais um dígito à mão.
+import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 import { MONEY_BACK_GUARANTEE, PACK_CREDITS, TIER_CREDITS, TIER_PRICES, coercePriceRegion, formatCheckoutMoney, getTierPrice, packPriceLabel, type PriceRegion } from '@/lib/checkoutPricing'
 import {
   HISTORY_REFERRAL_MISSION_VARIANT,
@@ -441,7 +442,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   const downloadUpsellCheckout = useCheckoutLaunch('library_download_upsell')
   const [accountNonPaying, setAccountNonPaying] = useState<boolean | null>(null)
   const [cleanOfferAccount, setCleanOfferAccount] = useState<ReturnType<typeof readConfirmedFreeOfferAccount>>(null)
-  const [cleanOfferRegion, setCleanOfferRegion] = useState<PriceRegion | null>(null)
+  const [cleanOfferQuote, setCleanOfferQuote] = useState<{ currency: SettlementCurrency; region: PriceRegion } | null>(null)
   const [downloadUpsellOpen, setDownloadUpsellOpen] = useState<Record<string, DownloadUpsellSurface>>({})
   const [downloadUpsellDismissed, setDownloadUpsellDismissed] = useState<Record<string, true>>({})
   // #459 — share the public /v/[id] page (native share on mobile, copy on desktop)
@@ -511,16 +512,32 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
         fullVersionOffer: false,
         dismissed: downloadUpsellDismissed[cleanOfferVideo.id] === true,
       }).visible : false
-  const readCleanOfferGeo = cleanLibraryOffer && cleanOfferRegion === null
   useEffect(() => {
-    if (!readCleanOfferGeo) return
-    let current = true
-    void fetch('/api/geo', { cache: 'no-store' })
-      .then(response => response.ok ? response.json() : null)
-      .then(geo => { if (current && geo?.currency === 'usd') setCleanOfferRegion(coercePriceRegion(geo.region)) })
-      .catch(() => {})
-    return () => { current = false }
-  }, [readCleanOfferGeo])
+    if (!cleanLibraryOffer) return
+    let requestVersion = 0
+    function refreshQuote() {
+      const version = ++requestVersion
+      setCleanOfferQuote(null)
+      void fetch('/api/library/offer-currency', { cache: 'no-store' })
+        .then(response => response.ok ? response.json() : null)
+        .then(geo => {
+          const currency = geo?.settlement_currency
+          if (version === requestVersion && (currency === 'usd' || currency === 'brl')) {
+            setCleanOfferQuote({ currency, region: coercePriceRegion(geo.region) })
+          }
+        })
+        .catch(() => {})
+    }
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) refreshQuote()
+    }
+    refreshQuote()
+    window.addEventListener('pageshow', onPageShow)
+    return () => {
+      requestVersion++
+      window.removeEventListener('pageshow', onPageShow)
+    }
+  }, [cleanLibraryOffer])
   useEffect(() => {
     let cancelled = false
     fetch('/api/credits', { cache: 'no-store' })
@@ -1879,7 +1896,11 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                       <CleanDownloadUpsellCard
                         trigger="library"
                         copy={cleanDownloadUpsellCopy({
-                          priceLabel: cleanOfferRegion ? formatCheckoutMoney('usd', getTierPrice(cleanOffer.tier, 'usd', cleanOfferRegion)) : null,
+                          priceLabel: cleanOfferQuote
+                            ? cleanOfferQuote.currency === 'brl'
+                              ? formatSettlementMoney('brl', planSettlementAmountMinor(cleanOffer.tier, 'monthly', 'brl', getTierPrice(cleanOffer.tier, 'usd', cleanOfferQuote.region)))
+                              : formatCheckoutMoney('usd', getTierPrice(cleanOffer.tier, 'usd', cleanOfferQuote.region))
+                            : null,
                           films: cleanOffer.films, guarantee: MONEY_BACK_GUARANTEE, lang: interfaceLanguage, tier: cleanOffer.tier,
                         })}
                         surface="library_card"
