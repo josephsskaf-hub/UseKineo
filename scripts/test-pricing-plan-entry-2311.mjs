@@ -196,7 +196,7 @@ await verifyPricingPage()
 await verify()
 for (const [file, before, after, reason] of [
   [release, "'off' as InternalRelease", "'public' as InternalRelease", /off stays hidden/],
-  [component, 'if (!useContext(PricingPlanEntryVisibility)) return null', '', /off stays hidden/],
+  [component, 'if (!visible && !selected) return null', '', /off stays hidden/],
   [release, 'return releaseVisible(email, release)', "return release === 'public' || (release === 'internal' && !!email)", /internal checks the exact email/],
   [component, 'annual ? getAnnualPrice : getTierPrice', 'getTierPrice', /annual total follows/],
   [component, "annual ? 'per year' : 'per month'", "'per month'", /annual period is marked as yearly/],
@@ -209,7 +209,7 @@ for (const [file, before, after, reason] of [
   await assert.rejects(verify({ [file]: src.replace(before, after) }), { name: 'AssertionError', message: reason })
 }
 for (const [file, before, after, reason] of [
-  [pricingClient, "{!planSwitch.subscribed && (watchPricing || audience === 'individual') && (", '{false && (', /real \/pricing page mounts its plan entry/],
+  [pricingClient, "{!purchaseEntry && !planSwitch.subscribed && (watchPricing || audience === 'individual') && (", '{false && (', /real \/pricing page mounts its plan entry/],
   [pricingClient, 'PricingPlanEntry billing={billing} currency={displayCurrency}', 'PricingPlanEntry billing={billing} currency={resolvedCurrency}', /pending geography shows no reference amounts/],
   [pricingClient, "settlement_currency === 'brl' ? 'brl' : 'usd'", "'usd'", /resolved geography shows BRL/],
   [pricingClient, 'cardId={pricingTierCardId(p.tier as PricingTierHandoffTier)}', 'cardId={"broken-plan-card"}', /pricing link reaches real card/],

@@ -451,7 +451,7 @@ const MUTANTES = [
   ['M16 middleware sem o portão', provaMiddleware, troca(MW, "  if (request.nextUrl.pathname === '/api/stripe/checkout') {\n    const gate", "  if (request.nextUrl.pathname === '/api/stripe/checkout/__off') {\n    const gate")],
   ['M18 leitura volta a levar 403', provaPortao, troca(GATE, '  return 200\n}', "  return _decision.action === 'gate' ? 403 : 200\n}")],
   ['M19 página expõe classificação privada', provaPortao, troca(GATE, "  return decision.action === 'pass' ? decision.reason : 'no_click_proof'", '  return decision.reason')],
-  ['M20 middleware recebe HTML distinto por UA', provaMiddleware, troca(MW, 'checkoutGateHtml(checkoutGatePageReason(gate))', "checkoutGateHtml(request.headers.get('user-agent') || '')")],
+  ['M20 middleware recebe HTML distinto por UA', provaMiddleware, troca(MW, 'checkoutGateHtml(checkoutGatePageReason(gate), checkoutGatePlan(request.nextUrl.searchParams))', "checkoutGateHtml(request.headers.get('user-agent') || '')")],
   ['M17 lançador navega sem a marca', provaLancador, troca(LAUNCH, '        url = withCheckoutClickMark(url)\n', '')],
 ]
 for (const [label, prova, mutar] of MUTANTES) {

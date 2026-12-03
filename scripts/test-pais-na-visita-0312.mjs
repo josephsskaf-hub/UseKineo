@@ -101,6 +101,10 @@ async function contrato(routeSrc, helperSrc, sqlSrc) {
     const { row: r2 } = await postar(mod, { name: pouso, metadata: { ...CLIENTE, country: 'US', country_free_film: true }, country: 'IN' })
     t('cliente manda US/true, servidor vê IN: vale IN/false', r2?.metadata?.country === 'IN' && r2?.metadata?.country_free_film === false)
   }
+  for (const name of ['home_plans_button_shown','home_plans_button_clicked']) {
+    const { row } = await postar(mod, { name, metadata: { country: 'US' }, country: 'IN' })
+    t(name + ': país de exposição vem do servidor', row?.metadata?.country === 'IN')
+  }
   // Os outros campos idênticos aos da rota da base (mesma requisição, lado a lado).
   for (const [ua, hdr] of [[undefined, 'US'], ['Googlebot/2.1 (+http://www.google.com/bot.html)', 'IN'], ['', undefined]]) {
     const meta = { ...CLIENTE, country: 'FR', country_free_film: false, extra: 'x' }
@@ -149,9 +153,9 @@ try {
     ['helper', 'grava country_free_film=false com país desconhecido', (s) => s.replace('  if (pais === null) return\n', '  if (pais === null) { metadata.country_free_film = false; return }\n')],
     ['helper', 'sem o filtro do valor cru (ß vira SS)', (s) => s.replace("  if (typeof bruto !== 'string' || !/^[A-Za-z]{2}$/.test(bruto.trim())) return\n", '')],
     ['helper', 'nome do pouso errado', (s) => s.replace("export const EVENTO_POUSO = 'landing_session_started'", "export const EVENTO_POUSO = 'landing_session_start'")],
-    ['route', 'carimba todo evento, não só o pouso', (s) => s.replace('    if (name === EVENTO_POUSO) carimbarPaisDaVisita(stampedMetadata, req.headers)', '    carimbarPaisDaVisita(stampedMetadata, req.headers)')],
+    ['route', 'carimba todo evento, não só o pouso', (s) => s.replace('    if (name === EVENTO_POUSO || name === "home_plans_button_shown" || name === "home_plans_button_clicked") carimbarPaisDaVisita(stampedMetadata, req.headers)', '    carimbarPaisDaVisita(stampedMetadata, req.headers)')],
     ['route', 'carimba o metadata do cliente (depois do spread: o do cliente sobrevive)', (s) => s.replace('carimbarPaisDaVisita(stampedMetadata, req.headers)', 'carimbarPaisDaVisita(metadata, req.headers)')],
-    ['route', 'chamada removida', (s) => s.replace('    if (name === EVENTO_POUSO) carimbarPaisDaVisita(stampedMetadata, req.headers)\n', '')],
+    ['route', 'chamada removida', (s) => s.replace('    if (name === EVENTO_POUSO || name === "home_plans_button_shown" || name === "home_plans_button_clicked") carimbarPaisDaVisita(stampedMetadata, req.headers)\n', '')],
     ['route', 'carimbo quebra o is_bot (outro campo muda)', (s) => s.replace('      is_bot: isLikelyBot(uaHeader),', '      is_bot: false,')],
     ['sql', 'lista da consulta perde um país', (s) => s.replace("'BR','AR','ZA','TR','MX','MY','PR']", "'BR','AR','ZA','TR','MX','MY']")],
   ]
