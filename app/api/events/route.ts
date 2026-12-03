@@ -7,10 +7,10 @@
 // choose user_id. Writes use the server-only service role so production RLS
 // cannot silently discard valid anonymous or authenticated funnel events.
 
-import { createHash } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { parseConsentCookie } from '@/lib/consent'
 import { DOWNLOAD_UPSELL_CLEAN_VERSION } from '@/lib/growth/downloadUpsell'
+import { deliveryImpressionId } from '@/lib/growth/cleanDownloadImpressionId'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 // KINEO-QUEM-E-GENTE-2026-09-07 (fv-r10) — as três funções já existem e são
@@ -23,11 +23,6 @@ import { businessAdsStamp } from '@/lib/growth/businessAdsAttribution'
 export const dynamic = 'force-dynamic'
 
 const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-
-function deliveryImpressionId(userId: string, videoId: string): string {
-  const hex = createHash('sha256').update(['kineo:clean-download-view:v1', userId, videoId].join(':')).digest('hex')
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32)].join('-')
-}
 
 const SERVER_ONLY_EVENTS = new Set([
   'kling4_reserva_relogio', // KINEO-RESERVA-COM-IMAGEM-2011 [revisor 20/11, 2ª volta] — a hora do banco da espera pelo dono do desenho (sem URL nem texto)
