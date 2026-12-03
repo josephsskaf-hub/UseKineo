@@ -111,19 +111,19 @@ function verificar({ load, fonte }) {
   assert(down.includes('setDownloadUpsellClick({ key: downloadUpsellKey, anchor })'), '(1) o clique vira estado de tela antes do arquivo')
   assert(!/await[^\n]*(trackEvent|Upsell)/.test(down), '(1) nada do cartão é esperado antes do download')
   const decisao = trecho(gen, 'const cleanDownloadUpsell = decideCleanDownloadUpsell({', '})')
-  assert(decisao.includes("confirmedFree: activationAccountStatus === 'free' && notPaidProven"), '(1) conta grátis PROVADA')
+  assert(decisao.includes("confirmedFree: cleanOfferAccount !== null && activationAccountStatus === 'free' && notPaidProven"), '(1) conta grátis PROVADA')
   assert(decisao.includes('trialActive: trialActive === true'))
   assert(decisao.includes('fullVersionOffer: fullVersionOfferEligible'), '(1) com a versão completa na tela, uma oferta só')
   const render = trecho(gen, 'const renderDownloadUpsell = (anchor', ') : null')
   assert(render.startsWith("const renderDownloadUpsell = (anchor: 'top' | 'main') =>\n    cleanDownloadUpsell.visible"), '(1) o cartão limpo sai ao lado do botão apertado')
   assert(render.includes('<CleanDownloadUpsellCard') && render.includes('href={cleanUpsell.href}') && render.includes('tier={cleanUpsell.tier}') && render.includes('guarantee: MONEY_BACK_GUARANTEE'))
   assert(gen.includes('kling4PaidLive: kling4DispatchAvailability == null ? null : kling4DispatchAvailability.paidLive === true,') && gen.includes('const cleanUpsell = cleanUpsellOffer({') && !gen.includes("mrrFilmCapacity('starter', planFitNormalizedQuality"), '(1) o número vem do custo do servidor (Kling 4 pela disponibilidade lida)')
-  assert(gen.includes("{(fullVersionOfferEligible || (!cleanDownloadUpsell.visible && (deliveryOfferSlot === 'next_film' || firstFilmContinuation))) && ("),
+  assert(gen.includes("{(fullVersionOfferEligible || (!cleanReadySlot && !cleanDownloadUpsell.visible && (deliveryOfferSlot === 'next_film' || firstFilmContinuation))) && ("),
     '(1) com o cartão limpo na tela, o "Make another film" sai (uma oferta só)')
   const card = trecho(fonte(F.card), 'export function CleanDownloadUpsellCard(', '\n}\n')
   assert(/<a\s+href=\{href\}/.test(card), '(1) link direto, sem esperar nada')
-  assert(card.includes("trackEvent('download_upsell_clicked', { version: DOWNLOAD_UPSELL_CLEAN_VERSION"), '(1) o clique grava download_upsell_clicked com a versão nova')
-  assert(!card.includes('preventDefault'), '(1) o cartão não segura a navegação')
+  assert(card.includes("trackEvent('download_upsell_clicked', metadata)") && card.includes('const metadata = { version: DOWNLOAD_UPSELL_CLEAN_VERSION,'), '(1) o clique grava download_upsell_clicked com a versão original')
+  assert(card.includes('checkout.launch(tier, href, metadata)') && !card.includes('await '), '(1) o checkout canônico navega sem esperar a telemetria')
 
   // ── (2a) a Black Friday some sozinha ──────────────────────────────────────────────────────────────────────────
   const bf = load(F.bf)
@@ -190,11 +190,11 @@ const troca = (a, b) => (src) => {
 const MUTANTES = [
   ['M1 cartão limpo aparece em filme com marca', { [F.dl]: troca("  if (input.hasWatermark) return { visible: false, reason: 'has_watermark', version }\n", '') }],
   ['M2 conta não lida conta como grátis', { [F.dl]: troca('if (input.confirmedFree !== true)', 'if (input.confirmedFree === false)') }],
-  ['M3 teste grátis vê o cartão', { [F.dl]: troca("  if (input.trialActive) return { visible: false, reason: 'trial', version }\n", '') }],
+  ['M3 teste grátis vê o cartão', { [F.dl]: troca("  if (input.trialActive && input.trialCanAffordAnother !== false) return { visible: false, reason: 'trial', version }\n", '') }],
   ['M4 o link abre o anual', { [F.dl]: troca('tier=starter&billing=monthly&intro=1', 'tier=starter&billing=annual&intro=1') }],
   ['M5 a garantia sai da copy', { [F.dl]: troca('    sub: input.guarantee,\n', "    sub: 'Cancel anytime',\n") }],
   ['M6 o clique só marca filme com marca', { [F.gen]: troca('    if (!hasPaid && downloadUpsellKey) {', '    if (currentResultHasWatermark && !hasPaid && downloadUpsellKey) {') }],
-  ['M7 duas ofertas na tela do filme', { [F.gen]: troca("(!cleanDownloadUpsell.visible && (deliveryOfferSlot === 'next_film' || firstFilmContinuation))", "(deliveryOfferSlot === 'next_film' || firstFilmContinuation)") }],
+  ['M7 duas ofertas na tela do filme', { [F.gen]: troca("(!cleanReadySlot && !cleanDownloadUpsell.visible && (deliveryOfferSlot === 'next_film' || firstFilmContinuation))", "(deliveryOfferSlot === 'next_film' || firstFilmContinuation)") }],
   ['M8 o relógio das 3 h não segura o modal', { [F.f2]: troca(' || i.monthlyOfferLive', '') }],
   ['M9 o /pricing volta à regra antiga do modal', { [F.pricing]: troca('bfOpen: bf2026Open(),', 'bfOpen: false,') }],
   ['M10 a BF passa de 01/12', { [F.bf]: troca("BF2026_ENDS_AT = '2026-12-02T05:00:00.000Z'", "BF2026_ENDS_AT = '2026-12-03T05:00:00.000Z'") }],
@@ -207,7 +207,7 @@ const MUTANTES = [
   ['M18 Starter que não paga continua com o link', { [F.f2]: troca('if (cost && starter < 1 && creator >= 1)', 'if (false)') }],
   ['M19 a linha ignora a versão completa', { [F.f2]: troca('const k = Math.floor(sobra / cap.cost)', 'const k = Math.floor(TIER_CREDITS.starter / cap.cost)') }],
   ['M20 o título volta a dizer que está baixando', { [F.dl]: troca("    eyebrow: 'This film has no watermark',", "    eyebrow: '✓ Your film is downloading — no watermark',") }],
-  ['M15 o clique grava a versão velha', { [F.card]: troca("trackEvent('download_upsell_clicked', { version: DOWNLOAD_UPSELL_CLEAN_VERSION", "trackEvent('download_upsell_clicked', { version: DOWNLOAD_UPSELL_VERSION") }],
+  ['M15 o clique grava a versão velha', { [F.card]: troca('const metadata = { version: DOWNLOAD_UPSELL_CLEAN_VERSION', 'const metadata = { version: DOWNLOAD_UPSELL_VERSION') }],
 ]
 let mortos = 0
 for (const [nome, mutar] of MUTANTES) {
