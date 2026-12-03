@@ -394,7 +394,8 @@ function trackPricingEvent(name: string, metadata?: Record<string, unknown>): vo
  */
 export type PricingCharacterLimits = { free: number; trial: number; starter: number; basic: number; pro: number }
 
-export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits }: {
+export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry }: {
+  purchaseEntry?: 'starter' | 'basic'
   initialBilling?: PricingPlanChoiceBilling
   watchPreview?: boolean
   // KINEO-PRECOS-LIMPEZA-1510 — a tabela "Compare plans" saiu da página (fundador 15/10); a prop segue aceita para não mexer no servidor.
@@ -546,7 +547,12 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const currencyTrackedRef = useRef(false)
   const [requestedTier, setRequestedTier] = useState<PricingTierHandoffTier | null>(null)
   // KINEO-PLANO-SELECIONADO-2026-10-09 — o plano escolhido no cartão (começa no Creator; quem chega com ?tier= começa nele).
-  const [selectedTier, setSelectedTier] = useState<'starter' | 'basic' | 'pro'>('basic')
+  const [selectedTier, setSelectedTier] = useState<'starter' | 'basic' | 'pro'>(purchaseEntry ?? 'basic')
+  const planChoiceTaps = useRef(0)
+  function choosePlan(tier: 'starter' | 'basic' | 'pro') {
+    if (purchaseEntry && selectedTier !== tier) planChoiceTaps.current++
+    setSelectedTier(tier)
+  }
   useEffect(() => { if (requestedTier === 'starter' || requestedTier === 'basic' || requestedTier === 'pro') setSelectedTier(requestedTier) }, [requestedTier])
   const [pricingIntentCampaign, setPricingIntentCampaign] = useState<string | null>(null)
   const [checkoutSetupFailure, setCheckoutSetupFailure] = useState<CheckoutSetupFailureReturnContext | null>(null)
@@ -890,7 +896,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     const effectiveBilling = isMonthlyOnly ? 'monthly' : billing // KINEO-BUSINESS-84-2026-10-09
     const started = checkout.launch(
       tier,
-      conversionCheckoutHref(`/api/stripe/checkout?tier=${tier}${billingParam}${promoParam}${introParam}${intentParam}${affiliateLanguageParam}`, 'pricing', `${tier}_${effectiveBilling}`),
+      conversionCheckoutHref(`/api/stripe/checkout?tier=${tier}${billingParam}${promoParam}${introParam}${intentParam}${affiliateLanguageParam}${purchaseEntry ? '&taps_to_checkout=' + (planChoiceTaps.current + 1) : ''}`, 'pricing', `${tier}_${effectiveBilling}`),
       { tier, billing: effectiveBilling, intro: introParam !== '', pricing_surface: 'pricing_page', ...(MRR_CONVERSION_ENABLED && !isAutopilotFamily ? conversionMetadata('pricing', `${tier}_${effectiveBilling}`) : {}), previous_intent_campaign: intentCampaign, ...(cardPromo && !isBusiness && !pricingParams?.get('promo') ? { card_promo: cardPromo } : {}) },
     )
     // A suppressed duplicate click must not double-count the funnel or fire a
@@ -1486,6 +1492,13 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <h1 className="text-balance text-4xl font-black tracking-tight sm:text-5xl text-[var(--text)]">
             {watchPricing || MRR_CONVERSION_ENABLED ? 'Make your next film or clip.' : displayCurrency ? headline : 'Simple monthly plans. Cancel anytime.'}
           </h1>
+          {purchaseEntry && audience === 'individual' && !planSwitch.subscribed && <PricingPlanEntry
+            billing={billing} currency={displayCurrency} region={resolvedRegion} settlement={settlementCurrency}
+            creatorFirst={purchaseEntry === 'basic'} selected={selectedTier} pending={Boolean(purchasing)}
+            onBuy={handleBuy} onChoose={tier => {
+              choosePlan(tier)
+              void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
+            }} />}
           {!watchPricing && <Kling4TrialNotice surface="pricing" />}
           {!watchPricing && <Kling4PaidNotice surface="pricing" availability={kling4Availability} />}
           {/* KINEO-SHOWCASE-2026-07-10 — Joseph: parágrafo comparativo removido
@@ -1640,7 +1653,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         {/* KINEO-PRECOS-CARTAO-VALOR-2026-10-09 — com o cartão novo, os planos vêm logo depois do seletor mensal/anual (como
             a InVideo); a prova do filme desce para baixo do palco, sem sumir. */}
 
-        {!planSwitch.subscribed && (watchPricing || audience === 'individual') && (
+        {!purchaseEntry && !planSwitch.subscribed && (watchPricing || audience === 'individual') && (
           <PricingPlanEntry billing={billing} currency={displayCurrency} region={resolvedRegion}
             settlement={settlementCurrency} creatorFirst={watchPricing}
             onChoose={tier => {
@@ -1690,7 +1703,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                         popular={Boolean('popular' in p && p.popular)}
                         requested={requestedTier === p.tier}
                         selected={selectedTier === p.tier}
-                        onSelect={() => { setSelectedTier(tier as 'starter' | 'basic' | 'pro'); void trackEvent('pricing_plan_selected', { tier, billing }) }}
+                        onSelect={() => { choosePlan(tier as 'starter' | 'basic' | 'pro'); void trackEvent('pricing_plan_selected', { tier, billing }) }}
                         cardId={pricingTierCardId(p.tier as PricingTierHandoffTier)}
                         credits={TIER_CREDITS[tier]}
                         // KINEO-CHECKOUT-CLAREZA-1610 — preço CHEIO por mês (mensal do caixa, ou anual ÷ 12): o cartão faz "≈ US$ X per film".

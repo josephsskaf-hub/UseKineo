@@ -1,3 +1,4 @@
+import { plansCountry } from '@/lib/growth/purchasePathCountry0312'
 import { WATCH_HOME_ENABLED } from '@/lib/home/watchRelease'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
@@ -197,6 +198,7 @@ export default async function HomePage({
         initialUser={user ? { id: user.id } : null}
         engineWall={engineWall}
         trending={trending}
+        buyerCountry={plansCountry(headers(), Boolean(user))}
         initialEmail={email}
         initialIsPro={isPro}
         resume={resume}

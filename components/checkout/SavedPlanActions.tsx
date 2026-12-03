@@ -19,7 +19,8 @@ export function shouldPrioritizeSavedPlan(enabled: boolean, tier: string | null,
   return enabled && hasAlternative && (tier === 'basic' || tier === 'pro')
 }
 
-export default function SavedPlanActions({ plan, billing, smallerPlan, pending, error, onContinue, onSmallerPlan }: {
+export default function SavedPlanActions({ plan, billing, smallerPlan, pending, error, onContinue, onSmallerPlan, actionLabel }: {
+  actionLabel?: string
   plan: string
   billing: PricingPlanChoiceBilling
   smallerPlan: string
@@ -32,7 +33,7 @@ export default function SavedPlanActions({ plan, billing, smallerPlan, pending, 
     <h2>{plan} · {billing === 'annual' ? 'Annual billing' : 'Monthly billing'}</h2>
     <p>See the current total in secure checkout before paying.</p>
     <button type="button" className="checkout-saved-plan-primary" disabled={pending} onClick={onContinue}>
-      {pending ? 'Opening secure checkout…' : `Continue with ${plan}`}
+      {pending ? 'Opening secure checkout…' : actionLabel ?? `Continue with ${plan}`}
     </button>
     {error && <p className="checkout-saved-plan-error" role="alert">{error}</p>}
     <button type="button" className="checkout-saved-plan-secondary" disabled={pending} onClick={onSmallerPlan}>

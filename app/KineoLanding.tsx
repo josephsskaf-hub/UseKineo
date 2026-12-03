@@ -122,6 +122,7 @@ const OFFER = getFreeTierOffer()
 const HOME_FOCUSED_SHOWCASE_2511 = true
 
 type Props = {
+  buyerCountry?: string | null
   initialUser?: { id: string } | null
   initialEmail?: string | null
   initialIsPro?: boolean
@@ -809,6 +810,7 @@ function pricingCheckoutHref(checkoutPath: string, isSignedIn: boolean): string 
 export default function KineoLanding({
   initialUser,
   initialEmail = null,
+  buyerCountry = null,
   initialAcquisitionSource = null,
   freeFilmInCountry = false,
   showWelcomeGoalRouter = false,
@@ -1009,7 +1011,7 @@ export default function KineoLanding({
       {/* KINEO-HOME-3-CARDS-1910 — fundador 19/10 ("pode ser as 3"): Filmes · Anúncios de Produto · Anúncios UGC; os 2 de anúncio
           KINEO-HOME-3-CARDS-1910 — levam ao 1º anúncio grátis no formato do card. Interruptor fechado = só a casa vê; o resto segue com as 2 portas. */}
       {useFilmCartoonShowcase ? <>
-        <HomeTwoFormatShowcase signedIn={isSignedIn} />
+        <HomeTwoFormatShowcase signedIn={isSignedIn} buyerCountry={buyerCountry} />
         <Kling4TrialNotice surface="home" />
       </> : <>
       {showThreeCards ? <HomeThreeCards signedIn={isSignedIn} kidsCard={showKidsCard} entradaNova focusedShowcase={HOME_FOCUSED_SHOWCASE_2511} /> : ( // KINEO-HOME-3-CARDS-1910 · KINEO-BEBE-QUE-FALA-2010 — + kidsCard (false = o componente de sempre)

@@ -1,3 +1,4 @@
+import { CAMINHO_DA_COMPRA_0312 } from '@/lib/growth/purchasePath0312'
 import type { Metadata } from 'next'
 import PricingClient from './PricingClient'
 import CartoonPricingReturn from '@/components/kidsCartoon/CartoonPricingReturn'
@@ -72,5 +73,22 @@ export default function PricingPage({ searchParams = {} }: {
   // dela e o Starter em destaque ANTES da tabela. Interruptor 'off' ou outro `from`: exatamente o retorno de sempre.
   if (regiaoPagaStripMount(searchParams.from)) return <><PreviewPricingStrip /><PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} /></>
   if (searchParams.from === 'cartoon' && validFilmDraftId(searchParams.draft)) return <><CartoonPricingReturn reference={searchParams.draft} /><PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} /></>
-  return <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
+  const usual = <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
+  if (CAMINHO_DA_COMPRA_0312 !== 'on' || Object.keys(searchParams).some(key =>
+    !['from', 'billing'].includes(key) && !key.startsWith('utm_')) ||
+    (searchParams.from && searchParams.from !== 'home_plans')) return usual
+  return <VisitorPlanEntry entry={searchParams.from === 'home_plans' ? 'starter' : 'basic'} usual={usual} />
+}
+
+async function VisitorPlanEntry({ entry, usual }: {
+  entry: 'starter' | 'basic'
+  usual: React.ReactElement<React.ComponentProps<typeof PricingClient>>
+}) {
+  const { headers } = await import('next/headers')
+  const { plansCountry } = await import('@/lib/growth/purchasePathCountry0312')
+  if (!plansCountry(headers(), false)) return usual
+  const { createClient } = await import('@/lib/supabase/server')
+  const { data, error } = await createClient().auth.getUser()
+  if (data.user || (error && error.name !== 'AuthSessionMissingError')) return usual
+  return <PricingClient {...usual.props} key={entry + ':' + usual.key} purchaseEntry={entry} />
 }

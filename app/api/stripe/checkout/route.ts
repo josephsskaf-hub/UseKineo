@@ -1,6 +1,7 @@
 import { TOPUPS_LIVE } from '@/lib/checkoutPricing' // KINEO-PRECO-MERCADO-0411
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
 import { continueCheckoutFromForm } from '@/lib/growth/checkoutConfirmation'
+import { checkoutTaps } from '@/lib/growth/purchasePath0312'
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers' // KINEO-ANUNCIO-MOTOR-2026-10-07 — o clique pago dos eventos de checkout
 import { createClient } from '@/lib/supabase/server'
@@ -3168,11 +3169,13 @@ async function buildAndRedirect(
     failureContext = { ...checkoutMetadata }
   }
 
+  const pricingTaps = checkoutTaps(req.nextUrl.searchParams.get('taps_to_checkout'))
   await recordCheckoutEvent(
     'checkout_started',
     user.id,
     {
       ...checkoutMetadata,
+      ...(pricingTaps === null ? {} : { taps_to_checkout: pricingTaps }),
       intro_applied: discountApplied && intro,
       private_offer_applied: privatePackPromo && discountApplied,
       affiliate_discount_applied: affiliateDiscountApplied || checkoutMetadata.affiliate_discount_applied === true,
@@ -3382,6 +3385,8 @@ async function buildGuestSubscriptionAndRedirect(
     annualOfferMetadata: ctx.annualOfferMetadata, // KINEO-OFERTA-3H-0411
   })
 
+  const pricingTaps = checkoutTaps(req.nextUrl.searchParams.get('taps_to_checkout'))
+  if (pricingTaps !== null && params.cancel_url) params.cancel_url += '&from=home_plans'
   // The hosted field cannot enforce monthly-only coupons; gate it before Stripe.
   if (!subscriptionAcceptsManualPromotions(ctx.tier, ctx.isAnnual)) {
     delete params.allow_promotion_codes
@@ -3466,6 +3471,7 @@ async function buildGuestSubscriptionAndRedirect(
   // O par canônico do funil (checkout_started, mesmo id determinístico do logado) + o evento próprio do convidado.
   const startedMetadata = {
     ...guestMetadata,
+    ...(pricingTaps === null ? {} : { taps_to_checkout: pricingTaps }),
     intro_applied: false,
     private_offer_applied: false,
     public_promo_applied: welcome !== null || affiliateDiscountApplied,

@@ -1,5 +1,6 @@
 'use client'
 
+import { planAction } from '@/lib/growth/purchasePath0312'
 import { createContext, useContext, type ReactNode } from 'react'
 import { formatCheckoutMoney, getAnnualPrice, getTierPrice, TIER_CREDITS, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
 import { planSettlementAmountMinor, settlementNote, type SettlementCurrency } from '@/lib/settlementCurrency'
@@ -19,16 +20,20 @@ const PLAN_ORDER: readonly EntryTier[] = ['starter', 'basic', 'pro']
 const CREATOR_FIRST: readonly EntryTier[] = ['basic', 'starter', 'pro']
 
 export default function PricingPlanEntry({
-  billing, currency, region, settlement, creatorFirst, onChoose,
+  billing, currency, region, settlement, creatorFirst, onChoose, selected, onBuy, pending,
 }: {
   billing: PricingPlanChoiceBilling
   currency: CheckoutCurrency | null
   region: PriceRegion
   settlement: SettlementCurrency
   creatorFirst: boolean
+  selected?: EntryTier
+  onBuy?: (tier: EntryTier) => void
+  pending?: boolean
   onChoose: (tier: EntryTier) => void
 }) {
-  if (!useContext(PricingPlanEntryVisibility)) return null
+  const visible = useContext(PricingPlanEntryVisibility)
+  if (!visible && !selected) return null
   const annual = billing === 'annual'
   const readAmount = annual ? getAnnualPrice : getTierPrice
   const period = annual ? 'yr' : 'mo'
@@ -57,9 +62,13 @@ export default function PricingPlanEntry({
             </> : <strong>{amount}</strong>}
             <span>{annual ? 'per year' : 'per month'}</span>
           </div>
-          <a className="pricing-plan-entry-choose" href={'#' + pricingTierCardId(tier)} onClick={() => onChoose(tier)}>
+          {onBuy && selected ? <button type="button" className="pricing-plan-entry-choose"
+            data-selected={selected === tier} disabled={pending || (selected === tier && !amount)}
+            onClick={() => selected === tier ? onBuy(tier) : onChoose(tier)}>
+            {selected === tier ? planAction(name) : `Select ${name}`}
+          </button> : <a className="pricing-plan-entry-choose" href={'#' + pricingTierCardId(tier)} onClick={() => onChoose(tier)}>
             See {name}
-          </a>
+          </a>}
           {localAmount && <span className="pricing-plan-entry-settlement">{localAmount}</span>}
         </li>
       })}

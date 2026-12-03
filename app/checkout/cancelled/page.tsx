@@ -1,5 +1,7 @@
 'use client'
 
+import { CAMINHO_DA_COMPRA_0312, planAction } from '@/lib/growth/purchasePath0312'
+
 // Push #063 — Checkout cancelled page.
 // Push #123 — auto-redirect to /pricing after 5 seconds.
 
@@ -86,6 +88,7 @@ function CheckoutCancelledContent() {
   }>({ resolved: false, reason: null })
   const searchParams = useSearchParams()
   const autopilotReturn = readAutopilotCheckoutReturn(searchParams)
+  const fromPlanEntry = CAMINHO_DA_COMPRA_0312 === 'on' && searchParams.get('from') === 'home_plans'
   const rawTier = searchParams.get('tier')
   const savedPlanRelease = useSavedPlanRelease()
   const tier: CheckoutPlanTier = autopilotReturn
@@ -236,7 +239,7 @@ function CheckoutCancelledContent() {
   })
   const downshiftAvailable =
     cancelledPrimary === 'checkout' && !cardTrial && !isAutopilotReturn && cheaperTier !== null
-  const prioritizeSavedPlan = shouldPrioritizeSavedPlan(savedPlanRelease, rawTier, downshiftAvailable)
+  const prioritizeSavedPlan = shouldPrioritizeSavedPlan(savedPlanRelease || fromPlanEntry, rawTier, downshiftAvailable)
   const objectionCheckoutProduct = isAutopilotPilot
     ? 'autopilot_pilot'
     : isAutopilotReturn
@@ -422,7 +425,7 @@ function CheckoutCancelledContent() {
           ) : (
             <>
           {prioritizeSavedPlan ? (
-            <SavedPlanActions plan={planName} billing={billing} smallerPlan={cheaperName}
+            <SavedPlanActions actionLabel={fromPlanEntry ? planAction(planName) : undefined} plan={planName} billing={billing} smallerPlan={cheaperName}
               pending={checkout.pending !== null} error={checkout.error}
               onContinue={startSavedCheckout} onSmallerPlan={() => startDownshiftCheckout('alternative')} />
           ) : downshiftAvailable && cheaperTier ? (
@@ -511,7 +514,7 @@ function CheckoutCancelledContent() {
               ? 'Opening secure checkout…'
               : planFitReturn
                 ? `Continue with ${planName} for this goal →`
-                : 'Try secure checkout again →'}
+                : fromPlanEntry ? planAction(planName) : 'Try secure checkout again →'}
           </a>
           {checkout.error && (
             <p role="alert" style={{ marginTop: 10, fontSize: '0.8rem', color: '#ff6b6b', fontWeight: 700, textAlign: 'center' }}>

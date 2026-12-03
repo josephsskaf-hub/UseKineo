@@ -10,6 +10,7 @@ import { SHOWCASE_CARTOONS, SHOWCASE_FEATURED, SHOWCASE_FILMS, SHOWCASE_FREE_FIL
 import './home-two-format-showcase.css'
 import AutoLoopVideo from '@/components/media/AutoLoopVideo' // KINEO-HOME-MEXENDO-0112 — os cartões da grade mexem e trocam de cena
 import { HOME_LOOPS_0112 } from '@/lib/home/homeLoops0112'
+import HomePlansButton from '@/components/home/HomePlansButton'
 import HomeIdeaBox from '@/components/home/HomeIdeaBox' // KINEO-HOME-CAIXA-0112 — a caixa de pedido no topo
 
 const CREATE_LABEL = { film: 'Make a film', cartoon: 'Make a cartoon' } as const
@@ -129,7 +130,7 @@ export function RotatingDoor({ kind, items, children }: {
   </article>
 }
 
-export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean }) {
+export default function HomeTwoFormatShowcase({ signedIn, buyerCountry }: { signedIn: boolean; buyerCountry?: string | null }) {
   const [selected, setSelected] = useState<Selected | null>(null)
   const [failed, setFailed] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -222,6 +223,7 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
         <h1 id="hfc-title">{language === 'pt' ? 'O que você vai criar?' : <UiLabel>What will you make?</UiLabel>}</h1>
         <p>{language === 'pt' ? 'Escolha um formato, assista a um exemplo e abra o editor.' : <UiLabel>Choose a format. Watch an example. Open the editor.</UiLabel>}</p>
         <HomeIdeaBox signedIn={signedIn} />
+        {!signedIn && buyerCountry ? <HomePlansButton country={buyerCountry} /> : null}
       </div>
       <div className="hfc-lanes">
         {(['film', 'cartoon'] as const).map((kind, index) => <RotatingDoor key={kind} kind={kind} items={SHOWCASE_ROTATION[kind]}>
