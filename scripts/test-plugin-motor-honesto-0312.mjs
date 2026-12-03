@@ -5,11 +5,17 @@
 //   (T) tools/list do ChatGPT IDÊNTICO byte a byte ao de antes E ao retrato aprovado (docs/chatgpt-plugin/contrato-v1.0.0.json) nos 3 estados e com a
 //       chave da entrega desligada; initialize idem; o tools/list e o kineo_facts do conector do Claude (/api/mcp) iguais aos de antes desta entrega;
 //   (R) kineo_facts: com 'off'/'internal' a resposta é a de antes desta entrega byte a byte; com 'public' muda SÓ o `name` do 'seedance' (o rótulo de hoje + " — " + a
-//       nota da porta de lib/mcp/studioMcp notaDaPorta15s0212, a mesma do conector Kineo Studio); o resto (outros motores, durações, family, aspects,
+//       nota da porta de lib/mcp/notaDaPorta15s0212.ts, a mesma que o conector Kineo Studio reexporta); o resto (outros motores, durações, family, aspects,
 //       limites, behavior) igual;
 //   (S) a resposta passa no outputSchema do contrato v1.0.0 (ajv) nos 3 estados; o item de `engines` não aceita campo extra (por isso a nota vai no `name`);
 //   (H) o texto diz "tries"/"falls back", nunca "uses"; os nomes vêm de lib/engineLabel (nada digitado);
-//   (K) a chave PLUGIN_MOTOR_HONESTO_0312 = false devolve a resposta de antes byte a byte mesmo com a porta em 'public'.
+//   (K) a chave PLUGIN_MOTOR_HONESTO_0312 = false devolve a resposta de antes byte a byte mesmo com a porta em 'public';
+//   (E) [CEO 03/12, volta 2] o conector Kineo Studio (kineo_account.engines, tools/list do Studio, rótulo do pedido, porta e nota) é idêntico byte a byte ao
+//       da base b3bb49596 nos 3 estados: a regra, a ordem e a nota da porta saíram de studioMcp para o módulo-folha lib/mcp/notaDaPorta15s0212.ts sem mudar saída;
+//   (C) [CEO 03/12, volta 2] sem import circular: percorrendo os imports de valor (fora `import type`, que o compilador apaga) a partir de
+//       lib/mcp/chatgptContract.ts, nunca se volta a ele; e o módulo-folha não importa kineoMcp, studioMcp nem chatgptContract;
+//   (O) [CEO 03/12, volta 2] carregadas em 3 ordens (rota do ChatGPT primeiro, rota do Claude primeiro, rota do Studio primeiro), kineo_facts (ChatGPT e
+//       Claude) e o catálogo do Studio respondem, com a mesma nota, e nada sai undefined.
 // Mutantes no fim (cada um TEM de deixar o guardião vermelho).
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
@@ -24,7 +30,7 @@ const disco = (f) => lf(fs.readFileSync(f, 'utf8'))
 // entrega e continua valendo depois do merge (comparar com a origin/main viva viraria comparar o arquivo com ele mesmo).
 const BASE = 'b3bb49596'
 const daBase = (f) => lf(execFileSync('git', ['show', `${BASE}:${f}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
-const PORTA = 'lib/cinematic/filme15sSemH30212.ts', CONTRATO = 'lib/mcp/chatgptContract.ts', MCP = 'lib/mcp/kineoMcp.ts', STUDIO = 'lib/mcp/studioMcp.ts', HAND = 'lib/gptHandoff.ts'
+const NOTA = 'lib/mcp/notaDaPorta15s0212.ts', PORTA = 'lib/cinematic/filme15sSemH30212.ts', CONTRATO = 'lib/mcp/chatgptContract.ts', MCP = 'lib/mcp/kineoMcp.ts', STUDIO = 'lib/mcp/studioMcp.ts', HAND = 'lib/gptHandoff.ts'
 const LINHA = "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'public'"
 const CHAVE = 'export const PLUGIN_MOTOR_HONESTO_0312 = true'
 const ESTADOS = ['off', 'internal', 'public']
@@ -53,10 +59,42 @@ async function rodar(over) {
     facts: await call('chatgpt', 'tools/call', { name: 'kineo_facts', arguments: {} }),
     claudeTools: (await call('claude', 'tools/list')).tools,
     claudeFacts: await call('claude', 'tools/call', { name: 'kineo_facts', arguments: {} }),
+    studio: JSON.stringify({ catalogo: S.engineCatalog(paused), tools: S.buildStudioTools({ pausedEngines: paused }),
+      pedidos: [15, 35, 60].flatMap((seconds) => ['9:16', '16:9'].flatMap((aspect) => ['seedance', 'hollywood', 'h3'].map((engine) => S.studioEngineLabelDoPedido({ engine, seconds, aspect, format: 'film' })))),
+      porta: [S.portaPublica15s0212({ engine: 'seedance', seconds: 15, aspect: '9:16' }), S.rotuloDaPorta15s0212(), S.notaDaPorta15s0212('seedance'), S.notaDaPorta15s0212('hollywood')] }),
   }
 }
 
-const ANTES = { [CONTRATO]: daBase(CONTRATO) }
+// (C) os imports de VALOR de um arquivo (comentários e `import type` fora), resolvidos como o Next resolve (@/ e relativos; pacote fica de fora).
+function importsDe(rel, fontes) {
+  const src = (fontes[rel] ?? disco(rel)).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
+  const out = []
+  for (const m of src.matchAll(/^\s*(import|export)\s+(type\s+)?([\s\S]*?)\s*from\s*'([^']+)'|^\s*import\s+'([^']+)'/gm)) {
+    if (m[2]) continue
+    const spec = m[4] ?? m[5]
+    let base = spec.startsWith('@/') ? spec.slice(2) : spec.startsWith('.') ? [...rel.split('/').slice(0, -1), spec].join('/') : null
+    if (!base) continue
+    const partes = []
+    for (const s of base.split('/')) { if (s === '..') partes.pop(); else if (s !== '.') partes.push(s) }
+    base = partes.join('/')
+    const alvo = [base, base + '.ts', base + '.tsx', base + '/index.ts'].find((c) => fontes[c] !== undefined || (fs.existsSync(c) && fs.statSync(c).isFile()))
+    if (alvo && /\.tsx?$/.test(alvo)) out.push(alvo)
+  }
+  return out
+}
+function cicloAte(origem, fontes) {
+  const visto = new Set(), fila = [[origem, [origem]]]
+  while (fila.length) {
+    const [f, caminho] = fila.shift()
+    for (const g of importsDe(f, fontes)) {
+      if (g === origem) return [...caminho, g]
+      if (!visto.has(g)) { visto.add(g); fila.push([g, [...caminho, g]]) }
+    }
+  }
+  return null
+}
+
+const ANTES = { [CONTRATO]: daBase(CONTRATO), [STUDIO]: daBase(STUDIO) }
 
 async function bateria(fontes) {
   const p = []
@@ -67,9 +105,11 @@ async function bateria(fontes) {
     try {
       b = await rodar({ ...fontes, [PORTA]: comChave(modo, fontes[PORTA] ?? disco(PORTA)) })
       m = await rodar({ ...ANTES, [PORTA]: comChave(modo, disco(PORTA)) })
-    } catch (e) { return ['carregar: ' + e.message] }
+    } catch (e) { return { p: ['carregar: ' + e.message], resultado } }
     const sd = (x) => x.facts.structuredContent.engines.find((e) => e.id === 'seedance')
     resultado[modo] = { antes: sd(m), depois: sd(b) }
+    // (E) o conector Kineo Studio não muda um byte
+    ok(b.studio === m.studio, `(E1 ${modo}) conector Kineo Studio (catálogo, tools/list, rótulo do pedido, porta e nota) idêntico byte a byte ao da base b3bb49596`)
     // (T) o metadado não muda
     ok(JSON.stringify(b.tools) === JSON.stringify(m.tools), `(T1 ${modo}) tools/list do ChatGPT idêntico ao de antes desta entrega (base b3bb49596)`)
     ok(JSON.stringify(b.tools) === JSON.stringify(snap.tools), `(T2 ${modo}) tools/list do ChatGPT idêntico ao retrato aprovado contrato-v1.0.0.json`)
@@ -112,6 +152,28 @@ async function bateria(fontes) {
       ok(JSON.stringify(b.facts) === JSON.stringify(m.facts) && JSON.stringify(b.tools) === JSON.stringify(m.tools), '(K1) chave em false = kineo_facts e tools/list de antes desta entrega byte a byte')
     } catch (e) { p.push('(K) carregar: ' + e.message) }
   }
+  // (C) sem ciclo
+  const ciclo = cicloAte(CONTRATO, fontes)
+  ok(ciclo === null, '(C1) nenhum caminho de imports volta ao chatgptContract: ' + (ciclo ?? []).join(' → '))
+  const daFolha = importsDe(NOTA, fontes)
+  ok(daFolha.length > 0 && !daFolha.some((g) => [MCP, STUDIO, CONTRATO].includes(g)), '(C2) o módulo-folha não importa kineoMcp, studioMcp nem chatgptContract: ' + daFolha.join(', '))
+  ok(importsDe(CONTRATO, fontes).includes(NOTA) && !importsDe(CONTRATO, fontes).includes(STUDIO), '(C3) o chatgptContract importa a nota do módulo-folha, não do studioMcp')
+  ok(cicloAte(STUDIO, fontes) === null && cicloAte(MCP, fontes) === null, '(C4) nem o studioMcp nem o kineoMcp voltam a si mesmos')
+  // (O) três ordens de carga, nada undefined
+  for (const primeiro of ['app/api/mcp/chatgpt/route', 'app/api/mcp/route', 'app/api/mcp/studio/route']) {
+    try {
+      const r = loader(STUBS, { ...fontes, [PORTA]: comChave('public', fontes[PORTA] ?? disco(PORTA)) })
+      r(primeiro)
+      const K = r('lib/mcp/kineoMcp'), S = r('lib/mcp/studioMcp'), L = r('lib/engineLaunch')
+      const call = async (profile) => (await K.handleMcpMessage({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'kineo_facts', arguments: {} } }, deps(profile, L.UNAVAILABLE_ENGINE_KEYS))).response.result
+      const g = await call('chatgpt'), c = await call('claude')
+      const nome = g.structuredContent?.engines?.find((e) => e.id === 'seedance')?.name
+      const nota = S.engineCatalog(L.UNAVAILABLE_ENGINE_KEYS).find((e) => e.engine === 'seedance')?.note
+      ok(typeof nome === 'string' && nome.includes('tries Gemini Omni Flash 1.2') && !JSON.stringify(g).includes('undefined'), `(O1 ${primeiro} primeiro) kineo_facts do ChatGPT com o nome e sem undefined`)
+      ok(c && c.isError !== true && c.structuredContent && !JSON.stringify(c).includes('undefined'), `(O2 ${primeiro} primeiro) kineo_facts do Claude responde sem undefined`)
+      ok(typeof nota === 'string' && nome === `MiniMax H3 Turbo — ${nota}`, `(O3 ${primeiro} primeiro) a nota do Studio e a do ChatGPT são a mesma`)
+    } catch (e) { p.push(`(O ${primeiro} primeiro) carregar: ` + e.message) }
+  }
   return { p, resultado }
 }
 
@@ -130,9 +192,13 @@ const mutantes = [
   ['descrição do kineo_facts no tools/list leva o motor', troca(CONTRATO, "'Returns available video engines, supported frame shapes and durations, and script length limits.", "'Returns available video engines (the 15s film tries Gemini Omni Flash 1.2), supported frame shapes and durations, and script length limits.")],
   ['outputSchema aceita campo extra', troca(CONTRATO, "type: 'object', additionalProperties: false,\n      required: ['id', 'name', 'family', 'durations'],", "type: 'object', additionalProperties: true,\n      required: ['id', 'name', 'family', 'durations'],")],
   ['descrição congelada com o nome novo', troca(MCP, '${ROTULOS_DO_CONTRATO_CONGELADO[e as keyof typeof ROTULOS_DO_CONTRATO_CONGELADO]}', '${ENGINE_LABELS[e as keyof typeof ENGINE_LABELS]}')],
-  ['porta afirma "uses"', troca(STUDIO, 'return `the 15s vertical (9:16) film tries ${rotuloDaPorta15s0212()}', 'return `the 15s vertical (9:16) film uses ${rotuloDaPorta15s0212()}')],
-  ['porta sem olhar a chave', troca(STUDIO, "return modo === 'public' && i.engine === 'seedance'", "return i.engine === 'seedance'")],
+  ['porta afirma "uses"', troca(NOTA, 'return `the 15s vertical (9:16) film tries ${rotuloDaPorta15s0212()}', 'return `the 15s vertical (9:16) film uses ${rotuloDaPorta15s0212()}')],
+  ['porta sem olhar a chave', troca(NOTA, "return modo === 'public' && i.engine === 'seedance'", "return i.engine === 'seedance'")],
   ['outro motor perde o rótulo', troca(CONTRATO, "return nota ? `${ENGINE_LABELS[id]} — ${nota}` : ENGINE_LABELS[id]", "return nota ? `${ENGINE_LABELS[id]} — ${nota}` : id === 'h3' ? 'MiniMax H3 Turbo' : ENGINE_LABELS[id]")],
+  ['chatgptContract volta a importar do studioMcp (ciclo)', troca(CONTRATO, "import { notaDaPorta15s0212 } from '@/lib/mcp/notaDaPorta15s0212'", "import { notaDaPorta15s0212 } from '@/lib/mcp/studioMcp'")],
+  ['módulo-folha importa o studioMcp (ciclo)', troca(NOTA, "import { engineLabelFor } from '@/lib/engineLabel'\n", "import { engineLabelFor } from '@/lib/engineLabel'\nimport { STUDIO_DEFAULT_ENGINE } from '@/lib/mcp/studioMcp'\nvoid STUDIO_DEFAULT_ENGINE\n")],
+  ['a nota do Studio muda um byte', troca(NOTA, '; other lengths and aspects: ${rotuloDoMotorNaData(engine)}`', '; other lengths and aspects: ${rotuloDoMotorNaData(engine)}.`')],
+  ['a nota do Studio usa o rótulo com data', troca(NOTA, '${rotuloDoMotorNaData(engine)}`', "${rotuloDoMotorNaData(engine, '2026-11-01T00:00:00Z')}`")],
 ]
 let mortos = 0
 for (const [n, over] of mutantes) {

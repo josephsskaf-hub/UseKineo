@@ -3,7 +3,7 @@ import {
   SCRIPT_MAX_CHARS, STUDIO_PROMPT_MAX_CHARS, engineFamily,
 } from '@/lib/gptHandoff'
 import type { McpTool } from '@/lib/mcp/kineoMcp'
-import { notaDaPorta15s0212 } from '@/lib/mcp/studioMcp' // KINEO-PLUGIN-MOTOR-HONESTO-0312 — a MESMA nota da porta de 15 s que o conector Kineo Studio já mostra
+import { notaDaPorta15s0212 } from '@/lib/mcp/notaDaPorta15s0212' // KINEO-PLUGIN-MOTOR-HONESTO-0312 — a MESMA nota da porta de 15 s que o conector Kineo Studio já mostra (módulo-folha, sem ciclo)
 
 // ═══ KINEO-CHATGPT-CONTRATO-V1-2026-10-06 — o que a OpenAI revisa não muda por efeito colateral ═══════════
 // "Kineo Script Studio" v1.0.0 foi enviado à revisão da OpenAI em 05/10/2026 18:40 UTC (protocolo C-BnHX0bXXKQDc),

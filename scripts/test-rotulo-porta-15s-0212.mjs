@@ -16,7 +16,7 @@ import fs from 'node:fs'
 const require = createRequire(import.meta.url)
 const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
-const PORTA = 'lib/cinematic/filme15sSemH30212.ts', MCP = 'lib/mcp/studioMcp.ts', TOOLS = 'lib/mcp/studioTools.ts', HAND = 'lib/gptHandoff.ts'
+const PORTA = 'lib/cinematic/filme15sSemH30212.ts', NOTA = 'lib/mcp/notaDaPorta15s0212.ts' /* reancorado KINEO-PLUGIN-MOTOR-HONESTO-0312: a regra, a ordem e a nota da porta moram no módulo-folha; studioMcp reexporta */, MCP = 'lib/mcp/studioMcp.ts', TOOLS = 'lib/mcp/studioTools.ts', HAND = 'lib/gptHandoff.ts'
 const LINHA = "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'public'"
 const comChave = (modo, over = {}) => { const src = over[PORTA] ?? lf(PORTA); if (src.split(LINHA).length !== 2) throw new Error('chave não achada'); return { ...over, [PORTA]: src.replace(LINHA, `export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = '${modo}'`) } }
 const USER = '11111111-1111-4111-8111-111111111111'
@@ -188,10 +188,10 @@ const real = await bateria()
 if (real.length) { console.error('FALHA\n' + real.join('\n')); process.exit(1) }
 const troca = (f, de, para) => { const t = lf(f); if (t.split(de).length !== 2) throw new Error('mutante sem âncora única: ' + de.slice(0, 80)); return { [f]: t.replace(de, () => para) } }
 const mutantes = [
-  ['a porta vale em internal', troca(MCP, "  return modo === 'public' && i.engine === 'seedance'", "  return modo !== 'off' && i.engine === 'seedance'")],
-  ['a porta vale em 16:9', troca(MCP, " && i.aspect === '9:16' && (i.format ?? 'film') === 'film'", " && (i.format ?? 'film') === 'film'")],
-  ['a porta vale em todo tempo', troca(MCP, "i.engine === 'seedance' && i.seconds === 15 &&", "i.engine === 'seedance' &&")],
-  ['a ordem esquece o H3', troca(MCP, ", then ${engineLabelFor(null, 'h3_max_turbo')})`", ")`")],
+  ['a porta vale em internal', troca(NOTA, "  return modo === 'public' && i.engine === 'seedance'", "  return modo !== 'off' && i.engine === 'seedance'")],
+  ['a porta vale em 16:9', troca(NOTA, " && i.aspect === '9:16' && (i.format ?? 'film') === 'film'", " && (i.format ?? 'film') === 'film'")],
+  ['a porta vale em todo tempo', troca(NOTA, "i.engine === 'seedance' && i.seconds === 15 &&", "i.engine === 'seedance' &&")],
+  ['a ordem esquece o H3', troca(NOTA, ", then ${engineLabelFor(null, 'h3_max_turbo')})`", ")`")],
   ['a oferta volta ao rótulo fixo', troca(TOOLS, "A 15-second ${studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' })} film", "A 15-second ${studioEngineLabel('seedance')} film")],
   ['o render iniciado volta ao rótulo fixo', troca(TOOLS, "      engine_label: studioEngineLabelDoPedido({ engine: input.engine, seconds: input.duration, aspect: input.aspect, format: input.format }),", '      engine_label: studioEngineLabel(input.engine),')],
   ['o pronto ignora o motor real', troca(TOOLS, '  return studioEngineLabelDoFilme(job.engine as never, job.created_at, engineUsed)', '  return studioEngineLabel(job.engine as never, job.created_at)')],
@@ -202,7 +202,7 @@ const mutantes = [
   ['o job do despacho sem resposta não grava o pedido', troca(TOOLS, 'replay: body, ...portaDoPedidoNoJob0212(input) })', 'replay: body })')],
   ['o pronto sem motor legível afirma H3', troca(TOOLS, '  if (portaDoJob && !legivel) return null\n', '')],
   ['o pronto sem motor legível diz a porta (afirma Gemini sem prova)', troca(TOOLS, '  if (portaDoJob && !legivel) return null\n', '  if (portaDoJob && !legivel) return rotuloDaPorta15s0212()\n')],
-  ['a nota da porta vale em internal', troca(MCP, "  if (!portaPublica15s0212({ engine, seconds: 15, aspect: '9:16', format: 'film' }, modo)) return null", "  if (engine !== 'seedance') return null")],
+  ['a nota da porta vale em internal', troca(NOTA, "  if (!portaPublica15s0212({ engine, seconds: 15, aspect: '9:16', format: 'film' }, modo)) return null", "  if (engine !== 'seedance') return null")],
   ['o tools/list esquece a nota no preço', troca(MCP, "${c.note ? ` — ${c.note}` : ''}`) // KINEO-ROTULO-PORTA-15S-0212", '`) // KINEO-ROTULO-PORTA-15S-0212')],
   ['o parâmetro engine esquece a nota', troca(MCP, "${c.engine} = ${c.label}${c.note ? ` (${c.note})` : ''}`).join(', ')}.", "${c.engine} = ${c.label}`).join(', ')}.")],
   ['o catálogo esquece a nota', troca(MCP, "      ...(note ? { note } : {}),", '')],

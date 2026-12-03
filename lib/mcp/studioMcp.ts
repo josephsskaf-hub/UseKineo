@@ -17,6 +17,7 @@
 import { rotuloDoMotorNaData } from '@/lib/gptHandoff' // KINEO-ROTULO-CHATGPT-H3-1411 — era: ENGINE_LABELS (o rótulo e o corte vêm da régua única)
 import { FILME_15S_SEM_H3_0212, type ModoFilme15sSemH30212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-ROTULO-PORTA-15S-0212 — a chave da porta do filme padrão de 15 s
 import { engineLabelFor } from '@/lib/engineLabel' // KINEO-ROTULO-PORTA-15S-0212 — o nome público de cada motor (selo honesto)
+import { portaPublica15s0212, rotuloDaPorta15s0212, notaDaPorta15s0212 } from '@/lib/mcp/notaDaPorta15s0212' // KINEO-PLUGIN-MOTOR-HONESTO-0312 — módulo-folha (sem ciclo)
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
 import { supportedDurationsFor } from '@/lib/durationByEngine'
 import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy' // KINEO-CONECTOR-K4-2910
@@ -72,13 +73,9 @@ export function studioEngineLabel(engine: StudioEngine, criadoEm?: string | null
 // lib/cinematic/filme15sSemH30212: Gemini Omni Flash 1.2 primeiro, Kling 4.0 na queda, MiniMax H3 Turbo só como última reserva. Com a chave 'public', a oferta e o
 // "render iniciado" dizem essa ordem; com 'internal' (só a casa) ou 'off', o texto é o de antes, byte a byte. O filme PRONTO leva o motor que o fez
 // (videos.engine_used). Nomes de motor só de lib/engineLabel; o valor do parâmetro, as ferramentas e os créditos não mudam.
-export function portaPublica15s0212(i: { engine: string; seconds: number; aspect: string; format?: string | null }, modo: ModoFilme15sSemH30212 = FILME_15S_SEM_H3_0212): boolean {
-  return modo === 'public' && i.engine === 'seedance' && i.seconds === 15 && i.aspect === '9:16' && (i.format ?? 'film') === 'film'
-}
-/** A ordem real da porta, com os nomes públicos de lib/engineLabel. */
-export function rotuloDaPorta15s0212(): string {
-  return `${engineLabelFor(null, 'omni')} (falls back to ${engineLabelFor(null, 'kling4')}, then ${engineLabelFor(null, 'h3_max_turbo')})`
-}
+// KINEO-PLUGIN-MOTOR-HONESTO-0312 — portaPublica15s0212, rotuloDaPorta15s0212 e notaDaPorta15s0212 moraram aqui até 03/12; agora moram no módulo-folha
+// lib/mcp/notaDaPorta15s0212.ts (o app do ChatGPT lê dali sem import circular) e são reexportadas daqui com o mesmo nome e a mesma saída.
+export { portaPublica15s0212, rotuloDaPorta15s0212, notaDaPorta15s0212 }
 /** O rótulo de um pedido NOVO (oferta e render iniciado): a ordem da porta quando ela vale para o pedido; senão, o de sempre. */
 export function studioEngineLabelDoPedido(i: { engine: StudioEngine; seconds: number; aspect: string; format?: string | null }, modo: ModoFilme15sSemH30212 = FILME_15S_SEM_H3_0212): string {
   return portaPublica15s0212(i, modo) ? rotuloDaPorta15s0212() : studioEngineLabel(i.engine)
@@ -109,12 +106,7 @@ export function estimateCredits(engine: StudioEngine, seconds: number): number {
   return creditCostForDuration(STUDIO_ENGINE_QUALITY[engine], true, seconds)
 }
 
-// KINEO-ROTULO-PORTA-15S-0212 [revisão 03/12, achado 2] — a OFERTA (kineo_account e tools/list) diz a porta: com a chave 'public', o motor 'seedance' leva a nota de
-// que o filme de 15 s vertical (9:16) tenta o Gemini primeiro; 35 s, 16:9 e os outros motores seguem o rótulo do motor. Com 'off'/'internal', nada muda (sem nota).
-export function notaDaPorta15s0212(engine: StudioEngine, modo: ModoFilme15sSemH30212 = FILME_15S_SEM_H3_0212): string | null {
-  if (!portaPublica15s0212({ engine, seconds: 15, aspect: '9:16', format: 'film' }, modo)) return null
-  return `the 15s vertical (9:16) film tries ${rotuloDaPorta15s0212()}; other lengths and aspects: ${studioEngineLabel(engine)}`
-}
+// KINEO-ROTULO-PORTA-15S-0212 [revisão 03/12, achado 2] — a nota da OFERTA (notaDaPorta15s0212) mora em lib/mcp/notaDaPorta15s0212.ts desde 03/12 (KINEO-PLUGIN-MOTOR-HONESTO-0312).
 
 /** Catálogo que kineo_account devolve: cada motor com o preço por duração. */
 export function engineCatalog(pausedEngines: readonly string[], modo: ModoFilme15sSemH30212 = FILME_15S_SEM_H3_0212): { engine: StudioEngine; label: string; note?: string; family: 'standard' | 'premium'; durations: { seconds: number; credits: number }[] }[] {
