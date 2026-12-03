@@ -217,7 +217,7 @@ function provaDoPreco() {
   const e = []
   const fonte = ler('lib/credits/engineCost.ts')
   const m = carregador()('lib/credits/engineCost.ts')
-  if (m.creditCostForDuration('cinematic_ai', true, 15) !== 9) e.push('15 s deixou de custar 9 créditos')
+  if (m.creditCostForDuration('cinematic_ai', true, 15) !== 10) e.push('15 s deixou de custar 10 créditos') // KINEO-GEMINI-15S-PUBLICO-0212 — dono 02/12: o filme padrão (e o desenho, mesma qualidade) de 15 s passou de 9 a 10
   if (m.creditCostForDuration('cinematic_ai', true, 35) !== 21) e.push('35 s deixou de custar 21 créditos')
   if (!fonte) e.push('sem fonte')
   return e

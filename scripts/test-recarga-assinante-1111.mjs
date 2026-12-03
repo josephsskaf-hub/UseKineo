@@ -171,7 +171,7 @@ async function suite(S) {
   t(pior > cheapest, `A8 nenhum degrau abaixo do crédito mais barato dos planos (pior ${pior.toFixed(4)} > plano ${cheapest.toFixed(4)})`)
   const margem = degraus.map((c) => SL.netAfterStripeIntlCardUsd(SL.sliderPriceUsdMinor(c) / 100) - Math.max(CP.worstCaseCogsUsd(c), c * CP.WORST_CASE_USD_PER_CREDIT))
   t(margem.every((m) => m > 0), `A9 líquido com cartão internacional acima do pior custo em todos os ${degraus.length} degraus (menor sobra $${Math.min(...margem).toFixed(2)})`)
-  t(CP.recargaAssinanteMinFilmCredits() === 9, 'A10 filme mais barato = Seedance 1.5 de 15 s (9 créditos)')
+  t(CP.recargaAssinanteMinFilmCredits() === 10, 'A10 filme mais barato = filme padrão de 15 s (10 créditos desde KINEO-GEMINI-15S-PUBLICO-0212, dono 02/12; era 9)')
   t(!/RECARGA_ASSINANTE_1111|creditSlider/.test(S.cp.replace(/\/\/.*$/gm, '')), 'A11 lib/checkoutPricing.ts não ganha import novo (dezenas de guardiões o carregam com lista fixa)')
 
   // ── B. elegibilidade ──

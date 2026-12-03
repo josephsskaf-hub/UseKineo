@@ -1,0 +1,27 @@
+{
+ "marca": "KINEO-GEMINI-15S-PUBLICO-0212",
+ "base": "e1fe7ea3a4d194339f89c5d3a14ae377336cc6a2",
+ "scope": {
+  "app/api/generate-script/route.ts": {
+   "beforeSha256": "c303be741f5bf23fa7592451eed705339ce5ff8b48308f0609d8b94e17f50aaf",
+   "afterSha256": "e02406044b4ba07d4ea86ebe865a8e913328b699bfb49157c1ff3b48055ea376",
+   "hunks": [
+    {
+     "before": "import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-K4-PAGO-CABE-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — e o do Kling 4 PAGO de 15 s também\nimport { regraDaDataReal } from '@/lib/dataRealDoEscritor' // KINEO-ANO-INVENTADO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a data real do pedido + a regra do ano: o escritor nunca inventa \"2023\"",
+     "after": "import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-K4-PAGO-CABE-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — e o do Kling 4 PAGO de 15 s também\nimport { faixaDaPortaParaOPedido0212 } from '@/lib/cinematic/escritor15sPorta0212' // KINEO-GEMINI-15S-PUBLICO-0212\nimport { FILME_15S_SEM_H3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-GEMINI-15S-PUBLICO-0212\nimport { contaDaCasaExata as contaDaCasaExata0212 } from '@/lib/internalAccounts' // KINEO-GEMINI-15S-PUBLICO-0212\nimport { regraDaDataReal } from '@/lib/dataRealDoEscritor' // KINEO-ANO-INVENTADO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a data real do pedido + a regra do ano: o escritor nunca inventa \"2023\""
+    },
+    {
+     "before": "    // pago (lib/kling4TrialScript faixaDoKling4PagoNoEscritor). Sem a medição da voz antes do POST, o teto da faixa é também o teto duro.\n    const faixaK4Pago = filmeCurto && !colado.pasted ? faixaDoKling4PagoParaOPedido({ engine: body.engine, seconds: alvoSegundos, language }) : null // KINEO-K4-PAGO-CABE-0211\n    // KINEO-K4-FAIXA-TETO-0511 — o texto colado com mais palavras que o teto normal do filme curto não fica palavra por palavra (o escritor condensa e o corte tira frases): entra na faixa do grátis. O que cabe no teto normal segue fora dela, intacto.\n    const faixaK4 = faixaK4Pago ?? (filmeCurto && (!colado.pasted || coladoVaiNaFaixaDoKling4(colado, tetoFilmeCurto)) ? await faixaDoKling4ParaOPedido({ // KINEO-K4-PAGO-CABE-0211: faixaK4Pago ?? (…) · KINEO-K4-FAIXA-TETO-0511: + colado condensado\n      engine: body.engine, seconds: alvoSegundos, language, topic,",
+     "after": "    // pago (lib/kling4TrialScript faixaDoKling4PagoNoEscritor). Sem a medição da voz antes do POST, o teto da faixa é também o teto duro.\n    const faixaK4PagoHollywood = filmeCurto && !colado.pasted ? faixaDoKling4PagoParaOPedido({ engine: body.engine, seconds: alvoSegundos, language }) : null // KINEO-K4-PAGO-CABE-0211\n    // KINEO-GEMINI-15S-PUBLICO-0212 [dono 02/12 23:22] — a porta do filme padrão de 15 s (Gemini → Kling 4 → reserva H3): o roteiro da nossa IA nasce na faixa que cabe em\n    // 15,5 s de fala (en 40–44, lib/cinematic/escritor15sPorta0212), com o teto da faixa como teto DURO, como o Kling 4 pago: a rota não reescreve roteiro confirmado.\n    const faixaPorta0212 = faixaK4PagoHollywood ? null : faixaDaPortaParaOPedido0212({ engine: body.engine, seconds: alvoSegundos, language, colado: colado.pasted, modo: FILME_15S_SEM_H3_0212, casaExata: contaDaCasaExata0212(user.email) }) // KINEO-GEMINI-15S-PUBLICO-0212\n    // KINEO-K4-FAIXA-TETO-0511 — o texto colado com mais palavras que o teto normal do filme curto não fica palavra por palavra (o escritor condensa e o corte tira frases): entra na faixa do grátis. O que cabe no teto normal segue fora dela, intacto.\n    const faixaK4Gratis0212 = faixaK4PagoHollywood ? null : (filmeCurto && (!colado.pasted || coladoVaiNaFaixaDoKling4(colado, tetoFilmeCurto)) ? await faixaDoKling4ParaOPedido({ // KINEO-K4-PAGO-CABE-0211: faixaK4Pago ?? (…) · KINEO-K4-FAIXA-TETO-0511: + colado condensado · KINEO-GEMINI-15S-PUBLICO-0212: nome\n      engine: body.engine, seconds: alvoSegundos, language, topic,"
+    },
+    {
+     "before": "    }) : null) // KINEO-K4-NARRACAO-CABE-0111 · KINEO-K4-PAGO-CABE-0211: fecha o (…)\n    // KINEO-K4-FAIXA-TETO-0511B — o colado condensado guarda a régua normal do filme curto: se a faixa só couber tirando uma seção da história da pessoa, vale o fecho de sempre, e a medição da voz decide (reserva)",
+     "after": "    }) : null) // KINEO-K4-NARRACAO-CABE-0111 · KINEO-K4-PAGO-CABE-0211: fecha o (…)\n    // KINEO-GEMINI-15S-PUBLICO-0212 — o 1º filme grátis fica com a faixa dele; fora dele, a da porta entra no lugar do Kling 4 pago (teto duro, sem apara nem reescrita do grátis)\n    const faixaK4Pago = faixaK4PagoHollywood ?? (faixaK4Gratis0212 ? null : faixaPorta0212) // KINEO-GEMINI-15S-PUBLICO-0212\n    const faixaK4 = faixaK4Pago ?? faixaK4Gratis0212 // KINEO-GEMINI-15S-PUBLICO-0212\n    // KINEO-K4-FAIXA-TETO-0511B — o colado condensado guarda a régua normal do filme curto: se a faixa só couber tirando uma seção da história da pessoa, vale o fecho de sempre, e a medição da voz decide (reserva)"
+    }
+   ]
+  }
+ },
+ "addedSources": {
+  "lib/cinematic/escritor15sPorta0212.ts": "e4084f376ac62a4f3959823e29ac555411a663f68c61e84420e5bd3546a27b31"
+ }
+}

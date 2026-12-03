@@ -416,7 +416,11 @@ async function suite(change) {
   if (!change) { const diff = execSync(`git diff --no-color -U0 ${BASE} -- ${ROTA}`, { encoding: 'utf8', maxBuffer: 1 << 26 }).replaceAll('\r\n', '\n').split('\n')
     // KINEO-FALA-15S-GRATIS-0212 — as linhas da entrega de 02/12 (recibo exato em test-support/desfaz-fala-15s-gratis-0212) não são desta entrega
     const linhas0212 = new Set(Object.values((await import('./test-support/desfaz-fala-15s-gratis-0212.mjs')).FALA_15S_GRATIS_0212_RECIBO.scope).flatMap((e) => e.hunks.flatMap((h) => h.after.split('\n').filter(Boolean).map((l) => '+' + l))))
-    const tirou = diff.filter((l) => l.startsWith('-') && !l.startsWith('---')), pos = diff.filter((l) => l.startsWith('+') && !l.startsWith('+++') && !linhas0212.has(l))
+    // KINEO-GEMINI-15S-PUBLICO-0212 — idem as linhas da entrega de 02/12 23:22 (recibo exato em test-support/desfaz-gemini-15s-publico-0212): as que ela trocou e as que pôs
+    const reciboPublico0212 = Object.values((await import('./test-support/desfaz-gemini-15s-publico-0212.mjs')).GEMINI_15S_PUBLICO_0212_RECIBO.scope).flatMap((e) => e.hunks)
+    for (const h of reciboPublico0212) h.after.split('\n').filter(Boolean).forEach((l) => linhas0212.add('+' + l))
+    const tirouPublico0212 = new Set(reciboPublico0212.flatMap((h) => h.before.split('\n').filter(Boolean).map((l) => '-' + l)))
+    const tirou = diff.filter((l) => l.startsWith('-') && !l.startsWith('---') && !tirouPublico0212.has(l)), pos = diff.filter((l) => l.startsWith('+') && !l.startsWith('+++') && !linhas0212.has(l))
     igual(tirou, [], 'nenhuma linha de hoje sai nem muda')
     // a camada da cadeia dos guardiões históricos: desfazer esta entrega devolve EXATAMENTE a base (e a anterior, a condensa, a tira primeiro)
     const { semEscritorDeDialogo2511 } = await import('./test-support/desfaz-escritor-de-dialogo-2511.mjs')

@@ -4,6 +4,7 @@
 // primeiro. Nunca usar em lib/app.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { semGemini15sPublico0212 } from './desfaz-gemini-15s-publico-0212.mjs' // KINEO-GEMINI-15S-PUBLICO-0212 — a camada mais nova do escritor (02/12 23:22) sai primeiro
 
 export const FALA_15S_GRATIS_0212_RECIBO = JSON.parse(readFileSync(new URL('./desfaz-fala-15s-gratis-0212-fontes.json', import.meta.url), 'utf8'))
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
@@ -12,6 +13,7 @@ const rel = (f) => String(f ?? '').replace(/\\/g, '/').replace(/^.*?(app\/|lib\/
 
 /** O texto de hoje sem esta entrega (exato) — ou o mesmo texto, se ele não é o "depois" desta entrega. */
 export function semFala15sGratis0212(source, file) {
+  source = semGemini15sPublico0212(source, file) // KINEO-GEMINI-15S-PUBLICO-0212
   const entry = FALA_15S_GRATIS_0212_RECIBO.scope[rel(file)]
   if (typeof source !== 'string' || !entry) return source
   const text = lf(source)

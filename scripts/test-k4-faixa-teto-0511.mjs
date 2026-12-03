@@ -264,7 +264,7 @@ const usa = git('grep', '-l', 'pedidoDeAparaDoKling4', '--', 'app', 'lib', 'comp
 ok(usa.length === 2 && usa[0] === ROUTE && usa[1] === K4, `a apara só existe no escritor e na lib dela (${usa.join(', ')})`)
 const gsSrc = lf(fs.readFileSync(ROUTE, 'utf8'))
 ok(gsSrc.includes('if (faixaK4Pago) tetoDuroFilmeCurto = faixaK4Pago.max'), 'Kling 4 pago: o teto duro segue no teto da faixa')
-ok(gsSrc.includes('const faixaK4Pago = filmeCurto && !colado.pasted ? faixaDoKling4PagoParaOPedido('), 'Kling 4 pago: o colado segue fora')
+ok(gsSrc.includes('const faixaK4PagoHollywood = filmeCurto && !colado.pasted ? faixaDoKling4PagoParaOPedido('), 'Kling 4 pago: o colado segue fora') // KINEO-GEMINI-15S-PUBLICO-0212 — a faixa do Kling 4 pago mudou de nome (faixaK4Pago agora soma a da porta, que também deixa o colado fora: scripts/test-gemini-15s-publico-0212.mjs D2)
 ok(gsSrc.includes('if (faixaK4 && !faixaK4Pago && longoParaOFilmeCurto(script))'), 'a apara só no grátis')
 ok(!/tetoDuroFilmeCurto\s*=\s*faixaK4\.max/.test(gsSrc), 'no grátis o teto duro do corte não muda: acima da faixa continua aceito (reserva), nunca abaixo do piso nem 422')
 let ads = ''; try { ads = git('grep', '-l', 'api/generate-script', '--', 'lib/ads', 'app/api/ads', 'app/api/clips').trim() } catch { /* git grep sem resultado = saída 1 */ }
