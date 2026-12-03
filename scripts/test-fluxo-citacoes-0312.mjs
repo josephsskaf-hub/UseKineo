@@ -6,6 +6,7 @@ const story = 'app/ai-video-generator/for/[slug]/page.tsx'
 const horror = 'app/free-ai-shorts/[niche]/page.tsx'
 const reels = 'app/how-much-do-instagram-reels-pay/page.tsx'
 const release = 'lib/growth/citationFilmRelease.ts'
+const seal = 'lib/cinematic/filme15sSemH30212.ts'
 const blank = () => null
 const plain = ({ children }) => React.createElement('div', null, children)
 const mocks = Object.fromEntries(['Footer', 'BuyCreatorCta', 'NicheHouseFilm'].map(name => [
@@ -28,13 +29,20 @@ const replacements = {
   'lib/gptHandoff.ts': source('lib/gptHandoff.ts').replace("import { createHash } from 'node:crypto'", "const createHash = () => { throw Error('Unexpected hash') }"),
 }
 const load = offlineModules({ mocks, replacements })
-const base = offlineModules({ mocks, replacements: { ...replacements, 'app/sitemap.ts': execFileSync('git', ['show', 'b3bb49596:app/sitemap.ts'], { encoding: 'utf8' }) } })
+const baseSitemap = execFileSync('git', ['show', '3e53b0ff7:app/sitemap.ts'], { encoding: 'utf8' })
 const historicalFiles = [story, horror, 'app/sitemap.ts', 'lib/growth/storyVideoPage.ts', 'lib/seo/intentPages.ts', 'lib/seo/paginasCitadas0511.ts', 'lib/seo/paginasLote1.ts', 'lib/seo/paginasLote1Paths.ts', 'lib/seo/trafego2310.ts']
 const historical = offlineModules({ mocks, replacements: {
   ...replacements,
   ...Object.fromEntries(historicalFiles.map(file => [file, execFileSync('git', ['show', 'b2b840c8b:' + file], { encoding: 'utf8' })])),
 } })
 const render = (loader, file, params = {}) => renderToStaticMarkup(React.createElement(loader(file).default, { params }))
+function assertNeutralSubmit(html, page) {
+  const buttons = [...html.matchAll(/<button\b(?=[^>]*\btype="submit")[^>]*>([\s\S]*?)<\/button>/gi)]
+  assert.ok(buttons.length, page + ' has a submit button')
+  for (const [, label] of buttons) {
+    assert.doesNotMatch(label.replace(/<[^>]+>/g, ''), /\b(?:free|gr[áa]tis|gratuit\w*|kostenlos\w*)\b/i, page + ' has a neutral submit button')
+  }
+}
 const storyHtml = render(load, story, { slug: 'story-videos' })
 const horrorHtml = render(load, horror, { niche: 'horror' })
 assert.match(source(story), /export const dynamic = 'force-static'/)
@@ -44,14 +52,21 @@ for (const [html, answer, lead] of [[storyHtml, 'Kineo turns an idea or a narrat
   assert.match(html, /<time dateTime="2026-12-03"/i)
 }
 const localized = 'app/free-shorts-generator/[lang]/page.tsx'
+assertNeutralSubmit(horrorHtml, 'horror')
 for (const language of ['de', 'fr', 'es']) {
   const file = language === 'es' ? 'app/generador-de-shorts-gratis/page.tsx' : localized
   const html = render(load, file, { lang: language })
   assert.ok(html.includes('data-citation-film-facts="' + language + '"'))
+  assertNeutralSubmit(html, language)
   assert.match(html, /Gemini Omni Flash 1\.2/)
   assert.match(html, /Kling 4\.0/)
   assert.doesNotMatch(html, /Kineo (nutzt|utilise|usa) Seedance/)
 }
+const frCopy = 'lib/seo/freeShortsGeneratorLangs.ts'
+const frWithFreeSubmit = source(frCopy).replace("submit: 'Créer mon Short'", "submit: 'Créer mon Short gratuit'")
+assert.notEqual(frWithFreeSubmit, source(frCopy))
+const frMutant = offlineModules({ mocks, replacements: { ...replacements, [frCopy]: frWithFreeSubmit } })
+assert.throws(() => assertNeutralSubmit(render(frMutant, localized, { lang: 'fr' }), 'fr'), assert.AssertionError)
 for (const language of ['ur', 'hi', 'it', 'nl', 'pl']) {
   assert.ok(!render(load, localized, { lang: language }).includes('data-citation-film-facts='))
 }
@@ -85,17 +100,25 @@ for (const mode of ['public', 'off']) {
 }
 
 const dates = loader => new Map(loader('app/sitemap.ts').default().map(entry => [new URL(entry.url).pathname, new Date(entry.lastModified).toISOString()]))
-const oldDates = dates(base)
-const newDates = dates(load)
-assert.deepEqual([...newDates.keys()], [...oldDates.keys()])
-const changed = [...newDates.keys()].filter(path => newDates.get(path) !== oldDates.get(path))
-assert.deepEqual(changed.sort(), ['/ai-video-generator/for/story-videos', '/free-ai-shorts/horror', '/free-shorts-generator/de', '/free-shorts-generator/fr', '/generador-de-shorts-gratis'])
-for (const path of changed) {
-  assert.ok(newDates.get(path) > oldDates.get(path))
-  console.log(path, oldDates.get(path), '→', newDates.get(path))
+const revisedPaths = ['/ai-video-generator/for/story-videos', '/free-ai-shorts/horror', '/free-shorts-generator/de', '/free-shorts-generator/fr', '/generador-de-shorts-gratis', '/how-much-do-instagram-reels-pay']
+for (const mode of ['off', 'internal', 'public']) {
+  const sealSource = source(seal).replace(/(FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = )'(internal|off|public)'/, "$1'" + mode + "'")
+  const modeReplacements = { ...replacements, [seal]: sealSource }
+  const candidate = offlineModules({ mocks, replacements: modeReplacements })
+  assert.equal(candidate(seal).FILME_15S_SEM_H3_0212, mode)
+  const base = offlineModules({ mocks, replacements: { ...modeReplacements, 'app/sitemap.ts': baseSitemap } })
+  const oldDates = dates(base)
+  const newDates = dates(candidate)
+  assert.deepEqual([...newDates.keys()], [...oldDates.keys()])
+  assert.deepEqual([...newDates.keys()].filter(path => newDates.get(path) !== oldDates.get(path)).sort(), revisedPaths)
+  for (const path of revisedPaths) {
+    assert.equal(newDates.get(path), '2026-12-03T18:47:00.000Z', mode + ' ' + path)
+    assert.ok(newDates.get(path) > oldDates.get(path), mode + ' ' + path)
+    if (mode === 'public') console.log(path, oldDates.get(path), '→', newDates.get(path))
+  }
 }
 const historicalDates = dates(historical)
-for (const [file, params, path] of [[story, { slug: 'story-videos' }, changed[0]], [horror, { niche: 'horror' }, changed[1]]]) {
+for (const [file, params, path] of [[story, { slug: 'story-videos' }, revisedPaths[0]], [horror, { niche: 'horror' }, revisedPaths[1]]]) {
   const meta = historical(file).generateMetadata({ params })
   assert.equal(meta.alternates.canonical, 'https://www.usekineo.com' + path)
   console.log('15/11 fixture:', path, meta.title, historicalDates.get(path))

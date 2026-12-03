@@ -49,4 +49,10 @@
 
 **FATO CONFIRMADO NO CÓDIGO.** O Standard pago de 15 s em 9:16 sem foto de estrela tenta Gemini Omni Flash 1.2 antes de Kling 4.0. A própria política ainda prevê MiniMax H3 Turbo como última reserva e o FAQ canônico o distingue também em 15 s horizontal e 60 s. A abertura deixa de vendê-lo como motor único. A candidata preserva essas ressalvas reais e o selo dos exemplos históricos. Fora do recorte de 15 s vertical, o editor mostra o modelo e o formato selecionados.
 
-**ESCOPO.** Mesmo molde nas URLs existentes DE, FR e ES, com as portas de ideia e roteiro intactas. A cópia distingue o alvo de 35 s do teste regional separado de 15 s. Removido nessas três rotas o pop-up de saída com selos legados de grátis e Seedance. O sitemap mantém os canonicals e avança somente as cinco URLs revisadas às 15:47 BRT. IndexNow em produção depende do cron após a publicação. Nenhuma alteração em HI, UR ou na oferta de geração.
+**ESCOPO.** Mesmo molde nas URLs existentes DE, FR e ES, com as portas de ideia e roteiro intactas. A cópia distingue o alvo de 35 s do teste regional separado de 15 s. Removido nessas três rotas o pop-up de saída com selos legados de grátis e Seedance. O sitemap mantém os canonicals e avança as cinco URLs editoriais e Reels para 15:47 BRT, horário da revisão. IndexNow em produção depende do cron após a publicação. Nenhuma alteração em HI, UR ou na oferta de geração.
+
+## CITACOES-VOLTA-0312 · Pedido das 17:36
+
+**IMPLEMENTADO.** O envio de ideia em FR usa “Créer mon Short”. O guardião renderiza os botões de envio em DE, FR, ES e Horror e falha ao reintroduzir o rótulo francês antigo. A asserção do handoff em ES exige os 35 s do roteiro, a prova de 15 s separada e a elegibilidade regional, sem o fallback Fast legado.
+
+**TESTADO LOCALMENTE.** A abertura Editorial e a descrição nova de Story ficam no ramo público. Em OFF/internal são restaurados exatamente os textos históricos da descrição, da entrada e do FAQ de motor. Os dois guardiões do selo conservam os mesmos retratos e mutantes. A atualização editorial do sitemap é independente do selo e inclui Reels nos três estados, com exatamente seis datas alteradas contra `3e53b0ff7`.

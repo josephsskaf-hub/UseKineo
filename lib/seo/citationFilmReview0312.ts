@@ -6,4 +6,5 @@ export const CITATION_FILM_REVIEW_PATHS = new Set([
   '/free-shorts-generator/de',
   '/free-shorts-generator/fr',
   '/generador-de-shorts-gratis',
+  '/how-much-do-instagram-reels-pay',
 ])

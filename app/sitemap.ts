@@ -128,9 +128,17 @@ const STATE_STUDY_PATH = '/state-of-ai-shorts-2026'
 const STATE_STUDY_LAST_MODIFIED = new Date(STATE_HEADLINE.measuredAt)
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const entries = sitemapEntries()
-  const sealEnabled = Boolean(standardFilm15Offer(15, '9:16'))
+  const entries = applyShortFilmSealLastmod(sitemapEntries())
   const fluxReview = new Date(CITATION_FILM_REVIEW_LASTMOD)
+  return entries.map(entry => {
+    if (!CITATION_FILM_REVIEW_PATHS.has(new URL(entry.url).pathname)) return entry
+    const previous = entry.lastModified ? new Date(entry.lastModified) : null
+    return previous && previous >= fluxReview ? entry : { ...entry, lastModified: fluxReview }
+  })
+}
+
+function applyShortFilmSealLastmod(entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
+  if (!standardFilm15Offer(15, '9:16')) return entries
   const paths = new Set([
     ...PAGINAS_CITADAS_0511_PATHS,
     ...CITATION_TOOL_DRAFT_SLUGS.map(intentPagePath),
@@ -163,11 +171,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ])
   return entries.map(entry => {
     const path = new URL(entry.url).pathname
-    const reviewed = CITATION_FILM_REVIEW_PATHS.has(path)
-      ? fluxReview
-      : sealEnabled
-        ? tablePaths.has(path) ? tableReviewed : editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null
-        : null
+    const reviewed = tablePaths.has(path) ? tableReviewed : editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null
     if (!reviewed) return entry
     const previous = entry.lastModified ? new Date(entry.lastModified) : null
     return previous && previous >= reviewed ? entry : { ...entry, lastModified: reviewed }
