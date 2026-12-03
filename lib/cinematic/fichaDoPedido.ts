@@ -240,7 +240,27 @@ export function fraseForaDoPedido(canonica: string, pedido: string): boolean {
 // Sem pedido, frase que está no pedido, ficha de figura conhecida ou mítica = como hoje. false = byte a byte o de 02/12.
 export const FICHA_FORA_DO_PEDIDO_TRAVA_0312: boolean = true // desligar = false
 /** O original_idea é o pedido do cliente (não a pista de estilo de 1 a 3 palavras que a tela manda junto do roteiro dele). */
-export const pedidoDeVerdade0312 = (pedido: string): boolean => (String(pedido ?? '').match(/[\p{L}\p{N}]+/gu) ?? []).length >= 4
+// [revisão Gemini 03/12, bloqueador 1] em chinês, japonês e tailandês não há espaço: o "match" via 1 bloco e a trava ficava inerte. Agora cada ideograma,
+// kana ou letra tailandesa conta: 8 ou mais = pedido de verdade (a pista de estilo curta segue fora: "3D animated film" = 3 palavras).
+const SEM_ESPACO_0312_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/gu
+export const pedidoDeVerdade0312 = (pedido: string): boolean => { const t = String(pedido ?? ''); return (t.replace(SEM_ESPACO_0312_RE, ' ').match(/[\p{L}\p{N}]+/gu) ?? []).length >= 4 || (t.match(SEM_ESPACO_0312_RE) ?? []).length >= 8 }
+// [revisão Gemini 03/12, bloqueador 1] a recusa apagava a APARÊNCIA que o cliente escreveu e o roteiro traduziu ou parafraseou ("young Brazilian astronaut
+// in a golden helmet" de um pedido em português; "old woman with grey hair" de "silver-haired elderly woman"). A causa C4(b) é o GANCHO do nosso roteiro
+// virar ficha ("robot with a shocking twist"), não a aparência. Agora só se recusa a frase (1) sem NENHUMA palavra de aparência (cor, idade, porte, roupa,
+// cabelo, olhos, pele, composto com hífen: as listas deste arquivo, mais as cores e portes em inglês abaixo) e (2) sem palavra de conteúdo em comum com o
+// pedido (fora o nome e o núcleo do papel; raiz sem -s/-es/-ed/-ing: "haired" = "hair"). E nunca deixa o nome próprio nu (a ficha segue como hoje).
+const APARENCIA_EN_0312_RE = inteira('blue|red|green|yellow|pink|purple|orange|white|black|brown|grey|gray|golden|gold|silver|blond|blonde|brunette|redhead|ginger|pale|dark|bright|tiny|small|little|big|tall|short|huge|giant|old|young|elderly|aged|chubby|slim|skinny|fat|thin|muscular|wrinkled|freckled|curly|wavy|long|bald|bearded|haired|eyed|skinned')
+const palavrasDe0312 = (s: string): string[] => String(s ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) ?? []
+/** A frase da ficha diz como o personagem é (alguma palavra de aparência)? */
+export const aparenciaNaFrase0312 = (frase: string): boolean => palavrasDe0312(frase).some((w) => w.includes('-') || APARENCIA_EN_0312_RE.test(w) || GENTE_ADJ_RE.test(w) || GENTE_NOME_RE.test(w) || NO_CORPO_RE.test(w) || COR_E_PORTE_RE.test(w))
+const VAZIA_0312_RE = inteira('a|an|the|of|with|and|or|in|on|at|to|for|from|by|who|that|this|his|her|their|its|is|was|are|o|os|as|um|uma|de|do|da|dos|das|com|e|em|no|na|que|seu|sua|el|la|los|las|un|una|del|con|y|en|su|le|les|une|du|des|avec|et|dans|son|sa')
+const raiz0312 = (w: string): string => w.length > 4 ? w.replace(/ies$/u, 'y').replace(/(?:es|s|ed|ing)$/u, '') : w
+/** A frase tem palavra de conteúdo que o pedido também tem (fora o nome e o núcleo do papel): o cliente a escreveu com outras palavras. */
+export function fraseCobertaPeloPedido0312(frase: string, pedido: string, f: Pick<FichaDePersonagem, 'nome' | 'nucleo'>): boolean {
+  const doPapel = new Set([...palavrasDe0312(f.nome), ...palavrasDe0312(String(f.nucleo ?? ''))].flatMap((w) => [w, ...w.split('-')]).map(raiz0312))
+  const doPedido = new Set(palavrasDe0312(pedido).flatMap((w) => [w, ...w.split('-')]).map(raiz0312))
+  return palavrasDe0312(frase).flatMap((w) => w.split('-')).filter((w) => w.length >= 3 && !VAZIA_0312_RE.test(w)).map(raiz0312).some((r) => !doPapel.has(r) && doPedido.has(r))
+}
 /** A canônica sem a frase "exactly as the author wrote: «…»" (fica o nome e o que vier depois da frase). */
 export const semFraseDoAutor0312 = (canonica: string): string => String(canonica ?? '').replace(/,\s*exactly as the author wrote: "[^"]*"/u, '').replace(/^\s*[,;]\s*/u, '').trim()
 
@@ -259,8 +279,9 @@ export function elencoComFichaDoPedido(ideiaOriginal: unknown, elenco: ReadonlyA
     // (Milo, 982a6aeb: "duckling hugs Milo") e cede para as palavras do cliente; a frase que está no pedido é do cliente e fica.
     const autorDoRoteiro = !!opcoes.aparencia1311 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido)
     // KINEO-FICHA-FORA-DO-PEDIDO-0312 — a frase do roteiro (não do cliente) é recusada quando nenhum aposto do pedido a substitui
-    const recusar0312 = FICHA_FORA_DO_PEDIDO_TRAVA_0312 && !!opcoes.aparencia1311 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido) && pedidoDeVerdade0312(pedido) && (f.origem as string) !== 'mitica' && !figuraConhecidaJuiz(f.nome) && !figuraConhecida(f.nome)
-    const recusada0312 = (): FichaDePersonagem => { const canonica = semFraseDoAutor0312(f.canonica); if (!recusar0312 || !canonica || canonica === f.canonica) return { ...f }; literais.push(f.nome); trocas.push([f.canonica, canonica]); return { ...f, canonica } }
+    const frase0312 = literalDaCanonica(f.canonica) ?? ''
+    const recusar0312 = FICHA_FORA_DO_PEDIDO_TRAVA_0312 && !!opcoes.aparencia1311 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido) && pedidoDeVerdade0312(pedido) && (f.origem as string) !== 'mitica' && !figuraConhecidaJuiz(f.nome) && !figuraConhecida(f.nome) && !aparenciaNaFrase0312(frase0312) && !fraseCobertaPeloPedido0312(frase0312, pedido, f) // [revisão Gemini 03/12, bloqueador 1] + frase sem aparência e sem palavra em comum com o pedido
+    const recusada0312 = (): FichaDePersonagem => { const canonica = semFraseDoAutor0312(f.canonica); if (!recusar0312 || !canonica || canonica === f.canonica || (canonica === String(f.nome ?? '').trim() && nomeProprio(canonica))) return { ...f }; /* [revisão Gemini 03/12] nome próprio nu não fica */ literais.push(f.nome); trocas.push([f.canonica, canonica]); return { ...f, canonica } }
     if (!pedido || (f.origem === 'autor' && !autorDoRoteiro) || (f.origem as string) === 'mitica' || figuraConhecidaJuiz(f.nome) || figuraConhecida(f.nome)) return { ...f }
     const aposto = apostoDoPedido(pedido, f, nomes) ?? (opcoes.aparencia1311 ? nomeadoNoPedido(pedido, f, nomes) : null)
     if (!aposto) return recusada0312() // KINEO-FICHA-FORA-DO-PEDIDO-0312 — era: return { ...f }

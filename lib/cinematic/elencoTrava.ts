@@ -28,7 +28,7 @@
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { DRAWN_LOOK_PATTERNS, semEstiloNegado, deriveStyleAnchor, type StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { isPreviewStyleCue } from '@/lib/cinematic/characterVoiceAvailable'
-import { CLAUSULA_FICHA } from '@/lib/cinematic/personagemAjuste'
+import { CLAUSULA_FICHA, figuraConhecida } from '@/lib/cinematic/personagemAjuste' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraConhecida
 import { ESTILO_INFANTIL, figuraFiel } from '@/lib/cinematic/seresFieis' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraFiel
 import { epocaDaHistoria, pistasDaEpoca, trocarModernidades, type Epoca } from '@/lib/cinematic/elencoEpoca' // KINEO-EPOCA-NA-FICHA-0311
 
@@ -119,16 +119,22 @@ function especieDaFicha(f: Pick<FichaDePersonagem, 'nucleo' | 'canonica'>): stri
 // (2) ficha 'criatura' cuja canônica descreve gente (man, woman, boy, girl, person, prophet, king…) e nenhum traço de não gente (god, angel, robot,
 // monster, pele azul, asas, cauda…, ou figura fiel tipada criatura: Krishna, Shiva) recebe a linha de pessoa real. false = byte a byte o de 02/12.
 export const CASCA_E_GENTE_NA_LINHA_0312: boolean = true // desligar = false
-const CASCA_0312_RE = /^(?:shrimps?|prawns?|lobsters?|crabs?|crayfish|crawfish|krill|barnacles?|snails?|clams?|oysters?|mussels?|scallops?|hermit|mantis)$/
+// [revisão Gemini 03/12, bloqueador 2] sem as âncoras ^…$: "mantis shrimp", "red shrimp", "sea snail", "king crab" caíam em pelo ou pele. "hermit" e "mantis"
+// sozinhos saem (eremita é gente; louva-a-deus não tem concha): "hermit crab" e "mantis shrimp" entram pelo crab e pelo shrimp. + tortoise, beetle, scorpion.
+const CASCA_0312_RE = /\b(?:shrimps?|prawns?|lobsters?|crabs?|crayfish|crawfish|krill|barnacles?|snails?|clams?|oysters?|mussels?|scallops?|tortoises?|beetles?|scorpions?)\b/
 const GENTE_0312_RE = /\b(?:man|men|woman|women|boy|girl|person|human|guy|lady|gentleman|teenager|teen|child|kid|father|mother|grandfather|grandmother|husband|wife|son|daughter|prophet|patriarch|elder|king|queen|prince|princess|monk|priest|nun|shepherd|fisherman|farmer|sailor)s?\b/i
 const NAO_GENTE_0312_RE = /\b(?:not a human|non-human|anthropomorphic|creature|monster|robot|android|cyborg|alien|ghost|spirit|zombie|vampire|demon|devil|angel|angelic|gods?|goddess|deity|divine|skeleton|skeletal|spectral|dragon|elf|elven|fairy|troll|goblin|ogre|orc|mermaid|merman|centaur|werewolf|minotaur|cyclops|titan|giant|dwarf|gnome|mascot|toy|puppet|plush|doll|statue|painting|tail|wings?|horns?|tentacles?|fur|furry|feathers?|scales|scaled|animal|beast|multiple arms|(?:four|six|eight|ten|many) arms|(?:blue|green|purple|grey|gray|golden|silver|red)[- ]skin(?:ned)?)\b/i
+// [revisão Gemini 03/12, bloqueador 2] seres com palavra de gente que NÃO são gente (o golem, o gênio, a múmia, o boneco de neve, o homem de lata, a esfinge…):
+// as espécies da própria tabela ANATOMIA_DO_SER (seresFieis) e o material de que o ser é feito. Na dúvida fica criatura, como em 02/12.
+const NAO_GENTE_MATERIA_0312_RE = /\b(?:golems?|genies?|djinn|jinn|mumm(?:y|ies)|yetis?|sirens?|harp(?:y|ies)|sphinx(?:es)?|fauns?|satyrs?|nymphs?|scarecrows?|mannequins?|figurines?|gingerbread|lego|wooden|wood|stone|marble|clay|bronze|tin|iron|metal|plastic|snow|snowman|straw|shadow|smoke|smoke-bodied|hooves|talons|bandaged|(?:elephant|jackal|monkey|falcon|bull|lion|bird)[- ](?:head|headed|face|faced)|solid gold|of the sea)\b/i
 /** A ficha 'criatura' é de gente (o Noah): a canônica descreve pessoa e nada de não gente; figura fiel tipada criatura (Krishna) nunca. */
 export function criaturaQueEGente0312(f: Pick<FichaDePersonagem, 'tipo' | 'canonica'>): boolean {
   if (!CASCA_E_GENTE_NA_LINHA_0312 || f.tipo !== 'criatura') return false
   const c = String(f.canonica ?? '')
   const nome = c.split(/[,;:(]/u)[0] ?? ''
   if (figuraFiel(nome)?.tipo === 'criatura') return false
-  return GENTE_0312_RE.test(c) && !NAO_GENTE_0312_RE.test(c)
+  if (figuraConhecida(nome)) return false // [revisão Gemini 03/12, bloqueador 2] Ganesha, Hanuman, Ravan, Anubis, Medusa… (FIGURAS_CONHECIDAS da casa)
+  return GENTE_0312_RE.test(c) && !NAO_GENTE_0312_RE.test(c) && !NAO_GENTE_MATERIA_0312_RE.test(c)
 }
 
 /** A linha de estilo, sempre POSITIVA: diz o que o personagem É, nunca o que ele não é. */

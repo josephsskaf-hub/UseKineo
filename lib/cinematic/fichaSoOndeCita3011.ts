@@ -116,7 +116,27 @@ export function outroAgeSemOPersonagem0312(plano: string, p: PersonagemDaFicha):
   if (!acao) return false
   const chaves = chavesDoPersonagem(p)
   if (chaves.some((c) => palavra(c).test(acao)) || PRONOME_EM_INGLES_0312_RE.test(acao) || PESSOA_SEM_NOME_RE.test(acao)) return false
-  return [...acao.matchAll(OUTRO_HUMANO_0312_RE)].some((m) => !chaves.includes(m[1].toLowerCase()))
+  if (ALVO_PASSIVO_0312_RE.test(acao)) return false // [revisão Gemini 03/12, bloqueador 3] "handcuff the captive", "over the patient": o personagem está na cena, sofrendo a ação
+  const proprias = new Set([...chaves, ...formasDoNucleo0312(p)]) // [revisão Gemini 03/12, bloqueador 3] o papel do próprio personagem nomeado ("Dr. Elena", nucleo scientist) não é "outro"
+  return [...acao.matchAll(OUTRO_HUMANO_0312_RE)].some((m) => !proprias.has(m[1].toLowerCase()))
+}
+// ═══ [revisão Gemini 03/12, bloqueador 3] o "her"/"him" OBJETO ("the guards arrested her at the bridge", "operated on him") põe o personagem NA cena. A regra
+// só vale quando a citação por pronome é POSSESSIVA em inglês ("her tomb", "his kingdom", o caso nº 2) e nenhum pronome de 3ª pessoa é objeto; fora do
+// inglês (dele, dela, seu, su, son…) a regra não vale e a ficha fica como em 02/12.
+const POSSESSIVO_3_0312_RE = /(?<![\p{L}\p{N}'’])(?:his|her)(?![\p{L}\p{N}'’])/iu
+const OBJETO_3_0312_RE = /(?<![\p{L}\p{N}'’])(?:him|himself|herself)(?![\p{L}\p{N}'’])|(?<![\p{L}\p{N}'’])her(?:(?=\s*(?:[.,;:!?…)"”]|$))|(?=\s+(?:at|in|on|to|from|with|by|for|into|onto|through|as|and|or|but|the|a|an|again|away|back|down|up|out|off|over|before|after|until|when|while|that|so|too|now|there|here|forever|alone|free|go|home|inside|outside|across|around|under|toward|towards|about|this|these|those)(?![\p{L}\p{N}])))/iu
+/** A fala cita o personagem só por possessivo de 3ª pessoa em inglês ("her tomb"), sem pronome objeto ("arrested her", "on him"). */
+export const possessivoSemObjeto0312 = (texto: string): boolean => POSSESSIVO_3_0312_RE.test(texto) && !OBJETO_3_0312_RE.test(texto)
+/** Quem sofre a ação na cena é uma pessoa sem nome (o cativo, o paciente, a vítima, o corpo): pode ser o personagem. */
+const ALVO_PASSIVO_0312_RE = /(?<![\p{L}\p{N}])(?:captives?|prisoners?|patients?|victims?|targets?|suspects?|hostages?|bod(?:y|ies)|figures?|silhouettes?)(?![\p{L}\p{N}])/iu
+/** O núcleo do papel do personagem, com o plural ("scientist" → scientist, scientists). */
+function formasDoNucleo0312(p: PersonagemDaFicha): string[] {
+  const n = norm(p.nucleo).trim().toLowerCase().split(/\s+/u).pop() ?? ''
+  if (n.length < 2) return []
+  const f = [n, `${n}s`]
+  if (/(?:s|x|ch|sh)$/u.test(n)) f.push(`${n}es`)
+  if (n.endsWith('man')) f.push(`${n.slice(0, -3)}men`)
+  return f
 }
 
 // ── (c) o roteiro diz que o personagem NÃO é gente ───────────────────────────────────────────────────────────────────────────────────────────
@@ -235,7 +255,7 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
   for (const p of a.elenco) if (!semProtagonista && !naoHumano.has(p.nome) && (citados.get(p.nome) ?? []).every((x) => !x)) relato.cegos.push(p.nome)
   // KINEO-FICHA-FORA-DO-OUTRO-0312 — depois dos cegos e do sem protagonista (que leem a citação de antes): o plano citado só por pronome em que outro humano age
   const porOutro0312 = planos.map(() => new Set<string>())
-  if (FICHA_FORA_DO_OUTRO_0312) for (const p of a.elenco) { if (naoHumano.has(p.nome) || relato.cegos.includes(p.nome)) continue; const c = citados.get(p.nome)!, f = forte0312.get(p.nome)!; planos.forEach((plano, k) => { if (c[k] && !f[k] && !SUJEITO_3_0312_RE.test(textos[k]) && outroAgeSemOPersonagem0312(plano, p)) { c[k] = false; porOutro0312[k].add(p.nome) } }) }
+  if (FICHA_FORA_DO_OUTRO_0312) for (const p of a.elenco) { if (naoHumano.has(p.nome) || relato.cegos.includes(p.nome)) continue; const c = citados.get(p.nome)!, f = forte0312.get(p.nome)!; planos.forEach((plano, k) => { if (c[k] && !f[k] && !SUJEITO_3_0312_RE.test(textos[k]) && possessivoSemObjeto0312(textos[k]) && outroAgeSemOPersonagem0312(plano, p)) { c[k] = false; porOutro0312[k].add(p.nome) } }) }
   const saida = planos.map((plano, k) => {
     const trechos = trechosDaFichaDoPlano(plano)
     if (!trechos.length) return plano
