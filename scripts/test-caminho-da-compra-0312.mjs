@@ -46,6 +46,11 @@ function check(overrides = {}) {
     assert.ok(html.includes('Get '+name+'</button>'))
     assert.equal((html.match(/>Get /g)||[]).length,3, 'every plan buys directly')
   }
+  const interactive = loader({react:{...React,useContext:()=>false}},overrides)(table).default
+  const destinations = []
+  const tree = interactive({...args, selected:'basic', onBuy:tier=>destinations.push(tier), onChoose:()=>assert.fail('Get must open checkout')})
+  for (const card of tree.props.children[1].props.children) card.props.children[2].props.onClick()
+  assert.deepEqual(destinations, ['starter','basic','pro'], 'each Get opens its own plan')
   assert.equal(checkoutTaps('1'),null)
   assert.equal(checkoutTaps('1','on'),1)
   assert.equal(checkoutTaps('3','on'),3)
@@ -56,9 +61,10 @@ for(const [file,from,to,error] of [
   [home,'showPlans && <HomePlansButton mobile','false && <HomePlansButton mobile',/mobile pricing/],
   [home,'!isSignedIn && CAMINHO_DA_COMPRA_0312 === "on"','!isSignedIn && CAMINHO_DA_COMPRA_0312 === "on" && freeFilmInCountry',/no country filter/],
   [gatePlan,"formatCheckoutMoney('usd', readPrice(tier, 'usd', 'standard'))","'Incorrect quote'",/catalog price/],
+  [table,'onClick={() => onBuy(tier)}',"onClick={() => onBuy('basic')}",/each Get opens its own plan/],
   [table,'formatCheckoutMoney(currency, readAmount(tier, currency, region))',"'USD 9.99'",/canonical checkout prices/],
 ]) {
   const source=read(file);assert.ok(source.includes(from))
   assert.throws(()=>check({[file]:source.replace(from,to)}),error)
 }
-console.log('PASS · mobile navigation, SSR, three one-touch plans, monthly and annual gate quotes, identical access decision and OFF HTML, telemetry and four mutants')
+console.log('PASS · mobile navigation, SSR, three one-touch plans, monthly and annual gate quotes, identical access decision and OFF HTML, telemetry and five mutants')
