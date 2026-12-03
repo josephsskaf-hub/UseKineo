@@ -8,6 +8,8 @@
 //  C4(e) · KINEO-CASCA-E-GENTE-NA-LINHA-0312 — camarão não recebe "natural fur" (nº 21); o Noah homem não vira "a living creature" (nº 27).
 //  C2    · KINEO-FICHA-FORA-DO-OUTRO-0312 — plano citado só por pronome em que outro humano age perde a ficha (nº 2).
 // Não regressão: filme sem ficha, dois personagens, pedido sem pista de clima, ficha legítima com frase do pedido, bicho de pelo com pelo, figura fiel.
+// Volta da revisão Gemini (docs/semana-3/REVISAO-PEDIDO-AJ-b6091ffdd-0312.md): os 3 bloqueadores viram casos fixos (C4b.10–16, C4e.7–10, C2.10–11) e os
+// mutantes MJ1, MJ3, MJ4, MJ5 do revisor entram na lista (MJ3 é equivalente ao retorno de cima da função: morre pela checagem de texto C4b.16).
 // Mutantes no fim: cada chave desligada e cada peça tirada derruba ao menos uma checagem. `node scripts/test-nota8-n1-0312.mjs --mostrar` imprime o antes/depois.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -102,7 +104,7 @@ async function prova(over = {}) {
   no(!R.endsWith(L.REGRA_PRIMEIRO_PLANO_E_ESCRITA_0312) || !/the FIRST item shows the central subject of the Topic/.test(R), 'C5.1 a regra do 1º plano vai ao sistema do descritor por seção')
   no(!/A mood hint \(a forest, fog, mist, sky, field, rainbow, landscape or an empty place\) is never the whole first shot/.test(R), 'C5.2 nº 25/26: a pista de clima (floresta, névoa) nunca é o plano 1 inteiro')
   no(!/unless that place is itself what the request is about/.test(R), 'C5.3 não regressão: pedido SOBRE um lugar (vulcão, Triângulo) mantém o lugar como sujeito')
-  no(!/never ask for readable writing in a shot: no title, sign, label, page, map, dial/.test(R) || !/never write that something is labeled/.test(R), 'C6.1 nº 11/12/1/25: nada de título, placa, rótulo, página, mapa, mostrador; nunca "labeled"')
+  no(!R.includes('never ask for readable writing in a shot: no title, sign, label, page, map, dial, screen text, newspaper, headline, banner or brand name to be visible or read.') || !/never write that something is labeled/.test(R), 'C6.1 nº 11/12/1/25: nada de título, placa, rótulo, página, mapa, mostrador, tela, jornal, manchete, faixa, marca; nunca "labeled" (mutante MJ1 do revisor)')
   no(!/closed, from the side or out of focus/.test(R), 'C6.2 o objeto escrito aparece fechado, de lado ou fora de foco')
   no(!L.REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511.includes(L.REGRA_PRIMEIRO_PLANO_E_ESCRITA_0312) || !L.REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511.trimEnd().endsWith('say nothing about the camera.'), 'C5.4 a variante com a câmera (casa) também leva as linhas, e a câmera continua por último')
   no(R.split('KINEO-PLANO-DA-FALA-1911').length !== 2 || !R.startsWith('\n- KINEO-PLANO-DA-FALA-1911: each item is ONE short shot'), 'C5.5 a regra de 19/11 fica inteira na frente')
@@ -168,8 +170,25 @@ async function prova(over = {}) {
     no(comAposto.elenco[0].canonica !== 'Mara, exactly as the author wrote: "tall woman with short red hair"', 'C4b.6 não regressão: com aposto no pedido, o aposto do cliente toma o lugar (como em 13/11)')
     const det = { nome: 'the girl', nucleo: 'girl', tipo: 'humano', origem: 'deterministica', canonica: 'the girl, a girl about nine years old' }
     no(D.elencoComFichaDoPedido(PEDIDO_19, [det], { aparencia1311: true }).elenco[0].canonica !== det.canonica, 'C4b.7 não regressão: ficha que não é do autor não é tocada')
-    no(D.elencoComFichaDoPedido('Mara, a tired night guard in a green coat, opens the door of the old mall', [{ ...MARA }], { aparencia1311: true }).elenco[0].canonica !== 'Mara', 'C4b.6b sem aposto lido no pedido: a frase de fora sai e fica o nome')
+    // [revisão Gemini 03/12, bloqueador 1] era: a ficha da Mara virava o nome nu 'Mara'. A frase tem aparência: fica como hoje (byte a byte)
+    no(D.elencoComFichaDoPedido('Mara, a tired night guard in a green coat, opens the door of the old mall', [{ ...MARA }], { aparencia1311: true }).elenco[0].canonica !== MARA.canonica, 'C4b.6b (bloqueador 1) sem aposto lido no pedido e frase com aparência: a ficha fica, nunca o nome nu')
     no(D.pedidoDeVerdade0312('3D animated film') || !D.pedidoDeVerdade0312('a robot in a factory'), 'C4b.8 pista de estilo (1 a 3 palavras) não é pedido')
+    // ── bloqueador 1 do revisor, casos fixos: tradução, sinônimo, paráfrase, CJK
+    const autor = (nome, nucleo, tipo, frase, resto = '') => ({ nome, nucleo, tipo, origem: 'autor', protagonista: true, canonica: `${nome}, exactly as the author wrote: "${frase}"${resto}` })
+    for (const [k, ped, f] of [
+      ['tradução PT→EN', 'Um jovem astronauta brasileiro com capacete dourado caminha sozinho em Marte ao pôr do sol', autor('the astronaut', 'astronaut', 'humano', 'young Brazilian astronaut in a golden helmet')],
+      ['sinônimo EN', 'A story about a silver-haired elderly woman who builds a tiny lighthouse on a rocky cliff', autor('the woman', 'woman', 'humano', 'old woman with grey hair')],
+      ['wearing → in', 'Elena is a quiet young nurse wearing a red wool coat who walks the night shift', autor('Elena', 'nurse', 'humano', 'quiet young nurse in a red wool coat')],
+      ['sem "in a"', 'A tall bearded sailor in a yellow raincoat fights a storm at sea', autor('the sailor', 'sailor', 'humano', 'tall bearded sailor, yellow raincoat')],
+      ['CJK zh com aparência', '一个穿着红色雨衣的小女孩在暴雨中沿着古老的灯塔台阶向上跑去寻找失踪的爷爷', autor('the girl', 'girl', 'humano', 'little girl in a red raincoat')],
+      ['CJK ja com aparência', '赤いコートを着た少女が雪の夜に古い駅で失くした猫を探して走り回る物語', autor('the girl', 'girl', 'humano', 'young girl in a red coat')],
+    ]) { const r = D.elencoComFichaDoPedido(ped, [f], { aparencia1311: true }); no(r.elenco[0].canonica !== f.canonica || r.trocas.length, `C4b.10 (bloqueador 1) ${k}: a aparência que o cliente escreveu fica byte a byte: ${r.elenco[0].canonica}`) }
+    no(!D.pedidoDeVerdade0312('一个工厂里制造机器人其中一个和其他的都不一样的短片故事') || !D.pedidoDeVerdade0312('赤いコートを着た少女が雪の夜に') || D.pedidoDeVerdade0312('3D动画') || D.pedidoDeVerdade0312('アニメ風'), 'C4b.11 (bloqueador 1) CJK: 8 ou mais caracteres = pedido; pista curta não')
+    { const r = D.elencoComFichaDoPedido('一个工厂里制造机器人其中一个和其他的都不一样的短片故事', [ROBO], { aparencia1311: true }); no(r.elenco[0].canonica !== 'the robot', `C4b.12 (bloqueador 1) CJK: o gancho do nosso roteiro sai também num pedido em chinês: ${r.elenco[0].canonica}`) }
+    { const sonha = autor('the robot', 'robot', 'criatura', 'robot who dreams of the stars'); no(D.elencoComFichaDoPedido('a robot dreaming about a star above a quiet factory', [sonha], { aparencia1311: true }).elenco[0].canonica !== sonha.canonica, 'C4b.13 (bloqueador 1) a frase com palavra do pedido pela raiz (dreams = dreaming, stars = star) é do cliente dita de outro jeito: fica') }
+    { const zara = autor('Zara', 'hero', 'humano', 'hero with a shocking secret'); no(D.elencoComFichaDoPedido(PEDIDO_19, [zara], { aparencia1311: true }).elenco[0].canonica !== zara.canonica, 'C4b.14 (bloqueador 1) nunca o nome próprio nu: sem nada depois da frase, a ficha fica') }
+    { const gan = autor('Ganesha', 'god', 'criatura', 'god with a shocking secret', ', the remover of obstacles'); no(D.elencoComFichaDoPedido(PEDIDO_19, [gan], { aparencia1311: true }).elenco[0].canonica !== gan.canonica, 'C4b.15 figura conhecida (Ganesha) nunca é recusada') }
+    no(!/&& !figuraConhecidaJuiz\(f\.nome\) && !figuraConhecida\(f\.nome\) && !aparenciaNaFrase0312\(frase0312\)/.test(over[FDP] ?? read(FDP)), 'C4b.16 (mutante MJ3 do revisor) a guarda de figura conhecida fica também na própria recusa (hoje redundante com o retorno de cima: a checagem é de texto)')
     no(D.semFraseDoAutor0312('Pip, exactly as the author wrote: "little Pip", one of the fruit characters; a living creature') !== 'Pip, one of the fruit characters; a living creature', 'C4b.9 só a frase sai; o resto da canônica fica')
   }
 
@@ -186,6 +205,15 @@ async function prova(over = {}) {
       no(!/a living creature filmed in photorealistic live action/.test(linha({ tipo: 'criatura', nucleo: 'x', canonica: c })), `C4e.4 não regressão: ${nome} continua criatura`)
     no(!/a real person filmed/.test(linha({ tipo: 'humano', nucleo: 'man', canonica: 'the man' })), 'C4e.5 não regressão: gente segue gente')
     no(T.criaturaQueEGente0312({ tipo: 'animal', canonica: 'an old man' }), 'C4e.6 só a ficha criatura é relida')
+    // ── bloqueador 2 do revisor, casos fixos
+    for (const b of ['shrimp', 'prawn', 'lobster', 'crab', 'crayfish', 'crawfish', 'krill', 'barnacle', 'snail', 'clam', 'oyster', 'mussel', 'scallop', 'tortoise', 'beetle', 'scorpion', 'mantis shrimp', 'red shrimp', 'sea snail', 'king crab', 'hermit crab', 'shrimps', 'oysters'])
+      no(!/natural hard shell/.test(linha({ tipo: 'animal', nucleo: b, canonica: `a ${b}` })), `C4e.7 (bloqueador 2, MJ4) ${b}: "natural hard shell"`)
+    for (const [b, cob] of [['dog', 'natural fur'], ['cat', 'natural fur'], ['fox', 'natural fur'], ['hermit', 'natural fur'], ['praying mantis', 'natural fur'], ['turtle', 'natural skin texture'], ['octopus', 'natural skin texture'], ['owl', 'natural feathers']])
+      no(!linha({ tipo: 'animal', nucleo: b, canonica: `a ${b}` }).includes(`, ${cob} and`), `C4e.8 (bloqueador 2) não regressão: ${b} segue com ${cob}`)
+    const SERES_0312 = ['Pinocchio, a wooden boy with painted joints', 'Gingy, a gingerbread man running from the oven', 'Frosty, a snow man made of fresh winter snow', 'Jack, a straw scarecrow man standing in a cornfield', 'Tinman, a hollow tin man with a funnel hat', 'Nereus, the Old Man of the Sea rising from foam', 'Imhotep, an ancient bandaged mummy king rising from a sarcophagus', 'Jafar, a smoke-bodied genie king emerging from a brass lamp', 'Clara, a plastic store mannequin woman coming alive at night', 'Yosef, a clay golem man sculpted from river mud', 'Umbra, a shadow man made of living darkness', 'Tumnus, a forest faun boy with hooves', 'Celaeno, a harpy woman with talons', 'Bastet, a stone sphinx queen guarding the temple', 'Lorelei, a sea siren woman singing on rocks', 'Emmet, a tiny yellow LEGO man with snap-on hands', 'Max, a plastic figurine of a young prince', 'Ozymandias, a living marble king carved from white stone', 'Midas, a solid gold man gleaming in sunlight', 'Ganesha, a wise boy with an elephant head', 'Hanuman, a strong man who leaps over the sea', 'Anubis, a tall man guarding the dead']
+    for (const c of SERES_0312) no(!/a living creature filmed in photorealistic live action/.test(linha({ tipo: 'criatura', nucleo: 'x', canonica: c })), `C4e.9 (bloqueador 2) ${c.split(',')[0]}: continua criatura, nunca "a real person"`)
+    for (const c of ['Ariel, a mermaid girl', 'Triton, a merman king', 'Chiron, a centaur man', 'Lupo, a werewolf man', 'Asterion, a minotaur man', 'Polyphemus, a cyclops man', 'Atlas, a titan man', 'Goliath, a giant man', 'Gimli, a dwarf man', 'Gnorm, a gnome man', 'Benny, a mascot man', 'Toby, a toy soldier man', 'Pip, a puppet boy', 'Teddy, a plush boy', 'Dolly, a doll girl', 'Rex, a statue king', 'Mona, a painting of a woman'])
+      no(!/a living creature filmed in photorealistic live action/.test(linha({ tipo: 'criatura', nucleo: 'x', canonica: c })), `C4e.10 (MJ5 do revisor) ${c.split(',')[0]}: continua criatura`)
   }
 
   // ════ C2 · ficha fora do plano em que outro humano age ════
@@ -204,6 +232,18 @@ async function prova(over = {}) {
       no(forte.relato.mudou, 'C2.8 não regressão: citada pelo papel ("the woman") com outros agindo = a ficha fica (só o pronome sozinho é fraco)') }
     no(F.outroAgeSemOPersonagem0312(`Photoreal film. Identity: the king, a man. The king walks alone. ${PROTECAO}`, { nome: 'the king', nucleo: 'king', tipo: 'humano' }), 'C2.6 o papel do próprio personagem não é "outro"')
     no(F.outroAgeSemOPersonagem0312(`Photoreal film. Setting: the king's palace (Egypt). Identity: ${EGIPCIA}. Golden sand blows over the dunes. ${PROTECAO}`, C2_ELENCO[0]), 'C2.7 papel só no "Setting:" (nosso) não conta')
+    // ── bloqueador 3 do revisor, casos fixos: o personagem como objeto direto, como alvo passivo, e o papel do próprio nomeado no plural
+    const doisPlanos = (k, elenco, ident, falas, acoes) => { const r = F.fichaSoOndeCita({ planos: acoes.map((a) => `Photoreal film. Identity: ${ident}. ${a} ${PROTECAO}`), textos: falas.map((f) => ({ fala: f, marcador: 'x' })), elenco, roteiro: falas.join(' ') }); no(r.relato.mudou || !r.planos.every((x) => L.cenaTemFicha(x)), `C2.10 (bloqueador 3) ${k}: a ficha fica nos 2 planos: ${JSON.stringify(r.relato.sem_ficha)}`) }
+    const ELENA = [{ nome: 'Elena', nucleo: 'Elena', tipo: 'humano', origem: 'autor', protagonista: true, genero: 'woman' }]
+    const LUCAS = [{ nome: 'Lucas', nucleo: 'Lucas', tipo: 'humano', origem: 'autor', protagonista: true, genero: 'man' }]
+    doisPlanos('"arrested her" + "the captive" (caso do revisor)', ELENA, 'Elena, a young woman with dark hair', ['Elena tried to escape the castle.', 'Minutes later, the guards arrested her at the bridge.'], ['Elena runs down a dark castle corridor.', 'Royal guards handcuff the captive on the stone bridge.'])
+    doisPlanos('"operated on him" + "the patient" (caso do revisor)', LUCAS, 'Lucas, a man in his forties', ['Lucas collapsed at work.', 'A surgeon operated on him through the night.'], ['Lucas falls to the floor of his office.', 'A surgeon works urgently over the patient in an operating room.'])
+    doisPlanos('"arrested her" sem alvo passivo na ação (só o objeto direto)', ELENA, 'Elena, a young woman with dark hair', ['Elena tried to escape the castle.', 'Minutes later, the guards arrested her at the bridge.'], ['Elena runs down a dark castle corridor.', 'Royal guards march across the stone bridge at dawn.'])
+    doisPlanos('"her body" + "the body" (só o alvo passivo)', ELENA, 'Elena, a young woman with dark hair', ['Elena vanished one winter night.', 'Days later, guards found her body by the river.'], ['Elena walks alone along a frozen river.', 'Guards kneel over the body on the frozen riverbank.'])
+    doisPlanos('"Dr. Elena", núcleo scientist, "Scientists" na ação (caso do revisor)', [{ nome: 'Dr. Elena', nucleo: 'scientist', tipo: 'humano', origem: 'autor', protagonista: true, genero: 'woman' }], 'Dr. Elena, a woman in her fifties', ['Dr. Elena finally found the cure.', 'Her lab erupted in applause.'], ['Dr. Elena looks into a microscope.', 'Scientists applaud around a lab bench.'])
+    doisPlanos('citada pelo papel ("The woman\'s") E por possessivo: a citação forte manda', C2_ELENCO, EGIPCIA, ['An Egyptian woman was buried with a secret.', "The woman's tomb held her last secret."], ['A young woman is laid to rest in a painted stone tomb.', 'A group of scientists examines a mummy in a bright laboratory.'])
+    doisPlanos('pronome SUJEITO com possessivo ("She left her village"): ela age', C2_ELENCO, EGIPCIA, ['An Egyptian woman was buried with a secret.', 'She left her village to study far away.'], ['A young woman is laid to rest in a painted stone tomb.', 'Students laugh together on a sunny campus lawn.'])
+    no(!F.possessivoSemObjeto0312('Three thousand years later, her tomb was opened.') || F.possessivoSemObjeto0312('the guards arrested her at the bridge.') || F.possessivoSemObjeto0312('They took her.') || F.possessivoSemObjeto0312('A surgeon operated on him and his wife waited.') || F.possessivoSemObjeto0312('Anos depois, o túmulo dela foi aberto.'), 'C2.11 (bloqueador 3) só o possessivo inglês sem pronome objeto')
   }
 
   if (MOSTRAR && !Object.keys(over).length) for (const m of mostrar) { console.log(`\n### ${m.caso}`); m.antes.forEach((x, j) => console.log(`ANTES  ${j + 1}: ${x}`)); m.depois.forEach((x, j) => console.log(`DEPOIS ${j + 1}: ${x}`)) }
@@ -227,12 +267,31 @@ const MUT = [
   ['C4e chave desligada', TRAVA, (s) => s.replace('export const CASCA_E_GENTE_NA_LINHA_0312: boolean = true', 'export const CASCA_E_GENTE_NA_LINHA_0312: boolean = false')],
   ['C4e sem o camarão', TRAVA, (s) => s.replace('shrimps?|prawns?|', '')],
   ['C4e gente sem olhar o não-gente', TRAVA, (s) => s.replace('return GENTE_0312_RE.test(c) && !NAO_GENTE_0312_RE.test(c)', 'return GENTE_0312_RE.test(c)')],
-  ['C4e figura fiel vira gente', TRAVA, (s) => s.replace("  if (figuraFiel(nome)?.tipo === 'criatura') return false\n", '').replace('|gods?|goddess|deity|divine|', '|').replace('|(?:blue|green|purple|grey|gray|golden|silver|red)[- ]skin(?:ned)?', '')],
+  ['C4e figura fiel vira gente', TRAVA, (s) => s.replace("  if (figuraFiel(nome)?.tipo === 'criatura') return false\n", '').replace('|gods?|goddess|deity|divine|', '|').replace('|(?:blue|green|purple|grey|gray|golden|silver|red)[- ]skin(?:ned)?', '').replace('  if (figuraConhecida(nome)) return false', '')],
   ['C2 chave desligada', FSOC, (s) => s.replace('export const FICHA_FORA_DO_OUTRO_0312: boolean = true', 'export const FICHA_FORA_DO_OUTRO_0312: boolean = false')],
   ['C2 pronome vale como forte', FSOC, (s) => s.replace('if (c[k] && !f[k] && !SUJEITO_3_0312_RE', 'if (c[k] && !SUJEITO_3_0312_RE')],
   ['C2 ação que cita a pessoa não conta', FSOC, (s) => s.replace('if (chaves.some((c) => palavra(c).test(acao)) || PRONOME_EM_INGLES_0312_RE.test(acao) || PESSOA_SEM_NOME_RE.test(acao)) return false', 'void 0')],
   ['C2 pronome sujeito também perde', FSOC, (s) => s.replace('!SUJEITO_3_0312_RE.test(textos[k]) && ', '')],
   ['C2 o Setting conta como ação', FSOC, (s) => s.replace('/Setting: [^.]*?(?:\\([^)]*\\))?\\./gu, ', '')],
+  // os 4 mutantes do revisor Gemini que sobreviviam em b6091ffdd (MJ2 = 'C1 rota sem o rastro no claim', já acima)
+  ['MJ1 C6 sem tela, jornal, manchete, faixa e marca', LIB, (s) => s.replace(', screen text, newspaper, headline, banner or brand name', '')],
+  ['MJ3 C4b recusa sem a guarda de figura conhecida', FDP, (s) => s.replace(' && !figuraConhecidaJuiz(f.nome) && !figuraConhecida(f.nome) && !aparenciaNaFrase0312(frase0312)', ' && !aparenciaNaFrase0312(frase0312)')],
+  ['MJ4 C4e sem bivalves, craca e os de fora', TRAVA, (s) => s.replace('|barnacles?|snails?|clams?|oysters?|mussels?|scallops?|tortoises?|beetles?|scorpions?)', '|snails?)')],
+  ['MJ5 C4e sem sereia, centauro, estátua, boneco', TRAVA, (s) => s.replace('|mermaid|merman|centaur|werewolf|minotaur|cyclops|titan|giant|dwarf|gnome|mascot|toy|puppet|plush|doll|statue|painting|', '|')],
+  // os consertos da volta (bloqueadores 1, 2 e 3)
+  ['B1 sem a guarda da aparência', FDP, (s) => s.replace(' && !aparenciaNaFrase0312(frase0312) && ', ' && ')],
+  ['B1 sem a guarda da palavra em comum', FDP, (s) => s.replace(' && !fraseCobertaPeloPedido0312(frase0312, pedido, f)', '')],
+  ['B1 deixa o nome próprio nu', FDP, (s) => s.replace(" || (canonica === String(f.nome ?? '').trim() && nomeProprio(canonica))", '')],
+  ['B1 CJK volta a 1 bloco', FDP, (s) => s.replace(' || (t.match(SEM_ESPACO_0312_RE) ?? []).length >= 8', '')],
+  ['B1 raiz sem tirar o sufixo', FDP, (s) => s.replace(".replace(/(?:es|s|ed|ing)$/u, '')", '')],
+  ['B2 casca com as âncoras de antes', TRAVA, (s) => s.replace('const CASCA_0312_RE = /\\b(?:', 'const CASCA_0312_RE = /^(?:').replace('|scorpions?)\\b/', '|scorpions?)$/')],
+  ['B2 hermit e mantis sozinhos de volta', TRAVA, (s) => s.replace('|scorpions?)\\b/', '|scorpions?|hermit|mantis)\\b/')],
+  ['B2 sem a figura conhecida', TRAVA, (s) => s.replace('  if (figuraConhecida(nome)) return false', '')],
+  ['B2 sem a matéria de não gente', TRAVA, (s) => s.replace(' && !NAO_GENTE_MATERIA_0312_RE.test(c)', '')],
+  ['B3 sem exigir o possessivo', FSOC, (s) => s.replace(' && possessivoSemObjeto0312(textos[k])', '')],
+  ['B3 objeto "her" não conta', FSOC, (s) => s.replace("POSSESSIVO_3_0312_RE.test(texto) && !OBJETO_3_0312_RE.test(texto)", 'POSSESSIVO_3_0312_RE.test(texto)')],
+  ['B3 sem o alvo passivo', FSOC, (s) => s.replace('  if (ALVO_PASSIVO_0312_RE.test(acao)) return false', '')],
+  ['B3 sem o núcleo do próprio nomeado', FSOC, (s) => s.replace('const proprias = new Set([...chaves, ...formasDoNucleo0312(p)])', 'const proprias = new Set([...chaves])')],
 ]
 
 const p0 = await prova()
