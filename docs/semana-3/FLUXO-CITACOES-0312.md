@@ -33,7 +33,7 @@
 
 ## F4 · Instagram Reels
 
-**FATO CONFIRMADO.** `0714e7e66` é ancestral da base atual. A página já tem um formulário Film no modo público. A candidata mostra primeiro a resposta integral uma vez e em seguida a caixa existente. O modo OFF conserva o formulário inferior. O CTA intermediário foca o formulário disponível. O editor recebe a campanha `starter_reels_pay` pela rota `/api/citations/film-entry`, cujo guardião já cobre sessão simulada e transporte de modo.
+**FATO CONFIRMADO.** `0714e7e66` é ancestral da base atual. A página já tem um formulário Film no modo público. A candidata mostra primeiro a resposta integral uma vez e em seguida a caixa existente. O modo OFF conserva o formulário inferior. A âncora intermediária encontra o mesmo ID em ambas as posições. O editor recebe a campanha `starter_reels_pay` pela rota `/api/citations/film-entry`, cujo guardião já cobre sessão simulada e transporte de modo.
 
 **IMPLEMENTADO, medição.** Variante `reels_pay_film_after_answer_0312` em `organic_film_box_0212_exposed` e `organic_topic_submitted`. A exposição usa o observador existente e carrega apenas variante e rota no evento fechado. A rota de eventos local ignora persistência por desenho. A caixa permanece sujeita à chave e ao estado da página.
 

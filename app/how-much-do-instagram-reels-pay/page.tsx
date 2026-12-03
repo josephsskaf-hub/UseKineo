@@ -769,7 +769,6 @@ analyticsVariant: REELS_FILM_VARIANT}} /></CitationFilmSlot>
           </p>
           <OrganicCtaLink
             href={`#${REELS_STARTER_ID}`}
-            focusTargetId={REELS_STARTER_ID}
             source={STARTER_SOURCE}
             placement="anchor_mid_page"
             style={{

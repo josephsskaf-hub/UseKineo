@@ -59,7 +59,8 @@ for (const mode of ['public', 'off']) {
     assert.ok(exposure > html.indexOf('Instagram does not publish a pay rate'))
     assert.match(html, /action="\/api\/citations\/film-entry"/)
   } else assert.equal(exposure, -1)
-  assert.match(html, /aria-controls="reels-start-a-short"/)
+  assert.match(html, /href="#reels-start-a-short"/)
+  assert.equal((html.match(/id="reels-start-a-short"/g) ?? []).length, 1)
 }
 
 const dates = loader => new Map(loader('app/sitemap.ts').default().map(entry => [new URL(entry.url).pathname, new Date(entry.lastModified).toISOString()]))
