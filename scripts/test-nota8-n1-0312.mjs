@@ -1,0 +1,245 @@
+// KINEO-NOTA8-N1-0312 [dono 03/12: "Eu quero que você deixe os motores nota média 8, 8,5 … melhore tudo que tem para melhorar para depois fazer teste"]
+// Guardião do pacote N1 do diagnóstico docs/semana-3/MOTORES-NOTA-8-CAUSAS-0312.md. Node puro, sem rede, sem render: executa as libs REAIS e confere o
+// TEXTO que iria ao motor ANTES e DEPOIS, com casos tirados dos filmes do diagnóstico (resumidos, sem conta nem texto do cliente copiado):
+//  C5+C6 · KINEO-PRIMEIRO-PLANO-E-ESCRITA-0312 — a regra do descritor por seção ganha o 1º plano com o sujeito (nº 25, 26) e nada de superfície escrita (nº 11, 12).
+//  C1    · KINEO-PLANO-DA-FALA-COM-FICHA-0312 — filme de cliente com ficha segue o A2 quando a ficha só onde cita está ativa (nº 15, 27, 33): a metade nasce
+//          da descrição, não do molde "Main subject of this shot: <pista>"; a ficha fica só no plano que a cita.
+//  C4(b) · KINEO-FICHA-FORA-DO-PEDIDO-0312 — a frase "exactly as the author wrote" que não está no pedido é recusada (nº 19).
+//  C4(e) · KINEO-CASCA-E-GENTE-NA-LINHA-0312 — camarão não recebe "natural fur" (nº 21); o Noah homem não vira "a living creature" (nº 27).
+//  C2    · KINEO-FICHA-FORA-DO-OUTRO-0312 — plano citado só por pronome em que outro humano age perde a ficha (nº 2).
+// Não regressão: filme sem ficha, dois personagens, pedido sem pista de clima, ficha legítima com frase do pedido, bicho de pelo com pelo, figura fiel.
+// Mutantes no fim: cada chave desligada e cada peça tirada derruba ao menos uma checagem. `node scripts/test-nota8-n1-0312.mjs --mostrar` imprime o antes/depois.
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+process.chdir(ROOT)
+const MOSTRAR = process.argv.includes('--mostrar')
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n')
+const LIB = 'lib/kling4PlanoDaFala1911.ts', QP = 'lib/kling4QuatroPlanos.ts', FSOC = 'lib/cinematic/fichaSoOndeCita3011.ts', FDP = 'lib/cinematic/fichaDoPedido.ts'
+const TRAVA = 'lib/cinematic/elencoTrava.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
+const PROTECAO = 'no readable text, letters, numbers, labels or signage Mouth closed, no speaking.'
+
+// ── C1: os filmes que voltaram por 'com_ficha' (resumidos). Cena = o plano compactado da cena-mãe; seções = fala + pista; descricao = o que o descritor
+// por seção escreveria (no render, quem escreve é o modelo; aqui, um texto de ensaio para provar a montagem — só o dry_run e o render provam o modelo).
+const RAPAZ = 'the young man, a man in his early twenties with short black hair, wearing a grey hoodie and jeans; a real person filmed in photorealistic live action'
+const NOE = 'Noah, an old man with a long white beard and a simple wool robe; a real person filmed in photorealistic live action'
+const DET = 'the driver, a person in their early thirties with messy brown hair, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action'
+const C1_CASOS = [
+  { nome: 'nº 15 (Gemini, com_ficha): o rapaz some dos planos 3 e 4',
+    elenco: [{ nome: 'the young man', nucleo: 'man', tipo: 'humano', origem: 'autor', protagonista: true }],
+    cenas: [`Photoreal film. Identity: ${RAPAZ}. A young man sits alone on his bed at night, staring at the wall. ${PROTECAO}`, `Photoreal film. Identity: ${RAPAZ}. The young man walks out of his apartment into the night. ${PROTECAO}`],
+    secoes: [
+      { voiceover: 'A young man felt lost every single night.', pexelsQuery: 'man alone in dark bedroom', descricao: 'The young man sits on the edge of his bed at night, head in his hands.' },
+      { voiceover: 'Then he decided to go out and look for answers.', pexelsQuery: 'man opening door at night', descricao: 'The young man pulls on his hoodie and steps out of his apartment door.' },
+      { voiceover: 'He walked the city with his friends until dawn.', pexelsQuery: 'urban night scene', descricao: 'The young man walks down a neon-lit street at night beside two laughing friends.' },
+      { voiceover: 'He ended the night kneeling in an empty church.', pexelsQuery: 'church interior cross', descricao: 'The young man kneels alone in the aisle of an empty church under a wooden cross.' },
+    ],
+    planoComFicha: [true, true, true, true] },
+  { nome: 'nº 27 (Kling 4, com_ficha): o último plano vira "rainbow over calm sea" sem o Noé',
+    elenco: [{ nome: 'Noah', nucleo: 'Noah', tipo: 'humano', origem: 'autor', protagonista: true }],
+    cenas: [`Photoreal film. Identity: ${NOE}. Noah hammers planks onto a huge wooden ark under a grey sky. ${PROTECAO}`, `Photoreal film. Identity: ${NOE}. Noah stands on the deck of the ark as the flood waters calm. ${PROTECAO}`],
+    secoes: [
+      { voiceover: 'Noah was told to build an ark.', pexelsQuery: 'wooden ship construction', descricao: 'Noah hammers long planks onto the hull of a huge wooden ark.' },
+      { voiceover: 'Animals came two by two.', pexelsQuery: 'animals walking in pairs', descricao: 'Pairs of elephants, lions and sheep walk up a wooden ramp into the ark.' },
+      { voiceover: 'For forty days the rain did not stop.', pexelsQuery: 'storm over ocean', descricao: 'The ark rocks on huge dark waves under heavy rain.' },
+      { voiceover: 'Then Noah saw a rainbow over the calm sea.', pexelsQuery: 'rainbow over calm sea', descricao: 'Noah stands on the deck of the ark looking up at a rainbow over the calm sea.' },
+    ],
+    planoComFicha: [true, false, false, true] },
+  { nome: 'nº 33 (Kling 4, com_ficha + roupa sorteada): planos 2 e 3 no molde da perseguição',
+    elenco: [{ nome: 'the driver', nucleo: 'driver', tipo: 'humano', origem: 'deterministica', protagonista: true }],
+    cenas: [`Photoreal film. Identity: ${DET}. The driver grips the wheel of a supercar at a red light. ${PROTECAO}`, `Photoreal film. Identity: ${DET}. The driver speeds through the city at night. ${PROTECAO}`],
+    secoes: [
+      { voiceover: 'The driver had one rule: never stop.', pexelsQuery: 'man in sports car', descricao: 'The driver grips the steering wheel of a black supercar at a red light.' },
+      { voiceover: 'Police cars appeared behind him.', pexelsQuery: 'police cars in pursuit', descricao: 'Police cars with flashing lights swerve behind the black supercar driven by the driver.' },
+      { voiceover: 'He cut across the busy avenue.', pexelsQuery: 'supercar on busy avenue', descricao: 'The driver swerves the black supercar across a busy avenue between buses.' },
+      { voiceover: 'And vanished into the tunnel.', pexelsQuery: 'car entering tunnel', descricao: 'The black supercar disappears into a dark tunnel as the police cars brake.' },
+    ],
+    planoComFicha: [true, true, true, false] },
+]
+// não regressão: filme sem ficha (o polvo) e filme com 2 personagens nomeados
+const POLVO = { cenas: [`Photoreal film. An octopus drifts over a coral reef. ${PROTECAO}`, `Photoreal film. The octopus changes colour on a rock. ${PROTECAO}`] }
+
+// ── C4(b) nº 19: a ficha nasceu do NOSSO gancho; o pedido (resumido, sem o teor) não tem a frase ──
+const PEDIDO_19 = 'a short film about a factory where robots are built and one of them is different from the others'
+const ROBO = { nome: 'the robot', nucleo: 'robot', tipo: 'criatura', origem: 'autor', protagonista: true, canonica: 'the robot, exactly as the author wrote: "robot with a shocking twist"' }
+const MARA = { nome: 'Mara', nucleo: 'guard', tipo: 'humano', origem: 'autor', protagonista: true, canonica: 'Mara, exactly as the author wrote: "young Black female security guard with braided hair"' }
+const PEDIDO_MARA = 'Mara, a young Black female security guard with braided hair, enters the abandoned mall at midnight'
+
+// ── C2 nº 2: a egípcia citada só por "her" no plano dos cientistas ──
+const EGIPCIA = 'the egyptian woman, a woman in her twenties with long black hair, wearing a white linen dress; a real person filmed in photorealistic live action'
+const C2_ELENCO = [{ nome: 'the egyptian woman', nucleo: 'woman', tipo: 'humano', origem: 'deterministica', protagonista: true }]
+const C2_TEXTOS = [
+  { fala: 'An Egyptian woman was buried with a secret.', marcador: 'ancient egyptian tomb' },
+  { fala: 'She guarded the tomb of a pharaoh.', marcador: 'pharaoh tomb entrance' },
+  { fala: 'She meets the king at dawn.', marcador: 'egyptian throne room' },
+  { fala: 'Three thousand years later, her tomb was opened.', marcador: 'scientists examine mummy' },
+]
+const C2_PLANOS = [
+  `Photoreal film. Identity: ${EGIPCIA}. A young woman is laid to rest in a painted stone tomb. ${PROTECAO}`,
+  `Photoreal film. Identity: ${EGIPCIA}. The woman stands guard at the entrance of a pharaoh's tomb. ${PROTECAO}`,
+  `Photoreal film. Identity: ${EGIPCIA}. She bows before the king in a torch-lit throne room. ${PROTECAO}`,
+  `Photoreal film. Identity: ${EGIPCIA}. A group of scientists examines a mummy in a bright laboratory. ${PROTECAO}`,
+]
+// dois personagens nomeados (Natal): ninguém perde por pronome quando a ação nomeia os dois
+const NATAL_ELENCO = [{ nome: 'Emily', nucleo: 'Emily', tipo: 'humano', origem: 'autor', protagonista: true, genero: 'woman' }, { nome: 'Daniel', nucleo: 'Daniel', tipo: 'humano', origem: 'autor', genero: 'man' }]
+const NATAL_TEXTOS = [{ fala: 'Emily found a photo of Daniel in an old coat.', marcador: 'vintage shop' }, { fala: 'She called him that night.', marcador: 'woman on phone' }]
+const NATAL_PLANOS = [`Photoreal film. Identity: Emily, a woman in her thirties; Daniel, a man in his thirties. Emily finds a photo strip of Daniel in a coat pocket. ${PROTECAO}`, `Photoreal film. Identity: Emily, a woman in her thirties. Emily holds a phone to her ear in a dim kitchen at night. ${PROTECAO}`]
+
+async function prova(over = {}) {
+  const p = []
+  const no = (ruim, msg) => { if (ruim) p.push(msg) }
+  const load = createOfflineLoader({ evaluationTimeoutMs: 120000, globals: { Response, setTimeout, clearTimeout, AbortController }, source: (rel, src) => over[rel] ?? src })
+  let L, Q, F, D, T, S
+  try { L = load('@/' + LIB); Q = load('@/' + QP); F = load('@/' + FSOC); D = load('@/' + FDP); T = load('@/' + TRAVA); S = load('@/lib/cinematic/sceneStyle.ts') } catch (e) { return [`libs não carregam: ${e.message}`] }
+  const rota = over[ROTA] ?? read(ROTA)
+
+  // ════ C5 + C6 · a regra do descritor por seção ════
+  const R = L.REGRA_DO_PLANO_DA_FALA
+  no(L.PRIMEIRO_PLANO_E_ESCRITA_0312 !== true, 'C5.0 a chave KINEO-PRIMEIRO-PLANO-E-ESCRITA-0312 ligada no commit')
+  no(!R.endsWith(L.REGRA_PRIMEIRO_PLANO_E_ESCRITA_0312) || !/the FIRST item shows the central subject of the Topic/.test(R), 'C5.1 a regra do 1º plano vai ao sistema do descritor por seção')
+  no(!/A mood hint \(a forest, fog, mist, sky, field, rainbow, landscape or an empty place\) is never the whole first shot/.test(R), 'C5.2 nº 25/26: a pista de clima (floresta, névoa) nunca é o plano 1 inteiro')
+  no(!/unless that place is itself what the request is about/.test(R), 'C5.3 não regressão: pedido SOBRE um lugar (vulcão, Triângulo) mantém o lugar como sujeito')
+  no(!/never ask for readable writing in a shot: no title, sign, label, page, map, dial/.test(R) || !/never write that something is labeled/.test(R), 'C6.1 nº 11/12/1/25: nada de título, placa, rótulo, página, mapa, mostrador; nunca "labeled"')
+  no(!/closed, from the side or out of focus/.test(R), 'C6.2 o objeto escrito aparece fechado, de lado ou fora de foco')
+  no(!L.REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511.includes(L.REGRA_PRIMEIRO_PLANO_E_ESCRITA_0312) || !L.REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511.trimEnd().endsWith('say nothing about the camera.'), 'C5.4 a variante com a câmera (casa) também leva as linhas, e a câmera continua por último')
+  no(R.split('KINEO-PLANO-DA-FALA-1911').length !== 2 || !R.startsWith('\n- KINEO-PLANO-DA-FALA-1911: each item is ONE short shot'), 'C5.5 a regra de 19/11 fica inteira na frente')
+  no(!/'\\n- KINEO-PRIMEIRO-PLANO-0312/.test(read(LIB)), 'C5.6 a linha nova é marcada (o modelo e o eco do dry_run a reconhecem)')
+
+  // ════ C1 · filme com ficha pelo caminho novo ════
+  no(L.PLANO_DA_FALA_COM_FICHA_0312 !== 'onde_cita', "C1.0 a chave KINEO-PLANO-DA-FALA-COM-FICHA-0312 em 'onde_cita' no commit ('off' = o sem_ficha de hoje)")
+  no(!L.comFichaPeloCaminhoNovo('onde_cita', true) || L.comFichaPeloCaminhoNovo('onde_cita', false) || L.comFichaPeloCaminhoNovo('off', true) || L.comFichaPeloCaminhoNovo('onde_cita', undefined), 'C1.1 só com a chave E a ficha só onde cita ativa no filme')
+  // a guarda da rota, avaliada pela expressão da própria linha (cliente, casa; passe ligado ou não)
+  { const m1 = /const comFicha0312 = (comFichaPeloCaminhoNovo\(PLANO_DA_FALA_COM_FICHA_0312, typeof fichaSoOndeCita3011 !== 'undefined' && fichaSoOndeCita3011 === true\))/.exec(rota)
+    const m2 = /const soSemFicha1911 = (soSemFicha\(kling4DescritorForte1911 \? KLING4_DESCRITOR_FORTE_1911 : KLING4_PLANO_DA_FALA_1911, isDryRunAccount\(user\.email\)\) && !comFicha0312)\n/.exec(rota)
+    const iC = rota.indexOf('const comFicha0312 = '), iS = rota.indexOf('const soSemFicha1911 = '), iG = rota.indexOf("      if (soSemFicha1911 && kling4Prompts.some(cenaTemFicha)) voltaAoHoje1911('com_ficha')"), iD = rota.indexOf('try { d0 = await prazo1911.corrida(descricoesDasSecoesK4, A1A2_ESPERA_DO_DESCRITOR_MS) }')
+    no(!m1 || !m2, 'C1.2 a rota: comFicha0312 pela chave e pelo passe do filme; soSemFicha1911 de hoje && !comFicha0312')
+    no(!(iC > 0 && iS > iC && iG > iS && iD > iG), 'C1.3 a ordem: chave, guarda, volta ao hoje e só depois a espera do descritor')
+    no(!rota.includes('if (comFicha0312 && rastro1911 && kling4Prompts.some(cenaTemFicha)) rastro1911.versao = `${rastro1911.versao}+${PLANO_DA_FALA_COM_FICHA_0312_VERSAO}`'), 'C1.4 o claim diz que o filme com ficha seguiu o caminho novo por esta chave')
+    no(!/import \{[^}]*comFichaPeloCaminhoNovo, PLANO_DA_FALA_COM_FICHA_0312, PLANO_DA_FALA_COM_FICHA_0312_VERSAO[^}]*\} from '@\/lib\/kling4PlanoDaFala1911'/.test(rota), 'C1.5 a rota importa a chave da lib')
+    if (m1 && m2) {
+      const guarda = (modoA2, casa, passe, comFicha) => new Function('comFichaPeloCaminhoNovo', 'PLANO_DA_FALA_COM_FICHA_0312', 'fichaSoOndeCita3011', 'soSemFicha', 'kling4DescritorForte1911', 'KLING4_DESCRITOR_FORTE_1911', 'KLING4_PLANO_DA_FALA_1911', 'isDryRunAccount', 'user', `const comFicha0312 = ${m1[1]}; return (${m2[1]}) && ${comFicha}`)(L.comFichaPeloCaminhoNovo, L.PLANO_DA_FALA_COM_FICHA_0312, passe, L.soSemFicha, true, modoA2, modoA2, () => casa, { email: 'x' })
+      no(guarda('sem_ficha', false, true, true), 'C1.6 cliente com ficha e o passe ativo: NÃO volta ao caminho de hoje')
+      no(!guarda('sem_ficha', false, false, true), 'C1.7 cliente com ficha SEM o passe (qualidade herdada, elenco vazio): volta ao de hoje, como em 02/12')
+      no(guarda('sem_ficha', true, false, true) || guarda('sem_ficha', false, true, false), 'C1.8 a casa e o filme sem ficha: como hoje (caminho novo)')
+    }
+  }
+  // o texto ANTES (caminho de hoje: o molde da pista) e DEPOIS (A2: a descrição), com a ficha só onde cita
+  const mostrar = []
+  for (const caso of C1_CASOS) {
+    const falas = caso.cenas.map((_, i) => caso.secoes.slice(i * 2, i * 2 + 2).map((s) => s.voiceover).join(' '))
+    const semDesc = caso.secoes.map(({ voiceover, pexelsQuery }) => ({ voiceover, pexelsQuery }))
+    const passe = (planos, secoes) => F.fichaSoOndeCita({ planos, textos: secoes.map((s) => ({ fala: s.voiceover, marcador: s.pexelsQuery })), elenco: caso.elenco, roteiro: caso.secoes.map((s) => `[Pexels: ${s.pexelsQuery}] ${s.voiceover}`).join('\n'), acrescentarSer: false }).planos
+    const antesQ = Q.planosPorSecao({ prompts: caso.cenas, stills: [], falas, secoes: semDesc, objetoConcreto: true })
+    const depoisQ = Q.planosPorSecao({ prompts: caso.cenas, stills: [], falas, secoes: caso.secoes, objetoConcreto: true })
+    if (!antesQ || !depoisQ) { p.push(`C1 ${caso.nome}: planosPorSecao não dividiu`); continue }
+    const antes = passe(antesQ.prompts, semDesc), depois = passe(depoisQ.prompts, caso.secoes)
+    no(!L.cenaTemFicha(caso.cenas[0]), `C1.9 ${caso.nome}: a cena tem ficha (era o motivo com_ficha)`)
+    no(!antes.some((x) => x.includes('Main subject of this shot:')), `C1.10 ${caso.nome}: o ANTES tem o molde da pista (o defeito reproduzido)`)
+    no(depois.some((x) => x.includes('Main subject of this shot:')), `C1.11 ${caso.nome}: o DEPOIS não tem o molde da pista`)
+    depois.forEach((x, j) => {
+      no(!x.includes(caso.secoes[j].descricao.replace(/\.$/, '')), `C1.12 ${caso.nome} plano ${j + 1}: a ação é a descrição da seção`)
+      no(L.cenaTemFicha(x) !== caso.planoComFicha[j], `C1.13 ${caso.nome} plano ${j + 1}: ficha ${caso.planoComFicha[j] ? 'fica (a seção cita)' : 'sai (a seção não cita)'}`)
+      no(!x.endsWith(PROTECAO) || Array.from(x).length > Q.PLANO_DA_FALA_TETO, `C1.14 ${caso.nome} plano ${j + 1}: proteção do fim e teto de ${Q.PLANO_DA_FALA_TETO}`)
+      no(/a real person filmed in photorealistic live action/.test(x), `C1.15 ${caso.nome} plano ${j + 1}: a cláusula de estilo sai da ficha no plano com descrição (cabe no teto)`)
+    })
+    mostrar.push({ caso: caso.nome, antes, depois })
+  }
+  // não regressão: sem ficha = nada muda na guarda; o polvo não tem ficha
+  no(L.cenaTemFicha(POLVO.cenas[0]) || L.cenaTemFicha(POLVO.cenas[1]), 'C1.16 não regressão: filme sem ficha segue o caminho novo como antes')
+
+  // ════ C4(b) · a frase do nosso roteiro não é ficha ════
+  no(D.FICHA_FORA_DO_PEDIDO_TRAVA_0312 !== true, 'C4b.0 a chave KINEO-FICHA-FORA-DO-PEDIDO-0312 ligada no commit')
+  { const r = D.elencoComFichaDoPedido(PEDIDO_19, [ROBO], { aparencia1311: true })
+    no(r.elenco[0].canonica !== 'the robot' || r.trocas.length !== 1 || r.trocas[0][0] !== ROBO.canonica, `C4b.1 nº 19: "robot with a shocking twist" (nosso gancho) recusada, fica o papel: ${r.elenco[0].canonica}`)
+    const plano = `Photoreal film. Identity: ${ROBO.canonica}; a living creature filmed in photorealistic live action. Robotic arms assemble a robot on a factory line. ${PROTECAO}`
+    const novo = r.trocas.length ? r.trocas.reduce((s, t) => s.split(t[0]).join(t[1]), plano) : plano
+    no(/shocking twist/.test(novo) || !/Identity: the robot; a living creature/.test(novo), 'C4b.2 nº 19: o plano perde a frase do gancho e mantém a ficha do papel')
+    if (MOSTRAR) mostrar.push({ caso: 'nº 19 (C4b) ficha', antes: [plano], depois: [novo] })
+    // sem a peça 4 (aparencia1311 desligada) a trava vale igual
+    no(D.elencoComFichaDoPedido(PEDIDO_19, [ROBO], { aparencia1311: false }).elenco[0].canonica !== 'the robot', 'C4b.3 a trava não depende da peça 4 da aparência')
+  }
+  { const legit = D.elencoComFichaDoPedido(PEDIDO_MARA, [MARA], { aparencia1311: true })
+    no(legit.elenco[0].canonica !== MARA.canonica || legit.trocas.length, 'C4b.4 não regressão: ficha legítima (frase que ESTÁ no pedido) fica byte a byte')
+    for (const [nome, ped] of [['pista de estilo "3D animated film"', '3D animated film'], ['sem pedido', ''], ['pedido nulo', null]]) no(D.elencoComFichaDoPedido(ped, [ROBO], { aparencia1311: true }).elenco[0].canonica !== ROBO.canonica, `C4b.5 não regressão: ${nome} = como hoje (o roteiro pode ser do cliente)`)
+    const comAposto = D.elencoComFichaDoPedido('Mara, a tall woman with short red hair, enters the abandoned mall at midnight', [{ ...MARA }], { aparencia1311: true })
+    no(comAposto.elenco[0].canonica !== 'Mara, exactly as the author wrote: "tall woman with short red hair"', 'C4b.6 não regressão: com aposto no pedido, o aposto do cliente toma o lugar (como em 13/11)')
+    const det = { nome: 'the girl', nucleo: 'girl', tipo: 'humano', origem: 'deterministica', canonica: 'the girl, a girl about nine years old' }
+    no(D.elencoComFichaDoPedido(PEDIDO_19, [det], { aparencia1311: true }).elenco[0].canonica !== det.canonica, 'C4b.7 não regressão: ficha que não é do autor não é tocada')
+    no(D.elencoComFichaDoPedido('Mara, a tired night guard in a green coat, opens the door of the old mall', [{ ...MARA }], { aparencia1311: true }).elenco[0].canonica !== 'Mara', 'C4b.6b sem aposto lido no pedido: a frase de fora sai e fica o nome')
+    no(D.pedidoDeVerdade0312('3D animated film') || !D.pedidoDeVerdade0312('a robot in a factory'), 'C4b.8 pista de estilo (1 a 3 palavras) não é pedido')
+    no(D.semFraseDoAutor0312('Pip, exactly as the author wrote: "little Pip", one of the fruit characters; a living creature') !== 'Pip, one of the fruit characters; a living creature', 'C4b.9 só a frase sai; o resto da canônica fica')
+  }
+
+  // ════ C4(e) · casca e gente na linha de estilo ════
+  no(T.CASCA_E_GENTE_NA_LINHA_0312 !== true, 'C4e.0 a chave KINEO-CASCA-E-GENTE-NA-LINHA-0312 ligada no commit')
+  { const foto = S.deriveStyleAnchor('photorealistic documentary')
+    const linha = (f) => T.linhaDeEstilo(f, foto)
+    no(foto.look !== 'photoreal', 'C4e.fixture o estilo é fotorreal')
+    for (const bicho of ['shrimp', 'prawn', 'lobster', 'crab', 'crayfish', 'snail']) { const l = linha({ tipo: 'animal', nucleo: bicho, canonica: `a small ${bicho}` }); no(/natural fur/.test(l) || !/natural hard shell/.test(l), `C4e.1 nº 21: ${bicho} sem "natural fur", com "natural hard shell": ${l}`) }
+    no(!/natural fur/.test(linha({ tipo: 'animal', nucleo: 'dog', canonica: 'a small brown dog' })) || !/natural feathers/.test(linha({ tipo: 'animal', nucleo: 'owl', canonica: 'a white owl' })) || !/natural skin texture/.test(linha({ tipo: 'animal', nucleo: 'octopus', canonica: 'an octopus' })), 'C4e.2 não regressão: cão com pelo, coruja com pena, polvo com pele')
+    const noe = linha({ tipo: 'criatura', nucleo: 'Noah', canonica: 'Noah, an old man with a long white beard and a simple wool robe' })
+    no(/living creature/.test(noe) || !/a real person filmed in photorealistic live action/.test(noe), `C4e.3 nº 27: o Noah (homem) não vira "a living creature": ${noe}`)
+    for (const [nome, c] of [['Krishna (figura fiel criatura)', 'Krishna, a graceful young man with a flute and a golden crown'], ['dragão', 'Ember, a small green dragon with leathery wings'], ['robô menino', 'Pip, a small robot boy with round eyes'], ['anjo', 'Gabriel, an angelic man with white wings'], ['sem gente na ficha', 'Zog, exactly as the author wrote: "Zog from the stars"']])
+      no(!/a living creature filmed in photorealistic live action/.test(linha({ tipo: 'criatura', nucleo: 'x', canonica: c })), `C4e.4 não regressão: ${nome} continua criatura`)
+    no(!/a real person filmed/.test(linha({ tipo: 'humano', nucleo: 'man', canonica: 'the man' })), 'C4e.5 não regressão: gente segue gente')
+    no(T.criaturaQueEGente0312({ tipo: 'animal', canonica: 'an old man' }), 'C4e.6 só a ficha criatura é relida')
+  }
+
+  // ════ C2 · ficha fora do plano em que outro humano age ════
+  no(F.FICHA_FORA_DO_OUTRO_0312 !== true, 'C2.0 a chave KINEO-FICHA-FORA-DO-OUTRO-0312 ligada no commit')
+  { const r = F.fichaSoOndeCita({ planos: C2_PLANOS, textos: C2_TEXTOS, elenco: C2_ELENCO, roteiro: C2_TEXTOS.map((t) => t.fala).join(' ') })
+    no(!L.cenaTemFicha(r.planos[0]) || !L.cenaTemFicha(r.planos[1]) || !L.cenaTemFicha(r.planos[2]), 'C2.1 não regressão: planos que citam a mulher (pelo papel, ou "She" com ela na ação) ficam com a ficha')
+    no(L.cenaTemFicha(r.planos[3]) || !/A group of scientists examines a mummy in a bright laboratory\./.test(r.planos[3]) || !r.planos[3].endsWith(PROTECAO), `C2.2 nº 2: o plano dos cientistas (só "her") perde a ficha e mantém a ação: ${r.planos[3]}`)
+    no(!r.relato.sem_ficha.some((x) => x.plano === 4 && x.motivo === 'outro_age') || r.relato.sem_ficha.length !== 1, 'C2.3 o relato diz outro_age no plano 4, e só nele')
+    if (MOSTRAR) mostrar.push({ caso: 'nº 2 (C2) plano 4', antes: [C2_PLANOS[3]], depois: [r.planos[3]] })
+    const natal = F.fichaSoOndeCita({ planos: NATAL_PLANOS, textos: NATAL_TEXTOS, elenco: NATAL_ELENCO, roteiro: NATAL_TEXTOS.map((t) => t.fala).join(' ') })
+    no(natal.relato.mudou, 'C2.4 não regressão: 2 personagens nomeados, pronome com a pessoa na ação = nada muda')
+    no(F.outroAgeSemOPersonagem0312(`Photoreal film. Identity: ${EGIPCIA}. The young woman bows to the king. ${PROTECAO}`, C2_ELENCO[0]) || F.outroAgeSemOPersonagem0312(`Photoreal film. Identity: ${EGIPCIA}. She greets the guards at the gate. ${PROTECAO}`, C2_ELENCO[0]), 'C2.5 a ação que cita a pessoa ("woman", "She") não tira a ficha')
+    { const forte = F.fichaSoOndeCita({ planos: [C2_PLANOS[0], `Photoreal film. Identity: ${EGIPCIA}. Scientists study a papyrus in a museum. ${PROTECAO}`], textos: [C2_TEXTOS[0], { fala: 'Scientists say the woman was a priestess.', marcador: 'museum papyrus' }], elenco: C2_ELENCO, roteiro: 'x' })
+      no(forte.relato.mudou, 'C2.8 não regressão: citada pelo papel ("the woman") com outros agindo = a ficha fica (só o pronome sozinho é fraco)') }
+    no(F.outroAgeSemOPersonagem0312(`Photoreal film. Identity: the king, a man. The king walks alone. ${PROTECAO}`, { nome: 'the king', nucleo: 'king', tipo: 'humano' }), 'C2.6 o papel do próprio personagem não é "outro"')
+    no(F.outroAgeSemOPersonagem0312(`Photoreal film. Setting: the king's palace (Egypt). Identity: ${EGIPCIA}. Golden sand blows over the dunes. ${PROTECAO}`, C2_ELENCO[0]), 'C2.7 papel só no "Setting:" (nosso) não conta')
+  }
+
+  if (MOSTRAR && !Object.keys(over).length) for (const m of mostrar) { console.log(`\n### ${m.caso}`); m.antes.forEach((x, j) => console.log(`ANTES  ${j + 1}: ${x}`)); m.depois.forEach((x, j) => console.log(`DEPOIS ${j + 1}: ${x}`)) }
+  return p
+}
+
+const MUT = [
+  ['C5/C6 chave desligada', LIB, (s) => s.replace('export const PRIMEIRO_PLANO_E_ESCRITA_0312: boolean = true', 'export const PRIMEIRO_PLANO_E_ESCRITA_0312: boolean = false')],
+  ['C5 sem a pista de clima', LIB, (s) => s.replace("A mood hint (a forest, fog, mist, sky, field, rainbow, landscape or an empty place) is never the whole first shot: it may only be where that subject is, unless that place is itself what the request is about.", 'Any hint may open the film.')],
+  ['C5 sem a exceção do lugar-assunto', LIB, (s) => s.replace(', unless that place is itself what the request is about.', '.')],
+  ['C6 sem a regra da escrita', LIB, (s) => s.replace("  '\\n- KINEO-SEM-ESCRITA-0312: never ask for readable writing in a shot: no title, sign, label, page, map, dial, screen text, newspaper, headline, banner or brand name to be visible or read. ' +\n  'Show such an object closed, from the side or out of focus, and never write that something is labeled.'", "  ''")],
+  ['C1 chave em off', LIB, (s) => s.replace("export const PLANO_DA_FALA_COM_FICHA_0312: ModoComFicha0312 = 'onde_cita'", "export const PLANO_DA_FALA_COM_FICHA_0312: ModoComFicha0312 = 'off'")],
+  ['C1 sem exigir o passe', LIB, (s) => s.replace("modo === 'onde_cita' && fichaSoOndeCitaNoFilme === true", "modo === 'onde_cita'")],
+  ['C1 rota sem a chave na guarda', ROTA, (s) => s.replace('isDryRunAccount(user.email)) && !comFicha0312\n', 'isDryRunAccount(user.email))\n')],
+  ['C1 rota sem o passe do filme', ROTA, (s) => s.replace("typeof fichaSoOndeCita3011 !== 'undefined' && fichaSoOndeCita3011 === true) //", 'true) //')],
+  ['C1 rota sem o rastro no claim', ROTA, (s) => s.replace('rastro1911.versao = `${rastro1911.versao}+${PLANO_DA_FALA_COM_FICHA_0312_VERSAO}`', 'void 0')],
+  ['C4b chave desligada', FDP, (s) => s.replace('export const FICHA_FORA_DO_PEDIDO_TRAVA_0312: boolean = true', 'export const FICHA_FORA_DO_PEDIDO_TRAVA_0312: boolean = false')],
+  ['C4b sem o pedido de verdade', FDP, (s) => s.replace('?? []).length >= 4', '?? []).length >= 0')],
+  ['C4b recusa até a frase do pedido', FDP, (s) => s.replace("FICHA_FORA_DO_PEDIDO_TRAVA_0312 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido) &&", "FICHA_FORA_DO_PEDIDO_TRAVA_0312 && f.origem === 'autor' &&")],
+  ['C4b volta ao return de antes', FDP, (s) => s.replace('    if (!aposto) return recusada0312()', '    if (!aposto) return { ...f }')],
+  ['C4e chave desligada', TRAVA, (s) => s.replace('export const CASCA_E_GENTE_NA_LINHA_0312: boolean = true', 'export const CASCA_E_GENTE_NA_LINHA_0312: boolean = false')],
+  ['C4e sem o camarão', TRAVA, (s) => s.replace('shrimps?|prawns?|', '')],
+  ['C4e gente sem olhar o não-gente', TRAVA, (s) => s.replace('return GENTE_0312_RE.test(c) && !NAO_GENTE_0312_RE.test(c)', 'return GENTE_0312_RE.test(c)')],
+  ['C4e figura fiel vira gente', TRAVA, (s) => s.replace("  if (figuraFiel(nome)?.tipo === 'criatura') return false\n", '').replace('|gods?|goddess|deity|divine|', '|').replace('|(?:blue|green|purple|grey|gray|golden|silver|red)[- ]skin(?:ned)?', '')],
+  ['C2 chave desligada', FSOC, (s) => s.replace('export const FICHA_FORA_DO_OUTRO_0312: boolean = true', 'export const FICHA_FORA_DO_OUTRO_0312: boolean = false')],
+  ['C2 pronome vale como forte', FSOC, (s) => s.replace('if (c[k] && !f[k] && outroAgeSemOPersonagem0312(plano, p))', 'if (c[k] && outroAgeSemOPersonagem0312(plano, p))')],
+  ['C2 ação que cita a pessoa não conta', FSOC, (s) => s.replace('if (chaves.some((c) => palavra(c).test(acao)) || PRONOME_EM_INGLES_0312_RE.test(acao) || PESSOA_SEM_NOME_RE.test(acao)) return false', 'void 0')],
+  ['C2 o Setting conta como ação', FSOC, (s) => s.replace('/Setting: [^.]*?(?:\\([^)]*\\))?\\./gu, ', '')],
+]
+
+const p0 = await prova()
+if (p0.length) { console.error('VERMELHO (código do commit):\n- ' + p0.join('\n- ')); process.exit(1) }
+let vivos = 0
+for (const [nome, arq, f] of MUT) {
+  const orig = read(arq), mut = f(orig)
+  if (mut === orig) { console.error(`mutante "${nome}" não aplicou (âncora mudou)`); vivos++; continue }
+  const pm = await prova({ [arq]: mut })
+  if (!pm.length) { console.error(`mutante VIVO: ${nome}`); vivos++ }
+}
+if (vivos) { console.error(`${vivos} mutante(s) vivo(s) ou sem âncora`); process.exit(1) }
+console.log(`OK test-nota8-n1-0312: C5+C6, C1, C4(b), C4(e), C2 verdes; ${MUT.length} mutantes mortos`)
