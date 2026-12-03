@@ -1,23 +1,17 @@
 import { standardFilmFaq0212 } from '@/lib/seo/standardFilmFaq0212'
-import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch'
-import { H3_TURBO_PAGE } from '@/lib/growth/h3TurboPage'
 import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
+import { CITATION_FILM_REVIEW_DATE } from '@/lib/seo/citationFilmReview0312'
 
-export const STORY_VIDEO_UPDATED = '2026-11-09'
-export const STORY_VIDEO_ENGINE = H3_TURBO_PUBLIC ? H3_TURBO_PAGE.name : STANDARD_FILM_NAME
+export const STORY_VIDEO_UPDATED = CITATION_FILM_REVIEW_DATE
 const standard15 = standardFilmFaq0212()
 const cost = creditsPerReferenceVideo('cinematic_ai')
 
 export const STORY_VIDEO_COPY = {
-  description: standard15
-    ? `Create a narrated vertical story with captions and music. A 60-second film uses ${STORY_VIDEO_ENGINE} for ${cost} credits.`
-    : `Create a narrated vertical story with ${STORY_VIDEO_ENGINE}, captions and music. ${cost} credits for 60 seconds. Review character continuity and limits.`,
-  intro: `Kineo turns an idea or a narration script into a vertical story with generated scenes, voice, captions and music${standard15 ? '. ' + standard15 : ' using ' + STORY_VIDEO_ENGINE + '.'} A 60-second story costs ${cost} credits, with paid plans starting at ${STARTER_MONTH} for ${STARTER_CREDITS} monthly credits.`,
+  description: 'Turn an idea or narration script into a vertical story video with generated scenes, voice, captions and music. Review formats and credits before generating.',
+  intro: 'Kineo turns an idea or a narration script into a vertical story with generated scenes, voice, captions and music. Open your story in Studio to review the script and settings before creating the video.',
   costAnswer: `The standard 60-second story uses ${cost} credits. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} monthly credits. Other creations share that balance. Trial eligibility and watermark terms are shown in Studio and on the plans page.`,
-  engineAnswer: standard15 ?? (H3_TURBO_PUBLIC
-    ? 'The standard workflow uses MiniMax H3 Max Turbo for image-anchored scenes, sold in Kineo as H3 Turbo. The current standard film lane is selected in Studio; one film does not promise a second fallback model. H3 Max is a separate Studio choice with its own cost.'
-    : `The standard narrated-film workflow uses ${STANDARD_FILM_NAME}. Check the selected model and duration in Studio.`),
+  engineAnswer: standard15 ?? `The standard narrated-film workflow uses ${STANDARD_FILM_NAME}. Check the selected model and duration in Studio.`,
   faq: [
     { q: 'Can I start from my own story script?', a: 'Yes. Kineo accepts an idea or a finished narration script. Review the prepared script and settings in Studio before generating.' },
     { q: 'Will the same character look identical in every scene?', a: 'Character identity, faces, hands and small details can vary between generated scenes. Review continuity in the finished film. This workflow does not guarantee identical characters, exact product reproduction or lip-synced dialogue.' },

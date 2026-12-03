@@ -1,5 +1,6 @@
 import { CITATION_TOOL_DRAFT_SLUGS, CITATION_PAGES_RELEASE, CITATION_DRAFT_SLUGS, CITATION_PAGES_REVIEWED_ISO } from '@/lib/growth/citationPagesRelease'
 import type { MetadataRoute } from 'next'
+import { CITATION_FILM_REVIEW_LASTMOD, CITATION_FILM_REVIEW_PATHS } from '@/lib/seo/citationFilmReview0312'
 import { NICHE_SLUGS } from './free-ai-shorts/[niche]/page'
 import { COMPETITOR_SLUGS } from './alternatives/[competitor]/page'
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
@@ -129,7 +130,7 @@ const STATE_STUDY_LAST_MODIFIED = new Date(STATE_HEADLINE.measuredAt)
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries = sitemapEntries()
   const sealEnabled = Boolean(standardFilm15Offer(15, '9:16'))
-  const fluxReview = new Date('2026-12-03T16:30:00.000Z')
+  const fluxReview = new Date(CITATION_FILM_REVIEW_LASTMOD)
   const paths = new Set([
     ...PAGINAS_CITADAS_0511_PATHS,
     ...CITATION_TOOL_DRAFT_SLUGS.map(intentPagePath),
@@ -162,7 +163,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ])
   return entries.map(entry => {
     const path = new URL(entry.url).pathname
-    const reviewed = path === '/ai-video-generator/for/story-videos' || path === '/free-ai-shorts/horror'
+    const reviewed = CITATION_FILM_REVIEW_PATHS.has(path)
       ? fluxReview
       : sealEnabled
         ? tablePaths.has(path) ? tableReviewed : editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null

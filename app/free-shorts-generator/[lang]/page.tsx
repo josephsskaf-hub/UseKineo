@@ -15,6 +15,9 @@ import ExampleLiveMedia from '@/app/examples/ExampleLiveMedia'
 import ExitIntentOffer from '@/components/ExitIntentOffer'
 import Footer from '@/components/Footer'
 import LocalizedScriptHandoff from '@/components/LocalizedScriptHandoff'
+import CitationFilmFacts0312 from '@/components/seo/CitationFilmFacts0312'
+import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
+import { CITATION_FORMAT_CSS } from '@/lib/growth/citationFormatHero2411'
 import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
 import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { FREE_SHORTS_LANGS, FREE_SHORTS_LANG_BY_CODE, freeShortsAlternates } from '@/lib/seo/freeShortsGeneratorLangs'
@@ -57,9 +60,11 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
     mainEntity: faq.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
   }
   const campaign = `seo_gerador_${L.code}` // prefixo seo_ = atribuição orgânica (lib/growth/organicSignupTruth)
+  const reviewedLanguage = L.code === 'de' || L.code === 'fr' ? L.code : null
 
   return (
-    <main lang={L.locale} dir={L.dir} className={styles.page} style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-inter), system-ui, -apple-system, sans-serif' }}>
+    <main lang={L.locale} dir={L.dir} className={reviewedLanguage ? styles.page + ' kpl kpl-citation-format-2411' : styles.page} style={{ minHeight: '100vh', background: reviewedLanguage ? 'var(--cfh-bg)' : '#000', color: reviewedLanguage ? 'var(--kpl-text)' : '#f5f5f7', fontFamily: 'var(--font-inter), system-ui, -apple-system, sans-serif' }}>
+      {reviewedLanguage && <><PaginaClaraTopo /><style dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} /></>}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\u003c') }} />
       <div style={{ maxWidth: 880, margin: '0 auto', padding: '64px 20px 88px' }}>
         <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 850, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#2997ff', border: '1px solid rgba(41,151,255,0.4)', background: 'rgba(41,151,255,0.12)', borderRadius: 999, padding: '6px 12px' }}>
@@ -68,7 +73,7 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
         <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.9rem)', fontWeight: 900, lineHeight: 1.1, margin: '18px 0 0', fontFamily: 'var(--font-display), var(--font-inter), sans-serif' }}>
           {L.h1}
         </h1>
-        <p style={{ fontSize: '1.08rem', color: '#86868b', lineHeight: 1.6, margin: '16px 0 0' }}>{L.lead}</p>
+        <p style={{ fontSize: '1.08rem', color: reviewedLanguage ? 'var(--kpl-body)' : '#86868b', lineHeight: 1.6, margin: '16px 0 0' }}>{L.lead}</p>
 
         <TopicGeneratorForm
           campaign={campaign}
@@ -91,6 +96,7 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
           submit={L.handoff.submit}
           note={L.handoff.note}
         />
+        {reviewedLanguage && <CitationFilmFacts0312 language={reviewedLanguage} />}
 
         <section style={{ marginTop: 34 }}>
           <p style={{ margin: '0 0 4px', color: '#2997ff', fontSize: 12, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{L.proof.eyebrow}</p>
@@ -108,14 +114,14 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
         <section style={{ marginTop: 44 }}>
           <h2 style={{ fontSize: 'clamp(1.3rem, 3.5vw, 1.75rem)', fontWeight: 800, margin: '0 0 14px', fontFamily: 'var(--font-display), var(--font-inter), sans-serif' }}>{L.faqTitle}</h2>
           {faq.map((item) => (
-            <div key={item.q} style={{ background: '#131316', border: '1px solid #2a2a2d', borderRadius: 18, padding: '16px 18px', marginBottom: 12 }}>
+            <div key={item.q} style={{ background: reviewedLanguage ? 'var(--kpl-card)' : '#131316', border: reviewedLanguage ? '1px solid var(--kpl-line)' : '1px solid #2a2a2d', borderRadius: 18, padding: '16px 18px', marginBottom: 12 }}>
               <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 6px' }}>{item.q}</h3>
               <p style={{ ...p, margin: 0, fontSize: '0.95rem' }}>{item.a}</p>
             </div>
           ))}
         </section>
       </div>
-      <ExitIntentOffer variant="free" />
+      {!reviewedLanguage && <ExitIntentOffer variant="free" />}
       <Footer />
     </main>
   )

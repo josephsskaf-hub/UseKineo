@@ -24,10 +24,10 @@ assert.deepEqual(videos(html), videos(oldHtml), 'Historical VideoObjects retain 
 assert.match(html, /MiniMax H3 Turbo/)
 assert.match(html, /Character identity, faces, hands and small details can vary/)
 assert.doesNotMatch(html, /Seedance 1\.5 Pro remains a text-to-video fallback/)
-assert.match(html, /current standard film|standard narrated-film workflow/i)
+assert.match(html, /paid 15-second vertical \(9:16\) standard film/i)
 assert.doesNotMatch(html, /Make this film free|A written next episode|same character in every scene/)
 assert.equal((html.match(/Prepare this story/g) ?? []).length, 2)
-assert.match(html, /dateTime="2026-11-09"/i)
+assert.match(html, /dateTime="2026-12-03"/i)
 const faq = schemas(html).find(item => item['@type'] === 'FAQPage')
 const expectedQuestions = [
   'AI story video maker recurring character consistency?',
@@ -55,7 +55,7 @@ assert.equal(studio.searchParams.get('intent_campaign'), 'intent_story-videos')
 assert.equal(signup.searchParams.get('utm_source'), null)
 const metadata = load(pagePath).generateMetadata({ params: { slug: 'story-videos' } })
 assert.equal(metadata.alternates.canonical, 'https://www.usekineo.com/ai-video-generator/for/story-videos')
-assert.match(metadata.description, /MiniMax H3 Turbo/)
+assert.match(metadata.description, /vertical story video with generated scenes/)
 // reancorado KINEO-MOTORES-LIMPOS-0212: oferta atual de /for/* usa STANDARD_FILM_NAME (MiniMax H3 Turbo); selo histórico VideoObject segue Seedance 1.5.
 assert.equal(render(load, 'urdu'), render(controls, 'urdu'), 'urdu keeps its existing output')
 const reelsHtml = render(load, 'instagram-reels')
@@ -67,8 +67,12 @@ const reelsExpected = reelsOld
   .replaceAll('Seedance 1.5 generates a scene', 'MiniMax H3 Turbo generates a scene')
 assert.equal(reelsHtml, reelsExpected, 'instagram-reels only updates current offer engine name to MiniMax H3 Turbo')
 const launch = 'lib/engineLaunch.ts'
-const rollback = offlineModules({ mocks, replacements: { [launch]: source(launch).replace('H3_TURBO_PUBLIC = true', 'H3_TURBO_PUBLIC = false') } })
-assert.match(rollback(pagePath).generateMetadata({ params: { slug: 'story-videos' } }).description, /Seedance 1\.5/)
+const flag = 'lib/cinematic/filme15sSemH30212.ts'
+const rollback = offlineModules({ mocks, replacements: {
+  [launch]: source(launch).replace('H3_TURBO_PUBLIC = true', 'H3_TURBO_PUBLIC = false'),
+  [flag]: source(flag).replace(/(FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = )'(internal|off|public)'/, "$1'off'"),
+} })
+assert.match(rollback(pagePath).generateMetadata({ params: { slug: 'story-videos' } }).description, /vertical story video with generated scenes/)
 // The free-film fallback is a separate switch; verify the standard story offer, not that independent label.
 const rolledStory = rollback('lib/growth/storyVideoPage.ts')
 assert.doesNotMatch(rolledStory.STORY_VIDEO_COPY.intro, /H3 Turbo/)
@@ -77,5 +81,5 @@ const rolledFaq = schemas(render(rollback, 'story-videos')).find(item => item['@
 assert.match(rolledFaq.mainEntity.find(item => item.name === 'Which model creates the story scenes?').acceptedAnswer.text, /Seedance 1\.5/)
 assert.doesNotMatch(rolledFaq.mainEntity.find(item => item.name === 'Which model creates the story scenes?').acceptedAnswer.text, /H3 Turbo/)
 assert.ok(render(rollback, 'story-videos').includes(rollback('lib/freeFilmEngine.ts').FREE_FILM_ENGINE_NAME), 'free-film label follows its own policy')
-assert.match(render(rollback, 'story-videos'), /Seedance 1\.5 cost per finished story/)
+assert.match(render(rollback, 'story-videos'), /Standard cost per finished story/)
 console.log('PASS story offer, cost, FAQ, historical schema, CTA attribution, unrelated pages and H3 rollback. Offline only.')

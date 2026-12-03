@@ -28,7 +28,8 @@ import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
 import { getDraftCitationIntentPage, getIntentPage, INTENT_FAMILY_LABEL, INTENT_HUB_PATH, INTENT_PAGES, INTENT_SLUGS, intentPagePath, type IntentEngine } from '@/lib/seo/intentPages'
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
-import { STORY_VIDEO_COPY, STORY_VIDEO_ENGINE, STORY_VIDEO_UPDATED } from '@/lib/growth/storyVideoPage'
+import { STORY_VIDEO_COPY, STORY_VIDEO_UPDATED } from '@/lib/growth/storyVideoPage'
+import CitationFilmFacts0312 from '@/components/seo/CitationFilmFacts0312'
 import H3TurboDetails from '@/components/H3TurboDetails'
 
 const OFFER = getFreeTierOffer()
@@ -110,7 +111,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const engineCost = creditsPerReferenceVideo(p.engine)
   const story = p.slug === 'story-videos'
   const batchPage = buyerBatch2ForIntent(params.slug)
-  const offerName = story ? STORY_VIDEO_ENGINE : OFFER_ENGINE_NAME[p.engine]
+  const offerName = story ? 'Standard' : OFFER_ENGINE_NAME[p.engine]
   // KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 ('fast') não é mais oferecido a conta nova: a página não diz que o trial
   // cobre filmes dele (era "the trial covers 2 Kineo 1 films"). O que o trial paga é o Seedance 1.5 de 15 s.
   const trialFilms = p.engine === 'fast' ? 0 : trialFilmsForEngine(engineCost)
@@ -124,8 +125,9 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const cta = studioHref(p.slug, p.examplePrompt, p.engine, p.language)
   const campaign = `intent_${p.slug}`
   const formatHero = DRAWING_INTENTS_2311.has(p.slug)
-  const tint = (value: string) => formatHero ? citationFormatPaint(value) : value
-  const card = formatHero ? { background: tint('#FFFFFF'), border: tint('1px solid #E4E4E0'), borderRadius: 16 } : CARD
+  const formatTheme = formatHero || story
+  const tint = (value: string) => formatTheme ? citationFormatPaint(value) : value
+  const card = formatTheme ? { background: tint('#FFFFFF'), border: tint('1px solid #E4E4E0'), borderRadius: 16 } : CARD
   const siblings = INTENT_PAGES.filter((x) => x.family === p.family && x.slug !== p.slug).slice(0, 8)
   const sourcePageFaqs = p.slug === 'urdu' ? [...p.faq, { q: BUYER_2011.urdu.q, a: BUYER_2011.urdu.answer }] : p.faq
   const pageFaqs = sourcePageFaqs.map(f => ({ ...f, a: f.a.replaceAll('Seedance 1.5', STANDARD_FILM_NAME) }))
@@ -163,11 +165,11 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   }))
 
   return (
-    <main className={formatHero ? PAGINA_CLARA_CLASSE + ' kpl-citation-format-2411' : PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: formatHero ? 'var(--cfh-bg)' : PAGINA_CLARA_FUNDO, color: tint('#0E1116'), fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+    <main className={formatTheme ? PAGINA_CLARA_CLASSE + ' kpl-citation-format-2411' : PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: formatTheme ? 'var(--cfh-bg)' : PAGINA_CLARA_FUNDO, color: tint('#0E1116'), fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
-      <PaginaClaraTopo />{formatHero && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
+      <PaginaClaraTopo />{formatTheme && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
 
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '28px 18px 64px' }}>
         <nav aria-label="Breadcrumb" style={{ color: tint('#5A5F67'), fontSize: 13 }}>
@@ -183,7 +185,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             {offerName} · {engineCost} credits per 60-second film
           </div>
           <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: '16px 0 0' }}>{p.h1}</h1>
-          {batchPage && <BuyerBatch2Lead page={batchPage} />}
+          {batchPage && !story && <BuyerBatch2Lead page={batchPage} />}
           {params.slug === 'urdu' && <BuyerLead2011 kind="urdu" />}
           {params.slug === 'urdu' ? <CitationDirectAnswer page="urdu" /> : <p style={{ fontSize: '1.02rem', color: tint('#5A5F67'), lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{story ? STORY_VIDEO_COPY.intro : p.intro}</p>}
           {params.slug === 'urdu' && <BuyerDecision2011 kind="urdu" />}
@@ -203,8 +205,10 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
               {trialFilms > 0 ? ` · the trial covers ${trialFilms} ${OFFER_ENGINE_NAME[p.engine]} film${trialFilms > 1 ? 's' : ''}` : `${TRIAL_SEEDANCE15_FILMS >= 1 ? ` · the trial pays for one ${FREE_FILM_LABEL}` : ''} · 60-second films on a plan (from ${STARTER_MONTH})`}
             </>}
           </p>
-          {story && <PaginaClaraCards />}
+          {story && <><CitationFilmFacts0312 /><PaginaClaraCards /></>}
         </section>
+
+        {story && batchPage && <BuyerBatch2Lead page={batchPage} />}
 
         {/* O que a pessoa escreve → o que sai */}
         <section style={{ marginTop: 44, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>

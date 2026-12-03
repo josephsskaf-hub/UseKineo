@@ -55,12 +55,12 @@ function verify(rep={}){
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
  assert.ok(LOTE0112.every(u=>map.filter(x=>x.url===u).length===1),'lote 0112: as 16 ligadas uma vez cada')
  assert.deepEqual(semLote(map).map(x=>x.url),oldMap.map(x=>x.url),'offer does not insert or remove routes')
- const revisedByFluxo = new Set(['/ai-video-generator/for/story-videos', '/free-ai-shorts/horror'].map(p => 'https://www.usekineo.com' + p))
+ const revisedByFluxo = new Set(['/ai-video-generator/for/story-videos', '/free-ai-shorts/horror', '/free-shorts-generator/de', '/free-shorts-generator/fr', '/generador-de-shorts-gratis'].map(p => 'https://www.usekineo.com' + p))
  const outsideCartoon = entries => entries.filter(x => x.url !== url && !approved.includes(x.url))
  const expected = outsideCartoon(oldMap).map(entry => revisedByFluxo.has(entry.url)
-   ? { ...entry, lastModified: '2026-12-03T16:30:00.000Z' }
+   ? { ...entry, lastModified: '2026-12-03T18:47:00.000Z' }
    : entry)
- assert.deepEqual(outsideCartoon(semLote(map)), expected, 'only the explicitly reviewed Story and Horror may advance outside Cartoon')
+ assert.deepEqual(outsideCartoon(semLote(map)), expected, 'only the five explicitly reviewed Film routes may advance outside Cartoon')
 }
 verify()
 const sub=(file,from,to)=>{const s=source(file).replace(/\r\n/g,'\n');assert.equal(s.split(from).length,2,'exact mutation anchor');return{[file]:s.replace(from,to)}}

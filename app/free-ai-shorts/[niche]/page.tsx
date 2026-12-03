@@ -9,6 +9,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Footer from '@/components/Footer'
 import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficCitation2310'
+import CitationFilmFacts0312 from '@/components/seo/CitationFilmFacts0312'
+import { CITATION_FORMAT_CSS } from '@/lib/growth/citationFormatHero2411'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 // KINEO-STARTER-NAS-30-2026-08-17 — ver a nota extensa no hero. Client
 // component importado por página server-rendered: padrão suportado pelo App
@@ -594,9 +596,10 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
       ]
 
   return (
-    <main className={PAGINA_CLARA_CLASSE} data-cartoon-landing={isCartoon ? '' : undefined} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+    <main className={PAGINA_CLARA_CLASSE + (isHorror ? ' kpl-citation-format-2411' : '')} data-cartoon-landing={isCartoon ? '' : undefined} style={{ minHeight: '100vh', background: isHorror ? 'var(--cfh-bg)' : PAGINA_CLARA_FUNDO, color: isHorror ? 'var(--kpl-text)' : '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       {isCartoon && <style>{'.kpl[data-cartoon-landing] .kpc-caixa{display:none}'}</style>}
       <PaginaClaraTopo primaryAction={isCartoon ? { href: '#cartoon-idea', label: 'Make a cartoon' } : undefined} />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
+      {isHorror && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}
       <div style={{ maxWidth: 780, margin: '0 auto', padding: '28px 18px 64px' }}>
         <Link href="/" style={{ color: '#0A5CFF', fontWeight: 800, textDecoration: 'none', fontSize: '1.05rem' }}>
           Kineo
@@ -607,7 +610,6 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: 0 }}>
             {n.h1}
           </h1>
-          {params.niche === 'horror' && <BuyerBatch2Lead page="horror" />}
           {params.niche === 'horror' ? <CitationDirectAnswer page="horror" /> : <p style={{ fontSize: '1.02rem', color: '#2A2F37', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
             {n.intro}
           </p>}
@@ -616,6 +618,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               Start with a horror idea →
             </OrganicCtaLink>
           )}
+          {isHorror && <CitationFilmFacts0312 />}
           {isCartoon && <CartoonLandingOffer ideas={n.ideas} example={cartoonExample} />}
           <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
           {!isCartoon && <>
@@ -733,6 +736,8 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           )}
           </>}
         </section>
+
+        {isHorror && <BuyerBatch2Lead page="horror" />}
 
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — o filme velho da casa (NicheHouseFilm) saiu da tela; entra a vitrine atual (a mesma da /claude-connector). */}
         <PaginaClaraVitrine />

@@ -32,37 +32,37 @@ export type FreeShortsLang = {
 export const FREE_SHORTS_LANGS: FreeShortsLang[] = [
   {
     code: 'fr', locale: 'fr',
-    title: 'Générateur de Shorts IA gratuit (sans se filmer) — Kineo',
-    description: 'Tapez une idée et l’IA génère un Short vertical complet : script, voix off en français, sous-titres et vidéo prête à publier. Gratuit, sans carte.',
+    title: 'Générateur de Shorts IA (sans se filmer) — Kineo',
+    description: 'Tapez une idée et l’IA génère un Short vertical complet : script, voix off en français, sous-titres et vidéo prête à publier.',
     badge: 'Générateur de Shorts IA',
-    h1: 'Créez un Short sans vous filmer — gratuit',
-    lead: 'Tapez une idée et Kineo génère le Short vertical complet : script, narration en français, scènes et sous-titres — prêt pour YouTube Shorts, TikTok ou Reels. Sans carte bancaire.',
+    h1: 'Créez un Short sans vous filmer',
+    lead: 'Tapez une idée et Kineo génère le Short vertical complet : script, narration en français, scènes et sous-titres — prêt pour YouTube Shorts, TikTok ou Reels.',
     examples: ['L’île que personne n’a le droit de visiter', 'L’habitude qui rend les gens pauvres sans qu’ils le sachent', 'Pourquoi l’IA change le travail de tout le monde'],
-    form: { label: 'De quoi parlera votre Short gratuit ?', placeholder: 'Ex. : l’île interdite qui apparaît sur la carte', submit: 'Créer mon Short gratuit', examplesLabel: 'Idées prêtes', note: `Votre idée traverse l’inscription — le premier film (${FREE_FILM_ENGINE_NAME}, 15 s) démarre sans carte.` }, // KINEO-LLMS-K4-2910
-    handoff: { eyebrow: 'Ou, si vous avez déjà le script', heading: 'Vous avez déjà un script ? Collez-le ici.', description: `Votre script passe par l’inscription et arrive dans Kineo avec une cible de 35 secondes. Kineo utilise Seedance si le solde de l’essai le couvre ; sinon, le film gratuit de 15 s.`, label: 'Collez le script que vous avez déjà', placeholder: 'Collez jusqu’à 1 000 caractères. Vous pouvez garder des étiquettes comme Voix off :, Narration :, Visuel :, scènes et minutages.', submit: 'Transformer ce script en Short →', note: 'Avec au moins deux étiquettes de parole (Voix off :, Narration :), Kineo ne lit que ces blocs ; les indications de production reconnues restent hors de la voix.' }, // KINEO-LLMS-K4-2910
+    form: { label: 'De quoi parlera votre Short ?', placeholder: 'Ex. : l’île interdite qui apparaît sur la carte', submit: 'Créer mon Short gratuit', examplesLabel: 'Idées prêtes', note: `Votre idée reste disponible après l’inscription. Consultez les options dans Studio.` }, // KINEO-LLMS-K4-2910
+    handoff: { eyebrow: 'Ou, si vous avez déjà le script', heading: 'Vous avez déjà un script ? Collez-le ici.', description: `Votre script passe par l’inscription et arrive dans Kineo avec une cible de 35 secondes. Le film d’essai de 15 s est une option distincte pour les nouveaux comptes admissibles dans les pays pris en charge.`, label: 'Collez le script que vous avez déjà', placeholder: 'Collez jusqu’à 1 000 caractères. Vous pouvez garder des étiquettes comme Voix off :, Narration :, Visuel :, scènes et minutages.', submit: 'Transformer ce script en Short →', note: 'Avec au moins deux étiquettes de parole (Voix off :, Narration :), Kineo ne lit que ces blocs ; les indications de production reconnues restent hors de la voix.' }, // KINEO-LLMS-K4-2910
     proof: { eyebrow: 'Vraiment fait avec Kineo', line: 'Chacun de ces Shorts a commencé par une ligne de texte.' },
     faqTitle: 'Questions fréquentes',
     faq: [
       { q: 'La vidéo sort-elle en français ?', a: () => 'Oui. Script, voix neurale et sous-titres sortent en français — la langue est déjà sélectionnée depuis cette page.' },
-      { q: 'C’est vraiment gratuit ? Faut-il une carte ?', a: (price) => `Vous créez, regardez, téléchargez et publiez un film ${FREE_FILM_ENGINE_NAME} de 15 s avec filigrane sans aucune carte. Les plans payants débloquent le MP4 propre, à partir de ${price} par mois (prix de référence en USD).` }, // KINEO-LLMS-K4-2910
+      { q: 'C’est vraiment gratuit ? Faut-il une carte ?', a: (price) => `Dans les pays pris en charge, les nouveaux comptes admissibles peuvent essayer un film vertical de 15 s avec filigrane sans carte. Les plans payants débloquent le MP4 propre, à partir de ${price} par mois (prix de référence en USD).` }, // KINEO-LLMS-K4-2910
       { q: 'Faut-il apparaître ou savoir monter ?', a: () => 'Non. C’est le format faceless : l’IA écrit, narre, choisit les scènes et ajoute les sous-titres. Vous tapez le sujet et téléchargez la vidéo, en général en 3 à 7 minutes.' },
     ],
   },
   {
     code: 'de', locale: 'de',
-    title: 'Kostenloser KI-Shorts-Generator (ohne Kamera) — Kineo',
-    description: 'Tippe eine Idee ein und die KI erstellt einen kompletten vertikalen Short: Skript, deutsche Sprecherstimme, Untertitel und fertiges Video. Kostenlos, ohne Karte.',
+    title: 'KI-Shorts-Generator (ohne Kamera) — Kineo',
+    description: 'Tippe eine Idee ein und die KI erstellt einen kompletten vertikalen Short: Skript, deutsche Sprecherstimme, Untertitel und fertiges Video.',
     badge: 'KI-Shorts-Generator',
-    h1: 'Erstelle einen Short, ohne dich zu zeigen — kostenlos',
-    lead: 'Tippe eine Idee ein und Kineo erstellt den kompletten vertikalen Short: Skript, deutsche Erzählstimme, Szenen und Untertitel — fertig für YouTube Shorts, TikTok oder Reels. Ohne Kreditkarte.',
+    h1: 'Erstelle einen Short, ohne dich zu zeigen',
+    lead: 'Tippe eine Idee ein und Kineo erstellt den kompletten vertikalen Short: Skript, deutsche Erzählstimme, Szenen und Untertitel — fertig für YouTube Shorts, TikTok oder Reels.',
     examples: ['Die Insel, die niemand betreten darf', 'Die Gewohnheit, die Menschen unbemerkt arm macht', 'Warum KI die Arbeit aller verändert'],
-    form: { label: 'Worum soll es in deinem kostenlosen Short gehen?', placeholder: 'z. B.: die verbotene Insel auf der Karte', submit: 'Meinen kostenlosen Short erstellen', examplesLabel: 'Fertige Ideen', note: `Deine Idee bleibt durch die Anmeldung erhalten — der erste Film (${FREE_FILM_ENGINE_NAME}) startet ohne Karte.` }, // KINEO-LLMS-K4-2910
-    handoff: { eyebrow: 'Oder, falls du schon ein Skript hast', heading: 'Schon ein Skript? Hier einfügen.', description: `Dein Skript geht durch die Anmeldung und kommt mit einem Ziel von 35 Sekunden in Kineo an. Kineo nutzt Seedance, wenn das Testguthaben reicht; sonst der kostenlose 15-Sekunden-Film.`, label: 'Füge das Skript ein, das du schon hast', placeholder: 'Bis zu 1.000 Zeichen. Marker wie Voiceover:, Erzählung:, Bild:, Szenen und Zeitangaben dürfen bleiben.', submit: 'Dieses Skript in einen Short verwandeln →', note: 'Mit mindestens zwei Sprechmarkern (Voiceover:, Erzählung:) liest Kineo nur diese Blöcke; erkannte Regieanweisungen bleiben aus der Stimme heraus.' }, // KINEO-LLMS-K4-2910
+    form: { label: 'Worum soll es in deinem Short gehen?', placeholder: 'z. B.: die verbotene Insel auf der Karte', submit: 'Meinen Short erstellen', examplesLabel: 'Fertige Ideen', note: `Deine Idee bleibt bei der Anmeldung erhalten. Prüfe die verfügbaren Optionen in Studio.` }, // KINEO-LLMS-K4-2910
+    handoff: { eyebrow: 'Oder, falls du schon ein Skript hast', heading: 'Schon ein Skript? Hier einfügen.', description: `Dein Skript geht durch die Anmeldung und kommt mit einem Ziel von 35 Sekunden in Kineo an. Der 15-Sekunden-Testfilm ist eine separate Option für berechtigte neue Konten in unterstützten Ländern.`, label: 'Füge das Skript ein, das du schon hast', placeholder: 'Bis zu 1.000 Zeichen. Marker wie Voiceover:, Erzählung:, Bild:, Szenen und Zeitangaben dürfen bleiben.', submit: 'Dieses Skript in einen Short verwandeln →', note: 'Mit mindestens zwei Sprechmarkern (Voiceover:, Erzählung:) liest Kineo nur diese Blöcke; erkannte Regieanweisungen bleiben aus der Stimme heraus.' }, // KINEO-LLMS-K4-2910
     proof: { eyebrow: 'Wirklich mit Kineo gemacht', line: 'Jeder dieser Shorts begann mit einer Zeile Text.' },
     faqTitle: 'Häufige Fragen',
     faq: [
       { q: 'Kommt das Video auf Deutsch heraus?', a: () => 'Ja. Skript, neuronale Stimme und Untertitel sind auf Deutsch — die Sprache ist von dieser Seite aus schon vorausgewählt.' },
-      { q: 'Wirklich kostenlos? Braucht es eine Karte?', a: (price) => `Du erstellst, schaust, lädst herunter und postest deinen ersten ${FREE_FILM_ENGINE_NAME}-Film mit Wasserzeichen ganz ohne Karte. Bezahlte Pläne schalten das saubere MP4 frei, ab ${price} pro Monat (Referenzpreis in USD).` }, // KINEO-LLMS-K4-2910
+      { q: 'Wirklich kostenlos? Braucht es eine Karte?', a: (price) => `Berechtigte neue Konten in unterstützten Ländern können einen vertikalen 15-Sekunden-Film mit Wasserzeichen ohne Karte testen. Bezahlte Pläne schalten das saubere MP4 frei, ab ${price} pro Monat (Referenzpreis in USD).` }, // KINEO-LLMS-K4-2910
       { q: 'Muss ich vor die Kamera oder schneiden können?', a: () => 'Nein. Es ist das Faceless-Format: Die KI schreibt, spricht, wählt die Szenen und setzt die Untertitel. Du tippst das Thema und lädst das fertige Video herunter, meist in 3 bis 7 Minuten.' },
     ],
   },

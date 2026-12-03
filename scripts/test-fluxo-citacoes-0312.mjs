@@ -16,6 +16,9 @@ mocks['lib/scriptLibrary.ts'] = { SCRIPT_VERTICAL_SLUGS: [] }
 mocks['app/alternatives/[competitor]/page.tsx'] = { COMPETITOR_SLUGS: [] }
 mocks['lib/publicSurfacePolicy.ts'] = { CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED: false }
 mocks['lib/supabase/client.ts'] = { createClient() { throw Error('Unexpected auth during SSR') } }
+mocks['app/localized-public.module.css'] = { __esModule: true, default: { page: 'page', examples: 'examples' } }
+mocks['app/examples/ExampleLiveMedia.tsx'] = { __esModule: true, default: blank }
+mocks['components/ExitIntentOffer.tsx'] = { __esModule: true, default: blank }
 mocks['components/seo/PaginaClara.tsx'] = {
   PaginaClaraTopo: blank,
   PaginaClaraCards: () => React.createElement('div', { 'data-shared-cards': true }),
@@ -34,6 +37,24 @@ const historical = offlineModules({ mocks, replacements: {
 const render = (loader, file, params = {}) => renderToStaticMarkup(React.createElement(loader(file).default, { params }))
 const storyHtml = render(load, story, { slug: 'story-videos' })
 const horrorHtml = render(load, horror, { niche: 'horror' })
+assert.match(source(story), /export const dynamic = 'force-static'/)
+assert.match(source(story), /export const dynamicParams = false/)
+for (const [html, answer, lead] of [[storyHtml, 'Kineo turns an idea or a narration script', 'data-bq-lead="story"'], [horrorHtml, 'data-citation-answer="horror"', 'data-bq-lead="horror"']]) {
+  assert.ok(html.indexOf(answer) > 0 && html.indexOf(lead) > html.indexOf('data-citation-film-facts="en"'))
+  assert.match(html, /<time dateTime="2026-12-03"/i)
+}
+const localized = 'app/free-shorts-generator/[lang]/page.tsx'
+for (const language of ['de', 'fr', 'es']) {
+  const file = language === 'es' ? 'app/generador-de-shorts-gratis/page.tsx' : localized
+  const html = render(load, file, { lang: language })
+  assert.ok(html.includes('data-citation-film-facts="' + language + '"'))
+  assert.match(html, /Gemini Omni Flash 1\.2/)
+  assert.match(html, /Kling 4\.0/)
+  assert.doesNotMatch(html, /Kineo (nutzt|utilise|usa) Seedance/)
+}
+for (const language of ['ur', 'hi', 'it', 'nl', 'pl']) {
+  assert.ok(!render(load, localized, { lang: language }).includes('data-citation-film-facts='))
+}
 for (const [html, cta] of [[storyHtml, 'Prepare this story'], [horrorHtml, 'Start with a horror idea']]) {
   assert.ok(html.indexOf(cta) >= 0 && html.indexOf(cta) < html.indexOf('data-shared-cards'))
 }
@@ -68,7 +89,7 @@ const oldDates = dates(base)
 const newDates = dates(load)
 assert.deepEqual([...newDates.keys()], [...oldDates.keys()])
 const changed = [...newDates.keys()].filter(path => newDates.get(path) !== oldDates.get(path))
-assert.deepEqual(changed.sort(), ['/ai-video-generator/for/story-videos', '/free-ai-shorts/horror'])
+assert.deepEqual(changed.sort(), ['/ai-video-generator/for/story-videos', '/free-ai-shorts/horror', '/free-shorts-generator/de', '/free-shorts-generator/fr', '/generador-de-shorts-gratis'])
 for (const path of changed) {
   assert.ok(newDates.get(path) > oldDates.get(path))
   console.log(path, oldDates.get(path), '→', newDates.get(path))
