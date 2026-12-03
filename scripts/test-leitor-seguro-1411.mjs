@@ -21,7 +21,7 @@ const DESLIGADO = /export const LEITOR_SEGURO_1411: 'off' \| 'internal' \| 'all'
 const LIGA = (s) => s.replace(DESLIGADO, "export const LEITOR_SEGURO_1411: 'off' | 'internal' | 'all' = 'all'")
 const DESLIGA = (s) => s.replace(DESLIGADO, "export const LEITOR_SEGURO_1411: 'off' | 'internal' | 'all' = 'off'")
 const NO_COMMIT_ALL = (s) => s.includes("export const LEITOR_SEGURO_1411: 'off' | 'internal' | 'all' = 'all'")
-const carrega = (mutar = null, ligar = true) => createOfflineLoader({ globals: { AbortController, setTimeout, clearTimeout, Response }, source: (rel, text) => (rel === ES ? (mutar ?? ((x) => x))(ligar ? LIGA(lf(text)) : lf(text)) : text) })
+const carrega = (mutar = null, ligar = true, clock = {}) => createOfflineLoader({ globals: { AbortController, setTimeout, clearTimeout, Response, ...clock }, source: (rel, text) => (rel === ES ? (mutar ?? ((x) => x))(ligar ? LIGA(lf(text)) : lf(text)) : text) })
 const calib = JSON.parse(fs.readFileSync('docs/calibracao/protagonista-seedance-0111.json', 'utf8'))
 const MAX = calib.casos.find((c) => c.id === 'prod-max')
 const resposta = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -38,6 +38,38 @@ async function caso(E, f, opts) {
   const t0 = Date.now()
   const r = await E.pedirElencoSemantico(MAX.texto, { apiKey: 'k', ...opts, fetchImpl: async (u, i) => { c.n++; c.noAr++; c.pico = Math.max(c.pico, c.noAr); c.inicios.push(Date.now() - t0); c.sinais.push(i.signal); try { return await f(c.n, i) } finally { c.noAr-- } } })
   return { r, c, ms: Date.now() - t0 }
+}
+
+// Exercise the budget assignment without racing two real timers at the same deadline.
+async function provaPrazoRestante(mutar = null) {
+  let agora = 0
+  let chamadas = 0
+  const timers = []
+  const E = carrega(mutar, true, {
+    Date: class extends Date { static now() { return agora } },
+    setTimeout(callback, delay) {
+      const timer = { callback, delay }
+      timers.push(timer)
+      return timer
+    },
+    clearTimeout() {},
+  })(ES)
+  const outcome = E.pedirElencoSemantico(MAX.texto, {
+    apiKey: 'k', hedgeMs: 75, timeoutMs: 120, orcamentoMs: 160,
+    fetchImpl: () => { chamadas++; return new Promise(() => {}) },
+  })
+  const hedge = timers.find(timer => timer.delay === 75)
+  const teto = timers.find(timer => timer.delay === 210)
+  if (!hedge || !teto || chamadas !== 1) return ['não iniciou o principal e os dois relógios']
+  agora = 75
+  hedge.callback()
+  const prazoDaSeguranca = timers.at(-1).delay
+  const totalChamadas = chamadas
+  agora = 210
+  teto.callback()
+  const result = await outcome
+  return totalChamadas === 2 && prazoDaSeguranca === 85 && result.motivos.includes('teto')
+    ? [] : ['a tentativa de segurança tem 85 ms restantes; agendou ' + prazoDaSeguranca + ' ms']
 }
 
 async function provas(L) {
@@ -130,6 +162,8 @@ async function gOff(L, contaDaCasa = false) {
 }
 
 checa("M0 [CEO 20/11] o commit está em 'all' (todo filme da rota, pago também; desligar = 'internal' ou 'off')", NO_COMMIT_ALL(lf(fs.readFileSync(ES, 'utf8'))))
+const casoPrazo = await provaPrazoRestante()
+checa('a segunda chamada recebe apenas o orçamento restante' + (casoPrazo.length ? ': ' + casoPrazo.join(' · ') : ''), casoPrazo.length === 0)
 const base = await provas(carrega())
 checa(`A a T verdes com a resposta real do "prod-max"${base.length ? ': ' + base.join(' · ') : ''}`, base.length === 0)
 { const rota = lf(fs.readFileSync(ROTA, 'utf8'))
@@ -183,6 +217,7 @@ for (const [nome, fn] of MUTANTES) {
   const mudou = fn(src) !== src
   let e = ['(mutante não aplicou)']
   if (mudou) { try { e = await Promise.race([provas(carrega((x) => fn(x))), new Promise((ok) => setTimeout(() => ok(['pendurou']), 30_000))]) } catch (x) { e = ['lançou: ' + x.message] } }
+  if (mudou && nome.startsWith('sem o teto total')) e.push(...await provaPrazoRestante(fn))
   checa(`mutante "${nome}" fica vermelho (${mudou ? e.length + ' erro(s)' : 'NÃO APLICOU'})`, mudou && e.length > 0)
 }
 { const e = await gOff(carrega((s) => s.replace(DESLIGADO, "export const LEITOR_SEGURO_1411: 'off' | 'internal' | 'all' = 'all'"), false))

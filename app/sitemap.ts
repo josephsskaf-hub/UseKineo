@@ -127,6 +127,26 @@ const STATE_STUDY_PATH = '/state-of-ai-shorts-2026'
 const STATE_STUDY_LAST_MODIFIED = new Date(STATE_HEADLINE.measuredAt)
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const entries = sitemapEntries()
+  if (!standardFilm15Offer(15, '9:16')) return entries
+  const paths = new Set([
+    ...PAGINAS_CITADAS_0511_PATHS,
+    ...CITATION_TOOL_DRAFT_SLUGS.map(intentPagePath),
+    '/pricing',
+    '/ai-video-generator/seedance/fr',
+    '/ai-video-generator/seedance/de',
+    '/ai-video-generator/for/story-videos',
+    '/alternatives/runwayml',
+  ])
+  const reviewed = new Date('2026-12-02T12:00:00.000Z')
+  return entries.map(entry => {
+    if (!paths.has(new URL(entry.url).pathname)) return entry
+    const previous = entry.lastModified ? new Date(entry.lastModified) : null
+    return previous && previous >= reviewed ? entry : { ...entry, lastModified: reviewed }
+  })
+}
+
+function sitemapEntries(): MetadataRoute.Sitemap {
   const routes: { path: string; priority: number; freq: 'daily' | 'weekly' | 'monthly' }[] = [
     { path: '', priority: 1.0, freq: 'daily' },
     // KINEO-VITRINE-FILMES-2610 — per-film consent checked in /made-with-kineo/sitemap.xml.
@@ -451,7 +471,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: 'daily' as const,
     priority: 0.8,
   }))
-  const entries = carimbaPaginasCitaveis1011(carimbaPaginasCitadas0511(filtrarSitemapPorLingua(trafego2310Sitemap(carimbaBingSeo1510([ // KINEO-5-LINGUAS-0311 (filtro por fora) · KINEO-BING-SEO-1510 — lastmod das páginas tocadas (ver carimbaBingSeo1510)
+  return carimbaPaginasCitaveis1011(carimbaPaginasCitadas0511(filtrarSitemapPorLingua(trafego2310Sitemap(carimbaBingSeo1510([ // KINEO-5-LINGUAS-0311 (filtro por fora) · KINEO-BING-SEO-1510 — lastmod das páginas tocadas (ver carimbaBingSeo1510)
     {
       url: `${BASE}/alternatives/runwayml`,
       lastModified: new Date('2026-11-10T12:00:00.000Z'),
@@ -582,22 +602,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
   ]), [...paginasKidsSitemapPaths(KIDS_CARTOON_PAGES_LIVE), ...babyPagesSitemapPaths(BABY_PODCAST_PAGES_LIVE)])))) // KINEO-PAGINAS-CITAVEIS-1011 (carimbo mais por fora) · KINEO-PAGINAS-CITADAS-0511 (carimbo por fora) · KINEO-5-LINGUAS-0311 · KINEO-TRAFEGO-2310 — no dashboard/auth URLs; gated public Cartoon paths only
-  if (!standardFilm15Offer(15, '9:16')) return entries
-  const paths = new Set([
-    ...PAGINAS_CITADAS_0511_PATHS,
-    ...CITATION_TOOL_DRAFT_SLUGS.map(intentPagePath),
-    '/pricing',
-    '/ai-video-generator/seedance/fr',
-    '/ai-video-generator/seedance/de',
-    '/ai-video-generator/for/story-videos',
-    '/alternatives/runwayml',
-  ])
-  const reviewed = new Date('2026-12-02T12:00:00.000Z')
-  return entries.map(entry => {
-    if (!paths.has(new URL(entry.url).pathname)) return entry
-    const previous = entry.lastModified ? new Date(entry.lastModified) : null
-    return previous && previous >= reviewed ? entry : { ...entry, lastModified: reviewed }
-  })
 }
 
 // KINEO-BING-SEO-1510 — as páginas que esta rodada mudou (título/description/alt/conteúdo, lista em lib/seo/bingSeo1510.ts)
