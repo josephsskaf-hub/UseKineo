@@ -35,6 +35,9 @@ const next={'next/server':{NextResponse:Reply}}
 const shares=load('lib/videoShareLink.ts',{crypto})
 // GPT-5H: execute the real pure deployment-stamp helper; no authorization stub.
 const businessAdsAttribution=load('lib/growth/businessAdsAttribution.ts')
+// KINEO-PAIS-NA-VISITA-0312: the events route now imports the visit-country stamp; execute the real pure chain (no stub, no network).
+const freeFilmEngine=load('lib/freeFilmEngine.ts',{'./kling4TrialPolicy':load('lib/kling4TrialPolicy.ts'),'./cinematic/geminiNaEsteiraChave2511':load('lib/cinematic/geminiNaEsteiraChave2511.ts'),'./cinematic/trialOmni0212':load('lib/cinematic/trialOmni0212.ts')})
+const paisDaVisita=load('lib/growth/paisDaVisita.ts',{'@/lib/freeFilmPolicy':load('lib/freeFilmPolicy.ts',{'@/lib/freeFilmEngine':freeFilmEngine})})
 const eventImports={
  '@/lib/growth/deliveryOfferEvents':load('lib/growth/deliveryOfferEvents.ts'),
  '@/lib/growth/cleanDownloadImpressionId':load('lib/growth/cleanDownloadImpressionId.ts',{'node:crypto':crypto}),
@@ -131,7 +134,7 @@ for(const name of ['payment_success','video_published_v1','video_unpublished_v1'
  //    "evento reservado bloqueado" — verde por acidente. Agora o pedido tem
  //    cabecalhos de verdade, como o Next entrega, E a rota tolera a ausencia.
  const identity={clientIp:()=>null,hashIp:()=>null,isLikelyBot:ua=>!ua}
- const mod=load('app/api/events/route.ts',{...next,...eventImports,'@/lib/growth/businessAdsAttribution':businessAdsAttribution,'@/lib/requestIdentity':identity,'@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:null}})}})},'@supabase/supabase-js':{createClient:()=>({from:()=>({insert:async(row)=>{inserted++;lastRow=row;return {error:null}}})})}})
+ const mod=load('app/api/events/route.ts',{...next,...eventImports,'@/lib/growth/businessAdsAttribution':businessAdsAttribution,'@/lib/growth/paisDaVisita':paisDaVisita,'@/lib/requestIdentity':identity,'@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:null}})}})},'@supabase/supabase-js':{createClient:()=>({from:()=>({insert:async(row)=>{inserted++;lastRow=row;return {error:null}}})})}})
  await mod.POST({nextUrl:{hostname:'www.usekineo.com'},headers:new Headers({'user-agent':'Mozilla/5.0 (teste)'}),json:async()=>({name})})
  eq(inserted,name==='library_recent_project_opened'?1:0,'authoritative events reserved; harmless analytics works')
  // A rota nao pode gravar sem carimbo, e o carimbo nao pode conter IP cru.
