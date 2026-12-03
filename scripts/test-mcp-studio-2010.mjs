@@ -57,6 +57,11 @@ const git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8'
 const deliveryHead = git('log', '--format=%H', `--grep=^${MARCA_MCP_STUDIO_2010} `, '-1', 'HEAD').trim() // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — historical scope/subjects belong to this delivery; runtime and mutants still read current sources.
 if (!deliveryHead) throw new Error('Missing marked MCP Studio delivery commit') // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 const base = (rel) => { try { return lf(git('show', `${MCP_STUDIO_2010_BASE}:${rel}`)) } catch { return null } }
+// reancorado KINEO-PLUGIN-MOTOR-HONESTO-0312 [dono 03/12] — o app do ChatGPT ganhou, de propósito, a nota da porta de 15 s na RESPOSTA do kineo_facts (o tools/list não muda;
+// guardião próprio: scripts/test-plugin-motor-honesto-0312.mjs). Em memória, só essas 3 trocas exatas (cada uma achada UMA vez) voltam; qualquer outro byte do
+// chatgptContract.ts segue comparado com a base de (E1).
+const TROCAS_PLUGIN_MOTOR_0312 = [["import { notaDaPorta15s0212 } from '@/lib/mcp/studioMcp' // KINEO-PLUGIN-MOTOR-HONESTO-0312 — a MESMA nota da porta de 15 s que o conector Kineo Studio já mostra\n",""],["// KINEO-PLUGIN-MOTOR-HONESTO-0312 [dono 03/12: \"corrige o nome do motor\"] — selo honesto na RESPOSTA do kineo_facts: com a porta do filme de 15 s em 'public'\n// (lib/cinematic/filme15sSemH30212), o 'seedance' leva no `name` a nota da porta (notaDaPorta15s0212, a mesma do conector Kineo Studio). O item de `engines`\n// tem additionalProperties:false no outputSchema v1.0.0: a nota vai no VALOR de `name` (string), sem campo novo. tools/list (metadado aprovado pela OpenAI)\n// não muda. Porta 'off'/'internal' = resposta de antes, byte a byte. Chave abaixo em false = resposta de antes em qualquer estado da porta.\n// Guardião: scripts/test-plugin-motor-honesto-0312.mjs.\nexport const PLUGIN_MOTOR_HONESTO_0312 = true\nfunction nomeDoMotorNoPlugin0312(id: (typeof HANDOFF_ENGINES)[number]): string {\n  const nota = PLUGIN_MOTOR_HONESTO_0312 && id === 'seedance' ? notaDaPorta15s0212(id) : null\n  return nota ? `${ENGINE_LABELS[id]} — ${nota}` : ENGINE_LABELS[id]\n}\n\n",""],["nomeDoMotorNoPlugin0312(id) /* KINEO-PLUGIN-MOTOR-HONESTO-0312 — era: ENGINE_LABELS[id] */","ENGINE_LABELS[id]"]]
+const semPluginMotor0312 = (rel, s) => rel !== 'lib/mcp/chatgptContract.ts' ? s : TROCAS_PLUGIN_MOTOR_0312.reduce((t, [de, para]) => t.split(de).length === 2 ? t.replace(de, () => para) : t + ' /* troca 0312 não achada */', s)
 const code = (s) => s.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
 let pass = 0
 let fail = 0
@@ -240,7 +245,7 @@ ok((await readWithSsr(small)) === 'a', '(D5) …e a partir do cookie único')
 
 // ─── (E) texto das rotas e dos arquivos ──────────────────────────────────────
 for (const rel of ['app/api/mcp/route.ts', 'lib/mcp/kineoMcp.ts', 'lib/mcp/connectorHandoff.ts', 'app/api/mcp/chatgpt/route.ts', 'lib/mcp/chatgptContract.ts']) {
-  ok(base(rel) !== null && read(rel) === base(rel), `(E1) ${rel} INTOCADO byte a byte (o conector do diretório segue em revisão como estava)`)
+  ok(base(rel) !== null && semPluginMotor0312(rel, read(rel)) === base(rel) /* reancorado KINEO-PLUGIN-MOTOR-HONESTO-0312 */, `(E1) ${rel} INTOCADO byte a byte (o conector do diretório segue em revisão como estava)`)
 }
 for (const rel of ['app/api/generate-video-cinematic/route.ts', 'app/api/compose/route.ts', 'app/api/generate-video-fast/route.ts', 'app/api/cinematic-clip-status/route.ts']) {
   ok(base(rel) !== null && lf(semMeta95Personagem2010(semAvatarPreso2010(semBebeQueFala2010(raw(rel), rel), rel), rel)) === base(rel) /* reancorado KINEO-BEBE-QUE-FALA-2010 */, `(E2) ${rel} intocada por esta entrega (nenhuma rota de geração mudou — a trava 8.2 não foi tocada; a folha de personagem, entrega de depois, sai em memória)`) // reancorado KINEO-META95-PERSONAGEM-2010 · reancorado KINEO-AVATAR-PRESO-2010: o conserto do avatar preso no /api/compose (entrega de depois) sai em memória
