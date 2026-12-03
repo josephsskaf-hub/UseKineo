@@ -12,7 +12,7 @@ export const { renderToStaticMarkup } = require('react-dom/server')
 export const source = (path) => readFileSync(resolve(root, path), 'utf8')
 export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]))
 
-export function offlineModules({ replacements = {}, mocks = {} } = {}) {
+export function offlineModules({ replacements = {}, mocks = {}, globals = {} } = {}) {
   const cache = new Map()
   function load(relative) {
     let file = resolve(root, relative)
@@ -35,7 +35,7 @@ export function offlineModules({ replacements = {}, mocks = {} } = {}) {
       if (name.startsWith('.')) return load(resolve(dirname(file), name))
       throw new Error(`Offline harness refuses non-local dependency: ${name}`)
     }
-    vm.runInNewContext(code, { module, exports: module.exports, require: localRequire, process: { env: { NODE_ENV: 'production' } }, console, URL, URLSearchParams, Date, Intl }, { filename: key })
+    vm.runInNewContext(code, { module, exports: module.exports, require: localRequire, process: { env: { NODE_ENV: 'production' } }, console, URL, URLSearchParams, Date, Intl, ...globals }, { filename: key })
     return module.exports
   }
   return load
