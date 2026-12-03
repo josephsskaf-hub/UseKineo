@@ -94,13 +94,15 @@ function citaPorPronome(texto: string, re: RegExp): boolean {
 }
 
 // ═══ KINEO-FICHA-FORA-DO-OUTRO-0312 [dono 03/12: "deixe os motores nota média 8, 8,5"; diagnóstico docs/semana-3/MOTORES-NOTA-8-CAUSAS-0312.md, C2, filme nº 2] ═══
-// O pronome da fala ("her tomb", "his kingdom") mantinha a ficha num plano em que OUTRAS pessoas agem: nº 2, plano 4 "A group of scientists examines a mummy"
+// O pronome possessivo ou objeto da fala ("her tomb", "his kingdom"; o sujeito "He meets…" não entra: ele é quem age) mantinha a ficha num plano em que OUTRAS pessoas agem: nº 2, plano 4 "A group of scientists examines a mummy"
 // com "Identity: the egyptian woman" (a egípcia na sala de cirurgia). Agora, o plano em que o personagem é citado SÓ por pronome de 3ª pessoa (nem nome,
 // nem papel, nem 1ª/2ª pessoa, nem pessoa sem nome) e cuja AÇÃO (o nosso texto do plano, sem a ficha e sem as nossas cláusulas) nomeia outro sujeito
 // humano por papel ("scientists", "king", "adviser") sem citar o personagem (nem pelo papel, nem por pronome, nem por "woman"/"man") perde a ficha dele.
 // "She meets the king" com a ação "The young woman bows to the king" fica (a ação cita a mulher). false = byte a byte o de 02/12.
 export const FICHA_FORA_DO_OUTRO_0312: boolean = true // desligar = false
 const OUTRO_HUMANO_0312_RE = /(?<![\p{L}\p{N}])(scientists?|archaeologists?|archeologists?|researchers?|doctors?|surgeons?|nurses?|kings?|queens?|princes?|princess(?:es)?|advis[eo]rs?|counsel(?:l)?ors?|ministers?|guards?|soldiers?|warriors?|knights?|police(?:m[ae]n|wom[ae]n)?|officers?|detectives?|priests?|monks?|workers?|villagers?|crowds?|tourists?|explorers?|students?|teachers?|pharaohs?|emperors?|servants?|merchants?|sailors?|pirates?|hunters?|farmers?|engineers?|astronauts?|pilots?|reporters?|journalists?|courtiers?|nobles?|spectators?|onlookers?)(?![\p{L}\p{N}])/giu
+/** Pronome SUJEITO de 3ª pessoa no texto do autor ("He meets new friends"): o personagem é quem age; a regra não vale. */
+const SUJEITO_3_0312_RE = /(?<![\p{L}\p{N}'’])(?:he|she|ele|ela|él|ella|il|elle|er|egli|lei)(?![\p{L}\p{N}'’])/iu
 const PRONOME_EM_INGLES_0312_RE = /(?<![\p{L}\p{N}'’])(?:he|she|him|her|his|hers|himself|herself)(?![\p{L}\p{N}'’])/iu
 /** A AÇÃO do plano para a regra: sem a ficha (semFichaDoPlano) e sem as nossas cláusulas de luz, época, origem, lugar e a cauda de proteção. */
 export function acaoDoPlano0312(plano: string): string {
@@ -219,11 +221,12 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
       const alvos = jaCitados.filter(cabe)
       if (alvos.length) alvos.forEach(marca); else if (protCitavel && !jaCitados.length) marca(protagonista)
     }
-    const forte = (p: PersonagemDaFicha) => { marca(p); forte0312.get(p.nome)![k] = true } // KINEO-FICHA-FORA-DO-OUTRO-0312
+    if (protCitavel && unicoHumano && PESSOA_SEM_NOME_RE.test(t)) marca(protagonista)
+    if (protCitavel && primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE)) marca(protagonista)
+    if (protCitavel && segundaNoFilme && SEGUNDA_RE.test(t)) marca(protagonista)
+    // KINEO-FICHA-FORA-DO-OUTRO-0312 — a citação FORTE (nome, pessoa sem nome, 1ª ou 2ª pessoa); o resto é só pronome de 3ª pessoa
     for (const p of a.elenco) if (peloNome.get(p.nome)![k]) forte0312.get(p.nome)![k] = true
-    if (protCitavel && unicoHumano && PESSOA_SEM_NOME_RE.test(t)) forte(protagonista)
-    if (protCitavel && primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE)) forte(protagonista)
-    if (protCitavel && segundaNoFilme && SEGUNDA_RE.test(t)) forte(protagonista)
+    if (protCitavel && ((unicoHumano && PESSOA_SEM_NOME_RE.test(t)) || (primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE)) || (segundaNoFilme && SEGUNDA_RE.test(t)))) forte0312.get(protagonista.nome)![k] = true
     for (const p of a.elenco) if (peloNome.get(p.nome)![k] && !jaCitados.includes(p)) jaCitados.push(p)
   })
   const semProtagonista = a.elenco.every((p) => p.origem === 'deterministica' && !temNomeProprio(p)) && [...citados.values()].every((c) => c.every((x) => !x))
@@ -232,7 +235,7 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
   for (const p of a.elenco) if (!semProtagonista && !naoHumano.has(p.nome) && (citados.get(p.nome) ?? []).every((x) => !x)) relato.cegos.push(p.nome)
   // KINEO-FICHA-FORA-DO-OUTRO-0312 — depois dos cegos e do sem protagonista (que leem a citação de antes): o plano citado só por pronome em que outro humano age
   const porOutro0312 = planos.map(() => new Set<string>())
-  if (FICHA_FORA_DO_OUTRO_0312) for (const p of a.elenco) { if (naoHumano.has(p.nome) || relato.cegos.includes(p.nome)) continue; const c = citados.get(p.nome)!, f = forte0312.get(p.nome)!; planos.forEach((plano, k) => { if (c[k] && !f[k] && outroAgeSemOPersonagem0312(plano, p)) { c[k] = false; porOutro0312[k].add(p.nome) } }) }
+  if (FICHA_FORA_DO_OUTRO_0312) for (const p of a.elenco) { if (naoHumano.has(p.nome) || relato.cegos.includes(p.nome)) continue; const c = citados.get(p.nome)!, f = forte0312.get(p.nome)!; planos.forEach((plano, k) => { if (c[k] && !f[k] && !SUJEITO_3_0312_RE.test(textos[k]) && outroAgeSemOPersonagem0312(plano, p)) { c[k] = false; porOutro0312[k].add(p.nome) } }) }
   const saida = planos.map((plano, k) => {
     const trechos = trechosDaFichaDoPlano(plano)
     if (!trechos.length) return plano
