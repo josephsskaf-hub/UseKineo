@@ -125,10 +125,10 @@ async function suite(change) {
 
   // C0b o inicializador de ru2411 é o da main, sozinho (docs/filme-nota-9/epoca-2411/captura.mjs o executa isolado)
   {
-    const ln = route.split('\n').find(l => l.trimStart().startsWith('const ru2411 = '))
+    const ln = route.split('\n').find(l => l.trimStart().startsWith('let ru2411 = '))
     const lnBase = naBase(ROUTE).split('\n').find(l => l.trimStart().startsWith('const ru2411 = '))
     assert.ok(ln && ln.includes('admitirReferenciaUnica2411(') && !/desenho0312|ruDaMain|admitirReferenciaComDesenho0312/.test(ln), 'C0b ru2411 = a chamada da main, sem o desenho')
-    assert.equal(ln.replace('(filme2411 = { ', '{ ').replace(/ \}\)\)\s*$/, ' })'), lnBase.replace(/\s*$/, ''), 'C0b ru2411 = a linha da main (só a captura do filme)')
+    assert.equal(ln.replace('let ru2411 = ', 'const ru2411 = ').replace('(filme2411 = { ', '{ ').replace(/ \}\)\)\s*$/, ' })'), lnBase.replace(/\s*$/, ''), 'C0b ru2411 = a linha da main (só a captura do filme)')
   }
   const trecho = (rt) => {
     const ini = rt.indexOf("if (!kling4Timing.fixedCharacter && kling4TrialCandidate && REFERENCIA_UNICA_2411 !== 'off') {")
@@ -260,10 +260,10 @@ const MUTANTES = [
   [ROUTE, "|| (typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.juiz && kling4TrialCandidate", "|| (false && desenhoFicha0312.juiz && kling4TrialCandidate"],
   [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)', 'folhasDaReferencia2411, folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)'],
   [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)', 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), new Set()), filme2411)'],
-  [ROUTE, 'const ruFinal2411 = desenho0312?.admissao && filme2411 //', 'const ruFinal2411 = false && filme2411 //'],
-  [ROUTE, 'const ruFinal2411 = desenho0312?.admissao && filme2411 //', 'const ruFinal2411 = true && filme2411 //'],
-  [ROUTE, "if (ruFinal2411 && 'referencia' in ruFinal2411) { kling4Timing.referenciaUnica = ruFinal2411.referencia;", "if (ru2411 && 'referencia' in ru2411) { kling4Timing.referenciaUnica = ru2411.referencia;"],
-  [ROUTE, 'const ru2411 = admitirReferenciaUnica2411(', 'const ru2411 = desenho0312?.admissao ? null : admitirReferenciaUnica2411('],
+  [ROUTE, 'if (desenho0312?.admissao && filme2411) ru2411 = //', 'if (false && filme2411) ru2411 = //'],
+  [ROUTE, 'if (desenho0312?.admissao && filme2411) ru2411 = //', 'if (true && filme2411) ru2411 = //'],
+  [ROUTE, 'if (desenho0312?.admissao && filme2411) ru2411 = //', 'if (desenho0312?.admissao && filme2411) void //'],
+  [ROUTE, 'let ru2411 = admitirReferenciaUnica2411(', "let ru2411 = typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.admissao ? null : admitirReferenciaUnica2411("],
   [ROUTE, "const desenho0312 = typeof desenhoFicha0312 !== 'undefined' ? desenhoFicha0312 : null", 'const desenho0312 = { admissao: true, juiz: true, folha: true }'],
 ]
 // o controle: a troca que não muda nada (nos 3 arquivos) NÃO derruba o guardião (prova que os mutantes morrem pela asserção, não pela troca)
