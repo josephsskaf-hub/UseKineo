@@ -37,25 +37,29 @@ function check(over = {}) {
   const { decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } = load(policy)
   const { cleanLibraryFilmQuality, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } = load(offer)
   const { isTrialActive, TRIAL_GRANT_CREDITS } = load('lib/reverseTrial.ts')
-  const cost = load('lib/credits/engineCost.ts').creditCostForDuration('cinematic_ai', true, 15)
-  const used = { trial_status: 'active', trial_ends_at: '2026-12-04T02:20:00Z', trial_credits_granted: TRIAL_GRANT_CREDITS, trial_credits_used: cost }
-  const trialActive = isTrialActive(used, Date.parse('2026-12-03T01:20:00Z'))
-  const credits = used.trial_credits_granted - used.trial_credits_used
-  assert.equal(credits, 1)
-  assert.equal(trialActive, true)
-  const payload = { plan: 'free', hasPaid: false, entitlementsResolved: true, credits, trialActive }
-  const account = readConfirmedFreeOfferAccount(payload)
-  assert.equal(account.balance, 1)
-  for (const body of [null, {}, {...payload, entitlementsResolved:false}, {...payload, hasPaid:true}, {...payload, isCreator:true}, {...payload, plan:null}, {...payload, credits:null}]) {
-    assert.equal(readConfirmedFreeOfferAccount(body), null)
-  }
-  const base = { downloadClicked:false, hasWatermark:false, confirmedFree:true, hasPaid:false, trialActive, fullVersionOffer:false, dismissed:false }
-  for (const trigger of ['zero_click_ready','library']) {
-    const unpaid = { ...base, trigger, trialCanAffordAnother: trialCanAffordAnotherCleanFilm(credits, cost) }
-    assert.equal(decideCleanDownloadUpsell(unpaid).visible, true)
-    assert.equal(decideCleanDownloadUpsell({ ...unpaid, trialCanAffordAnother: trialCanAffordAnotherCleanFilm(cost, cost) }).reason, 'trial')
-    for (const blocked of [{hasPaid:true},{hasPaid:null},{confirmedFree:false},{fullVersionOffer:true},{hasWatermark:true},{dismissed:true},{trialCanAffordAnother:null}]) {
-      assert.equal(decideCleanDownloadUpsell({...unpaid,...blocked}).visible, false)
+  const { creditCostForDuration, FILME_PADRAO_15S_CREDITOS_0212 } = load('lib/credits/engineCost.ts')
+  const cost = creditCostForDuration('cinematic_ai', true, 15)
+  assert.equal(cost, FILME_PADRAO_15S_CREDITOS_0212)
+  assert.equal(TRIAL_GRANT_CREDITS, cost, 'o filme de 15 s público consome a concessão de hoje')
+  const now = Date.parse('2026-12-03T01:20:00Z')
+  const used = { trial_status: 'active', trial_ends_at: '2026-12-04T02:20:00Z', trial_credits_granted: TRIAL_GRANT_CREDITS }
+  const base = { downloadClicked:false, hasWatermark:false, confirmedFree:true, hasPaid:false, fullVersionOffer:false, dismissed:false }
+  for (const [credits, expectedTrialActive] of [[0, false], [1, true]]) {
+    const trialActive = isTrialActive({ ...used, trial_credits_used: used.trial_credits_granted - credits }, now)
+    assert.equal(trialActive, expectedTrialActive)
+    const payload = { plan: 'free', hasPaid: false, entitlementsResolved: true, credits, trialActive }
+    assert.equal(readConfirmedFreeOfferAccount(payload).balance, credits)
+    for (const body of [null, {}, {...payload, entitlementsResolved:false}, {...payload, hasPaid:true}, {...payload, isCreator:true}, {...payload, plan:null}, {...payload, credits:null}]) {
+      assert.equal(readConfirmedFreeOfferAccount(body), null)
+    }
+    for (const trigger of ['zero_click_ready','library']) {
+      const unpaid = { ...base, trialActive, trigger, trialCanAffordAnother: trialCanAffordAnotherCleanFilm(credits, cost) }
+      assert.equal(decideCleanDownloadUpsell(unpaid).visible, true)
+      assert.equal(decideCleanDownloadUpsell({ ...unpaid, trialActive:true, trialCanAffordAnother: trialCanAffordAnotherCleanFilm(cost, cost) }).reason, 'trial')
+      for (const blocked of [{hasPaid:true},{hasPaid:null},{confirmedFree:false},{fullVersionOffer:true},{hasWatermark:true},{dismissed:true}]) {
+        assert.equal(decideCleanDownloadUpsell({...unpaid,...blocked}).visible, false)
+      }
+      if (trialActive) assert.equal(decideCleanDownloadUpsell({...unpaid,trialCanAffordAnother:null}).visible, false)
     }
   }
   assert.equal(decideCleanDownloadUpsell({...base, trigger:'download_click', trialCanAffordAnother:false}).visible, false)
@@ -98,7 +102,7 @@ for (const [file, old, changed] of [
   assert.notEqual(mutant,original,old)
   assert.throws(() => check({[file]:mutant}), {name:'AssertionError'}, old)
 }
-console.log('Trial ativo com 1 crédito, oferta visível e exclusiva, checkout e impressão por filme; 9 mutantes.')
+console.log('Trial público com saldo 0 e trial legado ativo com saldo 1, oferta visível e exclusiva, checkout e impressão por filme; 9 mutantes.')
 
 
 function libraryPriceExpression(code) {
