@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
-const BASE = 'afc4bd4d5887934acb6c27848df6ca37eef05a94' // origin/main de onde a obra saiu
+const BASE = 'b3bb49596fdd07d614625986aff26168fa027fed' // origin/main de hoje (a obra saiu da afc4bd4d5; a 2ª volta foi rebaseada sobre esta)
 const MOD = 'lib/cinematic/desenhoFichaRota0312.ts', REF = 'lib/cinematic/referenciaUnica2411.ts', ROUTE = 'app/api/generate-video-cinematic/route.ts'
 const lf = t => String(t).replace(/\r\n/g, '\n')
 const local = f => lf(readFileSync(f, 'utf8'))
