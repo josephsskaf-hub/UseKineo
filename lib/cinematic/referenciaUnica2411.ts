@@ -30,6 +30,7 @@ export type MotivoClienteSemReferencia2411 = 'mais_de_um' | 'nao_humano' | 'mais
   | 'sem_plano' | 'clipe_longo' /* [revisora 24/11, volta 3] admitido, mas o montador devolveu null: nenhum plano o mostra (15 s) / clipe de 16 a 30 s */
   | MotivoClienteSemDuasPessoas2511 /* KINEO-DUAS-PESSOAS-CLIENTE-2511: o filme com duas folhas que a régua das duas pessoas barrou */
   | 'figura_conhecida' /* KINEO-FAMOSO-SEM-REFERENCIA-2511: o protagonista (ou o roteiro e o pedido) é figura conhecida, pessoa real ou personagem de marca */
+  | 'desenho_menor' /* KINEO-DESENHO-FICHA-ROTA-0312: humano desenhado sem adulto provado, ou com sinal de menor (a régua das duas pessoas) */
 /** Por que o cliente NÃO recebe a referência (null = recebe, se o montador achar plano que o mostra): mais de um protagonista; o protagonista ou alguém
  *  do elenco com folha que não é 'humano'; [CEO 24/11, volta 3 da revisora] mais de UM personagem com referência (folha https, ou o protagonista):
  *  dois humanos com folha nunca passaram por render, só o provado abre; o filme estilizado (isStylizedLook ou desenho infantil, o que a rota já
@@ -74,6 +75,36 @@ export function admitirReferenciaUnica2411(modo: ModoReferenciaUnica2411, email:
   if (motivo) return { motivo }
   const r = referenciaUnicaDoFilme(snapshot)
   return r ? { referencia: r, cliente: true } : { motivo: 'sem_referencia' }
+}
+/** KINEO-DESENHO-FICHA-ROTA-0312 — a admissão com a régua do desenho (a rota só a chama quando decidirDesenhoFicha0312 deu `admissao`, em
+ *  lib/cinematic/desenhoFichaRota0312.ts). Só muda o filme que a guarda do cliente barraria por 'estilizado' ou 'nao_humano'; todo o resto (e o modo
+ *  'off', 'public', ou 'internal' fora da casa) = admitirReferenciaUnica2411, byte a byte. No desenho: 1 protagonista e 1 folha (a dele); mais de um humano
+ *  no elenco barra como hoje; figura conhecida barra como hoje; o HUMANO desenhado passa pela régua de adulto/menor das duas pessoas (adulto provado e
+ *  nenhum sinal de menor, nem escrita que a lista não lê); bicho e criatura não. A frase é a de desenho (FRASE_REFERENCIA_DESENHO). Sem 2ª referência. */
+export function admitirReferenciaComDesenho0312(modo: ModoReferenciaUnica2411, email: string | null | undefined, snapshot: FilmQualitySnapshot | null | undefined,
+  filme: { estilizado: boolean; textoDoFilme?: string }): AdmissaoReferenciaUnica2411 {
+  const daMain = () => admitirReferenciaUnica2411(modo, email, snapshot, filme)
+  if (modo !== 'public_humano' && !(modo === 'internal' && contaDaCasaExata(email))) return daMain()
+  const motivoDaMain = motivoClienteSemReferencia2411(snapshot, filme)
+  if (motivoDaMain !== 'estilizado' && motivoDaMain !== 'nao_humano') return daMain()
+  const motivo = motivoDoDesenho0312(snapshot, filme, motivoDaMain)
+  if (motivo) return { motivo }
+  const r = referenciaUnicaDoFilme(snapshot)
+  return r ? { referencia: { ...r, frase: FRASE_REFERENCIA_DESENHO }, cliente: true } : { motivo: 'sem_referencia' }
+}
+function motivoDoDesenho0312(snapshot: FilmQualitySnapshot | null | undefined, filme: { estilizado: boolean; textoDoFilme?: string }, motivoDaMain: MotivoClienteSemReferencia2411): MotivoClienteSemReferencia2411 | null {
+  if (!retratoNoFormato(snapshot)) return 'sem_referencia'
+  const leads = snapshot.characters.filter((c) => c.protagonista === true)
+  if (leads.length !== 1) return leads.length > 1 ? 'mais_de_um' : 'sem_referencia'
+  const lead = leads[0]
+  const comFolha = snapshot.characters.filter((c) => c.protagonista === true || snapshot.characterReferences.some((r) => r.nome === c.nome && https(r.url)))
+  if (comFolha.length !== 1) return motivoDaMain // a folha de outro personagem (bicho ao lado de gente, dois desenhos): sem prova, como hoje
+  if (snapshot.characters.filter((c) => c.tipo === 'humano').length > 1) return referenciaUnicaDoFilme(snapshot) ? 'mais_de_um_humano' : 'sem_referencia'
+  if (!referenciaUnicaDoFilme(snapshot)) return 'sem_referencia'
+  const textoDoFilme = typeof filme.textoDoFilme === 'string' ? filme.textoDoFilme : ''
+  if (mentionsRealPerson(textoDoFilme) || figuraNaReferencia2511(lead, textoDoFilme)) return 'figura_conhecida'
+  if (lead.tipo === 'humano' && (!adultoProvado2511(lead) || pareceMenor2511(lead) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return 'desenho_menor'
+  return null
 }
 /** Para medir quando NÃO ligou para cliente: só a versão e o código do motivo (nunca texto do cliente). Barrado na guarda = o motivo da guarda;
  *  [revisora 24/11, volta 3] admitido pela guarda (referenciaUnicaDoCliente) e o envio NÃO saiu pela referência = 'clipe_longo' (clipe de 16 a 30 s:
