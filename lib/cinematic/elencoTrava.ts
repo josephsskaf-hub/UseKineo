@@ -157,7 +157,54 @@ export function linhaDeEstilo(f: Pick<FichaDePersonagem, 'tipo' | 'nucleo' | 'ca
  * linha, se faltar. Idempotente.
  */
 export function travarEstiloDaFicha(f: FichaDePersonagem, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>, textoDoPedido: string): FichaDePersonagem {
-  return fichaNaEpoca(travarSoEstiloDaFicha(f, style, textoDoPedido), epocaDaHistoria(textoDoPedido)) // KINEO-EPOCA-NA-FICHA-0311 — o estilo E a época
+  return fichaComRoupaDoPapel0312(fichaNaEpoca(travarSoEstiloDaFicha(f, style, textoDoPedido), epocaDaHistoria(textoDoPedido)), textoDoPedido) // KINEO-EPOCA-NA-FICHA-0311 — o estilo E a época · KINEO-ROUPA-DO-PAPEL-0312 — e a roupa do papel
+}
+
+// ═══ KINEO-ROUPA-DO-PAPEL-0312 [CEO 03/12, lista N2-c; MOTORES-NOTA-8-0312, acréscimo de 19:38] ═══
+// Filme de teste de 03/12 (Gemini Omni, Mary Celeste): a ficha era "Elena Ward, Captain, exactly as the author wrote" — o papel escrito, nenhuma
+// roupa — e a época da ficha dizia "19th-century dress: top hats, waistcoats, frock coats, long dresses and bonnets". A folha saiu de vestido
+// longo de renda, a leitura da folha travou "wearing long olive dress with lace" e a capitã foi ao navio de vestido nas 3 cenas. Agora, quando a
+// DESCRIÇÃO da ficha (o 1º trecho, sem o nome) diz um papel de uniforme inconfundível e nenhuma roupa, a ficha ganha logo depois da descrição
+// (antes da folha ser gerada, então a folha, as âncoras e toda cena seguem) a roupa do papel, positiva. O capitão lê o pedido: navio/mar →
+// uniforme de capitão de navio; avião → de comandante de voo; guerra → de oficial; senão, o de capitão. Roupa escrita pelo autor vence sempre.
+// A roupa lida da folha (âncora) sai quando a ficha tem a roupa do papel: a imagem pode ter errado, o papel não. false = byte a byte o de 02/12.
+export const ROUPA_DO_PAPEL_0312: boolean = true // desligar = false
+const MARCA_ROUPA_DO_PAPEL = 'dressed for the role:'
+const ROUPA_ESCRITA_0312_RE = /\b(?:wear(?:s|ing)?|dressed|clothes|clothing|outfit|costume|uniform|suit|spacesuit|coat|jacket|dress|gown|skirt|shirt|blouse|trousers|pants|jeans|robe|tunic|armou?r|apron|scrubs|overalls|helmet|cap|hat)\b/i
+const PAPEIS_0312: ReadonlyArray<{ re: RegExp; roupa: (pedido: string) => string }> = [
+  { re: /\b(?:captain|skipper)\b/i, roupa: (p) => /\b(?:spaceship|spacecraft|space station|starship|rocket|orbit|astronauts?)\b/i.test(p) ? 'a spaceship captain\'s flight uniform with mission patches'
+    : /\b(?:ship|ships|sea|seas|ocean|sail|sails|sailing|sailor|boat|vessel|deck|crew|voyage|harbou?r|port|navy|naval|schooner|brig|brigantine|frigate|galleon|steamer|ghost ship)\b/i.test(p) ? 'a ship captain\'s uniform, a dark double-breasted coat with brass buttons and a peaked captain\'s cap'
+    : /\b(?:plane|airplane|aeroplane|aircraft|airliner|jet|flight|cockpit|airline|airport|runway)\b/i.test(p) ? 'an airline captain\'s uniform, a dark jacket with gold-striped sleeves and a peaked pilot\'s cap'
+    : /\b(?:army|war|soldiers?|battle|regiment|troops|platoon|battalion|front line|trench)\b/i.test(p) ? 'an army officer\'s uniform with rank insignia'
+    : 'a captain\'s uniform coat with insignia and a peaked cap' },
+  { re: /\b(?:astronauts?|cosmonauts?|spacewalker)\b/i, roupa: () => 'a white astronaut spacesuit with mission patches' },
+  { re: /\b(?:firefighters?|fireman|firemen|firewoman)\b/i, roupa: () => 'firefighter turnout gear with reflective stripes and a firefighter\'s helmet' },
+  { re: /\b(?:police officer|policeman|policewoman|cop|constable|sheriff)\b/i, roupa: () => 'a police uniform with a badge' },
+  { re: /\b(?:nurse)\b/i, roupa: () => 'a nurse\'s uniform' },
+  { re: /\b(?:surgeon)\b/i, roupa: () => 'surgical scrubs and a surgical cap' },
+  { re: /\b(?:doctor|physician)\b/i, roupa: () => 'a doctor\'s white coat over plain clothes' },
+  { re: /\b(?:chef)\b/i, roupa: () => 'a white chef\'s jacket and apron' },
+  { re: /\b(?:sailor|seaman|deckhand)\b/i, roupa: () => 'a sailor\'s working clothes for the sea' },
+  { re: /\b(?:pilot|aviator)\b/i, roupa: () => 'a pilot\'s flight uniform' },
+  { re: /\b(?:soldier|sergeant|lieutenant|colonel)\b/i, roupa: () => 'a soldier\'s military uniform' },
+  { re: /\b(?:judge)\b/i, roupa: () => 'a judge\'s black robe' },
+]
+/** A roupa do papel escrito na descrição da ficha (null = nenhum papel de uniforme, ou o autor já disse a roupa). */
+export function roupaDoPapel0312(f: Pick<FichaDePersonagem, 'nome' | 'tipo' | 'canonica' | 'origem'>, pedido: string): string | null {
+  if (!ROUPA_DO_PAPEL_0312 || f.tipo !== 'humano' || (f.origem as string) === 'mitica') return null
+  const c = String(f.canonica ?? '')
+  if (c.includes(MARCA_ROUPA_DO_PAPEL)) return null
+  const desc = c.split('; ')[0].replace(new RegExp(`^${escapaRe(f.nome)},?\\s*`, 'i'), '').replace(/\bexactly as the author wrote\b/gi, ' ')
+  if (ROUPA_ESCRITA_0312_RE.test(desc)) return null
+  const papel = PAPEIS_0312.find((p) => p.re.test(desc))
+  return papel ? papel.roupa(String(pedido ?? '')) : null
+}
+/** A ficha com a roupa do papel logo depois da descrição (idempotente). */
+export function fichaComRoupaDoPapel0312(f: FichaDePersonagem, pedido: string): FichaDePersonagem {
+  const roupa = roupaDoPapel0312(f, pedido)
+  if (!roupa) return f
+  const [desc, ...resto] = f.canonica.split('; ')
+  return { ...f, canonica: [desc, `${MARCA_ROUPA_DO_PAPEL} ${roupa}`, ...resto].join('; ') }
 }
 function travarSoEstiloDaFicha(f: FichaDePersonagem, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>, textoDoPedido: string): FichaDePersonagem {
   let c = String(f.canonica ?? '')
@@ -314,6 +361,7 @@ export function semPeloForaDeHomem0312(f: Pick<FichaDePersonagem, 'nome' | 'tipo
 export function fichaComAncoras(f: FichaDePersonagem, a: AncorasDeAparencia | null): FichaDePersonagem {
   if (!a || f.canonica.includes(MARCA_ANCORAS)) return f
   a = semPeloForaDeHomem0312(f, a) // KINEO-PELO-SO-EM-HOMEM-0312
+  if (ROUPA_DO_PAPEL_0312 && f.canonica.includes(MARCA_ROUPA_DO_PAPEL) && a.roupa) { a = { ...a, roupa: '' }; if (!Object.values(a).some(Boolean)) return f } // KINEO-ROUPA-DO-PAPEL-0312 — a roupa do papel vence a lida da folha
   const frase = fraseDasAncoras(f.tipo, a)
   if (!frase) return f
   const [desc, ...resto] = f.canonica.split('; ')
