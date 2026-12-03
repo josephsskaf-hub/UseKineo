@@ -37,6 +37,15 @@ const MOD = 'lib/cinematic/filme15sSemH30212.ts', SRV = 'lib/cinematic/filme15sS
 const ROUTE = 'app/api/generate-video-cinematic/route.ts', COMPOSE = 'app/api/compose/route.ts', GATE = 'lib/free15GateServer.ts'
 const STATUS = 'app/api/cinematic-clip-status/route.ts', RECOVERY = 'lib/cinematic/sceneRecovery.ts', RETRY = 'app/api/retry-hollywood-scene/route.ts', CRON = 'app/api/cron/finish-stranded-renders/route.ts' // etapa 2
 const NOVOS = [MOD, SRV]
+// KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — as 4 linhas que o conserto trocou (2 na rota, 2 no cabeçalho do módulo): desfeitas EXATAMENTE (uma
+// ocorrência cada) antes do recibo; edição a mais, parcial ou diferente continua reprovando nos hashes do recibo (R2/R3/R5).
+const CONSERTO_0312 = [
+  [ROUTE, "      desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /* KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o template /kids-cartoon também fica fora da porta (só o preço mudou, não o motor) */, ensaioK4:", '      desenhoInfantil: kidsPedidoAdmitido, ensaioK4:'],
+  [ROUTE, "e com o MESMO débito do filme padrão de 15 s (o `cost` acima não muda: 10 créditos desde 02/12). Chave 'off' = nada aqui.", "e com o MESMO débito de 9 créditos (o `cost` acima não muda). Chave 'off' = nada aqui."],
+  [MOD, 'O débito é o do filme padrão de 15 s (creditCostForDuration: 10 créditos desde 02/12), no mesmo ensureCinematicDebit/debitVideoCredits.', 'O débito NÃO muda: os mesmos 9 créditos do mesmo ensureCinematicDebit/debitVideoCredits.'],
+  [MOD, 'desenho infantil (pedido avulso/cron e template /kids-cartoon), refazer cena', 'desenho infantil, refazer cena'],
+]
+const semConserto0312 = (t, f) => CONSERTO_0312.reduce((x, [arq, depois, antes]) => arq !== f || x.split(depois).length !== 2 ? x : x.replace(depois, () => antes), t)
 const git = (args) => { try { return lf(execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] })) } catch { return null } }
 
 function loader(over, mocks = {}) {
@@ -513,6 +522,14 @@ async function bateria(over = {}) {
       r.r.closed === true && r.r.refunded === 9 && preso.r.closed === false && preso.log === 'insert'
   })
 
+  // KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o desenho infantil de 15 s fica FORA da porta nos dois caminhos: pedido avulso/cron (kids_order) e template /kids-cartoon
+  await checa('K1 a porta recebe o desenho infantil dos dois caminhos (kidsPedidoAdmitido || desenhoInfantil.ativo) e o módulo o tira da porta', () => {
+    const i = route.indexOf('portaDoFilme15s0212({ ligado:'), j = route.indexOf('}) : null', i)
+    const chamada = route.slice(i, j)
+    return i > 0 && j > i && chamada.includes('desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /*') && route.indexOf('const desenhoInfantil = desenhoInfantilDoPedido(') > 0 && route.indexOf('const desenhoInfantil = desenhoInfantilDoPedido(') < i &&
+      m.portaDoFilme15s0212({ ligado: true, filme15s: true, candidatoGratis: false, desenhoInfantil: true, ensaioK4: false, estrela: false, aspecto: '9:16', casaExata: true, pago: true, admitidoGratis: true, filmesAntes: 1, debitosAntes: 1, barradoNaTrava: false }) === null
+  })
+  await checa('K2 nenhum comentário da porta diz mais "9 créditos" (o filme padrão de 15 s custa 10)', () => !/9 créditos/.test(src(MOD)) && !/MESMO débito de 9 créditos/.test(route))
   await checa('G4 o marcador do claim leva porta_0212 só quando há porta (o "off" e o grátis: marcador de antes)', () =>
     route.includes("...(porta0212 ? { porta_0212: porta0212, porta_0212_versao: FILME_15S_SEM_H3_0212_VERSAO } : {}),"))
   return falhas
@@ -524,7 +541,7 @@ const checaR = (nome, ok) => { if (ok !== true) falhasR.push(nome) }
 checaR('R1 o recibo nomeia o commit-base e cobre os 9 arquivos tocados (4 da etapa 1 + 4 da etapa 2 + o finalizador da etapa 4) + os 2 novos', /^[0-9a-f]{40}$/.test(RECIBO.base) &&
   JSON.stringify([...ARQUIVOS_FILME_15S_SEM_H3_0212].sort()) === JSON.stringify([ASYNC, COMPOSE, ROUTE, GATE, STATUS, RECOVERY, RETRY, CRON, 'lib/cinematic/sceneFailureFinalizer.ts'].sort()) && JSON.stringify(Object.keys(RECIBO.addedSources).sort()) === JSON.stringify([...NOVOS].sort()))
 for (const f of ARQUIVOS_FILME_15S_SEM_H3_0212) {
-  const antes = git(['show', `${RECIBO.base}:${f}`]), hoje = read(f)
+  const antes = git(['show', `${RECIBO.base}:${f}`]), hoje = semConserto0312(read(f), f) // KINEO-GEMINI-15S-PUBLICO-0212 — sem as linhas do conserto de 03/12
   checaR(`R2 ${f}: hashes batem (antes = base, depois = hoje)`, typeof antes === 'string' && sha(antes) === RECIBO.scope[f].beforeSha256 && sha(hoje) === RECIBO.scope[f].afterSha256)
   checaR(`R3 ${f}: desfazer devolve EXATAMENTE a base ("off" = antes)`, typeof antes === 'string' && deltaFilme15sSemH30212Exato(hoje, antes, f) && lf(semFilme15sSemH30212(hoje, f)) === antes)
   checaR(`R4 ${f}: desfeito, não sobra marca; a base volta igual`, !semFilme15sSemH30212(hoje, f).includes('KINEO-FILME-15S-SEM-H3-0212') && typeof antes === 'string' && semFilme15sSemH30212(antes, f) === antes)
@@ -532,16 +549,19 @@ for (const f of ARQUIVOS_FILME_15S_SEM_H3_0212) {
 // KINEO-GEMINI-15S-PUBLICO-0212 — a única linha que a virada para 'public' trocou no módulo novo; desfeita EXATAMENTE (uma ocorrência), o hash do recibo volta.
 const LINHA_PUBLICO_0212 = "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'public' // KINEO-GEMINI-15S-PUBLICO-0212 [dono 02/12 23:22: \"eu quero colocar para os clientes o Gemini, não o H3\"] — era 'internal'"
 const semPublico0212 = (t, f) => f !== MOD ? t : (t.split(LINHA_PUBLICO_0212).length === 2 ? t.replace(LINHA_PUBLICO_0212, () => "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'internal'") : t)
-for (const f of NOVOS) checaR(`R5 ${f}: arquivo novo com hash exato e ausente na base (o módulo: sem a virada para 'public')`, deltaFilme15sSemH30212Exato(semPublico0212(read(f), f), git(['show', `${RECIBO.base}:${f}`]), f))
+for (const f of NOVOS) checaR(`R5 ${f}: arquivo novo com hash exato e ausente na base (o módulo: sem a virada para 'public')`, deltaFilme15sSemH30212Exato(semPublico0212(semConserto0312(read(f), f), f), git(['show', `${RECIBO.base}:${f}`]), f))
 let estranho = false
-try { semFilme15sSemH30212(read(ROUTE) + '\n// KINEO-FILME-15S-SEM-H3-0212 edição a mais\n', ROUTE) } catch { estranho = true }
+try { semFilme15sSemH30212(semConserto0312(read(ROUTE), ROUTE) + '\n// KINEO-FILME-15S-SEM-H3-0212 edição a mais\n', ROUTE) } catch { estranho = true }
 checaR('R6 edição a mais (fora do recibo) faz o desfazer reprovar', estranho)
+checaR('R7 a camada do conserto de 03/12 acha cada linha EXATAMENTE uma vez (nada a mais, nada a menos)', CONSERTO_0312.every(([arq, depois]) => read(arq).split(depois).length === 2)) // KINEO-GEMINI-15S-PUBLICO-0212
 
 // ── a rodada limpa + os mutantes ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const limpas = await bateria()
 const troca = (p, de, para) => { const t = read(p); if (!t.includes(de)) throw new Error(`mutante sem âncora em ${p}: ${de.slice(0, 80)}`); return { [p]: t.replace(de, () => para) } }
 const MUTANTES = [
   ['M1 "internal" liga para todos', troca(MOD, "(modo === 'internal' && casaExata)", "(modo === 'internal')")],
+  ['K1m o template /kids-cartoon volta a entrar na porta (revisão 03/12, achado 3)', troca(ROUTE, 'desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /*', 'desenhoInfantil: kidsPedidoAdmitido /*')],
+  ['K2m o comentário volta a dizer 9 créditos', troca(MOD, 'O débito é o do filme padrão de 15 s (creditCostForDuration: 10 créditos desde 02/12)', 'O débito NÃO muda: os mesmos 9 créditos')],
   ['M2 "off" vaza: a rota liga a porta sem a chave', troca(ROUTE, 'ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212)', 'ligado: true')],
   ['M3 a porta usa o razão do grátis', troca(ROUTE, 'reserve: () => porta0212 ? reservaDaPorta0212()', 'reserve: () => false ? reservaDaPorta0212()')],
   ['M4 o fecho grava a porta no razão', troca(ROUTE, " && typeof (response.kling4_trial as { porta_0212?: unknown } | undefined)?.porta_0212 !== 'string') {", ') {')],

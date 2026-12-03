@@ -26,6 +26,8 @@ import {
   studioEngineLabel,
   studioEngineLabelDoPedido, // KINEO-ROTULO-PORTA-15S-0212
   studioEngineLabelDoFilme, // KINEO-ROTULO-PORTA-15S-0212
+  portaPublica15s0212, // KINEO-ROTULO-PORTA-15S-0212 — o pedido gravado com a porta
+  rotuloDaPorta15s0212, // KINEO-ROTULO-PORTA-15S-0212
   type CreateVideoInput,
   type StudioBalance,
   type StudioCounts,
@@ -250,7 +252,7 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
   // kineo_video_status reenviar a mesma geração) — a mesma idempotency_key passa a devolver ESTE job, nunca cobra de novo.
   if (!res || isPendingAnswer(res.status, data) || res.status >= 500) {
     const reason = !res ? 'dispatch_timeout' : isPendingAnswer(res.status, data) ? 'pending' : `http_${res.status}`
-    const tracked = await recordStudioJob(ctx, input, generationId, estimate, { http_status: res?.status ?? null, outcome: reason, replay: body })
+    const tracked = await recordStudioJob(ctx, input, generationId, estimate, { http_status: res?.status ?? null, outcome: reason, replay: body, ...portaDoPedidoNoJob0212(input) }) // KINEO-ROTULO-PORTA-15S-0212
     const where = tracked ? `Call kineo_video_status with job_id ${generationId} in a minute` : 'Call kineo_list_videos in a minute'
     const msg = !res
       ? `Kineo did not answer the render request in time. ${where}: it shows whether the film started; if it did not, nothing stays charged — any credits taken for this attempt are returned automatically.`
@@ -267,7 +269,7 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
     return { ok: false, error: `${message ?? 'Kineo refused this request.'} Nothing was charged.`, details: { reason: typeof data.reason === 'string' ? data.reason : `http_${res.status}`, http_status: res.status, charged: data.charged === true } }
   }
   const charged = readNumber(data, ['cost', 'creditCost', 'credits_charged', 'credits']) ?? estimate
-  await recordStudioJob(ctx, input, generationId, charged, { http_status: res.status, scenes: Array.isArray(data.falRequestIds) ? data.falRequestIds.length : null, quality: typeof data.quality === 'string' ? data.quality : null })
+  await recordStudioJob(ctx, input, generationId, charged, { ...portaDoPedidoNoJob0212(input) /* KINEO-ROTULO-PORTA-15S-0212 */, http_status: res.status, scenes: Array.isArray(data.falRequestIds) ? data.falRequestIds.length : null, quality: typeof data.quality === 'string' ? data.quality : null })
   const minutes = estimatedMinutes(input.engine, input.duration)
   return {
     ok: true,
@@ -363,6 +365,31 @@ async function replayStuckGeneration(ctx: StudioCtx, replay: Record<string, unkn
   }
 }
 
+/** KINEO-ROTULO-PORTA-15S-0212 [revisão 03/12, achado 2] — o que o job grava do pedido: o formato e se ele entrou na porta do filme de 15 s (o rótulo que o
+ *  kineo_create_video anunciou). Gravado nos jobs do render iniciado e do despacho sem resposta; o pedido barrado na revisão (nunca renderizou) não leva. */
+export function portaDoPedidoNoJob0212(input: Pick<CreateVideoInput, 'engine' | 'duration' | 'aspect' | 'format'>): { aspect: string; porta_15s_0212: boolean } {
+  return { aspect: input.aspect, porta_15s_0212: portaPublica15s0212({ engine: input.engine, seconds: input.duration, aspect: input.aspect, format: input.format }) }
+}
+/** KINEO-ROTULO-PORTA-15S-0212 — o job foi pedido na porta do filme de 15 s (gravado no dispatch na criação; job de antes desta marca: false, a regra de antes). */
+export function jobNaPorta15s0212(dispatch: unknown): boolean {
+  return !!dispatch && typeof dispatch === 'object' && (dispatch as Record<string, unknown>).porta_15s_0212 === true
+}
+/** KINEO-ROTULO-PORTA-15S-0212 — o rótulo do filme PRONTO: o motor que o fez; pedido da porta sem engine_used legível = null (omitir); senão, a regra de antes. */
+export function rotuloDoPronto0212(job: { engine: string; created_at: string }, portaDoJob: boolean, engineUsed: string | null | undefined): string | null {
+  const code = typeof engineUsed === 'string' ? engineUsed.trim().toLowerCase() : ''
+  const legivel = code === 'seedance15_fallback' || code === 'seedance15_cap' || !!engineLabelFor(null, code || null)
+  if (portaDoJob && !legivel) return null
+  return studioEngineLabelDoFilme(job.engine as never, job.created_at, engineUsed)
+}
+
+/** KINEO-ROTULO-PORTA-15S-0212 — os dados do filme pronto com o rótulo do motor real; sem rótulo legível num pedido da porta, a chave sai (mesma ordem de campos). */
+function comRotuloDoPronto0212<T extends { engine_label: string }>(base: T, job: { engine: string; created_at: string }, portaDoJob: boolean, engineUsed: string | null | undefined): Omit<T, 'engine_label'> & { engine_label?: string } {
+  const rotulo = rotuloDoPronto0212(job, portaDoJob, engineUsed)
+  if (rotulo !== null) return { ...base, engine_label: rotulo }
+  const { engine_label: _semRotulo, ...resto } = base
+  return resto
+}
+
 export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: StudioIo = STUDIO_REAL_IO): Promise<StudioToolResult> {
   const { data: jobData, error: jobErr } = await ctx.db.from('mcp_studio_jobs').select('id, generation_id, engine, duration, credits, status, created_at, format, dispatch').eq('user_id', ctx.userId).eq('generation_id', jobId).maybeSingle()
   if (jobErr) return { ok: false, error: 'Kineo could not read this job right now. Try again in a minute.' }
@@ -372,7 +399,8 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
   const elapsedMs = Number.isFinite(startedMs) ? Math.max(0, io.now() - startedMs) : null
   const elapsedMin = elapsedMs === null ? null : Math.round(elapsedMs / 60000)
   const jobTitle = studioJobTitle(job.dispatch)
-  const base = { job_id: job.generation_id, engine: job.engine, engine_label: studioEngineLabel(job.engine as never, job.created_at) /* KINEO-ROTULO-CONECTOR-H3-1411 — filme antigo mantém o motor que o fez */, duration_seconds: job.duration, credits_charged: job.credits, started_at: job.created_at, elapsed_minutes: elapsedMin, library_url: `${ctx.publicOrigin}/library` }
+  const portaDoJob = jobNaPorta15s0212(job.dispatch) // KINEO-ROTULO-PORTA-15S-0212 [revisão 03/12, achado 2] — em andamento, falha e estorno: o rótulo que o kineo_create_video anunciou
+  const base = { job_id: job.generation_id, engine: job.engine, engine_label: portaDoJob ? rotuloDaPorta15s0212() : studioEngineLabel(job.engine as never, job.created_at) /* KINEO-ROTULO-CONECTOR-H3-1411 — filme antigo mantém o motor que o fez */, duration_seconds: job.duration, credits_charged: job.credits, started_at: job.created_at, elapsed_minutes: elapsedMin, library_url: `${ctx.publicOrigin}/library` }
 
   const [claim, compose] = await Promise.all([
     ctx.db.from('events').select('metadata').eq('id', cinematicClaimId(ctx.userId, job.generation_id)).eq('user_id', ctx.userId).eq('name', CINEMATIC_CLAIM_EVENT).maybeSingle(),
@@ -412,7 +440,7 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
     const title = video.title || ((await fillStudioVideoTitle(ctx, video.id, jobTitle)) ? jobTitle : null)
     return {
       ok: true,
-      data: { ...base, engine_label: studioEngineLabelDoFilme(job.engine as never, job.created_at, video.engine_used) /* KINEO-ROTULO-PORTA-15S-0212 — o motor que fez o filme */, status: 'completed', video_id: video.id, title, ...links, download_hint: 'The video_url is the MP4; the library_url shows it in the person\'s Kineo library (download, share and publish live there).' },
+      data: { ...comRotuloDoPronto0212(base, job, portaDoJob, video.engine_used) /* KINEO-ROTULO-PORTA-15S-0212 — o motor que fez o filme; pedido da porta sem motor legível: sem rótulo (nunca afirma H3) */, status: 'completed', video_id: video.id, title, ...links, download_hint: 'The video_url is the MP4; the library_url shows it in the person\'s Kineo library (download, share and publish live there).' },
       summary: `Completed: ${links.video_url}`,
     }
   }

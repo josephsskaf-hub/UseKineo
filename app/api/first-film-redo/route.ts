@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
   try {
     const r = await avaliar(videoId)
     if (r.status !== 200) return NextResponse.json({ eligible: false }, { status: r.status })
-    return NextResponse.json({ eligible: r.motivo === 'ok', reason: r.motivo, credits: r.motivo === 'ok' && r.video ? creditosDoRefazer(r.video.credits_used) : 0 })
+    return NextResponse.json({ eligible: r.motivo === 'ok', reason: r.motivo, credits: r.motivo === 'ok' && r.video ? creditosDoRefazer(r.video.credits_used, r.video.quality_mode) : 0 })
   } catch (e) {
     console.error('[first-film-redo] GET falhou:', e instanceof Error ? e.message : String(e))
     return NextResponse.json({ eligible: false }, { status: 500 })
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
       void writeServerEvent({ name: REFAZER_EVENTOS.refused, userId: user.id, path: '/api/first-film-redo', metadata: { video_id: videoId, reason: motivo, defect } })
       return NextResponse.json({ ok: false, reason: motivo, error: motivo === 'already_used' ? 'Your free redo was already used.' : 'This video can’t be redone for free.' }, { status: 409 })
     }
-    const credits = creditosDoRefazer(video.credits_used)
+    const credits = creditosDoRefazer(video.credits_used, video.quality_mode) // KINEO-GEMINI-15S-PUBLICO-0212 — 15 s a 9 de antes da virada devolve o preço de hoje
     // A PK (user_id) é a trava: o segundo pedido falha aqui, antes de qualquer crédito.
     const { error: claimErr } = await admin.from('first_film_redos').insert({ user_id: user.id, video_id: video.id, credits, defect })
     if (claimErr) {

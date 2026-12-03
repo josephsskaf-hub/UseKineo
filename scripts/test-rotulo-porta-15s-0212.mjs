@@ -5,6 +5,9 @@
 //   (R) o "render iniciado" (engine_label e summary) do kineo_create_video: idem, só no 15 s, 9:16, 'seedance', formato film;
 //   (P) o filme PRONTO (kineo_video_status e kineo_list_videos): o motor que fez o filme (videos.engine_used), igual nos 3 estados; sem engine_used, a regra
 //       de antes (data de corte); leitura com engine_used que falha volta às colunas de antes;
+//   (S) [revisão 03/12] o status do MESMO pedido (em andamento, falha, despacho sem resposta) diz o motor que o render iniciado anunciou; pronto sem
+//       engine_used legível num pedido da porta: sem engine_label (nunca afirma H3);
+//   (C) [revisão 03/12] a oferta (kineo_account.engines e tools/list) leva a nota da porta no seedance só com 'public'; com 'off'/'internal', byte a byte;
 //   (N) nada muda em 16:9, 35/60/90 s, outros motores e formatos, no valor do parâmetro, nos créditos e no contrato congelado do app do ChatGPT.
 // Nomes de motor vêm de lib/engineLabel (nada digitado). Mutantes no fim.
 import { createRequire } from 'node:module'
@@ -122,6 +125,56 @@ async function bateria(over = {}) {
       const l = await T.studioListVideos(w.ctx, 5)
       ok(s.ok && s.data.status === 'completed' && s.data.engine_label === hoje && l.ok && l.data.count === 1, `(P ${modo}) sem a coluna engine_used: o status e a lista seguem como antes (${s.data?.engine_label})`)
     }
+    // (S) [revisão 03/12, achado 2] o status do MESMO pedido não desdiz o "render iniciado": em andamento e em falha, o rótulo anunciado; pronto, o motor
+    //     real; pronto sem engine_used legível num pedido da porta, SEM rótulo (nunca afirma H3). Pedido fora da porta (16:9) segue a regra de antes.
+    for (const [nome, o, anunciado] of [['15 s 9:16', {}, esperado], ['15 s 16:9', { aspect: '16:9' }, hoje]]) {
+      const w = mundo()
+      const r0 = await T.studioCreateVideo(w.ctx, pedido(o), 10, w.io)
+      const gen = r0.data?.job_id
+      const job = w.tables.mcp_studio_jobs[0]
+      ok(r0.ok && r0.data.engine_label === anunciado && job && job.dispatch.porta_15s_0212 === (modo === 'public' && nome === '15 s 9:16') && job.dispatch.aspect === (o.aspect ?? '9:16'), `(S ${modo}) ${nome}: o job grava a porta do pedido (${JSON.stringify(job?.dispatch)})`)
+      const emAndamento = await T.studioVideoStatus(w.ctx, gen, w.io)
+      ok(emAndamento.ok && emAndamento.data.status === 'processing' && emAndamento.data.engine_label === anunciado && emAndamento.data.engine_label === r0.data.engine_label, `(S ${modo}) ${nome}: em andamento diz o mesmo motor do render iniciado (${emAndamento.data?.engine_label})`)
+      w.tables.events.push({ id: 'c1', user_id: USER, name: 'compose_submission_claim', session_id: gen, metadata: { render_id: 'r-1' }, created_at: '2026-12-03T03:00:00Z' })
+      w.tables.videos.push({ id: 'v1', user_id: USER, render_id: 'r-1', title: 'x', status: 'failed', video_url: null, created_at: '2026-12-03T03:00:00Z', quality_mode: 'cinematic_ai', engine_used: null })
+      const falhou = await T.studioVideoStatus(w.ctx, gen, w.io)
+      ok(falhou.ok && falhou.data.status === 'failed' && falhou.data.engine_label === anunciado, `(S ${modo}) ${nome}: em falha diz o mesmo motor do render iniciado (${falhou.data?.engine_label})`)
+      for (const [engineUsed, rotulo] of [[null, null], ['lixo_desconhecido', null], ['omni', 'Gemini Omni Flash 1.2'], ['kling4', 'Kling 4.0'], ['seedance15_fallback', 'MiniMax H3 Turbo']]) {
+        Object.assign(w.tables.videos[0], { status: 'completed', video_url: 'https://x/v1.mp4', engine_used: engineUsed })
+        const pronto = await T.studioVideoStatus(w.ctx, gen, w.io)
+        const naPorta = modo === 'public' && nome === '15 s 9:16'
+        const quer = rotulo ?? (naPorta ? undefined : hoje)
+        ok(pronto.ok && pronto.data.status === 'completed' && pronto.data.engine_label === quer && (quer === undefined ? !('engine_label' in pronto.data) : true), `(S ${modo}) ${nome}: pronto com engine_used=${engineUsed}: ${pronto.data?.engine_label} (esperado ${quer})`)
+      }
+    }
+    // (S) o despacho sem resposta (5xx): o job grava o pedido e o status em andamento diz o mesmo motor que o pedido da porta anunciaria
+    {
+      const w = mundo()
+      w.io.fetch = async () => ({ status: 504, ok: false, json: async () => ({}) })
+      const r0 = await T.studioCreateVideo(w.ctx, pedido(), 10, w.io)
+      const job = w.tables.mcp_studio_jobs[0]
+      const st = job ? await T.studioVideoStatus(w.ctx, job.generation_id, w.io) : null
+      ok(!r0.ok && job && job.dispatch.replay && job.dispatch.porta_15s_0212 === (modo === 'public') && st?.ok && st.data.engine_label === esperado, `(S ${modo}) despacho sem resposta: o job grava a porta e o status diz ${st?.data?.engine_label}`)
+    }
+    // (C) [revisão 03/12, achado 2] a oferta (kineo_account.engines e tools/list): com 'public', o 'seedance' leva a nota da porta; com 'off'/'internal', o texto de antes
+    {
+      const notaPorta = `the 15s vertical (9:16) film tries ${ordem}; other lengths and aspects: ${hoje}`
+      const cat = S.engineCatalog([])
+      const sd = cat.find((e) => e.engine === 'seedance')
+      ok(modo === 'public' ? sd?.note === notaPorta && cat.filter((e) => 'note' in e).length === 1 : cat.every((e) => !('note' in e)), `(C ${modo}) o catálogo: nota da porta só no 'seedance' e só em public (${sd?.note})`)
+      const tools = S.buildStudioTools({ pausedEngines: [] })
+      const cria = tools.find((t) => t.name === 'kineo_create_video')
+      const linhaAntes = cat.map((c) => `${c.engine} = ${c.label} (${c.durations.map((d) => `${d.seconds}s: ${d.credits} cr`).join(', ')})`)
+      const linhaHoje = cat.map((c, k) => linhaAntes[k] + (c.engine === 'seedance' && modo === 'public' ? ` — ${notaPorta}` : ''))
+      const motorAntes = `Video engine: ${cat.map((c) => `${c.engine} = ${c.label}`).join(', ')}. Use seedance unless the person names another.`
+      const motorHoje = `Video engine: ${cat.map((c) => `${c.engine} = ${c.label}${c.engine === 'seedance' && modo === 'public' ? ` (${notaPorta})` : ''}`).join(', ')}. Use seedance unless the person names another.`
+      ok(cria && cria.description.includes(`Credits per engine and length: ${linhaHoje.join('; ')}. `) && cria.inputSchema.properties.engine.description === motorHoje, `(C ${modo}) tools/list: descrição e parâmetro engine (${cria?.inputSchema?.properties?.engine?.description})`)
+      if (modo !== 'public') ok(cria.description.includes(`Credits per engine and length: ${linhaAntes.join('; ')}. `) && cria.inputSchema.properties.engine.description === motorAntes && !JSON.stringify(tools).includes('Gemini'), `(C ${modo}) tools/list é o de antes, byte a byte, sem Gemini`)
+      if (modo === 'public') ok(cria.description.includes('35s: ') && !linhaHoje.some((l) => l.startsWith('hollywood') && l.includes('Gemini')), `(C ${modo}) 35 s e os outros motores seguem como estão`)
+      const w = mundo()
+      const conta = await T.studioAccount(w.ctx, [])
+      ok(conta.ok && JSON.stringify(conta.data.engines) === JSON.stringify(cat), `(C ${modo}) kineo_account devolve o mesmo catálogo`)
+    }
     // (N) o resto
     ok(S.studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' }) === esperado && S.studioEngineLabelDoPedido({ engine: 'seedance', seconds: 90, aspect: '9:16' }) === hoje &&
       S.studioEngineLabelDoPedido({ engine: 'hollywood', seconds: 15, aspect: '9:16' }) === base.H.ENGINE_LABELS.hollywood && S.studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '1:1' }) === hoje, `(N ${modo}) a régua pura`)
@@ -141,7 +194,18 @@ const mutantes = [
   ['a ordem esquece o H3', troca(MCP, ", then ${engineLabelFor(null, 'h3_max_turbo')})`", ")`")],
   ['a oferta volta ao rótulo fixo', troca(TOOLS, "A 15-second ${studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' })} film", "A 15-second ${studioEngineLabel('seedance')} film")],
   ['o render iniciado volta ao rótulo fixo', troca(TOOLS, "      engine_label: studioEngineLabelDoPedido({ engine: input.engine, seconds: input.duration, aspect: input.aspect, format: input.format }),", '      engine_label: studioEngineLabel(input.engine),')],
-  ['o pronto ignora o motor real', troca(TOOLS, 'engine_label: studioEngineLabelDoFilme(job.engine as never, job.created_at, video.engine_used)', 'engine_label: studioEngineLabel(job.engine as never, job.created_at)')],
+  ['o pronto ignora o motor real', troca(TOOLS, '  return studioEngineLabelDoFilme(job.engine as never, job.created_at, engineUsed)', '  return studioEngineLabel(job.engine as never, job.created_at)')],
+  // revisão 03/12, achado 2
+  ['o status em andamento volta ao rótulo fixo', troca(TOOLS, 'engine_label: portaDoJob ? rotuloDaPorta15s0212() : studioEngineLabel(', 'engine_label: false ? rotuloDaPorta15s0212() : studioEngineLabel(')],
+  ['o job não grava a porta do pedido', troca(TOOLS, 'porta_15s_0212: portaPublica15s0212({', 'porta_15s_0212: false && portaPublica15s0212({')],
+  ['o job do render iniciado não grava o pedido', troca(TOOLS, '{ ...portaDoPedidoNoJob0212(input) /* KINEO-ROTULO-PORTA-15S-0212 */, http_status: res.status, ', '{ http_status: res.status, ')],
+  ['o job do despacho sem resposta não grava o pedido', troca(TOOLS, 'replay: body, ...portaDoPedidoNoJob0212(input) })', 'replay: body })')],
+  ['o pronto sem motor legível afirma H3', troca(TOOLS, '  if (portaDoJob && !legivel) return null\n', '')],
+  ['o pronto sem motor legível diz a porta (afirma Gemini sem prova)', troca(TOOLS, '  if (portaDoJob && !legivel) return null\n', '  if (portaDoJob && !legivel) return rotuloDaPorta15s0212()\n')],
+  ['a nota da porta vale em internal', troca(MCP, "  if (!portaPublica15s0212({ engine, seconds: 15, aspect: '9:16', format: 'film' }, modo)) return null", "  if (engine !== 'seedance') return null")],
+  ['o tools/list esquece a nota no preço', troca(MCP, "${c.note ? ` — ${c.note}` : ''}`) // KINEO-ROTULO-PORTA-15S-0212", '`) // KINEO-ROTULO-PORTA-15S-0212')],
+  ['o parâmetro engine esquece a nota', troca(MCP, "${c.engine} = ${c.label}${c.note ? ` (${c.note})` : ''}`).join(', ')}.", "${c.engine} = ${c.label}`).join(', ')}.")],
+  ['o catálogo esquece a nota', troca(MCP, "      ...(note ? { note } : {}),", '')],
   ['a reserva vira Seedance 1.5 sempre', troca(MCP, "  if (code === 'seedance15_fallback' || code === 'seedance15_cap') return rotuloDoMotorNaData('seedance', criadoEm)\n", '')],
   ['sem a volta às colunas de antes', troca(TOOLS, '  return comMotor.error ? ler(VIDEO_COLUMNS) : comMotor', '  return comMotor')],
   ['a lista sem o motor real', troca(TOOLS, '...(engineLabelFor(null, v.engine_used) ? {', '...(false ? {')],

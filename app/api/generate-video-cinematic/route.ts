@@ -4103,11 +4103,11 @@ ${prompt}`) } catch { return null } })()
       if (kling4TrialCandidate) aspectRequested = '9:16'
     }
     // ═══ KINEO-FILME-15S-SEM-H3-0212 [dono 02/12, "Caminho A"] — o filme padrão de 15 s que ia direto ao H3 Turbo entra na esteira do grátis (Gemini → Kling 4 → reserva H3),
-    // SEM o razão do filme grátis (a reserva desta porta não toca kling4_trial_films) e com o MESMO débito de 9 créditos (o `cost` acima não muda). Chave 'off' = nada aqui.
+    // SEM o razão do filme grátis (a reserva desta porta não toca kling4_trial_films) e com o MESMO débito do filme padrão de 15 s (o `cost` acima não muda: 10 créditos desde 02/12). Chave 'off' = nada aqui.
     if (prior0212.barrado && kling4TrialCandidate) prior0212.barrado = false // KINEO-FILME-15S-SEM-H3-0212 — passou na trava e no teto: é o grátis de sempre
     const casaExata0212 = contaDaCasaExata2511(user.email) // KINEO-FILME-15S-SEM-H3-0212
     const porta0212: PortaDoFilme15s0212 | null = KLING4_TRIAL_LIVE ? portaDoFilme15s0212({ ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212), filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, // KINEO-FILME-15S-SEM-H3-0212
-      desenhoInfantil: kidsPedidoAdmitido, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
+      desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /* KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o template /kids-cartoon também fica fora da porta (só o preço mudou, não o motor) */, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
       admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FILME-15S-SEM-H3-0212
     if (porta0212) kling4TrialCandidate = true // KINEO-FILME-15S-SEM-H3-0212 — o mesmo preparo do grátis (planos, imagens aprovadas, voz medida); o despacho abaixo troca só a reserva
 
