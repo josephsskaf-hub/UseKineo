@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { semH3Turbo0511 } from './test-support/desfaz-h3-turbo-0511.mjs'
 
@@ -70,6 +71,40 @@ for (const [before, after] of [
 ]) {
   assert.throws(() => checkOffer('internal', text => text.replace(before, after)) || checkOffer('public', text => text.replace(before, after)))
 }
+
+const filmBox = 'components/create/CaixaNovaDoFilme.tsx'
+const boxText = source(filmBox).replace(/^import '.*\.css'\r?\n/gm, '')
+const stub = { __esModule: true, default: () => null }
+function checkBox(text) {
+  const load = offlineModules({
+    replacements: {
+      [filmBox]: text,
+      [flag]: source(flag).replace(modeDeclaration, (_, assignment) => assignment + "'public'"),
+    },
+    mocks: {
+      'components/create/FilmAdvancedSettings.tsx': { useFilmAdvanced: () => ({ starActive: false, blocked: false, surcharge: 0 }) },
+      'components/create/CaixaDeCriar.tsx': { __esModule: true, default: ({ depoisDosAjustes, nota }) => React.createElement('section', null, depoisDosAjustes, nota) },
+      'components/create/CreateTabs.tsx': stub, 'components/create/CreateNavConta.tsx': stub,
+      'components/create/GoogleNoTopo.tsx': stub,
+      'components/KineoBolt.tsx': { KineoBrandIcon: () => null },
+      'lib/analytics.ts': { trackClosedEvent() {}, trackEvent() {} },
+    },
+  })
+  const box = load(filmBox).default
+  const motor = load('lib/create/motorOpcional.ts').MOTOR_PADRAO
+  const render = extra => renderToStaticMarkup(React.createElement(box, {
+    c: { motor, texto: 'A lighthouse in the mist', duracao: 15, formato: '9:16', lingua: 'auto', ...extra },
+    preco: 10, showRecreate: false, showClip: false,
+  }))
+  assert.match(render({}), /data-standard-film-15s/)
+  assert.doesNotMatch(render({ temFilmeGratis: true, firstFilmFree: false }), /data-standard-film-15s/, 'free entitlement suppresses the paid offer even before the free selection')
+  assert.doesNotMatch(render({ firstFilmFree: true }), /data-standard-film-15s/)
+}
+checkBox(boxText)
+const withoutFreeEntitlement = boxText.replace(' && !c.temFilmeGratis', '')
+assert.notEqual(withoutFreeEntitlement, boxText)
+assert.throws(() => checkBox(withoutFreeEntitlement), assert.AssertionError, 'M1 removes the free-entitlement guard')
+console.log('M1: the mounted Film box suppresses the paid offer for a free entitlement.')
 
 const owner = '00000000-0000-0000-0000-000000000021'
 const other = '00000000-0000-0000-0000-000000000022'

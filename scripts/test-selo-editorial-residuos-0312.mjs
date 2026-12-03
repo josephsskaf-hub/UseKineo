@@ -10,6 +10,7 @@ const llms = 'app/llms.txt/route.ts'
 const intro = 'lib/seo/trafego2310.ts'
 const citations = 'lib/growth/citationAnswers.ts'
 const story = 'lib/growth/storyVideoPage.ts'
+const capacity = 'lib/growth/postVideoCapacity.ts'
 const previous = Object.fromEntries([go, llms, intro, citations, story].map(file => [
   file, execFileSync('git', ['show', prior + ':' + file], { encoding: 'utf8' }),
 ]))
@@ -58,13 +59,14 @@ async function read(mode, overrides = {}) {
   const landscape = await renderGo({ aspect: '16:9' })
   const long = await renderGo({ duration_sec: 60, aspect: '9:16' })
   const other = await renderGo({ duration_sec: 15, engine_hint: 'kling' })
+  const monthly = seconds => build(capacity).getPostVideoCapacity({ tier: 'starter', quality: 'cinematic_ai', seconds })
   const answers = build(citations).CITATION_ANSWERS
   const llmsText = await build(llms).GET().text()
   const from = llmsText.indexOf('## Make a Film')
   const until = llmsText.indexOf('## Does Kineo make videos and ads')
   assert.ok(from >= 0 && until > from)
   return {
-    vertical, landscape, long, other,
+    vertical, landscape, long, other, monthly15: { ...monthly(15) }, monthly60: { ...monthly(60) },
     description: build(story).STORY_VIDEO_COPY.description,
     workflows: pathKeys.map(id => [...answers[id].workflow]),
     intro: llmsText.slice(from, until),
@@ -74,6 +76,9 @@ function check(out) {
   assert.ok(out.intro.includes(chain) && out.intro.includes('35 credits'))
   assert.doesNotMatch(out.intro, /reference film uses.*credits at 15 seconds/)
   for (const steps of out.workflows) assert.ok(steps.some(step => step.includes(chain) && step.includes('35 credits')))
+  assert.equal(out.monthly15.status, 'ready')
+  assert.equal(out.monthly15.engineName, 'Standard')
+  assert.equal(out.monthly60.engineName, 'MiniMax H3 Turbo')
   assert.match(out.description, /A 60-second film uses MiniMax H3 Turbo for 35 credits/)
   assert.ok(out.vertical.includes(chain) && out.vertical.includes('Paid Standard without a star photo'))
   assert.doesNotMatch(out.vertical, /MiniMax H3 Turbo engine/)
@@ -91,4 +96,15 @@ for (const file of [go, llms, intro, citations, story]) {
   const mutated = await read('public', { [file]: previous[file] })
   assert.throws(() => check(mutated), assert.AssertionError, file)
 }
+for (const [file, old, replacement] of [
+  [go, "engine === 'seedance' ? standardFilm15Offer(row.duration_sec, frame.aspect) : null", 'standardFilm15Offer(row.duration_sec, frame.aspect)'],
+  [capacity, "? 'Standard'", '? nomePublicoDoMotor(engine)'],
+]) {
+  const text = source(file)
+  const mutant = text.replace(old, replacement)
+  assert.notEqual(mutant, text, file)
+  const result = await read('public', { [file]: mutant })
+  assert.throws(() => check(result), assert.AssertionError, file)
+}
+console.log('M2 e M4: os motores do handoff e da capacidade mensal permanecem separados.')
 console.log('Resíduos editoriais: OFF/internal idênticos, handoff 15/60 e 9:16/16:9, texto da narração/link intactos; cinco mutantes mortos.')

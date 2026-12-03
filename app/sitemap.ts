@@ -150,9 +150,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ])
   const sealReviewed = new Date('2026-12-02T12:00:00.000Z')
   const editorialReviewed = new Date('2026-12-03T03:00:00.000Z')
+  const tableReviewed = new Date('2026-12-03T08:23:00.000Z')
+  const tablePaths = new Set([
+    '/models-pricing',
+    '/ai-video-generator/seedance',
+    '/ai-video-generator/seedance/fr',
+    '/ai-video-generator/seedance/de',
+    '/ai-video-generator/for/story-videos',
+    '/alternatives/runwayml',
+  ])
   return entries.map(entry => {
     const path = new URL(entry.url).pathname
-    const reviewed = editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null
+    const reviewed = tablePaths.has(path) ? tableReviewed : editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null
     if (!reviewed) return entry
     const previous = entry.lastModified ? new Date(entry.lastModified) : null
     return previous && previous >= reviewed ? entry : { ...entry, lastModified: reviewed }

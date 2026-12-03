@@ -5,6 +5,7 @@ import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-of
 
 const flag = 'lib/cinematic/filme15sSemH30212.ts'
 const changed = [
+  'app/models-pricing/page.tsx',
   'components/H3TurboDetails.tsx',
   'lib/seo/buyerAnswers2011.ts',
   'lib/seo/paginasCitadas0511.ts',
@@ -26,7 +27,9 @@ function render(mode, replacements = {}) {
   const H3 = load('components/H3TurboDetails.tsx').default
   const buyer = load('lib/seo/buyerAnswers2011.ts').BUYER_2011
   const data = load('lib/seo/trafficCitation2310.ts').TRAFFIC_CITATIONS.seedance
-  const results = { buyer: buyer.h3.answer, faq: data.faq[0].a }
+  const pricing = load('app/models-pricing/page.tsx')
+  const models = renderToStaticMarkup(React.createElement(pricing.default))
+  const results = { buyer: buyer.h3.answer, faq: data.faq[0].a, citation: data.answer, models, metadata: JSON.stringify(pricing.generateMetadata()) }
   for (const page of ['home','text','urdu','seedance','portuguese','horror']) {
     results[page] = renderToStaticMarkup(React.createElement(CitationDetails, {page}))
   }
@@ -55,9 +58,22 @@ for (const mode of ['off', 'internal']) assert.deepEqual(render(mode), before, m
 function checkPublic(replacements) {
   const values = render('public', replacements)
   for (const [page, text] of Object.entries(values)) {
+    if (page === 'metadata') continue
     assert.match(text, /9:16/, page)
     assert.match(text, /Gemini Omni Flash 1\.2[^<.]{1,60}Kling 4\.0[^<.]{1,60}MiniMax H3 Turbo/, page)
   }
+  const short = /A paid 15-second vertical \(9:16\) Standard film without a star photo costs \d+ credits/
+  assert.match(values.citation, short)
+  assert.doesNotMatch(values.citation, /Kineo uses MiniMax H3 Turbo to build narrated films/)
+  assert.match(values.metadata, /paid 15s Standard offer/)
+  const schema = values.models.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1]
+  assert.match(JSON.parse(schema).mainEntity[0].acceptedAnswer.text, short)
+  assert.match(values.models, short)
+  for (const [locale, heading] of Object.entries({
+    en: 'Standard film cost by duration',
+    fr: 'Coût d’un film standard par durée',
+    de: 'Kosten eines Standardfilms nach Länge',
+  })) assert.ok(values[locale].includes('>' + heading + '</h2>'), locale)
   assert.match(values.buyer, /60-second standard film use MiniMax H3 Turbo/)
   assert.match(values.faq, /landscape film and a 60-second standard film use MiniMax H3 Turbo/)
   assert.match(values.portuguese, /apenas como última opção/)
@@ -66,7 +82,7 @@ function checkPublic(replacements) {
 }
 checkPublic({})
 for (const file of [...changed, ...faqFiles]) assert.throws(() => checkPublic({ [file]: oldSources[file] }), assert.AssertionError, file)
-console.log('11 citation surfaces and 5 exact FAQ answers; OFF/internal byte parity; PUBLIC checked; 8 source reversions detected.')
+console.log('11 citation surfaces and 5 exact FAQ answers; OFF/internal byte parity; PUBLIC checked; 9 source reversions detected.')
 
 const sitemapSource = source('app/sitemap.ts').replace(/\r\n/g, '\n')
 const mapBody = sitemapSource.match(/  if \(!standardFilm15Offer\(15, '9:16'\)\) return entries\n[\s\S]*?\n(?=})/)?.[0]
@@ -95,7 +111,12 @@ const oldDate = '2026-11-05T12:00:00.000Z'
 const stamp = '2026-12-02T12:00:00.000Z'
 const recent = new Date('2026-12-03T12:00:00.000Z')
 const unchanged = ['/create/film', '/ai-video-generator/kling-4', '/ai-video-generator/seedance/es']
-const entries = [...stamped, ...editorial, ...unchanged].map(path => ({
+const tables = new Set([
+  '/models-pricing', '/ai-video-generator/seedance', '/ai-video-generator/seedance/fr',
+  '/ai-video-generator/seedance/de', '/ai-video-generator/for/story-videos', '/alternatives/runwayml',
+])
+const tableStamp = '2026-12-03T08:23:00.000Z'
+const entries = [...new Set([...stamped, ...editorial, ...tables, ...unchanged])].map(path => ({
   url: 'https://www.usekineo.com' + path, lastModified: oldDate, priority: 0.8,
 }))
 function checkSitemap(body) {
@@ -110,12 +131,13 @@ function checkSitemap(body) {
     const actual = updated[index]
     assert.equal(actual.url, entry.url)
     assert.equal(actual.priority, entry.priority)
-    const expected = index < stamped.length ? stamp : index < stamped.length + editorial.length ? editorialStamp : oldDate
+    const path = new URL(entry.url).pathname
+    const expected = tables.has(path) ? tableStamp : editorial.includes(path) ? editorialStamp : stamped.includes(path) ? stamp : oldDate
     assert.equal(new Date(actual.lastModified).toISOString(), expected, entry.url)
   }
   const newer = { ...entries[0], lastModified: recent }
   assert.equal(map('public', [newer])[0], newer)
-  const newerEditorial = { ...entries[stamped.length], lastModified: recent }
+  const newerEditorial = { ...entries.find(entry => entry.url.endsWith('/arena')), lastModified: recent }
   assert.equal(map('public', [newerEditorial])[0], newerEditorial)
 }
 checkSitemap(mapBody)

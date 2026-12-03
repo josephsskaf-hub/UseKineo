@@ -6,17 +6,17 @@ import { H3_TURBO_LOCALIZED_UPDATED } from '@/lib/growth/h3TurboLocalized'
 
 const TEXT = {
   en: {
-    heading: 'H3 Turbo cost per finished film', columns: ['Requested length', 'Credits', 'USD allocation on Starter'], seconds: 'seconds',
+    heading: 'H3 Turbo cost per finished film', standardHeading: 'Standard film cost by duration', columns: ['Requested length', 'Credits', 'USD allocation on Starter'], seconds: 'seconds',
     note: (price: string, credits: number) => `The USD column allocates the Starter subscription price of ${price} across its ${credits} monthly credits. It is a comparison of credit use, not a per-film checkout offer. Other creations use that balance too. Brazil settles in BRL at checkout.`,
     updated: 'Updated', engines: 'Compare current film engines', plans: 'Review plan terms',
   },
   fr: {
-    heading: 'Coût H3 Turbo par film terminé', columns: ['Durée demandée', 'Crédits', 'Part du prix Starter en USD'], seconds: 'secondes',
+    heading: 'Coût H3 Turbo par film terminé', standardHeading: 'Coût d’un film standard par durée', columns: ['Durée demandée', 'Crédits', 'Part du prix Starter en USD'], seconds: 'secondes',
     note: (price: string, credits: number) => `La colonne USD répartit le prix de l’abonnement Starter de ${price} sur ses ${credits} crédits mensuels. Ce calcul compare l’utilisation des crédits ; il ne s’agit pas d’un achat à l’unité. Les autres créations utilisent le même solde. Au Brésil, le paiement se fait en BRL.`,
     updated: 'Mis à jour le', engines: 'Comparer les moteurs actuels', plans: 'Conditions des abonnements',
   },
   de: {
-    heading: 'H3-Turbo-Kosten pro fertigem Film', columns: ['Gewünschte Länge', 'Credits', 'Anteil am Starter-Preis in USD'], seconds: 'Sekunden',
+    heading: 'H3-Turbo-Kosten pro fertigem Film', standardHeading: 'Kosten eines Standardfilms nach Länge', columns: ['Gewünschte Länge', 'Credits', 'Anteil am Starter-Preis in USD'], seconds: 'Sekunden',
     note: (price: string, credits: number) => `Die USD-Spalte verteilt den Starter-Abopreis von ${price} auf seine ${credits} monatlichen Credits. Sie vergleicht den Credit-Verbrauch und ist kein Einzelkaufpreis. Andere Erstellungen nutzen dasselbe Guthaben. In Brasilien erfolgt die Zahlung in BRL.`,
     updated: 'Aktualisiert am', engines: 'Aktuelle Filmmodelle vergleichen', plans: 'Abobedingungen ansehen',
   },
@@ -76,7 +76,7 @@ export default function H3TurboDetails({ language = 'en', reviewedOn, heading, d
   const paginaDoMotor = language === 'en' && !reviewedOn && !heading && !dark // KINEO-CITACOES-FLUXO-D02
   return (<>
     <section aria-labelledby="h3-turbo-cost" style={{ marginTop: 36 }} data-kineo="h3-turbo-cost">
-      <h2 id="h3-turbo-cost" style={{ fontSize: '1.3rem', fontWeight: 650 }}>{heading ?? text.heading}</h2>
+      <h2 id="h3-turbo-cost" style={{ fontSize: '1.3rem', fontWeight: 650 }}>{vertical15 ? text.standardHeading : (heading ?? text.heading)}</h2>
       <div style={{ overflowX: 'auto', border: '1px solid #E4E4E0', borderRadius: 14, background: '#fff', color: '#0E1116' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, lineHeight: 1.55 }}>
           <thead style={{ background: '#EEF3FF', textAlign: 'left' }}>

@@ -12,6 +12,7 @@
 // mercado inteiro deixou aberto: todos precificam 5s/8s isolados e devolvem a
 // aritmética para o usuário. Aqui a linha diz o que a pessoa realmente compra —
 // um filme de 35s, 60s ou 90s, com voz, legenda karaokê e trilha inclusas.
+import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212'
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -34,12 +35,13 @@ import { ENGINE_LANDING_PUBLIC_PATHS } from '@/lib/growth/engineLandingIntent'
 // KINEO-MOTORES-GEO-2026-10-06 — a description citava o Omni Flash (pausado desde 15/09). Virou generateMetadata para ler
 // as MESMAS linhas visíveis da tabela (ROWS sem motor pausado, declaradas mais abaixo): uma lista, duas superfícies.
 export function generateMetadata(): Metadata {
+  const standard15 = standardFilm15PricingSentence0212()
   const engines = ROWS.filter((r) => !qualityPaused(r.quality)).map((r) => r.name).join(', ')
   return {
     title: 'AI video model pricing — credits per film | Kineo',
     description:
       // KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 saiu do catálogo público (KINEO1_PUBLIC=false).
-      `What every AI video engine costs on Kineo, in credits per finished film (35s, 60s, 90s) — ${engines}. Voice, captions and score included. Failed renders are refunded.`,
+      `What every AI video engine costs on Kineo, in credits per finished film (35s, 60s, 90s) — ${engines}. Voice, captions and score included. Failed renders are refunded.${standard15 ? ' See the paid 15s Standard offer.' : ''}`,
     alternates: { canonical: 'https://www.usekineo.com/models-pricing' },
     openGraph: {
       title: 'AI video model pricing — credits per film',
@@ -84,13 +86,14 @@ const LENGTHS = [35, 60, 90] as const
 export default function ModelsPricingPage() {
   const starterCredits = STARTER_CREDITS
   const starterPrice = STARTER_USD_AMOUNT
+  const standard15 = standardFilm15PricingSentence0212()
 
   return (
     <main style={{ maxWidth: 980, margin: '0 auto', padding: '56px 20px 80px', color: '#e9e9ee' }}>
       <h1 style={{ fontSize: 34, fontWeight: 800, margin: '0 0 12px', letterSpacing: '-0.02em' }}>
         What each AI video engine costs
       </h1>
-      <p style={{ fontSize: 13, color: '#a9a9b6' }}>Updated <time dateTime="2026-11-08">November 8, 2026</time>.</p>
+      <p style={{ fontSize: 13, color: '#a9a9b6' }}>Updated {standard15 ? <time dateTime="2026-12-03">December 3, 2026</time> : <time dateTime="2026-11-08">November 8, 2026</time>}.</p>
       <p style={{ fontSize: 17, lineHeight: 1.7, color: '#a9a9b6', margin: '0 0 8px', maxWidth: 720 }}>
         Priced per <strong style={{ color: '#e9e9ee' }}>finished film</strong>, not per 5-second clip — voice,
         karaoke captions and score included in every number below.
@@ -101,6 +104,8 @@ export default function ModelsPricingPage() {
         {TRIAL_SEEDANCE15_FILMS === 1 ? 'one' : TRIAL_SEEDANCE15_FILMS} {FREE_FILM_LABEL} ({TRIAL_FREE_FILM_CREDITS} credits). A 60-second
         film on any engine needs a plan.
       </p>
+
+      {standard15 && <p id="standard-15s" style={{ fontSize: 15, lineHeight: 1.7, color: '#a9a9b6', margin: '0 0 24px', maxWidth: 720 }}>{standard15}</p>}
 
       <div style={{ overflowX: 'auto', border: '1px solid rgba(255,255,255,.12)', borderRadius: 14 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, minWidth: 640 }}>
@@ -183,7 +188,7 @@ export default function ModelsPricingPage() {
                 name: 'How much does one AI video cost on Kineo?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: `A 60-second film costs ${creditCostForDuration('cinematic_ai', true, 60)} credits on MiniMax H3 Turbo, with voice, captions and score included. The free trial gives ${TRIAL_CREDITS_SHOWN} credits — a ${FREE_FILM_LABEL}.`, // KINEO-FILME-GRATIS-15S-2026-09-29 // KINEO-FATOS-VIGENCIA-2026-09-23 — "25" literal no FAQ enquanto o parágrafo acima já lia TRIAL_CREDITS_SHOWN (10 desde 16/09)
+                  text: `${standard15 ? standard15 + ' ' : ''}A 60-second film costs ${creditCostForDuration('cinematic_ai', true, 60)} credits on MiniMax H3 Turbo, with voice, captions and score included. The free trial gives ${TRIAL_CREDITS_SHOWN} credits — a ${FREE_FILM_LABEL}.`, // KINEO-FILME-GRATIS-15S-2026-09-29 // KINEO-FATOS-VIGENCIA-2026-09-23 — "25" literal no FAQ enquanto o parágrafo acima já lia TRIAL_CREDITS_SHOWN (10 desde 16/09)
                 },
               },
               {

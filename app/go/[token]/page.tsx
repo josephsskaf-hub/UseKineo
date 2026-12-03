@@ -197,7 +197,7 @@ export default async function GoPage({
   const duration: HandoffDuration = ((DURATIONS as readonly number[]).includes(row.duration_sec) && row.duration_sec !== HANDOFF_SHORT_DURATION) || (row.duration_sec === HANDOFF_SHORT_DURATION && engine === 'seedance')
     ? (row.duration_sec as HandoffDuration)
     : DEFAULT_DURATION
-  const standard15 = engine === 'seedance' ? standardFilm15Offer(duration, frame.aspect) : null
+  const standard15 = engine === 'seedance' ? standardFilm15Offer(row.duration_sec, frame.aspect) : null
   const fitLine = describeOutcome(handoffOutcome(row.script, duration, engine))
   const overStudioLimit = row.script.length > STUDIO_PROMPT_MAX_CHARS
   const pricingHref = `/api/gpt/handoff/pricing?token=${encodeURIComponent(token)}`
