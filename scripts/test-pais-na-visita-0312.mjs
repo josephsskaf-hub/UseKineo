@@ -90,7 +90,7 @@ async function contrato(routeSrc, helperSrc, sqlSrc) {
     t(`${hdr}: country = ${pais}`, row?.metadata?.country === pais)
     t(`${hdr}: country_free_film = ${livre}`, row?.metadata?.country_free_film === livre)
   }
-  for (const hdr of [undefined, 'XX', 'T1', '', 'USA', '1!', 'zz9']) {
+  for (const hdr of [undefined, 'XX', 'T1', '', 'USA', '1!', 'zz9', 'ß', "US';drop table events;--", 'US, BR']) {
     const { row } = await postar(mod, { name: pouso, metadata: { ...CLIENTE, country: 'US', country_free_film: true }, country: hdr })
     t(`cabeçalho ${JSON.stringify(hdr)}: sem country`, row && !('country' in row.metadata))
     t(`cabeçalho ${JSON.stringify(hdr)}: sem country_free_film`, row && !('country_free_film' in row.metadata))
@@ -147,6 +147,7 @@ try {
     ['helper', 'country_free_film sempre true', (s) => s.replace('metadata.country_free_film = paisDaListaConfirmado(pais) !== null', 'metadata.country_free_film = true')],
     ['helper', 'country_free_film invertido', (s) => s.replace('paisDaListaConfirmado(pais) !== null', 'paisDaListaConfirmado(pais) === null')],
     ['helper', 'grava country_free_film=false com país desconhecido', (s) => s.replace('  if (pais === null) return\n', '  if (pais === null) { metadata.country_free_film = false; return }\n')],
+    ['helper', 'sem o filtro do valor cru (ß vira SS)', (s) => s.replace("  if (typeof bruto !== 'string' || !/^[A-Za-z]{2}$/.test(bruto.trim())) return\n", '')],
     ['helper', 'nome do pouso errado', (s) => s.replace("export const EVENTO_POUSO = 'landing_session_started'", "export const EVENTO_POUSO = 'landing_session_start'")],
     ['route', 'carimba todo evento, não só o pouso', (s) => s.replace('    if (name === EVENTO_POUSO) carimbarPaisDaVisita(stampedMetadata, req.headers)', '    carimbarPaisDaVisita(stampedMetadata, req.headers)')],
     ['route', 'carimba o metadata do cliente (depois do spread: o do cliente sobrevive)', (s) => s.replace('carimbarPaisDaVisita(stampedMetadata, req.headers)', 'carimbarPaisDaVisita(metadata, req.headers)')],
