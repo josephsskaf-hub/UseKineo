@@ -158,8 +158,8 @@ async function prova(over = {}) {
     const novo = r.trocas.length ? r.trocas.reduce((s, t) => s.split(t[0]).join(t[1]), plano) : plano
     no(/shocking twist/.test(novo) || !/Identity: the robot; a living creature/.test(novo), 'C4b.2 nº 19: o plano perde a frase do gancho e mantém a ficha do papel')
     if (MOSTRAR) mostrar.push({ caso: 'nº 19 (C4b) ficha', antes: [plano], depois: [novo] })
-    // sem a peça 4 (aparencia1311 desligada) a trava vale igual
-    no(D.elencoComFichaDoPedido(PEDIDO_19, [ROBO], { aparencia1311: false }).elenco[0].canonica !== 'the robot', 'C4b.3 a trava não depende da peça 4 da aparência')
+    // sem a peça 4 (aparencia1311 desligada, ou sem a opção) = byte a byte, o contrato de 13/11 (test-aparencia-do-pedido-1311 (2)); em produção a peça 4 é 'all'
+    no(D.elencoComFichaDoPedido(PEDIDO_19, [ROBO], { aparencia1311: false }).elenco[0].canonica !== ROBO.canonica || D.elencoComFichaDoPedido(PEDIDO_19, [ROBO]).elenco[0].canonica !== ROBO.canonica, 'C4b.3 sem a opção da peça 4, a ficha fica byte a byte')
   }
   { const legit = D.elencoComFichaDoPedido(PEDIDO_MARA, [MARA], { aparencia1311: true })
     no(legit.elenco[0].canonica !== MARA.canonica || legit.trocas.length, 'C4b.4 não regressão: ficha legítima (frase que ESTÁ no pedido) fica byte a byte')
@@ -196,6 +196,8 @@ async function prova(over = {}) {
     no(!r.relato.sem_ficha.some((x) => x.plano === 4 && x.motivo === 'outro_age') || r.relato.sem_ficha.length !== 1, 'C2.3 o relato diz outro_age no plano 4, e só nele')
     if (MOSTRAR) mostrar.push({ caso: 'nº 2 (C2) plano 4', antes: [C2_PLANOS[3]], depois: [r.planos[3]] })
     const natal = F.fichaSoOndeCita({ planos: NATAL_PLANOS, textos: NATAL_TEXTOS, elenco: NATAL_ELENCO, roteiro: NATAL_TEXTOS.map((t) => t.fala).join(' ') })
+    const jovem = F.fichaSoOndeCita({ planos: [C2_PLANOS[0], `Photoreal film. Identity: ${EGIPCIA}. Students laugh together on a sunny campus lawn. ${PROTECAO}`], textos: [C2_TEXTOS[0], { fala: 'She meets new friends at the academy.', marcador: 'students socializing' }], elenco: C2_ELENCO, roteiro: 'x' })
+    no(jovem.relato.mudou, 'C2.9 não regressão (F5 de 30/11): pronome SUJEITO ("She meets new friends") = ela age, a ficha fica mesmo com "students" na ação')
     no(natal.relato.mudou, 'C2.4 não regressão: 2 personagens nomeados, pronome com a pessoa na ação = nada muda')
     no(F.outroAgeSemOPersonagem0312(`Photoreal film. Identity: ${EGIPCIA}. The young woman bows to the king. ${PROTECAO}`, C2_ELENCO[0]) || F.outroAgeSemOPersonagem0312(`Photoreal film. Identity: ${EGIPCIA}. She greets the guards at the gate. ${PROTECAO}`, C2_ELENCO[0]), 'C2.5 a ação que cita a pessoa ("woman", "She") não tira a ficha')
     { const forte = F.fichaSoOndeCita({ planos: [C2_PLANOS[0], `Photoreal film. Identity: ${EGIPCIA}. Scientists study a papyrus in a museum. ${PROTECAO}`], textos: [C2_TEXTOS[0], { fala: 'Scientists say the woman was a priestess.', marcador: 'museum papyrus' }], elenco: C2_ELENCO, roteiro: 'x' })
@@ -220,15 +222,16 @@ const MUT = [
   ['C1 rota sem o rastro no claim', ROTA, (s) => s.replace('rastro1911.versao = `${rastro1911.versao}+${PLANO_DA_FALA_COM_FICHA_0312_VERSAO}`', 'void 0')],
   ['C4b chave desligada', FDP, (s) => s.replace('export const FICHA_FORA_DO_PEDIDO_TRAVA_0312: boolean = true', 'export const FICHA_FORA_DO_PEDIDO_TRAVA_0312: boolean = false')],
   ['C4b sem o pedido de verdade', FDP, (s) => s.replace('?? []).length >= 4', '?? []).length >= 0')],
-  ['C4b recusa até a frase do pedido', FDP, (s) => s.replace("FICHA_FORA_DO_PEDIDO_TRAVA_0312 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido) &&", "FICHA_FORA_DO_PEDIDO_TRAVA_0312 && f.origem === 'autor' &&")],
+  ['C4b recusa até a frase do pedido', FDP, (s) => s.replace("FICHA_FORA_DO_PEDIDO_TRAVA_0312 && !!opcoes.aparencia1311 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido) &&", "FICHA_FORA_DO_PEDIDO_TRAVA_0312 && !!opcoes.aparencia1311 && f.origem === 'autor' &&").replace("const autorDoRoteiro = !!opcoes.aparencia1311 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido)", "const autorDoRoteiro = !!opcoes.aparencia1311 && f.origem === 'autor'")],
   ['C4b volta ao return de antes', FDP, (s) => s.replace('    if (!aposto) return recusada0312()', '    if (!aposto) return { ...f }')],
   ['C4e chave desligada', TRAVA, (s) => s.replace('export const CASCA_E_GENTE_NA_LINHA_0312: boolean = true', 'export const CASCA_E_GENTE_NA_LINHA_0312: boolean = false')],
   ['C4e sem o camarão', TRAVA, (s) => s.replace('shrimps?|prawns?|', '')],
   ['C4e gente sem olhar o não-gente', TRAVA, (s) => s.replace('return GENTE_0312_RE.test(c) && !NAO_GENTE_0312_RE.test(c)', 'return GENTE_0312_RE.test(c)')],
   ['C4e figura fiel vira gente', TRAVA, (s) => s.replace("  if (figuraFiel(nome)?.tipo === 'criatura') return false\n", '').replace('|gods?|goddess|deity|divine|', '|').replace('|(?:blue|green|purple|grey|gray|golden|silver|red)[- ]skin(?:ned)?', '')],
   ['C2 chave desligada', FSOC, (s) => s.replace('export const FICHA_FORA_DO_OUTRO_0312: boolean = true', 'export const FICHA_FORA_DO_OUTRO_0312: boolean = false')],
-  ['C2 pronome vale como forte', FSOC, (s) => s.replace('if (c[k] && !f[k] && outroAgeSemOPersonagem0312(plano, p))', 'if (c[k] && outroAgeSemOPersonagem0312(plano, p))')],
+  ['C2 pronome vale como forte', FSOC, (s) => s.replace('if (c[k] && !f[k] && !SUJEITO_3_0312_RE', 'if (c[k] && !SUJEITO_3_0312_RE')],
   ['C2 ação que cita a pessoa não conta', FSOC, (s) => s.replace('if (chaves.some((c) => palavra(c).test(acao)) || PRONOME_EM_INGLES_0312_RE.test(acao) || PESSOA_SEM_NOME_RE.test(acao)) return false', 'void 0')],
+  ['C2 pronome sujeito também perde', FSOC, (s) => s.replace('!SUJEITO_3_0312_RE.test(textos[k]) && ', '')],
   ['C2 o Setting conta como ação', FSOC, (s) => s.replace('/Setting: [^.]*?(?:\\([^)]*\\))?\\./gu, ', '')],
 ]
 

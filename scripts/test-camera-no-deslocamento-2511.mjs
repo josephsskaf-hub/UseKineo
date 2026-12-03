@@ -60,7 +60,8 @@ async function suite(change) {
   // a chamada por seção: sistemaPorSecao tira as duas linhas de câmera de sempre e mantém a regra
   const porSecao = k.sistemaPorSecao(com.system) + k.REGRA_DO_PLANO_DA_FALA
   assert.ok(porSecao.includes(k.REGRA_DA_CAMERA_2511) && !porSecao.includes('- Include a camera move') && !porSecao.includes('- VARY the camera move'), '1: a regra chega à chamada por seção')
-  igual(k.sistemaPorSecao(hoje.system) + k.REGRA_DO_PLANO_DA_FALA, Kb.sistemaPorSecao(hoje.system) + Kb.REGRA_DO_PLANO_DA_FALA, '1: a chamada por seção sem a chave = a main')
+  // KINEO-PRIMEIRO-PLANO-E-ESCRITA-0312 [N1 03/12] — a regra por seção ganhou 2 linhas próprias no fim (chave dela); sem a chave da câmera, o resto = a main
+  igual(k.sistemaPorSecao(hoje.system) + k.REGRA_DO_PLANO_DA_FALA, Kb.sistemaPorSecao(hoje.system) + Kb.REGRA_DO_PLANO_DA_FALA + (k.PRIMEIRO_PLANO_E_ESCRITA_0312 === true && !Kb.REGRA_DO_PLANO_DA_FALA.includes('KINEO-PRIMEIRO-PLANO-0312') ? k.REGRA_PRIMEIRO_PLANO_E_ESCRITA_0312 : ''), '1: a chamada por seção sem a chave = a main')
 
   // ── 2. a regra ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   const r = k.REGRA_DA_CAMERA_2511
