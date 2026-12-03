@@ -138,7 +138,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/ai-video-generator/for/story-videos',
     '/alternatives/runwayml',
   ])
-  const editorialPaths = new Set(['/claude-connector', '/arena', '/seedance-vs-veo-vs-kling'])
+  const editorialPaths = new Set([
+    '/claude-connector',
+    '/arena',
+    '/seedance-vs-veo-vs-kling',
+    '/ai-video-generator/for/story-videos',
+    '/ai-video-generator/free-script-to-faceless-video',
+    '/vs/invideo-alternatives-faceless-shorts',
+    '/ai-video-generator/faceless-shorts-under-30',
+    '/ai-video-generator/horror-story-60-seconds',
+  ])
   const sealReviewed = new Date('2026-12-02T12:00:00.000Z')
   const editorialReviewed = new Date('2026-12-03T03:00:00.000Z')
   return entries.map(entry => {
