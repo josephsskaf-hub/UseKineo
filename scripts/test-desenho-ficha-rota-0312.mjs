@@ -184,11 +184,11 @@ async function suite(change) {
   assert.ok(iJ > route.indexOf('const folhaDe = new Map<string, string>(') && iJ < route.indexOf('if (qualitySnapshot) qualitySnapshot.characterReferences = Array.from(folhaDe'), 'D0 o juiz antes do retrato')
   const fimJ = route.indexOf('\n      }\n', iJ) + 9
   const LEITURA = (visivel) => ({ meio: 'cartoon_3d', personagens: 1, tracos: [{ traco: 'small blue fish', categoria: 'species', visivel, aparencia: 'yes' }] })
-  const julgarNaRota = async ({ email, desenho, leituras, elencoP = [FLIPPY], look = 'animated3d' }) => {
+  const julgarNaRota = async ({ email, desenho, leituras, elencoP = [FLIPPY], look = 'animated3d', qualidadeHerdada = null, ensaioPersonagemFixo = false, kling4TrialCandidate = true }) => {
     const chamadas = { ler: 0, gerar: 0 }
     const folhaDe = new Map(elencoP.map((f, i) => [f.nome, i ? URL_FOLHA_2 : URL_FOLHA]))
     const escopo = { visualParaImagemOuReserva: t => t, epocaVisual: null, aplicarEpocaVisual: (t) => t, juizDaFolhaLigado: jz.juizDaFolhaLigado, JUIZ_DA_FOLHA_2411: jz.JUIZ_DA_FOLHA_2411, user: { email },
-      kling4TrialCandidate: true, qualidadeHerdada: null, ensaioPersonagemFixo: false, folhaDe, elencoP, julgarAFolha: jz.julgarAFolha, isStylizedLook: vp.isStylizedLook, styleAnchor: { look, lookPhrase: 'stylized 3D animated film look' },
+      kling4TrialCandidate, qualidadeHerdada, ensaioPersonagemFixo, folhaDe, elencoP, julgarAFolha: jz.julgarAFolha, isStylizedLook: vp.isStylizedLook, styleAnchor: { look, lookPhrase: 'stylized 3D animated film look' },
       desenhoInfantil: { ativo: false }, lerAFolha: async () => { const l = leituras[chamadas.ler++]; return { leitura: l ?? null, custoUsd: 0, erro: l ? null : 'sem' } },
       generateCinematicSceneStill: async () => { chamadas.gerar++; return URL_NOVA }, promptDaFolha: f => 'Character reference sheet: ' + f.canonica, generationSeed: 7, aspectRequested: '9:16',
       folhasReprovadas2411: new Set(), folhaSemNome2511: false, formaNoFilme: jz.formaNoFilme, FORMA_DA_FOLHA_2511: jz.FORMA_DA_FOLHA_2511, ...(desenho === undefined ? {} : { desenhoFicha0312: desenho }) }
@@ -215,6 +215,11 @@ async function suite(change) {
   igual(pessoa.chamadas, { ler: 0, gerar: 0 }, 'D6 public, pessoa fotorreal: sem juiz (a main)')
   const casa = await julgarNaRota({ email: CASA, desenho: m.decidirDesenhoFicha0312({ modo: 'off', casaExata: true, estilizado: true, elenco: [FLIPPY] }), leituras: [LEITURA('yes')] })
   igual(casa.chamadas, { ler: 1, gerar: 0 }, 'D7 a casa já tinha o juiz (a main), com a chave off')
+  // [revisor Gemini, Pedido AH, mutante vivo 2] a cláusula do desenho respeita as mesmas travas da casa: qualidade herdada, ensaio do personagem fixo, fora do grátis do Kling 4
+  for (const [nome, trava] of [['qualidade herdada', { qualidadeHerdada: { folha: URL_FOLHA } }], ['ensaio do personagem fixo', { ensaioPersonagemFixo: true }], ['fora do grátis do Kling 4', { kling4TrialCandidate: false }]]) {
+    const x = await julgarNaRota({ email: CLIENTE, desenho: dPub, leituras: [LEITURA('no'), LEITURA('yes')], ...trava })
+    igual([x.chamadas, x.folha, x.juizDaFolhaRelato2411], [{ ler: 0, gerar: 0 }, URL_FOLHA, null], `D8 public, ${nome}: sem juiz (a main)`)
+  }
 
   // ═══ E. a função da main é a mesma da base ═══
   for (const [nome, f] of FIXTURES) for (const email of [CASA, CLIENTE]) for (const modo of ['off', 'internal', 'public_humano', 'public']) {
@@ -258,6 +263,9 @@ const MUTANTES = [
   [ROUTE, 'casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 })', 'casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor), elenco: elencoDaFolha1311 })'],
   [ROUTE, "|| (typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.juiz && kling4TrialCandidate", "|| (typeof desenhoFicha0312 !== 'undefined' && kling4TrialCandidate"],
   [ROUTE, "|| (typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.juiz && kling4TrialCandidate", "|| (false && desenhoFicha0312.juiz && kling4TrialCandidate"],
+  [ROUTE, 'desenhoFicha0312.juiz && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0)', 'desenhoFicha0312.juiz && kling4TrialCandidate && !ensaioPersonagemFixo && folhaDe.size > 0)'],
+  [ROUTE, 'desenhoFicha0312.juiz && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0)', 'desenhoFicha0312.juiz && kling4TrialCandidate && !qualidadeHerdada && folhaDe.size > 0)'],
+  [ROUTE, 'desenhoFicha0312.juiz && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0)', 'desenhoFicha0312.juiz && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0)'],
   [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)', 'folhasDaReferencia2411, folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)'],
   [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)', 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), new Set()), filme2411)'],
   [ROUTE, 'if (desenho0312?.admissao && filme2411) ru2411 = //', 'if (false && filme2411) ru2411 = //'],
