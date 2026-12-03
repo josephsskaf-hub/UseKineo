@@ -83,7 +83,20 @@ async function verify(reverseTrialEnabled, refillRelease) {
   assert.match(shipped, /Studio uses its regular annual price/)
   if (launch.H3_TURBO_PUBLIC) {
     assert.doesNotMatch(body, /Where to use Seedance 1\.5 online/)
-    assert.match(body, /The standard narrated film uses MiniMax H3 Turbo/)
+    const shortOffer = load('lib/cinematic/standardFilmOffer0212.ts').standardFilm15Offer(15, '9:16')
+    if (shortOffer) {
+      const credits = load('lib/credits/engineCost.ts')
+      const shortCredits = credits.creditCostForDuration('cinematic_ai', true, 15)
+      const longCredits = credits.creditCostForDuration('cinematic_ai', true, 60)
+      const intro = section(body, '## Make a Film — start here for narrated videos')
+      assert.ok(intro.includes('A paid 15-second vertical (9:16) Standard film without a star photo costs ' + shortCredits + ' credits.'))
+      assert.ok(intro.includes(shortOffer))
+      assert.ok(intro.includes('A 60-second narrated film uses MiniMax H3 Turbo for ' + longCredits + ' credits.'))
+      assert.match(body, /The 60-second Standard narrated film uses MiniMax H3 Turbo/)
+      assert.doesNotMatch(body, /The standard narrated film uses MiniMax H3 Turbo/)
+    } else {
+      assert.match(body, /The standard narrated film uses MiniMax H3 Turbo/)
+    }
   }
   for (const { path } of CITATION_ANSWER_LINKS) {
     assert.ok(body.includes(`](${CITATION_BASE}${path})`), `Existing guide remains linked: ${path}`)
