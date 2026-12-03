@@ -189,11 +189,11 @@ export const REGION_PASS_OFFER_LIVE = false
 export const REGION_FREE_FILM_QUALITY = 'cinematic_ai' as const
 export const REGION_FREE_FILM_SECONDS = 15
 /**
- * Créditos do filme = creditCostForDuration('cinematic_ai', true, 15) — a função que o cinematic COBRA (hoje 9). Espelho
+ * Créditos do filme = creditCostForDuration('cinematic_ai', true, 15) — a função que o cinematic COBRA (hoje 10; era 9 até 02/12). Espelho
  * sem import (este módulo roda no navegador e não importa nada); o guardião confere contra a função e contra
  * FREE_WEEKLY_FILM_CREDITS. Não é crédito novo: é video_credits, o saldo de sempre, debitado e estornado como sempre.
  */
-export const REGION_FREE_FILM_CREDITS = 9
+export const REGION_FREE_FILM_CREDITS = 10 // KINEO-GEMINI-15S-PUBLICO-0212 — era 9: o filme padrão de 15 s passou a 10 (lib/credits/engineCost FILME_PADRAO_15S_CREDITOS_0212)
 export const REGION_FREE_FILM_GRANTED_EVENT = 'region_free_film_granted'
 export const REGION_FREE_FILM_USED_EVENT = 'region_free_film_used'
 /** A trava de pedidos simultâneos recusou (nada cobrado). metadata.reason diz qual leitura. */
