@@ -105,7 +105,7 @@ export default function ModelsPricingPage() {
         film on any engine needs a plan.
       </p>
 
-      {standard15 && <p id="standard-15s" style={{ fontSize: 15, lineHeight: 1.7, color: '#a9a9b6', margin: '0 0 24px', maxWidth: 720 }}>{standard15}</p>}
+      {standard15 && <p id="standard-15s" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text)', margin: '0 0 24px', maxWidth: 720 }}>{standard15}</p>}
 
       <div style={{ overflowX: 'auto', border: '1px solid rgba(255,255,255,.12)', borderRadius: 14 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, minWidth: 640 }}>
