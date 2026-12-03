@@ -3,9 +3,17 @@
 // que faz vídeo sem narração é o Clipe. A tela avisa e leva o texto pronto para o Clipe (nota, nunca bloqueio).
 const PEDE_MUDO_RE = /\b(?:silent (?:video|film|clip|short)|no (?:narration|voice[\s-]?over|voiceover|voice|talking)|without (?:narration|voice[\s-]?over|voiceover|voice)|music only|only music|sem (?:narra[çc][aã]o|locu[çc][aã]o|voz|fala)|v[íi]deo (?:mudo|sem fala)|s[óo] m[úu]sica|sin (?:narraci[oó]n|voz|locuci[oó]n)|solo m[úu]sica|v[íi]deo (?:mudo|silencioso)|ohne (?:sprecher|erz[äa]hler|stimme)|sans (?:narration|voix))\b/i
 
-/** O texto pede vídeo sem narração ("silent video", "sem narração", "only music"). */
+// KINEO-ROTEIRO-LIMPO-0312 — caso d8040f98 (03/12, nota 1): "…9:16直式，5秒，無對白、無文字。" pediu sem fala e o aviso nunca apareceu
+// (a régua só conhecia en/pt/es e um pouco de de/fr). Agora também "no dialogue", "sem diálogo", "sans dialogue", "ohne Dialog",
+// "keine Stimme" e o chinês (無對白/无对白/無旁白/無配音/不要旁白/無人聲/靜音…), que não tem espaço nem \b. Só DETECTA: o Filme
+// continua narrando (compose exige voz) — o aviso honesto é o que existe hoje.
+const PEDE_MUDO_MAIS_RE = /(?<![\p{L}])(?:no (?:dialogue|dialog|spoken words|speech)|without (?:dialogue|dialog|speech|talking)|sem (?:di[áa]logos?|falas|locutor)|sin (?:di[áa]logos?|habla)|sans (?:dialogues?|paroles|voix off)|aucun dialogue|ohne (?:dialog(?:e)?|sprache)|kein(?:e|en)? (?:sprecher|erz[äa]hler|stimme|dialog(?:e)?))(?![\p{L}])/iu
+const PEDE_MUDO_ZH_RE = /(?:無|无|沒有|没有|不要|不需要|不用)(?:任何)?(?:對白|对白|對話|对话|旁白|配音|人聲|人声|台詞|台词|說話|说话|講話|讲话)|靜音|静音|默片/u
+
+/** O texto pede vídeo sem narração ("silent video", "sem narração", "only music", "無對白"). */
 export function pedeVideoMudo(texto: string | null | undefined): boolean {
-  return PEDE_MUDO_RE.test(String(texto ?? ''))
+  const t = String(texto ?? '')
+  return PEDE_MUDO_RE.test(t) || PEDE_MUDO_MAIS_RE.test(t) || PEDE_MUDO_ZH_RE.test(t)
 }
 
 /** O Clipe com o texto preenchido (a tela do Clipe lê ?prompt=). */

@@ -234,6 +234,51 @@ function isDroppableLine(line: string): boolean {
 const INLINE_STAGE_PREFIX =
   /^\s*(?:HOOK|GANCHO|INTRO|OUTRO|CTA|PAYOFF|PAGAMENTO|ESCALATION|ESCALADA|RHYTHM|RITMO|MICRO\s+(?:REWARD|RECOMPENSA)(?:\s*\d+)?|BEAT(?:\s*\d+)?|SCENE(?:\s*\d+)?|CENA(?:\s*\d+)?|FACT(?:\s*\d+)?|FATO(?:\s*\d+)?|PART(?:\s*\d+)?|STEP(?:\s*\d+)?)\s*(?:\([^)]*\))?\s*[:\-–—]\s*/
 
+// ═══ KINEO-ROTEIRO-LIMPO-0312 — rótulo de estrutura nunca é fala ═══
+// CASO (filme 0212-1726-93bfb28c, 02/12, Omni 15 s, nota 4): o escritor ("Let AI structure") devolveu
+// "**HOOK** [Pexels: …] What happens…\n\n**PAYOFF** [Pexels: …] After exploring…". O INLINE_STAGE_PREFIX exige
+// dois-pontos/traço logo depois do rótulo e começo de linha SEM decoração; o "**" desarmava a regra, o `[*_]` virava
+// espaço no fim e o compose (stripScriptMarkers) entregou "HOOK What happens… PAYOFF After…" à voz e à legenda.
+// Regras (determinísticas, nenhuma chamada de modelo), na CABEÇA da linha:
+//   1. rótulo EMBRULHADO ("**HOOK**", "**Hook:**", "__CTA__", "[HOOK]", "(Intro)") sai em qualquer caixa;
+//   2. rótulo + dois-pontos ("Hook:", "Gancho:", "Desfecho:", "Accroche :", "Scene 2:") sai em qualquer caixa;
+//   3. rótulo em MAIÚSCULAS seguido de fala ("HOOK What happens") sai — só em maiúsculas.
+// E no MEIO do texto já juntado, só depois de fim de frase ("…space? PAYOFF After…"): rótulo em MAIÚSCULAS, ou rótulo
+// com dois-pontos em qualquer caixa. Palavra legítima no meio da frase ("the hook of the song", "a big payoff",
+// "click the CTA button") nunca casa: minúscula sem dois-pontos, ou maiúscula sem fim de frase antes.
+const ROTULO_ESTRUTURA_0312 = String.raw`hook|payoff|cta|call\s+to\s+action|intro|outro|micro[\s-]+(?:reward|recompensa)(?:\s*\d+)?|beat\s*\d+|scene\s*\d+|cena\s*\d+|escena\s*\d+|sc[èe]ne\s*\d+|szene\s*\d+|gancho|desfecho|desenlace|accroche|d[ée]nouement|aufh[äa]nger|aufl[öo]sung`
+const ROTULO_ESTRUTURA_MAIUSCULO_0312 = String.raw`HOOK|PAYOFF|CTA|INTRO|OUTRO|MICRO[\s-]+(?:REWARD|RECOMPENSA)(?:\s*\d+)?|BEAT\s*\d+|SCENE\s*\d+|CENA\s*\d+|ESCENA\s*\d+|GANCHO|DESFECHO|DESENLACE|ACCROCHE|D[ÉE]NOUEMENT|AUFH[ÄA]NGER|AUFL[ÖO]SUNG`
+const DECORACAO_0312 = String.raw`[\s>#•·\-–—]*`
+const ROTULO_EMBRULHADO_0312 = new RegExp(String.raw`^${DECORACAO_0312}(?:\*{1,2}|_{1,2}|\[|\()\s*(?:${ROTULO_ESTRUTURA_0312})(?![\p{L}])\s*(?:\([^)]{0,40}\))?\s*[:：.\-–—]?\s*(?:\*{1,2}|_{1,2}|\]|\))\s*[:：\-–—]?\s*`, 'iu')
+const ROTULO_DOIS_PONTOS_0312 = new RegExp(String.raw`^${DECORACAO_0312}[*_]{0,2}\s*(?:${ROTULO_ESTRUTURA_0312})(?![\p{L}])\s*(?:\([^)]{0,40}\))?\s*[*_]{0,2}\s*[:：]\s*[*_]{0,2}\s*`, 'iu')
+const SEPARADOR_0312 = String.raw`(?:\s*[:：\-–—]\s*|\s+)(?=\S)` // CJK não põe espaço depois do "：" ("HOOK：年輕男性…")
+const ROTULO_MAIUSCULO_SOLTO_0312 = new RegExp(String.raw`^${DECORACAO_0312}(?:${ROTULO_ESTRUTURA_MAIUSCULO_0312})(?![\p{L}\p{N}])${SEPARADOR_0312}`, 'u')
+const FIM_DE_FRASE_0312 = String.raw`(^|[.!?…]["”’»)]?\s+|[。！？]["”’»)」]?\s*)`
+const ROTULO_MAIUSCULO_NO_MEIO_0312 = new RegExp(String.raw`${FIM_DE_FRASE_0312}(?:${ROTULO_ESTRUTURA_MAIUSCULO_0312})(?![\p{L}\p{N}])${SEPARADOR_0312}`, 'gu')
+const ROTULO_DOIS_PONTOS_NO_MEIO_0312 = new RegExp(String.raw`${FIM_DE_FRASE_0312}(?:${ROTULO_ESTRUTURA_0312})(?![\p{L}])\s*[:：]\s*(?=\S)`, 'giu')
+
+/** KINEO-ROTEIRO-LIMPO-0312 — tira da CABEÇA da linha o rótulo de estrutura (HOOK, PAYOFF, CTA, Gancho:, **HOOK**…). */
+export function semRotuloDeEstruturaNaLinha(line: string): string {
+  let t = (line ?? '').toString()
+  for (let i = 0; i < 3; i++) {
+    const antes = t
+    t = t.replace(ROTULO_EMBRULHADO_0312, '').replace(ROTULO_DOIS_PONTOS_0312, '').replace(ROTULO_MAIUSCULO_SOLTO_0312, '')
+    if (t === antes) break
+  }
+  return t
+}
+
+/** KINEO-ROTEIRO-LIMPO-0312 — o mesmo no texto já juntado: rótulo logo depois de fim de frase (ou no começo). */
+export function semRotuloDeEstrutura(texto: string): string {
+  let t = semRotuloDeEstruturaNaLinha((texto ?? '').toString())
+  for (let i = 0; i < 2; i++) {
+    const antes = t
+    t = t.replace(ROTULO_MAIUSCULO_NO_MEIO_0312, '$1').replace(ROTULO_DOIS_PONTOS_NO_MEIO_0312, '$1')
+    if (t === antes) break
+  }
+  return t
+}
+
 // KINEO-VOICEOVER-SALVAGE-2026-08-13 — as três regras que NUNCA são fala,
 // contra as regras que são apenas FORMATAÇÃO. `isDroppableLine` mistura as
 // duas: `speed: 1.1` nunca é narração, mas `- The ocean is deeper than you
@@ -657,17 +702,19 @@ function cleanNarration(raw: string, lenient = false, roteiroDeCinema = true, ce
     if (roteiroDeCinema && ((isInstructionLine(linha) && !instructionOnlyByAmbiguousNoun(linha)) || isCharacterSheetLine(linha))) continue // KINEO-PARSER-VOICE-1510
     if (lenient ? isNeverSpeechLine(linha) : isDroppableLine(linha)) continue
     // Inline stage prefix ("HOOK: ...") — strip the label, keep the speech.
-    const stripped = (lenient ? unwrapLineDecoration(linha) : linha).replace(INLINE_STAGE_PREFIX, '')
+    const stripped = semRotuloDeEstruturaNaLinha((lenient ? unwrapLineDecoration(linha) : linha).replace(INLINE_STAGE_PREFIX, '')) // KINEO-ROTEIRO-LIMPO-0312 — "**HOOK** …", "Hook: …", "HOOK What…"
     if (!stripped.trim()) continue
     if (lenient && BARE_STAGE_LINE.test(stripped.trim())) continue
     kept.push(stripped)
   }
-  const limpo = kept
+  const limpo = semRotuloDeEstrutura(kept // KINEO-ROTEIRO-LIMPO-0312 — "…space? PAYOFF After…": rótulo que sobrou depois de fim de frase
     .join(' ')
     // Remove any remaining bracketed stage directions / markers.
     .replace(/\[[^\]]*\]/g, ' ')
     // Drop markdown emphasis the TTS would otherwise vocalize oddly.
     .replace(/[*_`#>]/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim())
     .replace(/\s{2,}/g, ' ')
     .trim()
   // TRAVA DE SEGURANCA (KINEO-ROTEIRO-DE-CINEMA-2026-09-03): se as regras

@@ -84,6 +84,10 @@ export const DRAWN_LOOK_PATTERNS: ReadonlyArray<RegExp> = [
   /(कार्टून|एनिमेशन|एनीमेशन|एनिमेटेड)/, // hi
   /(?<![\p{L}])(kartun|animasi)(?![\p{L}])/iu, // id
   /(hoạt hình|phim hoạt hình)/i, // vi
+  // KINEO-ROTEIRO-LIMPO-0312 — zh/ja/ko. Caso d8040f98 (03/12, H3, nota 1): "精緻3D Q版動畫…" pedia desenho 3D e saiu gente real: a régua não
+  // conhecia chinês e o pedido chegou pelo Studio antigo, sem o estilo da caixa. Negado logo antes ("不要動畫", "無動畫", "没有动画",
+  // "非卡通", "아닌") não pede desenho — o JANELA_NEGADA_RE só enxerga negador separado por espaço, e CJK não usa espaço.
+  /(?<!不要|不用|无|無|没有|沒有|非|不是|别|別)(?:動畫|动画|卡通|動漫|动漫|Q版|q版|アニメーション|アニメ|애니메이션|만화)(?!\s*(?:は不要|はなし|なし|없이|아닌))/u, // zh · ja · ko
   // KINEO-APARENCIA-DO-PEDIDO-1311 — "стиль пиксар" (leonardodevenshi59, 13/11): o filme saiu fotorreal e o gato virou desenho só no fim. Com 'off': fora.
   ...(regrasDeLinguaLigadas() ? [ESTILO_CIRILICO_1311] : []),
 ]
