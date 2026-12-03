@@ -82,7 +82,14 @@ const stamped = [
   '/ai-video-generator/for/story-videos', '/alternatives/runwayml',
   ...CITATION_TOOL_DRAFT_SLUGS.map(intentPagePath),
 ]
-const editorial = ['/claude-connector', '/arena', '/seedance-vs-veo-vs-kling']
+const editorial = [
+  '/claude-connector', '/arena', '/seedance-vs-veo-vs-kling',
+  '/ai-video-generator/for/story-videos',
+  '/ai-video-generator/free-script-to-faceless-video',
+  '/vs/invideo-alternatives-faceless-shorts',
+  '/ai-video-generator/faceless-shorts-under-30',
+  '/ai-video-generator/horror-story-60-seconds',
+]
 const editorialStamp = '2026-12-03T03:00:00.000Z'
 const oldDate = '2026-11-05T12:00:00.000Z'
 const stamp = '2026-12-02T12:00:00.000Z'

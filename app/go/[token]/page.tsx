@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import { notFound, redirect } from 'next/navigation'
 import { cookies, headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
@@ -196,6 +197,7 @@ export default async function GoPage({
   const duration: HandoffDuration = ((DURATIONS as readonly number[]).includes(row.duration_sec) && row.duration_sec !== HANDOFF_SHORT_DURATION) || (row.duration_sec === HANDOFF_SHORT_DURATION && engine === 'seedance')
     ? (row.duration_sec as HandoffDuration)
     : DEFAULT_DURATION
+  const standard15 = engine === 'seedance' ? standardFilm15Offer(duration, frame.aspect) : null
   const fitLine = describeOutcome(handoffOutcome(row.script, duration, engine))
   const overStudioLimit = row.script.length > STUDIO_PROMPT_MAX_CHARS
   const pricingHref = `/api/gpt/handoff/pricing?token=${encodeURIComponent(token)}`
@@ -220,12 +222,13 @@ export default async function GoPage({
 
       <p style={{ margin: '0 0 8px', display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
         <Meta>{row.duration_sec}s video</Meta>
-        <Meta>{engineLabel} engine{family === 'hollywood' ? ' · characters speak on screen' : ''}</Meta>
+        <Meta>{standard15 ? 'Standard film' : `${engineLabel} engine`}{family === 'hollywood' ? ' · characters speak on screen' : ''}</Meta>
         {/* Sempre visível, inclusive em 9:16: quem pousa precisa saber o que vem. */}
         <Meta>{frame.aspect} · {frame.label} · {frame.where}</Meta>
         <Meta>{row.language}</Meta>
         <Meta>{row.words} words</Meta>
       </p>
+      {standard15 && <p style={{ color: SOFT, margin: '0 0 8px' }}>Paid Standard without a star photo uses {standard15}.</p>}
       <p style={{ color: SOFT, fontSize: '1rem', lineHeight: 1.55, margin: '0 0 22px' }}>{fitLine}</p>
 
       {overStudioLimit && (

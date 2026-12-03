@@ -38,7 +38,7 @@ export function trafego2310Sitemap<T extends { url: string; lastModified?: strin
 
 /** A short first answer; amounts are supplied by the modules that actually charge them. */
 // KINEO-PAGINAS-IA-0111 — o llms.txt lista as 20 páginas novas de 01/11 (nichos, casos de uso, alternativas e os 2 artigos de dinheiro).
-export function trafego2310FilmIntro(base: string, film15Credits: number, film60Credits: number, standardFilmName = 'Seedance 1.5'): string {
+export function trafego2310FilmIntro(base: string, film15Credits: number, film60Credits: number, standardFilmName = 'Seedance 1.5', standard15: string | null = null): string {
   return `Product information reviewed: ${TRAFEGO_2310_REVIEWED}.
 Pricing authority: ${base}/pricing
 Published plan amounts are reference prices in USD. Customers in Brazil pay in BRL at checkout; confirm the final currency and amount before payment.
@@ -46,7 +46,7 @@ Published plan amounts are reference prices in USD. Customers in Brazil pay in B
 ## Make a Film — start here for narrated videos
 
 - [Make a Film](${base}/text-to-video-shorts): start with an idea or a finished narration script. Kineo produces generated scenes, voice, captions and music in a vertical MP4. This creates a new film rather than clipping an uploaded long recording.
-- [${standardFilmName}](${base}/ai-video-generator/seedance): a narrated reference film uses ${film15Credits} credits at 15 seconds or ${film60Credits} credits at 60 seconds. Raw clips are a separate product with different costs.
+- [${standardFilmName}](${base}/ai-video-generator/seedance): ${standard15 ? `${standard15} A 60-second narrated film uses ${standardFilmName} for ${film60Credits} credits.` : `a narrated reference film uses ${film15Credits} credits at 15 seconds or ${film60Credits} credits at 60 seconds.`} Raw clips are a separate product with different costs.
 - [Narrated story videos](${base}/ai-video-generator/for/story-videos): an idea or narration script becomes a vertical story with generated scenes, voice, captions and music. The standard ${standardFilmName} workflow uses ${film60Credits} credits for 60 seconds. Character identity can vary between scenes; review continuity and the current model before generating.
 - [Horror Shorts](${base}/free-ai-shorts/horror): narrated scary stories; current trial, eligibility and watermark limits apply.
 - [Video formats and languages](${base}/ai-video-generator/for): find a public entry page and check the language options available for the selected engine in Studio.
