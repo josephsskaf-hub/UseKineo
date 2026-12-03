@@ -85,10 +85,10 @@ async function VisitorPlanEntry({ entry, usual }: {
   usual: React.ReactElement<React.ComponentProps<typeof PricingClient>>
 }) {
   const { headers } = await import('next/headers')
-  const { plansCountry } = await import('@/lib/growth/purchasePathCountry0312')
+  const { confirmedVisitor, plansCountry } = await import('@/lib/growth/purchasePathCountry0312')
   if (!plansCountry(headers(), false)) return usual
   const { createClient } = await import('@/lib/supabase/server')
   const { data, error } = await createClient().auth.getUser()
-  if (data.user || (error && error.name !== 'AuthSessionMissingError')) return usual
+  if (!confirmedVisitor(data.user, error)) return usual
   return <PricingClient {...usual.props} key={entry + ':' + usual.key} purchaseEntry={entry} />
 }

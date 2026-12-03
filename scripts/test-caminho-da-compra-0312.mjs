@@ -8,7 +8,10 @@ const home = 'components/home/HomeTwoFormatShowcase.tsx'
 
 function check(overrides = {}) {
   const load = loader({}, overrides)
-  const { plansCountry } = load(eligibility)
+  const { plansCountry, confirmedVisitor } = load(eligibility)
+  assert.ok(confirmedVisitor(null, {name:'AuthSessionMissingError'}))
+  assert.equal(confirmedVisitor(null, {name:'AuthRetryableFetchError'}),false)
+  assert.equal(confirmedVisitor({id:'signed-in'}),false)
   const { checkoutTaps, CAMINHO_DA_COMPRA_0312 } = load(release)
   assert.equal(CAMINHO_DA_COMPRA_0312, 'off')
   const headers = country => ({ get: key => key === 'x-vercel-ip-country' ? country : null })

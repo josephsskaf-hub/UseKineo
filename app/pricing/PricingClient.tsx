@@ -896,7 +896,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     const effectiveBilling = isMonthlyOnly ? 'monthly' : billing // KINEO-BUSINESS-84-2026-10-09
     const started = checkout.launch(
       tier,
-      conversionCheckoutHref(`/api/stripe/checkout?tier=${tier}${billingParam}${promoParam}${introParam}${intentParam}${affiliateLanguageParam}${purchaseEntry ? '&taps_to_checkout=' + (planChoiceTaps.current + 1) : ''}`, 'pricing', `${tier}_${effectiveBilling}`),
+      conversionCheckoutHref(`/api/stripe/checkout?tier=${tier}${billingParam}${promoParam}${introParam}${intentParam}${affiliateLanguageParam}${purchaseEntry ? '&tap_origin=pricing&taps_to_checkout=' + (planChoiceTaps.current + 1) : ''}`, 'pricing', `${tier}_${effectiveBilling}`),
       { tier, billing: effectiveBilling, intro: introParam !== '', pricing_surface: 'pricing_page', ...(MRR_CONVERSION_ENABLED && !isAutopilotFamily ? conversionMetadata('pricing', `${tier}_${effectiveBilling}`) : {}), previous_intent_campaign: intentCampaign, ...(cardPromo && !isBusiness && !pricingParams?.get('promo') ? { card_promo: cardPromo } : {}) },
     )
     // A suppressed duplicate click must not double-count the funnel or fire a

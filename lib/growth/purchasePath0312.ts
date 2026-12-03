@@ -8,3 +8,11 @@ export function checkoutTaps(raw: string | null, release: string = CAMINHO_DA_CO
   if (release !== 'on' || !raw || !/^[1-9]\d{0,2}$/.test(raw)) return null
   return Number(raw)
 }
+
+/** Browser-reported navigation metadata. Neither value participates in tariff or entitlement decisions. */
+export function pricingTapMetadata(query: URLSearchParams) {
+  const origin = query.get('tap_origin')
+  const count = checkoutTaps(query.get('taps_to_checkout'))
+  if (count === null || (origin !== 'pricing' && origin !== 'cancelled') || (origin === 'cancelled' && count !== 1)) return null
+  return { taps_to_checkout: count, taps_to_checkout_origin: origin }
+}

@@ -135,6 +135,10 @@ function CheckoutCancelledContent() {
     const value = searchParams.get(key)
     if (value) retryParams.set(key, value)
   }
+  if (fromPlanEntry && (tier === 'starter' || tier === 'basic' || tier === 'pro')) {
+    retryParams.set('tap_origin', 'cancelled')
+    retryParams.set('taps_to_checkout', '1')
+  }
   const retryHref = autopilotReturn?.retryHref ?? `/api/stripe/checkout?${retryParams.toString()}`
   const checkoutSelection = autopilotReturn?.selection ?? tier
   const isAutopilotReturn = autopilotReturn !== null
