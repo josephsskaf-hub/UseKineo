@@ -55,7 +55,8 @@ assert.equal(studio.searchParams.get('intent_campaign'), 'intent_story-videos')
 assert.equal(signup.searchParams.get('utm_source'), null)
 const metadata = load(pagePath).generateMetadata({ params: { slug: 'story-videos' } })
 assert.equal(metadata.alternates.canonical, 'https://www.usekineo.com/ai-video-generator/for/story-videos')
-assert.match(metadata.description, /vertical story video with generated scenes/)
+assert.match(metadata.description, /Turn an idea or script into a narrated vertical story with captions and music/)
+assert.ok(metadata.description.includes(`A 60-second film uses ${load('lib/seo/citacoesRotina1711.ts').STANDARD_FILM_NAME} for ${cost} credits.`))
 // reancorado KINEO-MOTORES-LIMPOS-0212: oferta atual de /for/* usa STANDARD_FILM_NAME (MiniMax H3 Turbo); selo histórico VideoObject segue Seedance 1.5.
 assert.equal(render(load, 'urdu'), render(controls, 'urdu'), 'urdu keeps its existing output')
 const reelsHtml = render(load, 'instagram-reels')
@@ -68,13 +69,19 @@ const reelsExpected = reelsOld
 assert.equal(reelsHtml, reelsExpected, 'instagram-reels only updates current offer engine name to MiniMax H3 Turbo')
 const launch = 'lib/engineLaunch.ts'
 const flag = 'lib/cinematic/filme15sSemH30212.ts'
-const rollback = offlineModules({ mocks, replacements: {
+const storyData = 'lib/growth/storyVideoPage.ts'
+const rollbackReplacements = {
   [launch]: source(launch).replace('H3_TURBO_PUBLIC = true', 'H3_TURBO_PUBLIC = false'),
   [flag]: source(flag).replace(/(FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = )'(internal|off|public)'/, "$1'off'"),
+}
+const rollback = offlineModules({ mocks, replacements: rollbackReplacements })
+const historicalRollback = offlineModules({ mocks, replacements: {
+  ...rollbackReplacements,
+  [storyData]: execFileSync('git', ['show', 'd52e9246f:' + storyData], { encoding: 'utf8' }),
 } })
-assert.match(rollback(pagePath).generateMetadata({ params: { slug: 'story-videos' } }).description, /vertical story video with generated scenes/)
+assert.equal(rollback(pagePath).generateMetadata({ params: { slug: 'story-videos' } }).description, historicalRollback(storyData).STORY_VIDEO_COPY.description)
 // The free-film fallback is a separate switch; verify the standard story offer, not that independent label.
-const rolledStory = rollback('lib/growth/storyVideoPage.ts')
+const rolledStory = rollback(storyData)
 assert.doesNotMatch(rolledStory.STORY_VIDEO_COPY.intro, /H3 Turbo/)
 assert.doesNotMatch(rolledStory.STORY_VIDEO_COPY.engineAnswer, /H3 Turbo/)
 const rolledFaq = schemas(render(rollback, 'story-videos')).find(item => item['@type'] === 'FAQPage')
