@@ -30,7 +30,7 @@ import { DRAWN_LOOK_PATTERNS, semEstiloNegado, deriveStyleAnchor, type StyleAnch
 import { isPreviewStyleCue } from '@/lib/cinematic/characterVoiceAvailable'
 import { CLAUSULA_FICHA, figuraConhecida } from '@/lib/cinematic/personagemAjuste' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraConhecida
 import { ESTILO_INFANTIL, figuraFiel } from '@/lib/cinematic/seresFieis' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraFiel
-import { epocaDaHistoria, pistasDaEpoca, trocarModernidades, type Epoca } from '@/lib/cinematic/elencoEpoca' // KINEO-EPOCA-NA-FICHA-0311
+import { epocaDaHistoria, pistasDaEpoca, trocarModernidades, generoDoNome, type Epoca } from '@/lib/cinematic/elencoEpoca' // KINEO-EPOCA-NA-FICHA-0311 · KINEO-PELO-SO-EM-HOMEM-0312: + generoDoNome
 
 export const MARCA_ELENCO_TRAVA = 'KINEO-ELENCO-TRAVA-0311'
 export const ELENCO_TRAVA_VERSAO = 'elenco_trava_v1'
@@ -280,9 +280,40 @@ export function fraseDasAncoras(tipo: FichaDePersonagem['tipo'], a: AncorasDeApa
   const p = partes.filter(Boolean)
   return p.length ? `${MARCA_ANCORAS} ${p.join(', ')}` : ''
 }
+// ═══ KINEO-PELO-SO-EM-HOMEM-0312 [CEO 03/12, lista N2-b; MOTORES-NOTA-8-0312, acréscimo de 19:38] ═══
+// Os 2 filmes de teste do Gemini Omni (03/12, conta do fundador) foram ao motor com "Elena Ward, Captain, exactly as the author wrote; appearance
+// anchors: 20-30, wavy blonde, clean-shaven, fair skin, wearing long olive dress with lace" e "Margaret Hale, engineer, …; appearance anchors:
+// 20-30, medium brown, wavy, clean-shaven, fair skin": o leitor da folha devolve facial_hair "none" e o KINEO-PELO-FACIAL-1211 escreve
+// "clean-shaven" para QUALQUER pessoa (ficha com genero null). Agora o pelo facial só fica em quem pode ser homem adulto:
+//  (1) criança (idade lida até 15, ou child/kid/boy/girl/teen na ficha) → sai todo pelo facial;
+//  (2) mulher dita (genero 'woman', nome feminino da tabela fixa generoDoNome, ou woman/girl/lady/mother… na descrição) e não homem dito → sai todo;
+//  (3) "clean-shaven" de quem não é homem dito, com roupa ou cabelo de mulher lidos da folha (dress, gown, skirt, braids…) → sai.
+// Homem dito (genero 'man' ou nome masculino) fica como hoje. Barba vista na folha de quem não se sabe o gênero fica (a imagem a mostrou). false = 02/12.
+export const PELO_SO_EM_HOMEM_0312: boolean = true // desligar = false
+const MULHER_0312_RE = /\b(?:woman|women|girl|girls|lady|ladies|mother|mom|mum|daughter|sister|wife|widow|bride|queen|princess|empress|duchess|grandmother|grandma|aunt|nun|actress|heroine|waitress|stewardess|businesswoman|policewoman|congresswoman|she)\b/i
+const CRIANCA_0312_RE = /\b(?:child|children|kid|kids|boy|boys|girl|girls|toddler|baby|infant|teen|teens|teenager|teenage|schoolboy|schoolgirl|\d{1,2}[- ]?(?:yo|y\/o)|(?:[1-9]|1[0-5]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)[- ]years?[- ]old)\b/i
+const ROUPA_DE_MULHER_0312_RE = /\b(?:dress|dresses|gown|skirt|blouse|bonnet|corset|petticoat|bodice|braids?|braided|ponytail|pigtails?|bun|lace)\b/i
+/** A idade lida da folha é de criança ("about nine years old", "8-10", "10-12"; "20-30" não). */
+function idadeDeCrianca0312(idade: string): boolean {
+  if (CRIANCA_0312_RE.test(idade)) return true
+  const n = (idade.match(/\d{1,3}/g) ?? []).map(Number)
+  return n.length > 0 && Math.max(...n) <= 15
+}
+/** As âncoras sem o pelo facial de quem não é homem adulto (regras 1-3 acima). Humano só; o resto fica igual. */
+export function semPeloForaDeHomem0312(f: Pick<FichaDePersonagem, 'nome' | 'tipo' | 'canonica' | 'genero'>, a: AncorasDeAparencia): AncorasDeAparencia {
+  if (!PELO_SO_EM_HOMEM_0312 || f.tipo !== 'humano' || !a.barba) return a
+  const desc = String(f.canonica ?? '').split('; ')[0].replace(new RegExp(`^${escapaRe(f.nome)},?\\s*`, 'i'), '')
+  const nome = generoDoNome(f.nome)
+  const homem = f.genero === 'man' || (f.genero !== 'woman' && nome === 'man')
+  const crianca = idadeDeCrianca0312(a.idade) || CRIANCA_0312_RE.test(desc)
+  const mulher = !homem && (f.genero === 'woman' || nome === 'woman' || MULHER_0312_RE.test(desc))
+  const vestidoDeMulher = !homem && a.barba === 'clean-shaven' && (ROUPA_DE_MULHER_0312_RE.test(a.roupa) || ROUPA_DE_MULHER_0312_RE.test(a.cabelo))
+  return crianca || mulher || vestidoDeMulher ? { ...a, barba: '' } : a
+}
 /** A ficha com as âncoras (antes da linha de estilo, que fica por último). Sem âncora útil = a mesma ficha. */
 export function fichaComAncoras(f: FichaDePersonagem, a: AncorasDeAparencia | null): FichaDePersonagem {
   if (!a || f.canonica.includes(MARCA_ANCORAS)) return f
+  a = semPeloForaDeHomem0312(f, a) // KINEO-PELO-SO-EM-HOMEM-0312
   const frase = fraseDasAncoras(f.tipo, a)
   if (!frase) return f
   const [desc, ...resto] = f.canonica.split('; ')
