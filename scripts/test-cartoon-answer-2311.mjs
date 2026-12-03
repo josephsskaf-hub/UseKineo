@@ -17,7 +17,11 @@ const old=make(baseline),oldHtml=renderToStaticMarkup(old(PAGE).default({params:
 const clean=s=>s.replace(/<[^>]+>/g,'').replace(/&#(?:x([a-f\d]+)|(\d+));/ig,(_,h,d)=>String.fromCodePoint(parseInt(h||d,h?16:10))).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim()
 const paragraphs=h=>[...h.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map(x=>clean(x[1]))
 const rows=h=>[...h.matchAll(/<tr\b[\s\S]*?<\/tr>/g)].map(x=>clean(x[0]))
-function sitemap(rep={}){const l=make(rep),mapMocks={...mocks,'app/free-ai-shorts/[niche]/page.tsx':{NICHE_SLUGS:l(PAGE).NICHE_SLUGS},'app/alternatives/[competitor]/page.tsx':{COMPETITOR_SLUGS:[]},'lib/publicSurfacePolicy.ts':{CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED:false}};return JSON.parse(JSON.stringify(offlineModules({mocks:mapMocks,replacements:{...dependencies,...rep}})(MAP).default()))}
+// This review predates the separate public 15s editorial stamp, guarded by test-selo-citacoes-0212.
+const flag15 = 'lib/cinematic/filme15sSemH30212.ts'
+const mode15 = /(FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = )'(internal|off|public)'/
+const flag15Internal = source(flag15).replace(mode15, (_, assignment) => assignment + "'internal'")
+function sitemap(rep={}){const l=make(rep),mapMocks={...mocks,'app/free-ai-shorts/[niche]/page.tsx':{NICHE_SLUGS:l(PAGE).NICHE_SLUGS},'app/alternatives/[competitor]/page.tsx':{COMPETITOR_SLUGS:[]},'lib/publicSurfacePolicy.ts':{CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED:false}};const loadMap=offlineModules({mocks:mapMocks,replacements:{...dependencies,...rep,[flag15]:flag15Internal}});assert.equal(loadMap(flag15).FILME_15S_SEM_H3_0212,'internal');return JSON.parse(JSON.stringify(loadMap(MAP).default()))}
 // Depois da publicação das citações, fixe a comparação da oferta na base que já contém o catálogo vigente.
 const beforeOffer=Object.fromEntries([PAGE,MAP,DATA,PATHS].map(f=>[f,execFileSync('git',['show',`ef87fcf4c:${f}`],{encoding:'utf8'})]))
 const oldMap=sitemap(beforeOffer)

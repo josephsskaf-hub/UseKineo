@@ -9,7 +9,14 @@ function prove(replacements = {}) {
   const costs = load('lib/credits/engineCost.ts'), prices = load('lib/checkoutPricing.ts')
   const h3 = load('lib/growth/h3TurboPage.ts').H3_TURBO_PAGE
   assert.ok(h3.intro.includes(free))
-  assert.ok(h3.faq.find(f => f.q === 'Which model renders the scenes?').a.includes('MiniMax H3 Max Turbo for text-to-video'))
+  const renders = h3.faq.find(f => f.q === 'Which model renders the scenes?').a
+  const paid15 = load('lib/cinematic/standardFilmOffer0212.ts').standardFilm15Offer(15, '9:16')
+  if (paid15) {
+    assert.ok(renders.includes(paid15) && renders.includes('without a star photo'))
+    assert.ok(renders.includes('60 seconds'))
+  } else {
+    assert.ok(renders.includes('MiniMax H3 Max Turbo for text-to-video'))
+  }
   assert.ok(!h3.tradeoff.includes('Seedance 1.5'))
   const cost = costs.creditCostForDuration('cinematic_ai', true, 60)
   for (const page of ['text','horror','urdu','portuguese','seedance']) {

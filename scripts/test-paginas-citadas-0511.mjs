@@ -17,6 +17,10 @@ const checa = (n, c) => { if (c) { ok++; console.log('  ok  ' + n) } else { falh
 
 const LIB = 'lib/seo/paginasCitadas0511.ts', COMP = 'components/seo/TrafficCitation2310.tsx', MAPA = 'app/sitemap.ts'
 
+// The original plans table was reviewed with the public 15s offer closed. Open-mode data has its own rendered seal test.
+const flag15 = 'lib/cinematic/filme15sSemH30212.ts'
+const mode15 = /(FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = )'(internal|off|public)'/
+
 function carregador(mutar = {}) {
   const cache = new Map()
   const carrega = (nome, pai = ROOT) => {
@@ -29,7 +33,8 @@ function carregador(mutar = {}) {
     const rel = path.relative(ROOT, f).split(path.sep).join('/')
     const mod = { exports: {} }
     cache.set(f, mod)
-    const fonte = mutar[rel] ? mutar[rel](lf(fs.readFileSync(f, 'utf8'))) : fs.readFileSync(f, 'utf8')
+    let fonte = mutar[rel] ? mutar[rel](lf(fs.readFileSync(f, 'utf8'))) : fs.readFileSync(f, 'utf8')
+    if (rel === flag15) fonte = fonte.replace(mode15, (_, assignment) => assignment + "'internal'")
     const js = ts.transpileModule(fonte, { fileName: f, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX } }).outputText
     vm.runInNewContext(js, { exports: mod.exports, module: mod, require: (n) => carrega(n, path.dirname(f)), console, process: { env: {} }, URL, Date, Math, Number, String, Array, Object, Set, Map, JSON, Error, RegExp, Boolean, Symbol, Intl, Promise }, { filename: f })
     return mod.exports
@@ -43,6 +48,7 @@ function prova(mutar = {}) {
   const e = []
   const exige = (c, m) => { if (!c) e.push(m) }
   const carrega = carregador(mutar)
+  exige(carrega('@/' + flag15.replace(/\.ts$/, '')).FILME_15S_SEM_H3_0212 === 'internal', 'historical release used by the table')
   const P = carrega('@/' + LIB.replace(/\.ts$/, ''))
   const preco = carrega('@/lib/checkoutPricing'), custo = carrega('@/lib/credits/engineCost')
   const { H3_TURBO_PUBLIC } = carrega('@/lib/engineLaunch')

@@ -26,6 +26,10 @@ process.env.KINEO_REVERSE_TRIAL_ENABLED = 'true'
 globalThis.fetch = () => { throw Error('Network forbidden in vs-rivais-0311 test') }
 
 const BASE = 'https://www.usekineo.com'
+const flag15 = 'lib/cinematic/filme15sSemH30212.ts'
+const mode15 = /(FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = )'(internal|off|public)'/
+const flag15Internal = source(flag15).replace(mode15, (_, assignment) => assignment + "'internal'")
+
 const DAY = '2026-11-03' // Date the pricing source was checked, not every later editorial review.
 const DAY_PIKA = '2026-12-01' // KINEO-VS-PIKA-0112 — o Pika foi lido nas páginas dele em 01/12; cada bloco exige a SUA data
 const INVIDEO_EDITORIAL_DAY = '2026-11-21'
@@ -213,8 +217,9 @@ async function run(rep = {}) {
     const altSrc = source('app/alternatives/[competitor]/page.tsx')
     const altSlugs = [...altSrc.slice(altSrc.indexOf('export const COMPETITORS'), altSrc.indexOf('export const COMPETITOR_SLUGS')).matchAll(/^ {2}'?([a-z0-9-]+)'?: \{$/gm)].map((m) => m[1])
     const citation = load('lib/growth/citationAnswers.ts')
-    const sm = offlineModules({
-      replacements: rep,
+    // Isolate the 03/11 editorial stamp from the public 15s seal's separate review.
+    const sitemapLoad = offlineModules({
+      replacements: { ...rep, [flag15]: flag15Internal },
       mocks: {
         'app/free-ai-shorts/[niche]/page.tsx': { NICHE_SLUGS: [] },
         'app/alternatives/[competitor]/page.tsx': { COMPETITOR_SLUGS: altSlugs },
@@ -227,7 +232,8 @@ async function run(rep = {}) {
         'lib/seo/freeShortsGeneratorLangs.ts': { FREE_SHORTS_LANGS: [] },
         'lib/kineoFacts.ts': kineoFacts,
       },
-    })(SITEMAP).default()
+    })
+    const sm = sitemapLoad(SITEMAP).default()
     for (const path of [...paths, ...facts.VS_RIVAIS_REFRESHED_PATHS]) {
       const hits = sm.filter((x) => x.url === `${BASE}${path}`)
       if (hits.length !== 1) fail('R5', `sitemap: ${path} aparece ${hits.length}×`)
