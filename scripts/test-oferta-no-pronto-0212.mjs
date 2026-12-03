@@ -137,3 +137,88 @@ for (const [before, after] of [
   await assert.rejects(() => checkImpressionTransport(mutant), {name:'AssertionError'}, before)
 }
 console.log('Impressão: retry, concorrência, recusa e GPC executados; 4 mutantes.')
+
+const eventsRoute = 'app/api/events/route.ts'
+async function checkReceiver(code) {
+  const owner = '00000000-0000-4000-8000-000000000021'
+  const other = '00000000-0000-4000-8000-000000000022'
+  const film = '00000000-0000-4000-8000-0000000000ab'
+  const secondFilm = '00000000-0000-4000-8000-0000000000bc'
+  let activeUser = owner
+  const films = new Map([[film,owner],[secondFilm,owner]])
+  const rows = new Map()
+  let generic = 0
+  const admin = { from(table) {
+    if (table === 'videos') {
+      const filters = new Map()
+      const query = {
+        select(fields) { assert.equal(fields, 'id'); return query },
+        eq(field, value) { filters.set(field, value); return query },
+        async maybeSingle() {
+          const id = filters.get('id')
+          return { error:null, data:films.has(id) && films.get(id)===filters.get('user_id') ? {id} : null }
+        },
+      }
+      return query
+    }
+    assert.equal(table, 'events')
+    return {
+      async upsert(row, options) {
+        assert.equal(options.onConflict, 'id')
+        assert.match(row.id,/^[0-9a-f-]{36}$/)
+        if (!rows.has(row.id) || !options.ignoreDuplicates) rows.set(row.id, structuredClone(row))
+        return {error:null}
+      },
+      async insert(row) { rows.set('ordinary-'+generic++, structuredClone(row)); return {error:null} },
+    }
+  } }
+  const load = createOfflineLoader({
+    env: { NEXT_PUBLIC_SUPABASE_URL:'https://fixture.invalid', SUPABASE_SERVICE_ROLE_KEY:'fixture-only' },
+    source: (file, original) => file === eventsRoute ? code : original,
+    mocks: {
+      'next/server': { NextResponse: { json: body => body } },
+      '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({data:{user:activeUser===null?null:{id:activeUser}}}) } }) },
+      '@supabase/supabase-js': { createClient: () => admin },
+    },
+  })
+  const { POST } = load(eventsRoute)
+  const metadata = { version:'download_upsell_clean_0112', clean:true, trigger:'zero_click_ready', video_id:film.toUpperCase(), surface:'done_screen_top' }
+  const submit = (fields = {}, headers = {}, name = 'download_upsell_viewed') =>
+    POST({ nextUrl: new URL('https://fixture.invalid/api/events'), headers: new Headers(headers), json: async () => ({ name, user_id:other, metadata:{...metadata,...fields} }) })
+  // First store succeeded. The client loses its receipt and sees the Library next.
+  await submit()
+  assert.equal((await submit({trigger:'library', video_id:film, surface:'library_card'})).stored, true)
+  assert.equal(rows.size, 1)
+  const first = [...rows.values()][0]
+  assert.equal(first.user_id, owner)
+  assert.equal(first.metadata.video_id, film)
+  assert.equal(first.metadata.trigger, 'zero_click_ready')
+  assert.equal((await submit({video_id:secondFilm}, {cookie:'kineo_consent=v1.denied'})).stored,false)
+  assert.equal((await submit({video_id:secondFilm}, {'sec-gpc':'1'})).stored,false)
+  assert.equal((await submit({video_id:'not-a-uuid'})).stored,false)
+  assert.equal((await submit({trigger:'bad'})).stored,false)
+  activeUser = other
+  assert.equal((await submit()).stored, false)
+  activeUser = null
+  assert.equal((await submit()).stored, false)
+  activeUser = owner
+  assert.equal(rows.size,1)
+  assert.equal((await submit({video_id:secondFilm,trigger:'library'})).stored,true)
+  assert.equal(rows.size,2)
+  assert.equal((await submit({}, {}, 'ordinary_fixture')).stored,true)
+  assert.equal(generic,1)
+}
+const receiver = sources(eventsRoute)
+await checkReceiver(receiver)
+for (const [before, after] of [
+  ["ignoreDuplicates: true","ignoreDuplicates: false"],
+  ["await admin.from('events').upsert(row, { onConflict: 'id', ignoreDuplicates: true })","await admin.from('events').insert(row)"],
+  ["(trigger !== 'zero_click_ready' && trigger !== 'download_click' && trigger !== 'library')","false"],
+  ["req.headers?.get('sec-gpc') === '1' || ",""],
+  ["parseConsentCookie(consentCookie) === 'denied'","false"],
+]) {
+  const mutant=receiver.replace(before,after)
+  assert.notEqual(mutant,receiver,before)
+  await assert.rejects(()=>checkReceiver(mutant),{name:'AssertionError'},before)
+}
+console.log('Coletor: primeira origem preservada após perda do recibo, titularidade e consentimento respeitados; 5 mutantes.')
