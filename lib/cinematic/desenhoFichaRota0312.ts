@@ -35,7 +35,10 @@ export function decidirDesenhoFicha0312(s: {
   if (!Array.isArray(s.elenco)) return DESENHO_FICHA_NADA_0312
   const leads = s.elenco.filter((c) => !!c && typeof c === 'object' && c.protagonista === true)
   if (leads.length !== 1) return DESENHO_FICHA_NADA_0312
-  const naoHumano = leads[0]!.tipo !== 'humano'
+  // [revisor Gemini, Pedido AH] lista positiva: só humano, animal ou criatura. Tipo ausente ou torto (objeto, null, 'person') = nada decidido, como hoje
+  const tipo = leads[0]!.tipo
+  if (tipo !== 'humano' && tipo !== 'animal' && tipo !== 'criatura') return DESENHO_FICHA_NADA_0312
+  const naoHumano = tipo === 'animal' || tipo === 'criatura'
   if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312
   return { admissao: true, juiz: true, folha: true }
 }

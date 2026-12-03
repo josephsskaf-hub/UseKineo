@@ -54,7 +54,11 @@ async function suite(change) {
   igual(dec('internal', true, true, [MARA]), SIM, 'A2 casa, humano desenhado')
   igual(dec('internal', true, false, [FLIPPY]), SIM, 'A3 casa, bicho fotorreal')
   igual(dec('internal', true, false, [BOLT]), SIM, 'A4 casa, criatura fotorreal')
-  igual(dec('internal', true, false, [BANANA]), SIM, 'A5 casa, objeto (a régua da admissão barra: sem tipo de referência)')
+  igual(dec('internal', true, false, [BANANA]), NAO, 'A5 casa, objeto: nada (lista positiva: só humano, animal, criatura)')
+  for (const tipo of [undefined, null, '', 'objeto', 'person', 'child', 'Animal', 123]) {
+    igual(dec('public', false, false, [{ ...FLIPPY, tipo }]), NAO, `A5b tipo torto (${String(tipo)}) fotorreal: não entra como bicho`)
+    igual(dec('public', false, true, [{ ...FLIPPY, tipo }]), NAO, `A5c tipo torto (${String(tipo)}) desenhado: nada (sem juiz nem folha)`)
+  }
   igual(dec('internal', true, false, [MARA]), NAO, 'A6 pessoa fotorreal: nada (a main)')
   igual(dec('internal', false, true, [FLIPPY]), NAO, 'A7 internal, cliente: nada (o de hoje)')
   igual(dec('off', true, true, [FLIPPY]), NAO, 'A8 off, casa: nada')
@@ -97,6 +101,15 @@ async function suite(change) {
   igual(ad(retrato([FLIPPY]), true, '', CASA, 'public'), main(retrato([FLIPPY]), true, '', CASA, 'public'), 'B18 REFERENCIA public: = a main')
   igual(ad(retrato([FLIPPY]), true, '', CASA, 'off'), null, 'B19 REFERENCIA off: nada')
   igual(ad(retrato([LIA]), true, '', CASA), { motivo: 'desenho_menor' }, 'B20 a casa ensaia a régua do cliente no desenho')
+  // [revisor Gemini, Pedido AH] as 3 brechas da trava de menor fora do humano
+  const FADA = { nome: 'Lia', nucleo: 'Lia', tipo: 'criatura', protagonista: true, canonica: 'Lia, a 7-year-old fairy girl with pigtails' }
+  igual(ad(retrato([FADA]), true), { motivo: 'desenho_menor' }, 'B21 criança chamada de criatura barra')
+  igual(ad(retrato([FLIPPY]), true, 'Flippy swims with a 7-year-old boy'), { motivo: 'desenho_menor' }, 'B22 bicho com criança no roteiro barra')
+  igual(ad(retrato([FLIPPY, coad({ nome: 'Leo', nucleo: 'Leo', canonica: 'Leo, a 7-year-old boy' })]), true), { motivo: 'desenho_menor' }, 'B23 bicho com criança coadjuvante sem folha barra')
+  igual(ad(retrato([{ ...FLIPPY, canonica: 'a golden puppy held by a 7-year-old boy' }]), true), { motivo: 'desenho_menor' }, 'B24 criança na ficha do bicho barra')
+  igual(ad(retrato([FLIPPY]), true, '一只可爱的小鱼在海里游泳'), { motivo: 'desenho_menor' }, 'B25 bicho com texto fora do latim barra')
+  igual(ad(retrato([BOLT]), true, 'روبوت صغير'), { motivo: 'desenho_menor' }, 'B26 criatura com texto fora do latim barra')
+  assert.ok(ad(retrato([FLIPPY]), true, 'Flippy explores a coral reef at dawn')?.referencia, 'B27 bicho com roteiro limpo segue admitido')
   igual(ad(retrato([MARA]), false, '', CASA), main(retrato([MARA]), false, '', CASA), 'B21 casa, pessoa fotorreal = a main (sem guarda)')
 
   // ═══ C. a decisão e a admissão REAIS da rota ═══
@@ -110,6 +123,13 @@ async function suite(change) {
   igual(decRota({ modo: 'public', casa: false, look: 'photoreal', infantil: true, elenco: [MARA] }), SIM, 'C1 a rota: o desenho infantil é estilizado')
   igual(decRota({ modo: 'public', casa: false, look: 'photoreal', elenco: [MARA] }), NAO, 'C1 a rota: pessoa fotorreal')
 
+  // C0b o inicializador de ru2411 é o da main, sozinho (docs/filme-nota-9/epoca-2411/captura.mjs o executa isolado)
+  {
+    const ln = route.split('\n').find(l => l.trimStart().startsWith('const ru2411 = '))
+    const lnBase = naBase(ROUTE).split('\n').find(l => l.trimStart().startsWith('const ru2411 = '))
+    assert.ok(ln && ln.includes('admitirReferenciaUnica2411(') && !/desenho0312|ruDaMain|admitirReferenciaComDesenho0312/.test(ln), 'C0b ru2411 = a chamada da main, sem o desenho')
+    assert.equal(ln.replace('(filme2411 = { ', '{ ').replace(/ \}\)\)\s*$/, ' })'), lnBase.replace(/\s*$/, ''), 'C0b ru2411 = a linha da main (só a captura do filme)')
+  }
   const trecho = (rt) => {
     const ini = rt.indexOf("if (!kling4Timing.fixedCharacter && kling4TrialCandidate && REFERENCIA_UNICA_2411 !== 'off') {")
     const fim = rt.indexOf('// KINEO-K4-SUJEITO-0111 — revisor 01/11', ini)
@@ -215,7 +235,9 @@ const MUTANTES = [
   [MOD, 'if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312', 'if (s.estilizado !== true) return DESENHO_FICHA_NADA_0312'],
   [MOD, 'if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312', 'if (!naoHumano) return DESENHO_FICHA_NADA_0312'],
   [MOD, 'if (s.estilizado !== true && !naoHumano) return DESENHO_FICHA_NADA_0312', 'if (s.estilizado === false && !naoHumano) return DESENHO_FICHA_NADA_0312'],
-  [MOD, "const naoHumano = leads[0]!.tipo !== 'humano'", 'const naoHumano = true'],
+  [MOD, "const naoHumano = tipo === 'animal' || tipo === 'criatura'", 'const naoHumano = true'],
+  [MOD, "if (tipo !== 'humano' && tipo !== 'animal' && tipo !== 'criatura') return DESENHO_FICHA_NADA_0312", 'if (false) return DESENHO_FICHA_NADA_0312'],
+  [MOD, "if (tipo !== 'humano' && tipo !== 'animal' && tipo !== 'criatura') return DESENHO_FICHA_NADA_0312", "if (tipo === undefined) return DESENHO_FICHA_NADA_0312"],
   [MOD, 'return { admissao: true, juiz: true, folha: true }', 'return { admissao: true, juiz: false, folha: true }'],
   [MOD, 'return { admissao: true, juiz: true, folha: true }', 'return { admissao: true, juiz: true, folha: false }'],
   [REF, "if (modo !== 'public_humano' && !(modo === 'internal' && contaDaCasaExata(email))) return daMain()", 'if (false) return daMain()'],
@@ -223,10 +245,13 @@ const MUTANTES = [
   [REF, "if (motivoDaMain !== 'estilizado' && motivoDaMain !== 'nao_humano') return daMain()", "if (motivoDaMain !== 'estilizado') return daMain()"],
   [REF, 'if (comFolha.length !== 1) return motivoDaMain', 'if (false) return motivoDaMain'],
   [REF, "if (snapshot.characters.filter((c) => c.tipo === 'humano').length > 1) return referenciaUnicaDoFilme(snapshot) ? 'mais_de_um_humano'", "if (false) return referenciaUnicaDoFilme(snapshot) ? 'mais_de_um_humano'"],
-  [REF, "if (mentionsRealPerson(textoDoFilme) || figuraNaReferencia2511(lead, textoDoFilme)) return 'figura_conhecida'\n  if (lead.tipo === 'humano' &&", "if (false) return 'figura_conhecida'\n  if (lead.tipo === 'humano' &&"],
-  [REF, "if (lead.tipo === 'humano' && (!adultoProvado2511(lead) ||", "if (false && (!adultoProvado2511(lead) ||"],
-  [REF, "(!adultoProvado2511(lead) || pareceMenor2511(lead) || textoDizMenor2511(textoDoFilme) ||", "(pareceMenor2511(lead) || textoDizMenor2511(textoDoFilme) ||"],
-  [REF, "|| pareceMenor2511(lead) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return 'desenho_menor'", "|| pareceMenor2511(lead) || escritaNaoLatina2511(textoDoFilme))) return 'desenho_menor'"],
+  [REF, "if (mentionsRealPerson(textoDoFilme) || figuraNaReferencia2511(lead, textoDoFilme)) return 'figura_conhecida'", "if (false) return 'figura_conhecida'"],
+  [REF, "if (lead.tipo === 'humano' && !adultoProvado2511(lead)) return 'desenho_menor'", 'if (false) return \'desenho_menor\''],
+  [REF, "if (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme) || snapshot.characters.some((c) => !!c && pareceMenor2511(c))) return 'desenho_menor'", 'if (false) return \'desenho_menor\''],
+  [REF, "if (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme) ||", 'if (escritaNaoLatina2511(textoDoFilme) ||'],
+  [REF, "|| escritaNaoLatina2511(textoDoFilme) || snapshot.characters", '|| snapshot.characters'],
+  [REF, "snapshot.characters.some((c) => !!c && pareceMenor2511(c))", "snapshot.characters.some((c) => !!c && c.protagonista === true && c.tipo === 'humano' && pareceMenor2511(c))"],
+  [REF, "snapshot.characters.some((c) => !!c && pareceMenor2511(c))", "snapshot.characters.some((c) => !!c && c.protagonista === true && pareceMenor2511(c))"],
   [REF, '{ referencia: { ...r, frase: FRASE_REFERENCIA_DESENHO }, cliente: true }', '{ referencia: r, cliente: true }'],
   [REF, '{ referencia: { ...r, frase: FRASE_REFERENCIA_DESENHO }, cliente: true }', '{ referencia: { ...r, frase: FRASE_REFERENCIA_DESENHO } }'],
   [ROUTE, 'casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 })', 'casaExata: true, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 })'],
@@ -235,8 +260,10 @@ const MUTANTES = [
   [ROUTE, "|| (typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.juiz && kling4TrialCandidate", "|| (false && desenhoFicha0312.juiz && kling4TrialCandidate"],
   [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)', 'folhasDaReferencia2411, folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)'],
   [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)', 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), new Set()), filme2411)'],
-  [ROUTE, 'const ru2411 = desenho0312?.admissao && filme2411 //', 'const ru2411 = false && filme2411 //'],
-  [ROUTE, 'const ru2411 = desenho0312?.admissao && filme2411 //', 'const ru2411 = true && filme2411 //'],
+  [ROUTE, 'const ruFinal2411 = desenho0312?.admissao && filme2411 //', 'const ruFinal2411 = false && filme2411 //'],
+  [ROUTE, 'const ruFinal2411 = desenho0312?.admissao && filme2411 //', 'const ruFinal2411 = true && filme2411 //'],
+  [ROUTE, "if (ruFinal2411 && 'referencia' in ruFinal2411) { kling4Timing.referenciaUnica = ruFinal2411.referencia;", "if (ru2411 && 'referencia' in ru2411) { kling4Timing.referenciaUnica = ru2411.referencia;"],
+  [ROUTE, 'const ru2411 = admitirReferenciaUnica2411(', 'const ru2411 = desenho0312?.admissao ? null : admitirReferenciaUnica2411('],
   [ROUTE, "const desenho0312 = typeof desenhoFicha0312 !== 'undefined' ? desenhoFicha0312 : null", 'const desenho0312 = { admissao: true, juiz: true, folha: true }'],
 ]
 // o controle: a troca que não muda nada (nos 3 arquivos) NÃO derruba o guardião (prova que os mutantes morrem pela asserção, não pela troca)

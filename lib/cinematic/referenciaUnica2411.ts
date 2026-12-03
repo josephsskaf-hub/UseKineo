@@ -103,7 +103,10 @@ function motivoDoDesenho0312(snapshot: FilmQualitySnapshot | null | undefined, f
   if (!referenciaUnicaDoFilme(snapshot)) return 'sem_referencia'
   const textoDoFilme = typeof filme.textoDoFilme === 'string' ? filme.textoDoFilme : ''
   if (mentionsRealPerson(textoDoFilme) || figuraNaReferencia2511(lead, textoDoFilme)) return 'figura_conhecida'
-  if (lead.tipo === 'humano' && (!adultoProvado2511(lead) || pareceMenor2511(lead) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return 'desenho_menor'
+  // [revisor Gemini, Pedido AH] a trava de menor vale para QUALQUER tipo: criança chamada de criatura, bicho com criança no roteiro ou na ficha de qualquer
+  // personagem, texto fora do latim. Falha fechada ("baby dragon" também barra: volta ao de hoje, sem referência). Humano ainda precisa provar adulto.
+  if (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme) || snapshot.characters.some((c) => !!c && pareceMenor2511(c))) return 'desenho_menor'
+  if (lead.tipo === 'humano' && !adultoProvado2511(lead)) return 'desenho_menor'
   return null
 }
 /** Para medir quando NÃO ligou para cliente: só a versão e o código do motivo (nunca texto do cliente). Barrado na guarda = o motivo da guarda;
