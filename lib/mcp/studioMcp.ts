@@ -15,6 +15,8 @@
 //
 // NENHUM PREÇO DIGITADO: crédito por motor/duração vem de creditCostForDuration (a função que COBRA no site).
 import { rotuloDoMotorNaData } from '@/lib/gptHandoff' // KINEO-ROTULO-CHATGPT-H3-1411 — era: ENGINE_LABELS (o rótulo e o corte vêm da régua única)
+import { FILME_15S_SEM_H3_0212, type ModoFilme15sSemH30212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-ROTULO-PORTA-15S-0212 — a chave da porta do filme padrão de 15 s
+import { engineLabelFor } from '@/lib/engineLabel' // KINEO-ROTULO-PORTA-15S-0212 — o nome público de cada motor (selo honesto)
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
 import { supportedDurationsFor } from '@/lib/durationByEngine'
 import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy' // KINEO-CONECTOR-K4-2910
@@ -64,6 +66,31 @@ export const STUDIO_LIST_MAX = 20
 // a MESMA régua do app do ChatGPT e do conector: seedance = MiniMax H3 Turbo; filme de antes de 05/11 21:46 BRT = Seedance 1.5. Parâmetro e créditos iguais.
 export function studioEngineLabel(engine: StudioEngine, criadoEm?: string | null): string {
   return rotuloDoMotorNaData(engine, criadoEm)
+}
+
+// ═══ KINEO-ROTULO-PORTA-15S-0212 [CEO 02/12: selo honesto com a porta 'public'] — o filme padrão de 15 s vertical ('seedance', formato film) entra na porta
+// lib/cinematic/filme15sSemH30212: Gemini Omni Flash 1.2 primeiro, Kling 4.0 na queda, MiniMax H3 Turbo só como última reserva. Com a chave 'public', a oferta e o
+// "render iniciado" dizem essa ordem; com 'internal' (só a casa) ou 'off', o texto é o de antes, byte a byte. O filme PRONTO leva o motor que o fez
+// (videos.engine_used). Nomes de motor só de lib/engineLabel; o valor do parâmetro, as ferramentas e os créditos não mudam.
+export function portaPublica15s0212(i: { engine: string; seconds: number; aspect: string; format?: string | null }, modo: ModoFilme15sSemH30212 = FILME_15S_SEM_H3_0212): boolean {
+  return modo === 'public' && i.engine === 'seedance' && i.seconds === 15 && i.aspect === '9:16' && (i.format ?? 'film') === 'film'
+}
+/** A ordem real da porta, com os nomes públicos de lib/engineLabel. */
+export function rotuloDaPorta15s0212(): string {
+  return `${engineLabelFor(null, 'omni')} (falls back to ${engineLabelFor(null, 'kling4')}, then ${engineLabelFor(null, 'h3_max_turbo')})`
+}
+/** O rótulo de um pedido NOVO (oferta e render iniciado): a ordem da porta quando ela vale para o pedido; senão, o de sempre. */
+export function studioEngineLabelDoPedido(i: { engine: StudioEngine; seconds: number; aspect: string; format?: string | null }, modo: ModoFilme15sSemH30212 = FILME_15S_SEM_H3_0212): string {
+  return portaPublica15s0212(i, modo) ? rotuloDaPorta15s0212() : studioEngineLabel(i.engine)
+}
+/**
+ * O rótulo de um filme PRONTO: o motor que o fez (videos.engine_used). A reserva do filme grátis e da porta ('seedance15_fallback'/'seedance15_cap')
+ * roda no H3 Turbo desde o corte (a mesma data da régua de lib/gptHandoff); antes dele, Seedance 1.5. Sem engine_used legível: a regra de antes (data de corte).
+ */
+export function studioEngineLabelDoFilme(engine: StudioEngine, criadoEm: string | null | undefined, engineUsed: string | null | undefined): string {
+  const code = typeof engineUsed === 'string' ? engineUsed.trim().toLowerCase() : ''
+  if (code === 'seedance15_fallback' || code === 'seedance15_cap') return rotuloDoMotorNaData('seedance', criadoEm)
+  return engineLabelFor(null, code || null) ?? studioEngineLabel(engine, criadoEm)
 }
 
 export function activeStudioEngines(pausedEngines: readonly string[]): StudioEngine[] {

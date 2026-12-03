@@ -17,12 +17,15 @@ import { fetchUserPlan } from '@/lib/plan'
 import { isTrialActive } from '@/lib/reverseTrial'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { mintUserSession } from '@/lib/mcp/studioSession'
+import { engineLabelFor } from '@/lib/engineLabel' // KINEO-ROTULO-PORTA-15S-0212
 import {
   ACTIVE_JOB_WINDOW_MS,
   TOOL_CREATE,
   engineCatalog,
   estimatedMinutes,
   studioEngineLabel,
+  studioEngineLabelDoPedido, // KINEO-ROTULO-PORTA-15S-0212
+  studioEngineLabelDoFilme, // KINEO-ROTULO-PORTA-15S-0212
   type CreateVideoInput,
   type StudioBalance,
   type StudioCounts,
@@ -117,7 +120,7 @@ export async function studioAccount(ctx: StudioCtx, pausedEngines: readonly stri
     engines,
     plans_url: `${ctx.publicOrigin}/pricing?utm_source=claude_studio_connector`,
     library_url: `${ctx.publicOrigin}/library`,
-    note: `Credits are per film: the engine and the length decide the price. A 15-second ${studioEngineLabel('seedance')} film is the cheapest way to try.`, // KINEO-ROTULO-CONECTOR-H3-1411 — era: Seedance 1.5 (o motor real é o do rótulo)
+    note: `Credits are per film: the engine and the length decide the price. A 15-second ${studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' })} film is the cheapest way to try.`, // KINEO-ROTULO-PORTA-15S-0212 — com a porta 'public', a ordem real dos motores; senão, o rótulo de sempre // KINEO-ROTULO-CONECTOR-H3-1411 — era: Seedance 1.5 (o motor real é o do rótulo)
   }
   return { ok: true, data, summary: `Plan ${data.plan} · ${credits} credits` }
 }
@@ -272,7 +275,7 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
       job_id: generationId,
       status: 'processing',
       engine: input.engine,
-      engine_label: studioEngineLabel(input.engine),
+      engine_label: studioEngineLabelDoPedido({ engine: input.engine, seconds: input.duration, aspect: input.aspect, format: input.format }), // KINEO-ROTULO-PORTA-15S-0212
       duration_seconds: input.duration,
       language: typeof data.language === 'string' && data.language ? data.language : input.language, // KINEO-VOZ-NATIVA-HOLLYWOOD-0211 — a língua que a rota RESOLVEU (texto > pedido), não o eco do pedido
       aspect: input.aspect,
@@ -282,7 +285,7 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
       library_url: `${ctx.publicOrigin}/library`,
       next_step: `The film is rendering. Call ${'kineo_video_status'} with this job_id about once a minute; it usually completes in ~${minutes} minutes.`,
     },
-    summary: `Render started (${studioEngineLabel(input.engine)}, ${input.duration}s, ${charged} credits). Check kineo_video_status with job_id ${generationId} in about a minute.`,
+    summary: `Render started (${studioEngineLabelDoPedido({ engine: input.engine, seconds: input.duration, aspect: input.aspect, format: input.format })}, ${input.duration}s, ${charged} credits). Check kineo_video_status with job_id ${generationId} in about a minute.`,
   }
 }
 
@@ -309,8 +312,14 @@ async function recordStudioJob(ctx: StudioCtx, input: CreateVideoInput, generati
 }
 
 // ─── kineo_video_status ──────────────────────────────────────────────────────
-type VideoRow = { id: string; title: string | null; status: string | null; video_url: string | null; final_video_url: string | null; duration: number | null; quality_mode: string | null; created_at: string; published_at: string | null; render_id?: string | null }
+type VideoRow = { id: string; title: string | null; status: string | null; video_url: string | null; final_video_url: string | null; duration: number | null; quality_mode: string | null; created_at: string; published_at: string | null; render_id?: string | null; engine_used?: string | null }
 const VIDEO_COLUMNS = 'id, title, status, video_url, final_video_url, duration, quality_mode, created_at, published_at, render_id'
+// KINEO-ROTULO-PORTA-15S-0212 — o filme pronto lê também o motor que o fez; a leitura que falhar volta às colunas de antes (o status nunca fica pior que hoje)
+const VIDEO_COLUMNS_COM_MOTOR = `${VIDEO_COLUMNS}, engine_used`
+async function lerVideos0212<T>(ler: (colunas: string) => PromiseLike<{ data: T | null; error: unknown }>): Promise<{ data: T | null; error: unknown }> {
+  const comMotor = await ler(VIDEO_COLUMNS_COM_MOTOR)
+  return comMotor.error ? ler(VIDEO_COLUMNS) : comMotor
+}
 
 function videoLinks(ctx: StudioCtx, v: VideoRow): { video_url: string | null; watch_url: string | null } {
   const url = v.final_video_url || v.video_url || null
@@ -375,7 +384,7 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
 
   let video: VideoRow | null = null
   if (renderId) {
-    const { data } = await ctx.db.from('videos').select(VIDEO_COLUMNS).eq('user_id', ctx.userId).eq('render_id', renderId).maybeSingle()
+    const { data } = await lerVideos0212((colunas) => ctx.db.from('videos').select(colunas).eq('user_id', ctx.userId).eq('render_id', renderId).maybeSingle()) // KINEO-ROTULO-PORTA-15S-0212
     video = (data as VideoRow | null) ?? null
   }
   const finish = async (status: string) => {
@@ -403,7 +412,7 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
     const title = video.title || ((await fillStudioVideoTitle(ctx, video.id, jobTitle)) ? jobTitle : null)
     return {
       ok: true,
-      data: { ...base, status: 'completed', video_id: video.id, title, ...links, download_hint: 'The video_url is the MP4; the library_url shows it in the person\'s Kineo library (download, share and publish live there).' },
+      data: { ...base, engine_label: studioEngineLabelDoFilme(job.engine as never, job.created_at, video.engine_used) /* KINEO-ROTULO-PORTA-15S-0212 — o motor que fez o filme */, status: 'completed', video_id: video.id, title, ...links, download_hint: 'The video_url is the MP4; the library_url shows it in the person\'s Kineo library (download, share and publish live there).' },
       summary: `Completed: ${links.video_url}`,
     }
   }
@@ -453,11 +462,11 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
 
 // ─── kineo_list_videos ───────────────────────────────────────────────────────
 export async function studioListVideos(ctx: StudioCtx, limit: number): Promise<StudioToolResult> {
-  const { data, error } = await ctx.db.from('videos').select(VIDEO_COLUMNS).eq('user_id', ctx.userId).order('created_at', { ascending: false }).limit(limit)
+  const { data, error } = await lerVideos0212((colunas) => ctx.db.from('videos').select(colunas).eq('user_id', ctx.userId).order('created_at', { ascending: false }).limit(limit)) // KINEO-ROTULO-PORTA-15S-0212
   if (error) return { ok: false, error: 'Kineo could not list the videos right now. Try again in a minute.' }
-  const rows = (data ?? []) as VideoRow[]
+  const rows = (data ?? []) as unknown as VideoRow[]
   await fillTitlesFromJobs(ctx, rows)
-  const videos = rows.map((v) => ({ id: v.id, title: v.title, status: v.status, duration_seconds: v.duration, engine: v.quality_mode, created_at: v.created_at, ...videoLinks(ctx, v) }))
+  const videos = rows.map((v) => ({ id: v.id, title: v.title, status: v.status, duration_seconds: v.duration, engine: v.quality_mode, ...(engineLabelFor(null, v.engine_used) ? { engine_label: studioEngineLabelDoFilme('seedance', v.created_at, v.engine_used) } : {}) /* KINEO-ROTULO-PORTA-15S-0212 — só com o motor real legível */, created_at: v.created_at, ...videoLinks(ctx, v) }))
   return { ok: true, data: { count: videos.length, videos, library_url: `${ctx.publicOrigin}/library` }, summary: `${videos.length} video(s).` }
 }
 

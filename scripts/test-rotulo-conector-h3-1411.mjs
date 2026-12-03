@@ -33,7 +33,7 @@ function bateria(over = {}) {
   for (const d of S.durationsFor('seedance')) ok(S.estimateCredits('seedance', d) === custo.creditCostForDuration('cinematic_ai', true, d), `(9) conector: créditos de ${d} s sem mudança`)
   const tools = (over[TOOLS] ?? lf(TOOLS)).replace(/\/\/[^\n]*/g, '')
   ok(!/Seedance 1\.5/.test(tools), '(10) studioTools sem "Seedance 1.5" digitado')
-  ok(tools.includes("A 15-second ${studioEngineLabel('seedance')} film is the cheapest way to try."), '(11) a nota do kineo_account lê o rótulo')
+  ok(tools.includes("A 15-second ${studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' })} film is the cheapest way to try."), '(11) a nota do kineo_account lê o rótulo (KINEO-ROTULO-PORTA-15S-0212: o rótulo do PEDIDO de 15 s, que segue a porta; a prova dos 3 estados está em test-rotulo-porta-15s-0212)')
   ok(tools.includes('engine_label: studioEngineLabel(job.engine as never, job.created_at)'), '(12) o status do conector passa a data do filme')
   // o app do ChatGPT
   const ferramentas = K.buildTools({ pausedEngines: [] })
@@ -57,7 +57,7 @@ const mutantes = [
   ['corte no dia errado', { [HAND]: lf(HAND).replace("Date.parse('2026-11-06T00:46:55Z')", "Date.parse('2026-11-11T04:16:42Z')") }],
   ['descrição congelada muda', { ['lib/mcp/kineoMcp.ts']: lf('lib/mcp/kineoMcp.ts').replace('${ROTULOS_DO_CONTRATO_CONGELADO[e as keyof typeof ROTULOS_DO_CONTRATO_CONGELADO]}', '${ENGINE_LABELS[e as keyof typeof ENGINE_LABELS]}') }], // KINEO-ROTULO-CHATGPT-H3-1411 (opção A, CEO 16/11)
   ['conector com régua própria', { [MCP]: lf(MCP).replace('  return rotuloDoMotorNaData(engine, criadoEm)\n', "  return engine === 'seedance' ? 'Seedance 1.5' : rotuloDoMotorNaData(engine, criadoEm)\n") }],
-  ['nota digitada', { [TOOLS]: lf(TOOLS).replace("A 15-second ${studioEngineLabel('seedance')} film", 'A 15-second Seedance 1.5 film') }],
+  ['nota digitada', { [TOOLS]: lf(TOOLS).replace("A 15-second ${studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' })} film", 'A 15-second Seedance 1.5 film') }],
   ['status sem a data', { [TOOLS]: lf(TOOLS).replace('studioEngineLabel(job.engine as never, job.created_at)', 'studioEngineLabel(job.engine as never)') }],
 ]
 let mortos = 0
