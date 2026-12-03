@@ -1,13 +1,17 @@
 'use client'
+
+import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 // KINEO-DOWNLOAD-OFERTA-2810 — o cartão "Remove watermark + HD" que nasce NO clique do download, e o botão
 // "Make it HD" (o ✨ Enhance de sempre) para filme limpo de quem pagou. Decisões e copy: lib/growth/downloadUpsell.ts.
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
 import {
   DOWNLOAD_UPSELL_CLEAN_VERSION, // KINEO-FUNIL2-0112
   DOWNLOAD_UPSELL_VERSION,
   MAKE_IT_HD_COST,
+  type CleanDownloadOfferTrigger,
   type CleanDownloadUpsellCopy, // KINEO-FUNIL2-0112
   type DownloadUpsellCopy,
   type DownloadUpsellOption,
@@ -19,7 +23,6 @@ import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 
 
 // Uma impressão por filme+superfície por carregamento de página (remontar o nó não conta de novo).
 const viewedKeys = new Set<string>()
-
 export function DownloadUpsellCard({
   copy,
   surface,
@@ -56,6 +59,7 @@ export function DownloadUpsellCard({
     viewedKeys.add(key)
     void trackEvent('download_upsell_viewed', {
       version: DOWNLOAD_UPSELL_VERSION,
+      trigger: 'download_click',
       surface,
       video_id: videoId,
       this_film: thisFilm,
@@ -135,9 +139,9 @@ export function DownloadUpsellCard({
 }
 
 // KINEO-FUNIL2-0112 — o cartão do download do filme LIMPO (Kling 4/H3/Omni/Veo/S25, conta grátis provada). Um link só, direto ao
-// Starter mensal (`href`, sem esperar nada: o download já saiu antes deste cartão existir). Impressão: download_upsell_viewed;
-// clique: download_upsell_clicked; fechar: download_upsell_dismissed — os três com version = DOWNLOAD_UPSELL_CLEAN_VERSION e clean: true.
+// A impressão passiva usa delivery_offer_viewed. A visão após Download, o clique de compra e a dispensa mantêm os eventos históricos.
 export function CleanDownloadUpsellCard({
+  trigger = 'download_click',
   copy,
   surface,
   videoId,
@@ -146,6 +150,7 @@ export function CleanDownloadUpsellCard({
   onDismiss,
   extra,
 }: {
+  trigger?: CleanDownloadOfferTrigger
   copy: CleanDownloadUpsellCopy
   surface: DownloadUpsellSurface
   videoId: string | null
@@ -155,18 +160,18 @@ export function CleanDownloadUpsellCard({
   onDismiss: () => void
   extra?: Record<string, unknown>
 }) {
+  const root = useDeliveryOfferImpression(videoId, trigger === 'download_click' ? null : trigger, 'clean', surface)
+  const checkout = useCheckoutLaunch(surface === 'library_card' ? 'library_download_upsell' : 'generate_watermark_unlock')
   useEffect(() => {
-    const key = `clean:${surface}:${videoId ?? 'sem-id'}`
-    if (viewedKeys.has(key)) return
-    viewedKeys.add(key)
-    void trackEvent('download_upsell_viewed', { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, video_id: videoId, clean: true, ...(extra ?? {}) })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [surface, videoId])
+    if (trigger === 'download_click') trackCleanOfferAfterDownload(videoId, surface, extra)
+  }, [videoId, surface, trigger, extra])
 
   return (
     <div
       role="region"
-      aria-label="Make your next film"
+      ref={root}
+      aria-label={copy.title}
+      data-download-upsell-trigger={trigger}
       data-download-upsell={DOWNLOAD_UPSELL_CLEAN_VERSION}
       data-download-upsell-surface={surface}
       style={{
@@ -180,17 +185,23 @@ export function CleanDownloadUpsellCard({
         href={href}
         data-download-upsell-cta="plan"
         data-cta-primario=""
-        onClick={() => {
-          void trackEvent('download_upsell_clicked', { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, option: 'plan', video_id: videoId, clean: true, tier, billing: 'monthly', ...(extra ?? {}) })
+        aria-disabled={checkout.pending !== null}
+        onClick={event => {
+          event.preventDefault()
+          const metadata = { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, option: 'plan', video_id: videoId, clean: true, tier, billing: 'monthly', ...(extra ?? {}), trigger }
+          if (checkout.launch(tier, href, metadata)) void trackEvent('download_upsell_clicked', metadata)
         }}
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 9, padding: '11px 12px',
-          borderRadius: 11, border: '2px solid var(--accent)', background: 'var(--accent)', color: 'var(--on-accent)',
+          borderRadius: 11, border: '2px solid var(--accent)',
+          background: trigger === 'download_click' ? 'var(--accent)' : 'var(--accent-soft)',
+          color: trigger === 'download_click' ? 'var(--on-accent)' : 'var(--text)',
           fontWeight: 900, fontSize: '0.9rem', textDecoration: 'none', lineHeight: 1.35, minHeight: 44,
         }}
       >
         {copy.button}
       </a>
+      {checkout.error && <p role="alert">{checkout.error}</p>}
       <p data-download-upsell-guarantee="" style={{ margin: '7px 0 0', fontSize: '0.68rem', fontWeight: 600, lineHeight: 1.4, color: 'var(--muted)' }}>{copy.sub}</p>
       <button
         type="button"

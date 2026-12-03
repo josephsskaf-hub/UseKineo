@@ -92,12 +92,7 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 /* [CEO 30/11, depois do Gemini] no computador o player fica em ~400 px de altura: player, downloads e a oferta inteira cabem sem rolar */
 @media (min-width:641px){.fluxo-filme[data-um-quadro] .done-result-preview .gv-done-frame{width:min(100%,225px)!important}}
 /* quem não paga: a oferta paga é o botão principal (cheio, largura total) e o "Download MP4" vem logo abaixo, em contorno; quem assina não muda */
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga][data-ff-oferta]{display:flex;flex-direction:column;align-items:stretch}
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga][data-ff-oferta] > *{order:5}
 .fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga][data-ff-oferta] > h2{order:1}
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga][data-ff-oferta] > p{order:2}
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer{order:3;margin-top:10px}
-.fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga][data-ff-oferta] .done-download-primary{order:4;margin-top:8px!important;background:transparent!important;color:var(--rc-text)!important;border:1px solid var(--rc-line)!important}
 .fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer > *{flex-direction:column!important;align-items:stretch!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
 .fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer a:not([data-cta-primario]){width:auto!important;min-height:0!important;margin-top:6px!important;padding:0!important;background:none!important;color:var(--rc-muted)!important;font-size:12px!important;font-weight:600!important;text-decoration:underline;text-align:center}
 .fluxo-filme[data-um-quadro] .done-result-heading[data-ff-quem=nao-paga] .done-ready-offer a[data-cta-primario]{width:100%!important;min-height:48px!important;justify-content:center;background:var(--rc-primary)!important;color:var(--rc-on-primary,#fff)!important;border:0!important;border-radius:14px!important;font-size:15px!important;font-weight:800!important}

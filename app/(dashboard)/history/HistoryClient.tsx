@@ -3,12 +3,17 @@
 import { KineoBoltText } from '@/components/KineoBolt'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 // KINEO-DOWNLOAD-OFERTA-2810 — "Remove watermark + HD" no instante do download, também na estante (/library, /history).
-import { DownloadUpsellCard } from '@/components/growth/DownloadUpsell'
+import { CleanDownloadUpsellCard, DownloadUpsellCard } from '@/components/growth/DownloadUpsell'
+import { useKling4PaidAvailability } from '@/components/Kling4PaidNotice'
+import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
 import {
   DOWNLOAD_UPSELL_CHECKOUT_PATH,
   DOWNLOAD_UPSELL_ONE_TIME_CHECKOUT_PATH,
   DOWNLOAD_UPSELL_VERSION,
+  cleanDownloadUpsellCopy,
+  decideCleanDownloadUpsell,
   decideDownloadUpsell,
+  readConfirmedFreeOfferAccount,
   downloadUpsellCopy,
   libraryFilmCarriesWatermark,
   recallRebuildInputs,
@@ -29,6 +34,7 @@ import Link from 'next/link'
 import { trackCheckoutClick } from '@/lib/trackClick'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { EMAIL_FILME_LANDED_EVENT, EMAIL_FILME_UTM_SOURCE, EMAIL_FILME_VERSION } from '@/lib/growth/emailFilmePronto' // KINEO-EMAIL-FILME-NA-PAGINA-1111
+import { trackCleanOfferAfterDownload } from '@/lib/growth/deliveryOfferAnalytics'
 import { downloadVideoFile } from '@/lib/videoDownload'
 import { engineLabelFor } from '@/lib/engineLabel' // KINEO-CARD-COM-MOTOR-2026-09-16
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
@@ -59,7 +65,8 @@ import { resolveHistoryMilestoneMode } from '@/lib/growth/historyMilestone'
 // "60 credits" DIGITADOS em três lugares, e os três estavam errados no dia
 // seguinte ao reprice. USD fixo aqui (o checkout re-resolve a moeda pelo IP no
 // servidor), mas nunca mais um dígito à mão.
-import { PACK_CREDITS, TIER_CREDITS, TIER_PRICES, formatCheckoutMoney, packPriceLabel } from '@/lib/checkoutPricing'
+import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
+import { MONEY_BACK_GUARANTEE, PACK_CREDITS, TIER_CREDITS, TIER_PRICES, coercePriceRegion, formatCheckoutMoney, getTierPrice, packPriceLabel, type PriceRegion } from '@/lib/checkoutPricing'
 import {
   HISTORY_REFERRAL_MISSION_VARIANT,
   historyReferralMissionCopy,
@@ -435,6 +442,8 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   const interfaceLanguage = useInterfaceLanguage()
   const downloadUpsellCheckout = useCheckoutLaunch('library_download_upsell')
   const [accountNonPaying, setAccountNonPaying] = useState<boolean | null>(null)
+  const [cleanOfferAccount, setCleanOfferAccount] = useState<ReturnType<typeof readConfirmedFreeOfferAccount>>(null)
+  const [cleanOfferQuote, setCleanOfferQuote] = useState<{ currency: SettlementCurrency; region: PriceRegion } | null>(null)
   const [downloadUpsellOpen, setDownloadUpsellOpen] = useState<Record<string, DownloadUpsellSurface>>({})
   const [downloadUpsellDismissed, setDownloadUpsellDismissed] = useState<Record<string, true>>({})
   // #459 — share the public /v/[id] page (native share on mobile, copy on desktop)
@@ -485,12 +494,58 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   const firstVideoOfferCtaRef = useRef<HTMLButtonElement | null>(null)
   const firstVideoOfferHumanViewStopRef = useRef<(() => void) | null>(null)
   const latestVideo = completedVideos[0] ?? null
+  const cleanOfferVideo = embedded && cleanOfferAccount
+    ? completedVideos.find(video => video.video_url && cleanLibraryFilmQuality(video.engine_used, video.quality_mode))
+    : null
+  const cleanOfferQuality = cleanOfferVideo ? cleanLibraryFilmQuality(cleanOfferVideo.engine_used, cleanOfferVideo.quality_mode) : null
+  const cleanOfferKling4 = useKling4PaidAvailability(cleanOfferQuality === 'cinematic_hollywood')
+  const cleanOfferInput = cleanOfferQuality ? {
+    quality: cleanOfferQuality, seconds: cleanOfferVideo?.duration ?? null, kling4PaidLive: cleanOfferKling4?.paidLive ?? null,
+  } : null
+  const cleanOffer = cleanOfferInput ? cleanUpsellOffer(cleanOfferInput) : null
+  const cleanLibraryOffer = cleanOfferVideo && cleanOffer && cleanOfferInput && cleanOfferAccount
+    ? decideCleanDownloadUpsell({
+        trigger: 'library',
+        downloadClicked: false, hasWatermark: false, confirmedFree: true, hasPaid: false,
+        trialActive: cleanOfferAccount.trialActive,
+        trialCanAffordAnother: trialCanAffordAnotherCleanFilm(cleanOfferAccount.balance,
+          cleanOfferVideo.credits_used && cleanOfferVideo.credits_used > 0 ? cleanOfferVideo.credits_used : cleanUpsellFilmCost(cleanOfferInput)),
+        fullVersionOffer: false,
+        dismissed: downloadUpsellDismissed[cleanOfferVideo.id] === true,
+      }).visible : false
+  useEffect(() => {
+    if (!cleanLibraryOffer) return
+    let requestVersion = 0
+    function refreshQuote() {
+      const version = ++requestVersion
+      setCleanOfferQuote(null)
+      void fetch('/api/library/offer-currency', { cache: 'no-store' })
+        .then(response => response.ok ? response.json() : null)
+        .then(geo => {
+          const currency = geo?.settlement_currency
+          if (version === requestVersion && (currency === 'usd' || currency === 'brl')) {
+            setCleanOfferQuote({ currency, region: coercePriceRegion(geo.region) })
+          }
+        })
+        .catch(() => {})
+    }
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) refreshQuote()
+    }
+    refreshQuote()
+    window.addEventListener('pageshow', onPageShow)
+    return () => {
+      requestVersion++
+      window.removeEventListener('pageshow', onPageShow)
+    }
+  }, [cleanLibraryOffer])
   useEffect(() => {
     let cancelled = false
     fetch('/api/credits', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (cancelled || !d) return
+        if (embedded) setCleanOfferAccount(readConfirmedFreeOfferAccount(d))
         const balance = Math.max(0, Number(d.credits ?? 0))
         // KINEO-TRIAL-BLOCKERS-2026-08-07 — trial ativo tem export limpo (o
         // servidor deixou de marcar os renders do trial). Sem este termo a
@@ -834,6 +889,9 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   // KINEO-DOWNLOAD-OFERTA-2810 — o instante: abre a oferta ao lado do botão apertado e entrega o arquivo pelo
   // handleDownload de sempre, intocado (mesmo caminho, mesma mensagem, mesmo evento).
   function handleDownloadWithUpsell(video: Video, surface: DownloadUpsellSurface) {
+    if (video.video_url && !downloadingId && cleanLibraryOffer && cleanOfferVideo?.id === video.id) {
+      trackCleanOfferAfterDownload(video.id, surface, { quality_mode: cleanOfferQuality, films: cleanOffer?.films ?? null })
+    }
     if (video.video_url && !downloadingId && libraryFilmCarriesWatermark({ qualityMode: video.quality_mode, accountNonPaying })) {
       setDownloadUpsellOpen(prev => ({ ...prev, [video.id]: surface }))
     }
@@ -1837,7 +1895,27 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                     <span>{downloadingId === video.id ? 'Preparing…' : isWatermarkedFastAsset(video) ? 'Download · watermark' : 'Download MP4'}</span>
                   </button>
                   {/* KINEO-DOWNLOAD-OFERTA-2810 — a oferta nasce colada no download apertado, largura inteira do card. */}
-                  {downloadUpsellOpen[video.id] === 'library_card' && downloadUpsellVisible(video) && (
+                  {cleanLibraryOffer && cleanOfferVideo?.id === video.id && cleanOffer && (
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <CleanDownloadUpsellCard
+                        trigger="library"
+                        copy={cleanDownloadUpsellCopy({
+                          priceLabel: cleanOfferQuote
+                            ? cleanOfferQuote.currency === 'brl'
+                              ? formatSettlementMoney('brl', planSettlementAmountMinor(cleanOffer.tier, 'monthly', 'brl', getTierPrice(cleanOffer.tier, 'usd', cleanOfferQuote.region)))
+                              : formatCheckoutMoney('usd', getTierPrice(cleanOffer.tier, 'usd', cleanOfferQuote.region))
+                            : null,
+                          films: cleanOffer.films, guarantee: MONEY_BACK_GUARANTEE, lang: interfaceLanguage, tier: cleanOffer.tier,
+                        })}
+                        surface="library_card"
+                        videoId={video.id}
+                        href={cleanOffer.href}
+                        tier={cleanOffer.tier}
+                        onDismiss={() => setDownloadUpsellDismissed(prev => ({ ...prev, [video.id]: true }))}
+                      />
+                    </div>
+                  )}
+                  {!(embedded && cleanLibraryFilmQuality(video.engine_used, video.quality_mode)) && downloadUpsellOpen[video.id] === 'library_card' && downloadUpsellVisible(video) && (
                     <div style={{ gridColumn: '1 / -1', marginTop: -4 }}>{renderDownloadUpsell(video, 'library_card')}</div>
                   )}
                   {/* KINEO-ENHANCE-2026-08-17 — Topaz film polish, 10 cr */}

@@ -8,6 +8,10 @@
 // cannot silently discard valid anonymous or authenticated funnel events.
 
 import { NextRequest, NextResponse } from 'next/server'
+import { parseConsentCookie } from '@/lib/consent'
+import { DOWNLOAD_UPSELL_CLEAN_VERSION } from '@/lib/growth/downloadUpsell'
+import { DELIVERY_OFFER_VIEWED } from '@/lib/growth/deliveryOfferEvents'
+import { deliveryImpressionId } from '@/lib/growth/cleanDownloadImpressionId'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 // KINEO-QUEM-E-GENTE-2026-09-07 (fv-r10) — as três funções já existem e são
@@ -18,6 +22,8 @@ import { clientIp, hashIp, isLikelyBot } from '@/lib/requestIdentity'
 import { businessAdsStamp } from '@/lib/growth/businessAdsAttribution'
 
 export const dynamic = 'force-dynamic'
+
+const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
   'kling4_reserva_relogio', // KINEO-RESERVA-COM-IMAGEM-2011 [revisor 20/11, 2ª volta] — a hora do banco da espera pelo dono do desenho (sem URL nem texto)
@@ -579,6 +585,34 @@ export async function POST(req: NextRequest) {
     const admin = createServiceClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
+
+    const passiveOffer = name === DELIVERY_OFFER_VIEWED
+    const { trigger, card } = metadata
+    const passiveTrigger = trigger === 'zero_click_ready' || trigger === 'library'
+    if (name === 'download_upsell_viewed' && passiveTrigger) {
+      return NextResponse.json({ ok: true, stored: false })
+    }
+    const cleanDeliveryView = name === 'download_upsell_viewed' && metadata.version === DOWNLOAD_UPSELL_CLEAN_VERSION &&
+      metadata.clean === true && trigger !== undefined
+    if (passiveOffer || cleanDeliveryView) {
+      const { video_id: videoId } = metadata
+      const validContext = passiveOffer
+        ? passiveTrigger && (card === 'clean' || (card === 'full_version' && trigger === 'zero_click_ready'))
+        : trigger === 'download_click'
+      const consentCookie = req.headers?.get('cookie')
+      if (!userId || typeof videoId !== 'string' || !FILM_ID_PATTERN.test(videoId) || !validContext ||
+          req.headers?.get('sec-gpc') === '1' || parseConsentCookie(consentCookie) === 'denied') {
+        return NextResponse.json({ ok: true, stored: false })
+      }
+      const normalizedVideoId = videoId.toLowerCase()
+      const ownedFilm = await admin.from('videos').select('id').eq('id', normalizedVideoId).eq('user_id', userId).maybeSingle()
+      if (ownedFilm.error || ownedFilm.data?.id !== normalizedVideoId) return NextResponse.json({ ok: true, stored: false })
+      stampedMetadata.video_id = normalizedVideoId
+      row.id = deliveryImpressionId(name, userId, normalizedVideoId)
+      // Preserve the first surface if that insert committed and its HTTP response was lost.
+      const saved = await admin.from('events').upsert(row, { onConflict: 'id', ignoreDuplicates: true })
+      return NextResponse.json({ ok: true, stored: !saved.error })
+    }
 
     let { error } = await admin.from('events').insert(row)
     // Preserve compatibility with old environments that only have the

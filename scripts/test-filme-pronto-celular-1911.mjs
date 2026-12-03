@@ -11,7 +11,7 @@ function problems(code) {
   const heading = code.indexOf('<div className="done-result-heading"')
   const download = code.indexOf('data-testid="done-download-top"', heading)
   const exits = code.indexOf('<FilmReadyExits ', heading)
-  const offer = code.indexOf('<div className="done-ready-offer">', heading)
+  const offer = code.indexOf('<div className="done-ready-offer"', heading)
   const player = code.indexOf('<div className="done-result-preview">', heading)
 
   const mais = code.indexOf('<details className="ff-mais"', player)
@@ -25,7 +25,7 @@ function problems(code) {
 assert.deepEqual(problems(source), [])
 const mutants = [
   ['<FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />', '', 'O download vem antes dos atalhos e da oferta, todos antes do player no HTML'],
-  ['<div className="done-ready-offer">', '<div className="done-ready-offer"><FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} />', 'Cada oferta tem uma só posição'],
+  ['<div className="done-ready-offer" ref={fullVersionOfferEligible ? fullVersionOfferRef : undefined}>', '<div className="done-ready-offer" ref={fullVersionOfferEligible ? fullVersionOfferRef : undefined}><FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} />', 'Cada oferta tem uma só posição'],
   ['{fullVersionOfferEligible\n', '{!fullVersionOfferEligible\n', 'A oferta corresponde à conta e ao filme'],
   [": deliveryOfferSlot === 'next_film'\n", ": deliveryOfferSlot === 'full_version'\n", 'A oferta corresponde à conta e ao filme'],
 ]
