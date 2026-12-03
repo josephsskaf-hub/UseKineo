@@ -161,8 +161,11 @@ export function aplicarEpocaVisual(prompt: string, epoca: string | undefined, fo
         ].filter(Boolean).slice(0, 2).join(', ') || 'period materials and finishes on the objects shown'
   const semMarca = prompt.replace(MARCA, '').trim()
   const corpo = semMarca.replace(FIGURINO_ANTIGO, '').replace(FIXADOR_ANTIGO, '').trim()
-  const escala = /^(?:(?:wide|medium|long|aerial|full|establishing) shot|close[- ]up)\.\s+/iu.exec(corpo)?.[0] ?? ''
-  const resto = corpo.slice(escala.length)
+  // KINEO-N2-EPOCA-DEPOIS-DO-MEIO-0312 [CEO 03/12, N2-a] — a trava do meio ("Film visual medium: …. ") fica a 1ª coisa do prompt: a época entrava na
+  // frente dela, e o texto curto do Kling 4 (promptCurtoDoFilmeKling4, semMolduraParaKling4: âncora ^Film visual medium:) perdia o lugar e a ação.
+  const meio = /^Film visual medium: .+?\.\s+/u.exec(corpo)?.[0] ?? ''
+  const escala = /^(?:(?:wide|medium|long|aerial|full|establishing) shot|close[- ]up)\.\s+/iu.exec(corpo.slice(meio.length))?.[0] ?? ''
+  const resto = corpo.slice(meio.length + escala.length)
   let periodo = 'Period setting: ' + epoca + ', ' + design + '.'
   if (teto !== undefined) {
     const livre = teto - Array.from(corpo).length - 1
@@ -183,9 +186,9 @@ export function aplicarEpocaVisual(prompt: string, epoca: string | undefined, fo
     }
     if (acao >= 0) {
       const frase = frases.splice(acao, 1)[0].trim()
-      const movido = (escala + periodo + ' ' + frase + (/[.!?]$/u.test(frase) ? ' ' : '. ') + frases.join(' ').trim()).trimEnd()
+      const movido = (meio + escala + periodo + ' ' + frase + (/[.!?]$/u.test(frase) ? ' ' : '. ') + frases.join(' ').trim()).trimEnd()
       if (teto === undefined || Array.from(movido).length <= teto) return movido
     }
   }
-  return escala + periodo + ' ' + resto
+  return meio + escala + periodo + ' ' + resto
 }
