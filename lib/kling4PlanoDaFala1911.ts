@@ -32,7 +32,10 @@ export const soSemFicha = (modo: ModoPlanoDaFala, contaDaCasa: boolean): boolean
 // Aqui: com aquele passe ativo no filme, a ficha não manda mais o cliente ao caminho de hoje; o filme segue o A2 e a ficha fica só onde é citada.
 // Sem o passe (casa sem o pedido explícito, qualidade herdada, elenco vazio) a guarda de hoje vale. 'off' = a guarda 'sem_ficha' byte a byte a de 02/12.
 export type ModoComFicha0312 = 'off' | 'onde_cita'
-export const PLANO_DA_FALA_COM_FICHA_0312: ModoComFicha0312 = 'onde_cita' // desligar = 'off' (volta o 'sem_ficha' de hoje)
+// [CEO 03/12 15:26] ESTREIA DESLIGADA: o revisor (Pedido AJ, item 2(d)) executou o filme de 2 personagens nomeados na mesma cena fundida, em que a v1 da
+// ficha só onde cita mantém as duas fichas nos 4 planos (um dos casos que criaram o 'sem_ficha' em 19/11); sem render que prove o ganho. Ligar = 'onde_cita',
+// depois que a v2 separar a ficha por pessoa (N2).
+export const PLANO_DA_FALA_COM_FICHA_0312: ModoComFicha0312 = 'off' // ligar = 'onde_cita' (só depois do N2)
 export const PLANO_DA_FALA_COM_FICHA_0312_VERSAO = 'com_ficha_0312_v1'
 /** O filme com ficha segue o caminho novo: só com a chave e com o passe da ficha só onde cita ativo NESTE filme. */
 export const comFichaPeloCaminhoNovo = (modo: ModoComFicha0312, fichaSoOndeCitaNoFilme: boolean): boolean => modo === 'onde_cita' && fichaSoOndeCitaNoFilme === true

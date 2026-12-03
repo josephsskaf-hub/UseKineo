@@ -2,7 +2,7 @@
 // Guardião do pacote N1 do diagnóstico docs/semana-3/MOTORES-NOTA-8-CAUSAS-0312.md. Node puro, sem rede, sem render: executa as libs REAIS e confere o
 // TEXTO que iria ao motor ANTES e DEPOIS, com casos tirados dos filmes do diagnóstico (resumidos, sem conta nem texto do cliente copiado):
 //  C5+C6 · KINEO-PRIMEIRO-PLANO-E-ESCRITA-0312 — a regra do descritor por seção ganha o 1º plano com o sujeito (nº 25, 26) e nada de superfície escrita (nº 11, 12).
-//  C1    · KINEO-PLANO-DA-FALA-COM-FICHA-0312 — filme de cliente com ficha segue o A2 quando a ficha só onde cita está ativa (nº 15, 27, 33): a metade nasce
+//  C1    · KINEO-PLANO-DA-FALA-COM-FICHA-0312 — filme de cliente com ficha segue o A2 quando a ficha só onde cita está ativa (nº 15, 27, 33): a metade nasce  [CEO 03/12 15:26: a chave estreia em 'off'; o guardião prova os dois estados com o modo injetado]
 //          da descrição, não do molde "Main subject of this shot: <pista>"; a ficha fica só no plano que a cita.
 //  C4(b) · KINEO-FICHA-FORA-DO-PEDIDO-0312 — a frase "exactly as the author wrote" que não está no pedido é recusada (nº 19).
 //  C4(e) · KINEO-CASCA-E-GENTE-NA-LINHA-0312 — camarão não recebe "natural fur" (nº 21); o Noah homem não vira "a living creature" (nº 27).
@@ -111,7 +111,7 @@ async function prova(over = {}) {
   no(!/'\\n- KINEO-PRIMEIRO-PLANO-0312/.test(read(LIB)), 'C5.6 a linha nova é marcada (o modelo e o eco do dry_run a reconhecem)')
 
   // ════ C1 · filme com ficha pelo caminho novo ════
-  no(L.PLANO_DA_FALA_COM_FICHA_0312 !== 'onde_cita', "C1.0 a chave KINEO-PLANO-DA-FALA-COM-FICHA-0312 em 'onde_cita' no commit ('off' = o sem_ficha de hoje)")
+  no(L.PLANO_DA_FALA_COM_FICHA_0312 !== 'off', "C1.0 [CEO 03/12 15:26] a chave KINEO-PLANO-DA-FALA-COM-FICHA-0312 estreia em 'off' (2 nomeados na cena fundida, Pedido AJ 2(d)); ligar = 'onde_cita' depois do N2")
   no(!L.comFichaPeloCaminhoNovo('onde_cita', true) || L.comFichaPeloCaminhoNovo('onde_cita', false) || L.comFichaPeloCaminhoNovo('off', true) || L.comFichaPeloCaminhoNovo('onde_cita', undefined), 'C1.1 só com a chave E a ficha só onde cita ativa no filme')
   // a guarda da rota, avaliada pela expressão da própria linha (cliente, casa; passe ligado ou não)
   { const m1 = /const comFicha0312 = (comFichaPeloCaminhoNovo\(PLANO_DA_FALA_COM_FICHA_0312, typeof fichaSoOndeCita3011 !== 'undefined' && fichaSoOndeCita3011 === true\))/.exec(rota)
@@ -122,10 +122,17 @@ async function prova(over = {}) {
     no(!rota.includes('if (comFicha0312 && rastro1911 && kling4Prompts.some(cenaTemFicha)) rastro1911.versao = `${rastro1911.versao}+${PLANO_DA_FALA_COM_FICHA_0312_VERSAO}`'), 'C1.4 o claim diz que o filme com ficha seguiu o caminho novo por esta chave')
     no(!/import \{[^}]*comFichaPeloCaminhoNovo, PLANO_DA_FALA_COM_FICHA_0312, PLANO_DA_FALA_COM_FICHA_0312_VERSAO[^}]*\} from '@\/lib\/kling4PlanoDaFala1911'/.test(rota), 'C1.5 a rota importa a chave da lib')
     if (m1 && m2) {
-      const guarda = (modoA2, casa, passe, comFicha) => new Function('comFichaPeloCaminhoNovo', 'PLANO_DA_FALA_COM_FICHA_0312', 'fichaSoOndeCita3011', 'soSemFicha', 'kling4DescritorForte1911', 'KLING4_DESCRITOR_FORTE_1911', 'KLING4_PLANO_DA_FALA_1911', 'isDryRunAccount', 'user', `const comFicha0312 = ${m1[1]}; return (${m2[1]}) && ${comFicha}`)(L.comFichaPeloCaminhoNovo, L.PLANO_DA_FALA_COM_FICHA_0312, passe, L.soSemFicha, true, modoA2, modoA2, () => casa, { email: 'x' })
+      const guardaEm = (modo0312, modoA2, casa, passe, comFicha) => new Function('comFichaPeloCaminhoNovo', 'PLANO_DA_FALA_COM_FICHA_0312', 'fichaSoOndeCita3011', 'soSemFicha', 'kling4DescritorForte1911', 'KLING4_DESCRITOR_FORTE_1911', 'KLING4_PLANO_DA_FALA_1911', 'isDryRunAccount', 'user', `const comFicha0312 = ${m1[1]}; return (${m2[1]}) && ${comFicha}`)(L.comFichaPeloCaminhoNovo, modo0312, passe, L.soSemFicha, true, modoA2, modoA2, () => casa, { email: 'x' })
+      const guarda = (...a) => guardaEm('onde_cita', ...a) // o comportamento LIGADO, com o modo injetado (o padrão do commit é 'off')
       no(guarda('sem_ficha', false, true, true), 'C1.6 cliente com ficha e o passe ativo: NÃO volta ao caminho de hoje')
       no(!guarda('sem_ficha', false, false, true), 'C1.7 cliente com ficha SEM o passe (qualidade herdada, elenco vazio): volta ao de hoje, como em 02/12')
       no(guarda('sem_ficha', true, false, true) || guarda('sem_ficha', false, true, false), 'C1.8 a casa e o filme sem ficha: como hoje (caminho novo)')
+      // DESLIGADO ('off', o padrão): a guarda é a de 02/12 em todo caso — cliente com ficha volta ao caminho de hoje mesmo com o passe
+      for (const modoA2 of ['sem_ficha', 'off', 'all']) for (const casa of [true, false]) for (const passe of [true, false, undefined]) for (const cf of [true, false])
+        no(guardaEm('off', modoA2, casa, passe, cf) !== (L.soSemFicha(modoA2, casa) && cf), `C1.17 'off' = a guarda de 02/12 (${modoA2}, casa=${casa}, passe=${passe}, ficha=${cf})`)
+      for (const modoA2 of ['sem_ficha', 'off', 'all']) for (const casa of [true, false]) for (const passe of [true, false, undefined]) for (const cf of [true, false])
+        no(guardaEm(L.PLANO_DA_FALA_COM_FICHA_0312, modoA2, casa, passe, cf) !== (L.soSemFicha(modoA2, casa) && cf), `C1.18 o PADRÃO do commit = a guarda de 02/12 (${modoA2}, casa=${casa}, passe=${passe}, ficha=${cf})`)
+      no(L.comFichaPeloCaminhoNovo(L.PLANO_DA_FALA_COM_FICHA_0312, true), 'C1.19 com o padrão, o rastro nunca ganha +com_ficha_0312_v1 (comFicha0312 = false)')
     }
   }
   // o texto ANTES (caminho de hoje: o molde da pista) e DEPOIS (A2: a descrição), com a ficha só onde cita
@@ -255,7 +262,7 @@ const MUT = [
   ['C5 sem a pista de clima', LIB, (s) => s.replace("A mood hint (a forest, fog, mist, sky, field, rainbow, landscape or an empty place) is never the whole first shot: it may only be where that subject is, unless that place is itself what the request is about.", 'Any hint may open the film.')],
   ['C5 sem a exceção do lugar-assunto', LIB, (s) => s.replace(', unless that place is itself what the request is about.', '.')],
   ['C6 sem a regra da escrita', LIB, (s) => s.replace("  '\\n- KINEO-SEM-ESCRITA-0312: never ask for readable writing in a shot: no title, sign, label, page, map, dial, screen text, newspaper, headline, banner or brand name to be visible or read. ' +\n  'Show such an object closed, from the side or out of focus, and never write that something is labeled.'", "  ''")],
-  ['C1 chave em off', LIB, (s) => s.replace("export const PLANO_DA_FALA_COM_FICHA_0312: ModoComFicha0312 = 'onde_cita'", "export const PLANO_DA_FALA_COM_FICHA_0312: ModoComFicha0312 = 'off'")],
+  ['C1 padrão volta a onde_cita', LIB, (s) => s.replace("export const PLANO_DA_FALA_COM_FICHA_0312: ModoComFicha0312 = 'off'", "export const PLANO_DA_FALA_COM_FICHA_0312: ModoComFicha0312 = 'onde_cita'")],
   ['C1 sem exigir o passe', LIB, (s) => s.replace("modo === 'onde_cita' && fichaSoOndeCitaNoFilme === true", "modo === 'onde_cita'")],
   ['C1 rota sem a chave na guarda', ROTA, (s) => s.replace('isDryRunAccount(user.email)) && !comFicha0312\n', 'isDryRunAccount(user.email))\n')],
   ['C1 rota sem o passe do filme', ROTA, (s) => s.replace("typeof fichaSoOndeCita3011 !== 'undefined' && fichaSoOndeCita3011 === true) //", 'true) //')],
