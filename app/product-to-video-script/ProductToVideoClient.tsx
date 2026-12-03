@@ -84,7 +84,7 @@ export default function ProductToVideoClient() {
     }
   }
 
-  function useExample(example: (typeof EXAMPLES)[number]) {
+  function generateExample(example: (typeof EXAMPLES)[number]) {
     void generate(example.facts, example.audience)
   }
 
@@ -146,7 +146,7 @@ export default function ProductToVideoClient() {
                 key={example.name}
                 type="button"
                 disabled={loading}
-                onClick={() => useExample(example)}
+                onClick={() => generateExample(example)}
                 style={{ borderRadius: 999, padding: '7px 11px', border: '1px solid rgba(255,255,255,.11)', background: 'rgba(255,255,255,.045)', color: '#bdbdc4', fontSize: '.76rem', cursor: loading ? 'default' : 'pointer' }}
               >
                 {example.name}

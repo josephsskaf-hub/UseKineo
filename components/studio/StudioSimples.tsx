@@ -140,7 +140,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     duration: number; language: string; style: typeof styleChoice; aspect: string; engine: string; voice: FilmVoiceMode
   } | null>(null)
   const [voiceNotice, setVoiceNotice] = useState('')
-  function useNarration(reason: string) {
+  function switchToNarrator(reason: string) {
     if (!moldura || voiceMode !== 'characters') return
     setVoiceMode('narrator')
     setBeforeDialogue(null)
@@ -151,7 +151,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const selectedLook = dialoguePreset ? 'photoreal' : showFilmStyle ? styleChoice?.chosen : undefined
   const look = selectedLook ?? suggestedLook
   const filmStylePicker = showFilmStyle && look && <FilmStylePicker look={look} text={texto} onSelect={next => {
-    if (next !== 'photoreal') useNarration('Narrator selected because dialogue needs Realistic.')
+    if (next !== 'photoreal') switchToNarrator('Narrator selected because dialogue needs Realistic.')
     setStyleChoice(choice => ({
       initial: choice?.initial ?? look,
       chosen: next,
@@ -409,7 +409,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       const livre = k === 'seedance' || (!entry && k === motorDoLink) || (motores ?? []).some((o) => o.key === k && o.estado === 'livre')
       if (!livre) return
       touched.current = true
-      if (k !== 'seedance') useNarration('Narrator selected because dialogue uses the Standard engine.')
+      if (k !== 'seedance') switchToNarrator('Narrator selected because dialogue uses the Standard engine.')
       setEscolhido(k)
       const opcoes = duracoesDoMotor(k, kling4AoVivo(kling4))
       if (!opcoes.includes(duracao)) setDuracao(opcoes.find((d) => d >= duracao) ?? opcoes[opcoes.length - 1])
@@ -417,9 +417,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
 
     return <>{moldura({ camera, setCamera, gerarComReferencias, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount } : {}), motor, texto, escrever, caixa, aviso, limiteMax: limite.max, duracao, opcoesDuracao,
-      setDuracao: d => { touched.current = true; if (d !== 15) useNarration('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
-      formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') useNarration('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
-      lingua, setLingua: l => { touched.current = true; if (l !== 'en') useNarration('Narrator selected because dialogue needs English.'); setLingua(l) },
+      setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
+      formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
+      lingua, setLingua: l => { touched.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) },
       palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}) })}</>
   }
 

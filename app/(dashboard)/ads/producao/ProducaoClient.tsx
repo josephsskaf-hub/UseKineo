@@ -182,7 +182,7 @@ export default function ProducaoClient() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not create the character.') } finally { setBusy(null) }
   }
 
-  async function useSaved(c: SavedCharacter) {
+  async function selectSavedCharacter(c: SavedCharacter) {
     setBusy('character'); setError(null)
     try {
       const blob = await (await fetch(c.image_url)).blob()
@@ -435,7 +435,7 @@ export default function ProducaoClient() {
                 <p style={{ ...small, marginTop: 0 }}><UiLabel>My characters</UiLabel></p>
                 <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingTop: 6 }}>
                   {saved.slice(0, 12).map((c) => (
-                    <button key={c.id} type="button" title={c.name} disabled={!!busy} onClick={() => useSaved(c)} style={{ flex: '0 0 56px', aspectRatio: '9 / 16', padding: 0, borderRadius: 10, overflow: 'hidden', border: C.border, cursor: 'pointer', background: C.soft }}>
+                    <button key={c.id} type="button" title={c.name} disabled={!!busy} onClick={() => selectSavedCharacter(c)} style={{ flex: '0 0 56px', aspectRatio: '9 / 16', padding: 0, borderRadius: 10, overflow: 'hidden', border: C.border, cursor: 'pointer', background: C.soft }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={c.image_url} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </button>

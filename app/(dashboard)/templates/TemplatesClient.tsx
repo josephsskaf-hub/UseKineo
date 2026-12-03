@@ -85,7 +85,7 @@ export default function TemplatesClient() {
   const router = useRouter()
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
 
-  function useTemplate(prompt: string) {
+  function openTemplate(prompt: string) {
     router.push(`/studio/create?prompt=${encodeURIComponent(prompt)}`)
   }
 
@@ -250,7 +250,7 @@ export default function TemplatesClient() {
               {/* CTA */}
               <button
                 type="button"
-                onClick={() => useTemplate(t.prompt)}
+                onClick={() => openTemplate(t.prompt)}
                 className="tmpl-btn rounded-[980px] py-2.5 text-sm font-black mt-auto"
                 style={{
                   background: '#f5f5f7',

@@ -35,6 +35,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Tipos — npx tsc --noEmit
         run: npx tsc --noEmit --incremental false
+      - name: Regras de hooks do React
+        if: success() || failure()
+        run: node scripts/test-react-hooks-rules.mjs
       - name: Guardiões do portão — dinheiro, cobrança, login e entrega
         if: success() || failure()
         run: bash scripts/ci/rodar-lista.sh scripts/ci/portao.txt
