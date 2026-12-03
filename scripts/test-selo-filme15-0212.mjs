@@ -6,12 +6,16 @@ import { semH3Turbo0511 } from './test-support/desfaz-h3-turbo-0511.mjs'
 const flag = 'lib/cinematic/filme15sSemH30212.ts'
 const offer = 'lib/cinematic/standardFilmOffer0212.ts'
 const read = 'lib/admin/film15Receipts0212.ts'
+const modeDeclaration = /(FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = )'(off|internal|public)'/
+assert.match(readFileSync(flag, 'utf8'), modeDeclaration, 'the real release mode has an explicit declaration')
+assert.equal(createOfflineLoader()(flag).FILME_15S_SEM_H3_0212, 'public', 'this junction must use the approved public default')
 const oldShort = 'Short films are available on MiniMax H3 Turbo, Kling 4.0, MiniMax H3 and Seedance 2.5; pick 35 s for this engine.'
 function checkOffer(mode, change) {
   const load = createOfflineLoader({ source: (file, text) => {
-    if (file === flag) text = text.replace("ModoFilme15sSemH30212 = 'internal'", "ModoFilme15sSemH30212 = '" + mode + "'")
+    if (file === flag) text = text.replace(modeDeclaration, (_, assignment) => assignment + "'" + mode + "'")
     return file === offer && change ? change(text) : text
   } })
+  assert.equal(load(flag).FILME_15S_SEM_H3_0212, mode, 'the test actually loaded the requested state')
   const { standardFilm15Offer, standardFilmRetirementOffer, filmDispatchErrorMessage } = load(offer)
   const duration = load('lib/durationByEngine.ts')
   const legacyRetirement = load('lib/engineLaunch.ts').engineRetired('veo')
