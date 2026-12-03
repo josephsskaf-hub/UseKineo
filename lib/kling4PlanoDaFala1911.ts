@@ -66,6 +66,20 @@ export const REGRA_DA_CAMERA_2511 =
   'the subject moves toward or across the camera with the face visible, never away from it, unless the author\'s words for that shot say the subject is leaving; ' +
   'the author\'s words for the shot always decide.'
 
+// ═══ KINEO-PRIMEIRO-PLANO-E-ESCRITA-0312 [dono 03/12: "deixe os motores nota média 8, 8,5"; diagnóstico docs/semana-3/MOTORES-NOTA-8-CAUSAS-0312.md, C5 e C6] ═══
+// C5: o roteiro abre o gancho com uma pista de clima ([Pexels: foggy forest path], "dusty field", "rainbow") e o descritor, mesmo no A2, a copiava como plano 1
+// sem o assunto (nº 25 "Dense fog envelops a mysterious forest path", nº 26 "A mist-covered, overgrown forest path"): a regra abaixo só cuidava do ÚLTIMO plano.
+// C6: o plano pedia superfície escrita ("the title" do livro no nº 11, "a prominent forbidden sign" no nº 12, "building labeled" no nº 1, a bússola no nº 25) e
+// o motor inventa letras. O Kling 4.0 da fal (kling/v4/image-to-video e kling/v4/reference-to-video, schema público lido em 03/12) NÃO tem negative_prompt:
+// a guarda é aqui, no texto que o descritor escreve. Só a chamada por seção (A1/A2). false = REGRA_DO_PLANO_DA_FALA byte a byte a de 02/12.
+export const PRIMEIRO_PLANO_E_ESCRITA_0312: boolean = true // desligar = false
+export const PRIMEIRO_PLANO_E_ESCRITA_0312_VERSAO = 'primeiro_plano_e_escrita_0312_v1'
+export const REGRA_PRIMEIRO_PLANO_E_ESCRITA_0312 =
+  '\n- KINEO-PRIMEIRO-PLANO-0312: the FIRST item shows the central subject of the Topic (the person, creature or thing the request is about) in the first frame. ' +
+  'A mood hint (a forest, fog, mist, sky, field, rainbow, landscape or an empty place) is never the whole first shot: it may only be where that subject is, unless that place is itself what the request is about.' +
+  '\n- KINEO-SEM-ESCRITA-0312: never ask for readable writing in a shot: no title, sign, label, page, map, dial, screen text, newspaper, headline, banner or brand name to be visible or read. ' +
+  'Show such an object closed, from the side or out of focus, and never write that something is labeled.'
+
 /** Acrescentado ao sistema do descritor SÓ na chamada por seção (cada item = uma seção do roteiro). */
 export const REGRA_DO_PLANO_DA_FALA = '\n- KINEO-PLANO-DA-FALA-1911: each item is ONE short shot (about 3 to 5 seconds) of a 15-second film, one per narration line, in order. Write it from the Topic (the person\'s request) and that line\'s narration: show the subject that narration is about, doing what it says. The visual hint is only a stock-footage search term: it may add surroundings but a shot is never only the hint. The LAST item shows how the story ends, with the central subject of the Topic clearly visible in that final moment, never an empty landscape, sky or mood shot.' +
   // [ensaio A2 19/11] "Aerial shot" abria o plano 1 em 34 de 47 filmes (a regra de câmera da rota lista "aerial" primeiro); frases cortadas na vírgula; a cor do
@@ -74,7 +88,8 @@ export const REGRA_DO_PLANO_DA_FALA = '\n- KINEO-PLANO-DA-FALA-1911: each item i
   '\n- The FIRST sentence of each item is a complete shot on its own (who, doing what, where) in at most 18 words; at most one more short sentence of detail may follow.' +
   '\n- Never describe how a named or recurring character looks (age, hair, skin, clothes, colours): a character sheet sets that; describe only what they do.' +
   // [2º ensaio, 80d9a38d] "describe only what is seen" tirou o low-poly/PS1 que o pedido escreveu (o 1º ensaio o tinha): o estilo do PEDIDO fica em todo item
-  '\n- Keep in every item the visual style the request asks for (for example low-poly, pixel art, claymation, anime, retro video game).'
+  '\n- Keep in every item the visual style the request asks for (for example low-poly, pixel art, claymation, anime, retro video game).' +
+  (PRIMEIRO_PLANO_E_ESCRITA_0312 ? REGRA_PRIMEIRO_PLANO_E_ESCRITA_0312 : '') // KINEO-PRIMEIRO-PLANO-E-ESCRITA-0312
 
 // KINEO-CAMERA-POR-SECAO-2511 [CEO 25/11 16:33, ensaio da câmera: 0 de 16 planos com deslocamento disseram a câmera] CAUSA: a regra da câmera chegava ao
 // sistema da chamada por seção, mas no MEIO; a regra do plano da fala vinha DEPOIS e mandava o contrário ("Do not name a camera move, lens or shot type …
