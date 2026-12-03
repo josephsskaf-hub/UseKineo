@@ -36,7 +36,7 @@ const FORM_COPY = {
   },
 } as const
 
-export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO_CAMPAIGN, placement = 'hero_form', preserveHandoffForSignedIn = false, topicOptions, renderInput, exposurePage }: { formId: string; campaign?: string; placement?: string; preserveHandoffForSignedIn?: boolean; topicOptions?: ComponentProps<typeof TopicGeneratorForm>; renderInput?: (mode: { scriptMode: 'ai' | 'verbatim' }) => ReactNode; exposurePage?: OrganicFilmBoxPage }) {
+export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO_CAMPAIGN, placement = 'hero_form', preserveHandoffForSignedIn = false, topicOptions, renderInput, exposurePage, exposureVariant = ORGANIC_FILM_BOX_VARIANT }: { formId: string; campaign?: string; placement?: string; preserveHandoffForSignedIn?: boolean; topicOptions?: ComponentProps<typeof TopicGeneratorForm>; renderInput?: (mode: { scriptMode: 'ai' | 'verbatim' }) => ReactNode; exposurePage?: OrganicFilmBoxPage; exposureVariant?: string }) {
   const [inputMode, setInputMode] = useState<TextToVideoInputMode>('idea')
   const selected = getTextToVideoInputMode(inputMode)
   const isFinishedScript = selected.id === 'finished_script'
@@ -48,7 +48,7 @@ export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO
     const record = () => {
       if (sent || !visible || document.visibilityState !== 'visible') return
       sent = true
-      void trackClosedEvent(ORGANIC_FILM_BOX_EXPOSURE, { variant: ORGANIC_FILM_BOX_VARIANT }, exposurePage)
+      void trackClosedEvent(ORGANIC_FILM_BOX_EXPOSURE, { variant: exposureVariant }, exposurePage)
     }
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting && entry.intersectionRatio >= 0.5
@@ -60,7 +60,7 @@ export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO
       observer.disconnect()
       document.removeEventListener('visibilitychange', record)
     }
-  }, [exposurePage])
+  }, [exposurePage, exposureVariant])
 
   return (
     <section

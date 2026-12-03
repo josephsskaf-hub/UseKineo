@@ -188,7 +188,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           {params.slug === 'urdu' ? <CitationDirectAnswer page="urdu" /> : <p style={{ fontSize: '1.02rem', color: tint('#5A5F67'), lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{story ? STORY_VIDEO_COPY.intro : p.intro}</p>}
           {params.slug === 'urdu' && <BuyerDecision2011 kind="urdu" />}
           {formatHero && <CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} />}
-          <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
+          {!story && <PaginaClaraCards />}
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 22 }}>
             <OrganicCtaLink href={cta} source={campaign} placement="hero" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatHero ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
               {story ? 'Prepare this story →' : 'Make this film free →'}
@@ -203,6 +203,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
               {trialFilms > 0 ? ` · the trial covers ${trialFilms} ${OFFER_ENGINE_NAME[p.engine]} film${trialFilms > 1 ? 's' : ''}` : `${TRIAL_SEEDANCE15_FILMS >= 1 ? ` · the trial pays for one ${FREE_FILM_LABEL}` : ''} · 60-second films on a plan (from ${STARTER_MONTH})`}
             </>}
           </p>
+          {story && <PaginaClaraCards />}
         </section>
 
         {/* O que a pessoa escreve → o que sai */}

@@ -1,4 +1,3 @@
-import CitationFilmShortAnswer from '@/components/seo/CitationFilmShortAnswer'
 import { ORGANIC_FILM_BOX_PAGES } from '@/lib/growth/organicFilmBox0212'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
@@ -36,6 +35,7 @@ import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorFo
 
 const STARTER_SOURCE = 'starter_reels_pay'
 const REELS_STARTER_ID = 'reels-start-a-short'
+const REELS_FILM_VARIANT = 'reels_pay_film_after_answer_0312'
 
 export const dynamic = 'force-static'
 
@@ -362,11 +362,10 @@ export default function HowMuchDoInstagramReelsPayPage() {
         <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>
           How Much Do Instagram Reels Pay Per 1,000 Views? (2026)
         </h1>
-        <CitationFilmSlot active={false}><p style={{ color: '#d2d2d7', fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
+        <p style={{ color: '#d2d2d7', fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           {SHORT_ANSWER}
-        </p></CitationFilmSlot>
-        <CitationFilmSlot active><CitationFilmShortAnswer>{SHORT_ANSWER.split('. ')[0] + '.'}</CitationFilmShortAnswer></CitationFilmSlot>
-        <CitationFilmSlot active><TextToVideoIntentForm formId={REELS_STARTER_ID} campaign={STARTER_SOURCE} placement={"article_intro_2411"} exposurePage="/how-much-do-instagram-reels-pay" preserveHandoffForSignedIn topicOptions={{source: STARTER_SOURCE,
+        </p>
+        <CitationFilmSlot active><TextToVideoIntentForm formId={REELS_STARTER_ID} campaign={STARTER_SOURCE} placement="article_after_answer_0312" exposurePage="/how-much-do-instagram-reels-pay" exposureVariant={REELS_FILM_VARIANT} preserveHandoffForSignedIn topicOptions={{source: STARTER_SOURCE,
 examples: [
               'Why the Statue of Liberty turned green',
               'How lighthouses worked before electricity',
@@ -379,10 +378,7 @@ copy: {
               examplesLabel: 'Topic starters',
               note: 'Your topic stays attached through signup.',
             },
-analyticsVariant: "citation_film_top_2411"}} /></CitationFilmSlot>
-        <CitationFilmSlot active><p style={{ color: '#d2d2d7', fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
-          {SHORT_ANSWER}
-        </p></CitationFilmSlot>
+analyticsVariant: REELS_FILM_VARIANT}} /></CitationFilmSlot>
         <p style={{ color: MUTED, fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 18px' }}>
           No figure on this page is a promise of earnings. Every number below links to
           the page it came from, checked on {CHECKED}.
@@ -773,6 +769,7 @@ analyticsVariant: "citation_film_top_2411"}} /></CitationFilmSlot>
           </p>
           <OrganicCtaLink
             href={`#${REELS_STARTER_ID}`}
+            focusTargetId={REELS_STARTER_ID}
             source={STARTER_SOURCE}
             placement="anchor_mid_page"
             style={{

@@ -128,7 +128,8 @@ const STATE_STUDY_LAST_MODIFIED = new Date(STATE_HEADLINE.measuredAt)
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries = sitemapEntries()
-  if (!standardFilm15Offer(15, '9:16')) return entries
+  const sealEnabled = Boolean(standardFilm15Offer(15, '9:16'))
+  const fluxReview = new Date('2026-12-03T16:30:00.000Z')
   const paths = new Set([
     ...PAGINAS_CITADAS_0511_PATHS,
     ...CITATION_TOOL_DRAFT_SLUGS.map(intentPagePath),
@@ -161,7 +162,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ])
   return entries.map(entry => {
     const path = new URL(entry.url).pathname
-    const reviewed = tablePaths.has(path) ? tableReviewed : editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null
+    const reviewed = path === '/ai-video-generator/for/story-videos' || path === '/free-ai-shorts/horror'
+      ? fluxReview
+      : sealEnabled
+        ? tablePaths.has(path) ? tableReviewed : editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null
+        : null
     if (!reviewed) return entry
     const previous = entry.lastModified ? new Date(entry.lastModified) : null
     return previous && previous >= reviewed ? entry : { ...entry, lastModified: reviewed }

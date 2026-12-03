@@ -333,7 +333,7 @@ const NICHES: Record<string, Niche> = {
   },
   horror: {
     label: 'Scary Stories & Horror',
-    h1: 'Free AI Horror Shorts Generator',
+    h1: 'AI Horror Shorts Generator',
     intro:
       'Turn any scary story or creepy legend into a binge-worthy YouTube Short in about 6 minutes. The AI writes the script, records the voiceover, adds captions and generates every scene \u2014 completely faceless.',
     ideas: [
@@ -528,7 +528,9 @@ export function generateMetadata({ params }: { params: { niche: string } }): Met
   // KINEO-PAGINAS-LOTE1-2026-10-12 — os nichos do lote 1 têm título e descrição escritos para a busca que miram.
   const lote1 = Object.prototype.hasOwnProperty.call(LOTE1_NICHES, params.niche) ? LOTE1_NICHES[params.niche] : null
   const title = lote1 ? lote1.metaTitle : `${n.h1} — Kineo`
-  const description = lote1 ? lote1.metaDescription : `${n.intro} ${ft(OFFER, 'Create up to 3 watermarked Fast videos every 24h with no card.', OFFER.copy.headline)} Starter is ${STARTER_MONTH}.`
+  const description = params.niche === 'horror'
+    ? 'Turn a horror idea or creepy legend into a faceless vertical Short with narration, captions and generated scenes. Review your idea in Film before generating.'
+    : lote1 ? lote1.metaDescription : `${n.intro} ${ft(OFFER, 'Create up to 3 watermarked Fast videos every 24h with no card.', OFFER.copy.headline)} Starter is ${STARTER_MONTH}.`
   const url = `https://www.usekineo.com/free-ai-shorts/${params.niche}`
   return {
     metadataBase: new URL('https://www.usekineo.com'),
@@ -548,6 +550,8 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
   if (!n) notFound()
 
   const campaign = `push63_niche_${params.niche}`
+  const isHorror = params.niche === 'horror'
+  const starterId = `niche-starter-${params.niche}`
   const signupUrlForIdea = (idea: string) => buildPromptedSignupHref({
     prompt: idea,
     campaign,
@@ -607,11 +611,16 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           {params.niche === 'horror' ? <CitationDirectAnswer page="horror" /> : <p style={{ fontSize: '1.02rem', color: '#2A2F37', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
             {n.intro}
           </p>}
+          {isHorror && (
+            <OrganicCtaLink href={`#${starterId}`} focusTargetId={starterId} source={campaign} placement="hero_horror" style={{ display: 'inline-block', marginTop: 14, padding: '12px 20px', borderRadius: 14, background: '#0A5CFF', color: '#fff', fontWeight: 750 }}>
+              Start with a horror idea →
+            </OrganicCtaLink>
+          )}
           {isCartoon && <CartoonLandingOffer ideas={n.ideas} example={cartoonExample} />}
           <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
           {!isCartoon && <>
           <p style={{ fontSize: '0.85rem', color: '#5A5F67', margin: '10px 0 0' }}>
-            Script • Voiceover • Captions • AI-generated scenes • {params.niche === 'horror' ? 'Generation time varies by film and queue' : 'Ready in about 6 minutes'} · <b style={{ color: '#0A5CFF' }}>{ft(OFFER, 'up to 3 watermarked Fast videos / 24h', OFFER.copy.chipLower)}</b>, no card
+            Script • Voiceover • Captions • AI-generated scenes • {isHorror ? 'Generation time varies by film and queue.' : <>Ready in about 6 minutes · <b style={{ color: '#0A5CFF' }}>{ft(OFFER, 'up to 3 watermarked Fast videos / 24h', OFFER.copy.chipLower)}</b>, no card</>}
           </p>
           {/* KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — compra direta do Creator na primeira dobra dos 30 nichos; o botão grátis de
               sempre (ou o roteiro de anúncio, no localbusiness) vira o secundário, ao lado. Seedance pausado = hero de antes. */}
@@ -632,7 +641,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
                   placement="hero"
                   style={{ display: 'inline-block', border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 800, padding: '14px 22px', borderRadius: 14, textDecoration: 'none' }}
                 >
-                  {ft(OFFER, `Generate a free ${n.label} Fast video →`, `Make my best ${n.label} film free →`)}
+                  {isHorror ? 'Prepare a horror Short →' : ft(OFFER, `Generate a free ${n.label} Fast video →`, `Make my best ${n.label} film free →`)}
                 </OrganicCtaLink>
               )}
             />
@@ -650,7 +659,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               placement="hero"
               style={{ display: 'inline-block', marginTop: 22, background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 14, textDecoration: 'none', fontSize: '1.05rem' }}
             >
-              {ft(OFFER, `Generate a free ${n.label} Fast video →`, `Make my best ${n.label} film free →`)}
+              {isHorror ? 'Prepare a horror Short →' : ft(OFFER, `Generate a free ${n.label} Fast video →`, `Make my best ${n.label} film free →`)}
             </OrganicCtaLink>
           )}
 
@@ -705,15 +714,15 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
             <TopicGeneratorForm
               campaign={campaign}
               source={campaign}
-              formId={`niche-starter-${params.niche}`}
+              formId={starterId}
               creationIntent={OFFER.reverseTrial ? 'trial_best' : 'fast'}
               examples={n.ideas.slice(0, 3)}
               copy={{
-                label: `What should your free ${n.label} Short be about?`,
+                label: isHorror ? 'What should your horror Short be about?' : `What should your free ${n.label} Short be about?`,
                 placeholder: `Type any ${n.label.toLowerCase()} topic or paste your script`,
-                submit: 'Create my free Short',
+                submit: isHorror ? 'Prepare my horror Short' : 'Create my free Short',
                 examplesLabel: `${n.label} ideas`,
-                note: ft(
+                note: isHorror ? 'Your idea stays attached through signup. Review the script, duration and available options before generating.' : ft(
                   OFFER,
                   'Your idea is carried into signup so the first Fast video can start without a card.',
                   // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — a frase antiga do recuo para o motor rápido prometia o Kineo 1, fora da entrada desde 29/09.
@@ -838,8 +847,8 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           {/* KINEO-GRANT-COPY-UNICA-2026-08-17 — o número vinha digitado à mão e
               ficou em 40 quando o grant virou 50 hoje: este H2 é o mesmo em 30
               páginas, então era o erro multiplicado por 30. Agora deriva. */}
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 650, margin: 0 }}>{ft(OFFER, `Make a ${n.label} Fast video free`, `Start free — ${TRIAL_GRANT_CREDITS_COPY} free credits for ${n.label} Shorts` /* KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — não são créditos "Creator" */)}</h2>
-          <p style={{ color: '#2A2F37', margin: '8px 0 18px', fontSize: '0.95rem' }}>{ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card.', OFFER.copy.headline)} Starter is {STARTER_MONTH} when you want clean exports.</p>
+          <h2 style={{ fontSize: '1.4rem', fontWeight: 650, margin: 0 }}>{isHorror ? 'Prepare your horror Short' : ft(OFFER, `Make a ${n.label} Fast video free`, `Start free — ${TRIAL_GRANT_CREDITS_COPY} free credits for ${n.label} Shorts`)}</h2>
+          <p style={{ color: '#2A2F37', margin: '8px 0 18px', fontSize: '0.95rem' }}>{isHorror ? 'New accounts in supported countries can check trial availability in Studio.' : ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card.', OFFER.copy.headline)} Starter is {STARTER_MONTH} when you want clean exports.</p>
           {isLocalBusiness ? (
             <Link href="#business-ad-builder" style={{ display: 'inline-block', background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '14px 30px', borderRadius: 12, textDecoration: 'none', fontSize: '1.02rem' }}>
               Build my ad script →
@@ -851,7 +860,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               placement="final"
               style={{ display: 'inline-block', background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '14px 30px', borderRadius: 12, textDecoration: 'none', fontSize: '1.02rem' }}
             >
-              {CARD_ENTRY_COPY.ctaLong}
+              {isHorror ? 'Review a horror idea →' : CARD_ENTRY_COPY.ctaLong}
             </OrganicCtaLink>
           )}
         </section>}
