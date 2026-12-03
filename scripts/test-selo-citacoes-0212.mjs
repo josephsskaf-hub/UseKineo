@@ -121,5 +121,7 @@ function checkSitemap(body) {
 checkSitemap(mapBody)
 assert.throws(() => checkSitemap(mapBody.replace('return entries', 'entries')), assert.AssertionError)
 assert.throws(() => checkSitemap(mapBody.replace('previous && previous >= reviewed', 'false')), assert.AssertionError)
-assert.throws(() => checkSitemap(mapBody.replace("'/arena', ", '')), assert.AssertionError)
+const withoutArena = mapBody.replace(/^\s*'\/arena',\n/m, '\n')
+assert.notEqual(withoutArena, mapBody, 'the Arena sitemap mutation must change its source')
+assert.throws(() => checkSitemap(withoutArena), assert.AssertionError)
 console.log('Sitemap: URLs alteradas em public, carimbos editoriais, OFF/internal idênticos e datas mais recentes preservadas; 3 mutantes.')
