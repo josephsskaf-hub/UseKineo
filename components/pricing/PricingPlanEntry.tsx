@@ -69,7 +69,8 @@ export default function PricingPlanEntry({
           </button> : <a className="pricing-plan-entry-choose" href={'#' + pricingTierCardId(tier)} onClick={() => onChoose(tier)}>
             See {name}
           </a>}
-          {localAmount && <span className="pricing-plan-entry-settlement">{localAmount}</span>}
+          {(localAmount || selected) && <span className="pricing-plan-entry-settlement"
+            aria-hidden={localAmount ? undefined : true}>{localAmount || '\u00a0'}</span>}
         </li>
       })}
     </ul>
