@@ -14,6 +14,7 @@ const previous = Object.fromEntries([go, llms, intro, citations, story].map(file
   file, execFileSync('git', ['show', prior + ':' + file], { encoding: 'utf8' }),
 ]))
 const facts = await moduleAt('lib/kineoFacts.ts')
+const handoff = await moduleAt('lib/gptHandoff.ts')
 const token = 'a'.repeat(32)
 const script = 'A new world waits beyond the moving lights.'
 const link = '/api/gpt/handoff/go?token=' + token
@@ -37,6 +38,7 @@ async function read(mode, overrides = {}) {
     },
     mocks: {
       'lib/kineoFacts.ts': facts,
+      'lib/gptHandoff.ts': handoff,
       'lib/gptHandoffStore.ts': {
         findHandoff: async () => ({ status: 'found', row }),
         isLikelyBot: () => false,

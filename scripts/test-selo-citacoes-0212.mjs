@@ -79,7 +79,7 @@ const stamped = [
   '/', '/ai-video-generator/seedance', '/text-to-video-shorts', '/free-ai-shorts/horror',
   '/ai-video-generator/for/urdu', '/gerador-de-shorts-gratis', '/pricing',
   '/ai-video-generator/seedance/fr', '/ai-video-generator/seedance/de',
-  '/ai-video-generator/for/story-videos', '/alternatives/runwayml',
+  '/alternatives/runwayml',
   ...CITATION_TOOL_DRAFT_SLUGS.map(intentPagePath),
 ]
 const editorial = [
