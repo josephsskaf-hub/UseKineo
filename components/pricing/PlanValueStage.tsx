@@ -148,6 +148,7 @@ export interface PlanValueCardProps {
   popular: boolean
   requested: boolean
   /** KINEO-PLANO-SELECIONADO-2026-10-09 — o cartão escolhido (acende); o 1º clique num outro só o seleciona. */
+  directBuy?: boolean
   selected: boolean
   onSelect: () => void
   cardId?: string
@@ -262,7 +263,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
       </div>
       <p className="pv-credits"><BoltIcon /><span><span className="pv-n">{value.credits}</span> credits a month</span></p>
       <div className="pv-films" data-kineo="plano-filmes"><p className="pv-films-main"><span className="pv-films-n">{filmes.padrao60}</span> {plural(filmes.padrao60, 'standard film', 'standard films')} <span className="pv-dim">· 60 s</span></p></div>
-      <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={e => { e.stopPropagation(); if (props.selected) props.onBuy(); else props.onSelect() }}>{props.selected ? props.ctaLabel : `Select ${props.name}`}</button>
+      <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={e => { e.stopPropagation(); if (props.selected || props.directBuy) props.onBuy(); else props.onSelect() }}>{props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}</button>
       <details className="pv-compact-details" onClick={e => e.stopPropagation()}>
         <summary>See what's included</summary>
         {props.save ? <p className="pv-save">{props.save}</p> : null}
@@ -334,8 +335,8 @@ export function PlanValueCard(props: PlanValueCardProps) {
           <span className="pv-per">{props.per}</span>
         </div>
         {props.note ? <p className="pv-note">{props.note}</p> : null}
-        <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={(e) => { e.stopPropagation(); if (props.selected) props.onBuy(); else props.onSelect() }}>
-          {props.selected ? props.ctaLabel : `Select ${props.name}`}
+        <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={(e) => { e.stopPropagation(); if (props.selected || props.directBuy) props.onBuy(); else props.onSelect() }}>
+          {props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}
         </button>
         {props.save ? <p className="pv-save">{props.save}</p> : null}
         {props.extra ? <div className="pv-extra">{props.extra}</div> : null}

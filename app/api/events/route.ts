@@ -569,7 +569,7 @@ export async function POST(req: NextRequest) {
     }
 
     // KINEO-PAIS-NA-VISITA-0312 — país da visita SÓ no pouso, pelo cabeçalho da Vercel; o do cliente é apagado.
-    if (name === EVENTO_POUSO) carimbarPaisDaVisita(stampedMetadata, req.headers)
+    if (name === EVENTO_POUSO || name === "home_plans_button_shown" || name === "home_plans_button_clicked") carimbarPaisDaVisita(stampedMetadata, req.headers)
     const row: Record<string, unknown> = {
       name,
       user_id: userId,

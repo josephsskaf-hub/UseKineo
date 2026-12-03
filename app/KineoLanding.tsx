@@ -12,6 +12,8 @@ import { VIDEO_ENGINE_COUNT_WORD, VIDEO_ENGINE_LIST_COPY, PAUSED_ENGINES_COPY } 
 import { avatarVisible } from '@/lib/engineLaunchAccess'
 import EngineNewsBar from '@/components/home/EngineNewsBar' // KINEO-FAIXA-S25-2026-10-09
 import { enginePlanBadge } from '@/lib/enginePlanGate'
+import HomePlansButton from '@/components/home/HomePlansButton'
+import { CAMINHO_DA_COMPRA_0312 } from '@/lib/growth/purchasePath0312'
 import Link from 'next/link'
 import { UiLabel, UiText } from '@/components/InterfaceLanguage'
 import { HOME_PRESENTATION_CSS } from '@/lib/ui/homePresentation'
@@ -122,7 +124,6 @@ const OFFER = getFreeTierOffer()
 const HOME_FOCUSED_SHOWCASE_2511 = true
 
 type Props = {
-  buyerCountry?: string | null
   initialUser?: { id: string } | null
   initialEmail?: string | null
   initialIsPro?: boolean
@@ -810,7 +811,6 @@ function pricingCheckoutHref(checkoutPath: string, isSignedIn: boolean): string 
 export default function KineoLanding({
   initialUser,
   initialEmail = null,
-  buyerCountry = null,
   initialAcquisitionSource = null,
   freeFilmInCountry = false,
   showWelcomeGoalRouter = false,
@@ -823,6 +823,7 @@ export default function KineoLanding({
   watchPreview = false,
 }: Props & { engineWall?: WallVideo[]; trending?: WallVideo[] }) {
   const isSignedIn = Boolean(initialUser)
+  const showPlans = !isSignedIn && CAMINHO_DA_COMPRA_0312 === "on"
   const useFilmCartoonShowcase = showFilmCartoonShowcase && !clipsFirst
   const referralBridge = !isSignedIn && initialAcquisitionSource
     ? HOME_REFERRAL_BRIDGE_COPY[initialAcquisitionSource]
@@ -952,12 +953,13 @@ export default function KineoLanding({
             {RECREATE_VISIVEL && <Link href={RECREATE_MENU_HREF} data-nav-item={RECREATE_MENU_NAV_ITEM}>{RECREATE_MENU_LABEL}</Link>}{/* KINEO-MENU-RECREATE-1211 — topo: 1º nível logo depois de Cartoons, fora do More; leva à grade de todos os modelos que dá para recriar */}
             <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>
             <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM} className="nav-connector">{MENU_CONNECTOR_LABEL}</Link>{/* KINEO-HOME-REMODELA-2010 */}
-            <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>{/* KINEO-PRICING-NO-MENU-1911 */}
+            {showPlans ? <HomePlansButton /> : <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>}{/* KINEO-PRICING-NO-MENU-1911 */}
             {/* KINEO-JUNTA-TRENDING-3110 — o item saiu do topo: o Trending virou o topo da página Made with Kineo (fundador 30/10). Histórico: KINEO-TRENDING-2026-10-13 — fundador 13/10: "🔥 Trending now" no topo (vídeos reais feitos na Kineo, cada um com "Make mine"). Item
                 novo logo antes de Pricing; nada saiu nem encolheu. Pares: menu do celular abaixo, /examples, /trending, Sidebar/MobileNav. */}
 
           </div>
         <div className="nav-right">
+          {showPlans && <HomePlansButton mobile />}
           <SiteSettingsMenu signedIn={isSignedIn} />
           {/* KINEO-HOME-TOPO-0511 — fundador 05/11: "cadê o presentinho?". Fora do .nav-cta, que some no celular; à esquerda de Log in para visitante e dos créditos para quem entrou. */}
           <CaixaDePresente0511 visitante={!initialUser} filmeGratisNoPais={freeFilmInCountry} />
@@ -966,7 +968,7 @@ export default function KineoLanding({
           {initialUser ? null : <Link className="nav-login" href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>}
           {initialUser
             ? <div className="nav-cta"><NavCreditsBadge opensAccount /><Link className="btn btn-w nav-dashboard" style={{ padding: '12px 20px', fontSize: '14px' }} href={createEntryHref('film', '/studio', isSignedIn)}><UiLabel>Dashboard</UiLabel></Link></div>
-            : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}><UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel></HomeFilmLink>}
+            : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-purchase-start={showPlans || undefined} style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}><UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel></HomeFilmLink>}
           <div className="nav-toggle-wrap">
             <input type="checkbox" id="nav-toggle" className="nav-toggle-input" aria-label="Menu" aria-controls="mobile-nav-menu" />
             <span className="nav-toggle-btn" aria-hidden="true"><span className="bar" /><span className="bar" /><span className="bar" /></span>
@@ -1011,7 +1013,7 @@ export default function KineoLanding({
       {/* KINEO-HOME-3-CARDS-1910 — fundador 19/10 ("pode ser as 3"): Filmes · Anúncios de Produto · Anúncios UGC; os 2 de anúncio
           KINEO-HOME-3-CARDS-1910 — levam ao 1º anúncio grátis no formato do card. Interruptor fechado = só a casa vê; o resto segue com as 2 portas. */}
       {useFilmCartoonShowcase ? <>
-        <HomeTwoFormatShowcase signedIn={isSignedIn} buyerCountry={buyerCountry} />
+        <HomeTwoFormatShowcase signedIn={isSignedIn} />
         <Kling4TrialNotice surface="home" />
       </> : <>
       {showThreeCards ? <HomeThreeCards signedIn={isSignedIn} kidsCard={showKidsCard} entradaNova focusedShowcase={HOME_FOCUSED_SHOWCASE_2511} /> : ( // KINEO-HOME-3-CARDS-1910 · KINEO-BEBE-QUE-FALA-2010 — + kidsCard (false = o componente de sempre)

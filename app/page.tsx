@@ -1,4 +1,3 @@
-import { confirmedVisitor, plansCountry } from '@/lib/growth/purchasePathCountry0312'
 import { WATCH_HOME_ENABLED } from '@/lib/home/watchRelease'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
@@ -110,7 +109,7 @@ export default async function HomePage({
   )
 
   const {
-    data: { user }, error: authError,
+    data: { user },
   } = await supabase.auth.getUser()
 
   let email = ''
@@ -198,7 +197,6 @@ export default async function HomePage({
         initialUser={user ? { id: user.id } : null}
         engineWall={engineWall}
         trending={trending}
-        buyerCountry={confirmedVisitor(user, authError) ? plansCountry(headers(), false) : null}
         initialEmail={email}
         initialIsPro={isPro}
         resume={resume}

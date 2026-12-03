@@ -4,18 +4,20 @@ import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackClosedEvent } from '@/lib/analytics'
-import { HOME_PLANS_HREF, planAction } from '@/lib/growth/purchasePath0312'
+import { HOME_PLANS_HREF } from '@/lib/growth/purchasePath0312'
 
-export default function HomePlansButton({ country }: { country: string }) {
-  const root = useRef<HTMLDivElement>(null)
+export default function HomePlansButton({ mobile = false }: { mobile?: boolean }) {
+  const root = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (!root.current || !('IntersectionObserver' in window)) return
+    const nav = root.current.closest("nav")
+    if (!nav) return
+    const seen = nav.dataset
     let inView = false
-    let recorded = false
     function record() {
-      if (recorded || !inView || document.visibilityState !== 'visible') return
-      recorded = true
-      void trackClosedEvent('home_plans_button_shown', { country, variant: 'home_plans' }, '/')
+      if (seen.plansSeen || !inView || document.visibilityState !== 'visible') return
+      seen.plansSeen = "1"
+      void trackClosedEvent('home_plans_button_shown', { variant: 'home_plans' }, '/')
     }
     const observer = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting && entry.intersectionRatio >= 0.5
@@ -24,11 +26,11 @@ export default function HomePlansButton({ country }: { country: string }) {
     observer.observe(root.current)
     document.addEventListener('visibilitychange', record)
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', record) }
-  }, [country])
-  return <div ref={root} className="hfc-ideia-chips">
-    <Link className="btn hfc-action" href={HOME_PLANS_HREF} prefetch={false} data-home-plans title="View plans"
-      onClick={() => void trackClosedEvent('home_plans_button_clicked', { country, variant: 'home_plans' }, '/')}>
-      <UiLabel>{planAction('Starter')}</UiLabel> →
+  }, [])
+  return <span ref={root} className={mobile ? "home-plans-mobile" : undefined}>
+    <Link data-nav-item="pricing" href={HOME_PLANS_HREF} prefetch={false} data-home-plans title="View plans"
+      onClick={() => void trackClosedEvent('home_plans_button_clicked', { variant: 'home_plans' }, '/')}>
+      <UiLabel>Pricing</UiLabel>
     </Link>
-  </div>
+  </span>
 }

@@ -1,3 +1,4 @@
+import { checkoutGatePlan } from '@/lib/growth/checkoutGatePlan0312'
 import { BULK_PACKS_PUBLIC, BULK_PACK_REPLACEMENT_PATH } from '@/lib/bulkPacksPublic'
 import { citationFormatPreviewPath } from '@/lib/growth/citationPagesRelease'
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
@@ -145,7 +146,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       cookieNames: request.cookies.getAll().map((c) => c.name),
     })
     if (gate.action !== 'pass') {
-      return new NextResponse(request.method.toUpperCase() === 'HEAD' ? null : checkoutGateHtml(checkoutGatePageReason(gate)), {
+      return new NextResponse(request.method.toUpperCase() === 'HEAD' ? null : checkoutGateHtml(checkoutGatePageReason(gate), checkoutGatePlan(request.nextUrl.searchParams)), {
         status: checkoutGateStatus(gate),
         headers: CHECKOUT_GATE_HEADERS,
       })

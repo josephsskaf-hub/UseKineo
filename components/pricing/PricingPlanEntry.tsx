@@ -2,7 +2,7 @@
 
 import { planAction } from '@/lib/growth/purchasePath0312'
 import { createContext, useContext, type ReactNode } from 'react'
-import { formatCheckoutMoney, getAnnualPrice, getTierPrice, TIER_CREDITS, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
+import { INDIVIDUAL_PLAN_NAMES as PLAN_NAMES, formatCheckoutMoney, getAnnualPrice, getTierPrice, TIER_CREDITS, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
 import { planSettlementAmountMinor, settlementNote, type SettlementCurrency } from '@/lib/settlementCurrency'
 import { pricingTierCardId } from '@/lib/growth/pricingTierHandoff'
 import type { PricingPlanChoiceBilling } from '@/lib/growth/pricingPlanChoiceAttribution'
@@ -14,7 +14,6 @@ export function PricingPlanEntryProvider({ visible, children }: { visible: boole
   return <PricingPlanEntryVisibility.Provider value={visible}>{children}</PricingPlanEntryVisibility.Provider>
 }
 
-const PLAN_NAMES = { starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const
 type EntryTier = keyof typeof PLAN_NAMES
 const PLAN_ORDER: readonly EntryTier[] = ['starter', 'basic', 'pro']
 const CREATOR_FIRST: readonly EntryTier[] = ['basic', 'starter', 'pro']
@@ -64,9 +63,9 @@ export default function PricingPlanEntry({
             <span>{annual ? 'per year' : 'per month'}</span>
           </div>
           {onBuy && selected ? <button type="button" className="pricing-plan-entry-choose"
-            data-selected={selected === tier} disabled={pending || (selected === tier && !amount)}
-            onClick={() => selected === tier ? onBuy(tier) : onChoose(tier)}>
-            {selected === tier ? planAction(name) : `Select ${name}`}
+            data-selected={selected === tier} disabled={pending || !amount}
+            onClick={() => onBuy(tier)}>
+            {planAction(name)}
           </button> : <a className="pricing-plan-entry-choose" href={'#' + pricingTierCardId(tier)} onClick={() => onChoose(tier)}>
             See {name}
           </a>}

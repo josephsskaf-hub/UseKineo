@@ -1544,7 +1544,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             offer; the owner-scoped journey bridge below only appears when it
             can ground that offer in the visitor's actual product experience. */}
 
-        {!watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />}{/* KINEO-PRICING-CONFIANCA-3011 — filme grátis + 3 filmes reais ACIMA dos planos; na /pricing substitui o ConviteFilmeGratisAntes do ataque ao checkout (mesma prova do servidor, mesmos eventos) */}
+        {!purchaseEntry && !watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />}{/* KINEO-PRICING-CONFIANCA-3011 — filme grátis + 3 filmes reais ACIMA dos planos; na /pricing substitui o ConviteFilmeGratisAntes do ataque ao checkout (mesma prova do servidor, mesmos eventos) */}
         <PricingSavedCheckout />
         {checkoutResumeUnavailable && (
           <div
@@ -1672,7 +1672,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           return (
             <>
               <style dangerouslySetInnerHTML={{ __html: PLAN_VALUE_STAGE_CSS }} />
-              <section className="pv-stage" data-palette={valuePalette} aria-label="Plans">
+              <section className="pv-stage" data-direct-buy={purchaseEntry ? true : undefined} data-palette={valuePalette} aria-label="Plans">
                 <div id="plans" className="pv-grid scroll-mt-24">
                   {valuePlans.map((p) => {
                     const tier = p.tier as PaidTier
@@ -1696,6 +1696,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                     const monthly3hBrl = monthlyFirstMonthMinor(planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')))
                     return (
                       <PlanValueCard
+                        directBuy={Boolean(purchaseEntry)}
                         key={p.tier}
                         compact={watchPricing}
                         tier={p.tier as PlanValueTier}
@@ -2151,6 +2152,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         )}
 
         <div data-pricing-after-plans className="pricing-after-plans">
+          {purchaseEntry && !watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />}
           {!watchPricing && <p data-testid="pricing-first-film-guarantee" className="pricing-guarantee">{FIRST_FILM_GUARANTEE.en}</p>}
           {watchPricing ? <PricingIncludes0511 condensed /> : <PricingIncludes0511 compact />}
         </div>

@@ -1424,3 +1424,6 @@ if (process.env.NODE_ENV !== 'production') {
     console.warn('[checkoutPricing] pricing invariant violations:\n  - ' + problems.join('\n  - '))
   }
 }
+
+/** Display names for the individual subscription tiers in the purchase flow. */
+export const INDIVIDUAL_PLAN_NAMES = { starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const

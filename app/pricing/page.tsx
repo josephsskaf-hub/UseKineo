@@ -84,9 +84,7 @@ async function VisitorPlanEntry({ entry, usual }: {
   entry: 'starter' | 'basic'
   usual: React.ReactElement<React.ComponentProps<typeof PricingClient>>
 }) {
-  const { headers } = await import('next/headers')
-  const { confirmedVisitor, plansCountry } = await import('@/lib/growth/purchasePathCountry0312')
-  if (!plansCountry(headers(), false)) return usual
+  const { confirmedVisitor } = await import('@/lib/growth/purchasePath0312')
   const { createClient } = await import('@/lib/supabase/server')
   const { data, error } = await createClient().auth.getUser()
   if (!confirmedVisitor(data.user, error)) return usual

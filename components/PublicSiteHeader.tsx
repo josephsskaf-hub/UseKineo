@@ -10,6 +10,7 @@ import { MADE_WITH_KINEO_HREF, MADE_WITH_KINEO_LABEL, MADE_WITH_KINEO_NAV_ITEM }
 import { PAGINA_CLARA_CSS } from '@/lib/seo/paginasIaClaras2110'
 import { MENU_CARTOON_HREF, MENU_CARTOON_NAV_ITEM, MENU_CONNECTOR_HREF, MENU_CONNECTOR_LABEL, MENU_CONNECTOR_NAV_ITEM, RECREATE_MENU_HREF, RECREATE_MENU_LABEL, RECREATE_MENU_NAV_ITEM } from '@/lib/ui/homeRemodela2010'
 import { NOMES_DE_PRODUTO } from '@/lib/ui/nomesDeProduto'
+import { CAMINHO_DA_COMPRA_0312 } from '@/lib/growth/purchasePath0312'
 import Link from 'next/link'
 
 export default function PublicSiteHeader({ signedIn, currentPath, signupHref, signupLabel }: {
@@ -30,7 +31,7 @@ export default function PublicSiteHeader({ signedIn, currentPath, signupHref, si
     <Link href="/pricing" data-nav-item="pricing" aria-current={currentPath === '/pricing' ? 'page' : undefined}><UiLabel>Pricing</UiLabel></Link>
   </>)
   const login = signedIn ? null : <Link className="kpn-login" href="/login" data-nav-item="login"><UiLabel>Log in</UiLabel></Link>
-  const action = (mobile: boolean) => <Link className="kpn-cta" href={signedIn ? filmHref : publicCreateCtaHref(signupHref ?? (mobile ? '/signup?utm_source=nav-mobile' : '/signup?utm_source=nav'))}>
+  const action = (mobile: boolean) => <Link className="kpn-cta" data-purchase-start={CAMINHO_DA_COMPRA_0312 === "on" && currentPath === "/pricing" && !signedIn || undefined} href={signedIn ? filmHref : publicCreateCtaHref(signupHref ?? (mobile ? '/signup?utm_source=nav-mobile' : '/signup?utm_source=nav'))}>
     <UiLabel>{signedIn ? 'Dashboard' : signupLabel ?? CARD_ENTRY_COPY.ctaShort}</UiLabel>
   </Link>
   return (

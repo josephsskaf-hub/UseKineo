@@ -90,7 +90,7 @@ export function withCheckoutClickMark(url: string): string {
 /**
  * O formulário nativo confirma a seleção na URL atual. Telemetria é opcional.
  */
-export function checkoutGateHtml(reason: string): string {
+export function checkoutGateHtml(reason: string, plan?: { name?: string; reference?: string }): string {
   const safeReason = reason.replace(/[^a-z0-9_.-]/gi, '').slice(0, 40)
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -99,13 +99,19 @@ export function checkoutGateHtml(reason: string): string {
 :root{color-scheme:dark}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#000;color:#f5f5f7;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px;box-sizing:border-box}
 main{max-width:420px;text-align:center}h1{font-size:1.35rem;margin:0 0 8px}p{color:#a1a1a6;margin:0 0 20px}
 button{background:#2997ff;color:#001b33;font-weight:900;font-size:1.02rem;border:0;border-radius:980px;padding:15px 28px;cursor:pointer}
-button[disabled]{opacity:.7;cursor:progress}a{color:#2997ff}
+button[disabled]{opacity:.7;cursor:progress}a{color:#2997ff}${plan ? `
+:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--ink:#0e1116;--muted:#545c68;--line:#dededb;--action:#0a5cff}
+@media(prefers-color-scheme:dark){:root{--bg:#07090d;--card:#10141b;--ink:#f2f4f7;--muted:#aab4c2;--line:#303947;--action:#155bdf}}
+body{background:var(--bg);color:var(--ink)}main{box-sizing:border-box;width:100%;max-width:430px;padding:clamp(20px,6vw,36px);border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:left}
+.brand{display:flex;align-items:center;gap:6px;margin-bottom:28px;font-weight:800}.bolt{color:#2997ff;font:800 28px/1 Arial,sans-serif}
+h1{font-size:1.65rem;letter-spacing:-.035em}p{color:var(--muted)}button{width:100%;border-radius:10px;background:var(--action);color:white;font-size:1rem}a{color:var(--ink)}:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+` : ''}
 </style></head><body><main>
-<h1>Continue to secure checkout</h1>
+${plan ? `<div class="brand"><span class="bolt" aria-hidden="true">ϟ</span>Kineo</div><h1>${plan.name ?? 'Secure checkout'}</h1>${plan.reference ? `<p>${plan.reference} Stripe confirms your currency and final total.</p>` : ''}` : '<h1>Continue to secure checkout</h1>'}
 <p>You’ll finish on Stripe — no account needed. Your account is created after payment.</p>
 <form id="kineo-checkout-form" method="post">
 <input type="hidden" name="checkout_confirm" value="1">
-<button id="kineo-checkout-continue" type="submit">Continue to secure checkout</button>
+<button id="kineo-checkout-continue" type="submit">${plan ? 'Continue to Stripe' : 'Continue to secure checkout'}</button>
 </form>
 <p style="margin:14px 0 0;font-size:.85rem">${FIRST_FILM_GUARANTEE.en}</p>
 <p style="margin-top:18px;font-size:.85rem">or <a href="/pricing">see all plans</a></p>

@@ -1,4 +1,9 @@
 export const CAMINHO_DA_COMPRA_0312: 'off' | 'on' = 'off'
+/** A missing session is expected for a visitor. A failed lookup does not identify a visitor. */
+export function confirmedVisitor(user: unknown, error?: { name?: string } | null) {
+  return !user && (!error || error.name === 'AuthSessionMissingError')
+}
+
 export const HOME_PLANS_HREF = '/pricing?from=home_plans'
 
 export const planAction = (name: string) => `Get ${name}`
