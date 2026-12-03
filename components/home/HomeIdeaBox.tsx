@@ -27,7 +27,7 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
 
   const box = useRef<HTMLDivElement>(null)
   const [scriptHref, setScriptHref] = useState(() => homeScriptEditorHref(''))
-  const scriptEntry = !signedIn && HOME_SCRIPT_ENTRY_0312
+  const scriptEntry = !signedIn && HOME_SCRIPT_ENTRY_0312 && showcaseEditorHref('film', false).startsWith('/create/film?')
 
   useEffect(() => {
     if (signedIn || !box.current) return
@@ -65,11 +65,9 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="hfc-ideia" data-home-idea-box="" ref={box}>
       {scriptEntry && !idea ? (
-        <p className="hfc-ideia-chatgpt">
-          <a href={scriptHref} data-home-script-entry="" onClick={() => {
-            void trackClosedEvent('home_script_entry_clicked', { variant: 'script_link' }, '/')
-          }}><UiLabel>Use my finished script</UiLabel> →</a>
-        </p>
+        <a className="hfc-ideia-chatgpt hfc-script-entry" href={scriptHref} data-home-script-entry="" onClick={() => {
+          void trackClosedEvent('home_script_entry_clicked', { variant: 'script_link' }, '/')
+        }}><UiLabel>Use my finished script</UiLabel> →</a>
       ) : chatgpt && !scriptEntry ? (
         <p className="hfc-ideia-chatgpt" data-home-idea-chatgpt="">
           <UiLabel>Coming from ChatGPT? Paste your script below.</UiLabel>
