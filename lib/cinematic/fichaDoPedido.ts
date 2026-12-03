@@ -236,6 +236,7 @@ export function fraseForaDoPedido(canonica: string, pedido: string): boolean {
 // fraseForaDoPedido via que a frase não está no pedido, mas só deixava o APOSTO do pedido tomar o lugar; sem aposto (papel sem nome próprio, como
 // "the robot"), a ficha seguia. Agora a frase de fora do pedido é RECUSADA: sai da ficha e fica o papel (o resto da canônica, se houver). Só quando o
 // pedido é um pedido (4 palavras ou mais: a tela manda como original_idea também a pista curta de estilo, "3D animated film", com o roteiro do CLIENTE).
+// Vale com a peça 4 da aparência (KINEO_APARENCIA_DO_PEDIDO_1311 = 'all', todo cliente); sem a opção, byte a byte (contrato de 13/11).
 // Sem pedido, frase que está no pedido, ficha de figura conhecida ou mítica = como hoje. false = byte a byte o de 02/12.
 export const FICHA_FORA_DO_PEDIDO_TRAVA_0312: boolean = true // desligar = false
 /** O original_idea é o pedido do cliente (não a pista de estilo de 1 a 3 palavras que a tela manda junto do roteiro dele). */
@@ -258,10 +259,10 @@ export function elencoComFichaDoPedido(ideiaOriginal: unknown, elenco: ReadonlyA
     // (Milo, 982a6aeb: "duckling hugs Milo") e cede para as palavras do cliente; a frase que está no pedido é do cliente e fica.
     const autorDoRoteiro = !!opcoes.aparencia1311 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido)
     // KINEO-FICHA-FORA-DO-PEDIDO-0312 — a frase do roteiro (não do cliente) é recusada quando nenhum aposto do pedido a substitui
-    const recusar0312 = FICHA_FORA_DO_PEDIDO_TRAVA_0312 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido) && pedidoDeVerdade0312(pedido) && (f.origem as string) !== 'mitica' && !figuraConhecidaJuiz(f.nome) && !figuraConhecida(f.nome)
+    const recusar0312 = FICHA_FORA_DO_PEDIDO_TRAVA_0312 && !!opcoes.aparencia1311 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido) && pedidoDeVerdade0312(pedido) && (f.origem as string) !== 'mitica' && !figuraConhecidaJuiz(f.nome) && !figuraConhecida(f.nome)
     const recusada0312 = (): FichaDePersonagem => { const canonica = semFraseDoAutor0312(f.canonica); if (!recusar0312 || !canonica || canonica === f.canonica) return { ...f }; literais.push(f.nome); trocas.push([f.canonica, canonica]); return { ...f, canonica } }
-    if (!pedido || (f.origem === 'autor' && !autorDoRoteiro && !recusar0312) || (f.origem as string) === 'mitica' || figuraConhecidaJuiz(f.nome) || figuraConhecida(f.nome)) return { ...f }
-    const aposto = (f.origem === 'autor' && !autorDoRoteiro) ? null : apostoDoPedido(pedido, f, nomes) ?? (opcoes.aparencia1311 ? nomeadoNoPedido(pedido, f, nomes) : null)
+    if (!pedido || (f.origem === 'autor' && !autorDoRoteiro) || (f.origem as string) === 'mitica' || figuraConhecidaJuiz(f.nome) || figuraConhecida(f.nome)) return { ...f }
+    const aposto = apostoDoPedido(pedido, f, nomes) ?? (opcoes.aparencia1311 ? nomeadoNoPedido(pedido, f, nomes) : null)
     if (!aposto) return recusada0312() // KINEO-FICHA-FORA-DO-PEDIDO-0312 — era: return { ...f }
     const canonica = canonicaLiteral(f, aposto, null, null)
     literais.push(f.nome)
