@@ -235,8 +235,8 @@ const MUTANTES = [
   [ROUTE, "|| (typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.juiz && kling4TrialCandidate", "|| (false && desenhoFicha0312.juiz && kling4TrialCandidate"],
   [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)', 'folhasDaReferencia2411, folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)'],
   [ROUTE, 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), filme2411)', 'folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), new Set()), filme2411)'],
-  [ROUTE, 'const ru2411 = desenho0312?.admissao //', 'const ru2411 = false //'],
-  [ROUTE, 'const ru2411 = desenho0312?.admissao //', 'const ru2411 = true //'],
+  [ROUTE, 'const ru2411 = desenho0312?.admissao && filme2411 //', 'const ru2411 = false && filme2411 //'],
+  [ROUTE, 'const ru2411 = desenho0312?.admissao && filme2411 //', 'const ru2411 = true && filme2411 //'],
   [ROUTE, "const desenho0312 = typeof desenhoFicha0312 !== 'undefined' ? desenhoFicha0312 : null", 'const desenho0312 = { admissao: true, juiz: true, folha: true }'],
 ]
 // o controle: a troca que não muda nada (nos 3 arquivos) NÃO derruba o guardião (prova que os mutantes morrem pela asserção, não pela troca)
