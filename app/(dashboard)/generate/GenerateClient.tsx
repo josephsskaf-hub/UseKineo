@@ -306,6 +306,7 @@ import MrrEpisodeValue from '@/components/growth/MrrEpisodeValue'
 import MrrShareFooter from '@/components/growth/MrrShareFooter'
 import FilmReadyExits from '@/components/FilmReadyExits' // KINEO-FLUXO-NOVO-2026-09-25 — as 3 saídas do filme pronto
 import SceneRedoPanel from '@/components/video/SceneRedoPanel'
+import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
 import FilmDeliveryPlanOffer, { decideFilmDeliveryOffer } from '@/components/premiere/FilmDeliveryPlanOffer'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
@@ -11413,6 +11414,13 @@ export default function GenerateClient({
     if (!hasPaid && downloadUpsellKey) {
       const anchor: 'top' | 'main' = e.currentTarget?.dataset?.testid === 'done-download-top' ? 'top' : 'main'
       setDownloadUpsellClick({ key: downloadUpsellKey, anchor })
+      if (cleanReadySlot && cleanDownloadUpsell.visible) {
+        trackCleanOfferAfterDownload(publicVideoId, anchor === 'top' ? 'done_screen_top' : 'done_screen_main', {
+          quality_mode: planFitNormalizedQuality, films: cleanUpsell.films,
+          ...(intentCampaign ? { intent_campaign: intentCampaign } : {}),
+          ...(postVideoGeoConfirmed && postVideoCurrency ? { display_currency: postVideoCurrency } : {}),
+        })
+      }
     }
     const slug = slugifyTitle(analysis?.title)
     const filename = slug ? `${slug}.mp4` : `kineo-${finalVideoSeconds ?? duration}s.mp4`
@@ -14837,6 +14845,10 @@ export default function GenerateClient({
     </section>
   ) : null
   // KINEO-PRONTO-NO-AR-0112 — o que o pronto monta (regra pura em lib/create/fluxoDoFilme, provada no guardião com o estado do ar)
+  const showReadyOffer = fullVersionOfferEligible || (!cleanReadySlot && !cleanDownloadUpsell.visible &&
+    (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))
+  const readyOfferRef = useDeliveryOfferImpression(phase === 'done' && finalVideoUrl && showReadyOffer ? publicVideoId : null, 'zero_click_ready',
+    fullVersionOfferEligible ? 'full_version' : 'clean', 'done_screen_top')
   const pronto = pecasDoPronto({
     umQuadro,
     caixaExportacao: showPostVideoExportChoice,
@@ -18135,8 +18147,8 @@ export default function GenerateClient({
                 {/* KINEO-DOWNLOAD-OFERTA-2810 — a oferta nasce ao lado do botão apertado; filme limpo pago ganha o HD. */}
                 {renderDownloadUpsell('top')}
                 {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}
-                {(fullVersionOfferEligible || (!cleanReadySlot && !cleanDownloadUpsell.visible && (deliveryOfferSlot === 'next_film' || firstFilmContinuation))) && (
-                  <div className="done-ready-offer">
+                {showReadyOffer && (
+                  <div className="done-ready-offer" ref={readyOfferRef}>
                     {fullVersionOfferEligible
                       ? <FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />
                       : deliveryOfferSlot === 'next_film'

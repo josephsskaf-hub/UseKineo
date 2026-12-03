@@ -9,6 +9,7 @@ const offer = 'lib/growth/funil2Pricing0112.ts'
 const create = 'app/(dashboard)/generate/GenerateClient.tsx'
 const history = 'app/(dashboard)/history/HistoryClient.tsx'
 const card = 'components/growth/DownloadUpsell.tsx'
+const analytics = 'lib/growth/deliveryOfferAnalytics.ts'
 const stylesheet = 'components/create/fluxo-filme.css'
 const sources = file => readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
 function check(over = {}) {
@@ -58,9 +59,9 @@ function check(over = {}) {
   assert.match(read(create), /\!cleanReadySlot && \!cleanDownloadUpsell.visible/)
   assert.match(read(create), /data-testid="done-download-top"[\s\S]*?renderDownloadUpsell\('top'\)/)
   assert.doesNotMatch(read(stylesheet), /\.done-download-primary\{[^}]*order:4/)
-  assert.match(read(history), /cleanLibraryOffer && cleanOfferVideo\?\.id === video.id/)
-  assert.match(read(card), /intersectionRatio >= 0\.5/)
-  assert.match(read(card), /kineo_clean_offer_seen:\$\{videoId\}/)
+  assert.match(read(history), /cleanLibraryOffer && cleanOfferVideo\?\.id === video.id && cleanOffer/)
+  assert.match(read(create), /fullVersionOfferEligible \? 'full_version' : 'clean'/)
+  assert.match(read(create), /className="done-ready-offer" ref=\{readyOfferRef\}/)
   assert.match(read(card), /checkout\.launch\(tier, href, metadata\)/)
 }
 check()
@@ -71,9 +72,9 @@ for (const [file, old, changed] of [
   [policy,'input.trialActive && input.trialCanAffordAnother !== false','false'],
   [create,"cleanReadySlot ? anchor === 'top' : downloadUpsellClick?.anchor === anchor","downloadUpsellClick?.anchor === anchor"],
   [create,'!cleanReadySlot && !cleanDownloadUpsell.visible','!cleanDownloadUpsell.visible'],
-  [history,'cleanLibraryOffer && cleanOfferVideo?.id === video.id','cleanLibraryOffer'],
-  [card,'entry.intersectionRatio >= 0.5','true'],
-  [card,'kineo_clean_offer_seen:','surface_offer_seen:'],
+  [history,'cleanLibraryOffer && cleanOfferVideo?.id === video.id && cleanOffer','cleanLibraryOffer'],
+  [create,"fullVersionOfferEligible ? 'full_version' : 'clean'","'clean'"],
+  [create,'className="done-ready-offer" ref={readyOfferRef}','className="done-ready-offer"'],
 ]) {
   const original = sources(file), mutant = original.replace(old, changed)
   assert.notEqual(mutant,original,old)
@@ -230,62 +231,84 @@ for (const [from, to] of [
 }
 console.log('Library: preço real em BRL/USD, França em USD, EUR sem tarifa omitido; recotação na volta, MW3 e 2 mutantes de moeda.')
 
-function makeTracker(code, state) {
-  const start = code.indexOf('const viewedKeys =')
-  const end = code.indexOf('export function DownloadUpsellCard', start)
-  assert.ok(start >= 0 && end > start)
-  const js = ts.transpileModule(code.slice(start, end), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
-  const parseConsentCookie = createOfflineLoader()('lib/consent.ts').parseConsentCookie
-  return runInNewContext(js + '\nsaveCleanOfferView', { ...state, parseConsentCookie })
-}
 async function checkImpressionTransport(code) {
   const stored = new Map()
   const writes = []
+  const locks = new Map()
   let accept = false
-  let navigations = Promise.resolve()
-  const document = { cookie: '' }
+  let fireIntersection
+  const document = { cookie: '', visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
   const navigator = { globalPrivacyControl: false, locks: { request(key, callback) {
-    assert.ok(key.startsWith('kineo_clean_offer_seen:'))
-    const run = navigations.then(callback)
-    navigations = run.catch(() => {})
+    const run = (locks.get(key) ?? Promise.resolve()).then(callback)
+    locks.set(key, run.catch(() => {}))
     return run
   } } }
-  const state = {
-    document, navigator,
-    localStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) },
-    trackEvent: async (event, metadata) => { writes.push({event, ...metadata}); return accept },
-  }
-  const one = makeTracker(code, state), two = makeTracker(code, state)
-  const key = 'kineo_clean_offer_seen:film-A'
-  const ready = {trigger:'zero_click_ready'}, library = {trigger:'library'}
-  await one(key, ready)
-  assert.equal(stored.has(key), false)
+  const load = () => createOfflineLoader({
+    source: (file, original) => file === analytics ? code : original,
+    globals: {
+      document, navigator,
+      localStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) },
+      IntersectionObserver: class {
+        constructor(listener) { fireIntersection = listener }
+        observe() {}
+        disconnect() {}
+      },
+    },
+    mocks: {
+      react: { useRef: () => ({current:{}}), useEffect: callback => callback() },
+      '@/lib/analytics': {
+        trackEvent: async (event, metadata) => { writes.push({event, ...metadata}); return accept },
+      },
+    },
+  })(analytics)
+  const one = load(), two = load()
+  const passive = 'delivery_offer_viewed', historical = 'download_upsell_viewed'
+  const ready = {trigger:'zero_click_ready',card:'clean'}, library = {trigger:'library',card:'clean'}
+  await one.saveDeliveryOfferView(passive, 'film-A', ready)
+  assert.equal(stored.size, 0)
   accept = true
-  await Promise.all([one(key, library), two(key, ready)])
-  await two(key, ready)
-  assert.equal(stored.get(key), '1')
-  assert.deepEqual(writes.map(row => [row.event,row.trigger]), [['download_upsell_viewed','zero_click_ready'],['download_upsell_viewed','library']])
+  await Promise.all([one.saveDeliveryOfferView(passive, 'film-A', library), two.saveDeliveryOfferView(passive, 'film-A', ready)])
+  two.trackCleanOfferAfterDownload('film-A', 'done_screen_top')
+  one.trackCleanOfferAfterDownload('film-A', 'done_screen_top')
+  await Promise.all(locks.values())
+  assert.equal(stored.size, 2)
+  assert.deepEqual(writes.map(row => [row.event,row.trigger]), [[passive,'zero_click_ready'],[passive,'library'],[historical,'download_click']])
   document.cookie = 'kineo_consent=v1.denied'
-  await one('kineo_clean_offer_seen:film-B', ready)
+  await one.saveDeliveryOfferView(passive, 'film-B', ready)
   document.cookie = 'kineo_consent=v1.granted'
   navigator.globalPrivacyControl = true
-  await one('kineo_clean_offer_seen:film-C', ready)
-  assert.equal(stored.size, 1)
-  assert.equal(writes.length, 2)
+  await one.saveDeliveryOfferView(passive, 'film-C', ready)
+  assert.equal(writes.length, 3)
+  navigator.globalPrivacyControl = false
+  one.useDeliveryOfferImpression('film-B', 'zero_click_ready', 'full_version', 'done_screen_top')
+  fireIntersection([{isIntersecting:true,intersectionRatio:0.49}])
+  document.visibilityState = 'hidden'
+  fireIntersection([{isIntersecting:true,intersectionRatio:1}])
+  await Promise.all(locks.values())
+  assert.equal(writes.length, 3)
+  document.visibilityState = 'visible'
+  fireIntersection([{isIntersecting:true,intersectionRatio:0.5}])
+  await Promise.all(locks.values())
+  assert.equal(writes.length, 4)
+  assert.equal(writes[3].event, passive)
+  assert.equal(writes[3].card, 'full_version')
 }
-const currentCard = sources(card)
-await checkImpressionTransport(currentCard)
+const currentAnalytics = sources(analytics)
+await checkImpressionTransport(currentAnalytics)
 for (const [before, after] of [
-  ["if (!(await trackEvent('download_upsell_viewed', metadata))) return", "await trackEvent('download_upsell_viewed', metadata)"],
+  ['if (!(await trackEvent(name, { ...metadata, video_id: id }))) return', 'await trackEvent(name, { ...metadata, video_id: id })'],
   ['if (locks) await locks.request(key, save)', 'if (locks) await save()'],
   ['return !gpc && parseConsentCookie(document.cookie)', 'return parseConsentCookie(document.cookie)'],
   ["parseConsentCookie(document.cookie) !== 'denied'", 'true'],
+  [':${name}:${id}', ':${id}'],
+  ["attempted || document.visibilityState !== 'visible' ||", 'attempted ||'],
+  ['entry.intersectionRatio >= 0.5', 'true'],
 ]) {
-  const mutant = currentCard.replace(before, after)
-  assert.notEqual(mutant, currentCard, before)
+  const mutant = currentAnalytics.replace(before, after)
+  assert.notEqual(mutant, currentAnalytics, before)
   await assert.rejects(() => checkImpressionTransport(mutant), {name:'AssertionError'}, before)
 }
-console.log('Impressão: retry, concorrência, recusa e GPC executados; 4 mutantes.')
+console.log('Impressão: visibilidade, abas, retry, Download independente, consentimento e GPC; 7 mutantes.')
 
 const eventsRoute = 'app/api/events/route.ts'
 async function checkReceiver(code) {
@@ -331,8 +354,8 @@ async function checkReceiver(code) {
     },
   })
   const { POST } = load(eventsRoute)
-  const metadata = { version:'download_upsell_clean_0112', clean:true, trigger:'zero_click_ready', video_id:film.toUpperCase(), surface:'done_screen_top' }
-  const submit = (fields = {}, headers = {}, name = 'download_upsell_viewed') =>
+  const metadata = { version:'download_upsell_clean_0112', clean:true, trigger:'zero_click_ready', card:'clean', video_id:film.toUpperCase(), surface:'done_screen_top' }
+  const submit = (fields = {}, headers = {}, name = 'delivery_offer_viewed') =>
     POST({ nextUrl: new URL('https://fixture.invalid/api/events'), headers: new Headers(headers), json: async () => ({ name, user_id:other, metadata:{...metadata,...fields} }) })
   // First store succeeded. The client loses its receipt and sees the Library next.
   await submit()
@@ -346,14 +369,25 @@ async function checkReceiver(code) {
   assert.equal((await submit({video_id:secondFilm}, {'sec-gpc':'1'})).stored,false)
   assert.equal((await submit({video_id:'not-a-uuid'})).stored,false)
   assert.equal((await submit({trigger:'bad'})).stored,false)
+  assert.equal((await submit({card:'unknown'})).stored,false)
+  assert.equal((await submit({card:'full_version',trigger:'library'})).stored,false)
+  assert.equal((await submit({}, {}, 'download_upsell_viewed')).stored,false)
+  assert.equal((await submit({version:undefined}, {}, 'download_upsell_viewed')).stored,false)
+  for (let retry = 0; retry < 2; retry++) {
+    assert.equal((await submit({trigger:'download_click'}, {}, 'download_upsell_viewed')).stored,true)
+  }
+  assert.equal(rows.size,2)
+  const historical = [...rows.values()].find(row => row.name === 'download_upsell_viewed')
+  assert.equal(historical.metadata.video_id,film)
+  assert.equal(historical.metadata.trigger,'download_click')
   activeUser = other
   assert.equal((await submit()).stored, false)
   activeUser = null
   assert.equal((await submit()).stored, false)
   activeUser = owner
-  assert.equal(rows.size,1)
-  assert.equal((await submit({video_id:secondFilm,trigger:'library'})).stored,true)
   assert.equal(rows.size,2)
+  assert.equal((await submit({video_id:secondFilm,card:'full_version'})).stored,true)
+  assert.equal(rows.size,3)
   assert.equal((await submit({}, {}, 'ordinary_fixture')).stored,true)
   assert.equal(generic,1)
 }
@@ -362,7 +396,9 @@ await checkReceiver(receiver)
 for (const [before, after] of [
   ["ignoreDuplicates: true","ignoreDuplicates: false"],
   ["await admin.from('events').upsert(row, { onConflict: 'id', ignoreDuplicates: true })","await admin.from('events').insert(row)"],
-  ["(trigger !== 'zero_click_ready' && trigger !== 'download_click' && trigger !== 'library')","false"],
+  ["(card === 'clean' || (card === 'full_version' && trigger === 'zero_click_ready'))","true"],
+  ["deliveryImpressionId(name, userId, normalizedVideoId)", "deliveryImpressionId('fixture', userId, normalizedVideoId)"],
+  ["name === 'download_upsell_viewed' && passiveTrigger","false"],
   ["req.headers?.get('sec-gpc') === '1' || ",""],
   ["parseConsentCookie(consentCookie) === 'denied'","false"],
 ]) {
@@ -370,4 +406,4 @@ for (const [before, after] of [
   assert.notEqual(mutant,receiver,before)
   await assert.rejects(()=>checkReceiver(mutant),{name:'AssertionError'},before)
 }
-console.log('Coletor: primeira origem preservada após perda do recibo, titularidade e consentimento respeitados; 5 mutantes.')
+console.log('Coletor: primeira origem preservada após perda do recibo, titularidade e consentimento respeitados; 7 mutantes.')

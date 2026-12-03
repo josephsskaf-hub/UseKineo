@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { parseConsentCookie } from '@/lib/consent'
 import { DOWNLOAD_UPSELL_CLEAN_VERSION } from '@/lib/growth/downloadUpsell'
+import { DELIVERY_OFFER_VIEWED } from '@/lib/growth/deliveryOfferEvents'
 import { deliveryImpressionId } from '@/lib/growth/cleanDownloadImpressionId'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
@@ -585,13 +586,21 @@ export async function POST(req: NextRequest) {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
+    const passiveOffer = name === DELIVERY_OFFER_VIEWED
+    const { trigger, card } = metadata
+    const passiveTrigger = trigger === 'zero_click_ready' || trigger === 'library'
+    if (name === 'download_upsell_viewed' && passiveTrigger) {
+      return NextResponse.json({ ok: true, stored: false })
+    }
     const cleanDeliveryView = name === 'download_upsell_viewed' && metadata.version === DOWNLOAD_UPSELL_CLEAN_VERSION &&
-      metadata.clean === true && metadata.trigger !== undefined
-    if (cleanDeliveryView) {
-      const { video_id: videoId, trigger } = metadata
+      metadata.clean === true && trigger !== undefined
+    if (passiveOffer || cleanDeliveryView) {
+      const { video_id: videoId } = metadata
+      const validContext = passiveOffer
+        ? passiveTrigger && (card === 'clean' || (card === 'full_version' && trigger === 'zero_click_ready'))
+        : trigger === 'download_click'
       const consentCookie = req.headers?.get('cookie')
-      if (!userId || typeof videoId !== 'string' || !FILM_ID_PATTERN.test(videoId) ||
-          (trigger !== 'zero_click_ready' && trigger !== 'download_click' && trigger !== 'library') ||
+      if (!userId || typeof videoId !== 'string' || !FILM_ID_PATTERN.test(videoId) || !validContext ||
           req.headers?.get('sec-gpc') === '1' || parseConsentCookie(consentCookie) === 'denied') {
         return NextResponse.json({ ok: true, stored: false })
       }
@@ -599,7 +608,7 @@ export async function POST(req: NextRequest) {
       const ownedFilm = await admin.from('videos').select('id').eq('id', normalizedVideoId).eq('user_id', userId).maybeSingle()
       if (ownedFilm.error || ownedFilm.data?.id !== normalizedVideoId) return NextResponse.json({ ok: true, stored: false })
       stampedMetadata.video_id = normalizedVideoId
-      row.id = deliveryImpressionId(userId, normalizedVideoId)
+      row.id = deliveryImpressionId(name, userId, normalizedVideoId)
       // Preserve the first surface if that insert committed and its HTTP response was lost.
       const saved = await admin.from('events').upsert(row, { onConflict: 'id', ignoreDuplicates: true })
       return NextResponse.json({ ok: true, stored: !saved.error })

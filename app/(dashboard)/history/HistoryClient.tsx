@@ -34,6 +34,7 @@ import Link from 'next/link'
 import { trackCheckoutClick } from '@/lib/trackClick'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { EMAIL_FILME_LANDED_EVENT, EMAIL_FILME_UTM_SOURCE, EMAIL_FILME_VERSION } from '@/lib/growth/emailFilmePronto' // KINEO-EMAIL-FILME-NA-PAGINA-1111
+import { trackCleanOfferAfterDownload } from '@/lib/growth/deliveryOfferAnalytics'
 import { downloadVideoFile } from '@/lib/videoDownload'
 import { engineLabelFor } from '@/lib/engineLabel' // KINEO-CARD-COM-MOTOR-2026-09-16
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
@@ -888,6 +889,9 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   // KINEO-DOWNLOAD-OFERTA-2810 — o instante: abre a oferta ao lado do botão apertado e entrega o arquivo pelo
   // handleDownload de sempre, intocado (mesmo caminho, mesma mensagem, mesmo evento).
   function handleDownloadWithUpsell(video: Video, surface: DownloadUpsellSurface) {
+    if (video.video_url && !downloadingId && cleanLibraryOffer && cleanOfferVideo?.id === video.id) {
+      trackCleanOfferAfterDownload(video.id, surface, { quality_mode: cleanOfferQuality, films: cleanOffer?.films ?? null })
+    }
     if (video.video_url && !downloadingId && libraryFilmCarriesWatermark({ qualityMode: video.quality_mode, accountNonPaying })) {
       setDownloadUpsellOpen(prev => ({ ...prev, [video.id]: surface }))
     }

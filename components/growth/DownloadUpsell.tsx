@@ -6,7 +6,7 @@ import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
-import { parseConsentCookie } from '@/lib/consent'
+import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
 import {
   DOWNLOAD_UPSELL_CLEAN_VERSION, // KINEO-FUNIL2-0112
   DOWNLOAD_UPSELL_VERSION,
@@ -23,34 +23,6 @@ import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 
 
 // Uma impressão por filme+superfície por carregamento de página (remontar o nó não conta de novo).
 const viewedKeys = new Set<string>()
-const cleanViewsPending = new Set<string>()
-
-function cleanOfferMeasurementAllowed(): boolean {
-  const gpc = typeof navigator !== 'undefined' &&
-    (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
-  return !gpc && parseConsentCookie(document.cookie) !== 'denied'
-}
-
-async function saveCleanOfferView(key: string, metadata: Record<string, unknown>) {
-  const save = async () => {
-    if (!cleanOfferMeasurementAllowed() || viewedKeys.has(key) || cleanViewsPending.has(key)) return
-    try {
-      if (localStorage.getItem(key)) return
-    } catch { /* in-memory deduplication remains available */ }
-    cleanViewsPending.add(key)
-    try {
-      if (!(await trackEvent('download_upsell_viewed', metadata))) return
-      viewedKeys.add(key)
-      try { localStorage.setItem(key, '1') } catch { /* safe to retain only in memory */ }
-    } finally {
-      cleanViewsPending.delete(key)
-    }
-  }
-  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
-  if (locks) await locks.request(key, save)
-  else await save()
-}
-
 export function DownloadUpsellCard({
   copy,
   surface,
@@ -167,8 +139,7 @@ export function DownloadUpsellCard({
 }
 
 // KINEO-FUNIL2-0112 — o cartão do download do filme LIMPO (Kling 4/H3/Omni/Veo/S25, conta grátis provada). Um link só, direto ao
-// Starter mensal (`href`, sem esperar nada: o download já saiu antes deste cartão existir). Impressão: download_upsell_viewed;
-// clique: download_upsell_clicked; fechar: download_upsell_dismissed — os três com version = DOWNLOAD_UPSELL_CLEAN_VERSION e clean: true.
+// A impressão passiva usa delivery_offer_viewed. A visão após Download, o clique de compra e a dispensa mantêm os eventos históricos.
 export function CleanDownloadUpsellCard({
   trigger = 'download_click',
   copy,
@@ -189,34 +160,11 @@ export function CleanDownloadUpsellCard({
   onDismiss: () => void
   extra?: Record<string, unknown>
 }) {
-  const root = useRef<HTMLDivElement>(null)
-  const attemptedView = useRef<string | null>(null)
+  const root = useDeliveryOfferImpression(videoId, trigger === 'download_click' ? null : trigger, 'clean', surface)
   const checkout = useCheckoutLaunch(surface === 'library_card' ? 'library_download_upsell' : 'generate_watermark_unlock')
   useEffect(() => {
-    if (!root.current || !videoId || typeof IntersectionObserver === 'undefined') return
-    const key = `kineo_clean_offer_seen:${videoId}`
-    const observer = new IntersectionObserver(entries => {
-      if (document.visibilityState !== 'visible' || !entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= 0.5)) return
-      observer.disconnect()
-      if (attemptedView.current === key) return
-      attemptedView.current = key
-      void saveCleanOfferView(key, {
-        version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, video_id: videoId, clean: true, ...(extra ?? {}), trigger,
-      }).catch(() => { /* a later visible mount can retry */ })
-    }, { threshold: 0.5 })
-    const card = root.current
-    const whileVisible = () => {
-      if (document.visibilityState !== 'visible' || viewedKeys.has(key)) return
-      observer.unobserve(card)
-      observer.observe(card)
-    }
-    observer.observe(card)
-    document.addEventListener('visibilitychange', whileVisible)
-    return () => {
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', whileVisible)
-    }
-  }, [surface, videoId, trigger, extra])
+    if (trigger === 'download_click') trackCleanOfferAfterDownload(videoId, surface, extra)
+  }, [videoId, surface, trigger, extra])
 
   return (
     <div

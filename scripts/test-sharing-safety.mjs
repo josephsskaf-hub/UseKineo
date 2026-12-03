@@ -36,6 +36,7 @@ const shares=load('lib/videoShareLink.ts',{crypto})
 // GPT-5H: execute the real pure deployment-stamp helper; no authorization stub.
 const businessAdsAttribution=load('lib/growth/businessAdsAttribution.ts')
 const eventImports={
+ '@/lib/growth/deliveryOfferEvents':load('lib/growth/deliveryOfferEvents.ts'),
  '@/lib/growth/cleanDownloadImpressionId':load('lib/growth/cleanDownloadImpressionId.ts',{'node:crypto':crypto}),
  '@/lib/consent':load('lib/consent.ts'),
  '@/lib/growth/downloadUpsell':load('lib/growth/downloadUpsell.ts'),
