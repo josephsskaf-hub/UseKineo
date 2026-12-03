@@ -192,7 +192,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           {formatHero && <CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} />}
           {!story && <PaginaClaraCards />}
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 22 }}>
-            <OrganicCtaLink href={cta} source={campaign} placement="hero" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatHero ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
+            <OrganicCtaLink href={cta} source={campaign} placement="hero" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
               {story ? 'Prepare this story →' : 'Make this film free →'}
             </OrganicCtaLink>
             <Link href="/pricing" style={{ display: 'inline-block', border: tint('1px solid #D2D2CD'), color: tint('#0E1116'), fontWeight: 800, padding: '14px 24px', borderRadius: 980, textDecoration: 'none' }}>
@@ -272,7 +272,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
         )}
 
         <section style={{ marginTop: 44, textAlign: 'center' }}>
-          <OrganicCtaLink href={cta} source={campaign} placement="footer" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatHero ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
+          <OrganicCtaLink href={cta} source={campaign} placement="footer" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
             {story ? 'Prepare this story →' : 'Make this film free →'}
           </OrganicCtaLink>
         </section>

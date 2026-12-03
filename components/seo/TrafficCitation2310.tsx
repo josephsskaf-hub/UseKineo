@@ -34,7 +34,7 @@ const HOME_STYLE = `
 `
 
 export function CitationDirectAnswer({ page }: { page: TrafficCitationPage }) {
-  return <p data-citation-answer={page} style={{ fontSize: '1.02rem', color: '#4D535C', lineHeight: 1.65, margin: '16px auto 0', maxWidth: 760 }}>{TRAFFIC_CITATIONS[page].answer}</p>
+  return <p data-citation-answer={page} style={{ fontSize: '1.02rem', color: page === 'horror' ? 'var(--kpl-body, #4D535C)' : '#4D535C', lineHeight: 1.65, margin: '16px auto 0', maxWidth: 760 }}>{TRAFFIC_CITATIONS[page].answer}</p>
 }
 
 /** Static HTML: no network, client state or analytics changes. Mounted only on six selected entry pages. */

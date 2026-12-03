@@ -614,7 +614,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
             {n.intro}
           </p>}
           {isHorror && (
-            <OrganicCtaLink href={`#${starterId}`} focusTargetId={starterId} source={campaign} placement="hero_horror" style={{ display: 'inline-block', marginTop: 14, padding: '12px 20px', borderRadius: 14, background: '#0A5CFF', color: '#fff', fontWeight: 750 }}>
+            <OrganicCtaLink href={`#${starterId}`} focusTargetId={starterId} source={campaign} placement="hero_horror" style={{ display: 'inline-block', marginTop: 14, padding: '12px 20px', borderRadius: 14, background: 'var(--kpl-accent)', color: 'var(--kpl-on-accent)', fontWeight: 750, textDecoration: 'none' }}>
               Start with a horror idea →
             </OrganicCtaLink>
           )}
