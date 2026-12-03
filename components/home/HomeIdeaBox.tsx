@@ -21,7 +21,7 @@ export function veioDoChatGpt(search: string): boolean {
   return /^chatgpt/i.test(new URLSearchParams(search).get('utm_source') ?? '')
 }
 
-export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
+export default function HomeIdeaBox({ signedIn, children }: { signedIn: boolean; children?: React.ReactNode }) {
   const [idea, setIdea] = useState('')
   const [chatgpt, setChatgpt] = useState(false)
 
@@ -88,6 +88,7 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
         ))}
       </div>
       {!signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE}</p> : null}
+      {children}
     </div>
   )
 }

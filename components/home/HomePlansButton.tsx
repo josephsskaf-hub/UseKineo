@@ -26,7 +26,7 @@ export default function HomePlansButton({ country }: { country: string }) {
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', record) }
   }, [country])
   return <div ref={root} className="hfc-ideia-chips">
-    <Link className="hfc-action" href={HOME_PLANS_HREF} prefetch={false} data-home-plans title="View plans"
+    <Link className="btn hfc-action" href={HOME_PLANS_HREF} prefetch={false} data-home-plans title="View plans"
       onClick={() => void trackClosedEvent('home_plans_button_clicked', { country, variant: 'home_plans' }, '/')}>
       <UiLabel>{planAction('Starter')}</UiLabel> →
     </Link>
