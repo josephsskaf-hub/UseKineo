@@ -149,9 +149,9 @@ export function trialCanAffordAnotherCleanFilm(
 
 /** Only delivered engine codes known to produce clean files qualify for the passive Library offer. */
 export function cleanLibraryFilmQuality(engine: unknown, quality: unknown): Quality | null {
+  if (typeof quality !== 'string' || !quality.startsWith('cinematic_')) return null
   switch (engine) {
     case 'kling4': return 'cinematic_hollywood'
-    case 'kling3': return 'cinematic_hollywood'
     case 'h3_max_turbo': return quality === 'cinematic_ai' ? 'cinematic_ai' : 'cinematic_h3max'
     case 'h3_max_reference':
     case 'h3_max': return 'cinematic_h3max'
@@ -159,7 +159,6 @@ export function cleanLibraryFilmQuality(engine: unknown, quality: unknown): Qual
     case 'omni':
     case 'gemini_omni_flash': return quality === 'cinematic_ai' ? 'cinematic_ai' : 'cinematic_omni'
     case 's25': return 'cinematic_s25'
-    case 'veo': return 'cinematic_veo'
     default: return null
   }
 }

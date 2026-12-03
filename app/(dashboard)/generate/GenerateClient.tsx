@@ -164,7 +164,7 @@ import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebui
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
 import { cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
-import { cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
+import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
 import { CleanDownloadUpsellCard } from '@/components/growth/DownloadUpsell'
 import { MONEY_BACK_GUARANTEE } from '@/lib/checkoutPricing'
 // KINEO-RENDER-CONDUZIDO-PELO-SERVIDOR-2026-09-18 — o pedido do Kineo 1 sobrevive à aba fechada (lib/renderJobs.ts).
@@ -2275,6 +2275,7 @@ export default function GenerateClient({
   // caso a tela volta a inferir. Mesmo padrão de `freeClampNotice` logo
   // acima: um fato do servidor viaja na resposta em vez de ser adivinhado.
   const [serverWatermark, setServerWatermark] = useState<boolean | null>(null)
+  const [cleanDeliveryEngineProven, setCleanDeliveryEngineProven] = useState(false)
 
   // ── sprint-v1v4 #43 — O MURO QUE SE REARMAVA COMO CONVITE ────────────────
   //
@@ -6073,6 +6074,8 @@ export default function GenerateClient({
         : quality,
   )
   const cleanReadySlot = deliveryOfferSlot === 'next_film' && !currentResultHasWatermark
+  const cleanReadyFileProven = serverWatermark === false || (serverWatermark === null && cleanDeliveryEngineProven)
+  const waitingForFullVersionTiming = legacyFullVersionOfferEligible && finalVideoTiming?.url !== finalVideoUrl
   const cleanReadyTrigger = cleanReadySlot ? 'zero_click_ready' : 'download_click'
   const cleanTrialCost = duration === 15 && aiEngine === 'seedance'
     ? creditCostForDuration('cinematic_ai', true, duration)
@@ -6086,7 +6089,8 @@ export default function GenerateClient({
     trialCanAffordAnother: trialCanAffordAnotherCleanFilm(credits, cleanTrialCost),
     downloadClicked: Boolean(downloadUpsellKey) && phase === 'done' && downloadUpsellClick?.key === downloadUpsellKey,
     hasWatermark: currentResultHasWatermark,
-    confirmedFree: cleanOfferAccount !== null && activationAccountStatus === 'free' && notPaidProven && Boolean(publicVideoId),
+    confirmedFree: cleanOfferAccount !== null && activationAccountStatus === 'free' && notPaidProven && Boolean(publicVideoId) &&
+      (!cleanReadySlot || (cleanReadyFileProven && !waitingForFullVersionTiming)),
     hasPaid,
     trialActive: trialActive === true,
     fullVersionOffer: fullVersionOfferEligible,
@@ -7243,6 +7247,7 @@ export default function GenerateClient({
           }
           setRenderProgress(100)
           setActualEngineLabel(engineLabelFor(data.quality_mode, data.engine_used))
+          setCleanDeliveryEngineProven(cleanLibraryFilmQuality(data.engine_used, data.quality_mode) !== null)
           setActualEngineNote(data.engine_note === 'narration_over_15s' ? 'narration_over_15s' : null) // KINEO-K4-NARRACAO-CABE-0111
           setFinalVideoUrl(url)
           setLinkParaTrocar(data.asset_pending === true ? (renderId as string) : null) // KINEO-FILME-RAPIDO-1710
