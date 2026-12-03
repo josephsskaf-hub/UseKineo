@@ -69,7 +69,8 @@ async function bateria(over = {}) {
   const casaNome = load('lib/cinematic/geminiNaEsteiraChave2511.ts').GEMINI_OMNI_NOME_PUBLICO_2511
 
   // A. a chave
-  await checa('A1 a chave nasce "internal", versão e nome público do Gemini', () => m.FILME_15S_SEM_H3_0212 === 'internal' && m.FILME_15S_SEM_H3_0212_VERSAO === 'filme15_sem_h3_0212_v1' && m.FILME_15S_MOTOR_NOME_0212 === casaNome && typeof casaNome === 'string' && casaNome.length > 0)
+  // KINEO-GEMINI-15S-PUBLICO-0212 [dono 02/12 23:22] — a chave virou 'public' de propósito (scripts/test-gemini-15s-publico-0212.mjs guarda a virada)
+  await checa('A1 a chave é "public" (dono 02/12 23:22; nasceu "internal"), versão e nome público do Gemini', () => m.FILME_15S_SEM_H3_0212 === 'public' && m.FILME_15S_SEM_H3_0212_VERSAO === 'filme15_sem_h3_0212_v1' && m.FILME_15S_MOTOR_NOME_0212 === casaNome && typeof casaNome === 'string' && casaNome.length > 0)
   await checa('A2 "off" não liga para ninguém (casa ou não)', () => !m.filme15sSemH3Ligado('off', true) && !m.filme15sSemH3Ligado('off', false))
   await checa('A3 "internal" liga SÓ para a casa exata', () => m.filme15sSemH3Ligado('internal', true) && !m.filme15sSemH3Ligado('internal', false))
   await checa('A4 "public" liga para todos', () => m.filme15sSemH3Ligado('public', true) && m.filme15sSemH3Ligado('public', false))
@@ -528,7 +529,10 @@ for (const f of ARQUIVOS_FILME_15S_SEM_H3_0212) {
   checaR(`R3 ${f}: desfazer devolve EXATAMENTE a base ("off" = antes)`, typeof antes === 'string' && deltaFilme15sSemH30212Exato(hoje, antes, f) && lf(semFilme15sSemH30212(hoje, f)) === antes)
   checaR(`R4 ${f}: desfeito, não sobra marca; a base volta igual`, !semFilme15sSemH30212(hoje, f).includes('KINEO-FILME-15S-SEM-H3-0212') && typeof antes === 'string' && semFilme15sSemH30212(antes, f) === antes)
 }
-for (const f of NOVOS) checaR(`R5 ${f}: arquivo novo com hash exato e ausente na base`, deltaFilme15sSemH30212Exato(read(f), git(['show', `${RECIBO.base}:${f}`]), f))
+// KINEO-GEMINI-15S-PUBLICO-0212 — a única linha que a virada para 'public' trocou no módulo novo; desfeita EXATAMENTE (uma ocorrência), o hash do recibo volta.
+const LINHA_PUBLICO_0212 = "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'public' // KINEO-GEMINI-15S-PUBLICO-0212 [dono 02/12 23:22: \"eu quero colocar para os clientes o Gemini, não o H3\"] — era 'internal'"
+const semPublico0212 = (t, f) => f !== MOD ? t : (t.split(LINHA_PUBLICO_0212).length === 2 ? t.replace(LINHA_PUBLICO_0212, () => "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'internal'") : t)
+for (const f of NOVOS) checaR(`R5 ${f}: arquivo novo com hash exato e ausente na base (o módulo: sem a virada para 'public')`, deltaFilme15sSemH30212Exato(semPublico0212(read(f), f), git(['show', `${RECIBO.base}:${f}`]), f))
 let estranho = false
 try { semFilme15sSemH30212(read(ROUTE) + '\n// KINEO-FILME-15S-SEM-H3-0212 edição a mais\n', ROUTE) } catch { estranho = true }
 checaR('R6 edição a mais (fora do recibo) faz o desfazer reprovar', estranho)
@@ -567,7 +571,7 @@ const MUTANTES = [
   ['M16 a chave "reserva" não manda à reserva', troca(MOD, "if (chave === 'reserva') return ['h3_max_turbo']", '')],
   ['M17 o ensaio grava o contador', troca(ROUTE, 'const usados = await kling4DaPortaHoje0212(cinematicAdmin)', 'const usados = (await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: \'nascimento\' })).usados')],
   ['M18 o selo erra o custo do Gemini', troca(MOD, 'const gemini = Math.round(15 * FILME_15S_USD_POR_S_0212.gemini * 10000) / 10000', 'const gemini = Math.round(14 * FILME_15S_USD_POR_S_0212.gemini * 10000) / 10000')],
-  ['M19 a chave nasce "public"', troca(MOD, "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'internal'", "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'public'")],
+  ['M19 a chave volta a "internal" (KINEO-GEMINI-15S-PUBLICO-0212)', troca(MOD, "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'public'", "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'internal'")],
   ['M20 a trava antifraude muda', troca(ROUTE, 'if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisPassaNaTrava(', 'if (kling4TrialCandidate && false) kling4TrialCandidate = await kling4GratisPassaNaTrava(')],
   // etapa 2 (KINEO-FILME-15S-SEM-H3-0212 etapa 2): X4, X6 e X7 são os mutantes do revisor que sobreviviam
   ['X1 verbatim reescrito na porta (o encaixe volta)', troca(ROUTE, '      if (porta0212 && verbatim) return fala // KINEO-FILME-15S-SEM-H3-0212 etapa 2', '      if (false && verbatim) return fala // KINEO-FILME-15S-SEM-H3-0212 etapa 2')],

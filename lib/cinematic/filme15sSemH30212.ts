@@ -13,7 +13,7 @@ import { GEMINI_OMNI_NOME_PUBLICO_2511 } from '@/lib/cinematic/geminiNaEsteiraCh
 
 export type ModoFilme15sSemH30212 = 'off' | 'internal' | 'public'
 /** 'off' = o filme padrão de 15 s de antes, byte a byte (direto ao H3). 'internal' = só a conta da casa exata. 'public' = todos. */
-export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'internal'
+export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'public' // KINEO-GEMINI-15S-PUBLICO-0212 [dono 02/12 23:22: "eu quero colocar para os clientes o Gemini, não o H3"] — era 'internal'
 export const FILME_15S_SEM_H3_0212_VERSAO = 'filme15_sem_h3_0212_v1'
 /** O nome público do motor que o filme de 15 s tenta primeiro (o mesmo da ficha da fal: google/gemini-omni-flash/v1.2). */
 export const FILME_15S_MOTOR_NOME_0212 = GEMINI_OMNI_NOME_PUBLICO_2511

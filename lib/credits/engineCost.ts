@@ -108,6 +108,7 @@ export function creditCostFor(quality: Quality, isPaidUser = false): number {
       // saía US$ 0,08/s contra ~US$ 0,29/s do InVideo (modo gerativo); a 35cr sai ~US$ 0,12/s, ainda ~60% abaixo,
       // e a margem sai de ~28% (clipPricing) para perto de 50%. A régua por duração acompanha sozinha:
       // 15s = 9cr (a cota semanal grátis e o trial de 10cr seguem cobrindo 1 filme de 15s) · 35s = 21 · 90s = 53.
+      // KINEO-GEMINI-15S-PUBLICO-0212 — desde 02/12 o 15 s custa 10 (FILME_PADRAO_15S_CREDITOS_0212, em creditCostForDuration); o trial de 10 fica em 0.
       return 35
     case 'cinematic_kling':
       // KINEO-KLING-90-2026-07-06 margin math intact.
@@ -222,6 +223,13 @@ export function creditCostFor(quality: Quality, isPaidUser = false): number {
 // clique é cobrança-surpresa — a mesma classe de erro que caçamos o dia todo.
 export const DURATION_REFERENCE_SECONDS = 60
 
+// KINEO-GEMINI-15S-PUBLICO-0212 [dono 02/12 23:22: "a gente dá 10 créditos e o vídeo é 9. Então o Gemini de 15 segundos pode virar 10 créditos para a
+// pessoa ficar com 0"] — o filme padrão de 15 s ('cinematic_ai', que desde 02/12 nasce no Gemini Omni Flash 1.2 pela porta lib/cinematic/filme15sSemH30212)
+// custa 10 créditos, não ceil(35 × 15/60) = 9. Só os 15 s mudam: 10, 35, 60 e 90 s e os outros motores seguem a régua por duração. Quem deriva o
+// número (débito, claim, estorno, telas, citações, cota semanal, SKU de US$ 1,99, recarga) lê esta função; REGION_FREE_FILM_CREDITS é o espelho.
+export const FILME_PADRAO_15S_SEGUNDOS_0212 = 15
+export const FILME_PADRAO_15S_CREDITOS_0212 = 10
+
 export function creditCostForDuration(
   quality: Quality,
   isPaidUser: boolean,
@@ -230,6 +238,7 @@ export function creditCostForDuration(
   if (quality === 'cinematic_hollywood' && KLING4_PAID_LIVE && [15, 30, 60].includes(seconds)) return kling4PaidCredits(seconds)
   const base = creditCostFor(quality, isPaidUser)
   if (base <= 0) return base // free tier segue 0 — a escala não cria cobrança onde não havia
+  if (quality === 'cinematic_ai' && seconds === FILME_PADRAO_15S_SEGUNDOS_0212) return FILME_PADRAO_15S_CREDITOS_0212 // KINEO-GEMINI-15S-PUBLICO-0212 — só o filme padrão de 15 s (era ceil(35 × 15/60) = 9)
   const safe = Number.isFinite(seconds) && seconds > 0 ? seconds : DURATION_REFERENCE_SECONDS
   // Clamp defensivo: 10s..180s cobre todo SUPPORTED_DURATIONS com folga e
   // impede que um valor absurdo vindo da URL vire uma cobrança absurda.
