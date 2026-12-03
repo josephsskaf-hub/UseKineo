@@ -554,13 +554,14 @@ let estranho = false
 try { semFilme15sSemH30212(semConserto0312(read(ROUTE), ROUTE) + '\n// KINEO-FILME-15S-SEM-H3-0212 edição a mais\n', ROUTE) } catch { estranho = true }
 checaR('R6 edição a mais (fora do recibo) faz o desfazer reprovar', estranho)
 {
+  const rotaDoRecibo = semConserto0312(read(ROUTE), ROUTE)
   const rotaComSelo = "import { standardFilmRetirementOffer } from '@/lib/cinematic/standardFilmOffer0212'\n" +
-    read(ROUTE).replace('engineRetired(body.engine)', 'standardFilmRetirementOffer(engineRetired(body.engine), duration, aspectRequested)')
+    rotaDoRecibo.replace('engineRetired(body.engine)', 'standardFilmRetirementOffer(engineRetired(body.engine), duration, aspectRequested)')
   const mexeuNoSelo = rotaComSelo.replace(
     'engineRetired(body.engine), duration, aspectRequested)',
     "engineRetired(body.engine), 15, '9:16')",
   )
-  checaR('R7a a apresentação legada pode ser retirada sem mudar a rota aprovada', semApresentacaoSelo15s0212(rotaComSelo, ROUTE) === read(ROUTE))
+  checaR('R7a a apresentação legada pode ser retirada sem mudar a rota aprovada', semApresentacaoSelo15s0212(rotaComSelo, ROUTE) === rotaDoRecibo)
   checaR('R7 uma alteração na duração ou no formato da alternativa 410 não pode ser descartada pelo recibo',
     mexeuNoSelo !== rotaComSelo && semApresentacaoSelo15s0212(mexeuNoSelo, ROUTE) === mexeuNoSelo &&
     !deltaFilme15sSemH30212Exato(mexeuNoSelo, git(['show', `${RECIBO.base}:${ROUTE}`]), ROUTE))

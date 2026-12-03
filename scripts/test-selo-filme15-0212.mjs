@@ -106,6 +106,26 @@ assert.notEqual(withoutFreeEntitlement, boxText)
 assert.throws(() => checkBox(withoutFreeEntitlement), assert.AssertionError, 'M1 removes the free-entitlement guard')
 console.log('M1: the mounted Film box suppresses the paid offer for a free entitlement.')
 
+const marketing = 'lib/marketingPrice.ts'
+const invite = client.match(/const shareRewardMixLabel = ([^\r\n]+)/)?.[1]
+assert.ok(invite, 'the visible referral description uses the generated film mix')
+assert.match(client, /They make their first video,[^\n]+\$\{shareRewardMixLabel\}/)
+function renderInvite(mode, expression) {
+  const load = createOfflineLoader({ source: (file, text) => file === flag
+    ? text.replace(modeDeclaration, (_, assignment) => assignment + "'" + mode + "'")
+    : text })
+  const { standardFilm15Offer } = load(offer)
+  const { describeSeedanceMix } = load(marketing)
+  // Execute the mounted referral description's real expression using the real price ruler.
+  return new Function('describeSeedanceMix', 'standardFilm15Offer', 'return ' + expression)(describeSeedanceMix, standardFilm15Offer)
+}
+for (const mode of ['off', 'internal']) assert.equal(renderInvite(mode, invite), renderInvite(mode, 'describeSeedanceMix(30)'))
+const withPublicLabel = renderInvite('public', invite)
+assert.match(withPublicLabel, /15-second Standard film/)
+assert.doesNotMatch(withPublicLabel, /Seedance/)
+assert.match(renderInvite('public', 'describeSeedanceMix(30)'), /Seedance/, 'ordinary checkout caller retains its own label')
+assert.doesNotMatch(renderInvite('public', 'describeSeedanceMix(30)'), /Standard/, 'the removed label would fail the public assertion')
+
 const owner = '00000000-0000-0000-0000-000000000021'
 const other = '00000000-0000-0000-0000-000000000022'
 const engineCases = [

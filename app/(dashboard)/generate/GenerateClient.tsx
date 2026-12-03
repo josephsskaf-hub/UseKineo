@@ -12973,10 +12973,8 @@ export default function GenerateClient({
     isSubscriber: isStarter || isCreator || isStudio,
     plan: serverPlanName,
   })
-  // KINEO-SEEDANCE-35CR-2026-10-04 — com o Seedance 60 s a 35 cr, os 30 cr do convite viravam "0 AI film + 6 quick
-  // videos" (o Kineo 1 nem está na vitrine). A frase agora conta o que 30 cr compram de verdade, pela mesma régua
-  // das packs (describeSeedanceMix: filmes de 15 s, 9 cr cada).
-  const shareRewardMixLabel = describeSeedanceMix(30)
+  // The invitation uses the current credit ruler and the public Standard name when the short offer is live.
+  const shareRewardMixLabel = describeSeedanceMix(30, standardFilm15Offer(15, '9:16') ? 'Standard film' : undefined)
 
   // ═══ KINEO-CUSTO-VISIVEL-2026-08-23 — o custo de CADA duração, antes do
   // clique. Decisão B do fundador (23/08), e o caso que a motivou: 6 pessoas

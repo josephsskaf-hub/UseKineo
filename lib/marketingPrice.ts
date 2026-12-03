@@ -152,15 +152,15 @@ export const SEEDANCE_SHORT_FILM_CREDITS = creditCostForDuration('cinematic_ai',
 // KINEO-FILME-GRATIS-15S-2026-09-29 — o resto do saldo deixou de ser contado em "Kineo 1 video": o Kineo 1 saiu da
 // vitrine (KINEO1_PUBLIC=false) e quem compra top-up sem legado não o vê. O resto agora é contado no Seedance 1.5 de
 // 15 s, com o custo que o servidor cobra (creditCostForDuration). Os créditos vendidos não mudam — só o exemplo.
-export function describeSeedanceMix(credits: number): string {
+export function describeSeedanceMix(credits: number, filmName = 'Seedance film'): string {
   const safe = Math.max(0, Math.floor(credits))
   const longCost = creditsPerReferenceVideo('cinematic_ai')
   const shortCost = creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_FILM_SECONDS)
   const long = longCost > 0 ? Math.floor(safe / longCost) : 0
   const short = shortCost > 0 ? Math.floor((safe - long * longCost) / shortCost) : 0
-  const shortNoun = `${SEEDANCE_SHORT_FILM_SECONDS}-second Seedance film`
+  const shortNoun = `${SEEDANCE_SHORT_FILM_SECONDS}-second ${filmName}`
   const parts: string[] = []
-  if (long > 0) parts.push(formatResultCount(long, 'Seedance film'))
+  if (long > 0) parts.push(formatResultCount(long, filmName))
   if (short > 0) parts.push(formatResultCount(short, shortNoun))
   return parts.length > 0 ? parts.join(' plus ') : formatResultCount(0, shortNoun)
 }
