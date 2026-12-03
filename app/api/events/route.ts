@@ -20,6 +20,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 // (memória `a-regra-vive-em-varios-arquivos`).
 import { clientIp, hashIp, isLikelyBot } from '@/lib/requestIdentity'
 import { businessAdsStamp } from '@/lib/growth/businessAdsAttribution'
+import { EVENTO_POUSO, carimbarPaisDaVisita } from '@/lib/growth/paisDaVisita' // KINEO-PAIS-NA-VISITA-0312
 
 export const dynamic = 'force-dynamic'
 
@@ -567,6 +568,8 @@ export async function POST(req: NextRequest) {
       ...businessAdsStamp(name, process.env.VERCEL_GIT_COMMIT_SHA),
     }
 
+    // KINEO-PAIS-NA-VISITA-0312 — país da visita SÓ no pouso, pelo cabeçalho da Vercel; o do cliente é apagado.
+    if (name === EVENTO_POUSO) carimbarPaisDaVisita(stampedMetadata, req.headers)
     const row: Record<string, unknown> = {
       name,
       user_id: userId,
