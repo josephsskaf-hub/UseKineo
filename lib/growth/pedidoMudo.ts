@@ -8,7 +8,8 @@ const PEDE_MUDO_RE = /\b(?:silent (?:video|film|clip|short)|no (?:narration|voic
 // "keine Stimme" e o chinês (無對白/无对白/無旁白/無配音/不要旁白/無人聲/靜音…), que não tem espaço nem \b. Só DETECTA: o Filme
 // continua narrando (compose exige voz) — o aviso honesto é o que existe hoje.
 const PEDE_MUDO_MAIS_RE = /(?<![\p{L}])(?:no (?:dialogue|dialog|spoken words|speech)|without (?:dialogue|dialog|speech|talking)|sem (?:di[áa]logos?|falas|locutor)|sin (?:di[áa]logos?|habla)|sans (?:dialogues?|paroles|voix off)|aucun dialogue|ohne (?:dialog(?:e)?|sprache)|kein(?:e|en)? (?:sprecher|erz[äa]hler|stimme|dialog(?:e)?))(?![\p{L}])/iu
-const PEDE_MUDO_ZH_RE = /(?:無|无|沒有|没有|不要|不需要|不用)(?:任何)?(?:對白|对白|對話|对话|旁白|配音|人聲|人声|台詞|台词|說話|说话|講話|讲话)|靜音|静音|默片/u
+// [revisão do Gemini 03/12, achado 5] só termos de FAIXA de voz/narração: "她没有说话", "不要说话", "调成静音" e "默片演员" são história, não pedido.
+const PEDE_MUDO_ZH_RE = /(?:無|无|沒有|没有|不要|不需要|不用)(?:任何)?(?:對白|对白|旁白|配音|人聲|人声|台詞|台词|口播|解說|解说)|無對話|无对话|無聲(?:視頻|影片|影像)|无声(?:视频|影片|影像)|純音樂|纯音乐/u
 
 /** O texto pede vídeo sem narração ("silent video", "sem narração", "only music", "無對白"). */
 export function pedeVideoMudo(texto: string | null | undefined): boolean {

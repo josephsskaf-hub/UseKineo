@@ -65,6 +65,8 @@ const LOOKS: Record<StyleLook, { phrase: string; lock: string }> = {
 // photoreal (negativo "cartoon, 3d render") e a narração saiu em espanhol. Lista ÚNICA para o look (aqui), o aviso do
 // Studio (lib/growth/kineo1FitNotice) e o modo desenhado do Kineo 1 (generate-video-fast). Fronteira de palavra onde
 // o alfabeto permite; nos alfabetos sem espaço fixo (hindi, árabe, urdu) a substring basta.
+// KINEO-ROTEIRO-LIMPO-0312 — as palavras de desenho em zh/ja/ko (o padrão e as janelas negadas CJK usam a mesma lista).
+const DESENHO_CJK_0312 = '(?:動畫|动画|卡通|動漫|动漫|Q版|q版|アニメーション|アニメ|애니메이션|만화)'
 export const DRAWN_LOOK_PATTERNS: ReadonlyArray<RegExp> = [
   /\b(3d|3-d)\s*(animated|animation|cartoon)\b|\b(animation|animated)\s*(3d|3-d)\b|\bpixar\b|\bdisney[- ]style\b|\bcartoons?\b|\bnursery rhyme\b|\bkids'? (song|cartoon)\b|\banimated (short|film|story|video|cartoon)\b/i,
   /\b(animated|animation|anime|manga|dreamworks|claymation|stop[- ]motion|2d animated|comic book style)\b/i,
@@ -86,8 +88,8 @@ export const DRAWN_LOOK_PATTERNS: ReadonlyArray<RegExp> = [
   /(hoạt hình|phim hoạt hình)/i, // vi
   // KINEO-ROTEIRO-LIMPO-0312 — zh/ja/ko. Caso d8040f98 (03/12, H3, nota 1): "精緻3D Q版動畫…" pedia desenho 3D e saiu gente real: a régua não
   // conhecia chinês e o pedido chegou pelo Studio antigo, sem o estilo da caixa. Negado logo antes ("不要動畫", "無動畫", "没有动画",
-  // "非卡通", "아닌") não pede desenho — o JANELA_NEGADA_RE só enxerga negador separado por espaço, e CJK não usa espaço.
-  /(?<!不要|不用|无|無|没有|沒有|非|不是|别|別)(?:動畫|动画|卡通|動漫|动漫|Q版|q版|アニメーション|アニメ|애니메이션|만화)(?!\s*(?:は不要|はなし|なし|없이|아닌))/u, // zh · ja · ko
+  // "不是卡通动画", "アニメではない", "애니메이션이 아닌") não pede desenho: a janela negada CJK sai em semEstiloNegado (abaixo), antes deste teste.
+  new RegExp(DESENHO_CJK_0312, 'u'), // zh · ja · ko
   // KINEO-APARENCIA-DO-PEDIDO-1311 — "стиль пиксар" (leonardodevenshi59, 13/11): o filme saiu fotorreal e o gato virou desenho só no fim. Com 'off': fora.
   ...(regrasDeLinguaLigadas() ? [ESTILO_CIRILICO_1311] : []),
 ]
@@ -100,8 +102,15 @@ export const DRAWN_LOOK_PATTERNS: ReadonlyArray<RegExp> = [
 const NEGADOR_DE_ESTILO = String.raw`(?:no|not|non|without|never|avoid|avoiding|zero|sem|sin|nunca|nao|não|sans|ohne|kein|keine|keinen|senza|nada\s+de|pas\s+de|ni)` // KINEO-ROMANCE-ADULTO-2026-10-13
 const JANELA_NEGADA_RE = new RegExp(String.raw`(?<![\p{L}\p{N}])${NEGADOR_DE_ESTILO}(?:[\s-]+(?!(?:but|just|only|instead|rather|pure|purely|then|yet|mas|pero|sino)(?![\p{L}\p{N}]))[\p{L}\p{N}'’]+){1,4}`, 'giu') // KINEO-ROMANCE-ADULTO-2026-10-13
 /** O texto sem as janelas negadas que citam estilo ("no logo animation", "without cartoon"). [KINEO-ROMANCE-ADULTO-2026-10-13] */
+// KINEO-ROTEIRO-LIMPO-0312 [revisão do Gemini 03/12, achado 5] — CJK não separa palavra por espaço, então a janela acima não enxerga.
+// Negador ANTES (zh): até 8 caracteres sem pontuação até a ÚLTIMA palavra de desenho ("不要3D动画", "不是卡通动画", "不要Q版动画").
+// Negador DEPOIS (ja/ko): palavra de desenho + até 2 caracteres (partícula) + negação ("アニメではない", "애니메이션이 아닌", "만화가 아닌").
+// A janela inteira sai do texto antes do teste do look. Texto sem CJK: byte a byte igual.
+// Fora de propósito: 非常 ("muito"), 无论/無論, 无比/無比 (não negam) e 别 (vive em 特别); a janela para em 而/但/却 ("不是真人而是动画" = desenho).
+const NEGADO_CJK_ANTES_0312 = new RegExp(String.raw`(?:不要|不用|不需要|无(?![论比])|無(?![論比])|没有|沒有|非(?!常)|不是)[^\n，。、,.!?！？;；而但却卻]{0,8}${DESENHO_CJK_0312}`, 'gu')
+const NEGADO_CJK_DEPOIS_0312 = new RegExp(String.raw`${DESENHO_CJK_0312}[^\n，。、,.!?！？;；]{0,2}?(?:は不要|はなし|なし|ではない|じゃない|ではなく|じゃなく|없이|아닌|아니)`, 'gu')
 export function semEstiloNegado(text: string | null | undefined): string { // KINEO-ROMANCE-ADULTO-2026-10-13
-  const src = text ?? '' // KINEO-ROMANCE-ADULTO-2026-10-13
+  const src = (text ?? '').replace(NEGADO_CJK_ANTES_0312, ' ').replace(NEGADO_CJK_DEPOIS_0312, ' ') // KINEO-ROTEIRO-LIMPO-0312 — era: text ?? '' // KINEO-ROMANCE-ADULTO-2026-10-13
   return src.replace(JANELA_NEGADA_RE, (janela: string) => (ESTILO_NA_JANELA.some((re) => re.test(janela)) ? ' ' : janela)) // KINEO-ROMANCE-ADULTO-2026-10-13
 } // KINEO-ROMANCE-ADULTO-2026-10-13
 /** O texto pede desenho/animação (qualquer língua da casa)? */

@@ -52,7 +52,7 @@ import { lerModoNotaAuto } from '@/lib/regua95/notaRevisor' // KINEO-NOTA-AUTO-1
 import { tokenDoGateway } from '@/lib/regua95/visaoProvedor' // KINEO-NOTA-AUTO-1MIN-1311
 import { readAll } from '@/lib/supabase/readAll' // KINEO-NOTA-AUTO-1MIN-1311
 import { escolherTemaDoFilme, limparPreviaDoRoteiro } from '@/lib/pedidoCerto' // KINEO-PEDIDO-CERTO-2710 [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"]
-import { tituloSemRotulo } from '@/lib/scriptParser' // KINEO-ROTEIRO-LIMPO-0312 — o título não nasce "**HOOK**  What happens…"
+import { tituloDoTema } from '@/lib/scriptParser' // KINEO-ROTEIRO-LIMPO-0312 — o título não nasce "**HOOK**  What happens…"
 import {
   loadPrepaidAvatarClaimForRender,
   settleAvatarCreditHoldForRender,
@@ -164,11 +164,9 @@ async function persistCompletedVideo(args: {
   const temaEscolhido = escolherTemaDoFilme({ candidatos: args.temasCandidatos ? args.temasCandidatos() : [args.topic], fala: args.narration ?? '' }) // KINEO-PEDIDO-CERTO-2710
   if (temaEscolhido.descartados > 0) console.warn('[history] KINEO-PEDIDO-CERTO-2710 tema descartado por discordar da fala', JSON.stringify({ render_id: args.renderId, fonte: temaEscolhido.fonte, descartados: temaEscolhido.descartados })) // KINEO-PEDIDO-CERTO-2710
   const temaDoFilme = (temaEscolhido.tema || args.topic).slice(0, 1000) // KINEO-PEDIDO-CERTO-2710
-  const derivedTitle =
-    tituloSemRotulo((temaDoFilme.split('\n').map((l) => l.trim()).find((l) => l.length > 0) ?? temaDoFilme) // KINEO-PEDIDO-CERTO-2710
-      .replace(/\[[^\]]*\]/g, '')
-      .trim()) // KINEO-ROTEIRO-LIMPO-0312 — rótulo de estrutura sai do título (vídeo a03f5393); título sem rótulo: byte a byte
-      .slice(0, 120) || null
+  // KINEO-PEDIDO-CERTO-2710 — 1ª linha do tema, sem [marcadores]. KINEO-ROTEIRO-LIMPO-0312 — e sem rótulo de estrutura (vídeo a03f5393
+  // nasceu "**HOOK**  What happens…"); linha que é só rótulo ("**HOOK**", "HOOK:", "[HOOK]") pula para a fala. Tema sem rótulo: igual.
+  const derivedTitle = tituloDoTema(temaDoFilme)
 
   // PUSH #100 — a página pública /v/[id] mostra o bloco "Video description"
   // lendo videos.youtube_description, mas o insert nunca gravava essa coluna:

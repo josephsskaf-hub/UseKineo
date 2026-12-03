@@ -210,7 +210,9 @@ function isDroppableLine(line: string): boolean {
   // KINEO-ROTEIRO-LIMPO-0312 — escrita sem caixa (CJK, árabe, hebraico, tailandês, devanágari…) não tem minúscula: "我用AI做了…" e
   // "精緻3D Q版動畫…" (vídeo d8040f98, narração zerada) passavam por rótulo em MAIÚSCULAS e a linha inteira sumia. Com letra \p{Lo}
   // a linha é fala; rótulo de verdade ("HOOK", "SCENE 2", "CTA") não tem nenhuma.
-  return /[A-Z]/.test(body) && !/[a-z]/.test(body) && !/\p{Lo}/u.test(body)
+  // Revisão do Gemini (03/12, achado 3): cirílico e grego TÊM caixa (\p{Ll}) — "Маленький котёнок играет с AI…" sumia com o
+  // !/[a-z]/ só ASCII. Rótulo em MAIÚSCULAS = letra latina maiúscula e NENHUMA minúscula de escrita alguma nem letra sem caixa.
+  return /[A-Z]/.test(body) && !/[\p{Ll}\p{Lo}]/u.test(body)
 }
 
 /**
@@ -253,12 +255,22 @@ const ROTULO_ESTRUTURA_0312 = String.raw`hook|payoff|cta|call\s+to\s+action|intr
 const ROTULO_ESTRUTURA_MAIUSCULO_0312 = String.raw`HOOK|PAYOFF|CTA|INTRO|OUTRO|MICRO[\s-]+(?:REWARD|RECOMPENSA)(?:\s*\d+)?|BEAT\s*\d+|SCENE\s*\d+|CENA\s*\d+|ESCENA\s*\d+|GANCHO|DESFECHO|DESENLACE|ACCROCHE|D[ÉE]NOUEMENT|AUFH[ÄA]NGER|AUFL[ÖO]SUNG`
 const DECORACAO_0312 = String.raw`[\s>#•·\-–—]*`
 const ROTULO_EMBRULHADO_0312 = new RegExp(String.raw`^${DECORACAO_0312}(?:\*{1,2}|_{1,2}|\[|\()\s*(?:${ROTULO_ESTRUTURA_0312})(?![\p{L}])\s*(?:\([^)]{0,40}\))?\s*[:：.\-–—]?\s*(?:\*{1,2}|_{1,2}|\]|\))\s*[:：\-–—]?\s*`, 'iu')
-const ROTULO_DOIS_PONTOS_0312 = new RegExp(String.raw`^${DECORACAO_0312}[*_]{0,2}\s*(?:${ROTULO_ESTRUTURA_0312})(?![\p{L}])\s*(?:\([^)]{0,40}\))?\s*[*_]{0,2}\s*[:：]\s*[*_]{0,2}\s*`, 'iu')
+// Separador em qualquer caixa: dois-pontos, traço com espaço antes ("Hook - …", "Scene 1 - …") ou travessão ("Payoff— …").
+// Hífen colado ("Hook-up") nunca é separador. [revisão do Gemini 03/12, achado 2]
+const SEPARADOR_MISTO_0312 = String.raw`(?:\s*[:：]|\s+[\-–—]|\s*[–—])`
+const ROTULO_DOIS_PONTOS_0312 = new RegExp(String.raw`^${DECORACAO_0312}[*_]{0,2}\s*(?:${ROTULO_ESTRUTURA_0312})(?![\p{L}])\s*(?:\([^)]{0,40}\))?\s*[*_]{0,2}${SEPARADOR_MISTO_0312}\s*[*_]{0,2}\s*`, 'iu')
+// Linha que é SÓ o rótulo, em qualquer caixa ("Payoff", "Hook:", "**Intro**", "Scene 1 -"): sai também no modo estrito.
+const ROTULO_SOZINHO_0312 = new RegExp(String.raw`^${DECORACAO_0312}[*_\[(]{0,2}\s*(?:${ROTULO_ESTRUTURA_0312})(?![\p{L}])\s*(?:\([^)]{0,40}\))?\s*[*_\])]{0,2}\s*[:：.\-–—]?\s*[*_]{0,2}\s*$`, 'iu')
 const SEPARADOR_0312 = String.raw`(?:\s*[:：\-–—]\s*|\s+)(?=\S)` // CJK não põe espaço depois do "：" ("HOOK：年輕男性…")
 const ROTULO_MAIUSCULO_SOLTO_0312 = new RegExp(String.raw`^${DECORACAO_0312}(?:${ROTULO_ESTRUTURA_MAIUSCULO_0312})(?![\p{L}\p{N}])${SEPARADOR_0312}`, 'u')
 const FIM_DE_FRASE_0312 = String.raw`(^|[.!?…]["”’»)]?\s+|[。！？]["”’»)」]?\s*)`
 const ROTULO_MAIUSCULO_NO_MEIO_0312 = new RegExp(String.raw`${FIM_DE_FRASE_0312}(?:${ROTULO_ESTRUTURA_MAIUSCULO_0312})(?![\p{L}\p{N}])${SEPARADOR_0312}`, 'gu')
-const ROTULO_DOIS_PONTOS_NO_MEIO_0312 = new RegExp(String.raw`${FIM_DE_FRASE_0312}(?:${ROTULO_ESTRUTURA_0312})(?![\p{L}])\s*[:：]\s*(?=\S)`, 'giu')
+const ROTULO_DOIS_PONTOS_NO_MEIO_0312 = new RegExp(String.raw`${FIM_DE_FRASE_0312}(?:${ROTULO_ESTRUTURA_0312})(?![\p{L}])${SEPARADOR_MISTO_0312}\s*(?=\S)`, 'giu')
+
+/** KINEO-ROTEIRO-LIMPO-0312 — a linha inteira é só um rótulo de estrutura ("Payoff", "Hook:", "**Intro**", "Scene 1 -"). */
+export function soRotuloDeEstrutura(line: string): boolean {
+  return ROTULO_SOZINHO_0312.test((line ?? '').toString().trim())
+}
 
 /** KINEO-ROTEIRO-LIMPO-0312 — tira da CABEÇA da linha o rótulo de estrutura (HOOK, PAYOFF, CTA, Gancho:, **HOOK**…). */
 export function semRotuloDeEstruturaNaLinha(line: string): string {
@@ -271,11 +283,20 @@ export function semRotuloDeEstruturaNaLinha(line: string): string {
   return t
 }
 
-/** KINEO-ROTEIRO-LIMPO-0312 — título do vídeo nascido do tema: "**HOOK**  What happens…" → "What happens…". Título sem rótulo: igual. */
-export function tituloSemRotulo(titulo: string): string {
-  const t = (titulo ?? '').toString()
-  const limpo = semRotuloDeEstruturaNaLinha(t)
-  return limpo === t || !limpo.trim() ? t : limpo.trim()
+/** KINEO-ROTEIRO-LIMPO-0312 — o título do vídeo nascido do TEMA (compose/status persistCompletedVideo): a 1ª linha que, sem
+ *  [marcadores] e sem rótulo de estrutura, ainda tem texto. "**HOOK**  What happens…" → "What happens…"; "**HOOK**\nWhat…",
+ *  "HOOK:\nWhat…" e "[HOOK]\nWhat…" pulam para a linha da fala. Tema sem rótulo: o título de antes (1ª linha, sem [ ], trim, 120).
+ *  Nenhuma linha com texto: a 1ª linha bruta sem [ ] (o de antes), ou null. [revisão do Gemini 03/12, achado 4] */
+export function tituloDoTema(tema: string): string | null {
+  const linhas = (tema ?? '').toString().split('\n').map((l) => l.trim()).filter((l) => l.length > 0)
+  for (const l of linhas) {
+    const semMarcador = l.replace(/\[[^\]]*\]/g, '').trim()
+    if (!semMarcador || soRotuloDeEstrutura(semMarcador)) continue
+    const limpo = semRotuloDeEstruturaNaLinha(semMarcador).trim()
+    if (limpo) return limpo.slice(0, 120)
+  }
+  const bruta = (linhas[0] ?? (tema ?? '').toString()).replace(/\[[^\]]*\]/g, '').trim()
+  return bruta.slice(0, 120) || null
 }
 
 /** KINEO-ROTEIRO-LIMPO-0312 — o mesmo no texto já juntado: rótulo logo depois de fim de frase (ou no começo). */
@@ -712,6 +733,7 @@ function cleanNarration(raw: string, lenient = false, roteiroDeCinema = true, ce
     if (roteiroDeCinema && ((isInstructionLine(linha) && !instructionOnlyByAmbiguousNoun(linha)) || isCharacterSheetLine(linha))) continue // KINEO-PARSER-VOICE-1510
     if (lenient ? isNeverSpeechLine(linha) : isDroppableLine(linha)) continue
     // Inline stage prefix ("HOOK: ...") — strip the label, keep the speech.
+    if (soRotuloDeEstrutura(lenient ? unwrapLineDecoration(linha) : linha)) continue // KINEO-ROTEIRO-LIMPO-0312 — "Payoff" sozinho na linha (achado 2 do Gemini)
     const stripped = semRotuloDeEstruturaNaLinha((lenient ? unwrapLineDecoration(linha) : linha).replace(INLINE_STAGE_PREFIX, '')) // KINEO-ROTEIRO-LIMPO-0312 — "**HOOK** …", "Hook: …", "HOOK What…"
     if (!stripped.trim()) continue
     if (lenient && BARE_STAGE_LINE.test(stripped.trim())) continue

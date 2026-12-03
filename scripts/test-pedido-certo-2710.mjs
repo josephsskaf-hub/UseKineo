@@ -96,6 +96,8 @@ provaB(GC, 'atual', true)
 
 // ── C. os servidores ──
 const ST = rd('app/api/compose/status/[renderId]/route.ts')
+// KINEO-ROTEIRO-LIMPO-0312 — a rota importa tituloDoTema de lib/scriptParser (módulo puro); o recorte executado o recebe pelo contexto.
+const TITULO_DO_TEMA = roda(rd('lib/scriptParser.ts')).tituloDoTema
 const TE = rd('lib/temporadaServer.ts')
 
 // C-exec: a função REAL que cria a linha de `videos` (persistCompletedVideo), recortada da rota e executada com um banco falso.
@@ -108,7 +110,7 @@ function persistReal(st, lib) {
   const L = roda(lib)
   const linhas = []
   const admin = { from: () => ({ insert: (row) => { linhas.push(row); return { select: () => ({ maybeSingle: async () => ({ data: { id: 'v1' }, error: null }) }) } } }) }
-  vm.runInNewContext(js, { exports, require: () => { throw new Error('import inesperado') }, createAdminClient: () => admin, safeUrlHost: () => 'host', escolherTemaDoFilme: L.escolherTemaDoFilme, limparPreviaDoRoteiro: L.limparPreviaDoRoteiro, process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k' } }, console: { log() {}, warn() {}, error() {} }, JSON, String, Number, Math, Promise, Array, Object })
+  vm.runInNewContext(js, { exports, require: () => { throw new Error('import inesperado') }, createAdminClient: () => admin, safeUrlHost: () => 'host', escolherTemaDoFilme: L.escolherTemaDoFilme, limparPreviaDoRoteiro: L.limparPreviaDoRoteiro, tituloDoTema: TITULO_DO_TEMA /* KINEO-ROTEIRO-LIMPO-0312 — o título nasce pelo tituloDoTema (lib/scriptParser) */, process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k' } }, console: { log() {}, warn() {}, error() {} }, JSON, String, Number, Math, Promise, Array, Object })
   return { fn: exports.persistCompletedVideo, linhas }
 }
 async function provaCExec(st, lib, rotulo, esperado) {
