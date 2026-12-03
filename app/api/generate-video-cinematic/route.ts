@@ -73,7 +73,7 @@ import { isConfirmedFounder, isInternalEmail } from '@/lib/internalAccounts'
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { comPeloFacialDoTexto } from '@/lib/cinematic/peloFacialDoTexto' // KINEO-PELO-FACIAL-DO-TEXTO-1211
 import { KLING4_PLANO_DA_FALA_1911, planoDaFalaLigado, REGRA_DO_PLANO_DA_FALA, secoesParaODescritor, descricoesPorSecao, topicoComoDado, descricoesCompletas } from '@/lib/kling4PlanoDaFala1911' // KINEO-PLANO-DA-FALA-1911 (A1)
-import { soSemFicha, cenaTemFicha, prazoDoA1A2, A1A2_ESPERA_DO_DESCRITOR_MS, A1A2_REESCRITA_MS, PLANO_DA_FALA_EVENTO, KLING4_PLANO_DA_FALA_VERSAO, type PrazoDoA1A2 } from '@/lib/kling4PlanoDaFala1911' // [revisor 19/11, "pode com condição"] modo só sem ficha, prazo e rastro do A1/A2
+import { soSemFicha, cenaTemFicha, prazoDoA1A2, A1A2_ESPERA_DO_DESCRITOR_MS, A1A2_REESCRITA_MS, PLANO_DA_FALA_EVENTO, KLING4_PLANO_DA_FALA_VERSAO, comFichaPeloCaminhoNovo, PLANO_DA_FALA_COM_FICHA_0312, PLANO_DA_FALA_COM_FICHA_0312_VERSAO, type PrazoDoA1A2 } from '@/lib/kling4PlanoDaFala1911' // [revisor 19/11, "pode com condição"] modo só sem ficha, prazo e rastro do A1/A2
 import { KLING4_DESCRITOR_FORTE_1911, MODELO_DO_DESCRITOR_FORTE, A2_TETO_DO_JUIZ_MS, A2_EVENTO, promptsDeCenaInteira, topicoDoDescritorA2, planosComNomeProprio, revisarPlanosA2, custoDoUso } from '@/lib/kling4PlanoDaFala1911' // KINEO-DESCRITOR-FORTE-1911 (A2)
 import { descricoesSemRosto, descricaoSemRosto, rostoNaDescricao, SEM_ROSTO_MOTIVO } from '@/lib/kling4PlanoDaFala1911' // KINEO-SEM-ROSTO-2011 — a descrição do A1/A2 no modo sem rosto passa pela troca da cena
 import { CAMERA_NO_DESLOCAMENTO_2511, cameraNoDeslocamentoLigado, REGRA_DA_CAMERA_2511 } from '@/lib/kling4PlanoDaFala1911' // KINEO-CAMERA-NO-DESLOCAMENTO-2511
@@ -8742,7 +8742,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       void writeServerEvent({ name: PLANO_DA_FALA_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: rastro1911.versao, motivo, a2: !!kling4DescritorForte1911 } }).catch(() => false) // só o motivo, nunca texto
     }
     if (descricoesDasSecoesK4) {
-      const soSemFicha1911 = soSemFicha(kling4DescritorForte1911 ? KLING4_DESCRITOR_FORTE_1911 : KLING4_PLANO_DA_FALA_1911, isDryRunAccount(user.email))
+      const comFicha0312 = comFichaPeloCaminhoNovo(PLANO_DA_FALA_COM_FICHA_0312, typeof fichaSoOndeCita3011 !== 'undefined' && fichaSoOndeCita3011 === true) // KINEO-PLANO-DA-FALA-COM-FICHA-0312 — com a ficha só onde cita neste filme, a ficha não manda ao caminho de hoje
+      const soSemFicha1911 = soSemFicha(kling4DescritorForte1911 ? KLING4_DESCRITOR_FORTE_1911 : KLING4_PLANO_DA_FALA_1911, isDryRunAccount(user.email)) && !comFicha0312
+      if (comFicha0312 && rastro1911 && kling4Prompts.some(cenaTemFicha)) rastro1911.versao = `${rastro1911.versao}+${PLANO_DA_FALA_COM_FICHA_0312_VERSAO}` // KINEO-PLANO-DA-FALA-COM-FICHA-0312 — o claim diz que o filme com ficha seguiu o caminho novo por esta chave
       if (soSemFicha1911 && kling4Prompts.some(cenaTemFicha)) voltaAoHoje1911('com_ficha') // o descritor já correu (a ficha nasce depois dele, na cena); a descrição não é usada
       else {
         let d0: (string | null)[] | null = null

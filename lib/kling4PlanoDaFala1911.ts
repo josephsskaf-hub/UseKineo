@@ -23,6 +23,19 @@ export function planoDaFalaLigado(modo: ModoPlanoDaFala, contaDaCasa: boolean): 
 /** [revisor 19/11] no modo 'sem_ficha', o cliente só segue o caminho novo sem ficha nas cenas (a casa não tem a guarda). */
 export const soSemFicha = (modo: ModoPlanoDaFala, contaDaCasa: boolean): boolean => modo === 'sem_ficha' && contaDaCasa !== true
 /** A cena do Kling 4 tem ficha: a linha Identity:/Visible:, a ORDEM "The only person in this shot is the same main character" ou a cláusula da ficha travada. */
+// ═══ KINEO-PLANO-DA-FALA-COM-FICHA-0312 [dono 03/12: "deixe os motores nota média 8, 8,5"; diagnóstico docs/semana-3/MOTORES-NOTA-8-CAUSAS-0312.md, C1] ═══
+// A guarda 'sem_ficha' de 19/11 mandava ao caminho de hoje todo filme de cliente com ficha numa cena: as metades das cenas fundidas viravam o molde
+// "Main subject of this shot: <pista>, shown in motion." (sem a pessoa, sem a ação da fala, com final de paisagem). Em 14 dias, 14 filmes voltaram por
+// 'com_ficha' (nº 3, 15, 19, 23, 27, 33 do diagnóstico abaixo de 8). O motivo da guarda era a ficha em plano onde OUTRA pessoa age ("Identity: Daniel" com a
+// Emily agindo; a ORDEM da Eve num plano de 3 figuras), porque a ficha ia a todo plano. Desde 30/11 (64854dd61, KINEO-FICHA-SO-ONDE-CITA-3011 em 'all') o
+// passe final tira a ficha do plano cujo texto do autor não cita o personagem, e esse passe roda DEPOIS da metade nascer da descrição (kling4PorSecao).
+// Aqui: com aquele passe ativo no filme, a ficha não manda mais o cliente ao caminho de hoje; o filme segue o A2 e a ficha fica só onde é citada.
+// Sem o passe (casa sem o pedido explícito, qualidade herdada, elenco vazio) a guarda de hoje vale. 'off' = a guarda 'sem_ficha' byte a byte a de 02/12.
+export type ModoComFicha0312 = 'off' | 'onde_cita'
+export const PLANO_DA_FALA_COM_FICHA_0312: ModoComFicha0312 = 'onde_cita' // desligar = 'off' (volta o 'sem_ficha' de hoje)
+export const PLANO_DA_FALA_COM_FICHA_0312_VERSAO = 'com_ficha_0312_v1'
+/** O filme com ficha segue o caminho novo: só com a chave e com o passe da ficha só onde cita ativo NESTE filme. */
+export const comFichaPeloCaminhoNovo = (modo: ModoComFicha0312, fichaSoOndeCitaNoFilme: boolean): boolean => modo === 'onde_cita' && fichaSoOndeCitaNoFilme === true
 export const FICHA_NA_CENA_RE = /(?:^|[\s.])(?:Identity|Visible(?:, seen from behind)?):|The only person in this shot is the same main character|The same main character appears in this scene, consistent design:/u
 export const cenaTemFicha = (p: unknown): boolean => FICHA_NA_CENA_RE.test(String(p ?? ''))
 
