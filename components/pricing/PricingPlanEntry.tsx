@@ -50,7 +50,8 @@ export default function PricingPlanEntry({
         const localAmount = currency !== null && settlement === 'brl' ? settlementNote(
           planSettlementAmountMinor(tier, billing, settlement, readAmount(tier, 'usd', region)), settlement, period,
         ) : null
-        return <li key={tier}>
+        return <li key={tier} aria-current={selected === tier ? 'true' : undefined}
+          className={selected === tier ? 'ring-2 ring-[var(--accent)]' : undefined}>
           <div className="pricing-plan-entry-plan">
             <h3>{name}</h3>
             <span>{TIER_CREDITS[tier]} credits per month</span>
