@@ -26,7 +26,7 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
   const [chatgpt, setChatgpt] = useState(false)
 
   const box = useRef<HTMLDivElement>(null)
-  const [scriptHref, setScriptHref] = useState(() => homeScriptEditorHref(''))
+  const [scriptHref, setScriptHref] = useState<string | null>(null)
   const scriptEntry = !signedIn && HOME_SCRIPT_ENTRY_0312 && showcaseEditorHref('film', false).startsWith('/create/film?')
 
   useEffect(() => {
@@ -65,7 +65,8 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="hfc-ideia" data-home-idea-box="" ref={box}>
       {scriptEntry && !idea ? (
-        <a className="hfc-ideia-chatgpt hfc-script-entry" href={scriptHref} data-home-script-entry="" onClick={() => {
+        <a className="hfc-ideia-chatgpt hfc-script-entry" href={scriptHref ?? undefined} aria-disabled={scriptHref ? undefined : true} data-home-script-entry="" onClick={() => {
+          if (!scriptHref) return
           void trackClosedEvent('home_script_entry_clicked', { variant: 'script_link' }, '/')
         }}><UiLabel>Use my finished script</UiLabel> →</a>
       ) : chatgpt && !scriptEntry ? (

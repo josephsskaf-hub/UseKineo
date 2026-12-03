@@ -22,7 +22,7 @@ assert.equal(filmEntry(Object.fromEntries(destination.searchParams), true, false
 
 function render({ enabled, signedIn, text = '', publicFilm = true, source = component }) {
   const calls = [], effects = [], state = []
-  let observed, visibilityChanged
+  let observed, visibilityChanged, stateIndex = 0
   const document = { visibilityState: 'hidden', addEventListener: (_, fn) => { visibilityChanged = fn }, removeEventListener() {} }
   const Observer = class {
     constructor(callback) { observed = callback }
@@ -31,8 +31,8 @@ function render({ enabled, signedIn, text = '', publicFilm = true, source = comp
   }
   const fakeReact = {
     useState(initial) {
-      const n = state.length
-      state.push(n === 0 ? text : typeof initial === 'function' ? initial() : initial)
+      const n = stateIndex++
+      if (!(n in state)) state[n] = n === 0 ? text : typeof initial === 'function' ? initial() : initial
       return [state[n], v => { state[n] = v }]
     },
     useRef: () => ({ current: {} }), useEffect: fn => effects.push(fn),
@@ -55,8 +55,11 @@ function render({ enabled, signedIn, text = '', publicFilm = true, source = comp
     if (!node?.props) return null
     return node.props['data-home-script-entry'] !== undefined ? node : link(node.props.children)
   }
+  const initialLink = link(tree)
+  initialLink?.props.onClick()
   effects.forEach(fn => fn())
-  return { link: link(tree), calls, view(ratio, visible) { document.visibilityState = visible ? 'visible' : 'hidden'; observed?.([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]); visibilityChanged?.() } }
+  stateIndex = 0
+  return { initialLink, link: link(exports.default({ signedIn })), calls, view(ratio, visible) { document.visibilityState = visible ? 'visible' : 'hidden'; observed?.([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]); visibilityChanged?.() } }
 }
 
 function check(source) {
@@ -73,7 +76,9 @@ function check(source) {
       assert.equal(page.calls.length, signedIn ? 0 : 1)
       if (!signedIn) assert.equal(page.calls[0][1].variant, enabled ? 'script_link' : 'control')
       if (page.link) {
-        assert.equal(new URL(page.link.props.href, destination).searchParams.get('script_mode'), 'verbatim')
+        assert.equal(page.initialLink.props.href, undefined)
+        assert.equal(page.initialLink.props['aria-disabled'], true)
+        assert.equal(page.link.props.href, href)
         page.link.props.onClick()
         assert.equal(page.calls[1][0], 'home_script_entry_clicked')
       }
@@ -89,10 +94,11 @@ for (const [target, mutant] of [
   ['entry.intersectionRatio >= 0.5', 'true'],
   ["document.visibilityState !== 'visible'", 'false'],
   ['if (recorded || !visible', 'if (!visible'],
-  ['href={scriptHref}', 'href="/create/film"'],
+  ['useState<string | null>(null)', "useState(() => homeScriptEditorHref(''))"],
+  ['href={scriptHref ?? undefined}', 'href="/create/film"'],
   ["&& showcaseEditorHref('film', false).startsWith('/create/film?')", ''],
 ]) {
   assert.ok(component.includes(target), target)
   assert.throws(() => check(component.replace(target, mutant)), assert.AssertionError)
 }
-console.log('PASS · control/treatment, account, draft, availability, visible impression, click, Film input and attribution · 7 mutants')
+console.log('PASS · control/treatment, account, draft, availability, visible impression, click, Film input and attribution · 8 mutants')
