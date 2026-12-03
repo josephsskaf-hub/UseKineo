@@ -207,7 +207,10 @@ function isDroppableLine(line: string): boolean {
   const fenced = FENCED_LINE.exec(t)
   const body = (fenced ? fenced[1] : t).replace(/^#{1,6}\s*/, '').trim()
   if (!body) return Boolean(fenced)
-  return /[A-Z]/.test(body) && !/[a-z]/.test(body)
+  // KINEO-ROTEIRO-LIMPO-0312 — escrita sem caixa (CJK, árabe, hebraico, tailandês, devanágari…) não tem minúscula: "我用AI做了…" e
+  // "精緻3D Q版動畫…" (vídeo d8040f98, narração zerada) passavam por rótulo em MAIÚSCULAS e a linha inteira sumia. Com letra \p{Lo}
+  // a linha é fala; rótulo de verdade ("HOOK", "SCENE 2", "CTA") não tem nenhuma.
+  return /[A-Z]/.test(body) && !/[a-z]/.test(body) && !/\p{Lo}/u.test(body)
 }
 
 /**
@@ -266,6 +269,13 @@ export function semRotuloDeEstruturaNaLinha(line: string): string {
     if (t === antes) break
   }
   return t
+}
+
+/** KINEO-ROTEIRO-LIMPO-0312 — título do vídeo nascido do tema: "**HOOK**  What happens…" → "What happens…". Título sem rótulo: igual. */
+export function tituloSemRotulo(titulo: string): string {
+  const t = (titulo ?? '').toString()
+  const limpo = semRotuloDeEstruturaNaLinha(t)
+  return limpo === t || !limpo.trim() ? t : limpo.trim()
 }
 
 /** KINEO-ROTEIRO-LIMPO-0312 — o mesmo no texto já juntado: rótulo logo depois de fim de frase (ou no começo). */

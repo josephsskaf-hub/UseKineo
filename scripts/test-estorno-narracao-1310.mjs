@@ -76,7 +76,9 @@ async function runChecks(over = {}, verbose = false) {
   let P = null
   try { P = load(F.PARSER) } catch (e) { check(false, `(1) scriptParser carrega offline: ${e.message}`) }
   if (P) {
-    check(P.stripScriptMarkers(URDU) === '' && P.stripScriptMarkers(CAPS) === '', '(1) defeito reproduzido: o estrito come urdu+CEO e AI COPILOT (vira \'\')')
+    // KINEO-ROTEIRO-LIMPO-0312 — o estrito não come mais escrita sem caixa (urdu com "CEO" é fala: \p{Lo}); "AI COPILOT" (só latim em
+    // maiúsculas) continua sendo comido pelo estrito, e é ele que prova a escada estrito → tolerante abaixo.
+    check(P.stripScriptMarkers(URDU) === URDU && P.stripScriptMarkers(CAPS) === '', '(1) o estrito guarda urdu+CEO inteiro e ainda come AI COPILOT (vira \'\')')
     check(P.salvageScriptNarration(URDU).length === URDU.length && P.salvageScriptNarration(CAPS) === CAPS, '(1) o tolerante devolve o texto inteiro (194 e 10 caracteres)')
   }
 
@@ -158,7 +160,7 @@ function mutate(rel, from, to) {
   return { applied: next !== orig, over: { [rel]: next } }
 }
 const MUTANTS = [
-  ['generateTTS volta ao estrito puro', F.COMPOSE_LIB, '  const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script) // KINEO-ESTORNO-NARRACAO-2026-10-13\n', '  const cleaned = stripScriptMarkers(script)\n', /\(2\) generateTTS\(urdu/],
+  ['generateTTS volta ao estrito puro', F.COMPOSE_LIB, '  const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script) // KINEO-ESTORNO-NARRACAO-2026-10-13\n', '  const cleaned = stripScriptMarkers(script)\n', /\(2\) generateTTS\("AI COPILOT"\)/], // KINEO-ROTEIRO-LIMPO-0312 — urdu passa no estrito; o AI COPILOT é quem depende da escada
   ['generateTTS sem a trava de vazio', F.COMPOSE_LIB, "  if (!cleaned.trim()) throw new Error('TTS input is empty after sanitization')", '  if (false) throw new Error(\'\')', /\(3\) nada para narrar/],
   ['tolerante antes do estrito', F.COMPOSE_LIB, '  const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script) // KINEO-ESTORNO-NARRACAO-2026-10-13\n', '  const cleaned = salvageScriptNarration(script) || stripScriptMarkers(script) // KINEO-ESTORNO-NARRACAO-2026-10-13\n', /\(2\) generateTTS: escada/],
   ['cache fora do espelho', F.COMPOSE_LIB, '  const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script) // KINEO-ESTORNO-NARRACAO-2026-10-13 — espelho', '  const cleaned = stripScriptMarkers(script) // — espelho', /\(4\) resolveTtsVoiceIdentity espelha/],

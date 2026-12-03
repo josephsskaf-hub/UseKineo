@@ -46,6 +46,15 @@ function casos(P, S, M) {
   c('1.11 idempotente (limpar duas vezes = uma)', voz(voz(ABELHAS_ESCRITOR)) === voz(ABELHAS_ESCRITOR))
   c('1.12 rótulo na cabeça da linha sem fim de frase antes ("…together\\nPayoff: …", "…\\n**PAYOFF** …")', voz('The bees fly together\nPayoff: they land at the hive') === 'The bees fly together they land at the hive' && voz('The bees fly together\n**PAYOFF** they land at the hive') === 'The bees fly together they land at the hive')
   c('1.13 CJK com travessão colado: "。PAYOFF—他…" sai', P.salvageScriptNarration('年輕男性在健身房。PAYOFF—他很驚訝。') === '年輕男性在健身房。他很驚訝。')
+  // 2ª volta — escrita sem caixa não é rótulo em maiúsculas; título sem rótulo
+  c('1.14 "我用AI做了这个视频。" é fala (não some como rótulo)', voz('我用AI做了这个视频。') === '我用AI做了这个视频。')
+  // A linha real inteira ainda cai por outra regra (FORMAT_SPEC_LINE: "9:16" derruba a linha toda) — fora desta volta; aqui, sem o "9:16".
+  const ACADEMIA_SEM_FORMATO = ACADEMIA.replace('9:16直式，', '')
+  c('1.15 o pedido "3D Q版…" colado como roteiro vira fala (era narração 0 no d8040f98)', P.parseUserScript(ACADEMIA_SEM_FORMATO).narration.startsWith('精緻3D Q版動畫'))
+  c('1.16 linha árabe com "AI" é fala', voz('صنعت هذا الفيديو باستخدام AI في دقيقة.') === 'صنعت هذا الفيديو باستخدام AI في دقيقة.')
+  c('1.17 rótulos de verdade em maiúsculas continuam saindo (HOOK, SCENE 2, CTA, "— MICRO REWARD 1 —", "THE TWIST")', voz('HOOK\nBees fly.\nSCENE 2\nThey land.\nCTA\n— MICRO REWARD 1 —\nTHE TWIST\nFollow us.') === 'Bees fly. They land. Follow us.')
+  c('1.18 título: "**HOOK**  What happens…" → "What happens…"', P.tituloSemRotulo('**HOOK**  What happens when bees fly through space?') === 'What happens when bees fly through space?')
+  c('1.19 título sem rótulo fica byte a byte (inclusive "**Bold**" e "The hook of the song")', P.tituloSemRotulo('The hook of the song that went viral') === 'The hook of the song that went viral' && P.tituloSemRotulo('**Bees** in space  ') === '**Bees** in space  ' && P.tituloSemRotulo('**HOOK**') === '**HOOK**')
   // Defeito 2 — estilo pelo texto e aviso de pedido sem fala
   c('2.1 academia (zh): o texto pede desenho → animated3d', S.deriveStyleAnchor(ACADEMIA).look === 'animated3d' && S.looksLikeDrawnRequest(ACADEMIA))
   c('2.2 zh simplificado, ja e ko também', S.looksLikeDrawnRequest('一个男孩在公园玩，3D卡通风格') && S.looksLikeDrawnRequest('猫が走るアニメーション') && S.looksLikeDrawnRequest('고양이 애니메이션'))
@@ -72,6 +81,7 @@ const fio = [
   ['F3 a rota decide o look pelo texto do pedido (deriveStyleAnchor(textoDoLook(prompt …)))', /deriveStyleAnchor\(\s*textoDoLook\(prompt, body\.original_idea\)/.test(rota)],
   ['F4 o pedido de desenho da ideia herda a lista da casa (zh entra junto)', /\.\.\.DRAWN_LOOK_PATTERNS\.filter\(/.test(trava)],
   ['F5 o Filme mostra o aviso de pedido sem fala', gen.includes("mode === 'cinematic_ai' && pedeVideoMudo(prompt)")],
+  ['F6 o título do vídeo (compose/status persistCompletedVideo) passa pelo tituloSemRotulo', /const derivedTitle =\s*\n\s*tituloSemRotulo\(\(temaDoFilme\.split/.test(rd('app/api/compose/status/[renderId]/route.ts')) && /import \{ tituloSemRotulo \} from '@\/lib\/scriptParser'/.test(rd('app/api/compose/status/[renderId]/route.ts'))],
 ]
 for (const [n, ok] of fio) { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}`); if (!ok) falhas++ }
 
@@ -83,6 +93,10 @@ const MUTANTES = [
   ['M3 rótulo com dois-pontos só em maiúsculas', () => [troca(PARSER, "[:：]\\s*[*_]{0,2}\\s*`, 'iu')", "[:：]\\s*[*_]{0,2}\\s*`, 'u')"), ESTILO, MUDO]],
   ['M4 rótulo no meio sem exigir fim de frase', () => [troca(PARSER, 'const FIM_DE_FRASE_0312 = String.raw`(^|[.!?…]["”’»)]?\\s+|[。！？]["”’»)」]?\\s*)`', 'const FIM_DE_FRASE_0312 = String.raw`(^|\\s+)`'), ESTILO, MUDO]],
   ['M5 CJK sem o separador colado ("：" sem espaço)', () => [troca(PARSER, 'const SEPARADOR_0312 = String.raw`(?:\\s*[:：\\-–—]\\s*|\\s+)(?=\\S)`', 'const SEPARADOR_0312 = String.raw`\\s*[:：\\-–—]?\\s+(?=\\S)`'), ESTILO, MUDO]],
+  ['M10 isDroppableLine volta a derrubar escrita sem caixa', () => [troca(PARSER, " && !/\\p{Lo}/u.test(body)", ''), ESTILO, MUDO]],
+  ['M11 isDroppableLine sem a regra de maiúsculas (rótulo vira fala)', () => [troca(PARSER, "return /[A-Z]/.test(body) && !/[a-z]/.test(body) && !/\\p{Lo}/u.test(body)", 'return false'), ESTILO, MUDO]],
+  ['M12 título não passa pelo limpador', () => [troca(PARSER, 'const limpo = semRotuloDeEstruturaNaLinha(t)\n', 'const limpo = t\n'), ESTILO, MUDO]],
+  ['M13 título limpa mesmo sem rótulo (trim sempre)', () => [troca(PARSER, 'return limpo === t || !limpo.trim() ? t : limpo.trim()', 'return limpo.trim()'), ESTILO, MUDO]],
   ['M6 sem o padrão zh/ja/ko do desenho', () => [PARSER, troca(ESTILO, '(?:動畫|动画|卡通|動漫|动漫|Q版|q版|アニメーション|アニメ|애니메이션|만화)', '(?:NUNCA_CASA_0312)'), MUDO]],
   ['M7 sem a negação colada do zh', () => [PARSER, troca(ESTILO, '(?<!不要|不用|无|無|没有|沒有|非|不是|别|別)', ''), MUDO]],
   ['M8 sem o aviso em chinês', () => [PARSER, ESTILO, troca(MUDO, ' || PEDE_MUDO_ZH_RE.test(t)', '')]],
