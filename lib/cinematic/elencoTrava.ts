@@ -29,7 +29,7 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { DRAWN_LOOK_PATTERNS, semEstiloNegado, deriveStyleAnchor, type StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { isPreviewStyleCue } from '@/lib/cinematic/characterVoiceAvailable'
 import { CLAUSULA_FICHA } from '@/lib/cinematic/personagemAjuste'
-import { ESTILO_INFANTIL } from '@/lib/cinematic/seresFieis'
+import { ESTILO_INFANTIL, figuraFiel } from '@/lib/cinematic/seresFieis' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraFiel
 import { epocaDaHistoria, pistasDaEpoca, trocarModernidades, type Epoca } from '@/lib/cinematic/elencoEpoca' // KINEO-EPOCA-NA-FICHA-0311
 
 export const MARCA_ELENCO_TRAVA = 'KINEO-ELENCO-TRAVA-0311'
@@ -112,13 +112,32 @@ function especieDaFicha(f: Pick<FichaDePersonagem, 'nucleo' | 'canonica'>): stri
   return e
 }
 
+// ═══ KINEO-CASCA-E-GENTE-NA-LINHA-0312 [dono 03/12: "deixe os motores nota média 8, 8,5"; diagnóstico docs/semana-3/MOTORES-NOTA-8-CAUSAS-0312.md, C4(e)] ═══
+// Nº 21: "a real living shrimp filmed in photorealistic live action, natural fur" e o motor fez lagosta: o bicho de casca caía em "natural fur" (a lista
+// de pele só tinha crab). Nº 27: o Noah, um homem, tipado 'criatura', virou "a living creature filmed in photorealistic live action". Agora (1) crustáceo
+// e molusco de concha (shrimp, prawn, lobster, crab, crayfish, krill, barnacle, snail, clam, oyster, mussel, scallop) recebem "natural hard shell";
+// (2) ficha 'criatura' cuja canônica descreve gente (man, woman, boy, girl, person, prophet, king…) e nenhum traço de não gente (god, angel, robot,
+// monster, pele azul, asas, cauda…, ou figura fiel tipada criatura: Krishna, Shiva) recebe a linha de pessoa real. false = byte a byte o de 02/12.
+export const CASCA_E_GENTE_NA_LINHA_0312: boolean = true // desligar = false
+const CASCA_0312_RE = /^(?:shrimps?|prawns?|lobsters?|crabs?|crayfish|crawfish|krill|barnacles?|snails?|clams?|oysters?|mussels?|scallops?|hermit|mantis)$/
+const GENTE_0312_RE = /\b(?:man|men|woman|women|boy|girl|person|human|guy|lady|gentleman|teenager|teen|child|kid|father|mother|grandfather|grandmother|husband|wife|son|daughter|prophet|patriarch|elder|king|queen|prince|princess|monk|priest|nun|shepherd|fisherman|farmer|sailor)s?\b/i
+const NAO_GENTE_0312_RE = /\b(?:not a human|non-human|anthropomorphic|creature|monster|robot|android|cyborg|alien|ghost|spirit|zombie|vampire|demon|devil|angel|angelic|gods?|goddess|deity|divine|skeleton|skeletal|spectral|dragon|elf|elven|fairy|troll|goblin|ogre|orc|mermaid|merman|centaur|werewolf|minotaur|cyclops|titan|giant|dwarf|gnome|mascot|toy|puppet|plush|doll|statue|painting|tail|wings?|horns?|tentacles?|fur|furry|feathers?|scales|scaled|animal|beast|multiple arms|(?:four|six|eight|ten|many) arms|(?:blue|green|purple|grey|gray|golden|silver|red)[- ]skin(?:ned)?)\b/i
+/** A ficha 'criatura' é de gente (o Noah): a canônica descreve pessoa e nada de não gente; figura fiel tipada criatura (Krishna) nunca. */
+export function criaturaQueEGente0312(f: Pick<FichaDePersonagem, 'tipo' | 'canonica'>): boolean {
+  if (!CASCA_E_GENTE_NA_LINHA_0312 || f.tipo !== 'criatura') return false
+  const c = String(f.canonica ?? '')
+  const nome = c.split(/[,;:(]/u)[0] ?? ''
+  if (figuraFiel(nome)?.tipo === 'criatura') return false
+  return GENTE_0312_RE.test(c) && !NAO_GENTE_0312_RE.test(c)
+}
+
 /** A linha de estilo, sempre POSITIVA: diz o que o personagem É, nunca o que ele não é. */
 export function linhaDeEstilo(f: Pick<FichaDePersonagem, 'tipo' | 'nucleo' | 'canonica'>, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>): string {
   if (filmeFotorreal(style)) {
-    if (f.tipo === 'humano') return 'a real person filmed in photorealistic live action, natural skin texture and real fabric clothing'
+    if (f.tipo === 'humano' || criaturaQueEGente0312(f)) return 'a real person filmed in photorealistic live action, natural skin texture and real fabric clothing' // KINEO-CASCA-E-GENTE-NA-LINHA-0312 — era: só f.tipo === 'humano'
     if (f.tipo === 'animal') {
       const esp = especieDaFicha(f)
-      const cobertura = /owl|bird|duck|penguin|parrot|eagle|hawk|chicken|hen|rooster|chick/.test(esp) ? 'natural feathers' : /turtle|frog|snake|lizard|crab|octopus|whale|dolphin|fish|shark|seal/.test(esp) ? 'natural skin texture' : 'natural fur'
+      const cobertura = CASCA_E_GENTE_NA_LINHA_0312 && CASCA_0312_RE.test(esp) ? 'natural hard shell' /* KINEO-CASCA-E-GENTE-NA-LINHA-0312 */ : /owl|bird|duck|penguin|parrot|eagle|hawk|chicken|hen|rooster|chick/.test(esp) ? 'natural feathers' : /turtle|frog|snake|lizard|crab|octopus|whale|dolphin|fish|shark|seal/.test(esp) ? 'natural skin texture' : 'natural fur'
       return `a real living ${esp} filmed in photorealistic live action, ${cobertura} and true-to-life ${esp} size and proportions`
     }
     return 'a living creature filmed in photorealistic live action, with real textures, weight and natural light'

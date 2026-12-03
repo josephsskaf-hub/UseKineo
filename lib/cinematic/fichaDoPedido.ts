@@ -230,6 +230,19 @@ export function fraseForaDoPedido(canonica: string, pedido: string): boolean {
   return !!frase && !!pedido && !norma(pedido).includes(norma(frase))
 }
 
+// ═══ KINEO-FICHA-FORA-DO-PEDIDO-0312 [dono 03/12: "deixe os motores nota média 8, 8,5"; diagnóstico docs/semana-3/MOTORES-NOTA-8-CAUSAS-0312.md, C4(b), filme nº 19] ═══
+// POR QUE O Nº 19 PASSOU: a ficha literal da rota (juizFicha elencoComFichaLiteral, route :4242 e :7804) lê o ROTEIRO despachado, que no "Let AI structure"
+// é texto NOSSO; o gancho "robot with a shocking twist" virou "the robot, exactly as the author wrote: …" (origem 'autor'). Aqui (route :4237 e :7803)
+// fraseForaDoPedido via que a frase não está no pedido, mas só deixava o APOSTO do pedido tomar o lugar; sem aposto (papel sem nome próprio, como
+// "the robot"), a ficha seguia. Agora a frase de fora do pedido é RECUSADA: sai da ficha e fica o papel (o resto da canônica, se houver). Só quando o
+// pedido é um pedido (4 palavras ou mais: a tela manda como original_idea também a pista curta de estilo, "3D animated film", com o roteiro do CLIENTE).
+// Sem pedido, frase que está no pedido, ficha de figura conhecida ou mítica = como hoje. false = byte a byte o de 02/12.
+export const FICHA_FORA_DO_PEDIDO_TRAVA_0312: boolean = true // desligar = false
+/** O original_idea é o pedido do cliente (não a pista de estilo de 1 a 3 palavras que a tela manda junto do roteiro dele). */
+export const pedidoDeVerdade0312 = (pedido: string): boolean => (String(pedido ?? '').match(/[\p{L}\p{N}]+/gu) ?? []).length >= 4
+/** A canônica sem a frase "exactly as the author wrote: «…»" (fica o nome e o que vier depois da frase). */
+export const semFraseDoAutor0312 = (canonica: string): string => String(canonica ?? '').replace(/,\s*exactly as the author wrote: "[^"]*"/u, '').replace(/^\s*[,;]\s*/u, '').trim()
+
 /**
  * O elenco com as palavras do PEDIDO ORIGINAL onde o roteiro despachado as perdeu. Mesma forma de saída de elencoComFichaLiteral (juiz):
  * `trocas` = [canônica de antes, canônica literal], para os prompts de cena já escritos. Ficha do autor (a literal nasce do autor), figura
@@ -244,9 +257,12 @@ export function elencoComFichaDoPedido(ideiaOriginal: unknown, elenco: ReadonlyA
     // KINEO-APARENCIA-DO-PEDIDO-1311 — com a peça 4 ligada, a ficha de "autor" cuja frase NÃO está no pedido foi escrita pelo NOSSO roteiro
     // (Milo, 982a6aeb: "duckling hugs Milo") e cede para as palavras do cliente; a frase que está no pedido é do cliente e fica.
     const autorDoRoteiro = !!opcoes.aparencia1311 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido)
-    if (!pedido || (f.origem === 'autor' && !autorDoRoteiro) || (f.origem as string) === 'mitica' || figuraConhecidaJuiz(f.nome) || figuraConhecida(f.nome)) return { ...f }
-    const aposto = apostoDoPedido(pedido, f, nomes) ?? (opcoes.aparencia1311 ? nomeadoNoPedido(pedido, f, nomes) : null)
-    if (!aposto) return { ...f }
+    // KINEO-FICHA-FORA-DO-PEDIDO-0312 — a frase do roteiro (não do cliente) é recusada quando nenhum aposto do pedido a substitui
+    const recusar0312 = FICHA_FORA_DO_PEDIDO_TRAVA_0312 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido) && pedidoDeVerdade0312(pedido) && (f.origem as string) !== 'mitica' && !figuraConhecidaJuiz(f.nome) && !figuraConhecida(f.nome)
+    const recusada0312 = (): FichaDePersonagem => { const canonica = semFraseDoAutor0312(f.canonica); if (!recusar0312 || !canonica || canonica === f.canonica) return { ...f }; literais.push(f.nome); trocas.push([f.canonica, canonica]); return { ...f, canonica } }
+    if (!pedido || (f.origem === 'autor' && !autorDoRoteiro && !recusar0312) || (f.origem as string) === 'mitica' || figuraConhecidaJuiz(f.nome) || figuraConhecida(f.nome)) return { ...f }
+    const aposto = (f.origem === 'autor' && !autorDoRoteiro) ? null : apostoDoPedido(pedido, f, nomes) ?? (opcoes.aparencia1311 ? nomeadoNoPedido(pedido, f, nomes) : null)
+    if (!aposto) return recusada0312() // KINEO-FICHA-FORA-DO-PEDIDO-0312 — era: return { ...f }
     const canonica = canonicaLiteral(f, aposto, null, null)
     literais.push(f.nome)
     trocas.push([f.canonica, canonica])
