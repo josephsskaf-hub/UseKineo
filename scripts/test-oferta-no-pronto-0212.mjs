@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
+import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const policy = 'lib/growth/downloadUpsell.ts'
@@ -39,7 +41,13 @@ function check(over = {}) {
   assert.equal(decideCleanDownloadUpsell({...base, trigger:'download_click', trialCanAffordAnother:false}).visible, false)
   assert.equal(decideCleanDownloadUpsell({...base, trigger:'download_click', downloadClicked:true, trialCanAffordAnother:false}).visible, true)
   assert.equal(cleanLibraryFilmQuality('omni', 'cinematic_ai'), 'cinematic_ai')
-  assert.equal(cleanLibraryFilmQuality('kling4', 'cinematic_ai'), 'cinematic_hollywood')
+  assert.equal(cleanLibraryFilmQuality('kling4', 'cinematic_ai'), 'cinematic_ai')
+  assert.equal(cleanLibraryFilmQuality('kling4', 'cinematic_hollywood'), 'cinematic_hollywood')
+  const studioStandard = cleanUpsellOffer({ quality:'cinematic_ai', seconds:15, kling4PaidLive:true })
+  const libraryStandard = cleanUpsellOffer({ quality:cleanLibraryFilmQuality('kling4','cinematic_ai'), seconds:15, kling4PaidLive:true })
+  assert.equal(studioStandard.tier, 'starter')
+  assert.equal(studioStandard.films, 4)
+  assert.deepEqual(libraryStandard, studioStandard)
   assert.equal(cleanLibraryFilmQuality(null,'cinematic_ai'), null)
   assert.equal(cleanLibraryFilmQuality('omni','fast'), null)
   assert.equal(cleanLibraryFilmQuality('veo','cinematic_veo'), null)
@@ -57,6 +65,7 @@ function check(over = {}) {
 }
 check()
 for (const [file, old, changed] of [
+  [offer,"case 'kling4': return quality === 'cinematic_ai' ? 'cinematic_ai' : 'cinematic_hollywood'","case 'kling4': return 'cinematic_hollywood'"],
   [policy,'account.entitlementsResolved !== true || ',''],
   [policy,'input.trialActive && input.trialCanAffordAnother !== false','input.trialActive'],
   [policy,'input.trialActive && input.trialCanAffordAnother !== false','false'],
@@ -70,4 +79,61 @@ for (const [file, old, changed] of [
   assert.notEqual(mutant,original,old)
   assert.throws(() => check({[file]:mutant}), {name:'AssertionError'}, old)
 }
-console.log('Trial ativo com 1 crédito, oferta visível e exclusiva, checkout e impressão por filme; 8 mutantes.')
+console.log('Trial ativo com 1 crédito, oferta visível e exclusiva, checkout e impressão por filme; 9 mutantes.')
+
+function makeTracker(code, state) {
+  const start = code.indexOf('const viewedKeys =')
+  const end = code.indexOf('export function DownloadUpsellCard', start)
+  assert.ok(start >= 0 && end > start)
+  const js = ts.transpileModule(code.slice(start, end), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText
+  const parseConsentCookie = createOfflineLoader()('lib/consent.ts').parseConsentCookie
+  return runInNewContext(js + '\nsaveCleanOfferView', { ...state, parseConsentCookie })
+}
+async function checkImpressionTransport(code) {
+  const stored = new Map()
+  const writes = []
+  let accept = false
+  let navigations = Promise.resolve()
+  const document = { cookie: '' }
+  const navigator = { globalPrivacyControl: false, locks: { request(key, callback) {
+    assert.ok(key.startsWith('kineo_clean_offer_seen:'))
+    const run = navigations.then(callback)
+    navigations = run.catch(() => {})
+    return run
+  } } }
+  const state = {
+    document, navigator,
+    localStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) },
+    trackEvent: async (event, metadata) => { writes.push({event, ...metadata}); return accept },
+  }
+  const one = makeTracker(code, state), two = makeTracker(code, state)
+  const key = 'kineo_clean_offer_seen:film-A'
+  const ready = {trigger:'zero_click_ready'}, library = {trigger:'library'}
+  await one(key, ready)
+  assert.equal(stored.has(key), false)
+  accept = true
+  await Promise.all([one(key, library), two(key, ready)])
+  await two(key, ready)
+  assert.equal(stored.get(key), '1')
+  assert.deepEqual(writes.map(row => [row.event,row.trigger]), [['download_upsell_viewed','zero_click_ready'],['download_upsell_viewed','library']])
+  document.cookie = 'kineo_consent=v1.denied'
+  await one('kineo_clean_offer_seen:film-B', ready)
+  document.cookie = 'kineo_consent=v1.granted'
+  navigator.globalPrivacyControl = true
+  await one('kineo_clean_offer_seen:film-C', ready)
+  assert.equal(stored.size, 1)
+  assert.equal(writes.length, 2)
+}
+const currentCard = sources(card)
+await checkImpressionTransport(currentCard)
+for (const [before, after] of [
+  ["if (!(await trackEvent('download_upsell_viewed', metadata))) return", "await trackEvent('download_upsell_viewed', metadata)"],
+  ['if (locks) await locks.request(key, save)', 'if (locks) await save()'],
+  ['return !gpc && parseConsentCookie(document.cookie)', 'return parseConsentCookie(document.cookie)'],
+  ["parseConsentCookie(document.cookie) !== 'denied'", 'true'],
+]) {
+  const mutant = currentCard.replace(before, after)
+  assert.notEqual(mutant, currentCard, before)
+  await assert.rejects(() => checkImpressionTransport(mutant), {name:'AssertionError'}, before)
+}
+console.log('Impressão: retry, concorrência, recusa e GPC executados; 4 mutantes.')

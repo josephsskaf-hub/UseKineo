@@ -151,7 +151,8 @@ export function trialCanAffordAnotherCleanFilm(
 export function cleanLibraryFilmQuality(engine: unknown, quality: unknown): Quality | null {
   if (typeof quality !== 'string' || !quality.startsWith('cinematic_')) return null
   switch (engine) {
-    case 'kling4': return 'cinematic_hollywood'
+    // A Standard request can be delivered by Kling 4 as a fallback at Standard cost.
+    case 'kling4': return quality === 'cinematic_ai' ? 'cinematic_ai' : 'cinematic_hollywood'
     case 'h3_max_turbo': return quality === 'cinematic_ai' ? 'cinematic_ai' : 'cinematic_h3max'
     case 'h3_max_reference':
     case 'h3_max': return 'cinematic_h3max'
