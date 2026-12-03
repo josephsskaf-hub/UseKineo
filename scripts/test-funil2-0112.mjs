@@ -118,7 +118,7 @@ function verificar({ load, fonte }) {
   assert(render.startsWith("const renderDownloadUpsell = (anchor: 'top' | 'main') =>\n    cleanDownloadUpsell.visible"), '(1) o cartão limpo sai ao lado do botão apertado')
   assert(render.includes('<CleanDownloadUpsellCard') && render.includes('href={cleanUpsell.href}') && render.includes('tier={cleanUpsell.tier}') && render.includes('guarantee: MONEY_BACK_GUARANTEE'))
   assert(gen.includes('kling4PaidLive: kling4DispatchAvailability == null ? null : kling4DispatchAvailability.paidLive === true,') && gen.includes('const cleanUpsell = cleanUpsellOffer({') && !gen.includes("mrrFilmCapacity('starter', planFitNormalizedQuality"), '(1) o número vem do custo do servidor (Kling 4 pela disponibilidade lida)')
-  assert(gen.includes("{(fullVersionOfferEligible || (!cleanReadySlot && !cleanDownloadUpsell.visible && (deliveryOfferSlot === 'next_film' || firstFilmContinuation))) && ("),
+  assert(gen.includes("const showReadyOffer = fullVersionOfferEligible || (!cleanReadySlot && !cleanDownloadUpsell.visible &&\n    (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))") && gen.includes('{showReadyOffer && (\n                  <div className="done-ready-offer"'),
     '(1) com o cartão limpo na tela, o "Make another film" sai (uma oferta só)')
   const card = trecho(fonte(F.card), 'export function CleanDownloadUpsellCard(', '\n}\n')
   assert(/<a\s+href=\{href\}/.test(card), '(1) link direto, sem esperar nada')
@@ -194,7 +194,7 @@ const MUTANTES = [
   ['M4 o link abre o anual', { [F.dl]: troca('tier=starter&billing=monthly&intro=1', 'tier=starter&billing=annual&intro=1') }],
   ['M5 a garantia sai da copy', { [F.dl]: troca('    sub: input.guarantee,\n', "    sub: 'Cancel anytime',\n") }],
   ['M6 o clique só marca filme com marca', { [F.gen]: troca('    if (!hasPaid && downloadUpsellKey) {', '    if (currentResultHasWatermark && !hasPaid && downloadUpsellKey) {') }],
-  ['M7 duas ofertas na tela do filme', { [F.gen]: troca("(!cleanReadySlot && !cleanDownloadUpsell.visible && (deliveryOfferSlot === 'next_film' || firstFilmContinuation))", "(deliveryOfferSlot === 'next_film' || firstFilmContinuation)") }],
+  ['M7 duas ofertas na tela do filme', { [F.gen]: troca("(!cleanReadySlot && !cleanDownloadUpsell.visible &&\n    (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))", "(deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation))") }],
   ['M8 o relógio das 3 h não segura o modal', { [F.f2]: troca(' || i.monthlyOfferLive', '') }],
   ['M9 o /pricing volta à regra antiga do modal', { [F.pricing]: troca('bfOpen: bf2026Open(),', 'bfOpen: false,') }],
   ['M10 a BF passa de 01/12', { [F.bf]: troca("BF2026_ENDS_AT = '2026-12-02T05:00:00.000Z'", "BF2026_ENDS_AT = '2026-12-03T05:00:00.000Z'") }],
