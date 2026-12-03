@@ -133,7 +133,7 @@ ok(!row(real.m.clips, 'veo') && !row(real.m.clips, 'kling') && !row(real.m.films
 
 console.log('3. acompanha as fontes')
 const s35 = problems({ 'lib/credits/engineCost.ts': read('lib/credits/engineCost.ts').replace(/(case 'cinematic_ai':[\s\S]*?)return 25\n/, '$1return 35\n') })
-ok(s35.p.length === 0 && row(s35.m.films, 'seedance').cells[2].credits === 35 && row(s35.m.films, 'seedance').cells[0].credits === 9, 'Seedance a 35 cr/60 s (branch do CEO): a tabela segue sozinha (60 s = 35, 15 s = 9)')
+ok(s35.p.length === 0 && row(s35.m.films, 'seedance').cells[2].credits === 35 && row(s35.m.films, 'seedance').cells[0].credits === 10, 'Seedance a 35 cr/60 s (branch do CEO): a tabela segue sozinha (60 s = 35, 15 s = 10 desde KINEO-GEMINI-15S-PUBLICO-0212, dono 02/12; era 9)')
 const mkt = problems()
 // reancorado KINEO-PRECOS-CLIPES-KLING25-1610 — decisão do fundador 15/10: com o piso de 40% no Creator mensal, a régua ligada dá 8 cr
 // ao Kling 3 de 5 s (era 6 com o piso no Studio) — igual à regra de 29/09 desligada. A tabela segue a fonte sem tocar nela.
