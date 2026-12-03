@@ -82,6 +82,7 @@ type VideoRow = {
   platform: string | null
   youtube_description: string | null
   video_url: string | null
+  engine_used: string | null
 }
 
 function r(status: number, body: Record<string, unknown>): FreeRedoResposta {
@@ -91,7 +92,7 @@ function r(status: number, body: Record<string, unknown>): FreeRedoResposta {
 async function lerVideo(d: FreeRedoFilmDeps, userId: string, videoId: string): Promise<VideoRow | null | 'erro'> {
   const { data, error } = await d.db
     .from('videos')
-    .select('id, user_id, status, render_id, title, topic, quality_mode, duration, platform, youtube_description, video_url')
+    .select('id, user_id, status, render_id, title, topic, quality_mode, duration, platform, youtube_description, video_url, engine_used')
     .eq('id', videoId)
     .eq('user_id', userId)
     .maybeSingle()
@@ -99,6 +100,10 @@ async function lerVideo(d: FreeRedoFilmDeps, userId: string, videoId: string): P
   const v = (data ?? null) as VideoRow | null
   // Só o dono: a consulta já filtra pelo dono, e a linha é conferida de novo (nunca confiar num filtro só).
   return v && v.user_id === userId && v.id === videoId ? v : null
+}
+
+function motorSemRefacao(video: VideoRow): boolean {
+  return video.engine_used === 'omni' || video.engine_used === 'gemini_omni_flash'
 }
 
 async function lerPedido(d: FreeRedoFilmDeps, userId: string, videoId: string): Promise<{ meta: Meta | null } | 'erro'> {
@@ -192,12 +197,13 @@ async function saldoDaVersao(d: FreeRedoFilmDeps, userId: string, videoId: strin
 type Contexto = { video: VideoRow; source: Record<string, unknown>; generationId: string; quality: string; cenas: CenaRefazivel[]; chain: FilmChain | null } // KINEO-REFAZER-GRATIS-2810 — chain
 
 /** Dono → filme pronto → render → RenderScript assinado → claim assinado → cenas refazíveis. */
-async function contexto(d: FreeRedoFilmDeps, userId: string, videoId: string): Promise<{ ok: true; ctx: Contexto } | { ok: false; resp: FreeRedoResposta }> {
+async function contexto(d: FreeRedoFilmDeps, userId: string, videoId: string, videoLido?: VideoRow): Promise<{ ok: true; ctx: Contexto } | { ok: false; resp: FreeRedoResposta }> {
   if (!UUID.test(videoId)) return { ok: false, resp: r(400, { ok: false, motivo: 'video_id_invalido' }) }
-  const video = await lerVideo(d, userId, videoId)
+  const video = videoLido ?? await lerVideo(d, userId, videoId)
   if (video === 'erro') return { ok: false, resp: r(503, { ok: false, motivo: 'banco_indisponivel' }) }
   if (!video) return { ok: false, resp: r(404, { ok: false, motivo: 'video_nao_encontrado' }) }
   if (video.status !== 'completed') return { ok: false, resp: r(409, { ok: false, motivo: 'video_nao_concluido', estado: 'unavailable' }) }
+  if (motorSemRefacao(video)) return { ok: false, resp: r(409, { ok: false, motivo: 'motor_sem_refacao', estado: 'unavailable' }) }
   if (!video.render_id) return { ok: false, resp: r(409, { ok: false, motivo: 'video_sem_render', estado: 'unavailable' }) }
   const fonte = await lerFonte(d, userId, video.render_id)
   if (fonte === 'erro') return { ok: false, resp: r(503, { ok: false, motivo: 'banco_indisponivel' }) }
@@ -374,20 +380,24 @@ export async function acompanharRefacaoFilme(d: FreeRedoFilmDeps, a: { userId: s
 async function acompanharSemSaldo(d: FreeRedoFilmDeps, a: { userId: string; videoId: unknown; lite?: boolean }): Promise<FreeRedoResposta> { // KINEO-REFAZER-GRATIS-2810
   const videoId = typeof a.videoId === 'string' ? a.videoId.trim() : ''
   if (!UUID.test(videoId)) return r(400, { ok: false, motivo: 'video_id_invalido' })
+  const video = await lerVideo(d, a.userId, videoId)
+  if (video === 'erro') return r(503, { ok: false, motivo: 'banco_indisponivel' })
+  if (!video) return r(404, { ok: false, motivo: 'video_nao_encontrado' })
+  // Uma refação histórica de Gemini fica indisponível. Nunca consulta um fornecedor nem reabre a tentativa.
+  if (motorSemRefacao(video)) {
+    return a.lite ? r(200, corpoDoPedido(null, false)) : r(409, { ok: false, motivo: 'motor_sem_refacao', estado: 'unavailable' })
+  }
   const lido = await lerPedido(d, a.userId, videoId)
   if (lido === 'erro') return r(503, { ok: false, motivo: 'banco_indisponivel' })
   const meta = lido.meta
 
   if (!meta) {
     if (a.lite) {
-      const video = await lerVideo(d, a.userId, videoId)
-      if (video === 'erro') return r(503, { ok: false, motivo: 'banco_indisponivel' })
-      if (!video) return r(404, { ok: false, motivo: 'video_nao_encontrado' })
       if (video.status !== 'completed' || !video.render_id) return r(200, corpoDoPedido(null, false))
       const fonte = await lerFonte(d, a.userId, video.render_id)
       return r(200, corpoDoPedido(null, fonte !== 'erro' && fonte.ok))
     }
-    const c = await contexto(d, a.userId, videoId)
+    const c = await contexto(d, a.userId, videoId, video)
     if (!c.ok) return c.resp
     return r(200, { ...corpoDoPedido(null, true), scenes: cenasPublicas(c.ctx.cenas) })
   }

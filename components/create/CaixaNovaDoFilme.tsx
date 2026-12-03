@@ -1,5 +1,7 @@
 'use client'
 
+import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
+
 // The Film box uses the same Studio draft and generation handoff. More edits optional settings in place.
 import { useFilmAdvanced } from './FilmAdvancedSettings'
 import Link from 'next/link'
@@ -88,6 +90,7 @@ export function chipsDoFilme(c: CaixaNaMoldura, advanced: ReturnType<typeof useF
 
 export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: { c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean }) {
   const advanced = useFilmAdvanced(c)
+  const standardOffer = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount && !advanced.starActive && !advanced.blocked ? standardFilm15Offer(c.duracao, c.formato) : null
   const exemplos = CREATE_EXAMPLES.film
   const [ativo, setAtivo] = useState<ExemploDaCaixa | null>(null)
   const palco = ativo ?? exemplos[0] ?? null
@@ -187,7 +190,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
           chips={chipsDoFilme(c, advanced).map(ch => ({ ...ch, aoAbrir: () => { setUsouAjustes(true); ch.aoAbrir?.() } }))}
           chipsRecolhidos={modoGratis ? { rotulo: 'Advanced options', aoAbrir: () => { setAvancado(true); void trackEvent(ATIVACAO_EVENTO_AVANCADO, { has_text: Boolean(c.texto.trim()) }) } } : undefined}
           ideias={<>{ideias}{avisoGratis}</>}
-          depoisDosAjustes={<p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15s film · voiced, scored & captioned automatically' : 'Voiced, scored and captioned automatically'}</p>}
+          depoisDosAjustes={<><p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15s film · voiced, scored & captioned automatically' : 'Voiced, scored and captioned automatically'}</p>{standardOffer && <p className="cx-linha-filme" data-standard-film-15s="">{standardOffer}.</p>}</>}
           gerar={{ aoClicar: gerar, disabled: advanced.blocked, custo: c.checkingAccount || (c.firstFilmFree && !advanced.surcharge) || preco === null ? null : preco + advanced.surcharge, label: c.firstFilmFree && !advanced.surcharge ? 'First film free' : c.checkingAccount ? 'Checking credits…' : undefined, checking: c.checkingAccount, testId: 'studio-simple-generate' }}
           confianca={CAIXA_NOVA_CONFIANCA}
           nota={c.visitor ? <GoogleNoTopo c={c} /> : c.temFilmeGratis ? <p className="cx-gratis" data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p> : null}

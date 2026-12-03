@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { looksLikeInstruction } from '@/lib/momentumTopic'
 import { isStandaloneHttpUrl, CHATGPT_LINK_MESSAGE, originalIdeaFromArrival, usableOriginalIdea, ORIGINAL_IDEA_SESSION_KEY } from '@/lib/scriptInput' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 import { normalizeAspect } from '@/lib/aspect'
+import { filmDispatchErrorMessage, standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -1215,6 +1216,7 @@ function removeCreateIntentFromCurrentUrl(): void {
 export default function GenerateClient({
   initialViralPrompt = '',
   initialUserId,
+  initialChipSeed = 0,
   refusalNotice = null,
   kineo1Visible,
   seedance15: seedance15Prop,
@@ -1224,6 +1226,7 @@ export default function GenerateClient({
 }: {
   initialViralPrompt?: string
   initialUserId: string
+  initialChipSeed?: number
   /**
    * KINEO-RECUSA-QUE-NINGUEM-LEU-2026-09-09 — a última recusa determinística
    * desta pessoa, quando ela NÃO chegou a ler a tela de falha. Vem decidida do
@@ -1257,6 +1260,7 @@ export default function GenerateClient({
   // /api/generate-video-cinematic só num motor com âncora (lib/estrelaDoFilme ESTRELA_MOTORES); o servidor confere dono,
   // autorização, interruptor e motor de novo.
   const estrelaRef = useRef<{ paths: string[]; consent: true } | null>(null)
+  const [referenceState, setReferenceState] = useState<'checking' | 'none' | 'star'>('checking')
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem('kineo:studio:estrela:v1')
@@ -1267,7 +1271,9 @@ export default function GenerateClient({
       if (mesmoPedido && typeof tok.t === 'number' && Date.now() - tok.t < 2 * 60 * 60_000 && tok.consent === true && Array.isArray(tok.paths) && tok.paths.length > 0 && tok.paths.length <= 3 && tok.paths.every((p) => typeof p === 'string')) {
         estrelaRef.current = { paths: tok.paths as string[], consent: true }
       }
-    } catch {}
+    } catch {} finally {
+      setReferenceState(estrelaRef.current ? 'star' : 'none')
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b) — na montagem (antes de /api/credits dizer se a conta paga): com a entrada
   // nova, o Kineo 1 só existe para quem tem a flag kineo1 === true. 'Não sei' vira "pagante?" depois (kineo1Shown).
@@ -1908,7 +1914,8 @@ export default function GenerateClient({
   // chips na MESMA ordem (cron renova 1x/dia). Ordem agora embaralha por
   // visita (seed fixa no mount -> estavel durante a visita, diferente na
   // proxima). Muda so a ordem, nunca o conteudo.
-  const chipSeedRef = useRef(Math.random())
+  // The route seeds the shuffle once so SSR and hydration render the same order.
+  const chipSeedRef = useRef(initialChipSeed)
   const sparkChips = useMemo(() => {
     const base = (nicheTrends[pickedNiche]?.length ? nicheTrends[pickedNiche] : NICHE_EXAMPLES[pickedNiche]) ?? NICHE_EXAMPLES.billionaire
     const seed = chipSeedRef.current
@@ -10651,7 +10658,7 @@ export default function GenerateClient({
           return
         }
         if (!res.ok) {
-          setError(typeof data?.error === 'string' ? data.error : GENERIC_ERROR)
+          setError(filmDispatchErrorMessage(res.status, data, cinematicPayload.duration, cinematicPayload.aspect ?? '9:16') ?? GENERIC_ERROR)
           // KINEO-STAGE-ERROR-DETAIL-2026-08-15 — mesma dívida do compose_not_ok.
           trackGenerationFailure('generating', 'cinematic_dispatch_not_ok', {
             httpStatus: res.status,
@@ -14136,6 +14143,10 @@ export default function GenerateClient({
       // a frase certa: ela não afirma prazo nenhum.
       : 'Your trial is running'
 
+  const standard15Offer = standardFilm15Offer(duration, aspectRequested)
+  const engineSummary = aiEngine === 'seedance' && standard15Offer
+    ? hasPaid && !firstFilmFreeAvailable && referenceState === 'none' ? standard15Offer : 'Standard'
+    : 'MiniMax H3 Turbo'
   const showStep1 = phase === 'idle' || phase === 'analyzing' || phase === 'scripting'
 
   // ═══ sprint-retencao #3 (2026-09-04) — A CAIXA VAZIA DE QUEM JA FEZ UM FILME ═══
@@ -16494,6 +16505,7 @@ export default function GenerateClient({
             credits={credits}
             freeAiUsed={freeAiUsed}
             aiEngine={aiEngine}
+            standard15Vertical={Boolean(standard15Offer)}
             s25Ok={s25Ok && !(s25Liberado !== true && filmsDelivered === 0)} // KINEO-MURO-PRIMEIRO-FILME-0311: o 2.5 trancado some até o 1º filme (5 de 5 cliques no selo eram contas sem filme, 0 pagou)
             primeiroFilme={filmsDelivered === 0 && !hasPaid} // KINEO-MURO-PRIMEIRO-FILME-0311: sem aviso de oferta antes do 1º filme
             h3maxOk={h3maxOk} // KINEO-H3MAX-2026-10-13
@@ -16660,7 +16672,7 @@ export default function GenerateClient({
                   : mode === 'fast'
                   ? `⚡ ${selectedCost === 0 ? 'Free' : `${selectedCost} credit`} • Fast Mode • stock footage, no scene generation.`
                   : mode === 'cinematic_ai'
-                  ? `🤖 ${selectedCost} credits • AI Generated • MiniMax H3 Turbo.`
+                  ? `🤖 ${selectedCost} credits • AI Generated • ${engineSummary}.`
                   : `🎬 1 Cinematic token • Runway AI • 5-10 min render (Pro plan).`}</KineoBoltText>
               </p>
               {mode === 'fast' && !isPaidAccount ? (
@@ -22293,6 +22305,7 @@ function EngineCard({
 }
 
 function ModeSelector({
+  standard15Vertical = false,
   mode,
   setMode,
   duration,
@@ -22359,6 +22372,7 @@ function ModeSelector({
   // outro lugar sem eles, ele degrada para "só avisa", nunca quebra.
   setDuration?: (d: Duration) => void
   track?: (name: string, meta?: Record<string, unknown>) => void
+  standard15Vertical?: boolean
 }) {
   // KINEO-S25-ABRE-2026-10-06 — o denominador do selo do 2.5 trancado nesta tela: uma vez por montagem, só com a flag do
   // servidor decidida (false = não paga). O clique (S25_PAID_CLICK_EVENT) vira taxa por pessoa exposta.
@@ -22369,7 +22383,7 @@ function ModeSelector({
     track?.(S25_PAID_SHOWN_EVENT, { surface: 'studio_create' })
   }, [s25Ok, s25Liberado]) // eslint-disable-line react-hooks/exhaustive-deps
   const fastFeatures = ['Smart stock footage (matched per scene)', 'Natural AI voice', 'Captions and music included']
-  const aiFeatures = ['Every scene generated by AI', 'Great-quality AI visuals (MiniMax H3 Turbo)', 'Cinematic feel']
+  const aiFeatures = ['Every scene generated by AI', standard15Vertical ? 'Great-quality AI visuals' : 'Great-quality AI visuals (MiniMax H3 Turbo)', 'Cinematic feel']
   // KINEO-TSC-2026-07-26 — o bloco do Cinematic está escondido atrás de
   // `{false && ...}` desde o #372, e as duas referências que ele usa
   // (`cinematicFeatures`, `proHasToken`) nunca foram declaradas. Como o `&&`

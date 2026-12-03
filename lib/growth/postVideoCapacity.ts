@@ -1,6 +1,7 @@
 import { TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
 import { nomePublicoDoMotor, supportedDurationsFor } from '@/lib/durationByEngine'
+import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import {
   DURACOES_CURTAS_PUBLIC,
   H3MAX_PUBLIC,
@@ -111,7 +112,9 @@ export function getPostVideoCapacity(input: PostVideoCapacityInput): PostVideoCa
   }
   return {
     status: 'ready', tier: input.tier, monthlyCredits, quality: quality as Quality,
-    seconds, engineName: engine === 'fast' ? 'Kineo 1' : nomePublicoDoMotor(engine),
+    seconds, engineName: engine === 'fast' ? 'Kineo 1'
+      : engine === 'seedance' && standardFilm15Offer(seconds, '9:16') ? 'Standard'
+      : nomePublicoDoMotor(engine),
     creditsPerFilm, filmsPerMonth,
   }
 }

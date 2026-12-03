@@ -59,6 +59,7 @@ const route=()=>load('app/api/admin/film-monitor/route.ts',{
   '@/lib/admin/filmMonitor':helpers,
   '@/lib/admin/filmNotes':noteHelpers,
   '@/lib/admin/filmNotesRead':noteReaders,
+  '@/lib/admin/film15Receipts0212':{readFilm15Receipts:async()=>new Map()},
   '@/lib/engineLabel':labels,
   '@/lib/internalAccounts':{isInternalEmail:email=>email==='house@example.invalid'},
   '@/lib/supabase/readAll':{readAll}

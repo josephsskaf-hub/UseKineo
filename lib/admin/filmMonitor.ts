@@ -8,6 +8,8 @@ export type MonitorFilm = {
   secondary: string | null
   engineNote: string | null
   reviewEngine?: string | null
+  film15CostUsd?: number | null
+  film15Reserve?: boolean
   created: string | null
   reviewed: string | null
   score: number | null

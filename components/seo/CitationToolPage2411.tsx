@@ -4,6 +4,7 @@ import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import CitationToolForm from './CitationToolForm2411'
 import { CITATION_FORMAT_CSS, CITATION_FORMAT_HERO } from '@/lib/growth/citationFormatHero2411'
 import { CITATION_TOOLS_REVIEWED_ISO, type CitationTool } from '@/lib/seo/citationTools2411'
+import { standardFilmFaq0212 } from '@/lib/seo/standardFilmFaq0212'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
 import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
@@ -45,7 +46,7 @@ const CSS=`
 export default function CitationToolPage({tool}:{tool:CitationTool}) {
  const example=CITATION_FORMAT_HERO[tool.example]
  const url=BASE+path(tool.slug)
- const questions=[...tool.faq,{q:'Which model and credits does Kineo use now?',a:'The standard narrated film uses '+STANDARD_FILM_NAME+'. The free-film model label is '+FREE_FILM_ENGINE_NAME+'. Check the selected model and credit cost in Studio before you generate. Historical example films keep the labels of the models that made them.'}]
+ const questions=[...tool.faq,{q:'Which model and credits does Kineo use now?',a:(standardFilmFaq0212() ?? ('The standard narrated film uses '+STANDARD_FILM_NAME+'.'))+' The free-film model label is '+FREE_FILM_ENGINE_NAME+'. Check the selected model and credit cost in Studio before you generate. Historical example films keep the labels of the models that made them.'}]
  const structured=[{'@context':'https://schema.org','@type':'FAQPage',mainEntity:questions.map(f=>({'@type':'Question',name:f.q,acceptedAnswer:{'@type':'Answer',text:f.a}}))},{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Kineo',item:BASE+'/'},{'@type':'ListItem',position:2,name:'AI video tools',item:BASE+'/ai-video-generator/for'},{'@type':'ListItem',position:3,name:tool.h1,item:url}]}]
  return <main className="kpl kpl-citation-format-2411" style={{minHeight:'100vh',background:'var(--cfh-bg)',color:'var(--kpl-text,#0e1116)'}}>
   <style dangerouslySetInnerHTML={{__html:CITATION_FORMAT_CSS+CSS}}/>

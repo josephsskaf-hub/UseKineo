@@ -1,4 +1,6 @@
 'use client'
+
+import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 // KINEO-CAIXA-UNICA-0411 [fundador 04/11: "1a"] — a porta do Studio: produto, texto e Generate na mesma tela; ajustes numa folha; login só ao gerar.
 //
 // Olhando a Higgsfield: "a gente não deixa ele chegar na parte onde pode escrever a história dele"; "tem muito conteúdo a página"; "o motor está muito em
@@ -474,7 +476,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
             <div><span className="ksx-lab">Format</span><div className="ksx-opts">{FORMATOS.map((f) => <button key={f} type="button" className="ksx-opt" aria-pressed={formato === f} onClick={() => setFormato(f)}>{f}</button>)}</div></div>
             <div><label className="ksx-lab" htmlFor="ksx-lingua">Narration</label><select id="ksx-lingua" className="ksx-sel" value={lingua} onChange={(e) => setLingua(e.target.value)}><option value="auto">Same as my text</option>{NARRATION_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}</select></div>
             <label className="ksx-check"><input type="checkbox" checked={palavraPorPalavra} onChange={(e) => setPalavraPorPalavra(e.target.checked)} />Narrate my text word for word</label>
-            <div className="ksx-motor"><span>{nomeMotor ? `Engine: ${nomeMotor}` : 'Engine: Auto'}</span><a href={maisOpcoes} data-kineo="studio-simple-more">More options</a></div>
+            <div className="ksx-motor"><span>{(motor === 'seedance' && !temFilmeGratis && standardFilm15Offer(duracao, formato)) || (nomeMotor ? `Engine: ${nomeMotor}` : 'Engine: Auto')}</span><a href={maisOpcoes} data-kineo="studio-simple-more">More options</a></div>
             <button type="button" className="ksx-done" onClick={() => setFolha(false)}>Done</button>
           </div>
         </div>

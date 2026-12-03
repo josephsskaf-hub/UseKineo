@@ -49,6 +49,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'free15_delivery_gate',
   'free15_gate_failed',
   'film15_full_intent', // private saved story + paid launch ledger; never browser-writable
+  'film15_engine_used_0212', // signed render receipt; only the server writes this event
   // KINEO-AMOSTRA-ANUNCIO-2410 — person-level sample transitions live in the service-only database ledger.
   'ads_sample_delivered',
   'ads_sample_upsell_clicked',

@@ -159,7 +159,7 @@ checa('Studio: ausência do Diretor é detectada', !diretorAntesDaRevisao(S.repl
 const chamadaDiretor = S.match(/<DiretorKineo [^\n]+\/>/)?.[0]
 const atalhoRevisao = '<MobileCreationShortcut targetId="studio-generation-review"'
 checa('Studio: Diretor movido para depois da revisão é detectado', !!chamadaDiretor && S.split(atalhoRevisao).length === 2 && !diretorAntesDaRevisao(S.replace(chamadaDiretor, '').replace(atalhoRevisao, chamadaDiretor + atalhoRevisao)))
-checa('Studio: montagem liga texto, modo, motor, duração, idioma, formato e setPrompt', /<DiretorKineo text=\{prompt\} mode=\{scriptMode\} engine=\{engine\} engineName=\{eng\.name\} duration=\{duration\} language=\{language\} aspect=\{aspect\} onApply=\{setPrompt\} \/>/.test(S))
+checa('Studio: montagem liga texto, modo, motor, duração, idioma, formato e setPrompt', /<DiretorKineo text=\{prompt\} mode=\{scriptMode\} engine=\{engine\} engineName=\{engineName\} duration=\{duration\} language=\{language\} aspect=\{aspect\} onApply=\{setPrompt\} \/>/.test(S))
 checa('Studio: montado uma única vez', S.split('<DiretorKineo ').length === 2)
 
 // Mutantes — cada um precisa APLICAR (texto inserido presente) e derrubar pelo menos uma prova.

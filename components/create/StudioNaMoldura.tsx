@@ -1,5 +1,7 @@
 'use client'
 
+import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
+
 // KINEO-STUDIO-NA-MOLDURA-1011 [fundador 10/11: "Quero todas as telas com o design que fizemos no codex"]
 // A aba Film É o Studio: a caixa única REAL (components/studio/StudioSimples.tsx — mesmo estado, mesmas recusas, mesmo gerar(), mesmo pedido
 // para o /studio/create, mesmos eventos) desenhada na moldura do Recreate (CreateShell: abas, exemplo grande, galeria).
@@ -17,6 +19,7 @@ import CaixaNovaDoFilme from './CaixaNovaDoFilme' // KINEO-CAIXA-NOVA-1511
 
 export function PassosDoStudio({ c, preco }: { c: CaixaNaMoldura; preco: number | null }) {
   const temTexto = c.texto.trim().length > 0
+  const standardOffer = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount ? standardFilm15Offer(c.duracao, c.formato) : null
   const states = [c.aviso ? 'error' : temTexto ? 'done' : 'active', 'todo', temTexto ? 'active' : 'todo'] as const // recusa do Studio = passo 1 em erro (rc-step-error do Recreate)
   const stateLabel = (s: (typeof states)[number]) => ({ todo: 'To do', active: 'Active', done: 'Done', error: 'Check' })[s]
   const marker = (n: number) => <span className="rc-step-number" aria-hidden="true">{states[n - 1] === 'done' ? '✓' : n}</span>
@@ -41,6 +44,7 @@ export function PassosDoStudio({ c, preco }: { c: CaixaNaMoldura; preco: number 
             linha OPCIONAL e FECHADA: sem abrir, o filme sai no padrão, sem nome de motor. Abrir lê as flags da conta (o mesmo /api/me/credits do
             Studio antigo) e lista SÓ os motores que a conta pode usar hoje (lib/create/motorOpcional.ts, a régua do picker do Studio). Trancado
             leva aos planos e nunca vira o motor do pedido. Preço: nenhum aqui; o número segue SÓ no botão Generate (precoDoGenerate). */}
+        {standardOffer && <p className="ct-engine-note" data-standard-film-15s="">{standardOffer}.</p>}
         <details className="ct-engine" data-create-engine="" onToggle={e => { if (e.currentTarget.open) c.abrirMotores() }}>
           <summary><span className="ct-lab">Engine</span><b data-engine-chosen={c.motor}>{c.motor === MOTOR_PADRAO ? ROTULO_PADRAO : engineDisplayName(c.motor)}</b><small>Optional <span aria-hidden="true">▾</span></small></summary>
           {c.motoresEstado === 'lendo' ? <p className="ct-engine-note" role="status">Checking which engines your account can use…</p> : null}

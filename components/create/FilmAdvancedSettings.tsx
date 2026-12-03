@@ -116,7 +116,7 @@ export function useFilmAdvanced(c: CaixaNaMoldura) {
   </section>
 
   const blocked = uploading || (photos.length > 0 && !starActive)
-  return { panel, open: () => setOpened(true), blocked, surcharge, generate: () => {
+  return { panel, open: () => setOpened(true), blocked, starActive, surcharge, generate: () => {
     if (blocked || busy.current) return
     const versionAtClick = selectionVersion.current
     c.gerarComReferencias(starActive ? paths : [], () => alive.current && selectionVersion.current === versionAtClick)

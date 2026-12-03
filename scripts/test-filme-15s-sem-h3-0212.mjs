@@ -25,7 +25,7 @@ import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import ts from 'typescript'
-import { FILME_15S_SEM_H3_0212 as RECIBO, ARQUIVOS_FILME_15S_SEM_H3_0212, semFilme15sSemH30212, deltaFilme15sSemH30212Exato } from './test-support/desfaz-filme-15s-sem-h3-0212.mjs'
+import { FILME_15S_SEM_H3_0212 as RECIBO, ARQUIVOS_FILME_15S_SEM_H3_0212, semFilme15sSemH30212, deltaFilme15sSemH30212Exato, semApresentacaoSelo15s0212 } from './test-support/desfaz-filme-15s-sem-h3-0212.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const nativeRequire = createRequire(import.meta.url)
@@ -523,7 +523,7 @@ const checaR = (nome, ok) => { if (ok !== true) falhasR.push(nome) }
 checaR('R1 o recibo nomeia o commit-base e cobre os 9 arquivos tocados (4 da etapa 1 + 4 da etapa 2 + o finalizador da etapa 4) + os 2 novos', /^[0-9a-f]{40}$/.test(RECIBO.base) &&
   JSON.stringify([...ARQUIVOS_FILME_15S_SEM_H3_0212].sort()) === JSON.stringify([ASYNC, COMPOSE, ROUTE, GATE, STATUS, RECOVERY, RETRY, CRON, 'lib/cinematic/sceneFailureFinalizer.ts'].sort()) && JSON.stringify(Object.keys(RECIBO.addedSources).sort()) === JSON.stringify([...NOVOS].sort()))
 for (const f of ARQUIVOS_FILME_15S_SEM_H3_0212) {
-  const antes = git(['show', `${RECIBO.base}:${f}`]), hoje = read(f)
+  const antes = git(['show', `${RECIBO.base}:${f}`]), hoje = lf(semApresentacaoSelo15s0212(read(f), f))
   checaR(`R2 ${f}: hashes batem (antes = base, depois = hoje)`, typeof antes === 'string' && sha(antes) === RECIBO.scope[f].beforeSha256 && sha(hoje) === RECIBO.scope[f].afterSha256)
   checaR(`R3 ${f}: desfazer devolve EXATAMENTE a base ("off" = antes)`, typeof antes === 'string' && deltaFilme15sSemH30212Exato(hoje, antes, f) && lf(semFilme15sSemH30212(hoje, f)) === antes)
   checaR(`R4 ${f}: desfeito, não sobra marca; a base volta igual`, !semFilme15sSemH30212(hoje, f).includes('KINEO-FILME-15S-SEM-H3-0212') && typeof antes === 'string' && semFilme15sSemH30212(antes, f) === antes)
@@ -532,6 +532,18 @@ for (const f of NOVOS) checaR(`R5 ${f}: arquivo novo com hash exato e ausente na
 let estranho = false
 try { semFilme15sSemH30212(read(ROUTE) + '\n// KINEO-FILME-15S-SEM-H3-0212 edição a mais\n', ROUTE) } catch { estranho = true }
 checaR('R6 edição a mais (fora do recibo) faz o desfazer reprovar', estranho)
+{
+  const rotaComSelo = "import { standardFilmRetirementOffer } from '@/lib/cinematic/standardFilmOffer0212'\n" +
+    read(ROUTE).replace('engineRetired(body.engine)', 'standardFilmRetirementOffer(engineRetired(body.engine), duration, aspectRequested)')
+  const mexeuNoSelo = rotaComSelo.replace(
+    'engineRetired(body.engine), duration, aspectRequested)',
+    "engineRetired(body.engine), 15, '9:16')",
+  )
+  checaR('R7a a apresentação legada pode ser retirada sem mudar a rota aprovada', semApresentacaoSelo15s0212(rotaComSelo, ROUTE) === read(ROUTE))
+  checaR('R7 uma alteração na duração ou no formato da alternativa 410 não pode ser descartada pelo recibo',
+    mexeuNoSelo !== rotaComSelo && semApresentacaoSelo15s0212(mexeuNoSelo, ROUTE) === mexeuNoSelo &&
+    !deltaFilme15sSemH30212Exato(mexeuNoSelo, git(['show', `${RECIBO.base}:${ROUTE}`]), ROUTE))
+}
 
 // ── a rodada limpa + os mutantes ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const limpas = await bateria()

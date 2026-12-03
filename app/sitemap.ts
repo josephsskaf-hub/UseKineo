@@ -52,7 +52,8 @@ import { FOTO_PRODUTO_PATH, FOTO_PRODUTO_REVIEWED_ISO } from '@/lib/growth/pagin
 import { PAGINAS_KIDS_REVIEWED_ISO, paginasKidsSitemapPaths } from '@/lib/seo/paginasKidsCartoon2010' // KINEO-BEBE-QUE-FALA-2010 — as páginas do AI Kids Cartoon Stories (módulo puro)
 import { KIDS_CARTOON_PAGES_LIVE } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 — o interruptor das páginas (desligado = nenhuma URL)
 import { BABY_PODCAST_PAGES_LIVE, babyPagesSitemapPaths } from '@/lib/kidsCartoon/babyPodcast' // KINEO-BEBE-QUE-FALA-2010 — as páginas do bebê-podcast (interruptor próprio)
-import { carimbaPaginasCitadas0511 } from '@/lib/seo/paginasCitadas0511' // KINEO-PAGINAS-CITADAS-0511 — as 6 páginas citadas, relidas em 05/11
+import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
+import { PAGINAS_CITADAS_0511_PATHS, carimbaPaginasCitadas0511 } from '@/lib/seo/paginasCitadas0511' // KINEO-PAGINAS-CITADAS-0511 — as 6 páginas citadas, relidas em 05/11
 import { FACE_SWAP_PATH, carimbaPaginasCitaveis1011, faceSwapNoMapa } from '@/lib/seo/paginasCitaveis1011' // KINEO-PAGINAS-CITAVEIS-1011 — página do rosto no vídeo + /ai-ugc-ads com bloco citável (10/11)
 import { trafego2310Sitemap } from '@/lib/seo/trafego2310' // KINEO-TRAFEGO-2310 — public clear templates and Cartoon, reviewed 23/10
 // KINEO-PAGINAS-IA-0111 — as 20 rotas novas de 01/11 (8 nichos, 10 do catálogo /for, 2 artigos de dinheiro). Módulo PURO, sem import.
@@ -450,7 +451,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: 'daily' as const,
     priority: 0.8,
   }))
-  return carimbaPaginasCitaveis1011(carimbaPaginasCitadas0511(filtrarSitemapPorLingua(trafego2310Sitemap(carimbaBingSeo1510([ // KINEO-5-LINGUAS-0311 (filtro por fora) · KINEO-BING-SEO-1510 — lastmod das páginas tocadas (ver carimbaBingSeo1510)
+  const entries = carimbaPaginasCitaveis1011(carimbaPaginasCitadas0511(filtrarSitemapPorLingua(trafego2310Sitemap(carimbaBingSeo1510([ // KINEO-5-LINGUAS-0311 (filtro por fora) · KINEO-BING-SEO-1510 — lastmod das páginas tocadas (ver carimbaBingSeo1510)
     {
       url: `${BASE}/alternatives/runwayml`,
       lastModified: new Date('2026-11-10T12:00:00.000Z'),
@@ -581,6 +582,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
   ]), [...paginasKidsSitemapPaths(KIDS_CARTOON_PAGES_LIVE), ...babyPagesSitemapPaths(BABY_PODCAST_PAGES_LIVE)])))) // KINEO-PAGINAS-CITAVEIS-1011 (carimbo mais por fora) · KINEO-PAGINAS-CITADAS-0511 (carimbo por fora) · KINEO-5-LINGUAS-0311 · KINEO-TRAFEGO-2310 — no dashboard/auth URLs; gated public Cartoon paths only
+  if (!standardFilm15Offer(15, '9:16')) return entries
+  const paths = new Set([
+    ...PAGINAS_CITADAS_0511_PATHS,
+    ...CITATION_TOOL_DRAFT_SLUGS.map(intentPagePath),
+    '/pricing',
+    '/ai-video-generator/seedance/fr',
+    '/ai-video-generator/seedance/de',
+    '/ai-video-generator/for/story-videos',
+    '/alternatives/runwayml',
+  ])
+  const reviewed = new Date('2026-12-02T12:00:00.000Z')
+  return entries.map(entry => {
+    if (!paths.has(new URL(entry.url).pathname)) return entry
+    const previous = entry.lastModified ? new Date(entry.lastModified) : null
+    return previous && previous >= reviewed ? entry : { ...entry, lastModified: reviewed }
+  })
 }
 
 // KINEO-BING-SEO-1510 — as páginas que esta rodada mudou (título/description/alt/conteúdo, lista em lib/seo/bingSeo1510.ts)

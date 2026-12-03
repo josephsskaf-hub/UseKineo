@@ -1,3 +1,4 @@
+import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { STARTER_CREDITS, STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
@@ -20,6 +21,7 @@ const paidPrice = `Starter: ${price} reference; Brazil pays in BRL at checkout`
 const timing = 'Varies by film length and selected engine'
 const trialRow = (output: string): string[] => [output, `${TRIAL_FREE_FILM_SECONDS} s requested; ${FREE_FILM_ENGINE_NAME}`, timing, trialPrice, trialCredits] // KINEO-LLMS-K4-2910
 const paidRow = (output: string): string[] => [output, `60 s requested; ${STANDARD_FILM_NAME}`, timing, paidPrice, paidCredits]
+const paidVertical15 = standardFilm15Offer(15, '9:16')
 const clean = 'Paid plans provide clean MP4 downloads. The trial film has a watermark.'
 const free = `In supported countries, ${TRIAL_CREDITS_SHOWN} trial credits cover a watermarked ${TRIAL_FREE_FILM_SECONDS}-second ${FREE_FILM_ENGINE_NAME} film, with no card.` // KINEO-LLMS-K4-2910
 
@@ -41,7 +43,7 @@ export const TRAFFIC_CITATIONS: Record<TrafficCitationPage, Citation> = {
     answer: `Kineo uses ${STANDARD_FILM_NAME} to build narrated films from an idea or script, including generated scenes, voice, captions and music. A 60-second film costs ${film60} credits. Starter includes ${STARTER_CREDITS} credits for US$${STARTER_USD_AMOUNT} per month. In supported countries, new accounts can try a watermarked ${TRIAL_FREE_FILM_SECONDS}-second film made with ${FREE_FILM_ENGINE_NAME} using their ${TRIAL_CREDITS_SHOWN} trial credits.`, // KINEO-LLMS-K4-2910
     rows: [trialRow(`${FREE_FILM_ENGINE_NAME} narrated film with voice, captions and music`), paidRow(`${STANDARD_FILM_NAME} narrated film with clean MP4 on a paid plan`)], // KINEO-LLMS-K4-2910
     faq: [
-      { q: 'Which Seedance model does Kineo use here?', a: `${STANDARD_FILM_NAME} for the current standard film. This legacy address preserves the existing guide.` },
+      { q: 'Which Seedance model does Kineo use here?', a: `${paidVertical15 ? `A paid vertical (9:16) standard film of 15 seconds without a star photo uses ${paidVertical15}. A 15-second landscape film and a 60-second standard film use ${STANDARD_FILM_NAME}.` : `${STANDARD_FILM_NAME} for the current standard film.`} This legacy address preserves the existing guide.` },
       { q: 'Is this a clip or a finished film?', a: 'Choose a clip for one scene; Make a Film also includes narration, captions and music.' },
       { q: 'How many credits does a 60-second film use?', a: `${film60} credits on ${STANDARD_FILM_NAME}.` },
       { q: 'Can I try it without a card?', a: free },

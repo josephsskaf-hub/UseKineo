@@ -1,3 +1,4 @@
+import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { H3_TURBO_PAGE_UPDATED } from '@/lib/growth/h3TurboPage'
@@ -41,15 +42,15 @@ const planRows = PLAN_TABLE_PLANS.map(([tier, name]) => {
   ]
 })
 
-function H3TurboPlanTable() {
+function H3TurboPlanTable({ vertical15 }: { vertical15: string | null }) {
   return (
     <section aria-labelledby="h3-turbo-plans" style={{ marginTop: 28 }} data-kineo="h3-turbo-plan-table">
-      <h2 id="h3-turbo-plans" style={{ fontSize: '1.3rem', fontWeight: 650 }}>H3 Turbo films per plan on Kineo</h2>
-      <p style={{ fontSize: 14, color: '#5A5F67', lineHeight: 1.6 }}>An H3 Turbo film uses {filmCredits(15)} credits at 15 seconds, {filmCredits(35)} at 35, {filmCredits(60)} at 60 and {filmCredits(90)} at 90. The table shows what one month of each plan covers when the credits go to one length.</p>
+      <h2 id="h3-turbo-plans" style={{ fontSize: '1.3rem', fontWeight: 650 }}>{vertical15 ? 'Standard films per plan on Kineo' : 'H3 Turbo films per plan on Kineo'}</h2>
+      <p style={{ fontSize: 14, color: '#5A5F67', lineHeight: 1.6 }}>{vertical15 ? 'A standard film uses ' : 'An H3 Turbo film uses '}{filmCredits(15)} credits at 15 seconds, {filmCredits(35)} at 35, {filmCredits(60)} at 60 and {filmCredits(90)} at 90. The table shows what one month of each plan covers when the credits go to one length.</p>
       <div style={{ overflowX: 'auto', border: '1px solid #E4E4E0', borderRadius: 14, background: '#fff', color: '#0E1116' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, lineHeight: 1.55 }}>
           <thead style={{ background: '#EEF3FF', textAlign: 'left' }}>
-            <tr>{['Plan', 'Price per month', 'Credits per month', 'H3 Turbo films those credits cover', 'Cost of a 60 s film at that plan'].map((label) => <th key={label} scope="col" style={{ padding: 12 }}>{label}</th>)}</tr>
+            <tr>{['Plan', 'Price per month', 'Credits per month', vertical15 ? 'Standard films those credits cover' : 'H3 Turbo films those credits cover', 'Cost of a 60 s film at that plan'].map((label) => <th key={label} scope="col" style={{ padding: 12 }}>{label}</th>)}</tr>
           </thead>
           <tbody>
             {planRows.map((row) => <tr key={row[0]} style={{ borderTop: '1px solid #E4E4E0' }}>{row.map((cell, i) => <td key={i} style={{ padding: 12, fontWeight: i === 0 ? 600 : 400 }}>{cell}</td>)}</tr>)}
@@ -63,6 +64,12 @@ function H3TurboPlanTable() {
 
 export default function H3TurboDetails({ language = 'en', reviewedOn, heading, dark = false }: { language?: 'en' | 'fr' | 'de'; reviewedOn?: string; heading?: string; dark?: boolean }) {
   const text = TEXT[language]
+  const vertical15 = standardFilm15Offer(15, '9:16', undefined, language)
+  const verticalLabel = {
+    en: 'Paid standard film, 9:16, without a star photo',
+    fr: 'Film standard payant, 9:16, sans photo de star',
+    de: 'Kostenpflichtiger Standardfilm, 9:16, ohne Starfoto',
+  }[language]
   const muted = dark || language !== 'en' ? '#a1a1a6' : '#5A5F67'
   const updated = reviewedOn ?? (language === 'en' ? H3_TURBO_PAGE_UPDATED : H3_TURBO_LOCALIZED_UPDATED)
   const date = new Intl.DateTimeFormat(language === 'en' ? 'en-US' : language, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${updated}T12:00:00Z`))
@@ -79,7 +86,7 @@ export default function H3TurboDetails({ language = 'en', reviewedOn, heading, d
             {[15, 35, 60, 90].map((seconds) => {
               const credits = creditCostForDuration('cinematic_ai', true, seconds)
               const usdCents = Math.round(credits * TIER_PRICES.starter.usd / TIER_CREDITS.starter)
-              return <tr key={seconds} style={{ borderTop: '1px solid #E4E4E0' }}><td style={{ padding: 12 }}>{seconds} {text.seconds}</td><td style={{ padding: 12 }}>{credits}</td><td style={{ padding: 12 }}>{formatCheckoutMoney('usd', usdCents)}</td></tr>
+              return <tr key={seconds} style={{ borderTop: '1px solid #E4E4E0' }}><td style={{ padding: 12 }}>{seconds} {text.seconds}{seconds === 15 && vertical15 && <div>{verticalLabel} · {vertical15}</div>}</td><td style={{ padding: 12 }}>{credits}</td><td style={{ padding: 12 }}>{formatCheckoutMoney('usd', usdCents)}</td></tr>
             })}
           </tbody>
         </table>
@@ -87,6 +94,6 @@ export default function H3TurboDetails({ language = 'en', reviewedOn, heading, d
       <p style={{ fontSize: 13, color: muted, lineHeight: 1.6 }}>{text.note(formatCheckoutMoney('usd', TIER_PRICES.starter.usd), TIER_CREDITS.starter)}</p>
       <p style={{ fontSize: 13, color: muted }}>{text.updated} <time dateTime={updated}>{date}</time>. <a href="/models-pricing" style={dark ? { color: '#2997ff' } : undefined}>{text.engines}</a> · <a href="/pricing" style={dark ? { color: '#2997ff' } : undefined}>{text.plans}</a>.</p>
     </section>
-    {paginaDoMotor && <H3TurboPlanTable />}
+    {paginaDoMotor && <H3TurboPlanTable vertical15={vertical15} />}
   </>)
 }

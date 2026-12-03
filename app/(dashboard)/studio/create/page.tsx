@@ -322,6 +322,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
       <GenerateClient
         initialViralPrompt={seedPrompt}
         initialUserId={user.id}
+        initialChipSeed={Math.random()}
         refusalNotice={refusalNotice}
         kineo1Visible={kineo1}
         seedance15={seedance15sVisible(user.email)}

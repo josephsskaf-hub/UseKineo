@@ -11,6 +11,7 @@ import type { TresFiltros as TresFiltrosData } from '@/lib/admin/tresFiltros0112
 type Mode = 'recent' | 'reviews' | 'pending'
 export interface BusinessSummary { mrr: number; paying: number; newUsers: number }
 const formatScore = (n: number) => n.toLocaleString('pt-BR',{ maximumFractionDigits: 1 })
+const usd = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
 const time = (raw: string) => new Date(raw).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})
 const day = (raw: string) => new Date(raw).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})
 
@@ -94,6 +95,7 @@ function FilmDetail({film, now}:{film?:MonitorFilm; now: number}) {
     <dl><dt>Motor de render</dt><dd>{film.engine||'Sem registro'}</dd><dt>{film.engineNote?.startsWith('Render conjunto')?'Outro motor do render':'Motor secundário'}</dt><dd>{film.secondary || 'Sem registro'}</dd><dt>Avaliação</dt><dd>{film.reviewed?day(film.reviewed)+' · '+time(film.reviewed)+' BRT':film.score===null?'Pendente':'Data não disponível'}</dd></dl>
     {!film.engine && film.reviewEngine && <p>Motor registrado na nota · {film.reviewEngine}</p>}
     {film.engineNote && <p>{film.engineNote}</p>}
+    {film.film15CostUsd !== undefined && <p data-film15-receipt="">Custo estimado do fornecedor · {film.film15CostUsd === null ? 'sem valor no recibo' : usd.format(film.film15CostUsd)}{film.film15Reserve ? ' · reserva H3' : ''}</p>}
     <h4>Defeitos registrados</h4>{film.defects?.length?<ul>{film.defects.map((d,i)=><li key={i}>{d}</li>)}</ul>:<p>{film.score===null?'Aguardando a avaliação.':film.defects===null?'Detalhes indisponíveis nesta leitura.':'Nenhum defeito registrado nesta avaliação.'}</p>}
     {film.url && <a href={film.url} target="_blank" rel="noreferrer">Abrir filme ↗</a>}
   </>:<p>Os detalhes aparecem quando há um filme no recorte.</p>}</aside>
