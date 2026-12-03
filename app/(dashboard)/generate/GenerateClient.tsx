@@ -241,7 +241,7 @@ import {
 import { POST_HANDOFF_ENABLED } from '@/lib/flags'
 import { PRIMEIRO_FILME_VERSION } from '@/lib/primeiroFilme'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
-import { diretorCharLimit } from '@/lib/diretor/suggest' // KINEO-TEXTO-LONGO-CONDENSA-2026-09-23
+import { diretorCharLimit, CINEMATIC_DISPATCH_MAX_CHARS } from '@/lib/diretor/suggest' // KINEO-TEXTO-LONGO-CONDENSA-2026-09-23 · KINEO-PROMPT-LONGO-0312
 // KINEO-FIRST-PAID-MINUTE-2026-08-11 — a chave e o TTL do handshake vivem num
 // módulo único (lib/firstWinHandshake.ts). Enquanto eram literais duplicados
 // aqui e em /checkout/success, renomear um dos lados desligava o recurso em
@@ -10220,6 +10220,16 @@ export default function GenerateClient({
       } catch { /* falha aberta */ }
       void trackEvent('long_text_condensed_before_dispatch', { in_chars: inChars, out_chars: outChars, ok: outChars > 0, limit: tetoEnvio, engine: motorDoEnvio })
     }
+    // KINEO-PROMPT-LONGO-0312 [CEO 03/12, afiliado 8a686106 em 02/12] — a condensação acima falha ABERTA (sem condensado, ou condensado acima do teto, segue o
+    // texto inteiro) e o motor de IA recusava depois com "Prompt is too long.". Acima do teto da rota (CINEMATIC_DISPATCH_MAX_CHARS) o pedido não sai: a
+    // pessoa vê o tamanho e o limite, o texto fica na caixa, nada é cobrado.
+    if (mode === 'cinematic_ai' && trimmed.length > CINEMATIC_DISPATCH_MAX_CHARS) {
+      generationInFlightRef.current = false
+      setError(`Your text is ${trimmed.length.toLocaleString('en-US')} characters, ${(trimmed.length - CINEMATIC_DISPATCH_MAX_CHARS).toLocaleString('en-US')} over the ${CINEMATIC_DISPATCH_MAX_CHARS.toLocaleString('en-US')} limit for AI films. Trim it and try again. Nothing was charged.`)
+      trackGenerationFailure('idle', 'cinematic_prompt_too_long', { httpStatus: null, detail: `prompt_len=${trimmed.length} limite=${CINEMATIC_DISPATCH_MAX_CHARS} modo=${scriptMode} motor=${aiEngine} local=1`, responded: false })
+      setPhase('idle')
+      return
+    }
 
     // Bug 12/06 — a face photo was picked but never attached ("Use this face"
     // not pressed, usually because the consent box was missed). Generating now
@@ -10677,6 +10687,17 @@ export default function GenerateClient({
         if (res.status === 422 && data?.narrationTooShort === true) {
           // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — the released claim enters neutral review, never a failure.
           offerScriptCompletion(Number(data?.speechSeconds) || 0, Number(data?.missingWords) || 0)
+          return
+        }
+        // KINEO-PROMPT-LONGO-0312 — a rota recusou pelo tamanho (reason 'prompt_too_long', max_chars): a frase do servidor diz o limite e o tamanho; a tela volta
+        // ao início com o texto na caixa (como a recusa de tamanho da análise), não à falha vermelha.
+        if (res.status === 400 && data?.reason === 'prompt_too_long') {
+          generationInFlightRef.current = false
+          const tetoDaRota = typeof data.max_chars === 'number' ? data.max_chars : CINEMATIC_DISPATCH_MAX_CHARS
+          const tamanho = typeof data.prompt_length === 'number' ? data.prompt_length : trimmed.length
+          setError(typeof data.error === 'string' && data.error.trim() ? data.error.trim() : `Your text is ${tamanho.toLocaleString('en-US')} characters, over the ${tetoDaRota.toLocaleString('en-US')} limit for AI films. Trim it and try again. Nothing was charged.`)
+          trackGenerationFailure('generating', 'cinematic_prompt_too_long', { httpStatus: 400, detail: `prompt_len=${tamanho} limite=${tetoDaRota} modo=${scriptMode} motor=${aiEngine}`, responded: true })
+          setPhase('idle')
           return
         }
         if (!res.ok) {

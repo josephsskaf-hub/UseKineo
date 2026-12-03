@@ -1807,8 +1807,12 @@ async function manipularPost(req: NextRequest) {
     if (!prompt) {
       return NextResponse.json({ error: 'Prompt is required.' }, { status: 400 })
     }
-    if (prompt.length > 12000) {
-      return NextResponse.json({ error: 'Prompt is too long.' }, { status: 400 })
+    // KINEO-PROMPT-LONGO-0312 [CEO 03/12, afiliado 8a686106 em 02/12: 4 recusas mudas "Prompt is too long." em 60 s] — o teto (12.000, o mesmo de
+    // CINEMATIC_DISPATCH_MAX_CHARS em lib/diretor/suggest) vale para o texto que o CLIENTE mandou (intake.text), não para o que NÓS colamos depois (o episódio
+    // anterior da série, até ~1.400 caracteres). A recusa diz o limite e o tamanho (reason/max_chars, como /api/generate-video-fast) e grava só números.
+    if (intake.text.length > 12000) {
+      void writeServerEvent({ name: 'cinematic_prompt_too_long', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: 'prompt_longo_0312', prompt_length: intake.text.length, dispatched_length: prompt.length, max_chars: 12000, script_mode: typeof body.script_mode === 'string' ? body.script_mode : null, engine: typeof body.engine === 'string' ? body.engine : null } }) // KINEO-PROMPT-LONGO-0312 — nunca o texto
+      return NextResponse.json({ error: `Your text is ${intake.text.length.toLocaleString('en-US')} characters, ${(intake.text.length - 12000).toLocaleString('en-US')} over the 12,000 limit for AI films. Trim it and try again. Nothing was charged.`, reason: 'prompt_too_long', max_chars: 12000, prompt_length: intake.text.length, charged: false }, { status: 400 }) // KINEO-PROMPT-LONGO-0312
     }
     // ═══ KINEO-MONUMENTO-2026-10-13 — LUGAR REAL QUE O PÚBLICO RECONHECE (lib/cinematic/monumentoReal.ts) ═══ [KINEO-MONUMENTO-2026-10-13]
     // Parceiro Logan, 11/10 21:01–21:07 UTC: 3 pedidos de "drone tour" do Palácio de Versalhes com linhas "Style:" e "Camera:" [KINEO-MONUMENTO-2026-10-13]
