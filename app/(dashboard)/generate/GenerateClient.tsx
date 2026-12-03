@@ -14847,8 +14847,8 @@ export default function GenerateClient({
   // KINEO-PRONTO-NO-AR-0112 — o que o pronto monta (regra pura em lib/create/fluxoDoFilme, provada no guardião com o estado do ar)
   const showReadyOffer = fullVersionOfferEligible || (!cleanReadySlot && !cleanDownloadUpsell.visible &&
     (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))
-  const readyOfferRef = useDeliveryOfferImpression(phase === 'done' && finalVideoUrl && showReadyOffer ? publicVideoId : null, 'zero_click_ready',
-    fullVersionOfferEligible ? 'full_version' : 'clean', 'done_screen_top')
+  const fullVersionOfferRef = useDeliveryOfferImpression(fullVersionOfferEligible ? publicVideoId : null, 'zero_click_ready',
+    'full_version', 'done_screen_top')
   const pronto = pecasDoPronto({
     umQuadro,
     caixaExportacao: showPostVideoExportChoice,
@@ -18148,7 +18148,7 @@ export default function GenerateClient({
                 {renderDownloadUpsell('top')}
                 {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}
                 {showReadyOffer && (
-                  <div className="done-ready-offer" ref={readyOfferRef}>
+                  <div className="done-ready-offer" ref={fullVersionOfferEligible ? fullVersionOfferRef : undefined}>
                     {fullVersionOfferEligible
                       ? <FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />
                       : deliveryOfferSlot === 'next_film'

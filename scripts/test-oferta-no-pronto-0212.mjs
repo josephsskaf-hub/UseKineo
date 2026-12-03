@@ -12,6 +12,25 @@ const card = 'components/growth/DownloadUpsell.tsx'
 const analytics = 'lib/growth/deliveryOfferAnalytics.ts'
 const stylesheet = 'components/create/fluxo-filme.css'
 const sources = file => readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+function checkReadyOfferMeasurement(code) {
+  const observe = code.match(/const fullVersionOfferRef = (useDeliveryOfferImpression\([^)]*\))/)?.[1]
+  const mountedRef = code.match(/className="done-ready-offer" ref=\{([^}]+)\}/)?.[1]
+  assert.ok(observe && mountedRef)
+  const fullVersionOfferRef = { ref: 'full-version' }
+  for (const [slot, fullVersionOfferEligible, showReadyOffer] of [
+    ['full_version', true, true],
+    ['next_film', false, true],
+    ['no_new_offer with episode 2', false, true],
+    ['no_new_offer', false, false],
+  ]) {
+    const scope = { fullVersionOfferEligible, showReadyOffer, publicVideoId: 'film', fullVersionOfferRef,
+      useDeliveryOfferImpression: (...args) => args }
+    const args = runInNewContext(observe, scope)
+    assert.equal(args[0], fullVersionOfferEligible ? 'film' : null, slot)
+    assert.equal(args[2], 'full_version', slot)
+    assert.equal(runInNewContext(mountedRef, scope), fullVersionOfferEligible ? fullVersionOfferRef : undefined, slot)
+  }
+}
 function check(over = {}) {
   const read = file => over[file] ?? sources(file)
   const load = createOfflineLoader({ env: { KINEO_REVERSE_TRIAL_ENABLED: 'true' }, source: (file, original) => over[file] ?? original })
@@ -60,8 +79,7 @@ function check(over = {}) {
   assert.match(read(create), /data-testid="done-download-top"[\s\S]*?renderDownloadUpsell\('top'\)/)
   assert.doesNotMatch(read(stylesheet), /\.done-download-primary\{[^}]*order:4/)
   assert.match(read(history), /cleanLibraryOffer && cleanOfferVideo\?\.id === video.id && cleanOffer/)
-  assert.match(read(create), /fullVersionOfferEligible \? 'full_version' : 'clean'/)
-  assert.match(read(create), /className="done-ready-offer" ref=\{readyOfferRef\}/)
+  checkReadyOfferMeasurement(read(create))
   assert.match(read(card), /checkout\.launch\(tier, href, metadata\)/)
 }
 check()
@@ -73,8 +91,8 @@ for (const [file, old, changed] of [
   [create,"cleanReadySlot ? anchor === 'top' : downloadUpsellClick?.anchor === anchor","downloadUpsellClick?.anchor === anchor"],
   [create,'!cleanReadySlot && !cleanDownloadUpsell.visible','!cleanDownloadUpsell.visible'],
   [history,'cleanLibraryOffer && cleanOfferVideo?.id === video.id && cleanOffer','cleanLibraryOffer'],
-  [create,"fullVersionOfferEligible ? 'full_version' : 'clean'","'clean'"],
-  [create,'className="done-ready-offer" ref={readyOfferRef}','className="done-ready-offer"'],
+  [create,"useDeliveryOfferImpression(fullVersionOfferEligible ? publicVideoId : null","useDeliveryOfferImpression(showReadyOffer ? publicVideoId : null"],
+  [create,'ref={fullVersionOfferEligible ? fullVersionOfferRef : undefined}','ref={fullVersionOfferRef}'],
 ]) {
   const original = sources(file), mutant = original.replace(old, changed)
   assert.notEqual(mutant,original,old)
