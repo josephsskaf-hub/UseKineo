@@ -1,0 +1,79 @@
+import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
+
+export const COUNTRY_START = Date.parse('2026-12-03T16:11:00-03:00')
+const dayMs = 86400000
+const saoPaulo = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
+const day = (time: number) => saoPaulo.format(time)
+export function dayRange(cutoff: number) {
+  const last = Date.parse(day(cutoff) + 'T00:00:00-03:00')
+  return Array.from({length: 21}, (_, offset) => last - offset * dayMs)
+}
+export type Account = { id: string; created_at: string; signup_country: string | null }
+export type Landing = { session_id: string | null; user_id: string | null; created_at: string; country: string | null; is_bot: string | null; path: string | null }
+export type Film = { id: string; user_id: string; created_at: string }
+export type Action = { name: string; user_id: string; created_at: string; metadata: Record<string, unknown> | null }
+export type CountryFunnelRow = { day: string; visits: number; observed: number; listedVisits: number | null; accounts: number; cohort: number; films: number; downloads: number; checkouts: number; subscriptions: number; rate: number | null }
+
+export function confirmedSubscription({ name, metadata: m }: Action) {
+  if (m?.source !== 'stripe_webhook' || !m.stripe_subscription_id || m.stripe_livemode === false) return false
+  if (name === 'subscription_invoice_paid') return m.trial_conversion === true && !!m.stripe_invoice_id && Number(m.amount_paid) > 0
+  return name === 'payment_success' && m.checkout_mode === 'subscription' && m.stripe_payment_status === 'paid' &&
+    m.card_trial !== true && !!m.stripe_session_id && Number(m.amount_total) > 0
+}
+
+export function countryFunnel(cutoff: number, accounts: Account[], landings: Landing[], blockedSessions: Set<string>, films: Film[], events: Action[]) {
+  const rows = new Map<string, CountryFunnelRow>()
+  for (const start of dayRange(cutoff)) {
+    const key = day(start)
+    rows.set(key, { day:key, visits:0, observed:0, listedVisits:start + dayMs <= COUNTRY_START ? null : 0, accounts:0, cohort:0, films:0, downloads:0, checkouts:0, subscriptions:0, rate:null })
+  }
+  const first = new Map<string, Landing>()
+  for (const landing of landings) {
+    const id = landing.session_id
+    if (!id || blockedSessions.has(id) || landing.is_bot !== 'false' || /^\/(?:admin|api)(?:\/|$)/.test(landing.path || '')) continue
+    const at = Date.parse(landing.created_at)
+    if (!Number.isFinite(at) || at > cutoff) continue
+    if (!first.has(id) || at < Date.parse(first.get(id)!.created_at)) first.set(id, landing)
+  }
+  for (const l of first.values()) {
+    const at = Date.parse(l.created_at), row = rows.get(day(at))
+    if (!row) continue
+    row.visits++
+    if (at < COUNTRY_START || !l.country || !/^[A-Z]{2}$/i.test(l.country) || l.country.toUpperCase() === 'XX') continue
+    row.observed++
+    if (paisDaListaConfirmado(l.country)) row.listedVisits!++
+  }
+  const cohort = new Map<string, { since: number; row: CountryFunnelRow }>()
+  for (const a of new Map(accounts.map(a => [a.id,a])).values()) {
+    const since = Date.parse(a.created_at)
+    if (!Number.isFinite(since) || since > cutoff) continue
+    const row = rows.get(day(since))
+    if (!row) continue
+    row.accounts++
+    if (paisDaListaConfirmado(a.signup_country)) { row.cohort++; cohort.set(a.id, {since,row}) }
+  }
+  const delivered = new Map<string,string>()
+  for (const f of films) {
+    const c = cohort.get(f.user_id), at = Date.parse(f.created_at)
+    if (!c || !(at >= c.since && at <= cutoff) || delivered.has(f.id)) continue
+    c.row.films++
+    delivered.set(f.id,f.user_id)
+  }
+  const seen = new Set<string>()
+  for (const e of events) {
+    const c = cohort.get(e.user_id), at = Date.parse(e.created_at), m = e.metadata
+    if (!c || !(at >= c.since && at <= cutoff)) continue
+    let metric: 'downloads' | 'checkouts' | 'subscriptions'
+    if (e.name === 'video_downloaded' && delivered.get(String(m?.video_id)) === e.user_id) metric = 'downloads'
+    else if (e.name === 'checkout_started' && m?.stripe_session_id && m.ua_class !== 'bot' && !m.prefetch) metric = 'checkouts'
+    else if (confirmedSubscription(e)) metric = 'subscriptions'
+    else continue
+    const key = e.user_id + '/' + metric
+    if (!seen.has(key)) { c.row[metric]++; seen.add(key) }
+  }
+  for (const row of rows.values()) {
+    row.rate = row.visits ? 100 * row.accounts / row.visits : null
+    if (row.visits && !row.observed) row.listedVisits = null
+  }
+  return [...rows.values()]
+}

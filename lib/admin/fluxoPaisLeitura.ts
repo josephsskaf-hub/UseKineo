@@ -1,0 +1,35 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { FILM_QUALITIES } from '@/lib/billing/loadCreditBalanceNotice'
+import { isInternalEmail, INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS } from '@/lib/internalAccounts'
+import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
+import { readAll } from '@/lib/supabase/readAll'
+import { countryFunnel, dayRange, type Account, type Action, type Film, type Landing } from './fluxoPaisComprador'
+
+const route = '/api/admin/fluxo-pais'
+export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now()) {
+  const since = new Date(dayRange(cutoff)[20]).toISOString(), until = new Date(cutoff).toISOString()
+  const knownHouse = [...INTERNAL_EXACT_EMAILS,...INTERNAL_LIKE_PATTERNS].map(p => 'email.ilike.'+p).join(',')
+  const [profiles, house, landing] = await Promise.all([
+    readAll<Account & {email: string | null}>(() => db.from('profiles').select('id,email,created_at,signup_country').gte('created_at',since).lte('created_at',until), {route,table:'profiles'}),
+    readAll<{id:string;email:string}>(() => db.from('profiles').select('id,email').or(knownHouse), {route,table:'profiles'}),
+    readAll<Landing>(() => db.from('events').select('session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot').eq('name','landing_session_started').gte('created_at',since).lte('created_at',until), {route,table:'events'}),
+  ])
+  const accounts = (profiles.data ?? []).filter(p => !!p.email && !isInternalEmail(p.email))
+  const internals = (house.data ?? []).filter(p => isInternalEmail(p.email)).map(p => p.id)
+  const blocked = new Set<string>()
+  for (let i=0; i<internals.length; i+=100) {
+    const {data} = await readAll<{session_id:string}>(() => db.from('events').select('session_id').in('user_id',internals.slice(i,i+100)).not('session_id','is',null).gte('created_at',since).lte('created_at',until),{route,table:'events'})
+    for (const e of data ?? []) blocked.add(e.session_id)
+  }
+  const ids = accounts.filter(p => paisDaListaConfirmado(p.signup_country)).map(p => p.id)
+  const films: Film[] = [], events: Action[] = []
+  for (let i=0; i<ids.length; i+=100) {
+    const batch = ids.slice(i,i+100)
+    const [f,e] = await Promise.all([
+      readAll<Film>(() => db.from('videos').select('id,user_id,created_at').in('user_id',batch).eq('status','completed').in('quality_mode',FILM_QUALITIES).or('video_url.not.is.null,final_video_url.not.is.null').gte('created_at',since).lte('created_at',until),{route,table:'videos'}),
+      readAll<Action>(() => db.from('events').select('name,user_id,created_at,metadata').in('user_id',batch).in('name',['video_downloaded','checkout_started','payment_success','subscription_invoice_paid']).gte('created_at',since).lte('created_at',until),{route,table:'events'}),
+    ])
+    films.push(...(f.data ?? [])); events.push(...(e.data ?? []))
+  }
+  return {cutoff, rows:countryFunnel(cutoff,accounts,landing.data ?? [],blocked,films,events)}
+}

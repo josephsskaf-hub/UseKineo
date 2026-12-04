@@ -3,6 +3,7 @@
 // Leitura 100% paginada e ordenada (readAll) — nenhuma contagem confia numa página única de 1000 do PostgREST — e
 // `.in()` em lotes de 150. Contas internas fora pela régua da casa (lib/internalAccounts). A conta é toda de
 // lib/admin/funilDoDia3110.ts (pura, com guardião). Qualquer erro vira uma linha de aviso: o cartão NUNCA derruba o /admin.
+import AdminFunnelTable from './AdminFunnelTable'
 import type { CSSProperties } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { serviceClient } from '@/app/api/admin/_shared/db'
@@ -56,7 +57,7 @@ function Tabela({ titulo, linhas }: { titulo: string; linhas: Array<{ nome: stri
   return (
     <div className="rounded-xl p-3" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
       <p className="text-xs font-black mb-2" style={{ color: 'var(--text)' }}>{titulo}</p>
-      <table className="text-xs w-full" style={{ borderCollapse: 'collapse', color: 'var(--text)' }}>
+      <AdminFunnelTable>
         <thead>
           <tr style={{ color: 'var(--muted2)' }}>
             <th style={{ ...rot, textAlign: 'left' }}>degrau</th>
@@ -77,7 +78,7 @@ function Tabela({ titulo, linhas }: { titulo: string; linhas: Array<{ nome: stri
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminFunnelTable>
     </div>
   )
 }

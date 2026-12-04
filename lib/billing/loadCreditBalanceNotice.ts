@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { creditCostForDuration, normalizeQuality, type Quality } from '@/lib/credits/engineCost'
 import { creditBalanceNotice, type RecargaAssinanteProfile } from '@/lib/billing/recargaAssinante'
 
-const FILM_QUALITIES: readonly Quality[] = [
+export const FILM_QUALITIES: readonly Quality[] = [
   'fast', 'basic', 'basic_ai', 'pro', 'cinematic_ai', 'cinematic_kling', 'cinematic_veo',
   'cinematic_sora', 'cinematic_hollywood', 'cinematic_h3', 'cinematic_h3max', 'cinematic_omni', 'cinematic_s25',
 ]

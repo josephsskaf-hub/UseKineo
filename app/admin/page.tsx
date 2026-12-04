@@ -28,6 +28,7 @@ import FilmMonitor from '@/components/admin/FilmMonitor'
 import LiveNowProvider from '@/components/admin/LiveNowData'
 import LiveNowPanel from '@/components/LiveNowPanel'
 import AdminAbas from '@/components/admin/AdminAbas'
+import FluxoPaisComprador from '@/components/admin/FluxoPaisComprador'
 import FunilDoDia3110 from '@/components/admin/FunilDoDia3110' // KINEO-EP2-PAINEL-3110 — cartão compacto das mudanças de 31/10, só depois do portão
 
 export const dynamic = 'force-dynamic'
@@ -64,6 +65,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams?: R
         <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}
         <div className="fm-live-wrap" id="admin-live"><LiveNowPanel summaryAlreadyShown /></div>
       </LiveNowProvider>
+      <FluxoPaisComprador />
       <details id="admin-full-report" className="fm-report"><summary>Relatório completo e atividade</summary>
       <CeoClient data={data ?? undefined} viewerEmail={email} home />
       <FunilDoDia3110 /> {/* KINEO-EP2-PAINEL-3110 */}
