@@ -2,6 +2,8 @@
 // Pessoa sem profissão (Alex Carter, duas formas), homem com barba pedida (Marcus Reed, duas formas), mãe com guarda-chuva, cachorro e gato
 // (live-action, desenho, conto infantil e linha de estilo) e um plano sem época: a ficha, o texto curto do Kling 4 com e sem "no readable text"
 // e aplicarEpocaVisual saem byte a byte iguais ao código da main d28f26db6 (git show dos 4 arquivos tocados pelo N3). 25 saídas.
+// Exceção única e nomeada (N3-f, CEO 03/12: "lugar e ação do roteiro têm prioridade"): a saída 4 — texto curto do Alex Carter "opens an old letter
+// in a quiet kitchen" — perdia o lugar na main; ela tem de trazer "in a quiet kitchen" e manter as âncoras (clean-shaven), e o resto fica igual.
 // Mutante: todo nome fora da tabela perde o clean-shaven (o Alex Carter muda).
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -38,13 +40,15 @@ const roda = (ld) => {
   return out
 }
 const velho = roda(createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => antigo[r] ?? t }))
+const EXCECAO_F = 4
 const difs = (troca) => {
   const novo = roda(createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => (troca && r === 'lib/cinematic/elencoTrava.ts' ? troca(lf(t)) : t) }))
-  return novo.map((s, i) => (s !== velho[i] ? `saída ${i}\n  main: ${velho[i]}\n  novo: ${s}` : '')).filter(Boolean)
+  if (!/in a quiet kitchen/.test(novo[EXCECAO_F]) || /in a quiet kitchen/.test(velho[EXCECAO_F]) || !/clean-shaven/.test(novo[EXCECAO_F])) return [`saída ${EXCECAO_F} (N3-f) sem o lugar ou sem as âncoras: ${novo[EXCECAO_F]}`]
+  return novo.map((s, i) => (i !== EXCECAO_F && s !== velho[i] ? `saída ${i}\n  main: ${velho[i]}\n  novo: ${s}` : '')).filter(Boolean)
 }
 const d = difs(null)
 if (d.length) { console.error(`FAIL casos comuns diferentes da main ${BASE}\n` + d.join('\n')); process.exit(1) }
-console.log(`ok · ${velho.length} saídas dos casos comuns = ${BASE} byte a byte`)
+console.log(`ok · ${velho.length - 1} saídas dos casos comuns = ${BASE} byte a byte; a saída ${EXCECAO_F} ganhou o lugar (N3-f)`)
 const src = lf(fs.readFileSync('lib/cinematic/elencoTrava.ts', 'utf8'))
 const mut = (s) => s.replace('&& nomeEmAFeminino0312(f.nome)', '&& true')
 if (mut(src) === src) { console.error('MUTANTE NÃO APLICOU'); process.exit(1) }

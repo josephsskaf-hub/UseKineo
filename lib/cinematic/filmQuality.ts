@@ -81,6 +81,41 @@ export function caiEmOracao(texto: string, limite: number): boolean {
 /** KINEO-SEM-PROTECAO-GUARDA-ACAO-0312 [CEO 03/12, N3-a] — sem "no readable text" no prompt, a época sai da ação (era duplicada) e a ação passa pelo
  *  mesmo resgate do prompt com proteção (não cai no corte por causa da ficha). false = byte a byte o de 03/12 (d28f26db6). */
 export const SEM_PROTECAO_GUARDA_ACAO_0312: boolean = true // desligar = false
+
+// ═══ KINEO-LUGAR-E-ACAO-PRIMEIRO-0312 [CEO 03/12, N3-f; docs/semana-3/ENSAIO-N2-PRODUCAO-0312.md] ═══
+// Ensaio do N2 em produção (d28f26db6, Mary Celeste, dry-run 04/12 02:25 UTC): no texto curto do Kling 4 a ficha com a roupa do papel levava os
+// 220 caracteres dela e a ação ficava com o piso de 50 — que o enchimento do começo da cena ocupava. Cena 1 (439): "Captain Elena Ward, dressed
+// in a period-appropriate navy coat," e nada de "steps onto the weathered deck of the Mary Celeste"; cena 3 (449): só "final moment of the story,
+// a different place and angle from the opening", sem ajoelhar nem lanterna. O teto não sobe (424 de núcleo: 512 − a referência do montador −
+// a cauda da boca). Quando a ação não cabe inteira, a prioridade muda: (1) sai da ação o enchimento (a frase genérica do último plano e a roupa
+// aposta ao sujeito, que a ficha já veste com a roupa do papel); (2) a ficha encurta ("exactly as the author wrote" sai, a roupa do papel fica
+// na 1ª cláusula, o "period look" sai quando a época já vai na frente, a linha fotorreal fica sem a cauda); (3) a 1ª frase da ação entra inteira;
+// a ficha curta vai inteira (só sai enchimento, nunca traço da pessoa) e a ação leva o resto. Só entra quando o corte de antes perdeu a 1ª oração
+// da ação (o verbo e o lugar) e a troca a devolve; nos outros casos, byte a byte o de antes. false = byte a byte o N3-a.
+export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = true // desligar = false
+/** A ação sem o enchimento do começo: a frase genérica do último plano e a roupa aposta ao sujeito (quando a ficha veste a roupa do papel). */
+export function semEnchimentoDaAcao0312(acao: string, ficha: string): string {
+  let a = acao.replace(/^final moment of the story, a different place and angle from the opening shot, showing how it ends[,.]?\s*/i, '')
+  if (/dressed for the role:/i.test(ficha)) a = a.replace(/^([^,.;]{2,60}?),\s*(?:dressed in|clad in|wearing)\s+[^,.;]+,\s*/i, '$1 ')
+  a = a.trim()
+  return a ? a.charAt(0).toUpperCase() + a.slice(1) : a
+}
+/** A 1ª oração da ação já limpa (até a 1ª vírgula ou ponto depois de 15 caracteres): é onde moram o verbo e o lugar da frase do roteiro. true =
+ *  o corte `cortada` não a guarda. */
+export function perdeuAPrimeiraOracao0312(acao: string, cortada: string, ficha: string): boolean {
+  const limpa = semEnchimentoDaAcao0312(acao, ficha)
+  const oracao = (/^[\s\S]{15,}?(?=[,.;!?](?:\s|$))/u.exec(limpa)?.[0] ?? limpa).trim()
+  return !!oracao && !semEnchimentoDaAcao0312(cortada, ficha).includes(oracao)
+}
+/** A ficha do texto curto quando falta espaço: sem "exactly as the author wrote", a roupa do papel na 1ª cláusula, sem o "period look" (a época já
+ *  vai na frente), a linha fotorreal sem a cauda. */
+export function fichaCurtaDoTextoCurto0312(ficha: string, epocaNaFrente: boolean, roupaInteira = false): string {
+  let f = ficha.replace(/,?\s*exactly as the author wrote/gi, '')
+  if (!roupaInteira) f = f.replace(/(dressed for the role: [^,;]+)[^;]*/i, '$1')
+  if (epocaNaFrente) f = f.replace(/;\s*period look: [^;]*/i, '')
+  f = f.replace(/(a real person filmed in photorealistic live action)[^;]*/i, '$1')
+  return f.replace(/\s{2,}/g, ' ').replace(/^[,;\s]+/, '').trim()
+}
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — leave room for Kling's keyframe directive inside its 512-code-point limit.
 export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): string {
   const medium = { photoreal: 'Photoreal film', animated3d: '3D animated film', anime: 'Anime film', illustration: 'Illustrated film', noir: 'Black and white noir film' }[style.look]
@@ -226,6 +261,23 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
       const pre = lugarPedido && (!cabeAFicha(prefix) || !acaoInteiraComLugar) ? prefix.replace(/Place: [^.]+\. /, '') : prefix
       const ficha = who(Math.max(0, Math.min(identityBudget, coreBudget - Array.from(pre + whoLabel).length - 50)))
       core = pre + ficha + cortaEmFronteira(action, Math.max(0, coreBudget - Array.from(pre + ficha).length))
+      // KINEO-LUGAR-E-ACAO-PRIMEIRO-0312 [N3-f] — quando a ação não cabe inteira: o enchimento sai da ação, a ficha encurta e a 1ª frase da ação
+      // (o verbo e o lugar do roteiro) entra inteira; só então o resto. Ação que já cabia: byte a byte o de antes.
+      if (LUGAR_E_ACAO_PRIMEIRO_0312 && Array.from(action).length > coreBudget - Array.from(pre + ficha).length && perdeuAPrimeiraOracao0312(action, cortaEmFronteira(action, Math.max(0, coreBudget - Array.from(pre + ficha).length)), identity[1])) {
+        const acao = semEnchimentoDaAcao0312(action, identity[1])
+        const orcamento = coreBudget - Array.from(pre + whoLabel).length
+        const cps = (s: string) => Array.from(s).length
+        const fichaMedia = fichaCurtaDoTextoCurto0312(identity[1], !!periodoUtil, true) // a roupa do papel inteira, se couber com a ação inteira
+        const fichaCurta = cps(fichaMedia) + cps(acao) <= orcamento ? fichaMedia : fichaCurtaDoTextoCurto0312(identity[1], !!periodoUtil)
+        // a ficha curta vai inteira (só sai enchimento, nunca traço da pessoa: braids, blusa, barba ficam); a ação leva o resto, cortada em fronteira
+        const fichaQueCabe = `Identity: ${cortaEmFronteira(fichaCurta, Math.min(identityBudget, cps(fichaCurta))).replace(/[.,;\s]+$/, '')}. `
+        const cortadaNova = cortaEmFronteira(acao, Math.max(0, coreBudget - cps(pre + fichaQueCabe)))
+        // só troca quando ganha: a 1ª oração (verbo e lugar) entrou; senão fica o texto de antes
+        if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1])) {
+          core = pre + fichaQueCabe + cortadaNova
+          if (textProtection.startsWith(',')) core = core.replace(/[.!?]\s*$/u, '') // "…around her, no readable text…" (era "her., no")
+        }
+      }
     } else core = prefix + firstAction + ' ' + who(reducedIdentity) + action.slice(firstAction.length)
   }
   // KINEO-K4-PLANO-DA-SECAO-1111 — o corte do núcleo cai em FRONTEIRA (frase ou oração), nunca no meio da palavra: era take(core,
