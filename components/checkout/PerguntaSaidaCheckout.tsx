@@ -219,6 +219,13 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
         <button type="button" onClick={fecha} aria-label={c.fechar} data-checkout-exit-close=""
           style={{ border: 0, background: 'transparent', color: 'var(--muted, #555)', fontSize: 20, lineHeight: 1, cursor: 'pointer', padding: 4 }}>×</button>
       </div>
+      {!enviado && gravacao === 'enviando' && <p role="status">{lingua === 'pt' ? 'Salvando…' : 'Saving…'}</p>}
+      {!enviado && gravacao === 'falhou' && (
+        <p role="status">
+          {lingua === 'pt' ? 'A gravação não foi confirmada. ' : 'Saving wasn’t confirmed. '}
+          <button type="button" data-checkout-exit-retry="" style={{ minHeight: 44, textDecoration: 'underline', fontWeight: 600 }} onClick={() => reenvio.current?.()}>{lingua === 'pt' ? 'Tentar de novo' : 'Try again'}</button>
+        </p>
+      )}
       {!enviado && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
           {MOTIVOS_DE_SAIDA.map((m) => (
@@ -235,13 +242,6 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
             data-checkout-exit-text="" style={{ flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 10, border: '1px solid var(--border, #d9dde5)', background: 'var(--bg, #fff)', color: 'var(--text, #111)', fontSize: 14 }} />
           <button type="submit" disabled={gravacao !== 'livre'} data-checkout-exit-send="" style={{ padding: '8px 14px', borderRadius: 10, border: 0, background: 'var(--accent, #2f6bff)', color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{c.enviar}</button>
         </form>
-      )}
-      {!enviado && gravacao === 'enviando' && <p role="status">{lingua === 'pt' ? 'Salvando…' : 'Saving…'}</p>}
-      {!enviado && gravacao === 'falhou' && (
-        <p role="status">
-          {lingua === 'pt' ? 'A gravação não foi confirmada. ' : 'Saving wasn’t confirmed. '}
-          <button type="button" data-checkout-exit-retry="" onClick={() => reenvio.current?.()}>{lingua === 'pt' ? 'Tentar de novo' : 'Try again'}</button>
-        </p>
       )}
       {enviado && motivo === 'testar_antes' && conviteNoCartao && <ConviteFilmeGratisAntes superficie={`exit_${superficie}`} compacto aoDecidir={(ok) => { if (!ok) setConviteNoCartao(false) }} />}{/* sem direito ao convite, o cartão volta a fechar sozinho */}
     </section>
