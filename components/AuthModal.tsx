@@ -1,5 +1,6 @@
 'use client'
 
+import { signupLandingCallback, pinSignupLanding } from '@/lib/growth/signupLandingSession'
 import { KineoBoltText, KineoBrandIcon } from '@/components/KineoBolt'
 
 import { useEffect, useState } from 'react'
@@ -130,11 +131,12 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
       return
     }
 
+    const landingPin = pinSignupLanding()
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`,
+        emailRedirectTo: signupLandingCallback(`${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`, landingPin),
       },
     })
 
@@ -186,7 +188,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
         await fetch('/api/auth/activation-completed', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ destination }),
+          body: JSON.stringify({ destination, landingPin }),
           keepalive: true,
         })
       } catch {

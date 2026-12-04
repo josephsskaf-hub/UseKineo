@@ -6,6 +6,7 @@ type ServerEventInput = {
   metadata?: Record<string, unknown>
   path?: string | null
   sessionId?: string | null
+  signupLanding?: { id: string | null; createdAt: string }
   /**
    * PUSH #96 — opt-in session dedupe.
    *
@@ -76,6 +77,19 @@ export async function writeServerEvent(input: ServerEventInput): Promise<boolean
     }
     if (input.path) row.path = input.path.slice(0, 256)
     if (sessionId) row.session_id = sessionId
+
+    if (input.signupLanding?.id && input.userId && (name === 'email_signup_completed' || name === 'auth_callback_completed')) {
+      try {
+        const { readSignupLanding } = await import('./growth/signupLandingEvent')
+        const landing = await readSignupLanding(admin, input.signupLanding.id, input.userId, input.signupLanding.createdAt)
+        if (landing) {
+          row.session_id = landing.sessionId
+          row.metadata = { ...input.metadata, ...landing.metadata }
+        }
+      } catch {
+        // Loading or reading optional attribution must never prevent the existing signup event.
+      }
+    }
 
     let { error } = await admin.from('events').insert(row)
     // Keep deploys compatible with older projects that still expose only the

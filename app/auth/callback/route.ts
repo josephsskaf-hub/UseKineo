@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { resolveAuthRedirect } from '@/lib/authRedirect'
 import { destinoDaIdeia, ideiaFoiParaOStudio, trechoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio'
+import { signupLandingFromCookies, signupLandingCookie } from '@/lib/growth/signupLandingSession'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { maybeActivateReverseTrial } from '@/lib/reverseTrial'
 import { paisDoRequest } from '@/lib/freeFilmPolicy'
@@ -106,6 +107,7 @@ export async function GET(request: Request) {
       // redirect so signup -> destination is now an authoritative server fact.
       await writeServerEvent({
         name: 'auth_callback_completed',
+        signupLanding: isNewUser && data.user ? { id: signupLandingFromCookies(searchParams.get('landing_pin'), requestCookies), createdAt: data.user.created_at } : undefined,
         userId: data.user?.id ?? null,
         path: '/auth/callback',
         sessionId: isCheckoutNext ? checkoutAuthSessionId : null,
@@ -210,6 +212,8 @@ export async function GET(request: Request) {
 
       const dest = `${origin}${destinationPath}`
       const response = NextResponse.redirect(dest)
+      const landingCookie = signupLandingCookie(searchParams.get('landing_pin'))
+      if (landingCookie) response.cookies.delete(landingCookie)
       const filmDraft = homeFilmDraftFromPath(destinationPath)
       if (filmDraft && data.user) {
         response.cookies.set(HOME_FILM_CALLBACK_COOKIE, filmDraft + '.' + data.user.id, {

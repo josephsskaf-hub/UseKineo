@@ -46,6 +46,7 @@ async function submit(response) {
     setSuccess: value => { result.success = value },
     setError: value => { result.error = value },
     trackCheckoutAuthStep: step => result.steps.push(step),
+    signupLandingCallback: url => url, pinSignupLanding: () => undefined, // Storage blocked in this fixture.
     trackOrganicMethod() {}, isDisposableEmail: () => false,
     activationRedirectFromSearch: () => destination, destinoDaIdeia: url => url,
     organicHandoffRef: { current: null }, trackSignupSource() {},

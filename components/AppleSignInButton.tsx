@@ -1,5 +1,6 @@
 'use client'
 
+import { signupLandingCallback } from '@/lib/growth/signupLandingSession'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { trackCheckoutAuthStep, type AuthSurface } from '@/lib/authAnalytics'
@@ -26,9 +27,9 @@ export default function AppleSignInButton({ redirectTo, onError, onSelect, label
     if (redirectTo && analyticsSurface) trackCheckoutAuthStep('method_selected', analyticsSurface, redirectTo, 'apple')
     try {
       const origin = typeof window !== 'undefined' ? window.location.origin : ''
-      const callback = `${origin}/auth/callback${
+      const callback = signupLandingCallback(`${origin}/auth/callback${
         redirectTo ? `?next=${encodeURIComponent(redirectTo)}` : ''
-      }`
+      }`)
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',

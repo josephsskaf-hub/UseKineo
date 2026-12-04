@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
 import { trechoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio' // KINEO-LEMBRETE-COM-A-IDEIA-2026-10-03
+import { signupLandingFromCookies, signupLandingCookie } from '@/lib/growth/signupLandingSession'
 import { writeServerEvent } from '@/lib/serverEvents'
 import {
   AFFILIATE_ATTRIBUTION_COOKIE_NAMES,
@@ -115,6 +116,7 @@ export async function POST(req: NextRequest) {
 
     const stored = await writeServerEvent({
       name: 'email_signup_completed',
+      signupLanding: isRecentSignup ? { id: signupLandingFromCookies(body?.landingPin, req.cookies), createdAt: user.created_at } : undefined,
       userId: user.id,
       path: '/signup',
       metadata: {
@@ -134,6 +136,8 @@ export async function POST(req: NextRequest) {
       },
     })
     const response = NextResponse.json({ ok: true, stored })
+    const landingCookie = signupLandingCookie(body?.landingPin)
+    if (landingCookie) response.cookies.delete(landingCookie)
     if (affiliateFinalization.clearCookies) {
       for (const name of AFFILIATE_ATTRIBUTION_COOKIE_NAMES) {
         response.cookies.set(name, '', {

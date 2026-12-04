@@ -181,6 +181,7 @@ const user = {
 }
 const filmReceipt = loadTs('lib/create/homeFilmSignupReceipt.ts')
 const callbackModule = loadTs('app/auth/callback/route.ts', {
+  '@/lib/growth/signupLandingSession': loadTs('lib/growth/signupLandingSession.ts', { './checkoutAuthSessionBridge': bridge }),
   '@/lib/create/homeFilmSignupReceipt': filmReceipt,
   'next/server': {
     NextResponse: {

@@ -1,6 +1,7 @@
 'use client'
 
 // KINEO-LOGIN-QUADRO-0411 — entrar com Microsoft. No Supabase o provedor se chama 'azure' e precisa do escopo de e-mail.
+import { signupLandingCallback } from '@/lib/growth/signupLandingSession'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { trackCheckoutAuthStep, type AuthSurface } from '@/lib/authAnalytics'
@@ -23,7 +24,7 @@ export default function MicrosoftSignInButton({ redirectTo, onError, onSelect, l
     if (redirectTo && analyticsSurface) trackCheckoutAuthStep('method_selected', analyticsSurface, redirectTo, 'microsoft')
     try {
       const origin = typeof window !== 'undefined' ? window.location.origin : ''
-      const callback = `${origin}/auth/callback${redirectTo ? `?next=${encodeURIComponent(redirectTo)}` : ''}`
+      const callback = signupLandingCallback(`${origin}/auth/callback${redirectTo ? `?next=${encodeURIComponent(redirectTo)}` : ''}`)
       const { error } = await supabase.auth.signInWithOAuth({ provider: 'azure', options: { redirectTo: callback, scopes: 'email' } })
       if (error) {
         onError?.(error.message)

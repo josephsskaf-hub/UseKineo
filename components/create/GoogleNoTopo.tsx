@@ -4,6 +4,7 @@
 // Por quê: desde 30/11 o /studio (que pedia login cedo) leva ao /create/film, onde o cadastro só aparecia no "First film free";
 // os cadastros caíram de ~12 para 4 por dia. Não obriga: quem não clicar segue escrevendo. A ideia digitada vira o MESMO
 // rascunho do "First film free" (saveGuestFilmDraft) e volta preenchida depois do /auth/callback.
+import { signupLandingCallback } from '@/lib/growth/signupLandingSession'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
@@ -39,7 +40,7 @@ export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
     try {
       const { error } = await createClient().auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destino)}` },
+        options: { redirectTo: signupLandingCallback(`${window.location.origin}/auth/callback?next=${encodeURIComponent(destino)}`) },
       })
       if (error) { setErro('Google sign-in is unavailable right now. Press the button in the box above to sign up with email.'); setIndo(false) }
     } catch {

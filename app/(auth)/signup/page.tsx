@@ -1,5 +1,6 @@
 'use client'
 
+import { signupLandingCallback, pinSignupLanding } from '@/lib/growth/signupLandingSession'
 import { KineoBoltText, KineoBrandIcon } from '@/components/KineoBolt'
 import Kling4TrialNotice from '@/components/Kling4TrialNotice'
 
@@ -305,7 +306,7 @@ export default function SignupPage() {
     }
     try { if (sessionStorage.getItem('kineo_checkout_google_autostart') === '1') return } catch { /* ignore */ }
     const nextDestination = activationRedirectFromSearch(window.location.search)
-    const callback = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextDestination)}`
+    const callback = signupLandingCallback(`${window.location.origin}/auth/callback?next=${encodeURIComponent(nextDestination)}`)
     try { sessionStorage.setItem('kineo_checkout_google_autostart', '1') } catch { /* ignore */ }
     try {
       trackCheckoutAuthStep('method_selected', 'signup_page', nextDestination, 'google', 'automatic')
@@ -414,13 +415,14 @@ export default function SignupPage() {
       return
     }
 
+    const landingPin = pinSignupLanding()
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         // Confirm through the PKCE callback, then resume the exact activation
         // target (homepage prompt or a pending checkout).
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextDestination)}`,
+        emailRedirectTo: signupLandingCallback(`${window.location.origin}/auth/callback?next=${encodeURIComponent(nextDestination)}`, landingPin),
       },
     }).catch(() => ({
       data: null,
@@ -521,7 +523,7 @@ export default function SignupPage() {
       await fetch('/api/auth/activation-completed', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ destination: nextDestination }),
+        body: JSON.stringify({ destination: nextDestination, landingPin }),
         keepalive: true,
       })
     } catch {

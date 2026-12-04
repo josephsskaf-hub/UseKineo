@@ -126,7 +126,7 @@ check('a chamada é AWAITED e acontece ANTES do redirect',
   (() => { const i = modal.indexOf("await fetch('/api/auth/activation-completed'"); return i > 0 && i < modal.indexOf('window.location.assign(destination)', i) })(),
   'fire-and-forget morre com a navegação')
 check('keepalive: a navegação seguinte não mata a requisição (lido sem depender de CRLF)',
-  (() => { const i = modal.indexOf("await fetch('/api/auth/activation-completed'"); const j = modal.indexOf('window.location.assign(destination)', i); return i > 0 && j > i && modal.slice(i, j).includes('keepalive: true') && modal.slice(i, j).includes('JSON.stringify({ destination })') })())
+  (() => { const i = modal.indexOf("await fetch('/api/auth/activation-completed'"); const j = modal.indexOf('window.location.assign(destination)', i); return i > 0 && j > i && modal.slice(i, j).includes('keepalive: true') && modal.slice(i, j).includes('JSON.stringify({ destination, landingPin })') })())
 check('10minutes.email está nas duas listas de descartáveis', codigo('lib/emailValidation.ts').includes("'10minutes.email'") && codigo('lib/reverseTrial.ts').includes("'10minutes.email'"))
 
 console.log('\n2) Os caminhos antigos continuam vivos (idempotência)')
