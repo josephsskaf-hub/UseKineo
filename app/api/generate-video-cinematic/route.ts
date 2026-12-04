@@ -1135,7 +1135,7 @@ async function generateCinematicDescriptions(
     })
     .join('\n\n')
 
-  const system = `You are a cinematographer. For each scene's narration line, write ONE vivid cinematic SHOT description (12-24 words) to feed a text-to-video AI.
+  let system = `You are a cinematographer. For each scene's narration line, write ONE vivid cinematic SHOT description (12-24 words) to feed a text-to-video AI.
 
 RULES:
 - Anchor the shot on the subject of that scene's narration (the exact place, object, event, number, or concept being said), as MEANT in the context of the whole script (KINEO-CASA-FICHA-0211).${temMarcaDeBusca(topic) ? `
@@ -1167,7 +1167,7 @@ ${REGRAS_DO_ESCRITOR_DE_CENAS}
   // chamada, cobrando a contagem, antes de o chamador cair no texto cru.
   // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412 — fora do bloco recortado pelos guardiões antigos: abertura com fala vaga + entorno puxa sujeito da cena 2
   const ab0412 = (!lote || lote.numeros[0] === 1) && typeof enriquecerDescritorAbertura0412 === 'function' ? enriquecerDescritorAbertura0412(system, userMsg, scenes) : { system, userMsg, abertura: null }
-  const sysDescritor0412 = ab0412.system
+  system = ab0412.system
   const userDescritor0412 = ab0412.userMsg
   let best: string[] = []
   for (let tentativa = 0; tentativa < 2; tentativa++) {
@@ -1179,7 +1179,7 @@ ${REGRAS_DO_ESCRITOR_DE_CENAS}
       {
         model: modelo ?? 'gpt-4o-mini', // KINEO-DESCRITOR-FORTE-1911 (A2): ausente = o de sempre
         messages: [
-          { role: 'system', content: porSecao ? sistemaPorSecao(sysDescritor0412) + (camPorSecao2511 ? REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511 : REGRA_DO_PLANO_DA_FALA) : sysDescritor0412 }, // KINEO-CAMERA-POR-SECAO-2511 (camPorSecao2511: só com a chave) // KINEO-PLANO-DA-FALA-1911 (A1): só na chamada por seção · [ensaio A2 19/11] sem as linhas de câmera ("aerial" abria 34 de 47)
+          { role: 'system', content: porSecao ? sistemaPorSecao(system) + (camPorSecao2511 ? REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511 : REGRA_DO_PLANO_DA_FALA) : system }, // KINEO-CAMERA-POR-SECAO-2511 (camPorSecao2511: só com a chave) // KINEO-PLANO-DA-FALA-1911 (A1): só na chamada por seção · [ensaio A2 19/11] sem as linhas de câmera ("aerial" abria 34 de 47)
           { role: 'user', content: tentativa === 0 ? userDescritor0412 : `${userDescritor0412}\n\nYour previous answer had ${best.length} descriptions. Return EXACTLY ${scenes.length} descriptions, one per scene, in order.` },
         ],
         temperature: 0.6,

@@ -9,6 +9,11 @@
 // clássico e planejador hollywood) já leem o roteiro inteiro: aqui fica UMA constante que todos importam. Nomear o proibido para o GPT
 // que escreve a cena é seguro — ele não é um modelo de difusão.
 
+// KINEO-OBJETO-NOMEADO-NO-PLANO-0412 [CEO 04/12, V10 — 11 de 60 filmes perdiam objeto nomeado no planejador; 07f13732 rótulos em russo]
+export const OBJETO_NOMEADO_NO_PLANO_0412: boolean = true // desligar = false (origin/main byte a byte)
+export const REGRA_OBJETO_NOMEADO_0412 =
+  '- KINEO-OBJETO-NOMEADO-0412 NAMED OBJECTS & ENGLISH LABELS: never omit a concrete physical object named in the narration or visual hint (such as a logbook, book, scroll, sign, credit card, bill, ring, cup of coffee, yacht or private jet), never write "with no signs or objects", and never replace it with a vague substitute ("seal" for "ring"). If the object normally bears text, keep the physical object clearly visible in the FIRST sentence — closed, angled from the side, blank back facing the camera, or with out-of-focus surface so no writing is legible. Always write every visual shot description and visual label in English, even when the narration or visual hint is in Russian, Portuguese, Spanish or another language.'
+
 /** Regras para quem ESCREVE a descrição visual de cada cena (linhas "- ..."), iguais em todo escritor de filme. */
 export const REGRAS_DO_ESCRITOR_DE_CENAS = [
   "- KINEO-CASA-FICHA-0211 MEANING: show what each narration line MEANS in the context of the whole script, never a loose word taken literally: a real person named in the script keeps that person's gender, age and era; a technical or figurative term is shown as what it means in the story, never as a toy, a prop or an unrelated object; never add people, couples or events the script does not mention.",
@@ -35,4 +40,5 @@ export const REGRAS_DO_ESCRITOR_DE_CENAS = [
   '- KINEO-FECHO-ABERTURA-0311 CLOSING SHOT DIFFERS FROM THE OPENING: the last shot shows how the story ends, in a different place, moment, shot size or camera angle from the first shot; never repeat the opening image (same subject in the same place with the same framing). When a host opens and closes the film speaking to the lens, the closing host shot uses a different shot size and a different spot of the same setting.',
   // KINEO-PRONOME-NO-QUADRO-0412 [CEO 04/12, ENSAIO-PARTE-A-N4-0412.md A3 c2 + V14]: "Then he climbed the stairs" virou escada vazia "as if inviting someone".
   '- KINEO-PRONOME-NO-QUADRO-0412 PRONOUNS: when a narration line uses a personal pronoun ("he", "she", "they") referring to a named character from the previous line, show that character visibly performing the action in the shot; never replace them with an empty room, staircase or object "as if inviting someone".',
+  ...(OBJETO_NOMEADO_NO_PLANO_0412 ? [REGRA_OBJETO_NOMEADO_0412] : []),
 ].join('\n')
