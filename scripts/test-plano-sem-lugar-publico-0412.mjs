@@ -16,15 +16,17 @@ const lf = (s) => s.replace(/\r\n/g, '\n')
 const M = JSON.parse(fs.readFileSync('scripts/test-support/plano-sem-lugar-publico-0412.json', 'utf8')).metades
 const cps = (s) => Array.from(s).length
 const limpa = (s) => s.replace(/^Scene \d+: [^.]+\.\s*/u, '').replace(/\s(?:Wide|Medium|Close-up|Extreme close-up|Low-angle|High-angle|Over-the-shoulder)[^.]{0,40}shot\.(?=\s)/u, '').replace(/\s*Every (?:screen|page|sign|label|board|bottle|comic)[^.]*\./u, '').replace(/\s+/gu, ' ').trim()
-// [KINEO-RESERVA-DO-LUGAR-0412] este guardião mede a abertura da metade sozinha (o N4-a de antes da reserva: 14 de 26); a reserva do espaço da
-// cláusula (commit seguinte) tem guardião próprio, test-reserva-do-lugar-0412.mjs, e leva as metades com lugar de 14 a 22.
+// [KINEO-RESERVA-DO-LUGAR-0412] este guardião mede a abertura da metade sozinha (o N4-a de antes da reserva: 13 de 26; 14 antes do ajuste 2 do N4-b); a reserva do espaço da
+// cláusula (commit seguinte) tem guardião próprio, test-reserva-do-lugar-0412.mjs, e leva as metades com lugar de 13 a 22.
 const RESERVA = 'export const RESERVA_DO_LUGAR_0412: boolean = true'
 const semReserva = (t) => { if (!t.includes(RESERVA)) throw new Error('a chave RESERVA_DO_LUGAR_0412 sumiu'); return t.replace(RESERVA, RESERVA.replace('true', 'false')) }
 const fonte = semReserva(lf(fs.readFileSync(QP, 'utf8'))), rota = lf(fs.readFileSync(R, 'utf8'))
 const carrega = (q) => createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => (r === QP ? q ?? fonte : t) })
 const ABERTA = "export const PLANO_SEM_LUGAR_METADE_0412: ModoPlanoSemLugar2511 = 'public'"
 // quantas metades ganham a cláusula para o cliente: na metade enviada (a main) e com o N4-a (o que esta ponta envia)
-const ALVO = { enviada: 19, n4a: 14 }
+// [N4-b ajuste 2, 04/12] a ficha Identity: não corta mais no "; " (o espaço volta à ação): no N4-a de antes da reserva a metade 54289e31 c2 (Bacon) leva a
+// ação da cena no lugar da cláusula, 14 → 13. Com a reserva (a ponta) seguem 22 de 26 com lugar (test-reserva-do-lugar-0412).
+const ALVO = { enviada: 19, n4a: 13 }
 
 function rodar(ld, casa = false) {
   const Q = ld('@/' + QP), K = ld('@/lib/cinematic/cenaKling4.ts'), St = ld('@/lib/cinematic/sceneStyle.ts')

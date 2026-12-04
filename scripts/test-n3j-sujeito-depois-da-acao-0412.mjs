@@ -48,6 +48,10 @@ function problemas(t, main) {
   return p
 }
 
+// [KINEO-FRASE-INTEIRA-NO-TEXTO-CURTO-0412, N4-b] as comparações com um SHA de antes do N4-b (chave desligada = o commit anterior; "nada muda") medem
+// este item SOZINHO: com o N4-b desligado. O N4-b muda o corte (sem ". ,", sem palavra órfã) e tem guardião próprio (test-n4b-frase-inteira-0412).
+const N4B_LIGADO = 'export const FRASE_INTEIRA_NO_TEXTO_CURTO_0412: boolean = true'
+const semN4b = (s) => { if (!s.includes(N4B_LIGADO)) throw new Error('a chave FRASE_INTEIRA_NO_TEXTO_CURTO_0412 sumiu'); return s.replace(N4B_LIGADO, N4B_LIGADO.replace('true', 'false')) }
 let falhas = 0
 const antigo = execFileSync('git', ['show', `${MAIN}:${FQ}`], { encoding: 'utf8' })
 const main = textos(carrega((r, t) => (r === FQ ? antigo : t)))
@@ -55,15 +59,18 @@ if (main.A !== J.kling4_no_ensaio_A) { console.error(`FAIL J1 a main não reprod
 if (main.A.includes('steps aboard') || main.C.includes('stepping onto')) { console.error('FAIL J1 a main não tem o defeito'); falhas++ }
 if (!falhas) console.log(`ok · J1 a main ${MAIN} reproduz o ensaio A byte a byte (${cps(main.A)}); A e C sem a ação`)
 
+// J3 "sem época = a main" = a troca do N3-j não mexe neles: a referência é o código de agora com o N3-j desligado (o N4-b tira o ". ," deles, de propósito)
+const semJ = textos(carrega((r, t) => (r === FQ ? lf(t).replace('export const SUJEITO_DEPOIS_DA_ACAO_0412: boolean = true', 'export const SUJEITO_DEPOIS_DA_ACAO_0412: boolean = false') : t)))
+const refJ3 = { ...main, AsemEpoca: semJ.AsemEpoca, CsemEpoca: semJ.CsemEpoca }
 const atual = textos(carrega())
-const p = problemas(atual, main)
+const p = problemas(atual, refJ3)
 if (p.length) { console.error('FAIL\n' + p.join('\n')); falhas++ } else console.log('ok · J2 a 1ª frase de ação inteira em A e C · J3 sem época = main byte a byte')
 for (const k of ['A', 'C']) console.log(`   ${k} main (${cps(main[k])}): ${main[k]}\n   ${k} agora (${cps(atual[k])}): ${atual[k]}`)
 
 const fqAtual = lf(fs.readFileSync(FQ, 'utf8'))
 const desl = fqAtual.replace('export const SUJEITO_DEPOIS_DA_ACAO_0412: boolean = true', 'export const SUJEITO_DEPOIS_DA_ACAO_0412: boolean = false')
 if (desl === fqAtual) { console.error('FAIL J4 chave não encontrada'); falhas++ } else {
-  const d = textos(carrega((r, t) => (r === FQ ? desl : t)))
+  const d = textos(carrega((r, t) => (r === FQ ? semN4b(desl) : t)))
   const dif = Object.keys(d).filter((k) => d[k] !== main[k])
   if (dif.length) { console.error(`FAIL J4 chave desligada difere da main: ${dif.join(', ')}`); falhas++ } else console.log(`ok · J4 chave desligada = main ${MAIN} byte a byte (4 textos)`)
 }
@@ -79,7 +86,7 @@ for (const [nome, de, para] of MUTANTES) {
   if (m === fqAtual) { console.error(`MUTANTE NÃO APLICOU: ${nome}`); falhas++; continue }
   let t
   try { t = textos(carrega((r, x) => (r === FQ ? m : x))) } catch { mortos++; console.log(`morto · ${nome} (não carrega)`); continue }
-  if (problemas(t, main).length) { mortos++; console.log(`morto · ${nome}`) } else { console.error(`MUTANTE VIVO: ${nome}`); falhas++ }
+  if (problemas(t, refJ3).length) { mortos++; console.log(`morto · ${nome}`) } else { console.error(`MUTANTE VIVO: ${nome}`); falhas++ }
 }
 if (falhas) { console.error(`FAIL · ${falhas} falha(s)`); process.exit(1) }
 console.log(`PASS · ${mortos} mutantes mortos`)

@@ -62,7 +62,7 @@ console.log('ok  estado atual limpo (Pompeia plano 3: a ação inteira cabe nos 
 const fq = read('lib/cinematic/filmQuality.ts')
 const MUT = [
   ['M1 regex volta a parar antes da cauda', { 'lib/cinematic/filmQuality.ts': fq.replace('— clearly visible in frame(, seen from behind or in profile, face not readable)?\\.?/i', '— clearly visible in frame/i') /* KINEO-K4-PLANO-DA-SECAO-1111: \\. — a fonte agora tem o ponto escapado */ }],
-  ['M2 a ficha perde o "de costas"', { 'lib/cinematic/filmQuality.ts': fq.replace("`Visible${deCostas ? ', seen from behind' : ''}: ${visible(budget)}. `", '`Visible: ${visible(budget)}. `') }], // KINEO-K4-PLANO-DA-SECAO-1111
+  ['M2 a ficha perde o "de costas"', { 'lib/cinematic/filmQuality.ts': fq.replace("`Visible${deCostas ? ', seen from behind' : ''}: ${", '`Visible: ${') }], // KINEO-K4-PLANO-DA-SECAO-1111 · [KINEO-FRASE-INTEIRA-NO-TEXTO-CURTO-0412] âncora só no prefixo: o N4-b mudou o que vem depois de "${" (o corte da ficha), não o "de costas"
 ]
 for (const [nome, over] of MUT) {
   if (Object.values(over)[0] === fq) { console.log(`FALHA ${nome}: não aplicou`); falhas++; continue }

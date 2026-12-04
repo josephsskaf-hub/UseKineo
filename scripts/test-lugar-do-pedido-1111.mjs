@@ -56,7 +56,9 @@ function problems(over) {
   }
   const semEpoca = 'Film visual medium: photorealistic, ultra-detailed. A glowing orb of light rises over the dark sea, waves crashing on the rocks below, period piece set strictly in the historical era being narrated: every person, building, street, vehicle and object belongs to that exact time, no readable text, letters, numbers, labels or signage anywhere in the frame'
   const k1 = K.promptDaCenaKling4(semEpoca, style, 0, true)
-  no(/historical era|being narrat/.test(k1), `(d) a época sem época entrou no plano → ${k1.slice(0, 160)}`)
+  // [KINEO-FRASE-INTEIRA-NO-TEXTO-CURTO-0412] com o N4-b o corte da época cai em palavra inteira: a época sem época volta como "period piece set strictly in.",
+  // não mais como "…being narrat"; as duas formas são o mesmo defeito
+  no(/historical era|being narrat|period piece set strictly in./.test(k1), `(d) a época sem época entrou no plano → ${k1.slice(0, 160)}`)
   // a frase longa da época, como a rota escreve (eraLockSuffix), sai INTEIRA da ação (2120f018 refeito: sobrava ": every person, building, street…")
   const longa = 'Film visual medium: photorealistic, ultra-detailed. A wide shot of a star-filled night sky, with constellations twinkling brightly, capturing the vastness of creation\'s beauty., period piece set strictly in the historical era being narrated: every person, building, street, vehicle and object belongs to that exact time — period clothing, period architecture and period transport only, as it really looked then, no readable text, letters, numbers, labels or signage anywhere in the frame'
   const k3 = K.promptDaCenaKling4(longa, style, 0, true)

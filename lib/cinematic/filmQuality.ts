@@ -53,7 +53,12 @@ export const FRASE_INTEIRA_NO_TEXTO_CURTO_0412: boolean = true // desligar = fal
 
 // KINEO-K4-PLANO-DA-SECAO-1111 — corta em fronteira: a última frase (". ") ou oração (", ") que cabe; o pedaço final que começa por
 // proibição ("no …", "never …") sai inteiro em vez de ficar decapitado. Sem fronteira útil (raro): o corte antigo, sem a palavra partida.
-export function cortaEmFronteira(texto: string, limite: number): string {
+// KINEO-FRASE-INTEIRA-NO-TEXTO-CURTO-0412 (N4-b, ajuste 2) [bateria da ponta 9f9b05bfc, 7 vermelhos novos do N4-b] — o "; " como fronteira (2) vale para o ELENCO
+// ("Visible:", pessoas separadas por "; ") e para o texto em geral, não para a ficha "Identity:": nela o "; " guardava a cláusula mais longa e tirava da ação o espaço
+// que o N3-f conta (ensaio Mary Celeste: a ação 121 → 54 caracteres; "Hannah Cole dips a brass fountain pen in ink," sem "signs the pardon decree"; "Roland Vane,
+// clad in battered iron mail, strides across,"; a capitã com o enchimento "dressed in a period-appropriate navy coat" e sem "fog swirling around her").
+// A ficha Identity: corta por vírgula como na main (o N3-f decide verbo e lugar antes da ficha). pontoEVirgula = false só nas duas chamadas da Identity:; o toco de cláusula genérica sai depois (semTocoNaFicha0412).
+export function cortaEmFronteira(texto: string, limite: number, pontoEVirgula = true): string {
   const cps = Array.from(texto)
   if (cps.length <= limite) return texto
   const cabe = cps.slice(0, limite).join('')
@@ -64,7 +69,7 @@ export function cortaEmFronteira(texto: string, limite: number): string {
   while (partes.length > 1 && /^(?:no|not|never|without)\b/i.test(partes[partes.length - 1].trim())) partes.pop()
   const porOracao = partes.join(', ').replace(/[\s,;:—-]+$/u, '')
   let melhor = Array.from(porOracao).length > Array.from(porFrase).length ? porOracao : porFrase
-  if (FRASE_INTEIRA_NO_TEXTO_CURTO_0412) { // N4-b (2): "; " também é fronteira de oração (a ficha é feita de cláusulas com ";")
+  if (FRASE_INTEIRA_NO_TEXTO_CURTO_0412 && pontoEVirgula) { // N4-b (2): "; " também é fronteira de oração (a ficha é feita de cláusulas com ";")
     const pv = cabe.lastIndexOf('; ')
     const porPontoEVirgula = pv >= 0 ? cabe.slice(0, pv).replace(/[\s,;:—-]+$/u, '') : ''
     // a oração que termina no ";" com colchete é sobra de um corte de antes ("smiling softl] Sittin", 2d5fa9c9): não entra
@@ -74,6 +79,24 @@ export function cortaEmFronteira(texto: string, limite: number): string {
   const porPalavra = cabe.replace(/\s+\S*$/u, '').replace(/(?:\s+(?:the|a|an|of|to|into|onto|in|on|at|by|for|from|with|without|and|or|but|as|while|that|which|who|through|over|under|across|toward|towards|behind|near|upon|after|before|her|his|their|its|is|are|was|were))+$/iu, '').replace(/[\s,;:—-]+$/u, '')
   if (!FRASE_INTEIRA_NO_TEXTO_CURTO_0412) return Array.from(melhor).length >= limite * 0.6 ? melhor : porPalavra
   return semParenteseAberto0412(Array.from(melhor).length >= limite * 0.6 ? melhor : semModificadorOrfao0412(porPalavra, texto, limite))
+}
+
+// (ajuste 2, cont.) A ficha "Identity:" cortada não termina num TOCO de cláusula genérica ("; period look: a person.", 0459d081; "; a real living akita
+// filmed.", 6cdfd944): o toco sai do texto pronto. Só a cláusula genérica que o corte PARTIU e que ficou com menos de 32 caracteres; "a real person filmed in
+// photorealistic live action" (o corte parou antes de ", natural skin texture…") diz o que tem a dizer e fica. Age no núcleo JÁ montado, depois de todas as
+// decisões: a ficha mais curta não pode mudar o gatilho do N3-f (que não é monotônico: com a ficha 23 caracteres menor, o ensaio Mary Celeste perdia "fog
+// swirling around her" e ganhava o enchimento "dressed in a period-appropriate navy coat"). O espaço que sobra fica vazio. Traço da pessoa nunca sai.
+const CAUDA_GENERICA_DA_FICHA_0412 = /;\s*(?:a real (?:person|living)|period look:|drawn in the film's own look|natural skin|the same character design)[^;]*$/iu
+export function semTocoNaFicha0412(nucleo: string, ficha: string | undefined): string {
+  if (!FRASE_INTEIRA_NO_TEXTO_CURTO_0412 || !ficha) return nucleo
+  const id = /Identity: ([^]*?)\. /u.exec(nucleo)
+  const m = id ? CAUDA_GENERICA_DA_FICHA_0412.exec(id[1]) : null
+  if (!id || !m || Array.from(m[0].replace(/^;\s*/u, '')).length >= 32) return nucleo
+  // partida: na ficha inteira a mesma cláusula continua (o que vem depois do toco não é "; " nem o fim). A ficha pode ter perdido antes a cláusula de estilo
+  // (N4-b (2)), então o toco é procurado nela, não o começo
+  const k = ficha.indexOf(m[0])
+  if (k < 0 || /^[\s.]*(?:;|$)/u.test(ficha.slice(k + m[0].length))) return nucleo
+  return nucleo.slice(0, id.index) + 'Identity: ' + id[1].slice(0, m.index) + nucleo.slice(id.index + 10 + id[1].length)
 }
 
 // ═══ KINEO-FRASE-INTEIRA-NO-TEXTO-CURTO-0412 (N4-b) [CEO 04/12; varredura V1 e munição V5 do Gemini, 243 planos reais] ═══
@@ -274,7 +297,7 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
     const description = take(person.replace(relation, '').trim(), Math.max(0, budget - relation.length - 2)).replace(/\s+\S*$/, '').replace(/[,; ]+$/, '')
     return `${description}, ${relation}`
   }).join('; ')
-  const who = (budget: number) => cast ? `Visible${deCostas ? ', seen from behind' : ''}: ${FRASE_INTEIRA_NO_TEXTO_CURTO_0412 ? String(visible(budget)).replace(/[\s.,;]+$/u, '') : visible(budget)}. ` : identity ? `Identity: ${cortaEmFronteira(identity[1], budget).replace(/[.,;\s]+$/, '')}. ` : '' // KINEO-PESSOA-DO-PEDIDO-1111: corte em fronteira, era take(identity[1], budget) // KINEO-K4-ACAO-INTEIRA-1111: o "de costas" curto, junto da ficha
+  const who = (budget: number) => cast ? `Visible${deCostas ? ', seen from behind' : ''}: ${FRASE_INTEIRA_NO_TEXTO_CURTO_0412 ? String(visible(budget)).replace(/[\s.,;]+$/u, '') : visible(budget)}. ` : identity ? `Identity: ${cortaEmFronteira(identity[1], budget, false).replace(/[.,;\s]+$/, '')}. ` : '' // KINEO-PESSOA-DO-PEDIDO-1111: corte em fronteira, era take(identity[1], budget) // KINEO-K4-ACAO-INTEIRA-1111: o "de costas" curto, junto da ficha
   // KINEO-PESSOA-DO-PEDIDO-1111 — 657ad797: a ficha do cliente (pele, olhos, tranças, blusa creme, calça preta, ~170 caracteres) caía no
   // corte de 140 e a roupa sumia; o dono quer cabelo e roupa antes do cenário. A ficha sem elenco vai até 220 (era 140).
   const identityBudget = cast ? 178 : 220
@@ -395,7 +418,7 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
         const fichaMedia = fichaCurtaDoTextoCurto0312(identity[1], !!periodoUtil, true) // a roupa do papel inteira, se couber com a ação inteira
         const fichaCurta = cps(fichaMedia) + cps(acao) <= orcamento ? fichaMedia : fichaCurtaDoTextoCurto0312(identity[1], !!periodoUtil)
         // a ficha curta vai inteira (só sai enchimento, nunca traço da pessoa: braids, blusa, barba ficam); a ação leva o resto, cortada em fronteira
-        const montaFicha = (f: string) => `Identity: ${cortaEmFronteira(f, Math.min(identityBudget, cps(f))).replace(/[.,;\s]+$/, '')}. `
+        const montaFicha = (f: string) => `Identity: ${cortaEmFronteira(f, Math.min(identityBudget, cps(f)), false).replace(/[.,;\s]+$/, '')}. `
         let fichaQueCabe = montaFicha(fichaCurta)
         let cortadaNova = cortaEmFronteira(acao, Math.max(0, coreBudget - cps(pre + fichaQueCabe)))
         // KINEO-REGUA-DO-VERBO-E-LUGAR-0412 — escada: a ficha do N3-f (a média se a ação inteira cabe) → curta → curta sem a frase fotorreal genérica ("a real person filmed in
@@ -419,7 +442,7 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
   }
   // KINEO-K4-PLANO-DA-SECAO-1111 — o corte do núcleo cai em FRONTEIRA (frase ou oração), nunca no meio da palavra: era take(core,
   // coreBudget), que deixava "consistent color g" e decapitava proibição (a lição do "menino da bolha", 27/08).
-  const nucleo = cortaEmFronteira(core, coreBudget)
+  const nucleo = semTocoNaFicha0412(cortaEmFronteira(core, coreBudget), cast ? undefined : identity?.[1])
   // N4-b: o núcleo que termina em ponto não leva a vírgula da proteção ("…live action., no readable text" → "…live action. no readable text")
   if (FRASE_INTEIRA_NO_TEXTO_CURTO_0412 && /[.!?]\s*$/u.test(nucleo) && /^,\s*/u.test(textProtection)) return `${nucleo.trimEnd()} ${textProtection.replace(/^,\s*/u, '')} Mouth closed, no speaking.`
   return `${nucleo}${textProtection} Mouth closed, no speaking.`

@@ -66,6 +66,10 @@ function problemas(t, ref) {
   return p
 }
 
+// [KINEO-FRASE-INTEIRA-NO-TEXTO-CURTO-0412, N4-b] as comparações com um SHA de antes do N4-b (chave desligada = o commit anterior; "nada muda") medem
+// este item SOZINHO: com o N4-b desligado. O N4-b muda o corte (sem ". ,", sem palavra órfã) e tem guardião próprio (test-n4b-frase-inteira-0412).
+const N4B_LIGADO = 'export const FRASE_INTEIRA_NO_TEXTO_CURTO_0412: boolean = true'
+const semN4b = (s) => { if (!s.includes(N4B_LIGADO)) throw new Error('a chave FRASE_INTEIRA_NO_TEXTO_CURTO_0412 sumiu'); return s.replace(N4B_LIGADO, N4B_LIGADO.replace('true', 'false')) }
 let falhas = 0
 const ARQS = [FQ, 'lib/cinematic/cenaKling4.ts', 'lib/cinematic/elencoTrava.ts', 'lib/cinematic/epocaVisual2411.ts', 'lib/cinematic/seresFieis.ts']
 const main = doCommit(MAIN, ARQS), n3a = doCommit(N3A, ARQS)
@@ -77,8 +81,10 @@ if (ENSAIO_TEM[0].some((re) => re.test(tMain.ensaio[0])) || ENSAIO_TEM[2].every(
 if (CLIENTE_TEM.every((t, i) => t.every((re) => re.test(tMain.cliente[i])))) { console.error('FAIL L3 o roteiro de cliente não exercita o defeito na main'); falhas++ }
 if (!falhas) console.log('ok · L1 a main reproduz a cena 1 do ensaio byte a byte e perde verbo e lugar nas cenas 1 e 3; o cliente sem ano também perde')
 
+// L4 "nada muda" = o N3-f não mexe: a referência é o código de agora com o N3-f desligado (o N4-b mexe no corte desses casos, de propósito)
+const refN3f = textos(carrega((r, t) => (r === FQ ? lf(t).replace('export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = true', 'export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = false') : t)))
 const atual = textos(carrega())
-const p = problemas(atual, tN3a)
+const p = problemas(atual, refN3f)
 if (p.length) { console.error('FAIL\n' + p.join('\n')); falhas++ } else console.log('ok · L2 ensaio, L3 cliente sem ano e L4 casos que já cabiam')
 for (const [i, s] of atual.ensaio.entries()) console.log(`   cena ${i + 1} (${cps(s)}): ${s}`)
 for (const [i, s] of atual.cliente.entries()) console.log(`   cliente ${i + 1} main (${cps(tMain.cliente[i])}): ${tMain.cliente[i]}
@@ -88,7 +94,7 @@ for (const [i, s] of atual.cliente.entries()) console.log(`   cliente ${i + 1} m
 const fqAtual = lf(fs.readFileSync(FQ, 'utf8'))
 const desl = fqAtual.replace('export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = true', 'export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = false')
 if (desl === fqAtual) { console.error('FAIL L5 chave não encontrada'); falhas++ } else {
-  const tDesl = textos(carrega((r, t) => (r === FQ ? desl : t)))
+  const tDesl = textos(carrega((r, t) => (r === FQ ? semN4b(desl) : t)))
   const dif = ['ensaio', 'cliente', 'comuns'].flatMap((k) => tDesl[k].map((s, i) => (s !== tN3a[k][i] ? `${k} ${i + 1}` : '')).filter(Boolean))
   if (dif.length) { console.error(`FAIL L5 chave desligada difere do N3-a ${N3A}: ${dif.join(', ')}`); falhas++ } else console.log(`ok · L5 chave desligada = N3-a ${N3A} byte a byte`)
 }
@@ -101,13 +107,18 @@ const MUTANTES = [
   ['a troca entra mesmo sem ganho', 'if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1], sujeitoTrocado0412)) {', 'if (true) {'],
   ['o ponto antes da proteção volta', "if (textProtection.startsWith(',')) core = core.replace(/[.!?]\\s*$/u, '')", 'if (false) core = core'],
 ]
+// a corrida sem o N4-b tem a sua referência (o N3-f desligado, também sem o N4-b) e tem de estar limpa sem mutante: senão todo mutante "morreria" de graça
+const refSemN4b = textos(carrega((r, t) => (r === FQ ? semN4b(lf(t)).replace('export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = true', 'export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = false') : t)))
+const baseSemN4b = problemas(textos(carrega((r, t) => (r === FQ ? semN4b(lf(t)) : t))), refSemN4b)
+if (baseSemN4b.length) { console.error('FAIL a base sem o N4-b não está limpa:\n' + baseSemN4b.join('\n')); falhas++ }
 let mortos = 0
 for (const [nome, de, para] of MUTANTES) {
   const m = fqAtual.replace(de, para)
   if (m === fqAtual) { console.error(`MUTANTE NÃO APLICOU: ${nome}`); falhas++; continue }
   let t
   try { t = textos(carrega((r, x) => (r === FQ ? m : x))) } catch { mortos++; console.log(`morto · ${nome} (não carrega)`); continue }
-  if (problemas(t, tN3a).length) { mortos++; console.log(`morto · ${nome}`) } else { console.error(`MUTANTE VIVO: ${nome}`); falhas++ }
+  // morto na produção OU no N3-f sozinho (sem o N4-b): o ". ," também sai pelo N4-b, que cobre o mesmo caso na produção
+  if (problemas(t, refN3f).length || problemas(textos(carrega((r, x) => (r === FQ ? semN4b(m) : x))), refSemN4b).length) { mortos++; console.log(`morto · ${nome}`) } else { console.error(`MUTANTE VIVO: ${nome}`); falhas++ }
 }
 if (falhas) { console.error(`FAIL · ${falhas} falha(s)`); process.exit(1) }
 console.log(`PASS · ${mortos} mutantes mortos`)

@@ -82,6 +82,10 @@ function problemas(t) {
   return p
 }
 
+// [KINEO-FRASE-INTEIRA-NO-TEXTO-CURTO-0412, N4-b] as comparações com um SHA de antes do N4-b (chave desligada = o commit anterior; "nada muda") medem
+// este item SOZINHO: com o N4-b desligado. O N4-b muda o corte (sem ". ,", sem palavra órfã) e tem guardião próprio (test-n4b-frase-inteira-0412).
+const N4B_LIGADO = 'export const FRASE_INTEIRA_NO_TEXTO_CURTO_0412: boolean = true'
+const semN4b = (s) => { if (!s.includes(N4B_LIGADO)) throw new Error('a chave FRASE_INTEIRA_NO_TEXTO_CURTO_0412 sumiu'); return s.replace(N4B_LIGADO, N4B_LIGADO.replace('true', 'false')) }
 let falhas = 0
 const atual = textos(carrega())
 const p = problemas(atual)
@@ -93,7 +97,7 @@ const fqAtual = lf(fs.readFileSync(FQ, 'utf8'))
 const desl = fqAtual.replace('export const REGUA_DO_VERBO_E_LUGAR_0412: boolean = true', 'export const REGUA_DO_VERBO_E_LUGAR_0412: boolean = false')
 const antigo = execFileSync('git', ['show', `${N3F}:${FQ}`], { encoding: 'utf8' })
 if (desl === fqAtual) { console.error('FAIL R5 chave não encontrada'); falhas++ } else {
-  const a = textos(carrega((r, t) => (r === FQ ? desl : t))), b = textos(carrega((r, t) => (r === FQ ? antigo : t)))
+  const a = textos(carrega((r, t) => (r === FQ ? semN4b(desl) : t))), b = textos(carrega((r, t) => (r === FQ ? antigo : t)))
   const dif = ['cachecol', 'original', 'doisPontos', 'pontoEVirgula', 'virgula'].filter((k) => a[k] !== b[k]).concat(a.bc.map((s, i) => (s !== b.bc[i] ? `bc ${i}` : '')).filter(Boolean))
   if (dif.length) { console.error(`FAIL R5 chave desligada difere do N3-f ${N3F}: ${dif.join(', ')}`); falhas++ } else console.log(`ok · R5 chave desligada = N3-f ${N3F} byte a byte (20 textos)`)
 }
@@ -106,13 +110,17 @@ const MUTANTES = [
   ['sem a escada da ficha', 'if (REGUA_DO_VERBO_E_LUGAR_0412) {\n          const curta', 'if (false) {\n          const curta'],
   ['a frase genérica só com vírgula', ".replace(/, /g, '[,.:;]\\\\s*')}[,.:;]?\\\\s*`", "}[,.]?\\\\s*`"],
 ]
+// a corrida sem o N4-b tem de estar limpa sem mutante: senão todo mutante "morreria" de graça
+const baseSemN4b = problemas(textos(carrega((r, t) => (r === FQ ? semN4b(lf(t)) : t))))
+if (baseSemN4b.length) { console.error('FAIL a base sem o N4-b não está limpa:\n' + baseSemN4b.join('\n')); falhas++ }
 let mortos = 0
 for (const [nome, de, para] of MUTANTES) {
   const m = fqAtual.replace(de, para)
   if (m === fqAtual) { console.error(`MUTANTE NÃO APLICOU: ${nome}`); falhas++; continue }
   let t
   try { t = textos(carrega((r, x) => (r === FQ ? m : x))) } catch { mortos++; console.log(`morto · ${nome} (não carrega)`); continue }
-  if (problemas(t).length) { mortos++; console.log(`morto · ${nome}`) } else { console.error(`MUTANTE VIVO: ${nome}`); falhas++ }
+  // morto na produção OU no N3-g sozinho (sem o N4-b): o corte do N4-b deixa casos como o cachecol fora do resgate do N3-f, e a roupa aposta só é lida lá
+  if (problemas(t).length || problemas(textos(carrega((r, x) => (r === FQ ? semN4b(m) : x)))).length) { mortos++; console.log(`morto · ${nome}`) } else { console.error(`MUTANTE VIVO: ${nome}`); falhas++ }
 }
 if (falhas) { console.error(`FAIL · ${falhas} falha(s)`); process.exit(1) }
 console.log(`PASS · ${mortos} mutantes mortos`)

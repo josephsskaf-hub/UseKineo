@@ -42,7 +42,9 @@ function metades(q) {
 }
 const comAcao = (h) => !/shown in motion\./u.test(h), comLugar = (h) => /Setting: |Place: /u.test(h)
 const tabela = (o) => { const v = Object.values(o); return { acao: v.filter(comAcao).length, lugar: v.filter(comLugar).length, dois: v.filter((h) => comAcao(h) && comLugar(h)).length } }
-const ALVO = { acao: 8, lugar: 22, dois: 8 }, ALVO_ANTES = { acao: 10, lugar: 14, dois: 3 }
+// [N4-b ajuste 2, 04/12] a ficha Identity: sem o corte no "; ": antes da reserva a metade 54289e31 c2 (Bacon) troca a cláusula pela ação (10·14·3 → 11·13·3);
+// a ponta não muda (8·22·8)
+const ALVO = { acao: 8, lugar: 22, dois: 8 }, ALVO_ANTES = { acao: 11, lugar: 13, dois: 3 }
 const C2 = 'A woman in stylish shorts jeans trains vigorously.'
 const C3 = 'Main subject of this shot: robotic arms assembling, shown in motion.'
 

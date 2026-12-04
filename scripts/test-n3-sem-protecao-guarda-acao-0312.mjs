@@ -45,12 +45,16 @@ function checagens(ld) {
 const base = checagens(carrega(null))
 if (base.length) { console.error('FAIL\n' + base.join('\n')); process.exit(1) }
 console.log('ok · A1-A3 passam na ponta')
+// [KINEO-FRASE-INTEIRA-NO-TEXTO-CURTO-0412, N4-b] as comparações com um SHA de antes do N4-b (chave desligada = o commit anterior; "nada muda") medem
+// este item SOZINHO: com o N4-b desligado. O N4-b muda o corte (sem ". ,", sem palavra órfã) e tem guardião próprio (test-n4b-frase-inteira-0412).
+const N4B_LIGADO = 'export const FRASE_INTEIRA_NO_TEXTO_CURTO_0412: boolean = true'
+const semN4b = (s) => { if (!s.includes(N4B_LIGADO)) throw new Error('a chave FRASE_INTEIRA_NO_TEXTO_CURTO_0412 sumiu'); return s.replace(N4B_LIGADO, N4B_LIGADO.replace('true', 'false')) }
 { // A4 e A5
   // as chaves se empilham: desligar o N3-a é desligar também as camadas de cima (N3-f e N3-g, que mexem no mesmo resgate) — N3-g 04/12
   const desl = (s) => s.replace('export const SEM_PROTECAO_GUARDA_ACAO_0312: boolean = true', 'export const SEM_PROTECAO_GUARDA_ACAO_0312: boolean = false')
     .replace('export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = true', 'export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = false')
     .replace('export const REGUA_DO_VERBO_E_LUGAR_0412: boolean = true', 'export const REGUA_DO_VERBO_E_LUGAR_0412: boolean = false')
-  const ponta = carrega(null), off = carrega(desl), velho = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => (r === MOD ? ANTES : t) })
+  const ponta = carrega(null), off = carrega((s) => semN4b(desl(s))), velho = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => (r === MOD ? ANTES : t) })
   const e = entradas(ponta)
   const Qp = ponta('@/' + MOD), Qo = off('@/' + MOD), Qv = velho('@/' + MOD)
   const c4 = Qp.promptCurtoDoFilmeKling4(e.a4, e.foto)

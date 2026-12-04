@@ -5,6 +5,12 @@
 //     caso tem de trazer (a ficha inteira da pessoa, a ação sem o adjetivo órfão, a ficha sem a cláusula de estilo que repete o meio);
 //  A3 o compactador do texto longo (1800/650) começa a cauda na oração seguinte, nunca no meio da palavra ("cross all scenes", 31846bbc c1);
 //  A4 chave desligada = a main byte a byte; e mutantes (cada um tem de ficar vermelho).
+//  A5 [ajuste 2, bateria da ponta 9f9b05bfc] a ficha "Identity:" não corta no "; " (o espaço fica com a ação que o N3-f conta): o ensaio Mary Celeste c1
+//     leva "fog swirling around her" (com o ";" a ação caía de 121 para 54) e o Roland c1 (Pedido BC) leva "under storm clouds";
+//  A6 o "; " do elenco e do texto em geral segue fronteira (o mutante "; não é fronteira" morre nos casos reais), e a oração com colchete (sobra de corte de antes, 2d5fa9c9) não entra: direto em cortaEmFronteira,
+//     porque o 2d5fa9c9 é ficha Identity e não passa mais pelo "; ";
+//  A7 a ficha Identity: cortada não acaba num toco de cláusula genérica ("; period look: a person", 0459d081 c1; "; a real living akita filmed", 6cdfd944 c2:
+//     a ponta 9f9b05bfc e o corte só por vírgula deixavam); a genérica que diz o que tem a dizer ("a real person filmed in photorealistic live action") fica.
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -37,6 +43,12 @@ const ESPERA = {
   'f3b4f335 c3': [['resting on the ocean floor with soft sand, no readable text'], []], // [ajuste 04/12, 657ad797 no test-k4-plano-variado-1111] a palavra seguinte abre outro sintagma: o de antes está inteiro, não volta ao artigo // (4) "sitting on the edge" sem o resto: a oração de uma palavra volta à vírgula
 }
 
+const MARY = JSON.parse(fs.readFileSync('scripts/test-support/ensaio-n2-mary-celeste-0312.json', 'utf8'))
+const BC = JSON.parse(fs.readFileSync('scripts/test-support/bc-cinco-roteiros-0412.json', 'utf8')).cenas
+const TOCO = JSON.parse(fs.readFileSync('scripts/test-support/n4b-toco-da-ficha-0412.json', 'utf8')).casos
+const TOCO_ESPERA = { '0459d081': ['wearing a white shirt with rolled sleeves and dark trousers. ', '; period look: a person.'], '6cdfd944': ['appearance anchors: medium. ', '; a real living akita filmed.'] }
+const ROLAND = BC.find((c) => c.roteiro === 'S5_1348_Knight_Carcassonne' && c.cena === 1)
+const COLCHETE = 'Mark, a 35-year-old man with short brown hair, sits at a wooden desk in a dimly lit home office, smiling softl] Sittin; facial hair as written: stubble; a real person'
 function rodar(ld) {
   const K = ld('@/lib/cinematic/cenaKling4.ts'), S = ld('@/lib/cinematic/sceneStyle.ts'), Q = ld('@/' + FQ)
   const o = {}
@@ -44,6 +56,14 @@ function rodar(ld) {
     const style = S.deriveStyleAnchor(c.estilo === 'animated3d' ? 'stylized 3D animated film' : 'photorealistic documentary', undefined, c.estilo)
     o[chave(c)] = K.promptDaCenaKling4(c.texto_longo, style, c.cena - 1, true)
   }
+  const foto = (r) => S.deriveStyleAnchor(r + ' photoreal', undefined, 'photoreal')
+  o.mary1 = K.promptDaCenaKling4(MARY.cenas[0], foto(MARY.roteiro), 0, true)
+  o.roland1 = K.promptDaCenaKling4(ROLAND.longo, foto(ROLAND.roteiro), 0, true)
+  o.colchete = Q.cortaEmFronteira(COLCHETE, 150)
+  for (const c of TOCO) o['toco ' + c.filme] = K.promptDaCenaKling4(c.texto_longo, S.deriveStyleAnchor(c.estilo === 'animated3d' ? 'stylized 3D animated film' : 'photorealistic documentary', undefined, c.estilo), c.cena - 1, true)
+  const ANA = 'Photoreal film. Identity: Ana, a tall woman with red hair, wearing a green coat; '
+  o.generica = Q.semTocoNaFicha0412 ? Q.semTocoNaFicha0412(ANA + 'a real person filmed in photorealistic live action. She walks.', 'Ana, a tall woman with red hair, wearing a green coat; a real person filmed in photorealistic live action, natural skin texture') : ''
+  o.inteira = Q.semTocoNaFicha0412 ? Q.semTocoNaFicha0412(ANA + 'period look: a person. She walks.', 'Ana, a tall woman with red hair, wearing a green coat; period look: a person; a real person filmed') : ''
   const cmp = J.compactador
   o.compactado = Q.compactarTextoDoFilme ? Q.compactarTextoDoFilme(cmp.entrada, 1800, cmp.janela) : null
   return o
@@ -61,6 +81,12 @@ function problemas(t, main) {
     for (const x of tem) no(!s.includes(x), `A2 ${k}: faltou "${x}": ${s}`)
     for (const x of naoTem) no(s.includes(x), `A2 ${k}: sobrou "${x}": ${s}`)
   }
+  no(!t.mary1.includes('Captain Elena Ward steps onto the weathered deck of the Mary Celeste, fog swirling around her'), `A5 Mary Celeste c1 sem a 1ª frase inteira: ${t.mary1}`)
+  no(!t.roland1.includes('strides across the wet stone drawbridge of medieval Carcassonne under storm clouds'), `A5 Roland c1 sem "under storm clouds": ${t.roland1}`)
+  no(t.colchete.includes(String.fromCharCode(93)), `A6 a oração com colchete entrou: ${t.colchete}`)
+  for (const c of TOCO) { const x = t['toco ' + c.filme], [tem, naoTem] = TOCO_ESPERA[c.filme]; no(!x.includes(tem) || x.includes(naoTem), `A7 ${c.filme} c${c.cena}: toco da ficha: ${x}`) }
+  no(!t.generica.endsWith('; a real person filmed in photorealistic live action. She walks.'), `A7 a genérica que diz o que tem a dizer saiu da ficha: ${t.generica}`)
+  no(!t.inteira.endsWith('; period look: a person. She walks.'), `A7 a cláusula genérica INTEIRA (não partida) saiu: ${t.inteira}`)
   const z = String(t.compactado)
   no(/(?:^|\s)cross all scenes/u.test(z) || !/significance\. characters act naturally within the scene/u.test(z), `A3 o compactador começou a cauda no meio da palavra: …${z.slice(1000, 1180)}`)
   return p
@@ -88,7 +114,7 @@ const LIGADA = 'export const FRASE_INTEIRA_NO_TEXTO_CURTO_0412: boolean = true'
 const desl = fqAtual.replace(LIGADA, 'export const FRASE_INTEIRA_NO_TEXTO_CURTO_0412: boolean = false')
 if (desl === fqAtual) { console.error('FAIL A4 chave não encontrada'); falhas++ } else {
   const d = rodar(carrega((r, t) => (r === FQ ? desl : t)))
-  const dif = [...J.casos.map(chave), 'compactado'].filter((k) => d[k] !== main[k])
+  const dif = [...J.casos.map(chave), 'compactado', 'mary1', 'roland1', 'toco 0459d081', 'toco 6cdfd944'].filter((k) => d[k] !== main[k])
   if (dif.length) { console.error(`FAIL A4 chave desligada difere da main: ${dif.join(', ')}`); falhas++ } else console.log(`ok · A4 chave desligada = main ${MAIN} byte a byte (${J.casos.length} casos e o compactador)`)
 }
 
@@ -104,15 +130,20 @@ const MUTANTES = [
   ['o adjetivo órfão fica', ': semModificadorOrfao0412(porPalavra, texto, limite))', ': porPalavra)'],
   ['a oração de uma palavra fica', ".replace(/,\\s*\\S+$/u, '') // a oração", ".replace(/(?!)/u, '') // a oração"],
   ['o compactador volta a cortar no meio da palavra', 'if (!nextSentence && FRASE_INTEIRA_NO_TEXTO_CURTO_0412) {', 'if (false) {'],
+  ['a ficha Identity: (sem N3-f) volta a cortar no "; "', 'Identity: ${cortaEmFronteira(identity[1], budget, false)', 'Identity: ${cortaEmFronteira(identity[1], budget)'],
+  ['a ficha do N3-f volta a cortar no "; "', 'cortaEmFronteira(f, Math.min(identityBudget, cps(f)), false)', 'cortaEmFronteira(f, Math.min(identityBudget, cps(f)))'],
+  ['o toco da cláusula genérica fica', "semTocoNaFicha0412(cortaEmFronteira(core, coreBudget), cast ? undefined : identity?.[1])", 'cortaEmFronteira(core, coreBudget)'],
+  ['a genérica longa também sai', "if (!id || !m || Array.from(m[0].replace(/^;\\s*/u, '')).length >= 32) return nucleo", 'if (!id || !m) return nucleo'],
+  ['a cláusula genérica inteira também sai', "if (k < 0 || /^[\\s.]*(?:;|$)/u.test(ficha.slice(k + m[0].length))) return nucleo", 'if (k < 0) return nucleo'],
   ['".," volta', "if (FRASE_INTEIRA_NO_TEXTO_CURTO_0412 && /[.!?]\\s*$/u.test(nucleo)", 'if (false && /[.!?]\\s*$/u.test(nucleo)'],
 ]
 let mortos = 0
 for (const [nome, de, para] of MUTANTES) {
   const m = fqAtual.replace(de, para)
   if (m === fqAtual) { console.error(`MUTANTE NÃO APLICOU: ${nome}`); falhas++; continue }
-  let t
-  try { t = rodar(carrega((r, x) => (r === FQ ? m : x))) } catch { mortos++; console.log(`morto · ${nome} (não carrega)`); continue }
-  if (problemas(t, main).length) { mortos++; console.log(`morto · ${nome}`) } else { console.error(`MUTANTE VIVO: ${nome}`); falhas++ }
+  let pr
+  try { pr = problemas(rodar(carrega((r, x) => (r === FQ ? m : x))), main) } catch { mortos++; console.log(`morto · ${nome} (não carrega)`); continue }
+  if (pr.length) { mortos++; console.log(`morto · ${nome}`) } else { console.error(`MUTANTE VIVO: ${nome}`); falhas++ }
 }
 if (falhas) { console.error(`FAIL · ${falhas} falha(s)`); process.exit(1) }
 console.log(`PASS · ${mortos} mutantes mortos`)
