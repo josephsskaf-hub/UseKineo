@@ -216,31 +216,50 @@ export function visualTemGenteDePapel(visual: string): boolean {
 }
 // ═══ fim KINEO-CENA-SEM-GENTE-1411 ═══
 
+// KINEO-HIPOTETICO-SEM-GENTE-0412 [CEO 04/12, A3 c2 + V14]: "as if inviting someone to ascend" numa escada vazia não é pessoa presente no quadro.
+export const HIPOTETICO_SEM_GENTE_0412: boolean = true // desligar = false (origin/main byte a byte)
+const CLAUSULA_HIPOTETICA_0412_RE = /\bas\s+if\s+[^.;!?]+/giu
+export const semClausulaHipotetica0412 = (visual: string): string =>
+  HIPOTETICO_SEM_GENTE_0412 ? String(visual ?? '').replace(CLAUSULA_HIPOTETICA_0412_RE, ' ') : String(visual ?? '')
+
 /** KINEO-QUEM-ESTA-NA-CENA-1411 — o prompt que o código já marcou sem gente não ganha ninguém em passada nenhuma (a trava, a ficha garantida). */
 const marcadoSemGente1411 = (visual: string) => quemEstaNaCenaLigado() && String(visual ?? '').includes(MARCA_SEM_GENTE_1411)
 /** O visual mostra alguém (pessoa, criatura, parte do corpo, quem pilota)? A negação de gente vence. */
 export function visualMostraAlguem(visual: string): boolean {
   if (marcadoSemGente1411(visual)) return false // KINEO-QUEM-ESTA-NA-CENA-1411
-  const v = semGenteNegada(String(visual ?? '')) // KINEO-QUEM-ESTA-NA-CENA-1411 (i)
+  const v = semGenteNegada(semClausulaHipotetica0412(String(visual ?? ''))) // KINEO-QUEM-ESTA-NA-CENA-1411 (i) // KINEO-HIPOTETICO-SEM-GENTE-0412
   return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v)) && (FIGURA_RE.test(v) || GENTE_PT_ES_RE.test(v)) // KINEO-PROTAGONISTA-SEEDANCE-0111 — + gente em PT/ES (rodada 16)
 }
 
 /** KINEO-PROTAGONISTA-SEEDANCE-0111 (rodada 16) — o visual mostra uma PESSOA (bicho, pronome e parte do corpo não contam)? A negação de gente vence. */
 export function visualMostraPessoa(visual: string): boolean {
   if (marcadoSemGente1411(visual)) return false // KINEO-QUEM-ESTA-NA-CENA-1411
-  const v = semGenteNegada(String(visual ?? '')) // KINEO-QUEM-ESTA-NA-CENA-1411 (i)
+  const v = semGenteNegada(semClausulaHipotetica0412(String(visual ?? ''))) // KINEO-QUEM-ESTA-NA-CENA-1411 (i) // KINEO-HIPOTETICO-SEM-GENTE-0412
   return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v)) && (PESSOA_RE.test(v) || GENTE_PT_ES_RE.test(v))
 }
 
+// KINEO-PRONOME-COM-SEGUNDO-0412 [CEO 04/12, Margaret/Tom "Beside her, young Tom Reyes holds his breath"]:
+// quando a frase nomeia um personagem e também usa pronome do gênero oposto de alguém de `anterior`, devolve os dois.
+export const PRONOME_COM_SEGUNDO_0412: boolean = true // desligar = false (origin/main byte a byte)
 /** Quem a FALA cita: o nome, o papel ("a boy", "the boy") ou, por pronome, quem a fala anterior citou (gênero tem de bater). */
 function quemNaFala(fala: string, elenco: ReadonlyArray<FichaDePersonagem>, anterior: readonly string[]): string[] {
   const f = String(fala ?? '')
   if (!f.trim()) return []
   const nomes = elenco.filter((e) => palavra(e.nome.replace(/^the\s+/i, '')).test(f) || (e.nucleo.toLowerCase() !== e.nome.toLowerCase() && palavra(e.nucleo).test(f))).map((e) => e.nome)
-  if (nomes.length > 0) return nomes
   const ele = /\b(?:he|him|his|himself)\b/i.test(f)
   const ela = /\b(?:she|her|hers|herself)\b/i.test(f)
-  return anterior.filter((n) => { const e = elenco.find((x) => x.nome === n); return !!e && ((ele && e.genero === 'man') || (ela && e.genero === 'woman') || ((ele || ela) && elenco.length === 1 && e.tipo !== 'humano')) })
+  const porPronome = anterior.filter((n) => { const e = elenco.find((x) => x.nome === n); return !!e && ((ele && e.genero === 'man') || (ela && e.genero === 'woman') || ((ele || ela) && elenco.length === 1 && e.tipo !== 'humano')) })
+  if (nomes.length > 0) {
+    if (!PRONOME_COM_SEGUNDO_0412) return nomes
+    const extras = porPronome.filter((n) => {
+      if (nomes.includes(n)) return false
+      const e = elenco.find((x) => x.nome === n)
+      if (!e) return false
+      return !nomes.some((ja) => elenco.find((x) => x.nome === ja)?.genero === e.genero)
+    })
+    return [...nomes, ...extras]
+  }
+  return porPronome
 }
 
 /** O gênero que o VISUAL dá à figura contradiz o personagem? ("a young woman" não é o menino; figura neutra não contradiz.) */

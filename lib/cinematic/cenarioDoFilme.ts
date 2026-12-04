@@ -33,4 +33,6 @@ export const REGRAS_DO_ESCRITOR_DE_CENAS = [
   // Agora é comum a todo escritor. A rede determinística (última cena quase igual à 1ª → eixo do desfecho) já é universal em
   // prepararQualidadeDoFilme (lib/cinematic/filmQuality.ts), que roda nas duas estradas.
   '- KINEO-FECHO-ABERTURA-0311 CLOSING SHOT DIFFERS FROM THE OPENING: the last shot shows how the story ends, in a different place, moment, shot size or camera angle from the first shot; never repeat the opening image (same subject in the same place with the same framing). When a host opens and closes the film speaking to the lens, the closing host shot uses a different shot size and a different spot of the same setting.',
+  // KINEO-PRONOME-NO-QUADRO-0412 [CEO 04/12, ENSAIO-PARTE-A-N4-0412.md A3 c2 + V14]: "Then he climbed the stairs" virou escada vazia "as if inviting someone".
+  '- KINEO-PRONOME-NO-QUADRO-0412 PRONOUNS: when a narration line uses a personal pronoun ("he", "she", "they") referring to a named character from the previous line, show that character visibly performing the action in the shot; never replace them with an empty room, staircase or object "as if inviting someone".',
 ].join('\n')

@@ -386,8 +386,14 @@ const OUTRA_PESSOA_RE = /\b(older|elderly|old|young|younger|teen|teenage|child|k
  * pelo nome ("Benny"); pronome não identifica ninguém. Uma cena que descreve OUTRA
  * pessoa com o mesmo papel ("the older woman", "a young man") não recebe a ficha.
  */
+// KINEO-POSSESSIVO-OBJETO-SEM-FICHA-0412 [CEO 04/12, V14]: "Hachiko's grave" (6cdfd944 c7) e "rich boy's daily commute" (20801791 c2)
+// são possessivos de túmulo/abstração — não provam presença viva do personagem no quadro.
+export const POSSESSIVO_OBJETO_SEM_FICHA_0412: boolean = true // desligar = false (origin/main byte a byte)
+const POSSESSIVO_OBJETO_0412_RE = /\b(?:[a-z]+\s+){0,2}[a-z]+(?:'s|’s)\s+(?:grave|gravestone|tomb|tombstone|memorial|monument|statue|daily\s+commute|commute|legacy|memory|memories|disappearance|absence|fate)\b/gi
+
 export function mentionsStoryCharacter(visual: string, character: string | null): boolean {
-  const v = (visual || '').toLowerCase()
+  const raw = (visual || '').toLowerCase()
+  const v = POSSESSIVO_OBJETO_SEM_FICHA_0412 ? raw.replace(POSSESSIVO_OBJETO_0412_RE, ' ') : raw
   const c = (character || '').toLowerCase()
   if (!v || !c) return false
   const nome = (character || '').match(/^([A-Z][a-z]{2,}(?: [A-Z][a-z]+)?),/)?.[1]
