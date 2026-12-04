@@ -12,13 +12,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import * as L from '../lib/growth/checkoutSaida3011'
-import { filmeGratisNaCaixa } from '../lib/growth/filmeGratisNaCaixa'
+
 
 const requireCjs = createRequire(import.meta.url)
 const realReact = requireCjs('react')
 const { renderToStaticMarkup } = requireCjs('react-dom/server')
 const { loader } = requireCjs('../docs/recreate-0911/test-recreate.cjs')
+const L: typeof import('../lib/growth/checkoutSaida3011') = loader()('lib/growth/checkoutSaida3011')
+const { filmeGratisNaCaixa } = loader()('lib/growth/filmeGratisNaCaixa')
 const raiz = path.resolve(import.meta.dirname, '..')
 const ler = (f: string) => fs.readFileSync(path.join(raiz, f), 'utf8').replace(/\r\n/g, '\n')
 const PERGUNTA = 'components/checkout/PerguntaSaidaCheckout.tsx'
@@ -65,7 +66,7 @@ type No = { type?: unknown; props?: Record<string, unknown> & { children?: unkno
 const nos = (x: unknown): No[] => Array.isArray(x) ? x.flatMap(nos) : x && typeof x === 'object' && 'props' in (x as No) ? [x as No, ...nos((x as No).props?.children)] : []
 const html = (x: unknown) => (x ? renderToStaticMarkup(x) : '')
 
-type Cenario = { lingua?: string; pathname?: string; cookie?: string; respostas?: Record<string, unknown>; armazenado?: Record<string, string>; fontes?: Record<string, string>; conviteOk?: boolean; busca?: string; sessao?: Record<string, string>; janela?: boolean }
+type Cenario = { registrar?: (nome:string, meta:Record<string,unknown>)=>Promise<boolean>; lingua?: string; pathname?: string; cookie?: string; respostas?: Record<string, unknown>; armazenado?: Record<string, string>; fontes?: Record<string, string>; conviteOk?: boolean; busca?: string; sessao?: Record<string, string>; janela?: boolean }
 function montaGlobais(c: Cenario) {
   const eventos: { nome: string; meta: Record<string, unknown> }[] = []
   const pedidos: string[] = []
@@ -95,7 +96,7 @@ function carrega(arquivo: string, m: ReturnType<typeof motor>, c: Cenario, event
     react: m.React,
     'next/navigation': { usePathname: () => c.pathname ?? '/pricing' },
     'next/link': { __esModule: true, default: (p: Record<string, unknown>) => realReact.createElement('a', p, p.children as never) },
-    '@/lib/analytics': { trackEvent: async (nome: string, meta: Record<string, unknown>) => { eventos.push({ nome, meta }); return true } },
+    '@/lib/analytics': { trackEvent: async (nome: string, meta: Record<string, unknown>) => { eventos.push({ nome, meta }); return c.registrar ? c.registrar(nome,meta) : true } },
     '@/components/InterfaceLanguage': { useInterfaceLanguage: () => c.lingua ?? 'en' },
     '@/components/checkout/ConviteFilmeGratisAntes': { __esModule: true, default: Convite },
   }
@@ -368,6 +369,69 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
   }
   return erros.slice(antes)
 }
+
+async function recibos(fontes: Record<string,string> = {}) {
+  const {default: assert} = await import('node:assert/strict')
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://fixture.invalid'
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture'
+  delete process.env.VERCEL_ENV
+  const rows = new Map<string, Record<string, any>>()
+  let falhar = true, chamadas = 0, chamadasEscolha = 0, perdeu = true
+  const db = { from: (table: string) => {
+    assert.equal(table, 'events')
+    return { upsert: (row: Record<string, any>, options: unknown) => {
+      assert.deepEqual(options, {onConflict:'id',ignoreDuplicates:true})
+      if (row.name === L.EVENTOS_SAIDA.motivo && falhar) return {error:{message:'offline'}}
+      if (!rows.has(row.id)) rows.set(row.id,row)
+      return {error:null}
+    }}
+  }}
+  const post = loader({
+    'next/server':{NextResponse:{json:(body:unknown)=>body}},
+    '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:null}})}})},
+    '@supabase/supabase-js':{createClient:()=>db},
+  },fontes)('app/api/events/route').POST
+  const track = async (name:string, meta:Record<string,unknown>)=>{
+    if (name!==L.EVENTOS_SAIDA.motivo && name!==L.EVENTOS_SAIDA.escolha) return true
+    if (name===L.EVENTOS_SAIDA.motivo) chamadas++
+    else chamadasEscolha++
+    const result = await post({nextUrl:new URL('https://fixture.invalid/pricing'),headers:new Headers(),json:async()=>({event_name:name,metadata:meta})})
+    if(name===L.EVENTOS_SAIDA.motivo && result.stored && perdeu){perdeu=false;throw Error('resposta perdida após commit')}
+    return result.stored===true
+  }
+  const c:Cenario={fontes,registrar:track}
+  const g=montaGlobais(c), m=motor(), P=carrega(PERGUNTA,m,c,g.eventos)
+  const ctx={origem:'volta',tier:'starter',billing:'monthly'}
+  const render=()=>m.render(()=>P(ctx))
+  const clique=(tree:unknown, key:string, value?:string) => {
+    const no=nos(tree).find(n=>value===undefined?n.props?.[key]!==undefined:n.props?.[key]===value)
+    assert(no?.props); (no.props.onClick as ()=>void)()
+  }
+  let tree=await render()
+  clique(tree,'data-checkout-exit-reason','preco');clique(tree,'data-checkout-exit-reason','preco')
+  tree=await render()
+  assert.equal(chamadas,1,'duplo clique');assert.equal(chamadasEscolha,1,'uma escolha')
+  assert.equal(rows.size,1);assert.doesNotMatch(html(tree),/Thanks, that helps/);assert.match(html(tree),/Try again/)
+  falhar=false
+  clique(tree,'data-checkout-exit-retry');tree=await render()
+  assert.equal(rows.size,2);assert.doesNotMatch(html(tree),/Thanks, that helps/);assert.match(html(tree),/Try again/)
+  clique(tree,'data-checkout-exit-retry');tree=await render()
+  assert.match(html(tree),/Thanks, that helps/); assert.equal(chamadasEscolha,1); assert.equal(chamadas,3)
+  assert.equal(rows.size,2,'reenvio após commit não duplica');assert.deepEqual([...rows.values()].map(r=>[r.name,r.metadata.reason]),[[L.EVENTOS_SAIDA.escolha,'preco'],[L.EVENTOS_SAIDA.motivo,'preco']])
+}
+await recibos()
+for(const [old,changed] of [
+  ["if (!salvo) { setGravacao('falhou'); return }","if (false) return"],
+  ['if (!sessao || emVoo.current || terminou.current) return','if (!sessao || terminou.current) return'],
+  ['if (!tentativa.current || tentativa.current.motivo !== m)', 'if (true)'],
+]){
+  const original=ler(PERGUNTA)
+  if (!original.includes(old)) throw Error('Mutante sem alvo: '+old)
+  const {default: assert}=await import('node:assert/strict')
+  await assert.rejects(()=>recibos({[PERGUNTA]:original.replace(old,changed)}),{name:'AssertionError'})
+}
+console.log('Recibo de gravação: escolha, falha do banco, resposta perdida após commit, retry idempotente, duplo clique e três mutantes.')
+if (process.argv.includes('--so-recibo')) process.exit(0)
 
 const base = await regras()
 if (base.length) { console.error('VERMELHO:\n' + base.join('\n')); process.exit(1) }

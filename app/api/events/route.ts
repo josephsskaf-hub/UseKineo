@@ -589,6 +589,17 @@ export async function POST(req: NextRequest) {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
+    if (name === 'checkout_exit_option_selected' || (name === 'checkout_exit_reason' && 'receipt_id' in metadata)) {
+      const { checkoutExitReceipt } = await import('@/lib/growth/checkoutExitReceipt')
+      const receipt = checkoutExitReceipt(name, metadata)
+      if (!receipt) return NextResponse.json({ ok: false, stored: false }, { status: 400 })
+      delete stampedMetadata.text
+      if (receipt.text) stampedMetadata.text = receipt.text
+      row.id = receipt.id
+      const saved = await admin.from('events').upsert(row, { onConflict: 'id', ignoreDuplicates: true })
+      return NextResponse.json({ ok: !saved.error, stored: !saved.error })
+    }
+
     const passiveOffer = name === DELIVERY_OFFER_VIEWED
     const { trigger, card } = metadata
     const passiveTrigger = trigger === 'zero_click_ready' || trigger === 'library'

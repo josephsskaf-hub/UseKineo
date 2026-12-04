@@ -66,6 +66,11 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
   const [enviado, setEnviado] = useState(false)
   const [fechado, setFechado] = useState(false)
   const [conviteNoCartao, setConviteNoCartao] = useState(false)
+  const [gravacao, setGravacao] = useState<'livre' | 'enviando' | 'falhou'>('livre')
+  const emVoo = useRef(false)
+  const terminou = useRef(false)
+  const tentativa = useRef<{ id: string; motivo: MotivoDeSaida; escolhaSalva: boolean } | null>(null)
+  const reenvio = useRef<(() => void) | null>(null)
   const vista = useRef(false)
   const [voltaDoHistorico, setVoltaDoHistorico] = useState(0)
 
@@ -154,20 +159,53 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
   if (!sessao || fechado) return null
   const c = COPIA_SAIDA[lingua]
   const superficie = origem === 'volta' ? 'checkout_cancelled' : (pathname ?? 'retorno')
-  const grava = (m: MotivoDeSaida, livre?: string) => {
-    marcar(sessao.chave, m)
-    void trackEvent(EVENTOS_SAIDA.motivo, { reason: m, tier: sessao.tier, billing: sessao.billing, surface: superficie, origin: origem, lang: lingua, ...(livre ? { text: livre } : {}) })
-  }
-  const escolhe = (m: MotivoDeSaida) => {
+  async function grava(m: MotivoDeSaida, livre?: string, finalizar = true) {
+    if (!sessao || emVoo.current || terminou.current) return
+    emVoo.current = true
     setMotivo(m)
-    onMotivo?.(m)
-    if (m !== 'outro') { grava(m); setEnviado(true) }
-    // "Quero testar antes": o convite vem no cartão só se a página ainda não mostra um (a /pricing já mostra; não repetir).
-    if (m === 'testar_antes') setConviteNoCartao(!document.querySelector?.('[data-checkout-free-film-invite]:not([data-checkout-free-film-invite^="exit_"])'))
+    setGravacao('enviando')
+    reenvio.current = () => { void grava(m, livre, finalizar) }
+    try {
+      if (!tentativa.current || tentativa.current.motivo !== m) {
+        tentativa.current = { id: crypto.randomUUID(), motivo: m, escolhaSalva: false }
+      }
+      const atual = tentativa.current
+      const dados = { reason: m, tier: sessao.tier, billing: sessao.billing, surface: superficie, origin: origem, lang: lingua, receipt_id: atual.id }
+      const persistir = async (nome: string, campos: Record<string, unknown>) => {
+        let timer: ReturnType<typeof setTimeout> | undefined
+        try {
+          return await Promise.race([trackEvent(nome, campos), new Promise<false>(resolve => { timer = setTimeout(() => resolve(false), 10000) })])
+        } finally {
+          clearTimeout(timer)
+        }
+      }
+      if (!atual.escolhaSalva) {
+        atual.escolhaSalva = await persistir(EVENTOS_SAIDA.escolha, dados)
+        if (!atual.escolhaSalva) { setGravacao('falhou'); return }
+      }
+      if (finalizar) {
+        const salvo = await persistir(EVENTOS_SAIDA.motivo, { ...dados, ...(livre ? { text: livre } : {}) })
+        if (!salvo) { setGravacao('falhou'); return }
+        if (terminou.current) return
+        terminou.current = true
+        marcar(sessao.chave, m)
+        setEnviado(true)
+        onMotivo?.(m)
+        if (m === 'testar_antes') setConviteNoCartao(!document.querySelector?.('[data-checkout-free-film-invite]:not([data-checkout-free-film-invite^="exit_"])'))
+      }
+      setGravacao('livre')
+      reenvio.current = null
+    } catch {
+      setGravacao('falhou')
+    } finally {
+      emVoo.current = false
+    }
   }
+  const escolhe = (m: MotivoDeSaida) => { void grava(m, undefined, m !== 'outro') }
   const fecha = () => {
+    terminou.current = true
     setFechado(true)
-    if (!enviado) void trackEvent(EVENTOS_SAIDA.perguntaFechada, { surface: superficie, tier: sessao.tier, billing: sessao.billing, answered: false })
+    if (!enviado) void trackEvent(EVENTOS_SAIDA.perguntaFechada, { surface: superficie, tier: sessao.tier, billing: sessao.billing, ...(gravacao === 'livre' ? { answered: false } : { save_state: gravacao }) })
   }
   const caixa: React.CSSProperties = origem === 'retorno'
     ? { position: 'relative', margin: '8px auto', width: 'calc(100% - 16px)', maxWidth: 720 } // faixa no fluxo da página (como a da Black Friday): nunca cobre o botão de compra, em nenhuma largura
@@ -184,7 +222,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
       {!enviado && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
           {MOTIVOS_DE_SAIDA.map((m) => (
-            <button key={m} type="button" data-checkout-exit-reason={m} data-checkout-cancel-reason={m} /* a telemetria de objeção da tela de volta para de medir no clique */ aria-pressed={motivo === m} onClick={() => escolhe(m)}
+            <button key={m} type="button" data-checkout-exit-reason={m} data-checkout-cancel-reason={m} /* a telemetria de objeção da tela de volta para de medir no clique */ disabled={gravacao !== 'livre'} aria-pressed={motivo === m} onClick={() => escolhe(m)}
               style={{ padding: origem === 'retorno' ? '6px 11px' : '8px 13px', borderRadius: 999, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: 'var(--text, #111)', background: motivo === m ? 'var(--accent-soft, rgba(47,107,255,.12))' : 'transparent', border: '1px solid var(--border, #d9dde5)' }}>
               {c.motivos[m]}
             </button>
@@ -192,11 +230,18 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
         </div>
       )}
       {!enviado && motivo === 'outro' && (
-        <form style={{ display: 'flex', gap: 8, marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); grava('outro', limpaTextoLivre(texto) || undefined); setEnviado(true) }}>
-          <input value={texto} onChange={(e) => setTexto(e.target.value.slice(0, TEXTO_LIVRE_MAX))} maxLength={TEXTO_LIVRE_MAX} placeholder={c.outroDica} aria-label={c.outroDica}
+        <form style={{ display: 'flex', gap: 8, marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); void grava('outro', limpaTextoLivre(texto) || undefined) }}>
+          <input disabled={gravacao !== 'livre'} value={texto} onChange={(e) => setTexto(e.target.value.slice(0, TEXTO_LIVRE_MAX))} maxLength={TEXTO_LIVRE_MAX} placeholder={c.outroDica} aria-label={c.outroDica}
             data-checkout-exit-text="" style={{ flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 10, border: '1px solid var(--border, #d9dde5)', background: 'var(--bg, #fff)', color: 'var(--text, #111)', fontSize: 14 }} />
-          <button type="submit" data-checkout-exit-send="" style={{ padding: '8px 14px', borderRadius: 10, border: 0, background: 'var(--accent, #2f6bff)', color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{c.enviar}</button>
+          <button type="submit" disabled={gravacao !== 'livre'} data-checkout-exit-send="" style={{ padding: '8px 14px', borderRadius: 10, border: 0, background: 'var(--accent, #2f6bff)', color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{c.enviar}</button>
         </form>
+      )}
+      {!enviado && gravacao === 'enviando' && <p role="status">{lingua === 'pt' ? 'Salvando…' : 'Saving…'}</p>}
+      {!enviado && gravacao === 'falhou' && (
+        <p role="status">
+          {lingua === 'pt' ? 'A gravação não foi confirmada. ' : 'Saving wasn’t confirmed. '}
+          <button type="button" data-checkout-exit-retry="" onClick={() => reenvio.current?.()}>{lingua === 'pt' ? 'Tentar de novo' : 'Try again'}</button>
+        </p>
       )}
       {enviado && motivo === 'testar_antes' && conviteNoCartao && <ConviteFilmeGratisAntes superficie={`exit_${superficie}`} compacto aoDecidir={(ok) => { if (!ok) setConviteNoCartao(false) }} />}{/* sem direito ao convite, o cartão volta a fechar sozinho */}
     </section>

@@ -51,6 +51,7 @@ export const COPIA_CONVITE: Readonly<Record<Lingua, { titulo: string; texto: str
 /** Nomes dos eventos (o /api/events aceita; nenhum é do servidor). */
 export const EVENTOS_SAIDA = {
   perguntaVista: 'checkout_exit_question_shown',
+  escolha: 'checkout_exit_option_selected',
   motivo: 'checkout_exit_reason',
   perguntaFechada: 'checkout_exit_question_closed',
   conviteVisto: 'checkout_free_film_invite_shown',
