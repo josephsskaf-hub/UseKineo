@@ -14,7 +14,11 @@ const MAIN = '369b735a8'
 const QP = 'lib/kling4QuatroPlanos.ts'
 const lf = (s) => s.replace(/\r\n/g, '\n')
 const J = JSON.parse(fs.readFileSync('scripts/test-support/n4a-metades-reais-0412.json', 'utf8')).metades
-const carrega = (troca) => createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => (troca ? troca(r, t) : t) })
+// [KINEO-RESERVA-DO-LUGAR-0412] este guardião mede o N4-a sozinho: a reserva do espaço da cláusula do lugar (commit seguinte, guardião próprio
+// test-reserva-do-lugar-0412.mjs) fica desligada aqui; com ela, 625707ac c1 e c2 trocam a ação inteira pela cortada, de propósito.
+const RESERVA = 'export const RESERVA_DO_LUGAR_0412: boolean = true'
+const semReserva = (t) => { if (!t.includes(RESERVA)) throw new Error('a chave RESERVA_DO_LUGAR_0412 sumiu'); return t.replace(RESERVA, RESERVA.replace('true', 'false')) }
+const carrega = (troca) => createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => { const x = r === QP ? semReserva(t) : t; return troca ? troca(r, x) : x } })
 const cps = (s) => Array.from(s).length
 const limpa = (s) => s.replace(/^Scene \d+: [^.]+\.\s*/u, '').replace(/\s(?:Wide|Medium|Close-up|Extreme close-up|Low-angle|High-angle|Over-the-shoulder)[^.]{0,40}shot\.(?=\s)/u, '').replace(/\s*Every (?:screen|page|sign|label)[^.]*\./u, '').replace(/\s+/gu, ' ').trim()
 const chave = (m) => `${m.filme} c${m.cena}`
@@ -80,7 +84,7 @@ const p = problemas(atual, main)
 if (p.length) { console.error('FAIL\n' + p.join('\n')); falhas++ } else console.log(`ok · A2 ${Object.keys(COM_ACAO).length} metades com o foco + a ação da cena · A3 as outras ${J.length - Object.keys(COM_ACAO).length} como hoje (2 com o Place: da cena)`)
 for (const k of Object.keys(COM_ACAO)) console.log(`   ${k}\n     main:  ${main[k]}\n     agora: ${atual[k]}`)
 
-const qpAtual = lf(fs.readFileSync(QP, 'utf8'))
+const qpAtual = semReserva(lf(fs.readFileSync(QP, 'utf8')))
 const desl = qpAtual.replace('export const METADE_COM_ACAO_DA_CENA_0412: boolean = true', 'export const METADE_COM_ACAO_DA_CENA_0412: boolean = false')
 if (desl === qpAtual) { console.error('FAIL A4 chave não encontrada'); falhas++ } else {
   const d = metades(carrega((r, t) => (r === QP ? desl : t)))

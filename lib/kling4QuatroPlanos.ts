@@ -203,6 +203,7 @@ export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoe
     if (opcoes.relato && dA1.length >= 12) { opcoes.relato.espaco = maxAcao - 2; opcoes.relato.caiuNaFala = cortaInteiro(dA1, maxAcao - 1, true) === null }
     return montarA1(acaoDaSecao(secao.descricao, fala, acaoDaCena(p), maxAcao))
   }
+  const acao = opcoes.objetoConcreto && norm(secao.pexelsQuery) ? `Main subject of this shot: ${pista(secao)}, shown in motion.` : `Shot focus: ${pista(secao)}. This shot shows only this moment: ${fala}.`
   const molde = opcoes.objetoConcreto === true && !!norm(secao.pexelsQuery)
   if (molde && METADE_COM_ACAO_DA_CENA_0412) { // KINEO-METADE-COM-ACAO-DA-CENA-0412 (N4-a) — ver o cabeçalho de acaoDaMetade0412
     const lugarN4 = lugar || (/Place: [^.]+\./u.exec(p)?.[0] ?? '')
@@ -210,13 +211,24 @@ export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoe
     const montarCom = (q: string, l = lugar) => (a: string) => norm(`${meio} ${luz} ${periodo} ${origem} ${q} ${l} ${a}${epoca ? ` The scene is a ${epoca}.` : ''}${cauda}`)
     const montar = montarCom(quem)
     // a frase de ação inteira com a ficha; senão cortada em fronteira, com a ficha sem a cláusula de estilo (como na metade com descrição)
+    // KINEO-RESERVA-DO-LUGAR-0412 — com a cláusula do lugar aberta (PLANO_SEM_LUGAR_METADE_0412) e a cena-mãe sem "Setting:", a ação deixa o espaço dela
+    const reserva = RESERVA_DO_LUGAR_0412 && PLANO_SEM_LUGAR_METADE_0412 === 'public' && !lugar ? cp1911(LUGAR_DO_ANTERIOR_2511) + 1 : 0
     for (const [m, inteira] of [[montar, true], [montarCom(quemSemEstilo(quem)), false]] as const) {
-      const a = acaoDaMetade0412(pista(secao), acaoDaCena(p), PLANO_DA_FALA_TETO - cp1911(m('')) - 1, inteira)
+      const a = acaoDaMetade0412(pista(secao), acaoDaCena(p), PLANO_DA_FALA_TETO - cp1911(m('')) - 1 - reserva, inteira)
       if (a) return m(a)
+    }
+    if (reserva) { // sem espaço para o foco, a ação cortada que guarda as palavras da etiqueta já diz o assunto do plano: vai sem a linha do foco
+      const m = montarCom(quemSemEstilo(quem)), foco = `Main subject of this shot: ${norm(pista(secao)).replace(/[\s.!?…;,:]+$/u, '')}.`
+      const a = acaoDaMetade0412(pista(secao), acaoDaCena(p), PLANO_DA_FALA_TETO - cp1911(m('')) - 1 - reserva + cp1911(foco) + 1, false)
+      if (a) return m(a.slice(foco.length + 1))
+      // nem assim: o molde (com o "Place:" da cena-mãe, se houver), com a ficha inteira ou sem a cláusula de estilo, para a cláusula do lugar caber
+      for (const q of [quem, quemSemEstilo(quem)]) {
+        const soLugar = montarCom(q, lugarN4)(acao) // o molde de sempre (aqui dentro objetoConcreto e a etiqueta existem)
+        if (cp1911(soLugar) + reserva <= PLANO_DA_FALA_TETO) return soLugar
+      }
     }
     if (lugarN4 !== lugar) { const so = montarCom(quem, lugarN4)(`Main subject of this shot: ${pista(secao)}, shown in motion.`); if (cp1911(so) <= PLANO_DA_FALA_TETO) return so } // sem a ação: ao menos o lugar da cena
   }
-  const acao = opcoes.objetoConcreto && norm(secao.pexelsQuery) ? `Main subject of this shot: ${pista(secao)}, shown in motion.` : `Shot focus: ${pista(secao)}. This shot shows only this moment: ${fala}.`
   return norm(`${meio} ${luz} ${periodo} ${origem} ${quem} ${lugar} ${acao}${epoca ? ` The scene is a ${epoca}.` : ''}${cauda}`)
 }
 
@@ -233,6 +245,11 @@ export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoe
 // para 30 caracteres dela: a etiqueta de hoje, só com o "Place: …" da cena-mãe se houver. Sem nada disso, e desligada: a metade de hoje, byte a byte.
 // Fora daqui (decisão da CEO): PLANO_SEM_LUGAR_2511 ('internal') segue como está.
 export const METADE_COM_ACAO_DA_CENA_0412: boolean = true // desligar = false
+// KINEO-RESERVA-DO-LUGAR-0412 [CEO 04/12, opção A] — com o N4-a e a cláusula do lugar do vizinho aberta (PLANO_SEM_LUGAR_METADE_0412 = 'public'), a metade que
+// levava a ação da cena-mãe ocupava os 430 e ficava sem a cláusula (14 de 26 metades reais com lugar, contra 19 na main): as duas do 815dbef7, a floresta que
+// criou a chave, saíam com ação e SEM lugar. Agora, com a cena-mãe sem "Setting:", a ação é cortada (em fronteira) deixando o espaço da cláusula mais longa
+// (a do plano anterior, + 1 espaço); a ação que não couber nem assim cai no molde, que recebe a cláusula. Desligar = false (o N4-a de antes, byte a byte).
+export const RESERVA_DO_LUGAR_0412: boolean = true
 const VAZIAS_0412 = new Set(['with', 'from', 'into', 'over', 'their', 'this', 'that', 'shot', 'scene', 'view', 'closeup', 'close', 'wide', 'medium'])
 const SO_ESTILO_0412 = /^(?:photorealistic|ultra-detailed|dramatic cinematic|cinematic|smooth camera|same (?:photorealistic|3D)|faceless)\b/iu
 // o enquadramento no começo da ação da cena-mãe ("A close-up of a glowing orb…") sai: a escala de cada plano é da rota (KINEO-K4-PLANO-VARIADO-1111),

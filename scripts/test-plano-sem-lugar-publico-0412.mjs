@@ -16,8 +16,12 @@ const lf = (s) => s.replace(/\r\n/g, '\n')
 const M = JSON.parse(fs.readFileSync('scripts/test-support/plano-sem-lugar-publico-0412.json', 'utf8')).metades
 const cps = (s) => Array.from(s).length
 const limpa = (s) => s.replace(/^Scene \d+: [^.]+\.\s*/u, '').replace(/\s(?:Wide|Medium|Close-up|Extreme close-up|Low-angle|High-angle|Over-the-shoulder)[^.]{0,40}shot\.(?=\s)/u, '').replace(/\s*Every (?:screen|page|sign|label|board|bottle|comic)[^.]*\./u, '').replace(/\s+/gu, ' ').trim()
-const fonte = lf(fs.readFileSync(QP, 'utf8')), rota = lf(fs.readFileSync(R, 'utf8'))
-const carrega = (q) => createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => (r === QP && q ? q : t) })
+// [KINEO-RESERVA-DO-LUGAR-0412] este guardião mede a abertura da metade sozinha (o N4-a de antes da reserva: 14 de 26); a reserva do espaço da
+// cláusula (commit seguinte) tem guardião próprio, test-reserva-do-lugar-0412.mjs, e leva as metades com lugar de 14 a 22.
+const RESERVA = 'export const RESERVA_DO_LUGAR_0412: boolean = true'
+const semReserva = (t) => { if (!t.includes(RESERVA)) throw new Error('a chave RESERVA_DO_LUGAR_0412 sumiu'); return t.replace(RESERVA, RESERVA.replace('true', 'false')) }
+const fonte = semReserva(lf(fs.readFileSync(QP, 'utf8'))), rota = lf(fs.readFileSync(R, 'utf8'))
+const carrega = (q) => createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => (r === QP ? q ?? fonte : t) })
 const ABERTA = "export const PLANO_SEM_LUGAR_METADE_0412: ModoPlanoSemLugar2511 = 'public'"
 // quantas metades ganham a cláusula para o cliente: na metade enviada (a main) e com o N4-a (o que esta ponta envia)
 const ALVO = { enviada: 19, n4a: 14 }
