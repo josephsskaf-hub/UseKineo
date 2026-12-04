@@ -3,11 +3,18 @@ import AdminFunnelTable from './AdminFunnelTable'
 
 const columns = ['Dia', 'Sessões', 'Sessões da lista', 'País observado', 'Contas', 'Contas da lista', 'Contas / sessões', 'Filmes entregues', 'Contas que baixaram', 'Contas no checkout', 'Primeira assinatura paga']
 const formatRate = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
-export default function FluxoPaisCompradorTabela({ rows, cutoff }: { rows: CountryFunnelRow[]; cutoff: number }) {
+export type BuyerGoal = { baseline:number | null; target:number | null; average:number | null }
+export default function FluxoPaisCompradorTabela({ rows, cutoff, goal }: { rows: CountryFunnelRow[]; cutoff: number; goal:BuyerGoal }) {
   const end = new Intl.DateTimeFormat('pt-BR', { timeZone:'America/Sao_Paulo', dateStyle:'short', timeStyle:'short' }).format(cutoff)
   return <section aria-labelledby="pais-comprador-titulo" className="mx-4 sm:mx-6 mb-6 rounded-xl p-3" style={{ background:'var(--card)', border:'1px solid var(--border)', color:'var(--text)' }}>
     <h2 id="pais-comprador-titulo" className="font-bold">Fluxo de país comprador por dia</h2>
     <p className="text-xs my-2">21 dias de São Paulo · Corte em {end}. Dias recentes tiveram menos tempo para baixar, abrir checkout e assinar.</p>
+    <dl className="flex flex-wrap gap-4 my-3 text-sm">
+      <div><dt>Base · 04/12 inteiro</dt><dd>{goal.baseline ?? 'Pendente'}</dd></div>
+      <div><dt>Alvo · 5 × base</dt><dd>{goal.target ?? 'Pendente'}</dd></div>
+      <div><dt>Média · 7 dias completos</dt><dd>{goal.average === null ? 'Pendente' : formatRate.format(goal.average)}</dd></div>
+    </dl>
+    <p className="text-xs mb-2">Régua em sessões humanas observadas de países da lista por dia.</p>
     <div role="region" tabIndex={0} aria-label="Fluxo diário, tabela com rolagem horizontal" style={{overflowX:'auto'}}>
       <AdminFunnelTable>
         <thead><tr>{columns.map(label => <th key={label} scope="col" className="p-2 text-right" style={{minWidth:72}}>{label}</th>)}</tr></thead>

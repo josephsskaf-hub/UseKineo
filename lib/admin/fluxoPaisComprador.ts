@@ -15,7 +15,7 @@ export type Action = { name: string; user_id: string; created_at: string; metada
 export type CountryFunnelRow = { day: string; visits: number; observed: number; listedVisits: number | null; accounts: number; cohort: number; films: number; downloads: number; checkouts: number; subscriptions: number; rate: number | null }
 
 export function confirmedSubscription({ name, metadata: m }: Action) {
-  if (m?.source !== 'stripe_webhook' || !m.stripe_subscription_id || m.stripe_livemode === false) return false
+  if (m?.source !== 'stripe_webhook' || !m.stripe_subscription_id || m.stripe_livemode !== true) return false
   if (name === 'subscription_invoice_paid') return m.trial_conversion === true && !!m.stripe_invoice_id && Number(m.amount_paid) > 0
   return name === 'payment_success' && m.checkout_mode === 'subscription' && m.stripe_payment_status === 'paid' &&
     m.card_trial !== true && !!m.stripe_session_id && Number(m.amount_total) > 0
@@ -41,7 +41,7 @@ export function countryFunnel(cutoff: number, accounts: Account[], landings: Lan
     row.visits++
     if (at < COUNTRY_START || !l.country || !/^[A-Z]{2}$/i.test(l.country) || l.country.toUpperCase() === 'XX') continue
     row.observed++
-    if (paisDaListaConfirmado(l.country)) row.listedVisits!++
+    if (paisDaListaConfirmado(l.country) && row.listedVisits !== null) row.listedVisits++
   }
   const cohort = new Map<string, { since: number; row: CountryFunnelRow }>()
   for (const a of new Map(accounts.map(a => [a.id,a])).values()) {
@@ -76,4 +76,15 @@ export function countryFunnel(cutoff: number, accounts: Account[], landings: Lan
     if (row.visits && !row.observed) row.listedVisits = null
   }
   return [...rows.values()]
+}
+
+export const BASELINE_DAY = '2026-12-04'
+export const BASELINE_END = Date.parse('2026-12-05T00:00:00-03:00')
+
+export function buyerTrafficGoal(rows: CountryFunnelRow[], cutoff: number, historicalBase: number | null = null) {
+  const baseline = cutoff < BASELINE_END ? null : rows.find(r => r.day === BASELINE_DAY)?.listedVisits ?? historicalBase
+  const completed = rows.slice(1, 8)
+  const measurable = completed.length === 7 && completed.every(r => r.day >= BASELINE_DAY && r.listedVisits !== null)
+  const average = measurable ? completed.reduce((sum, row) => sum + (row.listedVisits ?? 0), 0) / 7 : null
+  return { baseline, target:baseline === null ? null : baseline * 5, average }
 }
