@@ -63,7 +63,9 @@ async function longAuthorHint(run) {
     const ending = 'The engines hum as the plane climbs over the clouds.'
     assert.ok(before.includes(ending), 'OFF fixture must retain original ending')
     assert.ok(after.includes(ending), 'epoch removed the author’s final action on ' + index)
-    if (index < 2) assert.ok(before.includes('Every page shows only aged texture'), 'OFF fixture must retain surface protection')
+    // [reancorado 04/12, N4-c] a cabine de 1971 (jornal e bilhete, nada de "old") leva a folha limpa ("Every page is clean blank paper."), não o papel
+    // envelhecido: a proteção da superfície segue lá, e a época ligada a mantém byte a byte (a conferência das frases abaixo).
+    if (index < 2) assert.ok(/Every page (?:shows only aged texture|is clean blank paper)/u.test(before), 'OFF fixture must retain surface protection')
     else assert.ok(before.includes('Keep the face and outfit of @Image1.'), 'OFF reference fixture must retain identity')
     // Preserve every complete sentence that actually reached the provider in OFF,
     // including the seat/camera scale, surface protection and reference identity.

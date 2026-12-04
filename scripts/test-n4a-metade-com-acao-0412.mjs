@@ -76,7 +76,10 @@ function problemas(t, main) {
 let falhas = 0
 const antigo = execFileSync('git', ['show', `${MAIN}:${QP}`], { encoding: 'utf8' })
 const main = metades(carrega((r, t) => (r === QP ? antigo : t)))
-const naoRepro = J.filter((m) => limpa(main[chave(m)]) !== limpa(m.texto_curto_enviado))
+// A1 é a main INTEIRA (os arquivos que esta ponta muda: o N4-b e o N4-c mexem no texto curto da cena-mãe); A2 a A4 isolam o N4-a: só este arquivo da main
+const DA_MAIN = Object.fromEntries([QP, 'lib/cinematic/filmQuality.ts', 'lib/cinematic/superficieSemTexto.ts'].map((a) => [a, execFileSync('git', ['show', `${MAIN}:${a}`], { encoding: 'utf8' })]))
+const mainInteira = metades(createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => DA_MAIN[r] ?? t }))
+const naoRepro = J.filter((m) => limpa(mainInteira[chave(m)]) !== limpa(m.texto_curto_enviado))
 if (naoRepro.length) { console.error(`FAIL A1 a main não reproduz o enviado: ${naoRepro.map(chave).join(', ')}`); falhas++ } else console.log(`ok · A1 a main ${MAIN} reproduz as 12 metades reais enviadas (sem a referência, a escala e a superfície)`)
 
 const atual = metades(carrega())

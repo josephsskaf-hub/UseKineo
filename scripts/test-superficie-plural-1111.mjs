@@ -31,6 +31,8 @@ function loader(over = {}) {
 // pedido de texto em positivo vencia o "no readable text" do fim. Trava (Node puro, sem rede), com o prompt REAL do despacho: (a) a cena ganha a
 // frase da página e o pedido de texto vira marcas ilegíveis; (b) o plano do Kling 4 leva a frase da página na proteção e não pede texto;
 // (c) plurais de tela e placa casam; cena sem superfície fica igual; "letters" (palavra da proteção) não vira superfície. Mutantes no fim.
+// [KINEO-SUPERFICIE-DO-OBJETO-0412] M1 e M3 mudam TODAS as listas de página (a de sempre e as do N4-c, PAGINA_ANTIGA_0412 e PAGINA_0412): com a chave
+// ligada a lista de sempre não roda para a página, e o mutante só nela ficava verde sem testar nada.
 const R = JSON.parse(readFileSync(join(root, 'scripts/test-support/pedido-2120f018-1111.json'), 'utf8'))
 const SUP = 'lib/cinematic/superficieSemTexto.ts'
 function problems(over) {
@@ -65,11 +67,11 @@ let n = 1, falhas = 0
 console.log('ok  estado atual limpo (o pergaminho no plural ganha a página sem letra; o pedido de texto vira marcas ilegíveis)')
 const sup = read(SUP), fq = read('lib/cinematic/filmQuality.ts')
 const MUT = [
-  ['M1 o plural volta a escapar', { [SUP]: sup.replace('(?:scrolls?|parchments?|', '(?:scroll|parchment|') }],
+  ['M1 o plural volta a escapar', { [SUP]: sup.replaceAll('(?:scrolls?|parchments?|', '(?:scroll|parchment|') }],
   ['M2 o pedido de texto fica', { [SUP]: sup.replace('const semPedido = semTextoPedidoNaSuperficie(prompt)', 'const semPedido = prompt') }],
   ['M4 a frase sem letra volta a ser longa', { [SUP]: sup.replace('faint marks too small to read`)', 'faint marks and symbols too small and soft to read`)') }],
   ['M5 a pontuação solta volta', { 'lib/cinematic/filmQuality.ts': fq.replace("  action = action.replace(/([.!?])(?:\\s*[,;:.])+\\s*$/u, '$1')\n", '') }],
-  ['M3 "letters" vira superfície', { [SUP]: sup.replace('|page|pages|letter|', '|page|pages|letters?|') }],
+  ['M3 "letters" vira superfície', { [SUP]: sup.replaceAll('|page|pages|letter|', '|page|pages|letters?|') }],
 ]
 for (const [nome, over] of MUT) {
   const [k, v] = Object.entries(over)[0]

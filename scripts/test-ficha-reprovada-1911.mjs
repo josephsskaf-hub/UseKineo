@@ -82,8 +82,11 @@ async function prova(over = {}) {
   { const l0 = F.limiteDaImagem({ acao: 'nada', imagens: ['u', null], referencia: true }), l1 = F.limiteDaImagem({ acao: 'sem_ficha', imagens: ['u', null, 'v'], referencia: false }), l2 = F.limiteDaImagem({ acao: 'sem_ancoras', imagens: null, referencia: true })
     no(l0.imagens_com_a_ficha !== 0 || l0.ficha_so_saiu_do_texto || l1.imagens_com_a_ficha !== 2 || !l1.ficha_so_saiu_do_texto || l1.referencia_com_a_ficha || l2.imagens_com_a_ficha !== null || !l2.referencia_com_a_ficha || !l2.ficha_so_saiu_do_texto, `L3 o limite honesto: imagens desenhadas com a ficha que vão ao motor (${JSON.stringify([l0, l1, l2])})`) }
   // o eco = o envio (4eb0c0c9 plano 3: depois que a ficha sai, a superfície cabe; cortar o plano já montado não a punha)
+  // [reancorado 04/12, N4 (ponta 9f9b05bfc)] o plano 3 é a 2ª metade da cena 2 (sem imagem-chave própria) e não cita página: com o N4-c (3), semSuperficieAlheia0412,
+  // ele não herda mais "Every page…" da cena-mãe, montado de novo ou não (o test-n4c guarda isso). A prova de "montado de novo" passa ao plano 2: com a ficha fora
+  // das CENAS sobra espaço e a ação da cena entra ("each sound effect causing his eyes to pop open"); cortar o plano já montado não a punha. A superfície fica.
   { const real = envio(ECO, ECO.cenas.map(F.semFicha)), velho = envio(ECO, ECO.cenas).map(F.semFicha)
-    no(!real[2].includes('Every page shows only aged texture') || real[2] === velho[2], `E1 4eb0c0c9: a ficha sai das CENAS e o plano é montado de novo (${real[2]})`) }
+    no(!real[1].includes('each sound effect causing his eyes to pop open') || !real[1].includes('Every page shows only aged texture') || real[1] === velho[1], `E1 4eb0c0c9: a ficha sai das CENAS e o plano é montado de novo (${real[1]})`) }
   // a decisão
   const juiz = (v) => { const c = []; return { c, f: async (ps) => { c.push(ps); if (v instanceof Error) throw v; return v } } }
   { const j = juiz(APROVADA); const r = await F.fichaQueVaiAoMotor({ veredito: APROVADA, prompts: [NATAL], julgarDeNovo: j.f })
