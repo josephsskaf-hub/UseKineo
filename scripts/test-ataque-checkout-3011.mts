@@ -94,6 +94,9 @@ function carrega(arquivo: string, m: ReturnType<typeof motor>, c: Cenario, event
   const Convite = (p: { superficie: string; aoDecidir?: (ok: boolean) => void }) => { p.aoDecidir?.(c.conviteOk !== false); return realReact.createElement('aside', { 'data-convite-stub': p.superficie }) }
   const stubs = {
     react: m.React,
+    '@/lib/supabase/client': { createClient: () => ({ auth: { getSession: async () => ({
+      data: { session: c.cookie ? { user: { id: 'conta-ficticia' } } : null }, error: null,
+    }) } }) },
     'next/navigation': { usePathname: () => c.pathname ?? '/pricing' },
     'next/link': { __esModule: true, default: (p: Record<string, unknown>) => realReact.createElement('a', p, p.children as never) },
     '@/lib/analytics': { trackEvent: async (nome: string, meta: Record<string, unknown>) => { eventos.push({ nome, meta }); return c.registrar ? c.registrar(nome,meta) : true } },

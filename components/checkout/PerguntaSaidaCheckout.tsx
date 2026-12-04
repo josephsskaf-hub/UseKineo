@@ -16,6 +16,7 @@ import { usePathname } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes'
+import { withCheckoutSession } from '@/lib/growth/checkoutResumeSession'
 import ConviteFilmeGratisAntes from '@/components/checkout/ConviteFilmeGratisAntes'
 import {
   COPIA_SAIDA, EVENTOS_SAIDA, MOTIVOS_DE_SAIDA, PERGUNTA_SAIDA_LIGADA, TEXTO_LIVRE_MAX,
@@ -123,9 +124,10 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     const controle = new AbortController()
     // A hora do atalho é a da SAÍDA da consulta: um clique de compra durante a consulta é mais novo e anula o atalho (revisor, B).
     const inicio = Date.now()
-    void fetch(`/api/stripe/checkout/resume?surface=${SUPERFICIE_DA_PERGUNTA}`, { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controle.signal })
-      .then((r) => (r.ok ? r.json() : null))
+    void withCheckoutSession(controle.signal, () => fetch(`/api/stripe/checkout/resume?surface=${SUPERFICIE_DA_PERGUNTA}`, { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controle.signal }))
+      .then((r) => (r?.ok ? r.json() : null))
       .then((o: { available?: boolean; tier?: string; billing?: string; reason?: string } | null) => {
+        if (controle.signal.aborted) return
         if (!o || o.available !== true) {
           // Só respostas firmes viram atalho; falha passageira (perfil ou cobrança indisponível) consulta de novo na próxima tela.
           if (o && (o.reason === 'none' || o.reason === 'stale' || o.reason === 'already_subscribed')) gravarSessao(CHAVE_SEM_CHECKOUT, String(inicio))

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { isNonCommercialSurface } from '@/lib/nonCommercialSurface'
+import { withCheckoutSession } from '@/lib/growth/checkoutResumeSession'
 import styles from './CheckoutResumeBanner.module.css'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch, useStalledCheckout } from '@/lib/checkoutTelemetry'
@@ -98,17 +99,18 @@ export default function CheckoutResumeBanner() {
     }
 
     const controller = new AbortController()
-    void fetch('/api/stripe/checkout/resume', {
+    void withCheckoutSession(controller.signal, () => fetch('/api/stripe/checkout/resume', {
       method: 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
       signal: controller.signal,
-    })
+    }))
       .then(async (response) => {
-        if (!response.ok) return null
+        if (!response?.ok) return null
         return response.json() as Promise<CheckoutResumeOffer | { available: false }>
       })
       .then((result) => {
+        if (controller.signal.aborted) return
         if (!result || result.available !== true) {
           setOffer(null)
           return
