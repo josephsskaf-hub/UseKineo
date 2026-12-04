@@ -36,7 +36,49 @@ export function frasesDeSuperficie(prompt: string): string[] {
     // no LED screens", e a superfície NEGADA contava como presente: toda cena de época ganhava "Every screen glows with soft abstract light and colour."
     // e o motor desenhou a tela brilhando (em cima do baú, na moldura do avental). O que vem depois de "no / without / never" até a vírgula não está na cena.
     .replace(/\b(?:absolutely\s+)?(?:no|without|never)\b[^,;.]*/giu, ' ')
-  return SUPERFICIES.filter((s) => s.re.test(p)).map((s) => s.frase)
+  return SUPERFICIE_DO_OBJETO_0412 ? frasesDoObjeto0412(p) : SUPERFICIES.filter((s) => s.re.test(p)).map((s) => s.frase)
+}
+
+// ═══ KINEO-SUPERFICIE-DO-OBJETO-0412 (N4-c) [CEO 04/12; varredura V3 do Gemini, docs/revisao-videos/varredura-0412/CASOS-N4-0412.md] ═══
+// A frase positiva da superfície contradizia o objeto da cena (reproduzido na main 369b735a8 com as linhas reais do planos.jsonl):
+// (1) "displays?" casava o VERBO ("a glass case displays tribal artifacts", 327b45f4 c4) e o "display of" ("a brilliant display of flowing Northern
+//     Lights", 90ef8301 c3): o museu e a aurora ganhavam "Every screen glows…". Agora tela é palavra de tela; "display" só conta quando é aparelho
+//     ("digital display", "LED display", "display screen").
+// (2) documento, caderno e livro de hoje caíam no balde do pergaminho ("aged texture and faint decorative lines"): o escritório 3D do 50a39117 e o
+//     diorama do 21fe3936 viraram papel velho. Rolo, pergaminho e manuscrito seguem envelhecidos; a página só envelhece quando a cena diz que o papel
+//     é velho ou é de época ("Period setting:"); senão é folha limpa.
+// (3) a 2ª metade de uma cena fundida (sem imagem-chave própria) herdava a frase da cena-mãe: o adolescente no espelho do 007f5539 c2 levava
+//     "Every screen glows…" sem tela nenhuma (semSuperficieAlheia0412, chamada em lib/kling4QuatroPlanos planosPorSecao).
+// Chave desligada = main byte a byte.
+export const SUPERFICIE_DO_OBJETO_0412: boolean = true
+export const PAGINA_LIMPA_0412 = 'every page is clean blank paper'
+const TELA_0412 = /\b(?:smartphones?|phones?|cellphones?|screens?|monitors?|laptops?|tablets?|tvs?|(?:digital|led|lcd|oled|electronic|computer|video|touch|touchscreen|holographic|dashboard)\s+displays?|displays?\s+(?:screens?|panels?|monitors?))\b/i
+const PAGINA_ANTIGA_0412 = /\b(?:scrolls?|parchments?|manuscripts?)\b/i
+const PAGINA_0412 = /\b(?:books?|page|pages|letter|diary|diaries|journals?|newspapers?|maps?|documents?|notebooks?)\b/i
+const PAPEL_VELHO_0412 = /\b(?:ancient|antique|vintage|medieval|aged|weathered|yellowed|historic(?:al)?|centur(?:y|ies))\b|(?<![-\w])old\b|\bPeriod setting:/i
+const escapa0412 = (f: string) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+function frasesDoObjeto0412(p: string): string[] {
+  return SUPERFICIES.flatMap((s) => {
+    if (s === SUPERFICIES[1]) return TELA_0412.test(p) ? [s.frase] : []
+    if (s === SUPERFICIES[2]) return PAGINA_ANTIGA_0412.test(p) || (PAGINA_0412.test(p) && PAPEL_VELHO_0412.test(p)) ? [s.frase] : PAGINA_0412.test(p) ? [PAGINA_LIMPA_0412] : []
+    return s.re.test(p) ? [s.frase] : []
+  })
+}
+
+/** KINEO-SUPERFICIE-DO-OBJETO-0412 (3) — o plano sem as frases de superfície da cauda que o próprio corpo (antes de "no readable text") não cita.
+ *  Só para o plano sem imagem-chave própria: o que ele não cita não está na imagem nem no texto. Chave desligada ou nada a tirar: o mesmo texto. */
+export function semSuperficieAlheia0412(plano: string): string {
+  const p = String(plano ?? '')
+  const i = p.search(/,?\s*no readable text/u)
+  if (!SUPERFICIE_DO_OBJETO_0412 || i < 0) return p
+  const corpo = p.slice(0, i)
+  const doCorpo = new Set(frasesDeSuperficie(corpo))
+  let cauda = p.slice(i)
+  for (const f of [...SUPERFICIES.map((s) => s.frase), PAGINA_LIMPA_0412]) {
+    if (doCorpo.has(f)) continue
+    cauda = cauda.replace(new RegExp(`\\s*${escapa0412(f.charAt(0).toUpperCase() + f.slice(1))}\\.`, 'u'), '')
+  }
+  return corpo + cauda
 }
 
 /** O prompt com as superfícies descritas em positivo, no fim (a 1ª frase continua sendo a ação da cena). */

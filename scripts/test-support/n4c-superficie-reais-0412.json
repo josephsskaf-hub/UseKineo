@@ -1,0 +1,102 @@
+{
+ "fonte": "docs/revisao-videos/varredura-0412/planos.jsonl (varredura do Gemini 04/12) e CASOS-N4-0412.md; conta truncada em 8; metades em n4a-metades-reais-0412.json",
+ "casos": [
+  {
+   "filme": "327b45f4",
+   "conta8": "e29a1c6a",
+   "cena": 4,
+   "motor": "kling/v4/image-to-video",
+   "tipo": "plano",
+   "cena_longa": 3,
+   "texto_curto_enviado": "Scene 4: use middle keyframe 2. Photoreal film. Inside a dimly lit museum, a glass case displays tribal artifacts — spears, masks, and tools, representing the isolated tribe's culture. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "21fe3936",
+   "conta8": "c2231ecb",
+   "cena": 3,
+   "motor": "kling/v4/image-to-video",
+   "tipo": "plano",
+   "cena_longa": 2,
+   "texto_curto_enviado": "Scene 3: text-directed shot, no new keyframe for this scene. 3D animated film. Wide shot. Everyone shown has the natural features of Spanish people. Low-poly diorama of a document landing on a desk, surrounded by scattered papers and two confused characters. no readable text, letters, numbers, labels or signage, writing out of focus and unreadable. Every page shows only aged texture and faint decorative lines. Mouth closed, no speaking."
+  },
+  {
+   "filme": "c65451cf",
+   "conta8": "0bc54535",
+   "cena": 1,
+   "motor": "kling/v4/image-to-video",
+   "tipo": "plano",
+   "cena_longa": 1,
+   "texto_curto_enviado": "Scene 1: use the start image. Photoreal film. A person seen in silhouette from behind sits at a desk, absorbed in a laptop, while an open window shows trees swaying in the wind. no readable text, letters, numbers, labels or signage anywhere in the frame. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "90ef8301",
+   "conta8": "2a2da09c",
+   "cena": 3,
+   "motor": "kling/v4/image-to-video",
+   "tipo": "cena",
+   "cena_longa": 3,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back. A mesmerizing shot of energetic particles colliding with atmospheric gases, igniting a brilliant display of flowing Northern Lights across the night sky., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, epic, golden_hour, broadcast, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Every screen glows with soft abstract light and colour.",
+   "texto_curto_enviado": "Scene 3: use middle keyframe 2. Photoreal film. A mesmerizing shot of energetic particles colliding with atmospheric gases, igniting a brilliant display of flowing Northern Lights across the night sky. photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, , ., no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "50a39117",
+   "conta8": "c4a22f7b",
+   "cena": 1,
+   "motor": "kling/v4/image-to-video",
+   "tipo": "cena",
+   "cena_longa": 1,
+   "texto_longo": "Film visual medium: stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. Medium shot, subject centered and clearly readable, slow push-in. The only person in this shot is the same main character (Kevin, la banane, exactly as the author wrote; appearance anchors: green stem, clean-shaven, yellow skin; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene); any other person described below is replaced by this same character. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. A cluttered office desk is shown up close, with a ripe banana placed next to a stack of disheveled documents, hinting at the secret to be uncovered. The lighting is dim, adding to the intrigue of the scene. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same 3D animated art style in every scene, same character design and palette, consistent lighting, never mix with live-action or photorealism, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: Kevin, la banane, exactly as the author wrote; appearance anchors: green stem, clean-shaven, yellow skin; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene. Every page shows only aged texture and faint decorative lines.",
+   "texto_curto_enviado": "Scene 1: use the start image. 3D animated film. Identity: Kevin, la banane, exactly as the author wrote; appearance anchors: green stem, clean-shaven, yellow skin; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors. A cluttered office desk is shown up close, no readable text, letters, numbers, labels or signage. Every page shows only aged texture and faint decorative lines. Mouth closed, no speaking."
+  },
+  {
+   "filme": "8080f7e8",
+   "conta8": "ddbb3d8b",
+   "cena": 2,
+   "motor": "kling/v4/image-to-video",
+   "tipo": "cena",
+   "cena_longa": 2,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. An old, worn book resting on a wooden table, its cover faded, with soft light illuminating the title, surrounded by shadows., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Period setting: 1965 (1960s). People in the shot wear period-accurate 1960s clothing true to their own place and role, with period props. Every page shows only aged texture and faint decorative lines.",
+   "texto_curto_enviado": "Scene 2: use middle keyframe 1. Photoreal film. Medium shot, subject centered and clearly readable. Period setting: 1965 (1960s). An old, worn book resting on a wooden table, its cover faded, with soft light illuminating the title, surrounded by shadows.  photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, , . ., no readable text, letters, numbers, labels or signage. Every page shows only aged texture and faint decorative lines. Mouth closed, no speaking."
+  },
+  {
+   "filme": "8080f7e8",
+   "conta8": "ddbb3d8b",
+   "cena": 3,
+   "motor": "kling/v4/image-to-video",
+   "tipo": "cena",
+   "cena_longa": 3,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back. A dramatic view of a map showing the northern regions, with a clear indication of the shifting, illuminated by the northern lights above., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Period setting: 1965 (1960s). People in the shot wear period-accurate 1960s clothing true to their own place and role, with period props. Every page shows only aged texture and faint decorative lines.",
+   "texto_curto_enviado": "Scene 3: use middle keyframe 2. Photoreal film. Period setting: 1965 (1960s). A dramatic view of a map showing the northern regions, with a clear indication of the shifting, illuminated by the northern lights above.  photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, , . ., no readable text, letters, numbers, labels or signage. Every page shows only aged texture and faint decorative lines. Mouth closed, no speaking."
+  },
+  {
+   "filme": "07a146d4",
+   "conta8": "06b12b97",
+   "cena": 1,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "tipo": "cena",
+   "cena_longa": 1,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. photorealistic, ultra-detailed. A wealthy man waking up in a luxurious bedroom, looking shocked at a digital screen displaying an enormous bank account balance. The room is adorned with rich velvet drapes and a crystal chandelier, illuminated by golden-hour light streaming through a large arched window. The same main character appears in this scene, consistent design: the wealthy man, exactly as the author wrote: \"wealthy man\"; appearance anchors: 40-60, short gray, clean-shaven, medium skin, wearing dark suit and tie; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, luxurious, cinematic_dark, cinematic, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Every screen glows with soft abstract light and colour. The same main character appears in this scene, consistent design: a wealthy young man.",
+   "texto_curto_enviado": "Photoreal film. Identity: the wealthy man, exactly as the author wrote: \"wealthy man\"; appearance anchors: 40-60, short gray, clean-shaven, medium skin, wearing dark suit and tie; a real person filmed in photorealistic live action. A wealthy man waking up in a luxurious bedroom, looking shocked at a digital, no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Keep the face and outfit of @Image1. Mouth closed, no speaking."
+  },
+  {
+   "filme": "625707ac",
+   "conta8": "3e2da8bf",
+   "cena": 3,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "tipo": "cena",
+   "cena_longa": 2,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Close-up on a telling detail of the action, shallow depth of field, gentle rack focus. photorealistic, ultra-detailed. A confident young man focused on trading stocks, surrounded by multiple stock market trading monitors displaying vibrant graphs and numbers. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, luxurious, cinematic_dark, cinematic, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. Every screen glows with soft abstract light and colour.",
+   "texto_curto_enviado": "Photoreal film. Identity: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action. A confident young man focused on trading stocks, surrounded by multiple stock market, no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Keep the face and outfit of @Image2. Mouth closed, no speaking."
+  },
+  {
+   "filme": "1d58094b",
+   "conta8": "762c60a2",
+   "cena": 6,
+   "motor": "minimax/h3-max-turbo/image-to-video",
+   "tipo": "frases",
+   "cena_longa": 6,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed. Close-up of scribes recording the names of dark spirits, their quills moving swiftly over aged parchment, capturing the weight of their secrets. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, period piece set strictly in the historical era being narrated: only the things this shot describes, each exactly as it looked at that time, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing No people, no human figures and no faces anywhere in this shot. Every page shows only aged texture and faint decorative lines.",
+   "texto_curto_enviado": "Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed. Close-up of scribes recording the names of dark spirits, their quills moving swiftly over aged parchment, capturing the weight of their secrets. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, period piece set strictly in the historical era being n"
+  }
+ ]
+}

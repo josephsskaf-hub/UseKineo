@@ -1,3 +1,4 @@
+import { semSuperficieAlheia0412 } from '@/lib/cinematic/superficieSemTexto' // KINEO-SUPERFICIE-DO-OBJETO-0412 (3)
 // KINEO-K4-PLANO-POR-SECAO-1111 [CEO 11/11, decisão delegada pelo dono: "item 5 aprovado", atrás de interruptor]
 // O filme grátis de 15 s nasce com 4 seções (HOOK, MICRO REWARD 1, MICRO REWARD 2, PAYOFF) e vira 3 cenas
 // (lib/durationByEngine.ts seedanceShortMarkedScenes): duas seções vizinhas se fundem numa cena só, e o motor mostra uma delas
@@ -321,7 +322,10 @@ export function planosPorSecao(a: {
       falas.push(i === 0 && pos === 0 && prefixo ? `${prefixo} ${fala}` : fala)
     })
   })
-  return { prompts: comSujeitoDaCenaNaMetade(prompts, a.prompts, falas, grupos), stills, falas, grupos } // KINEO-SUJEITO-NA-METADE-1711
+  const comSujeito = comSujeitoDaCenaNaMetade(prompts, a.prompts, falas, grupos) // KINEO-SUJEITO-NA-METADE-1711
+  // KINEO-SUPERFICIE-DO-OBJETO-0412 (3) — a metade sem imagem-chave própria não herda a frase de superfície que o texto dela não cita
+  const segunda = grupos.flatMap((g) => g.map((_, pos) => g.length > 1 && pos > 0))
+  return { prompts: comSujeito.map((p, k) => (segunda[k] && !stills[k] ? semSuperficieAlheia0412(p) : p)), stills, falas, grupos }
 }
 
 // ═══ KINEO-SUJEITO-NA-METADE-1711 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — o sujeito obrigatório sobrevive à cena fundida ═══
