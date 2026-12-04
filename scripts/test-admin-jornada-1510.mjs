@@ -260,6 +260,7 @@ async function provas(over = {}) {
       'next/navigation': { redirect: (u) => { espias.redirect = u; throw new Error('NEXT_REDIRECT') } },
       '@/components/admin/AdminAbas': { __esModule: true, default: (p) => React.createElement('nav', { 'data-aba': p.atual }) },
       // reancorado KINEO-EP2-PAINEL-3110 — o cartão do placar de 31/10 entra depois do CeoClient, só no ramo do admin.
+      '@/components/admin/FluxoPaisComprador': { __esModule: true, default: () => React.createElement('section', { 'data-fluxo-pais': true }) },
       '@/components/admin/FunilDoDia3110': { __esModule: true, default: () => React.createElement('section', { 'data-funil': 'ep2' }) },
     }
     return { mod: carregarTsx(F.home, deps, over), espias }
@@ -274,7 +275,7 @@ async function provas(over = {}) {
     const html = renderToStaticMarkup(await a.mod.default({ searchParams: {} }))
     const b = homeCom('cliente@exemplo.com', { aba: 'clientes' })
     const html2 = renderToStaticMarkup(await b.mod.default({ searchParams: { aba: 'clientes' } }))
-    return a.espias.ceo === 1 && html.includes('data-aba="visao"') && html.includes('data-film-monitor') && !html2.includes('data-film-monitor') && html.includes('data-ceo="visao"') && html.indexOf('data-aba') < html.indexOf('data-ceo') &&
+    return a.espias.ceo === 1 && html.includes('data-fluxo-pais') && !html2.includes('data-fluxo-pais') && html.includes('data-aba="visao"') && html.includes('data-film-monitor') && !html2.includes('data-film-monitor') && html.includes('data-ceo="visao"') && html.indexOf('data-aba') < html.indexOf('data-ceo') &&
       b.espias.ceo === 0 && b.espias.redirect === null && html2.includes('data-ceo="negado"')
   })
 
@@ -426,6 +427,8 @@ async function provas(over = {}) {
 function semMonitor(text, file) {
   if (file !== F.home) return text
   const inserts = [
+    "import FluxoPaisComprador from '@/components/admin/FluxoPaisComprador'",
+    '      <FluxoPaisComprador />',
     "import FilmMonitor from '@/components/admin/FilmMonitor'",
     // KINEO-ADMIN-3-FILTROS-0112 — re-ancorado: a mesma linha do monitor agora leva também o card de 3 filtros; sai inteira, como antes.
     "import LiveNowProvider from '@/components/admin/LiveNowData'",
