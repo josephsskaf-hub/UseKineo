@@ -20,12 +20,16 @@ export async function GET(req: NextRequest) {
     if (!SHOWCASE_UUID.test(videoId)) return json({ error: 'invalid' }, 400)
     const admin = showcaseAdminClient()
     if (!admin) return json({ error: 'unavailable' }, 503)
-    const { data: row, error } = await admin.from('videos').select(SHOWCASE_VIDEO_COLUMNS)
-      .eq('id', videoId).eq('user_id', user.id).abortSignal(AbortSignal.timeout(5000)).maybeSingle()
+    const checkLink = new URL(req.url).searchParams.get('linkAfterDownload') === '1'
+    const columns = checkLink ? SHOWCASE_VIDEO_COLUMNS + ',final_video_url' : SHOWCASE_VIDEO_COLUMNS
+    const { data: row, error } = await admin.from('videos').select(columns)
+      .eq('id', videoId).eq('user_id', user.id).abortSignal(AbortSignal.timeout(5000)).maybeSingle<ShowcaseRow>()
     if (error) return json({ error: 'unavailable' }, 503)
     if (!row) return json({ error: 'not_found' }, 404)
-    if (new URL(req.url).searchParams.get('linkAfterDownload') === '1') {
-      return json({ videoId, group: filmLinkGroup(user.id, row.published_at, row.status) })
+    if (checkLink) {
+      const playback = row.final_video_url || row.video_url
+      if (typeof playback !== 'string' || !playback.trim()) return json({ videoId, group: null })
+      return json({ videoId, group: filmLinkGroup(user.id, row.published_at ?? null, row.status ?? '') })
     }
     const published = row.published_via === SHOWCASE_CONSENT_SOURCE && !!row.published_at
     const film = toShowcaseFilm(row, user.email)
