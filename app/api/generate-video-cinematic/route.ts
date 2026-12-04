@@ -216,6 +216,7 @@ import { checkAiRenderDailyCap, AI_RENDER_CAP_MESSAGE } from '@/lib/aiRenderCirc
 import { parseUserScript } from '@/lib/scriptParser'
 import { temMarcaDeBusca, REGRA_DA_PISTA } from '@/lib/cinematic/pistaNaoManda' // KINEO-PISTA-NAO-MANDA-0411
 import { REGRA_DA_PISTA_CLIMA_2511 } from '@/lib/cinematic/pistaNaoManda' // KINEO-PLANO-SEM-LUGAR-2511 (A)
+import { detectarAberturaVaga0412, enriquecerDescritorAbertura0412, garantirSujeitoNaAbertura0412 } from '@/lib/cinematic/aberturaSujeito0412' // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
 import { PLANO_SEM_LUGAR_2511, planoSemLugarLigado, comLugarNasMetades2511 } from '@/lib/kling4QuatroPlanos' // KINEO-PLANO-SEM-LUGAR-2511
 import { PLANO_SEM_LUGAR_METADE_0412 } from '@/lib/kling4QuatroPlanos' // KINEO-PLANO-SEM-LUGAR-METADE-0412 — a parte B com chave própria
 import { contaDaCasaExata as contaDaCasaExata2511 } from '@/lib/internalAccounts' // KINEO-PLANO-SEM-LUGAR-2511 — a casa EXATA
@@ -1164,6 +1165,10 @@ ${REGRAS_DO_ESCRITOR_DE_CENAS}
   // CRU da narração como prompt visual. Contagem errada é violação do
   // contrato ("EXACTLY N items"), não falha de transporte: uma segunda
   // chamada, cobrando a contagem, antes de o chamador cair no texto cru.
+  // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412 — fora do bloco recortado pelos guardiões antigos: abertura com fala vaga + entorno puxa sujeito da cena 2
+  const ab0412 = (!lote || lote.numeros[0] === 1) && typeof enriquecerDescritorAbertura0412 === 'function' ? enriquecerDescritorAbertura0412(system, userMsg, scenes) : { system, userMsg, abertura: null }
+  const sysDescritor0412 = ab0412.system
+  const userDescritor0412 = ab0412.userMsg
   let best: string[] = []
   for (let tentativa = 0; tentativa < 2; tentativa++) {
     const t0Descritor1911 = Date.now() // KINEO-DESCRITOR-FORTE-1911 (A2)
@@ -1174,8 +1179,8 @@ ${REGRAS_DO_ESCRITOR_DE_CENAS}
       {
         model: modelo ?? 'gpt-4o-mini', // KINEO-DESCRITOR-FORTE-1911 (A2): ausente = o de sempre
         messages: [
-          { role: 'system', content: porSecao ? sistemaPorSecao(system) + (camPorSecao2511 ? REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511 : REGRA_DO_PLANO_DA_FALA) : system }, // KINEO-CAMERA-POR-SECAO-2511 (camPorSecao2511: só com a chave) // KINEO-PLANO-DA-FALA-1911 (A1): só na chamada por seção · [ensaio A2 19/11] sem as linhas de câmera ("aerial" abria 34 de 47)
-          { role: 'user', content: tentativa === 0 ? userMsg : `${userMsg}\n\nYour previous answer had ${best.length} descriptions. Return EXACTLY ${scenes.length} descriptions, one per scene, in order.` },
+          { role: 'system', content: porSecao ? sistemaPorSecao(sysDescritor0412) + (camPorSecao2511 ? REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511 : REGRA_DO_PLANO_DA_FALA) : sysDescritor0412 }, // KINEO-CAMERA-POR-SECAO-2511 (camPorSecao2511: só com a chave) // KINEO-PLANO-DA-FALA-1911 (A1): só na chamada por seção · [ensaio A2 19/11] sem as linhas de câmera ("aerial" abria 34 de 47)
+          { role: 'user', content: tentativa === 0 ? userDescritor0412 : `${userDescritor0412}\n\nYour previous answer had ${best.length} descriptions. Return EXACTLY ${scenes.length} descriptions, one per scene, in order.` },
         ],
         temperature: 0.6,
         max_tokens: Math.max(1000, 90 * scenes.length + 200), // [TRAVA 8.2] KLING25-DESCRICOES: espelho de descriptionTokenBudget (lib/cinematic/sceneDescriptions) — era 1000 fixo
@@ -7571,11 +7576,13 @@ ${prompt}`, narracao: null, style: styleAnchor })
     // volta KEEP ou REWRITE. Só o plano visual muda; a narração nunca é tocada. Falha aberta.
     // O relato vai ao evento (medição) e ao dry-run (validação a $0). Ver lib/cinematic/speechImageAlign.ts.
     let alinhamentoFalaImagem: AlignReport | null = null
+    const aberturaVagaClassica0412 = typeof detectarAberturaVaga0412 === 'function' ? detectarAberturaVaga0412(scenes) : null // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
     try {
       const alinhado = alinhamentoSemRecusa2011(await alignShotsToSpeech({
         topic: prompt,
         scenes: scenes.map((sc) => ({ voiceover: sc.voiceover ?? '', shot: sc.aiPrompt || sc.stockSearchQuery || sc.description || '' })),
         ...(typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511 ? { pistaDeClima: true } : {}), // KINEO-PLANO-SEM-LUGAR-2511 (A)
+        ...(aberturaVagaClassica0412 ? { openingSubject: aberturaVagaClassica0412.temaSeguinte } : {}), // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
       }, wantsKling ? kling25AlignBudget(scenes.length) : undefined)) // KINEO-KLING25-PLANOS-5S-2026-09-28: o dobro de cenas ganha teto de tokens e prazo proporcionais; Seedance/Veo: chamada idêntica
       if (alinhado) {
         const historiaAlinhada = await contextoDoFiltro(comVocabularioDoLugar(`${prompt} ${scenes.map((sc) => sc.voiceover ?? '').join(' ')}`)) // KINEO-META95-ASSUNTO-1910 — + o assunto traduzido; null = o plano reescrito sobe sem o scrub (era comVocabularioDoLugar(...) direto) [KINEO-MONUMENTO-2026-10-13]
@@ -7597,6 +7604,14 @@ ${prompt}`, narracao: null, style: styleAnchor })
       }
     } catch (e) {
       console.warn('[fala-x-imagem] falhou, planos originais seguem:', e instanceof Error ? e.message : String(e))
+    }
+    // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412 — rede determinística pós-supervisor: cena 1 com fala vaga + entorno ainda sem o sujeito da cena 2 ganha o sujeito na 1ª frase
+    if (typeof garantirSujeitoNaAbertura0412 === 'function') {
+      const abGuar0412 = garantirSujeitoNaAbertura0412(scenes)
+      if (abGuar0412.corrigido && abGuar0412.novoPrompt && scenes[0]) {
+        scenes[0].aiPrompt = abGuar0412.novoPrompt
+        console.log(`[cinematic] KINEO-ABERTURA-SUJEITO-0412: sujeito "${abGuar0412.abertura?.temaSeguinte}" promovido na cena 1`)
+      }
     }
     // KINEO-SUJEITO-TODOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"] — o sujeito central do
     // KINEO-SUJEITO-TODOS-0311 — PEDIDO (o avião, a criança, a arca) em pelo menos 1 cena também na estrada clássica (Seedance/Veo/Kling 2.5): a decisão calibrada do
