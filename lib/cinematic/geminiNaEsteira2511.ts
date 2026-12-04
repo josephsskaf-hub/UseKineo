@@ -61,6 +61,19 @@ export type TipoRefGemini0412 = 'humano' | 'animal' | 'criatura'
 export const substantivoRefGemini0412 = (tipo: TipoRefGemini0412 | null | undefined, ativo: boolean = GEMINI_REF_BICHO_0412): 'person' | 'animal' | 'character' =>
   !ativo ? 'person' : tipo === 'animal' ? 'animal' : tipo === 'criatura' ? 'character' : 'person'
 
+/** KINEO-GEMINI-REF-BICHO-0412 — pós-ajuste idempotente sobre prompt natural já montado (narrado ou falado) quando há referência não-humana; humano ou chave desligada = mesmo texto byte a byte. */
+export function ajustarPromptRefBicho0412(prompt: string, tipos: ReadonlyArray<TipoRefGemini0412 | null | undefined>, ativo: boolean = GEMINI_REF_BICHO_0412): string {
+  if (!ativo || !tipos.some((t) => t && t !== 'humano')) return prompt
+  let out = prompt.replace(/the person in the (first|second) reference image/g, (_m, ord: string) => {
+    const idx = ord === 'second' ? 1 : 0
+    return `the ${substantivoRefGemini0412(tipos[idx], ativo)} in the ${ord} reference image`
+  })
+  if (substantivoRefGemini0412(tipos[0], ativo) !== 'person') {
+    out = out.replace(/, who keeps the same look( and the same voice)? in every shot where they appear\./, ', keeping the same look$1 in every shot where it appears.')
+  }
+  return out
+}
+
 /** O pedido do Gemini a partir da entrada do Kling 4 reference já montada (multi_prompt + image_urls). Fora do formato = null (o Kling 4 de sempre). */
 export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | null | undefined>, opcoes: { referenciaNatural?: boolean; tipos?: ReadonlyArray<TipoRefGemini0412 | null | undefined> } = {}): EntradaDoGemini | null {
   const natural = opcoes.referenciaNatural === true // KINEO-GEMINI-REF-NATURAL-3011
