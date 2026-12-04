@@ -124,7 +124,8 @@ export interface CleanDownloadUpsellInput {
 
 export function decideCleanDownloadUpsell(input: CleanDownloadUpsellInput): { visible: boolean; reason: CleanDownloadUpsellReason; version: typeof DOWNLOAD_UPSELL_CLEAN_VERSION } {
   const version = DOWNLOAD_UPSELL_CLEAN_VERSION
-  if ((!input.trigger || input.trigger === 'download_click') && !input.downloadClicked) {
+  const waitingForFile = OFERTA_APOS_DOWNLOAD_0312 === 'on' && input.trigger === 'download_click' && input.deliveredThisFilm === false
+  if (waitingForFile || ((!input.trigger || input.trigger === 'download_click') && !input.downloadClicked)) {
     return { visible: false, reason: 'no_download_yet', version }
   }
   if (input.hasWatermark) return { visible: false, reason: 'has_watermark', version }
