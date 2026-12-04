@@ -535,5 +535,10 @@ html[data-theme='dark'] .kpn-bars i{background:#F2F4F7!important}
 }
 [data-purchase-start]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 [data-purchase-start]:hover{filter:brightness(.94)}
+@media(max-width:390px){
+  .klp .nav-in:has([data-purchase-start]) .logo .mk{display:none!important}
+  .klp .nav-right:has(>[data-purchase-start]){gap:4px}
+  .klp .nav-right>a.btn[data-purchase-start]{flex:none;white-space:nowrap;padding:0 8px!important}
+}
 .pv-stage[data-direct-buy] .pv-card{scroll-margin-top:84px}
 .pricing-after-plans .pfg-cta{background:transparent;color:var(--text);border:1px solid var(--border)}
