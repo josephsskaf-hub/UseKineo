@@ -23,7 +23,7 @@ const markup = ts.transpileModule('const output = ' + view.getText(parsed) + '; 
   fileName: 'view.tsx', compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 },
 }).outputText
 const html = renderToStaticMarkup(vm.runInNewContext(markup, {
-  React, Link: 'a', savedProductDestination: null, savedCreation: null,
+  React, Link: 'a', destinoDaIdeia: url => url, activationRedirect: destination, savedProductDestination: null, savedCreation: null,
   checkoutResolution: null, email: 'test@example.invalid', loginHref: '/login?redirect=%2Fcreate%2Fcartoon',
 }))
 assert.match(html, /If confirmation is needed/)
@@ -35,7 +35,8 @@ async function submit(response) {
   const result = { requests: [], posts: [], steps: [] }
   const form = {
     email: 'test@example.invalid', password: 'offline-test',
-    supabase: { auth: { signUp: async input => {
+    bindHomeFilmEmailSignup() {},
+    supabase: { auth: { signInWithPassword: async () => ({data:{session:null}}), signUp: async input => {
       result.requests.push(input)
       if (response instanceof Error) throw response
       return response

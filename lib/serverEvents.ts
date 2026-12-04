@@ -83,8 +83,9 @@ export async function writeServerEvent(input: ServerEventInput): Promise<boolean
         const { readSignupLanding } = await import('./growth/signupLandingEvent')
         const landing = await readSignupLanding(admin, input.signupLanding.id, input.userId, input.signupLanding.createdAt)
         if (landing) {
-          row.session_id = landing.sessionId
-          row.metadata = { ...input.metadata, ...landing.metadata }
+          // Checkout may already have its own pinned session. Keep both contracts on a collision.
+          row.session_id = sessionId ?? landing.sessionId
+          row.metadata = { ...input.metadata, ...landing.metadata, signup_landing_session_id: landing.sessionId }
         }
       } catch {
         // Loading or reading optional attribution must never prevent the existing signup event.

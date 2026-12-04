@@ -69,6 +69,8 @@ const REAL = Object.fromEntries(Object.entries(PATHS).map(([k, rel]) => [k, exis
 REAL.callbackRaw = REAL.callback
 // The Film signup return adds only a short-lived receipt for the verified owner.
 const FILM_RECEIPT_CALLBACK_BLOB = '0e242993f567dc5d9ba9b4a3838ab555c7cde5cc'
+// Same verified auth callback with the optional per-attempt landing receipt.
+const SIGNUP_LANDING_CALLBACK_BLOB = '973298d65da2e5c86462b61bc07677d494605399'
 const gitBlob = source => createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex')
 const BASES = {
   callbackRaw: baseFile(PATHS.callback)?.replace(/\r\n/g, '\n') ?? null,
@@ -171,7 +173,7 @@ function rules(F) {
   ok('R7', F.callbackRaw.length > 0, '/auth/callback existe')
 
   // R8 — versões exatas do callback.
-  ok('R8', BASES.callbackRaw !== null && (F.callbackRaw === BASES.callbackRaw || gitBlob(F.callbackRaw) === FILM_RECEIPT_CALLBACK_BLOB), `app/auth/callback/route.ts byte a byte igual a ${BASE} ou ao recibo Film`)
+  ok('R8', BASES.callbackRaw !== null && (F.callbackRaw === BASES.callbackRaw || [FILM_RECEIPT_CALLBACK_BLOB, SIGNUP_LANDING_CALLBACK_BLOB].includes(gitBlob(F.callbackRaw))), `app/auth/callback/route.ts byte a byte igual a ${BASE} ou ao recibo Film`)
 
   // R9 — home.
   ok('R9', F.landing.includes('<Link className="nav-login" href="/login" data-nav-item="login" data-auth-modal="login">'), 'topo: "Log in" abre o modal, mesmo href')
@@ -209,7 +211,7 @@ for (const [id, cond, label] of rules(REAL)) {
 try {
   const now = execFileSync('git', ['hash-object', PATHS.callback], { cwd: ROOT, encoding: 'utf8' }).trim()
   const was = execFileSync('git', ['rev-parse', `${BASE}:${PATHS.callback}`], { cwd: ROOT, encoding: 'utf8' }).trim()
-  if (now && [was, FILM_RECEIPT_CALLBACK_BLOB].includes(now)) pass++
+  if (now && [was, FILM_RECEIPT_CALLBACK_BLOB, SIGNUP_LANDING_CALLBACK_BLOB].includes(now)) pass++
   else { fail++; console.error(`FAIL R8 — blob do callback ${now} difere da base ${was}`) }
 } catch {
   fail++

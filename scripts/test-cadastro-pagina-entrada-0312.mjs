@@ -49,6 +49,7 @@ const fake = {
 }
 const mutations = [
   ['session', 'lib/growth/signupLandingEvent.ts', ".eq('session_id', sessionId)", ".eq('session_id', 'tab-aaa-001')"],
+  ['checkout', 'lib/serverEvents.ts', 'sessionId ?? landing.sessionId', 'landing.sessionId'],
   ['owner', 'lib/growth/signupLandingEvent.ts', '(first.user_id && first.user_id !== userId)', 'false'],
   ['source', 'lib/growth/signupLandingEvent.ts', 'const source = first.metadata?.source', "const source = 'other'"],
   ['pin', 'lib/growth/signupLandingSession.ts', "'kineo_signup_landing_' + pin", "'kineo_signup_landing_shared'"],
@@ -83,7 +84,7 @@ const pinUrl = () => bridge.signupLandingCallback('https://example.test/auth/cal
 const check = (id,sid,route,src) => {
   const row=inserts.at(-1)
   assert.equal(row.user_id,id); assert.equal(row.session_id,sid)
-  assert.equal(row.metadata.signup_landing_path,route);assert.equal(row.metadata.signup_landing_source,src)
+  assert.equal(row.metadata.signup_landing_session_id,sid); assert.equal(row.metadata.signup_landing_path,route);assert.equal(row.metadata.signup_landing_source,src)
 }
 try {
   for(const reverse of [true,false]) {
@@ -100,7 +101,11 @@ try {
   user=newUser('A');tab=a
   jar.set('kineo_checkout_auth_session_id', b)
   const checkout = new URL(pinUrl());checkout.searchParams.set('next','/api/stripe/checkout?tier=starter')
-  await oauth(checkout.toString());check('A',a,'/story-videos','chatgpt')
+  await oauth(checkout.toString())
+  assert.equal(inserts.at(-1).session_id,b)
+  assert.equal(inserts.at(-1).metadata.signup_landing_session_id,a)
+  assert.equal(inserts.at(-1).metadata.signup_landing_path,'/story-videos')
+  assert.equal(inserts.at(-1).metadata.signup_landing_source,'chatgpt')
   assert.equal(inserts.at(-1).metadata.is_checkout_destination,true)
   checkout.searchParams.delete('landing_pin');await oauth(checkout.toString())
   assert.equal(inserts.at(-1).session_id,b);assert.equal(inserts.at(-1).metadata.signup_landing_path,undefined)
