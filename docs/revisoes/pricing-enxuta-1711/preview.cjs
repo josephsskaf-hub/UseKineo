@@ -1,7 +1,7 @@
 // Offline SSR of the real PricingClient. Effects and checkout disabled, account SIMULATED.
 const fs=require('fs'),cp=require('child_process'),React=require('react'),{renderToStaticMarkup:ssr}=require('react-dom/server'),{loader}=require('../../recreate-0911/test-recreate.cjs');
 const noop=()=>null,children=({children})=>React.createElement(React.Fragment,null,children);
-function render(before=false,signedIn=false,active=false,{billing='monthly',orderFixture=false,promo=false,valueCards,latestFilm,inspect,sourceOverride,trackEvent=()=>{throw Error('analytics forbidden')},mutate=s=>s}={}){
+function render(before=false,signedIn=false,active=false,{billing='monthly',orderFixture=false,promo=false,valueCards,latestFilm,inspect,sourceOverride,moduleSources={},purchaseEntry,release,launch,trackEvent=()=>{throw Error('analytics forbidden')},mutate=s=>s}={}){
  const source=sourceOverride ?? (before?cp.execFileSync('git',['show','8c1d7b4d4:app/pricing/PricingClient.tsx'],{encoding:'utf8'}):fs.readFileSync('app/pricing/PricingClient.tsx','utf8'));
  let prepared=source.replace('const [alreadySubscribed, setAlreadySubscribed] = useState(false)', 'const [alreadySubscribed, setAlreadySubscribed] = useState('+active+')').replace('useState<boolean | null>(null)',`useState<boolean | null>(${signedIn})`).replace('useState<DisplayCurrency | null>(null)',"useState<DisplayCurrency | null>('usd')");
  if(promo) prepared=prepared.replace('const [arrivedWithPromo, setArrivedWithPromo] = useState(false)', 'const [arrivedWithPromo, setArrivedWithPromo] = useState(true)');
@@ -14,6 +14,7 @@ function render(before=false,signedIn=false,active=false,{billing='monthly',orde
  }
  prepared=mutate(prepared);
  const L=loader({
+ ...(release ? {'@/lib/growth/purchasePath0312':{...loader()('lib/growth/purchasePath0312'),CAMINHO_DA_COMPRA_0312:release}} : {}),
  react:{...React,useEffect:()=>{}},
  'next/link':{__esModule:true,default:({href,children,...props})=>React.createElement('a',{href,...props},children)},
  '@/components/InterfaceLanguage':{UiLabel:children,useInterfaceLanguage:()=> 'en'},
@@ -22,13 +23,13 @@ function render(before=false,signedIn=false,active=false,{billing='monthly',orde
  '@/components/AppearanceSettings':{AppearanceSettingsButton:noop}, '@/components/SiteSettingsMenu':{__esModule:true,default:noop}, // KINEO-MENU-CONFIG-1811: o botão de configurações entrou no lugar do de aparência
  '@/components/pricing/AnnualOfferCountdown':{AnnualOfferCountdown:noop,useWelcomeOffers:()=>({annual:null,monthly:{deadlineMs:null,ended:false}})},
  '@/lib/growth/useWelcome20Deadline':{useWelcome20Deadline:()=>({label:null,active:false})},
- '@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>({pending:null,launch:()=>{throw Error('checkout forbidden')}})},
+ '@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>({pending:null,launch:launch ?? (()=>{throw Error('checkout forbidden')})})},
  '@/lib/analytics':{trackEvent},
  '@/lib/supabase/client':{createClient:()=>{throw Error('auth forbidden')}},
- },{'app/pricing/PricingClient.tsx':prepared});
+ },{...moduleSources,'app/pricing/PricingClient.tsx':prepared});
  const Comp=L('app/pricing/PricingClient').default;
  function Fixture() {
-   const tree = Comp({ initialBilling: billing });
+   const tree = Comp({ initialBilling: billing, purchaseEntry });
    inspect?.(tree);
    return tree;
  }

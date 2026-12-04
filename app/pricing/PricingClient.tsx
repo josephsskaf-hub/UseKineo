@@ -33,7 +33,8 @@ import { trackCheckoutClick } from '@/lib/trackClick'
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
 import RegionalFirstPack from '@/components/RegionalFirstPack'
 import { ConversionPricingEntry, ConversionPlanCapacity } from '@/components/offers/ConversionUpgrade'
-import { MRR_CONVERSION_ENABLED, conversionCheckoutHref, conversionMetadata } from '@/lib/offers/mrrConversion'
+import { CAMINHO_DA_COMPRA_0312 } from '@/lib/growth/purchasePath0312'
+import { MRR_CONVERSION_ENABLED, conversionCheckoutHref as standardCheckoutHref, conversionMetadata } from '@/lib/offers/mrrConversion'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { createClient } from '@/lib/supabase/client'
 import PricingPlanEntry from '@/components/pricing/PricingPlanEntry'
@@ -394,13 +395,14 @@ function trackPricingEvent(name: string, metadata?: Record<string, unknown>): vo
  */
 export type PricingCharacterLimits = { free: number; trial: number; starter: number; basic: number; pro: number }
 
-export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry }: {
+export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry }: {
   purchaseEntry?: 'starter' | 'basic'
   initialBilling?: PricingPlanChoiceBilling
   watchPreview?: boolean
   // KINEO-PRECOS-LIMPEZA-1510 — a tabela "Compare plans" saiu da página (fundador 15/10); a prop segue aceita para não mexer no servidor.
   characterLimits?: PricingCharacterLimits
 } = {}) {
+  const purchaseEntry = CAMINHO_DA_COMPRA_0312 === 'on' ? requestedEntry : undefined
   const watchPricing = WATCH_PRICING_PUBLIC || watchPreview
   const studioPerks = studioIncludedPerks(characterLimits?.pro)
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
@@ -549,6 +551,11 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   // KINEO-PLANO-SELECIONADO-2026-10-09 — o plano escolhido no cartão (começa no Creator; quem chega com ?tier= começa nele).
   const [selectedTier, setSelectedTier] = useState<'starter' | 'basic' | 'pro'>(purchaseEntry ?? 'basic')
   const planChoiceTaps = useRef(0)
+  const conversionCheckoutHref: typeof standardCheckoutHref = purchaseEntry
+    ? (href, surface, offer) => standardCheckoutHref(
+        href + '&tap_origin=pricing&taps_to_checkout=' + (planChoiceTaps.current + 1), surface, offer,
+      )
+    : standardCheckoutHref
   function choosePlan(tier: 'starter' | 'basic' | 'pro') {
     if (purchaseEntry && selectedTier !== tier) planChoiceTaps.current++
     setSelectedTier(tier)
@@ -896,7 +903,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     const effectiveBilling = isMonthlyOnly ? 'monthly' : billing // KINEO-BUSINESS-84-2026-10-09
     const started = checkout.launch(
       tier,
-      conversionCheckoutHref(`/api/stripe/checkout?tier=${tier}${billingParam}${promoParam}${introParam}${intentParam}${affiliateLanguageParam}${purchaseEntry ? '&tap_origin=pricing&taps_to_checkout=' + (planChoiceTaps.current + 1) : ''}`, 'pricing', `${tier}_${effectiveBilling}`),
+      conversionCheckoutHref(`/api/stripe/checkout?tier=${tier}${billingParam}${promoParam}${introParam}${intentParam}${affiliateLanguageParam}`, 'pricing', `${tier}_${effectiveBilling}`),
       { tier, billing: effectiveBilling, intro: introParam !== '', pricing_surface: 'pricing_page', ...(MRR_CONVERSION_ENABLED && !isAutopilotFamily ? conversionMetadata('pricing', `${tier}_${effectiveBilling}`) : {}), previous_intent_campaign: intentCampaign, ...(cardPromo && !isBusiness && !pricingParams?.get('promo') ? { card_promo: cardPromo } : {}) },
     )
     // A suppressed duplicate click must not double-count the funnel or fire a

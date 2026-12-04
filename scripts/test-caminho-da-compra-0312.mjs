@@ -68,3 +68,48 @@ for(const [file,from,to,error] of [
   assert.throws(()=>check({[file]:source.replace(from,to)}),error)
 }
 console.log('PASS · mobile navigation, SSR, three one-touch plans, monthly and annual gate quotes, identical access decision and OFF HTML, telemetry and five mutants')
+
+
+const { render: renderPricing } = createRequire(import.meta.url)('../docs/revisoes/pricing-enxuta-1711/preview.cjs')
+const baseSource = path => execFileSync('git', ['show', '510788226:' + path], { encoding: 'utf8' })
+const moduleSources = Object.fromEntries(
+  ['components/pricing/PlanValueStage.tsx', 'components/pricing/PricingPlanEntry.tsx', 'lib/checkoutPricing.ts']
+    .map(path => [path, baseSource(path)])
+)
+function findElement(node, predicate) {
+  if (!React.isValidElement(node)) return
+  if (predicate(node.props)) return node
+  for (const child of React.Children.toArray(node.props.children)) {
+    const match = findElement(child, predicate)
+    if (match) return match
+  }
+}
+function pricingVisit(options) {
+  let checkoutUrl
+  const html = renderPricing(false, false, false, {
+    ...options,
+    launch: (_tier, url) => { checkoutUrl = url; return false },
+    inspect: tree => {
+      const buy = findElement(tree, props => props.tier === 'starter' && typeof props.onBuy === 'function')
+      assert.ok(buy, 'Starter card has a working checkout entry')
+      buy.props.onBuy()
+    },
+  })
+  assert.ok(checkoutUrl, 'actual handler launched checkout')
+  assert.equal((html.match(/data-pricing-free-film-top=/g) || []).length, 1, 'single invitation')
+  assert.ok(html.includes('id="plans"'))
+  return { html, checkoutUrl }
+}
+const mainVisit = pricingVisit({ sourceOverride: baseSource('app/pricing/PricingClient.tsx'), moduleSources })
+for (const purchaseEntry of [undefined, 'starter', 'basic']) {
+  const off = pricingVisit({ release: 'off', purchaseEntry })
+  assert.ok(off.html === mainVisit.html, 'OFF renders the exact /pricing markup from main')
+  assert.equal(off.checkoutUrl, mainVisit.checkoutUrl, 'OFF checkout matches main byte for byte')
+  assert.ok(off.html.indexOf('data-pricing-free-film-top=') < off.html.indexOf('id="plans"'))
+}
+const active = pricingVisit({ release: 'on', purchaseEntry: 'starter' })
+assert.ok(active.html.indexOf('data-pricing-free-film-top=') > active.html.indexOf('id="plans"'))
+const tracked = new URL(active.checkoutUrl, 'https://example.test')
+assert.equal(tracked.searchParams.get('taps_to_checkout'), '1')
+assert.equal(tracked.searchParams.get('tap_origin'), 'pricing')
+console.log('PASS · /pricing OFF identical to main, including checkout, for default and supplied entries; ON moves the invitation and records a tap.')
