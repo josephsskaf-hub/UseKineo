@@ -121,7 +121,7 @@ const mutations = [
   ['FAQ text absent from HTML', 'faq', CLIENT, '{faqTexto(item.a)}\n', "{isOpen ? faqTexto(item.a) : ''}\n"], // KINEO-PRICING-CONFIANCA-3011 — a resposta passa por faqTexto (moeda do servidor)
   ['FAQ initially open', 'faq', CLIENT, 'watchPricing ? null : 0', '0'],
   ['first-film guarantee repeated on WATCH', 'guarantee', CLIENT, '{!watchPricing && <p data-testid="pricing-first-film-guarantee"', '{true && <p data-testid="pricing-first-film-guarantee"'],
-  ['button buys without selection', 'handler', CARD, 'if (props.selected) props.onBuy(); else props.onSelect()', 'props.onBuy()'],
+  ['button buys without selection', 'handler', CARD, 'if (props.selected || props.directBuy) props.onBuy(); else props.onSelect()', 'props.onBuy()'],
   ['annual renewal described as monthly', 'renewal', CLIENT, 'Monthly plans renew monthly; annual plans renew yearly. Cancel anytime.', 'Plans renew monthly — cancel anytime.'],
 ]
 for (const [name, id, file, before, after] of mutations) {

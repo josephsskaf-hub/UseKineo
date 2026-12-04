@@ -15,3 +15,7 @@ Pricing ocupa o mesmo lugar que os outros destinos de navegação para manter a 
 **EVIDÊNCIA DE PRODUÇÃO · 03/12.** A auditoria AX encontrou o primeiro botão de Starter a 1.306 px no celular e a 1.324 px no desktop, em visita do Brasil com navegador em inglês. Para a avaliação observacional, comparar intervalos de sete dias antes e depois da exposição pública por país, origem e dispositivo. Relatar visitas expostas, pessoas externas que abriram checkout e pessoas distintas com pagamento confirmado. A decisão de ligar a chave cabe à CEO.
 
 Fonte: [auditoria AX](../../AUDITORIA-CAMINHO-DA-COMPRA-0312.md).
+
+## Entre Get e a Stripe no celular
+
+**TESTADO LOCALMENTE · 03/12.** No ensaio do Brasil em inglês, ao tocar em Get Starter o visitante viu o nome Starter, a referência padrão de **US$ 9 por mês** e o aviso de que a Stripe confirma a moeda e o total finais. O botão seguinte diz “Continue to Stripe”. Quando a confirmação intermediária é exigida, há esse toque adicional. A foto registra a referência mostrada nessa visita. A cotação final em reais e o pagamento dependem da Stripe. [Ver a tela a 390 px](./depois-confirmacao-390-claro.png).
