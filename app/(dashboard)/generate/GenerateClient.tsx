@@ -12,6 +12,8 @@ import { engineLabelFor } from '@/lib/engineLabel'
 import { kling4PaidCredits } from '@/lib/kling4PaidPricing'
 import { KLING4_PAID_COPY, kling4PaidName, kling4PromoZeroCredits } from '@/lib/kling4PaidPresentation'
 
+import FilmLinkAfterDownload from '@/components/growth/FilmLinkAfterDownload'
+import { LINK_DO_FILME_0412 } from '@/lib/growth/filmLinkAfterDownload'
 import ShowcaseConsent from '@/components/ShowcaseConsent'
 
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
@@ -18185,6 +18187,9 @@ export default function GenerateClient({
                   </div>
                 )}
                 {showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}
+                {LINK_DO_FILME_0412 && downloadDelivered && publicVideoId && downloadedShowcaseVideoId === publicVideoId && (
+                  <FilmLinkAfterDownload key={publicVideoId} videoId={publicVideoId} referralCode={shareReferralCode} />
+                )}
                 {/* KINEO-CLAMP-FALADO-2026-08-28 — a verdade sobre o corte do
                     free, dita NO momento em que a pessoa perceberia a duração
                     menor e culparia o produto. Honesta e vendedora: diz o

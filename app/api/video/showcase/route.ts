@@ -1,3 +1,4 @@
+import { filmLinkGroup } from '@/lib/growth/filmLinkAfterDownload'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -23,6 +24,9 @@ export async function GET(req: NextRequest) {
       .eq('id', videoId).eq('user_id', user.id).abortSignal(AbortSignal.timeout(5000)).maybeSingle()
     if (error) return json({ error: 'unavailable' }, 503)
     if (!row) return json({ error: 'not_found' }, 404)
+    if (new URL(req.url).searchParams.get('linkAfterDownload') === '1') {
+      return json({ videoId, group: filmLinkGroup(user.id, row.published_at, row.status) })
+    }
     const published = row.published_via === SHOWCASE_CONSENT_SOURCE && !!row.published_at
     const film = toShowcaseFilm(row, user.email)
     return json({ ok: true, published, path: film ? showcasePath('en', film.slug) : null })
