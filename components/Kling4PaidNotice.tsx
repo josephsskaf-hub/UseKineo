@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { UiLabel } from '@/components/InterfaceLanguage'
+import { NOTICE_CANCELLED, reportNoticeFailure } from '@/lib/kling4NoticeRequest'
 import { KLING4_PAID_COPY, kling4PromoVisible, rebaseKling4Lease, validKling4PaidAvailability, type Kling4PaidAvailability } from '@/lib/kling4PaidPresentation'
 import { trackEvent } from '@/lib/analytics' // KINEO-VENDER-3-2910
 
@@ -11,23 +12,28 @@ export function useKling4PaidAvailability(enabled = true): Kling4PaidAvailabilit
     if (!enabled) return
     let disposed = false, version = 0
     let timer: ReturnType<typeof setTimeout> | undefined, request: AbortController | undefined
-    const hide = () => { version++; clearTimeout(timer); request?.abort(); if (!disposed) setState(null) }
+    const hide = () => { version++; clearTimeout(timer); request?.abort(NOTICE_CANCELLED); if (!disposed) setState(null) }
     const refresh = async () => {
       hide()
       if (disposed || document.visibilityState === 'hidden') return
       const current = version, controller = new AbortController()
       request = controller
-      const timeout = setTimeout(() => controller.abort(), 5_000)
+      const timeout = setTimeout(() => controller.abort(new Error('Availability timed out')), 5_000)
       try {
         const response = await fetch('/api/kling4-paid/availability', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
-        const next: unknown = rebaseKling4Lease(response.ok ? await response.json() : null, Date.now()) // KINEO-KLING4-RELOGIO-2910
+        if (!response.ok) throw new Error(`Availability HTTP ${response.status}`)
+        const next: unknown = rebaseKling4Lease(await response.json(), Date.now()) // KINEO-KLING4-RELOGIO-2910
         if (disposed || current !== version) return
         const valid = validKling4PaidAvailability(next)
         setState(valid ? next : null)
         timer = setTimeout(() => { void refresh() }, valid ? Math.max(1, Date.parse(next.validUntil) - Date.now()) : 15_000)
-      } catch {
+      } catch (error) {
+        reportNoticeFailure('paid', controller.signal, error)
         if (!disposed && current === version) { setState(null); timer = setTimeout(() => { void refresh() }, 15_000) }
-      } finally { clearTimeout(timeout) }
+      } finally {
+        clearTimeout(timeout)
+        if (request === controller) request = undefined
+      }
     }
     const visibility = () => { if (document.visibilityState === 'hidden') hide(); else void refresh() }
     const focus = () => { void refresh() }

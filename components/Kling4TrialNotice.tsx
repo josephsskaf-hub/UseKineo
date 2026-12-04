@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { UiLabel } from '@/components/InterfaceLanguage'
+import { NOTICE_CANCELLED, reportNoticeFailure } from '@/lib/kling4NoticeRequest'
 import { KLING4_TRIAL_LIVE } from '@/lib/kling4TrialPolicy'
 import { KLING4_TRIAL_NOTICE_COPY, KLING4_TRIAL_NOTICE_REFRESH_MS, kling4TrialNoticeVisible } from '@/lib/kling4TrialNotice'
 
@@ -20,7 +21,7 @@ export function useKling4TrialNoticeVisible(): boolean {
     const hide = () => {
       generation++
       clearTimeout(timer)
-      request?.abort()
+      request?.abort(NOTICE_CANCELLED)
       request = null
       if (!disposed) setState(null)
     }
@@ -30,10 +31,10 @@ export function useKling4TrialNoticeVisible(): boolean {
       const version = generation
       const controller = new AbortController()
       request = controller
-      const timeout = setTimeout(() => controller.abort(), 5_000)
+      const timeout = setTimeout(() => controller.abort(new Error('Availability timed out')), 5_000)
       try {
         const response = await fetch('/api/kling4-trial/availability', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
-        if (!response.ok) throw new Error('availability_unavailable')
+        if (!response.ok) throw new Error(`Availability HTTP ${response.status}`)
         const next: unknown = await response.json()
         if (disposed || version !== generation) return
         const visible = kling4TrialNoticeVisible(next, Date.now())
@@ -42,7 +43,8 @@ export function useKling4TrialNoticeVisible(): boolean {
           ? Math.max(1, Date.parse((next as { validUntil: string }).validUntil) - Date.now())
           : KLING4_TRIAL_NOTICE_REFRESH_MS
         timer = setTimeout(() => { void refresh() }, delay)
-      } catch {
+      } catch (error) {
+        reportNoticeFailure('trial', controller.signal, error)
         if (!disposed && version === generation) {
           setState(null)
           timer = setTimeout(() => { void refresh() }, KLING4_TRIAL_NOTICE_REFRESH_MS)
