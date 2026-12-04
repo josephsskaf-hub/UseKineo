@@ -14,6 +14,8 @@ import { KLING4_PAID_COPY, kling4PaidName, kling4PromoZeroCredits } from '@/lib/
 
 import FilmLinkAfterDownload from '@/components/growth/FilmLinkAfterDownload'
 import { LINK_DO_FILME_0412 } from '@/lib/growth/filmLinkAfterDownload'
+import { LIBRARY_NEXT_STEPS_0412 } from '@/lib/growth/filmNextSteps'
+import FilmNextSteps from '@/components/library/FilmNextSteps'
 import ShowcaseConsent from '@/components/ShowcaseConsent'
 
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
@@ -13111,6 +13113,7 @@ export default function GenerateClient({
   // defeito que esta sprint ja matou cinco vezes.
   // ═══════════════════════════════════════════════════════════════════════
   const episode2Seed = buildSeriesContinuationPrompt(analysis?.title ?? prompt) ? (analysis?.title ?? prompt) : null
+  const showFilmNextSteps = LIBRARY_NEXT_STEPS_0412 && Boolean(publicVideoId)
   useProximoEpisodioVisto('done_screen_top', phase === 'done' && episode2Seed && publicVideoId ? 1 : 0, publicVideoId) // KINEO-PROXIMO-EPISODIO-0111 — next_episode_shown, 1× por filme
   const proximoEpisodioEmVoo = useProximoEpisodioEmVoo() // KINEO-PROXIMO-EPISODIO-0111 (revisão) — botão desativado + "Writing the next episode…" durante a espera
   const proximoEpisodioEsperando = Boolean(proximoEpisodioEmVoo)
@@ -18190,6 +18193,8 @@ export default function GenerateClient({
                 {LINK_DO_FILME_0412 && downloadDelivered && publicVideoId && downloadedShowcaseVideoId === publicVideoId && (
                   <FilmLinkAfterDownload key={publicVideoId} videoId={publicVideoId} referralCode={shareReferralCode} />
                 )}
+                {showFilmNextSteps && publicVideoId && <FilmNextSteps videoId={publicVideoId} title={(analysis?.title || prompt || 'Your film').trim().slice(0,160)}
+                  surface="delivery" language={language} duration={duration} engine={falUsedRef.current ? falQualityRef.current : quality} useFast={episode2Engine === 'fast'} episode={nextEpisode} />}
                 {/* KINEO-CLAMP-FALADO-2026-08-28 — a verdade sobre o corte do
                     free, dita NO momento em que a pessoa perceberia a duração
                     menor e culparia o produto. Honesta e vendedora: diz o
@@ -18583,7 +18588,7 @@ export default function GenerateClient({
                       e continuar a propria historia e o que preve pagamento.
                       Peso de acao secundaria enquanto o arquivo nao esta na
                       mao; peso de acao principal depois do download. */}
-                  {episode2Seed && (
+                  {!showFilmNextSteps && episode2Seed && (
                     <button
                       ref={nextEpisodeTopBtnRef}
                       type="button"
@@ -18957,7 +18962,7 @@ export default function GenerateClient({
                     no banco — a comparacao topo x rodape segue valida.
                     DELIVER-FIRST INTACTO: continua DEPOIS do download, com peso
                     de acao secundaria ate `watermarkedDownloadConfirmed`. */}
-                {pronto.proximoEpisodio && episode2Seed && (/* KINEO-PRONTO-NO-AR-0112 — com marca do servidor, o assinante perdia a ação secundária *//* KINEO-UM-QUADRO-3011 [Gemini 30/11] — quem não paga segue pela oferta de plano (o crédito vem no clique) */
+                {!showFilmNextSteps && pronto.proximoEpisodio && episode2Seed && (/* KINEO-PRONTO-NO-AR-0112 — com marca do servidor, o assinante perdia a ação secundária *//* KINEO-UM-QUADRO-3011 [Gemini 30/11] — quem não paga segue pela oferta de plano (o crédito vem no clique) */
                   <button
                     ref={nextEpisodeTopBtnRef}
                     type="button"

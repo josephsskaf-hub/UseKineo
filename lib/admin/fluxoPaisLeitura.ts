@@ -5,6 +5,8 @@ import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
 import { readAll } from '@/lib/supabase/readAll'
 import { BASELINE_DAY, BASELINE_END, buyerTrafficGoal, countryFunnel, dayRange, type Account, type Action, type Film, type Landing } from './fluxoPaisComprador'
 import { purchaseDays, purchaseEventNames, type PurchaseEvent } from './compraPorDia'
+import { LIBRARY_NEXT_STEPS_0412 } from '@/lib/growth/filmNextSteps'
+import { readSecondFilmWindow } from './secondFilmWindow'
 
 const route = '/api/admin/fluxo-pais'
 export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now()) {
@@ -50,5 +52,6 @@ export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now())
     historicalBase = countryFunnel(BASELINE_END - 1,[],fixed.data ?? [],excluded,[],[])[0].listedVisits
   }
   return {cutoff, rows, goal:buyerTrafficGoal(rows,cutoff,historicalBase),
+    ...(LIBRARY_NEXT_STEPS_0412 ? {secondFilm:await readSecondFilmWindow(db,since,until,new Set(internals))} : {}),
     purchaseDays:purchaseDays(cutoff,landings,new Set(internals),blocked,purchase.data ?? [])}
 }

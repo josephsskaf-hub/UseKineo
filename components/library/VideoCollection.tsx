@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import MyVideosClient from '@/app/(dashboard)/history/HistoryClient'
+import { LIBRARY_NEXT_STEPS_0412 } from '@/lib/growth/filmNextSteps'
+import { libraryFilmShelf } from '@/lib/growth/libraryFilmShelf'
 import { CREATOR_OFFER_PROFILE_COLUMNS, isPostFilmCreatorEligible } from '@/lib/growth/postFilmCreatorOffer'
 
 // Both routes use the same authenticated read and the same functional video cards.
@@ -66,5 +68,9 @@ export default async function VideoCollection({ embedded = false }: { embedded?:
 
   const creatorProfile = await creatorProfileRead
   const creatorTrialEligible = !creatorProfile.error && isPostFilmCreatorEligible(creatorProfile.data)
+  if (embedded && !loadError && LIBRARY_NEXT_STEPS_0412) {
+    const shelf = await libraryFilmShelf(supabase,user.id).catch(() => undefined)
+    return <MyVideosClient key={user.id} embedded videos={videos ?? []} shelf={shelf} snapshotTime={Date.now()} creatorTrialEligible={creatorTrialEligible} />
+  }
   return <MyVideosClient key={embedded ? user.id : undefined} embedded={embedded} videos={videos ?? []} snapshotTime={Date.now()} loadError={Boolean(loadError)} creatorTrialEligible={creatorTrialEligible} />
 }

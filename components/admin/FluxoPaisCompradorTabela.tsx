@@ -2,11 +2,12 @@ import type { CountryFunnelRow } from '@/lib/admin/fluxoPaisComprador'
 import type { PurchaseDay } from '@/lib/admin/compraPorDia'
 import CompraPorDiaTabela from './CompraPorDiaTabela'
 import AdminFunnelTable from './AdminFunnelTable'
+import type { SecondFilmWindow } from '@/lib/admin/secondFilmWindow'
 
 const columns = ['Dia', 'Sessões', 'Sessões da lista', 'País observado', 'Contas', 'Contas da lista', 'Contas / sessões', 'Filmes entregues', 'Contas que baixaram', 'Contas no checkout', 'Primeira assinatura paga']
 const formatRate = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 export type BuyerGoal = { baseline:number | null; target:number | null; average:number | null }
-export default function FluxoPaisCompradorTabela({ rows, cutoff, goal, purchaseDays }: { rows: CountryFunnelRow[]; cutoff: number; goal:BuyerGoal; purchaseDays?: PurchaseDay[] }) {
+export default function FluxoPaisCompradorTabela({ rows, cutoff, goal, purchaseDays, secondFilm }: { rows: CountryFunnelRow[]; cutoff: number; goal:BuyerGoal; purchaseDays?: PurchaseDay[]; secondFilm?:SecondFilmWindow }) {
   const end = new Intl.DateTimeFormat('pt-BR', { timeZone:'America/Sao_Paulo', dateStyle:'short', timeStyle:'short' }).format(cutoff)
   return <section aria-labelledby="pais-comprador-titulo" className="mx-4 sm:mx-6 mb-6 rounded-xl p-3" style={{ background:'var(--card)', border:'1px solid var(--border)', color:'var(--text)' }}>
     <h2 id="pais-comprador-titulo" className="font-bold">Fluxo de país comprador por dia</h2>
@@ -18,6 +19,11 @@ export default function FluxoPaisCompradorTabela({ rows, cutoff, goal, purchaseD
     </dl>
     <p className="text-xs mb-2">Régua em sessões humanas observadas de países da lista por dia.</p>
     {purchaseDays && <CompraPorDiaTabela days={purchaseDays} />}
+    {secondFilm && <section className="my-4"><h3 className="font-bold">Segundo filme entregue em até 72 horas</h3>
+      <p className="text-xs my-2">Contas externas cujo primeiro filme foi entregue nos 21 dias e já teve 72 horas de observação. Aguardando a janela completar: {secondFilm.pending}.</p>
+      <AdminFunnelTable><thead><tr><th>Grupo</th><th>Contas</th><th>Com segundo filme</th></tr></thead><tbody>
+        {([['Todas','all'],['Viram sugestão','shown'],['Clicaram na sugestão','clicked']] as const).map(([label,key])=><tr key={key}><th scope="row">{label}</th><td>{secondFilm[key].accounts}</td><td>{secondFilm[key].second}</td></tr>)}
+      </tbody></AdminFunnelTable></section>}
     <div role="region" tabIndex={0} aria-label="Fluxo diário, tabela com rolagem horizontal" style={{overflowX:'auto'}}>
       <AdminFunnelTable>
         <thead><tr>{columns.map(label => <th key={label} scope="col" className="p-2 text-right" style={{minWidth:72}}>{label}</th>)}</tr></thead>

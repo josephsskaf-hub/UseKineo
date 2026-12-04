@@ -1,6 +1,8 @@
 'use client'
 
 import { KineoBoltText } from '@/components/KineoBolt'
+import FilmShelf, { FirstFilmShelf } from '@/components/library/FilmShelf'
+import type { LibraryFilm } from '@/lib/growth/libraryFilmShelf'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 // KINEO-DOWNLOAD-OFERTA-2810 — "Remove watermark + HD" no instante do download, também na estante (/library, /history).
 import { CleanDownloadUpsellCard, DownloadUpsellCard } from '@/components/growth/DownloadUpsell'
@@ -346,6 +348,7 @@ function failedCardCopy(video: Video, state: 'failed' | 'timeout'): string {
 function tryAgainHref(video: Video): string { return reviewVideoRetryHref(video.topic, { quality: video.quality_mode, durationSeconds: video.duration ?? null }) } // KINEO-ENTRADA-SEEDANCE15 (B9): o motor e a duração do filme original
 
 interface Props {
+  shelf?: LibraryFilm[]
   embedded?: boolean
   videos: Video[]
   snapshotTime: number
@@ -362,7 +365,7 @@ interface VideoSummary {
   hashtags: string[]
 }
 
-export default function MyVideosClient({ videos: initialVideos, snapshotTime, loadError = false, creatorTrialEligible = false, embedded = false }: Props) {
+export default function MyVideosClient({ videos: initialVideos, snapshotTime, loadError = false, creatorTrialEligible = false, embedded = false, shelf }: Props) {
   const ui = useUiCopy()
   // The server and first browser render must use the same clock and calendar.
   // Refresh display-only age after hydration; never change a stored job status.
@@ -1257,6 +1260,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
 
   /* ── Empty state ── */
   if (videos.length === 0) {
+    if (shelf && !shelf.length) return <><HistoryActiveRenderCard /><FirstFilmShelf /></>
     return (
       <div className="px-4 sm:px-6 py-7">
         {!embedded && <header className="mb-7">
@@ -1337,6 +1341,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   /* ── Main ── */
   return (
     <div className={embedded ? 'library-video-gallery' : 'px-4 md:px-6 py-7 pb-28'}>
+      {shelf && shelf.length > 0 && <FilmShelf films={shelf} watch={setLightbox} download={film => handleDownloadWithUpsell(film,'library_card')} />}
       {/* Header */}
       {!embedded && <div className="mb-6 flex items-end justify-between gap-4 flex-wrap">
         <div>
@@ -2336,7 +2341,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
 
       {/* Essential preview approved by the founder: same files, download and offer gates. */}
       {lightbox && (() => {
-        const v = videos.find((x) => x.id === lightbox)
+        const v = videos.find((x) => x.id === lightbox) ?? shelf?.find(film => film.id === lightbox)
         if (!v) return null
         const src = filmSource(v.video_url, enhUrls[v.id], fileVersions[v.id])!
         return (
