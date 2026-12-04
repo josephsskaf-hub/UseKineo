@@ -188,8 +188,11 @@ export type EntradaFaladaDoGemini = { prompt: string; image_urls: string[]; dura
 export type ModoFalaSemAspas3011 = 'off' | 'internal' | 'all'
 export const FALA_SEM_ASPAS_3011: ModoFalaSemAspas3011 = 'all' // KINEO-FILTROS-2-3-0112 (a) [dono 01/12 22:47]: todo cliente (era 'internal' desde 30/11); a função abaixo já não põe aspas em nenhum caso
 export const falaSemAspasLigada = (modo: ModoFalaSemAspas3011, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
+export const GEMINI_FALADO_REF_BICHO_0412: boolean = true // KINEO-GEMINI-REF-BICHO-0412 — desligar = false (origin/main byte a byte)
 export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray<string | null | undefined>, falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>,
-  vozes: ReadonlyArray<string>, opcoes: { semAspas?: boolean } = {}): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
+  vozes: ReadonlyArray<string>, opcoes: { semAspas?: boolean; tipos?: ReadonlyArray<'humano' | 'animal' | 'criatura' | null | undefined> } = {}): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
+  const tipos = opcoes.tipos ?? [] // KINEO-GEMINI-REF-BICHO-0412
+  const subRef = (idx: number) => (!GEMINI_FALADO_REF_BICHO_0412 ? 'person' : tipos[idx] === 'animal' ? 'animal' : tipos[idx] === 'criatura' ? 'character' : 'person')
   const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : null
   if (!i || i.duration !== 15 || i.resolution !== '720p' || i.aspect_ratio !== '9:16') return { motivo: 'sem_gemini' }
   const fotos = i.image_urls, tiros = i.multi_prompt
@@ -222,14 +225,17 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
     const caladas = [...refs].sort().filter((r) => !doPlano.some((l) => l.ref === r)).map((r) => `${quem[r]} listens with the mouth closed.`)
     // KINEO-FILTROS-2-3-0112 (a) — a referência em LINGUAGEM NATURAL, como o pedido narrado (geminiNaEsteira2511 KINEO-GEMINI-REF-NATURAL-3011, 'all' desde 30/11):
     // a doc oficial do Omni descontinuou <IMAGE_REF_0>/<IMAGE_REF_1>; @Image1/@Image2 viram "the person in the first/second reference image".
-    const corpo = p.slice(0, -CAUDA_DA_BOCA_2511.length).replace(REF_RE, (_m, n) => `the person in the ${ORDINAL_DA_REFERENCIA_0112[Number(n) - 1]} reference image`)
+    const corpo = p.slice(0, -CAUDA_DA_BOCA_2511.length).replace(REF_RE, (_m, n) => `the ${subRef(Number(n) - 1)} in the ${ORDINAL_DA_REFERENCIA_0112[Number(n) - 1]} reference image`)
     linhas.push(`${t}-${t + d} s (shot ${k + 1}, hard cut): ${[corpo, ...ditas, ...caladas].join(' ')}`)
     t += d
   }
   if (t !== 15) return { motivo: 'sem_gemini' }
+  const humano0 = subRef(0) === 'person'
   const referencias = quem.length === 2 // KINEO-FILTROS-2-3-0112 (a) — o cabeçalho diz qual imagem é quem, sem <IMAGE_REF_n>
     ? `The first reference image shows ${quem[0]} and the second reference image shows ${quem[1]}; each keeps the same look and the same voice in every shot where they appear.`
-    : `The first reference image shows ${quem[0]}, who keeps the same look and the same voice in every shot where they appear.`
+    : humano0
+      ? `The first reference image shows ${quem[0]}, who keeps the same look and the same voice in every shot where they appear.`
+      : `The first reference image shows ${quem[0]}, keeping the same look and the same voice in every shot where it appears.`
   const voz = quem.map((n, k) => `${n} ${vozes[k]}.`).join(' ')
   const cabeca = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts, with synchronized spoken dialogue in English. ` +
     `REFERENCES: ${referencias} VOICES: ${voz} Only the lines written below are spoken, exactly as written, with the lips in sync; no narrator, no other speech, no singing.`

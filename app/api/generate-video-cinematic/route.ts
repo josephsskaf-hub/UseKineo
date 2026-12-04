@@ -8925,6 +8925,15 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const natural3011 = typeof geminiRefNaturalLigada === 'function' && typeof GEMINI_REF_NATURAL_3011 !== 'undefined' && typeof isDryRunAccount === 'function' && (!isDryRunAccount(user.email) || (body as { direcao_3011?: unknown }).direcao_3011 === true) && geminiRefNaturalLigada(GEMINI_REF_NATURAL_3011, isDryRunAccount(user.email)) ? geminiDoKling4(wire.input, [nome2511(ru?.nomes?.[0]), nome2511(ru?.segundo?.nomes?.[0])], { referenciaNatural: true }) : null // KINEO-GEMINI-REF-NATURAL-3011 — <IMAGE_REF_N> descontinuado pelo Google: frase natural (só a casa, com o pedido explícito)
       if (entrada && natural3011) entrada.prompt = natural3011.prompt // KINEO-GEMINI-REF-NATURAL-3011
       if (!entrada) return null
+      // KINEO-GEMINI-REF-BICHO-0412 [CEO 04/12, V11] — só quando há referência não-humana: evita "the person" / "who" para animal ou criatura; humano = zero alteração
+      const tipoSeg0412 = ru?.segundo
+        ? (qualitySnapshot?.characters?.find((c) => c.nome === ru.segundo?.nomes?.[0])?.tipo ?? (ru.segundo.frase === FRASE_SEGUNDA_PESSOA ? 'humano' : 'criatura'))
+        : undefined
+      const tiposRef0412 = [ru?.tipo, tipoSeg0412] as const
+      if (tiposRef0412.some((t) => t && t !== 'humano')) {
+        const bicho0412 = geminiDoKling4(wire.input, [nome2511(ru?.nomes?.[0]), nome2511(ru?.segundo?.nomes?.[0])], { referenciaNatural: Boolean(natural3011), tipos: tiposRef0412 })
+        if (bicho0412) entrada.prompt = bicho0412.prompt
+      }
       // KINEO-FALA-DOS-PERSONAGENS-2511 — o pedido FALADO troca só o texto do Gemini (a entrada do Kling 4 guardada para a queda fica a de hoje, narrada)
       let entrada2511: EntradaDoGemini = entrada, falado2511: MarcadorDaFala2511['falas'] | null = null
       const fm2511 = typeof fala2511 !== 'undefined' ? fala2511.marcador : null
@@ -8944,7 +8953,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         else if (typeof moderateContent === 'function' && !(await moderateContent({ surface: 'script', stage: 'input', userId: user.id, text: lidas.falas.flat().map((l) => l.texto).join('\n'), meta: { route: 'generate-video-cinematic', check: 'fala_dos_personagens_2611', generation_id: generationId } }).catch(() => ({ ok: false }))).ok) fm2511.motivo = 'fala_moderada'
         else {
           const vozes = fichas2511.map((f) => vozDaFicha2511(f, estilizado2511))
-          const g = geminiFaladoDoKling4(wire.input, [nome2511(ru?.nomes?.[0]), nome2511(ru?.segundo?.nomes?.[0])], lidas.falas, vozes, { semAspas: typeof falaSemAspas3011 !== 'undefined' && falaSemAspas3011 }) // KINEO-FALA-SEM-ASPAS-3011
+          const g = geminiFaladoDoKling4(wire.input, [nome2511(ru?.nomes?.[0]), nome2511(ru?.segundo?.nomes?.[0])], lidas.falas, vozes, { semAspas: typeof falaSemAspas3011 !== 'undefined' && falaSemAspas3011, ...(tiposRef0412.some((t) => t && t !== 'humano') ? { tipos: tiposRef0412 } : {}) }) // KINEO-FALA-SEM-ASPAS-3011 // KINEO-GEMINI-REF-BICHO-0412
           if ('motivo' in g) fm2511.motivo = g.motivo
           else { entrada2511 = g.entrada; falado2511 = lidas.falas }
         }

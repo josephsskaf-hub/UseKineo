@@ -54,10 +54,17 @@ export type ModoGeminiRefNatural = 'off' | 'internal' | 'all'
 export const GEMINI_REF_NATURAL_3011: ModoGeminiRefNatural = 'all' // KINEO-VIRAR-FICHA-3011 [dono 30/11 ~15:45 "Pode virar"]: todo cliente; a casa exata só com direcao_3011 (na rota)
 export const geminiRefNaturalLigada = (modo: ModoGeminiRefNatural, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 const ORDINAL_3011 = ['first', 'second'] as const
+// KINEO-GEMINI-REF-BICHO-0412 [CEO 04/12, V11] — nunca chamar animal/criatura de "the person" nem usar "who" humano.
+// Chave desligada, 'humano' ou tipos ausentes = byte a byte a origin/main ('person' + 'who').
+export const GEMINI_REF_BICHO_0412: boolean = true // desligar = false
+export type TipoRefGemini0412 = 'humano' | 'animal' | 'criatura'
+export const substantivoRefGemini0412 = (tipo: TipoRefGemini0412 | null | undefined, ativo: boolean = GEMINI_REF_BICHO_0412): 'person' | 'animal' | 'character' =>
+  !ativo ? 'person' : tipo === 'animal' ? 'animal' : tipo === 'criatura' ? 'character' : 'person'
 
 /** O pedido do Gemini a partir da entrada do Kling 4 reference já montada (multi_prompt + image_urls). Fora do formato = null (o Kling 4 de sempre). */
-export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | null | undefined>, opcoes: { referenciaNatural?: boolean } = {}): EntradaDoGemini | null {
+export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | null | undefined>, opcoes: { referenciaNatural?: boolean; tipos?: ReadonlyArray<TipoRefGemini0412 | null | undefined> } = {}): EntradaDoGemini | null {
   const natural = opcoes.referenciaNatural === true // KINEO-GEMINI-REF-NATURAL-3011
+  const tipos = opcoes.tipos ?? [] // KINEO-GEMINI-REF-BICHO-0412
   const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : null
   if (!i || i.duration !== 15 || i.resolution !== '720p' || i.aspect_ratio !== '9:16') return null
   const fotos = i.image_urls, tiros = i.multi_prompt
@@ -74,17 +81,22 @@ export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | nul
     const refs = [...p.matchAll(REF_RE)].map((m) => Number(m[1]))
     if (refs.some((r) => r > fotos.length) || /<IMAGE_REF_\d+>/.test(p)) return null
     const linha = `${t}-${t + d} s (shot ${k + 1}, hard cut): ${p.replace(REF_RE, (_m, n) => `<IMAGE_REF_${Number(n) - 1}>`)}`
-    linhas.push(natural ? linha.replace(/<IMAGE_REF_([01])>/g, (_m, n) => `the person in the ${ORDINAL_3011[Number(n)]} reference image`) : linha) // KINEO-GEMINI-REF-NATURAL-3011
+    linhas.push(natural ? linha.replace(/<IMAGE_REF_([01])>/g, (_m, n) => `the ${substantivoRefGemini0412(tipos[Number(n)])} in the ${ORDINAL_3011[Number(n)]} reference image`) : linha) // KINEO-GEMINI-REF-NATURAL-3011 // KINEO-GEMINI-REF-BICHO-0412
     t += d
   }
   if (t !== 15) return null
+  const humano0 = substantivoRefGemini0412(tipos[0]) === 'person'
   const referencias = natural // KINEO-GEMINI-REF-NATURAL-3011
     ? (quem.length === 2
       ? `The first reference image shows ${quem[0]} and the second reference image shows ${quem[1]}; each keeps the same look in every shot where they appear.`
-      : `The first reference image shows ${quem[0]}, who keeps the same look in every shot where they appear.`)
+      : humano0
+        ? `The first reference image shows ${quem[0]}, who keeps the same look in every shot where they appear.`
+        : `The first reference image shows ${quem[0]}, keeping the same look in every shot where it appears.`)
     : quem.length === 2
     ? `<IMAGE_REF_0> is ${quem[0]} and <IMAGE_REF_1> is ${quem[1]}; each keeps the same look in every shot where they appear.`
-    : `<IMAGE_REF_0> is ${quem[0]}, who keeps the same look in every shot where they appear.`
+    : humano0
+      ? `<IMAGE_REF_0> is ${quem[0]}, who keeps the same look in every shot where they appear.`
+      : `<IMAGE_REF_0> is ${quem[0]}, keeping the same look in every shot where it appears.`
   const cabeca = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts. REFERENCES: ${referencias}`
   return { prompt: [cabeca, ...linhas].join('\n'), image_urls: [...(fotos as string[])], duration: 15, resolution: '720p', aspect_ratio: '9:16' }
 }

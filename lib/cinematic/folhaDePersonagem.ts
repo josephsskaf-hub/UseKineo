@@ -35,7 +35,12 @@
 import { deriveExplicitCharacter, type PapelDoElenco, type StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { ESTRELA_EDIT_SLUG, buildEstrelaEditInput } from '@/lib/estrelaDoFilme'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
-import { descricaoFielDoSer, nomesPersonificados, descricaoDoSerPersonificado } from '@/lib/cinematic/seresFieis' // KINEO-JUIZ-REFAZ-2810 — anatomia fiel por espécie: a ficha canônica deixa de inventar o mascote
+import {
+  descricaoFielDoSer, nomesPersonificados, descricaoDoSerPersonificado,
+  PEIXE_0312_RE, CETACEO_0312_RE, POLVO_0312_RE, AVE_0312_RE, COBRA_0312_RE,
+  LAGARTA_0312_RE, CRUSTACEO_0312_RE, CARACOL_0312_RE, ARANHA_0312_RE,
+  INSETO_ALADO_0312_RE, INSETO_0312_RE,
+} from '@/lib/cinematic/seresFieis' // KINEO-JUIZ-REFAZ-2810 // KINEO-POSE-FOLHA-BICHO-0412
 import { semRotulosDeSecao, PALAVRAS_DE_SECAO, pessoasPossessivas } from '@/lib/cinematic/pessoasDaNarracao' // KINEO-ELENCO-MARCADOR-2910
 import { GRUPOS_NAO_NOME, PALAVRAS_NUNCA_NOME, nomeSoCitado } from '@/lib/cinematic/citadoNaoAge' // KINEO-CITADO-NAO-AGE-0311 // KINEO-SO-GENTE-NA-FICHA-0411
 
@@ -439,11 +444,43 @@ export function canonicaSemNome(ficha: Pick<FichaDePersonagem, 'nome' | 'canonic
   const quem = quemNaFolha(ficha)
   return c.split(/("[^"]*"|“[^”]*”)/).map((p, i) => (i % 2 === 0 ? p.replace(new RegExp(fonte, 'gu'), quem) : p)).join('') // ímpares = o texto do autor, intocado
 }
+// KINEO-POSE-FOLHA-BICHO-0412 [CEO 04/12, V11] — a folha de referência não pede "from head to feet, standing" para peixe, ave, cobra, crustáceo, bicho de quatro patas ou objeto/criatura não bípede.
+// Para 'humano' (ou chave desligada): byte a byte a origin/main.
+export const POSE_FOLHA_BICHO_0412: boolean = true // desligar = false
+const AQUATICO_EXTRA_0412_RE = /\b(?:seahorses?|starfish(?:es)?|manatees?|narwhals?|seals?|walrus(?:es)?|mermaids?)\b/
+const QUADRUPEDE_CRIATURA_0412_RE = /\b(?:dragons?|unicorns?|griffins?)\b/
+const POSE_HUMANO_FOLHA_0412 = 'Full body visible from head to feet, standing, facing the camera, neutral relaxed pose, centered, plain light grey studio background, soft even lighting, '
+
+export function poseDaFolha0412(ficha: Pick<FichaDePersonagem, 'tipo' | 'nome' | 'nucleo' | 'canonica'>, ativo: boolean = POSE_FOLHA_BICHO_0412): string {
+  if (!ativo || ficha.tipo === 'humano') return POSE_HUMANO_FOLHA_0412
+  const texto = `${ficha.nome ?? ''} ${ficha.nucleo ?? ''} ${ficha.canonica ?? ''}`
+    .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  if (PEIXE_0312_RE.test(texto) || CETACEO_0312_RE.test(texto) || AQUATICO_EXTRA_0412_RE.test(texto)) {
+    return 'Full body visible in a natural side-profile swimming pose from head to tail fin, no legs or feet, centered, plain light grey studio background, soft even lighting, '
+  }
+  if (POLVO_0312_RE.test(texto)) {
+    return 'Full body visible in a natural floating swimming pose with all tentacles clear, no legs or feet, centered, plain light grey studio background, soft even lighting, '
+  }
+  if (COBRA_0312_RE.test(texto) || LAGARTA_0312_RE.test(texto)) {
+    return 'Full body visible coiled naturally on the ground from head to tail, legless, centered, plain light grey studio background, soft even lighting, '
+  }
+  if (AVE_0312_RE.test(texto)) {
+    return 'Full body visible perched naturally on its two thin legs with wings folded, three-quarter view, centered, plain light grey studio background, soft even lighting, '
+  }
+  if (CRUSTACEO_0312_RE.test(texto) || CARACOL_0312_RE.test(texto) || ARANHA_0312_RE.test(texto) || INSETO_ALADO_0312_RE.test(texto) || INSETO_0312_RE.test(texto)) {
+    return 'Full body visible in its natural three-quarter species posture with all natural body parts clear, centered, plain light grey studio background, soft even lighting, '
+  }
+  if (ficha.tipo === 'animal' || QUADRUPEDE_CRIATURA_0412_RE.test(texto)) {
+    return 'Full body visible in a natural three-quarter animal posture on all fours from head to tail, neutral relaxed pose, centered, plain light grey studio background, soft even lighting, '
+  }
+  return 'Full body visible in its natural character proportions and neutral relaxed pose, facing the camera, centered, plain light grey studio background, soft even lighting, '
+}
+
 export function promptDaFolha(ficha: FichaDePersonagem, look: Pick<StyleAnchor, 'lookPhrase'> | null | undefined, semNome = false /* KINEO-FICHA-SEM-NOME-2511 */): string {
   const lookPhrase = limpa(look?.lookPhrase ?? 'photorealistic, ultra-detailed')
   return (
     `Character reference sheet, exactly one character, nobody else: ${semNome ? canonicaSemNome(ficha) : ficha.canonica}. ` +
-    `Full body visible from head to feet, standing, facing the camera, neutral relaxed pose, centered, plain light grey studio background, soft even lighting, ` +
+    poseDaFolha0412(ficha) +
     `${lookPhrase}, sharp focus, no text, no letters, no watermark, no logo, one single frame, no split screen, no collage`
   )
 }
