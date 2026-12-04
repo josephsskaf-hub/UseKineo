@@ -17,6 +17,10 @@ export const CAIXA_NOVA_CONFIANCA: readonly string[] = [
   'Credits back if a render fails',
   'Private by default',
 ]
+export const CAIXA_NOVA_CONFIANCA_GRATIS: readonly string[] = [
+  'No payment needed for your first 15-second film',
+  ...CAIXA_NOVA_CONFIANCA.slice(1),
+]
 export const CAIXA_NOVA_EXEMPLOS_TITULO = 'Try one'
 export const CAIXA_NOVA_EXEMPLOS_DICA = 'Tap to use the idea. Nothing starts on its own.'
 /** Both shortcuts open setup in the current editor. */

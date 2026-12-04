@@ -19,7 +19,7 @@ import { LINHA_DO_FILME_GRATIS } from '@/lib/growth/filmeGratisNaCaixa'
 import { MOTOR_PADRAO, ROTULO_PADRAO, kling4AoVivo } from '@/lib/create/motorOpcional'
 import { KLING4_PAID_COPY } from '@/lib/kling4PaidPresentation'
 import { engineDisplayName } from '@/lib/enginePlanGate'
-import { CAIXA_NOVA_CONFIANCA, CAIXA_NOVA_EXEMPLOS_DICA, CAIXA_NOVA_EXEMPLOS_TITULO, CAIXA_NOVA_FOTO_FILME, CAIXA_NOVA_PLACEHOLDER, CAIXA_NOVA_TITULO } from '@/lib/create/caixaNovaTexto'
+import { CAIXA_NOVA_CONFIANCA_GRATIS, CAIXA_NOVA_CONFIANCA, CAIXA_NOVA_EXEMPLOS_DICA, CAIXA_NOVA_EXEMPLOS_TITULO, CAIXA_NOVA_FOTO_FILME, CAIXA_NOVA_PLACEHOLDER, CAIXA_NOVA_TITULO } from '@/lib/create/caixaNovaTexto'
 import '@/app/recreate/recreate.css'
 import './create.css'
 import GoogleNoTopo from './GoogleNoTopo' // KINEO-GOOGLE-NO-TOPO-0112
@@ -192,7 +192,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
           ideias={<>{ideias}{avisoGratis}</>}
           depoisDosAjustes={<><p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15s film · voiced, scored & captioned automatically' : 'Voiced, scored and captioned automatically'}</p>{standardOffer && <p className="cx-linha-filme" data-standard-film-15s="">{standardOffer}.</p>}</>}
           gerar={{ aoClicar: gerar, disabled: advanced.blocked, custo: c.checkingAccount || (c.firstFilmFree && !advanced.surcharge) || preco === null ? null : preco + advanced.surcharge, label: c.firstFilmFree && !advanced.surcharge ? 'First film free' : c.checkingAccount ? 'Checking credits…' : undefined, checking: c.checkingAccount, testId: 'studio-simple-generate' }}
-          confianca={CAIXA_NOVA_CONFIANCA}
+          confianca={c.firstFilmFree && !c.checkingAccount && !advanced.blocked && !advanced.surcharge ? CAIXA_NOVA_CONFIANCA_GRATIS : CAIXA_NOVA_CONFIANCA}
           nota={c.visitor ? <GoogleNoTopo c={c} /> : c.temFilmeGratis ? <p className="cx-gratis" data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p> : null}
           exemplos={exemplos} exemplosTitulo={CAIXA_NOVA_EXEMPLOS_TITULO} exemplosDica={CAIXA_NOVA_EXEMPLOS_DICA}
           exemploAtivo={ativo?.id ?? null} aoEscolherExemplo={escolher}
