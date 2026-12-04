@@ -138,6 +138,14 @@ for (const purchaseEntry of [undefined, 'starter', 'basic']) {
   assert.ok(off.html.indexOf('data-pricing-free-film-top=') < off.html.indexOf('id="plans"'))
 }
 const active = pricingVisit({ purchaseEntry: 'starter' })
+function checkCookieSlot(html) {
+  assert.match(html, /Get Studio<\/button>[\s\S]*?<\/ul><\/section><div id="pricing-cookie-slot"><\/div>/, 'the cookie slot follows the three direct checkout actions')
+}
+checkCookieSlot(active.html)
+const pricingSource = read('app/pricing/PricingClient.tsx')
+const missingSlot = pricingSource.replace('id="pricing-cookie-slot"', 'id="unmounted-cookie-slot"')
+assert.notEqual(missingSlot, pricingSource)
+assert.throws(() => checkCookieSlot(pricingVisit({ purchaseEntry: 'starter', sourceOverride: missingSlot }).html), /the cookie slot follows/)
 assert.ok(active.html.indexOf('data-pricing-free-film-top=') > active.html.indexOf('id="plans"'))
 const billingPosition = active.html.indexOf('>Monthly</button>')
 const tablePosition = active.html.indexOf('id="pricing-plan-entry-title"')

@@ -400,6 +400,11 @@ function PlanDetails({ collapsed, children }: { collapsed: boolean; children: Re
   return <details className="pricing-purchase-details"><summary>See plan details</summary>{children}</details>
 }
 
+function notifyPricingCookieSlot() {
+  // Run after the DOM commit, including when switching away from individual plans.
+  queueMicrotask(() => window.dispatchEvent(new Event('pricing-cookie-slot-ready')))
+}
+
 export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry }: {
   purchaseEntry?: 'starter' | 'basic'
   initialBilling?: PricingPlanChoiceBilling
@@ -1599,13 +1604,13 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             </button>
           </div>
         </div>
-          {purchaseEntry && audience === 'individual' && !planSwitch.subscribed && <PricingPlanEntry
+          {purchaseEntry && audience === 'individual' && !planSwitch.subscribed && <><PricingPlanEntry
             billing={billing} currency={displayCurrency} region={resolvedRegion} settlement={settlementCurrency}
             creatorFirst={purchaseEntry === 'basic'} selected={selectedTier} pending={Boolean(purchasing)}
             onBuy={handleBuy} onChoose={tier => {
               choosePlan(tier)
               void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
-            }} />}
+            }} /><div id="pricing-cookie-slot" ref={notifyPricingCookieSlot} /></>}
         {/* KINEO-BLACK-FRIDAY-2026 — o selo da aba anual: só de 24/11 a 01/12 (relógio do servidor), link para /black-friday. */}
         {billing === 'annual' ? <Bf2026PricingBadge /> : null}
         {/* KINEO-OFERTA-3H-0411 — uma linha discreta, com o fim que o servidor deu. A Black Friday tem o selo acima. */}

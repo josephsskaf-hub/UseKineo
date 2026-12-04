@@ -70,6 +70,7 @@ export function renderPage(entry, before = false, fixture = {}, props = {}, comp
       // Canonical public facts now import gptHandoff, whose hashing helper uses
       // Node crypto. Allow this built-in only; network, DB and env stay blocked.
       if(id==='node:crypto'||id==='crypto')return require(id)
+      if(id==='@/components/home/HomePlansButton')return load('components/home/HomePlansButton.tsx')
       if(fixture.previewAffiliates && ['OrganicCtaLink','AffiliateBusinessRecruitmentCard','Footer'].some(name=>id==='@/components/'+name))return load(id.slice(2)+'.tsx')
       // KINEO-PRECOS-REFINO-2026-10-09 — o cartão de plano do /pricing (e o modelo de clipes e filmes que ele conta) é o
       // conteúdo principal da página desde 09/10: renderiza de verdade, não como stub.

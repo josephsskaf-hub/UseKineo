@@ -225,9 +225,19 @@ function renderHome(props, change = source => source, editorOpen = true) {
   }
 }
 const HTML = {}
+const publicPlans = /CAMINHO_DA_COMPRA_0312[^\n]*= 'on'/.test(rd('lib/growth/purchasePath0312.ts'))
 for (const signedIn of [false, true]) for (const clipsFirst of [false, true]) {
   const html = renderHome({ initialUser: signedIn ? { id: 'fixture' } : null, clipsFirst })
   HTML[`${signedIn}/${clipsFirst}`] = html
+  const plans = [...html.matchAll(/<a\b[^>]*\bdata-home-plans\b[^>]*>/g)].map(match => match[0])
+  if (publicPlans && !signedIn) {
+    checa('Pricing da primeira dobra: dois links reais para a entrada de planos, um por tamanho',
+      plans.length === 2 && plans.every(link => link.includes('href="/pricing?from=home_plans"')) &&
+      plans.filter(link => link.includes('data-nav-item="pricing"')).length === 1 &&
+      plans.some(link => link.includes('class="home-plans-mobile"') && !link.includes('data-nav-item=')))
+  } else {
+    checa('a entrada do visitante não aparece para conta logada ou com a chave desligada', plans.length === 0)
+  }
   const rp = homeRenderProblems(html, signedIn)
   checa(`(1)(4)(5) render da home signedIn=${signedIn} clipsFirst=${clipsFirst}: blocos fora, More tools antes da prova, menu igual, login em modal (${rp.join('; ') || 'ok'})`, rp.length === 0)
 }

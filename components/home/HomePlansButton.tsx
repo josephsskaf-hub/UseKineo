@@ -27,7 +27,7 @@ export default function HomePlansButton({ mobile = false }: { mobile?: boolean }
     document.addEventListener('visibilitychange', record)
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', record) }
   }, [])
-  return <Link ref={root} className={mobile ? "home-plans-mobile" : undefined} data-nav-item="pricing" href={HOME_PLANS_HREF} prefetch={false} data-home-plans title="View plans"
+  return <Link ref={root} className={mobile ? "home-plans-mobile" : undefined} data-nav-item={mobile ? undefined : "pricing"} href={HOME_PLANS_HREF} prefetch={false} data-home-plans title="View plans"
       onClick={() => void trackClosedEvent('home_plans_button_clicked', { variant: 'home_plans' }, '/')}>
       <UiLabel>Pricing</UiLabel>
   </Link>

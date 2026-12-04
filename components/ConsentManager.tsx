@@ -147,21 +147,25 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
     const mobile = window.matchMedia('(max-width: 760px)')
     const sync = () => {
       const filmSlot = pathname === '/create/film' ? document.getElementById('film-cookie-slot') : null
-      setNoticeSlot(filmSlot ?? (mobile.matches ? document.getElementById('watch-cookie-slot') : null))
+      const pricingSlot = mobile.matches && pathname === '/pricing' ? document.getElementById('pricing-cookie-slot') : null
+      setNoticeSlot(filmSlot ?? pricingSlot ?? (mobile.matches ? document.getElementById('watch-cookie-slot') : null))
     }
     sync()
     mobile.addEventListener('change', sync)
     window.addEventListener('watch-cookie-slot-ready', sync)
     window.addEventListener('film-cookie-slot-ready', sync)
+    window.addEventListener('pricing-cookie-slot-ready', sync)
     return () => {
       mobile.removeEventListener('change', sync)
       window.removeEventListener('watch-cookie-slot-ready', sync)
       window.removeEventListener('film-cookie-slot-ready', sync)
+      window.removeEventListener('pricing-cookie-slot-ready', sync)
     }
   }, [bannerVisible, panelOpen, pathname])
 
   const inlineSlot = !panelOpen && noticeSlot?.isConnected ? noticeSlot : null
   const filmInline = pathname === '/create/film' && inlineSlot?.id === 'film-cookie-slot'
+  const pricingInline = pathname === '/pricing' && inlineSlot?.id === 'pricing-cookie-slot'
   const notice = showUi ? (
         <div
           role="dialog"
@@ -172,7 +176,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
             ...(filmInline
               ? { position: 'static', margin: '12px 4px 0', padding: '10px 12px' }
               : {
-                position: 'fixed',
+                position: pricingInline ? 'static' : 'fixed',
                 left: 16,
                 right: 16,
                 bottom: 16,
