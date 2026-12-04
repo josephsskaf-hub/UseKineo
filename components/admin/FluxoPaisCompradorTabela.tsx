@@ -17,6 +17,7 @@ export default function FluxoPaisCompradorTabela({ rows, cutoff, goal, purchaseD
       <div><dt>Média · 7 dias completos</dt><dd>{goal.average === null ? 'Pendente' : formatRate.format(goal.average)}</dd></div>
     </dl>
     <p className="text-xs mb-2">Régua em sessões humanas observadas de países da lista por dia.</p>
+    {purchaseDays && <CompraPorDiaTabela days={purchaseDays} />}
     <div role="region" tabIndex={0} aria-label="Fluxo diário, tabela com rolagem horizontal" style={{overflowX:'auto'}}>
       <AdminFunnelTable>
         <thead><tr>{columns.map(label => <th key={label} scope="col" className="p-2 text-right" style={{minWidth:72}}>{label}</th>)}</tr></thead>
@@ -28,6 +29,5 @@ export default function FluxoPaisCompradorTabela({ rows, cutoff, goal, purchaseD
     </div>
     <p className="text-xs mt-2">País da visita disponível desde 03/12/2026 às 16h11. Esse dia é parcial. País observado mostra sessões com país conhecido sobre o total.</p>
     <p className="text-xs mt-1">Contas / sessões divide os cadastros externos pelas sessões externas do dia. As quatro últimas colunas acompanham os cadastros da lista pelo dia de entrada. Filmes são distintos. Cada conta entra uma vez por etapa.</p>
-    {purchaseDays && <CompraPorDiaTabela days={purchaseDays} />}
   </section>
 }

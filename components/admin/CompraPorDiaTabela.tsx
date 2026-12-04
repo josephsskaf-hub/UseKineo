@@ -5,7 +5,7 @@ import AdminFunnelTable from './AdminFunnelTable'
 
 type Scope = 'buyer' | 'all' | 'unknown'
 const number = new Intl.NumberFormat('pt-BR')
-const headings = ['Dia', 'Home · sessões com clique / com impressão', 'Checkouts por superfície', 'Toques até Stripe · mediana', 'Retornos · sessões com resposta / observadas']
+const headings = ['Dia', 'Home · sessões com clique / com impressão', 'Checkouts por superfície', 'Toques registrados no checkout · mediana', 'Retornos · sessões com resposta / observadas']
 
 export default function CompraPorDiaTabela({ days }: { days: PurchaseDay[] }) {
   const [scope, setScope] = useState<Scope>('buyer')
@@ -35,7 +35,7 @@ export default function CompraPorDiaTabela({ days }: { days: PurchaseDay[] }) {
           </tr>
         })}</tbody></AdminFunnelTable>
     </div>
-    <p className="mt-2 text-xs">Dias de São Paulo. Home conta sessões de navegador distintas por sinal. Checkouts contam sessões Stripe distintas. A mediana usa somente contagens de toques registradas.</p>
+    <p className="mt-2 text-xs">Dias de São Paulo. Home conta sessões de navegador distintas por sinal. Checkouts contam sessões Stripe distintas. Os toques registrados cobrem as escolhas de plano até Get ou o toque para retomar a compra. A confirmação intermediária fica fora da mediana.</p>
     <p className="mt-1 text-xs">Retorno é a volta do checkout ou a pergunta de saída exibida. Resposta exige motivo gravado com recibo. Esses eventos não identificam o pagamento final da tentativa.</p>
     <p className="mt-1 text-xs">O filtro usa o país no pouso da sessão ou, para o botão da home, o país registrado no próprio sinal. Contas e sessões internas identificadas, robôs marcados e pré-carregamentos ficam fora.</p>
   </details>
