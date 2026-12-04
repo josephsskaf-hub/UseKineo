@@ -89,9 +89,12 @@ export function cortaEmFronteira(texto: string, limite: number): string {
 //      "g on it is intentionally out of focus" (Filme 2 de 04/12) — agora começa na oração seguinte.
 // false = byte a byte a main 369b735a8.
 const FUNCAO_0412 = /^(?:the|a|an|of|to|into|onto|in|on|at|by|for|from|with|without|through|over|under|across|toward|towards|behind|near|upon|beside|between|among|around|inside|outside)$/iu
+const PROXIMA_ABRE_0412 = /^(?:to|into|onto|in|on|at|by|for|from|with|without|through|over|under|across|toward|towards|behind|near|upon|beside|between|among|around|inside|outside|and|or|while|as|that|which|who|where|when)$/iu
 /** O corte por palavra que parou no meio de um sintagma ("at a digital" de "at a digital screen") volta ao começo dele. */
 function semModificadorOrfao0412(porPalavra: string, texto: string, limite: number): string {
   if (!/^\s+[\p{L}\p{N}]/u.test(texto.slice(porPalavra.length))) return porPalavra // o corte caiu em pontuação: o sintagma acabou
+  // a palavra seguinte abre outro sintagma ("holding a smartphone | in a dimly lit café", 657ad797): o de antes está inteiro
+  if (PROXIMA_ABRE_0412.test(texto.slice(porPalavra.length).trimStart().split(/[\s,.;:!?]/u)[0] ?? '')) return porPalavra
   const palavras = porPalavra.split(' ')
   let ini = -1
   for (let i = Math.max(1, palavras.length - 4); i < palavras.length; i++) if (FUNCAO_0412.test(palavras[i])) { ini = i; break }

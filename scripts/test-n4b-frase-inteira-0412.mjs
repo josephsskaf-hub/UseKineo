@@ -33,7 +33,8 @@ const ESPERA = {
   '06a81dc2 c1': [['vintage locket around her neck'], []], // o parêntese com conteúdo fecha (a ficha fica)
   '2d5fa9c9 c1': [['in a dimly lit home office. A dimly lit home office'], ['softl]', 'Sittin']], // o ";" não puxa a sobra com colchete
   '31846bbc c1': [['emphasizing their historical significance.'], []],
-  '312da16c c1': [['A close-up of Felix, eyes heavy with emotion, no readable text'], ['sitting on the edge']], // (4) "sitting on the edge" sem o resto: a oração de uma palavra volta à vírgula
+  '312da16c c1': [['A close-up of Felix, eyes heavy with emotion, no readable text'], ['sitting on the edge']],
+  'f3b4f335 c3': [['resting on the ocean floor with soft sand, no readable text'], []], // [ajuste 04/12, 657ad797 no test-k4-plano-variado-1111] a palavra seguinte abre outro sintagma: o de antes está inteiro, não volta ao artigo // (4) "sitting on the edge" sem o resto: a oração de uma palavra volta à vírgula
 }
 
 function rodar(ld) {
@@ -93,6 +94,7 @@ if (desl === fqAtual) { console.error('FAIL A4 chave não encontrada'); falhas++
 
 const MUTANTES = [
   ['volta à main', LIGADA, 'export const FRASE_INTEIRA_NO_TEXTO_CURTO_0412: boolean = false'],
+  ['a palavra seguinte que abre outro sintagma não conta ("resting on the ocean floor | with soft sand")', "  if (PROXIMA_ABRE_0412.test(", '  if (false && PROXIMA_ABRE_0412.test('],
   ['a pessoa volta ao take()', "? cortaEmFronteira(person, budget).replace(/[\\s,;:—-]+$/u, '') : take(person, budget)", '? take(person, budget) : take(person, budget)'],
   ['o elenco volta a se dividir em todo "; "', 'pessoasDoElenco0412(cast[1])', "cast[1].split('; ')"],
   ['a cláusula de estilo fica na ficha e na ação', "if (FRASE_INTEIRA_NO_TEXTO_CURTO_0412 && style.look !== 'photoreal') {", 'if (false) {'],
