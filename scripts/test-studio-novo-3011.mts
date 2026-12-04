@@ -107,7 +107,7 @@ function regras(f: Fontes, p: Puros): string[] {
   // P — o filme pronto e a espera, depois do Gemini e da CEO
   ok(f.gc.includes('muted={somLigadoEm !== finalVideoUrl}') && f.gc.includes('                    loop\n') && f.gc.includes('<span aria-hidden="true">🔊</span> Turn on sound') && /\.fluxo-filme \.ff-som\{[^}]*position:absolute[^}]*top:50%/.test(f.css), 'P: o filme pronto começa mudo e em loop, com "Turn on sound" à vista')
   ok(f.gc.includes('{!showPostVideoExportChoice && !umQuadro && (') && f.gc.includes('data-testid="done-download-top"'), 'P: UM "Download MP4" (o 2º botão de download sai do cartão)')
-  ok(f.gc.includes('{pronto.proximoEpisodio && episode2Seed && (') && !p.pronto({ umQuadro: true, caixaExportacao: false, pagante: false, temEpisodio2: true, gemeoLimpo: false, cartaoPrimeiroFilme: false }).proximoEpisodio
+  ok(f.gc.includes('{!showFilmNextSteps && pronto.proximoEpisodio && episode2Seed && (') && !p.pronto({ umQuadro: true, caixaExportacao: false, pagante: false, temEpisodio2: true, gemeoLimpo: false, cartaoPrimeiroFilme: false }).proximoEpisodio
     && p.pronto({ umQuadro: true, caixaExportacao: false, pagante: true, temEpisodio2: true, gemeoLimpo: false, cartaoPrimeiroFilme: false }).proximoEpisodio, 'P: "Next episode" é a ação de quem paga; quem não paga segue pela oferta de plano')
   const mais = f.gc.slice(f.gc.indexOf('<details className="ff-mais" data-ff-mais=""'), f.gc.indexOf('<details className="ff-mais" data-ff-mais=""') + 900)
   ok(mais.includes('<FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />') && f.exits.includes('{showPlanLink && <a') && (f.gc.match(/<FilmReadyExits /g) ?? []).length === 1, 'P: Next film / More credits / Change plan no "More"; "Change plan" nunca para quem assina')
@@ -155,7 +155,7 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(/const showRender =[\s\S]{0,400}phase === 'done'/.test(f.gc) && f.gc.includes('const umQuadro = showScriptPreview || showRender'), 'P: todo pronto do filme é quadro único (showRender inclui done)')
   ok(f.gc.includes('{pronto.cartaoVelho && (') && !/\{showPostVideoExportChoice && \(\n/.test(f.gc), 'P: o cartão velho só monta pela regra do pronto')
   ok(f.gc.includes('&& !nextDoorDismissed && !nextDoorShelfInView && pronto.barraFixaDeEpisodios && ('), 'P: a barra fixa de episódios segue a regra do pronto')
-  ok(f.gc.includes('{pronto.gemeoLimpo && cleanDownloadTwinButton}') && f.gc.includes('{pronto.proximoEpisodio && episode2Seed && ('), 'P: oferta limpa e Next episode seguem a regra do pronto')
+  ok(f.gc.includes('{pronto.gemeoLimpo && cleanDownloadTwinButton}') && f.gc.includes('{!showFilmNextSteps && pronto.proximoEpisodio && episode2Seed && ('), 'P: oferta limpa e Next episode seguem a regra do pronto')
   ok(f.gc.includes('caixaExportacao: showPostVideoExportChoice,') && f.gc.includes('pagante: isPaidAccount,') && f.gc.includes('gemeoLimpo: Boolean(cleanDownloadTwinButton),') && f.gc.includes('cartaoPrimeiroFilme: Boolean(firstFilmContinuation),'), 'P: a regra lê o estado real da tela')
   // Gemini 01/12 — capa que chega depois, piso da barra, alvo de 44 px
   ok(f.gc.includes('    confirmouNaRevisaoRef.current = Date.now()\n    if (!filmPlanEdit) { await handleAnalyze(undefined, { skipPreview: true }); return }')

@@ -137,8 +137,14 @@ checa('ou seja: sem o cartao, render no fal e invisivel nesta tela',
 console.log('\n  — o cartao esta montado onde a pessoa chega —\n')
 checa('HistoryClient importa o cartao',
   /import HistoryActiveRenderCard from '@\/components\/HistoryActiveRenderCard'/.test(clientCode))
-checa('o cartao aparece DUAS vezes (lista cheia + tela vazia)',
-  conta(clientCode, '<HistoryActiveRenderCard />') === 2)
+const retornoDaLibraryVazia = 'if (shelf && !shelf.length) return <><HistoryActiveRenderCard /><FirstFilmShelf /></>'
+function cartaoUnicoPorEstado(source) {
+  return conta(source, retornoDaLibraryVazia) === 1
+    && conta(source.replace(retornoDaLibraryVazia, ''), '<HistoryActiveRenderCard />') === 2
+}
+checa('um cartão em cada percurso: Library vazia, histórico vazio e lista cheia', cartaoUnicoPorEstado(clientCode))
+checa('retirar o cartão somente da Library vazia reprova', !cartaoUnicoPorEstado(clientCode.replace(retornoDaLibraryVazia, retornoDaLibraryVazia.replace('<HistoryActiveRenderCard />', ''))))
+checa('duplicar o cartão da Library vazia reprova', !cartaoUnicoPorEstado(clientCode.replace(retornoDaLibraryVazia, retornoDaLibraryVazia.replace('<FirstFilmShelf />', '<HistoryActiveRenderCard /><FirstFilmShelf />'))))
 // O comentario do incidente JWT-skew tambem cita 'No videos yet'; o alvo e o
 // H2 de verdade.
 const idxVazio = clientCode.indexOf('>No videos yet<')

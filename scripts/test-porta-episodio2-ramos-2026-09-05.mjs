@@ -91,8 +91,8 @@ checa('2.0 a regra do pronto mantém os dois ramos exclusivos', regraDoPronto.in
 const ABRE_RAMO_IRMAO = '{!showPostVideoExportChoice && !umQuadro && ('
 // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: a porta do ramo irmão ganhou `(isPaidAccount || !umQuadro)` (no cartão, quem
 // não paga segue pela oferta de plano); a negação do gate (exclusão mútua) e a semente continuam exigidas, na mesma ordem.
-const GUARDA_PORTA_IRMA = '{pronto.proximoEpisodio && episode2Seed && (' // KINEO-PRONTO-NO-AR-0112
-const RE_GUARDA_PORTA_IRMA = /\{pronto\.proximoEpisodio && episode2Seed && \(/
+const GUARDA_PORTA_IRMA = '{!showFilmNextSteps && pronto.proximoEpisodio && episode2Seed && (' // KINEO-PRONTO-NO-AR-0112
+const RE_GUARDA_PORTA_IRMA = /\{!showFilmNextSteps && pronto\.proximoEpisodio && episode2Seed && \(/
 const idxSecaoUngated = tela.indexOf(ABRE_RAMO_IRMAO)
 checa('2.3 o ramo da caixa de export limpo existe', idxGated > 0)
 checa('2.4 o ramo irmao (sem a caixa) existe', idxSecaoUngated > idxGated)
@@ -226,6 +226,7 @@ const mutB = tela.replace(
   GUARDA_PORTA_IRMA, // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: âncora nova
   '{episode2Seed && (',
 )
+checa('7.2a remover apenas a exclusão da Library A REPROVA', !contaFalhasCom(tela.replace(GUARDA_PORTA_IRMA, GUARDA_PORTA_IRMA.replace('!showFilmNextSteps && ', ''))).guardaExclusiva)
 const rB = contaFalhasCom(mutB)
 checa(
   '7.2 tirar a exclusao mutua REPROVA (ref colidiria entre dois botoes)',
