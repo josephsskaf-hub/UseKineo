@@ -14,6 +14,8 @@
 // do MESMO filme (`/api/compose/unlock` com os insumos em `kineo_wm_unlock`) e o HD (✨ Enhance, `/api/enhance`,
 // Topaz, 10 créditos). Esta peça só decide QUANDO mostrar, O QUE dizer e guarda os insumos para a estante.
 
+export const OFERTA_APOS_DOWNLOAD_0312: 'off' | 'on' = 'on'
+
 export const DOWNLOAD_UPSELL_VERSION = 'download_upsell_v1'
 
 /** O MESMO checkout do "remove watermark" da tela do filme (handleRemoveWatermark). Nada de preço novo. */
@@ -101,6 +103,7 @@ export type CleanDownloadUpsellReason =
 export type CleanDownloadOfferTrigger = 'zero_click_ready' | 'download_click' | 'library'
 
 export interface CleanDownloadUpsellInput {
+  deliveredThisFilm?: boolean
   trigger?: CleanDownloadOfferTrigger
   /** Unknown affordability keeps the existing trial exclusion. */
   trialCanAffordAnother?: boolean | null
@@ -128,7 +131,7 @@ export function decideCleanDownloadUpsell(input: CleanDownloadUpsellInput): { vi
   if (input.hasPaid === null) return { visible: false, reason: 'paid_unknown', version }
   if (input.hasPaid) return { visible: false, reason: 'already_paid', version }
   if (input.confirmedFree !== true) return { visible: false, reason: 'not_confirmed_free', version }
-  if (input.trialActive && input.trialCanAffordAnother !== false) return { visible: false, reason: 'trial', version }
+  if (input.trialActive && input.trialCanAffordAnother !== false && !(OFERTA_APOS_DOWNLOAD_0312 === 'on' && input.deliveredThisFilm && input.downloadClicked)) return { visible: false, reason: 'trial', version }
   if (input.fullVersionOffer) return { visible: false, reason: 'full_version_offer', version }
   if (input.dismissed) return { visible: false, reason: 'dismissed', version }
   return { visible: true, reason: 'ok', version }

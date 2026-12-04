@@ -1176,6 +1176,7 @@ async function buildAndRedirect(
   const checkoutEntrySurface = classifyCheckoutEntrySurface(
     req.headers.get('referer'),
     appUrl,
+    req.nextUrl.searchParams.get('checkout_entry_surface'),
   )
   const browserSessionCookie = req.cookies.get('kineo_event_session_id')?.value ?? ''
   const browserSessionId = /^[A-Za-z0-9_-]{8,64}$/.test(browserSessionCookie)

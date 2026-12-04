@@ -14,7 +14,7 @@ function measurementAllowed(): boolean {
   return !gpc && parseConsentCookie(document.cookie) !== 'denied'
 }
 
-export async function saveDeliveryOfferView(name: typeof DELIVERY_OFFER_VIEWED | 'download_upsell_viewed', videoId: string, metadata: Record<string, unknown>) {
+export async function saveDeliveryOfferView(name: typeof DELIVERY_OFFER_VIEWED | 'download_upsell_viewed' | 'post_download_offer_viewed', videoId: string, metadata: Record<string, unknown>) {
   const id = videoId.toLowerCase()
   const key = `kineo_delivery_offer_seen:${name}:${id}`
   const save = async () => {
@@ -43,7 +43,7 @@ export function trackCleanOfferAfterDownload(videoId: string | null, surface: Do
   }).catch(() => { /* a later download can retry */ })
 }
 
-export function useDeliveryOfferImpression(videoId: string | null, trigger: DeliveryOfferTrigger | null, card: DeliveryOfferCard, surface: DownloadUpsellSurface) {
+export function useDeliveryOfferImpression(videoId: string | null, trigger: DeliveryOfferTrigger | 'apos_download' | null, card: DeliveryOfferCard, surface: DownloadUpsellSurface) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const element = root.current
@@ -54,7 +54,9 @@ export function useDeliveryOfferImpression(videoId: string | null, trigger: Deli
           !entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= 0.5)) return
       attempted = true
       observer.disconnect()
-      void saveDeliveryOfferView(DELIVERY_OFFER_VIEWED, videoId, { trigger, card, surface }).catch(() => { /* a later mount can retry */ })
+      const afterDownload = trigger === 'apos_download'
+      void saveDeliveryOfferView(afterDownload ? 'post_download_offer_viewed' : DELIVERY_OFFER_VIEWED, videoId,
+        afterDownload ? { source: 'apos_download', trigger, card, surface } : { trigger, card, surface }).catch(() => { /* a later mount can retry */ })
     }, { threshold: 0.5 })
     const onVisibility = () => {
       if (attempted || document.visibilityState !== 'visible') return

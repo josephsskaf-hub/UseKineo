@@ -141,15 +141,17 @@ export function DownloadUpsellCard({
 // KINEO-FUNIL2-0112 — o cartão do download do filme LIMPO (Kling 4/H3/Omni/Veo/S25, conta grátis provada). Um link só, direto ao
 // A impressão passiva usa delivery_offer_viewed. A visão após Download, o clique de compra e a dispensa mantêm os eventos históricos.
 export function CleanDownloadUpsellCard({
+  afterDownload = false,
   trigger = 'download_click',
   copy,
   surface,
   videoId,
-  href,
+  href: planHref,
   tier,
   onDismiss,
   extra,
 }: {
+  afterDownload?: boolean
   trigger?: CleanDownloadOfferTrigger
   copy: CleanDownloadUpsellCopy
   surface: DownloadUpsellSurface
@@ -160,7 +162,8 @@ export function CleanDownloadUpsellCard({
   onDismiss: () => void
   extra?: Record<string, unknown>
 }) {
-  const root = useDeliveryOfferImpression(videoId, trigger === 'download_click' ? null : trigger, 'clean', surface)
+  const root = useDeliveryOfferImpression(videoId, afterDownload ? 'apos_download' : trigger === 'download_click' ? null : trigger, 'clean', surface)
+  const href = afterDownload ? planHref + '&checkout_entry_surface=apos_download' : planHref
   const checkout = useCheckoutLaunch(surface === 'library_card' ? 'library_download_upsell' : 'generate_watermark_unlock')
   useEffect(() => {
     if (trigger === 'download_click') trackCleanOfferAfterDownload(videoId, surface, extra)
@@ -189,7 +192,10 @@ export function CleanDownloadUpsellCard({
         onClick={event => {
           event.preventDefault()
           const metadata = { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, option: 'plan', video_id: videoId, clean: true, tier, billing: 'monthly', ...(extra ?? {}), trigger }
-          if (checkout.launch(tier, href, metadata)) void trackEvent('download_upsell_clicked', metadata)
+          if (checkout.launch(tier, href, metadata)) {
+            void trackEvent('download_upsell_clicked', metadata)
+            if (afterDownload) void trackEvent('post_download_offer_clicked', { source: 'apos_download', video_id: videoId, tier })
+          }
         }}
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 9, padding: '11px 12px',
@@ -206,6 +212,7 @@ export function CleanDownloadUpsellCard({
       <button
         type="button"
         onClick={() => {
+          if (afterDownload) void trackEvent('post_download_offer_dismissed', { source: 'apos_download', video_id: videoId, tier })
           void trackEvent('download_upsell_dismissed', { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, video_id: videoId, clean: true })
           onDismiss()
         }}

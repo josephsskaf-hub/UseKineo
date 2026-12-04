@@ -597,9 +597,12 @@ export async function POST(req: NextRequest) {
     }
     const cleanDeliveryView = name === 'download_upsell_viewed' && metadata.version === DOWNLOAD_UPSELL_CLEAN_VERSION &&
       metadata.clean === true && trigger !== undefined
-    if (passiveOffer || cleanDeliveryView) {
+    const postDownloadView = name === 'post_download_offer_viewed'
+    if (passiveOffer || cleanDeliveryView || postDownloadView) {
       const { video_id: videoId } = metadata
-      const validContext = passiveOffer
+      const validContext = postDownloadView
+        ? trigger === 'apos_download' && card === 'clean' && metadata.source === 'apos_download'
+        : passiveOffer
         ? passiveTrigger && (card === 'clean' || (card === 'full_version' && trigger === 'zero_click_ready'))
         : trigger === 'download_click'
       const consentCookie = req.headers?.get('cookie')

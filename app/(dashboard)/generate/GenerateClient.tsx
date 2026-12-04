@@ -164,7 +164,7 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
-import { cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
+import { OFERTA_APOS_DOWNLOAD_0312, cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
 import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
 import { CleanDownloadUpsellCard } from '@/components/growth/DownloadUpsell'
 import { MONEY_BACK_GUARANTEE } from '@/lib/checkoutPricing'
@@ -6084,7 +6084,11 @@ export default function GenerateClient({
   const cleanReadySlot = deliveryOfferSlot === 'next_film' && !currentResultHasWatermark
   const cleanReadyFileProven = serverWatermark === false || (serverWatermark === null && cleanDeliveryEngineProven)
   const waitingForFullVersionTiming = legacyFullVersionOfferEligible && finalVideoTiming?.url !== finalVideoUrl
-  const cleanReadyTrigger = cleanReadySlot ? 'zero_click_ready' : 'download_click'
+  const offerAfterDownload = OFERTA_APOS_DOWNLOAD_0312 === 'on' && phase === 'done' &&
+    downloadDelivered && Boolean(publicVideoId) && downloadedShowcaseVideoId === publicVideoId &&
+    downloadUpsellClick?.key === publicVideoId && cleanReadyFileProven &&
+    cleanOfferAccount !== null && activationAccountStatus === 'free' && notPaidProven
+  const cleanReadyTrigger = cleanReadySlot && !offerAfterDownload ? 'zero_click_ready' : 'download_click'
   const cleanTrialCost = duration === 15 && aiEngine === 'seedance'
     ? creditCostForDuration('cinematic_ai', true, duration)
     : cleanUpsellFilmCost({
@@ -6094,6 +6098,7 @@ export default function GenerateClient({
       })
   const cleanDownloadUpsell = decideCleanDownloadUpsell({
     trigger: cleanReadyTrigger,
+    deliveredThisFilm: offerAfterDownload,
     trialCanAffordAnother: trialCanAffordAnotherCleanFilm(credits, cleanTrialCost),
     downloadClicked: Boolean(downloadUpsellKey) && phase === 'done' && downloadUpsellClick?.key === downloadUpsellKey,
     hasWatermark: currentResultHasWatermark,
@@ -6101,7 +6106,7 @@ export default function GenerateClient({
       (!cleanReadySlot || (cleanReadyFileProven && !waitingForFullVersionTiming)),
     hasPaid,
     trialActive: trialActive === true,
-    fullVersionOffer: fullVersionOfferEligible,
+    fullVersionOffer: fullVersionOfferEligible && !offerAfterDownload,
     dismissed: Boolean(downloadUpsellKey) && downloadUpsellDismissedKey === downloadUpsellKey,
   })
   const showMakeItHd = decideMakeItHd({
@@ -13560,7 +13565,7 @@ export default function GenerateClient({
   // decide nada e nao muda a tela: so descreve o que ela fez.
   const postDeliveryAudit = auditPostDeliveryOffer({
     delivered: phase === 'done' && Boolean(finalVideoUrl),
-    askShown: useUnifiedDeliveryOffer || showTrialPostVideoOffer,
+    askShown: useUnifiedDeliveryOffer || showTrialPostVideoOffer || (offerAfterDownload && cleanDownloadUpsell.visible),
     planFitShown: planFitOfferEligible,
     bridgeShown: trialBalanceBridge.eligible,
     repeatShown: trialRepeatDecision.action === 'episode',
@@ -13900,9 +13905,10 @@ export default function GenerateClient({
     ? (cleanUpsell.tier === 'basic' ? formatCheckoutMoney(postVideoCurrency, getTierPrice('basic', postVideoCurrency, postVideoRegion)) : postVideoRenewalPrice)
     : null
   const renderDownloadUpsell = (anchor: 'top' | 'main') =>
-    cleanDownloadUpsell.visible && (cleanReadySlot ? anchor === 'top' : downloadUpsellClick?.anchor === anchor) ? (
+    cleanDownloadUpsell.visible && (cleanReadySlot && !offerAfterDownload ? anchor === 'top' : downloadUpsellClick?.anchor === anchor) ? (
       <CleanDownloadUpsellCard
         trigger={cleanReadyTrigger}
+        afterDownload={offerAfterDownload}
         copy={cleanDownloadUpsellCopy({ priceLabel: cleanUpsellPrice, films: cleanUpsell.films, guarantee: MONEY_BACK_GUARANTEE, tier: cleanUpsell.tier })}
         surface={anchor === 'top' ? 'done_screen_top' : 'done_screen_main'}
         videoId={publicVideoId}
@@ -14869,7 +14875,7 @@ export default function GenerateClient({
     </section>
   ) : null
   // KINEO-PRONTO-NO-AR-0112 — o que o pronto monta (regra pura em lib/create/fluxoDoFilme, provada no guardião com o estado do ar)
-  const showReadyOffer = fullVersionOfferEligible || (!cleanReadySlot && !cleanDownloadUpsell.visible &&
+  const showReadyOffer = (fullVersionOfferEligible && !offerAfterDownload) || (!cleanReadySlot && !cleanDownloadUpsell.visible &&
     (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))
   const pronto = pecasDoPronto({
     umQuadro,

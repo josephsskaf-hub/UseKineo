@@ -78,7 +78,7 @@ function check(over = {}) {
   assert.match(read(create), /!cleanReadySlot \|\| \(cleanReadyFileProven && !waitingForFullVersionTiming\)/)
   assert.equal(cleanUpsellOffer({quality:'cinematic_hollywood',seconds:15,kling4PaidLive:true}).tier, 'basic')
   assert.equal(cleanUpsellOffer({quality:'cinematic_hollywood',seconds:15,kling4PaidLive:null}).films, null)
-  assert.match(read(create), /cleanReadySlot \? anchor === 'top' : downloadUpsellClick\?\.anchor === anchor/)
+  assert.match(read(create), /cleanReadySlot && !offerAfterDownload \? anchor === 'top' : downloadUpsellClick\?\.anchor === anchor/)
   assert.match(read(create), /\!cleanReadySlot && \!cleanDownloadUpsell.visible/)
   assert.match(read(create), /data-testid="done-download-top"[\s\S]*?renderDownloadUpsell\('top'\)/)
   assert.doesNotMatch(read(stylesheet), /\.done-download-primary\{[^}]*order:4/)
@@ -92,7 +92,7 @@ for (const [file, old, changed] of [
   [policy,'account.entitlementsResolved !== true || ',''],
   [policy,'input.trialActive && input.trialCanAffordAnother !== false','input.trialActive'],
   [policy,'input.trialActive && input.trialCanAffordAnother !== false','false'],
-  [create,"cleanReadySlot ? anchor === 'top' : downloadUpsellClick?.anchor === anchor","downloadUpsellClick?.anchor === anchor"],
+  [create,"cleanReadySlot && !offerAfterDownload ? anchor === 'top' : downloadUpsellClick?.anchor === anchor","downloadUpsellClick?.anchor === anchor"],
   [create,'!cleanReadySlot && !cleanDownloadUpsell.visible','!cleanDownloadUpsell.visible'],
   [history,'cleanLibraryOffer && cleanOfferVideo?.id === video.id && cleanOffer','cleanLibraryOffer'],
   [create,"useDeliveryOfferImpression(fullVersionOfferEligible ? publicVideoId : null","useDeliveryOfferImpression(showReadyOffer ? publicVideoId : null"],

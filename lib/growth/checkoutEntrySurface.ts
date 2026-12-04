@@ -1,6 +1,7 @@
 export const CHECKOUT_ENTRY_SURFACE_VERSION = 'checkout_entry_surface_v1' as const
 
 export type CheckoutEntrySurface =
+  | 'apos_download'
   | 'home'
   | 'pricing'
   | 'checkout_cancelled'
@@ -37,6 +38,7 @@ const DASHBOARD_TOOLS = new Set([
 export function classifyCheckoutEntrySurface(
   referer: string | null | undefined,
   requestOrigin: string,
+  entry?: string | null,
 ): CheckoutEntrySurface {
   if (!referer) return 'missing'
 
@@ -55,6 +57,7 @@ export function classifyCheckoutEntrySurface(
     ? source.pathname.replace(/\/+$/, '')
     : source.pathname
 
+  if (entry === 'apos_download' && ['/studio/create', '/generate', '/create/film'].includes(pathname)) return 'apos_download'
   if (pathname === '/') return 'home'
   if (pathname === '/pricing') return 'pricing'
   if (pathname === '/checkout/cancelled') return 'checkout_cancelled'
