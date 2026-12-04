@@ -153,13 +153,17 @@ function coberturaPelaEspecie0312(esp: string): string | null {
 // (peixe, polvo, baleia e sapo da lista antiga seguem "natural skin texture"; crustáceo, caracol, besouro e escorpião seguem "natural hard shell";
 // mamífero segue "natural fur"). false = byte a byte o N2-d.
 export const COBERTURA_DE_TODO_GRUPO_0312: boolean = true // desligar = false
+/** KINEO-LOUVA-A-DEUS-EXOESQUELETO-0412 [CEO 04/12, N3-h] — o louva-a-deus no filme fotorreal sai com "natural hard exoskeleton", não "natural fur".
+ *  false = byte a byte o N3-d (fica em pelo). */
+export const LOUVA_A_DEUS_EXOESQUELETO_0412: boolean = true // desligar = false
 function coberturaDosOutrosGrupos0312(esp: string): string | null {
   if (!COBERTURA_DE_TODO_GRUPO_0312 || !ANATOMIA_PELA_ESPECIE_0312) return null
   if (CETACEO_0312_RE.test(esp) || POLVO_0312_RE.test(esp) || ANFIBIO_0312_RE.test(esp)) return 'natural skin texture'
   if (/\beels?\b/.test(esp)) return 'natural smooth wet skin and fins' // a enguia não tem escama à vista
   if (PEIXE_0312_RE.test(esp)) return 'natural wet scales and fins'
-  // o louva-a-deus fica de fora: test-nota8-n1-0312 C4e.8 (bloqueador 2 do revisor, 03/12) o trava em "natural fur"; a CEO decide se o guardião muda
-  if (/\bmantis\b/.test(esp)) return null
+  // o louva-a-deus ficava de fora (N3-d): test-nota8-n1-0312 C4e.8 o travava em "natural fur". KINEO-LOUVA-A-DEUS-EXOESQUELETO-0412 (N3-h): o C4e.8 era
+  // só a não regressão do "mantis shrimp" (Gemini, Pedido BC 04/12), sem intenção de pelo; agora ele é inseto como os outros.
+  if (!LOUVA_A_DEUS_EXOESQUELETO_0412 && /\bmantis\b/.test(esp)) return null
   if (ARANHA_0312_RE.test(esp) || INSETO_0312_RE.test(esp)) return 'natural hard exoskeleton'
   if (INSETO_ALADO_0312_RE.test(esp)) return 'natural hard exoskeleton and delicate wings'
   if (LAGARTA_0312_RE.test(esp)) return 'natural soft segmented skin'

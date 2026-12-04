@@ -4,7 +4,8 @@
 //  D2 · o que a regra de 02/12 já cobria fica byte a byte: goldfish, shark, octopus, whale, frog, crab, shrimp, turtle, owl, crocodile.
 //  D3 · mamífero segue "natural fur" (dog, cat, horse, fox, mouse, bat) e a ficha inteira do cachorro e do gato é a de d28f26db6.
 //  D4 · chave desligada = byte a byte d28f26db6 nas 29 espécies (as 13 voltam a "natural fur").
-// Mutantes: chave desligada; o portão "só onde era pelo" sai; o peixe sai; o inseto sai; a enguia vira escama.
+//  N3-h (04/12): o louva-a-deus entra com os insetos ("natural hard exoskeleton"); o "mantis shrimp" segue "natural hard shell".
+// Mutantes: chave desligada; o portão "só onde era pelo" sai; o peixe sai; o inseto sai; o louva-a-deus volta ao pelo; a enguia vira escama.
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -12,8 +13,8 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const MOD = 'lib/cinematic/elencoTrava.ts'
 const lf = (s) => s.replace(/\r\n/g, '\n')
 const carrega = (troca) => createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, text) => (troca && r === MOD ? troca(lf(text)) : text) })
-const TREZE = { squid: 'natural skin texture', salmon: 'natural wet scales and fins', tuna: 'natural wet scales and fins', trout: 'natural wet scales and fins', eel: 'natural smooth wet skin and fins', koi: 'natural wet scales and fins', toad: 'natural skin texture', salamander: 'natural skin texture', bee: 'natural hard exoskeleton and delicate wings', butterfly: 'natural hard exoskeleton and delicate wings', ant: 'natural hard exoskeleton', spider: 'natural hard exoskeleton', orca: 'natural skin texture' }
-const ANTIGAS = ['goldfish', 'shark', 'octopus', 'whale', 'frog', 'crab', 'shrimp', 'turtle', 'owl', 'crocodile']
+const TREZE = { squid: 'natural skin texture', salmon: 'natural wet scales and fins', tuna: 'natural wet scales and fins', trout: 'natural wet scales and fins', eel: 'natural smooth wet skin and fins', koi: 'natural wet scales and fins', toad: 'natural skin texture', salamander: 'natural skin texture', bee: 'natural hard exoskeleton and delicate wings', butterfly: 'natural hard exoskeleton and delicate wings', ant: 'natural hard exoskeleton', spider: 'natural hard exoskeleton', orca: 'natural skin texture', 'praying mantis': 'natural hard exoskeleton' } // + louva-a-deus (N3-h 04/12)
+const ANTIGAS = ['goldfish', 'shark', 'octopus', 'whale', 'frog', 'crab', 'shrimp', 'mantis shrimp', 'turtle', 'owl', 'crocodile']
 const MAMIFEROS = ['dog', 'cat', 'horse', 'fox', 'mouse', 'bat']
 const TODAS = [...Object.keys(TREZE), ...ANTIGAS, ...MAMIFEROS]
 const ANTES = lf(execFileSync('git', ['show', `d28f26db6:${MOD}`], { encoding: 'utf8' }))
@@ -56,6 +57,7 @@ for (const [nome, troca] of [
   ['o portão "só onde era pelo" sai', (s) => s.replace("(coberturaAntiga0212 === 'natural fur' ? coberturaDosOutrosGrupos0312(esp) : null)", 'coberturaDosOutrosGrupos0312(esp)')],
   ['o peixe sai', (s) => s.replace("  if (PEIXE_0312_RE.test(esp)) return 'natural wet scales and fins'\n", '')],
   ['o inseto sai', (s) => s.replace("  if (ARANHA_0312_RE.test(esp) || INSETO_0312_RE.test(esp)) return 'natural hard exoskeleton'\n", '')],
+  ['o louva-a-deus volta ao pelo (N3-h)', (s) => s.replace('export const LOUVA_A_DEUS_EXOESQUELETO_0412: boolean = true', 'export const LOUVA_A_DEUS_EXOESQUELETO_0412: boolean = false')],
   ['a enguia vira escama', (s) => s.replace("  if (/\\beels?\\b/.test(esp)) return 'natural smooth wet skin and fins' // a enguia não tem escama à vista\n", '')],
 ]) {
   const src = lf(fs.readFileSync(MOD, 'utf8'))
@@ -63,5 +65,5 @@ for (const [nome, troca] of [
   if (!checagens(carrega(troca)).length) { console.error('MUTANTE VIVO: ' + nome); vivos++ } else console.log('morto · ' + nome)
 }
 if (vivos) { console.error(`FAIL · ${vivos} mutante(s) vivo(s)`); process.exit(1) }
-console.log('PASS · 5 mutantes mortos')
+console.log('PASS · 6 mutantes mortos')
 process.exit(0)
