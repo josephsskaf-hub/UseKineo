@@ -29,7 +29,7 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { DRAWN_LOOK_PATTERNS, semEstiloNegado, deriveStyleAnchor, type StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { isPreviewStyleCue } from '@/lib/cinematic/characterVoiceAvailable'
 import { CLAUSULA_FICHA, figuraConhecida } from '@/lib/cinematic/personagemAjuste' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraConhecida
-import { ESTILO_INFANTIL, figuraFiel, ANATOMIA_PELA_ESPECIE_0312, CASCO_0312_RE, COBRA_0312_RE, REPTIL_0312_RE, AVE_0312_RE } from '@/lib/cinematic/seresFieis' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraFiel · KINEO-ANATOMIA-PELA-ESPECIE-0312: + a anatomia pela espécie
+import { ESTILO_INFANTIL, figuraFiel, ANATOMIA_PELA_ESPECIE_0312, CASCO_0312_RE, COBRA_0312_RE, REPTIL_0312_RE, AVE_0312_RE, ANFIBIO_0312_RE, PEIXE_0312_RE, CETACEO_0312_RE, POLVO_0312_RE, ARANHA_0312_RE, LAGARTA_0312_RE, INSETO_ALADO_0312_RE, INSETO_0312_RE } from '@/lib/cinematic/seresFieis' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraFiel · KINEO-ANATOMIA-PELA-ESPECIE-0312: + a anatomia pela espécie
 import { epocaDaHistoria, pistasDaEpoca, trocarModernidades, generoDoNome, type Epoca } from '@/lib/cinematic/elencoEpoca' // KINEO-EPOCA-NA-FICHA-0311 · KINEO-PELO-SO-EM-HOMEM-0312: + generoDoNome
 
 export const MARCA_ELENCO_TRAVA = 'KINEO-ELENCO-TRAVA-0311'
@@ -147,13 +147,32 @@ function coberturaPelaEspecie0312(esp: string): string | null {
   if (AVE_0312_RE.test(esp)) return 'natural feathers'
   return null
 }
+// KINEO-COBERTURA-DE-TODO-GRUPO-0312 [CEO 03/12, N3-d; revisão Gemini do Pedido BA, ressalva 2d] — no filme fotorreal o N2-d ligou só casco, réptil,
+// cobra e ave: 13 espécies (squid, salmon, tuna, trout, eel, koi, toad, salamander, bee, butterfly, ant, spider, orca) ainda iam ao motor com
+// "natural fur". Agora os outros grupos de seresFieis entram, e SÓ onde a regra de 02/12 dava pelo: o que já tinha pele, casca ou pena fica igual
+// (peixe, polvo, baleia e sapo da lista antiga seguem "natural skin texture"; crustáceo, caracol, besouro e escorpião seguem "natural hard shell";
+// mamífero segue "natural fur"). false = byte a byte o N2-d.
+export const COBERTURA_DE_TODO_GRUPO_0312: boolean = true // desligar = false
+function coberturaDosOutrosGrupos0312(esp: string): string | null {
+  if (!COBERTURA_DE_TODO_GRUPO_0312 || !ANATOMIA_PELA_ESPECIE_0312) return null
+  if (CETACEO_0312_RE.test(esp) || POLVO_0312_RE.test(esp) || ANFIBIO_0312_RE.test(esp)) return 'natural skin texture'
+  if (/\beels?\b/.test(esp)) return 'natural smooth wet skin and fins' // a enguia não tem escama à vista
+  if (PEIXE_0312_RE.test(esp)) return 'natural wet scales and fins'
+  // o louva-a-deus fica de fora: test-nota8-n1-0312 C4e.8 (bloqueador 2 do revisor, 03/12) o trava em "natural fur"; a CEO decide se o guardião muda
+  if (/\bmantis\b/.test(esp)) return null
+  if (ARANHA_0312_RE.test(esp) || INSETO_0312_RE.test(esp)) return 'natural hard exoskeleton'
+  if (INSETO_ALADO_0312_RE.test(esp)) return 'natural hard exoskeleton and delicate wings'
+  if (LAGARTA_0312_RE.test(esp)) return 'natural soft segmented skin'
+  return null
+}
 /** A linha de estilo, sempre POSITIVA: diz o que o personagem É, nunca o que ele não é. */
 export function linhaDeEstilo(f: Pick<FichaDePersonagem, 'tipo' | 'nucleo' | 'canonica'>, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>): string {
   if (filmeFotorreal(style)) {
     if (f.tipo === 'humano' || criaturaQueEGente0312(f)) return 'a real person filmed in photorealistic live action, natural skin texture and real fabric clothing' // KINEO-CASCA-E-GENTE-NA-LINHA-0312 — era: só f.tipo === 'humano'
     if (f.tipo === 'animal') {
       const esp = especieDaFicha(f)
-      const coberturaDe0212 = CASCA_E_GENTE_NA_LINHA_0312 && CASCA_0312_RE.test(esp) ? 'natural hard shell' /* KINEO-CASCA-E-GENTE-NA-LINHA-0312 */ : /owl|bird|duck|penguin|parrot|eagle|hawk|chicken|hen|rooster|chick/.test(esp) ? 'natural feathers' : /turtle|frog|snake|lizard|crab|octopus|whale|dolphin|fish|shark|seal/.test(esp) ? 'natural skin texture' : 'natural fur'
+      const coberturaAntiga0212 = CASCA_E_GENTE_NA_LINHA_0312 && CASCA_0312_RE.test(esp) ? 'natural hard shell' /* KINEO-CASCA-E-GENTE-NA-LINHA-0312 */ : /owl|bird|duck|penguin|parrot|eagle|hawk|chicken|hen|rooster|chick/.test(esp) ? 'natural feathers' : /turtle|frog|snake|lizard|crab|octopus|whale|dolphin|fish|shark|seal/.test(esp) ? 'natural skin texture' : 'natural fur'
+      const coberturaDe0212 = (coberturaAntiga0212 === 'natural fur' ? coberturaDosOutrosGrupos0312(esp) : null) ?? coberturaAntiga0212 // KINEO-COBERTURA-DE-TODO-GRUPO-0312 — só onde a regra de 02/12 dava pelo
       const cobertura = coberturaPelaEspecie0312(esp) ?? coberturaDe0212 // KINEO-ANATOMIA-PELA-ESPECIE-0312
       return `a real living ${esp} filmed in photorealistic live action, ${cobertura} and true-to-life ${esp} size and proportions`
     }
