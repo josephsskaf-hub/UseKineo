@@ -75,6 +75,14 @@ const CONSENT_BUTTON_STYLE: CSSProperties = {
   cursor: 'pointer',
 }
 
+const FIXED_NOTICE_POSITION: CSSProperties = {
+  position: 'fixed',
+  left: 16,
+  right: 16,
+  bottom: 16,
+  zIndex: 9990,
+}
+
 export default function ConsentManager({ marketing, clarity }: { marketing: ReactNode; clarity: ReactNode }) {
   const language = useInterfaceLanguage()
   const [state, setState] = useState<ManagerState>({ region: null, choice: null, gpc: false, ready: false })
@@ -176,11 +184,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
             ...(filmInline
               ? { position: 'static', margin: '12px 4px 0', padding: '10px 12px' }
               : {
-                position: pricingInline ? 'static' : 'fixed',
-                left: 16,
-                right: 16,
-                bottom: 16,
-                zIndex: 9990,
+                ...(pricingInline ? { position: 'static' as const } : FIXED_NOTICE_POSITION),
                 maxWidth: 420,
                 padding: '14px 16px',
               }),
