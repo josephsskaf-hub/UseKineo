@@ -354,6 +354,21 @@ export const PELO_SO_EM_HOMEM_0312: boolean = true // desligar = false
 const MULHER_0312_RE = /\b(?:woman|women|girl|girls|lady|ladies|mother|mom|mum|daughter|sister|wife|widow|bride|queen|princess|empress|duchess|grandmother|grandma|aunt|nun|actress|heroine|waitress|stewardess|businesswoman|policewoman|congresswoman|she)\b/i
 const CRIANCA_0312_RE = /\b(?:child|children|kid|kids|boy|boys|girl|girls|toddler|baby|infant|teen|teens|teenager|teenage|schoolboy|schoolgirl|\d{1,2}[- ]?(?:yo|y\/o)|(?:[1-9]|1[0-5]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)[- ]years?[- ]old)\b/i
 const ROUPA_DE_MULHER_0312_RE = /\b(?:dress|dresses|gown|skirt|blouse|bonnet|corset|petticoat|bodice|braids?|braided|ponytail|pigtails?|bun|lace)\b/i
+// ═══ KINEO-PELO-FORA-DO-INGLES-0312 [CEO 03/12, N3-b; revisão Gemini do Pedido BA, ressalva 2b] ═══
+// O N2-b só lia inglês e a tabela fixa de nomes: "Kailani Rocha, uma mulher jovem na chuva" (descrição só em português) e "Soraia Mendes,
+// journalist" (nome fora da tabela, genero null, trench coat) ainda saíam "clean-shaven". Agora (1) mulher e criança ditas em português ou
+// espanhol contam como as inglesas (sai todo pelo facial); (2) nome fora da tabela que termina em -a, fora da lista de nomes de homem em -a
+// (Luca, Andrea, Joshua, Nikita, Akira…), tira SÓ o "clean-shaven" — barba vista na folha fica, como no caso de gênero desconhecido.
+// Homem dito (genero 'man' ou nome masculino da tabela) segue igual. false = byte a byte o N2-b (d28f26db6).
+export const PELO_FORA_DO_INGLES_0312: boolean = true // desligar = false
+const MULHER_PT_ES_0312_RE = /(?<!\p{L})(?:mulher|mulheres|moça|moças|garota|garotas|senhora|senhoras|mãe|filha|irmã|esposa|viúva|noiva|rainha|princesa|avó|tia|freira|atriz|heroína|ela|mujer|mujeres|chica|chicas|señora|señoras|madre|hija|hermana|viuda|novia|reina|abuela|tía|monja|actriz|ella)(?!\p{L})/iu
+const CRIANCA_PT_ES_0312_RE = /(?<!\p{L})(?:criança|crianças|menino|meninos|menina|meninas|garotinho|garotinha|bebê|bebé|adolescente|adolescentes|niño|niños|niña|niñas|(?:[1-9]|1[0-5]|um|uma|dois|duas|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|uno|dos|tres|cuatro|siete|ocho|nueve|diez|doce|trece|catorce)\s+(?:anos|años)(?:\s+de\s+edad)?)(?!\p{L})/iu
+const HOMENS_EM_A_0312 = new Set(['luca', 'andrea', 'nicola', 'mattia', 'elia', 'enea', 'battista', 'bautista', 'joshua', 'ezra', 'jonah', 'sasha', 'misha', 'pasha', 'grisha', 'nikita', 'ilya', 'kolya', 'vanya', 'vova', 'petya', 'tolya', 'zhenya', 'dima', 'yura', 'kostya', 'akira', 'kenta', 'yuta', 'shota', 'sota', 'kota', 'ryota', 'takuya', 'kazuya', 'tetsuya', 'naoya', 'seiya', 'tatsuya', 'aditya', 'surya', 'satya', 'chaitanya', 'krishna', 'rama', 'shiva', 'arjuna', 'bhima', 'mustafa', 'hamza', 'musa', 'isa', 'taha', 'reza', 'raza', 'juma', 'baraka', 'attila', 'santa', 'buddha', 'dracula', 'garcia', 'costa', 'silva', 'souza', 'sousa', 'pereira', 'oliveira', 'moura', 'rocha', 'cunha', 'lima'])
+/** Nome fora da tabela que soa feminino (termina em -a e não é nome de homem em -a). Só o 1º nome conta. */
+function nomeEmAFeminino0312(nome: string): boolean {
+  const primeiro = String(nome ?? '').trim().split(/\s+/)[0]?.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '') ?? ''
+  return primeiro.length >= 3 && primeiro.endsWith('a') && !HOMENS_EM_A_0312.has(primeiro)
+}
 /** A idade lida da folha é de criança ("about nine years old", "8-10", "10-12"; "20-30" não). */
 function idadeDeCrianca0312(idade: string): boolean {
   if (CRIANCA_0312_RE.test(idade)) return true
@@ -366,10 +381,11 @@ export function semPeloForaDeHomem0312(f: Pick<FichaDePersonagem, 'nome' | 'tipo
   const desc = String(f.canonica ?? '').split('; ')[0].replace(new RegExp(`^${escapaRe(f.nome)},?\\s*`, 'i'), '')
   const nome = generoDoNome(f.nome)
   const homem = f.genero === 'man' || (f.genero !== 'woman' && nome === 'man')
-  const crianca = idadeDeCrianca0312(a.idade) || CRIANCA_0312_RE.test(desc)
-  const mulher = !homem && (f.genero === 'woman' || nome === 'woman' || MULHER_0312_RE.test(desc))
+  const crianca = idadeDeCrianca0312(a.idade) || CRIANCA_0312_RE.test(desc) || (PELO_FORA_DO_INGLES_0312 && CRIANCA_PT_ES_0312_RE.test(desc)) // KINEO-PELO-FORA-DO-INGLES-0312
+  const mulher = !homem && (f.genero === 'woman' || nome === 'woman' || MULHER_0312_RE.test(desc) || (PELO_FORA_DO_INGLES_0312 && MULHER_PT_ES_0312_RE.test(desc))) // KINEO-PELO-FORA-DO-INGLES-0312
   const vestidoDeMulher = !homem && a.barba === 'clean-shaven' && (ROUPA_DE_MULHER_0312_RE.test(a.roupa) || ROUPA_DE_MULHER_0312_RE.test(a.cabelo))
-  return crianca || mulher || vestidoDeMulher ? { ...a, barba: '' } : a
+  const nomeFeminino = PELO_FORA_DO_INGLES_0312 && !homem && f.genero !== 'man' && nome === null && a.barba === 'clean-shaven' && nomeEmAFeminino0312(f.nome) // KINEO-PELO-FORA-DO-INGLES-0312 — só o "clean-shaven"
+  return crianca || mulher || vestidoDeMulher || nomeFeminino ? { ...a, barba: '' } : a
 }
 /** A ficha com as âncoras (antes da linha de estilo, que fica por último). Sem âncora útil = a mesma ficha. */
 export function fichaComAncoras(f: FichaDePersonagem, a: AncorasDeAparencia | null): FichaDePersonagem {
