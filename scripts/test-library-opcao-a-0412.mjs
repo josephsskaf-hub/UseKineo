@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import vm from 'node:vm'
+import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const delivery = 'lib/growth/filmNextSteps.ts'
@@ -60,4 +63,39 @@ const mutants=[
   [metric,'if (end>cutoff)','if (false)','72-hour cohort'],
 ]
 for(const mutation of mutants) await assert.rejects(()=>run(mutation),error=>error.code==='ERR_ASSERTION' && error.message.includes(mutation[3]),'unfinished mutation '+mutation[1])
+// Exercise the real INSERT. A request time and a later edit can both be on
+// the other side of the 72 h boundary from the actual finished asset.
+const route=readFileSync('app/api/compose/status/[renderId]/route.ts','utf8')
+const ast=ts.createSourceFile('status.ts',route,ts.ScriptTarget.Latest,true)
+const writer=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='persistCompletedVideo')
+assert.ok(writer)
+assert.match(readFileSync('supabase/migrations/004_videos_history.sql','utf8'),/created_at\s+TIMESTAMPTZ DEFAULT NOW\(\)/i)
+const records=[]
+let now=0
+const db={from(table){assert.equal(table,'videos');return {insert(row){
+  assert.equal(row.status,'completed')
+  assert.ok(row.video_url)
+  assert.ok(!Object.hasOwn(row,'created_at'))
+  records.push({...row,id:row.render_id,created_at:new Date(now).toISOString()})
+  return {select:()=>({maybeSingle:()=>({data:{id:row.render_id},error:null})})}
+}}}}
+const context={process:{env:{NEXT_PUBLIC_SUPABASE_URL:'fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture'}},createAdminClient:()=>db,
+  escolherTemaDoFilme:()=>({tema:'Idea'}),tituloDoTema:()=>'Film',safeUrlHost:()=>'',console:{log(){},warn(){}}}
+const persist=vm.runInNewContext(ts.transpile(writer.getText(ast),{target:ts.ScriptTarget.ES2022})+';persistCompletedVideo',context)
+const offline=createOfflineLoader({mocks:{'../serverEvents':{},'@/lib/analytics':{}}})
+const {FILM_QUALITIES}=offline('lib/billing/loadCreditBalanceNotice.ts')
+const {secondFilmWindow,deliveryTimes}=offline(metric)
+const hour=3600000
+for(const quality of FILM_QUALITIES){
+  for(const [suffix,request,delivered] of [['first',1,10],['second',71,quality==='fast'?83:82]]){
+    now=delivered*hour
+    const result=await persist({userId:quality,renderId:quality+suffix,topic:'Idea',quality,videoUrl:'asset.mp4',duration:15,creditsUsed:1,requestedAt:request*hour})
+    assert.ok(result.ok)
+  }
+}
+const timed=deliveryTimes([...records,{user_id:'unknown',id:'legacy',created_at:new Date(1).toISOString(),render_id:null}])
+assert.equal(timed.unknown,1)
+const report=secondFilmWindow(timed.films,[],0,100*hour)
+assert.equal(report.all.accounts,FILM_QUALITIES.length)
+assert.equal(report.all.second,FILM_QUALITIES.length-1,'73 hours after delivery is outside even when requests are 70 hours apart')
 console.log('Library A: entrada editável, titular e 1003 filmes, coorte de 72 h; 8/8 mutantes.')

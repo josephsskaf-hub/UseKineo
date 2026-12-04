@@ -1,12 +1,13 @@
 'use client'
 import { useState } from 'react'
+import { trackEvent } from '@/lib/analytics'
 import type { LibraryFilm } from '@/lib/growth/libraryFilmShelf'
 import FilmNextSteps from './FilmNextSteps'
 
 export function FirstFilmShelf() {
   return <section className="film-shelf-empty"><div aria-hidden="true" className="film-shelf-art">▷</div><div>
     <h2>Your first film starts here.</h2><p>Once it’s ready, watch it here and choose what to make next.</p>
-    <a className="btn btn-primary" href="/create/film">Create a film →</a></div></section>
+    <a className="btn btn-primary" href="/create/film" onClick={() => void trackEvent('library_create_clicked',{tab:'videos',video_count:0,placement:'empty'})}>Create a film →</a></div></section>
 }
 
 export default function FilmShelf({films,watch,download}: {films: LibraryFilm[]; watch:(id:string)=>void; download:(film:LibraryFilm)=>void}) {

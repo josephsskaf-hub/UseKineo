@@ -21,6 +21,7 @@ export default function FluxoPaisCompradorTabela({ rows, cutoff, goal, purchaseD
     {purchaseDays && <CompraPorDiaTabela days={purchaseDays} />}
     {secondFilm && <section className="my-4"><h3 className="font-bold">Segundo filme entregue em até 72 horas</h3>
       <p className="text-xs my-2">Contas externas cujo primeiro filme foi entregue nos 21 dias e já teve 72 horas de observação. Aguardando a janela completar: {secondFilm.pending}.</p>
+      {!!secondFilm.unknown && <p className="text-xs">Histórico sem horário de entrega confirmado: {secondFilm.unknown} conta(s) fora da comparação.</p>}
       <AdminFunnelTable><thead><tr><th>Grupo</th><th>Contas</th><th>Com segundo filme</th></tr></thead><tbody>
         {([['Todas','all'],['Viram sugestão','shown'],['Clicaram na sugestão','clicked']] as const).map(([label,key])=><tr key={key}><th scope="row">{label}</th><td>{secondFilm[key].accounts}</td><td>{secondFilm[key].second}</td></tr>)}
       </tbody></AdminFunnelTable></section>}

@@ -7,7 +7,7 @@ export type LibraryFilm = {
   video_url: string; thumbnail_url: string | null; created_at: string; status: string
   credits_used: number | null; hashtags: string[] | null; youtube_description: string | null
 }
-export function completedFilmRows(db: SupabaseClient, columns:string) {
+export function completedFilmRows<Columns extends string>(db: SupabaseClient, columns:Columns) {
   return db.from('videos').select(columns).eq('status','completed').in('quality_mode',FILM_QUALITIES)
     .or('platform.is.null,platform.neq.Studio Ads').or('video_url.not.is.null,final_video_url.not.is.null')
 }

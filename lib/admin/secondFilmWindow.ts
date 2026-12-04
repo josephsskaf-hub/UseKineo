@@ -4,8 +4,9 @@ import { completedFilmRows } from '@/lib/growth/libraryFilmShelf'
 import { NEXT_STEP_SHOWN, NEXT_STEP_CLICKED } from '@/lib/growth/filmNextSteps'
 
 export type WindowFilm = {id:string;user_id:string;created_at:string}
+type SavedFilm = WindowFilm & {render_id:string | null}
 type Step = {name:string;user_id:string;created_at:string;video_id:string;surface:string;suggestion:string}
-export type SecondFilmWindow = {all:{accounts:number;second:number}; shown:{accounts:number;second:number}; clicked:{accounts:number;second:number}; pending:number}
+export type SecondFilmWindow = {all:{accounts:number;second:number}; shown:{accounts:number;second:number}; clicked:{accounts:number;second:number}; pending:number; unknown?:number}
 const hours72 = 72 * 3600_000
 export function secondFilmWindow(films:WindowFilm[], steps:Step[], since:number, cutoff:number):SecondFilmWindow {
   const result = {all:{accounts:0,second:0},shown:{accounts:0,second:0},clicked:{accounts:0,second:0},pending:0}
@@ -40,20 +41,28 @@ export function secondFilmWindow(films:WindowFilm[], steps:Step[], since:number,
   return result
 }
 
+// The canonical status route saves a NEW videos row with render_id after the MP4 is ready.
+// A legacy row without a render id cannot establish when its status changed to completed.
+export function deliveryTimes(films:SavedFilm[]) {
+  const unknown = new Set(films.filter(f => !f.render_id).map(f => f.user_id))
+  return {films:films.filter(f=>!unknown.has(f.user_id)),unknown:unknown.size}
+}
+
 export async function readSecondFilmWindow(db:SupabaseClient, since:string, until:string, house:Set<string>) {
   const route = '/api/admin/fluxo-pais'
-  const {data:recent} = await readAll<{user_id:string}>(()=>completedFilmRows(db,'user_id').gte('created_at',since).lte('created_at',until),{route,table:'videos'})
-  const ids = [...new Set((recent ?? []).map(f=>f.user_id).filter(id=>id && !house.has(id)))]
-  const films:WindowFilm[]=[], steps:Step[]=[]
+  const recent = await readAll<{user_id:string}>(() => completedFilmRows(db,'user_id').gte('created_at',since).lte('created_at',until),{route,table:'videos'})
+  const ids = [...new Set((recent.data ?? []).map(f=>f.user_id).filter(id=>id && !house.has(id)))]
+  const films:SavedFilm[]=[], steps:Step[]=[]
   for (let i=0;i<ids.length;i+=100) {
     const batch=ids.slice(i,i+100)
     const [history,events]=await Promise.all([
-      readAll<WindowFilm>(()=>completedFilmRows(db,'id,user_id,created_at').in('user_id',batch).lte('created_at',until),{route,table:'videos'}),
+      readAll<SavedFilm>(()=>completedFilmRows(db,'id,user_id,created_at,render_id').in('user_id',batch).lte('created_at',until),{route,table:'videos'}),
       readAll<Step>(()=>db.from('events').select('name,user_id,created_at,video_id:metadata->>video_id,surface:metadata->>surface,suggestion:metadata->>suggestion')
         .in('user_id',batch).in('name',[NEXT_STEP_SHOWN,NEXT_STEP_CLICKED]).gte('created_at',since).lte('created_at',until),{route,table:'events'})
     ])
     films.push(...(history.data ?? []))
     steps.push(...(events.data ?? []))
   }
-  return secondFilmWindow(films,steps,Date.parse(since),Date.parse(until))
+  const timed=deliveryTimes(films)
+  return {...secondFilmWindow(timed.films,steps,Date.parse(since),Date.parse(until)),unknown:timed.unknown}
 }
