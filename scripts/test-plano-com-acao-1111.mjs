@@ -60,8 +60,9 @@ const fq = read('lib/cinematic/filmQuality.ts')
 const MUT = [
   ['M1 a ordem do protagonista fica', { 'lib/cinematic/filmQuality.ts': fq.replace("if (identity || cast) action = action.replace(/The only person", "if (false) action = action.replace(/The only person") }],
   ['M2 o look do meio fica na ação', { 'lib/cinematic/filmQuality.ts': fq.replace("if (lookDoMeio) action = action.split(", "if (false) action = action.split(") }],
-  ['M3 o sujeito obrigatório volta à frente', { 'lib/cinematic/filmQuality.ts': fq.replace("if (sujeitoNaFrente && !", "if (false && !") }],
-]
+  // N3-j 04/12: a troca do sujeito tem duas portas (a de 11/11 no começo da ação e a do N3-j depois que a época sai); o sujeito só volta à frente
+  // com as duas fechadas — fechar só a de 11/11 deixa o vizinho certo pela segunda, e o mutante nomeado aqui é "o sujeito volta à frente".
+  ['M3 o sujeito obrigatório volta à frente', { 'lib/cinematic/filmQuality.ts': fq.replace("if (sujeitoNaFrente && !", "if (false && !").replace('if (SUJEITO_DEPOIS_DA_ACAO_0412) {\n    const sujeitoAinda', 'if (false) {\n    const sujeitoAinda') }],]
 for (const [nome, over] of MUT) {
   const novo = Object.values(over)[0]
   if (novo === fq) { console.log(`FALHA ${nome}: não aplicou`); falhas++; continue }
