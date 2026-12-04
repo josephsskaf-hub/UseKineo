@@ -46,7 +46,10 @@ const base = checagens(carrega(null))
 if (base.length) { console.error('FAIL\n' + base.join('\n')); process.exit(1) }
 console.log('ok · A1-A3 passam na ponta')
 { // A4 e A5
+  // as chaves se empilham: desligar o N3-a é desligar também as camadas de cima (N3-f e N3-g, que mexem no mesmo resgate) — N3-g 04/12
   const desl = (s) => s.replace('export const SEM_PROTECAO_GUARDA_ACAO_0312: boolean = true', 'export const SEM_PROTECAO_GUARDA_ACAO_0312: boolean = false')
+    .replace('export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = true', 'export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = false')
+    .replace('export const REGUA_DO_VERBO_E_LUGAR_0412: boolean = true', 'export const REGUA_DO_VERBO_E_LUGAR_0412: boolean = false')
   const ponta = carrega(null), off = carrega(desl), velho = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (r, t) => (r === MOD ? ANTES : t) })
   const e = entradas(ponta)
   const Qp = ponta('@/' + MOD), Qo = off('@/' + MOD), Qv = velho('@/' + MOD)

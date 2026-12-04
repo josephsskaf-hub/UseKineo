@@ -95,6 +95,12 @@ export const SEM_PROTECAO_GUARDA_ACAO_0312: boolean = true // desligar = false
 export const LUGAR_E_ACAO_PRIMEIRO_0312: boolean = true // desligar = false
 /** A ação sem o enchimento do começo: a frase genérica do último plano e a roupa aposta ao sujeito (quando a ficha veste a roupa do papel). */
 export function semEnchimentoDaAcao0312(acao: string, ficha: string): string {
+  if (REGUA_DO_VERBO_E_LUGAR_0412) {
+    let a = acao.replace(FINAL_GENERICO_0412_RE(), '')
+    a = a.replace(APOSTO_DE_ROUPA_0412_RE, (tudo, sujeito: string, aposto: string) => (apostoRepeteRoupa0412(aposto, ficha) ? `${sujeito} ` : tudo))
+    a = a.trim()
+    return a ? a.charAt(0).toUpperCase() + a.slice(1) : a
+  }
   let a = acao.replace(/^final moment of the story, a different place and angle from the opening shot, showing how it ends[,.]?\s*/i, '')
   if (/dressed for the role:/i.test(ficha)) a = a.replace(/^([^,.;]{2,60}?),\s*(?:dressed in|clad in|wearing)\s+[^,.;]+,\s*/i, '$1 ')
   a = a.trim()
@@ -103,9 +109,43 @@ export function semEnchimentoDaAcao0312(acao: string, ficha: string): string {
 /** A 1ª oração da ação já limpa (até a 1ª vírgula ou ponto depois de 15 caracteres): é onde moram o verbo e o lugar da frase do roteiro. true =
  *  o corte `cortada` não a guarda. */
 export function perdeuAPrimeiraOracao0312(acao: string, cortada: string, ficha: string): boolean {
+  if (REGUA_DO_VERBO_E_LUGAR_0412) {
+    const nucleo = verboELugar0412(semEnchimentoDaAcao0312(acao, ficha))
+    return !!nucleo && !semAposto0412(semEnchimentoDaAcao0312(cortada, ficha)).includes(nucleo)
+  }
   const limpa = semEnchimentoDaAcao0312(acao, ficha)
   const oracao = (/^[\s\S]{15,}?(?=[,.;!?](?:\s|$))/u.exec(limpa)?.[0] ?? limpa).trim()
   return !!oracao && !semEnchimentoDaAcao0312(cortada, ficha).includes(oracao)
+}
+
+// ═══ KINEO-REGUA-DO-VERBO-E-LUGAR-0412 [CEO 04/12, N3-g; volta do Gemini no Pedido BC, docs/semana-3/REVISAO-PEDIDO-BC-669516099-0412.md] ═══
+// Três defeitos do N3-f provados por execução: (1) a roupa aposta ao sujeito saía sempre que a ficha tinha "dressed for the role:" — e levava junto
+// o que o autor escreveu ("Elena, wearing her dead father's red scarf, walks…" saía sem o cachecol); agora só sai a roupa aposta que repete a
+// cláusula do papel (robes ~ robe, coat ~ coat) ou o enchimento do planejador ("period-appropriate …"). (2) A régua era "a 1ª frase inteira
+// entrou": sem vírgula na frase ("Clara Bennett rushes across the shattered hospital ward as dust falls…"), a troca já trazia verbo e lugar e era
+// abortada (S2 1943 e S4 1885, cena 1). A régua agora é o NÚCLEO: sujeito + verbo + lugar, a frase sem a roupa aposta, até a 1ª vírgula ou a 1ª
+// oração de tempo ou de lugar ("as", "while", "where"…). (3) A frase genérica do último plano vem da constante FINAL_DIFERENTE_DA_ABERTURA, com qualquer [,.:;] entre
+// as partes e no fim (com ":" sobrava ": " órfão; com ";" a ação da cena 3 sumia). false = byte a byte o N3-f (669516099).
+export const REGUA_DO_VERBO_E_LUGAR_0412: boolean = true // desligar = false
+const APOSTO_DE_ROUPA_0412_RE = /^([^,.;]{2,60}?),\s*((?:dressed in|clad in|wearing)\s+[^,.;]+),\s*/i
+const FINAL_GENERICO_0412_RE = () => new RegExp(`^${FINAL_DIFERENTE_DA_ABERTURA.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/, /g, '[,.:;]\\s*')}[,.:;]?\\s*`, 'i')
+const PALAVRA_VAZIA_0412 = new Set(['dressed', 'clad', 'wearing', 'with', 'and', 'the', 'her', 'his', 'their', 'its', 'that', 'this', 'from', 'into', 'over', 'dark', 'light', 'black', 'white', 'grey', 'gray', 'heavy', 'long', 'short', 'old', 'new', 'worn', 'plain', 'simple', 'full', 'role'])
+const raiz0412 = (p: string) => p.toLowerCase().replace(/'s$/, '').replace(/s$/, '').replace(/e$/, '') // robes ~ robe, coats ~ coat
+/** A roupa aposta repete a do papel (uma palavra de conteúdo em comum, pela raiz) ou é enchimento de época do planejador. */
+export function apostoRepeteRoupa0412(aposto: string, ficha: string): boolean {
+  if (/\bperiod[- ](?:appropriate|accurate|correct|typical|style)\b/i.test(aposto)) return true
+  const papel = /dressed for the role:\s*([^;]+)/i.exec(ficha)?.[1]
+  if (!papel) return false
+  const raizes = (s: string) => new Set((s.match(/[a-z][a-z'-]{3,}/gi) ?? []).map(raiz0412).filter((r) => r.length >= 3 && !PALAVRA_VAZIA_0412.has(r)))
+  const doPapel = raizes(papel)
+  return [...raizes(aposto)].some((r) => doPapel.has(r))
+}
+/** A ação sem nenhuma roupa aposta ao sujeito (só para medir o núcleo, nunca para o texto). */
+const semAposto0412 = (s: string) => s.replace(APOSTO_DE_ROUPA_0412_RE, '$1 ').replace(/^([^,.;]{2,60}?),\s*(?:dressed in|clad in|wearing)\s+[^,.;]+,?\s*$/i, '$1 ')
+/** O núcleo da 1ª frase: sujeito + verbo + lugar, até a 1ª vírgula ou oração de tempo depois de 15 caracteres. */
+export function verboELugar0412(acao: string): string {
+  const frase = semAposto0412((/^[\s\S]{15,}?[.!?;](?=\s|$)/u.exec(acao)?.[0] ?? acao).replace(/[.!?;]$/, ''))
+  return (/^[\s\S]{15,}?(?=,|\s(?:as|while|when|where|because|until|before|then)\s)/iu.exec(frase)?.[0] ?? frase).trim()
 }
 /** A ficha do texto curto quando falta espaço: sem "exactly as the author wrote", a roupa do papel na 1ª cláusula, sem o "period look" (a época já
  *  vai na frente), a linha fotorreal sem a cauda. */
@@ -270,8 +310,20 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
         const fichaMedia = fichaCurtaDoTextoCurto0312(identity[1], !!periodoUtil, true) // a roupa do papel inteira, se couber com a ação inteira
         const fichaCurta = cps(fichaMedia) + cps(acao) <= orcamento ? fichaMedia : fichaCurtaDoTextoCurto0312(identity[1], !!periodoUtil)
         // a ficha curta vai inteira (só sai enchimento, nunca traço da pessoa: braids, blusa, barba ficam); a ação leva o resto, cortada em fronteira
-        const fichaQueCabe = `Identity: ${cortaEmFronteira(fichaCurta, Math.min(identityBudget, cps(fichaCurta))).replace(/[.,;\s]+$/, '')}. `
-        const cortadaNova = cortaEmFronteira(acao, Math.max(0, coreBudget - cps(pre + fichaQueCabe)))
+        const montaFicha = (f: string) => `Identity: ${cortaEmFronteira(f, Math.min(identityBudget, cps(f))).replace(/[.,;\s]+$/, '')}. `
+        let fichaQueCabe = montaFicha(fichaCurta)
+        let cortadaNova = cortaEmFronteira(acao, Math.max(0, coreBudget - cps(pre + fichaQueCabe)))
+        // KINEO-REGUA-DO-VERBO-E-LUGAR-0412 — escada: a ficha do N3-f (a média se a ação inteira cabe) → curta → curta sem a frase fotorreal genérica ("a real person filmed in
+        // photorealistic live action": o "Photoreal film." da frente já diz). Fica o 1º degrau em que verbo e lugar entram; nenhum traço sai.
+        if (REGUA_DO_VERBO_E_LUGAR_0412) {
+          const curta = fichaCurtaDoTextoCurto0312(identity[1], !!periodoUtil)
+          const degraus = [fichaCurta, curta, curta.replace(/;?\s*a real person filmed in photorealistic live action\s*(?=;|$)/i, '')]
+          for (const f of degraus.filter((f, i, todos) => f && todos.indexOf(f) === i)) {
+            fichaQueCabe = montaFicha(f)
+            cortadaNova = cortaEmFronteira(acao, Math.max(0, coreBudget - cps(pre + fichaQueCabe)))
+            if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1])) break
+          }
+        }
         // só troca quando ganha: a 1ª oração (verbo e lugar) entrou; senão fica o texto de antes
         if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1])) {
           core = pre + fichaQueCabe + cortadaNova

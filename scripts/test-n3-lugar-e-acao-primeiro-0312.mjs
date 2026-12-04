@@ -36,8 +36,10 @@ const COMUNS = [
   `Film visual medium: photorealistic, ultra-detailed. Wide shot. A woman walks her dog along a quiet beach at sunset, waves rolling in. ${CAUDA}`,
   // ação longa cuja 1ª oração já cabia no corte de antes: não muda (a ficha não encurta à toa)
   `Film visual medium: photorealistic, ultra-detailed. Wide shot. Alex Carter sits by the kitchen window, sipping tea slowly while watching the rain fall on the busy street below, as his phone buzzes again and again on the wooden table beside an untouched plate of toast and a pile of unopened letters from the bank. ${ALEX} ${CAUDA}`,
-  // 1ª oração que não cabe nem com a ficha curta: a troca não ganha nada, fica o texto de antes
+  // núcleo que o corte de antes já guardava (a oração de lugar "where…" vem depois): não muda (N3-g, a régua é verbo e lugar)
   `Film visual medium: photorealistic, ultra-detailed. Wide shot. Alex Carter walks slowly through the endless grey corridors of the abandoned textile factory where his grandfather once worked for forty long years under the flickering yellow lights that still hum above the silent rusted looms and the broken windows that let the cold wind and the rain pour in. ${ALEX} ${CAUDA}`,
+  // núcleo (sujeito + verbo + lugar, sem vírgula nem "as/where") que não cabe nem no último degrau da ficha: a troca não ganha, fica o de antes
+  `Film visual medium: photorealistic, ultra-detailed. Wide shot. Alex Carter walks slowly through the endless grey corridors of the abandoned textile factory of his grandfather on the far edge of the old industrial district of northern Manchester under the flickering yellow lights of the great hall of the silent rusted looms of the north wing of the forgotten mill beside the frozen canal of the sleeping town. ${ALEX} ${CAUDA}`,
 ]
 
 function textos(ld) {
@@ -93,7 +95,7 @@ if (desl === fqAtual) { console.error('FAIL L5 chave não encontrada'); falhas++
 
 const MUTANTES = [
   ['o gatilho dispara sempre que a ação não cabe', '&& perdeuAPrimeiraOracao0312(action, cortaEmFronteira(action', '&& true || perdeuAPrimeiraOracao0312(action, cortaEmFronteira(action'],
-  ['a frase genérica do último plano fica', "let a = acao.replace(/^final moment of the story", "let a = acao.replace(/^final moment of NADA"],
+  ['a frase genérica do último plano fica', 'let a = acao.replace(FINAL_GENERICO_0412_RE(), \'\')', 'let a = acao'], // N3-g: a frase sai pela constante
   ['a ficha não encurta', "if (!roupaInteira) f = f.replace(/(dressed for the role: [^,;]+)[^;]*/i, '$1')", 'if (!roupaInteira) f = f'],
   ['a roupa do papel some da ficha', "if (!roupaInteira) f = f.replace(/(dressed for the role: [^,;]+)[^;]*/i, '$1')", "f = f.replace(/;?\\s*dressed for the role: [^;]*/i, '')"],
   ['a troca entra mesmo sem ganho', 'if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1])) {', 'if (true) {'],
