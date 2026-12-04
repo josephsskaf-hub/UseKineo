@@ -376,13 +376,16 @@ async function recibos(fontes: Record<string,string> = {}) {
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture'
   delete process.env.VERCEL_ENV
   const rows = new Map<string, Record<string, any>>()
-  let falhar = true, chamadas = 0, chamadasEscolha = 0, perdeu = true
+  let falhar = true, chamadas = 0, chamadasEscolha = 0, perdeu = true, gravacoes = 0
   const db = { from: (table: string) => {
     assert.equal(table, 'events')
-    return { upsert: (row: Record<string, any>, options: unknown) => {
-      assert.deepEqual(options, {onConflict:'id',ignoreDuplicates:true})
+    return { upsert: (row: Record<string, any>, options: {onConflict:string,ignoreDuplicates?:boolean}) => {
+      assert.equal(options.onConflict, 'id')
       if (row.name === L.EVENTOS_SAIDA.motivo && falhar) return {error:{message:'offline'}}
-      if (!rows.has(row.id)) rows.set(row.id,row)
+      if (!rows.has(row.id) || !options.ignoreDuplicates) {
+        rows.set(row.id,row)
+        gravacoes++
+      }
       return {error:null}
     }}
   }}
@@ -418,8 +421,22 @@ async function recibos(fontes: Record<string,string> = {}) {
   clique(tree,'data-checkout-exit-retry');tree=await render()
   assert.match(html(tree),/Thanks, that helps/); assert.equal(chamadasEscolha,1); assert.equal(chamadas,3)
   assert.equal(rows.size,2,'reenvio após commit não duplica');assert.deepEqual([...rows.values()].map(r=>[r.name,r.metadata.reason]),[[L.EVENTOS_SAIDA.escolha,'preco'],[L.EVENTOS_SAIDA.motivo,'preco']])
+  assert.equal(gravacoes,2,'recibo confirmado não pode ser regravado no retry')
 }
 await recibos()
+{
+  const {default: assert} = await import('node:assert/strict')
+  const rota = 'app/api/events/route.ts'
+  const original = ler(rota)
+  const alvo = /row\.id = receipt\.id\s+const saved = await admin\.from\('events'\)\.upsert\(row, \{ onConflict: 'id', ignoreDuplicates: true \}\)/g
+  const trechos = original.match(alvo) ?? []
+  assert.equal(trechos.length,1,'uma gravação identificada pelo recibo')
+  const mutante = original.replace(trechos[0],trechos[0].replace(', ignoreDuplicates: true',''))
+  await assert.rejects(() => recibos({[rota]:mutante}), {
+    code:'ERR_ASSERTION', actual:3, expected:2, message:/recibo confirmado não pode ser regravado no retry/,
+  })
+  console.log('checkout_exit_reason: o mutante regravou o recibo após perder a confirmação (3 gravações em vez de 2).')
+}
 for(const [old,changed] of [
   ["if (!salvo) { setGravacao('falhou'); return }","if (false) return"],
   ['if (!sessao || emVoo.current || terminou.current) return','if (!sessao || terminou.current) return'],
@@ -430,7 +447,7 @@ for(const [old,changed] of [
   const {default: assert}=await import('node:assert/strict')
   await assert.rejects(()=>recibos({[PERGUNTA]:original.replace(old,changed)}),{name:'AssertionError'})
 }
-console.log('Recibo de gravação: escolha, falha do banco, resposta perdida após commit, retry idempotente, duplo clique e três mutantes.')
+console.log('Recibo de gravação: escolha, falha do banco, resposta perdida após commit, retry idempotente, duplo clique e quatro mutantes.')
 if (process.argv.includes('--so-recibo')) process.exit(0)
 
 const base = await regras()

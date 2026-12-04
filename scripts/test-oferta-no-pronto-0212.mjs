@@ -415,9 +415,18 @@ async function checkReceiver(code) {
 }
 const receiver = sources(eventsRoute)
 await checkReceiver(receiver)
+// Only mutate the write keyed by the delivery impression. Checkout receipts also upsert events.
+const offerWrite = /row\.id = deliveryImpressionId\(name, userId, normalizedVideoId\)\s*(?:\/\/[^\n]*\n\s*)*const saved = await admin\.from\('events'\)\.upsert\(row, \{ onConflict: 'id', ignoreDuplicates: true \}\)/g
+const matches = receiver.match(offerWrite) ?? []
+assert.equal(matches.length, 1, 'one delivery impression write')
+const [deliveryWrite] = matches
+const overwritesFirstOffer = receiver.replace(deliveryWrite, deliveryWrite.replace('ignoreDuplicates: true', 'ignoreDuplicates: false'))
+await assert.rejects(() => checkReceiver(overwritesFirstOffer), {
+  code: 'ERR_ASSERTION', actual: 'library', expected: 'zero_click_ready',
+})
+console.log('delivery_offer_viewed: o mutante trocou zero_click_ready por library no reenvio.')
 for (const [before, after] of [
-  ["ignoreDuplicates: true","ignoreDuplicates: false"],
-  ["await admin.from('events').upsert(row, { onConflict: 'id', ignoreDuplicates: true })","await admin.from('events').insert(row)"],
+  [deliveryWrite, deliveryWrite.replace("upsert(row, { onConflict: 'id', ignoreDuplicates: true })", 'insert(row)')],
   ["(card === 'clean' || (card === 'full_version' && trigger === 'zero_click_ready'))","true"],
   ["deliveryImpressionId(name, userId, normalizedVideoId)", "deliveryImpressionId('fixture', userId, normalizedVideoId)"],
   ["name === 'download_upsell_viewed' && passiveTrigger","false"],
