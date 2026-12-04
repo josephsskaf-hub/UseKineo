@@ -115,7 +115,9 @@ async function verifyPricingPage(overrides = {}) {
     '@/lib/analytics': { trackEvent: () => {}, rememberSignupCampaign: () => {} },
     '@/lib/trackClick': { trackCheckoutClick: forbidden },
     '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ launch: forbidden }) },
-    '@/lib/supabase/server': { createClient: forbidden },
+    '@/lib/supabase/server': { createClient: () => ({ auth: {
+      getUser: async () => ({ data: { user: { id: 'pricing-member' } }, error: null }),
+    } }) },
     '@/lib/supabase/client': { createClient: forbidden },
     '@supabase/supabase-js': { createClient: forbidden },
   }, {
@@ -125,7 +127,11 @@ async function verifyPricingPage(overrides = {}) {
   const { formatCheckoutMoney, getTierPrice, getAnnualPrice } = load('lib/checkoutPricing')
   const { planSettlementAmountMinor, settlementNote } = load('lib/settlementCurrency')
   const { pricingTierCardId } = load('lib/growth/pricingTierHandoff')
-  const page = load('app/pricing/page.tsx').default({ searchParams: { billing: 'monthly' } })
+  const route = load('app/pricing/page.tsx').default({ searchParams: { billing: 'monthly' } })
+  const Client = load(pricingClient).default
+  const page = route.type === Client ? route : await route.type(route.props)
+  assert.equal(page.type, Client, 'the resolved route mounts the real pricing client')
+  assert.equal(page.props.purchaseEntry, undefined, 'a signed-in member keeps the regular pricing cards')
   const PricingLayout = load(layout).default
   const tiers = ['starter', 'basic', 'pro']
   const render = async () => {

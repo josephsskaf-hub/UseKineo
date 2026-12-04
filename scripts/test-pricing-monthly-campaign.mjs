@@ -56,6 +56,9 @@ export function fixture(before = false) {
       if (name === 'next/link') return ({ children, prefetch, ...props }) => React.createElement('a', props, children)
       if (name === '@/lib/analytics') return { trackEvent: (name, data) => { events.push({ name, data }) }, rememberSignupCampaign: noop }
       if (name === '@/lib/trackClick') return { trackCheckoutClick: noop }
+      if (name === '@/lib/supabase/server') return { createClient: () => ({ auth: {
+        getUser: async () => ({ data: { user: { id: 'campaign-member' } }, error: null }),
+      } }) }
       if (name === '@/lib/supabase/client') return { createClient: forbidden }
       if (name === '@/lib/checkoutTelemetry') return { useCheckoutLaunch: () => ({ pending: null, error: null,
         setError: noop, launch: (tier, href, metadata) => { launches.push({ tier, href, metadata }); return true } }) }
@@ -90,21 +93,34 @@ export function fixture(before = false) {
     cache.set(file, module.exports); return module.exports
   }
   const page = load('app/pricing/page.tsx').default
+  function route(search) {
+    const params = new URLSearchParams(search), searchParams = {}
+    for (const name of params.keys()) searchParams[name] = params.getAll(name).length > 1 ? params.getAll(name) : params.get(name)
+    return page({ searchParams })
+  }
   function find(tree, predicate) {
     if (Array.isArray(tree)) return tree.flatMap(node => find(node, predicate))
     if (!tree || typeof tree !== 'object') return []
     return [...(predicate(tree) ? [tree] : []), ...find(tree.props?.children, predicate)]
   }
   return {
-    render(search = query, { ssr = false } = {}) {
+    async renderMember(search = query, options) {
+      const entry = route(search)
+      if (entry.props.usual) {
+        const resolved = await entry.type(entry.props)
+        assert.equal(resolved, entry.props.usual, 'authenticated campaign keeps its original pricing component')
+        return this.render(search, options, resolved)
+      }
+      return this.render(search, options, entry)
+    },
+    render(search = query, { ssr = false } = {}, serverElement = route(search)) {
       query = search
-      const params = new URLSearchParams(search), searchParams = {}
-      for (const name of params.keys()) searchParams[name] = params.getAll(name).length > 1 ? params.getAll(name) : params.get(name)
       const previousWindow = globalThis.window
       if (ssr) delete globalThis.window
       else globalThis.window = { location: { search }, ttq: undefined }
       try {
-        const element = page({ searchParams })
+        // The offline preview shares this synchronous renderer for its signed-in account.
+        const element = serverElement.props.usual ?? serverElement
         if (element.key !== previousKey) {
           state = { showStickyCta: true, displayCurrency: 'usd', signedIn: true }
           previousKey = element.key
@@ -169,7 +185,7 @@ const cases = [
   ['billing=monthly&billing=annual', 'annual'],
 ]
 for (const [query, expected] of cases) {
-  const app = fixture(), ssr = app.render(query, { ssr: true }), client = app.render(query)
+  const app = fixture(), ssr = await app.renderMember(query, { ssr: true }), client = await app.renderMember(query)
   equal(ssr.billing, expected, `${query}: SSR uses promised/default cadence`)
   equal(client.html, ssr.html, `${query}: first client render matches server`)
   for (const tier of ['starter', 'basic', 'pro']) for (const mobile of [false, true]) {
@@ -180,10 +196,10 @@ for (const [query, expected] of cases) {
   }
 }
 const app = fixture()
-let view = app.render(`promo=FIRST50&intent_campaign=${campaign}`)
-app.toggle(view.tree, 'annual'); view = app.render()
+let view = await app.renderMember(`promo=FIRST50&intent_campaign=${campaign}`)
+app.toggle(view.tree, 'annual'); view = await app.renderMember()
 equal(view.billing, 'annual', 'manual annual selection wins after monthly campaign arrival')
-view = app.render(`promo=FIRST50&intent_campaign=another_source`)
+view = await app.renderMember(`promo=FIRST50&intent_campaign=another_source`)
 equal(view.billing, 'annual', 'unrelated campaign attribution change preserves manual choice')
 let launch = app.buy(view.tree, 'basic')
 equal(new URL(launch.href, 'https://www.usekineo.com').searchParams.get('billing'), 'annual', 'manual cadence reaches actual handler')
@@ -192,20 +208,20 @@ equal(new URL(launch.href, 'https://www.usekineo.com').searchParams.get('billing
 equal(new URL(launch.href, 'https://www.usekineo.com').searchParams.get('intent_campaign'), 'mrr0610_v1_pricing_basic_annual', 'checkout campaign describes the canonical offer')
 equal(launch.metadata.previous_intent_campaign, 'another_source', 'current incoming attribution is preserved in canonical metadata')
 equal(new URL(launch.href, 'https://www.usekineo.com').searchParams.get('promo'), 'FIRST50', 'manual choice does not forge or change coupon')
-view = app.render('promo=COMEBACK50')
+view = await app.renderMember('promo=COMEBACK50')
 equal(view.billing, 'monthly', 'new monthly offer handoff initializes monthly')
-view = app.render('')
+view = await app.renderMember('')
 equal(view.billing, 'annual', 'return to ordinary pricing restores the approved annual default of 05/10')
-app.toggle(view.tree, 'monthly'); view = app.render()
+app.toggle(view.tree, 'monthly'); view = await app.renderMember()
 equal(view.billing, 'monthly', 'manual monthly choice works for ordinary visitors')
-view = app.render('billing=annual')
+view = await app.renderMember('billing=annual')
 for (const tier of ['autopilot', 'autopilot_lite']) {
   // Retired public cards keep their existing legacy handler contract.
   launch = app.buyLegacy(tier)
   equal(new URL(launch.href, 'https://www.usekineo.com').searchParams.get('billing'), 'monthly', `${tier} keeps monthly URL`)
   equal(launch.metadata.billing, 'monthly', `${tier} keeps monthly metadata`)
 }
-const old = fixture(true), broken = old.render('promo=FIRST50')
+const old = fixture(true), broken = await old.renderMember('promo=FIRST50')
 equal(broken.billing, 'annual', 'baseline reproduces monthly campaign opening annual')
 equal(new URL(old.buy(broken.tree, 'basic').href, 'https://www.usekineo.com').searchParams.get('billing'), 'annual', 'baseline sends incompatible annual checkout')
 console.log(`pricing monthly campaign: ${checks}/${checks} checks passed`)
