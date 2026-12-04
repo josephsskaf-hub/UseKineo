@@ -108,9 +108,11 @@ export function semEnchimentoDaAcao0312(acao: string, ficha: string): string {
 }
 /** A 1ª oração da ação já limpa (até a 1ª vírgula ou ponto depois de 15 caracteres): é onde moram o verbo e o lugar da frase do roteiro. true =
  *  o corte `cortada` não a guarda. */
-export function perdeuAPrimeiraOracao0312(acao: string, cortada: string, ficha: string): boolean {
+export function perdeuAPrimeiraOracao0312(acao: string, cortada: string, ficha: string, fraseInteira = false): boolean {
   if (REGUA_DO_VERBO_E_LUGAR_0412) {
-    const nucleo = verboELugar0412(semEnchimentoDaAcao0312(acao, ficha))
+    // N3-j: com o sujeito obrigatório trocado de lugar, a régua é a 1ª frase de ação INTEIRA (sem a roupa aposta), não só o núcleo
+    const limpa0412 = semEnchimentoDaAcao0312(acao, ficha)
+    const nucleo = fraseInteira ? semAposto0412((/^[\s\S]{15,}?[.!?](?=\s|$)/u.exec(limpa0412)?.[0] ?? limpa0412).replace(/[.!?]$/, '')).trim() : verboELugar0412(limpa0412)
     return !!nucleo && !semAposto0412(semEnchimentoDaAcao0312(cortada, ficha)).includes(nucleo)
   }
   const limpa = semEnchimentoDaAcao0312(acao, ficha)
@@ -127,6 +129,9 @@ export function perdeuAPrimeiraOracao0312(acao: string, cortada: string, ficha: 
 // oração de tempo ou de lugar ("as", "while", "where"…). (3) A frase genérica do último plano vem da constante FINAL_DIFERENTE_DA_ABERTURA, com qualquer [,.:;] entre
 // as partes e no fim (com ":" sobrava ": " órfão; com ";" a ação da cena 3 sumia). false = byte a byte o N3-f (669516099).
 export const REGUA_DO_VERBO_E_LUGAR_0412: boolean = true // desligar = false
+/** KINEO-SUJEITO-DEPOIS-DA-ACAO-0412 [CEO 04/12, N3-j] — com o sujeito obrigatório no plano ("Main subject clearly visible in frame: …") e a época na
+ *  frente, a 1ª frase de ação vai antes do sujeito também no texto curto do Kling 4. false = byte a byte o de antes. */
+export const SUJEITO_DEPOIS_DA_ACAO_0412: boolean = true // desligar = false
 const APOSTO_DE_ROUPA_0412_RE = /^([^,.;]{2,60}?),\s*((?:dressed in|clad in|wearing)\s+[^,.;]+),\s*/i
 const FINAL_GENERICO_0412_RE = () => new RegExp(`^${FINAL_DIFERENTE_DA_ABERTURA.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/, /g, '[,.:;]\\s*')}[,.:;]?\\s*`, 'i')
 const PALAVRA_VAZIA_0412 = new Set(['dressed', 'clad', 'wearing', 'with', 'and', 'the', 'her', 'his', 'their', 'its', 'that', 'this', 'from', 'into', 'over', 'dark', 'light', 'black', 'white', 'grey', 'gray', 'heavy', 'long', 'short', 'old', 'new', 'worn', 'plain', 'simple', 'full', 'role'])
@@ -234,6 +239,19 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
   // KINEO-PESSOA-DO-PEDIDO-1111 — o look repetido ("photorealistic, ultra-detailed.", já dito no meio) virava a "1ª frase da ação" no
   // corte e tomava o lugar da ação de verdade e da ficha. Sai da frente da ação.
   action = action.replace(/^(?:photorealistic, ultra-detailed\.\s*)+/i, '').trim()
+  // KINEO-SUJEITO-DEPOIS-DA-ACAO-0412 [CEO 04/12, N3-j; docs/semana-3/ENSAIO-FILMES-DE-TESTE-N3-0412.md] — a troca do sujeito obrigatório (acima,
+  // KINEO-PLANO-COM-ACAO-1111) só olhava o começo da ação ANTES de a época e o look saírem; com "Period setting: 1872, …" na frente, a âncora ^
+  // falhava, "Main subject clearly visible in frame: a ghost ship in fog." ficava como 1ª frase, a régua do N3-g media o navio (que cabia) e a ação
+  // de verdade ("A foggy night envelops the Mary Celeste as Captain Elena Ward steps aboard…") caía no corte (ensaio de 04/12 08:29, roteiros A e C).
+  // Agora a troca se repete com a ação já limpa: a 1ª frase de ação vai na frente, o sujeito logo depois. false = byte a byte o de antes.
+  let sujeitoTrocado0412 = false
+  if (SUJEITO_DEPOIS_DA_ACAO_0412) {
+    const sujeitoAinda = /^(Main subject clearly visible in frame: [^.]+\.)\s+([^.]+[.!?])/u.exec(action)
+    if (sujeitoAinda && !/^(?:Main subject|Visible|Identity|Named character)/u.test(sujeitoAinda[2])) {
+      action = `${sujeitoAinda[2]} ${sujeitoAinda[1]}${action.slice(sujeitoAinda[0].length)}`
+      sujeitoTrocado0412 = true // a 1ª frase de ação entra inteira: a régua do N3-g, abaixo, mede a frase e não só o núcleo
+    }
+  }
   // KINEO-PESSOA-DO-PEDIDO-1111 (degrau 4) — a ficha do cliente que já diz a origem ("a … South African woman") dispensa a linha repetida
   // no plano do Kling 4 (66 caracteres para a luz e a tela). Os juízes leem a marca nos prompts cheios das cenas (free15GateServer
   // promptsDoClaim0311 = kling4_trial.scene_plan), que continuam com ela.
@@ -303,7 +321,7 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
       core = pre + ficha + cortaEmFronteira(action, Math.max(0, coreBudget - Array.from(pre + ficha).length))
       // KINEO-LUGAR-E-ACAO-PRIMEIRO-0312 [N3-f] — quando a ação não cabe inteira: o enchimento sai da ação, a ficha encurta e a 1ª frase da ação
       // (o verbo e o lugar do roteiro) entra inteira; só então o resto. Ação que já cabia: byte a byte o de antes.
-      if (LUGAR_E_ACAO_PRIMEIRO_0312 && Array.from(action).length > coreBudget - Array.from(pre + ficha).length && perdeuAPrimeiraOracao0312(action, cortaEmFronteira(action, Math.max(0, coreBudget - Array.from(pre + ficha).length)), identity[1])) {
+      if (LUGAR_E_ACAO_PRIMEIRO_0312 && Array.from(action).length > coreBudget - Array.from(pre + ficha).length && perdeuAPrimeiraOracao0312(action, cortaEmFronteira(action, Math.max(0, coreBudget - Array.from(pre + ficha).length)), identity[1], sujeitoTrocado0412)) {
         const acao = semEnchimentoDaAcao0312(action, identity[1])
         const orcamento = coreBudget - Array.from(pre + whoLabel).length
         const cps = (s: string) => Array.from(s).length
@@ -321,11 +339,11 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
           for (const f of degraus.filter((f, i, todos) => f && todos.indexOf(f) === i)) {
             fichaQueCabe = montaFicha(f)
             cortadaNova = cortaEmFronteira(acao, Math.max(0, coreBudget - cps(pre + fichaQueCabe)))
-            if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1])) break
+            if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1], sujeitoTrocado0412)) break
           }
         }
         // só troca quando ganha: a 1ª oração (verbo e lugar) entrou; senão fica o texto de antes
-        if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1])) {
+        if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1], sujeitoTrocado0412)) {
           core = pre + fichaQueCabe + cortadaNova
           if (textProtection.startsWith(',')) core = core.replace(/[.!?]\s*$/u, '') // "…around her, no readable text…" (era "her., no")
         }

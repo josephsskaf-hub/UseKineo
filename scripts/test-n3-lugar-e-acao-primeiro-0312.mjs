@@ -98,7 +98,7 @@ const MUTANTES = [
   ['a frase genérica do último plano fica', 'let a = acao.replace(FINAL_GENERICO_0412_RE(), \'\')', 'let a = acao'], // N3-g: a frase sai pela constante
   ['a ficha não encurta', "if (!roupaInteira) f = f.replace(/(dressed for the role: [^,;]+)[^;]*/i, '$1')", 'if (!roupaInteira) f = f'],
   ['a roupa do papel some da ficha', "if (!roupaInteira) f = f.replace(/(dressed for the role: [^,;]+)[^;]*/i, '$1')", "f = f.replace(/;?\\s*dressed for the role: [^;]*/i, '')"],
-  ['a troca entra mesmo sem ganho', 'if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1])) {', 'if (true) {'],
+  ['a troca entra mesmo sem ganho', 'if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1], sujeitoTrocado0412)) {', 'if (true) {'],
   ['o ponto antes da proteção volta', "if (textProtection.startsWith(',')) core = core.replace(/[.!?]\\s*$/u, '')", 'if (false) core = core'],
 ]
 let mortos = 0
