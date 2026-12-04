@@ -20,3 +20,9 @@
 .pricing-plan-entry-choose { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; padding:4px clamp(8px, 2vw, 14px); border:1px solid var(--border2); border-radius:9px; background:var(--accent-soft); color:var(--text); font-size:13px; font-weight:750; cursor:pointer; white-space:nowrap; }
 .pricing-plan-entry-settlement { grid-column:1 / -1; margin-top:-3px; color:var(--text2); font-size:12px; }
 .pricing-plan-entry a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+.pricing-plan-entry button[data-selected=true] { background:var(--accent); border-color:var(--accent); color:var(--on-accent,#fff); }
+.pricing-plan-entry button:focus-visible, .pricing-purchase-details summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.pricing-purchase-details { max-width:64rem; margin:0 auto 20px; }
+.pricing-purchase-details > summary { width:fit-content; margin:auto; padding:12px 16px; min-height:44px; color:var(--text); font-weight:700; cursor:pointer; }
+.pricing-purchase-details[open] > summary { margin-bottom:12px; }

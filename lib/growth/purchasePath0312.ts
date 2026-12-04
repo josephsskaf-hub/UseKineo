@@ -21,3 +21,11 @@ export function pricingTapMetadata(query: URLSearchParams) {
   if (count === null || (origin !== 'pricing' && origin !== 'cancelled') || (origin === 'cancelled' && count !== 1)) return null
   return { taps_to_checkout: count, taps_to_checkout_origin: origin }
 }
+
+const planEntryAttribution = new Set(['intent_campaign', 'gclid', 'msclkid', 'fbclid', 'ttclid', 'ref'])
+
+export function visitorPlanEntry(query: Record<string, string | string[] | undefined>) {
+  if (query.from && query.from !== 'home_plans') return undefined
+  if (Object.keys(query).some(key => key !== 'from' && key !== 'billing' && !key.startsWith('utm_') && !planEntryAttribution.has(key))) return undefined
+  return query.from === 'home_plans' || query.intent_campaign === 'home_news_bar_k4' ? 'starter' : 'basic'
+}

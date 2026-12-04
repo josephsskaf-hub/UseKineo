@@ -100,6 +100,13 @@ function pricingVisit(options) {
   assert.ok(html.includes('id="plans"'))
   return { html, checkoutUrl }
 }
+const { visitorPlanEntry } = loader({})(release)
+for (const key of ['gclid','msclkid','fbclid','ttclid','ref','intent_campaign','utm_source']) {
+  assert.equal(visitorPlanEntry({[key]:'example',billing:'monthly'}),'basic')
+}
+assert.equal(visitorPlanEntry({intent_campaign:'home_news_bar_k4',utm_source:'house'}),'starter')
+for(const key of ['promo','preview','tier','resume']) assert.equal(visitorPlanEntry({[key]:'example'}),undefined)
+assert.equal(visitorPlanEntry({from:'scene_preview'}),undefined)
 const mainVisit = pricingVisit({ sourceOverride: baseSource('app/pricing/PricingClient.tsx'), moduleSources })
 for (const purchaseEntry of [undefined, 'starter', 'basic']) {
   const off = pricingVisit({ release: 'off', purchaseEntry })
@@ -109,6 +116,16 @@ for (const purchaseEntry of [undefined, 'starter', 'basic']) {
 }
 const active = pricingVisit({ release: 'on', purchaseEntry: 'starter' })
 assert.ok(active.html.indexOf('data-pricing-free-film-top=') > active.html.indexOf('id="plans"'))
+const billingPosition = active.html.indexOf('>Monthly</button>')
+const tablePosition = active.html.indexOf('id="pricing-plan-entry-title"')
+assert.ok(billingPosition >= 0 && tablePosition > billingPosition, 'billing control precedes all direct checkout prices')
+assert.ok(/<details class="pricing-purchase-details"><summary>See plan details<\/summary>/.test(active.html), 'full breakdown requires explicit expansion')
+assert.ok(gateBeforeLogo().includes(read('public/favicon.svg').match(/d="(M[^"]+)"/)[1]),'brand uses the official bolt outline')
+
+function gateBeforeLogo(){
+  const gateApi = loader({})(gate)
+  return gateApi.checkoutGateHtml('no_click_proof',{name:'Starter'})
+}
 const tracked = new URL(active.checkoutUrl, 'https://example.test')
 assert.equal(tracked.searchParams.get('taps_to_checkout'), '1')
 assert.equal(tracked.searchParams.get('tap_origin'), 'pricing')

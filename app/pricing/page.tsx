@@ -1,4 +1,4 @@
-import { CAMINHO_DA_COMPRA_0312 } from '@/lib/growth/purchasePath0312'
+import { CAMINHO_DA_COMPRA_0312, visitorPlanEntry } from '@/lib/growth/purchasePath0312'
 import type { Metadata } from 'next'
 import PricingClient from './PricingClient'
 import CartoonPricingReturn from '@/components/kidsCartoon/CartoonPricingReturn'
@@ -74,10 +74,9 @@ export default function PricingPage({ searchParams = {} }: {
   if (regiaoPagaStripMount(searchParams.from)) return <><PreviewPricingStrip /><PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} /></>
   if (searchParams.from === 'cartoon' && validFilmDraftId(searchParams.draft)) return <><CartoonPricingReturn reference={searchParams.draft} /><PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} /></>
   const usual = <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
-  if (CAMINHO_DA_COMPRA_0312 !== 'on' || Object.keys(searchParams).some(key =>
-    !['from', 'billing'].includes(key) && !key.startsWith('utm_')) ||
-    (searchParams.from && searchParams.from !== 'home_plans')) return usual
-  return <VisitorPlanEntry entry={searchParams.from === 'home_plans' ? 'starter' : 'basic'} usual={usual} />
+  if (CAMINHO_DA_COMPRA_0312 !== 'on') return usual
+  const entry = visitorPlanEntry(searchParams)
+  return entry ? <VisitorPlanEntry entry={entry} usual={usual} /> : usual
 }
 
 async function VisitorPlanEntry({ entry, usual }: {

@@ -395,6 +395,11 @@ function trackPricingEvent(name: string, metadata?: Record<string, unknown>): vo
  */
 export type PricingCharacterLimits = { free: number; trial: number; starter: number; basic: number; pro: number }
 
+function PlanDetails({ collapsed, children }: { collapsed: boolean; children: React.ReactNode }) {
+  if (!collapsed) return <>{children}</>
+  return <details className="pricing-purchase-details"><summary>See plan details</summary>{children}</details>
+}
+
 export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry }: {
   purchaseEntry?: 'starter' | 'basic'
   initialBilling?: PricingPlanChoiceBilling
@@ -1499,13 +1504,6 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <h1 className="text-balance text-4xl font-black tracking-tight sm:text-5xl text-[var(--text)]">
             {watchPricing || MRR_CONVERSION_ENABLED ? 'Make your next film or clip.' : displayCurrency ? headline : 'Simple monthly plans. Cancel anytime.'}
           </h1>
-          {purchaseEntry && audience === 'individual' && !planSwitch.subscribed && <PricingPlanEntry
-            billing={billing} currency={displayCurrency} region={resolvedRegion} settlement={settlementCurrency}
-            creatorFirst={purchaseEntry === 'basic'} selected={selectedTier} pending={Boolean(purchasing)}
-            onBuy={handleBuy} onChoose={tier => {
-              choosePlan(tier)
-              void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
-            }} />}
           {!watchPricing && <Kling4TrialNotice surface="pricing" />}
           {!watchPricing && <Kling4PaidNotice surface="pricing" availability={kling4Availability} />}
           {/* KINEO-SHOWCASE-2026-07-10 — Joseph: parágrafo comparativo removido
@@ -1601,6 +1599,13 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             </button>
           </div>
         </div>
+          {purchaseEntry && audience === 'individual' && !planSwitch.subscribed && <PricingPlanEntry
+            billing={billing} currency={displayCurrency} region={resolvedRegion} settlement={settlementCurrency}
+            creatorFirst={purchaseEntry === 'basic'} selected={selectedTier} pending={Boolean(purchasing)}
+            onBuy={handleBuy} onChoose={tier => {
+              choosePlan(tier)
+              void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
+            }} />}
         {/* KINEO-BLACK-FRIDAY-2026 — o selo da aba anual: só de 24/11 a 01/12 (relógio do servidor), link para /black-friday. */}
         {billing === 'annual' ? <Bf2026PricingBadge /> : null}
         {/* KINEO-OFERTA-3H-0411 — uma linha discreta, com o fim que o servidor deu. A Black Friday tem o selo acima. */}
@@ -1679,6 +1684,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           return (
             <>
               <style dangerouslySetInnerHTML={{ __html: PLAN_VALUE_STAGE_CSS }} />
+              <PlanDetails collapsed={Boolean(purchaseEntry)}>
               <section className="pv-stage" data-direct-buy={purchaseEntry ? true : undefined} data-palette={valuePalette} aria-label="Plans">
                 <div id="plans" className="pv-grid scroll-mt-24">
                   {valuePlans.map((p) => {
@@ -1766,12 +1772,14 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                   })}
                 </div>
               </section>
+              </PlanDetails>
               {!watchPricing && <p className="mt-5 mb-2 text-center text-[12px] font-semibold text-[var(--muted)]" data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* KINEO-PRICING-CONFIANCA-3011 — o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>}{/* KINEO-PRECO-NO-TOPO-1111 */}
               <style dangerouslySetInnerHTML={{ __html: CREDITOS_POR_MOTOR_CSS }} />{/* KINEO-PRICING-CONFIANCA-3011 — as tabelas por motor (as 3 dos cartões e as do antigo "Compare what each engine costs") num acordeão só, fechado */}
               <details className="pricing-engines" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}><summary>See credits by engine</summary><CreditosPorMotor />{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}</details>
             </>
           )
         })() : (
+        <PlanDetails collapsed={Boolean(purchaseEntry)}>
         <div id="plans" className="scroll-mt-24 grid grid-cols-1 gap-7 md:grid-cols-3 max-w-5xl mx-auto pt-5 items-stretch">
           {buildPricing(resolvedCurrency, resolvedRegion).map((p) => {
             const isPaid = p.tier === 'starter' || p.tier === 'basic' || p.tier === 'pro'
@@ -2075,6 +2083,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             )
           })}
         </div>
+        </PlanDetails>
         )}
 
         {/* ONDA1 #11 (13/08) — o erro de checkout aparece ONDE a pessoa esta

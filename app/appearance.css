@@ -526,8 +526,7 @@ html[data-theme='dark'] .kpn-bars i{background:#F2F4F7!important}
 
 .klp .home-plans-mobile{display:none}
 @media(max-width:1200px){
-  .klp .nav-right .home-plans-mobile{display:inline-flex}
-  .klp .home-plans-mobile a{display:inline-flex;align-items:center;min-height:44px;color:var(--txt);font-size:14px;font-weight:650}
+  .klp .nav-right a.home-plans-mobile{display:inline-flex;align-items:center;min-height:44px;color:var(--txt);font-size:14px;font-weight:650}
 }
 .klp .nav-right>[data-purchase-start],.kpn .kpn-right>[data-purchase-start]{
   display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px!important;border:0;

@@ -7,7 +7,7 @@ import { trackClosedEvent } from '@/lib/analytics'
 import { HOME_PLANS_HREF } from '@/lib/growth/purchasePath0312'
 
 export default function HomePlansButton({ mobile = false }: { mobile?: boolean }) {
-  const root = useRef<HTMLSpanElement>(null)
+  const root = useRef<HTMLAnchorElement>(null)
   useEffect(() => {
     if (!root.current || !('IntersectionObserver' in window)) return
     const nav = root.current.closest("nav")
@@ -27,10 +27,8 @@ export default function HomePlansButton({ mobile = false }: { mobile?: boolean }
     document.addEventListener('visibilitychange', record)
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', record) }
   }, [])
-  return <span ref={root} className={mobile ? "home-plans-mobile" : undefined}>
-    <Link data-nav-item="pricing" href={HOME_PLANS_HREF} prefetch={false} data-home-plans title="View plans"
+  return <Link ref={root} className={mobile ? "home-plans-mobile" : undefined} data-nav-item="pricing" href={HOME_PLANS_HREF} prefetch={false} data-home-plans title="View plans"
       onClick={() => void trackClosedEvent('home_plans_button_clicked', { variant: 'home_plans' }, '/')}>
       <UiLabel>Pricing</UiLabel>
-    </Link>
-  </span>
+  </Link>
 }

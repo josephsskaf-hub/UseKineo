@@ -104,11 +104,11 @@ button[disabled]{opacity:.7;cursor:progress}a{color:#2997ff}${plan ? `
 :root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--ink:#0e1116;--muted:#545c68;--line:#dededb;--action:#0a5cff}
 :root[data-theme=dark]{color-scheme:dark;--bg:#07090d;--card:#10141b;--ink:#f2f4f7;--muted:#aab4c2;--line:#303947;--action:#155bdf}
 body{background:var(--bg);color:var(--ink)}main{box-sizing:border-box;width:100%;max-width:430px;padding:clamp(20px,6vw,36px);border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:left}
-.brand{display:flex;align-items:center;gap:6px;margin-bottom:28px;font-weight:800}.bolt{color:#2997ff;font:800 28px/1 Arial,sans-serif}
+.brand{display:flex;align-items:center;gap:6px;margin-bottom:28px;font-weight:800}
 h1{font-size:1.65rem;letter-spacing:-.035em}p{color:var(--muted)}button{width:100%;border-radius:10px;background:var(--action);color:white;font-size:1rem}a{color:var(--ink)}:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 ` : ''}
 </style></head><body><main>
-${plan ? `<div class="brand"><span class="bolt" aria-hidden="true">ϟ</span>Kineo</div><h1>${plan.name ?? 'Secure checkout'}</h1>${plan.reference ? `<p>${plan.reference} Stripe confirms your currency and final total.</p>` : ''}` : '<h1>Continue to secure checkout</h1>'}
+${plan ? `<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="#2997ff" transform="translate(5.676671 -5.410644) scale(0.039116)" d="M513.672,502.93L370.117,905.274L275.391,905.274L378.418,616.211L14.16,616.211L14.16,592.285L159.18,189.453L253.906,189.453L149.414,479.004L513.672,479.004Z"/></svg>Kineo</div><h1>${plan.name ?? 'Secure checkout'}</h1>${plan.reference ? `<p>${plan.reference} Stripe confirms your currency and final total.</p>` : ''}` : '<h1>Continue to secure checkout</h1>'}
 <p>You’ll finish on Stripe — no account needed. Your account is created after payment.</p>
 <form id="kineo-checkout-form" method="post">
 <input type="hidden" name="checkout_confirm" value="1">
