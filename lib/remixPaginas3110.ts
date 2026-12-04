@@ -34,13 +34,14 @@ export function remixSourceVideoId(value: string | null | undefined): string | n
 
 /**
  * `videos.engine_used` → a chave do motor no Studio. Só os valores que o servidor de fato grava (compose/status):
- * 'kling4' é o motor da estrada hollywood (Kling 4.0); 'seedance15_fallback' é o Seedance 1.5. Qualquer outra coisa
- * (a imensa maioria das linhas é null) não chuta motor: o Studio abre no padrão dele.
+ * 'kling4' é o motor da estrada hollywood (Kling 4.0); 'gemini_omni_flash', 'omni', 'h3_max_turbo' e
+ * 'seedance15_fallback' rodam na estrada do filme padrão ('seedance', única com alvo de 15 s no Studio).
+ * Qualquer outra coisa (incluindo 'mixed:…' e null) não chuta motor: o Studio abre no padrão dele.
  */
 export function remixEngineFromEngineUsed(engineUsed: string | null | undefined): RemixEngine | null {
   const e = (engineUsed ?? '').trim().toLowerCase()
   if (e === 'kling4') return 'hollywood'
-  if (e === 'seedance15_fallback' || e === 'h3_max_turbo') return 'seedance' // KINEO-H3-TURBO-ABRE-0511 — o filme padrão segue na chave 'seedance'
+  if (e === 'seedance15_fallback' || e === 'h3_max_turbo' || e === 'gemini_omni_flash' || e === 'omni') return 'seedance' // KINEO-H3-TURBO-ABRE-0511 + KINEO-REMIX-GEMINI-OMNI-0412 — o filme padrão de 15 s segue na chave 'seedance'
   return null
 }
 
