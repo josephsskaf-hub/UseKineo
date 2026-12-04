@@ -78,6 +78,9 @@ export function caiEmOracao(texto: string, limite: number): boolean {
   return Math.max(Array.from(porFrase).length, Array.from(porOracao).length) >= limite * 0.6
 }
 
+/** KINEO-SEM-PROTECAO-GUARDA-ACAO-0312 [CEO 03/12, N3-a] — sem "no readable text" no prompt, a época sai da ação (era duplicada) e a ação passa pelo
+ *  mesmo resgate do prompt com proteção (não cai no corte por causa da ficha). false = byte a byte o de 03/12 (d28f26db6). */
+export const SEM_PROTECAO_GUARDA_ACAO_0312: boolean = true // desligar = false
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — leave room for Kling's keyframe directive inside its 512-code-point limit.
 export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): string {
   const medium = { photoreal: 'Photoreal film', animated3d: '3D animated film', anime: 'Anime film', illustration: 'Illustrated film', noir: 'Black and white noir film' }[style.look]
@@ -139,7 +142,13 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
       + (/out of focus and unreadable/i.test(prompt) ? ', writing out of focus and unreadable' : '') : ''
   // The era is already at the front. Repeating it before the action consumes
   // the room reserved for the original text guard, especially with long casts.
-  if (compactTextProtection && period) action = action.replace(period, '').replace(/^[,.\s]+/, '')
+  // KINEO-SEM-PROTECAO-GUARDA-ACAO-0312 [CEO 03/12, N3-a; revisão Gemini do Pedido BA, ressalva filmQuality.ts:142] — sem "no readable text" no prompt
+  // a época ficava DUAS vezes (na frente e na ação) e a ação caía no corte (Arthur Hale 1912: 396 caracteres, nenhuma ação). A época curta já
+  // vai na frente sempre que é época de verdade; a da ação sai sem depender da proteção de texto, e o ponto órfão que ficava ("Wide shot. . ") sai.
+  if (period && (compactTextProtection || (SEM_PROTECAO_GUARDA_ACAO_0312 && !/historical era being narrated/i.test(period)))) {
+    action = action.replace(period, '').replace(/^[,.\s]+/, '')
+    if (SEM_PROTECAO_GUARDA_ACAO_0312) action = action.replace(/([.!?])\s+\.(?=\s|$)/u, '$1')
+  }
   // KINEO-LUGAR-DO-PEDIDO-1111 — a frase longa da época ("…: every person, building, street, vehicle and object belongs to that exact time —
   // period clothing, … as it really looked then") sai INTEIRA da ação: a época curta já vai na frente; tirar só o começo deixava o resto
   // (": every person, building, street…") no plano do 2120f018 refeito.
@@ -190,7 +199,9 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
     ? `${textProtectionBase.replace(', writing out of focus and unreadable', '').replace(', phone screen off or blurred', '').replace(/[\s,.]+$/, '')}. ${superficie}`
     : textProtectionBase
   let coreBudget = 410 - Array.from(textProtection).length // KINEO-PESSOA-DO-PEDIDO-1111: let — a ficha do cliente sem elenco ganha +14 (abaixo)
-  if (textProtection && Array.from(core).length > coreBudget) {
+  // KINEO-SEM-PROTECAO-GUARDA-ACAO-0312 [N3-a] — sem proteção de texto (prompt sem "no readable text"), a ficha longa enchia o núcleo e o corte
+  // final caía depois de "Wide shot.": a ação sumia (Arthur Hale 1912). Com ficha ou elenco, o mesmo resgate de sempre (ação com piso, ficha antes).
+  if ((textProtection || (SEM_PROTECAO_GUARDA_ACAO_0312 && (identity || cast))) && Array.from(core).length > coreBudget) {
     // Restore safety without displacing the action that the old 410-char core
     // retained: trim verbose costume first, keeping the subject and relation.
     const firstAction = /^[\s\S]*?[.!?](?:\s|$)/.exec(action)?.[0] ?? action
