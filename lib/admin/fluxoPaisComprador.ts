@@ -14,8 +14,13 @@ export type Film = { id: string; user_id: string; created_at: string }
 export type Action = { name: string; user_id: string; created_at: string; metadata: Record<string, unknown> | null }
 export type CountryFunnelRow = { day: string; visits: number; observed: number; listedVisits: number | null; accounts: number; cohort: number; films: number; downloads: number; checkouts: number; subscriptions: number; rate: number | null }
 
-export function confirmedSubscription({ name, metadata: m }: Action) {
-  if (m?.source !== 'stripe_webhook' || !m.stripe_subscription_id || m.stripe_livemode !== true) return false
+function confirmedSubscription(event: Action, liveTrialStarts: Map<string,number>) {
+  const {name,metadata:m} = event
+  if (m?.source !== 'stripe_webhook' || !m.stripe_subscription_id) return false
+  const trialStart = liveTrialStarts.get(event.user_id + '/' + m.stripe_subscription_id)
+  const verifiedHistoricalInvoice = name === 'subscription_invoice_paid' && m.stripe_livemode == null &&
+    trialStart !== undefined && trialStart <= Date.parse(event.created_at)
+  if (m.stripe_livemode !== true && !verifiedHistoricalInvoice) return false
   if (name === 'subscription_invoice_paid') return m.trial_conversion === true && !!m.stripe_invoice_id && Number(m.amount_paid) > 0
   return name === 'payment_success' && m.checkout_mode === 'subscription' && m.stripe_payment_status === 'paid' &&
     m.card_trial !== true && !!m.stripe_session_id && Number(m.amount_total) > 0
@@ -59,6 +64,15 @@ export function countryFunnel(cutoff: number, accounts: Account[], landings: Lan
     c.row.films++
     delivered.set(f.id,f.user_id)
   }
+  const liveTrialStarts = new Map<string,number>()
+  for (const e of events) {
+    const m = e.metadata, at = Date.parse(e.created_at), c = cohort.get(e.user_id)
+    if (!c || !(at >= c.since && at <= cutoff) || e.name !== 'payment_success' || m?.source !== 'stripe_webhook' ||
+        m.stripe_livemode !== true || m.checkout_mode !== 'subscription' || !m.stripe_session_id ||
+        !m.stripe_subscription_id || m.card_trial !== true) continue
+    const key = e.user_id + '/' + m.stripe_subscription_id
+    liveTrialStarts.set(key,Math.min(at,liveTrialStarts.get(key) ?? Infinity))
+  }
   const seen = new Set<string>()
   for (const e of events) {
     const c = cohort.get(e.user_id), at = Date.parse(e.created_at), m = e.metadata
@@ -66,7 +80,7 @@ export function countryFunnel(cutoff: number, accounts: Account[], landings: Lan
     let metric: 'downloads' | 'checkouts' | 'subscriptions'
     if (e.name === 'video_downloaded' && delivered.get(String(m?.video_id)) === e.user_id) metric = 'downloads'
     else if (e.name === 'checkout_started' && m?.stripe_session_id && m.ua_class !== 'bot' && !m.prefetch) metric = 'checkouts'
-    else if (confirmedSubscription(e)) metric = 'subscriptions'
+    else if (confirmedSubscription(e,liveTrialStarts)) metric = 'subscriptions'
     else continue
     const key = e.user_id + '/' + metric
     if (!seen.has(key)) { c.row[metric]++; seen.add(key) }

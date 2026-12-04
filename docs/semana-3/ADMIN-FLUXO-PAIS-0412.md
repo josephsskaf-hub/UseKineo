@@ -10,4 +10,4 @@
 
 **Critério da missão 5× · BG, 04/12 01h13.** Base fixa nas sessões humanas de países da lista em 04/12 completo. Alvo igual a cinco vezes essa base. Comparação pela média dos sete últimos dias civis completos com cobertura desde 04/12. Antes do fechamento, a base e o alvo ficam pendentes. A primeira média pode ser exibida em 11/12. A base continua consultável quando sair da janela de 21 dias.
 
-**Limite da assinatura.** Somente recibos Stripe com modo de produção explicitamente confirmado qualificam. A fatura histórica de conversão de trial sem esse sinal fica desconhecida; sem outro recibo confirmado da mesma conta, ela fica fora da contagem. O painel pode subcontar essas conversões.
+**Limite da assinatura.** Somente recibos Stripe com modo de produção explicitamente confirmado qualificam. A fatura histórica de conversão também qualifica se a abertura anterior do trial na mesma conta e assinatura tiver modo de produção confirmado. Sem esse vínculo, o modo fica desconhecido. Modo de teste explícito sempre fica de fora. O painel pode subcontar essas conversões.

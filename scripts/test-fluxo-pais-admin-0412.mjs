@@ -28,6 +28,14 @@ function verify(code) {
   for(const extra of [{stripe_livemode:undefined},{card_trial:true},{checkout_mode:'payment'},{stripe_livemode:false},{amount_total:0},{source:'client'}])
     assert.equal(run([event('payment_success',{...subscription,...extra})])[1].subscriptions,0)
   assert.equal(run([event('subscription_invoice_paid',{stripe_livemode:true,source:'stripe_webhook',stripe_invoice_id:'in_x',stripe_subscription_id:'sub_x',trial_conversion:true,amount_paid:900})])[1].subscriptions,1)
+  const receipt = {source:'stripe_webhook',stripe_invoice_id:'in_x',stripe_subscription_id:'sub_x',trial_conversion:true,amount_paid:900}
+  const bill = event('subscription_invoice_paid',receipt)
+  const trial = event('payment_success',{...subscription,card_trial:true})
+  assert.equal(run([bill,trial])[1].subscriptions,1)
+  for (const other of [{...trial,user_id:'B'},{...trial,created_at:'2026-12-03T19:00:00-03:00'},
+      {...trial,metadata:{...trial.metadata,stripe_livemode:false}},
+      {...trial,metadata:{...trial.metadata,stripe_subscription_id:'sub_other'}}]) assert.equal(run([bill,other])[1].subscriptions,0)
+  assert.equal(run([trial,event('subscription_invoice_paid',{...receipt,stripe_livemode:false})])[1].subscriptions,0)
   for (const stripe_livemode of [undefined,false]) assert.equal(run([event('subscription_invoice_paid',{stripe_livemode,source:'stripe_webhook',stripe_invoice_id:'in_x',stripe_subscription_id:'sub_x',trial_conversion:true,amount_paid:900})])[1].subscriptions,0)
   assert.equal(run([event('video_downloaded',{video_id:'outro'})])[1].downloads,0)
   assert.equal(run([event('checkout_started',{stripe_session_id:'cs_old'},'A','2026-12-03T08:00:00-03:00')])[1].checkouts,0)
