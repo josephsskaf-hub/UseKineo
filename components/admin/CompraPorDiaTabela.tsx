@@ -18,7 +18,9 @@ export default function CompraPorDiaTabela({ days }: { days: PurchaseDay[] }) {
         <option value="buyer">País comprador</option><option value="all">Todos</option><option value="unknown">Sem país observado</option>
       </select>
     </label>
+    <p className="mb-2 text-xs sm:hidden">Deslize a tabela para ver os toques e os motivos.</p>
     <div role="region" tabIndex={0} aria-label="Atividade da compra por dia, com rolagem horizontal" style={{overflowX:'auto'}}>
+      <div style={{minWidth:820}}>
       <AdminFunnelTable><thead><tr>{headings.map(h => <th key={h} scope="col" className="p-2 text-left">{h}</th>)}</tr></thead>
         <tbody>{days.map(row => {
           const m = row[scope]
@@ -34,6 +36,7 @@ export default function CompraPorDiaTabela({ days }: { days: PurchaseDay[] }) {
             </>}
           </tr>
         })}</tbody></AdminFunnelTable>
+      </div>
     </div>
     <p className="mt-2 text-xs">Dias de São Paulo. Home conta sessões de navegador distintas por sinal. Checkouts contam sessões Stripe distintas. Os toques registrados cobrem as escolhas de plano até Get ou o toque para retomar a compra. A confirmação intermediária fica fora da mediana.</p>
     <p className="mt-1 text-xs">Retorno é a volta do checkout ou a pergunta de saída exibida. Resposta exige motivo gravado com recibo. Esses eventos não identificam o pagamento final da tentativa.</p>
