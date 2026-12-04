@@ -1,0 +1,29 @@
+{
+  "sha": "510788226",
+  "country": "BR",
+  "session": "simulated visitor",
+  "console": [],
+  "viewports": [
+    {
+      "width": 390,
+      "theme": "light",
+      "fieldY": 227
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "fieldY": 227
+    },
+    {
+      "width": 1920,
+      "theme": "light",
+      "fieldY": 361
+    },
+    {
+      "width": 1920,
+      "theme": "dark",
+      "fieldY": 361
+    }
+  ],
+  "checkout": "Stripe and persistence simulated"
+}

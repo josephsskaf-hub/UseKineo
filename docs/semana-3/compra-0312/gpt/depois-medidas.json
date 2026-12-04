@@ -1,0 +1,106 @@
+{
+  "sha": "fb162597a9484453229f4132477398163507e36c",
+  "country": "BR",
+  "session": "simulated visitor",
+  "console": [],
+  "viewports": [
+    {
+      "width": 390,
+      "theme": "light",
+      "fieldY": 227,
+      "homeButton": {
+        "x": 145.875,
+        "y": 14,
+        "width": 47.0625,
+        "height": 44
+      },
+      "beforeHydration": {
+        "x": 258.65625,
+        "y": 268.578125,
+        "width": 89.34375,
+        "height": 44
+      },
+      "buyButton": {
+        "x": 258.65625,
+        "y": 268.578125,
+        "width": 89.34375,
+        "height": 44
+      },
+      "shiftY": 0,
+      "starterHeaderGap": 11
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "fieldY": 227,
+      "homeButton": {
+        "x": 145.875,
+        "y": 14,
+        "width": 47.0625,
+        "height": 44
+      },
+      "beforeHydration": {
+        "x": 258.65625,
+        "y": 268.578125,
+        "width": 89.34375,
+        "height": 44
+      },
+      "buyButton": {
+        "x": 258.65625,
+        "y": 268.578125,
+        "width": 89.34375,
+        "height": 44
+      },
+      "shiftY": 0
+    },
+    {
+      "width": 1920,
+      "theme": "light",
+      "fieldY": 361,
+      "homeButton": {
+        "x": 1082.03125,
+        "y": 78.375,
+        "width": 47.0625,
+        "height": 19
+      },
+      "beforeHydration": {
+        "x": 1196.65625,
+        "y": 295.1875,
+        "width": 101.34375,
+        "height": 44
+      },
+      "buyButton": {
+        "x": 1196.65625,
+        "y": 295.1875,
+        "width": 101.34375,
+        "height": 44
+      },
+      "shiftY": 0
+    },
+    {
+      "width": 1920,
+      "theme": "dark",
+      "fieldY": 361,
+      "homeButton": {
+        "x": 1082.03125,
+        "y": 78.375,
+        "width": 47.0625,
+        "height": 19
+      },
+      "beforeHydration": {
+        "x": 1196.65625,
+        "y": 295.1875,
+        "width": 101.34375,
+        "height": 44
+      },
+      "buyButton": {
+        "x": 1196.65625,
+        "y": 295.1875,
+        "width": 101.34375,
+        "height": 44
+      },
+      "shiftY": 0
+    }
+  ],
+  "checkout": "Stripe and persistence simulated"
+}
