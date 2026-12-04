@@ -69,7 +69,7 @@ console.log('ok · C1-C7 passam na ponta')
 let vivos = 0
 for (const [nome, troca] of [
   ['a chave desligada', (s) => s.replace('export const ROUPA_DO_PAPEL_0312: boolean = true', 'export const ROUPA_DO_PAPEL_0312: boolean = false')],
-  ['travarEstiloDaFicha sem a roupa', (s) => s.replace('return fichaComRoupaDoPapel0312(fichaNaEpoca(', 'return ((x) => x)(fichaNaEpoca(')],
+  ['travarEstiloDaFicha sem a roupa', (s) => s.replace('return fichaComRoupaDoPapel0312(travarComEpoca0312(f, style, textoDoPedido), textoDoPedido)', 'return travarComEpoca0312(f, style, textoDoPedido)')],
   ['a roupa do autor não vence', (s) => s.replace('  if (ROUPA_ESCRITA_0312_RE.test(desc)) return null\n', '')],
   ['a âncora lida não sai', (s) => s.replace("f.canonica.includes(MARCA_ROUPA_DO_PAPEL) && a.roupa) {", "false && a.roupa) {")],
   ['o navio não muda o uniforme', (s) => s.replace("ghost ship)\\b/i.test(p) ? 'a ship captain", "ghost ship)\\b/i.test('') ? 'a ship captain")],

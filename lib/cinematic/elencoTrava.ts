@@ -168,7 +168,10 @@ export function linhaDeEstilo(f: Pick<FichaDePersonagem, 'tipo' | 'nucleo' | 'ca
  * linha, se faltar. Idempotente.
  */
 export function travarEstiloDaFicha(f: FichaDePersonagem, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>, textoDoPedido: string): FichaDePersonagem {
-  return fichaComRoupaDoPapel0312(fichaNaEpoca(travarSoEstiloDaFicha(f, style, textoDoPedido), epocaDaHistoria(textoDoPedido)), textoDoPedido) // KINEO-EPOCA-NA-FICHA-0311 — o estilo E a época · KINEO-ROUPA-DO-PAPEL-0312 — e a roupa do papel
+  return fichaComRoupaDoPapel0312(travarComEpoca0312(f, style, textoDoPedido), textoDoPedido) // KINEO-ROUPA-DO-PAPEL-0312 — o estilo, a época e a roupa do papel
+}
+function travarComEpoca0312(f: FichaDePersonagem, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>, textoDoPedido: string): FichaDePersonagem {
+  return fichaNaEpoca(travarSoEstiloDaFicha(f, style, textoDoPedido), epocaDaHistoria(textoDoPedido)) // KINEO-EPOCA-NA-FICHA-0311 — o estilo E a época
 }
 
 // ═══ KINEO-ROUPA-DO-PAPEL-0312 [CEO 03/12, lista N2-c; MOTORES-NOTA-8-0312, acréscimo de 19:38] ═══
