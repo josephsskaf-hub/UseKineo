@@ -2,10 +2,11 @@
 
 import { useState } from 'react'
 import type { CountryFunnelRow } from '@/lib/admin/fluxoPaisComprador'
+import type { PurchaseDay } from '@/lib/admin/compraPorDia'
 import FluxoPaisCompradorTabela, { type BuyerGoal } from './FluxoPaisCompradorTabela'
 
 export default function FluxoPaisComprador() {
-  const [data, setData] = useState<{rows:CountryFunnelRow[]; cutoff:number;goal:BuyerGoal} | null>(null)
+  const [data, setData] = useState<{rows:CountryFunnelRow[]; cutoff:number;goal:BuyerGoal; purchaseDays:PurchaseDay[]} | null>(null)
   const [state,setState] = useState<'idle'|'loading'|'failed'>('idle')
   async function load() {
     if (state === 'loading') return

@@ -14,7 +14,14 @@ export async function GET() {
   try {
     const db = serviceClient()
     if (!db) throw new Error('Unavailable')
-    return NextResponse.json(await cache.get(() => readCountryFunnel(db)), {headers})
+    const start = performance.now()
+    let read = false
+    const snapshot = await cache.get(() => {
+      read = true
+      return readCountryFunnel(db)
+    })
+    const timing = `fluxo;dur=${(performance.now() - start).toFixed(1)};desc="${read ? 'leitura' : 'cache ou compartilhada'}"`
+    return NextResponse.json(snapshot, {headers:{...headers,'Server-Timing':timing}})
   } catch {
     return NextResponse.json({error:'Unavailable'}, {status:503,headers})
   }

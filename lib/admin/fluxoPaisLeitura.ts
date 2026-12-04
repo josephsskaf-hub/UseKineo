@@ -4,40 +4,51 @@ import { isInternalEmail, INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS } from '
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
 import { readAll } from '@/lib/supabase/readAll'
 import { BASELINE_DAY, BASELINE_END, buyerTrafficGoal, countryFunnel, dayRange, type Account, type Action, type Film, type Landing } from './fluxoPaisComprador'
+import { purchaseDays, purchaseEventNames, type PurchaseEvent } from './compraPorDia'
 
 const route = '/api/admin/fluxo-pais'
 export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now()) {
   const since = new Date(dayRange(cutoff)[20]).toISOString(), until = new Date(cutoff).toISOString()
-  const profiles = await readAll<Account & {email:string | null}>(() => db.from('profiles').select('id,email,created_at,signup_country').gte('created_at',since).lte('created_at',until), {route,table:'profiles'})
-  const accounts = (profiles.data ?? []).filter(p => !!p.email && !isInternalEmail(p.email))
   const knownHouse = [...INTERNAL_EXACT_EMAILS,...INTERNAL_LIKE_PATTERNS].map(p => 'email.ilike.'+p).join(',')
-  const house = await readAll<{id:string;email:string}>(() => db.from('profiles').select('id,email').or(knownHouse), {route,table:'profiles'})
+  const profilesRead = () => readAll<Account & {email:string | null}>(() => db.from('profiles').select('id,email,created_at,signup_country').gte('created_at',since).lte('created_at',until), {route,table:'profiles'})
+  const houseRead = () => readAll<{id:string;email:string}>(() => db.from('profiles').select('id,email').or(knownHouse), {route,table:'profiles'})
+  const readLandings = (start:string,end:string) => readAll<Landing>(() => db.from('events').select('session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot').eq('name','landing_session_started').gte('created_at',start).lte('created_at',end), {route,table:'events'})
+  // Exclude free-text replies, email, IP and full metadata from the new report.
+  const projection = 'name,user_id,session_id,path,created_at,country:metadata->>country,is_bot:metadata->>is_bot,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch,stripe:metadata->>stripe_session_id,surface:metadata->>checkout_entry_surface,taps:metadata->>taps_to_checkout,tap_origin:metadata->>taps_to_checkout_origin,variant:metadata->>variant,origin:metadata->>origin,question_surface:metadata->>surface,reason:metadata->>reason,receipt:metadata->>receipt_id'
+  const [profiles, house, landing, purchase] = await Promise.all([profilesRead(),houseRead(),readLandings(since,until),
+    readAll<PurchaseEvent>(() => db.from('events').select(projection).in('name',purchaseEventNames).gte('created_at',since).lte('created_at',until),{route,table:'events'})])
+  const accounts = (profiles.data ?? []).filter(p => !!p.email && !isInternalEmail(p.email))
   const internals = (house.data ?? []).filter(p => isInternalEmail(p.email)).map(p => p.id)
-  async function visits(start:string,end:string) {
-    const landing = await readAll<Landing>(() => db.from('events').select('session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot').eq('name','landing_session_started').gte('created_at',start).lte('created_at',end), {route,table:'events'})
+  async function blockedSessions(start:string,end:string) {
     const blocked = new Set<string>()
     for (let i=0; i<internals.length; i+=100) {
       const {data} = await readAll<{session_id:string}>(() => db.from('events').select('session_id').in('user_id',internals.slice(i,i+100)).not('session_id','is',null).gte('created_at',start).lte('created_at',end),{route,table:'events'})
       for (const e of data ?? []) blocked.add(e.session_id)
     }
-    return {landings:landing.data ?? [],blocked}
+    return blocked
   }
-  const current = await visits(since,until)
   const ids = accounts.filter(p => paisDaListaConfirmado(p.signup_country)).map(p => p.id)
-  const films: Film[] = [], events: Action[] = []
-  for (let i=0; i<ids.length; i+=100) {
-    const batch = ids.slice(i,i+100)
-    const [f,e] = await Promise.all([
-      readAll<Film>(() => db.from('videos').select('id,user_id,created_at').in('user_id',batch).eq('status','completed').in('quality_mode',FILM_QUALITIES).or('video_url.not.is.null,final_video_url.not.is.null').gte('created_at',since).lte('created_at',until),{route,table:'videos'}),
-      readAll<Action>(() => db.from('events').select('name,user_id,created_at,metadata').in('user_id',batch).in('name',['video_downloaded','checkout_started','payment_success','subscription_invoice_paid']).gte('created_at',since).lte('created_at',until),{route,table:'events'}),
-    ])
-    films.push(...(f.data ?? [])); events.push(...(e.data ?? []))
+  async function readCohort() {
+    const films: Film[] = [], events: Action[] = []
+    for (let i=0; i<ids.length; i+=100) {
+      const batch = ids.slice(i,i+100)
+      const [f,e] = await Promise.all([
+        readAll<Film>(() => db.from('videos').select('id,user_id,created_at').in('user_id',batch).eq('status','completed').in('quality_mode',FILM_QUALITIES).or('video_url.not.is.null,final_video_url.not.is.null').gte('created_at',since).lte('created_at',until),{route,table:'videos'}),
+        readAll<Action>(() => db.from('events').select('name,user_id,created_at,metadata').in('user_id',batch).in('name',['video_downloaded','checkout_started','payment_success','subscription_invoice_paid']).gte('created_at',since).lte('created_at',until),{route,table:'events'}),
+      ])
+      films.push(...(f.data ?? [])); events.push(...(e.data ?? []))
+    }
+    return { films, events }
   }
-  const rows = countryFunnel(cutoff,accounts,current.landings,current.blocked,films,events)
+  const [blocked,{films,events}] = await Promise.all([blockedSessions(since,until),readCohort()])
+  const landings = landing.data ?? []
+  const rows = countryFunnel(cutoff,accounts,landings,blocked,films,events)
   let historicalBase: number | null = null
   if (cutoff >= BASELINE_END && !rows.some(r => r.day === BASELINE_DAY)) {
-    const fixed = await visits(new Date(BASELINE_END - 86400000).toISOString(),new Date(BASELINE_END - 1).toISOString())
-    historicalBase = countryFunnel(BASELINE_END - 1,[],fixed.landings,fixed.blocked,[],[])[0].listedVisits
+    const start = new Date(BASELINE_END - 86400000).toISOString(), end = new Date(BASELINE_END - 1).toISOString()
+    const [fixed,excluded] = await Promise.all([readLandings(start,end),blockedSessions(start,end)])
+    historicalBase = countryFunnel(BASELINE_END - 1,[],fixed.data ?? [],excluded,[],[])[0].listedVisits
   }
-  return {cutoff, rows, goal:buyerTrafficGoal(rows,cutoff,historicalBase)}
+  return {cutoff, rows, goal:buyerTrafficGoal(rows,cutoff,historicalBase),
+    purchaseDays:purchaseDays(cutoff,landings,new Set(internals),blocked,purchase.data ?? [])}
 }

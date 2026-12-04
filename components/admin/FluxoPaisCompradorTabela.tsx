@@ -1,10 +1,12 @@
 import type { CountryFunnelRow } from '@/lib/admin/fluxoPaisComprador'
+import type { PurchaseDay } from '@/lib/admin/compraPorDia'
+import CompraPorDiaTabela from './CompraPorDiaTabela'
 import AdminFunnelTable from './AdminFunnelTable'
 
 const columns = ['Dia', 'Sessões', 'Sessões da lista', 'País observado', 'Contas', 'Contas da lista', 'Contas / sessões', 'Filmes entregues', 'Contas que baixaram', 'Contas no checkout', 'Primeira assinatura paga']
 const formatRate = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 export type BuyerGoal = { baseline:number | null; target:number | null; average:number | null }
-export default function FluxoPaisCompradorTabela({ rows, cutoff, goal }: { rows: CountryFunnelRow[]; cutoff: number; goal:BuyerGoal }) {
+export default function FluxoPaisCompradorTabela({ rows, cutoff, goal, purchaseDays }: { rows: CountryFunnelRow[]; cutoff: number; goal:BuyerGoal; purchaseDays?: PurchaseDay[] }) {
   const end = new Intl.DateTimeFormat('pt-BR', { timeZone:'America/Sao_Paulo', dateStyle:'short', timeStyle:'short' }).format(cutoff)
   return <section aria-labelledby="pais-comprador-titulo" className="mx-4 sm:mx-6 mb-6 rounded-xl p-3" style={{ background:'var(--card)', border:'1px solid var(--border)', color:'var(--text)' }}>
     <h2 id="pais-comprador-titulo" className="font-bold">Fluxo de país comprador por dia</h2>
@@ -26,5 +28,6 @@ export default function FluxoPaisCompradorTabela({ rows, cutoff, goal }: { rows:
     </div>
     <p className="text-xs mt-2">País da visita disponível desde 03/12/2026 às 16h11. Esse dia é parcial. País observado mostra sessões com país conhecido sobre o total.</p>
     <p className="text-xs mt-1">Contas / sessões divide os cadastros externos pelas sessões externas do dia. As quatro últimas colunas acompanham os cadastros da lista pelo dia de entrada. Filmes são distintos. Cada conta entra uma vez por etapa.</p>
+    {purchaseDays && <CompraPorDiaTabela days={purchaseDays} />}
   </section>
 }
