@@ -3,6 +3,9 @@ import { secoesDasCenas, secoesPorPalavras, type SecaoDoRoteiro } from '../kling
 
 export type ModoEpocaVisual = 'off' | 'internal'
 export const EPOCA_VISUAL_2411: ModoEpocaVisual = 'internal'
+/** KINEO-N2-EPOCA-DEPOIS-DO-MEIO-0312 · chave própria [CEO 03/12, N3-e; revisão Gemini do Pedido BA, ressalva 5] — true = a época entra depois da trava
+ *  do meio (N2-a); false = só o N2-a volta (a época na frente da trava, byte a byte a 510788226), com o resto de aplicarEpocaVisual ligado. */
+export const EPOCA_DEPOIS_DO_MEIO_0312: boolean = true // desligar = false
 
 const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI']
 const WRITTEN_CENTURIES = 'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth twenty-first'.split(' ')
@@ -163,7 +166,7 @@ export function aplicarEpocaVisual(prompt: string, epoca: string | undefined, fo
   const corpo = semMarca.replace(FIGURINO_ANTIGO, '').replace(FIXADOR_ANTIGO, '').trim()
   // KINEO-N2-EPOCA-DEPOIS-DO-MEIO-0312 [CEO 03/12, N2-a] — a trava do meio ("Film visual medium: …. ") fica a 1ª coisa do prompt: a época entrava na
   // frente dela, e o texto curto do Kling 4 (promptCurtoDoFilmeKling4, semMolduraParaKling4: âncora ^Film visual medium:) perdia o lugar e a ação.
-  const meio = /^Film visual medium: .+?\.\s+/u.exec(corpo)?.[0] ?? ''
+  const meio = EPOCA_DEPOIS_DO_MEIO_0312 ? /^Film visual medium: .+?\.\s+/u.exec(corpo)?.[0] ?? '' : '' // N3-e: chave própria do N2-a
   const escala = /^(?:(?:wide|medium|long|aerial|full|establishing) shot|close[- ]up)\.\s+/iu.exec(corpo.slice(meio.length))?.[0] ?? ''
   const resto = corpo.slice(meio.length + escala.length)
   let periodo = 'Period setting: ' + epoca + ', ' + design + '.'
