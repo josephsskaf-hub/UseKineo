@@ -202,8 +202,57 @@ export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoe
     if (opcoes.relato && dA1.length >= 12) { opcoes.relato.espaco = maxAcao - 2; opcoes.relato.caiuNaFala = cortaInteiro(dA1, maxAcao - 1, true) === null }
     return montarA1(acaoDaSecao(secao.descricao, fala, acaoDaCena(p), maxAcao))
   }
+  const molde = opcoes.objetoConcreto === true && !!norm(secao.pexelsQuery)
+  if (molde && METADE_COM_ACAO_DA_CENA_0412) { // KINEO-METADE-COM-ACAO-DA-CENA-0412 (N4-a) — ver o cabeçalho de acaoDaMetade0412
+    const lugarN4 = lugar || (/Place: [^.]+\./u.exec(p)?.[0] ?? '')
+    // com a ação da cena, só o lugar da própria metade: a ação já diz onde (no 007f5539 "Place: a gym." brigava com "A dimly lit bedroom")
+    const montarCom = (q: string, l = lugar) => (a: string) => norm(`${meio} ${luz} ${periodo} ${origem} ${q} ${l} ${a}${epoca ? ` The scene is a ${epoca}.` : ''}${cauda}`)
+    const montar = montarCom(quem)
+    // a frase de ação inteira com a ficha; senão cortada em fronteira, com a ficha sem a cláusula de estilo (como na metade com descrição)
+    for (const [m, inteira] of [[montar, true], [montarCom(quemSemEstilo(quem)), false]] as const) {
+      const a = acaoDaMetade0412(pista(secao), acaoDaCena(p), PLANO_DA_FALA_TETO - cp1911(m('')) - 1, inteira)
+      if (a) return m(a)
+    }
+    if (lugarN4 !== lugar) { const so = montarCom(quem, lugarN4)(`Main subject of this shot: ${pista(secao)}, shown in motion.`); if (cp1911(so) <= PLANO_DA_FALA_TETO) return so } // sem a ação: ao menos o lugar da cena
+  }
   const acao = opcoes.objetoConcreto && norm(secao.pexelsQuery) ? `Main subject of this shot: ${pista(secao)}, shown in motion.` : `Shot focus: ${pista(secao)}. This shot shows only this moment: ${fala}.`
   return norm(`${meio} ${luz} ${periodo} ${origem} ${quem} ${lugar} ${acao}${epoca ? ` The scene is a ${epoca}.` : ''}${cauda}`)
+}
+
+// ═══ KINEO-METADE-COM-ACAO-DA-CENA-0412 (N4-a) [CEO 04/12, varredura V1 do Gemini nos 243 planos reais] ═══
+// A metade de uma cena fundida (filme grátis de 4 planos, Kling 4 e Gemini Omni, sem a descrição por seção) ia ao motor só com a etiqueta
+// de busca da seção: "Main subject of this shot: cute white rabbit garden, shown in motion." — sem verbo e sem lugar (26 metades reais,
+// 13 filmes, 24/11 a 04/12; no 07f13732 a cena 3, só a etiqueta, saiu como pausa morta diante do espelho). Agora a metade leva a etiqueta
+// como FOCO do plano e, depois dela, a 1ª frase de ação da cena-mãe (quem, fazendo o quê, onde), inteira ou cortada em fronteira de
+// frase/oração, sem o enquadramento do começo (a escala é da rota); o "Place: …" da cena-mãe só vai à metade SEM a ação. O plano continua ≤ PLANO_DA_FALA_TETO.
+// A ação da cena-mãe só vai à metade cuja etiqueta FALA DELA (≥ 2 palavras de conteúdo em comum; uma só não basta: no c362b199, de etiquetas trocadas,
+// "penthouse city view" levaria o relógio da vizinha pela palavra "city"): no 007f5539 a
+// 2ª metade ("teenager looking in mirror") com a ação da 1ª ("a teenager lying in bed, scrolling through their phone") repetiria o plano vizinho —
+// o defeito que o KINEO-K4-PLANO-DA-SECAO-1111 tirou. Metade que não fala da ação, cena-mãe sem frase de ação legível (só estilo) ou sem espaço
+// para 30 caracteres dela: a etiqueta de hoje, só com o "Place: …" da cena-mãe se houver. Sem nada disso, e desligada: a metade de hoje, byte a byte.
+// Fora daqui (decisão da CEO): PLANO_SEM_LUGAR_2511 ('internal') segue como está.
+export const METADE_COM_ACAO_DA_CENA_0412: boolean = true // desligar = false
+const VAZIAS_0412 = new Set(['with', 'from', 'into', 'over', 'their', 'this', 'that', 'shot', 'scene', 'view', 'closeup', 'close', 'wide', 'medium'])
+const SO_ESTILO_0412 = /^(?:photorealistic|ultra-detailed|dramatic cinematic|cinematic|smooth camera|same (?:photorealistic|3D)|faceless)\b/iu
+// o enquadramento no começo da ação da cena-mãe ("A close-up of a glowing orb…") sai: a escala de cada plano é da rota (KINEO-K4-PLANO-VARIADO-1111),
+// e as duas metades com o mesmo close fariam dois closes seguidos
+const ENQUADRAMENTO_0412 = /^(?:an?\s+)?(?:(?:extreme\s+)?close[- ]?up(?:\s+shot)?|macro(?:\s+shot)?|detail\s+shot|(?:medium|mid)(?:[- ]close)?[- ]shot|(?:wide|establishing|long|aerial|panoramic|full|tracking|low[- ]angle|high[- ]angle|over[- ]the[- ]shoulder)(?:[- ]angle)?\s+(?:shot|view))\s+(?:of|on|showing|following|capturing)\s+/iu
+export function acaoDaMetade0412(pistaDaSecao: string, acaoDaCenaMae: string, max: number, inteira = false): string | null {
+  const foco = `Main subject of this shot: ${norm(pistaDaSecao).replace(/[\s.!?…;,:]+$/u, '')}.`
+  const semEnq = norm(acaoDaCenaMae).replace(/[\s,.;:!?…]+$/u, '').replace(ENQUADRAMENTO_0412, '')
+  const a = semEnq.charAt(0).toUpperCase() + semEnq.slice(1)
+  if (a.replace(/[^\p{L}]/gu, '').length < 12 || SO_ESTILO_0412.test(a)) return null
+  // a etiqueta conta palavras de 4+ letras; a ação, de 3+ ("robotic arms" ~ "a robotic arm", 815dbef7): só as da etiqueta podem casar
+  const palavras = (s: string, min = 4) => new Set((s.toLowerCase().match(min === 3 ? /\p{L}{3,}/gu : /\p{L}{4,}/gu) ?? []).filter((w) => !VAZIAS_0412.has(w)).map((w) => w.replace(/s$/u, '')))
+  const daEtiqueta = palavras(pistaDaSecao), daAcao = palavras(a, 3)
+  const comuns = [...daEtiqueta].filter((w) => daAcao.has(w)).length
+  if (comuns < 2) return null
+  const sobra = max - cp1911(foco) - 2
+  if (inteira) return cp1911(a) <= sobra ? `${foco} ${fecha(a)}` : null
+  const c = sobra >= 30 ? cortaInteiro(a, sobra) : null
+  // o corte tem de guardar o que liga a ação à etiqueta: sem as palavras em comum, é outra coisa ("A luxurious private jet interior." para o relógio)
+  if (!c || [...daEtiqueta].filter((w) => palavras(c, 3).has(w)).length < Math.min(comuns, 2)) return null
+  return `${foco} ${fecha(c)}`
 }
 const pista = (x: SecaoDoRoteiro) => {
   const p = norm(x.pexelsQuery)

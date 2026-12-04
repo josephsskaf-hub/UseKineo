@@ -32,7 +32,10 @@ const AVIAO = 'HOOK: [Pexels: foggy forest path] A 70-year-old mystery, still un
 const PROSA = 'A plane vanished over the ocean in 1950. Nobody ever found it.'
 
 async function suite(change) {
-  const muda = (rel, t) => (change && rel === change[0] ? t.split(change[1]).join(change[2]) : t)
+  // [KINEO-METADE-COM-ACAO-DA-CENA-0412] este guardião mede a chave PLANO_SEM_LUGAR_2511 sozinha contra a main (B: "nada da ação da cena-mãe entra"):
+  // a metade com a ação da cena-mãe (N4-a, chave própria) fica desligada aqui; quem a mede é scripts/test-n4a-metade-com-acao-0412.mjs
+  const semN4a = (rel, t) => (rel === Q ? t.replace('export const METADE_COM_ACAO_DA_CENA_0412: boolean = true', 'export const METADE_COM_ACAO_DA_CENA_0412: boolean = false') : t)
+  const muda = (rel, t) => semN4a(rel, change && rel === change[0] ? t.split(change[1]).join(change[2]) : t)
   const L = createOfflineLoader({ env: { OPENAI_API_KEY: 'k' }, globals: { AbortController, AbortSignal, setTimeout, clearTimeout }, source: (rel, t) => muda(rel, t) })
   const q = L('@/' + Q), p = L('@/' + P), s = L('@/' + S)
   const rota = muda(R, local(R)), rotaB = BASE[R]

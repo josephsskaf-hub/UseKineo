@@ -114,7 +114,10 @@ async function prova(over = {}) {
     no(!x || !String(x.r.d?.[2] ?? '').includes('family seen from behind as distant silhouettes'), `C2b 32c93ee3: "five family members" vira a família de costas, como hoje (${x?.r.d?.[2]})`) }
   const costasHoje = sr.reduce((n, x) => n + x.r.hoje.filter((p) => DE_COSTAS.test(p)).length, 0)
   const costasNovo = sr.reduce((n, x) => n + x.r.out.filter((p) => DE_COSTAS.test(p)).length, 0)
-  no(costasHoje !== 9, `R1 a régua: 9 planos de costas hoje nos 32 sem rosto (${costasHoje})`)
+  // [KINEO-METADE-COM-ACAO-DA-CENA-0412] com a chave ligada, 2 metades do molde passam a levar a ação da cena-mãe, que já é de costas
+  // (32c93ee3 plano 1 "Gabriel, a young man seen in silhouette from behind…"; c827ec0d plano 3 "a blurred silhouette of a phone"): 9 → 11
+  const metadeComAcao = /export const METADE_COM_ACAO_DA_CENA_0412: boolean = true/.test(ler('lib/kling4QuatroPlanos.ts'))
+  no(costasHoje !== (metadeComAcao ? 11 : 9), `R1 a régua: ${metadeComAcao ? 11 : 9} planos de costas hoje nos 32 sem rosto (${costasHoje})`)
   no(costasNovo < costasHoje, `R2 planos de costas não caem no modo sem rosto: hoje ${costasHoje}, novo ${costasNovo}`)
   const novos = sr.filter((x) => x.r.caminho !== 'hoje')
   const comRostoNovo = novos.flatMap((x) => (x.r.d ?? []).filter((d) => ROSTO_FIXO.test(d)).map((d) => `${x.f.gen}: ${d.slice(0, 90)}`))

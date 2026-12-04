@@ -65,7 +65,7 @@ console.log('ok  estado atual limpo (as metades do vizinho levam ficha, época e
 const qp = read('lib/kling4QuatroPlanos.ts')
 const MUT = [
   ['M1 a metade perde a ficha', { 'lib/kling4QuatroPlanos.ts': qp.replace('${meio} ${luz} ${periodo} ${origem} ${quem} ${lugar}', '${meio} ${luz} ${periodo} ${origem} ${lugar}') }],
-  ['M2 a metade perde a época', { 'lib/kling4QuatroPlanos.ts': qp.replace('${meio} ${luz} ${periodo} ${origem}', '${meio} ${luz} ${origem}') }],
+  ['M2 a metade perde a época', { 'lib/kling4QuatroPlanos.ts': qp.replaceAll('${meio} ${luz} ${periodo} ${origem}', '${meio} ${luz} ${origem}') }], // [KINEO-METADE-COM-ACAO-DA-CENA-0412] replaceAll: a metade do molde monta numa linha própria, que vinha antes
   ['M3 a ficha só vale com ponto final', { 'lib/kling4QuatroPlanos.ts': qp.replace('(?:\\.(?=\\s)|(?=,?\\s*no readable text))', '\\.(?=\\s)') }],
 ]
 for (const [nome, over] of MUT) {

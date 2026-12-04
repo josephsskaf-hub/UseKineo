@@ -1,0 +1,137 @@
+{
+ "fonte": "docs/revisao-videos/varredura-0412/planos.jsonl (Div. 2, 04/12): metades de cena fundida do filme grátis de 4 planos que foram ao motor com o molde \"Main subject of this shot: <pista>, shown in motion.\". Conta só pelos 8 primeiros caracteres. texto_longo_da_cena = a cena-mãe longa do claim (casamento aproximado do LEIA-ME; aqui conferido: a main reproduz a metade a partir dele).",
+ "metades": [
+  {
+   "filme": "007f5539",
+   "conta8": "a19a5fd1",
+   "cena": 1,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "estilo": "photoreal",
+   "pista": "teenager scrolling phone in bed",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. A dimly lit bedroom, a teenager lying in bed, scrolling through their phone, illuminated by the screen's glow, time slipping away., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Every screen glows with soft abstract light and colour. Setting as the customer asked: a gym.",
+   "texto_curto_enviado": "Scene 1: use the start image. Photoreal film. Main subject of this shot: teenager scrolling phone in bed, shown in motion. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "007f5539",
+   "conta8": "a19a5fd1",
+   "cena": 2,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "estilo": "photoreal",
+   "pista": "teenager looking in mirror",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. A dimly lit bedroom, a teenager lying in bed, scrolling through their phone, illuminated by the screen's glow, time slipping away., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Every screen glows with soft abstract light and colour. Setting as the customer asked: a gym.",
+   "texto_curto_enviado": "Scene 2: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Main subject of this shot: teenager looking in mirror, shown in motion. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "625707ac",
+   "conta8": "3e2da8bf",
+   "cena": 1,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "cena_longa": 1,
+   "estilo": "photoreal",
+   "pista": "private jet interior",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. photorealistic, ultra-detailed. A luxurious private jet interior, plush leather seats and soft ambient lighting, as a young man admires his gleaming luxury watch. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, luxurious, cinematic_dark, cinematic, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the millionaire, exactly as the author wrote: \"world's youngest millionaire\"; appearance anchors: 20-30, short black, clean-shaven, light skin, wearing beige suit and white shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.",
+   "texto_curto_enviado": "Photoreal film. Identity: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action. Main subject of this shot: private jet interior, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "625707ac",
+   "conta8": "3e2da8bf",
+   "cena": 2,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "cena_longa": 1,
+   "estilo": "photoreal",
+   "pista": "luxury watch closeup",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. photorealistic, ultra-detailed. A luxurious private jet interior, plush leather seats and soft ambient lighting, as a young man admires his gleaming luxury watch. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, luxurious, cinematic_dark, cinematic, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the millionaire, exactly as the author wrote: \"world's youngest millionaire\"; appearance anchors: 20-30, short black, clean-shaven, light skin, wearing beige suit and white shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.",
+   "texto_curto_enviado": "Photoreal film. Identity: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action. Main subject of this shot: luxury watch closeup, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "d02f83e9",
+   "conta8": "fdc04d1b",
+   "cena": 1,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "estilo": "photoreal",
+   "pista": "brain scan closeup",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. Close-up shot of a brain scan, revealing intricate neural patterns, with a smartphone equipped with sensors in the foreground, softly illuminated., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Every screen glows with soft abstract light and colour.",
+   "texto_curto_enviado": "Scene 1: use the start image. Photoreal film. Main subject of this shot: brain scan closeup, shown in motion. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "d02f83e9",
+   "conta8": "fdc04d1b",
+   "cena": 2,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "estilo": "photoreal",
+   "pista": "smartphone with sensors",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. Close-up shot of a brain scan, revealing intricate neural patterns, with a smartphone equipped with sensors in the foreground, softly illuminated., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Every screen glows with soft abstract light and colour.",
+   "texto_curto_enviado": "Scene 2: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Main subject of this shot: smartphone with sensors, shown in motion. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "815dbef7",
+   "conta8": "5b5afe5b",
+   "cena": 2,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 2,
+   "estilo": "photoreal",
+   "pista": "woman in jeans gym",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Tracking shot gliding alongside the subject, steady lateral travelling. photorealistic, ultra-detailed. A woman in stylish shorts jeans trains vigorously, suddenly caught off-guard as a robotic arm lunges forward, tearing her clothes apart in a swift motion. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the woman, a woman in their early thirties with wavy chestnut hair, thick eyebrows and a warm smile, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the robot, exactly as the author wrote: \"robot with a shocking twist\"; a living creature filmed in photorealistic live action, with real textures, weight and natural light.",
+   "texto_curto_enviado": "Scene 2: use middle keyframe 1. Photoreal film. Identity: the woman, a woman in their early thirties with wavy chestnut hair, thick eyebrows and a warm smile, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action. Main subject of this shot: woman in jeans gym, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "815dbef7",
+   "conta8": "5b5afe5b",
+   "cena": 3,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 2,
+   "estilo": "photoreal",
+   "pista": "robotic arms assembling",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Tracking shot gliding alongside the subject, steady lateral travelling. photorealistic, ultra-detailed. A woman in stylish shorts jeans trains vigorously, suddenly caught off-guard as a robotic arm lunges forward, tearing her clothes apart in a swift motion. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the woman, a woman in their early thirties with wavy chestnut hair, thick eyebrows and a warm smile, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the robot, exactly as the author wrote: \"robot with a shocking twist\"; a living creature filmed in photorealistic live action, with real textures, weight and natural light.",
+   "texto_curto_enviado": "Scene 3: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Identity: the woman, a woman in their early thirties with wavy chestnut hair, thick eyebrows and a warm smile, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action. Main subject of this shot: robotic arms assembling, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "7f8fcccf",
+   "conta8": "7ab83c27",
+   "cena": 3,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 3,
+   "estilo": "photoreal",
+   "pista": "traveler walking past pillar",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back. A traveler strides past a familiar pillar in the airport, anticipation in their eyes, as a car pulls up smoothly to a welcoming home under a soft glow., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, epic, golden_hour, broadcast, consistent color grade across all scenes, 9:16 vertical framing",
+   "texto_curto_enviado": "Scene 3: use middle keyframe 2. Photoreal film. Main subject of this shot: traveler walking past pillar, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "7f8fcccf",
+   "conta8": "7ab83c27",
+   "cena": 4,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 3,
+   "estilo": "photoreal",
+   "pista": "car pulling up to house",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back. A traveler strides past a familiar pillar in the airport, anticipation in their eyes, as a car pulls up smoothly to a welcoming home under a soft glow., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, epic, golden_hour, broadcast, consistent color grade across all scenes, 9:16 vertical framing",
+   "texto_curto_enviado": "Scene 4: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Main subject of this shot: car pulling up to house, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "c362b199",
+   "conta8": "046c9aab",
+   "cena": 2,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "estilo": "photoreal",
+   "pista": "luxury watch closeup",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. A sleek, opulent private jet interior, showcasing plush seating and ambient lighting, as the camera slowly glides through the space., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, luxurious, cinematic_dark, cinematic, consistent color grade across all scenes, 9:16 vertical framing",
+   "texto_curto_enviado": "Scene 2: use middle keyframe 1. Photoreal film. Main subject of this shot: luxury watch closeup, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "c362b199",
+   "conta8": "046c9aab",
+   "cena": 3,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 2,
+   "estilo": "photoreal",
+   "pista": "penthouse city view",
+   "texto_longo_da_cena": "Film visual medium: photorealistic, ultra-detailed. A close-up of a luxurious watch, its intricate details glimmering in soft light, with a blurred background of a bustling city skyline., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, luxurious, cinematic_dark, cinematic, consistent color grade across all scenes, 9:16 vertical framing",
+   "texto_curto_enviado": "Scene 3: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Main subject of this shot: penthouse city view, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  }
+ ]
+}

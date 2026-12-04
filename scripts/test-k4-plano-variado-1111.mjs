@@ -54,7 +54,7 @@ function problems(over) {
   if (!q) return ['(a) 2120f018: não virou 4 planos']
   const v2 = VV.planosComEscalaVariada(q.prompts, q.stills)
   const mp2 = T.buildKling4TrialInput(v2.prompts, q.stills, { voiceovers: q.falas, wordsPerSecond: R2.wps }).input.multi_prompt.map((m) => m.prompt)
-  no(!/Main subject of this shot: sunrise over mountains, shown in motion\./.test(mp2[1]) || !/Main subject of this shot: waves crashing on rocks, shown in motion\./.test(mp2[2]), `(a) as metades sem o objeto da seção → ${mp2[1].slice(0, 160)}`)
+  no(!/Main subject of this shot: sunrise over mountains, shown in motion\./.test(mp2[1]) || !/Main subject of this shot: waves crashing on rocks[.,] /.test(mp2[2]), `(a) as metades sem o objeto da seção → ${mp2[1].slice(0, 160)}`) // [KINEO-METADE-COM-ACAO-DA-CENA-0412] a das ondas leva também a ação da cena-mãe ("…crashing waves"): o objeto da seção segue o assunto
   no(mp2.some((t) => /This manifestation is God|It begins creating|This shot shows only this moment/.test(t)), '(a) a fala abstrata voltou como ação de um plano')
   const e2 = mp2.map((t) => VV.escalaDoPlano(t)?.escala ?? null)
   no(JSON.stringify(e2) !== '["detalhe","aberto","medio","aberto"]', `(a) escalas do 2120f018 ${JSON.stringify(e2)}`)
