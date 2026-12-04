@@ -203,6 +203,41 @@ const PAPEIS_0312: ReadonlyArray<{ re: RegExp; roupa: (pedido: string) => string
   { re: /\b(?:soldier|sergeant|lieutenant|colonel)\b/i, roupa: () => 'a soldier\'s military uniform' },
   { re: /\b(?:judge)\b/i, roupa: () => 'a judge\'s black robe' },
 ]
+// ═══ KINEO-PAPEL-FORA-DO-INGLES-0312 [CEO 03/12, N3-c; revisão Gemini do Pedido BA, ressalva 2c] ═══
+// PAPEIS_0312 só lia inglês e não tinha o cavaleiro: "medieval knight", "enfermeira", "bombeiro", "juíza", "cavaleiro medieval" saíam sem roupa
+// do papel (a folha inventava). Agora: (1) o cavaleiro (knight; "cavaleiro" só com sinal medieval, que em português também é quem monta a
+// cavalo; "caballero" só "medieval/andante", que em espanhol é também "senhor"); (2) os papéis da tabela em português e espanhol, com a
+// mesma roupa; (3) roupa escrita em português ou espanhol também vence; (4) o capitão lê no pedido o navio, a nave, o avião e a guerra em
+// português e espanhol. "piloto" de corrida e "juiz" de futebol ficam de fora. false = byte a byte o N2-c (d28f26db6).
+export const PAPEL_FORA_DO_INGLES_0312: boolean = true // desligar = false
+const MEDIEVAL_0312_RE = /(?<!\p{L})(?:medieval|middle ages|castle|castles|sword|swords|armou?r|crusades?|crusaders?|templars?|round table|tournament|jousting|kingdom|king's|castelo|castelos|espada|espadas|armadura|cruzadas?|templ[áa]rios?|t[áa]vola redonda|torneio|reino|idade m[ée]dia|castillo|castillos|cruzados?|reino|edad media)(?!\p{L})/iu
+const ROUPA_ESCRITA_PT_ES_0312_RE = /(?<!\p{L})(?:veste|vestindo|vestida|vestido|vestidos|roupa|roupas|uniforme|farda|traje|terno|casaco|jaqueta|camisa|camiseta|saia|calça|calças|jaleco|avental|capacete|chapéu|boné|armadura|toga|viste|vistiendo|ropa|abrigo|chaqueta|falda|pantalón|pantalones|bata|delantal|casco|sombrero|gorra)(?!\p{L})/iu
+const pal = (s: string) => new RegExp(`(?<!\\p{L})(?:${s})(?!\\p{L})`, 'iu')
+const PAPEIS_FORA_DO_INGLES_0312: ReadonlyArray<{ re: RegExp; roupa: (pedido: string, desc: string) => string | null }> = [
+  { re: /\bknights?\b/i, roupa: () => 'a knight\'s steel plate armour with a cloth surcoat' },
+  { re: pal('cavaleiros?|cavaleira|caballeros?'), roupa: (p, d) => MEDIEVAL_0312_RE.test(d) || /(?<!\p{L})caballeros? andantes?(?!\p{L})/iu.test(d) || (/(?<!\p{L})cavaleir/iu.test(d) && MEDIEVAL_0312_RE.test(p)) ?'a knight\'s steel plate armour with a cloth surcoat' : null },
+  { re: pal('capitão|capitã|capitães|capitán|capitana'), roupa: (p) => PAPEIS_0312[0].roupa(p) },
+  { re: pal('astronautas?|cosmonautas?'), roupa: () => 'a white astronaut spacesuit with mission patches' },
+  { re: pal('bombeiros?|bombeiras?|bomberos?|bomberas?'), roupa: () => 'firefighter turnout gear with reflective stripes and a firefighter\'s helmet' },
+  { re: pal('policial|policiais|policía|polícia|agente de polícia|agente de policía|xerife|sheriff'), roupa: () => 'a police uniform with a badge' },
+  { re: pal('enfermeiras?|enfermeiros?|enfermeras?|enfermeros?'), roupa: () => 'a nurse\'s uniform' },
+  { re: pal('cirurgiã|cirurgião|cirurgiões|cirujanas?|cirujanos?'), roupa: () => 'surgical scrubs and a surgical cap' },
+  { re: pal('médicos?|médicas?'), roupa: () => 'a doctor\'s white coat over plain clothes' },
+  { re: pal('marinheiros?|marinheiras?|marineros?|marineras?'), roupa: () => 'a sailor\'s working clothes for the sea' },
+  { re: pal('pilotos?|pilota|aviador|aviadora'), roupa: (p, d) => /(?<!\p{L})(?:de (?:corrida|carro|fórmula|formula|moto|rali|carreras|kart)|race|racing|corrida|carreras|f1|fórmula 1|nascar|rally)(?!\p{L})/iu.test(`${d} ${p}`) ? null : 'a pilot\'s flight uniform' },
+  { re: pal('soldados?|soldada|sargentos?|sargenta|tenente|teniente|coronel'), roupa: () => 'a soldier\'s military uniform' },
+  { re: pal('juiz|juíza|juízes|juez|jueza|jueces'), roupa: (p, d) => /(?<!\p{L})(?:futebol|fútbol|football|soccer|partida|jogo|campo|árbitro|arbitro|torcida|estádio|estadio|gol|golo)(?!\p{L})/iu.test(`${d} ${p}`) ? null : 'a judge\'s black robe' },
+]
+/** O pedido com os sinais do capitão em inglês (navio, nave, avião, guerra), quando ele os diz em português ou espanhol. Nada a somar = ''. */
+function pistasDoCapitao0312(pedido: string): string {
+  const p = String(pedido ?? '')
+  return [
+    pal('nave espacial|naves espaciais|espaçonave|estação espacial|estación espacial|foguete|cohete|órbita|astronautas?').test(p) ? 'spaceship' : '',
+    pal('navio|navios|barco|barcos|veleiro|convés|tripulação|oceano|alto-mar|porto|marinha|buque|buques|velero|cubierta|tripulación|océano|puerto|armada|navio fantasma|barco fantasma|buque fantasma').test(p) ? 'ship' : '',
+    pal('avião|aviões|aeronave|voo|cabine|cabine de comando|aeroporto|avión|aviones|vuelo|cabina|aeropuerto').test(p) ? 'airplane' : '',
+    pal('exército|guerra|soldados|batalha|regimento|tropas|trincheira|ejército|batalla|regimiento|trinchera').test(p) ? 'war' : '',
+  ].filter(Boolean).join(' ')
+}
 /** A roupa do papel escrito na descrição da ficha (null = nenhum papel de uniforme, ou o autor já disse a roupa). */
 export function roupaDoPapel0312(f: Pick<FichaDePersonagem, 'nome' | 'tipo' | 'canonica' | 'origem'>, pedido: string): string | null {
   if (!ROUPA_DO_PAPEL_0312 || f.tipo !== 'humano' || (f.origem as string) === 'mitica') return null
@@ -210,8 +245,14 @@ export function roupaDoPapel0312(f: Pick<FichaDePersonagem, 'nome' | 'tipo' | 'c
   if (c.includes(MARCA_ROUPA_DO_PAPEL)) return null
   const desc = c.split('; ')[0].replace(new RegExp(`^${escapaRe(f.nome)},?\\s*`, 'i'), '').replace(/\bexactly as the author wrote\b/gi, ' ')
   if (ROUPA_ESCRITA_0312_RE.test(desc)) return null
+  if (PAPEL_FORA_DO_INGLES_0312 && ROUPA_ESCRITA_PT_ES_0312_RE.test(desc)) return null // KINEO-PAPEL-FORA-DO-INGLES-0312
+  const pistas = PAPEL_FORA_DO_INGLES_0312 ? pistasDoCapitao0312(pedido) : '' // KINEO-PAPEL-FORA-DO-INGLES-0312
+  const pedidoLido = pistas ? `${String(pedido ?? '')} ${pistas}` : String(pedido ?? '')
   const papel = PAPEIS_0312.find((p) => p.re.test(desc))
-  return papel ? papel.roupa(String(pedido ?? '')) : null
+  if (papel) return papel.roupa(pedidoLido)
+  if (!PAPEL_FORA_DO_INGLES_0312) return null
+  for (const p of PAPEIS_FORA_DO_INGLES_0312) if (p.re.test(desc)) return p.roupa(pedidoLido, desc) // KINEO-PAPEL-FORA-DO-INGLES-0312 — o 1º papel que casa decide
+  return null
 }
 /** A ficha com a roupa do papel logo depois da descrição (idempotente). */
 export function fichaComRoupaDoPapel0312(f: FichaDePersonagem, pedido: string): FichaDePersonagem {
