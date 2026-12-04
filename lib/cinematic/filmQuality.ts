@@ -48,6 +48,9 @@ export function travarEstiloCompactoDoFilme(prompt: string, style: StyleAnchor):
   return prompt.startsWith(`Style: ${medium}. `) ? prompt : `Style: ${medium}. ${prompt}`
 }
 
+/** KINEO-FRASE-INTEIRA-NO-TEXTO-CURTO-0412 (N4-b) — ver o cabeçalho depois de cortaEmFronteira. false = byte a byte a main 369b735a8. */
+export const FRASE_INTEIRA_NO_TEXTO_CURTO_0412: boolean = true // desligar = false
+
 // KINEO-K4-PLANO-DA-SECAO-1111 — corta em fronteira: a última frase (". ") ou oração (", ") que cabe; o pedaço final que começa por
 // proibição ("no …", "never …") sai inteiro em vez de ficar decapitado. Sem fronteira útil (raro): o corte antigo, sem a palavra partida.
 export function cortaEmFronteira(texto: string, limite: number): string {
@@ -60,10 +63,66 @@ export function cortaEmFronteira(texto: string, limite: number): string {
   partes.pop()
   while (partes.length > 1 && /^(?:no|not|never|without)\b/i.test(partes[partes.length - 1].trim())) partes.pop()
   const porOracao = partes.join(', ').replace(/[\s,;:—-]+$/u, '')
-  const melhor = Array.from(porOracao).length > Array.from(porFrase).length ? porOracao : porFrase
+  let melhor = Array.from(porOracao).length > Array.from(porFrase).length ? porOracao : porFrase
+  if (FRASE_INTEIRA_NO_TEXTO_CURTO_0412) { // N4-b (2): "; " também é fronteira de oração (a ficha é feita de cláusulas com ";")
+    const pv = cabe.lastIndexOf('; ')
+    const porPontoEVirgula = pv >= 0 ? cabe.slice(0, pv).replace(/[\s,;:—-]+$/u, '') : ''
+    // a oração que termina no ";" com colchete é sobra de um corte de antes ("smiling softl] Sittin", 2d5fa9c9): não entra
+    if (Array.from(porPontoEVirgula).length > Array.from(melhor).length && !/[[\]]/u.test(porPontoEVirgula.slice(Math.max(porPontoEVirgula.lastIndexOf(', '), porPontoEVirgula.lastIndexOf('; ')) + 1))) melhor = porPontoEVirgula
+  }
   // KINEO-PESSOA-DO-PEDIDO-1111 (degrau 4) — o corte por palavra não termina em artigo/preposição/conjunção ("… as she gazes into the")
-  return Array.from(melhor).length >= limite * 0.6 ? melhor : cabe.replace(/\s+\S*$/u, '').replace(/(?:\s+(?:the|a|an|of|to|into|onto|in|on|at|by|for|from|with|without|and|or|but|as|while|that|which|who|through|over|under|across|toward|towards|behind|near|upon|after|before|her|his|their|its|is|are|was|were))+$/iu, '').replace(/[\s,;:—-]+$/u, '')
+  const porPalavra = cabe.replace(/\s+\S*$/u, '').replace(/(?:\s+(?:the|a|an|of|to|into|onto|in|on|at|by|for|from|with|without|and|or|but|as|while|that|which|who|through|over|under|across|toward|towards|behind|near|upon|after|before|her|his|their|its|is|are|was|were))+$/iu, '').replace(/[\s,;:—-]+$/u, '')
+  if (!FRASE_INTEIRA_NO_TEXTO_CURTO_0412) return Array.from(melhor).length >= limite * 0.6 ? melhor : porPalavra
+  return semParenteseAberto0412(Array.from(melhor).length >= limite * 0.6 ? melhor : semModificadorOrfao0412(porPalavra, texto, limite))
 }
+
+// ═══ KINEO-FRASE-INTEIRA-NO-TEXTO-CURTO-0412 (N4-b) [CEO 04/12; varredura V1 e munição V5 do Gemini, 243 planos reais] ═══
+// O texto curto do Kling 4 / Gemini Omni saía com frase cortada no meio em 20 cenas de 8 filmes (todas reproduzidas na main 369b735a8):
+//  (1) a pessoa do elenco ("Visible:") cortada por take(): "…live action, natura." (07f13732, as 4 cenas) — agora em fronteira;
+//  (2) a ficha cortada dentro do parêntese do estilo: "drawn in the film's own look (stylized 3D animated film look, soft rounded shapes," (50a39117,
+//      f08cbcdf, 0459d081, 9e60de01: 11 planos) — a cláusula só repete o meio que a frente já diz ("3D animated film."): sai da ficha e da ação; e
+//      o corte nunca deixa "(" sem ")"; "; " conta como fronteira;
+//  (3) a ficha em várias frases vinda dentro da ação (9e60de01 c3, "Its body is rounded… It wears…") — com (2) cabe inteira;
+//  (4) o corte por palavra deixava o adjetivo sem o substantivo ("looking shocked at a digital", "surrounded by multiple stock market", "holding a
+//      traditional"): o sintagma sem núcleo sai, e a oração que fica com uma palavra só volta à vírgula;
+//  (5) o compactador do texto longo (1800/650) começava a cauda no meio da palavra quando ela não tinha ". ": "cross all scenes" (31846bbc c1) e
+//      "g on it is intentionally out of focus" (Filme 2 de 04/12) — agora começa na oração seguinte.
+// false = byte a byte a main 369b735a8.
+const FUNCAO_0412 = /^(?:the|a|an|of|to|into|onto|in|on|at|by|for|from|with|without|through|over|under|across|toward|towards|behind|near|upon|beside|between|among|around|inside|outside)$/iu
+/** O corte por palavra que parou no meio de um sintagma ("at a digital" de "at a digital screen") volta ao começo dele. */
+function semModificadorOrfao0412(porPalavra: string, texto: string, limite: number): string {
+  if (!/^\s+[\p{L}\p{N}]/u.test(texto.slice(porPalavra.length))) return porPalavra // o corte caiu em pontuação: o sintagma acabou
+  const palavras = porPalavra.split(' ')
+  let ini = -1
+  for (let i = Math.max(1, palavras.length - 4); i < palavras.length; i++) if (FUNCAO_0412.test(palavras[i])) { ini = i; break }
+  if (ini < 0) return porPalavra
+  const r = palavras.slice(0, ini).join(' ').replace(/[\s,;:—-]+$/u, '')
+    .replace(/,\s*\S+$/u, '') // a oração de uma palavra só ("…, surrounded by multiple stock market")
+    .replace(/[\s,;:—-]+$/u, '')
+  return Array.from(r).length >= limite * 0.4 ? r : porPalavra
+}
+/** O corte nunca deixa "(" sem ")": o parêntese com conteúdo fecha (a ficha da mãe do 06a81dc2 fica); vazio, ou só a introdução do estilo, sai. */
+function semParenteseAberto0412(s: string): string {
+  const abre = s.lastIndexOf('(')
+  if (abre < 0 || s.indexOf(')', abre) >= 0) return s
+  const dentro = s.slice(abre + 1).replace(/[\s,;:—-]+$/u, '')
+  if (Array.from(dentro).length >= 3 && !/drawn in the film's own look\s*$/iu.test(s.slice(0, abre))) return `${s.slice(0, abre + 1)}${dentro})`
+  return s.slice(0, abre).replace(/[\s,;:—-]+$/u, '').replace(/;?\s*drawn in the film's own look$/iu, '').replace(/[\s,;:—-]+$/u, '')
+}
+/** As cláusulas da MESMA pessoa ("appearance anchors: …", "a real person filmed …") não são outra pessoa: o elenco se separa por "; ", e a
+ *  ficha também — o orçamento ia dividido por 3 e cada pedaço saía cortado ("weary fath", "facia", "acti" no d8bb27ad; "She has ;" no 9236db50,
+ *  a frase "She has sharp green eyes…" cortada no "has"). */
+const CONTINUA_A_PESSOA_0412 = /^(?:appearance anchors:|dressed for the role:|period look:|facial hair as written:|a real (?:person|living)|drawn in the film's own look|the same character design|exactly as the author wrote)/iu
+export function pessoasDoElenco0412(lista: string): string[] {
+  const out: string[] = []
+  for (const s of lista.split('; ')) {
+    if (out.length && CONTINUA_A_PESSOA_0412.test(s.trim())) out[out.length - 1] += `; ${s}`
+    else out.push(s)
+  }
+  return out
+}
+/** A cláusula de estilo da ficha ("; drawn in the film's own look (stylized 3D animated film look, …), the same character design in every scene"). */
+const ESTILO_NA_FICHA_0412 = /;?\s*drawn in the film's own look \([^()]*\)(?:,\s*the same character design in every scene)?/giu
 
 /** KINEO-LUGAR-CEDE-A-ACAO-1111 — o texto cabe no limite, ou o corte cai em fronteira de frase/oração (a mesma régua de cortaEmFronteira: ≥ 60 % do limite). */
 export function caiEmOracao(texto: string, limite: number): boolean {
@@ -186,6 +245,11 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
   let action = prompt.replace(/^Film visual medium: .+?\. /, '').replace(style.suffix, '')
   if (cast) action = action.replace(cast[0], '').replace(/^[,.\s]+/, '')
   action = action.replace(/The same main character appears in this scene, consistent design:[\s\S]*/i, '').trim()
+  if (FRASE_INTEIRA_NO_TEXTO_CURTO_0412 && style.look !== 'photoreal') { // N4-b (2)/(3): a cláusula de estilo da ficha repete o meio da frente ("3D animated film.")
+    if (identity) identity[1] = identity[1].replace(ESTILO_NA_FICHA_0412, '').trim()
+    if (cast) cast[1] = cast[1].replace(ESTILO_NA_FICHA_0412, '').trim()
+    action = action.replace(ESTILO_NA_FICHA_0412, '').replace(/\s{2,}/g, ' ').trim()
+  }
   for (const direction of originalTextDirections) action = action.replace(direction, '').trim()
   // KINEO-PLANO-COM-ACAO-1111 [CEO 11/11, reprise dos 6 filmes] — o argentinossauro (e9418905, 6,5) saiu com os planos 2 e 3 IGUAIS e sem ação:
   // o planejador tinha escrito o gancho ("a measuring tape alongside it showing 35 meters, emphasizing its enormous size"), mas o espaço do
@@ -200,14 +264,14 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
   const sujeitoNaFrente = /^(Main subject clearly visible in frame: [^.]+\.)\s+([^.]+[.!?])/u.exec(action)
   if (sujeitoNaFrente && !/^(?:Main subject|Visible|Identity|Named character)/u.test(sujeitoNaFrente[2])) action = `${sujeitoNaFrente[2]} ${sujeitoNaFrente[1]}${action.slice(sujeitoNaFrente[0].length)}`
   // KINEO-QUALIDADE-TODOS-MOTORES-2910 — a long inherited costume must not displace the person/object action.
-  const visible = (totalBudget: number) => cast?.[1].split('; ').map((person, _, people) => {
+  const visible = (totalBudget: number) => cast && (FRASE_INTEIRA_NO_TEXTO_CURTO_0412 ? pessoasDoElenco0412(cast[1]) : cast[1].split('; ')).map((person, _, people) => { // N4-b (1)
     const relation = /holding the (?:glowing )?teddy bear|beside the bicycle|with the hat/i.exec(person)?.[0]
     const budget = Math.max(0, Math.floor((totalBudget - 2 * (people.length - 1)) / people.length))
-    if (!relation || person.length <= budget) return take(person, budget)
+    if (!relation || person.length <= budget) return FRASE_INTEIRA_NO_TEXTO_CURTO_0412 && person.length > budget ? cortaEmFronteira(person, budget).replace(/[\s,;:—-]+$/u, '') : take(person, budget) // N4-b (1): era take() — "natura."
     const description = take(person.replace(relation, '').trim(), Math.max(0, budget - relation.length - 2)).replace(/\s+\S*$/, '').replace(/[,; ]+$/, '')
     return `${description}, ${relation}`
   }).join('; ')
-  const who = (budget: number) => cast ? `Visible${deCostas ? ', seen from behind' : ''}: ${visible(budget)}. ` : identity ? `Identity: ${cortaEmFronteira(identity[1], budget).replace(/[.,;\s]+$/, '')}. ` : '' // KINEO-PESSOA-DO-PEDIDO-1111: corte em fronteira, era take(identity[1], budget) // KINEO-K4-ACAO-INTEIRA-1111: o "de costas" curto, junto da ficha
+  const who = (budget: number) => cast ? `Visible${deCostas ? ', seen from behind' : ''}: ${FRASE_INTEIRA_NO_TEXTO_CURTO_0412 ? String(visible(budget)).replace(/[\s.,;]+$/u, '') : visible(budget)}. ` : identity ? `Identity: ${cortaEmFronteira(identity[1], budget).replace(/[.,;\s]+$/, '')}. ` : '' // KINEO-PESSOA-DO-PEDIDO-1111: corte em fronteira, era take(identity[1], budget) // KINEO-K4-ACAO-INTEIRA-1111: o "de costas" curto, junto da ficha
   // KINEO-PESSOA-DO-PEDIDO-1111 — 657ad797: a ficha do cliente (pele, olhos, tranças, blusa creme, calça preta, ~170 caracteres) caía no
   // corte de 140 e a roupa sumia; o dono quer cabelo e roupa antes do cenário. A ficha sem elenco vai até 220 (era 140).
   const identityBudget = cast ? 178 : 220
@@ -352,17 +416,24 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
   }
   // KINEO-K4-PLANO-DA-SECAO-1111 — o corte do núcleo cai em FRONTEIRA (frase ou oração), nunca no meio da palavra: era take(core,
   // coreBudget), que deixava "consistent color g" e decapitava proibição (a lição do "menino da bolha", 27/08).
-  return `${cortaEmFronteira(core, coreBudget)}${textProtection} Mouth closed, no speaking.`
+  const nucleo = cortaEmFronteira(core, coreBudget)
+  // N4-b: o núcleo que termina em ponto não leva a vírgula da proteção ("…live action., no readable text" → "…live action. no readable text")
+  if (FRASE_INTEIRA_NO_TEXTO_CURTO_0412 && /[.!?]\s*$/u.test(nucleo) && /^,\s*/u.test(textProtection)) return `${nucleo.trimEnd()} ${textProtection.replace(/^,\s*/u, '')} Mouth closed, no speaking.`
+  return `${nucleo}${textProtection} Mouth closed, no speaking.`
 }
 
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — retain complete tail sentences, including "Mouth closed, no speaking".
-function compactarTextoDoFilme(prompt: string, max: number, tailChars: number): string {
+export function compactarTextoDoFilme(prompt: string, max: number, tailChars: number): string {
   if (prompt.length <= max) return prompt
   const text = prompt.replace(/\s+/g, ' ').trim()
   if (text.length <= max) return text
   const tailOffset = Math.max(0, text.length - tailChars)
   const nextSentence = /[.!?] /.exec(text.slice(tailOffset))
-  const tailStart = nextSentence ? tailOffset + nextSentence.index + 2 : tailOffset
+  let tailStart = nextSentence ? tailOffset + nextSentence.index + 2 : tailOffset
+  if (!nextSentence && FRASE_INTEIRA_NO_TEXTO_CURTO_0412) { // N4-b (5): sem ". " na janela, a cauda começa na oração seguinte, nunca no meio da palavra ("cross all scenes")
+    const fronteira = /, /.exec(text.slice(tailOffset)) ?? / /.exec(text.slice(tailOffset))
+    if (fronteira) tailStart = tailOffset + fronteira.index + fronteira[0].length
+  }
   const tail = text.slice(tailStart)
   const prefix = text.slice(0, Math.max(0, max - tail.length - 1))
   const end = Math.max(prefix.lastIndexOf('. '), prefix.lastIndexOf('! '), prefix.lastIndexOf('? '))
