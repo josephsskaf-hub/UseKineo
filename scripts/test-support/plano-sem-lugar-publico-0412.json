@@ -1,0 +1,265 @@
+{
+ "fonte": "docs/revisao-videos/varredura-0412/planos.jsonl: as 26 metades do molde (\"Main subject of this shot: … shown in motion.\") dos 35 filmes Kling 4 + Omni; conta truncada em 8",
+ "metades": [
+  {
+   "filme": "07f13732",
+   "conta8": "f267d436",
+   "cena": 2,
+   "motor": "google/gemini-omni-flash/v1.2/image-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Named character in this shot: the girl, A young woman; appearance anchors: 18-25, long wavy brown, clean-shaven, light skin, wearing white tank top, beige pants; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing — clearly visible in frame. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. photorealistic, ultra-detailed. Main subject clearly visible in frame: a girl applying lipstick in front of a mirror. A young woman applying lipstick in front of a mirror, frowning at the wrong shade, her reflection showing disappointment. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the young woman, A young woman; appearance anchors: 18-25, long wavy brown, clean-shaven, light skin, wearing white tank top, beige pants; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the young woman, A young woman; appearance anchors: 18-25, long dark wavy, clean-shaven, light skin, wearing beige t-shirt and shorts; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.",
+   "texto_curto_enviado": "Scene 2: use middle keyframe 1. Photoreal film. Visible: the girl, A young woman; appearance anchors: 18-25, long wavy brown, clean-shaven, ; a real person filmed in photorealistic live action, natura. Main subject of this shot: вытирает салфеткой губы, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "07f13732",
+   "conta8": "f267d436",
+   "cena": 3,
+   "motor": "google/gemini-omni-flash/v1.2/image-to-video",
+   "cena_longa": 2,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Close-up on a telling detail of the action, shallow depth of field, gentle rack focus. Named character in this shot: the girl, A young woman; appearance anchors: 18-25, long wavy brown, clean-shaven, light skin, wearing white tank top, beige pants; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing — clearly visible in frame. photorealistic, ultra-detailed. She wipes her lips with a tissue, trying a new lipstick color, shaking her head in dissatisfaction as she glances at the mirror. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the girl, A young woman; appearance anchors: 18-25, long wavy brown, clean-shaven, light skin, wearing white tank top, beige pants; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the young woman, A young woman; appearance anchors: 18-25, long wavy brown, clean-shaven, light skin, wearing white tank top, beige pants; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the young woman, A young woman; appearance anchors: 18-25, long dark wavy, clean-shaven, light skin, wearing beige t-shirt and shorts; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.",
+   "texto_curto_enviado": "Scene 3: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Visible: the girl, A young woman; appearance anchors: 18-25, long wavy brown, clean-shaven, ; a real person filmed in photorealistic live action, natura. Main subject of this shot: зеркало, качает головой, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "9e60de01",
+   "conta8": "c1589f00",
+   "cena": 1,
+   "motor": "google/gemini-omni-flash/v1.2/text-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. the rabbit gently cradles a colorful baby bird in its paws, surrounded by vibrant flowers in a sunny garden. The same main character appears in this scene, consistent design: the rabbit, a small, bright green rabbit with true rabbit anatomy, featuring long ears, a short snout, and fluffy tail. Its body is rounded, with big, expressive eyes. It wears a simple, cheerful yellow scarf around its neck, adding a distinctive touch; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same 3D animated art style in every scene, same character design and palette, consistent lighting, never mix with live-action or photorealism, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the colorful baby, exactly as the author wrote: \"fallen baby\"; appearance anchors: infant, short yellow curl, clean-shaven, light skin, wearing light blue shorts; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene. The same main character appears in this scene, consistent design: the colorful baby, exactly as the author wrote: \"fallen baby\"; appearance anchors: infant, short yellow curl, clean-shaven, light skin, wearing light blue shorts; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene.",
+   "texto_curto_enviado": "3D animated film. Wide shot. Main subject of this shot: cute white rabbit garden, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "9e60de01",
+   "conta8": "c1589f00",
+   "cena": 2,
+   "motor": "google/gemini-omni-flash/v1.2/text-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. the rabbit gently cradles a colorful baby bird in its paws, surrounded by vibrant flowers in a sunny garden. The same main character appears in this scene, consistent design: the rabbit, a small, bright green rabbit with true rabbit anatomy, featuring long ears, a short snout, and fluffy tail. Its body is rounded, with big, expressive eyes. It wears a simple, cheerful yellow scarf around its neck, adding a distinctive touch; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same 3D animated art style in every scene, same character design and palette, consistent lighting, never mix with live-action or photorealism, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the colorful baby, exactly as the author wrote: \"fallen baby\"; appearance anchors: infant, short yellow curl, clean-shaven, light skin, wearing light blue shorts; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene. The same main character appears in this scene, consistent design: the colorful baby, exactly as the author wrote: \"fallen baby\"; appearance anchors: infant, short yellow curl, clean-shaven, light skin, wearing light blue shorts; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene.",
+   "texto_curto_enviado": "3D animated film. Medium shot. Main subject of this shot: rabbit helping fallen bird, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "31846bbc",
+   "conta8": "dac0342b",
+   "cena": 2,
+   "motor": "google/gemini-omni-flash/v1.2/image-to-video",
+   "cena_longa": 2,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. The main person, if one is shown in this shot, is Egyptian, with the natural features of Egyptian people. stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. Main subject clearly visible in frame: an ancient Egyptian woman. A close-up of a wooden prosthetic toe made of wood and leather, resting beside a beautifully preserved mummy in an ancient tomb, showcasing its craftsmanship and purpose. The same main character appears in this scene, consistent design: the egyptian woman, exactly as the author wrote: \"Egyptian woman\"; appearance anchors: 20-30, long dark hair, clean-shaven, light brown skin, wearing yellow dress; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same 3D animated art style in every scene, same character design and palette, consistent lighting, never mix with live-action or photorealism, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, period piece set strictly in the historical era being narrated: every person, building, street, vehicle and object belongs to that exact time — period clothing, period architecture and period transport only, as it really looked then, 9:16 vertical framing",
+   "texto_curto_enviado": "Scene 2: use middle keyframe 1. 3D animated film. Main subject clearly visible in frame: an ancient Egyptian woman. Identity: the egyptian woman, exactly as the author wrote: \"Egyptian woman\"; appearance anchors: 20-30, long dark hair, clean-shaven, light brown skin. Main subject of this shot: ancient mummy tomb, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "31846bbc",
+   "conta8": "dac0342b",
+   "cena": 3,
+   "motor": "google/gemini-omni-flash/v1.2/image-to-video",
+   "cena_longa": 2,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. The main person, if one is shown in this shot, is Egyptian, with the natural features of Egyptian people. stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. Main subject clearly visible in frame: an ancient Egyptian woman. A close-up of a wooden prosthetic toe made of wood and leather, resting beside a beautifully preserved mummy in an ancient tomb, showcasing its craftsmanship and purpose. The same main character appears in this scene, consistent design: the egyptian woman, exactly as the author wrote: \"Egyptian woman\"; appearance anchors: 20-30, long dark hair, clean-shaven, light brown skin, wearing yellow dress; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same 3D animated art style in every scene, same character design and palette, consistent lighting, never mix with live-action or photorealism, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, period piece set strictly in the historical era being narrated: every person, building, street, vehicle and object belongs to that exact time — period clothing, period architecture and period transport only, as it really looked then, 9:16 vertical framing",
+   "texto_curto_enviado": "Scene 3: text-directed shot, no new keyframe for this scene. 3D animated film. Identity: the egyptian woman, exactly as the author wrote: \"Egyptian woman\"; appearance anchors: 20-30, long dark hair, clean-shaven, light brown skin. Main subject of this shot: wooden prosthetic closeup, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "54289e31",
+   "conta8": "16f74eb9",
+   "cena": 1,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. photorealistic, ultra-detailed. A wide shot of Bacon, a Roblox avatar with a sad expression, standing in a bustling town as other avatars laugh around him. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, 9:16 vertical framing The same main character appears in this scene, consistent design: Bacon, exactly as the author wrote: \"laughed at poor Bacon\"; appearance anchors: 30-40, bald, facial hair: short full beard, light skin, wearing olive green shirt, brown pants; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.",
+   "texto_curto_enviado": "Photoreal film. Wide shot. Main subject of this shot: roblox game avatar, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "54289e31",
+   "conta8": "16f74eb9",
+   "cena": 2,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. photorealistic, ultra-detailed. A wide shot of Bacon, a Roblox avatar with a sad expression, standing in a bustling town as other avatars laugh around him. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, 9:16 vertical framing The same main character appears in this scene, consistent design: Bacon, exactly as the author wrote: \"laughed at poor Bacon\"; appearance anchors: 30-40, bald, facial hair: short full beard, light skin, wearing olive green shirt, brown pants; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.",
+   "texto_curto_enviado": "Photoreal film. Medium shot. Main subject of this shot: roblox game town, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "625707ac",
+   "conta8": "3e2da8bf",
+   "cena": 1,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. photorealistic, ultra-detailed. A luxurious private jet interior, plush leather seats and soft ambient lighting, as a young man admires his gleaming luxury watch. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, luxurious, cinematic_dark, cinematic, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the millionaire, exactly as the author wrote: \"world's youngest millionaire\"; appearance anchors: 20-30, short black, clean-shaven, light skin, wearing beige suit and white shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.",
+   "texto_curto_enviado": "Photoreal film. Identity: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action. Main subject of this shot: private jet interior, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "625707ac",
+   "conta8": "3e2da8bf",
+   "cena": 2,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. photorealistic, ultra-detailed. A luxurious private jet interior, plush leather seats and soft ambient lighting, as a young man admires his gleaming luxury watch. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, luxurious, cinematic_dark, cinematic, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the millionaire, exactly as the author wrote: \"world's youngest millionaire\"; appearance anchors: 20-30, short black, clean-shaven, light skin, wearing beige suit and white shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.",
+   "texto_curto_enviado": "Photoreal film. Identity: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action. Main subject of this shot: luxury watch closeup, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "c362b199",
+   "conta8": "046c9aab",
+   "cena": 2,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. A sleek, opulent private jet interior, showcasing plush seating and ambient lighting, as the camera slowly glides through the space., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, luxurious, cinematic_dark, cinematic, consistent color grade across all scenes, 9:16 vertical framing",
+   "texto_curto_enviado": "Scene 2: use middle keyframe 1. Photoreal film. Main subject of this shot: luxury watch closeup, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "c362b199",
+   "conta8": "046c9aab",
+   "cena": 3,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 2,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. A close-up of a luxurious watch, its intricate details glimmering in soft light, with a blurred background of a bustling city skyline., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, luxurious, cinematic_dark, cinematic, consistent color grade across all scenes, 9:16 vertical framing",
+   "texto_curto_enviado": "Scene 3: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Main subject of this shot: penthouse city view, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "f08cbcdf",
+   "conta8": "90b06565",
+   "cena": 1,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. The main person, if one is shown in this shot, is Sentinelese, with the natural features of Sentinelese people. The only person in this shot is the same main character (the sentinelese warrior, a person in their early thirties with messy brown hair, round face and big expressive eyes, wearing a dark blue jacket over a grey t-shirt; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene); any other person described below is replaced by this same character. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. Aerial shot of North Sentinel Island, lush green jungle canopy stretching across the land, surrounded by sparkling blue waters under bright sunlight. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same 3D animated art style in every scene, same character design and palette, consistent lighting, never mix with live-action or photorealism, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the sentinelese warrior, a person in their early thirties with messy brown hair, round face and big expressive eyes, wearing a dark blue jacket over a grey t-shirt; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene.",
+   "texto_curto_enviado": "Scene 1: use the start image. 3D animated film. Everyone shown has the natural features of Sentinelese people. Identity: the sentinelese warrior, a person in their early thirties with messy brown hair, round face and big expressive eyes, wearing a dark blue jacket over a grey t-shirt; drawn in the film's own look (stylized 3D animated. Main subject of this shot: aerial shot of isolated island, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "f08cbcdf",
+   "conta8": "90b06565",
+   "cena": 2,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. The main person, if one is shown in this shot, is Sentinelese, with the natural features of Sentinelese people. The only person in this shot is the same main character (the sentinelese warrior, a person in their early thirties with messy brown hair, round face and big expressive eyes, wearing a dark blue jacket over a grey t-shirt; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene); any other person described below is replaced by this same character. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic. Aerial shot of North Sentinel Island, lush green jungle canopy stretching across the land, surrounded by sparkling blue waters under bright sunlight. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same 3D animated art style in every scene, same character design and palette, consistent lighting, never mix with live-action or photorealism, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the sentinelese warrior, a person in their early thirties with messy brown hair, round face and big expressive eyes, wearing a dark blue jacket over a grey t-shirt; drawn in the film's own look (stylized 3D animated film look, soft rounded shapes, bright saturated colors, not photorealistic), the same character design in every scene.",
+   "texto_curto_enviado": "Scene 2: text-directed shot, no new keyframe for this scene. 3D animated film. Medium shot. Everyone shown has the natural features of Sentinelese people. Identity: the sentinelese warrior, a person in their early thirties with messy brown hair, round face and big expressive eyes, wearing a dark blue jacket over a grey t-shirt; drawn in the film's own look (stylized 3D animated. Main subject of this shot: dense jungle canopy, shown in motion. Mouth closed, no speaking."
+  },
+  {
+   "filme": "cc5ad26a",
+   "conta8": "771d340b",
+   "cena": 2,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "cena_longa": 2,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed. A close-up of a smartphone screen filled with abstract defocused color shapes glowing in the dark, showing a notification of someone outside, then switching to a live feed revealing an identical woman. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing The same main character appears in this scene, consistent design: the woman, a woman in their early thirties with wavy chestnut hair, thick eyebrows and a warm smile, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. Every screen glows with soft abstract light and colour.",
+   "texto_curto_enviado": "Photoreal film. Main subject of this shot: phone alert closeup, shown in motion. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "cc5ad26a",
+   "conta8": "771d340b",
+   "cena": 3,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "cena_longa": 2,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed. A close-up of a smartphone screen filled with abstract defocused color shapes glowing in the dark, showing a notification of someone outside, then switching to a live feed revealing an identical woman. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing The same main character appears in this scene, consistent design: the woman, a woman in their early thirties with wavy chestnut hair, thick eyebrows and a warm smile, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. Every screen glows with soft abstract light and colour.",
+   "texto_curto_enviado": "Photoreal film. Wide shot. Main subject of this shot: live camera feed, shown in motion. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "d02f83e9",
+   "conta8": "fdc04d1b",
+   "cena": 1,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. Close-up shot of a brain scan, revealing intricate neural patterns, with a smartphone equipped with sensors in the foreground, softly illuminated., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Every screen glows with soft abstract light and colour.",
+   "texto_curto_enviado": "Scene 1: use the start image. Photoreal film. Main subject of this shot: brain scan closeup, shown in motion. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "d02f83e9",
+   "conta8": "fdc04d1b",
+   "cena": 2,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. Close-up shot of a brain scan, revealing intricate neural patterns, with a smartphone equipped with sensors in the foreground, softly illuminated., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Every screen glows with soft abstract light and colour.",
+   "texto_curto_enviado": "Scene 2: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Main subject of this shot: smartphone with sensors, shown in motion. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "007f5539",
+   "conta8": "a19a5fd1",
+   "cena": 1,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. A dimly lit bedroom, a teenager lying in bed, scrolling through their phone, illuminated by the screen's glow, time slipping away., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Every screen glows with soft abstract light and colour. Setting as the customer asked: a gym.",
+   "texto_curto_enviado": "Scene 1: use the start image. Photoreal film. Main subject of this shot: teenager scrolling phone in bed, shown in motion. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "007f5539",
+   "conta8": "a19a5fd1",
+   "cena": 2,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 1,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Medium shot, subject centered and clearly readable, slow push-in. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. A dimly lit bedroom, a teenager lying in bed, scrolling through their phone, illuminated by the screen's glow, time slipping away., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, any writing on it is intentionally out of focus and unreadable, no legible words, no letters, no numbers, 9:16 vertical framing. Every screen glows with soft abstract light and colour. Setting as the customer asked: a gym.",
+   "texto_curto_enviado": "Scene 2: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Main subject of this shot: teenager looking in mirror, shown in motion. no readable text, letters, numbers, labels or signage. Every screen glows with soft abstract light and colour. Mouth closed, no speaking."
+  },
+  {
+   "filme": "da4bd182",
+   "conta8": "0f0219d9",
+   "cena": 3,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "cena_longa": 2,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Close-up on a telling detail of the action, shallow depth of field, gentle rack focus. photorealistic, ultra-detailed. The young man stands with new friends, laughing under colorful urban lights, hinting at danger nearby. The same main character appears in this scene, consistent design: an 18-year-old young man. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.",
+   "texto_curto_enviado": "Photoreal film. Main subject of this shot: urban night scene, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "da4bd182",
+   "conta8": "0f0219d9",
+   "cena": 4,
+   "motor": "google/gemini-omni-flash/v1.2/reference-to-video",
+   "cena_longa": 3,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back. photorealistic, ultra-detailed. The young man stands before a beautifully lit cross in a church interior, a serene expression on his face, radiating hope and safety. The same main character appears in this scene, consistent design: an 18-year-old young man. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, mysterious, cinematic_dark, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the young man, a man in their early twenties with wavy chestnut hair, freckles and a small nose, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.",
+   "texto_curto_enviado": "Photoreal film. Wide shot. Main subject of this shot: church interior cross, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "815dbef7",
+   "conta8": "5b5afe5b",
+   "cena": 2,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 2,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Tracking shot gliding alongside the subject, steady lateral travelling. photorealistic, ultra-detailed. A woman in stylish shorts jeans trains vigorously, suddenly caught off-guard as a robotic arm lunges forward, tearing her clothes apart in a swift motion. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the woman, a woman in their early thirties with wavy chestnut hair, thick eyebrows and a warm smile, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the robot, exactly as the author wrote: \"robot with a shocking twist\"; a living creature filmed in photorealistic live action, with real textures, weight and natural light.",
+   "texto_curto_enviado": "Scene 2: use middle keyframe 1. Photoreal film. Identity: the woman, a woman in their early thirties with wavy chestnut hair, thick eyebrows and a warm smile, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action. Main subject of this shot: woman in jeans gym, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "815dbef7",
+   "conta8": "5b5afe5b",
+   "cena": 3,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 2,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Tracking shot gliding alongside the subject, steady lateral travelling. photorealistic, ultra-detailed. A woman in stylish shorts jeans trains vigorously, suddenly caught off-guard as a robotic arm lunges forward, tearing her clothes apart in a swift motion. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, energetic, natural, documentary, consistent color grade across all scenes, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing The same main character appears in this scene, consistent design: the woman, a woman in their early thirties with wavy chestnut hair, thick eyebrows and a warm smile, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. The same main character appears in this scene, consistent design: the robot, exactly as the author wrote: \"robot with a shocking twist\"; a living creature filmed in photorealistic live action, with real textures, weight and natural light.",
+   "texto_curto_enviado": "Scene 3: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Identity: the woman, a woman in their early thirties with wavy chestnut hair, thick eyebrows and a warm smile, wearing a dark blue jacket over a grey t-shirt; a real person filmed in photorealistic live action. Main subject of this shot: robotic arms assembling, shown in motion. no readable text, letters, numbers, labels or signage Mouth closed, no speaking."
+  },
+  {
+   "filme": "7f8fcccf",
+   "conta8": "7ab83c27",
+   "cena": 3,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 3,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back. A traveler strides past a familiar pillar in the airport, anticipation in their eyes, as a car pulls up smoothly to a welcoming home under a soft glow., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, epic, golden_hour, broadcast, consistent color grade across all scenes, 9:16 vertical framing",
+   "texto_curto_enviado": "Scene 3: use middle keyframe 2. Photoreal film. Main subject of this shot: traveler walking past pillar, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  },
+  {
+   "filme": "7f8fcccf",
+   "conta8": "7ab83c27",
+   "cena": 4,
+   "motor": "kling/v4/image-to-video",
+   "cena_longa": 3,
+   "cenas_no_filme": 4,
+   "texto_longo": "Film visual medium: photorealistic, ultra-detailed. Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back. A traveler strides past a familiar pillar in the airport, anticipation in their eyes, as a car pulls up smoothly to a welcoming home under a soft glow., faceless cinematic b-roll, focus on the described subject and its environment, no foreground human faces, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, subject clearly framed with the lower third clear for captions, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, epic, golden_hour, broadcast, consistent color grade across all scenes, 9:16 vertical framing",
+   "texto_curto_enviado": "Scene 4: text-directed shot, no new keyframe for this scene. Photoreal film. Wide shot. Main subject of this shot: car pulling up to house, shown in motion. no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking."
+  }
+ ]
+}

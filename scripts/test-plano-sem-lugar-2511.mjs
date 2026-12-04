@@ -44,13 +44,16 @@ async function suite(change) {
   assert.equal(q.PLANO_SEM_LUGAR_2511, 'internal')
   igual([q.planoSemLugarLigado('internal', true), q.planoSemLugarLigado('internal', false), q.planoSemLugarLigado('off', true), q.planoSemLugarLigado('public', false)], [true, false, false, true])
   assert.ok(rota.includes('const planoSemLugar2511 = planoSemLugarLigado(PLANO_SEM_LUGAR_2511, contaDaCasaExata2511(user.email))') && rota.includes("import { contaDaCasaExata as contaDaCasaExata2511 } from '@/lib/internalAccounts'"), 'a chave pela casa EXATA')
+  // [KINEO-PLANO-SEM-LUGAR-METADE-0412, CEO 04/12] a parte B (a metade) tem chave própria, pela mesma conta; este guardião mede as duas partes com a
+  // casa (ligada nas duas); o cliente (B aberta, A fechada) está em scripts/test-plano-sem-lugar-publico-0412.mjs
+  assert.ok(rota.includes('const planoSemLugarMetade0412 = planoSemLugarLigado(PLANO_SEM_LUGAR_METADE_0412, contaDaCasaExata2511(user.email))'), 'B: a metade pela chave própria, pela mesma conta')
   { const linhas = (r, t) => r.split('\n').filter((l) => l.includes(t))
     igual(linhas(rota, 'generateCinematicDescriptions('), linhas(rotaB, 'generateCinematicDescriptions('), 'as chamadas ao descritor = a main (a chave não passa por elas)')
     igual(linhas(rota, 'planosPorSecao({'), linhas(rotaB, 'planosPorSecao({'), 'as 2 montagens = a main')
     const iAdd = rota.indexOf(`    if (typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511) PISTA_DE_CLIMA_2511.add(classicVisualPolicy)`), iPol = rota.indexOf('    const classicVisualPolicy: VisualPromptPolicy = {'), iDesc = rota.indexOf('generateCinematicDescriptions(secoesParaODescritor(parsedScript.segments)')
     assert.ok(iPol > 0 && iAdd > iPol && iDesc > iAdd, 'A: a política do pedido é marcada logo depois de nascer e antes do 1º pedido ao descritor')
     assert.ok(rota.includes('const PISTA_DE_CLIMA_2511 = new WeakSet<object>()') && rota.includes("  const pistaDeClima2511 = typeof PISTA_DE_CLIMA_2511 !== 'undefined' && PISTA_DE_CLIMA_2511.has(visualPolicy)"), 'A: o descritor lê a marca da política do seu pedido')
-    const iQ = rota.indexOf('      const q = kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length'), iB = rota.indexOf(`      if (q && typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511) q.prompts.splice(0, q.prompts.length, ...comLugarNasMetades2511(q.prompts, q.grupos, parsedScript.segments))`), iS = rota.indexOf('      if (q && sujeitoAparenciaLigada()', iQ)
+    const iQ = rota.indexOf('      const q = kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length'), iB = rota.indexOf(`      if (q && typeof planoSemLugarMetade0412 !== 'undefined' && planoSemLugarMetade0412) q.prompts.splice(0, q.prompts.length, ...comLugarNasMetades2511(q.prompts, q.grupos, parsedScript.segments))`), iS = rota.indexOf('      if (q && sujeitoAparenciaLigada()', iQ)
     assert.ok(iQ > 0 && iB > iQ && iS > iB, 'B: a linha nova logo depois da montagem das metades do envio') }
   assert.equal(rota.split("...(typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511 ? { pistaDeClima: true } : {})").length - 1, 3, 'os 3 pedidos ao supervisor')
 
@@ -170,7 +173,7 @@ const mutants = [
   [R, "${temMarcaDeBusca(topic) && typeof pistaDeClima2511 !== 'undefined' && pistaDeClima2511 === true ? `- ${REGRA_DA_PISTA_CLIMA_2511}\n` : ''}", ''],
   [R, "${temMarcaDeBusca(topic) && typeof pistaDeClima2511 !== 'undefined' && pistaDeClima2511 === true ?", "${typeof pistaDeClima2511 !== 'undefined' && pistaDeClima2511 === true ?"],
   [R, 'planoSemLugarLigado(PLANO_SEM_LUGAR_2511, contaDaCasaExata2511(user.email))', 'planoSemLugarLigado(PLANO_SEM_LUGAR_2511, true)'],
-  [R, `      if (q && typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511) q.prompts.splice(0, q.prompts.length, ...comLugarNasMetades2511(q.prompts, q.grupos, parsedScript.segments))`, '      if (false) q.prompts.splice(0, 0)'],
+  [R, `      if (q && typeof planoSemLugarMetade0412 !== 'undefined' && planoSemLugarMetade0412) q.prompts.splice(0, q.prompts.length, ...comLugarNasMetades2511(q.prompts, q.grupos, parsedScript.segments))`, '      if (false) q.prompts.splice(0, 0)'],
 ]
 let mortos = 0
 for (const m of mutants) {

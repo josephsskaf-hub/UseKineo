@@ -268,7 +268,15 @@ const pista = (x: SecaoDoRoteiro) => {
 // ação, nome ou texto do cliente entra. Só a metade do MOLDE da pista (seção sem a descrição do descritor por seção: o descritor já escreve 'who, doing what,
 // where'). Cena de uma seção só, metade com descrição, cena-mãe com "Setting:", filme de uma cena e chave desligada = byte a byte.
 export type ModoPlanoSemLugar2511 = 'off' | 'internal' | 'public'
+// KINEO-PLANO-SEM-LUGAR-METADE-0412 [CEO 04/12, opção A com condição] — a chave de 25/11 virou duas:
+//  · PLANO_SEM_LUGAR_2511 segue 'internal' e agora manda só na parte A (a regra da pista de entorno no descritor e no supervisor: chamada de LLM, não
+//    medida com chamada real; regra de planejador só abre com ensaio — a conta da casa a mede de graça);
+//  · PLANO_SEM_LUGAR_METADE_0412 manda na parte B (determinística: a cláusula do lugar do vizinho na metade do molde) e abre para o cliente. Nas 26 metades
+//    reais do molde (35 filmes Kling 4 + Omni do planos.jsonl), na metade como foi enviada: 19 ganham a cláusula, nenhuma passa de 430.
+//  DESLIGAR a parte B: esta linha volta para 'internal' (o cliente recebe a metade de antes, byte a byte; a casa segue ligada) ou 'off' (ninguém).
+//  Guardião: scripts/test-plano-sem-lugar-publico-0412.mjs.
 export const PLANO_SEM_LUGAR_2511: ModoPlanoSemLugar2511 = 'internal'
+export const PLANO_SEM_LUGAR_METADE_0412: ModoPlanoSemLugar2511 = 'public'
 export const PLANO_SEM_LUGAR_2511_VERSAO = 'plano_sem_lugar_2511_v2'
 export const planoSemLugarLigado = (modo: ModoPlanoSemLugar2511, contaDaCasa: boolean): boolean => modo === 'public' || (modo === 'internal' && contaDaCasa === true)
 // a cláusula é condicional: a pista da seção às vezes já traz o seu lugar ('luxury supercar on street' depois da cama), e esse lugar vence

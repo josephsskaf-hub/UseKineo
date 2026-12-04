@@ -217,6 +217,7 @@ import { parseUserScript } from '@/lib/scriptParser'
 import { temMarcaDeBusca, REGRA_DA_PISTA } from '@/lib/cinematic/pistaNaoManda' // KINEO-PISTA-NAO-MANDA-0411
 import { REGRA_DA_PISTA_CLIMA_2511 } from '@/lib/cinematic/pistaNaoManda' // KINEO-PLANO-SEM-LUGAR-2511 (A)
 import { PLANO_SEM_LUGAR_2511, planoSemLugarLigado, comLugarNasMetades2511 } from '@/lib/kling4QuatroPlanos' // KINEO-PLANO-SEM-LUGAR-2511
+import { PLANO_SEM_LUGAR_METADE_0412 } from '@/lib/kling4QuatroPlanos' // KINEO-PLANO-SEM-LUGAR-METADE-0412 — a parte B com chave própria
 import { contaDaCasaExata as contaDaCasaExata2511 } from '@/lib/internalAccounts' // KINEO-PLANO-SEM-LUGAR-2511 — a casa EXATA
 import { anotarCena, planoParaOEvento, type CenaGravada } from '@/lib/cinematic/planoGravado' // KINEO-PISTA-COM-FALA-1211 — o plano que foi ao motor, no dispatch_result
 import { reviewRequestFidelity, briefRequiresReview, sceneDescriptionReviewMessage } from '@/lib/requestFidelity' // PEDIDO-FIEL-2610
@@ -1743,6 +1744,7 @@ async function manipularPost(req: NextRequest) {
     // Só lido com o portão ligado: decide se o sujeito obrigatório do Kling 4 grátis pode usar a ideia original. Desligado = nenhuma leitura a mais.
     const PORTAO_LEITURA_TETO_MS_1911 = 2_000 // [revisor 19/11, condição 6] a leitura da ideia do escritor no banco
     const planoSemLugar2511 = planoSemLugarLigado(PLANO_SEM_LUGAR_2511, contaDaCasaExata2511(user.email)) // KINEO-PLANO-SEM-LUGAR-2511 — A (descritor e supervisor) e B (metade sem lugar), só a casa exata
+    const planoSemLugarMetade0412 = planoSemLugarLigado(PLANO_SEM_LUGAR_METADE_0412, contaDaCasaExata2511(user.email)) // KINEO-PLANO-SEM-LUGAR-METADE-0412 — só a parte B (a metade sem lugar), com chave própria; a A segue na de cima
     const cameraNoDeslocamento2511 = cameraNoDeslocamentoLigado(CAMERA_NO_DESLOCAMENTO_2511, contaDaCasaExataCamera2511(user.email)) // KINEO-CAMERA-NO-DESLOCAMENTO-2511 — só a casa exata
     const portaoDoSujeito1911 = portaoDoSujeitoLigado(PORTAO_DO_SUJEITO_1911, isDryRunAccount(user.email)) // 'internal' = só os 3 e-mails exatos do ensaio (a régua larga abria para e-mail parecido, revisor 19/11)
     // [CEO 19/11, 2º ensaio do A2] o ensaio roda na conta do fundador com o roteiro de um cliente: o script_written é do cliente, não do fundador. Só o dry_run da
@@ -7894,7 +7896,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const q = kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length // KINEO-K4-PLANO-POR-SECAO-1111 — só quando o roteiro tem mais seções que cenas
         ? planosPorSecao({ prompts: a.prompts, stills: a.approvedStills, falas: a.timing.voiceovers, secoes: parsedScript.segments, objetoConcreto: kling4PlanoVariado }) // KINEO-K4-PLANO-POR-SECAO-1111 · KINEO-K4-PLANO-VARIADO-1111
         : null // KINEO-K4-PLANO-POR-SECAO-1111
-      if (q && typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511) q.prompts.splice(0, q.prompts.length, ...comLugarNasMetades2511(q.prompts, q.grupos, parsedScript.segments)) // KINEO-PLANO-SEM-LUGAR-2511 (B) — a metade do molde sem "Setting:" fica no lugar do plano vizinho (só a casa)
+      if (q && typeof planoSemLugarMetade0412 !== 'undefined' && planoSemLugarMetade0412) q.prompts.splice(0, q.prompts.length, ...comLugarNasMetades2511(q.prompts, q.grupos, parsedScript.segments)) // KINEO-PLANO-SEM-LUGAR-2511 (B) — a metade do molde sem "Setting:" fica no lugar do plano vizinho · KINEO-PLANO-SEM-LUGAR-METADE-0412: pela chave própria da parte B
       if (q && sujeitoAparenciaLigada() && kling4Sujeito.r?.relato.planos_com_sujeito?.length) q.prompts.splice(0, q.prompts.length, ...comSujeitoNasMetades(q.prompts, q.grupos, kling4Sujeito.r.relato.sujeito)) // KINEO-SUJEITO-APARENCIA-1311 (b) — o sujeito completo que foi a todo plano vai também a cada metade de cena
       const r = q ? { prompts: q.prompts, approvedStills: q.stills, timing: { voiceovers: q.falas, wordsPerSecond: a.timing.wordsPerSecond, pelaVoz: a.timing.pelaVoz ?? null }, planos: q.grupos } : { ...a, planos: null } // KINEO-K4-PLANO-POR-SECAO-1111
       if (typeof fichaSoOndeCita3011 !== 'undefined' && fichaSoOndeCita3011) { try { const t3011 = textosDoAutor3011(q ? q.grupos.flat() : null); if (t3011.length === r.prompts.length) { const r3011 = fichaSoOndeCita({ planos: r.prompts, textos: t3011, elenco: elencoDoAjuste, roteiro: prompt, acrescentarSer: false }); if (r3011.relato.mudou) r.prompts = r3011.planos; relato3011.planos = r3011.relato } } catch (e) { console.warn('[cinematic] KINEO-FICHA-SO-ONDE-CITA-3011 (planos) falhou:', e instanceof Error ? e.message : String(e)) } } // KINEO-FICHA-SO-ONDE-CITA-3011 — a metade de cena fundida não herda a ficha que a sua seção não cita (Kling 4 e Gemini Omni, que sai deste mesmo pedido)
