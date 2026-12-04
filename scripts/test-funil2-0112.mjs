@@ -190,7 +190,7 @@ const troca = (a, b) => (src) => {
 const MUTANTES = [
   ['M1 cartão limpo aparece em filme com marca', { [F.dl]: troca("  if (input.hasWatermark) return { visible: false, reason: 'has_watermark', version }\n", '') }],
   ['M2 conta não lida conta como grátis', { [F.dl]: troca('if (input.confirmedFree !== true)', 'if (input.confirmedFree === false)') }],
-  ['M3 teste grátis vê o cartão', { [F.dl]: troca("  if (input.trialActive && input.trialCanAffordAnother !== false) return { visible: false, reason: 'trial', version }\n", '') }],
+  ['M3 teste grátis vê o cartão', { [F.dl]: troca("  if (input.trialActive && input.trialCanAffordAnother !== false && !(OFERTA_APOS_DOWNLOAD_0312 === 'on' && input.deliveredThisFilm && input.downloadClicked)) return { visible: false, reason: 'trial', version }\n", '') }],
   ['M4 o link abre o anual', { [F.dl]: troca('tier=starter&billing=monthly&intro=1', 'tier=starter&billing=annual&intro=1') }],
   ['M5 a garantia sai da copy', { [F.dl]: troca('    sub: input.guarantee,\n', "    sub: 'Cancel anytime',\n") }],
   ['M6 o clique só marca filme com marca', { [F.gen]: troca('    if (!hasPaid && downloadUpsellKey) {', '    if (currentResultHasWatermark && !hasPaid && downloadUpsellKey) {') }],

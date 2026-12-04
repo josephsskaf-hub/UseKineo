@@ -40,9 +40,10 @@ for (const [old, changed] of [
   ['if (input.hasPaid) return', 'if (false) return'],
   ["OFERTA_APOS_DOWNLOAD_0312 === 'on' && input.deliveredThisFilm", 'input.deliveredThisFilm'],
 ]) {
-  const mutant = source.replace(old, changed)
+  const start = source.indexOf('export function decideCleanDownloadUpsell(')
+  const mutant = source.slice(0, start) + source.slice(start).replace(old, changed)
   assert.notEqual(source, mutant)
-  assert.throws(()=>verify(mutant), {name:'AssertionError'})
+  assert.throws(()=>verify(mutant), {name:'AssertionError'}, old)
 }
 const classify = createOfflineLoader()(checkout).classifyCheckoutEntrySurface
 const origin = 'https://example.test'
