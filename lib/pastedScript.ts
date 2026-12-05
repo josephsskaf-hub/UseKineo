@@ -10,10 +10,90 @@
 // a ser a contagem da própria pessoa (piso = 90% dela), e a duração do filme segue as palavras, não o seletor.
 // Ideia curta (1-2 linhas) continua ganhando o roteiro completo de sempre.
 
-import { narrationTokens } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
+import { narrationTokens, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { looksLikeBrief } from '@/lib/scriptParser' // KINEO-BRIEF-NAO-E-FALA-3010
 export const PASTED_SCRIPT_MIN_WORDS = 45
 export const PASTED_SCRIPT_VERSION = 'pasted_script_no_padding_v1'
+
+// ═══ KINEO-RUBRICA-NAO-E-ROTEIRO-0512 [05/12, alerta 0512-1029-0af3ecea (1,5) + 0312-0043-56f480ec (1,0)] ═══
+// Dois filmes reais no H3 (0312-0043 chinês Q-version 3D e 0512-1029 anúncio cômico TAMR SAUDI em urdu) viraram
+// narração literal em 3ª pessoa lendo as rubricas de direção ("loudly speaks in authentic Pakistani Urdu language",
+// "completing the humorous exchange"). Causa: (1) rótulos de produção (Style:/Camera:/Subject:/Dialogue:) caíam em
+// DIALOGUE_LINE → pasted:true; (2) comerciais/direções sem "create a video" (e textos embrulhados por temaParaOEscritor)
+// caíam em long_prose → PASTED_SCRIPT_RULE ("keep their sentences as written"); (3) língua pedida dentro do brief em inglês
+// perdia para o padrão 'en' do seletor; (4) nenhuma guarda pegava meta-rubricas de fala na saída. false = origin/main byte a byte.
+export const RUBRICA_NAO_E_ROTEIRO_0512: boolean = true // desligar = false
+const ROTULO_DE_PRODUCAO_0512_RE = /^\s*(?:style|visuals?|camera|shot|shots|lighting|light|audio|sound|sfx|music|setting|location|scene|subject|character|characters|cast|action|mood|tone|format|aspect(?:\s+ratio)?|duration|length|resolution|orientation|framing|movement|pace|pacing|dialogue|dialog|voiceover|voice|narration|language|subtitles?|captions?|text|on[- ]screen\s+text|brand|product|concept|prompt|negative\s+prompt|estilo|c[âa]mera|ilumina[çc][ãa]o|cen[áa]rio|sujeito|personagem|personagens|a[çc][ãa]o|[áa]udio|som|m[úu]sica|di[áa]logo|idioma|legendas?|formato|dura[çc][ãa]o|c[áa]mara|iluminaci[óo]n|escenario|personaje|acci[óo]n|sonido|m[úu]sica|di[áa]logo|subt[íi]tulos|duraci[óo]n|风格|画面|镜头|运镜|主角|人物|角色|场景|动作|光线|灯光|音频|音效|音乐|对白|台词|配音|字幕|比例|时长|竖屏)\s*[:：]\s*\S/iu
+const PEDIDO_COMERCIAL_0512_RE = /^(?:please[,\s]+|por favor[,\s]+)?(?:create|make|generate|write|produce|prepare|build|shoot|film|crie|criar|fa[çc]a|gere|produza|crea|genera|produce)\b[^\n]{0,120}\b(?:commercial|ad|advertisement|promo|spot|an[úu]ncio|comercial)\b/i
+const SINAL_FORMATO_0512_RE = /\b\d{1,3}\s*[- ]?(?:second|sec|s)\s+(?:[\p{L}-]+\s+){0,3}?(?:commercial|ad|advertisement|video|short|clip|film|spot|reel|animation)\b|\b(?:9\s*:\s*16|16\s*:\s*9)\b|竖屏\s*9\s*:\s*16/iu
+const SINAL_CAMERA_0512_RE = /\b(?:single\s+continuous\s+shot|one[- ]take|continuous\s+(?:shot|take)|no\s+cuts?|without\s+cuts?|handheld\s+(?:camera|tracking|shot)|camera\s+(?:slowly\s+)?(?:pushes?\s+in|pulls?\s+back|pans?|tilts?|tracks?|zooms?)|medium\s+shot|wide\s+shot|close[- ]?up)\b|镜头.{0,12}(?:推近|拉远|跟拍|特写|中景|远景)|一镜到底|无剪辑/iu
+const SINAL_ESTILO_0512_RE = /\b(?:q[- ]?version|3d\s+animat(?:ed|ion)|pixar[- ]style|anime\s+style|cinematic\s+style)\b|Q版|3D动画|动画风格/iu
+const SINAL_AUDIO_RUBRICA_0512_RE = /\b(?:no\s+(?:dialogue|speech|voiceover|narration|text|subtitles?|captions?)|without\s+(?:dialogue|speech|voiceover|narration|text)|silent\s+(?:film|video|short)|speaks?\s+(?:(?:loudly|softly|warmly|directly|fluently|naturally)\s+){0,2}in\s+(?:(?:authentic|natural|fluent|conversational|pakistani|indian|native|local)\s+){0,2}(?:urdu|hindi|arabic|spanish|portuguese|french|german|italian|russian|chinese|mandarin|japanese|korean|turkish|english|punjabi|bengali|persian|farsi)(?:\s+(?:language|dialect|accent))?)\b|无对白|无字幕|无旁白|无文字|不要文字/iu
+
+export function ehBriefDeDirecao0512(text: string): boolean {
+  if (!RUBRICA_NAO_E_ROTEIRO_0512) return false
+  const t = semMolduraDoCondensar(semPreambuloDeChat(String(text ?? ''))).trim()
+  if (!t) return false
+  if (/^\s*(?:HOOK|MICRO REWARD|ESCALATION|RHYTHM|PAYOFF)\b/im.test(t) || /\[\s*pexels\s*[:\-–]/i.test(t)) return false
+  const linhas = t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+  const rotulos = linhas.filter((l) => ROTULO_DE_PRODUCAO_0512_RE.test(l)).length
+  if (rotulos >= 2) return true
+  if (PEDIDO_COMERCIAL_0512_RE.test(linhas[0] ?? '')) return true
+  const categorias =
+    (SINAL_FORMATO_0512_RE.test(t) ? 1 : 0) +
+    (SINAL_CAMERA_0512_RE.test(t) ? 1 : 0) +
+    (SINAL_ESTILO_0512_RE.test(t) ? 1 : 0) +
+    (SINAL_AUDIO_RUBRICA_0512_RE.test(t) ? 1 : 0)
+  return categorias >= 2
+}
+
+export const REGRA_SEM_RUBRICA_0512 =
+  'NEVER narrate stage directions, camera moves, or meta-descriptions of speaking (BANNED examples: "he looks at the customer and loudly speaks in authentic Urdu language", "the customer responds warmly completing the humorous exchange", "camera slowly pushes in", "no dialogue", "3D animation style"). ' +
+  'If the request asks for characters talking or a comedic ad in a specific language (e.g. Urdu, Arabic, Spanish), write the ACTUAL spoken story or lines in THAT requested language — even if the default language above says English — and never describe the act of speaking in third person.'
+
+const IDIOMA_NOME_0512: Readonly<Record<string, NarrationLanguage>> = {
+  urdu: 'ur', hindi: 'hi', arabic: 'ar', árabe: 'ar', arabe: 'ar',
+  spanish: 'es', espanhol: 'es', español: 'es', espanol: 'es',
+  portuguese: 'pt', português: 'pt', portugues: 'pt',
+  french: 'fr', francês: 'fr', frances: 'fr', francés: 'fr',
+  german: 'de', alemão: 'de', alemao: 'de', alemán: 'de', aleman: 'de',
+  italian: 'it', italiano: 'it', russian: 'ru', russo: 'ru', ruso: 'ru',
+  chinese: 'zh', mandarin: 'zh', japanese: 'ja', korean: 'ko', turkish: 'tr',
+  bengali: 'bn', indonesian: 'id', vietnamese: 'vi', polish: 'pl', dutch: 'nl',
+  thai: 'th', romanian: 'ro', greek: 'el', czech: 'cs', swedish: 'sv', hebrew: 'he', malay: 'ms',
+}
+const IDIOMA_PEDIDO_EN_0512_RE = /\b(?:speaks?|speaking|spoken|dialogue|dialog|narration|narrated|voiceover|voice|audio|script|ad|commercial)\b[^.\n]{0,48}?\bin\s+(?:(?:authentic|natural|fluent|conversational|pakistani|indian|native|brazilian|latin\s+american|modern\s+standard|mandarin)\s+){0,2}(urdu|hindi|arabic|spanish|portuguese|french|german|italian|russian|chinese|mandarin|japanese|korean|turkish|bengali|indonesian|vietnamese|polish|dutch|thai|romanian|greek|czech|swedish|hebrew|malay)\b/i
+const IDIOMA_PEDIDO_PT_ES_0512_RE = /\b(?:fala(?:ndo)?|di[áa]logo|narra[çc][ãa]o|narraci[óo]n|an[úu]ncio|comercial|habla(?:ndo)?)\b[^.\n]{0,36}?\b(?:em|en)\s+(portugu[êe]s|espanhol|espa[ñn]ol|franc[êe]s|franc[eé]s|alem[ãa]o|alem[áa]n|italiano|russo|ruso|[áa]rabe|urdu|hindi)\b/i
+
+/** Idioma de fala pedido explicitamente dentro de um brief de produção/direção (ex.: brief em inglês pedindo "speaks in authentic Pakistani Urdu language" → 'ur'). */
+export function idiomaPedidoNaRubrica0512(text: string): NarrationLanguage | null {
+  if (!RUBRICA_NAO_E_ROTEIRO_0512) return null
+  const t = semMolduraDoCondensar(semPreambuloDeChat(String(text ?? ''))).trim()
+  if (!t || !isProductionBrief(t)) return null
+  const m = IDIOMA_PEDIDO_EN_0512_RE.exec(t) ?? IDIOMA_PEDIDO_PT_ES_0512_RE.exec(t)
+  const raw = m?.[1]?.toLowerCase()
+  return raw ? (IDIOMA_NOME_0512[raw] ?? null) : null
+}
+
+const RUBRICA_NA_FALA_0512_RES: ReadonlyArray<RegExp> = [
+  /\bdelivers?\s+(?:his|her|their|the)\s+(?:line|lines|dialogue)\s+(?:(?:loudly|softly|warmly|directly|fluently|naturally|angrily|happily|enthusiastically|excitedly)\s+){0,2}in\s+(?:(?:authentic|natural|fluent|conversational|pakistani|indian|native|local|broken|clear|pure)\s+){0,2}(?:urdu|hindi|arabic|spanish|portuguese|french|german|italian|russian|chinese|mandarin|japanese|korean|turkish|english|punjabi|bengali|persian|farsi)\b(?:\s+(?:language|dialect|accent))?/i,
+  /\b(?:speaks?|speaking|talks?|talking|responds?|responding|replies?|replying)\s+(?:(?:loudly|softly|warmly|directly|fluently|naturally|angrily|happily|enthusiastically|excitedly)\s+){0,2}in\s+(?:(?:(?:authentic|natural|fluent|conversational|pakistani|indian|native|local|broken|clear|pure)\s+){1,2}(?:urdu|hindi|arabic|spanish|portuguese|french|german|italian|russian|chinese|mandarin|japanese|korean|turkish|english|punjabi|bengali|persian|farsi)\b(?:\s+(?:language|dialect|accent))?|(?:urdu|hindi|arabic|spanish|portuguese|french|german|italian|russian|chinese|mandarin|japanese|korean|turkish|english|punjabi|bengali|persian|farsi)\s+(?:language|dialect|accent)\b)/i,
+  /\b(?:completing|finishing|ending|continuing)\s+the\s+(?:humorous|comedic|funny|dramatic|awkward|lighthearted)\s+(?:exchange|interaction|scene|moment|dialogue|skit)\b/i,
+  /\b(?:single\s+continuous\s+shot|one[- ]take\s+shot|without\s+cuts|no\s+cuts|9\s*:\s*16|q[- ]?version|3d\s+animation\s+style|no\s+dialogue\s+and\s+no\s+text)\b/i,
+  /(?:镜头.{0,8}推近|竖屏\s*9\s*:\s*16|无对白|无字幕|Q版3D动画)/u,
+]
+
+/** A narração gerada (sem colchetes nem cabeçalhos) vazou rubrica/direção de fala ou câmera? */
+export function falaContemRubrica0512(script: string): boolean {
+  if (!RUBRICA_NAO_E_ROTEIRO_0512) return false
+  const limpa = String(script ?? '')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/^\s*(?:HOOK|MICRO REWARD(?:\s*\d)?|ESCALATION|RHYTHM|PAYOFF)\b[^:\n]*:/gim, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!limpa) return false
+  return RUBRICA_NA_FALA_0512_RES.some((re) => re.test(limpa))
+}
 
 const DIALOGUE_LINE = /^\s*[^\n:：]{1,40}[:：]\s*\S/
 
@@ -33,7 +113,7 @@ export function detectPastedScript(text: string): PastedScriptDecision {
   const version = PASTED_SCRIPT_VERSION
   const t = (text ?? '').trim()
   const words = countSpokenWords(t)
-  const dialogueLines = t.split(/\n+/).filter((l) => DIALOGUE_LINE.test(l)).length
+  const dialogueLines = t.split(/\n+/).filter((l) => DIALOGUE_LINE.test(l) && !(RUBRICA_NAO_E_ROTEIRO_0512 && ROTULO_DE_PRODUCAO_0512_RE.test(l))).length
   if (isProductionBrief(t)) return { pasted: false, words, dialogueLines, reason: 'production_brief', version } // KINEO-BRIEF-NAO-E-FALA-3010
   if (isSceneDescription(t)) return { pasted: false, words, dialogueLines, reason: 'scene_description', version } // KINEO-NARRADOR-DESCRICAO-0111 — descrição do que VER vira ideia do escritor, nunca roteiro colado
   if (dialogueLines >= 2) return { pasted: true, words, dialogueLines, reason: 'dialogue', version }
@@ -60,7 +140,8 @@ export const PASTED_SCRIPT_RULE =
 /** Preâmbulo de chatbot antes do pedido ("Calma, aqui está prontinho pra você copiar:", "Sure! Here's your prompt:"). */
 const PREAMBULO_DE_CHAT = /^[^\n:]{0,140}?\b(?:aqui est[áa]|segue|prontinho|copiar|copie|here(?:['’]s| is| you go)|sure|certainly|of course|claro|aqu[ií] (?:tienes|est[áa])|listo|voil[àa])\b[^\n:]{0,80}:\s*/i
 export function semPreambuloDeChat(text: string): string {
-  const t = String(text ?? '').trim()
+  const bruto = String(text ?? '').trim()
+  const t = RUBRICA_NAO_E_ROTEIRO_0512 ? semMolduraDoCondensar(bruto) : bruto
   const sem = t.replace(PREAMBULO_DE_CHAT, '').trim()
   return sem.length >= 20 ? sem : t
 }
@@ -68,13 +149,16 @@ export function semPreambuloDeChat(text: string): string {
 export function isProductionBrief(text: string): boolean {
   const t = String(text ?? '').trim()
   if (!t) return false
-  return looksLikeBrief(t) || looksLikeBrief(semPreambuloDeChat(t))
+  if (looksLikeBrief(t) || looksLikeBrief(semPreambuloDeChat(t))) return true
+  if (!RUBRICA_NAO_E_ROTEIRO_0512) return false
+  return ehBriefDeDirecao0512(t)
 }
 /** Instrução extra ao escritor quando o texto é pedido de produção: inventar a história que o pedido quer, nunca narrar o pedido. */
 export const PRODUCTION_BRIEF_RULE =
   'THE USER WROTE A PRODUCTION REQUEST, NOT NARRATION. Invent ONE concrete story that fulfils it: named characters, a place, events in order and the ending it asks for. ' +
   'Never narrate the request itself: no format, duration, platform, aspect ratio, music, colours, animation style, quality, "the video/the story will…" or "with funny expressions" sentences. ' +
-  'Every spoken line must be something that happens or is said inside the story, in the language the request asks for.'
+  'Every spoken line must be something that happens or is said inside the story, in the language the request asks for.' +
+  (RUBRICA_NAO_E_ROTEIRO_0512 ? ` ${REGRA_SEM_RUBRICA_0512}` : '')
 
 // ═══ KINEO-NARRADOR-DESCRICAO-0111 [TRAVA 8.2 — vai do fundador 01/11] — DESCRIÇÃO DE IMAGEM NÃO É NARRAÇÃO ═══
 // Revisor 31/10 (Kling 4 grátis, PRIMEIRO filme da pessoa, nota 5): ela digitou o que queria VER — "A child skillfully and
@@ -172,7 +256,8 @@ export const SCENE_DESCRIPTION_RULE = // KINEO-NARRADOR-DESCRICAO-0111
   '(for a child or a craft: what they are making, why it matters to them, the moment it works). ' +
   'NEVER read the description aloud: do not reuse its sentences or its decorative adjectives (vibrant, charming, impressive, colorful…), and never describe the picture ("the table showcases…", "surrounded by…"). ' +
   'The FIDELITY rule applies to the SUBJECT and the visual elements (same people, objects and setting), not to the wording. ' +
-  'Every [Pexels: …] cue MUST show the described subject itself — the same person or character doing the described action with the described objects (e.g. "child building colorful toy car") — so the picture the user asked for is on screen in every beat.'
+  'Every [Pexels: …] cue MUST show the described subject itself — the same person or character doing the described action with the described objects (e.g. "child building colorful toy car") — so the picture the user asked for is on screen in every beat.' +
+  (RUBRICA_NAO_E_ROTEIRO_0512 ? ` ${REGRA_SEM_RUBRICA_0512}` : '')
 /** A pergunta ao escritor quando o texto é descrição de cena (o miolo, sem preâmbulo de chat nem a moldura do condensar). */
 export function temaDaDescricao(text: string): string { // KINEO-NARRADOR-DESCRICAO-0111
   return 'This is a description of the picture the viewer should SEE (not narration). Write a narrated story about its subject and keep these visuals on screen:\n\n' + semMolduraDoCondensar(semPreambuloDeChat(String(text ?? '').trim()))
@@ -182,6 +267,7 @@ export function temaDaDescricao(text: string): string { // KINEO-NARRADOR-DESCRI
  * seguidas da descrição. Usado na regeneração de qualidade do /api/generate-script. [KINEO-NARRADOR-DESCRICAO-0111]
  */
 export function leuADescricaoEmVozAlta(script: string, descricao: string): boolean { // KINEO-NARRADOR-DESCRICAO-0111
+  if (RUBRICA_NAO_E_ROTEIRO_0512 && falaContemRubrica0512(script)) return true // KINEO-RUBRICA-NAO-E-ROTEIRO-0512
   const norm = (s: string): string[] => String(s ?? '').replace(/\[[^\]]*\]/g, ' ').replace(/^\s*(?:HOOK|MICRO REWARD(?:\s*\d)?|ESCALATION|RHYTHM|PAYOFF)\b[^:\n]*:/gim, ' ')
     .toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   const d = norm(semMolduraDoCondensar(semPreambuloDeChat(descricao)))

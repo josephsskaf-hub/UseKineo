@@ -188,6 +188,16 @@ const META_TEXTO: ReadonlyArray<RegExp> = [
   /\bsin\s+(?:narraci[óo]n|voz en off|locuci[óo]n)\b/i,
   /\b(?:esta|en esta|la siguiente)\s+escena\s+(?:no|muestra|tiene|contiene|incluye)\b/i,
 ]
+// KINEO-META-RUBRICA-FALA-0512 [05/12, alerta 0512-1029-0af3ecea (1,5) + 0312-0043-56f480ec (1,0)] — rubricas de fala/direção
+// narradas em 3ª pessoa ("loudly speaks in authentic Pakistani Urdu language", "completing the humorous exchange", "无对白"). false = origin/main.
+export const META_RUBRICA_FALA_0512: boolean = true // desligar = false
+const META_RUBRICA_0512: ReadonlyArray<RegExp> = [
+  /\bdelivers?\s+(?:his|her|their|the)\s+(?:line|lines|dialogue)\s+(?:(?:loudly|softly|warmly|directly|fluently|naturally|angrily|happily|enthusiastically|excitedly)\s+){0,2}in\s+(?:(?:authentic|natural|fluent|conversational|pakistani|indian|native|local|broken|clear|pure)\s+){0,2}(?:urdu|hindi|arabic|spanish|portuguese|french|german|italian|russian|chinese|mandarin|japanese|korean|turkish|english|punjabi|bengali|persian|farsi)\b(?:\s+(?:language|dialect|accent))?/i,
+  /\b(?:speaks?|speaking|talks?|talking|responds?|responding|replies?|replying)\s+(?:(?:loudly|softly|warmly|directly|fluently|naturally|angrily|happily|enthusiastically|excitedly)\s+){0,2}in\s+(?:(?:(?:authentic|natural|fluent|conversational|pakistani|indian|native|local|broken|clear|pure)\s+){1,2}(?:urdu|hindi|arabic|spanish|portuguese|french|german|italian|russian|chinese|mandarin|japanese|korean|turkish|english|punjabi|bengali|persian|farsi)\b(?:\s+(?:language|dialect|accent))?|(?:urdu|hindi|arabic|spanish|portuguese|french|german|italian|russian|chinese|mandarin|japanese|korean|turkish|english|punjabi|bengali|persian|farsi)\s+(?:language|dialect|accent)\b)/i,
+  /\b(?:completing|finishing|ending|continuing)\s+the\s+(?:humorous|comedic|funny|dramatic|awkward|lighthearted)\s+(?:exchange|interaction|scene|moment|dialogue|skit)\b/i,
+  /\b(?:single\s+continuous\s+shot|one[- ]take\s+shot|without\s+cuts|no\s+cuts|9\s*:\s*16|q[- ]?version|3d\s+animation\s+style|no\s+dialogue\s+and\s+no\s+text)\b/i,
+  /(?:镜头.{0,8}推近|竖屏\s*9\s*:\s*16|无对白|无字幕|Q版3D动画)/u,
+]
 
 /**
  * A frase (avaliada sem as pistas entre colchetes) é meta-texto do roteirista, não narração. `pistaSozinha` (padrão true,
@@ -199,7 +209,7 @@ export function ehMetaTextoDeFala(frase: string | null | undefined, pistaSozinha
   if (!bruta) return false
   const t = bruta.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim()
   if (!t) return pistaSozinha && /\[[^\]]*\]/.test(bruta)
-  return META_TEXTO.some((re) => re.test(t))
+  return META_TEXTO.some((re) => re.test(t)) || (META_RUBRICA_FALA_0512 && META_RUBRICA_0512.some((re) => re.test(t)))
 }
 
 /** Frases da fala, na ordem (corte depois de . ! ? … seguido de espaço). */
