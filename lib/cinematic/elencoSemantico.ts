@@ -177,12 +177,26 @@ export function mensagensDoElencoSemantico(texto: string): Array<{ role: 'system
 
 // ═══ A conferência contra o texto (o código decide se a leitura do modelo pode entrar) ═══════════════════════════
 const palavraNoTexto = (texto: string, w: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escapaRe(w)}(?![\\p{L}\\p{N}])`, 'iu').test(texto)
+// ═══ KINEO-ESPECIE-SEMANTICA-REINO-0512 [05/12, alerta 0412-2304-5df00c42 "Queen Whiskerina"] ═══
+// Quando o leitor semântico classifica corretamente "Queen Whiskerina" como animal (feline/cat) e lista "Kingdom of Felines" em
+// places_and_orgs, semLugares apagava "Kingdom of Felines" e especieNoTexto não aceitava equivalência feline↔cat — descartando o
+// elenco inteiro e jogando o filme para o determinístico humano. Agora (false = origin/main byte a byte): (1) equivalência fechada
+// feline↔cat e canine↔dog; (2) para governante real, nome de reino animal ("Kingdom of Felines", "Cat Kingdom") não é apagado de
+// textoEspecie (lugares comuns como "Bear Lake" e "Pigeon Forge" continuam apagados).
+export const ESPECIE_SEMANTICA_REINO_0512: boolean = true // desligar = false
+const SINONIMO_ESPECIE_0512: Readonly<Record<string, string>> = { cat: 'feline', feline: 'cat', dog: 'canine', canine: 'dog' }
+const REINO_ANIMAL_LUGAR_0512_RE = /\b(?:kingdom|empire|realm|land|world|dynasty)\s+of\s+(?:the\s+)?(?:felines?|cats?|canines?|dogs?|wolves|wolf|foxes|fox|bears?|lions?|tigers?|rabbits?|bunnies|owls?|mice|frogs?|ducks?|penguins?|pandas?|horses?|dragons?)\b|\b(?:feline|cat|canine|dog|wolf|fox|bear|lion|tiger|rabbit|owl|mouse|frog|duck|penguin|panda|horse|dragon)\s+(?:kingdom|empire|realm)\b/i
+const GOVERNANTE_REAL_0512_RE = /\b(?:queen|king|prince|princess|emperor|empress|ruler|monarch)\b/i
+const mesmoNucleo0512 = (a: string, b: string): boolean => a === b || (ESPECIE_SEMANTICA_REINO_0512 && SINONIMO_ESPECIE_0512[a] === b)
+
 /** "pigeon" está no texto como "pigeon"/"pigeons"; "golden retriever" pela última palavra (o núcleo). Acento não importa ("dragao" = "dragão"). */
 function especieNoTexto(texto: string, especie: string): boolean {
   const nucleo = semAcento(limpa(especie)).split(' ').pop() ?? ''
   if (nucleo.length < 2) return false
   const t = semAcento(texto)
-  const formas = [nucleo, `${nucleo}s`, `${nucleo}es`, nucleo.replace(/s$/, ''), nucleo.replace(/ies$/, 'y')]
+  const base = nucleo.replace(/s$/, '')
+  const sin = ESPECIE_SEMANTICA_REINO_0512 ? SINONIMO_ESPECIE_0512[base] ?? SINONIMO_ESPECIE_0512[nucleo] : undefined
+  const formas = [nucleo, `${nucleo}s`, `${nucleo}es`, base, nucleo.replace(/ies$/, 'y'), ...(sin ? [sin, `${sin}s`] : [])]
   return formas.some((f) => f.length >= 2 && palavraNoTexto(t, f))
 }
 const frasesDe = (texto: string) => texto.split(/(?<=[.!?…])\s+|\n+/)
@@ -278,13 +292,16 @@ function lerPersonagem(bruto: unknown, texto: string, lugares: readonly string[]
   const speciesBruta = naoEhAparencia(typeof o.species === 'string' && limpa(o.species) ? limpa(o.species).toLowerCase() : null)
   const speciesEnBruta = naoEhAparencia(inglesCurto(o.species_en))
   // a espécie é conferida no texto SEM os lugares que o modelo listou ("Bear Lake", "Pigeon Forge")
-  const textoEspecie = semLugares(texto, lugares)
+  const lugaresEspecie = ESPECIE_SEMANTICA_REINO_0512 && GOVERNANTE_REAL_0512_RE.test(`${name ?? ''} ${roleBruto ?? ''}`)
+    ? lugares.filter((l) => !REINO_ANIMAL_LUGAR_0512_RE.test(l))
+    : lugares
+  const textoEspecie = semLugares(texto, lugaresEspecie)
   const temEspecie = (w: string | null): w is string => !!w && w !== 'human' && especieNoTexto(textoEspecie, w)
   const species_text_achada = temEspecie(speciesBruta) ? speciesBruta : temEspecie(speciesEnBruta) ? speciesEnBruta : null
   // a ficha vai em inglês: a palavra do texto é a original → o species_en a traduz; a palavra do texto já é o species_en → ela mesma
   // (o species_en que o texto TAMBÉM escreve, diferente da original, é outro ser da história — "BRO the pigeon fights an eagle" —, não tradução)
   const nucleoSemAcento = (w: string | null) => semAcento(String(w ?? '')).split(' ').pop()!.replace(/(?:es|s)$/, '')
-  const outroSer = !!speciesEnBruta && nucleoSemAcento(speciesEnBruta) !== nucleoSemAcento(speciesBruta) && temEspecie(speciesEnBruta)
+  const outroSer = !!speciesEnBruta && !mesmoNucleo0512(nucleoSemAcento(speciesEnBruta), nucleoSemAcento(speciesBruta)) && temEspecie(speciesEnBruta)
   const traduzida = species_text_achada === null ? null : species_text_achada === speciesBruta ? (outroSer ? speciesBruta : speciesEnBruta ?? speciesBruta) : speciesEnBruta
   let species: string | null
   let species_text: string | null = species_text_achada

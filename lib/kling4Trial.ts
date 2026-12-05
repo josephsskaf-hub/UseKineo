@@ -291,6 +291,24 @@ export function cabeComProtecao2611(texto: string, teto = KLING4_TETO_DO_PLANO):
   return corpo + ponto + fim
 }
 
+// KINEO-QUADRO-UNICO-SEM-DIVISAO-0512 [05/12, alerta 0412-2304-5df00c42 "Queen Whiskerina"] — filme real abriu em 00:00-00:01 com
+// tela dividida vertical (2 painéis empilhados) quando o plano 1 abria com "Two kingdoms clash". Planos com contraste/duplo cenário
+// no filme grátis (Kling 4 + Gemini Omni) levam a trava explícita de quadro único; planos comuns ficam byte a byte. false = origin/main.
+export const QUADRO_UNICO_SEM_DIVISAO_0512: boolean = true // desligar = false
+const CONTRASTE_DUAL_0512_RE = /\b(?:two|both|rival|opposing|warring|clashing)\s+(?:kingdoms?|realms?|worlds?|empires?|armies|sides?|factions?|tribes?|clans?|cities?|palaces?|castles?)\b|\b(?:clash(?:es|ing)?|collid(?:e|es|ing)|versus|vs\.?|meanwhile|side[- ]by[- ]side|split[- ]?screen|diptych|collage|above\s+and\s+below|worlds?\s+apart)\b/i
+const JA_TEM_QUADRO_UNICO_0512_RE = /\b(?:no\s+split[- ]?screen|single\s+full[- ]?bleed)\b/i
+export const CLAUSULA_QUADRO_UNICO_0512 = 'One single full-bleed frame, no split screen.'
+export function comQuadroUnicoSemDivisao0512(prompt: string, voiceover?: string): string {
+  if (!QUADRO_UNICO_SEM_DIVISAO_0512) return prompt
+  const p = String(prompt ?? '')
+  if (!p.trim() || JA_TEM_QUADRO_UNICO_0512_RE.test(p)) return p
+  if (!CONTRASTE_DUAL_0512_RE.test(`${p}\n${voiceover ?? ''}`)) return p
+  const temBoca = p.endsWith(CAUDA_DA_BOCA)
+  const corpo = temBoca ? p.slice(0, -CAUDA_DA_BOCA.length).trimEnd() : p.trimEnd()
+  const sep = /[.!?]$/.test(corpo) ? ' ' : '. '
+  return `${corpo}${sep}${CLAUSULA_QUADRO_UNICO_0512}${temBoca ? CAUDA_DA_BOCA : ''}`
+}
+
 export function buildKling4TrialInput(
   prompts: readonly string[], approvedStills: readonly (string | null)[] = [], timing?: Kling4TrialTiming,
 ) {
@@ -306,6 +324,13 @@ export function buildKling4TrialInput(
   if (timing) {
     const contexto = [...prompts, ...timing.voiceovers].join('\n'), ordem = [timing.referenciaUnica?.nomes?.[0], timing.referenciaUnica?.segundo?.nomes?.[0]]
     for (const plano of envio.input.multi_prompt as Array<{ prompt: string }>) { const limpo = semFamosoNoTextoDoMotor2511(plano.prompt, { contexto, ordem }); if (limpo !== plano.prompt) plano.prompt = cabeComProtecao2611(limpo) }
+  }
+  if (timing && QUADRO_UNICO_SEM_DIVISAO_0512) {
+    const planos = envio.input.multi_prompt as Array<{ prompt: string }>
+    for (let i = 0; i < planos.length; i++) {
+      const unico = comQuadroUnicoSemDivisao0512(planos[i].prompt, timing.voiceovers[i])
+      if (unico !== planos[i].prompt) planos[i].prompt = cabeComProtecao2611(unico)
+    }
   }
   return envio
 }

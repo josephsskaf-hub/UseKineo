@@ -534,6 +534,44 @@ export function povoDaHistoria(texto: string): { povo: string; cabelo: string; c
   const achados = POVOS.filter((p) => p.re.test(t))
   return achados.length === 1 && !POVO_OCIDENTAL_RE.test(t) ? achados[0] : null
 } // KINEO-REVISOR-RESTO-3010
+// ═══ KINEO-REINO-BICHO-E-FIGURINO-REAL-0512 [05/12, alerta 0412-2304-5df00c42 "Queen Whiskerina"] ═══
+// Filme real 0412-2304-5df00c42 (nota 4,5): "Queen Whiskerina" saiu em sanitizeRealPeople, protagonistaSemNome casou "the wise Queen"
+// como 'humano' e descrever() sem época gerou "a woman in her thirties with shoulder-length dark hair with a hair clip... wearing a dark
+// blue jacket over a grey shirt" — literalmente a mulher moderna que dominou os 15 s da fantasia felina.
+// Agora (false = origin/main byte a byte): (1) governante real num reino/fantasia animal explícito ("Kingdom of Felines", "royal feline
+// fantasy") vira o animal do reino com coroa em protagonistaSemNome e tipoDe; (2) papel real/fantasia humano sem ano ganha figurino do
+// papel e cabelo atemporal (nunca jaqueta azul moderna nem hair clip).
+export const REINO_BICHO_E_FIGURINO_REAL_0512: boolean = true // desligar = false
+const TITULO_REAL_0512_RE = /\b(?:queen|king|prince|princess|emperor|empress)\b/i
+const HUMANO_EXPLICITO_0512_RE = /\b(?:human|man|woman|boy|girl|person)\b/i
+const REINO_DE_BICHO_0512_RE = /(?:\b(?:kingdom|empire|realm|land|world|dynasty|court|throne|palace)\s+of\s+(?:the\s+)?(felines?|cats?|kittens?|canines?|dogs?|puppies|wolves|wolf|foxes|fox|bears?|lions?|tigers?|rabbits?|bunnies|bunny|owls?|mice|mouse|frogs?|ducks?|penguins?|pandas?|horses?|dragons?)\b|\b(?:royal\s+|magical\s+|fantasy\s+)?(feline|cat|canine|dog|wolf|fox|bear|lion|tiger|rabbit|bunny|owl|mouse|frog|duck|penguin|panda|horse|dragon)\s+(?:kingdom|empire|realm|fantasy(?:\s+world)?|world|dynasty|court|royalty)\b)/i
+const NORMALIZA_BICHO_REINO_0512: Readonly<Record<string, string>> = {
+  feline: 'cat', felines: 'cat', cat: 'cat', cats: 'cat', kitten: 'kitten', kittens: 'kitten',
+  canine: 'dog', canines: 'dog', dog: 'dog', dogs: 'dog', puppies: 'puppy',
+  wolves: 'wolf', foxes: 'fox', bunnies: 'bunny', mice: 'mouse',
+}
+export function especieDoReinoDeBicho0512(texto: string): string | null {
+  if (!REINO_BICHO_E_FIGURINO_REAL_0512) return null
+  const m = REINO_DE_BICHO_0512_RE.exec(String(texto ?? ''))
+  const raw = (m?.[1] ?? m?.[2] ?? '').toLowerCase()
+  if (!raw) return null
+  return NORMALIZA_BICHO_REINO_0512[raw] ?? raw.replace(/s$/, '')
+}
+const IDIOMA_REAL_0512_RE = /\b(?:queen\s+bee|drag\s+queen|beauty\s+queen|prom\s+queen|drama\s+queen|chess\s+(?:queen|king)|burger\s+king|king\s+of\s+(?:pop|rock|comedy|fighters))\b/i
+export function papelRealOuFantasia0512(texto: string): string | null {
+  if (!REINO_BICHO_E_FIGURINO_REAL_0512) return null
+  const t = String(texto ?? '')
+  if (!t.trim() || IDIOMA_REAL_0512_RE.test(t)) return null
+  if (/\b(?:queen|empress)\b/i.test(t)) return 'a royal gown and a golden crown'
+  if (/\b(?:king|emperor)\b/i.test(t)) return 'a royal crown and an embroidered velvet cloak over a tunic'
+  if (/\bprincess\b/i.test(t)) return 'a royal princess gown and a small tiara'
+  if (/\bprince\b/i.test(t)) return 'a royal tunic and a velvet cloak'
+  if (/\bknight\b/i.test(t)) return 'steel plate armour with a cloth surcoat'
+  if (/\bwizard\b/i.test(t)) return 'flowing wizard robes and a pointed hat'
+  if (/\bwitch\b/i.test(t)) return 'dark layered witch robes and a pointed hat'
+  if (/\bpirate\b/i.test(t)) return 'a weathered pirate coat and tricorn hat'
+  return null
+}
 function descrever(nome: string, tipo: TipoNomeado, especie: string | null, papel: string, contexto: string, titulos: string[], epoca: Epoca | null, usados: Set<string>, infantil = false, povo: ReturnType<typeof povoDaHistoria> = null): { descricao: string; genero: 'man' | 'woman' | null } { // KINEO-ELENCO-EPOCA-2710
   const h = hash(normaliza(nome)) // KINEO-ELENCO-EPOCA-2710
   if (tipo !== 'humano') { // KINEO-ELENCO-EPOCA-2710
@@ -555,15 +593,27 @@ function descrever(nome: string, tipo: TipoNomeado, especie: string | null, pape
   const pron = genero === 'woman' ? 'her' : genero === 'man' ? 'his' : 'their' // KINEO-ELENCO-EPOCA-2710
   const idade = crianca ? 'about nine years old' : adolescente ? 'about sixteen years old' : velho ? `in ${pron} late sixties with a lined face` : jovem ? `in ${pron} early twenties` : `in ${pron} thirties` // KINEO-ELENCO-EPOCA-2710
   const pessoa = genero === 'woman' ? (crianca ? 'girl' : velho ? 'elderly woman' : 'woman') : genero === 'man' ? (crianca ? 'boy' : velho ? 'elderly man' : 'man') : crianca ? 'child' : 'person' // KINEO-ELENCO-EPOCA-2710
-  const cabelo = velho ? (genero === 'man' ? 'short white hair and a white beard' : 'white hair tied back') : povo ? (genero === 'woman' ? povo.cabeloF : povo.cabelo) /* KINEO-REVISOR-RESTO-3010 */ : escolhe(genero === 'woman' ? CABELO_FEMININO : CABELO, h, usados) // KINEO-ELENCO-EPOCA-2710 — 28/10: menina/mulher nunca sai com cabelo curto de menino
+  const roupaReal0512 = REINO_BICHO_E_FIGURINO_REAL_0512 && !epoca ? papelRealOuFantasia0512(`${titulo} ${papel}`) : null // KINEO-REINO-BICHO-E-FIGURINO-REAL-0512
+  const cabeloBase = velho ? (genero === 'man' ? 'short white hair and a white beard' : 'white hair tied back') : povo ? (genero === 'woman' ? povo.cabeloF : povo.cabelo) /* KINEO-REVISOR-RESTO-3010 */ : escolhe(genero === 'woman' ? CABELO_FEMININO : CABELO, h, usados) // KINEO-ELENCO-EPOCA-2710 — 28/10: menina/mulher nunca sai com cabelo curto de menino
+  const cabelo = roupaReal0512 && /\b(?:hair clip|ponytail)\b/i.test(cabeloBase) ? 'long wavy dark hair' : cabeloBase // KINEO-REINO-BICHO-E-FIGURINO-REAL-0512 — rainha/fantasia sem presilha moderna
   const rosto = escolhe(ROSTO, h >>> 2, usados) // KINEO-ELENCO-EPOCA-2710
-  const roupa = epoca ? `period-accurate ${epoca.rotulo} clothing` : escolhe(crianca ? ROUPA_CRIANCA : velho ? ROUPA_VELHO : ROUPA_ADULTO, h >>> 4, usados) // KINEO-ELENCO-EPOCA-2710
+  const roupa = epoca ? `period-accurate ${epoca.rotulo} clothing` : roupaReal0512 ?? escolhe(crianca ? ROUPA_CRIANCA : velho ? ROUPA_VELHO : ROUPA_ADULTO, h >>> 4, usados) // KINEO-ELENCO-EPOCA-2710 · KINEO-REINO-BICHO-E-FIGURINO-REAL-0512
   const papelTxt = papel && !/\b(?:man|woman|boy|girl|person|child)\b/i.test(papel) && PESSOA_RE.test(papel) ? ` (the ${papel.toLowerCase().replace(/^(?:a|an|the)\s+/, '')})` : '' // KINEO-ELENCO-EPOCA-2710 — "the commuter", "the lighthouse keeper"
   return { descricao: `${nome}${papelTxt}, ${/^[aeiou]/i.test(povo ? povo.povo : pessoa) ? 'an' : 'a'} ${povo ? `${povo.povo} ` : ''}${pessoa} ${idade} with ${cabelo}, ${rosto}, wearing ${roupa}`, genero } // KINEO-ELENCO-EPOCA-2710
 } // KINEO-ELENCO-EPOCA-2710
 
 function tipoDe(nome: string, aposto: string | null, frases: string, titulos: string[]): { tipo: TipoNomeado; especie: string | null } { // KINEO-ELENCO-EPOCA-2710
-  if (titulos.length > 0) return { tipo: 'humano', especie: null } // KINEO-ELENCO-EPOCA-2710
+  if (titulos.length > 0) {
+    if (REINO_BICHO_E_FIGURINO_REAL_0512 && titulos.some((t) => TITULO_REAL_0512_RE.test(t)) && !HUMANO_EXPLICITO_0512_RE.test(aposto ?? '')) {
+      const nucleoAposto = (aposto ?? '').split(' ').pop()?.toLowerCase() ?? ''
+      if (nucleoAposto === 'feline' || nucleoAposto === 'canine') return { tipo: 'animal', especie: nucleoAposto === 'feline' ? 'cat' : 'dog' }
+      if (nucleoAposto && CRIATURA_RE.test(nucleoAposto)) return { tipo: 'criatura', especie: nucleoAposto === 'dino' ? 'dinosaur' : nucleoAposto }
+      if (nucleoAposto && ANIMAL_RE.test(nucleoAposto)) return { tipo: 'animal', especie: nucleoAposto }
+      const espReino = especieDoReinoDeBicho0512(frases)
+      if (espReino) return { tipo: CRIATURA_RE.test(espReino) ? 'criatura' : 'animal', especie: espReino }
+    }
+    return { tipo: 'humano', especie: null } // KINEO-ELENCO-EPOCA-2710
+  }
   const fonte = aposto ?? '' // KINEO-ELENCO-EPOCA-2710
   const nucleo = fonte.split(' ').pop() ?? '' // KINEO-ELENCO-EPOCA-2710
   if (nucleo) { // KINEO-ELENCO-EPOCA-2710
@@ -650,6 +700,15 @@ export function protagonistaSemNome(textoIngles: string, epoca: Epoca | null = n
   const papel = limpa(m[1]) // KINEO-ELENCO-EPOCA-2710
   const nucleo = papel.split(' ').pop() ?? papel // KINEO-ELENCO-EPOCA-2710
   const frases = frasesCom(texto, nucleo).join(' ') // KINEO-ELENCO-EPOCA-2710
+  if (REINO_BICHO_E_FIGURINO_REAL_0512 && TITULO_REAL_0512_RE.test(papel) && !HUMANO_EXPLICITO_0512_RE.test(papel)) {
+    const espReino = especieDoReinoDeBicho0512(texto)
+    if (espReino) {
+      const tipoReino: TipoNomeado = CRIATURA_RE.test(espReino) ? 'criatura' : 'animal'
+      const dReino = descrever(`the ${papel.toLowerCase()}`, tipoReino, espReino, papel, frases, [], epoca, new Set(), infantil, null)
+      const descReino = /\bcrown\b/i.test(dReino.descricao) ? dReino.descricao : `${dReino.descricao}, wearing a small golden crown`
+      return { nome: `the ${papel.toLowerCase()}`, nomeado: false, tipo: tipoReino, genero: null, descricao: descReino, protagonista: true, ocorrencias: 1, posicoes: [(m.index ?? 0) / Math.max(1, texto.length)] }
+    }
+  }
   const d = descrever(`the ${papel.toLowerCase()}`, 'humano', null, papel, frases, [], epoca, new Set(), infantil, povoDaHistoria(texto)) // KINEO-ELENCO-EPOCA-2710 · KINEO-REVISOR-RESTO-3010
   return { nome: `the ${papel.toLowerCase()}`, nomeado: false, tipo: 'humano', genero: d.genero, descricao: d.descricao.replace(/^the\s+[^,(]+(?:\s\([^)]*\))?,\s*/i, `the ${papel.toLowerCase()}, `), protagonista: true, ocorrencias: 1, posicoes: [(m.index ?? 0) / Math.max(1, texto.length)] } // KINEO-ELENCO-EPOCA-2710
 } // KINEO-ELENCO-EPOCA-2710

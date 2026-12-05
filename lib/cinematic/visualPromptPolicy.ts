@@ -60,6 +60,12 @@ export const ELENCO_EPOCA_DIRECTION = // KINEO-ELENCO-EPOCA-2710
   'When the idea states a year, decade or historical period, every scene with people, vehicles or interiors shows period-accurate clothing, cars, phones and props for that time (1953 means 1950s hats, coats and chrome sedans — never hoodies or smartphones). ' + // KINEO-ELENCO-EPOCA-2710
   'Invented character names stay as names, never translated; describe what the character IS by the meaning of the source-language word (Portuguese "geleia" is a jelly/gelatin blob creature, never a jellyfish).' // KINEO-ELENCO-EPOCA-2710
 
+// KINEO-QUADRO-UNICO-DIRECAO-0512 [05/12, alerta 0412-2304-5df00c42 "Queen Whiskerina"] — abertura em tela dividida vertical
+// (2 painéis empilhados em 00:00-00:01) quando o roteiro abre com contraste ("Two kingdoms clash"). false = origin/main byte a byte.
+export const QUADRO_UNICO_DIRECAO_0512: boolean = true // desligar = false
+export const QUADRO_UNICO_DIRECTION_0512 =
+  'ONE FULL-BLEED FRAME PER SHOT: every shot is one continuous full-bleed camera frame — never a split-screen, collage, diptych, stacked panels or inset.'
+
 /** Shared direction for the existing description call; no additional LLM call. */
 export function visualDescriptionDirection(policy: VisualPromptPolicy): string {
   const mode = policy.mode === 'documentary_faceless'
@@ -67,7 +73,8 @@ export function visualDescriptionDirection(policy: VisualPromptPolicy): string {
     : policy.mode === 'character_story'
       ? 'Show the described characters and actions. Preserve their identity and design; they do not address the camera.'
       : 'Preserve the explicitly requested on-screen presenter and setting; do not replace the subject with an empty landscape.'
-  return `${mode} ${policy.style.lookPhrase}. ${policy.style.suffix}. ${aspectSpec(policy.aspect).promptFraming}. ${SCENE_FIDELITY_DIRECTION} ${ELENCO_EPOCA_DIRECTION}` // KINEO-ELENCO-EPOCA-2710 — era: …${SCENE_FIDELITY_DIRECTION}`
+  const quadro = QUADRO_UNICO_DIRECAO_0512 ? ` ${QUADRO_UNICO_DIRECTION_0512}` : ''
+  return `${mode} ${policy.style.lookPhrase}. ${policy.style.suffix}. ${aspectSpec(policy.aspect).promptFraming}. ${SCENE_FIDELITY_DIRECTION} ${ELENCO_EPOCA_DIRECTION}${quadro}` // KINEO-ELENCO-EPOCA-2710 · KINEO-QUADRO-UNICO-DIRECAO-0512
 }
 
 // KINEO-VIGIA-CENARIO-2026-09-11 — a metade determinística do VISUAL-DRIFT-11.

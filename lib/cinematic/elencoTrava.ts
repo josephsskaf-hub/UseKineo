@@ -251,6 +251,22 @@ const PAPEIS_FORA_DO_INGLES_0312: ReadonlyArray<{ re: RegExp; roupa: (pedido: st
   { re: pal('soldados?|soldada|sargentos?|sargenta|tenente|teniente|coronel'), roupa: () => 'a soldier\'s military uniform' },
   { re: pal('juiz|juíza|juízes|juez|jueza|jueces'), roupa: (p, d) => /(?<!\p{L})(?:futebol|fútbol|football|soccer|partida|jogo|campo|árbitro|arbitro|torcida|estádio|estadio|gol|golo)(?!\p{L})/iu.test(`${d} ${p}`) ? null : 'a judge\'s black robe' },
 ]
+// ═══ KINEO-ROUPA-REAL-E-FANTASIA-0512 [05/12, alerta 0412-2304-5df00c42 "Queen Whiskerina"] ═══
+// Papéis reais e de fantasia (queen/king/prince/princess/emperor/empress/wizard/witch/pirate em EN/PT/ES) sem roupa escrita na ficha
+// saíam sem figurino de papel e a folha/descrição inventava roupa moderna (jaqueta azul). false = origin/main byte a byte.
+export const ROUPA_REAL_E_FANTASIA_0512: boolean = true // desligar = false
+const ROUPA_REAL_ESCRITA_0512_RE = /(?<!\p{L})(?:crown|tiara|cloak|cape|coroa|corona|capa|manto)(?!\p{L})/iu
+const PAPEIS_REAL_E_FANTASIA_0512: ReadonlyArray<{ re: RegExp; roupa: (pedido: string, desc: string) => string | null }> = [
+  { re: pal('queens?|rainhas?|reinas?'), roupa: (p, d) => /(?<!\p{L})(?:queen\s+bee|drag\s+queen|beauty\s+queen|prom\s+queen|drama\s+queen|chess\s+queen|rainha\s+de\s+bateria|rainha\s+do\s+xadrez|reina\s+de\s+belleza)(?!\p{L})/iu.test(`${d} ${p}`) ? null : 'a royal gown and a golden crown' },
+  { re: pal('kings?|reis?|rey|reyes'), roupa: (p, d) => /(?<!\p{L})(?:burger\s+king|chess\s+king|king\s+of\s+(?:pop|rock|comedy)|rei\s+do\s+(?:futebol|pop|xadrez)|rey\s+del\s+(?:pop|ajedrez))(?!\p{L})/iu.test(`${d} ${p}`) ? null : 'a royal crown and an embroidered velvet cloak over a tunic' },
+  { re: pal('princess(?:es)?|princesas?'), roupa: () => 'a royal princess gown and a small tiara' },
+  { re: pal('princes?|príncipes?|principes?'), roupa: () => 'a royal tunic and a velvet cloak' },
+  { re: pal('empress(?:es)?|imperatriz(?:es)?|emperatriz|emperatrices'), roupa: () => 'an imperial robe and a golden crown' },
+  { re: pal('emperors?|imperadores?|imperador|emperadores?|emperador'), roupa: () => 'imperial robes and a golden crown' },
+  { re: pal('wizards?|magos?|feiticeiros?|hechiceros?'), roupa: () => 'flowing wizard robes and a pointed hat' },
+  { re: pal('witch(?:es)?|bruxas?|brujas?'), roupa: () => 'dark layered witch robes and a pointed hat' },
+  { re: pal('pirates?|piratas?'), roupa: () => 'a weathered pirate coat and tricorn hat' },
+]
 /** O pedido com os sinais do capitão em inglês (navio, nave, avião, guerra), quando ele os diz em português ou espanhol. Nada a somar = ''. */
 function pistasDoCapitao0312(pedido: string): string {
   const p = String(pedido ?? '')
@@ -275,6 +291,9 @@ export function roupaDoPapel0312(f: Pick<FichaDePersonagem, 'nome' | 'tipo' | 'c
   if (papel) return papel.roupa(pedidoLido)
   if (!PAPEL_FORA_DO_INGLES_0312) return null
   for (const p of PAPEIS_FORA_DO_INGLES_0312) if (p.re.test(desc)) return p.roupa(pedidoLido, desc) // KINEO-PAPEL-FORA-DO-INGLES-0312 — o 1º papel que casa decide
+  if (ROUPA_REAL_E_FANTASIA_0512 && !ROUPA_REAL_ESCRITA_0512_RE.test(desc)) {
+    for (const p of PAPEIS_REAL_E_FANTASIA_0512) if (p.re.test(desc)) return p.roupa(pedidoLido, desc)
+  }
   return null
 }
 /** A ficha com a roupa do papel logo depois da descrição (idempotente). */
