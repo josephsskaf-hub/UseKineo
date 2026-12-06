@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import CreateTabs from '@/components/create/CreateTabs'
+import LibraryTab from '@/components/create/LibraryTab'
 import CreateNavConta from '@/components/create/CreateNavConta'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cadastroComVolta } from '@/lib/growth/visitanteEscreveAntes'
@@ -328,7 +329,19 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
       </section>:null
   const Surface=clipModelLabel?'div':'main'
   const view=<Surface className={currentFlow?'sv-page sv-current-flow':'sv-page'} data-clip-embedded={clipModelLabel ? '' : undefined} data-seu-video-flow={currentFlow?'current':undefined} data-seu-video-result-stage={currentFlow&&clip?'true':undefined} data-seu-video-preview="" aria-busy={restoring||busy}>
-    {!clipModelLabel&&(currentFlow?<header className={createTabs?'rc-nav ct-nav':'rc-nav'}><Link className="rc-brand" href="/"><KineoBrandIcon size={28}/><span>Kineo</span></Link>{createTabs?<CreateTabs active={abaJuntos?'clip':'recreate'} {...{recreateHref:flowBasePath}} {...(abaJuntos?{showClip:true,showRecreate:false}:{})} signedIn={signedIn} />:<Link href={flowBasePath}>Recreate</Link>}{createTabs&&signedIn?<CreateNavConta/>:<Link href={signedIn?'/library':'/login'}>{signedIn?'Library':'Log in'}</Link>}</header>:<header className="sv-nav"><Link className="sv-brand" href="/watch-preview"><span>▸</span> kineo</Link><nav aria-label="Products"><Link href="/watch-preview">Watch</Link><Link href={SEU_VIDEO_PREVIEW_PATH} aria-current="page">Recreate</Link></nav><div className="sv-nav-right"><Link href="/pricing">Pricing</Link><Link href={signedIn?'/library':'/login'}>{signedIn?'Library':'Log in'}</Link></div></header>)}
+    {!clipModelLabel && (currentFlow ? <header className={createTabs ? 'rc-nav ct-nav' : 'rc-nav sv-flow-nav'}>
+      <Link className="rc-brand" href="/"><KineoBrandIcon size={28}/><span>Kineo</span></Link>
+      {createTabs
+        ? <CreateTabs active={abaJuntos?'clip':'recreate'} {...{recreateHref:flowBasePath}} {...(abaJuntos?{showClip:true,showRecreate:false}:{})} signedIn={signedIn} />
+        : <nav className="sv-products" aria-label="Products"><Link href={flowBasePath}>Recreate</Link>{signedIn && <LibraryTab />}</nav>}
+      {createTabs && signedIn ? <CreateNavConta/> : !signedIn && <Link href="/login">Log in</Link>}
+    </header> : <header className="sv-nav">
+      <Link className="sv-brand" href="/watch-preview"><span>▸</span> kineo</Link>
+      <nav className="sv-products" aria-label="Products">
+        <Link href="/watch-preview">Watch</Link><Link href={SEU_VIDEO_PREVIEW_PATH} aria-current="page">Recreate</Link>{signedIn && <LibraryTab />}
+      </nav>
+      <div className="sv-nav-right"><Link href="/pricing">Pricing</Link>{!signedIn && <Link href="/login">Log in</Link>}</div>
+    </header>)}
     <div className="sv-wrap">{!clipModelLabel&&<div className="sv-intro"><h1>{currentFlow?'Your video, your version.':'Recreate with your video'}</h1></div>}
       {clip&&!currentFlow ? result : <div className="sv-grid">
         {clip&&currentFlow?result:<>

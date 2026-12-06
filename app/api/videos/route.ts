@@ -196,7 +196,16 @@ export async function GET(request?: Request) {
     // both can be duplicated or cleared. Start an exact, owner-filtered count
     // alongside the list query. Existing clients ignore the extra fields.
     const navigationOnly = request && new URL(request.url).searchParams.get('view') === 'library-count'
-    const completedCountPromise = navigationOnly ? null : supabase
+    if (navigationOnly) {
+      // The Library's film shelf displays the last listLimit rows with a completed, playable video_url.
+      const query = await runSelect('status,video_url')
+      if (query.error || !Array.isArray(query.data)) return NextResponse.json({ owner: userId, readyCount: null }, { status: 503 })
+      const readyCount = (query.data as unknown as RawRow[]).filter(row =>
+        libraryVideoState({ status: coerceStatus(row.status), video_url: strOrNull(row.video_url) }) === 'Ready'
+      ).length
+      return NextResponse.json({ owner: userId, readyCount }, { headers: { 'Cache-Control': 'private, no-store' } })
+    }
+    const completedCountPromise = supabase
       .from('videos')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
@@ -222,10 +231,6 @@ export async function GET(request?: Request) {
     const rows: RawRow[] = Array.isArray(query.data)
       ? (query.data as unknown as RawRow[])
       : []
-    if (navigationOnly) {
-      const readyCount = rows.filter(row => libraryVideoState(toListItem(row)) === 'Ready').length
-      return NextResponse.json({ owner: userId, readyCount }, { headers: { 'Cache-Control': 'private, no-store' } })
-    }
     const completedCountResult = await completedCountPromise
     if (!completedCountResult || completedCountResult.error || typeof completedCountResult.count !== 'number') {
       console.warn('[videos GET] completed count unavailable:', completedCountResult?.error?.message ?? 'missing count')

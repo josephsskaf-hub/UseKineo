@@ -12,7 +12,7 @@ import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro' // KINEO-VIDEO-COM
 import { UiLabel, useUiCopy } from '@/components/InterfaceLanguage'
 import LibraryRecentProjectCard from '@/components/LibraryRecentProject'
 import { selectRecentLibraryProject, type RecentLibraryProject } from '@/lib/ui/recentLibraryProject'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { engineLabelFor } from '@/lib/engineLabel'
 import Link from 'next/link'
 import { libraryVideoState } from '@/lib/ui/libraryListing'
@@ -83,20 +83,23 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
     await downloadVideoFile({ url, filename, exportType: 'current_asset', surface: 'library' })
   }
 
+  const loadVersion = useRef(0)
   const loadAll = useCallback(() => {
+    const version = ++loadVersion.current
     setLoaded(false)
     setLoadFailed(false)
     // KINEO-CLIPES-2026-09-29 — fora do Promise.all de propósito: a estante de clipes é nova (tabela depende de migration);
     // se ela falhar, some só a seção de clipes — os filmes, imagens e áudios não ganham o aviso de leitura falha.
     readLibraryResource(owner, 'clips')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (Array.isArray(d?.clips)) setClps((d.clips as Clp[]).filter(isReadyLibraryClip)) })
+      .then((d) => { if (version === loadVersion.current && Array.isArray(d?.clips)) setClps((d.clips as Clp[]).filter(isReadyLibraryClip)) })
       .catch(() => {})
     Promise.all([
       readLibraryResource(owner, 'videos') /* KINEO-LIBRARY-TUDO-3110 — o teto de 300 escondia o acervo de quem mais produz */.then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/images', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/audio', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]).then(([v, i, a]) => {
+      if (version !== loadVersion.current) return
       if (v === null || i === null || a === null) setLoadFailed(true)
       // /api/videos can return HTTP 200 with an explicit unreliable-history flag.
       if (v?.historyReliable === false) setLoadFailed(true)
@@ -109,7 +112,11 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
       setLoaded(true)
     })
   }, [owner])
-  useEffect(() => { loadAll() }, [loadAll])
+  useEffect(() => {
+    setClps([]); setVids([]); setImgs([]); setAuds([]); setRecentVideo(null); setLoaded(false)
+    loadAll()
+    return () => { ++loadVersion.current }
+  }, [loadAll])
 
   const completedCount = vids.filter((video) => libraryVideoState(video) === 'Ready').length
   const TODAS_AS_ABAS: { key: Tab; label: string; count: number }[] = [

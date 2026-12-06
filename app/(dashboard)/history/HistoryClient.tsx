@@ -1299,7 +1299,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
             <rect x="70" y="64" width="30" height="4" rx="2" fill="rgba(255,255,255,.16)" />
             <rect x="70" y="71" width="20" height="4" rx="2" fill="rgba(255,255,255,.09)" />
           </svg>
-          <h2 className="text-xl font-black mb-2" style={{ color: 'var(--text)' }}><UiLabel>No videos yet</UiLabel></h2>
+          <h2 className="text-xl font-black mb-2" style={{ color: 'var(--text)' }}>{embedded ? <UiLabel>No films yet</UiLabel> : <UiLabel>No videos yet</UiLabel>}</h2>
           <p className="text-sm mb-6" style={{ color: 'var(--muted)' }}><UiLabel>
             Generate your first AI Short and it’ll appear here automatically.
           </UiLabel></p>
