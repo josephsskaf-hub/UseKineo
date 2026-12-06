@@ -18,6 +18,7 @@ import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { SEEDANCE_SHORT_SECONDS } from '@/lib/durationByEngine'
 import { roteiroCabeNoFilmeCurto } from '@/lib/growth/entradaSeedance15'
 import { isTrialActive } from '@/lib/reverseTrial'
+import { chatgptSignupDoorEnabled } from '@/lib/mcp/chatgptSignupDoor'
 
 // ═══ KINEO-GPT-HANDOFF-2026-09-06 — o CLIQUE em "Make this video" ══════════
 //
@@ -50,7 +51,7 @@ const FALLBACK = `/studio?utm_source=${HANDOFF_UTM_SOURCE}`
 export async function GET(req: NextRequest) {
   const origem = req.nextUrl.origin
 
-  // ── 1. O token (única chave aceita; lista fechada = uma).
+  // ── 1. O token identifica o roteiro salvo.
   const token = req.nextUrl.searchParams.get('token')
   if (!isHandoffToken(token)) {
     return NextResponse.redirect(`${origem}${FALLBACK}`, 302)
@@ -145,7 +146,10 @@ export async function GET(req: NextRequest) {
   } catch {
     authPath = '/signup'
   }
-  if (row.channel === 'chatgpt_plugin') authPath = '/login'
+  if (row.channel === 'chatgpt_plugin') {
+    const wantsSignup = !bot && req.nextUrl.searchParams.get('account') === 'signup' && chatgptSignupDoorEnabled(row.channel)
+    authPath = wantsSignup ? '/signup' : '/login'
+  }
   const url = userId
     ? `${origem}${destino}`
     : `${origem}${authPath}?redirect=${encodeURIComponent(`${GO_PATH_PREFIX}${token}`)}${row.channel === 'chatgpt_plugin' ? '&source=chatgpt_plugin' : ''}`

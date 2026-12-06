@@ -28,6 +28,7 @@ import { CREATOR_OFFER_PROFILE_COLUMNS, isPostFilmCreatorEligible } from '@/lib/
 import { CARD_TRIAL_LIVE } from '@/lib/checkoutPricing' // GPT-LOJA-2026-09-24
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import { TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer' // o número que a casa MOSTRA (guardião grant-copy-single-source)
+import { chatgptSignupDoorEnabled } from '@/lib/mcp/chatgptSignupDoor'
 
 // ═══ KINEO-GPT-HANDOFF-2026-09-06 — a página que o link do GPT abre ═════════
 //
@@ -201,6 +202,7 @@ export default async function GoPage({
   const fitLine = describeOutcome(handoffOutcome(row.script, duration, engine))
   const overStudioLimit = row.script.length > STUDIO_PROMPT_MAX_CHARS
   const pricingHref = `/api/gpt/handoff/pricing?token=${encodeURIComponent(token)}`
+  const showSignupChoice = !signedIn && !bot && chatgptSignupDoorEnabled(row.channel)
 
   return (
     <Shell>
@@ -239,18 +241,28 @@ export default async function GoPage({
       )}
 
       <div style={{ margin: '0 0 26px' }}>
-        <a href={goHref} style={BUTTON}>
-          {chatgptPlugin ? 'Open in Kineo Studio' : 'Make this video'}
-        </a>
-        <p style={{ color: MUTED, fontSize: '0.88rem', lineHeight: 1.5, margin: '10px 0 0' }}>
-          {signedIn
-            ? 'Opens your Studio with this script loaded, exactly as written.'
-            : chatgptPlugin
-              ? 'Sign in to your existing Kineo account to open this script in Studio.'
-            : CARD_ENTRY_ONLY
-              ? 'Create your account to open this script in Studio. The Creator trial requires a payment method.'
-              : `Sign up free (${TRIAL_CREDITS_SHOWN} credits, no card) to open this script in Studio.`}
-        </p>
+        {showSignupChoice ? <>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 16px' }}>
+            <a href={`${goHref}&account=signup`} style={BUTTON}>Create a Kineo account</a>
+            <a href={goHref} style={{ color: MUTED, padding: '10px 4px' }}>Sign in</a>
+          </div>
+          <p style={{ color: MUTED, fontSize: '0.88rem', lineHeight: 1.5, margin: '10px 0 0' }}>
+            Continue to edit your saved script in Studio.
+          </p>
+        </> : <>
+          <a href={goHref} style={BUTTON}>
+            {chatgptPlugin ? 'Open in Kineo Studio' : 'Make this video'}
+          </a>
+          <p style={{ color: MUTED, fontSize: '0.88rem', lineHeight: 1.5, margin: '10px 0 0' }}>
+            {signedIn
+              ? 'Opens your Studio with this script loaded, exactly as written.'
+              : chatgptPlugin
+                ? 'Sign in to your existing Kineo account to open this script in Studio.'
+              : CARD_ENTRY_ONLY
+                ? 'Create your account to open this script in Studio. The Creator trial requires a payment method.'
+                : `Sign up free (${TRIAL_CREDITS_SHOWN} credits, no card) to open this script in Studio.`}
+          </p>
+        </>}
       </div>
 
       <section style={{ borderTop: '1px solid #E3E6EC', paddingTop: 18 }}>
