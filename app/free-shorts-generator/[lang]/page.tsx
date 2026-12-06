@@ -7,6 +7,7 @@
 // Conteúdo em lib/seo/freeShortsGeneratorLangs.ts; hreflang cruzado nas 16; sitemap em app/sitemap.ts.
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
+import Link from 'next/link'
 import styles from '@/app/localized-public.module.css'
 import { notFound } from 'next/navigation'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
@@ -74,6 +75,23 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
           {L.h1}
         </h1>
         <p style={{ fontSize: '1.08rem', color: reviewedLanguage ? 'var(--kpl-body)' : '#86868b', lineHeight: 1.6, margin: '16px 0 0' }}>{L.lead}</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '18px 0 0' }}>
+          <Link
+            href="/pricing"
+            data-kineo="hero-pricing-shortcut"
+            style={{
+              display: 'inline-block',
+              border: reviewedLanguage ? '1px solid var(--kpl-line, #D2D2CD)' : '1px solid #48484a',
+              color: reviewedLanguage ? 'var(--kpl-text, #0E1116)' : '#f5f5f7',
+              fontWeight: 750,
+              padding: '12px 20px',
+              borderRadius: 980,
+              textDecoration: 'none',
+            }}
+          >
+            {({ de: 'Pläne & Preise ansehen →', fr: 'Voir les offres et tarifs →', es: 'Ver planes y precios →', pt: 'Ver planos e preços →', it: 'Vedi piani e prezzi →', nl: 'Bekijk plannen en prijzen →', pl: 'Zobacz plany i ceny →' } as Record<string, string>)[L.code] ?? 'See plans & pricing →'}
+          </Link>
+        </div>
 
         <TopicGeneratorForm
           campaign={campaign}
