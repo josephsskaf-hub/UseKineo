@@ -25,6 +25,7 @@ import { verifyObservedSpeech } from '@/lib/cinematic/speechContract'
 import { probeMp4DurationSeconds } from '@/lib/mp4Duration'
 import { falarNumerosParaTts } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: número por extenso só no que vai à TTS
 import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
+import { limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
 // KINEO-CREDIT-STUCK-2026-08-08 — política única de 429 (fal + Creatomate).
 import { CREATOMATE_SUBMIT_RATE_LIMIT, rateLimitWaitMs, sleep } from '@/lib/rateLimit'
 import { selectPersonaForScript, describeVoiceSelection } from '@/lib/narration/niche-mapping'
@@ -342,6 +343,8 @@ export interface ComposeInputs {
   realAudioDuration?: number
   /** Server verified Seedance 1.5 / 15s claim only (FILME15-PERFEITO-2610). */
   seedanceShortFilm?: boolean
+  /** KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — claim assinado do despacho Gemini Omni em blocos: termina no fim da filmagem útil ou da voz, sem TIKTOK-61 nem reciclagem do bloco 1. */
+  omniMultiBloco?: boolean
   /** Verified first-free-film trial only; never read from request body. */
   kling4TrialEngine?: Kling4TrialEngine | null
   /** KINEO-FALA-DOS-PERSONAGENS-2511 — o clipe do grátis traz a FALA dos personagens no áudio do motor (o Gemini entregou o pedido falado): o clipe com o som,
@@ -2195,6 +2198,8 @@ export function planCappedClipTimeline(input: {
   anchors?: ReadonlyArray<number> | null
   trimStart: number
   overlap: number
+  /** KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — quando true, jamais volta para o clipe 0 no fim da timeline. */
+  naoReciclar?: boolean
 }): CappedClipSlot[] {
   const r3 = (v: number) => Math.round(v * 1000) / 1000
   const floor3 = (v: number) => Math.floor(v * 1000 + 1e-6) / 1000
@@ -2268,7 +2273,7 @@ export function planCappedClipTimeline(input: {
   }
   // Sobra: a imagem não cobre o filme. Reuso em ordem, cada volta entrando mais adiante no clipe — sempre dentro do teto.
   let r = 0
-  while (cursor < total - 0.001 && r < 400) {
+  while (!input.naoReciclar && cursor < total - 0.001 && r < 400) {
     const j = r % n
     const reuse = Math.floor(r / n) + 1
     const len = r3(Math.min(caps[j], total - cursor))
@@ -2425,6 +2430,7 @@ export function buildCreatomateSource({
   quality,
   realAudioDuration,
   seedanceShortFilm,
+  omniMultiBloco = false, // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
   kling4TrialEngine,
   kling4TrialClipSeconds = null, // KINEO-K4-GRATIS-20S-1711
   falaDoMotor = false, // KINEO-FALA-DOS-PERSONAGENS-2511
@@ -2489,7 +2495,15 @@ export function buildCreatomateSource({
   // trilha cobre o rabo (fade-out já existe); a narração pode terminar 1-2s
   // antes sem prejuízo. Não se aplica ao avatar (lá a narração É o relógio do
   // rosto — esticar deixaria a boca congelada).
-  if (!hasAvatar && typeof duration === 'number' && duration >= 60 && totalDuration < 61.5) {
+  const fimOmniMultiBloco0612 = limitarFimOmniMultiBloco0612({ // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — em multi-bloco Omni termina no fim da filmagem útil ou da voz (o que vier primeiro), sem TIKTOK-61 nem reciclagem
+    omniMultiBloco: omniMultiBloco === true && !hasAvatar,
+    totalDuration,
+    clipSeconds,
+  })
+  if (fimOmniMultiBloco0612.bloqueiaTikTok61) {
+    totalDuration = fimOmniMultiBloco0612.totalDuration
+  }
+  if (!hasAvatar && !fimOmniMultiBloco0612.bloqueiaTikTok61 && typeof duration === 'number' && duration >= 60 && totalDuration < 61.5) {
     console.log(`[compose] TIKTOK-61: total ${totalDuration}s abaixo do piso com pedido de ${duration}s — esticado para 61.5s`)
     totalDuration = 61.5
   }
@@ -2846,6 +2860,7 @@ export function buildCreatomateSource({
       anchors: ancorasDaFala,
       trimStart: CLIP_TRIM_START,
       overlap: CLIP_GAP_OVERLAP,
+      naoReciclar: fimOmniMultiBloco0612.naoReciclar, // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
     })
     trechos.forEach((trecho, k) => {
       const zoomIn = k % 2 === 0

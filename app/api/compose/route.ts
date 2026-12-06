@@ -3601,6 +3601,7 @@ export async function POST(req: NextRequest) {
         quality,
         realAudioDuration,
         seedanceShortFilm: quality === 'cinematic_ai' && isSeedanceShortClaim(cinematicBirthClaim?.response),
+        omniMultiBloco: ehClaimOmniMultiBloco0612(cinematicBirthClaim?.response), // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — termina no fim da filmagem útil ou da voz sem reciclar o bloco 1
         kling4TrialEngine: kling4TrialEngineFromClaim(cinematicBirthClaim?.response),
         kling4TrialClipSeconds: kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response), // KINEO-K4-GRATIS-20S-1711 — 15 quando o claim não traz o campo (todo filme de hoje)
         whisperWords: legendaWords, // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28 — tempo do Whisper, grafia do roteiro
