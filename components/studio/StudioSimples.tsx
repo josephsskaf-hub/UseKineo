@@ -273,18 +273,20 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       homeIdea.current = false
       setTexto('')
     }
-    if (!entry || (entry.draftId && entry.draftId === restoredDraft.current)) return
-    // A URL with its own signup draft is handled by its original owner and resume checks.
-    const saved = entry.draftId
+    if (!entry) return
+    // Back may reopen the same signup URL. The owner's newer edits win for that exact return.
+    const libraryReturn = !entry.visitor && actor && !typedInEditor.current && typeof window !== 'undefined' && window.location?.pathname === '/create/film'
+      ? takeLibraryFilmDraft(actor) : null
+    if (!libraryReturn && entry.draftId && entry.draftId === restoredDraft.current) return
+    const saved = libraryReturn ?? (entry.draftId
       ? restoreFilm(entry.draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner)
-      : !entry.visitor && actor && !typedInEditor.current && typeof window !== 'undefined' && window.location?.pathname === '/create/film'
-        ? takeLibraryFilmDraft(actor) : null
+      : null)
     if (!saved) {
       if (entry.draftId) setAviso('This draft has expired or is unavailable in this tab.')
       return
     }
     restoredDraft.current = entry.draftId
-    if (saved.homeHandoff || !entry.draftId) homeIdeaActor.current = actor
+    if (saved.homeHandoff || libraryReturn) homeIdeaActor.current = actor
     setAviso(entry.adjustment || null)
     touched.current = true
     const allowedEngine = (key: string) => motoresCandidatos().includes(key) ? key : 'seedance'

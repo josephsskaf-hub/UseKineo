@@ -42,7 +42,7 @@ checar('IntersectionObserver esta dentro de try/catch', /try \{[\s\S]{0,400}new 
 // --- o preco escrito no card ---
 checar('card diz que e de graca', /Free · 0 credits/.test(src))
 checar('card diz que nada e gerado ate apertar Generate', /no credit is spent until you press Generate/.test(src))
-checar('card garante que o video pronto nao se perde', /stays saved in My Videos/.test(src))
+checar('card garante que o video pronto nao se perde', /stays saved in Library/.test(src))
 checar('o botao nomeia o verbo certo (Load, nao Generate)', /Load into the composer/.test(src))
 
 // --- limites da minha pista ---

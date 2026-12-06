@@ -67,10 +67,13 @@ let settlement
 function findSettlement(n){if(ts.isArrowFunction(n)&&n.parameters[0]?.name.getText(libraryAst)==='[v, i, a]')settlement=n.getText(libraryAst);ts.forEachChild(n,findSettlement)}
 findSettlement(libraryAst);ok(settlement,'real library settlement found')
 for(const reliable of [true,false]){
- const failures=[],box={exports:{},selectRecentLibraryProject:recent.selectRecentLibraryProject,setVids:()=>{},setRecentVideo:()=>{},setImgs:()=>{},setAuds:()=>{},setLoaded:()=>{},setLoadFailed:v=>failures.push(v)}
+ const failures=[],box={exports:{},version:1,loadVersion:{current:1},selectRecentLibraryProject:recent.selectRecentLibraryProject,setVids:()=>{},setRecentVideo:()=>{},setImgs:()=>{},setAuds:()=>{},setLoaded:()=>{},setLoadFailed:v=>failures.push(v)}
  vm.runInNewContext(ts.transpileModule('exports.run = '+settlement,{compilerOptions:{module:1,target:9}}).outputText,box)
  box.exports.run([{videos:[],historyReliable:reliable},{images:[]},{audios:[]}])
  eq(failures.includes(true),!reliable,'HTTP 200 unreliable history is not empty success')
+ box.loadVersion.current++;failures.length=0
+ box.exports.run([{videos:[],historyReliable:false},{images:[]},{audios:[]}])
+ eq(failures,[],'a late response cannot replace the current account or retry')
 }
 for(const language of ['en','es']) {
  const waiting=renderPage('app/(dashboard)/library/LibraryClient.tsx',false,{loaded:true,loadFailed:false,tab:'videos',vids:[],recentVideo:two,interfaceLanguage:language})

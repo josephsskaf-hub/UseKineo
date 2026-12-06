@@ -15,6 +15,7 @@ export const DICT: Record<string, string> = {
   'Examples': 'Ví dụ',
   'Pricing': 'Bảng giá',
   'Library': 'Thư viện',
+  'No films yet': 'Chưa có phim',
   'Generation failed': 'Tạo video thất bại',
   'You can retry safely.': 'Bạn có thể thử lại an toàn.',
   'This engine is not available on your account right now': 'Engine này hiện không khả dụng trên tài khoản của bạn',

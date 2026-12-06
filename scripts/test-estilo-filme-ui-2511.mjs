@@ -28,7 +28,13 @@ const BASE_BOX = Object.fromEntries([
   'components/create/CaixaNovaDoFilme.tsx',
   'components/create/CaixaDeCriar.tsx',
   'components/create/FilmAdvancedSettings.tsx',
-].map(file => [file, fromGit(file, '61c5a5d7d708ddd0b56badb088f9c096e2387a87')]))
+].map(file => {
+  const frozen = fromGit(file, '61c5a5d7d708ddd0b56badb088f9c096e2387a87')
+  if (!file.endsWith('/CaixaNovaDoFilme.tsx')) return [file, frozen]
+  const header = '<CreateTabs active="film" showRecreate={showRecreate} showClip={showClip} />'
+  assert.equal(frozen.split(header).length, 2, 'reviewed box has exactly one Film header')
+  return [file, frozen.replace(header, header.replace(' />', ' signedIn={!c.visitor} />'))]
+}))
 const load = createOfflineLoader()
 const gate = load('@/lib/cinematic/filmLook2511Server')
 const internal = load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]

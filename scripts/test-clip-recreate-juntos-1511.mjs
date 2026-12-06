@@ -90,7 +90,7 @@ async function casosA(o) {
   }
   const libraryUsesSameRule =
     dashboard.includes('useCreateNavigationVisibility(userEmail)') &&
-    dashboard.includes("<CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={pathname === '/account' ? 'account_top' : 'library_top'} />") &&
+    dashboard.includes("<CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={superficieDaMoldura(pathname)} active={abaDaMoldura(pathname)} />") &&
     dashboardHook.includes("readServerVisibility('/api/account/create-visibility')") &&
     visibilityRoute.includes('abaRecreateVisivel(user?.email)')
   const adsUsesSameRule = adsWorkspace.includes('showRecreate: abaRecreateVisivel(user?.email)') && adsWorkspace.includes('{...navigation}')
@@ -372,8 +372,8 @@ const MUTANTES = [
   ['M5 o pedido muda só na tela única', mut(RC, "const payload: Record<string, unknown> = { format: selected.id, mode: 'swap', seconds: selected.seconds, prompt, consent, simulate: false }", "const payload: Record<string, unknown> = { format: selected.id, mode: 'swap', seconds: selected.seconds + (moldura ? 1 : 0), prompt, consent, simulate: false }")],
   ['M6 a tela de sempre muda', mut(RC, '      {selected && <section className="rc-reference" aria-label="Base video">{palco}</section>}', '      {selected && <section className="rc-reference" aria-label="Template">{palco}</section>}')],
   ['M6b a vitrine perde o cabeçalho público', mut(RC, "currentFlow && flowBasePath === '/recreate' && !selected && !createTabs", "currentFlow && flowBasePath === '/recreate' && !selected && createTabs")],
-  ['M7 a aba Recreate volta na tela única', mut(JUNTOS, '<CreateTabs active="clip" showRecreate={false} showClip />', '<CreateTabs active="clip" showClip />')],
-  ['M8 o Clip some da barra (o defeito do dono)', mut(JUNTOS, '<CreateTabs active="clip" showRecreate={false} showClip />', '<CreateTabs active="clip" showRecreate={false} />')],
+  ['M7 a aba Recreate volta na tela única', mut(JUNTOS, 'active="clip" showRecreate={false} showClip', 'active="clip" showClip')],
+  ['M8 o Clip some da barra (o defeito do dono)', mut(JUNTOS, 'active="clip" showRecreate={false} showClip', 'active="clip" showRecreate={false}')],
   ['M9 "Recreate this" não escolhe', mut(JUNTOS, 'onClick={() => rc.escolher(padrao)}', 'onClick={() => rc.soltar(JUNTOS_VOLTA)}')],
   ['M10 efeito passa mesmo com o Recreate recusando', mut(JUNTOS, '{ event.preventDefault(); event.stopPropagation() }', '{ }')],
   ['M11 a barra do /create volta a ter Recreate para a casa', mut('lib/create/access.ts', "showRecreate: abaRecreateVisivel(user.email) }", "showRecreate: abaRecreateVisivel(user.email, 'off') }")],
@@ -392,7 +392,7 @@ const MUTANTES = [
   ['M19 o efeito repetido volta (a grade e as fileiras do Clips mostram o mesmo)', mut(JUNTOS, 'semRepetir={semRepetir} moldura=', 'moldura=')],
   ['M20 o filtro some sem a lista (esconde efeito na /clips de sempre)', mut(CLIPS, '.filter((fx) => !semRepetir?.has(fx.title.trim().toLowerCase())).map((fx) => ( // KINEO-CLIP-RECREATE-JUNTOS-1511 sem repetir', '.filter((fx) => !semRepetir || !semRepetir.has(fx.title.trim().toLowerCase())).map((fx) => ( // KINEO-CLIP-RECREATE-JUNTOS-1511 sem repetir')],
   ['M17 preço escrito na casca', mut(JUNTOS, "recriar: 'Recreate this ↗'", "recriar: 'Recreate this · ✦ 40 ↗'")],
-  ['A7 cabeçalho legado perde a origem da Conta', mut('app/(dashboard)/DashboardShell.tsx', "<CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={pathname === '/account' ? 'account_top' : 'library_top'} />", "<CreateMolduraTopo showRecreate={abaRecreateVisivel(userEmail)} showClip={clipNaMolduraVisivel(userEmail)} />"), 'A7'],
+  ['A7 cabeçalho legado perde a origem da Conta', mut('app/(dashboard)/DashboardShell.tsx', "<CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={superficieDaMoldura(pathname)} active={abaDaMoldura(pathname)} />", "<CreateMolduraTopo showRecreate={abaRecreateVisivel(userEmail)} showClip={clipNaMolduraVisivel(userEmail)} />"), 'A7'],
   ['M21 A7 Library usa showClip como showRecreate', mut('lib/create/useCreateNavigationVisibility.ts', 'showRecreate: result?.showRecreate === true', 'showRecreate: result?.showClip === true'), 'A7'],
 ]
 for (const [nome, o, expectedCase] of MUTANTES) {

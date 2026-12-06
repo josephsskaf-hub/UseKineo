@@ -7,7 +7,6 @@ export function leaveFilmForLibrary(owner: string, draft: GuestFilmDraft) {
   try {
     const storage = window.sessionStorage
     storage.removeItem(key)
-    if (!draft.text.trim()) return
     storage.setItem(key, JSON.stringify({ owner, draft, at: Date.now(), search: window.location.search }))
   } catch { /* Navigation still works when the browser refuses storage. */ }
 }

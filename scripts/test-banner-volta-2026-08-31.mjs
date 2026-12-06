@@ -21,7 +21,7 @@ check('cartaz de volta existe', i > 0)
 // O bloco vai do inicio do cartaz ate o fim da sua barra de acoes — delimitado
 // pelo texto do ultimo botao, nao por um numero de caracteres (que vazava para
 // codigo vizinho e dava falso positivo na checagem da pista do Codex).
-const fim = gc.indexOf('Open My Videos', i)
+const fim = gc.indexOf('Open Library', i)
 const bloco = gc.slice(i, fim + 120)
 
 check('botao de episodio 2 no cartaz', bloco.includes('Build episode 2'))
@@ -33,7 +33,7 @@ check('e um <button>, nao um link que sai da tela', /type="button"/.test(bloco))
 
 // ── nada foi removido: as duas acoes antigas continuam ───────────────────
 check('Watch now preservado', bloco.includes('Watch now'))
-check('Open My Videos preservado', bloco.includes('Open My Videos'))
+check('Open Library abre o acervo', bloco.includes('Open Library') && bloco.includes('href="/library"'))
 check('link do MP4 preservado', bloco.includes('serverActiveRender.videoUrl'))
 check('target=_blank do Watch preservado', bloco.includes('target="_blank"'))
 

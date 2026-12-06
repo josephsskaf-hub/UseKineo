@@ -157,7 +157,8 @@ function harness(options = {}, override) {
   const stubs = {
     react: { ...React, useState: state, useRef, useMemo, useEffect },
     '@/components/create/CreateTabs': {__esModule:true,default:props=>React.createElement('a',{href:props.recreateHref},'Recreate')},
-    '@/components/create/CreateNavConta': {__esModule:true,default:()=>React.createElement('a',{href:'/library'},'Library')},
+    '@/components/create/CreateNavConta': {__esModule:true,default:()=>React.createElement('button',{},'Credits')},
+    '@/components/create/LibraryTab': {__esModule:true,default:()=>React.createElement('a',{href:'/library'},'Library')},
     '@/components/KineoBolt': { KineoBrandIcon: () => React.createElement('span',{'aria-hidden':true},'ϟ') },
     'next/link': { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) },
     '@/lib/recreate/seuVideoRules': rules,

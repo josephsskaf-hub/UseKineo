@@ -64,6 +64,13 @@ const LINHAS = [
   ['Help', '/support'], ['Affiliate program', '/affiliate'],
 ]
 
+// The Library tab and account menu share the primary interface dictionary.
+const dict = require(join(ROOT, 'docs/recreate-0911/test-recreate.cjs')).loader()
+const menuLibraryLabel = lang => lang === 'en' ? 'Library'
+  : lang === 'es' ? dict('lib/ui/interfaceLabels').INTERFACE_ES.Library
+  : lang === 'hi' ? dict('lib/ui/interfaceHindi').INTERFACE_HI.Library
+  : dict('lib/ui/interface/' + lang).DICT.Library
+
 function verificar(fontes = {}) {
   const fonte = (rel) => (Object.hasOwn(fontes, rel) ? fontes[rel] : ler(rel)).replace(/\r\n/g, '\n')
   const falhas = []
@@ -202,7 +209,10 @@ function verificar(fontes = {}) {
   checa(fonte('app/support/page.tsx').includes('mailto:support@usekineo.com'), '/support dá um caminho real de ajuda')
   const copia = JSON.parse(fonte('lib/ui/refinementCopy.json'))
   for (const chave of [...regras.ACCOUNT_MENU_LINKS.map((r) => r.label), 'Upgrade', 'Sign out', 'Signing out…', 'Billing', 'Renews', 'Cancels on', 'access until then', 'Payment issue — update your card', 'Active subscription', 'credits left', 'credit left', 'Balance unavailable', 'Account', 'Language', 'Appearance']) {
-    for (const [lingua, tabela] of Object.entries(copia)) checa(typeof tabela[chave] === 'string' && tabela[chave].length > 0, `tradução de "${chave}" em ${lingua}`)
+    for (const [lingua, tabela] of Object.entries(copia)) {
+      const label = chave === 'Library' ? menuLibraryLabel(lingua) : tabela[chave]
+      checa(typeof label === 'string' && label.length > 0, `tradução de "${chave}" em ${lingua}`)
+    }
   }
   return falhas
 }

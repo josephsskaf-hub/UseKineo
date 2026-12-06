@@ -491,7 +491,7 @@ async function bateria(over = {}) {
       const v = cat.formatosParaOCliente('josephsskaf@gmail.com').find((f) => f.id === 'invasor-de-campo')
       if (!v || JSON.stringify(v.esperaMinutos) !== '[10,15]' || !cat.CAMPOS_DE_VITRINE.includes('esperaMinutos')) throw new Error('a vitrine não leva a espera')
       const tela = lf('app/recreate/RecreateClient.tsx')
-      if (!tela.includes('`about ${selected.esperaMinutos[0]} to ${selected.esperaMinutos[1]} minutes` : \'about 3 minutes\'') || !tela.includes('active ? `Creating your version: ${espera}. You can leave this page; it will be in My videos.`')) throw new Error('a tela não usa a espera do molde')
+      if (!tela.includes('`about ${selected.esperaMinutos[0]} to ${selected.esperaMinutos[1]} minutes` : \'about 3 minutes\'') || !tela.includes('active ? `Creating your version: ${espera}. You can leave this page; it will be in Library.`')) throw new Error('a tela não usa a espera do molde')
     })
     // ── KINEO-REMODELAMENTO-MOLDES-1611 [CEO 16/11]: moldes por DADOS (Pitch invader inalterado; basquete e cachorro craque só da casa) ──
     await check('moldes 1: o Pitch invader manda à fal e à montagem BYTE A BYTE o de antes (o retrato gravado em 16/11 antes da mudança)', async () => {

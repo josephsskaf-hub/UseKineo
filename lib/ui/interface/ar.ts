@@ -15,6 +15,7 @@ export const DICT: Record<string, string> = {
   'Examples': 'أمثلة',
   'Pricing': 'الأسعار',
   'Library': 'المكتبة',
+  'No films yet': 'لا توجد أفلام بعد',
   'Generation failed': 'فشل الإنشاء',
   'You can retry safely.': 'يمكنك إعادة المحاولة بأمان.',
   'This engine is not available on your account right now': 'هذا المحرك غير متاح في حسابك حاليًا',

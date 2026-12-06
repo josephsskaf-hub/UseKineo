@@ -16,6 +16,7 @@ export const INTERFACE_ES: Record<string, string> = {
   'Pricing': 'Planes',
   'Film': 'Película', 'Cartoon': 'Dibujos', 'Film in progress': 'Película en curso',
   'Library': 'Biblioteca',
+  'No films yet': 'Aún no hay películas',
   // KINEO-ENTREGA-NOITE-R6-2026-09-09 — as frases do cartão de falha que
   // pararam de chamar portão e resfriamento de "Generation failed".
   'Generation failed': 'No se pudo generar el vídeo',

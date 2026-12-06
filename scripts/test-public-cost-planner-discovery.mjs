@@ -58,7 +58,7 @@ check('/tools distinguishes cost output from text output', tools.includes("tool.
 // the paid generator, and must not let a local export pass as a saved Kineo video.
 check('/tools keeps the boundary section that hands a new film to Kineo', tools.includes('tools-boundary') && tools.includes('/free-ai-shorts-generator'))
 check('/tools says the new film needs an account', tools.includes('That next step requires an account'))
-check('/tools does not let a local export pass as a saved Kineo video', tools.includes('downloads are not saved to My Videos'))
+check('/tools does not let a local export pass as a saved Kineo video', tools.includes('downloads are not saved to Library'))
 
 check('/facts imports the canonical cost planner fact', factsPage.includes('PUBLIC_COST_PLANNER_FACT'))
 check('/facts publishes the canonical planner URL', factsPage.includes('PUBLIC_COST_PLANNER_FACT.url'))

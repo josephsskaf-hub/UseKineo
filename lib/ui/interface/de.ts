@@ -16,6 +16,7 @@ export const DICT: Record<string, string> = {
   'Pricing': 'Preise',
   'Film': 'Film', 'Cartoon': 'Zeichentrick', 'Image': 'Bild', 'Film in progress': 'Film in Arbeit',
   'Library': 'Bibliothek',
+  'No films yet': 'Noch keine Filme',
   'Generation failed': 'Generierung fehlgeschlagen',
   'You can retry safely.': 'Du kannst es gefahrlos noch einmal versuchen.',
   'This engine is not available on your account right now': 'Diese Engine ist auf deinem Konto gerade nicht verfügbar',

@@ -110,6 +110,10 @@ function film(changes = {}) {
     receipt.leaveFilmForLibrary('A', draft); location.search = ''
     assert.deepEqual(receipt.takeLibraryFilmDraft('A'), draft, 'text and settings restored')
     check(receipt.takeLibraryFilmDraft('A') === null, 'one-time draft')
+    const signupUrl = '?draft=00000000-0000-4000-8000-000000000001&volta=1'
+    location.search = signupUrl
+    receipt.leaveFilmForLibrary('A', { ...draft, text: '' })
+    assert.deepEqual(receipt.takeLibraryFilmDraft('A'), { ...draft, text: '' }, 'an intentional empty edit retains settings on the original signup URL')
     receipt.leaveFilmForLibrary('A', draft); check(receipt.takeLibraryFilmDraft('B') === null, 'another account cannot restore draft')
     receipt.leaveFilmForLibrary('A', draft); location.search = '?ideia=nova'
     check(receipt.takeLibraryFilmDraft('A') === null, 'new explicit entry wins')
@@ -151,6 +155,8 @@ function surfaces() {
     ['components/studio/StudioSimples.tsx', 'leaveFilmForLibrary(actor,'], ['components/studio/StudioSimples.tsx', 'takeLibraryFilmDraft(actor)'],
   ]
   for (const [file, target] of entries) check(raw(file).includes(target), file + ' missing ' + target)
+  const editor = raw('components/studio/StudioSimples.tsx')
+  check(editor.includes('const saved = libraryReturn ?? (entry.draftId') && editor.includes('!libraryReturn && entry.draftId'), 'the current edit outranks an older signup snapshot on Back')
   const names = execFileSync('git', ['ls-files', '-z', 'app','components','lib'], {encoding:'utf8', maxBuffer:8e6}).split('\0')
   const old = /\bmy videos\b/i
   const allowed = new Set(['Can I make my videos sharper?', 'Can I use the voices in my videos?', 'Does quso.ai publish my videos for me?', 'Filmes — Make my videos / Studio', 'Filmes (Make my videos)', 'sitelink "My Videos Library" (vercel.app/my-videos)'])
