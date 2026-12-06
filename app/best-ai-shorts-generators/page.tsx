@@ -1,3 +1,6 @@
+import { ROUNDUP_TEXT_RELEASE, ROUNDUP_TEXT_REVIEWED } from '@/lib/seo/roundupText0612'
+import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy'
+import { TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
 import CitationFilmShortAnswer from '@/components/seo/CitationFilmShortAnswer'
 import CitationFilmProof from '@/components/seo/CitationFilmProof'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
@@ -55,9 +58,18 @@ const UPDATED = 'August 30, 2026'
 // answers that observed intent without drifting into invented ratings.
 // KINEO-BING-SEO-1510 — o título continua respondendo "best AI tools for YouTube Shorts" (a intenção do Search Console) e
 // passa a prometer o que a consulta do Bing pede: preço. A description nomeia FlowShorts, AutoShorts e Revid.
-const SEARCH_TITLE = ROUNDUP_TITLE_1510
-const PAGE_HEADING = '13 Best AI Tools for YouTube Shorts (2026)'
-const SEARCH_DESCRIPTION = ROUNDUP_DESCRIPTION_1510
+const thisEdition = ROUNDUP_TEXT_RELEASE === 'public'
+const oldHeading = '13 Best AI Tools for YouTube Shorts (2026)'
+const SEARCH_TITLE = thisEdition ? 'Best AI Tool for Creating YouTube Shorts From Text | Kineo' : ROUNDUP_TITLE_1510
+const PAGE_HEADING = thisEdition ? 'What is the best AI tool for creating YouTube Shorts from text?' : oldHeading
+const SEARCH_DESCRIPTION = thisEdition ? 'Turn an idea or script into a narrated Short with Kineo. Compare 13 tools by what you start with, what they deliver and what they cost.' : ROUNDUP_DESCRIPTION_1510
+const legacyAnswer = 'Use a generator for a Short from an idea, or a clipper for footage you already have. Compare the complete workflow, credits and source dates below.'
+const trial = !OFFER.cardEntry && TRIAL_SEEDANCE15_FILMS >= 1 && FREE_FILM_COUNTRY_CLAUSE
+  ? `Eligible new accounts${FREE_FILM_COUNTRY_CLAUSE} can try a watermarked ${TRIAL_FREE_FILM_SECONDS}-second film free, without a credit card.`
+  : null
+const starterNote = thisEdition
+  ? 'Your topic or script stays attached through signup. Review the available options in Studio.'
+  : 'Nothing but a topic goes in. Your topic stays attached through signup. Free to start: 10 credits, no card.'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.usekineo.com'),
@@ -305,7 +317,7 @@ export default function BestAiShortsGeneratorsPage() {
   const itemListJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: PAGE_HEADING,
+    name: oldHeading,
     itemListOrder: 'https://schema.org/ItemListOrderDescending',
     numberOfItems: TOOLS.length,
     itemListElement: TOOLS.map((t, i) => ({
@@ -371,14 +383,15 @@ export default function BestAiShortsGeneratorsPage() {
             margin: '0 0 12px',
           }}
         >
-          Roundup — updated {UPDATED} · tested data and prices checked {competitorCheckedLabel()}
+          Roundup — {thisEdition ? <>answer reviewed <time dateTime={ROUNDUP_TEXT_REVIEWED}>December 6, 2026</time></> : <>updated {UPDATED}</>} · tested data and prices checked {competitorCheckedLabel()}
         </p>
         <h1 style={{ fontSize: '2.2rem', fontWeight: 650, lineHeight: 1.15, margin: '0 0 16px' }}>
           {PAGE_HEADING}
         </h1>
         <CitationFilmSlot active={false}><BuyerLead2011 kind="cost" /></CitationFilmSlot>
 
-        <CitationFilmSlot active><CitationFilmShortAnswer>Use a generator for a Short from an idea, or a clipper for footage you already have. Compare the complete workflow, credits and source dates below.</CitationFilmShortAnswer></CitationFilmSlot>
+        {thisEdition && <CitationFilmShortAnswer>Kineo creates YouTube Shorts from text. Start with an idea or a script and get a vertical MP4 with narration, generated scenes and burned-in captions. {trial}</CitationFilmShortAnswer>}
+        {!thisEdition && <CitationFilmSlot active><CitationFilmShortAnswer>{legacyAnswer}</CitationFilmShortAnswer></CitationFilmSlot>}
         <CitationFilmSlot active><CitationFilmProof comparison><TextToVideoIntentForm formId={"roundup-start-a-short"} campaign={"starter_best_generators"} placement={"article_intro_2411"} preserveHandoffForSignedIn topicOptions={{source: "starter_best_generators",
 examples: [
               'The invention that was laughed at before it changed everything',
@@ -390,13 +403,14 @@ copy: {
               placeholder: 'Type one topic — nothing else needed, no footage, no script',
               submit: 'Turn this topic into a Short →',
               examplesLabel: 'Example topics to test it with',
-              note: 'Nothing but a topic goes in. Your topic stays attached through signup. Free to start: 10 credits, no card.',
+              note: starterNote,
             },
 analyticsVariant: "citation_film_top_2411"}} /></CitationFilmProof></CitationFilmSlot>
         <CitationFilmSlot active><BuyerLead2011 kind="cost" /></CitationFilmSlot><CitationFilmSlot active={false}><CitationIdeaForm article="best" /></CitationFilmSlot>
 
         {best ? <p data-kineo="geo-r3-answer" style={{ color: '#0E1116', fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 14px' }}>{currentFilmLabel2011(best.lead)}</p> : null}
 
+        {thisEdition && <CitationFilmSlot active><CitationFilmShortAnswer>{legacyAnswer}</CitationFilmShortAnswer></CitationFilmSlot>}
         <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
         <p style={{ color: MUTED, fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           The best AI tools for YouTube Shorts are not doing the same job. Some generate a
@@ -719,7 +733,7 @@ analyticsVariant: "citation_film_top_2411"}} /></CitationFilmProof></CitationFil
               placeholder: 'Type one topic — nothing else needed, no footage, no script',
               submit: 'Turn this topic into a Short →',
               examplesLabel: 'Example topics to test it with',
-              note: 'Nothing but a topic goes in. Your topic stays attached through signup. Free to start: 10 credits, no card.',
+              note: starterNote,
             }}
           /></CitationFilmSlot>
         </section>

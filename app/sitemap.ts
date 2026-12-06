@@ -1,3 +1,4 @@
+import { ROUNDUP_TEXT_LASTMOD, ROUNDUP_TEXT_PATH, ROUNDUP_TEXT_RELEASE } from '@/lib/seo/roundupText0612'
 import { CITATION_TOOL_DRAFT_SLUGS, CITATION_PAGES_RELEASE, CITATION_DRAFT_SLUGS, CITATION_PAGES_REVIEWED_ISO } from '@/lib/growth/citationPagesRelease'
 import type { MetadataRoute } from 'next'
 import { CITATION_FILM_REVIEW_LASTMOD, CITATION_FILM_REVIEW_PATHS } from '@/lib/seo/citationFilmReview0312'
@@ -418,6 +419,11 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     changeFrequency: r.freq,
     priority: r.priority,
   }))
+  if (ROUNDUP_TEXT_RELEASE === 'public') {
+    const roundup = staticEntries.find(entry => entry.url === BASE + ROUNDUP_TEXT_PATH)
+    const reviewed = new Date(ROUNDUP_TEXT_LASTMOD)
+    if (roundup && roundup.lastModified < reviewed) roundup.lastModified = reviewed
+  }
   carimbaPaginasUgc2010(staticEntries) // KINEO-PAGINAS-UGC-2010 — home, /pricing e /ads ganharam link para as páginas novas
   staticEntries.push({
     url: `${BASE}/do-shorts-count-toward-4000-watch-hours`,
