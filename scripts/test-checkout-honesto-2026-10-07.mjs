@@ -121,6 +121,10 @@ function makeWorld({ stubs = {}, sources = {}, transforms = {}, globals = {} }) 
     }
     const mod = { exports: {} }
     cache.set(rel, mod)
+    if (rel.endsWith('.json')) {
+      mod.exports = JSON.parse(src)
+      return mod.exports
+    }
     const req = (spec) => {
       if (Object.prototype.hasOwnProperty.call(stubs, spec)) return stubs[spec]
       let target = null
