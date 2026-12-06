@@ -9,8 +9,9 @@ export const KLING4_T2V_MODEL = 'kling/v4/text-to-video'
 export const KLING4_I2V_MODEL = 'kling/v4/image-to-video'
 export const KLING4_REFERENCE_MODEL = 'kling/v4/reference-to-video'
 export type Kling4CharacterReference = { imageUrl: string; continuity: string }
+export type Kling4AspectRatio = '9:16' | '16:9'
 
-export function buildKling4ReferenceInput(shots: readonly { prompt: string; duration: number }[], reference: Kling4CharacterReference) {
+export function buildKling4ReferenceInput(shots: readonly { prompt: string; duration: number }[], reference: Kling4CharacterReference, aspectRatio: Kling4AspectRatio = '9:16') {
   const duration = shots.reduce((sum, shot) => sum + shot.duration, 0)
   if (!Number.isInteger(duration) || duration < 3 || duration > 30 || shots.some(s =>
     !Number.isInteger(s.duration) || s.duration < 1 || !s.prompt.trim())) throw new Error('invalid_kling4_reference_plan')
@@ -23,7 +24,7 @@ export function buildKling4ReferenceInput(shots: readonly { prompt: string; dura
     const action = chars.length <= budget ? raw : chars.slice(0, budget).join('').replace(/\s+\S*$/u, '').trimEnd()
     return { prompt: action + tail, duration: shot.duration }
   })
-  return { model: KLING4_REFERENCE_MODEL, input: { image_urls: [reference.imageUrl], multi_prompt, duration, resolution: '720p', aspect_ratio: '9:16' } }
+  return { model: KLING4_REFERENCE_MODEL, input: { image_urls: [reference.imageUrl], multi_prompt, duration, resolution: '720p', aspect_ratio: aspectRatio } }
 }
 export const KLING4_TRIAL_TIMEOUT_MS = 8 * 60_000
 
@@ -166,7 +167,7 @@ export function semFichaDoPersonagem(prompt: string, nomes: readonly string[]): 
   if (saiu) t = t.replace(ESTILO_DA_FICHA_RE, ' ')
   return limpa(t)
 }
-export function buildKling4ReferenciaUnicaInput(shots: readonly { prompt: string; duration: number }[], ref: Kling4ReferenciaUnica) {
+export function buildKling4ReferenciaUnicaInput(shots: readonly { prompt: string; duration: number }[], ref: Kling4ReferenciaUnica, aspectRatio: Kling4AspectRatio = '9:16') {
   const duration = shots.reduce((sum, shot) => sum + shot.duration, 0)
   if (!/^https:\/\/[^\s]+$/i.test(ref.imageUrl) || !ref.frase.trim() || duration !== 15 || !shots.length || shots.length > 6 ||
     shots.some((s) => !Number.isInteger(s.duration) || s.duration < 1 || !s.prompt.trim())) return null
@@ -195,7 +196,7 @@ export function buildKling4ReferenciaUnicaInput(shots: readonly { prompt: string
   // planosComFrase fica FORA do input (não vai à fal): é a decisão deste montador, a única fonte de onde a frase entrou (o juiz e o claim leem daqui)
   // KINEO-DUAS-REFERENCIAS-2411 — com o 2º personagem citado em algum plano: image_urls [protagonista, 2º] e planosComSegunda (fora do input, como planosComFrase)
   const usaSegundo = !!seg && comSegundo.some(Boolean)
-  return { model: KLING4_REFERENCE_MODEL, input: { image_urls: usaSegundo && seg ? [ref.imageUrl, seg.imageUrl] : [ref.imageUrl], multi_prompt, duration, resolution: '720p', aspect_ratio: '9:16' } as Record<string, unknown>, planosComFrase: comPersonagem as readonly boolean[], fichaRetirada: fichaRetirada as readonly (string | null)[],
+  return { model: KLING4_REFERENCE_MODEL, input: { image_urls: usaSegundo && seg ? [ref.imageUrl, seg.imageUrl] : [ref.imageUrl], multi_prompt, duration, resolution: '720p', aspect_ratio: aspectRatio } as Record<string, unknown>, planosComFrase: comPersonagem as readonly boolean[], fichaRetirada: fichaRetirada as readonly (string | null)[],
     ...(usaSegundo ? { planosComSegunda: comSegundo as readonly boolean[] } : {}) }
 }
 
@@ -205,7 +206,7 @@ export function buildKling4ReferenciaUnicaInput(shots: readonly { prompt: string
 // kettlebell; o HIIT só aparece depois de a fala acabar). `pelaVoz` (só quando o despacho mede a voz e o interruptor está ligado):
 // cada fronteira de plano cai onde a fala da seção termina, na escala da voz MEDIDA; o silêncio depois da fala vai inteiro para o
 // último plano; piso de 2 s por plano (o schema da fal aceita 1–30). Sem `pelaVoz` = a régua de sempre, byte a byte.
-export type Kling4TrialTiming = { papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)
+export type Kling4TrialTiming = { papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: Kling4AspectRatio /* KINEO-KLING4-16X9-SEM-H3-0612 */ } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)
 export const KLING4_PISO_PELA_VOZ = 2
 /** Interruptor. 'all' desde 13/11 05:11: o dono viu o antes e depois com som (prova paga no pedido salvo do 9e902872: cortes 2,08/4,08/7,13 s
  *  contra a fala 4,0/7,0 s) e escolheu "A", ligar para todos. Reverter: 'off' devolve a régua antiga, byte a byte, a todo mundo;
@@ -343,9 +344,10 @@ function montarKling4TrialInput(prompts: readonly string[], approvedStills: read
   const total = kling4TrialClipTotal(timing?.clipSeconds) // KINEO-K4-GRATIS-20S-1711 — 15 sem clipSeconds (hoje)
   const pelaVoz = timing?.pelaVoz ? kling4TrialSceneDurationsPelaVoz(timing.voiceovers, timing.pelaVoz.segundosDaVoz, total) : null // KINEO-K4-DURACAO-PELA-VOZ-1311
   const seconds = pelaVoz ?? kling4TrialSceneDurations(timing?.voiceovers ?? shots.map(() => ''), timing?.wordsPerSecond ?? 1, total)
-  if (timing?.fixedCharacter) return buildKling4ReferenceInput(shots.map((prompt, i) => ({ prompt, duration: seconds[i] })), timing.fixedCharacter)
+  const aspectRatio: Kling4AspectRatio = timing?.aspectRatio === '16:9' ? '16:9' : '9:16' // KINEO-KLING4-16X9-SEM-H3-0612 — sem aspectRatio = '9:16' byte a byte
+  if (timing?.fixedCharacter) return buildKling4ReferenceInput(shots.map((prompt, i) => ({ prompt, duration: seconds[i] })), timing.fixedCharacter, aspectRatio)
   if (timing?.referenciaUnica) { // KINEO-REFERENCIA-UNICA-2411 — o montador só aceita o clipe de 15 s; o personagem fixo do fundador (acima) ganha
-    const unica = buildKling4ReferenciaUnicaInput(shots.map((prompt, i) => ({ prompt, duration: seconds[i] })), timing.referenciaUnica)
+    const unica = buildKling4ReferenciaUnicaInput(shots.map((prompt, i) => ({ prompt, duration: seconds[i] })), timing.referenciaUnica, aspectRatio)
     if (unica) return unica
   }
   const first = approvedStills[0] || null
@@ -367,7 +369,7 @@ function montarKling4TrialInput(prompts: readonly string[], approvedStills: read
     model: first ? KLING4_I2V_MODEL : KLING4_T2V_MODEL,
     input: {
       multi_prompt: multiPrompt, duration: total, resolution: '720p', // KINEO-K4-GRATIS-20S-1711 — a soma dos planos (schema kling/v4: 3–30 s)
-      ...(first ? { start_image_url: first, ...(middle.length ? { middle_image_urls: middle } : {}) } : { aspect_ratio: '9:16' }),
+      ...(first ? { start_image_url: first, ...(middle.length ? { middle_image_urls: middle } : {}) } : { aspect_ratio: aspectRatio }),
     } as Record<string, unknown>,
   }
 }

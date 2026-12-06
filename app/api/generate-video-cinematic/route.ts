@@ -43,6 +43,7 @@ import { FILME_15S_SEM_H3_0212, FILME_15S_SEM_H3_0212_VERSAO, FILME_15S_USD_POR_
 import { reservarKling4DaPorta0212, kling4DaPortaHoje0212, gravarSeloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
 import { cobrancaDoNascimento0212, seloDoNascimentoH3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2
 import { FATIA_16S_SEM_H3_0612, portaFatia16s0612, tentarRitmoFatia16s0612, adaptarEntradaGemini16x9_0612, relatoEnsaioFatia16s0612, type PortaFatia16s0612, type EntradaGemini16x9_0612 } from '@/lib/cinematic/fatia16sSemH30612' // KINEO-FATIA-16S-SEM-H3-0612
+import { KLING4_16X9_RESERVA_0612, kling4Reserva16x9Ligada0612, validarReservaKling4_16x9_0612 } from '@/lib/cinematic/kling4Reserva16x9_0612' // KINEO-KLING4-16X9-SEM-H3-0612
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
 import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScript' // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"]
 import { K4_REGUA_DO_FECHO_1911, reguaDoFechoLigada } from '@/lib/kling4TrialEncaixe' // KINEO-REGUA-DO-FECHO-1911
@@ -7934,6 +7935,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (q) Object.assign(r.timing, { fixedCharacter: a.timing.fixedCharacter })
       }
       if (q && a.timing.clipSeconds) Object.assign(r.timing, { clipSeconds: a.timing.clipSeconds }) // KINEO-K4-GRATIS-20S-1711 — o plano por seção leva o total do clipe (sem o campo = 15)
+      if (q && a.timing.aspectRatio) Object.assign(r.timing, { aspectRatio: a.timing.aspectRatio }) // KINEO-KLING4-16X9-SEM-H3-0612 — preserva 16:9 em roteiros de 4+ seções
       if (q && a.timing.referenciaUnica) Object.assign(r.timing, { referenciaUnica: { ...a.timing.referenciaUnica, metades: q.grupos.flatMap((g) => g.map(() => g.length > 1)) } }) // KINEO-REFERENCIA-UNICA-2411 — o plano por seção leva a referência (sem o campo = o de hoje) · KINEO-REFERENCIA-UNICA-PUBLIC-2411: + quais planos são metade de cena fundida (a ficha ali é herança)
       const r2 = { ...r, prompts: r.prompts.map((p) => comSuperficieNoPlano(p)) } // KINEO-BALAO-SEM-LETRA-1111 [CEO 11/11] — a metade da cena fundida nasce da pista da seção depois da proteção de superfície: balão/página/tela dela ganha a frase sem letra aqui
       const r3 = kling4PlanoVariado ? { ...r2, prompts: planosComEscalaVariada(r2.prompts, r2.approvedStills).prompts } : r2 // KINEO-K4-PLANO-VARIADO-1111 — escala diferente de plano a plano (nunca dois closes seguidos); plano com imagem-chave fica como está
@@ -8739,7 +8741,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (b) — o teto do Kling 4
     if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComCloseSemMarca0112(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — o teto do Kling 4; a cauda da boca segue no fim
     // Final scene speech, after short-film repairs; this is the same voice/language/speed ruler signed for compose.
-    const kling4Timing: { fixedCharacter?: Kling4CharacterReference; referenciaUnica?: ReferenciaUnica2411 /* KINEO-REFERENCIA-UNICA-2411 */; referenciaUnicaRecusa?: MotivoClienteSemReferencia2411 /* KINEO-REFERENCIA-UNICA-HUMANO-2411 — só o código, para o claim */; referenciaUnicaDoCliente?: true /* [revisora 24/11, volta 3] admitido pela guarda: o claim conta quando o montador recusa */; voiceovers: string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number } = { voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond } // KINEO-K4-DURACAO-PELA-VOZ-1311: + pelaVoz (preenchido depois da medida da voz)
+    const kling4Timing: { fixedCharacter?: Kling4CharacterReference; referenciaUnica?: ReferenciaUnica2411 /* KINEO-REFERENCIA-UNICA-2411 */; referenciaUnicaRecusa?: MotivoClienteSemReferencia2411 /* KINEO-REFERENCIA-UNICA-HUMANO-2411 — só o código, para o claim */; referenciaUnicaDoCliente?: true /* [revisora 24/11, volta 3] admitido pela guarda: o claim conta quando o montador recusa */; voiceovers: string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: '9:16' | '16:9' /* KINEO-KLING4-16X9-SEM-H3-0612 */ } = { voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond, ...(fatia16s0612?.aspecto === '16:9' && kling4Reserva16x9Ligada0612(KLING4_16X9_RESERVA_0612, casaExata0212) ? { aspectRatio: '16:9' as const } : {}) } // KINEO-K4-DURACAO-PELA-VOZ-1311: + pelaVoz (preenchido depois da medida da voz)
     if (ensaioPersonagemFixo && kling4TrialCandidate && classicVisualMode === 'character_story') {
       const reference = fixedCharacterReference(qualitySnapshot, [pedidoDoCliente, prompt].filter(Boolean).join('\n'))
       if (reference) kling4Timing.fixedCharacter = reference
@@ -8918,8 +8920,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // KINEO-TOMADA-DO-MOTOR-2511 [CEO 25/11 16:25] a chave sem deploy (tabela chaves_de_motor): 'kling4'/'reserva' = nenhum pedido ao Gemini; 'gemini' = o Gemini
       // mesmo com a constante desligada; sem a chave (ou erro) = o código, como antes
       const eh16x9Fatia0612 = typeof fatia16s0612 !== 'undefined' && fatia16s0612?.aspecto === '16:9' // KINEO-FATIA-16S-SEM-H3-0612
+      const reservaK416x9_0612 = eh16x9Fatia0612 && typeof kling4Reserva16x9Ligada0612 === 'function' && typeof KLING4_16X9_RESERVA_0612 !== 'undefined' && kling4Reserva16x9Ligada0612(KLING4_16X9_RESERVA_0612, casaExata0212) // KINEO-KLING4-16X9-SEM-H3-0612
       const motor2511 = typeof motorDoFilmeGratis2511 === 'function' ? await motorDoFilmeGratis2511(cinematicAdmin) : null
-      if (eh16x9Fatia0612 && (motor2511 === 'kling4' || motor2511 === 'reserva' || (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)))) throw new Kling4TrialRefusedError(0) // KINEO-FATIA-16S-SEM-H3-0612: 16:9 nunca cai em Kling 4 9:16
+      if (eh16x9Fatia0612 && !reservaK416x9_0612 && (motor2511 === 'kling4' || motor2511 === 'reserva' || (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)))) throw new Kling4TrialRefusedError(0) // KINEO-FATIA-16S-SEM-H3-0612: 16:9 nunca cai em Kling 4 9:16
+      if (reservaK416x9_0612 && motor2511 === 'reserva') throw new Kling4TrialRefusedError(0) // KINEO-KLING4-16X9-SEM-H3-0612: só 'reserva' força H3; 'kling4' cai em Kling 4 16:9
       if (motor2511 === 'kling4' || motor2511 === 'reserva') return null
       if (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)) return null
       const e = kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing })
@@ -8933,16 +8937,18 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const nome2511 = (n: string | null | undefined) => { const p = papelDoNome2511(n); return p && typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(p, { contexto: refs2511.filter(Boolean).join('\n'), ordem: refs2511 }) : p } // KINEO-FAMOSO-FORA-DO-TEXTO-2511 (typeof: as fatias que os guardiões executam não têm a limpeza no escopo): + o nome de figura atual da lista sai do cabeçalho (o texto dos planos já sai limpo do envio)
       if (eh16x9Fatia0612 && typeof adaptarEntradaGemini16x9_0612 === 'function') {
         const g16x9 = adaptarEntradaGemini16x9_0612({ wireModel: wire.model, wireInput: wire.input, nomesRef: [nome2511(ru?.nomes?.[0]), nome2511(ru?.segundo?.nomes?.[0])] })
-        if (!g16x9) throw new Kling4TrialRefusedError(0) // KINEO-FATIA-16S-SEM-H3-0612: 16:9 nunca cai em Kling 4 9:16; devolve limpo ao H3 16:9
+        if (!g16x9) { if (reservaK416x9_0612) return null; throw new Kling4TrialRefusedError(0) } // KINEO-KLING4-16X9-SEM-H3-0612: com reserva 16:9 cai em Kling 4 16:9 (nunca H3)
         try {
           const job = await submitGeminiTrialVideo(g16x9.entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { kling4Posts++; ctxDespacho().totalPosts++ } }, g16x9.model)
           gemini2511.entrada = g16x9.entrada; gemini2511.kling4 = null // KINEO-FATIA-16S-SEM-H3-0612: 16:9 nunca guarda reserva 9:16 para /status
+          if (reservaK416x9_0612 && typeof validarReservaKling4_16x9_0612 === 'function') gemini2511.kling4 = validarReservaKling4_16x9_0612(wire) // KINEO-KLING4-16X9-SEM-H3-0612: guarda reserva Kling 4 16:9 (rejeita 9:16) para queda assíncrona no /status
           void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, request_id: job.requestId, aceito: true, modelo: g16x9.model, aspecto: '16:9', fotos: 'image_urls' in g16x9.entrada ? g16x9.entrada.image_urls.length : 'image_url' in g16x9.entrada ? 1 : 0, planos: (wire.input.multi_prompt as unknown[]).length, caracteres: g16x9.entrada.prompt.length } }).catch(() => false)
           return job
         } catch (err) {
           if (!(err instanceof GeminiRecusadoNoEnvio)) throw err
           gemini2511.recusaNoEnvio = err.http
           void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, aceito: false, http: err.http, modelo: g16x9.model, aspecto: '16:9' } }).catch(() => false)
+          if (reservaK416x9_0612) return null // KINEO-KLING4-16X9-SEM-H3-0612: recusa 4xx em 16:9 cai no Kling 4 16:9 (ZERO H3)
           throw new Kling4TrialRefusedError(0) // KINEO-FATIA-16S-SEM-H3-0612: recusa 4xx em 16:9 cai limpo no H3 16:9, nunca no Kling 4 9:16
         }
       }
