@@ -63,6 +63,8 @@ const countPlot=(values)=>renderToStaticMarkup(React.createElement(charts.CountH
 assert.ok(!countPlot(constant).includes('fm-growth-outlier'))
 assert.ok(countPlot([10,...constant.slice(1)]).includes('fm-growth-outlier'))
 assert.ok(countPlot(constant).includes('fm-growth-band') && !countPlot(constant).includes('NaN'))
+assert.match(countPlot(constant),/Escala 0–7/)
+assert.match(countPlot(fixtureDays.map(()=>100)),/Escala 0–120/)
 const scorePlot=renderToStaticMarkup(React.createElement(charts.ScoreHistory,{days:fixtureDays}))
 assert.match(scorePlot,/05\/12 · Omni .*\(n=3\)/)
 assert.match(scorePlot,/05\/12 · H3 .*\(n=3\)/)
@@ -102,4 +104,7 @@ for (const [from,to] of [
 const scoreDate='const day = byDay.get(brasilDay(note.quando))!'
 assert.ok(fs.readFileSync(reader,'utf8').includes(scoreDate))
 await assert.rejects(checkRead((file,src)=>file===reader?src.replace(scoreDate,'const day = byDay.get(brasilDay(note.updated_at || note.quando))!'):src).then(checkScore),/Notas agrupadas|Cada filme|Expected values/)
+const eligibility="!video.quality_mode?.startsWith('cinematic')"
+assert.ok(fs.readFileSync(reader,'utf8').includes(eligibility))
+await assert.rejects(checkRead((file,src)=>file===reader?src.replace(eligibility,'!FILM_QUALITIES.includes(video.quality_mode)'):src).then(checkScore),/Notas agrupadas pelo dia do filme/)
 console.log('PASS · 7 cartões · notas por dia e motor · denominador 11 · semanas completas · lacunas e séries constantes · estados de leitura e mutantes')

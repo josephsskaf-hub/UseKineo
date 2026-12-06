@@ -13,10 +13,10 @@ export function CountHistory({values,days}:{values:(number|null)[];days:GrowthDa
     return {date:tick(day.day),value:values[i],mean,low:mean===null?null:Math.max(0,mean-spread),high:mean===null?null:mean+spread}
   }).reverse()
   if (!points.some(p=>p.value!=null)) return null
-  const ceiling=Math.max(1,...points.map(p=>Math.max(p.value??0,p.high??0)))
+  const ceiling=Math.ceil(Math.max(1,...points.map(p=>Math.max(p.value??0,p.high??0))))
   const y=(n:number)=>37-33*n/ceiling
   const describe=(p:typeof points[number])=>p.date+' · '+format(p.value)+' · média dos 7 dias anteriores '+format(p.mean)
-  return <svg className="fm-growth-chart" viewBox="0 0 124 40" role="img" aria-label={'14 dias, eixo desde zero. '+points.map(describe).join('; ')}>
+  return <div><svg className="fm-growth-chart" viewBox="0 0 124 40" role="img" aria-label={'14 dias, eixo de zero a '+ceiling+'. '+points.map(describe).join('; ')}>
     <line x1="2" x2="122" y1="37" y2="37" className="fm-growth-axis"/>
     {points.map((p,i)=>{
       const prev=points[i-1]
@@ -26,7 +26,7 @@ export function CountHistory({values,days}:{values:(number|null)[];days:GrowthDa
     })}
     <path d={line(points.map(p=>p.mean),y)} className="fm-growth-line"/>
     {points.map((p,i)=>p.value!=null && <circle key={p.date} cx={x(i)} cy={y(p.value)} r="2" className={p.low!==null && p.high!==null && (p.value<p.low || p.value>p.high)?'fm-growth-outlier':'fm-growth-dot'}><title>{describe(p)}</title></circle>)}
-  </svg>
+  </svg><small>Escala 0–{format(ceiling)}</small></div>
 }
 
 export function ScoreHistory({days}:{days:GrowthDay[]}) {
