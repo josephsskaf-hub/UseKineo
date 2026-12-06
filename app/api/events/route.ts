@@ -18,7 +18,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 // usadas pelo handoff do GPT e pelo episode-link. REUSAR em vez de redigitar:
 // duas cópias da mesma regra divergem e a que ninguém audita passa a mentir
 // (memória `a-regra-vive-em-varios-arquivos`).
-import { clientIp, hashIp, isLikelyBot } from '@/lib/requestIdentity'
+import { botFamily, clientIp, hashIp, isLikelyBot, ROBO_FAMILIA_0612 } from '@/lib/requestIdentity'
 import { businessAdsStamp } from '@/lib/growth/businessAdsAttribution'
 import { EVENTO_POUSO, carimbarPaisDaVisita } from '@/lib/growth/paisDaVisita' // KINEO-PAIS-NA-VISITA-0312
 
@@ -564,6 +564,8 @@ export async function POST(req: NextRequest) {
       ...metadata,
       ip_hash: hashIp(clientIp(req.headers)),
       is_bot: isLikelyBot(uaHeader),
+      // KINEO-ROBO-FAMILIA-0612 — família fechada do robô (nunca UA cru), escrita depois do spread para impedir forja.
+      ...(ROBO_FAMILIA_0612 && typeof botFamily === 'function' ? { bot_family: botFamily(uaHeader) } : {}),
       // GPT-5H: after the client spread; cohort uses deployment, not wall clock.
       ...businessAdsStamp(name, process.env.VERCEL_GIT_COMMIT_SHA),
     }
