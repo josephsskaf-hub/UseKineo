@@ -36,7 +36,7 @@ export type ModoOmniPagante35s0612 = 'off' | 'internal' | 'public'
  * 'internal' = apenas casa exata com plano pago ativo (validação interna da trilha pagante).
  * 'public' = todo cliente com plano pago ativo no servidor (virar esta única linha para liberar).
  */
-export const OMNI_MULTIBLOCO_PAGANTE_35S_0612: ModoOmniPagante35s0612 = 'off'
+export const OMNI_MULTIBLOCO_PAGANTE_35S_0612: ModoOmniPagante35s0612 = 'public' // AUTORIZADO-PUBLIC-35S-PAGANTE-0612 [dono 06/12 13:22 + CEO 14:34 · nota 8,2] — reverter = 'off'
 
 export const OMNI_PAGANTE_35S_0612_VERSAO = 'omni_pagante_35s_0612_v1'
 export const OMNI_PAGANTE_35S_EVENTO = 'omni_multibloco_pagante_35s_0612'

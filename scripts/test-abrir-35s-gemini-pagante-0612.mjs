@@ -92,8 +92,8 @@ async function runSuite(overrides = {}) {
     checks.push(name)
   }
 
-  // 1. Estado de nascimento das chaves
-  assert('chave_pagante_nasce_off', pag.OMNI_MULTIBLOCO_PAGANTE_35S_0612 === 'off')
+  // 1. Estado das chaves (AUTORIZADO-PUBLIC-35S-PAGANTE-0612: pagante 17..35 s em 'public'; casa segue 'internal')
+  assert('chave_pagante_aberta_public', pag.OMNI_MULTIBLOCO_PAGANTE_35S_0612 === 'public')
   assert('chave_casa_segue_internal', desp.OMNI_MULTIBLOCO_0612 === 'internal')
 
   // 2. OFF = origin/main byte a byte para cliente externo
@@ -298,7 +298,7 @@ async function runSuite(overrides = {}) {
     blocosSegundos: [12, 12, 11],
     custoPrevistoUsd: 3.21,
   })
-  assert('dry_run_casa_mostra_chave_e_simulacao', dryCasa && dryCasa.chave === 'off' && dryCasa.decisao_atual.motivo === 'chave_off' && dryCasa.simulacao_pagante_em_public.admitido === true && dryCasa.creditos_atuais === 21 && dryCasa.motor_selo_esperado === 'Gemini Omni Flash 1.2')
+  assert('dry_run_casa_mostra_chave_e_simulacao', dryCasa && dryCasa.chave === 'public' && dryCasa.decisao_atual.admitido === true && dryCasa.simulacao_pagante_em_public.admitido === true && dryCasa.creditos_atuais === 21 && dryCasa.motor_selo_esperado === 'Gemini Omni Flash 1.2')
 
   // 17. Amarração estática em app/api/generate-video-cinematic/route.ts
   assert('rota_le_isPayingPlan_do_servidor', /isPayingPlan\(planVal\)/.test(routeSrc))
@@ -313,9 +313,14 @@ async function runSuite(overrides = {}) {
 
 const MUTANTS = [
   {
-    name: 'M1_chave_nasce_public',
+    name: 'M1_chave_volta_para_off',
     file: 'lib/cinematic/omniPagante35s0612.ts',
-    mutate: (s) => s.replace("export const OMNI_MULTIBLOCO_PAGANTE_35S_0612: ModoOmniPagante35s0612 = 'off'", "export const OMNI_MULTIBLOCO_PAGANTE_35S_0612: ModoOmniPagante35s0612 = 'public'"),
+    mutate: (s) => s.replace("export const OMNI_MULTIBLOCO_PAGANTE_35S_0612: ModoOmniPagante35s0612 = 'public'", "export const OMNI_MULTIBLOCO_PAGANTE_35S_0612: ModoOmniPagante35s0612 = 'off'"),
+  },
+  {
+    name: 'M1b_modo_off_nao_fecha_tudo',
+    file: 'lib/cinematic/omniPagante35s0612.ts',
+    mutate: (s) => s.replace("if (modo === 'off')", "if (false && modo === 'off')"),
   },
   {
     name: 'M2_libera_gratis_sem_paganteAtivo',
