@@ -43,6 +43,9 @@ export function classificarArquivos(entries) {
     // Scripts de teste e docs nunca elevam a faixa sozinhos
     if (/^(?:docs\/|scripts\/)/i.test(file)) continue
 
+    // Leitores/telas somente do /admin (nunca app/api/admin/send-*, que enviam e-mail a cliente) = Faixa 1
+    if (/^(?:lib\/admin\/|components\/admin\/|app\/(?:\(dashboard\)\/)?admin\/)/i.test(file)) continue
+
     const hit3 = FAIXA_3_RULES.find((r) => r.re.test(file))
     if (hit3) {
       faixa = Math.max(faixa, 3)
