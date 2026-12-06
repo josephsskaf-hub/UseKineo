@@ -10,6 +10,7 @@ import { BuyerLead2011, BuyerDecision2011 } from '@/components/seo/BuyerDecision
 import { BUYER_2011 } from '@/lib/seo/buyerAnswers2011'
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
+import Link from 'next/link'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home (no lugar dos 3 exemplos velhos)
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO, VITRINE_LINHA_PT } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
@@ -109,6 +110,23 @@ export default function GeradorDeShortsPage() {
             </a>
           }
         />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '14px 0 0' }}>
+          <Link
+            href="/pricing"
+            data-kineo="hero-pricing-shortcut"
+            style={{
+              display: 'inline-block',
+              border: '1px solid #D2D2CD',
+              color: '#0E1116',
+              fontWeight: 750,
+              padding: '12px 20px',
+              borderRadius: 980,
+              textDecoration: 'none',
+            }}
+          >
+            Ver planos e preços →
+          </Link>
+        </div>
 
         <TopicGeneratorForm
           campaign={CAMPAIGN}
