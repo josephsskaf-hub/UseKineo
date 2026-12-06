@@ -77,23 +77,20 @@ import { creditsForSeconds, renderProfile, creditsPerSecond } from '@/lib/render
 // aqui que degrada com o tempo.
 const DEFAULT_OVERHEAD_FACTOR = 1.115
 
-// ⚠️ KINEO-SUPPLIER-ALARM-2026-08-11 — DEFAULTS CORRIGIDOS, e isto era um
-// FALSO POSITIVO VIVO, não cosmética.
+// ⚠️ KINEO-CREATOMATE-ALARME-10K-0612 [dono + CEO 06/12/2026] — default volta
+// para 10.000 créditos/ciclo (Growth 10K, virada dia 10).
 //
-// Depois do apagão de 09–11/08 o plano foi trocado: o ciclo atual tem **30.000
-// créditos e renova em 10/09**, ou seja começou em 10/08. Os defaults antigos
-// (10.000 créditos, virada no dia 1) somavam TODOS os vídeos desde 01/08 contra
-// um teto 3× menor — o medidor leria >100% de forma permanente e mandaria os
-// e-mails de 95% e 100% num ciclo que mal começou. Um alarme que grita num dia
-// saudável é como o fundador aprende a ignorar o alarme; era exatamente o risco
-// que este commit existe para eliminar.
+// Em 06/12/2026 o fundador agendou a descida de 30.000 para Growth 10K com
+// efeito em 10/12 (painel real do fornecedor em 06/12: 3.111 de 30.000 usados
+// no ciclo 10/11→09/12; com 3.111 usados o alarme de 70% = 7.000 NÃO dispara
+// falso positivo). A gravação de env na Vercel respondeu 403, então o teto
+// default vive aqui no código; `KINEO_CREATOMATE_PLAN_CREDITS` e
+// `KINEO_CREATOMATE_CYCLE_DAY` continuam prevalecendo se definidas no ambiente.
 //
-// Conferência com o banco em 11/08: 2 vídeos completos e 90s desde 10/08 —
-// consistente com um ciclo recém-iniciado, e incompatível com o ciclo do dia 1.
-// As envs KINEO_CREATOMATE_PLAN_CREDITS / _CYCLE_DAY continuam mandando mais
-// que estes defaults, e é por elas que a próxima troca de plano se resolve sem
-// deploy.
-const DEFAULT_PLAN_CREDITS = 30_000
+// Histórico: em 11/08/2026 o plano havia subido para 30.000 (virada dia 10)
+// após o apagão de 09–11/08; com o perfil 1080×1920@24fps (20/08) e filmes mais
+// curtos, a queima caiu de ~12.148 cr (set) para ~3.443 cr (nov/dez).
+const DEFAULT_PLAN_CREDITS = 10_000
 const DEFAULT_CYCLE_DAY = 10
 
 // 70 = a folga que o fundador pediu depois do segundo apagão (dias para agir,
