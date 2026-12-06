@@ -26,7 +26,7 @@ import { LEDGER_GRANT_EVENTS, summarizeLedgerGrants, type LedgerGrantEvent } fro
 import { rotuloCredito } from '@/lib/admin/rotuloCredito' // KINEO-ROTULO-CREDITO-1510
 import { isNarrationCompletionEvent } from '@/lib/admin/narrationCompletion' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 import { createLiveCache } from '@/lib/admin/liveCache'
-import { liveArrivalFor, liveSessionStarts, type LiveArrival } from '@/lib/admin/livePresence'
+import { countsForOnline, liveArrivalFor, liveSessionStarts, type LiveArrival } from '@/lib/admin/livePresence'
 import { visitJourney, type VisitJourney } from '@/lib/admin/visitJourney'
 import { requestedFilmModeLabel } from '@/lib/engineLabel'
 import { motorEntregueDe, rotuloMotorGrupo, type MotorEntregue } from '@/lib/admin/motorEntregue' // KINEO-PAINEL-MOTOR-ENTREGUE-0211
@@ -239,13 +239,7 @@ async function loadLiveData(admin: NonNullable<ReturnType<typeof serviceClient>>
     // (cinematic_client_poll); nada vindo de /api/cron ou /admin conta.
     const recentEvents = (evOnline.data ?? []) as OnlineRow[]
     const sessionStarts = liveSessionStarts(recentEvents, now)
-    const onlineRows = recentEvents.filter((r) => {
-      if (!r.user_id || !r.session_id) return false
-      const p = r.path ?? ''
-      if (p.startsWith('/api/cron') || p.startsWith('/admin')) return false
-      if (r.name === 'cinematic_client_poll') return true
-      return r.is_bot != null && r.is_bot !== 'true'
-    })
+    const onlineRows = recentEvents.filter(countsForOnline)
     const byUser = new Map<string, { last: OnlineRow; events: string[]; details: OnlineRow[] }>() // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
     for (const row of onlineRows) {
       const uid = row.user_id as string

@@ -3,6 +3,13 @@ import type { VisitEvent } from './visitJourney'
 const MINUTE = 60_000
 const ARRIVAL_WINDOW = 2 * MINUTE
 
+export function countsForOnline(row: Pick<VisitEvent,'user_id'|'session_id'|'path'|'name'|'is_bot'>) {
+  if (!row.user_id || !row.session_id) return false
+  const path = row.path ?? ''
+  if (path.startsWith('/api/cron') || path.startsWith('/admin')) return false
+  return row.name === 'cinematic_client_poll' || (row.is_bot != null && row.is_bot !== 'true')
+}
+
 export type LiveArrival = { minutesAgo: number; account: 'new' | 'returning' | 'unknown' }
 type SessionStart = { at: number; userId: string | null; actors: Set<string> }
 

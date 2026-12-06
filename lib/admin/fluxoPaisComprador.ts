@@ -26,13 +26,8 @@ function confirmedSubscription(event: Action, liveTrialStarts: Map<string,number
     m.card_trial !== true && !!m.stripe_session_id && Number(m.amount_total) > 0
 }
 
-export function countryFunnel(cutoff: number, accounts: Account[], landings: Landing[], blockedSessions: Set<string>, films: Film[], events: Action[]) {
-  const rows = new Map<string, CountryFunnelRow>()
-  for (const start of dayRange(cutoff)) {
-    const key = day(start)
-    rows.set(key, { day:key, visits:0, observed:0, listedVisits:start + dayMs <= COUNTRY_START ? null : 0, accounts:0, cohort:0, films:0, downloads:0, checkouts:0, subscriptions:0, rate:null })
-  }
-  const first = new Map<string, Landing>()
+export function firstHumanLandings<T extends Landing>(cutoff: number, landings: T[], blockedSessions: Set<string>) {
+  const first = new Map<string, T>()
   for (const landing of landings) {
     const id = landing.session_id
     if (!id || blockedSessions.has(id) || landing.is_bot !== 'false' || /^\/(?:admin|api)(?:\/|$)/.test(landing.path || '')) continue
@@ -40,7 +35,16 @@ export function countryFunnel(cutoff: number, accounts: Account[], landings: Lan
     if (!Number.isFinite(at) || at > cutoff) continue
     if (!first.has(id) || at < Date.parse(first.get(id)!.created_at)) first.set(id, landing)
   }
-  for (const l of first.values()) {
+  return first
+}
+
+export function countryFunnel(cutoff: number, accounts: Account[], landings: Landing[], blockedSessions: Set<string>, films: Film[], events: Action[]) {
+  const rows = new Map<string, CountryFunnelRow>()
+  for (const start of dayRange(cutoff)) {
+    const key = day(start)
+    rows.set(key, { day:key, visits:0, observed:0, listedVisits:start + dayMs <= COUNTRY_START ? null : 0, accounts:0, cohort:0, films:0, downloads:0, checkouts:0, subscriptions:0, rate:null })
+  }
+  for (const l of firstHumanLandings(cutoff,landings,blockedSessions).values()) {
     const at = Date.parse(l.created_at), row = rows.get(day(at))
     if (!row) continue
     row.visits++

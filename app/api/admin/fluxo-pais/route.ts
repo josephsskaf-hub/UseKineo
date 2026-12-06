@@ -6,9 +6,10 @@ import { readCountryFunnel } from '@/lib/admin/fluxoPaisLeitura'
 
 export const dynamic = 'force-dynamic'
 const cache = createLiveCache<Awaited<ReturnType<typeof readCountryFunnel>>>(5 * 60_000)
+const growthCache = createLiveCache<Awaited<ReturnType<typeof readCountryFunnel>>>(5 * 60_000)
 const headers = {'Cache-Control':'private, no-store'}
 
-export async function GET() {
+export async function GET(request?: Request) {
   const {data:{user}} = await createClient().auth.getUser()
   if (!user || !isAdminEmail(user.email)) return NextResponse.json({error:'Forbidden'}, {status:403,headers})
   try {
@@ -16,9 +17,10 @@ export async function GET() {
     if (!db) throw new Error('Unavailable')
     const start = performance.now()
     let read = false
-    const snapshot = await cache.get(() => {
+    const growth = request && new URL(request.url).searchParams.get('view') === 'growth'
+    const snapshot = await (growth ? growthCache : cache).get(() => {
       read = true
-      return readCountryFunnel(db)
+      return growth ? readCountryFunnel(db, Date.now(), true) : readCountryFunnel(db)
     })
     const timing = `fluxo;dur=${(performance.now() - start).toFixed(1)};desc="${read ? 'leitura' : 'cache ou compartilhada'}"`
     return NextResponse.json(snapshot, {headers:{...headers,'Server-Timing':timing}})

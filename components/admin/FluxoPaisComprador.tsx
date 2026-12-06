@@ -18,7 +18,7 @@ export default function FluxoPaisComprador() {
       setState('idle')
     } catch { setState('failed') }
   }
-  return <details className="fm-report" onToggle={e => { if (e.currentTarget.open && !data && state === 'idle') void load() }}>
+  return <details id="admin-country-flow" className="fm-report" onToggle={e => { if (e.currentTarget.open && !data && state === 'idle') void load() }}>
     <summary>Fluxo de país comprador por dia</summary>
     {state === 'loading' && <p role="status" className="p-3 text-sm">Carregando 21 dias…</p>}
     {state === 'failed' && <p role="status" className="p-3 text-sm">Leitura indisponível. <button type="button" className="underline" onClick={load}>Tentar de novo</button></p>}

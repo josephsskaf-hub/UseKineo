@@ -15,7 +15,7 @@ const usd = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD',
 const time = (raw: string) => new Date(raw).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})
 const day = (raw: string) => new Date(raw).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})
 
-export default function FilmMonitor({ business, filtros = null }: { business: BusinessSummary | null; filtros?: TresFiltrosData | null }) {
+export default function FilmMonitor({ business, filtros = null, children }: { business: BusinessSummary | null; filtros?: TresFiltrosData | null; children?: React.ReactNode }) {
   const { data: live, err: liveError } = useLiveNow()
   const [snap,setSnap] = useState<FilmMonitorSnapshot | null>(null)
   const [mode,setMode] = useState<Mode>('recent')
@@ -64,6 +64,7 @@ export default function FilmMonitor({ business, filtros = null }: { business: Bu
   function tab(m: Mode) {setMode(m); setSelected(null)}
   return <section className="fm-desk" aria-labelledby="fm-title">
     <header className="fm-title"><div><p>Administração</p><h1 id="fm-title">Visão geral</h1></div><a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório completo ↓</a></header>
+    {children}
     <TresFiltros dados={filtros} /> {/* KINEO-ADMIN-3-FILTROS-0112 — logo acima do MRR */}
     <div className="fm-kpis" aria-label="Indicadores principais">
       <a href="#admin-live" data-admin-metric="online"><span>Online agora</span><b>{live?.online_now ?? '—'}</b><small>Contas logadas · 5 min</small></a>

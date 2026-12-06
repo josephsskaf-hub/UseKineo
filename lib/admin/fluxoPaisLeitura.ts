@@ -3,22 +3,25 @@ import { FILM_QUALITIES } from '@/lib/billing/loadCreditBalanceNotice'
 import { isInternalEmail, INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS } from '@/lib/internalAccounts'
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
 import { readAll } from '@/lib/supabase/readAll'
+import { readGrowthDays } from './readGrowthDays0612'
 import { BASELINE_DAY, BASELINE_END, buyerTrafficGoal, countryFunnel, dayRange, type Account, type Action, type Film, type Landing } from './fluxoPaisComprador'
 import { purchaseDays, purchaseEventNames, type PurchaseEvent } from './compraPorDia'
 import { LIBRARY_NEXT_STEPS_0412 } from '@/lib/growth/filmNextSteps'
 import { readSecondFilmWindow } from './secondFilmWindow'
 
 const route = '/api/admin/fluxo-pais'
-export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now()) {
+export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now(), growthOnly = false) {
   const since = new Date(dayRange(cutoff)[20]).toISOString(), until = new Date(cutoff).toISOString()
   const knownHouse = [...INTERNAL_EXACT_EMAILS,...INTERNAL_LIKE_PATTERNS].map(p => 'email.ilike.'+p).join(',')
   const profilesRead = () => readAll<Account & {email:string | null}>(() => db.from('profiles').select('id,email,created_at,signup_country').gte('created_at',since).lte('created_at',until), {route,table:'profiles'})
   const houseRead = () => readAll<{id:string;email:string}>(() => db.from('profiles').select('id,email').or(knownHouse), {route,table:'profiles'})
-  const readLandings = (start:string,end:string) => readAll<Landing>(() => db.from('events').select('session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot').eq('name','landing_session_started').gte('created_at',start).lte('created_at',end), {route,table:'events'})
+  const landingColumns = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot'
+  const projectionGrowth = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,surface:metadata->>surface'
+  const readLandings = (start:string,end:string) => readAll<Landing>(() => db.from('events').select(growthOnly ? projectionGrowth : landingColumns).eq('name','landing_session_started').gte('created_at',start).lte('created_at',end), {route,table:'events'})
   // Exclude free-text replies, email, IP and full metadata from the new report.
   const projection = 'name,user_id,session_id,path,created_at,country:metadata->>country,is_bot:metadata->>is_bot,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch,stripe:metadata->>stripe_session_id,surface:metadata->>checkout_entry_surface,taps:metadata->>taps_to_checkout,tap_origin:metadata->>taps_to_checkout_origin,variant:metadata->>variant,origin:metadata->>origin,question_surface:metadata->>surface,reason:metadata->>reason,receipt:metadata->>receipt_id'
   const [profiles, house, landing, purchase] = await Promise.all([profilesRead(),houseRead(),readLandings(since,until),
-    readAll<PurchaseEvent>(() => db.from('events').select(projection).in('name',purchaseEventNames).gte('created_at',since).lte('created_at',until),{route,table:'events'})])
+    growthOnly ? Promise.resolve({data:[]}) : readAll<PurchaseEvent>(() => db.from('events').select(projection).in('name',purchaseEventNames).gte('created_at',since).lte('created_at',until),{route,table:'events'})])
   const accounts = (profiles.data ?? []).filter(p => !!p.email && !isInternalEmail(p.email))
   const internals = (house.data ?? []).filter(p => isInternalEmail(p.email)).map(p => p.id)
   async function blockedSessions(start:string,end:string) {
@@ -41,6 +44,12 @@ export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now())
       films.push(...(f.data ?? [])); events.push(...(e.data ?? []))
     }
     return { films, events }
+  }
+  if (growthOnly) {
+    const blocked = await blockedSessions(since,until)
+    const landings = landing.data ?? []
+    const rows = countryFunnel(cutoff,accounts,landings,blocked,[],[])
+    return {cutoff, days:await readGrowthDays(db,cutoff,rows,accounts,landings,new Set(internals),blocked)}
   }
   const [blocked,{films,events}] = await Promise.all([blockedSessions(since,until),readCohort()])
   const landings = landing.data ?? []

@@ -454,14 +454,20 @@ export async function carregarCheckoutHonesto(
   agoraMs: number,
   route = '/api/admin/live',
 ): Promise<CheckoutHonestoComCartao> {
-  const desde = new Date(agoraMs - JANELA_CARTAO_MS).toISOString()
-  const ligacaoDesde = new Date(agoraMs - JANELA_LIGACAO_MS).toISOString()
+  const sinais = await lerPeriodoCheckout(db, ler, agoraMs - JANELA_CARTAO_MS, agoraMs, route)
+  const resultado = classificarCheckouts(sinais)
+  return { ...resultado, cartao: cartaoCheckoutHonesto(resultado) }
+}
+
+export async function lerPeriodoCheckout(db: SupabaseClient, ler: typeof readAll, inicio: number, fim: number, route: string) {
+  const desde = new Date(inicio).toISOString()
+  const ligacaoDesde = new Date(inicio + JANELA_CARTAO_MS - JANELA_LIGACAO_MS).toISOString()
 
   const lidos = await ler(
     () => db.from('events').select('id, name, created_at, user_id, session_id, metadata').in('name', [...EVENTOS_DO_CARTAO]).gte('created_at', desde),
     { route, table: 'events' },
   )
-  const eventos = (lidos.data ?? []) as unknown as EventoDoCartao[]
+  const eventos = ((lidos.data ?? []) as unknown as EventoDoCartao[]).filter(e => Date.parse(e.created_at) <= fim)
 
   const sessoes: LigacaoDeSessao[] = []
   for (const lote of lotes(unicos(eventos.map((e) => e.session_id)))) {
@@ -491,7 +497,7 @@ export async function carregarCheckoutHonesto(
   // desses ip_hash, desde 30 min antes do começo do card (a janela de cada abertura é conferida na regra).
   const ipsDeConvidado = unicos(eventos.filter((e) => e.name === EVENTO_ABERTO && !texto(e.user_id)).map((e) => meta(e).ip_hash))
   const navegacao: Array<{ created_at: string; ip_hash: string | null }> = []
-  const rastroDesde = new Date(agoraMs - JANELA_CARTAO_MS - SEM_RASTRO_ANTES_MS).toISOString()
+  const rastroDesde = new Date(inicio - SEM_RASTRO_ANTES_MS).toISOString()
   for (const lote of lotes(ipsDeConvidado)) {
     const r = await ler(
       () => db.from('events').select('id, created_at, ip_hash:metadata->>ip_hash').in('metadata->>ip_hash', lote).not('session_id', 'is', null).gte('created_at', rastroDesde),
@@ -500,11 +506,10 @@ export async function carregarCheckoutHonesto(
     navegacao.push(...((r.data ?? []) as unknown as Array<{ created_at: string; ip_hash: string | null }>))
   }
 
-  const resultado = classificarCheckouts({
+  return {
     eventos,
     casa: sinaisDaCasa({ perfis, sessoes, ips }),
     ipsDaSessao: ipsPorSessao(sessoes),
     navegacaoDoIp: navegacaoPorIp(navegacao),
-  })
-  return { ...resultado, cartao: cartaoCheckoutHonesto(resultado) }
+  }
 }
