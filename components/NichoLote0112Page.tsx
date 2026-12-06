@@ -68,10 +68,16 @@ export default function NichoLote0112Page({ slug }: { slug: NichoLote0112Slug })
           <p style={{ margin: '0 0 8px', color: '#0A5CFF', fontSize: 12, fontWeight: 750, letterSpacing: '0.1em', textTransform: 'uppercase' }}>Narrated vertical films · 9:16</p>
           <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.8rem)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, margin: '0 0 14px', color: '#0E1116' }}>{n.h1}</h1>
           <p style={{ color: '#2A2F37', fontSize: '1.05rem', lineHeight: 1.6, margin: '0 auto 20px', maxWidth: 640 }}>{n.intro}</p>
-          <OrganicCtaLink href={nichoLote0112IdeaHref(n.slug, n.hooks[0], 'hero')} source={campaign} placement="hero"
-            style={{ display: 'inline-block', background: '#0A5CFF', color: '#fff', fontWeight: 800, padding: '14px 24px', borderRadius: 12, textDecoration: 'none' }}>
-            {NICHO_LOTE_0112_CTA}
-          </OrganicCtaLink>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, alignItems: 'center' }}>
+            <OrganicCtaLink href={nichoLote0112IdeaHref(n.slug, n.hooks[0], 'hero')} source={campaign} placement="hero"
+              style={{ display: 'inline-block', background: '#0A5CFF', color: '#fff', fontWeight: 800, padding: '14px 24px', borderRadius: 12, textDecoration: 'none' }}>
+              {NICHO_LOTE_0112_CTA}
+            </OrganicCtaLink>
+            <Link href="/pricing" data-kineo="hero-pricing-shortcut"
+              style={{ display: 'inline-block', border: '1px solid #D2D2CD', background: '#FFFFFF', color: '#0E1116', fontWeight: 750, padding: '13px 20px', borderRadius: 12, textDecoration: 'none' }}>
+              See plans &amp; pricing →
+            </Link>
+          </div>
           <p style={{ color: '#5A5F67', fontSize: '0.85rem', margin: '10px 0 0' }}>Opens the film editor with the idea “{n.hooks[0]}” filled in. Nothing is generated until you press Generate.</p>
         </header>
 
