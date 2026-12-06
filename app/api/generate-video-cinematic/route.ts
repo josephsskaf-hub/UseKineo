@@ -97,6 +97,7 @@ import { S25_PUBLIC, enginePaused, engineRetired, engineRetiredForHouse, engineO
 import { seedance15sVisible } from '@/lib/engineLaunchAccess' // KINEO-SEEDANCE-15S-2026-09-29
 import { S25_PAID_ONLY_EVENT, S25_PAID_ONLY_MESSAGE, S25_PAID_ONLY_REASON, s25UpgradeHref } from '@/lib/engineLaunch' // KINEO-S25-ABRE-2026-10-06
 import { s25AccessFor } from '@/lib/s25Access' // KINEO-S25-ABRE-2026-10-06 — o 2.5 só para quem paga (isPayingPlan), recusa antes do débito
+import { isPayingPlan } from '@/app/api/admin/_shared/mrr' // KINEO-OMNI-PAGANTE-35S-0612 — mesma régua de plano pago ativo do servidor (exclui free, *_trial e pacote avulso)
 import { isActivePartner } from '@/lib/partnerAccess' // KINEO-PARCEIRO-ABRE-TUDO-2026-10-09 — e para o parceiro ativo em cortesia (fundador, 09/10: "pode abrir tudo para ele fazer o que ele quiser dentro")
 import { duracoesCurtasVisible } from '@/lib/engineLaunchAccess' // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-DURACOES-CURTAS-2026-09-29
 // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-ESTRELA-DO-FILME-2026-09-29 — as fotos do rosto viram o protagonista:
@@ -108,6 +109,7 @@ import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry'
 import { promptH3EmPe0612 } from '@/lib/cinematic/quadroEmPeH30612' // KINEO-QUADRO-EM-PE-H3-0612
 import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoRota0612' // KINEO-OMNI-MULTIBLOCO-ROTA-0612
 import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, type DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
+import { OMNI_MULTIBLOCO_PAGANTE_35S_0612, OMNI_PAGANTE_35S_EVENTO, OMNI_PAGANTE_35S_MAX_SEGUNDOS, OMNI_PAGANTE_35S_MIN_SEGUNDOS, montarEnsaioOmniPagante35s0612, montarEventoOmniPagante35s0612, resolverDesfechoDespachoMultiBloco0612, resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-OMNI-PAGANTE-35S-0612
 import { decideEstrelaRequest, estrelaPedida, estrelaSobretaxa, estrelaFingerprintSuffix, formatoComEstrela, fichaDaEstrela, planoDaEstrela, promptRetratoEstrela, relatoDaEstrela, motorDaEstrela, ESTRELA_VERSION } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { assinarFotosDaEstrela, gerarStillsDaEstrela, ESTRELA_STILL_USD } from '@/lib/estrelaServer' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { mentionsContemporaryFigure } from '@/lib/hollywood/router' // KINEO-ESTRELA-DO-FILME-2026-09-29 — celebridade atual nomeada + estrela = recusa
@@ -8149,11 +8151,25 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
         estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
       })
+      const ensaioOmniPagante35s0612 = montarEnsaioOmniPagante35s0612({ // KINEO-OMNI-PAGANTE-35S-0612 — prévia $0 na casa: mostra chave, 5 travas e simulação em public
+        casaExata: casaExata0212,
+        planoServidor: planVal,
+        paganteAtivo: isPayingPlan(planVal),
+        segundosAlvo: duration,
+        aspecto: aspectRequested,
+        ehStandard: !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai',
+        estrelaAtiva,
+        modoVoz: vozPedida2511(body),
+        creditos: cost,
+        blocosSegundos: ensaioOmniMultiBloco0612?.blocos_segundos ?? null,
+        custoPrevistoUsd: ensaioOmniMultiBloco0612?.custo.totalUsd ?? null,
+      })
       return NextResponse.json({
         dry_run: true,
         ...(ensaio0212 ? { filme15_0212: ensaio0212 } : {}), // KINEO-FILME-15S-SEM-H3-0212
         ...(ensaioFatia16s0612 ? { fatia_16s_sem_h3_0612: ensaioFatia16s0612 } : {}), // KINEO-FATIA-16S-SEM-H3-0612
         ...(ensaioOmniMultiBloco0612 ? { omni_multibloco_0612: ensaioOmniMultiBloco0612 } : {}), // KINEO-OMNI-MULTIBLOCO-ROTA-0612
+        ...(ensaioOmniPagante35s0612 ? { omni_multibloco_pagante_35s_0612: ensaioOmniPagante35s0612 } : {}), // KINEO-OMNI-PAGANTE-35S-0612
         ...(relato3011.cenas ? { ficha_so_onde_cita_3011: relato3011.cenas } : {}), // KINEO-FICHA-SO-ONDE-CITA-3011 — quais cenas perderam a ficha e por quê (só a casa)
         ...(fala2611 ? { fala_2511: fala2611 } : {}), // KINEO-FALA-NO-ENSAIO-2611 — veredito PRÓPRIO do falado (o `verdict` abaixo continua sendo a régua do narrado)
         ...(a2Ensaio1911 ? { a2_ensaio: a2Ensaio1911 } : {}),
@@ -9043,10 +9059,22 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       kling4Trial = null
     }
     const papelMultiBloco0612 = (kling4Timing as { papelVisual2411?: (plano: string) => string }).papelVisual2411 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
-    const despachoMultiBloco0612: DespachoOmniMultiBlocoResultado0612 | null = !kling4Trial?.job
+    const ehStandardMultiBloco0612 = !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai' // KINEO-OMNI-PAGANTE-35S-0612
+    const paganteAtivoMultiBloco0612 = isPayingPlan(planVal) // KINEO-OMNI-PAGANTE-35S-0612 — plano pago ativo no servidor (mesma fonte do débito, nunca do cliente)
+    const viaMultiBloco0612 = resolverViaMultiBloco0612({ // KINEO-OMNI-PAGANTE-35S-0612 — casa via OMNI_MULTIBLOCO_0612='internal'; pagante 17..35 s 9:16 Standard narrador via OMNI_MULTIBLOCO_PAGANTE_35S_0612
+      casaExata: casaExata0212,
+      paganteAtivo: paganteAtivoMultiBloco0612,
+      segundosAlvo: duration,
+      aspecto: aspectRequested,
+      ehStandard: ehStandardMultiBloco0612,
+      estrelaAtiva,
+      modoVoz: vozPedida2511(body),
+    })
+    const despachoMultiBloco0612: DespachoOmniMultiBlocoResultado0612 | null = !kling4Trial?.job && viaMultiBloco0612.ativa
       ? await despacharOmniMultiBloco0612({
+          modo: viaMultiBloco0612.modoDespacho,
           casaExata: casaExata0212,
-          ehStandard: !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai',
+          ehStandard: ehStandardMultiBloco0612,
           estrelaAtiva,
           segundosAlvo: duration,
           aspecto: aspectRequested,
@@ -9063,12 +9091,59 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           }),
           submit: (entrada, model) => submitGeminiTrialVideo(entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { ctxDespacho().totalPosts++ } }, model),
         })
-      : null // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 — OFF ou cliente externo = null (byte a byte); falha = NUNCA cai em H3
+      : null // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 · KINEO-OMNI-PAGANTE-35S-0612
+    const desfechoMultiBloco0612 = resolverDesfechoDespachoMultiBloco0612({ via: viaMultiBloco0612, despacho: despachoMultiBloco0612 }) // KINEO-OMNI-PAGANTE-35S-0612
     const submittedScenes = kling4Trial?.job
       ? { ids: [kling4Trial.job.requestId], models: [kling4Trial.job.model] }
-      : despachoMultiBloco0612
+      : despachoMultiBloco0612 && desfechoMultiBloco0612.acao !== 'fallback_h3'
         ? (despachoMultiBloco0612.ok ? { ids: despachoMultiBloco0612.ids, models: despachoMultiBloco0612.models } : { ids: [], models: [] })
         : await submitAllScenes(usedModel)
+    if (desfechoMultiBloco0612.desfechoEvento !== null) { // KINEO-OMNI-PAGANTE-35S-0612 — medição por filme (conta 8, duração, blocos aceitos, custo previsto, caiu_no_h3)
+      const pMedicao0612 = writeServerEvent({
+        name: OMNI_PAGANTE_35S_EVENTO,
+        userId: user.id,
+        path: '/api/generate-video-cinematic',
+        sessionId: generationId,
+        metadata: montarEventoOmniPagante35s0612({
+          userId: user.id,
+          generationId,
+          duracao: duration,
+          aspecto: aspectRequested,
+          plano: planVal,
+          via: viaMultiBloco0612.via,
+          desfecho: desfechoMultiBloco0612.desfechoEvento,
+          caiuNoH3: desfechoMultiBloco0612.caiuNoH3,
+          blocosAceitos: desfechoMultiBloco0612.blocosAceitos,
+          blocosTotal: desfechoMultiBloco0612.blocosTotal,
+          custoPrevistoUsd: desfechoMultiBloco0612.custoPrevistoUsd,
+          motivo: 'motivo' in desfechoMultiBloco0612 ? desfechoMultiBloco0612.motivo : null,
+          fallbacksSemRef: 'fallbacksSemRef' in desfechoMultiBloco0612 ? desfechoMultiBloco0612.fallbacksSemRef : undefined,
+        }),
+      }).catch(() => false)
+      try { waitUntilDaRequisicao()?.(pMedicao0612) } catch { /* sem contexto: gravação já está em voo */ }
+    } else if (!kling4Trial?.job && OMNI_MULTIBLOCO_PAGANTE_35S_0612 !== 'off' && paganteAtivoMultiBloco0612 && ehStandardMultiBloco0612 && duration >= OMNI_PAGANTE_35S_MIN_SEGUNDOS && duration <= OMNI_PAGANTE_35S_MAX_SEGUNDOS) {
+      const pForaTrava0612 = writeServerEvent({
+        name: OMNI_PAGANTE_35S_EVENTO,
+        userId: user.id,
+        path: '/api/generate-video-cinematic',
+        sessionId: generationId,
+        metadata: montarEventoOmniPagante35s0612({
+          userId: user.id,
+          generationId,
+          duracao: duration,
+          aspecto: aspectRequested,
+          plano: planVal,
+          via: null,
+          desfecho: 'fora_da_trava_h3',
+          caiuNoH3: true,
+          blocosAceitos: 0,
+          blocosTotal: 0,
+          custoPrevistoUsd: 0,
+          motivo: viaMultiBloco0612.motivoBloqueioPagante,
+        }),
+      }).catch(() => false)
+      try { waitUntilDaRequisicao()?.(pForaTrava0612) } catch { /* sem contexto: gravação já está em voo */ }
+    }
     if (despachoMultiBloco0612?.ok) {
       providerSubmissionMayExist = true
       const c = ctxDespacho()
@@ -9342,7 +9417,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       response.scene_fal_inputs = despachoMultiBloco0612.inputs
       response.clip_seconds = despachoMultiBloco0612.clipSeconds
       response.clip_word_starts = kling25SceneWordStarts(voiceoverScript, despachoMultiBloco0612.narracoes)
-      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, motor: 'omni' }
+      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, motor: 'omni', via: viaMultiBloco0612.via }
     }
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29 — só no filme de 15 s do
     // Seedance 1.5: vão assinados no claim o `vertical` e o fator de velocidade da voz que o portão mediu (voz, velocidade e
