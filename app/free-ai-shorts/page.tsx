@@ -7,6 +7,8 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { NICHE_SLUGS } from './[niche]/page'
 import { LOTE1_NICHES } from '@/lib/seo/paginasLote1' // KINEO-PAGINAS-LOTE1-2026-10-12
 import { IA0111_NICHES } from '@/lib/seo/paginasIa0111' // KINEO-PAGINAS-IA-0111
+import { NICHOS_LOTE_0112_LIGADOS } from '@/lib/seo/seoLote0112' // KINEO-LINKS-INTERNOS-0612
+import { nichoLote0112 } from '@/lib/seo/nichosLote0112' // KINEO-LINKS-INTERNOS-0612
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
@@ -219,6 +221,31 @@ export default function FreeAiShortsHubPage() {
             })}
           </div>
         </section>
+
+        {NICHOS_LOTE_0112_LIGADOS.length > 0 && (
+          <section data-kineo="hub-nichos-lote0112" style={{ marginTop: 48 }}>
+            <h2 style={{ fontSize: '1.35rem', fontWeight: 900, textAlign: 'center', margin: '0 0 20px' }}>
+              Dedicated AI video generators by niche
+            </h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 14 }}>
+              {NICHOS_LOTE_0112_LIGADOS.map((slug) => {
+                const n = nichoLote0112(slug)
+                return (
+                  <Link key={slug} href={`/${slug}`} style={{ ...CARD, display: 'block', borderRadius: 16, padding: '18px 20px', textDecoration: 'none', color: 'inherit' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#2997ff' }}>
+                      {n.label}
+                    </div>
+                    <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '8px 0 7px' }}>{n.h1}</h3>
+                    <p style={{ margin: 0, fontSize: '0.84rem', color: '#86868b', lineHeight: 1.55 }}>
+                      {n.description}
+                    </p>
+                    <div style={{ marginTop: 12, color: '#2997ff', fontSize: '0.84rem', fontWeight: 800 }}>Open generator →</div>
+                  </Link>
+                )
+              })}
+            </div>
+          </section>
+        )}
 
         <section style={{ marginTop: 50 }}>
           <h2 style={{ fontSize: '1.35rem', fontWeight: 900, textAlign: 'center', margin: '0 0 18px' }}>Questions, answered</h2>
