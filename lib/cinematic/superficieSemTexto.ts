@@ -52,17 +52,34 @@ export function frasesDeSuperficie(prompt: string): string[] {
 // Chave desligada = main byte a byte.
 export const SUPERFICIE_DO_OBJETO_0412: boolean = true
 export const PAGINA_LIMPA_0412 = 'every page is clean blank paper'
+/** KINEO-SUPERFICIE-FACHADA-FOLHA-0612 [Missão 10x · 0612-0559-a70e1fd3 Jules Rimet, nota 4,5] — fecha os 2 buracos de superfície de texto:
+ *  (1) fachadas de sede/edifício ("CBF headquarters facade") saíam com letreiro garatujado ("CONFERDSARÍON / ANONEFIPICÍAA");
+ *  (2) folhas/papéis/relatórios ("crumpled brown paper sheet") saíam com texto garatujado invertido ocupando o desfecho.
+ *  Chave desligada = origin/main 0982cde96 byte a byte. */
+export const SUPERFICIE_FACHADA_FOLHA_0612: boolean = true
+export const FACHADA_LISA_0612 = 'every building facade and entrance is plain unmarked stone or glass with no lettering'
+const FACHADA_SEDE_0612 = /\b(?:headquarters|confederation|federation|building\s+facades?|facades?|building\s+entrances?|office\s+buildings?|municipal\s+buildings?|courthouses?|ministries|ministry|embassies|embassy|stadium\s+entrances?)\b/i
+const FALSO_PAPEL_0612 = /\b(?:wallpaper|sandpaper|toilet\s+paper|tissue\s+paper|wrapping\s+paper|bed\s*sheets?|ice\s+sheets?|baking\s+sheets?|cookie\s+sheets?|metal\s+sheets?|steel\s+sheets?|copper\s+sheets?|gold\s+sheets?|musical\s+notes?|banknotes?|dollar\s+notes?|high\s+notes?|low\s+notes?|sweet\s+notes?|paper\s+planes?|paper\s+boats?|paper\s+lanterns?)\b/gi
+const FOLHA_PAPEL_0612 = /\b(?:papers?|sheets?|notes?|reports?|dossiers?|case\s+files?|flyers?|leaflets?|folders?|envelopes?|clippings?)\b/i
+const temFolhaPapel0612 = (p: string): boolean => FOLHA_PAPEL_0612.test(p.replace(FALSO_PAPEL_0612, ' '))
 const TELA_0412 = /\b(?:smartphones?|phones?|cellphones?|screens?|monitors?|laptops?|tablets?|tvs?|(?:digital|led|lcd|oled|electronic|computer|video|touch|touchscreen|holographic|dashboard)\s+displays?|displays?\s+(?:screens?|panels?|monitors?))\b/i
 const PAGINA_ANTIGA_0412 = /\b(?:scrolls?|parchments?|manuscripts?)\b/i
 const PAGINA_0412 = /\b(?:books?|page|pages|letter|diary|diaries|journals?|newspapers?|maps?|documents?|notebooks?)\b/i
 const PAPEL_VELHO_0412 = /\b(?:ancient|antique|vintage|medieval|aged|weathered|yellowed|historic(?:al)?|centur(?:y|ies))\b|(?<![-\w])old\b|\bPeriod setting:/i
 const escapa0412 = (f: string) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 function frasesDoObjeto0412(p: string): string[] {
-  return SUPERFICIES.flatMap((s) => {
+  const base = SUPERFICIES.flatMap((s) => {
     if (s === SUPERFICIES[1]) return TELA_0412.test(p) ? [s.frase] : []
     if (s === SUPERFICIES[2]) return PAGINA_ANTIGA_0412.test(p) || (PAGINA_0412.test(p) && PAPEL_VELHO_0412.test(p)) ? [s.frase] : PAGINA_0412.test(p) ? [PAGINA_LIMPA_0412] : []
     return s.re.test(p) ? [s.frase] : []
   })
+  if (SUPERFICIE_FACHADA_FOLHA_0612) {
+    if (!base.includes(SUPERFICIES[2].frase) && !base.includes(PAGINA_LIMPA_0412) && temFolhaPapel0612(p)) {
+      base.push(PAPEL_VELHO_0412.test(p) ? SUPERFICIES[2].frase : PAGINA_LIMPA_0412)
+    }
+    if (FACHADA_SEDE_0612.test(p) && !base.includes(FACHADA_LISA_0612)) base.push(FACHADA_LISA_0612)
+  }
+  return base
 }
 
 /** KINEO-SUPERFICIE-DO-OBJETO-0412 (3) — o plano sem as frases de superfície da cauda que o próprio corpo (antes de "no readable text") não cita.
@@ -74,7 +91,7 @@ export function semSuperficieAlheia0412(plano: string): string {
   const corpo = p.slice(0, i)
   const doCorpo = new Set(frasesDeSuperficie(corpo))
   let cauda = p.slice(i)
-  for (const f of [...SUPERFICIES.map((s) => s.frase), PAGINA_LIMPA_0412]) {
+  for (const f of [...SUPERFICIES.map((s) => s.frase), PAGINA_LIMPA_0412, ...(SUPERFICIE_FACHADA_FOLHA_0612 ? [FACHADA_LISA_0612] : [])]) {
     if (doCorpo.has(f)) continue
     cauda = cauda.replace(new RegExp(`\\s*${escapa0412(f.charAt(0).toUpperCase() + f.slice(1))}\\.`, 'u'), '')
   }
