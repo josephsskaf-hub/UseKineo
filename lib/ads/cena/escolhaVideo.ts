@@ -1,3 +1,4 @@
+import { productSurfaceShot } from './produtoSemEtiqueta'
 // KINEO-ADS-ESCOLHA-2310 — three sequential full-frame takes, one selected identity/composition reference.
 import { cenaVideoRequests, type CenaRoute, type CenaVideoRequest } from './adapters'
 import type { CenaPlan } from './plan'
@@ -14,7 +15,7 @@ export function escolhaVideoRequests(plan: CenaPlan, route: CenaRoute, keyframeU
     // fal schema checked 2026-10-29: integer durations, 720p, no generate_audio switch.
     const seconds = sample ? 8 : 15
     return [{ ...requests[0], seconds, keepSeconds: seconds, input: { start_image_url: keyframeUrl, duration: seconds, resolution: '720p',
-      multi_prompt: selected.shotPrompts.map((prompt, index) => ({ prompt: Array.from(prompt).slice(0, 512).join(''), duration: sample ? index === 2 ? 2 : 3 : 5 })) } }]
+      multi_prompt: selected.shotPrompts.map((prompt, index) => ({ prompt: productSurfaceShot(prompt, escolhaShotPromptFit), duration: sample ? index === 2 ? 2 : 3 : 5 })) } }]
   }
   if (route !== 'kling3') return requests
   // Do not send an ending wide reference: the final take is the close of the real product in this same scene.

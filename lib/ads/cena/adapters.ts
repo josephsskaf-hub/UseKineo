@@ -1,3 +1,4 @@
+import { productSurfaceStill } from './produtoSemEtiqueta'
 // KINEO-ADS-CENA-2110 — contratos fal conferidos em 21/10/2026; builders puros, sem SDK, env, transporte ou geração.
 // [TRAVA 8.2 — vai do fundador 21/10 "A e B, vamo time"]
 // KINEO-ADS-CENA-AJUSTE-2110 — modos explícitos de voz; ausência preserva contratos dos pedidos anteriores.
@@ -200,7 +201,7 @@ export function cenaKeyframeRequest(data: { productUrl: string; prompt: string; 
   return {
     endpoint: CENA_KEYFRAME_ENDPOINT,
     input: {
-      prompt: `Reference image 1 is the exact customer product: preserve its whole shape, label, colors and real scale.${actorUrl ? ' Reference image 2 defines the actor identity.' : ''}\n${prompt}\nCandidate ${candidate}. Only the depicted actor's own hands, anatomically connected to that actor's arms. No extra person, no extra hand, no disconnected limb. Nothing touches the face. The entire product remains visible and faithful.`,
+      prompt: productSurfaceStill(`Reference image 1 is the exact customer product: preserve its whole shape, label, colors and real scale.${actorUrl ? ' Reference image 2 defines the actor identity.' : ''}\n${prompt}\nCandidate ${candidate}. Only the depicted actor's own hands, anatomically connected to that actor's arms. No extra person, no extra hand, no disconnected limb. Nothing touches the face. The entire product remains visible and faithful.`),
       image_urls: actorUrl ? [productUrl, actorUrl] : [productUrl], num_images: 1,
       aspect_ratio: '9:16', resolution: '2K', output_format: 'png', enable_web_search: false,
     },
