@@ -2,6 +2,7 @@ import { ROUNDUP_TEXT_LASTMOD, ROUNDUP_TEXT_PATH, ROUNDUP_TEXT_RELEASE } from '@
 import { CITATION_TOOL_DRAFT_SLUGS, CITATION_PAGES_RELEASE, CITATION_DRAFT_SLUGS, CITATION_PAGES_REVIEWED_ISO } from '@/lib/growth/citationPagesRelease'
 import type { MetadataRoute } from 'next'
 import { CITATION_FILM_REVIEW_LASTMOD, CITATION_FILM_REVIEW_PATHS } from '@/lib/seo/citationFilmReview0312'
+import { SHORTS_TOP_LASTMOD, SHORTS_TOP_PATH, SHORTS_TOP_RELEASE } from '@/lib/seo/shortsTop0612'
 import { NICHE_SLUGS } from './free-ai-shorts/[niche]/page'
 import { COMPETITOR_SLUGS } from './alternatives/[competitor]/page'
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
@@ -425,6 +426,11 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     if (roundup && roundup.lastModified < reviewed) roundup.lastModified = reviewed
   }
   carimbaPaginasUgc2010(staticEntries) // KINEO-PAGINAS-UGC-2010 — home, /pricing e /ads ganharam link para as páginas novas
+  if (SHORTS_TOP_RELEASE === 'public') {
+    const shorts = staticEntries.find(entry => entry.url === BASE + SHORTS_TOP_PATH)
+    const reviewed = new Date(SHORTS_TOP_LASTMOD)
+    if (shorts && shorts.lastModified < reviewed) shorts.lastModified = reviewed
+  }
   staticEntries.push({
     url: `${BASE}/do-shorts-count-toward-4000-watch-hours`,
     lastModified: new Date('2026-11-17T00:00:00Z'),

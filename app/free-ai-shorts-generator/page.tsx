@@ -25,12 +25,28 @@ import BuyCreatorCta from '@/components/BuyCreatorCta' // KINEO-PAGINAS-QUE-VEND
 import { ENGINES } from '@/lib/growth/enginePageCatalog'
 import { enginePaused } from '@/lib/engineLaunch'
 import { headers } from 'next/headers' // KINEO-POUSO-AFILIADO-CELULAR-1311
-import { filmeGratisPermitido, paisDoRequest } from '@/lib/freeFilmPolicy' // KINEO-POUSO-AFILIADO-CELULAR-1311
+import { filmeGratisPermitido, FREE_FILM_COUNTRY_CLAUSE, paisDoRequest } from '@/lib/freeFilmPolicy' // KINEO-POUSO-AFILIADO-CELULAR-1311
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer' // KINEO-POUSO-AFILIADO-CELULAR-1311
+import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
+import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
+import { SHORTS_TOP_RELEASE, SHORTS_TOP_REVIEWED } from '@/lib/seo/shortsTop0612'
 import { REGIAO_PAGA_BANNER_COPY } from '@/lib/growth/regiaoPaga1011' // KINEO-POUSO-AFILIADO-CELULAR-1311 (revisão da CEO)
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
+const SHORTS_TOP_LIVE = SHORTS_TOP_RELEASE === 'public'
+const SHOW_TRIAL_FACTS = OFFER.reverseTrial && !CARD_ENTRY_ONLY && Boolean(FREE_FILM_COUNTRY_CLAUSE)
+
+const shortsTopMetadata = {
+  title: 'Narrated AI Shorts Generator for Faceless Videos | Kineo',
+  ...(SHOW_TRIAL_FACTS ? {
+    description: `Create a vertical Short from text with AI narration, scenes, captions and MP4. Eligible accounts can try a ${TRIAL_FREE_FILM_SECONDS}-second film${FREE_FILM_COUNTRY_CLAUSE}.`,
+  } : {}),
+}
+const shortsTopTrial = SHOW_TRIAL_FACTS
+  ? `Eligible new accounts${FREE_FILM_COUNTRY_CLAUSE} can try a free ${TRIAL_FREE_FILM_SECONDS}-second narrated AI short film with a watermark. No credit card is required for that trial. Trial engines: ${FREE_FILM_ENGINE_NAME}.`
+  : null
+const shortsTopReviewDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(SHORTS_TOP_REVIEWED))
 
 const BASE = 'https://www.usekineo.com'
 const CAMPAIGN = 'push60_free_ai_shorts_generator'
@@ -94,13 +110,16 @@ export const metadata: Metadata = {
     type: 'website',
     images: [{ url: FEATURED_EXAMPLE.posterPath, width: 360, height: 640 }],
     videos: [{ url: FEATURED_EXAMPLE.videoPath, width: 360, height: 640, type: 'video/mp4' }],
+    ...(SHORTS_TOP_LIVE ? shortsTopMetadata : {}),
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free AI Shorts Generator | Kineo',
     description: `Create a faceless AI Short from one idea. Trial: ${OFFER.copy.planLimitLine}.`,
     images: [FEATURED_EXAMPLE.posterPath],
+    ...(SHORTS_TOP_LIVE ? shortsTopMetadata : {}),
   },
+  ...(SHORTS_TOP_LIVE ? shortsTopMetadata : {}),
 }
 
 export default function FreeAiShortsGeneratorPage({ searchParams }: { searchParams?: PublicSearchParams }) {
@@ -112,14 +131,16 @@ export default function FreeAiShortsGeneratorPage({ searchParams }: { searchPara
   // formulário só muda de lugar para o afiliado. País sem filme grátis (Índia, Paquistão…) não recebe promessa de filme.
   const partnerCountry = partnerContext ? paisDoRequest(headers()) : null
   const partnerFreeFilm = partnerContext ? filmeGratisPermitido(partnerCountry) : false
-  const partnerOfferLine = partnerContext && partnerFreeFilm ? `Your first ${TRIAL_FREE_FILM_SECONDS}-second film is free, watermarked, no card.` : null
+  const partnerOfferLine = partnerContext && partnerFreeFilm && (!SHORTS_TOP_LIVE || (SHOW_TRIAL_FACTS && partnerCountry)) ? `Your first ${TRIAL_FREE_FILM_SECONDS}-second film is free, watermarked, no card.` : null
   // Revisão da CEO 13/11 — país SEM filme grátis: o bloco inteiro diz o que a pessoa recebe de verdade (roteiro + cenas em
   // imagens, /studio/previa), com as palavras já aprovadas do aviso de região (REGIAO_PAGA_BANNER_COPY). O texto padrão do
   // bloco ("free first test… judge the scripted, voiced, captioned video yourself", "Try the free video workflow") promete
   // um vídeo que esse país não recebe, e "first scene" não é o que a prévia entrega (são 3–4 imagens e o roteiro).
   const partnerContextShown = partnerContext && !partnerFreeFilm
     ? { ...partnerContext, heading: REGIAO_PAGA_BANNER_COPY.en.title, body: REGIAO_PAGA_BANNER_COPY.en.body, action: 'Start with my idea' }
-    : partnerContext
+    : partnerContext && SHORTS_TOP_LIVE && (!partnerCountry || !SHOW_TRIAL_FACTS)
+      ? { ...partnerContext, heading: 'Turn your idea into a Short', body: 'Studio checks which film option is available for your account.', action: 'Start with my idea' }
+      : partnerContext
   const formCopy = {
     label: 'What should your free AI Short be about?',
     placeholder: 'Type one topic or paste your script',
@@ -132,6 +153,13 @@ export default function FreeAiShortsGeneratorPage({ searchParams }: { searchPara
       `Your idea stays attached through signup and becomes your ${FREE_FILM_LABEL}, watermarked, no card.`,
     ),
   }
+  const editorialFormCopy = SHORTS_TOP_LIVE ? {
+    ...formCopy,
+    label: 'What should your AI Short be about?',
+    submit: 'Continue to Studio',
+    examplesLabel: 'Short ideas',
+    note: 'Your idea stays attached through signup. Studio checks trial availability for your account and country.',
+  } : formCopy
   const partnerNoFilmCopy = {
     ...formCopy,
     label: 'What should your AI Short be about?',
@@ -151,7 +179,7 @@ export default function FreeAiShortsGeneratorPage({ searchParams }: { searchPara
         'The money habit that quietly makes people broke',
         'Why AI agents are replacing old software',
       ]}
-      copy={partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : formCopy}
+      copy={partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : editorialFormCopy}
     /></CitationFilmSlot>
   )
   const citationFilmForm = (<CitationFilmSlot active><TextToVideoIntentForm formId={FORM_ID} campaign={CAMPAIGN} placement={"article_intro_2411"} preserveHandoffForSignedIn topicOptions={{source: CAMPAIGN,
@@ -162,10 +190,11 @@ examples: [
         'The money habit that quietly makes people broke',
         'Why AI agents are replacing old software',
       ],
-copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : formCopy}} /></CitationFilmSlot>)
+copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : editorialFormCopy}} /></CitationFilmSlot>)
   const h2: CSSProperties = { fontSize: 'clamp(1.3rem, 3.5vw, 1.75rem)', fontWeight: 650, margin: '44px 0 12px' }
   const p: CSSProperties = { color: '#5A5F67', fontSize: '1rem', lineHeight: 1.65, margin: '0 0 12px' }
   const card: CSSProperties = { background: '#FFFFFF', border: '1px solid #E4E4E0', borderRadius: 14, padding: '16px 18px' }
+  const trialTableCell: CSSProperties = { padding: '7px 6px', verticalAlign: 'top', borderBottom: '1px solid var(--kpl-line, #b9c1cb)' }
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -202,13 +231,13 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : formCopy}} /></Ci
         />
         {partnerContext && <div style={{ margin: '0 0 30px' }}>{topicForm}{citationFilmForm}</div>}
         <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 750, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0A5CFF', border: '1px solid rgba(10,92,255,0.35)', background: '#E8EFFF', borderRadius: 999, padding: '6px 12px' }}>
-          Free AI Shorts Generator
+          {SHORTS_TOP_LIVE ? 'AI Shorts Generator' : 'Free AI Shorts Generator'}
         </span>
         <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.9rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0' }}>
-          Create a Faceless AI Short for Free
+          {SHORTS_TOP_LIVE ? 'Create a Narrated Faceless AI Short' : 'Create a Faceless AI Short for Free'}
         </h1>
         <p style={{ fontSize: '1.08rem', color: '#5A5F67', lineHeight: 1.6, margin: '16px 0 0' }}>
-          Type one idea and Kineo generates a ready-to-post vertical Short: script, AI voiceover, visuals, captions, and MP4 export. {ft(OFFER, 'Try the Fast workflow with no credit card.', 'Your active trial starts with the best engine it can cover — Seedance when eligible.')}
+          Type one idea and Kineo generates a ready-to-post vertical Short: script, AI voiceover, visuals, captions, and MP4 export. {SHORTS_TOP_LIVE ? shortsTopTrial : ft(OFFER, 'Try the Fast workflow with no credit card.', 'Your active trial starts with the best engine it can cover — Seedance when eligible.')}
         </p>
         {!partnerContext && citationFilmForm}
         <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
@@ -219,7 +248,7 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : formCopy}} /></Ci
             align="left"
             secondary={
               <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 800, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
-                Generate a free Short
+                {SHORTS_TOP_LIVE ? 'Start making a Short' : 'Generate a free Short'}
               </OrganicCtaLink>
             }
           />
@@ -228,7 +257,7 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : formCopy}} /></Ci
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '26px 0 0' }}>
           {enginePaused(ENGINES.seedance.param) && (
             <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" style={{ background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
-              Generate a free Short
+              {SHORTS_TOP_LIVE ? 'Start making a Short' : 'Generate a free Short'}
             </OrganicCtaLink>
           )}
           <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
@@ -241,7 +270,32 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : formCopy}} /></Ci
 
         {/* KINEO-POUSO-AFILIADO-CELULAR-1311 — para o afiliado o formulário já está no topo; aqui só para os outros. */}
         {!partnerContext && topicForm}
+        {SHORTS_TOP_LIVE && (
+          <section aria-label="How to make an AI Short" style={{ margin: '18px 0' }}>
+            <h2 style={{ fontSize: '1.125rem', margin: '0 0 4px' }}>Make a Short in three steps</h2>
+            <ol style={{ margin: 0, paddingInlineStart: 24 }}>
+              <li>Enter an idea or paste your narration script.</li>
+              <li>Review the script and the available film option in Studio.</li>
+              <li>Once the film is ready, review and download the vertical MP4.</li>
+            </ol>
+          </section>
+        )}
 
+        {SHORTS_TOP_LIVE && SHOW_TRIAL_FACTS && (
+          <section aria-label="First-film trial facts" data-shorts-trial-facts style={{ marginTop: 32 }}>
+            <h2 style={{ ...h2, marginTop: 0 }}>First-film trial in supported countries</h2>
+            <p style={p}>For eligible new accounts. Reviewed <time dateTime={SHORTS_TOP_REVIEWED}>{shortsTopReviewDate}</time>.</p>
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', textAlign: 'left', overflowWrap: 'anywhere' }}>
+              <thead><tr><th scope="col" style={trialTableCell}>Trial detail</th><th scope="col" style={trialTableCell}>What you get</th></tr></thead>
+              <tbody>
+                <tr><th scope="row" style={trialTableCell}>Duration and format</th><td style={trialTableCell}>{TRIAL_FREE_FILM_SECONDS} seconds, vertical 9:16</td></tr>
+                <tr><th scope="row" style={trialTableCell}>Watermark</th><td style={trialTableCell}>Included on the trial film</td></tr>
+                <tr><th scope="row" style={trialTableCell}>Credit card</th><td style={trialTableCell}>Not required for the trial</td></tr>
+                <tr><th scope="row" style={trialTableCell}>Film engine</th><td style={trialTableCell}>{FREE_FILM_ENGINE_NAME}</td></tr>
+              </tbody>
+            </table>
+          </section>
+        )}
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — o exemplo e os 3 vídeos velhos saíram; a âncora #example fica na vitrine atual (a mesma da /claude-connector). */}
         <PaginaClaraVitrine id="example" eyebrow="Real Kineo output" nota="These previews demonstrate the output format, not views or revenue performance." align="left" />
         <p style={{ ...p, marginTop: 10, fontSize: 13, textAlign: 'center' }}>
@@ -284,7 +338,7 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : formCopy}} /></Ci
           <div style={{ fontSize: 'clamp(1.3rem, 4vw, 1.85rem)', fontWeight: 750 }}>Generate the first Short now.</div>
           <p style={{ color: '#5A5F67', margin: '8px 0 18px' }}>{OFFER.copy.headline}</p>
           <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="final" style={{ background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '14px 30px', borderRadius: 980, textDecoration: 'none' }}>
-            Try the free generator
+            {SHORTS_TOP_LIVE ? 'Start making a Short' : 'Try the free generator'}
           </OrganicCtaLink>
         </div>
         {/* KINEO-PAGINAS-LOTE1-2026-10-12 — irmãs do lote 1: quem chega aqui pergunta pela marca d'água e pelo filme longo. */}
