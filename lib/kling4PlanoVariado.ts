@@ -69,14 +69,29 @@ export function comEscala(prompt: string, alvo: Escala, lida: EscalaLida | null)
   return meio ? `${meio}${frase} ${p.slice(meio.length)}` : `${frase} ${p}`
 }
 
-/** A ordem de preferência da escala nova: saindo do close, o plano de mão/rosto/olhos vai ao médio (a pessoa com o objeto), o resto ao aberto. */
-function preferidas(anterior: Escala | null, prompt: string): readonly Escala[] {
+/** Interruptor Item 13 (06/12 · V4): impede "Wide shot." em plano de rosto/expressão (caso 0312-1520 c3, 8,5). Reverter: 'off' = 12ea25985 byte a byte. */
+export const PLANO_VARIADO_ROSTO_0612: 'off' | 'all' = 'all'
+/** Interruptor Item 13 (06/12 · V4): arco de escala nos planos 2..N do Gemini Omni (onde só stills[0] vai ao motor). Nasce 'internal'. */
+export const ARCO_ESCALA_OMNI_0612: ModoPlanoVariado = 'internal'
+export const PLANO_VARIADO_ROSTO_0612_VERSAO = 'plano_variado_rosto_omni_0612_v1'
+const ROSTO_EXPRESSAO_0612_RE = /\b(?:face|faces|eyes|eyebrows|lips|mouth|hands?|fingers|expression|gaze|tears|smile|frown|stare|portrait)\b/iu
+
+/** A ordem de preferência da escala nova: saindo do close, o plano de mão/rosto/olhos vai ao médio (a pessoa com o objeto); rosto/expressão nunca cai em wide shot; o resto vai ao aberto. */
+function preferidas(anterior: Escala | null, prompt: string, modoRosto: 'off' | 'all' = PLANO_VARIADO_ROSTO_0612): readonly Escala[] {
   if (anterior === 'detalhe' && DE_PERTO_RE.test(corpoDoPlano(prompt))) return ['medio', 'aberto', 'detalhe']
+  if (modoRosto === 'all' && ROSTO_EXPRESSAO_0612_RE.test(corpoDoPlano(prompt))) {
+    return anterior === 'detalhe' ? ['medio', 'detalhe'] : ['detalhe', 'medio']
+  }
   return ORDEM
 }
 
 /** Os planos com escala diferente de vizinho para vizinho (nunca dois closes seguidos). O plano com imagem-chave fica como está. */
-export function planosComEscalaVariada(prompts: readonly string[], stills: readonly (string | null)[]): { prompts: string[]; escalas: (Escala | null)[]; trocados: number[] } {
+export function planosComEscalaVariada(
+  prompts: readonly string[],
+  stills: readonly (string | null)[],
+  opcoes?: { modoRosto?: 'off' | 'all' },
+): { prompts: string[]; escalas: (Escala | null)[]; trocados: number[] } {
+  const modoRosto = opcoes?.modoRosto ?? PLANO_VARIADO_ROSTO_0612
   const lidas = prompts.map(escalaDoPlano)
   const out: string[] = [], escalas: (Escala | null)[] = [], trocados: number[] = []
   let anterior: Escala | null = null
@@ -86,7 +101,7 @@ export function planosComEscalaVariada(prompts: readonly string[], stills: reado
     let alvo: Escala | null = lida?.escala ?? null
     if (!fixo && (alvo === null || alvo === anterior)) {
       const proxima = lidas[i + 1]?.escrita || stills[i + 1] ? (lidas[i + 1]?.escala ?? null) : null // a escala que o vizinho já escreveu (ou a da imagem-chave dele): não repetir
-      alvo = preferidas(anterior, p).find((e) => e !== anterior && e !== proxima) ?? preferidas(anterior, p).find((e) => e !== anterior) ?? null
+      alvo = preferidas(anterior, p, modoRosto).find((e) => e !== anterior && e !== proxima) ?? preferidas(anterior, p, modoRosto).find((e) => e !== anterior) ?? null
     }
     let novo = p
     if (!fixo && alvo && alvo !== (lida?.escala ?? null)) {
@@ -96,4 +111,22 @@ export function planosComEscalaVariada(prompts: readonly string[], stills: reado
     out.push(novo); escalas.push(alvo); anterior = alvo
   })
   return { prompts: out, escalas, trocados }
+}
+
+/**
+ * KINEO-ITEM13-ESCALA-OMNI-0612 — no Gemini Omni i2v/ref2v só o 1º still (start_image_url) vai ao motor;
+ * stills[1..N] nunca entram no vídeo, então os planos 2..N podem variar escala (evitando 3 planos médios seguidos como 0412-0835).
+ * Chave ARCO_ESCALA_OMNI_0612 nasce 'internal'; desligada ou cliente externo devolve prompts intactos byte a byte.
+ */
+export function arcoDeEscalaOmni0612(
+  prompts: readonly string[],
+  stills: readonly (string | null)[],
+  opcoes?: { modo?: ModoPlanoVariado; casaExata?: boolean; modoRosto?: 'off' | 'all' },
+): { prompts: string[]; escalas: (Escala | null)[]; trocados: number[] } {
+  const modo = opcoes?.modo ?? ARCO_ESCALA_OMNI_0612
+  if (!planoVariadoLigado(modo, opcoes?.casaExata === true)) {
+    return { prompts: [...prompts], escalas: prompts.map((p) => escalaDoPlano(p)?.escala ?? null), trocados: [] }
+  }
+  const stillsSoPrimeiro = prompts.map((_, i) => (i === 0 ? (stills[0] ?? null) : null))
+  return planosComEscalaVariada(prompts, stillsSoPrimeiro, { modoRosto: opcoes?.modoRosto })
 }
