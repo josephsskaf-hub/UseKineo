@@ -232,18 +232,44 @@ export async function generateHollywoodAnchors(args: {
 // CLIP submit in the route — is not at stake for this throwaway image.
 // KINEO-ROMANCE-ADULTO-2026-10-13 — o prompt do still por cena, puro. Sem `adultSuffix`: exatamente o texto de antes.
 // Com ele (romance), o sufixo de adultos entra logo depois da cena — se a cena ainda não o traz —, antes do estilo e do quadro. [KINEO-ROMANCE-ADULTO-2026-10-13]
+// KINEO-ANCHORS-QUADRO-EM-PE-0612 [Missão 10x · 06/12: 0612-0559 Jules Rimet + 0512-1846/0512-1029 rotação 90°]:
+// (1) FIGURA_VESTIDA_SEM_ESTATUA_FANTASMA_0612: só injeta os tokens "statue or sculpted figure" no FLUX quando a cena cita estátua/escultura;
+//     nas demais cenas (ex.: fachada da CBF, cadinho de ouro), veste pessoas sem atrair estátuas/bustos fantasmas no FLUX dev (sem negative_prompt).
+//     Quando a cena cita estátua/escultura, cobre quadril E tronco (evita busto masculino sem camisa).
+// (2) QUADRO_EM_PE_STILL_0612: acrescenta cláusula positiva "camera upright, level horizontal horizon" em todo still de cena (exceto folha de personagem).
+// Chaves desligadas = origin/main 0982cde96 byte a byte.
+export const FIGURA_VESTIDA_SEM_ESTATUA_FANTASMA_0612: boolean = true
+export const QUADRO_EM_PE_STILL_0612: boolean = true
+export const FIGURA_VESTIDA_PESSOA_0612 = 'Any person who appears is clothed with the hips covered, and any female figure wears opaque clothing covering her chest.'
+export const FIGURA_VESTIDA_ESTATUA_0612 = 'Any person, statue or sculpted figure that appears is clothed with the hips and torso covered, and any female figure wears opaque clothing covering her chest.'
+export const CAMERA_EM_PE_0612 = 'camera upright, level horizontal horizon'
+const CENA_CITA_ESTATUA_0612_RE = /\b(?:statues?|sculptures?|sculpted|busts?|monuments?|figurines?|carvings?|mannequins?|idols?|effig(?:y|ies))\b/i
+function ajustarStill0612(promptBase: string, cena: string): string {
+  let out = promptBase
+  const ehFolha = cena.includes(FOLHA_DE_PERSONAGEM_3011)
+  if (FIGURA_VESTIDA_SEM_ESTATUA_FANTASMA_0612 && !ehFolha && out.startsWith(`${FIGURA_VESTIDA_3011} `)) {
+    const prefixo = CENA_CITA_ESTATUA_0612_RE.test(cena) ? FIGURA_VESTIDA_ESTATUA_0612 : FIGURA_VESTIDA_PESSOA_0612
+    out = `${prefixo} ${out.slice(FIGURA_VESTIDA_3011.length + 1)}`
+  }
+  if (QUADRO_EM_PE_STILL_0612 && !ehFolha && !out.includes(CAMERA_EM_PE_0612)) {
+    out = out.replace(', cinematic frame, sharp focus,', `, cinematic frame, ${CAMERA_EM_PE_0612}, sharp focus,`)
+  }
+  return out
+}
+
 export function cinematicSceneStillPrompt(args: { scenePrompt: string; styleSuffix: string; aspect?: string | null; adultSuffix?: string }): string | null { // KINEO-ROMANCE-ADULTO-2026-10-13
   const cena = (args.scenePrompt ?? '').replace(/\s+/g, ' ').trim() // KINEO-ROMANCE-ADULTO-2026-10-13
   if (cena.length < 3) return null // KINEO-ROMANCE-ADULTO-2026-10-13
   const adulto = (args.adultSuffix ?? '').replace(/\s+/g, ' ').trim() // KINEO-ROMANCE-ADULTO-2026-10-13
   const scene = adulto && !cena.includes(adulto) ? `${cena.replace(/[\s,;.]+$/, '')}${adulto.startsWith(',') ? '' : ', '}${adulto}` : cena // KINEO-ROMANCE-ADULTO-2026-10-13
   const style = (args.styleSuffix ?? '').replace(/\s+/g, ' ').replace(/^[,\s]+/, '').trim() // KINEO-ROMANCE-ADULTO-2026-10-13
-  return ( // KINEO-ROMANCE-ADULTO-2026-10-13
+  const bruto = ( // KINEO-ROMANCE-ADULTO-2026-10-13
     `${cena.includes(FIGURA_VESTIDA_3011) || cena.includes(FOLHA_DE_PERSONAGEM_3011) ? '' : `${FIGURA_VESTIDA_3011} `}` + // KINEO-FIGURA-VESTIDA-3011 — a figura vestida abre todo still de cena (uma vez só); a folha de personagem fica como era
     `${scene}${style ? `. Consistent look across all scenes: ${style}` : ''}. ` + // KINEO-ROMANCE-ADULTO-2026-10-13
     `${aspectSpec(args.aspect).promptFraming}, cinematic frame, ` + // KINEO-ROMANCE-ADULTO-2026-10-13
     `sharp focus, ${ONE_FRAME_RULE}, no text, no letters, no watermark, no logo` // KINEO-ROMANCE-ADULTO-2026-10-13
   ) // KINEO-ROMANCE-ADULTO-2026-10-13
+  return ajustarStill0612(bruto, cena)
 } // KINEO-ROMANCE-ADULTO-2026-10-13
 export async function generateCinematicSceneStill(args: {
   /** This scene's own visual prompt, with the approved mode/style/era applied. */

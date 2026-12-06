@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { semFiguraVestida3011, deltaFiguraVestida3011Exato, ARQUIVOS_FIGURA_VESTIDA_3011, FIGURA_VESTIDA_3011 as RECIBO } from './test-support/desfaz-figura-vestida-3011.mjs'
+import { semAnchors0612 } from './test-support/desfaz-anchors-0612.mjs' // KINEO-ANCHORS-QUADRO-EM-PE-0612 — projeta a camada mais nova antes das asserções históricas de 30/11
 import { semQualidadeElenco2910 } from './test-support/desfaz-qualidade-elenco-2910.mjs'
 
 const ANCHORS = 'lib/hollywood/anchors.ts'
@@ -36,7 +37,7 @@ const mundo = (fonte = null) => {
   const load = createOfflineLoader({
     env: { FAL_KEY: 'test-key-offline' },
     globals: { AbortController, Date, Math, JSON, Promise, setTimeout: (fn) => { fn(); return 0 }, clearTimeout() {} },
-    source: (rel, text) => (fonte ? fonte(String(rel).replace(/\\/g, '/'), text) : text),
+    source: (rel, text) => { const p = String(rel).replace(/\\/g, '/'); const s = p.endsWith(ANCHORS) ? semAnchors0612(text, ANCHORS) : text; return fonte ? fonte(p, s) : s },
     mocks: {
       '@fal-ai/client': { fal: { config() {}, queue: { status: async () => ({ status: 'COMPLETED' }), result: async () => ({ data: { images: [{ url: 'https://fal.test/still.jpg' }] } }) } } },
       '@/lib/falQueue': { submitFalQueueOnce: async (model, input) => { posts.push({ model, input: JSON.parse(JSON.stringify(input)) }); return 'req-' + posts.length }, FalQueueSubmitError },
@@ -192,7 +193,7 @@ console.log('(M) mutantes: tirar o conserto reprova')
 
 console.log('(R) recibo TRAVA 8.2')
 {
-  const disco = fs.readFileSync(ANCHORS, 'utf8')
+  const disco = semAnchors0612(fs.readFileSync(ANCHORS, 'utf8'), ANCHORS)
   const sha = (x) => createHash('sha256').update(lf(x)).digest('hex')
   let base = null
   try { base = execFileSync('git', ['show', `${RECIBO.base}:${ANCHORS}`], { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }) } catch { base = null }

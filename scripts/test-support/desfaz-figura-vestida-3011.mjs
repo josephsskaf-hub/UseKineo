@@ -5,6 +5,7 @@
 // Gerado por scripts/test-support/gerar-recibo-figura-vestida-3011.mjs (rodar de novo se o código mudar).
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { semAnchors0612 } from './desfaz-anchors-0612.mjs' // KINEO-ANCHORS-QUADRO-EM-PE-0612 — a camada mais nova em lib/hollywood/anchors.ts sai primeiro, pelo recibo exato
 
 export const FIGURA_VESTIDA_3011 = JSON.parse(readFileSync(new URL('./desfaz-figura-vestida-3011-fontes.json', import.meta.url), 'utf8'))
 const MARCA = 'KINEO-FIGURA-VESTIDA-3011'
@@ -15,6 +16,7 @@ export const ARQUIVOS_FIGURA_VESTIDA_3011 = Object.keys(FIGURA_VESTIDA_3011.scop
 
 /** O texto de hoje sem esta entrega (exato). Fonte que já não traz a marca (base, ou já projetada por um guardião histórico) volta igual. */
 export function semFiguraVestida3011(source, file) {
+  source = semAnchors0612(source, file) // KINEO-ANCHORS-QUADRO-EM-PE-0612
   const entry = FIGURA_VESTIDA_3011.scope[rel(file)]
   if (typeof source !== 'string' || !entry) return source
   const text = lf(source), hash = sha(text)
