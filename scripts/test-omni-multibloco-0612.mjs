@@ -74,7 +74,7 @@ checa('C4 100% das palavras da narração preservadas na junção dos blocos (ze
 checa('C5 câmera em pé / horizonte nivelado entra em todos os blocos', p17.blocos.every((b) => String(b.input.prompt).includes('Camera upright, level horizontal horizon.')))
 
 const p54 = M.montarBlocosOmni0612({ ...JULES_54S, modo: 'internal', casaExata: true })
-checa('C6 Jules Rimet 54 s gera 4 blocos (14+14+13+13 s) todos em reference-to-video reutilizando a MESMA folha de Pickles', p54 && p54.blocos.length === 4 && p54.costura.reutilizaMesmaFolha === true && p54.blocos.every((b) => b.model === 'google/gemini-omni-flash/v1.2/reference-to-video' && b.input.reference_image_urls[0] === 'https://fal.test/pickles.jpg'))
+checa('C6 Jules Rimet 54 s gera 4 blocos (14+14+13+13 s) todos em reference-to-video reutilizando a MESMA folha de Pickles', p54 && p54.blocos.length === 4 && p54.costura.reutilizaMesmaFolha === true && p54.blocos.every((b) => b.model === 'google/gemini-omni-flash/v1.2/reference-to-video' && b.input.image_urls[0] === 'https://fal.test/pickles.jpg'))
 checa('C7 referência animal usa "the animal in the first reference image" (nunca "the person") e troca @Image1 por <IMAGE_REF_0>', p54.blocos.every((b) => String(b.input.prompt).includes('the animal in the first reference image') && !String(b.input.prompt).includes('the person in the first reference image')) && p54.blocos.some((b) => String(b.input.prompt).includes('<IMAGE_REF_0> sniffs')))
 
 console.log('(D) Aspecto e custos')

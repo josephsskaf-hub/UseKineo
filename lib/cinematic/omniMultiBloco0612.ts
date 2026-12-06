@@ -323,7 +323,7 @@ export function montarBlocosOmni0612(args: {
     const stillInicial = grupo[0]?.cena.stillUrl && /^https?:\/\//i.test(grupo[0].cena.stillUrl) ? grupo[0].cena.stillUrl : null
     const model = refs.length > 0 ? GEMINI_OMNI_REF_MODEL_0212 : stillInicial ? GEMINI_OMNI_I2V_MODEL : GEMINI_OMNI_T2V_MODEL
     const input: Record<string, unknown> = refs.length > 0
-      ? { prompt: promptBloco, reference_image_urls: refs.map((r) => r.url.trim()), aspect_ratio: aspect, resolution: '720p', duration: duracao }
+      ? { prompt: promptBloco, image_urls: refs.map((r) => r.url.trim()), aspect_ratio: aspect, resolution: '720p', duration: duracao }
       : stillInicial
         ? { prompt: promptBloco, image_url: stillInicial, aspect_ratio: aspect, resolution: '720p', duration: duracao }
         : { prompt: promptBloco, aspect_ratio: aspect, resolution: '720p', duration: duracao }
