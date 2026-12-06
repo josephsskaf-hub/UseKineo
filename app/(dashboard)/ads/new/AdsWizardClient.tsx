@@ -1358,7 +1358,7 @@ export default function AdsWizardClient({ gate, access, resumingPass, v2Href = n
           <button type="button" className="adsw-btn" disabled={busyNew} onClick={() => void startNew(order, 'retry')}>
             {busyNew ? 'Preparing…' : 'Try again with the same details'}
           </button>
-          <Link className="adsw-link" href="/history">My Videos</Link>
+          <Link className="adsw-link" href="/library">Library</Link>
         </div>
         {newError ? <p className="adsw-err" role="alert">{newError}</p> : null}
       </div>
@@ -1946,7 +1946,7 @@ function AdsAutoPanel({
             <li key={label} data-state={i < stage ? 'done' : i === stage ? 'on' : 'todo'}>{label}</li>
           ))}
         </ol>
-        <p className="adsw-hint">Keep this tab open for a few seconds. After the render starts you can close it — the ad lands in My Videos.</p>
+        <p className="adsw-hint">Keep this tab open for a few seconds. After the render starts you can close it — the ad lands in Library.</p>
       </div>
     )
   }
@@ -3627,7 +3627,7 @@ function ProgressView({
         {timedOut ? (
           <button type="button" className="adsw-btn ghost" onClick={() => setRound((x) => x + 1)}>Check again</button>
         ) : null}
-        <Link className="adsw-link" href="/history">Open My Videos</Link>
+        <Link className="adsw-link" href="/library">Open Library</Link>
       </div>
       {late ? (
         <p className="adsw-hint">
@@ -3667,7 +3667,7 @@ function DeliveryView({
   const [change, setChange] = useState('')
   const [sent, setSent] = useState(false)
   const [bizName] = splitBusiness(order.brief?.business ?? '')
-  const historyHref = videoId ? `/history#v-${videoId}` : '/history'
+  const historyHref = videoId ? `/history#v-${videoId}` : '/library'
 
   async function download() {
     if (!url || downloading) return
@@ -3684,10 +3684,10 @@ function DeliveryView({
         extra: { order_id: order.id },
       })
       if (outcome === 'popup_blocked' || outcome === 'unavailable') {
-        setDownloadNote('The download did not start. Open the video in My Videos and download it there.')
+        setDownloadNote('The download did not start. Open the video in Library and download it there.')
       }
     } catch {
-      setDownloadNote('The download did not start. Open the video in My Videos and download it there.')
+      setDownloadNote('The download did not start. Open the video in Library and download it there.')
     } finally {
       setDownloading(false)
     }
@@ -3709,7 +3709,7 @@ function DeliveryView({
       {url ? (
         <video className="adsw-video" src={url} controls playsInline preload="metadata" />
       ) : (
-        <p className="adsw-lead">Your ad is in your library. <Link className="adsw-link" href={historyHref}>Open My Videos</Link></p>
+        <p className="adsw-lead">Your ad is in your library. <Link className="adsw-link" href={historyHref}>Open Library</Link></p>
       )}
       <div className="adsw-actions">
         {url ? (
@@ -3717,7 +3717,7 @@ function DeliveryView({
             {downloading ? 'Downloading…' : 'Download the ad'}
           </button>
         ) : null}
-        <Link className="adsw-link" href={historyHref}>Open in My Videos</Link>
+        <Link className="adsw-link" href={historyHref}>Open in Library</Link>
       </div>
       {downloadNote ? <p className="adsw-warn" role="status">{downloadNote}</p> : null}
       <p className="adsw-review">{REVIEW_LINE}</p>

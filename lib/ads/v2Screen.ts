@@ -302,7 +302,7 @@ export function adsV2ErrorMessage(code: string | null | undefined, extra: { need
         ? `This ad needs ${extra.needed} credits${typeof extra.balance === 'number' ? ` and you have ${extra.balance}` : ''}. Get credits and come back: your plan stays on this page.`
         : 'You do not have enough credits for this. Get credits and come back: your plan stays on this page.'
     case 'another_active':
-      return 'Another ad of yours is still being made. When it is ready (it lands in My Videos), you can start this one.'
+      return 'Another ad of yours is still being made. When it is ready (it lands in Library), you can start this one.'
     case 'intent_failed':
     case 'debit_unconfirmed':
     case 'debit_mismatch':
@@ -348,8 +348,8 @@ export function adsV2ErrorMessage(code: string | null | undefined, extra: { need
 export function failedOrderMessage(error: string | null | undefined, redo = false): string {
   const e = String(error ?? '')
   if (redo) {
-    if (/^charge_/.test(e)) return 'We could not confirm the credits for this redo, so it was not made. If credits left your balance, they come back on their own. Your ad is still in My Videos, exactly as it was.'
-    return 'We could not redo this shot. The credits for the redo go back to your balance automatically. Your ad is still in My Videos, exactly as it was.'
+    if (/^charge_/.test(e)) return 'We could not confirm the credits for this redo, so it was not made. If credits left your balance, they come back on their own. Your ad is still in Library, exactly as it was.'
+    return 'We could not redo this shot. The credits for the redo go back to your balance automatically. Your ad is still in Library, exactly as it was.'
   }
   if (/^charge_/.test(e)) return 'We could not confirm the credits for this ad, so it was not made. If credits left your balance, they come back on their own.'
   if (/^ugc_presenter_failed:/.test(e)) return 'The AI person could not be generated. We stopped your UGC ad instead of delivering an ad without the person. Its credits go back to your balance automatically. You can try again from your photos.' // KINEO-ADS-CENA-2110

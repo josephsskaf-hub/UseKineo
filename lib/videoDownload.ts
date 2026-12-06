@@ -521,7 +521,7 @@ function showManualDownloadLink(
       ? base.os === 'ios' // KINEO-DOWNLOAD-CELULAR-1911 — a linha do iPhone diz o gesto exato
         ? 'Opens the video in a new tab. Tap Share, then Save Video.'
         : 'Opens in a new tab. If it plays instead of saving, use your browser’s share or save button.'
-      : 'Nothing was charged for this. You can regenerate it from My Videos.'
+      : 'Nothing was charged for this. You can regenerate it from Library.'
     hint.style.cssText = 'margin-top:8px;font-size:12px;color:#9ca3af'
     box.appendChild(hint)
 

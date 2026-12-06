@@ -14,6 +14,7 @@ export const INTERFACE_ES: Record<string, string> = {
   'Animate': 'Animar',
   'Examples': 'Ejemplos',
   'Pricing': 'Planes',
+  'Film': 'Película', 'Cartoon': 'Dibujos', 'Film in progress': 'Película en curso',
   'Library': 'Biblioteca',
   // KINEO-ENTREGA-NOITE-R6-2026-09-09 — as frases do cartão de falha que
   // pararam de chamar portão e resfriamento de "Generation failed".
@@ -157,8 +158,7 @@ export const INTERFACE_ES: Record<string, string> = {
   'Macro Detail': 'Detalle macro', 'Locked Tripod': 'Trípode fijo',
   Home: 'Inicio', Dashboard: 'Panel', 'Creator Hub': 'Centro de creación',
   Studio: 'Studio', 'Create Video': 'Crear vídeo', 'Generate New Short': 'Crear un Short',
-  Images: 'Imágenes', Audio: 'Audio', 'My Videos': 'Mis vídeos',
-  'AI Avatar Studio': 'Estudio de avatares IA', 'Animate a Photo': 'Animar una foto',
+  Images: 'Imágenes', Audio: 'Audio',   'AI Avatar Studio': 'Estudio de avatares IA', 'Animate a Photo': 'Animar una foto',
   Plans: 'Planes', Account: 'Cuenta',
   'Viral Templates': 'Plantillas virales', 'Video Studio': 'Estudio de vídeo',
   'Channel Builder': 'Crear un canal', 'AI Thumbnail Generator': 'Crear miniaturas con IA',

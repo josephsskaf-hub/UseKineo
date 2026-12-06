@@ -13,7 +13,7 @@ import RecreateShelf from '@/components/library/RecreateShelf' // KINEO-CAMINHOS
 // mostrava o title SEO da landing ('Kineo — AI YouTube Shorts Generator
 // (Official Site)') em toda tela do produto sem metadata — cliente com 3
 // abas abertas nao achava a certa. Padrao das telas irmas (Library/Studio).
-export const metadata = { title: 'My Videos — Kineo' }
+export const metadata = { title: 'Library — Kineo' }
 
 export const dynamic = 'force-dynamic'
 

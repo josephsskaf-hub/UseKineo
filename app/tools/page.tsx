@@ -255,7 +255,7 @@ export default function ToolsPage() {
         <section id="tools-edit" className="tool-group" aria-labelledby="tools-edit-heading">
           <h2 id="tools-edit-heading"><UiText es="Editar un vídeo">Edit your video</UiText></h2>
           <div className="editing-grid">{EDITING_TOOLS.map(tool => <article key={tool.id} className="editing-card"><span className="editing-number" aria-hidden="true">{tool.icon} /</span><h3><UiText es={tool.es}>{tool.name}</UiText></h3><p><UiText es={tool.descriptionEs}>{tool.description}</UiText></p><Link href={`/tools/editor?tool=${tool.id}`}><UiText es={tool.actionEs}>{tool.action}</UiText> ↗</Link></article>)}</div>
-          <p className="editing-note"><UiText es="Archivos de hasta 100 MB y 3 minutos. Exportación local en tiempo real, hasta 1280 px en el lado largo. MP4 o WebM según el navegador; no se guardan en Mis vídeos.">Files up to 100 MB and 3 minutes. Local, real-time export up to 1280 px on the long edge. MP4 or WebM depending on your browser; downloads are not saved to My Videos.</UiText></p>
+          <p className="editing-note"><UiText es="Archivos de hasta 100 MB y 3 minutos. Exportación local en tiempo real, hasta 1280 px en el lado largo. MP4 o WebM según el navegador; no se guardan en la Biblioteca.">Files up to 100 MB and 3 minutes. Local, real-time export up to 1280 px on the long edge. MP4 or WebM depending on your browser; downloads are not saved to Library.</UiText></p>
         </section>
         {TOOL_GROUPS.map(group => (
         <section key={group.id} id={`tools-${group.id}`} className="tool-group" aria-labelledby={`tools-${group.id}-heading`}>

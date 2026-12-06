@@ -230,7 +230,7 @@ export default function PricingJourneyProof({
             Choose how often to create →
           </a>
           <Link
-            href="/my-videos"
+            href="/library"
             onClick={() => void trackEvent('pricing_journey_proof_review_clicked', eventMetadata)}
             className="text-center text-[11.5px] font-extrabold text-[#9ccfff] underline underline-offset-4"
           >

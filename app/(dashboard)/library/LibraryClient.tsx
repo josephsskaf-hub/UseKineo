@@ -16,6 +16,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { engineLabelFor } from '@/lib/engineLabel'
 import Link from 'next/link'
 import { libraryVideoState } from '@/lib/ui/libraryListing'
+import { readLibraryResource, isReadyLibraryClip } from '@/lib/ui/libraryMedia'
+import { useAccountActor } from '@/components/AccountActorContext'
 import { STUDIO_KIT_CSS } from '@/components/studioKit'
 import { trackEvent } from '@/lib/analytics'
 import { buildStudioSeriesReviewHref } from '@/lib/navigation/studioSeriesReview'
@@ -36,6 +38,7 @@ type Aud = { id: string; url: string; model?: string; voice?: string | null; tex
 type Clp = { id: string; label: string; seconds: number; status: string; video_url: string | null }
 
 export default function LibraryClient({ videoCollection }: { videoCollection?: ReactNode } = {}) {
+  const owner = useAccountActor()
   const unifiedGallery = videoCollection != null
   const t = useUiCopy()
   const [recentVideo, setRecentVideo] = useState<RecentLibraryProject | null>(null)
@@ -85,12 +88,12 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
     setLoadFailed(false)
     // KINEO-CLIPES-2026-09-29 — fora do Promise.all de propósito: a estante de clipes é nova (tabela depende de migration);
     // se ela falhar, some só a seção de clipes — os filmes, imagens e áudios não ganham o aviso de leitura falha.
-    fetch('/api/clips', { cache: 'no-store' })
+    readLibraryResource(owner, 'clips')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (Array.isArray(d?.clips)) setClps((d.clips as Clp[]).filter((c) => c.status === 'done' && !!c.video_url)) })
+      .then((d) => { if (Array.isArray(d?.clips)) setClps((d.clips as Clp[]).filter(isReadyLibraryClip)) })
       .catch(() => {})
     Promise.all([
-      fetch('/api/videos?limit=1000', { cache: 'no-store' }) /* KINEO-LIBRARY-TUDO-3110 — o teto de 300 escondia o acervo de quem mais produz */.then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      readLibraryResource(owner, 'videos') /* KINEO-LIBRARY-TUDO-3110 — o teto de 300 escondia o acervo de quem mais produz */.then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/images', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/audio', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]).then(([v, i, a]) => {
@@ -105,7 +108,7 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
       if (Array.isArray(a?.audios)) setAuds(a.audios)
       setLoaded(true)
     })
-  }, [])
+  }, [owner])
   useEffect(() => { loadAll() }, [loadAll])
 
   const completedCount = vids.filter((video) => libraryVideoState(video) === 'Ready').length

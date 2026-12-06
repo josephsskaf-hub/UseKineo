@@ -742,7 +742,7 @@ export default function CheckoutSuccessPage() {
           )}
           {selfServeReady && (
           <Link
-            href="/my-videos"
+            href="/library"
             style={{
               display: 'block',
               textAlign: 'center',
@@ -756,7 +756,7 @@ export default function CheckoutSuccessPage() {
               border: '1px solid var(--border)',
             }}
           >
-            View My Videos
+            View Library
           </Link>
           )}
           {isSelfServe && !selfServeReady && countdown <= 0 && (

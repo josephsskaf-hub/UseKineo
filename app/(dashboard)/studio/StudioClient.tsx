@@ -889,7 +889,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
         if (j.status === 'done' && j.video_url) { setClipState({ phase: 'done', renderId, url: j.video_url }); void trackEvent('clip_delivered_seen', { render_id: renderId, ms: Date.now() - startedAt }); return }
         if (j.status === 'failed') { setClipState({ phase: 'failed', renderId, error: j.error || 'The clip could not be rendered. Your credits are back.' }); return }
       } catch {}
-      if (Date.now() - startedAt > 8 * 60_000) { setClipState({ phase: 'failed', renderId, error: 'The clip is taking longer than usual. It will appear in My Videos when ready.' }); return }
+      if (Date.now() - startedAt > 8 * 60_000) { setClipState({ phase: 'failed', renderId, error: 'The clip is taking longer than usual. It will appear in Library when ready.' }); return }
       pollClip(renderId, startedAt)
     }, 5000)
   }
@@ -1591,7 +1591,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                     items={[{ key: clipState.renderId ?? 'studio-clip', label: t('Your shot'), status: clipState.phase === 'rendering' ? 'working' : 'waiting' }]}
                     now={{ label: t('Now'), text: clipState.phase === 'submitting' ? t('Sending your shot to Seedance…') : t('Rendering your clip — usually 1 to 3 minutes.') }}
                     progress={null}
-                    footnote={t('If you leave, your clip will appear in My Videos when it is ready.')}
+                    footnote={t('If you leave, your clip will appear in Library when it is ready.')}
                   />
                 )}
                 {clipState.phase === 'failed' && <span style={{ color: '#fb923c' }}>{clipState.error}</span>}

@@ -192,7 +192,7 @@ export function createSeuVideoClient(deps: SeuVideoClientDeps = {}) {
     let timer: ReturnType<typeof setTimeout> | undefined
     let stop: (() => void) | undefined
     const interrupted = new Promise<never>((_resolve, reject) => {
-      const error = (code: 'timeout' | 'aborted') => new SeuVideoClientError(phase === 'generate' ? 'Could not confirm whether this request started. Keep this page open and retry with the same request key, or check My videos.' : code === 'timeout' ? 'This step timed out. Your files are still here. Try again.' : 'Stopped waiting. Your files are still here.', code, phase, undefined, phase === 'generate' ? 'unknown' : 'not-started')
+      const error = (code: 'timeout' | 'aborted') => new SeuVideoClientError(phase === 'generate' ? 'Could not confirm whether this request started. Keep this page open and retry with the same request key, or check Library.' : code === 'timeout' ? 'This step timed out. Your files are still here. Try again.' : 'Stopped waiting. Your files are still here.', code, phase, undefined, phase === 'generate' ? 'unknown' : 'not-started')
       stop = () => { reject(error('aborted')); controller.abort() }
       signal?.addEventListener('abort', stop, { once: true })
       timer = setTimeout(() => { reject(error('timeout')); controller.abort() }, ms)
@@ -223,7 +223,7 @@ export function createSeuVideoClient(deps: SeuVideoClientDeps = {}) {
       let message = typeof data.error === 'string' ? data.error : 'This step could not finish. Please retry.'
       if (res.status === 401) message = 'Sign in to continue. Your files are still here.'
       if (res.status === 404) message = APPROVED_ONLY
-      if (code === 'idempotency_conflict') message = 'This request key is already in use. Check My videos before starting another request.'
+      if (code === 'idempotency_conflict') message = 'This request key is already in use. Check Library before starting another request.'
       const hasServerCode = knownPreStartCode(code)
       throw new SeuVideoClientError(message, code, phase, res.status, phase === 'generate' && res.status >= 500 && !hasServerCode ? 'unknown' : 'not-started', finite(data.shortfall) ? data.shortfall : undefined, Object.freeze({ ...(typeof data.charged === 'boolean' ? { charged: data.charged } : {}), ...(finite(data.retry_after_seconds) && data.retry_after_seconds >= 0 && Number.isInteger(data.retry_after_seconds) ? { retryAfterSeconds: data.retry_after_seconds } : {}), ...(typeof data.retry_at === 'string' && data.retry_at.length <= 100 && Number.isFinite(Date.parse(data.retry_at)) ? { retryAt: data.retry_at } : {}) }))
     }

@@ -932,7 +932,7 @@ function Header({ count }: { count: number }) {
         className="font-black uppercase tracking-widest mb-1"
         style={{ fontSize: '0.62rem', color: 'var(--indigo-light)' }}
       >
-        Library
+        Videos
       </div>
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
@@ -940,7 +940,7 @@ function Header({ count }: { count: number }) {
             className="font-black tracking-tight mb-1"
             style={{ fontSize: '1.65rem', color: 'var(--text)', letterSpacing: '-0.02em' }}
           >
-            My <span className="grad-text">Videos</span>
+            <span className="grad-text">Library</span>
           </h1>
           <p style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
             {count} video{count === 1 ? '' : 's'} in your library

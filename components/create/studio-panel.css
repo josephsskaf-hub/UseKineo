@@ -35,6 +35,35 @@
 }
 .ct-nav .ct-tab:hover { background: var(--rc-input); }
 .ct-nav .ct-tab[aria-current="page"] { color: var(--rc-accent); background: var(--rc-soft); }
+.ct-nav .ct-library-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 44px;
+  margin-inline-start: 6px;
+  color: var(--rc-text);
+}
+.ct-library-tab::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -5px;
+  height: 19px;
+  border-inline-start: 1px solid var(--rc-line);
+}
+.ct-nav .ct-tab:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: -2px; }
+.ct-library-count {
+  min-width: 18px;
+  padding-inline: 4px;
+  border-radius: 8px;
+  background: var(--rc-soft);
+  color: var(--rc-accent);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
 .ct-nav .ct-nav-account { gap: 16px; }
 .ct-nav .ct-nav-link { font-size: 14px; font-weight: 600; }
 .ct-credit-menu { position: relative; }
@@ -154,6 +183,19 @@
   .recreate .ct-nav { flex-wrap: wrap; gap: 6px 12px; padding: 10px 16px 6px; }
   .recreate .ct-nav .ct-tabs { order: 3; flex-basis: 100%; }
   .recreate .ct-nav .ct-tab { flex: 1; padding: 7px 8px; font-size: 14px; }
+  .recreate .ct-nav .ct-tabs:has(.ct-library-tab) { gap: 2px; width: 100%; }
+  .recreate .ct-nav .ct-tabs:has(.ct-library-tab) .ct-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex: 1 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 4px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
   .recreate .ct-nav .ct-nav-account { gap: 12px; }
   .recreate .ct-nav .ct-nav-link, .ct-credit-menu summary { font-size: 13px; }
 }

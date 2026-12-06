@@ -27,7 +27,7 @@
 // escondida = intervalo desmontado, com sonda fresca na volta.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
 import {
@@ -39,7 +39,7 @@ const POLL_MS = 20000
 
 type Estado =
   | { fase: 'rendering'; renderId: string | null; religavel: boolean; comecouEmMs: number }
-  | { fase: 'quieto' }
+  | { fase: 'quieto' | 'checking' | 'unavailable' }
 
 function decorrido(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -47,9 +47,9 @@ function decorrido(ms: number): string {
   return m > 0 ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`
 }
 
-export default function HistoryActiveRenderCard() {
+export default function HistoryActiveRenderCard({ children }: { children?: ReactNode } = {}) {
   const router = useRouter()
-  const [estado, setEstado] = useState<Estado>({ fase: 'quieto' })
+  const [estado, setEstado] = useState<Estado>({ fase: 'checking' })
   const [tick, setTick] = useState(() => Date.now())
   const emVooRef = useRef(false)
   const mostradoRef = useRef<string>('')
@@ -67,7 +67,7 @@ export default function HistoryActiveRenderCard() {
       if (!res.ok) {
         // 401 (deslogado) ou sonda degradada: nao afirmar nada sobre o filme
         // de ninguem. O cartao some, a lista continua.
-        setEstado({ fase: 'quieto' })
+        setEstado({ fase: 'unavailable' })
         return
       }
       const data = (await res.json().catch(() => null)) as Record<string, unknown> | null
@@ -88,7 +88,7 @@ export default function HistoryActiveRenderCard() {
         return
       }
       const acabouAgora = viuRenderVivoRef.current && data?.state === 'completed'
-      setEstado({ fase: 'quieto' })
+      setEstado({ fase: !data || data.degraded || !['none', 'failed', 'completed'].includes(String(data.state)) ? 'unavailable' : 'quieto' })
       if (acabouAgora) {
         viuRenderVivoRef.current = false
         void trackEvent('history_active_render_landed', {})
@@ -96,6 +96,7 @@ export default function HistoryActiveRenderCard() {
         router.refresh()
       }
     } catch {
+      setEstado({ fase: 'unavailable' })
       // silencio — um cartao de aviso nunca pode quebrar a biblioteca que ele
       // enfeita.
     } finally {
@@ -137,7 +138,8 @@ export default function HistoryActiveRenderCard() {
     })
   }, [estado])
 
-  if (estado.fase !== 'rendering') return null
+  if (estado.fase === 'quieto') return <>{children}</>
+  if (estado.fase !== 'rendering') return children ? <p role="status">{estado.fase === 'checking' ? 'Checking your Library…' : 'Your film status is currently unavailable.'}</p> : null
 
   return (
     <section

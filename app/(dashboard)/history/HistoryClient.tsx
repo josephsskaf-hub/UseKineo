@@ -1260,7 +1260,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
 
   /* ── Empty state ── */
   if (videos.length === 0) {
-    if (shelf && !shelf.length) return <><HistoryActiveRenderCard /><FirstFilmShelf /></>
+    if (shelf && !shelf.length) return <HistoryActiveRenderCard><FirstFilmShelf /></HistoryActiveRenderCard>
     return (
       <div className="px-4 sm:px-6 py-7">
         {!embedded && <header className="mb-7">
@@ -1269,22 +1269,18 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
             style={{ fontSize: '12px', color: '#2997ff' }}
           >
             <span style={{ display: 'inline-block', width: 18, height: 1, background: '#2997ff', verticalAlign: 'middle' }} /><UiLabel>
-            My Videos
+            Videos
             </UiLabel><span style={{ display: 'inline-block', width: 18, height: 1, background: '#2997ff', verticalAlign: 'middle' }} />
           </div>
           <h1
             className="font-black tracking-tight"
             style={{ fontSize: 'clamp(1.55rem, 4vw, 2rem)', color: 'var(--text)', lineHeight: 1.1 }}
-          ><UiLabel>
-            Your</UiLabel>{' '}
-            <span style={{ background: 'linear-gradient(180deg,#fff 35%,#a1a1a6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}><UiLabel>
-              Videos
-            </UiLabel></span>
+          ><UiLabel>Library</UiLabel>
           </h1>
         </header>}
         {/* #10 — a tela vazia e onde a promessa do #9 doia mais: quem chega
             aqui com o PRIMEIRO filme ainda no motor lia "No videos yet". */}
-        <HistoryActiveRenderCard />
+        <HistoryActiveRenderCard>
         {/* KINEO-HIGGSFIELD-20D dia 16 (13/08) — empty state com identidade:
             sai o fundo navy legado + emoji, entra a superficie padrao
             (#131316) e uma ilustracao no traco da marca (tres molduras 9:16
@@ -1315,6 +1311,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
             ⚡ Generate Video
           </UiLabel></Link>
         </div>
+        </HistoryActiveRenderCard>
       </div>
     )
   }
@@ -1350,17 +1347,13 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
             style={{ fontSize: '12px', color: '#2997ff' }}
           >
             <span style={{ display: 'inline-block', width: 18, height: 1, background: '#2997ff', verticalAlign: 'middle' }} /><UiLabel>
-            My Videos
+            Videos
             </UiLabel><span style={{ display: 'inline-block', width: 18, height: 1, background: '#2997ff', verticalAlign: 'middle' }} />
           </div>
           <h1
             className="font-black tracking-tight"
             style={{ fontSize: 'clamp(1.55rem, 4vw, 2rem)', color: 'var(--text)', lineHeight: 1.1 }}
-          ><UiLabel>
-            Your</UiLabel>{' '}
-            <span style={{ background: 'linear-gradient(180deg,#fff 35%,#a1a1a6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}><UiLabel>
-              Videos
-            </UiLabel></span>
+          ><UiLabel>Library</UiLabel>
           </h1>
         </div>
         <Link
@@ -1866,7 +1859,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                       }}
                     >
                       {/* KINEO-CARD-COM-MOTOR-2026-09-16 — pedido do fundador (16/09): "sempre tem que falar qual motor a pessoa usou".
-                          O /library e o /my-videos já usavam engineLabelFor; o card do /history (o "My Videos" do menu) mostrava
+                          O /library e o /my-videos já usavam engineLabelFor; o card do /history (o "Library" do menu) mostrava
                           só "✨ AI"/"⚡". Fonte única do selo: lib/engineLabel.ts. */}
                       <KineoBoltText>{engineLabelFor(video.quality_mode, video.engine_used) ?? (video.quality_mode === 'cinematic' ? '✨ AI' : '⚡')}</KineoBoltText>
                     </span>

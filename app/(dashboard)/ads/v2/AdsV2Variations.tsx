@@ -241,7 +241,7 @@ export function VariationsBoard({
   if (loadError && !group) {
     return (
       <section className="adv2-card">
-        <p className="adsw-err" role="alert">{copy.loadFailed} <Link className="adsw-link" href="/history">{copy.myVideos}</Link></p>
+        <p className="adsw-err" role="alert">{copy.loadFailed} <Link className="adsw-link" href="/library">{copy.myVideos}</Link></p>
         <button type="button" className="adsw-btn ghost" onClick={onAnother}>{copy.back}</button>
       </section>
     )
@@ -252,7 +252,7 @@ export function VariationsBoard({
     <section className="adv2-card" aria-labelledby="adv2v-title">
       <h2 id="adv2v-title">{copy.title}</h2>
       <p className="adsw-lead">
-        {copy.lead} <Link className="adsw-link" href="/history">{copy.myVideos}</Link>.
+        {copy.lead} <Link className="adsw-link" href="/library">{copy.myVideos}</Link>.
       </p>
       <p className="adv2v-swipe">{copy.swipe}</p>
       <div className="adv2v-board">

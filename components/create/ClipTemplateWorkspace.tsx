@@ -80,7 +80,7 @@ export default function ClipTemplateWorkspace({ initialIdeaMode = false, measure
       }
 
       return <main className="recreate rc-current-flow create-shell create-clip cw-workspace" data-create-shell="clip" data-clip-workspace="" data-recreate-showcase={polished || undefined}>
-        <header className="rc-nav ct-nav"><Link href="/" className="rc-brand" onClick={rc.sair}><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="clip" showRecreate={false} showClip />{recreate.signedIn !== false && <CreateNavConta />}</header>
+        <header className="rc-nav ct-nav"><Link href="/" className="rc-brand" onClick={rc.sair}><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="clip" showRecreate={false} showClip signedIn={recreate.signedIn !== false} />{recreate.signedIn !== false && <CreateNavConta />}</header>
         {clip.estilos}
         <div className="cw-grid">
           <aside className="rc-panel cw-panel" aria-label="Clip controls">

@@ -58,7 +58,7 @@ export default function CreateShell({ tab, actor, signedIn = true, showRecreate 
 
   return <main className="recreate create-shell" data-create-shell={tab}>
     {tab === 'cartoon' ? <style dangerouslySetInnerHTML={{ __html: CARTOON_OFFER_CSS }} /> : null}
-    <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active={tab} showRecreate={showRecreate} showClip={showClip} /><CreateNavConta /></header>{/* KINEO-TELA-NOVA-CABECALHO-1011 — saldo · Pricing · My videos */}
+    <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active={tab} showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} /><CreateNavConta /></header>{/* KINEO-TELA-NOVA-CABECALHO-1011 — saldo · Pricing · Library */}
     <div className="rc-workspace">
       <aside className="rc-panel" aria-label={copy.title}>
         <div className="rc-panel-intro"><span className="rc-eyebrow">{copy.eyebrow}</span><h1>{copy.title}</h1></div>

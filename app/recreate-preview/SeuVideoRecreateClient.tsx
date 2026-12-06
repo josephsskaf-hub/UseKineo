@@ -24,12 +24,12 @@ const activeKey = (account:string) => 'kineo:recreate:seu-video:active:'+account
 // Expiry forbids replay; it never silently turns an unresolved attempt into a new one.
 const uncertainKey = (account:string) => 'kineo:recreate:seu-video:uncertain:'+account
 const ATTEMPT_TTL = 24*60*60*1000
-const RECOVERY_MESSAGE = 'An earlier generation is still unconfirmed. Check My videos before starting another. This page cannot resend it without the original request.'
+const RECOVERY_MESSAGE = 'An earlier generation is still unconfirmed. Check Library before starting another. This page cannot resend it without the original request.'
 function readAttempt(account:string):{requestKey:string;expired:boolean}|null{
   const raw=sessionStorage.getItem(uncertainKey(account))
   if(!raw)return null
   const value=JSON.parse(raw) as Record<string,unknown>
-  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!['version','account','requestKey','at'].includes(key))||value.version!==1||value.account!==account||typeof value.requestKey!=='string'||!/^[A-Za-z0-9._:-]{8,100}$/.test(value.requestKey)||typeof value.at!=='number'||!Number.isFinite(value.at)||value.at<0||value.at>Date.now()+60_000)throw new Error('The previous generation record could not be verified. Check My videos before starting another.')
+  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!['version','account','requestKey','at'].includes(key))||value.version!==1||value.account!==account||typeof value.requestKey!=='string'||!/^[A-Za-z0-9._:-]{8,100}$/.test(value.requestKey)||typeof value.at!=='number'||!Number.isFinite(value.at)||value.at<0||value.at>Date.now()+60_000)throw new Error('The previous generation record could not be verified. Check Library before starting another.')
   return{requestKey:value.requestKey,expired:Date.now()-value.at>ATTEMPT_TTL}
 }
 function rememberAttempt(account:string,key:string):void{
@@ -105,7 +105,7 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
     let recovering=false
     let keepOriginal=currentFlow&&uncertain&&!!checked&&!!keyRef.current
     if(currentFlow&&signedIn&&accountKey){
-      try{const attempt=readAttempt(accountKey);if(attempt){recovering=keyRef.current!==attempt.requestKey||!checked;keepOriginal=!recovering;keyRef.current=attempt.requestKey;setUncertain(true);setRecoveryOnly(recovering);setMessage(recovering?RECOVERY_MESSAGE:'The earlier generation is still unconfirmed. Keep this page open and check My videos before retrying the same request.')}}
+      try{const attempt=readAttempt(accountKey);if(attempt){recovering=keyRef.current!==attempt.requestKey||!checked;keepOriginal=!recovering;keyRef.current=attempt.requestKey;setUncertain(true);setRecoveryOnly(recovering);setMessage(recovering?RECOVERY_MESSAGE:'The earlier generation is still unconfirmed. Keep this page open and check Library before retrying the same request.')}}
       catch{recovering=true;setUncertain(true);setRecoveryOnly(true);setMessage(RECOVERY_MESSAGE)}
     }
     if(keepOriginal){setRestoring(false);return()=>{cancelled=true}}
@@ -171,7 +171,7 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
     const controller=new AbortController()
     if(pollBudget.current.id!==clipId)pollBudget.current={id:clipId,checks:0}
     const read=async()=>{
-      if(pollBudget.current.checks>=MAX_STATUS_CHECKS){setStatusPaused(true);setMessage('Automatic status checks paused. Refresh status or check My videos. This will not send another generation.');return}
+      if(pollBudget.current.checks>=MAX_STATUS_CHECKS){setStatusPaused(true);setMessage('Automatic status checks paused. Refresh status or check Library. This will not send another generation.');return}
       pollBudget.current.checks++
       try{
         const result=await client.getSeuVideoStatus(clipId,controller.signal)
@@ -183,7 +183,7 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
           return
         }
         timer=setTimeout(()=>void read(),5000)
-      }catch{if(!cancelled)setMessage('Status is unavailable. Refresh the status here or open My videos. This will not send another generation.')}
+      }catch{if(!cancelled)setMessage('Status is unavailable. Refresh the status here or open Library. This will not send another generation.')}
     }
     void read()
     return()=>{cancelled=true;controller.abort();if(timer)clearTimeout(timer)}
@@ -275,7 +275,7 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
       if(!uncertain&&(prepared.shortfall??0)>0){setMessage(`You need ${prepared.shortfall} more credits. Your files are still here.`);return}
       if(currentFlow){
         if(!accountKey)throw new Error('Could not verify this account. Keep your files here and sign in again before generating.')
-        try{rememberAttempt(accountKey,keyRef.current)}catch{throw new Error('Could not preserve this request on this device. Keep this page open and check My videos before trying again. Nothing new was sent.')}
+        try{rememberAttempt(accountKey,keyRef.current)}catch{throw new Error('Could not preserve this request on this device. Keep this page open and check Library before trying again. Nothing new was sent.')}
         attemptMarked=true
       }
       const result=await client.generateSeuVideo({checked:prepared,photos:readyPhotos,prompt:valid.prompt,promptEdited:true,genders,consent:true,key:keyRef.current,confirmedCredits:cost},controller.signal)
@@ -287,9 +287,9 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
     }catch(e){
       if(!alive.current||(currentFlow&&accountRef.current!==accountKey))return
       if(e instanceof SeuVideoClientError){
-        if(currentFlow&&(uncertain||e.code==='idempotency_conflict'||(attemptMarked&&['queue_full','swap_cap'].includes(e.code)&&e.refusal?.charged!==false))){setUncertain(true);setMessage('The earlier generation is still unconfirmed. Keep this page open and check My videos. An authentication or availability response does not confirm that it stopped.');return}
+        if(currentFlow&&(uncertain||e.code==='idempotency_conflict'||(attemptMarked&&['queue_full','swap_cap'].includes(e.code)&&e.refusal?.charged!==false))){setUncertain(true);setMessage('The earlier generation is still unconfirmed. Keep this page open and check Library. An authentication or availability response does not confirm that it stopped.');return}
         setUncertain(e.outcome==='unknown'||e.code==='idempotency_conflict')
-        if(e.outcome==='unknown'){setMessage('Could not confirm whether this request started. Keep this page open and retry the same request, or check My videos.');return}
+        if(e.outcome==='unknown'){setMessage('Could not confirm whether this request started. Keep this page open and retry the same request, or check Library.');return}
         if(currentFlow&&attemptMarked&&accountKey)forgetAttempt(accountKey,keyRef.current)
         if(isSeuVideoRefusal(e.code)){keyRef.current=null;setChecked(null);void clearSeuVideoDraft().catch(()=>{});setMessage(e.message);return}
         if(e.status===401){
@@ -304,7 +304,7 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
           return
         }
         if(currentFlow&&['queue_full','swap_cap'].includes(e.code)&&e.refusal?.charged!==false){setMessage(e.code==='queue_full'?'Recreate is busy. Please try again later.':'New attempts are paused. Please try again later.');return}
-        setMessage(e.code==='idempotency_conflict'?'This request may already exist. Keep it unchanged and check My videos before creating another.':e.message)
+        setMessage(e.code==='idempotency_conflict'?'This request may already exist. Keep it unchanged and check Library before creating another.':e.message)
       }else{if(currentFlow&&attemptMarked)setUncertain(true);setMessage(e instanceof Error?e.message:'Could not confirm this request. Keep this page open.')}
     }finally{lock.current=false;if(alive.current)setBusy(false)}
   }
@@ -320,15 +320,15 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
   const instruction=<div><label className="sv-step" htmlFor="sv-prompt"><b>3</b>Prompt</label><textarea className="sv-prompt" id="sv-prompt" value={prompt} disabled={locked} maxLength={SEU_VIDEO_LIMITES.maxPrompt} onChange={e=>{if(!invalidate())return;setPrompt(e.target.value);setPromptEdited(true)}}/><p className="sv-prompt-count">{prompt.length} / {SEU_VIDEO_LIMITES.maxPrompt}</p></div>
   const result=clip?<section className="sv-card sv-result" aria-live="polite" data-seu-video-result={clip.status}>
         <h2>{currentFlow&&clip.queued?'In line'+(clip.queue_position?' · position '+clip.queue_position:''):clip.status==='done'?(currentFlow&&!clip.video_url?'Loading your video…':'Your version is ready'):clip.status==='failed'?'This version could not be completed':'Creating your version'}</h2>
-        {clip.status==='done'&&clip.video_url?<><video src={comPrimeiroQuadro(clip.video_url)} controls playsInline preload="metadata" aria-label="Your generated video"/><div className="sv-actions"><a className="sv-button" href={downloadHref(clip.video_url,'kineo-recreate-'+clip.id+'.mp4','recreate-preview')} download>Download</a><Link className="sv-button" href="/library">My videos ↗</Link></div></>:null}
+        {clip.status==='done'&&clip.video_url?<><video src={comPrimeiroQuadro(clip.video_url)} controls playsInline preload="metadata" aria-label="Your generated video"/><div className="sv-actions"><a className="sv-button" href={downloadHref(clip.video_url,'kineo-recreate-'+clip.id+'.mp4','recreate-preview')} download>Download</a><Link className="sv-button" href="/library">Library</Link></div></>:null}
         {currentFlow&&['pending','processing'].includes(clip.status)?<video src={videoUrl} poster={selected?.poster} muted controls playsInline preload="metadata" aria-label="Reference video while waiting"/>:null}
-        {clip.status==='pending'||clip.status==='processing'?<><progress aria-label={currentFlow&&clip.queued?'Waiting in line':'Creating your video'}/><p>{currentFlow&&clip.queued?'You can leave this page; we will keep your place.':display.waitLabel+'. You can leave this page; your video will be in My videos.'}</p><p className="sv-note">{audioNote}</p></>:null}
-        {clip.status==='failed'?<><p>{(currentFlow&&!clip.refundConfirmed?(clip.reason==='queue_failed'?'Your video could not be completed in time. Refresh status to check the credit return.':undefined):clip.message)??(clip.reason==='not_swapped'||clip.reason==='swap_unchanged'?'The person in your video was not replaced. Try a clearer photo or another video.':'This request failed. Try another photo or video.')}</p><p>{clip.refundConfirmed?`${clip.credits_refunded} credits were returned.`:'The credit return has not been confirmed yet. Refresh the status or check My videos.'}</p></>:null}
-        {statusPaused?<p className="sv-note">Automatic checking is paused. Use Refresh status to check again.</p>:null}{message?<p className="sv-alert" role="status">{message}</p>:null}<div className="sv-actions"><button className="sv-button" type="button" onClick={refreshStatus}>Refresh status</button><Link className="sv-button" href="/library">My videos ↗</Link>{['done','failed'].includes(clip.status)?<button className="sv-button" type="button" onClick={makeAnother}>Make another</button>:null}</div>
+        {clip.status==='pending'||clip.status==='processing'?<><progress aria-label={currentFlow&&clip.queued?'Waiting in line':'Creating your video'}/><p>{currentFlow&&clip.queued?'You can leave this page; we will keep your place.':display.waitLabel+'. You can leave this page; your video will be in Library.'}</p><p className="sv-note">{audioNote}</p></>:null}
+        {clip.status==='failed'?<><p>{(currentFlow&&!clip.refundConfirmed?(clip.reason==='queue_failed'?'Your video could not be completed in time. Refresh status to check the credit return.':undefined):clip.message)??(clip.reason==='not_swapped'||clip.reason==='swap_unchanged'?'The person in your video was not replaced. Try a clearer photo or another video.':'This request failed. Try another photo or video.')}</p><p>{clip.refundConfirmed?`${clip.credits_refunded} credits were returned.`:'The credit return has not been confirmed yet. Refresh the status or check Library.'}</p></>:null}
+        {statusPaused?<p className="sv-note">Automatic checking is paused. Use Refresh status to check again.</p>:null}{message?<p className="sv-alert" role="status">{message}</p>:null}<div className="sv-actions"><button className="sv-button" type="button" onClick={refreshStatus}>Refresh status</button><Link className="sv-button" href="/library">Library</Link>{['done','failed'].includes(clip.status)?<button className="sv-button" type="button" onClick={makeAnother}>Make another</button>:null}</div>
       </section>:null
   const Surface=clipModelLabel?'div':'main'
   const view=<Surface className={currentFlow?'sv-page sv-current-flow':'sv-page'} data-clip-embedded={clipModelLabel ? '' : undefined} data-seu-video-flow={currentFlow?'current':undefined} data-seu-video-result-stage={currentFlow&&clip?'true':undefined} data-seu-video-preview="" aria-busy={restoring||busy}>
-    {!clipModelLabel&&(currentFlow?<header className={createTabs?'rc-nav ct-nav':'rc-nav'}><Link className="rc-brand" href="/"><KineoBrandIcon size={28}/><span>Kineo</span></Link>{createTabs?<CreateTabs active={abaJuntos?'clip':'recreate'} {...{recreateHref:flowBasePath}} {...(abaJuntos?{showClip:true,showRecreate:false}:{})}/>:<Link href={flowBasePath}>Recreate</Link>}{createTabs?<CreateNavConta/>:<Link href={signedIn?'/library':'/login'}>{signedIn?'My videos ↗':'Log in'}</Link>}</header>:<header className="sv-nav"><Link className="sv-brand" href="/watch-preview"><span>▸</span> kineo</Link><nav aria-label="Products"><Link href="/watch-preview">Watch</Link><Link href={SEU_VIDEO_PREVIEW_PATH} aria-current="page">Recreate</Link></nav><div className="sv-nav-right"><Link href="/pricing">Pricing</Link><Link href={signedIn?'/library':'/login'}>{signedIn?'My videos':'Log in'}</Link></div></header>)}
+    {!clipModelLabel&&(currentFlow?<header className={createTabs?'rc-nav ct-nav':'rc-nav'}><Link className="rc-brand" href="/"><KineoBrandIcon size={28}/><span>Kineo</span></Link>{createTabs?<CreateTabs active={abaJuntos?'clip':'recreate'} {...{recreateHref:flowBasePath}} {...(abaJuntos?{showClip:true,showRecreate:false}:{})} signedIn={signedIn} />:<Link href={flowBasePath}>Recreate</Link>}{createTabs&&signedIn?<CreateNavConta/>:<Link href={signedIn?'/library':'/login'}>{signedIn?'Library':'Log in'}</Link>}</header>:<header className="sv-nav"><Link className="sv-brand" href="/watch-preview"><span>▸</span> kineo</Link><nav aria-label="Products"><Link href="/watch-preview">Watch</Link><Link href={SEU_VIDEO_PREVIEW_PATH} aria-current="page">Recreate</Link></nav><div className="sv-nav-right"><Link href="/pricing">Pricing</Link><Link href={signedIn?'/library':'/login'}>{signedIn?'Library':'Log in'}</Link></div></header>)}
     <div className="sv-wrap">{!clipModelLabel&&<div className="sv-intro"><h1>{currentFlow?'Your video, your version.':'Recreate with your video'}</h1></div>}
       {clip&&!currentFlow ? result : <div className="sv-grid">
         {clip&&currentFlow?result:<>
@@ -349,11 +349,11 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
           {clipModelLabel&&<dl className="cw-spec"><div><dt>Model</dt><dd>{clipModelLabel}</dd></div><div><dt>Quality</dt><dd>{display.resolution}</dd></div></dl>}
           <label className="sv-permission"><input type="checkbox" checked={consent} disabled={locked} onChange={e=>{if(!invalidate())return;setConsent(e.target.checked)}}/>I have permission to use these files.</label>
           {restoring?<p className="sv-note" role="status">Restoring your saved files…</p>:null}{message?<p className="sv-alert" role="status">{message}</p>:null}
-          {!(currentFlow&&clip)?<div className="sv-generate-area">{currentFlow&&recoveryOnly?<Link className="sv-generate" href="/library">Check My videos ↗</Link>:<button className="sv-generate" type="button" data-seu-video-generate="" disabled={!canSubmit} onClick={()=>void generate()}>{busy?(currentFlow?phaseLabel:'Preparing…'):uncertain?'Retry Generate':'Generate'}{cost!==null?<span data-seu-video-cost={checked?'confirmed':'estimated'}>✦ {checked?'':'Estimated '}{cost} credits</span>:null}</button>}{currentFlow&&display.audio==='silent'?<span className="sv-output-note">Silent video</span>:null}{checked?.needs_plan||(checked?.shortfall??0)>0?<><Link className="sv-subtle" href="/pricing">See plans ↗</Link>{!uncertain?<button className="sv-subtle" type="button" disabled={busy} onClick={recheck}>Check again</button>:null}</>:null}{uncertain?<p className="sv-note">{currentFlow&&recoveryOnly?"The original request is not available on this page. Check My videos before starting another.":"Keep this page open and retry the same request. If you leave, check My videos before starting another."}{currentFlow&&!recoveryOnly?<> <Link href="/library">Check My videos ↗</Link></>:null}</p>:null}</div>:null}
+          {!(currentFlow&&clip)?<div className="sv-generate-area">{currentFlow&&recoveryOnly?<Link className="sv-generate" href="/library">Check Library</Link>:<button className="sv-generate" type="button" data-seu-video-generate="" disabled={!canSubmit} onClick={()=>void generate()}>{busy?(currentFlow?phaseLabel:'Preparing…'):uncertain?'Retry Generate':'Generate'}{cost!==null?<span data-seu-video-cost={checked?'confirmed':'estimated'}>✦ {checked?'':'Estimated '}{cost} credits</span>:null}</button>}{currentFlow&&display.audio==='silent'?<span className="sv-output-note">Silent video</span>:null}{checked?.needs_plan||(checked?.shortfall??0)>0?<><Link className="sv-subtle" href="/pricing">See plans ↗</Link>{!uncertain?<button className="sv-subtle" type="button" disabled={busy} onClick={recheck}>Check again</button>:null}</>:null}{uncertain?<p className="sv-note">{currentFlow&&recoveryOnly?"The original request is not available on this page. Check Library before starting another.":"Keep this page open and retry the same request. If you leave, check Library before starting another."}{currentFlow&&!recoveryOnly?<> <Link href="/library">Check Library</Link></>:null}</p>:null}</div>:null}
         </section>
       </div>}
     </div>
-    {currentFlow&&clip&&['pending','processing'].includes(clip.status)?<div className="sv-job-dock" aria-label="Current video status"><strong>{clip.queued?'In line'+(clip.queue_position?' · position '+clip.queue_position:''):'Creating your version'}</strong><Link href="/library">My videos ↗</Link></div>:null}
+    {currentFlow&&clip&&['pending','processing'].includes(clip.status)?<div className="sv-job-dock" aria-label="Current video status"><strong>{clip.queued?'In line'+(clip.queue_position?' · position '+clip.queue_position:''):'Creating your version'}</strong><Link href="/library">Library</Link></div>:null}
   </Surface>
   return currentFlow&&!clipModelLabel?<div className="recreate">{view}</div>:view
 }

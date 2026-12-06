@@ -10,7 +10,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isJwtSkewError, skewFallbackClient } from '@/lib/jwtSkewFallback'
-import { videoListLimit } from '@/lib/ui/libraryListing'
+import { videoListLimit, libraryVideoState } from '@/lib/ui/libraryListing'
 
 export const maxDuration = 10
 // Reads cookies via supabase auth — mark explicitly dynamic so Next.js
@@ -161,16 +161,6 @@ export async function GET(request?: Request) {
     // generic select() return type doesn't unify between the wide and
     // narrow column shapes.
     const userId = user.id
-    // Plan Fit needs server evidence that the just-delivered film is truly the
-    // owner's first completed video. Events and localStorage are not evidence:
-    // both can be duplicated or cleared. Start an exact, owner-filtered count
-    // alongside the list query. Existing clients ignore the extra fields.
-    const completedCountPromise = supabase
-      .from('videos')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .eq('status', 'completed')
-
     async function runSelect(columns: string) {
       const r = await supabase
         .from('videos')
@@ -201,6 +191,17 @@ export async function GET(request?: Request) {
       return r
     }
 
+    // Plan Fit needs server evidence that the just-delivered film is truly the
+    // owner's first completed video. Events and localStorage are not evidence:
+    // both can be duplicated or cleared. Start an exact, owner-filtered count
+    // alongside the list query. Existing clients ignore the extra fields.
+    const navigationOnly = request && new URL(request.url).searchParams.get('view') === 'library-count'
+    const completedCountPromise = navigationOnly ? null : supabase
+      .from('videos')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('status', 'completed')
+
     // Production uses midColumns. Starting with wideColumns deliberately sent
     // one known-invalid query before every successful production response.
     let query = await runSelect(midColumns + ',engine_used')
@@ -210,7 +211,6 @@ export async function GET(request?: Request) {
     if (colMissing(query)) query = await runSelect(wideColumns + ',engine_used')
     if (colMissing(query)) query = await runSelect(wideColumns)
     if (colMissing(query)) query = await runSelect(narrowColumns)
-    const completedCountResult = await completedCountPromise
 
     if (query.error) {
       // Table may not exist yet in this staging DB — treat as empty rather
@@ -222,8 +222,13 @@ export async function GET(request?: Request) {
     const rows: RawRow[] = Array.isArray(query.data)
       ? (query.data as unknown as RawRow[])
       : []
-    if (completedCountResult.error || typeof completedCountResult.count !== 'number') {
-      console.warn('[videos GET] completed count unavailable:', completedCountResult.error?.message ?? 'missing count')
+    if (navigationOnly) {
+      const readyCount = rows.filter(row => libraryVideoState(toListItem(row)) === 'Ready').length
+      return NextResponse.json({ owner: userId, readyCount }, { headers: { 'Cache-Control': 'private, no-store' } })
+    }
+    const completedCountResult = await completedCountPromise
+    if (!completedCountResult || completedCountResult.error || typeof completedCountResult.count !== 'number') {
+      console.warn('[videos GET] completed count unavailable:', completedCountResult?.error?.message ?? 'missing count')
       return NextResponse.json({
         videos: rows.map(toListItem),
         completedCount: null,

@@ -413,6 +413,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     // KINEO-CITACOES-0911 — datas das mudanças materiais já publicadas; não a data da leitura.
     // /pricing: e31d52c09 (06/11); Kling 4: 4aba8a177 (02/11). Não altera as seis páginas em teste.
     lastModified: r.path === '/pricing' ? new Date('2026-11-06T18:40:25.000Z')
+      : ['/tools', '/ai-video-upscaler'].includes(r.path) ? new Date('2026-12-06T22:41:00.000Z')
       : r.path === '/ai-video-generator/kling-4' ? new Date('2026-11-02T15:25:13.000Z')
       : CITATION_TOOL_DRAFT_SLUGS.some(slug => r.path === intentPagePath(slug)) ? new Date('2026-11-24T12:00:00.000Z')
       : CITATION_DRAFT_SLUGS.some(slug => r.path === intentPagePath(slug)) ? new Date(`${CITATION_PAGES_REVIEWED_ISO}T12:00:00.000Z`)

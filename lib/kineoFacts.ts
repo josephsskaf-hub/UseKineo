@@ -273,7 +273,7 @@ const PLAN_INCLUDES: Record<CheckoutTier, string[]> = {
     `Any engine on the plan's credits — about ${videosPerMonth('starter', 'cinematic_ai')} MiniMax H3 Turbo film${videosPerMonth('starter', 'cinematic_ai') === 1 ? '' : 's'} of 60 s a month (AI-generated scenes)`,
     'Auto-captions burned into the video',
     'Watermark-free MP4 download',
-    'Video history ("My Videos")',
+    'Video history ("Library")',
   ],
   basic: [
     'Everything in Starter',

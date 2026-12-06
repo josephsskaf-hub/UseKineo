@@ -97,7 +97,7 @@ const STARTER_FEATURES = [
   'AI writes script + voiceover',
   'Auto-captions pipeline',
   'Download watermark-free MP4',
-  'My Videos history',
+  'Video library',
 ]
 
 // ⚠️ KINEO-PRICING-V6-2026-08-19 — A LINHA "1 Hollywood film every month —
@@ -116,7 +116,7 @@ const BASIC_FEATURES = [
   'AI writes script + voiceover',
   'Auto-captions pipeline',
   'Download watermark-free MP4',
-  'My Videos history',
+  'Video library',
 ]
 
 // KINEO-PRICING-V6-2026-08-19 — o Studio é o plano que FECHA um filme
@@ -127,7 +127,7 @@ const PRO_FEATURES = [
   'AI writes script + voiceover',
   'Auto-captions pipeline',
   'Download watermark-free MP4',
-  'My Videos history',
+  'Video library',
 ]
 
 export default function PricingCards({

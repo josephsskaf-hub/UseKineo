@@ -216,7 +216,7 @@ export default function NextShortsSection({ topic, title, niche, hook, onPick, o
         A channel is a series, not a pile of one-offs. These continue the one you just
         made — tapping one only fills the composer. <strong style={{ color: 'var(--text, #fff)' }}>
         Nothing is generated and no credit is spent until you press Generate</strong>, and the
-        video you just finished stays saved in My Videos.
+        video you just finished stays saved in Library.
       </div>
 
       {loading ? (

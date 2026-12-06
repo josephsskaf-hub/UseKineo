@@ -15,7 +15,7 @@ import { KLING_IDENTITY_PHOTO_LIMIT, validRecreatePhotoCount } from '@/lib/recre
 import type { ClipTemplateSpec } from '@/lib/create/clipWorkspace'
 import RecreatePlayer, { ExampleCover } from './RecreatePlayer'
 import CreateTabs from '@/components/create/CreateTabs' // KINEO-TELA-NOVA-1011
-import CreateNavConta from '@/components/create/CreateNavConta' // KINEO-TELA-NOVA-CABECALHO-1011 — saldo · Pricing · My videos, só com as abas
+import CreateNavConta from '@/components/create/CreateNavConta' // KINEO-TELA-NOVA-CABECALHO-1011 — saldo · Pricing · Library, só com as abas
 import './recreate.css'
 import './currentFlow.css'
 import './showcase2511.css'
@@ -200,7 +200,7 @@ export default function RecreateClient({ initialId, internalTools = false, forma
         attempt.current = restored
         requestKey.current = restored?.key ?? null
         setUncertain(true)
-        setMessage(restored ? 'Your earlier request is ready to retry unchanged. Local photo files were not restored. Nothing starts until you press Retry same request.' : 'An earlier request may have started. Check My videos before creating another. This page will not send it again.')
+        setMessage(restored ? 'Your earlier request is ready to retry unchanged. Local photo files were not restored. Nothing starts until you press Retry same request.' : 'An earlier request may have started. Check Library before creating another. This page will not send it again.')
       } else sessionStorage.removeItem(storageKey)
     } catch { /* A missing pointer never starts a request. */ }
   }, [currentFlow, signedIn, accountKey, selected?.id])
@@ -383,7 +383,7 @@ export default function RecreateClient({ initialId, internalTools = false, forma
     if (!selected || flowBusy.current || photoLock.current || restoring || (clip && ['pending', 'processing'].includes(clip.status))) return
     if (previewLocked) { setMessage(PREVIEW_LOCKED_MESSAGE); return }
     if (signedIn && !accountKey) { setMessage('Could not verify your account. Sign in again before generating.'); setAuthRetry(true); return }
-    if (uncertain && !attempt.current) { setMessage('Check My videos for the earlier request before starting another.'); return }
+    if (uncertain && !attempt.current) { setMessage('Check Library for the earlier request before starting another.'); return }
     const currentQuote = quotes.find(q => q.id === selected.id)
     const readyPhotos = photos.filter((photo): photo is Photo => photo !== null)
     if (!uncertain && (!flowQuoteReady || !currentQuote?.available || currentQuote.credits === null || !photosDone)) return
@@ -419,7 +419,7 @@ export default function RecreateClient({ initialId, internalTools = false, forma
           if (sessionStorage.getItem(storageKey) !== snapshot) throw new Error('Snapshot not saved.')
         } catch {
           if (!retrying) { clearAttempt(sent.model); requestKey.current = null }
-          throw Object.assign(new Error('Could not save this request for safe retry. Keep this page open and try again, or check My videos.'), { uncertain: retrying })
+          throw Object.assign(new Error('Could not save this request for safe retry. Keep this page open and try again, or check Library.'), { uncertain: retrying })
         }
       }
       let response: Response
@@ -427,7 +427,7 @@ export default function RecreateClient({ initialId, internalTools = false, forma
       try {
         const result = await flowJson('/api/recreate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': sent.key }, body: JSON.stringify(sent.payload) }, FLOW_POST_MS)
         response = result.response; data = result.data
-      } catch { throw Object.assign(new Error('Could not confirm whether this request started. Retry the same request or check My videos.'), { uncertain: true }) }
+      } catch { throw Object.assign(new Error('Could not confirm whether this request started. Retry the same request or check Library.'), { uncertain: true }) }
       if (!response.ok) {
         const knownRefusal = ['storage', 'moderation_unavailable', 'moderation_unprocessable', 'provider_rejected', 'provider_failed', 'engine_refused', 'not_swapped', 'swap_unchanged'].includes(data.code)
         // Current access/price checks precede replay lookup. No error here can
@@ -436,7 +436,7 @@ export default function RecreateClient({ initialId, internalTools = false, forma
         if (!ambiguous) { clearAttempt(sent.model); requestKey.current = null; setUncertain(false); if (data.code === 'credits') void loadQuotes() }
         throw Object.assign(new Error(typeof data.error === 'string' ? data.error : 'Could not start. Check your photos and try again.'), { status: response.status, uncertain: ambiguous })
       }
-      if (!data.clip || typeof data.clip.id !== 'string' || !['pending', 'processing', 'done', 'failed'].includes(data.clip.status)) throw Object.assign(new Error('Could not confirm this request. Retry it unchanged or check My videos.'), { uncertain: true })
+      if (!data.clip || typeof data.clip.id !== 'string' || !['pending', 'processing', 'done', 'failed'].includes(data.clip.status)) throw Object.assign(new Error('Could not confirm this request. Retry it unchanged or check Library.'), { uncertain: true })
       const needsStatus = (data.clip.status === 'done' && typeof data.clip.video_url !== 'string') || (data.clip.status === 'failed' && typeof data.clip.credits_refunded !== 'number')
       clearAttempt(sent.model); setUncertain(false); setStatusPaused(false); setClip(needsStatus ? { ...data.clip, needs_status: true } : data.clip)
       if (activeDraft.current) { const ref = activeDraft.current; activeDraft.current = undefined; void clearRecreateFlowDraft(ref).catch(() => {}) }
@@ -447,7 +447,7 @@ export default function RecreateClient({ initialId, internalTools = false, forma
       setCreateError(true); setMessage(failure.message || 'This step could not finish. Please try again.')
       if (retrying && (failure.status === 401 || failure.status === 404)) {
         setUncertain(true); setAuthRetry(true)
-        setMessage('This option is unavailable or your session has expired. Your earlier request is unchanged. Sign in again or check My videos.')
+        setMessage('This option is unavailable or your session has expired. Your earlier request is unchanged. Sign in again or check Library.')
         if (failure.status === 401) {
           try { await goToSignup() } catch (saved) { if (flowAlive.current) setMessage(saved instanceof Error ? saved.message : 'Keep this page open and sign in again.') }
         }
@@ -543,11 +543,11 @@ export default function RecreateClient({ initialId, internalTools = false, forma
   const marker = (step: number) => <span className="rc-step-number" aria-hidden="true">{states[step - 1] === 'done' ? '✓' : states[step - 1] === 'error' ? '!' : step}</span>
   // KINEO-INVASOR-DE-CAMPO-1511 [CEO 15/11, item 7] — a espera REAL do molde (esperaMinutos, campo de vitrine vindo do servidor: o de vários trechos leva 10 a 15 min); sem ele, a frase de sempre.
   const espera = selected?.esperaMinutos && selected.esperaMinutos[0] > 0 && selected.esperaMinutos[1] >= selected.esperaMinutos[0] ? `about ${selected.esperaMinutos[0]} to ${selected.esperaMinutos[1]} minutes` : 'about 3 minutes'
-  const blocker = busy || photoBusy ? 'Preparing your photos…' : active ? `Creating your version: ${espera}. You can leave this page; it will be in My videos.` : !quote ? 'Checking availability…' : !quote.available || quote.credits === null ? 'This option is currently unavailable.' : quote.shortfall > 0 ? `You need ${quote.shortfall} more credits.` : photoIssue ? 'Replace the highlighted photo.' : !photosReady ? selected?.photoSlots === 2 ? 'Add both photos to continue.' : 'Add your photo to continue.' : !consent ? 'Confirm photo permission to continue.' : 'Ready when you are.'
+  const blocker = busy || photoBusy ? 'Preparing your photos…' : active ? `Creating your version: ${espera}. You can leave this page; it will be in Library.` : !quote ? 'Checking availability…' : !quote.available || quote.credits === null ? 'This option is currently unavailable.' : quote.shortfall > 0 ? `You need ${quote.shortfall} more credits.` : photoIssue ? 'Replace the highlighted photo.' : !photosReady ? selected?.photoSlots === 2 ? 'Add both photos to continue.' : 'Add your photo to continue.' : !consent ? 'Confirm photo permission to continue.' : 'Ready when you are.'
   const queuePosition = clip?.queued === true && Number.isInteger(clip.queue_position) && (clip.queue_position ?? 0) > 0 ? clip.queue_position : null
   const flowState = uncertain ? 'Request not confirmed' : busy ? signedIn ? uploading ? 'Uploading your photos…' : 'Sending your request…' : 'Saving your photos…' : clip?.needs_status ? 'Checking your version…' : clip?.status === 'done' ? 'Your version is ready' : clip?.status === 'failed' ? 'This version could not be completed' : clip?.queued ? queuePosition === null ? 'In line' : `In line · position ${queuePosition}` : active && clip?.stage === 'scene' ? 'Preparing your scene' : active && clip?.stage === 'motion' ? 'Animating' : active ? 'Creating your version' : '' // KINEO-RECREATE-MOVIMENTO-1411 — + as duas etapas do movimento
   // KINEO-RECREATE-MOVIMENTO-1411 — a falha do movimento traz a frase do servidor (que só diz "returned" com o estorno gravado).
-  const flowFailure = (clip?.reason === 'not_you' || clip?.reason === 'engine_refused' || clip?.reason === 'scene_failed' || clip?.reason === 'scene_blocked' || clip?.reason === 'not_charged') && clip.message ? clip.message : clip?.credits_refunded ? clip.reason === 'not_swapped' ? NOT_SWAPPED_MESSAGE : 'Your credit refund was confirmed. Try another photo or template.' : 'Check My videos for the final billing status before starting another.' // KINEO-NUNCA-COBRADO-TELA-1411 — + not_charged (a linha sem débito: a frase do servidor)
+  const flowFailure = (clip?.reason === 'not_you' || clip?.reason === 'engine_refused' || clip?.reason === 'scene_failed' || clip?.reason === 'scene_blocked' || clip?.reason === 'not_charged') && clip.message ? clip.message : clip?.credits_refunded ? clip.reason === 'not_swapped' ? NOT_SWAPPED_MESSAGE : 'Your credit refund was confirmed. Try another photo or template.' : 'Check Library for the final billing status before starting another.' // KINEO-NUNCA-COBRADO-TELA-1411 — + not_charged (a linha sem débito: a frase do servidor)
   function leaveFlow(event: { preventDefault(): void }) {
     if (currentFlow && photos.some(Boolean) && !clip && !window.confirm('Your photos are still on this page. Leave this version?')) event.preventDefault()
   }
@@ -639,7 +639,7 @@ export default function RecreateClient({ initialId, internalTools = false, forma
   // KINEO-CLIP-RECREATE-JUNTOS-1511 [dono 15/11: "juntar a aba de Clips com a aba de Recreate… no fundo é a mesma coisa"] — as peças desta tela, SEM
   // cópia, para a tela que junta Clip e Recreate (components/create/ClipRecreateJuntos.tsx) só reposicionar: o mesmo estado, os mesmos handlers, o
   // mesmo pedido. Sem `moldura`, o HTML é byte a byte o de antes (scripts/test-clip-recreate-juntos-1511.mjs).
-  const aviso = message && <div className="rc-notice" role="status">{message} {currentFlow ? <>{uncertain && <Link href="/library">My videos ↗</Link>}{authRetry && <button type="button" disabled={busy} onClick={() => void signInAgain()}>Sign in again</button>}{availabilityRetry && <button type="button" disabled={busy} onClick={() => void loadQuotes()}>Retry availability</button>}{withoutSave && !uncertain && <button type="button" disabled={busy} onClick={continueWithoutSaving}>Continue without saving photos</button>}</> : <button onClick={() => { void loadQuotes(); void loadSocial() }}>Retry</button>}</div>
+  const aviso = message && <div className="rc-notice" role="status">{message} {currentFlow ? <>{uncertain && <Link href="/library">Library</Link>}{authRetry && <button type="button" disabled={busy} onClick={() => void signInAgain()}>Sign in again</button>}{availabilityRetry && <button type="button" disabled={busy} onClick={() => void loadQuotes()}>Retry availability</button>}{withoutSave && !uncertain && <button type="button" disabled={busy} onClick={continueWithoutSaving}>Continue without saving photos</button>}</> : <button onClick={() => { void loadQuotes(); void loadSocial() }}>Retry</button>}</div>
   const painel = selected && <>
         {currentFlow ? <div className="rc-flow-fields">{formFields}</div> : formFields}
         <section className={`rc-step rc-generate-area rc-step-${states[2]}`} data-step-state={states[2]} aria-labelledby="rc-create-heading">
@@ -648,13 +648,13 @@ export default function RecreateClient({ initialId, internalTools = false, forma
             {/* KINEO-RECREATE-PRONTO-NA-CARA-1311 [dono 13/11 05:45, pelo celular: "o que não veio ainda foi meu vídeo… se uma pessoa estivesse tentando, não estaria
                 conseguindo também"] — o vídeo ficava pronto no fim do painel, atrás deste botão fixo. Pronto = o botão vira o aviso e leva ao vídeo. */}
             {currentFlow ? <>
-              {clip?.status === 'done' && clip.video_url ? <><a className="rc-generate" href={downloadHref(clip.video_url, downloadName, 'recreate')} onClick={onDownload}>Download ↓</a><p className="rc-next-note"><Link href="/library">My videos ↗</Link> · <button type="button" className="rc-outro" onClick={() => { setClip(null); requestKey.current = null }}>Make another</button></p></> : <>
+              {clip?.status === 'done' && clip.video_url ? <><a className="rc-generate" href={downloadHref(clip.video_url, downloadName, 'recreate')} onClick={onDownload}>Download ↓</a><p className="rc-next-note"><Link href="/library">Library</Link> · <button type="button" className="rc-outro" onClick={() => { setClip(null); requestKey.current = null }}>Make another</button></p></> : <>
                 {botaoDeCompra ?? <button className="rc-generate" data-recreate-generate aria-describedby="rc-generate-reason" disabled={previewLocked || busy || photoBusy || active || restoring || (uncertain ? !attempt.current : !flowQuoteReady || !quote?.available || quote.credits === null || (signedIn && quote.shortfall > 0) || !photosDone)} onClick={() => void generate(false)}>{restoring ? 'Restoring…' : busy ? uploading ? 'Uploading…' : 'Preparing…' : active ? clip?.needs_status ? 'Checking…' : clip?.queued ? 'In line…' : 'Creating…' : uncertain ? 'Retry same request' : 'Generate'}{quote?.credits != null && <span data-flow-quote={signedIn ? 'confirmed' : 'estimated'}>{signedIn ? '' : 'Estimated '}✦ {quote.credits}</span>}</button>}
-                <p className="rc-next-note" id="rc-generate-reason" role="status">{previewLocked && !active && !busy ? PREVIEW_LOCKED_MESSAGE : uncertain ? 'Keep this request unchanged, or check My videos.' : restoring ? 'Restoring your saved photos…' : active || busy ? flowState : blocker}</p>
+                <p className="rc-next-note" id="rc-generate-reason" role="status">{previewLocked && !active && !busy ? PREVIEW_LOCKED_MESSAGE : uncertain ? 'Keep this request unchanged, or check Library.' : restoring ? 'Restoring your saved photos…' : active || busy ? flowState : blocker}</p>
               </>}
             </> : clip?.status === 'done' && clip.video_url ? <>
               <button className="rc-generate" data-recreate-ready onClick={() => document.querySelector('.rc-result')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Your version is ready · Watch ↓</button>
-              <p className="rc-next-note" role="status"><a href={downloadHref(clip.video_url, downloadName, 'recreate')} onClick={onDownload}>Download ↓</a> · <Link href="/library">My videos ↗</Link> · <button type="button" className="rc-outro" onClick={() => { setClip(null); requestKey.current = null }}>Make another</button></p>
+              <p className="rc-next-note" role="status"><a href={downloadHref(clip.video_url, downloadName, 'recreate')} onClick={onDownload}>Download ↓</a> · <Link href="/library">Library</Link> · <button type="button" className="rc-outro" onClick={() => { setClip(null); requestKey.current = null }}>Make another</button></p>
             </> : <>
             {botaoDeCompra ?? <button className="rc-generate" data-recreate-generate aria-describedby="rc-generate-reason" disabled={editingDisabled || !quote?.available || quote.credits === null || quote.shortfall > 0 || !photosDone} onClick={() => void generate(false)}>{busy ? 'Preparing…' : active ? 'Creating…' : 'Generate'}{quote?.credits !== null && quote?.credits !== undefined && <span>✦ {quote.credits}</span>}</button>}
             <p className="rc-next-note" id="rc-generate-reason" role="status">{blocker}</p>
@@ -663,12 +663,12 @@ export default function RecreateClient({ initialId, internalTools = false, forma
           {internalTools && <button className="rc-simulate" disabled={busy} onClick={() => void generate(true)}>Simulate · no generation</button>}
         </section>
         {simulation && <output className="rc-result"><strong>Simulation · no generation</strong><p>{simulation.format} · {simulation.seconds} s · {simulation.mode}</p><p>Up to {simulation.photos} photos. No upload, debit or render was made.</p></output>}
-        {!currentFlow && clip && <div className="rc-result" aria-live="polite"><strong>{clip.status === 'done' ? 'Your version is ready' : clip.status === 'failed' ? 'Generation failed' : 'Creating your version'}</strong>{clip.status === 'done' && clip.video_url && <><RecreatePlayer src={clip.video_url} label="Your version" /><a href={downloadHref(clip.video_url, downloadName, 'recreate')} onClick={onDownload}>Download ↓</a></>}{clip.status === 'failed' && <p>{clip.reason === 'not_swapped' ? clip.credits_refunded ? NOT_SWAPPED_MESSAGE : "We couldn't put you in this video. Check your videos for the final billing status." : clip.credits_refunded ? 'Your credit refund was confirmed.' : 'Check your videos for the final billing status.'}</p>}<Link href="/library">My videos ↗</Link></div>}
+        {!currentFlow && clip && <div className="rc-result" aria-live="polite"><strong>{clip.status === 'done' ? 'Your version is ready' : clip.status === 'failed' ? 'Generation failed' : 'Creating your version'}</strong>{clip.status === 'done' && clip.video_url && <><RecreatePlayer src={clip.video_url} label="Your version" /><a href={downloadHref(clip.video_url, downloadName, 'recreate')} onClick={onDownload}>Download ↓</a></>}{clip.status === 'failed' && <p>{clip.reason === 'not_swapped' ? clip.credits_refunded ? NOT_SWAPPED_MESSAGE : "We couldn't put you in this video. Check your videos for the final billing status." : clip.credits_refunded ? 'Your credit refund was confirmed.' : 'Check your videos for the final billing status.'}</p>}<Link href="/library">Library</Link></div>}
   </>
   const palco = selected && <>
         <div className="rc-stage" data-recreate-flow-stage={currentFlow ? true : undefined}>{currentFlow && (flowState || clip) ? <div className="rc-flow-output" aria-live="polite" data-flow-status={uncertain ? 'unknown' : busy ? 'uploading' : clip?.queued ? 'queued' : clip?.status}>
-          <h2>{flowState}</h2>{clip?.status === 'done' && clip.video_url ? <RecreatePlayer key={clip.id} src={clip.video_url} label="Your version" stage={{ kind: 'Your version', title: selected.title }} /> : <div className="rc-flow-status">{clip?.status === 'failed' ? <p>{flowFailure}</p> : uncertain ? <p>Keep this page open to retry the same request. If you leave, check My videos before starting another.</p> : <>{active && clip?.stage === 'motion' && clip.scene_url && <img className="rc-flow-scene" src={clip.scene_url} alt="Your scene, being animated" />}<progress aria-label={flowState} /><p>{active ? 'Your version will also be in My videos.' : 'Keep this page open.'}</p></>}</div>} {/* KINEO-RECREATE-MOVIMENTO-1411 — a imagem do passo 1 enquanto anima */}
-          {clip?.status === 'done' && clip.audio === 'silent' && <p className="rc-muted">Silent video</p>}<Link href="/library">My videos ↗</Link>{statusPaused && <button type="button" className="rc-change" onClick={() => setStatusPaused(false)}>Refresh status</button>} {/* KINEO-RECREATE-MOVIMENTO-1411 — "Silent video" no pronto que saiu sem som */}
+          <h2>{flowState}</h2>{clip?.status === 'done' && clip.video_url ? <RecreatePlayer key={clip.id} src={clip.video_url} label="Your version" stage={{ kind: 'Your version', title: selected.title }} /> : <div className="rc-flow-status">{clip?.status === 'failed' ? <p>{flowFailure}</p> : uncertain ? <p>Keep this page open to retry the same request. If you leave, check Library before starting another.</p> : <>{active && clip?.stage === 'motion' && clip.scene_url && <img className="rc-flow-scene" src={clip.scene_url} alt="Your scene, being animated" />}<progress aria-label={flowState} /><p>{active ? 'Your version will also be in Library.' : 'Keep this page open.'}</p></>}</div>} {/* KINEO-RECREATE-MOVIMENTO-1411 — a imagem do passo 1 enquanto anima */}
+          {clip?.status === 'done' && clip.audio === 'silent' && <p className="rc-muted">Silent video</p>}<Link href="/library">Library</Link>{statusPaused && <button type="button" className="rc-change" onClick={() => setStatusPaused(false)}>Refresh status</button>} {/* KINEO-RECREATE-MOVIMENTO-1411 — "Silent video" no pronto que saiu sem som */}
         </div> : <RecreatePlayer key={selected.id} src={selectedMedia!.video} poster={selectedMedia!.poster} preview label={`Base video: ${selected.title}`}
           stage={{ kind: 'Base video', title: selected.title,
             detail: `${selected.type === 'swap' ? 'Face swap' : selected.type === 'motion' ? 'Motion' : 'Photo effect'} · ${selected.seconds} s · ${photoSummary}`,
@@ -695,7 +695,7 @@ export default function RecreateClient({ initialId, internalTools = false, forma
   return <main className={`recreate${currentFlow ? ' rc-current-flow' : ''}`} data-recreate-current-flow={currentFlow ? true : undefined} data-recreate-showcase={polished || undefined} aria-busy={currentFlow ? busy || restoring : undefined}>
     {currentFlow && flowBasePath === '/recreate' && !selected && !createTabs
       ? <PublicSiteHeader signedIn={signedIn} currentPath="/recreate" signupHref="/signup?redirect=%2Frecreate" />
-      : <header className={createTabs ? 'rc-nav ct-nav' : 'rc-nav'}><Link href="/" className="rc-brand" onClick={currentFlow ? leaveFlow : undefined}><KineoBrandIcon size={28} /><span>Kineo</span></Link>{createTabs ? <CreateTabs active="recreate" {...(currentFlow ? { recreateHref: flowBasePath } : {})} /> : <Link href={currentFlow ? flowBasePath : '/recreate'} onClick={e => { if (editingDisabled) e.preventDefault(); else if (currentFlow) leaveFlow(e) }}>Recreate</Link>}{createTabs ? <CreateNavConta /> : <SiteSettingsMenu signedIn={signedIn} />}</header>}
+      : <header className={createTabs ? 'rc-nav ct-nav' : 'rc-nav'}><Link href="/" className="rc-brand" onClick={currentFlow ? leaveFlow : undefined}><KineoBrandIcon size={28} /><span>Kineo</span></Link>{createTabs ? <CreateTabs active="recreate" {...(currentFlow ? { recreateHref: flowBasePath } : {})} signedIn={signedIn} /> : <Link href={currentFlow ? flowBasePath : '/recreate'} onClick={e => { if (editingDisabled) e.preventDefault(); else if (currentFlow) leaveFlow(e) }}>Recreate</Link>}{createTabs && signedIn ? <CreateNavConta /> : <SiteSettingsMenu signedIn={signedIn} />}</header>}
     {aviso}
     <div className={`rc-workspace ${selected ? '' : 'rc-library-only'}`}>
       {selected && <aside className="rc-panel" aria-label="Create your version">{painel}</aside>}

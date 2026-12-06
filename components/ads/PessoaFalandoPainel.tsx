@@ -140,8 +140,8 @@ export default function PessoaFalandoPainel({ creditosPadrao = ADS_PESSOA_FALAND
 
   if (pedido) return <div className="pf"><style dangerouslySetInnerHTML={{ __html: CSS }} />
     <section className="pf-step" data-pf-passo="pronto"><h2>Your video is being made</h2>
-      <p className="pf-ok">{apresentadorId ? APRESENTADORES[apresentadorId].nome : 'Your presenter'} is filming it now. It takes a few minutes; it will appear in My videos.</p>
-      <a className="pf-btn2" style={{ display: 'grid', placeItems: 'center', marginTop: 10 }} href={pedido.acompanhar ?? '/library'}>Open My videos</a>
+      <p className="pf-ok">{apresentadorId ? APRESENTADORES[apresentadorId].nome : 'Your presenter'} is filming it now. It takes a few minutes; it will appear in Library.</p>
+      <a className="pf-btn2" style={{ display: 'grid', placeItems: 'center', marginTop: 10 }} href="/library">Open Library</a>
     </section></div>
 
   return <div className="pf" data-pessoa-falando="">

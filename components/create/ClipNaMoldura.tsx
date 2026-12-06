@@ -19,7 +19,7 @@ export const CLIP_MOLDURA_COPY = { eyebrow: 'CLIP', title: 'One scene. Your idea
 
 export default function ClipNaMoldura({ measurementActor = null, showRecreate = true }: { measurementActor?: string | null; showRecreate?: boolean }) {
   return <ClipsClient measurementActor={measurementActor} rotuloDosAjustes={CLIP_MOLDURA_COPY.details} moldura={p => <main className="recreate create-shell create-clip" data-create-shell="clip">
-    <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="clip" showRecreate={showRecreate} showClip /><CreateNavConta /></header>
+    <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="clip" showRecreate={showRecreate} showClip signedIn /><CreateNavConta /></header>
     <div className="rc-workspace">
       <aside className="rc-panel" aria-label={CLIP_MOLDURA_COPY.title}>
         <div className="rc-panel-intro"><span className="rc-eyebrow">{CLIP_MOLDURA_COPY.eyebrow}</span><h1>{CLIP_MOLDURA_COPY.title}</h1></div>

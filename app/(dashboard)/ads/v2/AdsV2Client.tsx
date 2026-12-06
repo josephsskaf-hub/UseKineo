@@ -1569,7 +1569,7 @@ function AdsV2Session({
     }
     setRedoAsk(null)
     setVideo(null)
-    setRedoNote(`Redoing shot ${shot.idx + 1}. The first version of your ad stays in My Videos.`)
+    setRedoNote(`Redoing shot ${shot.idx + 1}. The first version of your ad stays in Library.`)
     void onBalance()
     adoptOrder({ ...r.data, shots: Array.isArray(r.data.shots) ? r.data.shots : [] })
   }
@@ -1600,9 +1600,9 @@ function AdsV2Session({
         videoId: video?.id ?? order?.video_id ?? null,
         extra: { order_id: order?.order_id ?? null, v2: true },
       })
-      if (outcome === 'popup_blocked' || outcome === 'unavailable') setDownloadNote('The download did not start. Open the ad in My Videos and download it there.')
+      if (outcome === 'popup_blocked' || outcome === 'unavailable') setDownloadNote('The download did not start. Open the ad in Library and download it there.')
     } catch {
-      setDownloadNote('The download did not start. Open the ad in My Videos and download it there.')
+      setDownloadNote('The download did not start. Open the ad in Library and download it there.')
     } finally {
       if (aliveRef.current) setDownloading(false)
     }
@@ -1869,7 +1869,7 @@ function AdsV2Session({
                     : 'Preparing the shots…',
               }}
               progress={order.status === 'assembling' ? 92 : premiereShots.length ? (premiereShotsReady / premiereShots.length) * 85 : null}
-              footnote="You can leave this page: the ad keeps being made and lands in My Videos."
+              footnote="You can leave this page: the ad keeps being made and lands in Library."
             >
               {pollNote ? <p className="adsw-warn" role="status">{pollNote}</p> : null}
             </PremiereStage>
@@ -1880,7 +1880,7 @@ function AdsV2Session({
           <section className={video?.video_url ? undefined : 'adv2-card'} aria-labelledby="adv2-done">
             <h2 id="adv2-done" ref={headingRef} tabIndex={-1} className={video?.video_url ? 'adv2-sr' : undefined}>Your ad is ready</h2>
             {/* KINEO-ESTREIA-3110 — a estreia: o anúncio toca sozinho, Download grande (o mesmo downloadVideoFile), e o resto da entrega
-                (rótulo de IA, refazer plano, depois da entrega, My Videos) dentro dela; "Make another ad" vira o próximo sugerido. */}
+                (rótulo de IA, refazer plano, depois da entrega, Library) dentro dela; "Make another ad" vira o próximo sugerido. */}
             {((extras: ReactNode) => video?.video_url ? (
               <PremiereResult
                 surface="ads"
@@ -1896,7 +1896,7 @@ function AdsV2Session({
               </PremiereResult>
             ) : (
               <>
-                <p className="adsw-lead">Your ad is in <Link className="adsw-link" href="/history">My Videos</Link>.</p>
+                <p className="adsw-lead">Your ad is in <Link className="adsw-link" href="/library">Library</Link>.</p>
                 {extras}
                 <div className="adv2-actions">
                   <button type="button" className="adsw-btn ghost" onClick={onAskStartOver}>Make another ad</button>
@@ -1904,7 +1904,7 @@ function AdsV2Session({
               </>
             ))(<>
             <div className="adv2-actions">
-              <Link className="adsw-link" href="/history">Open in My Videos</Link>
+              <Link className="adsw-link" href="/library">Open in Library</Link>
             </div>
             {downloadNote ? <p className="adsw-warn" role="status">{downloadNote}</p> : null}
             <p className="adv2-note" role="note">{adsV2AiLabelNotice('en')}</p>

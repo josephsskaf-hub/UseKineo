@@ -178,7 +178,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
     ? <p className="cx-gratis-aviso" role="status" data-cx-gratis-aviso="">This idea asks for a longer film, so it uses credits. Your free film is 15 s.</p> : null
 
   return <main className="recreate create-shell cx-tela" data-create-shell="film" data-caixa-nova-tela="">
-    <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="film" showRecreate={showRecreate} showClip={showClip} />{!c.visitor && <CreateNavConta />}</header>
+    <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="film" showRecreate={showRecreate} showClip={showClip} signedIn={!c.visitor} />{!c.visitor && <CreateNavConta />}</header>
     <div className="cx-area">
       <div className="cx-coluna">
         <CaixaDeCriar

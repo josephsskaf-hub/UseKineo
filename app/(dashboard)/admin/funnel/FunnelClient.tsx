@@ -1162,7 +1162,7 @@ export default function FunnelClient({ data: initialData, viewerEmail, denied }:
         <Card
           label="Share clicks"
           value={fmt(creatorLoop.shareClicks)}
-          hint="done screen + My Videos"
+          hint="done screen + Library"
           accent="#C4B5FD"
         />
         <RateCard

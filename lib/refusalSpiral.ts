@@ -151,7 +151,7 @@ function sufixoDe(parede: Parede, mesmaParede: boolean, posicao: number, minutos
   }
 
   if (parede === 'render_preso') {
-    return `That's ${quantas}. An earlier video of yours is still finishing — open My Videos, wait for it to land, then start the new one.`
+    return `That's ${quantas}. An earlier video of yours is still finishing — open Library, wait for it to land, then start the new one.`
   }
 
   // 'outra': causa que ainda não tem nome. Sem saída honesta a oferecer, a

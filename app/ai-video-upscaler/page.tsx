@@ -44,7 +44,7 @@ const FAQS = [
   },
   {
     q: 'How does Kineo Enhance work?',
-    a: `One click on any video in My Videos. Your film is processed with Topaz Proteus — the same restoration technology Hollywood uses to remaster footage — recovering detail, removing compression artifacts and adding subtle film grain. It costs ${ENHANCE_CREDITS} credits and takes a few minutes; the Studio plan includes 2 free enhances every month.`,
+    a: `One click on any video in Library. Your film is processed with Topaz Proteus — the same restoration technology Hollywood uses to remaster footage — recovering detail, removing compression artifacts and adding subtle film grain. It costs ${ENHANCE_CREDITS} credits and takes a few minutes; the Studio plan includes 2 free enhances every month.`,
   },
   {
     q: 'Can I enhance a video I made in another tool?',
@@ -83,7 +83,7 @@ export default function AiVideoUpscalerPage() {
         <p style={{ color: '#a1a1a8', fontSize: 16, lineHeight: 1.6, maxWidth: 640, marginBottom: 26 }}>
           Kineo Enhance runs professional <b style={{ color: '#f5f5f7' }}>Topaz film restoration</b> on your generated
           videos: compression artifacts removed, fine detail recovered, subtle cinematic grain added. One click in{' '}
-          <b style={{ color: '#f5f5f7' }}>My Videos</b> — a few minutes later your film plays in crisp HD.
+          <b style={{ color: '#f5f5f7' }}>Library</b> — a few minutes later your film plays in crisp HD.
         </p>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 40 }}>
           <Link

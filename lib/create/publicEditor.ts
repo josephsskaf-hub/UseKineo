@@ -85,6 +85,14 @@ export function bindHomeFilmPasswordLogin(path: string, owner: string) {
   bindHomeFilmDraftOwner(path, owner, true)
 }
 
+export function validEditorFilmDraft(draft: GuestFilmDraft | null): draft is GuestFilmDraft {
+  const settingsValid = (s: GuestFilmDraft | NonNullable<GuestFilmDraft['dialogue']>) =>
+    s && durations.includes(s.duration) && languageAllowed(s.language) && aspects.includes(s.aspect)
+  return Boolean(draft && settingsValid(draft) && typeof draft.engine === 'string' && typeof draft.verbatim === 'boolean' &&
+    typeof draft.text === 'string' && draft.text.length <= analyzePromptMaxChars(draft.verbatim ? 'verbatim' : 'ai') &&
+    (draft.dialogue === null || (settingsValid(draft.dialogue) && draft.duration === 15 && draft.language === 'en' && draft.aspect === '9:16')))
+}
+
 export function restoreFilm(id: string, authenticated = false, owner?: string | null, callbackOwner?: string): GuestFilmDraft | null {
   try {
     if (!validFilmDraftId(id)) return null
@@ -93,11 +101,7 @@ export function restoreFilm(id: string, authenticated = false, owner?: string | 
     const { draft, at, home, homeOwner } = JSON.parse(raw ?? 'null')
     if (home && (!authenticated || !owner || (homeOwner ?? callbackOwner) !== owner)) return null
     if (typeof at !== 'number' || at > Date.now() || Date.now() - at > 2 * 3600_000) return null
-    const settingsValid = (s: GuestFilmDraft | NonNullable<GuestFilmDraft['dialogue']>) =>
-      s && durations.includes(s.duration) && languageAllowed(s.language) && aspects.includes(s.aspect)
-    if (!settingsValid(draft) || typeof draft.engine !== 'string' || typeof draft.verbatim !== 'boolean' || typeof draft.text !== 'string' ||
-      draft.text.length > analyzePromptMaxChars(draft.verbatim ? 'verbatim' : 'ai') ||
-      (draft.dialogue !== null && !(settingsValid(draft.dialogue) && draft.duration === 15 && draft.language === 'en' && draft.aspect === '9:16'))) return null
+    if (!validEditorFilmDraft(draft)) return null
     if (authenticated && raw) {
       sessionStorage.setItem(key, home ? JSON.stringify({ draft, at, home, homeOwner: owner }) : raw)
       localStorage.removeItem(key)

@@ -15435,7 +15435,7 @@ export default function GenerateClient({
               Your video is ready{serverActiveRender.title ? ` — ${serverActiveRender.title}` : ''}
             </div>
             <div className="text-xs mt-1" style={{ color: 'var(--muted2)' }}>
-              It finished rendering while you were away and is saved in My Videos.
+              It finished rendering while you were away and is saved in Library.
               {serverActiveRender.title ? ' The composer below is ready for episode 2.' : ''}
             </div>
           </div>
@@ -15444,7 +15444,7 @@ export default function GenerateClient({
                 ESTE cartaz e o unico que pega a pessoa na VOLTA depois do
                 video 1, e ele ficava com as duas acoes que a mandavam EMBORA
                 da tela de criar ("Watch now" abre o MP4 em outra aba, "Open
-                My Videos" troca de pagina). Medido em 30 dias: 160 pessoas
+                Library" troca de pagina). Medido em 30 dias: 160 pessoas
                 distintas receberam este banner (evento
                 `server_active_render_detected` com state='completed') —
                 publico 7x maior que o do marco do /history (23) e 80x o da
@@ -15487,7 +15487,7 @@ export default function GenerateClient({
               </a>
             )}
             <a
-              href="/history"
+              href="/library"
               className="font-bold text-sm px-4 py-2 rounded-lg"
               style={{
                 background: 'rgba(255,255,255,.06)',
@@ -15495,7 +15495,7 @@ export default function GenerateClient({
                 color: 'var(--text)',
               }}
             >
-              Open My Videos
+              Open Library
             </a>
           </div>
         </div>
@@ -18014,7 +18014,7 @@ export default function GenerateClient({
               )}
               <div className="mt-3 text-sm">
                 <a
-                  href="/history"
+                  href="/library"
                   onClick={() => { void trackEvent('credits_held_open_history_clicked', {}) }}
                   style={{ color: '#2997ff', fontWeight: 700 }}
                 >
@@ -18170,7 +18170,7 @@ export default function GenerateClient({
                 </div>
               )}
               <div className="mt-3 text-sm">
-                <a href="/history" style={{ color: '#2997ff', fontWeight: 700 }}>View all your videos →</a>
+                <a href="/library" style={{ color: '#2997ff', fontWeight: 700 }}>View all your videos →</a>
               </div>
             </section>
           )}
@@ -21162,7 +21162,7 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
         <a
           // Push #053 — point at the AI video library instead of the
           // legacy /history Shorts Packs page.
-          href="/my-videos"
+          href="/library"
           className="text-xs font-bold"
           style={{ color: '#5cb3ff', textDecoration: 'none' }}
         >

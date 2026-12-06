@@ -113,7 +113,7 @@ export default function PublishEarnCta(props: {
         </button>
       )}
       <p className="mt-2 text-center" aria-live="polite" style={{ color: 'var(--muted)', fontSize: '0.64rem', lineHeight: 1.4 }}>
-        {state === 'error' ? C.error : published ? 'You can make it private again anytime in My Videos.' : C.fine}
+        {state === 'error' ? C.error : published ? 'You can make it private again anytime in Library.' : C.fine}
       </p>
     </div>
   )

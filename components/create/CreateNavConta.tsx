@@ -18,7 +18,6 @@ import './create.css'
 import './studio-panel.css'
 
 export const CREATE_NAV_PRICING_HREF = '/pricing'
-export const CREATE_NAV_VIDEOS_HREF = '/library' // KINEO-ENTRADAS-SO-LOGADO-1011
 
 export default function CreateNavConta() {
   const menuScope = useAccountMenuScope()
@@ -34,7 +33,6 @@ export default function CreateNavConta() {
       <summary title="Credits and pricing"><NavCreditsBadge labelOnly /><span aria-hidden="true">⌄</span></summary>
       <Link href={CREATE_NAV_PRICING_HREF} className="ct-nav-link" data-create-nav="pricing">Pricing</Link>
     </details>}
-    <Link href={CREATE_NAV_VIDEOS_HREF} className="ct-nav-link" data-create-nav="videos">My videos ↗</Link>
     <SiteSettingsMenu />
   </div>
 }

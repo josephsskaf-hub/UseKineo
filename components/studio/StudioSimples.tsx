@@ -25,6 +25,7 @@ import { contaPagaDoSaldo } from '@/lib/create/filmNaMoldura' // KINEO-STUDIO-NA
 import { motorGeravel, motoresCandidatos, duracoesDoMotor, flagsDoCorpo, kling4AoVivo, motoresOpcionais, type FlagsDoSeletor, type OpcaoDeMotor } from '@/lib/create/motorOpcional' // KINEO-MOTOR-OPCIONAL-1011
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
+import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
 import { filmSignup, restoreFilm, type FilmEntry } from '@/lib/create/publicEditor'
 import { takeHomeFilmIdea } from '@/lib/create/homeFilmIdea'
 import { useAccountActor } from '@/components/AccountActorContext'
@@ -272,11 +273,18 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       homeIdea.current = false
       setTexto('')
     }
-    if (!entry?.draftId || entry.draftId === restoredDraft.current) return
-    const saved = restoreFilm(entry.draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner)
-    if (!saved) { setAviso('This draft has expired or is unavailable in this tab.'); return }
+    if (!entry || (entry.draftId && entry.draftId === restoredDraft.current)) return
+    // A URL with its own signup draft is handled by its original owner and resume checks.
+    const saved = entry.draftId
+      ? restoreFilm(entry.draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner)
+      : !entry.visitor && actor && !typedInEditor.current && typeof window !== 'undefined' && window.location?.pathname === '/create/film'
+        ? takeLibraryFilmDraft(actor) : null
+    if (!saved) {
+      if (entry.draftId) setAviso('This draft has expired or is unavailable in this tab.')
+      return
+    }
     restoredDraft.current = entry.draftId
-    if (saved.homeHandoff) homeIdeaActor.current = actor
+    if (saved.homeHandoff || !entry.draftId) homeIdeaActor.current = actor
     setAviso(entry.adjustment || null)
     touched.current = true
     const allowedEngine = (key: string) => motoresCandidatos().includes(key) ? key : 'seedance'
@@ -294,6 +302,25 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       setVoiceNotice('Dialogue set to 15 s, Realistic and English.')
     }
   }, [entry?.draftId, actor])
+
+  useEffect(() => {
+    if (!entry || entry.visitor || !actor) return
+    function save(event: MouseEvent) {
+      if (!actor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
+      if (!link || link.origin !== window.location.origin || link.pathname !== '/library' || (link.target && link.target !== '_self')) return
+      leaveFilmForLibrary(actor, {
+        text: texto, camera, look: selectedLook, engine: motor, duration: duracao, aspect: formato,
+        language: lingua, verbatim: palavraPorPalavra,
+        dialogue: dialoguePreset && beforeDialogue ? {
+          look: beforeDialogue.style?.chosen, engine: beforeDialogue.engine, duration: beforeDialogue.duration,
+          aspect: beforeDialogue.aspect, language: beforeDialogue.language,
+        } : null,
+      })
+    }
+    document.addEventListener('click', save, true)
+    return () => document.removeEventListener('click', save, true)
+  }, [entry, actor, texto, camera, selectedLook, motor, duracao, formato, lingua, palavraPorPalavra, dialoguePreset, beforeDialogue])
 
   const maisOpcoes = useMemo(() => {
     const q = new URLSearchParams({ avancado: '1', engine: motor, intent_campaign: campanha })

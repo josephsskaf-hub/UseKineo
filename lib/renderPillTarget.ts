@@ -66,7 +66,7 @@ export function alvoDaPilula(entrada: {
   const religavel = entrada.resumable !== false && Boolean(entrada.renderId)
   return religavel
     ? { href: '/studio/create', badge: 'Open', acao: 'resume', religavel: true }
-    : { href: '/history', badge: 'My Videos', acao: 'track', religavel: false }
+    : { href: '/library', badge: 'Library', acao: 'track', religavel: false }
 }
 
 /**
@@ -75,7 +75,7 @@ export function alvoDaPilula(entrada: {
  * Nunca fala de credito, plano nem preco (fronteira do Codex).
  */
 export const FRASE_RENDER_NO_MOTOR =
-  'Your AI scenes are being generated at the engine. The film saves to My Videos on its own — you do not have to wait here.'
+  'Your AI scenes are being generated at the engine. The film saves to Library on its own — you do not have to wait here.'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KINEO-HISTORICO-RENDER-VIVO-2026-09-04 (#10) — o buraco que o proprio #9
@@ -119,7 +119,7 @@ export function mesmaTela(href: string, caminhoAtual: string | null | undefined)
 }
 
 /** A rota que passa a mostrar o render em curso na propria tela. */
-export const ROTA_BIBLIOTECA = '/history'
+export const ROTA_BIBLIOTECA = '/library'
 
 /**
  * A frase do cartao que o `/history` passa a mostrar enquanto o filme esta no
