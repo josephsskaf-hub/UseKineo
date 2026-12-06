@@ -217,22 +217,68 @@ export function ancoraDoLugar(lugar: LugarReal): string {
   return `Setting: ${lugar.nome}${onde}${desc}.`
 }
 
+// KINEO-MONUMENTO-SO-NO-LUGAR-0612 [Item 14 · caso real 04331408 / 1129-1708 "Cleópatra / Pirâmides vs Pouso na Lua"]:
+// Em filmes comparativos (ex.: "Cleopatra lived closer to the Apollo Moon landing than to the Great Pyramids"),
+// ancorarLugarNoPrompt() e promptTemOLugar() colavam "Setting: the Great Pyramids of Giza..." até na cena 3 da Lua.
+// Quando a cena descreve afirmativamente OUTRO mundo/monumento incompatível (espaço/Lua/Marte, fundo do mar/submarino
+// em monumento terrestre, ou outro monumento curado distinto sem citar o principal), NÃO injeta nem repara a âncora.
+// Chave 'off' = origin/main 1335829cc byte a byte.
+export type ModoMonumentoSoNoLugar0612 = 'off' | 'all'
+export const MONUMENTO_SO_NO_LUGAR_0612: ModoMonumentoSoNoLugar0612 = 'all'
+export const MONUMENTO_SO_NO_LUGAR_0612_VERSAO = 'monumento_so_no_lugar_0612_v1'
+
+const OUTRO_MUNDO_ESPACO_0612_RE = /(?<![\p{L}])(?:moon\s+landing|lunar\s+surface|on\s+the\s+moon|surface\s+of\s+the\s+moon|apollo\s+\d+|astronauts?|outer\s+space|international\s+space\s+station|space\s+station|mars\s+surface|on\s+mars|red\s+planet|in\s+orbit|orbiting\s+earth)(?![\p{L}])/iu
+const OUTRO_MUNDO_SUBMARINO_0612_RE = /(?<![\p{L}])(?:ocean\s+floor|seafloor|seabed|deep\s+sea|underwater\s+wreck|submarine\s+interior|sunken\s+ship|mariana\s+trench|titanic\s+wreck)(?![\p{L}])/iu
+const LUGAR_MARINHO_0612_RE = /\b(?:sea|ocean|bay|island|harbor|harbour|reef|ship|wreck|titanic|underwater|coast)\b/i
+const CLAUSULA_NEGATIVA_0612_RE = /^\s*(?:no|not|never|without)\b/iu
+
+function textoAfirmativo0612(texto: string): string {
+  return String(texto ?? '')
+    .split(/(?<=[.!?\n])|,\s+(?=(?:no|never|without)\b)/iu)
+    .filter((f) => !CLAUSULA_NEGATIVA_0612_RE.test(f))
+    .join(' ')
+}
+
+/** True quando a cena descreve afirmativamente outro mundo/monumento incompatível com `lugar`. */
+export function cenaEhOutroLugar0612(
+  texto: string,
+  lugar: LugarReal | null,
+  modo: ModoMonumentoSoNoLugar0612 = MONUMENTO_SO_NO_LUGAR_0612,
+): boolean {
+  if (modo !== 'all' || !lugar) return false
+  const limpo = textoAfirmativo0612(texto)
+  if (!limpo.trim()) return false
+  if (limpo.toLowerCase().includes(lugar.chave)) return false
+
+  const metaLugar = `${lugar.nome} ${lugar.onde} ${lugar.descritores.join(' ')}`
+  if (OUTRO_MUNDO_ESPACO_0612_RE.test(limpo) && !OUTRO_MUNDO_ESPACO_0612_RE.test(metaLugar)) return true
+  if (OUTRO_MUNDO_SUBMARINO_0612_RE.test(limpo) && !LUGAR_MARINHO_0612_RE.test(metaLugar)) return true
+
+  const semPessoaEiffel = limpo.replace(/\bGustave\s+Eiffel\b/gi, '')
+  for (const outro of LUGARES) {
+    if (outro.id === lugar.id) continue
+    if (outro.aliases.test(semPessoaEiffel)) return true
+  }
+  return false
+}
+
 /**
  * O plano visual de uma cena com o lugar ancorado: cenário na frente, negativos no fim. Idempotente.
- * lugar null → o texto volta intacto.
+ * lugar null ou cena em outro lugar/mundo incompatível → o texto volta intacto.
  */
 export function ancorarLugarNoPrompt(visual: string, lugar: LugarReal | null): string {
   const v = String(visual ?? '').trim()
   if (!lugar) return visual
   const ancora = ancoraDoLugar(lugar)
   if (v.includes(ancora)) return v
+  if (cenaEhOutroLugar0612(v, lugar)) return v // KINEO-MONUMENTO-SO-NO-LUGAR-0612
   const nao = lugar.negativos ? ` ${lugar.negativos.charAt(0).toUpperCase()}${lugar.negativos.slice(1)}.` : ' Never a different or generic place.'
   return `${ancora} ${v || 'The landmark itself, clearly framed'}${/[.!?]$/.test(v) ? '' : '.'}${nao}`.replace(/\s{2,}/g, ' ').trim()
 }
 
-/** Verificação em código: o nome do lugar está no prompt final? */
+/** Verificação em código: o nome do lugar está no prompt final (ou a cena pertence legitimamente a outro lugar)? */
 export function promptTemOLugar(prompt: string, lugar: LugarReal): boolean {
-  return String(prompt ?? '').toLowerCase().includes(lugar.chave)
+  return String(prompt ?? '').toLowerCase().includes(lugar.chave) || cenaEhOutroLugar0612(prompt, lugar) // KINEO-MONUMENTO-SO-NO-LUGAR-0612
 }
 
 // KINEO-MONUMENTO-2026-10-13 — "drone tour / Style: / Camera:" sobre um lugar real é pedido de FILME, não plano de clipe.
