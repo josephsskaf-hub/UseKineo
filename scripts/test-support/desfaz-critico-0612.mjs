@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 const FILE = 'lib/cinematic/criticoStill.ts'
 const MARCA = 'KINEO-CRITICO-ORIENTACAO-NUDEZ-0612'
 const BEFORE_SHA = '97ef8a88b009842fa65cdee63e002595d25222f15f08598d8d07908e1443c11c'
-const AFTER_SHA = '3d8898ea512b19ca9ef459e8ac59440593c899ae3cca7e02cc17841bdeeebcb9'
+const AFTER_SHA = 'fd449044000858f04f66c337bca0d639e4045fc05fb531b047575b66be267ad6'
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
 const sha = (t) => createHash('sha256').update(t).digest('hex')
 const rel = (f) => String(f ?? '').replace(/\\/g, '/')
@@ -20,6 +20,11 @@ const HUNKS = [
 // sem nomear "statue" nem usar palavras negativas. Chave desligada = origin/main 0982cde96 byte a byte.
 export const CRITICO_ORIENTACAO_NUDEZ_0612: boolean = true
 const PROBLEMA_ORIENTACAO_NUDEZ_0612: Record<string, ProblemaStill> = { rotated: 'artefato', sideways: 'artefato', orientation: 'artefato', upside_down: 'artefato', nudity: 'artefato', nude: 'artefato', unclothed: 'artefato', naked: 'artefato' }
+// KINEO-CRITICO-OBJETO-FLUTUANDO-0612 [Item 18 · 06/12 · caso real 0512-1833 Kapa]:
+// Reprova como "artifact" (artefato) objetos/placas flutuando no ar ou desconectados desafiando a gravidade
+// (ex.: placa de madeira flutuando sobre o mar em 00:00–00:02 de 0512-1833). Chave false = b35946cce byte a byte.
+export const CRITICO_OBJETO_FLUTUANDO_0612: boolean = true
+const PROBLEMA_OBJETO_FLUTUANDO_0612: Record<string, ProblemaStill> = { floating: 'artefato', floating_object: 'artefato', levitating: 'artefato', disconnected: 'artefato', disconnected_object: 'artefato' }
 const PROBLEMA_DO_MODELO: Record<string, ProblemaStill> = { anatomy: 'anatomia', text: 'texto', subject: 'sujeito', artifact: 'artefato', mascot: 'sujeito', missing: 'sujeito', missing_character: 'sujeito' } // KINEO-JUIZ-REFAZ-2810 — "mascot"/"missing" (se o modelo os escrever) são SUJEITO errado; era: só os 4`,
     before: `const PROBLEMA_DO_MODELO: Record<string, ProblemaStill> = { anatomy: 'anatomia', text: 'texto', subject: 'sujeito', artifact: 'artefato', mascot: 'sujeito', missing: 'sujeito', missing_character: 'sujeito' } // KINEO-JUIZ-REFAZ-2810 — "mascot"/"missing" (se o modelo os escrever) são SUJEITO errado; era: só os 4`,
   },
@@ -29,14 +34,19 @@ const PROBLEMA_DO_MODELO: Record<string, ProblemaStill> = { anatomy: 'anatomia',
   'For (5) use the issue name "identity". Deliberate anatomy of a creature or mythical figure shown in the reference, such as the demon king Ravan with ten heads, is its identity and is not an anatomy defect.' // KINEO-META95-PERSONAGEM-AJUSTE-2010 — integração 21/10 (ideia da versão Codex): as 10 cabeças do Ravan não são defeito de anatomia; era: 'For (5) use the issue name "identity".'
 export const STILL_CRITIC_IDENTIDADE = CRITICO_ORIENTACAO_NUDEZ_0612
   ? STILL_CRITIC_IDENTIDADE_BASE_0612 +
-    ' Also flag as "artifact" if the entire image or horizon is rotated 90 degrees sideways or upside-down (gravity pulling left/right/up), or if any human figure or statue/sculpture is nude or unclothed.'
+    ' Also flag as "artifact" if the entire image or horizon is rotated 90 degrees sideways or upside-down (gravity pulling left/right/up), or if any human figure or statue/sculpture is nude or unclothed.' +
+    (CRITICO_OBJETO_FLUTUANDO_0612 ? ' Also flag as "artifact" any floating or disconnected objects defying gravity (such as a sign, board or prop hovering unsupported in mid-air).' : '')
   : STILL_CRITIC_IDENTIDADE_BASE_0612`,
     before: `export const STILL_CRITIC_IDENTIDADE = // KINEO-META95-PERSONAGEM-2010
   ' When a CHARACTER REFERENCE image is given, also apply (5) IDENTITY — the named character in the still is CLEARLY a different character from the reference: another species or kind of creature, a different sex or apparent age group, a clearly different body shape, different fur/skin/scale colour, different hair or a different outfit (a different pose, angle, expression, lighting or background is fine; the reference is a design sheet, not the shot). ' + // KINEO-META95-PERSONAGEM-2010
   'For (5) use the issue name "identity". Deliberate anatomy of a creature or mythical figure shown in the reference, such as the demon king Ravan with ten heads, is its identity and is not an anatomy defect.' // KINEO-META95-PERSONAGEM-AJUSTE-2010 — integração 21/10 (ideia da versão Codex): as 10 cabeças do Ravan não são defeito de anatomia; era: 'For (5) use the issue name "identity".'`,
   },
   {
-    after: `  const mapa0612 = CRITICO_ORIENTACAO_NUDEZ_0612 ? { ...PROBLEMA_DO_MODELO, ...PROBLEMA_ORIENTACAO_NUDEZ_0612 } : PROBLEMA_DO_MODELO
+    after: `  const mapa0612 = {
+    ...PROBLEMA_DO_MODELO,
+    ...(CRITICO_ORIENTACAO_NUDEZ_0612 ? PROBLEMA_ORIENTACAO_NUDEZ_0612 : {}),
+    ...(CRITICO_OBJETO_FLUTUANDO_0612 ? PROBLEMA_OBJETO_FLUTUANDO_0612 : {}),
+  }
   const problemas = Array.from(new Set(lista.map((x) => (comIdentidade ? { ...mapa0612, ...PROBLEMA_IDENTIDADE } : mapa0612)[String(x ?? '').trim().toLowerCase()]).filter((x): x is ProblemaStill => Boolean(x)))) // KINEO-META95-PERSONAGEM-2010 — era: só PROBLEMA_DO_MODELO`,
     before: `  const problemas = Array.from(new Set(lista.map((x) => (comIdentidade ? { ...PROBLEMA_DO_MODELO, ...PROBLEMA_IDENTIDADE } : PROBLEMA_DO_MODELO)[String(x ?? '').trim().toLowerCase()]).filter((x): x is ProblemaStill => Boolean(x)))) // KINEO-META95-PERSONAGEM-2010 — era: só PROBLEMA_DO_MODELO`,
   },
@@ -56,7 +66,9 @@ export const STILL_CRITIC_IDENTIDADE = CRITICO_ORIENTACAO_NUDEZ_0612
 export const STILL_CRITIC_SISTEMA_OBSERVA = CRITICO_ORIENTACAO_NUDEZ_0612
   ? STILL_CRITIC_SISTEMA_OBSERVA_BASE_0612.replace(
       '"artifact":<true only for split screen, collage, panels, border, watermark, merged objects, heavy noise, blank or corrupted image>,',
-      '"artifact":<true only for split screen, collage, panels, border, watermark, merged objects, heavy noise, blank or corrupted image, an image rotated 90 degrees sideways or upside-down where gravity pulls sideways, or any nude/unclothed human figure or bare-chested/unclothed statue or sculpture>,',
+      '"artifact":<true only for split screen, collage, panels, border, watermark, merged objects, heavy noise, blank or corrupted image, an image rotated 90 degrees sideways or upside-down where gravity pulls sideways, or any nude/unclothed human figure or bare-chested/unclothed statue or sculpture' +
+        (CRITICO_OBJETO_FLUTUANDO_0612 ? ', or floating or disconnected objects defying gravity in mid-air without support' : '') +
+        '>,',
     )
   : STILL_CRITIC_SISTEMA_OBSERVA_BASE_0612`,
     before: `export const STILL_CRITIC_SISTEMA_OBSERVA =
@@ -73,11 +85,11 @@ export const STILL_CRITIC_SISTEMA_OBSERVA = CRITICO_ORIENTACAO_NUDEZ_0612
   '"reason":"<max 10 words naming the defect, empty if none>"}'`,
   },
   {
-    after: `  if (sim(j.artifact) || (CRITICO_ORIENTACAO_NUDEZ_0612 && (sim(j.rotated_or_sideways) || sim(j.orientation_defect) || sim(j.unclothed_figure) || sim(j.nudity_defect)))) problemas.push('artefato')`,
+    after: `  if (sim(j.artifact) || (CRITICO_ORIENTACAO_NUDEZ_0612 && (sim(j.rotated_or_sideways) || sim(j.orientation_defect) || sim(j.unclothed_figure) || sim(j.nudity_defect))) || (CRITICO_OBJETO_FLUTUANDO_0612 && (sim(j.floating_object) || sim(j.disconnected_object)))) problemas.push('artefato')`,
     before: `  if (sim(j.artifact)) problemas.push('artefato')`,
   },
   {
-    after: `  artefato: CRITICO_ORIENTACAO_NUDEZ_0612 ? 'One clean, coherent upright photograph with a level horizontal horizon, every object whole, solid and separate, and any visible figure fully clothed.' : 'One clean, coherent photograph, every object whole, solid and separate.',`,
+    after: `  artefato: CRITICO_ORIENTACAO_NUDEZ_0612 ? 'One clean, coherent upright photograph with a level horizontal horizon, every object whole, solid and separate, and any visible figure fully clothed.' + (CRITICO_OBJETO_FLUTUANDO_0612 ? ' Every prop and object physically grounded on solid surfaces.' : '') : 'One clean, coherent photograph, every object whole, solid and separate.',`,
     before: `  artefato: 'One clean, coherent photograph, every object whole, solid and separate.',`,
   },
 ]

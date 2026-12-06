@@ -87,6 +87,11 @@ export type ProblemaStill = 'anatomia' | 'texto' | 'sujeito' | 'artefato' | 'ide
 // sem nomear "statue" nem usar palavras negativas. Chave desligada = origin/main 0982cde96 byte a byte.
 export const CRITICO_ORIENTACAO_NUDEZ_0612: boolean = true
 const PROBLEMA_ORIENTACAO_NUDEZ_0612: Record<string, ProblemaStill> = { rotated: 'artefato', sideways: 'artefato', orientation: 'artefato', upside_down: 'artefato', nudity: 'artefato', nude: 'artefato', unclothed: 'artefato', naked: 'artefato' }
+// KINEO-CRITICO-OBJETO-FLUTUANDO-0612 [Item 18 · 06/12 · caso real 0512-1833 Kapa]:
+// Reprova como "artifact" (artefato) objetos/placas flutuando no ar ou desconectados desafiando a gravidade
+// (ex.: placa de madeira flutuando sobre o mar em 00:00–00:02 de 0512-1833). Chave false = b35946cce byte a byte.
+export const CRITICO_OBJETO_FLUTUANDO_0612: boolean = true
+const PROBLEMA_OBJETO_FLUTUANDO_0612: Record<string, ProblemaStill> = { floating: 'artefato', floating_object: 'artefato', levitating: 'artefato', disconnected: 'artefato', disconnected_object: 'artefato' }
 const PROBLEMA_DO_MODELO: Record<string, ProblemaStill> = { anatomy: 'anatomia', text: 'texto', subject: 'sujeito', artifact: 'artefato', mascot: 'sujeito', missing: 'sujeito', missing_character: 'sujeito' } // KINEO-JUIZ-REFAZ-2810 — "mascot"/"missing" (se o modelo os escrever) são SUJEITO errado; era: só os 4
 const PROBLEMA_IDENTIDADE: Record<string, ProblemaStill> = { identity: 'identidade' } // KINEO-META95-PERSONAGEM-2010 — lido SÓ com referência; sem ela "identity" segue ignorado (gosto), byte a byte o de antes
 export type VereditoCritico = 'PASS' | 'FAIL' | 'ERRO' | 'PULADO'
@@ -136,7 +141,8 @@ const STILL_CRITIC_IDENTIDADE_BASE_0612 = // KINEO-META95-PERSONAGEM-2010
   'For (5) use the issue name "identity". Deliberate anatomy of a creature or mythical figure shown in the reference, such as the demon king Ravan with ten heads, is its identity and is not an anatomy defect.' // KINEO-META95-PERSONAGEM-AJUSTE-2010 — integração 21/10 (ideia da versão Codex): as 10 cabeças do Ravan não são defeito de anatomia; era: 'For (5) use the issue name "identity".'
 export const STILL_CRITIC_IDENTIDADE = CRITICO_ORIENTACAO_NUDEZ_0612
   ? STILL_CRITIC_IDENTIDADE_BASE_0612 +
-    ' Also flag as "artifact" if the entire image or horizon is rotated 90 degrees sideways or upside-down (gravity pulling left/right/up), or if any human figure or statue/sculpture is nude or unclothed.'
+    ' Also flag as "artifact" if the entire image or horizon is rotated 90 degrees sideways or upside-down (gravity pulling left/right/up), or if any human figure or statue/sculpture is nude or unclothed.' +
+    (CRITICO_OBJETO_FLUTUANDO_0612 ? ' Also flag as "artifact" any floating or disconnected objects defying gravity (such as a sign, board or prop hovering unsupported in mid-air).' : '')
   : STILL_CRITIC_IDENTIDADE_BASE_0612
 // ═══ KINEO-JUIZ-PERGUNTAS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"] ═══
 // O crítico deu 95 à pelúcia de desenho no lugar do cachorro realista (youbykh, 02/11) e ninguém perguntava "algo depois de 1950?"
@@ -229,7 +235,11 @@ export function lerRespostaDoCritico(raw: string, comIdentidade: boolean = false
   const v = String(j.verdict ?? '').trim().toUpperCase()
   if (v !== 'PASS' && v !== 'FAIL') return null
   const lista = Array.isArray(j.issues) ? j.issues : typeof j.issues === 'string' ? [j.issues] : []
-  const mapa0612 = CRITICO_ORIENTACAO_NUDEZ_0612 ? { ...PROBLEMA_DO_MODELO, ...PROBLEMA_ORIENTACAO_NUDEZ_0612 } : PROBLEMA_DO_MODELO
+  const mapa0612 = {
+    ...PROBLEMA_DO_MODELO,
+    ...(CRITICO_ORIENTACAO_NUDEZ_0612 ? PROBLEMA_ORIENTACAO_NUDEZ_0612 : {}),
+    ...(CRITICO_OBJETO_FLUTUANDO_0612 ? PROBLEMA_OBJETO_FLUTUANDO_0612 : {}),
+  }
   const problemas = Array.from(new Set(lista.map((x) => (comIdentidade ? { ...mapa0612, ...PROBLEMA_IDENTIDADE } : mapa0612)[String(x ?? '').trim().toLowerCase()]).filter((x): x is ProblemaStill => Boolean(x)))) // KINEO-META95-PERSONAGEM-2010 — era: só PROBLEMA_DO_MODELO
   const notaBruta = Number(j.score)
   const nota = Number.isFinite(notaBruta) ? Math.max(0, Math.min(100, Math.round(notaBruta))) : v === 'PASS' ? 80 : 30
@@ -291,7 +301,9 @@ const STILL_CRITIC_SISTEMA_OBSERVA_BASE_0612 =
 export const STILL_CRITIC_SISTEMA_OBSERVA = CRITICO_ORIENTACAO_NUDEZ_0612
   ? STILL_CRITIC_SISTEMA_OBSERVA_BASE_0612.replace(
       '"artifact":<true only for split screen, collage, panels, border, watermark, merged objects, heavy noise, blank or corrupted image>,',
-      '"artifact":<true only for split screen, collage, panels, border, watermark, merged objects, heavy noise, blank or corrupted image, an image rotated 90 degrees sideways or upside-down where gravity pulls sideways, or any nude/unclothed human figure or bare-chested/unclothed statue or sculpture>,',
+      '"artifact":<true only for split screen, collage, panels, border, watermark, merged objects, heavy noise, blank or corrupted image, an image rotated 90 degrees sideways or upside-down where gravity pulls sideways, or any nude/unclothed human figure or bare-chested/unclothed statue or sculpture' +
+        (CRITICO_OBJETO_FLUTUANDO_0612 ? ', or floating or disconnected objects defying gravity in mid-air without support' : '') +
+        '>,',
     )
   : STILL_CRITIC_SISTEMA_OBSERVA_BASE_0612
 /** O pedido observador: o que a cena deve mostrar + elenco + fala + época/origem declaradas. Uma imagem, detail 'low'. */
@@ -345,7 +357,7 @@ export function lerObservacaoDoCritico(raw: string, ctx: ContextoCritico0311): R
   if (ctx.semGente && Number(j.people_visible) > 0) problemas.push('pessoa')
   if (sim(j.anatomy_defect)) problemas.push('anatomia')
   if (sim(j.garbled_text)) problemas.push('texto')
-  if (sim(j.artifact) || (CRITICO_ORIENTACAO_NUDEZ_0612 && (sim(j.rotated_or_sideways) || sim(j.orientation_defect) || sim(j.unclothed_figure) || sim(j.nudity_defect)))) problemas.push('artefato')
+  if (sim(j.artifact) || (CRITICO_ORIENTACAO_NUDEZ_0612 && (sim(j.rotated_or_sideways) || sim(j.orientation_defect) || sim(j.unclothed_figure) || sim(j.nudity_defect))) || (CRITICO_OBJETO_FLUTUANDO_0612 && (sim(j.floating_object) || sim(j.disconnected_object)))) problemas.push('artefato')
   if (nao(j.subject_kind_ok)) problemas.push('sujeito')
   if (ctx.epoca && sim(j.era_violation)) problemas.push('epoca')
   if (ctx.origem && sim(j.origin_mismatch)) problemas.push('origem')
@@ -400,7 +412,7 @@ const INSTRUCAO: Record<ProblemaStill, string> = {
   sujeito: 'The main subject large, clear and centered in the frame, exactly as described.',
   anatomia: 'Natural anatomy: relaxed, well-formed hands and calm, naturally proportioned faces.',
   texto: 'Every surface plain and unmarked.',
-  artefato: CRITICO_ORIENTACAO_NUDEZ_0612 ? 'One clean, coherent upright photograph with a level horizontal horizon, every object whole, solid and separate, and any visible figure fully clothed.' : 'One clean, coherent photograph, every object whole, solid and separate.',
+  artefato: CRITICO_ORIENTACAO_NUDEZ_0612 ? 'One clean, coherent upright photograph with a level horizontal horizon, every object whole, solid and separate, and any visible figure fully clothed.' + (CRITICO_OBJETO_FLUTUANDO_0612 ? ' Every prop and object physically grounded on solid surfaces.' : '') : 'One clean, coherent photograph, every object whole, solid and separate.',
   identidade: 'The named character exactly as in the reference image: same species, body shape, colours, face, hair and outfit.', // KINEO-META95-PERSONAGEM-2010
   estilo: 'Every subject rendered in exactly the visual medium stated for this film, the same look as every other shot.', // KINEO-JUIZ-PERGUNTAS-0311
   pessoa: 'An empty, unoccupied scene: only the place and the objects described.', // KINEO-JUIZ-PERGUNTAS-0311
