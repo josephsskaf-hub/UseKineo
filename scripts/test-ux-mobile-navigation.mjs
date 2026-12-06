@@ -265,7 +265,7 @@ check('outside pointer listener cleaned up', () => {
 // (sem o topo antigo e sem a lateral); a checagem logo abaixo trava isso. As outras telas seguem na casca de sempre.
 // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: '/studio' e '/studio/create' saíram desta lista (entraram na moldura nova,
 // checagem própria abaixo); as outras telas seguem com o topo antigo, o título de sempre, a lateral e a barra de baixo.
-for (const [route, title] of Object.entries({ '/images': 'Images', '/audio': 'Audio', '/pricing': 'Pricing', '/history': 'My Videos' })) {
+for (const [route, title] of Object.entries({ '/images': 'Images', '/audio': 'Audio', '/pricing': 'Pricing', '/history': 'Library' })) {
   check('real shell caller title ' + route, () => {
     pathname = route
     const shell = Shell({ children: null, userEmail: '', isPro: false, generationsUsed: 0, isLoggedIn: false })

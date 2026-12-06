@@ -157,7 +157,7 @@ function harness(options = {}, override) {
   const stubs = {
     react: { ...React, useState: state, useRef, useMemo, useEffect },
     '@/components/create/CreateTabs': {__esModule:true,default:props=>React.createElement('a',{href:props.recreateHref},'Recreate')},
-    '@/components/create/CreateNavConta': {__esModule:true,default:()=>React.createElement('a',{href:'/library'},'My videos')},
+    '@/components/create/CreateNavConta': {__esModule:true,default:()=>React.createElement('a',{href:'/library'},'Library')},
     '@/components/KineoBolt': { KineoBrandIcon: () => React.createElement('span',{'aria-hidden':true},'ϟ') },
     'next/link': { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) },
     '@/lib/recreate/seuVideoRules': rules,
@@ -430,7 +430,7 @@ async function quoteScenario(override) {
   equal(edited.calls.generate[0]?.value.prompt, ownPrompt, 'edited-instruction-preserved')
 }
 async function retryScenario(override) {
-  const unknown = new helper.SeuVideoClientError('Uncertain fixture; check My videos.', 'network', 'generate', 503, 'unknown')
+  const unknown = new helper.SeuVideoClientError('Uncertain fixture; check Library.', 'network', 'generate', 503, 'unknown')
   const h = harness({ props: { signedIn: true, generationAllowed: true, accountKey: 'house' }, generateQueue: [unknown] }, override)
   const face = photo('stable-photo'), file = video('stable-video'); await ready(h, { photo: face, video: file }); await h.click(generateButton(h))
   check(/Retry Generate/.test(text(generateButton(h))), 'unknown-request-can-retry')
@@ -448,11 +448,11 @@ async function retryScenario(override) {
   equal(h.calls.clear.length, 1, 'accepted-request-cleans-draft-only-after-acceptance')
 }
 async function refusalScenario(override) {
-  const error = new helper.SeuVideoClientError('Check My videos for the final billing status.', 'refused_face', 'generate', 502, 'unknown')
+  const error = new helper.SeuVideoClientError('Check Library for the final billing status.', 'refused_face', 'generate', 502, 'unknown')
   const h = harness({ props: { signedIn: true, generationAllowed: true, accountKey: 'house' }, generateQueue: [error] }, override)
   await ready(h); await h.click(generateButton(h))
   check(!/nothing was charged|you were not charged|credits were (?:returned|refunded)/i.test(text(h.tree)), 'unknown-refusal-no-billing-certainty')
-  check(/My videos|same request|not confirm|could not confirm/i.test(text(h.tree)), 'unknown-refusal-next-step')
+  check(/Library|same request|not confirm|could not confirm/i.test(text(h.tree)), 'unknown-refusal-next-step')
 }
 async function statusScenario(override) {
   const states = [
@@ -921,7 +921,7 @@ const mutants = [
   ['restore starts generation', 'restore', replaceOnce(uiSource, 'setSource(d.source);setPhotos(d.photos);', 'void client.generateSeuVideo({});setSource(d.source);setPhotos(d.photos);'), /restore-never-starts-or-consumes/],
   ['uncertain retry loses checked', 'retry', replaceOnce(uiSource, 'let prepared=checked', 'let prepared=null'), /uncertain-retry-no-new-prepare/],
   ['uncertain retry changes key', 'retry', replaceOnce(uiSource, 'if(!keyRef.current)keyRef.current=', 'if(true)keyRef.current='), /uncertain-retry-same-key/],
-  ['unknown refusal asserts no charge', 'refusal', replaceOnce(uiSource, "if(e.outcome==='unknown'){setMessage('Could not confirm whether this request started. Keep this page open and retry the same request, or check My videos.');return}", "if(e.outcome==='unknown'){setMessage('Nothing was charged.');return}"), /unknown-refusal-no-billing-certainty/],
+  ['unknown refusal asserts no charge', 'refusal', replaceOnce(uiSource, "if(e.outcome==='unknown'){setMessage('Could not confirm whether this request started. Keep this page open and retry the same request, or check Library.');return}", "if(e.outcome==='unknown'){setMessage('Nothing was charged.');return}"), /unknown-refusal-no-billing-certainty/],
   ['unconfirmed refund reported', 'status', replaceOnce(uiSource, 'clip.refundConfirmed?`${clip.credits_refunded} credits were returned.`', 'true?`${clip.credits_refunded} credits were returned.`'), /failed-without-confirmed-refund/],
   ['changed quote skips confirmation', 'quote', replaceOnce(uiSource, 'if(changedCost||changedPrompt||changedGenders||(currentFlow&&merged.some(value=>value===null)))', 'if(false)'), /quote-change-needs-reconfirmation/],
   ['changed prompt stays stale', 'quote', replaceOnce(uiSource, 'if(changedPrompt)setPrompt(checkedPrompt)', 'if(false)setPrompt(checkedPrompt)'), /quote-and-prompt-updated-together/],

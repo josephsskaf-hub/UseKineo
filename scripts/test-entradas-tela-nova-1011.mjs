@@ -548,9 +548,12 @@ function otherChecks(o = {}) {
   { const pr = lf(o['app/pricing/PricingClient.tsx'] ?? read('app/pricing/PricingClient.tsx')); ok(!/KINEO-ENTRADAS-|lib\/create\/entry/.test(pr), '/pricing: PricingClient.tsx sem a entrada única (intocado por esta obra)') }
   // A tela nova: sem menu lateral, mas com volta para os vídeos e para os preços pelo cabeçalho.
   const nav = lf(o['components/create/CreateNavConta.tsx'] ?? read('components/create/CreateNavConta.tsx'))
-  ok(nav.includes('href={CREATE_NAV_PRICING_HREF}') && nav.includes("CREATE_NAV_PRICING_HREF = '/pricing'") && nav.includes('href={CREATE_NAV_VIDEOS_HREF}') && nav.includes("CREATE_NAV_VIDEOS_HREF = '/library'") && /My videos/.test(nav), 'cabeçalho da tela nova: Pricing e My videos (/library, onde moram os filmes) presentes')
+  const tabs = lf(o['components/create/CreateTabs.tsx'] ?? read('components/create/CreateTabs.tsx'))
+  const link = lf(o['components/create/LibraryTab.tsx'] ?? read('components/create/LibraryTab.tsx'))
+  ok(nav.includes('href={CREATE_NAV_PRICING_HREF}') && nav.includes("CREATE_NAV_PRICING_HREF = '/pricing'") && tabs.includes('signedIn && <LibraryTab') && link.includes('href="/library"') && link.includes("t('Library')"), 'cabeçalho da tela nova: Pricing e Library presentes')
   const lib = lf(read('app/(dashboard)/library/LibraryClient.tsx'))
-  ok(lib.includes("fetch('/api/videos?limit=1000'") && lib.includes("fetch('/api/clips'") && lib.includes("{ key: 'videos', label: 'Videos'") && lib.includes("{ key: 'clips', label: 'Clips'"), '/library mostra os filmes (Videos) e os clipes/Recreates (Clips)')
+  const resources = lf(o['lib/ui/libraryMedia.ts'] ?? read('lib/ui/libraryMedia.ts'))
+  ok(lib.includes("readLibraryResource(owner, 'videos')") && resources.includes("videos: '/api/videos?limit=1000'") && lib.includes("readLibraryResource(owner, 'clips')") && resources.includes("clips: '/api/clips'") && lib.includes("{ key: 'videos', label: 'Videos'") && lib.includes("{ key: 'clips', label: 'Clips'"), '/library mostra os filmes (Videos) e os clipes/Recreates (Clips)')
   // Nada fora do escopo: geradores, SEO, e-mail, conector, checkout.
   // KINEO-ENTRADAS-TOPO-E-HOME-1011 [CEO 10/11: "a checagem final… compara a árvore inteira com a main e falha em qualquer branch futura"] — a
   // checagem não depende mais de "diff da árvore contra uma main": olha o CONTEÚDO. A entrada única só existe onde há a marca da obra
@@ -631,7 +634,7 @@ const changes = [
   ['vitrine volta ao Studio', 'components/home/HomeMosaic.tsx', 'const filmHref = createEntryForSignupHref(clipsFirstFilmHref(signedIn), signedIn)', 'const filmHref = clipsFirstFilmHref(signedIn)', ['D'], /vitrine.*antes de cadastro|vitrine filme: esperado/, ['vitrine']],
   ['separação de créditos', 'lib/ui/caixaPresente0511.ts', "href: createEntryHref('film', '/studio', true) })", "href: '/studio' })", ['X'], /caixa de presente/],
   ['Pricing ganha roteamento', 'app/pricing/PricingClient.tsx', "'use client'", "'use client'\nimport '@/lib/create/entry'", ['X'], /PricingClient/],
-  ['perda da Library', 'components/create/CreateNavConta.tsx', "CREATE_NAV_VIDEOS_HREF = '/library'", "CREATE_NAV_VIDEOS_HREF = '/clips'", ['X'], /cabeçalho da tela nova/],
+  ['perda da Library', 'components/create/LibraryTab.tsx', 'href="/library"', 'href="/clips"', ['X'], /cabeçalho da tela nova/],
   ['roteamento em checkout', 'app/checkout/success/page.tsx', 'import ', "import '@/lib/create/entry'\nimport ", ['X'], /nenhum gerador/],
 ]
 for (const [name, file, original, replacement, sections, message, so, all] of changes) {

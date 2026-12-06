@@ -60,7 +60,7 @@ function carregar(fontes) {
 
 const base = { email: 'maria@example.com', displayName: 'Maria', plan: 'basic', credits: 34, onClose() {}, onSignOut() {} }
 const LINHAS = [
-  ['My videos', '/history'], ['Profile', '/account?tab=profile'], ['Usage &amp; activity', '/account?tab=usage'],
+  ['Library', '/library'], ['Profile', '/account?tab=profile'], ['Usage &amp; activity', '/account?tab=usage'],
   ['Help', '/support'], ['Affiliate program', '/affiliate'],
 ]
 
@@ -78,7 +78,7 @@ function verificar(fontes = {}) {
   const position = menu.placeAccountMenu({ right: 378, top: 18, bottom: 62 }, { width: 390, height: 844 }, 420)
   const guest = corpo(html({ guest: true, placement: position, onBuyCredits() {} }))
   checa(guest.includes('Language') && guest.includes('Appearance') && guest.includes('Sign in') && guest.includes('See plans'), 'visitante: quatro ações no AccountPanel')
-  checa(!/kmc-credits|My videos|Buy credits|Sign out/.test(guest), 'visitante: nenhum saldo ou atalho de conta')
+  checa(!/kmc-credits|Library|Buy credits|Sign out/.test(guest), 'visitante: nenhum saldo ou atalho de conta')
   checa(guest.indexOf('Language') < guest.indexOf('Appearance') && guest.indexOf('Appearance') < guest.indexOf('Sign in'), 'visitante: preferências antes da conta')
   checa(position.left >= 12 && position.left + position.width <= 378 && position.top === 70, 'menu móvel cabe com margem nos dois lados')
   checa(menu.placeAccountMenu({ right: 160, top: 779, bottom: 823 }, { width: 390, height: 844 }, 420).bottom === 73, 'menu no rodapé abre para cima')
@@ -129,7 +129,7 @@ function verificar(fontes = {}) {
     checa(!/top.?up|buy more|credit pack|\/checkout|pack=/i.test(h), 'nenhum caminho para top-up')
     checa(!/communit|discord|add members|\/team|members/i.test(h), 'sem comunidade e sem membros')
     checa(!/[$€£]\s*\d|R\$|\/mo\b/.test(h), 'sem preço no menu')
-    checa(!/\/library|storage|projects/i.test(h), 'biblioteca e armazenamento viraram só "My videos"')
+    checa((h.match(/href="\/library"/g) ?? []).length === 1 && !/storage|projects/i.test(h), 'um único destino Library sem armazenamento duplicado')
   }
   checa(!/canPurchaseCreditTopup|CreditsTopupModal/.test(pn), 'o painel não conhece top-up (KINEO-ASSINANTE-COMPRA-SEMPRE-1211: o "Buy credits" do assinante só chama a barra lateral, onBuyCredits)')
 
@@ -196,7 +196,7 @@ function verificar(fontes = {}) {
   checa(/relative z-10 min-w-0"[\s\S]*<MobileNav isLoggedIn=\{isLoggedIn\} \/>/.test(shell), 'celular: a barra de baixo não cobre a linha do usuário')
 
   // ── 8. destinos existem, tradução existe ──
-  for (const arq of ['app/(dashboard)/history/page.tsx', 'app/(dashboard)/account/page.tsx', 'app/(dashboard)/affiliate/page.tsx', 'app/support/page.tsx', 'app/pricing/page.tsx']) checa(existsSync(join(ROOT, arq)), 'destino existe: ' + arq)
+  for (const arq of ['app/(dashboard)/library/page.tsx', 'app/(dashboard)/history/page.tsx', 'app/(dashboard)/account/page.tsx', 'app/(dashboard)/affiliate/page.tsx', 'app/support/page.tsx', 'app/pricing/page.tsx']) checa(existsSync(join(ROOT, arq)), 'destino existe: ' + arq)
   const conta = fonte('app/(dashboard)/account/AccountClient.tsx')
   for (const aba of ['profile', 'billing', 'usage']) checa(conta.includes(`v === '${aba}'`), 'aba existe: ' + aba)
   checa(fonte('app/support/page.tsx').includes('mailto:support@usekineo.com'), '/support dá um caminho real de ajuda')
@@ -231,7 +231,7 @@ mutante('foco invisível', PAINEL, '.kmc a:focus-visible,.kmc button:focus-visib
 mutante('botão de top-up de volta', PAINEL, 'href="/pricing" onClick={go}', 'href="/checkout?pack=topup40" onClick={go}')
 mutante('rótulo de compra de crédito', PAINEL, "{t('Upgrade')}", "{'Buy more credits'}")
 mutante('Help em outro destino', REGRAS, "href: '/support'", "href: '/help'")
-mutante('My videos na biblioteca', REGRAS, "href: '/history'", "href: '/library'")
+mutante('Library desviada ao histórico', REGRAS, "href: '/library'", "href: '/history'")
 mutante('aba errada em Usage', REGRAS, "href: '/account?tab=usage'", "href: '/account'")
 mutante('linha removida', REGRAS, `{ id: 'affiliate', href: '/affiliate', label: 'Affiliate program', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM14.8 9.2c-.5-1-1.5-1.5-2.8-1.5-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.5 5.8 4.5 0 1.3-1.3 2.1-3 2.1-1.4 0-2.5-.6-3-1.6M12 6v12' },`, '')
 mutante('Join Community inventado', REGRAS, "] as const", `${LINK('community', '/community', 'Join Community')}\n] as const`)

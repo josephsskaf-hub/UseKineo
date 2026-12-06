@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs'
 const pages = {
   'app/(dashboard)/studio/create/page.tsx': 'Create a Video — Kineo',
   'app/(dashboard)/studio/page.tsx': 'Studio — Kineo',
-  'app/(dashboard)/history/page.tsx': 'My Videos — Kineo',
-  'app/(dashboard)/my-videos/page.tsx': 'My Videos — Kineo',
+  'app/(dashboard)/history/page.tsx': 'Library — Kineo',
+  'app/(dashboard)/my-videos/page.tsx': 'Library — Kineo',
   'app/(dashboard)/account/page.tsx': 'Account — Kineo',
   'app/(dashboard)/channel/page.tsx': 'Channel Builder — Kineo',
   'app/(dashboard)/create/page.tsx': 'Create — Kineo',

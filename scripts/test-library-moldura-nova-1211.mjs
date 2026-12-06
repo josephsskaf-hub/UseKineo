@@ -44,8 +44,8 @@ async function all(o = {}) {
   // 2) O cabeçalho é o da tela nova: abas sem nenhuma marcada, créditos, "My videos ↗", e o "Buy credits" do assinante.
   const html = renderToStaticMarkup(React.createElement(T.default, { showRecreate: true, showClip: true }))
   ok(html.includes('class="rc-nav ct-nav"') && html.includes('class="ct-tabs"'), 'cabeçalho e abas da tela nova')
-  ok(!html.includes('ct-tab-active') && !html.includes('aria-current'), 'nenhuma aba marcada (a Library não é aba de criar)')
-  ok(html.includes('data-create-nav="videos"') && html.includes('href="/library"'), '"My videos ↗" leva à própria Library')
+  ok(!html.includes('ct-tab-active') && (html.match(/aria-current="page"/g) ?? []).length === 1 && /<a(?=[^>]*href="\/library")(?=[^>]*aria-current="page")[^>]*>/.test(html), 'na Library somente a aba Library está marcada')
+  ok(html.includes('data-create-nav="videos"') && html.includes('href="/library"'), 'a aba Library leva à própria Library')
   ok(html.includes('data-kineo="buy-credits-entry"') && html.includes('data-surface="library_top"'), 'o assinante pago segue com "Buy credits"')
   ok(!/\$\d|US\$|Kling|Seedance|MiniMax|Veo/.test(html), 'sem preço e sem nome de motor no cabeçalho')
   // 3) A casca: na Library, volta ANTES da lateral; leva as ofertas; não monta lateral nem barra de baixo.

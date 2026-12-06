@@ -93,9 +93,9 @@ checa('4i. adsPassLive() é o interruptor único (NEXT_PUBLIC_ADS_PASS_LIVE=0 de
 // KINEO-VERSAO-60S-2026-10-13 — reancorado: o CTA principal ganhou o ramo film60Pending na frente (mesmo elemento, mesma posição).
 const iPrimary = PAGE.indexOf("{film60Pending ? 'Make the 60-second version →' : freshDraft ? 'Back to your script →' : 'Go to Generate Video'}")
 const iGate = PAGE.indexOf(GATE)
-const iMyVideos = PAGE.indexOf('href="/my-videos"')
-checa('5a. CTA principal intacto ("Go to Generate Video" / "Back to your script →", 1 vez) e "View My Videos" intacto', iPrimary > 0 && count(PAGE, "'Go to Generate Video'") === 1 && count(PAGE, 'View My Videos') === 1)
-checa('5b. o bloco vem DEPOIS do CTA principal e ANTES de "View My Videos"', iPrimary > 0 && iGate > iPrimary && iMyVideos > iGate)
+const iMyVideos = PAGE.indexOf('href="/library"')
+checa('5a. CTA principal intacto ("Go to Generate Video" / "Back to your script →", 1 vez) e "View Library" intacto', iPrimary > 0 && count(PAGE, "'Go to Generate Video'") === 1 && count(PAGE, 'View Library') === 1)
+checa('5b. o bloco vem DEPOIS do CTA principal e ANTES de "View Library"', iPrimary > 0 && iGate > iPrimary && iMyVideos > iGate)
 checa('5c. copy sem Markdown e sem promessa que o código não cumpre (saved/unlimited/free ad/24 h)', !!block && !/\*\*|__|\]\(|saved|unlimited|free ad|24 h|within 24/i.test(block))
 
 // ── 6. medição: impressão no evento que já existia (ads_block) e clique próprio ──

@@ -108,15 +108,15 @@ if (typeof mesmaTela === 'function') {
 if (typeof alvoDaPilula === 'function' && typeof mesmaTela === 'function') {
   // A juncao real: o render fantasma do #9 (sem id) apontado a partir de /history.
   const fantasma = alvoDaPilula({ state: 'rendering', renderId: null, resumable: false })
-  checa('o render fantasma continua indo para /history (#9 intacto)', fantasma.href === '/history')
-  checa('e em /history esse clique e um no-op — a pilula tem de sumir',
-    mesmaTela(fantasma.href, '/history') === true)
+  checa('o render fantasma leva à Library', fantasma.href === '/library')
+  checa('na Library esse clique é um no-op — a pílula tem de sumir',
+    mesmaTela(fantasma.href, '/library') === true)
   const religavel = alvoDaPilula({ state: 'rendering', renderId: 'abc', resumable: true })
   checa('o render religavel continua indo para /studio/create (#9 intacto)', religavel.href === '/studio/create')
   checa('e em /history esse clique CONTINUA mudando de tela',
     mesmaTela(religavel.href, '/history') === false)
 }
-checa('a rota da biblioteca esta nomeada uma vez so', ROTA_BIBLIOTECA === '/history')
+checa('a rota da biblioteca esta nomeada uma vez so', ROTA_BIBLIOTECA === '/library')
 checa('a frase da biblioteca existe e diz que pode fechar a aba',
   typeof FRASE_NA_BIBLIOTECA === 'string' && /close the tab/i.test(FRASE_NA_BIBLIOTECA))
 checa('a frase da biblioteca promete que a PAGINA pega o filme sozinha',
@@ -137,20 +137,21 @@ checa('ou seja: sem o cartao, render no fal e invisivel nesta tela',
 console.log('\n  — o cartao esta montado onde a pessoa chega —\n')
 checa('HistoryClient importa o cartao',
   /import HistoryActiveRenderCard from '@\/components\/HistoryActiveRenderCard'/.test(clientCode))
-const retornoDaLibraryVazia = 'if (shelf && !shelf.length) return <><HistoryActiveRenderCard /><FirstFilmShelf /></>'
+const retornoDaLibraryVazia = 'if (shelf && !shelf.length) return <HistoryActiveRenderCard><FirstFilmShelf /></HistoryActiveRenderCard>'
 function cartaoUnicoPorEstado(source) {
   return conta(source, retornoDaLibraryVazia) === 1
-    && conta(source.replace(retornoDaLibraryVazia, ''), '<HistoryActiveRenderCard />') === 2
+    && conta(source.replace(retornoDaLibraryVazia, ''), '<HistoryActiveRenderCard>') === 1
+    && conta(source.replace(retornoDaLibraryVazia, ''), '<HistoryActiveRenderCard />') === 1
 }
 checa('um cartão em cada percurso: Library vazia, histórico vazio e lista cheia', cartaoUnicoPorEstado(clientCode))
-checa('retirar o cartão somente da Library vazia reprova', !cartaoUnicoPorEstado(clientCode.replace(retornoDaLibraryVazia, retornoDaLibraryVazia.replace('<HistoryActiveRenderCard />', ''))))
+checa('retirar o cartão somente da Library vazia reprova', !cartaoUnicoPorEstado(clientCode.replace(retornoDaLibraryVazia, retornoDaLibraryVazia.replace('<HistoryActiveRenderCard>', ''))))
 checa('duplicar o cartão da Library vazia reprova', !cartaoUnicoPorEstado(clientCode.replace(retornoDaLibraryVazia, retornoDaLibraryVazia.replace('<FirstFilmShelf />', '<HistoryActiveRenderCard /><FirstFilmShelf />'))))
 // O comentario do incidente JWT-skew tambem cita 'No videos yet'; o alvo e o
 // H2 de verdade.
 const idxVazio = clientCode.indexOf('>No videos yet<')
-const idxCartaoAntesDoVazio = clientCode.lastIndexOf('<HistoryActiveRenderCard />', idxVazio)
+const idxCartaoAntesDoVazio = clientCode.lastIndexOf('<HistoryActiveRenderCard>', idxVazio)
 checa('na tela VAZIA o cartao vem ANTES do "No videos yet"',
-  idxVazio > 0 && idxCartaoAntesDoVazio > 0 && idxCartaoAntesDoVazio < idxVazio)
+  idxVazio > 0 && idxCartaoAntesDoVazio > 0 && idxCartaoAntesDoVazio < idxVazio && clientCode.indexOf('</HistoryActiveRenderCard>', idxVazio) > idxVazio)
 const idxOferta = clientCode.indexOf('resolveHistoryMilestoneMode')
 const idxCartaoMain = clientCode.lastIndexOf('<HistoryActiveRenderCard />')
 checa('na lista cheia o cartao vem DEPOIS do calculo da oferta (entrega primeiro, oferta depois)',
@@ -163,7 +164,7 @@ checa('o cartao NUNCA fala com /api/compose/status', !/compose\/status/.test(car
 checa('o cartao NUNCA chama uma rota de geracao', !/generate-video/.test(cartaoCode))
 checa('o cartao nao faz POST nenhum', !/method:\s*'POST'/.test(cartaoCode))
 checa('resposta nao-ok NAO vira afirmacao sobre o filme (fail-closed)',
-  /if \(!res\.ok\)[\s\S]{0,200}fase: 'quieto'/.test(cartaoCode))
+  /if \(!res\.ok\)[\s\S]{0,200}fase: 'unavailable'/.test(cartaoCode))
 checa('so mostra cartao quando o servidor diz rendering', /data\.state === 'rendering'/.test(cartaoCode))
 checa('a fonte mais restritiva vence tambem aqui (id nulo derruba resumable)',
   /data\.resumable !== false && Boolean\(idLido\)/.test(cartaoCode))

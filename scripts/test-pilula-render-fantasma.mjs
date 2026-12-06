@@ -81,15 +81,15 @@ if (typeof alvoDaPilula === 'function') {
   // resumable:false e render_id null (documentado na propria rota desde 05/08).
   const cinema = alvoDaPilula({ state: 'rendering', renderId: null, resumable: false })
   checa('cinematografico sem id NAO vai para /studio/create', cinema.href !== '/studio/create')
-  checa('cinematografico sem id vai para /history (onde o filme cai)', cinema.href === '/history')
+  checa('cinematografico sem id vai para /library', cinema.href === '/library')
   checa('cinematografico sem id nao se diz religavel', cinema.religavel === false)
   checa('o clique dele tem nome proprio na medicao', cinema.acao === 'track')
-  checa('o rotulo nomeia o destino de verdade', cinema.badge === 'My Videos')
+  checa('o rotulo nomeia o destino de verdade', cinema.badge === 'Library')
 
   // O OUTRO furo: a claim do compose nasce ANTES do id do Creatomate existir e
   // a rota respondia resumable:true. A fonte mais restritiva tem de vencer.
   const composePendente = alvoDaPilula({ state: 'rendering', renderId: null, resumable: true })
-  checa('resumable:true com id nulo NAO vira porta de religacao', composePendente.href === '/history')
+  checa('resumable:true com id nulo NAO vira porta de religacao', composePendente.href === '/library')
   checa('resumable:true com id nulo nao se diz religavel', composePendente.religavel === false)
 
   // O caminho que FUNCIONA continua igual — esta e a metade que nao pode quebrar.
@@ -117,11 +117,11 @@ if (typeof alvoDaPilula === 'function') {
   // Invariante de forma: nenhum destino inventado.
   const destinos = [cinema, composePendente, vivo, pronto, morto].map((a) => a.href)
   checa('so existem dois destinos possiveis',
-    destinos.every((h) => h === '/history' || h === '/studio/create'))
+    destinos.every((h) => h === '/history' || h === '/library' || h === '/studio/create'))
   checa('a frase de apoio nao fala de credito/plano/preco (fronteira do Codex)',
     typeof FRASE === 'string' && !/credit|plan|price|upgrade|\$/i.test(FRASE))
-  checa('a frase de apoio promete o que o produto cumpre (My Videos)',
-    typeof FRASE === 'string' && FRASE.includes('My Videos'))
+  checa('a frase de apoio promete o que o produto cumpre (Library)',
+    typeof FRASE === 'string' && FRASE.includes('Library'))
 }
 
 // ── o servidor ────────────────────────────────────────────────────────────
