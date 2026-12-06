@@ -62,11 +62,15 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
   const links = [...reviewed.keys()]
   for (let i=0;i<links.length;i+=60) {
     const batch = links.slice(i,i+60)
-    for (const field of ['video_url','final_video_url'] as const) {
+    const fields = ['video_url','final_video_url'] as const
+    const matchedFields = await Promise.all(fields.map(async field => {
       const matches = await readAll<ReviewedVideo>(() => db.from('videos')
         .select('id,user_id,created_at,video_url,final_video_url,engine_used,render_id,status,quality_mode')
         .in(field,batch),{table:'videos',route})
-      for (const v of matches.data ?? []) {
+      return {field, videos:matches.data ?? []}
+    }))
+    for (const {field,videos} of matchedFields) {
+      for (const v of videos) {
         const link=v[field]
         if (!link) continue
         const found=candidates.get(link) ?? new Map<string,ReviewedVideo>()

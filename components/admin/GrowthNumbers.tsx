@@ -52,20 +52,37 @@ export default function GrowthNumbers({active}:{active:number|null}) {
   const {data} = useLiveNow()
   const [days,setDays] = useState<GrowthDay[]>([])
   const [state,setState] = useState<ReadState>('loading')
+  const [cutoff,setCutoff] = useState<number|null>(null)
+  const [previous,setPrevious] = useState(false)
   useEffect(() => {
     let mounted = true
     let currentRequest: AbortController | undefined
+    let initial = true
     const stop = startVisiblePolling(async () => {
       const controller = new AbortController()
       currentRequest = controller
       const deadline = window.setTimeout(() => controller.abort(), 12_000)
       try {
-        const r = await fetch('/api/admin/fluxo-pais?view=growth',{cache:'no-store',signal:controller.signal})
-        if (!r.ok) throw Error('Dados indisponíveis')
-        const result = await r.json()
-        // During a rolling deployment a response may still contain the previous 14-day window.
-        if (!Array.isArray(result.days) || ![0,14,21].includes(result.days.length)) throw Error('Histórico incompleto')
-        if (mounted) {setDays(result.days);setState('loaded')}
+        const read = async (preferPrevious: boolean) => {
+          const r = await fetch('/api/admin/fluxo-pais?view=growth',{cache:'no-store',signal:controller.signal,
+            headers:{'X-Growth-Read':preferPrevious?'previous-or-fresh':'fresh'}})
+          if (mounted && (r.status===401 || r.status===403)) {
+            setDays([]);setCutoff(null);setPrevious(false)
+          }
+          if (!r.ok) throw Error('Dados indisponíveis')
+          const result = await r.json()
+          // During a rolling deployment a response may still contain the previous 14-day window.
+          if (!Array.isArray(result.days) || ![0,14,21].includes(result.days.length)) throw Error('Histórico incompleto')
+          if (result.previous && (!preferPrevious || !Number.isFinite(result.cutoff))) throw Error('Leitura anterior inválida')
+          if (mounted) {
+            setDays(result.days);setCutoff(Number.isFinite(result.cutoff)?result.cutoff:null)
+            setPrevious(result.previous===true);setState('loaded')
+          }
+          return result.previous===true
+        }
+        const preferPrevious = initial
+        initial = false
+        if (await read(preferPrevious) && mounted) await read(false)
       } catch (error) {
         if (mounted) setState('failed')
         throw error
@@ -76,6 +93,8 @@ export default function GrowthNumbers({active}:{active:number|null}) {
     },300_000,{firstFailureRetryMs:2_000})
     return () => {mounted=false;stop();currentRequest?.abort()}
   },[])
-  return <><GrowthStrip days={days} active={active} online={data?.online_now ?? null} state={state}/>
+  return <>{cutoff!==null && <p role="status" className="fm-range">{previous || state==='failed' ? 'Última leitura confirmada' : 'Dados da faixa até'} {' '}
+    {new Date(cutoff).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} (Brasília){previous && state!=='failed' && ' · atualizando…'}</p>}
+    <GrowthStrip days={days} active={active} online={data?.online_now ?? null} state={state}/>
     {state==='failed' && <p role="status" className="fm-status">Leitura de crescimento indisponível{days.length ? ' · exibindo a última leitura' : ''}.</p>}</>
 }

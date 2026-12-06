@@ -25,12 +25,13 @@ async function mount(replies, mutate = source => source) {
     useState(initial) { const i = states.push(initial) - 1; return [initial, value => { states[i] = value }] },
     useEffect(fn) { cleanup = fn() },
   }
-  const fetch = async (url, { signal }) => {
+  const fetch = async (url, { signal, headers }) => {
     assert.equal(url, '/api/admin/fluxo-pais?view=growth')
-    calls.push({ at: now, signal })
+    calls.push({ at: now, signal, preference:headers?.['X-Growth-Read'] })
     const answer = replies[calls.length - 1]
     if (answer === 'pending') await new Promise((_, reject) => signal.addEventListener('abort', () => reject(Error('abort')), { once: true }))
     assert.ok(answer, 'Leitura inesperada')
+    if (typeof answer === 'object') return {ok:answer.status===200,status:answer.status,json:async()=>answer.body}
     return { ok: answer !== '503', json: async () => ({ days: [] }) }
   }
   function load(file, deps) {
@@ -85,6 +86,17 @@ if (base) {
   }
 } else {
   await recovery('503'); await recovery('pending')
+  const saved = {status:200,body:{previous:true,cutoff:123456789,days:Array(21).fill({})}}
+  const stale = await mount([saved,'503','ok'])
+  assert.deepEqual(stale.calls.map(call=>call.preference),['previous-or-fresh','fresh'])
+  assert.deepEqual(stale.states.slice(1),['failed',saved.body.cutoff,true],'Falha conserva somente a leitura anterior identificada')
+  await stale.advance(2_000)
+  assert.deepEqual(stale.states.slice(1),['loaded',null,false])
+  stale.stop()
+  const denied = await mount([saved,{status:403}])
+  assert.equal(denied.states[0].length,0,'Sem histórico após perder autorização')
+  assert.deepEqual(denied.states.slice(1),['failed',null,false])
+  denied.stop()
   for (const [replies, calls] of [[['ok','ok'],1],[['503','503','ok'],2]]) {
     const page = await mount(replies)
     await page.advance(299_999)
