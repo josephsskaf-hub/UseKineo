@@ -54,4 +54,18 @@ for(const [file,from,to,reason] of [
   }),new RegExp(reason))
   assert.ok(changed)
 }
-console.log('PASS · 7 cartões, ordem, sessão humana distinta, casa/robô, cobertura, média e 2 mutantes')
+const reader = 'lib/admin/readGrowthDays0612.ts'
+for (const [from,to] of [
+  ["receipts15.get(v.id)?.engine ?? verifiedFilmEngine(v.engine_used, v.render_id ? events.get(v.render_id) : undefined)",'v.engine_used'],
+  [".or('fonte.is.null,fonte.neq.auto')",''],
+]) {
+  let applied = false
+  await assert.rejects(checkRead((file,src) => {
+    if (file !== reader) return src
+    assert.ok(src.includes(from))
+    applied = true
+    return src.replace(from,to)
+  }), /Cada filme deve usar a nota do revisor e o motor comprovado/)
+  assert.ok(applied)
+}
+console.log('PASS · 7 cartões, ordem, casa/robô, média, notas históricas, motores e 4 mutantes')

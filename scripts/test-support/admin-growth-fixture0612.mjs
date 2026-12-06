@@ -1,37 +1,53 @@
 import assert from 'node:assert/strict'
 import {createOfflineLoader} from './offline-ts-loader.mjs'
 
-export async function checkRead() {
+export async function checkRead(source) {
   const now = Date.parse('2026-12-06T09:51:00-03:00')
   const at = new Date(now-10_000).toISOString()
   const old = '2026-09-01T09:00:00-03:00'
   const landing = (sid,bot,extra={})=>({created_at:at,user_id:null,session_id:sid,path:'/',country:'US',is_bot:bot,...extra})
   const landings=[landing('real','false',{source:'chatgpt'}),landing('real','false'),landing('house','false',{user_id:'team'}),landing('bot','true',{bot_family:'bingbot'}),landing('anonbot','true')]
   const video=(id,user_id,created_at,url)=>({id,user_id,created_at,status:'completed',quality_mode:'cinematic_ai',video_url:url,final_video_url:null,engine_used:null})
-  const film=(id,score)=>({link:id,nota:score,quando:at,updated_at:at,produto:'filme',ordem:1})
+  const film=(id,score,fonte=null)=>({link:id,nota:score,quando:at,updated_at:at,produto:'filme',fonte})
   const yesterday = new Date(now-86_400_000-2000).toISOString()
   const view=(uid,sid,is_bot)=>({user_id:uid,session_id:sid,name:'page_view',path:'/',is_bot,created_at:yesterday})
-  const tables={videos:[video('a','new',at,'urlA'),video('b','previous',at,'urlB'),video('c','previous',old,'urlOld'),video('d','team',at,'urlTeam')],
-    film_review_notes_com_motor:[film('urlA',8),film('urlB',6),film('urlTeam',10)],
+  const base = createOfflineLoader()
+  const generation='fixture-15s-kling', owner='previous', render='renderB'
+  const claim={id:base('lib/composeClaim.ts').composeClaimId(owner,generation),name:'compose_submission_claim',
+    user_id:owner,path:'/api/compose',session_id:generation,metadata:{status:'done',generation_id:generation,quality:'cinematic_ai',duration:15,render_id:render}}
+  const constants=base('lib/cinematic/filme15sSemH30212.ts')
+  const receipt={id:base('lib/cinematic/filme15sSemH30212Server.ts').idDoSeloDoFilme15s0212(owner,generation),
+    name:constants.FILME_15S_MOTOR_EVENTO_0212,user_id:owner,path:'/api/generate-video-cinematic',session_id:generation,
+    metadata:{generation_id:generation,versao:constants.FILME_15S_SEM_H3_0212_VERSAO,seconds:15,porta:'pago',cost_basis:'assumed_per_second',engine_used:'kling4',modelo:'kling/v4/pro/image-to-video'}}
+  const notes=[film('urlA',8),film('urlB',6,'gemini'),film('urlTeam',10),film('urlHistorical',8,'revisor'),film('urlNoReceipt',6),
+    {...film('urlA',1,'auto'),updated_at:new Date(now).toISOString()}]
+  const tables={videos:[{...video('a','new',at,'urlA'),engine_used:'seedance15_fallback',render_id:'renderA'},
+    {...video('b',owner,at,'urlB'),render_id:render},video('c','previous',old,'urlOld'),video('d','team',at,'urlTeam'),
+    {...video('archive',owner,old,'urlHistorical'),engine_used:'seedance'},video('unknown',owner,old,'urlNoReceipt')],
+    film_review_notes:notes,film_review_notes_com_motor:notes,
     profiles:[{id:'new',email:'fixture@example.invalid'}],events:[view('new','x','false'),view('new','y','false'),view('team','z','false'),view('bad','w','true')]}
+  tables.events.push(claim,receipt,{name:'compose_submission_claim',metadata:{render_id:'renderA',generation_id:'legacy-generation'}},
+    {name:'free_film_engine_used',metadata:{generation_id:'legacy-generation',engine_used:'seedance15_fallback',motor_real:'h3_max_turbo'}})
+  const columns=[],value=(row,key)=>key.startsWith('metadata->>') ? row.metadata?.[key.slice(11)] : row[key]
   const db={from(table){
     let items=tables[table]
     if(!items)throw Error(table)
-    const q={select(){return q},eq(k,v){items=items.filter(x=>x[k]===v);return q},not(k,op,v){items=items.filter(x=>x[k]!=null);return q},
-      in(k,vs){items=items.filter(x=>vs.includes(x[k]));return q},gte(k,v){items=items.filter(x=>Date.parse(x[k])>=Date.parse(v));return q},
+    let projection=''
+    const q={select(fields){projection=fields;columns.push(fields);return q},eq(k,v){items=items.filter(x=>value(x,k)===v);return q},not(k,op,v){items=items.filter(x=>x[k]!=null);return q},
+      in(k,vs){items=items.filter(x=>vs.includes(value(x,k)));return q},gte(k,v){items=items.filter(x=>Date.parse(x[k])>=Date.parse(v));return q},
       lt(k,v){items=items.filter(x=>Date.parse(x[k])<Date.parse(v));return q},lte(k,v){items=items.filter(x=>Date.parse(x[k])<=Date.parse(v));return q},
-      or(){return q},get data(){return items}}
+      or(filter){if(filter==='fonte.is.null,fonte.neq.auto')items=items.filter(x=>x.fonte!=='auto');return q},order(){return q},
+      get data(){return items.map(x=>Object.fromEntries(projection.split(',').map(entry=>{const [name,field]=entry.split(':');return [name,field && !(field.startsWith('metadata') && x.metadata) ? x[name] : value(x,field||name)]})))}}
     return q
   }}
   const make = (name,metadata)=>({id:name,name,created_at:at,path:'/api/stripe/checkout',session_id:'x',user_id:'new',metadata})
   const checkout={eventos:[make('checkout_started',{stripe_session_id:'s1'}),make('checkout_started',{stripe_session_id:'s2'}),
     {...make('checkout_started',{stripe_session_id:'s3',prefetch:true}),session_id:'prefetch'},make('payment_success',{})],
     casa:{contas:new Set(['team']),sessoes:new Set(['house']),ips:new Set()}}
-  const base = createOfflineLoader()
   const real=base('lib/admin/checkoutHonesto.ts')
   const mocks={'./checkoutHonesto':{...real,lerPeriodoCheckout:async()=>checkout},'@/lib/supabase/readAll':{readAll:async f=>({data:f().data})},
     '@/app/api/admin/_shared/mrr':{isNewSubscriberEvent:()=>{throw Error('No subscriptions in fixture')}}}
-  const load=createOfflineLoader({mocks})
+  const load=createOfflineLoader({mocks,source})
   const accounts=[{id:'new',created_at:at,signup_country:'US'}]
   const blocked=new Set(['house']),house=new Set(['team'])
   const rows=base('lib/admin/fluxoPaisComprador.ts').countryFunnel(now,accounts,landings,blocked,[],[])
@@ -40,6 +56,10 @@ export async function checkRead() {
   assert.equal(today.first,1);assert.equal(today.firstFromNew,1)
   assert.equal(today.starts,1);assert.equal(today.traffic,1);assert.equal(today.sources.ChatGPT,1)
   assert.equal(today.visits,4);assert.equal(today.bots,2);assert.equal(today.botFamilies.bingbot,1);assert.equal(today.botFamilies['Sem identificação'],1)
-  assert.equal(today.score,7);assert.equal(today.good,1);assert.equal(today.scored,2)
+  assert.deepEqual(JSON.parse(JSON.stringify(today.engines)),{
+    'MiniMax H3 Turbo':{n:1,sum:8}, 'Kling 4.0':{n:1,sum:6}, 'Seedance 1.5':{n:1,sum:8}, 'Sem recibo':{n:1,sum:6}
+  },'Cada filme deve usar a nota do revisor e o motor comprovado')
+  assert.equal(today.score,7);assert.equal(today.good,2);assert.equal(today.scored,4)
+  assert.ok(!columns.some(s=>s.split(',').includes('ordem')),'Leitura sem coluna de ordenação não comprovada')
   assert.equal(days[1].online,1);assert.equal(days[2].online,0)
 }

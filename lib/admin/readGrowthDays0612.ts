@@ -2,7 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { readAll } from '@/lib/supabase/readAll'
 import { isNewSubscriberEvent } from '@/app/api/admin/_shared/mrr'
 import { FILM_QUALITIES } from '@/lib/billing/loadCreditBalanceNotice'
-import { engineLabelFor } from '@/lib/engineLabel'
+import { engineLabelFor, verifiedFilmEngine } from '@/lib/engineLabel'
+import { readFilm15Receipts, type Film15Receipt } from './film15Receipts0212'
+import { readFilmEngineEvents } from './filmNotesRead'
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
 import { landingSessionSourceClass } from '@/lib/acquisitionSource'
 import { classificarCheckouts, lerPeriodoCheckout } from './checkoutHonesto'
@@ -11,8 +13,8 @@ import { brasilDay, growthDays } from './growthDays0612'
 import { countsForOnline } from './livePresence'
 import type { VisitEvent } from './visitJourney'
 
-type Video = {id:string; user_id:string; created_at:string; video_url:string|null; final_video_url:string|null; engine_used:string|null}
-type Review = {link:string; quando:string; nota:number|string; updated_at:string|null; ordem:number}
+type Video = {id:string; user_id:string; created_at:string; video_url:string|null; final_video_url:string|null; engine_used:string|null; render_id:string|null}
+type Review = {link:string; quando:string; nota:number|string; updated_at:string|null; fonte:string|null}
 type Subscription = {user_id:string; name:string; created_at:string; metadata:Record<string,unknown>|null}
 type SourceLanding = Landing & {source?:string; utm_source?:string; referrer_host?:string; surface?:string; bot_family?:string}
 const botFamilies = new Set(['googlebot','adsbot','bingbot','gptbot','chatgpt-user','oai-searchbot','claudebot','perplexity','headless','monitor','outro'])
@@ -24,13 +26,14 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
   const start = days[days.length-1].day + 'T00:00:00-03:00'
   const until = new Date(cutoff).toISOString()
   const route = '/api/admin/fluxo-pais'
-  const films = () => db.from('videos').select('id,user_id,created_at,video_url,final_video_url,engine_used')
+  const films = () => db.from('videos').select('id,user_id,created_at,video_url,final_video_url,engine_used,render_id')
     .eq('status','completed').in('quality_mode',FILM_QUALITIES).or('video_url.not.is.null,final_video_url.not.is.null')
   const [period, orders, notes, subscriptions] = await Promise.all([
     lerPeriodoCheckout(db,readAll,Date.parse(start),cutoff,route),
     readAll<Video>(() => films().gte('created_at',start).lte('created_at',until),{table:'videos',route}),
-    readAll<Review>(() => db.from('film_review_notes_com_motor').select('link,quando,nota,updated_at,ordem')
-      .eq('produto','filme').not('nota','is',null).gte('quando',start).lte('quando',until),{table:'film_review_notes_com_motor',key:['link','ordem'],route}),
+    readAll<Review>(() => db.from('film_review_notes').select('link,quando,nota,updated_at,fonte')
+      .eq('produto','filme').or('fonte.is.null,fonte.neq.auto').not('nota','is',null).gte('quando',start).lte('quando',until),
+      {table:'film_review_notes',key:['link','fonte','updated_at','nota'],route}),
     readAll<Subscription>(() => db.from('events').select('user_id,name,created_at,metadata')
       .in('name',['subscription_ended','payment_success','subscription_invoice_paid']).gte('created_at',start).lte('created_at',until),{table:'events',route})
   ])
@@ -51,31 +54,38 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
   }
   const reviewed = new Map<string,Review>()
   for (const n of (notes.data ?? []).sort((a,b) => Date.parse(a.quando)-Date.parse(b.quando) ||
-    Date.parse(a.updated_at || a.quando)-Date.parse(b.updated_at || b.quando) || a.ordem-b.ordem)) reviewed.set(n.link,n)
-  const scoredFilms = new Set<string>()
+    Date.parse(a.updated_at || a.quando)-Date.parse(b.updated_at || b.quando) || (a.fonte ?? '').localeCompare(b.fonte ?? '') || Number(a.nota)-Number(b.nota))) reviewed.set(n.link,n)
+  const scoredFilms = new Map<string,Video>()
   const links = [...reviewed.keys()]
   for (let i=0;i<links.length;i+=60) {
     const batch = links.slice(i,i+60)
     for (const field of ['video_url','final_video_url'] as const) {
       const matches = await readAll<Video>(() => films().in(field,batch),{table:'videos',route})
       for (const v of matches.data ?? []) {
-        if (house.has(v.user_id) || !v.user_id || scoredFilms.has(v.id)) continue
-        const note = [v.video_url,v.final_video_url].flatMap(url => url && reviewed.has(url) ? [reviewed.get(url)!] : [])
-          .sort((a,b) => Date.parse(b.quando)-Date.parse(a.quando))[0]
-        const grade = Number(note?.nota)
-        if (!note || !Number.isFinite(grade) || grade < 0 || grade > 10) continue
-        scoredFilms.add(v.id)
-        const day = byDay.get(brasilDay(note.quando))!
-        day.score = ((day.score ?? 0)*day.scored+grade)/(day.scored+1)
-        day.scored++
-        if (grade >= 8) day.good++
-        const engine = engineLabelFor(null,v.engine_used) || 'Sem recibo'
-        const item = day.engines[engine] ?? {n:0,sum:0}
-        item.n++
-        item.sum += grade
-        day.engines[engine] = item
+        if (v.user_id && !house.has(v.user_id)) scoredFilms.set(v.id, v)
       }
     }
+  }
+  const missing = [...scoredFilms.values()].filter(v => !verifiedFilmEngine(v.engine_used))
+  const [receipts15, events] = await Promise.all([
+    readFilm15Receipts(db, missing, route).catch(() => new Map<string,Film15Receipt>()),
+    readFilmEngineEvents(db, missing.flatMap(v => v.render_id ? [v.render_id] : []), route),
+  ])
+  for (const v of scoredFilms.values()) {
+    const note = [v.video_url,v.final_video_url].flatMap(url => url && reviewed.has(url) ? [reviewed.get(url)!] : [])
+      .sort((a,b) => Date.parse(b.quando)-Date.parse(a.quando))[0]
+    const grade = Number(note?.nota)
+    if (!note || !Number.isFinite(grade) || grade < 0 || grade > 10) continue
+    const day = byDay.get(brasilDay(note.quando))!
+    day.score = ((day.score ?? 0)*day.scored+grade)/(day.scored+1)
+    day.scored++
+    if (grade >= 8) day.good++
+    const actual = receipts15.get(v.id)?.engine ?? verifiedFilmEngine(v.engine_used, v.render_id ? events.get(v.render_id) : undefined)
+    const engine = engineLabelFor(null,actual) || 'Sem recibo'
+    const item = day.engines[engine] ?? {n:0,sum:0}
+    item.n++
+    item.sum += grade
+    day.engines[engine] = item
   }
   const first = new Map<string,SourceLanding>()
   for (const l of landings) {
