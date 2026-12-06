@@ -49,6 +49,7 @@ import { GUIAS_IA_PATHS, GUIAS_IA_REVIEWED_ISO } from '@/lib/seo/guiasIa1610Path
 // KINEO-VS-RIVAIS-0311 — Revid, Crayo, AutoShorts, Faceless.video, Fliki e Zebracat, e as 4 relidas. Módulo PURO, sem import.
 import { VS_RIVAIS_CHECKED_ISO, VS_RIVAIS_REFRESHED_PATHS, VS_RIVAL_LINKS } from '@/lib/seo/vsRivais0311'
 import { SEO_LOTE_0112_CHECKED_ISO, SEO_LOTE_0112_LIGADAS_PATHS } from '@/lib/seo/seoLote0112' // KINEO-SEO-LOTE-0112 — só as páginas ligadas (dono 01/12, opção A)
+import { LOTE_COMPRADOR_0612_DATE, loteComprador0612SitemapPaths } from '@/lib/seo/loteComprador0612' // KINEO-LOTE-COMPRADOR-0612 — 3 páginas atrás de chave própria (default OFF)
 // KINEO-PAGINAS-UGC-2010 — AI UGC Ads (pilar EN/PT, gerador, 12 nichos) e Kit Black Friday (EN/PT). Módulo PURO, sem import.
 import { PAGINAS_UGC_PATHS, PAGINAS_UGC_REVIEWED_ISO, PAGINAS_UGC_TOUCHED_PATHS } from '@/lib/seo/paginasUgc2010'
 import { FOTO_PRODUTO_PATH, FOTO_PRODUTO_REVIEWED_ISO } from '@/lib/growth/paginaFotoProduto2311' // KINEO-CITACOES-FLUXO-D11
@@ -600,6 +601,13 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     ...SEO_LOTE_0112_LIGADAS_PATHS.map((path) => ({
       url: `${BASE}${path}`,
       lastModified: SEO_LOTE_0112_CHECKED_ISO,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    })),
+    // KINEO-LOTE-COMPRADOR-0612 — Top 3 páginas (en/de/fr) atrás de chave própria; default OFF = [] (main byte a byte).
+    ...loteComprador0612SitemapPaths().map((path) => ({
+      url: `${BASE}${path}`,
+      lastModified: LOTE_COMPRADOR_0612_DATE,
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
