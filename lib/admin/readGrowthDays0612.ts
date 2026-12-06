@@ -22,6 +22,17 @@ type Subscription = {user_id:string; name:string; created_at:string; metadata:Re
 type SourceLanding = Landing & {source?:string; utm_source?:string; referrer_host?:string; surface?:string; bot_family?:string}
 const botFamilies = new Set(['googlebot','adsbot','bingbot','gptbot','chatgpt-user','oai-searchbot','claudebot','perplexity','headless','monitor','outro'])
 
+function eventsByDay<T extends {created_at:string}>(events:T[]) {
+  const groups = new Map<string,T[]>()
+  for (const event of events) {
+    const day = brasilDay(event.created_at)
+    const group = groups.get(day)
+    if (group) group.push(event)
+    else groups.set(day,[event])
+  }
+  return groups
+}
+
 export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:CountryFunnelRow[], accounts:Account[],
   landings:SourceLanding[], house:Set<string>, blocked:Set<string>) {
   const days = growthDays(cutoff,rows)
@@ -142,13 +153,14 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     const source = /chatgpt|openai/.test(raw) ? 'ChatGPT' : /google|bing|search|organic|seo|duckduckgo/.test(raw) ? 'Busca' : raw === 'direct' ? 'Direto' : 'Outras origens'
     day.sources[source] = (day.sources[source] ?? 0)+1
   }
+  const checkoutsByDay = eventsByDay(period.eventos)
+  const subscriptionsByDay = eventsByDay((subscriptions.data ?? []).filter(e => e.user_id && !house.has(e.user_id) && e.metadata?.source==='stripe_webhook'))
   for (const day of days) {
-    const checkout = classificarCheckouts({...period,eventos:period.eventos.filter(e => brasilDay(e.created_at) === day.day)})
+    const checkout = classificarCheckouts({...period,eventos:checkoutsByDay.get(day.day) ?? []})
     day.starts = checkout.pessoas
     day.paid = checkout.pagou
     const added = new Set<string>(), ended = new Set<string>()
-    for (const e of subscriptions.data ?? []) {
-      if (!e.user_id || house.has(e.user_id) || brasilDay(e.created_at)!==day.day || e.metadata?.source!=='stripe_webhook') continue
+    for (const e of subscriptionsByDay.get(day.day) ?? []) {
       if (e.name==='subscription_ended' && e.metadata.subscription_ref) ended.add(e.user_id)
       else if (isNewSubscriberEvent(e.name,e.metadata)) added.add(e.user_id)
     }

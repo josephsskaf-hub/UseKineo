@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { FILM_QUALITIES } from '@/lib/billing/loadCreditBalanceNotice'
 import { isInternalEmail, INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS } from '@/lib/internalAccounts'
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
-import { readAll } from '@/lib/supabase/readAll'
+import { POSTGREST_PAGE_SIZE, readAll } from '@/lib/supabase/readAll'
 import { readGrowthDays } from './readGrowthDays0612'
 import { BASELINE_DAY, BASELINE_END, buyerTrafficGoal, countryFunnel, dayRange, type Account, type Action, type Film, type Landing } from './fluxoPaisComprador'
 import { purchaseDays, purchaseEventNames, type PurchaseEvent } from './compraPorDia'
@@ -32,8 +32,26 @@ export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now(),
   async function blockedSessions(start:string,end:string) {
     const blocked = new Set<string>()
     for (let i=0; i<internals.length; i+=100) {
-      const {data} = await readAll<{session_id:string}>(() => db.from('events').select('session_id').in('user_id',internals.slice(i,i+100)).not('session_id','is',null).gte('created_at',start).lte('created_at',end),{route,table:'events'})
-      for (const e of data ?? []) blocked.add(e.session_id)
+      const query = () => db.from('events').select('session_id').in('user_id',internals.slice(i,i+100))
+        .not('session_id','is',null).gte('created_at',start).lte('created_at',end)
+      if (!growthOnly) {
+        const {data} = await readAll<{session_id:string}>(query,{route,table:'events'})
+        for (const e of data ?? []) blocked.add(e.session_id)
+        continue
+      }
+      // Only membership matters. After a full page, every remaining event with
+      // the last session ID represents a session we have already excluded.
+      let after: string | undefined
+      for (;;) {
+        const page = query().order('session_id',{ascending:true}).limit(POSTGREST_PAGE_SIZE)
+        const {data,error} = await (after === undefined ? page : page.gt('session_id',after))
+        if (error || !data) throw Error('Falha ao ler sessões internas do período')
+        for (const event of data) blocked.add(event.session_id)
+        if (data.length < POSTGREST_PAGE_SIZE) break
+        const last = data[data.length-1].session_id
+        if (last === after) throw Error('Cursor de sessões internas não avançou')
+        after = last
+      }
     }
     return blocked
   }
