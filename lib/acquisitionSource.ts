@@ -238,14 +238,28 @@ export const AI_ASSISTANT_LIKELY_SOURCE = 'ai_assistant_likely'
 const CONTENT_LANDING_SEGMENTS = new Set([
   'agencies',
   'ai-avatar',
+  'ai-baby-podcast-videos', // KINEO-ATRIBUICAO-CONTEUDO-0612
+  'ai-bedtime-story-video-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
+  'ai-bible-story-video-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
   'ai-faceless-video-generator',
+  'ai-finance-shorts-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
+  'ai-halloween-video', // KINEO-ATRIBUICAO-CONTEUDO-0612
+  'ai-history-shorts-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
+  'ai-horror-story-video-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
   'ai-image-generator',
+  'ai-kids-cartoon-videos', // KINEO-ATRIBUICAO-CONTEUDO-0612
+  'ai-mythology-shorts-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
+  'ai-psychology-facts-video-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
   'ai-robot-video-generator',
   'ai-short-film-generator',
   'ai-shorts-for-agencies',
   'ai-shorts-generator-no-watermark',
   'ai-shorts-series',
   'ai-shorts-without-filming',
+  'ai-space-documentary-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
+  'ai-stoicism-video-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
+  'ai-true-crime-shorts-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
+  'ai-ugc-ads', // KINEO-ATRIBUICAO-CONTEUDO-0612
   'ai-video-generator',
   'ai-video-index',
   'ai-video-upscaler',
@@ -262,7 +276,9 @@ const CONTENT_LANDING_SEGMENTS = new Set([
   'chatgpt-to-youtube-shorts',
   'cheapest-ai-shorts-maker',
   'client-video-brief-generator',
+  'comment-to-video', // KINEO-ATRIBUICAO-CONTEUDO-0612
   'compare',
+  'desenho-infantil-3d-com-ia', // KINEO-ATRIBUICAO-CONTEUDO-0612
   'effects',
   'faceless-channel-ideas',
   'faceless-video-generator',
@@ -276,7 +292,10 @@ const CONTENT_LANDING_SEGMENTS = new Set([
   'generador-de-shorts-gratis',
   'generador-de-videos-de-terror',
   'gerador-de-shorts-gratis',
+  'guides', // KINEO-ATRIBUICAO-CONTEUDO-0612
+  'how-much-do-instagram-reels-pay', // KINEO-ATRIBUICAO-CONTEUDO-0612
   'how-much-do-youtube-shorts-pay',
+  'how-much-does-tiktok-pay', // KINEO-ATRIBUICAO-CONTEUDO-0612
   'how-to-start-a-faceless-youtube-channel',
   'kineo-in-claude', // KINEO-ORIGEM-CLAUDE-0911 — o clique real do Claude (teste do Cowork 09/11) chega aqui sem referrer; /claude-connector fica fora (tela do conector, proibida no guardião 1610)
   'kineo-vs-higgsfield',
@@ -298,6 +317,7 @@ const CONTENT_LANDING_SEGMENTS = new Set([
   'tiktok-creator-rewards-length-checker',
   'tiktok-creator-rewards-videos',
   'tiktok-vs-youtube-shorts-monetization',
+  'videos-bebe-podcast-ia', // KINEO-ATRIBUICAO-CONTEUDO-0612
   'viral-score',
   'vs',
   'when-does-youtube-pay-you', // KINEO-PAGINAS-IA-0111 — artigo de dinheiro para o Bing
