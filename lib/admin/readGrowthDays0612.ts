@@ -14,7 +14,8 @@ import type { VisitEvent } from './visitJourney'
 type Video = {id:string; user_id:string; created_at:string; video_url:string|null; final_video_url:string|null; engine_used:string|null}
 type Review = {link:string; quando:string; nota:number|string; updated_at:string|null; ordem:number}
 type Subscription = {user_id:string; name:string; created_at:string; metadata:Record<string,unknown>|null}
-type SourceLanding = Landing & {source?:string; utm_source?:string; referrer_host?:string; surface?:string}
+type SourceLanding = Landing & {source?:string; utm_source?:string; referrer_host?:string; surface?:string; bot_family?:string}
+const botFamilies = new Set(['googlebot','adsbot','bingbot','gptbot','chatgpt-user','oai-searchbot','claudebot','perplexity','headless','monitor','outro'])
 
 export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:CountryFunnelRow[], accounts:Account[],
   landings:SourceLanding[], house:Set<string>, blocked:Set<string>) {
@@ -86,7 +87,11 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     const day = byDay.get(brasilDay(l.created_at))
     if (!day) continue
     day.visits++
-    if (l.is_bot === 'true') day.bots++
+    if (l.is_bot === 'true') {
+      day.bots++
+      const family = l.bot_family && botFamilies.has(l.bot_family) ? l.bot_family : 'Sem identificação'
+      day.botFamilies[family] = (day.botFamilies[family] ?? 0)+1
+    }
   }
   for (const l of firstHumanLandings(cutoff,landings,blocked).values()) {
     const day = byDay.get(brasilDay(l.created_at))

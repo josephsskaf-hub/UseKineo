@@ -7,7 +7,8 @@ export type GrowthDay = {
   day: string; newPayers: number; ends: number; starts: number; paid: number
   first: number; firstFromNew: number; accounts: number; buyers: number
   scored: number; score: DateValue; good: number; engines: Record<string, {n:number;sum:number}>
-  traffic: DateValue; sources: Record<string, number>; visits: number; bots: number; online: DateValue
+  traffic: DateValue; sources: Record<string, number>; visits: number; bots: number
+  botFamilies: Record<string, number>; online: DateValue
 }
 export const brasilDay = (at: string | number) => diaDeBrasilia(new Date(at))
 
@@ -18,7 +19,7 @@ export function growthDays(cutoff: number, rows: CountryFunnelRow[]) {
     if (!row) throw Error('Dia ausente no fluxo por país')
     return { day, newPayers:0, ends:0, starts:0, paid:0, first:0, firstFromNew:0,
       accounts:row.accounts, buyers:row.cohort, scored:0, score:null, good:0, engines:{},
-      traffic:row.listedVisits, sources:{}, visits:0, bots:0, online:null } as GrowthDay
+      traffic:row.listedVisits, sources:{}, visits:0, bots:0, botFamilies:{}, online:null } as GrowthDay
   })
 }
 

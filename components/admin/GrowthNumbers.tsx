@@ -28,7 +28,7 @@ export function GrowthStrip({days,active,online}:{days:GrowthDay[];active:number
   const list = (items:Record<string,number>) => Object.entries(items).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' '+format(n)).join(' · ')
   const metrics = [
     {name:'Pagantes',v:active,detail:today && format(today.newPayers)+' novos · '+format(today.ends)+' saíram hoje',href:'/admin/paying',history:[]},
-    {name:'Começaram a comprar',v:today?.starts,detail:today && format(today.paid)+' pagaram hoje',href:'#admin-live',history:series('starts')},
+    {name:'Começaram a comprar',v:today?.starts,detail:today && format(today.paid)+' pagamentos confirmados hoje',href:'#admin-live',history:series('starts')},
     {name:'Fizeram o 1º filme',v:today?.first,detail:today && (today.accounts ? format(100*today.firstFromNew/today.accounts)+'% das contas novas' : 'Sem cadastros hoje'),href:'/admin/clientes',history:series('first')},
     {name:'Nota do filme',v:today?.score,detail:today && format(today.good)+' de '+format(today.scored)+' com nota ≥8',more:today && Object.entries(today.engines).map(([e,s]) => e+' '+format(s.sum/s.n)+' (n='+s.n+')').join(' · '),href:'#fm-detail',history:series('score')},
     {name:'Contas novas de país que compra',v:today?.buyers,detail:today && format(today.accounts)+' cadastros no total',href:'/admin/clientes',history:series('buyers')},
@@ -45,7 +45,7 @@ export function GrowthStrip({days,active,online}:{days:GrowthDay[];active:number
           <small>{m.name==='Pagantes' ? 'Ontem e média 7d indisponíveis · sem histórico de saldos ativos' : 'Aguardando histórico'}</small>}
       </a>
     })}</div>
-    {today && <p className="fm-range">Visitas totais {format(today.visits)} · Robôs {format(today.bots)}</p>}
+    {today && <p className="fm-range">Visitas totais {format(today.visits)} · Robôs {format(today.bots)}{today.bots > 0 && today.botFamilies && ' · '+list(today.botFamilies)}</p>}
   </section>
 }
 

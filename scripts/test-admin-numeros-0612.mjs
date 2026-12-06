@@ -4,6 +4,7 @@ import ts from 'typescript'
 import React from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createOfflineLoader} from './test-support/offline-ts-loader.mjs'
+import {checkRead} from './test-support/admin-growth-fixture0612.mjs'
 
 const ui = 'components/admin/GrowthNumbers.tsx'
 const rule = 'lib/admin/fluxoPaisComprador.ts'
@@ -39,6 +40,7 @@ function run(transform = (_,s)=>s) {
 }
 import * as runtime from 'react/jsx-runtime'
 run()
+await checkRead()
 for(const [file,from,to,reason] of [
   [ui,'metrics.map(m','metrics.slice().reverse().map(m','Ordem da faixa'],
   [rule,"landing.is_bot !== 'false'","landing.is_bot === 'offline-mutant'",'Somente uma sessão humana'],
