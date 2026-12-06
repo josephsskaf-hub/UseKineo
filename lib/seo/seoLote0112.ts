@@ -24,6 +24,12 @@ import { NICHOS_LOTE_0112, type NichoLote0112Slug } from './nichosLote0112'
 export const SEO_LOTE_0112_MARK = 'KINEO-SEO-LOTE-0112'
 /** Dia em que os fatos dos rivais foram lidos nas páginas oficiais (o carimbo visível, o dateModified e o lastmod). */
 export const SEO_LOTE_0112_CHECKED_ISO = '2026-12-01'
+/** Data da última alteração real nos 10 nichos ligados (atalho /pricing na 1ª dobra, commit 78ed25da0 em 06/12/2026). */
+export const NICHOS_LOTE_0112_UPDATED_ISO = '2026-12-06'
+/** lastmod por rota: comparações /vs/* preservam a data da leitura dos rivais (2026-12-01); os 10 nichos levam 2026-12-06 para o IndexNow avisar o Bing. */
+export function seoLote0112Lastmod(path: string): string {
+  return path.startsWith('/vs/') ? SEO_LOTE_0112_CHECKED_ISO : NICHOS_LOTE_0112_UPDATED_ISO
+}
 
 /** A página abre? Em produção, só se estiver ligada; em desenvolvimento, sempre (prévia para as fotos). */
 export function seoLote0112Aberto(ligada: boolean): boolean {

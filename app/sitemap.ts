@@ -48,7 +48,7 @@ import { VS_NOVOS_ENRICHED_PATHS, VS_NOVOS_LINKS, VS_NOVOS_REVIEWED_ISO } from '
 import { GUIAS_IA_PATHS, GUIAS_IA_REVIEWED_ISO } from '@/lib/seo/guiasIa1610Paths'
 // KINEO-VS-RIVAIS-0311 — Revid, Crayo, AutoShorts, Faceless.video, Fliki e Zebracat, e as 4 relidas. Módulo PURO, sem import.
 import { VS_RIVAIS_CHECKED_ISO, VS_RIVAIS_REFRESHED_PATHS, VS_RIVAL_LINKS } from '@/lib/seo/vsRivais0311'
-import { SEO_LOTE_0112_CHECKED_ISO, SEO_LOTE_0112_LIGADAS_PATHS } from '@/lib/seo/seoLote0112' // KINEO-SEO-LOTE-0112 — só as páginas ligadas (dono 01/12, opção A)
+import { SEO_LOTE_0112_LIGADAS_PATHS, seoLote0112Lastmod } from '@/lib/seo/seoLote0112' // KINEO-SEO-LOTE-0112 — só as páginas ligadas (dono 01/12, opção A)
 import { LOTE_COMPRADOR_0612_DATE, loteComprador0612SitemapPaths } from '@/lib/seo/loteComprador0612' // KINEO-LOTE-COMPRADOR-0612 — 3 páginas atrás de chave própria (default OFF)
 import { LOTE_COMPRADOR_TRIO2_0612_DATE, loteCompradorTrio2SitemapPaths } from '@/lib/seo/loteCompradorTrio20612' // KINEO-LOTE-COMPRADOR-TRIO2-0612 — 2º trio (en/de/es) atrás de chave própria (default OFF)
 // KINEO-PAGINAS-UGC-2010 — AI UGC Ads (pilar EN/PT, gerador, 12 nichos) e Kit Black Friday (EN/PT). Módulo PURO, sem import.
@@ -601,7 +601,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     // Higgsfield, OpusClip, HeyGen e a lista "best" ficam fora. URL nova no mapa = o cron do IndexNow avisa o Bing.
     ...SEO_LOTE_0112_LIGADAS_PATHS.map((path) => ({
       url: `${BASE}${path}`,
-      lastModified: SEO_LOTE_0112_CHECKED_ISO,
+      lastModified: seoLote0112Lastmod(path),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
