@@ -295,6 +295,7 @@ import {
   type PriceRegion,
   type TopupId,
 } from '@/lib/checkoutPricing'
+import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-CONVERSAO-P0-P1-0612
 import {
   calculateLimitPurchaseFit,
   firstPurchaseCredits,
@@ -18714,31 +18715,35 @@ export default function GenerateClient({
                           </span>
                         )}
                       </button>
-                      <button
-                        type="button"
-                        onClick={handleBuyThisVideoOnly}
-                        disabled={wmCheckout.pending !== null}
-                        style={{
-                          display: 'block',
-                          width: '100%',
-                          textAlign: 'center',
-                          background: 'transparent',
-                          color: 'var(--text)',
-                          border: '1px solid var(--border)',
-                          borderRadius: 8,
-                          padding: 11,
-                          fontSize: 12.5,
-                          fontWeight: 750,
-                          cursor: wmCheckout.pending ? 'wait' : 'pointer',
-                          marginTop: 8,
-                          opacity: wmCheckout.pending ? 0.7 : 1,
-                        }}
-                      >
-                        Just this video — {packPriceLabel()}, one-time
-                      </button>
-                      {/* BEGIN COMPRA-CLAREZA-2610 one-time-value */}
-                      <p style={{ margin: '7px 0 0', textAlign: 'center', color: 'var(--muted2)', fontSize: 12 }}><UiLabel>No subscription · no monthly renewal</UiLabel></p>
-                      {/* END COMPRA-CLAREZA-2610 one-time-value */}
+                      {FILM_PASS_LIVE && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={handleBuyThisVideoOnly}
+                            disabled={wmCheckout.pending !== null}
+                            style={{
+                              display: 'block',
+                              width: '100%',
+                              textAlign: 'center',
+                              background: 'transparent',
+                              color: 'var(--text)',
+                              border: '1px solid var(--border)',
+                              borderRadius: 8,
+                              padding: 11,
+                              fontSize: 12.5,
+                              fontWeight: 750,
+                              cursor: wmCheckout.pending ? 'wait' : 'pointer',
+                              marginTop: 8,
+                              opacity: wmCheckout.pending ? 0.7 : 1,
+                            }}
+                          >
+                            Just this video — {packPriceLabel()}, one-time
+                          </button>
+                          {/* BEGIN COMPRA-CLAREZA-2610 one-time-value */}
+                          <p style={{ margin: '7px 0 0', textAlign: 'center', color: 'var(--muted2)', fontSize: 12 }}><UiLabel>No subscription · no monthly renewal</UiLabel></p>
+                          {/* END COMPRA-CLAREZA-2610 one-time-value */}
+                        </>
+                      )}
                       <p style={{ margin: '9px 0 0', textAlign: 'center', color: 'var(--muted)', fontSize: 10.5, lineHeight: 1.45 }}>
                         Secure Stripe checkout · cancel anytime · 7-day money-back
                       </p>
@@ -18757,7 +18762,11 @@ export default function GenerateClient({
                     >
                       <span>See clean export options →</span>
                       <span style={{ fontSize: '0.68rem', fontWeight: 700, opacity: 0.92, marginTop: 3 }}>
-                        This exact video, clean — from {packPriceLabel()}
+                        {FILM_PASS_LIVE
+                          ? `This exact video, clean — from ${packPriceLabel()}`
+                          : postVideoIntroPrice
+                            ? `This exact video, clean — from ${postVideoIntroPrice}`
+                            : 'This exact video, clean'}
                       </span>
                     </button>
                   )}
@@ -18828,14 +18837,16 @@ export default function GenerateClient({
                           >
                             {wmCheckout.pending ? 'Opening secure checkout…' : `Start Starter${postVideoIntroPrice ? ` — ${postVideoIntroPrice}` : ''} · ${cleanExportRebuildReady ? 'this video clean + ' : ''}${TIER_CREDITS.starter} credits/mo`}
                           </button>
-                          <button
-                            type="button"
-                            onClick={handleBuyThisVideoOnly}
-                            disabled={wmCheckout.pending !== null}
-                            style={{ display: 'block', width: '100%', textAlign: 'center', background: 'transparent', color: 'var(--muted)', border: '1px solid var(--border)', borderRadius: 8, padding: 12, fontSize: 13, fontWeight: 700, cursor: wmCheckout.pending ? 'wait' : 'pointer', marginTop: 8 }}
-                          >
-                            Just this one video — {packPriceLabel()}, one-time · {PACK_CREDITS.starter} credits
-                          </button>
+                          {FILM_PASS_LIVE && (
+                            <button
+                              type="button"
+                              onClick={handleBuyThisVideoOnly}
+                              disabled={wmCheckout.pending !== null}
+                              style={{ display: 'block', width: '100%', textAlign: 'center', background: 'transparent', color: 'var(--muted)', border: '1px solid var(--border)', borderRadius: 8, padding: 12, fontSize: 13, fontWeight: 700, cursor: wmCheckout.pending ? 'wait' : 'pointer', marginTop: 8 }}
+                            >
+                              Just this one video — {packPriceLabel()}, one-time · {PACK_CREDITS.starter} credits
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => setShowCleanPaywall(false)}
@@ -19698,92 +19709,96 @@ export default function GenerateClient({
                         `<details>` preserva acesso sem JS, teclado e leitor de
                         tela; fechado por padrão, reduz três CTAs simultâneos a
                         um CTA principal + uma saída explícita. */}
-                    <details className="mt-3 group">
-                      <summary
-                        className="text-center text-xs font-bold"
-                        style={{ color: 'var(--accent)', cursor: 'pointer', listStylePosition: 'inside' }}
-                      >
-                        Other options
-                      </summary>
-                      <div className="mt-2">
-                        {/* KINEO-VENDER-O-VIDEO-2026-08-21 — a opção avulsa
-                            permanece para quem não quer compromisso mensal. */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (trialPrimaryUnlocksCurrentFilm) {
-                              if (!prepareTrialCleanCheckout('one_time')) return
-                              handleBuyThisVideoOnly()
-                              return
-                            }
-                            handleBuyCreditsOnly()
-                          }}
-                          disabled={wmCheckout.pending !== null}
-                          className="flex flex-col items-center justify-center w-full rounded-xl py-2.5 px-3 text-xs font-bold text-center"
-                          style={{
-                            background: 'transparent',
-                            border: '1px solid var(--border)',
-                            color: 'var(--muted2)',
-                            cursor: wmCheckout.pending ? 'wait' : 'pointer',
-                            opacity: wmCheckout.pending ? 0.7 : 1,
-                          }}
+                    {(FILM_PASS_LIVE || Boolean(ladderSecondaryLabel)) && (
+                      <details className="mt-3 group">
+                        <summary
+                          className="text-center text-xs font-bold"
+                          style={{ color: 'var(--accent)', cursor: 'pointer', listStylePosition: 'inside' }}
                         >
-                          <span>
-                            {trialPrimaryUnlocksCurrentFilm
-                              ? `Just this one video — ${packPriceLabel()}, no subscription`
-                              : `${PACK_CREDITS.starter} credits — ${packPriceLabel()}, one-time`}
-                          </span>
-                          <span style={{ fontSize: '0.66rem', fontWeight: 600, opacity: 0.8, marginTop: 2 }}>
-                            {trialPrimaryUnlocksCurrentFilm
-                              ? `Clean version · ${PACK_CREDITS.starter} credits included`
-                              : 'No subscription · use them on your next videos'}
-                          </span>
-                        </button>
-                        {wmCheckout.error && (
-                          <p role="alert" className="text-xs mt-2 font-semibold" style={{ color: 'var(--danger)', lineHeight: 1.45 }}>
-                            {wmCheckout.error}
-                          </p>
-                        )}
-                        {/* KINEO-STARTER-ESCAPE-2026-08-19 — o outro degrau da
-                            escada continua acessível dentro das alternativas. */}
-                        {ladderSecondaryLabel && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const secondary = postVideoOfferDecision.secondaryTier
-                              if (!prepareTrialCleanCheckout('monthly')) return
-                              const started = trialPostVideoCheckout.launch(
-                                secondary,
-                                withIntentCampaign(
-                                  `/api/stripe/checkout?tier=${secondary}&intro=1${trialPrimaryUnlocksCurrentFilm ? '&return=wm' : ''}`,
-                                ),
-                                {
-                                  tier: secondary,
-                                  intro: true,
-                                  from: starterFirstOffer
-                                    ? 'trial_post_video_creator_upgrade'
-                                    : 'trial_post_video_starter_escape',
-                                  ...(trialPrimaryUnlocksCurrentFilm ? { return_to: 'watermark_unlock' } : {}),
-                                },
-                              )
-                              if (!started) return
-                              trackCheckoutClick(secondary)
-                            }}
-                            disabled={trialPostVideoCheckout.pending !== null}
-                            className="block w-full text-center mt-2.5 text-xs font-bold"
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: 'var(--accent)',
-                              cursor: trialPostVideoCheckout.pending !== null ? 'wait' : 'pointer',
-                              padding: '4px 0',
-                            }}
-                          >
-                            {ladderSecondaryLabel}
-                          </button>
-                        )}
-                      </div>
-                    </details>
+                          Other options
+                        </summary>
+                        <div className="mt-2">
+                          {/* KINEO-VENDER-O-VIDEO-2026-08-21 — a opção avulsa
+                              permanece para quem não quer compromisso mensal. */}
+                          {FILM_PASS_LIVE && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (trialPrimaryUnlocksCurrentFilm) {
+                                  if (!prepareTrialCleanCheckout('one_time')) return
+                                  handleBuyThisVideoOnly()
+                                  return
+                                }
+                                handleBuyCreditsOnly()
+                              }}
+                              disabled={wmCheckout.pending !== null}
+                              className="flex flex-col items-center justify-center w-full rounded-xl py-2.5 px-3 text-xs font-bold text-center"
+                              style={{
+                                background: 'transparent',
+                                border: '1px solid var(--border)',
+                                color: 'var(--muted2)',
+                                cursor: wmCheckout.pending ? 'wait' : 'pointer',
+                                opacity: wmCheckout.pending ? 0.7 : 1,
+                              }}
+                            >
+                              <span>
+                                {trialPrimaryUnlocksCurrentFilm
+                                  ? `Just this one video — ${packPriceLabel()}, no subscription`
+                                  : `${PACK_CREDITS.starter} credits — ${packPriceLabel()}, one-time`}
+                              </span>
+                              <span style={{ fontSize: '0.66rem', fontWeight: 600, opacity: 0.8, marginTop: 2 }}>
+                                {trialPrimaryUnlocksCurrentFilm
+                                  ? `Clean version · ${PACK_CREDITS.starter} credits included`
+                                  : 'No subscription · use them on your next videos'}
+                              </span>
+                            </button>
+                          )}
+                          {wmCheckout.error && (
+                            <p role="alert" className="text-xs mt-2 font-semibold" style={{ color: 'var(--danger)', lineHeight: 1.45 }}>
+                              {wmCheckout.error}
+                            </p>
+                          )}
+                          {/* KINEO-STARTER-ESCAPE-2026-08-19 — o outro degrau da
+                              escada continua acessível dentro das alternativas. */}
+                          {ladderSecondaryLabel && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const secondary = postVideoOfferDecision.secondaryTier
+                                if (!prepareTrialCleanCheckout('monthly')) return
+                                const started = trialPostVideoCheckout.launch(
+                                  secondary,
+                                  withIntentCampaign(
+                                    `/api/stripe/checkout?tier=${secondary}&intro=1${trialPrimaryUnlocksCurrentFilm ? '&return=wm' : ''}`,
+                                  ),
+                                  {
+                                    tier: secondary,
+                                    intro: true,
+                                    from: starterFirstOffer
+                                      ? 'trial_post_video_creator_upgrade'
+                                      : 'trial_post_video_starter_escape',
+                                    ...(trialPrimaryUnlocksCurrentFilm ? { return_to: 'watermark_unlock' } : {}),
+                                  },
+                                )
+                                if (!started) return
+                                trackCheckoutClick(secondary)
+                              }}
+                              disabled={trialPostVideoCheckout.pending !== null}
+                              className="block w-full text-center mt-2.5 text-xs font-bold"
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: 'var(--accent)',
+                                cursor: trialPostVideoCheckout.pending !== null ? 'wait' : 'pointer',
+                                padding: '4px 0',
+                              }}
+                            >
+                              {ladderSecondaryLabel}
+                            </button>
+                          )}
+                        </div>
+                      </details>
+                    )}
                     <p
                       className="text-center mt-2"
                       style={{ color: 'var(--muted2)', fontSize: '0.7rem', lineHeight: 1.45 }}
@@ -24205,7 +24220,7 @@ function UpgradeModal({
         ) : (
           <TopupUnavailableNote
             fit={purchaseFit}
-            filmPass={onFilmPass && !isSubscriber ? { onBuy: onFilmPass, disabled: loading, reason } : null}
+            filmPass={onFilmPass && !isSubscriber ? (FILM_PASS_LIVE ? { onBuy: onFilmPass, disabled: loading, reason } : null) : null}
           />
         )}
 

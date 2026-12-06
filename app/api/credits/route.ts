@@ -228,6 +228,10 @@ export async function GET(req: Request) {
           // KINEO-TRIAL-ENTITLEMENT-TIER-2026-08-07 — mesma FORMA do payload
           // principal. Perfil inexistente não tem trial nem plano: 'free'.
           entitlementTier: 'free' as const,
+          // KINEO-CONVERSAO-P0-P1-0612 — sem `trialActive: false`, `readConfirmedFreeOfferAccount`
+          // devolve null e silencia a oferta pós-download em conta recém-criada sem linha em profiles.
+          trialActive: false,
+          trialEndsAt: null,
           // Perfil ainda nao existe: nao ha trial nenhum. A forma do payload
           // continua a mesma para o cliente nunca precisar de um caminho especial.
           trial: trialUiState(null),

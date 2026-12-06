@@ -52,6 +52,7 @@
 import { useEffect, useRef } from 'react'
 import type { LimitPurchaseFit, LimitPurchasePlanTier } from '@/lib/growth/limitPurchaseFit'
 import { PACK_ADVERTISED_SECONDS, PACK_CREDITS, PACK_PRICE_MINOR, TIER_CREDITS, packPriceLabel } from '@/lib/checkoutPricing'
+import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-CONVERSAO-P0-P1-0612
 import { trackEvent } from '@/lib/analytics'
 
 export const FILM_PASS_OFFER_VERSION = 'film_pass_offer_v1' as const
@@ -131,9 +132,11 @@ export default function TopupUnavailableNote({
   }, [fit])
 
   // KINEO-PASSE-AVULSO-2026-10-05 — impressão REAL do passe: só quando ele é pintado, uma vez por montagem.
+  // KINEO-CONVERSAO-P0-P1-0612 — defesa em profundidade: sem passe ativo na loja, nunca pinta o botão nem grava impressão fantasma.
+  const activeFilmPass = FILM_PASS_LIVE ? filmPass : null
   const filmPassTrackedRef = useRef(false)
   useEffect(() => {
-    if (!filmPass || filmPassTrackedRef.current) return
+    if (!activeFilmPass || filmPassTrackedRef.current) return
     filmPassTrackedRef.current = true
     try {
       void trackEvent('film_pass_offer_shown', {
@@ -145,13 +148,13 @@ export default function TopupUnavailableNote({
         required_credits: fit?.requiredCredits ?? null,
         balance: fit?.balance ?? null,
         covers_request: filmPassCoversRequest(fit),
-        reason: filmPass.reason ?? null,
+        reason: activeFilmPass.reason ?? null,
       })
     } catch {
       /* ignore */
     }
-  }, [filmPass, fit])
-  const passCopy = filmPass ? filmPassCopy(fit) : null
+  }, [activeFilmPass, fit])
+  const passCopy = activeFilmPass ? filmPassCopy(fit) : null
 
   return (
     <div
@@ -175,13 +178,13 @@ export default function TopupUnavailableNote({
       >
         {topupUnavailableCopy(fit)}
       </span>
-      {filmPass && passCopy ? (
+      {activeFilmPass && passCopy ? (
         <button
           type="button"
           data-kineo="film-pass"
           data-version={FILM_PASS_OFFER_VERSION}
-          disabled={filmPass.disabled === true}
-          onClick={() => filmPass.onBuy()}
+          disabled={activeFilmPass.disabled === true}
+          onClick={() => activeFilmPass.onBuy()}
           style={{
             display: 'block',
             width: '100%',
@@ -192,8 +195,8 @@ export default function TopupUnavailableNote({
             border: '1px solid rgba(255,255,255,.22)',
             color: '#E2E8F0',
             textAlign: 'center',
-            cursor: filmPass.disabled ? 'not-allowed' : 'pointer',
-            opacity: filmPass.disabled ? 0.6 : 1,
+            cursor: activeFilmPass.disabled ? 'not-allowed' : 'pointer',
+            opacity: activeFilmPass.disabled ? 0.6 : 1,
           }}
         >
           <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 800 }}>{passCopy.title} →</span>
