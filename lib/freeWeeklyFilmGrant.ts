@@ -23,6 +23,7 @@ import {
   FREE_WEEKLY_FILM_COUNTRY_EVENTS,
   FREE_WEEKLY_FILM_CREDITS,
   FREE_WEEKLY_FILM_GRANTED_EVENT,
+  FREE_WEEKLY_FILM_QUALITY,
   FREE_WEEKLY_FILM_SECONDS,
   FREE_WEEKLY_FILM_WINDOW_MS,
   freeWeeklyCountryMatches,
@@ -84,6 +85,25 @@ export async function grantFreeWeeklyFilm(
     const firstCountry = firstMeta && typeof firstMeta.country === 'string' ? firstMeta.country : null
     if (!freeWeeklyCountryMatches({ firstRead: !firstErr, firstCountry, country: args.country })) {
       return { granted: 0, reason: firstErr ? 'first_country_read_failed' : 'country_changed', balanceAfter: balance }
+    }
+    // compose/status creates the completed video row on delivery, including on the first
+    // successful poll. Reopening the film does not move its creation timestamp.
+    const { data: delivered, error: deliveryErr } = await db.from('videos')
+      .select('id').eq('user_id', args.userId).eq('quality_mode', FREE_WEEKLY_FILM_QUALITY)
+      .eq('status', 'completed').neq('video_url', '').lte('created_at', since).limit(1)
+    if (deliveryErr || !Array.isArray(delivered)) return { granted: 0, reason: 'delivery_read_failed', balanceAfter: balance }
+    if (delivered.length === 0) {
+      // A returning recipient may have deleted the original film from the Library.
+      // Admission alone or a grant stamp cancelled after a failed update is insufficient.
+      if (!first?.length) return { granted: 0, reason: 'first_film_wait', balanceAfter: balance }
+      const countEvent = (name: string) => db.from('events').select('id', { count: 'exact', head: true })
+        .eq('user_id', args.userId).eq('name', name)
+      const [grants, voids] = await Promise.all([
+        countEvent(FREE_WEEKLY_FILM_GRANTED_EVENT).lt('created_at', since),
+        countEvent(FREE_WEEKLY_FILM_GRANT_VOIDED_EVENT),
+      ])
+      if (grants.error || voids.error || grants.count == null || voids.count == null) return { granted: 0, reason: 'grant_history_read_failed', balanceAfter: balance }
+      if (grants.count <= voids.count) return { granted: 0, reason: 'first_film_wait', balanceAfter: balance }
     }
     const after = balance + topUp
     // (5) carimbo ANTES do crédito, e ele TEM de ter sido gravado.

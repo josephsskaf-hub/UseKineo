@@ -97,7 +97,7 @@ function criaLoader({ sobrescritas = {}, externos = {}, env = {}, globais = {} }
 const muta = (rel, de, para) => ({ [rel]: trocar(rd(rel), de, para) })
 
 // ── banco falso genérico (profiles/events/videos), com filtros eq/is/neq/gte registrados ────────────────────────────────
-function bancoFalso({ perfil = null, eventos = [], videosRecentes = 0, falhaEventos = false, falhaPerfil = false, corrida = false, debitosSemana = 0 } = {}) {
+function bancoFalso({ perfil = null, eventos = [], entregas = [], videosRecentes = 0, falhaEventos = false, falhaPerfil = false, corrida = false, debitosSemana = 0 } = {}) {
   const estado = { perfil: perfil ? { ...perfil } : null, eventos: [...eventos], updates: [], leituras: [] }
   const db = {
     estado,
@@ -122,7 +122,10 @@ function bancoFalso({ perfil = null, eventos = [], videosRecentes = 0, falhaEven
           // KINEO-E4-CONSERTO-2026-09-29 — `.in('name', [...])` (país da 1ª vez) e `.order(created_at asc)` também.
           const nomes = st.filtros.find(([k, c]) => k === 'in' && c === 'name')?.[2] ?? [st.filtros.find(([k, c]) => k === 'eq' && c === 'name')?.[2]]
           const desde = st.filtros.find(([k]) => k === 'gte')?.[2]
-          const achados = estado.eventos.filter((e) => nomes.includes(e.name) && (!desde || e.created_at >= desde)).sort((x, y) => (x.created_at < y.created_at ? -1 : 1))
+          const antes = st.filtros.find(([k]) => k === 'lt')?.[2]
+          const titular = st.filtros.find(([k, c]) => k === 'eq' && c === 'user_id')?.[2]
+          const achados = estado.eventos.filter((e) => nomes.includes(e.name) && (!titular || (e.user_id ?? 'u-1') === titular) && (!desde || e.created_at >= desde) && (!antes || e.created_at < antes)).sort((x, y) => (x.created_at < y.created_at ? -1 : 1))
+          if (st.head) return { count: achados.length, error: null }
           return { data: achados.map((e, i) => ({ id: i, metadata: e.metadata ?? null })), error: null }
         }
         if (st.tabela === 'credit_debits') {
@@ -130,6 +133,17 @@ function bancoFalso({ perfil = null, eventos = [], videosRecentes = 0, falhaEven
           return { data: null, count: debitosSemana, error: null }
         }
         if (st.tabela === 'videos') {
+          if (!st.head) {
+            if (entregas === null) return { data: null, error: { message: 'entregas indisponíveis' } }
+            const linhas = entregas.filter((v) => st.filtros.every(([op, key, value]) => {
+              if (v[key] == null) return false
+              if (op === 'eq') return v[key] === value
+              if (op === 'neq') return v[key] !== value
+              if (op === 'lte') return v[key] <= value
+              throw new Error('Filtro de entrega inesperado: ' + op)
+            }))
+            return { data: linhas, error: null }
+          }
           if (videosRecentes === null) return { data: null, count: null, error: { message: 'falha simulada' } }
           return { data: null, count: videosRecentes, error: null }
         }
@@ -140,6 +154,7 @@ function bancoFalso({ perfil = null, eventos = [], videosRecentes = 0, falhaEven
         update(p) { st.op = 'update'; st.patch = p; return q },
         eq(c, v) { st.filtros.push(['eq', c, v]); return q }, is(c, v) { st.filtros.push(['is', c, v]); return q },
         neq(c, v) { st.filtros.push(['neq', c, v]); return q }, gte(c, v) { st.filtros.push(['gte', c, v]); return q },
+        lte(c, v) { st.filtros.push(['lte', c, v]); return q }, lt(c, v) { st.filtros.push(['lt', c, v]); return q },
         in(c, v) { st.filtros.push(['in', c, v]); return q },
         like() { return q }, order() { return q }, limit() { return q }, range() { return q },
         maybeSingle() { return Promise.resolve(exec()) }, single() { return Promise.resolve(exec()) },
@@ -259,8 +274,10 @@ checa('admissão: só Seedance 1.5 (cinematic_ai), só 15 s, só elegível, só 
 checa('mutante (qualquer duração) → vermelho', !admite(criaLoader({ sobrescritas: muta('lib/freeWeeklyFilm.ts', '    input.durationSeconds === FREE_WEEKLY_FILM_SECONDS &&\n', '') })('lib/freeWeeklyFilm.ts')))
 
 // recarga executada (lib/freeWeeklyFilmGrant.ts)
-async function recarga({ perfil, pais = 'US', eventos = [], sobrescritas = {}, corrida = false, falhaEventos = false, carimboFalha = false }) {
-  const db = bancoFalso({ perfil, eventos, corrida, falhaEventos })
+const entrega = (idade, campos = {}) => ({ id: 'filme-1', user_id: 'u-1', quality_mode: 'cinematic_ai', status: 'completed',
+  video_url: 'https://example.invalid/filme.mp4', created_at: new Date(AGORA_FIXTURE - idade).toISOString(), ...campos })
+async function recarga({ perfil, pais = 'US', eventos = [], entregas = [entrega(8 * DIA)], sobrescritas = {}, corrida = false, falhaEventos = false, carimboFalha = false }) {
+  const db = bancoFalso({ perfil, eventos, entregas, corrida, falhaEventos })
   const escritos = []
   const G = criaLoader({ sobrescritas })('lib/freeWeeklyFilmGrant.ts')
   // KINEO-E4-CONSERTO-2026-09-29 — o escritor devolve o que o writeServerEvent real devolve (true/false) e anota quantos
@@ -272,6 +289,32 @@ async function recarga({ perfil, pais = 'US', eventos = [], sobrescritas = {}, c
     return true
   }, { userId: 'u-1', country: pais })
   return { r, db, escritos }
+}
+async function provaPrimeiraRecarga(sobrescritas = {}) {
+  const semana = 7 * DIA
+  const evento = (name, campos = {}) => ({ name, created_at: entrega(8 * DIA).created_at, ...campos })
+  const anterior = evento('free_weekly_film_granted')
+  const casos = [
+    ['sem filme', [], 0], ['uma hora', [entrega(3600000)], 0],
+    ['um milissegundo antes', [entrega(semana - 1)], 0], ['exatos sete dias', [entrega(semana)], COTA],
+    ['após sete dias', [entrega(semana + 1)], COTA], ['primeira entre duas', [entrega(DIA), entrega(semana)], COTA],
+    ['falha', [entrega(semana, { status: 'failed' })], 0], ['em andamento', [entrega(semana, { status: 'pending' })], 0],
+    ['sem arquivo', [entrega(semana, { video_url: null }), entrega(semana, { video_url: '' })], 0],
+    ['outro produto', [entrega(semana, { quality_mode: 'clip' })], 0],
+    ['outro titular', [entrega(semana, { user_id: 'outra' })], 0], ['leitura falhou', null, 0],
+    ['só admitido', [], 0, [evento('free_weekly_film_admitted')]],
+    ['recarga anulada', [], 0, [anterior, evento('free_weekly_film_grant_voided')]],
+    ['recarga de outra conta', [], 0, [{ ...anterior, user_id: 'outra' }]],
+    ['recorrente com filme removido', [], COTA, [anterior]],
+    ['recorrente ainda na semana', [], 0, [{ ...anterior, created_at: entrega(DIA).created_at }]],
+  ]
+  const falhou = []
+  for (const [nome, entregas, esperado, eventos = []] of casos) {
+    const { r, db, escritos } = await recarga({ perfil: P(), entregas, eventos, sobrescritas })
+    if (r.granted !== esperado || db.estado.perfil.video_credits !== esperado ||
+        escritos.length !== Number(esperado > 0) || db.estado.updates.length !== Number(esperado > 0)) falhou.push(nome)
+  }
+  return falhou
 }
 async function provaRecarga(sobrescritas = {}) {
   const p = []
@@ -311,6 +354,11 @@ async function provaRecarga(sobrescritas = {}) {
   return p
 }
 {
+  const anteriores = falhas.length
+  const primeira = await provaPrimeiraRecarga()
+  checa('primeira recarga: 17 cenários de entrega, relógio e histórico ' + primeira.join(', '), primeira.length === 0)
+  const cedo = await provaPrimeiraRecarga(muta('lib/freeWeeklyFilmGrant.ts', ".lte('created_at', since)", ''))
+  checa('mutante sem espera permite crédito na primeira hora e antes do limite', cedo.includes('uma hora') && cedo.includes('um milissegundo antes'))
   const real = await provaRecarga()
   checa(`recarga executada: 0→cota canônica com carimbo ANTES do crédito e compare-and-set; carimbo falho = nada; saldo na cota não acumula; 1×/7 dias; país fixo; PK, Tor, region_paid_only, pagante e corrida fora${real.length ? ' — ' + real.join(' | ') : ''}`, real.length === 0)
   checa('mutante (sem a janela de 7 dias) → vermelho', (await provaRecarga(muta('lib/freeWeeklyFilmGrant.ts', "    if (Array.isArray(recent) && recent.length > 0) return { granted: 0, reason: 'week_used', balanceAfter: balance }\n", ''))).length > 0)
@@ -321,6 +369,10 @@ async function provaRecarga(sobrescritas = {}) {
   const iGrant = credits.indexOf('        await grantFreeWeeklyFilm(svc, writeServerEvent, { userId: user.id, country: paisDoRequest(req.headers) })')
   const iSaldo = credits.indexOf("      .select('video_credits, plan')\n")
   checa('/api/credits recarrega ANTES de ler o saldo, com o país do pedido', iGrant > 0 && iSaldo > iGrant)
+  if (process.argv.includes('--recarga')) {
+    console.log('Falhas na seção de recarga:', falhas.length - anteriores)
+    process.exit(falhas.length === anteriores ? 0 : 1)
+  }
 }
 
 // admissão REAL do cinematic (bloco extraído da rota e executado)
