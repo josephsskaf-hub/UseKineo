@@ -106,7 +106,18 @@ async function casosA(o) {
   ]
 }
 
-const BASE_RC = { [RC]: comVarreduraRecreate1911(comMenuConfig1811(comTelaRecreate1611(lf(baseSrc(RC))))) }
+function trocaUnica(source, before, after) {
+  if (source.split(before).length !== 2) throw new Error('Mudança esperada sem alvo único: ' + before)
+  return source.replace(before, () => after)
+}
+const historicoRC = comVarreduraRecreate1911(comMenuConfig1811(comTelaRecreate1611(lf(baseSrc(RC)))))
+const abaRecreateAnterior = '<CreateTabs active="recreate" {...(currentFlow ? { recreateHref: flowBasePath } : {})} />'
+const abaRecreateAtual = '<CreateTabs active="recreate" {...(currentFlow ? { recreateHref: flowBasePath } : {})} signedIn={signedIn} />'
+const baseComLibrary = trocaUnica(historicoRC, abaRecreateAnterior, abaRecreateAtual)
+const BASE_RC = { [RC]: trocaUnica(baseComLibrary, '{createTabs ? <CreateNavConta />', '{createTabs && signedIn ? <CreateNavConta />') }
+const clipAntes = '<CreateTabs active="clip" showRecreate={showRecreate} showClip />'
+const clipDepois = '<CreateTabs active="clip" showRecreate={showRecreate} showClip signedIn />'
+const clipNaMolduraEsperado = trocaUnica(lf(baseSrc('components/create/ClipNaMoldura.tsx')), clipAntes, clipDepois)
 // ─── B. Quem não está no interruptor: as telas de hoje ───────────────────────────────────────────────────────────────
 /** Atributos de um JSX (<Tag … />) e as chaves de um objeto literal `const <nome>… = { … }`, como texto normalizado. */
 function atributosDoJsx(code, tag) {
@@ -180,17 +191,18 @@ function casosB(o) {
   const casosHtml = [
     ['biblioteca (nenhum modelo)', { currentFlow: true, flowBasePath: '/recreate', signedIn: true, accountKey: 'u1', createTabs: true }],
     ['vitrine pública (nenhum modelo)', { currentFlow: true, flowBasePath: '/recreate', signedIn: false, createTabs: false }],
+    ['vitrine com abas, visitante', { currentFlow: true, flowBasePath: '/recreate', signedIn: false, createTabs: true }],
     ['modelo aberto, logado', { currentFlow: true, flowBasePath: '/recreate', signedIn: true, accountKey: 'u1', createTabs: true, initialId: 'passarela', ownVideoVisible: true }],
     ['visitante com modelo', { currentFlow: true, flowBasePath: '/recreate', signedIn: false, initialId: 'passarela', guestQuotes: [{ id: 'passarela', credits: 40, available: true, shortfall: 0 }] }],
     ['tela antiga (sem fluxo)', { initialId: 'passarela', internalTools: true }],
   ]
   return [
     ['B2 a tela única recebe as MESMAS props do RecreateClient de sempre (uma a uma)', Object.keys(classico).length >= 12 && isDeepStrictEqual(norm(classico), norm(juntos))],
-    ['B4 /recreate/your-video: a barra só muda com a mesma régua', flow.includes("abaJuntos={!!user && basePath === '/recreate' && clipRecreateJuntosVisivel(user.email)}") && src(o, 'app/recreate-preview/SeuVideoRecreateClient.tsx').includes("<CreateTabs active={abaJuntos?'clip':'recreate'} {...{recreateHref:flowBasePath}} {...(abaJuntos?{showClip:true,showRecreate:false}:{})}/>")],
+    ['B4 /recreate/your-video: a barra só muda com a mesma régua', flow.includes("abaJuntos={!!user && basePath === '/recreate' && clipRecreateJuntosVisivel(user.email)}") && src(o, 'app/recreate-preview/SeuVideoRecreateClient.tsx').includes("<CreateTabs active={abaJuntos?'clip':'recreate'} {...{recreateHref:flowBasePath}} {...(abaJuntos?{showClip:true,showRecreate:false}:{})} signedIn={signedIn} />")],
     ...casosHtml.map(([n, props]) => [`B5 RecreateClient sem moldura = HTML da main (${n})`, ssrRecreate(o, props) === ssrRecreate({ ...o, ...base }, props)]),
     ['B6 ClipsClient conserva os filtros de mídia e só recebe o delta de preparação do visitante', lf(execFileSync('git', ['cat-file', 'blob', 'abf78c7ca8d53cd987da70d99a30a79516eb7bc4'], { cwd: ROOT, encoding: 'utf8' })) === comAjustesClips2311(comClipsProporcao1811(comClipsVisivel1711(comSemRepetir(lf(baseSrc(CLIPS)))))) && src(o, CLIPS) === lf(execFileSync('git', ['cat-file', 'blob', '824ddd8831011fb840ccf761437ca2afc9600a5b'], { cwd: ROOT, encoding: 'utf8' }))],
     ['B6b sem semRepetir nada some: todo filtro novo é `!semRepetir?.has(…)`', src(o, CLIPS).split('!semRepetir?.has(').length === 3 && !src(o, CLIPS).includes('semRepetir.has(')],
-    ['B7 a aba Clip de sempre (ClipNaMoldura) intocada', src(o, 'components/create/ClipNaMoldura.tsx') === lf(baseSrc('components/create/ClipNaMoldura.tsx'))],
+    ['B7 a aba Clip de sempre (ClipNaMoldura) intocada', src(o, 'components/create/ClipNaMoldura.tsx') === clipNaMolduraEsperado],
   ]
 }
 
@@ -309,6 +321,14 @@ function casosD(o) {
   const catalogo = [...(casa ? [casa] : []), ...pub]
   const sem = montar(o, { catalogo }), com = montar(o, { catalogo, selecionado: pub[0] })
   const abas = h => [...h.matchAll(/data-create-tab="([a-z]+)"/g)].map(x => x[1]).join()
+  const Tabs = L(o)('components/create/CreateTabs').default
+  const visible = L(o)('lib/produtosVisiveis')
+  const OpenTabs = L(o, { '@/lib/produtosVisiveis': { CLIP_VISIVEL: true, ADS_VISIVEL: true, RECREATE_VISIVEL: true } })('components/create/CreateTabs').default
+  const activeTabs = ['film', ...(visible.CLIP_VISIVEL ? ['clip'] : []), 'cartoon', ...(visible.ADS_VISIVEL ? ['ads'] : []), 'image'].join()
+  const headers = [sem, com].map(screen => {
+    const tabs = nodes(screen.tree, n => n.type === Tabs)[0]
+    return tabs && renderToStaticMarkup(React.createElement(OpenTabs, tabs.props))
+  })
   const ordem = (h, ...xs) => xs.map(x => h.indexOf(x)).every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1]))
   const palco = nodes(sem.tree, n => n.props?.['data-juntos-palco'])[0]
   const recriar = nodes(sem.tree, n => n.props?.stage?.action)[0]?.props.stage.action // o botão mora no palco (stage.action do RecreatePlayer)
@@ -334,7 +354,8 @@ function casosD(o) {
     }
   }
   return [
-    ['D1 abas Film · Clip · Cartoon · Ads · Image, Clip ativa, sem Recreate', abas(sem.html) === 'film,clip,cartoon,ads,image' && sem.html.includes('aria-current="page" data-create-tab="clip"') && abas(com.html) === 'film,clip,cartoon,ads,image'],
+    ['D1 abas Film · Clip · Cartoon · Ads · Image, Clip ativa, sem Recreate', headers.every(h => h && abas(h) === 'film,clip,cartoon,ads,image' && h.includes('aria-current="page" data-create-tab="clip"'))],
+    ['D1b a visibilidade real da barra mantém as abas liberadas e a Library da conta', [sem, com].every(screen => abas(screen.html) === activeTabs && screen.html.includes('href="/library"') && screen.html.includes('data-create-nav="videos"'))],
     ['D2 sem modelo: a caixa do Clips à esquerda, o modelo tocando à direita, a grade dos modelos embaixo e depois os efeitos e My clips', sem.html.includes('ct-juntos-clip') && ordem(sem.html, 'data-peca="clip-estilos"', 'data-peca="clip-caixa"', 'data-juntos-palco', 'data-peca="rc-grade"', 'data-peca="clip-tendencias"', 'data-peca="clip-efeitos"', 'data-peca="clip-meus"') && !sem.html.includes('data-peca="rc-painel"')],
     ['D3 o modelo que toca por padrão é o 1º com link público (nunca um molde só da casa)', palco?.props['data-juntos-palco'] === pub[0].id && sem.M.palcoPadrao(catalogo)?.id === pub[0].id && sem.M.palcoPadrao([])  === null],
     // KINEO-PALCO-INVADER-1611 [dono 16/11 ~01:55] — o molde ABERTO mais novo da máquina de trechos (palco: true, marcado pelo servidor) abre o palco, antes da regra de sempre; sem ele, a de sempre.
@@ -370,10 +391,10 @@ const MUTANTES = [
   ['M3 /recreate desvia sem a régua', mut(FLOW, "if (basePath === '/recreate' && (guestWorkspace || (user && clipRecreateJuntosVisivel(user.email)))) {", "if (basePath === '/recreate' && (guestWorkspace || user)) {"), 'B1'],
   ['M4 a tela única recebe outra prop', mut(FLOW, "internalTools: !!user && releaseVisible(user.email, 'internal'), formatos", 'internalTools: true, formatos')],
   ['M5 o pedido muda só na tela única', mut(RC, "const payload: Record<string, unknown> = { format: selected.id, mode: 'swap', seconds: selected.seconds, prompt, consent, simulate: false }", "const payload: Record<string, unknown> = { format: selected.id, mode: 'swap', seconds: selected.seconds + (moldura ? 1 : 0), prompt, consent, simulate: false }")],
-  ['M6 a tela de sempre muda', mut(RC, '      {selected && <section className="rc-reference" aria-label="Base video">{palco}</section>}', '      {selected && <section className="rc-reference" aria-label="Template">{palco}</section>}')],
+  ['M6 a tela de sempre muda', mut(RC, '      {selected && <section className="rc-reference" aria-label="Base video">{palco}</section>}', '      {selected && <section className="rc-reference" aria-label="Template">{palco}</section>}'), 'B5'],
   ['M6b a vitrine perde o cabeçalho público', mut(RC, "currentFlow && flowBasePath === '/recreate' && !selected && !createTabs", "currentFlow && flowBasePath === '/recreate' && !selected && createTabs")],
-  ['M7 a aba Recreate volta na tela única', mut(JUNTOS, 'active="clip" showRecreate={false} showClip', 'active="clip" showClip')],
-  ['M8 o Clip some da barra (o defeito do dono)', mut(JUNTOS, 'active="clip" showRecreate={false} showClip', 'active="clip" showRecreate={false}')],
+  ['M7 a aba Recreate volta na tela única', mut(JUNTOS, 'active="clip" showRecreate={false} showClip', 'active="clip" showClip'), 'D1 '],
+  ['M8 o Clip some da barra (o defeito do dono)', mut(JUNTOS, 'active="clip" showRecreate={false} showClip', 'active="clip" showRecreate={false}'), 'D1 '],
   ['M9 "Recreate this" não escolhe', mut(JUNTOS, 'onClick={() => rc.escolher(padrao)}', 'onClick={() => rc.soltar(JUNTOS_VOLTA)}')],
   ['M10 efeito passa mesmo com o Recreate recusando', mut(JUNTOS, '{ event.preventDefault(); event.stopPropagation() }', '{ }')],
   ['M11 a barra do /create volta a ter Recreate para a casa', mut('lib/create/access.ts', "showRecreate: abaRecreateVisivel(user.email) }", "showRecreate: abaRecreateVisivel(user.email, 'off') }")],
