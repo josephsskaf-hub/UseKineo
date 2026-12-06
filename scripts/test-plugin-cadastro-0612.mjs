@@ -12,10 +12,11 @@ const click = `/api/gpt/handoff/go?token=${token}`
 const script = 'En el muelle de Cádiz, Inés levanta una llave azul.\n\nEl farero abre la puerta: «La marea está subiendo». Inés cuenta tres campanadas y corre por las tablas mojadas. En la lancha, alguien levanta un pañuelo rojo. Ella responde con la linterna, baja la escalera de piedra y recoge la cuerda antes de que el oleaje la arrastre.'
 const { isLikelyBot } = loader()('lib/requestIdentity')
 
-function fixture({ channel = 'chatgpt_plugin', signedIn = false, bot = false, priorSession = false, expired = false } = {}) {
+function fixture({ channel = 'chatgpt_plugin', signedIn = false, bot = false, priorSession = false, expired = false, requestHeaders = {} } = {}) {
   const row = { token, channel, script, topic: 'La llave azul', language: 'es', engine_hint: 'h3', duration_sec: 35, aspect: '16:9', words: 57, fit: 'ok' }
   const mutations = []
-  const headers = new Headers({ 'user-agent': bot ? 'Googlebot' : 'Mozilla/5.0 (fixture)' })
+  const events = []
+  const headers = new Headers({ 'user-agent': bot ? 'Googlebot' : 'Mozilla/5.0 (fixture)', ...requestHeaders })
   const load = loader({
     'next/headers': { cookies: () => ({ get: () => undefined, getAll: () => priorSession ? [{ name: 'sb-fixture-auth-token' }] : [] }), headers: () => headers },
     'next/navigation': { notFound: () => { throw Error('not found') }, redirect: location => { throw Object.assign(new Error('redirect'), { location }) } },
@@ -28,13 +29,14 @@ function fixture({ channel = 'chatgpt_plugin', signedIn = false, bot = false, pr
       markHandoffClicked: async () => { mutations.push('clicked') },
       markHandoffViewed: async () => { mutations.push('viewed') },
     },
-    '@/lib/serverEvents': { writeServerEvent: async event => { mutations.push(event.name) } },
+    '@/lib/serverEvents': { writeServerEvent: async event => { events.push(event); mutations.push(event.name) } },
     '@/components/PostFilmCreatorOffer': { __esModule: true, default: () => null },
   })
   const page = load('app/go/[token]/page').default
   const { GET } = load('app/api/gpt/handoff/go/route')
   return {
     mutations,
+    events,
     render: async () => renderToStaticMarkup(await page({ params: { token } })),
     async redirect(path) {
       const response = await GET({ nextUrl: new URL(path, origin), headers })
@@ -45,9 +47,13 @@ function fixture({ channel = 'chatgpt_plugin', signedIn = false, bot = false, pr
 }
 
 const flag = 'KINEO_CHATGPT_HANDOFF_SIGNUP_ENABLED'
+const measurementFlag = 'KINEO_CHATGPT_HANDOFF_SIGNUP_EVENTS_ENABLED'
+const measurement = 'gpt_landing_signup_selected'
 const initialFlag = process.env[flag]
+const initialMeasurementFlag = process.env[measurementFlag]
 try {
   delete process.env[flag]
+  delete process.env[measurementFlag]
   const previous = fixture()
   const before = await previous.render()
   assert.match(before, /Open in Kineo Studio/)
@@ -91,6 +97,31 @@ try {
   assert.doesNotMatch(await expired.render(), /Create a Kineo account/)
   assert.equal((await expired.redirect(`${click}&account=signup`)).pathname, go)
 
+  assert.ok(!anonymous.mutations.includes(measurement), 'measurement flag defaults to off')
+  process.env[measurementFlag] = 'true'
+  const withActivation = fixture({ requestHeaders: { 'sec-fetch-user': '?1' } })
+  assert.equal((await withActivation.redirect(`${click}&account=signup`)).pathname, '/signup')
+  assert.deepEqual(withActivation.mutations, ['clicked', 'gpt_landing_clicked', measurement])
+  assert.deepEqual(withActivation.events.at(-1).metadata, { token, channel: 'chatgpt_plugin', browser_user_activation: 'reported' })
+
+  const withoutActivation = fixture()
+  await withoutActivation.redirect(`${click}&account=signup`)
+  assert.equal(withoutActivation.events.at(-1).metadata.browser_user_activation, 'unknown')
+  for (const requestHeaders of [{ 'sec-purpose': 'prefetch;prerender' }, { purpose: 'prefetch' }]) {
+    const prefetched = fixture({ requestHeaders })
+    assert.equal((await prefetched.redirect(`${click}&account=signup`)).pathname, '/signup')
+    assert.deepEqual(prefetched.mutations, ['clicked', 'gpt_landing_clicked'])
+  }
+  for (const [context, path] of [[{}, click], [{ signedIn: true }, `${click}&account=signup`], [{ bot: true }, `${click}&account=signup`], [{ channel: 'claude_connector' }, `${click}&account=signup`]]) {
+    const excluded = fixture(context)
+    await excluded.redirect(path)
+    assert.ok(!excluded.mutations.includes(measurement))
+  }
+  delete process.env[flag]
+  const doorDisabled = fixture()
+  assert.equal((await doorDisabled.redirect(`${click}&account=signup`)).pathname, '/login')
+  assert.ok(!doorDisabled.mutations.includes(measurement))
+
   const output = process.env.KINEO_PLUGIN_SIGNUP_PROOF_DIR
   if (output) {
     mkdirSync(output, { recursive: true })
@@ -100,8 +131,10 @@ try {
       writeFileSync(join(output, `depois-${theme}.html`), document(after, theme))
     }
   }
-  console.log('PASS: flag off, explicit signup, existing sign-in, bot, expired link, other channel, signed-in redirect and intact Studio input')
+  console.log('PASS: signup door and Studio input; separate intent event gated by both flags, excluding prefetch, auto-forward, bots, and other channels')
 } finally {
   if (initialFlag === undefined) delete process.env[flag]
   else process.env[flag] = initialFlag
+  if (initialMeasurementFlag === undefined) delete process.env[measurementFlag]
+  else process.env[measurementFlag] = initialMeasurementFlag
 }

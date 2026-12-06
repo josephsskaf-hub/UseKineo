@@ -98,6 +98,7 @@ export async function GET(req: NextRequest) {
 
   // ── 4. O degrau: o clique.
   const bot = isLikelyBot(req.headers.get('user-agent'))
+  const wantsSignup = !bot && req.nextUrl.searchParams.get('account') === 'signup' && chatgptSignupDoorEnabled(row.channel)
   try {
     if (!bot) await markHandoffClicked(row, userId)
   } catch {
@@ -105,7 +106,7 @@ export async function GET(req: NextRequest) {
   }
   try {
     const sessionId = cookies().get('kineo_event_session_id')?.value ?? null
-    await writeServerEvent({
+    const passage = writeServerEvent({
       name: 'gpt_landing_clicked',
       userId,
       path: '/api/gpt/handoff/go',
@@ -126,6 +127,21 @@ export async function GET(req: NextRequest) {
         click_count: (row.click_count ?? 0) + 1,
       },
     })
+    const purpose = `${req.headers.get('sec-purpose') ?? ''} ${req.headers.get('purpose') ?? ''}`
+    if (wantsSignup && !userId && process.env.KINEO_CHATGPT_HANDOFF_SIGNUP_EVENTS_ENABLED === 'true' && !/prefetch|prerender/i.test(purpose)) {
+      await Promise.all([passage, writeServerEvent({
+        name: 'gpt_landing_signup_selected',
+        path: '/api/gpt/handoff/go',
+        sessionId,
+        metadata: {
+          token: row.token,
+          channel: row.channel,
+          browser_user_activation: req.headers.get('sec-fetch-user') === '?1' ? 'reported' : 'unknown',
+        },
+      })])
+    } else {
+      await passage
+    }
   } catch {
     // idem
   }
@@ -147,7 +163,6 @@ export async function GET(req: NextRequest) {
     authPath = '/signup'
   }
   if (row.channel === 'chatgpt_plugin') {
-    const wantsSignup = !bot && req.nextUrl.searchParams.get('account') === 'signup' && chatgptSignupDoorEnabled(row.channel)
     authPath = wantsSignup ? '/signup' : '/login'
   }
   const url = userId
