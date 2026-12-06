@@ -38,9 +38,11 @@ const MAPA: Record<string, string> = {
 // que o claim assinado guarda. Filme antigo, reserva de texto, filme grátis e Kling 4 não entram: seguem com o selo de sempre.
 const H3_TURBO_FAL_MODEL = 'minimax/h3-max-turbo/image-to-video'
 const H3_TURBO_T2V_FAL_MODEL = 'minimax/h3-max-turbo/text-to-video' // KINEO-SEEDANCE-SAI-1111 — selo honesto: cena que rodou no H3 Turbo t2v
-export function engineUsedDoFilmePadrao(claim: { quality?: unknown; falModels?: unknown; response?: Record<string, unknown> | null } | null | undefined): 'h3_max_turbo' | null {
-  if (!claim || claim.quality !== 'cinematic_ai' || !Array.isArray(claim.falModels)) return null
+const OMNI_FAL_PREFIX = 'google/gemini-omni-flash/' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 — selo honesto de filme padrão em blocos Omni
+export function engineUsedDoFilmePadrao(claim: { quality?: unknown; falModels?: unknown; response?: Record<string, unknown> | null } | null | undefined): 'h3_max_turbo' | 'omni' | null {
+  if (!claim || claim.quality !== 'cinematic_ai' || !Array.isArray(claim.falModels) || claim.falModels.length === 0) return null
   if (claim.response?.kling4_paid || claim.response?.kling4_trial) return null
+  if (claim.falModels.every((m) => typeof m === 'string' && m.startsWith(OMNI_FAL_PREFIX))) return 'omni' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
   return claim.falModels.includes(H3_TURBO_FAL_MODEL) || claim.falModels.includes(H3_TURBO_T2V_FAL_MODEL) /* KINEO-SEEDANCE-SAI-1111 */ ? 'h3_max_turbo' : null
 }
 

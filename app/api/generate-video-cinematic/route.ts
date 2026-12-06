@@ -106,6 +106,7 @@ import { h3TurboNoFilmePadrao } from '@/lib/engineLaunchAccess' // KINEO-H3-TURB
 import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry' // KINEO-H3-TURBO-0511 · KINEO-SEEDANCE-SAI-1111: H3_TURBO_T2V_MODEL
 import { promptH3EmPe0612 } from '@/lib/cinematic/quadroEmPeH30612' // KINEO-QUADRO-EM-PE-H3-0612
 import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoRota0612' // KINEO-OMNI-MULTIBLOCO-ROTA-0612
+import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, type DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
 import { decideEstrelaRequest, estrelaPedida, estrelaSobretaxa, estrelaFingerprintSuffix, formatoComEstrela, fichaDaEstrela, planoDaEstrela, promptRetratoEstrela, relatoDaEstrela, motorDaEstrela, ESTRELA_VERSION } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { assinarFotosDaEstrela, gerarStillsDaEstrela, ESTRELA_STILL_USD } from '@/lib/estrelaServer' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { mentionsContemporaryFigure } from '@/lib/hollywood/router' // KINEO-ESTRELA-DO-FILME-2026-09-29 — celebridade atual nomeada + estrela = recusa
@@ -9035,9 +9036,43 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         cobranca: cobrancaDoNascimento0212({ reason: kling4Trial.reason, fase: envio0212.fase, postsAntes: envio0212.postsAntes, postsDepois: kling4Posts }) }) }).catch(() => false) // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — o selo puro: engine_used, custo e o envio ambíguo que pode ter cobrado
       kling4Trial = null
     }
+    const papelMultiBloco0612 = (kling4Timing as { papelVisual2411?: (plano: string) => string }).papelVisual2411 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
+    const despachoMultiBloco0612: DespachoOmniMultiBlocoResultado0612 | null = !kling4Trial?.job
+      ? await despacharOmniMultiBloco0612({
+          casaExata: casaExata0212,
+          ehStandard: !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai',
+          estrelaAtiva,
+          segundosAlvo: duration,
+          aspecto: aspectRequested,
+          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null })),
+          narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
+          estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
+          referencias: extrairReferenciasMultiBloco0612({
+            characterReferences: qualitySnapshot?.characterReferences,
+            folhasReprovadas: folhasReprovadas2411,
+            limparNome: (n) => {
+              const p = papelMultiBloco0612 ? papelMultiBloco0612(n) : n
+              return typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(p, { contexto: p }) : p
+            },
+          }),
+          submit: (entrada, model) => submitGeminiTrialVideo(entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { ctxDespacho().totalPosts++ } }, model),
+        })
+      : null // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 — OFF ou cliente externo = null (byte a byte); falha = NUNCA cai em H3
     const submittedScenes = kling4Trial?.job
       ? { ids: [kling4Trial.job.requestId], models: [kling4Trial.job.model] }
-      : await submitAllScenes(usedModel)
+      : despachoMultiBloco0612
+        ? (despachoMultiBloco0612.ok ? { ids: despachoMultiBloco0612.ids, models: despachoMultiBloco0612.models } : { ids: [], models: [] })
+        : await submitAllScenes(usedModel)
+    if (despachoMultiBloco0612?.ok) {
+      providerSubmissionMayExist = true
+      const c = ctxDespacho()
+      c.engine = despachoMultiBloco0612.models[0]
+      c.planned = despachoMultiBloco0612.ids.length
+      c.outcomes = despachoMultiBloco0612.models.map((m, idx) => acceptedScene(idx, m))
+      c.attempts = despachoMultiBloco0612.models.map((m) => [{ model: m, status: 200, ambiguous: false, accepted: true }])
+    } else if (despachoMultiBloco0612 && !despachoMultiBloco0612.ok && despachoMultiBloco0612.idsAceitos.length > 0) {
+      providerSubmissionMayExist = true
+    }
     if (kling4Trial?.job) {
       providerSubmissionMayExist = true
       const c = ctxDespacho()
@@ -9291,6 +9326,17 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       contrato_cena: contratoRelatoClassico,
       visual_mode: formatoVisual.modo,
       contrato_modo: classicVisualMode, contrato_palavra_inteira: true, // KINEO-CONTRATO-CLASSICOS-1410 — a régua que o gate clássico aplicou (pode diferir do visual_mode: look desenhado vira character_story)
+    }
+    if (despachoMultiBloco0612?.ok) { // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 — assina os N blocos Omni (clip_seconds + clip_word_starts + inputs + legendas)
+      response.scenes = despachoMultiBloco0612.descricoes
+      response.scene_captions = despachoMultiBloco0612.legendas
+      response.fal_model = despachoMultiBloco0612.models[0]
+      response.fal_models = despachoMultiBloco0612.models
+      response.scene_prompts = despachoMultiBloco0612.prompts
+      response.scene_fal_inputs = despachoMultiBloco0612.inputs
+      response.clip_seconds = despachoMultiBloco0612.clipSeconds
+      response.clip_word_starts = kling25SceneWordStarts(voiceoverScript, despachoMultiBloco0612.narracoes)
+      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, motor: 'omni' }
     }
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29 — só no filme de 15 s do
     // Seedance 1.5: vão assinados no claim o `vertical` e o fator de velocidade da voz que o portão mediu (voz, velocidade e

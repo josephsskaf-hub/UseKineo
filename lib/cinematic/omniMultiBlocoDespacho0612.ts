@@ -1,0 +1,241 @@
+// KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 [Item 11 · SEM-H3-TOTAL-0612 · TESTE-LONGOS-SEM-H3-0612]:
+// Despacho real em paralelo (2..4 blocos <= 15 s) do Gemini Omni Flash v1.2 para filmes Standard de 16..60 s,
+// atrás de OMNI_MULTIBLOCO_0612 = 'internal' (OFF ou cliente externo = null, origin/main byte a byte).
+//
+// Regras invioláveis:
+//   · Reutiliza a folha FLUX aprovada (até 2 personagens) em TODOS os blocos com limpeza de nome famoso/IP.
+//   · Dispara 1 POST por bloco via submit injetado (submitGeminiTrialVideo), sem retry cego em 5xx/timeout.
+//   · Se 1 bloco ref2v receber recusa 4xx (http 400..499 exceto 408), tenta 1× fallback do MESMO bloco sem image_urls
+//     no próprio Gemini Omni (i2v com stillUrl aprovado, ou t2v) — NUNCA cai em MiniMax H3!
+//   · Se qualquer bloco falhar definitivamente, devolve { ok: false } para a rota cancelar/estornar 100% dos créditos
+//     (sem nunca chamar submitAllScenes H3).
+//   · Módulo PURO (sem banco, sem rede direta): 100% testável offline com mock submit.
+import {
+  OMNI_MULTIBLOCO_0612,
+  OMNI_MULTIBLOCO_0612_VERSAO,
+  omniMultiBlocoLigado,
+  montarBlocosOmni0612,
+  type CenaParaBlocoOmni0612,
+  type ModoOmniMultiBloco0612,
+  type PlanoOmniMultiBloco0612,
+  type ReferenciaOmni0612,
+} from '@/lib/cinematic/omniMultiBloco0612'
+import { GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
+
+export const OMNI_MULTIBLOCO_DESPACHO_VERSAO = 'omni_multibloco_despacho_0612_v1'
+
+export interface ReferenciaBrutaMultiBloco0612 {
+  nome?: string | null
+  url?: string | null
+}
+
+/**
+ * Extrai até 2 folhas FLUX válidas, exclui reprovadas pelo juiz da folha e aplica limpeza de nome famoso/IP
+ * antes de injetar no cabeçalho de todos os blocos Omni.
+ */
+export function extrairReferenciasMultiBloco0612(args: {
+  characterReferences?: ReadonlyArray<ReferenciaBrutaMultiBloco0612> | null
+  folhasReprovadas?: ReadonlySet<string> | null
+  limparNome?: (nome: string) => string
+}): ReferenciaOmni0612[] {
+  const lista = Array.isArray(args.characterReferences) ? args.characterReferences : []
+  const reprovadas = args.folhasReprovadas ?? null
+  const out: ReferenciaOmni0612[] = []
+  const vistas = new Set<string>()
+  for (const item of lista) {
+    const url = typeof item?.url === 'string' ? item.url.trim() : ''
+    const nomeBruto = typeof item?.nome === 'string' ? item.nome.trim() : ''
+    if (!url || !/^https:\/\/\S+$/.test(url)) continue
+    if (nomeBruto && reprovadas?.has(nomeBruto)) continue
+    if (vistas.has(url)) continue
+    vistas.add(url)
+    const nomeLimpo = nomeBruto && args.limparNome ? String(args.limparNome(nomeBruto) ?? '').trim() : nomeBruto
+    out.push({ url, ...(nomeLimpo ? { descricao: nomeLimpo } : {}) })
+    if (out.length >= 2) break
+  }
+  return out
+}
+
+export type SubmitBlocoOmni0612 = (
+  entrada: Record<string, unknown>,
+  model: string,
+) => Promise<{ requestId: string; model: string; submittedAt: string }>
+
+export type DespachoOmniMultiBlocoResultado0612 =
+  | {
+      ok: true
+      versao: string
+      ids: string[]
+      models: string[]
+      clipSeconds: number[]
+      inputs: Record<string, unknown>[]
+      prompts: string[]
+      descricoes: string[]
+      legendas: string[]
+      narracoes: string[]
+      blocosQtd: number
+      custoEstUsd: number
+      posts: number
+      fallbacksSemRef: number
+    }
+  | {
+      ok: false
+      versao: string
+      motivo: string
+      posts: number
+      idsAceitos: string[]
+      blocosFalhos: number[]
+    }
+
+function erroHttp4xx(err: unknown): number | null {
+  if (!err || typeof err !== 'object') return null
+  const h = (err as { http?: unknown }).http
+  if (typeof h === 'number' && h >= 400 && h < 500 && h !== 408) return h
+  return null
+}
+
+/** Constrói fallback sem image_urls no próprio Gemini Omni (i2v com stillUrl aprovado, ou t2v) — NUNCA H3. */
+function fallbackBlocoSemRef0612(
+  bloco: PlanoOmniMultiBloco0612['blocos'][number],
+  stillUrl: string | null,
+): { model: string; input: Record<string, unknown> } {
+  const promptLimpo = String(bloco.input.prompt ?? '')
+    .replace(/\s*REFERENCES:[^\n]*/g, '')
+    .replace(/the (?:person|character) in the (?:first|second) reference image/gi, 'the main character')
+    .trim()
+  if (stillUrl && /^https:\/\/\S+$/.test(stillUrl)) {
+    return {
+      model: GEMINI_OMNI_I2V_MODEL,
+      input: {
+        prompt: promptLimpo,
+        image_url: stillUrl,
+        duration: bloco.duration,
+        resolution: '720p',
+        aspect_ratio: bloco.aspectRatio,
+      },
+    }
+  }
+  return {
+    model: GEMINI_OMNI_T2V_MODEL,
+    input: {
+      prompt: promptLimpo,
+      duration: bloco.duration,
+      resolution: '720p',
+      aspect_ratio: bloco.aspectRatio,
+    },
+  }
+}
+
+/**
+ * Monta e despacha todos os blocos Gemini Omni (2..4 blocos <= 15 s) em paralelo.
+ * Retorna null quando a chave está 'off', fora da casa exata ou fora do escopo (16..60 s, Standard).
+ * Quando ativa e falha, devolve { ok: false } para estorno limpo (NUNCA cai em H3).
+ */
+export async function despacharOmniMultiBloco0612(args: {
+  modo?: ModoOmniMultiBloco0612
+  casaExata: boolean
+  ehStandard: boolean
+  estrelaAtiva: boolean
+  segundosAlvo: number
+  aspecto?: string | null
+  cenas: readonly CenaParaBlocoOmni0612[]
+  narracaoCompleta: string
+  estiloVisual?: string | null
+  referencias?: readonly ReferenciaOmni0612[]
+  submit: SubmitBlocoOmni0612
+  onPost?: () => void
+}): Promise<DespachoOmniMultiBlocoResultado0612 | null> {
+  const modo = args.modo ?? OMNI_MULTIBLOCO_0612
+  if (!omniMultiBlocoLigado(modo, args.casaExata)) return null
+  if (!args.ehStandard || args.estrelaAtiva) return null
+  const plano = montarBlocosOmni0612({
+    modo,
+    casaExata: args.casaExata,
+    segundosAlvo: args.segundosAlvo,
+    aspecto: args.aspecto,
+    cenas: args.cenas,
+    narracaoCompleta: args.narracaoCompleta,
+    estiloVisual: args.estiloVisual,
+    referencias: args.referencias,
+  })
+  if (!plano || plano.blocos.length < 2) return null
+
+  let posts = 0
+  let fallbacksSemRef = 0
+  const resultados = await Promise.all(
+    plano.blocos.map(async (bloco) => {
+      const primeiraCena = args.cenas[bloco.cenasIndices[0]]
+      const stillFallback = typeof primeiraCena?.stillUrl === 'string' ? primeiraCena.stillUrl : null
+      try {
+        posts++
+        args.onPost?.()
+        const job = await args.submit(bloco.input as unknown as Record<string, unknown>, bloco.model)
+        return { ok: true as const, bloco, job, inputUsado: bloco.input as unknown as Record<string, unknown> }
+      } catch (err) {
+        const http4xx = erroHttp4xx(err)
+        const temRef = Array.isArray((bloco.input as { image_urls?: unknown }).image_urls)
+        if (http4xx !== null && temRef) {
+          const alt = fallbackBlocoSemRef0612(bloco, stillFallback)
+          try {
+            posts++
+            fallbacksSemRef++
+            args.onPost?.()
+            const jobAlt = await args.submit(alt.input, alt.model)
+            return { ok: true as const, bloco, job: jobAlt, inputUsado: alt.input }
+          } catch (err2) {
+            return { ok: false as const, indice: bloco.indice, erro: String(err2 instanceof Error ? err2.message : err2) }
+          }
+        }
+        return { ok: false as const, indice: bloco.indice, erro: String(err instanceof Error ? err.message : err) }
+      }
+    }),
+  )
+
+  const falhos = resultados.filter((r): r is Extract<typeof r, { ok: false }> => !r.ok)
+  if (falhos.length > 0) {
+    const idsAceitos = resultados.flatMap((r) => (r.ok ? [r.job.requestId] : []))
+    return {
+      ok: false,
+      versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,
+      motivo: `omni_multibloco_bloco_falhou:${falhos.map((f) => f.indice).join(',')}`,
+      posts,
+      idsAceitos,
+      blocosFalhos: falhos.map((f) => f.indice),
+    }
+  }
+
+  const aceitos = resultados as Array<Extract<(typeof resultados)[number], { ok: true }>>
+  return {
+    ok: true,
+    versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,
+    ids: aceitos.map((r) => r.job.requestId),
+    models: aceitos.map((r) => r.job.model),
+    clipSeconds: aceitos.map((r) => r.bloco.duration),
+    inputs: aceitos.map((r) => r.inputUsado),
+    prompts: aceitos.map((r) => String(r.inputUsado.prompt ?? '')),
+    descricoes: aceitos.map((r) => `Block ${r.bloco.indice}/${plano.blocos.length} (${r.bloco.duration}s)`),
+    legendas: aceitos.map((r) => r.bloco.narracaoDoBloco.slice(0, 120)),
+    narracoes: aceitos.map((r) => r.bloco.narracaoDoBloco),
+    blocosQtd: aceitos.length,
+    custoEstUsd: plano.custo.totalUsd,
+    posts,
+    fallbacksSemRef,
+  }
+}
+
+export const OMNI_MULTIBLOCO_SIGNED_STEPS: readonly number[] = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+
+/**
+ * Reconhece exclusivamente claims nascidos no despacho Gemini Omni Multi-Bloco
+ * (`omni_multibloco_0612` presente e `fal_model` em `google/gemini-omni-flash/`).
+ * Qualquer outro claim devolve false (montagem de hoje intacta byte a byte).
+ */
+export function ehClaimOmniMultiBloco0612(response: Record<string, unknown> | null | undefined): boolean {
+  if (!response || typeof response !== 'object') return false
+  const marker = response.omni_multibloco_0612
+  if (!marker || typeof marker !== 'object') return false
+  const fm = response.fal_model
+  return typeof fm === 'string' && fm.startsWith('google/gemini-omni-flash/')
+}
+
+export { OMNI_MULTIBLOCO_0612, OMNI_MULTIBLOCO_0612_VERSAO }
