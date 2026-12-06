@@ -104,6 +104,7 @@ import { estrelaVisible } from '@/lib/engineLaunchAccess' // KINEO-ESTRELA-DO-FI
 import { h3maxVisible } from '@/lib/engineLaunchAccess' // KINEO-H3MAX-2026-10-13
 import { h3TurboNoFilmePadrao } from '@/lib/engineLaunchAccess' // KINEO-H3-TURBO-0511
 import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry' // KINEO-H3-TURBO-0511 · KINEO-SEEDANCE-SAI-1111: H3_TURBO_T2V_MODEL
+import { promptH3EmPe0612 } from '@/lib/cinematic/quadroEmPeH30612' // KINEO-QUADRO-EM-PE-H3-0612
 import { decideEstrelaRequest, estrelaPedida, estrelaSobretaxa, estrelaFingerprintSuffix, formatoComEstrela, fichaDaEstrela, planoDaEstrela, promptRetratoEstrela, relatoDaEstrela, motorDaEstrela, ESTRELA_VERSION } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { assinarFotosDaEstrela, gerarStillsDaEstrela, ESTRELA_STILL_USD } from '@/lib/estrelaServer' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { mentionsContemporaryFigure } from '@/lib/hollywood/router' // KINEO-ESTRELA-DO-FILME-2026-09-29 — celebridade atual nomeada + estrela = recusa
@@ -1268,6 +1269,7 @@ async function submitToFalWithOneRetry(run: () => Promise<string | null>, label:
 async function submitToFal(prompt: string, model: string = SEEDANCE_MODEL, hd: boolean = true, hollywood: boolean = false, seconds?: number, imageUrl?: string, seed?: number, stylized?: boolean, aspect?: string | null, recordInput?: (input: Record<string, unknown>) => void): Promise<string | null> {
   try {
     const input = buildFalInput(model, prompt, hd, hollywood, seconds, imageUrl, seed, stylized, aspect)
+    if (typeof input.prompt === 'string') input.prompt = promptH3EmPe0612(model, input.prompt) // KINEO-QUADRO-EM-PE-H3-0612
     recordInput?.(input) // KINEO-CENA-RETRY-3010 — exact replay, including any seed; never re-plan a failed scene.
     const id = await submitFalQueueOnce(
       model,
@@ -8400,6 +8402,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           // i2v e no t2v de reserva); em Seedance/Veo/Sora é undefined — o mesmo `undefined` de antes, payload byte a byte.
           // KINEO-CENA-CLASSICA-2026-09-28 — o input assinado fica em classicSceneInputs para a retomada da cena.
           const input = buildFalInput(m, visualParaImagemOuReserva(promptForAttempt), hd, false, scene.clipSeconds, m === modelos[0] ? imageUrl : undefined, generationSeed, isStylizedLook(styleAnchor), aspectRequested, classicVisualMode)
+          if (typeof input.prompt === 'string') input.prompt = promptH3EmPe0612(m, input.prompt) // KINEO-QUADRO-EM-PE-H3-0612
           if (romanceAdulto.ativo && typeof input.negative_prompt === 'string') input.negative_prompt = negativoRomanceAdulto(input.negative_prompt) // KINEO-ROMANCE-ADULTO-2026-10-13 — Veo/Kling 2.5 (o Seedance não tem negative: vale o sufixo)
           classicSceneInputs[sceneIndex] = input // KINEO-CENA-CLASSICA-2026-09-28
           return submitFalQueueOnce(m, input, onPost)

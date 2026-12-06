@@ -4,8 +4,13 @@
 // ADS-UGC-COMO-OS-LIDERES-FAZEM-2026-11-11.md §4; RECREATE-PRESETS-PLANO-2026-11-09.md;
 // docs/coordination/motores/ROTEIROS-TESTE-2026-09-15.md (keeper/volcano), public curated film identities.
 // Cartoon starters use the currently selected cast, without claiming an unavailable fox/dragon/snowman cast option.
+// KINEO-MARY-CELESTE-1872-0612 [Missão 10x · 06/12: 0512-1846]: inclui "in 1872" e "19th-century wooden sailing ship"
+// para travar epocaDaHistoria + eraLockSuffix (evita navio de cruzeiro moderno). Chave desligada = origin/main 0982cde96 byte a byte.
+export const MARY_CELESTE_EPOCA_1872_0612: boolean = true
 export const WATCH_PUBLIC_STARTERS: Readonly<Record<string, string>> = Object.freeze({
-  'filme-mary-celeste': 'Create a narrated mystery short about the Mary Celeste found drifting with nobody aboard. Open on the ship at sea, then explore the empty deck and cabin. Present the disappearance as an unresolved mystery and separate evidence from theories.',
+  'filme-mary-celeste': MARY_CELESTE_EPOCA_1872_0612
+    ? 'Create a narrated mystery short about the 19th-century wooden sailing ship Mary Celeste found drifting in 1872 with nobody aboard. Open on the historic sailing ship at sea, then explore the empty wooden deck and cabin. Present the disappearance as an unresolved mystery and separate evidence from theories.'
+    : 'Create a narrated mystery short about the Mary Celeste found drifting with nobody aboard. Open on the ship at sea, then explore the empty deck and cabin. Present the disappearance as an unresolved mystery and separate evidence from theories.',
   'filme-anticitera': 'Create a narrated history short about the Antikythera mechanism. Move from divers at an ancient shipwreck to close views of corroded bronze gears, then explain what researchers understand about the mechanism. Show an ancient fragment rather than a modern machine.',
   'filme-porta-do-inferno': 'Create a narrated short about the flaming crater known as the Door to Hell. Show the crater, its rim and the fire at different distances. Explain its history using verified facts, without inventing percentages or predictions about when it will go out.',
   // KINEO-FILMES-VIRAIS-1511 — os 4 filmes virais do menu Film: o pedido editável no mesmo molde (pergunta + a história que responde), sem número inventado.

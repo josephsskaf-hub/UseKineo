@@ -11,9 +11,13 @@ export type PlatformDecision = {
   duration: 35 | 60
   prompt: string
 }
+// KINEO-MARY-CELESTE-1872-0612 [Missão 10x · 06/12: 0512-1846]: inclui "in 1872" e "19th-century wooden sailing ship"
+// para travar epocaDaHistoria + eraLockSuffix. Chave desligada = origin/main 0982cde96 byte a byte.
+export const MARY_CELESTE_EPOCA_1872_0612: boolean = true
 const STARTER_PROMPTS: Record<PlatformContentType, string> = {
-  stories:
-    'Tell the fact-checked mystery of the Mary Celeste as a suspenseful vertical story. Open on the abandoned ship, reveal one clue at a time, and end with the strongest unresolved question.',
+  stories: MARY_CELESTE_EPOCA_1872_0612
+    ? 'Tell the fact-checked mystery of the 19th-century wooden sailing ship Mary Celeste in 1872 as a suspenseful vertical story. Open on the abandoned wooden ship at sea, reveal one clue at a time, and end with the strongest unresolved question.'
+    : 'Tell the fact-checked mystery of the Mary Celeste as a suspenseful vertical story. Open on the abandoned ship, reveal one clue at a time, and end with the strongest unresolved question.',
   expertise:
     'Explain the three-second hook test with one surprising example, one mistake creators make, and a payoff viewers can use on their next short-form video.',
   business:
