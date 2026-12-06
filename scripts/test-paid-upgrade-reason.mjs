@@ -22,6 +22,9 @@ function run(input = {}, requested = 'credits', implementation = opener) {
     // Conversion sprint: the imported flag/metadata are mocked at this opener boundary;
     // test-mrr-conversao-0610 executes their real implementation and its mutants.
     MRR_CONVERSION_ENABLED: true,
+    // Here no selected episode exists. The companion guard executes the
+    // opener with real episode receipts and the release both on and off.
+    CONTINUATION_CREDIT_MODAL_0612: false,
     notPaidProven: input.hasPaid !== true,
     conversionMetadata: surface => ({ offer_version: 'mrr0610_v1', offer_surface: surface }),
     hasPaid: false, isStarter: false, isCreator: false, isStudio: false,
@@ -57,7 +60,8 @@ function expect(input, requested, expected, label) {
   assert.equal(result.events[0].name, 'upgrade_modal_opened')
   assert.equal(result.events[0].metadata.reason, expected, `${label}: telemetry agrees with UI`)
   assert.equal(result.events[0].metadata.requested_reason, requested, `${label}: original reason preserved`)
-  checks += 7
+  assert.equal(result.events[0].metadata.variant, 'control', `${label}: ordinary upgrade remains measurable`)
+  checks += 8
 }
 
 // Reproduce the measured failure by removing only the new paid guard.
