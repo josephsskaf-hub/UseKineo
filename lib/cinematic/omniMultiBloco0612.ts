@@ -13,6 +13,9 @@ export type ModoOmniMultiBloco0612 = 'off' | 'internal' | 'public'
 /** 'off' = origin/main byte a byte · 'internal' = só conta da casa exata (padrão de nascimento) · 'public' = clientes (decisão CEO + dono). */
 export const OMNI_MULTIBLOCO_0612: ModoOmniMultiBloco0612 = 'internal'
 export const OMNI_MULTIBLOCO_0612_VERSAO = 'omni_multibloco_0612_v1'
+/** KINEO-OMNI-MULTIBLOCO-FRASE-0612 [CEO 06/12 13:07 · pós-teste 35 s 2d88af31]: 1 plano por frase de ação + vínculo explícito dos 2 nomes quando a frase cita os dois + corte de ambiente entre blocos. Desligar = false (8752b9430 byte a byte). */
+export const OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612: boolean = true
+export const OMNI_MULTIBLOCO_FRASE_VERSAO = 'omni_multibloco_frase_0612_v1'
 
 export const OMNI_BLOCO_MIN_SEGUNDOS = 3
 export const OMNI_BLOCO_MAX_SEGUNDOS = 15
@@ -169,6 +172,170 @@ function resumoContextoAnterior(texto: string): string {
   return cortaNoTeto(primeira, 160)
 }
 
+const ABREV_FIM_FRASE_RE = /\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Sra|St|Capt|Lt|Sgt|Det|Gen|Col)\.$/i
+const MIN_PALAVRAS_FRASE_PLANO = 5
+
+/**
+ * Quebra uma narração de cena em frases de ação distintas (>= 5 palavras cada),
+ * preservando abreviações ("Mr.", "Dr.") e horários ("3:17") e absorvendo fragmentos curtos no vizinho.
+ */
+export function frasesDeAcaoDaCena0612(voiceover: string): string[] {
+  const limpo = limpaEspaco(voiceover)
+  if (!limpo) return []
+  const brutas: string[] = []
+  let inicio = 0
+  const re = /[.!?]+(?:\s+|$)/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(limpo)) !== null) {
+    const fim = m.index + m[0].length
+    const pedaco = limpo.slice(inicio, fim).trim()
+    if (ABREV_FIM_FRASE_RE.test(pedaco) && fim < limpo.length) continue
+    if (pedaco) brutas.push(pedaco)
+    inicio = fim
+  }
+  const resto = limpo.slice(inicio).trim()
+  if (resto) brutas.push(resto)
+  if (brutas.length <= 1) return brutas
+  const fundidas: string[] = []
+  for (const f of brutas) {
+    if (fundidas.length > 0 && palavras(f).length < MIN_PALAVRAS_FRASE_PLANO) {
+      fundidas[fundidas.length - 1] = `${fundidas[fundidas.length - 1]} ${f}`.trim()
+    } else {
+      fundidas.push(f)
+    }
+  }
+  if (fundidas.length > 1 && palavras(fundidas[0]).length < MIN_PALAVRAS_FRASE_PLANO) {
+    fundidas[1] = `${fundidas[0]} ${fundidas[1]}`.trim()
+    fundidas.shift()
+  }
+  return fundidas
+}
+
+function escapaRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function nomePrincipalDaRef0612(ref: ReferenciaOmni0612): { completo: string; tokens: string[] } | null {
+  const desc = limpaEspaco(ref.descricao)
+  if (!desc) return null
+  const completo = limpaEspaco(desc.split(/[,;(–—:]/)[0] ?? '')
+  if (!completo) return null
+  const partes = completo.split(/\s+/).filter((p) => p.length >= 3 && !/^(?:the|old|young|elderly|detective|captain|doctor|watchmaker|engineer|professor|man|woman|boy|girl|dog|cat)$/i.test(p))
+  const tokens = Array.from(new Set([completo, ...partes].filter((t) => t.length >= 3)))
+  return tokens.length > 0 ? { completo, tokens } : null
+}
+
+function textoCitaRef0612(texto: string, ref: ReferenciaOmni0612): boolean {
+  const info = nomePrincipalDaRef0612(ref)
+  if (!info) return false
+  return info.tokens.some((tok) => new RegExp(`\\b${escapaRe(tok)}\\b`, 'i').test(texto))
+}
+
+/**
+ * Garante que quando a frase/cena cita 1 ou 2 personagens com folha em `refs`,
+ * os rótulos `<IMAGE_REF_i>` e nomes aparecem explicitamente em primeiro plano no plano
+ * (evitando 2º personagem sumir ou virar vulto desfocado no fundo).
+ */
+export function vincularReferenciasNoPlano0612(
+  promptPlano: string,
+  fraseDaCena: string,
+  refs: readonly ReferenciaOmni0612[],
+): string {
+  const base = limpaEspaco(promptPlano)
+  if (!refs.length) return base
+  const alvoTexto = `${fraseDaCena} ${base}`
+  const citadas: Array<{ idx: number; nome: string }> = []
+  for (let i = 0; i < Math.min(2, refs.length); i++) {
+    const info = nomePrincipalDaRef0612(refs[i])
+    if (info && textoCitaRef0612(alvoTexto, refs[i])) {
+      citadas.push({ idx: i, nome: info.completo })
+    }
+  }
+  if (citadas.length === 0) return base
+  const todasJaMarcadas = citadas.every((c) => base.includes(`<IMAGE_REF_${c.idx}>`))
+  if (todasJaMarcadas && citadas.length < 2) return base
+  let clausula = ''
+  if (citadas.length >= 2) {
+    if (base.includes('<IMAGE_REF_0>') && base.includes('<IMAGE_REF_1>') && /clearly visible together/i.test(base)) return base
+    clausula = `Both ${citadas[0].nome} (<IMAGE_REF_${citadas[0].idx}>) and ${citadas[1].nome} (<IMAGE_REF_${citadas[1].idx}>) clearly visible together in the foreground performing the action.`
+  } else {
+    clausula = `${citadas[0].nome} (<IMAGE_REF_${citadas[0].idx}>) clearly visible in the foreground.`
+  }
+  const semBoca = base.replace(/\s*Mouth closed, no speaking\.$/i, '').trim()
+  const tinhaBoca = semBoca.length !== base.length
+  const cauda = tinhaBoca ? ' Mouth closed, no speaking.' : ''
+  const espacoCorpo = Math.max(80, OMNI_SHOT_MAX_CODEPOINTS - Array.from(clausula).length - Array.from(cauda).length - 2)
+  const corpo = cortaNoTeto(semBoca, espacoCorpo).replace(/[.]+$/, '')
+  return `${corpo}. ${clausula}${cauda}`
+}
+
+const LUGAR_INTERIOR_RE = /\b(?:inside|workshop|counter|room|cabin|desk|office|hall|lighthouse|library|bedroom|kitchen|corridor|basement|cellar|studio|lab)\b/i
+const LUGAR_EXTERIOR_RE = /\b(?:out on|outside|pier|dock|harbor(?!\s+map)|harbour(?!\s+map)|street(?!\s+map)|alley|deck|cliff|beach|ocean|sea(?!\s+chart)|forest|woods|garden|courtyard|rooftop|bridge|road|plaza)\b/i
+const TROCA_LUGAR_ABERTURA_RE = /^(?:Out on|Outside|Inside|At the|On the|In the|Across the|Beneath the|Along the)\s+(?:the\s+)?[a-z]+/i
+
+function semPrefixosDeLugar0612(prompt: string): string {
+  return limpaEspaco(prompt)
+    .replace(/^(?:Period setting:\s*[^.;]+\.\s*)+/i, '')
+    .replace(/^(?:(?:Photoreal|3D animated|2D animated)\s+film\.\s*)+/i, '')
+    .replace(/^Depict this exact action and setting:\s*/i, '')
+    .trim()
+}
+
+function mudaDeLugarNoBloco0612(promptNovo: string, promptAnterior: string): boolean {
+  if (!promptNovo || !promptAnterior) return false
+  const antInt = LUGAR_INTERIOR_RE.test(promptAnterior) && !LUGAR_EXTERIOR_RE.test(promptAnterior)
+  const novExt = LUGAR_EXTERIOR_RE.test(promptNovo)
+  const antExt = LUGAR_EXTERIOR_RE.test(promptAnterior) && !LUGAR_INTERIOR_RE.test(promptAnterior)
+  const novInt = LUGAR_INTERIOR_RE.test(promptNovo)
+  if ((antInt && novExt) || (antExt && novInt)) return true
+  const novoLimpo = semPrefixosDeLugar0612(promptNovo)
+  const antLimpo = semPrefixosDeLugar0612(promptAnterior)
+  return TROCA_LUGAR_ABERTURA_RE.test(novoLimpo) && novoLimpo.slice(0, 40).toLowerCase() !== antLimpo.slice(0, 40).toLowerCase()
+}
+
+function extrairEpocaEEstilo0612(promptPai: string): string {
+  const partes: string[] = []
+  const epoca = /Period setting:\s*[^.;]+\./i.exec(promptPai)?.[0]
+  if (epoca) partes.push(epoca.trim())
+  const meio = /^(?:Photoreal film\.|3D animated film\.|2D animated film\.)/i.exec(limpaEspaco(promptPai))?.[0]
+  if (meio) partes.push(meio.trim())
+  return partes.join(' ')
+}
+
+function desdobrarGrupoPorFrase0612(
+  grupo: ReadonlyArray<{ indice: number; cena: CenaParaBlocoOmni0612; peso: number }>,
+  duracaoBloco: number,
+  refs: readonly ReferenciaOmni0612[],
+): Array<{ indice: number; peso: number; prompt: string }> {
+  const maxPlanosNoBloco = Math.max(grupo.length, Math.floor(duracaoBloco / 3))
+  const itens: Array<{ indice: number; peso: number; prompt: string }> = []
+  let slotsLivres = Math.max(0, maxPlanosNoBloco - grupo.length)
+  for (const g of grupo) {
+    const frases = frasesDeAcaoDaCena0612(g.cena.voiceover)
+    const podeDesdobrar = frases.length >= 2 && slotsLivres > 0
+    if (!podeDesdobrar) {
+      const traduzido = traduzirRefsNoTexto(g.cena.prompt, refs.length)
+      const vinculado = vincularReferenciasNoPlano0612(traduzido, g.cena.voiceover, refs)
+      itens.push({ indice: g.indice, peso: g.peso, prompt: cortaNoTeto(vinculado, OMNI_SHOT_MAX_CODEPOINTS) })
+      continue
+    }
+    const qtdPlanos = Math.min(frases.length, 1 + slotsLivres)
+    slotsLivres -= qtdPlanos - 1
+    const frasesFinais = qtdPlanos === frases.length
+      ? frases
+      : [...frases.slice(0, qtdPlanos - 1), frases.slice(qtdPlanos - 1).join(' ')]
+    const prefixo = extrairEpocaEEstilo0612(g.cena.prompt)
+    const somaPal = frasesFinais.reduce((acc, f) => acc + Math.max(1, palavras(f).length), 0)
+    for (const frase of frasesFinais) {
+      const pesoFrase = g.peso * (Math.max(1, palavras(frase).length) / somaPal)
+      const baseFrase = `${prefixo ? `${prefixo} ` : ''}Depict this exact action and setting: ${frase} Mouth closed, no speaking.`
+      const vinculado = vincularReferenciasNoPlano0612(traduzirRefsNoTexto(baseFrase, refs.length), frase, refs)
+      itens.push({ indice: g.indice, peso: pesoFrase, prompt: cortaNoTeto(vinculado, OMNI_SHOT_MAX_CODEPOINTS) })
+    }
+  }
+  return itens
+}
+
 function timestampsInternos(pesos: readonly number[], duracaoBloco: number): Array<{ start: number; end: number }> {
   const n = pesos.length
   if (n === 1) return [{ start: 0, end: duracaoBloco }]
@@ -293,12 +460,15 @@ export function montarBlocosOmni0612(args: {
   for (let b = 0; b < duracoes.length; b++) {
     const duracao = duracoes[b]
     const grupo = grupos[b]
-    const tempos = timestampsInternos(grupo.map((g) => g.peso), duracao)
-    const planosCurtos: PlanoCurtoDoBloco0612[] = grupo.map((g, idx) => ({
+    const planosExpandidos = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612
+      ? desdobrarGrupoPorFrase0612(grupo, duracao, refs)
+      : grupo.map((g) => ({ indice: g.indice, peso: g.peso, prompt: cortaNoTeto(traduzirRefsNoTexto(g.cena.prompt, refs.length), OMNI_SHOT_MAX_CODEPOINTS) }))
+    const tempos = timestampsInternos(planosExpandidos.map((g) => g.peso), duracao)
+    const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => ({
       cenaIndice: g.indice,
       start: tempos[idx].start,
       end: tempos[idx].end,
-      prompt: cortaNoTeto(traduzirRefsNoTexto(g.cena.prompt, refs.length), OMNI_SHOT_MAX_CODEPOINTS),
+      prompt: g.prompt,
     }))
 
     const fimPalavra = b === duracoes.length - 1
@@ -313,8 +483,13 @@ export function montarBlocosOmni0612(args: {
         : `${duracao}-second ${orientacao} film (Part ${b + 1} of ${duracoes.length} of one continuous film, continuing seamlessly from Part ${b}), ${planosCurtos.length} shot${planosCurtos.length > 1 ? 's' : ''} with hard cuts. Camera upright, level horizontal horizon. Maintain identical visual style, lighting, color grade and character appearance from Part 1.`,
     ]
     if (estilo) cabecalhoPartes.push(`STYLE: ${cortaNoTeto(estilo, 220)}.`)
-    if (b > 0 && ultimoPromptAnterior) cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${resumoContextoAnterior(ultimoPromptAnterior)}.`)
-    if (refs.length > 0) cabecalhoPartes.push(`REFERENCES: ${refs.map((r, idx) => rotuloRef(r, idx)).join('; ')}. Keep each reference's exact appearance across every shot where it appears.`)
+    if (b > 0 && ultimoPromptAnterior) {
+      const sufixoLugar = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612 && mudaDeLugarNoBloco0612(planosCurtos[0]?.prompt ?? '', ultimoPromptAnterior)
+        ? ' — HARD CUT TO THE NEW LOCATION IN SHOT 1 BELOW (do not stay in the previous room).'
+        : '.'
+      cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
+    }
+    if (refs.length > 0) cabecalhoPartes.push(`REFERENCES: ${refs.map((r, idx) => rotuloRef(r, idx)).join('; ')}. Keep each reference's exact face, age, hair, headwear and outfit identical across every shot where it appears.`)
 
     const linhas = planosCurtos.map((pl, idx) => `${pl.start}-${pl.end} s (shot ${idx + 1}, hard cut): ${pl.prompt}`)
     const promptBloco = `${cabecalhoPartes.join(' ')}\n${linhas.join('\n')}`
