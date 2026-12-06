@@ -5,11 +5,12 @@ import { abrirProximoEpisodio, proximoEpisodioOcupado, ROTULO_ESPERANDO, useProx
 import { duracaoDoStudio, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
 import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN, relatedFilmHref, type NextStepKind, type NextStepSurface } from '@/lib/growth/filmNextSteps'
 import './filmNextSteps.css'
+import type { CompletedParent } from '@/lib/offers/continuationEpisodeChoice'
 
 type Props = { videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null
-  language?: string; episode?: { title: string; script: string } | null; useFast?: boolean }
+  language?: string; episode?: { title: string; script: string } | null; useFast?: boolean; completedParent?: CompletedParent | null }
 
-export default function FilmNextSteps({videoId, title, surface, engine, duration, language, episode, useFast}: Props) {
+export default function FilmNextSteps({videoId, title, surface, engine, duration, language, episode, useFast, completedParent}: Props) {
   const root = useRef<HTMLDivElement>(null)
   const seen = useRef(new Set<string>())
   const busy = useProximoEpisodioEmVoo()
@@ -44,7 +45,7 @@ export default function FilmNextSteps({videoId, title, surface, engine, duration
       if (proximoEpisodioOcupado()) { event.preventDefault(); return }
       click('continue')
       if (!useFast) void abrirProximoEpisodio({surface:surface === 'library' ? 'library_card' : 'done_screen_top', videoId, fallbackHref:next,
-        engine, durationSeconds:duration, durationIsTarget:surface === 'delivery', language, episodio:episode},event)
+        engine, durationSeconds:duration, durationIsTarget:surface === 'delivery', language, episodio:episode, completedParent},event)
     }}><span><strong>{busy === videoId ? ROTULO_ESPERANDO : 'Continue this story'}</strong><small>{episode?.title || `What happens after ${title}?`}</small></span><span aria-hidden="true">→</span></a>
     <a data-suggestion="related" href={relatedFilmHref(title)} onClick={() => click('related')}><span><strong>Try a related idea</strong><small>{title} · A different point of view</small></span><span aria-hidden="true">→</span></a>
     {surface === 'delivery' && <a className="film-next-library" href="/library">Open Library →</a>}
