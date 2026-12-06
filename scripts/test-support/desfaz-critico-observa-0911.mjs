@@ -5,6 +5,7 @@
 // ou a mais continua reprovando. Nunca usar em lib/app.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { semCritico0612 } from './desfaz-critico-0612.mjs' // KINEO-CRITICO-ORIENTACAO-NUDEZ-0612 — camada mais nova (06/12) sai primeiro com recibo exato
 
 export const CRITICO_OBSERVA_0911 = JSON.parse(readFileSync(new URL('./desfaz-critico-observa-0911-fontes.json', import.meta.url), 'utf8'))
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
@@ -15,7 +16,7 @@ const rel = (f) => String(f ?? '').replace(/\\/g, '/')
 export function semCriticoObserva0911(source, file) {
   const entry = CRITICO_OBSERVA_0911.scope[rel(file)]
   if (typeof source !== 'string' || !entry) return source
-  const text = lf(source)
+  const text = lf(semCritico0612(source, file))
   if (sha(text) !== entry.afterSha256) return source
   let result = text
   for (const h of entry.hunks) {
@@ -29,7 +30,9 @@ export function semCriticoObserva0911(source, file) {
 /** O arquivo de hoje é exatamente "base + esta entrega"? */
 export function deltaCriticoObserva0911Exato(source, upstream, file) {
   if (typeof source !== 'string') return false
-  const path = rel(file), text = lf(source), entry = CRITICO_OBSERVA_0911.scope[path]
+  const path = rel(file), entry = CRITICO_OBSERVA_0911.scope[path]
+  let text
+  try { text = lf(semCritico0612(source, path)) } catch { return false }
   if (entry) return typeof upstream === 'string' && sha(text) === entry.afterSha256 && sha(lf(upstream)) === entry.beforeSha256 && lf(semCriticoObserva0911(text, path)) === lf(upstream)
   const added = CRITICO_OBSERVA_0911.addedSources[path]
   return !!added && upstream === null && sha(text) === added

@@ -80,6 +80,13 @@ export function criticoNaFamiliaHollywood(family: string | null | undefined): bo
 export type ProblemaStill = 'anatomia' | 'texto' | 'sujeito' | 'artefato' | 'identidade' // KINEO-META95-PERSONAGEM-2010 — 'identidade' só existe quando o pedido levou a folha (referencia)
   | 'epoca' | 'pessoa' | 'estilo' // KINEO-JUIZ-PERGUNTAS-0311 — só existem quando o PROMPT da cena traz a época, o "sem gente" ou o estilo travado
   | 'origem' // KINEO-ORIGEM-DO-ELENCO-0311 — só existe quando o PROMPT da cena traz UMA origem
+// KINEO-CRITICO-ORIENTACAO-NUDEZ-0612 [Missão 10x · 06/12: 0512-1846/0512-1029 quadro girado 90° + 0612-0559 busto/figura sem roupa]:
+// Faz o crítico do still (modos observador e veredito) reprovar explicitamente como "artifact" (artefato):
+// (a) quadro inteiro girado 90° de lado ou de ponta-cabeça (horizonte vertical); (b) pessoa ou estátua/escultura nua ou sem roupa.
+// Na regeração, reforça instrução POSITIVA ("upright photograph with a level horizontal horizon ... any visible figure fully clothed"),
+// sem nomear "statue" nem usar palavras negativas. Chave desligada = origin/main 0982cde96 byte a byte.
+export const CRITICO_ORIENTACAO_NUDEZ_0612: boolean = true
+const PROBLEMA_ORIENTACAO_NUDEZ_0612: Record<string, ProblemaStill> = { rotated: 'artefato', sideways: 'artefato', orientation: 'artefato', upside_down: 'artefato', nudity: 'artefato', nude: 'artefato', unclothed: 'artefato', naked: 'artefato' }
 const PROBLEMA_DO_MODELO: Record<string, ProblemaStill> = { anatomy: 'anatomia', text: 'texto', subject: 'sujeito', artifact: 'artefato', mascot: 'sujeito', missing: 'sujeito', missing_character: 'sujeito' } // KINEO-JUIZ-REFAZ-2810 — "mascot"/"missing" (se o modelo os escrever) são SUJEITO errado; era: só os 4
 const PROBLEMA_IDENTIDADE: Record<string, ProblemaStill> = { identity: 'identidade' } // KINEO-META95-PERSONAGEM-2010 — lido SÓ com referência; sem ela "identity" segue ignorado (gosto), byte a byte o de antes
 export type VereditoCritico = 'PASS' | 'FAIL' | 'ERRO' | 'PULADO'
@@ -124,9 +131,13 @@ export const STILL_CRITIC_SISTEMA =
 
 // KINEO-META95-PERSONAGEM-2010 — o 5º critério, anexado ao sistema SÓ quando o pedido traz a folha (lib/cinematic/folhaDePersonagem):
 // KINEO-META95-PERSONAGEM-2010 — o Dino virou menino na cena 3 e o crítico de 4 critérios não tinha como dizer "é outro personagem".
-export const STILL_CRITIC_IDENTIDADE = // KINEO-META95-PERSONAGEM-2010
+const STILL_CRITIC_IDENTIDADE_BASE_0612 = // KINEO-META95-PERSONAGEM-2010
   ' When a CHARACTER REFERENCE image is given, also apply (5) IDENTITY — the named character in the still is CLEARLY a different character from the reference: another species or kind of creature, a different sex or apparent age group, a clearly different body shape, different fur/skin/scale colour, different hair or a different outfit (a different pose, angle, expression, lighting or background is fine; the reference is a design sheet, not the shot). ' + // KINEO-META95-PERSONAGEM-2010
   'For (5) use the issue name "identity". Deliberate anatomy of a creature or mythical figure shown in the reference, such as the demon king Ravan with ten heads, is its identity and is not an anatomy defect.' // KINEO-META95-PERSONAGEM-AJUSTE-2010 — integração 21/10 (ideia da versão Codex): as 10 cabeças do Ravan não são defeito de anatomia; era: 'For (5) use the issue name "identity".'
+export const STILL_CRITIC_IDENTIDADE = CRITICO_ORIENTACAO_NUDEZ_0612
+  ? STILL_CRITIC_IDENTIDADE_BASE_0612 +
+    ' Also flag as "artifact" if the entire image or horizon is rotated 90 degrees sideways or upside-down (gravity pulling left/right/up), or if any human figure or statue/sculpture is nude or unclothed.'
+  : STILL_CRITIC_IDENTIDADE_BASE_0612
 // ═══ KINEO-JUIZ-PERGUNTAS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"] ═══
 // O crítico deu 95 à pelúcia de desenho no lugar do cachorro realista (youbykh, 02/11) e ninguém perguntava "algo depois de 1950?"
 // (gustavoq, piloto de 1950 de jeans) nem "pessoa numa cena sem gente?" (Tunguska 1908 virou detetive). As três perguntas saem do
@@ -218,7 +229,8 @@ export function lerRespostaDoCritico(raw: string, comIdentidade: boolean = false
   const v = String(j.verdict ?? '').trim().toUpperCase()
   if (v !== 'PASS' && v !== 'FAIL') return null
   const lista = Array.isArray(j.issues) ? j.issues : typeof j.issues === 'string' ? [j.issues] : []
-  const problemas = Array.from(new Set(lista.map((x) => (comIdentidade ? { ...PROBLEMA_DO_MODELO, ...PROBLEMA_IDENTIDADE } : PROBLEMA_DO_MODELO)[String(x ?? '').trim().toLowerCase()]).filter((x): x is ProblemaStill => Boolean(x)))) // KINEO-META95-PERSONAGEM-2010 — era: só PROBLEMA_DO_MODELO
+  const mapa0612 = CRITICO_ORIENTACAO_NUDEZ_0612 ? { ...PROBLEMA_DO_MODELO, ...PROBLEMA_ORIENTACAO_NUDEZ_0612 } : PROBLEMA_DO_MODELO
+  const problemas = Array.from(new Set(lista.map((x) => (comIdentidade ? { ...mapa0612, ...PROBLEMA_IDENTIDADE } : mapa0612)[String(x ?? '').trim().toLowerCase()]).filter((x): x is ProblemaStill => Boolean(x)))) // KINEO-META95-PERSONAGEM-2010 — era: só PROBLEMA_DO_MODELO
   const notaBruta = Number(j.score)
   const nota = Number.isFinite(notaBruta) ? Math.max(0, Math.min(100, Math.round(notaBruta))) : v === 'PASS' ? 80 : 30
   const motivo = limpa(typeof j.reason === 'string' ? j.reason : '').slice(0, 160)
@@ -264,7 +276,7 @@ export function formatoDoCritico(valor?: string | null): 'observa' | 'veredito' 
 export function usarCriticoObservador(e: Pick<EntradaCritico, 'referencia'>, formato: 'observa' | 'veredito' = formatoDoCritico()): boolean {
   return formato === 'observa' && !e.referencia
 }
-export const STILL_CRITIC_SISTEMA_OBSERVA =
+const STILL_CRITIC_SISTEMA_OBSERVA_BASE_0612 =
   'You inspect ONE still image that will become the first frame of a shot in a narrated short film. First LOOK and REPORT what is actually in the image; do not guess what the film wanted. ' +
   'Report only what you can clearly see. Reply ONLY with JSON: {"seen":"<max 10 words: what the image actually shows>",' +
   '"medium":"photo"|"3d_animation"|"2d_cartoon_or_anime"|"painting_or_illustration"|"toy_plush_doll_figurine_or_clay"|"other" (how the main subject is rendered: a real photographed person or animal is "photo"; a plush toy, doll, figurine or clay model, even when photographed, is "toy_plush_doll_figurine_or_clay"),' +
@@ -276,6 +288,12 @@ export const STILL_CRITIC_SISTEMA_OBSERVA =
   '"era_violation":<true only when something clearly visible was invented or became common or fashionable only after the stated period: jeans or denim, hoodies, sneakers, puffer jackets, modern streetwear or haircuts, a smartwatch or modern wristwatch, a smartphone, earbuds, a present-day car, LED screens or lights — judge each item against the stated year: anything already common in that year is period-accurate and fine (e.g. in 1997 jeans, hoodies, sneakers and puffer jackets are fine); when unsure it is false; false when no period is stated>,' +
   '"main_person_looks":"<max 6 words: apparent skin tone and facial features of the main person, empty if no person>","origin_mismatch":<compare main_person_looks with the stated origin: true only when a clearly visible main person clearly looks from a different part of the world than the stated origin; false when no origin is stated or when unsure>,' +
   '"reason":"<max 10 words naming the defect, empty if none>"}'
+export const STILL_CRITIC_SISTEMA_OBSERVA = CRITICO_ORIENTACAO_NUDEZ_0612
+  ? STILL_CRITIC_SISTEMA_OBSERVA_BASE_0612.replace(
+      '"artifact":<true only for split screen, collage, panels, border, watermark, merged objects, heavy noise, blank or corrupted image>,',
+      '"artifact":<true only for split screen, collage, panels, border, watermark, merged objects, heavy noise, blank or corrupted image, an image rotated 90 degrees sideways or upside-down where gravity pulls sideways, or any nude/unclothed human figure or bare-chested/unclothed statue or sculpture>,',
+    )
+  : STILL_CRITIC_SISTEMA_OBSERVA_BASE_0612
 /** O pedido observador: o que a cena deve mostrar + elenco + fala + época/origem declaradas. Uma imagem, detail 'low'. */
 export function montarPedidoObservado(e: EntradaCritico, url: string): { messages: MensagemDoCritico[]; imagens: number; caracteres: number } {
   const ctx = contextoDoCritico0311(e.prompt)
@@ -327,7 +345,7 @@ export function lerObservacaoDoCritico(raw: string, ctx: ContextoCritico0311): R
   if (ctx.semGente && Number(j.people_visible) > 0) problemas.push('pessoa')
   if (sim(j.anatomy_defect)) problemas.push('anatomia')
   if (sim(j.garbled_text)) problemas.push('texto')
-  if (sim(j.artifact)) problemas.push('artefato')
+  if (sim(j.artifact) || (CRITICO_ORIENTACAO_NUDEZ_0612 && (sim(j.rotated_or_sideways) || sim(j.orientation_defect) || sim(j.unclothed_figure) || sim(j.nudity_defect)))) problemas.push('artefato')
   if (nao(j.subject_kind_ok)) problemas.push('sujeito')
   if (ctx.epoca && sim(j.era_violation)) problemas.push('epoca')
   if (ctx.origem && sim(j.origin_mismatch)) problemas.push('origem')
@@ -382,7 +400,7 @@ const INSTRUCAO: Record<ProblemaStill, string> = {
   sujeito: 'The main subject large, clear and centered in the frame, exactly as described.',
   anatomia: 'Natural anatomy: relaxed, well-formed hands and calm, naturally proportioned faces.',
   texto: 'Every surface plain and unmarked.',
-  artefato: 'One clean, coherent photograph, every object whole, solid and separate.',
+  artefato: CRITICO_ORIENTACAO_NUDEZ_0612 ? 'One clean, coherent upright photograph with a level horizontal horizon, every object whole, solid and separate, and any visible figure fully clothed.' : 'One clean, coherent photograph, every object whole, solid and separate.',
   identidade: 'The named character exactly as in the reference image: same species, body shape, colours, face, hair and outfit.', // KINEO-META95-PERSONAGEM-2010
   estilo: 'Every subject rendered in exactly the visual medium stated for this film, the same look as every other shot.', // KINEO-JUIZ-PERGUNTAS-0311
   pessoa: 'An empty, unoccupied scene: only the place and the objects described.', // KINEO-JUIZ-PERGUNTAS-0311
