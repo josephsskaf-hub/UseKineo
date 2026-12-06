@@ -12,6 +12,7 @@ import { GENERATE_IN_CLAUDE_PATH } from '@/lib/generateInClaude' // KINEO-NO-CLA
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212'
 import { MCP_PALETTE as C } from './palette'
+import { CHATGPT_CUSTOM_MCP_HELP_URL, CHATGPT_INSTALL_GUIDE_ENABLED, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_STUDIO_ACCESS_EN, CHATGPT_STUDIO_ACCESS_PT, CHATGPT_STUDIO_STEPS_EN, CHATGPT_STUDIO_STEPS_PT } from '@/lib/mcp/chatgptInstallGuide0612'
 
 const CARD: CSSProperties = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 16, padding: '18px 20px' }
 
@@ -63,7 +64,7 @@ export default function StudioSection() {
   const standard15 = standardFilm15PricingSentence0212()
   const standard15Pt = standardFilm15PricingSentence0212('pt')
 
-  const steps = (list: typeof STEPS_EN | typeof STEPS_PT | typeof STEPS_CHATGPT_EN | typeof STEPS_CHATGPT_PT) => ( // KINEO-MCP-STUDIO-AJUSTE-2010: + ChatGPT
+  const steps = (list: readonly (readonly [string, string])[]) => (
     <ol style={grid}>
       {list.map(([title, line], i) => (
         <li key={title} style={CARD}>
@@ -100,7 +101,9 @@ export default function StudioSection() {
       <p style={sub}>In Claude {mode === 'all' && <span style={live}>Live</span>}</p>
       {steps(STEPS_EN)}
       <p style={sub}>In ChatGPT {mode === 'all' && <span style={live}>Live</span>}</p>
-      {steps(STEPS_CHATGPT_EN)}
+      {CHATGPT_INSTALL_GUIDE_ENABLED && <p style={small}>{CHATGPT_STUDIO_ACCESS_EN} <a href={CHATGPT_CUSTOM_MCP_HELP_URL}>OpenAI setup guide</a>.</p>}
+      {steps(CHATGPT_INSTALL_GUIDE_ENABLED ? CHATGPT_STUDIO_STEPS_EN : STEPS_CHATGPT_EN)}
+      {CHATGPT_INSTALL_GUIDE_ENABLED && <p style={small}>For narration scripts, <a href={CHATGPT_SCRIPTS_LISTING_URL}>install Kineo Video Scripts</a>. You can prepare and save scripts without connecting a Kineo account.</p>}
       <p style={{ ...small, margin: '0 0 8px', maxWidth: 820 }}>{/* KINEO-NO-CLAUDE-0911 — a página do Kineo Studio no molde Higgsfield */}
         <Link href={GENERATE_IN_CLAUDE_PATH} style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>What you can ask Kineo Studio for, step by step →</Link>
       </p>
@@ -125,7 +128,9 @@ export default function StudioSection() {
       <p style={sub}>No Claude {mode === 'all' && <span style={live}>No ar</span>}</p>
       {steps(STEPS_PT)}
       <p style={sub}>No ChatGPT {mode === 'all' && <span style={live}>No ar</span>}</p>
-      {steps(STEPS_CHATGPT_PT)}
+      {CHATGPT_INSTALL_GUIDE_ENABLED && <p style={small}>{CHATGPT_STUDIO_ACCESS_PT} <a href={CHATGPT_CUSTOM_MCP_HELP_URL}>Guia de instalação da OpenAI</a>.</p>}
+      {steps(CHATGPT_INSTALL_GUIDE_ENABLED ? CHATGPT_STUDIO_STEPS_PT : STEPS_CHATGPT_PT)}
+      {CHATGPT_INSTALL_GUIDE_ENABLED && <p style={small}>Para roteiros narrados, <a href={CHATGPT_SCRIPTS_LISTING_URL}>instale o Kineo Video Scripts</a>. Você pode preparar e salvar roteiros sem conectar uma conta Kineo.</p>}
       {standard15Pt && <p style={{ ...small, maxWidth: 820 }}>{standard15Pt}</p>}
       <p style={{ ...small, margin: '4px 0 0' }}>
         Para revogar o acesso, remova o conector no app em que você conectou (Claude ou ChatGPT). Dúvidas: <a href="mailto:support@usekineo.com" style={{ color: C.accent, textDecoration: 'none' }}>support@usekineo.com</a>.

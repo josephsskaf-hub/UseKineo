@@ -20,6 +20,7 @@ import { copyUrlAndOpenClaude } from '@/lib/claudeConnectClient'
 import { ClientGlyph, type ClientKey } from './ClientGlyphs'
 import { MCP_PALETTE as C, MONO } from './palette'
 import { vemDoChatgpt } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110 — quem chega do ChatGPT/OpenAI abre na aba ChatGPT
+import { CHATGPT_CUSTOM_MCP_HELP_URL, CHATGPT_INSTALL_GUIDE_ENABLED, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_STUDIO_ACCESS_EN, CHATGPT_STUDIO_STEPS_EN } from '@/lib/mcp/chatgptInstallGuide0612'
 
 /** KINEO-CLAUDE-1CLIQUE-2026-09-30 — estado do botão principal: nada ainda, URL copiada, ou a cópia falhou. */
 type CopyStatus = 'idle' | 'copied' | 'copy_failed'
@@ -291,6 +292,19 @@ function StepCard({ n, title, children }: { n: number; title: string; children: 
 export function ChatgptConnectSteps({ pasteNote = true }: { pasteNote?: boolean }) {
   const p: CSSProperties = { fontSize: '0.95rem', color: C.body, lineHeight: 1.6, margin: 0 }
   const small: CSSProperties = { fontSize: '0.86rem', color: C.muted, lineHeight: 1.55, margin: '10px 0 0' }
+  if (CHATGPT_INSTALL_GUIDE_ENABLED) return <>
+    <p style={{ ...p, marginBottom: 12 }}>{CHATGPT_STUDIO_ACCESS_EN} <a href={CHATGPT_CUSTOM_MCP_HELP_URL}>OpenAI setup guide</a>.</p>
+    <ol style={STEP_GRID}>
+      {CHATGPT_STUDIO_STEPS_EN.map(([title, body], index) => (
+        <StepCard key={title} n={index + 1} title={title}>
+          <p style={p}>{body}</p>
+          {index === 0 && <div style={{ marginTop: 8 }}><CopyField value={CLAUDE_STUDIO_MCP_SERVER_URL} label="Kineo Studio connector URL" block /></div>}
+        </StepCard>
+      ))}
+    </ol>
+    <p style={small}>For narration scripts, <a href={CHATGPT_SCRIPTS_LISTING_URL}>install Kineo Video Scripts</a>. You can prepare and save scripts without connecting a Kineo account.</p>
+    {pasteNote && <p style={small}>You can also <a href="/chatgpt">paste a script into Kineo</a>.</p>}
+  </>
   return (
       <ol style={STEP_GRID}>
         <StepCard n={1} title="Turn on Developer mode">
