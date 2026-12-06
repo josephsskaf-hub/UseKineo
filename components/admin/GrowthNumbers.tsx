@@ -54,8 +54,11 @@ export default function GrowthNumbers({active}:{active:number|null}) {
   const [state,setState] = useState<ReadState>('loading')
   useEffect(() => {
     let mounted = true
-    const controller = new AbortController()
+    let currentRequest: AbortController | undefined
     const stop = startVisiblePolling(async () => {
+      const controller = new AbortController()
+      currentRequest = controller
+      const deadline = window.setTimeout(() => controller.abort(), 12_000)
       try {
         const r = await fetch('/api/admin/fluxo-pais?view=growth',{cache:'no-store',signal:controller.signal})
         if (!r.ok) throw Error('Dados indisponíveis')
@@ -63,9 +66,15 @@ export default function GrowthNumbers({active}:{active:number|null}) {
         // During a rolling deployment a response may still contain the previous 14-day window.
         if (!Array.isArray(result.days) || ![0,14,21].includes(result.days.length)) throw Error('Histórico incompleto')
         if (mounted) {setDays(result.days);setState('loaded')}
-      } catch { if (mounted) setState('failed') }
-    },300_000)
-    return () => {mounted=false;controller.abort();stop()}
+      } catch (error) {
+        if (mounted) setState('failed')
+        throw error
+      } finally {
+        window.clearTimeout(deadline)
+        currentRequest = undefined
+      }
+    },300_000,{firstFailureRetryMs:2_000})
+    return () => {mounted=false;stop();currentRequest?.abort()}
   },[])
   return <><GrowthStrip days={days} active={active} online={data?.online_now ?? null} state={state}/>
     {state==='failed' && <p role="status" className="fm-status">Leitura de crescimento indisponível{days.length ? ' · exibindo a última leitura' : ''}.</p>}</>
