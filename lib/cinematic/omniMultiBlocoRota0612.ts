@@ -1,0 +1,163 @@
+// KINEO-OMNI-MULTIBLOCO-ROTA-0612 [Missão 10x · Item 8 · 06/12]:
+// Ponte pura entre lib/cinematic/omniMultiBloco0612.ts, o ensaio dry_run:true de /api/generate-video-cinematic
+// e o contrato ComposeInputs de /api/compose (buildCreatomateSource).
+// Chave OMNI_MULTIBLOCO_0612 segue em 'internal': fora de 'internal'+casaExata (ou em 'off', ou duração <= 15 s)
+// devolve null — origin/main byte a byte, sem gasto, sem tocar preço ou despacho pago.
+import {
+  OMNI_MULTIBLOCO_0612,
+  OMNI_MULTIBLOCO_0612_VERSAO,
+  montarBlocosOmni0612,
+  type CenaParaBlocoOmni0612,
+  type ModoOmniMultiBloco0612,
+  type PlanoOmniMultiBloco0612,
+  type ReferenciaOmni0612,
+} from '@/lib/cinematic/omniMultiBloco0612'
+
+export { OMNI_MULTIBLOCO_0612, OMNI_MULTIBLOCO_0612_VERSAO }
+
+/** Perda real por clipe em lib/compose.ts (CLIP_TRIM_START=0.10 + CLIP_GAP_OVERLAP=0.06 = 0,16 s/bloco). */
+export const OMNI_PERDA_POR_BLOCO_COMPOSE_S = 0.16
+
+/** Imagem útil real (s) de uma sequência de blocos no buildCreatomateSource sem reciclar o bloco 1 no fim. */
+export function tempoUtilComposeOmni0612(blocos: readonly number[]): number {
+  const soma = blocos.reduce((a, b) => a + b, 0)
+  return Math.round(Math.max(0, soma - OMNI_PERDA_POR_BLOCO_COMPOSE_S * blocos.length) * 100) / 100
+}
+
+/** Duração alvo (s, teto 60) com margem de 0,16 s/bloco para evitar flash de reciclagem do bloco 1 no fim do áudio. */
+export function segundosComMargemCompose0612(audioSegundos: number): number {
+  if (typeof audioSegundos !== 'number' || !Number.isFinite(audioSegundos) || audioSegundos <= 0) return 0
+  const blocosEst = Math.max(1, Math.ceil(audioSegundos / 15))
+  return Math.min(60, Math.ceil(audioSegundos + OMNI_PERDA_POR_BLOCO_COMPOSE_S * blocosEst))
+}
+
+export interface ContratoComposeOmni0612 {
+  versao: string
+  quality: 'cinematic_ai'
+  duration: number
+  aspect: '9:16' | '16:9'
+  clipSeconds: number[]
+  tempoUtilSegundos: number
+  voiceoverScript: string
+  kling4TrialEngine: null
+  seedanceShortFilm: false
+  audioNativoDosClipes: 'muted'
+  blocosQtd: number
+}
+
+export interface ComposeInputsOmni0612 extends ContratoComposeOmni0612 {
+  clipUrls: string[]
+  voiceoverUrl: string
+  sceneCaptions: string[]
+  realAudioDuration: number
+}
+
+export interface EnsaioOmniMultiBloco0612 {
+  versao: string
+  modo: ModoOmniMultiBloco0612
+  total_segundos: number
+  aspect_ratio: '9:16' | '16:9'
+  blocos_qtd: number
+  blocos_segundos: number[]
+  custo: PlanoOmniMultiBloco0612['custo']
+  costura: PlanoOmniMultiBloco0612['costura']
+  compose_preview: ContratoComposeOmni0612
+  blocos: Array<{
+    indice: number
+    model: string
+    duration: number
+    aspect_ratio: '9:16' | '16:9'
+    cenas_indices: number[]
+    planos_curtos: PlanoOmniMultiBloco0612['blocos'][number]['planosCurtos']
+    prompt_chars: number
+    tem_referencia: boolean
+  }>
+}
+
+/** Contrato puro de montagem no /api/compose (buildCreatomateSource): clipes em sequência com volume 0%, voz única e legenda única. */
+export function contratoComposeOmniMultiBloco0612(plano: PlanoOmniMultiBloco0612): ContratoComposeOmni0612 {
+  const clipSeconds = plano.blocos.map((b) => b.duration)
+  return {
+    versao: OMNI_MULTIBLOCO_0612_VERSAO,
+    quality: 'cinematic_ai',
+    duration: plano.totalSegundos,
+    aspect: plano.aspectRatio,
+    clipSeconds,
+    tempoUtilSegundos: tempoUtilComposeOmni0612(clipSeconds),
+    voiceoverScript: plano.costura.narracaoCompleta,
+    kling4TrialEngine: null,
+    seedanceShortFilm: false,
+    audioNativoDosClipes: 'muted',
+    blocosQtd: plano.blocos.length,
+  }
+}
+
+/** Preenche os URLs dos N blocos prontos e o MP3 único da narração para passar direto ao buildCreatomateSource. */
+export function montagemComposeOmniMultiBloco0612(args: {
+  plano: PlanoOmniMultiBloco0612
+  clipUrls: readonly string[]
+  voiceoverUrl: string
+  realAudioDuration?: number
+}): ComposeInputsOmni0612 | null {
+  const { plano, clipUrls, voiceoverUrl, realAudioDuration } = args
+  if (!Array.isArray(clipUrls) || clipUrls.length !== plano.blocos.length) return null
+  if (!clipUrls.every((u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim()))) return null
+  if (typeof voiceoverUrl !== 'string' || !/^https?:\/\//i.test(voiceoverUrl.trim())) return null
+  const base = contratoComposeOmniMultiBloco0612(plano)
+  return {
+    ...base,
+    clipUrls: clipUrls.map((u) => u.trim()),
+    voiceoverUrl: voiceoverUrl.trim(),
+    sceneCaptions: plano.blocos.map((b) => b.narracaoDoBloco),
+    realAudioDuration:
+      typeof realAudioDuration === 'number' && Number.isFinite(realAudioDuration) && realAudioDuration > 0
+        ? realAudioDuration
+        : plano.totalSegundos,
+  }
+}
+
+/** Prévia sem gasto para dry_run:true em /api/generate-video-cinematic. Retorna null quando desligada, fora da casa ou fora de 16..60 s. */
+export function montarEnsaioOmniMultiBloco0612(args: {
+  modo?: ModoOmniMultiBloco0612
+  casaExata: boolean
+  segundosAlvo: number
+  aspecto?: string | null
+  cenas: readonly CenaParaBlocoOmni0612[]
+  narracaoCompleta: string
+  estiloVisual?: string | null
+  referencias?: readonly ReferenciaOmni0612[]
+}): EnsaioOmniMultiBloco0612 | null {
+  const modo = args.modo ?? OMNI_MULTIBLOCO_0612
+  const plano = montarBlocosOmni0612({
+    modo,
+    casaExata: args.casaExata,
+    segundosAlvo: args.segundosAlvo,
+    aspecto: args.aspecto,
+    cenas: args.cenas,
+    narracaoCompleta: args.narracaoCompleta,
+    estiloVisual: args.estiloVisual,
+    referencias: args.referencias,
+  })
+  if (!plano) return null
+  return {
+    versao: plano.versao,
+    modo,
+    total_segundos: plano.totalSegundos,
+    aspect_ratio: plano.aspectRatio,
+    blocos_qtd: plano.blocos.length,
+    blocos_segundos: plano.blocos.map((b) => b.duration),
+    custo: plano.custo,
+    costura: plano.costura,
+    compose_preview: contratoComposeOmniMultiBloco0612(plano),
+    blocos: plano.blocos.map((b) => ({
+      indice: b.indice,
+      model: b.model,
+      duration: b.duration,
+      aspect_ratio: b.aspectRatio,
+      cenas_indices: b.cenasIndices,
+      planos_curtos: b.planosCurtos,
+      prompt_chars: typeof b.input.prompt === 'string' ? b.input.prompt.length : 0,
+      tem_referencia: Array.isArray(b.input.image_urls) && b.input.image_urls.length > 0,
+    })),
+  }
+}
