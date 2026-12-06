@@ -62,6 +62,13 @@ const FACHADA_SEDE_0612 = /\b(?:headquarters|confederation|federation|building\s
 const FALSO_PAPEL_0612 = /\b(?:wallpaper|sandpaper|toilet\s+paper|tissue\s+paper|wrapping\s+paper|bed\s*sheets?|ice\s+sheets?|baking\s+sheets?|cookie\s+sheets?|metal\s+sheets?|steel\s+sheets?|copper\s+sheets?|gold\s+sheets?|musical\s+notes?|banknotes?|dollar\s+notes?|high\s+notes?|low\s+notes?|sweet\s+notes?|paper\s+planes?|paper\s+boats?|paper\s+lanterns?)\b/gi
 const FOLHA_PAPEL_0612 = /\b(?:papers?|sheets?|notes?|reports?|dossiers?|case\s+files?|flyers?|leaflets?|folders?|envelopes?|clippings?)\b/i
 const temFolhaPapel0612 = (p: string): boolean => FOLHA_PAPEL_0612.test(p.replace(FALSO_PAPEL_0612, ' '))
+/** KINEO-SUPERFICIE-PLACA-ALERTA-0612 [Missão 10x · 06/12: 0512-1833 Kapa nota 6,0]:
+ *  Quando a cena cita placa de alerta/perigo ("warning sign", "danger sign", "caution sign", "forbidden sign"), trocar o
+ *  retângulo liso vazio ("plain block of colour") por pictograma geométrico sem palavras (triângulo de perigo / exclamação),
+ *  evitando o absurdo de alguém apontar para uma placa amarela vazia. Placas comuns/neon seguem byte a byte. OFF = antes. */
+export const SUPERFICIE_PLACA_ALERTA_0612: boolean = true
+export const PLACA_ALERTA_ICONE_0612 = 'every warning sign displays only a bold simple geometric hazard triangle or exclamation icon with no words'
+const PLACA_ALERTA_0612 = /\b(?:warning|danger|caution|hazard|safety|cliff|cliff[-\s]edge|stop|prohibited|forbidden|no[-\s]entry)\s+(?:signs?|signboards?|placards?)\b|\b(?:signs?|signboards?|placards?)\s+(?:warning|cautioning|marking\s+danger)\b/i
 const TELA_0412 = /\b(?:smartphones?|phones?|cellphones?|screens?|monitors?|laptops?|tablets?|tvs?|(?:digital|led|lcd|oled|electronic|computer|video|touch|touchscreen|holographic|dashboard)\s+displays?|displays?\s+(?:screens?|panels?|monitors?))\b/i
 const PAGINA_ANTIGA_0412 = /\b(?:scrolls?|parchments?|manuscripts?)\b/i
 const PAGINA_0412 = /\b(?:books?|page|pages|letter|diary|diaries|journals?|newspapers?|maps?|documents?|notebooks?)\b/i
@@ -79,6 +86,11 @@ function frasesDoObjeto0412(p: string): string[] {
     }
     if (FACHADA_SEDE_0612.test(p) && !base.includes(FACHADA_LISA_0612)) base.push(FACHADA_LISA_0612)
   }
+  if (SUPERFICIE_PLACA_ALERTA_0612 && PLACA_ALERTA_0612.test(p)) {
+    const idx = base.indexOf(SUPERFICIES[3].frase)
+    if (idx >= 0) base[idx] = PLACA_ALERTA_ICONE_0612
+    else if (!base.includes(PLACA_ALERTA_ICONE_0612)) base.push(PLACA_ALERTA_ICONE_0612)
+  }
   return base
 }
 
@@ -91,7 +103,12 @@ export function semSuperficieAlheia0412(plano: string): string {
   const corpo = p.slice(0, i)
   const doCorpo = new Set(frasesDeSuperficie(corpo))
   let cauda = p.slice(i)
-  for (const f of [...SUPERFICIES.map((s) => s.frase), PAGINA_LIMPA_0412, ...(SUPERFICIE_FACHADA_FOLHA_0612 ? [FACHADA_LISA_0612] : [])]) {
+  for (const f of [
+    ...SUPERFICIES.map((s) => s.frase),
+    PAGINA_LIMPA_0412,
+    ...(SUPERFICIE_FACHADA_FOLHA_0612 ? [FACHADA_LISA_0612] : []),
+    ...(SUPERFICIE_PLACA_ALERTA_0612 ? [PLACA_ALERTA_ICONE_0612] : []),
+  ]) {
     if (doCorpo.has(f)) continue
     cauda = cauda.replace(new RegExp(`\\s*${escapa0412(f.charAt(0).toUpperCase() + f.slice(1))}\\.`, 'u'), '')
   }
