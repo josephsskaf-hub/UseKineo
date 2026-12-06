@@ -25,8 +25,6 @@ import CeoClient from '@/app/(dashboard)/admin/ceo/CeoClient'
 // KINEO-ADMIN-JORNADA-1510 — abas no topo: Visão geral (esta tela, conteúdo intocado) | Clientes (/admin/clientes, só carrega quando aberta).
 import { redirect } from 'next/navigation'
 import FilmMonitor from '@/components/admin/FilmMonitor'
-import GrowthNumbers from '@/components/admin/GrowthNumbers'
-import { ADMIN_NUMEROS_0612 } from '@/lib/admin/growthDays0612'
 import LiveNowProvider from '@/components/admin/LiveNowData'
 import LiveNowPanel from '@/components/LiveNowPanel'
 import AdminAbas from '@/components/admin/AdminAbas'
@@ -64,9 +62,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams?: R
     <>
       <AdminAbas atual="visao" />
       <LiveNowProvider>
-        <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null}>
-          {ADMIN_NUMEROS_0612 && <GrowthNumbers active={data?.payingActive ?? null} />}
-        </FilmMonitor>
+        <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}
         <div className="fm-live-wrap" id="admin-live"><LiveNowPanel summaryAlreadyShown /></div>
       </LiveNowProvider>
       <FluxoPaisComprador />

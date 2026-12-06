@@ -17,7 +17,11 @@ export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now(),
   const houseRead = () => readAll<{id:string;email:string}>(() => db.from('profiles').select('id,email').or(knownHouse), {route,table:'profiles'})
   const landingColumns = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot'
   const projectionGrowth = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,surface:metadata->>surface,bot_family:metadata->>bot_family'
-  const readLandings = (start:string,end:string) => readAll<Landing>(() => db.from('events').select(growthOnly ? projectionGrowth : landingColumns).eq('name','landing_session_started').gte('created_at',start).lte('created_at',end), {route,table:'events'})
+  const readLandings = (start:string,end:string) => readAll<Landing>(() => {
+    const events = db.from('events')
+    const projected = growthOnly ? events.select(projectionGrowth) : events.select(landingColumns)
+    return projected.eq('name','landing_session_started').gte('created_at',start).lte('created_at',end)
+  }, {route,table:'events'})
   // Exclude free-text replies, email, IP and full metadata from the new report.
   const projection = 'name,user_id,session_id,path,created_at,country:metadata->>country,is_bot:metadata->>is_bot,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch,stripe:metadata->>stripe_session_id,surface:metadata->>checkout_entry_surface,taps:metadata->>taps_to_checkout,tap_origin:metadata->>taps_to_checkout_origin,variant:metadata->>variant,origin:metadata->>origin,question_surface:metadata->>surface,reason:metadata->>reason,receipt:metadata->>receipt_id'
   const [profiles, house, landing, purchase] = await Promise.all([profilesRead(),houseRead(),readLandings(since,until),
