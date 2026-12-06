@@ -19,6 +19,8 @@
 //   6. UPDATE condicional ao saldo lido (`.eq('video_credits', saldo)`): duas requisições simultâneas não somam — a
 //      segunda não casa e sai 'race'.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH } from '@/lib/composeClaim'
+import { cinematicClaimId } from '@/lib/cinematic/claim'
 import {
   FREE_WEEKLY_FILM_COUNTRY_EVENTS,
   FREE_WEEKLY_FILM_CREDITS,
@@ -41,6 +43,39 @@ export interface FreeWeeklyGrantResult {
 }
 
 type EventWriter = (e: { name: string; userId: string; path?: string; metadata?: Record<string, unknown> }) => Promise<unknown>
+
+// The compose claim links the delivered render to the original generation. Standard
+// is also sold for money, so a completed Standard row alone cannot unlock a grant.
+async function hasMatureFreeDelivery(db: SupabaseClient, userId: string, cutoff: string): Promise<boolean | null> {
+  const pageSize = 32
+  for (let offset = 0; ; offset += pageSize) {
+    const films = await db.from('videos').select('render_id')
+      .eq('user_id', userId).eq('quality_mode', FREE_WEEKLY_FILM_QUALITY)
+      .eq('status', 'completed').neq('video_url', '').lte('created_at', cutoff)
+      .order('created_at').order('id').range(offset, offset + pageSize - 1)
+    if (films.error || !Array.isArray(films.data)) return null
+    const renderIds = films.data.map(row => row.render_id).filter(Boolean)
+    if (renderIds.length) {
+      const claims = await db.from('events').select('generation:metadata->>generation_id')
+        .eq('user_id', userId).eq('name', COMPOSE_CLAIM_EVENT).eq('path', COMPOSE_CLAIM_PATH)
+        .eq('metadata->>status', 'done').in('metadata->>render_id', renderIds)
+      if (claims.error || !Array.isArray(claims.data)) return null
+      const ids = claims.data.map(row => row.generation).filter(Boolean)
+      if (ids.length) {
+        const receipt = await db.from('kling4_trial_films').select('job_id')
+          .eq('user_id', userId).in('job_id', ids).not('recorded_at', 'is', null).limit(1)
+        if (receipt.error || !Array.isArray(receipt.data)) return null
+        if (receipt.data.length) return true
+        // Older reverse trials charged this generation to their separate trial ledger.
+        const legacy = await db.from('trial_debit_ledger').select('render_id').eq('user_id', userId)
+          .in('render_id', ids.map(id => `cinematic-${cinematicClaimId(userId, id)}`)).limit(1)
+        if (legacy.error || !Array.isArray(legacy.data)) return null
+        if (legacy.data.length) return true
+      }
+    }
+    if (films.data.length < pageSize) return false
+  }
+}
 
 /** Núcleo com banco e escritor de evento injetados (o guardião passa falsos). */
 export async function grantFreeWeeklyFilm(
@@ -88,11 +123,9 @@ export async function grantFreeWeeklyFilm(
     }
     // compose/status creates the completed video row on delivery, including on the first
     // successful poll. Reopening the film does not move its creation timestamp.
-    const { data: delivered, error: deliveryErr } = await db.from('videos')
-      .select('id').eq('user_id', args.userId).eq('quality_mode', FREE_WEEKLY_FILM_QUALITY)
-      .eq('status', 'completed').neq('video_url', '').lte('created_at', since).limit(1)
-    if (deliveryErr || !Array.isArray(delivered)) return { granted: 0, reason: 'delivery_read_failed', balanceAfter: balance }
-    if (delivered.length === 0) {
+    const delivered = await hasMatureFreeDelivery(db, args.userId, since)
+    if (delivered === null) return { granted: 0, reason: 'delivery_read_failed', balanceAfter: balance }
+    if (!delivered) {
       // A returning recipient may have deleted the original film from the Library.
       // Admission alone or a grant stamp cancelled after a failed update is insufficient.
       if (!first?.length) return { granted: 0, reason: 'first_film_wait', balanceAfter: balance }

@@ -53,7 +53,7 @@ const trocar = (src, de, para) => { if (src.split(de).length !== 2) throw new Er
 const transpila = (src) => ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
 
 // ── loader offline com sobrescritas em memória (mutantes) e externos injetáveis ─────────────────────────────────────────
-function criaLoader({ sobrescritas = {}, externos = {}, env = {}, globais = {} } = {}) {
+function criaLoader({ sobrescritas = {}, externos = {}, env = {}, globais = {}, fonteAtual = false } = {}) {
   const cache = new Map()
   const indisponivel = (n) => { throw new Error('guardião offline proíbe ' + n) }
   const ext = {
@@ -80,7 +80,8 @@ function criaLoader({ sobrescritas = {}, externos = {}, env = {}, globais = {} }
     if (!existsSync(f)) throw new Error('import inesperado: ' + spec)
     if (cache.has(f)) return cache.get(f)
     const rel = f.slice(root.length + 1).split(sep).join('/')
-        const src = Object.hasOwn(sobrescritas, rel) ? sobrescritas[rel] : affiliateRaw(rel, readFileSync(f, 'utf8'))
+    const src = Object.hasOwn(sobrescritas, rel) ? sobrescritas[rel] :
+      fonteAtual ? readFileSync(f, 'utf8') : affiliateRaw(rel, readFileSync(f, 'utf8'))
     // KINEO-LEVA-2410: os candidatos de apresentador são dados JSON reais, inclusive nas sobrescritas.
     if (f.endsWith('.json')) {
       const dados = JSON.parse(src)
@@ -97,13 +98,23 @@ function criaLoader({ sobrescritas = {}, externos = {}, env = {}, globais = {} }
 const muta = (rel, de, para) => ({ [rel]: trocar(rd(rel), de, para) })
 
 // ── banco falso genérico (profiles/events/videos), com filtros eq/is/neq/gte registrados ────────────────────────────────
-function bancoFalso({ perfil = null, eventos = [], entregas = [], videosRecentes = 0, falhaEventos = false, falhaPerfil = false, corrida = false, debitosSemana = 0 } = {}) {
+function bancoFalso({ perfil = null, eventos = [], entregas = [], comprovantes = [], debitosTrial = [], videosRecentes = 0, falhaEventos = false, falhaPerfil = false, corrida = false, debitosSemana = 0 } = {}) {
   const estado = { perfil: perfil ? { ...perfil } : null, eventos: [...eventos], updates: [], leituras: [] }
   const db = {
     estado,
     from(tabela) {
       const st = { tabela, op: 'select', patch: null, filtros: [], head: false }
       const casaPerfil = () => st.filtros.every(([k, c, v]) => (k === 'eq' || k === 'is') ? estado.perfil?.[c] === v : true)
+      const filtraLinhas = (linhas) => linhas.filter(row => st.filtros.every(([op, key, value]) => {
+        const atual = key.startsWith('metadata->>') ? row.metadata?.[key.slice(11)] : row[key]
+        if (atual == null) return false
+        if (op === 'eq') return atual === value
+        if (op === 'in') return value.includes(atual)
+        if (op === 'neq') return atual !== value
+        if (op === 'lte') return atual <= value
+        if (op === 'notNull') return true
+        throw new Error('Filtro inesperado: ' + op)
+      }))
       const exec = () => {
         estado.leituras.push({ tabela: st.tabela, op: st.op, filtros: st.filtros })
         if (st.tabela === 'profiles') {
@@ -119,6 +130,9 @@ function bancoFalso({ perfil = null, eventos = [], entregas = [], videosRecentes
         }
         if (st.tabela === 'events') {
           if (falhaEventos) return { data: null, error: { message: 'falha simulada' } }
+          if (st.filtros.some(([, c]) => c === 'metadata->>render_id')) {
+            return { data: filtraLinhas(estado.eventos).map(e => ({ generation: e.metadata.generation_id })), error: null }
+          }
           // KINEO-E4-CONSERTO-2026-09-29 — `.in('name', [...])` (país da 1ª vez) e `.order(created_at asc)` também.
           const nomes = st.filtros.find(([k, c]) => k === 'in' && c === 'name')?.[2] ?? [st.filtros.find(([k, c]) => k === 'eq' && c === 'name')?.[2]]
           const desde = st.filtros.find(([k]) => k === 'gte')?.[2]
@@ -135,17 +149,15 @@ function bancoFalso({ perfil = null, eventos = [], entregas = [], videosRecentes
         if (st.tabela === 'videos') {
           if (!st.head) {
             if (entregas === null) return { data: null, error: { message: 'entregas indisponíveis' } }
-            const linhas = entregas.filter((v) => st.filtros.every(([op, key, value]) => {
-              if (v[key] == null) return false
-              if (op === 'eq') return v[key] === value
-              if (op === 'neq') return v[key] !== value
-              if (op === 'lte') return v[key] <= value
-              throw new Error('Filtro de entrega inesperado: ' + op)
-            }))
+            const linhas = filtraLinhas(entregas).slice(st.inicio, st.fim)
             return { data: linhas, error: null }
           }
           if (videosRecentes === null) return { data: null, count: null, error: { message: 'falha simulada' } }
           return { data: null, count: videosRecentes, error: null }
+        }
+        if (st.tabela === 'kling4_trial_films' || st.tabela === 'trial_debit_ledger') {
+          const rows = st.tabela === 'kling4_trial_films' ? comprovantes : debitosTrial
+          return rows === null ? { data: null, error: { message: 'falha' } } : { data: filtraLinhas(rows), error: null }
         }
         return { data: [], error: null }
       }
@@ -156,7 +168,8 @@ function bancoFalso({ perfil = null, eventos = [], entregas = [], videosRecentes
         neq(c, v) { st.filtros.push(['neq', c, v]); return q }, gte(c, v) { st.filtros.push(['gte', c, v]); return q },
         lte(c, v) { st.filtros.push(['lte', c, v]); return q }, lt(c, v) { st.filtros.push(['lt', c, v]); return q },
         in(c, v) { st.filtros.push(['in', c, v]); return q },
-        like() { return q }, order() { return q }, limit() { return q }, range() { return q },
+        not(c, op, v) { if (op !== 'is' || v !== null) throw new Error('not inesperado'); st.filtros.push(['notNull', c]); return q },
+        like() { return q }, order() { return q }, limit() { return q }, range(a, b) { st.inicio = a; st.fim = b + 1; return q },
         maybeSingle() { return Promise.resolve(exec()) }, single() { return Promise.resolve(exec()) },
         then(res, rej) { return Promise.resolve(exec()).then(res, rej) },
       }
@@ -274,12 +287,19 @@ checa('admissão: só Seedance 1.5 (cinematic_ai), só 15 s, só elegível, só 
 checa('mutante (qualquer duração) → vermelho', !admite(criaLoader({ sobrescritas: muta('lib/freeWeeklyFilm.ts', '    input.durationSeconds === FREE_WEEKLY_FILM_SECONDS &&\n', '') })('lib/freeWeeklyFilm.ts')))
 
 // recarga executada (lib/freeWeeklyFilmGrant.ts)
-const entrega = (idade, campos = {}) => ({ id: 'filme-1', user_id: 'u-1', quality_mode: 'cinematic_ai', status: 'completed',
+const entrega = (idade, campos = {}) => ({ id: 'filme-1', render_id: 'render-1', user_id: 'u-1', quality_mode: 'cinematic_ai', status: 'completed',
   video_url: 'https://example.invalid/filme.mp4', created_at: new Date(AGORA_FIXTURE - idade).toISOString(), ...campos })
-async function recarga({ perfil, pais = 'US', eventos = [], entregas = [entrega(8 * DIA)], sobrescritas = {}, corrida = false, falhaEventos = false, carimboFalha = false }) {
-  const db = bancoFalso({ perfil, eventos, entregas, corrida, falhaEventos })
+const claimTeste = { name: 'compose_submission_claim', user_id: 'u-1', path: '/api/compose', metadata: { render_id: 'render-1', generation_id: 'geracao-1', status: 'done' } }
+const reciboTeste = { user_id: 'u-1', job_id: 'geracao-1', recorded_at: '2026-09-01T00:00:00Z' }
+const carregadorAtual = criaLoader({ fonteAtual: true })
+const modulosDeRecarga = new WeakMap()
+async function recarga({ perfil, pais = 'US', eventos = [], claims = [claimTeste], comprovantes = [reciboTeste], debitosTrial = [], entregas = [entrega(8 * DIA)], sobrescritas = {}, corrida = false, falhaEventos = false, carimboFalha = false }) {
+  const db = bancoFalso({ perfil, eventos: [...eventos, ...claims], entregas, comprovantes, debitosTrial, corrida, falhaEventos })
   const escritos = []
-  const G = criaLoader({ sobrescritas })('lib/freeWeeklyFilmGrant.ts')
+  if (!modulosDeRecarga.has(sobrescritas)) {
+    modulosDeRecarga.set(sobrescritas, criaLoader({ sobrescritas, fonteAtual: true })('lib/freeWeeklyFilmGrant.ts'))
+  }
+  const G = modulosDeRecarga.get(sobrescritas)
   // KINEO-E4-CONSERTO-2026-09-29 — o escritor devolve o que o writeServerEvent real devolve (true/false) e anota quantos
   // UPDATEs já tinham rodado quando o carimbo foi gravado (carimbo ANTES do crédito, achado 3).
   const r = await G.grantFreeWeeklyFilm(db, async (e) => {
@@ -307,10 +327,19 @@ async function provaPrimeiraRecarga(sobrescritas = {}) {
     ['recarga de outra conta', [], 0, [{ ...anterior, user_id: 'outra' }]],
     ['recorrente com filme removido', [], COTA, [anterior]],
     ['recorrente ainda na semana', [], 0, [{ ...anterior, created_at: entrega(DIA).created_at }]],
+    ['pago 60s', [entrega(semana, { duration: 60, credits_used: 35, render_id: 'pago-60' })], 0],
+    ['15s sem vínculo', [entrega(semana, { duration: 15 })], 0, [], { comprovantes: [] }],
+    ['recibo de outra geração', [entrega(semana)], 0, [], { comprovantes: [{ ...reciboTeste, job_id: 'outra-geracao' }] }],
+    ['recibo de outra conta', [entrega(semana)], 0, [], { comprovantes: [{ ...reciboTeste, user_id: 'outra' }] }],
+    ['reserva sem uso', [entrega(semana)], 0, [], { comprovantes: [{ ...reciboTeste, recorded_at: null }] }],
+    ['claim pendente', [entrega(semana)], 0, [], { claims: [{ ...claimTeste, metadata: { ...claimTeste.metadata, status: 'pending' } }] }],
+    ['leitura do recibo falhou', [entrega(semana)], 0, [], { comprovantes: null }],
+    ['filme elegível na segunda página', [...Array.from({ length: 32 }, (_, i) => entrega(semana, { render_id: 'pago-' + i })), entrega(semana)], COTA],
+    ['trial legado', [entrega(semana)], COTA, [], { comprovantes: [], debitosTrial: [{ user_id: 'u-1', render_id: 'cinematic-' + carregadorAtual('lib/cinematic/claim.ts').cinematicClaimId('u-1', 'geracao-1') }] }],
   ]
   const falhou = []
-  for (const [nome, entregas, esperado, eventos = []] of casos) {
-    const { r, db, escritos } = await recarga({ perfil: P(), entregas, eventos, sobrescritas })
+  for (const [nome, entregas, esperado, eventos = [], opcoes = {}] of casos) {
+    const { r, db, escritos } = await recarga({ perfil: P(), entregas, eventos, sobrescritas, ...opcoes })
     if (r.granted !== esperado || db.estado.perfil.video_credits !== esperado ||
         escritos.length !== Number(esperado > 0) || db.estado.updates.length !== Number(esperado > 0)) falhou.push(nome)
   }
@@ -356,9 +385,11 @@ async function provaRecarga(sobrescritas = {}) {
 {
   const anteriores = falhas.length
   const primeira = await provaPrimeiraRecarga()
-  checa('primeira recarga: 17 cenários de entrega, relógio e histórico ' + primeira.join(', '), primeira.length === 0)
-  const cedo = await provaPrimeiraRecarga(muta('lib/freeWeeklyFilmGrant.ts', ".lte('created_at', since)", ''))
+  checa('primeira recarga: entrega, titular, recibo, relógio e histórico ' + primeira.join(', '), primeira.length === 0)
+  const cedo = await provaPrimeiraRecarga(muta('lib/freeWeeklyFilmGrant.ts', ".lte('created_at', cutoff)", ''))
   checa('mutante sem espera permite crédito na primeira hora e antes do limite', cedo.includes('uma hora') && cedo.includes('um milissegundo antes'))
+  const semRecibo = await provaPrimeiraRecarga(muta('lib/freeWeeklyFilmGrant.ts', '    if (renderIds.length) {', '    if (renderIds.length) return true; if (renderIds.length) {'))
+  checa('mutante de entrega sem recibo libera os filmes inelegíveis de 15s e 60s', semRecibo.includes('15s sem vínculo') && semRecibo.includes('pago 60s'))
   const real = await provaRecarga()
   checa(`recarga executada: 0→cota canônica com carimbo ANTES do crédito e compare-and-set; carimbo falho = nada; saldo na cota não acumula; 1×/7 dias; país fixo; PK, Tor, region_paid_only, pagante e corrida fora${real.length ? ' — ' + real.join(' | ') : ''}`, real.length === 0)
   checa('mutante (sem a janela de 7 dias) → vermelho', (await provaRecarga(muta('lib/freeWeeklyFilmGrant.ts', "    if (Array.isArray(recent) && recent.length > 0) return { granted: 0, reason: 'week_used', balanceAfter: balance }\n", ''))).length > 0)
