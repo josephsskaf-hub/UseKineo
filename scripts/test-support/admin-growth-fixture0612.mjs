@@ -25,7 +25,17 @@ export async function checkRead(source) {
     {...video('b',owner,at,'urlB'),render_id:render},video('c','previous',old,'urlOld'),video('d','team',at,'urlTeam'),
     {...video('archive',owner,old,'urlHistorical'),engine_used:'seedance'},video('unknown',owner,old,'urlNoReceipt')],
     film_review_notes:notes,film_review_notes_com_motor:notes,
-    profiles:[{id:'new',email:'fixture@example.invalid'}],events:[view('new','x','false'),view('new','y','false'),view('team','z','false'),view('bad','w','true')]}
+    profiles:[{id:'new',email:'fixture@example.invalid'},{id:owner,email:'returning@example.invalid'}],events:[view('new','x','false'),view('new','y','false'),view('team','z','false'),view('bad','w','true')]}
+  // 02:30 UTC belongs to the preceding São Paulo day. updated_at is the review time.
+  for(const [stamp,grades] of [['2026-12-06T02:30:00Z',[3,4,6,7,8,9]],['2026-12-05T02:30:00Z',[2,4,6,5,8]]]) {
+    for(const [index,grade] of grades.entries()){
+      const id=stamp+'-'+index
+      tables.videos.push({...video(id,owner,stamp,id),quality_mode:'cinematic',engine_used:index%2?'h3_max_turbo':'omni'})
+      notes.push({...film(id,grade,'gemini'),quando:stamp})
+    }
+  }
+  for (const link of ['unmatched','ambiguous','missing-profile']) notes.push({...film(link,10,'gemini'),quando:'2026-12-05T12:00:00-03:00'})
+  tables.videos.push(...[video('dup-a',owner,old,'ambiguous'),video('dup-b',owner,old,'ambiguous'),video('no-owner','unknown-owner',old,'missing-profile')].map(v=>({...v,quality_mode:'cinematic'})))
   tables.events.push(claim,receipt,{name:'compose_submission_claim',metadata:{render_id:'renderA',generation_id:'legacy-generation'}},
     {name:'free_film_engine_used',metadata:{generation_id:'legacy-generation',engine_used:'seedance15_fallback',motor_real:'h3_max_turbo'}})
   const columns=[],value=(row,key)=>key.startsWith('metadata->>') ? row.metadata?.[key.slice(11)] : row[key]
@@ -62,4 +72,5 @@ export async function checkRead(source) {
   assert.equal(today.score,7);assert.equal(today.good,2);assert.equal(today.scored,4)
   assert.ok(!columns.some(s=>s.split(',').includes('ordem')),'Leitura sem coluna de ordenação não comprovada')
   assert.equal(days[1].online,1);assert.equal(days[2].online,0)
+  return days
 }

@@ -4,7 +4,9 @@ import { isNewSubscriberEvent } from '@/app/api/admin/_shared/mrr'
 import { FILM_QUALITIES } from '@/lib/billing/loadCreditBalanceNotice'
 import { engineLabelFor, verifiedFilmEngine } from '@/lib/engineLabel'
 import { readFilm15Receipts, type Film15Receipt } from './film15Receipts0212'
-import { readFilmEngineEvents } from './filmNotesRead'
+import { readFilmBatches, readFilmEngineEvents } from './filmNotesRead'
+import { filmNoteScore } from './filmNotes'
+import { isInternalEmail } from '@/lib/internalAccounts'
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
 import { landingSessionSourceClass } from '@/lib/acquisitionSource'
 import { classificarCheckouts, lerPeriodoCheckout } from './checkoutHonesto'
@@ -15,6 +17,7 @@ import type { VisitEvent } from './visitJourney'
 
 type Video = {id:string; user_id:string; created_at:string; video_url:string|null; final_video_url:string|null; engine_used:string|null; render_id:string|null}
 type Review = {link:string; quando:string; nota:number|string; updated_at:string|null; fonte:string|null}
+type ReviewedVideo = Video & {status:string|null;quality_mode:string|null}
 type Subscription = {user_id:string; name:string; created_at:string; metadata:Record<string,unknown>|null}
 type SourceLanding = Landing & {source?:string; utm_source?:string; referrer_host?:string; surface?:string; bot_family?:string}
 const botFamilies = new Set(['googlebot','adsbot','bingbot','gptbot','chatgpt-user','oai-searchbot','claudebot','perplexity','headless','monitor','outro'])
@@ -55,16 +58,42 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
   const reviewed = new Map<string,Review>()
   for (const n of (notes.data ?? []).sort((a,b) => Date.parse(a.quando)-Date.parse(b.quando) ||
     Date.parse(a.updated_at || a.quando)-Date.parse(b.updated_at || b.quando) || (a.fonte ?? '').localeCompare(b.fonte ?? '') || Number(a.nota)-Number(b.nota))) reviewed.set(n.link,n)
-  const scoredFilms = new Map<string,Video>()
+  const candidates = new Map<string,Map<string,ReviewedVideo>>()
   const links = [...reviewed.keys()]
   for (let i=0;i<links.length;i+=60) {
     const batch = links.slice(i,i+60)
     for (const field of ['video_url','final_video_url'] as const) {
-      const matches = await readAll<Video>(() => films().in(field,batch),{table:'videos',route})
+      const matches = await readAll<ReviewedVideo>(() => db.from('videos')
+        .select('id,user_id,created_at,video_url,final_video_url,engine_used,render_id,status,quality_mode')
+        .in(field,batch),{table:'videos',route})
       for (const v of matches.data ?? []) {
-        if (v.user_id && !house.has(v.user_id)) scoredFilms.set(v.id, v)
+        const link=v[field]
+        if (!link) continue
+        const found=candidates.get(link) ?? new Map<string,ReviewedVideo>()
+        found.set(v.id,v)
+        candidates.set(link,found)
       }
     }
+  }
+  const ownerIds = [...new Set([...candidates.values()].flatMap(matches => [...matches.values()].map(v=>v.user_id)).filter(Boolean))]
+  const profiles = await readFilmBatches(ownerIds, async batch => (await readAll<{id:string;email:string|null}>(()=>
+    db.from('profiles').select('id,email').in('id',batch),{table:'profiles',route})).data ?? [])
+  const emails = new Map(profiles.map(profile=>[profile.id,profile.email?.trim()]))
+  const scoredFilms = new Map<string,Video>()
+  const noteByFilm = new Map<string,Review>()
+  for (const note of [...reviewed.values()].sort((a,b)=>Date.parse(a.quando)-Date.parse(b.quando) ||
+    Date.parse(a.updated_at || a.quando)-Date.parse(b.updated_at || b.quando) || a.link.localeCompare(b.link))) {
+    const matches=candidates.get(note.link)
+    const video=matches?.size===1 ? matches.values().next().value : undefined
+    if (video && (house.has(video.user_id) || isInternalEmail(emails.get(video.user_id)))) continue
+    if (!video || !emails.get(video.user_id)) {
+      const day=byDay.get(brasilDay(note.quando))
+      if (day) day.unverifiedReviews++
+      continue
+    }
+    if (video.status!=='completed' || !video.quality_mode?.startsWith('cinematic')) continue
+    scoredFilms.set(video.id,video)
+    noteByFilm.set(video.id,note)
   }
   const missing = [...scoredFilms.values()].filter(v => !verifiedFilmEngine(v.engine_used))
   const [receipts15, events] = await Promise.all([
@@ -72,10 +101,9 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     readFilmEngineEvents(db, missing.flatMap(v => v.render_id ? [v.render_id] : []), route),
   ])
   for (const v of scoredFilms.values()) {
-    const note = [v.video_url,v.final_video_url].flatMap(url => url && reviewed.has(url) ? [reviewed.get(url)!] : [])
-      .sort((a,b) => Date.parse(b.quando)-Date.parse(a.quando))[0]
-    const grade = Number(note?.nota)
-    if (!note || !Number.isFinite(grade) || grade < 0 || grade > 10) continue
+    const note = noteByFilm.get(v.id)!
+    const grade = filmNoteScore(note.nota)
+    if (grade===null) continue
     const day = byDay.get(brasilDay(note.quando))!
     day.score = ((day.score ?? 0)*day.scored+grade)/(day.scored+1)
     day.scored++

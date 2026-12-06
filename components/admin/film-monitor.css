@@ -37,5 +37,13 @@
 .fm-kpis.fm-growth{grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:6px}
 .fm-growth a{align-content:start;min-width:0;padding:14px;overflow-wrap:anywhere}
 .fm-growth + .fm-range{margin:6px 0 20px}
+.fm-growth-chart{display:block;width:100%;max-width:190px;height:46px;margin:5px 0;color:var(--fg)}
+.fm-growth-line{stroke:currentColor;stroke-width:1.6;fill:none}
+.fm-growth-axis{stroke:currentColor;opacity:.25}
+.fm-growth-band{fill:#959eac;opacity:.23}
+.fm-growth-dot{fill:#9ba9bc}
+.fm-growth-outlier{fill:#efa844;stroke:currentColor;stroke-width:.4}
+.fm-score-omni{color:#5595e7;fill:currentColor}
+.fm-score-h3{color:#61ab98;fill:currentColor}
 @media(max-width:1100px){.fm-kpis.fm-growth{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:640px){.fm-kpis.fm-growth{grid-template-columns:repeat(2,minmax(0,1fr))}.fm-growth a{padding:12px}}
