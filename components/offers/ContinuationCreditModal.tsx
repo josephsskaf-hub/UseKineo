@@ -16,6 +16,7 @@ type Props = {
 
 export default function ContinuationCreditModal({ choice, reason, refundOnFailure, loading, error, onPay, onClose, onSeePlans }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [watching, setWatching] = useState(false)
   const [quote, setQuote] = useState<{ currency: SettlementCurrency; terms: ReturnType<typeof starterMonthlyTerms> } | null>(null)
   const welcome = useWelcomeOffers()
 
@@ -54,9 +55,15 @@ export default function ContinuationCreditModal({ choice, reason, refundOnFailur
       <div className="episode-credit-line"><small>Film series</small><button className="episode-credit-close" type="button" aria-label="Close" onClick={onClose}>×</button></div>
       <h2 id="episode-credit-heading">Make the next episode</h2><p>{subtitle}</p>
       <div className="episode-credit-film">
-        <video controls playsInline preload="metadata" poster={film.poster || undefined} src={film.video} aria-label={film.title} />
+        <button className="episode-credit-preview" type="button" aria-label={watching ? 'Close film player' : `Play ${film.title}`} aria-expanded={watching}
+          onClick={() => setWatching(open => !open)}>
+          {film.poster ? <img src={film.poster} alt="" /> :
+            <video muted playsInline preload="metadata" src={film.video} aria-hidden="true" />}
+          <span aria-hidden="true">{watching ? '−' : '▶'}</span>
+        </button>
         <div><small>Your completed film</small><strong>{film.title}</strong></div>
       </div>
+      {watching && <video className="episode-credit-player" controls playsInline autoPlay src={film.video} aria-label={film.title} />}
       <section className="episode-credit-script" aria-label="Your selected script">
         <small>Your selected script</small><h3>{episode.title}</h3><p>{episode.script}</p>
       </section>
