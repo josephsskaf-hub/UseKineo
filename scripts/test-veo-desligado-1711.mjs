@@ -33,6 +33,7 @@ async function moduleUrl(src, links = {}) {
 
 const FILES = {
   veo: 'lib/veoDesligado.ts', queue: 'lib/falQueue.ts', launch: 'lib/engineLaunch.ts', adapters: 'lib/ads/cena/adapters.ts',
+  productSurface: 'lib/ads/cena/produtoSemEtiqueta.ts',
   redo: 'lib/freeRedo/filmServer.ts', route: 'app/api/generate-video-cinematic/route.ts', rate: 'lib/rateLimit.ts', letreiro: 'lib/semConviteDeLetreiro.ts',
 }
 
@@ -64,7 +65,7 @@ async function problems(S) {
     Q = await import(await moduleUrl(S.queue, { '@/lib/rateLimit': rateUrl, '@/lib/semConviteDeLetreiro': letUrl, '@/lib/veoDesligado': veoUrl }))
     const internalUrl = await moduleUrl('export function isInternalEmail() { return false }')
     L = await import(await moduleUrl(S.launch, { '@/lib/internalAccounts': internalUrl }))
-    A = await import(await moduleUrl(S.adapters))
+    A = await import(await moduleUrl(S.adapters, { './produtoSemEtiqueta': await moduleUrl(S.productSurface) }))
   } catch (e) { return [`módulos não carregam: ${e instanceof Error ? e.message : e}`] }
 
   // (a) régua única
