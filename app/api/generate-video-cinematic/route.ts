@@ -112,6 +112,7 @@ import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, type Des
 import { OMNI_MULTIBLOCO_PAGANTE_35S_0612, OMNI_PAGANTE_35S_EVENTO, OMNI_PAGANTE_35S_MAX_SEGUNDOS, OMNI_PAGANTE_35S_MIN_SEGUNDOS, montarEnsaioOmniPagante35s0612, montarEventoOmniPagante35s0612, resolverDesfechoDespachoMultiBloco0612, resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-OMNI-PAGANTE-35S-0612
 import { HERANCA_DO_PERSONAGEM_0612, combinarReferenciasEpisodio2_0612, herancaPersonagemAtiva0612, lerSeriesParentVideoId0612, relatoEnsaioHeranca0612, type HerancaDoPersonagem0612 } from '@/lib/cinematic/herancaPersonagem0612' // KINEO-HERANCA-DO-PERSONAGEM-0612
 import { carregarHerancaDoFilme1_0612 } from '@/lib/cinematic/herancaPersonagemServer0612' // KINEO-HERANCA-DO-PERSONAGEM-0612
+import { CARTOON_DUAS_PORTAS_0612, CARTOON_TIPO_POR_ID_0612, filtrarQuadrosReprovadosIdentidadeCartoon0612, garantirEscolhidoNoPlanoCartoon0612, referenciasCartoonParaBlocos0612, relatoEnsaioCartoonDuasPortas0612, resolverPortaCartoon0612 } from '@/lib/cinematic/cartoonDuasPortas0612' // KINEO-CARTOON-DUAS-PORTAS-0612
 import { decideEstrelaRequest, estrelaPedida, estrelaSobretaxa, estrelaFingerprintSuffix, formatoComEstrela, fichaDaEstrela, planoDaEstrela, promptRetratoEstrela, relatoDaEstrela, motorDaEstrela, ESTRELA_VERSION } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { assinarFotosDaEstrela, gerarStillsDaEstrela, ESTRELA_STILL_USD } from '@/lib/estrelaServer' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { mentionsContemporaryFigure } from '@/lib/hollywood/router' // KINEO-ESTRELA-DO-FILME-2026-09-29 — celebridade atual nomeada + estrela = recusa
@@ -4138,6 +4139,9 @@ ${prompt}`) } catch { return null } })()
     const herancaPersonagem0612: HerancaDoPersonagem0612 | null = seriesParentVideoId0612
       ? await carregarHerancaDoFilme1_0612(cinematicAdmin, user.id, seriesParentVideoId0612, (n) => (typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(n, { contexto: n }) : n))
       : null // KINEO-HERANCA-DO-PERSONAGEM-0612 — chave 'off' = null, zero query, 046aec7af byte a byte
+    const portaCartoon0612 = desenhoInfantil.ativo
+      ? resolverPortaCartoon0612({ modo: CARTOON_DUAS_PORTAS_0612, casaExata: casaExata0212, characterId: desenhoInfantil.personagem.id })
+      : null // KINEO-CARTOON-DUAS-PORTAS-0612 — chave 'off' = null, 046aec7af byte a byte
 
     // ═══ KINEO-ESCRITOR-CLASSICO-SABE-A-DURACAO-2026-09-12 — o pente fino de $0
     // (12/09) mostrou o Seedance em modo IA nascendo com 74 palavras para 60 s
@@ -8163,6 +8167,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           condicao: 'a voz medida no render precisa caber em 15,5 s; senão a reserva H3', kling4_hoje: usados, chave_do_motor: chave, creditos: cost, razao_do_gratis: 'nao_toca' }
       })() : null
       const ensaioFatia16s0612 = relatoEnsaioFatia16s0612({ casaExata: casaExata0212, duration, aspecto: aspectRequested, porta0212: porta0212Base, fatia: fatia16s0612, cenasCurtas: motor1411.kling4 ?? motor1411.prompts }) // KINEO-FATIA-16S-SEM-H3-0612
+      const refsCartoonEnsaio0612 = portaCartoon0612?.usarFolhaPronta && portaCartoon0612.urlFolhaPronta && desenhoInfantil.ativo
+        ? referenciasCartoonParaBlocos0612({
+            protagonistaUrl: portaCartoon0612.urlFolhaPronta,
+            protagonistaNome: desenhoInfantil.personagem.name,
+            protagonistaDescricao: desenhoInfantil.personagem.sheet,
+            protagonistaTipo: CARTOON_TIPO_POR_ID_0612[desenhoInfantil.personagem.id],
+          })
+        : undefined
       const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612({ // KINEO-OMNI-MULTIBLOCO-ROTA-0612 — só dry_run + casaExata + 16..60 s (OFF ou <=15 s = null, byte a byte)
         modo: OMNI_MULTIBLOCO_0612,
         casaExata: casaExata0212,
@@ -8171,13 +8183,25 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         cenas: scenes.map((s, i) => ({ prompt: classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds })),
         narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
         estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
-        ...(herancaPersonagem0612?.referencias.length ? { referencias: herancaPersonagem0612.referencias } : {}), // KINEO-HERANCA-DO-PERSONAGEM-0612
+        ...(refsCartoonEnsaio0612?.length
+          ? { referencias: refsCartoonEnsaio0612 }
+          : herancaPersonagem0612?.referencias.length
+            ? { referencias: herancaPersonagem0612.referencias }
+            : {}), // KINEO-CARTOON-DUAS-PORTAS-0612 · KINEO-HERANCA-DO-PERSONAGEM-0612
       })
       const ensaioHerancaPersonagem0612 = herancaPersonagem0612 ? relatoEnsaioHeranca0612({ // KINEO-HERANCA-DO-PERSONAGEM-0612
         chave: HERANCA_DO_PERSONAGEM_0612,
         heranca: herancaPersonagem0612,
         imageUrlsNoMotor: ensaioOmniMultiBloco0612?.costura.referenciasUrls ?? herancaPersonagem0612.referencias.map((r) => r.url),
       }) : null
+      const ensaioCartoonDuasPortas0612 = portaCartoon0612
+        ? relatoEnsaioCartoonDuasPortas0612({
+            chave: CARTOON_DUAS_PORTAS_0612,
+            resolucao: portaCartoon0612,
+            historia: prompt,
+            blocosComFichaPronta: ensaioOmniMultiBloco0612?.blocos.filter((b) => b.tem_referencia).length ?? 0,
+          })
+        : null
       const ensaioOmniPagante35s0612 = montarEnsaioOmniPagante35s0612({ // KINEO-OMNI-PAGANTE-35S-0612 — prévia $0 na casa: mostra chave, 5 travas e simulação em public
         casaExata: casaExata0212,
         planoServidor: planVal,
@@ -8198,6 +8222,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         ...(ensaioOmniMultiBloco0612 ? { omni_multibloco_0612: ensaioOmniMultiBloco0612 } : {}), // KINEO-OMNI-MULTIBLOCO-ROTA-0612
         ...(ensaioOmniPagante35s0612 ? { omni_multibloco_pagante_35s_0612: ensaioOmniPagante35s0612 } : {}), // KINEO-OMNI-PAGANTE-35S-0612
         ...(ensaioHerancaPersonagem0612 ? { heranca_personagem_0612: ensaioHerancaPersonagem0612 } : {}), // KINEO-HERANCA-DO-PERSONAGEM-0612
+        ...(ensaioCartoonDuasPortas0612 ? { cartoon_duas_portas_0612: ensaioCartoonDuasPortas0612 } : {}), // KINEO-CARTOON-DUAS-PORTAS-0612
         ...(relato3011.cenas ? { ficha_so_onde_cita_3011: relato3011.cenas } : {}), // KINEO-FICHA-SO-ONDE-CITA-3011 — quais cenas perderam a ficha e por quê (só a casa)
         ...(fala2611 ? { fala_2511: fala2611 } : {}), // KINEO-FALA-NO-ENSAIO-2611 — veredito PRÓPRIO do falado (o `verdict` abaixo continua sendo a régua do narrado)
         ...(a2Ensaio1911 ? { a2_ensaio: a2Ensaio1911 } : {}),
@@ -8541,7 +8566,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const cenasP = cenasDoElenco(classicScenePrompts, scenes.map((s) => s.voiceover ?? ''), elencoP, false, presenca2511 /* KINEO-QUEM-APARECE-2511 */).filter((c) => c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice) /* KINEO-FICHA-POR-PLANO-2011 [rv22]: plano cortado = still de texto, sem folha */).slice(0, PERSONAGEM_MAX_STILLS) // KINEO-META95-PERSONAGEM-AJUSTE-2010 — quem está na cena: o visual diz se há alguém, a FALA diz quem; era: cenasComPersonagem(visuaisP, elencoP) // KINEO-QUALIDADE-TODOS-MOTORES-2910
       const motivosP: Partial<Record<MotivoStillComFolha, number>> = {} // KINEO-META95-PERSONAGEM-AJUSTE-2010
       let reconferidasP = 0 // KINEO-META95-PERSONAGEM-AJUSTE-2010
-      const folhasP = await Promise.all(elencoP.map((f, i) => { // KINEO-QUALIDADE-TODOS-MOTORES-2910 · KINEO-HERANCA-DO-PERSONAGEM-0612
+      const folhasP = await Promise.all(elencoP.map((f, i) => { // KINEO-QUALIDADE-TODOS-MOTORES-2910 · KINEO-HERANCA-DO-PERSONAGEM-0612 · KINEO-CARTOON-DUAS-PORTAS-0612
+        if (portaCartoon0612?.usarFolhaPronta && portaCartoon0612.urlFolhaPronta && f.protagonista) {
+          return Promise.resolve(portaCartoon0612.urlFolhaPronta)
+        }
         const urlHerdadaEp1 = herancaPersonagem0612?.referencias.find((r) => r.nome.toLowerCase() === f.nome.toLowerCase())?.url ?? null
         if (urlHerdadaEp1) return Promise.resolve(urlHerdadaEp1)
         return qualidadeHerdada ? Promise.resolve(referenciaDaCena(qualidadeHerdada, [f])?.url ?? null) : generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, folhaSemNome2511), epocaVisual?.ficha, true)), styleSuffix: '', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested })
@@ -8611,6 +8639,37 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (folhaServeAReferencia2411(relatosP)) folhasDaReferencia2411 = Array.from(folhaDe, ([nome, url]) => ({ nome, url })) // KINEO-FOLHA-DA-REFERENCIA-2411 — toda identidade reprovada veio com 'estilo' (a imagem-chave em outro meio, não outro personagem): a folha serve à referência, que não usa imagem-chave
       if (folhaDescartada) { const finais = stillsFinaisDaFolha({ comFolha: stillsP, semFolha: semFolhaP, flux: fluxAntesP, folhaDescartada }); for (let i = 0; i < scenes.length; i++) stillsP[i] = finais[i]; console.warn(`[juiz-ficha] gen=${generationId} FOLHA DESCARTADA: identidade reprovada em ${juizFichaEstado.resultados.filter((r) => r.decisao.precisa).length} cenas; o filme volta ao texto puro (sem folha: ${semFolhaP.filter(Boolean).length}, FLUX: ${fluxAntesP.filter(Boolean).length})`) } // KINEO-JUIZ-FICHA-2710 — texto puro quando existe, senão o FLUX original (null = o laço abaixo deixa o FLUX)
       for (let i = 0; i < scenes.length; i++) if (stillsP[i]) sceneStills[i] = stillsP[i] // KINEO-META95-PERSONAGEM-2010 — o still com folha vence o FLUX daquela cena
+      if (portaCartoon0612?.ativa && desenhoInfantil.ativo) { // KINEO-CARTOON-DUAS-PORTAS-0612 — no Cartoon, quadro reprovado por identidade (ou fallback sem_folha reprovado) NUNCA segue ao motor
+        const protNome0612 = desenhoInfantil.personagem.name
+        const guardaCartoon0612 = filtrarQuadrosReprovadosIdentidadeCartoon0612({
+          ativo: true,
+          cenas: scenes.map((_, idx) => {
+            const rel = relatosP.find((r) => r.cena === idx + 1) ?? null
+            const resSem = juizFichaEstado.resultados.find((x) => x.cena === idx + 1) ?? null
+            const nomesDaCena = cenasP.find((c) => c.indice === idx)?.nomes ?? []
+            const contemProt = nomesDaCena.some((n) => n.toLowerCase() === protNome0612.toLowerCase())
+            return {
+              cenaIndice: idx,
+              stillUrl: sceneStills[idx] ?? null,
+              veredito: rel?.veredito_final ?? rel?.veredito ?? null,
+              problemas: rel?.problemas ?? [],
+              escolhida: rel?.escolhida ?? null,
+              fallbackSemFolha: resSem?.escolha === 'sem_folha',
+              vereditoSemFolha: resSem?.veredito ?? null,
+              contemProtagonista: contemProt || nomesDaCena.length === 0,
+              coadjuvanteSozinho: nomesDaCena.length > 0 && !contemProt,
+            }
+          }),
+        })
+        for (let i = 0; i < scenes.length; i++) {
+          sceneStills[i] = guardaCartoon0612.stillsFinais[i] ?? null
+          const gPlano = garantirEscolhidoNoPlanoCartoon0612(classicScenePrompts[i], protNome0612, desenhoInfantil.personagem.sheet)
+          if (gPlano.corrigido) classicScenePrompts[i] = gPlano.prompt
+        }
+        if (guardaCartoon0612.bloqueados > 0) {
+          console.warn(`[cartoon-0612] gen=${generationId} quadros reprovados bloqueados=${guardaCartoon0612.bloqueados} vizinha=${guardaCartoon0612.trocadosPorVizinha} folha_pronta=${guardaCartoon0612.removidosParaFolhaPronta}`)
+        }
+      }
       // KINEO-ELENCO-TRAVA-0311 — (a) cena com personagem que ficou SEM still com folha (2 tentativas falharam, ou passou do prazo do lote) nunca segue calada no FLUX de texto: o still aprovado
       // KINEO-ELENCO-TRAVA-0311 — mais próximo com o MESMO elenco vira o 1º quadro (vizinha); sem nenhum, um still FLUX NOVO do prompt que agora carrega a ficha inteira (estilo + âncoras) — texto_ficha.
       // KINEO-ELENCO-TRAVA-0311 — Folha descartada pelo juiz (identidade errada em 2+ cenas): a decisão dele vale, a cena segue o texto puro e fica marcada texto_ficha (o portão não refaz com essa folha).
@@ -8631,6 +8690,13 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (qualitySnapshot) {
         qualitySnapshot.characters = [...elencoP]
         qualitySnapshot.characterReferences = folhaDescartada ? [] : qualitySnapshot.characterReferences.filter(ref => cenasP.some(c => c.nomes.includes(ref.nome) && relatosP.some(r => r.cena === c.indice + 1 && !!stillsP[c.indice] && stillFoiAprovado(r, stillsP[c.indice]!)))) // KINEO-QUALIDADE-TODOS-MOTORES-2910
+        if (portaCartoon0612?.ativa && desenhoInfantil.ativo && portaCartoon0612.usarFolhaPronta && portaCartoon0612.urlFolhaPronta) { // KINEO-CARTOON-DUAS-PORTAS-0612 — folha pronta do personagem escolhido fica sempre no slot 0
+          const urlPronta = portaCartoon0612.urlFolhaPronta
+          const protNome = desenhoInfantil.personagem.name
+          const outrasRefs = qualitySnapshot.characterReferences.filter((r) => r.nome.toLowerCase() !== protNome.toLowerCase() && r.url !== urlPronta)
+          qualitySnapshot.characterReferences = [{ nome: protNome, url: urlPronta }, ...outrasRefs]
+          qualitySnapshot.portraitUrl = urlPronta
+        }
         qualitySnapshot.approvedStills = qualitySnapshot.approvedStills.filter(s => sceneStills.includes(s.url))
         for (const r of relatosP) {
           const i = r.cena - 1
@@ -9113,17 +9179,31 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
           estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
-          referencias: combinarReferenciasEpisodio2_0612(
-            herancaPersonagem0612,
-            extrairReferenciasMultiBloco0612({
-              characterReferences: qualitySnapshot?.characterReferences,
-              folhasReprovadas: folhasReprovadas2411,
-              limparNome: (n) => {
-                const p = papelMultiBloco0612 ? papelMultiBloco0612(n) : n
-                return typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(p, { contexto: p }) : p
-              },
-            }),
-          ),
+          referencias: portaCartoon0612?.ativa && desenhoInfantil.ativo && portaCartoon0612.usarFolhaPronta && portaCartoon0612.urlFolhaPronta
+            ? referenciasCartoonParaBlocos0612({
+                protagonistaUrl: portaCartoon0612.urlFolhaPronta,
+                protagonistaNome: desenhoInfantil.personagem.name,
+                protagonistaDescricao: desenhoInfantil.personagem.sheet,
+                protagonistaTipo: CARTOON_TIPO_POR_ID_0612[desenhoInfantil.personagem.id],
+                secundario: (() => {
+                  const extras = extrairReferenciasMultiBloco0612({
+                    characterReferences: qualitySnapshot?.characterReferences?.filter((r) => r.nome.toLowerCase() !== desenhoInfantil.personagem.name.toLowerCase()),
+                    folhasReprovadas: folhasReprovadas2411,
+                  })
+                  return extras[0] ? { url: extras[0].url, nome: extras[0].descricao ?? 'Friend', descricao: extras[0].descricao, tipo: extras[0].tipo } : null
+                })(),
+              })
+            : combinarReferenciasEpisodio2_0612(
+                herancaPersonagem0612,
+                extrairReferenciasMultiBloco0612({
+                  characterReferences: qualitySnapshot?.characterReferences,
+                  folhasReprovadas: folhasReprovadas2411,
+                  limparNome: (n) => {
+                    const p = papelMultiBloco0612 ? papelMultiBloco0612(n) : n
+                    return typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(p, { contexto: p }) : p
+                  },
+                }),
+              ),
           submit: (entrada, model) => submitGeminiTrialVideo(entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { ctxDespacho().totalPosts++ } }, model),
         })
       : null // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 · KINEO-OMNI-PAGANTE-35S-0612

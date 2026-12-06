@@ -37,6 +37,8 @@ export const maxDuration = 60
 export const dynamic = 'force-dynamic'
 
 import { kidsAcessoAoDesenho, kidsRecusaDeAcesso } from '@/lib/kidsVenda/planoDoDesenho' // KINEO-CARTOON-SO-PLANO-0411
+import { contaDaCasaExata as contaDaCasaExata2511 } from '@/lib/internalAccounts' // KINEO-CARTOON-DUAS-PORTAS-0612
+import { CARTOON_DUAS_PORTAS_0612, cartoonDuasPortasAtivo0612, detectarChoqueDeNomeCartoon0612, instrucaoSemChoqueDeNomeCartoon0612 } from '@/lib/cinematic/cartoonDuasPortas0612' // KINEO-CARTOON-DUAS-PORTAS-0612
 
 const PATH = '/api/kids-cartoon/story'
 
@@ -81,7 +83,10 @@ export async function POST(req: NextRequest) {
 
   // 2. o escritor (uma nova tentativa só quando o tamanho ou o nome falham; nunca quando a regra infantil falha)
   const band = kidsStoryWordBand(request.duration, request.language, request.idea)
-  const { system, user: userMsg } = kidsStoryWriterPrompt({ request, minWords: band.min, maxWords: band.max })
+  const { system: systemBase, user: userMsg } = kidsStoryWriterPrompt({ request, minWords: band.min, maxWords: band.max })
+  const cartoonDuasPortasAtivo = cartoonDuasPortasAtivo0612(CARTOON_DUAS_PORTAS_0612, contaDaCasaExata2511(user.email)) // KINEO-CARTOON-DUAS-PORTAS-0612 — 'off' = 046aec7af byte a byte
+  const notaSemChoque0612 = cartoonDuasPortasAtivo ? instrucaoSemChoqueDeNomeCartoon0612(request.character) : ''
+  const system = notaSemChoque0612 ? `${systemBase} ${notaSemChoque0612}` : systemBase
   let script = ''
   let motivo = ''
   for (let tentativa = 0; tentativa < 2 && !script; tentativa++) {
@@ -94,7 +99,7 @@ export async function POST(req: NextRequest) {
           max_tokens: 600,
           messages: [
             { role: 'system', content: system },
-            { role: 'user', content: tentativa === 0 ? userMsg : `${userMsg}\n\nThe previous version was ${motivo.replace('_', ' ')}. Write it again: exactly between ${band.min} and ${band.max} words, and name the main character.` },
+            { role: 'user', content: tentativa === 0 ? userMsg : `${userMsg}\n\nThe previous version was ${motivo.replace('_', ' ')}. Write it again: exactly between ${band.min} and ${band.max} words, and name the main character.${motivo === 'house_cast_name_collision' && notaSemChoque0612 ? ` ${notaSemChoque0612}` : ''}` },
           ],
         },
         { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 },
@@ -106,7 +111,13 @@ export async function POST(req: NextRequest) {
       return recusa(503, lang === 'pt' ? 'O escritor está ocupado agora. Nada foi cobrado — tente de novo em um minuto.' : 'The story writer is busy right now. Nothing was charged — try again in a minute.', 'writer_unavailable')
     }
     const conferida = kidsStoryCheck(texto, { character: request.character, minWords: band.min, maxWords: band.aceita }) // KINEO-DESENHO-15S-ACEITA-2710
-    if (conferida.ok) { script = conferida.script; break }
+    if (conferida.ok) {
+      if (cartoonDuasPortasAtivo) {
+        const choque0612 = detectarChoqueDeNomeCartoon0612(conferida.script, request.character) // KINEO-CARTOON-DUAS-PORTAS-0612
+        if (choque0612.colisao) { motivo = 'house_cast_name_collision'; continue }
+      }
+      script = conferida.script; break
+    }
     motivo = conferida.reason
     if (conferida.reason === 'not_innocent' || conferida.reason === 'empty') break
   }
