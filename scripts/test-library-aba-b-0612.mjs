@@ -141,6 +141,20 @@ function delivery(changes = {}) {
   check(active('quieto').includes('No videos yet') && !active('checking').includes('No videos yet') && !active('unavailable').includes('No videos yet'), 'only a confirmed empty shelf is called empty')
 }
 
+function localizedLabels(changes = {}) {
+  const load = loader({}, changes)
+  const refinement = JSON.parse(raw('lib/ui/refinementCopy.json'))
+  for (const copy of Object.values(refinement)) {
+    check(!Object.keys(copy).some(label => /^my videos(?: ↗)?$/i.test(label)), 'old label in a locale menu')
+  }
+  const translations = {
+    de: load('lib/ui/interface/de').DICT.Library,
+    fr: load('lib/ui/interface/fr').DICT.Library,
+    es: load('lib/ui/interfaceLabels').INTERFACE_ES.Library,
+  }
+  assert.deepEqual(translations, { de: 'Bibliothek', fr: 'Bibliothèque', es: 'Biblioteca' }, 'localized Library label')
+}
+
 function surfaces() {
   const entries = [
     ['components/create/CaixaNovaDoFilme.tsx', '<CreateTabs'], ['components/create/CreateShell.tsx', '<CreateTabs'],
@@ -165,7 +179,7 @@ function surfaces() {
     if (!old.test(source)) continue
     const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, false)
     function walk(node) {
-      if (ts.isStringLiteralLike(node) || ts.isJsxText(node)) {
+      if (ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
         const value = node.text.trim()
         if (old.test(value)) check(allowed.has(value), file + ': former Library label — ' + value)
       }
@@ -182,7 +196,7 @@ function mutant(label, file, before, after, exercise, reason) {
   console.log('✓ mutant · ' + label)
 }
 
-header(); collection(); film(); delivery(); surfaces(); await endpoints()
+header(); collection(); film(); delivery(); localizedLabels(); surfaces(); await endpoints()
 mutant('guest sees private tab', tabs, 'signedIn && <LibraryTab', 'true && <LibraryTab', header, /visitor has no private tab/)
 mutant('link falls back to history', tab, 'href="/library"', 'href="/history"', header, /belongs to the product tabs/)
 mutant('zero badge', tab, 'status.count > 0', 'status.count >= 0', header, /no badge for zero/)
@@ -191,5 +205,5 @@ mutant('failed clips counted', media, "clip.status === 'done'", "clip.status ===
 mutant('second owner receives the draft', draftModule, 'receipt?.owner !== owner', 'false', film, /another account cannot restore/)
 mutant('presenter opens the status API', presenter, 'href="/library">Open Library', 'href={pedido.url}>Open Library', delivery, /never its JSON receipt/)
 mutant('render also shows empty message', statusCard, 'if (estado.fase === \'quieto\') return', 'if (estado.fase === \'rendering\' || estado.fase === \'quieto\') return', delivery, /in-progress excludes empty/)
-console.log('Library B · positive controls passed, 8/8 specific mutants killed')
-
+mutant('previous French label returns to the navigation', 'lib/ui/interface/fr.ts', "'Library': 'Bibliothèque'", "'Library': 'Mes vidéos'", localizedLabels, /localized Library label/)
+console.log('Library B · positive controls passed, 9/9 specific mutants killed')
