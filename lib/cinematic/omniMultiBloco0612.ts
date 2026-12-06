@@ -16,6 +16,9 @@ export const OMNI_MULTIBLOCO_0612_VERSAO = 'omni_multibloco_0612_v1'
 /** KINEO-OMNI-MULTIBLOCO-FRASE-0612 [CEO 06/12 13:07 · pós-teste 35 s 2d88af31]: 1 plano por frase de ação + vínculo explícito dos 2 nomes quando a frase cita os dois + corte de ambiente entre blocos. Desligar = false (8752b9430 byte a byte). */
 export const OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612: boolean = true
 export const OMNI_MULTIBLOCO_FRASE_VERSAO = 'omni_multibloco_frase_0612_v1'
+/** KINEO-OMNI-MULTIBLOCO-SINCRONIA-FALA-0612 [CEO 06/12 14:09 · V1 TREM-FIM-E-SINCRONIA-0612]: duração de cada bloco (3..15 s, mesma soma e custo) e de cada plano (piso 3 s) proporcional ao tempo de fala/palavras da frase. Nasce `false` (b1b87a8a8 byte a byte; virar para `true` ao liberar). */
+export const OMNI_MULTIBLOCO_SINCRONIA_FALA_0612: boolean = false
+export const OMNI_MULTIBLOCO_SINCRONIA_VERSAO = 'omni_multibloco_sincronia_fala_0612_v1'
 
 export const OMNI_BLOCO_MIN_SEGUNDOS = 3
 export const OMNI_BLOCO_MAX_SEGUNDOS = 15
@@ -336,24 +339,35 @@ function desdobrarGrupoPorFrase0612(
   return itens
 }
 
-function timestampsInternos(pesos: readonly number[], duracaoBloco: number): Array<{ start: number; end: number }> {
+function timestampsInternos(pesos: readonly number[], duracaoBloco: number, pisoSegundos = 1): Array<{ start: number; end: number }> {
   const n = pesos.length
   if (n === 1) return [{ start: 0, end: duracaoBloco }]
+  const piso = duracaoBloco >= n * pisoSegundos ? pisoSegundos : 1
   const soma = pesos.reduce((a, b) => a + b, 0) || n
-  const durs = pesos.map((w) => Math.max(1, Math.round((w / soma) * duracaoBloco)))
-  let diff = duracaoBloco - durs.reduce((a, b) => a + b, 0)
-  while (diff > 0) {
-    let maior = 0
-    for (let i = 1; i < n; i++) if (pesos[i] > pesos[maior]) maior = i
-    durs[maior]++
-    diff--
-  }
-  while (diff < 0) {
-    let maior = -1
-    for (let i = 0; i < n; i++) if (durs[i] > 1 && (maior < 0 || durs[i] > durs[maior])) maior = i
-    if (maior < 0) break
-    durs[maior]--
-    diff++
+  let durs: number[]
+  if (piso > 1) {
+    const livre = duracaoBloco - n * piso
+    const exatos = pesos.map((w) => piso + (w / soma) * livre)
+    durs = exatos.map((v) => Math.max(piso, Math.floor(v)))
+    let faltam = duracaoBloco - durs.reduce((a, b) => a + b, 0)
+    const restos = exatos.map((v, i) => ({ i, r: v - Math.floor(v) })).sort((a, b) => b.r - a.r)
+    for (let k = 0; k < faltam; k++) durs[restos[k % n].i]++
+  } else {
+    durs = pesos.map((w) => Math.max(1, Math.round((w / soma) * duracaoBloco)))
+    let diff = duracaoBloco - durs.reduce((a, b) => a + b, 0)
+    while (diff > 0) {
+      let maior = 0
+      for (let i = 1; i < n; i++) if (pesos[i] > pesos[maior]) maior = i
+      durs[maior]++
+      diff--
+    }
+    while (diff < 0) {
+      let maior = -1
+      for (let i = 0; i < n; i++) if (durs[i] > 1 && (maior < 0 || durs[i] > durs[maior])) maior = i
+      if (maior < 0) break
+      durs[maior]--
+      diff++
+    }
   }
   let cursor = 0
   return durs.map((d, i) => {
@@ -365,18 +379,82 @@ function timestampsInternos(pesos: readonly number[], duracaoBloco: number): Arr
 }
 
 /**
+ * Ajusta as durações inteiras dos N blocos (cada um em [3..15] s, mesma soma `totalSegundos`,
+ * mesmo número de blocos e mesmo custo em US$) proporcionalmente ao peso de fala real de cada bloco.
+ */
+export function duracoesBlocosPorFala0612(
+  pesosGrupos: readonly number[],
+  totalSegundos: number,
+  pisoPorBloco: readonly number[] | number = OMNI_BLOCO_MIN_SEGUNDOS,
+  teto = OMNI_BLOCO_MAX_SEGUNDOS,
+): number[] {
+  const n = pesosGrupos.length
+  if (n === 0) return []
+  if (n === 1) return [Math.min(teto, Math.max(OMNI_BLOCO_MIN_SEGUNDOS, totalSegundos))]
+  const pisos = typeof pisoPorBloco === 'number'
+    ? Array.from({ length: n }, () => Math.min(teto, Math.max(OMNI_BLOCO_MIN_SEGUNDOS, pisoPorBloco)))
+    : pisoPorBloco.map((p) => Math.min(teto, Math.max(OMNI_BLOCO_MIN_SEGUNDOS, p)))
+  const somaPisos = pisos.reduce((a, b) => a + b, 0)
+  const pisosEfetivos = somaPisos <= totalSegundos ? pisos : Array.from({ length: n }, () => OMNI_BLOCO_MIN_SEGUNDOS)
+  const somaPesos = pesosGrupos.reduce((a, b) => a + Math.max(0, b), 0)
+  if (somaPesos <= 0) {
+    return duracoesDosBlocosOmni0612(totalSegundos) ?? Array.from({ length: n }, () => Math.round(totalSegundos / n))
+  }
+  const exatos = pesosGrupos.map((w, i) => {
+    const alvo = (Math.max(0, w) / somaPesos) * totalSegundos
+    return Math.min(teto, Math.max(pisosEfetivos[i], alvo))
+  })
+  const durs = exatos.map((v, i) => Math.min(teto, Math.max(pisosEfetivos[i], Math.round(v))))
+  let diff = totalSegundos - durs.reduce((a, b) => a + b, 0)
+  let guarda = 0
+  while (diff !== 0 && guarda++ < 200) {
+    if (diff > 0) {
+      let best = -1
+      let bestScore = -Infinity
+      for (let i = 0; i < n; i++) {
+        if (durs[i] >= teto) continue
+        const score = (Math.max(0, pesosGrupos[i]) / somaPesos) * totalSegundos - durs[i]
+        if (score > bestScore) { bestScore = score; best = i }
+      }
+      if (best < 0) break
+      durs[best]++
+      diff--
+    } else {
+      let best = -1
+      let bestScore = Infinity
+      for (let i = 0; i < n; i++) {
+        if (durs[i] <= pisosEfetivos[i]) continue
+        const score = (Math.max(0, pesosGrupos[i]) / somaPesos) * totalSegundos - durs[i]
+        if (score < bestScore) { bestScore = score; best = i }
+      }
+      if (best < 0) break
+      durs[best]--
+      diff++
+    }
+  }
+  return durs
+}
+
+/**
  * Agrupa `cenas` em `blocos.length` fatias contíguas ordenadas pelo peso de fala/segundos,
  * garantindo que todas as cenas entrem em ordem e nenhum bloco fique vazio.
+ * Com `OMNI_MULTIBLOCO_SINCRONIA_FALA_0612`, prioriza a contagem real de palavras da fala
+ * (em vez de `cena.seconds` fixo do planejador) e respeita o teto de 15 s por bloco.
  */
-function distribuirCenas(cenas: readonly CenaParaBlocoOmni0612[], duracoes: readonly number[]): Array<Array<{ indice: number; cena: CenaParaBlocoOmni0612; peso: number }>> {
+function distribuirCenas(
+  cenas: readonly CenaParaBlocoOmni0612[],
+  duracoes: readonly number[],
+  usarPesoDeFala = false,
+): Array<Array<{ indice: number; cena: CenaParaBlocoOmni0612; peso: number }>> {
   const nBlocos = duracoes.length
-  const itens = cenas.map((cena, indice) => ({
-    indice,
-    cena,
-    peso: typeof cena.seconds === 'number' && Number.isFinite(cena.seconds) && cena.seconds > 0
-      ? cena.seconds
-      : Math.max(1, palavras(cena.voiceover).length),
-  }))
+  const itens = cenas.map((cena, indice) => {
+    const pal = palavras(cena.voiceover).length
+    const seg = typeof cena.seconds === 'number' && Number.isFinite(cena.seconds) && cena.seconds > 0 ? cena.seconds : 0
+    const peso = usarPesoDeFala
+      ? (pal > 0 ? pal : Math.max(1, seg))
+      : (seg > 0 ? seg : Math.max(1, pal))
+    return { indice, cena, peso }
+  })
   if (itens.length < nBlocos) {
     const expandido = [...itens]
     while (expandido.length < nBlocos) {
@@ -396,6 +474,53 @@ function distribuirCenas(cenas: readonly CenaParaBlocoOmni0612[], duracoes: read
   }
   const totalPeso = itens.reduce((a, b) => a + b.peso, 0)
   const totalDur = duracoes.reduce((a, b) => a + b, 0)
+  if (usarPesoDeFala && totalPeso > 0 && nBlocos >= 2) {
+    // Partição contígua ótima (DP) de M cenas em N blocos minimizando o desvio de tempo entre a fala
+    // acumulada e as durações reais dos blocos (cada bloco respeitando teto 15 s e piso 3 s).
+    const m = itens.length
+    const pref = new Array<number>(m + 1).fill(0)
+    for (let i = 0; i < m; i++) pref[i + 1] = pref[i] + itens[i].peso
+    const memo = new Map<string, { custo: number; cortes: number[] }>()
+    const solve = (pos: number, bloco: number): { custo: number; cortes: number[] } => {
+      if (bloco === nBlocos - 1) {
+        const pesoGrupo = pref[m] - pref[pos]
+        const segIdeal = (pesoGrupo / totalPeso) * totalDur
+        const excesso = Math.max(0, segIdeal - OMNI_BLOCO_MAX_SEGUNDOS) * 4 + Math.max(0, OMNI_BLOCO_MIN_SEGUNDOS - segIdeal) * 4
+        return { custo: excesso, cortes: [m] }
+      }
+      const key = `${pos}:${bloco}`
+      const hit = memo.get(key)
+      if (hit) return hit
+      const restantes = nBlocos - bloco - 1
+      const maxFim = m - restantes
+      let melhor: { custo: number; cortes: number[] } = { custo: Infinity, cortes: [pos + 1] }
+      for (let fim = pos + 1; fim <= maxFim; fim++) {
+        const pesoGrupo = pref[fim] - pref[pos]
+        const segIdeal = (pesoGrupo / totalPeso) * totalDur
+        const pesoResto = pref[m] - pref[fim]
+        const segResto = (pesoResto / totalPeso) * totalDur
+        const excessoBloco = Math.max(0, segIdeal - OMNI_BLOCO_MAX_SEGUNDOS) * 4 + Math.max(0, OMNI_BLOCO_MIN_SEGUNDOS - segIdeal) * 4
+        const excessoResto = Math.max(0, segResto - restantes * OMNI_BLOCO_MAX_SEGUNDOS) * 6 + Math.max(0, restantes * OMNI_BLOCO_MIN_SEGUNDOS - segResto) * 4
+        // Para 60 s (4×15 s fixos), penaliza desvio contra o acumulado alvo dos blocos
+        const desvioFixo = totalDur === nBlocos * OMNI_BLOCO_MAX_SEGUNDOS
+          ? Math.abs((pref[fim] / totalPeso) * totalDur - (bloco + 1) * OMNI_BLOCO_MAX_SEGUNDOS)
+          : Math.abs(segIdeal - Math.min(OMNI_BLOCO_MAX_SEGUNDOS, Math.max(OMNI_BLOCO_MIN_SEGUNDOS, Math.round(segIdeal)))) * 0.25
+        const sub = solve(fim, bloco + 1)
+        const custo = excessoBloco + excessoResto + desvioFixo + sub.custo
+        if (custo < melhor.custo) melhor = { custo, cortes: [fim, ...sub.cortes] }
+      }
+      memo.set(key, melhor)
+      return melhor
+    }
+    const { cortes } = solve(0, 0)
+    const gruposDp: Array<Array<typeof itens[number]>> = []
+    let ini = 0
+    for (const fim of cortes) {
+      gruposDp.push(itens.slice(ini, fim))
+      ini = fim
+    }
+    return gruposDp
+  }
   const grupos: Array<Array<typeof itens[number]>> = []
   let pos = 0
   let acumAlvo = 0
@@ -439,8 +564,8 @@ export function montarBlocosOmni0612(args: {
   if (!omniMultiBlocoLigado(args.modo ?? OMNI_MULTIBLOCO_0612, args.casaExata === true)) return null
   const aspect: '9:16' | '16:9' | null = !args.aspecto || args.aspecto === '9:16' ? '9:16' : args.aspecto === '16:9' ? '16:9' : null
   if (!aspect) return null
-  const duracoes = duracoesDosBlocosOmni0612(args.segundosAlvo)
-  if (!duracoes) return null
+  const duracoesBase = duracoesDosBlocosOmni0612(args.segundosAlvo)
+  if (!duracoesBase) return null
   const cenasValidas = (args.cenas ?? []).filter((c) => c && limpaEspaco(c.prompt).length > 0)
   if (cenasValidas.length === 0) return null
   const narracaoCompleta = limpaEspaco(args.narracaoCompleta)
@@ -450,8 +575,22 @@ export function montarBlocosOmni0612(args: {
   const refs = (args.referencias ?? []).filter((r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url.trim()))
   const orientacao = aspect === '16:9' ? 'widescreen 16:9' : 'vertical 9:16'
   const estilo = limpaEspaco(args.estiloVisual)
-  const grupos = distribuirCenas(cenasValidas, duracoes)
-  const totalSegundos = duracoes.reduce((a, b) => a + b, 0)
+  const sincroniaAtiva = OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === true
+  const grupos = distribuirCenas(cenasValidas, duracoesBase, sincroniaAtiva)
+  const totalSegundos = duracoesBase.reduce((a, b) => a + b, 0)
+  const pesosDosGrupos = grupos.map((g) => g.reduce((acc, item) => acc + item.peso, 0))
+  const duracoes = sincroniaAtiva
+    ? duracoesBlocosPorFala0612(
+        pesosDosGrupos,
+        totalSegundos,
+        grupos.map((g) => Math.min(OMNI_BLOCO_MAX_SEGUNDOS, Math.max(OMNI_BLOCO_MIN_SEGUNDOS, g.length * 3))),
+      )
+    : duracoesBase
+  const falasReaisDosGrupos = grupos.map((g) => limpaEspaco(g.map((item) => item.cena.voiceover).filter(Boolean).join(' ')))
+  const usarFalaExataDosGrupos =
+    sincroniaAtiva &&
+    falasReaisDosGrupos.every((f) => f.length > 0) &&
+    palavras(falasReaisDosGrupos.join(' ')).length === todasPalavras.length
   const blocos: BlocoOmni0612[] = []
 
   let ultimoPromptAnterior = ''
@@ -463,7 +602,7 @@ export function montarBlocosOmni0612(args: {
     const planosExpandidos = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612
       ? desdobrarGrupoPorFrase0612(grupo, duracao, refs)
       : grupo.map((g) => ({ indice: g.indice, peso: g.peso, prompt: cortaNoTeto(traduzirRefsNoTexto(g.cena.prompt, refs.length), OMNI_SHOT_MAX_CODEPOINTS) }))
-    const tempos = timestampsInternos(planosExpandidos.map((g) => g.peso), duracao)
+    const tempos = timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => ({
       cenaIndice: g.indice,
       start: tempos[idx].start,
@@ -471,11 +610,16 @@ export function montarBlocosOmni0612(args: {
       prompt: g.prompt,
     }))
 
-    const fimPalavra = b === duracoes.length - 1
-      ? todasPalavras.length
-      : Math.min(todasPalavras.length, Math.max(palavraCursor + 1, Math.round(((duracoes.slice(0, b + 1).reduce((x, y) => x + y, 0)) / totalSegundos) * todasPalavras.length)))
-    const narracaoDoBloco = todasPalavras.slice(palavraCursor, fimPalavra).join(' ')
-    palavraCursor = fimPalavra
+    let narracaoDoBloco: string
+    if (usarFalaExataDosGrupos) {
+      narracaoDoBloco = falasReaisDosGrupos[b]
+    } else {
+      const fimPalavra = b === duracoes.length - 1
+        ? todasPalavras.length
+        : Math.min(todasPalavras.length, Math.max(palavraCursor + 1, Math.round(((duracoes.slice(0, b + 1).reduce((x, y) => x + y, 0)) / totalSegundos) * todasPalavras.length)))
+      narracaoDoBloco = todasPalavras.slice(palavraCursor, fimPalavra).join(' ')
+      palavraCursor = fimPalavra
+    }
 
     const cabecalhoPartes: string[] = [
       b === 0
