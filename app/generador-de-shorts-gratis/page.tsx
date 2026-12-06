@@ -8,6 +8,7 @@ import { CITATION_FORMAT_CSS } from '@/lib/growth/citationFormatHero2411'
 // language=es atravessa signup → /generate.
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
+import Link from 'next/link'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { PUBLIC_EXAMPLES, posterWebpPath } from '@/lib/publicExamples'
 import ExampleLiveMedia from '@/app/examples/ExampleLiveMedia'
@@ -86,6 +87,23 @@ export default function GeneradorDeShortsPage() {
         <p style={{ fontSize: '1.08rem', color: 'var(--kpl-body)', lineHeight: 1.6, margin: '16px 0 0' }}>
           Escribe una idea o pega tu guion y Kineo monta un Short vertical con narración en español, escenas y subtítulos. Revísalo antes de compartirlo en YouTube Shorts, TikTok o Reels.
         </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '18px 0 0' }}>
+          <Link
+            href="/pricing"
+            data-kineo="hero-pricing-shortcut"
+            style={{
+              display: 'inline-block',
+              border: '1px solid var(--kpl-line, #D2D2CD)',
+              color: 'var(--kpl-text, #0E1116)',
+              fontWeight: 750,
+              padding: '12px 20px',
+              borderRadius: 980,
+              textDecoration: 'none',
+            }}
+          >
+            Ver planes y precios →
+          </Link>
+        </div>
 
         <TopicGeneratorForm
           campaign={CAMPAIGN}
