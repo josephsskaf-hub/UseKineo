@@ -161,7 +161,7 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     day.paid = checkout.pagou
     const added = new Set<string>(), ended = new Set<string>()
     for (const e of subscriptionsByDay.get(day.day) ?? []) {
-      if (e.name==='subscription_ended' && e.metadata.subscription_ref) ended.add(e.user_id)
+      if (e.name==='subscription_ended' && e.metadata?.subscription_ref) ended.add(e.user_id)
       else if (isNewSubscriberEvent(e.name,e.metadata)) added.add(e.user_id)
     }
     day.newPayers = added.size
