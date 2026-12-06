@@ -15,12 +15,20 @@ import type { LiveData, LiveVisitor } from '@/app/api/admin/live/route'
 import { EmailBotao, PessoaLink } from '@/components/admin/PessoaLink' // KINEO-ADMIN-PESSOA-1910
 import { NumerosDaEmpresa, UltimosCadastros, useNumerosEmpresa } from '@/components/admin/NumerosEmpresa' // KINEO-ADMIN-NUMEROS-0311
 import { PlacarFilmeGratis } from '@/components/admin/PlacarFilmeGratis' // KINEO-PLACAR-FILME-GRATIS-1611
+import countryNames from '@/lib/admin/countryNames.pt-BR.json'
 
 
-function flag(cc: string | null): string {
-  if (!cc || cc.length !== 2) return ''
-  const A = 0x1f1e6
-  return String.fromCodePoint(...[...cc.toUpperCase()].map((c) => A + c.charCodeAt(0) - 65))
+function PaisDaVisita({ country }: { country: string | null }) {
+  const code = country?.trim().toUpperCase()
+  if (!code || !Object.prototype.hasOwnProperty.call(countryNames, code)) {
+    return <span>país não identificado</span>
+  }
+  return (
+    <span className="lnp-country">
+      <img src={`/admin-flags/${code.toLowerCase()}.svg`} width={20} height={15} alt="" />
+      <span>{countryNames[code as keyof typeof countryNames]} <small>{code}</small></span>
+    </span>
+  )
 }
 
 // Assunto por calor: quem está no checkout recebe a pergunta direta; quem só
@@ -130,6 +138,9 @@ export default function LiveNowPanel({ summaryAlreadyShown = false }: { summaryA
         .lnp-atividade [data-presence] td:first-child { box-shadow: inset 3px 0 var(--presence); }
         .lnp-presence-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; font-size: 12px; color: var(--muted2); }
         .lnp-presence-badge { color: var(--presence); font-weight: 800; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; }
+        .lnp-country { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; font-size: 0.84rem; color: var(--text); }
+        .lnp-country img { align-self: center; flex: none; }
+        .lnp-country small { font-size: 0.72rem; color: var(--muted2); }
         .lnp-tabela { width: 100%; table-layout: fixed; }
         .lnp-tabela th, .lnp-tabela td { overflow-wrap: anywhere; vertical-align: top; }
         .lnp-tabela th:nth-child(1) { width: 25%; }
@@ -192,7 +203,7 @@ export default function LiveNowPanel({ summaryAlreadyShown = false }: { summaryA
                     </div>
                     {/* KINEO-ADMIN-PESSOA-1910 — o e-mail abre a TELA DA PESSOA; escrever e-mail virou o ✉ pequeno ao lado. */}
                     {/* KINEO-ADM-PAIS-2810 — fundador 28/10 no celular: o país na frente do e-mail (a coluna From fica fora da tela). */}
-                    <span title={v.country ?? 'país desconhecido'} style={{ marginRight: 6, fontSize: '0.8rem' }}>{flag(v.country)} <span style={{ color: 'var(--muted2)', fontSize: '0.7rem', fontWeight: 700 }}>{v.country ?? '??'}</span></span>
+                    <PaisDaVisita country={v.country} />{' '}
                     <PessoaLink id={v.user_id} email={v.email} style={{ color: 'var(--accent)', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.8rem' }}>
                       {v.email}
                     </PessoaLink>
@@ -276,7 +287,7 @@ export default function LiveNowPanel({ summaryAlreadyShown = false }: { summaryA
                     {v.hoursOld < 1 ? 'novo' : v.hoursOld < 48 ? `${v.hoursOld}h` : `${Math.round(v.hoursOld / 24)}d`}
                   </td>
                   <td data-label="Origem" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
-                    {flag(v.country)} {v.country ?? '—'}{v.source ? ` · ${v.source}` : ''}
+                    <PaisDaVisita country={v.country} />{v.source ? ` · ${v.source}` : ''}
                   </td>
                   <td data-label="Último sinal" style={{ padding: '9px 12px', color: 'var(--muted2)', fontSize: '0.75rem' }}>
                     {v.minutes_ago === 0 ? 'Agora' : `Há ${v.minutes_ago} min`}
