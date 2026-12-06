@@ -183,6 +183,12 @@ const navGroups: { title: string; links: { href: string; label: string; costCalc
     links: [
       { href: '/free-ai-shorts-generator', label: 'Free AI Shorts generator' },
       { href: '/free-ai-shorts', label: 'Free AI Shorts by niche' },
+      // KINEO-LINKS-INTERNOS-0612 — irriga a pagina #1 compradora e as 4 portas indexadas (de/fr/es/pt; zero lingua fora do indice).
+      { href: '/ai-video-generator/for/story-videos', label: 'AI story video generator' },
+      { href: '/free-shorts-generator/de', label: 'KI-Shorts Generator (DE)' },
+      { href: '/free-shorts-generator/fr', label: 'Générateur de Shorts IA (FR)' },
+      { href: '/generador-de-shorts-gratis', label: 'Generador de Shorts IA (ES)' },
+      { href: '/gerador-de-shorts-gratis', label: 'Gerador de Shorts IA (PT)' },
       // KINEO-SCRIPT-LIBRARY-2026-08-03 — the single most valuable link added in
       // this change. /scripts is the parent of 575 previously ORPHAN /v/[id]
       // pages; putting it in the global footer means every public page on the
