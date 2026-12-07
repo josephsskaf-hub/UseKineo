@@ -59,9 +59,20 @@ main.site-film-edition[data-um-quadro] .done-result-preview .gv-done-frame {
 .site-film-edition .episode-parent video { width: 100%; max-height: 195px; border-radius: 5px; background: var(--film-base); }
 .site-film-edition .episode-parent h2 { font-size: clamp(23px, 3vw, 40px); }
 .site-film-edition .episode-parent p { margin: 4px 0; }
+main.site-film-edition[data-um-quadro] .done-result-preview:has([data-kineo-frame-ratio="landscape"]) {
+  height: auto;
+  min-height: 0;
+  align-self: start;
+}
+main.site-film-edition[data-um-quadro] .done-result-preview .gv-done-frame[data-kineo-frame-ratio="landscape"] {
+  width: 100%!important;
+  height: auto;
+  max-height: none!important;
+}
 @media (min-width: 820px) {
+  main.fluxo-filme.site-film-edition.done-workspace[data-um-quadro] { max-width: 1200px!important; }
   main.site-film-edition[data-um-quadro] .done-result {
-    display: grid!important; grid-template-columns: minmax(280px, 1fr) minmax(300px, .9fr);
+    display: grid!important; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
     align-items: start!important; gap: 16px clamp(28px, 5vw, 72px)!important;
   }
   main.site-film-edition[data-um-quadro] .done-result-preview { grid-column: 1; grid-row: 1 / span 3; height: clamp(340px, 62svh, 680px); }
@@ -82,7 +93,7 @@ main.site-film-edition[data-um-quadro] .done-result-preview .gv-done-frame {
 [data-dashboard-moldura]:has(.site-film-edition) .ct-nav .ct-tab-active { color:var(--sp-text)!important; background:var(--sp-base)!important; box-shadow:inset 0 -2px var(--sp-action); }
 [data-dashboard-moldura]:has(.site-film-edition) .ct-nav svg { color:var(--sp-text)!important; }
 .site-film-edition .ff-cabeca { max-width:1190px; margin:0 auto 8px; }
-.site-film-edition .ff-titulo { font:500 clamp(30px,3.8vw,62px)/1.02 Georgia,serif; letter-spacing:-.045em; }
+main.site-film-edition[data-um-quadro] .ff-titulo { font:500 clamp(30px,3.8vw,62px)/1.02 Georgia,serif; letter-spacing:-.045em; }
 main.site-film-edition[data-um-quadro] .done-result-heading > h2 { font:650 13px/1.5 var(--font-manrope),Arial,sans-serif!important; letter-spacing:.02em; color:var(--sp-muted)!important; }
 .stu.site-film-edition { background:var(--sp-base)!important; color:var(--sp-text)!important; }
 .stu.site-film-edition .studio-prompt { background:var(--sp-paper)!important; border-color:var(--sp-rule)!important; color:var(--sp-text)!important; }
@@ -97,6 +108,21 @@ main.site-film-edition[data-um-quadro] .done-result-heading > h2 { font:650 13px
 .stu.site-film-edition .episode-parent video { height:clamp(96px,18svh,170px); object-fit:contain; }
 .stu.site-film-edition :is(.studio-modes,.mdlbtn,.studio-prompt,.studio-output-details,.card) { background:var(--sp-paper)!important; color:var(--sp-text)!important; border-color:var(--sp-rule)!important; box-shadow:none!important; }
 .stu.site-film-edition .studio-modes :is(button,a) { color:var(--sp-text)!important; }
+.stu.site-film-edition .diretor-kineo {
+  color: var(--sp-text); background: var(--sp-paper); border-color: var(--sp-rule);
+}
+.stu.site-film-edition .diretor-kineo :is(.dk-context,.dk-version,.dk-suggested,.dk-caption,.dk-optional,textarea,.pill) {
+  color: var(--sp-text); background: var(--sp-base); border-color: var(--sp-rule);
+}
+.stu.site-film-edition .diretor-kineo :is(.dk-lead,.dk-footnote,.dk-notice,.dk-text,.dk-version-title,.dk-kicker,.dk-consent) { color: var(--sp-muted); }
+.stu.site-film-edition .diretor-kineo .pill.on { background: var(--sp-paper); color: var(--sp-text); border-color: var(--sp-rule); }
+.stu.site-film-edition .diretor-kineo :focus-visible { outline-color: var(--sp-action); }
+@media(min-width:901px) {
+  .stu.site-film-edition { max-width: 1340px; margin-inline: auto; }
+  .stu.site-film-edition .composer-proposal-grid { grid-template-columns: minmax(0,1.25fr) minmax(300px,.75fr); }
+  .stu.site-film-edition .episode-parent { max-width: none; grid-template-columns: minmax(175px,320px) 1fr; }
+  .stu.site-film-edition .episode-parent video { height: 165px; }
+}
 @media(max-width:900px){
   .stu.site-film-edition .composer-proposal-grid { display:flex!important; flex-direction:column; gap:16px; }
   .stu.site-film-edition .composer-proposal-idea { order:0; width:100%; }
