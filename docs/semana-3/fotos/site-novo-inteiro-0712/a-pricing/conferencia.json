@@ -1,0 +1,233 @@
+{
+  "date": "2026-12-07",
+  "base": "ec0b7f899bed86cab752df1acdae345934869ed9",
+  "actor": "Conta grátis simulada, fora das três horas, país US. Relógio fixo da bancada.",
+  "externalRequests": 0,
+  "consoleErrors": [],
+  "measurements": [
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "background": "rgb(245, 243, 233)",
+      "heading": "Georgia, \"Times New Roman\", serif",
+      "body": "Manrope, Arial, sans-serif",
+      "buttons": [
+        {
+          "name": "Get Creator",
+          "rect": [
+            473,
+            517,
+            93
+          ],
+          "active": true
+        },
+        {
+          "name": "Get Starter",
+          "rect": [
+            553,
+            597,
+            89
+          ],
+          "active": true
+        },
+        {
+          "name": "Get Studio",
+          "rect": [
+            634,
+            678,
+            86
+          ],
+          "active": true
+        }
+      ],
+      "viewport": 390,
+      "faceless": true,
+      "unchanged": {
+        "headings": 22,
+        "links": 32,
+        "tables": 6,
+        "buttonNames": 15
+      },
+      "plans": [
+        "Creator150 credits per month$19per monthGet Creator",
+        "Starter40 credits per month$9per monthGet Starter",
+        "Studio470 credits per month$59per monthGet Studio"
+      ],
+      "annual": [
+        "Creator150 credits per month$160per yearGet Creator",
+        "Starter40 credits per month$76per yearGet Starter",
+        "Studio470 credits per month$496per yearGet Studio"
+      ],
+      "destination": "/api/stripe/checkout?tier=starter&billing=monthly&intro=1&tap_origin=pricing&taps_to_checkout=1&intent_campaign=mrr0610_v1_pricing_starter_monthly&kc=1"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "background": "rgb(17, 25, 21)",
+      "heading": "Georgia, \"Times New Roman\", serif",
+      "body": "Manrope, Arial, sans-serif",
+      "buttons": [
+        {
+          "name": "Get Creator",
+          "rect": [
+            473,
+            517,
+            93
+          ],
+          "active": true
+        },
+        {
+          "name": "Get Starter",
+          "rect": [
+            553,
+            597,
+            89
+          ],
+          "active": true
+        },
+        {
+          "name": "Get Studio",
+          "rect": [
+            634,
+            678,
+            86
+          ],
+          "active": true
+        }
+      ],
+      "viewport": 390,
+      "faceless": true,
+      "unchanged": {
+        "headings": 22,
+        "links": 32,
+        "tables": 6,
+        "buttonNames": 15
+      },
+      "plans": [
+        "Creator150 credits per month$19per monthGet Creator",
+        "Starter40 credits per month$9per monthGet Starter",
+        "Studio470 credits per month$59per monthGet Studio"
+      ],
+      "annual": [
+        "Creator150 credits per month$160per yearGet Creator",
+        "Starter40 credits per month$76per yearGet Starter",
+        "Studio470 credits per month$496per yearGet Studio"
+      ],
+      "destination": "/api/stripe/checkout?tier=starter&billing=monthly&intro=1&tap_origin=pricing&taps_to_checkout=1&intent_campaign=mrr0610_v1_pricing_starter_monthly&kc=1"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "light",
+      "background": "rgb(245, 243, 233)",
+      "heading": "Georgia, \"Times New Roman\", serif",
+      "body": "Manrope, Arial, sans-serif",
+      "buttons": [
+        {
+          "name": "Get Creator",
+          "rect": [
+            789,
+            833,
+            375
+          ],
+          "active": true
+        },
+        {
+          "name": "Get Starter",
+          "rect": [
+            789,
+            833,
+            375
+          ],
+          "active": true
+        },
+        {
+          "name": "Get Studio",
+          "rect": [
+            789,
+            833,
+            375
+          ],
+          "active": true
+        }
+      ],
+      "viewport": 1920,
+      "faceless": true,
+      "unchanged": {
+        "headings": 22,
+        "links": 32,
+        "tables": 6,
+        "buttonNames": 15
+      },
+      "plans": [
+        "Creator150 credits per month$19per monthGet Creator",
+        "Starter40 credits per month$9per monthGet Starter",
+        "Studio470 credits per month$59per monthGet Studio"
+      ],
+      "annual": [
+        "Creator150 credits per month$160per yearGet Creator",
+        "Starter40 credits per month$76per yearGet Starter",
+        "Studio470 credits per month$496per yearGet Studio"
+      ],
+      "destination": "/api/stripe/checkout?tier=starter&billing=monthly&intro=1&tap_origin=pricing&taps_to_checkout=1&intent_campaign=mrr0610_v1_pricing_starter_monthly&kc=1"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "background": "rgb(17, 25, 21)",
+      "heading": "Georgia, \"Times New Roman\", serif",
+      "body": "Manrope, Arial, sans-serif",
+      "buttons": [
+        {
+          "name": "Get Creator",
+          "rect": [
+            789,
+            833,
+            375
+          ],
+          "active": true
+        },
+        {
+          "name": "Get Starter",
+          "rect": [
+            789,
+            833,
+            375
+          ],
+          "active": true
+        },
+        {
+          "name": "Get Studio",
+          "rect": [
+            789,
+            833,
+            375
+          ],
+          "active": true
+        }
+      ],
+      "viewport": 1920,
+      "faceless": true,
+      "unchanged": {
+        "headings": 22,
+        "links": 32,
+        "tables": 6,
+        "buttonNames": 15
+      },
+      "plans": [
+        "Creator150 credits per month$19per monthGet Creator",
+        "Starter40 credits per month$9per monthGet Starter",
+        "Studio470 credits per month$59per monthGet Studio"
+      ],
+      "annual": [
+        "Creator150 credits per month$160per yearGet Creator",
+        "Starter40 credits per month$76per yearGet Starter",
+        "Studio470 credits per month$496per yearGet Studio"
+      ],
+      "destination": "/api/stripe/checkout?tier=starter&billing=monthly&intro=1&tap_origin=pricing&taps_to_checkout=1&intent_campaign=mrr0610_v1_pricing_starter_monthly&kc=1"
+    }
+  ]
+}
