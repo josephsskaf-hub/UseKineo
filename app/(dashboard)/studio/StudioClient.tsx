@@ -1,5 +1,12 @@
 'use client'
 
+import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { FILM_EDITION_CSS } from '@/components/siteNovo/filmEditionStyle'
+
 import { ADS_VISIVEL, CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011 · KINEO-ESCONDE-ADS-3011
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
@@ -299,6 +306,9 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const router = useRouter()
   const searchParams = useSearchParams()
   const searchSignature = searchParams.toString()
+  const episodeActor = useAccountActor()
+  const parentId = SITE_NOVO_SALVIA_0712 ? filmeDeOrigemDoLink(searchParams) : null
+  const episodeHandoff = useEpisodeHandoff(episodeActor, parentId, searchParams.get('prompt'))
   // KINEO-PRECO-VISIVEL-2026-09-02 — o padrao volta a ser o Kineo 1.
   // Medido em 30 dias, 427 pessoas com primeiro video: quem comeca no Seedance
   // gasta os 25 creditos do trial NO PRIMEIRO CLIQUE — 102 das 142 pararam ali
@@ -1013,6 +1023,9 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
       // (series_continuation_landed e generate_completed já leem series/continuation_source) e o filme de origem vai no evento.
       const filmeDeOrigem = filmeDeOrigemDoLink(new URLSearchParams(searchSignature))
       if (filmeDeOrigem) {
+        if (episodeHandoff && episodeHandoff.film.id === filmeDeOrigem && episodeHandoff.editorText !== finalPrompt) {
+          rememberEpisodeChoice(episodeHandoff.film, { ...episodeHandoff.episode, script: finalPrompt }, finalPrompt)
+        }
         q.set('series', '1')
         q.set('continuation_source', NEXT_EPISODE_SOURCE)
         q.set(SERIES_PARENT_PARAM, filmeDeOrigem)
@@ -1067,13 +1080,15 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   }
 
   return (
-    <div className="stu composer-proposal" data-stage={scriptMode === 'clip' ? 'seedance' : engine}>
+    <div className={episodeHandoff ? "stu composer-proposal edition-palette site-film-edition" : "stu composer-proposal"} data-stage={scriptMode === 'clip' ? 'seedance' : engine}>
       <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
       {/* KINEO-STUDIO-TELA-COR-2026-09-30 — cor de cada motor (gerada de STAGE_TINT); o CSS grande abaixo segue estático. */}
       <style dangerouslySetInnerHTML={{ __html: STAGE_CSS }} />
       {/* KINEO-STUDIO-CLS-2026-10-13 — o layout ANTES do conteúdo (ver STUDIO_LAYOUT_CSS no fim do arquivo). */}
       <style dangerouslySetInnerHTML={{ __html: STUDIO_LAYOUT_CSS }} />
 
+      {episodeHandoff && <><style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />
+        <EpisodeHandoff choice={episodeHandoff} /></>}
       <h1><UiLabel>Studio</UiLabel></h1>
       <p className="sub"><UiLabel>Pick an engine, write your idea, then generate.</UiLabel></p>
       {/* KINEO-ANUAL-2o-MES-2026-10-08 — só pinta para assinante elegível com a oferta ligada (o servidor decide). */}

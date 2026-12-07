@@ -1,6 +1,6 @@
 // Luz de set. Values selected from the owner’s Pricing comparison on 7 December.
 export const STUDIO_PALETTE = `
-.edition-palette {
+.edition-palette, [data-dashboard-moldura]:has(.site-film-edition) {
   --set-night-base: #121416;
   --set-night-paper: #1b1e21;
   --set-night-text: #f2f0eb;
@@ -25,7 +25,7 @@ export const STUDIO_PALETTE = `
   --sp-action-ink: var(--set-night-ink);
   color-scheme: dark;
 }
-html[data-theme="light"] .edition-palette {
+html[data-theme="light"] .edition-palette, html[data-theme="light"] [data-dashboard-moldura]:has(.site-film-edition) {
   --sp-base: var(--set-day-base);
   --sp-paper: var(--set-day-paper);
   --sp-text: var(--set-day-text);

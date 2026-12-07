@@ -1,5 +1,5 @@
 export const FILM_EDITION_CSS = `
-main.edition-palette.site-film-edition {
+.edition-palette.site-film-edition {
   --bg: var(--sp-base); --card: var(--sp-paper); --card2: var(--sp-base);
   --text: var(--sp-text); --text2: var(--sp-muted); --muted: var(--sp-muted); --muted2: var(--sp-muted);
   --border: var(--sp-rule); --border2: var(--sp-rule); --accent: var(--sp-action);
@@ -75,4 +75,15 @@ main.site-film-edition[data-um-quadro] .done-result-preview .gv-done-frame {
   main.site-film-edition[data-um-quadro] .done-result-heading > h2 { font-size: 30px!important; }
   .site-film-edition .episode-story { margin-top: 10px; padding-top: 12px; }
 }
+[data-dashboard-moldura]:has(.site-film-edition) { background:var(--sp-base)!important; }
+[data-dashboard-moldura]:has(.site-film-edition) .ct-moldura-topo,
+[data-dashboard-moldura]:has(.site-film-edition) .ct-nav { --rc-bg:var(--sp-base); --rc-text:var(--sp-text); --rc-muted:var(--sp-muted); --rc-line:var(--sp-rule); --rc-primary:var(--sp-action); color:var(--sp-text)!important; background:var(--sp-paper)!important; border-color:var(--sp-rule)!important; box-shadow:none!important; }
+[data-dashboard-moldura]:has(.site-film-edition) .ct-nav :is(a,button,summary) { color:var(--sp-text)!important; }
+[data-dashboard-moldura]:has(.site-film-edition) .ct-nav .ct-tab-active { color:var(--sp-text)!important; background:var(--sp-base)!important; box-shadow:inset 0 -2px var(--sp-action); }
+[data-dashboard-moldura]:has(.site-film-edition) .ct-nav svg { color:var(--sp-text)!important; }
+.site-film-edition .ff-cabeca { max-width:1190px; margin:0 auto 8px; }
+.site-film-edition .ff-titulo { font:500 clamp(30px,3.8vw,62px)/1.02 Georgia,serif; letter-spacing:-.045em; }
+main.site-film-edition[data-um-quadro] .done-result-heading > h2 { font:650 13px/1.5 var(--font-manrope),Arial,sans-serif!important; letter-spacing:.02em; color:var(--sp-muted)!important; }
+.stu.site-film-edition { background:var(--sp-base)!important; color:var(--sp-text)!important; }
+.stu.site-film-edition .studio-prompt { background:var(--sp-paper)!important; border-color:var(--sp-rule)!important; color:var(--sp-text)!important; }
 `
