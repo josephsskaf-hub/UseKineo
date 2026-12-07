@@ -64,4 +64,23 @@ html .klp.edition-home .knb :is(.knb-hi,.knb-hi-h,.knb-x){color:var(--sp-action)
 html .klp.edition-home .knb .knb-cta{border-radius:3px;background:var(--sp-action)!important;color:var(--sp-action-ink)!important}
 html .klp.edition-home .nav-right .btn{box-shadow:none!important}
 
+html .klp.edition-home .edition-opening::after {
+  content:""; position:absolute; inset:10px clamp(9px,1vw,20px); pointer-events:none;
+  border:1px solid color-mix(in srgb,var(--set-night-text) 28%,transparent);
+}
+html .edition-home .edition-play-row,html .edition-home .edition-foreground { position:relative; z-index:1 }
+html .edition-home .edition-credit,html .edition-home .edition-prompt figcaption {
+  letter-spacing:.12em; background:color-mix(in srgb,var(--film-base) 94%,transparent);
+}
+html .edition-home .edition-prompt blockquote { background:color-mix(in srgb,var(--film-base) 94%,transparent) }
+@media(min-width:760px) {
+  html .edition-home .edition-foreground { column-gap:clamp(36px,4vw,72px); padding-bottom:40px }
+  html .edition-home .edition-opening h1 { font-kerning:normal; letter-spacing:-.06em; line-height:.96 }
+  html .edition-home .edition-play-row { padding-top:22px }
+}
+@media(max-width:759px) {
+  html .klp.edition-home .edition-opening::after { inset:6px; border-color:color-mix(in srgb,var(--set-night-text) 22%,transparent) }
+  html .edition-home .edition-foreground { gap:17px }
+}
+
 `
