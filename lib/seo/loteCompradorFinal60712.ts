@@ -22,14 +22,14 @@ export type LoteCompradorFinal6Id =
 
 export type LoteCompradorFinal6Lang = 'en' | 'de' | 'fr' | 'es'
 
-/** Chave independente por página (default = todas false → produção idêntica à main byte a byte). */
+/** Chave independente por página (ligadas por ordem do dono "Liga tudo A", 07/12 16:50; voltar a false fecha em 404/noindex). */
 export const LOTE_COMPRADOR_FINAL6_0712_FLAGS: Readonly<Record<LoteCompradorFinal6Id, boolean>> = {
-  ai_explainer_shorts_generator: false,
-  ai_faceless_reels_generator: false,
-  de_ki_youtube_shorts_ohne_kamera: false,
-  fr_generateur_youtube_shorts_ia_voix_francaise: false,
-  fr_video_histoire_ia_faceless: false,
-  es_generador_videos_historia_ia: false,
+  ai_explainer_shorts_generator: true,
+  ai_faceless_reels_generator: true,
+  de_ki_youtube_shorts_ohne_kamera: true,
+  fr_generateur_youtube_shorts_ia_voix_francaise: true,
+  fr_video_histoire_ia_faceless: true,
+  es_generador_videos_historia_ia: true,
 }
 
 export const LOTE_COMPRADOR_FINAL6_0712_IDS: readonly LoteCompradorFinal6Id[] = [
