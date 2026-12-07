@@ -45,6 +45,12 @@ export function caminhoForaDasLinguas(pathname: string | null | undefined): bool
   const seg = p.split('/').filter(Boolean)
   const ultimo = seg[seg.length - 1] ?? ''
   if (p.startsWith('/ai-video-generator/for/') && seg.length === 3 && NOMES_DE_LINGUA.has(ultimo)) return !NOMES_INDEXADOS.has(ultimo)
+  // KINEO-NO-AR-TRAFEGO-ACHADOS-0712 — slugs compostos iniciados por língua fora das 5 (ex.: urdu-story-videos, urdu-moral-story-videos)
+  // também saem do sitemap e recebem noindex sem apagar a página; línguas das 5 (ex.: german-faceless-shorts, portuguese-story-shorts) seguem indexadas.
+  if (p.startsWith('/ai-video-generator/for/') && seg.length === 3 && ultimo.includes('-')) {
+    const prefixo = ultimo.split('-')[0] ?? ''
+    if (NOMES_DE_LINGUA.has(prefixo) && !NOMES_INDEXADOS.has(prefixo)) return true
+  }
   if (seg.length >= 2 && FAMILIAS_LOCALIZADAS.some((f) => p.startsWith(f)) && CODIGOS_DE_LINGUA.has(ultimo)) return !linguaIndexada(ultimo)
   return false
 }

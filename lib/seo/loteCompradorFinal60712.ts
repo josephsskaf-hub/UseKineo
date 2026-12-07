@@ -137,7 +137,7 @@ export const LOTE_COMPRADOR_FINAL6_0712_PAGES: Readonly<Record<LoteCompradorFina
     h1: 'AI Explainer Shorts Generator',
     lead:
       'Turn a complex concept, how-it-works breakdown, or educational script into a clear 9:16 vertical Short. Kineo plans each visual beat, keeps your exact spoken lines when you paste a script, adds clean AI voiceover and burned-in captions, and exports one MP4 — with your first 15-second test film free in supported countries.',
-    navCtaLabel: 'Create explainer Short',
+    navCtaLabel: 'Create Short',
     ctaLabel: 'Create my explainer Short →',
     heroPricingLabel: 'See plans & pricing →',
     ctaHelperPrefix: 'Opens Studio pre-filled with “',
@@ -208,7 +208,7 @@ export const LOTE_COMPRADOR_FINAL6_0712_PAGES: Readonly<Record<LoteCompradorFina
     h1: 'AI Faceless Instagram Reels Generator',
     lead:
       'Publish vertical 9:16 faceless Instagram Reels without stepping in front of a camera or editing on a timeline. Enter one idea or paste a short script, and Kineo generates every scene, adds AI voiceover, burns in mobile-safe captions, and exports one MP4 ready for Reels, YouTube Shorts, and TikTok.',
-    navCtaLabel: 'Create faceless Reel',
+    navCtaLabel: 'Create Reel',
     ctaLabel: 'Create my faceless Reel →',
     heroPricingLabel: 'See plans & pricing →',
     ctaHelperPrefix: 'Opens Studio with “',
@@ -267,7 +267,7 @@ export const LOTE_COMPRADOR_FINAL6_0712_PAGES: Readonly<Record<LoteCompradorFina
     h1: 'Faceless YouTube Shorts ohne Kamera auf Deutsch',
     lead:
       'Produziere faceless YouTube Shorts im 9:16-Hochformat komplett ohne Kamera, Mikrofon und Schnittprogramm: Idee oder deutsches Skript eingeben, KI-Stimme, generierte Szenen und eingebrannte Untertitel automatisch erstellen lassen und als fertiges MP4 herunterladen — ohne Wasserzeichen in bezahlten Plänen (erster 15-Sekunden-Testfilm kostenlos in unterstützten Ländern).',
-    navCtaLabel: 'Deutschen Short erstellen',
+    navCtaLabel: 'Short erstellen',
     ctaLabel: 'Meinen deutschen Short erstellen →',
     heroPricingLabel: 'Pläne & Preise ansehen →',
     ctaHelperPrefix: 'Öffnet das Studio auf Deutsch mit „',
@@ -328,7 +328,7 @@ export const LOTE_COMPRADOR_FINAL6_0712_PAGES: Readonly<Record<LoteCompradorFina
     h1: 'Générateur de YouTube Shorts IA avec voix off française',
     lead:
       'Créez des YouTube Shorts 9:16 narrés en français à partir d’une idée ou de votre propre script, sans caméra ni logiciel de montage. Kineo génère chaque scène, ajoute la voix off française, incruste les sous-titres synchronisés et exporte un MP4 propre dans les offres payantes (premier film test de 15 s gratuit dans les pays éligibles).',
-    navCtaLabel: 'Créer un Short FR',
+    navCtaLabel: 'Créer un Short',
     ctaLabel: 'Créer mon Short en français →',
     heroPricingLabel: 'Voir les offres et tarifs →',
     ctaHelperPrefix: 'Ouvre le Studio en français avec « ',
@@ -389,7 +389,7 @@ export const LOTE_COMPRADOR_FINAL6_0712_PAGES: Readonly<Record<LoteCompradorFina
     h1: 'Créez des vidéos d’histoires IA faceless en français',
     lead:
       'Transformez un récit, un mystère ou une histoire courte en vidéo verticale 9:16 sans jamais apparaître à l’écran. Kineo génère les scènes, la narration en français, les sous-titres incrustés et une musique optionnelle en une seule étape (premier film test de 15 s gratuit dans les pays éligibles ; export sans filigrane sur abonnement).',
-    navCtaLabel: 'Créer une histoire IA',
+    navCtaLabel: 'Créer histoire',
     ctaLabel: 'Créer ma vidéo d’histoire →',
     heroPricingLabel: 'Voir les offres et tarifs →',
     ctaHelperPrefix: 'Ouvre Studio en français avec « ',
@@ -450,7 +450,7 @@ export const LOTE_COMPRADOR_FINAL6_0712_PAGES: Readonly<Record<LoteCompradorFina
     h1: 'Generador de videos de historias con IA y voz en español',
     lead:
       'Crea videos verticales 9:16 de historias narradas en español para YouTube Shorts, Reels y TikTok sin grabarte ni editar en línea de tiempo. Escribe una premisa o pega tu guion y Kineo genera las escenas, la voz en español, los subtítulos sincronizados y música opcional en un solo paso (primer video de prueba de 15 s gratis en países compatibles).',
-    navCtaLabel: 'Crear historia en español',
+    navCtaLabel: 'Crear historia',
     ctaLabel: 'Crear mi video de historia →',
     heroPricingLabel: 'Ver planes y precios →',
     ctaHelperPrefix: 'Abre el estudio en español con «',

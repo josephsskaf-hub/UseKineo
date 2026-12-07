@@ -9,11 +9,14 @@ import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
 import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
 import { TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { caminhoForaDasLinguas } from '@/lib/seo/linguasPublicas0311'
 const BASE='https://www.usekineo.com'
 const path=(slug:string)=>'/ai-video-generator/for/'+slug
 export function citationToolMetadata(tool:CitationTool):Metadata {
- const url=BASE+path(tool.slug)
- return {metadataBase:new URL(BASE),title:tool.title,description:tool.intro,alternates:{canonical:url},openGraph:{title:tool.title,description:tool.intro,url,type:'website'},twitter:{card:'summary_large_image',title:tool.title,description:tool.intro}}
+ const slugPath=path(tool.slug)
+ const url=BASE+slugPath
+ const robots=caminhoForaDasLinguas(slugPath)?{index:false,follow:false}:undefined
+ return {metadataBase:new URL(BASE),title:tool.title,description:tool.intro,alternates:{canonical:url},openGraph:{title:tool.title,description:tool.intro,url,type:'website'},twitter:{card:'summary_large_image',title:tool.title,description:tool.intro},...(robots?{robots}:{})}
 }
 const CSS=`
 .ct-tool{max-width:1040px;margin:auto;padding:24px 20px 60px;color:var(--kpl-text,#0e1116)}

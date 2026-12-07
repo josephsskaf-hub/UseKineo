@@ -70,6 +70,7 @@ const PAGE_CSS = [
   '.lc27-link{color:var(--kpl-accent);font-weight:750;text-decoration:none}',
   '.lc27-link:hover{text-decoration:underline}',
   '@media (max-width:780px){.lc27{padding:26px 14px 56px}.lc27-steps,.lc27-hooks,.lc27-film{grid-template-columns:1fr}.lc27-tbl{table-layout:fixed;font-size:.82rem}.lc27-tbl th,.lc27-tbl td{padding:9px 8px;word-break:break-word}.lc27-tbl td:first-child{white-space:normal;width:24%}}',
+  '@media (max-width:420px){.kpn-in{gap:10px!important;padding-right:12px!important}.kpn-right>.kpn-cta{padding:4px 10px!important;font-size:12.5px!important;max-width:calc(100vw - 172px);white-space:normal!important;text-align:center;line-height:1.15;min-height:36px;height:auto!important}}',
 ].join('')
 
 function dynamicEnginesCell(lang: LoteCompradorFinal6Lang): string {
