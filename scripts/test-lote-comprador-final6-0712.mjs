@@ -99,9 +99,24 @@ assert.match(compSrc, /<style\s+dangerouslySetInnerHTML=\{\{\s*__html:\s*PAGE_CS
 assert.doesNotMatch(compSrc, /<style>\{/)
 console.log('ok   R4: 6/6 filmes reais, 6/6 rotas, CTAs enxutos /create/film + language e <style> seguro para hidratação')
 
-// R5: mutantes
+// R5: selo fora do vídeo (nunca sobre a marca d'água usekineo.com/free) e lido do registro do filme (nunca texto fixo)
+function checkBadgeForaDoVideo(source) {
+  const vidBlock = source.match(/<div className="lc27-vid">[\s\S]*?<\/div>/)?.[0] ?? ''
+  assert.ok(vidBlock.includes('<video '), 'R5: player <video> presente em .lc27-vid')
+  assert.doesNotMatch(vidBlock, /lc27-badge|film-engine-badge/, 'R5: .lc27-vid não pode conter selo sobreposto ao vídeo')
+  const badgeCss = source.match(/\.lc27-badge\{[^}]+\}/)?.[0] ?? ''
+  assert.ok(badgeCss.length > 0, 'R5: regra .lc27-badge presente')
+  assert.doesNotMatch(badgeCss, /position:\s*absolute|top:\s*8px|left:\s*8px/i, 'R5: .lc27-badge não pode ficar sobreposto em position:absolute')
+  assert.match(source, /\{film\.engineName\s*\?[\s\S]*?data-kineo="film-engine-badge">\{film\.engineName\}<\/span>/, 'R5: selo lê film.engineName do registro do vídeo')
+  assert.doesNotMatch(source, /Kling\s*3|Seedance\s*1\.5/i, 'R5: zero nome de motor fixo no componente')
+}
+checkBadgeForaDoVideo(compSrc)
+console.log('ok   R5: selo .lc27-badge fora do vídeo (0 sobreposição na marca d’água) e derivado do registro real do vídeo')
+
+// R6: mutantes
 assert.throws(() => assert.doesNotMatch('$9/mo', /\$\s?\d/))
 assert.throws(() => assert.doesNotMatch('DACH eingeschlossen', /DACH eingeschlossen|EE\.\s?UU\.|México/))
 assert.throws(() => assert.equal(m.loteCompradorFinal6SitemapPaths(oneOn).length, 0))
-console.log('ok   R5: 3/3 mutantes reprovados')
+assert.throws(() => checkBadgeForaDoVideo(compSrc.replace('<video src={film.previewPath} poster={film.posterPath} muted playsInline controls preload="none" />', '<video src={film.previewPath} /><span className="lc27-badge">{film.engineName}</span>')))
+console.log('ok   R6: 4/4 mutantes reprovados')
 console.log('\nPASS (6 páginas finais do lote de 12 · KINEO-LOTE-COMPRADOR-FINAL6-0712)')

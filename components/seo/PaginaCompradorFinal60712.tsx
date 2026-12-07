@@ -55,7 +55,7 @@ const PAGE_CSS = [
   '.lc27-film{display:grid;gap:22px;grid-template-columns:minmax(220px,280px) minmax(0,1fr);align-items:start}',
   '.lc27-vid{position:relative;aspect-ratio:9/16;overflow:hidden;border-radius:12px;background:#000;width:100%;max-width:280px;justify-self:center}',
   '.lc27-vid video{display:block;width:100%;height:100%;object-fit:cover}',
-  '.lc27-badge{position:absolute;left:8px;top:8px;z-index:2;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.68);padding:3px 8px;font-size:11px;font-weight:750;letter-spacing:.05em;color:#fff;text-transform:uppercase}',
+  '.lc27-badge{display:inline-flex;align-items:center;margin:0 0 10px;border-radius:999px;border:1px solid var(--kpl-line);background:var(--kpl-zebra);padding:4px 10px;font-size:11px;font-weight:750;letter-spacing:.05em;color:var(--kpl-muted);text-transform:uppercase}',
   '.lc27-honest{margin:0 0 14px;padding:10px 14px;border-radius:10px;border:1px solid var(--kpl-line);background:var(--kpl-zebra);color:var(--kpl-body);font-size:.88rem;line-height:1.5}',
   '.lc27-quote{margin:0 0 16px;padding:12px 14px;border-left:3px solid var(--kpl-accent);background:var(--kpl-zebra);border-radius:0 10px 10px 0;color:var(--kpl-text);font-size:.95rem;line-height:1.55}',
   '.lc27-hooks{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}',
@@ -206,9 +206,11 @@ export default function PaginaCompradorFinal60712({ id }: { id: LoteCompradorFin
             <div className="lc27-card lc27-film">
               <div className="lc27-vid">
                 <video src={film.previewPath} poster={film.posterPath} muted playsInline controls preload="none" />
-                <span className="lc27-badge">{film.engineName}</span>
               </div>
               <div>
+                {film.engineName ? (
+                  <span className="lc27-badge" data-kineo="film-engine-badge">{film.engineName}</span>
+                ) : null}
                 <h3 className="lc27-step-t" style={{ fontSize: '1.12rem', marginBottom: 10 }}>{film.title}</h3>
                 <p style={{ margin: '0 0 8px', fontSize: '.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--kpl-muted)' }}>
                   {p.filmPromptLabel}
