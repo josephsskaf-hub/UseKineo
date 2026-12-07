@@ -1,0 +1,89 @@
+{
+  "base": "49a4538043e1dbf35e74c61713599c8e86f7b6e8",
+  "photos": [
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "who": "visitante",
+      "view": 390,
+      "cta": 774,
+      "footer": true,
+      "tables": 3,
+      "faceless": true,
+      "chars": 5376,
+      "passage": "exact",
+      "preview": "played"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "who": "conta",
+      "view": 390,
+      "cta": 774,
+      "footer": true,
+      "tables": 3,
+      "faceless": true,
+      "chars": 5376,
+      "passage": "exact",
+      "preview": "played"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "who": "visitante",
+      "view": 390,
+      "cta": 774,
+      "footer": true,
+      "tables": 3,
+      "faceless": true,
+      "chars": 5376,
+      "passage": "exact",
+      "preview": "played"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "light",
+      "who": "visitante",
+      "view": 1920,
+      "cta": 1036,
+      "footer": true,
+      "tables": 3,
+      "faceless": true,
+      "chars": 5376,
+      "passage": "exact",
+      "preview": "played"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "who": "visitante",
+      "view": 1920,
+      "cta": 1036,
+      "footer": true,
+      "tables": 3,
+      "faceless": true,
+      "chars": 5376,
+      "passage": "exact",
+      "preview": "played"
+    }
+  ],
+  "errors": [],
+  "eventNames": [
+    "homepage_view",
+    "home_prompt_first_viewed",
+    "home_film_entry_exposed",
+    "home_preview_opened",
+    "home_idea_box",
+    "create_tab_viewed",
+    "mrr_studio_viewed",
+    "studio_simple_viewed",
+    "pricing_view",
+    "pricing_currency_resolved",
+    "pricing_free_film_band_viewed"
+  ]
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "theme": "light",
+    "base": "rgb(238, 240, 241)",
+    "action": "#9a5207",
+    "screen": "1 → 2",
+    "errors": [],
+    "external": []
+  },
+  {
+    "theme": "dark",
+    "base": "rgb(18, 20, 22)",
+    "action": "#f0a44a",
+    "screen": "1 → 2",
+    "errors": [],
+    "external": []
+  }
+]
