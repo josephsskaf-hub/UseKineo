@@ -1,9 +1,26 @@
-import { filmNoteScore, type FilmNotes, type FilmNoteWindow } from './filmNotes'
+import {
+  filmNoteScore,
+  type ActiveEngineWindow,
+  type FilmNotes,
+  type FilmNoteWindow,
+  type OrdinalDurationSegment,
+} from './filmNotes'
 import { engineLabelFor, isLegacyFreeFilmFallback, recordedFilmEngine, verifiedFilmEngine, type FilmEngineEvent } from '../engineLabel'
+
+export const MONITOR_LIMIT = 30
+export const MONITOR_DEFAULT_RECENT_LIMIT = 5
 
 export type MonitorFilm = {
   id: string
   title: string
+  userId?: string | null
+  userEmail?: string | null
+  country?: string | null
+  paying?: boolean | null
+  filmNumber?: number | null
+  requestedDuration?: number | null
+  deliveredDuration?: number | null
+  reserveAlert?: boolean
   engine: string | null
   secondary: string | null
   engineNote: string | null
@@ -23,9 +40,9 @@ export interface FilmMonitorSnapshot {
   reviews: MonitorFilm[]
   checked: string
   noteStats?: FilmNoteWindow[] | null
+  engineWindows?: ActiveEngineWindow[] | null
+  ordinalDurationStats?: OrdinalDurationSegment[] | null
 }
-
-export const MONITOR_LIMIT = 30
 
 export const reviewerScore = filmNoteScore
 

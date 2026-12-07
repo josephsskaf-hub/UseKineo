@@ -1,23 +1,35 @@
 .an-wrap{min-width:0;display:block;text-align:left;font-variant-numeric:tabular-nums}
-.an-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.an-score{min-width:0;display:grid;align-content:start;gap:3px;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--card2);color:var(--text);font-size:12px;line-height:1.25;overflow-wrap:anywhere}
-.an-score strong{font-size:14px;font-weight:800}
+.an-cards{display:grid;grid-template-columns:minmax(130px,1.25fr) minmax(120px,1fr);gap:6px}
+.an-score{min-width:0;display:grid;align-content:start;gap:3px;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card2);color:var(--text);font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.an-score strong{font-size:15px;font-weight:800}
 .an-score small,.an-missing{font-size:12px;color:var(--muted2)}
-.an-score[data-reviewer=auto]{background:transparent}
-.an-warning,.an-score .an-warning{color:var(--warning,#a65705);font-size:12px;font-weight:800}
-.an-wrap[data-nota-atrasada]{border-inline-start:3px solid var(--warning,#a65705);padding-inline-start:5px}
-.an-summary{padding:16px 20px;border-top:1px solid var(--border);color:var(--text);font-size:13px}
-.an-summary h3,.an-summary h4{margin:6px 0;font-weight:800}
+.an-score[data-reviewer=auto]{background:transparent;opacity:.86}
+.an-score[data-reviewer=auto] strong{font-size:13px;font-weight:700}
+.an-score[data-reviewer=auto]>span:first-child{font-size:11px;color:var(--muted2)}
+.an-warning,.an-score .an-warning{color:var(--warning,#a65705);font-size:12px;font-weight:800;margin-top:4px;display:inline-block}
+.an-wrap[data-nota-atrasada]{border-inline-start:3px solid var(--warning,#a65705);padding-inline-start:6px}
+.an-h3-alert{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:6px;background:color-mix(in srgb,var(--warning,#a65705) 16%,transparent);border:1px solid color-mix(in srgb,var(--warning,#a65705) 55%,transparent);color:var(--warning,#d4822a);font-size:11px;font-weight:800;letter-spacing:.01em;vertical-align:middle}
+.an-summary{padding:16px 20px;border-top:1px solid var(--border);color:var(--text);font-size:13px;min-width:0;max-width:100%}
+.an-summary h3,.an-summary h4{margin:8px 0 6px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .an-summary p{margin:4px 0 12px;color:var(--muted2)}
-.an-summary table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
-.an-summary th,.an-summary td{padding:6px;vertical-align:top;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
-.an-summary th:first-child{width:42%}
+.an-summary table{width:100%;border-collapse:collapse;text-align:left}
+.an-summary:not(.an-matrix) table{table-layout:fixed}
+.an-summary th,.an-summary td{padding:7px 8px;vertical-align:top;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.an-summary:not(.an-matrix) th:first-child{width:38%}
+.an-table-scroll{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.an-matrix table{min-width:640px}
+.an-matrix th:first-child{width:130px;white-space:nowrap}
+.an-segment-total{font-size:12px;font-weight:600;color:var(--muted2);font-variant-numeric:tabular-nums}
+.an-cell-stat strong{font-size:14px}
+.an-cell-stat small{color:var(--muted2)}
+.an-cell-empty{color:var(--muted2)}
+.an-total-row th,.an-total-row td{border-top:1px solid var(--border2,#303947);background:color-mix(in srgb,var(--card2) 45%,transparent)}
 .fm-monitor .fm-rating-main{flex:1;min-width:0}
-.fm-list button:has(.an-wrap){align-items:flex-start}
 .fm-list .an-score b,.fm-list .an-score small{margin:0}
 .admin-cadastros .an-wrap{min-width:240px}
 @media(max-width:640px){
   .an-summary{padding:12px}
+  .an-cards{grid-template-columns:1fr 1fr}
   .admin-cadastros,.admin-cadastros tbody{display:block;width:100%}
   .admin-cadastros thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
   .admin-cadastros tbody tr{display:grid;grid-template-columns:1fr 1fr}

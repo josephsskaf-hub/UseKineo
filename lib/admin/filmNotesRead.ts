@@ -43,9 +43,14 @@ export async function readFilmNotes(db: Db, films: readonly FilmKey[], route: st
   }))
 }
 
-export async function readFilmEngineEvents(db: Db, renderIds: string[], route: string) {
-  const claims = await readFilmBatches(renderIds, async batch => (await readAll<{ render: string; generation: string }>(() => db.from('events')
-    .select('id,render:metadata->>render_id,generation:metadata->>generation_id')
+function parsePositiveDuration(raw: unknown): number | null {
+  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null
+}
+
+export async function readFilmEngineData(db: Db, renderIds: string[], route: string) {
+  const claims = await readFilmBatches(renderIds, async batch => (await readAll<{ render: string; generation: string; duration?: unknown }>(() => db.from('events')
+    .select('id,render:metadata->>render_id,generation:metadata->>generation_id,duration:metadata->duration')
     .eq('name', 'compose_submission_claim').in('metadata->>render_id', batch) as never,
   { route, table: 'events' })).data ?? [])
   const ids = claims.flatMap(claim => claim.generation ? [claim.generation] : [])
@@ -59,9 +64,41 @@ export async function readFilmEngineEvents(db: Db, renderIds: string[], route: s
     if (!byGeneration.has(event.generation)) byGeneration.set(event.generation, event)
   }
   const byRender = new Map<string, FilmEngineEvent>()
+  const durations = new Map<string, number>()
   for (const claim of claims) {
+    if (claim.render) {
+      const duration = parsePositiveDuration(claim.duration)
+      if (duration !== null && !durations.has(claim.render)) durations.set(claim.render, duration)
+    }
     const event = byGeneration.get(claim.generation)
     if (event && claim.render && !byRender.has(claim.render)) byRender.set(claim.render, event)
   }
-  return byRender
+  return { events: byRender, durations }
+}
+
+export async function readFilmEngineEvents(db: Db, renderIds: string[], route: string) {
+  return (await readFilmEngineData(db, renderIds, route)).events
+}
+
+export async function readFilmAccountOrdinals(db: Db, userIds: string[], route: string): Promise<Map<string, number>> {
+  const rows = await readFilmBatches(userIds, async batch => (await readAll<{ id: string; user_id: string; created_at: string }>(() => db.from('videos')
+    .select('id,user_id,created_at').like('quality_mode', 'cinematic%').eq('status', 'completed')
+    .in('user_id', batch) as never,
+  { route, table: 'videos' })).data ?? [])
+  const byUser = new Map<string, Array<{ id: string; created_at: string }>>()
+  for (const row of rows) {
+    if (!row.id || !row.user_id) continue
+    const list = byUser.get(row.user_id) ?? []
+    list.push({ id: row.id, created_at: row.created_at })
+    byUser.set(row.user_id, list)
+  }
+  const ordinals = new Map<string, number>()
+  for (const list of byUser.values()) {
+    const seen = new Set<string>()
+    const ordered = list
+      .filter(item => !seen.has(item.id) && seen.add(item.id))
+      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id))
+    ordered.forEach((item, index) => ordinals.set(item.id, index + 1))
+  }
+  return ordinals
 }

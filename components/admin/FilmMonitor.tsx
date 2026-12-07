@@ -1,10 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { FilmMonitorSnapshot, MonitorFilm } from '@/lib/admin/filmMonitor'
+import { MONITOR_DEFAULT_RECENT_LIMIT, type FilmMonitorSnapshot, type MonitorFilm } from '@/lib/admin/filmMonitor'
+import countryNames from '@/lib/admin/countryNames.pt-BR.json'
 import './film-monitor.css'
 import { useLiveNow } from './LiveNowData'
-import FilmNoteCards, { FilmNoteStats } from './FilmNoteCards'
+import FilmNoteCards, { FilmNoteStats, FilmOrdinalDurationStats } from './FilmNoteCards'
+import { PessoaLink } from './PessoaLink'
 import TresFiltros from './TresFiltros' // KINEO-ADMIN-3-FILTROS-0112
 import GrowthNumbers from './GrowthNumbers'
 import { ADMIN_NUMEROS_0612 } from '@/lib/admin/growthDays0612'
@@ -16,11 +18,37 @@ const formatScore = (n: number) => n.toLocaleString('pt-BR',{ maximumFractionDig
 const usd = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
 const time = (raw: string) => new Date(raw).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})
 const day = (raw: string) => new Date(raw).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})
+const namesByCode = countryNames as Record<string, string>
+
+function countryLabel(code: string | null | undefined): string {
+  const iso = (code ?? '').trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(iso)) return 'País não identificado'
+  return `${namesByCode[iso] ?? iso} (${iso})`
+}
+
+function durationText(requested: number | null | undefined, delivered: number | null | undefined): string {
+  const req = typeof requested === 'number' && requested > 0 ? `${requested} s` : '—'
+  const del = typeof delivered === 'number' && delivered > 0 ? `${delivered} s` : '—'
+  return `Pedida ${req} · Entregue ${del}`
+}
+
+function CountryTag({ country }: { country: string | null | undefined }) {
+  const iso = (country ?? '').trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(iso)) return <span className="fm-badge">País —</span>
+  return (
+    <span className="fm-badge fm-country" title={countryLabel(iso)}>
+      <img src={`/admin-flags/${iso.toLowerCase()}.svg`} alt="" width={16} height={12} />
+      <span>{namesByCode[iso] ?? iso}</span>
+      <small>{iso}</small>
+    </span>
+  )
+}
 
 export default function FilmMonitor({ business, filtros = null }: { business: BusinessSummary | null; filtros?: TresFiltrosData | null }) {
   const { data: live, err: liveError } = useLiveNow()
   const [snap,setSnap] = useState<FilmMonitorSnapshot | null>(null)
   const [mode,setMode] = useState<Mode>('recent')
+  const [showAllRecent,setShowAllRecent] = useState(false)
   const [query,setQuery] = useState('')
   const [selected,setSelected] = useState<string | null>(null)
   const [paused,setPaused] = useState(false)
@@ -58,11 +86,16 @@ export default function FilmMonitor({ business, filtros = null }: { business: Bu
   },[paused,refresh])
 
   const recent = snap?.recent ?? []
-  const needsReviewer = (f: MonitorFilm) => f.notes ? !f.notes.gemini && !f.notes.claude : f.score === null
+  const needsReviewer = (f: MonitorFilm) => f.notes ? !f.notes.gemini : f.score === null
   const pending = recent.filter(needsReviewer).length
   const now = snap ? Date.parse(snap.checked) : Date.now()
-  const list = (mode==='reviews' ? snap?.reviews ?? [] : recent).filter(f => (mode!=='pending' || needsReviewer(f)) && (f.title+' '+(f.engine||'')+' '+(f.secondary||'')).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-  const film = list.find(f => f.id===selected) ?? list[0]
+  const search = query.trim().toLocaleLowerCase()
+  const list = (mode==='reviews' ? snap?.reviews ?? [] : recent).filter(f =>
+    (mode!=='pending' || needsReviewer(f)) &&
+    (f.title+' '+(f.engine||'')+' '+(f.secondary||'')+' '+(f.userEmail||'')+' '+(f.country||'')).toLocaleLowerCase().includes(search))
+  const canToggleRecent = mode === 'recent' && !search && list.length > MONITOR_DEFAULT_RECENT_LIMIT
+  const visibleList = canToggleRecent && !showAllRecent ? list.slice(0, MONITOR_DEFAULT_RECENT_LIMIT) : list
+  const film = visibleList.find(f => f.id===selected) ?? list.find(f => f.id===selected) ?? visibleList[0]
   function tab(m: Mode) {setMode(m); setSelected(null)}
   return <section className="fm-desk" aria-labelledby="fm-title">
     <header className="fm-title"><div><p>Administração</p><h1 id="fm-title">Visão geral</h1></div><a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório completo ↓</a></header>
@@ -78,24 +111,57 @@ export default function FilmMonitor({ business, filtros = null }: { business: Bu
     </div>
     {liveError && <p role="status" className="fm-live-error">Leitura de presença indisponível{live ? ' · exibindo a última leitura' : ''}.</p>}
     <div className="fm-monitor">
-      <header className="fm-heading"><div><h2>Qualidade dos filmes</h2><p>Nota do revisor · escala de 0 a 10</p></div>
+      <header className="fm-heading"><div><h2>Qualidade dos filmes</h2><p>Nota do Gemini · escala de 0 a 10</p></div>
         <div className="fm-actions"><button type="button" aria-pressed={!paused} onClick={()=>setPaused(!paused)}>{paused?'Retomar':'Pausar'}</button><button type="button" disabled={loading} onClick={()=>void refresh()}>{loading?'Atualizando…':'Atualizar'}</button></div>
       </header>
       <p className={'fm-status'+(error?' fm-error':'')} role="status">{error ? error+' ' : paused ? 'Atualização pausada · ' : 'Atualiza a cada 15 s · '}{snap?'Última leitura '+day(snap.checked)+' às '+time(snap.checked)+' BRT':loading?'Carregando notas…':'Sem leitura confirmada'}</p>
-      <div className="fm-controls"><div role="group" aria-label="Filtrar filmes">{([['recent','Filmes recentes'],['reviews','Últimas avaliações'],['pending','Pendentes'+(snap?' · '+pending:'')]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={mode===key} onClick={()=>tab(key)}>{label}</button>)}</div><input type="search" aria-label="Buscar no recorte" placeholder="Buscar filme ou motor" value={query} onChange={e=>setQuery(e.target.value)} /></div>
-      <div className="fm-grid"><div><p className="fm-range">{mode==='reviews'?'Até 30 filmes com avaliações recentes':'Até 30 filmes concluídos mais recentes por data de criação'}</p>
-        <div className="fm-list" aria-label="Lista de filmes">{list.map(f=><button type="button" key={f.id} data-film-id={f.id} aria-pressed={film?.id===f.id} aria-controls="fm-detail" onClick={()=>{setSelected(f.id);if(window.matchMedia("(max-width: 850px)").matches)document.getElementById("fm-detail")?.focus()}}><span className="fm-rating-main"><b>{f.title}</b><small>{f.engine || (f.reviewEngine ? 'Nota · ' + f.reviewEngine : 'Motor não registrado')}{f.created?' · '+day(f.created):''}</small>{f.notes && <FilmNoteCards notes={f.notes} deliveredAt={f.created} now={now} />}</span>{!f.notes && <strong className={f.score===null?'fm-pending':'fm-score'}>{f.score===null?'Pendente':formatScore(f.score)}</strong>}</button>)}
-        {!list.length && <p>{error && !snap?'Não foi possível carregar os filmes.':!snap?'Aguardando leitura.':query?'Nenhum filme corresponde à busca.':mode==='pending'?'Nenhuma nota pendente neste recorte.':'Nenhum registro neste recorte.'}</p>}</div>
+      <div className="fm-controls"><div role="group" aria-label="Filtrar filmes">{([['recent','Filmes recentes'],['reviews','Últimas avaliações'],['pending','Pendentes'+(snap?' · '+pending:'')]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={mode===key} onClick={()=>tab(key)}>{label}</button>)}</div><input type="search" aria-label="Buscar no recorte" placeholder="Buscar filme, pessoa ou motor" value={query} onChange={e=>setQuery(e.target.value)} /></div>
+      <div className="fm-grid"><div>
+        <div className="fm-range-bar">
+          <p className="fm-range">{mode==='reviews'?'Até 30 filmes com avaliações recentes':mode==='pending'?'Filmes aguardando nota do Gemini':showAllRecent?`Mostrando ${visibleList.length} de até 30 filmes concluídos mais recentes`:`Mostrando os ${visibleList.length} últimos de ${list.length} filmes concluídos`}</p>
+          {canToggleRecent && <button type="button" className="fm-more-btn" onClick={()=>setShowAllRecent(v=>!v)}>{showAllRecent ? 'Mostrar só os 5 últimos' : `Ver mais (${list.length})`}</button>}
+        </div>
+        <div className="fm-list" data-expanded={showAllRecent || mode !== 'recent' || Boolean(search) || undefined} aria-label="Lista de filmes">{visibleList.map(f=>(
+          <article className="fm-item" key={f.id} data-film-id={f.id} data-selected={film?.id===f.id || undefined} data-h3-reserve={f.reserveAlert || undefined}>
+            <div className="fm-item-meta">
+              <span className="fm-creator"><PessoaLink id={f.userId} email={f.userEmail}>{f.userEmail || (f.userId ? f.userId.slice(0, 8) : 'Sem conta')}</PessoaLink></span>
+              <CountryTag country={f.country} />
+              <span className="fm-badge" data-plan={f.paying ? 'paying' : 'free'}>{f.paying === null ? 'Plano —' : f.paying ? 'Assinante' : 'Grátis'}</span>
+              {f.filmNumber ? <span className="fm-badge">{f.filmNumber}º filme</span> : null}
+              <span className="fm-badge">{durationText(f.requestedDuration, f.deliveredDuration)}</span>
+              {f.reserveAlert && <span className="fm-alert-badge" data-h3-reserve-alert="">Caiu no motor de reserva</span>}
+            </div>
+            <button type="button" className="fm-item-select" aria-pressed={film?.id===f.id} aria-controls="fm-detail" onClick={()=>{setSelected(f.id);if(window.matchMedia("(max-width: 850px)").matches)document.getElementById("fm-detail")?.focus()}}>
+              <span className="fm-rating-main">
+                <b>{f.title}</b>
+                <small>{f.engine || (f.reviewEngine ? 'Nota · ' + f.reviewEngine : 'Motor não registrado')}{f.created?' · '+day(f.created)+' '+time(f.created)+' BRT':''}</small>
+                {f.notes && <FilmNoteCards notes={f.notes} deliveredAt={f.created} now={now} />}
+              </span>
+              {!f.notes && <strong className={f.score===null?'fm-pending':'fm-score'}>{f.score===null?'Pendente':formatScore(f.score)}</strong>}
+            </button>
+          </article>
+        ))}
+        {!visibleList.length && <p>{error && !snap?'Não foi possível carregar os filmes.':!snap?'Aguardando leitura.':query?'Nenhum filme corresponde à busca.':mode==='pending'?'Nenhuma nota pendente neste recorte.':'Nenhum registro neste recorte.'}</p>}</div>
       </div><FilmDetail film={film} now={now} /></div>
-      <FilmNoteStats windows={snap?.noteStats} />
+      <FilmNoteStats windows={snap?.engineWindows} />
+      <FilmOrdinalDurationStats segments={snap?.ordinalDurationStats} />
     </div>
   </section>
 }
 function FilmDetail({film, now}:{film?:MonitorFilm; now: number}) {
   return <aside id="fm-detail" tabIndex={-1} aria-label="Detalhes do filme" className="fm-detail">{film ? <>
     <p>Filme selecionado</p><h3>{film.title}</h3>
-    {film.notes ? <FilmNoteCards notes={film.notes} deliveredAt={film.created} now={now} /> : <div className="fm-grade"><b>{film.score===null?'—':formatScore(film.score)}</b><span>/ 10 · revisor</span></div>}
-    <dl><dt>Motor de render</dt><dd>{film.engine||'Sem registro'}</dd><dt>{film.engineNote?.startsWith('Render conjunto')?'Outro motor do render':'Motor secundário'}</dt><dd>{film.secondary || 'Sem registro'}</dd><dt>Avaliação</dt><dd>{film.reviewed?day(film.reviewed)+' · '+time(film.reviewed)+' BRT':film.score===null?'Pendente':'Data não disponível'}</dd></dl>
+    {film.reserveAlert && <p className="fm-alert-badge" data-h3-reserve-alert="">Caiu no motor de reserva (MiniMax H3 Turbo)</p>}
+    {film.notes ? <FilmNoteCards notes={film.notes} deliveredAt={film.created} now={now} /> : <div className="fm-grade"><b>{film.score===null?'—':formatScore(film.score)}</b><span>/ 10 · Gemini</span></div>}
+    <dl>
+      <dt>Quem fez</dt><dd><PessoaLink id={film.userId} email={film.userEmail}>{film.userEmail || (film.userId ? film.userId.slice(0, 8) : 'Sem registro')}</PessoaLink></dd>
+      <dt>País · plano</dt><dd>{countryLabel(film.country)} · {film.paying === null ? 'Plano —' : film.paying ? 'Assinante' : 'Grátis'}</dd>
+      <dt>Ordem na conta</dt><dd>{film.filmNumber ? `${film.filmNumber}º filme` : 'Não apurado'}</dd>
+      <dt>Duração</dt><dd>{durationText(film.requestedDuration, film.deliveredDuration)}</dd>
+      <dt>Motor de render</dt><dd>{film.engine||'Sem registro'}</dd>
+      <dt>{film.engineNote?.startsWith('Render conjunto')?'Outro motor do render':'Motor secundário'}</dt><dd>{film.secondary || 'Sem registro'}</dd>
+      <dt>Avaliação</dt><dd>{film.reviewed?day(film.reviewed)+' · '+time(film.reviewed)+' BRT':film.score===null?'Pendente':'Data não disponível'}</dd>
+    </dl>
     {!film.engine && film.reviewEngine && <p>Motor registrado na nota · {film.reviewEngine}</p>}
     {film.engineNote && <p>{film.engineNote}</p>}
     {film.film15CostUsd !== undefined && <p data-film15-receipt="">Custo estimado do fornecedor · {film.film15CostUsd === null ? 'sem valor no recibo' : usd.format(film.film15CostUsd)}{film.film15Reserve ? ' · reserva H3' : ''}</p>}

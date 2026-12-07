@@ -55,6 +55,7 @@ const route=()=>load('app/api/admin/film-monitor/route.ts',{
   'next/server':{ NextResponse:Response },
   '@/lib/supabase/server':{ createClient:()=>({auth:{getUser:async()=>({data:{user:{email:'tester'}}})}}) },
   '../_shared/db':{ isAdminEmail:()=>allowed, serviceClient:()=>{services++;return haveDb?{from:read}:null} },
+  '../_shared/mrr':{ isPayingPlan:plan=>plan==='starter'||plan==='basic'||plan==='pro'||plan==='creator'||plan==='studio'||plan==='business'||plan==='autopilot' },
   '@/lib/admin/liveCache': load('lib/admin/liveCache.ts'),
   '@/lib/admin/filmMonitor':helpers,
   '@/lib/admin/filmNotes':noteHelpers,
@@ -77,7 +78,7 @@ assert.deepEqual(snapshot.recent[0].notes.claude,{score:0,at:r.updated_at})
 assert.equal(snapshot.recent[0].notes.auto.score,3)
 assert.equal(snapshot.noteStats[0].engines[0].claude.count,1)
 const initialReads = calls.length
-assert.equal(initialReads,10)
+assert.equal(initialReads,13)
 assert.deepEqual(snapshot.reviews[0].defects,['Som'])
 assert.equal(snapshot.reviews[0].title,'First')
 assert.equal(snapshot.recent[0].engine,'Kling 4.0')
