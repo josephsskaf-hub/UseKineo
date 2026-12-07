@@ -121,9 +121,9 @@ function suite(s) {
   t(L.regiaoPagaStripMount('scene_preview', 'off') === false && L.regiaoPagaStripMount(['scene_preview'], 'off') === false, "'off' = a faixa não monta no /pricing")
   t(L.regiaoPagaStripMount('scene_preview', 'internal') === true && L.regiaoPagaStripMount('scene_preview', 'public') === true, 'ligado + from=scene_preview = monta')
   t(L.regiaoPagaStripMount(undefined, 'public') === false && L.regiaoPagaStripMount('menu', 'public') === false, 'outro from = a página de sempre')
-  const ret = 'return <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />'
-  t(s.page.split(ret).length === 2, 'o retorno de sempre do /pricing segue intacto, uma vez')
-  t(/if \(regiaoPagaStripMount\(searchParams\.from\)\) return <><PreviewPricingStrip \/><PricingClient key=\{handoff\.key\} initialBilling=\{handoff\.initialBilling\} characterLimits=\{characterLimits\} \/><\/>/.test(s.page), 'ligado: só ACRESCENTA a faixa antes do mesmo PricingClient')
+  const usual = 'const usual = <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />'
+  t(s.page.split(usual).length === 2 && /\n  return plans\r?\n}/.test(s.page), 'o retorno de sempre do /pricing segue intacto, uma vez')
+  t(/if \(regiaoPagaStripMount\(searchParams\.from\)\) return <><PreviewPricingStrip \/>\{plans\}<\/>/.test(s.page), 'ligado: só ACRESCENTA a faixa antes dos mesmos planos')
   t((s.page.match(/<PreviewPricingStrip \/>/g) || []).length === 1, 'a faixa aparece num único ponto do /pricing')
   t(L.regiaoPagaSwitchOpen('off', true) === false && L.regiaoPagaSwitchOpen('off', false) === false, "'off' = o aviso não inverte nem para a casa")
   t(L.regiaoPagaSwitchOpen('internal', true) === true && L.regiaoPagaSwitchOpen('internal', false) === false && L.regiaoPagaSwitchOpen('public', false) === true, "'internal' = só a casa; 'public' = todos")
@@ -235,7 +235,7 @@ const MUT = [
   ['rota chama fornecedor', M('route', "import { writeServerEvent }", "import { fal } from '@fal-ai/client'\nimport { writeServerEvent }")],
   ['rota debita', M('route', 'const films =', "await db.from('profiles').update({ video_credits: 0 }).eq('id', user.id)\n  const films =")],
   ['rota: preço digitado', M('route', 'price: STARTER_MO,', "price: '$9/mo',")],
-  ['página troca o retorno de sempre', M('page', 'return <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />\n', 'return <><PreviewPricingStrip /><PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} /></>\n')],
+  ['página troca o retorno de sempre', M('page', '  return plans', '  return <><PreviewPricingStrip />{plans}</>')],
   ['evento cunhável pelo navegador', M('events', "  'region_preview_pricing_clicked',\n", '')],
   ['faixa desenha sem servidor', M('strip', 'if (!data) return null', 'if (!data) return <div />')],
   ['conferência grava retomada', M('strip', 'if (data.qa || !data.script.trim()) return', 'if (!data.script.trim()) return')],

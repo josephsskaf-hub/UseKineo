@@ -19,6 +19,7 @@ import type { PricingCharacterLimits } from './PricingClient'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
+const PLANOS_BOTAO_NO_TOPO_0712 = true
 
 // PUSH #92 — P0 canonical bug fix. This page used to be 'use client' at L1,
 // which meant it could not export `metadata` at all — it silently inherited
@@ -71,21 +72,44 @@ export default function PricingPage({ searchParams = {} }: {
   }
   // KINEO-REGIAO-PAGA-1011 — vindo da prévia grátis (?from=scene_preview) e com o interruptor não-'off': a faixa com as cenas
   // dela e o Starter em destaque ANTES da tabela. Interruptor 'off' ou outro `from`: exatamente o retorno de sempre.
-  if (regiaoPagaStripMount(searchParams.from)) return <><PreviewPricingStrip /><PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} /></>
-  if (searchParams.from === 'cartoon' && validFilmDraftId(searchParams.draft)) return <><CartoonPricingReturn reference={searchParams.draft} /><PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} /></>
   const usual = <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
-  if (CAMINHO_DA_COMPRA_0312 !== 'on') return usual
   const entry = visitorPlanEntry(searchParams)
-  return entry ? <VisitorPlanEntry entry={entry} usual={usual} /> : usual
+  const plans = CAMINHO_DA_COMPRA_0312 === 'on' && (entry || PLANOS_BOTAO_NO_TOPO_0712)
+    ? <ViewerPlanEntry entry={entry} usual={usual} />
+    : usual
+  if (regiaoPagaStripMount(searchParams.from)) return <><PreviewPricingStrip />{plans}</>
+  if (searchParams.from === 'cartoon' && validFilmDraftId(searchParams.draft)) return <><CartoonPricingReturn reference={searchParams.draft} />{plans}</>
+  return plans
 }
 
-async function VisitorPlanEntry({ entry, usual }: {
-  entry: 'starter' | 'basic'
+async function ViewerPlanEntry({ entry, usual }: {
+  entry: 'starter' | 'basic' | undefined
   usual: React.ReactElement<React.ComponentProps<typeof PricingClient>>
 }) {
   const { confirmedVisitor } = await import('@/lib/growth/purchasePath0312')
   const { createClient } = await import('@/lib/supabase/server')
-  const { data, error } = await createClient().auth.getUser()
-  if (!confirmedVisitor(data.user, error)) return usual
-  return <PricingClient {...usual.props} key={entry + ':' + usual.key} purchaseEntry={entry} />
+  try {
+    const db = createClient()
+    const { data, error } = await db.auth.getUser()
+    if (entry && confirmedVisitor(data.user, error)) {
+      return <PricingClient {...usual.props} key={entry + ':' + usual.key} purchaseEntry={entry} />
+    }
+    if (!PLANOS_BOTAO_NO_TOPO_0712 || error || !data.user?.id) return usual
+    const { data: freeAccount, error: profileError } = await db.from('profiles').select('id')
+      .eq('id', data.user.id)
+      .eq('plan', 'free')
+      .eq('has_paid', false)
+      .eq('is_pro', false)
+      .is('stripe_subscription_id', null)
+      .is('paypal_subscription_id', null)
+      .is('paddle_subscription_id', null)
+      .is('dodo_subscription_id', null)
+      .maybeSingle()
+    if (!profileError && freeAccount?.id === data.user.id) {
+      return <PricingClient {...usual.props} key={'free:' + usual.key} purchaseEntry="basic" />
+    }
+  } catch {
+    // On a failed profile read the usual plans and subscription controls stay available.
+  }
+  return usual
 }
