@@ -27,6 +27,7 @@ import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
 import { filmSignup, restoreFilm, type FilmEntry } from '@/lib/create/publicEditor'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { takeHomeFilmIdea } from '@/lib/create/homeFilmIdea'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { readPastedDirectives } from '@/lib/pastedDirectives'
@@ -257,12 +258,13 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (!hash.startsWith('#home-film=')) return
     let text: string | null = null
     try {
-      text = takeHomeFilmIdea(hash, entry.visitor && actor === null && !typedInEditor.current, sessionStorage)
+      const owner = SITE_NOVO_SALVIA_0712 && !typedInEditor.current && (entry.visitor ? actor === null : Boolean(actor)) ? actor : undefined
+      text = takeHomeFilmIdea(hash, entry.visitor && actor === null && !typedInEditor.current, sessionStorage, Date.now(), owner)
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
     } catch { /* Continue with the ordinary editor when local browser storage is blocked. */ }
     if (text !== null) {
       homeIdea.current = true
-      homeIdeaActor.current = null
+      homeIdeaActor.current = SITE_NOVO_SALVIA_0712 ? actor : null
       setTexto(text)
     }
   }, [actor, entry, ideiaInicial])

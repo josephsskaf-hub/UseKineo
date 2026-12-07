@@ -8,6 +8,9 @@
 // próprio link (a mesma URL mostra a mesma página para pessoa e robô).
 import { useEffect, useRef, useState } from 'react'
 import { HOME_SCRIPT_ENTRY_0312, HOME_SCRIPT_EXPOSURE, homeScriptEditorHref } from '@/lib/growth/homeScriptEntry0312'
+import SalviaOpening from '@/components/siteNovo/SalviaOpening'
+import { stageHomeFilmIdea } from '@/lib/create/homeFilmIdea'
+import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { SHOWCASE_FILMS, SHOWCASE_FREE_FILM_LINE, showcaseEditorHref, type ShowcaseExample } from '@/lib/home/twoDoorsShowcase'
@@ -21,8 +24,9 @@ export function veioDoChatGpt(search: string): boolean {
   return /^chatgpt/i.test(new URLSearchParams(search).get('utm_source') ?? '')
 }
 
-export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
+export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: boolean; openingOwner?: string | null }) {
   const [idea, setIdea] = useState('')
+  const [error, setError] = useState('')
   const [chatgpt, setChatgpt] = useState(false)
 
   const box = useRef<HTMLDivElement>(null)
@@ -56,14 +60,26 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
   useEffect(() => { setChatgpt(veioDoChatGpt(window.location.search)) }, [])
 
   function ir(texto: string, origem: 'caixa' | 'ideia_pronta') {
+    if (openingOwner !== undefined) {
+      const href = showcaseEditorHref('film', signedIn)
+      if (!texto.trim()) { window.location.assign(href); return }
+      const maximum = analyzePromptMaxChars('ai')
+      if (texto.length > maximum) { setError('Keep this briefing within ' + maximum.toLocaleString() + ' characters to open the editor.'); return }
+      try {
+        const next = stageHomeFilmIdea(href, texto, sessionStorage, Date.now(), openingOwner)
+        if (!next) throw new Error('Film editor unavailable')
+        void trackEvent(HOME_IDEA_EVENT, { action: origem, chars: texto.length, signed_in: signedIn, from_chatgpt: chatgpt }, '/')
+        window.location.assign(next)
+      } catch { setError('Copy your idea, then open the Film editor from the menu and paste it there.') }
+      return
+    }
     const limpo = texto.trim().slice(0, HOME_IDEA_MAX_CHARS)
     if (!limpo) return
     void trackEvent(HOME_IDEA_EVENT, { action: origem, chars: limpo.length, signed_in: signedIn, from_chatgpt: chatgpt }, '/')
     window.location.href = showcaseEditorHref('film', signedIn, { id: 'home-caixa', kind: 'film', title: '', src: '', poster: '', idea: limpo })
   }
 
-  return (
-    <div className="hfc-ideia" data-home-idea-box="" ref={box}>
+  const scriptControl = <>
       {scriptEntry && !idea ? (
         <a className="hfc-ideia-chatgpt hfc-script-entry" href={scriptHref ?? undefined} aria-disabled={scriptHref ? undefined : true} data-home-script-entry="" onClick={() => {
           if (!scriptHref) return
@@ -74,6 +90,22 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
           <UiLabel>Coming from ChatGPT? Paste your script below.</UiLabel>
         </p>
       ) : null}
+  </>
+  const readyIdeas = <>
+      <div className="hfc-ideia-chips" aria-label="Ready ideas">
+        {HOME_IDEA_CHIPS.map((f) => (
+          <button key={f.id} type="button" data-home-idea-chip={f.id} onClick={() => ir(f.idea ?? '', 'ideia_pronta')}>{f.title}</button>
+        ))}
+      </div>
+      {!signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE}</p> : null}
+  </>
+
+  if (openingOwner !== undefined) return <SalviaOpening idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box}
+    controls={<details className="sage-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{scriptControl}{readyIdeas}</details>} />
+
+  return (
+    <div className="hfc-ideia" data-home-idea-box="" ref={box}>
+      {scriptControl}
       <form className="hfc-ideia-form" onSubmit={(e) => { e.preventDefault(); ir(idea, 'caixa') }}>
         <label className="hfc-ideia-label" htmlFor="hfc-ideia-campo"><UiLabel>What&apos;s your film about?</UiLabel></label>
         <div className="hfc-ideia-linha">
@@ -82,12 +114,7 @@ export default function HomeIdeaBox({ signedIn }: { signedIn: boolean }) {
           <button type="submit" disabled={!idea.trim()}><UiLabel>Make my film</UiLabel> →</button>
         </div>
       </form>
-      <div className="hfc-ideia-chips" aria-label="Ready ideas">
-        {HOME_IDEA_CHIPS.map((f) => (
-          <button key={f.id} type="button" data-home-idea-chip={f.id} onClick={() => ir(f.idea ?? '', 'ideia_pronta')}>{f.title}</button>
-        ))}
-      </div>
-      {!signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE}</p> : null}
+      {readyIdeas}
     </div>
   )
 }
