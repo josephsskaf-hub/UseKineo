@@ -22,6 +22,7 @@ import { CITATION_FORMAT_CSS } from '@/lib/growth/citationFormatHero2411'
 import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
 import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { FREE_SHORTS_LANGS, FREE_SHORTS_LANG_BY_CODE, freeShortsAlternates } from '@/lib/seo/freeShortsGeneratorLangs'
+import { heroConversaoAtiva } from '@/lib/seo/heroConversao6Paginas0712'
 
 const BASE = 'https://www.usekineo.com'
 
@@ -62,6 +63,15 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
   }
   const campaign = `seo_gerador_${L.code}` // prefixo seo_ = atribuição orgânica (lib/growth/organicSignupTruth)
   const reviewedLanguage = L.code === 'de' || L.code === 'fr' ? L.code : null
+  const heroV2 = heroConversaoAtiva('free_shorts_lang')
+  const heroV2Note: Record<string, string> = {
+    de: 'Deine Idee geht direkt mit in den Editor. Berechtigte neue Konten in unterstützten Ländern testen ihren ersten 15-Sekunden-Film mit Wasserzeichen ohne Karte.',
+    fr: 'Votre idée passe directement dans l’éditeur. Les nouveaux comptes admissibles dans les pays pris en charge testent leur premier film de 15 s avec filigrane sans carte.',
+  }
+  const heroV2ScriptAnchor: Record<string, string> = {
+    de: 'Schon ein Skript? Hier einfügen ↓',
+    fr: 'Déjà un script ? Collez-le ici ↓',
+  }
 
   return (
     <main lang={L.locale} dir={L.dir} className={reviewedLanguage ? styles.page + ' kpl kpl-citation-format-2411' : styles.page} style={{ minHeight: '100vh', background: reviewedLanguage ? 'var(--cfh-bg)' : '#000', color: reviewedLanguage ? 'var(--kpl-text)' : '#f5f5f7', fontFamily: 'var(--font-inter), system-ui, -apple-system, sans-serif' }}>
@@ -75,7 +85,7 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
           {L.h1}
         </h1>
         <p style={{ fontSize: '1.08rem', color: reviewedLanguage ? 'var(--kpl-body)' : '#86868b', lineHeight: 1.6, margin: '16px 0 0' }}>{L.lead}</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '18px 0 0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: heroV2 ? 14 : 12, alignItems: 'center', margin: heroV2 ? '14px 0 0' : '18px 0 0' }}>
           <Link
             href="/pricing"
             data-kineo="hero-pricing-shortcut"
@@ -91,6 +101,11 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
           >
             {({ de: 'Pläne & Preise ansehen →', fr: 'Voir les offres et tarifs →', es: 'Ver planes y precios →', pt: 'Ver planos e preços →', it: 'Vedi piani e prezzi →', nl: 'Bekijk plannen en prijzen →', pl: 'Zobacz plany i ceny →' } as Record<string, string>)[L.code] ?? 'See plans & pricing →'}
           </Link>
+          {heroV2 && (
+            <a href={`#roteiro-chatgpt-${L.code}`} style={{ color: '#2997ff', fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
+              {heroV2ScriptAnchor[L.code] ?? L.handoff.heading}
+            </a>
+          )}
         </div>
 
         <TopicGeneratorForm
@@ -99,9 +114,39 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
           formId={`gerador-${L.code}`}
           language={L.code}
           examples={L.examples}
-          copy={L.form}
+          copy={heroV2 && heroV2Note[L.code] ? { ...L.form, note: heroV2Note[L.code] } : L.form}
         />
 
+        {heroV2 ? (
+          <>
+            <section style={{ marginTop: 28 }}>
+              <p style={{ margin: '0 0 4px', color: '#2997ff', fontSize: 12, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{L.proof.eyebrow}</p>
+              <p style={{ ...p, marginBottom: 14 }}>{L.proof.line}</p>
+              <div className={styles.examples}>
+                {PUBLIC_EXAMPLES.slice(0, 3).map((ex) => (
+                  <a key={ex.slug} href={`/examples/${ex.slug}`} style={{ position: 'relative', aspectRatio: '9 / 16', borderRadius: 18, overflow: 'hidden', background: '#000', border: '1px solid #2a2a2d', display: 'block' }}>
+                    <ExampleLiveMedia videoPath={ex.videoPath} posterPath={posterWebpPath(ex.posterPath)} />
+                    <span style={{ position: 'absolute', left: 10, bottom: 10, right: 10, zIndex: 1, fontSize: 12, fontWeight: 700, color: '#fff', textShadow: '0 1px 8px rgba(0,0,0,.7)' }}>{ex.shortTitle}</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+            <LocalizedScriptHandoff
+              campaign={`seo_chatgpt_to_shorts_${L.code}`}
+              formId={`roteiro-chatgpt-${L.code}`}
+              language={L.code}
+              eyebrow={L.handoff.eyebrow}
+              heading={L.handoff.heading}
+              description={L.handoff.description}
+              label={L.handoff.label}
+              placeholder={L.handoff.placeholder}
+              submit={L.handoff.submit}
+              note={L.handoff.note}
+            />
+            {reviewedLanguage && <CitationFilmFacts0312 language={reviewedLanguage} />}
+          </>
+        ) : (
+          <>
         <LocalizedScriptHandoff
           campaign={`seo_chatgpt_to_shorts_${L.code}`}
           formId={`roteiro-chatgpt-${L.code}`}
@@ -128,6 +173,8 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
             ))}
           </div>
         </section>
+          </>
+        )}
 
         <section style={{ marginTop: 44 }}>
           <h2 style={{ fontSize: 'clamp(1.3rem, 3.5vw, 1.75rem)', fontWeight: 800, margin: '0 0 14px', fontFamily: 'var(--font-display), var(--font-inter), sans-serif' }}>{L.faqTitle}</h2>

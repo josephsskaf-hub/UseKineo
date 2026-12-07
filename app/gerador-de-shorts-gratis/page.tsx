@@ -28,6 +28,7 @@ import { freeShortsAlternates } from '@/lib/seo/freeShortsGeneratorLangs'
 // sobre o grátis: 1 filme de 15 s no Seedance 1.5, com marca d'água, sem cartão (o "vídeo Fast" saiu da entrada em 29/09).
 import BuyCreatorCta from '@/components/BuyCreatorCta'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { heroConversaoAtiva } from '@/lib/seo/heroConversao6Paginas0712'
 
 const FILME_GRATIS = `1 filme grátis de ${TRIAL_FREE_FILM_SECONDS} s no ${FREE_FILM_ENGINE_NAME}, com marca d’água, sem cartão` // KINEO-LLMS-K4-2910
 
@@ -72,6 +73,7 @@ const FAQ = [
 ]
 
 export default function GeradorDeShortsPage() {
+  const heroV2 = heroConversaoAtiva('gerador_pt')
   const p: CSSProperties = { color: '#5A5F67', fontSize: '1rem', lineHeight: 1.65, margin: '0 0 12px' }
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -92,8 +94,14 @@ export default function GeradorDeShortsPage() {
           Gerador de Shorts com IA
         </span>
         <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.9rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0', fontFamily: 'var(--font-display), var(--font-inter), sans-serif' }}>
-          Crie um Short sem aparecer — grátis
+          {heroV2 ? 'Crie um Short vertical narrado sem aparecer' : 'Crie um Short sem aparecer — grátis'}
         </h1>
+        {heroV2 ? (
+          <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
+            Escreva uma ideia ou cole seu roteiro e o Kineo gera cenas 9:16, voz em português, legendas sincronizadas e música opcional em um MP4 pronto para postar.
+          </p>
+        ) : (
+          <>
         <BuyerBatch2Lead page="pt" />
         <BuyerLead2011 kind="portuguese" />
         <CitationDirectAnswer page="portuguese" />
@@ -110,7 +118,9 @@ export default function GeradorDeShortsPage() {
             </a>
           }
         />
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '14px 0 0' }}>
+          </>
+        )}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: heroV2 ? 14 : 12, alignItems: 'center', margin: '14px 0 0' }}>
           <Link
             href="/pricing"
             data-kineo="hero-pricing-shortcut"
@@ -126,6 +136,11 @@ export default function GeradorDeShortsPage() {
           >
             Ver planos e preços →
           </Link>
+          {heroV2 && (
+            <a href={`#${SCRIPT_HANDOFF_ID}`} style={{ color: '#0A5CFF', fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
+              Já tem roteiro? Cole aqui ↓
+            </a>
+          )}
         </div>
 
         <TopicGeneratorForm
@@ -138,7 +153,13 @@ export default function GeradorDeShortsPage() {
             'O hábito que deixa as pessoas pobres sem perceber',
             'Por que a IA está mudando o trabalho de todo mundo',
           ]}
-          copy={{
+          copy={heroV2 ? {
+            label: 'Sobre o que será o seu Short?',
+            placeholder: 'Ex.: a ilha proibida que aparece no mapa',
+            submit: 'Criar meu Short →',
+            examplesLabel: 'Ideias prontas',
+            note: 'Sua ideia vai direto para o editor. Contas novas elegíveis em países compatíveis testam o primeiro filme de 15 s com marca d’água sem cartão.',
+          } : {
             label: 'Sobre o que vai ser o seu Short grátis?',
             placeholder: 'Ex.: a ilha proibida que aparece no mapa',
             submit: 'Criar meu Short grátis',
@@ -147,6 +168,39 @@ export default function GeradorDeShortsPage() {
           }}
         />
 
+        {heroV2 ? (
+          <>
+            <PaginaClaraVitrine titulo="Feito de verdade com o Kineo" linha={VITRINE_LINHA_PT} align="left" />
+            <BuyerBatch2Lead page="pt" />
+            <BuyerLead2011 kind="portuguese" />
+            <CitationDirectAnswer page="portuguese" />
+            <BuyerDecision2011 kind="portuguese" />
+            <PaginaClaraCards />
+            <BuyCreatorCta
+              page="gerador_pt"
+              lang="pt"
+              align="left"
+              secondary={
+                <a href={`#${FORM_ID}`} style={{ display: 'inline-block', border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 800, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+                  Criar meu Short ↑
+                </a>
+              }
+            />
+            <LocalizedScriptHandoff
+              campaign="seo_chatgpt_to_shorts_pt"
+              formId={SCRIPT_HANDOFF_ID}
+              language="pt"
+              eyebrow="Ou, se você já tem o roteiro"
+              heading="Já tem um roteiro? Cole aqui."
+              description={`Seu roteiro segue pelo cadastro e chega ao Kineo com alvo de 35 segundos. Em países compatíveis, o teste de conta nova é ${FILME_GRATIS}; o filme de 35 s sai com um plano. Você não precisa colar de novo.`}
+              label="Cole o roteiro que você já tem"
+              placeholder="Cole até 1.000 caracteres. Pode manter rótulos como Voiceover:, Narração:, Visual:, Câmera:, cenas e marcações de tempo."
+              submit="Transformar este roteiro em Short →"
+              note="Com pelo menos dois rótulos de fala, como Voiceover:, Narração: ou Fala:, o Kineo lê somente esses blocos; direções de produção reconhecidas ficam fora da voz. A pontuação pode mudar para ajustar o ritmo, mas a sequência das palavras não."
+            />
+          </>
+        ) : (
+          <>
         <LocalizedScriptHandoff
           campaign="seo_chatgpt_to_shorts_pt"
           formId={SCRIPT_HANDOFF_ID}
@@ -162,6 +216,8 @@ export default function GeradorDeShortsPage() {
 
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — os 3 exemplos velhos saíram; entra a vitrine atual (a mesma da /claude-connector). */}
         <PaginaClaraVitrine titulo="Feito de verdade com o Kineo" linha={VITRINE_LINHA_PT} align="left" />
+          </>
+        )}
         <BuyerBatch2Details page="pt" />
         <CitationDetails page="portuguese" />
 

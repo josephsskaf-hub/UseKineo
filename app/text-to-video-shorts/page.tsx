@@ -26,6 +26,7 @@ import { enginePaused } from '@/lib/engineLaunch'
 // em produção (o Bing corta em 160). Agora o título é a pergunta, a description responde e mantém a linha do teste grátis da
 // oferta (fonte única), e a página abre com a resposta em 3 frases — sem dizer que a Kineo é a melhor para todos.
 import { TEXT_TO_VIDEO_TITLE_1510, textToVideoAnswer1510, textToVideoDescription1510 } from '@/lib/seo/bingSeo1510'
+import { heroConversaoAtiva } from '@/lib/seo/heroConversao6Paginas0712'
 const ANSWER_1510 = textToVideoAnswer1510()
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
@@ -100,6 +101,7 @@ export const metadata: Metadata = {
 }
 
 export default function TextToVideoShortsPage() {
+  const heroV2 = heroConversaoAtiva('text_to_video_shorts')
   const signupUrl = buildBlankStudioSignupHref({ campaign: CAMPAIGN })
   const h2: CSSProperties = { fontSize: 'clamp(1.3rem, 3.5vw, 1.75rem)', fontWeight: 650, margin: '44px 0 12px' }
   const p: CSSProperties = { color: '#5A5F67', fontSize: '1rem', lineHeight: 1.65, margin: '0 0 12px' }
@@ -133,6 +135,12 @@ export default function TextToVideoShortsPage() {
         <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.85rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0' }}>
           Turn Text Into a Finished YouTube Short
         </h1>
+        {heroV2 ? (
+          <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
+            Paste an idea or a finished script — Kineo builds matched 9:16 scenes, synced AI voiceover, burned-in captions, and optional music in one vertical MP4.
+          </p>
+        ) : (
+          <>
         <BuyerBatch2Lead page="script" />
         <BuyerLead2011 kind="text" />
         <CitationDirectAnswer page="text" />
@@ -160,27 +168,60 @@ export default function TextToVideoShortsPage() {
           />
         )}
         {!enginePaused(ENGINES.seedance.param) && <PaidSeedanceBridge from="text_to_video_shorts" compact />}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '26px 0 0' }}>
-          {enginePaused(ENGINES.seedance.param) && (
+          </>
+        )}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: heroV2 ? '16px 0 0' : '26px 0 0' }}>
+          {!heroV2 && enginePaused(ENGINES.seedance.param) && (
             <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" style={{ background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
               Try text to video free
             </OrganicCtaLink>
           )}
-          <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
-            Start with a blank prompt
+          <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={heroV2 ? { color: '#0A5CFF', fontWeight: 700, textDecoration: 'none', fontSize: 14 } : { border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+            {heroV2 ? 'Or open blank Studio →' : 'Start with a blank prompt'}
           </OrganicCtaLink>
-          <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+          <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: heroV2 ? '12px 20px' : '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
             See plans &amp; pricing →
           </Link>
         </div>
-        <p style={{ fontSize: 13, color: '#0A5CFF', fontWeight: 750, margin: '12px 0 0' }}>
-          {ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card required.', OFFER.copy.headline)}
+        <p style={heroV2 ? { fontSize: 13, color: '#5A5F67', fontWeight: 650, margin: '10px 0 0' } : { fontSize: 13, color: '#0A5CFF', fontWeight: 750, margin: '12px 0 0' }}>
+          {heroV2
+            ? 'Your text stays attached through signup. Eligible new accounts in supported countries test a first 15-second watermarked film with no card.'
+            : ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card required.', OFFER.copy.headline)}
         </p>
 
         <TextToVideoIntentForm formId={FORM_ID} />
 
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — o player do exemplo velho saiu; a âncora #real-output (embedUrl do JSON-LD) fica na vitrine atual. */}
         <PaginaClaraVitrine id="real-output" eyebrow="Real Kineo output" titulo="Text in. Vertical video out." nota="These previews demonstrate output format, not views or revenue performance." align="left" />
+        {heroV2 && (
+          <>
+            <BuyerBatch2Lead page="script" />
+            <BuyerLead2011 kind="text" />
+            <CitationDirectAnswer page="text" />
+            <PaginaClaraCards />
+            <section data-kineo="bing-seo-1510-answer" style={{ ...card, margin: '18px 0 0', borderColor: 'rgba(10,92,255,0.35)' }}>
+              <h2 style={{ fontSize: '1.05rem', fontWeight: 650, margin: '0 0 8px' }}>What is the best AI tool for creating YouTube Shorts from text?</h2>
+              {ANSWER_1510.summary.map((line) => (
+                <p key={line} style={{ ...p, color: '#2A2F37', fontSize: 15, margin: '0 0 6px' }}>{currentFilmLabel2011(line)}</p>
+              ))}
+              <p style={{ ...p, fontSize: 14, margin: 0 }}>
+                Compare by starting point in the <Link href="/best-ai-shorts-generators" style={{ color: '#0A5CFF' }}>13-tool roundup</Link>.
+              </p>
+            </section>
+            {!enginePaused(ENGINES.seedance.param) && (
+              <BuyCreatorCta
+                page="text_to_video_shorts"
+                align="left"
+                secondary={
+                  <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 800, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+                    Try text to video
+                  </OrganicCtaLink>
+                }
+              />
+            )}
+            {!enginePaused(ENGINES.seedance.param) && <PaidSeedanceBridge from="text_to_video_shorts" compact />}
+          </>
+        )}
         <BuyerBatch2Details page="script" />
         <BuyerDecision2011 kind="text" />
         <CitationDetails page="text" />

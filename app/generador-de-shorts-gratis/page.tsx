@@ -20,6 +20,7 @@ import LocalizedScriptHandoff from '@/components/LocalizedScriptHandoff'
 import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
 import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { freeShortsAlternates } from '@/lib/seo/freeShortsGeneratorLangs'
+import { heroConversaoAtiva } from '@/lib/seo/heroConversao6Paginas0712'
 
 const BASE = 'https://www.usekineo.com'
 const CAMPAIGN = 'seo_generador_es'
@@ -61,6 +62,7 @@ const FAQ = [
 ]
 
 export default function GeneradorDeShortsPage() {
+  const heroV2 = heroConversaoAtiva('generador_es')
   const p: CSSProperties = { color: 'var(--kpl-body)', fontSize: '1rem', lineHeight: 1.65, margin: '0 0 12px' }
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -87,7 +89,7 @@ export default function GeneradorDeShortsPage() {
         <p style={{ fontSize: '1.08rem', color: 'var(--kpl-body)', lineHeight: 1.6, margin: '16px 0 0' }}>
           Escribe una idea o pega tu guion y Kineo monta un Short vertical con narración en español, escenas y subtítulos. Revísalo antes de compartirlo en YouTube Shorts, TikTok o Reels.
         </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '18px 0 0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: heroV2 ? 14 : 12, alignItems: 'center', margin: heroV2 ? '14px 0 0' : '18px 0 0' }}>
           <Link
             href="/pricing"
             data-kineo="hero-pricing-shortcut"
@@ -103,6 +105,11 @@ export default function GeneradorDeShortsPage() {
           >
             Ver planes y precios →
           </Link>
+          {heroV2 && (
+            <a href={`#${SCRIPT_HANDOFF_ID}`} style={{ color: '#2997ff', fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
+              ¿Ya tienes guion? Pégalo aquí ↓
+            </a>
+          )}
         </div>
 
         <TopicGeneratorForm
@@ -115,7 +122,13 @@ export default function GeneradorDeShortsPage() {
             'El hábito que hace pobre a la gente sin darse cuenta',
             'Por qué la IA está cambiando el trabajo de todos',
           ]}
-          copy={{
+          copy={heroV2 ? {
+            label: '¿Sobre qué será tu Short?',
+            placeholder: 'Ej.: la isla prohibida que aparece en el mapa',
+            submit: 'Crear mi Short →',
+            examplesLabel: 'Ideas listas',
+            note: 'Tu idea pasa directo al editor. Las cuentas nuevas elegibles en países compatibles prueban su primer Short de 15 s con marca de agua sin tarjeta.',
+          } : {
             label: '¿Sobre qué será tu Short?',
             placeholder: 'Ej.: la isla prohibida que aparece en el mapa',
             submit: 'Preparar mi Short',
@@ -124,6 +137,39 @@ export default function GeneradorDeShortsPage() {
           }}
         />
 
+        {heroV2 ? (
+          <>
+            <section style={{ marginTop: 28 }}>
+              <p style={{ margin: '0 0 4px', color: '#2997ff', fontSize: 12, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                Hecho de verdad con Kineo
+              </p>
+              <p style={{ ...p, marginBottom: 14 }}>Cada uno empezó con una línea de texto.</p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+                {PUBLIC_EXAMPLES.slice(0, 3).map((ex) => (
+                  <a key={ex.slug} href={`/examples/${ex.slug}`} style={{ position: 'relative', aspectRatio: '9 / 16', borderRadius: 18, overflow: 'hidden', background: '#000', border: '1px solid #2a2a2d', display: 'block' }}>
+                    <ExampleLiveMedia videoPath={ex.videoPath} posterPath={posterWebpPath(ex.posterPath)} />
+                    <span style={{ position: 'absolute', left: 10, bottom: 10, right: 10, zIndex: 1, fontSize: 12, fontWeight: 700, color: '#fff', textShadow: '0 1px 8px rgba(0,0,0,.7)' }}>{ex.shortTitle}</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+            <LocalizedScriptHandoff
+              campaign="seo_chatgpt_to_shorts_es"
+              formId={SCRIPT_HANDOFF_ID}
+              language="es"
+              eyebrow="O, si ya tienes el guion"
+              heading="¿Ya tienes un guion? Pégalo aquí."
+              description="Tu guion se conserva durante el registro y llega a Kineo con un objetivo de 35 segundos. El video de prueba de 15 segundos es una opción aparte para nuevas cuentas elegibles en países compatibles."
+              label="Pega el guion que ya tienes"
+              placeholder="Pega hasta 1.000 caracteres. Puedes conservar etiquetas como Voiceover:, Narración:, Visual:, Cámara:, escenas y códigos de tiempo."
+              submit="Convertir este guion en un Short →"
+              note="Con al menos dos etiquetas de voz, como Voiceover:, Narración: o Diálogo:, Kineo lee solo esos bloques; las indicaciones de producción reconocidas quedan fuera de la voz. Puede ajustar la puntuación para el ritmo, pero no cambia la secuencia de palabras."
+            />
+            <CitationFilmFacts0312 language="es" />
+            <BuyerBatch2Lead page="es" />
+          </>
+        ) : (
+          <>
         <LocalizedScriptHandoff
           campaign="seo_chatgpt_to_shorts_es"
           formId={SCRIPT_HANDOFF_ID}
@@ -154,6 +200,8 @@ export default function GeneradorDeShortsPage() {
             ))}
           </div>
         </section>
+          </>
+        )}
 
         <BuyerBatch2Details page="es" />
         <section style={{ marginTop: 44 }}>

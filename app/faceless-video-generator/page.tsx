@@ -18,6 +18,7 @@ import {
   type PublicSearchParams,
 } from '@/lib/growth/affiliateLandingContext'
 import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
+import { heroConversaoAtiva } from '@/lib/seo/heroConversao6Paginas0712'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -79,6 +80,7 @@ export const metadata: Metadata = {
 }
 
 export default function FacelessVideoGeneratorPage({ searchParams }: { searchParams?: PublicSearchParams }) {
+  const heroV2 = heroConversaoAtiva('faceless_video_generator')
   const h2: CSSProperties = { fontSize: 'clamp(1.3rem, 3.5vw, 1.8rem)', fontWeight: 850, margin: '44px 0 12px' }
   const p: CSSProperties = { color: '#86868b', fontSize: '1rem', lineHeight: 1.65, margin: '0 0 12px' }
   const card: CSSProperties = { background: '#161618', border: '1px solid #2a2a2d', borderRadius: 14, padding: '17px 18px' }
@@ -145,20 +147,24 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
         <p style={{ maxWidth: 750, fontSize: '1.08rem', color: '#86868b', lineHeight: 1.65, margin: '16px 0 0' }}>
           Kineo creates the script, AI voiceover, scene-matched visuals, captions, and vertical MP4. Start from an idea instead of filming yourself or uploading a long video.
         </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '26px 0 0' }}>
-          <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" style={{ background: '#f5f5f7', color: '#000', fontWeight: 850, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
-            Generate a faceless video
-          </OrganicCtaLink>
-          <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: heroV2 ? '16px 0 0' : '26px 0 0' }}>
+          {!heroV2 && (
+            <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" style={{ background: '#f5f5f7', color: '#000', fontWeight: 850, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
+              Generate a faceless video
+            </OrganicCtaLink>
+          )}
+          <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={heroV2 ? { color: '#2997ff', fontWeight: 700, textDecoration: 'none', fontSize: 14 } : { border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
             {CARD_ENTRY_COPY.ctaLong}
           </OrganicCtaLink>
-          <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+          <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 750, padding: heroV2 ? '12px 20px' : '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
             See plans &amp; pricing →
           </Link>
         </div>
-        <p style={{ fontSize: 13, color: '#2997ff', fontWeight: 750, margin: '12px 0 0' }}>
-          Free Fast videos include a Kineo watermark. Paid plans unlock clean exports.
-        </p>
+        {!heroV2 && (
+          <p style={{ fontSize: 13, color: '#2997ff', fontWeight: 750, margin: '12px 0 0' }}>
+            Free Fast videos include a Kineo watermark. Paid plans unlock clean exports.
+          </p>
+        )}
 
         <TopicGeneratorForm
           campaign={CAMPAIGN}
@@ -170,7 +176,13 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
             'The money habit that quietly keeps people broke',
             'Three places on Earth humans are forbidden to visit',
           ]}
-          copy={{
+          copy={heroV2 ? {
+            label: 'What should your faceless video be about?',
+            placeholder: 'Type one topic, hook, or complete script',
+            submit: 'Create my faceless Short →',
+            examplesLabel: 'Faceless video ideas',
+            note: 'Your topic stays attached through signup. First 15-second watermarked test film free in supported countries (no card). Paid plans unlock watermark-free MP4 exports.',
+          } : {
             label: 'What should your faceless video be about?',
             placeholder: 'Type one topic, hook, or complete script',
             submit: 'Create my faceless video',

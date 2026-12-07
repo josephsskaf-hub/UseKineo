@@ -36,6 +36,7 @@ import { ASPECTS } from '@/lib/aspect'
 import { DEFAULT_LANGUAGE, DURATIONS, ENGINE_LABELS, HANDOFF_ENGINES, SCRIPT_MAX_CHARS, TOPIC_MAX_CHARS } from '@/lib/gptHandoff'
 import { DURATION_FOLLOWS_SCRIPT_CEILING_SECONDS } from '@/lib/durationFollowsScript'
 import HandoffErrorNotice from './HandoffErrorNotice'
+import { heroConversaoAtiva } from '@/lib/seo/heroConversao6Paginas0712'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -335,6 +336,7 @@ export default function ChatGptToYouTubeShortsPage() {
     ],
   }
 
+  const heroV2 = heroConversaoAtiva('chatgpt_to_youtube_shorts')
   const h2: CSSProperties = { fontSize: 'clamp(1.35rem, 3.5vw, 1.8rem)', fontWeight: 800, margin: '46px 0 12px' }
   const p: CSSProperties = { fontSize: '1rem', color: '#d2d2d7', lineHeight: 1.7, margin: '0 0 14px' }
   const small: CSSProperties = { fontSize: '0.9rem', color: MUTED, lineHeight: 1.6, margin: '0 0 14px' }
@@ -387,56 +389,68 @@ export default function ChatGptToYouTubeShortsPage() {
             padding: '6px 12px',
           }}
         >
-          Workflow guide — updated {UPDATED}
+          {heroV2 ? `ChatGPT Script → 9:16 Short — updated ${UPDATED}` : `Workflow guide — updated ${UPDATED}`}
         </span>
         <h1 style={{ fontSize: 'clamp(2rem, 5vw, 2.9rem)', fontWeight: 900, lineHeight: 1.1, margin: '18px 0 0' }}>
           ChatGPT to YouTube Shorts
         </h1>
-        <p style={{ fontSize: '1.08rem', color: '#d2d2d7', lineHeight: 1.65, margin: '16px 0 0', maxWidth: 780 }}>
-          You asked ChatGPT for a Short and it gave you words. That is the half it is good at. A Short is narration
-          plus timed captions plus footage that matches what is being said, exported as a vertical MP4 — and none of
-          those four come out of a chat window. This page marks exactly where ChatGPT stops, gives you a prompt that
-          produces a script a video generator can actually use, and covers the handoff that turns it into a posted video.
-        </p>
+        {heroV2 ? (
+          <p data-kineo="hero-v2-lead" style={{ fontSize: '1.08rem', color: '#d2d2d7', lineHeight: 1.65, margin: '14px 0 0', maxWidth: 760 }}>
+            Paste the script ChatGPT wrote — Kineo keeps your spoken lines, adds AI voiceover, matching 9:16 scenes, burned-in captions, and exports one vertical MP4.
+          </p>
+        ) : (
+          <p style={{ fontSize: '1.08rem', color: '#d2d2d7', lineHeight: 1.65, margin: '16px 0 0', maxWidth: 780 }}>
+            You asked ChatGPT for a Short and it gave you words. That is the half it is good at. A Short is narration
+            plus timed captions plus footage that matches what is being said, exported as a vertical MP4 — and none of
+            those four come out of a chat window. This page marks exactly where ChatGPT stops, gives you a prompt that
+            produces a script a video generator can actually use, and covers the handoff that turns it into a posted video.
+          </p>
+        )}
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 26 }}>
-          <OrganicCtaLink
-            href={`#${HANDOFF_ID}`}
-            source={CAMPAIGN}
-            placement="hero"
-            analyticsEvent="organic_handoff_opened"
-            focusTargetId={HANDOFF_ID}
-            style={{ background: '#f5f5f7', color: '#000', fontWeight: 800, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}
-          >
-            Paste my ChatGPT script ↓
-          </OrganicCtaLink>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginTop: heroV2 ? 16 : 26 }}>
+          {!heroV2 && (
+            <OrganicCtaLink
+              href={`#${HANDOFF_ID}`}
+              source={CAMPAIGN}
+              placement="hero"
+              analyticsEvent="organic_handoff_opened"
+              focusTargetId={HANDOFF_ID}
+              style={{ background: '#f5f5f7', color: '#000', fontWeight: 800, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}
+            >
+              Paste my ChatGPT script ↓
+            </OrganicCtaLink>
+          )}
           <Link
             href="/free-script-generator"
-            style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 700, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}
+            style={heroV2 ? { color: ACCENT, fontWeight: 650, textDecoration: 'none', fontSize: 14 } : { border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 700, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}
           >
-            Get a script first
+            {heroV2 ? 'No script yet? Draft one in the free script generator →' : 'Get a script first'}
           </Link>
           <Link
             href="/pricing"
             data-kineo="hero-pricing-shortcut"
-            style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 700, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}
+            style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 700, padding: heroV2 ? '12px 20px' : '14px 22px', borderRadius: 980, textDecoration: 'none' }}
           >
             See plans &amp; pricing →
           </Link>
         </div>
-        <p style={{ fontSize: 13, color: ACCENT, fontWeight: 700, margin: '12px 0 0' }}>
-          {ft(OFFER, 'Up to 3 watermarked Fast videos / 24h', OFFER.copy.chip)} · No card
-        </p>
-
-        <section aria-labelledby={`${HANDOFF_ID}-title`} style={{ margin: '34px 0 0' }}>
-          <h2 id={`${HANDOFF_ID}-title`} style={{ ...h2, margin: '0 0 8px' }}>
-            Already have the script? Paste it here.
-          </h2>
-          <p style={p}>
-            {/* KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — sem o recuo para o motor rápido (Kineo 1 fora da entrada desde 29/09). */}
-            Your script stays attached through signup and arrives in Kineo ready for the best engine your active trial
-            can cover — for a new account, a {FREE_FILM_LABEL}. You do not need to copy it a second time.
+        {!heroV2 && (
+          <p style={{ fontSize: 13, color: ACCENT, fontWeight: 700, margin: '12px 0 0' }}>
+            {ft(OFFER, 'Up to 3 watermarked Fast videos / 24h', OFFER.copy.chip)} · No card
           </p>
+        )}
+
+        <section aria-labelledby={`${HANDOFF_ID}-title`} style={{ margin: heroV2 ? '20px 0 0' : '34px 0 0' }}>
+          <h2 id={`${HANDOFF_ID}-title`} style={heroV2 ? { ...h2, margin: '0 0 8px', fontSize: '1.15rem' } : { ...h2, margin: '0 0 8px' }}>
+            {heroV2 ? 'Paste your ChatGPT script below' : 'Already have the script? Paste it here.'}
+          </h2>
+          {!heroV2 && (
+            <p style={p}>
+              {/* KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — sem o recuo para o motor rápido (Kineo 1 fora da entrada desde 29/09). */}
+              Your script stays attached through signup and arrives in Kineo ready for the best engine your active trial
+              can cover — for a new account, a {FREE_FILM_LABEL}. You do not need to copy it a second time.
+            </p>
+          )}
           <TopicGeneratorForm
             campaign={CAMPAIGN}
             source={CAMPAIGN}
@@ -449,7 +463,13 @@ export default function ChatGptToYouTubeShortsPage() {
             preserveHandoffForSignedIn
             examples={[]}
             formId={HANDOFF_ID}
-            copy={{
+            copy={heroV2 ? {
+              label: 'Paste the script ChatGPT wrote',
+              placeholder: `Paste up to ${CREATION_HANDOFF_PROMPT_MAX_CHARS.toLocaleString('en-US')} characters with labels intact — Voiceover:, Visual:, Camera: and timecodes included`,
+              submit: 'Turn my ChatGPT script into a Short →',
+              examplesLabel: 'Script examples',
+              note: 'First 15-second watermarked test film free in supported countries (no card). 35-second and 60-second films are available on paid plans. Kineo reads Voiceover:/Narration: blocks verbatim without rewriting your wording.',
+            } : {
               label: 'Paste the script ChatGPT wrote',
               placeholder: `Paste up to ${CREATION_HANDOFF_PROMPT_MAX_CHARS.toLocaleString('en-US')} characters with labels intact — Voiceover:, Visual:, Camera: and timecodes included`,
               submit: 'Turn this script into a Short →',
@@ -458,6 +478,14 @@ export default function ChatGptToYouTubeShortsPage() {
             }}
           />
         </section>
+        {heroV2 && (
+          <p style={{ fontSize: '1rem', color: '#d2d2d7', lineHeight: 1.65, margin: '24px 0 0', maxWidth: 780 }}>
+            You asked ChatGPT for a Short and it gave you words. That is the half it is good at. A Short is narration
+            plus timed captions plus footage that matches what is being said, exported as a vertical MP4 — and none of
+            those four come out of a chat window. This page marks exactly where ChatGPT stops, gives you a prompt that
+            produces a script a video generator can actually use, and covers the handoff that turns it into a posted video.
+          </p>
+        )}
 
         <h2 style={h2}>Where ChatGPT stops</h2>
         <p style={p}>
