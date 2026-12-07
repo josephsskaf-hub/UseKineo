@@ -4,8 +4,10 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const policyFile = 'lib/growth/ofertaMesmoFilme0712.ts'
 const quoteFile = 'lib/billing/sameFilmStarterQuote0712.ts'
 const hookFile = 'components/growth/useSameFilmQuote.ts'
-const releaseTag = "OFERTA_MESMO_FILME_0712: SameFilmRelease = 'off'"
+const releaseSetting = /^(export const OFERTA_MESMO_FILME_0712: SameFilmRelease = )'(?:off|internal|public)'$/m
 const product = createOfflineLoader()
+const houseEmail = product('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
+const externalEmail = 'customer@fixture.invalid'
 const monthly = product('lib/billing/monthlyFirstMonthOffer.ts')
 const annual = product('lib/billing/annualWelcomeOffer.ts')
 const tariff = product('lib/checkoutPricing.ts')
@@ -19,7 +21,10 @@ const accepted = { valid:true, percent_off:monthly.MONTHLY_FIRST_MONTH_PERCENT_O
 
 function loader(config, mutant, extra = {}) {
   return createOfflineLoader({ ...extra, source(file, src) {
-    if (file === policyFile) src = src.replace(releaseTag, releaseTag.replace("'off'", "'" + config + "'"))
+    if (file === policyFile && config !== undefined) {
+      assert.match(src, releaseSetting, 'Release override target')
+      src = src.replace(releaseSetting, `$1'${config}'`)
+    }
     if (mutant?.file === file) {
       assert.equal(src.split(mutant.from).length, 2, 'Unique mutation target ' + mutant.from)
       src = src.replace(mutant.from, mutant.to)
@@ -30,7 +35,7 @@ function loader(config, mutant, extra = {}) {
 
 async function readQuote(settings = {}, mutant) {
   const reads = []
-  const user = settings.guest ? null : { id:owner, email:'customer@fixture.invalid',
+  const user = settings.guest ? null : { id:owner, email:settings.email ?? houseEmail,
     created_at:new Date(settings.created ?? now - 1000).toISOString() }
   const db = {auth:{getUser:async()=>({data:{user}})},from(table) {
     assert.equal(table, 'profiles')
@@ -44,7 +49,7 @@ async function readQuote(settings = {}, mutant) {
     customers:{retrieve:async id=>{reads.push('customer');return {id,metadata:{supabase_user_id:settings.customerOwner??owner}}}},
     subscriptions:{list:async params=>{reads.push('subscriptions');assert.equal(params.customer,settings.profile.stripe_customer_id);return {data:settings.subs??[],has_more:settings.more??false}}},
   }
-  const load=loader(settings.mode??'public',mutant,{globals:{Date:class extends Date {static now(){return now}}},
+  const load=loader(settings.mode,mutant,{globals:{Date:class extends Date {static now(){return now}}},
     mocks:{'@/lib/supabase/server':{createClient:()=>db},'@/lib/stripe':{stripe},'next/server':{NextResponse:{json:(body,opts)=>({body,opts})}}}})
   const result=await load('app/api/offers/annual-welcome/route.ts').GET(new Request('https://fixture.invalid'+(settings.url??scoped)))
   assert.equal(result.opts.headers['Cache-Control'],'private, no-store')
@@ -57,13 +62,15 @@ async function verifyServer(mutant) {
   assert.equal(active.body.starterQuote?.actor,owner,'Quote belongs to authenticated owner')
   assert.deepEqual(active.reads.filter(x=>x==='coupon'),['coupon'])
   const generic=await readQuote({url:path},mutant)
-  for(const settings of [{mode:'off'},{mode:'internal'},{url:path+'?surface=other'}]){
+  for(const settings of [{mode:'off'},{email:externalEmail},{mode:'internal',email:externalEmail},{url:path+'?surface=other'}]){
     const result=await readQuote(settings,mutant)
     assert.equal(JSON.stringify(result.body),JSON.stringify(generic.body),'Legacy API unchanged')
     assert.equal(result.reads.length,1,'No extra read when disabled')
   }
   const guest=await readQuote({guest:true},mutant)
   assert.equal(guest.body.starterQuote,undefined)
+  const publicQuote = await readQuote({mode:'public', email:externalEmail}, mutant)
+  assert.equal(publicQuote.body.starterQuote?.eligible, true, 'Explicit public mode admits an external account')
   const deadline=active.body.monthlyEndsAtMs
   const duration=deadline - Date.parse(new Date(now-1000).toISOString())
   assert.equal((await readQuote({created:now-duration+1},mutant)).body.starterQuote.eligible,true,'Last millisecond')

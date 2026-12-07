@@ -28,6 +28,9 @@ function load(code, name, imports, globals = {}) {
   return exports
 }
 const fromProduct = createOfflineLoader()
+const { INTERNAL_EXACT_EMAILS, contaDaCasaExata } = fromProduct('lib/internalAccounts.ts')
+const { paisDaListaConfirmado } = fromProduct('lib/freeFilmPolicy.ts')
+const releaseDeclaration = "export const OFERTA_MESMO_FILME_0712: SameFilmRelease = 'internal'"
 const canonical = fromProduct('lib/checkoutPricing.ts')
 const billing = fromProduct('lib/billing/monthlyFirstMonthOffer.ts')
 const fakePrice = { ...canonical, INDIVIDUAL_PLAN_NAMES: { starter:'Test plan' }, TIER_CREDITS:{ starter:73 },
@@ -53,12 +56,24 @@ function rules(s){
   const policy=load(s[policyFile],policyFile,{'@/lib/checkoutPricing':fakePrice,
     '@/lib/billing/monthlyFirstMonthOffer':billing, '@/lib/billing/annualWelcomeOffer':fromProduct('lib/billing/annualWelcomeOffer.ts'),
     '@/lib/settlementCurrency':fromProduct('lib/settlementCurrency.ts')})
-  assert.equal(policy.OFERTA_MESMO_FILME_0712,'off','Default release')
   for(const mode of ['off','internal','public'])for(const internal of [false,true]){
     assert.equal(policy.sameFilmReleased(internal,mode),mode==='public'||(mode==='internal'&&internal),'Release audience')
   }
   const server=s[serverFile].match(/\.\.\.\((sameFilmReleased\([^\n]+?) \? \{ sameFilmOfferEnabled: true \} : \{\}\)/)
   assert.ok(server,'Server gate mounted')
+  for (const [email, country, expected, reason] of [
+    [INTERNAL_EXACT_EMAILS[0], 'US', true, 'Internal release admits a house account'],
+    ['customer@fixture.invalid', 'US', false, 'Internal release excludes an external account'],
+    [INTERNAL_EXACT_EMAILS[0], null, false, 'Internal release requires a confirmed country'],
+    [INTERNAL_EXACT_EMAILS[0], 'XX', false, 'Unknown country cannot enable the offer'],
+  ]) {
+    const enabled = vm.runInNewContext(server[1], {
+      user: { email }, contaDaCasaExata, sameFilmReleased: policy.sameFilmReleased,
+      headers: () => country, paisDoRequest: h => h, paisDaListaConfirmado,
+    })
+    assert.equal(Boolean(enabled), expected, reason)
+  }
+  assert.equal(policy.OFERTA_MESMO_FILME_0712, 'internal', 'Deployed release setting')
   for(const mode of ['off','internal','public'])for(const email of ['house','external'])for(const country of ['US',null]){
     const enabled=vm.runInNewContext(server[1],{user:{email},contaDaCasaExata:mail=>mail==='house',sameFilmReleased:b=>policy.sameFilmReleased(b,mode),headers:()=>country,paisDoRequest:h=>h,paisDaListaConfirmado:c=>c==='US'?c:null})
     assert.equal(!!enabled,!!country&&(mode==='public'||mode==='internal'&&email==='house'),'Trusted server gate')
@@ -171,7 +186,8 @@ await exercise(files)
 const mutants=[
  [cardFile,'offer.copy.guarantee : firstFilmGuarantee(lang)',"offer.copy.guarantee : ''",/Original card guarantee/],
  [checkoutFile,"surface === 'same_film_download' ? NOT_RESCUABLE : checkoutProductFromLaunchUrl(url)","checkoutProductFromLaunchUrl(url)",/Film-specific return/],
- [policyFile,"= 'off'\n","= 'public'\n",/Default release/],
+ [policyFile,releaseDeclaration,releaseDeclaration.replace("'internal'", "'off'"),/Internal release admits a house account/],
+ [policyFile,releaseDeclaration,releaseDeclaration.replace("'internal'", "'public'"),/Internal release excludes an external account/],
  [policyFile,"mode === 'internal' && internal","mode === 'internal'",/Release audience/],
  [generatorFile,'serverWatermark === true && !wmUnlocking','serverWatermark !== false && !wmUnlocking',/Download eligibility/],
  [generatorFile,'const sameFilmDownloaded = sameFilmRequested && watermarkedDownloadConfirmed','const sameFilmDownloaded = sameFilmRequested',/Successful same-film download/],

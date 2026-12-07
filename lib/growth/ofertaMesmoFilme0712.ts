@@ -4,7 +4,7 @@ import { annualOfferClock } from '@/lib/billing/annualWelcomeOffer'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 
 export type SameFilmRelease = 'off' | 'internal' | 'public'
-export const OFERTA_MESMO_FILME_0712: SameFilmRelease = 'off'
+export const OFERTA_MESMO_FILME_0712: SameFilmRelease = 'internal'
 export const SAME_FILM_VERSION = 'oferta_mesmo_filme_0712'
 export function sameFilmPriceMetadata(discounted: boolean) {
   return { offer: discounted ? MONTHLY_FIRST_MONTH_MARKER : 'regular_monthly', offer_version: 'same_film_starter_3h_0712' }

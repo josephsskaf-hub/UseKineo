@@ -13,7 +13,10 @@ const screen='components/growth/SameFilmReceiptReturn.tsx'
 const legacy='app/(dashboard)/generate/GenerateClient.tsx'
 const read=file=>fs.readFileSync(file,'utf8').replaceAll('\r\n','\n')
 const source=Object.fromEntries([root,door,screen,legacy].map(file=>[file,read(file)]))
-const policy=createOfflineLoader()('lib/growth/ofertaMesmoFilme0712.ts')
+const product=createOfflineLoader()
+const policy=product('lib/growth/ofertaMesmoFilme0712.ts')
+const accounts=product('lib/internalAccounts.ts')
+const externalEmail='customer@fixture.invalid'
 const owner='11111111-2222-4333-8444-555555555555',other='99999999-8888-4777-8666-555555555555'
 const a='a0000000-0000-4000-8000-00000000000a',b='b0000000-0000-4000-8000-00000000000b'
 const sA='cs_test_AAAAAAAAAAAAAAAAAAAAaaaa',sB='cs_test_BBBBBBBBBBBBBBBBBBBBbbbb'
@@ -33,15 +36,15 @@ function module(src,name,imports,globals={}){
 const redirect=url=>{throw Object.assign(new Error('redirect'),{url})}
 function clientModule(id){return {__esModule:true,default:id}}
 const link=({href,children,...rest})=>React.createElement('a',{href,...rest},children)
-function studio(s,{user=owner,mode='public'}={}){
+function studio(s,{user=owner,email=accounts.INTERNAL_EXACT_EMAILS[0],mode}={}){
   function Receipt(){} function Generate(){}
   const q={data:null};for(const method of ['select','eq','order','limit','maybeSingle','single'])q[method]=()=>q
   const plan={
     'react':React,'react/jsx-runtime':jsx,'next/navigation':{redirect},'next/headers':{cookies:()=>({get:noop,getAll:()=>[]}),headers:()=>({get:()=>null})},
-    '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:user?{id:user,email:'demo@fixture.invalid'}:null}})},from:()=>q})},
+    '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:user?{id:user,email}:null}})},from:()=>q})},
     '@/lib/cinematic/filmVoice2511':{voiceModeFields:()=>({})},'@/lib/cinematic/filmLook2511Server':{selectedFilmLook:noop},
     '@/lib/reverseTrial':{maybeActivateReverseTrial:noop,isTrialActive:()=>false},'@/lib/freeFilmPolicy':{paisDaListaConfirmado:()=>null,paisDoRequest:()=>null},
-    '@/lib/internalAccounts':{contaDaCasaExata:()=>false},'@/lib/growth/ofertaMesmoFilme0712':{sameFilmReleased:h=>policy.sameFilmReleased(h,mode)},
+    '@/lib/internalAccounts':accounts,'@/lib/growth/ofertaMesmoFilme0712':{sameFilmReleased:h=>policy.sameFilmReleased(h,mode)},
     '@/lib/kineo1Access':{},'@/lib/engineLaunchAccess':{resolveKineo1Flag:async()=>null,seedance15sVisible:()=>false},
     '@/lib/trialFingerprint':{trialFingerprintFromHeaders:noop},'@/lib/serverEvents':{writeServerEvent:noop},'@/lib/viralTopics':{getViralTopicById:()=>null},
     '@/lib/returningSeed':{escolherSementeDeRetorno:()=>null},'@/lib/lifecycle/emailReturnDoor':{arrivouDeEmailNosso:()=>false,escolherPortaDeAuth:()=>'/login'},
@@ -108,11 +111,14 @@ async function check(s){
   const legacyEl=await arrive({wm_unlock:'1',session_id:sB})
   assert.equal(legacyEl.props.children.type,Generate,'Untagged legacy route')
   assert.match(s[legacy],/localStorage\.getItem\('kineo_wm_unlock'\)[\s\S]{0,1500}fetch\('\/api\/compose\/unlock'/,'Legacy replay remains')
-  for(const mode of ['off','internal']){
-    const app=studio(s,{mode}),el=await app.arrive(query(a,sA))
+  for(const settings of [{mode:'off'},{email:externalEmail},{mode:'internal',email:externalEmail}]){
+    const app=studio(s,settings),el=await app.arrive(query(a,sA))
     assert.equal(el.type,app.Receipt);const ui=boundary(s,el.props);ui.render();await ui.settle()
     assert.equal(ui.calls.length,0,'Disabled receipt has no effects');ui.dispose()
   }
+  const publicApp=studio(s,{mode:'public',email:externalEmail})
+  const publicReceipt=await publicApp.arrive(query(a,sA))
+  assert.equal(publicReceipt.props.enabled,true,'An explicit public release admits the external receipt')
   await assert.rejects(()=>studio(s,{user:null}).arrive(query(a,sA)),e=>e.url?.startsWith('/login?redirect='))
   const malformed=await arrive(query('invalid',sA));const dead=boundary(s,malformed.props);dead.render();await dead.settle();assert.equal(dead.calls.length,0,'Malformed return')
   let release;const delay=new Promise(r=>{release=r})
