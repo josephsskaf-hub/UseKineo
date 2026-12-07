@@ -43,6 +43,7 @@ import { FILME_15S_SEM_H3_0212, FILME_15S_SEM_H3_0212_VERSAO, FILME_15S_USD_POR_
 import { reservarKling4DaPorta0212, kling4DaPortaHoje0212, gravarSeloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
 import { cobrancaDoNascimento0212, seloDoNascimentoH3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2
 import { FATIA_16S_SEM_H3_0612, portaFatia16s0612, tentarRitmoFatia16s0612, adaptarEntradaGemini16x9_0612, relatoEnsaioFatia16s0612, type PortaFatia16s0612, type EntradaGemini16x9_0612 } from '@/lib/cinematic/fatia16sSemH30612' // KINEO-FATIA-16S-SEM-H3-0612
+import { ASSINANTE_SEM_H3_0712_EVENTO, decidirRitmoAssinante15s0712, insistirNoEncaixeAssinante0712, planoFalaLongaAssinante0712, decidirBloqueioH3Assinante0712, relatoEnsaioAssinanteSemH3_0712 } from '@/lib/cinematic/assinanteSemH3_0712' // KINEO-ASSINANTE-SEM-H3-0712
 import { KLING4_16X9_RESERVA_0612, kling4Reserva16x9Ligada0612, validarReservaKling4_16x9_0612 } from '@/lib/cinematic/kling4Reserva16x9_0612' // KINEO-KLING4-16X9-SEM-H3-0612
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
 import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScript' // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"]
@@ -8167,6 +8168,18 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           condicao: 'a voz medida no render precisa caber em 15,5 s; senão a reserva H3', kling4_hoje: usados, chave_do_motor: chave, creditos: cost, razao_do_gratis: 'nao_toca' }
       })() : null
       const ensaioFatia16s0612 = relatoEnsaioFatia16s0612({ casaExata: casaExata0212, duration, aspecto: aspectRequested, porta0212: porta0212Base, fatia: fatia16s0612, cenasCurtas: motor1411.kling4 ?? motor1411.prompts }) // KINEO-FATIA-16S-SEM-H3-0612
+      const ensaioAssinanteSemH3_0712 = relatoEnsaioAssinanteSemH3_0712({ // KINEO-ASSINANTE-SEM-H3-0712 — prévia $0 na casa: mostra estratégia e ordem dos motores sem H3 para fala > 15,5 s
+        casaExata: casaExata0212,
+        duration,
+        porta: porta0212,
+        verbatim,
+        aspecto: aspectRequested,
+        ehStandard: !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai',
+        estrelaAtiva,
+        modoVoz: vozPedida2511(body),
+        palavrasFala: (verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' ')).trim().split(/\s+/).filter(Boolean).length,
+        palavrasPorSegundo: narrationRate.wordsPerSecond,
+      })
       const refsCartoonEnsaio0612 = portaCartoon0612?.usarFolhaPronta && portaCartoon0612.urlFolhaPronta && desenhoInfantil.ativo
         ? referenciasCartoonParaBlocos0612({
             protagonistaUrl: portaCartoon0612.urlFolhaPronta,
@@ -8219,6 +8232,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         dry_run: true,
         ...(ensaio0212 ? { filme15_0212: ensaio0212 } : {}), // KINEO-FILME-15S-SEM-H3-0212
         ...(ensaioFatia16s0612 ? { fatia_16s_sem_h3_0612: ensaioFatia16s0612 } : {}), // KINEO-FATIA-16S-SEM-H3-0612
+        ...(ensaioAssinanteSemH3_0712 ? { assinante_sem_h3_0712: ensaioAssinanteSemH3_0712 } : {}), // KINEO-ASSINANTE-SEM-H3-0712
         ...(ensaioOmniMultiBloco0612 ? { omni_multibloco_0612: ensaioOmniMultiBloco0612 } : {}), // KINEO-OMNI-MULTIBLOCO-ROTA-0612
         ...(ensaioOmniPagante35s0612 ? { omni_multibloco_pagante_35s_0612: ensaioOmniPagante35s0612 } : {}), // KINEO-OMNI-PAGANTE-35S-0612
         ...(ensaioHerancaPersonagem0612 ? { heranca_personagem_0612: ensaioHerancaPersonagem0612 } : {}), // KINEO-HERANCA-DO-PERSONAGEM-0612
@@ -9000,10 +9014,23 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const reMedida = await medirFalaK4Crua({ ...a, scriptSpeed: ajusteRitmo0612.novoSpeed })
         if (reMedida.cabe) { ritmoFatia16s0612.speed = ajusteRitmo0612.novoSpeed; return reMedida }
       }
+      const ajusteRitmoAssinanteAntes0712 = typeof decidirRitmoAssinante15s0712 === 'function' ? decidirRitmoAssinante15s0712({ casaExata: casaExata0212, porta: porta0212, fala, scriptSpeedAtual: typeof speedMedido0612 === 'number' ? speedMedido0612 : null, fase: 'antes_do_encaixe' }) : { tentar: false as const } // KINEO-ASSINANTE-SEM-H3-0712 — assinante 15,6..16,5 s: testa ritmo 1,08x sem apagar palavra
+      if (ajusteRitmoAssinanteAntes0712.tentar) {
+        const reMedida0712 = await medirFalaK4Crua({ ...a, scriptSpeed: ajusteRitmoAssinanteAntes0712.novoSpeed })
+        if (reMedida0712.cabe) { ritmoFatia16s0612.speed = ajusteRitmoAssinanteAntes0712.novoSpeed; return reMedida0712 }
+      }
       if (porta0212 && verbatim) return fala // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — "Use my script as is" na porta: o texto NUNCA é reescrito; não cabe em 15,5 s = a reserva H3 com o texto inteiro (o caminho de antes)
       const encaixe = await encaixarFalaNoKling4({ falas: kling4Timing.voiceovers, fala, language: a.language, medir: (texto) => medirFalaK4Crua({ ...a, voiceoverScript: texto }), reguaDoFecho: reguaDoFechoLigada(K4_REGUA_DO_FECHO_1911, isDryRunAccount(user.email)), /* KINEO-REGUA-DO-FECHO-1911 — o fecho fica palavra por palavra (off = o de antes) */
+        ...(typeof insistirNoEncaixeAssinante0712 === 'function' && insistirNoEncaixeAssinante0712({ casaExata: casaExata0212, porta: porta0212, verbatim }) ? { insiste: true } : {}), // KINEO-ASSINANTE-SEM-H3-0712 — assinante não desiste na 1ª recusa transitória do encurtador
         aoFalhar: (motivo, detalhe) => { void writeServerEvent({ name: ENCAIXE_FALHOU_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, motivo, ...detalhe, segundos_antes: fala.seconds, language: a.language, palavras_antes: kling4Timing.voiceovers.join(' ').split(/\s+/).filter(Boolean).length /* KINEO-RESERVA-GRATIS-1911 — era /s+/ (cortava na letra s) */ } }) } }) // KINEO-K4-ENCAIXE-MOTIVO-1111 — o motivo de ir à reserva fica no banco
-      if (!encaixe) return fala
+      if (!encaixe) {
+        const ajusteRitmoPos0712 = typeof decidirRitmoAssinante15s0712 === 'function' ? decidirRitmoAssinante15s0712({ casaExata: casaExata0212, porta: porta0212, fala, scriptSpeedAtual: typeof speedMedido0612 === 'number' ? speedMedido0612 : null, fase: 'pos_encaixe' }) : { tentar: false as const } // KINEO-ASSINANTE-SEM-H3-0712 — se o encurtador falhou em 15,6..17,8 s, testa 1,15x para ficar no Gemini 15 s
+        if (ajusteRitmoPos0712.tentar) {
+          const reMedidaPos0712 = await medirFalaK4Crua({ ...a, scriptSpeed: ajusteRitmoPos0712.novoSpeed })
+          if (reMedidaPos0712.cabe) { ritmoFatia16s0612.speed = ajusteRitmoPos0712.novoSpeed; return reMedidaPos0712 }
+        }
+        return fala
+      }
       kling4Encaixe.r = encaixe
       scenes.forEach((s, i) => { s.voiceover = encaixe.falas[i]; kling4Timing.voiceovers[i] = encaixe.falas[i] })
       if (verbatim && parsedScript.narration) parsedScript.narration = encaixe.falas.join(' ')
@@ -9150,10 +9177,102 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     } else if (kling4TrialCandidate) {
       kling4Trial = { engineUsed: 'seedance15_fallback', costUsd: 0, reason: kling4Fala && !kling4Fala.cabe ? kling4Fala.reason : 'fallback_plan_unavailable' } // KINEO-K4-NARRACAO-CABE-0111
     }
-    if (porta0212 && kling4Trial && !kling4Trial.job) { // KINEO-FILME-15S-SEM-H3-0212 — nenhum Gemini nem Kling 4 aceito no nascimento: o filme é o H3 de hoje, SEM o marcador do grátis (nada no razão)
-      const segundosH3 = scenes.reduce((s, c) => s + (c.clipSeconds ?? 6), 0)
-      void gravarSeloDoFilme15s0212(cinematicAdmin, { userId: user.id, generationId, metadata: seloDoNascimentoH3_0212({ generationId, porta: porta0212, segundosH3, estourouTeto: teto0212.estourou, motivo: kling4Trial.reason, postsAntes: kling4Posts, // KINEO-FILME-15S-SEM-H3-0212 etapa 2
-        cobranca: cobrancaDoNascimento0212({ reason: kling4Trial.reason, fase: envio0212.fase, postsAntes: envio0212.postsAntes, postsDepois: kling4Posts }) }) }).catch(() => false) // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — o selo puro: engine_used, custo e o envio ambíguo que pode ter cobrado
+    // KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712] — assinante 15 s com fala AINDA > 15,5 s:
+    // 1º degrau: Gemini Omni Flash Multi-Bloco (2 blocos <= 15 s) → 2º degrau: Kling 4 (16..30 s) → 3º degrau: SEM FILME + ESTORNO (NUNCA H3!).
+    let despachoFalaLongaAssinante0712: DespachoOmniMultiBlocoResultado0612 | null = null
+    let geminiTentadoAssinante0712 = envio0212.fase === 'gemini' || envio0212.fase === 'kling4'
+    let kling4TentadoAssinante0712 = envio0212.fase === 'kling4'
+    let falhaParcialOmniAssinante0712 = false
+    const motivoAntesBloqueio0712 = kling4Trial && !kling4Trial.job ? kling4Trial.reason ?? null : null
+    const ehStandardAssinante0712 = !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai'
+    const planoFalaLonga0712 = porta0212 && kling4Trial && !kling4Trial.job
+      ? planoFalaLongaAssinante0712({
+          casaExata: casaExata0212,
+          porta: porta0212,
+          fala: kling4Fala,
+          aspecto: aspectRequested,
+          ehStandard: ehStandardAssinante0712,
+          estrelaAtiva,
+          modoVoz: vozPedida2511(body),
+        })
+      : { ativo: false as const, motivo: 'nao_aplicavel' }
+    if (planoFalaLonga0712.ativo) {
+      if (planoFalaLonga0712.tentarOmniMultiBloco) {
+        geminiTentadoAssinante0712 = true
+        const papel0712 = (kling4Timing as { papelVisual2411?: (plano: string) => string }).papelVisual2411
+        despachoFalaLongaAssinante0712 = await despacharOmniMultiBloco0612({
+          modo: 'public',
+          casaExata: casaExata0212,
+          ehStandard: ehStandardAssinante0712,
+          estrelaAtiva,
+          segundosAlvo: planoFalaLonga0712.segundosNecessarios,
+          aspecto: aspectRequested,
+          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null })),
+          narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
+          estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
+          referencias: extrairReferenciasMultiBloco0612({
+            characterReferences: qualitySnapshot?.characterReferences,
+            folhasReprovadas: folhasReprovadas2411,
+            limparNome: (n) => {
+              const p = papel0712 ? papel0712(n) : n
+              return typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(p, { contexto: p }) : p
+            },
+          }),
+          submit: (entrada, model) => submitGeminiTrialVideo(entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { ctxDespacho().totalPosts++ } }, model),
+        })
+        if (despachoFalaLongaAssinante0712?.ok) {
+          kling4Trial = null // entregue em Gemini Omni Multi-Bloco
+        } else if (despachoFalaLongaAssinante0712 && despachoFalaLongaAssinante0712.idsAceitos.length > 0) {
+          falhaParcialOmniAssinante0712 = true // falha parcial: estorna 100%, nunca mistura Omni + Kling 4 ou H3
+          kling4Trial = null
+        }
+      }
+      if (!despachoFalaLongaAssinante0712?.ok && !falhaParcialOmniAssinante0712 && planoFalaLonga0712.tentarKling4Reserva) {
+        kling4TentadoAssinante0712 = true
+        const clipAntes0712 = kling4Timing.clipSeconds
+        kling4Timing.clipSeconds = planoFalaLonga0712.segundosNecessarios
+        const tentativaK4_0712 = await orchestrateKling4Trial({
+          reserve: () => reservaDaPorta0212(),
+          submit: async () => {
+            await aplicarSujeitoNoKling4()
+            if (!(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) {
+              teto0212.estourou = true
+              throw new Kling4TrialRefusedError(0)
+            }
+            Object.assign(envio0212, { fase: 'kling4', postsAntes: kling4Posts })
+            const envioK4_0712 = kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing })
+            return submitKling4TrialVideo(envioK4_0712, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { kling4Posts++; ctxDespacho().totalPosts++ } })
+          },
+        })
+        if (tentativaK4_0712.job) {
+          kling4Trial = tentativaK4_0712
+        } else {
+          kling4Timing.clipSeconds = clipAntes0712
+        }
+      }
+    }
+    const bloqueioH3PrePorta0712 = decidirBloqueioH3Assinante0712({
+      casaExata: casaExata0212,
+      porta: porta0212,
+      paganteAtivo: isPayingPlan(planVal),
+      duracao: duration,
+      ehStandard: ehStandardAssinante0712,
+      estrelaAtiva,
+      temJobKling4OuGemini: Boolean(kling4Trial?.job),
+      temOmniMultiBlocoAceito: Boolean(despachoFalaLongaAssinante0712?.ok),
+      falhaParcialOmni: falhaParcialOmniAssinante0712,
+      geminiTentado: geminiTentadoAssinante0712,
+      kling4Tentado: kling4TentadoAssinante0712,
+      tetoKling4Estourou: teto0212.estourou,
+      falaSegundos: kling4Fala?.seconds ?? null,
+      motivoAnterior: motivoAntesBloqueio0712,
+    })
+    if (porta0212 && kling4Trial && !kling4Trial.job) { // KINEO-FILME-15S-SEM-H3-0212 — nenhum Gemini nem Kling 4 aceito no nascimento: com chave OFF segue H3 de antes; com chave ligada bloqueia H3 (sem selo H3)
+      if (!bloqueioH3PrePorta0712.bloquearH3) {
+        const segundosH3 = scenes.reduce((s, c) => s + (c.clipSeconds ?? 6), 0)
+        void gravarSeloDoFilme15s0212(cinematicAdmin, { userId: user.id, generationId, metadata: seloDoNascimentoH3_0212({ generationId, porta: porta0212, segundosH3, estourouTeto: teto0212.estourou, motivo: kling4Trial.reason, postsAntes: kling4Posts, // KINEO-FILME-15S-SEM-H3-0212 etapa 2
+          cobranca: cobrancaDoNascimento0212({ reason: kling4Trial.reason, fase: envio0212.fase, postsAntes: envio0212.postsAntes, postsDepois: kling4Posts }) }) }).catch(() => false) // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — o selo puro: engine_used, custo e o envio ambíguo que pode ter cobrado
+      }
       kling4Trial = null
     }
     const papelMultiBloco0612 = (kling4Timing as { papelVisual2411?: (plano: string) => string }).papelVisual2411 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
@@ -9168,7 +9287,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       estrelaAtiva,
       modoVoz: vozPedida2511(body),
     })
-    const despachoMultiBloco0612: DespachoOmniMultiBlocoResultado0612 | null = !kling4Trial?.job && viaMultiBloco0612.ativa
+    const despachoMultiBloco0612: DespachoOmniMultiBlocoResultado0612 | null = despachoFalaLongaAssinante0712?.ok
+      ? despachoFalaLongaAssinante0712
+      : (despachoFalaLongaAssinante0712 && !despachoFalaLongaAssinante0712.ok && despachoFalaLongaAssinante0712.idsAceitos.length > 0)
+        ? despachoFalaLongaAssinante0712
+        : !kling4Trial?.job && viaMultiBloco0612.ativa
       ? await despacharOmniMultiBloco0612({
           modo: viaMultiBloco0612.modoDespacho,
           casaExata: casaExata0212,
@@ -9208,11 +9331,39 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         })
       : null // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 · KINEO-OMNI-PAGANTE-35S-0612
     const desfechoMultiBloco0612 = resolverDesfechoDespachoMultiBloco0612({ via: viaMultiBloco0612, despacho: despachoMultiBloco0612 }) // KINEO-OMNI-PAGANTE-35S-0612
+    const bloqueioH3Assinante0712 = decidirBloqueioH3Assinante0712({ // KINEO-ASSINANTE-SEM-H3-0712 — 3º degrau SEM H3 (15 a 30 s pagante): se Gemini e Kling 4 falharem, estorna 100% e nunca chama submitAllScenes
+      casaExata: casaExata0212,
+      porta: porta0212,
+      paganteAtivo: paganteAtivoMultiBloco0612,
+      duracao: duration,
+      ehStandard: ehStandardMultiBloco0612,
+      estrelaAtiva,
+      temJobKling4OuGemini: Boolean(kling4Trial?.job),
+      temOmniMultiBlocoAceito: Boolean(despachoMultiBloco0612?.ok),
+      falhaParcialOmni: falhaParcialOmniAssinante0712 || (despachoMultiBloco0612 !== null && !despachoMultiBloco0612.ok && despachoMultiBloco0612.idsAceitos.length > 0),
+      geminiTentado: geminiTentadoAssinante0712 || despachoMultiBloco0612 !== null,
+      kling4Tentado: kling4TentadoAssinante0712,
+      tetoKling4Estourou: teto0212.estourou,
+      falaSegundos: kling4Fala?.seconds ?? null,
+      motivoAnterior: motivoAntesBloqueio0712,
+    })
+    if (bloqueioH3Assinante0712.bloquearH3) {
+      const pRecusa0712 = writeServerEvent({
+        name: ASSINANTE_SEM_H3_0712_EVENTO,
+        userId: user.id,
+        path: '/api/generate-video-cinematic',
+        sessionId: generationId,
+        metadata: { generation_id: generationId, ...bloqueioH3Assinante0712.evento },
+      }).catch(() => false)
+      try { waitUntilDaRequisicao()?.(pRecusa0712) } catch { /* sem contexto: gravação já está em voo */ }
+    }
     const submittedScenes = kling4Trial?.job
       ? { ids: [kling4Trial.job.requestId], models: [kling4Trial.job.model] }
       : despachoMultiBloco0612 && desfechoMultiBloco0612.acao !== 'fallback_h3'
         ? (despachoMultiBloco0612.ok ? { ids: despachoMultiBloco0612.ids, models: despachoMultiBloco0612.models } : { ids: [], models: [] })
-        : await submitAllScenes(usedModel)
+        : bloqueioH3Assinante0712.bloquearH3
+          ? { ids: [], models: [] } // KINEO-ASSINANTE-SEM-H3-0712 — 3º degrau SEM H3: estorno automático por releaseBirthClaim + mensagem honesta
+          : await submitAllScenes(usedModel)
     if (desfechoMultiBloco0612.desfechoEvento !== null) { // KINEO-OMNI-PAGANTE-35S-0612 — medição por filme (conta 8, duração, blocos aceitos, custo previsto, caiu_no_h3)
       const pMedicao0612 = writeServerEvent({
         name: OMNI_PAGANTE_35S_EVENTO,
@@ -9532,7 +9683,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       response.scene_fal_inputs = despachoMultiBloco0612.inputs
       response.clip_seconds = despachoMultiBloco0612.clipSeconds
       response.clip_word_starts = kling25SceneWordStarts(voiceoverScript, despachoMultiBloco0612.narracoes)
-      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, motor: 'omni', via: viaMultiBloco0612.via }
+      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, motor: 'omni', via: viaMultiBloco0612.via ?? (despachoFalaLongaAssinante0712?.ok ? 'assinante_15s_fala_longa_0712' : null) }
     }
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29 — só no filme de 15 s do
     // Seedance 1.5: vão assinados no claim o `vertical` e o fator de velocidade da voz que o portão mediu (voz, velocidade e
