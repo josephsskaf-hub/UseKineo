@@ -381,15 +381,15 @@ async function verificar(fontes) {
   checa('F6 usuário só de auth.getUser nas rotas', /supabase\.auth\.getUser\(\)/.test(srcRota) && /supabase\.auth\.getUser\(\)/.test(srcTela) && !/user_id|searchParams\.get\('user/.test((srcRota + srcTela).replace(/\/\/.*$/gm, '')))
   checa('F7 pago = perfil do webhook (copia-limpa) e recibo do webhook (clean-copy), nunca sessão lida na Stripe', /import \{ isPayingProfile \} from '@\/lib\/reverseTrial'/.test(srcServ) && !/stripe/i.test((srcRota + srcTela + srcServ).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/stripeSessionId|stripe_session_id|SESSAO_STRIPE|EVENTO_RECIBO|\/api\/stripe\/webhook/g, '')))
   const iWm = srcCheckout.indexOf("  if (returnToWatermark) {\n    sessionParams.success_url = `${appUrl}/generate?wm_unlock=1&session_id={CHECKOUT_SESSION_ID}`\n  }\n")
-  const iBind = srcCheckout.indexOf('  const copiaLimpa0712 = returnToWatermark ? await vincularCheckout0712({ userId: user.id, email: user.email, videoId: req.nextUrl.searchParams.get(\'video_id\') }) : null')
+  const iBind = srcCheckout.indexOf("  const copiaLimpa0712 = returnToWatermark && req.nextUrl.searchParams.get('video_id') ? await import('@/lib/copiaLimpa0712Server').then((m) => m.vincularCheckout0712({ userId: user.id, email: user.email, videoId: req.nextUrl.searchParams.get('video_id') })).catch(() => ({ ok: false as const })) : null")
   const iNaoAbre = srcCheckout.indexOf("  if (copiaLimpa0712 && !copiaLimpa0712.ok) return isGet ? redirectError(")
   const iPar = srcCheckout.indexOf('  if (copiaLimpa0712?.ok) { Object.assign(sessionParams.metadata!, copiaLimpa0712.metadata); Object.assign(sessionParams.subscription_data!.metadata!, copiaLimpa0712.metadata); sessionParams.success_url += `&clean_copy_video=${copiaLimpa0712.videoId}` }')
   const iCria = srcCheckout.indexOf('  const createCheckoutSessionFor = (finalCustomerId: string) => {')
-  checa('F8 checkout: 1 import + 3 linhas depois da volta wm e antes de criar a sessão; não abre sem o par; o filme entra na success_url (idempotência)', mk.length === 4 && iWm > 0 && iBind > iWm && iNaoAbre > iBind && iPar > iNaoAbre && iCria > iPar && /success_url: sessionParams\.success_url,/.test(srcCheckout.slice(iPar, iCria)))
+  checa('F8 checkout: 3 linhas depois da volta wm e antes de criar a sessão, import só com video_id e sem lançar (falha = não abre); não abre sem o par; o filme entra na success_url (idempotência)', mk.length === 3 && !/^import .*copiaLimpa0712/m.test(srcCheckout) && iWm > 0 && iBind > iWm && iNaoAbre > iBind && iPar > iNaoAbre && iCria > iPar && /success_url: sessionParams.success_url,/.test(srcCheckout.slice(iPar, iCria)))
   const iSettled = srcWebhook.indexOf("console.log('[stripe webhook] checkout payment pending; entitlement deferred:'")
-  const iRecibo = srcWebhook.indexOf('        await registrarReciboPago0712(session) // KINEO-COPIA-LIMPA-0712')
+  const iRecibo = srcWebhook.indexOf("        if (session.metadata?.clean_copy_video_id) await import('@/lib/copiaLimpa0712Server').then((m) => m.registrarReciboPago0712(session)).catch(() => false) // KINEO-COPIA-LIMPA-0712")
   const iGuard = srcWebhook.indexOf('checkoutFulfillmentGuard = `checkout_fulfilled:${session.id}`')
-  checa('F9 webhook: 1 import + recibo só depois do pagamento liquidado e antes da entrega do plano', mw.length === 2 && iSettled > 0 && iRecibo > iSettled && iGuard > iRecibo)
+  checa('F9 webhook: recibo só depois do pagamento liquidado e antes da entrega do plano; módulo só carrega com o par; import que falha não derruba o webhook', mw.length === 1 && !/^import .*copiaLimpa0712/m.test(srcWebhook) && iSettled > 0 && iRecibo > iSettled && iGuard > iRecibo)
   return r
 }
 
@@ -418,20 +418,22 @@ const MUTANTES = [
   ['P3 402 sem conferir que o pedido foi gravado', 'rota', "    if (!gravado) return NextResponse.json({ erro: 'pedido_nao_gravado' }, { status: 500, headers: semCache })\n", '', 'E9 ponto 3: pedido NÃO gravado = 500, nunca 402'],
   ['P4a volta destrava pelo último recibo, não pela sessão', 'serv', [["    .eq('metadata->>stripe_session_id', stripeSessionId)\n", ''], ['const r = lerRecibo0712(segredo(), userId, stripeSessionId, (row as { metadata?: unknown }).metadata)', 'const m = (row as { metadata?: { stripe_session_id?: string } }).metadata; const r = lerRecibo0712(segredo(), userId, m?.stripe_session_id ?? stripeSessionId, m)']], null, 'H3 ponto 4: DUAS ABAS, retorno INVERTIDO: cada sessão destrava só o filme do próprio recibo'],
   ['P4b webhook aceita par sem assinatura', 'puro', "  return conferirAssinatura0712(secret, ['checkout', userId, videoId, renderId], m.clean_copy_sig) ? { userId, videoId, renderId } : null", '  return { userId, videoId, renderId }', 'H2 ponto 4: webhook grava recibo só com o par assinado'],
-  ['P4c filme fora da success_url (duas abas, mesma chave de idempotência)', 'checkout', '; sessionParams.success_url += `&clean_copy_video=${copiaLimpa0712.videoId}`', '', 'F8 checkout: 1 import + 3 linhas depois da volta wm e antes de criar a sessão; não abre sem o par; o filme entra na success_url (idempotência)'],
+  ['P4c filme fora da success_url (duas abas, mesma chave de idempotência)', 'checkout', '; sessionParams.success_url += `&clean_copy_video=${copiaLimpa0712.videoId}`', '', 'F8 checkout: 3 linhas depois da volta wm e antes de criar a sessão, import só com video_id e sem lançar (falha = não abre); não abre sem o par; o filme entra na success_url (idempotência)'],
   ['P4d reexportação sem trava (id aleatório)', 'puro', "const h = assinar0712(secret, ['trava', userId, renderId])", "const h = assinar0712(secret, ['trava', userId, renderId, String(Math.random())])", 'H5 ponto 4: reexportação paga uma vez só, mesmo com duas voltas juntas'],
-  ['P4e recibo gravado antes do pagamento liquidado', 'webhook', null, null, 'F9 webhook: 1 import + recibo só depois do pagamento liquidado e antes da entrega do plano'],
+  ['P4e recibo gravado antes do pagamento liquidado', 'webhook', null, null, 'F9 webhook: recibo só depois do pagamento liquidado e antes da entrega do plano; módulo só carrega com o par; import que falha não derruba o webhook'],
+  ['P4f import do webhook sem o catch (módulo quebrado derruba a entrega do plano)', 'webhook', '.then((m) => m.registrarReciboPago0712(session)).catch(() => false)', '.then((m) => m.registrarReciboPago0712(session))', 'F9 webhook: recibo só depois do pagamento liquidado e antes da entrega do plano; módulo só carrega com o par; import que falha não derruba o webhook'],
+  ['P5d checkout com import que lança (500 em vez de não abrir)', 'checkout', ".catch(() => ({ ok: false as const })) : null", ' : null', 'F8 checkout: 3 linhas depois da volta wm e antes de criar a sessão, import só com video_id e sem lançar (falha = não abre); não abre sem o par; o filme entra na success_url (idempotência)'],
   ['P5a checkout_ready para filme indisponível', 'puro', "  return ativa && estado !== 'unavailable'", '  return ativa', 'G10 ponto 5: checkout_ready só com a chave e filme entregável'],
-  ['P5b checkout abre mesmo sem o par', 'checkout', "  if (copiaLimpa0712 && !copiaLimpa0712.ok) return isGet ? redirectError('This film is not available without the watermark.') : jsonError('This film is not available without the watermark.', 409)", '  if (false) return null', 'F8 checkout: 1 import + 3 linhas depois da volta wm e antes de criar a sessão; não abre sem o par; o filme entra na success_url (idempotência)'],
+  ['P5b checkout abre mesmo sem o par', 'checkout', "  if (copiaLimpa0712 && !copiaLimpa0712.ok) return isGet ? redirectError('This film is not available without the watermark.') : jsonError('This film is not available without the watermark.', 409)", '  if (false) return null', 'F8 checkout: 3 linhas depois da volta wm e antes de criar a sessão, import só com video_id e sem lançar (falha = não abre); não abre sem o par; o filme entra na success_url (idempotência)'],
   ['P5c checkout não revalida o filme na hora da compra', 'serv', '    if (!estado.checkout_ready || !admin) return { ok: false }\n', '', 'H1 ponto 5: checkout revalida dono/filme: outra conta, indisponível e leitura que falha = não abre'],
 ]
 for (const [nome, chave, de, para, alvo] of MUTANTES) {
   const f = { ...ORIGINAIS }
-  if (chave === 'compose') {
+  if (chave === 'compose' && de === null) {
     const linha = f.compose.split('\n').find((l) => l.includes('await pedirCopiaLimpaNoCompose('))
     f.compose = f.compose.replace(linha + '\n', '').replace('    await guardarFonteDoFilme(', linha + '\n    await guardarFonteDoFilme(')
-  } else if (chave === 'webhook') {
-    const linha = f.webhook.split('\n').find((l) => l.includes('await registrarReciboPago0712(session)'))
+  } else if (chave === 'webhook' && de === null) {
+    const linha = f.webhook.split('\n').find((l) => l.includes('registrarReciboPago0712(session)'))
     f.webhook = f.webhook.replace(linha + '\n', '').replace('        const checkoutSettled = checkoutPaymentIsSettled(', linha + '\n        const checkoutSettled = checkoutPaymentIsSettled(')
   } else {
     for (const [d, p] of Array.isArray(de) ? de : [[de, para]]) f[chave] = f[chave].split(d).join(p)
