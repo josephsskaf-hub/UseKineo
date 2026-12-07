@@ -326,6 +326,7 @@ const SERVER_ONLY_EVENTS = new Set([
   // KINEO-REGIAO-PAGA-1011 — a faixa do /pricing vindo da prévia (app/api/scene-preview/pricing-strip): mostrada e clicada.
   'region_preview_pricing_shown',
   'region_preview_pricing_clicked',
+  'pricing_free_plans_profile_read_failed',
   // KINEO-RECARGA-ASSINANTE-1111 — a recarga do assinante que zerou: oferta mostrada e clicada (app/api/billing/
   // recarga-assinante), checkout aberto (o checkout) e pagamento concedido (o webhook). Forjados pelo navegador,
   // inventariam um funil que não existiu.

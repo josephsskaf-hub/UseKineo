@@ -4,6 +4,7 @@ import PricingClient from './PricingClient'
 import CartoonPricingReturn from '@/components/kidsCartoon/CartoonPricingReturn'
 import { validFilmDraftId } from '@/lib/create/publicEditor'
 import { pricingBillingHandoff } from '@/lib/growth/pricingPlanChoiceAttribution'
+import { writeServerEvent } from '@/lib/serverEvents'
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
@@ -88,6 +89,7 @@ async function ViewerPlanEntry({ entry, usual }: {
 }) {
   const { confirmedVisitor } = await import('@/lib/growth/purchasePath0312')
   const { createClient } = await import('@/lib/supabase/server')
+  let profileOwner: string | undefined
   try {
     const db = createClient()
     const { data, error } = await db.auth.getUser()
@@ -95,6 +97,7 @@ async function ViewerPlanEntry({ entry, usual }: {
       return <PricingClient {...usual.props} key={entry + ':' + usual.key} purchaseEntry={entry} />
     }
     if (!PLANOS_BOTAO_NO_TOPO_0712 || error || !data.user?.id) return usual
+    profileOwner = data.user.id
     const { data: freeAccount, error: profileError } = await db.from('profiles').select('id')
       .eq('id', data.user.id)
       .eq('plan', 'free')
@@ -103,13 +106,20 @@ async function ViewerPlanEntry({ entry, usual }: {
       .is('stripe_subscription_id', null)
       .is('paypal_subscription_id', null)
       .is('paddle_subscription_id', null)
-      .is('dodo_subscription_id', null)
       .maybeSingle()
-    if (!profileError && freeAccount?.id === data.user.id) {
+    if (profileError) throw profileError
+    if (freeAccount?.id === data.user.id) {
       return <PricingClient {...usual.props} key={'free:' + usual.key} purchaseEntry="basic" />
     }
-  } catch {
-    // On a failed profile read the usual plans and subscription controls stay available.
+  } catch (error) {
+    if (profileOwner) {
+      const missingColumn = error && typeof error === 'object' && 'code' in error &&
+        (error.code === '42703' || error.code === 'PGRST204')
+      await writeServerEvent({
+        name: 'pricing_free_plans_profile_read_failed', path: '/pricing', userId: profileOwner,
+        metadata: { reason: missingColumn ? 'column_unavailable' : 'read_failed' },
+      })
+    }
   }
   return usual
 }
