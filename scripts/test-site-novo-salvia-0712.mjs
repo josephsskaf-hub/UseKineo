@@ -19,9 +19,9 @@ function evaluate(source, dependencies = {}) {
 
 function release(source, landing, plans) {
   assert.equal(evaluate(source).SITE_NOVO_SALVIA_0712, false)
-  assert.match(landing, /const sageHome = SITE_NOVO_SALVIA_0712 && !watchPreview/)
-  assert.match(landing, /sageHome && <HomeIdeaBox/)
-  assert.match(plans, /SITE_NOVO_SALVIA_0712 \? 'sage-palette sage-pricing ' : ''/)
+  assert.match(landing, /const editionHome = SITE_NOVO_SALVIA_0712 && !watchPreview/)
+  assert.match(landing, /editionHome && <HomeIdeaBox/)
+  assert.match(plans, /SITE_NOVO_SALVIA_0712 \? 'edition-palette edition-pricing ' : ''/)
   assert.match(plans, /SITE_NOVO_SALVIA_0712 && <style/)
 }
 function requireFailure(label, check) {
@@ -30,8 +30,8 @@ function requireFailure(label, check) {
 }
 release(flag, home, pricing)
 requireFailure('chave publicada', () => release(flag.replace('= false', '= true'), home, pricing))
-requireFailure('Home fora da chave', () => release(flag, home.replace('sageHome && <HomeIdeaBox', 'true && <HomeIdeaBox'), pricing))
-requireFailure('Pricing fora da chave', () => release(flag, home, pricing.replace("SITE_NOVO_SALVIA_0712 ? 'sage-palette", "true ? 'sage-palette")))
+requireFailure('Home fora da chave', () => release(flag, home.replace('editionHome && <HomeIdeaBox', 'true && <HomeIdeaBox'), pricing))
+requireFailure('Pricing fora da chave', () => release(flag, home, pricing.replace("SITE_NOVO_SALVIA_0712 ? 'edition-palette", "true ? 'edition-palette")))
 
 const limits = evaluate(limitSource)
 const helper = read('lib/create/homeFilmIdea.ts')

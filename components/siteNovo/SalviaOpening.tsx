@@ -36,30 +36,30 @@ export default function SalviaOpening({ idea, changeIdea, submit, controls, erro
     } catch { setFailed(true) }
   }
 
-  return <section className="sage-opening" aria-labelledby="sage-film-title">
-    <video ref={video} className="sage-screen" poster={poster} src={clip.videoPath} muted playsInline loop preload="none"
+  return <section className="edition-opening" aria-labelledby="edition-film-title">
+    <video ref={video} className="edition-screen" poster={poster} src={clip.videoPath} muted playsInline loop preload="none"
       aria-label={film.title} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
-    <div className="sage-screen-shade" aria-hidden="true" />
-    <div className="sage-play-row">
+    <div className="edition-screen-shade" aria-hidden="true" />
+    <div className="edition-play-row">
       {failed ? <a href={clip.videoPath}><UiLabel>Open preview</UiLabel></a>
         : <button type="button" onClick={togglePreview} aria-pressed={playing}><UiLabel>{playing ? 'Pause preview' : 'Play preview'}</UiLabel></button>}
     </div>
-    <div className="sage-foreground">
-      <div className="sage-title-block">
-        <p className="sage-credit"><UiLabel>House film</UiLabel> · {film.engineName}</p>
-        <h1 id="sage-film-title">Dinner still warm.<span>Everyone gone.</span></h1>
+    <div className="edition-foreground">
+      <div className="edition-title-block">
+        <p className="edition-credit"><UiLabel>House film</UiLabel> · {film.engineName}</p>
+        <h1 id="edition-film-title">Dinner still warm.<span>Everyone gone.</span></h1>
       </div>
-      <figure className="sage-prompt">
+      <figure className="edition-prompt">
         <figcaption><UiLabel>Original prompt</UiLabel> · {film.engineName}</figcaption>
         <blockquote lang="en">{film.idea}</blockquote>
       </figure>
-      <div className="sage-composer" data-home-idea-box="" ref={box}>
+      <div className="edition-composer" data-home-idea-box="" ref={box}>
         <form onSubmit={event => { event.preventDefault(); submit() }}>
-          <div className="sage-field-label"><label htmlFor="sage-idea"><UiLabel>Your film idea</UiLabel></label>
+          <div className="edition-field-label"><label htmlFor="edition-idea"><UiLabel>Your film idea</UiLabel></label>
             <button type="button" onClick={() => { changeIdea(film.idea); field.current?.focus() }}><UiLabel>Use this prompt</UiLabel></button></div>
-          <textarea id="sage-idea" ref={field} value={idea} onChange={e => changeIdea(e.target.value)} placeholder="A radio crackles aboard an empty ship…" />
+          <textarea id="edition-idea" ref={field} value={idea} onChange={e => changeIdea(e.target.value)} placeholder="A radio crackles aboard an empty ship…" />
           {error && <p role="alert">{error}</p>}
-          <button className="sage-open-editor" type="submit"><UiLabel>Open film editor</UiLabel><span aria-hidden="true">→</span></button>
+          <button className="edition-open-editor" type="submit"><UiLabel>Open film editor</UiLabel><span aria-hidden="true">→</span></button>
         </form>
       </div>
     </div>

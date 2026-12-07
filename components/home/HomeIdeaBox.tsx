@@ -107,7 +107,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
   </>
 
   if (openingOwner !== undefined) return <SalviaOpening idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box}
-    controls={<details className="sage-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{scriptControl}{readyIdeas}</details>} />
+    controls={<details className="edition-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{scriptControl}{readyIdeas}</details>} />
 
   return (
     <div className="hfc-ideia" data-home-idea-box="" ref={box}>

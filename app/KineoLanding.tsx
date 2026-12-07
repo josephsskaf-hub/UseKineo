@@ -109,8 +109,8 @@ import WelcomeOfferModal from '@/components/WelcomeOfferModal' // KINEO-WELCOME2
 import SignupConversionTracker from '@/components/SignupConversionTracker' // KINEO-POUSO-VITRINE-2026-08-25
 import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
-import { SALVIA_PALETTE } from '@/components/siteNovo/palette'
-import { SALVIA_HOME_CSS } from '@/components/siteNovo/homeStyle'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { EDITION_HOME_CSS } from '@/components/siteNovo/homeStyle'
 import HomeIdeaBox from '@/components/home/HomeIdeaBox'
 import HomeTopicForm from './HomeTopicForm'
 import HomeFilmLink from '@/components/HomeFilmLink'
@@ -826,7 +826,7 @@ export default function KineoLanding({
   watchVisitor = false,
   watchPreview = false,
 }: Props & { engineWall?: WallVideo[]; trending?: WallVideo[] }) {
-  const sageHome = SITE_NOVO_SALVIA_0712 && !watchPreview
+  const editionHome = SITE_NOVO_SALVIA_0712 && !watchPreview
   const isSignedIn = Boolean(initialUser)
   const showPlans = !isSignedIn && CAMINHO_DA_COMPRA_0312 === "on"
   const useFilmCartoonShowcase = showFilmCartoonShowcase && !clipsFirst
@@ -880,8 +880,8 @@ export default function KineoLanding({
 
   return (
     <>
-    <main className={sageHome ? "klp sage-palette sage-home" : "klp"}>
-      {sageHome && <style dangerouslySetInnerHTML={{ __html: SALVIA_PALETTE + SALVIA_HOME_CSS }} />}
+    <main className={editionHome ? "klp edition-palette edition-home" : "klp"}>
+      {editionHome && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_HOME_CSS }} />}
       {/* KINEO-HIGGSFIELD-20D (13/08): os comentarios do KLP_CSS sao a memoria
           institucional deste arquivo, mas estavam sendo ENVIADOS a cada
           visitante — 16,5KB (9%) do HTML da home. Ficam no fonte, saem do
@@ -1005,7 +1005,7 @@ export default function KineoLanding({
           </div>
         </div>
       </div></nav>
-      {sageHome && <HomeIdeaBox signedIn={isSignedIn} openingOwner={initialUser?.id ?? null} />}
+      {editionHome && <HomeIdeaBox signedIn={isSignedIn} openingOwner={initialUser?.id ?? null} />}
 
       {/* KINEO-PROMO-CARDS-2026-09-30 — fundador (30/09): "quero esses cards no Kineo também, com essas edições legais".
           Fileira logo abaixo do menu; entra ANTES do hero sem tirar nada da curadoria (hero, motores, engineWall intactos).

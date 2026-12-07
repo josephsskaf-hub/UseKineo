@@ -1,15 +1,37 @@
-export const SALVIA_PALETTE = `/* The approved film-series palette. Scope it to surfaces that opt in. */
-.sage-palette {
-  --sage-leaf: #b8d69c; --sage-deep: #325535; --ivory: #fffdf5; --linen: #f5f3e9;
-  --day-ink: #1c2923; --sage-muted: #46574a; --sage-line: #889483; --night: #111915;
-  --pine: #1c2820; --pearl: #faf7e9; --mist: #c0cbbd; --night-line: #687969;
-  --button-ink: #162319; --film-base: #101714;
-  --sp-base: var(--night); --sp-paper: var(--pine); --sp-text: var(--pearl); --sp-muted: var(--mist);
-  --sp-rule: var(--night-line); --sp-action: var(--sage-leaf); --sp-action-ink: var(--button-ink);
+// Luz de set. Values selected from the owner’s Pricing comparison on 7 December.
+export const STUDIO_PALETTE = `
+.edition-palette {
+  --set-night-base: #121416;
+  --set-night-paper: #1b1e21;
+  --set-night-text: #f2f0eb;
+  --set-night-muted: #aeb3b8;
+  --set-night-rule: #596068;
+  --set-night-action: #f0a44a;
+  --set-night-ink: #1c1205;
+  --set-day-base: #eef0f1;
+  --set-day-paper: #fbfbfa;
+  --set-day-text: #16191c;
+  --set-day-muted: #4f565d;
+  --set-day-rule: #8b929a;
+  --set-day-action: #9a5207;
+  --set-day-ink: #fffaf2;
+  --film-base: var(--set-night-base);
+  --sp-base: var(--set-night-base);
+  --sp-paper: var(--set-night-paper);
+  --sp-text: var(--set-night-text);
+  --sp-muted: var(--set-night-muted);
+  --sp-rule: var(--set-night-rule);
+  --sp-action: var(--set-night-action);
+  --sp-action-ink: var(--set-night-ink);
   color-scheme: dark;
 }
-html[data-theme='light'] .sage-palette {
-  --sp-base: var(--linen); --sp-paper: var(--ivory); --sp-text: var(--day-ink); --sp-muted: var(--sage-muted);
-  --sp-rule: var(--sage-line); --sp-action: var(--sage-deep); --sp-action-ink: var(--ivory);
+html[data-theme="light"] .edition-palette {
+  --sp-base: var(--set-day-base);
+  --sp-paper: var(--set-day-paper);
+  --sp-text: var(--set-day-text);
+  --sp-muted: var(--set-day-muted);
+  --sp-rule: var(--set-day-rule);
+  --sp-action: var(--set-day-action);
+  --sp-action-ink: var(--set-day-ink);
   color-scheme: light;
 }`

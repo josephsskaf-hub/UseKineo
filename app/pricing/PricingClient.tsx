@@ -1,8 +1,8 @@
 'use client'
 
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
-import { SALVIA_PALETTE } from '@/components/siteNovo/palette'
-import { SALVIA_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
 import { WATCH_PRICING_PUBLIC, WATCH_PRICING_CSS } from '@/lib/pricingWatch'
 
@@ -1439,8 +1439,8 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   </>
   const visibleFaqs = watchPricing ? FAQS : FAQS.filter(item => ['Do I need a credit card to start?', 'How fast are videos generated?', 'How do credits work?'].includes(item.q))
   return (
-    <div className={`pricing-blue ${SITE_NOVO_SALVIA_0712 ? 'sage-palette sage-pricing ' : ''}${watchPricing ? 'pricing-watch ' : ''}min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`}>
-      {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: SALVIA_PALETTE + SALVIA_PRICING_CSS }} />}
+    <div className={`pricing-blue ${SITE_NOVO_SALVIA_0712 ? 'edition-palette edition-pricing ' : ''}${watchPricing ? 'pricing-watch ' : ''}min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`}>
+      {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_PRICING_CSS }} />}
       {/* KINEO-WELCOME20-FAIXA-2026-10-09 — a oferta na faixa do topo (fundador, print de referência): o botão leva ao mensal e
           aos planos, onde o botão do Creator/Studio aplica o WELCOME20. Some para assinante e para quem chegou com outro cupom. */}
       {affiliateOffer && !arrivedWithPromo && !planSwitch.subscribed ? (
