@@ -55,7 +55,7 @@ t('botao de gerar limpa o estado antes de disparar',
 t('clique de gerar e medido com o tempo de espera', painelFim.includes("trackEvent('credits_held_retry_clicked'"))
 t('enquanto esta preso, o botao so recheca', painelFim.includes("recheckHeldCredits('manual')") && painelFim.includes('Check again'))
 t('botao de rechecar trava enquanto checa (mata o loop de Retry)', painelFim.includes('disabled={creditsHeld.checking}'))
-t('caminho para o video que esta renderizando', painelFim.includes('href="/history"') && painelFim.includes("trackEvent('credits_held_open_history_clicked'"))
+t('caminho para o video que esta renderizando', painelFim.includes('href="/library"') && painelFim.includes("trackEvent('credits_held_open_history_clicked'"))
 t('render em voo recebe titulo de progresso, nao de falha', painelFim.includes("creditsHeld.holdState === 'in_flight'") && painelFim.includes('Your film is being made'))
 t('idade do render aparece como status acessivel', painelFim.includes('role="status"') && painelFim.includes('In progress for about'))
 t('hold morto nao ganha progresso inventado', painelFim.includes("creditsHeld.holdState === 'in_flight' && creditsHeld.minutesAgo !== null"))

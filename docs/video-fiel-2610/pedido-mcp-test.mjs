@@ -8,7 +8,7 @@ function moduleUnderTest(source) {
     '@/lib/composeClaim': { COMPOSE_CLAIM_EVENT: 'compose_claim' },
     '@/lib/plan': { fetchUserPlan: unavailable }, '@/lib/reverseTrial': { isTrialActive: unavailable },
     '@/lib/serverEvents': { writeServerEvent: unavailable }, '@/lib/mcp/studioSession': { mintUserSession: unavailable },
-    '@/lib/mcp/studioMcp': { estimatedMinutes: () => 1, studioEngineLabel: v => v },
+    '@/lib/mcp/studioMcp': { estimatedMinutes: () => 1, studioEngineLabel: v => v, studioEngineLabelDoPedido: v => v.engine, studioEngineLabelDoFilme: v => v.engine, portaPublica15s0212: () => false, rotuloDaPorta15s0212: () => '' },
   }, globals: { AbortSignal: { timeout: () => undefined } } })('lib/mcp/studioTools.ts')
 }
 const tool = moduleUnderTest()
