@@ -90,6 +90,7 @@ html .klp.edition-home .knb .knb-cta,html .klp.edition-home > nav .nav-right .bt
   html .klp.edition-home .edition-opening { width:min(100%,1400px); max-width:1400px; margin:clamp(10px,1.2vw,20px) auto 0; min-height:0; height:clamp(560px,55.857vw,782px); }
   html .edition-home .edition-screen { object-fit:scale-down; object-position:center; }
   html .edition-home .edition-foreground { padding-inline:clamp(30px,3.2vw,56px); }
+  html .edition-home .edition-title-block { grid-column: 1 / -1; }
 }
 @media(max-width:759px){
   html .edition-home .edition-screen { top:0; width:100%; height:clamp(244px,39svh,372px); object-fit:cover; object-position:60% center; }
