@@ -1,5 +1,6 @@
 'use client'
 
+import { PREMIO_POR_POST_ANTIGO_0712 } from '@/lib/premioPorPostAntigo0712'
 import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { characterVoiceAvailable, previewStyle, previewStyleCue, type PreviewStyle } from '@/lib/cinematic/characterVoiceAvailable'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
@@ -13371,6 +13372,7 @@ export default function GenerateClient({
   const [postRewardSending, setPostRewardSending] = useState(false)
 
   async function claimPostReward() {
+    if (!PREMIO_POR_POST_ANTIGO_0712) return
     const link = postUrl.trim()
     if (!link || postRewardSending) return
     setPostRewardSending(true)
@@ -19209,7 +19211,7 @@ export default function GenerateClient({
                   é quem carrega a marca d'água. Oferecer isto a um assinante
                   seria pagar por um outdoor que não existe: o filme dele sai
                   limpo, sem o nosso domínio em lugar nenhum. */}
-              {phase === 'done' && planTier === 'free' && !hasPaid && !showTrialPostVideoOffer && (
+              {PREMIO_POR_POST_ANTIGO_0712 && phase === 'done' && planTier === 'free' && !hasPaid && !showTrialPostVideoOffer && (
                 <div
                   className="mt-7 w-full rounded-2xl p-4"
                   style={{

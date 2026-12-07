@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { PREMIO_POR_POST_ANTIGO_0712 } from '@/lib/premioPorPostAntigo0712'
 
 // ═══ KINEO-CREDITO-POR-POSTAR-2026-08-21 ═══════════════════════════════════
 //
@@ -76,6 +77,22 @@ export async function POST(req: NextRequest) {
     const svc = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!url || !svc) return NextResponse.json({ error: 'unavailable' }, { status: 503 })
     const admin = createAdminClient(url, svc, { auth: { persistSession: false, autoRefreshToken: false } })
+
+    if (!PREMIO_POR_POST_ANTIGO_0712) {
+      try {
+        await admin.from('events').insert({
+          user_id: user.id,
+          name: 'post_reward_closed_0712',
+          metadata: { reason: 'legacy_post_reward_closed' },
+        })
+      } catch {
+        // Falha de log não reabre o prêmio encerrado.
+      }
+      return NextResponse.json(
+        { error: 'This posting reward program is closed.', closed: true },
+        { status: 410 },
+      )
+    }
 
     let body: { url?: string; videoId?: string }
     try {
