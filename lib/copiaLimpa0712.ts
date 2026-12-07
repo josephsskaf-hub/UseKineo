@@ -6,14 +6,17 @@
 // assina o vínculo filme marcado → filme limpo e decide o caminho privado no bucket. A parte com rede e banco fica em
 // lib/copiaLimpa0712Server.ts. O guardião (scripts/test-copia-limpa-no-render-0712.mjs) executa os dois.
 //
-// Chave: 'off' (entregue assim) = nada roda, o compose e o status ficam iguais à main. 'internal' = só contas da casa
+// Chave: 'off' = nada roda, o compose e o status ficam iguais à main. 'internal' (passo 1 de LIGAR-OFERTA-0712) = só contas da casa
 // (lib/internalAccounts). 'public' = todo filme grátis. Ligar custa um 2º render do Creatomate por filme grátis.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 export type ModoCopiaLimpa0712 = 'off' | 'internal' | 'public'
 
-/** A chave. Entregue em 'off': só a CEO liga, depois da revisão (faixa 3, dinheiro). */
-export const COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'off'
+/**
+ * A chave. LIGAR-OFERTA-0712 passo 1 (CEO 07/12 15:46): 'internal' = só contas da casa (lib/internalAccounts), para a CEO
+ * conferir no ar sem cobrança. Passo 2 ('public') só depois da foto ao dono. Reversão: voltar a 'off' em um commit.
+ */
+export const COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'internal'
 
 export const MARCA_COPIA_LIMPA_0712 = 'KINEO-COPIA-LIMPA-0712'
 /** Mesmo texto de `WATERMARK_TEXT` em lib/compose.ts (o guardião confere que os dois não se separam). */
