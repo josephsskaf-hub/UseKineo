@@ -26,6 +26,7 @@ import { captionFontFor } from '@/lib/textLanguage' // KINEO-GANCHO-1Q-2026-10-0
 import { decidirLegenda, tirarLegendaEGancho } from '@/lib/semLegenda' // KINEO-SEM-LEGENDA-2026-10-06
 import { registrarVersaoDaCasa, registrarSemLegendaIgnorado } from '@/lib/semLegendaServer' // KINEO-SEM-LEGENDA-2026-10-06
 import { guardarFonteDoFilme } from '@/lib/freeRedo/fonteDoFilme' // KINEO-META95-REFAZER-1910 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — o RenderScript assinado do filme clássico, para a refação grátis de uma cena
+import { pedirCopiaLimpaNoCompose } from '@/lib/copiaLimpa0712Server' // KINEO-COPIA-LIMPA-0712 — cópia limpa do filme grátis guardada no render, atrás da chave COPIA_LIMPA_NO_RENDER_0712 ('off' = nada roda)
 import {
   buildCreatomateSource,
   CreatomateSubmitError,
@@ -3894,6 +3895,7 @@ export async function POST(req: NextRequest) {
     // assim o medidor tem teto de 6s próprio, porque durante um incidente o
     // Supabase é lento e o instrumento não pode virar latência para o usuário.
     // Throttle de 15 min por lambda; um e-mail por patamar por ciclo.
+    await pedirCopiaLimpaNoCompose({ userId: authenticatedUserId, email: user.email, renderMarcado: renderId, watermark: watermarkApplied, source }) // KINEO-COPIA-LIMPA-0712 — filme COM marca: o mesmo RenderScript sem a plaqueta vai ao Creatomate DEPOIS da resposta; chave 'off' = volta na hora, sem I/O
     await checkCreatomateQuota(composeAdmin)
 
     return NextResponse.json({

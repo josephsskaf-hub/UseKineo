@@ -53,6 +53,7 @@ import { tokenDoGateway } from '@/lib/regua95/visaoProvedor' // KINEO-NOTA-AUTO-
 import { readAll } from '@/lib/supabase/readAll' // KINEO-NOTA-AUTO-1MIN-1311
 import { escolherTemaDoFilme, limparPreviaDoRoteiro } from '@/lib/pedidoCerto' // KINEO-PEDIDO-CERTO-2710 [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"]
 import { tituloDoTema } from '@/lib/scriptParser' // KINEO-ROTEIRO-LIMPO-0312 — o título não nasce "**HOOK**  What happens…"
+import { agendarGuardaDaCopiaLimpa0712 } from '@/lib/copiaLimpa0712Server' // KINEO-COPIA-LIMPA-0712 — guarda a cópia limpa no bucket privado depois da resposta; chave 'off' = nada roda
 import {
   loadPrepaidAvatarClaimForRender,
   settleAvatarCreditHoldForRender,
@@ -1055,6 +1056,7 @@ export async function GET(
           copiaMs = Date.now() - t0
         }
         if (!adiarEntrega) await copiarParaOBucket()
+        if (!isServiceFinish) agendarGuardaDaCopiaLimpa0712({ userId: user.id, email: user.email, renderMarcado: renderId }) // KINEO-COPIA-LIMPA-0712 — filme pronto: o MP4 limpo (se houver vínculo assinado) vai ao bucket PRIVADO depois da resposta; chave 'off' = volta na hora
         let registrarMedidaDepois: (() => Promise<void>) | null = null // KINEO-FILME-RAPIDO-1710
         let renderMs: number | null = null // KINEO-FILME-RAPIDO-1710 · tempo — do envio ao Creatomate até o "pronto" (broll_metrics.submitted_at)
         const registrarTempoDaEntrega = (adiada: boolean, trocouLink: boolean) => writeServerEvent({ name: COMPOSE_STATUS_TIMING_EVENT, userId: user.id, path: '/api/compose/status', metadata: { render_id: renderId, quality, render_ms: renderMs, copia_ms: copiaMs, copiou: finalVideoUrl !== state.url, adiada, trocou_link: trocouLink, service: isServiceFinish, version: 'filme_rapido_1710' } }).catch(() => false) // KINEO-FILME-RAPIDO-1710 · tempo
