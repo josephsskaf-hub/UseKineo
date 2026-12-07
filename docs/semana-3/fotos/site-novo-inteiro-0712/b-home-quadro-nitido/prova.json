@@ -1,0 +1,157 @@
+{
+  "sha": "adb5aee78903eb84b7c532401c1c66c03306a784",
+  "before": "b6fc6580a5a4ca8e5508dd7e92d08893852b3723",
+  "media": "public/previews/fbc5d391-316f-4757-aa54-0565f698cb9f.mp4",
+  "sourcePixels": [
+    1400,
+    782
+  ],
+  "frameSeconds": 3.5,
+  "asset": "public/posters/site-novo-0712/dinner-still-warm-cabin.webp",
+  "source": "lib/publicExamples.ts:163",
+  "engineCode": "cinematic_kling",
+  "engineLabel": "lib/engineLabel.ts:18",
+  "visible": {
+    "390-light": {
+      "w": 1400,
+      "h": 782,
+      "box": [
+        390,
+        329.15625
+      ],
+      "fit": "cover",
+      "source": "dinner-still-warm-cabin.webp",
+      "label": "House film · Kling 2.5",
+      "news": "rgb(251, 251, 250)",
+      "primary": "rgb(154, 82, 7)"
+    },
+    "390-dark": {
+      "w": 1400,
+      "h": 782,
+      "box": [
+        390,
+        329.15625
+      ],
+      "fit": "cover",
+      "source": "dinner-still-warm-cabin.webp",
+      "label": "House film · Kling 2.5",
+      "news": "rgb(27, 30, 33)",
+      "primary": "rgb(240, 164, 74)"
+    },
+    "1920-light": {
+      "w": 1400,
+      "h": 782,
+      "box": [
+        1400,
+        782
+      ],
+      "fit": "scale-down",
+      "source": "dinner-still-warm-cabin.webp",
+      "label": "House film · Kling 2.5",
+      "news": "rgb(251, 251, 250)",
+      "primary": "rgb(154, 82, 7)"
+    },
+    "1920-dark": {
+      "w": 1400,
+      "h": 782,
+      "box": [
+        1400,
+        782
+      ],
+      "fit": "scale-down",
+      "source": "dinner-still-warm-cabin.webp",
+      "label": "House film · Kling 2.5",
+      "news": "rgb(27, 30, 33)",
+      "primary": "rgb(240, 164, 74)"
+    }
+  },
+  "interacao": {
+    "base": "adb5aee78903eb84b7c532401c1c66c03306a784",
+    "photos": [
+      {
+        "width": 390,
+        "height": 844,
+        "theme": "light",
+        "who": "visitante",
+        "view": 390,
+        "cta": 774,
+        "footer": true,
+        "tables": 3,
+        "faceless": true,
+        "chars": 5376,
+        "passage": "exact",
+        "preview": "played"
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "theme": "light",
+        "who": "conta",
+        "view": 390,
+        "cta": 774,
+        "footer": true,
+        "tables": 3,
+        "faceless": true,
+        "chars": 5376,
+        "passage": "exact",
+        "preview": "played"
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "theme": "dark",
+        "who": "visitante",
+        "view": 390,
+        "cta": 774,
+        "footer": true,
+        "tables": 3,
+        "faceless": true,
+        "chars": 5376,
+        "passage": "exact",
+        "preview": "played"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "theme": "light",
+        "who": "visitante",
+        "view": 1920,
+        "cta": 920,
+        "footer": true,
+        "tables": 3,
+        "faceless": true,
+        "chars": 5376,
+        "passage": "exact",
+        "preview": "played"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "theme": "dark",
+        "who": "visitante",
+        "view": 1920,
+        "cta": 920,
+        "footer": true,
+        "tables": 3,
+        "faceless": true,
+        "chars": 5376,
+        "passage": "exact",
+        "preview": "played"
+      }
+    ],
+    "errors": [],
+    "eventNames": [
+      "homepage_view",
+      "home_prompt_first_viewed",
+      "home_film_entry_exposed",
+      "home_preview_opened",
+      "home_idea_box",
+      "create_tab_viewed",
+      "mrr_studio_viewed",
+      "studio_simple_viewed",
+      "pricing_view",
+      "pricing_currency_resolved",
+      "pricing_free_film_band_viewed"
+    ]
+  }
+}
