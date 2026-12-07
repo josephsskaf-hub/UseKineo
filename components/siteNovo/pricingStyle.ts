@@ -12,8 +12,8 @@ html .edition-pricing .kpn { background:var(--sp-base)!important; border-color:v
 html .edition-pricing .kpn-in { max-width:1424px; height:72px; margin:auto; padding-inline:clamp(16px,4vw,64px) }
 html .edition-pricing .kpn .mk,html .edition-pricing .kpn .kpn-logo svg { color:var(--sp-text)!important }
 html .edition-pricing .kpn a:not(.kpn-cta),html .edition-pricing .kpn button { color:var(--sp-text)!important }
-html .edition-pricing .kpn .kpn-links a[aria-current]::after, html .edition-pricing .kpn .kpn-bars i { background:var(--sp-action)!important }
-html .edition-pricing .kpn .kpn-cta { color:var(--sp-action-ink)!important; background:var(--sp-action)!important; border-radius:4px; box-shadow:none }
+html .edition-pricing .kpn .kpn-links a[aria-current]::after, html .edition-pricing .kpn .kpn-bars i { background:var(--sp-text)!important }
+html .edition-pricing .kpn .kpn-cta { color:var(--sp-text)!important; background:var(--sp-paper)!important; border:1px solid var(--sp-rule); border-radius:4px; box-shadow:none }
 html .edition-pricing .kpn button { border-radius:4px; border-color:var(--sp-rule)!important; background:var(--sp-paper)!important }
 html .edition-pricing .kpn .kpn-menu { background:var(--sp-paper)!important; border-color:var(--sp-rule)!important }
 html .edition-pricing > section { max-width:1424px; padding:clamp(20px,4vw,56px) clamp(16px,4vw,64px) 64px }
@@ -45,6 +45,7 @@ html .edition-pricing .pricing-plan-entry-plan h3 { font-size:32px; line-height:
 html .edition-pricing .pricing-plan-entry-price { text-align:start }
 html .edition-pricing .pricing-plan-entry-price strong { font-family:Georgia,serif; font-size:48px; font-weight:400; letter-spacing:-.05em; line-height:1 }
 html .edition-pricing .pricing-plan-entry-price span,html .edition-pricing .pricing-plan-entry-plan span { margin-top:5px; font-size:13px; color:var(--sp-muted) }
+html .edition-pricing .pricing-intro ~ div button[class*="bg-[var(--indigo)]"], html .edition-pricing button[class*="rounded-full"][class*="bg-[var(--indigo)]"] { background:var(--sp-paper)!important; color:var(--sp-text)!important; box-shadow:inset 0 0 0 1px var(--sp-rule) }
 html .edition-pricing .pricing-plan-entry-choose { border:1px solid var(--sp-rule); border-radius:4px; justify-content:center; background:transparent; color:var(--sp-text); padding:8px 12px }
 html .edition-pricing .pricing-plan-entry-choose[data-selected=true] { background:var(--sp-action); color:var(--sp-action-ink); border-color:var(--sp-action) }
 html .edition-pricing .pricing-plan-entry-settlement[aria-hidden=true] { display:none }
@@ -71,5 +72,6 @@ html .edition-pricing .pricing-purchase-details > summary { margin-inline:0; col
  html .edition-pricing .pricing-plan-entry-price { text-align:end }
  html .edition-pricing .pricing-plan-entry-price strong { font-size:27px }
  html .edition-pricing .pricing-plan-entry-price span,html .edition-pricing .pricing-plan-entry-plan span { font-size:12px; margin-top:3px }
- html .edition-pricing .pricing-plan-entry-choose { padding-inline:8px; font-size:13px }
+ html .edition-pricing .pricing-intro ~ div button[class*="bg-[var(--indigo)]"], html .edition-pricing button[class*="rounded-full"][class*="bg-[var(--indigo)]"] { background:var(--sp-paper)!important; color:var(--sp-text)!important; box-shadow:inset 0 0 0 1px var(--sp-rule) }
+html .edition-pricing .pricing-plan-entry-choose { padding-inline:8px; font-size:13px }
 }`
