@@ -1,7 +1,9 @@
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+
 export const CONTINUATION_CREDIT_MODAL_0612 = false
 export const SALVIA_PAGAR_0712 = false
 export const PAREDE_EPISODIO_0712 = false
-export const EPISODE_CREDIT_ENABLED = CONTINUATION_CREDIT_MODAL_0612 || PAREDE_EPISODIO_0712
+export const EPISODE_CREDIT_ENABLED = CONTINUATION_CREDIT_MODAL_0612 || PAREDE_EPISODIO_0712 || SITE_NOVO_SALVIA_0712
 const key = 'kineo:episode-credit-choice:1'
 const lifetimeMs = 2 * 60 * 60 * 1000
 
@@ -42,5 +44,5 @@ export function readEpisodeChoice(actor: string, parent: string, prompt: string)
 }
 
 export function studioEpisodeWall(reason: string) {
-  return PAREDE_EPISODIO_0712 && reason === 'trial_ended'
+  return (PAREDE_EPISODIO_0712 || SITE_NOVO_SALVIA_0712) && reason === 'trial_ended'
 }

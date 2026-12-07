@@ -2,6 +2,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { episodeStarterQuote } from '@/lib/billing/episodeStarterQuote'
 import { PAREDE_EPISODIO_0712 } from '@/lib/offers/continuationEpisodeChoice'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { resolvePriceRegion } from '@/lib/checkoutPricing'
 import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
 import { createClient } from '@/lib/supabase/server'
@@ -14,7 +15,7 @@ const headers = { 'Cache-Control': 'private, no-store' }
 export async function GET(request: Request) {
   try {
     const episodeRequested = new URL(request.url).searchParams.get('episode') === '1'
-    if (episodeRequested && !PAREDE_EPISODIO_0712) return NextResponse.json(null, { headers, status: 404 })
+    if (episodeRequested && !PAREDE_EPISODIO_0712 && !SITE_NOVO_SALVIA_0712) return NextResponse.json(null, { headers, status: 404 })
     const db = createClient()
     const { data: { user }, error: authError } = await db.auth.getUser()
     if (authError || !user) {

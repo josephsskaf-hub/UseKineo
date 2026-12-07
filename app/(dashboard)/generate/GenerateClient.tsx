@@ -20,7 +20,10 @@ import FilmNextSteps from '@/components/library/FilmNextSteps'
 import { useAccountActor } from '@/components/AccountActorContext'
 import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
 import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
-import { PAREDE_EPISODIO_0712, studioEpisodeWall, EPISODE_CREDIT_ENABLED, rememberEpisodeChoice, type CompletedParent, type EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
+import { PAREDE_EPISODIO_0712, studioEpisodeWall, EPISODE_CREDIT_ENABLED, readEpisodeChoice, rememberEpisodeChoice, type CompletedParent, type EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { FILM_EDITION_CSS } from '@/components/siteNovo/filmEditionStyle'
 import { episodeModalVariant, continuationCheckoutHref, selectedEpisodeOffer } from '@/lib/offers/continuationCreditModal'
 import { filmeDeOrigemDoLink } from '@/lib/proximoEpisodioLink'
 import ShowcaseConsent from '@/components/ShowcaseConsent'
@@ -2704,6 +2707,16 @@ export default function GenerateClient({
   const selectedInThisEditor = useRef<string | null>(null)
   const [episodeWall, setEpisodeWall] = useState<EpisodeChoice | null>(null)
   const originalEpisodeText = useRef<string | null>(null)
+  const [episodeHandoff, setEpisodeHandoff] = useState<EpisodeChoice | null>(null)
+  const episodeParentId = SITE_NOVO_SALVIA_0712 && searchParams ? filmeDeOrigemDoLink(searchParams) : null
+  const arrivalScript = searchParams?.get('prompt')
+  useEffect(() => {
+    if (!SITE_NOVO_SALVIA_0712) return
+    setEpisodeHandoff(episodeParentId && episodeActor && episodeActor === initialUserId && arrivalScript
+      ? readEpisodeChoice(episodeActor, episodeParentId, arrivalScript) : null)
+  }, [episodeParentId, episodeActor, initialUserId, arrivalScript])
+  const editorParent = episodeHandoff && episodeHandoff.film.owner === episodeActor &&
+    episodeHandoff.film.id === episodeParentId && episodeActor === initialUserId ? episodeHandoff : null
   const visibleEpisodeWall = EPISODE_CREDIT_ENABLED && episodeWall?.film.owner === episodeActor && episodeActor === initialUserId ? episodeWall : null
   // KINEO-PORTA-V2-2026-09-09 — a folha da porta de $1. Mutuamente exclusiva com
   // o UpgradeModal de propósito: duas caixas de dinheiro na mesma tela é o
@@ -3924,7 +3937,7 @@ export default function GenerateClient({
     try {
       const clean = prompt.trim()
       if (!clean) return false
-      if (PAREDE_EPISODIO_0712 && selected) {
+      if ((PAREDE_EPISODIO_0712 || SITE_NOVO_SALVIA_0712) && selected) {
         const serialized = serializeCardEntryDraft({ prompt, quality, duration, mode, engine: aiEngine,
           ownerId: selected.film.owner, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() })
         sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serialized)
@@ -11961,7 +11974,7 @@ export default function GenerateClient({
   }
 
   function handleReset() {
-    selectedInThisEditor.current = PAREDE_EPISODIO_0712 ? '' : null
+    selectedInThisEditor.current = (PAREDE_EPISODIO_0712 || SITE_NOVO_SALVIA_0712) ? '' : null
     originalEpisodeText.current = null
     setEpisodeWall(null)
     // #44 — vida nova, prateleira nova. Sem isto o rodapé da PRÓXIMA tela de
@@ -13425,6 +13438,10 @@ export default function GenerateClient({
       setPostRewardSending(false)
     }
   }
+
+  const editionNextStory = SITE_NOVO_SALVIA_0712 && !showFilmNextSteps && nextEpisode?.parentId === publicVideoId &&
+    nextEpisode?.script.trim() && episode2Seed ? nextEpisode : null
+  const showFilmEdition = SITE_NOVO_SALVIA_0712 && ((phase === 'done' && Boolean(finalVideoUrl)) || (phase === 'idle' && Boolean(editorParent)))
 
   function completedEpisodeParent(): CompletedParent | null {
     if (!EPISODE_CREDIT_ENABLED || phase !== 'done' || !publicVideoId || nextEpisode?.parentId !== publicVideoId ||
@@ -14976,7 +14993,13 @@ export default function GenerateClient({
     // (max-w-5xl) + more vertical air, landing-neutral card surfaces (#131316)
     // and ONE accent color — every legacy green/navy token was swapped for the
     // brand blue so the page reads like the homepage.
-    <main data-um-quadro={umQuadro ? '' : undefined} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
+    <main data-um-quadro={umQuadro ? '' : undefined} className={`${showFilmEdition ? 'edition-palette site-film-edition ' : ''}fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
+      {showFilmEdition && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />}
+      {SITE_NOVO_SALVIA_0712 && phase === 'idle' && editorParent && <section className="episode-parent" aria-label="From the previous film">
+        <video src={editorParent.film.video} poster={editorParent.film.poster ?? undefined} controls playsInline preload="metadata" aria-label={editorParent.film.title} />
+        <div><p className="edition-kicker">Your next episode · Draft</p><h2>{editorParent.episode.title}</h2>
+          <p>From {editorParent.film.title}</p></div>
+      </section>}
       <style jsx>{`
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -18241,7 +18264,7 @@ export default function GenerateClient({
                   />
                 </svg>
                 <h2 className="tracking-tight" style={{ fontSize: '1.5rem', color: 'var(--text)', lineHeight: 1.2, fontFamily: "var(--font-display), var(--font-inter), sans-serif", fontWeight: 600 }}>
-                  Your video is ready
+                  {SITE_NOVO_SALVIA_0712 ? analysis?.title?.trim() || 'Your video is ready' : 'Your video is ready'}
                   {actualEngineLabel ? <span data-kling4-actual-engine style={{ display: 'block', fontSize: 12, marginTop: 6 }}>{actualEngineLabel}</span> : null}
                   {actualEngineNote === 'narration_over_15s' && actualEngineLabel === 'Seedance 1.5' ? <span data-kling4-fallback-note style={{ display: 'block', fontSize: 12, marginTop: 4, fontWeight: 400, color: 'var(--muted)' }}><UiLabel>Your narration was longer than 15 s, so this one was made with Seedance 1.5</UiLabel></span> : null /* KINEO-K4-NARRACAO-CABE-0111 — selo honesto: o motivo, do reason gravado no claim */}
                 </h2>
@@ -18277,6 +18300,13 @@ export default function GenerateClient({
                         : firstFilmContinuation}
                   </div>
                 )}
+                {editionNextStory && <section className="episode-story" aria-label="Your next episode">
+                  <p className="edition-kicker">Your next episode · Draft</p>
+                  <h3>{editionNextStory.title}</h3><p>{editionNextStory.script}</p>
+                  <button ref={nextEpisodeTopBtnRef} type="button" disabled={proximoEpisodioEsperando} aria-busy={proximoEpisodioEsperando}
+                    onClick={() => handleContinueSeries(episode2Seed, 'done_screen_top', publicVideoId, episode2Engine)}>
+                    {proximoEpisodioEsperando ? ROTULO_ESPERANDO : 'Edit this continuation →'}</button>
+                </section>}
                 {showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}
                 {LINK_DO_FILME_0412 && downloadDelivered && publicVideoId && downloadedShowcaseVideoId === publicVideoId && (
                   <FilmLinkAfterDownload key={publicVideoId} videoId={publicVideoId} referralCode={shareReferralCode} />
@@ -18676,7 +18706,7 @@ export default function GenerateClient({
                       e continuar a propria historia e o que preve pagamento.
                       Peso de acao secundaria enquanto o arquivo nao esta na
                       mao; peso de acao principal depois do download. */}
-                  {!showFilmNextSteps && episode2Seed && (
+                  {!editionNextStory && !showFilmNextSteps && episode2Seed && (
                     <button
                       ref={nextEpisodeTopBtnRef}
                       type="button"
@@ -19060,7 +19090,7 @@ export default function GenerateClient({
                     no banco — a comparacao topo x rodape segue valida.
                     DELIVER-FIRST INTACTO: continua DEPOIS do download, com peso
                     de acao secundaria ate `watermarkedDownloadConfirmed`. */}
-                {!showFilmNextSteps && pronto.proximoEpisodio && episode2Seed && (/* KINEO-PRONTO-NO-AR-0112 — com marca do servidor, o assinante perdia a ação secundária *//* KINEO-UM-QUADRO-3011 [Gemini 30/11] — quem não paga segue pela oferta de plano (o crédito vem no clique) */
+                {!editionNextStory && !showFilmNextSteps && pronto.proximoEpisodio && episode2Seed && (/* KINEO-PRONTO-NO-AR-0112 — com marca do servidor, o assinante perdia a ação secundária *//* KINEO-UM-QUADRO-3011 [Gemini 30/11] — quem não paga segue pela oferta de plano (o crédito vem no clique) */
                   <button
                     ref={nextEpisodeTopBtnRef}
                     type="button"

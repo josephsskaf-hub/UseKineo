@@ -1,12 +1,13 @@
 import { readCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
 import { WALL_V1_RESUME_PATH } from '@/lib/growth/wallV1'
 import { NEXT_EPISODE_SOURCE, SERIES_PARENT_PARAM } from '@/lib/proximoEpisodioLink'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { PAREDE_EPISODIO_0712, type EpisodeChoice } from './continuationEpisodeChoice'
 
 const key = 'kineo:episode-payment-return:1'
 export const EPISODE_PAYMENT_CAMPAIGN = 'selected_episode_studio_0712'
 export function episodePaymentParent(value: string | null | undefined): string | null {
-  return PAREDE_EPISODIO_0712 && value && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value : null
+  return (PAREDE_EPISODIO_0712 || SITE_NOVO_SALVIA_0712) && value && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value : null
 }
 
 export function episodeStudioHref(parent: string): string {
