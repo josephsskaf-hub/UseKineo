@@ -29,6 +29,7 @@ import {
 import { CARD_ENTRY_DRAFT_KEY, readCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
 // KINEO-PAREDE-V1-2026-09-23 — quem pagou na parede volta para o PRÓPRIO
 // roteiro, sem disparo automático (regra 18-19/09). Ver lib/growth/wallV1.ts.
+import { episodePaymentParent, episodeStudioHref } from '@/lib/offers/episodePaymentReturn'
 import { WALL_V1_VERSION, checkoutSuccessResumeHref } from '@/lib/growth/wallV1'
 // KINEO-VERSAO-60S-2026-10-13 — quem comprou pela "versão de 60 s deste filme" volta ao Studio com o mesmo texto, Seedance,
 // 60 s e "Let AI structure" — SEM disparo (o Studio só preenche). O bilhete vive na sessionStorage; ver lib/growth/filmReady60s.ts.
@@ -89,6 +90,7 @@ export default function CheckoutSuccessPage() {
   // principal vira "Back to your script →" e leva a /studio/create?resume=wall_v1,
   // que restaura e ESPERA o clique em Generate. Nulo = copy padrão intacta.
   // KINEO-VERSAO-60S-2026-10-13 — bilhete fresco da versão de 60 s: o destino vira o Studio preenchido (vence o rascunho).
+  const [episodeParent, setEpisodeParent] = useState<string | null>(null)
   const [film60Pending, setFilm60Pending] = useState(false)
   const [freshDraft, setFreshDraft] = useState<{ engine: string | null; mode: string | null; duration: number | null } | null>(null)
   const resumeOfferedEventSent = useRef(false)
@@ -99,6 +101,7 @@ export default function CheckoutSuccessPage() {
 
   useEffect(() => {
     const resolved = readCheckoutSuccessFlow(new URLSearchParams(window.location.search))
+    setEpisodeParent(episodePaymentParent(new URLSearchParams(window.location.search).get('episode_return')))
     setFlow(resolved)
     setPackPurchase(new URLSearchParams(window.location.search).has('pack'))
     try {
@@ -284,6 +287,7 @@ export default function CheckoutSuccessPage() {
     // KINEO-VERSAO-60S-2026-10-13 — a compra nasceu no bloco da versão de 60 s (bilhete gravado no clique, minutos antes):
     // botão E relógio vão ao Studio com Seedance · 60 s · Let AI structure, e o Studio preenche o texto do filme e ESPERA.
     if (film60Pending) destination = film60StudioHref()
+    if (episodeParent) destination = episodeStudioHref(episodeParent)
   }
   useEffect(() => {
     if (!autopilotReady || autopilotReadyEventSent.current) return
@@ -682,7 +686,7 @@ export default function CheckoutSuccessPage() {
                 letterSpacing: '-0.01em',
               }}
             >
-              {film60Pending ? 'Make the 60-second version →' : freshDraft ? 'Back to your script →' : 'Go to Generate Video'}
+              {episodeParent ? 'Back to my episode →' : film60Pending ? 'Make the 60-second version →' : freshDraft ? 'Back to your script →' : 'Go to Generate Video'}
             </Link>
           ) : isSelfServe ? (
             <button

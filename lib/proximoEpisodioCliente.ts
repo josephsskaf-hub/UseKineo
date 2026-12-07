@@ -11,7 +11,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { EPISODIO_DA_TELA_MAX_CHARS, NEXT_EPISODE_CLICKED_EVENT, NEXT_EPISODE_LINK_READY_EVENT, NEXT_EPISODE_SHOWN_EVENT, filmeDeOrigemDoLink } from '@/lib/proximoEpisodioLink'
-import { CONTINUATION_CREDIT_MODAL_0612, forgetEpisodeChoice, rememberEpisodeChoice, type CompletedParent } from '@/lib/offers/continuationEpisodeChoice'
+import { EPISODE_CREDIT_ENABLED, forgetEpisodeChoice, rememberEpisodeChoice, type CompletedParent } from '@/lib/offers/continuationEpisodeChoice'
 
 /** 'library_card' = cartão do /library (HistoryClient embutido); 'history_card' = o mesmo cartão no /history (My Videos). */
 export type SuperficieDoEpisodio = 'library_card' | 'history_card' | 'done_screen_top'
@@ -93,7 +93,7 @@ export async function abrirProximoEpisodio(p: PedidoDoEpisodio, ev?: { preventDe
       const d = (await r.json()) as { studioHref?: string; fichas?: string[]; wroteEpisode?: boolean; usedEpisode?: boolean; episodeOffTopic?: boolean; engine?: string | null; duration?: string | null; language?: string; characterSource?: string; characterReading?: Record<string, unknown>; durationSource?: string }
       if (typeof d.studioHref === 'string' && d.studioHref.startsWith('/studio?')) {
         href = d.studioHref
-        if (CONTINUATION_CREDIT_MODAL_0612 && d.usedEpisode === true && !d.episodeOffTopic &&
+        if (EPISODE_CREDIT_ENABLED && d.usedEpisode === true && !d.episodeOffTopic &&
           p.completedParent?.id === p.videoId && p.episodio?.title && p.episodio.script) {
           const target = new URL(href, 'https://www.usekineo.com').searchParams
           if (filmeDeOrigemDoLink(target) === p.videoId) {

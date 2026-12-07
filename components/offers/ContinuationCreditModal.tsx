@@ -7,14 +7,22 @@ import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown'
 import { starterMonthlyTerms } from '@/lib/offers/continuationCreditModal'
 import type { EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
+import { studioEpisodeWall } from '@/lib/offers/continuationEpisodeChoice'
+import StudioEpisodePayment from './StudioEpisodePayment'
 import './continuationCreditModal.css'
 
-type Props = {
+export type ContinuationModalProps = {
   choice: EpisodeChoice; reason: string; refundOnFailure: boolean; loading: boolean; error?: string | null
-  onPay: () => void; onClose: () => void; onSeePlans?: () => void
+  onPay: () => void | false; onClose: () => void; onSeePlans?: () => void
 }
 
-export default function ContinuationCreditModal({ choice, reason, refundOnFailure, loading, error, onPay, onClose, onSeePlans }: Props) {
+export default function ContinuationCreditModal(props: ContinuationModalProps) {
+  return studioEpisodeWall(props.reason)
+    ? <StudioEpisodePayment key={props.choice.film.owner + '/' + props.choice.film.id} {...props} />
+    : <LegacyEpisodePayment {...props} />
+}
+
+function LegacyEpisodePayment({ choice, reason, refundOnFailure, loading, error, onPay, onClose, onSeePlans }: ContinuationModalProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [watching, setWatching] = useState(false)
   const [quote, setQuote] = useState<{ currency: SettlementCurrency; terms: ReturnType<typeof starterMonthlyTerms> } | null>(null)

@@ -220,6 +220,7 @@ let cleanupCalled = false
 const adsOffer = load('lib/ads/offer.ts')
 const adsAccessPublic = load('lib/ads/accessPublic.ts')
 const page = load('app/checkout/success/page.tsx', {
+  '@/lib/offers/episodePaymentReturn': createOfflineLoader()('@/lib/offers/episodePaymentReturn'),
   'react/jsx-runtime': { jsx: () => null, jsxs: () => null },
   react: { useEffect: fn => effects.push(fn), useRef: value => ({current:value}), useState: value => [value, () => {}] },
   'next/link': {}, 'next/navigation': { useRouter: () => ({ push: () => { throw Error('no navigation in pixel effect') } }) },

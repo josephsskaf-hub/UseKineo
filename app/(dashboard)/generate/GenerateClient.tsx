@@ -19,8 +19,9 @@ import { LIBRARY_NEXT_STEPS_0412 } from '@/lib/growth/filmNextSteps'
 import FilmNextSteps from '@/components/library/FilmNextSteps'
 import { useAccountActor } from '@/components/AccountActorContext'
 import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
-import { CONTINUATION_CREDIT_MODAL_0612, rememberEpisodeChoice, type CompletedParent, type EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
-import { CONTINUATION_MODAL_VARIANT, continuationCheckoutHref, selectedEpisodeOffer } from '@/lib/offers/continuationCreditModal'
+import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
+import { PAREDE_EPISODIO_0712, studioEpisodeWall, EPISODE_CREDIT_ENABLED, rememberEpisodeChoice, type CompletedParent, type EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
+import { episodeModalVariant, continuationCheckoutHref, selectedEpisodeOffer } from '@/lib/offers/continuationCreditModal'
 import { filmeDeOrigemDoLink } from '@/lib/proximoEpisodioLink'
 import ShowcaseConsent from '@/components/ShowcaseConsent'
 
@@ -2702,7 +2703,8 @@ export default function GenerateClient({
   const sameFilmImpression = useRef<SameFilmImpression | null>(null)
   const selectedInThisEditor = useRef<string | null>(null)
   const [episodeWall, setEpisodeWall] = useState<EpisodeChoice | null>(null)
-  const visibleEpisodeWall = CONTINUATION_CREDIT_MODAL_0612 && episodeWall?.film.owner === episodeActor && episodeActor === initialUserId ? episodeWall : null
+  const originalEpisodeText = useRef<string | null>(null)
+  const visibleEpisodeWall = EPISODE_CREDIT_ENABLED && episodeWall?.film.owner === episodeActor && episodeActor === initialUserId ? episodeWall : null
   // KINEO-PORTA-V2-2026-09-09 — a folha da porta de $1. Mutuamente exclusiva com
   // o UpgradeModal de propósito: duas caixas de dinheiro na mesma tela é o
   // defeito que esta entrega existe para matar.
@@ -3918,15 +3920,22 @@ export default function GenerateClient({
   // 45 min). Um clique de compra é o instante que interessa — regravar aqui
   // dá os 45 minutos inteiros à viagem de pagamento. Mesma chave, mesmo
   // serializador; nada novo para o leitor.
-  function saveStudioDraftNow(): void {
+  function saveStudioDraftNow(selected?: EpisodeChoice | null): boolean {
     try {
       const clean = prompt.trim()
-      if (!clean) return
+      if (!clean) return false
+      if (PAREDE_EPISODIO_0712 && selected) {
+        const serialized = serializeCardEntryDraft({ prompt, quality, duration, mode, engine: aiEngine,
+          ownerId: selected.film.owner, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() })
+        sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serialized)
+        return saveEpisodePaymentReturn(selected, serialized)
+      }
       sessionStorage.setItem(
         CARD_ENTRY_DRAFT_KEY,
         serializeCardEntryDraft({ prompt: clean, quality, duration, mode, engine: aiEngine, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() }),
       )
-    } catch { /* ignore */ }
+      return true
+    } catch { return false }
   }
   // resume=wall_v1 — a volta da parede v1 e do "Back to your script" do
   // /checkout/success. Restaura prompt/quality/duration/mode/engine EXATAMENTE
@@ -3941,7 +3950,14 @@ export default function GenerateClient({
     if (wallV1ResumeRanRef.current) return
     wallV1ResumeRanRef.current = true
     try {
-      const draft = readCardEntryDraft(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), initialUserId, searchParams?.get('pack') === 'region_film_199')
+      const parent = episodePaymentParent(searchParams.get('episode_return'))
+      const resumed = parent ? readEpisodePaymentReturn(initialUserId, parent) : null
+      const draft = parent ? resumed?.draft : readCardEntryDraft(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), initialUserId, searchParams?.get('pack') === 'region_film_199')
+      if (resumed) {
+        selectedInThisEditor.current = resumed.choice.film.id
+        originalEpisodeText.current = resumed.draft.prompt
+        rememberEpisodeChoice(resumed.choice.film, resumed.choice.episode, resumed.draft.prompt)
+      }
       if (!draft || !draft.fresh) {
         void trackEvent('wall_v1_resume_missing', {
           version: WALL_V1_VERSION,
@@ -11945,7 +11961,8 @@ export default function GenerateClient({
   }
 
   function handleReset() {
-    selectedInThisEditor.current = null
+    selectedInThisEditor.current = PAREDE_EPISODIO_0712 ? '' : null
+    originalEpisodeText.current = null
     setEpisodeWall(null)
     // #44 — vida nova, prateleira nova. Sem isto o rodapé da PRÓXIMA tela de
     // sucesso nasceria achando que já roteou alguém.
@@ -12222,13 +12239,14 @@ export default function GenerateClient({
       return
     }
 
-    const episodeOffer = CONTINUATION_CREDIT_MODAL_0612 ? selectedEpisodeOffer({
+    const episodeOffer = EPISODE_CREDIT_ENABLED ? selectedEpisodeOffer({
       actor: episodeActor === initialUserId ? episodeActor : null,
       parent: selectedInThisEditor.current ?? (searchParams && filmeDeOrigemDoLink(searchParams)),
+      originalText: selectedInThisEditor.current ? originalEpisodeText.current : searchParams?.get('prompt'),
       prompt, reason: resolvedReason, neverPaid: notPaidProven && activationAccountStatus === 'free', subscriber: paidAccount,
       freeFilm: firstFilmFreeAvailable || filmsDelivered === 0, cost: selectedCost, balance: credits, films: recentVideos,
     }) : null
-    if (CONTINUATION_CREDIT_MODAL_0612) setEpisodeWall(episodeOffer)
+    if (EPISODE_CREDIT_ENABLED) setEpisodeWall(episodeOffer)
     setShowUpgradeModal(true)
     // A CAIXA QUE PEDE DINHEIRO PRECISA APARECER NO PLACAR. Sem isto, o
     // bloqueio de saldo zero segue sendo o caso que NÃO passa pelo servidor
@@ -12237,7 +12255,7 @@ export default function GenerateClient({
     // aba não vai a lugar nenhum na linha seguinte — o modal abre.
     void trackEvent('upgrade_modal_opened', {
       ...(MRR_CONVERSION_ENABLED && notPaidProven && !paidAccount ? conversionMetadata('upgrade') : {}),
-      variant: episodeOffer ? CONTINUATION_MODAL_VARIANT : 'control',
+      variant: episodeOffer ? episodeModalVariant(resolvedReason) : 'control',
       reason: resolvedReason,
       requested_reason: reason,
       surface: 'generate',
@@ -13409,7 +13427,7 @@ export default function GenerateClient({
   }
 
   function completedEpisodeParent(): CompletedParent | null {
-    if (!CONTINUATION_CREDIT_MODAL_0612 || phase !== 'done' || !publicVideoId || nextEpisode?.parentId !== publicVideoId ||
+    if (!EPISODE_CREDIT_ENABLED || phase !== 'done' || !publicVideoId || nextEpisode?.parentId !== publicVideoId ||
       !finalVideoUrl || !episodeActor || episodeActor !== initialUserId) return null
     const row = recentVideos?.find(video => video.id === publicVideoId && video.status === 'completed')
     const title = row?.title || analysis?.title
@@ -13449,6 +13467,7 @@ export default function GenerateClient({
     const parent = completedEpisodeParent()
     if (parent) {
       selectedInThisEditor.current = parent.id
+      originalEpisodeText.current = s
       rememberEpisodeChoice(parent, nextEpisode, s)
     }
     setNextEpisode(null)
@@ -15569,7 +15588,7 @@ export default function GenerateClient({
           reason={upgradeReason}
           episodeOffer={visibleEpisodeWall}
           refundOnFailure={mode === 'cinematic_ai'}
-          onSeePlans={saveStudioDraftNow}
+          onSeePlans={() => saveStudioDraftNow(studioEpisodeWall(upgradeReason) ? visibleEpisodeWall : null)}
           isSubscriber={isStarter || isCreator || isStudio}
           plan={serverPlanName}
           balance={credits}
@@ -15602,11 +15621,14 @@ export default function GenerateClient({
             const introParam = billing === 'monthly' && (tier === 'starter' || tier === 'basic') ? '&intro=1' : ''
             const originalHref = withIntentCampaign(`/api/stripe/checkout?tier=${tier}&billing=${billing}${introParam}`)
             const conversionHref = notPaidProven && !(isStarter || isCreator || isStudio) ? conversionCheckoutHref(originalHref, 'upgrade', `${tier}_${billing}`) : originalHref
-            if (visibleEpisodeWall) saveStudioDraftNow()
+            if (visibleEpisodeWall) {
+              const saved = saveStudioDraftNow(studioEpisodeWall(upgradeReason) ? visibleEpisodeWall : null)
+              if (studioEpisodeWall(upgradeReason) && !saved) return false
+            }
             const started = upgradeModalCheckout.launch(
               tier,
-              visibleEpisodeWall ? continuationCheckoutHref(withStudioReturn(conversionHref)) : conversionHref,
-              { tier, billing, intro: introParam !== '', reason: upgradeReason, ...(MRR_CONVERSION_ENABLED && notPaidProven && !(isStarter || isCreator || isStudio) ? conversionMetadata('upgrade', `${tier}_${billing}`) : {}), ...(visibleEpisodeWall ? { variant: CONTINUATION_MODAL_VARIANT } : {}), previous_intent_campaign: intentCampaign || null },
+              visibleEpisodeWall ? continuationCheckoutHref(withStudioReturn(conversionHref), upgradeReason, visibleEpisodeWall.film.id) : conversionHref,
+              { tier, billing, intro: introParam !== '', reason: upgradeReason, ...(MRR_CONVERSION_ENABLED && notPaidProven && !(isStarter || isCreator || isStudio) ? conversionMetadata('upgrade', `${tier}_${billing}`) : {}), ...(visibleEpisodeWall ? { variant: episodeModalVariant(upgradeReason) } : {}), previous_intent_campaign: intentCampaign || null },
             )
             if (!started) return
             trackCheckoutClick(tier)
@@ -23413,7 +23435,7 @@ function UpgradeModal({
   refundOnFailure?: boolean
   onSeePlans?: () => void
   loading: boolean
-  onUpgrade: (tier: 'starter' | 'basic' | 'pro', billing?: ConversionBilling) => void
+  onUpgrade: (tier: 'starter' | 'basic' | 'pro', billing?: ConversionBilling) => void | false
   onClose: () => void
   reason?: 'credits' | 'studio' | 'creator' | 'trial_ended' | 'trial_stalled' | 'trial_spent' | 'footage'
   isSubscriber?: boolean
@@ -23695,7 +23717,7 @@ function UpgradeModal({
     },
   }
   const head = HEAD[reason] ?? HEAD.credits
-  if (CONTINUATION_CREDIT_MODAL_0612 && episodeOffer && notPaidProven && !isSubscriber && !firstFilmFree && !trialKineo1 && !trialSeedance15) {
+  if (EPISODE_CREDIT_ENABLED && episodeOffer && notPaidProven && !isSubscriber && !firstFilmFree && !trialKineo1 && !trialSeedance15) {
     return <ContinuationCreditModal choice={episodeOffer} reason={reason} refundOnFailure={refundOnFailure}
       loading={loading} error={checkoutError} onClose={onClose} onSeePlans={onSeePlans} onPay={() => onUpgrade('starter', 'monthly')} />
   }

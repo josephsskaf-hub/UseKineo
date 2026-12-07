@@ -1,5 +1,7 @@
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { episodeStarterQuote } from '@/lib/billing/episodeStarterQuote'
+import { PAREDE_EPISODIO_0712 } from '@/lib/offers/continuationEpisodeChoice'
 import { resolvePriceRegion } from '@/lib/checkoutPricing'
 import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
 import { createClient } from '@/lib/supabase/server'
@@ -11,7 +13,10 @@ const headers = { 'Cache-Control': 'private, no-store' }
 
 export async function GET(request: Request) {
   try {
-    const { data: { user }, error: authError } = await createClient().auth.getUser()
+    const episodeRequested = new URL(request.url).searchParams.get('episode') === '1'
+    if (episodeRequested && !PAREDE_EPISODIO_0712) return NextResponse.json(null, { headers, status: 404 })
+    const db = createClient()
+    const { data: { user }, error: authError } = await db.auth.getUser()
     if (authError || !user) {
       return NextResponse.json({ settlement_currency: null }, { headers, status: 401 })
     }
@@ -21,8 +26,13 @@ export async function GET(request: Request) {
     const input = { ipCountry: country, acceptLanguage: request.headers.get('accept-language') }
     const region = resolvePriceRegion(country)
     const geo = resolveSettlementCurrency(input)
+    async function quote(currency: typeof geo.currency) {
+      if (!episodeRequested) return NextResponse.json({ settlement_currency: currency, region }, { headers })
+      const episode = await episodeStarterQuote(db, user!, currency, region)
+      return NextResponse.json(episode, { headers })
+    }
     if (geo.currency === 'brl') {
-      return NextResponse.json({ settlement_currency: geo.currency, region }, { headers })
+      return await quote(geo.currency)
     }
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -41,7 +51,7 @@ export async function GET(request: Request) {
     if (error || !Array.isArray(data)) return NextResponse.json({ settlement_currency: null }, { headers })
 
     const settlement = resolveSettlementCurrency({ ...input, priorBrazilianCardFailure: data.length > 0 })
-    return NextResponse.json({ settlement_currency: settlement.currency, region }, { headers })
+    return await quote(settlement.currency)
   } catch {
     return NextResponse.json({ settlement_currency: null }, { headers })
   }

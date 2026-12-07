@@ -332,6 +332,7 @@ export const ANNUAL_REFUND_POLICY = `Annual plans are refundable in full within 
 // UMA frase, a mesma no FAQ, na faixa de confiança, sob o botão de cada cartão do /pricing e no modal de upgrade.
 /** Dias do reembolso do 1º mês pago das assinaturas mensais (Termos §4). */
 export const MONTHLY_REFUND_DAYS = 7
+export const FAILED_FILM_CREDIT_NOTICE = 'If this render fails to deliver, its credits are returned.'
 /** A frase única da garantia (só inglês: as superfícies que a mostram não têm tradução). */
 export const MONEY_BACK_GUARANTEE = `Full refund if you email us within ${MONTHLY_REFUND_DAYS} days of your first monthly payment (${ANNUAL_REFUND_DAYS} days on annual plans).`
 

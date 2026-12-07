@@ -1,3 +1,4 @@
+import { EPISODE_PAYMENT_CAMPAIGN, episodePaymentParent, episodeStudioHref } from '@/lib/offers/episodePaymentReturn'
 import { TOPUPS_LIVE } from '@/lib/checkoutPricing' // KINEO-PRECO-MERCADO-0411
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
 import { continueCheckoutFromForm } from '@/lib/growth/checkoutConfirmation'
@@ -2980,6 +2981,13 @@ async function buildAndRedirect(
   // The payment page may need its normal amount copy, but a successful
   // post-video purchase must return to the exact saved render for a clean
   // re-composition. Apply this last so intro/promo branches cannot overwrite it.
+  const episodeParent = episodePaymentParent(req.nextUrl.searchParams.get('episode_return'))
+  if (episodeParent && intentCampaign === EPISODE_PAYMENT_CAMPAIGN && tier === 'starter' && !isAnnual &&
+      req.nextUrl.searchParams.get('return') === 'studio' && !filmCompleteIntent && sessionParams.success_url) {
+    sessionParams.cancel_url = appUrl + episodeStudioHref(episodeParent)
+    // Keep the receipt, entitlement polling and Stripe's literal session placeholder.
+    sessionParams.success_url += '&episode_return=' + episodeParent
+  }
   if (returnToWatermark) {
     sessionParams.success_url = `${appUrl}/generate?wm_unlock=1&session_id={CHECKOUT_SESSION_ID}`
   }

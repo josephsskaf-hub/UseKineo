@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import ConversionDialog, { button, panel, ConversionPayButton } from './ConversionDialog'
 import { trackEvent } from '@/lib/analytics'
 import { createClient } from '@/lib/supabase/client'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
@@ -39,9 +40,6 @@ import { paredeBillingInicial, paredeViewMetadata } from '@/lib/offers/paredeMen
 const PAREDE_VIEW_META: Record<string, string> = paredeViewMetadata()
 
 const SAMPLE: { videoPath: string; arenaPosterPath?: string } | undefined = PUBLIC_ENGINE_EXAMPLES.find(v => v.engine === 'cinematic_ai' && 'arenaPosterPath' in v)
-const panel = { border: '1px solid var(--border)', borderRadius: 14, padding: 16, background: 'var(--card2)' }
-const button = { border: '1px solid var(--border2)', borderRadius: 10, padding: '12px 16px', fontWeight: 750, cursor: 'pointer', color: 'var(--text)', background: 'var(--card)' } as const
-
 export function useOfferObservation(surface: ConversionSurface, offer: string, enabled = true, extra: Record<string, string> | null = null) {
   const root = useRef<HTMLDivElement>(null)
   const viewed = useRef(false)
@@ -121,9 +119,9 @@ function ConversionPassCardVenda({ surface, onBuy, disabled = false }: { surface
     <strong style={{ fontSize: 23 }}>{offer.price} once</strong>
     <p style={{ margin: '8px 0', lineHeight: 1.5 }}>{offer.capacity}, made from your own idea.</p>
     <p style={{ fontSize: 12, color: 'var(--muted)' }}>Counted in standard films. Choose films or clips from the same allowance; other engines, durations and extras use it differently. No renewal.</p>
-    <button type="button" disabled={disabled} style={{ ...button, width: '100%', background: 'var(--accent)', color: 'var(--on-accent)', opacity: disabled ? 0.6 : 1 }} onClick={() => { observation.gesture('pass'); onBuy() }}>
+    <ConversionPayButton disabled={disabled} onClick={() => { observation.gesture('pass'); onBuy() }}>
       {disabled ? 'Opening checkout…' : `Make my own · ${offer.price} once`}
-    </button>
+    </ConversionPayButton>
   </div>
 }
 
@@ -217,29 +215,8 @@ export default function ConversionUpgrade({ currency, region, onClose, onUpgrade
   // KINEO-BARRA-3H-MENSAL-1111 — a conta nas 3 h vê os 30% do 1º mês já no modal (antes só apareciam na Stripe). Mesma fonte do /pricing:
   // /api/offers/annual-welcome (created_at + 3 h, nunca pagou), lida por useWelcomeOffers. Quem cobra continua sendo o checkout.
   const firstMonth3hOpen = useWelcomeOffers().monthly.deadlineMs !== null
-  const close = useRef<HTMLButtonElement>(null)
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null
-    close.current?.focus()
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current()
-      if (e.key === 'Tab' && observation.root.current) {
-        const nodes = [...observation.root.current.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],video')]
-        const first = nodes[0], last = nodes[nodes.length - 1]
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus() }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
-      }
-    }
-    document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('keydown', key); previous?.focus() }
-  }, [observation.root])
-  return <div role="presentation" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.7)', display: 'grid', placeItems: 'center', padding: 12 }}>
-    <div ref={observation.root} role="dialog" aria-modal="true" aria-labelledby="conversion-upgrade-title" data-conversion-upgrade={MRR_CONVERSION_VERSION}
-      onClick={e => e.stopPropagation()} onClickCapture={e => { const control = (e.target as HTMLElement).closest('button,video'); if (control && control !== close.current) observation.gesture(control.tagName === 'VIDEO' ? 'play_proof' : 'choose_offer') }}
-      style={{ width: '100%', maxWidth: 570, maxHeight: '92dvh', overflowY: 'auto', borderRadius: 20, padding: 22, background: 'var(--card)', color: 'var(--text)', border: '1px solid var(--border)' }}>
-      <button ref={close} type="button" aria-label="Close upgrade" onClick={onClose} style={{ ...button, float: 'right', padding: '6px 10px' }}>×</button>
+  return <ConversionDialog root={observation.root} version={MRR_CONVERSION_VERSION} labelledBy="conversion-upgrade-title" onClose={onClose}
+    onClickCapture={e => { const control = (e.target as HTMLElement).closest('button,video'); if (control && !control.matches('[aria-label="Close upgrade"]')) observation.gesture(control.tagName === 'VIDEO' ? 'play_proof' : 'choose_offer') }}>
       {leadFree && filmFirst && <FreeFilmFirstCard variant={leadFree.variant} seconds={leadFree.seconds} idea={filmFirst.idea} onStart={filmFirst.onStart} /> /* KINEO-PAYWALL-FILME-PRIMEIRO-1510 */}
       {lead === 'region_pass' && <PassFirstLead>{REGION_PASS_OFFER_LIVE && regionPassProp
         ? <RegionPassOffer surface="wall" beforeBuy={regionPassProp.beforeBuy} fallback={onFilmPassProp ? <ConversionPassCard surface="upgrade" onBuy={onFilmPassProp} disabled={loading} /> : null} />
@@ -274,8 +251,7 @@ export default function ConversionUpgrade({ currency, region, onClose, onUpgrade
       {/* KINEO-PACOTE-3-FILMES-1610 — saída discreta para quem não quer assinar: a equipe faz 3 filmes por US$ 19, único. */}
       <p data-testid="upgrade-dfy-films3" style={{ color: 'var(--muted)', fontSize: 12, margin: '4px 0 0' }}><a href={dfyFilms3EntryHref('upgrade_modal')} style={{ color: 'inherit' }}>{dfyFilms3EntryCopy()}</a></p>
       {error && <p role="alert" style={{ color: 'var(--danger, #d43b3b)' }}>{error}</p>}
-    </div>
-  </div>
+  </ConversionDialog>
 }
 
 export function ConversionPricingEntry() {
