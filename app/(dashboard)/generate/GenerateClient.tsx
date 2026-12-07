@@ -14905,6 +14905,7 @@ export default function GenerateClient({
   // painel classico volta (mensagens/retry moram la).
   if (
     searchParams?.get('studio') === '1' &&
+    !(phase === 'idle' && editorParent) &&
     (phase === 'idle' || phase === 'analyzing' || phase === 'scripting' ||
       (phase === 'options' && studioAutoFirePendingRef.current)) &&
     !error &&

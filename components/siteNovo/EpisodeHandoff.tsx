@@ -14,7 +14,7 @@ export function useEpisodeHandoff(actor: string | null | undefined, parent: stri
 
 export function EpisodeHandoff({ choice }: { choice: EpisodeChoice }) {
   return <section className="episode-parent" aria-label="From the previous film">
-    <video src={choice.film.video} poster={choice.film.poster ?? undefined} controls playsInline preload="metadata" aria-label={choice.film.title} />
+    <video src={choice.film.video} poster={choice.film.poster ?? undefined} controls playsInline preload={choice.film.poster ? "none" : "metadata"} aria-label={choice.film.title} />
     <div><p className="edition-kicker">Your next episode · Draft</p><h2>{choice.episode.title}</h2>
       <p>From {choice.film.title}</p></div>
   </section>
