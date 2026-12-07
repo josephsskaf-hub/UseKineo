@@ -139,6 +139,7 @@ import {
 } from '@/lib/stripe/guestCheckout'
 // KINEO-CUPOM-CONVIDADO-2026-10-07 — o percentual da oferta de boas-vindas no aviso ao fundador (fonte única).
 import { WELCOME20_PERCENT_OFF } from '@/lib/growth/publicPromoTruth'
+import { registrarReciboPago0712 } from '@/lib/copiaLimpa0712Server' // KINEO-COPIA-LIMPA-0712
 // KINEO-ANUNCIO-MOTOR-2026-10-07 — o clique pago (anúncio) que a rota de checkout gravou no checkout_started.
 import { paidClickMetadataFromEvent, type PaidClickMetadata } from '@/lib/growth/paidClickAttribution'
 
@@ -1679,6 +1680,7 @@ export async function POST(req: NextRequest) {
         } catch (trackingError) {
           console.error('[stripe webhook] payment_success tracking threw:', trackingError)
         }
+        await registrarReciboPago0712(session) // KINEO-COPIA-LIMPA-0712 — pagamento liquidado: recibo assinado dono + filme + sessão (só sessão com o par assinado pelo checkout); chave 'off' = volta sem I/O; nunca lança
 
         // Both immediate and delayed success converge on this session key. A
         // legacy pack claims it before its additive grant; recurring checkout

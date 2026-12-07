@@ -1,9 +1,10 @@
-// KINEO-COPIA-LIMPA-0712 — contrato do servidor para a oferta "Este filme, sem a marca" (a tela é do GPT,
-// chave OFERTA_MESMO_FILME_0712). Com COPIA_LIMPA_NO_RENDER_0712 em 'off' a rota responde "desligada" e não lê nada.
+// KINEO-COPIA-LIMPA-0712 — a rota por render_id (por baixo do contrato da tela, que é /api/compose/clean-copy por
+// video_id). Com COPIA_LIMPA_NO_RENDER_0712 em 'off' a rota responde "desligada" e não lê nada.
 //
 //   GET  ?render_id=<id>  → { chave, ativa, render_id, pedida, existe, pago }  (sem render_id: o último filme pedido)
-//   POST { render_id }    → 200 { url, expira_em_s } · 402 { pago:false } (pedido gravado) · 202 { pendente:true }
-//                            · 404 { erro:'desligada' | 'sem_copia' } · 401 sem login
+//   POST { render_id }    → 200 { url, expira_em_s } · 402 { pago:false } SÓ com o pedido gravado · 500 pedido não gravado
+//                            · 202 { pendente:true } · 404 { erro:'desligada' | 'sem_copia' } · 401 sem login
+//   Leitura que falha = 503 { erro:'leitura' } (nunca "não existe").
 // O usuário vem SÓ de auth.getUser(). "Pago" é o perfil escrito pelo webhook da Stripe (has_paid / plan), nunca a
 // sessão de checkout. Nenhum crédito é debitado aqui; nenhum preço é lido ou escrito; nenhum plano muda.
 import { NextRequest, NextResponse } from 'next/server'
@@ -33,6 +34,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const semCache = { 'Cache-Control': 'no-store' }
+const leituraFalhou = () => NextResponse.json({ erro: 'leitura' }, { status: 503, headers: semCache })
 
 async function usuario() {
   const supabase = createClient()
@@ -50,13 +52,17 @@ export async function GET(req: NextRequest) {
   }
   const admin = adminCopiaLimpa0712()
   if (!admin) return NextResponse.json({ erro: 'servidor' }, { status: 503, headers: semCache })
-  const renderId = renderIdValido(pedidoNaUrl) ? pedidoNaUrl : await ultimoPedido0712(admin, user.id)
-  const pago = await contaPagaPeloWebhook(admin, user.id)
-  if (!renderId) return NextResponse.json({ chave: modo, ativa: true, render_id: null, pedida: false, existe: false, pago }, { headers: semCache })
-  const vinculo = await vinculoDoFilme(admin, user.id, renderId)
-  const caminho = vinculo ? caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, renderId) : null
-  const existe = caminho ? await existeNoBucket(admin, caminho) : false
-  return NextResponse.json({ chave: modo, ativa: true, render_id: renderId, pedida: !!vinculo, existe, pago }, { headers: semCache })
+  try {
+    const renderId = renderIdValido(pedidoNaUrl) ? pedidoNaUrl : await ultimoPedido0712(admin, user.id)
+    const pago = await contaPagaPeloWebhook(admin, user.id)
+    if (!renderId) return NextResponse.json({ chave: modo, ativa: true, render_id: null, pedida: false, existe: false, pago }, { headers: semCache })
+    const vinculo = await vinculoDoFilme(admin, user.id, renderId)
+    const caminho = vinculo ? caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, renderId) : null
+    const existe = caminho ? await existeNoBucket(admin, caminho) : false
+    return NextResponse.json({ chave: modo, ativa: true, render_id: renderId, pedida: !!vinculo, existe, pago }, { headers: semCache })
+  } catch {
+    return leituraFalhou()
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -70,8 +76,14 @@ export async function POST(req: NextRequest) {
   const admin = adminCopiaLimpa0712()
   if (!admin) return NextResponse.json({ erro: 'servidor' }, { status: 503, headers: semCache })
 
-  const vinculo = await vinculoDoFilme(admin, user.id, renderId)
-  const pago = vinculo ? await contaPagaPeloWebhook(admin, user.id) : false
+  let vinculo: { renderLimpo: string } | null
+  let pago: boolean
+  try {
+    vinculo = await vinculoDoFilme(admin, user.id, renderId)
+    pago = vinculo ? await contaPagaPeloWebhook(admin, user.id) : false
+  } catch {
+    return leituraFalhou()
+  }
   let caminho: string | null = null
   if (vinculo && pago) {
     const guarda = await guardarCopiaLimpa0712(admin, user.id, renderId, 20_000)
@@ -80,7 +92,8 @@ export async function POST(req: NextRequest) {
   const decisao = decidirPost0712({ ativa, vinculo: !!vinculo, pago, guardada: !!caminho })
   if (decisao === 'sem_copia') return NextResponse.json({ erro: 'sem_copia' }, { status: 404, headers: semCache })
   if (decisao === 'pagar') {
-    await registrarPedido0712(user.id, renderId)
+    const gravado = await registrarPedido0712(user.id, renderId)
+    if (!gravado) return NextResponse.json({ erro: 'pedido_nao_gravado' }, { status: 500, headers: semCache })
     return NextResponse.json({ pago: false, render_id: renderId }, { status: 402, headers: semCache })
   }
   if (decisao !== 'entregar' || !caminho) return NextResponse.json({ pendente: true, retry_after_ms: 5000 }, { status: 202, headers: semCache })

@@ -3,6 +3,7 @@ import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MER
 import { continueCheckoutFromForm } from '@/lib/growth/checkoutConfirmation'
 import { pricingTapMetadata } from '@/lib/growth/purchasePath0312'
 import { NextRequest, NextResponse } from 'next/server'
+import { vincularCheckout0712 } from '@/lib/copiaLimpa0712Server' // KINEO-COPIA-LIMPA-0712 — ?return=wm&video_id= revalida dono/filme e assina o par na sessão; chave 'off' = nada muda
 import { cookies } from 'next/headers' // KINEO-ANUNCIO-MOTOR-2026-10-07 — o clique pago dos eventos de checkout
 import { createClient } from '@/lib/supabase/server'
 import { PAID_CLICK_COOKIE, paidClickEventMetadata, parsePaidClick } from '@/lib/growth/paidClickAttribution' // KINEO-ANUNCIO-MOTOR-2026-10-07
@@ -2983,6 +2984,9 @@ async function buildAndRedirect(
   if (returnToWatermark) {
     sessionParams.success_url = `${appUrl}/generate?wm_unlock=1&session_id={CHECKOUT_SESSION_ID}`
   }
+  const copiaLimpa0712 = returnToWatermark ? await vincularCheckout0712({ userId: user.id, email: user.email, videoId: req.nextUrl.searchParams.get('video_id') }) : null // KINEO-COPIA-LIMPA-0712 — null (chave 'off' ou sem video_id) = checkout igual à main
+  if (copiaLimpa0712 && !copiaLimpa0712.ok) return isGet ? redirectError('This film is not available without the watermark.') : jsonError('This film is not available without the watermark.', 409) // KINEO-COPIA-LIMPA-0712 — filme de outra conta, indisponível ou leitura falhou: a compra NÃO abre
+  if (copiaLimpa0712?.ok) { Object.assign(sessionParams.metadata!, copiaLimpa0712.metadata); Object.assign(sessionParams.subscription_data!.metadata!, copiaLimpa0712.metadata); sessionParams.success_url += `&clean_copy_video=${copiaLimpa0712.videoId}` } // KINEO-COPIA-LIMPA-0712 — par assinado na sessão; o filme entra na success_url, logo na chave de idempotência (duas abas = duas sessões)
 
   // Apply last: promotion/intro branches cannot discard the person's saved story or return path.
   if (filmCompleteIntent) {

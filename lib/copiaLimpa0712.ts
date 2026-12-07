@@ -166,3 +166,85 @@ export function decidirPost0712(f: { ativa: boolean; vinculo: boolean; pago: boo
   if (!f.guardada) return 'pendente'
   return 'entregar'
 }
+
+// ── Ajuste de encaixe (CEO 07/12 14:15): contrato da TELA por video_id, recibo por dono + filme + sessão Stripe ────────
+
+/** Recibo pago, escrito pelo webhook: dono + filme + sessão Stripe (session_id da tabela = video_id; a sessão vai no metadata). */
+export const EVENTO_RECIBO_0712 = 'copia_limpa_0712_recibo'
+/** Trava por filme da reexportação (id determinístico em `events`): duas voltas juntas não pagam dois renders. */
+export const EVENTO_REEXPORT_TRAVA_0712 = 'copia_limpa_0712_reexport_trava'
+
+export type EstadoDaCopia0712 = 'stored' | 'reexport' | 'unavailable'
+
+/** O que a tela recebe por filme. Pura; erro de leitura NÃO chega aqui (a rota responde 503). Falha fechada. */
+export function estadoDaCopia0712(f: {
+  ativa: boolean
+  guardada: boolean
+  vinculo: boolean
+  renderLimpo: 'vivo' | 'falhou' | 'sem'
+  reexportavel: boolean
+}): EstadoDaCopia0712 {
+  if (!f.ativa) return 'unavailable'
+  if (f.vinculo && (f.guardada || f.renderLimpo === 'vivo')) return 'stored'
+  if (f.reexportavel) return 'reexport'
+  return 'unavailable'
+}
+
+/** checkout_ready: a chave liga o checkout (vínculo dono/filme revalidado) e o webhook (recibo); só para filme entregável. */
+export function checkoutPronto0712(ativa: boolean, estado: EstadoDaCopia0712): boolean {
+  return ativa && estado !== 'unavailable'
+}
+
+/**
+ * Mídia que continua viva: o NOSSO storage público e os arquivos do nosso site (os efeitos /sfx). A URL da fal e a do
+ * Creatomate expiram: filme com uma delas não é reexportável (medido 07/12: 141 de 141 RenderScripts de 14 dias têm clipe
+ * na fal, logo hoje nenhum filme antigo sai como 'reexport').
+ */
+export function midiaDuravel0712(url: unknown, origens: { supabaseUrl: string | null | undefined; appUrl: string | null | undefined }): boolean {
+  if (typeof url !== 'string' || !origens.supabaseUrl) return false
+  try {
+    const u = new URL(url)
+    if (u.protocol !== 'https:') return false
+    if (u.host === new URL(origens.supabaseUrl).host && u.pathname.startsWith('/storage/v1/object/public/')) return true
+    return !!origens.appUrl && u.host === new URL(origens.appUrl).host
+  } catch {
+    return false
+  }
+}
+
+/** Metadados que o checkout põe na sessão (e na assinatura): o par dono/filme/render, assinado pelo servidor. */
+export function metadadosDoCheckout0712(secret: string | null | undefined, userId: string, videoId: string, renderId: string): Record<string, string> | null {
+  if (!renderIdValido(videoId) || !renderIdValido(renderId) || !userId) return null
+  const assinatura = assinar0712(secret, ['checkout', userId, videoId, renderId])
+  return assinatura ? { clean_copy_video_id: videoId, clean_copy_render_id: renderId, clean_copy_sig: assinatura } : null
+}
+
+/** O par da sessão Stripe, só se a assinatura bater com o DONO da sessão (supabase_user_id que o checkout gravou). */
+export function lerCheckout0712(secret: string | null | undefined, metadata: unknown): { userId: string; videoId: string; renderId: string } | null {
+  if (!metadata || typeof metadata !== 'object') return null
+  const m = metadata as Record<string, unknown>
+  const userId = m.supabase_user_id, videoId = m.clean_copy_video_id, renderId = m.clean_copy_render_id
+  if (typeof userId !== 'string' || !userId || !renderIdValido(videoId) || !renderIdValido(renderId)) return null
+  return conferirAssinatura0712(secret, ['checkout', userId, videoId, renderId], m.clean_copy_sig) ? { userId, videoId, renderId } : null
+}
+
+export function metadadosDoRecibo0712(secret: string | null | undefined, r: { userId: string; videoId: string; renderId: string; stripeSessionId: string }): Record<string, unknown> | null {
+  if (!r.stripeSessionId || !renderIdValido(r.videoId) || !renderIdValido(r.renderId)) return null
+  const assinatura = assinar0712(secret, ['recibo', r.userId, r.videoId, r.renderId, r.stripeSessionId])
+  return assinatura ? { marca: MARCA_COPIA_LIMPA_0712, video_id: r.videoId, render_id: r.renderId, stripe_session_id: r.stripeSessionId, assinatura } : null
+}
+
+/** O filme que ESTA sessão Stripe pagou para ESTA conta. Outra sessão, outra conta ou linha forjada = null. */
+export function lerRecibo0712(secret: string | null | undefined, userId: string, stripeSessionId: string, metadata: unknown): { videoId: string; renderId: string } | null {
+  if (!metadata || typeof metadata !== 'object' || !stripeSessionId) return null
+  const m = metadata as Record<string, unknown>
+  if (m.stripe_session_id !== stripeSessionId || !renderIdValido(m.video_id) || !renderIdValido(m.render_id)) return null
+  return conferirAssinatura0712(secret, ['recibo', userId, m.video_id, m.render_id, stripeSessionId], m.assinatura) ? { videoId: m.video_id, renderId: m.render_id } : null
+}
+
+/** Id determinístico (UUID v4 de forma) da trava de reexportação de um filme. */
+export function idDaTrava0712(secret: string | null | undefined, userId: string, renderId: string): string | null {
+  const h = assinar0712(secret, ['trava', userId, renderId])
+  if (!h) return null
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`
+}
