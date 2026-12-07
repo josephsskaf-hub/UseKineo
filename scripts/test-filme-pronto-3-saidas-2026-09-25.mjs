@@ -402,7 +402,7 @@ function provasMontagem(src) {
   const m = montagens[0]
   const attrs = m.attributes.properties.map((p) => p.getText(ast)).sort()
   R.push(['(e) só videoId, plan e a regra do slot comercial (nenhum on*/href novo para a trava do done-workspace)',
-    attrs.join('|') === 'plan={commercialPlan}|showPlanLink={!isPaidAccount}|showPurchaseLinks={!useUnifiedDeliveryOffer}|videoId={publicVideoId}'])
+    attrs.join('|') === 'plan={commercialPlan}|showPlanLink={!isPaidAccount && !sameFilmRequested}|showPurchaseLinks={!useUnifiedDeliveryOffer && !sameFilmRequested}|videoId={publicVideoId}'])
   R.push(['(e) mora no "More" do resultado (KINEO-UM-QUADRO-3011)', mais !== null && m.getStart(ast) > mais.getStart(ast) && m.getEnd() < mais.getEnd()])
   const downloads = []
   const dentro = (n) => {
@@ -437,12 +437,14 @@ mutante('refazer cena desaparece no filme elegível', GEN_SRC,
   'publicVideoId && (maisAberto || !umQuadro) ? <SceneRedoPanel videoId={publicVideoId} /> : null',
   'false ? <SceneRedoPanel videoId={publicVideoId} /> : null', provasMontagem)
 {
-  const linha = '                  {(maisAberto || !umQuadro) && <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />}{/* a leitura da recarga grava recarga_assinante_shown: só com o More aberto */}\n'
+  const linha = '                  {(maisAberto || !umQuadro) && <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer && !sameFilmRequested} showPlanLink={!isPaidAccount && !sameFilmRequested} />}{/* a leitura da recarga grava recarga_assinante_shown: só com o More aberto */}\n'
   const semMontagem = GEN_SRC.split(linha).length === 2 ? GEN_SRC.replace(linha, '') : null
   ok(semMontagem !== null, 'mutante "montagem acima do download": linha única encontrada')
   if (semMontagem) {
-    const antes = '              <div className="done-result-heading" data-ff-quem={isPaidAccount ? \'paga\' : \'nao-paga\'}>\n'
-    mutante('montagem acima do download', semMontagem, antes, antes + linha, provasMontagem)
+    const antes = semMontagem.match(/^ +<div className="done-result-heading" [^\n]+>\n/m)?.[0]
+    ok(Boolean(antes), 'cabeçalho acima do download encontrado')
+    if (antes) mutante('montagem acima do download', semMontagem, antes, antes + linha,
+      src => provasMontagem(src).filter(([n]) => n.includes('depois do botão de download')))
     mutante('montagem dentro do <details> fechado', semMontagem, '                  <summary>Sharing, publishing & more</summary>\n',
       '                  <summary>Sharing, publishing & more</summary>\n' + linha, provasMontagem)
   }
