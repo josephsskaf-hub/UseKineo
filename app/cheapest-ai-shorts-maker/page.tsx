@@ -1,6 +1,9 @@
 import CitationFilmShortAnswer from '@/components/seo/CitationFilmShortAnswer'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
+import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
+import Topo3PioresHero0712, { TOPO_3_PIORES_MAIN_CLASS } from '@/components/seo/Topo3PioresHero0712'
+import { TOPO_3_PIORES_SPECS, topo3PioresEnabled } from '@/lib/seo/topo3Piores0712'
 // KINEO-REBASE-2026-07-10 — 2:1 credit rebase: every "50 credits" → 20 (Seedance).
 // ROBO2-SEO-2026-06-28 — high-intent SEO page for the "cheapest AI shorts maker"
 // buyer cluster (cheapest AI YouTube Shorts generator / affordable faceless shorts AI /
@@ -103,6 +106,8 @@ const FAQ: { q: string; a: string }[] = [
 ]
 
 export default function CheapestAiShortsMakerPage() {
+  const topoV2 = topo3PioresEnabled('cheapestAiShortsMaker')
+  const topoSpec = TOPO_3_PIORES_SPECS.cheapestAiShortsMaker
   const signupUrl = '/signup?intent_campaign=push22_cheapest'
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -111,10 +116,33 @@ export default function CheapestAiShortsMakerPage() {
   }
   const h2: CSSProperties = { fontSize: 'clamp(1.3rem, 3.5vw, 1.7rem)', fontWeight: 800, margin: '44px 0 12px' }
   const p: CSSProperties = { fontSize: '1rem', color: '#86868b', lineHeight: 1.65, margin: '0 0 12px' }
+  const heroForm = (
+    <TextToVideoIntentForm
+      formId={CALCULATOR_FORM_ID}
+      campaign={CALCULATOR_CAMPAIGN}
+      placement={'article_intro_2411'}
+      preserveHandoffForSignedIn
+      topicOptions={{
+        source: CALCULATOR_CAMPAIGN,
+        examples: topoV2 ? topoSpec.examples : CALCULATOR_EXAMPLES,
+        creationIntent: 'trial_best',
+        copy: topoV2
+          ? topoSpec.formCopy
+          : {
+              label: 'What should your first cost-tested Short be about?',
+              placeholder: 'Type one topic or paste your script',
+              submit: 'Create this Short →',
+              examplesLabel: 'Low-cost topic examples',
+              note: HAS_FREE_FILM ? `Your topic stays attached through signup. New accounts${GRANT_COUNTRY_CLAUSE} start with a ${FREE_FILM_LABEL}.` : 'Your topic stays attached through signup.',
+            },
+      }}
+    />
+  )
   return (
-    <CitationFilmExperiment><main style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+    <CitationFilmExperiment><main className={topoV2 ? TOPO_3_PIORES_MAIN_CLASS : undefined} style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
-      <div style={{ maxWidth: 860, margin: '0 auto', padding: '64px 20px 88px' }}>
+      {topoV2 ? <PaginaClaraTopo /> : null}
+      <div className={topoV2 ? 'tp0712-wrap' : undefined} style={{ maxWidth: 860, margin: '0 auto', padding: '64px 20px 88px' }}>
         <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#2997ff', border: '1px solid rgba(41,151,255,0.4)', background: 'rgba(41,151,255,0.12)', borderRadius: 999, padding: '6px 12px' }}>
           AI Short cost, compared
         </span>
@@ -126,16 +154,7 @@ export default function CheapestAiShortsMakerPage() {
           Kineo turns a single idea into a finished Short — the hook and script, an AI voiceover, generated scenes, captions and music — and charges credits by engine and length. Below: the same math for the free and paid tools people compare it with, and a calculator for your monthly volume.
         </p></CitationFilmSlot>
         <CitationFilmSlot active><CitationFilmShortAnswer>{cheapestAnswer().summary[0]}</CitationFilmShortAnswer></CitationFilmSlot>
-        <CitationFilmSlot active><TextToVideoIntentForm formId={CALCULATOR_FORM_ID} campaign={CALCULATOR_CAMPAIGN} placement={"article_intro_2411"} preserveHandoffForSignedIn topicOptions={{source: CALCULATOR_CAMPAIGN,
-examples: CALCULATOR_EXAMPLES,
-creationIntent: "trial_best",
-copy: {
-            label: 'What should your first cost-tested Short be about?',
-            placeholder: 'Type one topic or paste your script',
-            submit: 'Create this Short →',
-            examplesLabel: 'Low-cost topic examples',
-            note: HAS_FREE_FILM ? `Your topic stays attached through signup. New accounts${GRANT_COUNTRY_CLAUSE} start with a ${FREE_FILM_LABEL}.` : 'Your topic stays attached through signup.',
-          }}} /></CitationFilmSlot>
+        <CitationFilmSlot active>{topoV2 ? <Topo3PioresHero0712 pageKey="cheapestAiShortsMaker">{heroForm}</Topo3PioresHero0712> : heroForm}</CitationFilmSlot>
         <CitationFilmSlot active><CheapestAnswer1610 />
 <p style={{ fontSize: '1.02rem', color: '#86868b', lineHeight: 1.6, margin: '22px 0 0' }}>
           Kineo turns a single idea into a finished Short — the hook and script, an AI voiceover, generated scenes, captions and music — and charges credits by engine and length. Below: the same math for the free and paid tools people compare it with, and a calculator for your monthly volume.

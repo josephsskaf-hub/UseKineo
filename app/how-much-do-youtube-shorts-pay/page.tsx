@@ -3,6 +3,9 @@ import { ORGANIC_FILM_BOX_PAGES } from '@/lib/growth/organicFilmBox0212'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 import CitationIdeaForm from '@/components/seo/CitationIdeaForm'
+import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
+import { TOPO_3_PIORES_MAIN_CLASS, TOPO_3_PIORES_WRAP_CLASS, Topo3YoutubePayHero } from '@/components/seo/Topo3PioresHero0712'
+import { TOPO3_YOUTUBE_PAY_ENABLED } from '@/lib/seo/topo3Piores0712'
 // SEO — /how-much-do-youtube-shorts-pay: money-intent page targeting
 // "how much do youtube shorts pay" and long-tails ("per 1000 views",
 // "for 1 million views", "shorts CPM/RPM"). Server component — o "zero client
@@ -224,8 +227,26 @@ export default function HowMuchDoYouTubeShortsPayPage() {
     ],
   }
 
+  const topoV2 = TOPO3_YOUTUBE_PAY_ENABLED
+  const heroForm = (
+    <TextToVideoIntentForm formId={PAYOUT_STARTER_ID} campaign={STARTER_SOURCE} placement={"article_intro_2411"} exposurePage="/how-much-do-youtube-shorts-pay" preserveHandoffForSignedIn topicOptions={{source: STARTER_SOURCE,
+examples: [
+              'The compound interest mistake that costs 20 years of savings',
+              'How much a small YouTube channel really earns in year one',
+              'The one expense quietly eating a third of your paycheck',
+            ],
+copy: {
+              label: 'Start a high-RPM Short — free, no card',
+              placeholder: 'Type one topic — e.g. why your savings account is losing money',
+              submit: 'Turn this topic into a Short →',
+              examplesLabel: 'High-RPM topic starters',
+              note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',
+            }}} />
+  )
+
   return (
     <CitationFilmExperiment pageEnabled={ORGANIC_FILM_BOX_PAGES['/how-much-do-youtube-shorts-pay'].enabled}><main
+      className={topoV2 ? TOPO_3_PIORES_MAIN_CLASS : undefined}
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
@@ -247,7 +268,8 @@ export default function HowMuchDoYouTubeShortsPayPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
-      <div style={{ maxWidth: 820, margin: '0 auto' }}>
+      {topoV2 ? <PaginaClaraTopo /> : null}
+      <div className={topoV2 ? TOPO_3_PIORES_WRAP_CLASS : undefined} style={{ maxWidth: 820, margin: '0 auto' }}>
         <nav aria-label="Breadcrumb" style={{ margin: '0 0 20px' }}>
           <a href="/" style={{ color: MUTED, textDecoration: 'none', fontSize: '0.85rem' }}>
             Home
@@ -279,19 +301,7 @@ export default function HowMuchDoYouTubeShortsPayPage() {
           audience lives. Here is exactly how the payout math works, and what moves it.
         </p>
 
-        <CitationFilmSlot active><CitationFilmProof><TextToVideoIntentForm formId={PAYOUT_STARTER_ID} campaign={STARTER_SOURCE} placement={"article_intro_2411"} exposurePage="/how-much-do-youtube-shorts-pay" preserveHandoffForSignedIn topicOptions={{source: STARTER_SOURCE,
-examples: [
-              'The compound interest mistake that costs 20 years of savings',
-              'How much a small YouTube channel really earns in year one',
-              'The one expense quietly eating a third of your paycheck',
-            ],
-copy: {
-              label: 'Start a high-RPM Short — free, no card',
-              placeholder: 'Type one topic — e.g. why your savings account is losing money',
-              submit: 'Turn this topic into a Short →',
-              examplesLabel: 'High-RPM topic starters',
-              note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',
-            }}} /></CitationFilmProof></CitationFilmSlot><CitationFilmSlot active={false}><CitationIdeaForm article="pay" /></CitationFilmSlot>
+        <CitationFilmSlot active>{topoV2 ? <Topo3YoutubePayHero>{heroForm}</Topo3YoutubePayHero> : <CitationFilmProof>{heroForm}</CitationFilmProof>}</CitationFilmSlot><CitationFilmSlot active={false}><CitationIdeaForm article="pay" /></CitationFilmSlot>
 
         <p style={{ color: MUTED, fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 18px' }}>
           No figure on this page is a promise of earnings. Shorts RPM varies widely and

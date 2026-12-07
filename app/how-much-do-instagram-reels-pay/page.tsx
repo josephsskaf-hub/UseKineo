@@ -1,6 +1,9 @@
 import { ORGANIC_FILM_BOX_PAGES } from '@/lib/growth/organicFilmBox0212'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
+import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
+import Topo3PioresHero0712, { TOPO_3_PIORES_MAIN_CLASS } from '@/components/seo/Topo3PioresHero0712'
+import { TOPO_3_PIORES_SPECS, topo3PioresEnabled } from '@/lib/seo/topo3Piores0712'
 // SEO / citações: /how-much-do-instagram-reels-pay. Irmã de
 // /how-much-do-youtube-shorts-pay (mesmo molde: server component, force-static,
 // tema escuro, FAQPage + BreadcrumbList + Article JSON-LD espelhando o texto
@@ -316,8 +319,42 @@ export default function HowMuchDoInstagramReelsPayPage() {
     ],
   }
 
+  const topoV2 = topo3PioresEnabled('howMuchDoInstagramReelsPay')
+  const topoSpec = TOPO_3_PIORES_SPECS.howMuchDoInstagramReelsPay
+  const heroForm = (
+    <TextToVideoIntentForm
+      formId={REELS_STARTER_ID}
+      campaign={STARTER_SOURCE}
+      placement="article_after_answer_0312"
+      exposurePage="/how-much-do-instagram-reels-pay"
+      exposureVariant={REELS_FILM_VARIANT}
+      preserveHandoffForSignedIn
+      topicOptions={{
+        source: STARTER_SOURCE,
+        examples: topoV2
+          ? topoSpec.examples
+          : [
+              'Why the Statue of Liberty turned green',
+              'How lighthouses worked before electricity',
+              'Why some US states have no sales tax',
+            ],
+        copy: topoV2
+          ? topoSpec.formCopy
+          : {
+              label: 'Start a Short from one topic',
+              placeholder: 'Type one topic, for example why the US has no national language law',
+              submit: 'Turn this topic into a Short →',
+              examplesLabel: 'Topic starters',
+              note: 'Your topic stays attached through signup.',
+            },
+        analyticsVariant: REELS_FILM_VARIANT,
+      }}
+    />
+  )
+
   return (
     <CitationFilmExperiment pageEnabled={ORGANIC_FILM_BOX_PAGES['/how-much-do-instagram-reels-pay'].enabled}><main
+      className={topoV2 ? TOPO_3_PIORES_MAIN_CLASS : undefined}
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
@@ -338,7 +375,8 @@ export default function HowMuchDoInstagramReelsPayPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
-      <div style={{ maxWidth: 820, margin: '0 auto' }}>
+      {topoV2 ? <PaginaClaraTopo /> : null}
+      <div className={topoV2 ? 'tp0712-wrap' : undefined} style={{ maxWidth: 820, margin: '0 auto' }}>
         <nav aria-label="Breadcrumb" style={{ margin: '0 0 20px' }}>
           <a href="/" style={{ color: MUTED, textDecoration: 'none', fontSize: '0.85rem' }}>
             Home
@@ -365,20 +403,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
         <p style={{ color: '#d2d2d7', fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           {SHORT_ANSWER}
         </p>
-        <CitationFilmSlot active><TextToVideoIntentForm formId={REELS_STARTER_ID} campaign={STARTER_SOURCE} placement="article_after_answer_0312" exposurePage="/how-much-do-instagram-reels-pay" exposureVariant={REELS_FILM_VARIANT} preserveHandoffForSignedIn topicOptions={{source: STARTER_SOURCE,
-examples: [
-              'Why the Statue of Liberty turned green',
-              'How lighthouses worked before electricity',
-              'Why some US states have no sales tax',
-            ],
-copy: {
-              label: 'Start a Short from one topic',
-              placeholder: 'Type one topic, for example why the US has no national language law',
-              submit: 'Turn this topic into a Short →',
-              examplesLabel: 'Topic starters',
-              note: 'Your topic stays attached through signup.',
-            },
-analyticsVariant: REELS_FILM_VARIANT}} /></CitationFilmSlot>
+        <CitationFilmSlot active>{topoV2 ? <Topo3PioresHero0712 pageKey="howMuchDoInstagramReelsPay">{heroForm}</Topo3PioresHero0712> : heroForm}</CitationFilmSlot>
         <p style={{ color: MUTED, fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 18px' }}>
           No figure on this page is a promise of earnings. Every number below links to
           the page it came from, checked on {CHECKED}.
