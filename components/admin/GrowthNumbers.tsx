@@ -9,6 +9,17 @@ import { startVisiblePolling } from '@/lib/admin/visiblePolling'
 const format = (n:number | null | undefined) => n == null ? '—' : n.toLocaleString('pt-BR',{maximumFractionDigits:2})
 
 type ReadState = 'loading'|'loaded'|'failed'
+function DailyChange({value, prior, score, online}: {value?: number | null; prior?: number | null; score: boolean; online: boolean}) {
+  if (value == null || prior == null) return <small className="fm-change-reference">Sem comparação disponível</small>
+  const delta = Math.round((value - prior) * 100) / 100
+  const sign = delta > 0 ? '+' : '−'
+  const percent = !score && prior > 0 && delta !== 0 ? ' (' + format(100 * Math.abs(delta) / prior) + '%)' : ''
+  const text = delta === 0 ? '→ Igual' : (delta > 0 ? '↑ ' : '↓ ') + sign + format(Math.abs(delta)) + (score ? ' pt' : '') + percent
+  return <div className="fm-change">
+    <strong data-direction={delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}>{text}</strong>
+    <small>{online ? 'vs. ontem no mesmo horário' : score ? 'vs. nota de ontem' : 'vs. ontem inteiro'}</small>
+  </div>
+}
 export function GrowthStrip({days,active,online,state='loaded'}:{days:GrowthDay[];active:number|null;online:number|null;state?:ReadState}) {
   const today = days[0]
   const series = (key:'starts'|'first'|'score'|'buyers'|'traffic') => days.map(d => d[key])
@@ -25,14 +36,16 @@ export function GrowthStrip({days,active,online,state='loaded'}:{days:GrowthDay[
     {name:'Online agora',v:online,detail:'Contas logadas · 5 min · mesmo horário',href:'#admin-live',history:days.map((d,i)=>i===0 ? online : d.online)}
   ]
   return <section aria-label="Crescimento de hoje">
-    <p className="fm-range">Hoje em Brasília · linha: média dos 7 dias anteriores · ponto: dia · faixa cinza: variação esperada</p>
+    <p className="fm-range">Hoje em Brasília · dia em andamento. Nos gráficos de contagem, a linha mostra a média dos 7 dias anteriores, os pontos mostram cada dia e a faixa cinza indica a variação esperada.</p>
     <div className="fm-kpis fm-growth">{metrics.map(m => {
       const scoreCard=m.name==='Nota do filme'
       const avg = scoreCard ? scoreWeek.mean : precedingAverage(m.history)
-      return <a key={m.name} href={m.href}><span>{m.name}</span><b>{format(m.v)}</b><small>{m.detail}</small>
+      return <a key={m.name} href={m.href}><span>{m.name}</span><b>{format(m.v)}</b>
+        {m.name !== 'Pagantes' && today && <DailyChange value={m.v} prior={m.history[1]} score={scoreCard} online={m.name==='Online agora'}/>}
+        <small>{m.detail}</small>
         {m.more && <small>{m.more}</small>}
         {m.history.length ? <>
-          <small>Ontem {format(m.history[1])}{scoreCard && yesterday?.scored ? ' ('+yesterday.good+' de '+yesterday.scored+' ≥8)' : ''} · Média 7d {format(avg)}{scoreCard && scoreWeek.n ? ' (n='+scoreWeek.n+')' : ''} {avg!=null && m.v!=null ? (m.v>avg?'↑':m.v<avg?'↓':'=') : ''}</small>
+          <small>Ontem {format(m.history[1])}{scoreCard && yesterday?.scored ? ' ('+yesterday.good+' de '+yesterday.scored+' ≥8)' : ''} · Média 7d {format(avg)}{scoreCard && scoreWeek.n ? ' (n='+scoreWeek.n+')' : ''}</small>
           {scoreCard ? <>
             <ScoreHistory days={days}/>
             {!!yesterday?.unverifiedReviews && <small>Sem vínculo externo confirmado ontem: {yesterday.unverifiedReviews}</small>}

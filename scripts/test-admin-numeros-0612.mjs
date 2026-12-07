@@ -55,6 +55,24 @@ function checkScore(days) {
   assert.match(html,/Ontem 6,17 \(2 de 6 ≥8\) · Média 7d 5,64 \(n=11\)/,'Ontem e média ponderada dos filmes')
 }
 checkScore(fixtureDays)
+function checkDirection(component) {
+  const days = fixtureDays.map((day, i) => ({
+    ...day, ...(i === 0 ? { starts: 2, first: 10, buyers: 0, score: 7 }
+                        : i === 1 ? { starts: 4, first: 5, buyers: 0, score: 6.17, traffic: null, online: 0 } : {})
+  }))
+  const html = renderToStaticMarkup(React.createElement(component, { days, active: 10, online: 2 }))
+  const cards = [...html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map(m => m[1])
+  assert.match(cards[1], /↓ −2 \(50%\)/, 'Queda em relação a ontem')
+  assert.match(cards[2], /↑ \+5 \(100%\)/)
+  assert.match(cards[3], /↑ \+0,83 pt/)
+  assert.match(cards[4], /→ Igual/)
+  assert.match(cards[5], /Sem comparação disponível/)
+  assert.match(cards[6], /↑ \+2<\/strong>/)
+  assert.match(cards[6], /vs. ontem no mesmo horário/)
+  assert.doesNotMatch(cards[0], /data-direction=/)
+}
+checkDirection(strip)
+assert.throws(() => checkDirection(run((f,s) => f === ui ? s.replace('value - prior','prior - value') : s).strip), /Queda em relação a ontem/)
 assert.equal(growth.completedWeek([99,1,1,1,1,1,1,1,2,2,2,2,2,2,2],1),7)
 assert.equal(growth.completedWeek([99,1,1,1,1,1,1,1,2,2,2,2,2,2,2],8),14)
 assert.equal(growth.completedWeek([4,0,null,0,0,0,0],0),null)
