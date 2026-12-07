@@ -8,6 +8,7 @@
 // próprio link (a mesma URL mostra a mesma página para pessoa e robô).
 import { useEffect, useRef, useState } from 'react'
 import { HOME_SCRIPT_ENTRY_0312, HOME_SCRIPT_EXPOSURE, homeScriptEditorHref } from '@/lib/growth/homeScriptEntry0312'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import SalviaOpening from '@/components/siteNovo/SalviaOpening'
 import { stageHomeFilmIdea } from '@/lib/create/homeFilmIdea'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
@@ -59,7 +60,12 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
 
   useEffect(() => { setChatgpt(veioDoChatGpt(window.location.search)) }, [])
 
+  if (SITE_NOVO_SALVIA_0712 && openingOwner === undefined) return null
+
   function ir(texto: string, origem: 'caixa' | 'ideia_pronta') {
+    function record(chars: number) {
+      void trackEvent(HOME_IDEA_EVENT, { action: origem, chars, signed_in: signedIn, from_chatgpt: chatgpt }, '/')
+    }
     if (openingOwner !== undefined) {
       const href = showcaseEditorHref('film', signedIn)
       if (!texto.trim()) { window.location.assign(href); return }
@@ -68,14 +74,14 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
       try {
         const next = stageHomeFilmIdea(href, texto, sessionStorage, Date.now(), openingOwner)
         if (!next) throw new Error('Film editor unavailable')
-        void trackEvent(HOME_IDEA_EVENT, { action: origem, chars: texto.length, signed_in: signedIn, from_chatgpt: chatgpt }, '/')
+        record(texto.length)
         window.location.assign(next)
       } catch { setError('Copy your idea, then open the Film editor from the menu and paste it there.') }
       return
     }
     const limpo = texto.trim().slice(0, HOME_IDEA_MAX_CHARS)
     if (!limpo) return
-    void trackEvent(HOME_IDEA_EVENT, { action: origem, chars: limpo.length, signed_in: signedIn, from_chatgpt: chatgpt }, '/')
+    record(limpo.length)
     window.location.href = showcaseEditorHref('film', signedIn, { id: 'home-caixa', kind: 'film', title: '', src: '', poster: '', idea: limpo })
   }
 

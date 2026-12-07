@@ -46,5 +46,22 @@ html .sage-home .hfc h2,html .sage-home .wrap h2{font-family:Georgia,serif;font-
  html .sage-home .sage-composer form{gap:7px}
  html .sage-home .sage-composer textarea{min-height:51px}
 }
-`
 
+@media(min-width:760px){
+ html .sage-home .sage-foreground{max-width:1536px;grid-template-columns:minmax(0,1.4fr) minmax(245px,.78fr);gap:28px;padding:160px 48px 34px}
+ html .sage-home .sage-opening h1{font-size:clamp(56px,6.9vw,119px);letter-spacing:-.07em;line-height:.92;text-wrap:initial;max-width:none}
+ html .sage-home .sage-screen{object-position:51% center}
+ html .sage-home .sage-screen-shade{background:linear-gradient(180deg,#050b0cbf,transparent 25%,transparent 48%,#050c0cc7 79%,#091313),linear-gradient(90deg,#050c0cd9,#050c0c3d 46%,transparent 66%)}
+ html .sage-home .sage-prompt{grid-column:2;grid-row:2;align-self:center}
+ html .sage-home .sage-composer{grid-column:1;grid-row:2;padding:15px}
+ html .sage-home .sage-composer form{grid-template-columns:minmax(0,1fr) auto;gap:8px 10px}
+ html .sage-home .sage-composer .sage-field-label,html .sage-home .sage-composer [role=alert]{grid-column:1 / -1}
+ html .sage-home .sage-composer textarea{min-height:50px}
+ html .sage-home .sage-open-editor{padding-inline:17px;gap:18px}
+}
+html .klp.sage-home .knb{background:var(--sp-paper)!important;border-color:var(--sp-rule)!important;color:var(--sp-text)!important}
+html .klp.sage-home .knb :is(.knb-hi,.knb-hi-h,.knb-x){color:var(--sp-action)!important}
+html .klp.sage-home .knb .knb-cta{border-radius:3px;background:var(--sp-action)!important;color:var(--sp-action-ink)!important}
+html .klp.sage-home .nav-right .btn{box-shadow:none!important}
+
+`

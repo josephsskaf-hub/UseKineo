@@ -223,7 +223,7 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
       <div className="hfc-intro">
         <IntroHeading id="hfc-title">{language === 'pt' ? 'O que você vai criar?' : <UiLabel>What will you make?</UiLabel>}</IntroHeading>
         <p>{language === 'pt' ? 'Escolha um formato, assista a um exemplo e abra o editor.' : <UiLabel>Choose a format. Watch an example. Open the editor.</UiLabel>}</p>
-        {!SITE_NOVO_SALVIA_0712 && <HomeIdeaBox signedIn={signedIn} />}
+        <HomeIdeaBox signedIn={signedIn} />
       </div>
       <div className="hfc-lanes">
         {(['film', 'cartoon'] as const).map((kind, index) => <RotatingDoor key={kind} kind={kind} items={SHOWCASE_ROTATION[kind]}>
