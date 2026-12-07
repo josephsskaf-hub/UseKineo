@@ -1,0 +1,11 @@
+{
+  "base": "ec0b7f899bed86cab752df1acdae345934869ed9",
+  "hashes": {
+    "home-visitante": "445baebff34347bf0eb5a3e4021597af52ea9e4177aeb3ee2dcdfa641a132658",
+    "home-conta": "46f3e2df03abce4b7b7a0a07dd86baf3eb75c8421ec422676cc4f0b999211e25",
+    "pricing-visitante": "84f44ed1a2f0c594e3a52886d7f74f29de2a0814ae632e2828cd5af74e7c775a",
+    "pricing-conta": "84f44ed1a2f0c594e3a52886d7f74f29de2a0814ae632e2828cd5af74e7c775a",
+    "film-visitante": "4c812effb5daff60c73e82c6a05ddf3b91acf32abeee1d0ec44bf7de9263323b",
+    "film-conta": "b574cfb088186ff22e6cac0a07671758fdf8f3e79110571f76d6a1ec160e9642"
+  }
+}
