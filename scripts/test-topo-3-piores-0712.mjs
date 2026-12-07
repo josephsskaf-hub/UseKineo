@@ -1,12 +1,14 @@
-// Guardião offline KINEO-TOPO-3-PIORES-0712: prova SSR real OFF (byte a byte) e ON (1 chave por vez),
-// preservação de texto citado/JSON-LD/meta, formulário único, preço derivado, cláusula de país,
-// selo fora do vídeo e 5 mutantes de falha exata. Zero rede, zero conta, zero render pago.
+// Guardião offline KINEO-TOPO-3-PIORES-0712 (default ON — "Liga tudo A", 07/12 16:50):
+// Prova SSR real ON por padrão nas 3 páginas, preservação de texto citado/JSON-LD/meta,
+// formulário único, preço derivado, cláusula de país, selo fora do vídeo, volta limpa para OFF
+// (byte a byte contra ee1feb07c) e 5 mutantes de falha exata. Zero rede, zero conta, zero render pago.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
 
-const BASE_COMMIT = 'f5b655c8ba92666fa3af4c79eb91afc11658d0d7'
+const BASE_COMMIT = 'ee1feb07c00b60917d4944c0e9cb9c08af761500'
 const CONFIG = 'lib/seo/topo3Piores0712.ts'
+const CITA_PATHS = 'lib/seo/chatgptCita0712Paths.ts'
 const HERO = 'components/seo/Topo3PioresHero0712.tsx'
 const PAGES = [
   {
@@ -31,13 +33,10 @@ const PAGES = [
 
 const plain = ({ children }) => React.createElement('div', null, children)
 const mocks = Object.fromEntries(
-  [
-    'Footer',
-    'AgencyVolumeBridge',
-    'ExitIntentOffer',
-    'StickyFreeShortCTA',
-    'GoogleCreatorDoor',
-  ].map((n) => [`components/${n}.tsx`, { __esModule: true, default: plain }]),
+  ['Footer', 'AgencyVolumeBridge', 'ExitIntentOffer', 'StickyFreeShortCTA', 'GoogleCreatorDoor'].map((n) => [
+    `components/${n}.tsx`,
+    { __esModule: true, default: plain },
+  ]),
 )
 mocks['components/OrganicCtaLink.tsx'] = {
   __esModule: true,
@@ -62,6 +61,7 @@ mocks['lib/supabase/client.ts'] = { createClient() { throw new Error('SSR must n
 const cryptoLine = "import { createHash } from 'node:crypto'"
 const gh = source('lib/gptHandoff.ts')
 assert.ok(gh.includes(cryptoLine), 'gptHandoff crypto anchor')
+const citaAllOff = source(CITA_PATHS).replace(/: true,/g, ': false,')
 const baseDeps = {
   'lib/gptHandoff.ts': gh.replace(cryptoLine, "const createHash = () => { throw new Error('Hash outside SSR') }"),
   'lib/create/publicEditorRelease.ts': 'export const PUBLIC_CREATE_EDITORS = false',
@@ -82,11 +82,11 @@ const baseHtml = new Map(PAGES.map((p) => [p.file, render(baseLoader, p.file)]))
 const baseSchemas = new Map(PAGES.map((p) => [p.file, schemas(baseHtml.get(p.file))]))
 const baseMeta = new Map(PAGES.map((p) => [p.file, JSON.parse(JSON.stringify(baseLoader(p.file).metadata))]))
 
-function enableOne(replacements, targetKey) {
-  const cfg = replacements[CONFIG] ?? source(CONFIG)
-  const target = `${targetKey}: false,`
+function disableOne(replacements, targetKey) {
+  const cfg = (replacements[CONFIG] ?? source(CONFIG)).replace(/\r\n/g, '\n')
+  const target = `${targetKey}: true,`
   assert.ok(cfg.includes(target), `flag anchor ${target}`)
-  return { ...replacements, [CONFIG]: cfg.replace(target, `${targetKey}: true,`) }
+  return { ...replacements, [CONFIG]: cfg.replace(target, `${targetKey}: false,`), [CITA_PATHS]: citaAllOff }
 }
 
 function verify(replacements = {}) {
@@ -97,31 +97,18 @@ function verify(replacements = {}) {
   assert.equal(/\$\d/.test(cfgSrc), false, 'R4 no literal dollar price in config')
   assert.equal(/\$\d/.test(heroSrc), false, 'R4 no literal dollar price in hero')
 
-  // R1: todas as 3 chaves nascem OFF por padrão
-  const offLoader = make(replacements)
-  const flags = offLoader(CONFIG).TOPO_3_PIORES_FLAGS
+  // R1: todas as 3 chaves estão ON por padrão ("Liga tudo A", 07/12)
+  const onLoader = make(replacements)
+  const flags = onLoader(CONFIG).TOPO_3_PIORES_FLAGS
   for (const p of PAGES) {
-    assert.equal(flags[p.key], false, `R1 default OFF ${p.key}`)
+    assert.equal(flags[p.key], true, `R1 default ON ${p.key}`)
   }
 
-  // R2: com as 3 chaves OFF, HTML é byte a byte idêntico à base f5b655c8b
-  for (const p of PAGES) {
-    const htmlOff = render(offLoader, p.file)
-    assert.equal(htmlOff, baseHtml.get(p.file), `R2 OFF byte-identical ${p.key}`)
-  }
-
-  // R1b + R3 + R4: ligar 1 chave de cada vez ativa SÓ aquela página e cumpre todo contrato
-  const starterMonth = offLoader('lib/marketingPrice.ts').STARTER_MONTH
-  const countryClause = offLoader('lib/freeTierOffer.ts').GRANT_COUNTRY_CLAUSE
+  // R3 + R4: com default ON, todas as 3 páginas cumprem todo contrato
+  const starterMonth = onLoader('lib/marketingPrice.ts').STARTER_MONTH
+  const countryClause = onLoader('lib/freeTierOffer.ts').GRANT_COUNTRY_CLAUSE
 
   for (const target of PAGES) {
-    const onLoader = make(enableOne(replacements, target.key))
-    for (const other of PAGES) {
-      if (other.key !== target.key) {
-        assert.equal(render(onLoader, other.file), baseHtml.get(other.file), `R1 isolation ${target.key} -> ${other.key}`)
-      }
-    }
-
     const htmlOn = render(onLoader, target.file)
     assert.ok(htmlOn.includes('data-pagina-clara="topo"'), `R3 house top nav ${target.key}`)
     assert.ok(htmlOn.includes('data-kineo="topo-3-piores-0712"'), `R3 hero card present ${target.key}`)
@@ -139,7 +126,6 @@ function verify(replacements = {}) {
       `R3 metadata unchanged ${target.key}`,
     )
 
-    // R4b: preço derivado + cláusula de país na linha de oferta + selo do motor FORA do vídeo + suporte a tema escuro
     const offerText = htmlOn.match(/<p class="tp0712-offer-text">[\s\S]*?<\/p>/)?.[0] ?? ''
     assert.ok(offerText.includes(starterMonth), `R4 derived starter price ${target.key}`)
     assert.ok(offerText.includes(countryClause.trim()), `R4 country clause ${target.key}`)
@@ -149,6 +135,15 @@ function verify(replacements = {}) {
     assert.ok(vidBlock.includes('<video'), `R4 real video rendered ${target.key}`)
     assert.equal(vidBlock.includes('tp0712-engine'), false, `R4 badge outside video ${target.key}`)
     assert.ok(htmlOn.includes('class="tp0712-engine"'), `R4 honest engine label rendered ${target.key}`)
+
+    // R2: voltar 1 chave para OFF devolve EXATAMENTE o HTML de ee1feb07c só nessa página (isolamento)
+    const offOneLoader = make(disableOne(replacements, target.key))
+    assert.equal(render(offOneLoader, target.file), baseHtml.get(target.file), `R2 OFF rollback byte-identical ${target.key}`)
+    for (const other of PAGES) {
+      if (other.key !== target.key) {
+        assert.ok(render(offOneLoader, other.file).includes('data-kineo="topo-3-piores-0712"'), `R2 isolation ${target.key} -> ${other.key}`)
+      }
+    }
   }
 }
 
@@ -161,7 +156,7 @@ const sub = (file, a, b) => {
 }
 
 const mutants = [
-  ['default flag ON', () => sub(CONFIG, 'cheapestAiShortsMaker: false,', 'cheapestAiShortsMaker: true,'), 'R1 default OFF cheapestAiShortsMaker'],
+  ['flag reverted OFF', () => sub(CONFIG, 'cheapestAiShortsMaker: true,', 'cheapestAiShortsMaker: false,'), 'R1 default ON cheapestAiShortsMaker'],
   ['pricing shortcut removed', () => sub(HERO, 'data-kineo="hero-pricing-shortcut"', 'data-kineo="removed"'), 'R3 pricing shortcut'],
   ['film proof removed', () => sub(HERO, 'data-kineo="topo-3-piores-film-0712"', 'data-kineo="removed"'), 'R3 house film proof'],
   [
@@ -198,4 +193,4 @@ for (const [name, mutate, expectedPrefix] of mutants) {
   console.log(`PASS mutant ${name} -> ${expectedPrefix}`)
 }
 
-console.log('PASS topo-3-piores-0712: 3 OFF byte-exact, 3 ON isolated + single form + cited/JSON-LD/meta intact + derived price + country clause + badge outside video + 5/5 mutants')
+console.log('PASS topo-3-piores-0712: 3 ON default + OFF rollback byte-exact + single form + cited/JSON-LD/meta intact + derived price + country clause + badge outside video + 5/5 mutants')

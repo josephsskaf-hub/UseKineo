@@ -21,11 +21,11 @@ import { houseFilms, type HouseFilm } from '@/lib/seo/houseFilmIdeas'
 
 export const TOPO_3_PIORES_MARK = 'KINEO-TOPO-3-PIORES-0712'
 
-/** 3 chaves independentes (1 por página). Nascem OFF. Ligar 1 de cada vez após revisão visual. */
+/** 3 chaves independentes (1 por página). Ligadas por ordem do dono ("Liga tudo A", 07/12 16:50). */
 export const TOPO_3_PIORES_FLAGS = {
-  cheapestAiShortsMaker: false,
-  howMuchDoYoutubeShortsPay: false,
-  howMuchDoInstagramReelsPay: false,
+  cheapestAiShortsMaker: true,
+  howMuchDoYoutubeShortsPay: true,
+  howMuchDoInstagramReelsPay: true,
 } as const
 
 export type Topo3PioresKey = keyof typeof TOPO_3_PIORES_FLAGS

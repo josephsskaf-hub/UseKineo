@@ -17,8 +17,10 @@ const deps={'lib/gptHandoff.ts':gh.replace(crypto,"const createHash=()=>{throw E
 // KINEO-CITACOES-PUBLIC-2411: esta prova é da caixa de ideia (CITATION_IDEA_RELEASE). A caixa de filme virou 'public' e tem a
 // própria prova de HTML exato (test-citacoes-filme-2411); aqui ela fica fixada em 'off' para isolar a variável medida.
 const FILM_RELEASE='lib/growth/citationFilmRelease.ts',filmOff=(()=>{const t=source(FILM_RELEASE).replace(/(CITATION_FILM_RELEASE: CitationFilmRelease = )'(?:off|internal|public)'/,"$1'off'");assert.ok(t.includes("CITATION_FILM_RELEASE: CitationFilmRelease = 'off'"),'FILM pin anchor');return t})()
+const TOPO3_MOD='lib/seo/topo3Piores0712.ts',topo3Off=source(TOPO3_MOD).replace(/:\s*true,/g,': false,')
+const CITA0712_MOD='lib/seo/chatgptCita0712Paths.ts',cita0712Off=source(CITA0712_MOD).replace(/:\s*true,/g,': false,')
 const EDITOR='lib/create/publicEditorRelease.ts'
-const make=rep=>offlineModules({mocks,replacements:{...deps,[FILM_RELEASE]:filmOff,[EDITOR]:'export const PUBLIC_CREATE_EDITORS = false',...rep}})
+const make=rep=>offlineModules({mocks,replacements:{...deps,[FILM_RELEASE]:filmOff,[TOPO3_MOD]:topo3Off,[CITA0712_MOD]:cita0712Off,[EDITOR]:'export const PUBLIC_CREATE_EDITORS = false',...rep}})
 const originals=Object.fromEntries([BEST,PAY,FORM].map(f=>[f,execFileSync('git',['show',`91bc3083a:${f}`],{encoding:'utf8'})]))
 const old=make(originals),render=(l,f,p={})=>renderToStaticMarkup(React.createElement(l(f).default,p))
 const oldPages=new Map([BEST,PAY].map(f=>[f,render(old,f)]))
