@@ -12,7 +12,7 @@ export const fetchCache = 'force-no-store'
 
 export async function GET(request?: Request) {
   const nowMs = Date.now()
-  let starterQuote: { actor: string; eligible: boolean } | null = null
+  let quoteFor: { db: ReturnType<typeof createClient>; user: { id: string; email?: string } } | null = null
   let signedIn = false
   let accountCreatedAt: string | null = null
   let hasPaid: boolean | null = true // sem leitura confirmada, a janela fica fechada
@@ -25,9 +25,7 @@ export async function GET(request?: Request) {
       const { data, error } = await supabase.from('profiles').select('has_paid').eq('id', user.id).single()
       if (!error && data) hasPaid = (data as { has_paid?: boolean | null }).has_paid ?? null
       if (request && new URL(request.url).searchParams.get('surface') === 'same_film_download') {
-        const { sameFilmStarterQuote } = await import('@/lib/billing/sameFilmStarterQuote0712')
-        const open = hasPaid === false && monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid, nowMs }) !== null
-        starterQuote = await sameFilmStarterQuote(supabase, user, open)
+        quoteFor = { db: supabase, user }
       }
     }
   } catch {
@@ -49,6 +47,11 @@ export async function GET(request?: Request) {
   // KINEO-MENSAL-3H-0911 [fundador 09/11: "vai para 30% nas 3 primeiras horas"] — os 30% do 1º mês no mensal: o MESMO relógio (created_at + 3 h) e a mesma
   // leitura de has_paid. Independe da Black Friday (que só mexe no anual). Quem cobra é o checkout, que confere de novo (parceiro, cupom, uso anterior).
   const monthly = monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid, nowMs })
+  let starterQuote: { actor: string; eligible: boolean } | null = null
+  if (quoteFor) {
+    const { sameFilmStarterQuote } = await import('@/lib/billing/sameFilmStarterQuote0712')
+    starterQuote = await sameFilmStarterQuote(quoteFor.db, quoteFor.user, hasPaid === false && monthly !== null)
+  }
   return NextResponse.json(
     {
       nowMs, offer: offer?.kind ?? null, endsAtMs: offer?.endsAtMs ?? null,

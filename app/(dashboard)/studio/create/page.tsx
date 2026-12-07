@@ -158,6 +158,16 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
     redirect(`${authPath}?redirect=${encodeURIComponent(path)}`)
   }
 
+  // This return belongs to a specific Stripe receipt, even when both browser tabs share storage.
+  // Never mount the legacy unlocker for a tagged return, including an unavailable or disabled receipt.
+  if (firstParam(searchParams, 'wm_unlock') === '1' && searchParams?.clean_copy_video !== undefined) {
+    const { default: SameFilmReceiptReturn } = await import('@/components/growth/SameFilmReceiptReturn')
+    const video = typeof searchParams.clean_copy_video === 'string' ? searchParams.clean_copy_video : ''
+    const session = typeof searchParams.session_id === 'string' ? searchParams.session_id : ''
+    return <SameFilmReceiptReturn key={[user.id, video, session].join('/')} owner={user.id} video={video} session={session}
+      enabled={!authError && sameFilmReleased(contaDaCasaExata(user.email))} />
+  }
+
   // KINEO-TRIAL-ACTIVATION-SERVER-2026-08-07 — primeiro ponto SERVIDOR que
   // toda conta autenticada atravessa; ativação idempotente do trial (ver
   // racional completo no histórico deste arquivo em /generate).

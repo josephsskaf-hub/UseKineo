@@ -1,0 +1,160 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { createClient } from '@/lib/supabase/client'
+import { ehBlobDeVideo } from '@/lib/videoDownload'
+
+const text = {
+  en: {
+    title: 'Your film without the watermark',
+    checking: 'Checking your receipt…',
+    payment: 'Waiting for payment confirmation.',
+    preparing: 'Your clean copy is being prepared.',
+    saving: 'Downloading your MP4…',
+    sent: 'Download started.',
+    failed: 'We couldn’t retrieve the file. You can check again.',
+    unavailable: 'This download is unavailable for this account.',
+    again: 'Download MP4 again',
+    check: 'Check again',
+    library: 'Library',
+  },
+  de: {
+    title: 'Dein Film ohne Wasserzeichen',
+    checking: 'Dein Beleg wird geprüft…',
+    payment: 'Wir warten auf die Zahlungsbestätigung.',
+    preparing: 'Deine Kopie ohne Wasserzeichen wird vorbereitet.',
+    saving: 'Deine MP4 wird heruntergeladen…',
+    sent: 'Download gestartet.',
+    failed: 'Die Datei konnte nicht abgerufen werden. Versuche es erneut.',
+    unavailable: 'Dieser Download ist für dieses Konto nicht verfügbar.',
+    again: 'MP4 erneut herunterladen',
+    check: 'Erneut prüfen',
+    library: 'Bibliothek',
+  },
+  fr: {
+    title: 'Votre film sans filigrane',
+    checking: 'Vérification du reçu…',
+    payment: 'En attente de la confirmation du paiement.',
+    preparing: 'Votre copie sans filigrane est en préparation.',
+    saving: 'Téléchargement de votre MP4…',
+    sent: 'Téléchargement lancé.',
+    failed: 'Impossible de récupérer le fichier. Vous pouvez réessayer.',
+    unavailable: 'Ce téléchargement est indisponible pour ce compte.',
+    again: 'Télécharger à nouveau le MP4',
+    check: 'Vérifier à nouveau',
+    library: 'Bibliothèque',
+  },
+  es: {
+    title: 'Tu película sin marca de agua',
+    checking: 'Comprobando tu recibo…',
+    payment: 'Esperando la confirmación del pago.',
+    preparing: 'Estamos preparando tu copia sin marca de agua.',
+    saving: 'Descargando tu MP4…',
+    sent: 'Descarga iniciada.',
+    failed: 'No pudimos recuperar el archivo. Puedes volver a comprobarlo.',
+    unavailable: 'Esta descarga no está disponible para esta cuenta.',
+    again: 'Volver a descargar el MP4',
+    check: 'Volver a comprobar',
+    library: 'Biblioteca',
+  },
+}
+type ReceiptState = 'checking' | 'payment' | 'preparing' | 'saving' | 'sent' | 'failed' | 'unavailable'
+
+function privateFileHref(value: unknown, owner: string) {
+  if (typeof value !== 'string' || !process.env.NEXT_PUBLIC_SUPABASE_URL) return null
+  try {
+    const url = new URL(value)
+    const parts = url.pathname.split('/')
+    return url.protocol === 'https:' && url.origin === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin &&
+      url.pathname.startsWith('/storage/v1/object/sign/') && parts.at(-2) === owner &&
+      parts.at(-1)?.endsWith('.mp4') && url.searchParams.has('token') ? url.href : null
+  } catch { return null }
+}
+
+// This return has its own receipt and never reads the shared legacy watermark draft.
+export default function SameFilmReceiptReturn({ owner, video, session, enabled }: {
+  owner: string; video: string; session: string; enabled: boolean
+}) {
+  const language = useInterfaceLanguage()
+  const t = language === 'de' || language === 'fr' || language === 'es' ? text[language] : text.en
+  const valid = enabled && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(video) && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(session)
+  const [state, setState] = useState<ReceiptState>(valid ? 'checking' : 'unavailable')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    if (!valid) return
+    const { auth } = createClient()
+    const controller = new AbortController()
+    const { signal } = controller
+    let next: ReturnType<typeof setTimeout> | undefined
+    let limit: ReturnType<typeof setTimeout> | undefined
+    function stop(status: ReceiptState) {
+      controller.abort()
+      clearTimeout(next)
+      clearTimeout(limit)
+      setState(status)
+    }
+    const { data: { subscription } } = auth.onAuthStateChange((event, active) => {
+      if (event === 'SIGNED_OUT' || active?.user.id !== owner) stop('unavailable')
+    })
+    async function sameOwner() {
+      if (signal.aborted) return false
+      const {data, error} = await auth.getUser()
+      if (signal.aborted) return false
+      if (error || data.user?.id !== owner) { stop('unavailable'); return false }
+      return true
+    }
+    async function receive() {
+      try {
+        if (!await sameOwner()) return
+        const response = await fetch('/api/compose/clean-copy', {
+          method: 'POST', credentials: 'same-origin', cache: 'no-store', signal,
+          headers: { 'Content-Type':'application/json' }, body: JSON.stringify({ session_id: session }),
+        })
+        const receipt = await response.json()
+        if (signal.aborted) return
+        if (response.status === 202 && (receipt?.status === 'awaiting_payment' || receipt?.status === 'pending')) {
+          setState(receipt.status === 'awaiting_payment' ? 'payment' : 'preparing')
+          const delay = Number.isFinite(receipt.retry_after_ms) ? Math.min(15000, Math.max(1000, receipt.retry_after_ms)) : 5000
+          next = setTimeout(() => { void receive() }, delay)
+          return
+        }
+        if (response.status !== 200 || receipt?.video_id !== video) {
+          stop(response.status >= 500 ? 'failed' : 'unavailable')
+          return
+        }
+        const href = privateFileHref(receipt.url, owner)
+        if (!href || !await sameOwner()) { if (!signal.aborted) stop('unavailable'); return }
+        setState('saving')
+        const file = await fetch(href, { credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store', redirect:'error', signal })
+        if (!file.ok) throw new Error('Clean file unavailable')
+        const blob = await file.blob()
+        const name = 'kineo-' + video + '.mp4'
+        if (!blob.size || !ehBlobDeVideo(blob.type, name)) throw new Error('Invalid clean file')
+        if (!await sameOwner()) return
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = name
+        document.body.appendChild(link)
+        try { link.click() } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000) }
+        stop('sent')
+      } catch { if (!signal.aborted) stop('failed') }
+    }
+    setState('checking')
+    limit = setTimeout(() => stop('failed'), 120000)
+    void receive()
+    return () => { controller.abort(); clearTimeout(next); clearTimeout(limit); subscription.unsubscribe() }
+  }, [valid, owner, video, session, attempt])
+
+  return <main className="mx-auto my-10 w-full max-w-lg p-4" data-same-film-return="">
+    <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--text)]">
+      <h1 className="text-xl font-bold">{t.title}</h1>
+      <p className="my-4 text-sm" role="status" aria-live="polite">{t[valid ? state : 'unavailable']}</p>
+      {valid && (state === 'failed' || state === 'sent') && <button type="button" className="mb-4 block rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--bg)]" onClick={() => setAttempt(n => n + 1)}>{state === 'sent' ? t.again : t.check}</button>}
+      <Link className="text-sm underline" href="/library">{t.library}</Link>
+    </section>
+  </main>
+}
