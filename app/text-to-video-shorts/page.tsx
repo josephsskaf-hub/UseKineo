@@ -109,20 +109,6 @@ export default function TextToVideoShortsPage() {
     '@type': 'FAQPage',
     mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   }
-  const howToJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'HowTo',
-    name: 'How to turn text into a YouTube Short',
-    description: 'Use Kineo to turn a topic, prompt, or script into a finished 9:16 Short.',
-    totalTime: 'PT4M',
-    step: STEPS.map((step) => ({
-      '@type': 'HowToStep',
-      position: Number(step.n),
-      name: step.t,
-      text: step.d,
-      url: `${BASE}/text-to-video-shorts#step-${step.n}`,
-    })),
-  }
   const videoJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'VideoObject',
@@ -138,7 +124,6 @@ export default function TextToVideoShortsPage() {
   return (
     <main className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       <div style={{ maxWidth: 860, margin: '0 auto', padding: '64px 20px 88px' }}>

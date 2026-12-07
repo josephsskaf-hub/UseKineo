@@ -66,7 +66,7 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
   return (
     <main lang={L.locale} dir={L.dir} className={reviewedLanguage ? styles.page + ' kpl kpl-citation-format-2411' : styles.page} style={{ minHeight: '100vh', background: reviewedLanguage ? 'var(--cfh-bg)' : '#000', color: reviewedLanguage ? 'var(--kpl-text)' : '#f5f5f7', fontFamily: 'var(--font-inter), system-ui, -apple-system, sans-serif' }}>
       {reviewedLanguage && <><PaginaClaraTopo /><style dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} /></>}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <div style={{ maxWidth: 880, margin: '0 auto', padding: '64px 20px 88px' }}>
         <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 850, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#2997ff', border: '1px solid rgba(41,151,255,0.4)', background: 'rgba(41,151,255,0.12)', borderRadius: 999, padding: '6px 12px' }}>
           {L.badge}

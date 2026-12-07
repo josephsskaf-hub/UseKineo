@@ -88,6 +88,24 @@ const VS_ALIAS_REDIRECTS = VS_CANONICAL_SLUGS.map((canonical) => ({
     permanent: true,
   }))
 
+// KINEO-VS-SHORT-REDIRECTS-0712 — short high-intent competitor URLs (/vs/invideo, /vs/capcut, etc.)
+// that previously returned 404 (FLUXO-AUDITORIA-GEMINI-0312.md:105). Real 308 permanent redirects
+// to the live canonical comparison page so crawlers and buyers never hit a dead end.
+const VS_SHORT_BUYER_REDIRECTS = [
+  { source: '/vs/invideo', destination: '/vs/kineo-vs-invideo-ai', permanent: true },
+  { source: '/vs/invideo-ai', destination: '/vs/kineo-vs-invideo-ai', permanent: true },
+  { source: '/vs/capcut', destination: '/vs/kineo-vs-capcut', permanent: true },
+  { source: '/vs/revid', destination: '/vs/kineo-vs-revid', permanent: true },
+  { source: '/vs/autoshorts', destination: '/vs/kineo-vs-autoshorts', permanent: true },
+  { source: '/vs/pika', destination: '/vs/kineo-vs-pika', permanent: true },
+  { source: '/vs/hailuo', destination: '/vs/kineo-vs-hailuo-ai', permanent: true },
+  { source: '/vs/fliki', destination: '/vs/fliki-alternative', permanent: true },
+  { source: '/vs/crayo', destination: '/vs/crayo-alternative', permanent: true },
+  { source: '/vs/zebracat', destination: '/vs/zebracat-alternative', permanent: true },
+  { source: '/vs/opusclip', destination: '/vs/kineo-vs-opus-clip', permanent: true },
+  { source: '/vs/higgsfield', destination: '/kineo-vs-higgsfield', permanent: true },
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
@@ -234,6 +252,8 @@ const nextConfig = {
       // already in the sitemap: no duplicate content, no new URL to index.
       { source: '/compare/heygen-alternative', destination: '/alternatives/heygen', permanent: true },
       { source: '/compare/invideo-alternative', destination: '/alternatives/invideo', permanent: true },
+      // KINEO-VS-SHORT-REDIRECTS-0712 — rescue dead 404 short /vs/<competitor> URLs.
+      ...VS_SHORT_BUYER_REDIRECTS,
       // Reverse-order /vs/ aliases → the single canonical comparison URL, as
       // real 308s. See VS_ALIAS_REDIRECTS at the top of this file. Appended
       // last so nothing above changes behaviour.

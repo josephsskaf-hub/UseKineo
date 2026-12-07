@@ -2,6 +2,7 @@ import { ROUNDUP_TEXT_LASTMOD, ROUNDUP_TEXT_PATH, ROUNDUP_TEXT_RELEASE } from '@
 import { CITATION_TOOL_DRAFT_SLUGS, CITATION_PAGES_RELEASE, CITATION_DRAFT_SLUGS, CITATION_PAGES_REVIEWED_ISO } from '@/lib/growth/citationPagesRelease'
 import type { MetadataRoute } from 'next'
 import { CITATION_FILM_REVIEW_LASTMOD, CITATION_FILM_REVIEW_PATHS } from '@/lib/seo/citationFilmReview0312'
+import { applySeoP1Updated0612Lastmod } from '@/lib/seo/seoIndexnow0612'
 import { SHORTS_TOP_LASTMOD, SHORTS_TOP_PATH, SHORTS_TOP_RELEASE } from '@/lib/seo/shortsTop0612'
 import { NICHE_SLUGS } from './free-ai-shorts/[niche]/page'
 import { COMPETITOR_SLUGS } from './alternatives/[competitor]/page'
@@ -134,11 +135,12 @@ const STATE_STUDY_LAST_MODIFIED = new Date(STATE_HEADLINE.measuredAt)
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries = applyShortFilmSealLastmod(sitemapEntries())
   const fluxReview = new Date(CITATION_FILM_REVIEW_LASTMOD)
-  return entries.map(entry => {
+  const withFlux = entries.map(entry => {
     if (!CITATION_FILM_REVIEW_PATHS.has(new URL(entry.url).pathname)) return entry
     const previous = entry.lastModified ? new Date(entry.lastModified) : null
     return previous && previous >= fluxReview ? entry : { ...entry, lastModified: fluxReview }
   })
+  return applySeoP1Updated0612Lastmod(withFlux)
 }
 
 function applyShortFilmSealLastmod(entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
