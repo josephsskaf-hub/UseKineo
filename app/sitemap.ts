@@ -55,6 +55,7 @@ import { LOTE_COMPRADOR_0612_DATE, loteComprador0612SitemapPaths } from '@/lib/s
 import { LOTE_COMPRADOR_TRIO2_0612_DATE, loteCompradorTrio2SitemapPaths } from '@/lib/seo/loteCompradorTrio20612' // KINEO-LOTE-COMPRADOR-TRIO2-0612 — 2º trio (en/de/es) atrás de chave própria (default OFF)
 import { LOTE_COMPRADOR_FINAL6_0712_DATE, loteCompradorFinal6SitemapPaths } from '@/lib/seo/loteCompradorFinal60712' // KINEO-LOTE-COMPRADOR-FINAL6-0712 — 6 páginas finais do lote de 12 (en/de/fr/es) atrás de chave própria (default OFF)
 import { LOTE_COMPRADOR_DE_FR_ES_6_0712_DATE, loteCompradorDeFrEs6SitemapPaths } from '@/lib/seo/loteCompradorDeFrEs60712' // KINEO-LOTE-COMPRADOR-DE-FR-ES-6-0712 — 6 novas páginas compradoras (2 de · 2 fr · 2 es) atrás de chave própria (default OFF)
+import { LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_DATE, loteAlternativasDeFrEs6SitemapPaths } from '@/lib/seo/loteAlternativasDeFrEs60712' // KINEO-LOTE-ALTERNATIVAS-DE-FR-ES-6-0712 — 6 páginas de alternativa InVideo/CapCut (de/fr/es) atrás de chave própria (default OFF)
 // KINEO-PAGINAS-UGC-2010 — AI UGC Ads (pilar EN/PT, gerador, 12 nichos) e Kit Black Friday (EN/PT). Módulo PURO, sem import.
 import { PAGINAS_UGC_PATHS, PAGINAS_UGC_REVIEWED_ISO, PAGINAS_UGC_TOUCHED_PATHS } from '@/lib/seo/paginasUgc2010'
 import { FOTO_PRODUTO_PATH, FOTO_PRODUTO_REVIEWED_ISO } from '@/lib/growth/paginaFotoProduto2311' // KINEO-CITACOES-FLUXO-D11
@@ -636,6 +637,13 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     ...loteCompradorDeFrEs6SitemapPaths().map((path) => ({
       url: `${BASE}${path}`,
       lastModified: LOTE_COMPRADOR_DE_FR_ES_6_0712_DATE,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    })),
+    // KINEO-LOTE-ALTERNATIVAS-DE-FR-ES-6-0712 — 6 páginas de alternativa InVideo/CapCut (de/fr/es) atrás de chave própria; default OFF = [] (main byte a byte).
+    ...loteAlternativasDeFrEs6SitemapPaths().map((path) => ({
+      url: `${BASE}${path}`,
+      lastModified: LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_DATE,
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
