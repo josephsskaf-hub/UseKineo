@@ -1,1 +1,36 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Site em sálvia · bancada</title><style>*{box-sizing:border-box}body{max-width:1560px;margin:auto;padding:clamp(18px,3vw,48px);font:16px/1.55 system-ui,sans-serif;color:#1c2923;background:#f5f3e9}nav,.links{display:flex;flex-wrap:wrap;gap:14px}a{color:#325535;font-weight:650}h1,h2{font:400 clamp(30px,4vw,62px)/1.05 Georgia,serif;letter-spacing:-.04em}h2{font-size:clamp(25px,3vw,40px)}section{padding:20px 0;border-top:1px solid #889483;margin-top:28px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.mobile{max-width:796px}figure{margin:0}figcaption{font-weight:650;margin:0 0 6px}img{width:100%;height:auto;display:block;border:1px solid #889483;border-radius:5px}@media(max-width:640px){.pair{grid-template-columns:1fr}}@media(prefers-color-scheme:dark){body{background:#111915;color:#faf7e9}a{color:#b8d69c}}</style></head><body><main><h1>Site em sálvia</h1><p>Bancada local da obra de 7 de dezembro. As comparações abrem a foto na dimensão original.</p><nav><a href="a-pricing/index.html">A · Pricing</a><a href="b-home/index.html">B · Home</a></nav><section><h2>Fluxo navegável</h2><div class="links"><a href="a-pricing/sete-telas.html">Abrir o filme e percorrer as sete telas</a><a href="a-pricing/pricing.html?theme=light">Explorar Pricing claro</a><a href="a-pricing/pricing.html?theme=dark">Explorar Pricing escuro</a></div></section></main></body></html>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Site novo · Luz de set</title><style>
+.edition-palette {
+  --set-night-base: #121416;
+  --set-night-paper: #1b1e21;
+  --set-night-text: #f2f0eb;
+  --set-night-muted: #aeb3b8;
+  --set-night-rule: #596068;
+  --set-night-action: #f0a44a;
+  --set-night-ink: #1c1205;
+  --set-day-base: #eef0f1;
+  --set-day-paper: #fbfbfa;
+  --set-day-text: #16191c;
+  --set-day-muted: #4f565d;
+  --set-day-rule: #8b929a;
+  --set-day-action: #9a5207;
+  --set-day-ink: #fffaf2;
+  --film-base: var(--set-night-base);
+  --sp-base: var(--set-night-base);
+  --sp-paper: var(--set-night-paper);
+  --sp-text: var(--set-night-text);
+  --sp-muted: var(--set-night-muted);
+  --sp-rule: var(--set-night-rule);
+  --sp-action: var(--set-night-action);
+  --sp-action-ink: var(--set-night-ink);
+  color-scheme: dark;
+}
+html[data-theme="light"] .edition-palette {
+  --sp-base: var(--set-day-base);
+  --sp-paper: var(--set-day-paper);
+  --sp-text: var(--set-day-text);
+  --sp-muted: var(--set-day-muted);
+  --sp-rule: var(--set-day-rule);
+  --sp-action: var(--set-day-action);
+  --sp-action-ink: var(--set-day-ink);
+  color-scheme: light;
+}*{box-sizing:border-box}body{max-width:1500px;margin:0 auto;padding:clamp(18px,3vw,54px);font:16px/1.55 system-ui,sans-serif;background:var(--sp-base);color:var(--sp-text)}h1,h2{font:500 clamp(34px,4.7vw,72px)/1.06 Georgia,serif;letter-spacing:-.05em}h2{font-size:clamp(23px,2.5vw,37px)}a{color:var(--sp-text);text-underline-offset:3px}nav{display:flex;flex-wrap:wrap;gap:8px 22px}figure{margin:0}figcaption{margin-bottom:7px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}.mobile{max-width:805px}img{display:block;width:100%;height:auto;border:1px solid var(--sp-rule);border-radius:5px}section{padding:10px 0 22px;border-top:1px solid var(--sp-rule);margin:22px 0}strong{color:var(--sp-action)}@media(max-width:640px){.pair{grid-template-columns:1fr}}</style><script>document.documentElement.dataset.theme=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"</script></head><body class="edition-palette"><main><h1>Site novo · Luz de set</h1><p>7 de dezembro de 2026 · bancada local</p><nav><a href="a-pricing-luz-de-set/index.html">A · Pricing</a></nav><section><h2>Bancada navegável</h2><p><a href="a-pricing/sete-telas.html">Percorrer o fluxo de sete telas</a> · <a href="a-pricing-luz-de-set/pricing.html">Abrir os planos</a></p></section><section><h2>Composições anteriores</h2><p><a href="a-pricing/index.html">Pricing em sálvia</a> · <a href="b-home/index.html">Home em sálvia</a></p></section></main></body></html>

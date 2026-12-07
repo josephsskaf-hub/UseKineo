@@ -1,0 +1,79 @@
+{
+  "base": "49a4538043e1dbf35e74c61713599c8e86f7b6e8",
+  "ref": "7ee06e7eadd19d965a401931150f13a845908a21",
+  "medida": "Cor de texto e fundo composto do botão no navegador. Contraste WCAG do botão em âmbar.",
+  "ratios": {
+    "light": 5.64,
+    "dark": 8.89
+  },
+  "states": {
+    "390-light": [
+      {
+        "fg": "rgb(255, 250, 242)",
+        "bg": "rgb(154, 82, 7)",
+        "visible": true
+      },
+      {
+        "fg": "rgb(22, 25, 28)",
+        "bg": "rgb(251, 251, 250)",
+        "visible": true
+      },
+      {
+        "fg": "rgb(22, 25, 28)",
+        "bg": "rgb(251, 251, 250)",
+        "visible": true
+      }
+    ],
+    "390-dark": [
+      {
+        "fg": "rgb(28, 18, 5)",
+        "bg": "rgb(240, 164, 74)",
+        "visible": true
+      },
+      {
+        "fg": "rgb(242, 240, 235)",
+        "bg": "rgb(27, 30, 33)",
+        "visible": true
+      },
+      {
+        "fg": "rgb(242, 240, 235)",
+        "bg": "rgb(27, 30, 33)",
+        "visible": true
+      }
+    ],
+    "1920-light": [
+      {
+        "fg": "rgb(255, 250, 242)",
+        "bg": "rgb(154, 82, 7)",
+        "visible": true
+      },
+      {
+        "fg": "rgb(22, 25, 28)",
+        "bg": "rgb(251, 251, 250)",
+        "visible": true
+      },
+      {
+        "fg": "rgb(22, 25, 28)",
+        "bg": "rgb(251, 251, 250)",
+        "visible": true
+      }
+    ],
+    "1920-dark": [
+      {
+        "fg": "rgb(28, 18, 5)",
+        "bg": "rgb(240, 164, 74)",
+        "visible": true
+      },
+      {
+        "fg": "rgb(242, 240, 235)",
+        "bg": "rgb(27, 30, 33)",
+        "visible": true
+      },
+      {
+        "fg": "rgb(242, 240, 235)",
+        "bg": "rgb(27, 30, 33)",
+        "visible": true
+      }
+    ]
+  }
+}
