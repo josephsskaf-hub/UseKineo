@@ -5,9 +5,11 @@ import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { houseFilms } from '@/lib/seo/houseFilmIdeas'
 import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
+import { engineLabelFor } from '@/lib/engineLabel'
 
 const id = 'fbc5d391-316f-4757-aa54-0565f698cb9f'
-const poster = '/posters/showcase-sep22/' + id + '.webp'
+// Native 1400 × 782 frame at 3.5 s from this same curated house preview.
+const poster = '/posters/site-novo-0712/dinner-still-warm-cabin.webp'
 
 type Props = {
   idea: string
@@ -21,6 +23,7 @@ type Props = {
 export default function SalviaOpening({ idea, changeIdea, submit, controls, error, box }: Props) {
   const [film] = useState(() => houseFilms().find(item => item.id === id)!)
   const clip = PUBLIC_ENGINE_EXAMPLES.find(item => item.id === id)!
+  const engineLabel = engineLabelFor(clip.engine)
   const video = useRef<HTMLVideoElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const [playing, setPlaying] = useState(false)
@@ -46,11 +49,11 @@ export default function SalviaOpening({ idea, changeIdea, submit, controls, erro
     </div>
     <div className="edition-foreground">
       <div className="edition-title-block">
-        <p className="edition-credit"><UiLabel>House film</UiLabel> · {film.engineName}</p>
+        <p className="edition-credit"><UiLabel>House film</UiLabel>{engineLabel && ' · ' + engineLabel}</p>
         <h1 id="edition-film-title">Dinner still warm.<span>Everyone gone.</span></h1>
       </div>
       <figure className="edition-prompt">
-        <figcaption><UiLabel>Original prompt</UiLabel> · {film.engineName}</figcaption>
+        <figcaption><UiLabel>Original prompt</UiLabel>{engineLabel && ' · ' + engineLabel}</figcaption>
         <blockquote lang="en">{film.idea}</blockquote>
       </figure>
       <div className="edition-composer" data-home-idea-box="" ref={box}>
