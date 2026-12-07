@@ -8,8 +8,8 @@ import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
 import { engineLabelFor } from '@/lib/engineLabel'
 
 const id = 'fbc5d391-316f-4757-aa54-0565f698cb9f'
-// Native 1400 × 782 frame at 0.375 s from this same curated house preview.
-const poster = '/posters/site-novo-0712/dinner-still-warm-table.webp'
+// Native 1400 × 782 frame at 3.5 s from this same curated house preview.
+const poster = '/posters/site-novo-0712/dinner-still-warm-cabin.webp'
 
 type Props = {
   idea: string

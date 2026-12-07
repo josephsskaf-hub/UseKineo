@@ -1,0 +1,288 @@
+{
+  "sha": "9d2e675f0cf25b33c959d579f15dbe487c49c1ff",
+  "mode": "on",
+  "photos": [
+    "04-pronto-390-light.jpg",
+    "05-encaixe-390-light.jpg",
+    "02b-dentro-390-light.jpg",
+    "02b-fora-390-light.jpg",
+    "04-pronto-390-dark.jpg",
+    "05-encaixe-390-dark.jpg",
+    "02b-dentro-390-dark.jpg",
+    "02b-fora-390-dark.jpg",
+    "04-pronto-1920-light.jpg",
+    "05-encaixe-1920-light.jpg",
+    "02b-dentro-1920-light.jpg",
+    "02b-fora-1920-light.jpg",
+    "04-pronto-1920-dark.jpg",
+    "05-encaixe-1920-dark.jpg",
+    "02b-dentro-1920-dark.jpg",
+    "02b-fora-1920-dark.jpg"
+  ],
+  "checks": [
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "offer": "inside",
+      "due": "Due today\n$6.30",
+      "terms": [
+        "30% off your first month · 2:04:16 left",
+        "Renews at $9/month with 40 credits. Cancel in Account → Billing.",
+        "Email us within 7 days of your first monthly payment for a full refund. If this render fails to deliver, its credits are returned."
+      ],
+      "serverNow": 1796685342598,
+      "serverEnd": 1796692800000,
+      "visibleBuy": true,
+      "draftKept": true,
+      "filmPlayed": true,
+      "downloaded": true,
+      "filmAspect": {
+        "file": 1.7879948914431674,
+        "frame": 1.7880443265178712,
+        "clock": 0.375,
+        "pixels": [
+          358,
+          200.21875
+        ],
+        "ratio": "landscape",
+        "holder": "1400 / 783"
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "offer": "outside",
+      "due": "Due today, up to\n$9",
+      "terms": [
+        "Renews at $9/month with 40 credits. Cancel in Account → Billing.",
+        "Email us within 7 days of your first monthly payment for a full refund. If this render fails to deliver, its credits are returned."
+      ],
+      "serverNow": 1796685342599,
+      "serverEnd": null,
+      "visibleBuy": true,
+      "draftKept": true,
+      "filmPlayed": true,
+      "downloaded": true,
+      "filmAspect": {
+        "file": 1.7879948914431674,
+        "frame": 1.7880443265178712,
+        "clock": 0.375,
+        "pixels": [
+          358,
+          200.21875
+        ],
+        "ratio": "landscape",
+        "holder": "1400 / 783"
+      }
+    },
+    {
+      "seeAllPlans": "/pricing"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "offer": "inside",
+      "due": "Due today\n$6.30",
+      "terms": [
+        "30% off your first month · 2:04:16 left",
+        "Renews at $9/month with 40 credits. Cancel in Account → Billing.",
+        "Email us within 7 days of your first monthly payment for a full refund. If this render fails to deliver, its credits are returned."
+      ],
+      "serverNow": 1796685342598,
+      "serverEnd": 1796692800000,
+      "visibleBuy": true,
+      "draftKept": true,
+      "filmPlayed": true,
+      "downloaded": true,
+      "filmAspect": {
+        "file": 1.7879948914431674,
+        "frame": 1.7880443265178712,
+        "clock": 0.375,
+        "pixels": [
+          358,
+          200.21875
+        ],
+        "ratio": "landscape",
+        "holder": "1400 / 783"
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "offer": "outside",
+      "due": "Due today, up to\n$9",
+      "terms": [
+        "Renews at $9/month with 40 credits. Cancel in Account → Billing.",
+        "Email us within 7 days of your first monthly payment for a full refund. If this render fails to deliver, its credits are returned."
+      ],
+      "serverNow": 1796685342599,
+      "serverEnd": null,
+      "visibleBuy": true,
+      "draftKept": true,
+      "filmPlayed": true,
+      "downloaded": true,
+      "filmAspect": {
+        "file": 1.7879948914431674,
+        "frame": 1.7880443265178712,
+        "clock": 0.375,
+        "pixels": [
+          358,
+          200.21875
+        ],
+        "ratio": "landscape",
+        "holder": "1400 / 783"
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "light",
+      "offer": "inside",
+      "due": "Due today\n$6.30",
+      "terms": [
+        "30% off your first month · 2:04:17 left",
+        "Renews at $9/month with 40 credits. Cancel in Account → Billing.",
+        "Email us within 7 days of your first monthly payment for a full refund. If this render fails to deliver, its credits are returned."
+      ],
+      "serverNow": 1796685342598,
+      "serverEnd": 1796692800000,
+      "visibleBuy": true,
+      "draftKept": true,
+      "filmPlayed": true,
+      "downloaded": true,
+      "filmAspect": {
+        "file": 1.7879948914431674,
+        "frame": 1.7880692998032346,
+        "clock": 0.375,
+        "pixels": [
+          582.15625,
+          325.578125
+        ],
+        "ratio": "landscape",
+        "holder": "1400 / 783"
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "light",
+      "offer": "outside",
+      "due": "Due today, up to\n$9",
+      "terms": [
+        "Renews at $9/month with 40 credits. Cancel in Account → Billing.",
+        "Email us within 7 days of your first monthly payment for a full refund. If this render fails to deliver, its credits are returned."
+      ],
+      "serverNow": 1796685342599,
+      "serverEnd": null,
+      "visibleBuy": true,
+      "draftKept": true,
+      "filmPlayed": true,
+      "downloaded": true,
+      "filmAspect": {
+        "file": 1.7879948914431674,
+        "frame": 1.7880692998032346,
+        "clock": 0.375,
+        "pixels": [
+          582.15625,
+          325.578125
+        ],
+        "ratio": "landscape",
+        "holder": "1400 / 783"
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "offer": "inside",
+      "due": "Due today\n$6.30",
+      "terms": [
+        "30% off your first month · 2:04:16 left",
+        "Renews at $9/month with 40 credits. Cancel in Account → Billing.",
+        "Email us within 7 days of your first monthly payment for a full refund. If this render fails to deliver, its credits are returned."
+      ],
+      "serverNow": 1796685342598,
+      "serverEnd": 1796692800000,
+      "visibleBuy": true,
+      "draftKept": true,
+      "filmPlayed": true,
+      "downloaded": true,
+      "filmAspect": {
+        "file": 1.7879948914431674,
+        "frame": 1.7880692998032346,
+        "clock": 0.375,
+        "pixels": [
+          582.15625,
+          325.578125
+        ],
+        "ratio": "landscape",
+        "holder": "1400 / 783"
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "offer": "outside",
+      "due": "Due today, up to\n$9",
+      "terms": [
+        "Renews at $9/month with 40 credits. Cancel in Account → Billing.",
+        "Email us within 7 days of your first monthly payment for a full refund. If this render fails to deliver, its credits are returned."
+      ],
+      "serverNow": 1796685342599,
+      "serverEnd": null,
+      "visibleBuy": true,
+      "draftKept": true,
+      "filmPlayed": true,
+      "downloaded": true,
+      "filmAspect": {
+        "file": 1.7879948914431674,
+        "frame": 1.7880692998032346,
+        "clock": 0.375,
+        "pixels": [
+          582.15625,
+          325.578125
+        ],
+        "ratio": "landscape",
+        "holder": "1400 / 783"
+      }
+    }
+  ],
+  "fingerprints": {},
+  "errors": [],
+  "external": [],
+  "forbidden": [],
+  "events": [
+    "generate_page_view",
+    "event",
+    "next_episode_shown",
+    "next_episode_requested",
+    "season_absent",
+    "next_episode_ready",
+    "film_delivery_next_offer_viewed",
+    "done_download_top_clicked",
+    "video_download_clicked",
+    "video_downloaded",
+    "post_download_ask_state",
+    "post_invite_surfaced",
+    "video_rating_shown",
+    "same_film_offer_viewed",
+    "series_continue_clicked",
+    "next_episode_button_clicked",
+    "next_episode_link_ready",
+    "mrr_studio_viewed",
+    "studio_tiles_shown",
+    "mrr_idea_entered",
+    "mrr_generate_clicked",
+    "next_episode_generate_clicked",
+    "series_continuation_landed",
+    "inline_pricing_currency_resolved",
+    "wall_before_script",
+    "upgrade_modal_opened",
+    "series_continue_seen"
+  ]
+}

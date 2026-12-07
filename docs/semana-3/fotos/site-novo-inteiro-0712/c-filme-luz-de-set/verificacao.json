@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-07",
+  "sourceSha": "9d2e675f0cf25b33c959d579f15dbe487c49c1ff",
+  "base": "49a4538043e1dbf35e74c61713599c8e86f7b6e8",
+  "typecheck": "tsc --noEmit --incremental false · EXIT 0",
+  "branch": [
+    {
+      "suite": "test-caixa-nova-1511.mjs",
+      "exitCode": 1
+    },
+    {
+      "suite": "test-fechar-premio-por-post-0712.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-home-caixa-0112.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-home-duas-portas-3011.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-home-film-ideia-3011.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-home-gira-3011.mjs",
+      "exitCode": 1
+    },
+    {
+      "suite": "test-oferta-mensal-mesmo-filme-0712.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-oferta-mesmo-filme-0712.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-planos-botao-no-topo-0712.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-pricing-plan-choice-attribution.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-pricing-plan-entry-2311.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-proximo-episodio-0111.mts",
+      "exitCode": 1
+    },
+    {
+      "suite": "test-retorno-oferta-mesmo-filme-0712.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-site-novo-episodio-0712.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-site-novo-salvia-0712.mjs",
+      "exitCode": 0
+    },
+    {
+      "suite": "test-verified-checkout-purchase.mjs",
+      "exitCode": 1
+    }
+  ],
+  "reference": [
+    {
+      "suite": "test-caixa-nova-1511.mjs",
+      "exitCode": 1
+    },
+    {
+      "suite": "test-home-gira-3011.mjs",
+      "exitCode": 1
+    },
+    {
+      "suite": "test-proximo-episodio-0111.mts",
+      "exitCode": 1
+    },
+    {
+      "suite": "test-verified-checkout-purchase.mjs",
+      "exitCode": 0
+    }
+  ],
+  "knownRed": [
+    "test-caixa-nova-1511.mjs",
+    "test-home-gira-3011.mjs",
+    "test-proximo-episodio-0111.mts"
+  ],
+  "newRed": [
+    "test-verified-checkout-purchase.mjs"
+  ],
+  "productVerdict": "VOLTA · aguarda MAIN-NOVA do trem e a integração sobre a parede publicada. Ver FILA-DO-GEMINI.md, 07/12 20h16 e FILA-DO-GPT.md, 20h17",
+  "mutations": [
+    "Mutante morto · coluna ausente da cotação",
+    "Mutante morto · chave publicada",
+    "Mutante morto · Home fora da chave",
+    "Mutante morto · Pricing fora da chave",
+    "Mutante morto · identidade ignorada"
+  ],
+  "execution": "Global\\KineoTestePesado · BelowNormal · 1 trabalhador",
+  "scope": "Provas de bancada. Produção, autenticação real, render, Stripe real e conversão fora da conferência.",
+  "findings": {
+    "test-caixa-nova-1511.mjs": "40 ok, 2 falha(s)",
+    "test-home-gira-3011.mjs": "AssertionError [ERR_ASSERTION]: mutante sem alvo: setHeld(true)",
+    "test-proximo-episodio-0111.mts": "SyntaxError: The requested module '../lib/aiModels' does not provide an export named 'AI_TEXT_MODELS'",
+    "test-verified-checkout-purchase.mjs": "    if (!(id in imports)) throw new Error(`Unexpected import: ${rel}: ${id}`)"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "base": "49a4538043e1dbf35e74c61713599c8e86f7b6e8",
+  "checked": "9d2e675f0cf25b33c959d579f15dbe487c49c1ff",
+  "scope": {
+    "ready": ".done-result",
+    "draft": ".composer-proposal-idea",
+    "payment": "[role=dialog]"
+  },
+  "equal": [
+    "04-pronto-390-light",
+    "05-encaixe-390-light",
+    "02b-dentro-390-light",
+    "02b-fora-390-light",
+    "04-pronto-390-dark",
+    "05-encaixe-390-dark",
+    "02b-dentro-390-dark",
+    "02b-fora-390-dark",
+    "04-pronto-1920-light",
+    "05-encaixe-1920-light",
+    "02b-dentro-1920-light",
+    "02b-fora-1920-light",
+    "04-pronto-1920-dark",
+    "05-encaixe-1920-dark",
+    "02b-dentro-1920-dark",
+    "02b-fora-1920-dark"
+  ],
+  "fingerprints": {
+    "04-pronto-390-light": "e63add7f8f052e1a3c07b75b37f8b5c6288a007aafafb44d5f16adb771330df6",
+    "05-encaixe-390-light": "a60076c3015da1b0bdd6a4339dcb9d87460a1462d40b65bd1cb4d3f125c40c45",
+    "02b-dentro-390-light": "a0a4a8f2f6bc9d9fe8b677235f4f7d80d0c0c5e93db37dda5fbf5462e253cb68",
+    "02b-fora-390-light": "ffc71d6c5c6fee67eb813bcf84452c41f4065b8f589d3e2e78a815c5c38e2597",
+    "04-pronto-390-dark": "e63add7f8f052e1a3c07b75b37f8b5c6288a007aafafb44d5f16adb771330df6",
+    "05-encaixe-390-dark": "a60076c3015da1b0bdd6a4339dcb9d87460a1462d40b65bd1cb4d3f125c40c45",
+    "02b-dentro-390-dark": "a0a4a8f2f6bc9d9fe8b677235f4f7d80d0c0c5e93db37dda5fbf5462e253cb68",
+    "02b-fora-390-dark": "ffc71d6c5c6fee67eb813bcf84452c41f4065b8f589d3e2e78a815c5c38e2597",
+    "04-pronto-1920-light": "e63add7f8f052e1a3c07b75b37f8b5c6288a007aafafb44d5f16adb771330df6",
+    "05-encaixe-1920-light": "a60076c3015da1b0bdd6a4339dcb9d87460a1462d40b65bd1cb4d3f125c40c45",
+    "02b-dentro-1920-light": "a0a4a8f2f6bc9d9fe8b677235f4f7d80d0c0c5e93db37dda5fbf5462e253cb68",
+    "02b-fora-1920-light": "ffc71d6c5c6fee67eb813bcf84452c41f4065b8f589d3e2e78a815c5c38e2597",
+    "04-pronto-1920-dark": "e63add7f8f052e1a3c07b75b37f8b5c6288a007aafafb44d5f16adb771330df6",
+    "05-encaixe-1920-dark": "a60076c3015da1b0bdd6a4339dcb9d87460a1462d40b65bd1cb4d3f125c40c45",
+    "02b-dentro-1920-dark": "a0a4a8f2f6bc9d9fe8b677235f4f7d80d0c0c5e93db37dda5fbf5462e253cb68",
+    "02b-fora-1920-dark": "ffc71d6c5c6fee67eb813bcf84452c41f4065b8f589d3e2e78a815c5c38e2597"
+  }
+}
