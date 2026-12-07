@@ -18,6 +18,8 @@ import CalculatorClient from '@/app/shorts-money-calculator/CalculatorClient'
 // KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente da home/#70, nunca
 // uma cópia. Ver o bloco no corpo. Client island; `force-static` segue valendo.
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
+import { TOPO5_RPM_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
+import { Topo5RpmHero, Topo5RpmNavbar, TOPO_5_MAIN_CLASS, TOPO_5_WRAP_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -145,6 +147,7 @@ export default function ShortsRpmByNichePage() {
 
   return (
     <main
+      className={TOPO5_RPM_ENABLED ? TOPO_5_MAIN_CLASS : undefined}
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
@@ -162,7 +165,8 @@ export default function ShortsRpmByNichePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
       />
-      <div style={{ maxWidth: 860, margin: '0 auto' }}>
+      {TOPO5_RPM_ENABLED ? <Topo5RpmNavbar /> : null}
+      <div className={TOPO5_RPM_ENABLED ? TOPO_5_WRAP_CLASS : undefined} style={{ maxWidth: 860, margin: '0 auto' }}>
         <p
           style={{
             color: ACCENT,
@@ -193,6 +197,8 @@ export default function ShortsRpmByNichePage() {
         </p>
 
         <GoogleCreatorDoor sourcePage="/youtube-shorts-rpm-by-niche" />
+
+        {TOPO5_RPM_ENABLED ? <Topo5RpmHero /> : null}
 
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 12px' }}>
           RPM vs CPM: what actually hits your bank account

@@ -31,6 +31,8 @@ import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
 import { SHORTS_TOP_RELEASE, SHORTS_TOP_REVIEWED } from '@/lib/seo/shortsTop0612'
 import { REGIAO_PAGA_BANNER_COPY } from '@/lib/growth/regiaoPaga1011' // KINEO-POUSO-AFILIADO-CELULAR-1311 (revisão da CEO)
+import { TOPO5_FREE_SHORTS_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
+import { Topo5FreeShortsHero } from '@/components/seo/Topo5ZeroContasHero0712'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -239,7 +241,7 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : editorialFormCopy
         <p style={{ fontSize: '1.08rem', color: '#5A5F67', lineHeight: 1.6, margin: '16px 0 0' }}>
           Type one idea and Kineo generates a ready-to-post vertical Short: script, AI voiceover, visuals, captions, and MP4 export. {SHORTS_TOP_LIVE ? shortsTopTrial : ft(OFFER, 'Try the Fast workflow with no credit card.', 'Your active trial starts with the best engine it can cover — Seedance when eligible.')}
         </p>
-        {!partnerContext && citationFilmForm}
+        {!partnerContext && (TOPO5_FREE_SHORTS_ENABLED ? <Topo5FreeShortsHero>{citationFilmForm}</Topo5FreeShortsHero> : citationFilmForm)}
         <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
         {/* KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — compra direta do Creator na primeira dobra; o botão grátis vira o secundário. */}
         {!enginePaused(ENGINES.seedance.param) && (

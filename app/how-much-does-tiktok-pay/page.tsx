@@ -28,6 +28,8 @@ import type { Metadata } from 'next'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 // O MESMO componente da home e da pagina irma, nunca uma copia.
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
+import { TOPO5_TIKTOK_PAY_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
+import { Topo5TiktokPayHero, Topo5TiktokPayNavbar, TOPO_5_MAIN_CLASS, TOPO_5_WRAP_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
 
 const STARTER_SOURCE = 'starter_tiktok_pay'
 const PAYOUT_STARTER_ID = 'tiktok-pay-start-a-video'
@@ -340,8 +342,29 @@ export default function HowMuchDoesTikTokPayPage() {
     ],
   }
 
+  const tiktokStarterForm = (
+    <TopicGeneratorForm
+      campaign={STARTER_SOURCE}
+      source={STARTER_SOURCE}
+      formId={PAYOUT_STARTER_ID}
+      examples={[
+        'Why Veterans Day is always on November 11',
+        'The ship that vanished and came back with no crew',
+        'What a $10 bill bought in 1950 versus today',
+      ]}
+      copy={{
+        label: 'What should your video be about?',
+        placeholder: 'Type one topic, for example the strangest law still on the books',
+        submit: 'Turn this topic into a video →',
+        examplesLabel: 'Example topics',
+        note: 'Your topic stays attached through signup. Plans are on the pricing page.',
+      }}
+    />
+  )
+
   return (
     <main
+      className={TOPO5_TIKTOK_PAY_ENABLED ? TOPO_5_MAIN_CLASS : undefined}
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
@@ -362,7 +385,8 @@ export default function HowMuchDoesTikTokPayPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
-      <div style={{ maxWidth: 820, margin: '0 auto' }}>
+      {TOPO5_TIKTOK_PAY_ENABLED ? <Topo5TiktokPayNavbar /> : null}
+      <div className={TOPO5_TIKTOK_PAY_ENABLED ? TOPO_5_WRAP_CLASS : undefined} style={{ maxWidth: 820, margin: '0 auto' }}>
         <nav aria-label="Breadcrumb" style={{ margin: '0 0 20px' }}>
           <a href="/" style={{ color: MUTED, textDecoration: 'none', fontSize: '0.85rem' }}>
             Home
@@ -403,7 +427,11 @@ export default function HowMuchDoesTikTokPayPage() {
           its source and the date it was checked.
         </p>
 
-        <OrganicFilmBox page="/how-much-does-tiktok-pay" />
+        {TOPO5_TIKTOK_PAY_ENABLED ? (
+          <Topo5TiktokPayHero>{tiktokStarterForm}</Topo5TiktokPayHero>
+        ) : (
+          <OrganicFilmBox page="/how-much-does-tiktok-pay" />
+        )}
 
         <section
           aria-labelledby="verified-answer"
@@ -897,35 +925,21 @@ export default function HowMuchDoesTikTokPayPage() {
           ))}
         </div>
 
-        <div style={{ ...CARD, padding: 22, margin: '0 0 32px' }}>
-          <h2 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 8px' }}>
-            Try one topic as a narrated video
-          </h2>
-          <p style={{ color: MUTED, lineHeight: 1.7, fontSize: '0.95rem', margin: '0 0 4px' }}>
-            Type one topic below and Kineo drafts the script, the narration, the
-            visuals and the captions. The first video from this form is a short one,
-            under a minute, so on its own it does not meet the length rule described
-            above; longer videos are made in the Studio. No earnings and no program
-            eligibility are promised: the views and the review are up to TikTok.
-          </p>
-          <TopicGeneratorForm
-            campaign={STARTER_SOURCE}
-            source={STARTER_SOURCE}
-            formId={PAYOUT_STARTER_ID}
-            examples={[
-              'Why Veterans Day is always on November 11',
-              'The ship that vanished and came back with no crew',
-              'What a $10 bill bought in 1950 versus today',
-            ]}
-            copy={{
-              label: 'What should your video be about?',
-              placeholder: 'Type one topic, for example the strangest law still on the books',
-              submit: 'Turn this topic into a video →',
-              examplesLabel: 'Example topics',
-              note: 'Your topic stays attached through signup. Plans are on the pricing page.',
-            }}
-          />
-        </div>
+        {!TOPO5_TIKTOK_PAY_ENABLED ? (
+          <div style={{ ...CARD, padding: 22, margin: '0 0 32px' }}>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 8px' }}>
+              Try one topic as a narrated video
+            </h2>
+            <p style={{ color: MUTED, lineHeight: 1.7, fontSize: '0.95rem', margin: '0 0 4px' }}>
+              Type one topic below and Kineo drafts the script, the narration, the
+              visuals and the captions. The first video from this form is a short one,
+              under a minute, so on its own it does not meet the length rule described
+              above; longer videos are made in the Studio. No earnings and no program
+              eligibility are promised: the views and the review are up to TikTok.
+            </p>
+            {tiktokStarterForm}
+          </div>
+        ) : null}
 
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 12px' }}>
           Keep going

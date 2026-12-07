@@ -16,6 +16,8 @@ import OriginalityRecipeBuilder from './OriginalityRecipeBuilder'
 // Agora o título É a pergunta, a resposta abre a página em 3 frases, cada fato do YouTube vem da página oficial com a data
 // da leitura (lib/seo/bingSeo1510.ts), e a página diz o que a Kineo faz e o que NÃO faz — nenhuma promessa de monetização.
 import { BING_SEO_1510_CHECKED_LABEL, MONETIZE_DESCRIPTION_1510, MONETIZE_TITLE_1510, kineoFits1510, monetizationAnswer1510 } from '@/lib/seo/bingSeo1510'
+import { TOPO5_MONETIZE_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
+import { Topo5MonetizeHero, Topo5MonetizeNavbar, TOPO_5_MAIN_CLASS, TOPO_5_WRAP_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -149,6 +151,7 @@ export default function CanYouMonetizeAiVideosPage() {
 
   return (
     <main
+      className={TOPO5_MONETIZE_ENABLED ? TOPO_5_MAIN_CLASS : undefined}
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
@@ -166,7 +169,8 @@ export default function CanYouMonetizeAiVideosPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
       />
-      <div style={{ maxWidth: 820, margin: '0 auto' }}>
+      {TOPO5_MONETIZE_ENABLED ? <Topo5MonetizeNavbar /> : null}
+      <div className={TOPO5_MONETIZE_ENABLED ? TOPO_5_WRAP_CLASS : undefined} style={{ maxWidth: 820, margin: '0 auto' }}>
         <p
           style={{
             color: ACCENT,
@@ -191,6 +195,7 @@ export default function CanYouMonetizeAiVideosPage() {
             <p key={line} style={{ color: '#f5f5f7', fontSize: '1rem', lineHeight: 1.6, margin: '0 0 8px' }}>{line}</p>
           ))}
         </section>
+        {TOPO5_MONETIZE_ENABLED ? <Topo5MonetizeHero /> : null}
         <p style={{ color: MUTED, fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           Short answer: <strong style={{ color: '#f5f5f7' }}>yes</strong>. AI-assisted videos
           can be monetized on YouTube, and using an AI tool to help make a video does not, by

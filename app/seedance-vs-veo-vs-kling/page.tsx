@@ -37,6 +37,8 @@ import { modelsAnswer } from '@/lib/seo/geoRodada3Answers'
 // comparação honesta com Google Flow, Seedance.tv, Dreamina, CapCut e o app do Kling (fonte oficial e data em lib/seo/paginasMotor1610.ts).
 import { CompetitorTable1610, EngineDecision1610 } from '@/components/PaginasMotor1610'
 import { compareExtras1610 } from '@/lib/seo/paginasMotor1610'
+import { TOPO5_SEEDANCE_VS_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
+import { Topo5SeedanceHero, Topo5SeedanceNavbar, TOPO_5_MAIN_CLASS, TOPO_5_WRAP_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
 
 // Mesmo regime da /state-of-ai-shorts-2026: os números vêm do banco, revalida uma vez por dia.
 export const revalidate = STUDY_REVALIDATE_SECONDS
@@ -208,10 +210,14 @@ export default async function SeedanceVsVeoVsKlingPage() {
   const td = { padding: '11px 10px', verticalAlign: 'top' as const, lineHeight: 1.5 }
 
   return (
-    <main style={{ background: '#000', minHeight: '100vh', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+    <main
+      className={TOPO5_SEEDANCE_VS_ENABLED ? TOPO_5_MAIN_CLASS : undefined}
+      style={{ background: '#000', minHeight: '100vh', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}
+    >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datasetJsonLd).replace(/</g, '\\u003c') }} />
-      <div style={{ maxWidth: 980, margin: '0 auto', padding: '64px 18px 88px' }}>
+      {TOPO5_SEEDANCE_VS_ENABLED ? <Topo5SeedanceNavbar /> : null}
+      <div className={TOPO5_SEEDANCE_VS_ENABLED ? TOPO_5_WRAP_CLASS : undefined} style={{ maxWidth: 980, margin: '0 auto', padding: '64px 18px 88px' }}>
         <p style={{ color: ACCENT, fontWeight: 700, fontSize: '0.85rem', letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 12px' }}>
           Original data · {s.measured ? `read ${measuredHuman}` : `last reading ${measuredHuman}`}
         </p>
@@ -228,6 +234,8 @@ export default async function SeedanceVsVeoVsKlingPage() {
         <p style={{ color: MUTED, fontSize: '0.9rem', lineHeight: 1.6, margin: 0 }}>
           It measures usage and cost, not visual quality. Free to cite with a link to this page.
         </p>
+
+        {TOPO5_SEEDANCE_VS_ENABLED ? <Topo5SeedanceHero /> : null}
 
         {/* KINEO-VITRINE-PAGINAS-1011 — os filmes prontos da casa dos motores desta comparação, logo abaixo da resposta */}
         {VITRINE && <ShowcaseStrip titulo={VITRINE.titulo} linha={VITRINE.linha} clipes={VITRINE.clipes} href={VITRINE_HREF} source={VITRINE_CAMPAIGN} tone="dark" />}
