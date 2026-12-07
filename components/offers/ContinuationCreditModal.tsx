@@ -9,6 +9,7 @@ import { starterMonthlyTerms } from '@/lib/offers/continuationCreditModal'
 import type { EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
 import { studioEpisodeWall } from '@/lib/offers/continuationEpisodeChoice'
 import StudioEpisodePayment from './StudioEpisodePayment'
+import EpisodeFilmPreview from './EpisodeFilmPreview'
 import './continuationCreditModal.css'
 
 export type ContinuationModalProps = {
@@ -62,16 +63,7 @@ function LegacyEpisodePayment({ choice, reason, refundOnFailure, loading, error,
     <div className="episode-credit-body">
       <div className="episode-credit-line"><small>Film series</small><button className="episode-credit-close" type="button" aria-label="Close" onClick={onClose}>×</button></div>
       <h2 id="episode-credit-heading">Make the next episode</h2><p>{subtitle}</p>
-      <div className="episode-credit-film">
-        <button className="episode-credit-preview" type="button" aria-label={watching ? 'Close film player' : `Play ${film.title}`} aria-expanded={watching}
-          onClick={() => setWatching(open => !open)}>
-          {film.poster ? <img src={film.poster} alt="" /> :
-            <video muted playsInline preload="metadata" src={film.video} aria-hidden="true" />}
-          <span aria-hidden="true">{watching ? '−' : '▶'}</span>
-        </button>
-        <div><small>Your completed film</small><strong>{film.title}</strong></div>
-      </div>
-      {watching && <video className="episode-credit-player" controls playsInline autoPlay src={film.video} aria-label={film.title} />}
+      <EpisodeFilmPreview film={film} label="Your completed film" />
       <section className="episode-credit-script" aria-label="Your selected script">
         <small>Your selected script</small><h3>{episode.title}</h3><p>{episode.script}</p>
       </section>

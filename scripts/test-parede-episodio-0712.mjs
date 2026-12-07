@@ -151,7 +151,7 @@ const viewFile='components/offers/StudioEpisodePayment.tsx'
 const viewSource=fs.readFileSync(viewFile,'utf8')
 function assertVisibleAction(source) {
   const loader=createOfflineLoader({source:(file,raw)=>file===viewFile?ts.transpileModule(source,{fileName:viewFile,compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText:raw,mocks:{
-    react:React,'react/jsx-runtime':Object.assign({},awaitRuntime), './studioEpisodePayment.css':{},
+    react:React,'react/jsx-runtime':Object.assign({},awaitRuntime),'./EpisodeFilmPreview':{__esModule:true,default:()=>null}, './studioEpisodePayment.css':{},
     './ConversionDialog':{__esModule:true,default:({children})=>React.createElement('div',null,children),panel:{},
       ConversionPayButton:({children,...props})=>React.createElement('button',props,children)}
   }})

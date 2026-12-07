@@ -1,11 +1,12 @@
 .studio-episode-wall h2{font-size:25px;line-height:1.2;margin:6px 40px 5px 0}
-.studio-episode-wall .ep-subtitle,.studio-episode-wall .ep-offer>p,.studio-episode-wall details p,.studio-episode-wall figure p{color:var(--muted);font-size:13px;line-height:1.5}
-.studio-episode-wall figure{margin:14px 0}
-.studio-episode-wall video{display:block;width:100%;height:clamp(120px,16dvh,180px);border-radius:12px;background:var(--bg);object-fit:cover}
-.studio-episode-wall video:fullscreen{height:100%;object-fit:contain}
-.studio-episode-wall figcaption{margin-top:5px}
-.studio-episode-wall figcaption strong,.studio-episode-wall .ep-draft h3{display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
-.studio-episode-wall figcaption span,.studio-episode-wall .ep-draft>span,.studio-episode-wall .ep-offer small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
+.studio-episode-wall .ep-subtitle,.studio-episode-wall .ep-offer>p,.studio-episode-wall details p,.studio-episode-wall [role=status]{color:var(--muted);font-size:13px;line-height:1.5}
+.studio-episode-wall .episode-credit-film{grid-template-columns:100px 1fr;gap:16px;margin:14px 0}
+.studio-episode-wall .episode-credit-preview{height:122px;background:var(--card2);border:1px solid var(--border);border-radius:12px;cursor:pointer}
+.studio-episode-wall .episode-credit-preview :is(img,video){object-fit:contain}
+.studio-episode-wall .episode-credit-preview span{bottom:6px;right:6px;padding:3px 8px}
+.studio-episode-wall .episode-credit-player{object-fit:contain}
+.studio-episode-wall .episode-credit-film strong,.studio-episode-wall .ep-draft h3{display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.studio-episode-wall .episode-credit-film small,.studio-episode-wall .ep-draft>span,.studio-episode-wall .ep-offer small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
 .studio-episode-wall .ep-draft p{margin:5px 0 0;color:var(--text2);font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:5.9em;overflow:auto}
 .studio-episode-wall .ep-offer{margin-top:16px}
 .studio-episode-wall .ep-prices{display:flex;align-items:center;justify-content:space-between;gap:14px}

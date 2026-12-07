@@ -7,6 +7,7 @@ import { MONTHLY_FIRST_MONTH_PERCENT_OFF } from '@/lib/billing/monthlyFirstMonth
 import type { EpisodeStarterQuote } from '@/lib/billing/episodeStarterQuote'
 import type { ContinuationModalProps } from './ContinuationCreditModal'
 import ConversionDialog, { ConversionPayButton, panel } from './ConversionDialog'
+import EpisodeFilmPreview from './EpisodeFilmPreview'
 import './studioEpisodePayment.css'
 
 export default function StudioEpisodePayment({ choice, refundOnFailure, loading, error, onPay, onClose, onSeePlans }: ContinuationModalProps) {
@@ -53,12 +54,7 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
     <div className="studio-episode-wall">
       <h2 id="episode-wall-title">Make this episode</h2>
       <p className="ep-subtitle">Your trial has ended. Your episode is saved here.</p>
-      <figure>
-        <video controls playsInline preload="metadata" src={film.video} poster={film.poster ?? undefined}
-          aria-label={'Play ' + film.title} onPlay={() => setPlaying(true)} style={playing ? { objectFit: 'contain' } : undefined} onError={() => setMediaError(true)} />
-        <figcaption><span>Your finished film</span><strong>{film.title}</strong></figcaption>
-        {mediaError && <p role="status">Return to your episode to reopen the film in the Studio.</p>}
-      </figure>
+      <EpisodeFilmPreview film={film} label="Your finished film" />
       <section className="ep-draft" aria-label="Your next episode" style={panel}>
         <span>Your next episode · Draft</span>
         <h3>{episode.title}</h3>
