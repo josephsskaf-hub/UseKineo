@@ -111,14 +111,19 @@ async function check(s){
   const legacyEl=await arrive({wm_unlock:'1',session_id:sB})
   assert.equal(legacyEl.props.children.type,Generate,'Untagged legacy route')
   assert.match(s[legacy],/localStorage\.getItem\('kineo_wm_unlock'\)[\s\S]{0,1500}fetch\('\/api\/compose\/unlock'/,'Legacy replay remains')
-  for(const settings of [{mode:'off'},{email:externalEmail},{mode:'internal',email:externalEmail}]){
+  for(const settings of [{mode:'off'},{mode:'off',email:externalEmail},{mode:'internal',email:externalEmail}]){
     const app=studio(s,settings),el=await app.arrive(query(a,sA))
     assert.equal(el.type,app.Receipt);const ui=boundary(s,el.props);ui.render();await ui.settle()
     assert.equal(ui.calls.length,0,'Disabled receipt has no effects');ui.dispose()
   }
-  const publicApp=studio(s,{mode:'public',email:externalEmail})
+  const publicApp=studio(s,{email:externalEmail})
   const publicReceipt=await publicApp.arrive(query(a,sA))
-  assert.equal(publicReceipt.props.enabled,true,'An explicit public release admits the external receipt')
+  assert.equal(publicReceipt.props.enabled,true,'Public release admits the external receipt by default')
+  const externalReturn=boundary(s,publicReceipt.props)
+  externalReturn.render()
+  await externalReturn.settle()
+  await expectedDownload(externalReturn,a)
+  externalReturn.dispose()
   await assert.rejects(()=>studio(s,{user:null}).arrive(query(a,sA)),e=>e.url?.startsWith('/login?redirect='))
   const malformed=await arrive(query('invalid',sA));const dead=boundary(s,malformed.props);dead.render();await dead.settle();assert.equal(dead.calls.length,0,'Malformed return')
   let release;const delay=new Promise(r=>{release=r})

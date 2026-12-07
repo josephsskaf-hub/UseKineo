@@ -30,7 +30,7 @@ function load(code, name, imports, globals = {}) {
 const fromProduct = createOfflineLoader()
 const { INTERNAL_EXACT_EMAILS, contaDaCasaExata } = fromProduct('lib/internalAccounts.ts')
 const { paisDaListaConfirmado } = fromProduct('lib/freeFilmPolicy.ts')
-const releaseDeclaration = "export const OFERTA_MESMO_FILME_0712: SameFilmRelease = 'internal'"
+const releaseDeclaration = "export const OFERTA_MESMO_FILME_0712: SameFilmRelease = 'public'"
 const canonical = fromProduct('lib/checkoutPricing.ts')
 const billing = fromProduct('lib/billing/monthlyFirstMonthOffer.ts')
 const fakePrice = { ...canonical, INDIVIDUAL_PLAN_NAMES: { starter:'Test plan' }, TIER_CREDITS:{ starter:73 },
@@ -62,9 +62,10 @@ function rules(s){
   const server=s[serverFile].match(/\.\.\.\((sameFilmReleased\([^\n]+?) \? \{ sameFilmOfferEnabled: true \} : \{\}\)/)
   assert.ok(server,'Server gate mounted')
   for (const [email, country, expected, reason] of [
-    [INTERNAL_EXACT_EMAILS[0], 'US', true, 'Internal release admits a house account'],
-    ['customer@fixture.invalid', 'US', false, 'Internal release excludes an external account'],
-    [INTERNAL_EXACT_EMAILS[0], null, false, 'Internal release requires a confirmed country'],
+    [INTERNAL_EXACT_EMAILS[0], 'US', true, 'Public release admits a house account'],
+    ['customer@fixture.invalid', 'US', true, 'Public release admits an external account'],
+    ['customer@fixture.invalid', 'IN', false, 'A country outside the eligible list cannot enable the offer'],
+    ['customer@fixture.invalid', null, false, 'Public release requires a confirmed country'],
     [INTERNAL_EXACT_EMAILS[0], 'XX', false, 'Unknown country cannot enable the offer'],
   ]) {
     const enabled = vm.runInNewContext(server[1], {
@@ -73,7 +74,7 @@ function rules(s){
     })
     assert.equal(Boolean(enabled), expected, reason)
   }
-  assert.equal(policy.OFERTA_MESMO_FILME_0712, 'internal', 'Deployed release setting')
+  assert.equal(policy.OFERTA_MESMO_FILME_0712, 'public', 'Public release setting')
   for(const mode of ['off','internal','public'])for(const email of ['house','external'])for(const country of ['US',null]){
     const enabled=vm.runInNewContext(server[1],{user:{email},contaDaCasaExata:mail=>mail==='house',sameFilmReleased:b=>policy.sameFilmReleased(b,mode),headers:()=>country,paisDoRequest:h=>h,paisDaListaConfirmado:c=>c==='US'?c:null})
     assert.equal(!!enabled,!!country&&(mode==='public'||mode==='internal'&&email==='house'),'Trusted server gate')
@@ -82,6 +83,12 @@ function rules(s){
   const eligible=state=>vm.runInNewContext(expression(s[generatorFile],'sameFilmEligible'),{...base,...state})
   assert.equal(eligible({}),true)
   for(const delta of [{sameFilmOfferEnabled:false},{episodeActor:'other'},{episodeActor:null},{phase:'rendering'},{publicVideoId:null},{finalVideoUrl:null},{serverWatermark:false},{serverWatermark:null},{wmUnlocking:true},{activationAccountStatus:'loading'},{notPaidProven:false},{hasPaid:true},{planTier:'starter'}])assert.ok(!eligible(delta),'Download eligibility')
+  for (const [click, expected] of [[null, false], [{key:'another-film'}, false], [{key:film}, true]]) {
+    const requested = vm.runInNewContext(expression(s[generatorFile], 'sameFilmRequested'), {
+      sameFilmEligible: true, publicVideoId: film, downloadUpsellClick: click,
+    })
+    assert.equal(requested, expected, 'Offer requires a download click on this film')
+  }
   const current={sameFilmRequested:true,publicVideoId:film,downloadedShowcaseVideoId:film,watermarkedDownloadConfirmed:true,downloadDelivered:true}
   assert(vm.runInNewContext(expression(s[generatorFile],'sameFilmDownloaded'),current))
   for(const delta of [{sameFilmRequested:false},{downloadDelivered:false},{downloadedShowcaseVideoId:'old'},{watermarkedDownloadConfirmed:false}])assert(!vm.runInNewContext(expression(s[generatorFile],'sameFilmDownloaded'),{...current,...delta}),'Successful same-film download')
@@ -186,8 +193,11 @@ await exercise(files)
 const mutants=[
  [cardFile,'offer.copy.guarantee : firstFilmGuarantee(lang)',"offer.copy.guarantee : ''",/Original card guarantee/],
  [checkoutFile,"surface === 'same_film_download' ? NOT_RESCUABLE : checkoutProductFromLaunchUrl(url)","checkoutProductFromLaunchUrl(url)",/Film-specific return/],
- [policyFile,releaseDeclaration,releaseDeclaration.replace("'internal'", "'off'"),/Internal release admits a house account/],
- [policyFile,releaseDeclaration,releaseDeclaration.replace("'internal'", "'public'"),/Internal release excludes an external account/],
+ [policyFile,releaseDeclaration,releaseDeclaration.replace("'public'", "'off'"),/Public release admits a house account/],
+ [policyFile,releaseDeclaration,releaseDeclaration.replace("'public'", "'internal'"),/Public release admits an external account/],
+ [serverFile,'&& paisDaListaConfirmado(paisDoRequest(headers())) ? { sameFilmOfferEnabled','? { sameFilmOfferEnabled',/country outside the eligible list/],
+ [generatorFile,'sameFilmEligible && downloadUpsellClick?.key === publicVideoId','sameFilmEligible && Boolean(publicVideoId)',/requires a download click on this film/],
+ [generatorFile,'notPaidProven && !hasPaid && planTier','notPaidProven && planTier',/Download eligibility/],
  [policyFile,"mode === 'internal' && internal","mode === 'internal'",/Release audience/],
  [generatorFile,'serverWatermark === true && !wmUnlocking','serverWatermark !== false && !wmUnlocking',/Download eligibility/],
  [generatorFile,'const sameFilmDownloaded = sameFilmRequested && watermarkedDownloadConfirmed','const sameFilmDownloaded = sameFilmRequested',/Successful same-film download/],

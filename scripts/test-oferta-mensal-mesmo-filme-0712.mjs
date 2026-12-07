@@ -62,15 +62,19 @@ async function verifyServer(mutant) {
   assert.equal(active.body.starterQuote?.actor,owner,'Quote belongs to authenticated owner')
   assert.deepEqual(active.reads.filter(x=>x==='coupon'),['coupon'])
   const generic=await readQuote({url:path},mutant)
-  for(const settings of [{mode:'off'},{email:externalEmail},{mode:'internal',email:externalEmail},{url:path+'?surface=other'}]){
+  for(const settings of [{mode:'off'},{mode:'off',email:externalEmail},{mode:'internal',email:externalEmail},{url:path+'?surface=other'}]){
     const result=await readQuote(settings,mutant)
     assert.equal(JSON.stringify(result.body),JSON.stringify(generic.body),'Legacy API unchanged')
     assert.equal(result.reads.length,1,'No extra read when disabled')
   }
   const guest=await readQuote({guest:true},mutant)
   assert.equal(guest.body.starterQuote,undefined)
-  const publicQuote = await readQuote({mode:'public', email:externalEmail}, mutant)
-  assert.equal(publicQuote.body.starterQuote?.eligible, true, 'Explicit public mode admits an external account')
+  const externalQuote = await readQuote({email:externalEmail}, mutant)
+  assert.equal(externalQuote.body.starterQuote?.eligible, true, 'Public quote reaches an external account by default')
+  assert.equal(externalQuote.body.starterQuote.actor, owner, 'External quote belongs to the authenticated owner')
+  assert.equal(externalQuote.body.monthlyEndsAtMs, active.body.monthlyEndsAtMs, 'Public quote uses the same server deadline')
+  const internalQuote = await readQuote({mode:'internal'}, mutant)
+  assert.equal(internalQuote.body.starterQuote?.eligible, true, 'Internal mode keeps the house quote')
   const deadline=active.body.monthlyEndsAtMs
   const duration=deadline - Date.parse(new Date(now-1000).toISOString())
   assert.equal((await readQuote({created:now-duration+1},mutant)).body.starterQuote.eligible,true,'Last millisecond')
