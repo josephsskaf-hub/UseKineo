@@ -7,16 +7,16 @@
 // lib/copiaLimpa0712Server.ts. O guardião (scripts/test-copia-limpa-no-render-0712.mjs) executa os dois.
 //
 // Chave: 'off' = nada roda, o compose e o status ficam iguais à main. 'internal' (passo 1 de LIGAR-OFERTA-0712) = só contas da casa
-// (lib/internalAccounts). 'public' = todo filme grátis. Ligar custa um 2º render do Creatomate por filme grátis.
+// (lib/internalAccounts). 'public' (passo 2 de LIGAR-OFERTA-0712) = todo filme grátis. Ligar custa um 2º render do Creatomate por filme grátis.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 export type ModoCopiaLimpa0712 = 'off' | 'internal' | 'public'
 
 /**
- * A chave. LIGAR-OFERTA-0712 passo 1 (CEO 07/12 15:46): 'internal' = só contas da casa (lib/internalAccounts), para a CEO
- * conferir no ar sem cobrança. Passo 2 ('public') só depois da foto ao dono. Reversão: voltar a 'off' em um commit.
+ * A chave. LIGAR-OFERTA-0712 passo 2 (CEO 07/12 17:21): 'public' = todo filme grátis elegível (após passo 1 provado no ar
+ * em e195310d7). Reversão: voltar a 'off' ou 'internal' em um commit.
  */
-export const COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'internal'
+export const COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'public'
 
 export const MARCA_COPIA_LIMPA_0712 = 'KINEO-COPIA-LIMPA-0712'
 /** Mesmo texto de `WATERMARK_TEXT` em lib/compose.ts (o guardião confere que os dois não se separam). */

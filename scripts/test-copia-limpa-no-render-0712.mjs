@@ -190,7 +190,7 @@ async function verificar(fontes) {
   const vinculoDe = (userId, renderMarcado, renderLimpo) => ({ name: 'copia_limpa_0712_render', userId, sessionId: renderMarcado, metadata: puro.metadadosDoRenderLimpo({ secret: SEGREDO, userId, renderMarcado, renderLimpo, modo: 'public' }) })
 
   // A — chave
-  checa('A1 chave em internal (passo 1 de LIGAR-OFERTA-0712: só contas da casa)', /export const COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'internal'$/m.test(srcPuro) && puro.COPIA_LIMPA_NO_RENDER_0712 === 'internal')
+  checa('A1 chave em public (passo 2 de LIGAR-OFERTA-0712: todo filme grátis)', /export const COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'public'$/m.test(srcPuro) && puro.COPIA_LIMPA_NO_RENDER_0712 === 'public')
   checa('A2 off não liga para conta da casa nem de fora', puro.copiaLimpaAtiva('off', true) === false && puro.copiaLimpaAtiva('off', false) === false)
   checa('A3 internal só para conta da casa', puro.copiaLimpaAtiva('internal', true) === true && puro.copiaLimpaAtiva('internal', false) === false)
   checa('A4 public liga para todas', puro.copiaLimpaAtiva('public', false) === true)
@@ -229,26 +229,26 @@ async function verificar(fontes) {
   checa('C12 mídia durável: nosso storage e nosso site sim; fal, Creatomate e http não', puro.midiaDuravel0712(`${SUPA}/storage/v1/object/public/a.mp4`, { supabaseUrl: SUPA, appUrl: APP }) && puro.midiaDuravel0712(`${APP}/sfx/a.wav`, { supabaseUrl: SUPA, appUrl: APP }) && !puro.midiaDuravel0712('https://v3b.fal.media/files/a.mp4', { supabaseUrl: SUPA, appUrl: APP }) && !puro.midiaDuravel0712('https://cdn.creatomate.com/a.mp4', { supabaseUrl: SUPA, appUrl: APP }) && !puro.midiaDuravel0712(`${SUPA}/storage/v1/object/sign/a.mp4`, { supabaseUrl: SUPA, appUrl: APP }))
 
   // D — compose e status
-  await tenta('D1 chave do arquivo (internal): conta de fora volta na hora sem Creatomate, banco nem waitUntil; off idem para todos', async () => {
+  await tenta('D1 explicitamente internal para conta de fora ou off para todos: volta na hora sem Creatomate, banco nem waitUntil', async () => {
     const banco = bancoFalso()
     const { serv, cre, adiados } = montarServidor(srcPuro, srcServ, { banco })
-    const a = await serv.pedirCopiaLimpaNoCompose({ userId: DONO, email: 'x@gmail.com', renderMarcado: MARCADO, watermark: true, source: FONTE() })
+    const a = await serv.pedirCopiaLimpaNoCompose({ userId: DONO, email: 'x@gmail.com', renderMarcado: MARCADO, watermark: true, source: FONTE(), modo: 'internal' })
     const b = await serv.pedirCopiaLimpaNoCompose({ userId: DONO, email: 'dono@usekineo.com', renderMarcado: MARCADO, watermark: true, source: FONTE(), modo: 'off' })
-    const g = serv.agendarGuardaDaCopiaLimpa0712({ userId: DONO, email: 'x@gmail.com', renderMarcado: MARCADO })
+    const g = serv.agendarGuardaDaCopiaLimpa0712({ userId: DONO, email: 'x@gmail.com', renderMarcado: MARCADO, modo: 'internal' })
     const w = await serv.registrarReciboPago0712({ id: S_A, metadata: { ...par, supabase_user_id: DONO } }, 'off')
-    const c = await serv.vincularCheckout0712({ userId: DONO, email: 'x@gmail.com', videoId: VID_A })
+    const c = await serv.vincularCheckout0712({ userId: DONO, email: 'x@gmail.com', videoId: VID_A, modo: 'internal' })
     const c2 = await serv.vincularCheckout0712({ userId: DONO, email: 'dono@usekineo.com', videoId: VID_A, modo: 'off' })
     return a === 'desligada' && b === 'desligada' && g === false && w === false && c === null && c2 === null && cre.submetidos.length === 0 && adiados.length === 0 && banco.log.chamadas === 0 && banco.log.eventos.length === 0
   })
-  await tenta('D2 chave do arquivo (internal): conta da casa liga (2º render agendado, guarda agendada, checkout vincula)', async () => {
+  await tenta('D2 chave do arquivo (public): conta de fora liga por padrão (2º render agendado, guarda agendada, checkout vincula)', async () => {
     const banco = bancoFalso({ videos: [{ id: VID_A, user_id: DONO, render_id: REN_A }] })
     banco.inserirEvento(vinculoDe(DONO, REN_A, LIM_A))
     const { serv, cre, adiados } = montarServidor(srcPuro, srcServ, { banco })
-    const a = await serv.pedirCopiaLimpaNoCompose({ userId: DONO, email: 'dono@usekineo.com', renderMarcado: MARCADO, watermark: true, source: FONTE() })
+    const a = await serv.pedirCopiaLimpaNoCompose({ userId: DONO, email: 'x@gmail.com', renderMarcado: MARCADO, watermark: true, source: FONTE() })
     await Promise.all(adiados)
-    const g = serv.agendarGuardaDaCopiaLimpa0712({ userId: DONO, email: 'dono@usekineo.com', renderMarcado: REN_A })
+    const g = serv.agendarGuardaDaCopiaLimpa0712({ userId: DONO, email: 'x@gmail.com', renderMarcado: REN_A })
     await Promise.all(adiados)
-    const c = await serv.vincularCheckout0712({ userId: DONO, email: 'dono@usekineo.com', videoId: VID_A })
+    const c = await serv.vincularCheckout0712({ userId: DONO, email: 'x@gmail.com', videoId: VID_A })
     return a === 'agendada' && cre.submetidos.length === 1 && g === true && banco.log.uploads.length === 1 && c?.ok === true
   })
   await tenta('D3 ligada: 2º render depois da resposta, sem a plaqueta, com vínculo assinado', async () => {
@@ -287,7 +287,7 @@ async function verificar(fontes) {
   }
   const vinc = vinculoDe(DONO, MARCADO, LIMPO)
   await tenta('E1 sem login = 401', async () => { const x = rotaCL({ logado: null }); return (await x.GET('render_id=' + MARCADO)).status === 401 && (await x.POST({ render_id: MARCADO })).status === 401 })
-  await tenta('E2 chave do arquivo: GET desligada, POST 404, sem abrir o banco', async () => { const x = rotaCL({ antes: [vinc], profiles: { [DONO]: { plan: 'basic' } } }); const g = await x.GET('render_id=' + MARCADO); const p = await x.POST({ render_id: MARCADO }); return g.body.ativa === false && p.status === 404 && x.banco.log.chamadas === 0 })
+  await tenta('E2 chave em off: GET desligada, POST 404, sem abrir o banco', async () => { const x = rotaCL({ modo: 'off', antes: [vinc], profiles: { [DONO]: { plan: 'basic' } } }); const g = await x.GET('render_id=' + MARCADO); const p = await x.POST({ render_id: MARCADO }); return g.body.ativa === false && p.status === 404 && x.banco.log.chamadas === 0 })
   await tenta('E3 filme de outra conta = 404 sem_copia, nada guardado', async () => { const x = rotaCL({ modo: 'public', antes: [vinc], profiles: { [OUTRO]: { plan: 'pro' } }, logado: OUTRO }); const p = await x.POST({ render_id: MARCADO }); return p.status === 404 && p.body.erro === 'sem_copia' && x.banco.log.uploads.length === 0 })
   await tenta('E4 conta não paga = 402 com o pedido gravado; a volta acha o filme', async () => { const x = rotaCL({ modo: 'public', antes: [vinc], profiles: { [DONO]: { plan: 'free' } } }); const p = await x.POST({ render_id: MARCADO }); const g = await x.GET(''); return p.status === 402 && x.banco.log.uploads.length === 0 && g.body.render_id === MARCADO && g.body.pedida === true })
   await tenta('E6 conta paga pelo webhook = bucket privado e URL assinada de 300 s', async () => { const x = rotaCL({ modo: 'public', antes: [vinc], profiles: { [DONO]: { has_paid: true } } }); const p = await x.POST({ render_id: MARCADO }); const a = x.banco.log.assinadas[0]; return p.status === 200 && p.body.expira_em_s === 300 && a?.bucket === 'copias-limpas' && a.s === 300 })
@@ -304,7 +304,7 @@ async function verificar(fontes) {
   }
   const VIDEOS = [{ id: VID_A, user_id: DONO, render_id: REN_A }, { id: VID_B, user_id: DONO, render_id: REN_B }, { id: VID_C, user_id: DONO, render_id: REN_C }]
   const vA = vinculoDe(DONO, REN_A, LIM_A), vB = vinculoDe(DONO, REN_B, LIM_B)
-  await tenta('G1 chave do arquivo: unavailable, checkout_ready false, eco do vídeo, sem abrir o banco', async () => { const x = rotaTela({ modo: null, antes: [vA], videos: VIDEOS, guardados: [[DONO, REN_A]] }); const g = await x.GET('video_id=' + VID_A); return g.status === 200 && g.body.video_id === VID_A && g.body.status === 'unavailable' && g.body.checkout_ready === false && x.banco.log.chamadas === 0 })
+  await tenta('G1 chave em off: unavailable, checkout_ready false, eco do vídeo, sem abrir o banco', async () => { const x = rotaTela({ modo: 'off', antes: [vA], videos: VIDEOS, guardados: [[DONO, REN_A]] }); const g = await x.GET('video_id=' + VID_A); return g.status === 200 && g.body.video_id === VID_A && g.body.status === 'unavailable' && g.body.checkout_ready === false && x.banco.log.chamadas === 0 })
   await tenta('G2 sem login = 401', async () => { const x = rotaTela({ logado: null }); return (await x.GET('video_id=' + VID_A)).status === 401 })
   await tenta('G3 ponto 1: vídeo de outra conta = unavailable com eco do vídeo', async () => { const x = rotaTela({ antes: [vA], videos: VIDEOS, guardados: [[DONO, REN_A]], logado: OUTRO }); const g = await x.GET('video_id=' + VID_A); const direto = await x.serv.resolverVideo0712(x.banco.admin, OUTRO, VID_A); const dono = await x.serv.resolverVideo0712(x.banco.admin, DONO, VID_A); return g.status === 200 && g.body.video_id === VID_A && g.body.status === 'unavailable' && g.body.checkout_ready === false && direto === null && dono?.renderId === REN_A })
   await tenta('G4 ponto 1: video_id resolve para o render do dono; guardada = stored', async () => { const x = rotaTela({ antes: [vA], videos: VIDEOS, guardados: [[DONO, REN_A]] }); const g = await x.GET('video_id=' + VID_A); return g.body.video_id === VID_A && g.body.status === 'stored' && g.body.checkout_ready === true })
@@ -377,7 +377,7 @@ async function verificar(fontes) {
     const env = x.cre.submetidos
     return env.length === 1 && !/"track":9/.test(JSON.stringify(env[0])) && [a.status, b.status].every((s) => s === 200 || s === 202) && depois.status === 200 && depois.body.video_id === VID_C
   })
-  await tenta('H6 chave do arquivo: POST da volta = 404 sem abrir o banco', async () => { const x = rotaTela({ modo: null, antes: [vA], videos: VIDEOS }); const p = await x.POST({ session_id: S_A }); return p.status === 404 && x.banco.log.chamadas === 0 })
+  await tenta('H6 chave em off: POST da volta = 404 sem abrir o banco', async () => { const x = rotaTela({ modo: 'off', antes: [vA], videos: VIDEOS }); const p = await x.POST({ session_id: S_A }); return p.status === 404 && x.banco.log.chamadas === 0 })
 
   // F — fiação
   const linhasMarcadas = (s) => s.split('\n').filter((l) => l.includes('KINEO-COPIA-LIMPA-0712'))
@@ -411,12 +411,12 @@ for (const [nome, passou] of base) { if (passou) { ok++; console.log('  ok  ' + 
 
 // ── mutantes ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const MUTANTES = [
-  ['M1 chave pula para public', 'puro', "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'internal'", "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'public'", 'A1 chave em internal (passo 1 de LIGAR-OFERTA-0712: só contas da casa)'],
-  ['M1b chave volta a off', 'puro', "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'internal'", "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'off'", 'A1 chave em internal (passo 1 de LIGAR-OFERTA-0712: só contas da casa)'],
-  ['M1c chave pula para public (comportamento: conta de fora ligaria)', 'puro', "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'internal'", "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'public'", 'D1 chave do arquivo (internal): conta de fora volta na hora sem Creatomate, banco nem waitUntil; off idem para todos'],
-  ['M1d chave volta a off (comportamento: conta da casa não liga)', 'puro', "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'internal'", "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'off'", 'D2 chave do arquivo (internal): conta da casa liga (2º render agendado, guarda agendada, checkout vincula)'],
+  ['M1 chave volta para internal', 'puro', "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'public'", "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'internal'", 'A1 chave em public (passo 2 de LIGAR-OFERTA-0712: todo filme grátis)'],
+  ['M1b chave volta a off', 'puro', "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'public'", "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'off'", 'A1 chave em public (passo 2 de LIGAR-OFERTA-0712: todo filme grátis)'],
+  ['M1c chave volta para internal (comportamento: conta de fora para de ligar)', 'puro', "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'public'", "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'internal'", 'D2 chave do arquivo (public): conta de fora liga por padrão (2º render agendado, guarda agendada, checkout vincula)'],
+  ['M1d chave volta a off (comportamento: conta de fora para de ligar)', 'puro', "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'public'", "COPIA_LIMPA_NO_RENDER_0712: ModoCopiaLimpa0712 = 'off'", 'D2 chave do arquivo (public): conta de fora liga por padrão (2º render agendado, guarda agendada, checkout vincula)'],
   ['M2 off passa a ligar para conta da casa', 'puro', "if (modo === 'internal') return contaInterna === true", "if (modo !== 'public') return contaInterna === true", 'A2 off não liga para conta da casa nem de fora'],
-  ['M3 compose ignora a chave', 'serv', "  if (!chaveValePara(a.email, modo)) return 'desligada'\n  if (!a.watermark)", '  if (!a.watermark)', 'D1 chave do arquivo (internal): conta de fora volta na hora sem Creatomate, banco nem waitUntil; off idem para todos'],
+  ['M3 compose ignora a chave', 'serv', "  if (!chaveValePara(a.email, modo)) return 'desligada'\n  if (!a.watermark)", '  if (!a.watermark)', 'D1 explicitamente internal para conta de fora ou off para todos: volta na hora sem Creatomate, banco nem waitUntil'],
   ['M4 compose manda render limpo também de filme sem marca', 'serv', "  if (!a.watermark) return 'sem_marca'\n", '', 'D5 filme sem marca, ou conta de fora no modo internal = nenhum render a mais'],
   ['M5 vínculo sem conferir a assinatura', 'puro', "  if (!conferirAssinatura0712(secret, ['render', userId, renderMarcado, m.render_limpo], m.assinatura)) return null\n", '', 'C4 linha forjada (sem assinatura ou trocada) não vale'],
   ['M7 vínculo confia no dono da linha, sem filtrar pela conta', 'serv', [["    .eq('user_id', userId)\n    .eq('session_id', renderMarcado)", "    .eq('session_id', renderMarcado)"], ['lerVinculo0712(segredo(), userId, renderMarcado,', 'lerVinculo0712(segredo(), (row as { user_id?: string }).user_id ?? userId, renderMarcado,']], null, 'E3 filme de outra conta = 404 sem_copia, nada guardado'],
