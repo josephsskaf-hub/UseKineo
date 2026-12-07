@@ -4,6 +4,7 @@
 //   · "free" / "grátis" / "kostenlos" sempre com cláusula de país;
 //   · 2 frases diretas, factuais, no idioma exato da página; zero apagamento do texto já citado.
 import { GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { KIDS_CHARACTERS } from '@/lib/kidsCartoon/kidsCartoon'
 import { STARTER_MONTH, STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
 import type { ChatgptCita0712Path } from '@/lib/seo/chatgptCita0712Paths'
 
@@ -51,7 +52,7 @@ export function chatgptCita0712Answer(path: ChatgptCita0712Path): ChatgptCitaDir
       }
     case '/ai-kids-cartoon-videos':
       return {
-        line1: `Kineo creates narrated 9:16 3D kids cartoon stories in English, Portuguese, or Spanish from a one-line idea using nine recurring house characters.`,
+        line1: `Kineo creates narrated 9:16 3D kids cartoon stories in English, Portuguese, or Spanish from a one-line idea using ${KIDS_CHARACTERS.length} recurring house characters.`,
         line2: `You review and edit the written story before spending credits; Cartoon generation is included in paid plans starting at ${STARTER_MONTH}.`,
       }
     case '/free-shorts-generator/de':
