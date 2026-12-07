@@ -10,8 +10,9 @@ import { MONTHLY_FIRST_MONTH_3H_LIVE, MONTHLY_FIRST_MONTH_OFFER_KIND, monthlyFir
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 
-export async function GET() {
+export async function GET(request?: Request) {
   const nowMs = Date.now()
+  let starterQuote: { actor: string; eligible: boolean } | null = null
   let signedIn = false
   let accountCreatedAt: string | null = null
   let hasPaid: boolean | null = true // sem leitura confirmada, a janela fica fechada
@@ -23,6 +24,11 @@ export async function GET() {
       accountCreatedAt = user.created_at
       const { data, error } = await supabase.from('profiles').select('has_paid').eq('id', user.id).single()
       if (!error && data) hasPaid = (data as { has_paid?: boolean | null }).has_paid ?? null
+      if (request && new URL(request.url).searchParams.get('surface') === 'same_film_download') {
+        const { sameFilmStarterQuote } = await import('@/lib/billing/sameFilmStarterQuote0712')
+        const open = hasPaid === false && monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid, nowMs }) !== null
+        starterQuote = await sameFilmStarterQuote(supabase, user, open)
+      }
     }
   } catch {
     signedIn = false
@@ -48,6 +54,7 @@ export async function GET() {
       nowMs, offer: offer?.kind ?? null, endsAtMs: offer?.endsAtMs ?? null,
       welcomeOffer: welcomeOffer ? welcomeOffer.kind : null, welcomeEndsAtMs: welcomeOffer?.endsAtMs ?? null, // KINEO-BF-SO-STARTER-2311
       monthlyOffer: monthly ? MONTHLY_FIRST_MONTH_OFFER_KIND : null, monthlyEndsAtMs: monthly?.endsAtMs ?? null,
+      ...(starterQuote ? { starterQuote } : {}),
     },
     { headers: { 'Cache-Control': 'private, no-store' } },
   )

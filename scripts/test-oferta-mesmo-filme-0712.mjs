@@ -27,7 +27,9 @@ function load(code, name, imports, globals = {}) {
   }, { filename: name })
   return exports
 }
-const canonical = createOfflineLoader()('lib/checkoutPricing.ts')
+const fromProduct = createOfflineLoader()
+const canonical = fromProduct('lib/checkoutPricing.ts')
+const billing = fromProduct('lib/billing/monthlyFirstMonthOffer.ts')
 const fakePrice = { ...canonical, INDIVIDUAL_PLAN_NAMES: { starter:'Test plan' }, TIER_CREDITS:{ starter:73 },
   MONTHLY_REFUND_DAYS:11, getTierPrice:()=>1349, formatCheckoutMoney:()=> 'USD-fixture' }
 const film='00000000-0000-4000-8000-000000000021'
@@ -48,7 +50,9 @@ function rules(s){
   const purchaseUrl='/api/stripe/checkout?tier=starter&billing=monthly&return=wm&video_id='+film
   assert.equal(recovery('same_film_download',purchaseUrl).eligible,false,'Film-specific return cannot resume an unrelated subscription')
   assert.equal(recovery('done_screen',purchaseUrl).eligible,true,'Existing subscriptions keep recovery even with a film parameter')
-  const policy=load(s[policyFile],policyFile,{'@/lib/checkoutPricing':fakePrice})
+  const policy=load(s[policyFile],policyFile,{'@/lib/checkoutPricing':fakePrice,
+    '@/lib/billing/monthlyFirstMonthOffer':billing, '@/lib/billing/annualWelcomeOffer':fromProduct('lib/billing/annualWelcomeOffer.ts'),
+    '@/lib/settlementCurrency':fromProduct('lib/settlementCurrency.ts')})
   assert.equal(policy.OFERTA_MESMO_FILME_0712,'off','Default release')
   for(const mode of ['off','internal','public'])for(const internal of [false,true]){
     assert.equal(policy.sameFilmReleased(internal,mode),mode==='public'||(mode==='internal'&&internal),'Release audience')
@@ -73,18 +77,19 @@ function rules(s){
   assert.match(s[downloadFile],/showManual\('blob_failed'\)\s*if \(opts.stayOnPage\) return 'unavailable'[\s\S]*?window\.open/,'No popup on failed transfer')
   assert.match(s[downloadFile],/setAttribute\('target', stayOnPage \? '_self' : '_blank'\)/,'Manual retry target')
   for(const [lang,plan,cancel,refund] of [['en','Get Test plan','Cancel anytime','full refund'],['de','Test plan wählen','kündbar','Erstattung'],['fr','Choisir Test plan','Résiliable','remboursement'],['es','Elegir Test plan','Cancela','reembolso']]){
-    const text=policy.sameFilmCopy(lang,'standard',true)
+    const text=policy.sameFilmCopy(lang,'standard','usd')
     assert.equal(text.button,plan,'Canonical plan name')
     assert.ok(text.sub.includes('USD-fixture')&&text.sub.includes('73')&&text.sub.includes(cancel),'Canonical price and cancellation')
     assert.ok(text.guarantee.includes(refund)&&text.guarantee.includes('11'),'Local guarantee')
-    assert.ok(!policy.sameFilmCopy(lang,'standard',false).sub.includes('USD-fixture'),'Unconfirmed currency')
+    assert.ok(!policy.sameFilmCopy(lang,'standard',null).sub.includes('USD-fixture'),'Unconfirmed currency')
   }
   return policy
 }
 
 const noOp=()=>{}
-async function mount(s,policy,answer,{code=200,variant='en'}={}){
+async function mount(s,policy,answer,{code=200,variant='en',deadline=null}={}){
   let index=0,observer=null
+  let now=0
   const refValue={},state=[],effects=[],calls=[],events=[],checkout=[]
   const hooks={
     useState(initial){const key=index++;if(!(key in state))state[key]=initial;return [state[key],v=>{state[key]=typeof v==='function'?v(state[key]):v}]},
@@ -96,8 +101,9 @@ async function mount(s,policy,answer,{code=200,variant='en'}={}){
   const doc={visibilityState:'visible',addEventListener:noOp,removeEventListener:noOp}
   const imports={'react':hooks,'react/jsx-runtime':jsx,'@/components/growth/DownloadUpsell':{DownloadUpsellCard:()=>null},
     '@/lib/analytics':{trackEvent:event},'@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>launch},
+    './useSameFilmQuote':{useSameFilmQuote:()=>({ready:true,currency:'usd',region:'standard',deadline,remaining:()=>Math.max(0,(deadline??0)-now)})},
     '@/lib/checkoutPricing':canonical,'@/lib/growth/ofertaMesmoFilme0712':policy}
-  const globals={document:doc,IntersectionObserver:class{constructor(cb){observer=cb}observe(){}disconnect(){}unobserve(){}},
+  const globals={document:doc,performance:{now:()=>now},IntersectionObserver:class{constructor(cb){observer=cb}observe(){}disconnect(){}unobserve(){}},
     fetch:async(url,opts)=>{calls.push({url,opts});assert(opts.credentials==='same-origin'&&opts.cache==='no-store');return url.includes('/library/offer-currency')?{ok:true,json:async()=>({settlement_currency:'usd'})}:{ok:code===200,json:async()=>answer}}}
   const {SameFilmDownloadOffer}=load(s[componentFile],componentFile,imports,globals)
   const impression={current:null}
@@ -105,7 +111,7 @@ async function mount(s,policy,answer,{code=200,variant='en'}={}){
   const pending=paint();assert.equal(pending,null,'No purchase before server reply')
   await new Promise(r=>setImmediate(r))
   const el=paint()
-  return {el,calls,checkout,events,impression,observer,doc}
+  return {el,calls,checkout,events,impression,observer,doc,advance:ms=>{now+=ms}}
 }
 async function exercise(s) {
   const p=rules(s)
@@ -137,10 +143,18 @@ async function exercise(s) {
     assert.equal(url.searchParams.get('video_id'),film,'Bound checkout film')
     assert.equal(url.searchParams.get('intent_campaign'),'organic');assert.equal(m.events.at(-1).name,p.SAME_FILM_EVENTS.plan)
     assert(m.events.every(e=>e.meta.video_id===film&&e.meta.clean_copy===status))
+    assert(m.events.every(e=>e.meta.offer==='regular_monthly'&&e.meta.offer_version===p.sameFilmPriceMetadata(false).offer_version),'Regular price attribution')
     const html=renderCard(s,m.el.props)
     assert.equal((html.match(/<button/g)||[]).length,1,'Single buy button')
     assert.ok(html.includes('See all plans'));assert.equal(html.includes('Narration, music and timing may change.'),status==='reexport','Rendered audio notice')
   }
+  const active=await mount(s,p,{video_id:film,status:'stored',checkout_ready:true},{deadline:900})
+  assert.match(renderCard(s,active.el.props),/role="timer"/,'Countdown rendered in the offer')
+  active.observer([{isIntersecting:true,intersectionRatio:1}])
+  active.el.props.onPlans()
+  assert(active.events.every(e=>e.meta.offer===billing.MONTHLY_FIRST_MONTH_MARKER&&e.meta.offer_version===p.sameFilmPriceMetadata(true).offer_version),'Active price attribution')
+  active.advance(900);active.el.props.onBuy()
+  assert.equal(active.events.at(-1).meta.offer,'regular_monthly','Price at the instant of the click')
   for(const [body,code] of [[{video_id:film,status:'unavailable',checkout_ready:true},200],[{video_id:'wrong',status:'stored',checkout_ready:true},200],[{video_id:film,status:'stored',checkout_ready:true},503],[{video_id:film,status:'unknown',checkout_ready:true},200],[{video_id:film,status:'stored'},200],[{video_id:film,status:'reexport',checkout_ready:false},200],[{},200]]){
     const m=await mount(s,p,body,{code})
     assert(!m.el?.props?.sameFilm&&!m.events.length&&!m.checkout.length,'Unconfirmed file has no checkout')
@@ -170,6 +184,8 @@ const mutants=[
  [componentFile,'!entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)','false',/Offscreen/],
  [downloadFile,"if (opts.stayOnPage) return 'unavailable'","if (false) return 'unavailable'",/No popup/],
  [policyFile,"INDIVIDUAL_PLAN_NAMES.starter","'Starter'",/Canonical plan name/],
+ [componentFile,'sameFilmPriceMetadata(quote.remaining() > 0)','sameFilmPriceMetadata(msLeft > 0)',/Price at the instant/],
+ [cardFile,'{offer?.copy.welcome &&','{false &&',/Countdown rendered/],
 ]
 for(const [file,old,replacement,why] of mutants){
   assert.equal(files[file].split(old).length,2,'Mutant target: '+old)

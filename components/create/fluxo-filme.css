@@ -137,3 +137,6 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 .fluxo-filme[data-um-quadro] .done-result:has(.ff-mais:not([open])) .done-result-support{display:none!important}
 /* e o que vem depois do cartão pronto (próximos 3 Shorts, pacote de publicação, review, acompanhar, recomeçar) também é "More" */
 main.fluxo-filme[data-um-quadro]:has(.done-result .ff-mais:not([open])) > .done-result ~ *{display:none!important}
+.same-film-welcome { margin: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; font-size: 0.75rem; line-height: 1.4; color: var(--text); }
+.same-film-welcome span { color: var(--muted); white-space: nowrap; }
+.same-film-welcome time { font-variant-numeric: tabular-nums; }

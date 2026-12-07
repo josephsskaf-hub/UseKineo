@@ -173,7 +173,7 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
 import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
-import { SAME_FILM_EVENTS, SAME_FILM_VERSION, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
+import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
 import { OFERTA_APOS_DOWNLOAD_0312, cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
 import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
@@ -11505,7 +11505,8 @@ export default function GenerateClient({
     // `popup_blocked` e `unavailable` continuam (corretamente) não contando.
     const delivered = outcome === 'blob' || outcome === 'fallback_opened'
     if (priorOffer && delivered && exportType === 'watermarked') {
-      void trackEvent(SAME_FILM_EVENTS.download, { version: SAME_FILM_VERSION, surface: 'done_screen', video_id: priorOffer.film, clean_copy: priorOffer.kind })
+      void trackEvent(SAME_FILM_EVENTS.download, { version: SAME_FILM_VERSION, surface: 'done_screen', video_id: priorOffer.film, clean_copy: priorOffer.kind,
+        ...sameFilmPriceMetadata(priorOffer.deadline !== null && priorOffer.deadline > performance.now()) })
     }
     if (delivered && exportType === 'watermarked') {
       setWatermarkedDownloadConfirmed(true)

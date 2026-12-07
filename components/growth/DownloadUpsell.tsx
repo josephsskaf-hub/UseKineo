@@ -110,6 +110,10 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
         <span>{pending && pendingOption !== 'one_time' ? copy.pending : copy.button}</span>
         <span style={{ marginTop: 3, fontSize: '0.66rem', fontWeight: 700, lineHeight: 1.4 }}>{copy.sub}</span>
       </button>
+      {offer?.copy.welcome && <p className="same-film-welcome">
+        <strong>{offer.copy.welcome.terms}</strong>
+        <span>{offer.copy.welcome.ends} <time role="timer" aria-live="off">{offer.copy.welcome.clock}</time></span>
+      </p>}
       {/* KINEO-AVULSO-GARANTIA-2810 — a segunda opção, do MESMO tamanho e peso: só este filme, pagamento único. */}
       {legacy && FILM_PASS_LIVE && (      <button
         type="button"
