@@ -14,7 +14,8 @@ const cardFile = 'components/growth/DownloadUpsell.tsx'
 const generatorFile = 'app/(dashboard)/generate/GenerateClient.tsx'
 const serverFile = 'app/(dashboard)/studio/create/page.tsx'
 const downloadFile = 'lib/videoDownload.ts'
-const files = Object.fromEntries([policyFile, componentFile, cardFile, generatorFile, serverFile, downloadFile].map(path => [path, read(path)]))
+const checkoutFile = 'lib/checkoutTelemetry.ts'
+const files = Object.fromEntries([policyFile, componentFile, cardFile, generatorFile, serverFile, downloadFile, checkoutFile].map(path => [path, read(path)]))
 const cache = new Map()
 function load(code, name, imports, globals = {}) {
   if (!cache.has(code)) cache.set(code, ts.transpileModule(code, { fileName: name, compilerOptions: {
@@ -38,6 +39,15 @@ function expression(src, name) {
   return found[1]
 }
 function rules(s){
+  const start=s[checkoutFile].indexOf('type LaunchProduct = ')
+  const end=s[checkoutFile].indexOf('function formatProbeMoney',start)
+  assert(start>=0&&end>start)
+  const decision = s[checkoutFile].match(/const product = ([^\n]+)\n\s*launchProductRef\.current = product/)?.[1]
+  assert.ok(decision, 'Mounted checkout recovery decision')
+  const recovery = load(s[checkoutFile].slice(start,end)+'\nexport function recovery(surface, url) { return '+decision+' }',checkoutFile,{}).recovery
+  const purchaseUrl='/api/stripe/checkout?tier=starter&billing=monthly&return=wm&video_id='+film
+  assert.equal(recovery('same_film_download',purchaseUrl).eligible,false,'Film-specific return cannot resume an unrelated subscription')
+  assert.equal(recovery('done_screen',purchaseUrl).eligible,true,'Existing subscriptions keep recovery even with a film parameter')
   const policy=load(s[policyFile],policyFile,{'@/lib/checkoutPricing':fakePrice})
   assert.equal(policy.OFERTA_MESMO_FILME_0712,'off','Default release')
   for(const mode of ['off','internal','public'])for(const internal of [false,true]){
@@ -99,8 +109,17 @@ async function mount(s,policy,answer,{code=200,variant='en'}={}){
 }
 async function exercise(s) {
   const p=rules(s)
+  const original = { surface:'done_screen_top', videoId:film, thisFilm:true, pending:false,
+    onBuy:noOp, onBuyOneTime:noOp, onDismiss:noOp, lang:'es',
+    copy:{title:'Previous title', eyebrow:'Free download',button:'Monthly',sub:'Monthly terms',oneTimeButton:'One time',oneTimeSub:'One time terms',dismiss:'Close'} }
+  for (const live of [true,false]) {
+    const html = renderCard(s,original,live)
+    assert.ok(html.includes('Previous title') && html.includes('Legacy guarantee es'), 'Original card guarantee in interface language')
+    assert.equal(html.includes('data-download-upsell-cta="one_time"'),live,'Original one-time gate')
+    assert.ok(!html.includes('data-same-film-offer'))
+  }
   for(const status of ['stored','reexport']){
-    const m=await mount(s,p,{video_id:film,status})
+    const m=await mount(s,p,{video_id:film,status,checkout_ready:true})
     assert.equal(m.calls.filter(c=>c.url==='/api/compose/clean-copy?video_id='+film).length,1,'Reads bound film')
     assert(m.el?.props?.sameFilm,'Existing DownloadUpsellCard')
     assert.equal(m.el.props.showReexportNotice,status==='reexport','Truthful audio notice')
@@ -109,10 +128,12 @@ async function exercise(s) {
     m.doc.visibilityState='hidden';m.observer([{isIntersecting:true,intersectionRatio:1}]);assert.equal(m.events.length,0,'Hidden tab')
     m.doc.visibilityState='visible';m.observer([{isIntersecting:true,intersectionRatio:1}]);assert.equal(m.events[0].name,p.SAME_FILM_EVENTS.seen,'Visible impression')
     assert.equal(m.impression.current.film,film)
+    m.observer([{isIntersecting:true,intersectionRatio:1}]);assert.equal(m.events.length,1,'One impression per visible film')
     m.el.props.onPlans();assert.equal(m.checkout.length,0);assert.equal(m.el.props.plansHref,'/pricing?intent_campaign=organic#plans');assert.equal(m.events.at(-1).name,p.SAME_FILM_EVENTS.plans)
     m.el.props.onBuy();assert.equal(m.checkout.length,1,'Direct monthly checkout')
     const url=new URL(m.checkout[0].url,'https://fixture.invalid')
     assert.equal(url.pathname,'/api/stripe/checkout');assert.equal(url.searchParams.get('tier'),'starter');assert.equal(url.searchParams.get('return'),'wm')
+    assert.equal(url.searchParams.get('billing'),'monthly','Monthly interval')
     assert.equal(url.searchParams.get('video_id'),film,'Bound checkout film')
     assert.equal(url.searchParams.get('intent_campaign'),'organic');assert.equal(m.events.at(-1).name,p.SAME_FILM_EVENTS.plan)
     assert(m.events.every(e=>e.meta.video_id===film&&e.meta.clean_copy===status))
@@ -120,20 +141,22 @@ async function exercise(s) {
     assert.equal((html.match(/<button/g)||[]).length,1,'Single buy button')
     assert.ok(html.includes('See all plans'));assert.equal(html.includes('Narration, music and timing may change.'),status==='reexport','Rendered audio notice')
   }
-  for(const [body,code] of [[{video_id:film,status:'unavailable'},200],[{video_id:'wrong',status:'stored'},200],[{video_id:film,status:'stored'},503],[{video_id:film,status:'unknown'},200],[{},200]]){
+  for(const [body,code] of [[{video_id:film,status:'unavailable',checkout_ready:true},200],[{video_id:'wrong',status:'stored',checkout_ready:true},200],[{video_id:film,status:'stored',checkout_ready:true},503],[{video_id:film,status:'unknown',checkout_ready:true},200],[{video_id:film,status:'stored'},200],[{video_id:film,status:'reexport',checkout_ready:false},200],[{},200]]){
     const m=await mount(s,p,body,{code})
     assert(!m.el?.props?.sameFilm&&!m.events.length&&!m.checkout.length,'Unconfirmed file has no checkout')
   }
 }
-function renderCard(s,props) {
+function renderCard(s,props,passLive=true) {
   const deps={'react':React,'react/jsx-runtime':jsx,'@/lib/checkoutTelemetry':{},'@/lib/analytics':{},
-    '@/lib/offers/avulsoUnico3110':{FILM_PASS_LIVE:true},'@/lib/growth/firstFilmGuarantee':{firstFilmGuarantee:()=>'Legacy guarantee'},
+    '@/lib/offers/avulsoUnico3110':{FILM_PASS_LIVE:passLive},'@/lib/growth/firstFilmGuarantee':{firstFilmGuarantee:lang=>'Legacy guarantee '+lang},
     '@/lib/growth/downloadUpsell':{},'@/lib/growth/deliveryOfferAnalytics':{},'@/lib/growth/deliveryOfferEvents':{},'@/lib/downloadNosso':{}}
   const {DownloadUpsellCard}=load(s[cardFile],cardFile,deps)
   return renderToStaticMarkup(React.createElement(DownloadUpsellCard,props))
 }
 await exercise(files)
 const mutants=[
+ [cardFile,'offer.copy.guarantee : firstFilmGuarantee(lang)',"offer.copy.guarantee : ''",/Original card guarantee/],
+ [checkoutFile,"surface === 'same_film_download' ? NOT_RESCUABLE : checkoutProductFromLaunchUrl(url)","checkoutProductFromLaunchUrl(url)",/Film-specific return/],
  [policyFile,"= 'off'\n","= 'public'\n",/Default release/],
  [policyFile,"mode === 'internal' && internal","mode === 'internal'",/Release audience/],
  [generatorFile,'serverWatermark === true && !wmUnlocking','serverWatermark !== false && !wmUnlocking',/Download eligibility/],
@@ -141,6 +164,7 @@ const mutants=[
  [generatorFile,'showReadyOffer && !sameFilmRequested','showReadyOffer',/Single offer/],
  [componentFile,"result?.video_id !== film || ","",/Unconfirmed file has no checkout/],
  [componentFile,"if (!response.ok) throw","if (false) throw",/Unconfirmed file has no checkout/],
+ [componentFile,"result.checkout_ready === true ? result.status : 'unavailable'","result.status",/Unconfirmed file has no checkout/],
  [componentFile,"showReexportNotice={status === 'reexport'}","showReexportNotice={true}",/Truthful audio notice/],
  [componentFile,"return: 'wm', video_id: film","return: 'wm'",/Bound checkout film/],
  [componentFile,'!entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)','false',/Offscreen/],

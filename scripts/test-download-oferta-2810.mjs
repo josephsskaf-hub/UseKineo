@@ -117,7 +117,7 @@ console.log('8) cartão e botão HD')
 const comp = rd('components/growth/DownloadUpsell.tsx')
 checa('impressão: download_upsell_viewed ao montar, 1x por filme+superfície', comp.includes("trackEvent('download_upsell_viewed'") && comp.includes('viewedKeys.has(key)'))
 checa('fechar é medido', comp.includes("trackEvent('download_upsell_dismissed'"))
-checa('dois botões do mesmo tamanho (plano e avulso) e a garantia sob eles', comp.includes('data-download-upsell-cta="plan"') && comp.includes('data-download-upsell-cta="one_time"') && comp.indexOf('{firstFilmGuarantee(lang)}') > comp.indexOf('data-download-upsell-cta="one_time"') && (comp.match(/width: '100%', marginTop: \d+, padding: '11px 12px', borderRadius: 11, border: '2px solid var\(--accent\)'/g) || []).length === 2)
+checa('dois botões do mesmo tamanho (plano e avulso) e a garantia sob eles', comp.includes('data-download-upsell-cta="plan"') && comp.includes('data-download-upsell-cta="one_time"') && comp.indexOf('{offer ? offer.copy.guarantee : firstFilmGuarantee(lang)}') > comp.indexOf('data-download-upsell-cta="one_time"') && (comp.match(/width: '100%', marginTop: \d+, padding: '11px 12px', borderRadius: 11, border: '2px solid var\(--accent\)'/g) || []).length === 2)
 checa('HD usa a rota de sempre (/api/enhance) e é medido', comp.includes("fetch('/api/enhance', { method: 'POST'") && comp.includes("trackEvent('make_it_hd_clicked'") && comp.includes("trackEvent('make_it_hd_viewed'"))
 
 console.log(`\n═══ ${ok} passaram, ${falhas.length} falharam ═══`)

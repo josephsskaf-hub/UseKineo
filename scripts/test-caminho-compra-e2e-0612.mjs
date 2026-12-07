@@ -50,7 +50,7 @@ function auditar(overrides = {}) {
     exigir(gen.includes("import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110'"), 'GenerateClient não importa FILM_PASS_LIVE')
     exigir((gen.match(/FILM_PASS_LIVE/g) ?? []).length >= 6, 'GenerateClient perdeu guarda FILM_PASS_LIVE em uma das superfícies de avulso')
     exigir(/const\s+activeFilmPass\s*=\s*FILM_PASS_LIVE\s*\?\s*filmPass\s*:\s*null/.test(topupNote), 'TopupUnavailableNote perdeu defesa em profundidade FILM_PASS_LIVE')
-    exigir(/\{FILM_PASS_LIVE\s*&&\s*\([\s\S]{0,120}onClick=\{onBuyOneTime\}/.test(dlUpsell), 'DownloadUpsell expõe botão onBuyOneTime com FILM_PASS_LIVE=false')
+    exigir(/\{legacy\s*&&\s*FILM_PASS_LIVE\s*&&\s*\(\s*<button\s+type="button"\s+onClick=\{legacy\.onBuyOneTime\}/.test(dlUpsell), 'DownloadUpsell expõe botão onBuyOneTime com FILM_PASS_LIVE=false')
     exigir(/if\s*\(\s*!mostrar\s*\|\|\s*!FILM_PASS_LIVE\s*\)\s*return\s+null/.test(regPack), 'RegionalFirstPack expõe ?pack=starter com FILM_PASS_LIVE=false')
     exigir(/\$\{FILM_PASS_LIVE\s*\?/.test(cardDeclinedMail), 'send-card-declined envia link ?pack=starter com FILM_PASS_LIVE=false')
   }
@@ -100,8 +100,8 @@ const MUTANTES = [
   [
     'M1 DownloadUpsell remove guarda FILM_PASS_LIVE',
     'components/growth/DownloadUpsell.tsx',
-    '{FILM_PASS_LIVE && (',
-    '{true && (',
+    '{legacy && FILM_PASS_LIVE && (',
+    '{legacy && (',
   ],
   [
     'M2 TopupUnavailableNote remove activeFilmPass',

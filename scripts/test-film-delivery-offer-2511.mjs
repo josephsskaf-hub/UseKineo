@@ -45,7 +45,12 @@ const download = source.indexOf('data-testid="done-download-top"')
 const paidCard = source.indexOf('<FilmDeliveryPlanOffer ')
 assert(download > 0 && paidCard > download, 'delivery is before the purchase CTA')
 assert.equal(source.split('<FilmDeliveryPlanOffer ').length, 2, 'one commercial slot')
-assert(source.includes('showPurchaseLinks={!useUnifiedDeliveryOffer}'), 'the commercial card replaces duplicate purchase exits')
+const exitsVisibility = source.match(/<FilmReadyExits\b[^>]*?\bshowPurchaseLinks=\{([^}]+)\}/)?.[1]
+assert(exitsVisibility, 'the commercial card controls purchase exits')
+const showExits = new Function('useUnifiedDeliveryOffer', 'sameFilmRequested', 'return ' + exitsVisibility)
+for (const unified of [true, false]) for (const sameFilm of [true, false]) {
+  assert.equal(showExits(unified, sameFilm), !unified && !sameFilm, 'the commercial card replaces duplicate purchase exits')
+}
 assert(source.includes('seconds: Math.round(d)'), 'duration uses the existing rounded metadata')
 assert(source.includes('finalVideoTiming.url === finalVideoUrl'), 'stale metadata cannot authorize a different film')
 const toSeconds = (videoUrl, timing) => timing && timing.url === videoUrl ? timing.seconds : null

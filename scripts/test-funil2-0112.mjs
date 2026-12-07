@@ -115,10 +115,10 @@ function verificar({ load, fonte }) {
   assert(decisao.includes('trialActive: trialActive === true'))
   assert(decisao.includes('fullVersionOffer: fullVersionOfferEligible'), '(1) com a versão completa na tela, uma oferta só')
   const render = trecho(gen, 'const renderDownloadUpsell = (anchor', ') : null')
-  assert(render.startsWith("const renderDownloadUpsell = (anchor: 'top' | 'main') =>\n    cleanDownloadUpsell.visible"), '(1) o cartão limpo sai ao lado do botão apertado')
+  assert(render.includes("cleanDownloadUpsell.visible && (cleanReadySlot && !offerAfterDownload ? anchor === 'top' : downloadUpsellClick?.anchor === anchor) ? (\n      <CleanDownloadUpsellCard"), '(1) o cartão limpo sai ao lado do botão apertado')
   assert(render.includes('<CleanDownloadUpsellCard') && render.includes('href={cleanUpsell.href}') && render.includes('tier={cleanUpsell.tier}') && render.includes('guarantee: MONEY_BACK_GUARANTEE'))
   assert(gen.includes('kling4PaidLive: kling4DispatchAvailability == null ? null : kling4DispatchAvailability.paidLive === true,') && gen.includes('const cleanUpsell = cleanUpsellOffer({') && !gen.includes("mrrFilmCapacity('starter', planFitNormalizedQuality"), '(1) o número vem do custo do servidor (Kling 4 pela disponibilidade lida)')
-  assert(gen.includes("const showReadyOffer = (fullVersionOfferEligible && !offerAfterDownload) || (!cleanReadySlot && !cleanDownloadUpsell.visible &&\n    (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))") && gen.includes('{showReadyOffer && (\n                  <div className="done-ready-offer"'),
+  assert(gen.includes("const showReadyOffer = (fullVersionOfferEligible && !offerAfterDownload) || (!cleanReadySlot && !cleanDownloadUpsell.visible &&\n    (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))") && gen.includes('{showReadyOffer && !sameFilmRequested && (\n                  <div className="done-ready-offer"'),
     '(1) com o cartão limpo na tela, o "Make another film" sai (uma oferta só)')
   const card = trecho(fonte(F.card), 'export function CleanDownloadUpsellCard(', '\n}\n')
   assert(/<a\s+href=\{href\}/.test(card), '(1) link direto, sem esperar nada')

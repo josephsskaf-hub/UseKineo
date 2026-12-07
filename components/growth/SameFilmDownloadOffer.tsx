@@ -32,7 +32,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
         if (!response.ok) throw new Error('clean_copy_unconfirmed')
         const result = await response.json()
         if (result?.video_id !== film || !['stored', 'reexport', 'unavailable'].includes(result.status)) throw new Error('wrong_film_or_status')
-        if (!controller.signal.aborted) setStatus(result.status)
+        if (!controller.signal.aborted) setStatus(result.checkout_ready === true ? result.status : 'unavailable')
       }).catch(() => { if (!controller.signal.aborted) setStatus('error') })
     void fetch('/api/library/offer-currency', options)
       .then(async response => {
@@ -46,15 +46,16 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   useEffect(() => {
     const element = root.current
     if (!element || (status !== 'stored' && status !== 'reexport') || typeof IntersectionObserver === 'undefined') return
-    if (impression.current?.actor === actor && impression.current.film === film) return
+    const alreadySeen = () => impression.current?.actor === actor && impression.current.film === film
+    if (alreadySeen()) return
     const observer = new IntersectionObserver(entries => {
-      if (document.visibilityState !== 'visible' || !entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)) return
+      if (alreadySeen() || document.visibilityState !== 'visible' || !entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)) return
       observer.disconnect()
       impression.current = { actor, film, kind: status }
       void trackEvent(SAME_FILM_EVENTS.seen, { version: SAME_FILM_VERSION, surface: 'done_screen', video_id: film, clean_copy: status })
     }, { threshold: 0.5 })
     const recheck = () => {
-      if (document.visibilityState === 'visible' && impression.current?.film !== film) { observer.unobserve(element); observer.observe(element) }
+      if (document.visibilityState === 'visible' && !alreadySeen()) { observer.unobserve(element); observer.observe(element) }
     }
     observer.observe(element)
     document.addEventListener('visibilitychange', recheck)
@@ -65,7 +66,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   if (status === 'error') return <p role="status" className="same-film-retry">{text.error}{' '}
     <button type="button" onClick={() => { setStatus('loading'); setAttempt(n => n + 1) }}>{text.retry}</button></p>
 
-  const params = new URLSearchParams({ tier: 'starter', intro: '1', return: 'wm', video_id: film })
+  const params = new URLSearchParams({ tier: 'starter', billing: 'monthly', intro: '1', return: 'wm', video_id: film })
   const plans = new URLSearchParams()
   if (campaign) { params.set('intent_campaign', campaign); plans.set('intent_campaign', campaign) }
   const metadata = { version: SAME_FILM_VERSION, surface: 'done_screen', video_id: film, clean_copy: status, tier: 'starter' }

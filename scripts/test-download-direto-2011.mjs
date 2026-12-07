@@ -144,7 +144,7 @@ const mutantes = [
   ['sem o nome de baixar', VD, "    u.searchParams.set('download', nomeDoArquivo(filename, caminho))\n", ''],
   ['direto depois de um await', VD, "    if (typeof document === 'undefined' || !document.body) return null\n    if (!deveBaixarDireto", "    if (typeof document === 'undefined' || !document.body) return null\n    if (deveBaixarDireto(device, url, filename, toqueAtivo())) { void Promise.resolve().then(() => { const b = document.createElement('a'); b.setAttribute('href', hrefDoDownloadDireto(url, filename) ?? ''); b.click() }); fire('video_downloaded', { ...base, method: 'direct_link', ms: 0 }); anunciarVideoEntregue({ method: 'direct_link', ms: 0 }); showManualDownloadLink(url, filename, 'direct', base, ++manualLinkToken); return 'fallback_opened' }\n    if (!deveBaixarDireto"],
   ['sem video_downloaded', VD, "    fire('video_downloaded', { ...base, method: 'direct_link', ms: 0 })\n", ''],
-  ['sem o aviso', VD, "    showManualDownloadLink(url, filename, 'direct', base, ++manualLinkToken)\n", ''],
+  ['sem o aviso', VD, "    showManualDownloadLink(url, filename, 'direct', base, ++manualLinkToken, opts.stayOnPage)\n", ''],
   ['aviso do iPhone sem o caminho', VD, "        ? 'It goes to Files › Downloads. For Photos: open it, tap Share, then Save Video. Nothing happened? Tap the button.'", "        ? 'Downloading.'"],
   ['toque repetido baixa de novo', VD, '    if (antes !== undefined && agora - antes < DIRETO_JANELA_MS) {', '    if (false) {'],
   ['desfecho não conta como entregue', VD, "    return 'fallback_opened'\n  } catch {\n    return null\n  }\n}", "    return 'share_cancelled'\n  } catch {\n    return null\n  }\n}"],

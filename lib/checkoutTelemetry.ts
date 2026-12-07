@@ -634,7 +634,8 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
       // Só cliques de ASSINATURA são resgatáveis por este endpoint. Para pacote
       // avulso não sondamos nada: o fallback continua sendo a URL do clique, que
       // é do produto certo e idempotente por 5 min no servidor.
-      const product = checkoutProductFromLaunchUrl(url)
+      // This offer is bound to one delivered film. A generic Starter session could belong to another film.
+      const product = surface === 'same_film_download' ? NOT_RESCUABLE : checkoutProductFromLaunchUrl(url)
       launchProductRef.current = product
       const skipProbe = (attempt: number, outcome: ProbeOutcome, reason: string) => {
         try {

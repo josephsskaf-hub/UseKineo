@@ -94,7 +94,7 @@ checa('passe avulso: preço e crédito intocados (PACK_PRICES[currency], STARTER
 
 console.log('5) cartão do download: os dois botões e a frase')
 const comp = rd('components/growth/DownloadUpsell.tsx')
-checa('o cartão mostra a frase pela fonte única, na língua da tela', comp.includes("import { firstFilmGuarantee } from '@/lib/growth/firstFilmGuarantee'") && comp.includes('{firstFilmGuarantee(lang)}'))
+checa('o cartão mostra a frase pela fonte única, na língua da tela', comp.includes("import { firstFilmGuarantee } from '@/lib/growth/firstFilmGuarantee'") && comp.includes('{offer ? offer.copy.guarantee : firstFilmGuarantee(lang)}'))
 checa('dois botões: plano e avulso', comp.includes('data-download-upsell-cta="plan"') && comp.includes('data-download-upsell-cta="one_time"'))
 const lib = carrega('lib/growth/downloadUpsell.ts')
 checa('avulso = o MESMO SKU do "Just this video" (pack=starter, return=wm)', lib.DOWNLOAD_UPSELL_ONE_TIME_CHECKOUT_PATH === '/api/stripe/checkout?pack=starter&return=wm')
