@@ -218,7 +218,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
               </a>
             </div>
             {updatedChatgptGuide && <p style={{ ...p, margin: '14px auto 0', maxWidth: 640 }}>
-              For narration scripts, <a href={CHATGPT_SCRIPTS_LISTING_URL} style={{ color: C.accent, fontWeight: 700 }}>install Kineo Video Scripts</a>. You can prepare and save scripts without connecting a Kineo account.
+              For narration scripts, <a href={CHATGPT_SCRIPTS_LISTING_URL} style={{ color: C.accent, fontWeight: 700 }}>install Kineo AI</a>. You can prepare and save scripts without connecting a Kineo account.
             </p>}
             {status === 'copied' && (
               <p role="status" style={{ ...p, margin: '14px auto 0', color: C.ok, fontWeight: 700, maxWidth: 640 }}>

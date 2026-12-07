@@ -302,7 +302,7 @@ export function ChatgptConnectSteps({ pasteNote = true }: { pasteNote?: boolean 
         </StepCard>
       ))}
     </ol>
-    <p style={small}>For narration scripts, <a href={CHATGPT_SCRIPTS_LISTING_URL}>install Kineo Video Scripts</a>. You can prepare and save scripts without connecting a Kineo account.</p>
+    <p style={small}>For narration scripts, <a href={CHATGPT_SCRIPTS_LISTING_URL}>install Kineo AI</a>. You can prepare and save scripts without connecting a Kineo account.</p>
     {pasteNote && <p style={small}>You can also <a href="/chatgpt">paste a script into Kineo</a>.</p>}
   </>
   return (
