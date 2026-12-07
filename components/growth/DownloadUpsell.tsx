@@ -5,6 +5,8 @@ import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 // "Make it HD" (o ✨ Enhance de sempre) para filme limpo de quem pagou. Decisões e copy: lib/growth/downloadUpsell.ts.
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
 import { useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import type { SameFilmCopy } from '@/lib/growth/ofertaMesmoFilme0712'
 import { trackEvent } from '@/lib/analytics'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
 import {
@@ -23,20 +25,7 @@ import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 
 
 // Uma impressão por filme+superfície por carregamento de página (remontar o nó não conta de novo).
 const viewedKeys = new Set<string>()
-export function DownloadUpsellCard({
-  copy,
-  surface,
-  videoId,
-  thisFilm,
-  pending,
-  pendingOption,
-  error,
-  onBuy,
-  onBuyOneTime,
-  onDismiss,
-  extra,
-  lang,
-}: {
+type DownloadCardProps = {
   copy: DownloadUpsellCopy
   surface: DownloadUpsellSurface
   videoId: string | null
@@ -52,8 +41,24 @@ export function DownloadUpsellCard({
   extra?: Record<string, unknown>
   /** Língua da tela, só para a frase da garantia (a copy já chega localizada). */
   lang?: string
-}) {
+}
+
+type SameFilmCardProps = Pick<DownloadCardProps, 'surface' | 'videoId' | 'pending' | 'error' | 'onBuy'> & {
+  sameFilm: true
+  copy: SameFilmCopy
+  showReexportNotice: boolean
+  impressionRef: RefObject<HTMLDivElement>
+  plansHref: string
+  onPlans: () => void
+}
+
+export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps) {
+  const { copy, surface, videoId, pending, error, onBuy } = props
+  const offer = 'sameFilm' in props ? props : null
+  const legacy = 'sameFilm' in props ? null : props
+  const { pendingOption, thisFilm, extra, lang } = legacy ?? {}
   useEffect(() => {
+    if (offer) return
     const key = `${surface}:${videoId ?? 'sem-id'}`
     if (viewedKeys.has(key)) return
     viewedKeys.add(key)
@@ -71,7 +76,9 @@ export function DownloadUpsellCard({
   return (
     <div
       role="region"
-      aria-label="Remove watermark and make it HD"
+      ref={offer?.impressionRef}
+      aria-label={offer?.copy.title ?? 'Remove watermark and make it HD'}
+      data-same-film-offer={offer ? '' : undefined}
       data-download-upsell={DOWNLOAD_UPSELL_VERSION}
       data-download-upsell-surface={surface}
       style={{
@@ -85,8 +92,9 @@ export function DownloadUpsellCard({
         textAlign: 'center',
       }}
     >
-      <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.02em' }}>{copy.eyebrow}</div>
+      {legacy && <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.02em' }}>{legacy.copy.eyebrow}</div>}
       <div style={{ marginTop: 4, fontSize: '0.92rem', fontWeight: 800, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</div>
+      {offer?.showReexportNotice && <p className="same-film-reexport">{offer.copy.detail}</p>}
       <button
         type="button"
         onClick={onBuy}
@@ -103,9 +111,9 @@ export function DownloadUpsellCard({
         <span style={{ marginTop: 3, fontSize: '0.66rem', fontWeight: 700, lineHeight: 1.4 }}>{copy.sub}</span>
       </button>
       {/* KINEO-AVULSO-GARANTIA-2810 — a segunda opção, do MESMO tamanho e peso: só este filme, pagamento único. */}
-      {FILM_PASS_LIVE && (      <button
+      {legacy && FILM_PASS_LIVE && (      <button
         type="button"
-        onClick={onBuyOneTime}
+        onClick={legacy.onBuyOneTime}
         disabled={pending}
         data-download-upsell-cta="one_time"
         style={{
@@ -115,25 +123,26 @@ export function DownloadUpsellCard({
           cursor: pending ? 'wait' : 'pointer', opacity: pending ? 0.7 : 1,
         }}
       >
-        <span>{pending && pendingOption === 'one_time' ? copy.pending : copy.oneTimeButton}</span>
-        <span style={{ marginTop: 3, fontSize: '0.66rem', fontWeight: 700, lineHeight: 1.4, color: 'var(--muted)' }}>{copy.oneTimeSub}</span>
+        <span>{pending && pendingOption === 'one_time' ? copy.pending : legacy.copy.oneTimeButton}</span>
+        <span style={{ marginTop: 3, fontSize: '0.66rem', fontWeight: 700, lineHeight: 1.4, color: 'var(--muted)' }}>{legacy.copy.oneTimeSub}</span>
       </button>)}
       <p data-first-film-guarantee="1" style={{ margin: '7px 0 0', fontSize: '0.68rem', fontWeight: 600, lineHeight: 1.4, color: 'var(--muted)' }}>
-        {firstFilmGuarantee(lang)}
+        {offer ? offer.copy.guarantee : firstFilmGuarantee(lang)}
       </p>
       {error ? (
         <p role="alert" style={{ margin: '6px 0 0', fontSize: '0.72rem', fontWeight: 600, color: 'var(--danger)' }}>{error}</p>
       ) : null}
-      <button
+      {offer && <a className="same-film-plans" href={offer.plansHref} onClick={offer.onPlans}>{offer.copy.plans}</a>}
+      {legacy && <button
         type="button"
         onClick={() => {
           void trackEvent('download_upsell_dismissed', { version: DOWNLOAD_UPSELL_VERSION, surface, video_id: videoId, this_film: thisFilm })
-          onDismiss()
+          legacy.onDismiss()
         }}
         style={{ marginTop: 6, background: 'none', border: 'none', color: 'var(--muted)', fontSize: '0.72rem', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}
       >
-        {copy.dismiss}
-      </button>
+        {legacy.copy.dismiss}
+      </button>}
     </div>
   )
 }

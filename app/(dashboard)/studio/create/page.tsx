@@ -24,7 +24,9 @@ import { createClient } from '@/lib/supabase/server'
 import { voiceModeFields } from '@/lib/cinematic/filmVoice2511'
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { maybeActivateReverseTrial } from '@/lib/reverseTrial'
-import { paisDoRequest } from '@/lib/freeFilmPolicy'
+import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { sameFilmReleased } from '@/lib/growth/ofertaMesmoFilme0712'
 import { readKineo1Access } from '@/lib/kineo1Access'
 import { resolveKineo1Flag, seedance15sVisible } from '@/lib/engineLaunchAccess' // KINEO-ENTRADA-SEEDANCE15-2026-09-29: seedance15 = a entrada nova
 import { trialFingerprintFromHeaders } from '@/lib/trialFingerprint'
@@ -326,6 +328,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
         refusalNotice={refusalNotice}
         kineo1Visible={kineo1}
         seedance15={seedance15sVisible(user.email)}
+        {...(sameFilmReleased(contaDaCasaExata(user.email)) && paisDaListaConfirmado(paisDoRequest(headers())) ? { sameFilmOfferEnabled: true } : {})}
         {...(filmLook ? { filmLook, publicLookEntry: searchParams?.look_source === 'create_film' } : {})}
         {...(initialVoiceMode ? { initialVoiceMode } : {})}
       />

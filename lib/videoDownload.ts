@@ -124,6 +124,8 @@ export interface DownloadVideoOptions {
   exportType: string
   /** Tela que originou o clique. */
   surface: DownloadSurface
+  /** Keep the delivery screen available if the browser needs a download retry. */
+  stayOnPage?: boolean
   videoId?: string | null
   /** Metadados extras específicos da tela (opcional). */
   extra?: Record<string, unknown>
@@ -398,12 +400,13 @@ function showManualDownloadLink(
   trigger: ManualLinkTrigger,
   base: Record<string, unknown>,
   token: number,
+  stayOnPage = false,
 ): boolean {
   try {
     if (typeof document === 'undefined' || !document.body) return false
 
-    const href = trigger === 'unavailable' ? null : safeDownloadHref(url, filename, typeof base.surface === 'string' ? base.surface : undefined)
-    if (trigger !== 'unavailable' && !href) return false
+    const href = trigger === 'unavailable' || (stayOnPage && !caminhoDoArquivo(url)) ? null : safeDownloadHref(url, filename, typeof base.surface === 'string' ? base.surface : undefined)
+    if (trigger !== 'unavailable' && !href && !stayOnPage) return false
 
     // Reaproveita o nó do MESMO download em vez de recriá-lo: a transição
     // 'slow' → 'blob_failed' acontece aos ~69s, e se o dedo do usuário estiver
@@ -479,7 +482,7 @@ function showManualDownloadLink(
     if (href) {
       const link = document.createElement('a')
       link.setAttribute('href', href)
-      link.setAttribute('target', '_blank')
+      link.setAttribute('target', stayOnPage ? '_self' : '_blank')
       link.setAttribute('rel', 'noopener noreferrer')
       link.setAttribute('download', filename)
       // `download` é inerte cross-origin. No Supabase o `?download=` força o
@@ -513,7 +516,7 @@ function showManualDownloadLink(
     }
 
     const hint = document.createElement('div')
-    hint.textContent = trigger === 'direct' // KINEO-DOWNLOAD-DIRETO-2011 — onde o arquivo aparece; o botão acima é a 2ª tentativa
+    hint.textContent = stayOnPage && trigger !== 'direct' ? 'Use Download MP4 on this page to try again.' : trigger === 'direct' // KINEO-DOWNLOAD-DIRETO-2011 — onde o arquivo aparece; o botão acima é a 2ª tentativa
       ? base.os === 'ios'
         ? 'It goes to Files › Downloads. For Photos: open it, tap Share, then Save Video. Nothing happened? Tap the button.'
         : 'Check your notifications or the Downloads folder. Nothing happened? Tap the button.'
@@ -788,7 +791,7 @@ export async function downloadVideoFile(
       // conseguindo remover o painel (`hideManualDownloadLink(myToken)`). Um
       // token novo aqui deixaria o painel órfão em cima de um download que deu
       // certo — dizendo "still downloading" com o arquivo já salvo.
-      panelShown = showManualDownloadLink(url, filename, 'retry', base, running.token)
+      panelShown = showManualDownloadLink(url, filename, 'retry', base, running.token, opts.stayOnPage)
     }
     fire('video_download_coalesced', {
       ...base,
@@ -919,7 +922,7 @@ function baixarDireto(opts: DownloadVideoOptions, base: Record<string, unknown>,
     diretoRecente.set(url, agora)
     fire('video_downloaded', { ...base, method: 'direct_link', ms: 0 })
     anunciarVideoEntregue({ method: 'direct_link', ms: 0 })
-    showManualDownloadLink(url, filename, 'direct', base, ++manualLinkToken)
+    showManualDownloadLink(url, filename, 'direct', base, ++manualLinkToken, opts.stayOnPage)
     return 'fallback_opened'
   } catch {
     return null
@@ -1065,7 +1068,7 @@ async function runDownload(
     // já estar obsoleto: sem isto, o download A falhando repintaria o painel
     // do download B com a URL do vídeo A.
     if (myToken !== manualLinkToken) return
-    manualShown = showManualDownloadLink(url, filename, trigger, base, myToken) || manualShown
+    manualShown = showManualDownloadLink(url, filename, trigger, base, myToken, opts.stayOnPage) || manualShown
   }
 
   // Só no mobile: 100% das falhas medidas são mobile e no desktop são 19/19 em
@@ -1229,6 +1232,7 @@ async function runDownload(
     // Rede ou CORS: a navegação direta ainda pode funcionar, e é ESTE o caso
     // dos 10 eventos medidos (`http_status: null` em 10 de 10).
     showManual('blob_failed')
+    if (opts.stayOnPage) return 'unavailable'
   }
 
   // ── Degrau 2: aba nova. Pode ser BARRADA (estamos fora do gesto). ────────

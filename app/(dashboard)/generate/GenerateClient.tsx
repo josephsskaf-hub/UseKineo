@@ -172,6 +172,8 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 // KINEO-DOWNLOAD-OFERTA-2810 — "Remove watermark + HD" no instante do download; "Make it HD" para filme limpo pago.
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
+import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
+import { SAME_FILM_EVENTS, SAME_FILM_VERSION, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
 import { OFERTA_APOS_DOWNLOAD_0312, cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
 import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
@@ -1234,6 +1236,7 @@ export default function GenerateClient({
   filmLook,
   publicLookEntry = false,
   initialVoiceMode,
+  sameFilmOfferEnabled = false,
 }: {
   initialViralPrompt?: string
   initialUserId: string
@@ -1258,6 +1261,7 @@ export default function GenerateClient({
   filmLook?: FilmLook
   publicLookEntry?: boolean
   initialVoiceMode?: FilmVoiceMode
+  sameFilmOfferEnabled?: boolean
 }) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
@@ -2694,6 +2698,7 @@ export default function GenerateClient({
   // through /api/stripe/checkout?tier=basic (GET redirect to Stripe).
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const episodeActor = useAccountActor()
+  const sameFilmImpression = useRef<SameFilmImpression | null>(null)
   const selectedInThisEditor = useRef<string | null>(null)
   const [episodeWall, setEpisodeWall] = useState<EpisodeChoice | null>(null)
   const visibleEpisodeWall = CONTINUATION_CREDIT_MODAL_0612 && episodeWall?.film.owner === episodeActor && episodeActor === initialUserId ? episodeWall : null
@@ -6079,6 +6084,12 @@ export default function GenerateClient({
   // download não espera por nada daqui. Vale para trial e para a coorte do Filme15 (o bloco da versão completa segue
   // no lugar dele, abaixo).
   const downloadUpsellKey = publicVideoId || finalVideoUrl || null
+  const sameFilmEligible = sameFilmOfferEnabled && episodeActor === initialUserId && phase === 'done' &&
+    Boolean(publicVideoId && finalVideoUrl) && serverWatermark === true && !wmUnlocking &&
+    activationAccountStatus === 'free' && notPaidProven && !hasPaid && planTier === 'free'
+  const sameFilmRequested = sameFilmEligible && downloadUpsellClick?.key === publicVideoId
+  const sameFilmDownloaded = sameFilmRequested && watermarkedDownloadConfirmed && downloadDelivered &&
+    downloadedShowcaseVideoId === publicVideoId
   const downloadUpsell = decideDownloadUpsell({
     downloadClicked: Boolean(downloadUpsellKey) && phase === 'done' && downloadUpsellClick?.key === downloadUpsellKey,
     hasWatermark: currentResultHasWatermark,
@@ -11472,11 +11483,14 @@ export default function GenerateClient({
         ? 'current_asset'
         : 'clean'
     e.preventDefault()
+    const priorOffer = sameFilmEligible && sameFilmImpression.current?.film === publicVideoId &&
+      sameFilmImpression.current.actor === initialUserId ? sameFilmImpression.current : null
     const outcome = await downloadVideoFile({
       url: finalVideoUrl,
       filename,
       exportType,
       surface: 'done_screen',
+      ...(sameFilmEligible ? { stayOnPage: true } : {}),
       videoId: publicVideoId ?? null,
       onBlobReady: (blob) => {
         downloadedVideoBlobRef.current = blob
@@ -11490,6 +11504,9 @@ export default function GenerateClient({
     // significa que o vídeo abriu numa aba: o arquivo ESTÁ na mão da pessoa.
     // `popup_blocked` e `unavailable` continuam (corretamente) não contando.
     const delivered = outcome === 'blob' || outcome === 'fallback_opened'
+    if (priorOffer && delivered && exportType === 'watermarked') {
+      void trackEvent(SAME_FILM_EVENTS.download, { version: SAME_FILM_VERSION, surface: 'done_screen', video_id: priorOffer.film, clean_copy: priorOffer.kind })
+    }
     if (delivered && exportType === 'watermarked') {
       setWatermarkedDownloadConfirmed(true)
     }
@@ -13947,6 +13964,10 @@ export default function GenerateClient({
     ? (cleanUpsell.tier === 'basic' ? formatCheckoutMoney(postVideoCurrency, getTierPrice('basic', postVideoCurrency, postVideoRegion)) : postVideoRenewalPrice)
     : null
   const renderDownloadUpsell = (anchor: 'top' | 'main') =>
+    sameFilmRequested ? (anchor === 'top' && sameFilmDownloaded && publicVideoId
+      ? <SameFilmDownloadOffer key={`${initialUserId}:${publicVideoId}`} actor={initialUserId} film={publicVideoId}
+          language={capacityLocale} campaign={intentCampaign} impression={sameFilmImpression} />
+      : null) :
     cleanDownloadUpsell.visible && (cleanReadySlot && !offerAfterDownload ? anchor === 'top' : downloadUpsellClick?.anchor === anchor) ? (
       <CleanDownloadUpsellCard
         trigger={cleanReadyTrigger}
@@ -18210,7 +18231,7 @@ export default function GenerateClient({
                   href={finalVideoUrl}
                   onClick={(e) => { void trackEvent('done_download_top_clicked', { video_id: publicVideoId ?? null, watermarked: currentResultHasWatermark }); void handleDownload(e) }}
                   download={`${slugifyTitle(analysis?.title) || `kineo-${duration}s`}.mp4`}
-                  target="_blank"
+                  target={sameFilmEligible ? '_self' : '_blank'}
                   rel="noreferrer"
                   data-testid="done-download-top"
                   aria-label="Download MP4"
@@ -18222,7 +18243,7 @@ export default function GenerateClient({
                 {/* KINEO-DOWNLOAD-OFERTA-2810 — a oferta nasce ao lado do botão apertado; filme limpo pago ganha o HD. */}
                 {renderDownloadUpsell('top')}
                 {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}
-                {showReadyOffer && (
+                {showReadyOffer && !sameFilmRequested && (
                   <div className="done-ready-offer" ref={fullVersionOfferEligible ? fullVersionOfferRef : undefined}>
                     {fullVersionOfferEligible
                       ? <FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />
@@ -19061,7 +19082,7 @@ export default function GenerateClient({
                     compartilhar e publicar) moram aqui. */}
                 <details className="ff-mais" data-ff-mais="" onToggle={(e) => setMaisAberto((e.currentTarget as HTMLDetailsElement).open)}>
                   <summary>More</summary>
-                  {(maisAberto || !umQuadro) && <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />}{/* a leitura da recarga grava recarga_assinante_shown: só com o More aberto */}
+                  {(maisAberto || !umQuadro) && <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer && !sameFilmRequested} showPlanLink={!isPaidAccount && !sameFilmRequested} />}{/* a leitura da recarga grava recarga_assinante_shown: só com o More aberto */}
                 {/* BEGIN COMPRA-CLAREZA-2610 result-review */}
                 {(maisAberto || !umQuadro) && <FirstFilmRedo videoId={publicVideoId} />}{/* KINEO-REFAZER-1O-FILME-3010 — o 1º vídeo da conta ganha 1 refação grátis; no cartão, só com o "More" aberto (a impressão conta o que foi visto) */}
                 <ResultScriptReview key={publicVideoId ?? finalVideoUrl ?? 'result'} initialScript={prompt} onReview={handleReviewResultScript} />

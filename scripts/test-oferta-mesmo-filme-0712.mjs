@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import vm from 'node:vm'
+import ts from 'typescript'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import * as jsx from 'react/jsx-runtime'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const read = file => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
+const policyFile = 'lib/growth/ofertaMesmoFilme0712.ts'
+const componentFile = 'components/growth/SameFilmDownloadOffer.tsx'
+const cardFile = 'components/growth/DownloadUpsell.tsx'
+const generatorFile = 'app/(dashboard)/generate/GenerateClient.tsx'
+const serverFile = 'app/(dashboard)/studio/create/page.tsx'
+const downloadFile = 'lib/videoDownload.ts'
+const files = Object.fromEntries([policyFile, componentFile, cardFile, generatorFile, serverFile, downloadFile].map(path => [path, read(path)]))
+const cache = new Map()
+function load(code, name, imports, globals = {}) {
+  if (!cache.has(code)) cache.set(code, ts.transpileModule(code, { fileName: name, compilerOptions: {
+    target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
+  }}).outputText)
+  const exports = {}
+  vm.runInNewContext(cache.get(code), { exports, URLSearchParams, AbortController, ...globals,
+    require(id) { assert.ok(Object.hasOwn(imports, id), 'Unexpected test dependency: ' + id); return imports[id] },
+  }, { filename: name })
+  return exports
+}
+const canonical = createOfflineLoader()('lib/checkoutPricing.ts')
+const fakePrice = { ...canonical, INDIVIDUAL_PLAN_NAMES: { starter:'Test plan' }, TIER_CREDITS:{ starter:73 },
+  MONTHLY_REFUND_DAYS:11, getTierPrice:()=>1349, formatCheckoutMoney:()=> 'USD-fixture' }
+const film='00000000-0000-4000-8000-000000000021'
+const actor='fixture-owner'
+
+function expression(src, name) {
+  const found=src.match(new RegExp('  const '+name+' = ([\\s\\S]+?)\\n  (?:const |//)'))
+  assert.ok(found, 'Missing product expression: '+name)
+  return found[1]
+}
+function rules(s){
+  const policy=load(s[policyFile],policyFile,{'@/lib/checkoutPricing':fakePrice})
+  assert.equal(policy.OFERTA_MESMO_FILME_0712,'off','Default release')
+  for(const mode of ['off','internal','public'])for(const internal of [false,true]){
+    assert.equal(policy.sameFilmReleased(internal,mode),mode==='public'||(mode==='internal'&&internal),'Release audience')
+  }
+  const server=s[serverFile].match(/\.\.\.\((sameFilmReleased\([^\n]+?) \? \{ sameFilmOfferEnabled: true \} : \{\}\)/)
+  assert.ok(server,'Server gate mounted')
+  for(const mode of ['off','internal','public'])for(const email of ['house','external'])for(const country of ['US',null]){
+    const enabled=vm.runInNewContext(server[1],{user:{email},contaDaCasaExata:mail=>mail==='house',sameFilmReleased:b=>policy.sameFilmReleased(b,mode),headers:()=>country,paisDoRequest:h=>h,paisDaListaConfirmado:c=>c==='US'?c:null})
+    assert.equal(!!enabled,!!country&&(mode==='public'||mode==='internal'&&email==='house'),'Trusted server gate')
+  }
+  const base={sameFilmOfferEnabled:true,episodeActor:actor,initialUserId:actor,phase:'done',publicVideoId:film,finalVideoUrl:'file',serverWatermark:true,wmUnlocking:false,activationAccountStatus:'free',notPaidProven:true,hasPaid:false,planTier:'free'}
+  const eligible=state=>vm.runInNewContext(expression(s[generatorFile],'sameFilmEligible'),{...base,...state})
+  assert.equal(eligible({}),true)
+  for(const delta of [{sameFilmOfferEnabled:false},{episodeActor:'other'},{episodeActor:null},{phase:'rendering'},{publicVideoId:null},{finalVideoUrl:null},{serverWatermark:false},{serverWatermark:null},{wmUnlocking:true},{activationAccountStatus:'loading'},{notPaidProven:false},{hasPaid:true},{planTier:'starter'}])assert.ok(!eligible(delta),'Download eligibility')
+  const current={sameFilmRequested:true,publicVideoId:film,downloadedShowcaseVideoId:film,watermarkedDownloadConfirmed:true,downloadDelivered:true}
+  assert(vm.runInNewContext(expression(s[generatorFile],'sameFilmDownloaded'),current))
+  for(const delta of [{sameFilmRequested:false},{downloadDelivered:false},{downloadedShowcaseVideoId:'old'},{watermarkedDownloadConfirmed:false}])assert(!vm.runInNewContext(expression(s[generatorFile],'sameFilmDownloaded'),{...current,...delta}),'Successful same-film download')
+  assert.match(s[generatorFile],/showReadyOffer && !sameFilmRequested && \(/,'Single offer in the ready slot')
+  assert.match(s[generatorFile],/anchor === 'top' && sameFilmDownloaded && publicVideoId/,'Single top mount')
+  assert.match(s[generatorFile],/priorOffer && delivered && exportType === 'watermarked'[\s\S]{0,130}SAME_FILM_EVENTS.download/,'Subsequent marked download event')
+  assert.match(s[generatorFile],/\.\.\.\(sameFilmEligible \? \{ stayOnPage: true \} : \{\}\)/,'Download stays on the page')
+  assert.match(s[downloadFile],/showManual\('blob_failed'\)\s*if \(opts.stayOnPage\) return 'unavailable'[\s\S]*?window\.open/,'No popup on failed transfer')
+  assert.match(s[downloadFile],/setAttribute\('target', stayOnPage \? '_self' : '_blank'\)/,'Manual retry target')
+  for(const [lang,plan,cancel,refund] of [['en','Get Test plan','Cancel anytime','full refund'],['de','Test plan wählen','kündbar','Erstattung'],['fr','Choisir Test plan','Résiliable','remboursement'],['es','Elegir Test plan','Cancela','reembolso']]){
+    const text=policy.sameFilmCopy(lang,'standard',true)
+    assert.equal(text.button,plan,'Canonical plan name')
+    assert.ok(text.sub.includes('USD-fixture')&&text.sub.includes('73')&&text.sub.includes(cancel),'Canonical price and cancellation')
+    assert.ok(text.guarantee.includes(refund)&&text.guarantee.includes('11'),'Local guarantee')
+    assert.ok(!policy.sameFilmCopy(lang,'standard',false).sub.includes('USD-fixture'),'Unconfirmed currency')
+  }
+  return policy
+}
+
+const noOp=()=>{}
+async function mount(s,policy,answer,{code=200,variant='en'}={}){
+  let index=0,observer=null
+  const refValue={},state=[],effects=[],calls=[],events=[],checkout=[]
+  const hooks={
+    useState(initial){const key=index++;if(!(key in state))state[key]=initial;return [state[key],v=>{state[key]=typeof v==='function'?v(state[key]):v}]},
+    useRef(initial){const key=index++;return state[key]??=( {current:initial} )},
+    useEffect(fn,deps){const key=index++;if(state[key]&&state[key].deps.every((d,i)=>Object.is(d,deps[i])))return;state[key]?.cleanup?.();state[key]={deps};effects.push(()=>{state[key].cleanup=fn()})},
+  }
+  const launch={pending:null,error:null,launch:(key,url,meta)=>{checkout.push({key,url,meta});return true}}
+  const event=(name,meta)=>{events.push({name,meta});return Promise.resolve(true)}
+  const doc={visibilityState:'visible',addEventListener:noOp,removeEventListener:noOp}
+  const imports={'react':hooks,'react/jsx-runtime':jsx,'@/components/growth/DownloadUpsell':{DownloadUpsellCard:()=>null},
+    '@/lib/analytics':{trackEvent:event},'@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>launch},
+    '@/lib/checkoutPricing':canonical,'@/lib/growth/ofertaMesmoFilme0712':policy}
+  const globals={document:doc,IntersectionObserver:class{constructor(cb){observer=cb}observe(){}disconnect(){}unobserve(){}},
+    fetch:async(url,opts)=>{calls.push({url,opts});assert(opts.credentials==='same-origin'&&opts.cache==='no-store');return url.includes('/library/offer-currency')?{ok:true,json:async()=>({settlement_currency:'usd'})}:{ok:code===200,json:async()=>answer}}}
+  const {SameFilmDownloadOffer}=load(s[componentFile],componentFile,imports,globals)
+  const impression={current:null}
+  const paint=()=>{index=0;const el=SameFilmDownloadOffer({actor,film,language:variant,campaign:'organic',impression});if(el?.props?.impressionRef)el.props.impressionRef.current=refValue;for(const e of effects.splice(0))e();return el}
+  const pending=paint();assert.equal(pending,null,'No purchase before server reply')
+  await new Promise(r=>setImmediate(r))
+  const el=paint()
+  return {el,calls,checkout,events,impression,observer,doc}
+}
+async function exercise(s) {
+  const p=rules(s)
+  for(const status of ['stored','reexport']){
+    const m=await mount(s,p,{video_id:film,status})
+    assert.equal(m.calls.filter(c=>c.url==='/api/compose/clean-copy?video_id='+film).length,1,'Reads bound film')
+    assert(m.el?.props?.sameFilm,'Existing DownloadUpsellCard')
+    assert.equal(m.el.props.showReexportNotice,status==='reexport','Truthful audio notice')
+    assert.equal(m.events.length,0,'No impression on mount')
+    m.observer([{isIntersecting:false,intersectionRatio:0}]);assert.equal(m.events.length,0,'Offscreen')
+    m.doc.visibilityState='hidden';m.observer([{isIntersecting:true,intersectionRatio:1}]);assert.equal(m.events.length,0,'Hidden tab')
+    m.doc.visibilityState='visible';m.observer([{isIntersecting:true,intersectionRatio:1}]);assert.equal(m.events[0].name,p.SAME_FILM_EVENTS.seen,'Visible impression')
+    assert.equal(m.impression.current.film,film)
+    m.el.props.onPlans();assert.equal(m.checkout.length,0);assert.equal(m.el.props.plansHref,'/pricing?intent_campaign=organic#plans');assert.equal(m.events.at(-1).name,p.SAME_FILM_EVENTS.plans)
+    m.el.props.onBuy();assert.equal(m.checkout.length,1,'Direct monthly checkout')
+    const url=new URL(m.checkout[0].url,'https://fixture.invalid')
+    assert.equal(url.pathname,'/api/stripe/checkout');assert.equal(url.searchParams.get('tier'),'starter');assert.equal(url.searchParams.get('return'),'wm')
+    assert.equal(url.searchParams.get('video_id'),film,'Bound checkout film')
+    assert.equal(url.searchParams.get('intent_campaign'),'organic');assert.equal(m.events.at(-1).name,p.SAME_FILM_EVENTS.plan)
+    assert(m.events.every(e=>e.meta.video_id===film&&e.meta.clean_copy===status))
+    const html=renderCard(s,m.el.props)
+    assert.equal((html.match(/<button/g)||[]).length,1,'Single buy button')
+    assert.ok(html.includes('See all plans'));assert.equal(html.includes('Narration, music and timing may change.'),status==='reexport','Rendered audio notice')
+  }
+  for(const [body,code] of [[{video_id:film,status:'unavailable'},200],[{video_id:'wrong',status:'stored'},200],[{video_id:film,status:'stored'},503],[{video_id:film,status:'unknown'},200],[{},200]]){
+    const m=await mount(s,p,body,{code})
+    assert(!m.el?.props?.sameFilm&&!m.events.length&&!m.checkout.length,'Unconfirmed file has no checkout')
+  }
+}
+function renderCard(s,props) {
+  const deps={'react':React,'react/jsx-runtime':jsx,'@/lib/checkoutTelemetry':{},'@/lib/analytics':{},
+    '@/lib/offers/avulsoUnico3110':{FILM_PASS_LIVE:true},'@/lib/growth/firstFilmGuarantee':{firstFilmGuarantee:()=>'Legacy guarantee'},
+    '@/lib/growth/downloadUpsell':{},'@/lib/growth/deliveryOfferAnalytics':{},'@/lib/growth/deliveryOfferEvents':{},'@/lib/downloadNosso':{}}
+  const {DownloadUpsellCard}=load(s[cardFile],cardFile,deps)
+  return renderToStaticMarkup(React.createElement(DownloadUpsellCard,props))
+}
+await exercise(files)
+const mutants=[
+ [policyFile,"= 'off'\n","= 'public'\n",/Default release/],
+ [policyFile,"mode === 'internal' && internal","mode === 'internal'",/Release audience/],
+ [generatorFile,'serverWatermark === true && !wmUnlocking','serverWatermark !== false && !wmUnlocking',/Download eligibility/],
+ [generatorFile,'const sameFilmDownloaded = sameFilmRequested && watermarkedDownloadConfirmed','const sameFilmDownloaded = sameFilmRequested',/Successful same-film download/],
+ [generatorFile,'showReadyOffer && !sameFilmRequested','showReadyOffer',/Single offer/],
+ [componentFile,"result?.video_id !== film || ","",/Unconfirmed file has no checkout/],
+ [componentFile,"if (!response.ok) throw","if (false) throw",/Unconfirmed file has no checkout/],
+ [componentFile,"showReexportNotice={status === 'reexport'}","showReexportNotice={true}",/Truthful audio notice/],
+ [componentFile,"return: 'wm', video_id: film","return: 'wm'",/Bound checkout film/],
+ [componentFile,'!entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)','false',/Offscreen/],
+ [downloadFile,"if (opts.stayOnPage) return 'unavailable'","if (false) return 'unavailable'",/No popup/],
+ [policyFile,"INDIVIDUAL_PLAN_NAMES.starter","'Starter'",/Canonical plan name/],
+]
+for(const [file,old,replacement,why] of mutants){
+  assert.equal(files[file].split(old).length,2,'Mutant target: '+old)
+  await assert.rejects(()=>exercise({...files,[file]:files[file].replace(old,replacement)}),why)
+}
+console.log('PASS · gate OFF/internal/public, estados de entrega, quatro idiomas, cotação, impressão visível, CTA, atribuição e download · '+mutants.length+' mutantes.')
+

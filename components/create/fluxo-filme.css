@@ -121,6 +121,17 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 .fluxo-filme .ff-mais > summary::-webkit-details-marker{display:none}
 .fluxo-filme .ff-mais > summary::after{content:'▾';font-size:12px}
 .fluxo-filme .ff-mais[open] > summary::after{content:'▴'}
+.fluxo-filme .done-result-heading:has([data-same-film-offer]){display:flex!important;flex-direction:column!important;align-items:center!important}
+.fluxo-filme .done-result-heading:has([data-same-film-offer]) > h2{order:0!important}
+.fluxo-filme .done-result-heading:has([data-same-film-offer]) > .done-download-primary{order:1!important;background:var(--card)!important;color:var(--text)!important;border:1px solid var(--border)!important}
+.fluxo-filme .done-result-heading > [data-same-film-offer]{order:2!important;box-sizing:border-box;max-width:100%;margin:12px auto 2px!important;padding:14px 18px 2px!important;border-color:var(--border)!important;box-shadow:none!important}
+.fluxo-filme [data-same-film-offer] > div:first-child{font-size:clamp(17px,2.8vw,21px)!important;letter-spacing:-.025em;line-height:1.23!important;margin-top:0!important}
+.fluxo-filme .same-film-reexport{font-size:13px;line-height:1.45;color:var(--muted);margin:5px auto 0}
+.fluxo-filme [data-same-film-offer] [data-download-upsell-cta]{min-height:48px;padding:8px 12px!important}
+.fluxo-filme [data-same-film-offer] [data-download-upsell-cta] > span:first-child{font-size:16px;line-height:1.2}
+.fluxo-filme [data-same-film-offer] [data-download-upsell-cta] > span+span,.fluxo-filme [data-same-film-offer] [data-first-film-guarantee]{font-size:12px!important}
+.fluxo-filme [data-same-film-offer] [data-first-film-guarantee]{line-height:1.45!important;margin:9px auto 0!important}
+.fluxo-filme .same-film-plans,.fluxo-filme .same-film-retry button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-weight:700;font-size:13px;color:var(--text);text-underline-offset:3px;text-decoration:underline}
 .fluxo-filme .ff-mais[open]{display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:8px}
 /* o bloco de apoio (publicar e ganhar crédito, "What to do next") também é "More": só aparece com o menu aberto */
 .fluxo-filme[data-um-quadro] .done-result:has(.ff-mais:not([open])) .done-result-support{display:none!important}
