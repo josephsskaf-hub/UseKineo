@@ -10,6 +10,7 @@ import { notFound } from 'next/navigation'
 import Footer from '@/components/Footer'
 import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficCitation2310'
 import CitationFilmFacts0312 from '@/components/seo/CitationFilmFacts0312'
+import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import { CITATION_FORMAT_CSS } from '@/lib/growth/citationFormatHero2411'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 // KINEO-STARTER-NAS-30-2026-08-17 — ver a nota extensa no hero. Client
@@ -610,6 +611,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: 0 }}>
             {n.h1}
           </h1>
+          {isCartoon && <ChatgptCitaAnswer0712 path="/free-ai-shorts/cartoon" align="center" />}
           {params.niche === 'horror' ? <CitationDirectAnswer page="horror" /> : <p style={{ fontSize: '1.02rem', color: '#2A2F37', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
             {n.intro}
           </p>}

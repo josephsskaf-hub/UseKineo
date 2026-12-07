@@ -17,6 +17,7 @@ import ExitIntentOffer from '@/components/ExitIntentOffer'
 import Footer from '@/components/Footer'
 import LocalizedScriptHandoff from '@/components/LocalizedScriptHandoff'
 import CitationFilmFacts0312 from '@/components/seo/CitationFilmFacts0312'
+import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import { CITATION_FORMAT_CSS } from '@/lib/growth/citationFormatHero2411'
 import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
@@ -84,6 +85,7 @@ export default function FreeShortsGeneratorLangPage({ params }: { params: { lang
         <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.9rem)', fontWeight: 900, lineHeight: 1.1, margin: '18px 0 0', fontFamily: 'var(--font-display), var(--font-inter), sans-serif' }}>
           {L.h1}
         </h1>
+        {L.code === 'de' && <ChatgptCitaAnswer0712 path="/free-shorts-generator/de" />}
         <p style={{ fontSize: '1.08rem', color: reviewedLanguage ? 'var(--kpl-body)' : '#86868b', lineHeight: 1.6, margin: '16px 0 0' }}>{L.lead}</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: heroV2 ? 14 : 12, alignItems: 'center', margin: heroV2 ? '14px 0 0' : '18px 0 0' }}>
           <Link

@@ -10,6 +10,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
+import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import Footer from '@/components/Footer'
 import UgcVideo from '@/components/ugc/UgcVideo'
 import KidsCtaLink from '@/components/kidsCartoon/KidsCtaLink'
@@ -194,6 +195,7 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
           <div>
             <p className="kug-eyebrow">{c.eyebrow}</p>
             <h1>{c.h1}</h1>
+            {!pt && <ChatgptCitaAnswer0712 path="/ai-kids-cartoon-videos" />}
             <p className="kug-lead">{c.lead}</p>
             <div className="kug-actions">
               <KidsCtaLink className="kug-cta" campaign={campaign} placement="hero">{c.cta} <span aria-hidden="true">→</span></KidsCtaLink>

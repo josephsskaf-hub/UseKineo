@@ -4,6 +4,7 @@ import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentF
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import Topo3PioresHero0712, { TOPO_3_PIORES_MAIN_CLASS } from '@/components/seo/Topo3PioresHero0712'
 import { TOPO_3_PIORES_SPECS, topo3PioresEnabled } from '@/lib/seo/topo3Piores0712'
+import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 // SEO / citações: /how-much-do-instagram-reels-pay. Irmã de
 // /how-much-do-youtube-shorts-pay (mesmo molde: server component, force-static,
 // tema escuro, FAQPage + BreadcrumbList + Article JSON-LD espelhando o texto
@@ -400,6 +401,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
         <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>
           How Much Do Instagram Reels Pay Per 1,000 Views? (2026)
         </h1>
+        <ChatgptCitaAnswer0712 path="/how-much-do-instagram-reels-pay" />
         <p style={{ color: '#d2d2d7', fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           {SHORT_ANSWER}
         </p>

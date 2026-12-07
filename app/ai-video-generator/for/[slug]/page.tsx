@@ -21,6 +21,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Footer from '@/components/Footer'
 import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficCitation2310'
+import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
+import { isChatgptCita0712Path } from '@/lib/seo/chatgptCita0712Paths'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
 import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
@@ -185,6 +187,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             {offerName} · {engineCost} credits per 60-second film
           </div>
           <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: '16px 0 0' }}>{p.h1}</h1>
+          {(() => { const citaPath = intentPagePath(p.slug); return isChatgptCita0712Path(citaPath) ? <ChatgptCitaAnswer0712 path={citaPath} align="center" /> : null })()}
           {batchPage && !story && <BuyerBatch2Lead page={batchPage} />}
           {params.slug === 'urdu' && <BuyerLead2011 kind="urdu" />}
           {params.slug === 'urdu' ? <CitationDirectAnswer page="urdu" /> : <p style={{ fontSize: '1.02rem', color: tint('#5A5F67'), lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{story ? STORY_VIDEO_COPY.intro : p.intro}</p>}

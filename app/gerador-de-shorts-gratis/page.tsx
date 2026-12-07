@@ -17,6 +17,7 @@ import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO, VITRINE_LINHA_PT } from '@/lib
 import ExitIntentOffer from '@/components/ExitIntentOffer'
 import Footer from '@/components/Footer'
 import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficCitation2310'
+import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import LocalizedScriptHandoff from '@/components/LocalizedScriptHandoff'
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
@@ -96,6 +97,7 @@ export default function GeradorDeShortsPage() {
         <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.9rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0', fontFamily: 'var(--font-display), var(--font-inter), sans-serif' }}>
           {heroV2 ? 'Crie um Short vertical narrado sem aparecer' : 'Crie um Short sem aparecer — grátis'}
         </h1>
+        <ChatgptCitaAnswer0712 path="/gerador-de-shorts-gratis" />
         {heroV2 ? (
           <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
             Escreva uma ideia ou cole seu roteiro e o Kineo gera cenas 9:16, voz em português, legendas sincronizadas e música opcional em um MP4 pronto para postar.

@@ -3,6 +3,7 @@ import { CITATION_TOOL_DRAFT_SLUGS, CITATION_PAGES_RELEASE, CITATION_DRAFT_SLUGS
 import type { MetadataRoute } from 'next'
 import { CITATION_FILM_REVIEW_LASTMOD, CITATION_FILM_REVIEW_PATHS } from '@/lib/seo/citationFilmReview0312'
 import { applySeoP1Updated0612Lastmod } from '@/lib/seo/seoIndexnow0612'
+import { applyChatgptCita0712Lastmod } from '@/lib/seo/chatgptCita0712Paths'
 import { SHORTS_TOP_LASTMOD, SHORTS_TOP_PATH, SHORTS_TOP_RELEASE } from '@/lib/seo/shortsTop0612'
 import { NICHE_SLUGS } from './free-ai-shorts/[niche]/page'
 import { COMPETITOR_SLUGS } from './alternatives/[competitor]/page'
@@ -141,7 +142,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const previous = entry.lastModified ? new Date(entry.lastModified) : null
     return previous && previous >= fluxReview ? entry : { ...entry, lastModified: fluxReview }
   })
-  return applySeoP1Updated0612Lastmod(withFlux)
+  return applySeoP1Updated0612Lastmod(applyChatgptCita0712Lastmod(withFlux))
 }
 
 function applyShortFilmSealLastmod(entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap {

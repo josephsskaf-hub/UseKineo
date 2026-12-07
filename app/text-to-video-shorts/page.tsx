@@ -7,6 +7,7 @@ import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficCitation2310'
+import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import AgencyVolumeBridge from '@/components/AgencyVolumeBridge'
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home (no lugar do player do exemplo velho)
@@ -135,6 +136,7 @@ export default function TextToVideoShortsPage() {
         <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.85rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0' }}>
           Turn Text Into a Finished YouTube Short
         </h1>
+        <ChatgptCitaAnswer0712 path="/text-to-video-shorts" />
         {heroV2 ? (
           <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
             Paste an idea or a finished script — Kineo builds matched 9:16 scenes, synced AI voiceover, burned-in captions, and optional music in one vertical MP4.

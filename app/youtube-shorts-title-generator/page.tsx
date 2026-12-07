@@ -1,4 +1,5 @@
 import OrganicFilmBox from '@/components/seo/OrganicFilmBox'
+import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
@@ -129,6 +130,7 @@ export default function YouTubeShortsTitleGeneratorPage() {
         <header className="publish-hero">
           <p className="publish-eyebrow">Free publishing tool · no signup</p>
           <h1>YouTube Shorts titles, description and hashtags — from one topic.</h1>
+          <ChatgptCitaAnswer0712 path="/youtube-shorts-title-generator" align="center" />
           <p>Pick an angle before you post. Get 10 concise title options, one editable description and up to 10 focused hashtags without uploading a video or opening an account.</p>
         </header>
 
