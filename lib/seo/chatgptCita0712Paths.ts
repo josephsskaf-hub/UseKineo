@@ -13,16 +13,16 @@ export const CHATGPT_CITA_0712_BASE = 'https://www.usekineo.com'
 export const CHATGPT_CITA_0712_LASTMOD_ISO = '2026-12-07T18:00:00.000Z'
 
 export const CHATGPT_CITA_0712_FLAGS = {
-  '/free-ai-shorts/cartoon': false,
-  '/text-to-video-shorts': false,
-  '/how-much-do-instagram-reels-pay': false,
-  '/youtube-shorts-title-generator': false,
-  '/gerador-de-shorts-gratis': false,
-  '/ai-video-generator/for/story-videos': false,
-  '/ai-video-generator/for/instagram-reels': false,
-  '/ai-kids-cartoon-videos': false,
-  '/free-shorts-generator/de': false,
-  '/ai-video-generator/for/youtube-shorts': false,
+  '/free-ai-shorts/cartoon': true,
+  '/text-to-video-shorts': true,
+  '/how-much-do-instagram-reels-pay': true,
+  '/youtube-shorts-title-generator': true,
+  '/gerador-de-shorts-gratis': true,
+  '/ai-video-generator/for/story-videos': true,
+  '/ai-video-generator/for/instagram-reels': true,
+  '/ai-kids-cartoon-videos': true,
+  '/free-shorts-generator/de': true,
+  '/ai-video-generator/for/youtube-shorts': true,
 } as const
 
 export type ChatgptCita0712Path = keyof typeof CHATGPT_CITA_0712_FLAGS
