@@ -4,6 +4,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import PublishKitClient from './PublishKitClient'
+import { isSiteNovoPublicSeoActive } from '@/lib/siteNovoSeo'
+import { SEO_LUZ_STYLE_CSS } from '@/components/siteNovo/seoLuzStyle'
 
 const BASE = 'https://www.usekineo.com'
 
@@ -149,7 +151,7 @@ export default function YouTubeShortsTitleGeneratorPage() {
         </section>
       </div>
       <Footer />
-      <style dangerouslySetInnerHTML={{ __html: PAGE_CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: isSiteNovoPublicSeoActive() ? PAGE_CSS + '\n' + SEO_LUZ_STYLE_CSS : PAGE_CSS }} />
     </main>
   )
 }

@@ -108,7 +108,7 @@ import { MADE_WITH_KINEO_HREF, MADE_WITH_KINEO_LABEL, MADE_WITH_KINEO_NAV_ITEM }
 import WelcomeOfferModal from '@/components/WelcomeOfferModal' // KINEO-WELCOME20-2026-08-25
 import SignupConversionTracker from '@/components/SignupConversionTracker' // KINEO-POUSO-VITRINE-2026-08-25
 import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
-import { useSiteNovoActive } from '@/lib/siteNovoContext'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EDITION_HOME_CSS } from '@/components/siteNovo/homeStyle'
 import HomeIdeaBox from '@/components/home/HomeIdeaBox'
@@ -143,6 +143,7 @@ type Props = {
   showFilmCartoonShowcase?: boolean
   watchVisitor?: boolean
   clipsFirst?: boolean
+  siteNovoActive?: boolean
 }
 
 const KLP_CSS = `
@@ -825,8 +826,8 @@ export default function KineoLanding({
   showFilmCartoonShowcase = false,
   watchVisitor = false,
   watchPreview = false,
+  siteNovoActive = SITE_NOVO_SALVIA_0712,
 }: Props & { engineWall?: WallVideo[]; trending?: WallVideo[] }) {
-  const siteNovoActive = useSiteNovoActive()
   const editionHome = siteNovoActive && !watchPreview
   const isSignedIn = Boolean(initialUser)
   const showPlans = !isSignedIn && CAMINHO_DA_COMPRA_0312 === "on"

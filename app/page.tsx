@@ -208,6 +208,7 @@ export default async function HomePage({
         clipsFirst={clipsFirst}
         watchVisitor={WATCH_HOME_ENABLED && !user}
         showFilmCartoonShowcase
+        siteNovoActive={siteNovoActive}
       />
       <HomeProjection placement="b" publicHome />
       {homeExposure}

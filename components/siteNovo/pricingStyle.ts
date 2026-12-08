@@ -54,6 +54,29 @@ html .edition-pricing .pv-stage[data-palette] { color-scheme:inherit; background
 html .edition-pricing .pv-card,html .edition-pricing .pv-cta { border-radius:4px!important }
 html .edition-pricing .pricing-purchase-details { max-width:none; border-bottom:1px solid var(--sp-rule); margin:0 0 18px }
 html .edition-pricing .pricing-purchase-details > summary { margin-inline:0; color:var(--sp-text) }
+html .edition-pricing section[aria-labelledby="pricing-owned-proof-title"] {
+  background:var(--sp-paper)!important; background-image:none!important;
+  border-color:var(--sp-rule)!important; border-radius:7px!important; box-shadow:none!important;
+}
+html .edition-pricing section[aria-labelledby="pricing-owned-proof-title"] video {
+  border-color:var(--sp-rule)!important; box-shadow:none!important; border-radius:5px!important;
+}
+html .edition-pricing section[aria-labelledby="pricing-owned-proof-title"] > div > div > div:first-child {
+  color:var(--sp-action)!important;
+}
+html .edition-pricing #pricing-owned-proof-title {
+  color:var(--sp-text)!important;
+}
+html .edition-pricing section[aria-labelledby="pricing-owned-proof-title"] p {
+  color:var(--sp-muted)!important;
+}
+html .edition-pricing section[aria-labelledby="pricing-owned-proof-title"] a[href="#plans"] {
+  background:var(--sp-action)!important; color:var(--sp-action-ink)!important;
+  border-radius:5px!important; box-shadow:none!important;
+}
+html .edition-pricing section[aria-labelledby="pricing-owned-proof-title"] a[href="/library"] {
+  color:var(--sp-action)!important;
+}
 @media(max-width:760px) {
  html .edition-pricing .kpn-in { height:57px; padding-inline:16px }
  html .edition-pricing > section { padding-top:20px }

@@ -25,6 +25,8 @@ import {
   KIDS_EN_PATH, KIDS_PT_PATH, PAGINAS_KIDS_BASE, PAGINAS_KIDS_CAMPAIGN, PAGINAS_KIDS_MARK, PAGINAS_KIDS_REVIEWED_ISO,
   paginasKidsAlternates, paginasKidsRobots,
 } from '@/lib/seo/paginasKidsCartoon2010'
+import { isSiteNovoPublicSeoActive } from '@/lib/siteNovoSeo'
+import { SEO_LUZ_STYLE_CSS } from '@/components/siteNovo/seoLuzStyle'
 
 export type KidsLang = 'en' | 'pt'
 type Qa = { q: string; a: string }
@@ -184,9 +186,10 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
   const campaign = pt ? PAGINAS_KIDS_CAMPAIGN.pt : PAGINAS_KIDS_CAMPAIGN.en
   const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }
   const howToLd = { '@context': 'https://schema.org', '@type': 'HowTo', name: c.h1, step: c.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: s.body, url: `${PAGINAS_KIDS_BASE}${path}#how` })) }
+  const cssBase = UGC_PAGE_CSS + HOME_KIDS_CARD_CSS + CARTOON_CITATION_CSS + '\n.kug-language{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--text)}'
   return (
     <main className="kug" lang={pt ? 'pt-BR' : 'en'} data-paginas-kids={PAGINAS_KIDS_MARK}>
-      <style dangerouslySetInnerHTML={{ __html: UGC_PAGE_CSS + HOME_KIDS_CARD_CSS + CARTOON_CITATION_CSS + '\n.kug-language{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--text)}' }} />
+      <style dangerouslySetInnerHTML={{ __html: isSiteNovoPublicSeoActive() ? cssBase + '\n' + SEO_LUZ_STYLE_CSS : cssBase }} />
       {ld(faqLd)}{ld(howToLd)}
       <PublicSiteHeader currentPath={path} />
       <div className="kug-wrap">

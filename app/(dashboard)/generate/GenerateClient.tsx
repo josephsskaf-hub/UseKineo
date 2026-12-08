@@ -12247,14 +12247,14 @@ export default function GenerateClient({
       return
     }
 
-    const episodeOffer = EPISODE_CREDIT_ENABLED ? selectedEpisodeOffer({
+    const episodeOffer = (EPISODE_CREDIT_ENABLED || siteNovoActive) ? selectedEpisodeOffer({
       actor: episodeActor === initialUserId ? episodeActor : null,
       parent: selectedInThisEditor.current ?? (searchParams && filmeDeOrigemDoLink(searchParams)),
       originalText: selectedInThisEditor.current ? originalEpisodeText.current : searchParams?.get('prompt'),
       prompt, reason: resolvedReason, neverPaid: notPaidProven && activationAccountStatus === 'free', subscriber: paidAccount,
       freeFilm: firstFilmFreeAvailable || filmsDelivered === 0, cost: selectedCost, balance: credits, films: recentVideos,
     }) : null
-    if (EPISODE_CREDIT_ENABLED) setEpisodeWall(episodeOffer)
+    if (EPISODE_CREDIT_ENABLED || siteNovoActive) setEpisodeWall(episodeOffer)
     setShowUpgradeModal(true)
     // A CAIXA QUE PEDE DINHEIRO PRECISA APARECER NO PLACAR. Sem isto, o
     // bloqueio de saldo zero segue sendo o caso que NÃO passa pelo servidor
@@ -13436,7 +13436,7 @@ export default function GenerateClient({
 
   const editionNextStory = siteNovoActive && !showFilmNextSteps && nextEpisode?.parentId === publicVideoId &&
     nextEpisode?.script.trim() && episode2Seed ? nextEpisode : null
-  const showFilmEdition = siteNovoActive && ((phase === 'done' && Boolean(finalVideoUrl)) || (phase === 'idle' && Boolean(editorParent)))
+  const showFilmEdition = siteNovoActive
 
   function completedEpisodeParent(): CompletedParent | null {
     if (!(EPISODE_CREDIT_ENABLED || siteNovoActive) || phase !== 'done' || !publicVideoId || nextEpisode?.parentId !== publicVideoId ||
@@ -23530,6 +23530,7 @@ function UpgradeModal({
   // KINEO-CHECKOUT-TRIAGE-2026-07-25 — the top-up buttons below were raw
   // window.location.href with only `loading` (a prop that is never true for
   // them) as a guard. Their own launcher, separate from the plan rows above.
+  const siteNovoActive = useSiteNovoActive()
   const topupCheckout = useCheckoutLaunch('generate_upgrade_modal_topup')
   // KINEO-PRIMEIRO-FILME-GRATIS-2026-09-04 — impressao REAL da oferta: dispara
   // na montagem do modal e so quando ela vai mesmo ser pintada. Fica aqui, e
@@ -23739,7 +23740,7 @@ function UpgradeModal({
     },
   }
   const head = HEAD[reason] ?? HEAD.credits
-  if (EPISODE_CREDIT_ENABLED && episodeOffer && notPaidProven && !isSubscriber && !firstFilmFree && !trialKineo1 && !trialSeedance15) {
+  if ((EPISODE_CREDIT_ENABLED || siteNovoActive) && episodeOffer && notPaidProven && !isSubscriber && !firstFilmFree && !trialKineo1 && !trialSeedance15) {
     return <ContinuationCreditModal choice={episodeOffer} reason={reason} refundOnFailure={refundOnFailure}
       loading={loading} error={checkoutError} onClose={onClose} onSeePlans={onSeePlans} onPay={() => onUpgrade('starter', 'monthly')} />
   }

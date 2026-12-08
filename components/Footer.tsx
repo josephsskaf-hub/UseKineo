@@ -38,6 +38,8 @@ import { AVATAR_PUBLIC } from '@/lib/engineLaunch' // KINEO-AVATAR-FORA-2026-09-
 // shortName) — nunca uma lista digitada; segmento novo na fonte entra aqui sozinho.
 import { ADS_SEGMENTS, adsSegmentPath } from '@/lib/growth/adsSegments'
 import { INDEXABLE_ENGINE_SLUGS, engineOfferName, engineOfferPath } from '@/lib/growth/enginePageCatalog'
+import { isSiteNovoPublicSeoActive } from '@/lib/siteNovoSeo'
+import { SEO_LUZ_FOOTER_CSS } from '@/components/siteNovo/seoLuzStyle'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -235,6 +237,7 @@ const navGroups: { title: string; links: { href: string; label: string; costCalc
 ]
 
 export default function Footer({ showStats = true, homeCompact = false }: { showStats?: boolean; homeCompact?: boolean }) {
+  const footerCss = isSiteNovoPublicSeoActive() ? FOOTER_PRESENTATION_CSS + '\n' + SEO_LUZ_FOOTER_CSS : FOOTER_PRESENTATION_CSS
   return (
     <footer
       className="kineo-footer"
@@ -417,7 +420,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
         </div>
         <AdvertiserIdentity style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--muted)' }} />
       </div>
-      <style dangerouslySetInnerHTML={{ __html: FOOTER_PRESENTATION_CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: footerCss }} />
     </footer>
   )
 }

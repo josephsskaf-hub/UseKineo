@@ -24,15 +24,18 @@ import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 import { MADE_WITH_KINEO_HREF, MADE_WITH_KINEO_LABEL, MADE_WITH_KINEO_NAV_ITEM } from '@/lib/homeGaleria' // KINEO-GALERIA-HOME-2710
 import ShowcaseGrid from '@/app/claude-connector/ShowcaseGrid'
 import { PAGINA_CLARA, PAGINA_CLARA_CSS, VITRINE_LINHA, VITRINE_TITULO } from '@/lib/seo/paginasIaClaras2110'
+import { isSiteNovoPublicSeoActive } from '@/lib/siteNovoSeo'
+import { SEO_LUZ_STYLE_CSS } from '@/components/siteNovo/seoLuzStyle'
 
 /** O tema claro da home (para a faixa dos cards) + a camada desta entrega, sem os comentários (como a home faz). */
 const CSS = KINEO_LANDING_THEME_CSS.replace(/\/\*[\s\S]*?\*\//g, '') + '\n' + PAGINA_CLARA_CSS
 
 /** O menu do topo da home, versão visitante. Vai como PRIMEIRO filho do <main className="kpl"> de cada página. */
 export function PaginaClaraTopo({ primaryAction }: { primaryAction?: { href: string; label: string } } = {}) {
+  const seoLuz = isSiteNovoPublicSeoActive()
   return (
     <header className="kpn" data-pagina-clara="topo">
-      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: seoLuz ? CSS + '\n' + SEO_LUZ_STYLE_CSS : CSS }} />
       <nav aria-label="Main" className="kpn-in">
         <Link href="/" className="kpn-logo">
           <KineoBrandIcon className="mk" size={30} />

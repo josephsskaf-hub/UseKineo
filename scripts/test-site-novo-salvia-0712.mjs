@@ -170,9 +170,14 @@ requireFailure('internal usa isInternalEmail larga em vez de contaDaCasaExata', 
 requireFailure('internal gera cookie para visitante', () => checkInternalContract(serverSrc, splitSrc.replace("if (mode === 'internal' && !flag) return false", '')))
 requireFailure('internal vaza para crawler', () => checkInternalContract(serverSrc, splitSrc.replace('expose: !isBot', 'expose: true')))
 assert.match(read('app/page.tsx'), /isSiteNovoExposedForEmail/)
+assert.match(read('app/page.tsx'), /siteNovoActive=\{siteNovoActive\}/)
+assert.doesNotMatch(read('app/KineoLanding.tsx'), /useSiteNovoActive/, 'KineoLanding is a Server Component and must receive siteNovoActive as prop, never call client hook useSiteNovoActive()')
+requireFailure('KineoLanding chama hook cliente no servidor', () => {
+  assert.doesNotMatch(read('app/KineoLanding.tsx') + '\nconst x = useSiteNovoActive()', /useSiteNovoActive/)
+})
 assert.match(read('app/(dashboard)/layout.tsx'), /isSiteNovoExposedForEmail/)
 assert.match(read('app/create/[tab]/page.tsx'), /isSiteNovoExposedForEmail/)
 assert.match(read('app/pricing/page.tsx'), /isSiteNovoExposedForEmail/)
-console.log('50/50 split, OFF-parity D/E/F, modo internal (contaDaCasaExata) e atribuição conferidos.')
+console.log('50/50 split, OFF-parity D/E/F, modo internal (contaDaCasaExata), fronteira RSC e atribuição conferidos.')
 
 

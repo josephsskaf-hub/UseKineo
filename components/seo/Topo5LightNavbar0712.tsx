@@ -15,6 +15,8 @@ import {
   MENU_CONNECTOR_NAV_ITEM,
 } from '@/lib/ui/homeRemodela2010'
 import { TOPO_5_ZERO_SPECS, type Topo5ZeroKey } from '@/lib/seo/topo5ZeroContas0712'
+import { isSiteNovoPublicSeoActive } from '@/lib/siteNovoSeo'
+import { SEO_LUZ_STYLE_CSS } from '@/components/siteNovo/seoLuzStyle'
 
 const LIGHT_NAV_CSS = KINEO_LANDING_THEME_CSS.replace(/\/\*[\s\S]*?\*\//g, '') + '\n' + PAGINA_CLARA_CSS
 
@@ -22,9 +24,10 @@ export function Topo5LightNavbar({ pageKey }: { pageKey: Topo5ZeroKey }) {
   const spec = TOPO_5_ZERO_SPECS[pageKey]
   const href = spec.navActionHref || publicCreateCtaHref('/signup?utm_source=nav')
   const label = spec.navActionLabel || CARD_ENTRY_COPY.ctaShort
+  const seoLuz = isSiteNovoPublicSeoActive()
   return (
     <header className="kpn" data-pagina-clara="topo">
-      <style dangerouslySetInnerHTML={{ __html: LIGHT_NAV_CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: seoLuz ? LIGHT_NAV_CSS + '\n' + SEO_LUZ_STYLE_CSS : LIGHT_NAV_CSS }} />
       <nav aria-label="Main" className="kpn-in">
         <Link href="/" className="kpn-logo">
           <KineoBrandIcon className="mk" size={30} />

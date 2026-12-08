@@ -188,6 +188,16 @@ html:has(.edition-account) body::before {
 .edition-palette.edition-account [style*="#2997ff"] {
   color: var(--sp-action);
 }
+.edition-palette.edition-account [role="status"] {
+  background: var(--sp-paper)!important;
+  border-color: var(--sp-rule)!important;
+  border-radius: 7px!important;
+}
+.edition-palette.edition-account [role="status"] a[href="/referral"] {
+  background: var(--sp-action)!important;
+  color: var(--sp-action-ink)!important;
+  border-radius: 5px!important;
+}
 html[data-theme="light"] .edition-palette.edition-account [style*="#fca5a5"],
 html[data-theme="light"] .edition-palette.edition-account [role="alert"] {
   color: #9b1c1c!important;

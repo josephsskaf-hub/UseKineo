@@ -23,6 +23,8 @@ export const STUDIO_PALETTE = `
   --sp-rule: var(--set-night-rule);
   --sp-action: var(--set-night-action);
   --sp-action-ink: var(--set-night-ink);
+  --blue: var(--sp-action);
+  --blue-soft: color-mix(in srgb, var(--sp-action) 12%, transparent);
   color-scheme: dark;
 }
 html[data-theme="light"] .edition-palette, html[data-theme="light"] [data-dashboard-moldura]:has(.site-film-edition) {
