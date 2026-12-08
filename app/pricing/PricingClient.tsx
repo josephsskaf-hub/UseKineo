@@ -4,6 +4,7 @@ import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
+import CreateMolduraTopo from '@/components/create/CreateMolduraTopo'
 import { WATCH_PRICING_PUBLIC, WATCH_PRICING_CSS } from '@/lib/pricingWatch'
 
 import Kling4PaidNotice, { useKling4PaidAvailability } from '@/components/Kling4PaidNotice'
@@ -1483,7 +1484,9 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         style={{ background: 'var(--indigo)', filter: 'blur(160px)' }}
       />
 
-      <PublicSiteHeader signedIn={signedIn ?? undefined} currentPath="/pricing" />
+      {SITE_NOVO_SALVIA_0712 && signedIn
+        ? <CreateMolduraTopo surface="library_top" active={null} signedIn={true} showRecreate={false} showClip={false} />
+        : <PublicSiteHeader signedIn={signedIn ?? undefined} currentPath="/pricing" />}
 
       {/* ───────── Exit-intent modal (Starter Pack rescue offer) ───────── */}
       <ExitIntentOffer allowed={ofertaUnica0112.exitIntent} />{/* KINEO-FILTROS-2-3-0112 — uma oferta por visita */}

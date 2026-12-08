@@ -2,6 +2,14 @@
 // Strictly scoped behind SITE_NOVO_SALVIA_0712; zero CSS emitted when the flag is false.
 
 export const SHELL_EDITION_CSS = `
+html:has(.edition-shell), html:has(.edition-shell) body {
+  background: var(--set-day-base)!important;
+  color: var(--set-day-text)!important;
+}
+html[data-theme="dark"]:has(.edition-shell), html[data-theme="dark"]:has(.edition-shell) body {
+  background: var(--set-night-base)!important;
+  color: var(--set-night-text)!important;
+}
 .edition-palette.edition-shell {
   --bg: var(--sp-base);
   --sidebar-bg: var(--sp-base);

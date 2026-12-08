@@ -26,7 +26,7 @@ html[data-theme="dark"] .edition-palette.edition-auth {
   background: var(--sp-base)!important;
 }
 .edition-palette.edition-auth-backdrop > [aria-hidden="true"] > div:last-child {
-  background: color-mix(in srgb, var(--sp-base) 76%, transparent)!important;
+  background: color-mix(in srgb, var(--sp-base) 54%, transparent)!important;
 }
 .edition-palette.edition-auth {
   border-radius: 7px!important;
@@ -56,9 +56,36 @@ html[data-theme="dark"] .edition-palette.edition-auth {
   border-color: var(--sp-rule)!important;
   color: var(--sp-text)!important;
 }
+.edition-palette.edition-auth section[aria-labelledby] {
+  background: color-mix(in srgb, var(--sp-action) 10%, var(--sp-base))!important;
+  border: 1px solid var(--sp-action)!important;
+  border-radius: 7px!important;
+  box-shadow: none!important;
+}
+.edition-palette.edition-auth section[aria-labelledby] h2 {
+  color: var(--sp-text)!important;
+}
+.edition-palette.edition-auth section[aria-labelledby] p {
+  color: var(--sp-muted)!important;
+}
+.edition-palette.edition-auth section[aria-labelledby] [style*="#7cc0ff"],
+.edition-palette.edition-auth section[aria-labelledby] [style*="#a7ccff"] {
+  color: var(--sp-action)!important;
+}
 `
 
 export const ACCOUNT_EDITION_CSS = `
+html:has(.edition-account), html:has(.edition-account) body {
+  background: var(--set-day-base)!important;
+  color: var(--set-day-text)!important;
+}
+html[data-theme="dark"]:has(.edition-account), html[data-theme="dark"]:has(.edition-account) body {
+  background: var(--set-night-base)!important;
+  color: var(--set-night-text)!important;
+}
+html:has(.edition-account) body::before {
+  display: none!important;
+}
 .edition-palette.edition-account {
   --bg: var(--sp-base);
   --card: var(--sp-paper);
@@ -73,13 +100,27 @@ export const ACCOUNT_EDITION_CSS = `
   --indigo: var(--sp-action);
   --on-accent: var(--sp-action-ink);
   --accent-soft: color-mix(in srgb, var(--sp-action) 12%, var(--sp-paper));
-  color: var(--sp-text);
+  background: var(--sp-base)!important;
+  color: var(--sp-text)!important;
+  min-height: 100%;
+  padding-bottom: 32px;
 }
 .edition-palette.edition-account .account-heading h1 {
   font-family: Georgia, serif;
   font-weight: 500;
   letter-spacing: -0.04em;
   color: var(--sp-text);
+}
+.edition-palette.edition-account .account-heading p,
+.edition-palette.edition-account .account-heading span {
+  color: var(--sp-muted)!important;
+}
+.edition-palette.edition-account .account-heading button,
+.edition-palette.edition-account .appearance-icon {
+  background: var(--sp-paper)!important;
+  border: 1px solid var(--sp-rule)!important;
+  color: var(--sp-text)!important;
+  border-radius: 5px!important;
 }
 .edition-palette.edition-account .account-tab {
   border-radius: 5px;
@@ -97,8 +138,22 @@ export const ACCOUNT_EDITION_CSS = `
   background: var(--sp-paper)!important;
   border-color: var(--sp-rule)!important;
 }
-.edition-palette.edition-account .acc-card [style*="rgba(255,255,255"] {
+.edition-palette.edition-account .acc-card [style*="rgba(255,255,255"],
+.edition-palette.edition-account .acc-card [style*="rgba(0,0,0"] {
+  background: var(--sp-base)!important;
   border-color: var(--sp-rule)!important;
+  color: var(--sp-text)!important;
+}
+.edition-palette.edition-account .acc-card [style*="#14b8a6"],
+.edition-palette.edition-account .acc-card [style*="20,184,166"],
+.edition-palette.edition-account .acc-card [style*="20, 184, 166"] {
+  background: color-mix(in srgb, var(--sp-action) 14%, var(--sp-base))!important;
+  border-color: var(--sp-action)!important;
+  color: var(--sp-action)!important;
+}
+.edition-palette.edition-account [style*="rgba(239,68,68"] {
+  background: color-mix(in srgb, #b91c1c 8%, var(--sp-paper))!important;
+  border-color: color-mix(in srgb, #b91c1c 35%, var(--sp-rule))!important;
 }
 .edition-palette.edition-account button.acc-row-btn {
   background: var(--sp-base)!important;

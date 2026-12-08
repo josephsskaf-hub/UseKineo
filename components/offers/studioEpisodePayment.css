@@ -35,12 +35,20 @@
   .edition-payment .studio-episode-wall.edition-episode-wall{display:grid;grid-template-columns:1fr 1.08fr;column-gap:24px;align-items:start}
   .edition-payment .studio-episode-wall.edition-episode-wall h2,.edition-payment .studio-episode-wall.edition-episode-wall .ep-subtitle,.edition-payment .studio-episode-wall.edition-episode-wall .ep-offer{grid-column:1 / -1}
   .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-film{margin:12px 0 0;grid-template-columns:1fr;gap:10px}
-  .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-preview{height:auto;aspect-ratio:16/8.5;border-radius:9px}
+  .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-preview{position:relative;display:block;width:100%;height:auto;aspect-ratio:16/8.5;border-radius:9px;overflow:hidden;border:0;padding:0;background:var(--film-base)}
+  .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-preview :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
   .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-player{grid-column:1 / 2}
   .edition-payment .studio-episode-wall.edition-episode-wall .ep-draft{margin-top:12px}
 }
 @media (max-width:620px){
-  .edition-payment .studio-episode-wall.edition-episode-wall{padding:18px 18px 12px}
-  .edition-payment .studio-episode-wall.edition-episode-wall .ep-offer{margin:14px -18px -12px;padding:14px 18px 10px}
+  .edition-payment .studio-episode-wall.edition-episode-wall{padding:16px 18px 10px}
+  .edition-payment .studio-episode-wall.edition-episode-wall h2{font-size:32px;line-height:1.02;margin:0 44px 4px 0}
+  .edition-payment .studio-episode-wall.edition-episode-wall .ep-subtitle{font-size:13.5px}
+  .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-film{display:grid;grid-template-columns:112px 1fr;align-items:center;gap:12px;margin:10px 0}
+  .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-preview{height:auto;aspect-ratio:1.45;border-radius:7px}
+  .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-player{grid-column:1 / -1;aspect-ratio:16/9}
+  .edition-payment .studio-episode-wall.edition-episode-wall .ep-draft h3{font-size:21px}
+  .edition-payment .studio-episode-wall.edition-episode-wall .ep-draft p{max-height:5.1em;font-size:13.5px}
+  .edition-payment .studio-episode-wall.edition-episode-wall .ep-offer{margin:12px -18px -10px;padding:12px 18px 8px}
 }
 
