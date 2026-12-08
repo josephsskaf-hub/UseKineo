@@ -22,6 +22,7 @@ import { engineDisplayName } from '@/lib/enginePlanGate'
 import { CAIXA_NOVA_CONFIANCA_GRATIS, CAIXA_NOVA_CONFIANCA, CAIXA_NOVA_EXEMPLOS_DICA, CAIXA_NOVA_EXEMPLOS_TITULO, CAIXA_NOVA_FOTO_FILME, CAIXA_NOVA_PLACEHOLDER, CAIXA_NOVA_TITULO } from '@/lib/create/caixaNovaTexto'
 import '@/app/recreate/recreate.css'
 import './create.css'
+import './estudio-cinema.css'
 import GoogleNoTopo from './GoogleNoTopo' // KINEO-GOOGLE-NO-TOPO-0112
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'

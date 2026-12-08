@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { HOME_LOOPS_0112 } from '@/lib/home/homeLoops0112'
 import type { Cena } from '@/components/media/AutoLoopVideo'
-import './estudio-cinema.css'
 
 // KINEO-ESTUDIO-PAREDE-0812 [dono 08/12 16:25: "Uma coisa que tem filmes passando por trás, sabe? Uma coisa que mostra que ali é o lugar
 // do filme. Isso é muito importante na hora do cliente comprar." · 16:29 print do /create/film: "Essa tela exatamente é aonde a gente
