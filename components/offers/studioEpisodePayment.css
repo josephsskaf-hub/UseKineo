@@ -24,4 +24,23 @@
 .studio-episode-wall .ep-exits{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .studio-episode-wall .ep-exits :is(button,a){display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:transparent;color:var(--accent);cursor:pointer;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .studio-episode-wall :is(button,a,summary,p,video):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.edition-payment .studio-episode-wall.edition-episode-wall{--bg:var(--sp-base);--card:var(--sp-paper);--card2:var(--sp-base);--text:var(--sp-text);--text2:var(--sp-muted);--muted:var(--sp-muted);--border:var(--sp-rule);--border2:var(--sp-rule);--accent:var(--sp-action);--on-accent:var(--sp-action-ink);padding:24px 28px 18px}
+.edition-payment .studio-episode-wall.edition-episode-wall h2{font:500 clamp(28px,3.6vw,44px)/1.02 Georgia,serif;letter-spacing:-.045em;margin:0 48px 6px 0}
+.edition-payment .studio-episode-wall.edition-episode-wall .ep-draft{border-radius:0!important;border:0!important;border-left:2px solid var(--sp-action)!important;background:transparent!important;padding:4px 0 4px 18px!important}
+.edition-payment .studio-episode-wall.edition-episode-wall .ep-draft h3{font:500 24px/1.12 Georgia,serif;letter-spacing:-.025em}
+.edition-payment .studio-episode-wall.edition-episode-wall .ep-offer{border-top:1px solid var(--sp-rule);background:var(--sp-paper);margin:16px -28px -18px;padding:18px 28px 14px}
+.edition-payment .studio-episode-wall.edition-episode-wall .ep-primary{border-radius:8px!important;border:0!important;min-height:48px}
+.edition-payment .studio-episode-wall.edition-episode-wall .ep-exits :is(button,a){color:var(--sp-muted)}
+@media (min-width:621px){
+  .edition-payment .studio-episode-wall.edition-episode-wall{display:grid;grid-template-columns:1fr 1.08fr;column-gap:24px;align-items:start}
+  .edition-payment .studio-episode-wall.edition-episode-wall h2,.edition-payment .studio-episode-wall.edition-episode-wall .ep-subtitle,.edition-payment .studio-episode-wall.edition-episode-wall .ep-offer{grid-column:1 / -1}
+  .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-film{margin:12px 0 0;grid-template-columns:1fr;gap:10px}
+  .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-preview{height:auto;aspect-ratio:16/8.5;border-radius:9px}
+  .edition-payment .studio-episode-wall.edition-episode-wall .episode-credit-player{grid-column:1 / 2}
+  .edition-payment .studio-episode-wall.edition-episode-wall .ep-draft{margin-top:12px}
+}
+@media (max-width:620px){
+  .edition-payment .studio-episode-wall.edition-episode-wall{padding:18px 18px 12px}
+  .edition-payment .studio-episode-wall.edition-episode-wall .ep-offer{margin:14px -18px -12px;padding:14px 18px 10px}
+}
 

@@ -75,8 +75,8 @@ main.site-film-edition[data-um-quadro] .done-result-preview .gv-done-frame[data-
     display: grid!important; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
     align-items: start!important; gap: 16px clamp(28px, 5vw, 72px)!important;
   }
-  main.site-film-edition[data-um-quadro] .done-result-preview { grid-column: 1; grid-row: 1 / span 3; height: clamp(340px, 62svh, 680px); }
-  main.site-film-edition[data-um-quadro] .done-result-preview .gv-done-frame { width: auto!important; max-width: 100%; }
+  main.site-film-edition[data-um-quadro] .done-result-preview { grid-column: 1; grid-row: 1 / span 3; height: auto; min-height: 0; align-self: start; }
+  main.site-film-edition[data-um-quadro] .done-result-preview .gv-done-frame { width: auto!important; max-width: 100%; height: auto; max-height: clamp(340px, 62svh, 680px)!important; }
   main.site-film-edition .done-result-heading { grid-column: 2; grid-row: 1; }
 }
 @media (max-width: 819px) {

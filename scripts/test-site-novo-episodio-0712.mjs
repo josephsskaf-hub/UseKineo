@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import vm from 'node:vm'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -98,7 +100,7 @@ function checkout(enabled,changes={}) {
   const mod=enabled?back:old
   const params={success_url:success,cancel_url:'/cancelled'}
   vm.runInNewContext(block,{...mod,appUrl:'https://example.invalid',sessionParams:params,filmCompleteIntent:null,
-    intentCampaign:mod.EPISODE_PAYMENT_CAMPAIGN,tier:'starter',isAnnual:false,req:{nextUrl:new URL(terms.continuationCheckoutHref('/checkout?return=studio',parent),'https://example.invalid')},...changes})
+    intentCampaign:mod.EPISODE_PAYMENT_CAMPAIGN,tier:'starter',isAnnual:false,req:{nextUrl:new URL(terms.continuationCheckoutHref('/checkout?return=studio','trial_ended',parent),'https://example.invalid')},...changes})
   return params
 }
 const paid=checkout(true)
@@ -111,12 +113,12 @@ const app=fs.readFileSync('app/checkout/success/page.tsx','utf8')
 assert.ok(app.includes('flow && checkoutReady') && app.includes('if (episodeParent) destination = episodeStudioHref(episodeParent)'))
 const gen=fs.readFileSync('app/(dashboard)/generate/GenerateClient.tsx','utf8')
 const save=gen.slice(gen.indexOf('function saveStudioDraftNow'),gen.indexOf('// resume=wall_v1'))
-assert.ok(save.includes('SITE_NOVO_SALVIA_0712 && selected') && !save.includes('visibleEpisodeWall'), 'unrelated draft saves cannot inherit a closed wall')
-assert.ok(gen.includes('const saved = saveStudioDraftNow(visibleEpisodeWall)'))
+assert.ok(save.includes('SITE_NOVO_SALVIA_0712') && !save.includes('visibleEpisodeWall'), 'unrelated draft saves cannot inherit a closed wall')
+assert.ok(gen.includes('const saved = saveStudioDraftNow(studioEpisodeWall(upgradeReason) ? visibleEpisodeWall : null)'))
 const draftCode=ts.transpileModule(save,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
 const localStore=new Map()
 const storeApi={setItem:(k,v)=>localStore.set(k,v)}
-const draftContext={SITE_NOVO_SALVIA_0712:true,selected:story,prompt:story.editorText,quality:'cinematic_ai',duration:15,
+const draftContext={PAREDE_EPISODIO_0712:false,SITE_NOVO_SALVIA_0712:true,selected:story,prompt:story.editorText,quality:'cinematic_ai',duration:15,
   mode:'cinematic_ai',aiEngine:'seedance',voiceMode:'characters',scriptMode:'verbatim',resumedStyle:()=>undefined,
   sessionStorage:storeApi,CARD_ENTRY_DRAFT_KEY:'generic',Date,visibleEpisodeWall:story,
   serializeCardEntryDraft:w.load('@/lib/growth/cardEntryResumeDraft').serializeCardEntryDraft,saveEpisodePaymentReturn:tabB.saveEpisodePaymentReturn}
@@ -131,15 +133,40 @@ const resume=gen.slice(gen.indexOf('const wallV1ResumeRanRef'),gen.indexOf('cons
 assert.ok(resume.includes('readEpisodePaymentReturn(initialUserId, parent)') && resume.includes('setResumeAguardandoClique(true)'))
 assert.doesNotMatch(resume,/handleGenerate\s*\(/)
 
+assert.equal(fs.existsSync('components/offers/SageEpisodePayment.tsx'), false, 'parallel SageEpisodePayment must stay discarded')
 const component=fs.readFileSync('components/offers/ContinuationCreditModal.tsx','utf8')
 const ast=ts.createSourceFile('c.tsx',component,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX)
 const fn=ast.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='ContinuationCreditModal')
 const js=ts.transpileModule(fn.getText().replace('export default ',''),{compilerOptions:{jsx:ts.JsxEmit.React}}).outputText
-for (const [on,expected] of [[false,'legacy'],[true,'sage']]) {
-  const context={SITE_NOVO_SALVIA_0712:on,SageEpisodePayment:'sage',LegacyEpisodePayment:'legacy',Object,React:{createElement:type=>type},props:{choice:story}}
+for (const [on,reason,expected] of [[false,'trial_ended','legacy'],[true,'trial_ended','studio'],[true,'credits','legacy']]) {
+  const { studioEpisodeWall } = (on ? w : off).load('@/lib/offers/continuationEpisodeChoice')
+  const context={studioEpisodeWall,StudioEpisodePayment:'studio',LegacyEpisodePayment:'legacy',Object,React:{createElement:type=>type},props:{choice:story,reason}}
   assert.equal(vm.runInNewContext(js+'\nContinuationCreditModal(props)',context),expected)
 }
-console.log('Sálvia · cotação privada OFF/ON, USD/BRL, primeiro mês, expiração, atribuição, duas abas e retorno do Starter mensal.')
+
+// 4 fixes from MAPA section 3 + A/B tweaks
+const pricingStyle = fs.readFileSync('components/siteNovo/pricingStyle.ts','utf8')
+assert.ok(pricingStyle.includes('/posters/site-novo-0712/dinner-still-warm-table.webp'), 'Pricing 1920 uses native candle table frame')
+const homeStyle = fs.readFileSync('components/siteNovo/homeStyle.ts','utf8')
+assert.ok(!homeStyle.includes('padding:160px 48px 34px'), 'Home foreground removes rigid 160px top padding')
+const filmStyle = fs.readFileSync('components/siteNovo/filmEditionStyle.ts','utf8')
+assert.ok(filmStyle.includes('.done-result-preview { grid-column: 1; grid-row: 1 / span 3; height: auto;'), '1920 result preview closes empty vertical void')
+const studioSrc = fs.readFileSync('app/(dashboard)/studio/StudioClient.tsx','utf8')
+assert.ok(studioSrc.includes('<KineoBoltText>{engineIcon}</KineoBoltText>'), 'Studio selector badge must follow engineIcon (never H3T beside Standard)')
+
+const wallFile='components/offers/StudioEpisodePayment.tsx'
+const wallSrc=fs.readFileSync(wallFile,'utf8')
+assert.ok(wallSrc.includes("promo ? 'Due today, up to' : 'Due today'"), 'Due today, up to must show ONLY inside active promo window')
+const runtime=await import('react/jsx-runtime')
+const wallLoader=createOfflineLoader({
+  source:(f,raw)=>f===wallFile?ts.transpileModule(raw,{fileName:wallFile,compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText:f===flagPath?raw.replace('SITE_NOVO_SALVIA_0712 = false','SITE_NOVO_SALVIA_0712 = true'):raw,
+  mocks:{react:React,'react/jsx-runtime':{...runtime},'./EpisodeFilmPreview':{__esModule:true,default:()=>null},'./studioEpisodePayment.css':{},'./ConversionDialog':{__esModule:true,default:({children,edition})=>React.createElement('div',{'data-edition':String(Boolean(edition))},children),panel:{},ConversionPayButton:({children,...p})=>React.createElement('button',p,children)}},
+})
+const Wall=wallLoader('@/'+wallFile).default
+const wallHtml=renderToStaticMarkup(React.createElement(Wall,{choice:story,reason:'trial_ended',error:null,loading:false,onPay(){},onClose(){}}))
+assert.match(wallHtml,/data-edition="true"/,'StudioEpisodePayment renders inside Luz de set edition dialog when SITE_NOVO_SALVIA_0712 is ON')
+
+console.log('Sálvia · cotação privada OFF/ON, USD/BRL, primeiro mês, expiração, atribuição, duas abas, retorno e 4 correções de C.')
 
 const quoteFile = 'lib/billing/episodeStarterQuote.ts'
 const quoteSource = fs.readFileSync(quoteFile,'utf8')

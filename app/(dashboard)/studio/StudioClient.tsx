@@ -724,6 +724,11 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const engineName = standardSelected ? 'Standard' : eng.name
   const engineIcon = standardSelected ? 'AI' : eng.icon
   const shortOffer = standardSelected && contaPaga && trialOn !== true ? shortStandard : null
+  useEffect(() => {
+    if (episodeHandoff && engine === 'seedance' && !shortStandard) {
+      setEngine('hollywood')
+    }
+  }, [episodeHandoff, engine, shortStandard])
   const cost = engine === 'hollywood' && kling4Availability?.paidLive ? (estrelaCr === 0 && kling4PromoZeroCredits(kling4Availability, duration) ? 0 : kling4PaidCredits([15, 30, 60].includes(duration) ? duration : 60) + estrelaCr) : creditCostForDuration(ENGINE_QUALITY[eng.key] ?? 'cinematic_ai', true, duration) + estrelaCr
 
   // ═══ KINEO-PRECO-VISIVEL-2026-09-02 — O SALDO EM FILMES ═══════════════════
@@ -1107,7 +1112,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
             <button type="button" className="mdlbtn" onClick={() => setPickerOpen((o) => !o)}>
               <span className="lab" style={{ marginBottom: 0 }}><span className="n">1</span><UiLabel>Engine</UiLabel></span>
               <span className="mdlname" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="eng-ic" aria-hidden="true"><KineoBoltText>{eng.icon}</KineoBoltText></span>
+                <span className="eng-ic" aria-hidden="true"><KineoBoltText>{engineIcon}</KineoBoltText></span>
                 <b>{engineName}</b>
                 {/* KINEO-RES-1080-2026-08-24 — o fundador leu "720p ▾" ao lado
                     do Kling 3 e "1080×1920 master" logo abaixo como CONTRADIÇÃO
@@ -1122,12 +1127,12 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
             </button>
             {pickerOpen && (
               <div className="picker">
-                {ENGINES.filter((e) => (e.key !== 's25' || (internal && !s25SomeNoPrimeiroFilme)) /* KINEO-MURO-PRIMEIRO-FILME-0311 */ && (e.key !== 'h3max' || h3maxOk) /* KINEO-H3MAX-2026-10-13 */ && (e.key !== 'fast' || kineo1Shown)).map((e) => { const pausa = e.paused ? enginePaused(e.key) : null; const trancado = !pausa && e.key === 's25' && s25Liberado !== true /* KINEO-S25-ABRE-2026-10-06: o 2.5 para quem não paga — selo + upgrade, nunca escolhe o motor */; return trancado ? (
+                {ENGINES.filter((e) => (!episodeHandoff || e.key === 'hollywood' || (e.key === 'seedance' && shortStandard !== null)) && (e.key !== 's25' || (internal && !s25SomeNoPrimeiroFilme)) /* KINEO-MURO-PRIMEIRO-FILME-0311 */ && (e.key !== 'h3max' || h3maxOk) /* KINEO-H3MAX-2026-10-13 */ && (e.key !== 'fast' || kineo1Shown)).map((e) => { const pausa = e.paused ? enginePaused(e.key) : null; const trancado = !pausa && e.key === 's25' && s25Liberado !== true /* KINEO-S25-ABRE-2026-10-06: o 2.5 para quem não paga — selo + upgrade, nunca escolhe o motor */; return trancado ? (
                   // KINEO-S25-ABRE-2026-10-06 — card PRÓPRIO do 2.5 trancado: o clique leva aos planos e nunca chama setEngine. O card
                   // normal (abaixo) segue byte a byte o de sempre, com o handler da base.
                   <button key={e.key} type="button" className="pk" data-kineo="s25-trancado"
                     onClick={() => { void trackEvent(S25_PAID_CLICK_EVENT, { surface: 'studio', balance }); setPickerOpen(false); router.push(s25UpgradeHref('studio')) }}>
-                    <span className="eng-ic" aria-hidden="true"><KineoBoltText>{e.key === 'hollywood' && kling4Availability?.paidLive ? 'K4' : e.icon}</KineoBoltText></span>
+                    <span className="eng-ic" aria-hidden="true"><KineoBoltText>{shortStandard && e.key === 'seedance' ? 'AI' : e.key === 'hollywood' && kling4Availability?.paidLive ? 'K4' : e.icon}</KineoBoltText></span>
                     <span className="pk-tx">
                       <span className="t">
                         <b>{e.name}<span className="tag" style={{ background: 'rgba(41,151,255,.16)', color: '#7cc0ff' }}><UiLabel>{S25_PAID_BADGE}</UiLabel></span></b>
@@ -1140,7 +1145,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                 ) : (
                   <button key={e.key} type="button" className={`pk${e.key === engine ? ' on' : ''}`} disabled={Boolean(pausa)} aria-disabled={Boolean(pausa)} title={pausa ? pausa.message : undefined} style={pausa ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
                     onClick={() => { setEngine(e.key); setPickerOpen(false) }}>
-                    <span className="eng-ic" aria-hidden="true"><KineoBoltText>{e.key === 'hollywood' && kling4Availability?.paidLive ? 'K4' : e.icon}</KineoBoltText></span>
+                    <span className="eng-ic" aria-hidden="true"><KineoBoltText>{shortStandard && e.key === 'seedance' ? 'AI' : e.key === 'hollywood' && kling4Availability?.paidLive ? 'K4' : e.icon}</KineoBoltText></span>
                     <span className="pk-tx">
                       {/* ═══ KINEO-PRECO-VISIVEL-2026-09-02 — REVERTE O #2026-08-18 ═══
                           A nota antiga aqui dizia "preço não mora no seletor — só no

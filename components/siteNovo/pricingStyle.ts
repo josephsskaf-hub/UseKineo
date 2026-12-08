@@ -26,7 +26,7 @@ html .edition-pricing .pricing-intro h1,html .edition-pricing h2,html .edition-p
 html .edition-pricing .pricing-intro h1 { margin:0; max-width:14ch; font-size:clamp(44px,4.25vw,78px); line-height:.98; text-wrap:balance; }
 html .edition-pricing .pricing-intro h1 ~ div { margin-top:18px; justify-content:flex-start }
 html .edition-pricing .pricing-intro h1 ~ div span { text-align:left; }
-html .edition-pricing .pricing-intro::after { content:""; grid-column:2; grid-row:1 / 4; min-height:100%; border-radius:5px; background:var(--film-base) url("/posters/showcase-sep22/fbc5d391-316f-4757-aa54-0565f698cb9f.webp") center 72% / cover no-repeat }
+html .edition-pricing .pricing-intro::after { content:""; grid-column:2; grid-row:1 / 4; min-height:100%; border-radius:5px; background:var(--film-base) url("/posters/site-novo-0712/dinner-still-warm-table.webp") center 60% / cover no-repeat }
 html .edition-pricing .kp-aud { justify-content:flex-start; max-width:none; margin:0 0 12px; text-align:left }
 html .edition-pricing .kp-aud-box { background:transparent; border:0; border-bottom:1px solid var(--sp-rule); border-radius:0; padding:0; gap:20px; box-shadow:none }
 html .edition-pricing .kp-aud-tab { min-height:44px; border:0; border-bottom:3px solid transparent; border-radius:0; color:var(--sp-muted); background:transparent; padding:8px 0; box-shadow:none }

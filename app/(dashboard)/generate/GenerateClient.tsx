@@ -3930,7 +3930,7 @@ export default function GenerateClient({
     try {
       const clean = prompt.trim()
       if (!clean) return false
-      if ((PAREDE_EPISODIO_0712 || SITE_NOVO_SALVIA_0712) && selected) {
+      if (selected && (PAREDE_EPISODIO_0712 && selected || SITE_NOVO_SALVIA_0712)) {
         const serialized = serializeCardEntryDraft({ prompt, quality, duration, mode, engine: aiEngine,
           ownerId: selected.film.owner, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() })
         sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serialized)

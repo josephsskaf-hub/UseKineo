@@ -10,13 +10,14 @@ export function ConversionPayButton({ disabled, style, type = 'button', ...props
   return <button {...props} type={type} disabled={disabled} style={{ ...primaryAction, opacity: disabled ? 0.6 : 1, ...style }} />
 }
 
-export default function ConversionDialog({ labelledBy, onClose, children, root, version, onClickCapture }: {
+export default function ConversionDialog({ labelledBy, onClose, children, root, version, onClickCapture, edition }: {
   labelledBy: string
   onClose: () => void
   children: ReactNode
   root?: RefObject<HTMLDivElement>
   version?: string
   onClickCapture?: MouseEventHandler<HTMLDivElement>
+  edition?: boolean
 }) {
   const localRoot = useRef<HTMLDivElement>(null)
   const dialog = root ?? localRoot
@@ -38,11 +39,12 @@ export default function ConversionDialog({ labelledBy, onClose, children, root, 
     document.addEventListener('keydown', key)
     return () => { document.removeEventListener('keydown', key); previous?.focus() }
   }, [dialog])
-  return <div role="presentation" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.7)', display: 'grid', placeItems: 'center', padding: 12 }}>
+  return <div role="presentation" onClick={onClose} className={edition ? 'edition-palette edition-wall-backdrop' : undefined} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: edition ? 'color-mix(in srgb, var(--film-base) 76%, transparent)' : 'rgba(0,0,0,.7)', backdropFilter: edition ? 'blur(6px)' : undefined, display: 'grid', placeItems: 'center', padding: 12 }}>
     <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={labelledBy} data-conversion-upgrade={version}
+      className={edition ? 'edition-payment' : undefined}
       onClick={event => event.stopPropagation()} onClickCapture={onClickCapture}
-      style={{ width: '100%', maxWidth: 570, maxHeight: '92dvh', overflowY: 'auto', borderRadius: 20, padding: 22, background: 'var(--card)', color: 'var(--text)', border: '1px solid var(--border)' }}>
-      <button ref={close} type="button" aria-label="Close upgrade" onClick={onClose} style={{ ...button, float: 'right', padding: '6px 10px' }}>×</button>
+      style={edition ? undefined : { width: '100%', maxWidth: 570, maxHeight: '92dvh', overflowY: 'auto', borderRadius: 20, padding: 22, background: 'var(--card)', color: 'var(--text)', border: '1px solid var(--border)' }}>
+      <button ref={close} type="button" aria-label="Close upgrade" className={edition ? 'sp-close' : undefined} onClick={onClose} style={edition ? { float: 'right', margin: '18px 18px 0 0' } : { ...button, float: 'right', padding: '6px 10px' }}>×</button>
       {children}
     </div>
   </div>

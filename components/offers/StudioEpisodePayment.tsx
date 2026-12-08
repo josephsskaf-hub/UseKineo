@@ -5,6 +5,10 @@ import { FAILED_FILM_CREDIT_NOTICE, MONTHLY_REFUND_DAYS } from '@/lib/checkoutPr
 import { annualOfferClock } from '@/lib/billing/annualWelcomeOffer'
 import { MONTHLY_FIRST_MONTH_PERCENT_OFF } from '@/lib/billing/monthlyFirstMonthOffer'
 import type { EpisodeStarterQuote } from '@/lib/billing/episodeStarterQuote'
+import { PAREDE_EPISODIO_0712 } from '@/lib/offers/continuationEpisodeChoice'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { EDITION_EPISODE_CSS } from '@/components/siteNovo/episodeStyle'
 import type { ContinuationModalProps } from './ContinuationCreditModal'
 import ConversionDialog, { ConversionPayButton, panel } from './ConversionDialog'
 import EpisodeFilmPreview from './EpisodeFilmPreview'
@@ -49,9 +53,11 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
 
   const promo = remaining >= 1000 ? quote?.promo : null
   const usePlans = !quote || Boolean(error) || draftError
+  const editionWall = SITE_NOVO_SALVIA_0712 && !PAREDE_EPISODIO_0712
 
-  return <ConversionDialog onClose={onClose} labelledBy="episode-wall-title">
-    <div className="studio-episode-wall">
+  return <ConversionDialog onClose={onClose} labelledBy="episode-wall-title" edition={editionWall}>
+    {editionWall && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_EPISODE_CSS }} />}
+    <div className={editionWall ? 'studio-episode-wall edition-episode-wall' : 'studio-episode-wall'}>
       <h2 id="episode-wall-title">Make this episode</h2>
       <p className="ep-subtitle">Your trial has ended. Your episode is saved here.</p>
       <EpisodeFilmPreview film={film} label="Your finished film" />
@@ -63,7 +69,7 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
       <section className="ep-offer" aria-label="Starter monthly subscription">
         <div className="ep-prices">
           <div><h3>Starter · Monthly</h3>{quote && <small>{quote.firstCredits} credits this month</small>}</div>
-          {quote && <div className="ep-today"><small>{promo ? 'Due today' : 'Due today, up to'}</small><strong>{promo || quote.regular}</strong></div>}
+          {quote && <div className="ep-today"><small>{promo ? 'Due today, up to' : 'Due today'}</small><strong>{promo || quote.regular}</strong></div>}
         </div>
         {promo && <p className="ep-promo">{MONTHLY_FIRST_MONTH_PERCENT_OFF}% off your first month <span>· {annualOfferClock(remaining)} left</span></p>}
         {quote ? <p className="ep-renew">Renews at {quote.regular}/month with {quote.renewalCredits} credits. Cancel in Account → Billing.</p>
