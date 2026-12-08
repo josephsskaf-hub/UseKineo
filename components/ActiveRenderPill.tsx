@@ -101,7 +101,7 @@ export default function ActiveRenderPill() {
   // KINEO-ADS-CONSERTOS-1410 — player do anúncio. O Studio Ads tem a própria tela de progresso e entrega: lá ela não aparece.
   const suppressed =
     (pathname ?? '').startsWith('/generate') || (pathname ?? '').startsWith('/studio/create') ||
-    (pathname ?? '').startsWith('/ads') // KINEO-ADS-CONSERTOS-1410
+    (pathname ?? '').startsWith('/ads') || (pathname ?? '').startsWith('/account') // KINEO-ADS-CONSERTOS-1410 · KINEO-SITE-NOVO-0812: não cobre a zona de perigo em /account
 
   const [probe, setProbe] = useState<Probe>(null)
   const [tick, setTick] = useState(() => Date.now())
