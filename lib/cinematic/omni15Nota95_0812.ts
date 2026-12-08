@@ -9,8 +9,10 @@ import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v1'
 /** 1 · CENA_FORA_DO_PEDIDO — o que a narração diz (quem, quantos, qual marca, o que falta) entra no plano em que é dito. */
 export const OMNI15_FIEL_AO_PEDIDO_0812: ModoMotorGuia0812 = 'internal'
+/** 2 · REPETICAO — todo corte muda a ação e o enquadramento; plano sem enquadramento ganha um diferente do anterior. */
+export const OMNI15_CORTE_MUDA_0812: ModoMotorGuia0812 = 'internal'
 
-export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812 }
+export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; corte?: ModoMotorGuia0812 }
 export type ContextoOmni15_0812 = { casaExata: boolean; falas?: readonly string[]; modos?: ModosOmni15_0812 }
 
 const LINHA_DO_PLANO_0812 = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/
@@ -27,7 +29,24 @@ export function cortaFala0812(texto: string, teto: number): string {
 
 export const OMNI15_CLAUSULA_FIEL_0812 =
   'Follow the story literally: every person, animal, object, vehicle, brand and number named for a shot appears in that shot exactly as named (same count, same make); what the story says is absent stays absent, and no extra people, animals or objects are added.'
-const ROTULO_DA_FALA_0812 = 'Story beat (voice-over added later, never shown as text or spoken on screen)'
+export const OMNI15_CLAUSULA_CORTE_0812 =
+  'Every hard cut changes both the action and the framing: each shot shows a new moment that moves the story forward, never the same pose, place and framing as the shot before.'
+
+export type Enquadramento0812 = 'aberto' | 'medio' | 'fechado'
+const ENQ_FECHADO_0812 = /\b(?:extreme close|close[- ]?ups?|close shot|macro|insert shot|detail shot)\b/i
+const ENQ_MEDIO_0812 = /\b(?:medium(?: close)?(?: shot)?|mid[- ]shot|waist[- ]up|two[- ]shot|over[- ]the[- ]shoulder|cowboy shot)\b/i
+const ENQ_ABERTO_0812 = /\b(?:wide|establishing|aerial|overhead|drone|long shot|full[- ]body|bird's[- ]eye)\b/i
+/** O enquadramento que o plano já pede (o mais fechado vence), ou null. */
+export function enquadramentoDoPlano0812(plano: string): Enquadramento0812 | null {
+  if (ENQ_FECHADO_0812.test(plano)) return 'fechado'
+  if (ENQ_MEDIO_0812.test(plano)) return 'medio'
+  if (ENQ_ABERTO_0812.test(plano)) return 'aberto'
+  return null
+}
+const NOME_ENQ_0812: Record<Enquadramento0812, string> = { aberto: 'Wide shot', medio: 'Medium shot', fechado: 'Close-up' }
+const ORDEM_ENQ_0812: readonly Enquadramento0812[] = ['medio', 'fechado', 'aberto']
+
+const ROTULO_DA_FALA_0812 ='Story beat (voice-over added later, never shown as text or spoken on screen)'
 const TETO_FALA_POR_PLANO_0812 = 220
 const TETO_FALA_INTEIRA_0812 = 600
 
@@ -39,7 +58,8 @@ function anexa0812(base: string, frase: string): string {
 /** Aplica os consertos ligados ao texto já montado do Omni 15 s. Desligado, cliente ou fora do formato = o mesmo texto, byte a byte. */
 export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_0812): string {
   const fiel = guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, ctx.casaExata)
-  if (!fiel || typeof prompt !== 'string') return prompt
+  const corte = guiaMotorLigado0812(ctx.modos?.corte ?? OMNI15_CORTE_MUDA_0812, ctx.casaExata)
+  if ((!fiel && !corte) || typeof prompt !== 'string') return prompt
   const linhas = prompt.split('\n')
   if (linhas.length < 2) return prompt
   const planos = linhas.slice(1).map((l) => LINHA_DO_PLANO_0812.exec(l))
@@ -47,6 +67,18 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   let cabeca = linhas[0]
   const corpo = planos.map((m) => (m as RegExpExecArray)[4])
   const falas = (ctx.falas ?? []).map(limpa0812)
+  if (corte && corpo.length > 1) {
+    cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_CORTE_0812)
+    let anterior: Enquadramento0812 | null = null
+    for (let k = 0; k < corpo.length; k++) {
+      let enq = enquadramentoDoPlano0812(corpo[k])
+      if (!enq) {
+        enq = k === 0 ? 'aberto' : (ORDEM_ENQ_0812.find((e) => e !== anterior) as Enquadramento0812)
+        corpo[k] = `${NOME_ENQ_0812[enq]}. ${corpo[k]}`
+      }
+      anterior = enq
+    }
+  }
   if (fiel) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)
     if (falas.length === corpo.length && falas.some(Boolean)) {

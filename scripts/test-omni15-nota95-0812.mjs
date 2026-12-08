@@ -64,6 +64,9 @@ function montaOmni(GEM, filme) {
   return r.entrada.prompt
 }
 
+const TUDO_OFF = { fiel: 'off', corte: 'off' }
+const SO = (k) => ({ ...TUDO_OFF, [k]: 'internal' })
+
 // ── Checagens (devolvem a lista de falhas; o original passa todas, cada mutante derruba pelo menos uma) ──
 function checagens(M, GEM, ROUTE_SRC) {
   const falhas = []
@@ -73,11 +76,11 @@ function checagens(M, GEM, ROUTE_SRC) {
   // Isolamento: cliente com a chave 'internal' e 'off' na casa = byte a byte
   for (const [k, f] of Object.entries(FILMES)) {
     checa(`cliente igual byte a byte (${k})`, M.aplicarOmni15Nota95_0812(base[k], { casaExata: false, falas: f.falas }) === base[k])
-    checa(`off na casa igual byte a byte (${k})`, M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: f.falas, modos: { fiel: 'off' } }) === base[k])
+    checa(`off na casa igual byte a byte (${k})`, M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: f.falas, modos: TUDO_OFF }) === base[k])
   }
   checa('fora do formato não muda', M.aplicarOmni15Nota95_0812('texto solto sem planos', { casaExata: true, falas: ['a'] }) === 'texto solto sem planos')
   checa('linha estranha no meio não muda', M.aplicarOmni15Nota95_0812(base.farol + '\nlinha estranha', { casaExata: true, falas: FILMES.farol.falas }) === base.farol + '\nlinha estranha')
-  checa('chave nasce internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal')
+  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal')
 
   // 1 · CENA_FORA_DO_PEDIDO
   const casa = (k, extra = {}) => M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: FILMES[k].falas, ...extra })
@@ -102,8 +105,24 @@ function checagens(M, GEM, ROUTE_SRC) {
   const longa = 'abcdefg '.repeat(60).trim()
   const cort = M.cortaFala0812(longa, 220)
   checa('1 corte em fronteira de palavra', cort.endsWith(' abcdefg…') && Array.from(cort).length <= 221)
-  checa('1 sem falas: só a cláusula', M.aplicarOmni15Nota95_0812(base.farol, { casaExata: true, falas: [] }).split('\n').slice(1).join('\n') === base.farol.split('\n').slice(1).join('\n'))
+  checa('1 sem falas: só a cláusula', M.aplicarOmni15Nota95_0812(base.farol, { casaExata: true, falas: [], modos: SO('fiel') }).split('\n').slice(1).join('\n') === base.farol.split('\n').slice(1).join('\n'))
   checa('1 public liga para o cliente', M.aplicarOmni15Nota95_0812(base.farol, { casaExata: false, falas: FILMES.farol.falas, modos: { fiel: 'public' } }) !== base.farol)
+
+  // 2 · REPETICAO
+  const cel = casa('celeste', { modos: SO('corte') }).split('\n')
+  checa('2 cabeçalho leva a cláusula do corte', cel[0].includes(M.OMNI15_CLAUSULA_CORTE_0812))
+  checa('2 celeste: plano 1 aberto', cel[1].startsWith('0-5 s (shot 1, hard cut): Wide shot. Captain Elena Ward'))
+  checa('2 celeste: plano 2 médio', cel[2].startsWith('5-10 s (shot 2, hard cut): Medium shot. Captain Elena Ward'))
+  checa('2 celeste: plano 3 fechado', cel[3].startsWith('10-15 s (shot 3, hard cut): Close-up. Captain Elena Ward'))
+  checa('2 só o corte: nenhuma fala nos planos', cel.slice(1).every((l) => !l.includes('Story beat')))
+  const comEnq = M.aplicarOmni15Nota95_0812(montaOmni(GEM, { planos: ['Wide establishing shot of a ship in fog.', 'Close-up of the open logbook on the table.', 'Captain Elena Ward at the wheel.'] }), { casaExata: true, modos: SO('corte') }).split('\n')
+  checa('2 enquadramento já pedido fica como está', comEnq[1].endsWith('): Wide establishing shot of a ship in fog.') && comEnq[2].endsWith('): Close-up of the open logbook on the table.'))
+  checa('2 plano sem enquadramento depois de um fechado vira médio', comEnq[3].endsWith('): Medium shot. Captain Elena Ward at the wheel.'))
+  checa('2 detector: o mais fechado vence', M.enquadramentoDoPlano0812('wide street, then a close-up of her hand') === 'fechado' && M.enquadramentoDoPlano0812('a quiet room') === null && M.enquadramentoDoPlano0812('over-the-shoulder view') === 'medio')
+  const um = 't2v-1'
+  const umPlano = GEM.geminiDoGratis0212('on', 'kling/v4/text-to-video', { duration: 15, resolution: '720p', aspect_ratio: '9:16', multi_prompt: [{ prompt: 'A ship in fog.', duration: 15 }] }).entrada.prompt
+  checa('2 plano único: sem cláusula de corte nem enquadramento', M.aplicarOmni15Nota95_0812(umPlano, { casaExata: true, modos: SO('corte') }) === umPlano && um)
+  checa('2 public liga para o cliente', M.aplicarOmni15Nota95_0812(base.celeste, { casaExata: false, modos: { ...TUDO_OFF, corte: 'public' } }) !== base.celeste)
 
   // Rota: os dois caminhos 9:16 do Omni 15 s passam pelo conserto com a casa exata e as falas por plano
   checa('rota importa o módulo', /import \{ aplicarOmni15Nota95_0812[^}]*\} from '@\/lib\/cinematic\/omni15Nota95_0812'/.test(ROUTE_SRC))
@@ -132,6 +151,13 @@ const MUTANTES = [
   ['1 corta no meio da palavra', MOD, troca("return (k > teto * 0.5 ? cru.slice(0, k) : cru)", "return (cru)")],
   ['1 aspas da fala não trocadas', MOD, troca(`cortaFala0812(falas[k].replace(/"/g, "'")`, 'cortaFala0812(falas[k]')],
   ['1 formato estranho não protegido', MOD, troca('if (planos.some((m) => !m)) return prompt', 'if (planos.every((m) => !m)) return prompt')],
+  ['2 cliente recebe o corte', MOD, troca('guiaMotorLigado0812(ctx.modos?.corte ?? OMNI15_CORTE_MUDA_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modos?.corte ?? OMNI15_CORTE_MUDA_0812, true)')],
+  ['2 sem a cláusula do corte', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_CORTE_0812)', 'cabeca = cabeca')],
+  ['2 repete o enquadramento anterior', MOD, troca('ORDEM_ENQ_0812.find((e) => e !== anterior)', 'ORDEM_ENQ_0812.find((e) => e === anterior) ?? anterior')],
+  ['2 1º plano não abre', MOD, troca("enq = k === 0 ? 'aberto' :", "enq = k === 0 ? 'medio' :")],
+  ['2 prefixo mesmo com enquadramento pedido', MOD, troca('let enq = enquadramentoDoPlano0812(corpo[k])', 'let enq = null as Enquadramento0812 | null')],
+  ['2 não lembra o anterior', MOD, troca('      anterior = enq\n', '\n')],
+  ['2 plano único também ganha', MOD, troca('if (corte && corpo.length > 1)', 'if (corte && corpo.length > 0)')],
   ['rota i2v/t2v sem o conserto', ROUTE, troca('simples0212.entrada.prompt = aplicarOmni15Nota95_0812(simples0212.entrada.prompt, { casaExata: casa0812K4,', 'void ({ casaExata: casa0812K4,')],
   ['rota referência com casaExata fixo', ROUTE, troca('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4,', 'entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: true,')],
 ]
