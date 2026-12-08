@@ -74,7 +74,7 @@ function montaOmni(GEM, filme) {
   return r.entrada.prompt
 }
 
-const TUDO_OFF = { fiel: 'off', ausencia: 'off', corte: 'off', final: 'off', identidade: 'off' }
+const TUDO_OFF = { fiel: 'off', ausencia: 'off', boca: 'off', corte: 'off', final: 'off', identidade: 'off' }
 const SO = (k) => ({ ...TUDO_OFF, [k]: 'internal' })
 
 // ── Checagens (devolvem a lista de falhas; o original passa todas, cada mutante derruba pelo menos uma) ──
@@ -90,7 +90,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   }
   checa('fora do formato não muda', M.aplicarOmni15Nota95_0812('texto solto sem planos', { casaExata: true, falas: ['a'] }) === 'texto solto sem planos')
   checa('linha estranha no meio não muda', M.aplicarOmni15Nota95_0812(base.farol + '\nlinha estranha', { casaExata: true, falas: FILMES.farol.falas }) === base.farol + '\nlinha estranha')
-  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_AUSENCIA_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'internal' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'internal')
+  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_AUSENCIA_0812 === 'internal' && M.OMNI15_BOCA_FECHADA_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'internal' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'internal')
 
   // 1 · CENA_FORA_DO_PEDIDO
   const casa = (k, extra = {}) => M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: FILMES[k].falas, ...extra })
@@ -109,7 +109,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   checa('1 número de linhas igual', lam.length === base.lamborghini.split('\n').length)
   // falas desalinhadas (seção partida) = a história inteira no cabeçalho, nenhum plano com fala
   const desal = M.aplicarOmni15Nota95_0812(base.celeste, { casaExata: true, falas: ['On a foggy night in 1872, Captain Elena Ward boards the silent ship Mary Celeste.', 'The table is set.'] }).split('\n')
-  checa('1 desalinhado: história no cabeçalho', desal[0].includes('Story (voice-over added later') && desal[0].includes('Mary Celeste'))
+  checa('1 desalinhado: história no cabeçalho', desal[0].includes(M.OMNI15_ROTULO_HISTORIA_BOCA_0812 + ': "') && desal[0].includes('Mary Celeste'))
   checa('1 desalinhado: nenhum plano com fala', desal.slice(1).every((l) => !l.includes('Story beat')))
   // fala longa: corta em fronteira de palavra
   const longa = 'abcdefg '.repeat(60).trim()
@@ -194,6 +194,19 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   checa('1b fiel public + cliente: a ausência (internal) fica fora', !M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: { fiel: 'public' } }).includes('Absence rule'))
   checa('1b cliente igual com a ausência', M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas }) === base.faroleiro)
 
+  // 1c · BOCA FECHADA (0812-1238: o faroleiro mexe a boca no plano 1; a fala entre aspas no plano puxava sincronia labial)
+  const BOCA = { ...TUDO_OFF, fiel: 'internal', boca: 'internal' }
+  const farB = casa('faroleiro', { modos: BOCA }).split('\n'), farV = casa('faroleiro', { modos: SO('fiel') }).split('\n')
+  checa('1c todo plano com fala usa o rótulo de boca fechada', farB.slice(1).every((l) => l.includes(M.OMNI15_ROTULO_FALA_BOCA_0812 + ': "')))
+  checa('1c nenhum plano pede a fala sem dizer boca fechada', farB.slice(1).every((l) => !l.includes('never shown as text or spoken on screen')))
+  checa('1c o rótulo diz que ninguém em cena fala e a boca fica fechada', /nobody on screen says these words/.test(M.OMNI15_ROTULO_FALA_BOCA_0812) && /every mouth stays closed/.test(M.OMNI15_ROTULO_FALA_BOCA_0812) && /every mouth stays closed/.test(M.OMNI15_ROTULO_HISTORIA_BOCA_0812))
+  checa('1c só o rótulo muda (a fala e o resto ficam)', casa('faroleiro', { modos: BOCA }).split(M.OMNI15_ROTULO_FALA_BOCA_0812).join('Story beat (voice-over added later, never shown as text or spoken on screen)') === farV.join('\n'))
+  checa('1c boca off = o texto de f11ef4c5', farV.every((l, k) => k === 0 || l.includes('Story beat (voice-over added later, never shown as text or spoken on screen): "')))
+  const desalB = M.aplicarOmni15Nota95_0812(base.celeste, { casaExata: true, falas: ['a b c', 'd e'], modos: BOCA }).split('\n')
+  checa('1c história inteira no cabeçalho com boca fechada', desalB[0].includes(M.OMNI15_ROTULO_HISTORIA_BOCA_0812 + ': "a b c d e"'))
+  checa('1c sem a fiel, a boca não age', casa('faroleiro', { modos: { ...TUDO_OFF, boca: 'internal' } }) === base.faroleiro)
+  checa('1c fiel public + cliente: a boca (internal) fica fora', M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: { fiel: 'public' } }).includes('never shown as text or spoken on screen'))
+
   // Rota: os dois caminhos 9:16 do Omni 15 s passam pelo conserto com a casa exata e as falas por plano
   checa('rota importa o módulo', /import \{ aplicarOmni15Nota95_0812[^}]*\} from '@\/lib\/cinematic\/omni15Nota95_0812'/.test(ROUTE_SRC))
   checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
@@ -253,6 +266,10 @@ const MUTANTES = [
   ['1b cabeçalho sem a regra', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_AUSENCIA_0812)', 'cabeca = cabeca')],
   ['1b regra no cabeçalho sempre', MOD, troca('if (ausencia && falas.some((f) => f && falaDeAusencia0812(f))) cabeca', 'if (ausencia) cabeca')],
   ['1b "nobody" solto é ausência', MOD, troca("(?: (?:was|were|is))? (?:ever )?(?:there|home|inside|aboard|on board|left|around|found|saw|came back|returned)", "")],
+  ['1c a fala entre aspas volta a pedir boca (rótulo velho no plano)', MOD, troca('const rotuloFala = boca ? OMNI15_ROTULO_FALA_BOCA_0812 : ROTULO_DA_FALA_0812', 'const rotuloFala = ROTULO_DA_FALA_0812')],
+  ['1c história no cabeçalho volta ao rótulo velho', MOD, troca("const rotuloHistoria = boca ? OMNI15_ROTULO_HISTORIA_BOCA_0812 :", "const rotuloHistoria = false ? OMNI15_ROTULO_HISTORIA_BOCA_0812 :")],
+  ['1c boca liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modos?.boca ?? OMNI15_BOCA_FECHADA_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modos?.boca ?? OMNI15_BOCA_FECHADA_0812, true)')],
+  ['1c rótulo sem "mouth stays closed"', MOD, troca("export const OMNI15_ROTULO_FALA_BOCA_0812 = 'Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text)'", "export const OMNI15_ROTULO_FALA_BOCA_0812 = 'Story beat (off-screen narrator voice-over added later; never shown as text)'")],
   ['rota i2v/t2v sem o conserto', ROUTE, troca('simples0212.entrada.prompt = aplicarOmni15Nota95_0812(simples0212.entrada.prompt, { casaExata: casa0812K4,', 'void ({ casaExata: casa0812K4,')],
   ['rota referência com casaExata fixo', ROUTE, troca('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4,', 'entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: true,')],
 ]

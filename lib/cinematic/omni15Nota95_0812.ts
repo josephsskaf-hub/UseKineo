@@ -23,7 +23,7 @@ export const OMNI15_FINAL_FECHA_0812: ModoMotorGuia0812 = 'internal'
  *  — 'nao_humano', 'mais_de_um_humano', 'duas_menor' em referenciaUnica2411 — não tinha trava nenhuma além do texto de cada plano). */
 export const OMNI15_IDENTIDADE_FECHADA_0812: ModoMotorGuia0812 = 'internal'
 
-export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; ausencia?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812; identidade?: ModoMotorGuia0812 }
+export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; ausencia?: ModoMotorGuia0812; boca?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812; identidade?: ModoMotorGuia0812 }
 
 // Rótulo = 1 ou 2 palavras com inicial maiúscula (qualquer alfabeto), no começo do texto, de uma linha ou de uma frase, seguidas de ":" e espaço.
 const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
@@ -63,6 +63,11 @@ export const OMNI15_CLAUSULA_FIEL_0812 =
 // mostrava tudo o que é nomeado, até quem a fala diz que sumiu. Com a chave da ausência, o plano cuja fala diz que alguém ou algo sumiu, faltou
 // ou não está mostra a AUSÊNCIA (o lugar vazio, o que ficou), nunca a pessoa; a dupla negação ("not one was missing", "nenhum faltava") é presença.
 export const OMNI15_AUSENCIA_0812: ModoMotorGuia0812 = 'internal'
+// 1c · [CEO 08/12 12:5x, filme 0812-1238: o faroleiro mexe a boca no plano 1] a fala entre aspas dentro do plano puxava sincronia labial. Com a chave
+// da boca, o rótulo diz que é narração de fora: ninguém em cena diz aquelas palavras e toda boca fica fechada (só age com a fiel ligada).
+export const OMNI15_BOCA_FECHADA_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_ROTULO_FALA_BOCA_0812 = 'Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text)'
+export const OMNI15_ROTULO_HISTORIA_BOCA_0812 = 'Story (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text)'
 export const OMNI15_CLAUSULA_AUSENCIA_0812 =
   'Absence rule: when a shot\'s story beat says someone or something is gone, missing, vanished or never found, that shot shows the absence (the empty place, the things left behind) and never shows that person or thing; "not one was missing" or "nothing was missing" means everything is there.'
 export const OMNI15_PLANO_AUSENCIA_0812 =
@@ -155,12 +160,15 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   if (fiel) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)
     const ausencia = guiaMotorLigado0812(ctx.modos?.ausencia ?? OMNI15_AUSENCIA_0812, ctx.casaExata)
+    const boca = guiaMotorLigado0812(ctx.modos?.boca ?? OMNI15_BOCA_FECHADA_0812, ctx.casaExata)
+    const rotuloFala = boca ? OMNI15_ROTULO_FALA_BOCA_0812 : ROTULO_DA_FALA_0812
+    const rotuloHistoria = boca ? OMNI15_ROTULO_HISTORIA_BOCA_0812 : 'Story (voice-over added later, never shown as text or spoken on screen)'
     if (ausencia && falas.some((f) => f && falaDeAusencia0812(f))) cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_AUSENCIA_0812)
     if (falas.length === corpo.length && falas.some(Boolean)) {
       for (let k = 0; k < corpo.length; k++) if (ausencia && falas[k] && falaDeAusencia0812(falas[k])) corpo[k] = anexa0812(corpo[k], OMNI15_PLANO_AUSENCIA_0812)
-      for (let k = 0; k < corpo.length; k++) if (falas[k]) corpo[k] = anexa0812(corpo[k], `${ROTULO_DA_FALA_0812}: "${cortaFala0812(falas[k].replace(/"/g, "'"), TETO_FALA_POR_PLANO_0812)}"`)
+      for (let k = 0; k < corpo.length; k++) if (falas[k]) corpo[k] = anexa0812(corpo[k], `${rotuloFala}: "${cortaFala0812(falas[k].replace(/"/g, "'"), TETO_FALA_POR_PLANO_0812)}"`)
     } else if (falas.some(Boolean)) {
-      cabeca = anexa0812(cabeca, `Story (voice-over added later, never shown as text or spoken on screen): "${cortaFala0812(falas.filter(Boolean).join(' ').replace(/"/g, "'"), TETO_FALA_INTEIRA_0812)}"`)
+      cabeca = anexa0812(cabeca, `${rotuloHistoria}: "${cortaFala0812(falas.filter(Boolean).join(' ').replace(/"/g, "'"), TETO_FALA_INTEIRA_0812)}"`)
     }
   }
   return [cabeca, ...planos.map((m, k) => `${(m as RegExpExecArray)[1]}-${(m as RegExpExecArray)[2]} s (shot ${(m as RegExpExecArray)[3]}, hard cut): ${corpo[k]}`)].join('\n')
