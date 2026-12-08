@@ -17,6 +17,11 @@ html[data-theme='light']{--kn-amber:#9a5207;--kn-amber-ink:#fff8ee;--kn-amber-so
 .bg-blue-500,.bg-blue-600{background-color:var(--kn-amber)!important;color:var(--kn-amber-ink)!important}
 html :is(.kineo-gaveta,.kineo-topbar,.kineo-mobile-nav,.recreate .rc-nav){--nav-navy:#121416;--card2:#1b1e21;--text:#f2f0eb;--text2:#d9d6cf;--muted:#aeb3b8;--muted2:#c3c6c9;--accent:#f0a44a;--on-accent:#1c1205;--accent-soft:rgba(240,164,74,.14);--border:#2c3035;--border2:#3d4248}
 html .kmc{--accent:var(--kn-amber);--on-accent:var(--kn-amber-ink);--accent-soft:var(--kn-amber-soft)}
+:root,html[data-theme]{--accent:var(--kn-amber);--on-accent:var(--kn-amber-ink);--accent-soft:var(--kn-amber-soft);--brand:var(--kn-amber);--cta-shadow-color:var(--kn-amber-line)}
+html .gv-card:not(.render-workspace-primary):not(.done-result){--card:#1b1e21;--card2:#22262a;--border:#3a3f45;--text:#f2f0eb;--text2:#d9d6cf;--muted:#aeb3b8;--muted2:#9aa0a6;--indigo:#f0a44a;--accent:#f0a44a;--accent-soft:rgba(240,164,74,.14);--on-accent:#1c1205}
+html .appearance-mini b{background:var(--kn-amber)}
 `
 // KINEO-MENU-CONTA-AMBAR-0812 [dono 08/12 17:34, foto do menu da conta no celular ainda azul]: as duas últimas linhas
 // tiram o azul-marinho da barra (#102848 de app/appearance.css) e o azul do menu da conta (portal no body, lê --accent da raiz).
+// KINEO-ACCENT-RAIZ-AMBAR-0812 [dono 08/12 ~17:45 "arruma essa parte aí das configurações, tá com azul... telas depois do vídeo pronto,
+// na tela de download"]: --accent da raiz (#0A5CFF/#8DB4FF) pintava Aparência, filme pronto, download e o fluxo do filme; vira âmbar.
