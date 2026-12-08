@@ -20,6 +20,8 @@ import {
   AFFILIATE_ATTRIBUTION_COOKIE_NAMES,
   finalizeAffiliateSignupAttribution,
 } from '@/lib/affiliateSignupFinalization'
+import { SITE_NOVO_VISITOR_COOKIE, siteNovoMetadata } from '@/lib/siteNovoSplit0812'
+import { isInternalEmail } from '@/lib/internalAccounts'
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
 // Rota SO-GET no Next 14.2: sem POST no modulo, o store nasce com
 // revalidate=false, e `dynamic='force-dynamic'` NAO muda isso (so pula o proxy
@@ -127,6 +129,12 @@ export async function GET(request: Request) {
           provider: typeof data.user?.app_metadata?.provider === 'string'
             ? data.user.app_metadata.provider.slice(0, 32)
             : 'unknown',
+          ...siteNovoMetadata({
+            visitorId: requestCookies.get(SITE_NOVO_VISITOR_COOKIE)?.value,
+            userId: data.user?.id ?? null,
+            userAgent: request.headers.get('user-agent'),
+            isInternal: isInternalEmail(data.user?.email),
+          }),
         },
       })
       // ══ KINEO-TRIAL-GRANT-ORFAO-2026-08-28 ═══════════════════════════════

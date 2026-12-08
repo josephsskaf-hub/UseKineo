@@ -6,7 +6,8 @@ import { pricingTapMetadata } from '@/lib/growth/purchasePath0312'
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers' // KINEO-ANUNCIO-MOTOR-2026-10-07 — o clique pago dos eventos de checkout
 import { createClient } from '@/lib/supabase/server'
-import { PAID_CLICK_COOKIE, paidClickEventMetadata, parsePaidClick } from '@/lib/growth/paidClickAttribution' // KINEO-ANUNCIO-MOTOR-2026-10-07
+import { PAID_CLICK_COOKIE, paidClickEventMetadata, parsePaidClick } from '@/lib/growth/paidClickAttribution'
+import { SITE_NOVO_VISITOR_COOKIE, siteNovoMetadata } from '@/lib/siteNovoSplit0812' // KINEO-ANUNCIO-MOTOR-2026-10-07
 import { headers as requestHeaders } from 'next/headers' // KINEO-CHECKOUT-HONESTO-2026-10-07 — quem abriu o pagamento (só telemetria)
 import { clientIp, hashIp } from '@/lib/requestIdentity' // KINEO-CHECKOUT-HONESTO-2026-10-07 — o MESMO ip_hash do sink /api/events
 import { createClient as createAdminClient } from '@supabase/supabase-js'
@@ -331,6 +332,14 @@ function paidClickMetadataFromRequest(): ReturnType<typeof paidClickEventMetadat
   }
 }
 
+function siteNovoCheckoutMetadataFromRequest(userId: string | null = null): Record<string, string> {
+  try {
+    return siteNovoMetadata({ visitorId: cookies().get(SITE_NOVO_VISITOR_COOKIE)?.value, userId })
+  } catch {
+    return {}
+  }
+}
+
 // ═══ KINEO-CHECKOUT-HONESTO-2026-10-07 — QUEM ABRIU O PAGAMENTO (só telemetria) ═══════════════════════════════════════
 // O fundador viu "9 checkouts" no admin e 1–2 na Stripe. Desde a compra sem login (06/10 ~22:47 UTC) todo clique num
 // plano abre uma sessão na Stripe — gente, robô que segue link, teste da casa — e o evento do servidor não tinha como
@@ -421,7 +430,7 @@ async function recordCheckoutEvent(
       // KINEO-ANUNCIO-MOTOR-2026-10-07 — + o último clique pago deste navegador (cookie do SourceCapture, saneado em
       // lib/growth/paidClickAttribution.ts). Sem anúncio = nenhuma chave nova. É daqui que o webhook copia para o
       // payment_success: logado ou convidado, a compra passa a dizer se veio de anúncio.
-      metadata: { ...metadata, ...paidClickMetadataFromRequest() },
+      metadata: { ...metadata, ...paidClickMetadataFromRequest(), ...siteNovoCheckoutMetadataFromRequest(userId) },
     }
     stampCheckoutOrigin(eventRow) // KINEO-CHECKOUT-HONESTO-2026-10-07 — sessão, ip_hash, ua_class e prefetch (só telemetria)
     // Stripe idempotency can return the same Checkout Session to two racing
@@ -1380,7 +1389,7 @@ async function buildAndRedirect(
   const bfAnnualStamp: Record<string, string> = bfAnnualOpen
     ? { annual_offer: 'black_friday_2026', annual_offer_ends_at: BF2026_ENDS_AT, promo_campaign: BF2026_CAMPAIGN, public_promo_source: BF2026_PROMO_SOURCE }
     : {}
-  checkoutMetadata = { ...checkoutMetadata, ...bfAnnualStamp }
+  checkoutMetadata = { ...checkoutMetadata, ...bfAnnualStamp, ...siteNovoCheckoutMetadataFromRequest() }
   // ═══ KINEO-CLARITY-WELCOME20-2026-10-12 — os 20% da faixa do /pricing valem em QUALQUER porta ═══════════════════
   // A faixa anuncia "20% off your first month on Creator and Studio monthly plans" para todo visitante; só o botão do
   // cartão do /pricing levava o ?promo=WELCOME20. Agora, com o MESMO interruptor (WELCOME20_SITE_OFFER_LIVE), o Creator/

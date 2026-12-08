@@ -21,6 +21,8 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { botFamily, clientIp, hashIp, isLikelyBot, ROBO_FAMILIA_0612 } from '@/lib/requestIdentity'
 import { businessAdsStamp } from '@/lib/growth/businessAdsAttribution'
 import { EVENTO_POUSO, carimbarPaisDaVisita } from '@/lib/growth/paisDaVisita' // KINEO-PAIS-NA-VISITA-0312
+import { SITE_NOVO_VISITOR_COOKIE, siteNovoMetadata } from '@/lib/siteNovoSplit0812'
+import { isInternalEmail } from '@/lib/internalAccounts'
 
 export const dynamic = 'force-dynamic'
 
@@ -514,12 +516,14 @@ export async function POST(req: NextRequest) {
         : null
 
     let userId: string | null = null
+    let userEmail: string | null = null
     try {
       const cookieClient = createClient()
       const {
         data: { user },
       } = await cookieClient.auth.getUser()
       userId = user?.id ?? null
+      userEmail = user?.email ?? null
     } catch {
       // Expired or malformed cookies must not prevent anonymous funnel data.
     }
@@ -569,6 +573,12 @@ export async function POST(req: NextRequest) {
       ...(ROBO_FAMILIA_0612 && typeof botFamily === 'function' ? { bot_family: botFamily(uaHeader) } : {}),
       // GPT-5H: after the client spread; cohort uses deployment, not wall clock.
       ...businessAdsStamp(name, process.env.VERCEL_GIT_COMMIT_SHA),
+      ...siteNovoMetadata({
+        visitorId: typeof req.cookies?.get === 'function' ? req.cookies.get(SITE_NOVO_VISITOR_COOKIE)?.value : undefined,
+        userId,
+        userAgent: uaHeader,
+        isInternal: isInternalEmail(userEmail),
+      }),
     }
 
     // KINEO-PAIS-NA-VISITA-0312 — país da visita SÓ no pouso, pelo cabeçalho da Vercel; o do cliente é apagado.

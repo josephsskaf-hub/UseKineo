@@ -63,3 +63,76 @@ passage(helper)
 requireFailure('identidade ignorada', () => passage(helper.replace('saved.owner === owner && ', '')))
 console.log('Chave fechada, limite da análise, rascunho, expiração e titular conferidos.')
 
+// ── D / E / F OFF-gate parity (zero leaked style/class when SITE_NOVO_SALVIA_0712 = false) ──
+const gatedSurfaces = [
+  ['CaixaNovaDoFilme', 'components/create/CaixaNovaDoFilme.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'recreate create-shell cx-tela edition-palette site-film-edition'\s*:\s*'recreate create-shell cx-tela'/],
+  ['CreateShell', 'components/create/CreateShell.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'recreate create-shell edition-palette site-film-edition'\s*:\s*'recreate create-shell'/],
+  ['CreateMolduraTopo', 'components/create/CreateMolduraTopo.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'recreate ct-moldura-topo edition-palette site-film-edition'\s*:\s*'recreate ct-moldura-topo'/],
+  ['StudioSimples', 'components/studio/StudioSimples.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'ksx edition-palette site-film-edition'\s*:\s*'ksx'/],
+  ['DashboardShell', 'app/(dashboard)/DashboardShell.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'flex h-screen overflow-hidden edition-palette edition-shell'\s*:\s*'flex h-screen overflow-hidden'/],
+  ['AuthQuadro', 'components/auth/AuthQuadro.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'w-full grid grid-cols-1 md:grid-cols-2 edition-palette edition-auth'/],
+  ['AccountClient', 'app/(dashboard)/account/AccountClient.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'account-workspace edition-palette edition-account'\s*:\s*'account-workspace'/],
+  ['LibraryClient', 'app/(dashboard)/library/LibraryClient.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'stu library-page edition-palette edition-library'\s*:\s*'stu library-page'/],
+  ['HistoryClient', 'app/(dashboard)/history/HistoryClient.tsx', /SITE_NOVO_SALVIA_0712\s*&&\s*!embedded\s*&&\s*<style/],
+]
+for (const [label, file, re] of gatedSurfaces) {
+  const src = read(file)
+  assert.match(src, re, `${label}: edition class/style must stay gated on SITE_NOVO_SALVIA_0712`)
+  assert.match(src, /SITE_NOVO_SALVIA_0712 && <style/, `${label}: inline CSS must stay behind SITE_NOVO_SALVIA_0712`)
+}
+requireFailure('Create fora da chave', () => {
+  const leaked = read('components/create/CaixaNovaDoFilme.tsx').replace("SITE_NOVO_SALVIA_0712 ? 'recreate create-shell cx-tela edition-palette site-film-edition' : 'recreate create-shell cx-tela'", "'recreate create-shell cx-tela edition-palette site-film-edition'")
+  assert.match(leaked, /SITE_NOVO_SALVIA_0712\s*\?\s*'recreate create-shell cx-tela edition-palette site-film-edition'/)
+})
+
+// ── 50/50 split & telemetry contracts behind SITE_NOVO_SALVIA_0712 = false + SITE_NOVO_SPLIT_MODE = 'off' ──
+const splitSrc = read('lib/siteNovoSplit0812.ts')
+const splitOff = evaluate(splitSrc, { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } })
+assert.equal(splitOff.SITE_NOVO_SPLIT_MODE, 'off')
+assert.equal(splitOff.isSiteNovoSplitActive(), false)
+assert.equal(splitOff.shouldMintSiteNovoCookie({ method: 'GET', pathname: '/', accept: 'text/html' }), false)
+assert.equal(splitOff.shouldMintSiteNovoCookie({ method: 'GET', pathname: '/pricing', accept: 'text/html' }), false)
+assert.deepEqual(splitOff.siteNovoMetadata({ visitorId: 'visitor-1234567890abcdef', userId: 'user-1234567890abcdef' }), {})
+
+// When ab50 is active, split covers ALL HTML GET routes (never only '/'), skips /api, prefetches & static assets
+assert.equal(splitOff.shouldMintSiteNovoCookie({ mode: 'ab50', flag: false, method: 'GET', pathname: '/pricing', accept: 'text/html' }), true)
+assert.equal(splitOff.shouldMintSiteNovoCookie({ mode: 'ab50', flag: false, method: 'GET', pathname: '/create/film', accept: 'text/html' }), true)
+assert.equal(splitOff.shouldMintSiteNovoCookie({ mode: 'ab50', flag: false, method: 'GET', pathname: '/signup', accept: 'text/html' }), true)
+assert.equal(splitOff.shouldMintSiteNovoCookie({ mode: 'ab50', flag: false, method: 'GET', pathname: '/api/events', accept: 'application/json' }), false)
+assert.equal(splitOff.shouldMintSiteNovoCookie({ mode: 'ab50', flag: false, method: 'GET', pathname: '/poster.webp', accept: 'image/webp' }), false)
+assert.equal(splitOff.shouldMintSiteNovoCookie({ mode: 'ab50', flag: false, method: 'GET', pathname: '/', accept: 'text/html', purpose: 'prefetch' }), false)
+
+let variantHits = 0
+for (let i = 0; i < 400; i++) {
+  const id = `visitor_${String(i).padStart(16, '0')}`
+  const r1 = splitOff.assignSiteNovoArm({ mode: 'ab50', flag: false, visitorId: id, userAgent: 'Mozilla/5.0' })
+  const r2 = splitOff.assignSiteNovoArm({ mode: 'ab50', flag: false, visitorId: id, userAgent: 'Mozilla/5.0' })
+  assert.equal(r1.arm, r2.arm)
+  assert.equal(r1.expose, true)
+  if (r1.arm === 'luz_de_set') variantHits++
+}
+assert.ok(variantHits >= 150 && variantHits <= 250, `Expected 50/50 split near 200/400, got ${variantHits}`)
+
+// Bot/crawler: deterministic anti-cloaking arm by ID, but expose=false; internal account: expose=false
+const botAssign = splitOff.assignSiteNovoArm({ mode: 'ab50', flag: false, visitorId: 'visitor-bot-1234567890', userAgent: 'Googlebot/2.1' })
+const humanSameId = splitOff.assignSiteNovoArm({ mode: 'ab50', flag: false, visitorId: 'visitor-bot-1234567890', userAgent: 'Mozilla/5.0' })
+assert.equal(botAssign.arm, humanSameId.arm)
+assert.equal(botAssign.expose, false)
+const internalAssign = splitOff.assignSiteNovoArm({ mode: 'ab50', flag: false, userId: 'internal-1234567890123', isInternal: true })
+assert.equal(internalAssign.reason, 'internal')
+assert.equal(internalAssign.expose, false)
+
+// Attribution hooks present across middleware, events, auth callback & Stripe checkout
+assert.match(read('middleware.ts'), /shouldMintSiteNovoCookie\(/)
+assert.match(read('app/api/events/route.ts'), /siteNovoMetadata\(/)
+assert.match(read('app/auth/callback/route.ts'), /siteNovoMetadata\(/)
+assert.match(read('app/api/stripe/checkout/route.ts'), /siteNovoCheckoutMetadataFromRequest\(/)
+
+requireFailure('split ativo em produção', () => assert.equal(evaluate(splitSrc.replace("SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'off'", "SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'ab50'"), { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } }).SITE_NOVO_SPLIT_MODE, 'off'))
+requireFailure('leak quando OFF no middleware', () => {
+  const broken = evaluate(splitSrc.replace('if (!isSiteNovoSplitActive(input.mode, input.flag)) return false', ''), { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } })
+  assert.equal(broken.shouldMintSiteNovoCookie({ method: 'GET', pathname: '/pricing', accept: 'text/html' }), false)
+})
+console.log('50/50 split, OFF-parity D/E/F e atribuição em eventos/signup/checkout conferidos.')
+
+

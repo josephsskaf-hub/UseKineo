@@ -19,6 +19,11 @@ import {
 import { caminhoForaDasLinguas } from '@/lib/seo/linguasPublicas0311' // KINEO-5-LINGUAS-0311
 import { createEntryForSignupHref } from '@/lib/create/entry'
 import { destinoDoVisitanteQueEscreve } from '@/lib/growth/visitanteEscreveAntes' // KINEO-ESCREVE-ANTES-DO-LOGIN-0411
+import {
+  SITE_NOVO_VISITOR_COOKIE,
+  SITE_NOVO_VISITOR_COOKIE_MAX_AGE_SECONDS,
+  shouldMintSiteNovoCookie,
+} from '@/lib/siteNovoSplit0812'
 import { decidirDominioAntigo2611, ROTA_DA_ENTRADA_2611, semSessaoNoHostAntigo2611 } from '@/lib/seo/dominioAntigo2611' // KINEO-DOMINIO-ANTIGO-2611
 
 const LEGACY_PUBLIC_HOSTS = new Set([
@@ -197,16 +202,37 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   })
     ? crypto.randomUUID()
     : null
-  if (!mintedVisitorId) return await updateSession(request)
-  request.cookies.set(HOME_VISITOR_COOKIE, mintedVisitorId)
-  const response = await updateSession(request)
-  response.cookies.set(HOME_VISITOR_COOKIE, mintedVisitorId, {
-    httpOnly: true,
-    secure: request.nextUrl.protocol === 'https:',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: HOME_VISITOR_COOKIE_MAX_AGE_SECONDS,
+  const mintedSiteNovoId = shouldMintSiteNovoCookie({
+    method: request.method,
+    pathname: request.nextUrl.pathname,
+    accept: request.headers.get('accept'),
+    purpose: request.headers.get('purpose') ?? request.headers.get('sec-purpose'),
+    existing: request.cookies.get(SITE_NOVO_VISITOR_COOKIE)?.value,
   })
+    ? crypto.randomUUID()
+    : null
+  if (!mintedVisitorId && !mintedSiteNovoId) return await updateSession(request)
+  if (mintedVisitorId) request.cookies.set(HOME_VISITOR_COOKIE, mintedVisitorId)
+  if (mintedSiteNovoId) request.cookies.set(SITE_NOVO_VISITOR_COOKIE, mintedSiteNovoId)
+  const response = await updateSession(request)
+  if (mintedVisitorId) {
+    response.cookies.set(HOME_VISITOR_COOKIE, mintedVisitorId, {
+      httpOnly: true,
+      secure: request.nextUrl.protocol === 'https:',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: HOME_VISITOR_COOKIE_MAX_AGE_SECONDS,
+    })
+  }
+  if (mintedSiteNovoId) {
+    response.cookies.set(SITE_NOVO_VISITOR_COOKIE, mintedSiteNovoId, {
+      httpOnly: true,
+      secure: request.nextUrl.protocol === 'https:',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: SITE_NOVO_VISITOR_COOKIE_MAX_AGE_SECONDS,
+    })
+  }
   return response
 }
 
