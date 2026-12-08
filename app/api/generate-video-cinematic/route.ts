@@ -57,6 +57,7 @@ import { fixedCharacterEnabled, fixedCharacterReference, referenceRehearsal } fr
 import { KLING4_REFERENCE_MODEL, type Kling4CharacterReference } from '@/lib/kling4Trial'
 import { Kling4TrialRefusedError } from '@/lib/kling4Trial' // KINEO-FILME-15S-SEM-H3-0212 — o teto do Kling 4 da porta sai pela recusa (a reserva H3 de hoje, sem cobrança do Kling 4)
 import { GEMINI_NA_ESTEIRA_2511, GEMINI_NA_ESTEIRA_2511_VERSAO, GEMINI_ENVIO_EVENTO, GEMINI_OMNI_REF_MODEL, GEMINI_OMNI_REF_USD_PER_S_720P, GeminiRecusadoNoEnvio, geminiDoKling4, ajustarPromptRefBicho0412, geminiNaEsteiraLigado, geminiRefNaturalLigada, GEMINI_REF_NATURAL_3011, submitGeminiTrialVideo, type EntradaDoGemini, geminiDoGratis0212, TRIAL_OMNI_0212, TRIAL_OMNI_0212_VERSAO, ehModeloGeminiDoGratis, type EntradaGeminiSimples } from '@/lib/cinematic/geminiNaEsteira2511' // KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212
+import { aplicarOmni15Nota95_0812 } from '@/lib/cinematic/omni15Nota95_0812' // KINEO-OMNI15-NOTA95-0812
 import { ELENCO_E_FIGURINO_2411, FIGURINO_DO_PEDIDO_2411, elencoEFigurinoLigado, elencoComNomeCompleto, aceitaPapelSemPista, fichaComDescricaoDoPedido, relatoDoElenco2411, medidaDaLeitura2411, medidaDaRegra2411, type MedidaDaLeitura2411, ELENCO_E_FIGURINO_2411_VERSAO } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-ELENCO-E-FIGURINO-2411
 import { FOLHA_DA_REFERENCIA_2411, folhaDaReferenciaLigada, folhaServeAReferencia2411, retratoDaReferencia2411 } from '@/lib/cinematic/folhaDaReferencia2411' // KINEO-FOLHA-DA-REFERENCIA-2411
 import { LEITOR_DO_ELENCO_2411, LEITOR_DO_ELENCO_2411_VERSAO, elencoDoLeitor2411, prepararPapeisVisuais2411 } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-LEITOR-DO-ELENCO-2411
@@ -9120,6 +9121,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const simples0212 = typeof geminiDoGratis0212 === 'function' && typeof TRIAL_OMNI_0212 !== 'undefined' ? geminiDoGratis0212(TRIAL_OMNI_0212, wire.model, wire.input) : null
         if (!simples0212) return null
         if (casa0812K4 && typeof aplicarG2NaPrimeiraLinhaOmni0812 === 'function') simples0212.entrada.prompt = aplicarG2NaPrimeiraLinhaOmni0812(simples0212.entrada.prompt, { casaExata: true }) // KINEO-MOTORES-GUIAS-0812 G2
+        if (typeof aplicarOmni15Nota95_0812 === 'function') simples0212.entrada.prompt = aplicarOmni15Nota95_0812(simples0212.entrada.prompt, { casaExata: casa0812K4, falas: (e.timing?.voiceovers ?? []) as string[] }) // KINEO-OMNI15-NOTA95-0812 — cliente com a chave em 'internal' = o texto de hoje
         try {
           const job = await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { kling4Posts++; ctxDespacho().totalPosts++ } }, simples0212.model)
           gemini2511.entrada = simples0212.entrada; gemini2511.kling4 = { model: wire.model, input: wire.input }
@@ -9146,6 +9148,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         : undefined
       const tiposRef0412 = [ru?.tipo, tipoSeg0412] as const
       if (typeof ajustarPromptRefBicho0412 === 'function' && tiposRef0412.some((t) => t && t !== 'humano')) entrada.prompt = ajustarPromptRefBicho0412(entrada.prompt, tiposRef0412)
+      if (typeof aplicarOmni15Nota95_0812 === 'function') entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4, falas: (e.timing?.voiceovers ?? []) as string[] }) // KINEO-OMNI15-NOTA95-0812 — depois do ajuste do bicho (só narrado; o falado troca entrada2511 abaixo)
       // KINEO-FALA-DOS-PERSONAGENS-2511 — o pedido FALADO troca só o texto do Gemini (a entrada do Kling 4 guardada para a queda fica a de hoje, narrada)
       let entrada2511: EntradaDoGemini = entrada, falado2511: MarcadorDaFala2511['falas'] | null = null
       const fm2511 = typeof fala2511 !== 'undefined' ? fala2511.marcador : null

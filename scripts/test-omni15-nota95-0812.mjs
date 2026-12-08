@@ -1,0 +1,148 @@
+// KINEO-OMNI15-NOTA95-0812 — guardião offline + mutantes dos consertos do texto do Omni 15 s (um bloco por defeito do revisor).
+// Zero rede, zero banco, zero gasto. Os roteiros são os de filmes reais com nota baixa (film_review_notes, 7 dias até 08/12); o texto do plano
+// é reconstruído no formato do planejador (o banco não guarda o texto exato enviado ao motor). Normaliza CRLF.
+import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const MOD = 'lib/cinematic/omni15Nota95_0812.ts'
+const MOD_GEM = 'lib/cinematic/geminiNaEsteira2511.ts'
+const ROUTE = 'app/api/generate-video-cinematic/route.ts'
+
+const carrega = (alvo, muts = {}) =>
+  createOfflineLoader({
+    evaluationTimeoutMs: 20000,
+    source: (rel, text) => {
+      const norm = text.replace(/\r\n/g, '\n')
+      return muts[rel] ? muts[rel](norm) : norm
+    },
+  })(alvo)
+
+// ── Filmes reais (roteiro do cliente; plano no formato do planejador) ──
+const t2v = (planos, durs = [5, 5, 5]) => ({ duration: 15, resolution: '720p', aspect_ratio: '9:16', multi_prompt: planos.map((prompt, k) => ({ prompt: `Scene ${k + 1}: text-directed shot, no new keyframe for this scene. ${prompt}`, duration: durs[k] })) })
+const FILMES = {
+  // 0712-1831 · nota 8,0 · CENA_FORA_DO_PEDIDO: "no boat was missing" e o píer aparece vazio
+  farol: {
+    planos: [
+      'A stone lighthouse on a cold rocky island at dusk, grey sea and low clouds, cinematic.',
+      'Inside the lighthouse: brass lamps neatly trimmed, a bolted wooden door, the small harbour pier below.',
+      'The empty island at night, the lighthouse beam sweeping over the dark water.',
+    ],
+    falas: ['In nineteen hundred a lighthouse crew vanished from a cold island.', 'Every lamp was found trimmed, every door bolted, and no boat was missing.', 'Nobody ever explained it.'],
+  },
+  // 0712-1443 · nota 7,0 · CENA_FORA_DO_PEDIDO + FINAL_FRACO: 3 patinhos em vez de 5, final parado
+  patinhos: {
+    planos: [
+      'Pixar-style 3D cartoon: a mother duck with an orange polka-dot scarf watches her ducklings waddle toward green mountains.',
+      'The mother duck calls out by the pond, ducklings returning over the hill.',
+      'The mother duck hugs her ducklings by the pond at sunset.',
+    ],
+    falas: ['Cinco patinhos foram além das montanhas brincar.', 'A mãe pata chamou: "Quá, quá, quá, quá!"... quatro voltaram. No dia seguinte... três patinhos voltaram.', 'A mãe gritou... os cinco voltaram!'],
+  },
+  // 0712-1640 · nota 6,0 · CENA_FORA_DO_PEDIDO + PERSONAGEM_TROCOU: Rolls-Royce no lugar do Lamborghini
+  lamborghini: {
+    planos: [
+      'Anime style: students laugh at a quiet young man in a plain hoodie outside a university gate.',
+      'A sleek car pulls up at the gate and the young man steps out calmly.',
+      'The students fall silent, staring at him.',
+    ],
+    falas: ['They mocked him — until he revealed his true wealth. Everyone thought he was just an ordinary student.', 'Then he arrived in a sleek Lamborghini.', "The rich kid — secretly a billionaire's son. Laughter ceased."],
+  },
+  // 0312-1911 · nota 4,0 · CENA_FORA_DO_PEDIDO + REPETICAO: a mesma mulher parada na mesma sala por 15 s
+  celeste: {
+    planos: [
+      'Captain Elena Ward, a woman in a Victorian coat, on a foggy night in 1872.',
+      'Captain Elena Ward looks at a set table, a ticking clock and an open logbook.',
+      'Captain Elena Ward grips the cold wheel and whispers.',
+    ],
+    falas: ['On a foggy night in 1872, Captain Elena Ward boards the silent ship Mary Celeste.', 'The table is set, the clock still ticks, the logbook lies open.', 'She grips the cold wheel and whispers: where did they go?'],
+  },
+}
+
+function montaOmni(GEM, filme) {
+  const r = GEM.geminiDoGratis0212('on', 'kling/v4/text-to-video', t2v(filme.planos))
+  if (!r) throw new Error('fixture fora do formato do Omni')
+  return r.entrada.prompt
+}
+
+// ── Checagens (devolvem a lista de falhas; o original passa todas, cada mutante derruba pelo menos uma) ──
+function checagens(M, GEM, ROUTE_SRC) {
+  const falhas = []
+  const checa = (nome, cond) => { if (!cond) falhas.push(nome) }
+  const base = Object.fromEntries(Object.entries(FILMES).map(([k, f]) => [k, montaOmni(GEM, f)]))
+
+  // Isolamento: cliente com a chave 'internal' e 'off' na casa = byte a byte
+  for (const [k, f] of Object.entries(FILMES)) {
+    checa(`cliente igual byte a byte (${k})`, M.aplicarOmni15Nota95_0812(base[k], { casaExata: false, falas: f.falas }) === base[k])
+    checa(`off na casa igual byte a byte (${k})`, M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: f.falas, modos: { fiel: 'off' } }) === base[k])
+  }
+  checa('fora do formato não muda', M.aplicarOmni15Nota95_0812('texto solto sem planos', { casaExata: true, falas: ['a'] }) === 'texto solto sem planos')
+  checa('linha estranha no meio não muda', M.aplicarOmni15Nota95_0812(base.farol + '\nlinha estranha', { casaExata: true, falas: FILMES.farol.falas }) === base.farol + '\nlinha estranha')
+  checa('chave nasce internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal')
+
+  // 1 · CENA_FORA_DO_PEDIDO
+  const casa = (k, extra = {}) => M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: FILMES[k].falas, ...extra })
+  const farol = casa('farol').split('\n')
+  checa('1 cabeçalho leva a cláusula literal', farol[0].includes(M.OMNI15_CLAUSULA_FIEL_0812))
+  checa('1 cabeçalho mantém o começo de hoje', farol[0].startsWith(base.farol.split('\n')[0]))
+  checa('1 farol: "no boat was missing" vai no plano 2', /^5-10 s \(shot 2, hard cut\): .*Story beat .*"Every lamp was found trimmed, every door bolted, and no boat was missing\."$/.test(farol[2]))
+  checa('1 farol: o plano 1 não leva a fala do plano 2', !farol[1].includes('no boat'))
+  checa('1 farol: plano de hoje continua inteiro', farol[2].includes(base.farol.split('\n')[2].replace(/^5-10 s \(shot 2, hard cut\): /, '')))
+  const pat = casa('patinhos').split('\n')
+  checa('1 patinhos: "Cinco patinhos" no plano 1', pat[1].includes('"Cinco patinhos foram além das montanhas brincar."'))
+  checa('1 patinhos: aspas da fala viram aspas simples', pat[2].includes("'Quá, quá, quá, quá!'") && !/"Quá/.test(pat[2]))
+  checa('1 patinhos: "os cinco voltaram" no último plano', pat[3].includes('os cinco voltaram!'))
+  const lam = casa('lamborghini').split('\n')
+  checa('1 lamborghini: a marca vai no plano 2', lam[2].includes('sleek Lamborghini'))
+  checa('1 número de linhas igual', lam.length === base.lamborghini.split('\n').length)
+  // falas desalinhadas (seção partida) = a história inteira no cabeçalho, nenhum plano com fala
+  const desal = M.aplicarOmni15Nota95_0812(base.celeste, { casaExata: true, falas: ['On a foggy night in 1872, Captain Elena Ward boards the silent ship Mary Celeste.', 'The table is set.'] }).split('\n')
+  checa('1 desalinhado: história no cabeçalho', desal[0].includes('Story (voice-over added later') && desal[0].includes('Mary Celeste'))
+  checa('1 desalinhado: nenhum plano com fala', desal.slice(1).every((l) => !l.includes('Story beat')))
+  // fala longa: corta em fronteira de palavra
+  const longa = 'abcdefg '.repeat(60).trim()
+  const cort = M.cortaFala0812(longa, 220)
+  checa('1 corte em fronteira de palavra', cort.endsWith(' abcdefg…') && Array.from(cort).length <= 221)
+  checa('1 sem falas: só a cláusula', M.aplicarOmni15Nota95_0812(base.farol, { casaExata: true, falas: [] }).split('\n').slice(1).join('\n') === base.farol.split('\n').slice(1).join('\n'))
+  checa('1 public liga para o cliente', M.aplicarOmni15Nota95_0812(base.farol, { casaExata: false, falas: FILMES.farol.falas, modos: { fiel: 'public' } }) !== base.farol)
+
+  // Rota: os dois caminhos 9:16 do Omni 15 s passam pelo conserto com a casa exata e as falas por plano
+  checa('rota importa o módulo', /import \{ aplicarOmni15Nota95_0812[^}]*\} from '@\/lib\/cinematic\/omni15Nota95_0812'/.test(ROUTE_SRC))
+  checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
+  checa('rota referência aplica com casa0812K4', /\n\s+if \(typeof aplicarOmni15Nota95_0812 === 'function'\) entrada\.prompt = aplicarOmni15Nota95_0812\(entrada\.prompt, \{ casaExata: casa0812K4, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
+  const iG2 = ROUTE_SRC.indexOf('simples0212.entrada.prompt = aplicarG2NaPrimeiraLinhaOmni0812'), iN = ROUTE_SRC.indexOf('simples0212.entrada.prompt = aplicarOmni15Nota95_0812'), iSub = ROUTE_SRC.indexOf('submitGeminiTrialVideo(simples0212.entrada')
+  checa('rota i2v/t2v: depois do G2 e antes do envio', iG2 > 0 && iN > iG2 && iSub > iN)
+  const iBicho = ROUTE_SRC.indexOf('entrada.prompt = ajustarPromptRefBicho0412(entrada.prompt, tiposRef0412)'), iNr = ROUTE_SRC.indexOf('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt'), iFal = ROUTE_SRC.indexOf('let entrada2511: EntradaDoGemini = entrada')
+  checa('rota referência: depois do bicho e antes do falado', iBicho > 0 && iNr > iBicho && iFal > iNr)
+  return falhas
+}
+
+const ROUTE_SRC = fs.readFileSync(ROUTE, 'utf8').replace(/\r\n/g, '\n')
+const GEM = carrega(MOD_GEM)
+const original = checagens(carrega(MOD), GEM, ROUTE_SRC)
+let ok = true
+if (original.length) { ok = false; console.log('FALHA no original:\n  ' + original.join('\n  ')) } else console.log('  ok  original passa todas as checagens')
+
+// ── Mutantes: cada um tem de ser morto (pelo menos uma checagem falha) ──
+const troca = (de, para) => (t) => { if (!t.includes(de)) throw new Error('mutante sem alvo: ' + de.slice(0, 60)); return t.replace(de, para) }
+const MUTANTES = [
+  ['1 cliente recebe o conserto (chave ignora a casa)', MOD, troca("guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, ctx.casaExata)", "guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, true)")],
+  ['1 sem a cláusula literal no cabeçalho', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)', 'cabeca = cabeca')],
+  ['1 fala do plano errado (deslocada)', MOD, troca('cortaFala0812(falas[k].replace', 'cortaFala0812(falas[(k + 1) % falas.length].replace')],
+  ['1 aceita falas desalinhadas por plano', MOD, troca('falas.length === corpo.length && falas.some(Boolean)', 'falas.length >= 1 && falas.some(Boolean)')],
+  ['1 corta no meio da palavra', MOD, troca("return (k > teto * 0.5 ? cru.slice(0, k) : cru)", "return (cru)")],
+  ['1 aspas da fala não trocadas', MOD, troca(`cortaFala0812(falas[k].replace(/"/g, "'")`, 'cortaFala0812(falas[k]')],
+  ['1 formato estranho não protegido', MOD, troca('if (planos.some((m) => !m)) return prompt', 'if (planos.every((m) => !m)) return prompt')],
+  ['rota i2v/t2v sem o conserto', ROUTE, troca('simples0212.entrada.prompt = aplicarOmni15Nota95_0812(simples0212.entrada.prompt, { casaExata: casa0812K4,', 'void ({ casaExata: casa0812K4,')],
+  ['rota referência com casaExata fixo', ROUTE, troca('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4,', 'entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: true,')],
+]
+let mortos = 0
+for (const [nome, alvo, mut] of MUTANTES) {
+  let falhas
+  try {
+    if (alvo === ROUTE) falhas = checagens(carrega(MOD), GEM, mut(ROUTE_SRC))
+    else falhas = checagens(carrega(MOD, { [alvo]: mut }), GEM, ROUTE_SRC)
+  } catch (e) { if (String(e.message).startsWith('mutante sem alvo')) { ok = false; console.log('  FALHA ' + e.message); continue } falhas = ['erro: ' + e.message] }
+  if (falhas.length) { mortos++; console.log(`  ok  mutante morto: ${nome} (${falhas[0]})`) } else { ok = false; console.log(`  FALHA mutante VIVO: ${nome}`) }
+}
+console.log(`\nKINEO-OMNI15-NOTA95-0812: ${original.length ? 'original FALHA' : 'original ok'} · mutantes mortos ${mortos}/${MUTANTES.length}`)
+if (!ok) process.exit(1)
