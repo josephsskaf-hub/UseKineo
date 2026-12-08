@@ -28,7 +28,9 @@ import { headers } from 'next/headers' // KINEO-POUSO-AFILIADO-CELULAR-1311
 import { filmeGratisPermitido, FREE_FILM_COUNTRY_CLAUSE, paisDoRequest } from '@/lib/freeFilmPolicy' // KINEO-POUSO-AFILIADO-CELULAR-1311
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer' // KINEO-POUSO-AFILIADO-CELULAR-1311
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
-import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
+import { engineLabelFor } from '@/lib/engineLabel'
+import { GEMINI_OMNI_NOME_PUBLICO_2511 } from '@/lib/cinematic/geminiNaEsteiraChave2511'
+import { FREE_FILM_ENGINE_NAME, FREE_FILM_TRIES_GEMINI } from '@/lib/freeFilmEngine'
 import { SHORTS_TOP_RELEASE, SHORTS_TOP_REVIEWED } from '@/lib/seo/shortsTop0612'
 import { REGIAO_PAGA_BANNER_COPY } from '@/lib/growth/regiaoPaga1011' // KINEO-POUSO-AFILIADO-CELULAR-1311 (revisão da CEO)
 import { TOPO5_FREE_SHORTS_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
@@ -36,6 +38,9 @@ import { Topo5FreeShortsHero } from '@/components/seo/Topo5ZeroContasHero0712'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
+const TRIAL_LEAD_ENGINE_LABEL = FREE_FILM_TRIES_GEMINI
+  ? (GEMINI_OMNI_NOME_PUBLICO_2511 || engineLabelFor('cinematic_omni') || FREE_FILM_ENGINE_NAME)
+  : FREE_FILM_ENGINE_NAME
 const SHORTS_TOP_LIVE = SHORTS_TOP_RELEASE === 'public'
 const SHOW_TRIAL_FACTS = OFFER.reverseTrial && !CARD_ENTRY_ONLY && Boolean(FREE_FILM_COUNTRY_CLAUSE)
 
@@ -239,7 +244,7 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : editorialFormCopy
           {SHORTS_TOP_LIVE ? 'Create a Narrated Faceless AI Short' : 'Create a Faceless AI Short for Free'}
         </h1>
         <p style={{ fontSize: '1.08rem', color: '#5A5F67', lineHeight: 1.6, margin: '16px 0 0' }}>
-          Type one idea and Kineo generates a ready-to-post vertical Short: script, AI voiceover, visuals, captions, and MP4 export. {SHORTS_TOP_LIVE ? shortsTopTrial : ft(OFFER, 'Try the Fast workflow with no credit card.', 'Your active trial starts with the best engine it can cover — Seedance when eligible.')}
+          Type one idea and Kineo generates a ready-to-post vertical Short: script, AI voiceover, visuals, captions, and MP4 export. {SHORTS_TOP_LIVE ? shortsTopTrial : ft(OFFER, 'Try the Fast workflow with no credit card.', `Your active trial starts with the best engine it can cover — ${TRIAL_LEAD_ENGINE_LABEL} when eligible.`)}
         </p>
         {!partnerContext && (TOPO5_FREE_SHORTS_ENABLED ? <Topo5FreeShortsHero>{citationFilmForm}</Topo5FreeShortsHero> : citationFilmForm)}
         <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
