@@ -68,6 +68,7 @@ html[data-theme="dark"] .edition-palette.edition-auth {
 .edition-palette.edition-auth section[aria-labelledby] p {
   color: var(--sp-muted)!important;
 }
+.edition-palette.edition-auth section[aria-labelledby] > div:first-child,
 .edition-palette.edition-auth section[aria-labelledby] [style*="#7cc0ff"],
 .edition-palette.edition-auth section[aria-labelledby] [style*="#a7ccff"] {
   color: var(--sp-action)!important;
