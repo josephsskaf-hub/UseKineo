@@ -24,6 +24,7 @@ import {
 import AuthQuadro from '@/components/auth/AuthQuadro'
 import MicrosoftSignInButton from '@/components/MicrosoftSignInButton'
 import { APPLE_LOGIN_LIVE, MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 // KINEO-LOGIN-MODAL-1410 — a MESMA tela, dentro do modal da home (components/auth/HomeAuthModal.tsx): só o layout muda.
 import { useAuthSurface } from '@/components/auth/AuthSurfaceContext'
 import AuthSavedCreationCard from '@/components/AuthSavedCreationCard'
@@ -206,7 +207,9 @@ export default function LoginPage() {
             <p className="text-sm mb-6" style={{ color: 'var(--muted)' }}>
               {savedCreation
                 ? 'Sign in and continue without starting over.'
-                : 'Sign in to keep creating Shorts.'}
+                : SITE_NOVO_SALVIA_0712
+                  ? 'Sign in to keep making films.'
+                  : 'Sign in to keep creating Shorts.'}
             </p>
             <Kling4TrialNotice surface="login" />
 

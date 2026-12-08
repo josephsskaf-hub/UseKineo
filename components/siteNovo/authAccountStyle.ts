@@ -192,4 +192,13 @@ html[data-theme="light"] .edition-palette.edition-account [style*="#fca5a5"],
 html[data-theme="light"] .edition-palette.edition-account [role="alert"] {
   color: #9b1c1c!important;
 }
+html:has(.edition-auth) .kineo-auth-modal {
+  background: color-mix(in srgb, var(--sp-base) 54%, transparent)!important;
+}
+html:has(.edition-auth) .kineo-auth-modal > [role="dialog"] {
+  border-radius: 7px!important;
+  border-color: var(--sp-rule)!important;
+  background: var(--sp-paper)!important;
+  box-shadow: 0 22px 70px #0006!important;
+}
 `

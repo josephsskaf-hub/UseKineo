@@ -10,7 +10,8 @@ html .edition-pricing > .pointer-events-none { visibility:hidden }
 html .edition-pricing :focus-visible { outline:2px solid var(--sp-action); outline-offset:3px }
 html .edition-pricing .kpn { background:var(--sp-base)!important; border-color:var(--sp-rule); color:var(--sp-text)!important; box-shadow:none }
 html .edition-pricing .kpn-in { max-width:1424px; height:72px; margin:auto; padding-inline:clamp(16px,4vw,64px) }
-html .edition-pricing .kpn .mk,html .edition-pricing .kpn .kpn-logo svg { color:var(--sp-text)!important }
+html .edition-pricing .kpn .kpn-logo { gap:7px!important; letter-spacing:-.03em!important }
+html .edition-pricing .kpn .mk,html .edition-pricing .kpn .kpn-logo svg { width:24px!important; height:28px!important; font-size:24px!important; color:var(--sp-action)!important }
 html .edition-pricing .kpn a:not(.kpn-cta),html .edition-pricing .kpn button { color:var(--sp-text)!important }
 html .edition-pricing .kpn .kpn-links a[aria-current]::after, html .edition-pricing .kpn .kpn-bars i { background:var(--sp-text)!important }
 html .edition-pricing .kpn .kpn-cta { color:var(--sp-text)!important; background:var(--sp-paper)!important; border:1px solid var(--sp-rule); border-radius:4px; box-shadow:none }

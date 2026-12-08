@@ -182,4 +182,15 @@ main:has([data-dashboard-moldura="nova"].edition-palette.site-film-edition),
     font-size: 12.5px;
   }
 }
+:is(.recreate, [data-dashboard-moldura="nova"]).edition-palette.site-film-edition .ct-nav .rc-brand {
+  gap: 7px!important;
+  letter-spacing: -0.03em!important;
+}
+:is(.recreate, [data-dashboard-moldura="nova"]).edition-palette.site-film-edition .ct-nav .rc-brand .mk,
+:is(.recreate, [data-dashboard-moldura="nova"]).edition-palette.site-film-edition .ct-nav .rc-brand svg {
+  width: 24px!important;
+  height: 28px!important;
+  font-size: 24px!important;
+  color: var(--sp-action)!important;
+}
 `
