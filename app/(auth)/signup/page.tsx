@@ -16,6 +16,7 @@ import { rememberSignupCampaign, trackEvent, trackSignupSource } from '@/lib/ana
 import { isDisposableEmail } from '@/lib/emailValidation'
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
 import { bindHomeFilmEmailSignup } from '@/lib/create/publicEditor'
+import { buildSignupGuestFilmPreview } from '@/lib/growth/signupGuestFilmPreview'
 import { destinoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio' // KINEO-IDEIA-POUSA-NO-STUDIO-2026-10-03
 import {
   trackCheckoutAuthStep,
@@ -36,6 +37,7 @@ import { carryCreationHandoff } from '@/lib/creationHandoff'
 import { narrationLanguage } from '@/lib/textLanguage'
 import {
   buildSignupCreationPreviewFromAuthParams,
+  type SignupCreationPreview,
 } from '@/lib/growth/signupCreationPreview'
 import { buildSignupProductDestinationPreview } from '@/lib/growth/signupProductDestinationPreview'
 import { GOOGLE_ADS_SIGNUP_CONVERSION } from '@/lib/growth/googleAdsSignupConversion'
@@ -166,6 +168,7 @@ export default function SignupPage() {
   const [authSearch, setAuthSearch] = useState('')
   const [activationRedirect, setActivationRedirect] = useState('/studio/create?welcome=1')
   const [bulkCheckoutContext, setBulkCheckoutContext] = useState<BulkCheckoutAuthContext | null>(null)
+  const [guestFilmPreview, setGuestFilmPreview] = useState<SignupCreationPreview | null>(null)
   const organicHandoffRef = useRef<OrganicSignupHandoffContext | null>(null)
   useEffect(() => {
     setIsEmbedded(isEmbeddedBrowser())
@@ -188,6 +191,10 @@ export default function SignupPage() {
     const params = new URLSearchParams(window.location.search)
     const organicHandoff = organicSignupHandoffContext(params)
     const savedCreationProof = buildSignupCreationPreviewFromAuthParams(params)
+    // KINEO-CADASTRO-RASCUNHO-0812 — rascunho de /create/film guardado no navegador, só sem prova na URL.
+    try {
+      setGuestFilmPreview(buildSignupGuestFilmPreview(nextDestination, savedCreationProof, window.localStorage))
+    } catch { /* draft preview remains optional */ }
     organicHandoffRef.current = organicHandoff
     if (organicHandoff) {
       const navigationId = Math.round(performance.timeOrigin).toString(36)
@@ -342,10 +349,11 @@ export default function SignupPage() {
   const forgotPasswordHref = passwordRecoveryContext
     ? buildCheckoutPasswordRecoveryHref('/forgot-password', passwordRecoveryContext)
     : buildCreationPasswordRecoveryHref('/forgot-password', creationPasswordRecoveryContext)
-  const savedCreation = useMemo(() => {
+  const urlSavedCreation = useMemo(() => {
     const params = new URLSearchParams(authSearch)
     return buildSignupCreationPreviewFromAuthParams(params)
   }, [authSearch])
+  const savedCreation = urlSavedCreation ?? guestFilmPreview
   const savedProductDestination = useMemo(() => {
     if (isCheckoutResume) return null
     const params = new URLSearchParams(authSearch)
