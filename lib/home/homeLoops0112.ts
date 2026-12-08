@@ -11,6 +11,11 @@ export const HOME_LOOPS_0112: Readonly<Record<string, readonly Cena[]>> = {
   mary: [c('mary-1'), c('mary-2'), c('mary-3')],
   tunguska: [c('tunguska-1'), c('tunguska-2'), c('tunguska-3')],
   mars: [c('mars-1')],
+  // KINEO-HOME-FILMES-REAIS-0812 — os 4 filmes realistas da casa de 08/12 (o leopardo só tem 1 cena: depois dela o motor trocou o bicho)
+  lamen: [c('lamen-1'), c('lamen-2'), c('lamen-3')],
+  nazare: [c('nazare-1'), c('nazare-2'), c('nazare-3')],
+  leopardo: [c('leopardo-1')],
+  pescador: [c('pescador-1'), c('pescador-2'), c('pescador-3')],
   pumpkin: [c('pumpkin-1')],
   wolf: [c('wolf-1')],
   dragaozinho: [c('dragaozinho-1'), c('dragaozinho-2')],

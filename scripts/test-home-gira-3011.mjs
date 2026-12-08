@@ -135,7 +135,7 @@ function verify(overrides = {}) {
 
   check('dados: 4 por cartão, só vídeos que já estão na vitrine aprovada, arquivos no nosso public/', () => {
     const { SHOWCASE_ROTATION, SHOWCASE_ROTATION_FASE1, SHOWCASE_FILMS, SHOWCASE_CARTOONS, showcaseEditorHref } = fresh()(DATA)
-    assert.deepEqual(SHOWCASE_ROTATION.film.map(i => i.id), ['mary', 'volcano', 'tunguska', 'mars'])
+    assert.deepEqual(SHOWCASE_ROTATION.film.map(i => i.id), ['nazare', 'lamen', 'leopardo', 'pescador']) // KINEO-HOME-FILMES-REAIS-0812 [dono 08/12 15:50: "deixa os videos do home mais reais"]
     assert.deepEqual(SHOWCASE_ROTATION.cartoon.map(i => i.id), ['pumpkin', 'dragaozinho', 'raposa-lanterna', 'wolf'])
     // dono: vídeo novo na vitrine pede o sim dele; até lá o giro só usa o que já está nas prateleiras, com o mesmo arquivo e a mesma capa
     for (const [kind, shelf] of [['film', SHOWCASE_FILMS], ['cartoon', SHOWCASE_CARTOONS]]) for (const item of SHOWCASE_ROTATION[kind]) {
@@ -178,7 +178,7 @@ function verify(overrides = {}) {
       const { default: Showcase } = loadWith(RealReact)(COMP)
       const html = renderToStaticMarkup(RealReact.createElement(Showcase, { signedIn }))
       assert.doesNotMatch(html, /<video|autoPlay/)
-      assert.match(html, /data-showcase-door="film" data-door-current="mary"[^]*?data-showcase-editor="film"[^>]*>Use this idea<\/a>/)
+      assert.match(html, /data-showcase-door="film" data-door-current="nazare"[^]*?data-showcase-editor="film"[^>]*>Use this idea<\/a>/)
       assert.match(html, /data-showcase-door="cartoon" data-door-current="pumpkin"[^]*?data-showcase-editor="cartoon"[^>]*>Make a cartoon<\/a>/)
       assert.equal((html.match(/class="hfc-dot"/g) ?? []).length, 8)
       const free = html.match(/data-showcase-free-line/g) ?? []
@@ -293,7 +293,7 @@ const MUTANTS = {
   'linha para logado': troca(COMP, "kind === 'film' && !signedIn && SHOWCASE_FREE_FILM_LINE", "kind === 'film' && SHOWCASE_FREE_FILM_LINE"),
   'linha no desenho': troca(COMP, "kind === 'film' && !signedIn && SHOWCASE_FREE_FILM_LINE", "!signedIn && SHOWCASE_FREE_FILM_LINE"),
   'volta o Open editor': troca(COMP, "editorLink(kind, 'hfc-action hfc-open-shelf', CREATE_LABEL[kind], position)", "editorLink(kind, 'hfc-action hfc-open-shelf', 'Open editor', position)"),
-  'vídeo com marca na lista': troca(DATA, "fromShelf(SHOWCASE_FILMS, 'mary', '50% 50%'),", "{ ...fromShelf(SHOWCASE_FILMS, 'mary', '50% 50%'), src: '/previews/curation-sep07/cbd676d0-340a-4728-8a5f-439fd9dd64c5-v.mp4' },"),
+  'vídeo com marca na lista': troca(DATA, "fromShelf(SHOWCASE_FILMS, 'nazare', '50% 50%'),", "{ ...fromShelf(SHOWCASE_FILMS, 'nazare', '50% 50%'), src: '/previews/home-real-0812/dc7dc8a9-48f8-4fd1-aacc-4346566cb2fa-v.mp4' },"),
   'vídeo novo sem o sim do dono': troca(DATA, "fromShelf(SHOWCASE_CARTOONS, 'wolf', '50% 50%'),", "SHOWCASE_ROTATION_FASE1.cartoon[0],"),
 }
 let killed = 0

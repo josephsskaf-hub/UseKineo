@@ -44,6 +44,24 @@ export const APPROVED_HOME_VIDEOS_SEP16: readonly HomeExample[] = [
 // (curadoria de 15/08, escolha dele). Ordem: trem → Dyatlov → jantar → Roma.
 export const KLING25_EXTRA_HOME_IDS = ['fbc5d391-316f-4757-aa54-0565f698cb9f', 'c4e4fbab-0978-4daa-9fcf-119096370210'] as const
 
+// KINEO-HOME-FILMES-REAIS-0812 [dono 08/12 15:50: "deixa os videos do home mais reais, algumas cenas reais ( ai ) ta tudo parecendo o
+// mesmo"] — quatro filmes da conta da casa (e92d81bf), Gemini Omni Flash 15 s, feitos em 08/12: lámen em Tóquio (56984ae2), a onda de
+// Nazaré (dc7dc8a9), o leopardo-das-neves (05dfd7b2, só os 3,6 s iniciais: depois o motor trocou o bharal por ovelha) e o pescador do
+// Porto (b00c9ae8, nota 9,0 do Gemini). Recorte horizontal limpo acima da legenda queimada; entram no FIM da lista (nada muda na ordem antiga).
+const REAL_0812 = (id: string, title: string): HomeExample => ({
+  id, title, engine: 'cinematic_omni',
+  videoPath: '/previews/home-real-0812/' + id + '-v.mp4',
+  homePreviewPath: '/previews/home-real-0812/' + id + '-h.mp4',
+  posterPath: '/previews/home-real-0812/' + id + '-h.webp',
+  ownershipEvidence: 'founder_confirmed_owned', ownershipVerifiedAt: '2026-12-08',
+})
+export const APPROVED_HOME_VIDEOS_REAL_0812: readonly HomeExample[] = [
+  REAL_0812('56984ae2-d0e0-4f62-87ae-84838cd4ecfb', 'The ramen shop at 4 a.m.'),
+  REAL_0812('dc7dc8a9-48f8-4fd1-aacc-4346566cb2fa', 'The wave at Nazaré'),
+  REAL_0812('05dfd7b2-eed4-446a-8558-ea147d41223b', 'The snow leopard'),
+  REAL_0812('b00c9ae8-0741-4726-aa44-763689a23c9f', 'The fisherman of Porto'),
+]
+
 export const ROBOT_VIDEO_ID = '36a04f7b-65f7-42d9-a2ab-198b5a7f115e'
 const replacedEngines = new Set(['fast', 'cinematic_ai', 'cinematic_kling', 'cinematic_omni'])
 export const HOME_ENGINE_EXAMPLES: readonly HomeExample[] = [
@@ -53,4 +71,5 @@ export const HOME_ENGINE_EXAMPLES: readonly HomeExample[] = [
   ...KLING25_EXTRA_HOME_IDS.map((id) => PUBLIC_ENGINE_EXAMPLES.find((v) => v.id === id)!),
   // No approved replacement from Veo/H3; preserve them and Kling 3 verbatim.
   ...PUBLIC_ENGINE_EXAMPLES.filter(v => !replacedEngines.has(v.engine)),
+  ...APPROVED_HOME_VIDEOS_REAL_0812,
 ]

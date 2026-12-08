@@ -12,7 +12,7 @@ import CreateTabs from './CreateTabs'
 import CreateNavConta from './CreateNavConta'
 import CaixaDeCriar, { type ChipDaCaixa, type ExemploDaCaixa } from './CaixaDeCriar'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
-import { SHOWCASE_FILMS } from '@/lib/home/twoDoorsShowcase'
+import { SHOWCASE_FILMS, SHOWCASE_ROTATION_FASE1 } from '@/lib/home/twoDoorsShowcase'
 import { CREATE_EVENTS, CREATE_EXAMPLES, FILM_IDEA_MAX_CHARS } from '@/lib/create/tabs'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { LINHA_DO_FILME_GRATIS } from '@/lib/growth/filmeGratisNaCaixa'
@@ -44,7 +44,8 @@ export const ATIVACAO_EVENTO_ORIGEM = 'create_film_text_origin'
 export const ATIVACAO_EVENTO_AVANCADO = 'create_advanced_opened'
 // [dono 01/12: "3 nichos diferentes"] — 1 história/mistério viral (a da vitrine), 1 anúncio curto de produto, 1 cena cinematográfica.
 // Todas cabem no filme grátis: 15 s, realista, narrador, sem pessoa real nem marca.
-const MISTERIO = SHOWCASE_FILMS.find((f) => f.id === 'mary' && f.idea) ?? SHOWCASE_FILMS.find((f) => Boolean(f.idea))
+// KINEO-HOME-FILMES-REAIS-0812 — a prateleira da home trocou os mistérios por filmes realistas; o mistério do editor continua o Mary Celeste (mesmo item, da lista da fase 1)
+const MISTERIO = [...SHOWCASE_FILMS, ...SHOWCASE_ROTATION_FASE1.film].find((f) => f.id === 'mary' && f.idea) ?? SHOWCASE_FILMS.find((f) => Boolean(f.idea))
 export const IDEIAS_DE_UM_TOQUE: readonly { id: string; titulo: string; ideia: string }[] = [
   ...(MISTERIO?.idea ? [{ id: 'misterio', titulo: MISTERIO.title, ideia: MISTERIO.idea }] : []),
   // [Gemini, Mesa pedido 14b, 01/12: a caneca com mão e texto é a mais fraca (texto inventado, mão deformada, caneca mudando)]:
