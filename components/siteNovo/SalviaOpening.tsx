@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { engineLabelFor } from '@/lib/engineLabel'
-import { fonteCinema } from '@/components/siteNovo/fonteCinema'
 
 // KINEO-SITE-NOVO-NAVIO-0812 [dono 08/12 15:08: "não vende mais Kling 2,5 ... quando eu vi essa tela, eu pensei que ela era um vídeo.
 // Eu quero que tenha um vídeo que a gente fez ... dessa tempestade rodando"] — o topo troca o filme de 07/09 (Kling 2.5) pelo filme da
@@ -53,7 +52,7 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
     } catch { setFailed(true) }
   }
 
-  return <section className={'edition-opening ' + fonteCinema.variable} aria-labelledby="edition-film-title">
+  return <section className="edition-opening" aria-labelledby="edition-film-title">
     <video ref={video} className="edition-screen" poster={poster} src={videoPath} muted playsInline loop autoPlay preload="metadata"
       aria-label={title} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
     <div className="edition-screen-shade" aria-hidden="true" />

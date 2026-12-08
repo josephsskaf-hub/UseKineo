@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { Noto_Sans_Devanagari } from 'next/font/google'
 import StructuredData from '@/components/StructuredData'
+import { fonteCinema } from '@/components/siteNovo/fonteCinema' // KINEO-TOPO-CINEMA-0812 — a letra do título do topo da home (fica no layout: next/font só roda no build do Next)
 import { AccountMenuScopeProvider } from '@/components/AccountMenuScope'
 import { ACCOUNT_MENU_MAY_RENDER } from '@/lib/ui/unifiedAccountMenu'
 import SourceCapture from '@/components/SourceCapture'
@@ -230,7 +231,7 @@ export default function RootLayout({
     </>
   )
   return (
-    <html lang="en" data-theme={DEFAULT_APPEARANCE} suppressHydrationWarning className={devanagari.variable}>
+    <html lang="en" data-theme={DEFAULT_APPEARANCE} suppressHydrationWarning className={devanagari.variable + ' ' + fonteCinema.variable}>
       <head>
         <link rel="preload" as="font" type="font/woff2" href="/fonts/manrope-v23/latin.woff2" crossOrigin="anonymous" />
         <script id="kineo-appearance-boot" dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT }} />
