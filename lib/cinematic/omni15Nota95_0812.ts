@@ -19,7 +19,11 @@ export const OMNI15_FALA_SEM_ROTULO_0812: ModoMotorGuia0812 = 'internal'
 /** 4 · FINAL_FRACO — o último plano termina numa ação concluída, nítido e em movimento até o último segundo (sem congelar, sumir ou borrar). */
 export const OMNI15_FINAL_FECHA_0812: ModoMotorGuia0812 = 'internal'
 
-export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812 }
+/** 5 · PERSONAGEM_TROCOU — trava de identidade fechada no cabeçalho e um lembrete em cada plano depois do 1º (o cliente sem foto de referência
+ *  — 'nao_humano', 'mais_de_um_humano', 'duas_menor' em referenciaUnica2411 — não tinha trava nenhuma além do texto de cada plano). */
+export const OMNI15_IDENTIDADE_FECHADA_0812: ModoMotorGuia0812 = 'internal'
+
+export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812; identidade?: ModoMotorGuia0812 }
 
 // Rótulo = 1 ou 2 palavras com inicial maiúscula (qualquer alfabeto), no começo do texto, de uma linha ou de uma frase, seguidas de ":" e espaço.
 const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
@@ -61,7 +65,11 @@ export const OMNI15_CLAUSULA_CORTE_0812 =
 export const OMNI15_CLAUSULA_FINAL_0812 =
   'Final shot: end on a clear, completed action that resolves the story, with the subject still moving and the image sharp through the very last second; no freeze, fade-out, blur or empty frame.'
 
-export type Enquadramento0812 ='aberto' | 'medio' | 'fechado'
+export const OMNI15_CLAUSULA_IDENTIDADE_0812 =
+  'CHARACTER LOCK: every character keeps exactly the same species, age, face, hair, body, outfit and art style in every shot (a cartoon stays the same cartoon, a robot keeps the same face); never swap anyone for a different, older, younger or more realistic version.'
+export const OMNI15_LEMBRETE_IDENTIDADE_0812 = 'Same characters with the same look as in shot 1.'
+
+export type Enquadramento0812 = 'aberto' | 'medio' | 'fechado'
 const ENQ_FECHADO_0812 = /\b(?:extreme close|close[- ]?ups?|close shot|macro|insert shot|detail shot)\b/i
 const ENQ_MEDIO_0812 = /\b(?:medium(?: close)?(?: shot)?|mid[- ]shot|waist[- ]up|two[- ]shot|over[- ]the[- ]shoulder|cowboy shot)\b/i
 const ENQ_ABERTO_0812 = /\b(?:wide|establishing|aerial|overhead|drone|long shot|full[- ]body|bird's[- ]eye)\b/i
@@ -89,7 +97,8 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   const fiel = guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, ctx.casaExata)
   const corte = guiaMotorLigado0812(ctx.modos?.corte ?? OMNI15_CORTE_MUDA_0812, ctx.casaExata)
   const final = guiaMotorLigado0812(ctx.modos?.final ?? OMNI15_FINAL_FECHA_0812, ctx.casaExata)
-  if ((!fiel && !corte && !final) || typeof prompt !== 'string') return prompt
+  const identidade = guiaMotorLigado0812(ctx.modos?.identidade ?? OMNI15_IDENTIDADE_FECHADA_0812, ctx.casaExata)
+  if ((!fiel && !corte && !final && !identidade) || typeof prompt !== 'string') return prompt
   const linhas = prompt.split('\n')
   if (linhas.length < 2) return prompt
   const planos = linhas.slice(1).map((l) => LINHA_DO_PLANO_0812.exec(l))
@@ -108,6 +117,10 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       }
       anterior = enq
     }
+  }
+  if (identidade) {
+    cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_IDENTIDADE_0812)
+    for (let k = 1; k < corpo.length; k++) corpo[k] = anexa0812(corpo[k], OMNI15_LEMBRETE_IDENTIDADE_0812)
   }
   if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1], OMNI15_CLAUSULA_FINAL_0812)
   if (fiel) {
