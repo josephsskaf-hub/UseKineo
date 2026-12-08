@@ -6,7 +6,7 @@ import { isAdminEmail, serviceClient } from '../_shared/db'
 import { INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS } from '@/lib/internalAccounts'
 import { createLiveCache } from '@/lib/admin/liveCache'
 import { readAll } from '@/lib/supabase/readAll'
-import { readFilmBatches, readFilmEngineEvents, readFilmNotes } from '@/lib/admin/filmNotesRead'
+import { readBlockedUserIds, readFilmBatches, readFilmEngineEvents, readFilmNotes } from '@/lib/admin/filmNotesRead'
 import { verifiedFilmEngine } from '@/lib/engineLabel'
 import type { NumerosEmpresa } from '@/lib/admin/numerosEmpresa'
 
@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic'
 
 const cache = createLiveCache<NumerosEmpresa>(5 * 60_000)
 const noteCache = createLiveCache<NumerosEmpresa['cadastros']>(45_000)
+const blockedCache = createLiveCache<string[]>(45_000)
 const route = '/api/admin/numeros-empresa'
 type Film = { id: string; user_id: string; video_url: string | null; created_at: string; engine_used: string | null; render_id: string | null }
 
@@ -29,35 +30,42 @@ export async function GET() {
       if (error) throw new Error(error.message)
       return linhas as NumerosEmpresa
     })
-    const cadastros = await noteCache.get(async () => {
-      const links = data.cadastros.flatMap(c => c.filme ? [c.filme] : [])
-      const films = await readFilmBatches(links, async batch => (await readAll<Film>(() => admin.from('videos')
-        .select('id,user_id,video_url,created_at,engine_used,render_id')
-        .eq('status', 'completed').in('video_url', batch).order('created_at', { ascending: false }) as never,
-      { route, table: 'videos' })).data ?? [])
-      const byAccountAndLink = new Map<string, Film>()
-      for (const film of films) {
-        const key = JSON.stringify([film.user_id, film.video_url])
-        if (!byAccountAndLink.has(key)) byAccountAndLink.set(key, film)
-      }
-      const matched = data.cadastros.flatMap(c => {
-        const film = byAccountAndLink.get(JSON.stringify([c.id, c.filme]))
-        return film ? [film] : []
-      })
-      const [scores, receipts] = await Promise.all([
-        readFilmNotes(admin, matched, route),
-        readFilmEngineEvents(admin, matched.flatMap(film => film.render_id && !verifiedFilmEngine(film.engine_used) ? [film.render_id] : []), route),
-      ])
-      return data.cadastros.map(c => {
-        const film = byAccountAndLink.get(JSON.stringify([c.id, c.filme]))
-        return film ? {
-          ...c,
-          motor: verifiedFilmEngine(film.engine_used, film.render_id ? receipts.get(film.render_id) : undefined),
-          filmNotes: scores.get(film.id),
-          filmDeliveredAt: film.created_at,
-        } : c
-      })
-    }).catch(() => data.cadastros)
+    const [enriched, blockedIds] = await Promise.all([
+      noteCache.get(async () => {
+        const links = data.cadastros.flatMap(c => c.filme ? [c.filme] : [])
+        const films = await readFilmBatches(links, async batch => (await readAll<Film>(() => admin.from('videos')
+          .select('id,user_id,video_url,created_at,engine_used,render_id')
+          .eq('status', 'completed').in('video_url', batch).order('created_at', { ascending: false }) as never,
+        { route, table: 'videos' })).data ?? [])
+        const byAccountAndLink = new Map<string, Film>()
+        for (const film of films) {
+          const key = JSON.stringify([film.user_id, film.video_url])
+          if (!byAccountAndLink.has(key)) byAccountAndLink.set(key, film)
+        }
+        const matched = data.cadastros.flatMap(c => {
+          const film = byAccountAndLink.get(JSON.stringify([c.id, c.filme]))
+          return film ? [film] : []
+        })
+        const [scores, receipts] = await Promise.all([
+          readFilmNotes(admin, matched, route),
+          readFilmEngineEvents(admin, matched.flatMap(film => film.render_id && !verifiedFilmEngine(film.engine_used) ? [film.render_id] : []), route),
+        ])
+        return data.cadastros.map(c => {
+          const film = byAccountAndLink.get(JSON.stringify([c.id, c.filme]))
+          return film ? {
+            ...c,
+            motor: verifiedFilmEngine(film.engine_used, film.render_id ? receipts.get(film.render_id) : undefined),
+            filmNotes: scores.get(film.id),
+            filmDeliveredAt: film.created_at,
+          } : c
+        })
+      }).catch(() => data.cadastros),
+      blockedCache.get(async () => [
+        ...await readBlockedUserIds(admin, data.cadastros.flatMap(c => c.id ? [c.id] : [])),
+      ]).catch(() => [] as string[]),
+    ])
+    const blockedUsers = new Set(blockedIds)
+    const cadastros = blockedUsers.size > 0 ? enriched.filter(c => !blockedUsers.has(c.id)) : enriched
     return NextResponse.json({ ...data, cadastros }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (e) {
     console.error('[admin/numeros-empresa] failed:', e instanceof Error ? e.message : String(e))
