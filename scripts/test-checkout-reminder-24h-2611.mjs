@@ -18,7 +18,8 @@ const coreSource = load('lib/lifecycle/checkoutReminder2611.ts')
 const authoritySource = load('lib/lifecycle/checkoutReminderCutover2611.ts')
 const serverSource = load('lib/lifecycle/checkoutReminder2611Server.ts')
 const recordSource = load('supabase/migrations/20261130160000_checkout_reminder_2611.sql')
-const startedAt = Date.parse('2026-11-25T21:15:00.000Z')
+// 0812: depois do piso CHECKOUT_REMINDER_OPENED_AFTER (08/12 13:30 UTC) do adaptador.
+const startedAt = Date.parse('2026-12-10T21:15:00.000Z')
 const hour = 3600000
 const candidate = { userId: '00000000-0000-4000-8000-0000000000aa', sessionId: 'cs_live_fixture' }
 const alternate = { userId: 'fixture-alias', sessionId: 'cs_live_alt' }
@@ -88,13 +89,18 @@ function authorityFixture(mode) {
     select: () => chain,
     eq: (column, value) => { filters.push([column, value]); return chain },
     is: () => chain,
+    not: () => chain,
+    gte: (column, value) => { filters.push([column + '>=', value]); return chain },
+    lte: (column, value) => { filters.push([column + '<=', value]); return chain },
     abortSignal: () => chain,
     order: () => chain,
-    // Canary read: the latest checkout_started of the canary account only.
+    // 0812: the queue is the window of recent openings (the canary read is gone).
     limit: async () => {
-      const user = filters.find(([c]) => c === 'user_id')?.[1]
       assert.ok(filters.some(([c, v]) => c === 'name' && v === 'checkout_started'))
-      return { data: user === candidate.userId ? [{ user_id: user, metadata: { stripe_session_id: candidate.sessionId } }] : [] }
+      const from = Date.parse(filters.find(([c]) => c === 'created_at>=')?.[1])
+      const to = Date.parse(filters.find(([c]) => c === 'created_at<=')?.[1])
+      const inside = startedAt >= from && startedAt <= to
+      return { data: inside ? [{ user_id: candidate.userId, created_at: new Date(startedAt).toISOString(), metadata: { stripe_session_id: candidate.sessionId } }] : [] }
     },
     maybeSingle: async () => mode === 'authority-unknown'
       ? { error: { code: 'synthetic' } }
@@ -128,9 +134,6 @@ async function fromRouteAdapter(source, mode, core) {
     from: authorityFixture(mode),
     rpc: async (name, params) => {
       lookups.push(name)
-      if (name === 'checkout_reminder_candidates_2611') {
-        return { data: [{ user_id: candidate.userId, stripe_session_id: candidate.sessionId }] }
-      }
       if (name === 'checkout_reminder_snapshot_2611') {
         assert.equal(params.p_session, candidate.sessionId)
         snapshotReads++
@@ -223,7 +226,7 @@ const cases = {
     assert.equal(url.searchParams.get('billing'), 'annual')
     assert.equal(url.searchParams.get('intent_campaign'), 'checkout_reminder_24h_2611')
   },
-  'sem veto artificial após 48 horas': async core => {
+  'núcleo sem teto de 48 horas (o teto mora no adaptador desde 0812)': async core => {
     const f = inMemory({ now: startedAt + 7 * 24 * hour })
     assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'sent')
   },
@@ -308,20 +311,17 @@ const cases = {
       assert.equal(g.sent.length, 0, mode)
     }
   },
-  'canário: só a conta de teste, sem a fila e com todos os vetos': async (core, source) => {
-    const self = await fromRouteAdapter(source, 'canary-self', core)
-    assert.equal(self.result.sent, 1)
-    assert.equal(self.sent.length, 1)
-    assert.ok(!self.lookups.includes('checkout_reminder_candidates_2611'))
-    assert.equal(self.lookups.filter(n => n === 'checkout_reminder_seal_2611').length, 1)
-    for (const mode of ['canary-other', 'canary-invalid']) {
+  // 0812: o canário de 30/11 prendeu o lote numa conta só por 8 dias. A variável
+  // pode continuar na Vercel: ela não restringe nem pausa mais a fila.
+  'canário aposentado: a variável da Vercel não restringe nem pausa a fila': async (core, source) => {
+    for (const mode of ['canary-self', 'canary-other', 'canary-invalid']) {
       const f = await fromRouteAdapter(source, mode, core)
-      assert.equal(f.result.sent, 0, mode)
-      assert.equal(f.sent.length, 0, mode)
+      assert.equal(f.result.sent, 1, mode)
+      assert.equal(f.sent.length, 1, mode)
+      assert.equal(f.result.reason, undefined, mode)
       assert.ok(!f.lookups.includes('checkout_reminder_candidates_2611'), mode)
+      assert.equal(f.lookups.filter(n => n === 'checkout_reminder_seal_2611').length, 1, mode)
     }
-    const invalid = await fromRouteAdapter(source, 'canary-invalid', core)
-    assert.equal(invalid.result.reason, 'reminder_canary_invalid')
   },
   'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão': async (core, source) => {
     for (const mode of [
@@ -459,7 +459,7 @@ const mutants = [
   ['OFF', 'core', 'if (!enabled) return', 'if (false) return', 'OFF não toca portas'],
   ['limiar cedo', 'core', '>= CHECKOUT_REMINDER_DELAY', '>= CHECKOUT_REMINDER_DELAY - 60000', '23:59 UTC e um milissegundo antes são cedo'],
   ['limiar estrito', 'core', '>= CHECKOUT_REMINDER_DELAY', '> CHECKOUT_REMINDER_DELAY', '24:00 UTC exatas e plano/ciclo original'],
-  ['teto antigo', 'core', '&& facts.identity', '&& now - facts.startedAt < 48 * 3600000 && facts.identity', 'sem veto artificial após 48 horas'],
+  ['teto antigo', 'core', '&& facts.identity', '&& now - facts.startedAt < 48 * 3600000 && facts.identity', 'núcleo sem teto de 48 horas (o teto mora no adaptador desde 0812)'],
   ['ciclo fixo', 'core', 'billing: facts.billing, intent_campaign', "billing: 'monthly', intent_campaign", '24:00 UTC exatas e plano/ciclo original'],
   ['consentimento desconhecido', 'core', "facts.consent === 'allowed'", "facts.consent !== 'blocked'", 'consentimento, pagamento, identidade e plano em falha fechada'],
   ['recheck ausente', 'core', 'const latest = await ports.read(candidate)', 'const latest = first', 'mudança no instante final veta envio'],
@@ -471,8 +471,7 @@ const mutants = [
   ['ignora compra local tardia', 'server', 'const fresh = await readLocal(admin, candidate)', 'const fresh = local', 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
   ['aceita Customer de outro perfil', 'server', '(profileCustomer !== null && profileCustomer !== customer)', 'false', 'adaptador usa o Customer da sessão quando o perfil não o guardou'],
   ['volta a exigir Customer no perfil', 'server', 'if (!customer || (profileCustomer', 'if (!profileCustomer || !customer || (profileCustomer', 'adaptador usa o Customer da sessão quando o perfil não o guardou'],
-  ['canário ignorado', 'server', "const canary = (process.env.CHECKOUT_REMINDER_CANARY_USER ?? '').trim()", "const canary = ''", 'canário: só a conta de teste, sem a fila e com todos os vetos'],
-  ['canário inválido segue rodando', 'server', "return { paused: true, reason: 'reminder_canary_invalid', sent: 0 }", "", 'canário: só a conta de teste, sem a fila e com todos os vetos'],
+  ['canário volta a prender a fila', 'server', "  const now = Date.now()\n  const { data, error } = await windowCandidates(admin, now)", "  const now = Date.now()\n  if ((process.env.CHECKOUT_REMINDER_CANARY_USER ?? '').trim()) return logged({ paused: true, reason: 'reminder_canary_invalid', sent: 0 })\n  const { data, error } = await windowCandidates(admin, now)", 'canário aposentado: a variável da Vercel não restringe nem pausa a fila'],
   ['chave volta a OFF', 'core', 'export const CHECKOUT_REMINDER_24H_ENABLED = true', 'export const CHECKOUT_REMINDER_24H_ENABLED = false', 'ON: as 5 rotas legadas pausam sempre, antes de qualquer leitura ou envio'],
   ['chave OFF no cron', 'core', 'export const CHECKOUT_REMINDER_24H_ENABLED = true', 'export const CHECKOUT_REMINDER_24H_ENABLED = false', 'ON: o cron das horas pares roda só o lote novo e nunca o legado'],
   ['ON sem marco sela', 'server', "await checkoutReminderAuthority(admin) !== 'reminder'", "await checkoutReminderAuthority(admin) === 'unknown'", 'ON sem marco não reivindica, não sela e não envia'],

@@ -8,7 +8,7 @@ import { isInternalEmail } from '@/lib/internalAccounts'
 import { stripe } from '@/lib/stripe'
 import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression'
 import {
-  reminderBilling, reminderTier,
+  CHECKOUT_REMINDER_DELAY, reminderBilling, reminderTier,
   runCheckoutReminder, type ReminderCandidate, type ReminderFacts, type ReminderPorts,
 } from './checkoutReminder2611'
 
@@ -78,36 +78,71 @@ async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Pr
     && (live.status === 'open' || live.status === 'expired')
 }
 
-async function canaryCandidate(admin: SupabaseClient, userId: string) {
-  const { data, error } = await admin.from('events').select('user_id, metadata')
-    .eq('user_id', userId).eq('name', 'checkout_started')
-    .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1)
-  if (error || !Array.isArray(data)) return { data: null, error: error ?? new Error('canary_unavailable') }
+// KINEO-LEMBRETE-CHECKOUT-0812 — a fila do lembrete é a janela da abertura.
+// De 30/11 a 08/12 o lote ficou preso no canário (CHECKOUT_REMINDER_CANARY_USER,
+// uma conta com checkout de 17/09 que nunca passou dos vetos): 0 linhas no livro,
+// 0 cartas. O canário saiu do código, e a fila sem idade
+// (checkout_reminder_candidates_2611) deixa de ser lida. A fila vem só de
+// aberturas entre 24 e 48 horas atrás, e nunca antes do marco abaixo. Quem abriu
+// antes do marco (30/11 a 08/12) fica com a CEO, à mão; nada sai em massa.
+export const CHECKOUT_REMINDER_MAX_AGE = 48 * 60 * 60 * 1000
+export const CHECKOUT_REMINDER_OPENED_AFTER = Date.parse('2026-12-08T13:30:00.000Z')
+const CHECK_CAP = 10
+
+export function reminderWindow(now: number) {
   return {
-    data: data.map(row => ({ user_id: row.user_id, stripe_session_id: (row.metadata as { stripe_session_id?: unknown } | null)?.stripe_session_id })),
-    error: null,
+    from: Math.max(now - CHECKOUT_REMINDER_MAX_AGE, CHECKOUT_REMINDER_OPENED_AFTER),
+    to: now - CHECKOUT_REMINDER_DELAY,
   }
+}
+
+export function insideReminderWindow(startedAt: number, now: number): boolean {
+  const { from, to } = reminderWindow(now)
+  return Number.isFinite(startedAt) && startedAt >= from && startedAt <= to
+}
+
+type WindowRow = { user_id: unknown; created_at: unknown; metadata: unknown }
+
+async function windowCandidates(admin: SupabaseClient, now: number) {
+  const { from, to } = reminderWindow(now)
+  if (from > to) return { data: [], error: null }
+  const { data, error } = await admin.from('events').select('user_id, created_at, metadata')
+    .eq('name', 'checkout_started').eq('path', '/api/stripe/checkout').not('user_id', 'is', null)
+    .gte('created_at', new Date(from).toISOString()).lte('created_at', new Date(to).toISOString())
+    .order('created_at', { ascending: false }).limit(200)
+  if (error || !Array.isArray(data)) return { data: null, error: error ?? new Error('window_unavailable') }
+  // Latest opening of each account inside the window, then the oldest first: whoever
+  // is about to leave the window is checked first. The snapshot still demands that
+  // this session is the account's latest checkout overall.
+  const latest = new Map<string, { user_id: string; stripe_session_id: unknown }>()
+  for (const row of data as WindowRow[]) {
+    if (typeof row.user_id !== 'string' || latest.has(row.user_id)) continue
+    latest.set(row.user_id, {
+      user_id: row.user_id,
+      stripe_session_id: (row.metadata as { stripe_session_id?: unknown } | null)?.stripe_session_id,
+    })
+  }
+  return { data: [...latest.values()].reverse(), error: null }
+}
+
+// The cron route answers only to Vercel; without this line a silent pause
+// (canary, missing key, no marker) looks exactly like "nobody to remind".
+function logged<T>(result: T): T {
+  console.info('[checkout-reminder] ' + JSON.stringify(result))
+  return result
 }
 
 export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey: string) {
   const mailboxKey = process.env.CHECKOUT_REMINDER_MAILBOX_KEY
   if (!resendKey || !process.env.STRIPE_SECRET_KEY || !mailboxKey || mailboxKey.length < 32) {
-    return { paused: true, reason: 'reminder_dependencies_unavailable', sent: 0 }
+    return logged({ paused: true, reason: 'reminder_dependencies_unavailable', sent: 0 })
   }
   if (await checkoutReminderAuthority(admin) !== 'reminder') {
-    return { paused: true, reason: 'reminder_cutover_unconfirmed', sent: 0 }
-  }
-  // Canary for the first production run: only this account is considered, read
-  // straight from its own latest checkout. Every veto, the claim and the seal stay.
-  const canary = (process.env.CHECKOUT_REMINDER_CANARY_USER ?? '').trim()
-  if (canary && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(canary)) {
-    return { paused: true, reason: 'reminder_canary_invalid', sent: 0 }
+    return logged({ paused: true, reason: 'reminder_cutover_unconfirmed', sent: 0 })
   }
   const now = Date.now()
-  const { data, error } = canary
-    ? await canaryCandidate(admin, canary)
-    : await admin.rpc('checkout_reminder_candidates_2611')
-  if (error) return { paused: true, reason: 'reminder_candidates_unavailable', sent: 0 }
+  const { data, error } = await windowCandidates(admin, now)
+  if (error) return logged({ paused: true, reason: 'reminder_candidates_unavailable', sent: 0 })
 
   const mailboxHash = (mailbox: string) => createHmac('sha256', mailboxKey).update(mailbox).digest('hex')
   const read = async (candidate: ReminderCandidate): Promise<ReminderFacts | null> => {
@@ -120,6 +155,8 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
     if (!fresh || local.mailbox !== fresh.mailbox || local.customer_id !== fresh.customer_id
       || local.started_at !== fresh.started_at || local.tier !== fresh.tier || local.billing !== fresh.billing) return null
 
+    // Age ceiling and floor, rechecked on the row that will be sealed.
+    if (!insideReminderWindow(Date.parse(fresh.started_at), Date.now())) return null
     const tier = reminderTier(fresh.tier)
     const billing = reminderBilling(fresh.billing)
     if (!tier || !billing) return null
@@ -175,11 +212,12 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
   }
   const result = { checked: 0, sent: 0, blocked: 0, busy: 0, deferred: 0, delivery_unknown: 0, off: 0 }
   for (const candidate of byUser.values()) {
-    if (result.checked >= FAMILY_CAP || Date.now() - now >= 30000) break
+    if (result.checked >= CHECK_CAP || result.sent + result.delivery_unknown >= FAMILY_CAP
+      || Date.now() - now >= 30000) break
     const slot = await claimEmailSlot({ kind: KIND, priority: 'growth', admin })
     if (!slot.allowed || slot.degraded) break
     result.checked++
     result[await runCheckoutReminder(true, candidate, ports)]++
   }
-  return result
+  return logged({ ...result, window: byUser.size })
 }
