@@ -109,4 +109,22 @@ html .klp.edition-home .sec-eyebrow,html .klp.edition-home .link{color:var(--sp-
 html .klp.edition-home .cmp thead th.us,html .klp.edition-home .cmp td.us{background:color-mix(in srgb,var(--sp-action) 10%,transparent)!important;box-shadow:inset 1px 0 0 color-mix(in srgb,var(--sp-action) 28%,transparent),inset -1px 0 0 color-mix(in srgb,var(--sp-action) 28%,transparent)!important}
 html .klp.edition-home .cmp td.us::before{color:var(--sp-action)!important}
 @media(max-width:759px){html .klp.edition-home .cmp td.us{box-shadow:inset 2px 0 0 var(--sp-action)!important}}
+/* KINEO-SITE-NOVO-SEM-MARINHO-0812 [dono 08/12 15:50, print dos 3 passos e da tabela: "algumas partes ainda nao estao da nossa paleta"]
+   html[data-theme="dark"] .klp (mesma força, vem depois) repunha o cartão #10141B, a linha #1F2530 e o --blue #8DB4FF.
+   Classe repetida = seletor mais forte que o tema antigo; os rgba(41,151,255) fixos dos passos viram âmbar. */
+html .klp.edition-home.edition-home{--s0:var(--sp-base);--card:var(--sp-paper);--card2:var(--sp-base);--s3:var(--sp-paper);--line:color-mix(in srgb,var(--sp-rule) 55%,transparent);--line2:var(--sp-rule);--muted:var(--sp-muted);--muted2:var(--sp-muted);--txt:var(--sp-text);--txt2:var(--sp-text);--blue:var(--sp-action);--blue-soft:color-mix(in srgb,var(--sp-action) 14%,transparent)}
+html .klp.edition-home .step::before{color:color-mix(in srgb,var(--sp-text) 5%,transparent)!important}
+html .klp.edition-home .step:hover{border-color:color-mix(in srgb,var(--sp-action) 40%,transparent)!important}
+html .klp.edition-home .step .n{color:var(--sp-action)!important;background:color-mix(in srgb,var(--sp-action) 11%,transparent)!important;border-color:color-mix(in srgb,var(--sp-action) 30%,transparent)!important}
+html .klp.edition-home .sv2 i{background:linear-gradient(90deg,color-mix(in srgb,var(--sp-action) 45%,transparent),color-mix(in srgb,var(--sp-text) 10%,transparent))!important}
+html .klp.edition-home .sv3 b{background:var(--sp-action)!important;color:var(--sp-action-ink)!important}
+html .klp.edition-home .tile.hot{background:linear-gradient(135deg,color-mix(in srgb,var(--sp-action) 22%,var(--sp-paper)) 0%,var(--sp-paper) 100%)!important;border-color:color-mix(in srgb,var(--sp-action) 45%,transparent)!important}
+html .klp.edition-home .tile{--blue:var(--sp-action)}
+html .klp.edition-home .bento .promo{border-color:color-mix(in srgb,var(--sp-action) 30%,transparent)!important;background:radial-gradient(120% 90% at 15% 10%,color-mix(in srgb,var(--sp-action) 22%,transparent),transparent 55%),linear-gradient(160deg,var(--sp-paper) 0%,var(--sp-base) 100%)!important}
+html .klp.edition-home .hfc-play{background:color-mix(in srgb,var(--sp-base) 85%,transparent)!important}
+html .klp.edition-home .ck{background:color-mix(in srgb,var(--sp-action) 13%,transparent)!important;color:var(--sp-action)!important}
+html .klp.edition-home .plan.pop .btn-w,html .klp.edition-home .plan .pt{background:var(--sp-action)!important;color:var(--sp-action-ink)!important;border-color:var(--sp-action)!important}
+html .klp.edition-home .plan.pop{border-color:var(--sp-action)!important}
+html .klp.edition-home .plan:not(.pop) .btn-w{background:transparent!important;color:var(--sp-action)!important;border:1px solid var(--sp-action)!important;box-shadow:none!important}
+@media(max-width:759px){html .klp.edition-home .cmp td.us{background:color-mix(in srgb,var(--sp-action) 10%,transparent)!important}html .klp.edition-home .cmp tbody tr:hover td.us{background:color-mix(in srgb,var(--sp-action) 10%,transparent)!important}}
 `
