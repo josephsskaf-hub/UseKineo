@@ -1,6 +1,7 @@
 'use client'
 
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
 import { SiteNovoProvider } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
@@ -1440,7 +1441,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
 
 
   </>
-  const siteNovoActive = SITE_NOVO_SALVIA_0712 || initialSiteNovoActive
+  const siteNovoActive = SITE_NOVO_SALVIA_0712 || SITE_NOVO_SPLIT_MODE === 'all' || initialSiteNovoActive // KINEO-SITE-NOVO-TODOS-0812 — visitante sem sessão também
   const [hasCompletedFilm, setHasCompletedFilm] = useState<boolean | null>(null)
   useEffect(() => {
     if (!siteNovoActive || signedIn !== true) { setHasCompletedFilm(false); return }
