@@ -41,20 +41,38 @@ const SEARCH_INDEX_CRAWLERS = ['Bingbot']
 // KINEO-STUDIO-UNIFICACAO-2026-08-24 — '/studio/create' entrou: é a casa de
 // máquinas (o antigo /generate remontado; ver #301). App logado não ranqueia
 // e só queima crawl budget. '/studio' raiz NÃO entra: é a vitrine do cockpit.
-const DISALLOW = ['/api/', '/generate', '/history', '/checkout/', '/admin', '/v2', '/create', '/revive', '/studio/create']
+// KINEO-GOOGLE-ROBOTS-CREATE-0812 [CEO 08/12 09:00 · Faixa 2] — '/create' saiu
+// do DISALLOW: /create/film é a URL final dos anúncios no Google Ads e hoje
+// /create/* é entrada pública sem login (mantida fora do índice via noindex
+// no metadata das próprias páginas, nunca por robots.txt).
+const DISALLOW = ['/api/', '/generate', '/history', '/checkout/', '/admin', '/v2', '/revive', '/studio/create']
 
-// KINEO-AEO-FACTS — duas rotas de aquisição por motor de resposta que PRECISAM
-// ficar rastreáveis:
-//   /llms.txt   — não cai em nenhum Disallow, mas o Allow explícito documenta
-//                 a intenção e protege contra alguém ampliar DISALLOW depois.
-//   /api/facts  — cai dentro de `Disallow: /api/`. O Allow abaixo o resgata:
-//                 pela especificação (Google, RFC 9309), quando um Allow e um
-//                 Disallow batem na mesma URL vence a REGRA MAIS ESPECÍFICA,
-//                 isto é, o path mais longo — '/api/facts' (10) > '/api/' (6).
-//                 O serializer do Next também emite todos os `Allow:` antes
-//                 dos `Disallow:`, então crawlers legados que resolvem por
-//                 ordem de aparição chegam ao mesmo resultado.
-const ALLOW = ['/', LLMS_TXT_PATH, '/api/facts']
+// KINEO-AEO-FACTS — rotas rastreáveis em ALLOW:
+//   /llms.txt   — via constante LLMS_TXT_PATH (documenta intenção e protege).
+//   /create/*   — entradas públicas sem login (/create/film, /create/clip,
+//                 /create/cartoon, /create/ads, /create/image), com noindex no
+//                 metadata para ficar fora do índice sem bloquear o Googlebot
+//                 nem o revisor de anúncios do Google Ads.
+//   /api/*      — leituras públicas que montam a tela e os fatos (regra mais
+//                 longa vence `Disallow: /api/` na RFC 9309 e no Googlebot):
+//                 /api/facts, /api/geo, /api/kling4-paid/availability,
+//                 /api/kling4-trial/availability e /api/stats/public.
+//                 Todo o resto de /api/ (incl. /api/admin, /api/stripe) segue
+//                 bloqueado.
+const ALLOW = [
+  '/',
+  LLMS_TXT_PATH,
+  '/create/film',
+  '/create/clip',
+  '/create/cartoon',
+  '/create/ads',
+  '/create/image',
+  '/api/facts',
+  '/api/geo',
+  '/api/kling4-paid/availability',
+  '/api/kling4-trial/availability',
+  '/api/stats/public',
+]
 
 // A convenção llms.txt não tem campo próprio em robots.txt, e o tipo
 // MetadataRoute.Robots do Next só sabe emitir User-Agent / Allow / Disallow /
