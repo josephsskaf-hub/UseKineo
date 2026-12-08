@@ -143,7 +143,11 @@ const dependencies = {
 }
 async function execute(source = sup, { failTable = null, failFrom = 1000, windowHours = 24, paginationSource = readSource } = {}) {
   const reads = compile(paginationSource, { '../serverEvents': { writeServerEvent: async () => true } })
-  const module = compile(source, { ...dependencies, '../supabase/readAll': reads })
+  const filmNotesRead = compile(readFileSync('lib/admin/filmNotesRead.ts', 'utf8'), {
+    '@/lib/supabase/readAll': reads,
+    './filmNotes': compile(readFileSync('lib/admin/filmNotes.ts', 'utf8')),
+  })
+  const module = compile(source, { ...dependencies, '../supabase/readAll': reads, '../admin/filmNotesRead': filmNotesRead })
   const events = Array.from({ length: 1500 }, (_, i) => ({ id: String(i).padStart(5, '0'), user_id: i === 1200 ? 'received' : 'outside-' + i, name: 'stranded_ready_sent', created_at: new Date(NOW - 5 * 3600000).toISOString() }))
   events.push({ id: 'reader', user_id: 'reader', name: 'email_opened', created_at: new Date(NOW - 3600000).toISOString() })
   const calls = []

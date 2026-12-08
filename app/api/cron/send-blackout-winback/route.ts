@@ -4,6 +4,7 @@ import { createClient as createAdminClient, type SupabaseClient } from '@supabas
 import { freshFetch } from '@/lib/lifecycle/freshFetch'
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { composerUrl } from '@/lib/lifecycle/composerUrl'
+import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 
 // KINEO-BLACKOUT-WINBACK-2026-07-31 — the second half of the blackout playbook.
 //
@@ -349,10 +350,15 @@ export async function GET(req: NextRequest) {
     profiles.push(...((data ?? []) as Array<{ id: string; email?: string | null }>))
   }
 
+  const blockedUsers = await readBlockedUserIds(admin, profiles.map(p => p.id))
   let sent = 0
   let skipped = 0
   for (const p of profiles) {
     if (sent >= MAX_PER_RUN) break
+    if (blockedUsers.has(p.id)) {
+      skipped++
+      continue
+    }
     const email = p.email?.trim()
     if (!email || isTestEmail(email)) {
       skipped++

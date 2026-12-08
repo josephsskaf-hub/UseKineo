@@ -96,6 +96,9 @@ import { readAll } from '../supabase/readAll'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isRealSendStamp, REAL_SEND_FLOOR_MS } from './skipStamp'
 import { LIFECYCLE_EMAIL_EVENT_NAMES } from './emailEvents'
+import { readBlockedUserIds } from '../admin/filmNotesRead'
+
+export { readBlockedUserIds }
 
 /** Janela mínima entre dois e-mails de ciclo de vida para o MESMO usuário. */
 export const LIFECYCLE_SUPPRESSION_HOURS = 24
@@ -416,8 +419,9 @@ export async function loadLifecycleSuppression(
   }
 
   const suppressed = new Set<string>()
+  const blockedUsers = await readBlockedUserIds(admin as unknown as Parameters<typeof readBlockedUserIds>[0], ids)
   for (const id of ids) {
-    if ((lastEmailAt.get(id) ?? 0) > cutoff) suppressed.add(id)
+    if ((lastEmailAt.get(id) ?? 0) > cutoff || blockedUsers.has(id)) suppressed.add(id)
   }
 
   if (suppressed.size > 0) {

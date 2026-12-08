@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { packPriceLabel, PACK_CREDITS } from '@/lib/checkoutPricing'
+import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 
 // ═══ KINEO-AVULSO-PARA-QUEM-RECUSOU-2026-08-21 ═════════════════════════════
 //
@@ -200,10 +201,11 @@ export async function GET(req: NextRequest) {
     contagem.set(u, (contagem.get(u) ?? 0) + 1)
   }
 
+  const blockedUsers = await readBlockedUserIds(admin, ids)
   const alvos: Array<{ id: string; email: string; credits: number; videos: number }> = []
   for (const p of profs ?? []) {
     const id = p.id as string
-    if (jaRecebeu.has(id)) continue
+    if (jaRecebeu.has(id) || blockedUsers.has(id)) continue
     // Quem JÁ assinou não recebe: seria oferecer um avulso a quem já tem tudo.
     if (p.is_pro === true) continue
     const email = (p.email ?? '') as string

@@ -56,6 +56,7 @@ import { type FalhaDeCena } from '@/lib/cinematic/sceneRetryPolicy' // KINEO-RET
 import { recoverSceneFailures } from '@/lib/cinematic/sceneRecovery' // KINEO-CENA-RETRY-3010 [TRAVA 8.2 — pedido do fundador 30/10]
 import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { writeServerEvent } from '@/lib/serverEvents'
+import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 import { kling4TrialEngineFromClaim, kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { advanceKling4TrialStatus, type Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
 import { advanceKling4PaidStatus, kling4PaidMarker, type Kling4PaidAdvance } from '@/lib/kling4PaidAsyncStatus'
@@ -718,7 +719,8 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       .eq('id', userId)
       .maybeSingle()
     const email = prof?.email ?? ''
-    const mayEmail = !!email && !prof?.email_opted_out && !isInternalOrJunkEmail(email) && !String(genId).startsWith('kids-') // KINEO-KIDS-VENDA-2010 — geração do desenho infantil vendido (kids-<run>): monta como sempre, mas quem avisa (pronto/resgate) é o passe do cron do Autopilot, na língua do pedido; nem "ready" nem "um clique para terminar" daqui
+    const isBlocked = (await readBlockedUserIds(admin, [userId])).has(userId)
+    const mayEmail = !!email && !prof?.email_opted_out && !isInternalOrJunkEmail(email) && !isBlocked && !String(genId).startsWith('kids-') // KINEO-KIDS-VENDA-2010 — geração do desenho infantil vendido (kids-<run>): monta como sempre, mas quem avisa (pronto/resgate) é o passe do cron do Autopilot, na língua do pedido; nem "ready" nem "um clique para terminar" daqui
 
     const claimRenderId = typeof md.render_id === 'string' && md.render_id.length > 0 ? md.render_id : null
     const ourRenderId = composedRender.has(genId) ? composedRender.get(genId) ?? null : null
@@ -1190,7 +1192,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       // sprint-assinaturas #25 — has_paid/plan/video_credits decidem o rodapé.
       const { data: prof } = await admin.from('profiles').select('email, email_opted_out, has_paid, plan, video_credits').eq('id', userId).maybeSingle()
       const email = (prof?.email ?? '') as string
-      const mayEmailFast = !!email && !prof?.email_opted_out && !isInternalOrJunkEmail(email)
+      const mayEmailFast = !!email && !prof?.email_opted_out && !isInternalOrJunkEmail(email) && !(await readBlockedUserIds(admin, [userId])).has(userId)
       if (mayEmailFast) {
         // sprint-assinaturas #4 — confirmação direta antes de enviar (fail-closed).
         const verdict = await alreadySentDirect(admin, { eventName: FAST_READY_EVENT, genId, userId, batchHad: alreadyFast.has(genId), batchSize: (fastMarkers ?? []).length, batchError: fastBatchError })
@@ -1402,7 +1404,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
           .eq('id', userId)
           .maybeSingle()
         const email = prof?.email as string | undefined
-        if (!email || prof?.email_opted_out || isInternalOrJunkEmail(email)) continue
+        if (!email || prof?.email_opted_out || isInternalOrJunkEmail(email) || (await readBlockedUserIds(admin, [userId])).has(userId)) continue
 
         const hintRaw = typeof md.topic_hint === 'string' ? md.topic_hint.trim() : ''
         const hintComplete = md.topic_complete === true

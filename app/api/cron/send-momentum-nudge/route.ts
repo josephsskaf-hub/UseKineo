@@ -16,6 +16,7 @@ import {
 import { getFreeTierOffer } from '@/lib/freeTierOffer'
 import { countFreeFastUsage } from '@/lib/freeFastQuota'
 import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH } from '@/lib/composeClaim'
+import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 
 // ═══ KINEO-MOMENTUM-2026-08-20 — O E-MAIL QUE MIRA O 4º VÍDEO ═════════════
 //
@@ -418,6 +419,7 @@ async function handleMomentumNudge(req: NextRequest) {
   // Seedance 1.5 de 15 s (creditCostForDuration, a função que cobra). O Kineo 1 saiu do catálogo público.
   const minCredits = creditCostForDuration('cinematic_ai', true, 15)
 
+  const blockedUsers = await readBlockedUserIds(admin, ids)
   const targets: Array<{ id: string; email: string; count: number; topic: string | null; nextFilm: NextFilmKind }> = []
   const skipped = {
     same_step: 0, legacy_stamp: 0, too_soon: 0,
@@ -426,6 +428,7 @@ async function handleMomentumNudge(req: NextRequest) {
     too_few_credits: 0, free_quota_used: 0, unknown_balance: 0,
   }
   for (const [id, agg] of candidates) {
+    if (blockedUsers.has(id)) continue
     const skip = momentumSkipReason(stampsByUser.get(id) ?? [], agg.count, now)
     if (skip) { skipped[skip]++; continue }
     const p = profById.get(id)

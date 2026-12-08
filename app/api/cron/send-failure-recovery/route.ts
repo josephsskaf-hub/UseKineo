@@ -6,6 +6,7 @@ import { composerUrl } from '@/lib/lifecycle/composerUrl'
 import { maxWordsForShortFilm, MIN_DURATION_ALL_ENGINES } from '@/lib/durationByEngine'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { RECOVERY_PROVIDER_WINDOW_MS, recusaDeFornecedor, ultimaFalhaFoiFornecedor } from '@/lib/filaQuedaFal' // KINEO-FILA-QUEDA-FAL-2810 — fal fora não é "bug consertado"
+import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 
 // ═══ KINEO-RESGATE-FALHA-2026-08-21 — QUEM TENTOU E NÃO CONSEGUIU ════════
 //
@@ -663,11 +664,13 @@ export async function GET(req: NextRequest) {
   ])
   const jaAvisado = new Set((stamps ?? []).map((s) => s.user_id as string))
   const jaTemVideo = new Set((comVideo ?? []).map((v) => v.user_id as string))
+  const blockedUsers = await readBlockedUserIds(admin, ids)
 
   const alvos: Array<{ id: string; email: string; credits: number; falhas: number; erro: string; kind: Kind; short?: ScriptShort; long?: ScriptLong; film?: FilmLong; staleDays: number; fonte: 'navegador' | 'servidor' }> = []
   for (const p of profs ?? []) {
     const id = p.id as string
     if (jaAvisado.has(id)) continue
+    if (blockedUsers.has(id)) continue
     // Quem JÁ conseguiu um vídeo não precisa de desculpa — a falha foi um
     // tropeço no meio, não a experiência inteira.
     if (jaTemVideo.has(id)) continue

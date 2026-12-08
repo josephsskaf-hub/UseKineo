@@ -22,6 +22,7 @@ import { createClient as createAdminClient, type SupabaseClient } from '@supabas
 import { freshFetch } from '@/lib/lifecycle/freshFetch'
 import { composerUrl } from '@/lib/lifecycle/composerUrl'
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
+import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 import {
   PARKED_EVENT, PARKED_LEASE_EVENT, PARKED_CLOSED_EVENT, PARKED_TTL_MS, PARKED_MAX_RESUMES_PER_RUN, PARKED_VERSION,
   classificarRespostaDaRetomada, corpoDaRetomada, decidirRetomada, type PedidoEstacionado, type ResumeDecision,
@@ -162,6 +163,7 @@ async function enviarEmail(admin: SupabaseClient, userId: string, kind: 'expired
   const { data: prof } = await admin.from('profiles').select('email, email_opted_out').eq('id', userId).maybeSingle()
   const email = (prof?.email ?? '') as string
   if (!email || isInternalOrJunkEmail(email) || prof?.email_opted_out === true) return 'skipped_account'
+  if ((await readBlockedUserIds(admin, [userId])).has(userId)) return 'skipped_account'
   if (!confirm) return 'dry_run'
   const { text, html } = buildEmail(userId, kind, prompt)
   try {

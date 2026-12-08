@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { stripe } from '@/lib/stripe'
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
+import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 
 // ═══ KINEO-TRIAL-VESPERA-2026-08-20 — O AVISO DA VÉSPERA (dia 6) ═════════
 //
@@ -59,6 +60,10 @@ export async function GET(req: NextRequest) {
   const now = Math.floor(Date.now() / 1000)
 
   const subs = await stripe.subscriptions.list({ status: 'trialing', limit: 100 })
+  const blockedUsers = await readBlockedUserIds(
+    admin,
+    subs.data.map(s => s.metadata?.supabase_user_id).filter((id): id is string => Boolean(id)),
+  )
 
   let sent = 0
   const results: Array<{ email: string; outcome: string }> = []
@@ -70,7 +75,7 @@ export async function GET(req: NextRequest) {
     if (horasRestantes <= 0 || horasRestantes > 36) continue
     if (sub.cancel_at_period_end) continue
     const userId = sub.metadata?.supabase_user_id
-    if (!userId) continue
+    if (!userId || blockedUsers.has(userId)) continue
 
     const { data: jaAvisado, error: stampError } = await admin
       .from('events')
