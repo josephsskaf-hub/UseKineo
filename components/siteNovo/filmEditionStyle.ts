@@ -130,4 +130,14 @@ main.site-film-edition[data-um-quadro] .done-result-heading > h2 { font:650 13px
   .stu.site-film-edition .studio-engine-hero { order:2; width:100%; }
   .stu.site-film-edition .episode-parent video { height:102px; }
 }
+main.site-film-edition::before { display: none!important; }
+.site-film-edition .ff-titulo { font: 500 clamp(26px,3vw,42px)/1.08 Georgia, serif; letter-spacing: -.04em; color: var(--sp-text); }
+.site-film-edition .ff-sub { color: var(--sp-muted); }
+.site-film-edition .render-workspace-primary,
+.site-film-edition .render-workspace-details {
+  background: var(--sp-paper)!important; border-color: var(--sp-rule)!important; border-radius: 7px!important; box-shadow: none!important;
+}
+.site-film-edition .gv-done-frame { box-shadow: none!important; }
+.site-film-edition a[href="/library"] { color: var(--sp-action)!important; }
+html[data-theme="light"] .site-film-edition section:has([role="alert"]) :is(div, [role="alert"]) { color: #9b1c1c!important; }
 `

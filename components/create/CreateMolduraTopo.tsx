@@ -14,11 +14,15 @@ import type { CreateTab } from '@/lib/create/tabs'
 import CreateNavConta from './CreateNavConta'
 import '@/app/recreate/recreate.css'
 import './create.css'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 
 export { MOLDURA_TOPO_ROTAS, usaMolduraNova } from '@/lib/create/molduraNova' // a regra mora num módulo puro (a casca e os guardiões leem sem montar componente)
 
 export default function CreateMolduraTopo({ showRecreate = true, showClip = true, surface = 'library_top', active = null, signedIn = true }: { showRecreate?: boolean; showClip?: boolean; surface?: string; active?: CreateTab | 'image' | null; signedIn?: boolean }) {
-  return <div className="recreate ct-moldura-topo" data-create-moldura="topo" style={{ minHeight: 0 }}>
+  return <div className={SITE_NOVO_SALVIA_0712 ? 'recreate ct-moldura-topo edition-palette site-film-edition' : 'recreate ct-moldura-topo'} data-create-moldura="topo" style={{ minHeight: 0 }}>
+    {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
     <header className="rc-nav ct-nav">
       <Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link>
       <CreateTabs active={active} showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} libraryActive={active === null && surface === 'library_top'} />

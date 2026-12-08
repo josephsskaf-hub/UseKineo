@@ -28,6 +28,8 @@ import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
 import { filmSignup, restoreFilm, type FilmEntry } from '@/lib/create/publicEditor'
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 import { takeHomeFilmIdea } from '@/lib/create/homeFilmIdea'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { readPastedDirectives } from '@/lib/pastedDirectives'
@@ -455,8 +457,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }
 
   return (
-    <div className="ksx" data-testid="studio-simples">
+    <div className={SITE_NOVO_SALVIA_0712 ? 'ksx edition-palette site-film-edition' : 'ksx'} data-testid="studio-simples">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
       <nav className="ksx-chips" aria-label="What to make">
         {PRODUTOS.map((p) => p.href
           ? <a key={p.rotulo} className="ksx-chip" href={p.href} data-kineo={`studio-simple-${p.rotulo.toLowerCase()}`}><img src={p.img} alt="" loading="lazy" /><b>{p.rotulo}</b></a>
