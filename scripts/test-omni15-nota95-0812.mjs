@@ -68,13 +68,32 @@ FILMES.faroleiro = {
   falas: ['On a winter night in 1900, the keeper lit the lamp one last time.', 'By morning the lamp was trimmed, the door bolted, and the keeper was gone. Nobody ever found him.', 'Not one boat was missing from the harbour.'],
 }
 
+// 0812-1238 com o roteiro real (videos.script): "the night the lighthouse went dark" saiu com o feixe aceso girando (nota 8,0, CEO 08/12 tarde)
+FILMES.farolApagou = {
+  planos: [
+    'Photoreal film. Wide shot of a stone lighthouse at night, its beam sweeping over the harbour as the fishing boats come home.',
+    "Photoreal film. Close-up of a warm brass lamp and a door bolted from the inside in the empty keeper's room.",
+    'Photoreal film. Medium shot of the empty lighthouse room at dawn.',
+  ],
+  falas: ['On the night the lighthouse went dark, every boat in the harbor came home. Not one was missing.', 'But the keeper was gone, his lamp still warm, his door locked from the inside.', 'Nobody ever found him.'],
+}
+// 0812-1246 com o roteiro real: "A baker in Lisbon ... her grandmother. She opened it" saiu com um padeiro homem de barba (nota 7,0)
+FILMES.padeira = {
+  planos: [
+    'Photoreal film. Medium shot. A baker in a small Lisbon bakery pulls an old letter out of a flour sack.',
+    'Photoreal film. Close-up of the yellowed 1922 letter on the wooden table as the baker opens it.',
+    'Photoreal film. The baker reads a handwritten recipe at the table in warm morning light.',
+  ],
+  falas: ['A baker in Lisbon found a letter hidden in a flour sack.', 'It was dated 1922, addressed to her grandmother. She opened it at the table.', 'Inside was one recipe and one line: bake this for me.'],
+}
+
 function montaOmni(GEM, filme) {
   const r = GEM.geminiDoGratis0212('on', 'kling/v4/text-to-video', t2v(filme.planos))
   if (!r) throw new Error('fixture fora do formato do Omni')
   return r.entrada.prompt
 }
 
-const TUDO_OFF = { fiel: 'off', ausencia: 'off', boca: 'off', corte: 'off', final: 'off', identidade: 'off' }
+const TUDO_OFF = { fiel: 'off', ausencia: 'off', estado: 'off', genero: 'off', boca: 'off', corte: 'off', final: 'off', identidade: 'off' }
 const SO = (k) => ({ ...TUDO_OFF, [k]: 'internal' })
 
 // ── Checagens (devolvem a lista de falhas; o original passa todas, cada mutante derruba pelo menos uma) ──
@@ -90,7 +109,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   }
   checa('fora do formato não muda', M.aplicarOmni15Nota95_0812('texto solto sem planos', { casaExata: true, falas: ['a'] }) === 'texto solto sem planos')
   checa('linha estranha no meio não muda', M.aplicarOmni15Nota95_0812(base.farol + '\nlinha estranha', { casaExata: true, falas: FILMES.farol.falas }) === base.farol + '\nlinha estranha')
-  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_AUSENCIA_0812 === 'internal' && M.OMNI15_BOCA_FECHADA_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'internal' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'internal')
+  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_AUSENCIA_0812 === 'internal' && M.OMNI15_ESTADO_0812 === 'internal' && M.OMNI15_GENERO_0812 === 'internal' && M.OMNI15_BOCA_FECHADA_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'internal' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'internal')
 
   // 1 · CENA_FORA_DO_PEDIDO
   const casa = (k, extra = {}) => M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: FILMES[k].falas, ...extra })
@@ -207,6 +226,40 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   checa('1c sem a fiel, a boca não age', casa('faroleiro', { modos: { ...TUDO_OFF, boca: 'internal' } }) === base.faroleiro)
   checa('1c fiel public + cliente: a boca (internal) fica fora', M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: { fiel: 'public' } }).includes('never shown as text or spoken on screen'))
 
+  // 1e · ESTADO (0812-1238 real: "the lighthouse went dark" com o feixe aceso; negação na mesma oração = presença)
+  const EST = { ...TUDO_OFF, fiel: 'internal', estado: 'internal' }
+  const apg = casa('farolApagou', { modos: EST }).split('\n'), apgV = casa('farolApagou', { modos: SO('fiel') }).split('\n')
+  checa('1e cabeçalho leva a regra do estado', apg[0] === apgV[0] + ' ' + M.OMNI15_CLAUSULA_ESTADO_0812)
+  checa('1e plano 1 ("went dark") mostra o estado, antes da fala', apg[1].includes(M.OMNI15_PLANO_ESTADO_0812) && apg[1].indexOf(M.OMNI15_PLANO_ESTADO_0812) < apg[1].indexOf('Story beat'))
+  checa('1e planos 2 e 3 sem o estado', apg[2] === apgV[2] && apg[3] === apgV[3])
+  checa('1e estado off = o texto de dc30fb7', casa('farolApagou', { modos: { ...EST, estado: 'off' } }) === casa('farolApagou', { modos: SO('fiel') }))
+  checa('1e sem a fiel, o estado não age', casa('farolApagou', { modos: { ...TUDO_OFF, estado: 'internal' } }) === base.farolApagou)
+  checa('1e filme sem estado: nada muda', ['farol', 'patinhos', 'lamborghini', 'celeste', 'faroleiro', 'padeira'].every((k) => casa(k, { modos: EST }) === casa(k, { modos: SO('fiel') })))
+  const tudo = casa('farolApagou').split('\n')
+  checa('1e com 1b: plano 1 estado, planos 2 e 3 ausência', tudo[1].includes(M.OMNI15_PLANO_ESTADO_0812) && !tudo[1].includes(M.OMNI15_PLANO_AUSENCIA_0812) && tudo[2].includes(M.OMNI15_PLANO_AUSENCIA_0812) && tudo[3].includes(M.OMNI15_PLANO_AUSENCIA_0812) && !tudo[2].includes(M.OMNI15_PLANO_ESTADO_0812))
+  for (const [txt, esperado] of [['On the night the lighthouse went dark, every boat in the harbor came home. Not one was missing.', true], ['The light went out.', true], ['The clock stopped ticking.', true], ['O farol se apagou.', true], ['La lámpara se apagó.', true], ['The engine broke down.', true], ['The bell fell silent.', true], ['No, the light went out.', true],
+    ['The light never went out.', false], ['The lighthouse never went dark.', false], ['It did not go dark.', false], ["It didn't go dark.", false], ['O farol nunca se apagou.', false], ['She went out to the garden.', false], ['But the keeper was gone, his lamp still warm, his door locked from the inside.', false], ['The rocket rises over Florida.', false], ['Every lamp was found trimmed.', false]])
+    checa('1e detector: ' + txt, M.falaDeEstado0812(txt) === esperado)
+  checa('1e fiel public + cliente: o estado (internal) fica fora', !M.aplicarOmni15Nota95_0812(base.farolApagou, { casaExata: false, falas: FILMES.farolApagou.falas, modos: { fiel: 'public' } }).includes('State rule'))
+
+  // 1d · GÊNERO (0812-1246 real: "A baker ... her grandmother. She opened it" virou padeiro de barba)
+  const GEN = { ...TUDO_OFF, fiel: 'internal', genero: 'internal' }
+  const pad = casa('padeira', { modos: GEN }).split('\n'), padV = casa('padeira', { modos: SO('fiel') }).split('\n')
+  checa('1d cabeçalho fixa: a baker é mulher', pad[0] === padV[0] + ' GENDER LOCK: the main character ("a baker") is female (the story calls her "she"), a woman if human: show a female in that role in every shot, never a male.')
+  checa('1d só o cabeçalho muda', pad.slice(1).join('\n') === padV.slice(1).join('\n'))
+  checa('1d gênero off = o texto de dc30fb7', casa('padeira', { modos: { ...GEN, genero: 'off' } }) === casa('padeira', { modos: SO('fiel') }))
+  checa('1d sem a fiel, o gênero não age', casa('padeira', { modos: { ...TUDO_OFF, genero: 'internal' } }) === base.padeira)
+  checa('1d filmes sem protagonista sem nome: nada muda', ['farol', 'patinhos', 'lamborghini', 'celeste', 'faroleiro', 'farolApagou'].every((k) => casa(k, { modos: GEN }) === casa(k, { modos: SO('fiel') })))
+  checa('1d fiel public + cliente: o gênero (internal) fica fora', !M.aplicarOmni15Nota95_0812(base.padeira, { casaExata: false, falas: FILMES.padeira.falas, modos: { fiel: 'public' } }).includes('GENDER LOCK'))
+  checa('1d a cláusula masculina diz homem', M.clausulaGenero0812({ genero: 'm', papel: 'a fisherman' }) === 'GENDER LOCK: the main character ("a fisherman") is male (the story calls him "he"), a man if human: show a male in that role in every shot, never a female.')
+  checa('1d sem papel legível: "the main character"', M.clausulaGenero0812({ genero: 'f', papel: null }).startsWith('GENDER LOCK: the main character is female'))
+  for (const [txt, esperado] of [[FILMES.padeira.falas.join(' '), 'f:a baker'], ['A fisherman walked to the pier. He waited.', 'm:a fisherman'], ['Uma padeira encontrou uma carta. Ela abriu.', 'f:uma padeira'], ['Un pescador salió al mar. Él volvió solo.', 'm:un pescador'], ['A tourist met a woman. He smiled.', 'm:a tourist'],
+    ['A baker found a letter addressed to her grandmother.', null], ['A baker said she was tired.', null], ['Captain Elena Ward boards the ship. She grips the wheel.', null], ['A baker named Rosa found a letter. She opened it.', null], ['A boy and a girl ran. She laughed.', null],
+    ['An old woman sat down. She smiled.', null], ['A tourist met a man at the pier. He smiled.', null], ['A nurse walked in. She smiled. He waved.', null], ['The rocket rises. It lands.', null], ['On a foggy night the ship sailed. She was fast.', null], ['The young Maria found a letter. She opened it.', null], ['A woman met a postman. He waved.', null]]) {
+    const g = M.generoDoProtagonista0812(txt)
+    checa('1d detector: ' + txt, (g ? `${g.genero}:${g.papel}` : null) === esperado)
+  }
+
   // Rota: os dois caminhos 9:16 do Omni 15 s passam pelo conserto com a casa exata e as falas por plano
   checa('rota importa o módulo', /import \{ aplicarOmni15Nota95_0812[^}]*\} from '@\/lib\/cinematic\/omni15Nota95_0812'/.test(ROUTE_SRC))
   checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
@@ -270,6 +323,24 @@ const MUTANTES = [
   ['1c história no cabeçalho volta ao rótulo velho', MOD, troca("const rotuloHistoria = boca ? OMNI15_ROTULO_HISTORIA_BOCA_0812 :", "const rotuloHistoria = false ? OMNI15_ROTULO_HISTORIA_BOCA_0812 :")],
   ['1c boca liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modos?.boca ?? OMNI15_BOCA_FECHADA_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modos?.boca ?? OMNI15_BOCA_FECHADA_0812, true)')],
   ['1c rótulo sem "mouth stays closed"', MOD, troca("export const OMNI15_ROTULO_FALA_BOCA_0812 = 'Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text)'", "export const OMNI15_ROTULO_FALA_BOCA_0812 = 'Story beat (off-screen narrator voice-over added later; never shown as text)'")],
+  ['1e estado liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modos?.estado ?? OMNI15_ESTADO_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modos?.estado ?? OMNI15_ESTADO_0812, true)')],
+  ['1e negação vira estado ("never went dark" apaga o farol)', MOD, troca('if (!NEGA_ESTADO_0812.test(`${antes} ${m[0]}`)) return true', 'return true')],
+  ['1e negação de outra oração conta', MOD, troca(".split(/[.!?…;:,]/).pop() ?? ''", ".split(/[.!?…;:]/).pop() ?? ''")],
+  ['1e "went dark" não é estado', MOD, troca("'(?:(?:went|go|goes|going|gone|turned|grew|fell)\\\\s+(?:dark|", "'(?:(?:turned|grew|fell)\\\\s+(?:dark|")],
+  ['1e "went out" de qualquer um (sem a luz)', MOD, troca("(?:lights?|lamps?|lanterns?|beams?|fires?|flames?|candles?|bulbs?|torch(?:es)?|screens?|signals?|lighthouses?)\\\\s+(?:[\\\\p{L}\\\'’-]+\\\\s+){0,2}?(?:went|go|goes|had gone|was|were) out", "(?:went|go|goes|had gone|was|were) out")],
+  ['1e estado em todo plano', MOD, troca('if (estado && falas[k] && falaDeEstado0812(falas[k])) corpo[k]', 'if (estado && falas[k]) corpo[k]')],
+  ['1e regra no cabeçalho sempre', MOD, troca('if (estado && falas.some((f) => f && falaDeEstado0812(f))) cabeca', 'if (estado) cabeca')],
+  ['1e cabeçalho sem a regra', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_ESTADO_0812)', 'cabeca = cabeca')],
+  ['1d gênero liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modos?.genero ?? OMNI15_GENERO_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modos?.genero ?? OMNI15_GENERO_0812, true)')],
+  ['1d possessivo ou pronome no meio da frase conta', MOD, troca('/(?:^|[.!?…]["”»\']?\\s+)(She|He|Ela|Ele|Ella|Él)(?![\\p{L}\\p{M}])/gu', '/(?<![\\p{L}\\p{M}])(She|He|Ela|Ele|Ella|Él|her|his|she|he)(?![\\p{L}\\p{M}])/gu')],
+  ['1d nome próprio não bloqueia', MOD, troca("|| /^\\p{Lu}/u.test(w)) return null", ") return null")],
+  ['1d "named" e dois personagens não bloqueiam', MOD, troca("if (/^(?:and|e|y|&|named|called|chamad[oa]|llamad[oa])$/iu.test(w)", "if (/^(?:zzz)$/iu.test(w)")],
+  ['1d pronome dos dois gêneros não bloqueia', MOD, troca('if (generos.size !== 1) return null', 'if (generos.size < 1) return null')],
+  ['1d outra pessoa do mesmo gênero não bloqueia', MOD, troca('if (OUTRA_PESSOA_0812[genero].test(t)) return null', 'void 0')],
+  ['1d papel que já diz o gênero não bloqueia', MOD, troca('if (PAPEL_EXPLICITO_0812.test(w)) return null', 'void 0')],
+  ['1d gênero trocado', MOD, troca("(/^(?:She|Ela|Ella)$/.test(m[1]) ? 'f' : 'm')", "(/^(?:She|Ela|Ella)$/.test(m[1]) ? 'm' : 'f')")],
+  ['1d cabeçalho sem o gênero', MOD, troca('if (gen) cabeca = anexa0812(cabeca, clausulaGenero0812(gen))', 'void gen')],
+  ['1d frase não precisa abrir com artigo', MOD, troca("const ABRE_COM_PAPEL_0812 = /^(A|An|The|Um|Uma|O|Un|Una|El|La)\\s+(.+)$/u", "const ABRE_COM_PAPEL_0812 = /^(\\S+)\\s+(.+)$/u")],
   ['rota i2v/t2v sem o conserto', ROUTE, troca('simples0212.entrada.prompt = aplicarOmni15Nota95_0812(simples0212.entrada.prompt, { casaExata: casa0812K4,', 'void ({ casaExata: casa0812K4,')],
   ['rota referência com casaExata fixo', ROUTE, troca('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4,', 'entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: true,')],
 ]

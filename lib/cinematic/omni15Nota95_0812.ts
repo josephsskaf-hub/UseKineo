@@ -23,7 +23,7 @@ export const OMNI15_FINAL_FECHA_0812: ModoMotorGuia0812 = 'internal'
  *  — 'nao_humano', 'mais_de_um_humano', 'duas_menor' em referenciaUnica2411 — não tinha trava nenhuma além do texto de cada plano). */
 export const OMNI15_IDENTIDADE_FECHADA_0812: ModoMotorGuia0812 = 'internal'
 
-export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; ausencia?: ModoMotorGuia0812; boca?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812; identidade?: ModoMotorGuia0812 }
+export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; ausencia?: ModoMotorGuia0812; estado?: ModoMotorGuia0812; genero?: ModoMotorGuia0812; boca?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812; identidade?: ModoMotorGuia0812 }
 
 // Rótulo = 1 ou 2 palavras com inicial maiúscula (qualquer alfabeto), no começo do texto, de uma linha ou de uma frase, seguidas de ":" e espaço.
 const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
@@ -91,6 +91,75 @@ const AUSENCIA_0812 = new RegExp(L0812 + '(?:gone|missing|vanish(?:ed|es)?|disap
 export function falaDeAusencia0812(fala: string): boolean {
   const sem = String(fala ?? '').replace(PRESENCA_0812, ' ')
   return AUSENCIA_0812.test(sem)
+}
+
+// 1e · [CEO 08/12, filme 0812-1238 nota 8,0] "On the night the lighthouse went dark" saiu com o feixe aceso e girando: o mesmo tipo da ausência, só
+// que de estado. Com a chave do estado (e a fiel ligada), o plano cuja fala diz que algo apagou, quebrou, parou ou calou mostra esse estado; a negação
+// na mesma oração ("never went dark", "o farol nunca se apagou", "it did not go dark") é presença e não dispara.
+export const OMNI15_ESTADO_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_CLAUSULA_ESTADO_0812 =
+  'State rule: when a shot\'s story beat says something went dark, went out, broke down, stopped or fell silent, that shot shows it in that state (a dark lighthouse with no beam, an unlit lamp, a stopped clock), never lit, running or working; "never went dark" or "the light never went out" means it stays lit.'
+export const OMNI15_PLANO_ESTADO_0812 =
+  'This shot shows the state this beat names: whatever it says went dark, went out, broke, stopped or fell silent is shown dark, unlit, broken, stopped or silent, even where the description above says otherwise.'
+const ESTADO_0812 = new RegExp(L0812 + '(?:(?:went|go|goes|going|gone|turned|grew|fell)\\s+(?:dark|black|silent|quiet|still|cold)'
+  + '|(?:lights?|lamps?|lanterns?|beams?|fires?|flames?|candles?|bulbs?|torch(?:es)?|screens?|signals?|lighthouses?)\\s+(?:[\\p{L}\'’-]+\\s+){0,2}?(?:went|go|goes|had gone|was|were) out'
+  + '|(?:blacked|burned|burnt|snuffed|blew|blown) out|(?:switched|turned|shut) off|shut down|broke down'
+  + '|stopped (?:working|ticking|turning|running|beating|spinning|ringing)|(?:was|were|lay|stood) (?:broken|shattered|smashed|silent|empty|dark|unlit)'
+  + '|(?:se )?apagou|(?:se )?apagaram|apagad[oa]s?|ficou (?:escur[oa]|em sil[eê]ncio|vazi[oa]|mud[oa])|quebrou|quebrad[oa]s?|parou de (?:funcionar|girar|bater|tocar)|desligou|desligad[oa]s?'
+  + '|se apag[oó]|se apagaron|qued[oó] (?:a oscuras|vac[ií][oa]|en silencio)|se rompi[oó]|dej[oó] de (?:funcionar|girar|sonar))' + R0812, 'giu')
+const NEGA_ESTADO_0812 = /(?<![\p{L}\p{M}])(?:never|not|no|nunca|n[aã]o|jamais|nem|ni)(?![\p{L}\p{M}])|n['’]t(?![\p{L}\p{M}])/iu
+/** A fala diz que algo apagou, quebrou, parou ou calou (negação na mesma oração, até 3 palavras antes, conta como presença e não dispara). */
+export function falaDeEstado0812(fala: string): boolean {
+  const t = String(fala ?? '')
+  for (const m of t.matchAll(ESTADO_0812)) {
+    const oracao = t.slice(0, m.index).split(/[.!?…;:,]/).pop() ?? ''
+    const antes = oracao.split(/\s+/).filter(Boolean).slice(-3).join(' ')
+    if (!NEGA_ESTADO_0812.test(`${antes} ${m[0]}`)) return true
+  }
+  return false
+}
+
+// 1d · [CEO 08/12, filme 0812-1246 nota 7,0] "A baker in Lisbon found a letter... addressed to her grandmother. She opened it" saiu com um padeiro de
+// barba. Com a chave do gênero (e a fiel ligada), o protagonista sem nome ganha o gênero no cabeçalho. Regra segura: a 1ª frase abre com artigo e
+// um papel sem nome ("A baker", "Uma padeira", "Un pescador"), sem "and" nem "named"; um pronome SUJEITO abre frase (She/He, Ela/Ele, Ella/Él), todos do
+// mesmo gênero; possessivo ("her grandmother") não conta; outra pessoa do mesmo gênero com artigo ("a man" antes de "He") ou um papel que já diz o
+// gênero ("an old woman") bloqueiam.
+export const OMNI15_GENERO_0812: ModoMotorGuia0812 = 'internal'
+const FEM_0812 = 'woman|women|girl|girls|lady|mother|mom|mum|grandmother|grandma|granny|wife|daughter|sister|aunt|queen|princess|widow|nun|bride|actress|waitress|mulher|menina|moça|senhora|mãe|avó|esposa|filha|irmã|tia|rainha|princesa|viúva|mujer|niña|chica|señora|madre|abuela|hija|hermana|reina'
+const MASC_0812 = 'man|men|boy|boys|gentleman|father|dad|grandfather|grandpa|husband|son|brother|uncle|king|prince|widower|monk|groom|homem|menino|moço|senhor|pai|avô|marido|filho|irmão|tio|rei|príncipe|hombre|niño|chico|señor|padre|abuelo|esposo|hijo|hermano|rey'
+const PAPEL_EXPLICITO_0812 = new RegExp(`^(?:${FEM_0812}|${MASC_0812})$`, 'iu')
+const OUTRA_PESSOA_0812 = { f: new RegExp(L0812 + `(?:a|an|the|um|uma|o|un|una|el|la)\\s+(?:[\\p{L}'’-]+\\s+){0,2}?(?:${FEM_0812})` + R0812, 'iu'), m: new RegExp(L0812 + `(?:a|an|the|um|uma|o|un|una|el|la)\\s+(?:[\\p{L}'’-]+\\s+){0,2}?(?:${MASC_0812})` + R0812, 'iu') }
+const PRONOME_SUJEITO_0812 = /(?:^|[.!?…]["”»']?\s+)(She|He|Ela|Ele|Ella|Él)(?![\p{L}\p{M}])/gu
+const ABRE_COM_PAPEL_0812 = /^(A|An|The|Um|Uma|O|Un|Una|El|La)\s+(.+)$/u
+const PARA_PAPEL_0812 = /^(?:in|on|at|from|of|with|near|by|inside|outside|under|who|that|which|em|de|do|da|no|na|que|en|del|con|found|finds|saw|sees|went|goes|took|takes|made|had|has|got|came|comes|left|lost|heard|lived|lives|woke|wakes|ran|runs|wrote|kept|built|bought|met|gave|told|knew|sat|stood|began|became|read|brought|is|was|walks|opens|into|to|through|across|over|toward|towards|along|crept|swam|flew|drove|rode|sang|spoke|fell|felt|held|hid|lay|led|lit|stole|threw|wore|won|dug|fought|caught|taught|sent|spent|slept|struck|swept|sits|stands|looks|waits|holds)$|(?:ed|ou|eu|iu|ó|ió)$/iu
+/** O gênero do protagonista sem nome ('f' | 'm'), pela regra segura acima; senão null. Devolve também o papel ("a baker") quando dá para ler. */
+export function generoDoProtagonista0812(texto: string): { genero: 'f' | 'm'; papel: string | null } | null {
+  const t = limpa0812(texto)
+  const primeira = t.split(/(?<=[.!?…])\s+/)[0] ?? ''
+  const abre = ABRE_COM_PAPEL_0812.exec(primeira)
+  if (!abre) return null
+  const papel: string[] = []
+  let parou = false
+  for (const cru of abre[2].split(/\s+/).slice(0, 4)) {
+    const w = cru.replace(/[^\p{L}\p{M}'’-]/gu, '')
+    if (!w) break
+    if (/^(?:and|e|y|&|named|called|chamad[oa]|llamad[oa])$/iu.test(w) || /^\p{Lu}/u.test(w)) return null
+    if (PAPEL_EXPLICITO_0812.test(w)) return null
+    if (PARA_PAPEL_0812.test(w) && papel.length) { parou = true; break }
+    papel.push(w)
+    if (cru !== w) { parou = true; break }
+  }
+  const generos = new Set(Array.from(t.matchAll(PRONOME_SUJEITO_0812), (m) => (/^(?:She|Ela|Ella)$/.test(m[1]) ? 'f' : 'm')))
+  if (generos.size !== 1) return null
+  const genero = generos.has('f') ? 'f' : 'm'
+  if (OUTRA_PESSOA_0812[genero].test(t)) return null
+  return { genero, papel: parou && papel.length ? `${abre[1].toLowerCase()} ${papel.join(' ')}` : null }
+}
+export function clausulaGenero0812(g: { genero: 'f' | 'm'; papel: string | null }): string {
+  const quem = g.papel ? `the main character ("${g.papel}")` : 'the main character'
+  return g.genero === 'f'
+    ? `GENDER LOCK: ${quem} is female (the story calls her "she"), a woman if human: show a female in that role in every shot, never a male.`
+    : `GENDER LOCK: ${quem} is male (the story calls him "he"), a man if human: show a male in that role in every shot, never a female.`
 }
 
 export const OMNI15_CLAUSULA_CORTE_0812 =
@@ -163,9 +232,15 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     const boca = guiaMotorLigado0812(ctx.modos?.boca ?? OMNI15_BOCA_FECHADA_0812, ctx.casaExata)
     const rotuloFala = boca ? OMNI15_ROTULO_FALA_BOCA_0812 : ROTULO_DA_FALA_0812
     const rotuloHistoria = boca ? OMNI15_ROTULO_HISTORIA_BOCA_0812 : 'Story (voice-over added later, never shown as text or spoken on screen)'
+    const estado = guiaMotorLigado0812(ctx.modos?.estado ?? OMNI15_ESTADO_0812, ctx.casaExata)
+    const genero = guiaMotorLigado0812(ctx.modos?.genero ?? OMNI15_GENERO_0812, ctx.casaExata)
     if (ausencia && falas.some((f) => f && falaDeAusencia0812(f))) cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_AUSENCIA_0812)
+    if (estado && falas.some((f) => f && falaDeEstado0812(f))) cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_ESTADO_0812)
+    const gen = genero ? generoDoProtagonista0812(falas.filter(Boolean).join(' ')) : null
+    if (gen) cabeca = anexa0812(cabeca, clausulaGenero0812(gen))
     if (falas.length === corpo.length && falas.some(Boolean)) {
       for (let k = 0; k < corpo.length; k++) if (ausencia && falas[k] && falaDeAusencia0812(falas[k])) corpo[k] = anexa0812(corpo[k], OMNI15_PLANO_AUSENCIA_0812)
+      for (let k = 0; k < corpo.length; k++) if (estado && falas[k] && falaDeEstado0812(falas[k])) corpo[k] = anexa0812(corpo[k], OMNI15_PLANO_ESTADO_0812)
       for (let k = 0; k < corpo.length; k++) if (falas[k]) corpo[k] = anexa0812(corpo[k], `${rotuloFala}: "${cortaFala0812(falas[k].replace(/"/g, "'"), TETO_FALA_POR_PLANO_0812)}"`)
     } else if (falas.some(Boolean)) {
       cabeca = anexa0812(cabeca, `${rotuloHistoria}: "${cortaFala0812(falas.filter(Boolean).join(' ').replace(/"/g, "'"), TETO_FALA_INTEIRA_0812)}"`)
