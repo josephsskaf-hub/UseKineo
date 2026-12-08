@@ -3,11 +3,11 @@ import { TOPUPS_LIVE } from '@/lib/checkoutPricing' // KINEO-PRECO-MERCADO-0411
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
 import { continueCheckoutFromForm } from '@/lib/growth/checkoutConfirmation'
 import { pricingTapMetadata } from '@/lib/growth/purchasePath0312'
+import { SITE_NOVO_VISITOR_COOKIE, siteNovoMetadata } from '@/lib/siteNovoSplit0812' // KINEO-SITE-NOVO-0812
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers' // KINEO-ANUNCIO-MOTOR-2026-10-07 — o clique pago dos eventos de checkout
 import { createClient } from '@/lib/supabase/server'
 import { PAID_CLICK_COOKIE, paidClickEventMetadata, parsePaidClick } from '@/lib/growth/paidClickAttribution'
-import { SITE_NOVO_VISITOR_COOKIE, siteNovoMetadata } from '@/lib/siteNovoSplit0812' // KINEO-ANUNCIO-MOTOR-2026-10-07
 import { headers as requestHeaders } from 'next/headers' // KINEO-CHECKOUT-HONESTO-2026-10-07 — quem abriu o pagamento (só telemetria)
 import { clientIp, hashIp } from '@/lib/requestIdentity' // KINEO-CHECKOUT-HONESTO-2026-10-07 — o MESMO ip_hash do sink /api/events
 import { createClient as createAdminClient } from '@supabase/supabase-js'
@@ -430,9 +430,13 @@ async function recordCheckoutEvent(
       // KINEO-ANUNCIO-MOTOR-2026-10-07 — + o último clique pago deste navegador (cookie do SourceCapture, saneado em
       // lib/growth/paidClickAttribution.ts). Sem anúncio = nenhuma chave nova. É daqui que o webhook copia para o
       // payment_success: logado ou convidado, a compra passa a dizer se veio de anúncio.
-      metadata: { ...metadata, ...paidClickMetadataFromRequest(), ...siteNovoCheckoutMetadataFromRequest(userId) },
+      metadata: { ...metadata, ...paidClickMetadataFromRequest() },
     }
     stampCheckoutOrigin(eventRow) // KINEO-CHECKOUT-HONESTO-2026-10-07 — sessão, ip_hash, ua_class e prefetch (só telemetria)
+    const siteNovoMeta = siteNovoCheckoutMetadataFromRequest(userId)
+    if (Object.keys(siteNovoMeta).length > 0 && eventRow.metadata && typeof eventRow.metadata === 'object') {
+      Object.assign(eventRow.metadata as Record<string, unknown>, siteNovoMeta)
+    }
     // Stripe idempotency can return the same Checkout Session to two racing
     // requests. Give checkout_started a deterministic UUID so analytics also
     // remain idempotent instead of counting the same session twice.
