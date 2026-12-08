@@ -4105,11 +4105,15 @@ export default function GenerateClient({
   // refresh here too.
   useEffect(() => {
     let cancelled = false
-    async function fetchCredits() {
-      setCreditsLoading(true)
+    let activeController: AbortController | null = null
+    async function fetchCredits(isRefresh = false) {
+      if (!isRefresh) setCreditsLoading(true)
       setCleanOfferAccount(null)
+      const controller = new AbortController()
+      activeController = controller
+      const timeoutId = setTimeout(() => controller.abort(), 8000)
       try {
-        const res = await fetch('/api/credits', { cache: 'no-store' })
+        const res = await fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
         if (res.status === 401) {
           if (!cancelled) {
             setCredits(null)
@@ -4336,14 +4340,17 @@ export default function GenerateClient({
           setCommercialPlan(null)
         }
       } finally {
+        clearTimeout(timeoutId)
         if (!cancelled) setCreditsLoading(false)
       }
     }
-    fetchCredits()
-    window.addEventListener('creditsChanged', fetchCredits)
+    const handleRefresh = () => { void fetchCredits(true) }
+    void fetchCredits(false)
+    window.addEventListener('creditsChanged', handleRefresh)
     return () => {
       cancelled = true
-      window.removeEventListener('creditsChanged', fetchCredits)
+      activeController?.abort()
+      window.removeEventListener('creditsChanged', handleRefresh)
     }
   }, [])
 
