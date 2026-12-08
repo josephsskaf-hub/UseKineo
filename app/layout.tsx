@@ -35,6 +35,9 @@ import { clarityProjectId, KINEO_CLARITY_PROJECT_ID } from '@/lib/clarityTag'
 import './manrope.css'
 import './globals.css'
 import './appearance.css'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
+import { SEM_AZUL_GLOBAL_CSS } from '@/components/siteNovo/semAzulGlobal'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — a oferta do free tier (comportamento + copy)
 // resolvida UMA vez no servidor. O provider abaixo leva o MESMO objeto para
@@ -231,6 +234,8 @@ export default function RootLayout({
       <head>
         <link rel="preload" as="font" type="font/woff2" href="/fonts/manrope-v23/latin.woff2" crossOrigin="anonymous" />
         <script id="kineo-appearance-boot" dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT }} />
+        {/* KINEO-SITE-NOVO-SEM-AZUL-GLOBAL-0812 — só com o site novo para todos; 'off'/'internal' = 0 bytes */}
+        {(SITE_NOVO_SALVIA_0712 || SITE_NOVO_SPLIT_MODE === 'all') && <style id="kineo-sem-azul" dangerouslySetInnerHTML={{ __html: SEM_AZUL_GLOBAL_CSS }} />}
         <link
           rel="alternate"
           type="application/rss+xml"

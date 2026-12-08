@@ -35,6 +35,7 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
   useEffect(() => {
     const player = video.current
     if (!player) return
+    setPlaying(!player.paused) // o autoplay pode começar antes da hidratação: o botão diz a verdade (Pause, não Play)
     let calm = false
     try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { /* sem matchMedia: toca */ }
     if (calm) return
