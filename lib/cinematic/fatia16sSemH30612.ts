@@ -11,6 +11,7 @@
 // Nunca toca preço, trial, trava antifraude ou razão do grátis (kling4_trial_films).
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import type { PortaDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212'
+import { aplicarCabecalhoSemDialogoOmni0812, type ModoMotorGuia0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 G2 (também em 16:9)
 
 export type ModoFatia16sSemH30612 = 'off' | 'internal' | 'public'
 /** 'off' = origin/main 1335829cc byte a byte · 'internal' = só casa exata · 'public' = clientes (decisão CEO com prova). */
@@ -129,6 +130,8 @@ export function adaptarEntradaGemini16x9_0612(args: {
   wireModel: string
   wireInput: Record<string, unknown>
   nomesRef?: ReadonlyArray<string | null | undefined>
+  casaExata?: boolean
+  modoG2?: ModoMotorGuia0812
 }): EntradaGemini16x9_0612 | null {
   const inp = args.wireInput
   if (!inp || typeof inp !== 'object' || inp.duration !== 15 || inp.resolution !== '720p') return null
@@ -174,7 +177,10 @@ export function adaptarEntradaGemini16x9_0612(args: {
   } else if (still) {
     cabecaPartes.push('The provided image is the first frame of shot 1.')
   }
-  const prompt = [cabecaPartes.join(' '), ...linhas].join('\n')
+  const cabecaTexto = args.casaExata === true
+    ? aplicarCabecalhoSemDialogoOmni0812(cabecaPartes.join(' '), { casaExata: true, modo: args.modoG2 })
+    : cabecaPartes.join(' ') // KINEO-MOTORES-GUIAS-0812 G2 (16:9 narrado)
+  const prompt = [cabecaTexto, ...linhas].join('\n')
   if (prompt.length > 20_000) return null
 
   if (ehRef) {

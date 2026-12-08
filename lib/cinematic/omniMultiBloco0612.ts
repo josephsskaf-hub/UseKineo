@@ -8,6 +8,18 @@
 //   · aspect_ratio '9:16' | '16:9'
 //   · resolution '720p' → US$ 0,0819/s nos 3 endpoints v1.2 (reference-to-video, image-to-video, text-to-video)
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
+import {
+  OMNI_MULTIBLOCO_REF_NATURAL_0812,
+  guiaMotorLigado0812,
+  traduzirRefsNaturaisOmni0812,
+  rotuloRefNaturalOmni0812,
+  clausulaVinculoNaturalOmni0812,
+  aplicarCabecalhoSemDialogoOmni0812,
+  clausulaContinuoBlocoOmni0812,
+  sincroniaFalaV1Guia0812,
+  clausulaHerancaPersonagensOmni0812,
+  type ModosGuias0812,
+} from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 — G1, G2, G3, G7 atrás de chaves próprias nascendo 'internal'
 
 export type ModoOmniMultiBloco0612 = 'off' | 'internal' | 'public'
 /** 'off' = origin/main byte a byte · 'internal' = só conta da casa exata (padrão de nascimento) · 'public' = clientes (decisão CEO + dono). */
@@ -243,6 +255,7 @@ export function vincularReferenciasNoPlano0612(
   promptPlano: string,
   fraseDaCena: string,
   refs: readonly ReferenciaOmni0612[],
+  natural0812 = false,
 ): string {
   const base = limpaEspaco(promptPlano)
   if (!refs.length) return base
@@ -255,10 +268,15 @@ export function vincularReferenciasNoPlano0612(
     }
   }
   if (citadas.length === 0) return base
-  const todasJaMarcadas = citadas.every((c) => base.includes(`<IMAGE_REF_${c.idx}>`))
-  if (todasJaMarcadas && citadas.length < 2) return base
+  if (!natural0812) {
+    const todasJaMarcadas = citadas.every((c) => base.includes(`<IMAGE_REF_${c.idx}>`))
+    if (todasJaMarcadas && citadas.length < 2) return base
+  }
   let clausula = ''
-  if (citadas.length >= 2) {
+  if (natural0812) {
+    if (/clearly visible (?:together )?in the foreground/i.test(base)) return base
+    clausula = clausulaVinculoNaturalOmni0812(citadas, refs)
+  } else if (citadas.length >= 2) {
     if (base.includes('<IMAGE_REF_0>') && base.includes('<IMAGE_REF_1>') && /clearly visible together/i.test(base)) return base
     clausula = `Both ${citadas[0].nome} (<IMAGE_REF_${citadas[0].idx}>) and ${citadas[1].nome} (<IMAGE_REF_${citadas[1].idx}>) clearly visible together in the foreground performing the action.`
   } else {
@@ -309,6 +327,7 @@ function desdobrarGrupoPorFrase0612(
   grupo: ReadonlyArray<{ indice: number; cena: CenaParaBlocoOmni0612; peso: number }>,
   duracaoBloco: number,
   refs: readonly ReferenciaOmni0612[],
+  natural0812 = false,
 ): Array<{ indice: number; peso: number; prompt: string }> {
   const maxPlanosNoBloco = Math.max(grupo.length, Math.floor(duracaoBloco / 3))
   const itens: Array<{ indice: number; peso: number; prompt: string }> = []
@@ -317,8 +336,10 @@ function desdobrarGrupoPorFrase0612(
     const frases = frasesDeAcaoDaCena0612(g.cena.voiceover)
     const podeDesdobrar = frases.length >= 2 && slotsLivres > 0
     if (!podeDesdobrar) {
-      const traduzido = traduzirRefsNoTexto(g.cena.prompt, refs.length)
-      const vinculado = vincularReferenciasNoPlano0612(traduzido, g.cena.voiceover, refs)
+      const traduzido = natural0812
+        ? traduzirRefsNaturaisOmni0812(g.cena.prompt, refs, { casaExata: true, modo: 'public' })
+        : traduzirRefsNoTexto(g.cena.prompt, refs.length)
+      const vinculado = vincularReferenciasNoPlano0612(traduzido, g.cena.voiceover, refs, natural0812)
       itens.push({ indice: g.indice, peso: g.peso, prompt: cortaNoTeto(vinculado, OMNI_SHOT_MAX_CODEPOINTS) })
       continue
     }
@@ -332,7 +353,10 @@ function desdobrarGrupoPorFrase0612(
     for (const frase of frasesFinais) {
       const pesoFrase = g.peso * (Math.max(1, palavras(frase).length) / somaPal)
       const baseFrase = `${prefixo ? `${prefixo} ` : ''}Depict this exact action and setting: ${frase} Mouth closed, no speaking.`
-      const vinculado = vincularReferenciasNoPlano0612(traduzirRefsNoTexto(baseFrase, refs.length), frase, refs)
+      const traduzidoFrase = natural0812
+        ? traduzirRefsNaturaisOmni0812(baseFrase, refs, { casaExata: true, modo: 'public' })
+        : traduzirRefsNoTexto(baseFrase, refs.length)
+      const vinculado = vincularReferenciasNoPlano0612(traduzidoFrase, frase, refs, natural0812)
       itens.push({ indice: g.indice, peso: pesoFrase, prompt: cortaNoTeto(vinculado, OMNI_SHOT_MAX_CODEPOINTS) })
     }
   }
@@ -560,6 +584,8 @@ export function montarBlocosOmni0612(args: {
   referencias?: readonly ReferenciaOmni0612[]
   modo?: ModoOmniMultiBloco0612
   casaExata?: boolean
+  guias0812?: boolean
+  modosGuias0812?: ModosGuias0812
 }): PlanoOmniMultiBloco0612 | null {
   if (!omniMultiBlocoLigado(args.modo ?? OMNI_MULTIBLOCO_0612, args.casaExata === true)) return null
   const aspect: '9:16' | '16:9' | null = !args.aspecto || args.aspecto === '9:16' ? '9:16' : args.aspecto === '16:9' ? '16:9' : null
@@ -575,7 +601,11 @@ export function montarBlocosOmni0612(args: {
   const refs = (args.referencias ?? []).filter((r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url.trim()))
   const orientacao = aspect === '16:9' ? 'widescreen 16:9' : 'vertical 9:16'
   const estilo = limpaEspaco(args.estiloVisual)
-  const sincroniaAtiva = OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === true
+  const casa0812 = args.casaExata === true
+  const habilitarGuias0812 = args.guias0812 === true
+  const modos0812 = args.modosGuias0812 ?? {}
+  const refNatural0812 = habilitarGuias0812 && guiaMotorLigado0812(modos0812.g1 ?? OMNI_MULTIBLOCO_REF_NATURAL_0812, casa0812) // KINEO-MOTORES-GUIAS-0812 G1
+  const sincroniaAtiva = OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === true || (habilitarGuias0812 && sincroniaFalaV1Guia0812({ casaExata: casa0812, modo: modos0812.g3 })) // KINEO-MOTORES-GUIAS-0812 G3 (V1)
   const grupos = distribuirCenas(cenasValidas, duracoesBase, sincroniaAtiva)
   const totalSegundos = duracoesBase.reduce((a, b) => a + b, 0)
   const pesosDosGrupos = grupos.map((g) => g.reduce((acc, item) => acc + item.peso, 0))
@@ -600,8 +630,15 @@ export function montarBlocosOmni0612(args: {
     const duracao = duracoes[b]
     const grupo = grupos[b]
     const planosExpandidos = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612
-      ? desdobrarGrupoPorFrase0612(grupo, duracao, refs)
-      : grupo.map((g) => ({ indice: g.indice, peso: g.peso, prompt: cortaNoTeto(traduzirRefsNoTexto(g.cena.prompt, refs.length), OMNI_SHOT_MAX_CODEPOINTS) }))
+      ? desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812)
+      : grupo.map((g) => ({
+          indice: g.indice,
+          peso: g.peso,
+          prompt: cortaNoTeto(
+            refNatural0812 ? traduzirRefsNaturaisOmni0812(g.cena.prompt, refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(g.cena.prompt, refs.length),
+            OMNI_SHOT_MAX_CODEPOINTS,
+          ),
+        }))
     const tempos = timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => ({
       cenaIndice: g.indice,
@@ -633,10 +670,24 @@ export function montarBlocosOmni0612(args: {
         : '.'
       cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
     }
-    if (refs.length > 0) cabecalhoPartes.push(`REFERENCES: ${refs.map((r, idx) => rotuloRef(r, idx)).join('; ')}. Keep each reference's exact face, age, hair, headwear and outfit identical across every shot where it appears.`)
+    if (refs.length > 0) {
+      const listaRefs = refNatural0812
+        ? refs.map((r, idx) => rotuloRefNaturalOmni0812(r, idx)).join('; ')
+        : refs.map((r, idx) => rotuloRef(r, idx)).join('; ')
+      cabecalhoPartes.push(`REFERENCES: ${listaRefs}. Keep each reference's exact face, age, hair, headwear and outfit identical across every shot where it appears.`)
+    }
+    if (habilitarGuias0812) {
+      const continuo0812 = clausulaContinuoBlocoOmni0812(planosCurtos.length, { casaExata: casa0812, modo: modos0812.g3 })
+      if (continuo0812) cabecalhoPartes.push(continuo0812)
+      const heranca0812 = clausulaHerancaPersonagensOmni0812(refs, { casaExata: casa0812, modo: modos0812.g7 })
+      if (heranca0812) cabecalhoPartes.push(heranca0812)
+    }
 
+    const cabecalhoFinal = habilitarGuias0812
+      ? aplicarCabecalhoSemDialogoOmni0812(cabecalhoPartes.join(' '), { casaExata: casa0812, modo: modos0812.g2 })
+      : cabecalhoPartes.join(' ')
     const linhas = planosCurtos.map((pl, idx) => `${pl.start}-${pl.end} s (shot ${idx + 1}, hard cut): ${pl.prompt}`)
-    const promptBloco = `${cabecalhoPartes.join(' ')}\n${linhas.join('\n')}`
+    const promptBloco = `${cabecalhoFinal}\n${linhas.join('\n')}`
     if (promptBloco.length > OMNI_PROMPT_MAX_CHARS) return null
 
     const stillInicial = grupo[0]?.cena.stillUrl && /^https?:\/\//i.test(grupo[0].cena.stillUrl) ? grupo[0].cena.stillUrl : null

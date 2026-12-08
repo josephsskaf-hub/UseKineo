@@ -101,7 +101,8 @@ function fallbackBlocoSemRef0612(
 ): { model: string; input: Record<string, unknown> } {
   const promptLimpo = String(bloco.input.prompt ?? '')
     .replace(/\s*REFERENCES:[^\n]*/g, '')
-    .replace(/the (?:person|character) in the (?:first|second) reference image/gi, 'the main character')
+    .replace(/\s*CHARACTER CONTINUITY:[^\n]*/g, '')
+    .replace(/the (?:person|animal|character) in the (?:first|second) reference image/gi, 'the main character')
     .trim()
   if (stillUrl && /^https:\/\/\S+$/.test(stillUrl)) {
     return {
@@ -142,6 +143,7 @@ export async function despacharOmniMultiBloco0612(args: {
   narracaoCompleta: string
   estiloVisual?: string | null
   referencias?: readonly ReferenciaOmni0612[]
+  guias0812?: boolean
   submit: SubmitBlocoOmni0612
   onPost?: () => void
 }): Promise<DespachoOmniMultiBlocoResultado0612 | null> {
@@ -157,6 +159,7 @@ export async function despacharOmniMultiBloco0612(args: {
     narracaoCompleta: args.narracaoCompleta,
     estiloVisual: args.estiloVisual,
     referencias: args.referencias,
+    guias0812: args.guias0812 === true,
   })
   if (!plano || plano.blocos.length < 2) return null
 

@@ -70,6 +70,7 @@ export interface EnsaioOmniMultiBloco0612 {
     cenas_indices: number[]
     planos_curtos: PlanoOmniMultiBloco0612['blocos'][number]['planosCurtos']
     prompt_chars: number
+    prompt_completo?: string
     tem_referencia: boolean
   }>
 }
@@ -126,8 +127,10 @@ export function montarEnsaioOmniMultiBloco0612(args: {
   narracaoCompleta: string
   estiloVisual?: string | null
   referencias?: readonly ReferenciaOmni0612[]
+  guias0812?: boolean
 }): EnsaioOmniMultiBloco0612 | null {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
+  const guias0812 = args.guias0812 === true
   const plano = montarBlocosOmni0612({
     modo,
     casaExata: args.casaExata,
@@ -137,6 +140,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
     narracaoCompleta: args.narracaoCompleta,
     estiloVisual: args.estiloVisual,
     referencias: args.referencias,
+    guias0812,
   })
   if (!plano) return null
   return {
@@ -157,6 +161,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
       cenas_indices: b.cenasIndices,
       planos_curtos: b.planosCurtos,
       prompt_chars: typeof b.input.prompt === 'string' ? b.input.prompt.length : 0,
+      ...(guias0812 && args.casaExata === true && typeof b.input.prompt === 'string' ? { prompt_completo: b.input.prompt } : {}),
       tem_referencia: Array.isArray(b.input.image_urls) && b.input.image_urls.length > 0,
     })),
   }

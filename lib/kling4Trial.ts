@@ -4,6 +4,7 @@ import { narrationWordCount } from '@/lib/textLanguage'
 import { visualMostraAlguem } from '@/lib/cinematic/personagemAjuste' // KINEO-REFERENCIA-UNICA-PUBLIC-2411 — o detector de alguém na cena que a rota já usa no visual do plano
 import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople' // KINEO-FAMOSO-FORA-DO-TEXTO-2511
 import { planoNegaGente } from '@/lib/cinematic/folhaDePersonagem' // KINEO-REFERENCIA-UNICA-PUBLIC-2411 — a ausência que a rota já marca ("No people, no human figures…", gente negada)
+import { aplicarGuiasKling4NoPlano0812, type ModosGuias0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 K1, K2, K3, K4, K7
 
 export const KLING4_T2V_MODEL = 'kling/v4/text-to-video'
 export const KLING4_I2V_MODEL = 'kling/v4/image-to-video'
@@ -206,7 +207,7 @@ export function buildKling4ReferenciaUnicaInput(shots: readonly { prompt: string
 // kettlebell; o HIIT só aparece depois de a fala acabar). `pelaVoz` (só quando o despacho mede a voz e o interruptor está ligado):
 // cada fronteira de plano cai onde a fala da seção termina, na escala da voz MEDIDA; o silêncio depois da fala vai inteiro para o
 // último plano; piso de 2 s por plano (o schema da fal aceita 1–30). Sem `pelaVoz` = a régua de sempre, byte a byte.
-export type Kling4TrialTiming = { papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: Kling4AspectRatio /* KINEO-KLING4-16X9-SEM-H3-0612 */ } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)
+export type Kling4TrialTiming = { papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: Kling4AspectRatio /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */; modosGuias0812?: ModosGuias0812 /* KINEO-MOTORES-GUIAS-0812 */ } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)
 export const KLING4_PISO_PELA_VOZ = 2
 /** Interruptor. 'all' desde 13/11 05:11: o dono viu o antes e depois com som (prova paga no pedido salvo do 9e902872: cortes 2,08/4,08/7,13 s
  *  contra a fala 4,0/7,0 s) e escolheu "A", ligar para todos. Reverter: 'off' devolve a régua antiga, byte a byte, a todo mundo;
@@ -331,6 +332,24 @@ export function buildKling4TrialInput(
     for (let i = 0; i < planos.length; i++) {
       const unico = comQuadroUnicoSemDivisao0512(planos[i].prompt, timing.voiceovers[i])
       if (unico !== planos[i].prompt) planos[i].prompt = cabeComProtecao2611(unico)
+    }
+  }
+  if (timing?.casaExata0812 === true) { // KINEO-MOTORES-GUIAS-0812 — K1, K2, K3, K4, K7 atrás de 5 chaves próprias nascendo 'internal' (só conta da casa)
+    const planos = envio.input.multi_prompt as Array<{ prompt: string }>
+    const imgsRef = Array.isArray((envio.input as { image_urls?: unknown }).image_urls)
+      ? ((envio.input as { image_urls: unknown[] }).image_urls.length)
+      : 0
+    const temFolhaRef = envio.model === KLING4_REFERENCE_MODEL && imgsRef > 0
+    for (let i = 0; i < planos.length; i++) {
+      planos[i].prompt = aplicarGuiasKling4NoPlano0812({
+        prompt: planos[i].prompt,
+        shotIndex: i,
+        numRefs: imgsRef,
+        temFolhaRef,
+        casaExata: true,
+        teto: KLING4_TETO_DO_PLANO,
+        modos: timing.modosGuias0812,
+      })
     }
   }
   return envio

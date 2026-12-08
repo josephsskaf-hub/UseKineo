@@ -14,6 +14,7 @@
 // fal.ai/legal/*): "Commercial use", status público, sem end_user_id, sem acesso só de empresa. Vale o geral da fal: a API não fica exposta ao usuário final
 // (chamamos do servidor), usuário de 18 anos ou mais, nada de semelhança de pessoa real sem consentimento.
 import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { aplicarCabecalhoSemDialogoOmni0812, type ModoMotorGuia0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 G2
 
 export const GEMINI_NA_ESTEIRA_2511_VERSAO = 'gemini_na_esteira_2511_v1'
 // KINEO-NOME-HONESTO-2511 — a chave (e o seu tipo) mora em geminiNaEsteiraChave2511.ts, sem import, para o nome público do motor ler sem a lista da casa.
@@ -75,7 +76,7 @@ export function ajustarPromptRefBicho0412(prompt: string, tipos: ReadonlyArray<T
 }
 
 /** O pedido do Gemini a partir da entrada do Kling 4 reference já montada (multi_prompt + image_urls). Fora do formato = null (o Kling 4 de sempre). */
-export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | null | undefined>, opcoes: { referenciaNatural?: boolean; tipos?: ReadonlyArray<TipoRefGemini0412 | null | undefined> } = {}): EntradaDoGemini | null {
+export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | null | undefined>, opcoes: { referenciaNatural?: boolean; tipos?: ReadonlyArray<TipoRefGemini0412 | null | undefined>; casaExata?: boolean; modoG2?: ModoMotorGuia0812 } = {}): EntradaDoGemini | null {
   const natural = opcoes.referenciaNatural === true // KINEO-GEMINI-REF-NATURAL-3011
   const tipos = opcoes.tipos ?? [] // KINEO-GEMINI-REF-BICHO-0412
   const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : null
@@ -110,7 +111,8 @@ export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | nul
     : humano0
       ? `<IMAGE_REF_0> is ${quem[0]}, who keeps the same look in every shot where they appear.`
       : `<IMAGE_REF_0> is ${quem[0]}, keeping the same look in every shot where it appears.`
-  const cabeca = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts. REFERENCES: ${referencias}`
+  const cabecaBase = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts. REFERENCES: ${referencias}`
+  const cabeca = opcoes.casaExata === true ? aplicarCabecalhoSemDialogoOmni0812(cabecaBase, { casaExata: true, modo: opcoes.modoG2 }) : cabecaBase // KINEO-MOTORES-GUIAS-0812 G2
   return { prompt: [cabeca, ...linhas].join('\n'), image_urls: [...(fotos as string[])], duration: 15, resolution: '720p', aspect_ratio: '9:16' }
 }
 
@@ -123,7 +125,7 @@ export type EntradaGeminiI2V = { prompt: string; image_url: string; duration: nu
 export type EntradaGeminiT2V = { prompt: string; duration: number; resolution: '720p'; aspect_ratio: '9:16' }
 export type EntradaGeminiSimples = EntradaGeminiI2V | EntradaGeminiT2V
 const ETIQUETA_DO_KLING4 = /^Scene \d+: (?:use the start image\.|use middle keyframe \d+\.|text-directed shot, no new keyframe for this scene\.)\s*/
-export function geminiDoGratis0212(modo: ModoTrialOmni0212, kling4Model: unknown, input: unknown): { model: string; entrada: EntradaGeminiSimples } | null {
+export function geminiDoGratis0212(modo: ModoTrialOmni0212, kling4Model: unknown, input: unknown, opcoes: { casaExata?: boolean; modoG2?: ModoMotorGuia0812 } = {}): { model: string; entrada: EntradaGeminiSimples } | null {
   const rota = rotaDoGratis0212(modo, kling4Model)
   if (rota !== 'gemini_i2v' && rota !== 'gemini_t2v') return null
   const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : null
@@ -143,7 +145,8 @@ export function geminiDoGratis0212(modo: ModoTrialOmni0212, kling4Model: unknown
     t += d
   }
   if (t !== 15) return null
-  const cabeca = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts.${rota === 'gemini_i2v' ? ' The provided image is the first frame of shot 1.' : ''}`
+  const cabecaBase = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts.${rota === 'gemini_i2v' ? ' The provided image is the first frame of shot 1.' : ''}`
+  const cabeca = opcoes.casaExata === true ? aplicarCabecalhoSemDialogoOmni0812(cabecaBase, { casaExata: true, modo: opcoes.modoG2 }) : cabecaBase // KINEO-MOTORES-GUIAS-0812 G2
   const prompt = [cabeca, ...linhas].join('\n')
   return rota === 'gemini_i2v'
     ? { model: GEMINI_OMNI_I2V_MODEL, entrada: { prompt, image_url: foto as string, duration: 15, resolution: '720p', aspect_ratio: '9:16' } }
