@@ -25,6 +25,7 @@ import { useSeriesDoorSeen } from '@/lib/seriesDoorImpressions'
 import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 — baixar pelo nosso domínio, nunca o endereço do Supabase
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-DOWNLOAD-CELULAR-1911 — só para clipe e anúncio
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
+import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { LIBRARY_EDITION_CSS } from '@/components/siteNovo/libraryShellStyle'
 
@@ -336,11 +337,11 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
                     <span style={{ position: 'absolute', top: 6, left: 6, zIndex: 2, fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', padding: '2px 6px', borderRadius: 99, background: 'rgba(41,151,255,0.2)', border: '1px solid rgba(41,151,255,0.5)', color: '#7cc0ff' }}>{engineLabelFor(v.quality_mode, v.engine_used)}</span>
                   )}
                   {v.video_url ? <video
-                    src={v.enhanced_url ?? v.video_url ?? undefined}
+                    src={comPrimeiroQuadro(v.enhanced_url ?? v.video_url)}
                     poster={v.thumbnail_url ?? undefined}
                     muted
                     playsInline
-                    preload="none"
+                    preload={v.thumbnail_url ? 'none' : 'metadata'}
                     onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
                     onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0 }}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}

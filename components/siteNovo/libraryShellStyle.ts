@@ -178,6 +178,12 @@ export const LIBRARY_EDITION_CSS = `
 .edition-palette.edition-library .delivery-title small {
   color: var(--sp-action)!important;
 }
+@media (max-width: 640px) {
+  .edition-palette.edition-library .library-video-gallery .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr))!important;
+    gap: 10px!important;
+  }
+}
 html[data-theme="light"] .edition-palette.edition-library [role="alert"] [style*="#fbbf24"] {
   color: #92400e!important;
 }

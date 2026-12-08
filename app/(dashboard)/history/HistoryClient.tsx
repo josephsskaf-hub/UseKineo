@@ -184,7 +184,7 @@ function isWatermarkedFastAsset(video: Video): boolean {
 // prefers-reduced-motion: o crossfade morre sozinho pelo `0.01ms !important`
 // global do `globals.css` (regra `!important` de folha vence `style` inline);
 // o frame continua aparecendo, so que sem transicao.
-function HistoryCardFrame({ src }: { src: string }) {
+function HistoryCardFrame({ src, poster }: { src: string; poster?: string }) {
   const boxRef = useRef<HTMLDivElement | null>(null)
   const [armed, setArmed] = useState(false)
   const [painted, setPainted] = useState(false)
@@ -230,6 +230,21 @@ function HistoryCardFrame({ src }: { src: string }) {
         background: 'linear-gradient(155deg, #141416 0%, #1d1d1f 52%, #141416 100%)',
       }}
     >
+      {poster && (
+        <img
+          src={poster}
+          alt=""
+          loading="lazy"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            display: 'block',
+          }}
+        />
+      )}
       {armed && (
         <video
           // `#t=0.1` NAO e enfeite: `preload="metadata"` so garante readyState 1
@@ -242,6 +257,7 @@ function HistoryCardFrame({ src }: { src: string }) {
           // nao e aposta. O fragmento nao vai para o servidor (e resolvido no
           // cliente), logo a URL requisitada continua identica.
           src={src.includes('#') ? src : `${src}#t=0.1`}
+          poster={poster}
           muted
           playsInline
           preload="metadata"
@@ -1778,7 +1794,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                           card passa a tocar a VERSAO ENHANCED + selo HD.
                           KINEO-UI-DIARIO-2026-08-17 (item 23): o <video> agora
                           monta no IntersectionObserver — ver HistoryCardFrame. */}
-                      <HistoryCardFrame src={filmSource(video.video_url, enhUrls[video.id], fileVersions[video.id])!} />
+                      <HistoryCardFrame src={filmSource(video.video_url, enhUrls[video.id], fileVersions[video.id])!} poster={video.thumbnail_url ?? undefined} />
                       {enhStatus[video.id] === 'done' && (
                         <span
                           style={{
