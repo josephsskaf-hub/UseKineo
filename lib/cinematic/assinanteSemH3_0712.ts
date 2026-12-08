@@ -30,7 +30,7 @@ export type ModoAssinanteSemH3_0712 = 'off' | 'internal' | 'public'
  * 'internal' = apenas conta da casa exata (validação interna e ensaio).
  * 'public' = todo assinante (virar esta única linha para abrir).
  */
-export const ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'off'
+export const ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'internal'
 export const ASSINANTE_SEM_H3_0712_VERSAO = 'assinante_sem_h3_0712_v2'
 export const ASSINANTE_SEM_H3_0712_EVENTO = 'assinante_sem_h3_recusado_0712'
 

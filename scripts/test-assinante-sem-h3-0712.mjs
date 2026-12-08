@@ -68,11 +68,11 @@ function checa(nome, cond, detalhe = '') {
 
 console.log('=== Guardião KINEO-ASSINANTE-SEM-H3-0712 (3º degrau SEM H3) ===')
 
-// 1. Chave nasce 'off' (= origin/main 6752b9675 byte a byte)
+// 1. Chave virada para 'internal' (contas da casa; cliente externo continua intacto)
 checa(
-  '1. Chave ASSINANTE_SEM_H3_0712 nasce "off" (6752b9675 byte a byte)',
-  M.ASSINANTE_SEM_H3_0712 === 'off' &&
-    M.assinanteSemH3Ligado0712({ casaExata: true, porta: 'pago' }) === false &&
+  '1. Chave ASSINANTE_SEM_H3_0712 está em "internal" (casa ligada, cliente externo igual)',
+  M.ASSINANTE_SEM_H3_0712 === 'internal' &&
+    M.assinanteSemH3Ligado0712({ casaExata: true, porta: 'pago' }) === true &&
     M.assinanteSemH3Ligado0712({ casaExata: false, porta: 'pago' }) === false &&
     M.decidirRitmoAssinante15s0712({ casaExata: false, porta: 'pago', fala: { cabe: false, reason: 'narration_over_kling4_15s', seconds: 16.0 }, fase: 'antes_do_encaixe' }).tentar === false &&
     M.planoFalaLongaAssinante0712({ casaExata: false, porta: 'pago', fala: { cabe: false, reason: 'narration_over_kling4_15s', seconds: 18.2 }, aspecto: '9:16', ehStandard: true, estrelaAtiva: false, modoVoz: 'narrador' }).ativo === false &&
@@ -324,9 +324,9 @@ checa(
 console.log('=== Mutantes cirúrgicos (incl. anti-H3) ===')
 const mutantes = [
   {
-    nome: 'M1: chave nasce "public" em vez de "off"',
-    patch: (s) => s.replace("ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'off'", "ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'public'"),
-    checar: (X) => X.ASSINANTE_SEM_H3_0712 === 'off',
+    nome: 'M1: chave volta/abre em "public" em vez de "internal"',
+    patch: (s) => s.replace("ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'internal'", "ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'public'"),
+    checar: (X) => X.ASSINANTE_SEM_H3_0712 === 'internal',
   },
   {
     nome: 'M2: modo "off" vaza para porta paga',
