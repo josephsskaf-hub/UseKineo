@@ -15,4 +15,8 @@ html[data-theme='light']{--kn-amber:#9a5207;--kn-amber-ink:#fff8ee;--kn-amber-so
 [class*="rounded-2xl"][class*="border"]:hover,[class*="rounded-xl"][class*="border"]:hover,[class*="rounded-lg"][class*="border"]:hover,.neon-card:hover,.glass-card:hover{border-color:var(--kn-amber-line)!important;box-shadow:0 0 0 1px var(--kn-amber-line)!important}
 .text-blue-400,.text-blue-500,.text-blue-600{color:var(--kn-amber)!important}
 .bg-blue-500,.bg-blue-600{background-color:var(--kn-amber)!important;color:var(--kn-amber-ink)!important}
+html :is(.kineo-gaveta,.kineo-topbar,.kineo-mobile-nav,.recreate .rc-nav){--nav-navy:#121416;--card2:#1b1e21;--text:#f2f0eb;--text2:#d9d6cf;--muted:#aeb3b8;--muted2:#c3c6c9;--accent:#f0a44a;--on-accent:#1c1205;--accent-soft:rgba(240,164,74,.14);--border:#2c3035;--border2:#3d4248}
+html .kmc{--accent:var(--kn-amber);--on-accent:var(--kn-amber-ink);--accent-soft:var(--kn-amber-soft)}
 `
+// KINEO-MENU-CONTA-AMBAR-0812 [dono 08/12 17:34, foto do menu da conta no celular ainda azul]: as duas últimas linhas
+// tiram o azul-marinho da barra (#102848 de app/appearance.css) e o azul do menu da conta (portal no body, lê --accent da raiz).
