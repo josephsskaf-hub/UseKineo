@@ -31,6 +31,9 @@ import Month2AnnualOffer from '@/components/billing/Month2AnnualOffer'
 // KINEO-SALVA-CANCELAMENTO-3110 — "Cancel subscription" abre a tela "Before you go" (motivo + 1 oferta honesta) antes do
 // portal; "Continue to cancel" segue em todos os passos. Regra em lib/billing/salvaCancelamento.ts.
 import CancelSaveFlow from '@/components/billing/CancelSaveFlow'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { ACCOUNT_EDITION_CSS } from '@/components/siteNovo/authAccountStyle'
 
 interface AccountClientProps {
   email: string
@@ -253,7 +256,8 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
   }
 
   return (
-    <div className="account-workspace">
+    <div className={SITE_NOVO_SALVIA_0712 ? 'account-workspace edition-palette edition-account' : 'account-workspace'}>
+      {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + ACCOUNT_EDITION_CSS }} />}
       <style>{`
         .avatar-ring {
           animation: pulse-ring 3s ease-in-out infinite;
