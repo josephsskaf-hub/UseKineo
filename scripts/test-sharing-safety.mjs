@@ -39,12 +39,14 @@ const businessAdsAttribution=load('lib/growth/businessAdsAttribution.ts')
 const freeFilmEngine=load('lib/freeFilmEngine.ts',{'./kling4TrialPolicy':load('lib/kling4TrialPolicy.ts'),'./cinematic/geminiNaEsteiraChave2511':load('lib/cinematic/geminiNaEsteiraChave2511.ts'),'./cinematic/trialOmni0212':load('lib/cinematic/trialOmni0212.ts')})
 const paisDaVisita=load('lib/growth/paisDaVisita.ts',{'@/lib/freeFilmPolicy':load('lib/freeFilmPolicy.ts',{'@/lib/freeFilmEngine':freeFilmEngine})})
 const siteNovoSplit=load('lib/siteNovoSplit0812.ts',{'@/lib/siteNovoSalvia0712':load('lib/siteNovoSalvia0712.ts')})
+const internalAccounts=load('lib/internalAccounts.ts')
 const eventImports={
  '@/lib/growth/deliveryOfferEvents':load('lib/growth/deliveryOfferEvents.ts'),
  '@/lib/growth/cleanDownloadImpressionId':load('lib/growth/cleanDownloadImpressionId.ts',{'node:crypto':crypto}),
  '@/lib/consent':load('lib/consent.ts'),
  '@/lib/growth/downloadUpsell':load('lib/growth/downloadUpsell.ts'),
  '@/lib/siteNovoSplit0812':siteNovoSplit,
+ '@/lib/internalAccounts':internalAccounts,
 }
 const id='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222'
 const now=Date.now(), signed=shares.mintShareConfirmation(id,'publish',now)
