@@ -1441,18 +1441,20 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
 
   </>
   const siteNovoActive = SITE_NOVO_SALVIA_0712 || initialSiteNovoActive
-  const [hasCompletedFilm, setHasCompletedFilm] = useState(false)
+  const [hasCompletedFilm, setHasCompletedFilm] = useState<boolean | null>(null)
   useEffect(() => {
     if (!siteNovoActive || signedIn !== true) { setHasCompletedFilm(false); return }
+    setHasCompletedFilm(null)
     let cancelled = false
     void fetch('/api/videos', { credentials: 'same-origin', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { completedCount?: number | null; videos?: Array<{ status?: string }> } | null) => {
-        if (cancelled || !d) return
+        if (cancelled) return
+        if (!d) { setHasCompletedFilm(false); return }
         const vids = Array.isArray(d.videos) ? d.videos : []
         setHasCompletedFilm((typeof d.completedCount === 'number' && d.completedCount > 0) || vids.some((x) => x && x.status === 'completed'))
       })
-      .catch(() => {})
+      .catch(() => { if (!cancelled) setHasCompletedFilm(false) })
     return () => { cancelled = true }
   }, [siteNovoActive, signedIn])
   useEffect(() => {
@@ -1536,7 +1538,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <h1 className="text-balance text-4xl font-black tracking-tight sm:text-5xl text-[var(--text)]">
             {watchPricing || MRR_CONVERSION_ENABLED ? 'Make your next film or clip.' : displayCurrency ? headline : 'Simple monthly plans. Cancel anytime.'}
           </h1>
-          {!watchPricing && !(siteNovoActive && hasCompletedFilm) && <Kling4TrialNotice surface="pricing" />}
+          {!watchPricing && !(siteNovoActive && signedIn === true && hasCompletedFilm !== false) && <Kling4TrialNotice surface="pricing" />}
           {!watchPricing && <Kling4PaidNotice surface="pricing" availability={kling4Availability} />}
           {/* KINEO-SHOWCASE-2026-07-10 — Joseph: parágrafo comparativo removido
               ("texto sujo") — os CARDS de preço são a estrela do hero. */}
