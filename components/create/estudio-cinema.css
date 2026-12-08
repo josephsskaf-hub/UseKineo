@@ -1,0 +1,93 @@
+
+/* KINEO-ESTUDIO-PAREDE-0812 [dono 08/12 16:25: "filmes passando por trás ... ali é o lugar do filme"; 16:33 escolheu a parede (opção A)]
+   O palco lateral fica no HTML (guardião test-caixa-nova C6) e some pelo estilo: vídeo escondido não toca.
+   Só no site novo (.site-film-edition). Parede inclinada de cenas dos filmes da casa, véu grafite forte do lado do campo, caixa em vidro,
+   título em Instrument Serif. A parede escurece quando a pessoa entra no campo (freio do Fable). O palco lateral some: a parede é o palco. */
+.recreate.cx-tela.edition-palette.site-film-edition{position:relative;isolation:isolate;background:var(--sp-base,#0e0e0f)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-fundo{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#0b0b0c}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-parede{position:absolute;inset:-12% -8%;display:flex;flex-direction:column;justify-content:center;gap:14px;transform:rotate(-4deg);opacity:.62;transition:opacity .6s ease;animation:cx-fundo-entra 1.4s ease-out both}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-parede-fila{display:flex;gap:14px;width:max-content;margin-left:34%;animation:cx-parede-anda 38s ease-in-out infinite alternate}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-parede-fila-1{margin-left:28%;animation-duration:46s;animation-direction:alternate-reverse}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-parede-fila-2{margin-left:38%;animation-duration:54s}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-parede video{width:384px;height:240px;object-fit:cover;border-radius:12px;display:block;background:#151517;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.recreate.cx-tela.edition-palette.site-film-edition:has(.cx-coluna:focus-within) .cx-parede{opacity:.32}
+@keyframes cx-parede-anda{from{transform:translateX(0)}to{transform:translateX(-90px)}}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-veu{position:absolute;inset:0;background:
+  linear-gradient(90deg,rgba(12,12,13,.96) 0%,rgba(12,12,13,.88) 34%,rgba(12,12,13,.45) 62%,rgba(12,12,13,.18) 100%),
+  linear-gradient(0deg,rgba(12,12,13,.95) 0%,rgba(12,12,13,0) 34%),
+  linear-gradient(180deg,rgba(12,12,13,.7) 0%,rgba(12,12,13,0) 18%)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-veu::after{content:'';position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-selo{position:fixed;right:28px;top:84px;margin:0;display:flex;gap:6px;align-items:center;white-space:nowrap;max-width:calc(100vw - 56px);
+  font:600 11px/1.2 var(--font-sans,system-ui),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.8);
+  background:rgba(18,18,20,.5);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:9px 14px;border-radius:999px}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-selo span{color:var(--sp-action,#e9a74b)}
+.recreate.cx-tela.edition-palette.site-film-edition .rc-nav{background:rgba(12,12,13,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-caixa{background:rgba(22,24,27,.74);-webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1);border-color:rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-titulo{font-family:var(--font-cinema),Georgia,serif;font-weight:400;letter-spacing:-.01em;font-size:clamp(38px,4.4vw,64px);line-height:1.02;text-shadow:0 2px 24px rgba(0,0,0,.4)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-palco{display:none}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-area{grid-template-columns:minmax(0,820px);justify-content:start}
+@keyframes cx-fundo-entra{from{opacity:0}to{opacity:1}}
+@media(max-width:759px){
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-fundo{position:absolute;bottom:auto;height:300px}
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-parede{inset:0 -30%;justify-content:flex-start;padding-top:62px;opacity:.5}
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-parede-fila{margin-left:0;animation:none}
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-parede video{width:200px;height:125px;border-radius:9px}
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-veu{background:linear-gradient(180deg,rgba(12,12,13,.5) 0%,rgba(12,12,13,.72) 45%,rgba(12,12,13,1) 100%)}
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-selo{display:none}
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-caixa{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(22,24,27,.92)}
+}
+@media(prefers-reduced-motion:reduce){.recreate.cx-tela.edition-palette.site-film-edition :is(.cx-parede,.cx-parede-fila){animation:none;transition:none}}
+/* KINEO-ESTUDIO-EXCEPCIONAL-0812 [dono 08/12 16:29, print do /create/film: "Essa tela exatamente é aonde a gente precisa estar excepcional"]
+   Acabamento de estúdio: caixa de vidro com raio 18, campo em 18 px, ideias em pílula de vidro, estilo e voz como seletor fino,
+   botão principal sempre âmbar (apagado só na opacidade quando falta a ideia), Google em vidro, cartões com moldura de cinema. */
+.recreate.cx-tela.edition-palette.site-film-edition .cx-caixa{border-radius:18px;padding:22px 22px 18px}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-caixa textarea{font-size:18px;line-height:1.5;min-height:112px;letter-spacing:-.005em}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-caixa textarea::placeholder{color:rgba(242,240,235,.46)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-ideia{min-height:34px;font-size:13px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:rgba(242,240,235,.88);transition:border-color .2s,background .2s,color .2s}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-ideia:hover,.recreate.cx-tela.edition-palette.site-film-edition .cx-ideia[aria-pressed="true"]{border-color:var(--sp-action,#e9a74b);background:color-mix(in srgb,var(--sp-action,#e9a74b) 12%,transparent);color:#fff}
+.recreate.cx-tela.edition-palette.site-film-edition :is(.film-style-picker,.film-voice-picker) :is(.film-style-picker-label,.film-voice-label){font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(242,240,235,.55)}
+.recreate.cx-tela.edition-palette.site-film-edition :is(.film-style-picker-options,.film-voice-options){padding:4px;gap:4px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(0,0,0,.22)}
+.recreate.cx-tela.edition-palette.site-film-edition :is(.film-style-picker,.film-voice-picker) button{min-height:40px;border:1px solid transparent;border-radius:10px;background:transparent;color:rgba(242,240,235,.72);font-weight:600;transition:background .2s,color .2s,border-color .2s}
+.recreate.cx-tela.edition-palette.site-film-edition :is(.film-style-picker,.film-voice-picker) button:hover{color:#fff;background:rgba(255,255,255,.05)}
+.recreate.cx-tela.edition-palette.site-film-edition :is(.film-style-picker,.film-voice-picker) button[aria-pressed="true"]{color:#fff;background:color-mix(in srgb,var(--sp-action,#e9a74b) 16%,rgba(255,255,255,.04));border-color:color-mix(in srgb,var(--sp-action,#e9a74b) 70%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-gerar{min-height:50px;padding:0 26px;border:0;border-radius:12px;background:var(--sp-action,#e9a74b);color:var(--sp-action-ink,#1a1206);font-size:15px;font-weight:700;letter-spacing:.01em;box-shadow:0 10px 30px color-mix(in srgb,var(--sp-action,#e9a74b) 28%,transparent);transition:transform .15s,box-shadow .2s,opacity .2s}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-gerar:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 14px 36px color-mix(in srgb,var(--sp-action,#e9a74b) 38%,transparent)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-gerar:disabled{opacity:.72;box-shadow:none;cursor:not-allowed;background:var(--sp-action,#e9a74b);border-color:var(--sp-action,#e9a74b);color:var(--sp-action-ink,#1a1206)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-linha-filme{color:rgba(242,240,235,.6)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-google-botao{border-radius:12px;background:rgba(255,255,255,.92);color:#1b1b1d;border:0;font-weight:600}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-confianca{color:rgba(242,240,235,.62)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-exemplo{border-radius:14px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.35);transition:transform .2s}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-exemplo:hover{transform:translateY(-3px)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-exemplos-topo h2{font-family:var(--font-cinema),Georgia,serif;font-weight:400;font-size:28px;letter-spacing:-.01em}
+@media(prefers-reduced-motion:reduce){.recreate.cx-tela.edition-palette.site-film-edition :is(.cx-gerar,.cx-exemplo,.cx-ideia){transition:none}}
+/* KINEO-ESTUDIO-QUADROS-0812 [dono 08/12 16:35: "queria que mexesse também nos quadros de texto ... deixar eles mais sofisticados, isso é uma parte bem importante"]
+   A caixa vira página de roteiro: rótulo de claquete, ideia escrita em Instrument Serif, divisórias finas entre os blocos, linha do filme
+   como ficha técnica, Google e garantias em vidro. Só no site novo. */
+.recreate.cx-tela.edition-palette.site-film-edition .cx-caixa{background:linear-gradient(180deg,rgba(32,34,38,.80),rgba(17,18,21,.80));box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);transition:border-color .25s,box-shadow .25s}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-caixa:focus-within{border-color:color-mix(in srgb,var(--sp-action,#e9a74b) 55%,transparent);box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 4px color-mix(in srgb,var(--sp-action,#e9a74b) 12%,transparent),inset 0 1px 0 rgba(255,255,255,.07)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-corpo{position:relative;flex-wrap:wrap}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-corpo::before{content:'Your film idea';display:block;flex:0 0 100%;margin:0 0 10px;font:700 10.5px/1 var(--font-sans,system-ui),sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(242,240,235,.5)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-caixa textarea.cx-texto{font-family:var(--font-cinema),Georgia,serif;font-size:24px;line-height:1.38;letter-spacing:0;color:#f4f1ea;min-height:118px;padding:0;caret-color:var(--sp-action,#e9a74b)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-caixa textarea.cx-texto::placeholder{font-style:italic;color:rgba(242,240,235,.4)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-ideias{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07);gap:8px;align-items:center}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-ideias-rotulo{font-family:var(--font-cinema),Georgia,serif;font-style:italic;font-size:16px;color:rgba(242,240,235,.6);margin-right:2px}
+.recreate.cx-tela.edition-palette.site-film-edition .film-style-picker{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}
+.recreate.cx-tela.edition-palette.site-film-edition .film-voice-picker{margin-top:10px}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-linha-filme{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12.5px;letter-spacing:.02em;color:rgba(242,240,235,.62)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-linha-filme::before{content:'';width:6px;height:6px;flex:none;border-radius:50%;background:var(--sp-action,#e9a74b);box-shadow:0 0 10px color-mix(in srgb,var(--sp-action,#e9a74b) 70%,transparent)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-base{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-avancado{color:rgba(242,240,235,.62);text-decoration:none;font-size:13px;letter-spacing:.01em;border:0;background:none}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-avancado:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-google-topo{display:flex;align-items:center;gap:14px;margin-top:14px;padding:10px 14px 10px 10px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(18,18,20,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-google-nota{margin:0;font-size:13.5px;color:rgba(242,240,235,.72)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-confianca{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:0}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-confianca li{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid rgba(255,255,255,.08);border-radius:999px;background:rgba(18,18,20,.45);font-size:12px;color:rgba(242,240,235,.72)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-confianca li svg{color:var(--sp-action,#e9a74b)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-exemplos-topo p{font-size:12.5px;color:rgba(242,240,235,.55)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-exemplo-usar{border-radius:999px;background:var(--sp-action,#e9a74b);color:var(--sp-action-ink,#1a1206);font-weight:700}
+@media(max-width:759px){
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-caixa textarea.cx-texto{font-size:20px;min-height:96px}
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-google-topo{flex-wrap:wrap}
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-confianca li{font-size:11.5px}
+}
+@media(prefers-reduced-motion:reduce){.recreate.cx-tela.edition-palette.site-film-edition .cx-caixa{transition:none}}

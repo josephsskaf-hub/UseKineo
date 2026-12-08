@@ -26,6 +26,7 @@ import GoogleNoTopo from './GoogleNoTopo' // KINEO-GOOGLE-NO-TOPO-0112
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
+import FundoDeCinema from './FundoDeCinema' // KINEO-ESTUDIO-PAREDE-0812
 
 const ICONE = {
   tempo: <svg viewBox="0 0 16 16" width="15" height="15"><circle cx="8" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M8 5.5v3l2 1.4M6.5 1.5h3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>,
@@ -184,6 +185,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
 
   return <main className={siteNovoActive ? 'recreate create-shell cx-tela edition-palette site-film-edition' : 'recreate create-shell cx-tela'} data-create-shell="film" data-caixa-nova-tela="">
     {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
+    {siteNovoActive && <FundoDeCinema />}
     <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="film" showRecreate={showRecreate} showClip={showClip} signedIn={!c.visitor} />{!c.visitor && <CreateNavConta />}</header>
     <div className="cx-area">
       <div className="cx-coluna">
