@@ -27,12 +27,21 @@ const mars: ShowcaseExample = {
   idea: 'An astronaut on Mars finds a sealed door and hears three knocks from the other side.',
 }
 
+// KINEO-HOME-FILMES-REAIS-0812 — o pedido editável dos 4 filmes realistas da home (cenas reais, sem número inventado). Fica aqui, e não em
+// WATCH_PUBLIC_STARTERS: aquela lista é fechada (os 6 filmes do WATCH e os clipes ativos; guardião test-watch-entry-1311).
+const HOUSE_FILM_IDEAS_0812: Readonly<Record<string, string>> = {
+  '56984ae2-d0e0-4f62-87ae-84838cd4ecfb': 'Create a realistic cinematic short set in a tiny ramen shop in Tokyo before dawn. The owner lifts the metal shutter, steam fills the narrow alley, and a tired nurse sits at the counter. He serves her first and refuses her money. Warm, quiet, intimate.',
+  'dc7dc8a9-48f8-4fd1-aacc-4346566cb2fa': 'Create a realistic cinematic short about a lone surfer riding a giant wave at Nazaré, Portugal. Open on the wall of water at sunrise, follow the ride for a few breathless seconds, then the surfer comes out with arms raised into the sun.',
+  '05dfd7b2-eed4-446a-8558-ea147d41223b': 'Create a realistic wildlife short about a snow leopard high in the Himalayas. Open on the leopard watching from snowy rocks, show wild blue sheep crossing the cliff below, and end as the leopard vanishes into the falling snow.',
+  'b00c9ae8-0741-4726-aa44-763689a23c9f': 'Create a quiet, realistic drama about an old fisherman in Porto who waits on the pier every evening for his brother’s boat. Tonight, as the city lights come on, a small wooden boat drifts into the harbor.',
+}
+
 function houseFilm(id: string, key: string): ShowcaseExample {
   const film = HOME_ENGINE_EXAMPLES.find(item => item.id === id && item.ownershipEvidence === 'founder_confirmed_owned')
   if (!film?.homePreviewPath || !film.posterPath) throw new Error('Missing approved home film: ' + key)
   return {
     id: key, kind: 'film', title: film.title, src: film.homePreviewPath, poster: film.posterPath,
-    idea: WATCH_PUBLIC_STARTERS['home-' + id] || WATCH_PUBLIC_STARTERS['filme-mary-celeste'],
+    idea: HOUSE_FILM_IDEAS_0812[id] || WATCH_PUBLIC_STARTERS['home-' + id] || WATCH_PUBLIC_STARTERS['filme-mary-celeste'],
   }
 }
 

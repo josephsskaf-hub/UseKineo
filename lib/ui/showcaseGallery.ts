@@ -32,6 +32,11 @@ const POSTER_IDS_SEP22 = new Set([
   '7efd12b8-925b-46d2-b68e-c6095cd3e92e',
   'fbc5d391-316f-4757-aa54-0565f698cb9f',
   'c4e4fbab-0978-4daa-9fcf-119096370210',
+  // KINEO-HOME-FILMES-REAIS-0812 — os 4 filmes realistas da casa (lámen, Nazaré, leopardo, pescador), pôster tirado do próprio filme.
+  '56984ae2-d0e0-4f62-87ae-84838cd4ecfb',
+  'dc7dc8a9-48f8-4fd1-aacc-4346566cb2fa',
+  '05dfd7b2-eed4-446a-8558-ea147d41223b',
+  'b00c9ae8-0741-4726-aa44-763689a23c9f',
 ])
 export function showcasePoster(video: WallVideo): string | undefined {
   if (POSTER_IDS_SEP22.has(video.id)) return `/posters/showcase-sep22/${video.id}.webp`
