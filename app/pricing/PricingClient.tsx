@@ -486,20 +486,6 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
       .catch(() => {})
     return () => { cancelled = true }
   }, [signedIn])
-  const [hasCompletedFilm, setHasCompletedFilm] = useState(false)
-  useEffect(() => {
-    if (!siteNovoActive || signedIn !== true) { setHasCompletedFilm(false); return }
-    let cancelled = false
-    void fetch('/api/videos', { credentials: 'same-origin', cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { completedCount?: number | null; videos?: Array<{ status?: string }> } | null) => {
-        if (cancelled || !d) return
-        const vids = Array.isArray(d.videos) ? d.videos : []
-        setHasCompletedFilm((typeof d.completedCount === 'number' && d.completedCount > 0) || vids.some((x) => x && x.status === 'completed'))
-      })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [siteNovoActive, signedIn])
   useEffect(() => {
     let cancelled = false
     createClient()
@@ -1455,6 +1441,20 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
 
   </>
   const siteNovoActive = SITE_NOVO_SALVIA_0712 || initialSiteNovoActive
+  const [hasCompletedFilm, setHasCompletedFilm] = useState(false)
+  useEffect(() => {
+    if (!siteNovoActive || signedIn !== true) { setHasCompletedFilm(false); return }
+    let cancelled = false
+    void fetch('/api/videos', { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { completedCount?: number | null; videos?: Array<{ status?: string }> } | null) => {
+        if (cancelled || !d) return
+        const vids = Array.isArray(d.videos) ? d.videos : []
+        setHasCompletedFilm((typeof d.completedCount === 'number' && d.completedCount > 0) || vids.some((x) => x && x.status === 'completed'))
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [siteNovoActive, signedIn])
   useEffect(() => {
     if (siteNovoActive) document.documentElement.dataset.siteNovo = '1'
   }, [siteNovoActive])

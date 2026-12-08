@@ -25,7 +25,6 @@ import { useSeriesDoorSeen } from '@/lib/seriesDoorImpressions'
 import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 — baixar pelo nosso domínio, nunca o endereço do Supabase
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-DOWNLOAD-CELULAR-1911 — só para clipe e anúncio
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
-import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { LIBRARY_EDITION_CSS } from '@/components/siteNovo/libraryShellStyle'
 
