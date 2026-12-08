@@ -27,6 +27,7 @@ import { abaDaMoldura, superficieDaMoldura, usaMolduraNova } from '@/lib/create/
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
+import { SHELL_EDITION_CSS } from '@/components/siteNovo/libraryShellStyle'
  // KINEO-LIBRARY-MOLDURA-NOVA-1211
  // KINEO-LIBRARY-MOLDURA-NOVA-1211 — as mesmas abas da tela nova · KINEO-CLIP-RECREATE-JUNTOS-1511: era recreateVisible (a aba Recreate some para quem tem a tela única)
 
@@ -114,8 +115,10 @@ export default function DashboardShell({
   )
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg)' }}>
+    <div className={SITE_NOVO_SALVIA_0712 ? 'flex h-screen overflow-hidden edition-palette edition-shell' : 'flex h-screen overflow-hidden'} style={{ background: 'var(--bg)' }}>
+      {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + SHELL_EDITION_CSS }} />}
       {/* Glow orbs */}
+      {!SITE_NOVO_SALVIA_0712 && <>
       <div
         className="fixed rounded-full pointer-events-none"
         style={{ width: 600, height: 600, background: '#2997ff', top: -200, right: -150, opacity: 0.07, filter: 'blur(120px)', zIndex: 0 }}
@@ -124,6 +127,7 @@ export default function DashboardShell({
         className="fixed rounded-full pointer-events-none"
         style={{ width: 500, height: 500, background: '#2997ff', bottom: -150, left: 300, opacity: 0.05, filter: 'blur(110px)', zIndex: 0 }}
       />
+      </>}
 
       {/* Desktop sidebar spacer — must match Sidebar width (248px) */}
       <div className="hidden md:block flex-shrink-0" style={{ width: 248 }} />

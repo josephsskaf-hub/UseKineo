@@ -35,8 +35,33 @@ export const CREATE_EDITION_CSS = `
   color: var(--sp-text);
 }
 :is(.recreate, [data-dashboard-moldura="nova"]).edition-palette.site-film-edition .rc-nav.ct-nav {
+  --card: var(--sp-paper);
+  --card2: var(--sp-base);
+  --text: var(--sp-text);
+  --text2: var(--sp-muted);
+  --muted: var(--sp-muted);
+  --muted2: var(--sp-muted);
+  --accent: var(--sp-action);
+  --on-accent: var(--sp-action-ink);
+  --accent-soft: color-mix(in srgb, var(--sp-action) 12%, var(--sp-paper));
+  --border: var(--sp-rule);
+  --border2: var(--sp-rule);
+  --rc-card: var(--sp-paper);
+  --rc-panel: var(--sp-base);
+  --rc-input: var(--sp-base);
+  --rc-border: var(--sp-rule);
+  --rc-line: var(--sp-rule);
+  --rc-muted: var(--sp-muted);
+  --rc-text: var(--sp-text);
+  --rc-body: var(--sp-muted);
+  --rc-accent: var(--sp-action);
+  --rc-soft: color-mix(in srgb, var(--sp-action) 12%, var(--sp-paper));
+  color: var(--sp-text);
   background: var(--sp-base);
   border-bottom: 1px solid var(--sp-rule);
+}
+body:has(.edition-palette)::before {
+  display: none!important;
 }
 :is(.recreate, [data-dashboard-moldura="nova"]).edition-palette.site-film-edition .ct-tabs {
   border-bottom-color: var(--sp-rule);
