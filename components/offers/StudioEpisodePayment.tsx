@@ -6,7 +6,7 @@ import { annualOfferClock } from '@/lib/billing/annualWelcomeOffer'
 import { MONTHLY_FIRST_MONTH_PERCENT_OFF } from '@/lib/billing/monthlyFirstMonthOffer'
 import type { EpisodeStarterQuote } from '@/lib/billing/episodeStarterQuote'
 import { PAREDE_EPISODIO_0712 } from '@/lib/offers/continuationEpisodeChoice'
-import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EDITION_EPISODE_CSS } from '@/components/siteNovo/episodeStyle'
 import type { ContinuationModalProps } from './ContinuationCreditModal'
@@ -51,9 +51,10 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
     return () => { controller.abort(); window.clearInterval(clock) }
   }, [film.owner])
 
+  const siteNovoActive = useSiteNovoActive()
   const promo = remaining >= 1000 ? quote?.promo : null
   const usePlans = !quote || Boolean(error) || draftError
-  const editionWall = SITE_NOVO_SALVIA_0712 && !PAREDE_EPISODIO_0712
+  const editionWall = siteNovoActive && !PAREDE_EPISODIO_0712
 
   return <ConversionDialog onClose={onClose} labelledBy="episode-wall-title" edition={editionWall}>
     {editionWall && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_EPISODE_CSS }} />}
@@ -72,7 +73,7 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
           {quote && <div className="ep-today"><small>{promo ? 'Due today, up to' : 'Due today'}</small><strong>{promo || quote.regular}</strong></div>}
         </div>
         {promo && <p className="ep-promo">{MONTHLY_FIRST_MONTH_PERCENT_OFF}% off your first month <span>· {annualOfferClock(remaining)} left</span></p>}
-        {quote ? <p className="ep-renew">Renews at {quote.regular}/month with {quote.renewalCredits} credits. Cancel in Account → Billing.</p>
+        {quote ? <p className="ep-renew">Renews monthly at <strong>{quote.regular}/month</strong> ({quote.renewalCredits} credits/mo). Cancel anytime in Account → Billing.</p>
           : <p role="status">{unavailable ? 'Open plans to check the price for your account.' : 'Checking your billing currency…'}</p>}
         <details><summary>Refund terms</summary><p>Email us within {MONTHLY_REFUND_DAYS} days of your first monthly payment for a full refund. {refundOnFailure && FAILED_FILM_CREDIT_NOTICE}</p></details>
         {error && <p role="alert">Open plans to continue with Starter.</p>}
@@ -83,7 +84,7 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
           if (onPay() === false) setDraftError(true)
         }}>
           <ConversionPayButton className="ep-primary" type="submit" disabled={loading}>
-            {loading ? 'Opening checkout…' : usePlans ? 'View Starter on plans' : 'Continue to Stripe'}
+            {loading ? 'Opening checkout…' : usePlans ? 'View Starter on plans' : `Pay ${promo || quote.regular} today · Continue to Stripe`}
           </ConversionPayButton>
         </form>
         <div className="ep-exits">

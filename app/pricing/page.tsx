@@ -17,6 +17,9 @@ import { characterLimitFor } from '@/lib/characters'
 import PreviewPricingStrip from '@/components/PreviewPricingStrip' // KINEO-REGIAO-PAGA-1011
 import { regiaoPagaStripMount } from '@/lib/growth/regiaoPaga1011' // KINEO-REGIAO-PAGA-1011
 import type { PricingCharacterLimits } from './PricingClient'
+import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
+import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
+import { SiteNovoProvider } from '@/lib/siteNovoContext'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -75,7 +78,7 @@ export default function PricingPage({ searchParams = {} }: {
   // dela e o Starter em destaque ANTES da tabela. Interruptor 'off' ou outro `from`: exatamente o retorno de sempre.
   const usual = <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
   const entry = visitorPlanEntry(searchParams)
-  const plans = CAMINHO_DA_COMPRA_0312 === 'on' && (entry || PLANOS_BOTAO_NO_TOPO_0712)
+  const plans = (CAMINHO_DA_COMPRA_0312 === 'on' && (entry || PLANOS_BOTAO_NO_TOPO_0712)) || SITE_NOVO_SPLIT_MODE === 'internal'
     ? <ViewerPlanEntry entry={entry} usual={usual} />
     : usual
   if (regiaoPagaStripMount(searchParams.from)) return <><PreviewPricingStrip />{plans}</>
@@ -90,13 +93,17 @@ async function ViewerPlanEntry({ entry, usual }: {
   const { confirmedVisitor } = await import('@/lib/growth/purchasePath0312')
   const { createClient } = await import('@/lib/supabase/server')
   let profileOwner: string | undefined
+  let siteNovoActive = false
   try {
     const db = createClient()
     const { data, error } = await db.auth.getUser()
-    if (entry && confirmedVisitor(data.user, error)) {
-      return <PricingClient {...usual.props} key={entry + ':' + usual.key} purchaseEntry={entry} />
+    siteNovoActive = !error && isSiteNovoExposedForEmail(data.user?.email)
+    if (CAMINHO_DA_COMPRA_0312 === 'on' && entry && confirmedVisitor(data.user, error)) {
+      return <SiteNovoProvider active={siteNovoActive}><PricingClient {...usual.props} key={entry + ':' + usual.key} purchaseEntry={entry} /></SiteNovoProvider>
     }
-    if (!PLANOS_BOTAO_NO_TOPO_0712 || error || !data.user?.id) return usual
+    if (CAMINHO_DA_COMPRA_0312 !== 'on' || !PLANOS_BOTAO_NO_TOPO_0712 || error || !data.user?.id) {
+      return <SiteNovoProvider active={siteNovoActive}>{usual}</SiteNovoProvider>
+    }
     profileOwner = data.user.id
     const { data: freeAccount, error: profileError } = await db.from('profiles').select('id')
       .eq('id', data.user.id)
@@ -109,7 +116,7 @@ async function ViewerPlanEntry({ entry, usual }: {
       .maybeSingle()
     if (profileError) throw profileError
     if (freeAccount?.id === data.user.id) {
-      return <PricingClient {...usual.props} key={'free:' + usual.key} purchaseEntry="basic" />
+      return <SiteNovoProvider active={siteNovoActive}><PricingClient {...usual.props} key={'free:' + usual.key} purchaseEntry="basic" /></SiteNovoProvider>
     }
   } catch (error) {
     if (profileOwner) {
@@ -121,5 +128,5 @@ async function ViewerPlanEntry({ entry, usual }: {
       })
     }
   }
-  return usual
+  return <SiteNovoProvider active={siteNovoActive}>{usual}</SiteNovoProvider>
 }

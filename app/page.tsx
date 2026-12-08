@@ -24,6 +24,8 @@ import HomeVariantExposure from '@/components/home/HomeVariantExposure'
 import { resolveHomeVariant } from '@/lib/growth/homeClipsFirstServer'
 import { HOME_PREVIEW_PARAM } from '@/lib/growth/homeClipsFirst'
 import { HOME_DESCRIPTION_1510, HOME_TITLE_1510 } from '@/lib/seo/bingSeo1510' // KINEO-BING-SEO-1510
+import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
+import { SiteNovoProvider } from '@/lib/siteNovoContext'
 
 export const metadata: Metadata = {
   // UX10 #10 (15/08) — o title/description agora vendem o que a pagina VIROU:
@@ -185,8 +187,9 @@ export default async function HomePage({
   )
 
   const annualWelcomeBar = await readAnnualWelcomeBar(supabase, user) // KINEO-OFERTA-3H-0411 — no HTML, para a tela não pular
+  const siteNovoActive = isSiteNovoExposedForEmail(user?.email)
   return (
-    <>
+    <SiteNovoProvider active={siteNovoActive}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BRAND_JSON_LD) }}
@@ -208,6 +211,6 @@ export default async function HomePage({
       />
       <HomeProjection placement="b" publicHome />
       {homeExposure}
-    </>
+    </SiteNovoProvider>
   )
 }

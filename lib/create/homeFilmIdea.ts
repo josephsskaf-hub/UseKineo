@@ -5,8 +5,16 @@ const key = 'kineo:home-film-idea'
 const fragment = '#home-film='
 const lifetime = 5 * 60_000
 
-export function stageHomeFilmIdea(href: string, text: string, storage: Storage, now = Date.now(), owner?: string | null) {
-  const scoped = SITE_NOVO_SALVIA_0712 && owner !== undefined
+export function stageHomeFilmIdea(
+  href: string,
+  text: string,
+  storage: Storage,
+  now = Date.now(),
+  owner?: string | null,
+  siteNovoActive: boolean = SITE_NOVO_SALVIA_0712,
+) {
+  const active = SITE_NOVO_SALVIA_0712 || siteNovoActive
+  const scoped = active && owner !== undefined
   const maximum = scoped ? analyzePromptMaxChars('ai') : 1000
   if (!/^\/create\/film(?:\?[^#]*)?$/.test(href) || !text.trim() || text.length > maximum) return null
   const query = new URLSearchParams(href.split('?')[1])
@@ -18,13 +26,21 @@ export function stageHomeFilmIdea(href: string, text: string, storage: Storage, 
   return href + fragment + id
 }
 
-export function takeHomeFilmIdea(hash: string, visitor: boolean, storage: Storage, now = Date.now(), owner?: string | null): string | null {
+export function takeHomeFilmIdea(
+  hash: string,
+  visitor: boolean,
+  storage: Storage,
+  now = Date.now(),
+  owner?: string | null,
+  siteNovoActive: boolean = SITE_NOVO_SALVIA_0712,
+): string | null {
   if (!hash.startsWith(fragment)) return null
+  const active = SITE_NOVO_SALVIA_0712 || siteNovoActive
   try {
     const saved = JSON.parse(storage.getItem(key) ?? 'null')
     if (!saved || hash !== fragment + saved.id) return null
     storage.removeItem(key)
-    if (SITE_NOVO_SALVIA_0712 && Object.hasOwn(saved, 'owner')) {
+    if (active && Object.hasOwn(saved, 'owner')) {
       return saved.owner === owner && saved.expires > now && typeof saved.text === 'string' && saved.text.length <= analyzePromptMaxChars('ai') ? saved.text : null
     }
     return visitor && saved.expires > now && typeof saved.text === 'string' && saved.text.length <= 1000 ? saved.text : null

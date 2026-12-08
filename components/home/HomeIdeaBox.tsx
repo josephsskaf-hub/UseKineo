@@ -8,7 +8,7 @@
 // próprio link (a mesma URL mostra a mesma página para pessoa e robô).
 import { useEffect, useRef, useState } from 'react'
 import { HOME_SCRIPT_ENTRY_0312, HOME_SCRIPT_EXPOSURE, homeScriptEditorHref } from '@/lib/growth/homeScriptEntry0312'
-import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import SalviaOpening from '@/components/siteNovo/SalviaOpening'
 import { stageHomeFilmIdea } from '@/lib/create/homeFilmIdea'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
@@ -26,6 +26,7 @@ export function veioDoChatGpt(search: string): boolean {
 }
 
 export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: boolean; openingOwner?: string | null }) {
+  const siteNovoActive = useSiteNovoActive()
   const [idea, setIdea] = useState('')
   const [error, setError] = useState('')
   const [chatgpt, setChatgpt] = useState(false)
@@ -60,7 +61,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
 
   useEffect(() => { setChatgpt(veioDoChatGpt(window.location.search)) }, [])
 
-  if (SITE_NOVO_SALVIA_0712 && openingOwner === undefined) return null
+  if (siteNovoActive && openingOwner === undefined) return null
 
   function ir(texto: string, origem: 'caixa' | 'ideia_pronta') {
     function record(chars: number) {
@@ -72,7 +73,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
       const maximum = analyzePromptMaxChars('ai')
       if (texto.length > maximum) { setError('Keep this briefing within ' + maximum.toLocaleString() + ' characters to open the editor.'); return }
       try {
-        const next = stageHomeFilmIdea(href, texto, sessionStorage, Date.now(), openingOwner)
+        const next = stageHomeFilmIdea(href, texto, sessionStorage, Date.now(), openingOwner, siteNovoActive)
         if (!next) throw new Error('Film editor unavailable')
         record(texto.length)
         window.location.assign(next)

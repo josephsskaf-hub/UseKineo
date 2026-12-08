@@ -19,10 +19,10 @@ function evaluate(source, dependencies = {}) {
 
 function release(source, landing, plans) {
   assert.equal(evaluate(source).SITE_NOVO_SALVIA_0712, false)
-  assert.match(landing, /const editionHome = SITE_NOVO_SALVIA_0712 && !watchPreview/)
+  assert.match(landing, /const editionHome = siteNovoActive && !watchPreview/)
   assert.match(landing, /editionHome && <HomeIdeaBox/)
-  assert.match(plans, /SITE_NOVO_SALVIA_0712 \? 'edition-palette edition-pricing ' : ''/)
-  assert.match(plans, /SITE_NOVO_SALVIA_0712 && <style/)
+  assert.match(plans, /siteNovoActive \? 'edition-palette edition-pricing ' : ''/)
+  assert.match(plans, /siteNovoActive && <style/)
 }
 function requireFailure(label, check) {
   assert.throws(check, assert.AssertionError, label + ' has to fail')
@@ -31,7 +31,7 @@ function requireFailure(label, check) {
 release(flag, home, pricing)
 requireFailure('chave publicada', () => release(flag.replace('= false', '= true'), home, pricing))
 requireFailure('Home fora da chave', () => release(flag, home.replace('editionHome && <HomeIdeaBox', 'true && <HomeIdeaBox'), pricing))
-requireFailure('Pricing fora da chave', () => release(flag, home, pricing.replace("SITE_NOVO_SALVIA_0712 ? 'edition-palette", "true ? 'edition-palette")))
+requireFailure('Pricing fora da chave', () => release(flag, home, pricing.replace("siteNovoActive ? 'edition-palette", "true ? 'edition-palette")))
 
 const limits = evaluate(limitSource)
 const helper = read('lib/create/homeFilmIdea.ts')
@@ -63,26 +63,26 @@ passage(helper)
 requireFailure('identidade ignorada', () => passage(helper.replace('saved.owner === owner && ', '')))
 console.log('Chave fechada, limite da análise, rascunho, expiração e titular conferidos.')
 
-// ── D / E / F OFF-gate parity (zero leaked style/class when SITE_NOVO_SALVIA_0712 = false) ──
+// ── D / E / F OFF-gate parity (zero leaked style/class when SITE_NOVO_SALVIA_0712 = false & mode = 'off') ──
 const gatedSurfaces = [
-  ['CaixaNovaDoFilme', 'components/create/CaixaNovaDoFilme.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'recreate create-shell cx-tela edition-palette site-film-edition'\s*:\s*'recreate create-shell cx-tela'/],
-  ['CreateShell', 'components/create/CreateShell.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'recreate create-shell edition-palette site-film-edition'\s*:\s*'recreate create-shell'/],
-  ['CreateMolduraTopo', 'components/create/CreateMolduraTopo.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'recreate ct-moldura-topo edition-palette site-film-edition'\s*:\s*'recreate ct-moldura-topo'/],
-  ['StudioSimples', 'components/studio/StudioSimples.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'ksx edition-palette site-film-edition'\s*:\s*'ksx'/],
-  ['DashboardShell', 'app/(dashboard)/DashboardShell.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'flex h-screen overflow-hidden edition-palette edition-shell'\s*:\s*'flex h-screen overflow-hidden'/],
-  ['AuthQuadro', 'components/auth/AuthQuadro.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'w-full grid grid-cols-1 md:grid-cols-2 edition-palette edition-auth'/],
-  ['AccountClient', 'app/(dashboard)/account/AccountClient.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'account-workspace edition-palette edition-account'\s*:\s*'account-workspace'/],
-  ['LibraryClient', 'app/(dashboard)/library/LibraryClient.tsx', /SITE_NOVO_SALVIA_0712\s*\?\s*'stu library-page edition-palette edition-library'\s*:\s*'stu library-page'/],
-  ['HistoryClient', 'app/(dashboard)/history/HistoryClient.tsx', /SITE_NOVO_SALVIA_0712\s*&&\s*!embedded\s*&&\s*<style/],
+  ['CaixaNovaDoFilme', 'components/create/CaixaNovaDoFilme.tsx', /siteNovoActive\s*\?\s*'recreate create-shell cx-tela edition-palette site-film-edition'\s*:\s*'recreate create-shell cx-tela'/],
+  ['CreateShell', 'components/create/CreateShell.tsx', /siteNovoActive\s*\?\s*'recreate create-shell edition-palette site-film-edition'\s*:\s*'recreate create-shell'/],
+  ['CreateMolduraTopo', 'components/create/CreateMolduraTopo.tsx', /siteNovoActive\s*\?\s*'recreate ct-moldura-topo edition-palette site-film-edition'\s*:\s*'recreate ct-moldura-topo'/],
+  ['StudioSimples', 'components/studio/StudioSimples.tsx', /siteNovoActive\s*\?\s*'ksx edition-palette site-film-edition'\s*:\s*'ksx'/],
+  ['DashboardShell', 'app/(dashboard)/DashboardShell.tsx', /siteNovoActive\s*\?\s*'flex h-screen overflow-hidden edition-palette edition-shell'\s*:\s*'flex h-screen overflow-hidden'/],
+  ['AuthQuadro', 'components/auth/AuthQuadro.tsx', /siteNovoActive\s*\?\s*'w-full grid grid-cols-1 md:grid-cols-2 edition-palette edition-auth'/],
+  ['AccountClient', 'app/(dashboard)/account/AccountClient.tsx', /siteNovoActive\s*\?\s*'account-workspace edition-palette edition-account'\s*:\s*'account-workspace'/],
+  ['LibraryClient', 'app/(dashboard)/library/LibraryClient.tsx', /siteNovoActive\s*\?\s*'stu library-page edition-palette edition-library'\s*:\s*'stu library-page'/],
+  ['HistoryClient', 'app/(dashboard)/history/HistoryClient.tsx', /siteNovoActive\s*&&\s*!embedded\s*&&\s*<style/],
 ]
 for (const [label, file, re] of gatedSurfaces) {
   const src = read(file)
-  assert.match(src, re, `${label}: edition class/style must stay gated on SITE_NOVO_SALVIA_0712`)
-  assert.match(src, /SITE_NOVO_SALVIA_0712 && <style/, `${label}: inline CSS must stay behind SITE_NOVO_SALVIA_0712`)
+  assert.match(src, re, `${label}: edition class/style must stay gated on useSiteNovoActive()`)
+  assert.match(src, /siteNovoActive\s*&&(?:\s*!embedded\s*&&)?\s*<style/, `${label}: inline CSS must stay behind siteNovoActive`)
 }
 requireFailure('Create fora da chave', () => {
-  const leaked = read('components/create/CaixaNovaDoFilme.tsx').replace("SITE_NOVO_SALVIA_0712 ? 'recreate create-shell cx-tela edition-palette site-film-edition' : 'recreate create-shell cx-tela'", "'recreate create-shell cx-tela edition-palette site-film-edition'")
-  assert.match(leaked, /SITE_NOVO_SALVIA_0712\s*\?\s*'recreate create-shell cx-tela edition-palette site-film-edition'/)
+  const leaked = read('components/create/CaixaNovaDoFilme.tsx').replace("siteNovoActive ? 'recreate create-shell cx-tela edition-palette site-film-edition' : 'recreate create-shell cx-tela'", "'recreate create-shell cx-tela edition-palette site-film-edition'")
+  assert.match(leaked, /siteNovoActive\s*\?\s*'recreate create-shell cx-tela edition-palette site-film-edition'/)
 })
 
 // ── 50/50 split & telemetry contracts behind SITE_NOVO_SALVIA_0712 = false + SITE_NOVO_SPLIT_MODE = 'off' ──
@@ -130,9 +130,49 @@ assert.match(read('app/api/stripe/checkout/route.ts'), /siteNovoCheckoutMetadata
 
 requireFailure('split ativo em produção', () => assert.equal(evaluate(splitSrc.replace("SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'off'", "SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'ab50'"), { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } }).SITE_NOVO_SPLIT_MODE, 'off'))
 requireFailure('leak quando OFF no middleware', () => {
-  const broken = evaluate(splitSrc.replace('if (!isSiteNovoSplitActive(input.mode, input.flag)) return false', ''), { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } })
+  const broken = evaluate(splitSrc.replace('if (!isSiteNovoSplitActive(mode, flag)) return false', ''), { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } })
   assert.equal(broken.shouldMintSiteNovoCookie({ method: 'GET', pathname: '/pricing', accept: 'text/html' }), false)
 })
-console.log('50/50 split, OFF-parity D/E/F e atribuição em eventos/signup/checkout conferidos.')
+
+// ── 'internal' mode: decided strictly on the server via contaDaCasaExata(email) ──
+const internalAccounts = evaluate(read('lib/internalAccounts.ts'))
+const serverSrc = read('lib/siteNovoServer.ts')
+function checkInternalContract(serverSource = serverSrc, splitSource = splitSrc) {
+  const splitMod = evaluate(splitSource, { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } })
+  const serverMod = evaluate(serverSource, {
+    '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: null }, error: null }) } }) },
+    '@/lib/internalAccounts': internalAccounts,
+    '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false },
+    '@/lib/siteNovoSplit0812': splitMod,
+  })
+  // Exact house only when mode === 'internal'
+  for (const exact of ['josephsskaf@gmail.com', 'VICTORIASKAF96@gmail.com', 'joseph+teste01@gmail.com']) {
+    assert.equal(serverMod.isSiteNovoExposedForEmail(exact, 'internal', false), true, `exact house ${exact} must see Luz de set in internal mode`)
+    assert.equal(serverMod.isSiteNovoExposedForEmail(exact, 'off', false), false, `mode off must stay off even for ${exact}`)
+    const arm = splitMod.assignSiteNovoArm({ mode: 'internal', flag: false, userId: 'user-1234567890abcdef', userAgent: 'Mozilla/5.0', exactHouse: internalAccounts.contaDaCasaExata(exact) })
+    assert.equal(arm.arm, 'luz_de_set')
+    assert.equal(arm.reason, 'internal')
+    assert.equal(arm.expose, true)
+  }
+  // Visitors, regular customers, and loose pattern emails (test%@gmail.com) NEVER see Luz de set in 'internal'
+  for (const nonExact of [null, undefined, '', 'cliente@gmail.com', 'josephsskaf+random@gmail.com', 'test123@gmail.com', 'smoketest@example.com']) {
+    assert.equal(serverMod.isSiteNovoExposedForEmail(nonExact, 'internal', false), false, `non-exact ${String(nonExact)} must see control in internal mode`)
+    const arm = splitMod.assignSiteNovoArm({ mode: 'internal', flag: false, visitorId: 'visitor-1234567890abcdef', userAgent: 'Mozilla/5.0', exactHouse: internalAccounts.contaDaCasaExata(nonExact) })
+    assert.equal(arm.arm, 'control')
+    assert.equal(arm.expose, false)
+  }
+  assert.equal(splitMod.shouldMintSiteNovoCookie({ mode: 'internal', flag: false, method: 'GET', pathname: '/', accept: 'text/html' }), false)
+  assert.equal(splitMod.assignSiteNovoArm({ mode: 'internal', flag: false, userId: 'user-1234567890abcdef', userAgent: 'Googlebot/2.1', exactHouse: true }).expose, false)
+}
+checkInternalContract()
+requireFailure('internal vaza para visitante/cliente', () => checkInternalContract(serverSrc, splitSrc.replace("if (mode === 'internal') return input.exactHouse === true", "if (mode === 'internal') return true")))
+requireFailure('internal usa isInternalEmail larga em vez de contaDaCasaExata', () => checkInternalContract(serverSrc.replace("import { contaDaCasaExata } from '@/lib/internalAccounts'", "import { isInternalEmail } from '@/lib/internalAccounts'").replace('contaDaCasaExata(email)', 'isInternalEmail(email)'), splitSrc))
+requireFailure('internal gera cookie para visitante', () => checkInternalContract(serverSrc, splitSrc.replace("if (mode === 'internal' && !flag) return false", '')))
+requireFailure('internal vaza para crawler', () => checkInternalContract(serverSrc, splitSrc.replace('expose: !isBot', 'expose: true')))
+assert.match(read('app/page.tsx'), /isSiteNovoExposedForEmail/)
+assert.match(read('app/(dashboard)/layout.tsx'), /isSiteNovoExposedForEmail/)
+assert.match(read('app/create/[tab]/page.tsx'), /isSiteNovoExposedForEmail/)
+assert.match(read('app/pricing/page.tsx'), /isSiteNovoExposedForEmail/)
+console.log('50/50 split, OFF-parity D/E/F, modo internal (contaDaCasaExata) e atribuição conferidos.')
 
 

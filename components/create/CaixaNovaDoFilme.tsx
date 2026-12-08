@@ -23,7 +23,7 @@ import { CAIXA_NOVA_CONFIANCA_GRATIS, CAIXA_NOVA_CONFIANCA, CAIXA_NOVA_EXEMPLOS_
 import '@/app/recreate/recreate.css'
 import './create.css'
 import GoogleNoTopo from './GoogleNoTopo' // KINEO-GOOGLE-NO-TOPO-0112
-import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 
@@ -171,6 +171,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
     window.requestAnimationFrame(() => c.caixa.current?.focus())
   }
 
+  const siteNovoActive = useSiteNovoActive()
   const textoVazioOuIdeia = !c.texto.trim() || IDEIAS_DE_UM_TOQUE.some(i => i.ideia.slice(0, FILM_IDEA_MAX_CHARS) === c.texto)
   const ideias = textoVazioOuIdeia ? <div className="cx-ideias" role="group" aria-label="Quick ideas" data-cx-ideias="">
     <span className="cx-ideias-rotulo">Try:</span>
@@ -180,8 +181,8 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
   const avisoGratis = modoGratis && !c.firstFilmFree && !c.checkingAccount && !c.aviso
     ? <p className="cx-gratis-aviso" role="status" data-cx-gratis-aviso="">This idea asks for a longer film, so it uses credits. Your free film is 15 s.</p> : null
 
-  return <main className={SITE_NOVO_SALVIA_0712 ? 'recreate create-shell cx-tela edition-palette site-film-edition' : 'recreate create-shell cx-tela'} data-create-shell="film" data-caixa-nova-tela="">
-    {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
+  return <main className={siteNovoActive ? 'recreate create-shell cx-tela edition-palette site-film-edition' : 'recreate create-shell cx-tela'} data-create-shell="film" data-caixa-nova-tela="">
+    {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
     <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="film" showRecreate={showRecreate} showClip={showClip} signedIn={!c.visitor} />{!c.visitor && <CreateNavConta />}</header>
     <div className="cx-area">
       <div className="cx-coluna">

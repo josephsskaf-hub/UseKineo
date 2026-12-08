@@ -4,7 +4,7 @@
 
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 
-export type SiteNovoSplitMode = 'off' | 'ab50' | 'all'
+export type SiteNovoSplitMode = 'off' | 'internal' | 'ab50' | 'all'
 export type SiteNovoArm = 'control' | 'luz_de_set'
 
 export const SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'off'
@@ -23,7 +23,7 @@ export function isSiteNovoSplitActive(
   mode: SiteNovoSplitMode = SITE_NOVO_SPLIT_MODE,
   flag: boolean = SITE_NOVO_SALVIA_0712,
 ): boolean {
-  return flag === true || mode === 'ab50' || mode === 'all'
+  return flag === true || mode === 'internal' || mode === 'ab50' || mode === 'all'
 }
 
 export function normalizeSiteNovoVisitorId(raw: unknown): string | null {
@@ -65,7 +65,10 @@ export function shouldMintSiteNovoCookie(input: {
   purpose?: string | null
   existing?: unknown
 }): boolean {
-  if (!isSiteNovoSplitActive(input.mode, input.flag)) return false
+  const mode = input.mode ?? SITE_NOVO_SPLIT_MODE
+  const flag = input.flag ?? SITE_NOVO_SALVIA_0712
+  if (!isSiteNovoSplitActive(mode, flag)) return false
+  if (mode === 'internal' && !flag) return false
   if (normalizeSiteNovoVisitorId(input.existing)) return false
   const method = (input.method || '').toUpperCase()
   if (method !== 'GET' && method !== 'HEAD') return false
@@ -96,6 +99,18 @@ export interface SiteNovoAssignment {
   expose: boolean
 }
 
+export function resolveSiteNovoUiExposure(input: {
+  mode?: SiteNovoSplitMode
+  flag?: boolean
+  exactHouse?: boolean
+}): boolean {
+  const mode = input.mode ?? SITE_NOVO_SPLIT_MODE
+  const flag = input.flag ?? SITE_NOVO_SALVIA_0712
+  if (flag === true || mode === 'all') return true
+  if (mode === 'internal') return input.exactHouse === true
+  return false
+}
+
 export function assignSiteNovoArm(input: {
   mode?: SiteNovoSplitMode
   flag?: boolean
@@ -103,6 +118,7 @@ export function assignSiteNovoArm(input: {
   visitorId?: string | null
   userAgent?: string | null
   isInternal?: boolean
+  exactHouse?: boolean
 }): SiteNovoAssignment {
   const mode = input.mode ?? SITE_NOVO_SPLIT_MODE
   const flag = input.flag ?? SITE_NOVO_SALVIA_0712
@@ -113,10 +129,16 @@ export function assignSiteNovoArm(input: {
   const visitorId = normalizeSiteNovoVisitorId(input.visitorId)
   const assignmentId = userId ?? visitorId
   const assignment = userId ? 'user' : visitorId ? 'visitor' : null
+  const isBot = isSiteNovoBotUserAgent(input.userAgent)
+  if (mode === 'internal' && !flag) {
+    if (input.exactHouse === true) {
+      return { arm: 'luz_de_set', assignment, assignmentId, reason: 'internal', expose: !isBot }
+    }
+    return { arm: 'control', assignment: null, assignmentId: null, reason: 'off', expose: false }
+  }
   if (input.isInternal) {
     return { arm: 'luz_de_set', assignment, assignmentId, reason: 'internal', expose: false }
   }
-  const isBot = isSiteNovoBotUserAgent(input.userAgent)
   if (flag || mode === 'all') {
     return { arm: 'luz_de_set', assignment, assignmentId, reason: 'all', expose: !isBot }
   }
@@ -134,6 +156,7 @@ export function siteNovoMetadata(input: {
   visitorId?: string | null
   userAgent?: string | null
   isInternal?: boolean
+  exactHouse?: boolean
 }): Record<string, string> {
   const assigned = assignSiteNovoArm(input)
   if (assigned.reason === 'off' || assigned.reason === 'no_id') return {}

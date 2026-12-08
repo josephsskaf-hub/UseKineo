@@ -10,7 +10,7 @@ import { SHOWCASE_CARTOONS, SHOWCASE_FEATURED, SHOWCASE_FILMS, SHOWCASE_FREE_FIL
 import './home-two-format-showcase.css'
 import AutoLoopVideo from '@/components/media/AutoLoopVideo' // KINEO-HOME-MEXENDO-0112 — os cartões da grade mexem e trocam de cena
 import { HOME_LOOPS_0112 } from '@/lib/home/homeLoops0112'
-import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import HomeIdeaBox from '@/components/home/HomeIdeaBox' // KINEO-HOME-CAIXA-0112 — a caixa de pedido no topo
 
 const CREATE_LABEL = { film: 'Make a film', cartoon: 'Make a cartoon' } as const
@@ -217,7 +217,8 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
     </section>
   }
 
-  const IntroHeading = SITE_NOVO_SALVIA_0712 ? 'h2' : 'h1'
+  const siteNovoActive = useSiteNovoActive()
+  const IntroHeading = siteNovoActive ? 'h2' : 'h1'
   return <div className="hfc" data-home-two-formats>
     <section className="hfc-hero" aria-labelledby="hfc-title">
       <div className="hfc-intro">

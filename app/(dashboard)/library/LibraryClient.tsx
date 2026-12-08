@@ -24,7 +24,7 @@ import { buildStudioSeriesReviewHref } from '@/lib/navigation/studioSeriesReview
 import { useSeriesDoorSeen } from '@/lib/seriesDoorImpressions'
 import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 — baixar pelo nosso domínio, nunca o endereço do Supabase
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-DOWNLOAD-CELULAR-1911 — só para clipe e anúncio
-import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { LIBRARY_EDITION_CSS } from '@/components/siteNovo/libraryShellStyle'
 
@@ -167,11 +167,12 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
           ))}
         </div></div>
   )
+  const siteNovoActive = useSiteNovoActive()
   const clipesNaFrente = clps.slice(0, 6)
   return (
-    <div className={SITE_NOVO_SALVIA_0712 ? 'stu library-page edition-palette edition-library' : 'stu library-page'}>
+    <div className={siteNovoActive ? 'stu library-page edition-palette edition-library' : 'stu library-page'}>
       <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
-      {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + LIBRARY_EDITION_CSS }} />}
+      {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + LIBRARY_EDITION_CSS }} />}
 
       <h1><UiLabel>Library</UiLabel></h1>
       <p className="sub"><UiLabel>

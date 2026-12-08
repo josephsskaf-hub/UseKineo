@@ -83,6 +83,8 @@ import { blockedNeutralNoticeVisible } from '@/lib/freeFilmPolicy' // KINEO-PAIS
 import BlockedNeutralNotice from '@/components/BlockedNeutralNotice'
 import ScenePreviewResumeBanner from '@/components/ScenePreviewResumeBanner' // KINEO-PREVIA-CENAS-2026-10-03
 import { trialBannerReserveExpected } from '@/lib/layout/trialBannerReserve' // KINEO-STUDIO-CLS-2026-10-13
+import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
+import { SiteNovoProvider } from '@/lib/siteNovoContext'
 
 // KINEO-ACQ-SPRINT-2026-07-29 — KEEP THE APP OUT OF THE SEARCH INDEX.
 //
@@ -162,8 +164,10 @@ export default async function DashboardLayout({
   const regionProfile3110 = profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null; video_credits?: number | null } | null // KINEO-DECISOES-PRECO-3110
   const regionGrant3110: boolean | null = user && videosCount === 0 && (regionProfile3110?.video_credits ?? 0) >= REGION_FREE_FILM_CREDITS && regionFreeFilmNeedsGrantRead(regionProfile3110) ? await readRegionFreeFilmGrantOnRecord(user.id) : false // KINEO-DECISOES-PRECO-3110
   const regionFilmOpen3110 = regionFreeFilmAvailable(regionProfile3110, videosCount) || regionFreeFilmAvailableFor(regionProfile3110, videosCount, regionGrant3110) // KINEO-DECISOES-PRECO-3110
+  const siteNovoActive = isSiteNovoExposedForEmail(user?.email)
 
   return (
+    <SiteNovoProvider active={siteNovoActive}>
     <DashboardShell
       userEmail={profile?.email ?? user?.email ?? ''}
       isPro={profile?.is_pro ?? false}
@@ -234,5 +238,6 @@ export default async function DashboardLayout({
           autorizacao - o cliente ja tem o id inteiro pela sessao do Supabase. */}
       {user && REVERSE_TRIAL_ENABLED && <TrialDowngradeModal userKey={user.id.slice(0, 8)} />}
     </DashboardShell>
+    </SiteNovoProvider>
   )
 }

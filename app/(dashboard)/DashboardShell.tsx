@@ -24,7 +24,7 @@ import WelcomeOfferModal from '@/components/WelcomeOfferModal' // KINEO-WELCOME2
 import { usePathname } from 'next/navigation'
 import CreateMolduraTopo from '@/components/create/CreateMolduraTopo' // KINEO-LIBRARY-MOLDURA-NOVA-1211
 import { abaDaMoldura, superficieDaMoldura, usaMolduraNova } from '@/lib/create/molduraNova' // KINEO-LIBRARY-MOLDURA-NOVA-1211 · KINEO-STUDIO-NOVO-3011
-import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 import { SHELL_EDITION_CSS } from '@/components/siteNovo/libraryShellStyle'
@@ -92,6 +92,7 @@ export default function DashboardShell({
 }: DashboardShellProps) {
   const navigation = useCreateNavigationVisibility(userEmail)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const siteNovoActive = useSiteNovoActive()
   const pathname = usePathname()
   const title = pageTitles[pathname] ?? 'Dashboard'
 
@@ -103,8 +104,8 @@ export default function DashboardShell({
   // antigas), como /create. As ofertas que a casca velha mostra seguem aqui (barra das 3 h, Black Friday, modais de boas-vindas). Opção B da
   // foto div1-library-decisao-ABC.png; as outras telas logadas seguem na casca de sempre até a decisão do dono.
   if (usaMolduraNova(pathname)) return (
-    <div data-dashboard-moldura="nova" className={SITE_NOVO_SALVIA_0712 ? 'edition-palette site-film-edition' : undefined} style={{ background: 'var(--bg)', minHeight: '100svh' }}>
-      {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
+    <div data-dashboard-moldura="nova" className={siteNovoActive ? 'edition-palette site-film-edition' : undefined} style={{ background: 'var(--bg)', minHeight: '100svh' }}>
+      {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
       <CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={superficieDaMoldura(pathname)} active={abaDaMoldura(pathname)} />{/* KINEO-STUDIO-NOVO-3011 — no /studio a aba Film fica marcada */}
       <AnnualWelcomeBar initial={annualWelcomeBar} placement="app" />
       <BlackFridayBanner placement="app" />
@@ -115,10 +116,10 @@ export default function DashboardShell({
   )
 
   return (
-    <div className={SITE_NOVO_SALVIA_0712 ? 'flex h-screen overflow-hidden edition-palette edition-shell' : 'flex h-screen overflow-hidden'} style={{ background: 'var(--bg)' }}>
-      {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + SHELL_EDITION_CSS }} />}
+    <div className={siteNovoActive ? 'flex h-screen overflow-hidden edition-palette edition-shell' : 'flex h-screen overflow-hidden'} style={{ background: 'var(--bg)' }}>
+      {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + SHELL_EDITION_CSS }} />}
       {/* Glow orbs */}
-      {!SITE_NOVO_SALVIA_0712 && <>
+      {!siteNovoActive && <>
       <div
         className="fixed rounded-full pointer-events-none"
         style={{ width: 600, height: 600, background: '#2997ff', top: -200, right: -150, opacity: 0.07, filter: 'blur(120px)', zIndex: 0 }}

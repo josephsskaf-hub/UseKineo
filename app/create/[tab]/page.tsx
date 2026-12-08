@@ -36,6 +36,13 @@ import { recreateVisible } from '@/lib/recreate/access' // KINEO-CLIP-NA-MOLDURA
 import { recreateFormat } from '@/lib/recreate/formats' // KINEO-CLIP-NA-MOLDURA-1011
 import { abaRecreateVisivel, clipRecreateJuntosVisivel } from '@/lib/create/clipRecreateJuntos' // KINEO-CLIP-RECREATE-JUNTOS-1511
 import { voiceModeFields } from '@/lib/cinematic/filmVoice2511' // KINEO-STUDIO-NOVO-3011
+import type { ReactElement } from 'react'
+import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
+import { SiteNovoProvider } from '@/lib/siteNovoContext'
+
+const wrapSiteNovo = (email: string | null | undefined, node: ReactElement) => (
+  <SiteNovoProvider active={isSiteNovoExposedForEmail(email)}>{node}</SiteNovoProvider>
+)
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: { absolute: 'Create | Kineo' }, robots: { index: false, follow: false } }
@@ -100,7 +107,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
   // caminho de sempre (o mesmo redirect de antes). A tela é o painel; o servidor é da Div. 5 (lib/ads/pessoaFalando/telaContrato.ts).
   if (params.tab === 'ads' && searchParams.formato === 'pessoa_falando') {
     const { data: { user: quem } } = await createClient().auth.getUser()
-    if (quem && pessoaFalandoLigado(KINEO_ADS_PESSOA_FALANDO, isAdsInternalEmail(quem.email))) return <CreateShell tab="ads" signedIn showRecreate={abaRecreateVisivel(quem.email) /* KINEO-CLIP-RECREATE-JUNTOS-1511 — era recreateVisible */} showClip={clipNaMolduraVisivel(quem.email)} painel={<PessoaFalandoPainel />} />
+    if (quem && pessoaFalandoLigado(KINEO_ADS_PESSOA_FALANDO, isAdsInternalEmail(quem.email))) return wrapSiteNovo(quem.email, <CreateShell tab="ads" signedIn showRecreate={abaRecreateVisivel(quem.email) /* KINEO-CLIP-RECREATE-JUNTOS-1511 — era recreateVisible */} showClip={clipNaMolduraVisivel(quem.email)} painel={<PessoaFalandoPainel />} />)
   }
 
   if (query && params.tab === 'cartoon' && !cartoonArrivalSupported(arrival)) redirect(`/kids-cartoon?${query}`)
@@ -116,25 +123,20 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
         entry.homeDraftCallbackOwner = user.id
       }
       const campaign = searchParams.intent_campaign === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(searchParams.intent_campaign)
-      return <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} {...voiceModeFields(searchParams.voice_mode).voice_mode ? { initialVoiceMode: voiceModeFields(searchParams.voice_mode).voice_mode } : {}} /></>
+      return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} {...voiceModeFields(searchParams.voice_mode).voice_mode ? { initialVoiceMode: voiceModeFields(searchParams.voice_mode).voice_mode } : {}} /></>)
     }
-    if (params.tab === 'cartoon') return <><StudioIdeaArrival /><CreateMolduraTopo active="cartoon" signedIn={loggedIn} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} /><KidsCartoonTemplate planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character])} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>
-    if (params.tab === 'ads' && !user && !searchParams.formato) return <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>
+    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><CreateMolduraTopo active="cartoon" signedIn={loggedIn} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} /><KidsCartoonTemplate planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character])} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>)
+    if (params.tab === 'ads' && !user && !searchParams.formato) return wrapSiteNovo(null, <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>)
   }
   if (decision.kind === 'signup') redirect(decision.href)
   if (decision.kind !== 'show') notFound()
-  if (params.tab === 'ads') return <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>
-  // KINEO-STUDIO-NA-MOLDURA-1011 — o Studio real na moldura (interruptor CREATE_FILM_INPLACE). A campanha é a MESMA que o "Continue" leva.
-  // KINEO-ENTRADAS-TELA-NOVA-1011 — lido como o /studio lê: ideia (ideiaDoLink) e intent_campaign (campanhaDaCaixa); sem intent_campaign, a
-  // campanha de sempre da aba (create_film). StudioIdeaArrival = a mesma chegada do cadastro do /studio (?signup=1 / ?welcome=1: conversão do Ads).
+  if (params.tab === 'ads') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>)
   const campanha = searchParams.intent_campaign === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(searchParams.intent_campaign)
   const showClip = clipNaMolduraVisivel(user?.email) // KINEO-CLIP-NA-MOLDURA-1011 — a aba Clip só para quem a abre
-  // KINEO-CAIXA-NOVA-1511 [dono 15/11: "deixar um lugar mais confortável… repetir igual os líderes"] — a caixa nova (CAIXA_NOVA_RELEASE, hoje só a casa).
-  // O MESMO StudioNaMoldura com os MESMOS dados; só a casca troca. Quem não está no interruptor segue na linha de baixo, como sempre.
   const showFilmStyle = !authError && filmLookAccount(user?.email)
-  if (filmNaMoldura(params.tab, user?.email) && caixaNovaVisivel(user?.email)) return <><StudioIdeaArrival /><StudioNaMoldura caixaNova showFilmStyle={showFilmStyle} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>
-  if (filmNaMoldura(params.tab, user?.email)) return <><StudioIdeaArrival /><StudioNaMoldura showFilmStyle={showFilmStyle} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>
+  if (filmNaMoldura(params.tab, user?.email) && caixaNovaVisivel(user?.email)) return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova showFilmStyle={showFilmStyle} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>)
+  if (filmNaMoldura(params.tab, user?.email)) return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura showFilmStyle={showFilmStyle} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>)
   const destino = params.tab === 'ads' || params.tab === 'cartoon' ? destinoDaChegada(params.tab, query) : null // KINEO-ENTRADAS-CARTOES-1011
-  if (destino && (params.tab === 'ads' || params.tab === 'cartoon')) return <><StudioIdeaArrival /><AbaComChegada tab={params.tab} actor={user?.id} showRecreate={decision.showRecreate} showClip={showClip} destino={destino} /></> // KINEO-ENTRADAS-VISITANTE-1111 — a conta nova chega com ?signup=1 (callback): a conversão e a origem do cadastro contam aqui, como no Film
-  return <CreateShell tab={params.tab as CreateTab} actor={user?.id} signedIn showRecreate={decision.showRecreate} showClip={showClip} />
+  if (destino && (params.tab === 'ads' || params.tab === 'cartoon')) return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><AbaComChegada tab={params.tab} actor={user?.id} showRecreate={decision.showRecreate} showClip={showClip} destino={destino} /></>) // KINEO-ENTRADAS-VISITANTE-1111 — a conta nova chega com ?signup=1 (callback): a conversão e a origem do cadastro contam aqui, como no Film
+  return wrapSiteNovo(user?.email, <CreateShell tab={params.tab as CreateTab} actor={user?.id} signedIn showRecreate={decision.showRecreate} showClip={showClip} />)
 }

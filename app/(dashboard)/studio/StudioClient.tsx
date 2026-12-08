@@ -3,7 +3,7 @@
 import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
-import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { FILM_EDITION_CSS } from '@/components/siteNovo/filmEditionStyle'
 
@@ -306,8 +306,9 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const router = useRouter()
   const searchParams = useSearchParams()
   const searchSignature = searchParams.toString()
+  const siteNovoActive = useSiteNovoActive()
   const episodeActor = useAccountActor()
-  const parentId = SITE_NOVO_SALVIA_0712 ? filmeDeOrigemDoLink(searchParams) : null
+  const parentId = siteNovoActive ? filmeDeOrigemDoLink(searchParams) : null
   const episodeHandoff = useEpisodeHandoff(episodeActor, parentId, searchParams.get('prompt'))
   // KINEO-PRECO-VISIVEL-2026-09-02 — o padrao volta a ser o Kineo 1.
   // Medido em 30 dias, 427 pessoas com primeiro video: quem comeca no Seedance
@@ -1084,16 +1085,21 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     router.push(`/studio/create?${q.toString()}`)
   }
 
+  const userFilmFirst = siteNovoActive && (Boolean(episodeHandoff) || Boolean(prompt.trim()))
   return (
-    <div className={episodeHandoff ? "stu composer-proposal edition-palette site-film-edition" : "stu composer-proposal"} data-stage={scriptMode === 'clip' ? 'seedance' : engine}>
+    <div
+      className={siteNovoActive || episodeHandoff ? "stu composer-proposal edition-palette site-film-edition" : "stu composer-proposal"}
+      data-stage={scriptMode === 'clip' ? 'seedance' : engine}
+      data-user-film-first={userFilmFirst ? '1' : undefined}
+    >
       <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
       {/* KINEO-STUDIO-TELA-COR-2026-09-30 — cor de cada motor (gerada de STAGE_TINT); o CSS grande abaixo segue estático. */}
       <style dangerouslySetInnerHTML={{ __html: STAGE_CSS }} />
       {/* KINEO-STUDIO-CLS-2026-10-13 — o layout ANTES do conteúdo (ver STUDIO_LAYOUT_CSS no fim do arquivo). */}
       <style dangerouslySetInnerHTML={{ __html: STUDIO_LAYOUT_CSS }} />
 
-      {episodeHandoff && <><style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />
-        <EpisodeHandoff choice={episodeHandoff} /></>}
+      {(siteNovoActive || episodeHandoff) && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />}
+      {episodeHandoff && <EpisodeHandoff choice={episodeHandoff} />}
       <h1><UiLabel>Studio</UiLabel></h1>
       <p className="sub"><UiLabel>Pick an engine, write your idea, then generate.</UiLabel></p>
       {/* KINEO-ANUAL-2o-MES-2026-10-08 — só pinta para assinante elegível com a oferta ligada (o servidor decide). */}
@@ -1691,9 +1697,11 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
         {/* KINEO-STUDIO-HEROI-2026-09-30 — fundador: "na lateral esquerda os ambientes de configuração, na direita o vídeo
             padrão do motor… não deixar uma tela em branco". O filme da casa daquele motor (o líder escolhido pelo fundador
             primeiro), com o selo do motor que o gerou; troca junto com o seletor. No modo Clipe o motor é o Seedance 1.5. */}
-        <aside className="studio-engine-hero" aria-label={t('Engine preview', 'Vista del motor')}>
-          <EngineHero key={`${scriptMode === 'clip' ? 'seedance' : engine}:${heroPick && heroPick.engine === (scriptMode === 'clip' ? 'seedance' : engine) ? heroPick.id : ''}`} name={scriptMode === 'clip' ? 'MiniMax H3 Turbo' /* KINEO-ROTULO-CLIPE-H3-1111 */ : engine === 'hollywood' ? kling4PaidName(kling4Availability) : engineName} desc={scriptMode === 'clip' ? ENGINES.find((e) => e.key === 'seedance')?.desc : eng.desc} meta={scriptMode === 'clip' ? undefined : `${engineCostLabel(engine)} · ${duration}s · 1080p`} videos={scriptMode !== 'clip' && engine === 'seedance' ? [] /* KINEO-H3-TURBO-ABRE-0511 — os filmes da vitrine são de Seedance: sob este nome, sem clipe (selo honesto) */ : scriptMode !== 'clip' && engine === 'hollywood' && kling4Availability?.paidLive ? KLING4_STUDIO_HEROES : withPick(engineHeroes[scriptMode === 'clip' ? 'seedance' : engine] ?? [], heroPick, scriptMode === 'clip' ? 'seedance' : engine)} fallback={scriptMode === 'clip' ? '/previews/75728dfb-3b29-47fa-aea8-b806d549a2b9.mp4' /* KINEO-H3-TURBO-ABRE-0511 — o modo Clipe segue no Seedance 1.5 */ : eng.preview} />
-        </aside>
+        {!userFilmFirst && (
+          <aside className="studio-engine-hero" aria-label={t('Engine preview', 'Vista del motor')}>
+            <EngineHero key={`${scriptMode === 'clip' ? 'seedance' : engine}:${heroPick && heroPick.engine === (scriptMode === 'clip' ? 'seedance' : engine) ? heroPick.id : ''}`} name={scriptMode === 'clip' ? 'MiniMax H3 Turbo' /* KINEO-ROTULO-CLIPE-H3-1111 */ : engine === 'hollywood' ? kling4PaidName(kling4Availability) : engineName} desc={scriptMode === 'clip' ? ENGINES.find((e) => e.key === 'seedance')?.desc : eng.desc} meta={scriptMode === 'clip' ? undefined : `${engineCostLabel(engine)} · ${duration}s · 1080p`} videos={scriptMode !== 'clip' && engine === 'seedance' ? [] /* KINEO-H3-TURBO-ABRE-0511 — os filmes da vitrine são de Seedance: sob este nome, sem clipe (selo honesto) */ : scriptMode !== 'clip' && engine === 'hollywood' && kling4Availability?.paidLive ? KLING4_STUDIO_HEROES : withPick(engineHeroes[scriptMode === 'clip' ? 'seedance' : engine] ?? [], heroPick, scriptMode === 'clip' ? 'seedance' : engine)} fallback={scriptMode === 'clip' ? '/previews/75728dfb-3b29-47fa-aea8-b806d549a2b9.mp4' /* KINEO-H3-TURBO-ABRE-0511 — o modo Clipe segue no Seedance 1.5 */ : eng.preview} />
+          </aside>
+        )}
       </div>
         {/* KINEO-STUDIO-MELHORES-2026-09-30 — fundador: "na parte de baixo sempre tem que ser os melhores vídeos… uns oito,
             duas fileiras". Os 8 filmes da casa que ele já aprovou; o clique troca para o motor do filme e mostra o filme no
@@ -1910,6 +1918,7 @@ const STUDIO_LAYOUT_CSS = `
 .composer-proposal .composer-proposal-grid{grid-template-columns:minmax(0,1fr)350px;gap:20px;max-width:1320px}
 /* KINEO-STUDIO-HEROI-2026-09-30 — esquerda: ideia + configuração + gerar; direita: o vídeo do motor (fixo ao rolar). */
 .composer-proposal .composer-proposal-grid{grid-template-columns:minmax(460px,1fr) minmax(0,1.6fr);grid-template-rows:auto auto;align-items:start}
+.composer-proposal[data-user-film-first="1"] .composer-proposal-grid{grid-template-columns:minmax(0,1fr)}
 .composer-proposal .composer-proposal-idea{grid-column:1;grid-row:1}
 .composer-proposal .composer-proposal-settings{grid-column:1;grid-row:2}
 /* KINEO-STUDIO-QUADRO-2026-10-01 — fundador (desenho em vermelho sobre o print): "equilíbrio de espaço entre a caixa de

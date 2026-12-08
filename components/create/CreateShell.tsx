@@ -19,7 +19,7 @@ import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { filmVoiceEnabled, voiceModeFields } from '@/lib/cinematic/filmVoice2511'
 import CartoonOffer, { CARTOON_OFFER_CSS, CartoonPurchaseDock } from '@/components/kidsCartoon/CartoonOffer'
 import ContagemSocial, { CONTAGEM_SOCIAL_CSS } from '@/components/create/ContagemSocial' // KINEO-FILMES-VIRAIS-1511
-import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 
@@ -30,6 +30,7 @@ export function continueHref(tab: CreateTab, idea: string, signedIn: boolean): s
 // KINEO-STUDIO-NA-MOLDURA-1011 — `painel` (opcional) troca SÓ os passos do painel pelos do Studio real (StudioSimples); `aoEscolher` recebe a
 // ideia do exemplo. Sem eles, o HTML é byte a byte o de antes (scripts/test-studio-na-moldura-1011.mjs).
 export default function CreateShell({ tab, actor, signedIn = true, showRecreate = true, showClip = false, painel, aoEscolher, aoComprar }: { tab: CreateTab; actor?: string; signedIn?: boolean; showRecreate?: boolean; /** KINEO-CLIP-NA-MOLDURA-1011 */ showClip?: boolean; painel?: ReactNode; aoEscolher?: (ideia: string) => void; aoComprar?: () => void }) {
+  const siteNovoActive = useSiteNovoActive()
   const cartoonVoice = tab === 'cartoon' ? voiceModeFields('narrator') : {}
   const copy = CREATE_COPY[tab]
   const examples = CREATE_EXAMPLES[tab]
@@ -59,8 +60,8 @@ export default function CreateShell({ tab, actor, signedIn = true, showRecreate 
   const stateLabel = (s: (typeof states)[number]) => ({ todo: 'To do', active: 'Active', done: 'Done' })[s]
   const marker = (n: number) => <span className="rc-step-number" aria-hidden="true">{states[n - 1] === 'done' ? '✓' : n}</span>
 
-  return <main className={SITE_NOVO_SALVIA_0712 ? 'recreate create-shell edition-palette site-film-edition' : 'recreate create-shell'} data-create-shell={tab}>
-    {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
+  return <main className={siteNovoActive ? 'recreate create-shell edition-palette site-film-edition' : 'recreate create-shell'} data-create-shell={tab}>
+    {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
     {tab === 'cartoon' ? <style dangerouslySetInnerHTML={{ __html: CARTOON_OFFER_CSS }} /> : null}
     <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active={tab} showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} /><CreateNavConta /></header>{/* KINEO-TELA-NOVA-CABECALHO-1011 — saldo · Pricing · Library */}
     <div className="rc-workspace">

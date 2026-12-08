@@ -22,7 +22,7 @@ import { botFamily, clientIp, hashIp, isLikelyBot, ROBO_FAMILIA_0612 } from '@/l
 import { businessAdsStamp } from '@/lib/growth/businessAdsAttribution'
 import { EVENTO_POUSO, carimbarPaisDaVisita } from '@/lib/growth/paisDaVisita' // KINEO-PAIS-NA-VISITA-0312
 import { SITE_NOVO_VISITOR_COOKIE, siteNovoMetadata } from '@/lib/siteNovoSplit0812'
-import { isInternalEmail } from '@/lib/internalAccounts'
+import { contaDaCasaExata, isInternalEmail } from '@/lib/internalAccounts'
 
 export const dynamic = 'force-dynamic'
 
@@ -578,6 +578,7 @@ export async function POST(req: NextRequest) {
         userId,
         userAgent: uaHeader,
         isInternal: isInternalEmail(userEmail),
+        exactHouse: contaDaCasaExata(userEmail),
       }),
     }
 

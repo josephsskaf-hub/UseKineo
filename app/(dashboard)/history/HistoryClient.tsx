@@ -33,7 +33,7 @@ import FilmPreviewDialog from '@/components/FilmPreviewDialog'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { LIBRARY_EDITION_CSS } from '@/components/siteNovo/libraryShellStyle'
 import { trackCheckoutClick } from '@/lib/trackClick'
@@ -1239,10 +1239,11 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   /* ── Read-failure state (KINEO-SPRINT-UI4-2026-08-29) ──
      Licao do incidente JWT-skew (28/08): ESTA tela mostrou "No videos yet" ao
      fundador com 327 videos intactos. Falha de leitura tem cara de erro. */
+  const siteNovoActive = useSiteNovoActive()
   if (loadError && videos.length === 0) {
     return (
-      <div className={SITE_NOVO_SALVIA_0712 ? 'px-4 sm:px-6 py-7 edition-palette edition-library' : 'px-4 sm:px-6 py-7'}>
-        {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + LIBRARY_EDITION_CSS }} />}
+      <div className={siteNovoActive ? 'px-4 sm:px-6 py-7 edition-palette edition-library' : 'px-4 sm:px-6 py-7'}>
+        {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + LIBRARY_EDITION_CSS }} />}
         <div role="alert" className="rounded-2xl p-8 sm:p-12 text-center mx-auto" style={{ maxWidth: 560, marginTop: 40, background: 'rgba(251,191,36,.06)', border: '1px solid rgba(251,191,36,.35)' }}>
           <div className="text-4xl mb-3">⚠️</div>
           <h2 className="text-xl font-black mb-2" style={{ color: '#fbbf24' }}><UiLabel>We couldn’t load your videos right now</UiLabel></h2>
@@ -1266,8 +1267,8 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   if (videos.length === 0) {
     if (shelf && !shelf.length) return <HistoryActiveRenderCard><FirstFilmShelf /></HistoryActiveRenderCard>
     return (
-      <div className={SITE_NOVO_SALVIA_0712 ? 'px-4 sm:px-6 py-7 edition-palette edition-library' : 'px-4 sm:px-6 py-7'}>
-        {SITE_NOVO_SALVIA_0712 && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + LIBRARY_EDITION_CSS }} />}
+      <div className={siteNovoActive ? 'px-4 sm:px-6 py-7 edition-palette edition-library' : 'px-4 sm:px-6 py-7'}>
+        {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + LIBRARY_EDITION_CSS }} />}
         {!embedded && <header className="mb-7">
           <div
             className="font-black uppercase tracking-[.18em] mb-2 flex items-center gap-2"
@@ -1342,8 +1343,8 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
 
   /* ── Main ── */
   return (
-    <div className={SITE_NOVO_SALVIA_0712 ? `${embedded ? 'library-video-gallery' : 'px-4 md:px-6 py-7 pb-28'} edition-palette edition-library` : (embedded ? 'library-video-gallery' : 'px-4 md:px-6 py-7 pb-28')}>
-      {SITE_NOVO_SALVIA_0712 && !embedded && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + LIBRARY_EDITION_CSS }} />}
+    <div className={siteNovoActive ? `${embedded ? 'library-video-gallery' : 'px-4 md:px-6 py-7 pb-28'} edition-palette edition-library` : (embedded ? 'library-video-gallery' : 'px-4 md:px-6 py-7 pb-28')}>
+      {siteNovoActive && !embedded && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + LIBRARY_EDITION_CSS }} />}
       {shelf && shelf.length > 0 && <FilmShelf films={shelf} watch={setLightbox} download={film => handleDownloadWithUpsell(film,'library_card')} />}
       {/* Header */}
       {!embedded && <div className="mb-6 flex items-end justify-between gap-4 flex-wrap">

@@ -22,6 +22,7 @@ import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal
 import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
 import { PAREDE_EPISODIO_0712, studioEpisodeWall, EPISODE_CREDIT_ENABLED, rememberEpisodeChoice, type CompletedParent, type EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
 import { FILM_EDITION_CSS } from '@/components/siteNovo/filmEditionStyle'
@@ -2703,14 +2704,15 @@ export default function GenerateClient({
   // any Generate/Analyze/Generate-Similar CTA while credits <= 0. Routes
   // through /api/stripe/checkout?tier=basic (GET redirect to Stripe).
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+  const siteNovoActive = useSiteNovoActive()
   const episodeActor = useAccountActor()
   const sameFilmImpression = useRef<SameFilmImpression | null>(null)
   const selectedInThisEditor = useRef<string | null>(null)
   const [episodeWall, setEpisodeWall] = useState<EpisodeChoice | null>(null)
   const originalEpisodeText = useRef<string | null>(null)
-  const episodeParentId = SITE_NOVO_SALVIA_0712 && searchParams ? filmeDeOrigemDoLink(searchParams) : null
+  const episodeParentId = siteNovoActive && searchParams ? filmeDeOrigemDoLink(searchParams) : null
   const editorParent = useEpisodeHandoff(episodeActor === initialUserId ? episodeActor : null, episodeParentId, searchParams?.get('prompt') ?? null)
-  const visibleEpisodeWall = EPISODE_CREDIT_ENABLED && episodeWall?.film.owner === episodeActor && episodeActor === initialUserId ? episodeWall : null
+  const visibleEpisodeWall = (EPISODE_CREDIT_ENABLED || siteNovoActive) && episodeWall?.film.owner === episodeActor && episodeActor === initialUserId ? episodeWall : null
   // KINEO-PORTA-V2-2026-09-09 — a folha da porta de $1. Mutuamente exclusiva com
   // o UpgradeModal de propósito: duas caixas de dinheiro na mesma tela é o
   // defeito que esta entrega existe para matar.
@@ -3930,7 +3932,7 @@ export default function GenerateClient({
     try {
       const clean = prompt.trim()
       if (!clean) return false
-      if (selected && (PAREDE_EPISODIO_0712 && selected || SITE_NOVO_SALVIA_0712)) {
+      if (selected && (PAREDE_EPISODIO_0712 && selected || SITE_NOVO_SALVIA_0712 || siteNovoActive)) {
         const serialized = serializeCardEntryDraft({ prompt, quality, duration, mode, engine: aiEngine,
           ownerId: selected.film.owner, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() })
         sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serialized)
@@ -11967,7 +11969,7 @@ export default function GenerateClient({
   }
 
   function handleReset() {
-    selectedInThisEditor.current = (PAREDE_EPISODIO_0712 || SITE_NOVO_SALVIA_0712) ? '' : null
+    selectedInThisEditor.current = (PAREDE_EPISODIO_0712 || SITE_NOVO_SALVIA_0712 || siteNovoActive) ? '' : null
     originalEpisodeText.current = null
     setEpisodeWall(null)
     // #44 — vida nova, prateleira nova. Sem isto o rodapé da PRÓXIMA tela de
@@ -13432,12 +13434,12 @@ export default function GenerateClient({
     }
   }
 
-  const editionNextStory = SITE_NOVO_SALVIA_0712 && !showFilmNextSteps && nextEpisode?.parentId === publicVideoId &&
+  const editionNextStory = siteNovoActive && !showFilmNextSteps && nextEpisode?.parentId === publicVideoId &&
     nextEpisode?.script.trim() && episode2Seed ? nextEpisode : null
-  const showFilmEdition = SITE_NOVO_SALVIA_0712 && ((phase === 'done' && Boolean(finalVideoUrl)) || (phase === 'idle' && Boolean(editorParent)))
+  const showFilmEdition = siteNovoActive && ((phase === 'done' && Boolean(finalVideoUrl)) || (phase === 'idle' && Boolean(editorParent)))
 
   function completedEpisodeParent(): CompletedParent | null {
-    if (!EPISODE_CREDIT_ENABLED || phase !== 'done' || !publicVideoId || nextEpisode?.parentId !== publicVideoId ||
+    if (!(EPISODE_CREDIT_ENABLED || siteNovoActive) || phase !== 'done' || !publicVideoId || nextEpisode?.parentId !== publicVideoId ||
       !finalVideoUrl || !episodeActor || episodeActor !== initialUserId) return null
     const row = recentVideos?.find(video => video.id === publicVideoId && video.status === 'completed')
     const title = row?.title || analysis?.title
