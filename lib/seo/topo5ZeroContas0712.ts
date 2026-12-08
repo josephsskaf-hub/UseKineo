@@ -22,13 +22,13 @@ export type Topo5ZeroKey =
   | 'howMuchDoesTiktokPay'
   | 'canYouMonetizeAiVideos'
 
-/** 5 chaves independentes — todas nascem OFF (`false`). */
+/** 5 chaves independentes — 4 ligadas (TREM-2-COM-4-CHAVES-LIGADAS-0712); seedanceVsVeoVsKling segue false até item 3 do Preço B. */
 export const TOPO_5_ZERO_CONTAS_FLAGS: Readonly<Record<Topo5ZeroKey, boolean>> = {
   seedanceVsVeoVsKling: false,
-  freeAiShortsGenerator: false,
-  youtubeShortsRpmByNiche: false,
-  howMuchDoesTiktokPay: false,
-  canYouMonetizeAiVideos: false,
+  freeAiShortsGenerator: true,
+  youtubeShortsRpmByNiche: true,
+  howMuchDoesTiktokPay: true,
+  canYouMonetizeAiVideos: true,
 }
 
 export const TOPO5_SEEDANCE_VS_ENABLED = TOPO_5_ZERO_CONTAS_FLAGS.seedanceVsVeoVsKling

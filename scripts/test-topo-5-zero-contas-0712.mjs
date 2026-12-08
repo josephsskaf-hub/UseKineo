@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Guardião offline: KINEO-TOPO-5-ZERO-CONTAS-0712 (5 páginas com mais visitas e 0% cadastro na Q1, default OFF).
+// Guardião offline: KINEO-TOPO-5-ZERO-CONTAS-0712 (4 chaves ON + seedanceVsVeoVsKling OFF até Preço B item 3).
 // Valida:
-//   R1: 5/5 chaves independentes nascem false (OFF); com chaves OFF as 5 páginas não montam Topo5ZeroContasHero0712.
+//   R1: 4 chaves ligadas (`true`) e seedanceVsVeoVsKling desligada (`false`); mutantes nas DUAS direções falham explicitamente.
 //   R2: com chaves ON, o componente renderiza oferta derivada (STARTER_MO + GRANT_COUNTRY_CLAUSE), atalho /pricing,
 //       CTA ou formulário único, prova em vídeo real com selo .tp0712-engine FORA do <video> (0 sobreposição na marca d'água).
 //   R3: 5/5 filmes reais distintos presentes em houseFilmIdeas.ts; zero preço literal ($9/US$); zero "works with Claude";
@@ -49,22 +49,24 @@ function loadMod(overrideMod = null, overrideComp = null) {
   return offlineModules({ mocks: stubs, replacements: rep })
 }
 
-// R1: 5/5 chaves OFF por padrão
-function checkDefaultOff(loader) {
+// R1: 4 chaves ON + seedanceVsVeoVsKling OFF (TREM-2-COM-4-CHAVES-LIGADAS-0712)
+function checkExpectedFlags(loader) {
   const m = loader(MOD_REL)
   assert.equal(m.TOPO_5_KEYS.length, 5)
-  for (const k of m.TOPO_5_KEYS) {
-    assert.equal(m.TOPO_5_ZERO_CONTAS_FLAGS[k], false, `R1: ${k} deve nascer false`)
-  }
+  assert.equal(m.TOPO_5_ZERO_CONTAS_FLAGS.seedanceVsVeoVsKling, false, 'R1: seedanceVsVeoVsKling deve ficar false até Preço B item 3')
+  assert.equal(m.TOPO_5_ZERO_CONTAS_FLAGS.freeAiShortsGenerator, true, 'R1: freeAiShortsGenerator deve estar true')
+  assert.equal(m.TOPO_5_ZERO_CONTAS_FLAGS.youtubeShortsRpmByNiche, true, 'R1: youtubeShortsRpmByNiche deve estar true')
+  assert.equal(m.TOPO_5_ZERO_CONTAS_FLAGS.howMuchDoesTiktokPay, true, 'R1: howMuchDoesTiktokPay deve estar true')
+  assert.equal(m.TOPO_5_ZERO_CONTAS_FLAGS.canYouMonetizeAiVideos, true, 'R1: canYouMonetizeAiVideos deve estar true')
   assert.equal(m.TOPO5_SEEDANCE_VS_ENABLED, false)
-  assert.equal(m.TOPO5_FREE_SHORTS_ENABLED, false)
-  assert.equal(m.TOPO5_RPM_ENABLED, false)
-  assert.equal(m.TOPO5_TIKTOK_PAY_ENABLED, false)
-  assert.equal(m.TOPO5_MONETIZE_ENABLED, false)
+  assert.equal(m.TOPO5_FREE_SHORTS_ENABLED, true)
+  assert.equal(m.TOPO5_RPM_ENABLED, true)
+  assert.equal(m.TOPO5_TIKTOK_PAY_ENABLED, true)
+  assert.equal(m.TOPO5_MONETIZE_ENABLED, true)
 }
 const baseLoad = loadMod()
-checkDefaultOff(baseLoad)
-console.log('ok   R1: 5/5 chaves independentes nascem OFF (false)')
+checkExpectedFlags(baseLoad)
+console.log('ok   R1: 4 chaves ON + seedanceVsVeoVsKling OFF (TREM-2-COM-4-CHAVES-LIGADAS-0712)')
 
 // R2: renderização do hero ON para todas as 5 páginas
 function checkHeroRender(loader) {
@@ -122,11 +124,12 @@ const sub = (src, a, b) => {
   assert.ok(src.includes(a), `âncora de mutante não encontrada: ${a}`)
   return src.replace(a, b)
 }
-assert.throws(() => checkDefaultOff(loadMod(sub(modSrc, 'seedanceVsVeoVsKling: false,', 'seedanceVsVeoVsKling: true,'))))
+assert.throws(() => checkExpectedFlags(loadMod(sub(modSrc, 'seedanceVsVeoVsKling: false,', 'seedanceVsVeoVsKling: true,'))))
+assert.throws(() => checkExpectedFlags(loadMod(sub(modSrc, 'freeAiShortsGenerator: true,', 'freeAiShortsGenerator: false,'))))
 assert.throws(() => checkHeroRender(loadMod(null, sub(compSrc, 'href="/pricing"', 'href="/plans"'))))
 assert.throws(() => checkHeroRender(loadMod(sub(modSrc, '${GRANT_COUNTRY_CLAUSE}', ''), null)))
 assert.throws(() => checkHeroRender(loadMod(null, sub(compSrc, 'aria-label={film.title}\n            />', 'aria-label={film.title} /><span className="tp0712-engine">{film.engineName}</span>'))))
 assert.throws(() => checkHygiene(modSrc + '\nconst bad = "$9/mo"', compSrc))
 assert.throws(() => checkHygiene(modSrc, sub(compSrc, 'white-space:normal!important', 'white-space:nowrap')))
-console.log('ok   R5: 6/6 mutantes reprovados')
-console.log('\nPASS (5 páginas 0% cadastro · TOPO-5-ZERO-CONTAS-0712 · 5 chaves OFF)')
+console.log('ok   R5: 7/7 mutantes (incl. 2 direções de chave: ligar seedance + desligar freeShorts) reprovados')
+console.log('\nPASS (5 páginas 0% cadastro · TOPO-5-ZERO-CONTAS-0712 · 4 ON + seedance OFF)')
