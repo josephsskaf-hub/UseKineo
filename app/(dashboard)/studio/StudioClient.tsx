@@ -6,6 +6,7 @@ import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { FILM_EDITION_CSS } from '@/components/siteNovo/filmEditionStyle'
+import { ASSINANTE_SEM_H3_0712 } from '@/lib/cinematic/assinanteSemH3_0712'
 
 import { ADS_VISIVEL, CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011 · KINEO-ESCONDE-ADS-3011
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
@@ -322,6 +323,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b) — com a entrada nova pública (SEEDANCE_15S_PUBLIC), o padrão é o Seedance:
   // o Kineo 1 some para conta nova. Desligada, o de antes (Kineo 1). A duração vem da régua quando o saldo chega.
   const [engine, setEngine] = useState<EngineKey>(SEEDANCE_15S_PUBLIC ? 'seedance' : 'fast')
+  const userPickedEngineRef = useRef(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   // KINEO-DURACAO-FIX-2026-08-20 — o tipo ficou para trás dos botões (35/60/90)
   // e `setDuration(35)` só não explodia porque o TS não cobre este caminho.
@@ -537,7 +539,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
       })
     }
     const e = sp.get('engine')
-    if (e && ENGINES.some((x) => x.key === e) && (e !== 's25') && (e !== 'h3max' || h3maxOk) && !ENGINES.find((x) => x.key === e)?.paused) setEngine(e as EngineKey) // KINEO-MOTOR-EM-MANUTENCAO: ?engine= pausado cai no padrão · KINEO-H3MAX-2026-10-13: H3 Max escondido também
+    if (e && ENGINES.some((x) => x.key === e) && (e !== 's25') && (e !== 'h3max' || h3maxOk) && !ENGINES.find((x) => x.key === e)?.paused) { userPickedEngineRef.current = true; setEngine(e as EngineKey) } // KINEO-MOTOR-EM-MANUTENCAO: ?engine= pausado cai no padrão · KINEO-H3MAX-2026-10-13: H3 Max escondido também
     const p = sp.get('prompt')
     if (p) setPrompt(p)
     else if (sp.getAll('example').length === 1) setPrompt(current => watchExampleText(current, sp.get('example'), 'film'))
@@ -726,10 +728,11 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const engineIcon = standardSelected ? 'AI' : eng.icon
   const shortOffer = standardSelected && contaPaga && trialOn !== true ? shortStandard : null
   useEffect(() => {
-    if (episodeHandoff && engine === 'seedance' && !shortStandard) {
+    const avoidDefaultH3 = episodeHandoff || (siteNovoActive && ASSINANTE_SEM_H3_0712 === 'public' && !userPickedEngineRef.current)
+    if (avoidDefaultH3 && engine === 'seedance' && !shortStandard) {
       setEngine('hollywood')
     }
-  }, [episodeHandoff, engine, shortStandard])
+  }, [episodeHandoff, siteNovoActive, engine, shortStandard])
   const cost = engine === 'hollywood' && kling4Availability?.paidLive ? (estrelaCr === 0 && kling4PromoZeroCredits(kling4Availability, duration) ? 0 : kling4PaidCredits([15, 30, 60].includes(duration) ? duration : 60) + estrelaCr) : creditCostForDuration(ENGINE_QUALITY[eng.key] ?? 'cinematic_ai', true, duration) + estrelaCr
 
   // ═══ KINEO-PRECO-VISIVEL-2026-09-02 — O SALDO EM FILMES ═══════════════════
@@ -1150,7 +1153,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                   </button>
                 ) : (
                   <button key={e.key} type="button" className={`pk${e.key === engine ? ' on' : ''}`} disabled={Boolean(pausa)} aria-disabled={Boolean(pausa)} title={pausa ? pausa.message : undefined} style={pausa ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
-                    onClick={() => { setEngine(e.key); setPickerOpen(false) }}>
+                    onClick={() => { userPickedEngineRef.current = true; setEngine(e.key); setPickerOpen(false) }}>
                     <span className="eng-ic" aria-hidden="true"><KineoBoltText>{shortStandard && e.key === 'seedance' ? 'AI' : e.key === 'hollywood' && kling4Availability?.paidLive ? 'K4' : e.icon}</KineoBoltText></span>
                     <span className="pk-tx">
                       {/* ═══ KINEO-PRECO-VISIVEL-2026-09-02 — REVERTE O #2026-08-18 ═══
