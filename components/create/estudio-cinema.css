@@ -29,10 +29,10 @@
 @keyframes cx-fundo-entra{from{opacity:0}to{opacity:1}}
 @media(max-width:759px){
   .recreate.cx-tela.edition-palette.site-film-edition .cx-fundo{position:absolute;bottom:auto;height:300px}
-  .recreate.cx-tela.edition-palette.site-film-edition .cx-parede{inset:0 -30%;justify-content:flex-start;padding-top:62px;opacity:.5}
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-parede{inset:0 -30%;justify-content:flex-start;padding-top:58px;opacity:.85}
   .recreate.cx-tela.edition-palette.site-film-edition .cx-parede-fila{margin-left:0;animation:none}
   .recreate.cx-tela.edition-palette.site-film-edition .cx-parede video{width:200px;height:125px;border-radius:9px}
-  .recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-veu{background:linear-gradient(180deg,rgba(12,12,13,.5) 0%,rgba(12,12,13,.72) 45%,rgba(12,12,13,1) 100%)}
+  .recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-veu{background:linear-gradient(180deg,rgba(12,12,13,.35) 0%,rgba(12,12,13,.45) 40%,rgba(12,12,13,.85) 72%,rgba(12,12,13,1) 100%)}
   .recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-selo{display:none}
   .recreate.cx-tela.edition-palette.site-film-edition .cx-caixa{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(22,24,27,.92)}
 }
