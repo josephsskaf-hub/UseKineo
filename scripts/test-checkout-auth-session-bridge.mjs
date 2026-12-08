@@ -180,9 +180,13 @@ const user = {
   app_metadata: { provider: 'google' },
 }
 const filmReceipt = loadTs('lib/create/homeFilmSignupReceipt.ts')
+const siteNovoSplit = loadTs('lib/siteNovoSplit0812.ts', {
+  '@/lib/siteNovoSalvia0712': loadTs('lib/siteNovoSalvia0712.ts'),
+})
 const callbackModule = loadTs('app/auth/callback/route.ts', {
   '@/lib/growth/signupLandingSession': loadTs('lib/growth/signupLandingSession.ts', { './checkoutAuthSessionBridge': bridge }),
   '@/lib/create/homeFilmSignupReceipt': filmReceipt,
+  '@/lib/siteNovoSplit0812': siteNovoSplit,
   'next/server': {
     NextResponse: {
       redirect: (url) => ({
