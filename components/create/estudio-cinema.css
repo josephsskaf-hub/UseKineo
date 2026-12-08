@@ -5,12 +5,12 @@
    título em Instrument Serif. A parede escurece quando a pessoa entra no campo (freio do Fable). O palco lateral some: a parede é o palco. */
 .recreate.cx-tela.edition-palette.site-film-edition{position:relative;isolation:isolate;background:var(--sp-base,#0e0e0f)}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-fundo{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#0b0b0c}
-.recreate.cx-tela.edition-palette.site-film-edition .cx-parede{position:absolute;inset:-12% -8%;display:flex;flex-direction:column;justify-content:center;gap:14px;transform:rotate(-4deg);opacity:.62;transition:opacity .6s ease;animation:cx-fundo-entra 1.4s ease-out both}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-parede{position:absolute;inset:-12% -8%;display:flex;flex-direction:column;justify-content:center;gap:14px;transform:rotate(-4deg);opacity:1;transition:opacity .6s ease}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-parede-fila{display:flex;gap:14px;width:max-content;margin-left:34%;animation:cx-parede-anda 38s ease-in-out infinite alternate}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-parede-fila-1{margin-left:28%;animation-duration:46s;animation-direction:alternate-reverse}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-parede-fila-2{margin-left:38%;animation-duration:54s}
-.recreate.cx-tela.edition-palette.site-film-edition .cx-parede video{width:384px;height:240px;object-fit:cover;border-radius:12px;display:block;background:#151517;box-shadow:0 20px 50px rgba(0,0,0,.45)}
-.recreate.cx-tela.edition-palette.site-film-edition:has(.cx-coluna:focus-within) .cx-parede{opacity:.32}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-parede video{width:384px;height:240px;object-fit:cover;border-radius:12px;display:block;background:#151517;box-shadow:0 20px 50px rgba(0,0,0,.45);animation:cx-fundo-entra 1.4s ease-out backwards}
+.recreate.cx-tela.edition-palette.site-film-edition:has(.cx-coluna:focus-within) .cx-parede{opacity:.45}
 @keyframes cx-parede-anda{from{transform:translateX(0)}to{transform:translateX(-90px)}}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-veu{position:absolute;inset:0;background:
   linear-gradient(90deg,rgba(12,12,13,.96) 0%,rgba(12,12,13,.88) 34%,rgba(12,12,13,.45) 62%,rgba(12,12,13,.18) 100%),
@@ -36,7 +36,7 @@
   .recreate.cx-tela.edition-palette.site-film-edition .cx-fundo-selo{display:none}
   .recreate.cx-tela.edition-palette.site-film-edition .cx-caixa{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(22,24,27,.92)}
 }
-@media(prefers-reduced-motion:reduce){.recreate.cx-tela.edition-palette.site-film-edition :is(.cx-parede,.cx-parede-fila){animation:none;transition:none}}
+@media(prefers-reduced-motion:reduce){.recreate.cx-tela.edition-palette.site-film-edition :is(.cx-parede,.cx-parede-fila,.cx-parede video){animation:none;transition:none}}
 /* KINEO-ESTUDIO-EXCEPCIONAL-0812 [dono 08/12 16:29, print do /create/film: "Essa tela exatamente é aonde a gente precisa estar excepcional"]
    Acabamento de estúdio: caixa de vidro com raio 18, campo em 18 px, ideias em pílula de vidro, estilo e voz como seletor fino,
    botão principal sempre âmbar (apagado só na opacidade quando falta a ideia), Google em vidro, cartões com moldura de cinema. */
