@@ -1089,20 +1089,21 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   }
 
   const userFilmFirst = siteNovoActive && (Boolean(episodeHandoff) || Boolean(prompt.trim()))
+  const studioEdition = siteNovoActive || Boolean(episodeHandoff)
   return (
-    <div
-      className={siteNovoActive || episodeHandoff ? "stu composer-proposal edition-palette site-film-edition" : "stu composer-proposal"}
-      data-stage={scriptMode === 'clip' ? 'seedance' : engine}
-      data-user-film-first={userFilmFirst ? '1' : undefined}
-    >
-      <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
-      {/* KINEO-STUDIO-TELA-COR-2026-09-30 — cor de cada motor (gerada de STAGE_TINT); o CSS grande abaixo segue estático. */}
-      <style dangerouslySetInnerHTML={{ __html: STAGE_CSS }} />
-      {/* KINEO-STUDIO-CLS-2026-10-13 — o layout ANTES do conteúdo (ver STUDIO_LAYOUT_CSS no fim do arquivo). */}
-      <style dangerouslySetInnerHTML={{ __html: STUDIO_LAYOUT_CSS }} />
+    <div className={studioEdition ? 'edition-palette site-film-edition' : undefined}>
+      {studioEdition && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />}
+      <div className="stu composer-proposal"
+        data-stage={scriptMode === 'clip' ? 'seedance' : engine}
+        data-user-film-first={userFilmFirst ? '1' : undefined}
+      >
+        <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
+        {/* KINEO-STUDIO-TELA-COR-2026-09-30 — cor de cada motor (gerada de STAGE_TINT); o CSS grande abaixo segue estático. */}
+        <style dangerouslySetInnerHTML={{ __html: STAGE_CSS }} />
+        {/* KINEO-STUDIO-CLS-2026-10-13 — o layout ANTES do conteúdo (ver STUDIO_LAYOUT_CSS no fim do arquivo). */}
+        <style dangerouslySetInnerHTML={{ __html: STUDIO_LAYOUT_CSS }} />
 
-      {(siteNovoActive || episodeHandoff) && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />}
-      {episodeHandoff && <EpisodeHandoff choice={episodeHandoff} />}
+        {episodeHandoff && <EpisodeHandoff choice={episodeHandoff} />}
       <h1><UiLabel>Studio</UiLabel></h1>
       <p className="sub"><UiLabel>Pick an engine, write your idea, then generate.</UiLabel></p>
       {/* KINEO-ANUAL-2o-MES-2026-10-08 — só pinta para assinante elegível com a oferta ligada (o servidor decide). */}
@@ -1906,6 +1907,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
             ))}
           </div>
       </details>
+      </div>
     </div>
   )
 }
