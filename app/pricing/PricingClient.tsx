@@ -471,19 +471,14 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   // planos — a prova que convence não é a nossa vitrine, é o que a pessoa acabou de fazer. Lê /api/videos (as
   // últimas 6 linhas da própria conta), pega o primeiro concluído com URL. Falha aberta: sem filme, sem faixa.
   const [latestFilm, setLatestFilm] = useState<{ url: string; title: string; quality: string | null; seconds: number | null } | null>(null) // KINEO-VALOR-NO-CHECKOUT-3110: + motor e duração
-  const [hasCompletedFilm, setHasCompletedFilm] = useState(false)
   useEffect(() => {
-    if (signedIn !== true) { setHasCompletedFilm(false); return }
+    if (signedIn !== true) return
     let cancelled = false
     void fetch('/api/videos', { credentials: 'same-origin', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { completedCount?: number | null; videos?: Array<{ status?: string; video_url?: string | null; title?: string | null; topic?: string | null; quality_mode?: string | null; duration?: number | null }> } | null) => {
-        if (cancelled || !d) return
-        const vids = Array.isArray(d.videos) ? d.videos : []
-        if ((typeof d.completedCount === 'number' && d.completedCount > 0) || vids.some((x) => x && x.status === 'completed')) {
-          setHasCompletedFilm(true)
-        }
-        const v = vids.find((x) => x && x.status === 'completed' && typeof x.video_url === 'string' && x.video_url.startsWith('https://'))
+      .then((d: { videos?: Array<{ status?: string; video_url?: string | null; title?: string | null; topic?: string | null; quality_mode?: string | null; duration?: number | null }> } | null) => {
+        if (cancelled || !d || !Array.isArray(d.videos)) return
+        const v = d.videos.find((x) => x && x.status === 'completed' && typeof x.video_url === 'string' && x.video_url.startsWith('https://'))
         if (!v || !v.video_url) return
         const title = ((v.title ?? v.topic ?? '') as string).split('\n')[0].trim().slice(0, 80)
         setLatestFilm({ url: v.video_url, title: title || 'Your latest film', quality: v.quality_mode ?? null, seconds: typeof v.duration === 'number' ? v.duration : null }) // KINEO-VALOR-NO-CHECKOUT-3110
@@ -491,6 +486,20 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
       .catch(() => {})
     return () => { cancelled = true }
   }, [signedIn])
+  const [hasCompletedFilm, setHasCompletedFilm] = useState(false)
+  useEffect(() => {
+    if (!siteNovoActive || signedIn !== true) { setHasCompletedFilm(false); return }
+    let cancelled = false
+    void fetch('/api/videos', { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { completedCount?: number | null; videos?: Array<{ status?: string }> } | null) => {
+        if (cancelled || !d) return
+        const vids = Array.isArray(d.videos) ? d.videos : []
+        setHasCompletedFilm((typeof d.completedCount === 'number' && d.completedCount > 0) || vids.some((x) => x && x.status === 'completed'))
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [siteNovoActive, signedIn])
   useEffect(() => {
     let cancelled = false
     createClient()
