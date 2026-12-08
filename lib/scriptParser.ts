@@ -251,7 +251,11 @@ const INLINE_STAGE_PREFIX =
 // E no MEIO do texto já juntado, só depois de fim de frase ("…space? PAYOFF After…"): rótulo em MAIÚSCULAS, ou rótulo
 // com dois-pontos em qualquer caixa. Palavra legítima no meio da frase ("the hook of the song", "a big payoff",
 // "click the CTA button") nunca casa: minúscula sem dois-pontos, ou maiúscula sem fim de frase antes.
-const ROTULO_ESTRUTURA_0312 = String.raw`hook|payoff|cta|call\s+to\s+action|intro|outro|micro[\s-]+(?:reward|recompensa)(?:\s*\d+)?|beat\s*\d+|scene\s*\d+|cena\s*\d+|escena\s*\d+|sc[èe]ne\s*\d+|szene\s*\d+|gancho|desfecho|desenlace|accroche|d[ée]nouement|aufh[äa]nger|aufl[öo]sung`
+// KINEO-ROTULOS-FALADOS-0812 — filme de 08/12 (00:03–00:04): "HOOK: X. BODY: Y. PAYOFF: Z." → a voz disse "Body" e a legenda
+// mostrou "BODY". O rótulo do MEIO (body/corpo/middle/desenvolvimento/desarrollo/cuerpo) entra só nas formas com separador,
+// embrulhadas ou sozinhas na linha. Fica FORA da lista em maiúsculas sem separador ("MIDDLE EAST", "BODY COUNT" são fala).
+const ROTULO_MEIO_0812 = String.raw`body|corpo|middle|desenvolvimento|desarrollo|cuerpo`
+const ROTULO_ESTRUTURA_0312 = String.raw`hook|payoff|cta|call\s+to\s+action|intro|outro|micro[\s-]+(?:reward|recompensa)(?:\s*\d+)?|beat\s*\d+|scene\s*\d+|cena\s*\d+|escena\s*\d+|sc[èe]ne\s*\d+|szene\s*\d+|gancho|desfecho|desenlace|accroche|d[ée]nouement|aufh[äa]nger|aufl[öo]sung|${ROTULO_MEIO_0812}`
 const ROTULO_ESTRUTURA_MAIUSCULO_0312 = String.raw`HOOK|PAYOFF|CTA|INTRO|OUTRO|MICRO[\s-]+(?:REWARD|RECOMPENSA)(?:\s*\d+)?|BEAT\s*\d+|SCENE\s*\d+|CENA\s*\d+|ESCENA\s*\d+|GANCHO|DESFECHO|DESENLACE|ACCROCHE|D[ÉE]NOUEMENT|AUFH[ÄA]NGER|AUFL[ÖO]SUNG`
 const DECORACAO_0312 = String.raw`[\s>#•·\-–—]*`
 const ROTULO_EMBRULHADO_0312 = new RegExp(String.raw`^${DECORACAO_0312}(?:\*{1,2}|_{1,2}|\[|\()\s*(?:${ROTULO_ESTRUTURA_0312})(?![\p{L}])\s*(?:\([^)]{0,40}\))?\s*[:：.\-–—]?\s*(?:\*{1,2}|_{1,2}|\]|\))\s*[:：\-–—]?\s*`, 'iu')
@@ -305,6 +309,32 @@ export function semRotuloDeEstrutura(texto: string): string {
   for (let i = 0; i < 2; i++) {
     const antes = t
     t = t.replace(ROTULO_MAIUSCULO_NO_MEIO_0312, '$1').replace(ROTULO_DOIS_PONTOS_NO_MEIO_0312, '$1')
+    if (t === antes) break
+  }
+  return t
+}
+
+// ═══ KINEO-ROTULOS-FALADOS-0812 — rótulo de quem fala, em qualquer idioma, nunca é lido ═══
+// CASO (filme de 07/12, 00:00–00:10, turco): "ANLATICI: … BABA: … ELİF: … EFE: …" — o narrador leu "Baba", "Elif", "Efe" em voz
+// alta. O dialogueSpeech só tira o papel quando a fala tem aspas, "!"/"?" ou pronome en/pt/es; fora do inglês a voz é uma só
+// (a rota não divide por personagem) e o rótulo ia inteiro para a voz e a legenda.
+// Regra (determinística): no começo da linha ou logo depois de fim de frase, um papel em MAIÚSCULAS de qualquer escrita latina,
+// cirílica ou grega (İ, Ç, Ş, Ğ, Ö, Ü, Ñ, Ã…), com 2+ letras, sem minúscula e sem dígito, até 3 palavras, parêntese opcional,
+// e dois-pontos SEGUIDO DE ESPAÇO ("BABA: …", "ELİF: …", "YOUNG SOLDIER (whispering): …"). Sai o rótulo; a fala fica.
+// Fica intacto: "Note: …" (minúscula), "10:30" (sem letra), "TIP 1: …" (número = listicle), "https://…" (sem espaço depois).
+const PAPEL_MAIUSCULO_0812 = String.raw`\p{Lu}[\p{Lu}\p{M}'’.\-]{0,24}(?:\s+\p{Lu}[\p{Lu}\p{M}'’.\-]{0,24}){0,2}`
+const DOIS_PONTOS_DE_PAPEL_0812 = String.raw`\s*(?:\([^)\n]{1,40}\))?\s*(?:[:]\s+|：\s*)(?=\S)`
+const ROTULO_DE_PAPEL_NA_CABECA_0812 = new RegExp(String.raw`^(${DECORACAO_0312}[*_]{0,2}\s*)(${PAPEL_MAIUSCULO_0812})[*_]{0,2}${DOIS_PONTOS_DE_PAPEL_0812}`, 'u')
+const ROTULO_DE_PAPEL_NO_MEIO_0812 = new RegExp(String.raw`${FIM_DE_FRASE_0312}(${PAPEL_MAIUSCULO_0812})${DOIS_PONTOS_DE_PAPEL_0812}`, 'gu')
+const ehPapel0812 = (papel: string) => (papel.match(/\p{Lu}/gu) ?? []).length >= 2
+
+/** KINEO-ROTULOS-FALADOS-0812 — tira o rótulo de quem fala ("BABA:", "ELİF:", "NARRATOR:") da cabeça e de cada começo de frase. */
+export function semRotuloDePapel(texto: string): string {
+  let t = (texto ?? '').toString()
+  for (let i = 0; i < 3; i++) {
+    const antes = t
+    t = t.replace(ROTULO_DE_PAPEL_NA_CABECA_0812, (tudo: string, deco: string, papel: string) => (ehPapel0812(papel) ? deco.replace(/[*_]+\s*$/, '') : tudo))
+      .replace(ROTULO_DE_PAPEL_NO_MEIO_0812, (tudo: string, fim: string, papel: string) => (ehPapel0812(papel) ? fim : tudo))
     if (t === antes) break
   }
   return t
@@ -514,7 +544,8 @@ const SHEET_VOCAB =
   /\b(voz|voice|vozes|voices|design|criatura|creature|olhos|eyes|anteninhas|antenas|antennae|orelhas|ears|mochila|backpack|roupa|roupas|wearing|outfit|cabelo|hair|express[ãa]o|expression|personalidade|personality|cor|cores|color|colour|anos de idade|years old|altura|tall|sotaque|accent|timbre|ton de voz|tone of voice|aparência|appearance|traços|features)\b/i
 const SHEET_NAME_HEAD = /^\p{Lu}[\p{L}'’-]{1,24}(?:\s\p{Lu}[\p{L}'’-]{1,24})?\s*[:：]\s*(.{12,})$/u
 const BEAT_LABEL_HEAD = /^(?:HOOK|GANCHO|INTRO|OUTRO|CTA|PAYOFF|PAGAMENTO|ESCALATION|ESCALADA|RHYTHM|RITMO|MICRO\s+(?:REWARD|RECOMPENSA)(?:\s*\d+)?|BEAT(?:\s*\d+)?|SCENE(?:\s*\d+)?|CENA(?:\s*\d+)?|FACT(?:\s*\d+)?|FATO(?:\s*\d+)?|PART(?:\s*\d+)?|STEP(?:\s*\d+)?)\s*(?:\([^)]*\))?\s*[:：]/i // KINEO-PARSER-VOICE-1510 — o mesmo vocabulário do INLINE_STAGE_PREFIX: rótulo de beat nunca é nome de personagem
-const AMBIGUOUS_DELIVERABLE_NOUN = /\b(voz|voice|ses|cenas?|scenes?|sahne)\b/gi // KINEO-PARSER-VOICE-1510 — palavras que a NARRAÇÃO usa ("Make no mistake, this voice…"); sozinhas não fazem a linha virar instrução
+const BEAT_MEIO_0812 = /^(?:BODY|CORPO|MIDDLE|DESENVOLVIMENTO|DESARROLLO|CUERPO)\s*(?:\([^)]*\))?\s*[:：]/ // KINEO-ROTULOS-FALADOS-0812 — só em MAIÚSCULAS: "Body: tall, blue eyes" segue ficha
+const AMBIGUOUS_DELIVERABLE_NOUN =/\b(voz|voice|ses|cenas?|scenes?|sahne)\b/gi // KINEO-PARSER-VOICE-1510 — palavras que a NARRAÇÃO usa ("Make no mistake, this voice…"); sozinhas não fazem a linha virar instrução
 /** KINEO-PARSER-VOICE-1510 — a linha só é "instrução" porque fala de voz/cena: sem essas palavras, nenhum entregável sobra. */
 function instructionOnlyByAmbiguousNoun(line: string): boolean { // KINEO-PARSER-VOICE-1510
   const u = unwrapLabelHead(line) // KINEO-PARSER-VOICE-1510
@@ -526,6 +557,7 @@ export function isCharacterSheetLine(line: string): boolean {
   if (!u) return false
   if (SPEECH_LABEL_LINE.test(u) || STAGE_LABEL_LINE.test(u)) return false
   if (BEAT_LABEL_HEAD.test(u)) return false // KINEO-PARSER-VOICE-1510 — "PAYOFF: [Pexels: x] Her voice was gone." é rótulo de BEAT + fala, não "Nome: ficha"
+  if (BEAT_MEIO_0812.test(u)) return false // KINEO-ROTULOS-FALADOS-0812 — "BODY: Her eyes were closed." é o meio do roteiro, não ficha: a seção inteira sumia
   const m = u.match(SHEET_NAME_HEAD)
   if (!m) return false
   const body = m[1]
@@ -734,7 +766,8 @@ function cleanNarration(raw: string, lenient = false, roteiroDeCinema = true, ce
     if (lenient ? isNeverSpeechLine(linha) : isDroppableLine(linha)) continue
     // Inline stage prefix ("HOOK: ...") — strip the label, keep the speech.
     if (soRotuloDeEstrutura(lenient ? unwrapLineDecoration(linha) : linha)) continue // KINEO-ROTEIRO-LIMPO-0312 — "Payoff" sozinho na linha (achado 2 do Gemini)
-    const stripped = semRotuloDeEstruturaNaLinha((lenient ? unwrapLineDecoration(linha) : linha).replace(INLINE_STAGE_PREFIX, '')) // KINEO-ROTEIRO-LIMPO-0312 — "**HOOK** …", "Hook: …", "HOOK What…"
+    const semEstrutura = semRotuloDeEstruturaNaLinha((lenient ? unwrapLineDecoration(linha) : linha).replace(INLINE_STAGE_PREFIX, '')) // KINEO-ROTEIRO-LIMPO-0312 — "**HOOK** …", "Hook: …", "HOOK What…"
+    const stripped = semRotuloDePapel(semEstrutura) // KINEO-ROTULOS-FALADOS-0812 — "BABA: …", "ELİF: …": o papel sai, a fala fica
     if (!stripped.trim()) continue
     if (lenient && BARE_STAGE_LINE.test(stripped.trim())) continue
     kept.push(stripped)
@@ -749,11 +782,12 @@ function cleanNarration(raw: string, lenient = false, roteiroDeCinema = true, ce
     .trim())
     .replace(/\s{2,}/g, ' ')
     .trim()
+  const semPapel = semRotuloDePapel(limpo).replace(/\s{2,}/g, ' ').trim() // KINEO-ROTULOS-FALADOS-0812 — "…çocuklar. ELİF: Harika…": papel depois de fim de frase
   // TRAVA DE SEGURANCA (KINEO-ROTEIRO-DE-CINEMA-2026-09-03): se as regras
   // novas comeram tudo, devolve exatamente o que o parser antigo devolveria.
   // Nenhum roteiro que funcionava pode virar string vazia por causa delas.
   if (roteiroDeCinema && !limpo) return cleanNarration(raw, lenient, false)
-  return limpo
+  return semPapel // KINEO-ROTULOS-FALADOS-0812
 }
 
 /**

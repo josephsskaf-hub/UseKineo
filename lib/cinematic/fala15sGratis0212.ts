@@ -241,11 +241,15 @@ export function pedidoDaFala0212(a: { palavras: number; secoes: { label: string;
 const CABECALHO_0212 = /^\s*(?:\*\*)?\s*(HOOK|MICRO\s+REWARD(?:\s*#?\s*\d+)?|ESCALATION|RHYTHM|PAYOFF)\b/i
 const PREFIXO_0212 = /^\s*(?:\*\*)?\s*(?:HOOK|MICRO\s+REWARD(?:\s*#?\s*\d+)?|ESCALATION|RHYTHM|PAYOFF)\b\s*(?:\([^)\n]*\))?\s*(?:\*\*)?\s*[:.\-–—]?\s*(?:\*\*)?\s*(?:\[[^\]\n]*\]\s*)*/i
 
+// KINEO-ROTULOS-FALADOS-0812 — "BODY:"/"CORPO:"/"MIDDLE:"… também é cabeçalho de seção (fecha o PAYOFF se vier depois dele).
+// Só em MAIÚSCULAS e com separador: "Body of water…" no começo de uma linha do PAYOFF continua sendo fala.
+const CABECALHO_MEIO_0812 = /^\s*(?:\*\*)?\s*(BODY|CORPO|MIDDLE|DESENVOLVIMENTO|DESARROLLO|CUERPO)\s*(?:\([^)\n]*\))?\s*(?:\*\*)?\s*[:：\-–—]/
+
 function corpoDoPayoff0212(script: string): string | null {
   let dentro = false
   const partes: string[] = []
   for (const linha of String(script ?? '').split(/\r?\n/)) {
-    const m = linha.match(CABECALHO_0212)
+    const m = linha.match(CABECALHO_0212) ?? linha.match(CABECALHO_MEIO_0812) // KINEO-ROTULOS-FALADOS-0812
     if (m) {
       if (dentro) break
       if (/^PAYOFF/i.test(m[1])) { dentro = true; const p = linha.match(PREFIXO_0212); partes.push(linha.slice(p ? p[0].length : 0)) }

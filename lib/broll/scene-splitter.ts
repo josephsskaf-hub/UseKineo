@@ -46,11 +46,17 @@ export function splitScriptToScenes(script: string): SceneSegment[] {
   return splitBySentences(text)
 }
 
+// KINEO-ROTULOS-FALADOS-0812 — o rótulo do MEIO ("BODY:", "CORPO:", "MIDDLE:", "DESENVOLVIMENTO:", "DESARROLLO:", "CUERPO:") abre
+// uma cena como HOOK/PAYOFF; sem isto ele ficava colado no texto da cena anterior ("…purr?\nBODY: Scientists…"). Só em
+// MAIÚSCULAS e com dois-pontos/traço, para "Body of water…" no começo de uma linha nunca virar rótulo.
+const MARCADOR_MEIO_0812 = /^(?:BODY|CORPO|MIDDLE|DESENVOLVIMENTO|DESARROLLO|CUERPO)\s*(?:\([^)\n]*\))?\s*[:：\-–—]\s*/
+const QUEBRA_NO_MEIO_0812 = /\n(?=(?:BODY|CORPO|MIDDLE|DESENVOLVIMENTO|DESARROLLO|CUERPO)\s*(?:\([^)\n]*\))?\s*[:：\-–—])/
+
 function splitByMarkers(text: string): SceneSegment[] {
   // Split at lines that begin a section header
   const parts = text.split(
     /\n(?=(?:HOOK|GANCHO|MICRO REWARD\s+\d+|MICRO RECOMPENSA\s+\d+|ESCALATION|ESCALADA|PAYOFF|PAGAMENTO|RECOMPENSA FINAL)[\s:(])/i,
-  )
+  ).flatMap((p) => p.split(QUEBRA_NO_MEIO_0812)) // KINEO-ROTULOS-FALADOS-0812
 
   const segments: SceneSegment[] = []
 
@@ -61,7 +67,7 @@ function splitByMarkers(text: string): SceneSegment[] {
     // Extract marker and body
     const markerMatch = trimmed.match(
       /^(HOOK|GANCHO|MICRO REWARD\s+\d+|MICRO RECOMPENSA\s+\d+|ESCALATION|ESCALADA|PAYOFF|PAGAMENTO|RECOMPENSA FINAL)[^:\n]*:?\s*/i,
-    )
+    ) ?? trimmed.match(MARCADOR_MEIO_0812) // KINEO-ROTULOS-FALADOS-0812 — "BODY: …" é cena de explicação (purposeFromMarker cai em 'explanation')
     if (!markerMatch) continue
 
     const marker = markerMatch[0]
