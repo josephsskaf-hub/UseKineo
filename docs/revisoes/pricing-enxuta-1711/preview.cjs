@@ -17,7 +17,7 @@ function render(before=false,signedIn=false,active=false,{billing='monthly',orde
  ...(release ? {'@/lib/growth/purchasePath0312':{...loader()('lib/growth/purchasePath0312'),CAMINHO_DA_COMPRA_0312:release}} : {}),
  react:{...React,useEffect:()=>{}},
  'next/link':{__esModule:true,default:({href,children,...props})=>React.createElement('a',{href,...props},children)},
- '@/components/InterfaceLanguage':{UiLabel:children,useInterfaceLanguage:()=> 'en'},
+ '@/components/InterfaceLanguage':{UiLabel:children,useInterfaceLanguage:()=> 'en',useUiCopy:()=>(en)=>en}, // KINEO-SITE-NOVO-TODOS-0812 — com 'all', o Pricing real usa a LibraryTab do site novo
  '@/components/FreeTierOfferProvider':{useFreeTierOffer:()=>loader()('lib/freeTierOffer').getFreeTierOffer()},
  '@/components/Kling4PaidNotice':{__esModule:true,default:noop,useKling4PaidAvailability:()=>null},
  '@/components/AppearanceSettings':{AppearanceSettingsButton:noop}, '@/components/SiteSettingsMenu':{__esModule:true,default:noop}, // KINEO-MENU-CONFIG-1811: o botão de configurações entrou no lugar do de aparência
