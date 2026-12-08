@@ -17,6 +17,7 @@ html[data-theme='light']{--kn-amber:#9a5207;--kn-amber-ink:#fff8ee;--kn-amber-so
 .bg-blue-500,.bg-blue-600{background-color:var(--kn-amber)!important;color:var(--kn-amber-ink)!important}
 html :is(.kineo-gaveta,.kineo-topbar,.kineo-mobile-nav,.recreate .rc-nav){--nav-navy:#121416;--card2:#1b1e21;--text:#f2f0eb;--text2:#d9d6cf;--muted:#aeb3b8;--muted2:#c3c6c9;--accent:#f0a44a;--on-accent:#1c1205;--accent-soft:rgba(240,164,74,.14);--border:#2c3035;--border2:#3d4248}
 html .kmc{--accent:var(--kn-amber);--on-accent:var(--kn-amber-ink);--accent-soft:var(--kn-amber-soft)}
+html[data-theme='dark'] .kmc{--card:#1b1e21;--card2:#24282c;--text:#f2f0eb;--text2:#d9d6cf;--muted:#aeb3b8;--muted2:#c3c6c9;--border:#33383d;--border2:#454b51}
 :root,html[data-theme]{--accent:var(--kn-amber);--on-accent:var(--kn-amber-ink);--accent-soft:var(--kn-amber-soft);--brand:var(--kn-amber);--cta-shadow-color:var(--kn-amber-line)}
 html .gv-card:not(.render-workspace-primary):not(.done-result){--card:#1b1e21;--card2:#22262a;--border:#3a3f45;--text:#f2f0eb;--text2:#d9d6cf;--muted:#aeb3b8;--muted2:#9aa0a6;--indigo:#f0a44a;--accent:#f0a44a;--accent-soft:rgba(240,164,74,.14);--on-accent:#1c1205}
 html .appearance-mini b{background:var(--kn-amber)}
