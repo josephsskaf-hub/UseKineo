@@ -103,4 +103,10 @@ html .klp.edition-home .knb .knb-cta,html .klp.edition-home > nav .nav-right .bt
   html .edition-home .edition-screen { top:0; width:100%; height:clamp(244px,39svh,372px); object-fit:cover; object-position:60% center; }
   html .edition-home .edition-screen-shade { background:linear-gradient(180deg,transparent 29%,var(--film-base) 48%); }
 }
+/* KINEO-SITE-NOVO-SEM-AZUL-0812 [dono 08/12 15:08, print da home: "tá azul ainda"] — o azul da casa velha (--blue, rgba(41,151,255)) vira o âmbar do Luz de set */
+html .klp.edition-home{--blue:var(--sp-action)}
+html .klp.edition-home .sec-eyebrow,html .klp.edition-home .link{color:var(--sp-action)!important}
+html .klp.edition-home .cmp thead th.us,html .klp.edition-home .cmp td.us{background:color-mix(in srgb,var(--sp-action) 10%,transparent)!important;box-shadow:inset 1px 0 0 color-mix(in srgb,var(--sp-action) 28%,transparent),inset -1px 0 0 color-mix(in srgb,var(--sp-action) 28%,transparent)!important}
+html .klp.edition-home .cmp td.us::before{color:var(--sp-action)!important}
+@media(max-width:759px){html .klp.edition-home .cmp td.us{box-shadow:inset 2px 0 0 var(--sp-action)!important}}
 `

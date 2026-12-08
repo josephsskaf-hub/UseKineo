@@ -1,15 +1,20 @@
 'use client'
 
-import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
-import { houseFilms } from '@/lib/seo/houseFilmIdeas'
-import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
 import { engineLabelFor } from '@/lib/engineLabel'
 
-const id = 'fbc5d391-316f-4757-aa54-0565f698cb9f'
-// Native 1400 × 782 frame at 3.5 s from this same curated house preview.
-const poster = '/posters/site-novo-0712/dinner-still-warm-cabin.webp'
+// KINEO-SITE-NOVO-NAVIO-0812 [dono 08/12 15:08: "não vende mais Kling 2,5 ... quando eu vi essa tela, eu pensei que ela era um vídeo.
+// Eu quero que tenha um vídeo que a gente fez ... dessa tempestade rodando"] — o topo troca o filme de 07/09 (Kling 2.5) pelo filme da
+// casa de 08/12 (videos ff52f3d4, conta da casa, 15 s, engine_used 'omni', quality_mode 'cinematic_ai'), tocando sozinho e mudo.
+// O vídeo é um recorte horizontal limpo do meio do filme vertical (sem legenda queimada e sem marca d'água); o selo diz o motor REAL.
+const id = 'ff52f3d4-0786-40bc-82f9-9eba4ab996f9'
+const videoPath = '/previews/site-novo-0812/navio-tempestade-ff52f3d4.mp4'
+const poster = '/posters/site-novo-0812/navio-tempestade-ff52f3d4.webp'
+const title = 'Dinner still warm, everyone gone'
+const idea = 'The ship was found sailing perfectly through the storm. Dinner still warm on the table. Candles still lit. But every single person on board was gone. Only the radio kept crackling. Nobody ever found out why.'
+const engineLabel = engineLabelFor('cinematic_ai', 'omni')
 
 type Props = {
   idea: string
@@ -20,14 +25,21 @@ type Props = {
   box: RefObject<HTMLDivElement>
 }
 
-export default function SalviaOpening({ idea, changeIdea, submit, controls, error, box }: Props) {
-  const [film] = useState(() => houseFilms().find(item => item.id === id)!)
-  const clip = PUBLIC_ENGINE_EXAMPLES.find(item => item.id === id)!
-  const engineLabel = engineLabelFor(clip.engine)
+export default function SalviaOpening({ idea: value, changeIdea, submit, controls, error, box }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
+
+  // Toca sozinho (mudo, em laço). Quem pede menos movimento fica no pôster e tem o botão.
+  useEffect(() => {
+    const player = video.current
+    if (!player) return
+    let calm = false
+    try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { /* sem matchMedia: toca */ }
+    if (calm) return
+    player.play().catch(() => { /* autoplay barrado: fica o pôster e o botão */ })
+  }, [])
 
   async function togglePreview() {
     const player = video.current
@@ -40,11 +52,11 @@ export default function SalviaOpening({ idea, changeIdea, submit, controls, erro
   }
 
   return <section className="edition-opening" aria-labelledby="edition-film-title">
-    <video ref={video} className="edition-screen" poster={poster} src={clip.videoPath} muted playsInline loop preload="none"
-      aria-label={film.title} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
+    <video ref={video} className="edition-screen" poster={poster} src={videoPath} muted playsInline loop autoPlay preload="metadata"
+      aria-label={title} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
     <div className="edition-screen-shade" aria-hidden="true" />
     <div className="edition-play-row">
-      {failed ? <a href={clip.videoPath}><UiLabel>Open preview</UiLabel></a>
+      {failed ? <a href={videoPath}><UiLabel>Open preview</UiLabel></a>
         : <button type="button" onClick={togglePreview} aria-pressed={playing}><UiLabel>{playing ? 'Pause preview' : 'Play preview'}</UiLabel></button>}
     </div>
     <div className="edition-foreground">
@@ -54,13 +66,13 @@ export default function SalviaOpening({ idea, changeIdea, submit, controls, erro
       </div>
       <figure className="edition-prompt">
         <figcaption><UiLabel>Original prompt</UiLabel>{engineLabel && ' · ' + engineLabel}</figcaption>
-        <blockquote lang="en">{film.idea}</blockquote>
+        <blockquote lang="en">{idea}</blockquote>
       </figure>
       <div className="edition-composer" data-home-idea-box="" ref={box}>
         <form onSubmit={event => { event.preventDefault(); submit() }}>
           <div className="edition-field-label"><label htmlFor="edition-idea"><UiLabel>Your film idea</UiLabel></label>
-            <button type="button" onClick={() => { changeIdea(film.idea); field.current?.focus() }}><UiLabel>Use this prompt</UiLabel></button></div>
-          <textarea id="edition-idea" ref={field} value={idea} onChange={e => changeIdea(e.target.value)} placeholder="A radio crackles aboard an empty ship…" />
+            <button type="button" onClick={() => { changeIdea(idea); field.current?.focus() }}><UiLabel>Use this prompt</UiLabel></button></div>
+          <textarea id="edition-idea" ref={field} value={value} onChange={e => changeIdea(e.target.value)} placeholder="A radio crackles aboard an empty ship…" />
           {error && <p role="alert">{error}</p>}
           <button className="edition-open-editor" type="submit"><UiLabel>Open film editor</UiLabel><span aria-hidden="true">→</span></button>
         </form>
@@ -69,4 +81,3 @@ export default function SalviaOpening({ idea, changeIdea, submit, controls, erro
     {controls}
   </section>
 }
-

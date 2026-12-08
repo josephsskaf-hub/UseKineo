@@ -88,17 +88,25 @@ requireFailure('Create fora da chave', () => {
 // ── 50/50 split & telemetry contracts behind SITE_NOVO_SALVIA_0712 = false + SITE_NOVO_SPLIT_MODE = 'off' ──
 const splitSrc = read('lib/siteNovoSplit0812.ts')
 const splitOff = evaluate(splitSrc, { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } })
-// KINEO-SITE-NOVO-INTERNO-0812 — padrão aceito: 'off' ou 'internal' (só conta da casa). 'ab50'/'all' em produção falha.
-const SPLIT_DEFAULT_OK = ['off', 'internal']
-assert.ok(SPLIT_DEFAULT_OK.includes(splitOff.SITE_NOVO_SPLIT_MODE), `SITE_NOVO_SPLIT_MODE padrão deve ser off ou internal, veio ${splitOff.SITE_NOVO_SPLIT_MODE}`)
+// KINEO-SITE-NOVO-INTERNO-0812 · KINEO-SITE-NOVO-TODOS-0812 [dono 08/12 15:07: "Agora, para todos"] — padrão aceito: 'off', 'internal'
+// ou 'all' (todos na mesma página: paridade humano/robô). 'ab50' em produção falha (sorteio sem decisão do dono).
+const SPLIT_DEFAULT_OK = ['off', 'internal', 'all']
+assert.ok(SPLIT_DEFAULT_OK.includes(splitOff.SITE_NOVO_SPLIT_MODE), `SITE_NOVO_SPLIT_MODE padrão deve ser off, internal ou all, veio ${splitOff.SITE_NOVO_SPLIT_MODE}`)
 assert.equal(splitOff.isSiteNovoSplitActive('off', false), false)
-// Visitante anônimo e robô no padrão: nada exposto, nada sorteado
-assert.equal(splitOff.resolveSiteNovoUiExposure({}), false)
-assert.equal(splitOff.assignSiteNovoArm({ visitorId: 'visitor-1234567890abcdef', userAgent: 'Mozilla/5.0' }).expose, false)
-assert.equal(splitOff.assignSiteNovoArm({ visitorId: 'visitor-1234567890abcdef', userAgent: 'Mozilla/5.0' }).arm, 'control')
-assert.equal(splitOff.shouldMintSiteNovoCookie({ method: 'GET', pathname: '/', accept: 'text/html' }), false)
-assert.equal(splitOff.shouldMintSiteNovoCookie({ method: 'GET', pathname: '/pricing', accept: 'text/html' }), false)
-assert.deepEqual(splitOff.siteNovoMetadata({ visitorId: 'visitor-1234567890abcdef', userId: 'user-1234567890abcdef' }), {})
+// Modo 'internal': visitante anônimo e robô sem nada exposto, nada sorteado
+assert.equal(splitOff.resolveSiteNovoUiExposure({ mode: 'internal', flag: false }), false)
+assert.equal(splitOff.assignSiteNovoArm({ mode: 'internal', flag: false, visitorId: 'visitor-1234567890abcdef', userAgent: 'Mozilla/5.0' }).expose, false)
+assert.equal(splitOff.assignSiteNovoArm({ mode: 'internal', flag: false, visitorId: 'visitor-1234567890abcdef', userAgent: 'Mozilla/5.0' }).arm, 'control')
+// Modo 'all': humano e robô na MESMA página (o robô só fica fora do denominador)
+assert.equal(splitOff.resolveSiteNovoUiExposure({ mode: 'all', flag: false }), true)
+assert.equal(splitOff.assignSiteNovoArm({ mode: 'all', flag: false, visitorId: 'visitor-1234567890abcdef', userAgent: 'Googlebot/2.1' }).arm, 'luz_de_set')
+assert.equal(splitOff.assignSiteNovoArm({ mode: 'all', flag: false, visitorId: 'visitor-1234567890abcdef', userAgent: 'Mozilla/5.0' }).arm, 'luz_de_set')
+// Modo 'off': nada
+for (const m of ['off', 'internal']) {
+  assert.equal(splitOff.shouldMintSiteNovoCookie({ mode: m, flag: false, method: 'GET', pathname: '/', accept: 'text/html' }), false)
+  assert.equal(splitOff.shouldMintSiteNovoCookie({ mode: m, flag: false, method: 'GET', pathname: '/pricing', accept: 'text/html' }), false)
+}
+assert.deepEqual(splitOff.siteNovoMetadata({ mode: 'off', flag: false, visitorId: 'visitor-1234567890abcdef', userId: 'user-1234567890abcdef' }), {})
 
 // When ab50 is active, split covers ALL HTML GET routes (never only '/'), skips /api, prefetches & static assets
 assert.equal(splitOff.shouldMintSiteNovoCookie({ mode: 'ab50', flag: false, method: 'GET', pathname: '/pricing', accept: 'text/html' }), true)
@@ -136,7 +144,7 @@ assert.match(read('app/api/stripe/checkout/route.ts'), /siteNovoCheckoutMetadata
 
 const SPLIT_LINE_RE = /SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = '[a-z0-9]+'/
 assert.match(splitSrc, SPLIT_LINE_RE)
-for (const bad of ['ab50', 'all']) {
+for (const bad of ['ab50']) {
   requireFailure(`split ${bad} em produção`, () => assert.ok(SPLIT_DEFAULT_OK.includes(evaluate(splitSrc.replace(SPLIT_LINE_RE, `SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = '${bad}'`), { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } }).SITE_NOVO_SPLIT_MODE)))
 }
 requireFailure('leak quando OFF no middleware', () => {

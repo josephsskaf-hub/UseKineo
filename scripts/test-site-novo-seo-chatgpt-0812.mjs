@@ -78,6 +78,14 @@ function withFlagTrue(replacements = {}) {
   return { ...replacements, [SALVIA_MOD]: salvia }
 }
 
+function withSplitOff(replacements = {}) {
+  const split = (replacements[SPLIT_MOD] ?? source(SPLIT_MOD)).replace(
+    /export const SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = '[a-z0-9]+'/,
+    "export const SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'off'",
+  )
+  return { ...replacements, [SPLIT_MOD]: split }
+}
+
 function withSplitAll(replacements = {}) {
   const split = (replacements[SPLIT_MOD] ?? source(SPLIT_MOD)).replace(
     /export const SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = '[a-z0-9]+'/,
@@ -97,14 +105,17 @@ const TARGET_PAGES = [
 ]
 
 function verify(replacements = {}) {
-  const offLoader = make(replacements)
-  const onLoader = make(withFlagTrue(replacements))
+  // KINEO-SITE-NOVO-TODOS-0812 [dono 08/12 15:07: "Agora, para todos"] — o padrão de produção virou 'all'; o R1 continua provando
+  // que, com a chave em 'off', as páginas citadas pelo ChatGPT emitem 0 bytes da roupa nova (a reversão precisa disso).
+  const defaultLoader = make(replacements)
+  const offLoader = make(withSplitOff(replacements))
+  const onLoader = make(withFlagTrue(withSplitOff(replacements)))
   const splitAllLoader = make(withSplitAll(replacements))
 
-  // R1: Defaults OFF
+  // R1: chave OFF
   assert.equal(offLoader(SALVIA_MOD).SITE_NOVO_SALVIA_0712, false, 'R1 SITE_NOVO_SALVIA_0712 default false')
-  // KINEO-SITE-NOVO-INTERNO-0812 — 'internal' (só conta da casa logada) também deixa as páginas públicas sem roupa nova.
-  assert.ok(['off', 'internal'].includes(offLoader(SPLIT_MOD).SITE_NOVO_SPLIT_MODE), 'R1 SITE_NOVO_SPLIT_MODE default off ou internal')
+  assert.ok(['off', 'internal', 'all'].includes(defaultLoader(SPLIT_MOD).SITE_NOVO_SPLIT_MODE), 'R1 SITE_NOVO_SPLIT_MODE padrão off, internal ou all')
+  assert.equal(offLoader(SPLIT_MOD).SITE_NOVO_SPLIT_MODE, 'off', 'R1 withSplitOff troca a linha do padrão')
   assert.equal(splitAllLoader(SPLIT_MOD).SITE_NOVO_SPLIT_MODE, 'all', 'R2 withSplitAll troca a linha do padrão')
   assert.equal(offLoader(SEO_MOD).isSiteNovoPublicSeoActive(), false, 'R1 public SEO helper default false')
   assert.equal(onLoader(SEO_MOD).isSiteNovoPublicSeoActive(), true, 'R2 public SEO helper active when flag true')

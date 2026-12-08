@@ -77,7 +77,7 @@ export default function PricingPage({ searchParams = {} }: {
   // dela e o Starter em destaque ANTES da tabela. Interruptor 'off' ou outro `from`: exatamente o retorno de sempre.
   const usual = <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
   const entry = visitorPlanEntry(searchParams)
-  const plans = (CAMINHO_DA_COMPRA_0312 === 'on' && (entry || PLANOS_BOTAO_NO_TOPO_0712)) || SITE_NOVO_SPLIT_MODE === 'internal'
+  const plans = (CAMINHO_DA_COMPRA_0312 === 'on' && (entry || PLANOS_BOTAO_NO_TOPO_0712)) || SITE_NOVO_SPLIT_MODE !== 'off' // KINEO-SITE-NOVO-TODOS-0812 — 'internal' e 'all' decidem a roupa no servidor (ViewerPlanEntry)
     ? <ViewerPlanEntry entry={entry} usual={usual} />
     : usual
   if (regiaoPagaStripMount(searchParams.from)) return <><PreviewPricingStrip />{plans}</>

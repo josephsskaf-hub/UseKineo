@@ -83,6 +83,9 @@ export default function PricingFilmeGratisTopo({ signedIn, paisComGratis }: { si
   }, [estado])
 
   if (!FILMES.length) return null
+  // KINEO-PRICING-SEM-VITRINE-0812 [dono 08/12 15:07, print da /pricing: "precisa tirar essa parte"] — sem convite ao filme grátis, a faixa
+  // era só a vitrine "Films made with Kineo" empurrando os planos para baixo. Some; o convite (visitante e conta com grátis) fica.
+  if (estado.tipo === 'sem_gratis') return null
   const convida = estado.tipo === 'visitante' || estado.tipo === 'conta_com_gratis' || estado.tipo === 'decidindo'
   const href = estado.tipo === 'conta_com_gratis' ? estado.href : FAIXA_HREF_VISITANTE
   return (
