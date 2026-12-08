@@ -4,7 +4,46 @@ import type { FilmEngineEvent } from '@/lib/engineLabel'
 import { autoNotesByVideoId, reviewerNotesByLink, FILM_AUTO_NOTE_VERSION, type AutoFilmNote, type FilmNotes, type ReviewerFilmNote } from './filmNotes'
 
 type Db = Pick<SupabaseClient, 'from'>
+type AuthUserLookup = {
+  auth?: {
+    admin?: {
+      getUserById?: (id: string) => Promise<{
+        data?: { user?: { id?: string | null; banned_until?: string | null } | null } | null
+        error?: unknown
+      }>
+    }
+  }
+}
 type FilmKey = { id: string; video_url: string | null }
+
+export function isUserBannedUntil(bannedUntil: unknown, now = Date.now()): boolean {
+  if (typeof bannedUntil !== 'string') return false
+  const trimmed = bannedUntil.trim()
+  if (!trimmed) return false
+  const parsed = Date.parse(trimmed)
+  return Number.isNaN(parsed) || parsed > now
+}
+
+export async function readBlockedUserIds(db: AuthUserLookup, userIds: readonly string[], now = Date.now()): Promise<Set<string>> {
+  const getUserById = db.auth?.admin?.getUserById
+  if (typeof getUserById !== 'function') return new Set()
+  const unique = [...new Set(userIds.filter(Boolean))]
+  const blocked = new Set<string>()
+  for (let start = 0; start < unique.length; start += 8) {
+    const chunk = unique.slice(start, start + 8)
+    await Promise.all(chunk.map(async id => {
+      try {
+        const res = await getUserById.call(db.auth?.admin, id)
+        if (res && !res.error && isUserBannedUntil(res.data?.user?.banned_until, now)) {
+          blocked.add(id)
+        }
+      } catch {
+        /* transient auth lookup failure does not hide unbanned accounts */
+      }
+    }))
+  }
+  return blocked
+}
 
 export async function readFilmBatches<T>(values: readonly string[], load: (batch: string[]) => Promise<T[]>): Promise<T[]> {
   const keys = [...new Set(values)]

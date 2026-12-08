@@ -19,7 +19,7 @@ import {
   type FilmNoteWindow,
   type OrdinalDurationSegment,
 } from '@/lib/admin/filmNotes'
-import { readAutoFilmNotes, readFilmAccountOrdinals, readFilmBatches, readFilmEngineData, readFilmEngineEvents, readReviewerFilmNotes } from '@/lib/admin/filmNotesRead'
+import { readAutoFilmNotes, readBlockedUserIds, readFilmAccountOrdinals, readFilmBatches, readFilmEngineData, readFilmEngineEvents, readReviewerFilmNotes } from '@/lib/admin/filmNotesRead'
 import { createLiveCache } from '@/lib/admin/liveCache'
 import { MONITOR_LIMIT, filmEngineProfile, reviewerScore, type FilmMonitorSnapshot, type MonitorFilm } from '@/lib/admin/filmMonitor'
 
@@ -94,12 +94,15 @@ export async function GET() {
         .like('quality_mode', 'cinematic%').eq('status', 'completed').gte('created_at', since)
         .not('video_url', 'is', null) as never, { route, table: 'videos' })
       const videos = data ?? []
-      const owners = await readFilmBatches(videos.flatMap(film => film.user_id ? [film.user_id] : []), async batch =>
-        (await readAll<OwnerProfile>(() => db.from('profiles')
-          .select('id,email,plan').in('id', batch) as never, { route, table: 'profiles' })).data ?? [])
+      const [owners, blockedUsers] = await Promise.all([
+        readFilmBatches(videos.flatMap(film => film.user_id ? [film.user_id] : []), async batch =>
+          (await readAll<OwnerProfile>(() => db.from('profiles')
+            .select('id,email,plan').in('id', batch) as never, { route, table: 'profiles' })).data ?? []),
+        readBlockedUserIds(db, videos.flatMap(film => film.user_id ? [film.user_id] : []), now),
+      ])
       const ownerById = new Map<string, OwnerProfile>()
       for (const owner of owners) {
-        if (owner.email?.trim() && !isInternalEmail(owner.email)) ownerById.set(owner.id, owner)
+        if (owner.email?.trim() && !isInternalEmail(owner.email) && !blockedUsers.has(owner.id)) ownerById.set(owner.id, owner)
       }
       const films = videos.filter(film => film.video_url && ownerById.has(film.user_id))
       const [reviews, receipts15, receipts, ordinals] = await Promise.all([
@@ -149,13 +152,14 @@ export async function GET() {
       const byReview = new Map((matchedNotes.data || []).slice().reverse().map(r => [r.link,r]))
       const selectedFilms = [...videos, ...(matchedFilms.data ?? [])]
       const ownerIds = selectedFilms.flatMap(film => film.user_id ? [film.user_id] : [])
-      const [engineData, automatic, receipts15, ownerRows, ordinals] = await Promise.all([
+      const [engineData, automatic, receipts15, ownerRows, ordinals, blockedUsers] = await Promise.all([
         readFilmEngineData(db, selectedFilms.flatMap(film => film.render_id ? [film.render_id] : []), route),
         readAutoFilmNotes(db, selectedFilms.map(film => film.id), route).catch(() => null),
         readFilm15Receipts(db, selectedFilms, route).catch(() => new Map<string, Film15Receipt>()),
         readFilmBatches(ownerIds, async batch => (await readAll<OwnerProfile>(() => db.from('profiles')
           .select('id,email,signup_country,last_country,plan').in('id', batch) as never, { route, table: 'profiles' })).data ?? []),
         readFilmAccountOrdinals(db, ownerIds, route),
+        readBlockedUserIds(db, ownerIds),
       ])
       const owners = new Map(ownerRows.map(owner => [owner.id, owner]))
       const reviewers = reviewerNotesByLink([...(matchedNotes.data ?? []), ...reviews])
@@ -175,10 +179,13 @@ export async function GET() {
       }
       const reviewedFilms = new Map<string, MonitorFilm>()
       for (const review of reviews) {
-        const film = render(byVideo.get(review.link), review)
+        const matchedFilm = byVideo.get(review.link)
+        if (matchedFilm?.user_id && blockedUsers.has(matchedFilm.user_id)) continue
+        const film = render(matchedFilm, review)
         if (!reviewedFilms.has(film.id)) reviewedFilms.set(film.id, film)
       }
-      return { recent: videos.map(f => render(f,byReview.get(f.video_url))), reviews: [...reviewedFilms.values()], checked: new Date().toISOString() }
+      const visibleRecent = videos.filter(f => !f.user_id || !blockedUsers.has(f.user_id))
+      return { recent: visibleRecent.map(f => render(f,byReview.get(f.video_url))), reviews: [...reviewedFilms.values()], checked: new Date().toISOString() }
     })
     const resolvedStats = await stats
     return NextResponse.json({
