@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { engineLabelFor } from '@/lib/engineLabel'
+import { fonteCinema } from '@/components/siteNovo/fonteCinema'
 
 // KINEO-SITE-NOVO-NAVIO-0812 [dono 08/12 15:08: "não vende mais Kling 2,5 ... quando eu vi essa tela, eu pensei que ela era um vídeo.
 // Eu quero que tenha um vídeo que a gente fez ... dessa tempestade rodando"] — o topo troca o filme de 07/09 (Kling 2.5) pelo filme da
@@ -13,7 +14,8 @@ const id = 'ff52f3d4-0786-40bc-82f9-9eba4ab996f9'
 const videoPath = '/previews/site-novo-0812/navio-tempestade-ff52f3d4.mp4'
 const poster = '/posters/site-novo-0812/navio-tempestade-ff52f3d4.webp'
 const title = 'Dinner still warm, everyone gone'
-const idea = 'The ship was found sailing perfectly through the storm. Dinner still warm on the table. Candles still lit. But every single person on board was gone. Only the radio kept crackling. Nobody ever found out why.'
+// KINEO-TOPO-CINEMA-0812 [dono 08/12 16:05: "deixar mais vídeo, menos texto"; 16:10: "gostei do modelo todo aberto"] — sai o bloco
+// "Original prompt" e o "Use this prompt"; as ideias prontas ficam em "Ready ideas". O vídeo ocupa a tela inteira.
 const engineLabel = engineLabelFor('cinematic_ai', 'omni')
 
 type Props = {
@@ -27,7 +29,6 @@ type Props = {
 
 export default function SalviaOpening({ idea: value, changeIdea, submit, controls, error, box }: Props) {
   const video = useRef<HTMLVideoElement>(null)
-  const field = useRef<HTMLTextAreaElement>(null)
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -52,28 +53,26 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
     } catch { setFailed(true) }
   }
 
-  return <section className="edition-opening" aria-labelledby="edition-film-title">
+  return <section className={'edition-opening ' + fonteCinema.variable} aria-labelledby="edition-film-title">
     <video ref={video} className="edition-screen" poster={poster} src={videoPath} muted playsInline loop autoPlay preload="metadata"
       aria-label={title} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
     <div className="edition-screen-shade" aria-hidden="true" />
     <div className="edition-play-row">
       {failed ? <a href={videoPath}><UiLabel>Open preview</UiLabel></a>
-        : <button type="button" onClick={togglePreview} aria-pressed={playing}><UiLabel>{playing ? 'Pause preview' : 'Play preview'}</UiLabel></button>}
+        : <button type="button" onClick={togglePreview} aria-pressed={playing} aria-label={playing ? 'Pause preview' : 'Play preview'} title={playing ? 'Pause preview' : 'Play preview'}>
+          {playing ? <svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="1" /><rect x="8.5" y="2" width="3" height="10" rx="1" /></svg>
+            : <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5z" /></svg>}
+        </button>}
     </div>
     <div className="edition-foreground">
       <div className="edition-title-block">
         <p className="edition-credit"><UiLabel>House film</UiLabel>{engineLabel && ' · ' + engineLabel}</p>
         <h1 id="edition-film-title">Dinner still warm.<span>Everyone gone.</span></h1>
       </div>
-      <figure className="edition-prompt">
-        <figcaption><UiLabel>Original prompt</UiLabel>{engineLabel && ' · ' + engineLabel}</figcaption>
-        <blockquote lang="en">{idea}</blockquote>
-      </figure>
       <div className="edition-composer" data-home-idea-box="" ref={box}>
         <form onSubmit={event => { event.preventDefault(); submit() }}>
-          <div className="edition-field-label"><label htmlFor="edition-idea"><UiLabel>Your film idea</UiLabel></label>
-            <button type="button" onClick={() => { changeIdea(idea); field.current?.focus() }}><UiLabel>Use this prompt</UiLabel></button></div>
-          <textarea id="edition-idea" ref={field} value={value} onChange={e => changeIdea(e.target.value)} placeholder="A radio crackles aboard an empty ship…" />
+          <label className="edition-sr" htmlFor="edition-idea"><UiLabel>Your film idea</UiLabel></label>
+          <textarea id="edition-idea" rows={1} value={value} onChange={e => changeIdea(e.target.value)} placeholder="A radio crackles aboard an empty ship…" />
           {error && <p role="alert">{error}</p>}
           <button className="edition-open-editor" type="submit"><UiLabel>Open film editor</UiLabel><span aria-hidden="true">→</span></button>
         </form>
