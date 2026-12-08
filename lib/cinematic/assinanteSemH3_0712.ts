@@ -272,7 +272,8 @@ export function decidirBloqueioH3Assinante0712(args: {
 
 /**
  * Relatório de ensaio sem gasto (`dry_run: true`, conta da casa): mostra a decisão real com a chave atual
- * E a simulação com a chave ligada ('public'), provando que assinante de 15 a 30 s NUNCA despacha H3.
+ * (inclusive na porta `casa` em `'internal'`) E a simulação com a chave ligada ('public'), usando a fala
+ * MEDIDA quando disponível para bater com o pedido real.
  */
 export function relatoEnsaioAssinanteSemH3_0712(args: {
   modo?: ModoAssinanteSemH3_0712
@@ -286,6 +287,7 @@ export function relatoEnsaioAssinanteSemH3_0712(args: {
   modoVoz: 'narrador' | 'personagens'
   palavrasFala: number
   palavrasPorSegundo: number
+  falaMedidaSegundos?: number | null
 }): Record<string, unknown> | null {
   if (!args.casaExata || args.duration < ASSINANTE_SEM_H3_MIN_DURACAO_S || args.duration > ASSINANTE_SEM_H3_MAX_DURACAO_S) {
     return null
@@ -293,35 +295,62 @@ export function relatoEnsaioAssinanteSemH3_0712(args: {
   const modo = args.modo ?? ASSINANTE_SEM_H3_0712
   const wps = typeof args.palavrasPorSegundo === 'number' && Number.isFinite(args.palavrasPorSegundo) && args.palavrasPorSegundo > 0 ? args.palavrasPorSegundo : 2.5
   const estimadaS = Math.round((args.palavrasFala / wps) * 100) / 100
-  const passouDe155 = estimadaS > ASSINANTE_15S_TETO_BLOCO_S
-  const falaSim = { cabe: !passouDe155, reason: passouDe155 ? 'narration_over_kling4_15s' : 'fits', seconds: estimadaS }
+  const medidaS =
+    typeof args.falaMedidaSegundos === 'number' && Number.isFinite(args.falaMedidaSegundos) && args.falaMedidaSegundos > 0
+      ? Math.round(args.falaMedidaSegundos * 100) / 100
+      : null
+  const falaUsadaS = medidaS ?? estimadaS
+  const fonteFala: 'medida' | 'estimada' = medidaS !== null ? 'medida' : 'estimada'
+  const passouDe155 = falaUsadaS > ASSINANTE_15S_TETO_BLOCO_S
+  const falaSim = { cabe: !passouDe155, reason: passouDe155 ? 'narration_over_kling4_15s' : 'fits', seconds: falaUsadaS }
+
+  const simularCom = (modoSim: ModoAssinanteSemH3_0712, casaSim: boolean, portaSim: PortaDoFilme15s0212 | null) => {
+    const ritmoAntes = decidirRitmoAssinante15s0712({ modo: modoSim, casaExata: casaSim, porta: portaSim, fala: falaSim, fase: 'antes_do_encaixe' })
+    const insisteEncaixe = insistirNoEncaixeAssinante0712({ modo: modoSim, casaExata: casaSim, porta: portaSim, verbatim: args.verbatim })
+    // No pedido real (route.ts:9022), `if (porta0212 && verbatim) return fala` sai antes do 1,15x pos_encaixe,
+    // levando fala verbatim > 16,5 s direto ao degrau de filme mais longo (planoFalaLongaAssinante0712).
+    const ritmoDepois = args.verbatim
+      ? { tentar: false as const }
+      : decidirRitmoAssinante15s0712({ modo: modoSim, casaExata: casaSim, porta: portaSim, fala: falaSim, fase: 'pos_encaixe' })
+    const planoLonga = planoFalaLongaAssinante0712({
+      modo: modoSim,
+      casaExata: casaSim,
+      porta: portaSim,
+      fala: falaSim,
+      aspecto: args.aspecto,
+      ehStandard: args.ehStandard,
+      estrelaAtiva: args.estrelaAtiva,
+      modoVoz: args.modoVoz,
+    })
+    const estrategia = args.duration > 15
+      ? 'omni_multibloco_sem_h3'
+      : !passouDe155
+        ? 'cabe_direto_gemini_15s'
+        : ritmoAntes.tentar
+          ? 'ritmo_1_08x_gemini_15s'
+          : insisteEncaixe
+            ? 'encurtar_3_rodadas_ou_ritmo_1_15x_ou_omni_multibloco'
+            : ritmoDepois.tentar
+              ? 'ritmo_1_15x_gemini_15s'
+              : planoLonga.ativo
+                ? 'omni_multibloco_depois_kling4_sem_h3'
+                : 'sem_filme_estorno'
+    return {
+      estrategia,
+      ritmo_1_08x: ritmoAntes.tentar,
+      encurtador_insiste_3_rodadas: insisteEncaixe,
+      ritmo_1_15x_pos_encaixe: ritmoDepois.tentar,
+      plano_se_ainda_acima_15_5s: planoLonga,
+      terceiro_degrau: 'sem_filme_estorno',
+      h3_permitido: false,
+      evento_recusa: ASSINANTE_SEM_H3_0712_EVENTO,
+    }
+  }
+
   const portaSim: PortaDoFilme15s0212 = args.porta ?? 'pago'
-  const ritmoAntes = decidirRitmoAssinante15s0712({ modo: 'public', casaExata: false, porta: portaSim, fala: falaSim, fase: 'antes_do_encaixe' })
-  const insisteEncaixe = insistirNoEncaixeAssinante0712({ modo: 'public', casaExata: false, porta: portaSim, verbatim: args.verbatim })
-  const ritmoDepois = decidirRitmoAssinante15s0712({ modo: 'public', casaExata: false, porta: portaSim, fala: falaSim, fase: 'pos_encaixe' })
-  const planoLonga = planoFalaLongaAssinante0712({
-    modo: 'public',
-    casaExata: false,
-    porta: portaSim,
-    fala: falaSim,
-    aspecto: args.aspecto,
-    ehStandard: args.ehStandard,
-    estrelaAtiva: args.estrelaAtiva,
-    modoVoz: args.modoVoz,
-  })
-  const estrategiaPrevista = args.duration > 15
-    ? 'omni_multibloco_sem_h3'
-    : !passouDe155
-      ? 'cabe_direto_gemini_15s'
-      : ritmoAntes.tentar
-        ? 'ritmo_1_08x_gemini_15s'
-        : insisteEncaixe
-          ? 'encurtar_3_rodadas_ou_ritmo_1_15x_ou_omni_multibloco'
-          : ritmoDepois.tentar
-            ? 'ritmo_1_15x_gemini_15s'
-            : planoLonga.ativo
-              ? 'omni_multibloco_depois_kling4_sem_h3'
-              : 'sem_filme_estorno'
+  const decisaoNestePedido = simularCom(modo, args.casaExata, args.porta)
+  const simulacaoPublic = simularCom('public', args.casaExata, portaSim)
+
   return {
     versao: ASSINANTE_SEM_H3_0712_VERSAO,
     chave: modo,
@@ -331,16 +360,11 @@ export function relatoEnsaioAssinanteSemH3_0712(args: {
     verbatim: args.verbatim,
     palavras_fala: args.palavrasFala,
     fala_estimada_s: estimadaS,
+    fala_medida_s: medidaS,
+    fala_usada_s: falaUsadaS,
+    fonte_fala: fonteFala,
     passou_de_15_5s: passouDe155,
-    simulacao_em_public: {
-      estrategia: estrategiaPrevista,
-      ritmo_1_08x: ritmoAntes.tentar,
-      encurtador_insiste_3_rodadas: insisteEncaixe,
-      ritmo_1_15x_pos_encaixe: ritmoDepois.tentar,
-      plano_se_ainda_acima_15_5s: planoLonga,
-      terceiro_degrau: 'sem_filme_estorno',
-      h3_permitido: false,
-      evento_recusa: ASSINANTE_SEM_H3_0712_EVENTO,
-    },
+    decisao_neste_pedido: decisaoNestePedido,
+    simulacao_em_public: simulacaoPublic,
   }
 }

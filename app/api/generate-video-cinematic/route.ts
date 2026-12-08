@@ -43,7 +43,7 @@ import { FILME_15S_SEM_H3_0212, FILME_15S_SEM_H3_0212_VERSAO, FILME_15S_USD_POR_
 import { reservarKling4DaPorta0212, kling4DaPortaHoje0212, gravarSeloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
 import { cobrancaDoNascimento0212, seloDoNascimentoH3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2
 import { FATIA_16S_SEM_H3_0612, portaFatia16s0612, tentarRitmoFatia16s0612, adaptarEntradaGemini16x9_0612, relatoEnsaioFatia16s0612, type PortaFatia16s0612, type EntradaGemini16x9_0612 } from '@/lib/cinematic/fatia16sSemH30612' // KINEO-FATIA-16S-SEM-H3-0612
-import { ASSINANTE_SEM_H3_0712_EVENTO, decidirRitmoAssinante15s0712, insistirNoEncaixeAssinante0712, planoFalaLongaAssinante0712, decidirBloqueioH3Assinante0712, relatoEnsaioAssinanteSemH3_0712 } from '@/lib/cinematic/assinanteSemH3_0712' // KINEO-ASSINANTE-SEM-H3-0712
+import { ASSINANTE_SEM_H3_0712_EVENTO, assinanteSemH3Ligado0712, decidirRitmoAssinante15s0712, insistirNoEncaixeAssinante0712, planoFalaLongaAssinante0712, decidirBloqueioH3Assinante0712, relatoEnsaioAssinanteSemH3_0712 } from '@/lib/cinematic/assinanteSemH3_0712' // KINEO-ASSINANTE-SEM-H3-0712
 import { KLING4_16X9_RESERVA_0612, kling4Reserva16x9Ligada0612, validarReservaKling4_16x9_0612 } from '@/lib/cinematic/kling4Reserva16x9_0612' // KINEO-KLING4-16X9-SEM-H3-0612
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
 import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScript' // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"]
@@ -8168,6 +8168,20 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           condicao: 'a voz medida no render precisa caber em 15,5 s; senão a reserva H3', kling4_hoje: usados, chave_do_motor: chave, creditos: cost, razao_do_gratis: 'nao_toca' }
       })() : null
       const ensaioFatia16s0612 = relatoEnsaioFatia16s0612({ casaExata: casaExata0212, duration, aspecto: aspectRequested, porta0212: porta0212Base, fatia: fatia16s0612, cenasCurtas: motor1411.kling4 ?? motor1411.prompts }) // KINEO-FATIA-16S-SEM-H3-0612
+      const falaMedidaEnsaio0712: number | null = // KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-PLANO-NAO-VALE-NA-PORTA-DA-CASA-0812] — usa a fala medida quando existe (ou mede na porta da casa como o k4_gratis_ensaio, $0 fal)
+        k4EnsaioRelato && 'fala_segundos' in k4EnsaioRelato && typeof k4EnsaioRelato.fala_segundos === 'number' && Number.isFinite(k4EnsaioRelato.fala_segundos)
+          ? k4EnsaioRelato.fala_segundos
+          : casaExata0212 && duration === 15 && assinanteSemH3Ligado0712({ casaExata: casaExata0212, porta: porta0212 })
+            ? await medirFalaK4Crua({
+                voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
+                verbatim,
+                scriptSpeed: parsedScript.speed ?? (velocidadeFixadaParaMedir({ candidato: true, verbatim, speed: parsedScript.speed }) ? 1 : undefined),
+                voz: vozCurta,
+                language: narrationLanguage.language,
+                quality: String(claimQuality),
+                log: `gen=${generationId.slice(0, 8)} ensaio_assinante_0712`,
+              }).then((r) => (typeof r.seconds === 'number' && Number.isFinite(r.seconds) ? r.seconds : null)).catch(() => null)
+            : null
       const ensaioAssinanteSemH3_0712 = relatoEnsaioAssinanteSemH3_0712({ // KINEO-ASSINANTE-SEM-H3-0712 — prévia $0 na casa: mostra estratégia e ordem dos motores sem H3 para fala > 15,5 s
         casaExata: casaExata0212,
         duration,
@@ -8179,6 +8193,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         modoVoz: vozPedida2511(body),
         palavrasFala: (verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' ')).trim().split(/\s+/).filter(Boolean).length,
         palavrasPorSegundo: narrationRate.wordsPerSecond,
+        falaMedidaSegundos: falaMedidaEnsaio0712,
       })
       const refsCartoonEnsaio0612 = portaCartoon0612?.usarFolhaPronta && portaCartoon0612.urlFolhaPronta && desenhoInfantil.ativo
         ? referenciasCartoonParaBlocos0612({

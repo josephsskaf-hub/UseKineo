@@ -320,6 +320,112 @@ checa(
     !ROTA.includes('made with MiniMax H3 Turbo'),
 )
 
+// 11. ASSINANTE-SEM-H3-PLANO-NAO-VALE-NA-PORTA-DA-CASA-0812 (item 1): na porta 'casa' em 'internal',
+//     o degrau de filme mais longo liga igual à porta 'pago' em 'public' (cliente externo segue intocado).
+const dryCasa52Medida = M.relatoEnsaioAssinanteSemH3_0712({
+  casaExata: true,
+  duration: 15,
+  porta: 'casa',
+  verbatim: true,
+  aspecto: '9:16',
+  ehStandard: true,
+  estrelaAtiva: false,
+  modoVoz: 'narrador',
+  palavrasFala: 52,
+  palavrasPorSegundo: 2.5,
+  falaMedidaSegundos: 17.184,
+})
+const dryPago52Medida = M.relatoEnsaioAssinanteSemH3_0712({
+  modo: 'public',
+  casaExata: true,
+  duration: 15,
+  porta: 'pago',
+  verbatim: true,
+  aspecto: '9:16',
+  ehStandard: true,
+  estrelaAtiva: false,
+  modoVoz: 'narrador',
+  palavrasFala: 52,
+  palavrasPorSegundo: 2.5,
+  falaMedidaSegundos: 17.184,
+})
+const dryClienteExterno = M.relatoEnsaioAssinanteSemH3_0712({
+  casaExata: false,
+  duration: 15,
+  porta: 'pago',
+  verbatim: true,
+  aspecto: '9:16',
+  ehStandard: true,
+  estrelaAtiva: false,
+  modoVoz: 'narrador',
+  palavrasFala: 52,
+  palavrasPorSegundo: 2.5,
+  falaMedidaSegundos: 17.184,
+})
+checa(
+  '11. Porta casa em internal liga plano de fala longa igual à porta pago em public (52 pal / 17,18 s -> 18 s Omni->Kling4->estorno); cliente intocado',
+  dryCasa52Medida !== null &&
+    dryCasa52Medida.ativa_neste_pedido === true &&
+    dryCasa52Medida.porta === 'casa' &&
+    dryCasa52Medida.fonte_fala === 'medida' &&
+    dryCasa52Medida.fala_estimada_s === 20.8 &&
+    dryCasa52Medida.fala_medida_s === 17.18 &&
+    dryCasa52Medida.fala_usada_s === 17.18 &&
+    dryCasa52Medida.decisao_neste_pedido.estrategia === 'omni_multibloco_depois_kling4_sem_h3' &&
+    dryCasa52Medida.decisao_neste_pedido.plano_se_ainda_acima_15_5s.ativo === true &&
+    dryCasa52Medida.decisao_neste_pedido.plano_se_ainda_acima_15_5s.segundosNecessarios === 18 &&
+    dryCasa52Medida.simulacao_em_public.estrategia === 'omni_multibloco_depois_kling4_sem_h3' &&
+    dryCasa52Medida.simulacao_em_public.plano_se_ainda_acima_15_5s.ativo === true &&
+    dryCasa52Medida.simulacao_em_public.plano_se_ainda_acima_15_5s.segundosNecessarios === 18 &&
+    JSON.stringify(dryCasa52Medida.decisao_neste_pedido) === JSON.stringify(dryPago52Medida.decisao_neste_pedido) &&
+    dryClienteExterno === null,
+)
+
+// 12. ASSINANTE-SEM-H3-PLANO-NAO-VALE-NA-PORTA-DA-CASA-0812 (item 2): fala MEDIDA prevalece sobre estimativa no ensaio + ligação em route.ts
+const dryCasa43Medida = M.relatoEnsaioAssinanteSemH3_0712({
+  casaExata: true,
+  duration: 15,
+  porta: 'casa',
+  verbatim: true,
+  aspecto: '9:16',
+  ehStandard: true,
+  estrelaAtiva: false,
+  modoVoz: 'narrador',
+  palavrasFala: 43,
+  palavrasPorSegundo: 2.5,
+  falaMedidaSegundos: 13.9,
+})
+const dryCasa43SemMedida = M.relatoEnsaioAssinanteSemH3_0712({
+  casaExata: true,
+  duration: 15,
+  porta: 'casa',
+  verbatim: true,
+  aspecto: '9:16',
+  ehStandard: true,
+  estrelaAtiva: false,
+  modoVoz: 'narrador',
+  palavrasFala: 43,
+  palavrasPorSegundo: 2.5,
+})
+checa(
+  '12. Fala medida no ensaio bate com o render real (43 pal / 13,9 s -> cabe_direto_gemini_15s; sem medida -> estimada 17,2 s) e route.ts liga falaMedidaEnsaio0712',
+  dryCasa43Medida !== null &&
+    dryCasa43Medida.fonte_fala === 'medida' &&
+    dryCasa43Medida.fala_estimada_s === 17.2 &&
+    dryCasa43Medida.fala_medida_s === 13.9 &&
+    dryCasa43Medida.passou_de_15_5s === false &&
+    dryCasa43Medida.decisao_neste_pedido.estrategia === 'cabe_direto_gemini_15s' &&
+    dryCasa43Medida.simulacao_em_public.estrategia === 'cabe_direto_gemini_15s' &&
+    dryCasa43SemMedida !== null &&
+    dryCasa43SemMedida.fonte_fala === 'estimada' &&
+    dryCasa43SemMedida.fala_medida_s === null &&
+    dryCasa43SemMedida.fala_usada_s === 17.2 &&
+    dryCasa43SemMedida.decisao_neste_pedido.estrategia === 'omni_multibloco_depois_kling4_sem_h3' &&
+    ROTA.includes('const falaMedidaEnsaio0712: number | null =') &&
+    ROTA.includes('falaMedidaSegundos: falaMedidaEnsaio0712') &&
+    ROTA.includes('assinanteSemH3Ligado0712({ casaExata: casaExata0212, porta: porta0212 })'),
+)
+
 // ═══ 11. Mutantes cirúrgicos (14/14, incluindo 4 mutantes anti-H3, 100% têm de morrer) ══════════════════════════════════════
 console.log('=== Mutantes cirúrgicos (incl. anti-H3) ===')
 const mutantes = [
@@ -404,6 +510,38 @@ const mutantes = [
       const fn = new Function('kling4Trial', 'despachoMultiBloco0612', 'desfechoMultiBloco0612', 'bloqueioH3Assinante0712', 'submitAllScenes', 'usedModel', `return (async () => { ${jsMut}\nreturn submittedScenes; })()`)
       await fn(null, null, { acao: 'seguir_hoje' }, { bloquearH3: true }, submitAllScenes, 'minimax/h3-max-turbo/image-to-video')
       return chamouH3 === 0
+    },
+  },
+  {
+    nome: 'M15 [ITEM 1 PORTA CASA]: relatoEnsaioAssinanteSemH3_0712 passa casaExata=false na simulação da porta casa',
+    patch: (s) => s.replace("const simulacaoPublic = simularCom('public', args.casaExata, portaSim)", "const simulacaoPublic = simularCom('public', false, portaSim)"),
+    checar: (X) => {
+      const r = X.relatoEnsaioAssinanteSemH3_0712({ casaExata: true, duration: 15, porta: 'casa', verbatim: true, aspecto: '9:16', ehStandard: true, estrelaAtiva: false, modoVoz: 'narrador', palavrasFala: 52, palavrasPorSegundo: 2.5, falaMedidaSegundos: 17.184 })
+      return r?.simulacao_em_public?.plano_se_ainda_acima_15_5s?.ativo === true
+    },
+  },
+  {
+    nome: 'M16 [ITEM 2 FALA MEDIDA]: relatoEnsaioAssinanteSemH3_0712 ignora falaMedidaSegundos e usa só estimativa',
+    patch: (s) => s.replace('const falaUsadaS = medidaS ?? estimadaS', 'const falaUsadaS = estimadaS'),
+    checar: (X) => {
+      const r = X.relatoEnsaioAssinanteSemH3_0712({ casaExata: true, duration: 15, porta: 'casa', verbatim: true, aspecto: '9:16', ehStandard: true, estrelaAtiva: false, modoVoz: 'narrador', palavrasFala: 43, palavrasPorSegundo: 2.5, falaMedidaSegundos: 13.9 })
+      return r?.decisao_neste_pedido?.estrategia === 'cabe_direto_gemini_15s' && r?.passou_de_15_5s === false
+    },
+  },
+  {
+    nome: 'M17 [ITEM 1+2 VERBATIM]: relatoEnsaioAssinanteSemH3_0712 aplica 1,15x pos_encaixe em verbatim 17,18 s (diverge de route.ts:9022)',
+    patch: (s) => s.replace('const ritmoDepois = args.verbatim\n      ? { tentar: false as const }\n      :', 'const ritmoDepois = false && args.verbatim\n      ? { tentar: false as const }\n      :'),
+    checar: (X) => {
+      const r = X.relatoEnsaioAssinanteSemH3_0712({ casaExata: true, duration: 15, porta: 'casa', verbatim: true, aspecto: '9:16', ehStandard: true, estrelaAtiva: false, modoVoz: 'narrador', palavrasFala: 52, palavrasPorSegundo: 2.5, falaMedidaSegundos: 17.184 })
+      return r?.decisao_neste_pedido?.estrategia === 'omni_multibloco_depois_kling4_sem_h3'
+    },
+  },
+  {
+    nome: 'M18 [ITEM 2 ROTA]: route.ts deixa de passar falaMedidaSegundos ao relatoEnsaioAssinanteSemH3_0712',
+    tipo: 'route',
+    checar: async () => {
+      const rotaMut = ROTA.replace('        falaMedidaSegundos: falaMedidaEnsaio0712,', '')
+      return rotaMut.includes('falaMedidaSegundos: falaMedidaEnsaio0712')
     },
   },
 ]
