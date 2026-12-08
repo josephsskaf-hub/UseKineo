@@ -16,8 +16,44 @@
 import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { WELCOME20_PERCENT_OFF, WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
+import { engineLabelFor } from '@/lib/engineLabel'
+import { GEMINI_NA_ESTEIRA_2511, GEMINI_OMNI_NOME_PUBLICO_2511 } from '@/lib/cinematic/geminiNaEsteiraChave2511'
 
 export const BUY_CREATOR_VERSION = 'buy_creator_cta_v1' as const
+export const BUY_CREATOR_PRICING_VERSION_0812 = 'buy_creator_pricing_0812_v1' as const
+
+export type BotaoComprarPublico0812Modo = 'off' | 'internal' | 'public'
+
+/**
+ * KINEO-BOTAO-COMPRAR-0812 [CEO 08/12 08:27 · BOTAO-COMPRAR-DAS-PAGINAS-PUBLICAS-SIM-0812 · Faixa 3]:
+ *   'off'      = comportamento de hoje idêntico (nasce desligada).
+ *   'internal' = ativo apenas quando sinalizado para validação interna (visitante público fica no caminho 'off').
+ *   'public'   = ativo para todo visitante das páginas públicas (leva a /pricing?intent_campaign=buy_creator_<página>,
+ *                promove o teste grátis quando há caixa na dobra, sem motor antigo nem contagem fixa de 60 s).
+ */
+export const BOTAO_COMPRAR_PUBLICO_0812: BotaoComprarPublico0812Modo = 'off'
+
+export function botaoComprarPublico0812Ativo(
+  modo: BotaoComprarPublico0812Modo = BOTAO_COMPRAR_PUBLICO_0812,
+  interno: boolean = false,
+): boolean {
+  if (modo === 'public') return true
+  if (modo === 'internal') return interno === true
+  return false
+}
+
+/** Rótulo público do motor real para o botão das páginas públicas (derivado das fontes únicas, sem H3). */
+export function buyCreatorPublicEngineLabel(): string {
+  const kling = engineLabelFor(null, 'kling4') ?? 'Kling 4.0'
+  return GEMINI_NA_ESTEIRA_2511 === 'public'
+    ? `${GEMINI_OMNI_NOME_PUBLICO_2511} & ${kling}`
+    : kling
+}
+
+/** Destino da chave 08/12: página de planos com a campanha preservada (sem criar sessão Stripe fria sem conta). */
+export function buyCreatorPricingHref(page: string): string {
+  return `/pricing?intent_campaign=${encodeURIComponent(buyCreatorCampaign(page))}`
+}
 
 /** Duração do filme da promessa ("4 films of 60 s"). */
 export const BUY_CREATOR_FILM_SECONDS = 60
@@ -36,7 +72,14 @@ export function buyCreatorCampaign(page: string): string {
 }
 
 /** O link do checkout: Creator mensal, SEM ?promo= (o servidor aplica o WELCOME20 automático quando a oferta está viva). */
-export function buyCreatorHref(page: string): string {
+export function buyCreatorHref(
+  page: string,
+  modo: BotaoComprarPublico0812Modo = BOTAO_COMPRAR_PUBLICO_0812,
+  interno: boolean = false,
+): string {
+  if (botaoComprarPublico0812Ativo(modo, interno)) {
+    return buyCreatorPricingHref(page)
+  }
   return `/api/stripe/checkout?tier=basic&billing=monthly&intent_campaign=${encodeURIComponent(buyCreatorCampaign(page))}`
 }
 
@@ -68,8 +111,37 @@ export interface BuyCreatorCopy {
   note: string
 }
 
-/** As frases do botão (en/pt), montadas dos números acima. */
-export function buyCreatorCopy(lang: BuyCreatorLang = 'en', live: boolean = WELCOME20_SITE_OFFER_LIVE): BuyCreatorCopy {
+/** As frases do botão (en/pt/es), montadas dos números acima (chave 08/12 usa preços de TIER_PRICES e motor real). */
+export function buyCreatorCopy(
+  lang: BuyCreatorLang = 'en',
+  live: boolean = WELCOME20_SITE_OFFER_LIVE,
+  modo: BotaoComprarPublico0812Modo = BOTAO_COMPRAR_PUBLICO_0812,
+  interno: boolean = false,
+): BuyCreatorCopy {
+  if (botaoComprarPublico0812Ativo(modo, interno)) {
+    const starterFull = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
+    const creatorFull = formatCheckoutMoney('usd', TIER_PRICES.basic.usd)
+    const engineLabel = buyCreatorPublicEngineLabel()
+    if (lang === 'pt') {
+      return {
+        button: `Ver planos — a partir de ${starterFull}/mês`,
+        priceLine: `Planos a partir de ${starterFull}/mês (${TIER_CREDITS.starter} créditos) · Creator ${creatorFull}/mês (${TIER_CREDITS.basic} créditos)`,
+        note: `Exportação sem marca d’água em ${engineLabel}. Cancele quando quiser. Preço de referência em USD; no Brasil a cobrança normalmente é em reais.`,
+      }
+    }
+    if (lang === 'es') {
+      return {
+        button: `Ver planes — desde ${starterFull}/mes`,
+        priceLine: `Planes desde ${starterFull}/mes (${TIER_CREDITS.starter} créditos) · Creator ${creatorFull}/mes (${TIER_CREDITS.basic} créditos)`,
+        note: `Exportación sin marca de agua en ${engineLabel}. Cancela cuando quieras. Precio de referencia en USD.`,
+      }
+    }
+    return {
+      button: `See plans — from ${starterFull}/mo`,
+      priceLine: `Plans from ${starterFull}/month (${TIER_CREDITS.starter} credits) · Creator ${creatorFull}/month (${TIER_CREDITS.basic} credits)`,
+      note: `Watermark-free MP4 exports on ${engineLabel}. Cancel anytime.`,
+    }
+  }
   const films = creatorSeedanceFilms()
   const price = buyCreatorPrice(live)
   const s = BUY_CREATOR_FILM_SECONDS
