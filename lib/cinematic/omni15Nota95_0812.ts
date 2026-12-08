@@ -23,7 +23,7 @@ export const OMNI15_FINAL_FECHA_0812: ModoMotorGuia0812 = 'internal'
  *  — 'nao_humano', 'mais_de_um_humano', 'duas_menor' em referenciaUnica2411 — não tinha trava nenhuma além do texto de cada plano). */
 export const OMNI15_IDENTIDADE_FECHADA_0812: ModoMotorGuia0812 = 'internal'
 
-export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812; identidade?: ModoMotorGuia0812 }
+export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; ausencia?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812; identidade?: ModoMotorGuia0812 }
 
 // Rótulo = 1 ou 2 palavras com inicial maiúscula (qualquer alfabeto), no começo do texto, de uma linha ou de uma frase, seguidas de ":" e espaço.
 const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
@@ -59,6 +59,35 @@ export function cortaFala0812(texto: string, teto: number): string {
 
 export const OMNI15_CLAUSULA_FIEL_0812 =
   'Follow the story literally: every person, animal, object, vehicle, brand and number named for a shot appears in that shot exactly as named (same count, same make); what the story says is absent stays absent, and no extra people, animals or objects are added.'
+// 1b · [CEO 08/12 12:4x, 1º filme da escada 0812-1238] "the keeper was gone ... Nobody ever found him" pôs o faroleiro EM CENA: a cláusula literal
+// mostrava tudo o que é nomeado, até quem a fala diz que sumiu. Com a chave da ausência, o plano cuja fala diz que alguém ou algo sumiu, faltou
+// ou não está mostra a AUSÊNCIA (o lugar vazio, o que ficou), nunca a pessoa; a dupla negação ("not one was missing", "nenhum faltava") é presença.
+export const OMNI15_AUSENCIA_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_CLAUSULA_AUSENCIA_0812 =
+  'Absence rule: when a shot\'s story beat says someone or something is gone, missing, vanished or never found, that shot shows the absence (the empty place, the things left behind) and never shows that person or thing; "not one was missing" or "nothing was missing" means everything is there.'
+export const OMNI15_PLANO_AUSENCIA_0812 =
+  'This shot shows the absence: the empty place and what was left behind; whoever or whatever this beat says is gone, missing or never found does not appear.'
+const L0812 = '(?<![\\p{L}\\p{M}])'
+const R0812 = '(?![\\p{L}\\p{M}])'
+// Dupla negação = presença ("no boat was missing", "not one was missing", "nothing was missing", "nenhum barco faltava", "no faltaba nadie").
+const PRESENCA_0812 = new RegExp(L0812 + '(?:(?:no|not (?:a single|one|a)|none|nothing|nobody|no one)(?:\\s+[\\p{L}\'’-]+){0,3}?\\s+(?:was|were|is|are|went)\\s+(?:missing|gone|lost)'
+  + '|none (?:missing|gone)|nothing (?:missing|gone)'
+  + '|(?:nenhum|nenhuma|nada|ningu[eé]m)(?:\\s+[\\p{L}-]+){0,3}?\\s+(?:faltava|faltou|sumiu|desapareceu|estava faltando)'
+  + '|n[aã]o (?:faltava|faltou|sumiu) (?:nada|ningu[eé]m|nenhum\\p{L}*)'
+  + '|no (?:faltaba|falt[oó]) (?:nada|nadie|ninguno)|(?:ninguno|nada|nadie)(?:\\s+[\\p{L}-]+){0,3}?\\s+faltaba)' + R0812, 'giu')
+const AUSENCIA_0812 = new RegExp(L0812 + '(?:gone|missing|vanish(?:ed|es)?|disappear(?:ed|s)?|deserted|abandoned|without a trace|left behind'
+  + '|never (?:found|seen again|returned|came back)'
+  + '|(?:nobody|no one|no-one)(?: (?:was|were|is))? (?:ever )?(?:there|home|inside|aboard|on board|left|around|found|saw|came back|returned)'
+  + '|sumiu|sumiram|sumid[oa]s?|desapareceu|desapareceram|desaparecid[oa]s?|faltava|faltou|faltando|abandonad[oa]s?|sem deixar rastro|nunca (?:mais )?(?:foi|foram) (?:encontrad|vist)[oa]s?'
+  + '|ningu[eé]m (?:estava|voltou|encontrou|viu|achou)'
+  + '|desapareci[oó]|desaparecieron|nadie (?:estaba|volvi[oó]|encontr[oó])|nunca (?:fue|fueron) encontrad[oa]s?'
+  + '|исчез\\p{L}*|пропал\\p{L}*)' + R0812, 'iu')
+/** A fala diz que alguém ou algo sumiu, faltou, não está ou nunca foi achado (a dupla negação conta como presença e não dispara). */
+export function falaDeAusencia0812(fala: string): boolean {
+  const sem = String(fala ?? '').replace(PRESENCA_0812, ' ')
+  return AUSENCIA_0812.test(sem)
+}
+
 export const OMNI15_CLAUSULA_CORTE_0812 =
   'Every hard cut changes both the action and the framing: each shot shows a new moment that moves the story forward, never the same pose, place and framing as the shot before.'
 
@@ -125,7 +154,10 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1], OMNI15_CLAUSULA_FINAL_0812)
   if (fiel) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)
+    const ausencia = guiaMotorLigado0812(ctx.modos?.ausencia ?? OMNI15_AUSENCIA_0812, ctx.casaExata)
+    if (ausencia && falas.some((f) => f && falaDeAusencia0812(f))) cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_AUSENCIA_0812)
     if (falas.length === corpo.length && falas.some(Boolean)) {
+      for (let k = 0; k < corpo.length; k++) if (ausencia && falas[k] && falaDeAusencia0812(falas[k])) corpo[k] = anexa0812(corpo[k], OMNI15_PLANO_AUSENCIA_0812)
       for (let k = 0; k < corpo.length; k++) if (falas[k]) corpo[k] = anexa0812(corpo[k], `${ROTULO_DA_FALA_0812}: "${cortaFala0812(falas[k].replace(/"/g, "'"), TETO_FALA_POR_PLANO_0812)}"`)
     } else if (falas.some(Boolean)) {
       cabeca = anexa0812(cabeca, `Story (voice-over added later, never shown as text or spoken on screen): "${cortaFala0812(falas.filter(Boolean).join(' ').replace(/"/g, "'"), TETO_FALA_INTEIRA_0812)}"`)

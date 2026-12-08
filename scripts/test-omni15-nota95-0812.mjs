@@ -58,13 +58,23 @@ const FILMES = {
   },
 }
 
+// 0812-1238 (1º filme pago da escada, CEO 12:4x): "the keeper was gone ... Nobody ever found him" pôs o faroleiro em cena; "Not one was missing" acertou
+FILMES.faroleiro = {
+  planos: [
+    'Photoreal film. Medium shot. The old lighthouse keeper lights the brass lamp at the top of the tower on a stormy winter night in 1900.',
+    'Photoreal film. Close-up of the trimmed brass lamp and the bolted wooden door inside the lighthouse at dawn, keys on the table.',
+    'Photoreal film. Wide shot of the small harbour below the lighthouse in grey morning light.',
+  ],
+  falas: ['On a winter night in 1900, the keeper lit the lamp one last time.', 'By morning the lamp was trimmed, the door bolted, and the keeper was gone. Nobody ever found him.', 'Not one boat was missing from the harbour.'],
+}
+
 function montaOmni(GEM, filme) {
   const r = GEM.geminiDoGratis0212('on', 'kling/v4/text-to-video', t2v(filme.planos))
   if (!r) throw new Error('fixture fora do formato do Omni')
   return r.entrada.prompt
 }
 
-const TUDO_OFF = { fiel: 'off', corte: 'off', final: 'off', identidade: 'off' }
+const TUDO_OFF = { fiel: 'off', ausencia: 'off', corte: 'off', final: 'off', identidade: 'off' }
 const SO = (k) => ({ ...TUDO_OFF, [k]: 'internal' })
 
 // ── Checagens (devolvem a lista de falhas; o original passa todas, cada mutante derruba pelo menos uma) ──
@@ -80,7 +90,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   }
   checa('fora do formato não muda', M.aplicarOmni15Nota95_0812('texto solto sem planos', { casaExata: true, falas: ['a'] }) === 'texto solto sem planos')
   checa('linha estranha no meio não muda', M.aplicarOmni15Nota95_0812(base.farol + '\nlinha estranha', { casaExata: true, falas: FILMES.farol.falas }) === base.farol + '\nlinha estranha')
-  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'internal' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'internal')
+  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_AUSENCIA_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'internal' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'internal')
 
   // 1 · CENA_FORA_DO_PEDIDO
   const casa = (k, extra = {}) => M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: FILMES[k].falas, ...extra })
@@ -168,6 +178,22 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   const umI = M.aplicarOmni15Nota95_0812(umPlano, { casaExata: true, modos: SO('identidade') }).split('\n')
   checa('5 plano único: trava no cabeçalho, sem lembrete', umI[0].endsWith(M.OMNI15_CLAUSULA_IDENTIDADE_0812) && umI[1] === umPlano.split('\n')[1])
 
+  // 1b · AUSÊNCIA (o faroleiro "gone" não aparece; "Not one ... was missing" mostra todos)
+  const AUS = { ...TUDO_OFF, fiel: 'internal', ausencia: 'internal' }
+  const far = casa('faroleiro', { modos: AUS }).split('\n'), farSemAus = casa('faroleiro', { modos: SO('fiel') }).split('\n')
+  checa('1b cabeçalho leva a regra da ausência', far[0] === farSemAus[0] + ' ' + M.OMNI15_CLAUSULA_AUSENCIA_0812)
+  checa('1b plano 2 ("the keeper was gone") mostra a ausência', far[2].includes(M.OMNI15_PLANO_AUSENCIA_0812) && far[2].indexOf(M.OMNI15_PLANO_AUSENCIA_0812) < far[2].indexOf('Story beat'))
+  checa('1b plano 3 ("Not one boat was missing") sem ausência, com a fala', !far[3].includes('shows the absence') && far[3].includes('"Not one boat was missing from the harbour."'))
+  checa('1b plano 1 sem ausência', far[1] === farSemAus[1])
+  checa('1b ausência off = o texto dos 5 consertos', casa('faroleiro', { modos: { ...AUS, ausencia: 'off' } }) === casa('faroleiro', { modos: SO('fiel') }))
+  checa('1b sem a fiel, a ausência não age', casa('faroleiro', { modos: { ...TUDO_OFF, ausencia: 'internal' } }) === base.faroleiro)
+  checa('1b filme sem ausência: nada muda', casa('lamborghini', { modos: AUS }) === casa('lamborghini', { modos: SO('fiel') }) && casa('celeste', { modos: AUS }) === casa('celeste', { modos: SO('fiel') }))
+  for (const [txt, esperado] of [['The keeper was gone.', true], ['Nobody ever found him.', true], ['In nineteen hundred a lighthouse crew vanished from a cold island.', true], ['The deck was deserted, lifeboat missing.', true], ['O faroleiro sumiu e ninguém voltou.', true], ['Nadie volvió.', true],
+    ['Not one was missing.', false], ['Every lamp was found trimmed, every door bolted, and no boat was missing.', false], ['Nothing was missing from the table.', false], ['Nenhum barco faltava.', false], ['No faltaba nadie.', false], ['Nobody ever explained it.', false], ['Ninguém sabe por quê.', false], ['The rocket rises over Florida.', false]])
+    checa('1b detector: ' + txt, M.falaDeAusencia0812(txt) === esperado)
+  checa('1b fiel public + cliente: a ausência (internal) fica fora', !M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: { fiel: 'public' } }).includes('Absence rule'))
+  checa('1b cliente igual com a ausência', M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas }) === base.faroleiro)
+
   // Rota: os dois caminhos 9:16 do Omni 15 s passam pelo conserto com a casa exata e as falas por plano
   checa('rota importa o módulo', /import \{ aplicarOmni15Nota95_0812[^}]*\} from '@\/lib\/cinematic\/omni15Nota95_0812'/.test(ROUTE_SRC))
   checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
@@ -220,6 +246,13 @@ const MUTANTES = [
   ['5 sem a trava no cabeçalho', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_IDENTIDADE_0812)', 'cabeca = cabeca')],
   ['5 lembrete também no plano 1', MOD, troca('for (let k = 1; k < corpo.length; k++) corpo[k] = anexa0812(corpo[k], OMNI15_LEMBRETE_IDENTIDADE_0812)', 'for (let k = 0; k < corpo.length; k++) corpo[k] = anexa0812(corpo[k], OMNI15_LEMBRETE_IDENTIDADE_0812)')],
   ['5 sem lembrete', MOD, troca('corpo[k] = anexa0812(corpo[k], OMNI15_LEMBRETE_IDENTIDADE_0812)', 'void 0')],
+  ['1b ausência liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modos?.ausencia ?? OMNI15_AUSENCIA_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modos?.ausencia ?? OMNI15_AUSENCIA_0812, true)')],
+  ['1b dupla negação vira ausência', MOD, troca("const sem = String(fala ?? '').replace(PRESENCA_0812, ' ')", "const sem = String(fala ?? '')")],
+  ['1b "gone" não é ausência', MOD, troca("'(?:gone|missing|", "'(?:missing|")],
+  ['1b ausência em todo plano', MOD, troca('if (ausencia && falas[k] && falaDeAusencia0812(falas[k])) corpo[k]', 'if (ausencia && falas[k]) corpo[k]')],
+  ['1b cabeçalho sem a regra', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_AUSENCIA_0812)', 'cabeca = cabeca')],
+  ['1b regra no cabeçalho sempre', MOD, troca('if (ausencia && falas.some((f) => f && falaDeAusencia0812(f))) cabeca', 'if (ausencia) cabeca')],
+  ['1b "nobody" solto é ausência', MOD, troca("(?: (?:was|were|is))? (?:ever )?(?:there|home|inside|aboard|on board|left|around|found|saw|came back|returned)", "")],
   ['rota i2v/t2v sem o conserto', ROUTE, troca('simples0212.entrada.prompt = aplicarOmni15Nota95_0812(simples0212.entrada.prompt, { casaExata: casa0812K4,', 'void ({ casaExata: casa0812K4,')],
   ['rota referência com casaExata fixo', ROUTE, troca('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4,', 'entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: true,')],
 ]
