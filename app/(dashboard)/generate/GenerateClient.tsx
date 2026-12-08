@@ -18295,8 +18295,8 @@ export default function GenerateClient({
                 {editionNextStory && <section className="episode-story" aria-label="Your next episode">
                   <p className="edition-kicker">Your next episode · Draft</p>
                   <h3>{editionNextStory.title}</h3><p>{editionNextStory.script}</p>
-                  <button ref={nextEpisodeTopBtnRef} type="button" disabled={proximoEpisodioEsperando} aria-busy={proximoEpisodioEsperando}
-                    onClick={() => handleContinueSeries(episode2Seed, 'done_screen_top', publicVideoId, episode2Engine)}>
+                  <button type="button" disabled={proximoEpisodioEsperando} aria-busy={proximoEpisodioEsperando}
+                    onClick={() => { const seed = episode2Seed; if (seed) void handleContinueSeries(seed, 'done_screen_top', publicVideoId, episode2Engine) }}>
                     {proximoEpisodioEsperando ? ROTULO_ESPERANDO : 'Edit this continuation →'}</button>
                 </section>}
                 {showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}
@@ -18698,7 +18698,9 @@ export default function GenerateClient({
                       e continuar a propria historia e o que preve pagamento.
                       Peso de acao secundaria enquanto o arquivo nao esta na
                       mao; peso de acao principal depois do download. */}
-                  {!editionNextStory && !showFilmNextSteps && episode2Seed && (
+                  {!editionNextStory && (
+                  <>
+                  {!showFilmNextSteps && episode2Seed && (
                     <button
                       ref={nextEpisodeTopBtnRef}
                       type="button"
@@ -18737,6 +18739,8 @@ export default function GenerateClient({
                           : 'Same story, new hook · review the idea, engine and cost before generating'}
                       </span>
                     </button>
+                  )}
+                  </>
                   )}
                   {/* KINEO-READING-ORDER-2026-07-30 — o rótulo era "OR", e "OR"
                       afirma uma exclusividade que não existe: baixar de graça NÃO
@@ -19082,7 +19086,9 @@ export default function GenerateClient({
                     no banco — a comparacao topo x rodape segue valida.
                     DELIVER-FIRST INTACTO: continua DEPOIS do download, com peso
                     de acao secundaria ate `watermarkedDownloadConfirmed`. */}
-                {!editionNextStory && !showFilmNextSteps && pronto.proximoEpisodio && episode2Seed && (/* KINEO-PRONTO-NO-AR-0112 — com marca do servidor, o assinante perdia a ação secundária *//* KINEO-UM-QUADRO-3011 [Gemini 30/11] — quem não paga segue pela oferta de plano (o crédito vem no clique) */
+                {!editionNextStory && (
+                <>
+                {!showFilmNextSteps && pronto.proximoEpisodio && episode2Seed && (/* KINEO-PRONTO-NO-AR-0112 — com marca do servidor, o assinante perdia a ação secundária *//* KINEO-UM-QUADRO-3011 [Gemini 30/11] — quem não paga segue pela oferta de plano (o crédito vem no clique) */
                   <button
                     ref={nextEpisodeTopBtnRef}
                     type="button"
@@ -19121,6 +19127,8 @@ export default function GenerateClient({
                         : 'Same story, new hook · review the idea, engine and cost before generating'}
                     </span>
                   </button>
+                )}
+                </>
                 )}
 
                 {/* KINEO-UM-QUADRO-3011 [dono 30/11: "muito confuso"; CEO: "o resto vai para More"] — no cartão do filme pronto ficam o player,

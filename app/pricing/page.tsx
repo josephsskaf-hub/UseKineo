@@ -19,7 +19,6 @@ import { regiaoPagaStripMount } from '@/lib/growth/regiaoPaga1011' // KINEO-REGI
 import type { PricingCharacterLimits } from './PricingClient'
 import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
 import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
-import { SiteNovoProvider } from '@/lib/siteNovoContext'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -98,11 +97,12 @@ async function ViewerPlanEntry({ entry, usual }: {
     const db = createClient()
     const { data, error } = await db.auth.getUser()
     siteNovoActive = !error && isSiteNovoExposedForEmail(data.user?.email)
+    const usualWithSiteNovo = siteNovoActive ? <PricingClient {...usual.props} key={usual.key ?? undefined} siteNovoActive /> : usual
     if (CAMINHO_DA_COMPRA_0312 === 'on' && entry && confirmedVisitor(data.user, error)) {
-      return <SiteNovoProvider active={siteNovoActive}><PricingClient {...usual.props} key={entry + ':' + usual.key} purchaseEntry={entry} /></SiteNovoProvider>
+      return <PricingClient {...usual.props} key={entry + ':' + usual.key} purchaseEntry={entry} siteNovoActive={siteNovoActive} />
     }
     if (CAMINHO_DA_COMPRA_0312 !== 'on' || !PLANOS_BOTAO_NO_TOPO_0712 || error || !data.user?.id) {
-      return <SiteNovoProvider active={siteNovoActive}>{usual}</SiteNovoProvider>
+      return usualWithSiteNovo
     }
     profileOwner = data.user.id
     const { data: freeAccount, error: profileError } = await db.from('profiles').select('id')
@@ -116,7 +116,7 @@ async function ViewerPlanEntry({ entry, usual }: {
       .maybeSingle()
     if (profileError) throw profileError
     if (freeAccount?.id === data.user.id) {
-      return <SiteNovoProvider active={siteNovoActive}><PricingClient {...usual.props} key={'free:' + usual.key} purchaseEntry="basic" /></SiteNovoProvider>
+      return <PricingClient {...usual.props} key={'free:' + usual.key} purchaseEntry="basic" siteNovoActive={siteNovoActive} />
     }
   } catch (error) {
     if (profileOwner) {
@@ -128,5 +128,5 @@ async function ViewerPlanEntry({ entry, usual }: {
       })
     }
   }
-  return <SiteNovoProvider active={siteNovoActive}>{usual}</SiteNovoProvider>
+  return siteNovoActive ? <PricingClient {...usual.props} key={usual.key ?? undefined} siteNovoActive /> : usual
 }

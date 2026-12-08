@@ -1,6 +1,7 @@
 'use client'
 
-import { useSiteNovoActive } from '@/lib/siteNovoContext'
+import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
+import { SiteNovoProvider } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
@@ -409,12 +410,13 @@ function notifyPricingCookieSlot() {
   queueMicrotask(() => window.dispatchEvent(new Event('pricing-cookie-slot-ready')))
 }
 
-export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry }: {
+export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false }: {
   purchaseEntry?: 'starter' | 'basic'
   initialBilling?: PricingPlanChoiceBilling
   watchPreview?: boolean
   // KINEO-PRECOS-LIMPEZA-1510 — a tabela "Compare plans" saiu da página (fundador 15/10); a prop segue aceita para não mexer no servidor.
   characterLimits?: PricingCharacterLimits
+  siteNovoActive?: boolean
 } = {}) {
   const purchaseEntry = CAMINHO_DA_COMPRA_0312 === 'on' ? requestedEntry : undefined
   const watchPricing = WATCH_PRICING_PUBLIC || watchPreview
@@ -1438,9 +1440,12 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
 
 
   </>
-  const siteNovoActive = useSiteNovoActive()
+  const siteNovoActive = SITE_NOVO_SALVIA_0712 || initialSiteNovoActive
+  useEffect(() => {
+    if (siteNovoActive) document.documentElement.dataset.siteNovo = '1'
+  }, [siteNovoActive])
   const visibleFaqs = watchPricing ? FAQS : FAQS.filter(item => ['Do I need a credit card to start?', 'How fast are videos generated?', 'How do credits work?'].includes(item.q))
-  return (
+  const pageBody = (
     <div className={`pricing-blue ${siteNovoActive ? 'edition-palette edition-pricing ' : ''}${watchPricing ? 'pricing-watch ' : ''}min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`}>
       {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_PRICING_CSS }} />}
       {/* KINEO-WELCOME20-FAIXA-2026-10-09 — a oferta na faixa do topo (fundador, print de referência): o botão leva ao mensal e
@@ -2387,4 +2392,5 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
       </footer>
     </div>
   )
+  return siteNovoActive ? <SiteNovoProvider active={siteNovoActive}>{pageBody}</SiteNovoProvider> : pageBody
 }
