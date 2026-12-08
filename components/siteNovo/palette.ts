@@ -34,4 +34,8 @@ html[data-theme="light"] .edition-palette, html[data-theme="light"] [data-dashbo
   --sp-action: var(--set-day-action);
   --sp-action-ink: var(--set-day-ink);
   color-scheme: light;
+}
+.edition-palette .kineo-bolt,
+[data-dashboard-moldura]:has(.site-film-edition) .kineo-bolt {
+  color: var(--sp-action)!important;
 }`

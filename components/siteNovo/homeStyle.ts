@@ -44,7 +44,7 @@ html .edition-home .hfc h2,html .edition-home .wrap h2{font-family:Georgia,serif
  html .edition-home .edition-prompt blockquote{font-size:13px}
  html .edition-home .edition-composer{padding:12px}
  html .edition-home .edition-composer form{gap:7px}
- html .edition-home .edition-composer textarea{min-height:51px}
+ html .edition-home .edition-composer textarea{min-height:51px;field-sizing:content;max-height:112px}
 }
 
 @media(min-width:760px){

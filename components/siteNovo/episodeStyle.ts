@@ -37,7 +37,8 @@ export const EDITION_EPISODE_CSS = `.edition-payment {
 .sp-pay:disabled { opacity: .7; cursor: wait; }
 .sp-exits > * { display: inline-flex; align-items: center; min-height: 44px; background: none; color: var(--sp-muted); border: 0; padding: 0; font-size: 13px !important; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 620px) {
-  .edition-payment { width: calc(100% - 20px); max-height: calc(100dvh - 20px); border-radius: 14px; }
+  .edition-palette.edition-wall-backdrop { align-content: start!important; padding-top: 12px!important; }
+  .edition-payment { width: calc(100% - 20px); max-height: calc(100dvh - 20px); margin: 0 auto!important; border-radius: 14px; }
   .sp-head { padding: 18px 18px 14px; }
   .sp-head p { font-size: 14px; }
   .sp-story { grid-template-columns: 1fr; gap: 14px; padding: 0 18px 16px; }

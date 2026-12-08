@@ -162,4 +162,24 @@ html[data-theme="dark"] .recreate.edition-palette.site-film-edition :is(.cx-avis
     white-space: nowrap;
   }
 }
+main:has([data-dashboard-moldura="nova"].edition-palette.site-film-edition),
+[data-dashboard-moldura="nova"].edition-palette.site-film-edition {
+  --stage-a: transparent;
+  --stage-b: transparent;
+  background: var(--sp-base)!important;
+}
+[data-dashboard-moldura="nova"].edition-palette.site-film-edition :is(.composer-proposal::before, .studio-engine-hero::before, .studio-engine-hero::after) {
+  display: none!important;
+}
+@media (max-width: 560px) {
+  .recreate.edition-palette.site-film-edition .cx-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .recreate.edition-palette.site-film-edition .cx-chip {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+}
 `
