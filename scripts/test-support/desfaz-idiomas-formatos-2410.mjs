@@ -1,3 +1,4 @@
+import { semRotulosFalados0812 } from './desfaz-rotulos-falados-0812.mjs' // KINEO-ROTULOS-FALADOS-0812 — a camada mais nova (08/12, rótulo BODY no divisor e no PAYOFF de 15 s) sai primeiro, pelo recibo exato
 import { semK4Sempre0511 } from './desfaz-k4-sempre-0511.mjs' // KINEO-K4-SEMPRE-0511 — a camada mais nova (05/11) sai primeiro
 import { semK4FaixaTeto0511 } from './desfaz-k4-faixa-teto-0511.mjs' // KINEO-K4-FAIXA-TETO-0511 — camada mais nova (05/11, laço do revisor) sai primeiro
 import { semDuracaoColadaSaldo0411 } from './desfaz-duracao-colada-saldo-0411.mjs' // KINEO-DURACAO-COLADA-SALDO-0411 — camada mais nova (04/11, laço do revisor) sai primeiro
@@ -40,6 +41,7 @@ function verifiedBefore(known, integrated, rel) {
   return text
 }
 export function semIdiomasFormatos2410(text, file) {
+  text = semRotulosFalados0812(text, file) // KINEO-ROTULOS-FALADOS-0812
   text = semK4Sempre0511(text, file)
   text = semK4FaixaTeto0511(text, file) // KINEO-K4-FAIXA-TETO-0511
   text = semDuracaoColadaSaldo0411(text, file) // KINEO-DURACAO-COLADA-SALDO-0411
