@@ -68,7 +68,7 @@ const TUDO_OFF = { fiel: 'off', corte: 'off' }
 const SO = (k) => ({ ...TUDO_OFF, [k]: 'internal' })
 
 // ── Checagens (devolvem a lista de falhas; o original passa todas, cada mutante derruba pelo menos uma) ──
-function checagens(M, GEM, ROUTE_SRC) {
+function checagens(M, GEM, ROUTE_SRC, SP) {
   const falhas = []
   const checa = (nome, cond) => { if (!cond) falhas.push(nome) }
   const base = Object.fromEntries(Object.entries(FILMES).map(([k, f]) => [k, montaOmni(GEM, f)]))
@@ -80,7 +80,7 @@ function checagens(M, GEM, ROUTE_SRC) {
   }
   checa('fora do formato não muda', M.aplicarOmni15Nota95_0812('texto solto sem planos', { casaExata: true, falas: ['a'] }) === 'texto solto sem planos')
   checa('linha estranha no meio não muda', M.aplicarOmni15Nota95_0812(base.farol + '\nlinha estranha', { casaExata: true, falas: FILMES.farol.falas }) === base.farol + '\nlinha estranha')
-  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal')
+  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal')
 
   // 1 · CENA_FORA_DO_PEDIDO
   const casa = (k, extra = {}) => M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: FILMES[k].falas, ...extra })
@@ -124,6 +124,29 @@ function checagens(M, GEM, ROUTE_SRC) {
   checa('2 plano único: sem cláusula de corte nem enquadramento', M.aplicarOmni15Nota95_0812(umPlano, { casaExata: true, modos: SO('corte') }) === umPlano && um)
   checa('2 public liga para o cliente', M.aplicarOmni15Nota95_0812(base.celeste, { casaExata: false, modos: { ...TUDO_OFF, corte: 'public' } }) !== base.celeste)
 
+  // 3 · VOZ_OU_LEGENDA_ERRADA (0712-1614: a voz leu "BABA:/ELİF:/EFE:/ANLATICI:"; o parser da main ainda deixa os rótulos numa linha só)
+  const TURCO = 'Baba: Çocuklar! Elif: Neden baba? Baba: Çünkü bu evde son sözü ben söylerim! Efe: Ama orada da anne vardır baba! Anlatıcı: Bizim evde patron çok, çalışan yok!'
+  const LIMPO = 'Çocuklar! Neden baba? Çünkü bu evde son sözü ben söylerim! Ama orada da anne vardır baba! Bizim evde patron çok, çalışan yok!'
+  const narrMain = SP.parseUserScript(TURCO).narration
+  checa('3 a main ainda lê os rótulos (o defeito existe)', narrMain.startsWith('Baba: Çocuklar!'))
+  const rt = M.rotulosDeFalante0812(narrMain)
+  checa('3 turco numa linha: 4 rótulos', JSON.stringify(rt) === JSON.stringify(['Baba', 'Elif', 'Efe', 'Anlatıcı']))
+  checa('3 turco numa linha: voz limpa', M.semRotulosDeFalante0812(narrMain, rt) === LIMPO)
+  const TURCO_LINHAS = TURCO.replace(/ (?=(?:Elif|Baba|Efe|Anlatıcı):)/g, '\n')
+  checa('3 turco em linhas: limpo linha a linha', M.semRotulosDeFalante0812(TURCO_LINHAS, M.rotulosDeFalante0812(TURCO_LINHAS)) === LIMPO.replace(/ (?=Neden|Çünkü|Ama|Bizim)/g, '\n'))
+  checa('3 por cena: rótulo achado no todo sai da cena', M.semRotulosDeFalante0812('Efe: Ama orada da anne vardır baba!', rt) === 'Ama orada da anne vardır baba!')
+  checa('3 inglês', M.semRotulosDeFalante0812('Mom: Where are you? Tim: Right here!', M.rotulosDeFalante0812('Mom: Where are you? Tim: Right here!')) === 'Where are you? Right here!')
+  for (const txt of ['The leading theory: alcohol fumes from the cargo sparked a panicked evacuation.', 'She grips the cold wheel and whispers: where did they go?', "At 2:17 AM, a man's phone rang... from his own number.", 'Chicken mom looks around, surprised: "Где мои цыплята?" First chick peeks out.', 'Note: this is real. Then it happened.', 'Fun fact: honey never spoils. Pro tip: seal the jar.'])
+    checa('3 sem diálogo não mexe: ' + txt.slice(0, 30), M.rotulosDeFalante0812(txt).length === 0)
+  checa('3 rótulo de duas palavras', M.semRotulosDeFalante0812('Mamãe Galinha: Cadê meus pintinhos? Primeiro Pintinho: Aqui!', M.rotulosDeFalante0812('Mamãe Galinha: Cadê meus pintinhos? Primeiro Pintinho: Aqui!')) === 'Cadê meus pintinhos? Aqui!')
+  checa('3 rótulo fora da lista fica', M.semRotulosDeFalante0812('Tim: oi. Ana: olá.', ['Tim']) === 'oi. Ana: olá.')
+  checa('3 chave: casa sim, cliente não, falado não, off não', M.falaSemRotuloLigada0812({ casaExata: true }) && !M.falaSemRotuloLigada0812({ casaExata: false }) && !M.falaSemRotuloLigada0812({ casaExata: true, falado: true }) && !M.falaSemRotuloLigada0812({ casaExata: true, modo: 'off' }))
+  const iParse = ROUTE_SRC.indexOf('    const parsedScript = parseUserScript(prompt)\n'), iChave = ROUTE_SRC.indexOf("    const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 })")
+  checa('3 rota: chave da casa logo depois do parse', iParse > 0 && iChave > iParse && iChave - iParse < 60)
+  checa('3 rota: narração limpa', ROUTE_SRC.includes('if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) }'))
+  const iCenas = ROUTE_SRC.indexOf("if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(scenes.map((s) => s.voiceover).join('\\n')); if (r0812.length) scenes = scenes.map((s) => ({ ...s, voiceover: semRotulosDeFalante0812(s.voiceover, r0812), caption: semRotulosDeFalante0812(s.caption, r0812) })) }"), iMeta = ROUTE_SRC.indexOf('const metaDasCenas = cenasSemMetaTexto(scenes'), iBroll = ROUTE_SRC.indexOf('const decisaoPlanoDeBroll = decidirPlanoDeBroll(')
+  checa('3 rota: cenas limpas depois da recuperação e antes do b-roll', iCenas > iMeta && iMeta > 0 && iBroll > iCenas)
+
   // Rota: os dois caminhos 9:16 do Omni 15 s passam pelo conserto com a casa exata e as falas por plano
   checa('rota importa o módulo', /import \{ aplicarOmni15Nota95_0812[^}]*\} from '@\/lib\/cinematic\/omni15Nota95_0812'/.test(ROUTE_SRC))
   checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
@@ -137,7 +160,8 @@ function checagens(M, GEM, ROUTE_SRC) {
 
 const ROUTE_SRC = fs.readFileSync(ROUTE, 'utf8').replace(/\r\n/g, '\n')
 const GEM = carrega(MOD_GEM)
-const original = checagens(carrega(MOD), GEM, ROUTE_SRC)
+const SP = carrega('lib/scriptParser.ts')
+const original = checagens(carrega(MOD), GEM, ROUTE_SRC, SP)
 let ok = true
 if (original.length) { ok = false; console.log('FALHA no original:\n  ' + original.join('\n  ')) } else console.log('  ok  original passa todas as checagens')
 
@@ -158,6 +182,15 @@ const MUTANTES = [
   ['2 prefixo mesmo com enquadramento pedido', MOD, troca('let enq = enquadramentoDoPlano0812(corpo[k])', 'let enq = null as Enquadramento0812 | null')],
   ['2 não lembra o anterior', MOD, troca('      anterior = enq\n', '\n')],
   ['2 plano único também ganha', MOD, troca('if (corte && corpo.length > 1)', 'if (corte && corpo.length > 0)')],
+  ['3 rótulo só no começo do texto', MOD, troca('(^|\\n[ \\t]*|[.!?…»"”][ \\t]+)', '(^)')],
+  ['3 um nome só já é diálogo', MOD, troca('achados.length >= 2 && nomes.length >= 2', 'achados.length >= 1')],
+  ['3 tira rótulo fora da lista', MOD, troca('(set.has(nome) ? antes : todo)', '(antes)')],
+  ['3 liga no falado', MOD, troca('return ctx.falado !== true && guiaMotorLigado0812', 'return guiaMotorLigado0812')],
+  ['3 liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, true)')],
+  ['3 rótulo de uma palavra só', MOD, troca("(?: \\p{Lu}[\\p{L}\\p{M}'’-]{0,23})?)", ')')],
+  ['3 rota sem limpar a narração', ROUTE, troca('if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812)', 'if (r0812.length) void 0')],
+  ['3 rota sem limpar a legenda', ROUTE, troca('caption: semRotulosDeFalante0812(s.caption, r0812)', 'caption: s.caption')],
+  ['3 rota ignora o falado', ROUTE, troca('falado: faladoPedido2511 })', 'falado: false })')],
   ['rota i2v/t2v sem o conserto', ROUTE, troca('simples0212.entrada.prompt = aplicarOmni15Nota95_0812(simples0212.entrada.prompt, { casaExata: casa0812K4,', 'void ({ casaExata: casa0812K4,')],
   ['rota referência com casaExata fixo', ROUTE, troca('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4,', 'entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: true,')],
 ]
@@ -165,8 +198,8 @@ let mortos = 0
 for (const [nome, alvo, mut] of MUTANTES) {
   let falhas
   try {
-    if (alvo === ROUTE) falhas = checagens(carrega(MOD), GEM, mut(ROUTE_SRC))
-    else falhas = checagens(carrega(MOD, { [alvo]: mut }), GEM, ROUTE_SRC)
+    if (alvo === ROUTE) falhas = checagens(carrega(MOD), GEM, mut(ROUTE_SRC), SP)
+    else falhas = checagens(carrega(MOD, { [alvo]: mut }), GEM, ROUTE_SRC, SP)
   } catch (e) { if (String(e.message).startsWith('mutante sem alvo')) { ok = false; console.log('  FALHA ' + e.message); continue } falhas = ['erro: ' + e.message] }
   if (falhas.length) { mortos++; console.log(`  ok  mutante morto: ${nome} (${falhas[0]})`) } else { ok = false; console.log(`  FALHA mutante VIVO: ${nome}`) }
 }

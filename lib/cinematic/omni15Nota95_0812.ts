@@ -12,7 +12,30 @@ export const OMNI15_FIEL_AO_PEDIDO_0812: ModoMotorGuia0812 = 'internal'
 /** 2 · REPETICAO — todo corte muda a ação e o enquadramento; plano sem enquadramento ganha um diferente do anterior. */
 export const OMNI15_CORTE_MUDA_0812: ModoMotorGuia0812 = 'internal'
 
+/** 3 · VOZ_OU_LEGENDA_ERRADA — rótulo de quem fala ("Baba:", "Elif:", "Mom:") não é lido pela voz nem escrito na legenda, em qualquer idioma
+ *  e também numa linha só (a main só tira rótulo em CAIXA ALTA ou em linha própria: "Baba: Çocuklar! Elif: Neden baba?" era lido inteiro). */
+export const OMNI15_FALA_SEM_ROTULO_0812: ModoMotorGuia0812 = 'internal'
+
 export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; corte?: ModoMotorGuia0812 }
+
+// Rótulo = 1 ou 2 palavras com inicial maiúscula (qualquer alfabeto), no começo do texto, de uma linha ou de uma frase, seguidas de ":" e espaço.
+const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
+/** Os rótulos de quem fala, quando o texto é um diálogo (2+ rótulos e 2+ nomes diferentes); senão nenhum (uma "Note:" sozinha fica). */
+export function rotulosDeFalante0812(texto: string): string[] {
+  const achados = Array.from(String(texto ?? '').matchAll(ROTULO_FALANTE_0812), (m) => m[2])
+  const nomes = Array.from(new Set(achados))
+  return achados.length >= 2 && nomes.length >= 2 ? nomes : []
+}
+/** Tira os rótulos dados (só nas posições de rótulo); o resto do texto fica igual. */
+export function semRotulosDeFalante0812(texto: string, rotulos: readonly string[]): string {
+  if (!rotulos.length || typeof texto !== 'string') return texto
+  const set = new Set(rotulos)
+  return texto.replace(ROTULO_FALANTE_0812, (todo, antes: string, nome: string) => (set.has(nome) ? antes : todo))
+}
+/** Ligado só para a casa (chave), e nunca no pedido FALADO (lá o rótulo escolhe a voz de cada personagem). */
+export function falaSemRotuloLigada0812(ctx: { casaExata: boolean; falado?: boolean; modo?: ModoMotorGuia0812 }): boolean {
+  return ctx.falado !== true && guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, ctx.casaExata)
+}
 export type ContextoOmni15_0812 = { casaExata: boolean; falas?: readonly string[]; modos?: ModosOmni15_0812 }
 
 const LINHA_DO_PLANO_0812 = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/
