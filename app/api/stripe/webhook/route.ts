@@ -904,6 +904,7 @@ async function recordPaymentSuccess(
       pack: session.metadata?.pack ?? null,
       checkout_origin: session.metadata?.checkout_origin ?? null,
       intent_campaign: session.metadata?.intent_campaign ?? null,
+      ...(session.metadata?.mrr_campaign ? { mrr_campaign: session.metadata.mrr_campaign } : {}),
       ...(session.metadata?.film_complete_version === FILM_COMPLETE_VERSION ? filmCompletePaymentMetadata(session.metadata) : {}),
       checkout_value_context: session.metadata?.checkout_value_context ?? null,
       checkout_value_variant: session.metadata?.checkout_value_variant ?? null,

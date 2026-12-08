@@ -138,6 +138,7 @@ export type GuestSessionInput = {
   planCredits: number
   introRequested: boolean
   intentCampaign: string | null
+  mrrCampaign?: string | null
   valueContext: { version: string; variant: string; outputCount: number | null; submitMessage: string }
   paymentGuidanceVersion: string
   visualProofVersion: string
@@ -227,6 +228,7 @@ export function buildGuestSubscriptionSessionParams(input: GuestSessionInput): {
       ? { checkout_value_output_count: String(input.valueContext.outputCount) }
       : {}),
     ...(input.intentCampaign ? { intent_campaign: input.intentCampaign } : {}),
+    ...(input.mrrCampaign ? { mrr_campaign: input.mrrCampaign } : {}),
     affiliate_system: affiliateSystem,
     checkout_session_window_hours: String(input.windowHours),
     checkout_session_window_version: input.windowVersion,

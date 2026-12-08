@@ -477,6 +477,12 @@ function intentCampaignFrom(req: NextRequest): string | undefined {
   return /^[A-Za-z0-9._~-]{1,100}$/.test(raw) ? raw : undefined
 }
 
+// KINEO-BOTAO-RASTREIO-0812 — campanha MRR em parâmetro separado quando intent_campaign preserva buy_creator_<página>.
+function mrrCampaignFrom(req: NextRequest): string | undefined {
+  const raw = (req.nextUrl.searchParams.get('mrr_campaign') ?? '').trim()
+  return /^[A-Za-z0-9._~-]{1,100}$/.test(raw) ? raw : undefined
+}
+
 type CheckoutIntentSnapshot = {
   videosOk: number | null
   creditsIntact: boolean | null
@@ -1199,6 +1205,7 @@ async function buildAndRedirect(
     : null
   // KINEO-PACK-INTENT-2026-09-23 — helper compartilhado com buildPackAndRedirect.
   const intentCampaign = intentCampaignFrom(req)
+  const mrrCampaign = mrrCampaignFrom(req)
   const intentCampaignParam = intentCampaign
     ? `&intent_campaign=${encodeURIComponent(intentCampaign)}`
     : ''
@@ -1376,6 +1383,7 @@ async function buildAndRedirect(
     checkout_origin: checkoutOrigin,
     checkout_recovery: checkoutRecovery,
     intent_campaign: intentCampaign ?? null,
+    ...(mrrCampaign ? { mrr_campaign: mrrCampaign } : {}),
     checkout_entry_surface: checkoutEntrySurface,
     checkout_entry_surface_version: CHECKOUT_ENTRY_SURFACE_VERSION,
     checkout_value_context: checkoutValueContext.version,
@@ -1492,6 +1500,7 @@ async function buildAndRedirect(
           country,
           intro,
           intentCampaign: intentCampaign ?? null,
+          mrrCampaign: mrrCampaign ?? null,
           browserSessionId,
           checkoutMetadata,
           checkoutValueContext,
@@ -2158,6 +2167,7 @@ async function buildAndRedirect(
         ? { checkout_value_output_count: String(checkoutValueContext.outputCount) }
         : {}),
       ...(intentCampaign ? { intent_campaign: intentCampaign } : {}),
+      ...(mrrCampaign ? { mrr_campaign: mrrCampaign } : {}),
       ...(planFitContext ?? {}),
     },
     subscription_data: {
@@ -2194,6 +2204,7 @@ async function buildAndRedirect(
           : {}),
         ...(wantsTrial && !isAnnual ? { card_trial: '1', trial_days: String(TRIAL_DAYS) } : {}),
         ...(intentCampaign ? { intent_campaign: intentCampaign } : {}),
+        ...(mrrCampaign ? { mrr_campaign: mrrCampaign } : {}),
         ...(planFitContext ?? {}),
       },
     },
@@ -3234,6 +3245,7 @@ async function buildAndRedirect(
         charged_minor: chargeAmount,
         currency: chargeCurrency,
         intent_campaign: intentCampaign ?? null,
+        ...(mrrCampaign ? { mrr_campaign: mrrCampaign } : {}),
       },
       browserSessionId ?? undefined,
     )
@@ -3279,6 +3291,7 @@ async function buildGuestSubscriptionAndRedirect(
     country: string
     intro: boolean
     intentCampaign: string | null
+    mrrCampaign?: string | null
     browserSessionId: string | null
     checkoutMetadata: Record<string, unknown>
     checkoutValueContext: ReturnType<typeof buildCheckoutValueContext>
@@ -3388,6 +3401,7 @@ async function buildGuestSubscriptionAndRedirect(
     imageUrl: CHECKOUT_VISUAL_PROOF.imageUrl,
     planCredits: plan.credits,
     introRequested: ctx.intro,
+    mrrCampaign: ctx.mrrCampaign ?? null,
     intentCampaign: ctx.intentCampaign,
     valueContext: {
       version: ctx.checkoutValueContext.version,
@@ -3597,6 +3611,8 @@ async function buildPackAndRedirect(req: NextRequest, isGet: boolean): Promise<N
   // sem ela). Só quando presente.
   const packIntentCampaign = intentCampaignFrom(req)
   if (packIntentCampaign) skuContext.intent_campaign = packIntentCampaign
+  const packMrrCampaign = mrrCampaignFrom(req)
+  if (packMrrCampaign) skuContext.mrr_campaign = packMrrCampaign
 
   const supabase = createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -3663,6 +3679,7 @@ async function buildPackAndRedirect(req: NextRequest, isGet: boolean): Promise<N
       pack: 'starter10',
       pack_credits: String(STARTER_PACK.credits),
       ...(packIntentCampaign ? { intent_campaign: packIntentCampaign } : {}),
+      ...(packMrrCampaign ? { mrr_campaign: packMrrCampaign } : {}),
     },
   }
   // Attach the saved customer when present (cleaner receipts); else use email.
