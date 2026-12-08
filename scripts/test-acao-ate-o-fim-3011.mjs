@@ -9,6 +9,7 @@
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { deltaMotoresGuias0812Exato } from './test-support/desfaz-motores-guias-0812.mjs' // KINEO-MOTORES-GUIAS-0812 — recibo exato dos guias em lib/kling4Trial.ts
 
 // KINEO-VIRAR-PACOTE2-3011 [dono 30/11 "Videos ficaram perfeitos"] — a porta da rota avaliada nos casos: 'all' = cliente entra, casa só com o pedido;
 // 'internal' = só a casa com o pedido; 'off' = ninguém. A expressão sai da própria linha da rota e roda com contas e pedidos de mentira.
@@ -46,7 +47,8 @@ function checagens({ A, K }, rota) {
   ok(mp(com).every((p) => Array.from(p.prompt).length <= 512), 'A2 plano acima de 512 code points')
   ok(!mp(hoje)[mp(hoje).length - 1].prompt.includes(A.FRASE_ACAO_ATE_O_FIM), 'A2 sem a frase não é o de hoje')
   ok(JSON.stringify(A.planosComAcaoAteOFim(PLANOS, undefined)) === JSON.stringify(PLANOS) && JSON.stringify(A.planosComAcaoAteOFim(PLANOS, { ...t, voiceovers: FALAS.slice(1) })) === JSON.stringify(PLANOS), 'A2 sem timing (ou de outro tamanho) deveria devolver os planos')
-  ok(lf(fs.readFileSync(K4, 'utf8')) === BASE_K4, 'A2 lib/kling4Trial.ts mudou (preso pelo recibo do test-k4-despacho-0211)')
+  { const k4Hoje = lf(fs.readFileSync(K4, 'utf8')) // KINEO-MOTORES-GUIAS-0812 [CEO 08/12]: + o recibo EXATO dos guias (o mesmo que o test-k4-despacho-0211 aceita); edição a mais continua reprovando
+    ok(k4Hoje === BASE_K4 || deltaMotoresGuias0812Exato(k4Hoje, BASE_K4, K4), 'A2 lib/kling4Trial.ts mudou (preso pelo recibo do test-k4-despacho-0211)') }
   // A4 · [revisor 30/11] perto do teto o plano fica como está (o montador cortava a proteção "no readable text…" para caber a frase)
   { const longo = P('A slow aerial shot follows a lone fishing boat crossing a grey, wind-whipped bay at dawn while seagulls circle above the mast and a lighthouse blinks on the distant cliff, the crew in yellow raincoats pulling heavy nets over the side as waves break against the hull')
     const r2 = A.comAcaoAteOFim([PLANOS[0], longo], [6, 9])

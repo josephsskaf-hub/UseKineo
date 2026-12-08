@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "base": "ed5e5ac2b",
+  "scope": {
+    "lib/kling4Trial.ts": {
+      "beforeSha256": "9b0a0159d254f559f7cffa610dfec184178363cce29ab56594582cb9e54e46df",
+      "afterSha256": "bc0ceef8ec83bebe60b82eae08fe226bfd33f9a1503d80cdc299a35a80bebdd0",
+      "hunks": [
+        {
+          "before": "import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople' // KINEO-FAMOSO-FORA-DO-TEXTO-2511\nimport { planoNegaGente } from '@/lib/cinematic/folhaDePersonagem' // KINEO-REFERENCIA-UNICA-PUBLIC-2411 — a ausência que a rota já marca (\"No people, no human figures…\", gente negada)\n\nexport const KLING4_T2V_MODEL = 'kling/v4/text-to-video'\n",
+          "after": "import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople' // KINEO-FAMOSO-FORA-DO-TEXTO-2511\nimport { planoNegaGente } from '@/lib/cinematic/folhaDePersonagem' // KINEO-REFERENCIA-UNICA-PUBLIC-2411 — a ausência que a rota já marca (\"No people, no human figures…\", gente negada)\nimport { aplicarGuiasKling4NoPlano0812, type ModosGuias0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 K1, K2, K3, K4, K7\n\nexport const KLING4_T2V_MODEL = 'kling/v4/text-to-video'\n"
+        },
+        {
+          "before": "// cada fronteira de plano cai onde a fala da seção termina, na escala da voz MEDIDA; o silêncio depois da fala vai inteiro para o\n// último plano; piso de 2 s por plano (o schema da fal aceita 1–30). Sem `pelaVoz` = a régua de sempre, byte a byte.\nexport type Kling4TrialTiming = { papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: Kling4AspectRatio /* KINEO-KLING4-16X9-SEM-H3-0612 */ } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)\nexport const KLING4_PISO_PELA_VOZ = 2\n/** Interruptor. 'all' desde 13/11 05:11: o dono viu o antes e depois com som (prova paga no pedido salvo do 9e902872: cortes 2,08/4,08/7,13 s\n",
+          "after": "// cada fronteira de plano cai onde a fala da seção termina, na escala da voz MEDIDA; o silêncio depois da fala vai inteiro para o\n// último plano; piso de 2 s por plano (o schema da fal aceita 1–30). Sem `pelaVoz` = a régua de sempre, byte a byte.\nexport type Kling4TrialTiming = { papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: Kling4AspectRatio /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */; modosGuias0812?: ModosGuias0812 /* KINEO-MOTORES-GUIAS-0812 */ } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)\nexport const KLING4_PISO_PELA_VOZ = 2\n/** Interruptor. 'all' desde 13/11 05:11: o dono viu o antes e depois com som (prova paga no pedido salvo do 9e902872: cortes 2,08/4,08/7,13 s\n"
+        },
+        {
+          "before": "    }\n  }\n  return envio\n}\n",
+          "after": "    }\n  }\n  if (timing?.casaExata0812 === true) { // KINEO-MOTORES-GUIAS-0812 — K1, K2, K3, K4, K7 atrás de 5 chaves próprias nascendo 'internal' (só conta da casa)\n    const planos = envio.input.multi_prompt as Array<{ prompt: string }>\n    const imgsRef = Array.isArray((envio.input as { image_urls?: unknown }).image_urls)\n      ? ((envio.input as { image_urls: unknown[] }).image_urls.length)\n      : 0\n    const temFolhaRef = envio.model === KLING4_REFERENCE_MODEL && imgsRef > 0\n    for (let i = 0; i < planos.length; i++) {\n      planos[i].prompt = aplicarGuiasKling4NoPlano0812({\n        prompt: planos[i].prompt,\n        shotIndex: i,\n        numRefs: imgsRef,\n        temFolhaRef,\n        casaExata: true,\n        teto: KLING4_TETO_DO_PLANO,\n        modos: timing.modosGuias0812,\n      })\n    }\n  }\n  return envio\n}\n"
+        }
+      ]
+    }
+  }
+}

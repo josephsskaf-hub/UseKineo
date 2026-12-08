@@ -12,6 +12,7 @@ import { deltaGeminiNaEsteira2511Exato } from './test-support/desfaz-gemini-na-e
 import { deltaReservaGratis1911Exato } from './test-support/desfaz-reserva-gratis-1911.mjs' // KINEO-RESERVA-GRATIS-1911 [CEO 19/11] — recibo exato da Frente 1
 import { deltaReferenciaUnica2411Exato } from './test-support/desfaz-referencia-unica-2411.mjs' // KINEO-REFERENCIA-UNICA-2411 — recibo exato do montador da referência única (interruptor 'off')
 import { deltaFamosoForaDoTexto2511Exato } from './test-support/desfaz-famoso-fora-do-texto-2511.mjs' // KINEO-FAMOSO-FORA-DO-TEXTO-2511 [revisora 392f0a52, D5] — recibo exato da troca do nome de famoso no texto do grátis
+import { deltaMotoresGuias0812Exato } from './test-support/desfaz-motores-guias-0812.mjs' // KINEO-MOTORES-GUIAS-0812 [CEO 08/12] — recibo exato dos guias K1..K7 (só casaExata0812)
 import { deltaK4FaixaTeto0511Exato } from './test-support/desfaz-k4-faixa-teto-0511.mjs' // KINEO-K4-FAIXA-TETO-0511 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -106,6 +107,9 @@ ok(KLING4_TRIAL_FALLBACK_AFTER_MS === 8 * 60_000, '2 relógio do filme GRÁTIS i
   // KINEO-FAMOSO-FORA-DO-TEXTO-2511 [revisora 392f0a52, D5] — a troca do nome de figura atual no texto final do plano do grátis (lib/kling4Trial.ts) passa só pelo
   // recibo EXATO desta entrega; o comportamento (sem nome da lista = byte a byte; o pago não muda; a proteção fica) é provado em scripts/test-famoso-fora-do-texto-2511.mjs
   try { const f = 'lib/kling4Trial.ts'; if (deltaFamosoForaDoTexto2511Exato(readFileSync(join(raiz, f), 'utf8'), execFileSync('git', ['show', `origin/main:${f}`], { cwd: raiz, encoding: 'utf8', maxBuffer: 64 << 20 }), f)) diffGratis = diffGratis.split(/\r?\n/).filter((x) => x.trim() && x.trim() !== f).join('\n') } catch { /* sem recibo = o arquivo continua no diff */ }
+  // KINEO-MOTORES-GUIAS-0812 [CEO 08/12] — os guias K1, K2, K3, K4, K7 no texto do plano (lib/kling4Trial.ts, só com timing.casaExata0812 === true) passam só
+  // pelo recibo EXATO desta entrega; sem casaExata0812 = byte a byte, provado em scripts/test-motores-guias-0812.mjs
+  try { const f = 'lib/kling4Trial.ts'; if (deltaMotoresGuias0812Exato(readFileSync(join(raiz, f), 'utf8'), execFileSync('git', ['show', `origin/main:${f}`], { cwd: raiz, encoding: 'utf8', maxBuffer: 64 << 20 }), f)) diffGratis = diffGratis.split(/\r?\n/).filter((x) => x.trim() && x.trim() !== f).join('\n') } catch { /* sem recibo = o arquivo continua no diff */ }
   for (const file of Object.keys(referenceReceipt)) {
     const before = execFileSync('git',['show','origin/main:' + file],{cwd:raiz,encoding:'utf8'})
     const after = readFileSync(join(raiz,file),'utf8')
@@ -143,10 +147,11 @@ console.log("== 5. KINEO-K4-DURACAO-PELA-VOZ-1311: régua pela voz para todos ('
   let main: string | null = null
   try { main = execFileSync('git', ['show', `origin/main:${f}`], { cwd: raiz, encoding: 'utf8', maxBuffer: 64 << 20 }) } catch { /* sem git = falha */ }
   const exato = (t: string) => main !== null && deltaK4DuracaoPelaVoz1311Exato(t, main, f)
-  ok(main !== null && (hoje.replace(/\r\n/g, '\n') === main.replace(/\r\n/g, '\n') || exato(hoje) || exactReferenceChange(f, main, hoje) || deltaK4Gratis20s1711Exato(hoje, main, f) || deltaReferenciaUnica2411Exato(hoje, main, f) || deltaFamosoForaDoTexto2511Exato(hoje, main, f)), '5 lib/kling4Trial.ts = origin/main ou origin/main + o recibo exato desta entrega') // KINEO-K4-GRATIS-20S-1711: + o recibo do clipe de até 20 s · KINEO-REFERENCIA-UNICA-2411: + o recibo da referência única
+  ok(main !== null && (hoje.replace(/\r\n/g, '\n') === main.replace(/\r\n/g, '\n') || exato(hoje) || exactReferenceChange(f, main, hoje) || deltaK4Gratis20s1711Exato(hoje, main, f) || deltaReferenciaUnica2411Exato(hoje, main, f) || deltaFamosoForaDoTexto2511Exato(hoje, main, f) || deltaMotoresGuias0812Exato(hoje, main, f)), '5 lib/kling4Trial.ts = origin/main ou origin/main + o recibo exato desta entrega') // KINEO-K4-GRATIS-20S-1711: + o recibo do clipe de até 20 s · KINEO-REFERENCIA-UNICA-2411: + o recibo da referência única
   ok(!(main !== null && (deltaReferenciaUnica2411Exato(hoje + '\n// edição a mais\n', main, f) || deltaReferenciaUnica2411Exato(hoje.replace("if (timing?.referenciaUnica) {", "if (timing?.referenciaUnica || true) {"), main, f))), '5 mutante: edição a mais ou desvio sempre ligado sobre o recibo da referência única NÃO passa') // KINEO-REFERENCIA-UNICA-2411
   ok(!(main !== null && deltaK4Gratis20s1711Exato(hoje + '\n// edição a mais\n', main, f)), '5 mutante: edição a mais sobre o recibo do clipe de até 20 s NÃO passa') // KINEO-K4-GRATIS-20S-1711
   ok(!(main !== null && (deltaFamosoForaDoTexto2511Exato(hoje + '\n// edição a mais\n', main, f) || deltaFamosoForaDoTexto2511Exato(hoje.replace('if (limpo !== plano.prompt) plano.prompt = cabeComProtecao2611(limpo)', 'if (limpo !== plano.prompt) plano.prompt = limpo'), main, f))), '5 mutante: edição a mais ou o corte sem a proteção sobre o recibo do famoso NÃO passa') // KINEO-FAMOSO-FORA-DO-TEXTO-2511
+  ok(!(main !== null && (deltaMotoresGuias0812Exato(hoje + '\n// edição a mais\n', main, f) || deltaMotoresGuias0812Exato(hoje.replace('if (timing?.casaExata0812 === true) {', 'if (timing?.casaExata0812 === true || true) {'), main, f))), '5 mutante: edição a mais ou guias sempre ligados (fora da casa) sobre o recibo dos guias NÃO passa') // KINEO-MOTORES-GUIAS-0812
   for (const outro of ['off', 'internal']) ok(!exato(hoje.replace("KLING4_DURACAO_PELA_VOZ: 'off' | 'internal' | 'all' = 'all'", `KLING4_DURACAO_PELA_VOZ: 'off' | 'internal' | 'all' = '${outro}'`)), `5 mutante: interruptor em '${outro}' sem gerar o recibo de novo NÃO passa pelo recibo, e a verificação 2 fica vermelha`)
   ok(!exato(hoje.replace("modo === 'all' || (modo === 'internal' && interno)", "modo === 'all' || modo === 'internal'")), '5 mutante: portão que ignora quem é a conta NÃO passa pelo recibo')
   ok(!exato(hoje + '\n// edição a mais\n'), '5 mutante: edição desconhecida no arquivo NÃO passa pelo recibo')
