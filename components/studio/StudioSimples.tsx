@@ -279,6 +279,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       setTexto('')
     }
     if (!entry) return
+    if (!entry.visitor && entry.draftId && actor === undefined) return
     // Back may reopen the same signup URL. The owner's newer edits win for that exact return.
     const libraryReturn = !entry.visitor && actor && !typedInEditor.current && typeof window !== 'undefined' && window.location?.pathname === '/create/film'
       ? takeLibraryFilmDraft(actor) : null
@@ -287,7 +288,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       ? restoreFilm(entry.draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner)
       : null)
     if (!saved) {
-      if (entry.draftId) setAviso('This draft has expired or is unavailable in this tab.')
+      if (entry.draftId && !ideiaInicial?.trim() && !homeIdea.current) setAviso('This draft has expired or is unavailable in this tab.')
       return
     }
     restoredDraft.current = entry.draftId
