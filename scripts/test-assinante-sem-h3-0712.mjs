@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Guardião + mutantes anti-H3: KINEO-ASSINANTE-SEM-H3-0712 (ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712 · Faixa 3)
 // Prova offline ($0):
-//   1. Chave ASSINANTE_SEM_H3_0712 nasce 'off' (= origin/main 6752b9675 byte a byte).
+//   1. Chave ASSINANTE_SEM_H3_0712 em 'public' desde CEO 08/12 (prova 8/8 de imagem e áudio): assinante da porta paga
+//      entra; 1º filme grátis e grátis repetido ficam fora; mutantes que voltam a chave para 'internal'/'off' morrem.
 //   2. Porta paga (15 s) com fala > 15,5 s NÃO cai no H3:
 //      · Ritmo 1,08x (15,6..16,5 s) salva o caso Pago 1 (~16 s) sem cortar 1 palavra.
 //      · Encurtador com insiste:true + ritmo 1,15x (15,6..17,8 s) salva o caso Pago 2 (~17,5 s) no Gemini 15 s.
@@ -68,15 +69,33 @@ function checa(nome, cond, detalhe = '') {
 
 console.log('=== Guardião KINEO-ASSINANTE-SEM-H3-0712 (3º degrau SEM H3) ===')
 
-// 1. Chave virada para 'internal' (contas da casa; cliente externo continua intacto)
+// 1. Chave virada para 'public' (CEO 08/12, prova 8/8 de imagem e áudio): todo assinante na porta paga; grátis fora
+const planoPagoPadrao = M.planoFalaLongaAssinante0712({ casaExata: false, porta: 'pago', fala: { cabe: false, reason: 'narration_over_kling4_15s', seconds: 18.2 }, aspecto: '9:16', ehStandard: true, estrelaAtiva: false, modoVoz: 'narrador' })
+const ensaioCasaPadrao = M.relatoEnsaioAssinanteSemH3_0712({ casaExata: true, duration: 15, porta: 'casa', verbatim: true, aspecto: '9:16', ehStandard: true, estrelaAtiva: false, modoVoz: 'narrador', palavrasFala: 52, palavrasPorSegundo: 2.5, falaMedidaSegundos: 17.184 })
 checa(
-  '1. Chave ASSINANTE_SEM_H3_0712 está em "internal" (casa ligada, cliente externo igual)',
-  M.ASSINANTE_SEM_H3_0712 === 'internal' &&
-    M.assinanteSemH3Ligado0712({ casaExata: true, porta: 'pago' }) === true &&
-    M.assinanteSemH3Ligado0712({ casaExata: false, porta: 'pago' }) === false &&
-    M.decidirRitmoAssinante15s0712({ casaExata: false, porta: 'pago', fala: { cabe: false, reason: 'narration_over_kling4_15s', seconds: 16.0 }, fase: 'antes_do_encaixe' }).tentar === false &&
-    M.planoFalaLongaAssinante0712({ casaExata: false, porta: 'pago', fala: { cabe: false, reason: 'narration_over_kling4_15s', seconds: 18.2 }, aspecto: '9:16', ehStandard: true, estrelaAtiva: false, modoVoz: 'narrador' }).ativo === false &&
-    M.decidirBloqueioH3Assinante0712({ casaExata: false, porta: 'pago', paganteAtivo: true, duracao: 15, ehStandard: true, estrelaAtiva: false, temJobKling4OuGemini: false, temOmniMultiBlocoAceito: false }).bloquearH3 === false,
+  '1. Chave ASSINANTE_SEM_H3_0712 está em "public" (assinante da porta paga ligado; 1º filme grátis e grátis repetido fora; H3 proibido)',
+  M.ASSINANTE_SEM_H3_0712 === 'public' &&
+    M.assinanteSemH3Ligado0712({ casaExata: true, porta: 'casa' }) === true &&
+    M.assinanteSemH3Ligado0712({ casaExata: false, porta: 'pago' }) === true &&
+    M.assinanteSemH3Ligado0712({ casaExata: false, porta: null }) === false &&
+    M.assinanteSemH3Ligado0712({ casaExata: false, porta: 'gratis_repetido' }) === false &&
+    M.decidirRitmoAssinante15s0712({ casaExata: false, porta: 'pago', fala: { cabe: false, reason: 'narration_over_kling4_15s', seconds: 16.0 }, fase: 'antes_do_encaixe' }).tentar === true &&
+    M.insistirNoEncaixeAssinante0712({ casaExata: false, porta: 'pago', verbatim: false }) === true &&
+    planoPagoPadrao.ativo === true &&
+    planoPagoPadrao.ordemMotores.join(',') === 'gemini_omni_flash,kling4,sem_filme_estorno' &&
+    !planoPagoPadrao.ordemMotores.some((m) => String(m).includes('h3')) &&
+    M.decidirBloqueioH3Assinante0712({ casaExata: false, porta: 'pago', paganteAtivo: true, duracao: 15, ehStandard: true, estrelaAtiva: false, temJobKling4OuGemini: false, temOmniMultiBlocoAceito: false }).bloquearH3 === true &&
+    // conta free: 1º filme grátis (porta null, sem plano) e grátis repetido nunca entram no caminho nem no bloqueio
+    M.decidirBloqueioH3Assinante0712({ casaExata: false, porta: null, paganteAtivo: false, duracao: 15, ehStandard: true, estrelaAtiva: false, temJobKling4OuGemini: false, temOmniMultiBlocoAceito: false }).bloquearH3 === false &&
+    M.decidirBloqueioH3Assinante0712({ casaExata: false, porta: 'gratis_repetido', paganteAtivo: false, duracao: 15, ehStandard: true, estrelaAtiva: false, temJobKling4OuGemini: false, temOmniMultiBlocoAceito: false }).bloquearH3 === false &&
+    M.decidirBloqueioH3Assinante0712({ casaExata: false, porta: null, paganteAtivo: false, duracao: 25, ehStandard: true, estrelaAtiva: false, temJobKling4OuGemini: false, temOmniMultiBlocoAceito: false }).bloquearH3 === false &&
+    M.planoFalaLongaAssinante0712({ casaExata: false, porta: 'gratis_repetido', fala: { cabe: false, reason: 'narration_over_kling4_15s', seconds: 18.2 }, aspecto: '9:16', ehStandard: true, estrelaAtiva: false, modoVoz: 'narrador' }).ativo === false &&
+    // ensaio da casa com a chave padrão: decisão real = public, plano de fala longa ATIVO e h3_permitido:false
+    ensaioCasaPadrao?.chave === 'public' &&
+    ensaioCasaPadrao?.ativa_neste_pedido === true &&
+    ensaioCasaPadrao?.decisao_neste_pedido?.plano_se_ainda_acima_15_5s?.ativo === true &&
+    ensaioCasaPadrao?.decisao_neste_pedido?.h3_permitido === false &&
+    ensaioCasaPadrao?.simulacao_em_public?.h3_permitido === false,
 )
 
 // 2. Matriz de ativação por porta e modo
@@ -430,9 +449,31 @@ checa(
 console.log('=== Mutantes cirúrgicos (incl. anti-H3) ===')
 const mutantes = [
   {
-    nome: 'M1: chave volta/abre em "public" em vez de "internal"',
-    patch: (s) => s.replace("ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'internal'", "ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'public'"),
-    checar: (X) => X.ASSINANTE_SEM_H3_0712 === 'internal',
+    nome: 'M1 [PUBLIC 08/12]: chave volta para "internal" (assinante externo cairia de novo no H3)',
+    patch: (s) => s.replace("ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'public'", "ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'internal'"),
+    checar: (X) => X.ASSINANTE_SEM_H3_0712 === 'public' &&
+      X.decidirBloqueioH3Assinante0712({ casaExata: false, porta: 'pago', paganteAtivo: true, duracao: 15, ehStandard: true, estrelaAtiva: false, temJobKling4OuGemini: false, temOmniMultiBlocoAceito: false }).bloquearH3 === true,
+  },
+  {
+    nome: 'M1b [PUBLIC 08/12]: chave volta para "off"',
+    patch: (s) => s.replace("ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'public'", "ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'off'"),
+    checar: (X) => X.ASSINANTE_SEM_H3_0712 === 'public' &&
+      X.assinanteSemH3Ligado0712({ casaExata: false, porta: 'pago' }) === true,
+  },
+  {
+    nome: 'M1c [PUBLIC 08/12]: "public" vaza para a conta free (grátis repetido entra no caminho)',
+    patch: (s) => s.replace("return args.porta === 'pago' || (args.casaExata === true && args.porta === 'casa')", "return args.porta === 'pago' || args.porta === 'gratis_repetido' || (args.casaExata === true && args.porta === 'casa')"),
+    checar: (X) => X.assinanteSemH3Ligado0712({ casaExata: false, porta: 'gratis_repetido' }) === false,
+  },
+  {
+    nome: 'M1d [PUBLIC 08/12]: bloqueio 16..30 s pega conta sem plano pago',
+    patch: (s) => s.replace("(modo === 'public' && (args.paganteAtivo === true || args.casaExata === true))", "(modo === 'public')"),
+    checar: (X) => X.decidirBloqueioH3Assinante0712({ casaExata: false, porta: null, paganteAtivo: false, duracao: 25, ehStandard: true, estrelaAtiva: false, temJobKling4OuGemini: false, temOmniMultiBlocoAceito: false }).bloquearH3 === false,
+  },
+  {
+    nome: 'M1e [PUBLIC 08/12 · ANTI-H3]: ensaio passa a dizer h3_permitido:true',
+    patch: (s) => s.replace('      h3_permitido: false,\n      evento_recusa', '      h3_permitido: true,\n      evento_recusa'),
+    checar: (X) => X.relatoEnsaioAssinanteSemH3_0712({ casaExata: true, duration: 15, porta: 'casa', verbatim: true, aspecto: '9:16', ehStandard: true, estrelaAtiva: false, modoVoz: 'narrador', palavrasFala: 52, palavrasPorSegundo: 2.5, falaMedidaSegundos: 17.184 })?.decisao_neste_pedido?.h3_permitido === false,
   },
   {
     nome: 'M2: modo "off" vaza para porta paga',

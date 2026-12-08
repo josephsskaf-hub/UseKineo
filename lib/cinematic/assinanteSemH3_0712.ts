@@ -17,8 +17,8 @@
 //      devolve 100% dos créditos, devolve a mensagem honesta que já existe e grava o evento `assinante_sem_h3_recusado_0712`.
 //      Nenhum filme do assinante de 15 a 30 s cai em reserva antiga nem altera o selo da tela.
 //
-// Módulo PURO (sem banco, sem rede, sem lista de contas). Nasce em 'off' (origin/main 6752b9675 byte a byte).
-// Virar 1 linha para 'internal' / 'public' quando a CEO liberar após revisão do Revisor.
+// Módulo PURO (sem banco, sem rede, sem lista de contas). Nasceu em 'off' (origin/main 6752b9675 byte a byte),
+// passou por 'internal' (07/12) e está em 'public' desde CEO 08/12 (prova 8/8 de imagem e áudio).
 // Guardião: scripts/test-assinante-sem-h3-0712.mjs.
 import type { PortaDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212'
 
@@ -30,7 +30,7 @@ export type ModoAssinanteSemH3_0712 = 'off' | 'internal' | 'public'
  * 'internal' = apenas conta da casa exata (validação interna e ensaio).
  * 'public' = todo assinante (virar esta única linha para abrir).
  */
-export const ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'internal'
+export const ASSINANTE_SEM_H3_0712: ModoAssinanteSemH3_0712 = 'public' // CEO 08/12, prova 8/8 de imagem e áudio (filme pago da casa, Gemini Omni 15,0 s) — era 'internal'; reverter = 'internal'
 export const ASSINANTE_SEM_H3_0712_VERSAO = 'assinante_sem_h3_0712_v2'
 export const ASSINANTE_SEM_H3_0712_EVENTO = 'assinante_sem_h3_recusado_0712'
 
