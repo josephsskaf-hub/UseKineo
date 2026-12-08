@@ -80,7 +80,7 @@ function withFlagTrue(replacements = {}) {
 
 function withSplitAll(replacements = {}) {
   const split = (replacements[SPLIT_MOD] ?? source(SPLIT_MOD)).replace(
-    "export const SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'off'",
+    /export const SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = '[a-z0-9]+'/,
     "export const SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'all'",
   )
   return { ...replacements, [SPLIT_MOD]: split }
@@ -103,7 +103,9 @@ function verify(replacements = {}) {
 
   // R1: Defaults OFF
   assert.equal(offLoader(SALVIA_MOD).SITE_NOVO_SALVIA_0712, false, 'R1 SITE_NOVO_SALVIA_0712 default false')
-  assert.equal(offLoader(SPLIT_MOD).SITE_NOVO_SPLIT_MODE, 'off', 'R1 SITE_NOVO_SPLIT_MODE default off')
+  // KINEO-SITE-NOVO-INTERNO-0812 — 'internal' (só conta da casa logada) também deixa as páginas públicas sem roupa nova.
+  assert.ok(['off', 'internal'].includes(offLoader(SPLIT_MOD).SITE_NOVO_SPLIT_MODE), 'R1 SITE_NOVO_SPLIT_MODE default off ou internal')
+  assert.equal(splitAllLoader(SPLIT_MOD).SITE_NOVO_SPLIT_MODE, 'all', 'R2 withSplitAll troca a linha do padrão')
   assert.equal(offLoader(SEO_MOD).isSiteNovoPublicSeoActive(), false, 'R1 public SEO helper default false')
   assert.equal(onLoader(SEO_MOD).isSiteNovoPublicSeoActive(), true, 'R2 public SEO helper active when flag true')
   assert.equal(splitAllLoader(SEO_MOD).isSiteNovoPublicSeoActive(), true, 'R2 public SEO helper active when mode all')

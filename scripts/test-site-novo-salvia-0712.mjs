@@ -88,8 +88,14 @@ requireFailure('Create fora da chave', () => {
 // ── 50/50 split & telemetry contracts behind SITE_NOVO_SALVIA_0712 = false + SITE_NOVO_SPLIT_MODE = 'off' ──
 const splitSrc = read('lib/siteNovoSplit0812.ts')
 const splitOff = evaluate(splitSrc, { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } })
-assert.equal(splitOff.SITE_NOVO_SPLIT_MODE, 'off')
-assert.equal(splitOff.isSiteNovoSplitActive(), false)
+// KINEO-SITE-NOVO-INTERNO-0812 — padrão aceito: 'off' ou 'internal' (só conta da casa). 'ab50'/'all' em produção falha.
+const SPLIT_DEFAULT_OK = ['off', 'internal']
+assert.ok(SPLIT_DEFAULT_OK.includes(splitOff.SITE_NOVO_SPLIT_MODE), `SITE_NOVO_SPLIT_MODE padrão deve ser off ou internal, veio ${splitOff.SITE_NOVO_SPLIT_MODE}`)
+assert.equal(splitOff.isSiteNovoSplitActive('off', false), false)
+// Visitante anônimo e robô no padrão: nada exposto, nada sorteado
+assert.equal(splitOff.resolveSiteNovoUiExposure({}), false)
+assert.equal(splitOff.assignSiteNovoArm({ visitorId: 'visitor-1234567890abcdef', userAgent: 'Mozilla/5.0' }).expose, false)
+assert.equal(splitOff.assignSiteNovoArm({ visitorId: 'visitor-1234567890abcdef', userAgent: 'Mozilla/5.0' }).arm, 'control')
 assert.equal(splitOff.shouldMintSiteNovoCookie({ method: 'GET', pathname: '/', accept: 'text/html' }), false)
 assert.equal(splitOff.shouldMintSiteNovoCookie({ method: 'GET', pathname: '/pricing', accept: 'text/html' }), false)
 assert.deepEqual(splitOff.siteNovoMetadata({ visitorId: 'visitor-1234567890abcdef', userId: 'user-1234567890abcdef' }), {})
@@ -128,10 +134,18 @@ assert.match(read('app/api/events/route.ts'), /siteNovoMetadata\(/)
 assert.match(read('app/auth/callback/route.ts'), /siteNovoMetadata\(/)
 assert.match(read('app/api/stripe/checkout/route.ts'), /siteNovoCheckoutMetadataFromRequest\(/)
 
-requireFailure('split ativo em produção', () => assert.equal(evaluate(splitSrc.replace("SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'off'", "SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'ab50'"), { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } }).SITE_NOVO_SPLIT_MODE, 'off'))
+const SPLIT_LINE_RE = /SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = '[a-z0-9]+'/
+assert.match(splitSrc, SPLIT_LINE_RE)
+for (const bad of ['ab50', 'all']) {
+  requireFailure(`split ${bad} em produção`, () => assert.ok(SPLIT_DEFAULT_OK.includes(evaluate(splitSrc.replace(SPLIT_LINE_RE, `SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = '${bad}'`), { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } }).SITE_NOVO_SPLIT_MODE)))
+}
 requireFailure('leak quando OFF no middleware', () => {
   const broken = evaluate(splitSrc.replace('if (!isSiteNovoSplitActive(mode, flag)) return false', ''), { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } })
-  assert.equal(broken.shouldMintSiteNovoCookie({ method: 'GET', pathname: '/pricing', accept: 'text/html' }), false)
+  assert.equal(broken.shouldMintSiteNovoCookie({ mode: 'off', flag: false, method: 'GET', pathname: '/pricing', accept: 'text/html' }), false)
+})
+requireFailure('cookie de sorteio a visitante no modo internal', () => {
+  const broken = evaluate(splitSrc.replace("if (mode === 'internal' && !flag) return false", ''), { '@/lib/siteNovoSalvia0712': { SITE_NOVO_SALVIA_0712: false } })
+  assert.equal(broken.shouldMintSiteNovoCookie({ mode: 'internal', flag: false, method: 'GET', pathname: '/pricing', accept: 'text/html' }), false)
 })
 
 // ── 'internal' mode: decided strictly on the server via contaDaCasaExata(email) ──

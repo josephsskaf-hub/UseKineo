@@ -7,7 +7,9 @@ import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 export type SiteNovoSplitMode = 'off' | 'internal' | 'ab50' | 'all'
 export type SiteNovoArm = 'control' | 'luz_de_set'
 
-export const SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'off'
+// KINEO-SITE-NOVO-INTERNO-0812 — 'internal': só conta da casa exata (logada) vê o site novo; visitante e robô
+// recebem o site de hoje, sem cookie de sorteio. Reverter = voltar para 'off'.
+export const SITE_NOVO_SPLIT_MODE: SiteNovoSplitMode = 'internal'
 export const SITE_NOVO_VISITOR_COOKIE = 'kineo_sn_vid'
 export const SITE_NOVO_VISITOR_COOKIE_MAX_AGE_SECONDS = 180 * 24 * 60 * 60
 export const SITE_NOVO_AB_SALT = 'site_novo_luz_de_set_v1'
