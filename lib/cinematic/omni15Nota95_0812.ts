@@ -16,7 +16,10 @@ export const OMNI15_CORTE_MUDA_0812: ModoMotorGuia0812 = 'internal'
  *  e também numa linha só (a main só tira rótulo em CAIXA ALTA ou em linha própria: "Baba: Çocuklar! Elif: Neden baba?" era lido inteiro). */
 export const OMNI15_FALA_SEM_ROTULO_0812: ModoMotorGuia0812 = 'internal'
 
-export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; corte?: ModoMotorGuia0812 }
+/** 4 · FINAL_FRACO — o último plano termina numa ação concluída, nítido e em movimento até o último segundo (sem congelar, sumir ou borrar). */
+export const OMNI15_FINAL_FECHA_0812: ModoMotorGuia0812 = 'internal'
+
+export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812 }
 
 // Rótulo = 1 ou 2 palavras com inicial maiúscula (qualquer alfabeto), no começo do texto, de uma linha ou de uma frase, seguidas de ":" e espaço.
 const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
@@ -55,7 +58,10 @@ export const OMNI15_CLAUSULA_FIEL_0812 =
 export const OMNI15_CLAUSULA_CORTE_0812 =
   'Every hard cut changes both the action and the framing: each shot shows a new moment that moves the story forward, never the same pose, place and framing as the shot before.'
 
-export type Enquadramento0812 = 'aberto' | 'medio' | 'fechado'
+export const OMNI15_CLAUSULA_FINAL_0812 =
+  'Final shot: end on a clear, completed action that resolves the story, with the subject still moving and the image sharp through the very last second; no freeze, fade-out, blur or empty frame.'
+
+export type Enquadramento0812 ='aberto' | 'medio' | 'fechado'
 const ENQ_FECHADO_0812 = /\b(?:extreme close|close[- ]?ups?|close shot|macro|insert shot|detail shot)\b/i
 const ENQ_MEDIO_0812 = /\b(?:medium(?: close)?(?: shot)?|mid[- ]shot|waist[- ]up|two[- ]shot|over[- ]the[- ]shoulder|cowboy shot)\b/i
 const ENQ_ABERTO_0812 = /\b(?:wide|establishing|aerial|overhead|drone|long shot|full[- ]body|bird's[- ]eye)\b/i
@@ -82,7 +88,8 @@ function anexa0812(base: string, frase: string): string {
 export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_0812): string {
   const fiel = guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, ctx.casaExata)
   const corte = guiaMotorLigado0812(ctx.modos?.corte ?? OMNI15_CORTE_MUDA_0812, ctx.casaExata)
-  if ((!fiel && !corte) || typeof prompt !== 'string') return prompt
+  const final = guiaMotorLigado0812(ctx.modos?.final ?? OMNI15_FINAL_FECHA_0812, ctx.casaExata)
+  if ((!fiel && !corte && !final) || typeof prompt !== 'string') return prompt
   const linhas = prompt.split('\n')
   if (linhas.length < 2) return prompt
   const planos = linhas.slice(1).map((l) => LINHA_DO_PLANO_0812.exec(l))
@@ -102,6 +109,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       anterior = enq
     }
   }
+  if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1], OMNI15_CLAUSULA_FINAL_0812)
   if (fiel) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)
     if (falas.length === corpo.length && falas.some(Boolean)) {

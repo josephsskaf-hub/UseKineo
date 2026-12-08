@@ -64,7 +64,7 @@ function montaOmni(GEM, filme) {
   return r.entrada.prompt
 }
 
-const TUDO_OFF = { fiel: 'off', corte: 'off' }
+const TUDO_OFF = { fiel: 'off', corte: 'off', final: 'off' }
 const SO = (k) => ({ ...TUDO_OFF, [k]: 'internal' })
 
 // ── Checagens (devolvem a lista de falhas; o original passa todas, cada mutante derruba pelo menos uma) ──
@@ -80,7 +80,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   }
   checa('fora do formato não muda', M.aplicarOmni15Nota95_0812('texto solto sem planos', { casaExata: true, falas: ['a'] }) === 'texto solto sem planos')
   checa('linha estranha no meio não muda', M.aplicarOmni15Nota95_0812(base.farol + '\nlinha estranha', { casaExata: true, falas: FILMES.farol.falas }) === base.farol + '\nlinha estranha')
-  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal')
+  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'internal')
 
   // 1 · CENA_FORA_DO_PEDIDO
   const casa = (k, extra = {}) => M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: FILMES[k].falas, ...extra })
@@ -147,6 +147,16 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   const iCenas = ROUTE_SRC.indexOf("if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(scenes.map((s) => s.voiceover).join('\\n')); if (r0812.length) scenes = scenes.map((s) => ({ ...s, voiceover: semRotulosDeFalante0812(s.voiceover, r0812), caption: semRotulosDeFalante0812(s.caption, r0812) })) }"), iMeta = ROUTE_SRC.indexOf('const metaDasCenas = cenasSemMetaTexto(scenes'), iBroll = ROUTE_SRC.indexOf('const decisaoPlanoDeBroll = decidirPlanoDeBroll(')
   checa('3 rota: cenas limpas depois da recuperação e antes do b-roll', iCenas > iMeta && iMeta > 0 && iBroll > iCenas)
 
+  // 4 · FINAL_FRACO (0712-1443: 00:11-00:14 parado; 0712-1614: fim mudo e parado)
+  const patF = casa('patinhos', { modos: SO('final') }).split('\n'), patB = base.patinhos.split('\n')
+  checa('4 último plano termina com a cláusula do final', patF[3].endsWith(M.OMNI15_CLAUSULA_FINAL_0812) && patF[3].startsWith(patB[3]))
+  checa('4 só o último plano muda', patF[0] === patB[0] && patF[1] === patB[1] && patF[2] === patB[2])
+  const patT = casa('patinhos').split('\n')
+  checa('4 com tudo ligado: final antes da fala do plano', patT[3].indexOf('Final shot:') > 0 && patT[3].indexOf('Final shot:') < patT[3].indexOf('Story beat'))
+  checa('4 final só uma vez no texto', casa('patinhos').split('Final shot:').length === 2)
+  const umF = M.aplicarOmni15Nota95_0812(umPlano, { casaExata: true, modos: SO('final') })
+  checa('4 plano único também fecha', umF.split('\n')[1].endsWith(M.OMNI15_CLAUSULA_FINAL_0812))
+
   // Rota: os dois caminhos 9:16 do Omni 15 s passam pelo conserto com a casa exata e as falas por plano
   checa('rota importa o módulo', /import \{ aplicarOmni15Nota95_0812[^}]*\} from '@\/lib\/cinematic\/omni15Nota95_0812'/.test(ROUTE_SRC))
   checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
@@ -191,6 +201,10 @@ const MUTANTES = [
   ['3 rota sem limpar a narração', ROUTE, troca('if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812)', 'if (r0812.length) void 0')],
   ['3 rota sem limpar a legenda', ROUTE, troca('caption: semRotulosDeFalante0812(s.caption, r0812)', 'caption: s.caption')],
   ['3 rota ignora o falado', ROUTE, troca('falado: faladoPedido2511 })', 'falado: false })')],
+  ['4 liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modos?.final ?? OMNI15_FINAL_FECHA_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modos?.final ?? OMNI15_FINAL_FECHA_0812, true)')],
+  ['4 cláusula no 1º plano', MOD, troca('if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1],', 'if (final) corpo[0] = anexa0812(corpo[0],')],
+  ['4 sem a cláusula', MOD, troca('if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1], OMNI15_CLAUSULA_FINAL_0812)', 'if (final) void 0')],
+  ['4 final desliga o resto', MOD, troca('if ((!fiel && !corte && !final) ||', 'if ((!fiel || !corte || !final) ||')],
   ['rota i2v/t2v sem o conserto', ROUTE, troca('simples0212.entrada.prompt = aplicarOmni15Nota95_0812(simples0212.entrada.prompt, { casaExata: casa0812K4,', 'void ({ casaExata: casa0812K4,')],
   ['rota referência com casaExata fixo', ROUTE, troca('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4,', 'entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: true,')],
 ]
