@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { readEpisodeChoice, type EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
+import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 
 export function useEpisodeHandoff(actor: string | null | undefined, parent: string | null, arrival: string | null) {
   const siteNovoActive = useSiteNovoActive()
@@ -15,7 +16,7 @@ export function useEpisodeHandoff(actor: string | null | undefined, parent: stri
 
 export function EpisodeHandoff({ choice }: { choice: EpisodeChoice }) {
   return <section className="episode-parent" aria-label="From the previous film">
-    <video src={choice.film.video} poster={choice.film.poster ?? undefined} controls playsInline preload={choice.film.poster ? "none" : "metadata"} aria-label={choice.film.title} />
+    <video src={comPrimeiroQuadro(choice.film.video)} poster={choice.film.poster ?? undefined} controls playsInline preload={choice.film.poster ? "none" : "metadata"} aria-label={choice.film.title} />
     <div><p className="edition-kicker">Your next episode · Draft</p><h2>{choice.episode.title}</h2>
       <p>From {choice.film.title}</p></div>
   </section>
