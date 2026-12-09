@@ -284,6 +284,7 @@ export function planoFinalComUltimaFrase0912(promptPlano: string, ultimaFrase: s
   const estilo = corpo.slice(0, corpo.length - semFrente.length).trim() ? `${corpo.slice(0, corpo.length - semFrente.length).trim()} ` : ''
   // Só o close-up que ABRE o texto do planejador sai (o fecho é médio-aberto); palavras no meio ficam intactas.
   const resto = corpo.slice(estilo.length).trim().replace(/^(?:an?\s+)?(?:extreme\s+)?close-up(?:\s+shot)?\s+(?:of|on)\s+/i, '')
+    .replace(/^\p{Ll}/u, (c) => c.toUpperCase()) // "Close-up of the machine." vira "The machine."
   // Ordem de prioridade no teto (revisor 09/12, 2ª passada): vínculo + "Mouth closed" > rótulo do fecho > última frase > estilo/época > resto.
   const cauda = `${vinculo ? ` ${vinculo}` : ''}${tinhaBoca ? ' Mouth closed, no speaking.' : ''}`
   const rotulo = 'Final shot, medium-wide framing so the whole action and its object are visible: '
