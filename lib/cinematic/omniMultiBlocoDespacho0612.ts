@@ -77,6 +77,8 @@ export type DespachoOmniMultiBlocoResultado0612 =
       custoEstUsd: number
       posts: number
       fallbacksSemRef: number
+      /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — versão do planejador pela fala quando ele montou os blocos; null/ausente = o de antes */
+      falaXImagem0912?: { versao: string; palavrasPorSegundo: number; falaTotalSegundos: number; imagemSegundos: number } | null
     }
   | {
       ok: false
@@ -144,6 +146,8 @@ export async function despacharOmniMultiBloco0612(args: {
   estiloVisual?: string | null
   referencias?: readonly ReferenciaOmni0612[]
   guias0812?: boolean
+  /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s); só a casa usa (chave 'internal') */
+  palavrasPorSegundo?: number | null
   submit: SubmitBlocoOmni0612
   onPost?: () => void
 }): Promise<DespachoOmniMultiBlocoResultado0612 | null> {
@@ -160,6 +164,7 @@ export async function despacharOmniMultiBloco0612(args: {
     estiloVisual: args.estiloVisual,
     referencias: args.referencias,
     guias0812: args.guias0812 === true,
+    palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   })
   if (!plano || plano.blocos.length < 2) return null
 
@@ -223,6 +228,7 @@ export async function despacharOmniMultiBloco0612(args: {
     custoEstUsd: plano.custo.totalUsd,
     posts,
     fallbacksSemRef,
+    falaXImagem0912: plano.falaXImagem0912 ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   }
 }
 

@@ -21,6 +21,7 @@ import {
   type ModosGuias0812,
 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 — G1, G2, G3, G7 atrás de chaves próprias nascendo 'internal'
 import { omniLongoContinuidadeLigada0912, resumoUltimaAcao0912, semPontoFinal0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
+import { FALA_X_IMAGEM_BLOCOS_0912, falaXImagemLigada0912, planejarFalaPorBloco0912, type ModoFalaXImagem0912, type PlanoFalado0912 } from '@/lib/cinematic/falaXImagemBlocos0912' // KINEO-FALA-X-IMAGEM-BLOCOS-0912
 import { omniLongoAcaoPrimeiroLigada0912, acaoAntesDaIdentidade0912, OMNI_LONGO_REGRA_FIGURINO_0912, equipamentoDaParte0912, clausulaEquipamento0912, semEpocaNaFrente0912, ultimaFraseNarrada0912, planoFinalComUltimaFrase0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
 
 export type ModoOmniMultiBloco0612 = 'off' | 'internal' | 'public'
@@ -152,6 +153,8 @@ export interface PlanoOmniMultiBloco0612 {
     referenciasUrls: string[]
   }
   custo: CustoOmniMultiBloco0612
+  /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — presente só quando a fala montou os blocos (chave ligada e mapa confiável). */
+  falaXImagem0912?: { versao: string; palavrasPorSegundo: number; falaTotalSegundos: number; imagemSegundos: number }
 }
 
 const limpaEspaco = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -366,6 +369,30 @@ function desdobrarGrupoPorFrase0612(
   }
   return itens
 }
+
+/** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — o texto de um plano falado: o plano da cena quando a cena é uma frase só; senão a própria frase
+ * (o mesmo texto do desdobramento por frase); a continuação de uma frase que veio do bloco anterior diz que é o mesmo momento. */
+const CONTINUACAO_0912 = 'Continuation of the same moment, same place and same people, the action keeps going:'
+function promptDoPlanoFalado0912(
+  cena: CenaParaBlocoOmni0612,
+  plano: PlanoFalado0912,
+  refs: readonly ReferenciaOmni0612[],
+  natural0812: boolean,
+  preparaPlano: (prompt: string) => string,
+): string {
+  const traduz = (t: string) => (natural0812 ? traduzirRefsNaturaisOmni0812(t, refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(t, refs.length))
+  let corpo: string
+  if (plano.frasesNaCena <= 1) {
+    corpo = vincularReferenciasNoPlano0612(traduz(preparaPlano(cena.prompt)), plano.frase, refs, natural0812)
+  } else {
+    const prefixo = extrairEpocaEEstilo0612(cena.prompt)
+    const baseFrase = `${prefixo ? `${prefixo} ` : ''}Depict this exact action and setting: ${plano.frase} Mouth closed, no speaking.`
+    corpo = vincularReferenciasNoPlano0612(traduz(baseFrase), plano.frase, refs, natural0812)
+  }
+  const texto = plano.continuacao ? `${CONTINUACAO_0912} ${corpo}` : corpo
+  return cortaNoTeto(texto, OMNI_SHOT_MAX_CODEPOINTS)
+}
+export const OMNI_CLAUSULA_TEMPO_DOS_PLANOS_0912 = 'SHOT TIMING: each shot starts exactly at its listed second and holds until the next one, in this order; the timing follows the narration.'
 
 function timestampsInternos(pesos: readonly number[], duracaoBloco: number, pisoSegundos = 1): Array<{ start: number; end: number }> {
   const n = pesos.length
@@ -590,6 +617,9 @@ export function montarBlocosOmni0612(args: {
   casaExata?: boolean
   guias0812?: boolean
   modosGuias0812?: ModosGuias0812
+  /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s: reguaDoMultiBloco0912). Sem ela, o planejador de antes. */
+  palavrasPorSegundo?: number | null
+  modoFalaXImagem0912?: ModoFalaXImagem0912
 }): PlanoOmniMultiBloco0612 | null {
   if (!omniMultiBlocoLigado(args.modo ?? OMNI_MULTIBLOCO_0612, args.casaExata === true)) return null
   const aspect: '9:16' | '16:9' | null = !args.aspecto || args.aspecto === '9:16' ? '9:16' : args.aspecto === '16:9' ? '16:9' : null
@@ -626,6 +656,10 @@ export function montarBlocosOmni0612(args: {
     falasReaisDosGrupos.every((f) => f.length > 0) &&
     palavras(falasReaisDosGrupos.join(' ')).length === todasPalavras.length
   const blocos: BlocoOmni0612[] = []
+  // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a fala monta os blocos: palavras pela janela de cada bloco na montagem, plano no segundo da frase
+  const falaXImagem0912 = falaXImagemLigada0912(args.modoFalaXImagem0912 ?? FALA_X_IMAGEM_BLOCOS_0912, args.casaExata === true)
+    ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: args.palavrasPorSegundo, frasesDaCena: frasesDeAcaoDaCena0612 })
+    : null
 
   let ultimoPromptAnterior = ''
   const continuidade0912 = omniLongoContinuidadeLigada0912(args.casaExata === true) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — 'internal' = só a casa; cliente byte a byte
@@ -640,7 +674,10 @@ export function montarBlocosOmni0612(args: {
   for (let b = 0; b < duracoes.length; b++) {
     const duracao = duracoes[b]
     const grupo = grupos[b]
-    const planosExpandidos = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612
+    const falado0912 = falaXImagem0912?.blocos[b] ?? null // KINEO-FALA-X-IMAGEM-BLOCOS-0912
+    const planosExpandidos = falado0912
+      ? falado0912.planos.map((pl) => ({ indice: pl.cena, peso: pl.end - pl.start, prompt: promptDoPlanoFalado0912(cenasValidas[pl.cena], pl, refs, refNatural0812, preparaPlano0912) }))
+      : OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612
       ? desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812, preparaPlano0912)
       : grupo.map((g) => ({
           indice: g.indice,
@@ -650,11 +687,14 @@ export function montarBlocosOmni0612(args: {
             OMNI_SHOT_MAX_CODEPOINTS,
           ),
         }))
-    if (acaoPrimeiro0912 && duracoes.length > 1 && b === duracoes.length - 1 && planosExpandidos.length > 0) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o último plano mostra a última frase
+    const ultimoPlanoFalaUltimaFrase0912 = !falado0912 || (falado0912.planos[falado0912.planos.length - 1]?.frase ?? '') === (ultimaFrase0912 ?? '') // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — voz além da imagem: o último plano fica com a frase que ainda se ouve
+    if (acaoPrimeiro0912 && duracoes.length > 1 && b === duracoes.length - 1 && planosExpandidos.length > 0 && ultimoPlanoFalaUltimaFrase0912) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o último plano mostra a última frase
       const ult = planosExpandidos[planosExpandidos.length - 1]
       ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
     }
-    const tempos = timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
+    const tempos = falado0912
+      ? falado0912.planos.map((pl) => ({ start: pl.start, end: pl.end })) // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — o segundo em que a frase começa a ser dita
+      : timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => ({
       cenaIndice: g.indice,
       start: tempos[idx].start,
@@ -663,7 +703,9 @@ export function montarBlocosOmni0612(args: {
     }))
 
     let narracaoDoBloco: string
-    if (usarFalaExataDosGrupos) {
+    if (falado0912) {
+      narracaoDoBloco = falado0912.narracao // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — as palavras ditas na janela do bloco (clip_word_starts)
+    } else if (usarFalaExataDosGrupos) {
       narracaoDoBloco = falasReaisDosGrupos[b]
     } else {
       const fimPalavra = b === duracoes.length - 1
@@ -678,6 +720,7 @@ export function montarBlocosOmni0612(args: {
         ? `${duracao}-second ${orientacao} film (Part 1 of ${duracoes.length}), ${planosCurtos.length} shot${planosCurtos.length > 1 ? 's' : ''} with hard cuts. Camera upright, level horizontal horizon.`
         : `${duracao}-second ${orientacao} film (Part ${b + 1} of ${duracoes.length} of one continuous film, continuing seamlessly from Part ${b}), ${planosCurtos.length} shot${planosCurtos.length > 1 ? 's' : ''} with hard cuts. Camera upright, level horizontal horizon. Maintain identical visual style, lighting, color grade and character appearance from Part 1.`,
     ]
+    if (falado0912 && planosCurtos.length > 1) cabecalhoPartes.push(OMNI_CLAUSULA_TEMPO_DOS_PLANOS_0912) // KINEO-FALA-X-IMAGEM-BLOCOS-0912
     if (estilo) cabecalhoPartes.push(`STYLE: ${cortaNoTeto(estilo, 220)}.`)
     if (b > 0 && ultimoPromptAnterior) {
       const sufixoLugar = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612 && mudaDeLugarNoBloco0612(planosCurtos[0]?.prompt ?? '', ultimoPromptAnterior)
@@ -714,7 +757,8 @@ export function montarBlocosOmni0612(args: {
     const promptBloco = `${cabecalhoFinal}\n${linhas.join('\n')}`
     if (promptBloco.length > OMNI_PROMPT_MAX_CHARS) return null
 
-    const stillInicial = grupo[0]?.cena.stillUrl && /^https?:\/\//i.test(grupo[0].cena.stillUrl) ? grupo[0].cena.stillUrl : null
+    const cenaDoStill = falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912
+    const stillInicial = cenaDoStill?.stillUrl && /^https?:\/\//i.test(cenaDoStill.stillUrl) ? cenaDoStill.stillUrl : null
     const model = refs.length > 0 ? GEMINI_OMNI_REF_MODEL_0212 : stillInicial ? GEMINI_OMNI_I2V_MODEL : GEMINI_OMNI_T2V_MODEL
     const input: Record<string, unknown> = refs.length > 0
       ? { prompt: promptBloco, image_urls: refs.map((r) => r.url.trim()), aspect_ratio: aspect, resolution: '720p', duration: duracao }
@@ -755,5 +799,6 @@ export function montarBlocosOmni0612(args: {
       referenciasUrls: refs.map((r) => r.url.trim()),
     },
     custo,
+    ...(falaXImagem0912 ? { falaXImagem0912: { versao: falaXImagem0912.versao, palavrasPorSegundo: falaXImagem0912.palavrasPorSegundo, falaTotalSegundos: falaXImagem0912.falaTotalSegundos, imagemSegundos: falaXImagem0912.imagemSegundos } } : {}), // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   }
 }

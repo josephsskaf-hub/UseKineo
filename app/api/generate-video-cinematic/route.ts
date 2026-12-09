@@ -9353,6 +9353,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           modo: viaMultiBloco0612.modoDespacho,
           casaExata: casaExata0212,
           guias0812: casaExata0212, // KINEO-MOTORES-GUIAS-0812
+          palavrasPorSegundo: narrationRate.wordsPerSecond, // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua do filme (reguaDoMultiBloco0912); a chave 'internal' só liga na casa
           ehStandard: ehStandardMultiBloco0612,
           estrelaAtiva,
           segundosAlvo: duration,
@@ -9741,7 +9742,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       response.scene_fal_inputs = despachoMultiBloco0612.inputs
       response.clip_seconds = despachoMultiBloco0612.clipSeconds
       response.clip_word_starts = kling25SceneWordStarts(voiceoverScript, despachoMultiBloco0612.narracoes)
-      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, motor: 'omni', via: viaMultiBloco0612.via ?? (despachoFalaLongaAssinante0712?.ok ? 'assinante_15s_fala_longa_0712' : null) }
+      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, ...(despachoMultiBloco0612.falaXImagem0912 ? { fala_x_imagem_0912: despachoMultiBloco0612.falaXImagem0912 } : {}) /* KINEO-FALA-X-IMAGEM-BLOCOS-0912 */, motor: 'omni', via: viaMultiBloco0612.via ?? (despachoFalaLongaAssinante0712?.ok ? 'assinante_15s_fala_longa_0712' : null) }
     }
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29 — só no filme de 15 s do
     // Seedance 1.5: vão assinados no claim o `vertical` e o fator de velocidade da voz que o portão mediu (voz, velocidade e
