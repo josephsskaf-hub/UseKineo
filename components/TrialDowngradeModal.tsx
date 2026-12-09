@@ -90,6 +90,7 @@ import {
   TRIAL_DOWNGRADE_FIRST_VALUE_HREF,
   type TrialDowngradeJourneyState,
 } from '@/lib/growth/trialDowngradeFirstValue'
+import { podeMostrarAgora0912 } from '@/lib/growth/umaSuperficie0912' // KINEO-UMA-SUPERFICIE-0912
 
 // Dispensa por CONTA e por navegador. NÃO é o gate de elegibilidade — esse é
 // do servidor; isto só evita que o modal reapareça a cada navegação.
@@ -169,6 +170,17 @@ export default function TrialDowngradeModal({ userKey }: { userKey: string }) {
   // ── Elegibilidade: só o servidor decide ────────────────────────────────────
   useEffect(() => {
     let cancelled = false
+
+    // KINEO-UMA-SUPERFICIE-0912 — quem acabou de voltar da Stripe nesta aba já tem o banner de retomada com o filme dela: este
+    // modal não abre por cima (era a 3ª superfície empilhada na cliente de 09/12). Volta a valer depois de 30 min ou em outra aba.
+    if (!podeMostrarAgora0912('trial_downgrade_modal')) {
+      try {
+        void trackEvent('paywall_surface_held', { surface: 'trial_downgrade_modal', guard: 'uma_superficie_0912' })
+      } catch {
+        /* nunca derruba a tela */
+      }
+      return
+    }
 
     // Short-circuit antes de gastar a request: quem dispensou DE PROPÓSITO não
     // custa nada e nunca mais é incomodado. Quem só clicou fora volta depois de

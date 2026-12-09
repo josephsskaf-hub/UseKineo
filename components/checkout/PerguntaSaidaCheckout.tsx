@@ -24,6 +24,7 @@ import {
   CHAVE_CHECKOUT_ABERTO, SUPERFICIE_DA_PERGUNTA, leCheckoutAberto, marcaCheckoutAberto,
   CHAVE_SEM_CHECKOUT, chaveDoPlanoPerguntado, planoEmDescanso, podePularAConsulta, telaApagaAMarca,
 } from '@/lib/growth/checkoutSaida3011'
+import { marcarPerguntaVista0912, podeMostrarAgora0912 } from '@/lib/growth/umaSuperficie0912' // KINEO-UMA-SUPERFICIE-0912
 
 type Sessao = { chave: string; tier: string | null; billing: string | null }
 const FECHA_SOZINHO_MS = 2500
@@ -97,6 +98,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     if (origem === 'volta') {
       // Na tela de volta só vale a chave do dia: a pergunta é a porta da resposta de preço (o plano mais barato), e o descanso de
       // 7 dias a esconderia de quem tentou de novo outro dia (revisor 01/12, 2ª volta, achado A).
+      if (!podeMostrarAgora0912('exit_question_volta')) return // KINEO-UMA-SUPERFICIE-0912: nunca uma 2ª pergunta de saída na mesma visita
       const chave = chaveDaSessaoDeCheckout({ tier, billing, dia })
       if (!jaPerguntado(chave)) setSessao({ chave, tier, billing })
       return
@@ -110,6 +112,8 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
       apagaMarca()
       return
     }
+    // KINEO-UMA-SUPERFICIE-0912 — logo depois da Stripe (nesta aba) o banner de retomada é a única superfície; nem consulta.
+    if (!podeMostrarAgora0912('exit_question_retorno')) return
     if (perguntadoHoje(dia)) return // já perguntado hoje: nem consulta a retomada de novo (ela fala com a Stripe)
     const aberto = lerMarca()
     if (!temCookieDeSessao(document.cookie)) {
@@ -145,6 +149,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     if (!sessao || vista.current) return
     vista.current = true
     marcar(sessao.chave, 'vista') // uma vez por sessão de checkout: vista conta, mesmo sem resposta
+    marcarPerguntaVista0912() // KINEO-UMA-SUPERFICIE-0912: uma pergunta por visita (aba)
     marcar(CHAVE_HOJE, diaDeBrasilia())
     marcar(chaveDoPlanoPerguntado(sessao.tier, sessao.billing), String(Date.now())) // o plano + ciclo descansa 7 dias
     apagaMarca() // perguntado: a marca local cumpriu o papel

@@ -46,6 +46,7 @@ import CheckoutCancelObjectionTelemetry from './CheckoutCancelObjectionTelemetry
 import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011
 import SavedPlanActions, { shouldPrioritizeSavedPlan, useSavedPlanRelease } from '@/components/checkout/SavedPlanActions'
 import { CHECKOUT_CANCEL_OBJECTION_TARGET_ID } from '@/lib/growth/checkoutCancelObjectionVisibility'
+import { marcarStripeAberta0912 } from '@/lib/growth/umaSuperficie0912' // KINEO-UMA-SUPERFICIE-0912
 
 const PLAN_FIT_RETRY_PARAM_KEYS = [
   'checkout_origin',
@@ -303,6 +304,9 @@ function CheckoutCancelledContent() {
     trackEvent('checkout_downgrade_offer_clicked', metadata)
     trackCheckoutClick(cheaperTier)
   }
+
+  // KINEO-UMA-SUPERFICIE-0912 — esta aba acabou de voltar da Stripe (Cancel): nas próximas telas, só o banner de retomada.
+  useEffect(() => { marcarStripeAberta0912() }, [])
 
   // The passive recovery endpoint already owns the financial and trial truth.
   // Reusing its explicit reason keeps this page from inventing a second

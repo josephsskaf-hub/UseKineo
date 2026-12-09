@@ -68,6 +68,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { withCheckoutClickMark } from '@/lib/growth/checkoutRobotGate' // KINEO-CHECKOUT-ROBO-1510
 import { marcaCheckoutAberto } from '@/lib/growth/checkoutSaida3011' // KINEO-CONVERSAO-A-0112
+import { soltarNaVolta0912, travaAindaVale0912 } from '@/lib/growth/checkoutLaunchLock0912' // KINEO-BOTAO-VIVO-0912
+import { marcarStripeAberta0912 } from '@/lib/growth/umaSuperficie0912' // KINEO-UMA-SUPERFICIE-0912
 
 // A full-page navigation to /api/stripe/checkout keeps this page alive while
 // the server talks to Stripe (typically < 3 s). 15 s means something is wrong.
@@ -366,6 +368,9 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
   // Ref, not state: React has not painted the disabled button yet when a second
   // click arrives, and a remount would reset state but callers keep the hook.
   const lockedRef = useRef(false)
+  // KINEO-BOTAO-VIVO-0912 — quando a trava ligou e se a aba foi escondida depois disso (a volta da Stripe é outra visita).
+  const lockedAtRef = useRef<number | null>(null)
+  const hiddenSinceLockRef = useRef(false)
   const watchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // KINEO-CHECKOUT-RESCUE-BLIND-2026-08-09 — eram uma sonda e um timer; agora
   // são até quatro (3 antes do watchdog + 1 de upgrade), então a limpeza tem
@@ -421,6 +426,8 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
 
   const release = useCallback(() => {
     lockedRef.current = false
+    lockedAtRef.current = null // KINEO-BOTAO-VIVO-0912
+    hiddenSinceLockRef.current = false
     setPending(null)
     clearWatchdog()
   }, [clearWatchdog])
@@ -438,14 +445,33 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
     }
     // The navigation actually happened — stop the "nothing happened" watchdog.
     const onPageHide = () => clearWatchdog()
+    // KINEO-BOTAO-VIVO-0912 — the pagehide above cancels the watchdog. If the tab is then shown again WITHOUT a pageshow
+    // (mobile tab switch, hand-off to another app, navigation stopped), the lock used to stay on and the resume button was
+    // dead. A tab hidden after the click and visible again (>= 3 s later) is a new visit: release the lock there.
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        if (lockedRef.current) hiddenSinceLockRef.current = true
+        return
+      }
+      if (lockedRef.current && soltarNaVolta0912(lockedAtRef.current, hiddenSinceLockRef.current, Date.now())) {
+        try {
+          void trackEvent('checkout_cta_lock_reset', { surface, reason: 'visible_again' })
+        } catch {
+          /* never block */
+        }
+        release()
+      }
+    }
     window.addEventListener('pageshow', onPageShow)
     window.addEventListener('pagehide', onPageHide)
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
       window.removeEventListener('pageshow', onPageShow)
       window.removeEventListener('pagehide', onPageHide)
+      document.removeEventListener('visibilitychange', onVisibility)
       clearWatchdog()
     }
-  }, [release, clearWatchdog])
+  }, [release, clearWatchdog, surface])
 
   /**
    * KINEO-CHECKOUT-RESCUE-BLIND-2026-08-09 — uma tentativa de sonda, com
@@ -600,7 +626,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
 
   const launch = useCallback(
     (key: string, url: string, metadata: Record<string, unknown> = {}): boolean => {
-      if (lockedRef.current) {
+      if (lockedRef.current && travaAindaVale0912(lockedAtRef.current, Date.now())) {
         // Recording the suppressed click is how we prove the guard is working
         // instead of guessing from Stripe session counts.
         try {
@@ -610,7 +636,17 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
         }
         return false
       }
+      if (lockedRef.current) {
+        // KINEO-BOTAO-VIVO-0912 — a lock older than 20 s is a stale lock, not a double click: let this click through.
+        try {
+          void trackEvent('checkout_cta_lock_reset', { surface, selection: key, reason: 'stale_lock' })
+        } catch {
+          /* never block */
+        }
+      }
       lockedRef.current = true
+      lockedAtRef.current = Date.now() // KINEO-BOTAO-VIVO-0912
+      hiddenSinceLockRef.current = false
       setPending(key)
       setError(null)
       // Um novo clique invalida qualquer resgate anterior: a URL antiga pode
@@ -682,6 +718,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
       watchdogRef.current = setTimeout(() => {
         watchdogRef.current = null
         lockedRef.current = false
+        lockedAtRef.current = null // KINEO-BOTAO-VIVO-0912
         setPending(null)
 
         // KINEO-CHECKOUT-REDIRECT-2026-08-08 — AQUI ESTAVA A VENDA PERDIDA.
@@ -823,6 +860,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
         // Só a URL de /api/stripe/checkout ganha a marca; Stripe direta e /resume voltam iguais. Reatribuída ANTES da
         // navegação para o resgate dos 15 s (que lê a mesma `url`) também abrir com a marca.
         marcaCheckoutAberto(url) // KINEO-CONVERSAO-A-0112: marca local (plano + ciclo) para a pergunta de saída de quem compra sem conta
+        marcarStripeAberta0912() // KINEO-UMA-SUPERFICIE-0912: esta aba foi à Stripe; na volta, só o banner de retomada
         url = withCheckoutClickMark(url)
         window.location.href = url
         return true
