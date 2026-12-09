@@ -18,6 +18,10 @@ import { persistImage, signReferencePhotos } from '@/lib/imageStore'
 // custo de hoje. Sem referência, nada muda. A régua mora em lib/imageReference.ts (pura, com guardião).
 import { NANO_BANANA_EDIT_SLUG, REFERENCE_SIGNED_URL_SECONDS, buildNanoBananaEditInput, decideReferenceRequest } from '@/lib/imageReference'
 import { writeServerEvent } from '@/lib/serverEvents'
+// KINEO-NANO-BANANA-3-0912 — Nano Banana 3 (google/nano-banana-3 e /edit) no lugar do Pro, atrás da chave NANO_BANANA_3_MODE
+// ('internal' = só a casa exata). Mesmo preço em créditos, mesmo fluxo (moderação, débito, fal.subscribe, bucket); grava o motor real.
+import { NANO_BANANA_3_EDIT_SLUG, NANO_BANANA_3_MODEL_KEY, NANO_BANANA_3_SLUG, buildNanoBanana3EditInput, buildNanoBanana3Input, usaNanoBanana3 } from '@/lib/nanoBanana3Imagem0912'
+import { contaDaCasaExata as contaDaCasaExata2511 } from '@/lib/internalAccounts' // KINEO-NANO-BANANA-3-0912 — a casa EXATA
 // KINEO-ROSTO-QUADRO-CHAVE-2810 — 28/10 04:32 UTC: duas fotos de referência voltaram 502 "Image generation failed" quando a fal
 // respondeu 403 (conta trancada por saldo: a fal nem baixou a foto — o log de storage mostra um único GET, o da moderação; o
 // último gasto antes foi o clipe Kling das 04:31). A rota só logava err.message ("Forbidden"), nunca o `detail` do corpo, e não
@@ -105,10 +109,12 @@ export async function POST(req: NextRequest) {
     referenceUrls = signed
   }
   const withReference = referenceUrls.length > 0
-  const falSlug = withReference ? NANO_BANANA_EDIT_SLUG : model.slug
-  const falInput = withReference ? buildNanoBananaEditInput(prompt, size, referenceUrls) : model.input(prompt, size)
+  const nb3 = usaNanoBanana3({ modelKey, casaExata: contaDaCasaExata2511(user.email) }) // KINEO-NANO-BANANA-3-0912 — fora da chave: false
+  const falSlug = nb3 ? (withReference ? NANO_BANANA_3_EDIT_SLUG : NANO_BANANA_3_SLUG) : withReference ? NANO_BANANA_EDIT_SLUG : model.slug // KINEO-NANO-BANANA-3-0912
+  const falInput = nb3 ? (withReference ? buildNanoBanana3EditInput(prompt, size, referenceUrls) : buildNanoBanana3Input(prompt, size)) : withReference ? buildNanoBananaEditInput(prompt, size, referenceUrls) : model.input(prompt, size) // KINEO-NANO-BANANA-3-0912
+  const engineKey: string = nb3 ? NANO_BANANA_3_MODEL_KEY : modelKey // KINEO-NANO-BANANA-3-0912 — o motor REAL (selo honesto) na galeria, no log e nos eventos
   const referenceEvent = (outcome: string, extra: Record<string, unknown> = {}) => withReference // KINEO-ROSTO-QUADRO-CHAVE-2810 — + extra (provider_error/status)
-    ? writeServerEvent({ name: 'images_reference_used', userId: user.id, path: '/images', metadata: { count: referenceUrls.length, model: modelKey, outcome, ...extra } }).catch(() => false)
+    ? writeServerEvent({ name: 'images_reference_used', userId: user.id, path: '/images', metadata: { count: referenceUrls.length, model: engineKey, outcome, ...extra } }).catch(() => false)
     : Promise.resolve(false)
 
   const inputCheck = await moderateContent({ surface: 'images', stage: 'input', userId: user.id, text: prompt, imageUrls: referenceUrls, meta: { model: modelKey, reference_count: referenceUrls.length } })
@@ -146,10 +152,10 @@ export async function POST(req: NextRequest) {
     // KINEO-IMAGES-STORE-2026-08-17 — URL do fal nao e permanente: copia pro
     // nosso bucket + linha na tabela `images` (galeria My Images). Fallback
     // best-effort: se a copia falhar, devolve a URL do fal mesmo.
-    const stored = await persistImage({ userId: user.id, prompt, model: modelKey, sourceUrl: url })
-    console.log(`[images] user=${user.id.slice(0, 8)} model=${modelKey} cost=${cost} refs=${referenceUrls.length} ok persisted=${!!stored.id}`)
+    const stored = await persistImage({ userId: user.id, prompt, model: engineKey, sourceUrl: url }) // KINEO-NANO-BANANA-3-0912 — era modelKey
+    console.log(`[images] user=${user.id.slice(0, 8)} model=${engineKey} cost=${cost} refs=${referenceUrls.length} ok persisted=${!!stored.id}`)
     await referenceEvent('delivered')
-    return NextResponse.json({ url: stored.url, id: stored.id, model: modelKey, balance: debit.data - 0 })
+    return NextResponse.json({ url: stored.url, id: stored.id, model: engineKey, balance: debit.data - 0 }) // KINEO-NANO-BANANA-3-0912 — era modelKey
   } catch (e) {
     // KINEO-ROSTO-QUADRO-CHAVE-2810 — o que a fal DISSE (status + detail), limpo de URL/credencial, no log e no evento; saldo = alarme + 503.
     const falErr = (e && typeof e === 'object' ? e : {}) as { status?: number | null; message?: string; body?: unknown } // KINEO-ROSTO-QUADRO-CHAVE-2810

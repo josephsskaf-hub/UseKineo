@@ -24,6 +24,7 @@ import { ProductRow, ProductStage, ProductStageStyles, useProductStage, type Sta
 import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
 import ImageCreationBox from '@/components/create/ImageCreationBox'
 import { IMG_ENGINES, imageCreditCost, type ImgModelKey } from '@/lib/imageModels'
+import { rotuloMotorImagemGravado } from '@/lib/nanoBanana3Imagem0912' // KINEO-NANO-BANANA-3-0912 — "Nano Banana 3" só quando ele foi o motor real
 import { IMAGES_TELA_CSS, rotuloDoBotaoImagem } from '@/lib/images/telaImagens' // KINEO-IMAGES-TELA-0511
 import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 — baixar pelo nosso domínio, nunca o endereço do Supabase
 
@@ -303,8 +304,10 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
       if (seenOn && requestPage === window.location.pathname && document.visibilityState === 'visible') {
         void trackClosedEvent('image_result_seen', { model }, seenOn)
       }
-      setItems((xs) => [{ id: (data.id as string | null) ?? null, url: data.url as string, model }, ...xs])
-      setPremiere((p) => (p ? { ...p, url: data.url as string } : p)) // KINEO-ESTREIA-3110
+      const realModel = (typeof data.model === 'string' && data.model ? data.model : model) as ImgModelKey // KINEO-NANO-BANANA-3-0912 — o motor que o servidor usou de fato
+      const realLabel = rotuloMotorImagemGravado(realModel) // KINEO-NANO-BANANA-3-0912
+      setItems((xs) => [{ id: (data.id as string | null) ?? null, url: data.url as string, model: realModel }, ...xs])
+      setPremiere((p) => (p ? { ...p, url: data.url as string, ...(realLabel ? { engine: realLabel } : {}) } : p)) // KINEO-ESTREIA-3110 · KINEO-NANO-BANANA-3-0912
       setMadeThisSession((n) => n + 1)
       void refreshPlan()
     } catch (e) {
@@ -722,7 +725,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
                 {items.map((it, i) => (
                   <div key={it.url} className="card" style={{ padding: 10 }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <button type="button" className="image-result-open" aria-label={ui('Preview')} onClick={() => setSample({ src: it.upscaled ?? it.url, name: IMG_ENGINES.find(engine => engine.key === it.model)?.name ?? it.model })}><img src={it.upscaled ?? it.url} alt="" loading="lazy" decoding="async" style={{ width: '100%', borderRadius: 10, display: 'block' }} /></button>
+                    <button type="button" className="image-result-open" aria-label={ui('Preview')} onClick={() => setSample({ src: it.upscaled ?? it.url, name: rotuloMotorImagemGravado(it.model) ?? IMG_ENGINES.find(engine => engine.key === it.model)?.name ?? it.model })}><img src={it.upscaled ?? it.url} alt="" loading="lazy" decoding="async" style={{ width: '100%', borderRadius: 10, display: 'block' }} /></button>
                     <div className="row" style={{ marginTop: 9 }}>
                       <button type="button" className="pill" onClick={() => downloadImage(it.upscaled ?? it.url, i)}><ControlIcon name="download" /> <UiLabel>Download</UiLabel></button>
                       {/* KINEO-CEO-HOUR-2026-08-17 (#4) — flywheel: imagem → filme */}

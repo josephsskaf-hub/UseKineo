@@ -70,6 +70,10 @@ function mundo(opts = {}) {
       quarantineReferencePhoto: async (a) => { log.push('quarantine'); w.quarantined.push(a); return true },
     },
     '@/lib/imageReference': roda(src.lib),
+    // KINEO-NANO-BANANA-3-0912 — a rota passou a ler a chave do Nano Banana 3 e a casa exata; aqui a conta NÃO é a casa, então o
+    // Pro de hoje segue valendo em tudo abaixo (o Nano Banana 3 tem guardião próprio: scripts/test-nano-banana-3-0912.mjs).
+    '@/lib/nanoBanana3Imagem0912': roda(rd('lib/nanoBanana3Imagem0912.ts')),
+    '@/lib/internalAccounts': { contaDaCasaExata: () => false },
     '@/lib/serverEvents': { writeServerEvent: async (e) => { w.events.push(e); return true } },
     // KINEO-ROSTO-QUADRO-CHAVE-2810 — a rota passou a ler o erro REAL da fal (403 de saldo = alarme + 503); aqui a fal nunca está sem saldo.
     '@/lib/falAlert': { alertFalExhausted: async () => { log.push('fal_alert'); return 'sent' }, falErrorText: (e) => String(e?.message ?? ''), looksExhausted: () => false }, // KINEO-ROSTO-QUADRO-CHAVE-2810
@@ -219,7 +223,7 @@ const MUTANTES = [
   ['custo do Nano Banana Pro mudado', 'custo', mut('catalog', 'creditCost: 5 }', 'creditCost: 6 }')],
   ['upload sem moderação', 'uploadModerado', mut('up', 'if (!safety.ok) {', 'if (false) {')],
   ['falha sem estorno', 'estorno', mut('gen', "    await refundRenderCredits(renderId).catch(() => {})\n    if (exhausted) await alertFalExhausted(", "    if (exhausted) await alertFalExhausted(")], // reancorado KINEO-ROSTO-QUADRO-CHAVE-2810 — a rota passou a logar o erro REAL da fal (status + detail) antes de estornar; o estorno é a linha seguinte
-  ['/edit sempre', 'endpoint', mut('gen', 'const falSlug = withReference ? NANO_BANANA_EDIT_SLUG : model.slug', 'const falSlug = modelKey === \'nanobanana\' ? NANO_BANANA_EDIT_SLUG : model.slug')],
+  ['/edit sempre', 'endpoint', mut('gen', 'withReference ? NANO_BANANA_EDIT_SLUG : model.slug', 'modelKey === \'nanobanana\' ? NANO_BANANA_EDIT_SLUG : model.slug')], // reancorado KINEO-NANO-BANANA-3-0912 — a linha ganhou o ramo do Nano Banana 3 na frente (só a casa); o ramo do Pro é este, igual
 ]
 for (const [nome, qual, src] of MUTANTES) {
   let passou
