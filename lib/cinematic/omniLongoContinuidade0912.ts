@@ -70,6 +70,16 @@ const cortaNoTeto = (s: string, teto: number): string => {
  * Resumo da continuidade para a Parte seguinte: a última ação do plano anterior (1ª frase com conteúdo, até 160).
  * Sem ação legível (só estilo) devolve null — quem chama mantém a linha antiga.
  */
+/**
+ * Tira a pontuação final do resumo, porque a linha de continuidade põe o próprio "." (ou o HARD CUT) depois.
+ * Mantém a aspa de fechamento ('"Keep the map."' vira '"Keep the map"'). Nunca devolve vazio: sem sobra, fica o original.
+ * Revisor 09/12: cobre também a linha antiga (só-estilo ou ação curta), que ainda saía com "..".
+ */
+export function semPontoFinal0912(resumo: string): string {
+  const t = resumo.replace(/[.!?…]+(["'”’)]*)$/u, '$1')
+  return t.trim() ? t : resumo
+}
+
 export function resumoUltimaAcao0912(textoDoUltimoPlano: string): string | null {
   const acao = acaoDoPlano0912(textoDoUltimoPlano)
   if (acao.split(/\s+/).filter(Boolean).length < 4) return null

@@ -83,14 +83,20 @@ const mutantes = [
   ['prefixo "Film visual medium" não é tirado', { [MOD_CONT]: (s) => s.replace('  /^Film visual medium:[^.]*\\.+\\s*/i,\n', '') }],
   ['prefixo "Period setting" não é tirado', { [MOD_CONT]: (s) => s.replace('  /^Period setting:[^.]*\\.+\\s*/i,\n', '') }],
   ['rabo "Mouth closed" fica', { [MOD_CONT]: (s) => s.replace('  /\\s*Mouth closed, no speaking\\.?/gi,\n', '') }],
-  ['rota usa a linha antiga', { [MOD_MULTI]: (s) => s.replace("${ultimaAcao0912 ? ultimaAcao0912.replace(/[.!?…]+$/u, '') : resumoContextoAnterior(ultimoPromptAnterior)}", '${resumoContextoAnterior(ultimoPromptAnterior)}') }],
+  ['rota usa a linha antiga', { [MOD_MULTI]: (s) => s.replace('${continuidade0912 ? semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)) :', '${false ? semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)) :') }],
   ['desfecho vai em todo bloco', { [MOD_MULTI]: (s) => s.replace('duracoes.length > 1 && b === duracoes.length - 1) cabecalhoPartes.push(OMNI_LONGO', 'duracoes.length > 1) cabecalhoPartes.push(OMNI_LONGO') }],
   ['desfecho some', { [MOD_MULTI]: (s) => s.replace('cabecalhoPartes.push(OMNI_LONGO_CLAUSULA_DESFECHO_0912)', 'void 0') }],
   ['chave vaza para o cliente', { [MOD_CONT]: (s) => s.replace("if (modo === 'internal') return casaExata === true", "if (modo === 'internal') return true") }],
   ['fragmento solto do planejador fica', { [MOD_CONT]: (s) => s.replace('  /^(?:[\\w', '  /^NUNCA(?:[\\w') }],
-  ['ponto duplo volta', { [MOD_MULTI]: (s) => s.replace("ultimaAcao0912 ? ultimaAcao0912.replace(/[.!?…]+$/u, '') :", 'ultimaAcao0912 ? ultimaAcao0912 :') }],
+  ['ponto duplo volta', { [MOD_MULTI]: (s) => s.replace('semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior))', '(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior))') }],
+  ['ponto duplo volta na linha antiga (só-estilo, versão de 82478da9e)', { [MOD_MULTI]: (s) => s.replace('semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior))', '(ultimaAcao0912 ? semPontoFinal0912(ultimaAcao0912) : resumoContextoAnterior(ultimoPromptAnterior))') }],
+  ['aspa de fechamento some', { [MOD_CONT]: (s) => s.replace("/[.!?…]+([\"'”’)]*)$/u, '$1'", "/[.!?…]+[\"'”’)]*$/u, ''") }],
+  ['resumo só de ponto vira vazio', { [MOD_CONT]: (s) => s.replace('return t.trim() ? t : resumo', 'return t') }],
   ['só-estilo devolve o estilo', { [MOD_CONT]: (s) => s.replace('if (acao.split(/\\s+/).filter(Boolean).length < 4) return null', '') }],
 ]
+// Planos só de estilo (sem ação legível): a rota cai na linha antiga, que levava '..' antes do revisor de 09/12.
+const CENAS_SO_ESTILO = CENAS_60S.slice(0, 4).map((c) => ({ ...c, prompt: 'Film visual medium: photorealistic, ultra-detailed.', voiceover: c.voiceover.split('. ')[0] + '.' }))
+const baseSoEstilo = () => ({ ...base(false), segundosAlvo: 35, modo: 'public', cenas: CENAS_SO_ESTILO, narracaoCompleta: CENAS_SO_ESTILO.map((c) => c.voiceover).join(' ') })
 const SUITE = (MC, MM) => {
   try {
     const a = MC.resumoUltimaAcao0912(CENAS_60S[1].prompt)
@@ -105,6 +111,11 @@ const SUITE = (MC, MM) => {
     const ps = p.blocos.map((x) => String(x.input.prompt))
     if ((MC.resumoUltimaAcao0912('Film visual medium: photorealistic, ultra-detailed. wreck, photorealistic, ultra-detailed. A close-up of Marcus Hale climbing down the rope ladder into the clear blue water. The same main character appears.') ?? '').startsWith('A close-up') === false) return false
     if (!ps.every(((p) => p.split('\n').filter((l) => l.includes('CONTINUING IMMEDIATELY AFTER:')).every((l) => !l.includes('..'))))) return false
+    // revisor 09/12: a linha antiga (só-estilo) também sai sem ponto duplo; aspa de fechamento fica; nunca vazio
+    const pSo = MM.montarBlocosOmni0612(baseSoEstilo())
+    if (!pSo || !pSo.blocos.slice(1).every((x) => /CONTINUING IMMEDIATELY AFTER: \S/.test(String(x.input.prompt)) && !String(x.input.prompt).split('\n')[0].includes('..'))) return false
+    if (MC.semPontoFinal0912('He says, "Keep the map."') !== 'He says, "Keep the map"') return false
+    if (MC.semPontoFinal0912('...') !== '...') return false
     if (!(ps.slice(0, 3).every((x) => !x.includes('Final shot of the whole film')) && ps[3].includes('Final shot of the whole film'))) return false
     return true
   } catch { return false }
