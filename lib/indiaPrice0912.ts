@@ -18,6 +18,7 @@ import {
   INDIA_PRICE_TEST_CAMPAIGN,
   INDIA_PRICE_TEST_ENDS_AT,
   INDIA_PRICE_TEST_ENV,
+  INDIA_PRICE_TAX_INCLUSIVE,
   formatInrMinor,
   type CheckoutTier,
 } from '@/lib/checkoutPricing'
@@ -133,7 +134,7 @@ export function indiaPriceEligibility(input: {
   return { ok: true }
 }
 
-export type IndiaOfferPlan = { tier: CheckoutTier; sku: DodoIndiaSku; priceLabel: string; credits: number }
+export type IndiaOfferPlan = { tier: CheckoutTier; sku: DodoIndiaSku; priceLabel: string; taxLabel: string; credits: number }
 export type IndiaOffer0912 = { campaign: string; endsAt: string; plans: IndiaOfferPlan[] }
 
 /** O que /api/geo devolve para a tela (só exibição; o checkout pergunta de novo). Rótulos montados das constantes. */
@@ -145,6 +146,7 @@ export function indiaOfferForDisplay(): IndiaOffer0912 {
       tier: DODO_INDIA_SKU_TO_TIER[sku],
       sku,
       priceLabel: formatInrMinor(indiaSkuPriceInrMinor(sku)),
+      taxLabel: INDIA_PRICE_TAX_INCLUSIVE ? 'incl. GST' : '+ GST', // o GST de 18% vem por fora (Dodo recolhe), ver checkoutPricing
       credits: indiaSkuCredits(sku),
     })),
   }

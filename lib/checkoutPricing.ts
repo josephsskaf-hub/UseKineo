@@ -1478,10 +1478,15 @@ export const INR_PER_USD_HOUSE = 88
 /** Taxa da Dodo na Índia, pior caso do estudo (4% + 0,5% assinatura + 1,5% internacional + ~2% de repasse) + US$ 0,15. */
 export const INDIA_FEE_WORST = { pct: 0.08, fixedUsd: 0.15 } as const
 export const INDIA_MIN_MARGIN = 0.1
+/** GST de 18%. A Dodo (merchant of record) recolhe. Os créditos B só fecham 10% com o GST POR FORA: o produto da Dodo nasce com
+ *  "tax inclusive" DESLIGADO e a tela diz "+ GST". Se o dono ligar o imposto incluso, ponha true: a margem cai abaixo de 10% e o
+ *  invariante (e o guardião) ficam vermelhos até os créditos baixarem (o estudo dá 30 / 70 / 160). */
+export const INDIA_PRICE_TAX_INCLUSIVE = false
+export const INDIA_GST_RATE = 0.18
 
-/** Margem no pior caso: (o que sobra depois da taxa − custo de pior caso dos créditos) ÷ preço cobrado. */
+/** Margem no pior caso: (o que sobra depois do imposto e da taxa − custo de pior caso dos créditos) ÷ preço que fica conosco. */
 export function indiaWorstCaseMargin(tier: CheckoutTier, inrPerUsd: number = INR_PER_USD_HOUSE): number {
-  const priceUsd = INDIA_PRICES_INR_MINOR[tier] / 100 / inrPerUsd
+  const priceUsd = INDIA_PRICES_INR_MINOR[tier] / 100 / inrPerUsd / (INDIA_PRICE_TAX_INCLUSIVE ? 1 + INDIA_GST_RATE : 1)
   const netUsd = priceUsd * (1 - INDIA_FEE_WORST.pct) - INDIA_FEE_WORST.fixedUsd
   return (netUsd - INDIA_CREDITS[tier] * WORST_CASE_USD_PER_CREDIT) / priceUsd
 }

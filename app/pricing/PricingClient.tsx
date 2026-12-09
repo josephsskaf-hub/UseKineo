@@ -570,7 +570,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     if (!plan) return undefined
     return (
       <span data-testid={`india-price-${tier}`} style={{ display: 'block', fontWeight: 700 }}>
-        India price: {plan.priceLabel}/month · {plan.credits} credits{' '}
+        India price: {plan.priceLabel}/month {plan.taxLabel} · {plan.credits} credits{' '}
         <a
           href={`/api/dodo/checkout?price=india&tier=${plan.tier}&utm_source=pricing_plan&utm_medium=india_price&utm_campaign=${indiaOffer?.campaign ?? ''}`}
           data-testid={`india-upi-${tier}`}

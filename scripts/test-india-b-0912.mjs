@@ -114,6 +114,7 @@ async function avalia(trocas = {}) {
   checa('cada sku indiano dá INDIA_CREDITS do seu plano', I.indiaSkuCredits('starter_in') === P.INDIA_CREDITS.starter && I.indiaSkuCredits('creator_in') === P.INDIA_CREDITS.basic && I.indiaSkuCredits('studio_in') === P.INDIA_CREDITS.pro)
   checa('margem no pior caso ≥ 10% nos 3 planos (taxa 8% + US$ 0,15, câmbio 88, 0,116/crédito)', ['starter', 'basic', 'pro'].every((t) => P.indiaWorstCaseMargin(t) >= 0.1) && P.checkIndiaPriceInvariants().length === 0)
   checa('rótulos em ₹ montados das constantes: ₹549 / ₹1,149 / ₹2,399', JSON.stringify(I.indiaOfferForDisplay().plans.map((p) => p.priceLabel)) === JSON.stringify(['₹549', '₹1,149', '₹2,399']))
+  checa('GST por fora: o produto da Dodo sem imposto incluso e a tela diz "+ GST"', P.INDIA_PRICE_TAX_INCLUSIVE === false && I.indiaOfferForDisplay().plans.every((p) => p.taxLabel === '+ GST'))
   checa('campanha india30_v1 e fim do teste 14 dias depois de 09/12 (23/12 23:59 em Brasília)', P.INDIA_PRICE_TEST_CAMPAIGN === 'india30_v1' && P.INDIA_PRICE_TEST_ENDS_AT === '2026-12-24T02:59:59Z')
 
   // (1) e (3) a decisão pura
@@ -261,7 +262,8 @@ const MUTANTES = {
   'país da cobrança editável': { [F.india]: (t) => t.replace('allow_customer_editing_country: false', 'allow_customer_editing_country: true') },
   'geo mostra a oferta sem conferir o cadastro': { [F.geo]: (t) => t.replace('return indiaPriceEligibility({ ipCountry, signupCountry }).ok ? indiaOfferForDisplay() : null', 'return indiaOfferForDisplay()') },
   'geo mostra a oferta com o interruptor desligado': { [F.geo]: (t) => t.replace("if (ipCountry !== 'IN' || dodoMode() !== 'live' || !indiaOfferReady().ok) return null", "if (ipCountry !== 'IN') return null").replace('return indiaPriceEligibility({ ipCountry, signupCountry }).ok ? indiaOfferForDisplay() : null', 'return indiaOfferForDisplay()') },
-  'tela digita o preço em ₹': { [F.pricing]: (t) => t.replace('India price: {plan.priceLabel}/month', 'India price: ₹549/month') },
+  'tela digita o preço em ₹': { [F.pricing]: (t) => t.replace('India price: {plan.priceLabel}/month {plan.taxLabel}', 'India price: ₹549/month {plan.taxLabel}') },
+  'GST incluso sem baixar os créditos': { [F.preco]: (t) => t.replace('INDIA_PRICE_TAX_INCLUSIVE = false', 'INDIA_PRICE_TAX_INCLUSIVE = true') },
   'payment_success sem país do cadastro': { [F.webhook]: (t) => t.replace("signup_country: dodoMetadataString(data, 'signup_country'), // KINEO-INDIA-B-0912 — o corte", "// KINEO-INDIA-B-0912 — o corte") },
 }
 
