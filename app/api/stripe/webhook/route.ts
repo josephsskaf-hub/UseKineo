@@ -1695,6 +1695,22 @@ export async function POST(req: NextRequest) {
         } catch (trackingError) {
           console.error('[stripe webhook] payment_success tracking threw:', trackingError)
         }
+        // KINEO-LEMBRETE-CHECKOUT-0912 — compra paga que nasceu do link de retomada da Stripe
+        // (after_expiration.recovery.url, o que a carta de 24 h leva). recovered_from é a sessão
+        // expirada; o checkout_reminder_sent dessa sessão tem o mesmo stripe_session_id. Nunca lança.
+        if (session.recovered_from) {
+          await writeServerEvent({
+            name: 'checkout_recovered',
+            userId: session.metadata?.supabase_user_id ?? null,
+            path: '/api/stripe/webhook',
+            metadata: {
+              source: 'stripe_webhook', stripe_event_id: event.id, stripe_session_id: session.id,
+              recovered_from: session.recovered_from, mode: session.mode ?? null,
+              tier: session.metadata?.tier ?? null, billing: session.metadata?.billing ?? null,
+              amount_total: session.amount_total ?? null, currency: session.currency ?? null,
+            },
+          })
+        }
         if (session.metadata?.clean_copy_video_id) await import('@/lib/copiaLimpa0712Server').then((m) => m.registrarReciboPago0712(session)).catch(() => false) // KINEO-COPIA-LIMPA-0712 — pagamento liquidado: recibo assinado dono + filme + sessão (só sessão com o par que o checkout assinou; sem ele nem carrega o módulo); chave 'off' = volta sem I/O; nunca lança
 
         // Both immediate and delayed success converge on this session key. A
@@ -2628,6 +2644,12 @@ export async function POST(req: NextRequest) {
               ),
               recovery_url_expires_at:
                 expiredSession.after_expiration?.recovery?.expires_at ?? null,
+              // KINEO-LEMBRETE-CHECKOUT-0912 — só booleano e enum, nunca o e-mail. A Stripe só devolve
+              // customer_details.email de quem abandona com consentimento promocional, e consent_collection
+              // só existe para empresa e cliente nos EUA (a conta da casa é brasileira). Este par mede
+              // quantos convidados chegam com e-mail, para a carta de 24 h deles ter número antes de obra.
+              customer_email_present: Boolean(expiredSession.customer_details?.email),
+              consent_promotions: expiredSession.consent?.promotions ?? null,
             },
           })
           // A linha de `checkout_abandoned` tem FK em auth.users: uma conta

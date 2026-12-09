@@ -15,6 +15,10 @@ export type ReminderFacts = ReminderCandidate & {
   payment: 'unpaid' | 'paid' | 'unknown'
   identity: 'verified' | 'unknown'
   suppressed: boolean
+  // KINEO-LEMBRETE-CHECKOUT-0912 — the Stripe recovery link of the expired Session
+  // (after_expiration.recovery.url). It opens a copy of that exact checkout: same
+  // plan, same price. null = no live link; the letter falls back to /pricing.
+  recoveryUrl?: string | null
 }
 
 export type ReminderLetter = { to: string; subject: string; text: string }
@@ -46,8 +50,28 @@ function canSend(facts: ReminderFacts | null, candidate: ReminderCandidate, now:
     && facts.suppressed === false && !!reminderTier(facts.tier) && !!reminderBilling(facts.billing)
 }
 
+// Only a Stripe-hosted https link is ever mailed as the way back.
+export function stripeRecoveryUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 500) return null
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.username && !url.password
+      && url.hostname.endsWith('.stripe.com') ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
 export function makeReminderLetter(facts: ReminderFacts): ReminderLetter {
   const plan = PLAN_NAMES[facts.tier]
+  const recovery = stripeRecoveryUrl(facts.recoveryUrl)
+  if (recovery) {
+    return {
+      to: facts.mailbox,
+      subject: 'Still considering ' + plan + '?',
+      text: 'You started checking out for Kineo ' + plan + ' (' + facts.billing + '). Your checkout is saved with the same plan and price you saw. You can finish it here:\n\n' + recovery,
+    }
+  }
   const url = new URL('https://www.usekineo.com/pricing')
   url.search = new URLSearchParams({
     tier: facts.tier, billing: facts.billing, intent_campaign: 'checkout_reminder_24h_2611',

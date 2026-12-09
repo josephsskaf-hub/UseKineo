@@ -1,0 +1,335 @@
+// Guardião do lembrete de checkout de 09/12 (dono 09/12 ~02:33: "E lembrete, sim, é importante").
+// O que mudou e o que este guardião segura:
+//  1. a carta de 24 h leva o link de retomada da própria Stripe (after_expiration.recovery.url)
+//     quando a sessão expirou e o link vive pelo menos mais 1 h; senão, /pricing como antes;
+//  2. nunca sai para quem pagou: perfil local, assinatura/sessão/intent na Stripe, e pagamento
+//     que aparece na Stripe entre a 1ª e a 2ª leitura;
+//  3. nunca sai duas vezes: rodada repetida, duas aberturas da mesma conta, duas contas com a mesma caixa;
+//  4. nunca sai sem e-mail: convidado (sem conta) e conta sem caixa válida;
+//  5. checkout_reminder_sent (só quando a Resend aceitou) e checkout_recovered (webhook, recovered_from)
+//     existem, só o servidor os escreve, e o evento de expiração não guarda o e-mail;
+//  6. toda sessão de assinatura deixa o link de retomada (exceto a da oferta de 3 h, de propósito) e
+//     nenhuma pede consent_collection.promotions: a Stripe só oferece isso a empresa e cliente nos EUA
+//     (https://docs.stripe.com/api/checkout/sessions/create.md?query=consent_collection) e a conta é brasileira;
+//  7. remetente de atendimento (hello@usekineo.com).
+// Rodar: node scripts/test-lembrete-checkout-0912.mjs
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
+import { createRequire } from 'node:module'
+import ts from 'typescript'
+
+const repo = new URL('../', import.meta.url)
+const load = path => readFileSync(new URL(path, repo), 'utf8').replace(/\r\n/g, '\n')
+const require = createRequire(import.meta.url)
+const hour = 3600000
+const FLOOR = Date.parse('2026-12-08T13:30:00.000Z')
+const NOW = FLOOR + 72 * hour
+const RECOVERY = 'https://checkout.stripe.com/c/pay/cs_live_recovered_fixture'
+
+const sources = {
+  core: load('lib/lifecycle/checkoutReminder2611.ts'),
+  server: load('lib/lifecycle/checkoutReminder2611Server.ts'),
+  webhook: load('app/api/stripe/webhook/route.ts'),
+  events: load('app/api/events/route.ts'),
+  checkout: load('app/api/stripe/checkout/route.ts'),
+  guest: load('lib/stripe/guestCheckout.ts'),
+  kids: load('lib/stripe/kidsVendaCheckout.ts'),
+}
+
+function compile(source, imports = {}, extra = {}) {
+  const module = { exports: {} }
+  runInNewContext(ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  }).outputText, {
+    module, exports: module.exports, URL, URLSearchParams, AbortSignal, JSON,
+    require: name => {
+      if (!Object.hasOwn(imports, name)) throw new Error('Unexpected import ' + name)
+      return imports[name]
+    },
+    ...extra,
+  })
+  return module.exports
+}
+
+// One opening. Options:
+//   localPaid       → the local snapshot vetoes it (has_paid, plan, payment event...)
+//   stripePaid      → 'always' | 'late' (appears on Stripe after the first read)
+//   mailbox         → override the account mailbox ('' = none)
+//   guest           → no account (user_id null)
+//   recovery        → { url, expiresIn } on the expired Session; status 'open' has none
+function opening(id, ageHours, extra = {}) {
+  const n = String(id).padStart(12, '0')
+  return {
+    user_id: extra.guest ? null : extra.user ?? '00000000-0000-4000-8000-' + n,
+    created_at: new Date(extra.at ?? NOW - ageHours * hour).toISOString(),
+    metadata: { stripe_session_id: extra.session ?? 'cs_live_' + n },
+    path: '/api/stripe/checkout', name: 'checkout_started',
+    mailbox: extra.mailbox ?? 'person' + id + '@example.invalid',
+    customer: 'cus_' + n,
+    ...extra,
+  }
+}
+
+// A ledger that lives across rounds, like public.checkout_reminder_2611.
+function makeLedger() {
+  return { rows: [] }
+}
+
+async function runBatch(src, rows, options = {}) {
+  const sent = []
+  const events = []
+  const logs = []
+  const ledger = options.ledger ?? makeLedger()
+  const reads = new Map()
+  const filters = []
+  const chain = {
+    select: () => chain,
+    eq: (c, v) => { filters.push(['eq', c, v]); return chain },
+    is: () => chain,
+    not: (c, op, v) => { filters.push(['not', c, op, v]); return chain },
+    gte: (c, v) => { filters.push(['gte', c, v]); return chain },
+    lte: (c, v) => { filters.push(['lte', c, v]); return chain },
+    abortSignal: () => chain,
+    order: () => chain,
+    maybeSingle: async () => ({ data: { id: 'synthetic-cutover' } }),
+    limit: async () => {
+      let out = rows
+      for (const [kind, c, a, b] of filters) {
+        if (kind === 'eq') out = out.filter(r => r[c] === a)
+        if (kind === 'not' && a === 'is' && b === null) out = out.filter(r => r[c] !== null)
+        if (kind === 'gte') out = out.filter(r => Date.parse(r[c]) >= Date.parse(a))
+        if (kind === 'lte') out = out.filter(r => Date.parse(r[c]) <= Date.parse(a))
+      }
+      out = [...out].sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at))
+      return { data: out.map(({ user_id, created_at, metadata }) => ({ user_id, created_at, metadata })) }
+    },
+  }
+  // The snapshot answers for the account's LATEST opening only, like the SQL.
+  const latestOf = user => rows.filter(r => r.user_id === user)
+    .sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at))[0]
+  const snapshot = (user, session) => {
+    const r = latestOf(user)
+    if (!r || r.localPaid || r.metadata.stripe_session_id !== session || Date.parse(r.created_at) > NOW - 24 * hour) return []
+    return [{ mailbox: r.mailbox, customer_id: null, started_at: r.created_at, tier: 'starter', billing: 'monthly' }]
+  }
+  const admin = {
+    from: name => { assert.equal(name, 'events'); filters.length = 0; return chain },
+    rpc: async (name, p) => {
+      if (name === 'checkout_reminder_snapshot_2611') return { data: snapshot(p.p_user, p.p_session) }
+      if (name === 'checkout_reminder_claim_2611') {
+        // Any row for this account OR this mailbox refuses (sealed or live lease).
+        if (ledger.rows.some(x => x.user === p.p_user || x.hash === p.p_hash)) return { data: false }
+        ledger.rows.push({ user: p.p_user, hash: p.p_hash, token: p.p_token, sealed: false })
+        return { data: true }
+      }
+      if (name === 'checkout_reminder_seal_2611') {
+        const row = ledger.rows.find(x => x.user === p.p_user && x.hash === p.p_hash && x.token === p.p_token && !x.sealed)
+        const live = snapshot(p.p_user, p.p_session).some(s => s.mailbox === p.p_mailbox)
+        if (!row || !live) return { data: false }
+        row.sealed = true
+        return { data: true }
+      }
+      throw new Error('Unexpected RPC ' + name)
+    },
+  }
+  const now = options.now ?? NOW
+  const rowBySession = id => rows.find(x => x.metadata.stripe_session_id === id)
+  const rowByCustomer = id => rows.find(x => x.customer === id)
+  const paidNow = r => r.stripePaid === 'always' || (r.stripePaid === 'late' && (reads.get(r.customer) ?? 0) >= 2)
+  const sessionFor = id => {
+    const r = rowBySession(id)
+    const status = r.status ?? 'expired'
+    const recovery = r.recovery && status === 'expired'
+      ? { enabled: true, url: r.recovery.url, expires_at: Math.floor((now + r.recovery.expiresIn) / 1000), allow_promotion_codes: false }
+      : { enabled: status === 'expired', url: null, expires_at: null }
+    return {
+      id, customer: r.customer, livemode: true, mode: 'subscription', status,
+      payment_status: 'unpaid', created: Date.parse(r.created_at) / 1000,
+      metadata: { supabase_user_id: r.user_id, tier: 'starter', billing: 'monthly' },
+      after_expiration: { recovery },
+    }
+  }
+  const page = data => ({ has_more: false, data })
+  const stripe = {
+    checkout: { sessions: {
+      retrieve: async id => {
+        const r = rowBySession(id)
+        reads.set(r.customer, (reads.get(r.customer) ?? 0) + 1)
+        return sessionFor(id)
+      },
+      list: async q => {
+        const r = rowByCustomer(q.customer)
+        const s = sessionFor(r.metadata.stripe_session_id)
+        return page([r.stripePaid === 'session' ? { ...s, status: 'complete', payment_status: 'paid' } : s])
+      },
+    } },
+    subscriptions: { list: async q => page(paidNow(rowByCustomer(q.customer)) ? [{ id: 'sub_fixture', status: 'active' }] : []) },
+    paymentIntents: { list: async q => page(rowByCustomer(q.customer).stripePaid === 'intent' ? [{ status: 'succeeded' }] : []) },
+  }
+  const core = compile(sources.core)
+  const authority = compile(load('lib/lifecycle/checkoutReminderCutover2611.ts'))
+  const api = compile(src, {
+    'server-only': {},
+    'node:crypto': require('node:crypto'),
+    '@/lib/emailSuppression': { emailFooterText: () => '', unsubscribeHeaders: () => ({}) },
+    '@/lib/email/quota': { claimEmailSlot: async () => ({ allowed: true, degraded: false }), recordResendResponse: async () => {} },
+    '@/lib/internalAccounts': { isInternalEmail: () => false },
+    '@/lib/stripe': { stripe },
+    '@/lib/serverEvents': { writeServerEvent: async e => { events.push(e); return true } },
+    '@/lib/lifecycle/suppression': { loadLifecycleSuppression: async () => ({ degraded: false, isSuppressed: () => false }) },
+    './checkoutReminder2611': options.core ?? core,
+    './checkoutReminderCutover2611': authority,
+  }, {
+    Date: class extends Date { static now() { return now } },
+    console: { info: (...a) => logs.push(a.join(' ')), warn: () => {}, error: () => {}, log: () => {} },
+    process: { env: { STRIPE_SECRET_KEY: 'synthetic', CHECKOUT_REMINDER_MAILBOX_KEY: 'k'.repeat(64) } },
+    fetch: async (url, req) => {
+      const body = JSON.parse(req.body)
+      sent.push({ to: body.to[0], from: body.from, text: body.text })
+      return { ok: options.resendOk ?? true, status: options.resendOk === false ? 500 : 200 }
+    },
+  })
+  const result = await api.runCheckoutReminderBatch(admin, 'synthetic-resend')
+  return { result, sent, events, logs, ledger }
+}
+
+const to = f => f.sent.map(s => s.to).sort()
+
+const cases = {
+  'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)': async (src, core) => {
+    const rows = [
+      opening(1, 25, { localPaid: true }),
+      opening(2, 26, { stripePaid: 'always' }),
+      opening(3, 27, { stripePaid: 'session' }),
+      opening(4, 28, { stripePaid: 'intent' }),
+      opening(5, 29, { stripePaid: 'late' }),
+      opening(6, 30),
+    ]
+    const f = await runBatch(src.server, rows, { core })
+    assert.deepEqual(to(f), ['person6@example.invalid'])
+    assert.equal(f.events.length, 1)
+  },
+  'não manda duas vezes (rodada repetida, duas aberturas, mesma caixa em duas contas)': async (src, core) => {
+    const ledger = makeLedger()
+    const rows = [
+      opening(10, 30, { session: 'cs_live_old10', customer: 'cus_old10', user: '00000000-0000-4000-8000-000000000010', at: NOW - 40 * hour }),
+      opening(10, 25),
+      opening(11, 26, { mailbox: 'shared@example.invalid' }),
+      opening(12, 27, { mailbox: 'shared@example.invalid' }),
+    ]
+    const first = await runBatch(src.server, rows, { ledger, core })
+    assert.deepEqual(to(first), ['person10@example.invalid', 'shared@example.invalid'])
+    const second = await runBatch(src.server, rows, { ledger, core })
+    assert.deepEqual(second.sent, [])
+    assert.equal(second.events.length, 0)
+  },
+  'não manda sem e-mail (convidado e conta sem caixa válida)': async (src, core) => {
+    const rows = [
+      opening(20, 25, { guest: true }),
+      opening(21, 26, { mailbox: '' }),
+      opening(22, 27, { mailbox: 'not-an-address' }),
+      opening(23, 28),
+    ]
+    const f = await runBatch(src.server, rows, { core })
+    assert.deepEqual(to(f), ['person23@example.invalid'])
+    assert.ok(f.sent.every(s => /@/.test(s.to)))
+  },
+  'carta leva o link de retomada da Stripe quando ele vive; senão, /pricing': async (src, core) => {
+    const rows = [
+      opening(30, 25, { recovery: { url: RECOVERY, expiresIn: 20 * 24 * hour } }),
+      opening(31, 26, { recovery: { url: RECOVERY, expiresIn: 30 * 60 * 1000 } }),
+      opening(32, 27, { recovery: { url: 'https://evil.example/pay', expiresIn: 20 * 24 * hour } }),
+    ]
+    const f = await runBatch(src.server, rows, { core })
+    const by = Object.fromEntries(f.sent.map(s => [s.to, s.text]))
+    assert.ok(by['person30@example.invalid'].includes(RECOVERY))
+    assert.ok(!by['person30@example.invalid'].includes('/pricing'))
+    for (const who of ['person31@example.invalid', 'person32@example.invalid']) {
+      assert.ok(by[who].includes('https://www.usekineo.com/pricing?'), who)
+      assert.ok(!by[who].includes('stripe.com') && !by[who].includes('evil.example'), who)
+    }
+    const open = await runBatch(src.server, [opening(33, 25, { status: 'open' })], { core })
+    assert.ok(open.sent[0].text.includes('https://www.usekineo.com/pricing?'))
+    const links = Object.fromEntries(f.events.map(e => [e.metadata.stripe_session_id, e.metadata.link]))
+    assert.deepEqual(links, { cs_live_000000000030: 'stripe_recovery', cs_live_000000000031: 'pricing', cs_live_000000000032: 'pricing' })
+  },
+  'checkout_reminder_sent só quando a Resend aceitou, com a sessão e sem a caixa': async (src, core) => {
+    const ok = await runBatch(src.server, [opening(40, 25)], { core })
+    assert.equal(ok.events.length, 1)
+    const [e] = ok.events
+    assert.equal(e.name, 'checkout_reminder_sent')
+    assert.equal(e.userId, '00000000-0000-4000-8000-000000000040')
+    assert.equal(e.metadata.stripe_session_id, 'cs_live_000000000040')
+    assert.ok(!JSON.stringify(e).includes('@'), 'caixa no evento')
+    const failed = await runBatch(src.server, [opening(41, 25)], { core, resendOk: false })
+    assert.equal(failed.sent.length, 1)
+    assert.equal(failed.events.length, 0)
+  },
+  'remetente de atendimento': async (src, core) => {
+    const f = await runBatch(src.server, [opening(50, 25)], { core })
+    assert.equal(f.sent[0].from, 'Kineo Team <hello@usekineo.com>')
+  },
+  'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve': src => {
+    assert.match(src.webhook, /if \(session\.recovered_from\) \{\s*await writeServerEvent\(\{\s*name: 'checkout_recovered'/)
+    assert.match(src.webhook, /recovered_from: session\.recovered_from/)
+    assert.match(src.webhook, /customer_email_present: Boolean\(expiredSession\.customer_details\?\.email\)/)
+    assert.doesNotMatch(src.webhook, /:\s*expiredSession\.customer_details\?\.email\b(?!\))/)
+    for (const name of ['checkout_reminder_sent', 'checkout_recovered']) {
+      const list = src.events.slice(src.events.indexOf('const SERVER_ONLY_EVENTS = new Set(['))
+      assert.ok(list.slice(0, list.indexOf('])')).includes("'" + name + "'"), name + ' fora do SERVER_ONLY_EVENTS')
+    }
+  },
+  'toda assinatura deixa o link de retomada; nenhuma pede promoções (conta BR)': src => {
+    assert.match(src.checkout, /sessionParams\.after_expiration = \{\n\s*recovery: \{\n\s*enabled: true,/)
+    assert.match(src.guest, /after_expiration: \{\n\s*recovery: \{ enabled: true, allow_promotion_codes: welcome === null \},/)
+    assert.match(src.kids, /mode: 'subscription'[^\n]*after_expiration: \{ recovery: \{ enabled: true \} \}/)
+    for (const [file, text] of Object.entries(src)) {
+      assert.doesNotMatch(text, /consent_collection[^\n]*promotions|promotions:\s*'auto'/, file)
+    }
+  },
+}
+
+for (const [label, test] of Object.entries(cases)) {
+  await test(sources)
+  console.log('OK ' + label)
+}
+
+// [label, target, [[before, after], ...], case]
+const mutants = [
+  ['pagou na Stripe passa', 'server', [['subscriptions.has_more || subscriptions.data.length || ', 'subscriptions.has_more || ']], 'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)'],
+  ['intent pago passa', 'server', [["!['requires_payment_method', 'canceled'].includes(pi.status)", 'false']], 'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)'],
+  ['sessão paga passa', 'server', [["live.payment_status !== 'unpaid'\n    || (live.status !== 'open' && live.status !== 'expired')", 'false']], 'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)'],
+  ['sem 2ª leitura', 'core', [['const latest = await ports.read(candidate)', 'const latest = first']], 'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)'],
+  ['livro ignorado', 'core', [["    const token = await ports.claim(first)\n    if (!token) return 'busy'", "    const token = 'ignored'"], ["    if (!await ports.seal(latest, token)) return 'busy'", '    await ports.seal(latest, token)']], 'não manda duas vezes (rodada repetida, duas aberturas, mesma caixa em duas contas)'],
+  ['sem caixa passa', 'server', [['typeof row.mailbox === \'string\' && isSafeMailbox(row.mailbox) ? row : null', 'row']], 'não manda sem e-mail (convidado e conta sem caixa válida)'],
+  ['link de qualquer host', 'core', [["url.hostname.endsWith('.stripe.com')", 'true']], 'carta leva o link de retomada da Stripe quando ele vive; senão, /pricing'],
+  ['link quase vencido', 'server', [['recovery.expires_at * 1000 - now < RECOVERY_MIN_LIFE', 'false']], 'carta leva o link de retomada da Stripe quando ele vive; senão, /pricing'],
+  ['link nunca usado', 'server', [['recoveryUrl: stripeCheck.recoveryUrl,', 'recoveryUrl: null,']], 'carta leva o link de retomada da Stripe quando ele vive; senão, /pricing'],
+  ['evento com outro nome', 'server', [["name: 'checkout_reminder_sent'", "name: 'checkout_reminder'"]], 'checkout_reminder_sent só quando a Resend aceitou, com a sessão e sem a caixa'],
+  ['evento sem a Resend aceitar', 'server', [['      if (response.ok) {\n        await writeServerEvent', '      if (true) {\n        await writeServerEvent']], 'checkout_reminder_sent só quando a Resend aceitou, com a sessão e sem a caixa'],
+  ['remetente comercial', 'server', [["from: 'Kineo Team <hello@usekineo.com>'", "from: 'Joseph <joseph@usekineo.com>'"]], 'remetente de atendimento'],
+  ['webhook sem recovered', 'webhook', [['if (session.recovered_from) {', 'if (false) {']], 'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve'],
+  ['e-mail cru no evento', 'webhook', [['customer_email_present: Boolean(expiredSession.customer_details?.email),', 'customer_email: expiredSession.customer_details?.email,']], 'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve'],
+  ['navegador cunha checkout_recovered', 'events', [["  'checkout_recovered',\n", '']], 'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve'],
+  ['Kids sem retomada', 'kids', [[', after_expiration: { recovery: { enabled: true } } }', ' }']], 'toda assinatura deixa o link de retomada; nenhuma pede promoções (conta BR)'],
+  ['promoções ligadas na conta BR', 'guest', [['    expires_at: input.expiresAt,\n', "    expires_at: input.expiresAt,\n    consent_collection: { promotions: 'auto' },\n"]], 'toda assinatura deixa o link de retomada; nenhuma pede promoções (conta BR)'],
+]
+
+for (const [label, target, swaps, testName] of mutants) {
+  let changed = sources[target]
+  for (const [before, after] of swaps) {
+    assert.ok(changed.includes(before), label + ': âncora sumiu')
+    changed = changed.replace(before, () => after)
+  }
+  assert.notEqual(changed, sources[target], label)
+  const mutated = { ...sources, [target]: changed }
+  const core = target === 'core' ? compile(changed) : undefined
+  await assert.rejects(
+    async () => cases[testName](mutated, core),
+    error => error?.code === 'ERR_ASSERTION',
+    label,
+  )
+  console.log('MUTANTE REPROVADO ' + label)
+}
+console.log(Object.keys(cases).length + ' grupos, ' + mutants.length + '/' + mutants.length + ' mutantes')

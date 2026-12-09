@@ -179,6 +179,7 @@ async function fromRouteAdapter(source, mode, core) {
     },
     '@/lib/internalAccounts': { isInternalEmail: () => mode === 'internal' },
     '@/lib/stripe': { stripe },
+    '@/lib/serverEvents': { writeServerEvent: async () => true },
     '@/lib/lifecycle/suppression': {
       loadLifecycleSuppression: async () => ({ degraded: mode === 'suppression-unknown', isSuppressed: () => false }),
     },
@@ -467,7 +468,7 @@ const mutants = [
   ['selo ou claim duplicado', 'core', "if (!token) return 'busy'", "if (!token) return await ports.send(first, makeReminderLetter(first)) ? 'sent' : 'busy'", 'concorrência por conta e caixa em ambas as ordens'],
   ['autoridade ainda legada', 'server', "await checkoutReminderAuthority(admin) !== 'reminder'", "false", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
   ['exige expiração Stripe', 'server', "(session.status !== 'expired' && session.status !== 'open')", "session.status !== 'expired'", 'adaptador aceita sessão aberta às 24 h e usa selo e leituras frescas'],
-  ['Stripe paga durante consulta', 'server', "live.payment_status === 'unpaid'\n    && (live.status === 'open' || live.status === 'expired')", "session.payment_status === 'unpaid'", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
+  ['Stripe paga durante consulta', 'server', "live.payment_status !== 'unpaid'\n    || (live.status !== 'open' && live.status !== 'expired')", "session.payment_status !== 'unpaid'", 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
   ['ignora compra local tardia', 'server', 'const fresh = await readLocal(admin, candidate)', 'const fresh = local', 'adaptador veta compra tardia, Stripe incerta, reabertura ou supressão'],
   ['aceita Customer de outro perfil', 'server', '(profileCustomer !== null && profileCustomer !== customer)', 'false', 'adaptador usa o Customer da sessão quando o perfil não o guardou'],
   ['volta a exigir Customer no perfil', 'server', 'if (!customer || (profileCustomer', 'if (!profileCustomer || !customer || (profileCustomer', 'adaptador usa o Customer da sessão quando o perfil não o guardou'],

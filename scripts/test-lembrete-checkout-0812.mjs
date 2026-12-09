@@ -131,6 +131,7 @@ async function runBatch(src, rows, options = {}) {
     '@/lib/email/quota': { claimEmailSlot: async () => ({ allowed: true, degraded: false }), recordResendResponse: async () => {} },
     '@/lib/internalAccounts': { isInternalEmail: () => false },
     '@/lib/stripe': { stripe },
+    '@/lib/serverEvents': { writeServerEvent: async () => true },
     '@/lib/lifecycle/suppression': { loadLifecycleSuppression: async () => ({ degraded: false, isSuppressed: () => false }) },
     './checkoutReminder2611': core,
     './checkoutReminderCutover2611': authority,

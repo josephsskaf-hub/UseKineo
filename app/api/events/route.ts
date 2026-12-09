@@ -138,6 +138,10 @@ const SERVER_ONLY_EVENTS = new Set([
   // consertar o lugar errado — o mesmo estrago de viral_onboarding_viewed.
   'checkout_session_expired',
   'checkout_payment_failed',
+  // KINEO-LEMBRETE-CHECKOUT-0912 — a carta de 24 h (cron send-recovery) e a compra que voltou pelo
+  // link de retomada da Stripe (webhook, recovered_from). Só o servidor escreve os dois.
+  'checkout_reminder_sent',
+  'checkout_recovered',
   'checkout_payment_failure_enriched',
   // Delayed payment methods finish after the browser has left Checkout. Only
   // the verified Stripe webhook may describe that pending/final state.

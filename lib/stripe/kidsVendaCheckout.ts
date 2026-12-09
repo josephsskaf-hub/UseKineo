@@ -110,7 +110,8 @@ export async function buildKidsVendaAndRedirect(req: NextRequest, deps: KidsVend
     quantity: 1,
   }
   const sessionParams: Stripe.Checkout.SessionCreateParams = kind === 'autopilot'
-    ? { mode: 'subscription', line_items: [lineItem], client_reference_id: user.id, success_url: success, cancel_url: cancel, metadata, subscription_data: { metadata } }
+    // KINEO-LEMBRETE-CHECKOUT-0912 — a assinatura do Kids também deixa o link de retomada da Stripe (cópia da mesma sessão, mesmo preço).
+    ? { mode: 'subscription', line_items: [lineItem], client_reference_id: user.id, success_url: success, cancel_url: cancel, metadata, subscription_data: { metadata }, after_expiration: { recovery: { enabled: true } } }
     : { mode: 'payment', line_items: [lineItem], client_reference_id: user.id, success_url: success, cancel_url: cancel, metadata }
   if (p?.stripe_customer_id) sessionParams.customer = p.stripe_customer_id
   else sessionParams.customer_email = p?.email ?? user.email ?? undefined

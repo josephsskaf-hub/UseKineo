@@ -7,8 +7,9 @@ import { claimEmailSlot, recordResendResponse } from '@/lib/email/quota'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { stripe } from '@/lib/stripe'
 import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression'
+import { writeServerEvent } from '@/lib/serverEvents'
 import {
-  CHECKOUT_REMINDER_DELAY, reminderBilling, reminderTier,
+  CHECKOUT_REMINDER_DELAY, reminderBilling, reminderTier, stripeRecoveryUrl,
   runCheckoutReminder, type ReminderCandidate, type ReminderFacts, type ReminderPorts,
 } from './checkoutReminder2611'
 
@@ -51,18 +52,33 @@ function sessionCustomer(value: unknown): string | null {
   return id && id.startsWith('cus_') ? id : null
 }
 
-async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Promise<boolean> {
+// KINEO-LEMBRETE-CHECKOUT-0912 — the expired Session carries Stripe's own way back
+// (after_expiration.recovery.url, live 30 days). The letter uses it while it still has
+// at least an hour to live; otherwise it falls back to /pricing.
+const RECOVERY_MIN_LIFE = 60 * 60 * 1000
+
+export function liveRecoveryUrl(session: {
+  status?: string | null
+  after_expiration?: { recovery?: { enabled?: boolean; url?: string | null; expires_at?: number | null } | null } | null
+}, now: number): string | null {
+  const recovery = session.after_expiration?.recovery
+  if (session.status !== 'expired' || !recovery?.enabled || typeof recovery.expires_at !== 'number'
+    || recovery.expires_at * 1000 - now < RECOVERY_MIN_LIFE) return null
+  return stripeRecoveryUrl(recovery.url)
+}
+
+async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Promise<{ recoveryUrl: string | null } | null> {
   const options = { timeout: 4000, maxNetworkRetries: 0 }
   const session = await stripe.checkout.sessions.retrieve(candidate.sessionId, {}, options)
   const customer = sessionCustomer(session.customer)
   const profileCustomer = typeof local.customer_id === 'string' && local.customer_id.trim() ? local.customer_id.trim() : null
-  if (!customer || (profileCustomer !== null && profileCustomer !== customer)) return false
+  if (!customer || (profileCustomer !== null && profileCustomer !== customer)) return null
   if (session.id !== candidate.sessionId || session.livemode !== true || (session.status !== 'expired' && session.status !== 'open')
     || session.payment_status !== 'unpaid' || session.mode !== 'subscription'
     || session.metadata?.supabase_user_id !== candidate.userId
     || session.metadata?.tier !== local.tier || session.metadata?.billing !== local.billing
     || session.metadata?.card_trial === '1' || !Number.isFinite(session.created)
-    || Date.parse(local.started_at) < session.created * 1000) return false
+    || Date.parse(local.started_at) < session.created * 1000) return null
 
   // Stripe can see the purchase before the local event or profile update arrives.
   const [sessions, subscriptions, intents] = await Promise.all([
@@ -71,11 +87,12 @@ async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Pr
     stripe.paymentIntents.list({ customer, created: { gte: session.created }, limit: 100 }, options),
   ])
   if (sessions.has_more || subscriptions.has_more || subscriptions.data.length || intents.has_more
-    || intents.data.some(pi => !['requires_payment_method', 'canceled'].includes(pi.status))) return false
+    || intents.data.some(pi => !['requires_payment_method', 'canceled'].includes(pi.status))) return null
   // Use the fresh list result for the candidate as well, in case it changed after retrieve.
   const live = sessions.data.find(s => s.id === session.id)
-  return sessions.data.length === 1 && !!live && live.payment_status === 'unpaid'
-    && (live.status === 'open' || live.status === 'expired')
+  if (sessions.data.length !== 1 || !live || live.payment_status !== 'unpaid'
+    || (live.status !== 'open' && live.status !== 'expired')) return null
+  return { recoveryUrl: liveRecoveryUrl(session, Date.now()) }
 }
 
 // KINEO-LEMBRETE-CHECKOUT-0812 — a fila do lembrete é a janela da abertura.
@@ -147,7 +164,9 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
   const mailboxHash = (mailbox: string) => createHmac('sha256', mailboxKey).update(mailbox).digest('hex')
   const read = async (candidate: ReminderCandidate): Promise<ReminderFacts | null> => {
     const local = await readLocal(admin, candidate)
-    if (!local || !await verifyCheckout(candidate, local)) return null
+    if (!local) return null
+    const stripeCheck = await verifyCheckout(candidate, local)
+    if (!stripeCheck) return null
     const suppression = await loadLifecycleSuppression(admin, [candidate.userId])
     if (suppression.degraded || suppression.isSuppressed(candidate.userId)) return null
     // Keep this database recheck after Stripe and the multi-source suppression read.
@@ -163,6 +182,7 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
     return {
       ...candidate, mailbox: fresh.mailbox, startedAt: Date.parse(fresh.started_at), tier, billing,
       consent: 'allowed', payment: 'unpaid', identity: 'verified', suppressed: false,
+      recoveryUrl: stripeCheck.recoveryUrl,
     }
   }
   const ports: ReminderPorts = {
@@ -200,6 +220,17 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
         signal: AbortSignal.timeout(6500),
       })
       await recordResendResponse({ kind: KIND, priority: 'growth', userId: facts.userId, res: response, admin })
+      // KINEO-LEMBRETE-CHECKOUT-0912 — the measure: one row per letter Resend accepted.
+      // checkout_recovered (Stripe webhook, recovered_from) closes the pair. Never throws.
+      if (response.ok) {
+        await writeServerEvent({
+          name: 'checkout_reminder_sent', userId: facts.userId, path: '/api/cron/send-recovery',
+          metadata: {
+            kind: KIND, stripe_session_id: facts.sessionId, tier: facts.tier, billing: facts.billing,
+            link: stripeRecoveryUrl(facts.recoveryUrl) ? 'stripe_recovery' : 'pricing',
+          },
+        })
+      }
       return response.ok
     },
   }
