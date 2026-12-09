@@ -1,0 +1,80 @@
+# Motores longos: estado real em 09/12 (Div. 2)
+
+Sessão MOTORES-LONGOS-0912, 09/12 02:30 a 03:20 BRT. Worktree `C:\kineo-wt\longos-sem-h3-0912`, branch `codex/longos-sem-h3-0912` (de origin/main 2beb99ffe). Só commit local; nada publicado e nada gravado no banco.
+
+## 1. Dinheiro (US$ 80 aprovados em 08/12 09:01)
+
+| Período | Gasto | Fonte |
+|---|---|---|
+| 08/12 até 09/12 02:30 (Omni 15 s da casa, ordem MOTORES-9-5) | ~US$ 12,6 a 14,2 | eventos `cinematic_dispatch_result` da casa |
+| Esta rodada: 4 renders (15, 35, 45, 60 s) | **US$ 14,07** (1,57 + 3,21 + 4,03 + 5,26) | `omni_multibloco_pagante_35s_0612.custo_previsto_usd` e film15 |
+| **Saldo dos US$ 80** | **~US$ 52** | |
+
+Parei em US$ 14,07, abaixo do teto de US$ 25. O conserto está só na branch, sem publicar. Um render novo hoje roda o código da main, então não testa o conserto. Gastar os US$ 11 restantes só repetiria o que já foi medido.
+
+Não consegui ler o saldo da fal: o /admin não mostra o número. Nas últimas 6 h não houve recusa por saldo.
+
+## 2. Por que o H3 ainda pega filme longo de cliente
+
+- **15 a 30 s**: fechado. Zero filme H3 de cliente desde 07/12 21:40 (`decidirBloqueioH3Assinante0712`).
+- **35 s**: entra no Gemini (multibloco `public`) só com 9:16, Standard, sem estrela e com voz de narrador. Fora disso (16:9, vozes de personagem ou 0 blocos aceitos, pelo `fallbackH3EmZeroAceitos`), cai em `submitAllScenes` = H3.
+- **45, 60 e 90 s**: o multibloco Gemini é `internal` (só a casa). Cliente cai direto no H3.
+- Nenhum cliente pediu filme longo desde 08/12, então o defeito está latente.
+- O trabalho dos longos travou por três motivos:
+  - a automação do Gemini só lê (PRECISO DO DONO 08/12 11:12);
+  - os US$ 80 foram para o Omni 15 s;
+  - os pedidos do envelope nunca foram validados: formato errado (HOOK/SCENE + [Pexels]), roteiros 50% longos demais, e #13 a #15 dependem de uma rota DUELO que não existe.
+
+## 3. Motor × duração, 14 dias (film_review_notes × videos, cinematic_ai)
+
+| Motor | 15 s | 30/35 s | 45 s | 60 s |
+|---|---|---|---|---|
+| Omni (Gemini) | n=61 · **7,6** · 14 com 9+ (todos da casa) | sem nota | sem nota | sem nota |
+| Kling 4 | n=19 · 6,5 · 0 com 9+ | não roda | não roda | não roda |
+| H3 | n=23 · 5,1 | n=7 · **3,9** | n=2 · 3,5 | n=4 · 6,6 |
+
+Duração entregue (render_delivered_measured, 14 dias):
+
+| Pedido | Filmes | Média entregue | Abaixo de 95% do alvo |
+|---|---|---|---|
+| 35 s | 7 | 38,3 s | 2 |
+| 60 s | 9 | 57,7 s | 3 |
+| 90 s | 1 | 32,4 s | 1 |
+
+## 4. O que rodou nesta rodada: Gemini Omni, conta da casa, código da main
+
+Cada filme teve ensaio PASS antes. As notas saem da folha de quadros (1 por segundo), na escala 0 a 10, onde 10 = o cliente posta orgulhoso.
+
+| Duração | Filme | Entregue | Nota | Pior defeito | Consertado | Falta para 9 |
+|---|---|---|---|---|---|---|
+| 15 s | ab71322f | 15,0 s | **7,5** | último segundo: fumaça cobre o rosto do relojoeiro e volta à loja; a chave achada sai de cena | nada (via film15, fora do multibloco) | fecho que segura o objeto da última frase; 5 filmes seguidos |
+| 35 s | 341ad8bd | 30,5 s (87%) | **6,5** | curto (o roteiro de 84 palavras foi meu; a voz lê ~2,75 palavras/s); "corria na plataforma" virou mulher parada na rua; o cronômetro vira caixa na mão dela (15 a 20 s) | nada em código; o ensaio não prevê a velocidade real da voz | ensaio reprovar 35 s com menos de ~92 palavras; objeto da cena seguinte herdado |
+| 45 s | 1837a759 | 43,1 s | **8** | imagem ~2 s à frente da legenda (querosene enquanto a voz diz "wet sleet") | nada | ritmo plano↔frase |
+| 60 s | b1a4c4a0 | 59,4 s | **7** | imagem ~5 s à frente da voz entre 39 e 45 s (baú já aberto enquanto ela "gira a chave"); o cadeado nunca aparece | **sim, na branch**: continuidade pela última ação + desfecho só na última Parte | publicar o conserto e medir de novo; corrigir a deriva plano↔frase |
+
+Pontos fortes nos 4: rosto e figurino estáveis entre as Partes, nenhum filme recicla a abertura no fim (a trava de 06/12 funciona) e a voz não é cortada.
+
+A caixa branca com a data no topo ("At midnight in 1951") é o gancho escrito no 1º quadro (`lib/hookFirstFrame.ts`, `GANCHO_1Q_PUBLIC = false`). Ela só aparece em conta interna, então cliente não vê. Mesmo assim, uma data é um gancho fraco: fica como observação, sem mexer.
+
+Kling 4 em filme longo: não há como forçar. `engine:'hollywood'` vai para Kling 3/O3, e o Kling 4 só existe em 15 s, pelo `kling4Trial`. Para medir, é preciso uma chave da casa "forçar Kling 4", que depende de código + publicação.
+
+## 5. Código (commit local 0a36b0002, sem push)
+
+- `lib/cinematic/omniLongoContinuidade0912.ts` (novo): chave `OMNI_LONGO_CONTINUIDADE_0912 = 'internal'`. Duas mudanças:
+  - a linha "CONTINUING IMMEDIATELY AFTER" das Partes 2 em diante passa a levar a última **ação** do plano anterior. Antes levava "Film visual medium… Period setting… Depict this exact action…";
+  - só a última Parte ganha a cláusula de desfecho.
+- `lib/cinematic/omniMultiBloco0612.ts`: 3 linhas ligam o módulo. O texto do cliente fica byte a byte igual ao de hoje, e o guardião prova isso.
+- Guardião `scripts/test-omni-longo-continuidade-0912.mjs`: 25 ok, 8 mutantes pegos. `tsc` limpo. novos-vermelhos (`omni|multibloco|motores|longo|pagante|cinematic`, 40 guardiões): 0 vermelhos novos (18 já vermelhos na main).
+- Um vermelho que já existia, sem relação com esta mudança: `scripts/test-abrir-35s-gemini-pagante-0612.mjs` falha `rota_cai_submitAllScenes_em_fallback` também na origin/main limpa.
+
+## 6. Chaves
+
+Nenhuma chave virou `public`. A régua é 5 filmes seguidos com média 9 ou mais e nenhum abaixo de 8. Nesta rodada a média foi 7,25 (4 filmes) e o Omni 15 s tem 14 de 61 com 9+, todos da casa. Os 9 guias `*_0812` e a nova `OMNI_LONGO_CONTINUIDADE_0912` ficam `internal`.
+
+## 7. Decisão do dono
+
+- **A (recomendada)**: CEO publica o commit 0a36b0002, só casa, e a Div. 2 gasta ~US$ 11 do saldo em 2 renders de 45 s e 1 de 60 s com o conserto. Junto vai uma chave da casa "forçar Kling 4" em 35 e 45 s (código pronto em 1 obra).
+- **B**: fechar já 45, 60 e 90 s para cliente no H3 (nota 3,5 a 6,6): o pedido longo de cliente vai para o multibloco Gemini `public`, que hoje dá 7 a 8 na casa, em vez do H3.
+- **C**: não gastar mais e esperar o 1º cliente longo real.
+
+A melhor jogada é A + B juntas: o B troca um filme nota ~4 por um nota ~7,5 para o próximo cliente que pedir longo, e não custa nada a mais por filme.
