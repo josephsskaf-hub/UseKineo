@@ -893,14 +893,17 @@ export async function POST(req: NextRequest) {
     // KINEO-ESCRITOR-TETO-BLOCOS-0912 [CEO 09/12, defeito 3 do revisor] — duração em blocos: o prompt só PEDE o teto (no banco, 30–60 s saem 1,17× o
     // pedido na mediana e 1,34× no p90) e o roteiro marcado vai como literal ao filme (a montagem não escala). Conta depois do GPT, contado como a guarda
     // da rota do cinematic conta; acima do teto, UMA condensação pela apara que já existe (pedidoDeAparaDoKling4: só apaga e encurta, orçamento por seção)
-    // e conta de novo. Fica a condensada se couber ou, não cabendo, se for mais curta — sempre íntegra (seções, frases inteiras, a mesma revelação).
+    // e conta de novo. [revisor 09/12] Fica a condensada só se couber em [piso, teto] da régua (abaixo do piso o portão de narração curta recusa e o filme
+    // desce de duração), íntegra (seções, frases inteiras, a mesma revelação) e sem nome próprio nem número que o original não tinha.
     // Sem tempo no maxDuration, erro ou resposta que não serve: o roteiro de antes. Fora dos blocos (faixaEmBlocos0912 null), nada roda.
     if (faixaEmBlocos0912) {
       const inteiro0912 = script
       const r0912 = await condensarAoTetoNoEscritor0912({
         script,
+        piso: faixaEmBlocos0912.min,
         teto: faixaEmBlocos0912.max,
-        contar: palavrasDoFilmeCurto,
+        contar: palavrasDoFilmeCurto, // o teto conta pelo MAIOR (como a guarda do cinematic)
+        contarPiso: (t) => Math.min(scriptWordCount(t), falaNaReguaDaGuarda(t)), // o piso conta pelo MENOR (como o portão de narração curta)
         prazoMs: () => prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS),
         condensar: async (atual, palavras, prazo) => {
           const c = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.6, max_tokens: tokensDoRoteiro, messages: [

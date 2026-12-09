@@ -210,28 +210,54 @@ export type RelatoDoTetoNoEscritor0912 = {
   antes: number
   depois: number
   condensada: number | null
+  piso: number
   teto: number
   chamou: boolean
   adotada: boolean
-  motivo: 'cabe' | 'sem_tempo' | 'condensada_cabe' | 'condensada_mais_curta' | 'nao_serviu' | 'erro'
+  motivo: 'cabe' | 'sem_tempo' | 'condensada_cabe' | 'abaixo_do_piso' | 'acima_do_teto' | 'nome_ou_numero_novo' | 'nao_serviu' | 'erro'
+  novos?: string[]
+}
+
+/**
+ * [revisor 09/12, guarda barata] Nomes próprios (palavra com maiúscula fora do início de frase) e números da condensada que NÃO estão no original.
+ * Rótulos de seção ("MICRO REWARD 1:") e deixas [Pexels: …] não contam. A apara só apaga e encurta: qualquer nome ou número novo é invenção.
+ */
+export function nomesENumerosNovos0912(original: string, condensada: string): string[] {
+  const limpo = (t: string) => String(t ?? '').replace(/\[[^\]]*\]/g, ' ').replace(/^\s*[A-Z][A-Z0-9 ]*(\([^)]*\))?\s*:/gm, ' ')
+  const palavra = (w: string) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+  const numeros = (t: string) => (t.match(/\d[\d.,]*/g) ?? []).map((n) => n.replace(/\D/g, '')).filter(Boolean)
+  const doOriginal = new Set(limpo(original).split(/\s+/).map(palavra).filter(Boolean).map((w) => w.toLowerCase()))
+  const numerosDoOriginal = new Set(numeros(limpo(original)))
+  const novos: string[] = []
+  for (const frase of limpo(condensada).split(/(?<=[.!?…])\s+|\n+/)) {
+    frase.split(/\s+/).map(palavra).filter(Boolean).forEach((w, i) => {
+      if (i > 0 && w !== 'I' && /^\p{Lu}/u.test(w) && !doOriginal.has(w.toLowerCase())) novos.push(w)
+    })
+  }
+  for (const n of numeros(limpo(condensada))) if (!numerosDoOriginal.has(n)) novos.push(n)
+  return [...new Set(novos)]
 }
 
 /**
  * [CEO 09/12, defeito 3 do revisor, fechamento] O escritor (/api/generate-script) na duração em blocos: o prompt só PEDE o teto, e no banco
  * (45 dias, 30–60 s) o roteiro sai 1,17× o pedido na mediana e 1,34× no p90. O roteiro marcado vai como literal (claimVerbatim) e a montagem
  * não escala: sobra a voz acelerada, que passa de ×1,25 em ~1 de 10. Aqui: conta depois do GPT; acima do teto, UMA condensação (a apara que
- * já existe, só apaga e encurta) e conta de novo. Devolve a condensada se couber ou, não cabendo, se for mais curta e íntegra; senão, a de antes.
+ * já existe, só apaga e encurta) e conta de novo. [revisor 09/12] A condensada só fica se couber em [piso, teto] (abaixo do piso o portão de
+ * narração curta recusa e o filme desce de duração), se for íntegra e se não trouxer nome próprio nem número que o original não tinha.
+ * Senão, a de antes. `contarPiso` conta como o portão conta (o menor), `contar` como o teto (o maior).
  */
 export async function condensarAoTetoNoEscritor0912(a: {
   script: string
+  piso: number
   teto: number
   contar: (t: string) => number
+  contarPiso?: (t: string) => number
   prazoMs: () => number | null
   condensar: (script: string, palavras: number, prazoMs: number) => Promise<string>
   integra: (condensada: string) => boolean
 }): Promise<{ script: string; relato: RelatoDoTetoNoEscritor0912 }> {
   const antes = a.contar(a.script)
-  const relato = (r: Partial<RelatoDoTetoNoEscritor0912> & Pick<RelatoDoTetoNoEscritor0912, 'motivo'>): RelatoDoTetoNoEscritor0912 => ({ antes, depois: antes, condensada: null, teto: a.teto, chamou: false, adotada: false, ...r })
+  const relato = (r: Partial<RelatoDoTetoNoEscritor0912> & Pick<RelatoDoTetoNoEscritor0912, 'motivo'>): RelatoDoTetoNoEscritor0912 => ({ antes, depois: antes, condensada: null, piso: a.piso, teto: a.teto, chamou: false, adotada: false, ...r })
   if (!(antes > a.teto)) return { script: a.script, relato: relato({ motivo: 'cabe' }) }
   const prazo = a.prazoMs()
   if (prazo == null) return { script: a.script, relato: relato({ motivo: 'sem_tempo' }) }
@@ -241,9 +267,15 @@ export async function condensarAoTetoNoEscritor0912(a: {
   } catch {
     return { script: a.script, relato: relato({ chamou: true, motivo: 'erro' }) }
   }
-  const depois = texto ? a.contar(texto) : antes
-  if (!texto || !(depois < antes) || !a.integra(texto)) return { script: a.script, relato: relato({ chamou: true, condensada: texto ? depois : null, motivo: 'nao_serviu' }) }
-  return { script: texto, relato: relato({ chamou: true, depois, condensada: depois, adotada: true, motivo: depois <= a.teto ? 'condensada_cabe' : 'condensada_mais_curta' }) }
+  if (!texto) return { script: a.script, relato: relato({ chamou: true, motivo: 'nao_serviu' }) }
+  const depois = a.contar(texto)
+  const fica = (motivo: RelatoDoTetoNoEscritor0912['motivo'], extra: Partial<RelatoDoTetoNoEscritor0912> = {}) => ({ script: a.script, relato: relato({ chamou: true, condensada: depois, motivo, ...extra }) })
+  if (depois > a.teto) return fica('acima_do_teto')
+  if ((a.contarPiso ?? a.contar)(texto) < a.piso) return fica('abaixo_do_piso')
+  const novos = nomesENumerosNovos0912(a.script, texto)
+  if (novos.length > 0) return fica('nome_ou_numero_novo', { novos: novos.slice(0, 8) })
+  if (!a.integra(texto)) return fica('nao_serviu')
+  return { script: texto, relato: relato({ chamou: true, depois, condensada: depois, adotada: true, motivo: 'condensada_cabe' }) }
 }
 
 /**
