@@ -40,8 +40,8 @@ const C = carrega(MOD_CONT)
 const M = carrega(MOD_MULTI)
 
 // 1. Função pura
-checa('chave nasce internal', C.OMNI_LONGO_CONTINUIDADE_0912 === 'internal')
-checa('internal liga só para a casa', C.omniLongoContinuidadeLigada0912(true) === true && C.omniLongoContinuidadeLigada0912(false) === false)
+checa('chave em public (CEO 09/12: o conserto vale também para o cliente)', C.OMNI_LONGO_CONTINUIDADE_0912 === 'public')
+checa('internal liga só para a casa', C.omniLongoContinuidadeLigada0912(true, 'internal') === true && C.omniLongoContinuidadeLigada0912(false, 'internal') === false)
 checa('off desliga a casa; public liga o cliente', C.omniLongoContinuidadeLigada0912(true, 'off') === false && C.omniLongoContinuidadeLigada0912(false, 'public') === true)
 const acao1 = C.resumoUltimaAcao0912(CENAS_60S[1].prompt)
 checa('resumo tira "Film visual medium" e o estilo repetido e fica com a ação', acao1 !== null && acao1.startsWith('Nora opens a deep walnut drawer') && !/visual medium|photorealistic/i.test(acao1))
@@ -63,11 +63,15 @@ const promptsCasa = casa ? casa.blocos.map((b) => String(b.input.prompt)) : []
 checa('casa: só a última Parte leva a cláusula de desfecho', promptsCasa.length === 4 && promptsCasa.slice(0, 3).every((p) => !p.includes('Final shot of the whole film')) && promptsCasa[3].includes('do not return to the opening scene'))
 checa('casa: texto cabe no teto do schema (20.000)', promptsCasa.every((p) => p.length < 20000))
 
-// 3. Cliente (pagante 35 s pela via public) = byte a byte com a chave em 'off'
+// 3. Cliente (pagante pela via public) recebe o conserto; com a chave em 'internal' fica byte a byte como 'off'
 const cli = M.montarBlocosOmni0612({ ...base(false), segundosAlvo: 35, modo: 'public', cenas: CENAS_60S.slice(0, 4), narracaoCompleta: CENAS_60S.slice(0, 4).map((c) => c.voiceover).join(' ') })
-const MOFF = carrega(MOD_MULTI, { [MOD_CONT]: (s) => s.replace("OMNI_LONGO_CONTINUIDADE_0912: ModoOmniLongoContinuidade0912 = 'internal'", "OMNI_LONGO_CONTINUIDADE_0912: ModoOmniLongoContinuidade0912 = 'off'") })
+const MOFF = carrega(MOD_MULTI, { [MOD_CONT]: (s) => s.replace("OMNI_LONGO_CONTINUIDADE_0912: ModoOmniLongoContinuidade0912 = 'public'", "OMNI_LONGO_CONTINUIDADE_0912: ModoOmniLongoContinuidade0912 = 'off'") })
 const cliOff = MOFF.montarBlocosOmni0612({ ...base(false), segundosAlvo: 35, modo: 'public', cenas: CENAS_60S.slice(0, 4), narracaoCompleta: CENAS_60S.slice(0, 4).map((c) => c.voiceover).join(' ') })
-checa('cliente: texto igual ao de hoje (chave off) byte a byte', cli !== null && cliOff !== null && JSON.stringify(cli.blocos.map((b) => b.input)) === JSON.stringify(cliOff.blocos.map((b) => b.input)))
+const contCli = cli ? linhasCont(cli) : []
+checa('cliente 35 s: continuidade traz a última ação (conserto vale para o cliente)', cli !== null && cli.blocos.length === 3 && contCli.slice(1).every((l) => l && !/^(Film visual medium|Period setting|Depict this exact action)/i.test(l)))
+const MINT = carrega(MOD_MULTI, { [MOD_CONT]: (s) => s.replace("OMNI_LONGO_CONTINUIDADE_0912: ModoOmniLongoContinuidade0912 = 'public'", "OMNI_LONGO_CONTINUIDADE_0912: ModoOmniLongoContinuidade0912 = 'internal'") })
+const cliInt = MINT.montarBlocosOmni0612({ ...base(false), segundosAlvo: 35, modo: 'public', cenas: CENAS_60S.slice(0, 4), narracaoCompleta: CENAS_60S.slice(0, 4).map((c) => c.voiceover).join(' ') })
+checa('cliente com a chave em internal = texto de hoje (off) byte a byte', cliInt !== null && cliOff !== null && JSON.stringify(cliInt.blocos.map((b) => b.input)) === JSON.stringify(cliOff.blocos.map((b) => b.input)))
 const casaOff = MOFF.montarBlocosOmni0612(base(true))
 checa('casa com chave off = linha antiga (prova que o conserto muda algo)', casaOff !== null && linhasCont(casaOff).slice(1).some((l) => /^(Film visual medium|Period setting|Depict this exact action)/i.test(l ?? '')))
 
@@ -88,7 +92,7 @@ const SUITE = (MC, MM) => {
     const b2 = MC.resumoUltimaAcao0912(CENAS_60S[2].prompt)
     if (!a || !a.startsWith('Nora opens') || b2 !== 'Henry bends near the lamp, tracing a faint pencil arc toward an unmarked mill.') return false
     if (MC.resumoUltimaAcao0912('Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed.') !== null) return false
-    if (MC.omniLongoContinuidadeLigada0912(false) !== false) return false
+    if (MC.omniLongoContinuidadeLigada0912(false, 'internal') !== false) return false
     const p = MM.montarBlocosOmni0612(base(true))
     const ls = linhasCont(p).slice(1)
     if (!ls.every((l) => l && !/Film visual medium|Period setting|Depict this exact action|Mouth closed/i.test(l))) return false

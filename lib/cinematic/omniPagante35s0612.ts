@@ -27,6 +27,7 @@ import {
   type ModoOmniMultiBloco0612,
 } from '@/lib/cinematic/omniMultiBloco0612'
 import type { DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612'
+import { decidirOmniPaganteLongo0912 } from '@/lib/cinematic/omniPaganteLongo0912' // KINEO-OMNI-PAGANTE-LONGO-0912
 
 export type ModoOmniPagante35s0612 = 'off' | 'internal' | 'public'
 
@@ -120,6 +121,13 @@ export type ViaMultiBlocoResolvida0612 =
       motivoBloqueioPagante: null
     }
   | {
+      ativa: true
+      via: 'pagante_longo_0912' // KINEO-OMNI-PAGANTE-LONGO-0912 — assinante 36..60 s e 35 s em 16:9: Gemini em vez do H3
+      modoDespacho: 'public'
+      fallbackH3EmZeroAceitos: true
+      motivoBloqueioPagante: MotivoBloqueioOmniPagante35s0612
+    }
+  | {
       ativa: false
       via: null
       modoDespacho: 'off'
@@ -153,6 +161,15 @@ export function resolverViaMultiBloco0612(
       modoDespacho: 'public',
       fallbackH3EmZeroAceitos: true,
       motivoBloqueioPagante: null,
+    }
+  }
+  if (decidirOmniPaganteLongo0912(args).admitido) { // KINEO-OMNI-PAGANTE-LONGO-0912 — 0 aceitos = caminho de hoje; parcial = estorno
+    return {
+      ativa: true,
+      via: 'pagante_longo_0912',
+      modoDespacho: 'public',
+      fallbackH3EmZeroAceitos: true,
+      motivoBloqueioPagante: decisaoPagante.motivo,
     }
   }
   return {
@@ -273,7 +290,7 @@ export function montarEventoOmniPagante35s0612(args: {
   duracao: number
   aspecto: string
   plano: string
-  via: 'casa_internal' | 'pagante_35s' | null
+  via: 'casa_internal' | 'pagante_35s' | 'pagante_longo_0912' | null
   desfecho: DesfechoEventoOmniPagante35s0612
   caiuNoH3: boolean
   blocosAceitos: number

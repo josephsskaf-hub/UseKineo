@@ -17,7 +17,7 @@
 // Módulo PURO (sem banco, sem rede). Guardião: scripts/test-omni-longo-continuidade-0912.mjs.
 
 export type ModoOmniLongoContinuidade0912 = 'off' | 'internal' | 'public'
-export const OMNI_LONGO_CONTINUIDADE_0912: ModoOmniLongoContinuidade0912 = 'internal'
+export const OMNI_LONGO_CONTINUIDADE_0912: ModoOmniLongoContinuidade0912 = 'public' // AUTORIZADO-PUBLIC [CEO 09/12 'aprovado A + B': o conserto vale também para o cliente] — reverter = 'internal'
 export const OMNI_LONGO_CONTINUIDADE_0912_VERSAO = 'omni_longo_continuidade_0912_v1'
 
 export const OMNI_LONGO_CLAUSULA_DESFECHO_0912 =
