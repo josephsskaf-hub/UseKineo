@@ -188,6 +188,22 @@ export const DISPOSABLE_DOMAINS: Set<string> = new Set([
   'muellmail.com',
   'onemail.host',
   'yoggm.com',
+  // KINEO-FLUXO-10X-0912-1 — paridade com DISPOSABLE_EMAIL_TOKENS do servidor
+  // (lib/reverseTrial.ts:257-293). Sem eles aqui, /signup e AuthModal deixavam
+  // criar a conta, disparavam /api/send-welcome + pixels de cadastro e só
+  // depois o servidor bloqueava o trial (0 créditos, 0 filmes — 4 contas
+  // @1secmail.com em 07/12 registradas em docs/QUADRO-DE-SESSOES.md:8331).
+  '1secmail.com',
+  '1secmail.net',
+  '1secmail.org',
+  'mail.tm',
+  'minitts.net',
+  'dysonc.com',
+  'pokemail.net',
+  'tempail.com',
+  'disposablemail.com',
+  'temp-mail.com',
+  'temp-mail.net',
 ])
 
 /**
