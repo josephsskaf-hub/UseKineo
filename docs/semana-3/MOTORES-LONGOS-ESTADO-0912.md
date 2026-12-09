@@ -156,3 +156,37 @@ Conserto na hora: commit `82478da9e`. O ensaio de 60 s mostrou que a linha de co
 O que falta para chegar a 9:
 - **Figurino de ofício preso ao plano**: escafandro debaixo d'água, macacão de piloto. É preciso descobrir por que o elenco veste o personagem com a roupa da 1ª cena em todas as Partes.
 - **Final executando a ação da última frase**: a cláusula de desfecho está no prompt, mas o motor parou os personagens. O próximo passo é um plano final só com a ação, sem o elenco parado.
+
+## 10. Causa do final que falta e do figurino errado: a AÇÃO era cortada (CEO 09/12 07h–07h45, no ar 91d466358)
+
+Os prompts reais que foram à fal (`events.cinematic_submission_claim.response.scene_fal_inputs`, 09/12 06:23 UTC) mostraram onde estava o problema:
+- **60 s:** as 3 cenas da Parte 1 foram só com a ficha do elenco ("Identity: Marcus Hale, diver…, wearing light shirt and dark pants; origin: …"), sem a ação. Por isso não aparecem o escafandro nem a descida;
+- **35 s:** a Parte 2 (o conserto do cano) e o último plano (a decolagem) também foram sem a ação.
+
+**Causa:** o planejador põe a ficha antes da ação, e `vincularReferenciasNoPlano0612` corta o plano em 512 caracteres pela última frase inteira. A frase que cai é a ação.
+
+**Conserto:** chave `OMNI_LONGO_ACAO_PRIMEIRO_0912 = 'public'` (para reverter, `'off'`).
+- A ação vem antes da ficha.
+- Com referência de imagem, a roupa comum ("wearing …") sai da ficha, e o equipamento que a história veste (escafandro, macacão) pode entrar e continua na roupa.
+- A cláusula WARDROBE separa o equipamento herdado das Partes anteriores do equipamento vestido na Parte.
+- A época aparece uma vez por plano.
+- O último plano leva a última frase narrada, em plano médio-aberto, e nunca passa de 512.
+
+**Provas:**
+- guardião `test-omni-longo-acao-primeiro-0912`: 59 ok e 7 mutantes pegos;
+- com a chave em `off`, a saída é igual à de c47c31aff byte a byte;
+- revisor independente em 3 passadas, até PODE IR (3.000 filmes aleatórios pela montagem real, nenhum plano acima de 512);
+- bateria com 0 vermelho novo.
+
+**Renders com o conserto no ar** (casa, US$ 12,50; gasto da sessão de 09/12: US$ 35,04 dos 80):
+
+| Duração | Filme | Entregue | Nota antes | Nota agora | O que mudou | Falta para 9 |
+|---|---|---|---|---|---|---|
+| 60 s | 8f729758 | 59,4 s | 7,5 | **9** | escafandro do convés ao fundo, descida, naufrágio, cesto, engrenagens; o fecho tira o capacete diante da máquina | — |
+| 35 s | 6d15f4a4 | 34,5 s | 7 | **8,5** | o conserto do cano e a decolagem aparecem; nenhum ano escrito no céu | a touca de piloto some na Parte 2; a lanterna não aparece |
+| 45 s | 82cb704f | 41 s | — | **8** | salto, paraquedas, aceiro; o fecho ergue o machado para o avião | o capacete muda de modelo entre as Partes; ficou curto |
+
+**Próximo defeito, com causa:** o ensaio estima 2,3 palavras/s, mas a voz lê cerca de 2,8 (60 s: 171 palavras em 59,4 s; 35 s: 97 em 34,5; 45 s: 114 em 41).
+- Para 45 s, o ensaio pede 103 palavras e reprova 129, que dariam cerca de 46 s.
+- Um roteiro escrito para a conta do ensaio sai com cerca de 82% da duração, abaixo da régua de 95%.
+- Pede conserto no `expected_words` do ensaio e do escalador, que vale para todos os motores. É obra própria, com guardião e bateria.
