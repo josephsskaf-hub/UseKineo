@@ -1666,7 +1666,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         </div>
           {purchaseEntry && audience === 'individual' && !planSwitch.subscribed && <><PricingPlanEntry
             billing={billing} currency={displayCurrency} region={resolvedRegion} settlement={settlementCurrency}
-            creatorFirst={purchaseEntry === 'basic'} selected={selectedTier} pending={Boolean(purchasing)}
+            creatorFirst={purchaseEntry === 'basic'} selected={selectedTier} pending={Boolean(purchasing)} note={indiaPlanNote0912 /* KINEO-INDIA-B-0912 */}
             onBuy={handleBuy} onChoose={tier => {
               choosePlan(tier)
               void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
@@ -1732,7 +1732,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
 
         {!purchaseEntry && !planSwitch.subscribed && (watchPricing || audience === 'individual') && (
           <PricingPlanEntry billing={billing} currency={displayCurrency} region={resolvedRegion}
-            settlement={settlementCurrency} creatorFirst={watchPricing}
+            settlement={settlementCurrency} creatorFirst={watchPricing} note={indiaPlanNote0912 /* KINEO-INDIA-B-0912 */}
             onChoose={tier => {
               setSelectedTier(tier)
               void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })

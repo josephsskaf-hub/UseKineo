@@ -19,7 +19,7 @@ const PLAN_ORDER: readonly EntryTier[] = ['starter', 'basic', 'pro']
 const CREATOR_FIRST: readonly EntryTier[] = ['basic', 'starter', 'pro']
 
 export default function PricingPlanEntry({
-  billing, currency, region, settlement, creatorFirst, onChoose, selected, onBuy, pending,
+  billing, currency, region, settlement, creatorFirst, onChoose, selected, onBuy, pending, note,
 }: {
   billing: PricingPlanChoiceBilling
   currency: CheckoutCurrency | null
@@ -30,6 +30,8 @@ export default function PricingPlanEntry({
   onBuy?: (tier: EntryTier) => void
   pending?: boolean
   onChoose: (tier: EntryTier) => void
+  /** KINEO-INDIA-B-0912 — uma linha extra por plano (o preço em ₹ do teste da Índia, montado pela página com o que o servidor manda). */
+  note?: (tier: EntryTier) => ReactNode
 }) {
   const visible = useContext(PricingPlanEntryVisibility)
   if (!visible && !selected) return null
@@ -71,6 +73,7 @@ export default function PricingPlanEntry({
           </a>}
           {(localAmount || selected) && <span className="pricing-plan-entry-settlement"
             aria-hidden={localAmount ? undefined : true}>{localAmount || '\u00a0'}</span>}
+          {note ? note(tier) : null}
         </li>
       })}
     </ul>
