@@ -117,6 +117,12 @@ async function record(userId: string, metadata: Record<string, unknown>): Promis
 }
 
 /** Anula a fatura recusada (só depois da nova paga). Relê antes: paga no meio do caminho = NÃO anula (avisa). */
+/** KINEO-RESGATE-STARTER-REVISAO-0812 — alerta de conferência manual (aparece em events, nome fixo, para a CEO e o /admin). */
+export const STARTER_RESCUE_ALERT_EVENT = 'billing_manual_check_needed'
+async function recordAlert(userId: string, metadata: Record<string, unknown>): Promise<void> {
+  try { await writeServerEvent({ name: STARTER_RESCUE_ALERT_EVENT, userId, path: STARTER_RESCUE_API_PATH, metadata: { source: 'starter_rescue', version: STARTER_RESCUE_VERSION, ...metadata } }) } catch (e) { console.error('[starter-rescue] alert insert failed', e) }
+}
+
 async function voidOldInvoice(invoiceId: string): Promise<{ voided: boolean; statusBefore: string | null; error: string | null }> {
   let statusBefore: string | null = null
   let lastError: string | null = null
@@ -167,7 +173,9 @@ export async function runStarterRescue(input: { admin: Admin; userId: string; no
   const amountMinor = evaluation.starterAmountMinor
   const planCredits = TIER_CREDITS.starter
   const nowMs = input.nowMs ?? Date.now()
-  const atIso = new Date(nowMs).toISOString()
+  // KINEO-RESGATE-STARTER-REVISAO-0812: a hora vai na MESMA janela de 10 min da chave de idempotência; senão a 2ª tentativa
+  // mudava os parâmetros e a Stripe recusava a chave ("Something went wrong" para quem pôs saldo e tentou de novo).
+  const atIso = new Date(Math.floor(nowMs / 600_000) * 600_000).toISOString()
   const priceBefore = { unit_amount: item.price?.unit_amount ?? null, id: item.price?.id ?? null }
   const base = {
     subscription_ref: sub.id,
@@ -234,7 +242,16 @@ export async function runStarterRescue(input: { admin: Admin; userId: string; no
   }
 
   const voided = await voidOldInvoice(oldInvoice.id)
-  if (!voided.voided) console.error('[starter-rescue] Starter paid but the declined invoice was NOT voided — void it by hand:', oldInvoice.id, voided.statusBefore, voided.error)
+  let retriesStopped: boolean | null = null
+  if (!voided.voided) {
+    // KINEO-RESGATE-STARTER-REVISAO-0812: sem anular, as novas tentativas da Stripe podiam cobrar o plano antigo DEPOIS do Starter
+    // (cobrança dupla). Para as tentativas automáticas dessa fatura e deixa um alerta para a CEO conferir à mão.
+    console.error('[starter-rescue] Starter paid but the declined invoice was NOT voided — void it by hand:', oldInvoice.id, voided.statusBefore, voided.error)
+    if (voided.statusBefore === 'open') {
+      try { await stripe.invoices.update(oldInvoice.id, { auto_advance: false }); retriesStopped = true } catch { retriesStopped = false }
+    }
+    await recordAlert(userId, { reason: voided.statusBefore === 'paid' ? 'old_invoice_paid_too_refund_check' : 'old_invoice_not_voided', old_invoice_id: oldInvoice.id, new_invoice_id: newInvoice?.id ?? null, status_before: voided.statusBefore, void_error: voided.error, retries_stopped: retriesStopped })
+  }
 
   // Plano na hora (o webhook repete e concede a cota); créditos NUNCA aqui.
   const { error: planError } = await admin.from('profiles').update({ plan: STARTER_RESCUE_TARGET_TIER, is_pro: true }).eq('id', userId)

@@ -545,6 +545,15 @@ async function main() {
     }
   }
 
+  { // KINEO-RESGATE-STARTER-REVISAO-0812 — achados do revisor independente
+    const srv = read('lib/billing/starterRescueServer.ts')
+    ok(srv.includes('const atIso = new Date(Math.floor(nowMs / 600_000) * 600_000).toISOString()'), 'hora da metadata na mesma janela de 10 min da chave (2ª tentativa não quebra a idempotência)')
+    const iVoid = srv.indexOf('if (!voided.voided) {')
+    const bloco = iVoid >= 0 ? srv.slice(iVoid, iVoid + 1400) : ''
+    ok(bloco.includes('auto_advance: false') && bloco.includes('recordAlert('), 'fatura antiga não anulada: para as tentativas da Stripe e grava alerta para a CEO')
+    ok(srv.includes("STARTER_RESCUE_ALERT_EVENT = 'billing_manual_check_needed'"), 'alerta com nome fixo billing_manual_check_needed')
+  }
+
   for (const [k, v] of Object.entries(savedEnv)) { if (v === undefined) delete process.env[k]; else process.env[k] = v }
   console.log(`\n  RESULTADO: ${pass} ok · ${fail} falha(s)`)
   process.exit(fail ? 1 : 0)
