@@ -23,6 +23,16 @@ const FILES = {
   modal: 'components/TrialDowngradeModal.tsx',
   pergunta: 'components/checkout/PerguntaSaidaCheckout.tsx',
   cancelled: 'app/checkout/cancelled/page.tsx',
+  // KINEO-LEMBRETE-1H-0912 (itens 4/8) e KINEO-CANCELA-NA-FRENTE-0912 / KINEO-CREDITO-VIRA-FILME-0912 (itens 6/7)
+  letter: 'lib/lifecycle/checkoutReminder2611.ts',
+  reminderServer: 'lib/lifecycle/checkoutReminder2611Server.ts',
+  vercel: 'vercel.json',
+  migration: 'supabase/migrations/20261209210000_checkout_reminder_1h_0912.sql',
+  value: 'lib/growth/checkoutValueContext.ts',
+  engineCost: 'lib/credits/engineCost.ts',
+  kling4Policy: 'lib/kling4PaidPolicy.ts',
+  kling4Pricing: 'lib/kling4PaidPricing.ts',
+  bridge: 'lib/growth/trialBalanceBridge.ts',
 }
 
 function load(source, filename, extraGlobals = {}) {
@@ -31,7 +41,7 @@ function load(source, filename, extraGlobals = {}) {
   }).outputText
   const box = { exports: {} }
   vm.runInNewContext(out, {
-    module: box, exports: box.exports, URL, Number, String, Array, Date, Math, JSON,
+    module: box, exports: box.exports, URL, URLSearchParams, Number, String, Array, Date, Math, JSON,
     require: (id) => { throw new Error(`unmocked import ${id} in ${filename}`) },
     ...extraGlobals,
   }, { filename })
@@ -138,6 +148,58 @@ function suite(src) {
     check(src.cancelled.includes('useEffect(() => { marcarStripeAberta0912() }, [])'), 'the cancel page marks the Stripe return')
   }
 
+  // ── 4/8. a carta única, 1 h depois, com o filme da pessoa ─────────────────
+  safe('reminder letter', () => {
+    const m = load(src.letter, FILES.letter)
+    check(m.CHECKOUT_REMINDER_DELAY === 60 * 60 * 1000, 'the one letter waits 1 hour, not 24')
+    const facts = { userId: 'u', sessionId: 's', mailbox: 'p@example.invalid', tier: 'basic', billing: 'monthly', recoveryUrl: 'https://checkout.stripe.com/c/pay/cs_live_x', film: { imageUrl: THUMB, label: 'The bulldog <mayor>' } }
+    const l = m.makeReminderLetter(facts)
+    check(typeof l.html === 'string' && l.html.includes('src="' + THUMB + '"'), 'the letter shows the person own film')
+    check(l.html.includes('href="https://checkout.stripe.com/c/pay/cs_live_x"') && (l.html.match(/<a /g) || []).length === 2, 'film and ONE button go back to the saved checkout')
+    check(!l.html.includes('<mayor>'), 'title is escaped')
+    check(!/discount|% off|coupon|promo/i.test(l.text + l.html), 'no discount')
+    const vendor = m.makeReminderLetter({ ...facts, film: { imageUrl: 'https://fal.media/files/x.jpg', label: 'x' } })
+    check(!vendor.html.includes('fal.media'), 'vendor URLs never reach the letter')
+    const signed = m.makeReminderLetter({ ...facts, film: { imageUrl: SUPA + '/storage/v1/object/sign/renders/x.jpg?token=t', label: 'x' } })
+    check(!signed.html.includes('token='), 'signed URLs never reach the letter')
+    const plain = m.makeReminderLetter({ ...facts, recoveryUrl: null, film: null })
+    check(plain.html.includes('https://www.usekineo.com/pricing?') && !plain.html.includes('<img'), 'no film and no session → plan page, no image')
+  })
+  {
+    check(/export function liveCheckoutUrl[\s\S]{0,400}session\.status === 'open'[\s\S]{0,200}RECOVERY_MIN_LIFE\) return null[\s\S]{0,80}stripeRecoveryUrl\(session\.url\)/.test(src.reminderServer), 'an open session goes back to the same Stripe page while it lives 1 h more')
+    check(src.reminderServer.includes('return { recoveryUrl: liveCheckoutUrl(session, Date.now()) }'), 'verification uses the open-session link')
+    check(src.reminderServer.includes('film: await readOwnFilm(admin, candidate.userId),'), 'the batch reads the person own film')
+    check(src.reminderServer.includes('html: letter.html + emailFooterHtml(facts.userId)'), 'the HTML letter carries the unsubscribe footer')
+    check(/CHECKOUT_REMINDER_MAX_AGE = 24 \* 60 \* 60 \* 1000/.test(src.reminderServer), 'still inside the 24 h lifecycle window')
+    check(src.reminderServer.includes('const suppression = await loadLifecycleSuppression(admin, [candidate.userId])'), 'suppression is still read before sending')
+    const cron = JSON.parse(src.vercel).crons.filter((c) => c.path === '/api/cron/send-recovery')
+    check(cron.length >= 1 && cron.every((c) => /^\d{1,2} \* \* \* \*$/.test(c.schedule)), 'the reminder cron runs every hour')
+    check(/antes constant text := 'started\.created_at<=now\(\)-interval ''24 hours''';/.test(src.migration) && /depois constant text := 'started\.created_at<=now\(\)-interval ''1 hour''';/.test(src.migration) && /if n <> 1 then\s+raise exception/.test(src.migration), 'the SQL floor goes 24 h → 1 h, one exact line or nothing')
+  }
+
+  // ── 6/7. página da Stripe: cancelar primeiro; crédito em filmes de 15 s ─────
+  safe('value context', () => {
+    const k4policy = load(src.kling4Policy, FILES.kling4Policy, { process: { env: {} } })
+    const k4pricing = load(src.kling4Pricing, FILES.kling4Pricing, { require: (id) => { if (id === '@/lib/kling4PaidPolicy') return k4policy; throw new Error('unmocked ' + id) } })
+    const engine = load(src.engineCost, FILES.engineCost, { require: (id) => ({ '@/lib/kling4PaidPolicy': k4policy, '@/lib/kling4PaidPricing': k4pricing })[id] ?? (() => { throw new Error('unmocked ' + id) })() })
+    const bridge = load(src.bridge, FILES.bridge, { require: (id) => { if (id === '@/lib/credits/engineCost') return engine; throw new Error('unmocked ' + id) } })
+    const v = load(src.value, FILES.value, { require: (id) => ({ '@/lib/credits/engineCost': engine, '@/lib/growth/trialBalanceBridge': bridge, '@/lib/checkoutPricing': {} })[id] ?? (() => { throw new Error('unmocked ' + id) })() })
+    const per15 = engine.creditCostForDuration('cinematic_ai', true, 15)
+    for (const credits of [40, 85, 90, 180]) {
+      const line = v.checkoutPlanLine(credits, 'monthly')
+      check(line === `About ${Math.floor(credits / per15)} films of 15 s a month (${credits} credits) · Cancel anytime`, `${credits} credits read as films of 15 s, rounded down`)
+    }
+    check(v.checkoutPlanLine(85, 'annual').endsWith(' · Billed yearly · Cancel anytime') && v.checkoutPlanLine(85, 'annual').startsWith('About 8 films of 15 s'), 'annual line keeps billed yearly')
+    check(v.checkoutPlanLine(5, 'monthly') === '5 credits a month · Cancel anytime', 'below one film → the old credits line (never "About 0 films")')
+    const m = v.buildCheckoutValueContext({ billing: 'monthly', credits: 40, intentCampaign: undefined, tier: 'starter' })
+    const a = v.buildCheckoutValueContext({ billing: 'annual', credits: 40, intentCampaign: undefined, tier: 'starter' })
+    check(m.submitMessage.startsWith('Cancel anytime from Account.') && a.submitMessage.startsWith('Cancel anytime from Account.'), 'the cancel sentence leads the pay-button text')
+    check(m.submitMessage.includes('Renews monthly at the price shown.') && m.submitMessage.includes('7-day money-back guarantee.') && a.submitMessage.includes('Renews yearly at the price shown.'), 'existing guidance kept')
+    check((m.submitMessage.match(/Cancel anytime/g) || []).length === 1, 'said once')
+    const promo = v.buildCheckoutValueContext({ billing: 'monthly', credits: 90, intentCampaign: undefined, tier: 'basic', kling4Promo: true })
+    check(promo.submitMessage.length <= 500, 'Stripe custom text limit')
+  })
+
   return { fails, checks }
 }
 
@@ -167,6 +229,21 @@ const MUTANTS = [
   ['two surfaces together (trial modal allowed after Stripe)', mutate('uma', "  if (superficie === 'trial_downgrade_modal') return !voltou\n", '')],
   ['two surfaces together (retorno question beside the banner)', mutate('uma', "  if (superficie === 'exit_question_retorno') return !estado.perguntaJaVista && !voltou\n", '')],
   ['two surfaces together (modal skips the guard)', mutate('modal', "if (!podeMostrarAgora0912('trial_downgrade_modal')) {", 'if (false) {')],
+  ['letter waits 24 h again', mutate('letter', 'export const CHECKOUT_REMINDER_DELAY = 60 * 60 * 1000', 'export const CHECKOUT_REMINDER_DELAY = 24 * 60 * 60 * 1000')],
+  ['letter without the film', mutate('letter', '  const filmBlock = film\n', '  const filmBlock = false\n')],
+  ['letter accepts any image host', mutate('letter', "  const film = facts.film && FILM_THUMB.test(facts.film.imageUrl) ? facts.film : null", '  const film = facts.film ?? null')],
+  ['letter title unescaped', mutate('letter', "'<p style=\"margin:0 0 16px;text-align:center;font-weight:bold;color:#0f172a\">' + escapeHtml(film.label)", "'<p style=\"margin:0 0 16px;text-align:center;font-weight:bold;color:#0f172a\">' + film.label")],
+  ['verification back to the expired-session link only', mutate('reminderServer', 'return { recoveryUrl: liveCheckoutUrl(session, Date.now()) }', 'return { recoveryUrl: liveRecoveryUrl(session, Date.now()) }')],
+  ['suppression read removed', mutate('reminderServer', 'const suppression = await loadLifecycleSuppression(admin, [candidate.userId])', 'const suppression = { optedOut: new Set(), unsubscribed: new Set() }')],
+  ['open session ignored', mutate('reminderServer', "  if (session.status === 'open') {", '  if (false) {')],
+  ['batch skips the film', mutate('reminderServer', 'film: await readOwnFilm(admin, candidate.userId),', 'film: null,')],
+  ['HTML letter without unsubscribe footer', mutate('reminderServer', 'html: letter.html + emailFooterHtml(facts.userId)', 'html: letter.html')],
+  ['cron back to every 2 h', mutate('vercel', '"20 * * * *"', '"20 */2 * * *"')],
+  ['migration keeps 24 h', mutate('migration', "depois constant text := 'started.created_at<=now()-interval ''1 hour''';", "depois constant text := 'started.created_at<=now()-interval ''24 hours''';")],
+  ['cancel sentence back at the end', mutate('value', "    ? `Cancel anytime from Account. Renews ${renewal} at the price shown. ${CHECKOUT_ANNUAL_REFUND_SENTENCE}`", "    ? `Renews ${renewal} at the price shown. Cancel anytime from Account. ${CHECKOUT_ANNUAL_REFUND_SENTENCE}`")],
+  ['films rounded up', mutate('value', 'Math.floor(credits / cost)', 'Math.ceil(credits / cost)')],
+  ['films from a typed number', mutate('value', "  const cost = creditCostForDuration('cinematic_ai', true, FILME_PADRAO_15S_SEGUNDOS_0212)", '  const cost = 8')],
+  ['credits line without films', mutate('value', '  const head = films >= 1', '  const head = false')],
   ['two exit questions in one visit', mutate('uma', "  if (superficie === 'exit_question_volta') return !estado.perguntaJaVista\n", "  if (superficie === 'exit_question_volta') return true\n")],
 ]
 let killed = 0

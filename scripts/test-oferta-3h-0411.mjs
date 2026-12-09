@@ -162,16 +162,18 @@ function problemas(repl = {}) {
   checa('?promo= já emitido segue aplicando', rota.includes('sessionParams.discounts = [{ promotion_code: pc.id }]'))
 
   // 7. a linha da Stripe
-  checa('linha mensal', V.checkoutPlanLine(85, 'monthly') === '85 credits a month · Cancel anytime')
-  checa('linha anual', V.checkoutPlanLine(85, 'annual') === '85 credits a month · Billed yearly · Cancel anytime')
+  // KINEO-CREDITO-VIRA-FILME-0912 — 85 créditos = 8 filmes padrão de 15 s (10 cr cada, da função que cobra).
+  checa('linha mensal', V.checkoutPlanLine(85, 'monthly') === 'About 8 films of 15 s a month (85 credits) · Cancel anytime')
+  checa('linha anual', V.checkoutPlanLine(85, 'annual') === 'About 8 films of 15 s a month (85 credits) · Billed yearly · Cancel anytime')
   const ctxM = V.buildCheckoutValueContext({ billing: 'monthly', credits: 85, intentCampaign: undefined, tier: 'basic' })
   checa('o contexto usa a linha', ctxM.lineItemDescription === V.checkoutPlanLine(85, 'monthly') && ctxM.outputCount === Math.floor(85 / 35))
   checa('anual usa a linha', N.annualLineItemDescription({ billing: 'annual', tier: 'basic', credits: 85, kling4Paid: false }) === V.checkoutPlanLine(85, 'annual'))
   checa('frase falsa fora da descrição', G.withCheckoutPaymentGuidance('85 credits a month · Cancel anytime') === '85 credits a month · Cancel anytime' && !/Charged in/.test(src(F.guia).replace(/\/\*[\s\S]*?\*\//g, '')))
   checa('descrição vazia não mata a compra', G.withCheckoutPaymentGuidance('   ') === 'Cancel anytime')
   const ctxA = V.buildCheckoutValueContext({ billing: 'annual', credits: 85, intentCampaign: undefined, tier: 'basic' })
-  checa('termos do mensal', ctxM.submitMessage.startsWith('Renews monthly at the price shown. Cancel anytime from Account. 7-day money-back guarantee.') && !/Credits are added/.test(ctxM.submitMessage))
-  checa('termos do anual', ctxA.submitMessage.startsWith('Renews yearly at the price shown. Cancel anytime from Account.') && ctxA.submitMessage.includes(Pr.ANNUAL_REFUND_POLICY) && !/7-day/.test(ctxA.submitMessage))
+  // KINEO-CANCELA-NA-FRENTE-0912 — a frase do cancelamento vem primeiro.
+  checa('termos do mensal', ctxM.submitMessage.startsWith('Cancel anytime from Account. 7-day money-back guarantee. Renews monthly at the price shown.') && !/Credits are added/.test(ctxM.submitMessage))
+  checa('termos do anual', ctxA.submitMessage.startsWith('Cancel anytime from Account. Renews yearly at the price shown.') && ctxA.submitMessage.includes(Pr.ANNUAL_REFUND_POLICY) && !/7-day/.test(ctxA.submitMessage))
   checa('sem branding_settings (a API fixada não tem)', !/branding_settings/.test(rota) && !/branding_settings/.test(src(F.convidado)))
 
   // 8. /pricing
@@ -276,9 +278,9 @@ const MUTANTES = [
   ['parceiro perde o desconto convidado', muta(F.rota, 'if (coupon) {\n      params.discounts = [{ coupon }]', 'if (coupon) {\n      void coupon')],
   ['parceiro inelegível', muta(F.parceiro, "return input.affiliatePresent &&", "return false && input.affiliatePresent &&")],
   ['frase do dólar volta', muta(F.guia, "return description.trim() || CHECKOUT_LINE_ITEM_FALLBACK", "return `${description.trim()} · Charged in USD worldwide.`")],
-  ['linha longa volta', muta(F.linha, '`${credits} credits a month · Cancel anytime`', '`${credits} credits / month — up to 2 Seedance films`')],
+  ['linha longa volta', muta(F.linha, '`${head} · Cancel anytime`', '`${credits} credits / month — up to 2 Seedance films`')],
   ['anual volta a "billed yearly, credits arrive monthly"', muta(F.valor, "checkoutPlanLine(input.credits, 'annual')", '`${monthly.lineItemDescription} · billed yearly, credits arrive monthly`')],
-  ['termo de reembolso some do anual', muta(F.linha, 'Cancel anytime from Account. ${CHECKOUT_ANNUAL_REFUND_SENTENCE}`', 'Cancel anytime from Account.`')],
+  ['termo de reembolso some do anual', muta(F.linha, 'at the price shown. ${CHECKOUT_ANNUAL_REFUND_SENTENCE}`', 'at the price shown.`')],
   ['chip volta', muta(F.pricing, 'Up to {ANNUAL_WELCOME_DISCOUNT_PERCENT}%', 'SAVE {ANNUAL_DISCOUNT_PERCENT}%')],
   ['relógio inventado no /pricing', muta(F.relogio, 'const msLeft = j.endsAtMs - j.nowMs', 'const msLeft = 3 * 3600000')],
   ['assinante vê a oferta', muta(F.pricing, 'annualOffer !== null && !planSwitch.subscribed', 'annualOffer !== null')],

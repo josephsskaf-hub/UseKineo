@@ -1,5 +1,5 @@
 import type { CheckoutPlanTier } from '@/lib/checkoutPricing'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostForDuration, FILME_PADRAO_15S_SEGUNDOS_0212 } from '@/lib/credits/engineCost'
 import {
   TRIAL_BALANCE_BRIDGE_COST,
   TRIAL_BALANCE_BRIDGE_DURATION,
@@ -55,10 +55,25 @@ export type CheckoutValueContext = {
 }
 
 /** KINEO-CHECKOUT-FINO-0411 [fundador 04/11] — a linha única do produto na Stripe. A contagem de filmes segue em outputCount (telemetria) e no /pricing. */
+/**
+ * KINEO-CREDITO-VIRA-FILME-0912 [dono 09/12 17:45 "fluxo ruim no pagamento" + pesquisa de concorrentes da CEO, item 7] —
+ * quantos filmes padrão de 15 s (o motor padrão, 'cinematic_ai') cabem nos créditos do mês, pela MESMA função que cobra
+ * (creditCostForDuration, conta paga). Arredonda para baixo. Nenhum número digitado: créditos vêm do plano, custo da tabela.
+ */
+export function filmsOf15sForCredits(credits: number): number {
+  const cost = creditCostForDuration('cinematic_ai', true, FILME_PADRAO_15S_SEGUNDOS_0212)
+  return Number.isFinite(credits) && cost > 0 ? Math.floor(credits / cost) : 0
+}
+
 export function checkoutPlanLine(credits: number, billing: 'monthly' | 'annual'): string {
+  // KINEO-CREDITO-VIRA-FILME-0912 — "About N films of 15 s a month (40 credits)": o crédito traduzido no que a pessoa faz.
+  const films = filmsOf15sForCredits(credits)
+  const head = films >= 1
+    ? `About ${films} films of ${FILME_PADRAO_15S_SEGUNDOS_0212} s a month (${credits} credits)`
+    : `${credits} credits a month`
   return billing === 'annual'
-    ? `${credits} credits a month · Billed yearly · Cancel anytime`
-    : `${credits} credits a month · Cancel anytime`
+    ? `${head} · Billed yearly · Cancel anytime`
+    : `${head} · Cancel anytime`
 }
 
 function resultCountDescription(input: CheckoutValueContextInput): {
@@ -101,10 +116,13 @@ export function buildCheckoutValueContext(input: CheckoutValueContextInput): Che
   // KINEO-ANUAL-40OFF-2026-10-05 — o anual tem política própria (fundador 05/10): reembolso integral em 14 dias,
   // depois nenhum; e os créditos chegam mês a mês. O texto do anual era o do mensal ("7-day money-back").
   // KINEO-CHECKOUT-FINO-0411 — só os termos: renovação, cancelamento e reembolso. "Credits a month · Billed yearly" já está na linha do produto.
+  // KINEO-CANCELA-NA-FRENTE-0912 [dono 09/12 17:45 + pesquisa de concorrentes da CEO, item 6] — a frase que tranquiliza vem
+  // PRIMEIRO, logo acima do botão de pagar: "Cancel anytime from Account." (é verdade: Conta → Cancel → portal da Stripe
+  // com o fluxo de cancelar). Nenhuma palavra nova nem promessa nova: só a ordem das frases que já estavam aqui.
   const submitMessage = input.billing === 'annual'
-    ? `Renews ${renewal} at the price shown. Cancel anytime from Account. ${CHECKOUT_ANNUAL_REFUND_SENTENCE}`
-    : `Renews ${renewal} at the price shown. ` +
-      'Cancel anytime from Account. 7-day money-back guarantee.' + ` ${CHECKOUT_FIRST_FILM_GUARANTEE_SENTENCE}` // KINEO-AVULSO-GARANTIA-2810
+    ? `Cancel anytime from Account. Renews ${renewal} at the price shown. ${CHECKOUT_ANNUAL_REFUND_SENTENCE}`
+    : 'Cancel anytime from Account. 7-day money-back guarantee.' + ` Renews ${renewal} at the price shown.` +
+      ` ${CHECKOUT_FIRST_FILM_GUARANTEE_SENTENCE}` // KINEO-AVULSO-GARANTIA-2810
 
   // KINEO-VENDER-3-2910 — a promo abre a frase do botão de pagar e fecha a linha do produto (quando há linha).
   const promoSubmit = input.kling4Promo ? `${CHECKOUT_KLING4_PROMO_SENTENCE} ${submitMessage}` : submitMessage

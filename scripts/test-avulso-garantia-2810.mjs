@@ -80,7 +80,8 @@ const policyMod = (() => {
 checa('espelho literal = fonte única', policyMod.CHECKOUT_FIRST_FILM_GUARANTEE_SENTENCE === EN)
 const mensal = policyMod.buildCheckoutValueContext({ billing: 'monthly', credits: 60, intentCampaign: undefined, tier: 'starter' })
 const anual = policyMod.buildCheckoutValueContext({ billing: 'annual', credits: 60, intentCampaign: undefined, tier: 'starter' })
-checa('mensal: a frase fecha o texto do botão de pagar, depois da garantia de 7 dias', mensal.submitMessage.endsWith(`7-day money-back guarantee. ${EN}`))
+// KINEO-CANCELA-NA-FRENTE-0912 — o cancelamento e a garantia de 7 dias abrem o texto; a renovação vem entre eles e a frase do 1º filme.
+checa('mensal: a frase fecha o texto do botão de pagar, depois da garantia de 7 dias', mensal.submitMessage.startsWith('Cancel anytime from Account. 7-day money-back guarantee. ') && mensal.submitMessage.endsWith(` at the price shown. ${EN}`))
 checa('anual: sem a frase (a política do anual diz "depois de 14 dias, nenhum reembolso")', !anual.submitMessage.includes(EN))
 checa('cabe no limite do custom_text da Stripe', mensal.submitMessage.length <= 500)
 checa('o dígito dos 7 dias segue no literal que os guardiões leem', /'Cancel anytime from Account\. 7-day money-back guarantee\.'/.test(vc))
