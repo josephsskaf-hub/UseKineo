@@ -10,7 +10,7 @@ import TrustActions from './TrustActions'
 // (lib/ads/team.ts). E o Studio Ads já tem link privado de aprovação do cliente (lib/ads/v2PostDelivery.ts), então a
 // negação de "client approval portal" também saiu. Fica o que segue verdadeiro: nada de white-label nem de SSO.
 import { BUSINESS_SEATS } from '@/lib/ads/team'
-import { ADVERTISER_LOCATION, ADVERTISER_OPERATOR, ADVERTISER_SUPPORT_EMAIL } from '@/lib/legal/advertiser' // KINEO-GOOGLE-FAXINA-1011
+import { ADVERTISER_LOCATIONS, ADVERTISER_OPERATOR, ADVERTISER_SUPPORT_EMAIL } from '@/lib/legal/advertiser' // KINEO-GOOGLE-FAXINA-1011
 
 const BASE = 'https://www.usekineo.com'
 const CANONICAL = `${BASE}/trust`
@@ -42,7 +42,7 @@ const FACTS = [
     title: 'A real founder, reachable directly',
     // KINEO-GOOGLE-FAXINA-1011 — nome, cidade e e-mail vêm da fonte única (lib/legal/advertiser.ts), iguais ao perfil de
     // pagamentos do Google Ads. O /about faz 308 para cá.
-    body: `Kineo is an independent software product built and operated by ${ADVERTISER_OPERATOR} (${ADVERTISER_LOCATION}). Product and account questions go to ${ADVERTISER_SUPPORT_EMAIL} — not an anonymous ticket marketplace.`,
+    body: `Kineo is an independent software product built and operated by ${ADVERTISER_OPERATOR} (${ADVERTISER_LOCATIONS}). Product and account questions go to ${ADVERTISER_SUPPORT_EMAIL} — not an anonymous ticket marketplace.`,
     link: { href: `mailto:${ADVERTISER_SUPPORT_EMAIL}?subject=Question%20about%20Kineo`, label: `Email ${ADVERTISER_SUPPORT_EMAIL}` },
   },
   {

@@ -10,7 +10,7 @@
 //   5. título do Kling 4.0 com "in supported countries" (avaliado com as constantes reais);
 //   6. /refund existe e usa a fonte única MONEY_BACK_GUARANTEE; rodapés com Support e Refunds;
 //   7. identidade do anunciante: UMA constante ("Kineo is operated by Joseph Selim Skaf, São Paulo, Brazil." + e-mail de
-//      suporte), sem rua/CEP/telefone/CPF/Miami; Terms, Privacy, /pricing, /refund e rodapé leem dela.
+//      suporte), sem rua/CEP/telefone/CPF; desde 09/12 Miami, FL só como cidade, ao lado de São Paulo; Terms, Privacy, /pricing, /refund e rodapé leem dela.
 // Depois, MUTANTES em memória: cada regra quebrada TEM de deixar a prova vermelha.
 //
 // Rodar: node scripts/test-google-faxina-1011.mjs
@@ -234,12 +234,15 @@ async function provaRefundELegal(ov = {}) {
     if (!/<Link href="\/support"/.test(f)) p.push(`6 ${rel} sem link Support`)
     if (!/<Link href="\/refund"/.test(f)) p.push(`6 ${rel} sem link Refunds`)
   }
-  // 7. identidade do anunciante: UMA constante, sem rua/CEP/telefone/CPF/Miami
+  // 7. identidade do anunciante: UMA constante, sem rua/CEP/telefone/CPF (desde 09/12, Miami, FL só como cidade, ao lado de São Paulo)
   const A = L(ADV)
-  if (A.ADVERTISER_IDENTITY_LINE !== 'Kineo is operated by Joseph Selim Skaf, São Paulo, Brazil.') p.push(`7 a frase do operador mudou: "${A.ADVERTISER_IDENTITY_LINE}"`)
+  if (A.ADVERTISER_IDENTITY_LINE !== 'Kineo is operated by Joseph Selim Skaf, São Paulo, Brazil and Miami, FL, USA.') p.push(`7 a frase do operador mudou: "${A.ADVERTISER_IDENTITY_LINE}"`)
   if (A.ADVERTISER_SUPPORT_EMAIL !== 'support@usekineo.com') p.push(`7 e-mail de suporte: ${A.ADVERTISER_SUPPORT_EMAIL}`)
   const advCode = src(ov, ADV).replace(/^\s*\/\/.*$/gm, '').replace(/\/\*\*.*?\*\//g, '')
-  if (/\b(rua|avenida|street|suite|cep|zip|cpf|cnpj|miami|florida|fl)\b|\d{5}-?\d{3}|\d{3}\.\d{3}\.\d{3}|\+\d{2}/i.test(advCode)) p.push('7 a constante tem rua/CEP/telefone/CPF/Miami')
+  if (/\b(rua|avenida|street|suite|cep|zip|cpf|cnpj|blvd|avenue|ave)\b|\d{5}-?\d{3}|\d{3}\.\d{3}\.\d{3}|\+\d{2}/i.test(advCode)) p.push('7 a constante tem rua/CEP/telefone/CPF')
+  // KINEO-RODAPE-MIAMI-0912 [dono 09/12: "A, só Miami FL, não é LLC"]: São Paulo fica (é o que o Google Ads verificou) e Miami entra só como cidade
+  if (A.ADVERTISER_LOCATION !== 'São Paulo, Brazil') p.push(`7 o local verificado mudou: "${A.ADVERTISER_LOCATION}"`)
+  if (A.ADVERTISER_US_LOCATION !== 'Miami, FL, USA') p.push(`7 o local dos EUA não é só a cidade: "${A.ADVERTISER_US_LOCATION}"`)
   const Comp = L(ADV_C).default
   const out = JSON.stringify(Comp({}))
   if (!out.includes(A.ADVERTISER_IDENTITY_LINE) || !out.includes(`mailto:${A.ADVERTISER_SUPPORT_EMAIL}`)) p.push('7 o componente não mostra a frase + o e-mail da constante')
@@ -295,11 +298,13 @@ const MUTANTES = [
   ['M17 rodapé sem Refunds', provaRefundELegal, troca('components/Footer.tsx', '<Link href="/refund" style={linkStyle}>', '<Link href="/terms#refund" style={linkStyle}>')],
   ['M18 rua entra na constante', provaRefundELegal, troca(ADV, "export const ADVERTISER_LOCATION = 'São Paulo, Brazil'", "export const ADVERTISER_LOCATION = 'Rua Augusta 100, São Paulo, Brazil'")],
   ['M19 Miami vira o local', provaRefundELegal, troca(ADV, "export const ADVERTISER_LOCATION = 'São Paulo, Brazil'", "export const ADVERTISER_LOCATION = 'Miami, FL'")],
+  ['M26 rua entra no local dos EUA', provaRefundELegal, troca(ADV, "export const ADVERTISER_US_LOCATION = 'Miami, FL, USA'", "export const ADVERTISER_US_LOCATION = '100 Biscayne Blvd, Miami, FL, USA'")],
+  ['M27 Miami some da frase', provaRefundELegal, troca(ADV, '${ADVERTISER_OPERATOR}, ${ADVERTISER_LOCATIONS}.`', '${ADVERTISER_OPERATOR}, ${ADVERTISER_LOCATION}.`')],
   ['M21 CEP na constante', provaRefundELegal, troca(ADV, "export const ADVERTISER_LOCATION = 'São Paulo, Brazil'", "export const ADVERTISER_LOCATION = 'São Paulo, Brazil, 01310-100'")],
   ['M22 componente digita o nome', provaRefundELegal, troca(ADV_C, '      {ADVERTISER_IDENTITY_LINE} Contact:', '      Kineo is operated by Joseph Selim Skaf, São Paulo, Brazil. Contact:')],
   ['M23 componente sem o e-mail', provaRefundELegal, troca(ADV_C, 'href={`mailto:${ADVERTISER_SUPPORT_EMAIL}`}', 'href="/support"')],
   ['M24 rodapé digita a identidade', provaRefundELegal, troca('components/Footer.tsx', "        <AdvertiserIdentity style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--muted)' }} />", "        <p>Kineo is operated by Joseph Selim Skaf, São Paulo, Brazil.</p>")],
-  ['M25 /trust volta a digitar o nome', provaEmBreve, troca('app/trust/page.tsx', 'built and operated by ${ADVERTISER_OPERATOR} (${ADVERTISER_LOCATION}).', 'built and operated by Joseph Skaf.')],
+  ['M25 /trust volta a digitar o nome', provaEmBreve, troca('app/trust/page.tsx', 'built and operated by ${ADVERTISER_OPERATOR} (${ADVERTISER_LOCATIONS}).', 'built and operated by Joseph Skaf.')],
   ['M20 Terms sem a identidade', provaRefundELegal, troca('app/terms/page.tsx', "          <AdvertiserIdentity style={{ margin: 0, fontSize: '0.92rem', color: '#CBD5E1' }} />\n", '')],
 ]
 for (const [label, prova, mutar] of MUTANTES) {
