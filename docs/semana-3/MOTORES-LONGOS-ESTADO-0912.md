@@ -78,3 +78,54 @@ Nenhuma chave virou `public`. A régua é 5 filmes seguidos com média 9 ou mais
 - **C**: não gastar mais e esperar o 1º cliente longo real.
 
 A melhor jogada é A + B juntas: o B troca um filme nota ~4 por um nota ~7,5 para o próximo cliente que pedir longo, e não custa nada a mais por filme.
+
+## 8. Decisão B executada (CEO 09/12 "aprovado A + B"), commit local b52c561a1
+
+O assinante longo sai do H3 e vai ao Gemini multibloco pela nova porta `pagante_longo_0912` (`lib/cinematic/omniPaganteLongo0912.ts`, chave `OMNI_PAGANTE_LONGO_0912 = 'public'`).
+
+Quem entra: plano pago ativo lido no servidor, Standard, sem Estrela, narrador, 17 a 60 s, em 9:16 ou 16:9. A ordem de prioridade fica casa → pagante_35s → pagante_longo.
+
+Se o Gemini falhar:
+- 0 blocos aceitos: o filme segue a reserva de hoje;
+- falha parcial: estorno de 100% dos créditos. Nunca filme quebrado ou misturado.
+
+O conserto de continuidade (`OMNI_LONGO_CONTINUIDADE_0912`) passou a `public` e agora vale também para o cliente. Preço e créditos não mudaram.
+
+### Tabela de margem
+
+Crédito valendo US$ 0,225, o do Starter (US$ 9 por 40 créditos, o plano mais barato). Custo = tarifa real da fal medida nos renders de 09/12.
+
+| Duração | Blocos | Créditos cobrados | Receita no Starter | Custo real fal + resto | Margem |
+|---|---|---|---|---|---|
+| 35 s | 12+12+11 | 21 | US$ 4,73 | US$ 3,21 | **+32%** |
+| 45 s | 15+15+15 | 27 | US$ 6,08 | US$ 4,03 | **+34%** |
+| 60 s | 15×4 | 35 | US$ 7,88 | US$ 5,26 | **+33%** |
+| 90 s | não monta (máx. 60 s) | 53 | | | fica no caminho de hoje |
+
+Nenhuma duração deu margem negativa pela régua da CEO.
+
+**Não dá / dá melhor:** no Creator (US$ 0,127 por crédito) e no Pro (US$ 0,122 por crédito), as mesmas durações saem **negativas, de −15% a −20%**:
+- 35 s: US$ 2,66 a 2,56 contra US$ 3,21;
+- 60 s: US$ 4,43 a 4,27 contra US$ 5,26.
+
+O 35 s pagante, já `public` desde 06/12, também está nessa conta. Créditos não mudam sem o dono, porque crédito é preço.
+
+### Ficam no caminho de hoje (H3 ou reserva atual)
+
+- 90 s: o multibloco monta no máximo 60 s; esticar para 6 blocos é obra própria.
+- "Characters talk": o multibloco lê um narrador só e trocaria as vozes do filme pedido.
+- Não-Standard (Kling, Veo, Sora, Hollywood escolhidos pelo cliente) e Estrela: o despacho recusa.
+- Conta grátis e trial: sem mudança.
+- 0 blocos aceitos no Gemini: reserva de hoje (evento `omni_multibloco_pagante_35s_0612` com `via: pagante_longo_0912`, `caiu_no_h3: true`).
+
+### Provas
+
+- Guardião `scripts/test-omni-pagante-longo-0912.mjs`: 25 ok, 10 mutantes pegos. Ele cobre:
+  - assinante longo com o Gemini disponível nunca vai ao H3;
+  - reserva só em 0 aceitos, estorno em falha parcial;
+  - casa e grátis sem mudança;
+  - 90 s e personagens fora;
+  - a fiação da rota.
+- `test-omni-longo-continuidade-0912` passa a 26 ok.
+- tsc limpo. novos-vermelhos ('omni|multibloco|motores|longo|pagante|cinematic|sem-h3|assinante', 49 guardiões): 0 vermelhos novos (19 já vermelhos na main).
+- Nenhum render rodou. Os 3 renders (~US$ 11) ficam para depois da publicação: 45 s 9:16, 60 s 9:16 e 45 s 16:9 numa conta de teste pagante, para provar a via `pagante_longo_0912` (a casa passa pela `casa_internal`).
