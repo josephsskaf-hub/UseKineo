@@ -12,6 +12,9 @@ import vm from 'node:vm'
 import ts from 'typescript'
 
 const root = process.cwd()
+// KINEO-PAGAMENTO-TELA-0912 — o lembrete de 1 h (itens 4/8) sai em entrega própria, com a migration revisada pelo outro CEO.
+// Neste ramo a migration não existe: os checks e mutantes do lembrete ficam DESLIGADOS e o guardião diz isso em voz alta.
+const LEMBRETE_1H_NESTE_RAMO = fs.existsSync(path.join(root, 'supabase/migrations/20261209210000_checkout_reminder_1h_0912.sql'))
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n')
 
 const FILES = {
@@ -149,7 +152,7 @@ function suite(src) {
   }
 
   // ── 4/8. a carta única, 1 h depois, com o filme da pessoa ─────────────────
-  safe('reminder letter', () => {
+  if (LEMBRETE_1H_NESTE_RAMO) safe('reminder letter', () => {
     const m = load(src.letter, FILES.letter)
     check(m.CHECKOUT_REMINDER_DELAY === 60 * 60 * 1000, 'the one letter waits 1 hour, not 24')
     const facts = { userId: 'u', sessionId: 's', mailbox: 'p@example.invalid', tier: 'basic', billing: 'monthly', recoveryUrl: 'https://checkout.stripe.com/c/pay/cs_live_x', film: { imageUrl: THUMB, label: 'The bulldog <mayor>' } }
@@ -165,7 +168,7 @@ function suite(src) {
     const plain = m.makeReminderLetter({ ...facts, recoveryUrl: null, film: null })
     check(plain.html.includes('https://www.usekineo.com/pricing?') && !plain.html.includes('<img'), 'no film and no session → plan page, no image')
   })
-  {
+  if (LEMBRETE_1H_NESTE_RAMO) {
     check(/export function liveCheckoutUrl[\s\S]{0,400}session\.status === 'open'[\s\S]{0,200}RECOVERY_MIN_LIFE\) return null[\s\S]{0,80}stripeRecoveryUrl\(session\.url\)/.test(src.reminderServer), 'an open session goes back to the same Stripe page while it lives 1 h more')
     check(src.reminderServer.includes('return { recoveryUrl: liveCheckoutUrl(session, Date.now()) }'), 'verification uses the open-session link')
     check(src.reminderServer.includes('film: await readOwnFilm(admin, candidate.userId),'), 'the batch reads the person own film')
@@ -203,7 +206,9 @@ function suite(src) {
   return { fails, checks }
 }
 
-const base = Object.fromEntries(Object.entries(FILES).map(([k, f]) => [k, read(f)]))
+const LEMBRETE_KEYS = ['letter', 'reminderServer', 'vercel', 'migration']
+const base = Object.fromEntries(Object.entries(FILES).filter(([k]) => LEMBRETE_1H_NESTE_RAMO || !LEMBRETE_KEYS.includes(k)).map(([k, f]) => [k, read(f)]))
+if (!LEMBRETE_1H_NESTE_RAMO) console.log('  AVISO: lembrete de 1 h fora deste ramo (migration ausente) — checks 4/8 e seus mutantes não rodam aqui')
 const result = suite(base)
 if (result.fails.length) {
   console.error(`FAIL — ${result.fails.length} of ${result.checks}:\n  ✗ ${result.fails.join('\n  ✗ ')}`)
@@ -212,11 +217,12 @@ if (result.fails.length) {
 
 // ── mutantes: cada um tem de deixar o guardião vermelho ─────────────────────
 const mutate = (key, from, to) => {
+  if (!(key in base)) return null
   const text = base[key]
   assert.ok(text.includes(from), `mutant anchor missing in ${FILES[key]}: ${from.slice(0, 80)}`)
   return { ...base, [key]: text.replace(from, to) }
 }
-const MUTANTS = [
+const MUTANTS_ALL = [
   ['film image dropped (route back to the icon)', mutate('route', 'images: checkoutLineItemImages0912(checkoutFilmProof, CHECKOUT_VISUAL_PROOF.imageUrl)', 'images: [CHECKOUT_VISUAL_PROOF.imageUrl]')],
   ['film image dropped (helper ignores the film)', mutate('filmProof', 'return [proof?.imageUrl ?? fallbackImageUrl]', 'return [fallbackImageUrl]')],
   ['film description dropped', mutate('filmProof', 'return `Keep making films like "${proof.label}" · ${planDescription}`', 'return planDescription')],
@@ -246,6 +252,7 @@ const MUTANTS = [
   ['credits line without films', mutate('value', '  const head = films >= 1', '  const head = false')],
   ['two exit questions in one visit', mutate('uma', "  if (superficie === 'exit_question_volta') return !estado.perguntaJaVista\n", "  if (superficie === 'exit_question_volta') return true\n")],
 ]
+const MUTANTS = MUTANTS_ALL.filter((m) => m[1] !== null)
 let killed = 0
 for (const [name, src] of MUTANTS) {
   const r = suite(src)
