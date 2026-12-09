@@ -28,6 +28,8 @@ type FilterKind = 'all' | 'ready' | 'favorites'
 type SortKind = 'newest' | 'title'
 
 const FAV_STORAGE_KEY = 'kineo:library:favorites:v1'
+/** KINEO-LIBRARY-LEVE-0912 — cartões montados por vez na grade. */
+const LIBRARY_LOTE = 24
 
 function formatRelativeDate(iso: string): string {
   try {
@@ -51,6 +53,41 @@ function filmStateLabel(f: CinemaFilm): string {
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+}
+
+/** KINEO-LIBRARY-LEVE-0912 — cartão com capa: só a imagem (preguiçosa) até o mouse passar; aí o <video> nasce e toca o MESMO
+ *  arquivo, na mesma qualidade. Sem capa, o vídeo entra como antes (primeiro quadro), mas só nos 24 cartões da vez. */
+function CardVideo({ src, poster }: { src: string; poster: string | null }) {
+  const [ativo, setAtivo] = useState(!poster)
+  const ref = useRef<HTMLVideoElement | null>(null)
+  useEffect(() => {
+    const v = ref.current
+    if (ativo && poster && v && !prefersReducedMotion()) v.play().catch(() => {})
+  }, [ativo, poster])
+  if (!ativo && poster) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img src={poster} alt="" loading="lazy" decoding="async" onMouseEnter={() => setAtivo(true)} />
+    )
+  }
+  return (
+    <video
+      ref={ref}
+      src={comPrimeiroQuadro(src)}
+      poster={poster ?? undefined}
+      muted
+      loop
+      playsInline
+      preload={poster ? 'auto' : 'metadata'}
+      onMouseEnter={(e) => {
+        if (!prefersReducedMotion()) e.currentTarget.play().catch(() => {})
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.pause()
+        e.currentTarget.currentTime = 0
+      }}
+    />
+  )
 }
 
 export default function LibraryCinema0912({
@@ -167,6 +204,24 @@ export default function LibraryCinema0912({
     }
     return base
   }, [films, filter, favorites, query, sort])
+
+  // KINEO-LIBRARY-LEVE-0912 [dono 09/12: "library está demorando muito para carregar" + "a pagina dos videos ta pesada precisa deixar
+  // ela mais leve, sem perder qualidade"]: a grade monta 24 cartões por vez (não os 745 de uma conta grande); o resto entra ao rolar.
+  // Cada cartão mostra a capa (img preguiçosa) e só cria o <video> quando o mouse passa: o mesmo arquivo, mesma qualidade.
+  const [visiveis, setVisiveis] = useState(LIBRARY_LOTE)
+  useEffect(() => setVisiveis(LIBRARY_LOTE), [filter, query, sort])
+  const filmesNaTela = useMemo(() => filteredFilms.slice(0, visiveis), [filteredFilms, visiveis])
+  const sentinela = useRef<HTMLDivElement | null>(null)
+  const temMais = filteredFilms.length > visiveis
+  useEffect(() => {
+    const alvo = sentinela.current
+    if (!alvo || !temMais || typeof IntersectionObserver === 'undefined') return
+    const obs = new IntersectionObserver((entradas) => {
+      if (entradas.some((e) => e.isIntersecting)) setVisiveis((v) => v + LIBRARY_LOTE)
+    }, { rootMargin: '600px 0px' })
+    obs.observe(alvo)
+    return () => obs.disconnect()
+  }, [temMais, visiveis])
 
   const activeFilm = useMemo(() => {
     if (selectedId) {
@@ -561,7 +616,7 @@ export default function LibraryCinema0912({
             </div>
           ) : (
             <div className="klib0912-grid">
-              {filteredFilms.map((film) => {
+              {filmesNaTela.map((film) => {
                 const src = filmPlayableUrl(film)
                 const engine = engineLabelFor(film.quality_mode, film.engine_used)
                 const isSelected = activeFilm?.id === film.id
@@ -594,21 +649,7 @@ export default function LibraryCinema0912({
                       aria-label={`Play ${film.title}`}
                     >
                       {src ? (
-                        <video
-                          src={comPrimeiroQuadro(src)}
-                          poster={film.thumbnail_url ?? undefined}
-                          muted
-                          loop
-                          playsInline
-                          preload={film.thumbnail_url ? 'none' : 'metadata'}
-                          onMouseEnter={(e) => {
-                            if (!prefersReducedMotion()) e.currentTarget.play().catch(() => {})
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.pause()
-                            e.currentTarget.currentTime = 0
-                          }}
-                        />
+                        <CardVideo src={src} poster={film.thumbnail_url} />
                       ) : film.thumbnail_url ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img src={film.thumbnail_url} alt="" />
@@ -616,17 +657,16 @@ export default function LibraryCinema0912({
 
                       <div className="klib0912-card-scrim" />
 
-                      <div className="klib0912-card-top">
-                        {engine && <span className="klib0912-badge-glass">{engine}</span>}
-                      </div>
-
+                      {/* KINEO-LIBRARY-LIMPA-0912 [dono 09/12: "tirar o nome dos vídeos" + "ou é Gemini Flash 1.2 ou é a parte em branco.
+                          Não dá para deixar os dois"]: sem o nome no cartão (o filme já traz o título queimado no quadro) e o selo do
+                          motor desce para a linha de baixo, longe da faixa branca do topo. O selo continua o motor real (engineLabelFor). */}
                       <div className="klib0912-card-bottom">
-                        <h3 className="klib0912-card-title">{film.title}</h3>
                         <div className="klib0912-card-sub">
                           <span>{filmStateLabel(film)}</span>
                           {film.duration ? <span>· {film.duration}s</span> : null}
                           <span>· {formatRelativeDate(film.created_at)}</span>
                         </div>
+                        {engine && <div className="klib0912-card-engine">{engine}</div>}
                       </div>
                     </button>
 
@@ -660,6 +700,13 @@ export default function LibraryCinema0912({
                   </article>
                 )
               })}
+              {temMais && (
+                <div ref={sentinela} className="klib0912-more">
+                  <button type="button" className="klib0912-mini-btn" onClick={() => setVisiveis((v) => v + LIBRARY_LOTE)}>
+                    Show more ({filteredFilms.length - visiveis})
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>

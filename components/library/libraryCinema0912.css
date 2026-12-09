@@ -787,6 +787,26 @@ html[data-theme='light'] .klib0912,
   color: rgba(242, 240, 235, 0.78);
 }
 
+/* KINEO-LIBRARY-LIMPA-0912 [dono 09/12] — o motor real, discreto, embaixo (não mais por cima da faixa branca do topo). */
+.klib0912-card-engine {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(242, 240, 235, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* KINEO-LIBRARY-LEVE-0912 — o resto dos filmes entra ao rolar (ou pelo botão). */
+.klib0912-more {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
+}
+
 .klib0912-card-foot {
   display: flex;
   align-items: center;
