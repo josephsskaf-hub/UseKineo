@@ -38,6 +38,7 @@ export const TOPO_3_PIORES_CSS = [
   `.kpl-topo3-0712 .tp0712-title{margin:0 0 8px;font-size:clamp(1.18rem,2.4vw,1.45rem);font-weight:750;letter-spacing:-.02em;line-height:1.2;color:var(--kpl-text,#0E1116)!important}`,
   `.kpl-topo3-0712 .tp0712-lead{margin:0 0 12px;font-size:.95rem;line-height:1.55;color:var(--kpl-body,#2A2F37)!important}`,
   `.tp0712-offer-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding:10px 12px;border-radius:12px;background:var(--kpl-accent-soft,#E8EFFF);border:1px solid var(--kpl-accent-line,rgba(10,92,255,0.28));margin:0 0 14px}`,
+  `.tp0712-offer-row-after{margin:14px 0 0}`,
   `.kpl-topo3-0712 .tp0712-offer-text{margin:0;font-size:.84rem;line-height:1.45;font-weight:600;color:var(--kpl-text,#0E1116)!important;flex:1 1 220px}`,
   `.tp0712-btn-sec{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 14px;border-radius:9px;border:1px solid var(--kpl-line-2,#D2D2CD);background:var(--kpl-card,#FFFFFF);color:var(--kpl-text,#0E1116)!important;font-size:.84rem;font-weight:750;text-decoration:none;white-space:nowrap}`,
   `.tp0712-btn-sec:hover{border-color:var(--kpl-accent,#0A5CFF);color:var(--kpl-accent,#0A5CFF)!important}`,
@@ -73,6 +74,15 @@ export default function Topo3PioresHero0712({
   const spec = TOPO_3_PIORES_SPECS[pageKey]
   const film = topo3PioresHouseFilm(pageKey)
   const offerLine = topo3PioresOfferLine()
+  const formFirst = pageKey === 'howMuchDoYoutubeShortsPay'
+  const offerRow = (
+    <div className={formFirst ? 'tp0712-offer-row tp0712-offer-row-after' : 'tp0712-offer-row'}>
+      <p className="tp0712-offer-text">{offerLine}</p>
+      <Link href="/pricing" className="tp0712-btn-sec" data-kineo="hero-pricing-shortcut">
+        {spec.pricingLabel}
+      </Link>
+    </div>
+  )
 
   return (
     <section
@@ -88,13 +98,17 @@ export default function Topo3PioresHero0712({
           {spec.cardTitle}
         </h2>
         <p className="tp0712-lead">{spec.cardLead}</p>
-        <div className="tp0712-offer-row">
-          <p className="tp0712-offer-text">{offerLine}</p>
-          <Link href="/pricing" className="tp0712-btn-sec" data-kineo="hero-pricing-shortcut">
-            {spec.pricingLabel}
-          </Link>
-        </div>
-        <div className="tp0712-form-slot">{children}</div>
+        {formFirst ? (
+          <>
+            <div className="tp0712-form-slot" data-kineo="shorts-pay-idea-first">{children}</div>
+            {offerRow}
+          </>
+        ) : (
+          <>
+            {offerRow}
+            <div className="tp0712-form-slot">{children}</div>
+          </>
+        )}
       </div>
       {film ? (
         <figure className="tp0712-proof" data-kineo="topo-3-piores-film-0712">

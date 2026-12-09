@@ -1,0 +1,102 @@
+// Guardião offline CAIXA-SHORTS-PAY-0912 (#7 da auditoria 09/12):
+// Prova via SSR real (`renderToStaticMarkup`) + 5 mutantes:
+//   R1: Em `/how-much-do-youtube-shorts-pay`, a caixa de ideia curta ("Make a Short about your niche"),
+//       pré-preenchida com tema de dinheiro, aparece logo depois da 1ª resposta e ANTES de "See plans & pricing".
+//   R2: Liga no fluxo escrever-antes-do-login (`action="/api/citations/film-entry"`, `intent_campaign="starter_shorts_pay"`),
+//       com 1 único `<form>` e texto citado pelo ChatGPT + JSON-LD preservados.
+//   R3: Não altera `/how-much-do-instagram-reels-pay` (proibido mexer até 13/12).
+//   R4: Zero preço literal no hero e zero promessa de MiniMax H3.
+//   R5: 5 mutantes mortos. Zero rede, zero banco, zero gasto.
+import assert from 'node:assert/strict'
+import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
+
+const PAY_PAGE = 'app/how-much-do-youtube-shorts-pay/page.tsx'
+const REELS_PAGE = 'app/how-much-do-instagram-reels-pay/page.tsx'
+const HERO = 'components/seo/Topo3PioresHero0712.tsx'
+const FORM = 'app/youtube-shorts-from-topic/TopicGeneratorForm.tsx'
+
+const plain = ({ children }) => React.createElement('div', null, children)
+const mocks = {
+  'components/Footer.tsx': { __esModule: true, default: plain },
+  'components/seo/GoogleCreatorDoor.tsx': { __esModule: true, default: plain },
+  'components/OrganicCtaLink.tsx': { __esModule: true, default: ({ children, ...rest }) => React.createElement('a', rest, children) },
+  'components/seo/PaginaClara.tsx': { PaginaClaraTopo: () => React.createElement('header', null, 'Nav'), PaginaClaraCards: plain, PaginaClaraVitrine: plain },
+  'app/shorts-money-calculator/CalculatorClient.tsx': { __esModule: true, default: () => React.createElement('div', null, 'calc') },
+  'lib/analytics.ts': { trackEvent() {}, trackClosedEvent() {}, rememberSignupCampaign() {} },
+  'lib/supabase/client.ts': { createClient() { throw new Error('SSR must not request auth') } },
+}
+
+const cryptoLine = "import { createHash } from 'node:crypto'"
+const gh = source('lib/gptHandoff.ts')
+const baseDeps = {
+  'lib/gptHandoff.ts': gh.replace(cryptoLine, "const createHash = () => { throw new Error('Hash outside SSR') }"),
+  'lib/create/publicEditorRelease.ts': 'export const PUBLIC_CREATE_EDITORS = false',
+}
+
+function verify(replacements = {}) {
+  const heroSrc = replacements[HERO] ?? source(HERO)
+  assert.equal(/\$\d/.test(heroSrc), false, 'R4 sem preço literal no hero')
+  assert.doesNotMatch(heroSrc, /MiniMax|H3\s+Turbo/i, 'R4 sem promessa de MiniMax H3')
+
+  const load = offlineModules({ mocks, replacements: { ...baseDeps, ...replacements } })
+  const payHtml = renderToStaticMarkup(React.createElement(load(PAY_PAGE).default))
+
+  // R1: Ordem: 1ª resposta -> caixa de ideia pré-preenchida -> See plans & pricing
+  const answerIdx = payHtml.indexOf('YouTube Shorts pay an estimated $0.03 to $0.10 per 1,000')
+  const ideaSlotIdx = payHtml.indexOf('data-kineo="shorts-pay-idea-first"')
+  const formIdx = payHtml.indexOf('<form ')
+  const pricingIdx = payHtml.indexOf('data-kineo="hero-pricing-shortcut"')
+  assert.ok(answerIdx > 0, 'R1 1ª resposta preservada')
+  assert.ok(ideaSlotIdx > answerIdx, 'R1 caixa de ideia logo após a 1ª resposta')
+  assert.ok(formIdx > ideaSlotIdx, 'R1 formulário dentro do slot de ideia')
+  assert.ok(pricingIdx > formIdx, 'R1 "See plans & pricing" movido para baixo da caixa de ideia')
+  assert.ok(payHtml.includes('Make a Short about your niche'), 'R1 rótulo curto "Make a Short about your niche"')
+  assert.ok(payHtml.includes('Make a Short about…'), 'R1 placeholder curto "Make a Short about…"')
+  assert.ok(
+    payHtml.includes('>The compound interest mistake that costs 20 years of savings</textarea>'),
+    'R1 tema de dinheiro pré-preenchido no textarea',
+  )
+
+  // R2: Fluxo escrever-antes-do-login e 1 único formulário
+  assert.equal((payHtml.match(/<form\b/g) || []).length, 1, 'R2 exatamente 1 formulário na página')
+  assert.ok(payHtml.includes('action="/api/citations/film-entry"'), 'R2 handoff escrever-antes-do-login preservado')
+  assert.ok(payHtml.includes('name="intent_campaign" value="starter_shorts_pay"'), 'R2 campanha starter_shorts_pay preservada')
+  assert.ok(payHtml.includes('"@type":"FAQPage"') && payHtml.includes('"@type":"Article"'), 'R2 JSON-LD preservado')
+
+  // R3: /how-much-do-instagram-reels-pay intocado (não usa shorts-pay-idea-first)
+  const reelsHtml = renderToStaticMarkup(React.createElement(load(REELS_PAGE).default))
+  assert.equal(reelsHtml.includes('data-kineo="shorts-pay-idea-first"'), false, 'R3 Reels não recebe shorts-pay-idea-first')
+  assert.ok(
+    reelsHtml.indexOf('data-kineo="hero-pricing-shortcut"') < reelsHtml.indexOf('<form '),
+    'R3 ordem original de Reels intocada',
+  )
+}
+
+verify()
+
+const sub = (file, a, b) => {
+  const s = source(file).replace(/\r\n/g, '\n')
+  assert.equal(s.split(a).length, 2, `anchor único em ${file}: ${a}`)
+  return { [file]: s.replace(a, b) }
+}
+
+const MUTANTS = [
+  ['M1 recoloca See plans acima da caixa -> falha R1', sub(HERO, "const formFirst = pageKey === 'howMuchDoYoutubeShortsPay'", 'const formFirst = false')],
+  ['M2 tira tema de dinheiro pré-preenchido -> falha R1', sub(PAY_PAGE, 'initialTopic="The compound interest mistake that costs 20 years of savings"', 'initialTopic=""')],
+  ['M3 quebra action do fluxo escrever-antes-do-login -> falha R2', sub(FORM, "reviewInStudio ? '/api/citations/film-entry'", "reviewInStudio ? '/broken'")],
+  ['M4 aplica mudança em Instagram Reels -> falha R3', sub(HERO, "const formFirst = pageKey === 'howMuchDoYoutubeShortsPay'", 'const formFirst = true')],
+  ['M5 apaga rótulo Make a Short about -> falha R1', sub(PAY_PAGE, "label: 'Make a Short about your niche'", "label: 'Other'")],
+]
+
+for (const [label, rep] of MUTANTS) {
+  let caught = false
+  try {
+    verify(rep)
+  } catch {
+    caught = true
+  }
+  assert.equal(caught, true, `mutante deveria falhar: ${label}`)
+  console.log('PASS mutante · ' + label)
+}
+
+console.log(`PASS test-caixa-shorts-pay-0912 · R1–R4 + ${MUTANTS.length}/${MUTANTS.length} mutantes mortos`)

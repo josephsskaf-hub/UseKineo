@@ -243,6 +243,31 @@ copy: {
               note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',
             }}} />
   )
+  const heroFormV2 = (
+    <TopicGeneratorForm
+      reviewInStudio
+      formId={PAYOUT_STARTER_ID}
+      campaign={STARTER_SOURCE}
+      source={STARTER_SOURCE}
+      placement="article_intro_2411"
+      preserveHandoffForSignedIn
+      initialTopic="The compound interest mistake that costs 20 years of savings"
+      rows={2}
+      marginTop={0}
+      examples={[
+        'The compound interest mistake that costs 20 years of savings',
+        'How much a small YouTube channel really earns in year one',
+        'The one expense quietly eating a third of your paycheck',
+      ]}
+      copy={{
+        label: 'Make a Short about your niche',
+        placeholder: 'Make a Short about… e.g. why your savings account loses value',
+        submit: 'Make my Short →',
+        examplesLabel: 'Or try a high-RPM idea',
+        note: 'Edit the topic or type your own niche — opens the Film editor before signup.',
+      }}
+    />
+  )
 
   return (
     <CitationFilmExperiment pageEnabled={ORGANIC_FILM_BOX_PAGES['/how-much-do-youtube-shorts-pay'].enabled}><main
@@ -301,7 +326,7 @@ copy: {
           audience lives. Here is exactly how the payout math works, and what moves it.
         </p>
 
-        <CitationFilmSlot active>{topoV2 ? <Topo3YoutubePayHero>{heroForm}</Topo3YoutubePayHero> : <CitationFilmProof>{heroForm}</CitationFilmProof>}</CitationFilmSlot><CitationFilmSlot active={false}><CitationIdeaForm article="pay" /></CitationFilmSlot>
+        <CitationFilmSlot active>{topoV2 ? <Topo3YoutubePayHero>{heroFormV2}</Topo3YoutubePayHero> : <CitationFilmProof>{heroForm}</CitationFilmProof>}</CitationFilmSlot><CitationFilmSlot active={false}><CitationIdeaForm article="pay" /></CitationFilmSlot>
 
         <p style={{ color: MUTED, fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 18px' }}>
           No figure on this page is a promise of earnings. Shorts RPM varies widely and

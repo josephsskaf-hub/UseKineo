@@ -44,6 +44,8 @@ type TopicGeneratorFormProps = {
   reviewInStudio?: boolean
   analyticsVariant?: string
   marginTop?: number
+  initialTopic?: string
+  rows?: number
   copy?: {
     label: string
     placeholder: string
@@ -73,6 +75,8 @@ export default function TopicGeneratorForm({
   reviewInStudio = false,
   analyticsVariant,
   marginTop = 30,
+  initialTopic = '',
+  rows = 3,
   copy = {
     label: 'What should your Short be about?',
     placeholder: 'Type one topic or paste your script',
@@ -81,7 +85,7 @@ export default function TopicGeneratorForm({
     note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',
   },
 }: TopicGeneratorFormProps = {}) {
-  const [topic, setTopic] = useState('')
+  const [topic, setTopic] = useState(initialTopic)
   const [trimNotice, setTrimNotice] = useState<string | null>(null)
   const publicEditor = !reviewInStudio && publicCreateCtaHref('/studio').startsWith('/create/film')
   const formAction = reviewInStudio ? '/api/citations/film-entry' : publicEditor ? '/create/film' : '/signup'
@@ -217,13 +221,13 @@ export default function TopicGeneratorForm({
           }}
           required
           minLength={3}
-          rows={3}
+          rows={rows}
           placeholder={copy.placeholder}
           style={{
             display: 'block',
             width: '100%',
             resize: 'vertical',
-            minHeight: 96,
+            minHeight: rows <= 2 ? 64 : 96,
             border: '1px solid var(--kpl-line, #3a3a3d)',
             borderRadius: 13,
             background: 'var(--kpl-card, #0b0b0d)',
