@@ -62,14 +62,17 @@ async function bateria({ r, dry, comp }, rota, mont, rotulo = '') {
   const pps = r.reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: 0.9, speed: null, language: 'en' })
   // ── A. régua calibrada
   t('A0 alloy 0,90 em blocos = 2,85 pal/s (medido 2,84–2,92)', pps === 2.85)
-  const ESPERADO = { 30: [29.68, 81, 83], 45: [44.52, 123, 125], 60: [59.36, 165, 167] }
+  const ESPERADO = { 30: [29.68, 82, 83], // KINEO-ENSAIO-PISO-BLOCOS-0912 — 30 s: (útil − 1,2) × 2,85 = 81 sobe ao piso do filme, ceil(0,95 × 30 × 2,85) = 82
+    45: [44.52, 123, 125], 60: [59.36, 165, 167] }
   for (const [s, [util, alvo, teto]] of Object.entries(ESPERADO)) {
     const seg = Number(s)
     t(`A1 ${s} s: imagem útil ${util} s (Σ bloco − 0,16)`, r.imagemUtilDoMultiBloco0912({ segundos: seg }) === util)
-    t(`A2 ${s} s: alvo ${alvo} palavras = (útil − 1,2) × 2,85`, r.palavrasAlvoDoMultiBloco0912({ segundos: seg, palavrasPorSegundo: pps }) === alvo)
+    t(`A2 ${s} s: alvo ${alvo} palavras = max((útil − 1,2) × 2,85, ceil(0,95 × s × 2,85)), nunca acima do teto`, r.palavrasAlvoDoMultiBloco0912({ segundos: seg, palavrasPorSegundo: pps }) === alvo)
     t(`A3 ${s} s: teto ${teto} palavras = (útil − 0,5) × 2,85`, r.maxPalavrasDoMultiBloco0912({ segundos: seg, palavrasPorSegundo: pps }) === teto)
     t(`A4 ${s} s: no teto, a voz mais lenta medida (${MEDIDO_LENTO}) acaba antes da imagem`, teto / MEDIDO_LENTO <= util)
-    t(`A5 ${s} s: no alvo, a voz mais lenta medida acaba ≥ 1 s antes da imagem`, util - alvo / MEDIDO_LENTO >= 1)
+    // KINEO-ENSAIO-PISO-BLOCOS-0912 — onde o alvo subiu ao piso de 95 % do filme (30 s), a folga do fim encolhe de 1 s para a do teto (0,5 s), nunca menos
+    const subiu = alvo > Math.floor((util - 1.2) * 2.85 + 1e-9)
+    t(`A5 ${s} s: no alvo, a voz mais lenta medida acaba ≥ ${subiu ? '0,5' : '1'} s antes da imagem`, util - alvo / MEDIDO_LENTO >= (subiu ? 0.5 : 1))
     t(`A6 ${s} s: no alvo, a voz mais rápida medida (${MEDIDO_RAPIDO}) ainda enche ≥ 92 % da imagem`, alvo / MEDIDO_RAPIDO / util >= 0.92)
   }
   t('A7 os blocos do claim mandam na montagem (2 × 15 = 29,68)', r.imagemUtilDoMultiBloco0912({ segundos: 45, blocos: [15, 15] }) === 29.68)
@@ -94,7 +97,9 @@ async function bateria({ r, dry, comp }, rota, mont, rotulo = '') {
     const fx = r.faixaDoEscritorMultiBloco0912({ segundos: s, palavrasPorSegundo: pps, cenas })
     const alvo = r.palavrasAlvoDoMultiBloco0912({ segundos: s, palavrasPorSegundo: pps })
     const teto = r.maxPalavrasDoMultiBloco0912({ segundos: s, palavrasPorSegundo: pps })
-    if (!fx || fx[1] * cenas > teto || fx[0] * cenas < alvo * 0.95) faixaOk = false
+    // KINEO-ENSAIO-PISO-BLOCOS-0912 — com o alvo subido ao piso do filme (30 s: 82; 16 s: o teto), a faixa por cena inteira só alcança cenas × ⌊teto/cenas⌋:
+    // o piso por cena fica ≥ 95 % do MENOR entre o alvo e esse máximo alcançável (era só o alvo, que nunca ficava acima dele)
+    if (!fx || fx[1] * cenas > teto || fx[0] * cenas < Math.min(alvo, cenas * Math.floor(teto / cenas)) * 0.95) faixaOk = false
   }
   t('A15 escritor: a faixa por cena nunca soma acima do teto e o piso fica ≥ 95 % do alvo (16..60 s, 2..8 cenas)', faixaOk)
   t('A16 escritor 45 s em 6 cenas = 20..20 (120 ≤ teto 125); 16 s em 7 cenas = 6..6 (42: alvo 41, teto 43)', JSON.stringify(r.faixaDoEscritorMultiBloco0912({ segundos: 45, palavrasPorSegundo: pps, cenas: 6 })) === '[20,20]' && JSON.stringify(r.faixaDoEscritorMultiBloco0912({ segundos: 16, palavrasPorSegundo: pps, cenas: 7 })) === '[6,6]')
@@ -107,7 +112,7 @@ async function bateria({ r, dry, comp }, rota, mont, rotulo = '') {
   }
   // KINEO-ENSAIO-PISO-BLOCOS-0912 [CEO 09/12, rodada 2] — o piso em blocos passou a ser 95 % da DURAÇÃO (era 95 % do alvo de fala): a 30 s o alvo
   // calibrado (81 palavras = 28,4 s) fica 0,1 s abaixo do piso de 28,5 s e reprova; a janela que passa é 82..83. 45 s e 60 s: alvo e teto passam.
-  t('B2 ensaio em blocos aprova do piso (95 % do alvo) ao teto (82 e 83 em 30 s; 123 e 125 em 45 s; 165 e 167 em 60 s) e reprova o alvo de 30 s (81 = 28,4 s < 28,5 s)', [[30, 82], [30, 83], [45, 123], [45, 125], [60, 165], [60, 167]].every(([s, n]) => ens(s, n).pass === true) && ens(30, 81).pass === false)
+  t('B2 ensaio em blocos aprova do piso (95 % do alvo) ao teto (82 e 83 em 30 s; 123 e 125 em 45 s; 165 e 167 em 60 s) e reprova 81 em 30 s (o alvo antigo, 28,4 s < 28,5 s)', [[30, 82], [30, 83], [45, 123], [45, 125], [60, 165], [60, 167]].every(([s, n]) => ens(s, n).pass === true) && ens(30, 81).pass === false)
   t('B3 ensaio em blocos reprova uma palavra acima do teto (84 / 126 / 168), também no modo IA', [[30, 84], [45, 126], [60, 168]].every(([s, n]) => ens(s, n).pass === false && ens(s, n, false).pass === false))
   t('B4 ensaio em blocos mede contra o alvo calibrado (expected_words = 123 em 45 s) e reporta o teto', ens(45, 123).expected_words === 123 && ens(45, 123).multibloco_0912?.max_palavras === 125)
   t('B5 ensaio em blocos ainda reprova o roteiro curto demais (60 palavras em 45 s)', ens(45, 60).pass === false)
@@ -179,7 +184,7 @@ const MUTANTES = [
   ['teto sem margem (fala = imagem)', { [REGUA]: troca('export const MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912 = 0.5', 'export const MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912 = 0') }],
   ['esquece o trim+sobreposição por bloco', { [REGUA]: troca('export const MULTIBLOCO_PERDA_POR_BLOCO_S_0912 = 0.16', 'export const MULTIBLOCO_PERDA_POR_BLOCO_S_0912 = 0') }],
   ['volta a régua 3,1 × persona', { [REGUA]: troca('MULTIBLOCO_PAL_S_MEDIDO_0912 * fatorDaPersona0912(a.personaSpeed)', '3.1 * (a.personaSpeed ?? 1)') }],
-  ['alvo volta a segundos × régua (o fim cortado)', { [REGUA]: troca('  return palavrasAte0912(a, MULTIBLOCO_FOLGA_DO_FIM_S_0912)', '  return typeof a.segundos === \'number\' && typeof a.palavrasPorSegundo === \'number\' && imagemUtilDoMultiBloco0912(a) != null ? Math.round(a.segundos * a.palavrasPorSegundo) : null') }],
+  ['alvo volta a segundos × régua (o fim cortado)', { [REGUA]: troca('  return Math.min(teto, Math.max(alvoDaFala, piso))', '  return typeof a.segundos === \'number\' && typeof a.palavrasPorSegundo === \'number\' && imagemUtilDoMultiBloco0912(a) != null ? Math.round(a.segundos * a.palavrasPorSegundo) : null') }],
   ['tudo cabe', { [REGUA]: troca('const cabe = palavras <= max', 'const cabe = true') }],
   ['sugestão sem conferir se cabe', { [REGUA]: troca('if (m != null && palavras <= m) { sugestao = d; break }', 'if (m != null) { sugestao = d; break }') }],
   ['escritor volta à faixa +10 % sobre o alvo', { [REGUA]: troca('return [lo, Math.max(lo, Math.floor(teto / cenas))] as const', 'return [lo, Math.max(lo, Math.ceil((alvo * 1.1) / cenas))] as const') }],

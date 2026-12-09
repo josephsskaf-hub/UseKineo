@@ -102,9 +102,29 @@ function palavrasAte0912(a: ArgsDaConta0912, antesDoFim: number): number | null 
   return Math.max(0, Math.floor((util - antesDoFim) * pps + 1e-9))
 }
 
-/** Palavras que o escritor e o escalador miram: (imagem útil − 1,2 s) × taxa. null fora do multibloco ou sem taxa. */
+/** KINEO-ENSAIO-PISO-BLOCOS-0912 — a régua da casa: o filme com 95 % da duração ou mais (o mesmo piso do ensaio em blocos). */
+export const MULTIBLOCO_PISO_DO_FILME_0912 = 0.95
+
+/** Palavras que levam a fala a 95 % da duração do filme: ceil(0,95 × s × taxa). s = a duração pedida, ou Σ blocos do claim. */
+export function palavrasDoPisoDoFilme0912(a: ArgsDaConta0912): number | null {
+  const blocos = blocosDe0912(a)
+  const pps = a.palavrasPorSegundo
+  if (!blocos || typeof pps !== 'number' || !Number.isFinite(pps) || pps <= 0) return null
+  const s = typeof a.segundos === 'number' && Number.isFinite(a.segundos) && a.segundos > 0 ? a.segundos : blocos.reduce((x, d) => x + d, 0)
+  return Math.ceil(s * MULTIBLOCO_PISO_DO_FILME_0912 * pps - 1e-9)
+}
+
+/**
+ * Palavras que o escritor e o escalador miram: (imagem útil − 1,2 s) × taxa, subido até o piso do filme (95 % da duração) e nunca acima do
+ * teto. [CEO 09/12, rodada 2] Sem a subida, o alvo de 30 s (81 = 28,4 s) e o de 35 s (94 = 33,0 s) ficavam 1 palavra abaixo do piso do ensaio.
+ * Onde o piso passa do teto (16 s e, em algumas taxas, 20 s: imagem curta demais para 95 %), o alvo é o teto e o ensaio usa o teto como piso.
+ */
 export function palavrasAlvoDoMultiBloco0912(a: ArgsDaConta0912): number | null {
-  return palavrasAte0912(a, MULTIBLOCO_FOLGA_DO_FIM_S_0912)
+  const alvoDaFala = palavrasAte0912(a, MULTIBLOCO_FOLGA_DO_FIM_S_0912)
+  const teto = palavrasAte0912(a, MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912)
+  const piso = palavrasDoPisoDoFilme0912(a)
+  if (alvoDaFala == null || teto == null || piso == null) return alvoDaFala
+  return Math.min(teto, Math.max(alvoDaFala, piso))
 }
 
 /** Teto de palavras: (imagem útil − 0,5 s) × taxa. Acima disto a voz passa da imagem e o fim da narração é cortado. */
