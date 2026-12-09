@@ -1,0 +1,667 @@
+'use client'
+
+// KINEO-DUELO-LIBRARY-0912 — Screening Room ("Luz de set") com estratégia do 2º vídeo no topo.
+// Regras: zero preço literal, selo honesto (engineLabelFor), nada gera sozinho (clique leva ao editor),
+// eventos de impressão e clique (film_next_step_* + library_ep2_hero_*), escuro e claro iguais, 1920 e 390 px.
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
+import { trackEvent } from '@/lib/analytics'
+import { engineLabelFor } from '@/lib/engineLabel'
+import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
+import { downloadVideoFile } from '@/lib/videoDownload'
+import { abrirProximoEpisodio, proximoEpisodioOcupado, ROTULO_ESPERANDO, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
+import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import {
+  buildEpisode2CardModel,
+  buildRemakeHref,
+  LIBRARY_CINEMA_ACTION_EVENT,
+  LIBRARY_EP2_HERO_CLICKED_EVENT,
+  LIBRARY_EP2_HERO_SHOWN_EVENT,
+  type CinemaFilm,
+  type LibraryEpisode2Draft,
+} from '@/lib/library/libraryCinema0912'
+import './libraryCinema0912.css'
+
+type FilterKind = 'all' | 'ready' | 'favorites'
+type SortKind = 'newest' | 'title'
+
+const FAV_STORAGE_KEY = 'kineo:library:favorites:v1'
+
+function formatRelativeDate(iso: string): string {
+  try {
+    const d = new Date(iso)
+    if (!Number.isFinite(d.getTime())) return ''
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  } catch {
+    return ''
+  }
+}
+
+function filmPlayableUrl(f: CinemaFilm): string | null {
+  return f.enhanced_url || f.video_url || null
+}
+
+function filmStateLabel(f: CinemaFilm): string {
+  if (f.status === 'completed' && filmPlayableUrl(f)) return 'Ready'
+  if (f.status === 'failed') return 'Failed'
+  return 'Rendering…'
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+}
+
+export default function LibraryCinema0912({
+  films,
+  episode2,
+  loadError = false,
+}: {
+  films: CinemaFilm[]
+  episode2: LibraryEpisode2Draft | null
+  loadError?: boolean
+}) {
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    const firstReady = films.find((f) => f.status === 'completed' && Boolean(filmPlayableUrl(f)))
+    return firstReady?.id ?? films[0]?.id ?? null
+  })
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<FilterKind>('all')
+  const [sort, setSort] = useState<SortKind>('newest')
+  const [scriptExpanded, setScriptExpanded] = useState(false)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [favorites, setFavorites] = useState<Set<string>>(() => new Set())
+  const busyVideoId = useProximoEpisodioEmVoo()
+
+  // Carregar favoritos locais (compatível com o navegador sem quebrar SSR)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(FAV_STORAGE_KEY)
+      if (!raw) return
+      const arr = JSON.parse(raw)
+      if (Array.isArray(arr)) setFavorites(new Set(arr.filter((x): x is string => typeof x === 'string')))
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  function toggleFavorite(id: string) {
+    setFavorites((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      try {
+        localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify([...next]))
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+  }
+
+  const ep2Model = useMemo(() => (episode2 ? buildEpisode2CardModel(episode2) : null), [episode2])
+
+  // Impressão 1× do cartão estratégico do 2º vídeo (IntersectionObserver)
+  const heroRef = useRef<HTMLElement>(null)
+  const heroSeenRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!episode2 || !ep2Model || !heroRef.current) return
+    const key = `${episode2.parentVideoId}:${ep2Model.source}:${ep2Model.needsPlan ? 'plan' : 'editor'}`
+    if (heroSeenRef.current === key) return
+
+    const emit = () => {
+      if (heroSeenRef.current === key) return
+      heroSeenRef.current = key
+      void trackEvent(NEXT_STEP_SHOWN, {
+        video_id: episode2.parentVideoId,
+        surface: 'library',
+        suggestion: 'continue',
+      })
+      void trackEvent(LIBRARY_EP2_HERO_SHOWN_EVENT, {
+        video_id: episode2.parentVideoId,
+        episode_number: episode2.episodeNumber,
+        source: ep2Model.source,
+        needs_plan: ep2Model.needsPlan,
+        completed_films: films.filter((f) => f.status === 'completed').length,
+      })
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      emit()
+      return
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.4)) {
+          emit()
+          obs.disconnect()
+        }
+      },
+      { threshold: 0.4 },
+    )
+    obs.observe(heroRef.current)
+    return () => obs.disconnect()
+  }, [episode2, ep2Model, films])
+
+  const readyCount = useMemo(
+    () => films.filter((f) => f.status === 'completed' && Boolean(filmPlayableUrl(f))).length,
+    [films],
+  )
+
+  const filteredFilms = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const base = films.filter((f) => {
+      if (filter === 'ready' && !(f.status === 'completed' && Boolean(filmPlayableUrl(f)))) return false
+      if (filter === 'favorites' && !favorites.has(f.id)) return false
+      if (!q) return true
+      const engine = engineLabelFor(f.quality_mode, f.engine_used) ?? ''
+      return (
+        f.title.toLowerCase().includes(q) ||
+        (f.topic ?? '').toLowerCase().includes(q) ||
+        engine.toLowerCase().includes(q)
+      )
+    })
+    if (sort === 'title') {
+      return [...base].sort((a, b) => a.title.localeCompare(b.title))
+    }
+    return base
+  }, [films, filter, favorites, query, sort])
+
+  const activeFilm = useMemo(() => {
+    if (selectedId) {
+      const found = films.find((f) => f.id === selectedId)
+      if (found) return found
+    }
+    return filteredFilms[0] ?? films[0] ?? null
+  }, [films, filteredFilms, selectedId])
+
+  async function handleDownload(f: CinemaFilm) {
+    const src = filmPlayableUrl(f)
+    if (!src) return
+    void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'download', video_id: f.id })
+    await downloadVideoFile({
+      url: src,
+      filename: `kineo-film-${f.id.slice(0, 6)}.mp4`,
+      exportType: 'current_asset',
+      surface: 'library',
+    })
+  }
+
+  async function handleShare(f: CinemaFilm) {
+    const shareUrl = `${window.location.origin}/history#v-${f.id}`
+    void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'share', video_id: f.id })
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: f.title, url: shareUrl })
+        return
+      }
+    } catch {
+      /* fallback para clipboard */
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopiedId(f.id)
+      setTimeout(() => setCopiedId((cur) => (cur === f.id ? null : cur)), 2200)
+    } catch {
+      window.open(shareUrl, '_blank', 'noopener')
+    }
+  }
+
+  function handleEpisode2Click(
+    ev: React.MouseEvent<HTMLAnchorElement>,
+    draft: LibraryEpisode2Draft,
+    model: ReturnType<typeof buildEpisode2CardModel>,
+  ) {
+    void trackEvent(NEXT_STEP_CLICKED, {
+      video_id: draft.parentVideoId,
+      surface: 'library',
+      suggestion: 'continue',
+    })
+    void trackEvent(LIBRARY_EP2_HERO_CLICKED_EVENT, {
+      video_id: draft.parentVideoId,
+      episode_number: draft.episodeNumber,
+      source: model.source,
+      needs_plan: model.needsPlan,
+    })
+
+    // Sem saldo: segue o link direto para /pricing (caminho existente, zero preço literal)
+    if (model.needsPlan) return
+
+    // Com saldo: abre o editor preenchido via abrirProximoEpisodio (nunca gera sozinho)
+    if (proximoEpisodioOcupado()) {
+      ev.preventDefault()
+      return
+    }
+    void abrirProximoEpisodio(
+      {
+        surface: 'library_card',
+        videoId: draft.parentVideoId,
+        fallbackHref: model.ctaHref,
+        engine: draft.parentQualityMode,
+        durationSeconds: draft.parentDuration,
+        language: 'en',
+        episodio:
+          draft.episodeTitle && draft.fullScript
+            ? { title: draft.episodeTitle, script: draft.fullScript }
+            : null,
+      },
+      ev,
+    )
+  }
+
+  const activeSrc = activeFilm ? filmPlayableUrl(activeFilm) : null
+  const activeEngine = activeFilm ? engineLabelFor(activeFilm.quality_mode, activeFilm.engine_used) : null
+
+  return (
+    <div className="klib0912 edition-palette" data-library-cinema-0912="1">
+      <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE }} />
+
+      {/* ── Top Bar ── */}
+      <header className="klib0912-header">
+        <div className="klib0912-header-left">
+          <h1>Library</h1>
+          {!loadError && films.length > 0 && (
+            <span className="klib0912-count-pill">
+              {films.length === 1 ? '1 film' : `${films.length} films · ${readyCount} ready`}
+            </span>
+          )}
+        </div>
+        <div className="klib0912-header-right">
+          <Link
+            href="/create/film"
+            className="klib0912-new-btn"
+            onClick={() =>
+              void trackEvent('library_create_clicked', {
+                tab: 'videos',
+                video_count: films.length,
+                placement: 'header',
+              })
+            }
+          >
+            + New film
+          </Link>
+        </div>
+      </header>
+
+      {/* ── Read Error Safety Notice (nunca confunde erro de leitura com Library vazia) ── */}
+      {loadError && (
+        <div role="alert" className="klib0912-alert">
+          <span>
+            <strong>We couldn’t load your library right now.</strong> Your films and credits are safe — try reloading.
+          </span>
+          <button type="button" className="klib0912-act-btn" onClick={() => window.location.reload()}>
+            ↻ Reload
+          </button>
+        </div>
+      )}
+
+      {/* ── SECTION 1: ESTRATÉGIA PRIMEIRO — "Seu 2º vídeo já está escrito" ── */}
+      {!loadError && episode2 && ep2Model && (
+        <section
+          ref={heroRef}
+          className="klib0912-ep2"
+          aria-label="Next video ready to film"
+          data-ep2-hero="1"
+          data-ep2-source={ep2Model.source}
+          data-ep2-needs-plan={ep2Model.needsPlan ? '1' : '0'}
+        >
+          <div className="klib0912-ep2-main">
+            <div className="klib0912-ep2-eyebrow-row">
+              <span className="klib0912-ep2-badge">
+                <span className="klib0912-ep2-dot" aria-hidden="true" />
+                {ep2Model.eyebrow}
+              </span>
+              {ep2Model.parentEngineLabel && (
+                <span className="klib0912-ep2-engine">· {ep2Model.parentEngineLabel}</span>
+              )}
+            </div>
+
+            <h2 className="klib0912-ep2-headline">{ep2Model.headline}</h2>
+            <p className="klib0912-ep2-subtitle">{ep2Model.episodeHeading}</p>
+            <p className="klib0912-ep2-truth">{ep2Model.truthLine}</p>
+
+            {ep2Model.scriptExcerpt && (
+              <div className="klib0912-script-box">
+                <div className="klib0912-script-label">
+                  <span>
+                    {ep2Model.source === 'next_episode_written'
+                      ? `Saved Episode ${episode2.episodeNumber} script`
+                      : `Planned Episode ${episode2.episodeNumber} premise`}
+                  </span>
+                  {ep2Model.fullScript && ep2Model.fullScript.length > 160 && (
+                    <button
+                      type="button"
+                      className="klib0912-script-toggle"
+                      onClick={() => setScriptExpanded((v) => !v)}
+                    >
+                      {scriptExpanded ? 'Show less' : 'Read script'}
+                    </button>
+                  )}
+                </div>
+                <p className={`klib0912-script-text${scriptExpanded ? '' : ' is-clamped'}`}>
+                  {scriptExpanded && ep2Model.fullScript ? ep2Model.fullScript : ep2Model.scriptExcerpt}
+                </p>
+              </div>
+            )}
+
+            <div className="klib0912-ep2-cta-row">
+              <a
+                href={ep2Model.ctaHref}
+                className="klib0912-cta-primary"
+                aria-disabled={!ep2Model.needsPlan && busyVideoId === episode2.parentVideoId ? true : undefined}
+                onClick={(ev) => handleEpisode2Click(ev, episode2, ep2Model)}
+              >
+                {!ep2Model.needsPlan && busyVideoId === episode2.parentVideoId
+                  ? ROTULO_ESPERANDO
+                  : ep2Model.ctaLabel}
+              </a>
+              <span className="klib0912-ep2-note">{ep2Model.helperNote}</span>
+            </div>
+          </div>
+
+          <aside className="klib0912-ep2-bridge" aria-label="Continuation from previous film">
+            <div className="klib0912-ep2-thumb-wrap">
+              {episode2.parentThumbnailUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={episode2.parentThumbnailUrl} alt="" />
+              ) : episode2.parentVideoUrl ? (
+                <video
+                  src={comPrimeiroQuadro(episode2.parentVideoUrl)}
+                  muted
+                  playsInline
+                  preload="metadata"
+                />
+              ) : null}
+              <div className="klib0912-ep2-thumb-scrim" />
+              <span className="klib0912-ep2-chain-pill">
+                Ep. {Math.max(1, episode2.episodeNumber - 1)} → Ep. {episode2.episodeNumber}
+              </span>
+              <div className="klib0912-ep2-parent-caption">{episode2.parentTitle}</div>
+            </div>
+            <div className="klib0912-ep2-bridge-meta">
+              <span>Continuing from Film {Math.max(1, episode2.episodeNumber - 1)}</span>
+              {episode2.parentDuration ? <span>{episode2.parentDuration}s</span> : null}
+            </div>
+          </aside>
+        </section>
+      )}
+
+      {/* ── EMPTY STATE (0 FILMS) ── */}
+      {!loadError && films.length === 0 && (
+        <section className="klib0912-empty" aria-label="Empty library">
+          <div className="klib0912-empty-emblem" aria-hidden="true">
+            ▷
+          </div>
+          <h2>Your screening room is ready</h2>
+          <p>
+            Create your first narrated film. As soon as it finishes, Episode 2 is written automatically and waits for you right at the top.
+          </p>
+          <Link
+            href="/create/film"
+            className="klib0912-cta-primary"
+            onClick={() =>
+              void trackEvent('library_create_clicked', {
+                tab: 'videos',
+                video_count: 0,
+                placement: 'empty',
+              })
+            }
+          >
+            Create your first film →
+          </Link>
+        </section>
+      )}
+
+      {/* ── SECTION 2: BIG CINEMA PLAYER (SCREENING STAGE) ── */}
+      {!loadError && activeFilm && (
+        <section className="klib0912-stage" aria-label="Screening player">
+          <div className="klib0912-stage-screen">
+            {activeFilm.thumbnail_url && (
+              <div
+                className="klib0912-stage-ambient"
+                style={{ backgroundImage: `url("${activeFilm.thumbnail_url}")` }}
+                aria-hidden="true"
+              />
+            )}
+            {activeSrc ? (
+              <video
+                key={activeFilm.id}
+                className="klib0912-stage-video"
+                src={comPrimeiroQuadro(activeSrc)}
+                poster={activeFilm.thumbnail_url ?? undefined}
+                controls
+                playsInline
+                preload="metadata"
+              />
+            ) : (
+              <div style={{ position: 'relative', zIndex: 1, color: '#aeb3b8', fontSize: 14 }}>
+                {filmStateLabel(activeFilm)}
+              </div>
+            )}
+          </div>
+
+          <div className="klib0912-stage-info">
+            <div>
+              <div className="klib0912-stage-meta-top">
+                <span className="klib0912-chip is-amber">{filmStateLabel(activeFilm)}</span>
+                {activeEngine && <span className="klib0912-chip">{activeEngine}</span>}
+                {activeFilm.duration ? <span className="klib0912-chip">{activeFilm.duration}s</span> : null}
+                {activeFilm.enhanced_url && <span className="klib0912-chip is-amber">HD</span>}
+              </div>
+              <h2 className="klib0912-stage-title">{activeFilm.title}</h2>
+              <p className="klib0912-stage-date">
+                Created {formatRelativeDate(activeFilm.created_at)}
+                {films.length > 1 ? ` · Selected from ${films.length} films` : ''}
+              </p>
+              {activeFilm.topic && activeFilm.topic.trim() !== activeFilm.title.trim() && (
+                <p className="klib0912-stage-topic">{activeFilm.topic}</p>
+              )}
+            </div>
+
+            <div className="klib0912-stage-actions">
+              {activeSrc && (
+                <button
+                  type="button"
+                  className="klib0912-act-btn is-primary"
+                  onClick={() => void handleDownload(activeFilm)}
+                >
+                  ↓ Download MP4
+                </button>
+              )}
+              <button
+                type="button"
+                className="klib0912-act-btn"
+                onClick={() => void handleShare(activeFilm)}
+              >
+                {copiedId === activeFilm.id ? '✓ Link copied' : '↗ Share'}
+              </button>
+              <Link
+                href={buildRemakeHref(activeFilm)}
+                className="klib0912-act-btn"
+                onClick={() =>
+                  void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'remake', video_id: activeFilm.id })
+                }
+              >
+                ↻ Remake
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── SECTION 3: SEARCH, FILTERS & LIVING HOVER-PLAY GALLERY (2+ FILMS) ── */}
+      {!loadError && films.length > 1 && (
+        <section aria-label="Your films">
+          <div className="klib0912-section-head">
+            <h2>Your films</h2>
+            <span>
+              {filteredFilms.length} of {films.length} shown · hover to preview
+            </span>
+          </div>
+
+          {films.length > 1 && (
+            <div className="klib0912-toolbar">
+              <div className="klib0912-pills" role="group" aria-label="Filter films">
+                {(['all', 'ready', 'favorites'] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={filter === kind}
+                    className={`klib0912-pill${filter === kind ? ' is-on' : ''}`}
+                    onClick={() => setFilter(kind)}
+                  >
+                    {kind === 'all'
+                      ? `All (${films.length})`
+                      : kind === 'ready'
+                        ? `Ready (${readyCount})`
+                        : `Favorites (${favorites.size})`}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="klib0912-pill"
+                  onClick={() => setSort((s) => (s === 'newest' ? 'title' : 'newest'))}
+                >
+                  Sort: {sort === 'newest' ? 'Newest' : 'A–Z'}
+                </button>
+              </div>
+
+              <div className="klib0912-search-wrap">
+                <span className="klib0912-search-icon" aria-hidden="true">
+                  ⌕
+                </span>
+                <input
+                  type="search"
+                  className="klib0912-search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search by title or engine…"
+                  aria-label="Search your films"
+                />
+              </div>
+            </div>
+          )}
+
+          {filteredFilms.length === 0 ? (
+            <div className="klib0912-empty" style={{ padding: '36px 20px' }}>
+              <p>No films match your current filter.</p>
+              <button
+                type="button"
+                className="klib0912-act-btn"
+                onClick={() => {
+                  setQuery('')
+                  setFilter('all')
+                }}
+              >
+                Reset filters
+              </button>
+            </div>
+          ) : (
+            <div className="klib0912-grid">
+              {filteredFilms.map((film) => {
+                const src = filmPlayableUrl(film)
+                const engine = engineLabelFor(film.quality_mode, film.engine_used)
+                const isSelected = activeFilm?.id === film.id
+                const isFav = favorites.has(film.id)
+                return (
+                  <article
+                    key={film.id}
+                    className={`klib0912-card${isSelected ? ' is-active' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="klib0912-fav-btn"
+                      aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                      aria-pressed={isFav}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        toggleFavorite(film.id)
+                      }}
+                    >
+                      {isFav ? '★' : '☆'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="klib0912-card-media"
+                      onClick={() => {
+                        setSelectedId(film.id)
+                        void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'select', video_id: film.id })
+                      }}
+                      aria-label={`Play ${film.title}`}
+                    >
+                      {src ? (
+                        <video
+                          src={comPrimeiroQuadro(src)}
+                          poster={film.thumbnail_url ?? undefined}
+                          muted
+                          loop
+                          playsInline
+                          preload={film.thumbnail_url ? 'none' : 'metadata'}
+                          onMouseEnter={(e) => {
+                            if (!prefersReducedMotion()) e.currentTarget.play().catch(() => {})
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.pause()
+                            e.currentTarget.currentTime = 0
+                          }}
+                        />
+                      ) : film.thumbnail_url ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={film.thumbnail_url} alt="" />
+                      ) : null}
+
+                      <div className="klib0912-card-scrim" />
+
+                      <div className="klib0912-card-top">
+                        {engine && <span className="klib0912-badge-glass">{engine}</span>}
+                      </div>
+
+                      <div className="klib0912-card-bottom">
+                        <h3 className="klib0912-card-title">{film.title}</h3>
+                        <div className="klib0912-card-sub">
+                          <span>{filmStateLabel(film)}</span>
+                          {film.duration ? <span>· {film.duration}s</span> : null}
+                          <span>· {formatRelativeDate(film.created_at)}</span>
+                        </div>
+                      </div>
+                    </button>
+
+                    <div className="klib0912-card-foot">
+                      {src && (
+                        <button
+                          type="button"
+                          className="klib0912-mini-btn"
+                          onClick={() => void handleDownload(film)}
+                        >
+                          ↓ Save
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="klib0912-mini-btn"
+                        onClick={() => void handleShare(film)}
+                      >
+                        {copiedId === film.id ? '✓ Copied' : '↗ Share'}
+                      </button>
+                      <Link
+                        href={buildRemakeHref(film)}
+                        className="klib0912-mini-btn"
+                        onClick={() =>
+                          void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'remake', video_id: film.id })
+                        }
+                      >
+                        ↻ Remake
+                      </Link>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  )
+}

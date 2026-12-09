@@ -1,11 +1,37 @@
 // KINEO-LIBRARY-2026-08-17 — hub de assets do usuario (fundador: "a pessoa
 // ver os projetos que ela tem — videos, imagens, audios — num menu so").
+// KINEO-DUELO-LIBRARY-0912 — nova Library ("Screening Room · Luz de set") atrás
+// da chave LIBRARY_CINEMA_0912_MODE = 'internal' (só conta da casa exata vê;
+// todos os demais seguem na LibraryClient + VideoCollection atual sem mudança).
+import { createClient } from '@/lib/supabase/server'
 import LibraryClient from './LibraryClient'
 import VideoCollection from '@/components/library/VideoCollection'
 import MrrReactivationReturn from '@/components/growth/MrrReactivationReturn'
+import LibraryCinema0912 from '@/components/library/LibraryCinema0912'
+import { libraryCinema0912Ativo } from '@/lib/library/libraryCinema0912'
+import { loadLibraryCinemaData } from '@/lib/library/libraryEpisode2Server'
 
 export const metadata = { title: 'Library — Kineo' }
 
-export default function LibraryPage() {
+export default async function LibraryPage() {
+  try {
+    const supabase = createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user && libraryCinema0912Ativo(user.email)) {
+      const cinema = await loadLibraryCinemaData(supabase, user.id)
+      return (
+        <>
+          <MrrReactivationReturn />
+          <LibraryCinema0912
+            films={cinema.films}
+            episode2={cinema.episode2}
+            loadError={cinema.loadError}
+          />
+        </>
+      )
+    }
+  } catch {
+    /* falha aberta para a Library atual */
+  }
   return <LibraryClient videoCollection={<><MrrReactivationReturn /><div id="mrr-library-films"><VideoCollection embedded /></div></>} />
 }

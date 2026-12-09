@@ -1,0 +1,198 @@
+// KINEO-DUELO-LIBRARY-0912 — leitura server-side do acervo e do roteiro do Episódio 2 (custo zero, sem IA).
+// Mesma ordem de fontes de lib/episode2Email.ts e app/api/cron/send-episode2/route.ts:
+//   1. events.next_episode_written (lib/nextEpisodeMemoria.ts)
+//   2. events.season_written (lib/temporadaServer.ts)
+//   3. fallback honesto: tema do filme anterior ("your theme is already prefilled")
+
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { createClient as createServiceClient } from '@supabase/supabase-js'
+import { engineLabelFor } from '@/lib/engineLabel'
+import { EPISODIO_ESCRITO_EVENT, lerGravado, memoriaAindaVale } from '@/lib/nextEpisodeMemoria'
+import { temporadaGravada } from '@/lib/temporadaServer'
+import { creditCostForDuration, normalizeQuality } from '@/lib/credits/engineCost'
+import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
+import {
+  resolverFonteEpisodio2,
+  type CinemaFilm,
+  type LibraryEpisode2Draft,
+} from '@/lib/library/libraryCinema0912'
+
+const PAID_PLANS = new Set(['starter', 'creator', 'studio', 'pro', 'agency'])
+
+export type LibraryCinemaData = {
+  films: CinemaFilm[]
+  episode2: LibraryEpisode2Draft | null
+  balance: number | null
+  loadError: boolean
+}
+
+function normalizeFilmTitle(row: { title?: string | null; topic?: string | null }): string {
+  const t = typeof row.title === 'string' ? row.title.trim() : ''
+  if (t) return t.slice(0, 140)
+  const topicFirstLine = typeof row.topic === 'string' ? row.topic.split('\n')[0]?.trim() : ''
+  if (topicFirstLine) return topicFirstLine.slice(0, 140)
+  return 'Untitled film'
+}
+
+export async function loadLibraryCinemaData(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<LibraryCinemaData> {
+  // 1. Ler filmes do usuário (mesma query autenticada de VideoCollection.tsx, com fallback sem engine_used)
+  let rawRows: Array<Record<string, unknown>> = []
+  const collection = await supabase
+    .from('videos')
+    .select(
+      'id, title, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_at, engine_used',
+    )
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1000)
+
+  if (collection.error && /column .* does not exist|42703/.test(collection.error.message ?? '')) {
+    const legacy = await supabase
+      .from('videos')
+      .select(
+        'id, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_at',
+      )
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1000)
+    if (legacy.error) {
+      return { films: [], episode2: null, balance: null, loadError: true }
+    }
+    rawRows = (legacy.data ?? []).map((v) => ({ ...v, title: null, engine_used: null }))
+  } else if (collection.error) {
+    return { films: [], episode2: null, balance: null, loadError: true }
+  } else {
+    rawRows = (collection.data ?? []) as Array<Record<string, unknown>>
+  }
+
+  const films: CinemaFilm[] = rawRows.map((row) => ({
+    id: String(row.id),
+    title: normalizeFilmTitle({
+      title: typeof row.title === 'string' ? row.title : null,
+      topic: typeof row.topic === 'string' ? row.topic : null,
+    }),
+    topic: typeof row.topic === 'string' ? row.topic : null,
+    video_url: typeof row.video_url === 'string' ? row.video_url : null,
+    enhanced_url: typeof row.enhanced_url === 'string' ? row.enhanced_url : null,
+    thumbnail_url: typeof row.thumbnail_url === 'string' ? row.thumbnail_url : null,
+    status: typeof row.status === 'string' ? row.status : null,
+    quality_mode: typeof row.quality_mode === 'string' ? row.quality_mode : null,
+    engine_used: typeof row.engine_used === 'string' ? row.engine_used : null,
+    duration: typeof row.duration === 'number' && Number.isFinite(row.duration) ? row.duration : null,
+    created_at: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
+    platform: typeof row.platform === 'string' ? row.platform : null,
+    published_at: typeof row.published_at === 'string' ? row.published_at : null,
+    credits_used: typeof row.credits_used === 'number' ? row.credits_used : null,
+  }))
+
+  // 2. Ler saldo e entitlement do perfil (para decidir Editor vs Planos sem preço literal)
+  let balance: number | null = null
+  let treatAsPaid = true
+  try {
+    const { data: prof } = await supabase
+      .from('profiles')
+      .select(`video_credits, plan, ${TRIAL_ENTITLEMENT_COLUMNS}`)
+      .eq('id', userId)
+      .maybeSingle()
+    if (prof && typeof prof.video_credits === 'number' && Number.isFinite(prof.video_credits)) {
+      balance = Math.floor(prof.video_credits)
+    }
+    if (prof) {
+      const plan = String(prof.plan ?? '').toLowerCase()
+      treatAsPaid = getEffectiveEntitlement(prof as never, { isPaidAccount: PAID_PLANS.has(plan) }).treatAsPaid
+    }
+  } catch {
+    balance = null
+  }
+
+  // 3. Filme concluído mais recente (fora anúncios) para montar o cartão do 2º vídeo / próximo episódio
+  const completedFilms = films.filter(
+    (f) => f.status === 'completed' && Boolean(f.enhanced_url || f.video_url) && f.platform !== 'Studio Ads',
+  )
+  const latest = completedFilms[0] ?? null
+  if (!latest) {
+    return { films, episode2: null, balance, loadError: false }
+  }
+
+  // 4. Ler roteiro gravado na ordem da casa: next_episode_written → season_written → fallback honesto
+  const svcUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const svcKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const reader =
+    svcUrl && svcKey
+      ? createServiceClient(svcUrl, svcKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        })
+      : supabase
+
+  let written: ReturnType<typeof lerGravado> = null
+  let seasonEp2: { title: string; seed: string } | null = null
+  try {
+    const { data: evRows } = await reader
+      .from('events')
+      .select('metadata, created_at')
+      .eq('user_id', userId)
+      .eq('name', EPISODIO_ESCRITO_EVENT)
+      .eq('session_id', latest.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+    const row = Array.isArray(evRows) && evRows[0] ? evRows[0] : null
+    if (row && memoriaAindaVale(row.created_at as string | null, Date.now())) {
+      written = lerGravado(row.metadata)
+    }
+  } catch {
+    written = null
+  }
+
+  if (!written) {
+    try {
+      const temporada = await temporadaGravada(reader, userId, latest.id)
+      if (temporada?.episodes[0]) {
+        seasonEp2 = { title: temporada.episodes[0].title, seed: temporada.episodes[0].seed }
+      }
+    } catch {
+      seasonEp2 = null
+    }
+  }
+
+  const resolved = resolverFonteEpisodio2({
+    written,
+    season: seasonEp2,
+    filmTitle: latest.title,
+    completedFilmCount: completedFilms.length,
+  })
+  if (!resolved) {
+    return { films, episode2: null, balance, loadError: false }
+  }
+
+  let estimatedCost: number | null = null
+  try {
+    const quality = normalizeQuality(latest.quality_mode)
+    const secs = latest.duration && latest.duration > 0 ? latest.duration : 15
+    estimatedCost = creditCostForDuration(quality, treatAsPaid, secs)
+  } catch {
+    estimatedCost = null
+  }
+
+  const episode2: LibraryEpisode2Draft = {
+    parentVideoId: latest.id,
+    parentTitle: latest.title,
+    parentThumbnailUrl: latest.thumbnail_url,
+    parentVideoUrl: latest.enhanced_url || latest.video_url,
+    parentEngineLabel: engineLabelFor(latest.quality_mode, latest.engine_used),
+    parentQualityMode: latest.quality_mode,
+    parentDuration: latest.duration,
+    episodeNumber: resolved.episodeNumber,
+    source: resolved.source,
+    episodeTitle: resolved.episodeTitle,
+    scriptPreview: resolved.scriptPreview,
+    fullScript: resolved.fullScript,
+    words: resolved.words,
+    balance,
+    estimatedCost,
+  }
+
+  return { films, episode2, balance, loadError: false }
+}
