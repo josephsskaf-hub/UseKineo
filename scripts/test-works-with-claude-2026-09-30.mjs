@@ -124,7 +124,7 @@ function tryProblems(code, panelCode) {
   if (!/<ClaudePromptLink href=\{claudePromptHref\(pr\.prompt\)\} preset=\{pr\.id\}/.test(code)) probs.push('"Try in Claude" fora do ClaudePromptLink (sem medição) ou sem a frase de conexão')
   if (!/target="_blank"/.test(promptLink) || !/rel="noopener/.test(promptLink)) probs.push('"Try in Claude" sem aba nova/noopener')
   // Aba ChatGPT "em breve" (não existe app nosso lá).
-  if (!/Developer mode/.test(panelCode) || !/in review/.test(panelCode) || /chatgpt\.com\/(plugins|apps|g\/)/.test(panelCode)) probs.push('aba ChatGPT sem o caminho real (Developer mode) ou promete app de loja que ainda está em análise') // KINEO-MCP-STUDIO-AJUSTE-2010 — reancorado: Kineo Studio no ar no ChatGPT
+  if (!/Developer mode/.test(panelCode) || !panelCode.includes('Kineo AI is in the ChatGPT app directory</a>: it writes and saves a narration script you open in Kineo') || !panelCode.includes('href={CHATGPT_SCRIPTS_LISTING_URL}') || /chatgpt\.com\/(plugins|apps|g\/)/.test(panelCode)) probs.push('aba ChatGPT sem o caminho real (Developer mode), sem o link da listagem real do Kineo AI ou com link de loja digitado à mão') // KINEO-PLUGIN-NO-DIRETORIO-0912 — reancorado: Kineo AI 1.1.0 no diretório do ChatGPT desde 07/12; só o link da constante, e só "escreve o roteiro" // KINEO-MCP-STUDIO-AJUSTE-2010 — reancorado: Kineo Studio no ar no ChatGPT
   if (OVERCLAIM.test(visible(panelCode))) probs.push(`painel promete demais: ${visible(panelCode).match(OVERCLAIM)[0]}`)
   return probs
 }
@@ -186,7 +186,7 @@ ok(tryProblems(page.replace('write a 35-second narrated YouTube Short from this 
   ok(m12 !== connectLib && libProblems(m12).length > 0, '(M12) pedido sem a frase de conexão → vermelho')
 }
 ok(tryProblems(page.replace('Try in Claude ↗', '<video src="/previews/x.mp4" />Try in Claude ↗'), panel).length > 0, '(M13) clipe velho de volta num cartão de pedido → vermelho') // KINEO-MCP-STUDIO-AJUSTE-2010 — reancorado: os clipes saíram dos cartões
-ok(tryProblems(page, panel.replace('The Kineo MCP app for the ChatGPT store is in review.', 'Open the Kineo app in ChatGPT: https://chatgpt.com/plugins/kineo')).length > 0, // KINEO-MCP-STUDIO-AJUSTE-2010 — reancorado
+ok(tryProblems(page, panel.replace('Kineo AI is in the ChatGPT app directory</a>: it writes and saves a narration script you open in Kineo.', 'Open the Kineo app in ChatGPT: https://chatgpt.com/plugins/kineo')).length > 0, // KINEO-MCP-STUDIO-AJUSTE-2010 — reancorado
    '(M14) aba ChatGPT prometendo app que não existe → vermelho')
 const mut = (patch) => oneClickProblems({ ...oneClick, ...patch }).length > 0
 ok(mut({ clientCode: connectClient.replace("window.open(CLAUDE_ADD_CONNECTOR_URL, '_blank', 'noopener')", '') }), '(M15) gesto que não abre o modal → vermelho')

@@ -33,7 +33,9 @@ try {
   const on = markup(true, 'chatgpt')
   for (const surface of Object.keys(off)) {
     assert.match(off[surface], /Plus or higher/)
-    assert.ok(!off[surface].includes(scriptsListing))
+    // KINEO-PLUGIN-NO-DIRETORIO-0912 [dono 09/12 "A 1 + 2"]: com a chave OFF a listagem real do Kineo AI (no ar desde 07/12) pode
+    // aparecer, mas só na frase honesta "escreve e salva o roteiro"; o guia do Studio (Business/Enterprise/Edu) segue atrás da chave.
+    assert.ok(!off[surface].includes(scriptsListing) || off[surface].includes('Kineo AI is in the ChatGPT app directory</a>: it writes and saves a narration script you open in Kineo.'), surface)
     assert.doesNotMatch(on[surface], /Plus or higher|Plus ou superior|still in review|is in review/)
     assert.match(on[surface], /Business, Enterprise or Edu/)
     assert.match(on[surface], /Pro supports read-only/)

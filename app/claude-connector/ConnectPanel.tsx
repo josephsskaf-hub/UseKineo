@@ -329,7 +329,9 @@ export function ChatgptConnectSteps({ pasteNote = true }: { pasteNote?: boolean 
           </p>
           <p style={small}>
             {pasteNote ? <>Prefer to paste? The <a href="/chatgpt" style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>paste page</a>{' '}
-            still works. </> : null}The Kineo MCP app for the ChatGPT store is in review.
+            still works. </> : null}{/* KINEO-PLUGIN-NO-DIRETORIO-0912 [dono 09/12 "A 1 + 2"]: o Kineo AI 1.1.0 está no diretório do ChatGPT desde 07/12; a frase
+            "in review" ficou velha. O Kineo AI escreve e salva o roteiro, e o filme é feito na Kineo (nada de "gera dentro do ChatGPT"). */}
+            Just need the script? <a href={CHATGPT_SCRIPTS_LISTING_URL} style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>Kineo AI is in the ChatGPT app directory</a>: it writes and saves a narration script you open in Kineo.
           </p>
         </StepCard>
       </ol>
