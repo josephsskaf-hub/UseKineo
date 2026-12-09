@@ -9,6 +9,7 @@ import { filmNoteScore } from './filmNotes'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
 import { landingSessionSourceClass } from '@/lib/acquisitionSource'
+import { BOT_REASON_SEM_ORIGEM } from '@/lib/requestIdentity'
 import { classificarCheckouts, lerPeriodoCheckout } from './checkoutHonesto'
 import { COUNTRY_START, firstHumanLandings, type Account, type Landing, type CountryFunnelRow } from './fluxoPaisComprador'
 import { brasilDay, growthDays } from './growthDays0612'
@@ -19,7 +20,7 @@ type Video = {id:string; user_id:string; created_at:string; video_url:string|nul
 type Review = {link:string; quando:string; nota:number|string; updated_at:string|null; fonte:string|null}
 type ReviewedVideo = Video & {status:string|null;quality_mode:string|null}
 type Subscription = {user_id:string; name:string; created_at:string; metadata:Record<string,unknown>|null}
-type SourceLanding = Landing & {source?:string; utm_source?:string; referrer_host?:string; surface?:string; bot_family?:string}
+type SourceLanding = Landing & {source?:string; utm_source?:string; referrer_host?:string; surface?:string; bot_family?:string; bot_reason?:string}
 const botFamilies = new Set(['googlebot','adsbot','bingbot','gptbot','chatgpt-user','oai-searchbot','claudebot','perplexity','headless','monitor','outro'])
 
 function eventsByDay<T extends {created_at:string}>(events:T[]) {
@@ -142,7 +143,8 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     day.visits++
     if (l.is_bot === 'true') {
       day.bots++
-      const family = l.bot_family && botFamilies.has(l.bot_family) ? l.bot_family : 'Sem identificação'
+      // KINEO-ROBOS-0912 — robô de User-Agent de navegador marcado pelo país + origem: rótulo próprio, o que a regra mede.
+      const family = l.bot_reason === BOT_REASON_SEM_ORIGEM ? 'CN/SG/HK sem origem' : l.bot_family && botFamilies.has(l.bot_family) ? l.bot_family : 'Sem identificação'
       day.botFamilies[family] = (day.botFamilies[family] ?? 0)+1
     }
   }

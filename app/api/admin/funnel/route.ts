@@ -198,6 +198,8 @@ export interface FunnelData {
   // é ESTIMATIVA (pouso sem referrer e sem utm direto em página de conteúdo; pode incluir favoritos/links copiados).
   landingSourceMix: {
     sessions: number
+    // KINEO-ROBOS-0912 — pousos com is_bot=true deixados fora de `sessions` e das linhas.
+    botSessions: number
     rows: Array<{ source: string; sessions: number; estimate: boolean }>
   }
   firstVideoOnboarding: {
@@ -409,6 +411,12 @@ type EventRow = {
   session_id: string | null
   metadata: Record<string, unknown> | null
   path?: string | null
+}
+
+// KINEO-ROBOS-0912 — pouso etiquetado como robô pelo sink (/api/events): User-Agent de robô ou bot_reason do servidor.
+function isBotLanding(event: Pick<EventRow, 'metadata'>): boolean {
+  const flag = event.metadata?.is_bot
+  return flag === true || flag === 'true'
 }
 
 type PaidTier = 'starter' | 'basic' | 'pro' | 'unknown'
@@ -1181,23 +1189,28 @@ export async function GET(req: Request) {
 
     // KINEO-ORIGEM-IA-LOJAS-1610 — mistura de origem das SESSÕES de pouso (não pessoas). Evento novo traz metadata.source;
     // o antigo recebe a mesma regra em retrospecto (lib/acquisitionSource.ts, landingSessionSourceClass).
+    // KINEO-ROBOS-0912 — só sessões HUMANAS: o pouso com is_bot=true (User-Agent de robô, ou o robô de navegador de
+    // CN/SG/HK sem origem, bot_reason) sai da mistura e é contado à parte, para o rótulo dizer o que mede.
     const landingSourceCounts = new Map<string, number>()
     let landingSessionsTotal = 0
+    let landingBotSessions = 0
     for (const event of organicEventRows) {
       if (event.name !== 'landing_session_started') continue
+      if (isBotLanding(event)) { landingBotSessions += 1; continue }
       landingSessionsTotal += 1
       const cls = landingSessionSourceClass(event.metadata, event.path)
       landingSourceCounts.set(cls, (landingSourceCounts.get(cls) ?? 0) + 1)
     }
     const landingSourceMix = {
       sessions: landingSessionsTotal,
+      botSessions: landingBotSessions,
       rows: Array.from(landingSourceCounts.entries())
         .map(([source, sessions]) => ({ source, sessions, estimate: source === AI_ASSISTANT_LIKELY_SOURCE }))
         .sort((a, b) => b.sessions - a.sessions || a.source.localeCompare(b.source)),
     }
 
     const organicLandingRows = organicEventRows.filter((event) =>
-      event.name === 'landing_session_started' && isOrganicLandingPath(event.path)
+      event.name === 'landing_session_started' && isOrganicLandingPath(event.path) && !isBotLanding(event) // KINEO-ROBOS-0912
     )
     // A rolagem até o formulário mede interesse (`organic_handoff_opened`); o
     // submit mede intenção. São ações diferentes e cada numerador conta

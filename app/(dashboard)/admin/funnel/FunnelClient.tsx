@@ -124,7 +124,7 @@ export default function FunnelClient({ data: initialData, viewerEmail, denied }:
     topSource: null, topSourceSignups: 0,
   }
   // KINEO-ORIGEM-IA-LOJAS-1610 — sessões de pouso por origem; ai_assistant_likely é ESTIMATIVA.
-  const landingSourceMix = data.landingSourceMix ?? { sessions: 0, rows: [] }
+  const landingSourceMix = data.landingSourceMix ?? { sessions: 0, botSessions: 0, rows: [] }
   const sourceConversion = data.sourceConversion ?? {
     profilesAvailable: false,
     videosAvailable: false,
@@ -424,12 +424,14 @@ export default function FunnelClient({ data: initialData, viewerEmail, denied }:
         <section className="mb-7">
           <div className="mb-3">
             <h2 className="font-black tracking-tight" style={{ fontSize: '0.88rem', color: 'var(--muted2)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              Landing sessions by source · {fmt(landingSourceMix.sessions)} sessions
+              Human landing sessions by source · {fmt(landingSourceMix.sessions)} sessions
+              {(landingSourceMix.botSessions ?? 0) > 0 ? ` · ${fmt(landingSourceMix.botSessions ?? 0)} robot sessions left out` : ''}
             </h2>
             <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
               Sessions, not people. ai_assistant_likely is an ESTIMATE: no referrer and no utm, landing straight on a
               content/SEO page (never the home). ChatGPT links now open without utm or referrer; this class may also include
-              bookmarks and copied links. chatgpt = only visits with a chatgpt utm or referrer.
+              bookmarks and copied links. chatgpt = only visits with a chatgpt utm or referrer. Robots left out: bot
+              User-Agent, and (since 09/12) ai_assistant_likely landings from CN, SG or HK, which never signed up or interacted.
             </p>
           </div>
           <div className="rounded-2xl overflow-x-auto" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
