@@ -37,8 +37,13 @@ function confereModulo(M) {
   r.semIdIgualAntes = semId.href === RAW && semId.secondaryHtml === '' && idRuim.href === RAW
   const destino = M.emailFilmeDestino(ID)
   const q = new URLSearchParams(destino.split('?')[1] ?? '')
-  r.destinoPagina = destino.startsWith('/history?') && q.get('v') === ID && q.get('utm_source') === 'video_ready_email' && q.get('utm_medium') === 'email'
+  // KINEO-FILME-PRONTO-0912 [dono 09/12] — reancorado: o destino ligado é a REVELAÇÃO do filme (/studio/film-ready?v=<id>, com a oferta);
+  // o /history?v=<id> de 11/11 continua sendo o destino do interruptor desligado (EMAIL_FILME_REVELACAO_LIVE=false), conferido abaixo.
+  r.destinoPagina = destino.startsWith('/studio/film-ready?') && q.get('v') === ID && q.get('utm_source') === 'video_ready_email' && q.get('utm_medium') === 'email'
   r.destinoInterno = normalizeInternalRedirect(destino) === destino
+  const antes = M.emailFilmeDestino(ID, null, false)
+  const qa = new URLSearchParams(antes.split('?')[1] ?? '')
+  r.destinoDesligado = antes.startsWith('/history?') && qa.get('v') === ID && qa.get('utm_source') === 'video_ready_email' && normalizeInternalRedirect(antes) === antes
   r.interruptorLigado = M.EMAIL_FILME_NA_PAGINA_LIVE === true
   return r
 }
@@ -51,7 +56,8 @@ ok(c.mp4Secundario, 'o MP4 direto continua no e-mail: "or download the file"')
 ok(c.carimbo, 'o evento video_ready_email_sent ganha o carimbo film_page_link')
 ok(c.desligadoIgual, 'interruptor desligado: botão, texto e linha de antes')
 ok(c.semIdIgualAntes, 'sem id do filme (ou id inválido): o botão de antes, nunca um link quebrado')
-ok(c.destinoPagina, 'destino: /history?v=<id> com utm_source=video_ready_email')
+ok(c.destinoPagina, 'destino: a revelação /studio/film-ready?v=<id> com utm_source=video_ready_email (KINEO-FILME-PRONTO-0912)')
+ok(c.destinoDesligado, 'revelação desligada: o destino de 11/11, /history?v=<id>, byte a byte')
 ok(c.destinoInterno, 'o destino passa pelo guarda do login (normalizeInternalRedirect) sem mudar')
 ok(c.interruptorLigado, 'o interruptor nasce ligado')
 
@@ -75,7 +81,7 @@ ok(ST.includes('film_page_link: filmeBotao.paginaDoFilme,'), 'video_ready_email_
 // ── a rota do clique ──────────────────────────────────────────────────────────────────────────────────────────
 const R = lf('app/api/email/filme-pronto/route.ts')
 const rotaCerta = (t) => t.includes('videoIdValido(raw)')
-  && t.includes('normalizeInternalRedirect(emailFilmeDestino(videoId))')
+  && t.includes('normalizeInternalRedirect(emailFilmeDestino(videoId, deOnde))') // KINEO-FILME-PRONTO-0912 — a origem (entrega/lembrete) segue junto
   && t.includes('name: EMAIL_FILME_CLICKED_EVENT')
   && t.includes('`${origem}/login?redirect=${encodeURIComponent(destino)}`')
   && t.includes('NextResponse.redirect(url, 302)')
@@ -98,7 +104,9 @@ const m1 = confereModulo(carrega(FONTE.replace("label: '▶ Watch your film'", "
 ok(!m1.hrefPassaPeloClique, 'mutante: botão de volta ao MP4 cru com o interruptor ligado fica vermelho')
 const m2 = confereModulo(carrega(FONTE.replace('download the file</a>', '</a>')))
 ok(!m2.mp4Secundario, 'mutante: tirar a linha do MP4 fica vermelho')
-const m3 = confereModulo(carrega(FONTE.replace('return `/history?${', 'return `//evil.example/history?${')))
+const m3 = confereModulo(carrega(FONTE.replace('return `${EMAIL_FILME_REVELACAO_PATH}?${', 'return `//evil.example${EMAIL_FILME_REVELACAO_PATH}?${')))
+const m3b = confereModulo(carrega(FONTE.replace('return `/history?${', 'return `//evil.example/history?${')))
+ok(!m3b.destinoDesligado, 'mutante: destino desligado para fora do site fica vermelho')
 ok(!m3.destinoInterno || !m3.destinoPagina, 'mutante: destino para fora do site fica vermelho')
 const m4 = confereModulo(carrega(FONTE.replace("if (!live || !videoIdValido(input.videoId)) {", 'if (!live) {')))
 ok(!m4.semIdIgualAntes, 'mutante: aceitar id inválido fica vermelho')

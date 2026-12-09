@@ -1,0 +1,56 @@
+// KINEO-FILME-PRONTO-0912 [dono 09/12] — a REVELAÇÃO do filme pronto, aberta pelo link do e-mail de filme pronto.
+//
+// POR QUÊ: auditoria 09/12, item 2 — 18 de 47 pessoas (humano, país comprador, 14 dias) nunca viram o próprio filme pronto;
+// 17 delas receberam o e-mail, e o link abria a Library (a entrega: /history com o player; o lembrete: /history sem filme
+// nenhum), sem a oferta da tela de pronto. Aqui o filme toca grande (a mesma estreia da tela de criação, PremiereResult) e,
+// embaixo, a MESMA oferta da tela de pronto, decidida pelas MESMAS funções puras (film60UpsellEligible e a régua do
+// decideFilmDeliveryOffer: versão completa para o filme curto grátis; planos para quem não paga; nada para quem assina).
+//
+// Só leitura: o filme e o perfil são lidos com a sessão da própria pessoa (RLS) e filtrados pelo user.id. Filme de outra
+// conta, apagado ou não pronto: a tela diz isso e leva à Library. Nada é gerado nem cobrado aqui.
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import { videoIdValido, emailFilmeOrigemValida } from '@/lib/growth/emailFilmePronto'
+import { ofertaDaRevelacao, type OfertaDaRevelacao } from '@/lib/growth/ofertaDaRevelacao0912'
+import { REVELACAO_PATH } from '@/lib/growth/filmeProntoAviso0912'
+import FilmReadyReveal from './FilmReadyReveal'
+
+export const metadata = { title: 'Your film is ready — Kineo', robots: { index: false, follow: false } }
+export const dynamic = 'force-dynamic'
+
+type Search = Record<string, string | string[] | undefined>
+const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null
+
+export default async function FilmReadyPage({ searchParams }: { searchParams: Search }) {
+  const raw = um(searchParams.v)
+  const videoId = videoIdValido(raw) ? raw : null
+  const from = emailFilmeOrigemValida(um(searchParams.from)) ?? (um(searchParams.utm_source) === 'video_ready_email' ? 'delivery' : null)
+
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    const qs = new URLSearchParams()
+    for (const [k, v] of Object.entries(searchParams)) { const x = um(v); if (x) qs.set(k, x) }
+    redirect(`/login?redirect=${encodeURIComponent(`${REVELACAO_PATH}${qs.size ? `?${qs.toString()}` : ''}`)}`)
+  }
+
+  let film: { id: string; url: string; poster: string | null; title: string; seconds: number | null } | null = null
+  let oferta: OfertaDaRevelacao = 'none'
+  if (videoId) {
+    const [{ data: v }, { data: p }] = await Promise.all([
+      supabase.from('videos')
+        .select('id, video_url, thumbnail_url, title, topic, status, quality_mode, duration')
+        .eq('id', videoId).eq('user_id', user.id).maybeSingle(),
+      supabase.from('profiles').select('has_paid, plan').eq('id', user.id).maybeSingle(),
+    ])
+    const row = v as { id: string; video_url: string | null; thumbnail_url: string | null; title: string | null; topic: string | null; status: string | null; quality_mode: string | null; duration: number | null } | null
+    if (row && row.status === 'completed' && typeof row.video_url === 'string' && row.video_url.startsWith('https://')) {
+      const titulo = (row.title ?? '').trim() || (row.topic ?? '').split('\n')[0].trim().slice(0, 120) || 'Your film'
+      film = { id: row.id, url: row.video_url, poster: row.thumbnail_url, title: titulo, seconds: typeof row.duration === 'number' ? row.duration : null }
+      const perfil = p as { has_paid?: unknown; plan?: unknown } | null
+      oferta = ofertaDaRevelacao({ plan: perfil?.plan, hasPaid: perfil?.has_paid, quality: row.quality_mode, seconds: row.duration, delivered: true })
+    }
+  }
+
+  return <FilmReadyReveal film={film} requestedId={videoId} oferta={oferta} from={from} />
+}

@@ -21,6 +21,7 @@ import { trackEvent } from '@/lib/analytics'
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-ESTREIA-DOWNLOAD-1911
 import { estreiaBaixaPeloModulo, nomeDoVideoDaEstreia, superficieDaEstreia } from '@/lib/premiereDownload' // KINEO-ESTREIA-DOWNLOAD-1911
 import { useReadyBeacon } from '@/components/video/useReadyBeacon'
+import { CONVITE_AVISO_RECUSA, CONVITE_AVISO_RECUSADO_KEY, CONVITE_AVISO_TEXTO, FILME_PRONTO_0912_VERSION, estadoDoConvite } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import s from './premiere.module.css'
 import EsperaPerguntas0511 from './EsperaPerguntas0511' // KINEO-PERGUNTAS-NA-ESPERA-0511
 
@@ -59,7 +60,7 @@ const NOUN: Record<PremiereSurface, string> = {
 
 /** Título da aba quando fica pronto — o mesmo aviso em todas as telas. */
 export function usePremiereBeacon(ready: boolean, surface: PremiereSurface) {
-  useReadyBeacon(ready, `✓ Your ${NOUN[surface]} is ready`, `Your ${NOUN[surface]} is ready`)
+  useReadyBeacon(ready, `✓ Your ${NOUN[surface]} is ready`, `Your ${NOUN[surface]} is ready`, { surface }) // KINEO-FILME-PRONTO-0912 — a tela vai nos eventos film_ready_*
 }
 
 function useOnce(fn: () => void, when: boolean) {
@@ -80,29 +81,51 @@ function readPerm(): Perm {
   } catch { return 'unsupported' }
 }
 
+// KINEO-FILME-PRONTO-0912 [dono 09/12] — o convite discreto "Notify me when it's ready", que a pessoa pode recusar
+// ("No thanks" esconde e não volta). A permissão do navegador só é pedida no clique dela, nunca sozinha.
+function readDeclined(): boolean {
+  try { return localStorage.getItem(CONVITE_AVISO_RECUSADO_KEY) === '1' } catch { return false }
+}
+
 export function PremiereNotify({ surface }: { surface: PremiereSurface }) {
   const [perm, setPerm] = useState<Perm>('unsupported')
-  useEffect(() => { setPerm(readPerm()) }, [])
+  const [declined, setDeclined] = useState(false)
+  useEffect(() => { setPerm(readPerm()); setDeclined(readDeclined()) }, [])
   const noun = NOUN[surface]
-  if (perm === 'granted') {
+  const estado = estadoDoConvite(perm, declined)
+  if (estado === 'ligado') {
     return <span className={`${s.btn} ${s.btnOn}`} role="status">✓ We&apos;ll ping you when your {noun} is ready</span>
   }
-  if (perm === 'unsupported' || perm === 'denied') {
+  if (estado === 'aba') {
     return <span className={s.foot}>This tab will flash when your {noun} is ready.</span>
   }
+  if (estado === 'nada') return null
   return (
-    <button
-      type="button"
-      className={s.btn}
-      onClick={async () => {
-        let next: Perm = 'default'
-        try { next = (await Notification.requestPermission()) as Perm } catch { next = readPerm() }
-        setPerm(next)
-        void trackEvent('premiere_notify_opted', { surface, permission: next })
-      }}
-    >
-      <span aria-hidden="true">🔔</span> Ping me when it&apos;s ready
-    </button>
+    <span className={s.notifyInvite} data-notify-invite="">
+      <button
+        type="button"
+        className={s.btn}
+        onClick={async () => {
+          let next: Perm = 'default'
+          try { next = (await Notification.requestPermission()) as Perm } catch { next = readPerm() }
+          setPerm(next)
+          void trackEvent('premiere_notify_opted', { surface, permission: next, version: FILME_PRONTO_0912_VERSION })
+        }}
+      >
+        <span aria-hidden="true">🔔</span> {CONVITE_AVISO_TEXTO}
+      </button>
+      <button
+        type="button"
+        className={s.notifyDecline}
+        onClick={() => {
+          try { localStorage.setItem(CONVITE_AVISO_RECUSADO_KEY, '1') } catch { /* sem storage: some só nesta tela */ }
+          setDeclined(true)
+          void trackEvent('premiere_notify_declined', { surface, version: FILME_PRONTO_0912_VERSION })
+        }}
+      >
+        {CONVITE_AVISO_RECUSA}
+      </button>
+    </span>
   )
 }
 

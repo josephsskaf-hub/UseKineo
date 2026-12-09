@@ -8,6 +8,8 @@ import {
   EMAIL_FILME_CLICKED_EVENT,
   EMAIL_FILME_VERSION,
   emailFilmeDestino,
+  emailFilmeOrigemValida, // KINEO-FILME-PRONTO-0912
+  EMAIL_FILME_REVELACAO_LIVE, // KINEO-FILME-PRONTO-0912
   videoIdValido,
 } from '@/lib/growth/emailFilmePronto'
 
@@ -29,7 +31,9 @@ export async function GET(req: NextRequest) {
   const raw = req.nextUrl.searchParams.get('v')
   const videoId = videoIdValido(raw) ? raw : null
   // Sem id válido: a lista de filmes da pessoa, que mostra o mais novo primeiro.
-  const destino = (videoId ? normalizeInternalRedirect(emailFilmeDestino(videoId)) : null) ?? '/history'
+  // KINEO-FILME-PRONTO-0912 — de qual e-mail veio (entrega ou lembrete do cron) e a revelação do filme como destino.
+  const deOnde = emailFilmeOrigemValida(req.nextUrl.searchParams.get('from'))
+  const destino = (videoId ? normalizeInternalRedirect(emailFilmeDestino(videoId, deOnde)) : null) ?? '/history'
 
   let userId: string | null = null
   try {
@@ -51,6 +55,8 @@ export async function GET(req: NextRequest) {
         signed_in: Boolean(userId),
         bot: !ua || ROBO.test(ua),
         version: EMAIL_FILME_VERSION,
+        from: deOnde ?? 'delivery', // KINEO-FILME-PRONTO-0912
+        reveal: EMAIL_FILME_REVELACAO_LIVE && Boolean(videoId), // KINEO-FILME-PRONTO-0912 — o clique foi para a revelação?
       },
     })
   } catch {

@@ -14,6 +14,7 @@ import type { PacoteDePublicacao } from '@/lib/publishPack'
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
 import { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'
 import { FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
+import { emailFilmeHref, videoIdValido } from '@/lib/growth/emailFilmePronto' // KINEO-FILME-PRONTO-0912 — o link do lembrete abre a revelação do filme
 
 // send-video-ready — Medida 6 do PLANO-SEMANA-2026-08-03 (Bloco B, gerar→baixar).
 //
@@ -154,6 +155,10 @@ const CHATGPT_DOOR_CAMPAIGN = 'video_ready_chatgpt'
 
 function buildEmail(userId: string, video: ReadyVideo, ctx: EmailContext) {
   const url = lifecycleUrl('/history', `video_ready${ctx.sawIt ? '_seen' : ''}`)
+  // KINEO-FILME-PRONTO-0912 [dono 09/12] — o link deste lembrete abria a Library solta (/history, sem filme nenhum). Com o id do
+  // filme, ele passa pela rota que conta o clique e abre a revelação DESTE filme, com a oferta (from=nudge separa do e-mail de
+  // entrega). Sem id válido, o link de antes. O texto do e-mail não muda: só o link.
+  const filmUrl = videoIdValido(video.id) ? emailFilmeHref(APP_URL, video.id, 'nudge') : url
   const title = (video.title ?? '').trim()
   const safeTitle = escapeHtmlText(title)
 
@@ -255,7 +260,7 @@ Write the next episode with ChatGPT (or Claude, or Gemini) — grab our prompt, 
 
 ${headlineText}
 
-Watch it and grab the download here: ${url}
+Watch it and grab the download here: ${filmUrl}
 
 Your video is private by default. Download the MP4 if you want to send it directly.
 ${film60Text}${shareText}${packText}${feedbackRowText(video.id, APP_URL, 'video_ready_email')}${chatgptText}
@@ -265,14 +270,14 @@ Kineo Team
 usekineo.com`
 
   const thumbHtml = video.thumb
-    ? `<p style="margin:0 0 14px;"><a href="${url}"><img src="${video.thumb}" alt="Your video" width="180" style="display:block;border-radius:12px;max-width:180px;" /></a></p>`
+    ? `<p style="margin:0 0 14px;"><a href="${filmUrl}"><img src="${video.thumb}" alt="Your video" width="180" style="display:block;border-radius:12px;max-width:180px;" /></a></p>`
     : ''
 
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111;line-height:1.6;max-width:480px;">
   <p style="margin:0 0 14px;">Hey,</p>
   <p style="margin:0 0 14px;">${headlineHtml}</p>
   ${thumbHtml}
-  <p style="margin:0 0 24px;"><a href="${url}" style="display:inline-block;background:${film60 ? 'transparent' : '#2997ff'};color:${film60 ? '#176dbb' : '#ffffff'};border:${film60 ? '1px solid #cbd5e1' : 'none'};text-decoration:none;font-weight:bold;font-size:15px;padding:12px 26px;border-radius:10px;">${ctx.sawIt ? 'Download the MP4' : 'Watch &amp; download'} &rarr;</a></p>
+  <p style="margin:0 0 24px;"><a href="${filmUrl}" style="display:inline-block;background:${film60 ? 'transparent' : '#2997ff'};color:${film60 ? '#176dbb' : '#ffffff'};border:${film60 ? '1px solid #cbd5e1' : 'none'};text-decoration:none;font-weight:bold;font-size:15px;padding:12px 26px;border-radius:10px;">${ctx.sawIt ? 'Download the MP4' : 'Watch &amp; download'} &rarr;</a></p>
   <p style="margin:0 0 14px;color:#475569;font-size:14px;">Your video is private by default. Download the MP4 if you want to send it directly.</p>
   ${film60Html}
   ${shareHtml}

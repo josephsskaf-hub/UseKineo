@@ -31,14 +31,37 @@ export function videoIdValido(raw: unknown): raw is string {
   return typeof raw === 'string' && VIDEO_ID.test(raw)
 }
 
-/** O link do e-mail: passa pela rota que conta o clique e segue para a página do filme. */
-export function emailFilmeHref(appUrl: string, videoId: string): string {
-  return `${appUrl.replace(/\/$/, '')}${EMAIL_FILME_CLICK_PATH}?${new URLSearchParams({ v: videoId }).toString()}`
+// KINEO-FILME-PRONTO-0912 [dono 09/12] — "o link do e-mail de filme pronto abre a revelação do próprio filme, com a oferta, e
+// não a Library solta". Auditoria 09/12, item 2: 18 de 47 nunca viram o filme pronto; 17 delas receberam este e-mail. O
+// destino passa a ser /studio/film-ready?v=<id>: o filme tocando grande (a mesma estreia da tela de criação) e, embaixo, a
+// MESMA oferta da tela de pronto (versão completa para quem tem o filme curto grátis; planos para quem não paga). O lembrete
+// do cron (send-video-ready), que abria /history sem filme nenhum, passa pela mesma rota com from=nudge. O texto dos dois
+// e-mails não muda: só o link. Interruptor desligado = o destino de antes (/history?v=<id>), byte a byte.
+export const EMAIL_FILME_REVELACAO_LIVE = true as boolean
+/** A página da revelação (mesmo valor de REVELACAO_PATH em lib/growth/filmeProntoAviso0912; este módulo não importa nada). */
+export const EMAIL_FILME_REVELACAO_PATH = '/studio/film-ready'
+/** De qual e-mail veio o clique: a entrega imediata (sem marca) ou o lembrete do cron. */
+export type EmailFilmeOrigem = 'nudge'
+
+export function emailFilmeOrigemValida(raw: unknown): EmailFilmeOrigem | null {
+  return raw === 'nudge' ? 'nudge' : null
 }
 
-/** Para onde a rota do clique manda: a página do filme, com o filme marcado e a origem do e-mail. Sempre relativo. */
-export function emailFilmeDestino(videoId: string): string {
-  return `/history?${new URLSearchParams({ v: videoId, utm_source: EMAIL_FILME_UTM_SOURCE, utm_medium: 'email', utm_campaign: 'film_ready' }).toString()}`
+/** O link do e-mail: passa pela rota que conta o clique e segue para a página do filme. */
+export function emailFilmeHref(appUrl: string, videoId: string, origem: EmailFilmeOrigem | null = null): string {
+  const q: Record<string, string> = { v: videoId }
+  if (origem) q.from = origem
+  return `${appUrl.replace(/\/$/, '')}${EMAIL_FILME_CLICK_PATH}?${new URLSearchParams(q).toString()}`
+}
+
+/** Para onde a rota do clique manda: a revelação do filme, com o filme marcado e a origem do e-mail. Sempre relativo. */
+export function emailFilmeDestino(videoId: string, origem: EmailFilmeOrigem | null = null, revelacao: boolean = EMAIL_FILME_REVELACAO_LIVE): string {
+  if (!revelacao) {
+    return `/history?${new URLSearchParams({ v: videoId, utm_source: EMAIL_FILME_UTM_SOURCE, utm_medium: 'email', utm_campaign: 'film_ready' }).toString()}`
+  }
+  const q: Record<string, string> = { v: videoId, utm_source: EMAIL_FILME_UTM_SOURCE, utm_medium: 'email', utm_campaign: 'film_ready' }
+  if (origem) q.from = origem
+  return `${EMAIL_FILME_REVELACAO_PATH}?${new URLSearchParams(q).toString()}`
 }
 
 export type EmailFilmeBotao = {

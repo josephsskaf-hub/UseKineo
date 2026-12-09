@@ -396,6 +396,8 @@ import {
   type IdeiaNaFila,
 } from '@/lib/proximoEpisodioFila'
 import useReadyBeacon from '@/components/video/useReadyBeacon'
+import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/OutrosFilmesEmVoo' // KINEO-FILME-PRONTO-0912
+import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
 import FirstFilmWaitOffer, { firstFilmWaitOfferVisible } from '@/components/premiere/FirstFilmWaitOffer'
 import PublishEarnCta from '@/components/PublishEarnCta' // KINEO-PUBLICAR-GANHAR-3110 — "Publish your film — get 10 credits each time someone makes their own version"
@@ -5761,7 +5763,7 @@ export default function GenerateClient({
   // O hook pisca o título da aba SÓ quando a página está em segundo plano.
   // Ver o cabeçalho de useReadyBeacon para o porquê de não ter som e de não
   // pedir permissão de notificação.
-  useReadyBeacon(phase === 'done' && Boolean(finalVideoUrl))
+  useReadyBeacon(phase === 'done' && Boolean(finalVideoUrl), undefined, undefined, { som: true, surface: 'film' }) // KINEO-FILME-PRONTO-0912 — som curto (só aba no fundo e página já tocada) e eventos film_ready_*
 
   // sprint-v1v4 #6 — KINEO-SAIDA-DA-ESPERA-2026-08-31. O irmao do hook acima:
   // `useReadyBeacon` cuida de quem VOLTA; este registra quem SAI. Medido hoje:
@@ -14888,6 +14890,24 @@ export default function GenerateClient({
       .catch(() => { novas.forEach((u) => capasPedidasRef.current.delete(u)) /* sem leitura = continua desfocada; pode pedir de novo */ })
   }, [phase, falRequestIds, capasVersao])
 
+  // KINEO-FILME-PRONTO-0912 [dono 09/12] — com a aba no fundo, o título mostra o progresso ("⏳ 42% · Making your film — Kineo").
+  // Roda DEPOIS do efeito do sprint-ui #12 (que põe o título por fase) e só enquanto o filme renderiza; no pronto, o #12 põe o
+  // título de pronto e o useReadyBeacon pisca "🎬 Your film is ready" até a pessoa voltar. Na filmagem das cenas o número é o
+  // mesmo da barra do palco (cenas prontas / total); fora dela, o progresso exibido (nunca 0 nem 100: lib/growth/filmeProntoAviso0912).
+  // (mora ANTES do return antecipado: KINEO-HOOK-ANTES-DO-RETURN-0312; as cenas prontas saem do mesmo estado que monta o palco)
+  const pctDaAba = progressoDaEspera({
+    prontas: premiereClips.length === falRequestIds.length ? premiereClips.filter((c) => c?.status === 'done' && Boolean(c.url)).length : 0,
+    total: phase === 'fal_polling' ? falRequestIds.length : 0,
+    exibido: displayProgress,
+  })
+  useEffect(() => {
+    if (typeof document === 'undefined' || !isProcessingPhase(phase)) return
+    document.title = tituloDaEspera(pctDaAba)
+  }, [phase, pctDaAba])
+  // KINEO-FILME-PRONTO-0912 [dono 09/12] — "e, se houver, os seus outros filmes que estão renderizando": a lista vem da sonda
+  // só-leitura /api/renders/in-flight, sem o filme do palco (generationId). Só consulta durante a espera.
+  const outrosEmVoo = useOutrosFilmesEmVoo(isProcessingPhase(phase), generationId)
+
   // KINEO-HOOK-ANTES-DO-RETURN-0312 — este hook mora ANTES do return antecipado abaixo: depois dele, a troca de entryView para render
   // muda a contagem de hooks e o React derruba a tela (erro 310) em todo filme. Nenhum hook pode vir depois daquele return.
   const fullVersionOfferRef = useDeliveryOfferImpression(fullVersionOfferEligible ? publicVideoId : null, 'zero_click_ready',
@@ -14964,6 +14984,7 @@ export default function GenerateClient({
     : premiereMontando
       ? { label: 'Now', text: 'All scenes are filmed. Recording the voice, adding captions and music — your premiere is next.' }
       : statusMessage ? { label: 'Now', text: statusMessage.replace(/^\p{Extended_Pictographic}\s*/u, '') } : null
+
 
   // KINEO-UM-QUADRO-3011 [dono 30/11] — reconexão não é erro: a faixa vermelha "Reconnecting to the same submission" assustava. No meio do
   // filme ela vira a frase de estado (tom neutro); fora dele, o aviso sai em tom neutro, nunca vermelho.
@@ -17993,7 +18014,9 @@ export default function GenerateClient({
                      prometia "~3 min" e convidava a fechar: 13 de 22 que saíram foram embora nos 2 primeiros minutos, e de quem saiu só
                      2 de 25 viram o filme (de quem ficou, 37 de 49). Tempo honesto + o filme toca AQUI; o e-mail vira plano B. */
                   : "Usually ready in 5–10 minutes. Stay on this page and your film plays right here the moment it's done — if you need to leave, we'll email you the link."}
-              />
+              >
+                {outrosEmVoo.length > 0 ? <OutrosFilmesEmVoo filmes={outrosEmVoo} /> /* KINEO-FILME-PRONTO-0912 — os outros filmes da pessoa ainda renderizando */ : null}
+              </PremiereStage>
 
 
               {/* KINEO-UM-QUADRO-3011 [dono 30/11] — a lista de 5 linhas (Creating visuals / Generating voiceover / Adding captions /

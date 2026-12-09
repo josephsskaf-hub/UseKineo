@@ -37,27 +37,88 @@
 //      espera é exatamente o tipo de atrito que faz fechar a aba, e o ganho
 //      marginal sobre o título piscando é pequeno.
 //
-// ⚠️ NADA DE SOM. Foi uma tentação e é errado: a pessoa pode estar numa
-// reunião, com fone, ou com o filho dormindo. Aviso que constrange é aviso que
-// vira desinstalação. Piscar título é impossível de dar errado.
+// SOM (mudou em 09/12, KINEO-FILME-PRONTO-0912). Até 08/12 a regra era "nada de
+// som" (reunião, fone, filho dormindo). O dono pediu o som em 09/12 (~04h): 18 de
+// 47 pessoas nunca viram o filme pronto. Ficou o meio-termo: SÓ na tela que pede
+// (`som: true`, hoje a do filme), SÓ com a aba no fundo, SÓ se a pessoa já
+// interagiu com a página (regra do navegador e do dono), duas notas curtas e
+// baixas (lib/growth/filmeProntoAviso0912.ts, SOM_DE_PRONTO). Falhou, fica mudo.
+//
+// NOTIFICAÇÃO CLICADA volta à aba (window.focus), que é a tela de revelação; o
+// clique grava film_ready_notification_clicked. A volta à aba depois do pronto
+// grava film_ready_tab_returned (uma vez por render).
 //
 // ⚠️ SÓ DISPARA COM A ABA EM SEGUNDO PLANO (`document.hidden`). Quem está
 // olhando a tela já viu o vídeo aparecer; piscar o título para essa pessoa é
 // ruído puro. E o efeito se desfaz sozinho no primeiro foco.
 
 import { useEffect, useRef } from 'react'
+import { trackEvent } from '@/lib/analytics'
+import { SOM_DE_PRONTO, filmReadyEventMeta, podeTocarSom } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
+
+// KINEO-FILME-PRONTO-0912 — a marca "a pessoa já mexeu nesta página" para o navegador sem navigator.userActivation.
+let marcouInteracao = false
+let ouvindoInteracao = false
+function ouvirInteracao() {
+  if (ouvindoInteracao || typeof window === 'undefined') return
+  ouvindoInteracao = true
+  const marca = () => { marcouInteracao = true }
+  for (const ev of ['pointerdown', 'keydown', 'touchstart'] as const) window.addEventListener(ev, marca, { capture: true, passive: true })
+}
+
+type CtxDeAudio = typeof AudioContext
+function tocarSomDePronto() {
+  try {
+    const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { userActivation?: { hasBeenActive?: boolean } }) : null
+    if (!podeTocarSom({ hasBeenActive: nav?.userActivation?.hasBeenActive ?? null, marcouInteracao })) return
+    const w = window as unknown as { AudioContext?: CtxDeAudio; webkitAudioContext?: CtxDeAudio }
+    const Ctx = w.AudioContext ?? w.webkitAudioContext
+    if (!Ctx) return
+    const ctx = new Ctx()
+    void ctx.resume().catch(() => {})
+    const t0 = ctx.currentTime + 0.02
+    for (const n of SOM_DE_PRONTO.notas) {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.value = n.hz
+      gain.gain.setValueAtTime(0.0001, t0 + n.inicio)
+      gain.gain.exponentialRampToValueAtTime(SOM_DE_PRONTO.volume, t0 + n.inicio + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.inicio + n.duracao)
+      osc.connect(gain).connect(ctx.destination)
+      osc.start(t0 + n.inicio)
+      osc.stop(t0 + n.inicio + n.duracao + 0.02)
+    }
+    setTimeout(() => { void ctx.close().catch(() => {}) }, 1500)
+  } catch {
+    // som é enfeite: nunca derruba o aviso
+  }
+}
+
+export interface ReadyBeaconOpcoes {
+  /** toca o som curto de pronto (só com a aba no fundo e se a pessoa já interagiu). */
+  som?: boolean
+  /** qual tela avisou (vai nos eventos film_ready_*). */
+  surface?: string
+}
 
 /** O título volta ao normal assim que a pessoa olha. Guardado fora do efeito
  *  para que uma re-renderização no meio do piscar não perca o original. */
 const INTERVALO_MS = 1200
 
 // KINEO-ESTREIA-3110 — `aviso`: o texto da notificação do sistema (cada tela diz o que ficou pronto; o padrão segue o do filme).
-export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is ready', aviso = 'Your film is ready 🎬') {
+export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is ready', aviso = 'Your film is ready 🎬', opcoes: ReadyBeaconOpcoes = {}) {
   const originalRef = useRef<string | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   // Uma notificação por render. Sem isto, um re-render do React durante o
   // estado `done` dispararia o aviso de novo a cada ciclo.
   const jaAvisouRef = useRef(false)
+  const somRef = useRef(Boolean(opcoes.som))
+  const surfaceRef = useRef(opcoes.surface ?? 'film')
+  somRef.current = Boolean(opcoes.som)
+  surfaceRef.current = opcoes.surface ?? 'film'
+
+  useEffect(() => { ouvirInteracao() }, [])
 
   useEffect(() => {
     if (!pronto) {
@@ -69,6 +130,9 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
     // Aba visível = a pessoa já está vendo. Não há nada para avisar.
     if (!document.hidden) return
     jaAvisouRef.current = true
+    const prontoEm = Date.now()
+    const segundosDesdePronto = () => Math.max(0, Math.round((Date.now() - prontoEm) / 1000))
+    let voltou = false
 
     originalRef.current = document.title
     let alterna = false
@@ -77,16 +141,28 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
       document.title = alterna ? titulo : (originalRef.current ?? 'Kineo')
     }, INTERVALO_MS)
 
+    // KINEO-FILME-PRONTO-0912 — som curto, só na tela que pede e só se a pessoa já interagiu (regra dentro da função).
+    if (somRef.current) tocarSomDePronto()
+
     // Notificação do sistema — SÓ com permissão já concedida. Ver o cabeçalho:
     // pedir permissão aqui seria trocar um aviso útil por um popup irritante.
     try {
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification(aviso, {
+        const n = new Notification(aviso, {
           body: 'Kineo finished. Click to watch and download.',
           // `tag` colapsa avisos: dois renders seguidos não empilham duas
           // notificações idênticas na bandeja.
           tag: 'kineo-render-ready',
         })
+        // KINEO-FILME-PRONTO-0912 — o clique traz a pessoa de volta a ESTA aba, que já é a tela de revelação.
+        n.onclick = () => {
+          try { window.focus() } catch { /* o navegador decide */ }
+          try { n.close() } catch { /* já fechou */ }
+          void trackEvent('film_ready_notification_clicked', filmReadyEventMeta('notificationClicked', {
+            surface: surfaceRef.current,
+            seconds_after_ready: segundosDesdePronto(),
+          }))
+        }
       }
     } catch {
       // Notification pode lançar em contexto inseguro ou em iframe. O piscar
@@ -96,6 +172,14 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
 
     const restaurar = () => {
       if (document.hidden) return
+      // KINEO-FILME-PRONTO-0912 — a volta à aba depois do pronto (uma vez por render).
+      if (!voltou) {
+        voltou = true
+        void trackEvent('film_ready_tab_returned', filmReadyEventMeta('tabReturned', {
+          surface: surfaceRef.current,
+          seconds_after_ready: segundosDesdePronto(),
+        }))
+      }
       if (timerRef.current) {
         clearInterval(timerRef.current)
         timerRef.current = null
