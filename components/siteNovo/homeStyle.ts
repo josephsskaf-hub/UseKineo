@@ -139,35 +139,41 @@ html .klp.edition-home .edition-opening::before{content:"";position:absolute;ins
 @media(prefers-reduced-motion:reduce){html .klp.edition-home .edition-opening::before{animation:none}}
 html .klp.edition-home .edition-screen{top:0;height:100%!important;object-fit:cover!important;object-position:50% 55%!important;filter:saturate(1.08) contrast(1.06)}
 html .klp.edition-home .edition-screen-shade{background:radial-gradient(120% 90% at 50% 45%,transparent 45%,color-mix(in srgb,var(--film-base) 70%,transparent) 100%),linear-gradient(180deg,color-mix(in srgb,var(--film-base) 55%,transparent) 0%,transparent 22%,transparent 50%,color-mix(in srgb,var(--film-base) 92%,transparent) 100%)!important}
-html .klp.edition-home .edition-foreground{display:flex!important;flex-direction:column;align-items:center!important;text-align:center;width:100%;max-width:980px!important;margin:auto auto 0!important;padding:0 24px 18px!important;gap:26px!important}
+html .klp.edition-home .edition-foreground{display:flex!important;flex-direction:column;align-items:center!important;text-align:center;width:100%;max-width:980px!important;margin:auto auto 0!important;padding:0 24px 12px!important;gap:20px!important}
 html .klp.edition-home .edition-title-block{display:flex;flex-direction:column;align-items:center!important}
 html .klp.edition-home .edition-credit{background:color-mix(in srgb,var(--film-base) 45%,transparent)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--set-night-text) 16%,transparent);border-radius:999px;padding:6px 12px!important;font:600 11px/1 Manrope,Arial,sans-serif!important;letter-spacing:.14em!important;color:color-mix(in srgb,var(--set-night-text) 82%,transparent)!important;margin:0 0 18px!important}
 html .klp.edition-home .edition-opening h1{font-family:var(--font-cinema),Georgia,serif!important;font-weight:400!important;font-size:clamp(46px,6.2vw,104px)!important;line-height:.95!important;letter-spacing:-.025em!important;text-wrap:balance;text-shadow:0 2px 40px rgba(0,0,0,.45)}
 html .klp.edition-home .edition-opening h1 span{display:block;font-style:italic;color:color-mix(in srgb,var(--set-night-text) 78%,var(--set-night-action))}
+html .klp.edition-home .edition-promise{margin:14px 0 0;max-width:680px;font:500 clamp(14px,1.25vw,17px)/1.45 Manrope,Arial,sans-serif;color:color-mix(in srgb,var(--set-night-text) 90%,transparent);text-shadow:0 1px 18px rgba(0,0,0,.72)}
 html .klp.edition-home .edition-composer{width:min(720px,100%);background:color-mix(in srgb,var(--film-base) 42%,transparent)!important;-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);border:1px solid color-mix(in srgb,var(--set-night-text) 18%,transparent)!important;border-radius:16px!important;padding:8px!important;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
 html .klp.edition-home .edition-composer form{display:flex!important;align-items:center;gap:8px!important}
 html .klp.edition-home .edition-composer [role=alert]{order:3;flex-basis:100%;margin:0;color:var(--set-night-text);font-size:13px}
 html .klp.edition-home .edition-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-html .klp.edition-home .edition-composer textarea{flex:1;min-width:0;min-height:52px!important;max-height:52px;overflow:hidden;resize:none!important;background:transparent!important;border:0!important;color:var(--set-night-text)!important;font:500 17px/1.4 Manrope,Arial,sans-serif!important;padding:15px 12px!important;text-align:left}
+html .klp.edition-home .edition-composer textarea{flex:1;min-width:0;min-height:52px!important;max-height:96px;overflow-y:auto;resize:none!important;background:transparent!important;border:0!important;color:var(--set-night-text)!important;font:500 17px/1.4 Manrope,Arial,sans-serif!important;padding:14px 12px!important;text-align:left}
 html .klp.edition-home .edition-composer textarea:focus-visible{outline:none}
 html .klp.edition-home .edition-composer:focus-within{border-color:color-mix(in srgb,var(--set-night-action) 60%,transparent)!important}
 html .klp.edition-home .edition-composer textarea::placeholder{color:color-mix(in srgb,var(--set-night-text) 55%,transparent)!important}
 html .klp.edition-home .edition-open-editor{border-radius:11px!important;min-height:52px!important;padding:0 20px!important;gap:12px;white-space:nowrap;font:700 15px Manrope,Arial,sans-serif!important}
+html .klp.edition-home .edition-free-note{margin:-6px 0 0;max-width:680px}
+html .klp.edition-home .edition-free-note .hfc-ideia-gratis{margin:0;font:600 13px/1.4 Manrope,Arial,sans-serif;color:color-mix(in srgb,var(--set-night-text) 82%,transparent);text-shadow:0 1px 14px rgba(0,0,0,.78)}
 html .klp.edition-home .edition-play-row{position:absolute!important;right:clamp(16px,3vw,40px);bottom:clamp(16px,3vh,32px);padding:0!important;z-index:2}
 html .klp.edition-home .edition-play-row :is(button,a){display:grid;place-items:center;width:44px;height:44px;min-height:44px!important;padding:0!important;border-radius:999px!important;background:color-mix(in srgb,var(--film-base) 45%,transparent)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--set-night-text) 22%,transparent)!important;color:var(--set-night-text)!important}
 html .klp.edition-home .edition-play-row svg{width:14px;height:14px;fill:currentColor}
-html .klp.edition-home .edition-extra{position:relative;z-index:1;background:transparent!important;padding:0 24px clamp(36px,7vh,80px)!important;display:flex;flex-direction:column;align-items:center;text-align:center}
+html .klp.edition-home .edition-extra{position:relative;z-index:1;background:transparent!important;padding:0 24px clamp(28px,5vh,64px)!important;display:flex;flex-direction:column;align-items:center;text-align:center}
 html .klp.edition-home .edition-extra summary{color:color-mix(in srgb,var(--set-night-text) 75%,transparent)!important;font:600 13px Manrope,Arial,sans-serif}
 html .klp.edition-home .edition-extra button{background:color-mix(in srgb,var(--film-base) 45%,transparent)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--set-night-text) 18%,transparent)!important;border-radius:999px!important;color:var(--set-night-text)!important;font:600 13px Manrope,Arial,sans-serif}
 @media(max-width:759px){
  html .klp.edition-home .edition-opening{min-height:calc(100svh - 58px)!important}
  html .klp.edition-home .edition-screen{object-position:55% 50%!important}
- html .klp.edition-home .edition-foreground{padding:0 16px 14px!important;gap:20px!important}
- html .klp.edition-home .edition-opening h1{font-size:clamp(42px,12.5vw,64px)!important}
+ html .klp.edition-home .edition-foreground{padding:0 16px 10px!important;gap:14px!important}
+ html .klp.edition-home .edition-opening h1{font-size:clamp(38px,11.2vw,60px)!important}
+ html .klp.edition-home .edition-promise{margin:10px 0 0;font-size:14px;line-height:1.4}
  html .klp.edition-home .edition-composer form{flex-wrap:wrap}
- html .klp.edition-home .edition-composer textarea{flex-basis:100%}
+ html .klp.edition-home .edition-composer textarea{flex-basis:100%;font-size:16px!important;padding:12px 10px!important}
  html .klp.edition-home .edition-open-editor{flex:1;justify-content:center}
- html .klp.edition-home .edition-extra{padding:0 16px 28px!important}
+ html .klp.edition-home .edition-free-note{margin:-4px 0 0}
+ html .klp.edition-home .edition-free-note .hfc-ideia-gratis{font-size:12px}
+ html .klp.edition-home .edition-extra{padding:0 16px 22px!important}
  html .klp.edition-home .edition-play-row{top:14px;bottom:auto}
 }
 `

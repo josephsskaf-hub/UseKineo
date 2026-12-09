@@ -22,11 +22,12 @@ type Props = {
   changeIdea: (value: string) => void
   submit: () => void
   controls: ReactNode
+  freeLine?: ReactNode
   error: string
   box: RefObject<HTMLDivElement>
 }
 
-export default function SalviaOpening({ idea: value, changeIdea, submit, controls, error, box }: Props) {
+export default function SalviaOpening({ idea: value, changeIdea, submit, controls, freeLine, error, box }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -66,16 +67,23 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
     <div className="edition-foreground">
       <div className="edition-title-block">
         <p className="edition-credit"><UiLabel>House film</UiLabel>{engineLabel && ' · ' + engineLabel}</p>
-        <h1 id="edition-film-title">Dinner still warm.<span>Everyone gone.</span></h1>
+        <h1 id="edition-film-title">
+          <UiLabel>Turn an idea into</UiLabel>
+          <span><UiLabel>a finished AI film.</UiLabel></span>
+        </h1>
+        <p className="edition-promise" data-home-opening-promise="">
+          <UiLabel>Type an idea or script — get a narrated 9:16 AI film with scenes and captions.</UiLabel>
+        </p>
       </div>
       <div className="edition-composer" data-home-idea-box="" ref={box}>
         <form onSubmit={event => { event.preventDefault(); submit() }}>
           <label className="edition-sr" htmlFor="edition-idea"><UiLabel>Your film idea</UiLabel></label>
-          <textarea id="edition-idea" rows={1} value={value} onChange={e => changeIdea(e.target.value)} placeholder="A radio crackles aboard an empty ship…" />
+          <textarea id="edition-idea" rows={1} value={value} onChange={e => changeIdea(e.target.value)} placeholder="Write a film idea or paste a script…" />
           {error && <p role="alert">{error}</p>}
-          <button className="edition-open-editor" type="submit"><UiLabel>Open film editor</UiLabel><span aria-hidden="true">→</span></button>
+          <button className="edition-open-editor" type="submit"><UiLabel>Make my film</UiLabel><span aria-hidden="true">→</span></button>
         </form>
       </div>
+      {freeLine ? <div className="edition-free-note">{freeLine}</div> : null}
     </div>
     {controls}
   </section>

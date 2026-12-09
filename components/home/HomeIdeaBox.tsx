@@ -98,17 +98,17 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
         </p>
       ) : null}
   </>
-  const readyIdeas = <>
+  const readyChips = (
       <div className="hfc-ideia-chips" aria-label="Ready ideas">
         {HOME_IDEA_CHIPS.map((f) => (
           <button key={f.id} type="button" data-home-idea-chip={f.id} onClick={() => ir(f.idea ?? '', 'ideia_pronta')}>{f.title}</button>
         ))}
       </div>
-      {!signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE}</p> : null}
-  </>
+  )
+  const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE}</p> : null
 
-  if (openingOwner !== undefined) return <SalviaOpening idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box}
-    controls={<details className="edition-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{scriptControl}{readyIdeas}</details>} />
+  if (openingOwner !== undefined) return <SalviaOpening idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box} freeLine={freeLine}
+    controls={<details className="edition-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{scriptControl}{readyChips}</details>} />
 
   return (
     <div className="hfc-ideia" data-home-idea-box="" ref={box}>
@@ -121,7 +121,8 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
           <button type="submit" disabled={!idea.trim()}><UiLabel>Make my film</UiLabel> →</button>
         </div>
       </form>
-      {readyIdeas}
+      {readyChips}
+      {freeLine}
     </div>
   )
 }
