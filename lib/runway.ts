@@ -276,6 +276,12 @@ export interface SceneWriterOptions {
   sceneSeconds?: number
   /** KINEO-ESCRITOR-MONUMENTO-2026-10-13 — frase extra da regra da fala quando o pedido é um lugar real (lib/cinematic/escritorNoLugar.ts). Ausente = texto de sempre. */
   placeRule?: string // KINEO-ESCRITOR-MONUMENTO-2026-10-13
+  /**
+   * KINEO-ENSAIO-PISO-BLOCOS-0912 — filme em blocos: a faixa [piso, teto] de CADA cena, em ordem (o resto das palavras vai nas primeiras cenas),
+   * com Σ pisos = o alvo do filme e Σ tetos = o teto. Com a mesma faixa inteira em toda cena, 45 s em 6 cenas só chegava a 120 (alvo 122).
+   * Só vale quando o tamanho bate com as cenas pedidas ao modelo; ausente = texto e expansão de sempre.
+   */
+  wordsPerSceneList?: ReadonlyArray<readonly [number, number]>
 }
 
 export async function generateScenes(prompt: string, count = 4, visualPolicy?: VisualPromptPolicy, writerOptions?: SceneWriterOptions): Promise<Scene[]> {
@@ -286,8 +292,13 @@ export async function generateScenes(prompt: string, count = 4, visualPolicy?: V
   // conhece helpers irmãos. Sem faixa, o texto é o literal antigo.
   const wps = writerOptions?.wordsPerScene
   const wpsLo = wps ? Math.max(6, Math.floor(wps[0])) : 0
+  // KINEO-ENSAIO-PISO-BLOCOS-0912 — a faixa por cena do filme em blocos (só com `wordsPerScene` e só se o tamanho bate com as cenas pedidas)
+  const listaDeFaixas0912 = wps && Array.isArray(writerOptions?.wordsPerSceneList) && writerOptions.wordsPerSceneList.length === Math.min(safeCount, 7) ? writerOptions.wordsPerSceneList : null
+  const regraDaLista0912 = listaDeFaixas0912
+    ? `. Word budget per scene, in this order: ${listaDeFaixas0912.map(([a, b], i) => `scene ${i + 1}: ${a === b ? a : `${a}-${b}`}`).join('; ')}. The whole narration must total at least ${listaDeFaixas0912.reduce((s, [a]) => s + a, 0)} and at most ${listaDeFaixas0912.reduce((s, [, b]) => s + b, 0)} words`
+    : ''
   const voiceoverRule = wps
-    ? `${wpsLo}-${Math.max(wpsLo, Math.ceil(wps[1]))} words — this line alone must fill its ~${typeof writerOptions?.sceneSeconds === 'number' && writerOptions.sceneSeconds > 0 ? Math.round(writerOptions.sceneSeconds) : 10}-second scene when spoken; two sentences are fine. Every event, place, clock time, date, name and number in this line must come from the idea text: never invent a character name, a time of day, a date or a statistic, and describe people exactly as the idea describes them${typeof writerOptions?.placeRule === 'string' ? writerOptions.placeRule : ''}` // KINEO-ESCRITOR-R2-2026-09-15 · placeRule: KINEO-ESCRITOR-MONUMENTO-2026-10-13 (ausente = texto byte a byte): ensaio do Veo inventou "Dr. Emily Carter" e "4:17 AM"
+    ? `${wpsLo}-${Math.max(wpsLo, Math.ceil(wps[1]))} words — this line alone must fill its ~${typeof writerOptions?.sceneSeconds === 'number' && writerOptions.sceneSeconds > 0 ? Math.round(writerOptions.sceneSeconds) : 10}-second scene when spoken; two sentences are fine. Every event, place, clock time, date, name and number in this line must come from the idea text: never invent a character name, a time of day, a date or a statistic, and describe people exactly as the idea describes them${typeof writerOptions?.placeRule === 'string' ? writerOptions.placeRule : ''}${regraDaLista0912}` // KINEO-ESCRITOR-R2-2026-09-15 · placeRule: KINEO-ESCRITOR-MONUMENTO-2026-10-13 (ausente = texto byte a byte): ensaio do Veo inventou "Dr. Emily Carter" e "4:17 AM"
     : '10-22 words'
   // KINEO-IDIOMA-DO-TEXTO-2026-09-12 — só entra no texto quando a língua não é
   // inglês (sem opção o prompt continua byte-idêntico: golden hash do Codex).
@@ -679,7 +690,7 @@ ${visualDescriptionDirection(visualPolicy)}
   // mantendo fatos, nomes e língua. Fail-open. Sem `wordsPerScene`, nada muda.
   if (wps) {
     try {
-      return await expandShortVoiceovers(scenes, wpsLo, Math.max(wpsLo, Math.ceil(wps[1])), writerOptions?.language)
+      return await expandShortVoiceovers(scenes, wpsLo, Math.max(wpsLo, Math.ceil(wps[1])), writerOptions?.language, listaDeFaixas0912 && scenes.length === listaDeFaixas0912.length ? listaDeFaixas0912.map(([a]) => a) : undefined) // KINEO-ENSAIO-PISO-BLOCOS-0912 — o piso de cada cena da lista
     } catch (e) {
       console.warn('[scene] voiceover expansion skipped:', e instanceof Error ? e.message : String(e))
     }
@@ -688,23 +699,29 @@ ${visualDescriptionDirection(visualPolicy)}
 }
 
 /** Reescreve as falas abaixo de `lo` palavras para a faixa [lo, hi]; devolve as cenas como vieram se a soma já cobre 85% do piso ou se a resposta não bate. */
-export async function expandShortVoiceovers(scenes: Scene[], lo: number, hi: number, language?: NarrationLanguage): Promise<Scene[]> {
+export async function expandShortVoiceovers(scenes: Scene[], lo: number, hi: number, language?: NarrationLanguage, pisos?: ReadonlyArray<number>): Promise<Scene[]> {
   const wordsOf = (t: string) => narrationWordCount(t ?? '')
   const total0 = scenes.reduce((a, s) => a + wordsOf(s.voiceover), 0)
+  // KINEO-ENSAIO-PISO-BLOCOS-0912 — com o piso de cada cena (filme em blocos), a soma a alcançar é Σ pisos e cada cena curta é a que fica
+  // abaixo do PRÓPRIO piso; o pedido de reescrita mira o maior piso. Sem `pisos`, tudo como antes (texto byte a byte).
+  const pisos0912 = Array.isArray(pisos) && pisos.length === scenes.length && pisos.every((p) => Number.isFinite(p) && p > 0) ? pisos : null
+  const pisoDe = (i: number) => (pisos0912 ? Math.max(lo, pisos0912[i]) : lo)
+  const somaAlvo = pisos0912 ? pisos0912.reduce((a, _p, i) => a + pisoDe(i), 0) : scenes.length * lo
+  const loTexto = pisos0912 ? Math.max(lo, ...pisos0912.map((_p, i) => pisoDe(i))) : lo
   // KINEO-ANALISE-MOTORES-2026-09-13 — o piso era 85% de (cenas × lo) e o Seedance
   // em modo IA parou em 147 palavras para 60 s (47 s de fala; a faixa pedia
   // 161-210): 147 ≥ 137 e a 2ª passada nunca rodava. "Ficar ABAIXO é defeito"
   // (fundador 02/09): a passada roda sempre que a soma não chega ao piso cheio.
-  if (scenes.length === 0 || total0 >= scenes.length * lo) return scenes
+  if (scenes.length === 0 || total0 >= somaAlvo) return scenes
   const langName = LANGUAGE_NAMES[language ?? 'en']
-  const mid = Math.round((lo + hi) / 2)
+  const mid = Math.round((loTexto + hi) / 2)
   const out = scenes.map((s) => ({ ...s }))
   let replaced = 0
   // Até 2 rodadas: o gpt-4o-mini também lê a faixa como sugestão (pente fino
   // de 12/09: pediu 23-30 e devolveu 19-24). A 2ª rodada só recebe o que
   // ainda ficou curto; cada rodada só substitui se a fala CRESCEU.
   for (let round = 0; round < 2; round++) {
-    const short = out.map((s, i) => ({ i, words: wordsOf(s.voiceover) })).filter((x) => x.words < lo)
+    const short = out.map((s, i) => ({ i, words: wordsOf(s.voiceover) })).filter((x) => x.words < pisoDe(x.i))
     if (short.length === 0) break
     const completion = await openai.chat.completions.create(
       {
@@ -713,7 +730,7 @@ export async function expandShortVoiceovers(scenes: Scene[], lo: number, hi: num
           // KINEO-ESCRITOR-R2-2026-09-15 — ensaio do Veo: "0 rewrites, 90 → 90" com 9 linhas curtas; a resposta vinha como
           // array de strings e qualquer fusão/omissão do modelo mudava o tamanho e descartava TUDO em silêncio. Agora cada
           // linha vai e volta com o seu índice, a faixa pedida tem folga (piso+5) e o motivo de não aplicar fica no log.
-          { role: 'system', content: `You expand narration lines of a short documentary video. Rewrite each line so it has AT LEAST ${lo} and at most ${Math.max(hi, lo + 5)} words when spoken aloud — aim for ${Math.max(mid, lo + 2)} words; count the words before answering. Write in ${langName}. Keep every fact, name, number and the exact meaning; add concrete, specific detail — never filler like "imagine", "what if" or "most people don't know"; never invent names, dates, times or statistics. Return ONLY a JSON array of objects {"i": <the same i you received>, "text": "<the rewritten line>"}, one object per input object, in the same order.` },
+          { role: 'system', content: `You expand narration lines of a short documentary video. Rewrite each line so it has AT LEAST ${loTexto} and at most ${Math.max(hi, loTexto + 5)} words when spoken aloud — aim for ${Math.max(mid, loTexto + 2)} words; count the words before answering. Write in ${langName}. Keep every fact, name, number and the exact meaning; add concrete, specific detail — never filler like "imagine", "what if" or "most people don't know"; never invent names, dates, times or statistics. Return ONLY a JSON array of objects {"i": <the same i you received>, "text": "<the rewritten line>"}, one object per input object, in the same order.` },
           { role: 'user', content: JSON.stringify(short.map((x) => ({ i: x.i, text: out[x.i].voiceover }))) },
         ],
         temperature: 0.4,

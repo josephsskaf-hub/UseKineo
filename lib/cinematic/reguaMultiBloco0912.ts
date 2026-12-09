@@ -142,6 +142,28 @@ export function faixaDoEscritorMultiBloco0912(a: ArgsDaConta0912 & { cenas: numb
   return [lo, Math.max(lo, Math.floor(teto / cenas))] as const
 }
 
+/** Reparte `total` em `cenas` inteiros, o resto nas primeiras cenas (Σ = total exato). */
+function repartir0912(total: number, cenas: number): number[] {
+  const base = Math.floor(total / cenas)
+  const resto = total - base * cenas
+  return Array.from({ length: cenas }, (_, i) => base + (i < resto ? 1 : 0))
+}
+
+/**
+ * KINEO-ENSAIO-PISO-BLOCOS-0912 [CEO 09/12] — a faixa de CADA cena do escritor clássico da rota no filme em blocos, em ordem: os pisos somam o
+ * alvo (o piso de 95 % do filme) e os tetos somam o teto, o resto das palavras nas primeiras cenas. Com a mesma faixa inteira em toda cena
+ * (faixaDoEscritorMultiBloco0912), 45 s em 6 cenas só chegava a 120 palavras (alvo 122 a 2,847) e 60 s em 6 cenas a 162 (alvo 163).
+ */
+export function faixasPorCenaMultiBloco0912(a: ArgsDaConta0912 & { cenas: number }): ReadonlyArray<readonly [number, number]> | null {
+  const alvo = palavrasAlvoDoMultiBloco0912(a)
+  const teto = maxPalavrasDoMultiBloco0912(a)
+  if (alvo == null || teto == null || !Number.isFinite(a.cenas) || a.cenas < 1) return null
+  const cenas = Math.floor(a.cenas)
+  const pisos = repartir0912(alvo, cenas)
+  const tetos = repartir0912(Math.max(alvo, teto), cenas)
+  return pisos.map((p, i) => [p, Math.max(p, tetos[i])] as const)
+}
+
 export interface CabeNoMultiBloco0912 {
   cabe: boolean
   palavras: number

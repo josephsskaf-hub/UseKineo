@@ -6,6 +6,9 @@
 // ficam 123 e 165). Coerência 16..60 s: alvo do escritor, piso da condensação (= alvo, 9ba3eafdd) e piso do ensaio — nenhuma condensada aceita reprova.
 // Onde 95 % não cabe na imagem (16 s; 20 s em algumas taxas) o alvo é o teto e o piso do ensaio é a fala do teto.
 // Fora dos blocos nada muda (test-regua-multibloco-calibrada-0912 confere o ensaio sem multiBloco byte a byte contra a origin/main).
+// Volta 3 (CEO 09/12): as faixas POR CENA do escritor clássico da rota (faixasPorCenaMultiBloco0912) somam o alvo, o resto nas primeiras cenas, e
+// os tetos somam o teto (16..60 s, 3..8 cenas); 45 s em 6 cenas chega a 122+ (antes 6 × 20 = 120). lib/runway: o prompt diz o orçamento de cada cena
+// e a 2ª passada reescreve a cena abaixo do PRÓPRIO piso. Sem a lista, o prompt e a expansão são os de antes.
 // Rodar: node scripts/test-ensaio-piso-blocos-0912.mjs   (sem rede, sem custo)
 import path from 'node:path'
 import fs from 'node:fs'
@@ -16,6 +19,8 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(ROOT)
 const DRY = 'lib/cinematic/classicDryRun.ts'
 const REGUA = 'lib/cinematic/reguaMultiBloco0912.ts'
+const RUNWAY = 'lib/runway.ts'
+const ROTA = 'app/api/generate-video-cinematic/route.ts'
 const fonte = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')
 
 let pass = 0, fail = 0
@@ -26,11 +31,22 @@ const TAXAS = [2.764, PPS_DOS_FILMES, 2.85, 3.041]
 const cenas = (n, k = 4) => Array.from({ length: k }, (_, i) => ({ voiceover: Array.from({ length: Math.floor(n / k) + (i < n % k ? 1 : 0) }, () => 'word').join(' '), prompt: 'p' }))
 const carregar = (muts = {}) => {
   const fontes = (rel, src) => { const r = rel.replace(/\\/g, '/'); return muts[r] ?? src }
-  return { dry: createOfflineLoader({ source: fontes })('@/' + DRY), regua: createOfflineLoader({ source: fontes })('@/' + REGUA) }
+  return { dry: createOfflineLoader({ source: fontes })('@/' + DRY), regua: createOfflineLoader({ source: fontes })('@/' + REGUA), runway: createOfflineLoader({ source: fontes, mocks: { '@/lib/openai': openaiFalso } })('@/' + RUNWAY) }
 }
+// o gpt-4o falso: a 1ª chamada planeja as cenas (cada uma com `porCena` palavras); a 2ª (expansão) devolve cada linha com +3 palavras
+const chamadas = []
+let porCena = 20
+const linha = (n) => Array.from({ length: n }, (_, k) => (k === 0 ? 'Word' : 'word')).join(' ') + '.'
+const openaiFalso = { openai: { chat: { completions: { create: async (body) => {
+  chamadas.push(body)
+  const user = String(body.messages[1]?.content ?? '')
+  if (user.startsWith('[')) return { choices: [{ message: { content: JSON.stringify(JSON.parse(user).map((x) => ({ i: x.i, text: linha(x.text.split(/\s+/).length + 3) }))) } }] }
+  const n = Number(user.match(/Plan (\d+) scenes/)?.[1] ?? 4)
+  return { choices: [{ message: { content: JSON.stringify(Array.from({ length: n }, (_, i) => ({ description: `Aerial drone shot ${i + 1} of the harbor at dawn, slow push in`, searchKeywords: 'harbor boat', stockSearchQuery: 'aerial drone harbor boat', negativeVisualPrompt: 'cartoon', scenePurpose: i === 0 ? 'HOOK' : 'EXPLANATION', visualIntent: 'calm', visualCategory: 'general_documentary', voiceover: linha(porCena), caption: 'caption' }))) } }] }
+} } } } }
 
 async function suite(muts = {}) {
-  const { dry, regua } = carregar(muts)
+  const { dry, regua, runway } = carregar(muts)
   const mb = (s, pps) => ({ alvoPalavras: regua.palavrasAlvoDoMultiBloco0912({ segundos: s, palavrasPorSegundo: pps }), maxPalavras: regua.maxPalavrasDoMultiBloco0912({ segundos: s, palavrasPorSegundo: pps }), imagemUtilSegundos: regua.imagemUtilDoMultiBloco0912({ segundos: s }), tetoSegundos: regua.imagemUtilDoMultiBloco0912({ segundos: s }) - 0.5 })
   const ens = (s, n, pps = PPS_DOS_FILMES, comMb = true) => dry.classicDryRunReport({ scenes: cenas(n), targetSeconds: s, secondsPerClip: 10, verbatim: true, wordsPerSecond: pps, multiBloco: comMb ? mb(s, pps) : null })
   const c = []
@@ -77,6 +93,45 @@ async function suite(muts = {}) {
   t(coerente, '16..60 s, 4 taxas: toda contagem em [alvo, teto] passa no ensaio' + (ruins.length ? ' — reprovam: ' + ruins.slice(0, 5).join(', ') : ''))
   t(condensacaoOk, '16..60 s, 4 taxas: nenhuma condensada que a regra de 9ba3eafdd aceita reprova no ensaio')
   t(regua.palavrasAlvoDoMultiBloco0912({ segundos: 16, palavrasPorSegundo: 2.85 }) === regua.maxPalavrasDoMultiBloco0912({ segundos: 16, palavrasPorSegundo: 2.85 }), '16 s: 95 % não cabe na imagem: o alvo é o teto (e o ensaio aceita o teto)')
+  // ── volta 3: as faixas por cena da rota somam o alvo (16..60 s, 3..8 cenas, 4 taxas)
+  let somaPiso = true, somaTeto = true, formato = true, ordem = true, ensaioDaSoma = true
+  const ruinsC = []
+  for (const pps of TAXAS) for (let s = 16; s <= 60; s++) for (let k = 3; k <= 8; k++) {
+    const lista = regua.faixasPorCenaMultiBloco0912({ segundos: s, palavrasPorSegundo: pps, cenas: k })
+    const alvo = regua.palavrasAlvoDoMultiBloco0912({ segundos: s, palavrasPorSegundo: pps }), teto = regua.maxPalavrasDoMultiBloco0912({ segundos: s, palavrasPorSegundo: pps })
+    if (alvo == null || teto == null) continue
+    if (!Array.isArray(lista) || lista.length !== k || lista.some(([a, b]) => !(Number.isInteger(a) && Number.isInteger(b) && a >= 1 && a <= b))) { formato = false; ruinsC.push(`formato ${s}s/${k}@${pps}`); continue }
+    const lo = lista.reduce((x, [a]) => x + a, 0), hi = lista.reduce((x, [, b]) => x + b, 0)
+    if (lo < alvo) { somaPiso = false; ruinsC.push(`Σpiso ${s}s/${k}@${pps}=${lo}<${alvo}`) }
+    if (hi > teto) { somaTeto = false; ruinsC.push(`Σteto ${s}s/${k}@${pps}=${hi}>${teto}`) }
+    if (lista.some(([a], i) => i > 0 && a > lista[i - 1][0]) || lista[0][0] - lista[k - 1][0] > 1) ordem = false
+    if (ens(s, lo, pps).pass !== true || ens(s, hi, pps).pass !== true) { ensaioDaSoma = false; ruinsC.push(`ensaio ${s}s/${k}@${pps}`) }
+  }
+  t(formato, '16..60 s, 3..8 cenas: uma faixa [piso ≤ teto] inteira por cena' + (ruinsC.length ? ' — ' + ruinsC.slice(0, 4).join(', ') : ''))
+  t(somaPiso, '16..60 s, 3..8 cenas, 4 taxas: os pisos por cena somam pelo menos o alvo novo')
+  t(somaTeto, '16..60 s, 3..8 cenas, 4 taxas: os tetos por cena nunca somam mais que o teto')
+  t(ordem, 'o resto das palavras vai nas primeiras cenas (pisos não crescem e diferem no máximo 1)')
+  t(ensaioDaSoma, 'Σ pisos e Σ tetos passam no ensaio (16..60 s, 3..8 cenas)')
+  const l45 = regua.faixasPorCenaMultiBloco0912({ segundos: 45, palavrasPorSegundo: PPS_DOS_FILMES, cenas: 6 })
+  t(l45 && l45.reduce((x, [a]) => x + a, 0) >= 122 && regua.faixasPorCenaMultiBloco0912({ segundos: 45, palavrasPorSegundo: 2.85, cenas: 6 }).reduce((x, [a]) => x + a, 0) >= 122, '45 s em 6 cenas chega a 122+ (antes 6 × 20 = 120)')
+  // ── a rota passa a lista ao escritor (só em blocos), com as cenas que o modelo planeja (até 7)
+  const rota = muts[ROTA] ?? fonte(ROTA)
+  t(/if \(multiBlocoCalibrado0912\) \{ const lista0912 = faixasPorCenaMultiBloco0912\(\{ segundos: duration, palavrasPorSegundo: narrationRate\.wordsPerSecond, cenas: Math\.min\(clipCount, 7\) \}\); if \(lista0912 && lista0912\.length > 0\) Object\.assign\(classicWriterOptions, \{ wordsPerScene: \[Math\.min\(\.\.\.lista0912\.map\(\(\[p\]\) => p\)\), Math\.max\(\.\.\.lista0912\.map\(\(\[, m\]\) => m\)\)\] as const, wordsPerSceneList: lista0912 \}\) \}/.test(rota) && rota.indexOf('const lista0912 = faixasPorCena') < rota.indexOf('const escritorNoLugar = faixaDoEscritorNoLugar('), 'rota: em blocos o escritor recebe a lista por cena (antes do lugar real)')
+  // ── lib/runway: o prompt diz o orçamento por cena; a 2ª passada reescreve a cena abaixo do próprio piso
+  const R = runway
+  chamadas.length = 0; porCena = 20
+  const comLista = await R.generateScenes('Fishing boats return to the harbor at dawn', 6, undefined, { wordsPerScene: [20, 21], wordsPerSceneList: l45 })
+  const sys1 = String(chamadas[0]?.messages[0]?.content ?? '')
+  t(sys1.includes('Word budget per scene, in this order: scene 1: ' + (l45[0][0] === l45[0][1] ? l45[0][0] : l45[0][0] + '-' + l45[0][1])) && sys1.includes(`total at least ${l45.reduce((x, [a]) => x + a, 0)} and at most ${l45.reduce((x, [, b]) => x + b, 0)} words`), 'runway: o prompt do escritor diz o orçamento de cada cena e o total [alvo, teto]')
+  const total = (cs) => cs.reduce((x, s) => x + s.voiceover.split(/\s+/).filter(Boolean).length, 0)
+  t(chamadas.length === 2 && total(comLista) >= l45.reduce((x, [a]) => x + a, 0), 'runway: 6 × 20 = 120 abaixo do alvo → a 2ª passada roda e a fala chega ao alvo (' + total(comLista) + ')')
+  chamadas.length = 0
+  const semLista = await R.generateScenes('Fishing boats return to the harbor at dawn', 6, undefined, { wordsPerScene: [20, 21] })
+  const sys2 = String(chamadas[0]?.messages[0]?.content ?? '')
+  t(!sys2.includes('Word budget per scene') && sys2 === sys1.replace(/\. Word budget per scene[^)]*words\)/, ')') && chamadas.length === 1 && total(semLista) === 120, 'runway sem a lista: prompt de antes e expansão de antes (6 × 20 já cobre o piso comum 20)')
+  chamadas.length = 0
+  await R.generateScenes('Fishing boats return to the harbor at dawn', 5, undefined, { wordsPerScene: [20, 21], wordsPerSceneList: l45 })
+  t(!String(chamadas[0]?.messages[0]?.content ?? '').includes('Word budget per scene'), 'runway: lista de tamanho diferente das cenas pedidas é ignorada')
   return c
 }
 
@@ -93,6 +148,12 @@ const MUTANTES = [
   ['alvo sem o limite do teto', REGUA, '  return Math.min(teto, Math.max(alvoDaFala, piso))', '  return Math.max(alvoDaFala, piso)'],
   ['piso do filme arredondado para baixo', REGUA, '  return Math.ceil(s * MULTIBLOCO_PISO_DO_FILME_0912 * pps - 1e-9)', '  return Math.floor(s * MULTIBLOCO_PISO_DO_FILME_0912 * pps)'],
   ['piso do filme em 92 %', REGUA, 'export const MULTIBLOCO_PISO_DO_FILME_0912 = 0.95', 'export const MULTIBLOCO_PISO_DO_FILME_0912 = 0.92'],
+  ['faixas por cena sem o resto (piso igual em toda cena)', REGUA, '  const pisos = repartir0912(alvo, cenas)', '  const pisos = Array.from({ length: cenas }, () => Math.floor(alvo / cenas))'],
+  ['faixas por cena com o teto estourado', REGUA, '  const tetos = repartir0912(Math.max(alvo, teto), cenas)', '  const tetos = repartir0912(Math.max(alvo, teto) + cenas, cenas)'],
+  ['resto nas últimas cenas', REGUA, '  return Array.from({ length: cenas }, (_, i) => base + (i < resto ? 1 : 0))', '  return Array.from({ length: cenas }, (_, i) => base + (i >= cenas - resto ? 1 : 0))'],
+  ['rota sem a lista por cena', ROTA, ', wordsPerSceneList: lista0912 })', ' })'],
+  ['runway: prompt sem o orçamento por cena', RUNWAY, '${typeof writerOptions?.placeRule === \'string\' ? writerOptions.placeRule : \'\'}${regraDaLista0912}`', '${typeof writerOptions?.placeRule === \'string\' ? writerOptions.placeRule : \'\'}`'],
+  ['runway: expansão sem os pisos por cena', RUNWAY, ', listaDeFaixas0912 && scenes.length === listaDeFaixas0912.length ? listaDeFaixas0912.map(([a]) => a) : undefined)', ')'],
   ['condensação sem o piso', REGUA, "  if ((a.contarPiso ?? a.contar)(texto) < a.piso) return fica('abaixo_do_piso')\n", ''],
 ]
 let mortos = 0
