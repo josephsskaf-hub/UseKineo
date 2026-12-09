@@ -229,9 +229,38 @@ async function avalia(trocas = {}) {
   })
   await tenta('webhook: payment_success leva país do cadastro e a campanha', async () => {
     const w = mundo({ trocas, profiles: { u1: { video_credits: 0 } } })
-    await webhook(w, 'payment.succeeded', { payment_id: 'pay_1', subscription_id: 'sub_in_1', currency: 'INR', total_amount: 114900, metadata: md('creator_in', 'basic') })
+    await webhook(w, 'payment.succeeded', { payment_id: 'pay_1', subscription_id: 'sub_in_1', currency: 'INR', total_amount: 135582, tax: 20682, metadata: md('creator_in', 'basic') })
     const e = w.db.events.find((x) => x.name === 'payment_success')
-    return e?.metadata?.signup_country === 'IN' && e.metadata.price_campaign === 'india30_v1' && e.metadata.ip_country === 'IN' && e.metadata.tier === 'basic' && e.metadata.currency === 'inr'
+    return e?.metadata?.signup_country === 'IN' && e.metadata.price_campaign === 'india30_v1' && e.metadata.ip_country === 'IN' && e.metadata.tier === 'basic'
+  })
+  // [revisor 09/12] o MRR e as vendas do /admin leem amount_total como centavos de US$ (só convertem brl): INR tem de chegar convertido
+  await tenta('webhook: payment_success em INR grava centavos de US$ sem GST (₹1.149 → 1306) e o cobrado ao lado', async () => {
+    const w = mundo({ trocas, profiles: { u1: { video_credits: 0 } } })
+    await webhook(w, 'payment.succeeded', { payment_id: 'pay_2', subscription_id: 'sub_in_1', currency: 'INR', total_amount: 135582, tax: 20682, metadata: md('creator_in', 'basic') })
+    const m = w.db.events.find((x) => x.name === 'payment_success')?.metadata
+    return m?.currency === 'usd' && m.amount_total === Math.round(114900 / P.INR_PER_USD_HOUSE) && m.charged_currency === 'inr' && m.charged_amount_minor === 135582
+  })
+  await tenta('webhook: payment_success em USD continua igual', async () => {
+    const w = mundo({ trocas, profiles: { u1: { video_credits: 0 } } })
+    await webhook(w, 'payment.succeeded', { payment_id: 'pay_3', subscription_id: 'sub_g', currency: 'USD', total_amount: 1900, metadata: { supabase_user_id: 'u1', sku: 'creator', tier: 'basic' } })
+    const m = w.db.events.find((x) => x.name === 'payment_success')?.metadata
+    return m?.currency === 'usd' && m.amount_total === 1900 && m.charged_currency === undefined
+  })
+  // [revisor 09/12] o link estático da Dodo (/buy/<produto>?metadata_sku=...) deixa o comprador escrever o metadata: o PRODUTO manda
+  await tenta('webhook: produto indiano do Studio com metadata sku global "studio" → india_price_leak, nada de 320', async () => {
+    const w = mundo({ trocas, profiles: { u1: { video_credits: 0, plan: 'free', is_pro: false, dodo_subscription_id: null } } })
+    const r = await webhook(w, 'subscription.active', { subscription_id: 'sub_f', product_id: 'prod_in_p', metadata: { supabase_user_id: 'u1', sku: 'studio', tier: 'pro' }, billing: { country: 'IN' } })
+    return r.held === 'india_price_leak' && w.db.profiles.u1.video_credits === 0 && w.db.profiles.u1.is_pro === false && w.db.events.some((e) => e.name === 'india_price_leak' && e.metadata.reason === 'product_sku_mismatch')
+  })
+  await tenta('webhook: produto indiano do Starter com metadata "studio_in" → india_price_leak (não sobe para 190)', async () => {
+    const w = mundo({ trocas, profiles: { u1: { video_credits: 0, plan: 'free', is_pro: false, dodo_subscription_id: null } } })
+    const r = await webhook(w, 'subscription.active', { subscription_id: 'sub_f2', product_id: 'prod_in_s', metadata: md('studio_in', 'pro'), billing: { country: 'IN' } })
+    return r.held === 'india_price_leak' && w.db.profiles.u1.video_credits === 0
+  })
+  await tenta('webhook: produto indiano com o metadata certo → concede (com product_id no payload)', async () => {
+    const w = mundo({ trocas, profiles: { u1: { video_credits: 0, plan: 'free', is_pro: false, dodo_subscription_id: null } } })
+    await webhook(w, 'subscription.active', { subscription_id: 'sub_ok', product_id: 'prod_in_c', metadata: md('creator_in', 'basic'), billing: { country: 'IN' } })
+    return w.db.profiles.u1.video_credits === P.INDIA_CREDITS.basic
   })
 
   // (6) tela
@@ -253,10 +282,10 @@ const MUTANTES = {
   'oferta com produto faltando': { [F.india]: (t) => t.replace("if (missing.length > 0) return { ok: false, reason: 'products_missing', missingEnv: missing }", '') },
   'Creator indiano com 150 créditos': { [F.preco]: (t) => t.replace('INDIA_CREDITS: Readonly<Record<CheckoutTier, number>> = { starter: 40, basic: 90,', 'INDIA_CREDITS: Readonly<Record<CheckoutTier, number>> = { starter: 40, basic: 150,') },
   'bloco indiano mexe no Starter global': { [F.preco]: (t) => t + '\n;(TIER_PRICES as any).starter.usd = 549\n' },
-  'webhook sem o ramo indiano': { [F.webhook]: (t) => t.replace('if (sku && isDodoIndiaSku(sku) && subscriptionId) {', 'if (false) {') },
+  'webhook sem o ramo indiano': { [F.webhook]: (t) => t.replace('if (skuIn && subscriptionId) {', 'if (false) {') },
   'webhook dá o grant global ao produto indiano': { [F.india]: (t) => t.replace('return INDIA_CREDITS[DODO_INDIA_SKU_TO_TIER[sku]]', 'return [40, 150, 470][DODO_INDIA_SKUS.indexOf(sku)]') },
   'renovação soma em vez de zerar': { [F.grant]: (t) => t.replace('const after = input.renewal ? input.credits : before + input.credits', 'const after = before + input.credits') },
-  'vazamento ganha crédito': { [F.webhook]: (t) => t.replace("if (billingCountry !== null && billingCountry !== 'IN') {", 'if (false) {') },
+  'vazamento ganha crédito': { [F.webhook]: (t) => t.replace("if (productMismatch || (billingCountry !== null && billingCountry !== 'IN')) {", 'if (productMismatch) {') },
   'checkout pula a decisão do cadastro': { [F.checkout]: (t) => t.replace('if (!eligible.ok) return refuse(eligible.reason, user.id, signupCountry)', '') },
   'checkout pula o portão do interruptor': { [F.checkout]: (t) => t.replace('if (!ready.ok) return refuse(ready.reason, null, null, { missing_env: ready.missingEnv })', '').replace('if (!eligible.ok) return refuse(eligible.reason, user.id, signupCountry)', '') },
   'Dodo aceita cartão no preço indiano': { [F.india]: (t) => t.replace("INDIA_PAYMENT_METHODS = ['upi_collect', 'upi_intent']", "INDIA_PAYMENT_METHODS = ['upi_collect', 'upi_intent', 'credit', 'debit']") },
@@ -265,6 +294,9 @@ const MUTANTES = {
   'geo mostra a oferta com o interruptor desligado': { [F.geo]: (t) => t.replace("if (ipCountry !== 'IN' || dodoMode() !== 'live' || !indiaOfferReady().ok) return null", "if (ipCountry !== 'IN') return null").replace('return indiaPriceEligibility({ ipCountry, signupCountry }).ok ? indiaOfferForDisplay() : null', 'return indiaOfferForDisplay()') },
   'tela digita o preço em ₹': { [F.pricing]: (t) => t.replace('India price: {plan.priceLabel}/month {plan.taxLabel}', 'India price: ₹549/month {plan.taxLabel}') },
   'GST incluso sem baixar os créditos': { [F.preco]: (t) => t.replace('INDIA_PRICE_TAX_INCLUSIVE = false', 'INDIA_PRICE_TAX_INCLUSIVE = true') },
+  'payment_success em INR sem conversão': { [F.webhook]: (t) => t.replace("if (currency !== 'inr') return { amount_total: charged, currency }", 'return { amount_total: charged, currency }') },
+  'webhook confia no metadata e não no produto': { [F.webhook]: (t) => t.replace("const productSkuIn = indiaSkuForProductId(str(data, 'product_id'))", 'const productSkuIn = null as null | ReturnType<typeof indiaSkuForProductId>') },
+  'produto indiano com metadata trocado ganha': { [F.webhook]: (t) => t.replace('const productMismatch = productSkuIn !== null && metaSkuIn !== productSkuIn', 'const productMismatch = false') },
   'payment_success sem país do cadastro': { [F.webhook]: (t) => t.replace("signup_country: dodoMetadataString(data, 'signup_country'), // KINEO-INDIA-B-0912 — o corte", "// KINEO-INDIA-B-0912 — o corte") },
 }
 

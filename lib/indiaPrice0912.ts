@@ -76,6 +76,19 @@ export function dodoIndiaProductId(sku: DodoIndiaSku, env: EnvLike = process.env
   return id.length > 0 ? id : null
 }
 
+/** [revisor 09/12] Qual plano indiano é este PRODUTO da Dodo (id na env, modo ao vivo ou de teste). null = não é indiano ou env ausente. */
+export function indiaSkuForProductId(productId: string | null | undefined, env: EnvLike = process.env): DodoIndiaSku | null {
+  const id = typeof productId === 'string' ? productId.trim() : ''
+  if (!id) return null
+  for (const sku of DODO_INDIA_SKUS) {
+    for (const mode of ['live', 'test'] as const) {
+      const raw = env[dodoIndiaProductEnvName(sku, mode)]
+      if (typeof raw === 'string' && raw.trim() === id) return sku
+    }
+  }
+  return null
+}
+
 /** Créditos que o plano indiano dá por mês: INDIA_CREDITS, nunca TIER_CREDITS. */
 export function indiaSkuCredits(sku: DodoIndiaSku): number {
   return INDIA_CREDITS[DODO_INDIA_SKU_TO_TIER[sku]]

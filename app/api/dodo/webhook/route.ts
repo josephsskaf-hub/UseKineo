@@ -40,7 +40,8 @@ import {
   revokeSubscriptionPlan,
   type AdminClient,
 } from '@/lib/payments/grant'
-import { DODO_INDIA_SKU_TO_TIER, dodoBillingCountry, indiaSkuCredits, isDodoIndiaSku } from '@/lib/indiaPrice0912' // KINEO-INDIA-B-0912
+import { DODO_INDIA_SKU_TO_TIER, dodoBillingCountry, indiaSkuCredits, indiaSkuForProductId, isDodoIndiaSku } from '@/lib/indiaPrice0912' // KINEO-INDIA-B-0912
+import { INR_PER_USD_HOUSE } from '@/lib/checkoutPricing' // KINEO-INDIA-B-0912 [revisor 09/12] — payment_success em INR vira centavos de US$
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -150,8 +151,10 @@ async function recordPaymentSuccess(
       intro: false,
       // A Dodo cobra INR/BRL na tela e nos paga em USD; `total_amount` vem em
       // centavos da moeda de liquidação. Gravamos o que veio, sem converter.
-      amount_total: num(data, 'total_amount') ?? 0,
-      currency: (str(data, 'currency') ?? 'USD').toLowerCase(),
+      // KINEO-INDIA-B-0912 [revisor 09/12] — a Dodo manda total_amount na moeda COBRADA (doc: Payment.total_amount/currency). O produto
+      // indiano cobra em INR: gravar 114900 'inr' fazia o MRR e as vendas do /admin (só convertem brl) contarem US$ 1.149. Em INR,
+      // amount_total vira centavos de US$ sem o GST, pelo câmbio da casa, e o valor cobrado fica ao lado.
+      ...paymentAmount0912(data),
       payment_method: str(data, 'payment_method'),
       payment_method_type: str(data, 'payment_method_type'),
     },
@@ -165,6 +168,22 @@ async function recordPaymentSuccess(
     return
   }
   console.error('[dodo webhook] payment_success insert error:', error.code, error.message)
+}
+
+/** KINEO-INDIA-B-0912 [revisor 09/12] — amount_total/currency do payment_success: INR → centavos de US$ (sem imposto) pelo câmbio da casa. */
+function paymentAmount0912(data: DodoWebhookEnvelope['data']): Record<string, unknown> {
+  const currency = (str(data, 'currency') ?? 'USD').toLowerCase()
+  const charged = num(data, 'total_amount') ?? 0
+  if (currency !== 'inr') return { amount_total: charged, currency }
+  const tax = num(data, 'tax') ?? 0
+  return {
+    amount_total: Math.round((charged - tax) / INR_PER_USD_HOUSE),
+    currency: 'usd',
+    charged_amount_minor: charged,
+    charged_tax_minor: tax,
+    charged_currency: 'inr',
+    usd_from_inr_house_rate: INR_PER_USD_HOUSE,
+  }
 }
 
 /** Resolve a conta do metadata. null = órfão (não retentável). */
@@ -276,12 +295,20 @@ export async function POST(req: NextRequest) {
         // KINEO-INDIA-B-0912 — produto do preço indiano: créditos de INDIA_CREDITS pelo produto, na compra E em toda renovação
         // (inclusive depois do fim do teste: quem assinou mantém preço e créditos). Cobrança com país fora da Índia não ganha
         // crédito automático: grava india_price_leak e a CEO decide o estorno.
-        if (sku && isDodoIndiaSku(sku) && subscriptionId) {
-          const tierIn = DODO_INDIA_SKU_TO_TIER[sku]
+        // [revisor 09/12] O PRODUTO manda, não o metadata: o link estático da Dodo (/buy/<produto>?metadata_sku=...) deixa o
+        // comprador escrever o metadata. Produto indiano com metadata de outro plano (ex.: sku 'studio' global) não ganha nada.
+        const productSkuIn = indiaSkuForProductId(str(data, 'product_id'))
+        const metaSkuIn = sku && isDodoIndiaSku(sku) ? sku : null
+        const skuIn = productSkuIn ?? metaSkuIn
+        if (skuIn && subscriptionId) {
+          const tierIn = DODO_INDIA_SKU_TO_TIER[skuIn]
           const billingCountry = dodoBillingCountry(data)
+          const productMismatch = productSkuIn !== null && metaSkuIn !== productSkuIn
           const indiaFacts = {
             event_type: eventType,
-            sku,
+            sku: skuIn,
+            metadata_sku: sku,
+            product_id: str(data, 'product_id'),
             tier: tierIn,
             plan: tierIn,
             ip_country: dodoMetadataString(data, 'ip_country'),
@@ -292,12 +319,12 @@ export async function POST(req: NextRequest) {
             dodo_event_id: webhookId,
             rail: 'dodo',
           }
-          if (billingCountry !== null && billingCountry !== 'IN') {
-            console.error('[dodo webhook] INDIA PRICE LEAK — billing country is not IN, no automatic grant:', billingCountry, webhookId)
-            await recordEvent(admin, 'india_price_leak', resolved.userId, indiaFacts)
+          if (productMismatch || (billingCountry !== null && billingCountry !== 'IN')) {
+            console.error('[dodo webhook] INDIA PRICE LEAK — no automatic grant:', productMismatch ? 'product_sku_mismatch' : billingCountry, webhookId)
+            await recordEvent(admin, 'india_price_leak', resolved.userId, { ...indiaFacts, reason: productMismatch ? 'product_sku_mismatch' : 'billing_country' })
             return NextResponse.json({ received: true, held: 'india_price_leak' })
           }
-          const creditsIn = indiaSkuCredits(sku)
+          const creditsIn = indiaSkuCredits(skuIn)
           const renewal = eventType === 'subscription.renewed'
           const resultIn = await grantIndiaPlan0912(admin, { userId: resolved.userId, tier: tierIn, credits: creditsIn, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, renewal })
           await recordEvent(admin, 'india_price_subscription_granted', resolved.userId, { ...indiaFacts, credits: creditsIn, renewal, resumed: resultIn.resumed })
