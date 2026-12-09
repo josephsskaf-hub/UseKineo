@@ -422,6 +422,7 @@ async function suite(change) {
     const tirouPublico0212 = new Set(reciboPublico0212.flatMap((h) => h.before.split('\n').filter(Boolean).map((l) => '-' + l)))
     // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — idem as linhas da entrega de 09/12 (recibo exato em test-support/desfaz-multibloco-escritor-0912): as que ela trocou e as que pôs
     const reciboMultiBloco0912 = Object.values((await import('./test-support/desfaz-multibloco-escritor-0912.mjs')).MULTIBLOCO_ESCRITOR_0912_RECIBO.scope).flatMap((e) => e.hunks)
+      .concat(Object.values((await import('./test-support/desfaz-escritor-teto-blocos-0912.mjs')).ESCRITOR_TETO_BLOCOS_0912_RECIBO.scope).flatMap((e) => e.hunks)) // KINEO-ESCRITOR-TETO-BLOCOS-0912 — idem a condensação ao teto (recibo exato)
     for (const h of reciboMultiBloco0912) { h.after.split('\n').filter(Boolean).forEach((l) => linhas0212.add('+' + l)); h.before.split('\n').filter(Boolean).forEach((l) => tirouPublico0212.add('-' + l)) }
     const tirou = diff.filter((l) => l.startsWith('-') && !l.startsWith('---') && !tirouPublico0212.has(l)), pos = diff.filter((l) => l.startsWith('+') && !l.startsWith('+++') && !linhas0212.has(l))
     igual(tirou, [], 'nenhuma linha de hoje sai nem muda')

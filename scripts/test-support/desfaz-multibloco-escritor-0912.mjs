@@ -4,6 +4,7 @@
 // escritor: desfaz-gemini-15s-publico-0212 a tira primeiro. Gerado por scripts/test-support/gerar-recibo-multibloco-escritor-0912.mjs. Nunca usar em lib/app.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { semEscritorTetoBlocos0912 } from './desfaz-escritor-teto-blocos-0912.mjs' // KINEO-ESCRITOR-TETO-BLOCOS-0912 — a camada mais nova do escritor (09/12, condensação ao teto) sai primeiro, pelo recibo exato
 
 export const MULTIBLOCO_ESCRITOR_0912_RECIBO = JSON.parse(readFileSync(new URL('./desfaz-multibloco-escritor-0912-fontes.json', import.meta.url), 'utf8'))
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
@@ -12,6 +13,7 @@ const rel = (f) => String(f ?? '').replace(/\\/g, '/').replace(/^.*?(app\/|lib\/
 
 /** O texto de hoje sem esta entrega (exato) — ou o mesmo texto, se ele não é o "depois" desta entrega. */
 export function semMultiBlocoEscritor0912(source, file) {
+  source = semEscritorTetoBlocos0912(source, file) // KINEO-ESCRITOR-TETO-BLOCOS-0912
   const entry = MULTIBLOCO_ESCRITOR_0912_RECIBO.scope[rel(file)]
   if (typeof source !== 'string' || !entry) return source
   const text = lf(source)

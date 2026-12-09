@@ -206,6 +206,46 @@ export async function garantirTetoNoEscalador0912(a: {
   }
 }
 
+export type RelatoDoTetoNoEscritor0912 = {
+  antes: number
+  depois: number
+  condensada: number | null
+  teto: number
+  chamou: boolean
+  adotada: boolean
+  motivo: 'cabe' | 'sem_tempo' | 'condensada_cabe' | 'condensada_mais_curta' | 'nao_serviu' | 'erro'
+}
+
+/**
+ * [CEO 09/12, defeito 3 do revisor, fechamento] O escritor (/api/generate-script) na duração em blocos: o prompt só PEDE o teto, e no banco
+ * (45 dias, 30–60 s) o roteiro sai 1,17× o pedido na mediana e 1,34× no p90. O roteiro marcado vai como literal (claimVerbatim) e a montagem
+ * não escala: sobra a voz acelerada, que passa de ×1,25 em ~1 de 10. Aqui: conta depois do GPT; acima do teto, UMA condensação (a apara que
+ * já existe, só apaga e encurta) e conta de novo. Devolve a condensada se couber ou, não cabendo, se for mais curta e íntegra; senão, a de antes.
+ */
+export async function condensarAoTetoNoEscritor0912(a: {
+  script: string
+  teto: number
+  contar: (t: string) => number
+  prazoMs: () => number | null
+  condensar: (script: string, palavras: number, prazoMs: number) => Promise<string>
+  integra: (condensada: string) => boolean
+}): Promise<{ script: string; relato: RelatoDoTetoNoEscritor0912 }> {
+  const antes = a.contar(a.script)
+  const relato = (r: Partial<RelatoDoTetoNoEscritor0912> & Pick<RelatoDoTetoNoEscritor0912, 'motivo'>): RelatoDoTetoNoEscritor0912 => ({ antes, depois: antes, condensada: null, teto: a.teto, chamou: false, adotada: false, ...r })
+  if (!(antes > a.teto)) return { script: a.script, relato: relato({ motivo: 'cabe' }) }
+  const prazo = a.prazoMs()
+  if (prazo == null) return { script: a.script, relato: relato({ motivo: 'sem_tempo' }) }
+  let texto = ''
+  try {
+    texto = String((await a.condensar(a.script, antes, prazo)) ?? '').trim()
+  } catch {
+    return { script: a.script, relato: relato({ chamou: true, motivo: 'erro' }) }
+  }
+  const depois = texto ? a.contar(texto) : antes
+  if (!texto || !(depois < antes) || !a.integra(texto)) return { script: a.script, relato: relato({ chamou: true, condensada: texto ? depois : null, motivo: 'nao_serviu' }) }
+  return { script: texto, relato: relato({ chamou: true, depois, condensada: depois, adotada: true, motivo: depois <= a.teto ? 'condensada_cabe' : 'condensada_mais_curta' }) }
+}
+
 /**
  * Rede (b) da montagem, último recurso: a voz MEDIDA passa da imagem útil do filme em blocos? Então a voz é re-sintetizada mais rápida
  * (texto idêntico), mirando acabar 0,5 s antes da imagem. Até ×1,10 é natural; acima, `acimaDoNatural` (evento) e a voz sai um pouco
