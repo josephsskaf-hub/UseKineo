@@ -35,6 +35,7 @@ const limpaEspaco = (s: string | null | undefined): string => (s ?? '').replace(
 const PREFIXOS_SEM_ACAO_RE: readonly RegExp[] = [
   /^Film visual medium:[^.]*\.+\s*/i,
   /^Period setting:[^.]*\.+\s*/i,
+  /^period piece set strictly in the year [^.;:]+\.+\s*/i, // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o 60 s de 09/12 06:23 levou a época como "última ação"
   /^Depict this exact action and setting:\s*/i,
   /^Opening shot:[^.]*\.+\s*/i,
   /^Photoreal(?:istic)? film\.+\s*/i,
@@ -85,4 +86,125 @@ export function resumoUltimaAcao0912(textoDoUltimoPlano: string): string | null 
   if (acao.split(/\s+/).filter(Boolean).length < 4) return null
   const primeira = /^(.{12,}?[.!?])(?:\s|$)/.exec(acao)?.[1] ?? acao
   return cortaNoTeto(primeira, 160)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 [CEO 09/12 07h · dono 09/12: "todos têm que estar bons", "já arruma na hora"]
+//
+// Achado nos prompts reais enviados à fal (events.cinematic_submission_claim.response.scene_fal_inputs, 09/12 06:23 UTC):
+//   · 60 s (835cd165): as 3 cenas da Parte 1 foram ao Gemini SÓ com "Identity: Marcus Hale, diver …; appearance anchors:
+//     …, wearing light shirt and dark pants; origin: …" — a ação (convés, capacete, descida) sumiu. Resultado: mergulhador
+//     de casaco na praia, nunca de escafandro.
+//   · 35 s (f87abc7d): os 2 planos da Parte 2 (o conserto do cano) e o ÚLTIMO plano do filme (a decolagem) foram só com a
+//     identidade — "o final não mostra a decolagem" não era o motor, éramos nós.
+// Causa: o planejador põe a ficha do elenco ANTES da ação; `vincularReferenciasNoPlano0612` corta o plano no teto de
+// 512 caracteres pela última frase inteira, e a ação (uma frase longa no fim) é a que cai.
+// Conserto (uma chave):
+//   1. a ação vem antes da ficha; a ficha vai para o fim (se algo cair no teto, cai a ficha — o rosto já vem da referência);
+//   2. com referência de imagem, a roupa comum da ficha ("wearing light shirt …") sai do plano, e a regra de figurino
+//      do cabeçalho deixa o elenco vestir o equipamento que a história pede (escafandro, macacão de voo) e mantê-lo;
+//   3. a época aparece uma vez só por plano (o "1936" escrito no céu veio de um plano com o ano duas vezes);
+//   4. o último plano do filme leva a última frase narrada como ação, em plano médio-aberto.
+// 'off' = como antes · 'internal' = só a casa exata · 'public' = todo multi-bloco.
+
+export type ModoOmniLongoAcaoPrimeiro0912 = 'off' | 'internal' | 'public'
+export const OMNI_LONGO_ACAO_PRIMEIRO_0912: ModoOmniLongoAcaoPrimeiro0912 = 'public' // AUTORIZADO-PUBLIC [dono 09/12 "já arruma na hora" + CEO 09/12 07h] — reverter = 'off'
+export const OMNI_LONGO_ACAO_PRIMEIRO_0912_VERSAO = 'omni_longo_acao_primeiro_0912_v1'
+
+export function omniLongoAcaoPrimeiroLigada0912(casaExata: boolean, modo: ModoOmniLongoAcaoPrimeiro0912 = OMNI_LONGO_ACAO_PRIMEIRO_0912): boolean {
+  if (modo === 'off') return false
+  if (modo === 'internal') return casaExata === true
+  return true
+}
+
+const IDENTIDADE_COM_ORIGEM_RE = /\bIdentity:\s[^\n]*?\borigin:\s*[^.;\n]*\.?/i
+const IDENTIDADE_SEM_ORIGEM_RE = /\bIdentity:\s[^.\n]*\.?/i
+const ROUPA_COMUM_RE = /,\s*wearing\s[^;,]*(?=[;,]|$)/gi
+const BOCA_FIM_RE = /\s*Mouth closed, no speaking\.?\s*$/i
+const EPOCA_FRASE_RE = /(?:period piece set strictly in the year [^.;:]+|Period setting:\s*[^.;:]+)\.\s*/gi
+
+/** Deixa só a 1ª menção de época do plano (as outras saem). */
+export function epocaUmaVez0912(texto: string): string {
+  let vistas = 0
+  return limpaEspaco(texto.replace(EPOCA_FRASE_RE, (m) => (vistas++ === 0 ? m : ' ')))
+}
+
+/**
+ * Leva a ficha do elenco ("Identity: …; origin: ….") para o fim do plano, depois da ação, e deixa a época uma vez só.
+ * Com `tirarRoupaComum`, a roupa comum da ficha ("wearing …") sai (a referência de imagem já traz o rosto e o figurino).
+ * Sem ficha, devolve o plano só com a época deduplicada.
+ */
+export function acaoAntesDaIdentidade0912(prompt: string, opts?: { tirarRoupaComum?: boolean }): string {
+  let t = limpaEspaco(prompt)
+  const tinhaBoca = BOCA_FIM_RE.test(t)
+  t = t.replace(BOCA_FIM_RE, '')
+  // Até 3 fichas (uma por pessoa do elenco), na ordem em que aparecem.
+  const fichas: string[] = []
+  let resto = t
+  for (let i = 0; i < 3; i++) {
+    const m = IDENTIDADE_COM_ORIGEM_RE.exec(resto) ?? IDENTIDADE_SEM_ORIGEM_RE.exec(resto)
+    if (!m) break
+    fichas.push(limpaEspaco(m[0]))
+    resto = limpaEspaco(`${resto.slice(0, m.index)} ${resto.slice(m.index + m[0].length)}`)
+  }
+  let ficha = ''
+  // Só move quando sobra ação de verdade (4+ palavras fora da época e do estilo); senão o plano fica como veio.
+  if (fichas.length && acaoDoPlano0912(epocaUmaVez0912(resto).replace(EPOCA_FRASE_RE, '')).split(/\s+/).filter(Boolean).length >= 4) {
+    t = resto
+    ficha = fichas
+      .map((f) => (opts?.tirarRoupaComum ? f.replace(ROUPA_COMUM_RE, '') : f))
+      .map((f) => (/[.!?]$/.test(f) ? f : `${f}.`))
+      .join(' ')
+  }
+  t = epocaUmaVez0912(t)
+  if (t && !/[.!?]$/.test(t)) t = `${t}.`
+  return limpaEspaco(`${t}${ficha ? ` ${ficha}` : ''}${tinhaBoca ? ' Mouth closed, no speaking.' : ''}`)
+}
+
+/** Regra de figurino do cabeçalho com referência: rosto, idade e cabelo fixos; o equipamento da história pode entrar e fica. */
+export const OMNI_LONGO_REGRA_FIGURINO_0912 =
+  "Keep each reference's exact face, age and hair identical across every shot where it appears. Keep the same outfit too, except work gear the story puts on (diving suit and helmet, flight suit, uniform, protective gear): once on, it stays on in every following shot until the story takes it off."
+
+const EQUIPAMENTO_RE = /\b(?:(?:brass|copper|diving|canvas|rubber|space|flight|pressure|protective|hazmat|welding|fire|riot|racing)\s+(?:helmet|suit|mask|goggles)s?|diving suit|wetsuit|spacesuit|space suit|flight suit|scuba (?:gear|tank|mask)|oxygen tank|armou?r|chainmail|spacesuits)\b/gi
+
+/** Equipamentos citados na narração até aqui (sem repetir, no máximo 3), para a cláusula de figurino da Parte. */
+export function equipamentosCitados0912(narracaoAteAqui: string): string[] {
+  const achados: string[] = []
+  for (const m of limpaEspaco(narracaoAteAqui).matchAll(EQUIPAMENTO_RE)) {
+    const g = m[0].toLowerCase()
+    if (!achados.includes(g)) achados.push(g)
+    if (achados.length >= 3) break
+  }
+  return achados
+}
+
+export function clausulaEquipamento0912(equipamentos: readonly string[]): string | null {
+  if (!equipamentos.length) return null
+  return `WARDROBE CONTINUITY: once the story puts on the ${equipamentos.join(' and ')}, keep that gear on in every following shot until the narration says it comes off.`
+}
+
+/** A última frase narrada do filme (para o plano final). */
+export function ultimaFraseNarrada0912(frases: readonly string[]): string | null {
+  const f = frases.length ? limpaEspaco(frases[frases.length - 1]) : ''
+  return f.split(/\s+/).filter(Boolean).length >= 4 ? f : null
+}
+
+const chaveComparacao = (s: string) => limpaEspaco(s).toLowerCase().replace(/[^a-z0-9 ]/g, '')
+
+/**
+ * Garante que o último plano do filme mostre a última frase narrada: se o plano ainda não traz essa frase,
+ * ela entra NA FRENTE (depois do estilo), em plano médio-aberto, e o resto do plano vem depois.
+ */
+export function planoFinalComUltimaFrase0912(promptPlano: string, ultimaFrase: string | null): string {
+  if (!ultimaFrase) return limpaEspaco(promptPlano)
+  const base = limpaEspaco(promptPlano)
+  const alvo = chaveComparacao(ultimaFrase).slice(0, 40)
+  if (alvo && chaveComparacao(base).includes(alvo)) return base
+  const tinhaBoca = BOCA_FIM_RE.test(base)
+  const semBoca = base.replace(BOCA_FIM_RE, '')
+  const estilo = /^(?:Photoreal film\.|3D animated film\.|2D animated film\.)\s*/i.exec(semBoca)?.[0] ?? ''
+  // O fecho é médio-aberto: o close-up do planejador escondia o objeto (60 s de 09/12: a máquina nunca apareceu).
+  const resto = semBoca.slice(estilo.length).trim().replace(/\b(?:extreme\s+)?close-up(?:\s+shot)?(?:\s+(?:of|on))?\s*/gi, '')
+  const frase = /[.!?]$/.test(ultimaFrase) ? ultimaFrase : `${ultimaFrase}.`
+  return limpaEspaco(`${estilo}Final shot, medium-wide framing so the whole action and its object are visible: ${frase} ${resto}${tinhaBoca ? ' Mouth closed, no speaking.' : ''}`)
 }

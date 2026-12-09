@@ -1,0 +1,136 @@
+// KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — guardião offline + mutantes. Zero rede, zero banco, zero gasto.
+// Os planos imitam o formato REAL que foi à fal em 09/12 06:23 UTC (60 s 835cd165 e 35 s f87abc7d):
+// "Photoreal film. period piece set strictly in the year 1912. Identity: …; appearance anchors: …; origin: …. <ação longa>".
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+let ok = 0
+const falhas = []
+const checa = (nome, cond) => {
+  if (cond) { ok++; console.log('  ok  ' + nome) }
+  else { falhas.push(nome); console.log('  FALHA ' + nome) }
+}
+const MOD_CONT = 'lib/cinematic/omniLongoContinuidade0912.ts'
+const MOD_MULTI = 'lib/cinematic/omniMultiBloco0612.ts'
+const carrega = (alvo, muts = {}) =>
+  createOfflineLoader({
+    source: (rel, text) => {
+      const norm = text.replace(/\r\n/g, '\n')
+      return muts[rel] ? muts[rel](norm) : norm
+    },
+  })(alvo)
+
+const FICHA_M = 'Identity: Marcus Hale, diver, exactly as the author wrote; appearance anchors: 30-40, short dark hair, clean-shaven, medium skin, wearing light shirt and dark pants; origin: an American person.'
+const FICHA_I = 'Identity: Irene Dukas, captain, exactly as the author wrote; appearance anchors: 40-50, grey bun, tanned skin, wearing navy coat; origin: a Greek person.'
+const EP = 'Photoreal film. period piece set strictly in the year 1912. '
+const SEM_TEXTO = ', no readable text, letters, numbers, labels or signage anywhere in the frame. Mouth closed, no speaking.'
+const CENAS = [
+  { prompt: EP + FICHA_M + ' On the sunlit wooden deck of a small salvage boat off the rocky Greek coast, Marcus Hale stands at the rail in a heavy canvas diving suit, cradling a polished brass diving helmet under one arm while gulls circle above the calm turquoise sea' + SEM_TEXTO, voiceover: 'In the summer of 1912, diver Marcus Hale stood on the deck of a small salvage boat off the Greek coast.', seconds: 5 },
+  { prompt: EP + FICHA_M + ' ' + FICHA_I + ' Captain Irene Dukas lowers the brass helmet over Marcus and tightens the last brass bolt on his canvas suit with a heavy wrench, both of them focused and silent on the rocking deck' + SEM_TEXTO, voiceover: 'Captain Irene Dukas checked his brass helmet and tightened the last bolt on his canvas suit.', seconds: 5 },
+  { prompt: EP + FICHA_M + ' Wearing the full canvas suit and brass helmet, Marcus climbs down the rope ladder over the side of the boat and sinks slowly into the clear blue water, bubbles rising around the helmet' + SEM_TEXTO, voiceover: 'Marcus climbed down the rope ladder and sank slowly into the clear blue water.', seconds: 5 },
+  { prompt: EP + 'Aerial shot revealing the hull of an ancient wooden ship, half buried in white sand thirty meters below. No people. Period setting: 1912 (1910s).' + SEM_TEXTO, voiceover: 'Thirty meters below, the hull of an ancient wooden ship lay half buried in white sand. Marcus walked along the broken ribs of the wreck, his boots raising small clouds of sand. Between two cracked clay jars, he spotted a green bronze object covered in shells.', seconds: 15 },
+  { prompt: EP + FICHA_M + ' Marcus lifts the bronze object into a rope basket underwater' + SEM_TEXTO, voiceover: 'He lifted it gently, tied it into a rope basket, and tugged the line twice. On the surface, Irene and two sailors hauled the basket up hand over hand.', seconds: 15 },
+  { prompt: EP + FICHA_M + ' Close-up of Marcus removing his helmet, his eyes wide with wonder as he gazes at the glowing strange machine' + SEM_TEXTO, voiceover: 'Water poured from the shells as they set it on the wooden deck. Irene brushed away the sand and revealed dozens of tiny bronze gears locked together. Marcus climbed back aboard, pulled off his helmet, and stared at the strange machine glowing in the sunset.', seconds: 15 },
+]
+const NARR = CENAS.map((c) => c.voiceover).join(' ')
+const REFS = [
+  { url: 'https://example.com/marcus.png', tipo: 'humano', descricao: 'Marcus Hale, diver' },
+  { url: 'https://example.com/irene.png', tipo: 'humano', descricao: 'Irene Dukas, captain' },
+]
+const base = (extra = {}) => ({ modo: 'public', casaExata: true, guias0812: true, segundosAlvo: 60, aspecto: '9:16', estiloVisual: 'photorealistic, ultra-detailed', narracaoCompleta: NARR, cenas: CENAS, referencias: REFS, ...extra })
+// Variante: a última cena tem UMA frase só (não se desdobra) e o planejador a escreveu como close-up do rosto (caso real do 60 s).
+const CENAS_FIM = CENAS.map((c, i) => i === 4 ? { ...c, voiceover: c.voiceover + ' Water poured from the shells as they set it on the wooden deck. Irene brushed away the sand and revealed dozens of tiny bronze gears locked together.' } : i === 5 ? { ...c, voiceover: 'Marcus climbed back aboard, pulled off his helmet, and stared at the strange machine glowing in the sunset.' } : c)
+const NARR_FIM = CENAS_FIM.map((c) => c.voiceover).join(' ')
+const baseFim = () => base({ cenas: CENAS_FIM, narracaoCompleta: NARR_FIM })
+const planos = (pl) => pl.blocos.flatMap((b) => b.planosCurtos.map((p) => p.prompt))
+
+const C = carrega(MOD_CONT)
+const M = carrega(MOD_MULTI)
+
+// 1. Funções puras
+checa('chave em public', C.OMNI_LONGO_ACAO_PRIMEIRO_0912 === 'public')
+checa('off desliga; internal só a casa; public todos',
+  C.omniLongoAcaoPrimeiroLigada0912(true, 'off') === false && C.omniLongoAcaoPrimeiroLigada0912(false, 'internal') === false &&
+  C.omniLongoAcaoPrimeiroLigada0912(true, 'internal') === true && C.omniLongoAcaoPrimeiroLigada0912(false, 'public') === true)
+const r1 = C.acaoAntesDaIdentidade0912(CENAS[0].prompt, { tirarRoupaComum: true })
+checa('ação vem antes da ficha', r1.indexOf('salvage boat') >= 0 && r1.indexOf('salvage boat') < r1.indexOf('Identity:'))
+checa('roupa comum sai da ficha com referência', !/wearing light shirt/.test(r1) && /appearance anchors: 30-40, short dark hair, clean-shaven, medium skin;/.test(r1))
+checa('sem referência a roupa comum fica', /wearing light shirt and dark pants/.test(C.acaoAntesDaIdentidade0912(CENAS[0].prompt)))
+checa('"Mouth closed" continua no fim', r1.endsWith('Mouth closed, no speaking.'))
+const r2 = C.acaoAntesDaIdentidade0912(CENAS[1].prompt, { tirarRoupaComum: true })
+checa('duas fichas vão para o fim, na ordem', r2.indexOf('Captain Irene Dukas lowers') < r2.indexOf('Identity: Marcus') && r2.indexOf('Identity: Marcus') < r2.indexOf('Identity: Irene'))
+const soFicha = EP + FICHA_M + ' Mouth closed, no speaking.'
+checa('plano só com ficha (sem ação) fica como veio', C.acaoAntesDaIdentidade0912(soFicha).includes('Identity: Marcus') && C.acaoAntesDaIdentidade0912(soFicha).startsWith('Photoreal film.'))
+const r4 = C.acaoAntesDaIdentidade0912(CENAS[3].prompt)
+checa('época uma vez só por plano', (r4.match(/1912/g) ?? []).length === 1)
+checa('equipamentos citados', JSON.stringify(C.equipamentosCitados0912(NARR)) === JSON.stringify(['brass helmet', 'canvas suit']))
+checa('sem equipamento: sem cláusula', C.clausulaEquipamento0912(C.equipamentosCitados0912('pilot Amelia landed her biplane')) === null)
+const fin = C.planoFinalComUltimaFrase0912('Photoreal film. Close-up of Marcus removing his helmet. Mouth closed, no speaking.', 'Marcus climbed back aboard, pulled off his helmet, and stared at the strange machine glowing in the sunset.')
+checa('plano final ganha a última frase na frente, médio-aberto', /^Photoreal film\. Final shot, medium-wide framing[^:]*: Marcus climbed back aboard/.test(fin) && fin.endsWith('Mouth closed, no speaking.'))
+const jaTem = 'Photoreal film. Depict this exact action and setting: Marcus climbed back aboard, pulled off his helmet, and stared at the strange machine glowing in the sunset. Mouth closed, no speaking.'
+checa('plano final que já traz a frase não muda', C.planoFinalComUltimaFrase0912(jaTem, 'Marcus climbed back aboard, pulled off his helmet, and stared at the strange machine glowing in the sunset.') === jaTem)
+
+// 2. Montagem real (casa, guias, 60 s, 2 referências)
+const pl = M.montarBlocosOmni0612(base())
+checa('60 s monta 4 blocos', pl !== null && pl.blocos.length === 4)
+const todos = pl ? planos(pl) : []
+const pedacos = ['salvage boat', 'tightens the last brass bolt', 'rope ladder']
+for (const p of pedacos) checa(`a ação "${p}" chega ao Gemini`, todos.some((x) => x.includes(p)))
+checa('todo plano cabe no teto de 512', todos.every((x) => Array.from(x).length <= 512))
+const p1 = pl ? String(pl.blocos[0].input.prompt) : ''
+checa('cabeçalho deixa o equipamento da história entrar', p1.includes('except work gear the story puts on') && !p1.includes('headwear and outfit identical'))
+checa('Parte com capacete/escafandro na narração ganha a continuidade de figurino', pl ? pl.blocos.slice(1).every((b) => /WARDROBE CONTINUITY: once the story puts on the brass helmet and canvas suit/.test(String(b.input.prompt))) : false)
+const ult = todos[todos.length - 1] ?? ''
+checa('último plano do filme mostra a última frase narrada', /stared at the strange machine glowing in the sunset/.test(ult))
+const plFim = M.montarBlocosOmni0612(baseFim())
+const tFim = plFim ? planos(plFim) : []
+checa('última cena de close-up: o plano final passa a mostrar a última frase', /Final shot, medium-wide framing[^:]*: Marcus climbed back aboard/.test(tFim[tFim.length - 1] ?? ''))
+checa('nenhum plano repete o ano', todos.every((x) => (x.match(/1912/g) ?? []).length <= 1))
+const contP2 = pl ? /CONTINUING IMMEDIATELY AFTER: ([^\n]*?)(?: REFERENCES:| — HARD CUT)/.exec(String(pl.blocos[1].input.prompt))?.[1] ?? '' : ''
+checa('continuidade da Parte 2 é ação, nunca a época', contP2.length > 0 && !/^period piece|^Period setting/i.test(contP2))
+checa('plano final médio-aberto perde o "close-up" do planejador', !/close-up/i.test(tFim[tFim.length - 1] ?? ''))
+
+// 3. Chave off = como antes (cabeçalho e planos)
+const plOff = M.montarBlocosOmni0612(base())
+const MUT_OFF = { [MOD_CONT]: (s) => s.replace("OMNI_LONGO_ACAO_PRIMEIRO_0912: ModoOmniLongoAcaoPrimeiro0912 = 'public'", "OMNI_LONGO_ACAO_PRIMEIRO_0912: ModoOmniLongoAcaoPrimeiro0912 = 'off'") }
+const Moff = carrega(MOD_MULTI, MUT_OFF)
+const plOff2 = Moff.montarBlocosOmni0612(base())
+const offTxt = plOff2 ? plOff2.blocos.map((b) => String(b.input.prompt)).join('\n') : ''
+checa('off: cabeçalho antigo de figurino volta', offTxt.includes('headwear and outfit identical') && !offTxt.includes('WARDROBE CONTINUITY'))
+checa('off: a ficha volta para a frente (comportamento antigo)', plOff2 ? /Photoreal film\. period piece set strictly in the year 1912\. Identity: Marcus/.test(plOff2.blocos[0].planosCurtos[0].prompt) : false)
+checa('montagem é determinística', JSON.stringify(plOff) === JSON.stringify(pl))
+
+// 4. Mutantes: cada pedaço do conserto tem um guardião que o pega
+const mutantes = [
+  ['ficha não sai da frente', { [MOD_CONT]: (s) => s.replace('    t = resto\n    ficha = fichas', '    ficha = fichas') }],
+  ['roupa comum não sai', { [MOD_CONT]: (s) => s.replace("(opts?.tirarRoupaComum ? f.replace(ROUPA_COMUM_RE, '') : f)", '(f)') }],
+  ['plano final não ganha a frase', { [MOD_MULTI]: (s) => s.replace('ult.prompt = cortaNoTeto(planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912), OMNI_SHOT_MAX_CODEPOINTS)', 'void ult') }],
+  ['cabeçalho de figurino antigo', { [MOD_MULTI]: (s) => s.replace('? `REFERENCES: ${listaRefs}. ${OMNI_LONGO_REGRA_FIGURINO_0912}`', "? `REFERENCES: ${listaRefs}. Keep each reference's exact face, age, hair, headwear and outfit identical across every shot where it appears.`") }],
+  ['sem cláusula de equipamento', { [MOD_MULTI]: (s) => s.replace('if (equip0912) cabecalhoPartes.push(equip0912)', 'void equip0912') }],
+  ['preparaPlano não passa ao desdobramento', { [MOD_MULTI]: (s) => s.replace('desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812, preparaPlano0912)', 'desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812)') }],
+  ['época não deduplica', { [MOD_CONT]: (s) => s.replace("(vistas++ === 0 ? m : ' ')", '(m)') }],
+]
+for (const [nome, mut] of mutantes) {
+  let pego = false
+  try {
+    const Cm = carrega(MOD_CONT, mut)
+    const Mm = carrega(MOD_MULTI, mut)
+    const plm = Mm.montarBlocosOmni0612(base())
+    const tm = plm ? planos(plm) : []
+    const plmFim = Mm.montarBlocosOmni0612(baseFim())
+    const tmFim = plmFim ? planos(plmFim) : []
+    const pm = plm ? plm.blocos.map((b) => String(b.input.prompt)).join('\n') : ''
+    pego =
+      !pedacos.every((p) => tm.some((x) => x.includes(p))) ||
+      /wearing light shirt/.test(Cm.acaoAntesDaIdentidade0912(CENAS[0].prompt, { tirarRoupaComum: true })) ||
+      !/stared at the strange machine/.test(tm[tm.length - 1] ?? '') ||
+      !/Final shot, medium-wide framing/.test(tmFim[tmFim.length - 1] ?? '') ||
+      !pm.includes('except work gear the story puts on') ||
+      !pm.includes('WARDROBE CONTINUITY') ||
+      (Cm.acaoAntesDaIdentidade0912(CENAS[3].prompt).match(/1912/g) ?? []).length !== 1
+  } catch { pego = true }
+  checa(`mutante pego: ${nome}`, pego)
+}
+
+console.log(`\n${ok} ok, ${falhas.length} falhas`)
+if (falhas.length) process.exit(1)
+if (process.env.MOSTRAR_0912) { const a = M.montarBlocosOmni0612(baseFim()); for (const b of a.blocos) console.log('\n=== PARTE ' + (b.indice + 1) + '\n' + b.input.prompt) }
