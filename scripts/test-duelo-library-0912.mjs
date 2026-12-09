@@ -68,10 +68,11 @@ function evaluate(sources) {
   }
 
   // R1: Chave nasce em 'internal' (só conta da casa exata)
-  check(pure.LIBRARY_CINEMA_0912_MODE === 'internal', `R1: LIBRARY_CINEMA_0912_MODE deve ser 'internal', veio ${pure.LIBRARY_CINEMA_0912_MODE}`)
-  check(pure.libraryCinema0912Ativo('josephsskaf@gmail.com') === true, 'R1: casa exata ativa em internal')
-  check(pure.libraryCinema0912Ativo('customer@gmail.com') === false, 'R1: cliente externo bloqueado em internal')
-  check(pure.libraryCinema0912Ativo('test999@gmail.com') === false, 'R1: test* LIKE não vaza em internal')
+  check(pure.LIBRARY_CINEMA_0912_MODE === 'public', `R1: LIBRARY_CINEMA_0912_MODE deve ser 'public' (dono 09/12 abriu a todos), veio ${pure.LIBRARY_CINEMA_0912_MODE}`)
+  check(pure.libraryCinema0912Ativo('customer@gmail.com') === true, 'R1: cliente externo vê a Library nova em public')
+  check(pure.libraryCinema0912Ativo('josephsskaf@gmail.com', 'internal') === true, 'R1: casa exata ativa em internal')
+  check(pure.libraryCinema0912Ativo('customer@gmail.com', 'internal') === false, 'R1: cliente externo bloqueado em internal')
+  check(pure.libraryCinema0912Ativo('test999@gmail.com', 'internal') === false, 'R1: test* LIKE não vaza em internal')
   check(pure.libraryCinema0912Ativo('josephsskaf@gmail.com', 'off') === false, 'R1: off desliga até para casa')
   check(pure.libraryCinema0912Ativo('customer@gmail.com', 'public') === true, 'R1: public libera para todos')
 
@@ -191,7 +192,7 @@ function mutateOnce(rel, from, to, id) {
 }
 
 const MUTANTS = [
-  ['M1 chave nasce em public', () => mutateOnce(PURE_REL, "export const LIBRARY_CINEMA_0912_MODE: LibraryCinema0912Modo = 'internal'", "export const LIBRARY_CINEMA_0912_MODE: LibraryCinema0912Modo = 'public'", 'M1')],
+  ['M1 chave volta a internal', () => mutateOnce(PURE_REL, "export const LIBRARY_CINEMA_0912_MODE: LibraryCinema0912Modo = 'public'", "export const LIBRARY_CINEMA_0912_MODE: LibraryCinema0912Modo = 'internal'", 'M1')],
   ['M2 season_written sobrescreve next_episode_written', () => mutateOnce(PURE_REL, "if (wTitle && wScript.length >= 20) {", 'if (false && wTitle && wScript.length >= 20) {', 'M2')],
   ['M3 fallback sem roteiro inventa título', () => mutateOnce(PURE_REL, 'episodeTitle: null,\n    scriptPreview: null,', "episodeTitle: 'Invented Ep 2',\n    scriptPreview: null,", 'M3')],
   ['M4 sem saldo não vai para /pricing', () => mutateOnce(PURE_REL, 'ctaHref: needsPlan ? LIBRARY_EP2_UPGRADE_HREF : editorHref,', 'ctaHref: editorHref,', 'M4')],

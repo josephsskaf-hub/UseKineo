@@ -9,7 +9,7 @@ import { duracaoDoStudio, linkDoProximoEpisodio, motorDoStudio } from '@/lib/pro
 export type LibraryCinema0912Modo = 'off' | 'internal' | 'public'
 
 /** Nasce em 'internal': só a conta da casa exata vê a Library nova no ar. */
-export const LIBRARY_CINEMA_0912_MODE: LibraryCinema0912Modo = 'internal'
+export const LIBRARY_CINEMA_0912_MODE: LibraryCinema0912Modo = 'public' // KINEO-LIBRARY-ABERTA-0912 — dono 09/12: "1 abre pra todos"
 
 export const LIBRARY_EP2_HERO_SHOWN_EVENT = 'library_ep2_hero_shown'
 export const LIBRARY_EP2_HERO_CLICKED_EVENT = 'library_ep2_hero_clicked'
