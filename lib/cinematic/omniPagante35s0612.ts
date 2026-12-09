@@ -27,7 +27,7 @@ import {
   type ModoOmniMultiBloco0612,
 } from '@/lib/cinematic/omniMultiBloco0612'
 import type { DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612'
-import { decidirOmniPaganteLongo0912 } from '@/lib/cinematic/omniPaganteLongo0912' // KINEO-OMNI-PAGANTE-LONGO-0912
+import { decidirOmniPaganteLongo0912, type ModoOmniPaganteLongo0912 } from '@/lib/cinematic/omniPaganteLongo0912' // KINEO-OMNI-PAGANTE-LONGO-0912
 
 export type ModoOmniPagante35s0612 = 'off' | 'internal' | 'public'
 
@@ -141,7 +141,7 @@ export type ViaMultiBlocoResolvida0612 =
  * nunca cai em H3); pagante externo só entra pela via `pagante_35s` com as 5 travas e fallback seguro em 0 aceitos.
  */
 export function resolverViaMultiBloco0612(
-  args: EntradaGateOmniPagante35s0612 & { modoCasa?: ModoOmniMultiBloco0612 },
+  args: EntradaGateOmniPagante35s0612 & { modoCasa?: ModoOmniMultiBloco0612; modoLongo?: ModoOmniPaganteLongo0912 },
 ): ViaMultiBlocoResolvida0612 {
   const modoCasa = args.modoCasa ?? OMNI_MULTIBLOCO_0612
   const decisaoPagante = decidirOmniPagante35s0612(args)
@@ -163,7 +163,7 @@ export function resolverViaMultiBloco0612(
       motivoBloqueioPagante: null,
     }
   }
-  if (decidirOmniPaganteLongo0912(args).admitido) { // KINEO-OMNI-PAGANTE-LONGO-0912 — 0 aceitos = caminho de hoje; parcial = estorno
+  if (decidirOmniPaganteLongo0912({ ...args, modo: args.modoLongo }).admitido) { // [revisor 09/12] `modo` é a chave da porta 35 s; a longa lê só a dela · KINEO-OMNI-PAGANTE-LONGO-0912 — 0 aceitos = caminho de hoje; parcial = estorno
     return {
       ativa: true,
       via: 'pagante_longo_0912',

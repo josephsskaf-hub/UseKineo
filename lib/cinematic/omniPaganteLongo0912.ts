@@ -27,6 +27,8 @@ export const OMNI_PAGANTE_LONGO_0912: ModoOmniPaganteLongo0912 = 'public' // AUT
 export const OMNI_PAGANTE_LONGO_0912_VERSAO = 'omni_pagante_longo_0912_v1'
 export const OMNI_PAGANTE_LONGO_MIN_SEGUNDOS = 17
 export const OMNI_PAGANTE_LONGO_MAX_SEGUNDOS = 60
+/** Espelho de OMNI_PAGANTE_35S_MAX_SEGUNDOS (lib/cinematic/omniPagante35s0612.ts), sem importar para não fazer ciclo. */
+export const OMNI_PAGANTE_LONGO_TETO_DA_PORTA_35S = 35
 
 export type MotivoBloqueioOmniPaganteLongo0912 =
   | 'chave_off'
@@ -37,6 +39,7 @@ export type MotivoBloqueioOmniPaganteLongo0912 =
   | 'nao_standard'
   | 'estrela_ativa'
   | 'voz_personagens'
+  | 'territorio_da_porta_35s'
 
 export interface EntradaGateOmniPaganteLongo0912 {
   modo?: ModoOmniPaganteLongo0912
@@ -65,6 +68,8 @@ export function decidirOmniPaganteLongo0912(args: EntradaGateOmniPaganteLongo091
   }
   const aspecto = args.aspecto ?? '9:16'
   if (aspecto !== '9:16' && aspecto !== '16:9') return { admitido: false, versao: v, motivo: 'aspecto_fora_9_16_16_9' }
+  // [revisor 09/12] 9:16 de 17..35 s é da porta pagante_35s: com a chave dela em 'off' esses filmes voltam ao caminho de hoje (a porta longa não os recolhe).
+  if (aspecto === '9:16' && s <= OMNI_PAGANTE_LONGO_TETO_DA_PORTA_35S) return { admitido: false, versao: v, motivo: 'territorio_da_porta_35s' }
   if (args.ehStandard !== true) return { admitido: false, versao: v, motivo: 'nao_standard' }
   if (args.estrelaAtiva === true) return { admitido: false, versao: v, motivo: 'estrela_ativa' }
   if (args.modoVoz !== 'narrador') return { admitido: false, versao: v, motivo: 'voz_personagens' }

@@ -68,6 +68,20 @@ const SUITE = (L, P) => {
     if (off.admitido !== false || off.motivo !== 'chave_off') return false
     const intern = L.decidirOmniPaganteLongo0912({ ...pedido(), modo: 'internal' })
     if (intern.admitido !== false) return false
+    // [revisor 09/12] as duas chaves são independentes: a da porta 35 s em 'off' devolve o 9:16 17..35 s ao caminho de hoje
+    // e não desliga o longo; a chave longa em 'off' (modoLongo) devolve o longo ao caminho de hoje.
+    for (const s of [17, 25, 35]) {
+      const v = P.resolverViaMultiBloco0612({ ...pedido({ segundosAlvo: s, aspecto: '9:16' }), modo: 'off', modoCasa: 'internal' })
+      if (v.ativa !== false || v.via !== null) return false
+      const d = L.decidirOmniPaganteLongo0912(pedido({ segundosAlvo: s, aspecto: '9:16' }))
+      if (d.admitido !== false || d.motivo !== 'territorio_da_porta_35s') return false
+    }
+    const v45sem35 = P.resolverViaMultiBloco0612({ ...pedido({ segundosAlvo: 45 }), modo: 'off', modoCasa: 'internal' })
+    if (!(v45sem35.ativa && v45sem35.via === 'pagante_longo_0912')) return false
+    const v45off = P.resolverViaMultiBloco0612({ ...pedido({ segundosAlvo: 45 }), modoLongo: 'off', modoCasa: 'internal' })
+    if (v45off.ativa !== false || v45off.via !== null) return false
+    const v35pub = P.resolverViaMultiBloco0612({ ...pedido({ segundosAlvo: 35, aspecto: '9:16' }), modoLongo: 'off', modoCasa: 'internal' })
+    if (!(v35pub.ativa && v35pub.via === 'pagante_35s')) return false
     // evento aceita a via nova
     const ev = P.montarEventoOmniPagante35s0612({ userId: 'abcdefgh-1', generationId: 'g', duracao: 45, aspecto: '9:16', plano: 'basic', via: 'pagante_longo_0912', desfecho: 'aceito', caiuNoH3: false, blocosAceitos: 3, blocosTotal: 3, custoPrevistoUsd: 4.03 })
     if (ev.via !== 'pagante_longo_0912' || ev.conta !== 'abcdefgh') return false
@@ -91,7 +105,7 @@ checa('rota: a via vai para o evento de medição', rota.includes('via: viaMulti
 
 // Mutantes (cada um precisa ser pego)
 const mutantes = [
-  ['porta longa some do resolvedor', { [MOD_35]: (s) => s.replace('if (decidirOmniPaganteLongo0912(args).admitido) {', 'if (false) {') }],
+  ['porta longa some do resolvedor', { [MOD_35]: (s) => s.replace('if (decidirOmniPaganteLongo0912({ ...args, modo: args.modoLongo }).admitido) {', 'if (false) {') }],
   ['porta longa sem reserva em 0 aceitos', { [MOD_35]: (s) => s.replace("via: 'pagante_longo_0912',\n      modoDespacho: 'public',\n      fallbackH3EmZeroAceitos: true,", "via: 'pagante_longo_0912',\n      modoDespacho: 'public',\n      fallbackH3EmZeroAceitos: false,") }],
   ['90 s admitido', { [MOD_LONGO]: (s) => s.replace('export const OMNI_PAGANTE_LONGO_MAX_SEGUNDOS = 60', 'export const OMNI_PAGANTE_LONGO_MAX_SEGUNDOS = 90') }],
   ['grátis admitido', { [MOD_LONGO]: (s) => s.replace("if (args.paganteAtivo !== true) return { admitido: false, versao: v, motivo: 'nao_pagante' }", '') }],
@@ -100,7 +114,9 @@ const mutantes = [
   ['16:9 recusado', { [MOD_LONGO]: (s) => s.replace("if (aspecto !== '9:16' && aspecto !== '16:9')", "if (aspecto !== '9:16')") }],
   ['chave em off', { [MOD_LONGO]: (s) => s.replace("OMNI_PAGANTE_LONGO_0912: ModoOmniPaganteLongo0912 = 'public'", "OMNI_PAGANTE_LONGO_0912: ModoOmniPaganteLongo0912 = 'off'") }],
   ['porta longa passa na frente da casa', { [MOD_35]: (s) => s.replace('  if (omniMultiBlocoLigado(modoCasa, args.casaExata)) {', "  if (decidirOmniPaganteLongo0912({ ...args, casaExata: false }).admitido) return { ativa: true, via: 'pagante_longo_0912', modoDespacho: 'public', fallbackH3EmZeroAceitos: true, motivoBloqueioPagante: null }\n  if (omniMultiBlocoLigado(modoCasa, args.casaExata)) {") }],
-  ['ignora o resultado da porta (admite tudo)', { [MOD_35]: (s) => s.replace('if (decidirOmniPaganteLongo0912(args).admitido) {', 'if (true) {') }],
+  ['porta longa recolhe o 9:16 17..35 s (chave 35 s perde o poder de desligar)', { [MOD_LONGO]: (s) => s.replace("  if (aspecto === '9:16' && s <= OMNI_PAGANTE_LONGO_TETO_DA_PORTA_35S) return { admitido: false, versao: v, motivo: 'territorio_da_porta_35s' }", '') }],
+  ['porta longa lê a chave da porta 35 s', { [MOD_35]: (s) => s.replace('if (decidirOmniPaganteLongo0912({ ...args, modo: args.modoLongo }).admitido) {', 'if (decidirOmniPaganteLongo0912(args).admitido) {') }],
+  ['ignora o resultado da porta (admite tudo)', { [MOD_35]: (s) => s.replace('if (decidirOmniPaganteLongo0912({ ...args, modo: args.modoLongo }).admitido) {', 'if (true) {') }],
 ]
 for (const [nome, muts] of mutantes) {
   const ML = carrega(MOD_LONGO, muts)
