@@ -4,6 +4,7 @@
 // primeiro. Gerado por scripts/test-support/gerar-recibo-gemini-15s-publico-0212.mjs. Nunca usar em lib/app.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { semMultiBlocoEscritor0912 } from './desfaz-multibloco-escritor-0912.mjs' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a camada mais nova do escritor (09/12) sai primeiro, pelo recibo exato
 
 export const GEMINI_15S_PUBLICO_0212_RECIBO = JSON.parse(readFileSync(new URL('./desfaz-gemini-15s-publico-0212-fontes.json', import.meta.url), 'utf8'))
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
@@ -12,6 +13,7 @@ const rel = (f) => String(f ?? '').replace(/\\/g, '/').replace(/^.*?(app\/|lib\/
 
 /** O texto de hoje sem esta entrega (exato) — ou o mesmo texto, se ele não é o "depois" desta entrega. */
 export function semGemini15sPublico0212(source, file) {
+  source = semMultiBlocoEscritor0912(source, file) // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
   const entry = GEMINI_15S_PUBLICO_0212_RECIBO.scope[rel(file)]
   if (typeof source !== 'string' || !entry) return source
   const text = lf(source)

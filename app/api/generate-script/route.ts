@@ -50,7 +50,6 @@ import { FILME_15S_SEM_H3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KIN
 import { contaDaCasaExata as contaDaCasaExata0212 } from '@/lib/internalAccounts' // KINEO-GEMINI-15S-PUBLICO-0212
 import { reguaDoMultiBloco0912, vaiEmBlocos0912, faixaDoRoteiroEmBlocos0912, imagemUtilDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 import { resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a mesma porta do despacho em blocos
-import { isPayingPlan } from '@/app/api/admin/_shared/mrr' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a mesma régua de plano pago da rota do cinematic
 import { regraDaDataReal } from '@/lib/dataRealDoEscritor' // KINEO-ANO-INVENTADO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a data real do pedido + a regra do ano: o escritor nunca inventa "2023"
 import { pessoaInventadaNoRoteiro } from '@/lib/pessoaInventadaNoRoteiro' // KINEO-SEM-PERSONAGEM-INVENTADO-1111 — mede o personagem que o roteiro trouxe e o pedido não tem
 import { finalFracoDoRoteiro, problemaDoFinal, finalTemRespostaConcreta, fimSemResposta, orcamentoDoJuizDoFinal, cabeReescritaDoFinal, FINAL_RESPOSTA_VERSAO, type FinalFraco } from '@/lib/cinematic/finalResposta' // KINEO-FINAL-RESPOSTA-0111 — a última frase do PAYOFF é a revelação concreta do gancho (v5: detector estreito — pergunta/eco do HOOK — + juiz semântico curto que só cobra resposta de gancho que a deve; falha segura)
@@ -398,6 +397,8 @@ export async function POST(req: NextRequest) {
         const motor0912 = typeof body.engine === 'string' ? body.engine : null
         if (!isSeedance15(motor0912) || imagemUtilDoMultiBloco0912({ segundos: alvoSegundos }) == null) return null
         const { data: perfil0912 } = await supabase.from('profiles').select('plan').eq('id', user.id).maybeSingle()
+        // a mesma régua de plano pago da rota do cinematic; import tardio: o mrr puxa a Stripe e o escritor só precisa dele nesta porta
+        const { isPayingPlan } = await import('@/app/api/admin/_shared/mrr')
         const paganteAtivo = isPayingPlan(String((perfil0912 as { plan?: unknown } | null)?.plan ?? 'free'))
         const aspecto = typeof body.aspect === 'string' ? body.aspect : typeof body.aspect_ratio === 'string' ? body.aspect_ratio : '9:16'
         const ehMultiBloco = vaiEmBlocos0912({

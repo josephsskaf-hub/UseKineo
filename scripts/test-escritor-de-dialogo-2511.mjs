@@ -420,6 +420,9 @@ async function suite(change) {
     const reciboPublico0212 = Object.values((await import('./test-support/desfaz-gemini-15s-publico-0212.mjs')).GEMINI_15S_PUBLICO_0212_RECIBO.scope).flatMap((e) => e.hunks)
     for (const h of reciboPublico0212) h.after.split('\n').filter(Boolean).forEach((l) => linhas0212.add('+' + l))
     const tirouPublico0212 = new Set(reciboPublico0212.flatMap((h) => h.before.split('\n').filter(Boolean).map((l) => '-' + l)))
+    // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — idem as linhas da entrega de 09/12 (recibo exato em test-support/desfaz-multibloco-escritor-0912): as que ela trocou e as que pôs
+    const reciboMultiBloco0912 = Object.values((await import('./test-support/desfaz-multibloco-escritor-0912.mjs')).MULTIBLOCO_ESCRITOR_0912_RECIBO.scope).flatMap((e) => e.hunks)
+    for (const h of reciboMultiBloco0912) { h.after.split('\n').filter(Boolean).forEach((l) => linhas0212.add('+' + l)); h.before.split('\n').filter(Boolean).forEach((l) => tirouPublico0212.add('-' + l)) }
     const tirou = diff.filter((l) => l.startsWith('-') && !l.startsWith('---') && !tirouPublico0212.has(l)), pos = diff.filter((l) => l.startsWith('+') && !l.startsWith('+++') && !linhas0212.has(l))
     igual(tirou, [], 'nenhuma linha de hoje sai nem muda')
     // a camada da cadeia dos guardiões históricos: desfazer esta entrega devolve EXATAMENTE a base (e a anterior, a condensa, a tira primeiro)
