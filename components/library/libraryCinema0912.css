@@ -398,8 +398,8 @@ html[data-theme='light'] .klib0912,
 .klib0912-stage-screen {
   position: relative;
   background: var(--kl-stage-bg);
-  min-height: 360px;
-  max-height: 490px;
+  min-height: 420px;
+  max-height: 560px; /* KINEO-LIBRARY-GEMINI-PUB-0912 — filme em pé (9:16) ganha altura */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -422,7 +422,7 @@ html[data-theme='light'] .klib0912,
   z-index: 1;
   width: 100%;
   height: 100%;
-  max-height: 490px;
+  max-height: 560px;
   object-fit: contain;
   display: block;
   background: transparent;
@@ -914,8 +914,11 @@ html[data-theme='light'] .klib0912,
     grid-template-columns: 1fr;
   }
   .klib0912-stage-screen {
-    min-height: 240px;
-    max-height: 360px;
+    min-height: 420px; /* KINEO-LIBRARY-GEMINI-PUB-0912 — no celular o filme em pé era um selo de 200 px */
+    max-height: 72vh;
+  }
+  .klib0912-stage-video {
+    max-height: 72vh;
   }
   .klib0912-stage-info {
     border-left: none;
