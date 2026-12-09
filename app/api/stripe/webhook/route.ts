@@ -121,6 +121,7 @@ import {
 } from '@/lib/affiliateLedger'
 import { CARD_ENTRY_TRIAL_STATUS } from '@/lib/entryPolicy'
 import { renewalCreditsForInvoice } from '@/lib/settlementCurrency'
+import { creditosPeloValorDoPlano0812 } from '@/lib/settlementCurrency' // KINEO-STUDIO39-OMNI16-0812 — a 1ª compra pelo valor da sessão (legado US$ 59 = 470)
 import { RENEWAL_CARRY_VERSION, renewalBalance } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
 import { effectiveAffiliateCommissionRate } from '@/lib/affiliateCommission' // KINEO-AFILIADOS-40-2026-10-06: taxa do programa = piso
 import { isBusinessCommissionPlan } from '@/lib/affiliateCommission' // KINEO-BUSINESS-84-2026-10-09: Business = 20%
@@ -778,7 +779,7 @@ async function recordAffiliateCommission(
 // evento carrega `credits_granted` calculado pela MESMA regra do grant (bloco checkout.session.completed
 // abaixo: card_trial → CARD_TRIAL_GRANT_CREDITS; trial sem cobrança → TRIAL_GRANT_CREDITS; intro válido
 // → intro_credits; senão TIER_CREDITS do tier). Só assinatura; pack/pagamento único devolve null.
-function firstPaymentCreditsFromSession(session: Pick<Stripe.Checkout.Session, 'mode' | 'metadata' | 'payment_status'>): number | null {
+function firstPaymentCreditsFromSession(session: Pick<Stripe.Checkout.Session, 'mode' | 'metadata' | 'payment_status' | 'amount_subtotal' | 'amount_total' | 'currency'>): number | null {
   if (session.mode !== 'subscription') return null
   const tier: CheckoutPlanTier =
     session.metadata?.tier === 'pro' ? 'pro'
@@ -787,7 +788,8 @@ function firstPaymentCreditsFromSession(session: Pick<Stripe.Checkout.Session, '
           : session.metadata?.tier === 'autopilot_lite' ? 'autopilot_lite'
             : session.metadata?.tier === 'business' ? 'business' // KINEO-BUSINESS-84-2026-10-09
               : 'basic'
-  const planCredits = TIER_CREDITS[tier]
+  // KINEO-STUDIO39-OMNI16-0812 — a MESMA regra do grant abaixo: a sessão do Studio de US$ 59 / R$ 294,90 (ou os anuais dele) dá 470.
+  const planCredits = creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)
   const introCreditsRaw = Number(session.metadata?.intro_credits ?? 0)
   const introApplied = session.metadata?.intro === '1' &&
     Number.isFinite(introCreditsRaw) &&
@@ -2221,7 +2223,11 @@ export async function POST(req: NextRequest) {
         // (1 Hollywood film/month included). pro/starter ALINHADOS ao rebase
         // 2:1 (200/25, iguais ao lib/pricing.ts) — fecha o leak de margem.
         // KINEO-PRICING-V3D-2026-07-26 — single source (lib/checkoutPricing).
-        const planCredits = TIER_CREDITS[tier]
+        // KINEO-STUDIO39-OMNI16-0812 — o grant do mês cheio sai do VALOR da sessão: uma sessão do Studio de US$ 59 (ou R$ 294,90, ou os
+        // anuais dele) aberta antes do deploy, ou recuperada pelo link de 30 dias (checkout/route.ts), entrega 470 — a mesma régua da
+        // renovação. amount_subtotal é o preço antes de cupom (o 1º mês com desconto não tira ninguém do legado); trial e intro seguem
+        // as regras deles logo abaixo. Qualquer outro valor = TIER_CREDITS[tier], como antes.
+        const planCredits = creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)
         // KINEO-PRICING-V3D-2026-07-26 — DEFECT (b). A discounted first month
         // gets a discounted grant. The checkout route writes the reduced number
         // into session.metadata.intro_credits (and plan_credits) whenever the

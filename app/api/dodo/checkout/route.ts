@@ -23,6 +23,7 @@
 //      POST idem no corpo JSON → { url, session_id }
 import { NextRequest, NextResponse } from 'next/server'
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
+import { dodoVendeOPlano0812 } from '@/lib/dodoCatalog' // KINEO-STUDIO39-OMNI16-0812
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import {
@@ -122,6 +123,8 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
     : await readPostSelection(req)
   const sku = resolveSku(selection.tier, selection.pack)
   if (sku === 'first_pack' && !FILM_PASS_LIVE) return NextResponse.redirect(new URL('/pricing?from=no_one_time', req.url), 303) // KINEO-PRECO-MERCADO-0411 — o pacote único saiu da loja
+  // KINEO-STUDIO39-OMNI16-0812 — o produto Studio da Dodo ainda cobra US$ 59 e o site diz US$ 39: até o dono repreçar, o Studio volta ao /pricing (botão da Stripe).
+  if (sku === 'studio' && !dodoVendeOPlano0812(sku)) return NextResponse.redirect(new URL('/pricing?tier=pro&from=dodo_studio_reprecando', req.url), 303)
   const country = req.headers.get('x-vercel-ip-country') ?? 'US'
   const mode = dodoMode()
   const browserSessionId = browserSessionIdFrom(req)

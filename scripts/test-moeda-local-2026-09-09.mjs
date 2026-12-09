@@ -53,11 +53,14 @@ const m = roda(libSrc)
 // KINEO-OFERTA-3H-0411 — re-ancorado: R$ 44,90 / 94,90 / 294,90; anual normal 12 × mensal × 0,70 até ,90; boas-vindas 0,50.
 checa('Starter R$ 44,90 · anual R$ 377,90 · boas-vindas R$ 269,90', m.BRL_PLAN_PRICES_MINOR.starter.monthly === 4490 && m.BRL_PLAN_PRICES_MINOR.starter.annual === 37790 && m.BRL_ANNUAL_WELCOME_MINOR.starter === 26990)
 checa('Creator R$ 94,90 · anual R$ 797,90 · boas-vindas R$ 569,90', m.BRL_PLAN_PRICES_MINOR.basic.monthly === 9490 && m.BRL_PLAN_PRICES_MINOR.basic.annual === 79790 && m.BRL_ANNUAL_WELCOME_MINOR.basic === 56990)
-checa('Studio R$ 294,90 · anual R$ 2.477,90 · boas-vindas R$ 1.769,90', m.BRL_PLAN_PRICES_MINOR.pro.monthly === 29490 && m.BRL_PLAN_PRICES_MINOR.pro.annual === 247790 && m.BRL_ANNUAL_WELCOME_MINOR.pro === 176990)
+// KINEO-STUDIO39-OMNI16-0812 [dono 08/12: "A e A"] — reancorado: o Studio virou US$ 39 → R$ 194,90 pela mesma fórmula (era R$ 294,90 / 2.477,90 / 1.769,90,
+// que seguem como legado com 470 em LEGACY_STUDIO_59_0812_BRL_MINOR).
+checa('Studio R$ 194,90 · anual R$ 1.637,90 · boas-vindas R$ 1.169,90', m.BRL_PLAN_PRICES_MINOR.pro.monthly === 19490 && m.BRL_PLAN_PRICES_MINOR.pro.annual === 163790 && m.BRL_ANNUAL_WELCOME_MINOR.pro === 116990)
 checa('fração paga no anual em reais = 0,70 (espelho de ANNUAL_DISCOUNT_PERCENT = 30)', m.BRL_ANNUAL_PAID_FRACTION === 0.7)
 checa('piso legado V5 em reais: R$ 49,90 · 99,90 · 199,90', m.LEGACY_V5_BRL_PLAN_PRICES_MINOR.starter === 4990 && m.LEGACY_V5_BRL_PLAN_PRICES_MINOR.basic === 9990 && m.LEGACY_V5_BRL_PLAN_PRICES_MINOR.pro === 19990)
-checa('a tabela é exatamente o que a fórmula da casa dá sobre $9/$19/$59 (invariante vazio)', m.checkSettlementInvariants({ starter: 900, basic: 1900, pro: 5900 }).length === 0)
-checa('o invariante ACUSA uma tabela torta', m.checkSettlementInvariants({ starter: 1490, basic: 1900, pro: 5900 }).length === 1)
+checa('a tabela é exatamente o que a fórmula da casa dá sobre $9/$19/$39 (invariante vazio)', m.checkSettlementInvariants({ starter: 900, basic: 1900, pro: 3900 }).length === 0) // KINEO-STUDIO39-OMNI16-0812 — era $59
+checa('o invariante ACUSA uma tabela torta', m.checkSettlementInvariants({ starter: 1490, basic: 1900, pro: 3900 }).length === 1) // KINEO-STUDIO39-OMNI16-0812
+checa('o invariante ACUSA a tabela velha do Studio ($59 contra a tabela de $39)', m.checkSettlementInvariants({ starter: 900, basic: 1900, pro: 5900 }).length >= 1) // KINEO-STUDIO39-OMNI16-0812
 checa('fórmula: termina em ,90 e nunca abaixo de R$ 1,90', m.usdToBrlMinor(490) === 2490 && m.usdToBrlMinor(1990) === 9990 && m.usdToBrlMinor(0) === 190 && m.usdToBrlMinor(1) === 190)
 checa('plano: anual em BRL vem da TABELA (12 × mensal × 0,70 até ,90), não da fórmula sobre o anual em USD', m.planSettlementAmountMinor('starter', 'annual', 'brl', 9999) === 37790 && m.usdToBrlMinor(9999) !== 37790) // KINEO-PRECO-MERCADO-0411 — a 50% a fórmula sobre 5400 coincide com a tabela (R$ 269,90); o valor em USD passado é ignorado
 checa('plano em USD: devolve o próprio preço de lista', m.planSettlementAmountMinor('pro', 'monthly', 'usd', 5490) === 5490 && m.settlementAmountMinor(2990, 'usd') === 2990)

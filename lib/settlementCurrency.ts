@@ -31,6 +31,7 @@ import {
   LEGACY_TIER_CREDITS_V5,
   LEGACY_TIER_CREDITS_V6,
   TIER_CREDITS,
+  creditosDoTrilhoAlternativo0812, // KINEO-STUDIO39-OMNI16-0812
   renewalCreditsFor,
   type CheckoutPlanTier,
   type CheckoutTier,
@@ -98,6 +99,22 @@ export const BRL_ANNUAL_WELCOME_MINOR: Record<CheckoutTier, number> = { starter:
  *  este módulo com checkoutPricing stubado); o guardião scripts/test-studio39-omni16-0812.mjs confere a igualdade. */
 export const LEGACY_STUDIO_59_0812_BRL_MINOR: readonly number[] = [29490, 247790, 176990]
 export const LEGACY_STUDIO_59_0812_CREDITS_BRL = 470
+
+/** KINEO-STUDIO39-OMNI16-0812 — os créditos do plano pelo VALOR cobrado (1ª compra na Stripe e a tela de cancelamento): o grant de hoje
+ *  (TIER_CREDITS), menos o Studio de US$ 59 — mensal, anual ou boas-vindas, em dólar (5900 / 49600 / 35400) ou em reais
+ *  (29490 / 247790 / 176990) —, que segue com 470. Uma sessão de US$ 59 aberta antes do deploy (ou recuperada pelo link de 30 dias)
+ *  entrega 470, como a renovação dela. Moeda desconhecida ou valor ausente = o grant de hoje. */
+export function creditosPeloValorDoPlano0812(
+  tier: CheckoutPlanTier,
+  valorMinor: number | null | undefined,
+  moeda: string | null | undefined,
+): number {
+  if (tier !== 'pro' || typeof valorMinor !== 'number') return TIER_CREDITS[tier]
+  const cur = typeof moeda === 'string' ? moeda.trim().toLowerCase() : 'usd'
+  if (cur === 'brl') return LEGACY_STUDIO_59_0812_BRL_MINOR.includes(valorMinor) ? LEGACY_STUDIO_59_0812_CREDITS_BRL : TIER_CREDITS[tier]
+  if (cur === 'usd') return creditosDoTrilhoAlternativo0812(tier, valorMinor)
+  return TIER_CREDITS[tier]
+}
 export const BRL_ANNUAL_WELCOME_PAID_FRACTION = 0.5
 
 /** KINEO-ANUAL-30-2026-10-08 — fração paga no anual (1 − 30%; era 0,6 = 1 − 40% desde KINEO-ANUAL-40OFF-2026-10-05).

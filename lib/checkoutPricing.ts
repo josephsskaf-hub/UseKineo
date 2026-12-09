@@ -712,7 +712,7 @@ export const LEGACY_ANNUAL_40OFF_PRICES_USD: Record<CheckoutTier, number> = {
 // mantém 470 em toda renovação: os valores EXATOS que esse preço cobrou — mensal, anual normal (30%) e anual de boas-vindas (50%).
 // Sem este degrau, a fatura de US$ 59 cairia na escada V5 (≥ 3990 → 300) e o assinante perderia 170 créditos por mês.
 // Valor diferente destes (cupom, 1º mês com desconto) segue a escada de antes, como já seguia com o Studio a US$ 59.
-// Em reais, o espelho mora em lib/settlementCurrency.ts (LEGACY_STUDIO_59_0812_BRL_MINOR): os guardiões carregam aquele módulo com
+// Em reais, o espelho mora no módulo de liquidação em reais (LEGACY_STUDIO_59_0812_BRL_MINOR): os guardiões carregam aquele módulo com
 // este stubado. A recarga anual em reais lê a lista de reais daqui (LEGACY_STUDIO_59_0812_BRL_ANUAL).
 export const LEGACY_STUDIO_59_0812_USD_MINOR: readonly number[] = [5900, 49600, 35400]
 export const LEGACY_STUDIO_59_0812_BRL_ANUAL: readonly number[] = [247790, 176990]

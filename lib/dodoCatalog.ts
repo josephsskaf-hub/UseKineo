@@ -12,6 +12,7 @@
 // $4,90 do `?pack=starter` da Stripe — 30 créditos, cobrança única, sem
 // mandato. É o que o cartão indiano consegue pagar.
 import {
+  LEGACY_STUDIO_59_0812_USD_MINOR,
   PACK_CREDITS,
   PACK_PRICE_MINOR,
   TIER_CREDITS,
@@ -42,6 +43,44 @@ export function dodoSkuCredits(sku: DodoSku): number {
 export function dodoSkuPriceMinorUsd(sku: DodoSku): number {
   if (sku === 'first_pack') return PACK_PRICE_MINOR.usd
   return TIER_PRICES[DODO_SKU_TO_TIER[sku]].usd
+}
+
+// ═══ KINEO-STUDIO39-OMNI16-0812 — O STUDIO DA DODO AINDA COBRA US$ 59 ═══
+// A Dodo cobra o preço CADASTRADO no produto dela (lib/dodo.ts manda só o product_id, nunca o valor). O produto Studio de lá foi
+// cadastrado a US$ 59; o site passou a mostrar US$ 39 (dono 08/12, "A e A"). Até o dono repreçar o produto no painel da Dodo, o
+// caminho Dodo do Studio fica ESCONDIDO na tela e RECUSADO na rota (/api/dodo/checkout manda para /pricing, onde o botão da Stripe
+// do Studio continua de pé). Starter e Creator seguem iguais.
+// Para religar: repreçar o produto Studio na Dodo para US$ 39, pôr DODO_STUDIO_REPRECADO = true e DODO_STUDIO_REPRECADO_EM com a hora
+// (ISO) da troca — assinaturas criadas antes dela são do produto de US$ 59 e seguem com 470.
+export const DODO_STUDIO_REPRECADO = false
+export const DODO_STUDIO_REPRECADO_EM: string | null = null
+
+/** A Dodo pode vender este plano? Aceita o nome da casa (pro) e o da Dodo (studio). Starter e Creator: sempre. */
+export function dodoVendeOPlano0812(tier: string | null | undefined): boolean {
+  if (tier === 'pro' || tier === 'studio') return DODO_STUDIO_REPRECADO && DODO_STUDIO_REPRECADO_EM !== null
+  return true
+}
+
+/** O valor em centavos de USD que vai para o grant da assinatura Dodo (lib/payments/grant.ts → creditosDoTrilhoAlternativo0812).
+ *  · Moeda USD com valor: o valor que a Dodo mandou.
+ *  · Studio sem valor em USD (moeda local ou campo ausente): enquanto o produto Studio da Dodo não foi repreçado, toda assinatura
+ *    dele é a de US$ 59 → 5900 (470). Depois da troca, a assinatura criada antes de DODO_STUDIO_REPRECADO_EM (ou sem data legível)
+ *    segue com o que recebia (5900 → 470); a criada depois recebe o grant de hoje (null → 320).
+ *  · Starter e Creator sem valor: null (o grant de hoje, como antes). */
+export function valorUsdDaAssinaturaDodo0812(
+  tier: CheckoutTier,
+  moeda: string | null | undefined,
+  valorRecorrenteMinor: number | null | undefined,
+  assinaturaCriadaEm: string | null | undefined,
+): number | null {
+  const emDolar = (moeda ?? 'USD').trim().toUpperCase() === 'USD'
+  if (emDolar && typeof valorRecorrenteMinor === 'number' && Number.isFinite(valorRecorrenteMinor)) return valorRecorrenteMinor
+  if (tier !== 'pro') return null
+  const legado = LEGACY_STUDIO_59_0812_USD_MINOR[0]
+  if (!DODO_STUDIO_REPRECADO || DODO_STUDIO_REPRECADO_EM === null) return legado
+  const criada = Date.parse(assinaturaCriadaEm ?? '')
+  if (!Number.isFinite(criada) || criada < Date.parse(DODO_STUDIO_REPRECADO_EM)) return legado
+  return null
 }
 
 /** `checkout_mode` no evento payment_success, no vocabulário que a Stripe já usa. */

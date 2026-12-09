@@ -8,6 +8,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
 import { TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing'
+import { creditosPeloValorDoPlano0812 } from '@/lib/settlementCurrency' // KINEO-STUDIO39-OMNI16-0812
 import {
   CANCEL_SUPPORT_EMAIL,
   CHEAPEST_TIER,
@@ -41,6 +42,8 @@ export async function GET() {
   let interval: string | null = null
   let periodEnd: string | null = null
   let cancelAtPeriodEnd = false
+  let valorDoPlanoMinor: number | null = null // KINEO-STUDIO39-OMNI16-0812 — o preço que a assinatura cobra (antes de cupom)
+  let moedaDoPlano: string | null = null
   if (subscriptionId) {
     try {
       const sub = await stripe.subscriptions.retrieve(subscriptionId)
@@ -50,6 +53,9 @@ export async function GET() {
         interval = sub.items?.data?.[0]?.price?.recurring?.interval ?? null
         periodEnd = typeof sub.current_period_end === 'number' ? new Date(sub.current_period_end * 1000).toISOString() : null
         cancelAtPeriodEnd = sub.cancel_at_period_end === true
+        const unit = sub.items?.data?.[0]?.price?.unit_amount
+        valorDoPlanoMinor = typeof unit === 'number' ? unit : null
+        moedaDoPlano = sub.items?.data?.[0]?.price?.currency ?? sub.currency ?? null
       }
     } catch (e) {
       console.error('[cancel-save] subscription read failed:', e instanceof Error ? e.message.slice(0, 200) : String(e))
@@ -64,7 +70,8 @@ export async function GET() {
     status,
     cancelAtPeriodEnd,
   })
-  const planQuota = tier ? TIER_CREDITS[tier] : 0
+  // KINEO-STUDIO39-OMNI16-0812 — a cota que a tela mostra é a que a renovação dá: o Studio de US$ 59 segue com 470 (mesmo helper do webhook).
+  const planQuota = tier ? creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano) : 0
   const credits = creditsStory(profile?.video_credits ?? 0, planQuota)
 
   let lastFilm: { id: string | null; title: string; createdAt: string | null; href: string } | null = null

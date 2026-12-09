@@ -23,7 +23,9 @@ checa("só 'upi' vindo do /api/geo acende; qualquer outra coisa (pix, null, lixo
 checa('o /api/geo é lido com local_method no tipo da resposta', /local_method\?: string \| null \}>/.test(pr))
 
 console.log('== o botão em cada card pago ==')
-checa('renderiza só com upi, só mensal, e nunca para quem já assina', /\{localMethod === 'upi' && billing === 'monthly' && !planSwitch\.subscribed && \(/.test(pr))
+// KINEO-STUDIO39-OMNI16-0812 — reancorado sem afrouxar: além de upi, mensal e não-assinante, o card só mostra a Dodo para o plano que ela pode
+// vender pelo preço da tela (dodoVendeOPlano0812: o produto Studio da Dodo ainda cobra US$ 59 contra os US$ 39 do site).
+checa('renderiza só com upi, só mensal, nunca para quem já assina e nunca no Studio enquanto a Dodo cobra US$ 59', /\{localMethod === 'upi' && billing === 'monthly' && !planSwitch\.subscribed && dodoVendeOPlano0812\(p\.tier\) && \(/.test(pr))
 checa('leva ao checkout do Dodo com o tier do card (a rota traduz basic→creator, pro→studio)', /href=\{`\/api\/dodo\/checkout\?tier=\$\{p\.tier\}&utm_source=pricing_plan&utm_medium=local_method&utm_campaign=upi`\}/.test(pr))
 checa('tem testid por tier e evento de clique com superfície e método', /data-testid=\{`plan-upi-\$\{p\.tier\}`\}/.test(pr) && /trackEvent\('local_method_clicked', \{ surface: 'pricing_plan', method: 'upi', tier: p\.tier, billing: 'monthly' \}\)/.test(pr))
 checa('rótulo honesto: mensal, UPI / RuPay', /Pay monthly with UPI \/ RuPay →/.test(pr))

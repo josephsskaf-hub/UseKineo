@@ -36,6 +36,7 @@ import Link from 'next/link'
 import AdvertiserIdentity from '@/components/AdvertiserIdentity' // KINEO-GOOGLE-FAXINA-1011 — quem opera a Kineo (lib/legal/advertiser.ts)
 import React, { useEffect, useRef, useState } from 'react'
 import { trackCheckoutClick } from '@/lib/trackClick'
+import { dodoVendeOPlano0812 } from '@/lib/dodoCatalog' // KINEO-STUDIO39-OMNI16-0812 — o Studio da Dodo ainda cobra US$ 59: sem UPI no Studio até repreçar
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
 import RegionalFirstPack from '@/components/RegionalFirstPack'
 import { ConversionPricingEntry, ConversionPlanCapacity } from '@/components/offers/ConversionUpgrade'
@@ -1785,7 +1786,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                             : monthly3h !== null
                               ? <span data-testid={`monthly-first-month-${tier}`}><b>{MONTHLY_FIRST_MONTH_PERCENT_OFF}% off your first month</b> · save {formatCheckoutMoney(resolvedCurrency, getTierPrice(tier, resolvedCurrency, resolvedRegion) - monthly3h)}{/* KINEO-MENSAL-3H-0911 */}</span>
                               : undefined}
-                        extra={localMethod === 'upi' && billing === 'monthly' && !planSwitch.subscribed && !affiliateOnCard(p.tier) ? (
+                        extra={localMethod === 'upi' && billing === 'monthly' && !planSwitch.subscribed && !affiliateOnCard(p.tier) && dodoVendeOPlano0812(p.tier) ? (
                           <a
                             href={`/api/dodo/checkout?tier=${p.tier}&utm_source=pricing_plan&utm_medium=local_method&utm_campaign=upi`}
                             data-testid={`plan-upi-${p.tier}`}
@@ -2053,7 +2054,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                     só o trilho muda. O servidor (/api/dodo/checkout) re-resolve país,
                     chave e produto e responde 503 se algo faltar. Só mensal: o Dodo
                     live tem os 3 produtos mensais; anual segue na Stripe. */}
-                {localMethod === 'upi' && billing === 'monthly' && !planSwitch.subscribed && (
+                {localMethod === 'upi' && billing === 'monthly' && !planSwitch.subscribed && dodoVendeOPlano0812(p.tier) && (
                   <a
                     href={`/api/dodo/checkout?tier=${p.tier}&utm_source=pricing_plan&utm_medium=local_method&utm_campaign=upi`}
                     data-testid={`plan-upi-${p.tier}`}

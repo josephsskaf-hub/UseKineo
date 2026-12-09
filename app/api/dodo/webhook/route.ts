@@ -30,7 +30,7 @@ import {
   verifyDodoWebhook,
   type DodoWebhookEnvelope,
 } from '@/lib/dodo'
-import { DODO_SKU_TO_TIER, dodoSkuCheckoutMode, dodoSkuCredits, isDodoSubscriptionSku } from '@/lib/dodoCatalog'
+import { DODO_SKU_TO_TIER, dodoSkuCheckoutMode, dodoSkuCredits, isDodoSubscriptionSku, valorUsdDaAssinaturaDodo0812 } from '@/lib/dodoCatalog'
 import {
   RetryableGrantError,
   grantOneTimePackCredits,
@@ -276,7 +276,8 @@ export async function POST(req: NextRequest) {
         }
         const tier = DODO_SKU_TO_TIER[sku]
         // KINEO-STUDIO39-OMNI16-0812 — o valor da assinatura (centavos de USD, billing_currency da casa): a cobrança do Studio de US$ 59 segue com 470.
-        const valorPagoUsdMinor = (str(data, 'currency') ?? 'USD').toUpperCase() === 'USD' ? num(data, 'recurring_pre_tax_amount') : null // a mesma leitura de moeda do registro de receita acima
+        // Studio sem valor em USD (moeda local): o produto da Dodo ainda é o de US$ 59, ou a assinatura nasceu antes da troca → 470 (valorUsdDaAssinaturaDodo0812).
+        const valorPagoUsdMinor = valorUsdDaAssinaturaDodo0812(tier, str(data, 'currency'), num(data, 'recurring_pre_tax_amount'), str(data, 'created_at'))
         const result = eventType === 'subscription.active'
           ? await grantSubscriptionPlan(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor })
           : await renewSubscriptionCredits(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor })
