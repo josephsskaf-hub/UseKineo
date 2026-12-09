@@ -105,7 +105,9 @@ async function bateria({ r, dry, comp }, rota, mont, rotulo = '') {
     const rep = ens(f.s, f.roteiro, true, Math.ceil(f.s / 6.5))
     t(`B1 ensaio em blocos REPROVA ${f.roteiro} palavras em ${f.s} s (fim cortado)`, rep.pass === false && rep.problems.some((p) => p.includes('FIM da narração seria cortado')))
   }
-  t('B2 ensaio em blocos aprova o alvo e o teto (81 e 83 em 30 s; 123 e 125 em 45 s; 165 e 167 em 60 s)', [[30, 81], [30, 83], [45, 123], [45, 125], [60, 165], [60, 167]].every(([s, n]) => ens(s, n).pass === true))
+  // KINEO-ENSAIO-PISO-BLOCOS-0912 [CEO 09/12, rodada 2] — o piso em blocos passou a ser 95 % da DURAÇÃO (era 95 % do alvo de fala): a 30 s o alvo
+  // calibrado (81 palavras = 28,4 s) fica 0,1 s abaixo do piso de 28,5 s e reprova; a janela que passa é 82..83. 45 s e 60 s: alvo e teto passam.
+  t('B2 ensaio em blocos aprova do piso (95 % do alvo) ao teto (82 e 83 em 30 s; 123 e 125 em 45 s; 165 e 167 em 60 s) e reprova o alvo de 30 s (81 = 28,4 s < 28,5 s)', [[30, 82], [30, 83], [45, 123], [45, 125], [60, 165], [60, 167]].every(([s, n]) => ens(s, n).pass === true) && ens(30, 81).pass === false)
   t('B3 ensaio em blocos reprova uma palavra acima do teto (84 / 126 / 168), também no modo IA', [[30, 84], [45, 126], [60, 168]].every(([s, n]) => ens(s, n).pass === false && ens(s, n, false).pass === false))
   t('B4 ensaio em blocos mede contra o alvo calibrado (expected_words = 123 em 45 s) e reporta o teto', ens(45, 123).expected_words === 123 && ens(45, 123).multibloco_0912?.max_palavras === 125)
   t('B5 ensaio em blocos ainda reprova o roteiro curto demais (60 palavras em 45 s)', ens(45, 60).pass === false)

@@ -140,7 +140,13 @@ export function classicDryRunReport(input: {
     problems.push(`fala de ${speechSeconds}s (${totalWords} palavras) passa do teto de ${round1(mb.tetoSegundos)}s (imagem útil de ${round1(mb.imagemUtilSegundos)}s − 0,5 s; até ${mb.maxPalavras} palavras na régua de ${wps} pal/s): a montagem acaba na imagem e o FIM da narração seria cortado` +
       (input.verbatim ? ' — "Use my script as is": o despacho real recusa antes da fal e devolve os créditos' : ''))
   }
-  if (mb ? speechSeconds < round1((mb.alvoPalavras / wps) * DURATION_FLOOR) : target > 0 && speechSeconds < target * DURATION_FLOOR) {
+  // KINEO-ENSAIO-PISO-BLOCOS-0912 [CEO 09/12, rodada 2] — em blocos o piso era 95 % do ALVO DE FALA calibrado (imagem útil − 1,2 s), não 95 % do filme:
+  // 45 s ≈ 41,0 s (passou 117 palavras, filme de 41,4 s = 92 %), 30 s ≈ 27,0 s (passou 79 palavras, filme de 28,0 s = 93 %). A régua da casa é o filme
+  // com 95 % do alvo ou mais: em blocos a fala abaixo de 95 % da DURAÇÃO reprova (30 s: 28,5 s; 45 s: 42,8 s; 60 s: 57 s), com a taxa calibrada (wps).
+  const pisoEmBlocos0912 = mb && target > 0 ? round1(target * DURATION_FLOOR) : null
+  if (pisoEmBlocos0912 != null) {
+    if (speechSeconds < pisoEmBlocos0912) problems.push(`narração de ${speechSeconds}s (${totalWords} palavras) para um filme em blocos de ${target}s (piso ${pisoEmBlocos0912}s = 95 % do alvo, ${Math.ceil(pisoEmBlocos0912 * wps - 1e-9)} palavras na régua de ${wps} pal/s): o filme sairia curto`)
+  } else if (mb ? speechSeconds < round1((mb.alvoPalavras / wps) * DURATION_FLOOR) : target > 0 && speechSeconds < target * DURATION_FLOOR) {
     problems.push(`narração de ${speechSeconds}s para um alvo de ${target}s (piso ${Math.round(target * DURATION_FLOOR)}s): o filme sairia curto ou o compose reescreveria o texto`)
   }
   if (rescaleRisk && !(mb && totalWords > mb.maxPalavras)) {
