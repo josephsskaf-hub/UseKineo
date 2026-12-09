@@ -233,7 +233,12 @@ ok('mapa sku→tier: starter→starter, creator→basic, studio→pro', /starter
 const semComentario = (s) => s.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
 const literaisDePreco = /\b(490|700|1500|2900|30|40|90|180)\b/
 ok('nenhum número de preço/crédito digitado em dodoCatalog, grant, checkout ou webhook', [libCatalog, libGrant, rotaCheckout, rotaWebhook].every((s) => !literaisDePreco.test(semComentario(s).replace(/\{8,64\}/g, ''))))
-ok('lib/payments/grant.ts concede plano com TIER_CREDITS[tier]', /const credits = TIER_CREDITS\[input\.tier\]/.test(libGrant))
+// KINEO-STUDIO39-OMNI16-0812 — reancorado sem afrouxar: o grant passa por creditosDoTrilhoAlternativo0812, que devolve
+// TIER_CREDITS[tier] para tudo, menos a fatura Studio de US$ 59 legada (470). O helper é conferido aqui também.
+const libPricingDodo = ler('lib/checkoutPricing.ts')
+ok('lib/payments/grant.ts concede plano com TIER_CREDITS[tier] (via creditosDoTrilhoAlternativo0812, legado US$ 59 = 470)',
+  (libGrant.match(/const credits = creditosDoTrilhoAlternativo0812\(input\.tier, input\.valorPagoUsdMinor\)/g) || []).length === 2 &&
+  /export function creditosDoTrilhoAlternativo0812\([^)]*\): number \{\n\s*if \(tier === 'pro' && typeof valorPagoUsdMinor === 'number' && LEGACY_STUDIO_59_0812_USD_MINOR\.includes\(valorPagoUsdMinor\)\) return LEGACY_STUDIO_59_0812_CREDITS\n\s*return TIER_CREDITS\[tier\]\n\}/.test(libPricingDodo))
 ok('grant.ts falha ALTO (RetryableGrantError), nunca engole', (libGrant.match(/throw new RetryableGrantError\(/g) || []).length >= 6 && !/catch\s*\(/.test(libGrant))
 ok('grant de pacote escreve video_credits somado + has_paid:true (espelho da Stripe)', /\.update\(\{ video_credits: after, has_paid: true \}\)/.test(libGrant))
 ok('grant de assinatura escreve is_pro/plan/video_credits/cinematic_tokens/has_paid (espelho da Stripe)', /is_pro: true,\n\s*plan: input\.tier,\n\s*video_credits: after,\n\s*cinematic_tokens: cinematicTokens,\n\s*has_paid: true,/.test(libGrant))
