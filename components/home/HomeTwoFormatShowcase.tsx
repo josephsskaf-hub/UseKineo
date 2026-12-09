@@ -108,7 +108,8 @@ export function RotatingDoor({ kind, items, children }: {
     setIndex(i)
   }
 
-  return <article ref={root} className="hfc-door" data-showcase-door={kind} data-door-current={item.id}>
+  // KINEO-DUELO-CARDS-0912 (proposta Fable) — data-door-playing liga a barra de tempo da miniatura da vez (só enquanto gira).
+  return <article ref={root} className="hfc-door" data-showcase-door={kind} data-door-current={item.id} data-door-playing={playing && !held ? '' : undefined}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src={item.poster} alt="" style={item.focus ? { objectPosition: item.focus } : undefined} />
     {mounted.map(i => {
@@ -124,7 +125,8 @@ export function RotatingDoor({ kind, items, children }: {
     })}
     <div className="hfc-dots" role="group" aria-label={kind === 'film' ? 'Film examples' : 'Cartoon examples'}>
       {items.map((clip, i) => <button key={clip.id} type="button" className="hfc-dot" aria-pressed={i === index}
-        aria-label={(i + 1) + ' / ' + items.length + ' · ' + clip.title} onClick={() => choose(i)} />)}
+        aria-label={(i + 1) + ' / ' + items.length + ' · ' + clip.title} onClick={() => choose(i)}
+        style={{ backgroundImage: 'url(' + clip.poster + ')' }} />)}{/* KINEO-DUELO-CARDS-0912 — os pontos viram miniaturas dos 4 vídeos */}
     </div>
     {children(item)}
   </article>
@@ -230,7 +232,9 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
         {(['film', 'cartoon'] as const).map((kind, index) => <RotatingDoor key={kind} kind={kind} items={SHOWCASE_ROTATION[kind]}>
           {item => <div className="hfc-door-copy">
             <h2><UiLabel>{kind === 'film' ? 'Film' : 'Cartoon'}</UiLabel></h2>
-            <p>{title(item)}</p>
+            {/* KINEO-DUELO-CARDS-0912 — cartaz de streaming: formato em letreiro, título grande e a ideia que o botão leva ao editor */}
+            <p className="hfc-door-title">{title(item)}</p>
+            {item.idea ? <blockquote className="hfc-door-idea" lang="en">{item.idea}</blockquote> : null}
             <div className="hfc-actions">
               {playButton(item, index + 1)}
               {editorLink(kind, 'hfc-action', exampleAction(item), index + 1, item)}
