@@ -48,6 +48,9 @@ import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-
 import { faixaDaPortaParaOPedido0212 } from '@/lib/cinematic/escritor15sPorta0212' // KINEO-GEMINI-15S-PUBLICO-0212
 import { FILME_15S_SEM_H3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-GEMINI-15S-PUBLICO-0212
 import { contaDaCasaExata as contaDaCasaExata0212 } from '@/lib/internalAccounts' // KINEO-GEMINI-15S-PUBLICO-0212
+import { reguaDoMultiBloco0912, vaiEmBlocos0912, faixaDoRoteiroEmBlocos0912, imagemUtilDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+import { resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a mesma porta do despacho em blocos
+import { isPayingPlan } from '@/app/api/admin/_shared/mrr' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a mesma régua de plano pago da rota do cinematic
 import { regraDaDataReal } from '@/lib/dataRealDoEscritor' // KINEO-ANO-INVENTADO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a data real do pedido + a regra do ano: o escritor nunca inventa "2023"
 import { pessoaInventadaNoRoteiro } from '@/lib/pessoaInventadaNoRoteiro' // KINEO-SEM-PERSONAGEM-INVENTADO-1111 — mede o personagem que o roteiro trouxe e o pedido não tem
 import { finalFracoDoRoteiro, problemaDoFinal, finalTemRespostaConcreta, fimSemResposta, orcamentoDoJuizDoFinal, cabeReescritaDoFinal, FINAL_RESPOSTA_VERSAO, type FinalFraco } from '@/lib/cinematic/finalResposta' // KINEO-FINAL-RESPOSTA-0111 — a última frase do PAYOFF é a revelação concreta do gancho (v5: detector estreito — pergunta/eco do HOOK — + juiz semântico curto que só cobra resposta de gancho que a deve; falha segura)
@@ -118,7 +121,12 @@ const WRITER_PAID_PLANS = new Set(['starter', 'starter_trial', 'basic', 'basic_t
 // a mesma função de régua do portão do Kineo 1). Sem `engine` no corpo, tudo como antes (2,3 pal/s, 0,95).
 // KINEO-RITMO-POR-IDIOMA-15S-2026-09-29 — `ritmoLanguage`: a língua da régua do filme curto do Seedance (a rota passa
 // idiomaDoRitmo; undefined fora dele = o prompt de sempre).
-function buildSystemPrompt(language: Language, targetSeconds: number = 60, wordsPerSecond: number = WORDS_PER_SECOND, coverage: number = MIN_COVERAGE, ritmoLanguage?: string): string {
+function buildSystemPrompt(language: Language, targetSeconds: number = 60, wordsPerSecond: number = WORDS_PER_SECOND, coverage: number = MIN_COVERAGE, ritmoLanguage?: string, emBlocos0912?: { min: number; max: number; palavrasPorSegundo: number } | null): string {
+  // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [revisor 09/12, defeito 1] — duração que vai em blocos ao Gemini: a faixa é [alvo, teto] da régua calibrada
+  // (a voz acaba antes da última imagem) e a régua dita é a medida (2,85 pal/s), não o piso de 3,1 × segundos (93 palavras para 30 s = fim cortado).
+  const pisoDoPrompt0912 = emBlocos0912 ? emBlocos0912.min : minWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)
+  const tetoDoPrompt0912 = emBlocos0912 ? emBlocos0912.max : maxWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)
+  const passoDoPrompt0912 = emBlocos0912 ? emBlocos0912.palavrasPorSegundo : wordsPerSecond
   // KINEO-IDIOMAS-15-2026-09-17 — uma instrução para todas as línguas do catálogo (antes: três literais).
   const langInstruction =
     language === 'en'
@@ -166,10 +174,11 @@ FACT SELECTION RULES (#407 — this is what separates "huh, cool" from "WAIT, WH
 
 VOICEOVER RULES:
 ${targetSeconds <= 20 ? `- SHORT FILM (${targetSeconds} seconds): use ONLY these sections, in this order: HOOK, MICRO REWARD 1, MICRO REWARD 2, PAYOFF. Skip MICRO REWARD 3, ESCALATION and RHYTHM entirely. NO follow/subscribe/like call to action anywhere. Every sentence must be short and complete, and the PAYOFF must still deliver the answer — the film ends when the narration ends, so the story must be COMPLETE in ${maxWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)} words.
-` : ''}- Total script: ${minWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)}-${maxWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)} spoken words. This is a HARD FLOOR, not a style note:
-  at the measured narration rate of ${wordsPerSecond} words per second, ${minWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)} words is about
-  ${Math.round(minWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage) / wordsPerSecond)} seconds of speech, and this video is ${targetSeconds} seconds long.
-  Anything shorter leaves the film running on music with no story being told,
+` : ''}- Total script: ${pisoDoPrompt0912}-${tetoDoPrompt0912} spoken words. This is a HARD FLOOR, not a style note:
+  at the measured narration rate of ${passoDoPrompt0912} words per second, ${pisoDoPrompt0912} words is about
+  ${Math.round(pisoDoPrompt0912 / passoDoPrompt0912)} seconds of speech, and this video is ${targetSeconds} seconds long.
+${emBlocos0912 ? `  HARD CEILING: never more than ${emBlocos0912.max} spoken words. This film ends on its last image; every word past ${emBlocos0912.max} is cut off the ending.
+` : ''}  Anything shorter leaves the film running on music with no story being told,
   and the video is rejected before it renders. Anything much longer gets cut off.
   (Do not count the [Pexels: ...] cues or the section headers as words.)
 - FIDELITY TO THE CUSTOMER'S TEXT (KINEO-FIDELIDADE-2026-09-16 — the customer's #1 complaint is a film that is not what they wrote): if the topic text already tells a story or states facts (characters, events, a plot, names, numbers, claims), the script KEEPS them — same characters, same events in the same order, same claims, same tone. Never replace the customer's story with a different one, never add fear, horror, drama or a twist the text does not have, never invent facts, dates, statistics or quotes the text does not contain. If the text says who is in the film (one woman at a café, a boy and his dog), those are the ONLY people: never add a partner, lover, stranger, friend, rival or anyone else who arrives, appears or is revealed — the PAYOFF comes from what those people do, see or feel (KINEO-SEM-PERSONAGEM-INVENTADO-1111). You may only tighten the wording and build the HOOK and PAYOFF from what the text itself says. A one-line topic is developed; a written story is respected.
@@ -380,9 +389,30 @@ export async function POST(req: NextRequest) {
     // KINEO-ROTEIRO-COLADO-NAO-ENGORDA-2026-09-18 — roteiro colado: o piso de palavras é o da própria pessoa,
     // e o escritor só estrutura. Ver lib/pastedScript.ts.
     const colado = detectPastedScript(topic)
+    // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [revisor 09/12, defeito 1 — a causa para cliente] — o Studio no modo "Let AI structure" (e o escritor do
+    // servidor) pede o roteiro aqui; o piso era 3,1 × segundos (30 s = 93 palavras, 35 s = 109; teto real 83 e 96) e o roteiro MARCADO vai como literal
+    // ao filme em blocos: a montagem não escala e cortava o fim. Quando a duração vai em blocos (a MESMA vaiEmBlocos0912 + reguaDoMultiBloco0912 da rota,
+    // com o plano lido no servidor), o escritor mira [alvo, teto] da régua calibrada. Colado, 15 s, 90 s, outros motores e falha de leitura: nada muda.
+    const faixaEmBlocos0912 = colado.pasted ? null : await (async () => {
+      try {
+        const motor0912 = typeof body.engine === 'string' ? body.engine : null
+        if (!isSeedance15(motor0912) || imagemUtilDoMultiBloco0912({ segundos: alvoSegundos }) == null) return null
+        const { data: perfil0912 } = await supabase.from('profiles').select('plan').eq('id', user.id).maybeSingle()
+        const paganteAtivo = isPayingPlan(String((perfil0912 as { plan?: unknown } | null)?.plan ?? 'free'))
+        const aspecto = typeof body.aspect === 'string' ? body.aspect : typeof body.aspect_ratio === 'string' ? body.aspect_ratio : '9:16'
+        const ehMultiBloco = vaiEmBlocos0912({
+          viaAtiva: resolverViaMultiBloco0612({ casaExata: contaDaCasaExata0212(user.email), paganteAtivo, segundosAlvo: alvoSegundos, aspecto, ehStandard: true, estrelaAtiva: false, modoVoz: lerVoiceMode(body.voice_mode) === 'characters' ? 'personagens' : 'narrador' }).ativa,
+          hollywoodPath: false, ehStandard: true, estrelaAtiva: false, segundos: alvoSegundos, aspecto, kling4Candidato: false,
+        })
+        const pps = reguaDoMultiBloco0912({ ehMultiBloco, family: 'classic', personaSpeed: null, speed: null, language })
+        const faixa = pps != null ? faixaDoRoteiroEmBlocos0912({ segundos: alvoSegundos, palavrasPorSegundo: pps }) : null
+        return faixa && pps != null ? { ...faixa, palavrasPorSegundo: pps } : null
+      } catch { return null }
+    })()
+    if (faixaEmBlocos0912) console.log(`[generate-script] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: ${alvoSegundos}s em blocos → ${faixaEmBlocos0912.min}-${faixaEmBlocos0912.max} palavras (${faixaEmBlocos0912.palavrasPorSegundo} pal/s)`)
     const alvoPalavras = colado.pasted
       ? pastedScriptMinWords(colado.words)
-      : minWordsFor(alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo) // KINEO-RITMO-POR-IDIOMA-15S: só o 15 s do Seedance lê a língua
+      : faixaEmBlocos0912 ? faixaEmBlocos0912.min : minWordsFor(alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo) // KINEO-RITMO-POR-IDIOMA-15S: só o 15 s do Seedance lê a língua
     if (colado.pasted) console.log(`[generate-script] KINEO-ROTEIRO-COLADO reason=${colado.reason} words=${colado.words} dialogue_lines=${colado.dialogueLines} → min ${alvoPalavras} words (no padding)`)
     console.log(`[generate-script] KINEO-REGUA-DO-ESCRITOR engine=${typeof body.engine === 'string' ? body.engine : '-'} family=${regua.family} voice=${regua.voice ?? '-'} rate=${regua.wordsPerSecond} target=${alvoSegundos}s${cotaSegundos ? ` (cota grátis: ${cotaSegundos}s, pedido ${pedido}s)` : ''} → min ${alvoPalavras} words`)
     /** Só o CTA "Turn this idea into a full script" manda isto. */
@@ -514,7 +544,7 @@ export async function POST(req: NextRequest) {
     const noTamanho = planoValeNoFilme(alvoSegundos, language) // KINEO-ROTEIRO-NO-TAMANHO-0111 — false a 90 s e fora do inglês: comportamento da base
     const planoDoTamanho = noTamanho && !filmeCurto && !colado.pasted ? planoDePalavras(alvoPalavras) : null // KINEO-ROTEIRO-NO-TAMANHO-0111 — 5ª revisão: o plano mira o piso (sem folga nem teto)
     const tokensDoRoteiro = tetoDeTokens(planoDoTamanho, 700) // KINEO-ROTEIRO-NO-TAMANHO-0111 — curto e colado: os 700 de sempre
-    const SYSTEM_PROMPT = buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo) // KINEO-REGUA-DO-ESCRITOR
+    const SYSTEM_PROMPT = buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912) // KINEO-REGUA-DO-ESCRITOR · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
       + (colado.pasted ? `\n\n${PASTED_SCRIPT_RULE}` : '') // KINEO-ROTEIRO-COLADO-NAO-ENGORDA
       + (colado.reason === 'production_brief' ? `\n\n${PRODUCTION_BRIEF_RULE}` : '') // KINEO-BRIEF-NAO-E-FALA-3010 [TRAVA 8.2 — vai do fundador 30/10 "estão todos autorizados"]: pedido de produção vira história, nunca a narração do pedido
       + (colado.reason === 'scene_description' ? `\n\n${SCENE_DESCRIPTION_RULE}` : '') // KINEO-NARRADOR-DESCRICAO-0111 [TRAVA 8.2 — vai do fundador 01/11]: descrição do que VER vira história narrada + pistas [Pexels] do sujeito descrito

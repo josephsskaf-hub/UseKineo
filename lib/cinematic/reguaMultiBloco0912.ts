@@ -161,12 +161,63 @@ export function cabeNoMultiBloco0912(a: ArgsDaConta0912 & { palavras: number; du
 }
 
 /** A recusa honesta do roteiro literal longo demais (antes da fal; os créditos voltam). O mesmo tom das recusas de roteiro longo de hoje. */
-export function mensagemRoteiroLongoMultiBloco0912(c: CabeNoMultiBloco0912, segundos: number, custoDaSugestao?: number | null): string {
+export function mensagemRoteiroLongoMultiBloco0912(c: CabeNoMultiBloco0912, segundos: number, custoDaSugestao?: number | null, estornoConfirmado: boolean = true): string {
   const custo = typeof custoDaSugestao === 'number' && Number.isFinite(custoDaSugestao) && custoDaSugestao > 0 ? ` (${custoDaSugestao} credits)` : ''
   const saida = c.sugestao != null
     ? `Shorten it to about ${c.maxPalavras} words to keep the ${segundos}-second price, or pick ${c.sugestao} s${custo}.`
     : `Shorten it to about ${c.maxPalavras} words.`
-  return `This script reads for about ${Math.round(c.falaSegundos)} seconds — too long for a ${segundos}-second film, and the end of the narration would be cut off. ${saida} No video was submitted and your credits are back.`
+  return `This script reads for about ${Math.round(c.falaSegundos)} seconds — too long for a ${segundos}-second film, and the end of the narration would be cut off. ${saida} No video was submitted${estornoConfirmado ? ' and your credits are back.' : '. Your automatic credit refund is still being confirmed.'}`
+}
+
+// ═══ KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 (revisor 09/12, defeitos 1 e 3) ═══════════════════════════════════════════════════
+/** Acelerar a voz do filme em blocos: até ×1,10 é natural (o mesmo teto da FALA-CABE do compose hollywood). */
+export const MULTIBLOCO_ACELERA_NATURAL_0912 = 1.1
+/** Teto de sanidade da voz acelerada (acima do natural ainda se acelera, com evento; acima disto a voz soaria corrida). */
+export const MULTIBLOCO_ACELERA_MAX_0912 = 1.25
+
+/** A faixa de palavras do escritor de roteiro (/api/generate-script) quando a duração vai em blocos: [alvo, teto]. null fora. */
+export function faixaDoRoteiroEmBlocos0912(a: ArgsDaConta0912): { min: number; max: number } | null {
+  const alvo = palavrasAlvoDoMultiBloco0912(a)
+  const teto = maxPalavrasDoMultiBloco0912(a)
+  if (alvo == null || teto == null || alvo <= 0) return null
+  return { min: alvo, max: Math.max(alvo, teto) }
+}
+
+/**
+ * Rede (a) da montagem: o texto que sai do escalador ainda passa do teto (o GPT devolve "about N ±10 %", ou o escalador falhou e
+ * voltou o texto cru)? Uma chamada a mais ao escalador, com o alvo reduzido pelo excesso. Nunca piora: só troca se encurtou.
+ */
+export async function garantirTetoNoEscalador0912(a: {
+  texto: string
+  alvo: number
+  teto: number
+  contar: (t: string) => number
+  escalar: (texto: string, alvo: number, teto: number) => Promise<string>
+}): Promise<{ texto: string; antes: number; depois: number; chamou: boolean; erro: string | null }> {
+  const antes = a.contar(a.texto)
+  if (!(antes > a.teto)) return { texto: a.texto, antes, depois: antes, chamou: false, erro: null }
+  const novoAlvo = Math.max(1, Math.floor(a.alvo - (antes - a.teto)))
+  try {
+    const r = await a.escalar(a.texto, novoAlvo, a.teto)
+    const depois = r ? a.contar(r) : antes
+    return r && depois < antes ? { texto: r, antes, depois, chamou: true, erro: null } : { texto: a.texto, antes, depois: antes, chamou: true, erro: null }
+  } catch (e) {
+    return { texto: a.texto, antes, depois: antes, chamou: true, erro: e && typeof e === 'object' && typeof (e as { message?: unknown }).message === 'string' ? (e as { message: string }).message : String(e) }
+  }
+}
+
+/**
+ * Rede (b) da montagem, último recurso: a voz MEDIDA passa da imagem útil do filme em blocos? Então a voz é re-sintetizada mais rápida
+ * (texto idêntico), mirando acabar 0,5 s antes da imagem. Até ×1,10 é natural; acima, `acimaDoNatural` (evento) e a voz sai um pouco
+ * mais rápida mesmo assim — nunca o fim cortado.
+ */
+export function aceleracaoDaVozNoMultiBloco0912(a: { vozSegundos: number; imagemUtilSegundos: number | null | undefined }): { precisa: boolean; fator: number; acimaDoNatural: boolean; cobreTudo: boolean } {
+  const util = a.imagemUtilSegundos
+  const voz = a.vozSegundos
+  if (typeof util !== 'number' || !(util > MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912) || !(voz > 0) || voz <= util) return { precisa: false, fator: 1, acimaDoNatural: false, cobreTudo: true }
+  const necessario = Math.ceil((voz / (util - MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912)) * 1000) / 1000
+  const fator = Math.min(necessario, MULTIBLOCO_ACELERA_MAX_0912)
+  return { precisa: true, fator, acimaDoNatural: fator > MULTIBLOCO_ACELERA_NATURAL_0912, cobreTudo: necessario <= MULTIBLOCO_ACELERA_MAX_0912 }
 }
 
 /**

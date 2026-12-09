@@ -174,7 +174,7 @@ import {
 // Failure preserves the clips for recovery; it never selects a different voice.
 import { hollywoodVoiceFromClaim, resolveHollywoodVoice, synthesizeHostSpeech, type HollywoodVoice } from '@/lib/hollywood/hostVoice'
 import { hostVoiceTemVelocidadeFinal, velocidadePinadaNoCompose } from '@/lib/kling4PaidSilence' // KINEO-K4-PAGO-SILENCIO-0211e [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]
-import { narrationLanguage, resolveNarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17 · KINEO-FILME15-FIEL-2610
+import { narrationLanguage, resolveNarrationLanguage, narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17 · KINEO-FILME15-FIEL-2610
 
 export const maxDuration = 300
 
@@ -243,7 +243,7 @@ import { primaryStatusOf } from '@/lib/llmFallback'
 import { restaurarNumerosNaLegenda } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: a TTS fala o número por extenso, a legenda volta à grafia do roteiro
 import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM-LOOP-0311 [TRAVA 8.2 — fundador 03/11 "universalizar"]: a duração REAL de cada clipe de b-roll do hollywood (cabeçalho mvhd), para a montagem nunca voltar ao quadro zero
 import { desenhoDoClaim, kidsMusicQuieter } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o desenho infantil assinado no claim: legenda opcional e trilha mais baixa
-import { reguaDoMultiBloco0912, claimEhMultiBloco0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+import { reguaDoMultiBloco0912, claimEhMultiBloco0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, garantirTetoNoEscalador0912, aceleracaoDaVozNoMultiBloco0912, imagemUtilDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 
 // FREE_FAST_PREVIEW_LIMIT e FREE_FAST_WINDOW_MS moraram aqui até 06/08/2026.
 // Agora vêm de lib/freeFastQuota.ts, junto da contagem que os usa — o cron
@@ -3025,6 +3025,20 @@ export async function POST(req: NextRequest) {
         // Non-fatal — fall back to the raw script.
         scaledScript = voiceoverScript
       }
+      // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [revisor 09/12, defeito 3 (a)] — no filme em blocos o teto é conferido DEPOIS do escalador: o GPT devolve
+      // "about N" ±10 % e, se o escalador falhou, voltou o texto cru. Acima do teto, o escalador roda uma vez mais com o alvo reduzido pelo excesso.
+      if (alvoMultiBloco0912 != null && tetoMultiBloco0912 != null) {
+        const rede0912 = await garantirTetoNoEscalador0912({
+          texto: scaledScript, alvo: alvoMultiBloco0912, teto: tetoMultiBloco0912,
+          contar: (t) => narrationWordCount(t, language),
+          escalar: (t, alvo, teto) => scaleVoiceoverScript(t, alvo, { teto }),
+        })
+        if (rede0912.chamou) {
+          console.log(`[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: escalador entregou ${rede0912.antes} palavras (teto ${tetoMultiBloco0912}) → 2ª passada ${rede0912.depois}${rede0912.erro ? ` (erro: ${rede0912.erro})` : ''}`)
+          scaledScript = rede0912.texto
+          void writeServerEvent({ name: 'multibloco_escalador_acima_do_teto', userId: authenticatedUserId, path: '/api/compose', metadata: { version: 'regua_multibloco_calibrada_0912', antes: rede0912.antes, depois: rede0912.depois, alvo: alvoMultiBloco0912, teto: tetoMultiBloco0912, erro: rede0912.erro } }).catch(() => false)
+        }
+      }
     }
 
     // Step 2 — Generate TTS.
@@ -3244,6 +3258,7 @@ export async function POST(req: NextRequest) {
     // actual audio, not the requested duration (which assumed 2.5 wps).
     // Kineo-AudioCache-2026 — on a cache hit the duration was measured + stored
     // at synthesis time, so reuse it (no buffer to re-measure).
+    let velocidadeDoAudio0912 = explicitSpeed ?? 1.0 // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a velocidade com que o áudio atual foi sintetizado
     let realAudioDuration = cachedVoiceover
       ? cachedVoiceover.audioDuration
       : audioBuffer
@@ -3350,6 +3365,7 @@ export async function POST(req: NextRequest) {
           if (improved) {
             audioBuffer = retryBuffer
             realAudioDuration = retryDuration
+            velocidadeDoAudio0912 = correctiveSpeed // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a velocidade do áudio que ficou (a rede (b) acelera a partir dela)
             if (correctiveViaPlanoB) ttsFallbackUsed = true // KINEO-PLANO-B-OPENAI-2026-09-28 — fora do cache de voz
             console.log(
               `[compose] corrected TTS duration: ${retryDuration.toFixed(1)}s (requested ${duration}s)`,
@@ -3363,6 +3379,37 @@ export async function POST(req: NextRequest) {
       } catch (retryErr) {
         const msg = retryErr instanceof Error ? retryErr.message : String(retryErr)
         console.warn('[compose] corrective TTS pass failed — keeping original:', msg)
+      }
+    }
+
+    // ═══ KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [revisor 09/12, defeito 3 (b)] — último recurso: a voz MEDIDA do filme em blocos passa da imagem útil ═══
+    // A montagem termina na última imagem (limitarFimOmniMultiBloco0612) e cortava o fim da narração. Não há atempo no compose; o que existe é a
+    // re-síntese da MESMA fala mais rápida (KINEO-FALA-CABE, teto natural ×1,10, no hollywood; o corretivo Push #234 no clássico, que pula o verbatim).
+    // Aqui, só no filme em blocos e inclusive no texto literal (texto idêntico, só o ritmo muda): mira acabar 0,5 s antes da imagem; acima de ×1,10
+    // registra o evento e acelera mesmo assim (até ×1,25) — um pouco mais rápido em vez de cortar. Cache, voz clonada e voz reserva não re-sintetizam (evento).
+    if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {
+      const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
+      const acel0912 = aceleracaoDaVozNoMultiBloco0912({ vozSegundos: realAudioDuration, imagemUtilSegundos: util0912 })
+      if (acel0912.precisa) {
+        const vozAntes0912 = realAudioDuration
+        const semResintese0912 = cachedVoiceover ? 'cache' : clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null
+        let vozDepois0912: number | null = null
+        if (!semResintese0912) {
+          try {
+            const buf0912 = await generateTTS(scaledScript, velocidadeDoAudio0912 * acel0912.fator, vertical, narrationTier, language, generoDoNarrador)
+            const d0912 = buf0912 && buf0912.length > 0 ? estimateMp3DurationSeconds(buf0912) : 0
+            if (d0912 > 0.5 && d0912 < realAudioDuration) {
+              audioBuffer = buf0912
+              realAudioDuration = d0912
+              velocidadeDoAudio0912 = velocidadeDoAudio0912 * acel0912.fator
+              vozDepois0912 = d0912
+            }
+          } catch (e) {
+            console.warn('[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: voz acelerada falhou — mantendo o original:', e instanceof Error ? e.message : String(e))
+          }
+        }
+        console.log(`[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: voz ${vozAntes0912.toFixed(1)}s > imagem útil ${util0912}s → ×${acel0912.fator}${acel0912.acimaDoNatural ? ' (acima do natural ×1,10)' : ''} = ${vozDepois0912 != null ? vozDepois0912.toFixed(1) + 's' : 'sem re-síntese (' + (semResintese0912 ?? 'não encurtou') + ')'}`)
+        void writeServerEvent({ name: 'multibloco_voz_acelerada', userId: authenticatedUserId, path: '/api/compose', metadata: { version: 'regua_multibloco_calibrada_0912', voz_antes: vozAntes0912, voz_depois: vozDepois0912, imagem_util: util0912, fator: acel0912.fator, acima_do_natural: acel0912.acimaDoNatural, cobre_tudo: acel0912.cobreTudo, sem_resintese: semResintese0912 } }).catch(() => false)
       }
     }
 

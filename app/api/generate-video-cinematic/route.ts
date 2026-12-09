@@ -4197,7 +4197,10 @@ ${prompt}`) } catch { return null } })()
     // fal cobrava os blocos e a montagem cortava o fim da narração (30 s: 7 palavras; 45 s: 19; 60 s: 25). A saída honesta que o produto já tem para
     // roteiro longo (Kling 4 pago, plano curto, filme de 15 s): recusa ANTES da fal, créditos de volta (estorno confirmado + claim solto) e a frase com
     // quantas palavras cabem ou a próxima duração em que o texto cabe, com o preço. Nenhuma tela nova. Ensaio de US$ 0 não recusa: reprova no relatório.
-    if (multiBlocoCalibrado0912 && verbatim && body.dry_run !== true && !bancoProvaStills) {
+    // [revisor 09/12, defeito 1] só quem ESCOLHEU "Use my script as is" (script_mode === 'verbatim' explícito). `verbatim` também fica verdadeiro com o
+    // roteiro MARCADO que o Studio manda no modo "Let AI structure" (/api/generate-script) e com o do escritor do servidor: esse não é recusado aqui —
+    // o escritor de roteiro mira o alvo calibrado (faixaDoRoteiroEmBlocos0912) e a montagem tem a rede (garantirTetoNoEscalador0912 + voz acelerada).
+    if (multiBlocoCalibrado0912 && userSaysVerbatim && verbatim && body.dry_run !== true && !bancoProvaStills) {
       const narracao0912 = (parsedScript.narration || '').trim()
       const cabe0912 = cabeNoMultiBloco0912({
         segundos: duration,
@@ -4210,12 +4213,12 @@ ${prompt}`) } catch { return null } })()
         const released = refunded && await releaseBirthClaim('multibloco_verbatim_over_image')
         void writeServerEvent({ name: 'multibloco_verbatim_over_image', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: 'regua_multibloco_calibrada_0912', generation_id: generationId, seconds: duration, words: cabe0912.palavras, max_words: cabe0912.maxPalavras, speech_seconds: cabe0912.falaSegundos, image_seconds: cabe0912.imagemSegundos, words_per_second: narrationRate.wordsPerSecond, suggested_seconds: cabe0912.sugestao, refunded } }).catch(() => false)
         return NextResponse.json({
-          error: mensagemRoteiroLongoMultiBloco0912(cabe0912, duration, cabe0912.sugestao != null ? creditCostForDuration(costQuality, true, cabe0912.sugestao) : null),
+          error: mensagemRoteiroLongoMultiBloco0912(cabe0912, duration, cabe0912.sugestao != null ? creditCostForDuration(costQuality, true, cabe0912.sugestao) : null, refunded), // [revisor 09/12, defeito 2] estorno não confirmado = não diz que voltou
           qualityCheckFailed: true, reason: 'multibloco_verbatim_over_image',
           generationId, refunded, refundConfirmed: refunded, claimReleased: released, retryable: false,
           words: cabe0912.palavras, maxWords: cabe0912.maxPalavras, predictedSpeechSeconds: cabe0912.falaSegundos, imageSeconds: cabe0912.imagemSegundos,
           requested_seconds: duration, suggested_seconds: cabe0912.sugestao,
-        }, { status: 422 })
+        }, { status: refunded ? 422 : 503 }) // o padrão da casa (scene_description_requires_review): estorno em confirmação = 503
       }
     }
     const classicWriterOptions = { wordsPerScene: wordsPerSceneFor(duration, clipCount, narrationRate.wordsPerSecond), language: narrationLanguage.language } // KINEO-RITMO-POR-VOZ-2026-09-15: a mesma régua do portão e do dry-run

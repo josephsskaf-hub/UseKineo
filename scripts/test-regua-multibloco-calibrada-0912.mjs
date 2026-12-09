@@ -125,7 +125,7 @@ async function bateria({ r, dry, comp }, rota, mont, rotulo = '') {
   const iRegua = rota.indexOf('const reguaMultiBloco0912 = reguaDoMultiBloco0912(')
   const iCalib = rota.indexOf('multiBlocoCalibrado0912 = { alvoPalavras: alvo0912, maxPalavras: teto0912')
   const iDebito = rota.indexOf('const upfrontDebit = await ensureCinematicDebit(cost)')
-  const iRecusa = rota.indexOf('if (multiBlocoCalibrado0912 && verbatim && body.dry_run !== true && !bancoProvaStills) {')
+  const iRecusa = rota.indexOf('if (multiBlocoCalibrado0912 && userSaysVerbatim && verbatim && body.dry_run !== true && !bancoProvaStills) {')
   const blocoRecusa = iRecusa > 0 ? rota.slice(iRecusa, rota.indexOf('\n    }\n', iRecusa)) : ''
   const iEscritor = rota.indexOf('const classicWriterOptions = { wordsPerScene: wordsPerSceneFor(duration, clipCount, narrationRate.wordsPerSecond)')
   const iFaixa = rota.indexOf('if (multiBlocoCalibrado0912) { const faixa0912 = faixaDoEscritorMultiBloco0912({ segundos: duration, palavrasPorSegundo: narrationRate.wordsPerSecond, cenas: clipCount }); if (faixa0912) classicWriterOptions.wordsPerScene = faixa0912 }')
@@ -134,8 +134,8 @@ async function bateria({ r, dry, comp }, rota, mont, rotulo = '') {
   const iEnsaio = rota.indexOf('const classicReport = classicDryRunReport({')
   t('E1 a rota guarda alvo e teto calibrados só quando a régua em blocos vale', iRegua > 0 && iCalib > iRegua && /palavrasAlvoDoMultiBloco0912\(\{ segundos: duration, palavrasPorSegundo: reguaMultiBloco0912 \}\)/.test(rota) && /maxPalavrasDoMultiBloco0912\(\{ segundos: duration, palavrasPorSegundo: reguaMultiBloco0912 \}\)/.test(rota))
   t('E2 a recusa do roteiro literal longo vem depois do débito (estorna) e antes do escritor e do despacho à fal', iDebito > 0 && iRecusa > iDebito && iRecusa > iCalib && iRecusa < iEscritor && iDespacho > iRecusa)
-  t('E3 a recusa estorna, solta o claim e responde 422 sem tentar de novo', blocoRecusa.includes('const refunded = await confirmCinematicRefund()') && blocoRecusa.includes("const released = refunded && await releaseBirthClaim('multibloco_verbatim_over_image')") && blocoRecusa.includes('{ status: 422 }') && blocoRecusa.includes('retryable: false') && blocoRecusa.includes('refundConfirmed: refunded'))
-  t('E4 a recusa usa a régua viva e a mensagem/sugestão da régua (com o preço da duração sugerida)', blocoRecusa.includes('palavrasPorSegundo: narrationRate.wordsPerSecond') && blocoRecusa.includes('mensagemRoteiroLongoMultiBloco0912(cabe0912, duration, cabe0912.sugestao != null ? creditCostForDuration(costQuality, true, cabe0912.sugestao) : null)') && blocoRecusa.includes('supportedDurationsFor(body.engine).filter((d) => imagemUtilDoMultiBloco0912({ segundos: d }) != null)') && blocoRecusa.includes('if (cabe0912 && !cabe0912.cabe) {'))
+  t('E3 a recusa estorna, solta o claim e responde 422 sem tentar de novo', blocoRecusa.includes('const refunded = await confirmCinematicRefund()') && blocoRecusa.includes("const released = refunded && await releaseBirthClaim('multibloco_verbatim_over_image')") && blocoRecusa.includes('{ status: refunded ? 422 : 503 })') && blocoRecusa.includes('retryable: false') && blocoRecusa.includes('refundConfirmed: refunded'))
+  t('E4 a recusa usa a régua viva e a mensagem/sugestão da régua (com o preço da duração sugerida)', blocoRecusa.includes('palavrasPorSegundo: narrationRate.wordsPerSecond') && blocoRecusa.includes('mensagemRoteiroLongoMultiBloco0912(cabe0912, duration, cabe0912.sugestao != null ? creditCostForDuration(costQuality, true, cabe0912.sugestao) : null, refunded)') && blocoRecusa.includes('supportedDurationsFor(body.engine).filter((d) => imagemUtilDoMultiBloco0912({ segundos: d }) != null)') && blocoRecusa.includes('if (cabe0912 && !cabe0912.cabe) {'))
   t('E5 o ensaio de US$ 0 não recusa: reprova no relatório (multiBloco no classicReport)', iEnsaio > 0 && /const classicReport = classicDryRunReport\(\{[\s\S]{0,400}multiBloco: multiBlocoCalibrado0912,/.test(rota))
   t('E6 o escritor de cena mira a faixa calibrada em blocos, antes do escritor no lugar', iEscritor > 0 && iFaixa > iEscritor && iFaixa < iLugar)
   t('E7 o tempo dos planos (parte 1) segue na régua REAL, não no alvo', /const despachoMultiBloco0612: [\s\S]{0,3000}palavrasPorSegundo: narrationRate\.wordsPerSecond, \/\/ KINEO-FALA-X-IMAGEM-BLOCOS-0912/.test(rota))
@@ -182,7 +182,7 @@ const MUTANTES = [
   ['sugestão sem conferir se cabe', { [REGUA]: troca('if (m != null && palavras <= m) { sugestao = d; break }', 'if (m != null) { sugestao = d; break }') }],
   ['escritor volta à faixa +10 % sobre o alvo', { [REGUA]: troca('return [lo, Math.max(lo, Math.floor(teto / cenas))] as const', 'return [lo, Math.max(lo, Math.ceil((alvo * 1.1) / cenas))] as const') }],
   ['escritor com piso acima do teto', { [REGUA]: troca('Math.min(Math.ceil(alvo / cenas), Math.floor(teto / cenas))', 'Math.ceil(alvo / cenas)') }],
-  ['mensagem sem os créditos de volta', { [REGUA]: troca(' No video was submitted and your credits are back.', '') }],
+  ['mensagem sem os créditos de volta', { [REGUA]: troca("${estornoConfirmado ? ' and your credits are back.' : '. Your automatic credit refund is still being confirmed.'}", '.') }],
   ['ensaio sem o teto duro', { [DRY]: troca('  if (mb && totalWords > mb.maxPalavras) {', '  if (false) {') }],
   ['ensaio volta à faixa −8 %/+25 % em blocos', { [DRY]: troca('    ? totalWords > mb.maxPalavras || 1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR', '    ? totalWords / expectedWords - 1 > COMPOSE_RESCALE_TOLERANCE || 1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR') }],
   ['ensaio esquece o alvo calibrado', { [DRY]: troca('const expectedWords = mb ? mb.alvoPalavras : Math.round(target * wps)', 'const expectedWords = Math.round(target * wps)') }],
@@ -191,9 +191,9 @@ const MUTANTES = [
   ['escalador aplica o teto sempre', { [COMP]: troca('words.length <= (teto != null ? Math.min(hi, teto) : hi)', 'words.length <= Math.min(hi, targetWords + 2)') }],
 ]
 const MUTANTES_TEXTO = [
-  ['rota sem a recusa do roteiro literal longo', 'rota', troca('if (multiBlocoCalibrado0912 && verbatim && body.dry_run !== true && !bancoProvaStills) {', 'if (false) {')],
+  ['rota sem a recusa do roteiro literal longo', 'rota', troca('if (multiBlocoCalibrado0912 && userSaysVerbatim && verbatim && body.dry_run !== true && !bancoProvaStills) {', 'if (false) {')],
   ['recusa sem estorno', 'rota', troca("        const refunded = await confirmCinematicRefund()\n        const released = refunded && await releaseBirthClaim('multibloco_verbatim_over_image')", "        const refunded = false\n        const released = false")],
-  ['recusa também no ensaio de US$ 0', 'rota', troca('if (multiBlocoCalibrado0912 && verbatim && body.dry_run !== true && !bancoProvaStills) {', 'if (multiBlocoCalibrado0912 && verbatim) {')],
+  ['recusa também no ensaio de US$ 0', 'rota', troca('if (multiBlocoCalibrado0912 && userSaysVerbatim && verbatim && body.dry_run !== true && !bancoProvaStills) {', 'if (multiBlocoCalibrado0912 && userSaysVerbatim && verbatim) {')],
   ['ensaio sem o multiBloco', 'rota', troca('        multiBloco: multiBlocoCalibrado0912, //', '        //')],
   ['escritor sem a faixa calibrada', 'rota', troca('if (faixa0912) classicWriterOptions.wordsPerScene = faixa0912 }', '}')],
   ['montagem esquece o alvo calibrado', 'mont', troca('const composeTargetWords = alvoMultiBloco0912 ?? (', 'const composeTargetWords = (')],
