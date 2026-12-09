@@ -66,10 +66,10 @@ equal(language.planFilmLanguageMetadata(), {
 const starterFilms = marketing.videosPerMonth('starter', 'fast')
 const creatorFilms = marketing.videosPerMonth('basic', 'cinematic_ai')
 const studioFilms = marketing.videosPerMonth('pro', 'cinematic_ai')
-equal(Object.fromEntries(['starter', 'basic', 'pro'].map(tier => [tier, pricing.TIER_CREDITS[tier]])), { starter: 40, basic: 150, pro: 470 }, 'approved main keeps the 40/150/470 grant ladder')
+equal(Object.fromEntries(['starter', 'basic', 'pro'].map(tier => [tier, pricing.TIER_CREDITS[tier]])), { starter: 40, basic: 150, pro: 320 }, 'approved main keeps the 40/150/320 grant ladder (KINEO-STUDIO39-OMNI16-0812: Studio US$ 39 / 320, dono 08/12 "A e A"; era 470)')
 equal(starterFilms, 8, 'Starter historical Kineo 1 capacity follows the approved grant')
 equal(creatorFilms, 4, 'Creator grant buys four full Seedance films')
-equal(studioFilms, 13, 'Studio grant buys thirteen full Seedance films')
+equal(studioFilms, 9, 'Studio grant buys nine full Seedance films (320 / 35; era 13 com 470)')
 
 equal(
   language.formatPlanFilmCapacity(starterFilms, 'Kineo 1 film', pricing.TIER_CREDITS.starter),
@@ -83,7 +83,7 @@ equal(
 )
 equal(
   language.formatPlanFilmCapacity(studioFilms, 'Seedance film', pricing.TIER_CREDITS.pro),
-  '13 Seedance films / month · 470 credits',
+  '9 Seedance films / month · 320 credits',
   'Studio label puts finished films before credits',
 )
 equal(
