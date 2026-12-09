@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { openai, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
 import { MIN_COVERAGE } from '@/lib/narrationFit'
 import { speechRateForScript, narrationFitAt, speechSecondsAt } from '@/lib/speechRate'
+import { gateRulerFor } from '@/lib/gateRuler0812' // KINEO-REGUA-DO-PORTAO-0812
 // KINEO-P0A-MESMA-REGUA-2026-08-26 — o MESMO extrator de fala que o guard usa
 // (app/api/generate-video-cinematic: `parseUserScript(prompt).narration`).
 // Importar daqui é o que garante que as duas pontas nunca mais divirjam.
@@ -101,9 +102,9 @@ export async function POST(req: NextRequest) {
     } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
-    let body: { script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string }
+    let body: { script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string; gateWordsPerSecond?: number }
     try {
-      body = (await req.json()) as { script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string }
+      body = (await req.json()) as { script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string; gateWordsPerSecond?: number }
     } catch {
       return NextResponse.json({ error: 'invalid body' }, { status: 400 })
     }
@@ -124,6 +125,12 @@ export async function POST(req: NextRequest) {
     // Língua: a que o cliente manda, resolvida contra o texto como a rota resolve. Fora do 15 s do Seedance: nada muda.
     if (target === SEEDANCE_SHORT_SECONDS && typeof body.engine === 'string' && body.engine.trim() !== '' && (isSeedance15(body.engine) || isClassicShortEngine(body.engine))) { // KINEO-DURACOES-CURTAS-2026-09-29: + Kling 2.5 e Veo 3.1 (a mesma voz do 15 s)
       regua.wordsPerSecond = ritmoDaVozNoIdioma(Math.round(VERBATIM_EST_WORDS_PER_SECOND * regua.speed * 100) / 100, resolveNarrationLanguage(body.language, parseUserScript(original).narration || original).language)
+    } else if (gateRulerFor(target, body.gateWordsPerSecond) !== null) {
+      // KINEO-REGUA-DO-PORTAO-0812 — fora do 15 s, a expansão mede na régua que o PORTÃO usou na recusa (a voz da persona
+      // escolhida no servidor, ~2,3 pal/s), não na base da família (3,1). Caso 66c9f9ed (08/12 20:58, pagante, 35 s Seedance):
+      // o portão mediu 26 s, a expansão 20 s; ela cresceu até "29 s" na régua dela (≈39 s na do portão, que passaria) e
+      // desistiu por teto. O número só muda o tamanho do texto proposto: o portão do render mede de novo antes de qualquer débito.
+      regua.wordsPerSecond = gateRulerFor(target, body.gateWordsPerSecond) as number
     }
     const WORDS_PER_SECOND = regua.wordsPerSecond
     const narrationFit = (texto: string, alvo: number) => narrationFitAt(texto, alvo, regua)

@@ -3967,6 +3967,8 @@ ${prompt}`) } catch { return null } })()
             // ou 0 (a UI ja trata 0 como 'nao ha botao honesto').
             suggestedDuration: largestFittingDuration(fit.speech) ?? 0,
             missingWords: fit.missingWords,
+            // KINEO-REGUA-DO-PORTAO-0812 — a régua desta recusa; a expansão mede com ela (lib/gateRuler0812.ts).
+            wordsPerSecond: narrationRate.wordsPerSecond,
           },
           { status: 422 },
         )

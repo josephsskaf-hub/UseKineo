@@ -2351,6 +2351,8 @@ export default function GenerateClient({
     suggestedDuration: number
     missingWords: number
     targetSeconds: number
+    /** KINEO-REGUA-DO-PORTAO-0812 — régua (pal/s) que o portão do servidor usou na recusa; a expansão mede com ela. */
+    gateWordsPerSecond?: number
   } | null>(null)
   // ═══ sprint-v1v4 #33 — A SALA DE ESPERA DO CRÉDITO PRESO ════════════════
   // O 402 `credits_held_by_render` NAO e uma falha: o saldo esta preso num
@@ -8151,6 +8153,8 @@ export default function GenerateClient({
           engine: quality,
           // KINEO-PONTAS-15S-IDIOMA-2026-09-29 — no 15 s do Seedance a expansão mede no ritmo da língua (a régua do portão).
           language,
+          // KINEO-REGUA-DO-PORTAO-0812 — fora do 15 s, a régua que o portão usou na recusa (lib/gateRuler0812.ts).
+          ...(typeof scriptTooShort.gateWordsPerSecond === 'number' ? { gateWordsPerSecond: scriptTooShort.gateWordsPerSecond } : {}),
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -8424,7 +8428,7 @@ export default function GenerateClient({
   }
 
   // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — completing narration is preparation, not a failed film.
-  function offerScriptCompletion(speechSeconds: number, missingWords: number) {
+  function offerScriptCompletion(speechSeconds: number, missingWords: number, gateWordsPerSecond?: number) {
     generationInFlightRef.current = false
     approvedCompletionRef.current = false
     completionClickRef.current = false // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — one approval per review
@@ -8437,7 +8441,7 @@ export default function GenerateClient({
     setExpandedDurationAdjustment(null)
     setAuthoredScript(null)
     setAuthoredStillShort(null)
-    setScriptTooShort({ message: '', speechSeconds, missingWords, targetSeconds: duration, suggestedDuration: largestFittingDuration(speechSeconds) ?? 0 })
+    setScriptTooShort({ message: '', speechSeconds, missingWords, targetSeconds: duration, suggestedDuration: largestFittingDuration(speechSeconds) ?? 0, ...(typeof gateWordsPerSecond === 'number' && Number.isFinite(gateWordsPerSecond) ? { gateWordsPerSecond } : {}) }) // KINEO-REGUA-DO-PORTAO-0812
     setPhase('script_completion')
     if (speechSeconds <= 12) {
       void trackEvent('script_authoring_auto_started', { speech_seconds: speechSeconds, target_seconds: duration, engine: mode === 'cinematic_ai' ? aiEngine : 'fast' })
@@ -10748,7 +10752,7 @@ export default function GenerateClient({
         }
         if (res.status === 422 && data?.narrationTooShort === true) {
           // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — the released claim enters neutral review, never a failure.
-          offerScriptCompletion(Number(data?.speechSeconds) || 0, Number(data?.missingWords) || 0)
+          offerScriptCompletion(Number(data?.speechSeconds) || 0, Number(data?.missingWords) || 0, typeof data?.wordsPerSecond === 'number' ? data.wordsPerSecond : undefined) // KINEO-REGUA-DO-PORTAO-0812
           return
         }
         // KINEO-PROMPT-LONGO-0312 — a rota recusou pelo tamanho (reason 'prompt_too_long', max_chars): a frase do servidor diz o limite e o tamanho; a tela volta
