@@ -1,4 +1,5 @@
 // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — guardião offline + mutantes. Zero rede, zero banco, zero gasto.
+import { execSync } from 'node:child_process'
 // Os planos imitam o formato REAL que foi à fal em 09/12 06:23 UTC (60 s 835cd165 e 35 s f87abc7d):
 // "Photoreal film. period piece set strictly in the year 1912. Identity: …; appearance anchors: …; origin: …. <ação longa>".
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -62,8 +63,8 @@ const soFicha = EP + FICHA_M + ' Mouth closed, no speaking.'
 checa('plano só com ficha (sem ação) fica como veio', C.acaoAntesDaIdentidade0912(soFicha).includes('Identity: Marcus') && C.acaoAntesDaIdentidade0912(soFicha).startsWith('Photoreal film.'))
 const r4 = C.acaoAntesDaIdentidade0912(CENAS[3].prompt)
 checa('época uma vez só por plano', (r4.match(/1912/g) ?? []).length === 1)
-checa('equipamentos citados', JSON.stringify(C.equipamentosCitados0912(NARR)) === JSON.stringify(['brass helmet', 'canvas suit']))
-checa('sem equipamento: sem cláusula', C.clausulaEquipamento0912(C.equipamentosCitados0912('pilot Amelia landed her biplane')) === null)
+checa('equipamento ativo: veste na Parte', JSON.stringify(C.equipamentoAtivo0912('', NARR)) === JSON.stringify(['brass helmet', 'canvas suit']))
+checa('sem equipamento: sem cláusula', C.clausulaEquipamento0912(C.equipamentoAtivo0912('', 'pilot Amelia landed her biplane')) === null)
 const fin = C.planoFinalComUltimaFrase0912('Photoreal film. Close-up of Marcus removing his helmet. Mouth closed, no speaking.', 'Marcus climbed back aboard, pulled off his helmet, and stared at the strange machine glowing in the sunset.')
 checa('plano final ganha a última frase na frente, médio-aberto', /^Photoreal film\. Final shot, medium-wide framing[^:]*: Marcus climbed back aboard/.test(fin) && fin.endsWith('Mouth closed, no speaking.'))
 const jaTem = 'Photoreal film. Depict this exact action and setting: Marcus climbed back aboard, pulled off his helmet, and stared at the strange machine glowing in the sunset. Mouth closed, no speaking.'
@@ -78,7 +79,7 @@ for (const p of pedacos) checa(`a ação "${p}" chega ao Gemini`, todos.some((x)
 checa('todo plano cabe no teto de 512', todos.every((x) => Array.from(x).length <= 512))
 const p1 = pl ? String(pl.blocos[0].input.prompt) : ''
 checa('cabeçalho deixa o equipamento da história entrar', p1.includes('except work gear the story puts on') && !p1.includes('headwear and outfit identical'))
-checa('Parte com capacete/escafandro na narração ganha a continuidade de figurino', pl ? pl.blocos.slice(1).every((b) => /WARDROBE CONTINUITY: once the story puts on the brass helmet and canvas suit/.test(String(b.input.prompt))) : false)
+checa('Parte com capacete/escafandro na narração ganha a continuidade de figurino', pl ? pl.blocos.slice(1).every((b) => /WARDROBE CONTINUITY: in this Part the brass helmet and canvas suit are worn/.test(String(b.input.prompt))) : false)
 const ult = todos[todos.length - 1] ?? ''
 checa('último plano do filme mostra a última frase narrada', /stared at the strange machine glowing in the sunset/.test(ult))
 const plFim = M.montarBlocosOmni0612(baseFim())
@@ -99,11 +100,46 @@ checa('off: cabeçalho antigo de figurino volta', offTxt.includes('headwear and 
 checa('off: a ficha volta para a frente (comportamento antigo)', plOff2 ? /Photoreal film\. period piece set strictly in the year 1912\. Identity: Marcus/.test(plOff2.blocos[0].planosCurtos[0].prompt) : false)
 checa('montagem é determinística', JSON.stringify(plOff) === JSON.stringify(pl))
 
+
+// 5. Casos do revisor independente (09/12 07h40)
+// #1 último plano longo com referência: o vínculo e "Mouth closed" ficam e o plano cabe no teto
+const longoFinal = 'Photoreal film. Close-up of Marcus removing his helmet on the crowded deck while sailors coil wet ropes, gulls wheel overhead, the sea glitters orange and the old captain leans on the rail watching the bronze object drip seawater onto the planks beside a lantern, no readable text, letters, numbers, labels or signage anywhere in the frame. Marcus Hale (the person in the first reference image) clearly visible in the foreground. Mouth closed, no speaking.'
+const f1 = C.planoFinalComUltimaFrase0912(longoFinal, 'Marcus climbed back aboard, pulled off his helmet, and stared at the strange machine glowing in the sunset.', 512)
+checa('#1 plano final longo cabe em 512', Array.from(f1).length <= 512)
+checa('#1 plano final mantém o vínculo da referência e "Mouth closed"', f1.endsWith('Marcus Hale (the person in the first reference image) clearly visible in the foreground. Mouth closed, no speaking.'))
+checa('#1 plano final começa pela última frase', /^Photoreal film\. Final shot, medium-wide framing[^:]*: Marcus climbed back aboard/.test(f1))
+// #2 close-up só sai quando ABRE o texto, sem mutilar palavras
+const fx = (p) => C.planoFinalComUltimaFrase0912(p, 'Irene lifted the glowing machine above her head.', 512)
+checa('#2 "A close-up of the hands" vira "the hands", sem "A the"', /: Irene lifted the glowing machine above her head\. the hands/.test(fx('Photoreal film. A close-up of the hands.')) && !/A the/.test(fx('Photoreal film. A close-up of the hands.')))
+checa('#2 "Shown in close-up." e "close-ups" ficam intactos', fx('Photoreal film. Shown in close-up.').includes('Shown in close-up.') && fx('Photoreal film. Two close-ups of gears.').includes('Two close-ups of gears.'))
+checa('#2 "Medium close-up on Marcus" fica intacto', fx('Photoreal film. Medium close-up on Marcus.').includes('Medium close-up on Marcus.'))
+// #3 fecho de narrador não vira plano
+checa('#3 fecho de narrador não vira plano', C.ultimaFraseNarrada0912(['That is how one diver changed what we know about ancient science forever.']) === null)
+checa('#3 chamada para seguir não vira plano', C.ultimaFraseNarrada0912(['Follow for more lost machines from history.']) === null)
+checa('#3 frase de ação vira plano', C.ultimaFraseNarrada0912(['Amelia pulled the throttle and the plane climbed.']) === 'Amelia pulled the throttle and the plane climbed.')
+// #4 ficha sem origin antes de ficha com origin: a ação não é engolida
+const misto = 'Photoreal film. Identity: Amelia Reyes, pilot; appearance anchors: 20-30, short dark hair, wearing grey coat. He climbs into the cockpit, wearing his leather flight suit, and waves to the crew across the frozen lake. Identity: Samuel Ortiz, mechanic; appearance anchors: 40-50, wearing overalls; origin: a Mexican person. Mouth closed, no speaking.'
+const r4b = C.acaoAntesDaIdentidade0912(misto, { tirarRoupaComum: true })
+checa('#4 a ação inteira sobrevive, com o macacão de voo', r4b.includes('He climbs into the cockpit, wearing his leather flight suit, and waves to the crew across the frozen lake.'))
+checa('#4 a ação vem antes das duas fichas', r4b.indexOf('He climbs') < r4b.indexOf('Identity:'))
+checa('#4 "origin: St. Louis." fica inteiro na ficha', C.acaoAntesDaIdentidade0912('Photoreal film. Identity: Joe, pilot; origin: St. Louis. Joe walks across the airfield toward the plane.').includes('origin: St. Louis.') && C.acaoAntesDaIdentidade0912('Photoreal film. Identity: Joe, pilot; origin: St. Louis. Joe walks across the airfield toward the plane.').startsWith('Photoreal film. Joe walks'))
+checa('#4 "79 A.D." não deixa "D." solto', !/\bD\.\s*D\.|^D\.|\s D\./.test(C.epocaUmaVez0912('period piece set strictly in the year 79 A.D. The city burns. period piece set strictly in the year 79 A.D. Ash falls.')) && (C.epocaUmaVez0912('period piece set strictly in the year 79 A.D. The city burns. period piece set strictly in the year 79 A.D. Ash falls.').match(/79/g) ?? []).length === 1)
+checa('#5 continuidade sem a época longa na frente', C.semEpocaNaFrente0912('Photoreal film. period piece set strictly in the year 1912: every person, building, street, vehicle and object belongs to that exact time as it really looked then. Marcus walks.') === 'Marcus walks.')
+// #6 figurino: tirado antes não volta; metáfora não dispara
+checa('#6 capacete tirado na Parte anterior não volta', JSON.stringify(C.equipamentoAtivo0912('Irene checked his brass helmet. Marcus pulled off his brass helmet on deck.', 'Marcus sat with the crew.')) === '[]')
+checa('#6 "emotional armor" não dispara', C.equipamentoAtivo0912('', 'She wore an emotional armor all day.').length === 0)
+
+// #5 chave off = a montagem do commit anterior (c47c31aff), byte a byte
+const antigo = (p) => execSync(`git show c47c31aff:${p}`, { encoding: 'utf8' }).replace(/\r\n/g, '\n')
+const MOff2 = carrega(MOD_MULTI, MUT_OFF)
+const MOld = carrega(MOD_MULTI, { [MOD_MULTI]: () => antigo(MOD_MULTI), [MOD_CONT]: () => antigo(MOD_CONT) })
+const combos = [base(), baseFim(), base({ referencias: [] }), base({ guias0812: false }), base({ segundosAlvo: 35 }), base({ segundosAlvo: 45, aspecto: '16:9' })]
+checa('#5 off = commit anterior byte a byte (6 combinações)', combos.every((cfg) => JSON.stringify(MOff2.montarBlocosOmni0612(cfg)) === JSON.stringify(MOld.montarBlocosOmni0612(cfg))))
 // 4. Mutantes: cada pedaço do conserto tem um guardião que o pega
 const mutantes = [
   ['ficha não sai da frente', { [MOD_CONT]: (s) => s.replace('    t = resto\n    ficha = fichas', '    ficha = fichas') }],
   ['roupa comum não sai', { [MOD_CONT]: (s) => s.replace("(opts?.tirarRoupaComum ? f.replace(ROUPA_COMUM_RE, '') : f)", '(f)') }],
-  ['plano final não ganha a frase', { [MOD_MULTI]: (s) => s.replace('ult.prompt = cortaNoTeto(planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912), OMNI_SHOT_MAX_CODEPOINTS)', 'void ult') }],
+  ['plano final não ganha a frase', { [MOD_MULTI]: (s) => s.replace('ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS)', 'void ult') }],
   ['cabeçalho de figurino antigo', { [MOD_MULTI]: (s) => s.replace('? `REFERENCES: ${listaRefs}. ${OMNI_LONGO_REGRA_FIGURINO_0912}`', "? `REFERENCES: ${listaRefs}. Keep each reference's exact face, age, hair, headwear and outfit identical across every shot where it appears.`") }],
   ['sem cláusula de equipamento', { [MOD_MULTI]: (s) => s.replace('if (equip0912) cabecalhoPartes.push(equip0912)', 'void equip0912') }],
   ['preparaPlano não passa ao desdobramento', { [MOD_MULTI]: (s) => s.replace('desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812, preparaPlano0912)', 'desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812)') }],

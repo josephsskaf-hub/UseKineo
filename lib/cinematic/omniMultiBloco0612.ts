@@ -21,7 +21,7 @@ import {
   type ModosGuias0812,
 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 — G1, G2, G3, G7 atrás de chaves próprias nascendo 'internal'
 import { omniLongoContinuidadeLigada0912, resumoUltimaAcao0912, semPontoFinal0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
-import { omniLongoAcaoPrimeiroLigada0912, acaoAntesDaIdentidade0912, OMNI_LONGO_REGRA_FIGURINO_0912, equipamentosCitados0912, clausulaEquipamento0912, ultimaFraseNarrada0912, planoFinalComUltimaFrase0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
+import { omniLongoAcaoPrimeiroLigada0912, acaoAntesDaIdentidade0912, OMNI_LONGO_REGRA_FIGURINO_0912, equipamentoAtivo0912, clausulaEquipamento0912, semEpocaNaFrente0912, ultimaFraseNarrada0912, planoFinalComUltimaFrase0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
 
 export type ModoOmniMultiBloco0612 = 'off' | 'internal' | 'public'
 /** 'off' = origin/main byte a byte · 'internal' = só conta da casa exata (padrão de nascimento) · 'public' = clientes (decisão CEO + dono). */
@@ -634,7 +634,7 @@ export function montarBlocosOmni0612(args: {
     ? (p: string) => acaoAntesDaIdentidade0912(p, { tirarRoupaComum: refs.length > 0 })
     : (p: string) => p
   const ultimaFrase0912 = acaoPrimeiro0912 ? ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(narracaoCompleta)) : null
-  let narracaoAteAqui0912 = ''
+  let narracaoAnterior0912 = ''
   let palavraCursor = 0
 
   for (let b = 0; b < duracoes.length; b++) {
@@ -652,7 +652,7 @@ export function montarBlocosOmni0612(args: {
         }))
     if (acaoPrimeiro0912 && duracoes.length > 1 && b === duracoes.length - 1 && planosExpandidos.length > 0) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o último plano mostra a última frase
       const ult = planosExpandidos[planosExpandidos.length - 1]
-      ult.prompt = cortaNoTeto(planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912), OMNI_SHOT_MAX_CODEPOINTS)
+      ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
     }
     const tempos = timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => ({
@@ -683,7 +683,7 @@ export function montarBlocosOmni0612(args: {
       const sufixoLugar = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612 && mudaDeLugarNoBloco0612(planosCurtos[0]?.prompt ?? '', ultimoPromptAnterior)
         ? ' — HARD CUT TO THE NEW LOCATION IN SHOT 1 BELOW (do not stay in the previous room).'
         : '.'
-      const ultimaAcao0912 = continuidade0912 ? resumoUltimaAcao0912(ultimoPromptAnterior) : null // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — a última AÇÃO, não o estilo do planejador
+      const ultimaAcao0912 = continuidade0912 ? resumoUltimaAcao0912(acaoPrimeiro0912 ? semEpocaNaFrente0912(ultimoPromptAnterior) : ultimoPromptAnterior) : null // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — a última AÇÃO, não o estilo do planejador
       cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${continuidade0912 ? semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)) : resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
     }
     if (refs.length > 0) {
@@ -693,11 +693,11 @@ export function montarBlocosOmni0612(args: {
       cabecalhoPartes.push(acaoPrimeiro0912 // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o equipamento da história (escafandro, macacão de voo) pode entrar e fica
         ? `REFERENCES: ${listaRefs}. ${OMNI_LONGO_REGRA_FIGURINO_0912}`
         : `REFERENCES: ${listaRefs}. Keep each reference's exact face, age, hair, headwear and outfit identical across every shot where it appears.`)
-      if (acaoPrimeiro0912) {
-        narracaoAteAqui0912 = `${narracaoAteAqui0912} ${narracaoDoBloco}`
-        const equip0912 = clausulaEquipamento0912(equipamentosCitados0912(narracaoAteAqui0912))
-        if (equip0912) cabecalhoPartes.push(equip0912)
-      }
+    }
+    if (acaoPrimeiro0912) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — equipamento vestido nesta Parte (o tirado antes sai), com ou sem referência
+      const equip0912 = clausulaEquipamento0912(equipamentoAtivo0912(narracaoAnterior0912, narracaoDoBloco))
+      if (equip0912) cabecalhoPartes.push(equip0912)
+      narracaoAnterior0912 = `${narracaoAnterior0912} ${narracaoDoBloco}`
     }
     if (habilitarGuias0812) {
       const continuo0812 = clausulaContinuoBlocoOmni0812(planosCurtos.length, { casaExata: casa0812, modo: modos0812.g3 })

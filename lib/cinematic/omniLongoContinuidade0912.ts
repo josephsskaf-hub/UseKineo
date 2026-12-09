@@ -35,7 +35,6 @@ const limpaEspaco = (s: string | null | undefined): string => (s ?? '').replace(
 const PREFIXOS_SEM_ACAO_RE: readonly RegExp[] = [
   /^Film visual medium:[^.]*\.+\s*/i,
   /^Period setting:[^.]*\.+\s*/i,
-  /^period piece set strictly in the year [^.;:]+\.+\s*/i, // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o 60 s de 09/12 06:23 levou a época como "última ação"
   /^Depict this exact action and setting:\s*/i,
   /^Opening shot:[^.]*\.+\s*/i,
   /^Photoreal(?:istic)? film\.+\s*/i,
@@ -117,16 +116,36 @@ export function omniLongoAcaoPrimeiroLigada0912(casaExata: boolean, modo: ModoOm
   return true
 }
 
-const IDENTIDADE_COM_ORIGEM_RE = /\bIdentity:\s[^\n]*?\borigin:\s*[^.;\n]*\.?/i
-const IDENTIDADE_SEM_ORIGEM_RE = /\bIdentity:\s[^.\n]*\.?/i
+// A ficha nunca atravessa um ponto final (só abreviações de nome/lugar), então não engole a ação seguinte (revisor 09/12, #4).
+const ABREV_FICHA = String.raw`\b(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|Jr|Sr)\.`
+const IDENTIDADE_COM_ORIGEM_RE = new RegExp(String.raw`\bIdentity:\s(?:${ABREV_FICHA}|[^.\n])*?\borigin:\s*(?:${ABREV_FICHA}|[^.;\n])*\.?`, 'i')
+const IDENTIDADE_SEM_ORIGEM_RE = new RegExp(String.raw`\bIdentity:\s(?:${ABREV_FICHA}|[^.\n])*\.?`, 'i')
 const ROUPA_COMUM_RE = /,\s*wearing\s[^;,]*(?=[;,]|$)/gi
 const BOCA_FIM_RE = /\s*Mouth closed, no speaking\.?\s*$/i
-const EPOCA_FRASE_RE = /(?:period piece set strictly in the year [^.;:]+|Period setting:\s*[^.;:]+)\.\s*/gi
+// "79 A.D." fica inteiro (revisor 09/12): o ano com A.D./B.C. vem antes da forma geral.
+const EPOCA_FRASE_RE = /(?:period piece set strictly in the year (?:\d+\s*(?:A\.D\.|B\.C\.)|[^.;:]+\.)|Period setting:\s*[^.;:]+\.)\s*/gi
+// Época na frente do plano, curta ou longa ("…in the year 1912: every person … as it really looked then."), e o meio ("Photoreal film.").
+const EPOCA_OU_MEIO_NA_FRENTE_RE = [
+  /^(?:Photoreal|3D animated|2D animated) film\.+\s*/i,
+  /^period piece set strictly in [^:.]*(?:\d+\s*(?:A\.D\.|B\.C\.))?(?::[^.]*)?\.+\s*/i,
+  /^Period setting:\s*[^.]*\.+\s*/i,
+]
 
 /** Deixa só a 1ª menção de época do plano (as outras saem). */
 export function epocaUmaVez0912(texto: string): string {
   let vistas = 0
   return limpaEspaco(texto.replace(EPOCA_FRASE_RE, (m) => (vistas++ === 0 ? m : ' ')))
+}
+
+/** Tira do começo do plano a época e o meio, quantos houver (para a linha de continuidade não levar a época como ação). */
+export function semEpocaNaFrente0912(texto: string): string {
+  let t = limpaEspaco(texto)
+  for (let rodada = 0; rodada < 6; rodada++) {
+    const antes = t
+    for (const re of EPOCA_OU_MEIO_NA_FRENTE_RE) t = t.replace(re, '')
+    if (t === antes) break
+  }
+  return t
 }
 
 /**
@@ -138,18 +157,20 @@ export function acaoAntesDaIdentidade0912(prompt: string, opts?: { tirarRoupaCom
   let t = limpaEspaco(prompt)
   const tinhaBoca = BOCA_FIM_RE.test(t)
   t = t.replace(BOCA_FIM_RE, '')
-  // Até 3 fichas (uma por pessoa do elenco), na ordem em que aparecem.
+  // Até 3 fichas (uma por pessoa do elenco), sempre a que aparece primeiro.
   const fichas: string[] = []
   let resto = t
   for (let i = 0; i < 3; i++) {
-    const m = IDENTIDADE_COM_ORIGEM_RE.exec(resto) ?? IDENTIDADE_SEM_ORIGEM_RE.exec(resto)
+    const a = IDENTIDADE_COM_ORIGEM_RE.exec(resto)
+    const b = IDENTIDADE_SEM_ORIGEM_RE.exec(resto)
+    const m = a && (!b || a.index <= b.index) ? a : b
     if (!m) break
     fichas.push(limpaEspaco(m[0]))
     resto = limpaEspaco(`${resto.slice(0, m.index)} ${resto.slice(m.index + m[0].length)}`)
   }
   let ficha = ''
   // Só move quando sobra ação de verdade (4+ palavras fora da época e do estilo); senão o plano fica como veio.
-  if (fichas.length && acaoDoPlano0912(epocaUmaVez0912(resto).replace(EPOCA_FRASE_RE, '')).split(/\s+/).filter(Boolean).length >= 4) {
+  if (fichas.length && acaoDoPlano0912(semEpocaNaFrente0912(epocaUmaVez0912(resto)).replace(EPOCA_FRASE_RE, '')).split(/\s+/).filter(Boolean).length >= 4) {
     t = resto
     ficha = fichas
       .map((f) => (opts?.tirarRoupaComum ? f.replace(ROUPA_COMUM_RE, '') : f))
@@ -165,46 +186,94 @@ export function acaoAntesDaIdentidade0912(prompt: string, opts?: { tirarRoupaCom
 export const OMNI_LONGO_REGRA_FIGURINO_0912 =
   "Keep each reference's exact face, age and hair identical across every shot where it appears. Keep the same outfit and headwear too, except work gear the story puts on (diving suit and helmet, flight suit, uniform, protective gear): once on, it stays on in every following shot until the story takes it off."
 
-const EQUIPAMENTO_RE = /\b(?:(?:brass|copper|diving|canvas|rubber|space|flight|pressure|protective|hazmat|welding|fire|riot|racing)\s+(?:helmet|suit|mask|goggles)s?|diving suit|wetsuit|spacesuit|space suit|flight suit|scuba (?:gear|tank|mask)|oxygen tank|armou?r|chainmail|spacesuits)\b/gi
+// Só equipamento de ofício concreto (sem "armor", que vira metáfora: "emotional armor" — revisor 09/12, #6).
+const EQUIPAMENTO_RE = /\b(?:(?:brass|copper|diving|canvas|rubber|space|flight|pressure|protective|hazmat|welding|fire|riot|racing)\s+(?:helmet|suit|mask|goggles)s?|diving suit|wetsuit|spacesuits?|space suit|flight suit|scuba (?:gear|tank|mask))\b/gi
+const TIRA_EQUIPAMENTO_RE = /\b(?:(?:pull(?:ed|s|ing)?|took|tak(?:e|es|ing)|strip(?:ped|s|ping)?|peel(?:ed|s|ing)?|shrug(?:ged|s)?)\s+off\b|remov(?:e|ed|es|ing)\b|unbolt|unstrap|unbuckl|unzip)/i
 
-/** Equipamentos citados na narração até aqui (sem repetir, no máximo 3), para a cláusula de figurino da Parte. */
-export function equipamentosCitados0912(narracaoAteAqui: string): string[] {
-  const achados: string[] = []
-  for (const m of limpaEspaco(narracaoAteAqui).matchAll(EQUIPAMENTO_RE)) {
-    const g = m[0].toLowerCase()
-    if (!achados.includes(g)) achados.push(g)
-    if (achados.length >= 3) break
+const frasesSimples = (texto: string): string[] => limpaEspaco(texto).split(/(?<=[.!?])\s+/).filter(Boolean)
+const equipamentosDaFrase = (frase: string): string[] => Array.from(frase.matchAll(EQUIPAMENTO_RE), (m) => m[0].toLowerCase())
+
+/**
+ * Equipamento que está no corpo nesta Parte: o que a narração ANTERIOR vestiu e não tirou, mais o que a narração
+ * DESTA Parte veste (no máximo 3). Frase que tira ("pulled off his helmet") tira o que cita.
+ */
+export function equipamentoAtivo0912(narracaoAnterior: string, narracaoDaParte: string): string[] {
+  const ativo: string[] = []
+  for (const frase of frasesSimples(narracaoAnterior)) {
+    const eq = equipamentosDaFrase(frase)
+    if (TIRA_EQUIPAMENTO_RE.test(frase)) {
+      for (const g of eq) { const i = ativo.indexOf(g); if (i >= 0) ativo.splice(i, 1) }
+    } else {
+      for (const g of eq) if (!ativo.includes(g)) ativo.push(g)
+    }
   }
-  return achados
+  for (const frase of frasesSimples(narracaoDaParte)) {
+    if (TIRA_EQUIPAMENTO_RE.test(frase)) continue
+    for (const g of equipamentosDaFrase(frase)) if (!ativo.includes(g)) ativo.push(g)
+  }
+  return ativo.slice(0, 3)
 }
 
 export function clausulaEquipamento0912(equipamentos: readonly string[]): string | null {
   if (!equipamentos.length) return null
-  return `WARDROBE CONTINUITY: once the story puts on the ${equipamentos.join(' and ')}, keep that gear on in every following shot until the narration says it comes off.`
+  return `WARDROBE CONTINUITY: in this Part the ${equipamentos.join(' and ')} ${equipamentos.length > 1 ? 'are' : 'is'} worn; keep that gear on in every shot unless a shot shows it being taken off.`
 }
 
-/** A última frase narrada do filme (para o plano final). */
+// Frase final que não é imagem (fecho de narrador, chamada para seguir): não vira plano (revisor 09/12, #3).
+const FECHO_NAO_VISUAL_RE = /\b(?:subscribe|follow (?:us|for|me)|like and|comment below|link in (?:the )?(?:bio|description)|kineo|stay tuned|watch (?:part|the next))\b/i
+const FECHO_NARRADOR_RE = /^(?:and )?(?:that(?:'s| is| was) (?:how|why|when)|this (?:is|was) (?:how|why)|now you know|so next time|and (?:the rest|that) is history|history (?:would|will) remember)\b/i
+
+/** A última frase narrada do filme, se ela descreve algo que se filma (para o plano final). */
 export function ultimaFraseNarrada0912(frases: readonly string[]): string | null {
   const f = frases.length ? limpaEspaco(frases[frases.length - 1]) : ''
-  return f.split(/\s+/).filter(Boolean).length >= 4 ? f : null
+  if (f.split(/\s+/).filter(Boolean).length < 4) return null
+  if (FECHO_NAO_VISUAL_RE.test(f) || FECHO_NARRADOR_RE.test(f)) return null
+  return f
 }
 
 const chaveComparacao = (s: string) => limpaEspaco(s).toLowerCase().replace(/[^a-z0-9 ]/g, '')
 
+/** Corta pelo fim da última frase (ou palavra) que cabe; abaixo de 20 caracteres, devolve vazio. */
+function cortaPorFrase(s: string, teto: number): string {
+  const arr = Array.from(limpaEspaco(s))
+  if (arr.length <= teto) return arr.join('')
+  if (teto < 20) return ''
+  const corte = arr.slice(0, teto).join('')
+  const fim = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('! '), corte.lastIndexOf('? '))
+  if (fim >= Math.floor(teto * 0.4)) return corte.slice(0, fim + 1).trim()
+  const esp = corte.lastIndexOf(' ')
+  // Corte no meio da frase: tira a palavra solta do fim ("labels or") e fecha com ponto.
+  let t = (esp > 0 ? corte.slice(0, esp) : corte).replace(/[,;:\s]+$/, '').trim()
+  for (let i = 0; i < 3; i++) t = t.replace(/[,;:\s]+(?:or|and|of|the|a|an|with|to|in|on|at|as|by|for|while|his|her|their)$/i, '').trim()
+  return t ? `${t.replace(/[,;:]+$/, '')}.` : ''
+}
+
+// O vínculo da referência que `vincularReferenciasNoPlano0612` põe no fim do plano ("X (…) clearly visible in the foreground.").
+const VINCULO_FIM_RE = /(?:^|(?<=[.!?]\s))((?:Both\s)?[^.!?]*\bclearly visible\b[^.!?]*\.)\s*$/
+
 /**
  * Garante que o último plano do filme mostre a última frase narrada: se o plano ainda não traz essa frase,
- * ela entra NA FRENTE (depois do estilo), em plano médio-aberto, e o resto do plano vem depois.
+ * ela entra NA FRENTE (depois do estilo), em plano médio-aberto. O vínculo da referência e "Mouth closed" ficam
+ * no fim, sempre; o que não couber no teto sai do MEIO (o texto antigo do planejador). Revisor 09/12, #1 e #2.
  */
-export function planoFinalComUltimaFrase0912(promptPlano: string, ultimaFrase: string | null): string {
-  if (!ultimaFrase) return limpaEspaco(promptPlano)
+export function planoFinalComUltimaFrase0912(promptPlano: string, ultimaFrase: string | null, teto = 512): string {
   const base = limpaEspaco(promptPlano)
+  if (!ultimaFrase) return base
   const alvo = chaveComparacao(ultimaFrase).slice(0, 40)
   if (alvo && chaveComparacao(base).includes(alvo)) return base
   const tinhaBoca = BOCA_FIM_RE.test(base)
-  const semBoca = base.replace(BOCA_FIM_RE, '')
-  const estilo = /^(?:Photoreal film\.|3D animated film\.|2D animated film\.)\s*/i.exec(semBoca)?.[0] ?? ''
-  // O fecho é médio-aberto: o close-up do planejador escondia o objeto (60 s de 09/12: a máquina nunca apareceu).
-  const resto = semBoca.slice(estilo.length).trim().replace(/\b(?:extreme\s+)?close-up(?:\s+shot)?(?:\s+(?:of|on))?\s*/gi, '')
-  const frase = /[.!?]$/.test(ultimaFrase) ? ultimaFrase : `${ultimaFrase}.`
-  return limpaEspaco(`${estilo}Final shot, medium-wide framing so the whole action and its object are visible: ${frase} ${resto}${tinhaBoca ? ' Mouth closed, no speaking.' : ''}`)
+  let corpo = base.replace(BOCA_FIM_RE, '')
+  const vinculo = VINCULO_FIM_RE.exec(corpo)?.[1] ?? ''
+  if (vinculo) corpo = corpo.slice(0, corpo.length - vinculo.length).trim()
+  // O estilo e a época que abrem o plano ficam na frente; a última frase entra logo depois deles.
+  const semFrente = semEpocaNaFrente0912(corpo)
+  const estilo = corpo.slice(0, corpo.length - semFrente.length).trim() ? `${corpo.slice(0, corpo.length - semFrente.length).trim()} ` : ''
+  // Só o close-up que ABRE o texto do planejador sai (o fecho é médio-aberto); palavras no meio ficam intactas.
+  const resto = corpo.slice(estilo.length).trim().replace(/^(?:an?\s+)?(?:extreme\s+)?close-up(?:\s+shot)?\s+(?:of|on)\s+/i, '')
+  const frase = cortaPorFrase(/[.!?]$/.test(ultimaFrase) ? ultimaFrase : `${ultimaFrase}.`, 260)
+  const cabeca = `${estilo}Final shot, medium-wide framing so the whole action and its object are visible: ${frase}`
+  const cauda = `${vinculo ? ` ${vinculo}` : ''}${tinhaBoca ? ' Mouth closed, no speaking.' : ''}`
+  const espaco = teto - Array.from(cabeca).length - Array.from(cauda).length - 1
+  const meio = cortaPorFrase(resto, espaco)
+  return limpaEspaco(`${cabeca}${meio ? ` ${meio}` : ''}${cauda}`)
 }
