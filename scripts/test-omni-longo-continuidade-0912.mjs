@@ -61,6 +61,9 @@ checa('casa: NENHUMA continuidade é o estilo do planejador', contCasa.slice(1).
 checa('casa: continuidade traz a última ação do bloco anterior, sem rótulo nem rabo fixo', contCasa.slice(1).every((l) => !/Depict this exact action|Mouth closed|Period setting/i.test(l ?? '')) && /^Inside sat a heavy brass compass/.test(contCasa[1] ?? '') && /^Carrying a storm lantern/.test(contCasa[2] ?? '') && /^Beyond the threshold sat an oak chest/.test(contCasa[3] ?? ''))
 const promptsCasa = casa ? casa.blocos.map((b) => String(b.input.prompt)) : []
 checa('casa: só a última Parte leva a cláusula de desfecho', promptsCasa.length === 4 && promptsCasa.slice(0, 3).every((p) => !p.includes('Final shot of the whole film')) && promptsCasa[3].includes('do not return to the opening scene'))
+checa('resumo tira o fragmento solto do planejador ("wreck, photorealistic, ultra-detailed.", 09/12)', (C.resumoUltimaAcao0912('Film visual medium: photorealistic, ultra-detailed. wreck, photorealistic, ultra-detailed. A close-up of Marcus Hale climbing down the rope ladder into the clear blue water. The same main character appears.') ?? '').startsWith('A close-up of Marcus Hale climbing down'))
+checa('ação real com vírgula não é cortada', C.resumoUltimaAcao0912('Nora walks in, smiling at Henry by the lamp.') === 'Nora walks in, smiling at Henry by the lamp.')
+checa('casa: linha de continuidade sem ponto duplo', promptsCasa.every(((p) => p.split('\n').filter((l) => l.includes('CONTINUING IMMEDIATELY AFTER:')).every((l) => !l.includes('..')))))
 checa('casa: texto cabe no teto do schema (20.000)', promptsCasa.every((p) => p.length < 20000))
 
 // 3. Cliente (pagante pela via public) recebe o conserto; com a chave em 'internal' fica byte a byte como 'off'
@@ -80,10 +83,12 @@ const mutantes = [
   ['prefixo "Film visual medium" não é tirado', { [MOD_CONT]: (s) => s.replace('  /^Film visual medium:[^.]*\\.+\\s*/i,\n', '') }],
   ['prefixo "Period setting" não é tirado', { [MOD_CONT]: (s) => s.replace('  /^Period setting:[^.]*\\.+\\s*/i,\n', '') }],
   ['rabo "Mouth closed" fica', { [MOD_CONT]: (s) => s.replace('  /\\s*Mouth closed, no speaking\\.?/gi,\n', '') }],
-  ['rota usa a linha antiga', { [MOD_MULTI]: (s) => s.replace('${ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)}', '${resumoContextoAnterior(ultimoPromptAnterior)}') }],
+  ['rota usa a linha antiga', { [MOD_MULTI]: (s) => s.replace("${ultimaAcao0912 ? ultimaAcao0912.replace(/[.!?…]+$/u, '') : resumoContextoAnterior(ultimoPromptAnterior)}", '${resumoContextoAnterior(ultimoPromptAnterior)}') }],
   ['desfecho vai em todo bloco', { [MOD_MULTI]: (s) => s.replace('duracoes.length > 1 && b === duracoes.length - 1) cabecalhoPartes.push(OMNI_LONGO', 'duracoes.length > 1) cabecalhoPartes.push(OMNI_LONGO') }],
   ['desfecho some', { [MOD_MULTI]: (s) => s.replace('cabecalhoPartes.push(OMNI_LONGO_CLAUSULA_DESFECHO_0912)', 'void 0') }],
   ['chave vaza para o cliente', { [MOD_CONT]: (s) => s.replace("if (modo === 'internal') return casaExata === true", "if (modo === 'internal') return true") }],
+  ['fragmento solto do planejador fica', { [MOD_CONT]: (s) => s.replace('  /^(?:[\\w', '  /^NUNCA(?:[\\w') }],
+  ['ponto duplo volta', { [MOD_MULTI]: (s) => s.replace("ultimaAcao0912 ? ultimaAcao0912.replace(/[.!?…]+$/u, '') :", 'ultimaAcao0912 ? ultimaAcao0912 :') }],
   ['só-estilo devolve o estilo', { [MOD_CONT]: (s) => s.replace('if (acao.split(/\\s+/).filter(Boolean).length < 4) return null', '') }],
 ]
 const SUITE = (MC, MM) => {
@@ -98,6 +103,8 @@ const SUITE = (MC, MM) => {
     if (!ls.every((l) => l && !/Film visual medium|Period setting|Depict this exact action|Mouth closed/i.test(l))) return false
     if ((MC.resumoUltimaAcao0912('Period setting: 1951 (1950s). Depict this exact action and setting: Nora closes the heavy oak door behind her Mouth closed, no speaking.') ?? '').includes('Mouth')) return false
     const ps = p.blocos.map((x) => String(x.input.prompt))
+    if ((MC.resumoUltimaAcao0912('Film visual medium: photorealistic, ultra-detailed. wreck, photorealistic, ultra-detailed. A close-up of Marcus Hale climbing down the rope ladder into the clear blue water. The same main character appears.') ?? '').startsWith('A close-up') === false) return false
+    if (!ps.every(((p) => p.split('\n').filter((l) => l.includes('CONTINUING IMMEDIATELY AFTER:')).every((l) => !l.includes('..'))))) return false
     if (!(ps.slice(0, 3).every((x) => !x.includes('Final shot of the whole film')) && ps[3].includes('Final shot of the whole film'))) return false
     return true
   } catch { return false }

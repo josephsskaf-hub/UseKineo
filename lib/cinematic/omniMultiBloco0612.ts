@@ -671,7 +671,7 @@ export function montarBlocosOmni0612(args: {
         ? ' — HARD CUT TO THE NEW LOCATION IN SHOT 1 BELOW (do not stay in the previous room).'
         : '.'
       const ultimaAcao0912 = continuidade0912 ? resumoUltimaAcao0912(ultimoPromptAnterior) : null // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — a última AÇÃO, não o estilo do planejador
-      cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
+      cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${ultimaAcao0912 ? ultimaAcao0912.replace(/[.!?…]+$/u, '') : resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
     }
     if (refs.length > 0) {
       const listaRefs = refNatural0812

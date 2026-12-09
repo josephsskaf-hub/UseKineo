@@ -40,6 +40,8 @@ const PREFIXOS_SEM_ACAO_RE: readonly RegExp[] = [
   /^Photoreal(?:istic)? film\.+\s*/i,
   /^(?:photorealistic|ultra-detailed|cinematic)(?:,\s*(?:photorealistic|ultra-detailed|cinematic))*\.+\s*/i,
   /^STYLE:[^.]*\.+\s*/i,
+  // ensaio de 60 s de 09/12 03:1x: o planejador soltou "wreck, photorealistic, ultra-detailed." antes da ação (até 3 palavras + estilo)
+  /^(?:[\w'-]+\s+){0,2}[\w'-]+,\s*(?:photorealistic|ultra-detailed|cinematic)(?:,\s*(?:photorealistic|ultra-detailed|cinematic))*\.+\s*/i,
 ]
 // Rabos fixos que também não são ação.
 const RABOS_SEM_ACAO_RE: readonly RegExp[] = [
