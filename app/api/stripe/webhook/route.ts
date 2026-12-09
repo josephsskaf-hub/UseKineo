@@ -1698,7 +1698,14 @@ export async function POST(req: NextRequest) {
         // KINEO-LEMBRETE-CHECKOUT-0912 — compra paga que nasceu do link de retomada da Stripe
         // (after_expiration.recovery.url, o que a carta de 24 h leva). recovered_from é a sessão
         // expirada; o checkout_reminder_sent dessa sessão tem o mesmo stripe_session_id. Nunca lança.
-        if (session.recovered_from) {
+        // Revisor 09/12: a assinatura retoma o mesmo evento na reentrega da Stripe (dedupe acima),
+        // então uma linha por sessão paga — senão o par carta → compra conta a compra duas vezes.
+        const recoveredSeen = session.recovered_from
+          ? await supabase.from('events').select('id').eq('name', 'checkout_recovered')
+            .contains('metadata', { stripe_session_id: session.id }).limit(1)
+            .then(r => r.data?.length ?? 0, () => 0)
+          : 0
+        if (session.recovered_from && recoveredSeen === 0) {
           await writeServerEvent({
             name: 'checkout_recovered',
             userId: session.metadata?.supabase_user_id ?? null,

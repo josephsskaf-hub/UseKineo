@@ -271,7 +271,9 @@ const cases = {
     assert.equal(f.sent[0].from, 'Kineo Team <hello@usekineo.com>')
   },
   'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve': src => {
-    assert.match(src.webhook, /if \(session\.recovered_from\) \{\s*await writeServerEvent\(\{\s*name: 'checkout_recovered'/)
+    assert.match(src.webhook, /if \(session\.recovered_from && recoveredSeen === 0\) \{\s*await writeServerEvent\(\{\s*name: 'checkout_recovered'/)
+    // Reentrega da Stripe retoma a assinatura: uma linha por sessão paga.
+    assert.match(src.webhook, /\.eq\('name', 'checkout_recovered'\)\s*\.contains\('metadata', \{ stripe_session_id: session\.id \}\)/)
     assert.match(src.webhook, /recovered_from: session\.recovered_from/)
     assert.match(src.webhook, /customer_email_present: Boolean\(expiredSession\.customer_details\?\.email\)/)
     assert.doesNotMatch(src.webhook, /:\s*expiredSession\.customer_details\?\.email\b(?!\))/)
@@ -309,7 +311,9 @@ const mutants = [
   ['evento com outro nome', 'server', [["name: 'checkout_reminder_sent'", "name: 'checkout_reminder'"]], 'checkout_reminder_sent só quando a Resend aceitou, com a sessão e sem a caixa'],
   ['evento sem a Resend aceitar', 'server', [['      if (response.ok) {\n        await writeServerEvent', '      if (true) {\n        await writeServerEvent']], 'checkout_reminder_sent só quando a Resend aceitou, com a sessão e sem a caixa'],
   ['remetente comercial', 'server', [["from: 'Kineo Team <hello@usekineo.com>'", "from: 'Joseph <joseph@usekineo.com>'"]], 'remetente de atendimento'],
-  ['webhook sem recovered', 'webhook', [['if (session.recovered_from) {', 'if (false) {']], 'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve'],
+  ['webhook sem recovered', 'webhook', [['if (session.recovered_from && recoveredSeen === 0) {', 'if (false) {']], 'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve'],
+  ['recovered duas vezes na reentrega', 'webhook', [['if (session.recovered_from && recoveredSeen === 0) {', 'if (session.recovered_from) {']], 'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve'],
+  ['recovered conferido por outra chave', 'webhook', [["eq('name', 'checkout_recovered')\n            .contains('metadata', { stripe_session_id: session.id })", "eq('name', 'checkout_recovered')\n            .contains('metadata', { recovered_from: session.recovered_from })"]], 'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve'],
   ['e-mail cru no evento', 'webhook', [['customer_email_present: Boolean(expiredSession.customer_details?.email),', 'customer_email: expiredSession.customer_details?.email,']], 'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve'],
   ['navegador cunha checkout_recovered', 'events', [["  'checkout_recovered',\n", '']], 'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve'],
   ['Kids sem retomada', 'kids', [[', after_expiration: { recovery: { enabled: true } } }', ' }']], 'toda assinatura deixa o link de retomada; nenhuma pede promoções (conta BR)'],
