@@ -4,7 +4,7 @@
 //   1) CN/SG/HK + ai_assistant_likely no pouso = is_bot true + bot_reason 'cn_sg_hk_sem_origem' (bot_family intacto);
 //   2) NÃO marca: outro país, sem país, origem conhecida, pouso direto (sem origem), outro evento, país forjado pelo
 //      navegador; o UA de robô continua mandando (sem bot_reason por cima);
-//   3) o bot_reason mandado pelo navegador é apagado; chave OFF = linha igual à de antes (sem tocar em bot_reason);
+//   3) o bot_reason mandado pelo navegador é apagado no pouso (outro evento fica intacto); chave OFF = linha igual à de antes (sem tocar em bot_reason);
 //   4) os pousos REAIS das contas de CN/SG/HK dos últimos 120 dias (consulta de 09/12) passam sem marca: 0 humano pego;
 //   5) /admin/funnel e o painel de crescimento tiram o robô e dizem o que medem;
 //   6) mutantes reais morrem.
@@ -96,6 +96,7 @@ async function runSuite(over = {}) {
   const probe = idMod.motivoRoboSemOrigem(POUSO, { country: 'CN', source: acq.AI_ASSISTANT_LIKELY_SOURCE })
   assert.equal(probe, 'cn_sg_hk_sem_origem', 'a regra precisa casar com AI_ASSISTANT_LIKELY_SOURCE de lib/acquisitionSource')
   assert.equal(idMod.BOT_REASON_SEM_ORIGEM, 'cn_sg_hk_sem_origem')
+  assert.equal(idMod.motivoRoboSemOrigem('home_plans_button_shown', { country: 'CN', source: acq.AI_ASSISTANT_LIKELY_SOURCE }), null, 'a regra é só do pouso')
   assert.deepEqual([...idMod.PAISES_ROBO_SEM_ORIGEM].sort(), ['CN', 'HK', 'SG'])
 
   // 4) humanos reais com conta: nenhum marcado.
@@ -165,8 +166,10 @@ async function runSuite(over = {}) {
       const m = await post({ metadata: { ...AI, bot_reason: 'cn_sg_hk_sem_origem' }, country: 'US' })
       assert.equal('bot_reason' in m, false, 'bot_reason do navegador precisa sumir')
       assert.equal(m.is_bot, false)
+      // Revisão 09/12: outro evento não muda, nem o bot_reason que ele traga.
       const m2 = await post({ name: 'clip_surface_impression', metadata: { bot_reason: 'x' }, country: 'CN' })
-      assert.equal('bot_reason' in m2, false)
+      assert.equal(m2.bot_reason, 'x', 'outro evento: bot_reason intacto')
+      assert.equal(m2.is_bot, false)
     }
   } finally {
     if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL; else process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl
@@ -239,6 +242,7 @@ const mutants = [
   ['M12: funnel volta a contar robô na mistura', FUNNEL_PATH, '      if (isBotLanding(event)) { landingBotSessions += 1; continue }\n', ''],
   ['M13: funnel volta a contar robô nos visitantes de SEO', FUNNEL_PATH, ' && !isBotLanding(event) // KINEO-ROBOS-0912', ' // KINEO-ROBOS-0912'],
   ['M14: tela volta ao rótulo antigo', FUNNEL_UI_PATH, 'Human landing sessions by source', 'Landing sessions by source'],
+  ['M16: apaga bot_reason de qualquer evento', ID_PATH, '    if (name !== EVENTO_POUSO_ROBO) return\n    delete metadata.bot_reason\n', '    delete metadata.bot_reason\n'],
   ['M15: crescimento sem bot_reason na leitura', GROWTH_READ_PATH, ',bot_reason:metadata->>bot_reason', ''],
 ]
 let killed = 0

@@ -121,7 +121,7 @@ export function botFamily(ua: string | null | undefined): BotFamily {
 // 120 dias pousou como `ai_assistant_likely` depois que a classe existiu (16/10).
 //
 // Só etiqueta: nunca barra, nunca apaga. Grava is_bot=true e bot_reason (rótulo do motivo). O bot_reason do
-// navegador é apagado antes (o robô não escolhe o próprio rótulo). Chave OFF = linha igual à da main.
+// navegador é apagado antes, só no pouso (o robô não escolhe o próprio rótulo). Chave OFF = linha igual à da main.
 export const ROBO_SEM_ORIGEM_0912 = true as boolean
 export const BOT_REASON_SEM_ORIGEM = 'cn_sg_hk_sem_origem'
 export const PAISES_ROBO_SEM_ORIGEM: ReadonlySet<string> = new Set(['CN', 'SG', 'HK'])
@@ -144,6 +144,8 @@ export function motivoRoboSemOrigem(name: string, metadata: Record<string, unkno
 export function marcarRoboSemOrigem(name: string, metadata: Record<string, unknown>): void {
   if (!ROBO_SEM_ORIGEM_0912) return
   try {
+    // Revisão 09/12: só o pouso é tocado; os outros eventos do sink ficam como na main.
+    if (name !== EVENTO_POUSO_ROBO) return
     delete metadata.bot_reason
     const motivo = motivoRoboSemOrigem(name, metadata)
     if (motivo === null) return
