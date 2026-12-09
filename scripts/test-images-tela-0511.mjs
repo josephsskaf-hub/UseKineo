@@ -129,6 +129,15 @@ function problemas() {
           "        void trackClosedEvent('image_result_seen', { model }, seenOn)",
           "      }", "$&",
         ].join('\n'))
+        // KINEO-NANO-BANANA-3-0912 — única outra adição aprovada: o item novo guarda o motor que o SERVIDOR usou (data.model) e a
+        // estreia ganha o rótulo "Nano Banana 3" só quando ele foi o real (selo honesto). O resto do corpo segue comparado inteiro.
+        .replace("      setItems((xs) => [{ id: (data.id as string | null) ?? null, url: data.url as string, model }, ...xs])\n      setPremiere((p) => (p ? { ...p, url: data.url as string } : p)) // KINEO-ESTREIA-3110\n", [
+          "      const realModel = (typeof data.model === 'string' && data.model ? data.model : model) as ImgModelKey // KINEO-NANO-BANANA-3-0912 — o motor que o servidor usou de fato",
+          "      const realLabel = rotuloMotorImagemGravado(realModel) // KINEO-NANO-BANANA-3-0912",
+          "      setItems((xs) => [{ id: (data.id as string | null) ?? null, url: data.url as string, model: realModel }, ...xs])",
+          "      setPremiere((p) => (p ? { ...p, url: data.url as string, ...(realLabel ? { engine: realLabel } : {}) } : p)) // KINEO-ESTREIA-3110 · KINEO-NANO-BANANA-3-0912",
+          '',
+        ].join('\n'))
     }
     return !expected || expected !== body(fonte, name)
   })) p.push('F1 a lógica de gerar, baixar, editar ou ampliar mudou')
