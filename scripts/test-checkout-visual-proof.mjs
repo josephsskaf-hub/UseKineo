@@ -34,7 +34,7 @@ check(!/[?&](token|signature|expires)=/i.test(proof.CHECKOUT_VISUAL_PROOF.imageU
 
 const route = read('app/api/stripe/checkout/route.ts')
 check(route.includes("import { CHECKOUT_VISUAL_PROOF } from '@/lib/growth/checkoutVisualProof'"), 'live checkout imports the policy')
-check(route.includes('images: [CHECKOUT_VISUAL_PROOF.imageUrl]'), 'inline subscription product sends the image to Stripe')
+check(route.includes('images: checkoutLineItemImages0912(checkoutFilmProof, CHECKOUT_VISUAL_PROOF.imageUrl)'), 'inline subscription product sends the image to Stripe (the buyer film thumbnail, or this icon as fallback — KINEO-FILME-NO-STRIPE-0912)')
 check((route.match(/checkout_visual_proof: CHECKOUT_VISUAL_PROOF\.version/g) ?? []).length >= 3, 'version reaches event, Session and Subscription metadata')
 check(route.includes('line_items: sessionParams.line_items'), 'existing idempotency signature includes the visual change')
 check(!route.includes('customer_video_url: CHECKOUT_VISUAL_PROOF'), 'policy cannot confuse brand proof with customer media')

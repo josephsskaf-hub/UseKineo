@@ -159,6 +159,7 @@ import {
   withCheckoutPaymentGuidance,
 } from '@/lib/growth/checkoutPaymentGuidance'
 import { CHECKOUT_VISUAL_PROOF } from '@/lib/growth/checkoutVisualProof'
+import { checkoutLineItemImages0912, filmProofDescription0912, resolveCheckoutFilmProof0912, type CheckoutFilmProof0912 } from '@/lib/growth/checkoutFilmProof0912' // KINEO-FILME-NO-STRIPE-0912
 import {
   CHECKOUT_IDEMPOTENCY_BUCKET_SECONDS,
   RECURRING_CHECKOUT_WINDOW_HOURS,
@@ -2024,6 +2025,25 @@ async function buildAndRedirect(
   }
   failureContext = { ...checkoutMetadata }
 
+  // ═══ KINEO-FILME-NO-STRIPE-0912 [dono 09/12 17:45: "fluxo ruim no pagamento"] — o filme dela na página do Stripe ═══════════════════
+  // 30 abriram o Stripe em 14 dias, 2 pagaram, os 2 com filme pronto; a página só mostrava o raio genérico. Quem tem filme concluído vê
+  // a miniatura DESSE filme e 'Keep making films like "<título>"'. Lê as 5 linhas concluídas mais novas da própria conta (RLS, cliente
+  // da sessão), no máximo 1,5 s; falha, demora ou miniatura fora do nosso Storage público = item igual ao de hoje. Preço não muda.
+  const checkoutFilmProof: CheckoutFilmProof0912 | null = await Promise.race([
+    Promise.resolve(
+      supabase
+        .from('videos')
+        .select('title, topic, thumbnail_url, thumb_url')
+        .eq('user_id', user.id)
+        .eq('status', 'completed')
+        .order('created_at', { ascending: false })
+        .limit(5),
+    ).then(({ data, error }) => (error ? null : resolveCheckoutFilmProof0912(data, process.env.NEXT_PUBLIC_SUPABASE_URL))),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+  ]).catch(() => null)
+  checkoutMetadata = { ...checkoutMetadata, checkout_film_proof: checkoutFilmProof ? checkoutFilmProof.version : 'none' }
+  failureContext = { ...checkoutMetadata }
+
   const autopilotPriceId = tier === 'autopilot' && chargeCurrency === 'usd' ? autopilotPriceIdOverride(currency) : null
   const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = autopilotPriceId
     ? { price: autopilotPriceId, quantity: 1 }
@@ -2032,14 +2052,15 @@ async function buildAndRedirect(
           currency: chargeCurrency,
           product_data: {
             name: isAnnual ? `${plan.name} (Annual)` : plan.name,
-            description: withCheckoutPaymentGuidance(
+            description: withCheckoutPaymentGuidance(filmProofDescription0912(checkoutFilmProof, // KINEO-FILME-NO-STRIPE-0912 — o filme dela na frente
               planFitContext?.plan_fit_selected_tier_matches === '1'
                 ? `${checkoutValueContext.lineItemDescription ?? plan.description} · Covers your ${planFitContext.plan_fit_monthly_videos} video${planFitContext.plan_fit_monthly_videos === '1' ? '' : 's'}/month plan`
                 : checkoutValueContext.lineItemDescription ?? annualLineItemDescription({ billing, tier, credits: plan.credits, kling4Paid: KLING4_PAID_LIVE }) ?? plan.description, // KINEO-VALOR-NO-CHECKOUT-3110
-            ),
-            // Stripe's hosted Checkout shows this beside the line item. Use a
-            // public Kineo-owned asset, never customer footage or a signed URL.
-            images: [CHECKOUT_VISUAL_PROOF.imageUrl],
+            )),
+            // Stripe's hosted Checkout shows this beside the line item. KINEO-FILME-NO-STRIPE-0912: when the buyer has a
+            // completed film, it is THEIR OWN film's thumbnail, shown only to them, from our public renders bucket (never a
+            // signed URL, never a vendor host). Without one, the public Kineo-owned icon as before.
+            images: checkoutLineItemImages0912(checkoutFilmProof, CHECKOUT_VISUAL_PROOF.imageUrl),
           },
           unit_amount: chargeAmount,
           recurring: { interval },
@@ -2163,6 +2184,7 @@ async function buildAndRedirect(
       checkout_value_variant: checkoutValueContext.variant,
       checkout_payment_guidance: CHECKOUT_PAYMENT_GUIDANCE_VERSION,
       checkout_visual_proof: CHECKOUT_VISUAL_PROOF.version,
+      checkout_film_proof: checkoutFilmProof ? checkoutFilmProof.version : 'none', // KINEO-FILME-NO-STRIPE-0912
       ...(checkoutValueContext.outputCount !== null
         ? { checkout_value_output_count: String(checkoutValueContext.outputCount) }
         : {}),
@@ -2199,6 +2221,7 @@ async function buildAndRedirect(
         checkout_value_variant: checkoutValueContext.variant,
         checkout_payment_guidance: CHECKOUT_PAYMENT_GUIDANCE_VERSION,
         checkout_visual_proof: CHECKOUT_VISUAL_PROOF.version,
+        checkout_film_proof: checkoutFilmProof ? checkoutFilmProof.version : 'none', // KINEO-FILME-NO-STRIPE-0912
         ...(checkoutValueContext.outputCount !== null
           ? { checkout_value_output_count: String(checkoutValueContext.outputCount) }
           : {}),
