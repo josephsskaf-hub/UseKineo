@@ -129,6 +129,9 @@
 
 @media(max-width:1180px){.cx-area{grid-template-columns:minmax(0,1fr);padding:clamp(24px,5vh,48px) 28px 56px}.cx-palco{display:none}.cx-coluna{max-width:860px}}
 @media(max-width:860px){.cx-vitrine{--cx-cartao:clamp(150px,30%,200px)}}
+/* KINEO-TRES-CARTOES-0912 [dono 09/12 19:24: "ta cortado os cartoons" + "assim como o film, acho melhor deixar 3 filmes"; Fable concordou]:
+   no computador a fileira Try one mostra 3 cartões inteiros, sem corte nem setas; no celular segue o deslize de sempre. */
+@media(min-width:861px) and (hover:hover){.cx-fileira{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;scroll-snap-type:none}.cx-fileira>.cx-exemplo:nth-child(n+4){display:none}.cx-vitrine .cx-seta,.cx-vitrine[data-depois]::after{display:none}}
 /* Celular (390 px): caixa na largura toda, chips rolam, Generate em linha própria na largura toda. */
 @media(max-width:640px){
   .cx-area{padding:22px 16px 44px}

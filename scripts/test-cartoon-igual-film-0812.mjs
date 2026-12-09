@@ -141,6 +141,8 @@ function casosV(o) {
   out.push(['U1 Film: "Use idea" só escolhe o exemplo; o Generate não é chamado', gerou === 0 && JSON.stringify(escolhidos) === JSON.stringify([ids[0], ids[ids.length - 1]])])
   const css = src(o, 'components/create/caixa-nova.css')
   out.push(['V7 CSS da vitrine: scroll-snap, cartão de largura fixa (o próximo fica cortado) e setas só com mouse', /\.cx-fileira\{[^}]*scroll-snap-type:x mandatory/.test(css) && /\.cx-fileira>\.cx-exemplo\{flex:0 0 var\(--cx-cartao\);scroll-snap-align:start\}/.test(css) && /@media \(hover:none\),\(max-width:860px\)\{\.cx-seta\{display:none\}\}/.test(css)])
+  // KINEO-TRES-CARTOES-0912 [dono 09/12]: no computador, 3 cartões inteiros (grade de 3, o 4º em diante some, sem setas); o celular segue o deslize
+  out.push(['V8 computador mostra 3 cartões inteiros, sem corte', css.includes('@media(min-width:861px) and (hover:hover){.cx-fileira{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;scroll-snap-type:none}.cx-fileira>.cx-exemplo:nth-child(n+4){display:none}.cx-vitrine .cx-seta,.cx-vitrine[data-depois]::after{display:none}}')])
   return out
 }
 
@@ -225,6 +227,7 @@ const casca = src({}, CASCA), contagem = src({}, CONTAGEM), stats = src({}, STAT
 const troca = (texto, de, para) => { if (!texto.includes(de)) throw new Error('mutante sem âncora: ' + de.slice(0, 60)); return texto.replace(de, para) }
 const tabsSrc = src({}, 'lib/create/tabs.ts')
 const MUTANTES = [
+  ['X15 computador volta a cortar o 4º cartão', { 'components/create/caixa-nova.css': troca(src({}, 'components/create/caixa-nova.css'), '.cx-fileira>.cx-exemplo:nth-child(n+4){display:none}', '') }, 'V8'],
   ['X10 fileira do desenho sem o lobinho', { 'lib/create/tabs.ts': troca(tabsSrc, '[...CREATE_EXAMPLES.cartoon, CARTOON_LOBINHO]', '[...CREATE_EXAMPLES.cartoon]') }, 'C1'],
   ['X11 lobinho com vídeo novo, fora do aprovado', { 'lib/create/tabs.ts': troca(tabsSrc, 'video: WOLF_CARTOON_PREVIEW.src', "video: '/previews/lobinho-novo.mp4'") }, 'C1'],
   ['X12 cartão do desenho sem título', { [CASCA]: troca(casca, ' exemplosComTitulo exemplosTitulo=', ' exemplosTitulo=') }, 'C2'],
