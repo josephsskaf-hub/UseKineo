@@ -125,7 +125,7 @@ html .klp.edition-home .hfc-play{background:color-mix(in srgb,var(--sp-base) 85%
 html .klp.edition-home .ck{background:color-mix(in srgb,var(--sp-action) 13%,transparent)!important;color:var(--sp-action)!important}
 html .klp.edition-home .plan.pop .btn-w,html .klp.edition-home .plan .pt{background:var(--sp-action)!important;color:var(--sp-action-ink)!important;border-color:var(--sp-action)!important}
 html .klp.edition-home .plan.pop{border-color:var(--sp-action)!important}
-html .klp.edition-home .plan:not(.pop) .pt{display:inline-flex!important;align-items:center;width:auto!important;max-width:100%;border-radius:999px!important;padding:6px 13px!important;margin:0 0 12px!important;font-size:11px!important;letter-spacing:.09em!important;line-height:1.15!important;white-space:nowrap}
+html .klp.edition-home .plan:not(.pop) .pt{display:inline-flex!important;align-self:flex-start!important;align-items:center;width:auto!important;max-width:100%;border-radius:999px!important;padding:6px 13px!important;margin:0 0 12px!important;font-size:11px!important;letter-spacing:.09em!important;line-height:1.15!important;white-space:nowrap}
 html .klp.edition-home .plan:not(.pop) .btn-w{background:transparent!important;color:var(--sp-action)!important;border:1px solid var(--sp-action)!important;box-shadow:none!important}
 @media(max-width:759px){html .klp.edition-home .cmp td.us{background:color-mix(in srgb,var(--sp-action) 10%,transparent)!important}html .klp.edition-home .cmp tbody tr:hover td.us{background:color-mix(in srgb,var(--sp-action) 10%,transparent)!important}}
 /* KINEO-TOPO-CINEMA-0812 [dono 08/12 16:00, print do topo: "precisa ficar excepcional daqueles sites líderes de mercado" + 16:05
