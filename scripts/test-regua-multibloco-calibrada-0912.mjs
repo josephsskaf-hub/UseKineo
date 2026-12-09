@@ -191,7 +191,7 @@ const MUTANTES = [
   ['escritor com piso acima do teto', { [REGUA]: troca('Math.min(Math.ceil(alvo / cenas), Math.floor(teto / cenas))', 'Math.ceil(alvo / cenas)') }],
   ['mensagem sem os créditos de volta', { [REGUA]: troca("${estornoConfirmado ? ' and your credits are back.' : '. Your automatic credit refund is still being confirmed.'}", '.') }],
   ['ensaio sem o teto duro', { [DRY]: troca('  if (mb && totalWords > mb.maxPalavras) {', '  if (false) {') }],
-  ['ensaio volta à faixa −8 %/+25 % em blocos', { [DRY]: troca('    ? totalWords > mb.maxPalavras || 1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR', '    ? totalWords / expectedWords - 1 > COMPOSE_RESCALE_TOLERANCE || 1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR') }],
+  ['ensaio volta à faixa −8 %/+25 % em blocos', { [DRY]: troca('    ? totalWords > mb.maxPalavras || 1 - totalWords / (pisoDoEscritor0912 != null ? Math.min(expectedWords, pisoDoEscritor0912) : expectedWords) > COMPOSE_RESCALE_FLOOR', /* re-ancorado em KINEO-ENSAIO-PISO-BLOCOS-0912 volta 4 (piso do escritor no lado de baixo) */ '    ? totalWords / expectedWords - 1 > COMPOSE_RESCALE_TOLERANCE || 1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR') }],
   ['ensaio esquece o alvo calibrado', { [DRY]: troca('const expectedWords = mb ? mb.alvoPalavras : Math.round(target * wps)', 'const expectedWords = Math.round(target * wps)') }],
   ['ensaio esquece a imagem útil dos blocos', { [DRY]: troca('const footageUseful = mb ? round1(mb.imagemUtilSegundos) : perScene ?', 'const footageUseful = perScene ?') }],
   ['escalador ignora o teto', { [COMP]: troca('words.length <= (teto != null ? Math.min(hi, teto) : hi)', 'words.length <= hi') }],
