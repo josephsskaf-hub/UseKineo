@@ -243,7 +243,7 @@ import { primaryStatusOf } from '@/lib/llmFallback'
 import { restaurarNumerosNaLegenda } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: a TTS fala o número por extenso, a legenda volta à grafia do roteiro
 import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM-LOOP-0311 [TRAVA 8.2 — fundador 03/11 "universalizar"]: a duração REAL de cada clipe de b-roll do hollywood (cabeçalho mvhd), para a montagem nunca voltar ao quadro zero
 import { desenhoDoClaim, kidsMusicQuieter } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o desenho infantil assinado no claim: legenda opcional e trilha mais baixa
-import { reguaDoMultiBloco0912, claimEhMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912
+import { reguaDoMultiBloco0912, claimEhMultiBloco0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 
 // FREE_FAST_PREVIEW_LIMIT e FREE_FAST_WINDOW_MS moraram aqui até 06/08/2026.
 // Agora vêm de lib/freeFastQuota.ts, junto da contagem que os usa — o cron
@@ -2984,6 +2984,7 @@ export async function POST(req: NextRequest) {
     // A persona é resolvida como o generateTTS resolve; onyx medido em 2,5 pal/s a 1,0
     // (lib/speechRate). Escalador, previsão e corretivo passam a usar esta régua no clássico;
     // o hollywood (voz por cena, régua 2,3) não muda aqui.
+    let multiBlocoNaMontagem0912 = false // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a régua em blocos valeu nesta montagem (o alvo e o teto abaixo)
     const composeRate = (() => {
       const family = speechFamilyForQuality(quality)
       try {
@@ -2993,10 +2994,17 @@ export async function POST(req: NextRequest) {
         // (a mesma da rota) e deixa de cortar a narração da IA para 2,3 × segundos. Chave 'off' ou outro caminho = null, a régua de sempre.
         const multiBloco0912 = reguaDoMultiBloco0912({ ehMultiBloco: claimEhMultiBloco0912(cinematicBirthClaim?.response), family, personaSpeed: p.defaultSpeed, speed: explicitSpeed, language })
         if (multiBloco0912 != null) console.log(`[compose] KINEO-REGUA-MULTIBLOCO-0912: Gemini em blocos → régua ${r.wordsPerSecond} → ${multiBloco0912} pal/s`)
+        multiBlocoNaMontagem0912 = multiBloco0912 != null // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
         return { ...r, ...(multiBloco0912 != null ? { wordsPerSecond: multiBloco0912 } : {}), personaSpeed: p.defaultSpeed }
       } catch { return { ...speechRateFor({ family, speed: explicitSpeed, language }), personaSpeed: 1 } }
     })()
-    const composeTargetWords = composeRate.family === 'classic' ? Math.round(Math.max(5, Math.min(120, Math.round(duration))) * composeRate.wordsPerSecond) : targetWordCount(duration)
+    // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [CEO 09/12] — em blocos o alvo é (imagem útil − 1,2 s) × régua e o teto (imagem útil − 0,5 s) × régua, com os
+    // blocos do claim assinado (a mesma conta da rota): segundos × régua passava da imagem e a montagem cortava o fim da narração.
+    const blocosDoClaim0912 = (() => { const b = (cinematicBirthClaim?.response?.omni_multibloco_0612 as { blocos_segundos?: unknown } | undefined)?.blocos_segundos; return Array.isArray(b) && b.every((x) => typeof x === 'number') ? (b as number[]) : null })()
+    const alvoMultiBloco0912 = multiBlocoNaMontagem0912 ? palavrasAlvoDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912, palavrasPorSegundo: composeRate.wordsPerSecond }) : null
+    const tetoMultiBloco0912 = multiBlocoNaMontagem0912 ? maxPalavrasDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912, palavrasPorSegundo: composeRate.wordsPerSecond }) : null
+    if (alvoMultiBloco0912 != null) console.log(`[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: em blocos → alvo ${alvoMultiBloco0912} palavras, teto ${tetoMultiBloco0912}`)
+    const composeTargetWords = alvoMultiBloco0912 ?? (composeRate.family === 'classic' ? Math.round(Math.max(5, Math.min(120, Math.round(duration))) * composeRate.wordsPerSecond) : targetWordCount(duration))
     if (composeRate.family === 'classic' && composeTargetWords !== targetWordCount(duration)) console.log(`[compose] KINEO-RITMO-POR-VOZ: régua ${composeRate.wordsPerSecond} pal/s para esta voz → alvo ${composeTargetWords} palavras em ${duration}s (era ${targetWordCount(duration)})`)
     const claimVerbatim = cinematicBirthClaim?.response?.verbatim === true
     let scaledScript: string
@@ -3009,7 +3017,7 @@ export async function POST(req: NextRequest) {
       )
     } else {
       try {
-        scaledScript = await scaleVoiceoverScript(voiceoverScript, composeTargetWords) // KINEO-RITMO-POR-VOZ-2026-09-15
+        scaledScript = tetoMultiBloco0912 != null ? await scaleVoiceoverScript(voiceoverScript, composeTargetWords, { teto: tetoMultiBloco0912 }) /* KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 */ : await scaleVoiceoverScript(voiceoverScript, composeTargetWords) // KINEO-RITMO-POR-VOZ-2026-09-15
         if (!scaledScript) scaledScript = voiceoverScript
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)

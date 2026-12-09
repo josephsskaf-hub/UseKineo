@@ -113,7 +113,7 @@ import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cine
 import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, type DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
 import { aplicarG2NaPrimeiraLinhaOmni0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812
 import { OMNI_MULTIBLOCO_PAGANTE_35S_0612, OMNI_PAGANTE_35S_EVENTO, OMNI_PAGANTE_35S_MAX_SEGUNDOS, OMNI_PAGANTE_35S_MIN_SEGUNDOS, montarEnsaioOmniPagante35s0612, montarEventoOmniPagante35s0612, resolverDesfechoDespachoMultiBloco0612, resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-OMNI-PAGANTE-35S-0612
-import { reguaDoMultiBloco0912, vaiEmBlocos0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912
+import { reguaDoMultiBloco0912, vaiEmBlocos0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, imagemUtilDoMultiBloco0912, faixaDoEscritorMultiBloco0912, cabeNoMultiBloco0912, mensagemRoteiroLongoMultiBloco0912, MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 import { HERANCA_DO_PERSONAGEM_0612, combinarReferenciasEpisodio2_0612, herancaPersonagemAtiva0612, lerSeriesParentVideoId0612, relatoEnsaioHeranca0612, type HerancaDoPersonagem0612 } from '@/lib/cinematic/herancaPersonagem0612' // KINEO-HERANCA-DO-PERSONAGEM-0612
 import { carregarHerancaDoFilme1_0612 } from '@/lib/cinematic/herancaPersonagemServer0612' // KINEO-HERANCA-DO-PERSONAGEM-0612
 import { CARTOON_DUAS_PORTAS_0612, CARTOON_TIPO_POR_ID_0612, filtrarQuadrosReprovadosIdentidadeCartoon0612, garantirEscolhidoNoPlanoCartoon0612, referenciasCartoonParaBlocos0612, relatoEnsaioCartoonDuasPortas0612, resolverPortaCartoon0612 } from '@/lib/cinematic/cartoonDuasPortas0612' // KINEO-CARTOON-DUAS-PORTAS-0612
@@ -4161,6 +4161,8 @@ ${prompt}`) } catch { return null } })()
     // pal/s (medido), não nos 2,3 da tabela por voz: escritor de cena, ensaio de US$ 0 e (na montagem) o escalador passam a medir na
     // régua real. [revisor 09/12] Entra DEPOIS do portão do roteiro literal (nenhuma recusa ou descida nova ao cliente) e só quando o
     // despacho vai mesmo em blocos (vaiEmBlocos0912: Standard, sem estrela, 16..60 s, 9:16|16:9, sem Kling 4 grátis). 'off' = nada muda.
+    // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [CEO 09/12] — o alvo (imagem útil − 1,2 s) e o teto (imagem útil − 0,5 s) do filme em blocos, na régua medida.
+    let multiBlocoCalibrado0912: { alvoPalavras: number; maxPalavras: number; imagemUtilSegundos: number; tetoSegundos: number } | null = null
     {
       const reguaMultiBloco0912 = reguaDoMultiBloco0912({
         ehMultiBloco: vaiEmBlocos0912({
@@ -4181,8 +4183,43 @@ ${prompt}`) } catch { return null } })()
         console.log(`[cinematic] KINEO-REGUA-MULTIBLOCO-0912: Gemini em blocos → régua ${narrationRate.wordsPerSecond} → ${reguaMultiBloco0912} pal/s (${Math.round(duration * reguaMultiBloco0912)} palavras para ${duration}s)`)
         narrationRate.wordsPerSecond = reguaMultiBloco0912
       }
+      if (reguaMultiBloco0912 != null) { // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+        const alvo0912 = palavrasAlvoDoMultiBloco0912({ segundos: duration, palavrasPorSegundo: reguaMultiBloco0912 })
+        const teto0912 = maxPalavrasDoMultiBloco0912({ segundos: duration, palavrasPorSegundo: reguaMultiBloco0912 })
+        const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration })
+        if (alvo0912 != null && teto0912 != null && util0912 != null) {
+          multiBlocoCalibrado0912 = { alvoPalavras: alvo0912, maxPalavras: teto0912, imagemUtilSegundos: util0912, tetoSegundos: Math.round((util0912 - MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912) * 1000) / 1000 }
+          console.log(`[cinematic] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: ${duration}s em blocos → imagem útil ${util0912}s, alvo ${alvo0912} palavras, teto ${teto0912} (${reguaMultiBloco0912} pal/s)`)
+        }
+      }
+    }
+    // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [CEO 09/12, item 3] — "Use my script as is" longo demais para o filme em blocos: hoje o despacho seguia, a
+    // fal cobrava os blocos e a montagem cortava o fim da narração (30 s: 7 palavras; 45 s: 19; 60 s: 25). A saída honesta que o produto já tem para
+    // roteiro longo (Kling 4 pago, plano curto, filme de 15 s): recusa ANTES da fal, créditos de volta (estorno confirmado + claim solto) e a frase com
+    // quantas palavras cabem ou a próxima duração em que o texto cabe, com o preço. Nenhuma tela nova. Ensaio de US$ 0 não recusa: reprova no relatório.
+    if (multiBlocoCalibrado0912 && verbatim && body.dry_run !== true && !bancoProvaStills) {
+      const narracao0912 = (parsedScript.narration || '').trim()
+      const cabe0912 = cabeNoMultiBloco0912({
+        segundos: duration,
+        palavras: narracao0912.split(/\s+/).filter(Boolean).length,
+        palavrasPorSegundo: narrationRate.wordsPerSecond,
+        duracoesOferecidas: supportedDurationsFor(body.engine).filter((d) => imagemUtilDoMultiBloco0912({ segundos: d }) != null),
+      })
+      if (cabe0912 && !cabe0912.cabe) {
+        const refunded = await confirmCinematicRefund()
+        const released = refunded && await releaseBirthClaim('multibloco_verbatim_over_image')
+        void writeServerEvent({ name: 'multibloco_verbatim_over_image', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: 'regua_multibloco_calibrada_0912', generation_id: generationId, seconds: duration, words: cabe0912.palavras, max_words: cabe0912.maxPalavras, speech_seconds: cabe0912.falaSegundos, image_seconds: cabe0912.imagemSegundos, words_per_second: narrationRate.wordsPerSecond, suggested_seconds: cabe0912.sugestao, refunded } }).catch(() => false)
+        return NextResponse.json({
+          error: mensagemRoteiroLongoMultiBloco0912(cabe0912, duration, cabe0912.sugestao != null ? creditCostForDuration(costQuality, true, cabe0912.sugestao) : null),
+          qualityCheckFailed: true, reason: 'multibloco_verbatim_over_image',
+          generationId, refunded, refundConfirmed: refunded, claimReleased: released, retryable: false,
+          words: cabe0912.palavras, maxWords: cabe0912.maxPalavras, predictedSpeechSeconds: cabe0912.falaSegundos, imageSeconds: cabe0912.imagemSegundos,
+          requested_seconds: duration, suggested_seconds: cabe0912.sugestao,
+        }, { status: 422 })
+      }
     }
     const classicWriterOptions = { wordsPerScene: wordsPerSceneFor(duration, clipCount, narrationRate.wordsPerSecond), language: narrationLanguage.language } // KINEO-RITMO-POR-VOZ-2026-09-15: a mesma régua do portão e do dry-run
+    if (multiBlocoCalibrado0912) { const faixa0912 = faixaDoEscritorMultiBloco0912({ segundos: duration, palavrasPorSegundo: narrationRate.wordsPerSecond, cenas: clipCount }); if (faixa0912) classicWriterOptions.wordsPerScene = faixa0912 } // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos o escritor mira o alvo calibrado (imagem − 1,2 s) e nunca passa do teto (imagem − 0,5 s)
     // Lugar real no pedido (lugarDoPedido, acima): o escritor mira o ALVO (faixa [piso, piso]) e ouve que nome composto conta palavra // KINEO-MONUMENTO-2026-10-13 (escritor) — KINEO-ESCRITOR-MONUMENTO-2026-10-13
     // por palavra e que o orçamento vai para fato do lugar, não para enfeite (lib/cinematic/escritorNoLugar.ts). Versailles 35 s, 13/10: // KINEO-MONUMENTO-2026-10-13 (escritor) — KINEO-ESCRITOR-MONUMENTO-2026-10-13
     // 99-107 palavras para 86 (+15 % a +24 %, a 1 palavra do condensador do compose) com os nomes verdadeiros preservados. Sem lugar // KINEO-MONUMENTO-2026-10-13 (escritor) — KINEO-ESCRITOR-MONUMENTO-2026-10-13
@@ -8068,6 +8105,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         secondsPerClip: (wantsVeo || wantsSora) ? 8 : 10,
         verbatim,
         wordsPerSecond: narrationRate.wordsPerSecond,
+        multiBloco: multiBlocoCalibrado0912, // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos: alvo calibrado e teto duro (fala > imagem − 0,5 s reprova)
       })
       // KINEO-KLING25-PLANOS-5S-2026-09-28 — no Kling 2.5 o ensaio refaz a conta com os segundos de CADA plano (5|10), os
       // mesmos que vão no payload pago; Seedance/Veo/Sora seguem com o relatório acima, sem mudança.

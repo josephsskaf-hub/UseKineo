@@ -1,5 +1,7 @@
 // KINEO-REGUA-MULTIBLOCO-0912 — guardião offline + mutantes. Zero rede, zero banco, zero gasto.
-// Prova: (1) a régua do filme em blocos ao Gemini é 3,1 × persona × roteiro, só em inglês, só nesse caminho, chave 'off' = null;
+// Prova: (1) a régua do filme em blocos ao Gemini é 2,85 × fator da persona × roteiro, só em inglês, só nesse caminho, chave 'off' = null
+//     [reancorado KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: era 3,1 × persona; a fala real medida em 09/12 é ~2,85 de 0,90 a 0,97 — guardião
+//     scripts/test-regua-multibloco-calibrada-0912.mjs];
 // (2) com ela, os roteiros reais de 09/12 dão a duração que o MP4 mediu (±6 %), e a régua antiga errava ~20 %;
 // (3) a rota e a montagem chamam a função no lugar certo (a rota antes do portão do roteiro e do escritor de cena;
 //     a montagem dentro da régua do escalador), e a montagem lê o despacho em blocos do claim assinado.
@@ -33,17 +35,18 @@ const MEDIDOS = [
 function bateria(m, rotulo = '') {
   const t = (n, c) => checa(rotulo + n, c)
   const r = (o) => m.reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: 0.9, speed: null, language: 'en', ...o })
-  t('A1 alloy 0,9 em inglês = 2,79', r({}) === 2.79)
-  t('A2 onyx 0,92 = 2,85', r({ personaSpeed: 0.92 }) === 2.85)
-  t('A3 roteiro speed 1,1 multiplica', r({ speed: 1.1 }) === Math.round(3.1 * 0.9 * 1.1 * 100) / 100)
-  t('A4 sem persona = 3,1', r({ personaSpeed: null }) === 3.1)
+  t('A1 alloy 0,9 em inglês = 2,85 (medido)', r({}) === 2.85)
+  t('A2 onyx 0,92 = 2,85 (medido)', r({ personaSpeed: 0.92 }) === 2.85)
+  t('A3 roteiro speed 1,1 multiplica', r({ speed: 1.1 }) === Math.round(2.85 * 1.1 * 100) / 100)
+  t('A4 sem persona = 2,85', r({ personaSpeed: null }) === 2.85)
+  t('A4b nova 0,97 = 2,85 (medido); fable 1,10 = 2,85 × 1,10 ÷ 0,97', r({ personaSpeed: 0.97 }) === 2.85 && r({ personaSpeed: 1.1 }) === Math.round(2.85 * 1.1 / 0.97 * 100) / 100)
   t('A5 chave off = null', r({ modo: 'off' }) === null)
   t('A6 fora do multibloco = null', r({ ehMultiBloco: false }) === null)
   t('A7 família hollywood = null', r({ family: 'hollywood' }) === null)
   t('A8 português (sem medida) = null', r({ language: 'pt' }) === null)
-  t('A9 en-US conta como inglês', r({ language: 'en-US' }) === 2.79)
-  t('A10 língua ausente = inglês', r({ language: undefined }) === 2.79)
-  t('A11 persona absurda fica na faixa 0,5..2', r({ personaSpeed: 9 }) === 6.2 && r({ personaSpeed: -1 }) === 3.1)
+  t('A9 en-US conta como inglês', r({ language: 'en-US' }) === 2.85)
+  t('A10 língua ausente = inglês', r({ language: undefined }) === 2.85)
+  t('A11 persona absurda fica na faixa 0,5..2', r({ personaSpeed: 9 }) === Math.round(2.85 * 2 / 0.97 * 100) / 100 && r({ personaSpeed: -1 }) === 2.85)
   // Os filmes reais: a régua nova prevê a duração do MP4 a ±6 %; a antiga (2,3) errava 15 % ou mais.
   for (const f of MEDIDOS) {
     const nova = f.palavras / r({ personaSpeed: f.persona })
@@ -100,12 +103,13 @@ checa('F2 a montagem troca wordsPerSecond só quando não é null', /\.\.\.\(mul
 
 // Mutantes: cada um tem de derrubar pelo menos uma checagem da bateria.
 const MUTANTES = [
-  ['base 2,5 em vez de 3,1', (s) => s.replace('MULTIBLOCO_PAL_S_A_1_0912 = 3.1', 'MULTIBLOCO_PAL_S_A_1_0912 = 2.5')],
+  ['base 2,5 em vez de 2,85', (s) => s.replace('MULTIBLOCO_PAL_S_MEDIDO_0912 = 2.85', 'MULTIBLOCO_PAL_S_MEDIDO_0912 = 2.5')],
+  ['esquece a persona mais rápida', (s) => s.replace('return Math.max(1, faixa(persona) / MULTIBLOCO_PERSONA_TETO_DA_MEDIDA_0912)', 'return 1')],
   ['chave ignorada', (s) => s.replace("if (modo !== 'public') return null", '')],
   ['vale fora do multibloco', (s) => s.replace("a.ehMultiBloco !== true || a.family !== 'classic'", "a.family !== 'classic'")],
   ['vale no hollywood', (s) => s.replace("a.ehMultiBloco !== true || a.family !== 'classic'", 'a.ehMultiBloco !== true')],
   ['vale em toda língua', (s) => s.replace('if (!MULTIBLOCO_LINGUAS_MEDIDAS_0912.has(lingua)) return null', '')],
-  ['esquece a persona', (s) => s.replace('faixa(a.personaSpeed) * ', '')],
+  ['esquece o roteiro', (s) => s.replace(' * faixa(a.speed) * 100', ' * 100')],
   ['previsão ignora Standard', (s) => s.replace('a.ehStandard !== true || ', '')],
   ['previsão ignora estrela', (s) => s.replace('|| a.estrelaAtiva ||', '||')],
   ['previsão ignora Kling 4', (s) => s.replace(' || a.kling4Candidato)', ')')],

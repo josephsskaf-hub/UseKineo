@@ -485,7 +485,7 @@ export function targetWordCount(duration: number): number {
  * Falls back to a hard word-slice if the model call fails — we never want
  * compose to die because of a script-scaling step.
  */
-export async function scaleVoiceoverScript(rawScript: string, targetWords: number): Promise<string> {
+export async function scaleVoiceoverScript(rawScript: string, targetWords: number, opts?: { teto?: number | null }): Promise<string> {
   const cleanInput = (rawScript ?? '').trim()
   if (!cleanInput) return ''
 
@@ -499,8 +499,11 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
   // R17 (ensaio do Veo, 15/09): 162 palavras para 138 (+17 %) reprovava por "o compose REESCREVE" — reescrever a narração
   // sob clipes pagos para as frases originais é o defeito do Kineo 1 de ontem; passar do alvo é bom (fundador 02/09) e o
   // corretivo acelera a voz até 1,3. Acima do alvo, o escalador só condensa além de +25 %.
+  // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [CEO 09/12] — no filme em blocos ao Gemini a imagem acaba antes: acima do teto (imagem útil − 0,5 s na
+  // régua medida, lib/cinematic/reguaMultiBloco0912) a voz passa da imagem e o fim é cortado; ali o escalador condensa ao alvo. Sem teto = a faixa de sempre.
+  const teto = typeof opts?.teto === 'number' && Number.isFinite(opts.teto) && opts.teto > 0 ? Math.floor(opts.teto) : null
   const hi = Math.ceil(targetWords * 1.25)
-  if (words.length >= lo && words.length <= hi) return cleanInput
+  if (words.length >= lo && words.length <= (teto != null ? Math.min(hi, teto) : hi)) return cleanInput
   const expandir = words.length < lo
 
   // ── Protect the HOOK ──────────────────────────────────────────────────────

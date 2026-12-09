@@ -16,14 +16,38 @@
 // do roteiro — a ponta de cima do medido, a mesma base 3,1 do escritor do Standard (lib/scriptWriterRate). Errar para
 // cima deixa o filme um pouco MAIS longo que o alvo ("passar do alvo é bom; ficar abaixo é defeito", dono 02/09).
 // Chave 'off' = a régua de sempre, byte a byte (a função devolve null e ninguém muda nada).
+//
+// KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [CEO 09/12, rodada 1 da casa: o FIM DA NARRAÇÃO CORTADO] — último quadro de cada filme:
+//   30 s (29,7 s) parou em "in both hands" (faltaram 7 palavras) · 45 s (44,5 s) em "on a nail" (19) · 60 s (59,4 s) em "to the rain
+//   return" (25). Fala real medida com a alloy: 86/29,5 · 126/44,3 · 170/59,2 = 2,84 a 2,92 pal/s. Somada às medidas de cima (alloy
+//   × 0,90: 2,75–2,81; onyx × 0,92: 2,75–2,88; nova × 0,97: 2,85), toda persona medida, de 0,90 a 0,97, fala ~2,85 pal/s: a velocidade
+//   da persona NÃO separa essas vozes (3,1 × persona dava 3,0 para a nova, que falou 2,85; 2,85 × persona ÷ 0,9 dava 3,07, e o filme
+//   de 35 s dela cortaria ~3 s de fim). Duas causas do corte:
+//   1. o alvo era segundos × régua, mas a imagem do filme em blocos é Σ(bloco − 0,16 s) (trim + sobreposição da montagem) e a voz
+//      tem de acabar antes dela; a montagem termina na imagem e corta a voz ali (omniMultiBlocoFim0612);
+//   2. o ensaio aprovava até +25 % (a faixa do escalador), o escritor até +10 % e o escalador só condensava acima de +25 % — no
+//      filme em blocos, todo excesso é fim cortado.
+// Conserto (para todos, é defeito; não é chave 'internal'): taxa = 2,85 × fator da persona × velocidade do roteiro, com fator 1 nas
+// personas medidas (até 0,97) e persona ÷ 0,97 nas mais rápidas, sem medida própria (fable 1,03/1,10, alloy 1,04, onyx 1,00), na
+// proporção da persona como a régua de sempre;
+// palavras-alvo = (imagem útil − 1,2 s) × taxa; teto = (imagem útil − 0,5 s) × taxa. Toda conta mora aqui: a rota (escritor, ensaio,
+// recusa do roteiro literal longo) e a montagem (escalador) chamam estas funções.
 
 import { duracoesDosBlocosOmni0612 } from '@/lib/cinematic/omniMultiBloco0612'
 
 export type ModoReguaMultiBloco0912 = 'public' | 'off'
 export const REGUA_MULTIBLOCO_0912: ModoReguaMultiBloco0912 = 'public'
-export const REGUA_MULTIBLOCO_0912_VERSAO = 'regua_multibloco_0912_v1'
-/** Palavras por segundo da voz clássica, a 1,0, nos filmes multibloco (ponta de cima do medido: 2,94–3,13). */
-export const MULTIBLOCO_PAL_S_A_1_0912 = 3.1
+export const REGUA_MULTIBLOCO_0912_VERSAO = 'regua_multibloco_0912_v2_calibrada'
+/** KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — pal/s medidos da voz clássica nos filmes em blocos (alloy 0,90 · onyx 0,92 · nova 0,97: ~2,85). */
+export const MULTIBLOCO_PAL_S_MEDIDO_0912 = 2.85
+/** Persona mais rápida entre as medidas: até ela o fator é 1; acima, persona ÷ este número. */
+export const MULTIBLOCO_PERSONA_TETO_DA_MEDIDA_0912 = 0.97
+/** O que a montagem tira de cada bloco: trim 0,10 + sobreposição 0,06 (lib/compose; omniMultiBlocoFim0612). */
+export const MULTIBLOCO_PERDA_POR_BLOCO_S_0912 = 0.16
+/** Folga do fim para o escritor e o escalador: a voz mira acabar 1,2 s antes da imagem. */
+export const MULTIBLOCO_FOLGA_DO_FIM_S_0912 = 1.2
+/** Teto duro (ensaio, recusa do roteiro literal, escalador): a fala estimada não passa da imagem menos 0,5 s. */
+export const MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912 = 0.5
 /** Línguas com medida. Fora delas, a régua de sempre. */
 export const MULTIBLOCO_LINGUAS_MEDIDAS_0912: ReadonlySet<string> = new Set(['en'])
 
@@ -47,7 +71,102 @@ export function reguaDoMultiBloco0912(a: {
   if (a.ehMultiBloco !== true || a.family !== 'classic') return null
   const lingua = String(a.language ?? 'en').trim().toLowerCase().slice(0, 2)
   if (!MULTIBLOCO_LINGUAS_MEDIDAS_0912.has(lingua)) return null
-  return Math.round(MULTIBLOCO_PAL_S_A_1_0912 * faixa(a.personaSpeed) * faixa(a.speed) * 100) / 100
+  return Math.round(MULTIBLOCO_PAL_S_MEDIDO_0912 * fatorDaPersona0912(a.personaSpeed) * faixa(a.speed) * 100) / 100
+}
+
+/** Persona medida (até 0,97) ou ausente = 1; mais rápida que o medido = persona ÷ 0,97. */
+function fatorDaPersona0912(persona: number | null | undefined): number {
+  if (typeof persona !== 'number' || !Number.isFinite(persona) || persona <= 0) return 1
+  return Math.max(1, faixa(persona) / MULTIBLOCO_PERSONA_TETO_DA_MEDIDA_0912)
+}
+
+/** Os blocos do filme: os do claim assinado quando válidos (a montagem), senão os da duração pedida. */
+function blocosDe0912(a: { segundos?: number | null; blocos?: ReadonlyArray<number> | null }): number[] | null {
+  if (Array.isArray(a.blocos) && a.blocos.length > 0 && a.blocos.every((d) => typeof d === 'number' && Number.isFinite(d) && d > MULTIBLOCO_PERDA_POR_BLOCO_S_0912)) return [...a.blocos]
+  return typeof a.segundos === 'number' ? duracoesDosBlocosOmni0612(a.segundos) : null
+}
+
+/** Imagem útil do filme em blocos na montagem: Σ(bloco − 0,16 s). null fora de 16..60 s. */
+export function imagemUtilDoMultiBloco0912(a: { segundos?: number | null; blocos?: ReadonlyArray<number> | null }): number | null {
+  const blocos = blocosDe0912(a)
+  if (!blocos) return null
+  return Math.round(blocos.reduce((s, d) => s + d - MULTIBLOCO_PERDA_POR_BLOCO_S_0912, 0) * 1000) / 1000
+}
+
+type ArgsDaConta0912 = { segundos?: number | null; blocos?: ReadonlyArray<number> | null; palavrasPorSegundo: number | null | undefined }
+
+function palavrasAte0912(a: ArgsDaConta0912, antesDoFim: number): number | null {
+  const util = imagemUtilDoMultiBloco0912(a)
+  const pps = a.palavrasPorSegundo
+  if (util == null || typeof pps !== 'number' || !Number.isFinite(pps) || pps <= 0) return null
+  return Math.max(0, Math.floor((util - antesDoFim) * pps + 1e-9))
+}
+
+/** Palavras que o escritor e o escalador miram: (imagem útil − 1,2 s) × taxa. null fora do multibloco ou sem taxa. */
+export function palavrasAlvoDoMultiBloco0912(a: ArgsDaConta0912): number | null {
+  return palavrasAte0912(a, MULTIBLOCO_FOLGA_DO_FIM_S_0912)
+}
+
+/** Teto de palavras: (imagem útil − 0,5 s) × taxa. Acima disto a voz passa da imagem e o fim da narração é cortado. */
+export function maxPalavrasDoMultiBloco0912(a: ArgsDaConta0912): number | null {
+  return palavrasAte0912(a, MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912)
+}
+
+/** A faixa de palavras por cena do escritor no filme em blocos: Σ fica entre o alvo e o teto (nunca acima do teto). */
+export function faixaDoEscritorMultiBloco0912(a: ArgsDaConta0912 & { cenas: number }): readonly [number, number] | null {
+  const alvo = palavrasAlvoDoMultiBloco0912(a)
+  const teto = maxPalavrasDoMultiBloco0912(a)
+  if (alvo == null || teto == null) return null
+  const cenas = Math.max(1, Math.floor(a.cenas))
+  const lo = Math.max(1, Math.min(Math.ceil(alvo / cenas), Math.floor(teto / cenas))) // o alvo inteiro quando cabe no teto; senão o maior piso que cabe
+  return [lo, Math.max(lo, Math.floor(teto / cenas))] as const
+}
+
+export interface CabeNoMultiBloco0912 {
+  cabe: boolean
+  palavras: number
+  falaSegundos: number
+  imagemSegundos: number
+  tetoSegundos: number
+  maxPalavras: number
+  /** a próxima duração oferecida (só as que vão em blocos) em que o texto cabe; null = só encurtando */
+  sugestao: number | null
+}
+
+/** O roteiro cabe na imagem do filme em blocos? Cabe = fala estimada ≤ imagem útil − 0,5 s. null fora do multibloco. */
+export function cabeNoMultiBloco0912(a: ArgsDaConta0912 & { palavras: number; duracoesOferecidas?: ReadonlyArray<number> }): CabeNoMultiBloco0912 | null {
+  const util = imagemUtilDoMultiBloco0912(a)
+  const max = maxPalavrasDoMultiBloco0912(a)
+  const pps = a.palavrasPorSegundo
+  if (util == null || max == null || typeof pps !== 'number' || !(pps > 0)) return null
+  const palavras = Math.max(0, Math.floor(a.palavras))
+  const cabe = palavras <= max
+  let sugestao: number | null = null
+  if (!cabe) {
+    const atual = typeof a.segundos === 'number' ? a.segundos : util
+    for (const d of [...(a.duracoesOferecidas ?? [])].filter((x) => x > atual).sort((x, y) => x - y)) {
+      const m = maxPalavrasDoMultiBloco0912({ segundos: d, palavrasPorSegundo: pps })
+      if (m != null && palavras <= m) { sugestao = d; break }
+    }
+  }
+  return {
+    cabe,
+    palavras,
+    falaSegundos: Math.round((palavras / pps) * 10) / 10,
+    imagemSegundos: util,
+    tetoSegundos: Math.round((util - MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912) * 1000) / 1000,
+    maxPalavras: max,
+    sugestao,
+  }
+}
+
+/** A recusa honesta do roteiro literal longo demais (antes da fal; os créditos voltam). O mesmo tom das recusas de roteiro longo de hoje. */
+export function mensagemRoteiroLongoMultiBloco0912(c: CabeNoMultiBloco0912, segundos: number, custoDaSugestao?: number | null): string {
+  const custo = typeof custoDaSugestao === 'number' && Number.isFinite(custoDaSugestao) && custoDaSugestao > 0 ? ` (${custoDaSugestao} credits)` : ''
+  const saida = c.sugestao != null
+    ? `Shorten it to about ${c.maxPalavras} words to keep the ${segundos}-second price, or pick ${c.sugestao} s${custo}.`
+    : `Shorten it to about ${c.maxPalavras} words.`
+  return `This script reads for about ${Math.round(c.falaSegundos)} seconds — too long for a ${segundos}-second film, and the end of the narration would be cut off. ${saida} No video was submitted and your credits are back.`
 }
 
 /**

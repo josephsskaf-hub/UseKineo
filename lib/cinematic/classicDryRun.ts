@@ -53,6 +53,8 @@ export interface ClassicDryRunReport {
   footage_seconds: number
   /** KINEO-KLING25-PLANOS-5S-2026-09-28 — só com `sceneSeconds`: a imagem que o compose realmente usa (Σ segundos − perda). */
   footage_useful_seconds?: number
+  /** KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — só no filme em blocos: o alvo e o teto de palavras e a imagem útil que o ensaio usou. */
+  multibloco_0912?: { alvo_palavras: number; max_palavras: number; imagem_util_segundos: number; teto_segundos: number }
   /** KINEO-KLING25-PLANOS-5S-2026-09-28 — só com `sceneSeconds`: avisos que não reprovam (modo IA: o compose reescala a fala). */
   notes?: string[]
   scenes: ClassicDryRunScene[]
@@ -86,6 +88,12 @@ export function classicDryRunReport(input: {
   sceneFitWordsPerSecond?: number
   /** true (verbatim: o plano é desenhado para caber) = a cena que não cabe REPROVA; false (modo IA) = só avisa em `notes`. */
   sceneFitStrict?: boolean
+  /**
+   * KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [CEO 09/12] — o filme em blocos ao Gemini (lib/cinematic/reguaMultiBloco0912): a imagem é Σ(bloco − 0,16 s)
+   * e a montagem corta a voz onde ela acaba. Com isto o ensaio mede contra o alvo calibrado (imagem − 1,2 s) e REPROVA a fala acima do teto
+   * (imagem − 0,5 s), no lugar da faixa −8 %/+25 % do escalador. Ausente = o relatório de sempre, byte a byte.
+   */
+  multiBloco?: { alvoPalavras: number; maxPalavras: number; imagemUtilSegundos: number; tetoSegundos: number } | null
 }): ClassicDryRunReport {
   const wps = input.wordsPerSecond && input.wordsPerSecond > 0 ? input.wordsPerSecond : CLASSIC_WORDS_PER_SECOND
   const target = Math.max(0, Number(input.targetSeconds) || 0)
@@ -112,22 +120,30 @@ export function classicDryRunReport(input: {
   })
   const totalWords = scenes.reduce((a, s) => a + s.words, 0)
   const speechSeconds = round1(totalWords / wps)
-  const expectedWords = Math.round(target * wps)
+  const mb = input.multiBloco && input.multiBloco.maxPalavras > 0 && input.multiBloco.alvoPalavras > 0 ? input.multiBloco : null // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+  const expectedWords = mb ? mb.alvoPalavras : Math.round(target * wps)
   const drift = expectedWords > 0 ? round1((totalWords / expectedWords - 1) * 100) / 100 : 0
   // KINEO-VOZ-NAO-ARRASTA-2026-09-15 — o escalador expande abaixo de 92 % (lib/compose) e condensa acima de 115 %: o ensaio avisa nos dois limiares reais.
-  const rescaleRisk = expectedWords > 0 && (totalWords / expectedWords - 1 > COMPOSE_RESCALE_TOLERANCE || 1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR)
+  const rescaleRisk = mb // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos o escalador condensa acima do teto (lib/compose, opts.teto)
+    ? totalWords > mb.maxPalavras || 1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR
+    : expectedWords > 0 && (totalWords / expectedWords - 1 > COMPOSE_RESCALE_TOLERANCE || 1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR)
   const footageSeconds = round1(scenes.length * perClip)
   // KINEO-KLING25-PLANOS-5S-2026-09-28 — com segundos por plano (Kling 2.5) a imagem é a soma dos planos; sem eles, a de sempre.
   const footageTotal = perScene ? round1(perScene.reduce((a, b) => a + b, 0)) : footageSeconds
   // Revisão adversarial (28/09): a cobertura se mede pelo que o compose MOSTRA (Σ segundos − perda por plano).
-  const footageUseful = perScene ? round1(perScene.reduce((a, b) => a + Math.max(0, b - loss), 0)) : footageSeconds
+  const footageUseful = mb ? round1(mb.imagemUtilSegundos) : perScene ? round1(perScene.reduce((a, b) => a + Math.max(0, b - loss), 0)) : footageSeconds
 
   const problems: string[] = []
   if (scenes.length === 0) problems.push('nenhuma cena planejada — o despacho sairia vazio')
-  if (target > 0 && speechSeconds < target * DURATION_FLOOR) {
+  // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos: o teto duro (o fim da narração seria cortado) e o piso medido contra o alvo calibrado.
+  if (mb && totalWords > mb.maxPalavras) {
+    problems.push(`fala de ${speechSeconds}s (${totalWords} palavras) passa do teto de ${round1(mb.tetoSegundos)}s (imagem útil de ${round1(mb.imagemUtilSegundos)}s − 0,5 s; até ${mb.maxPalavras} palavras na régua de ${wps} pal/s): a montagem acaba na imagem e o FIM da narração seria cortado` +
+      (input.verbatim ? ' — "Use my script as is": o despacho real recusa antes da fal e devolve os créditos' : ''))
+  }
+  if (mb ? speechSeconds < round1((mb.alvoPalavras / wps) * DURATION_FLOOR) : target > 0 && speechSeconds < target * DURATION_FLOOR) {
     problems.push(`narração de ${speechSeconds}s para um alvo de ${target}s (piso ${Math.round(target * DURATION_FLOOR)}s): o filme sairia curto ou o compose reescreveria o texto`)
   }
-  if (rescaleRisk) {
+  if (rescaleRisk && !(mb && totalWords > mb.maxPalavras)) {
     problems.push(
       `${totalWords} palavras contra ${expectedWords} esperadas (${drift > 0 ? '+' : ''}${Math.round(drift * 100)}%): fora de −8%/+25% (escalador desde 15/09: expande abaixo de 92%, condensa acima de 125%), o compose REESCREVE o corpo da narração` +
         (input.verbatim ? ' — e este roteiro é "Use my script as is"' : ''),
@@ -151,7 +167,9 @@ export function classicDryRunReport(input: {
   const pass = problems.length === 0
   return {
     verdict: pass
-      ? `PASS — ${scenes.length} cenas, ${totalWords} palavras ≈ ${speechSeconds}s de fala para ${target}s; dentro da faixa do escalador (−8%/+25%), footage cobre a fala`
+      ? mb
+        ? `PASS — ${scenes.length} cenas, ${totalWords} palavras ≈ ${speechSeconds}s de fala para ${target}s em blocos; alvo ${mb.alvoPalavras}, teto ${mb.maxPalavras} (a voz acaba antes da imagem útil de ${round1(mb.imagemUtilSegundos)}s − 0,5 s)`
+        : `PASS — ${scenes.length} cenas, ${totalWords} palavras ≈ ${speechSeconds}s de fala para ${target}s; dentro da faixa do escalador (−8%/+25%), footage cobre a fala`
       : `FAIL — ${problems.join(' · ')}`,
     pass,
     problems,
@@ -162,6 +180,7 @@ export function classicDryRunReport(input: {
     rescale_drift: drift,
     rescale_risk: rescaleRisk,
     footage_seconds: footageTotal,
+    ...(mb ? { multibloco_0912: { alvo_palavras: mb.alvoPalavras, max_palavras: mb.maxPalavras, imagem_util_segundos: mb.imagemUtilSegundos, teto_segundos: mb.tetoSegundos } } : {}), // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
     ...(perScene ? { footage_useful_seconds: footageUseful, notes } : {}),
     scenes,
   }
