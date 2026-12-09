@@ -44,6 +44,7 @@ export const ADS_ACCESS_COLUMN = 'ads_access_until' as const
  *  webhook, que só resolve sessões one-time. */
 export const ONE_TIME_USD_MINOR_OCCUPIED: readonly number[] = [
   290, 490, 499, 590, 900, 1290, 1490, 1900, 3500, 4900, 5400, 5900, 5990, 7500, 7600, 9900, 10000, 11400, 16000, 29900, 35400, 49600, // KINEO-OFERTA-3H-0411 — + o anual normal; 5400 / 11400 / 35400 seguem ocupados pelo de boas-vindas
+  3900, 23400, 32800, // KINEO-STUDIO39-OMNI16-0812 — o Studio de US$ 39 (mensal, boas-vindas, anual); 5900 / 35400 / 49600 ficam: o Studio de US$ 59 segue renovando
 ]
 
 /** Kineo 1 de 60 s custa 5 créditos (lib/credits/engineCost.ts); o passe (90 cr desde 28/09) cobre 18 anúncios de 60 s ou 30 de 35 s. */

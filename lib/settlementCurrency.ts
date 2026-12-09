@@ -83,13 +83,21 @@ export const BRL_PLAN_PRICES_MINOR: Record<CheckoutTier, { monthly: number; annu
   // 9990×8,4 = 83916 → R$ 839,90. O Studio fica onde estava. Era 6490/54590 e 14990/125990.
   // KINEO-PRECO-MERCADO-0411 — usdToBrlMinor(900/1900/5900) = R$ 44,90 / 94,90 / 294,90; anual = 12 × mensal × 0,50 até ,90: R$ 269,90 / 569,90 / 1.769,90.
   // KINEO-OFERTA-3H-0411 — anual normal 30%: 12 × mensal × 0,70 até ,90 = R$ 377,90 / 797,90 / 2.477,90. Os 50% viram BRL_ANNUAL_WELCOME_MINOR.
+  // KINEO-STUDIO39-OMNI16-0812 [dono 08/12 "A e A"] — Studio US$ 39: usdToBrlMinor(3900) = R$ 194,90; anual 19490 × 8,4 = 163716 → R$ 1.637,90. Era 29490 / 247790.
   starter: { monthly: 4490, annual: 37790 },
   basic: { monthly: 9490, annual: 79790 },
-  pro: { monthly: 29490, annual: 247790 },
+  pro: { monthly: 19490, annual: 163790 },
 }
 
 /** KINEO-OFERTA-3H-0411 — o anual de boas-vindas em reais (12 × mensal × 0,50 até ,90). Mora aqui, e não só em checkoutPricing, porque os guardiões executam este módulo com checkoutPricing stubado. */
-export const BRL_ANNUAL_WELCOME_MINOR: Record<CheckoutTier, number> = { starter: 26990, basic: 56990, pro: 176990 }
+// KINEO-STUDIO39-OMNI16-0812 — Studio: 19490 × 6 = 116940 → R$ 1.169,90. Era 176990.
+export const BRL_ANNUAL_WELCOME_MINOR: Record<CheckoutTier, number> = { starter: 26990, basic: 56990, pro: 116990 }
+
+/** KINEO-STUDIO39-OMNI16-0812 — o Studio de US$ 59 em reais (mensal R$ 294,90, anual R$ 2.477,90, boas-vindas R$ 1.769,90) comprou 470
+ *  créditos e mantém 470 na renovação. Espelho de LEGACY_STUDIO_59_0812_* de lib/checkoutPricing.ts, sem import (os guardiões executam
+ *  este módulo com checkoutPricing stubado); o guardião scripts/test-studio39-omni16-0812.mjs confere a igualdade. */
+export const LEGACY_STUDIO_59_0812_BRL_MINOR: readonly number[] = [29490, 247790, 176990]
+export const LEGACY_STUDIO_59_0812_CREDITS_BRL = 470
 export const BRL_ANNUAL_WELCOME_PAID_FRACTION = 0.5
 
 /** KINEO-ANUAL-30-2026-10-08 — fração paga no anual (1 − 30%; era 0,6 = 1 − 40% desde KINEO-ANUAL-40OFF-2026-10-05).
@@ -217,6 +225,7 @@ export function renewalCreditsForInvoice(
   // KINEO-PRECO-MERCADO-0411 — a mesma regra do dólar: só o preço novo em reais (mensal ou anual) recebe o grant novo.
   const tierDaTabela = tier === 'starter' || tier === 'basic' || tier === 'pro'
   const precoNovoEmReais = tierDaTabela && (amountPaidMinor === BRL_PLAN_PRICES_MINOR[tier].monthly || amountPaidMinor === BRL_PLAN_PRICES_MINOR[tier].annual || amountPaidMinor === BRL_ANNUAL_WELCOME_MINOR[tier]) // KINEO-OFERTA-3H-0411 — o anual de boas-vindas também é preço de hoje
+  if (tier === 'pro' && typeof amountPaidMinor === 'number' && LEGACY_STUDIO_59_0812_BRL_MINOR.includes(amountPaidMinor)) return LEGACY_STUDIO_59_0812_CREDITS_BRL // KINEO-STUDIO39-OMNI16-0812
   if (typeof amountPaidMinor === 'number' && amountPaidMinor > 0 && !precoNovoEmReais && (tierDaTabela || amountPaidMinor < currentBrl)) {
     // KINEO-PRECO-V8-A-2026-09-28 — mesma escada da régua em USD (legacyCreditsForUsd), na tabela em reais:
     // quem pagou a tabela V5 (R$ 49,90 · 99,90 · 199,90) comprou 60/150/300 e mantém; abaixo disso, V6.

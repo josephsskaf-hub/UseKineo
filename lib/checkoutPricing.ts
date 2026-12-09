@@ -178,10 +178,14 @@ export type CheckoutCurrency = 'usd'
 // KINEO-PRECO-MERCADO-0411 — fundador 04/11, olhando a InVideo: "9, 19, 59", mensal sem desconto e 50% só no anual; avulso e top-up saem.
 // Créditos 40 / 85 / 280 = 1 / 2 / 8 filmes Seedance 1.5 de 60 s (35 cr, US$ 3,30 na fal). Crédito por US$: 0,225 → 0,224 → 0,211, a escada desce.
 // QUEM JÁ ASSINA MANTÉM preço e grant: a renovação só dá o grant novo para quem paga EXATAMENTE o preço novo (renewalCreditsFor).
+// KINEO-STUDIO39-OMNI16-0812 [dono 08/12 ~23:30: "A e A"] — Studio US$ 59 / 470 → US$ 39 / 320 para quem assina a partir de agora.
+// US$/crédito: 39 / 320 = 0,1219, abaixo do Creator (19 / 150 = 0,1267): a escada continua descendo. Pior caso (invariante 3): líquido
+// US$ 37,57 contra COGS US$ 36,87. Quem já paga US$ 59 (mensal 5900, anual 49600, boas-vindas 35400; em reais 29490 / 247790 / 176990)
+// segue com 470 na renovação e na recarga anual: LEGACY_STUDIO_59_0812_* abaixo.
 export const TIER_PRICES: Record<CheckoutTier, Record<CheckoutCurrency, number>> = {
   starter: { usd: 900 },
   basic: { usd: 1900 },
-  pro: { usd: 5900 },
+  pro: { usd: 3900 }, // KINEO-STUDIO39-OMNI16-0812 — era 5900
 }
 
 // KINEO-AUTOPILOT-299-2026-07-26 — $299/mo done-for-you tier.
@@ -288,9 +292,10 @@ export const ANNUAL_PRICES: Record<CheckoutTier, Record<CheckoutCurrency, number
   // Quem pagou o anual de $108/$250 (08/10) fica ACIMA do vigente e recebe o grant cheio na recarga.
   // KINEO-PRECO-MERCADO-0411 — 12 × mensal × 0,50: US$ 54 / 114 / 354 (US$ 4,50 / 9,50 / 29,50 por mês). Quem pagou 83 / 167 / 460 fica no legado da recarga anual.
   // KINEO-OFERTA-3H-0411 — o anual normal passa a 30%: 12 × mensal × 0,70 ao dólar limpo = US$ 76 / 160 / 496 (US$ 6,33 / 13,33 / 41,33 por mês). Os 50% viram ANNUAL_WELCOME_PRICES.
+  // KINEO-STUDIO39-OMNI16-0812 — Studio: 12 × 39 × 0,70 = 327,60 → US$ 328 (29,9%), a mesma régua do Creator (159,60 → 160). Era 49600.
   starter: { usd: 7600 },
   basic: { usd: 16000 },
-  pro: { usd: 49600 },
+  pro: { usd: 32800 },
 }
 
 // KINEO-OFERTA-3H-0411 [fundador 04/11, "1A/5A"] — o anual de boas-vindas (50%): primeiras 3 h da conta nova que nunca pagou, e a Black Friday inteira para todos.
@@ -299,17 +304,19 @@ export const ANNUAL_PRICES: Record<CheckoutTier, Record<CheckoutCurrency, number
 export const ANNUAL_WELCOME_PRICES: Record<CheckoutTier, Record<CheckoutCurrency, number>> = {
   starter: { usd: 5400 },
   basic: { usd: 11400 },
-  pro: { usd: 35400 },
+  pro: { usd: 23400 }, // KINEO-STUDIO39-OMNI16-0812 — 12 × 39 × 0,50 = US$ 234. Era 35400.
 }
 export const ANNUAL_WELCOME_DISCOUNT_PERCENT = 50
 /** Espelho de BRL_ANNUAL_WELCOME_MINOR do módulo de liquidação (o guardião confere): a recarga anual separa quem pagou a oferta do legado. */
-export const ANNUAL_WELCOME_BRL_MINOR: Record<CheckoutTier, number> = { starter: 26990, basic: 56990, pro: 176990 }
+// KINEO-STUDIO39-OMNI16-0812 — Studio: 19490 × 12 × 0,50 = 116940 → R$ 1.169,90. Era 176990.
+export const ANNUAL_WELCOME_BRL_MINOR: Record<CheckoutTier, number> = { starter: 26990, basic: 56990, pro: 116990 }
 
 /** KINEO-ANUAL-30-2026-10-08 — o desconto do anual sobre 12 mensalidades (40 de 05/10 a 08/10; 30 desde 08/10,
  *  decisão do fundador). A copy ("save 30%") lê daqui — nunca digita o número. */
 // KINEO-PRECO-MERCADO-0411 — o anual em reais de hoje, espelho de BRL_PLAN_PRICES_MINOR (o guardião confere): a recarga anual separa quem pagou o novo do legado.
 // KINEO-OFERTA-3H-0411 — anual normal em reais: 12 × mensal × 0,70 até ,90.
-export const ANNUAL_BRL_CURRENT_MINOR: Record<CheckoutTier, number> = { starter: 37790, basic: 79790, pro: 247790 }
+// KINEO-STUDIO39-OMNI16-0812 — Studio: 19490 × 12 × 0,70 = 163716 → R$ 1.637,90. Era 247790.
+export const ANNUAL_BRL_CURRENT_MINOR: Record<CheckoutTier, number> = { starter: 37790, basic: 79790, pro: 163790 }
 export const ANNUAL_DISCOUNT_PERCENT = 30 // KINEO-OFERTA-3H-0411
 
 // KINEO-BUSINESS-84-2026-10-09 — planos em que NENHUM cupom vale: nem ?promo= (WELCOME20, FIRST50, COMEBACK50, privados), nem o campo
@@ -631,9 +638,10 @@ export const TIER_CREDITS: Record<CheckoutPlanTier, number> = {
   // KINEO-PLANOS-9-19-29-2026-09-08 — 60 = "3 films a week" (12 Kineo 1 ou 3 Seedance);
   // 150 = "1 film a day" (30 Kineo 1 + 2 Seedance); 180 = Studio como estava (piso de margem).
   // KINEO-CREDITOS-B-0511 [fundador 05/11, "1 sim"; contas em docs/PROPOSTA-CREDITOS-B-E-MOTORES-2026-11-05.md] — 40 / 150 / 470, com os mesmos US$ 9 / 19 / 59. Era 40 / 85 / 280 (KINEO-PRECO-MERCADO-0411). Quem já assina pelo preço de hoje recebe o grant novo na próxima recarga.
+  // KINEO-STUDIO39-OMNI16-0812 [dono 08/12 "A e A"] — Studio 470 → 320 com o preço de US$ 39. Quem paga US$ 59 segue com 470 (LEGACY_STUDIO_59_0812_CREDITS).
   starter: 40,
   basic: 150,
-  pro: 470,
+  pro: 320,
   autopilot: 400,
   // KINEO-AUTOPILOT-LITE-2026-09-16 — 160: os ~5 episódios semanais do mês saem do mesmo saldo (Kineo 1 = 5 cr
   // cada) e sobra folga para filmes manuais em qualquer motor. Pior caso (tudo em Seedance): 160 × $0,117 ≈ $18,7
@@ -698,9 +706,21 @@ export const LEGACY_ANNUAL_40OFF_PRICES_USD: Record<CheckoutTier, number> = {
   pro: 39500,
 }
 
+// ═══ KINEO-STUDIO39-OMNI16-0812 — O STUDIO DE US$ 59 / 470 VIRA DEGRAU LEGADO ═══
+// [dono 08/12 ~23:30: "A e A"] O Studio passou a US$ 39 / 320. Quem comprou o Studio de US$ 59 (05/11 → 08/12) comprou 470 e
+// mantém 470 em toda renovação: os valores EXATOS que esse preço cobrou — mensal, anual normal (30%) e anual de boas-vindas (50%).
+// Sem este degrau, a fatura de US$ 59 cairia na escada V5 (≥ 3990 → 300) e o assinante perderia 170 créditos por mês.
+// Valor diferente destes (cupom, 1º mês com desconto) segue a escada de antes, como já seguia com o Studio a US$ 59.
+// Em reais, o espelho mora em lib/settlementCurrency.ts (LEGACY_STUDIO_59_0812_BRL_MINOR): os guardiões carregam aquele módulo com
+// este stubado. A recarga anual em reais lê a lista de reais daqui (LEGACY_STUDIO_59_0812_BRL_ANUAL).
+export const LEGACY_STUDIO_59_0812_USD_MINOR: readonly number[] = [5900, 49600, 35400]
+export const LEGACY_STUDIO_59_0812_BRL_ANUAL: readonly number[] = [247790, 176990]
+export const LEGACY_STUDIO_59_0812_CREDITS = 470
+
 /** Grant de quem paga MENOS que o vigente, pelo valor da fatura em USD (mensal; ou anual = o menor entre 10× o piso V5 e o
  *  anual de 40% off). */
 export function legacyCreditsForUsd(tier: CheckoutPlanTier, amountPaidMinor: number, billing: 'monthly' | 'annual' = 'monthly'): number {
+  if (tier === 'pro' && LEGACY_STUDIO_59_0812_USD_MINOR.includes(amountPaidMinor)) return LEGACY_STUDIO_59_0812_CREDITS // KINEO-STUDIO39-OMNI16-0812
   if (tier === 'starter' || tier === 'basic' || tier === 'pro') {
     // ⚠ KINEO-ANUAL-40OFF-2026-10-05 — o anual vigente do Studio (40% off, $395) ficou ABAIXO deste piso ($399).
     // HOJE é inofensivo: annualRefillCredits só chama esta régua para fatura MENOR que o anual vigente, e quem paga

@@ -33,6 +33,7 @@ import {
   LEGACY_TIER_CREDITS_V5,
   ANNUAL_BRL_CURRENT_MINOR,
   ANNUAL_WELCOME_PRICES, ANNUAL_WELCOME_BRL_MINOR, // KINEO-OFERTA-3H-0411
+  LEGACY_STUDIO_59_0812_BRL_ANUAL, LEGACY_STUDIO_59_0812_CREDITS, // KINEO-STUDIO39-OMNI16-0812
   type CheckoutTier,
 } from '@/lib/checkoutPricing'
 import { annualEarlyOfferFloorMinor } from '@/lib/billing/annualEarlyOffer' // KINEO-KIT-BF-VENDA-2010
@@ -94,6 +95,8 @@ export function annualRefillCredits(
   if (typeof annualAmountMinor === 'number' && annualAmountMinor > 0) {
     // KINEO-OFERTA-3H-0411 — o anual normal (30%) e o de boas-vindas (50%) são os dois preços de hoje: mesmo grant.
     if (cur === 'usd' && annualAmountMinor !== ANNUAL_WELCOME_PRICES[tier].usd && annualAmountMinor !== annualEarlyOfferFloorMinor(ANNUAL_PRICES[tier].usd, TIER_PRICES[tier].usd)) return legacyCreditsForUsd(tier, annualAmountMinor, 'annual')
+    // KINEO-STUDIO39-OMNI16-0812 — o anual do Studio de US$ 59 pago em reais (R$ 2.477,90 / 1.769,90) comprou 470 e mantém 470 (em dólar: legacyCreditsForUsd).
+    if (cur === 'brl' && tier === 'pro' && LEGACY_STUDIO_59_0812_BRL_ANUAL.includes(annualAmountMinor)) return LEGACY_STUDIO_59_0812_CREDITS
     if (cur === 'brl' && annualAmountMinor !== ANNUAL_WELCOME_BRL_MINOR[tier] && annualAmountMinor !== ANNUAL_BRL_CURRENT_MINOR[tier]) return LEGACY_TIER_CREDITS_V5[tier]
   }
   return TIER_CREDITS[tier]
