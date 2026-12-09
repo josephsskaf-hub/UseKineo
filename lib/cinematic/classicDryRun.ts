@@ -93,7 +93,7 @@ export function classicDryRunReport(input: {
    * e a montagem corta a voz onde ela acaba. Com isto o ensaio mede contra o alvo calibrado (imagem − 1,2 s) e REPROVA a fala acima do teto
    * (imagem − 0,5 s), no lugar da faixa −8 %/+25 % do escalador. Ausente = o relatório de sempre, byte a byte.
    */
-  multiBloco?: { alvoPalavras: number; maxPalavras: number; imagemUtilSegundos: number; tetoSegundos: number } | null
+  multiBloco?: { alvoPalavras: number; maxPalavras: number; imagemUtilSegundos: number; tetoSegundos: number; pisoPalavrasDoEscritor?: number | null } | null
 }): ClassicDryRunReport {
   const wps = input.wordsPerSecond && input.wordsPerSecond > 0 ? input.wordsPerSecond : CLASSIC_WORDS_PER_SECOND
   const target = Math.max(0, Number(input.targetSeconds) || 0)
@@ -122,10 +122,14 @@ export function classicDryRunReport(input: {
   const speechSeconds = round1(totalWords / wps)
   const mb = input.multiBloco && input.multiBloco.maxPalavras > 0 && input.multiBloco.alvoPalavras > 0 ? input.multiBloco : null // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
   const expectedWords = mb ? mb.alvoPalavras : Math.round(target * wps)
+  // KINEO-ENSAIO-PISO-BLOCOS-0912 [revisor 09/12, volta 4] — o piso do ESCRITOR de roteiro em blocos (lib/cinematic/reguaMultiBloco0912 pisoDoEscritorEmBlocos0912):
+  // ele escreve sem a persona (o Studio não a manda) e a persona escolhida depois fala mais rápido (até 3,23 pal/s). O ensaio nunca é mais duro que o
+  // escritor: chegou ao piso dele, o piso e o lado de baixo do escalador não reprovam. Ausente = o ensaio de antes.
+  const pisoDoEscritor0912 = mb && typeof mb.pisoPalavrasDoEscritor === 'number' && Number.isFinite(mb.pisoPalavrasDoEscritor) && mb.pisoPalavrasDoEscritor > 0 ? mb.pisoPalavrasDoEscritor : null
   const drift = expectedWords > 0 ? round1((totalWords / expectedWords - 1) * 100) / 100 : 0
   // KINEO-VOZ-NAO-ARRASTA-2026-09-15 — o escalador expande abaixo de 92 % (lib/compose) e condensa acima de 115 %: o ensaio avisa nos dois limiares reais.
   const rescaleRisk = mb // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos o escalador condensa acima do teto (lib/compose, opts.teto)
-    ? totalWords > mb.maxPalavras || 1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR
+    ? totalWords > mb.maxPalavras || 1 - totalWords / (pisoDoEscritor0912 != null ? Math.min(expectedWords, pisoDoEscritor0912) : expectedWords) > COMPOSE_RESCALE_FLOOR
     : expectedWords > 0 && (totalWords / expectedWords - 1 > COMPOSE_RESCALE_TOLERANCE || 1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR)
   const footageSeconds = round1(scenes.length * perClip)
   // KINEO-KLING25-PLANOS-5S-2026-09-28 — com segundos por plano (Kling 2.5) a imagem é a soma dos planos; sem eles, a de sempre.
@@ -146,7 +150,7 @@ export function classicDryRunReport(input: {
   // Onde 95 % não cabe na imagem (16 s; 20 s em algumas taxas), o piso é a fala do teto: o alvo do escritor é o teto ali (palavrasAlvoDoMultiBloco0912).
   const pisoEmBlocos0912 = mb && target > 0 ? Math.min(round1(target * DURATION_FLOOR), round1(mb.maxPalavras / wps)) : null
   if (pisoEmBlocos0912 != null) {
-    if (speechSeconds < pisoEmBlocos0912) problems.push(`narração de ${speechSeconds}s (${totalWords} palavras) para um filme em blocos de ${target}s (piso ${pisoEmBlocos0912}s = 95 % do alvo, ${Math.ceil(pisoEmBlocos0912 * wps - 1e-9)} palavras na régua de ${wps} pal/s): o filme sairia curto`)
+    if (speechSeconds < pisoEmBlocos0912 && !(pisoDoEscritor0912 != null && totalWords >= pisoDoEscritor0912)) problems.push(`narração de ${speechSeconds}s (${totalWords} palavras) para um filme em blocos de ${target}s (piso ${pisoEmBlocos0912}s = 95 % do alvo, ${Math.ceil(pisoEmBlocos0912 * wps - 1e-9)} palavras na régua de ${wps} pal/s): o filme sairia curto`)
   } else if (mb ? speechSeconds < round1((mb.alvoPalavras / wps) * DURATION_FLOOR) : target > 0 && speechSeconds < target * DURATION_FLOOR) {
     problems.push(`narração de ${speechSeconds}s para um alvo de ${target}s (piso ${Math.round(target * DURATION_FLOOR)}s): o filme sairia curto ou o compose reescreveria o texto`)
   }
@@ -187,7 +191,7 @@ export function classicDryRunReport(input: {
     rescale_drift: drift,
     rescale_risk: rescaleRisk,
     footage_seconds: footageTotal,
-    ...(mb ? { multibloco_0912: { alvo_palavras: mb.alvoPalavras, max_palavras: mb.maxPalavras, imagem_util_segundos: mb.imagemUtilSegundos, teto_segundos: mb.tetoSegundos } } : {}), // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+    ...(mb ? { multibloco_0912: { alvo_palavras: mb.alvoPalavras, max_palavras: mb.maxPalavras, imagem_util_segundos: mb.imagemUtilSegundos, teto_segundos: mb.tetoSegundos, ...(pisoDoEscritor0912 != null ? { piso_palavras_do_escritor: pisoDoEscritor0912 } : {}) } } : {}), // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
     ...(perScene ? { footage_useful_seconds: footageUseful, notes } : {}),
     scenes,
   }

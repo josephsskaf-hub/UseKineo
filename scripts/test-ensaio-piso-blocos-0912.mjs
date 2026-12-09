@@ -9,6 +9,8 @@
 // Volta 3 (CEO 09/12): as faixas POR CENA do escritor clássico da rota (faixasPorCenaMultiBloco0912) somam o alvo, o resto nas primeiras cenas, e
 // os tetos somam o teto (16..60 s, 3..8 cenas); 45 s em 6 cenas chega a 122+ (antes 6 × 20 = 120). lib/runway: o prompt diz o orçamento de cada cena
 // e a 2ª passada reescreve a cena abaixo do PRÓPRIO piso. Sem a lista, o prompt e a expansão são os de antes.
+// Volta 4 (revisor 09/12): o escritor de roteiro mede sem persona (o Studio não a manda; 2,85 pal/s) e a rota mede a persona escolhida (até 3,23):
+// o ensaio nunca é mais duro que o escritor (piso e lado de baixo do escalador). 9 personas × 16..60 s: nada do que o escritor produz reprova.
 // Rodar: node scripts/test-ensaio-piso-blocos-0912.mjs   (sem rede, sem custo)
 import path from 'node:path'
 import fs from 'node:fs'
@@ -21,6 +23,8 @@ const DRY = 'lib/cinematic/classicDryRun.ts'
 const REGUA = 'lib/cinematic/reguaMultiBloco0912.ts'
 const RUNWAY = 'lib/runway.ts'
 const ROTA = 'app/api/generate-video-cinematic/route.ts'
+const ESCRITOR = 'app/api/generate-script/route.ts'
+const PERSONAS = createOfflineLoader({})('@/lib/narration/personas').VOICE_PERSONAS
 const fonte = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')
 
 let pass = 0, fail = 0
@@ -118,6 +122,41 @@ async function suite(muts = {}) {
   const rota = muts[ROTA] ?? fonte(ROTA)
   t(/if \(multiBlocoCalibrado0912\) \{ const lista0912 = faixasPorCenaMultiBloco0912\(\{ segundos: duration, palavrasPorSegundo: narrationRate\.wordsPerSecond, cenas: Math\.min\(clipCount, 7\) \}\); if \(lista0912 && lista0912\.length > 0\) Object\.assign\(classicWriterOptions, \{ wordsPerScene: \[Math\.min\(\.\.\.lista0912\.map\(\(\[p\]\) => p\)\), Math\.max\(\.\.\.lista0912\.map\(\(\[, m\]\) => m\)\)\] as const, wordsPerSceneList: lista0912 \}\) \}/.test(rota) && rota.indexOf('const lista0912 = faixasPorCena') < rota.indexOf('const escritorNoLugar = faixaDoEscritorNoLugar('), 'rota: em blocos o escritor recebe a lista por cena (antes do lugar real)')
   // ── lib/runway: o prompt diz o orçamento por cena; a 2ª passada reescreve a cena abaixo do próprio piso
+  // ── volta 4: 9 personas × 16..60 s — o ensaio nunca reprova o que o escritor de roteiro produz (nem a condensação que ele aceita)
+  const escritorSrc = muts[ESCRITOR] ?? fonte(ESCRITOR)
+  t(escritorSrc.includes("const pps = reguaDoMultiBloco0912({ ehMultiBloco, family: 'classic', personaSpeed: null, speed: null, language })") && regua.reguaDoEscritorEmBlocos0912('en') === regua.reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: null, speed: null, language: 'en' }), 'o escritor (/api/generate-script) mede sem persona, e reguaDoEscritorEmBlocos0912 é a MESMA conta')
+  t(PERSONAS.length === 9, 'as 9 personas da casa (lib/narration/personas)')
+  const ppsEscritor = regua.reguaDoEscritorEmBlocos0912('en')
+  let personasOk = true, condPersonaOk = true, pisoMorde = true, rapidas = 0
+  const ruinsP = []
+  for (const p of PERSONAS) for (let s = 16; s <= 60; s++) {
+    const ppsRota = regua.reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: p.defaultSpeed, speed: 1, language: 'en' })
+    const faixaW = regua.faixaDoRoteiroEmBlocos0912({ segundos: s, palavrasPorSegundo: ppsEscritor })
+    if (!faixaW || ppsRota == null) { personasOk = false; ruinsP.push(`sem régua ${p.id} ${s}s`); continue }
+    if (ppsRota > ppsEscritor && s === 30) rapidas++
+    const mbRota = { ...mb(s, ppsRota), pisoPalavrasDoEscritor: regua.pisoDoEscritorEmBlocos0912({ segundos: s, language: 'en' }) }
+    const ensR = (n) => dry.classicDryRunReport({ scenes: cenas(n), targetSeconds: s, secondsPerClip: 10, verbatim: true, wordsPerSecond: ppsRota, multiBloco: mbRota })
+    for (let n = faixaW.min; n <= faixaW.max; n++) if (ensR(n).pass !== true) { personasOk = false; ruinsP.push(`${p.id} ${s}s:${n} (${ensR(n).problems[0]?.slice(0, 60)})`) }
+    if ([30, 35, 45, 60].includes(s)) { // uma palavra abaixo do MENOR dos dois pisos (o do escritor e o de 95 % do filme na voz da persona) reprova
+      const pisoS = Math.min(Math.round(s * 0.95 * 10) / 10, Math.round((mbRota.maxPalavras / ppsRota) * 10) / 10)
+      let nP = 1; while (Math.round((nP / ppsRota) * 10) / 10 < pisoS) nP++
+      const abaixo = Math.min(faixaW.min, nP) - 1
+      if (ensR(abaixo).pass !== false) { pisoMorde = false; ruinsP.push(`piso frouxo ${p.id} ${s}s:${abaixo}`) }
+    }
+    for (let n = faixaW.min - 2; n <= faixaW.max + 1; n++) {
+      const r = await regua.condensarAoTetoNoEscritor0912({ script: palavras(faixaW.max + 20), piso: faixaW.min, teto: faixaW.max, contar, prazoMs: () => 30000, condensar: async () => palavras(n), integra: () => true })
+      if (r.relato.adotada && ensR(n).pass !== true) { condPersonaOk = false; ruinsP.push(`condensada ${p.id} ${s}s:${n}`) }
+    }
+  }
+  t(rapidas === 4, '4 personas falam mais rápido que o escritor (storyteller, finance-authority, energetic-facts, futuristic-ai): ' + rapidas)
+  t(personasOk, '9 personas × 16..60 s: toda contagem do escritor [piso, teto] passa no ensaio da rota' + (ruinsP.length ? ' — ' + ruinsP.slice(0, 4).join('; ') : ''))
+  t(condPersonaOk, '9 personas × 16..60 s: nenhuma condensada aceita pelo escritor reprova no ensaio')
+  t(pisoMorde, '9 personas (30/35/45/60 s): uma palavra abaixo do piso do escritor continua reprovando')
+  const fin = PERSONAS.find((p) => p.id === 'finance-authority')
+  const ppsFin = regua.reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: fin.defaultSpeed, speed: 1, language: 'en' })
+  const mbFin = { ...mb(30, ppsFin), pisoPalavrasDoEscritor: regua.pisoDoEscritorEmBlocos0912({ segundos: 30, language: 'en' }) }
+  t(dry.classicDryRunReport({ scenes: cenas(83), targetSeconds: 30, secondsPerClip: 10, verbatim: true, wordsPerSecond: ppsFin, multiBloco: mbFin }).pass === true && dry.classicDryRunReport({ scenes: cenas(83), targetSeconds: 30, secondsPerClip: 10, verbatim: true, wordsPerSecond: ppsFin, multiBloco: mb(30, ppsFin) }).pass === false, 'o caso do revisor: 30 s, finance-authority, 83 palavras (o teto do escritor) passa; sem o piso do escritor reprovaria')
+  t(rota.includes('pisoPalavrasDoEscritor: pisoDoEscritorEmBlocos0912({ segundos: duration, language: narrationLanguage.language })'), 'rota: o ensaio recebe o piso do escritor (pisoDoEscritorEmBlocos0912)')
   const R = runway
   chamadas.length = 0; porCena = 20
   const comLista = await R.generateScenes('Fishing boats return to the harbor at dawn', 6, undefined, { wordsPerScene: [20, 21], wordsPerSceneList: l45 })
@@ -142,7 +181,7 @@ const MUTANTES = [
   ['piso do ensaio volta a ser 95 % do alvo de fala', DRY, '  const pisoEmBlocos0912 = mb && target > 0 ? Math.min(round1(target * DURATION_FLOOR), round1(mb.maxPalavras / wps)) : null', '  const pisoEmBlocos0912 = mb && target > 0 ? round1((mb.alvoPalavras / wps) * DURATION_FLOOR) : null'],
   ['piso do ensaio em 92 %', DRY, '  const pisoEmBlocos0912 = mb && target > 0 ? Math.min(round1(target * DURATION_FLOOR), round1(mb.maxPalavras / wps)) : null', '  const pisoEmBlocos0912 = mb && target > 0 ? Math.min(round1(target * 0.92), round1(mb.maxPalavras / wps)) : null'],
   ['piso do ensaio sem o limite do teto (16 s impossível)', DRY, '  const pisoEmBlocos0912 = mb && target > 0 ? Math.min(round1(target * DURATION_FLOOR), round1(mb.maxPalavras / wps)) : null', '  const pisoEmBlocos0912 = mb && target > 0 ? round1(target * DURATION_FLOOR) : null'],
-  ['ensaio frouxo 0,3 s', DRY, '    if (speechSeconds < pisoEmBlocos0912) problems.push(', '    if (speechSeconds < pisoEmBlocos0912 - 0.3) problems.push('],
+  ['ensaio frouxo 0,3 s', DRY, '    if (speechSeconds < pisoEmBlocos0912 && !(', '    if (speechSeconds < pisoEmBlocos0912 - 0.3 && !('],
   ['em blocos sem piso', DRY, '  const pisoEmBlocos0912 = mb && target > 0 ? Math.min(round1(target * DURATION_FLOOR), round1(mb.maxPalavras / wps)) : null', '  const pisoEmBlocos0912 = null'],
   ['alvo não sobe ao piso do filme', REGUA, '  return Math.min(teto, Math.max(alvoDaFala, piso))', '  return Math.min(teto, alvoDaFala)'],
   ['alvo sem o limite do teto', REGUA, '  return Math.min(teto, Math.max(alvoDaFala, piso))', '  return Math.max(alvoDaFala, piso)'],
@@ -154,6 +193,11 @@ const MUTANTES = [
   ['rota sem a lista por cena', ROTA, ', wordsPerSceneList: lista0912 })', ' })'],
   ['runway: prompt sem o orçamento por cena', RUNWAY, '${typeof writerOptions?.placeRule === \'string\' ? writerOptions.placeRule : \'\'}${regraDaLista0912}`', '${typeof writerOptions?.placeRule === \'string\' ? writerOptions.placeRule : \'\'}`'],
   ['runway: expansão sem os pisos por cena', RUNWAY, ', listaDeFaixas0912 && scenes.length === listaDeFaixas0912.length ? listaDeFaixas0912.map(([a]) => a) : undefined)', ')'],
+  ['ensaio sem o piso do escritor', DRY, '    if (speechSeconds < pisoEmBlocos0912 && !(pisoDoEscritor0912 != null && totalWords >= pisoDoEscritor0912)) problems.push(', '    if (speechSeconds < pisoEmBlocos0912) problems.push('],
+  ['ensaio com o piso do escritor frouxo (−1)', DRY, '    if (speechSeconds < pisoEmBlocos0912 && !(pisoDoEscritor0912 != null && totalWords >= pisoDoEscritor0912)) problems.push(', '    if (speechSeconds < pisoEmBlocos0912 && !(pisoDoEscritor0912 != null && totalWords >= pisoDoEscritor0912 - 1)) problems.push('],
+  ['escalador do ensaio sem o piso do escritor', DRY, '1 - totalWords / (pisoDoEscritor0912 != null ? Math.min(expectedWords, pisoDoEscritor0912) : expectedWords) > COMPOSE_RESCALE_FLOOR', '1 - totalWords / expectedWords > COMPOSE_RESCALE_FLOOR'],
+  ['régua do escritor com persona', REGUA, "  return reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: null, speed: null, language })", "  return reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: 1.1, speed: null, language })"],
+  ['rota sem o piso do escritor', ROTA, ', pisoPalavrasDoEscritor: pisoDoEscritorEmBlocos0912({ segundos: duration, language: narrationLanguage.language }) }', ' }'],
   ['condensação sem o piso', REGUA, "  if ((a.contarPiso ?? a.contar)(texto) < a.piso) return fica('abaixo_do_piso')\n", ''],
 ]
 let mortos = 0

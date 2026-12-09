@@ -226,6 +226,23 @@ export function faixaDoRoteiroEmBlocos0912(a: ArgsDaConta0912): { min: number; m
 }
 
 /**
+ * KINEO-ENSAIO-PISO-BLOCOS-0912 [revisor 09/12, volta 4] — a régua do ESCRITOR de roteiro em blocos (/api/generate-script): o Studio não manda a persona
+ * nem a voz ao escritor (só a duração, o motor e o modo de voz; a persona sai depois, do texto escrito), então ele mede sem persona (personaSpeed null,
+ * speed null = 2,85 pal/s em inglês). A rota mede a persona escolhida (storyteller 1,03, finance-authority 1,00, energetic-facts 1,10, futuristic-ai 1,04:
+ * 2,94 a 3,23 pal/s) e o ensaio pedia mais palavras do que o teto do escritor (30 s, finance-authority: 84 contra 83).
+ */
+export function reguaDoEscritorEmBlocos0912(language?: string | null): number | null {
+  return reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: null, speed: null, language })
+}
+
+/** O piso do escritor de roteiro em blocos (faixaDoRoteiroEmBlocos0912(...).min na régua dele): o ensaio nunca pede mais que isto. */
+export function pisoDoEscritorEmBlocos0912(a: { segundos?: number | null; blocos?: ReadonlyArray<number> | null; language?: string | null }): number | null {
+  const pps = reguaDoEscritorEmBlocos0912(a.language)
+  if (pps == null) return null
+  return faixaDoRoteiroEmBlocos0912({ segundos: a.segundos, blocos: a.blocos, palavrasPorSegundo: pps })?.min ?? null
+}
+
+/**
  * Rede (a) da montagem: o texto que sai do escalador ainda passa do teto (o GPT devolve "about N ±10 %", ou o escalador falhou e
  * voltou o texto cru)? Uma chamada a mais ao escalador, com o alvo reduzido pelo excesso. Nunca piora: só troca se encurtou.
  */

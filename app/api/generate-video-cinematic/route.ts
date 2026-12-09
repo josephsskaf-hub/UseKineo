@@ -113,7 +113,7 @@ import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cine
 import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, type DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
 import { aplicarG2NaPrimeiraLinhaOmni0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812
 import { OMNI_MULTIBLOCO_PAGANTE_35S_0612, OMNI_PAGANTE_35S_EVENTO, OMNI_PAGANTE_35S_MAX_SEGUNDOS, OMNI_PAGANTE_35S_MIN_SEGUNDOS, montarEnsaioOmniPagante35s0612, montarEventoOmniPagante35s0612, resolverDesfechoDespachoMultiBloco0612, resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-OMNI-PAGANTE-35S-0612
-import { reguaDoMultiBloco0912, vaiEmBlocos0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, imagemUtilDoMultiBloco0912, faixaDoEscritorMultiBloco0912, faixasPorCenaMultiBloco0912, cabeNoMultiBloco0912, mensagemRoteiroLongoMultiBloco0912, MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+import { reguaDoMultiBloco0912, vaiEmBlocos0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, imagemUtilDoMultiBloco0912, faixaDoEscritorMultiBloco0912, faixasPorCenaMultiBloco0912, pisoDoEscritorEmBlocos0912, cabeNoMultiBloco0912, mensagemRoteiroLongoMultiBloco0912, MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 import { HERANCA_DO_PERSONAGEM_0612, combinarReferenciasEpisodio2_0612, herancaPersonagemAtiva0612, lerSeriesParentVideoId0612, relatoEnsaioHeranca0612, type HerancaDoPersonagem0612 } from '@/lib/cinematic/herancaPersonagem0612' // KINEO-HERANCA-DO-PERSONAGEM-0612
 import { carregarHerancaDoFilme1_0612 } from '@/lib/cinematic/herancaPersonagemServer0612' // KINEO-HERANCA-DO-PERSONAGEM-0612
 import { CARTOON_DUAS_PORTAS_0612, CARTOON_TIPO_POR_ID_0612, filtrarQuadrosReprovadosIdentidadeCartoon0612, garantirEscolhidoNoPlanoCartoon0612, referenciasCartoonParaBlocos0612, relatoEnsaioCartoonDuasPortas0612, resolverPortaCartoon0612 } from '@/lib/cinematic/cartoonDuasPortas0612' // KINEO-CARTOON-DUAS-PORTAS-0612
@@ -4162,7 +4162,7 @@ ${prompt}`) } catch { return null } })()
     // régua real. [revisor 09/12] Entra DEPOIS do portão do roteiro literal (nenhuma recusa ou descida nova ao cliente) e só quando o
     // despacho vai mesmo em blocos (vaiEmBlocos0912: Standard, sem estrela, 16..60 s, 9:16|16:9, sem Kling 4 grátis). 'off' = nada muda.
     // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [CEO 09/12] — o alvo (imagem útil − 1,2 s) e o teto (imagem útil − 0,5 s) do filme em blocos, na régua medida.
-    let multiBlocoCalibrado0912: { alvoPalavras: number; maxPalavras: number; imagemUtilSegundos: number; tetoSegundos: number } | null = null
+    let multiBlocoCalibrado0912: { alvoPalavras: number; maxPalavras: number; imagemUtilSegundos: number; tetoSegundos: number; pisoPalavrasDoEscritor?: number | null } | null = null
     {
       const reguaMultiBloco0912 = reguaDoMultiBloco0912({
         ehMultiBloco: vaiEmBlocos0912({
@@ -4188,7 +4188,7 @@ ${prompt}`) } catch { return null } })()
         const teto0912 = maxPalavrasDoMultiBloco0912({ segundos: duration, palavrasPorSegundo: reguaMultiBloco0912 })
         const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration })
         if (alvo0912 != null && teto0912 != null && util0912 != null) {
-          multiBlocoCalibrado0912 = { alvoPalavras: alvo0912, maxPalavras: teto0912, imagemUtilSegundos: util0912, tetoSegundos: Math.round((util0912 - MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912) * 1000) / 1000 }
+          multiBlocoCalibrado0912 = { alvoPalavras: alvo0912, maxPalavras: teto0912, imagemUtilSegundos: util0912, tetoSegundos: Math.round((util0912 - MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912) * 1000) / 1000, pisoPalavrasDoEscritor: pisoDoEscritorEmBlocos0912({ segundos: duration, language: narrationLanguage.language }) } // pisoPalavrasDoEscritor: KINEO-ENSAIO-PISO-BLOCOS-0912 [revisor 09/12, volta 4] — o ensaio nunca pede mais que o escritor de roteiro (que mede sem a persona)
           console.log(`[cinematic] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: ${duration}s em blocos → imagem útil ${util0912}s, alvo ${alvo0912} palavras, teto ${teto0912} (${reguaMultiBloco0912} pal/s)`)
         }
       }
