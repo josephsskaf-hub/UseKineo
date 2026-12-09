@@ -109,7 +109,9 @@ function problems(replacements = {}) {
     const a = lib.annualLineItemDescription({ billing: 'annual', tier, credits, kling4Paid: false })
     const m = cv.buildCheckoutValueContext({ billing: 'monthly', credits, intentCampaign: undefined, tier, kling4Paid: false }).lineItemDescription
     // KINEO-CHECKOUT-FINO-0411 — a linha única do anual; o mensal idem (fundador 04/11: "mais fino").
-    if (!a || !m || a !== `${credits} credits a month · Billed yearly · Cancel anytime`) p.push(`anual ${tier}: "${a}"`)
+    // KINEO-CREDITO-VIRA-FILME-0912 — a linha diz quantos filmes padrão de 15 s cabem, pela função que cobra (arredonda para baixo).
+    const films15 = Math.floor(credits / ec.creditCostForDuration('cinematic_ai', true, 15))
+    if (!a || !m || a !== `About ${films15} films of 15 s a month (${credits} credits) · Billed yearly · Cancel anytime`) p.push(`anual ${tier}: "${a}"`)
     if (a && /Fast videos|priority render queue/i.test(a)) p.push(`anual ${tier} promete o que não existe: ${a}`)
     if (lib.annualLineItemDescription({ billing: 'monthly', tier, credits }) !== null) p.push(`mensal ${tier} deveria seguir a linha de sempre (null aqui)`)
   }
