@@ -39,6 +39,8 @@ import {
   buildAffiliateWidgetSnippet,
 } from '@/lib/growth/affiliateWidget'
 import { resolveAffiliateNextMission } from '@/lib/growth/affiliateNextMission'
+// KINEO-AFILIADOS-FABLE-0912 — a entrada do programa (quem ainda não é afiliado) virou uma página de verdade.
+import AffiliateProgramLanding from '@/components/affiliate/AffiliateProgramLanding'
 
 // KINEO-ORFAOS-CLIQUE-2026-08-14 — este helper era `fetch('/api/events')` cru,
 // sem `session_id`, e os quatro helpers desta família nasceram um do outro por
@@ -69,6 +71,9 @@ interface Commission {
 
 interface AffiliateMe {
   isAffiliate: boolean
+  // KINEO-AFILIADOS-FABLE-0912 — desconto do 1º mês (fonte: AFFILIATE_COUPON_PERCENT, no servidor) e filmes prontos na conta do próprio afiliado.
+  offer?: { first_month_percent?: number }
+  own_films?: number | null
   affiliate?: {
     code: string
     status: string
@@ -388,6 +393,69 @@ function YourLinksTable({ links }: { links: AffiliateMe['links'] }) {
   )
 }
 
+// KINEO-AFILIADOS-FABLE-0912 — a régua do programa no topo do painel: gente que FEZ FILME e gente que PAGOU, não clique.
+// Lê os mesmos totais de 30 dias de "Your links" (readAffiliateLinkStats); sem eles, o bloco não aparece (nada inventado).
+function FunnelStrip({ links }: { links: AffiliateMe['links'] }) {
+  if (!links || !links.available) return null
+  const t = links.totals
+  const n = (v: number) => v.toLocaleString('en-US')
+  const rate = (part: number, whole: number, of: string) => (whole > 0 ? `${Math.round((part / whole) * 100)}% of ${of}` : '—')
+  const steps = [
+    { label: 'Visits', value: t.clicks, note: 'people who opened your link', strong: false },
+    { label: 'Signups', value: t.signups, note: rate(t.signups, t.clicks, 'visits'), strong: false },
+    { label: 'Made a 1st film', value: t.first_film, note: rate(t.first_film, t.signups, 'signups'), strong: true },
+    { label: 'Paid', value: t.paid, note: rate(t.paid, t.signups, 'signups'), strong: true },
+  ]
+  return (
+    <section data-testid="affiliate-funnel-strip" className="rounded-2xl p-5 mb-4" style={{ background: CARD, border: BORDER }} aria-label="From your posts to paying customers">
+      <div className="text-[10px] font-black uppercase tracking-[.16em] mb-3" style={{ color: CYAN }}>
+        From your posts to paying customers · last {links.window_days} days
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {steps.map((s) => (
+          <div key={s.label} className="rounded-xl px-3 py-3" style={{ background: s.strong ? 'var(--accent-soft)' : 'var(--card2)', border: BORDER }}>
+            <div className="text-[10px] font-black uppercase tracking-wider" style={{ color: s.strong ? CYAN : MUTED }}>{s.label}</div>
+            <div className="font-black tabular-nums" style={{ fontSize: '1.7rem', lineHeight: 1.15, color: TEXT }}>{n(s.value)}</div>
+            <div className="text-[11px]" style={{ color: MUTED }}>{s.note}</div>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs mt-3 mb-0" style={{ color: MUTED, lineHeight: 1.5 }}>
+        The two highlighted numbers are the ones that pay: a person who makes a first film is the one who subscribes.
+      </p>
+    </section>
+  )
+}
+
+// KINEO-AFILIADOS-FABLE-0912 — o post que vende mostra um filme feito aqui. `own_films` vem de /api/affiliate/me
+// (contagem de vídeos `completed` da própria conta); nulo = não deu para contar, e o cartão não aparece.
+function OwnFilmCard({ ownFilms }: { ownFilms: number | null | undefined }) {
+  if (typeof ownFilms !== 'number') return null
+  const none = ownFilms === 0
+  return (
+    <section data-testid="affiliate-own-film-card" className="rounded-2xl p-5 mb-4 flex flex-col sm:flex-row sm:items-center gap-4" style={{ background: CARD, border: BORDER }}>
+      <div className="flex-1">
+        <div className="text-[10px] font-black uppercase tracking-[.16em] mb-1" style={{ color: CYAN }}>
+          {none ? 'Step one · make the film you will post' : `Your films · ${ownFilms.toLocaleString('en-US')} ready`}
+        </div>
+        <p className="text-sm" style={{ color: TEXT, lineHeight: 1.5, margin: 0 }}>
+          {none
+            ? 'A bare link brings visits. A film your audience just watched brings customers. Make one on a topic they already follow, then post it with your link or coupon.'
+            : 'Post one of the films you already made, with your link in the description or your coupon said out loud. A film your audience just watched sells better than a bare link.'}
+        </p>
+      </div>
+      <Link
+        href={none ? '/generate' : '/library'}
+        onClick={() => trackAffiliateEvent('affiliate_own_film_cta_clicked', { own_films: ownFilms })}
+        className="rounded-xl px-5 py-2.5 text-sm font-black text-center"
+        style={{ background: none ? 'var(--indigo)' : 'var(--accent-soft)', color: none ? 'var(--on-accent)' : CYAN, border: BORDER, textDecoration: 'none', whiteSpace: 'nowrap' }}
+      >
+        {none ? 'Make your first film' : 'Open your Library'}
+      </Link>
+    </section>
+  )
+}
+
 function Kpi({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
     <div className="rounded-2xl p-4" style={{ background: CARD, border: BORDER }}>
@@ -428,6 +496,9 @@ export default function AffiliatePage() {
         setData(json)
         setAuthRequired(false)
       } else if (res.status === 401) {
+        // KINEO-AFILIADOS-FABLE-0912 — o 401 traz só a oferta pública (desconto do 1º mês) para a entrada deslogada.
+        const json = (await res.json().catch(() => null)) as Pick<AffiliateMe, 'offer'> | null
+        if (json?.offer) setData({ isAffiliate: false, offer: json.offer })
         setAuthRequired(true)
       }
     } catch {
@@ -524,79 +595,20 @@ export default function AffiliatePage() {
     )
   }
 
-  if (authRequired) {
+  // ── Not signed in, or signed in and not an affiliate yet → the program page ──
+  // KINEO-AFILIADOS-FABLE-0912 — as duas entradas eram um cartão com emoji; agora são a mesma página do programa,
+  // com o botão certo para cada caso (criar conta, ou "Apply to become an affiliate").
+  if (authRequired || !data || !data.isAffiliate) {
+    const pct = data?.offer?.first_month_percent
     return (
       <div className={wrap}>
         <style dangerouslySetInnerHTML={{ __html: AFFILIATE_PRESENTATION_CSS }} />
-        <div
-          className="rounded-2xl p-8 text-center"
-          style={{ background: CARD, border: '1px solid var(--border)' }}
-        >
-          <div className="text-5xl mb-4">🤝</div>
-          <h1 className="font-black tracking-tight mb-3" style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', color: TEXT }}>
-            Sign in before applying
-          </h1>
-          <p className="text-sm mb-6 mx-auto" style={{ color: MUTED, maxWidth: 460, lineHeight: 1.6 }}>
-            Your Kineo account owns the affiliate link, dashboard and recurring commission history.
-          </p>
-          <Link
-            href="/signup?redirect=%2Faffiliate&utm_source=affiliate_dashboard&utm_medium=organic&utm_campaign=push33_partner_program"
-            className="inline-block rounded-xl px-7 py-3 text-sm font-black"
-            style={{ background: 'var(--indigo)', color: 'var(--on-accent)', textDecoration: 'none' }}
-          >
-            Create account and continue →
-          </Link>
-          <div className="mt-3 text-xs" style={{ color: MUTED }}>
-            Already have an account? <Link href="/login?redirect=%2Faffiliate" style={{ color: CYAN }}>Sign in</Link>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // ── Not an affiliate → hero + Apply ──────────────────────────────────────
-  if (!data || !data.isAffiliate) {
-    return (
-      <div className={wrap}>
-        <style dangerouslySetInnerHTML={{ __html: AFFILIATE_PRESENTATION_CSS }} />
-        <div
-          className="rounded-2xl p-8 text-center"
-          style={{ background: CARD, border: '1px solid var(--border)', boxShadow: 'var(--sh-card)' }}
-        >
-          <div className="text-5xl mb-4">🤝</div>
-          <h1 className="font-black tracking-tight mb-3" style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', color: TEXT }}>
-            Become an affiliate —{' '}
-            <span
-              style={{
-                color: CYAN,
-              }}
-            >
-              earn {AFFILIATE_COMMISSION_PCT} recurring
-            </span>{' '}
-            on eligible payments
-          </h1>
-          <p className="text-sm mb-6 mx-auto" style={{ color: MUTED, maxWidth: 460, lineHeight: 1.6 }}>
-            Share your link, send people to Kineo, and earn {AFFILIATE_COMMISSION_PCT} recurring on eligible subscription
-            payments from customers you bring. No review queue: your link is active the second you
-            press the button, and starts tracking link visits immediately.
-          </p>
-          <button
-            type="button"
-            onClick={apply}
-            disabled={applying}
-            className="rounded-xl px-7 py-3 text-sm font-black"
-            style={{
-              background: 'var(--indigo)',
-              color: 'var(--on-accent)',
-              boxShadow: 'var(--sh-cta)',
-              border: 'none',
-              cursor: applying ? 'default' : 'pointer',
-              opacity: applying ? 0.7 : 1,
-            }}
-          >
-            {applying ? 'Applying…' : 'Apply to become an affiliate'}
-          </button>
-        </div>
+        <AffiliateProgramLanding
+          signedIn={!authRequired}
+          applying={applying}
+          onApply={apply}
+          firstMonthPercent={typeof pct === 'number' && pct > 0 && pct < 100 ? pct : null}
+        />
       </div>
     )
   }
@@ -787,6 +799,9 @@ export default function AffiliatePage() {
           </button>
         </div>
       ) : null}
+
+      <FunnelStrip links={data.links} />
+      <OwnFilmCard ownFilms={data.own_films} />
 
       {/* Campaign selector. Competitor programs hand partners generic brand
           assets; this keeps attribution first-party and gives each audience a

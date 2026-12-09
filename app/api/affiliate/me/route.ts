@@ -7,7 +7,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
-import { mintCouponIfMissing, type AffiliateCouponAdminDb } from '@/lib/affiliateCoupon'
+import { AFFILIATE_COUPON_PERCENT, mintCouponIfMissing, type AffiliateCouponAdminDb } from '@/lib/affiliateCoupon'
 import { BRL_PER_USD_HOUSE } from '@/lib/settlementCurrency'
 // KINEO-AFILIADOS-40-2026-10-06 — o painel mostra a taxa que o webhook paga (programa = piso), não a gravada na linha.
 import { effectiveAffiliateCommissionRate } from '@/lib/affiliateCommission'
@@ -47,6 +47,11 @@ interface CommissionRow {
   status: string | null
 }
 
+// KINEO-AFILIADOS-FABLE-0912 — a oferta pública do programa (desconto do 1º mês para quem chega pelo link) sai daqui
+// para a página /affiliate, que é de cliente e não pode importar lib/affiliateCoupon.ts (ela carrega a Stripe).
+// Só o percentual: nenhum dado de pessoa, e por isso vai também no 401 e para quem ainda não é afiliado.
+const PUBLIC_OFFER = { first_month_percent: AFFILIATE_COUPON_PERCENT } as const
+
 export async function GET() {
   try {
     const supabase = createClient()
@@ -55,7 +60,7 @@ export async function GET() {
     } = await supabase.auth.getUser()
 
     if (!user) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+      return NextResponse.json({ error: 'Not authenticated', offer: PUBLIC_OFFER }, { status: 401 })
     }
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -76,7 +81,7 @@ export async function GET() {
       .maybeSingle()
 
     if (!affiliate) {
-      return NextResponse.json({ isAffiliate: false })
+      return NextResponse.json({ isAffiliate: false, offer: PUBLIC_OFFER })
     }
 
     const affiliateId = affiliate.id
@@ -181,7 +186,23 @@ export async function GET() {
       links = { available: false }
     }
 
+    // KINEO-AFILIADOS-FABLE-0912 — filmes prontos na conta do PRÓPRIO afiliado (só a contagem). O painel usa para
+    // mandar quem nunca fez um filme fazer o primeiro: 33 de 54 afiliados nunca tinham feito (banco, 09/12).
+    let ownFilms: number | null = null
+    try {
+      const { count, error: filmsErr } = await admin
+        .from('videos')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('status', 'completed')
+      ownFilms = filmsErr ? null : (count ?? 0)
+    } catch {
+      ownFilms = null
+    }
+
     return NextResponse.json({
+      offer: PUBLIC_OFFER,
+      own_films: ownFilms,
       partner_pack: partnerPack,
       links,
       isAffiliate: true,
