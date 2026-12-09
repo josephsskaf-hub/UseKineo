@@ -110,7 +110,7 @@ checa('#1 plano final mantém o vínculo da referência e "Mouth closed"', f1.en
 checa('#1 plano final começa pela última frase', /^Photoreal film\. Final shot, medium-wide framing[^:]*: Marcus climbed back aboard/.test(f1))
 // #2 close-up só sai quando ABRE o texto, sem mutilar palavras
 const fx = (p) => C.planoFinalComUltimaFrase0912(p, 'Irene lifted the glowing machine above her head.', 512)
-checa('#2 "A close-up of the hands" vira "The hands", sem "A the"', /: Irene lifted the glowing machine above her head\. the hands/.test(fx('Photoreal film. A close-up of the hands.')) && !/A the/.test(fx('Photoreal film. A close-up of the hands.')))
+checa('#2 "A close-up of the hands" vira "The hands", sem "A the"', /: Irene lifted the glowing machine above her head\. The hands/.test(fx('Photoreal film. A close-up of the hands.')) && !/A the/.test(fx('Photoreal film. A close-up of the hands.')))
 checa('#2 "Shown in close-up." e "close-ups" ficam intactos', fx('Photoreal film. Shown in close-up.').includes('Shown in close-up.') && fx('Photoreal film. Two close-ups of gears.').includes('Two close-ups of gears.'))
 checa('#2 "Medium close-up on Marcus" fica intacto', fx('Photoreal film. Medium close-up on Marcus.').includes('Medium close-up on Marcus.'))
 // #3 fecho de narrador não vira plano
