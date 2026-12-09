@@ -8,6 +8,7 @@
 import { CLIPES_NOVOS, FILMES_DO_MENU, CRIAR_ANUNCIO_HREF, clipeNovoAnuncio, clipeNovoPoster, clipeNovoVideo } from '@/lib/clipesNos2Lugares'
 import { viaSignup } from '@/lib/homeGaleria'
 import { KIDS_CARTOON_TEMPLATE_PATH, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
+import { WOLF_CARTOON_PREVIEW } from '@/lib/ui/homeFocusedShowcase2511' // KINEO-CARTOON-IGUAL-FILM-0812 — o lobinho da porta Cartoon
 
 export const CREATE_TABS = ['film', 'cartoon', 'ads'] as const
 export type CreateTab = (typeof CREATE_TABS)[number]
@@ -54,6 +55,11 @@ export const CREATE_EXAMPLES: Readonly<Record<CreateTab, readonly CreateExample[
   cartoon: CLIPES_NOVOS.filter(c => c.produto === 'cartoon').map(c => galeria(c, c.title)),
   ads: CLIPES_NOVOS.filter(clipeNovoAnuncio).map(c => galeria(c, null)),
 }
+// KINEO-CARTOON-IGUAL-FILM-0812 [CEO 09/12: "a fileira Try one do Cartoon fica com 4 cartões, como a do Film… de preferência o lobinho"] — só a fileira
+// da caixa nova ganha o lobinho, o desenho aprovado que já abre a porta Cartoon da home (WOLF_CARTOON_PREVIEW, mesmo vídeo e pôster). Sem vídeo novo e
+// sem mexer em CREATE_EXAMPLES.cartoon (a galeria de sempre, a oferta do desenho e o /free-ai-shorts seguem com os mesmos três).
+export const CARTOON_LOBINHO: CreateExample = { id: 'wolf', title: 'The little wolf pup', idea: 'The little wolf pup', video: WOLF_CARTOON_PREVIEW.src, poster: WOLF_CARTOON_PREVIEW.poster }
+export const CARTOONS_DA_FILEIRA: readonly CreateExample[] = [...CREATE_EXAMPLES.cartoon, CARTOON_LOBINHO]
 /** O menor catálogo aprovado de hoje tem três desenhos. Nunca duplicar mídia para preencher uma linha. */
 export const CREATE_EXAMPLES_MIN = 3
 

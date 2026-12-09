@@ -20,7 +20,7 @@ import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
 import SubscriberUpgradeNudge from '@/components/billing/SubscriberUpgradeNudge'
 import { filmVoiceEnabled } from '@/lib/cinematic/filmVoice2511'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
-import { CARTOON_IDEA_MAX_CHARS, CREATE_EVENTS, CREATE_EXAMPLES } from '@/lib/create/tabs'
+import { CARTOON_IDEA_MAX_CHARS, CARTOONS_DA_FILEIRA, CREATE_EVENTS } from '@/lib/create/tabs'
 import { CAIXA_NOVA_CARTOON_CONFIANCA, CAIXA_NOVA_CARTOON_PLACEHOLDER, CAIXA_NOVA_EXEMPLOS_DICA, CAIXA_NOVA_EXEMPLOS_TITULO, CAIXA_NOVA_TITULO } from '@/lib/create/caixaNovaTexto'
 import { KIDS_CARTOON_DURATIONS, KIDS_HANDOFF_PROMPT_MAX_CHARS, KIDS_IDEAS, isKidsCartoonLanguage, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
@@ -80,7 +80,7 @@ export const CARTOON_CAIXA_CSS = `
 
 export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: CartoonNaCaixa; showRecreate: boolean; showClip: boolean }) {
   const caixaRef = useRef<HTMLTextAreaElement>(null)
-  const exemplos = CREATE_EXAMPLES.cartoon
+  const exemplos = CARTOONS_DA_FILEIRA // KINEO-CARTOON-IGUAL-FILM-0812 — 4 cartões, como o Film (os três de sempre + o lobinho)
   const [ativo, setAtivo] = useState<ExemploDaCaixa | null>(null)
   const palco = ativo ?? exemplos[0] ?? null
   const siteNovoActive = useSiteNovoActive()
@@ -214,7 +214,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
           gerar={gerar}
           confianca={CAIXA_NOVA_CARTOON_CONFIANCA}
           nota={debaixo}
-          exemplos={revisando ? [] : exemplos} exemplosTitulo={CAIXA_NOVA_EXEMPLOS_TITULO} exemplosDica={CAIXA_NOVA_EXEMPLOS_DICA}
+          exemplos={revisando ? [] : exemplos} exemplosComTitulo exemplosTitulo={CAIXA_NOVA_EXEMPLOS_TITULO} exemplosDica={CAIXA_NOVA_EXEMPLOS_DICA}
           exemploAtivo={ativo?.id ?? null} aoEscolherExemplo={escolherExemplo}
         />}
         {k.episodios}

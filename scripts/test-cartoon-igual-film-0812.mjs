@@ -8,6 +8,8 @@
 //       /api/generate-video-cinematic, pelos dois caminhos (ideia pronta e ideia escrita), com personagem, duração, língua e legenda trocados.
 //   E · a casca é a do Film: mesmo título, mesma caixa (data-caixa-nova), mesmo botão com o custo da régua do servidor (kidsCartoonCost) e a
 //       página leva o /create/cartoon a ela com as mesmas props de antes (regra da Cora, visitante, painel de venda, personagem e ideia de chegada).
+//   C · [CEO 09/12] a fileira do Cartoon tem 4 cartões (os três de sempre + o lobinho aprovado da home, sem vídeo novo), cada um com o título
+//       escrito sobre a imagem no estilo do Film, número só com post real e o MESMO botão "Use idea" em todos (também no escolhido).
 //   M · mutantes: contador inventado, exemplo que gera, ideia pronta que vira texto, duração/legenda que não chegam ao pedido, custo fora da régua,
 //       página sem a regra da Cora.
 // Offline (docs/studio-na-moldura-1011/runtime.cjs: módulos reais transpilados, hooks emulados, rede como dublê). Rodar: npx tsx scripts/test-cartoon-igual-film-0812.mjs
@@ -174,7 +176,7 @@ async function casosE(o) {
   const ramo = page.split('\n').find(l => l.includes("if (params.tab === 'cartoon') return wrapSiteNovo(")) ?? ''
   return [
     ['E1 mesmo esqueleto do Film: título, caixa nova, "Try:", chips, botão, confiança e "Try one"', html.includes('<h1 id="cx-titulo" class="cx-titulo">What do you want to make?</h1>') && html.includes('data-caixa-nova') && html.includes('data-cx-ideias') &&
-      ['personagem', 'duracao', 'narracao', 'legenda'].every(c => html.includes(`data-cx-chip="${c}"`)) && html.includes('id="cx-confianca"') && html.includes('data-cx-vitrine="3"') && html.includes('data-create-shell="cartoon"')],
+      ['personagem', 'duracao', 'narracao', 'legenda'].every(c => html.includes(`data-cx-chip="${c}"`)) && html.includes('id="cx-confianca"') && html.includes('data-cx-vitrine="4"') && html.includes('data-create-shell="cartoon"')],
     ['E2 o custo do botão é o da régua do servidor (kidsCartoonCost da duração escolhida)', [].concat(botao.props.children).some(c => c && c.props && [].concat(c.props.children).join('').includes(String(custo(35))))],
     ['E3 a página leva o /create/cartoon à caixa nova com as MESMAS props de antes', ramo.includes('<KidsCartoonNaCaixa ') && ramo.includes('coraAllowed={loggedIn && isConfirmedFounder(user)}') && ramo.includes('visitante={!loggedIn}') &&
       ramo.includes('accountId={loggedIn ? user?.id : null}') && ramo.includes("ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')}") && ramo.includes('episodios={loggedIn ? <KidsVendaPanel /> : null}') && ramo.includes('planSeries')],
@@ -182,10 +184,36 @@ async function casosE(o) {
   ]
 }
 
+async function casosC(o) {
+  const t = aba(o)
+  preparar(t, RESPOSTAS)
+  const Tpl = t.m('components/kidsCartoon/KidsCartoonTemplate').default, Casca = t.m(CASCA).default
+  const tabs = t.m('lib/create/tabs'), stats = t.m(STATS), lobo = t.m('lib/ui/homeFocusedShowcase2511').WOLF_CARTOON_PREVIEW
+  t.mount(React.createElement(Tpl, { accountId: null, moldura: k => React.createElement(Casca, { k, showRecreate: true, showClip: false }) }))
+  await t.settle()
+  const cartoes = () => [...t.html().matchAll(/<button[^>]*data-cx-exemplo="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)].map(([, id, corpo]) => ({ id, corpo }))
+  const antes = cartoes(), fila = tabs.CARTOONS_DA_FILEIRA
+  const fs = await import('node:fs'), existe = u => fs.existsSync(R.ROOT + '/public' + u)
+  const usar = c => (c.corpo.match(/<span class="cx-exemplo-usar"[^>]*>([^<]*)<\/span>/) ?? [])[1]
+  const out = [
+    ['C1 4 cartões: os três desenhos de sempre e o lobinho aprovado da home (mesmo vídeo e pôster, arquivos que já existem)', antes.length === 4 &&
+      JSON.stringify(antes.map(c => c.id)) === JSON.stringify([...tabs.CREATE_EXAMPLES.cartoon.map(e => e.id), 'wolf']) && fila[3]?.video === lobo.src && fila[3]?.poster === lobo.poster &&
+      fila.every(e => existe(e.poster) && (e.video.startsWith('http') || existe(e.video))) && new Set(fila.map(e => e.video)).size === 4 && tabs.CREATE_EXAMPLES.cartoon.length === 3],
+    ['C2 cada cartão do desenho mostra o título curto sobre a imagem (o mesmo título que vira a ideia)', antes.every(c => { const e = fila.find(x => x.id === c.id); return e && e.title.length <= 40 && c.corpo.includes(`<span class="cx-exemplo-titulo" aria-hidden="true"><span>${e.title}</span></span>`) && e.idea === e.title })],
+    ['C3 número de views só com post real (nenhum desenho tem post hoje: nenhum número)', antes.every(c => Boolean(stats.cardStatFor(fila.find(x => x.id === c.id)?.video)) === c.corpo.includes('data-contagem-social'))],
+  ]
+  if (!antes.some(c => c.id === 'wolf')) return [...out, ['C4 o botão é "Use idea" em todos os cartões, também no escolhido (sem o lobinho não há o que escolher)', false]]
+  t.click(p => p['data-cx-exemplo'] === 'wolf', 'lobinho')
+  await t.settle()
+  const depois = cartoes()
+  out.push(['C4 o botão é "Use idea" em todos os cartões, também no escolhido', [...antes, ...depois].every(c => usar(c) === 'Use idea') && depois.length === 4 && /class="cx-exemplo cx-exemplo-ativo"[^>]*data-cx-exemplo="wolf"/.test(t.html()) && t.one(p => p.id === 'cx-ideia', 'caixa').props.value === 'The little wolf pup'])
+  return out
+}
+
 async function checar(o = {}) {
   const out = []
   const safe = async (nome, f) => { try { out.push(...await f(o)) } catch (e) { out.push([`${nome} (erro: ${String(e?.message ?? e).slice(0, 160)})`, false]) } }
-  await safe('V', casosV); await safe('U', casosU); await safe('P', casosP); await safe('E', casosE)
+  await safe('V', casosV); await safe('U', casosU); await safe('P', casosP); await safe('E', casosE); await safe('C', casosC)
   return out
 }
 
@@ -195,7 +223,13 @@ for (const [n, ok] of base) { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}`); if 
 
 const casca = src({}, CASCA), contagem = src({}, CONTAGEM), stats = src({}, STATS), page = src({}, PAGE), tpl = src({}, TPL)
 const troca = (texto, de, para) => { if (!texto.includes(de)) throw new Error('mutante sem âncora: ' + de.slice(0, 60)); return texto.replace(de, para) }
+const tabsSrc = src({}, 'lib/create/tabs.ts')
 const MUTANTES = [
+  ['X10 fileira do desenho sem o lobinho', { 'lib/create/tabs.ts': troca(tabsSrc, '[...CREATE_EXAMPLES.cartoon, CARTOON_LOBINHO]', '[...CREATE_EXAMPLES.cartoon]') }, 'C1'],
+  ['X11 lobinho com vídeo novo, fora do aprovado', { 'lib/create/tabs.ts': troca(tabsSrc, 'video: WOLF_CARTOON_PREVIEW.src', "video: '/previews/lobinho-novo.mp4'") }, 'C1'],
+  ['X12 cartão do desenho sem título', { [CASCA]: troca(casca, ' exemplosComTitulo exemplosTitulo=', ' exemplosTitulo=') }, 'C2'],
+  ['X13 número inventado no desenho', { [CONTAGEM]: troca(contagem, 'if (!s) return null', "if (!s) return video?.includes('werewolf') ? <span data-contagem-social=\"x\">9K</span> : null") }, 'C3'],
+  ['X14 botão que muda no cartão escolhido', { [CAIXA]: troca(src({}, CAIXA), 'aria-hidden="true">Use idea</span>', "aria-hidden=\"true\">{ativo ? 'Selected ✓' : 'Use idea'}</span>") }, 'C4'],
   ['X1 contador que inventa número sem post', { [CONTAGEM]: troca(contagem, 'if (!s) return null', "if (!s) return <span data-contagem-social=\"inventado\">1.2K</span>") }, 'V4'],
   ['X2 número em filme sem post real', { [STATS]: troca(stats, "  'filme-veteranos':", "  'filme-mary-celeste': { views: 5_000, likes: 100, source: 'Instagram', url: 'https://www.instagram.com/usekineo/reel/x/', checked: '2026-12-08' },\n  'filme-veteranos':") }, 'V5'],
   ['X3 exemplo do desenho que já escreve a história', { [CASCA]: troca(casca, "void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: e.id, box: 'caixa_nova' })", "void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: e.id, box: 'caixa_nova' }); void k.write()") }, 'U3'],
@@ -207,7 +241,7 @@ const MUTANTES = [
   ['X9 Film: cartão que também aperta o Generate', { [CAIXA]: troca(src({}, CAIXA), 'ativo={p.exemploAtivo} aoEscolher={p.aoEscolherExemplo} />', 'ativo={p.exemploAtivo} aoEscolher={e => { p.aoEscolherExemplo(e); p.gerar.aoClicar() }} />') }, 'U1'],
 ]
 for (const [nome, fontes, alvo] of MUTANTES) {
-  const r = (await checar(fontes)).find(([n]) => n.startsWith(alvo))
+  const todos = await checar(fontes); const r = todos.find(([n]) => n.startsWith(alvo)); if (process.env.DEPURA && !(r && !r[1])) console.log(todos.filter(([n]) => n.startsWith(alvo[0])))
   const pego = r && !r[1]
   console.log(`  ${pego ? 'ok  ' : 'FAIL'} ${nome} é pego por ${alvo}`)
   if (!pego) falhas++

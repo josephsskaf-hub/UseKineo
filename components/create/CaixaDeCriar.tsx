@@ -51,6 +51,8 @@ export interface CaixaDeCriarProps {
   filmVoicePicker?: ReactNode
   exemplos: readonly ExemploDaCaixa[]
   exemplosTitulo: string
+  /** KINEO-CARTOON-IGUAL-FILM-0812 — Cartoon: o vídeo não traz o título gravado (o do Film traz), então o cartão o escreve por cima, no mesmo estilo. */
+  exemplosComTitulo?: boolean
   exemplosDica: string
   exemploAtivo: string | null
   aoEscolherExemplo: (e: ExemploDaCaixa) => void
@@ -152,7 +154,7 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
     <ul className="cx-confianca" id="cx-confianca" aria-label="Before you generate">
       {p.confianca.map(f => <li key={f}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>{f}</li>)}
     </ul>
-    {p.exemplos.length > 0 ? <Fileira exemplos={p.exemplos} titulo={p.exemplosTitulo} dica={p.exemplosDica} ativo={p.exemploAtivo} aoEscolher={p.aoEscolherExemplo} /> : null}
+    {p.exemplos.length > 0 ? <Fileira exemplos={p.exemplos} comTitulo={p.exemplosComTitulo === true} titulo={p.exemplosTitulo} dica={p.exemplosDica} ativo={p.exemploAtivo} aoEscolher={p.aoEscolherExemplo} /> : null}
   </section>
 }
 
@@ -160,7 +162,7 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
 // A fileira de vitrine dos serviços de streaming: cartões um pouco maiores, o próximo cortado na borda, rola com encaixe (scroll-snap), arrasta no
 // celular (rolagem nativa) e tem setas no computador, que só aparecem quando há para onde ir. Com 3 itens fica alinhada à esquerda, sem seta.
 // O cartão continua só PREENCHENDO a caixa (aoEscolher): nada começa sozinho. O número só aparece onde há post real (ContagemSocial → cardSocialStats).
-function Fileira({ exemplos, titulo, dica, ativo, aoEscolher }: { exemplos: readonly ExemploDaCaixa[]; titulo: string; dica: string; ativo: string | null; aoEscolher: (e: ExemploDaCaixa) => void }) {
+function Fileira({ exemplos, comTitulo, titulo, dica, ativo, aoEscolher }: { exemplos: readonly ExemploDaCaixa[]; comTitulo: boolean; titulo: string; dica: string; ativo: string | null; aoEscolher: (e: ExemploDaCaixa) => void }) {
   const trilho = useRef<HTMLDivElement>(null)
   const [borda, setBorda] = useState({ antes: false, depois: false })
   const medir = useCallback(() => {
@@ -187,7 +189,7 @@ function Fileira({ exemplos, titulo, dica, ativo, aoEscolher }: { exemplos: read
     <div className="cx-exemplos-topo"><h2 id="cx-exemplos-titulo">{titulo}</h2><p>{dica}</p></div>
     <div className="cx-vitrine" data-antes={borda.antes ? '' : undefined} data-depois={borda.depois ? '' : undefined}>
       <div className="cx-fileira" ref={trilho} onScroll={medir}>
-        {exemplos.map(e => <Exemplo key={e.id} e={e} ativo={ativo === e.id} aoEscolher={() => aoEscolher(e)} />)}
+        {exemplos.map(e => <Exemplo key={e.id} e={e} comTitulo={comTitulo} ativo={ativo === e.id} aoEscolher={() => aoEscolher(e)} />)}
       </div>
       {/* As setas são atalho do mouse: o teclado anda pelos próprios cartões (o foco rola a fileira), por isso ficam fora da ordem do Tab. */}
       <button type="button" className="cx-seta cx-seta-antes" aria-hidden="true" tabIndex={-1} hidden={!borda.antes} data-cx-seta="antes" onClick={() => andar(-1)}>
@@ -218,14 +220,16 @@ function Foto({ foto, onSettings, onChip }: { foto: FotoDaCaixa; onSettings: () 
   </>
 }
 
-function Exemplo({ e, ativo, aoEscolher }: { e: ExemploDaCaixa; ativo: boolean; aoEscolher: () => void }) {
+function Exemplo({ e, comTitulo, ativo, aoEscolher }: { e: ExemploDaCaixa; comTitulo: boolean; ativo: boolean; aoEscolher: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
   return <button type="button" className={ativo ? 'cx-exemplo cx-exemplo-ativo' : 'cx-exemplo'} data-cx-exemplo={e.id} aria-pressed={ativo} aria-label={`Use the idea: ${e.title}`} onClick={aoEscolher}
     onPointerEnter={() => { const v = video.current; if (v) { v.muted = true; void v.play().catch(() => {}) } }}
     onPointerLeave={() => { const v = video.current; if (v) { v.pause(); v.currentTime = 0 } }}>
     <video ref={video} src={e.video} poster={e.poster} muted loop playsInline preload="none" aria-hidden="true" />
     <span className="cx-exemplo-nome"><ContagemSocial video={e.video} /></span>
+    {comTitulo ? <span className="cx-exemplo-titulo" aria-hidden="true"><span>{e.title}</span></span> : null}
     <span className="sr-only">{e.title}</span>
-    <span className="cx-exemplo-usar" aria-hidden="true">{ativo ? 'Selected ✓' : 'Use idea'}</span>
+    {/* KINEO-CARTOON-IGUAL-FILM-0812 [CEO 09/12] — o botão é o mesmo em todos os cartões; o escolhido se vê pela borda (cx-exemplo-ativo) e por aria-pressed. */}
+    <span className="cx-exemplo-usar" aria-hidden="true">Use idea</span>
   </button>
 }
