@@ -127,6 +127,7 @@ const EPOCA_FRASE_RE = /(?:period piece set strictly in the year (?:\d+\s*(?:A\.
 // Época na frente do plano, curta ou longa ("…in the year 1912: every person … as it really looked then."), e o meio ("Photoreal film.").
 const EPOCA_OU_MEIO_NA_FRENTE_RE = [
   /^(?:Photoreal|3D animated|2D animated) film\.+\s*/i,
+  /^period piece set strictly in the year \d+\s*(?:A\.D\.|B\.C\.)\s*/i, // "79 A.D." inteiro, antes da forma geral
   /^period piece set strictly in [^:.]*(?:\d+\s*(?:A\.D\.|B\.C\.))?(?::[^.]*)?\.+\s*/i,
   /^Period setting:\s*[^.]*\.+\s*/i,
 ]
@@ -188,35 +189,48 @@ export const OMNI_LONGO_REGRA_FIGURINO_0912 =
 
 // Só equipamento de ofício concreto (sem "armor", que vira metáfora: "emotional armor" — revisor 09/12, #6).
 const EQUIPAMENTO_RE = /\b(?:(?:brass|copper|diving|canvas|rubber|space|flight|pressure|protective|hazmat|welding|fire|riot|racing)\s+(?:helmet|suit|mask|goggles)s?|diving suit|wetsuit|spacesuits?|space suit|flight suit|scuba (?:gear|tank|mask))\b/gi
-const TIRA_EQUIPAMENTO_RE = /\b(?:(?:pull(?:ed|s|ing)?|took|tak(?:e|es|ing)|strip(?:ped|s|ping)?|peel(?:ed|s|ing)?|shrug(?:ged|s)?)\s+off\b|remov(?:e|ed|es|ing)\b|unbolt|unstrap|unbuckl|unzip)/i
+// "Tirou" só quando o verbo vem até 3 palavras antes da peça ("pulled off his helmet"); "the plane took off … flight suit" não tira (revisor 09/12, 2ª).
+const TIRA_PECA_RE = /\b(?:(?:pull(?:ed|s|ing)?|took|tak(?:e|es|ing)|strip(?:ped|s|ping)?|peel(?:ed|s|ing)?|shrug(?:ged|s)?)\s+off|remov(?:e|ed|es|ing)|unbolt(?:ed|s)?|unstrap(?:ped|s)?|unbuckl(?:e|ed|es)|unzip(?:ped|s)?)\s+(?:[\w'-]+\s+){0,3}?(helmet|suit|mask|goggles|wetsuit|spacesuit|gear|tank)s?\b/gi
 
 const frasesSimples = (texto: string): string[] => limpaEspaco(texto).split(/(?<=[.!?])\s+/).filter(Boolean)
 const equipamentosDaFrase = (frase: string): string[] => Array.from(frase.matchAll(EQUIPAMENTO_RE), (m) => m[0].toLowerCase())
+const pecasTiradas = (frase: string): string[] => Array.from(frase.matchAll(TIRA_PECA_RE), (m) => m[1].toLowerCase())
 
 /**
- * Equipamento que está no corpo nesta Parte: o que a narração ANTERIOR vestiu e não tirou, mais o que a narração
- * DESTA Parte veste (no máximo 3). Frase que tira ("pulled off his helmet") tira o que cita.
+ * Equipamento desta Parte: `herdado` = vestido na narração ANTERIOR e não tirado (está no corpo desde o 1º plano);
+ * `novo` = vestido na narração DESTA Parte (só depois de vestir). No máximo 3 no total.
  */
-export function equipamentoAtivo0912(narracaoAnterior: string, narracaoDaParte: string): string[] {
-  const ativo: string[] = []
+export function equipamentoDaParte0912(narracaoAnterior: string, narracaoDaParte: string): { herdado: string[]; novo: string[] } {
+  const herdado: string[] = []
   for (const frase of frasesSimples(narracaoAnterior)) {
-    const eq = equipamentosDaFrase(frase)
-    if (TIRA_EQUIPAMENTO_RE.test(frase)) {
-      for (const g of eq) { const i = ativo.indexOf(g); if (i >= 0) ativo.splice(i, 1) }
-    } else {
-      for (const g of eq) if (!ativo.includes(g)) ativo.push(g)
-    }
+    const tiradas = pecasTiradas(frase)
+    for (const g of equipamentosDaFrase(frase)) if (!herdado.includes(g) && !tiradas.some((p) => g.endsWith(p))) herdado.push(g)
+    for (const p of tiradas) for (let i = herdado.length - 1; i >= 0; i--) if (herdado[i].endsWith(p)) herdado.splice(i, 1)
   }
+  const novo: string[] = []
   for (const frase of frasesSimples(narracaoDaParte)) {
-    if (TIRA_EQUIPAMENTO_RE.test(frase)) continue
-    for (const g of equipamentosDaFrase(frase)) if (!ativo.includes(g)) ativo.push(g)
+    const tiradas = pecasTiradas(frase)
+    for (const g of equipamentosDaFrase(frase)) if (!herdado.includes(g) && !novo.includes(g) && !tiradas.some((p) => g.endsWith(p))) novo.push(g)
   }
-  return ativo.slice(0, 3)
+  const h = herdado.slice(0, 3)
+  return { herdado: h, novo: novo.slice(0, Math.max(0, 3 - h.length)) }
 }
 
-export function clausulaEquipamento0912(equipamentos: readonly string[]): string | null {
-  if (!equipamentos.length) return null
-  return `WARDROBE CONTINUITY: in this Part the ${equipamentos.join(' and ')} ${equipamentos.length > 1 ? 'are' : 'is'} worn; keep that gear on in every shot unless a shot shows it being taken off.`
+/** Tudo o que está ou entra no corpo nesta Parte (herdado + novo). */
+export function equipamentoAtivo0912(narracaoAnterior: string, narracaoDaParte: string): string[] {
+  const { herdado, novo } = equipamentoDaParte0912(narracaoAnterior, narracaoDaParte)
+  return [...herdado, ...novo]
+}
+
+const listaPecas = (xs: readonly string[]) => xs.join(' and ')
+
+/** Herdado: vestido desde o 1º plano. Novo: só depois do plano que o veste. */
+export function clausulaEquipamento0912(herdado: readonly string[], novo: readonly string[] = []): string | null {
+  const partes: string[] = []
+  if (herdado.length) partes.push(`the ${listaPecas(herdado)} ${herdado.length > 1 ? 'are' : 'is'} already on from the first shot of this Part`)
+  if (novo.length) partes.push(`once a shot puts on the ${listaPecas(novo)}, ${novo.length > 1 ? 'they stay' : 'it stays'} on in the later shots`)
+  if (!partes.length) return null
+  return `WARDROBE CONTINUITY: ${partes.join('; ')}; take gear off only in a shot that shows it being taken off.`
 }
 
 // Frase final que não é imagem (fecho de narrador, chamada para seguir): não vira plano (revisor 09/12, #3).
@@ -244,7 +258,7 @@ function cortaPorFrase(s: string, teto: number): string {
   const esp = corte.lastIndexOf(' ')
   // Corte no meio da frase: tira a palavra solta do fim ("labels or") e fecha com ponto.
   let t = (esp > 0 ? corte.slice(0, esp) : corte).replace(/[,;:\s]+$/, '').trim()
-  for (let i = 0; i < 3; i++) t = t.replace(/[,;:\s]+(?:or|and|of|the|a|an|with|to|in|on|at|as|by|for|while|his|her|their)$/i, '').trim()
+  for (let i = 0; i < 3; i++) t = t.replace(/[,;:\s]+(?:or|and|of|the|a|an|with|to|in|on|at|as|by|for|while|his|her|their|its|beside|near|into|onto|from|over|under|around|through|toward|towards|across|behind|after|before|that|which)$/i, '').trim()
   return t ? `${t.replace(/[,;:]+$/, '')}.` : ''
 }
 
@@ -270,10 +284,18 @@ export function planoFinalComUltimaFrase0912(promptPlano: string, ultimaFrase: s
   const estilo = corpo.slice(0, corpo.length - semFrente.length).trim() ? `${corpo.slice(0, corpo.length - semFrente.length).trim()} ` : ''
   // Só o close-up que ABRE o texto do planejador sai (o fecho é médio-aberto); palavras no meio ficam intactas.
   const resto = corpo.slice(estilo.length).trim().replace(/^(?:an?\s+)?(?:extreme\s+)?close-up(?:\s+shot)?\s+(?:of|on)\s+/i, '')
-  const frase = cortaPorFrase(/[.!?]$/.test(ultimaFrase) ? ultimaFrase : `${ultimaFrase}.`, 260)
-  const cabeca = `${estilo}Final shot, medium-wide framing so the whole action and its object are visible: ${frase}`
+  // Ordem de prioridade no teto (revisor 09/12, 2ª passada): vínculo + "Mouth closed" > rótulo do fecho > última frase > estilo/época > resto.
   const cauda = `${vinculo ? ` ${vinculo}` : ''}${tinhaBoca ? ' Mouth closed, no speaking.' : ''}`
-  const espaco = teto - Array.from(cabeca).length - Array.from(cauda).length - 1
-  const meio = cortaPorFrase(resto, espaco)
-  return limpaEspaco(`${cabeca}${meio ? ` ${meio}` : ''}${cauda}`)
+  const rotulo = 'Final shot, medium-wide framing so the whole action and its object are visible: '
+  // A época longa ("…in the year 1912: every person … as it really looked then.") vira a curta ("…in the year 1912.") no fecho.
+  const estiloSemLonga = estilo.replace(/(period piece set strictly in the year [^:.]+):[^.]*\./i, '$1.')
+  const estiloCurto = estiloSemLonga.trim() ? `${cortaPorFrase(estiloSemLonga, 80)} `.replace(/^\s+$/, '') : ''
+  const cps = (s: string) => Array.from(s).length
+  const tetoFrase = Math.min(260, teto - cps(estiloCurto) - cps(rotulo) - cps(cauda) - 1)
+  if (tetoFrase < 40) return base // sem espaço para a frase inteira: fica o plano de antes (já dentro do teto)
+  const frase = cortaPorFrase(/[.!?]$/.test(ultimaFrase) ? ultimaFrase : `${ultimaFrase}.`, tetoFrase)
+  const cabeca = `${estiloCurto}${rotulo}${frase}`
+  const meio = cortaPorFrase(resto, teto - cps(cabeca) - cps(cauda) - 1)
+  const saida = limpaEspaco(`${cabeca}${meio ? ` ${meio}` : ''}${cauda}`)
+  return cps(saida) <= teto ? saida : base // guarda final: nunca passa do teto
 }

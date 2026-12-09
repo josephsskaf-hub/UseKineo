@@ -64,7 +64,7 @@ checa('plano só com ficha (sem ação) fica como veio', C.acaoAntesDaIdentidade
 const r4 = C.acaoAntesDaIdentidade0912(CENAS[3].prompt)
 checa('época uma vez só por plano', (r4.match(/1912/g) ?? []).length === 1)
 checa('equipamento ativo: veste na Parte', JSON.stringify(C.equipamentoAtivo0912('', NARR)) === JSON.stringify(['brass helmet', 'canvas suit']))
-checa('sem equipamento: sem cláusula', C.clausulaEquipamento0912(C.equipamentoAtivo0912('', 'pilot Amelia landed her biplane')) === null)
+checa('sem equipamento: sem cláusula', C.clausulaEquipamento0912([], C.equipamentoAtivo0912('', 'pilot Amelia landed her biplane')) === null)
 const fin = C.planoFinalComUltimaFrase0912('Photoreal film. Close-up of Marcus removing his helmet. Mouth closed, no speaking.', 'Marcus climbed back aboard, pulled off his helmet, and stared at the strange machine glowing in the sunset.')
 checa('plano final ganha a última frase na frente, médio-aberto', /^Photoreal film\. Final shot, medium-wide framing[^:]*: Marcus climbed back aboard/.test(fin) && fin.endsWith('Mouth closed, no speaking.'))
 const jaTem = 'Photoreal film. Depict this exact action and setting: Marcus climbed back aboard, pulled off his helmet, and stared at the strange machine glowing in the sunset. Mouth closed, no speaking.'
@@ -79,7 +79,7 @@ for (const p of pedacos) checa(`a ação "${p}" chega ao Gemini`, todos.some((x)
 checa('todo plano cabe no teto de 512', todos.every((x) => Array.from(x).length <= 512))
 const p1 = pl ? String(pl.blocos[0].input.prompt) : ''
 checa('cabeçalho deixa o equipamento da história entrar', p1.includes('except work gear the story puts on') && !p1.includes('headwear and outfit identical'))
-checa('Parte com capacete/escafandro na narração ganha a continuidade de figurino', pl ? pl.blocos.slice(1).every((b) => /WARDROBE CONTINUITY: in this Part the brass helmet and canvas suit are worn/.test(String(b.input.prompt))) : false)
+checa('Parte com capacete/escafandro na narração ganha a continuidade de figurino', pl ? pl.blocos.slice(1).every((b) => /WARDROBE CONTINUITY: the brass helmet and canvas suit are already on from the first shot of this Part/.test(String(b.input.prompt))) : false)
 const ult = todos[todos.length - 1] ?? ''
 checa('último plano do filme mostra a última frase narrada', /stared at the strange machine glowing in the sunset/.test(ult))
 const plFim = M.montarBlocosOmni0612(baseFim())
@@ -129,6 +129,23 @@ checa('#5 continuidade sem a época longa na frente', C.semEpocaNaFrente0912('Ph
 checa('#6 capacete tirado na Parte anterior não volta', JSON.stringify(C.equipamentoAtivo0912('Irene checked his brass helmet. Marcus pulled off his brass helmet on deck.', 'Marcus sat with the crew.')) === '[]')
 checa('#6 "emotional armor" não dispara', C.equipamentoAtivo0912('', 'She wore an emotional armor all day.').length === 0)
 
+// Revisor 09/12, 2ª passada
+const p1Wardrobe = pl ? String(pl.blocos[0].input.prompt) : ''
+checa('2ª #W Parte 1: o equipamento só entra depois do plano que o veste', /WARDROBE CONTINUITY: once a shot puts on the brass helmet and canvas suit, they stay on in the later shots/.test(p1Wardrobe) && !/already on from the first shot/.test(p1Wardrobe))
+checa('2ª #W "the plane took off … flight suit" não tira o macacão', JSON.stringify(C.equipamentoAtivo0912('Amelia zipped up her flight suit. The plane took off from the ice with Amelia in her flight suit.', 'She banked over the peaks.')) === '["flight suit"]')
+checa('2ª #W "pulled off his helmet" tira o capacete de latão', JSON.stringify(C.equipamentoAtivo0912('Irene checked his brass helmet. Marcus pulled off his helmet on deck.', 'Marcus smiled.')) === '[]')
+checa('2ª #E "79 A.D." na frente sai inteiro', C.semEpocaNaFrente0912('Photoreal film. period piece set strictly in the year 79 A.D. The city burns at dusk.') === 'The city burns at dusk.')
+// 2ª #1: o plano final nunca passa de 512 (35 s, 2 referências, época longa, última frase longa)
+const ERA_LONGA = 'Photoreal film. period piece set strictly in the year 1912: every person, building, street, vehicle and object belongs to that exact time, with period-correct clothing and tools, as it really looked then. '
+const fraseLonga = 'Marcus climbed back aboard the salvage boat in the last orange light of the evening, pulled off his heavy brass helmet with both hands, set it down beside the coiled ropes, and stared for a long silent moment at the strange bronze machine glowing on the wet wooden deck while Irene and the sailors gathered around him.'
+const CENAS_35 = [CENAS[0], CENAS[1], { ...CENAS[4], prompt: ERA_LONGA + FICHA_M + ' ' + FICHA_I + ' Close-up of Marcus and Irene on deck at sunset beside the machine, ropes and buckets all around, gulls overhead, the sea burning orange behind them' + SEM_TEXTO, voiceover: fraseLonga, seconds: 12 }]
+for (const g of [true, false]) {
+  const p35 = M.montarBlocosOmni0612(base({ segundosAlvo: 35, cenas: CENAS_35, narracaoCompleta: CENAS_35.map((c) => c.voiceover).join(' '), guias0812: g }))
+  const t35 = p35 ? planos(p35) : []
+  checa(`2ª #1 35 s com época longa (guias ${g}): todo plano ≤ 512`, t35.length > 0 && t35.every((x) => Array.from(x).length <= 512))
+}
+const cap = C.planoFinalComUltimaFrase0912(ERA_LONGA + 'Close-up of the machine. Marcus Hale (the person in the first reference image) and Irene Dukas (the person in the second reference image) clearly visible together in the foreground performing the action. Mouth closed, no speaking.', fraseLonga, 512)
+checa('2ª #1 plano final direto: ≤ 512 e o vínculo fica', Array.from(cap).length <= 512 && cap.endsWith('clearly visible together in the foreground performing the action. Mouth closed, no speaking.'))
 // #5 chave off = a montagem do commit anterior (c47c31aff), byte a byte
 const antigo = (p) => execSync(`git show c47c31aff:${p}`, { encoding: 'utf8' }).replace(/\r\n/g, '\n')
 const MOff2 = carrega(MOD_MULTI, MUT_OFF)
@@ -170,3 +187,4 @@ for (const [nome, mut] of mutantes) {
 console.log(`\n${ok} ok, ${falhas.length} falhas`)
 if (falhas.length) process.exit(1)
 if (process.env.MOSTRAR_0912) { const a = M.montarBlocosOmni0612(baseFim()); for (const b of a.blocos) console.log('\n=== PARTE ' + (b.indice + 1) + '\n' + b.input.prompt) }
+if (process.env.MOSTRAR_CAP_0912) { console.log('\nCAP ' + Array.from(cap).length + ': ' + cap) }

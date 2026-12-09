@@ -21,7 +21,7 @@ import {
   type ModosGuias0812,
 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 — G1, G2, G3, G7 atrás de chaves próprias nascendo 'internal'
 import { omniLongoContinuidadeLigada0912, resumoUltimaAcao0912, semPontoFinal0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
-import { omniLongoAcaoPrimeiroLigada0912, acaoAntesDaIdentidade0912, OMNI_LONGO_REGRA_FIGURINO_0912, equipamentoAtivo0912, clausulaEquipamento0912, semEpocaNaFrente0912, ultimaFraseNarrada0912, planoFinalComUltimaFrase0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
+import { omniLongoAcaoPrimeiroLigada0912, acaoAntesDaIdentidade0912, OMNI_LONGO_REGRA_FIGURINO_0912, equipamentoDaParte0912, clausulaEquipamento0912, semEpocaNaFrente0912, ultimaFraseNarrada0912, planoFinalComUltimaFrase0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
 
 export type ModoOmniMultiBloco0612 = 'off' | 'internal' | 'public'
 /** 'off' = origin/main byte a byte · 'internal' = só conta da casa exata (padrão de nascimento) · 'public' = clientes (decisão CEO + dono). */
@@ -695,7 +695,7 @@ export function montarBlocosOmni0612(args: {
         : `REFERENCES: ${listaRefs}. Keep each reference's exact face, age, hair, headwear and outfit identical across every shot where it appears.`)
     }
     if (acaoPrimeiro0912) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — equipamento vestido nesta Parte (o tirado antes sai), com ou sem referência
-      const equip0912 = clausulaEquipamento0912(equipamentoAtivo0912(narracaoAnterior0912, narracaoDoBloco))
+      const equip0912 = (({ herdado, novo }) => clausulaEquipamento0912(herdado, novo))(equipamentoDaParte0912(narracaoAnterior0912, narracaoDoBloco))
       if (equip0912) cabecalhoPartes.push(equip0912)
       narracaoAnterior0912 = `${narracaoAnterior0912} ${narracaoDoBloco}`
     }
