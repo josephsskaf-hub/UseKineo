@@ -1,6 +1,6 @@
 # Motores longos: estado real em 09/12 (Div. 2)
 
-Sessão MOTORES-LONGOS-0912, 09/12 02:30 a 03:20 BRT. Worktree `C:\kineo-wt\longos-sem-h3-0912`, branch `codex/longos-sem-h3-0912` (de origin/main 2beb99ffe). Só commit local; nada publicado e nada gravado no banco.
+Sessão MOTORES-LONGOS-0912, 09/12 02:30 a 03:05 BRT (relógio do PC). Worktree `C:\kineo-wt\longos-sem-h3-0912`, branch `codex/longos-sem-h3-0912` (de origin/main 2beb99ffe). Só commit local; nada publicado e nada gravado no banco.
 
 ## 1. Dinheiro (US$ 80 aprovados em 08/12 09:01)
 
