@@ -20,6 +20,7 @@ import {
   clausulaHerancaPersonagensOmni0812,
   type ModosGuias0812,
 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 — G1, G2, G3, G7 atrás de chaves próprias nascendo 'internal'
+import { omniLongoContinuidadeLigada0912, resumoUltimaAcao0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
 
 export type ModoOmniMultiBloco0612 = 'off' | 'internal' | 'public'
 /** 'off' = origin/main byte a byte · 'internal' = só conta da casa exata (padrão de nascimento) · 'public' = clientes (decisão CEO + dono). */
@@ -624,6 +625,7 @@ export function montarBlocosOmni0612(args: {
   const blocos: BlocoOmni0612[] = []
 
   let ultimoPromptAnterior = ''
+  const continuidade0912 = omniLongoContinuidadeLigada0912(args.casaExata === true) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — 'internal' = só a casa; cliente byte a byte
   let palavraCursor = 0
 
   for (let b = 0; b < duracoes.length; b++) {
@@ -668,7 +670,8 @@ export function montarBlocosOmni0612(args: {
       const sufixoLugar = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612 && mudaDeLugarNoBloco0612(planosCurtos[0]?.prompt ?? '', ultimoPromptAnterior)
         ? ' — HARD CUT TO THE NEW LOCATION IN SHOT 1 BELOW (do not stay in the previous room).'
         : '.'
-      cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
+      const ultimaAcao0912 = continuidade0912 ? resumoUltimaAcao0912(ultimoPromptAnterior) : null // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — a última AÇÃO, não o estilo do planejador
+      cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
     }
     if (refs.length > 0) {
       const listaRefs = refNatural0812
@@ -683,6 +686,7 @@ export function montarBlocosOmni0612(args: {
       if (heranca0812) cabecalhoPartes.push(heranca0812)
     }
 
+    if (continuidade0912 && duracoes.length > 1 && b === duracoes.length - 1) cabecalhoPartes.push(OMNI_LONGO_CLAUSULA_DESFECHO_0912) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — desfecho na última Parte
     const cabecalhoFinal = habilitarGuias0812
       ? aplicarCabecalhoSemDialogoOmni0812(cabecalhoPartes.join(' '), { casaExata: casa0812, modo: modos0812.g2 })
       : cabecalhoPartes.join(' ')
