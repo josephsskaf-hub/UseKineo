@@ -195,7 +195,6 @@ export function buildEpisode2CardModel(draft: LibraryEpisode2Draft): LibraryEpis
       parentVideoId: draft.parentVideoId,
       engine: studioEngine,
       duration: studioDuration,
-      language: 'en',
     }) ?? `/create/film?ideia=${encodeURIComponent(draft.parentTitle)}&intent_campaign=library_episode2`
 
   const eyebrow = hasWrittenScript

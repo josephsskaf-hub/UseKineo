@@ -213,6 +213,12 @@ export default function LibraryCinema0912({
     draft: LibraryEpisode2Draft,
     model: ReturnType<typeof buildEpisode2CardModel>,
   ) {
+    // KINEO-FLUXO-10X-0912-3 — checa ocupado ANTES de gravar o clique (evita inflar telemetria em duplo clique)
+    if (!model.needsPlan && proximoEpisodioOcupado()) {
+      ev.preventDefault()
+      return
+    }
+
     void trackEvent(NEXT_STEP_CLICKED, {
       video_id: draft.parentVideoId,
       surface: 'library',
@@ -228,11 +234,8 @@ export default function LibraryCinema0912({
     // Sem saldo: segue o link direto para /pricing (caminho existente, zero preço literal)
     if (model.needsPlan) return
 
-    // Com saldo: abre o editor preenchido via abrirProximoEpisodio (nunca gera sozinho)
-    if (proximoEpisodioOcupado()) {
-      ev.preventDefault()
-      return
-    }
+    // Com saldo: abre o editor preenchido via abrirProximoEpisodio (nunca gera sozinho;
+    // omite language para o servidor herdar o idioma real do filme 1 em vez de forçar inglês)
     void abrirProximoEpisodio(
       {
         surface: 'library_card',
@@ -240,7 +243,6 @@ export default function LibraryCinema0912({
         fallbackHref: model.ctaHref,
         engine: draft.parentQualityMode,
         durationSeconds: draft.parentDuration,
-        language: 'en',
         episodio:
           draft.episodeTitle && draft.fullScript
             ? { title: draft.episodeTitle, script: draft.fullScript }
