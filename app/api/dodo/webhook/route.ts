@@ -275,9 +275,11 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ received: true, orphan: 'unknown_sku' })
         }
         const tier = DODO_SKU_TO_TIER[sku]
+        // KINEO-STUDIO39-OMNI16-0812 — o valor da assinatura (centavos de USD, billing_currency da casa): a cobrança do Studio de US$ 59 segue com 470.
+        const valorPagoUsdMinor = (str(data, 'currency') ?? 'USD').toUpperCase() === 'USD' ? num(data, 'recurring_pre_tax_amount') : null // a mesma leitura de moeda do registro de receita acima
         const result = eventType === 'subscription.active'
-          ? await grantSubscriptionPlan(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN })
-          : await renewSubscriptionCredits(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN })
+          ? await grantSubscriptionPlan(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor })
+          : await renewSubscriptionCredits(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor })
         return NextResponse.json({ received: true, tier, resumed: result.resumed })
       }
 

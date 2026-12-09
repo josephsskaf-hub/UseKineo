@@ -11,8 +11,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
 function prova(s) {
   const e = []
   const tc = s.preco.slice(s.preco.indexOf('export const TIER_CREDITS'))
-  if (!/starter: 40,\n\s*basic: 150,\n\s*pro: 470,/.test(tc)) e.push('A1 créditos 40 / 150 / 470')
-  if (!/starter: \{ usd: 900 \},\n\s*basic: \{ usd: 1900 \},\n\s*pro: \{ usd: 5900 \},/.test(s.preco)) e.push('A2 preços 9 / 19 / 59 não mudam')
+  // KINEO-STUDIO39-OMNI16-0812 [dono 08/12: "A e A"] — reancorado: o Studio virou US$ 39 / 320 (era 59 / 470); Starter e Creator iguais.
+  if (!/starter: 40,\n\s*basic: 150,\n\s*pro: 320,/.test(tc)) e.push('A1 créditos 40 / 150 / 320')
+  if (!/starter: \{ usd: 900 \},\n\s*basic: \{ usd: 1900 \},\n\s*pro: \{ usd: 3900 \},/.test(s.preco)) e.push('A2 preços 9 / 19 / 39 não mudam')
   const intro = s.preco.slice(s.preco.indexOf('export const INTRO_CREDITS'))
   if (!/basic: 150,/.test(intro.slice(0, intro.indexOf('\n}')))) e.push('A3 o 1º mês acompanha o grant')
   if (!s.oferta.includes("const TIERS_COM_ANUAL: readonly string[] = ['starter', 'basic']")) e.push('B1 oferta de 50% sem o Studio')
@@ -40,11 +41,12 @@ ok(r0.length === 0, `confere (${r0.join(' | ') || 'ok'})`)
 // A conta de verdade, com os números do fundador: 150 = 4 padrão ou 1 Kling 4.0 de 60 s ou 3 de 15 s; 470 = 13 ou 3.
 const conta = (credits) => ({ padrao60: Math.floor(credits / 35), kling60: Math.floor(credits / 150), kling15: Math.floor(credits / 45) })
 ok(JSON.stringify(conta(150)) === JSON.stringify({ padrao60: 4, kling60: 1, kling15: 3 }), 'Creator: 4 padrão, ou 1 Kling 4.0 de 60 s, ou 3 de 15 s')
-ok(conta(470).padrao60 === 13 && conta(470).kling60 === 3, 'Studio: 13 padrão, ou 3 Kling 4.0 de 60 s')
+ok(conta(470).padrao60 === 13 && conta(470).kling60 === 3, 'Studio de US$ 59 (legado): 13 padrão, ou 3 Kling 4.0 de 60 s')
+ok(conta(320).padrao60 === 9 && conta(320).kling60 === 2, 'Studio de US$ 39: 9 padrão, ou 2 Kling 4.0 de 60 s') // KINEO-STUDIO39-OMNI16-0812
 ok(conta(40).padrao60 === 1 && conta(40).kling15 === 0, 'Starter: 1 padrão, sem linha do Kling 4.0')
 
 const MUT = [
-  ['Creator volta a 85', /A1/, { preco: base.preco.replace('  basic: 150,\n  pro: 470,', '  basic: 85,\n  pro: 470,') }],
+  ['Creator volta a 85', /A1/, { preco: base.preco.replace('  basic: 150,\n  pro: 320,', '  basic: 85,\n  pro: 320,') }],
   ['preço muda', /A2/, { preco: base.preco.replace('basic: { usd: 1900 }', 'basic: { usd: 2900 }') }],
   ['1º mês esquecido', /A3/, { preco: base.preco.replace('  basic: 150, // KINEO-CREDITOS-B-0511', '  basic: 85,') }],
   ['Studio volta aos 50%', /B1/, { oferta: base.oferta.replace("const TIERS_COM_ANUAL: readonly string[] = ['starter', 'basic']", "const TIERS_COM_ANUAL: readonly string[] = ['starter', 'basic', 'pro']") }],

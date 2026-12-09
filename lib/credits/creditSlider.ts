@@ -10,8 +10,8 @@
 // a MESMA constante do botão: trocar a oferta é UMA linha (RECARGA_ASSINANTE_1111). Daí a escada desce em linha reta até
 // US$ 0,135 por crédito em 2.000 créditos e fica em 0,135 até o teto de 3.700 créditos = US$ 500. Preço em dólar inteiro
 // (sem o ",90" antigo), passo de 10. Conferência do fundador: 60 → 9 · 350 → 52 · 700 → 102 · 2.000 → 270 · 3.700 → 500.
-// O piso 0,135 fica ACIMA do crédito mais barato dos planos (Studio US$ 59 / 470 = 0,1255): assinar continua sendo o
-// melhor negócio — o guardião scripts/test-barra-de-creditos-2026-09-23.mjs confere em TODOS os degraus, junto com a
+// O piso 0,135 fica ACIMA do crédito mais barato dos planos (Studio US$ 39 / 320 = 0,1219 desde KINEO-STUDIO39-OMNI16-0812, 08/12;
+// era US$ 59 / 470 = 0,1255): assinar continua sendo o melhor negócio — o guardião scripts/test-barra-de-creditos-2026-09-23.mjs confere em TODOS os degraus, junto com a
 // margem com cartão internacional (netAfterStripeIntlCardUsd abaixo).
 //
 // Fonte única: a barra (UI), o botão, a rota da Stripe, o webhook e os guardiões leem daqui. O cliente só manda a

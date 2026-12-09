@@ -1,6 +1,6 @@
 import {
   paypalFetch, grantPackCredits, activateSubscription,
-  tierFromPlanId, PAYPAL_PACK, PAYPAL_PLAN_CREDITS,
+  tierFromPlanId, PAYPAL_PACK, PAYPAL_PLAN_CREDITS, paypalPlanCreditsFor,
 } from '../paypal'
 import {
   type PaymentDb, fulfillAlternativePayment, recordAlternativeOrder, requirePaymentProfile,
@@ -77,18 +77,19 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
   if (!userId) throw paymentError('paypal_subscription_user_missing')
   const mapped = await tierFromPlanId(db, String(sub.plan_id ?? ''))
   if (!mapped || !(mapped.tier in PAYPAL_PLAN_CREDITS)) throw paymentError('paypal_plan_unmapped')
+  const valorPagoUsdMinor = Math.round(Number(sale.amount?.total) * 100) // KINEO-STUDIO39-OMNI16-0812 — USD conferido acima; a cobrança do Studio de US$ 59 segue com 470
   const profile = await requirePaymentProfile(db, userId)
   if (profile.paypal_subscription_id === subId && PROTECTED_EMAILS.has(String(profile.email ?? '').toLowerCase())) return 'protected'
   return fulfillAlternativePayment({ db, provider: 'paypal', eventId, paymentId, userId,
     metadata: { tier: mapped.tier, billing: mapped.billing, currency: String(sale.amount?.currency ?? '').toLowerCase(),
-      amount_total: Math.round(Number(sale.amount?.total) * 100), credits_granted: PAYPAL_PLAN_CREDITS[mapped.tier],
+      amount_total: valorPagoUsdMinor, credits_granted: paypalPlanCreditsFor(mapped.tier, valorPagoUsdMinor),
       paypal_subscription_id: subId, paypal_sale_id: saleId, checkout_mode: 'subscription' },
     grant: async () => {
       // Cancellation may have arrived while resolving the profile/plan.
       try {
         if (await paymentWasReversed(db, 'paypal', `subscription:${subId}`)) throw paymentError('paypal_subscription_reversed')
       } catch { throw new GrantNotAppliedError('paypal_subscription_pregrant_check_failed') }
-      await activateSubscription(db, userId, mapped.tier, subId)
+      await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor)
     },
     recordOrder: () => recordAlternativeOrder(db, 'paypal_events', { id: paymentId, type: 'sub_sale' }),
   })

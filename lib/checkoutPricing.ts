@@ -182,10 +182,11 @@ export type CheckoutCurrency = 'usd'
 // US$/crédito: 39 / 320 = 0,1219, abaixo do Creator (19 / 150 = 0,1267): a escada continua descendo. Pior caso (invariante 3): líquido
 // US$ 37,57 contra COGS US$ 36,87. Quem já paga US$ 59 (mensal 5900, anual 49600, boas-vindas 35400; em reais 29490 / 247790 / 176990)
 // segue com 470 na renovação e na recarga anual: LEGACY_STUDIO_59_0812_* abaixo.
+// KINEO-STUDIO39-OMNI16-0812 — Studio era 5900 (comentário fora do bloco: guardiões leem o bloco por regex)
 export const TIER_PRICES: Record<CheckoutTier, Record<CheckoutCurrency, number>> = {
   starter: { usd: 900 },
   basic: { usd: 1900 },
-  pro: { usd: 3900 }, // KINEO-STUDIO39-OMNI16-0812 — era 5900
+  pro: { usd: 3900 },
 }
 
 // KINEO-AUTOPILOT-299-2026-07-26 — $299/mo done-for-you tier.
@@ -716,6 +717,14 @@ export const LEGACY_ANNUAL_40OFF_PRICES_USD: Record<CheckoutTier, number> = {
 export const LEGACY_STUDIO_59_0812_USD_MINOR: readonly number[] = [5900, 49600, 35400]
 export const LEGACY_STUDIO_59_0812_BRL_ANUAL: readonly number[] = [247790, 176990]
 export const LEGACY_STUDIO_59_0812_CREDITS = 470
+
+/** KINEO-STUDIO39-OMNI16-0812 — Dodo e PayPal (os trilhos alternativos) concedem o grant de hoje do plano (TIER_CREDITS), como sempre;
+ *  a ÚNICA exceção é a mesma degrau legado da Stripe: a cobrança do Studio de US$ 59 (mensal, anual ou boas-vindas, o valor EXATO em
+ *  centavos de dólar) segue com 470. Valor ausente ou outro valor = o grant de hoje (o comportamento de antes destes trilhos). */
+export function creditosDoTrilhoAlternativo0812(tier: CheckoutTier, valorPagoUsdMinor: number | null | undefined): number {
+  if (tier === 'pro' && typeof valorPagoUsdMinor === 'number' && LEGACY_STUDIO_59_0812_USD_MINOR.includes(valorPagoUsdMinor)) return LEGACY_STUDIO_59_0812_CREDITS
+  return TIER_CREDITS[tier]
+}
 
 /** Grant de quem paga MENOS que o vigente, pelo valor da fatura em USD (mensal; ou anual = o menor entre 10× o piso V5 e o
  *  anual de 40% off). */

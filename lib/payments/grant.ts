@@ -15,7 +15,7 @@
 // é exatamente o bug que a auditoria de 28/08 achou no webhook do PayPal
 // ("claim antes do grant, erro engolido").
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
+import { creditosDoTrilhoAlternativo0812, type CheckoutTier } from '@/lib/checkoutPricing' // KINEO-STUDIO39-OMNI16-0812 — era TIER_CREDITS direto: a fatura do Studio de US$ 59 segue com 470
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AdminClient = SupabaseClient<any, any, any>
@@ -76,9 +76,11 @@ export async function grantSubscriptionPlan(
     tier: CheckoutTier
     subscriptionId: string
     subscriptionColumn: SubscriptionColumn
+    /** KINEO-STUDIO39-OMNI16-0812 — o valor cobrado em centavos de dólar (Dodo: recurring_pre_tax_amount); ausente = o grant de hoje. */
+    valorPagoUsdMinor?: number | null
   },
 ): Promise<GrantResult> {
-  const credits = TIER_CREDITS[input.tier]
+  const credits = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812
   const { data: current, error: readErr } = await admin
     .from('profiles')
     .select(`video_credits, plan, is_pro, ${input.subscriptionColumn}`)
@@ -123,9 +125,9 @@ export async function grantSubscriptionPlan(
 /** Renovação: saldo ABSOLUTO = créditos do plano (espelho de invoice.payment_succeeded). */
 export async function renewSubscriptionCredits(
   admin: AdminClient,
-  input: { userId: string; tier: CheckoutTier; subscriptionId: string; subscriptionColumn: SubscriptionColumn },
+  input: { userId: string; tier: CheckoutTier; subscriptionId: string; subscriptionColumn: SubscriptionColumn; valorPagoUsdMinor?: number | null },
 ): Promise<GrantResult> {
-  const credits = TIER_CREDITS[input.tier]
+  const credits = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812 — renovação de US$ 59 segue com 470, como na Stripe
   const { data: current, error: readErr } = await admin
     .from('profiles')
     .select('video_credits')

@@ -12,7 +12,7 @@
 
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
 import { renewalBalance } from './credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
-import { PAYPAL_TIER_USD, PAYPAL_PLAN_CREDITS, PAYPAL_PACK, paypalPlanConfigKey, paypalPlanRequestId } from '@/lib/paypalCatalog'
+import { PAYPAL_TIER_USD, PAYPAL_PLAN_CREDITS, PAYPAL_PACK, paypalPlanConfigKey, paypalPlanRequestId, paypalPlanCreditsFor } from '@/lib/paypalCatalog'
 
 import { grantAlternativePack, updatePaymentProfile, paymentError } from './payments/alternative'
 
@@ -53,7 +53,7 @@ export const PAYPAL_BASE =
 // vizinho da Stripe — e o site anunciaria um preço que o checkout não cobra.
 // Agora não existe segunda tabela: preço e grant vêm de lib/checkoutPricing,
 // a mesma fonte que a Stripe e a tela de preços leem. Mudou lá, mudou aqui.
-export { PAYPAL_TIER_USD, PAYPAL_PLAN_CREDITS, PAYPAL_PACK }
+export { PAYPAL_TIER_USD, PAYPAL_PLAN_CREDITS, PAYPAL_PACK, paypalPlanCreditsFor } // KINEO-STUDIO39-OMNI16-0812: + paypalPlanCreditsFor
 
 // Planos no PayPal são IMUTÁVEIS no preço: um plano criado a $9.90 cobra $9.90
 // para sempre. Por isso a chave de config e a idempotency key ganham versão —
@@ -231,21 +231,23 @@ export async function grantPackCredits(admin: Admin, userId: string, credits: nu
   await grantAlternativePack(admin, userId, credits)
 }
 
-export async function activateSubscription(admin: Admin, userId: string, tier: PayPalTier, subscriptionId: string): Promise<void> {
+// KINEO-STUDIO39-OMNI16-0812 — valorPagoUsdMinor: a venda do PayPal (centavos de USD). A cobrança do Studio de US$ 59 segue com 470.
+export async function activateSubscription(admin: Admin, userId: string, tier: PayPalTier, subscriptionId: string, valorPagoUsdMinor?: number | null): Promise<void> {
+  const credits = paypalPlanCreditsFor(tier, valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812 — era PAYPAL_PLAN_CREDITS[tier]
   await updatePaymentProfile(admin, userId, (profile) => ({
     is_pro: true, plan: tier, paypal_subscription_id: subscriptionId, has_paid: true,
     // Decide first charge versus renewal from the SAME snapshot guarded by
     // the UPDATE. Concurrent sales cannot both add an activation allowance.
     video_credits: profile.paypal_subscription_id === subscriptionId
-      ? renewalBalance(profile.video_credits, PAYPAL_PLAN_CREDITS[tier]).balance
-      : (profile.video_credits ?? 0) + PAYPAL_PLAN_CREDITS[tier],
+      ? renewalBalance(profile.video_credits, credits).balance
+      : (profile.video_credits ?? 0) + credits,
     cinematic_tokens: tier === 'pro' ? 1 : 0,
   }))
 }
 
-export async function renewSubscriptionCredits(admin: Admin, userId: string, tier: PayPalTier): Promise<void> {
+export async function renewSubscriptionCredits(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null): Promise<void> {
   await updatePaymentProfile(admin, userId, (profile) => ({
-    video_credits: renewalBalance(profile.video_credits, PAYPAL_PLAN_CREDITS[tier]).balance,
+    video_credits: renewalBalance(profile.video_credits, paypalPlanCreditsFor(tier, valorPagoUsdMinor)).balance, // KINEO-STUDIO39-OMNI16-0812 — US$ 59 segue com 470
     cinematic_tokens: tier === 'pro' ? 1 : 0, is_pro: true, plan: tier, has_paid: true,
   }))
 }

@@ -296,7 +296,8 @@ const money = (minor) => checkout.formatCheckoutMoney('usd', minor)
   ok(slider.CREDIT_SLIDER_MIN === 60 && slider.CREDIT_SLIDER_MAX === 3700 && slider.sliderPriceUsdMinor(60) === 900 && slider.sliderPriceUsdMinor(2000) === 27000 && slider.sliderPriceUsdMinor(3700) === 50000, '7c barra 60..3700, 60 = 900, 2000 = 27000, 3700 = 50000 (escada do assinante de 11/11)')
   // KINEO-PRECO-V8-A-2026-09-28 — reancorado com motivo: escada 13/30/55 do fundador (28/09).
   // KINEO-PRECO-MERCADO-0411
-  ok(checkout.TIER_PRICES.starter.usd === 900 && checkout.TIER_PRICES.basic.usd === 1900 && checkout.TIER_PRICES.pro.usd === 5900, '7d planos 900/1900/5900 (fundador 04/11)')
+  // KINEO-STUDIO39-OMNI16-0812 [dono 08/12: "A e A"] — reancorado: o Studio virou US$ 39 (era 5900).
+  ok(checkout.TIER_PRICES.starter.usd === 900 && checkout.TIER_PRICES.basic.usd === 1900 && checkout.TIER_PRICES.pro.usd === 3900, '7d planos 900/1900/3900 (fundador 04/11; Studio 08/12)')
 }
 
 console.log(`\n  verificações: ${passou + falhas.length} · falhas: ${falhas.length}`)

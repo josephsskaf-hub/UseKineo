@@ -16,6 +16,7 @@
 // momento de 17/08, "todo motor liberado"). Data no futuro = toda conta é
 // grandfathered; a função e os guardiões continuam valendo para o dia em que o
 // fundador quiser religar (basta trazer a data de volta).
+import { formatCheckoutMoney, TIER_PRICES } from '@/lib/checkoutPricing' // KINEO-STUDIO39-OMNI16-0812 — o preço do Studio na mensagem do motor sai da fonte única
 export const ENGINE_GATE_SINCE = '2099-01-01T00:00:00.000Z'
 
 /** Qualities que exigem Studio (pro) em conta nova. */
@@ -100,10 +101,10 @@ export function engineDisplayName(engine: string): string {
 }
 
 export function engineGateMessage(engine: string): string {
-  // KINEO-PRECO-V8-A-2026-09-28 — "$59" é literal espelhado de TIER_PRICES.pro (módulo puro, sem import);
-  // o guardião scripts/test-preco-v8-A-2026-09-28.mjs confere a igualdade lendo os dois arquivos.
-  // KINEO-STUDIO39-OMNI16-0812 — o Studio passou a US$ 39 (dono 08/12, "A e A"); era "$59".
-  return `${engineDisplayName(engine)} is a Studio engine ($39/mo, every engine). Starter and Creator include Kineo 1 and MiniMax H3 Turbo.`
+  // KINEO-PRECO-V8-A-2026-09-28 — o preço era um literal espelhado de TIER_PRICES.pro ("$59", módulo sem import).
+  // KINEO-STUDIO39-OMNI16-0812 — o Studio passou a US$ 39 (dono 08/12, "A e A") e o preço deixa de ser digitado: sai de lib/checkoutPricing.ts
+  // (a fonte única de preço), formatado por formatCheckoutMoney como em toda tela. scripts/test-studio39-omni16-0812.mjs executa e confere.
+  return `${engineDisplayName(engine)} is a Studio engine (${formatCheckoutMoney('usd', TIER_PRICES.pro.usd)}/mo, every engine). Starter and Creator include Kineo 1 and MiniMax H3 Turbo.`
 }
 
 // KINEO-VEO-CARD-HONESTO-2026-09-29 — o selo "Studio" nas superfícies (card do

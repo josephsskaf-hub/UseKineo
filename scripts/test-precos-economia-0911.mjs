@@ -36,7 +36,8 @@ function problems(replacements = {}) {
     if (b.perYearMinor <= 0) p.push(`${tier}: anual em reais não economiza`)
   }
   // 3) Nenhum preço mudou (decisão 1: só o texto). Âncoras de hoje.
-  const ancoras = { starter: [900, 7600, 5400], basic: [1900, 16000, 11400], pro: [5900, 49600, 35400] }
+  // KINEO-STUDIO39-OMNI16-0812 [dono 08/12: "A e A"] — reancorado: Studio US$ 39 (mensal 3900, anual 32800, boas-vindas 23400); era 5900 / 49600 / 35400.
+  const ancoras = { starter: [900, 7600, 5400], basic: [1900, 16000, 11400], pro: [3900, 32800, 23400] }
   for (const [tier, [m, a, w]] of Object.entries(ancoras)) {
     if (prices.TIER_PRICES[tier].usd !== m || prices.ANNUAL_PRICES[tier].usd !== a || prices.ANNUAL_WELCOME_PRICES[tier].usd !== w) p.push(`preço do ${tier} mudou — esta entrega só muda texto`)
   }

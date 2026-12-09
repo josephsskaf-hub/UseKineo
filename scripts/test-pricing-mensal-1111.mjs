@@ -63,7 +63,8 @@ function battery(src) {
   if (parede.paredeBillingInicial('off') !== 'annual' || parede.paredeBillingInicial('on') !== 'monthly') p.push('o interruptor da parede mudou de comportamento')
   // (6) preços intocados
   const bloco = (nome) => (src[PRICES].split(`export const ${nome}: Record<CheckoutTier, Record<CheckoutCurrency, number>> = {`)[1] ?? '').split('\n}\n')[0]
-  for (const [tier, mensal, anual] of [['starter', 900, 7600], ['basic', 1900, 16000], ['pro', 5900, 49600]]) {
+  // KINEO-STUDIO39-OMNI16-0812 [dono 08/12: "A e A"] — reancorado: Studio 3900 / 32800 (era 5900 / 49600).
+  for (const [tier, mensal, anual] of [['starter', 900, 7600], ['basic', 1900, 16000], ['pro', 3900, 32800]]) {
     if (!bloco('TIER_PRICES').includes(`${tier}: { usd: ${mensal} }`)) p.push(`preço mensal do ${tier} mudou`)
     if (!bloco('ANNUAL_PRICES').includes(`${tier}: { usd: ${anual} }`)) p.push(`preço anual do ${tier} mudou`)
   }

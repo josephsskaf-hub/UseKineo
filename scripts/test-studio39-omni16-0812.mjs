@@ -1,10 +1,12 @@
-// KINEO-STUDIO39-OMNI16-0812 [dono 08/12 ~23:30: "A e A"] — guardião sem rede do Studio de US$ 39 / 320.
+// KINEO-STUDIO39-OMNI16-0812 [dono 08/12 ~23:30: "A e A"; 09/12 ~00:35: "Eu só vou abaixar o preço do estúdio, não vou mexer nos vídeos
+// ainda. 39, 320 créditos."] — guardião sem rede do Studio de US$ 39 / 320.
 // Trava: (1) o preço e o grant novos e cada campo derivado (anual 30%, boas-vindas 50%, reais pela fórmula da casa);
 // (2) a escada: US$/crédito do Studio abaixo do Creator; (3) a margem no pior caso; (4) QUEM JÁ ASSINA O STUDIO DE US$ 59 MANTÉM 470
-// em toda fatura que esse preço cobrou (mensal e anual, dólar e reais, renovação e recarga anual); (5) o espelho em reais do legado.
+// em toda fatura que esse preço cobrou (mensal e anual, dólar e reais, renovação e recarga anual — Stripe, Dodo e PayPal); (5) o espelho
+// em reais do legado; (6) o filme padrão de 15 s (Omni) INALTERADO em 10 créditos e o trial em 10 (o código "OMNI16" ficou só no nome:
+// o Omni a 16 saiu da entrega por ordem do dono); (7) a mensagem do motor só-Studio lê o preço da fonte; (8) a lista de valores
+// ocupados do Studio Ads é legível pelos guardiões que a leem por regex.
 // Cada trava tem um mutante que precisa ficar vermelho.
-// O Omni de 15 s a 16 créditos NÃO está aqui: ficou fora desta entrega (o filme grátis do teste é pago com os 10 créditos do trial;
-// ver o relatório da Div. 4 de 08/12 e o quadro). Quando entrar, a trava do Omni entra neste arquivo.
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -14,13 +16,25 @@ const FONTES = {
   moeda: 'lib/settlementCurrency.ts',
   recarga: 'lib/billing/annualRefill.ts',
   gate: 'lib/enginePlanGate.ts',
+  custo: 'lib/credits/engineCost.ts',
+  teste: 'lib/freeTierOffer.ts',
+  grant: 'lib/payments/grant.ts',
+  paypalCat: 'lib/paypalCatalog.ts',
+  paypal: 'lib/paypal.ts',
+  paypalVenda: 'lib/payments/paypal.ts',
+  dodo: 'app/api/dodo/webhook/route.ts',
+  ads: 'lib/ads/offer.ts',
+  trial: 'lib/reverseTrial.ts',
 }
 
-function avalia(trocas = {}) {
+async function avalia(trocas = {}) {
   const falhas = []
   const checa = (n, c) => { if (!c) falhas.push(n) }
-  const carrega = createOfflineLoader({ source: (rel, text) => (trocas[rel.replace(/\\/g, '/')] ? trocas[rel.replace(/\\/g, '/')](text) : text) })
+  const aplica = (rel, text) => (trocas[rel.replace(/\\/g, '/')] ? trocas[rel.replace(/\\/g, '/')](text) : text)
+  const texto = (rel) => aplica(rel, lf(rel))
+  const carrega = createOfflineLoader({ source: aplica })
   const P = carrega(FONTES.preco), S = carrega(FONTES.moeda), A = carrega(FONTES.recarga), G = carrega(FONTES.gate)
+  const C = carrega(FONTES.custo), T = carrega(FONTES.teste), GR = carrega(FONTES.grant), PC = carrega(FONTES.paypalCat)
 
   // (1) preço e grant novos
   checa('Studio mensal US$ 39 (3900) e 320 créditos', P.TIER_PRICES.pro.usd === 3900 && P.TIER_CREDITS.pro === 320)
@@ -31,14 +45,19 @@ function avalia(trocas = {}) {
   checa('reais: anual R$ 1.637,90 e boas-vindas R$ 1.169,90', S.BRL_PLAN_PRICES_MINOR.pro.annual === 163790 && S.brlAnnualFromMonthly(19490) === 163790 && S.BRL_ANNUAL_WELCOME_MINOR.pro === 116990)
   checa('espelhos de reais em checkoutPricing = settlementCurrency', P.ANNUAL_BRL_CURRENT_MINOR.pro === S.BRL_PLAN_PRICES_MINOR.pro.annual && P.ANNUAL_WELCOME_BRL_MINOR.pro === S.BRL_ANNUAL_WELCOME_MINOR.pro)
   checa('invariantes da casa vazios (preço e liquidação)', P.checkPricingInvariants().length === 0 && S.checkSettlementInvariants({ starter: 900, basic: 1900, pro: 3900 }).length === 0)
-  checa('a mensagem do motor só-Studio diz $39 (o espelho de TIER_PRICES.pro)', /Studio engine \(\$39\/mo, every engine\)/.test(G.engineGateMessage('hollywood')) && P.TIER_PRICES.pro.usd / 100 === 39)
+
+  // (7) a mensagem do motor só-Studio lê o preço da fonte (nada digitado)
+  const msg = G.engineGateMessage('hollywood')
+  checa('a mensagem do motor só-Studio diz "$39/mo" e é formatCheckoutMoney(TIER_PRICES.pro), sem preço digitado no módulo',
+    msg.includes(`(${P.formatCheckoutMoney('usd', P.TIER_PRICES.pro.usd)}/mo, every engine)`) && msg.includes('($39/mo, every engine)') &&
+    !/\$\d+(?:\.\d+)?\/mo/.test(texto(FONTES.gate)) && /from '@\/lib\/checkoutPricing'/.test(texto(FONTES.gate)))
 
   // (2) escada e (3) margem
   const porCredito = (t) => P.TIER_PRICES[t].usd / 100 / P.TIER_CREDITS[t]
   checa('US$/crédito: Studio (0,1219) abaixo do Creator (0,1267), Creator abaixo do Starter', porCredito('pro') < porCredito('basic') && porCredito('basic') < porCredito('starter'))
   checa('pior caso do Studio fica positivo (líquido 37,57 contra COGS 36,87)', P.netAfterStripeUsd(39) - P.worstCaseCogsUsd(320) > 0)
 
-  // (4) o Studio de US$ 59 segue com 470
+  // (4) o Studio de US$ 59 segue com 470 — Stripe
   const r = P.renewalCreditsFor
   checa('renovação em dólar: 5900 / 49600 / 35400 → 470', r('pro', 5900) === 470 && r('pro', 49600) === 470 && r('pro', 35400) === 470)
   checa('renovação em dólar: preço novo → 320 (3900 / 32800 / 23400)', r('pro', 3900) === 320 && r('pro', 32800) === 320 && r('pro', 23400) === 320)
@@ -52,34 +71,110 @@ function avalia(trocas = {}) {
   checa('recarga anual: legados mais velhos não mudam (46000 → 300; 230990 em reais → 300)', a('pro', 46000, 'usd') === 300 && a('pro', 230990, 'brl') === 300)
   checa('o degrau de US$ 59 é só do Studio: Creator a 5900 segue a escada de antes (150)', r('basic', 5900) === 150)
 
+  // (4) o Studio de US$ 59 segue com 470 — Dodo e PayPal (a mesma regra de legado; o resto, o grant de hoje como antes)
+  const alt = P.creditosDoTrilhoAlternativo0812
+  checa('trilhos alternativos: Studio a 5900 / 49600 / 35400 → 470; a 3900 / 32800 / 23400, sem valor ou outro valor → 320',
+    alt('pro', 5900) === 470 && alt('pro', 49600) === 470 && alt('pro', 35400) === 470 && alt('pro', 3900) === 320 && alt('pro', 32800) === 320 &&
+    alt('pro', 23400) === 320 && alt('pro', null) === 320 && alt('pro', undefined) === 320 && alt('pro', 5490) === 320)
+  checa('trilhos alternativos: Starter e Creator seguem o grant de hoje em qualquer valor (5900 no Creator → 150)', alt('basic', 5900) === 150 && alt('starter', 900) === 40 && alt('basic', 1900) === 150)
+  checa('PayPal: paypalPlanCreditsFor = a mesma regra (5900 → 470, 3900 → 320, sem valor → 320)', PC.paypalPlanCreditsFor('pro', 5900) === 470 && PC.paypalPlanCreditsFor('pro', 3900) === 320 && PC.paypalPlanCreditsFor('pro', null) === 320 && PC.paypalPlanCreditsFor('basic', 5900) === 150)
+
+  // Dodo, EXECUTADO: a ativação e a renovação gravam 470 numa cobrança de US$ 59 e 320 no preço novo.
+  const dodoFalso = (row) => {
+    const gravado = {}
+    const q = {
+      select() { return q }, eq() { return q },
+      single: async () => ({ data: row, error: null }), maybeSingle: async () => ({ data: { id: 'u' }, error: null }),
+      update(patch) { Object.assign(gravado, patch); return q },
+    }
+    return { db: { from: () => q }, gravado }
+  }
+  const dodoRenova = async (valor) => { const f = dodoFalso({ video_credits: 7 }); await GR.renewSubscriptionCredits(f.db, { userId: 'u', tier: 'pro', subscriptionId: 's', subscriptionColumn: 'dodo_subscription_id', valorPagoUsdMinor: valor }); return f.gravado.video_credits }
+  const dodoAtiva = async (valor) => { const f = dodoFalso({ video_credits: 7, plan: 'free', is_pro: false }); await GR.grantSubscriptionPlan(f.db, { userId: 'u', tier: 'pro', subscriptionId: 's', subscriptionColumn: 'dodo_subscription_id', valorPagoUsdMinor: valor }); return f.gravado.video_credits }
+  checa('Dodo (executado): renovação de US$ 59 → 470; de US$ 39 → 320; sem valor → 320', (await dodoRenova(5900)) === 470 && (await dodoRenova(3900)) === 320 && (await dodoRenova(null)) === 320)
+  checa('Dodo (executado): ativação de US$ 59 soma 470; de US$ 39 soma 320', (await dodoAtiva(5900)) === 477 && (await dodoAtiva(3900)) === 327)
+  const dodo = texto(FONTES.dodo)
+  checa('Dodo: o webhook passa o valor da assinatura (recurring_pre_tax_amount em USD) para a ativação e a renovação',
+    /const valorPagoUsdMinor = \(str\(data, 'currency'\) \?\? 'USD'\)\.toUpperCase\(\) === 'USD' \? num\(data, 'recurring_pre_tax_amount'\) : null/.test(dodo) &&
+    /grantSubscriptionPlan\(admin, \{ userId: resolved\.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor \}\)/.test(dodo) &&
+    /renewSubscriptionCredits\(admin, \{ userId: resolved\.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor \}\)/.test(dodo))
+
+  // PayPal, EXECUTADO: lib/paypal.ts com o updatePaymentProfile falso (a renovação e a ativação usam o snapshot do perfil).
+  const paypalCom = (perfil) => {
+    const visto = {}
+    const L = createOfflineLoader({ source: aplica, mocks: { './payments/alternative': {
+      updatePaymentProfile: async (_admin, _user, fn) => { Object.assign(visto, fn(perfil)) },
+      grantAlternativePack: async () => {}, paymentError: (c) => new Error(c),
+    } } })
+    return { PP: L(FONTES.paypal), visto }
+  }
+  {
+    const a1 = paypalCom({ video_credits: 0, paypal_subscription_id: 'sub' }); await a1.PP.renewSubscriptionCredits({}, 'u', 'pro', 5900)
+    const a2 = paypalCom({ video_credits: 0, paypal_subscription_id: 'sub' }); await a2.PP.renewSubscriptionCredits({}, 'u', 'pro', 3900)
+    const a3 = paypalCom({ video_credits: 0, paypal_subscription_id: 'sub' }); await a3.PP.activateSubscription({}, 'u', 'pro', 'sub', 49600)
+    const a4 = paypalCom({ video_credits: 5, paypal_subscription_id: null }); await a4.PP.activateSubscription({}, 'u', 'pro', 'sub', 3900)
+    checa('PayPal (executado): renovação de US$ 59 → 470, de US$ 39 → 320; venda anual de US$ 496 na assinatura de sempre → 470; 1ª venda de US$ 39 soma 320',
+      a1.visto.video_credits === 470 && a2.visto.video_credits === 320 && a3.visto.video_credits === 470 && a4.visto.video_credits === 325)
+  }
+  const venda = texto(FONTES.paypalVenda)
+  checa('PayPal: a venda passa o valor (USD conferido) à ativação e registra o grant real',
+    /const valorPagoUsdMinor = Math\.round\(Number\(sale\.amount\?\.total\) \* 100\)/.test(venda) && venda.includes('await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor)') &&
+    venda.includes('credits_granted: paypalPlanCreditsFor(mapped.tier, valorPagoUsdMinor)'))
+
   // (5) espelho em reais
   checa('espelho do legado em reais = os valores que o Studio de US$ 59 cobrava e o mesmo grant',
     JSON.stringify(S.LEGACY_STUDIO_59_0812_BRL_MINOR) === JSON.stringify([29490, 247790, 176990]) && S.LEGACY_STUDIO_59_0812_CREDITS_BRL === P.LEGACY_STUDIO_59_0812_CREDITS &&
     P.LEGACY_STUDIO_59_0812_BRL_ANUAL.every((v) => S.LEGACY_STUDIO_59_0812_BRL_MINOR.includes(v)) && JSON.stringify(P.LEGACY_STUDIO_59_0812_USD_MINOR) === JSON.stringify([5900, 49600, 35400]))
+
+  // (6) o filme padrão de 15 s (Omni) NÃO muda nesta entrega (dono 09/12 ~00:35: "Eu só vou abaixar o preço do estúdio, não vou mexer nos vídeos ainda").
+  const cc = C.creditCostForDuration
+  checa('Omni 15 s INALTERADO: 10 créditos para quem paga e para quem não paga (FILME_PADRAO_15S_CREDITOS_0212 = 10); 35 s = 21, 60 s = 35',
+    cc('cinematic_ai', true, 15) === 10 && cc('cinematic_ai', false, 15) === 10 && C.FILME_PADRAO_15S_CREDITOS_0212 === 10 && cc('cinematic_ai', true, 35) === 21 && cc('cinematic_ai', true, 60) === 35)
+  checa('o trial segue em 10 créditos e paga EXATAMENTE 1 filme grátis de 15 s',
+    /^export const TRIAL_CREDIT_CAP = 10$/m.test(texto(FONTES.trial)) && T.TRIAL_GRANT_CREDITS_COPY === 10 && T.TRIAL_FREE_FILM_CREDITS === 10 && T.TRIAL_SEEDANCE15_FILMS === 1)
+  checa('o débito continua só por debitVideoCredits: nenhum rpc de débito nos arquivos de grant desta entrega',
+    !texto(FONTES.grant).includes("rpc('debit_video_credits'") && !texto(FONTES.paypal).includes("rpc('debit_video_credits'"))
+
+  // (8) a lista de ocupados do Studio Ads, lida como os guardiões leem (regex + split por vírgula)
+  const ocupados = ((texto(FONTES.ads).match(/ONE_TIME_USD_MINOR_OCCUPIED: readonly number\[\] = \[([^\]]*)\]/) || [])[1] || '').split(',').map((s) => s.trim()).filter(Boolean).map(Number).filter((n) => Number.isFinite(n))
+  checa('Studio Ads: a leitura por regex vê o Studio de US$ 39 (3900 / 23400 / 32800), o de US$ 59 (5900 / 35400 / 49600) e o 1º número (290)',
+    [290, 3900, 23400, 32800, 5900, 35400, 49600].every((n) => ocupados.includes(n)) && ocupados.length === 25)
   return falhas
 }
 
 const troca = (rel, de, para) => ({ [rel]: (t) => { if (!t.includes(de)) throw new Error(`mutante sem alvo em ${rel}: ${de}`); return t.replace(de, para) } })
 
-const base = avalia()
+const base = await avalia()
 for (const f of base) console.log('  FALHA ' + f)
 console.log(base.length === 0 ? '  ok  fonte real: todas as travas verdes' : `  ${base.length} falha(s) na fonte real`)
 
 const mutantes = [
   ['Studio de volta a 470 créditos', troca(FONTES.preco, '  pro: 320,', '  pro: 470,')],
-  ['Studio a US$ 49', troca(FONTES.preco, "pro: { usd: 3900 }, // KINEO-STUDIO39-OMNI16-0812 — era 5900", 'pro: { usd: 4900 },')],
+  ['Studio a US$ 49', troca(FONTES.preco, '  pro: { usd: 3900 },', '  pro: { usd: 4900 },')],
   ['sem o degrau de US$ 59 em dólar', troca(FONTES.preco, "  if (tier === 'pro' && LEGACY_STUDIO_59_0812_USD_MINOR.includes(amountPaidMinor)) return LEGACY_STUDIO_59_0812_CREDITS // KINEO-STUDIO39-OMNI16-0812\n", '')],
   ['sem o degrau de US$ 59 em reais (renovação)', troca(FONTES.moeda, "  if (tier === 'pro' && typeof amountPaidMinor === 'number' && LEGACY_STUDIO_59_0812_BRL_MINOR.includes(amountPaidMinor)) return LEGACY_STUDIO_59_0812_CREDITS_BRL // KINEO-STUDIO39-OMNI16-0812\n", '')],
   ['sem o degrau de US$ 59 em reais (recarga anual)', troca(FONTES.recarga, "    if (cur === 'brl' && tier === 'pro' && LEGACY_STUDIO_59_0812_BRL_ANUAL.includes(annualAmountMinor)) return LEGACY_STUDIO_59_0812_CREDITS\n", '')],
   ['reais do Studio pela tabela velha', troca(FONTES.moeda, 'pro: { monthly: 19490, annual: 163790 },', 'pro: { monthly: 29490, annual: 247790 },')],
   ['boas-vindas em reais esquecida', troca(FONTES.moeda, 'basic: 56990, pro: 116990 }', 'basic: 56990, pro: 176990 }')],
   ['espelho do grant legado em reais divergente', troca(FONTES.moeda, 'export const LEGACY_STUDIO_59_0812_CREDITS_BRL = 470', 'export const LEGACY_STUDIO_59_0812_CREDITS_BRL = 320')],
-  ['mensagem do motor ainda diz $59', troca(FONTES.gate, '($39/mo, every engine)', '($59/mo, every engine)')],
+  ['mensagem do motor com "$59" digitado', troca(FONTES.gate, "(${formatCheckoutMoney('usd', TIER_PRICES.pro.usd)}/mo, every engine)", '($59/mo, every engine)')],
+  ['mensagem do motor com "$39" digitado (preço fora da fonte)', troca(FONTES.gate, "(${formatCheckoutMoney('usd', TIER_PRICES.pro.usd)}/mo, every engine)", '($39/mo, every engine)')],
+  ['Omni 15 s sobe para 16 (o dono não mexe nos vídeos agora)', troca(FONTES.custo, 'export const FILME_PADRAO_15S_CREDITOS_0212 = 10', 'export const FILME_PADRAO_15S_CREDITOS_0212 = 16')],
+  ['trial aumentado para 16', troca(FONTES.trial, 'export const TRIAL_CREDIT_CAP = 10', 'export const TRIAL_CREDIT_CAP = 16')],
+  ['trilhos alternativos sem o degrau de US$ 59', troca(FONTES.preco, "  if (tier === 'pro' && typeof valorPagoUsdMinor === 'number' && LEGACY_STUDIO_59_0812_USD_MINOR.includes(valorPagoUsdMinor)) return LEGACY_STUDIO_59_0812_CREDITS\n", '')],
+  ['Dodo renova pelo TIER_CREDITS de hoje', troca(FONTES.grant, 'const credits = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812 — renovação', 'const credits = creditosDoTrilhoAlternativo0812(input.tier, null) // renovação')],
+  ['Dodo ativa pelo TIER_CREDITS de hoje', troca(FONTES.grant, 'const credits = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812\n', 'const credits = creditosDoTrilhoAlternativo0812(input.tier, null)\n')],
+  ['webhook da Dodo não passa o valor', troca(FONTES.dodo, "num(data, 'recurring_pre_tax_amount')", 'null')],
+  ['PayPal renova pelo grant de hoje', troca(FONTES.paypal, 'renewalBalance(profile.video_credits, paypalPlanCreditsFor(tier, valorPagoUsdMinor)).balance', 'renewalBalance(profile.video_credits, PAYPAL_PLAN_CREDITS[tier]).balance')],
+  ['PayPal ativa pelo grant de hoje', troca(FONTES.paypal, 'const credits = paypalPlanCreditsFor(tier, valorPagoUsdMinor)', 'const credits = PAYPAL_PLAN_CREDITS[tier]')],
+  ['a venda do PayPal não passa o valor', troca(FONTES.paypalVenda, 'await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor)', 'await activateSubscription(db, userId, mapped.tier, subId)')],
+  ['débito fora de debitVideoCredits no grant da Dodo', troca(FONTES.grant, "import type { SupabaseClient } from '@supabase/supabase-js'", "import type { SupabaseClient } from '@supabase/supabase-js'\nconst _x = (db: any) => db.rpc('debit_video_credits', {})")],
+  ['comentário colado de volta na lista do Studio Ads', troca(FONTES.ads, '35400, 49600,\n  3900,', '35400, 49600, // comentário colado\n  3900,')],
 ]
 let mortos = 0
 for (const [nome, t] of mutantes) {
   let falhas
-  try { falhas = avalia(t) } catch (e) {
+  try { falhas = await avalia(t) } catch (e) {
     if (/mutante sem alvo/.test(String(e?.message))) { console.log(`  FALHA ${e.message}`); continue } // alvo sumiu = mutante não prova nada
     falhas = ['erro: ' + e.message]
   }

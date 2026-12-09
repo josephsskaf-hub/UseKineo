@@ -1,5 +1,6 @@
 import {
   ANNUAL_PRICES,
+  creditosDoTrilhoAlternativo0812, // KINEO-STUDIO39-OMNI16-0812
   PACK_CREDITS,
   PACK_PRICE_MINOR,
   TIER_CREDITS,
@@ -35,6 +36,12 @@ export const PAYPAL_PLAN_CREDITS: Record<PayPalTier, number> = {
   starter: TIER_CREDITS.starter,
   basic: TIER_CREDITS.basic,
   pro: TIER_CREDITS.pro,
+}
+
+/** KINEO-STUDIO39-OMNI16-0812 — o grant de uma cobrança de assinatura no PayPal: o de hoje (PAYPAL_PLAN_CREDITS), e a cobrança do Studio de
+ *  US$ 59 (o plano antigo, mensal ou anual) segue com 470 — a mesma regra de legado da Stripe. Valor ausente = o grant de hoje. */
+export function paypalPlanCreditsFor(tier: PayPalTier, valorPagoUsdMinor: number | null | undefined): number {
+  return creditosDoTrilhoAlternativo0812(tier, valorPagoUsdMinor)
 }
 
 export const PAYPAL_PACK = {
