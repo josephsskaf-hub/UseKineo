@@ -163,7 +163,7 @@ export function acaoAntesDaIdentidade0912(prompt: string, opts?: { tirarRoupaCom
 
 /** Regra de figurino do cabeçalho com referência: rosto, idade e cabelo fixos; o equipamento da história pode entrar e fica. */
 export const OMNI_LONGO_REGRA_FIGURINO_0912 =
-  "Keep each reference's exact face, age and hair identical across every shot where it appears. Keep the same outfit too, except work gear the story puts on (diving suit and helmet, flight suit, uniform, protective gear): once on, it stays on in every following shot until the story takes it off."
+  "Keep each reference's exact face, age and hair identical across every shot where it appears. Keep the same outfit and headwear too, except work gear the story puts on (diving suit and helmet, flight suit, uniform, protective gear): once on, it stays on in every following shot until the story takes it off."
 
 const EQUIPAMENTO_RE = /\b(?:(?:brass|copper|diving|canvas|rubber|space|flight|pressure|protective|hazmat|welding|fire|riot|racing)\s+(?:helmet|suit|mask|goggles)s?|diving suit|wetsuit|spacesuit|space suit|flight suit|scuba (?:gear|tank|mask)|oxygen tank|armou?r|chainmail|spacesuits)\b/gi
 

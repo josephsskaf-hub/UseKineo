@@ -109,7 +109,7 @@ checa('D1 ON: cena só Clara não injeta <IMAGE_REF_1>; cena só Thomas não inj
 checa('E1 ON: Bloco 3 recebe HARD CUT TO THE NEW LOCATION e preserva CONTINUING IMMEDIATELY AFTER + headwear/outfit lock',
   String(b3.input.prompt).includes('CONTINUING IMMEDIATELY AFTER:') &&
   String(b3.input.prompt).includes('HARD CUT TO THE NEW LOCATION IN SHOT 1 BELOW') &&
-  String(b2.input.prompt).includes('headwear and outfit identical'))
+  (String(b2.input.prompt).includes('headwear and outfit identical') || String(b2.input.prompt).includes('Keep the same outfit and headwear too, except work gear the story puts on'))) // reancorado 09/12 (KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912): a trava de figurino continua; só o equipamento que a história veste pode entrar
 
 // (F) Parser de frases: preserva abreviações ("Mr.", "Dr.") e horários ("3:17") e absorve frase curta < 5 palavras
 const fAbrev = M.frasesDeAcaoDaCena0612('Mr. Thomas Vance held the watch at 3:17. No one spoke. Inside the lighthouse Clara unlocked the chest.')
