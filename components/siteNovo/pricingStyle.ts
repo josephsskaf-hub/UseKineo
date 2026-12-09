@@ -28,6 +28,12 @@ html .edition-pricing .pricing-intro h1 { margin:0; max-width:14ch; font-size:cl
 html .edition-pricing .pricing-intro h1 ~ div { margin-top:18px; justify-content:flex-start }
 html .edition-pricing .pricing-intro h1 ~ div span { text-align:left; }
 html .edition-pricing .pricing-intro::after { content:""; grid-column:2; grid-row:1 / 4; min-height:100%; border-radius:5px; background:var(--film-base) url("/posters/site-novo-0712/dinner-still-warm-table.webp") center 60% / cover no-repeat }
+/* KINEO-PRICING-SO-PRECOS-0812 — dono 08/12 ~22:4x: "Make your next film or clip" e a foto da mesa não têm nada a ver; "deixar só os preços". Some o rótulo, o título e a foto; a garantia de reembolso fica, em uma linha acima dos planos. */
+html .edition-pricing .pricing-intro { display:block; min-height:0; padding-block:0; margin:0 0 18px }
+html .edition-pricing .pricing-intro::after { content:none; display:none }
+html .edition-pricing .pricing-intro > div:first-child:not(:has([data-testid=pricing-refund-notice])) { display:none }
+html .edition-pricing .pricing-intro > h1 { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0 }
+html .edition-pricing .pricing-intro h1 ~ div { margin-top:0 }
 html .edition-pricing .kp-aud { justify-content:flex-start; max-width:none; margin:0 0 12px; text-align:left }
 html .edition-pricing .kp-aud-box { background:transparent; border:0; border-bottom:1px solid var(--sp-rule); border-radius:0; padding:0; gap:20px; box-shadow:none }
 html .edition-pricing .kp-aud-tab { min-height:44px; border:0; border-bottom:3px solid transparent; border-radius:0; color:var(--sp-muted); background:transparent; padding:8px 0; box-shadow:none }
