@@ -29,6 +29,12 @@ export const dynamic = 'force-dynamic'
 const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
+  // KINEO-INDIA-B-0912 — a medida do teste da Índia: checkout e concessão só o servidor grava (o clique e a exibição vêm da tela).
+  'india_price_checkout_started',
+  'india_price_checkout_refused',
+  'india_price_checkout_failed',
+  'india_price_subscription_granted',
+  'india_price_leak',
   'kling4_reserva_relogio', // KINEO-RESERVA-COM-IMAGEM-2011 [revisor 20/11, 2ª volta] — a hora do banco da espera pelo dono do desenho (sem URL nem texto)
   'kling4_reserva_com_imagem', // KINEO-RESERVA-COM-IMAGEM-2011 — quantas cenas da reserva ganharam imagem-chave (contagens; nunca URL nem texto)
   'cinematic_segunda_leitura', // KINEO-SEGUNDA-LEITURA-DA-GENTE-1911 (B1c) — quem a 2ª leitura trocou de tipo (nome do personagem, nunca texto do cliente; só o servidor grava)

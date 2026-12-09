@@ -1457,3 +1457,57 @@ if (process.env.NODE_ENV !== 'production') {
 
 /** Display names for the individual subscription tiers in the purchase flow. */
 export const INDIVIDUAL_PLAN_NAMES = { starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const
+
+// ═══ KINEO-INDIA-B-0912 — TESTE DE PREÇO DA ÍNDIA, OPÇÃO B (dono 09/12 ~02h: "libera criadores, B") ═══
+// Estudo: docs/semana-3/INDIA-PRECO-MINIMO-0912.md. 30% abaixo do preço global em ₹, créditos cortados para sobrar ~10% no pior caso.
+// Bloco NOVO e isolado: nada acima dele muda (TIER_PRICES / TIER_CREDITS globais intactos — o guardião carrega este arquivo com e
+// sem este bloco e compara). Quem vê e quem paga decide o SERVIDOR (lib/indiaPrice0912.ts): interruptor ligado por env, antes da
+// data de fim, Dodo com os 3 produtos indianos, IP = IN e país do cadastro = IN quando existir. Só pela Dodo (UPI), em ₹.
+// Quem assinar pelo preço indiano RENOVA com os créditos indianos (pelo produto), mesmo depois do fim do teste.
+export const INDIA_PRICE_TEST_CAMPAIGN = 'india30_v1'
+/** O preço do produto indiano na Dodo, em paise (centavos de ₹). A Dodo cobra o que está cadastrado no produto; isto é o espelho para a tela. */
+export const INDIA_PRICES_INR_MINOR: Readonly<Record<CheckoutTier, number>> = { starter: 54900, basic: 114900, pro: 239900 }
+/** Créditos por mês do plano indiano (opção B), na compra e em toda renovação. */
+export const INDIA_CREDITS: Readonly<Record<CheckoutTier, number>> = { starter: 40, basic: 90, pro: 190 }
+/** 14 dias. Passada esta hora, o teste desliga sozinho (não aparece e não abre checkout). Se a publicação atrasar, a CEO move a data. */
+export const INDIA_PRICE_TEST_ENDS_AT = '2026-12-24T02:59:59Z' // 23/12/2026 23:59:59 em Brasília
+/** Nome da env que liga o teste ('on'). Ausente ou qualquer outro valor = desligado. */
+export const INDIA_PRICE_TEST_ENV = 'INDIA_PRICE_TEST_LIVE'
+/** Câmbio da casa (₹ por US$), revisto todo mês. Com B, Creator e Studio ficam abaixo de 10% a partir de ₹ 89. */
+export const INR_PER_USD_HOUSE = 88
+/** Taxa da Dodo na Índia, pior caso do estudo (4% + 0,5% assinatura + 1,5% internacional + ~2% de repasse) + US$ 0,15. */
+export const INDIA_FEE_WORST = { pct: 0.08, fixedUsd: 0.15 } as const
+export const INDIA_MIN_MARGIN = 0.1
+
+/** Margem no pior caso: (o que sobra depois da taxa − custo de pior caso dos créditos) ÷ preço cobrado. */
+export function indiaWorstCaseMargin(tier: CheckoutTier, inrPerUsd: number = INR_PER_USD_HOUSE): number {
+  const priceUsd = INDIA_PRICES_INR_MINOR[tier] / 100 / inrPerUsd
+  const netUsd = priceUsd * (1 - INDIA_FEE_WORST.pct) - INDIA_FEE_WORST.fixedUsd
+  return (netUsd - INDIA_CREDITS[tier] * WORST_CASE_USD_PER_CREDIT) / priceUsd
+}
+
+/** Invariantes do teste da Índia: ≥ 10% de margem no pior caso por plano, e ₹ mais barato por crédito nunca abaixo do custo. Vazio = ok. */
+export function checkIndiaPriceInvariants(): string[] {
+  const problems: string[] = []
+  for (const tier of ['starter', 'basic', 'pro'] as const) {
+    const price = INDIA_PRICES_INR_MINOR[tier], credits = INDIA_CREDITS[tier]
+    if (!Number.isInteger(price) || price <= 0) problems.push(`INDIA_PRICES_INR_MINOR.${tier} inválido`)
+    if (!Number.isInteger(credits) || credits <= 0) problems.push(`INDIA_CREDITS.${tier} inválido`)
+    if (credits > TIER_CREDITS[tier]) problems.push(`INDIA_CREDITS.${tier} acima do global`)
+    const m = indiaWorstCaseMargin(tier)
+    if (!(m >= INDIA_MIN_MARGIN)) problems.push(`margem da Índia ${tier} ${(m * 100).toFixed(1)}% < ${INDIA_MIN_MARGIN * 100}%`)
+  }
+  if (!Number.isFinite(Date.parse(INDIA_PRICE_TEST_ENDS_AT))) problems.push('INDIA_PRICE_TEST_ENDS_AT ilegível')
+  return problems
+}
+
+/** "₹549", "₹1,149", "₹2,399", "₹1,14,900" — agrupamento indiano, sem casas decimais quando a parte de paise é zero. */
+export function formatInrMinor(amountMinor: number): string {
+  const rupees = Math.floor(Math.abs(amountMinor) / 100)
+  const paise = Math.abs(amountMinor) % 100
+  const digits = String(rupees)
+  const last3 = digits.slice(-3)
+  const rest = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')
+  const body = rest ? `${rest},${last3}` : last3
+  return `${amountMinor < 0 ? '-' : ''}₹${body}${paise ? `.${String(paise).padStart(2, '0')}` : ''}`
+}

@@ -173,3 +173,59 @@ export async function revokeSubscriptionPlan(
   }
   return { revoked: Array.isArray(data) ? data.length : 0 }
 }
+
+/**
+ * KINEO-INDIA-B-0912 — o plano do preço indiano (opção B): MESMAS escritas de grantSubscriptionPlan (ativação, aditiva e
+ * idempotente pelo id da assinatura) e de renewSubscriptionCredits (renovação, saldo absoluto), com os créditos que vêm de
+ * INDIA_CREDITS pelo produto indiano (lib/indiaPrice0912.ts), nunca TIER_CREDITS. Função à parte para não mexer nas duas acima.
+ */
+export async function grantIndiaPlan0912(
+  admin: AdminClient,
+  input: {
+    userId: string
+    tier: CheckoutTier
+    credits: number
+    subscriptionId: string
+    subscriptionColumn: SubscriptionColumn
+    renewal: boolean
+  },
+): Promise<GrantResult> {
+  if (!Number.isInteger(input.credits) || input.credits <= 0) {
+    throw new RetryableGrantError(`india plan credits must be a positive integer, got ${input.credits}`)
+  }
+  const { data: current, error: readErr } = await admin
+    .from('profiles')
+    .select(`video_credits, plan, is_pro, ${input.subscriptionColumn}`)
+    .eq('id', input.userId)
+    .single()
+  if (readErr) {
+    throw new RetryableGrantError(`Failed to read india plan profile (${input.userId}): ${readErr.message}`)
+  }
+  const row = (current ?? {}) as Record<string, unknown>
+  const before = typeof row.video_credits === 'number' ? row.video_credits : 0
+  const resumed = !input.renewal &&
+    row[input.subscriptionColumn] === input.subscriptionId &&
+    row.plan === input.tier &&
+    row.is_pro === true
+  if (resumed) return { userId: input.userId, before, after: before, resumed: true }
+  const after = input.renewal ? input.credits : before + input.credits
+  const { data: updated, error: updateErr } = await admin
+    .from('profiles')
+    .update({
+      is_pro: true,
+      plan: input.tier,
+      video_credits: after,
+      cinematic_tokens: input.tier === 'pro' ? 1 : 0,
+      has_paid: true,
+      [input.subscriptionColumn]: input.subscriptionId,
+    })
+    .eq('id', input.userId)
+    .select('id')
+    .maybeSingle()
+  if (updateErr || !updated?.id) {
+    throw new RetryableGrantError(
+      `India plan grant failed (${input.userId}): ${updateErr?.message ?? 'profile row missing'}`,
+    )
+  }
+  return { userId: input.userId, before, after, resumed: false }
+}

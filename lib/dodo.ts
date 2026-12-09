@@ -226,7 +226,19 @@ export async function createDodoCheckout(
     billing_currency: 'USD',
     metadata: input.metadata,
   }
+  return postDodoCheckoutSession(apiKey, body, env, fetchImpl)
+}
 
+/**
+ * KINEO-INDIA-B-0912 — o POST {base}/checkouts e a leitura da resposta, separados de createDodoCheckout para o
+ * checkout do preço indiano (lib/dodoIndia0912.ts) usar a MESMA porta, com o seu próprio corpo. Mesmos erros tipados.
+ */
+export async function postDodoCheckoutSession(
+  apiKey: string,
+  body: Record<string, unknown>,
+  env: EnvLike = process.env,
+  fetchImpl: typeof fetch = fetch,
+): Promise<DodoCheckoutSession> {
   let res: Response
   try {
     res = await fetchImpl(`${dodoBaseUrl(env)}/checkouts`, {

@@ -16,6 +16,7 @@ import Kling4TrialNotice from '@/components/Kling4TrialNotice'
 import { CitationDetails, CitationDirectAnswer } from '@/components/seo/TrafficCitation2310'
 import PricingIncludes0511 from '@/components/pricing/PricingIncludes0511' // KINEO-PRICING-INCLUI-0511
 import { alternativasDoPlano, incluidoEmTodoPlano } from '@/lib/planoDetalhado' // KINEO-PRICING-DETALHE-0611
+import type { IndiaOffer0912 } from '@/lib/indiaPrice0912' // KINEO-INDIA-B-0912 — só o tipo (o servidor decide e manda o rótulo pronto)
 
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
 import CreditMinutesSummary from '@/components/CreditMinutesSummary'
@@ -561,6 +562,26 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   // local (lib/dodo localMethodFor); o botão nasce fechado e só acende com o
   // valor real. Brasil não entra aqui: brasileiro assina em reais pela Stripe.
   const [localMethod, setLocalMethod] = useState<'upi' | null>(null)
+  // KINEO-INDIA-B-0912 — o preço em ₹ do teste da Índia: só quando o /api/geo devolve a oferta (o servidor decide: IP, cadastro,
+  // interruptor, data e produtos). Rótulo e créditos vêm prontos do servidor; nada digitado aqui. O botão de compra global fica.
+  const [indiaOffer, setIndiaOffer] = useState<IndiaOffer0912 | null>(null)
+  const indiaPlanNote0912 = (tier: string): React.ReactNode => {
+    const plan = indiaOffer && billing === 'monthly' && !planSwitch.subscribed ? indiaOffer.plans.find((p) => p.tier === tier) : undefined
+    if (!plan) return undefined
+    return (
+      <span data-testid={`india-price-${tier}`} style={{ display: 'block', fontWeight: 700 }}>
+        India price: {plan.priceLabel}/month · {plan.credits} credits{' '}
+        <a
+          href={`/api/dodo/checkout?price=india&tier=${plan.tier}&utm_source=pricing_plan&utm_medium=india_price&utm_campaign=${indiaOffer?.campaign ?? ''}`}
+          data-testid={`india-upi-${tier}`}
+          onClick={(e) => { e.stopPropagation(); void trackEvent('india_price_clicked', { surface: 'pricing_plan', tier: plan.tier, plan: plan.tier, country: 'IN', price_campaign: indiaOffer?.campaign ?? null }) }}
+          style={{ display: 'block', marginTop: 4, textDecoration: 'underline', color: 'var(--pv-accent, var(--accent))' }}
+        >
+          Pay {plan.priceLabel}/month with UPI →
+        </a>
+      </span>
+    )
+  }
   // KINEO-PRICING-CONFIANCA-3011 [revisor da CEO 30/11] — o filme grátis só vale nos países da lista (FREE_FILM_POLICY 'pais_rico'). O /api/geo
   // responde first_film_country_eligible (país confirmado e na lista); sem resposta ou null, a faixa não promete grátis (undefined = ainda lendo).
   const [paisComGratis, setPaisComGratis] = useState<boolean | null | undefined>(undefined)
@@ -850,13 +871,21 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     void fetch('/api/geo', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw new Error('geo lookup failed')
-        return response.json() as Promise<{ country?: string; currency?: string; region?: string; settlement_currency?: string; first_film_country_eligible?: boolean | null; local_method?: string | null }>
+        return response.json() as Promise<{ country?: string; currency?: string; region?: string; settlement_currency?: string; first_film_country_eligible?: boolean | null; india_offer?: IndiaOffer0912 | null; local_method?: string | null }>
       })
-      .then(({ country, currency, region, settlement_currency, local_method, first_film_country_eligible }) => {
+      .then(({ country, currency, region, settlement_currency, local_method, first_film_country_eligible, india_offer }) => {
         if (cancelled) return
         setSettlementCurrency(settlement_currency === 'brl' ? 'brl' : 'usd')
         setLocalMethod(local_method === 'upi' ? 'upi' : null)
         setPaisComGratis(typeof first_film_country_eligible === 'boolean' ? first_film_country_eligible : null) // KINEO-PRICING-CONFIANCA-3011
+        // KINEO-INDIA-B-0912 — com a oferta indiana, o UPI do preço global sai do cartão (dois "UPI" com preços diferentes confundem);
+        // o botão de compra global (Stripe) continua. Uma oferta sem os 3 planos não acende nada.
+        const offer = india_offer && Array.isArray(india_offer.plans) && india_offer.plans.length === 3 ? india_offer : null
+        setIndiaOffer(offer)
+        if (offer) {
+          setLocalMethod(null)
+          void trackEvent('india_price_shown', { surface: 'pricing', country: 'IN', price_campaign: offer.campaign })
+        }
         const safeCurrency: DisplayCurrency =
           'usd' // KINEO-USD-ONLY-2026-08-19
         const safeRegion = coercePriceRegion(region)
@@ -1773,7 +1802,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                             'brl',
                             billing === 'annual' ? 'yr' : 'mo',
                           )}${annual && brlSaving.perYearMinor > 0 ? ` · ${savingWords.save} ${formatSettlementMoney('brl', Math.round(brlSaving.perMonthMinor))}${savingWords.month} · ${formatSettlementMoney('brl', brlSaving.perYearMinor)}${savingWords.year}` : ''}`
-                          : undefined}
+                          : indiaPlanNote0912(tier)}
                         ctaLabel={buyLabel}
                         ctaDisabled={purchasing === p.tier}
                         onBuy={() => handleBuy(tier)}

@@ -43,6 +43,16 @@ import {
   isDodoSubscriptionSku,
 } from '@/lib/dodoCatalog'
 import { isInternalEmail } from '@/lib/internalAccounts'
+import { INDIA_PRICE_TEST_CAMPAIGN } from '@/lib/checkoutPricing' // KINEO-INDIA-B-0912
+import {
+  DODO_INDIA_SKU_TO_TIER,
+  createDodoIndiaCheckout,
+  indiaOfferReady,
+  indiaPriceEligibility,
+  indiaSkuCredits,
+  indiaSkuPriceInrMinor,
+  resolveIndiaSku,
+} from '@/lib/indiaPrice0912' // KINEO-INDIA-B-0912
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -51,6 +61,9 @@ type DodoCheckoutEventName =
   | 'dodo_checkout_unavailable'
   | 'dodo_checkout_started'
   | 'dodo_checkout_failed'
+  | 'india_price_checkout_started' // KINEO-INDIA-B-0912
+  | 'india_price_checkout_refused' // KINEO-INDIA-B-0912
+  | 'india_price_checkout_failed' // KINEO-INDIA-B-0912
 
 async function recordDodoEvent(
   name: DodoCheckoutEventName,
@@ -121,6 +134,8 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
   const selection = isGet
     ? { tier: req.nextUrl.searchParams.get('tier'), pack: req.nextUrl.searchParams.get('pack') }
     : await readPostSelection(req)
+  if (isGet && req.nextUrl.searchParams.get('price') === 'india') return handleIndia0912(req) // KINEO-INDIA-B-0912 — o preço indiano tem portão próprio
+
   const sku = resolveSku(selection.tier, selection.pack)
   if (sku === 'first_pack' && !FILM_PASS_LIVE) return NextResponse.redirect(new URL('/pricing?from=no_one_time', req.url), 303) // KINEO-PRECO-MERCADO-0411 — o pacote único saiu da loja
   // KINEO-STUDIO39-OMNI16-0812 — o produto Studio da Dodo ainda cobra US$ 59 e o site diz US$ 39: até o dono repreçar, o Studio volta ao /pricing (botão da Stripe).
@@ -276,5 +291,96 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('[dodo/checkout POST] unexpected error', error instanceof Error ? error.message : '')
     return NextResponse.json({ error: 'Could not start the payment. Please try again.' }, { status: 503 })
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// KINEO-INDIA-B-0912 — GET /api/dodo/checkout?price=india&tier=starter|basic|pro
+// ═══════════════════════════════════════════════════════════════════════════
+// O preço indiano (opção B do dono, 09/12) só sai daqui, e só depois de o SERVIDOR conferir, nesta ordem: interruptor e data,
+// Dodo e os 3 produtos indianos (lib/indiaPrice0912.ts), IP = IN, conta logada, e o país do cadastro = IN quando existir.
+// Qualquer recusa volta ao /pricing global (o botão da Stripe segue lá) e grava `india_price_checkout_refused` com o motivo.
+// O metadata leva sku indiano, plano, país do IP e do cadastro e a campanha: é por ele que o webhook dá INDIA_CREDITS.
+async function handleIndia0912(req: NextRequest): Promise<NextResponse> {
+  if (isSpeculativeRequest(req)) {
+    return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
+  }
+  const appUrl = req.nextUrl.origin
+  const browserSessionId = browserSessionIdFrom(req)
+  const mode = dodoMode()
+  const ipCountry = (req.headers.get('x-vercel-ip-country') ?? '').toUpperCase() || null
+  const tierRaw = req.nextUrl.searchParams.get('tier')
+  const sku = resolveIndiaSku(tierRaw)
+  const back = (from: string) => NextResponse.redirect(`${appUrl}/pricing?from=${from}`, 303)
+  if (!sku) return NextResponse.json({ error: 'Unknown plan. Use tier=starter|basic|pro' }, { status: 400 })
+  const tier = DODO_INDIA_SKU_TO_TIER[sku]
+  const refuse = async (reason: string, userId: string | null, signupCountry: string | null, extra: Record<string, unknown> = {}) => {
+    await recordDodoEvent('india_price_checkout_refused', userId, { sku, tier, plan: tier, reason, ip_country: ipCountry, signup_country: signupCountry, price_campaign: INDIA_PRICE_TEST_CAMPAIGN, mode, ...extra }, browserSessionId)
+    return back('india_price_unavailable')
+  }
+
+  // Portões que não dependem da pessoa (interruptor, data, Dodo, produtos) e o IP.
+  const ready = indiaOfferReady()
+  if (!ready.ok) return refuse(ready.reason, null, null, { missing_env: ready.missingEnv })
+  if (ipCountry !== 'IN') return refuse('ip_not_in', null, null)
+
+  const supabase = createClient()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) {
+    if (req.nextUrl.searchParams.get('resumed') === '1') return NextResponse.redirect(`${appUrl}/pricing?error=auth`)
+    const resume = `${req.nextUrl.pathname}${req.nextUrl.search}&resumed=1`
+    return NextResponse.redirect(`${appUrl}/signup?reason=checkout&redirect=${encodeURIComponent(resume)}`)
+  }
+  if (mode === 'test' && !isInternalEmail(user.email)) return refuse('test_mode_internal_only', user.id, null)
+
+  // O país do cadastro: lido do banco, nunca da tela. Erro de leitura fecha (não abre o preço indiano às cegas).
+  const { data: profile, error: profileError } = await supabase.from('profiles').select('signup_country').eq('id', user.id).maybeSingle()
+  if (profileError) return refuse('profile_unreadable', user.id, null)
+  const signupCountry = typeof profile?.signup_country === 'string' && profile.signup_country.trim() ? profile.signup_country.trim().toUpperCase() : null
+  const eligible = indiaPriceEligibility({ ipCountry, signupCountry })
+  if (!eligible.ok) return refuse(eligible.reason, user.id, signupCountry)
+
+  const credits = indiaSkuCredits(sku)
+  const priceInrMinor = indiaSkuPriceInrMinor(sku)
+  try {
+    const session = await createDodoIndiaCheckout({
+      sku,
+      customer: { email: user.email ?? '', name: (user.user_metadata?.full_name as string | undefined) ?? null },
+      returnUrl: `${appUrl}/checkout/success?success=true&rail=dodo&sku=${sku}&tier=${tier}&currency=inr&amount=${priceInrMinor}`,
+      cancelUrl: `${appUrl}/checkout/cancelled?rail=dodo&tier=${tier}&billing=monthly&currency=inr`,
+      metadata: {
+        supabase_user_id: user.id,
+        sku,
+        tier,
+        pack: '',
+        pack_credits: String(credits),
+        ip_country: ipCountry,
+        signup_country: signupCountry ?? '',
+        price_campaign: INDIA_PRICE_TEST_CAMPAIGN,
+        mode,
+        browser_session_id: browserSessionId ?? '',
+      },
+    })
+    await recordDodoEvent('india_price_checkout_started', user.id, {
+      sku,
+      tier,
+      plan: tier,
+      session_id: session.sessionId,
+      dodo_session_id: session.sessionId,
+      ip_country: ipCountry,
+      signup_country: signupCountry,
+      price_campaign: INDIA_PRICE_TEST_CAMPAIGN,
+      mode,
+      checkout_mode: 'subscription',
+      amount_total: priceInrMinor,
+      currency: 'inr',
+      credits,
+    }, browserSessionId)
+    return NextResponse.redirect(session.checkoutUrl, { status: 307 })
+  } catch (error) {
+    const typed = error instanceof DodoCheckoutError ? error : null
+    console.error('[dodo/checkout india] session creation failed:', typed?.code ?? 'unknown', typed?.status ?? 0)
+    await recordDodoEvent('india_price_checkout_failed', user.id, { sku, tier, plan: tier, mode, ip_country: ipCountry, signup_country: signupCountry, price_campaign: INDIA_PRICE_TEST_CAMPAIGN, reason: typed?.code ?? 'unexpected', provider_status: typed?.status ?? null }, browserSessionId)
+    return NextResponse.redirect(`${appUrl}/pricing?error=dodo_unavailable`)
   }
 }

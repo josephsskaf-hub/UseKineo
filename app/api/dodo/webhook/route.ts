@@ -35,10 +35,12 @@ import {
   RetryableGrantError,
   grantOneTimePackCredits,
   grantSubscriptionPlan,
+  grantIndiaPlan0912, // KINEO-INDIA-B-0912
   renewSubscriptionCredits,
   revokeSubscriptionPlan,
   type AdminClient,
 } from '@/lib/payments/grant'
+import { DODO_INDIA_SKU_TO_TIER, dodoBillingCountry, indiaSkuCredits, isDodoIndiaSku } from '@/lib/indiaPrice0912' // KINEO-INDIA-B-0912
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -76,7 +78,7 @@ function browserSessionFrom(data: DodoWebhookEnvelope['data']): string | null {
 
 async function recordEvent(
   admin: AdminClient,
-  name: 'dodo_webhook_orphan' | 'dodo_payment_failed' | 'dodo_subscription_revoked',
+  name: 'dodo_webhook_orphan' | 'dodo_payment_failed' | 'dodo_subscription_revoked' | 'india_price_subscription_granted' | 'india_price_leak', // KINEO-INDIA-B-0912
   userId: string | null,
   metadata: Record<string, unknown>,
 ): Promise<void> {
@@ -143,6 +145,8 @@ async function recordPaymentSuccess(
       pack: pack || null,
       sku,
       ip_country: dodoMetadataString(data, 'ip_country'),
+      signup_country: dodoMetadataString(data, 'signup_country'), // KINEO-INDIA-B-0912 — o corte por país do cadastro
+      price_campaign: dodoMetadataString(data, 'price_campaign'), // KINEO-INDIA-B-0912 — 'india30_v1' no preço indiano
       intro: false,
       // A Dodo cobra INR/BRL na tela e nos paga em USD; `total_amount` vem em
       // centavos da moeda de liquidação. Gravamos o que veio, sem converter.
@@ -269,6 +273,36 @@ export async function POST(req: NextRequest) {
         }
         const sku = dodoMetadataString(data, 'sku')
         const subscriptionId = str(data, 'subscription_id')
+        // KINEO-INDIA-B-0912 — produto do preço indiano: créditos de INDIA_CREDITS pelo produto, na compra E em toda renovação
+        // (inclusive depois do fim do teste: quem assinou mantém preço e créditos). Cobrança com país fora da Índia não ganha
+        // crédito automático: grava india_price_leak e a CEO decide o estorno.
+        if (sku && isDodoIndiaSku(sku) && subscriptionId) {
+          const tierIn = DODO_INDIA_SKU_TO_TIER[sku]
+          const billingCountry = dodoBillingCountry(data)
+          const indiaFacts = {
+            event_type: eventType,
+            sku,
+            tier: tierIn,
+            plan: tierIn,
+            ip_country: dodoMetadataString(data, 'ip_country'),
+            signup_country: dodoMetadataString(data, 'signup_country'),
+            billing_country: billingCountry,
+            price_campaign: dodoMetadataString(data, 'price_campaign'),
+            dodo_subscription_id: subscriptionId,
+            dodo_event_id: webhookId,
+            rail: 'dodo',
+          }
+          if (billingCountry !== null && billingCountry !== 'IN') {
+            console.error('[dodo webhook] INDIA PRICE LEAK — billing country is not IN, no automatic grant:', billingCountry, webhookId)
+            await recordEvent(admin, 'india_price_leak', resolved.userId, indiaFacts)
+            return NextResponse.json({ received: true, held: 'india_price_leak' })
+          }
+          const creditsIn = indiaSkuCredits(sku)
+          const renewal = eventType === 'subscription.renewed'
+          const resultIn = await grantIndiaPlan0912(admin, { userId: resolved.userId, tier: tierIn, credits: creditsIn, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, renewal })
+          await recordEvent(admin, 'india_price_subscription_granted', resolved.userId, { ...indiaFacts, credits: creditsIn, renewal, resumed: resultIn.resumed })
+          return NextResponse.json({ received: true, tier: tierIn, resumed: resultIn.resumed, india: true })
+        }
         if (!sku || !isDodoSku(sku) || !isDodoSubscriptionSku(sku) || !subscriptionId) {
           console.error('[dodo webhook]', eventType, 'without a subscription sku/id:', sku, webhookId)
           await recordEvent(admin, 'dodo_webhook_orphan', resolved.userId, { event_type: eventType, reason: 'unknown_sku' satisfies OrphanReason, sku, dodo_event_id: webhookId })

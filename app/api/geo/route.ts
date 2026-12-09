@@ -3,6 +3,28 @@ import { resolveCheckoutCurrency, resolvePriceRegion } from '@/lib/checkoutPrici
 import { dodoMode, localMethodFor } from '@/lib/dodo'
 import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
 import { filmeGratisPermitido, paisDoRequest } from '@/lib/freeFilmPolicy'
+import { indiaOfferForDisplay, indiaOfferReady, indiaPriceEligibility, type IndiaOffer0912 } from '@/lib/indiaPrice0912' // KINEO-INDIA-B-0912
+import { createClient } from '@/lib/supabase/server' // KINEO-INDIA-B-0912
+
+// KINEO-INDIA-B-0912 — o preço em ₹ (teste da Índia, opção B) só para quem o servidor aprova: interruptor e data, Dodo AO VIVO com
+// os 3 produtos indianos, IP = IN e, com conta logada, o país do cadastro = IN quando existir. Fora disso: null e a tela fica igual.
+// Só exibição: /api/dodo/checkout?price=india confere tudo de novo antes de abrir a Dodo.
+async function indiaOfferFor0912(ipCountry: string): Promise<IndiaOffer0912 | null> {
+  if (ipCountry !== 'IN' || dodoMode() !== 'live' || !indiaOfferReady().ok) return null
+  let signupCountry: string | null = null
+  try {
+    const db = createClient()
+    const { data: { user } } = await db.auth.getUser()
+    if (user) {
+      const { data: profile, error } = await db.from('profiles').select('signup_country').eq('id', user.id).maybeSingle()
+      if (error) return null
+      signupCountry = typeof profile?.signup_country === 'string' ? profile.signup_country : null
+    }
+  } catch {
+    return null
+  }
+  return indiaPriceEligibility({ ipCountry, signupCountry }).ok ? indiaOfferForDisplay() : null
+}
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
 // Rota SO-GET no Next 14.2: sem POST no modulo, o store nasce com
 // revalidate=false, e `dynamic='force-dynamic'` NAO muda isso (so pula o proxy
@@ -69,9 +91,11 @@ export async function GET(req: NextRequest) {
   const local_method = dodoMode() === 'live' ? planned : null
   const local_method_planned = planned
 
+  const india_offer = await indiaOfferFor0912(country) // KINEO-INDIA-B-0912
+
   return NextResponse.json(
     { country, currency, region, local_method, local_method_planned, rail_live: local_method !== null, settlement_currency: settlement.currency,
-      first_film_country_eligible: confirmedCountry === null ? null : filmeGratisPermitido(confirmedCountry) },
+      first_film_country_eligible: confirmedCountry === null ? null : filmeGratisPermitido(confirmedCountry), india_offer },
     { headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
   )
 }
