@@ -17,6 +17,8 @@
 // cima deixa o filme um pouco MAIS longo que o alvo ("passar do alvo é bom; ficar abaixo é defeito", dono 02/09).
 // Chave 'off' = a régua de sempre, byte a byte (a função devolve null e ninguém muda nada).
 
+import { duracoesDosBlocosOmni0612 } from '@/lib/cinematic/omniMultiBloco0612'
+
 export type ModoReguaMultiBloco0912 = 'public' | 'off'
 export const REGUA_MULTIBLOCO_0912: ModoReguaMultiBloco0912 = 'public'
 export const REGUA_MULTIBLOCO_0912_VERSAO = 'regua_multibloco_0912_v1'
@@ -46,6 +48,25 @@ export function reguaDoMultiBloco0912(a: {
   const lingua = String(a.language ?? 'en').trim().toLowerCase().slice(0, 2)
   if (!MULTIBLOCO_LINGUAS_MEDIDAS_0912.has(lingua)) return null
   return Math.round(MULTIBLOCO_PAL_S_A_1_0912 * faixa(a.personaSpeed) * faixa(a.speed) * 100) / 100
+}
+
+/**
+ * [revisor 09/12, defeito 1] A previsão da rota: o filme VAI em blocos? A porta (resolverViaMultiBloco0612) devolve ativa para
+ * toda conta da casa, mas o despacho ainda exige Standard, sem estrela, 16..60 s, aspecto 9:16|16:9 e nenhum Kling 4 grátis
+ * no lugar (omniMultiBlocoDespacho0612 + montarBlocosOmni0612). Sem estas travas, a casa planejaria Kling/Veo/90 s na régua errada.
+ */
+export function vaiEmBlocos0912(a: {
+  viaAtiva: boolean
+  hollywoodPath: boolean
+  ehStandard: boolean
+  estrelaAtiva: boolean
+  segundos: number
+  aspecto: string | null | undefined
+  kling4Candidato: boolean
+}): boolean {
+  if (a.viaAtiva !== true || a.hollywoodPath || a.ehStandard !== true || a.estrelaAtiva || a.kling4Candidato) return false
+  if (a.aspecto && a.aspecto !== '9:16' && a.aspecto !== '16:9') return false
+  return duracoesDosBlocosOmni0612(a.segundos) != null
 }
 
 /** O claim assinado do nascimento diz se o filme foi despachado em blocos ao Gemini (a montagem lê isto). */

@@ -57,6 +57,16 @@ function bateria(m, rotulo = '') {
     const piso = Math.ceil(alvo * 0.95 * r({}))
     t(`C piso de ${alvo} s (${piso} pal) sai ≥ 92 % na voz mais rápida`, piso / (maisRapida * 0.9) / alvo >= 0.92)
   }
+  // [revisor 09/12, defeito 1] paridade previsão × despacho: só vai em blocos o que o despacho aceita.
+  const v = (o) => m.vaiEmBlocos0912({ viaAtiva: true, hollywoodPath: false, ehStandard: true, estrelaAtiva: false, segundos: 45, aspecto: '9:16', kling4Candidato: false, ...o })
+  t('G1 Standard 45 s 9:16 vai em blocos', v({}) === true)
+  t('G2 porta fechada não vai', v({ viaAtiva: false }) === false)
+  t('G3 Kling/Veo/Sora (não Standard) não vai', v({ ehStandard: false }) === false)
+  t('G4 estrela não vai', v({ estrelaAtiva: true }) === false)
+  t('G5 hollywood não vai', v({ hollywoodPath: true }) === false)
+  t('G6 Kling 4 grátis no lugar não vai', v({ kling4Candidato: true }) === false)
+  t('G7 15 s e 90 s não vão; 16 e 60 vão', v({ segundos: 15 }) === false && v({ segundos: 90 }) === false && v({ segundos: 16 }) === true && v({ segundos: 60 }) === true)
+  t('G8 16:9 vai; 1:1 não; aspecto ausente = 9:16', v({ aspecto: '16:9' }) === true && v({ aspecto: '1:1' }) === false && v({ aspecto: null }) === true)
   t('D claim com omni_multibloco_0612 = em blocos', m.claimEhMultiBloco0912({ omni_multibloco_0612: { blocos_qtd: 3 } }) === true)
   t('D claim sem o campo = não', m.claimEhMultiBloco0912({ verbatim: true }) === false)
   t('D claim nulo = não', m.claimEhMultiBloco0912(null) === false && m.claimEhMultiBloco0912({ omni_multibloco_0612: null }) === false)
@@ -75,11 +85,13 @@ const iEnsaio = rota.indexOf('const classicReport = classicDryRunReport({')
 const iRate = rota.indexOf('const narrationRate = speechRateFor(')
 checa('E1 a rota calcula a régua em blocos', iRegua > 0)
 checa('E2 depois de nascer a régua da voz', iRate > 0 && iRegua > iRate)
-checa('E3 antes do portão do roteiro literal', iPortao > 0 && iRegua < iPortao)
+checa('E3 DEPOIS do portão do roteiro literal (nenhuma recusa nova) [revisor 09/12]', iPortao > 0 && iRegua > iPortao)
 checa('E4 antes do escritor de cena', iEscritor > 0 && iRegua < iEscritor)
 checa('E5 antes do ensaio de US$ 0', iEnsaio > 0 && iRegua < iEnsaio)
 checa('E6 a rota troca a régua viva (narrationRate.wordsPerSecond = …)', /narrationRate\.wordsPerSecond = reguaMultiBloco0912/.test(rota))
-checa('E7 a rota usa a MESMA decisão do despacho (resolverViaMultiBloco0612)', /ehMultiBloco: !hollywoodPath && resolverViaMultiBloco0612\(/.test(rota))
+checa('E7 a rota usa a porta do despacho E as travas dele (vaiEmBlocos0912)', /ehMultiBloco: vaiEmBlocos0912\(\{\s*viaAtiva: resolverViaMultiBloco0612\(/.test(rota))
+checa('E8 a rota passa as travas reais (hollywood, Standard, estrela, duração, aspecto, Kling 4)', /hollywoodPath,\s*ehStandard: !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai',\s*estrelaAtiva,\s*segundos: duration,\s*aspecto: aspectRequested,\s*kling4Candidato: kling4TrialCandidate,/.test(rota))
+checa('E9 a régua só nasce uma vez na rota', rota.split('reguaDoMultiBloco0912({').length === 2)
 const iComposeRate = comp.indexOf('const composeRate = (() => {')
 const iMulti = comp.indexOf('reguaDoMultiBloco0912({ ehMultiBloco: claimEhMultiBloco0912(cinematicBirthClaim?.response)')
 const iAlvo = comp.indexOf('const composeTargetWords =')
@@ -94,6 +106,11 @@ const MUTANTES = [
   ['vale no hollywood', (s) => s.replace("a.ehMultiBloco !== true || a.family !== 'classic'", 'a.ehMultiBloco !== true')],
   ['vale em toda língua', (s) => s.replace('if (!MULTIBLOCO_LINGUAS_MEDIDAS_0912.has(lingua)) return null', '')],
   ['esquece a persona', (s) => s.replace('faixa(a.personaSpeed) * ', '')],
+  ['previsão ignora Standard', (s) => s.replace('a.ehStandard !== true || ', '')],
+  ['previsão ignora estrela', (s) => s.replace('|| a.estrelaAtiva ||', '||')],
+  ['previsão ignora Kling 4', (s) => s.replace(' || a.kling4Candidato)', ')')],
+  ['previsão ignora duração', (s) => s.replace('return duracoesDosBlocosOmni0612(a.segundos) != null', 'return true')],
+  ['previsão ignora aspecto', (s) => s.replace("if (a.aspecto && a.aspecto !== '9:16' && a.aspecto !== '16:9') return false", '')],
   ['claim sempre em blocos', (s) => s.replace("return !!mb && typeof mb === 'object'", 'return true')],
 ]
 let pegos = 0
