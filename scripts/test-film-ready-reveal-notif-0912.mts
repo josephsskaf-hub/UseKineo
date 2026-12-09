@@ -210,6 +210,19 @@ const fontes: Regra[] = [
   ['revelação: lê só o filme da própria conta, pronto, e mede a abertura pelo e-mail', 'app/(dashboard)/studio/film-ready/page.tsx', (s) =>
     s.includes(".eq('id', videoId).eq('user_id', user.id).maybeSingle()") && s.includes("row.status === 'completed'") && s.includes('ofertaDaRevelacao({') && s.includes("robots: { index: false"),
     [['lê filme de qualquer conta', ".eq('id', videoId).eq('user_id', user.id).maybeSingle()", ".eq('id', videoId).maybeSingle()"], ['abre filme não pronto', "row.status === 'completed' && ", '']]],
+  // revisor 09/12 — quem está deslogado vai ao login e VOLTA a esta revelação, com o id e a origem do e-mail
+  ['revelação: deslogado vai ao login e volta ao próprio filme', 'app/(dashboard)/studio/film-ready/page.tsx', (s) =>
+    s.includes('const { data: { user } } = await supabase.auth.getUser()') &&
+    /if \(!user\) \{[\s\S]{0,260}redirect\(`\/login\?redirect=\$\{encodeURIComponent\(`\$\{REVELACAO_PATH\}\$\{qs\.size \? `\?\$\{qs\.toString\(\)\}` : ''\}`\)\}`\)/.test(s),
+    [['deslogado perde o filme', "redirect(`/login?redirect=${encodeURIComponent(`${REVELACAO_PATH}${qs.size ? `?${qs.toString()}` : ''}`)}`)", "redirect('/login')"],
+     ['sessão só do cookie, sem getUser', 'const { data: { user } } = await supabase.auth.getUser()', 'const { data: { session } } = await supabase.auth.getSession(); const user = session?.user']]],
+  ['revelação (tela): uma medida por aba e filme (recarregar não é abrir o e-mail de novo)', 'app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx', (s) =>
+    /try \{ if \(sessionStorage\.getItem\(chave\) === '1'\) return; sessionStorage\.setItem\(chave, '1'\) \}/.test(s) &&
+    s.indexOf('sessionStorage.getItem(chave)') < s.indexOf("void trackEvent('film_ready_email_opened_reveal'"),
+    [['recarregar mede de novo', "try { if (sessionStorage.getItem(chave) === '1') return; sessionStorage.setItem(chave, '1') } catch { /* sem storage: mede como antes */ }", '']]],
+  ['prévia /dev/filme-pronto: 404 em produção, antes de qualquer render', 'app/dev/filme-pronto/page.tsx', (s) =>
+    /export default function Page\([^)]*\) \{\n\s*if \(process\.env\.NODE_ENV === 'production'\) notFound\(\)/.test(s) && s.includes("import { notFound } from 'next/navigation'"),
+    [['prévia no ar', "  if (process.env.NODE_ENV === 'production') notFound()\n", ''], ['checa só a Vercel de produção', "process.env.NODE_ENV === 'production'", "process.env.VERCEL_ENV === 'production'"]]],
   ['revelação (tela): evento film_ready_email_opened_reveal só vindo do e-mail, com a oferta mostrada', 'app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx', (s) =>
     s.includes("if (medido.current || !from) return") && s.includes("void trackEvent('film_ready_email_opened_reveal', filmReadyEventMeta('emailOpenedReveal'") &&
     s.includes("oferta === 'full_version' ? (\n          <FilmReadyFullVersionUpsell videoId={film.id}") && s.includes('<FilmDeliveryPlanOffer'),

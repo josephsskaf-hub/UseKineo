@@ -30,6 +30,9 @@ export default function FilmReadyReveal({ film, requestedId, oferta, from }: {
   useEffect(() => {
     if (medido.current || !from) return
     medido.current = true
+    // revisor 09/12 — recarregar a aba (ou voltar pelo histórico) não é abrir o e-mail de novo: uma medida por aba e filme.
+    const chave = `kineo_film_ready_reveal_opened:${film?.id ?? requestedId ?? 'none'}:${from}`
+    try { if (sessionStorage.getItem(chave) === '1') return; sessionStorage.setItem(chave, '1') } catch { /* sem storage: mede como antes */ }
     void trackEvent('film_ready_email_opened_reveal', filmReadyEventMeta('emailOpenedReveal', {
       video_id: film?.id ?? requestedId,
       found: Boolean(film),
