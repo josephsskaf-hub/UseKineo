@@ -162,5 +162,8 @@ html .klp .hfc .hfc-door-copy h2 { display: flex; align-items: center; gap: 9px;
   .hfc .hfc-cards::-webkit-scrollbar { display: none; }
   .hfc .hfc-card { flex: 0 0 78%; scroll-snap-align: start; }
   .hfc .hfc-card-copy h3 { font-size: 19px; }
+  /* Revisão 09/12: no celular o texto do Cartoon ocupa quase toda a altura do cartaz; o escuro sobe até o topo para o letreiro não sumir na abóbora. */
+  html .klp .hfc .hfc-lanes .hfc-door[data-showcase-door=cartoon]::before { background: linear-gradient(0deg, color-mix(in srgb, var(--hfc-night) 94%, transparent) 0%, color-mix(in srgb, var(--hfc-night) 70%, transparent) 50%, color-mix(in srgb, var(--hfc-night) 30%, transparent) 100%) !important; }
 }
+.hfc .hfc-door-copy h2, .hfc .hfc-door-copy .hfc-door-title, .hfc .hfc-card-copy h3 { text-shadow: 0 1px 2px #000c, 0 2px 14px #0009; }
 @media (prefers-reduced-motion: reduce) { .hfc .hfc-card, .hfc .hfc-card .hfc-poster > *, .hfc .hfc-dot { transition: none; } }
