@@ -113,6 +113,7 @@ import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cine
 import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, type DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
 import { aplicarG2NaPrimeiraLinhaOmni0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812
 import { OMNI_MULTIBLOCO_PAGANTE_35S_0612, OMNI_PAGANTE_35S_EVENTO, OMNI_PAGANTE_35S_MAX_SEGUNDOS, OMNI_PAGANTE_35S_MIN_SEGUNDOS, montarEnsaioOmniPagante35s0612, montarEventoOmniPagante35s0612, resolverDesfechoDespachoMultiBloco0612, resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-OMNI-PAGANTE-35S-0612
+import { reguaDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912
 import { HERANCA_DO_PERSONAGEM_0612, combinarReferenciasEpisodio2_0612, herancaPersonagemAtiva0612, lerSeriesParentVideoId0612, relatoEnsaioHeranca0612, type HerancaDoPersonagem0612 } from '@/lib/cinematic/herancaPersonagem0612' // KINEO-HERANCA-DO-PERSONAGEM-0612
 import { carregarHerancaDoFilme1_0612 } from '@/lib/cinematic/herancaPersonagemServer0612' // KINEO-HERANCA-DO-PERSONAGEM-0612
 import { CARTOON_DUAS_PORTAS_0612, CARTOON_TIPO_POR_ID_0612, filtrarQuadrosReprovadosIdentidadeCartoon0612, garantirEscolhidoNoPlanoCartoon0612, referenciasCartoonParaBlocos0612, relatoEnsaioCartoonDuasPortas0612, resolverPortaCartoon0612 } from '@/lib/cinematic/cartoonDuasPortas0612' // KINEO-CARTOON-DUAS-PORTAS-0612
@@ -2558,6 +2559,22 @@ ${prompt}`) } catch { return null } })()
           : wantsVeo
             ? 'cinematic_veo'
             : 'cinematic_ai'
+    // KINEO-REGUA-MULTIBLOCO-0912 [CEO 09/12, "Sim" do dono] — o filme Standard que vai ao Gemini em blocos fala na voz clássica a ~2,8
+    // pal/s (medido), não nos 2,3 da tabela por voz: ensaio, portão do roteiro literal e escritor de cena passam a medir na régua real.
+    // A mesma resolução do despacho (resolverViaMultiBloco0612); chave 'off' ou fora do caminho = null, nada muda.
+    {
+      const reguaMultiBloco0912 = reguaDoMultiBloco0912({
+        ehMultiBloco: !hollywoodPath && resolverViaMultiBloco0612({ casaExata: contaDaCasaExata2511(user.email), paganteAtivo: isPayingPlan(planVal), segundosAlvo: duration, aspecto: aspectRequested, ehStandard: !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai', estrelaAtiva, modoVoz: vozPedida2511(body) }).ativa,
+        family: narrationRate.family,
+        personaSpeed: classicPersona?.defaultSpeed,
+        speed: narrationRate.speed,
+        language: narrationLanguage.language,
+      })
+      if (reguaMultiBloco0912 != null && reguaMultiBloco0912 !== narrationRate.wordsPerSecond) {
+        console.log(`[cinematic] KINEO-REGUA-MULTIBLOCO-0912: Gemini em blocos → régua ${narrationRate.wordsPerSecond} → ${reguaMultiBloco0912} pal/s (${Math.round(duration * reguaMultiBloco0912)} palavras para ${duration}s)`)
+        narrationRate.wordsPerSecond = reguaMultiBloco0912
+      }
+    }
     let cost = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-ESTRELA-DO-FILME-2026-09-29: + a sobretaxa da estrela (0 sem estrela), ANTES do claim e do débito
     let paidKling4Promo: Awaited<ReturnType<typeof reserveKling4Promo>> | null = null
     let paidKling4Admin: SupabaseClient | null = null

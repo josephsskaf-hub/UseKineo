@@ -243,6 +243,7 @@ import { primaryStatusOf } from '@/lib/llmFallback'
 import { restaurarNumerosNaLegenda } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: a TTS fala o número por extenso, a legenda volta à grafia do roteiro
 import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM-LOOP-0311 [TRAVA 8.2 — fundador 03/11 "universalizar"]: a duração REAL de cada clipe de b-roll do hollywood (cabeçalho mvhd), para a montagem nunca voltar ao quadro zero
 import { desenhoDoClaim, kidsMusicQuieter } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o desenho infantil assinado no claim: legenda opcional e trilha mais baixa
+import { reguaDoMultiBloco0912, claimEhMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912
 
 // FREE_FAST_PREVIEW_LIMIT e FREE_FAST_WINDOW_MS moraram aqui até 06/08/2026.
 // Agora vêm de lib/freeFastQuota.ts, junto da contagem que os usa — o cron
@@ -2987,7 +2988,12 @@ export async function POST(req: NextRequest) {
       const family = speechFamilyForQuality(quality)
       try {
         const p = selectPersonaForScript(voiceoverScript, vertical, narrationTier, language, generoDoNarrador) // KINEO-FILTROS-2-3-0112 (c)
-        return { ...speechRateFor({ family, speed: explicitSpeed, language, voice: p.voice, personaSpeed: p.defaultSpeed }), personaSpeed: p.defaultSpeed }
+        const r = speechRateFor({ family, speed: explicitSpeed, language, voice: p.voice, personaSpeed: p.defaultSpeed })
+        // KINEO-REGUA-MULTIBLOCO-0912 [CEO 09/12] — o filme despachado em blocos ao Gemini fala a ~2,8 pal/s (medido): o escalador mira essa régua
+        // (a mesma da rota) e deixa de cortar a narração da IA para 2,3 × segundos. Chave 'off' ou outro caminho = null, a régua de sempre.
+        const multiBloco0912 = reguaDoMultiBloco0912({ ehMultiBloco: claimEhMultiBloco0912(cinematicBirthClaim?.response), family, personaSpeed: p.defaultSpeed, speed: explicitSpeed, language })
+        if (multiBloco0912 != null) console.log(`[compose] KINEO-REGUA-MULTIBLOCO-0912: Gemini em blocos → régua ${r.wordsPerSecond} → ${multiBloco0912} pal/s`)
+        return { ...r, ...(multiBloco0912 != null ? { wordsPerSecond: multiBloco0912 } : {}), personaSpeed: p.defaultSpeed }
       } catch { return { ...speechRateFor({ family, speed: explicitSpeed, language }), personaSpeed: 1 } }
     })()
     const composeTargetWords = composeRate.family === 'classic' ? Math.round(Math.max(5, Math.min(120, Math.round(duration))) * composeRate.wordsPerSecond) : targetWordCount(duration)
