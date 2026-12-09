@@ -96,7 +96,7 @@ async function runBatch(src, rows, options = {}) {
       lookups.push(name)
       if (name === 'checkout_reminder_snapshot_2611') {
         const r = byUser(p.p_user)
-        if (!r || !r.ok || r.metadata.stripe_session_id !== p.p_session || Date.parse(r.created_at) > NOW - 24 * hour) return { data: [] }
+        if (!r || !r.ok || r.metadata.stripe_session_id !== p.p_session || Date.parse(r.created_at) > NOW - 1 * hour) return { data: [] }
         return { data: [{ mailbox: r.mailbox, customer_id: null, started_at: r.created_at, tier: 'starter', billing: 'monthly' }] }
       }
       if (name === 'checkout_reminder_claim_2611') return { data: !sealed.has(p.p_user) }
@@ -127,7 +127,8 @@ async function runBatch(src, rows, options = {}) {
   const api = compile(src, {
     'server-only': {},
     'node:crypto': require('node:crypto'),
-    '@/lib/emailSuppression': { emailFooterText: () => '', unsubscribeHeaders: () => ({}) },
+    '@/lib/emailSuppression': { emailFooterText: () => '', emailFooterHtml: () => '', unsubscribeHeaders: () => ({}) }, // KINEO-LEMBRETE-1H-0912: + rodapé HTML
+    '@/lib/growth/checkoutFilmProof0912': compile(load('lib/growth/checkoutFilmProof0912.ts')), // KINEO-LEMBRETE-1H-0912
     '@/lib/email/quota': { claimEmailSlot: async () => ({ allowed: true, degraded: false }), recordResendResponse: async () => {} },
     '@/lib/internalAccounts': { isInternalEmail: () => false },
     '@/lib/stripe': { stripe },
@@ -156,60 +157,60 @@ const cases = {
     const crons = JSON.parse(src.vercel).crons
     const job = crons.find(c => c.path === '/api/cron/send-recovery')
     assert.ok(job, 'cron /api/cron/send-recovery ausente')
-    // At least every 2 hours, so a 24-hour window is checked ~12 times.
-    assert.match(job.schedule, /^\d{1,2} (\*|\*\/[12]) \* \* \*$/)
+    // KINEO-LEMBRETE-1H-0912 — every hour, so the letter leaves ~1 h after the opening (a 24-hour window is checked ~23 times).
+    assert.match(job.schedule, /^\d{1,2} \* \* \* \*$/)
     assert.match(src.core, /export const CHECKOUT_REMINDER_24H_ENABLED = true/)
     assert.match(src.cron, /if \(CHECKOUT_REMINDER_24H_ENABLED\) \{\s*const \{ runCheckoutReminderBatch \} = await import\('@\/lib\/lifecycle\/checkoutReminder2611Server'\)/)
   },
-  'quem abriu entre 24 e 48 h recebe; antes de 24 h, depois de 48 h e convidado não': async src => {
+  'quem abriu entre 1 e 24 h recebe; antes de 1 h, depois de 24 h e convidado não': async src => {
     const rows = [
-      opening(1, 23), opening(2, 25), opening(3, 47.5), opening(4, 49), opening(5, 30, { guest: true }),
+      opening(1, 0.5), opening(2, 2), opening(3, 23.5), opening(4, 25), opening(5, 10, { guest: true }),
     ]
     const f = await runBatch(src.server, rows)
     assert.deepEqual(f.sent.sort(), ['person2@example.invalid', 'person3@example.invalid'])
     assert.equal(f.result.sent, 2)
     // The query itself is bounded: the database never hands over the whole history.
     const bound = k => Date.parse(f.filters.find(([kind, c]) => kind === k && c === 'created_at')?.[2])
-    assert.equal(bound('gte'), Math.max(NOW - 48 * hour, FLOOR))
-    assert.equal(bound('lte'), NOW - 24 * hour)
+    assert.equal(bound('gte'), Math.max(NOW - 24 * hour, FLOOR))
+    assert.equal(bound('lte'), NOW - 1 * hour)
     assert.ok(!f.lookups.includes('checkout_reminder_candidates_2611'), 'fila sem idade voltou')
   },
   'canário na Vercel não prende nem pausa a fila': async src => {
     for (const canary of ['00000000-0000-4000-8000-0000000000ff', 'not-a-uuid']) {
-      const f = await runBatch(src.server, [opening(2, 25)], { canary })
+      const f = await runBatch(src.server, [opening(2, 2)], { canary })
       assert.deepEqual(f.sent, ['person2@example.invalid'], canary)
       assert.equal(f.result.paused, undefined, canary)
     }
     assert.doesNotMatch(src.server, /process.env.CHECKOUT_REMINDER_CANARY_USER/)
   },
-  'sem envio retroativo: piso de 08/12 e teto de 48 h valem mesmo se a consulta regredir': async src => {
+  'sem envio retroativo: piso de 08/12 e teto de 24 h valem mesmo se a consulta regredir': async src => {
     // 30/11 to 08/12 abandoners (before the floor) and an August one.
     const old = [opening(10, 0, { at: FLOOR - 10 * hour }), opening(11, 0, { at: Date.parse('2026-12-01T12:00:00Z') }), opening(12, 24 * 120)]
-    // Right after the fix: now = floor + 30 h. Without the floor, the 40-hour-old one would qualify.
-    const early = await runBatch(src.server, [...old, opening(13, 0, { at: FLOOR + 2 * hour })], { now: FLOOR + 30 * hour })
+    // KINEO-LEMBRETE-1H-0912: now = floor + 12 h. Without the floor, the 22-hour-old one would qualify.
+    const early = await runBatch(src.server, [...old, opening(13, 0, { at: FLOOR + 2 * hour })], { now: FLOOR + 12 * hour })
     assert.deepEqual(early.sent, ['person13@example.invalid'])
     const from = early.filters.find(([k, c]) => k === 'gte' && c === 'created_at')
     assert.ok(from && Date.parse(from[2]) >= FLOOR, 'janela sem piso')
     // A regressed query that ignores the window must still not mail old openings.
-    const regressed = await runBatch(src.server, [...old, opening(2, 25)], { ignoreFilters: true })
+    const regressed = await runBatch(src.server, [...old, opening(2, 2)], { ignoreFilters: true })
     assert.deepEqual(regressed.sent, ['person2@example.invalid'])
   },
   'seleção casa com o evento real de checkout': async src => {
-    const f = await runBatch(src.server, [opening(2, 25)])
+    const f = await runBatch(src.server, [opening(2, 2)])
     const eq = f.filters.filter(([k]) => k === 'eq').map(([, c, v]) => c + '=' + v)
     assert.ok(eq.includes('name=checkout_started'))
     assert.ok(eq.includes('path=/api/stripe/checkout'))
     assert.equal(f.sent.length, 1)
   },
   'vetados não tomam a vaga de quem pode receber; no máximo 3 cartas por rodada': async src => {
-    const rows = [opening(20, 47, { ok: false }), opening(21, 46, { ok: false }), opening(22, 45, { ok: false }), opening(23, 44, { ok: false }), opening(24, 30)]
+    const rows = [opening(20, 20, { ok: false }), opening(21, 19, { ok: false }), opening(22, 18, { ok: false }), opening(23, 17, { ok: false }), opening(24, 10)]
     const f = await runBatch(src.server, rows)
     assert.deepEqual(f.sent, ['person24@example.invalid'])
-    const many = await runBatch(src.server, [30, 31, 32, 33, 34].map((id, i) => opening(id, 25 + i)))
+    const many = await runBatch(src.server, [30, 31, 32, 33, 34].map((id, i) => opening(id, 2 + i)))
     assert.equal(many.sent.length, 3)
   },
   'cada rodada deixa uma linha no log da Vercel': async src => {
-    const f = await runBatch(src.server, [opening(2, 25)])
+    const f = await runBatch(src.server, [opening(2, 2)])
     assert.equal(f.logs.length, 1)
     assert.match(f.logs[0], /^\[checkout-reminder\] \{.*"sent":1/)
     const empty = await runBatch(src.server, [])
@@ -226,10 +227,10 @@ const mutants = [
   ['cron ausente', 'vercel', '"path": "/api/cron/send-recovery"', '"path": "/api/cron/send-recovery-off"', 'cron registrado no vercel.json e chave ON'],
   ['chave desligada', 'core', 'export const CHECKOUT_REMINDER_24H_ENABLED = true', 'export const CHECKOUT_REMINDER_24H_ENABLED = false', 'cron registrado no vercel.json e chave ON'],
   ['canário volta', 'server', "  const now = Date.now()\n  const { data, error } = await windowCandidates(admin, now)", "  const now = Date.now()\n  if ((process.env.CHECKOUT_REMINDER_CANARY_USER ?? '').trim()) return logged({ paused: true, reason: 'reminder_canary_invalid', sent: 0 })\n  const { data, error } = await windowCandidates(admin, now)", 'canário na Vercel não prende nem pausa a fila'],
-  ['seleção nunca casa', 'server', ".eq('name', 'checkout_started')", ".eq('name', 'checkout_start')", 'quem abriu entre 24 e 48 h recebe; antes de 24 h, depois de 48 h e convidado não'],
-  ['sem piso de 08/12', 'server', 'from: Math.max(now - CHECKOUT_REMINDER_MAX_AGE, CHECKOUT_REMINDER_OPENED_AFTER)', 'from: now - CHECKOUT_REMINDER_MAX_AGE', 'sem envio retroativo: piso de 08/12 e teto de 48 h valem mesmo se a consulta regredir'],
-  ['envio retroativo em massa', 'server', '    if (!insideReminderWindow(Date.parse(fresh.started_at), Date.now())) return null\n', '', 'sem envio retroativo: piso de 08/12 e teto de 48 h valem mesmo se a consulta regredir'],
-  ['sem teto de 48 h', 'server', '.gte(\'created_at\', new Date(from).toISOString())', '.gte(\'created_at\', new Date(0).toISOString())', 'quem abriu entre 24 e 48 h recebe; antes de 24 h, depois de 48 h e convidado não'],
+  ['seleção nunca casa', 'server', ".eq('name', 'checkout_started')", ".eq('name', 'checkout_start')", 'quem abriu entre 1 e 24 h recebe; antes de 1 h, depois de 24 h e convidado não'],
+  ['sem piso de 08/12', 'server', 'from: Math.max(now - CHECKOUT_REMINDER_MAX_AGE, CHECKOUT_REMINDER_OPENED_AFTER)', 'from: now - CHECKOUT_REMINDER_MAX_AGE', 'sem envio retroativo: piso de 08/12 e teto de 24 h valem mesmo se a consulta regredir'],
+  ['envio retroativo em massa', 'server', '    if (!insideReminderWindow(Date.parse(fresh.started_at), Date.now())) return null\n', '', 'sem envio retroativo: piso de 08/12 e teto de 24 h valem mesmo se a consulta regredir'],
+  ['sem teto de 24 h', 'server', '.gte(\'created_at\', new Date(from).toISOString())', '.gte(\'created_at\', new Date(0).toISOString())', 'quem abriu entre 1 e 24 h recebe; antes de 1 h, depois de 24 h e convidado não'],
   ['vetados tomam a vaga', 'server', 'result.checked >= CHECK_CAP', 'result.checked >= FAMILY_CAP', 'vetados não tomam a vaga de quem pode receber; no máximo 3 cartas por rodada'],
   ['sem teto de cartas', 'server', ' || result.sent + result.delivery_unknown >= FAMILY_CAP', '', 'vetados não tomam a vaga de quem pode receber; no máximo 3 cartas por rodada'],
   ['rodada muda', 'server', "  console.info('[checkout-reminder] ' + JSON.stringify(result))\n", '', 'cada rodada deixa uma linha no log da Vercel'],

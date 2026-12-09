@@ -2,7 +2,10 @@ export type ReminderTier = 'starter' | 'basic' | 'pro'
 export type ReminderBilling = 'monthly' | 'annual'
 
 export const CHECKOUT_REMINDER_24H_ENABLED = true
-export const CHECKOUT_REMINDER_DELAY = 24 * 60 * 60 * 1000
+// KINEO-LEMBRETE-1H-0912 — dono 09/12 17:45 ("fluxo ruim no pagamento") e pesquisa de concorrentes da CEO (item 8): a carta
+// única sai ~1 hora depois da abertura não paga (era 24 h). A sessão da Stripe vive 24 h, então a carta leva a pessoa de volta
+// à MESMA sessão aberta. O piso de 1 h também está na função SQL (migration 20261209210000_checkout_reminder_1h_0912).
+export const CHECKOUT_REMINDER_DELAY = 60 * 60 * 1000
 
 export type ReminderCandidate = { userId: string; sessionId: string }
 
@@ -19,9 +22,11 @@ export type ReminderFacts = ReminderCandidate & {
   // (after_expiration.recovery.url). It opens a copy of that exact checkout: same
   // plan, same price. null = no live link; the letter falls back to /pricing.
   recoveryUrl?: string | null
+  // KINEO-LEMBRETE-1H-0912 — the person's own finished film (public thumbnail in our renders bucket), or null.
+  film?: { imageUrl: string; label: string | null } | null
 }
 
-export type ReminderLetter = { to: string; subject: string; text: string }
+export type ReminderLetter = { to: string; subject: string; text: string; html?: string }
 export type ReminderResult = 'off' | 'blocked' | 'busy' | 'deferred' | 'sent' | 'delivery_unknown'
 
 export type ReminderPorts = {
@@ -62,6 +67,29 @@ export function stripeRecoveryUrl(value: unknown): string | null {
   }
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
+// KINEO-LEMBRETE-1H-0912 — the person's own film thumbnail only if it is a public https image in Supabase Storage.
+const FILM_THUMB = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/[^?#\s"'<>]+\.(?:jpe?g|png|webp)$/i
+
+// KINEO-LEMBRETE-1H-0912 — the HTML version of the same letter: the person's own film on top (when there is one) and ONE
+// button back to the saved checkout (or the plan page). No discount and no new promise: the same words as the text.
+// The sender appends the unsubscribe footer.
+export function reminderLetterHtml(facts: ReminderFacts, intro: string, href: string, button: string): string {
+  const film = facts.film && FILM_THUMB.test(facts.film.imageUrl) ? facts.film : null
+  const filmBlock = film
+    ? '<a href="' + escapeHtml(href) + '" style="display:block;text-decoration:none"><img src="' + escapeHtml(film.imageUrl) + '" alt="' + escapeHtml(film.label ?? 'Your Kineo film') + '" width="280" style="display:block;width:280px;max-width:100%;border-radius:12px;margin:0 auto 12px"></a>'
+      + (film.label ? '<p style="margin:0 0 16px;text-align:center;font-weight:bold;color:#0f172a">' + escapeHtml(film.label) + '</p>' : '')
+    : ''
+  return '<div style="max-width:560px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1e293b">'
+    + filmBlock
+    + '<p style="margin:0 0 20px">' + escapeHtml(intro) + '</p>'
+    + '<p style="margin:0 0 8px;text-align:center"><a href="' + escapeHtml(href) + '" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">' + escapeHtml(button) + '</a></p>'
+    + '</div>'
+}
+
 export function makeReminderLetter(facts: ReminderFacts): ReminderLetter {
   const plan = PLAN_NAMES[facts.tier]
   const recovery = stripeRecoveryUrl(facts.recoveryUrl)
@@ -70,6 +98,7 @@ export function makeReminderLetter(facts: ReminderFacts): ReminderLetter {
       to: facts.mailbox,
       subject: 'Still considering ' + plan + '?',
       text: 'You started checking out for Kineo ' + plan + ' (' + facts.billing + '). Your checkout is saved with the same plan and price you saw. You can finish it here:\n\n' + recovery,
+      html: reminderLetterHtml(facts, 'You started checking out for Kineo ' + plan + ' (' + facts.billing + '). Your checkout is saved with the same plan and price you saw.', recovery, 'Finish checkout'), // KINEO-LEMBRETE-1H-0912
     }
   }
   const url = new URL('https://www.usekineo.com/pricing')
@@ -81,6 +110,7 @@ export function makeReminderLetter(facts: ReminderFacts): ReminderLetter {
     to: facts.mailbox,
     subject: 'Still considering ' + plan + '?',
     text: 'You started checking out for Kineo ' + plan + ' (' + facts.billing + '). If you’re still interested, you can review that plan here:\n\n' + url,
+    html: reminderLetterHtml(facts, 'You started checking out for Kineo ' + plan + ' (' + facts.billing + '). If you’re still interested, you can review that plan here.', url.toString(), 'Review the plan'), // KINEO-LEMBRETE-1H-0912
   }
 }
 

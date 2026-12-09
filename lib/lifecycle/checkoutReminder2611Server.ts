@@ -2,7 +2,8 @@ import 'server-only'
 import { checkoutReminderAuthority } from './checkoutReminderCutover2611'
 import { createHmac, randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
+import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
+import { resolveCheckoutFilmProof0912 } from '@/lib/growth/checkoutFilmProof0912' // KINEO-LEMBRETE-1H-0912
 import { claimEmailSlot, recordResendResponse } from '@/lib/email/quota'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { stripe } from '@/lib/stripe'
@@ -67,6 +68,37 @@ export function liveRecoveryUrl(session: {
   return stripeRecoveryUrl(recovery.url)
 }
 
+// KINEO-LEMBRETE-1H-0912 — the letter now leaves ~1 h after the opening, while the Session is usually still OPEN (it lives
+// 24 h). The way back is that same Session's own URL, if it still has at least an hour to live; after expiry, Stripe's
+// recovery link as before; otherwise /pricing.
+export function liveCheckoutUrl(session: {
+  status?: string | null
+  url?: string | null
+  expires_at?: number | null
+  after_expiration?: { recovery?: { enabled?: boolean; url?: string | null; expires_at?: number | null } | null } | null
+}, now: number): string | null {
+  if (session.status === 'open') {
+    if (typeof session.expires_at !== 'number' || session.expires_at * 1000 - now < RECOVERY_MIN_LIFE) return null
+    return stripeRecoveryUrl(session.url)
+  }
+  return liveRecoveryUrl(session, now)
+}
+
+// KINEO-LEMBRETE-1H-0912 — the person's own newest finished film with a public thumbnail in OUR Supabase Storage (same rule
+// as the Stripe page, lib/growth/checkoutFilmProof0912.ts). Any failure = no film; the letter still goes.
+async function readOwnFilm(admin: SupabaseClient, userId: string): Promise<ReminderFacts['film']> {
+  try {
+    const { data, error } = await admin.from('videos').select('title, topic, thumbnail_url, thumb_url')
+      .eq('user_id', userId).eq('status', 'completed').order('created_at', { ascending: false }).limit(5)
+      .abortSignal(AbortSignal.timeout(3000))
+    if (error) return null
+    const proof = resolveCheckoutFilmProof0912(data, process.env.NEXT_PUBLIC_SUPABASE_URL)
+    return proof ? { imageUrl: proof.imageUrl, label: proof.label } : null
+  } catch {
+    return null
+  }
+}
+
 async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Promise<{ recoveryUrl: string | null } | null> {
   const options = { timeout: 4000, maxNetworkRetries: 0 }
   const session = await stripe.checkout.sessions.retrieve(candidate.sessionId, {}, options)
@@ -92,7 +124,7 @@ async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Pr
   const live = sessions.data.find(s => s.id === session.id)
   if (sessions.data.length !== 1 || !live || live.payment_status !== 'unpaid'
     || (live.status !== 'open' && live.status !== 'expired')) return null
-  return { recoveryUrl: liveRecoveryUrl(session, Date.now()) }
+  return { recoveryUrl: liveCheckoutUrl(session, Date.now()) } // KINEO-LEMBRETE-1H-0912: open Session first
 }
 
 // KINEO-LEMBRETE-CHECKOUT-0812 — a fila do lembrete é a janela da abertura.
@@ -102,7 +134,9 @@ async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Pr
 // (checkout_reminder_candidates_2611) deixa de ser lida. A fila vem só de
 // aberturas entre 24 e 48 horas atrás, e nunca antes do marco abaixo. Quem abriu
 // antes do marco (30/11 a 08/12) fica com a CEO, à mão; nada sai em massa.
-export const CHECKOUT_REMINDER_MAX_AGE = 48 * 60 * 60 * 1000
+// KINEO-LEMBRETE-1H-0912 — com a carta em ~1 h, a fila é a das aberturas entre 1 e 24 horas atrás (a vida da sessão). Com a
+// rodada de hora em hora (vercel.json), cada abertura é vista ~23 vezes; o piso de 08/12 continua.
+export const CHECKOUT_REMINDER_MAX_AGE = 24 * 60 * 60 * 1000
 export const CHECKOUT_REMINDER_OPENED_AFTER = Date.parse('2026-12-08T13:30:00.000Z')
 const CHECK_CAP = 10
 
@@ -183,6 +217,7 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
       ...candidate, mailbox: fresh.mailbox, startedAt: Date.parse(fresh.started_at), tier, billing,
       consent: 'allowed', payment: 'unpaid', identity: 'verified', suppressed: false,
       recoveryUrl: stripeCheck.recoveryUrl,
+      film: await readOwnFilm(admin, candidate.userId), // KINEO-LEMBRETE-1H-0912
     }
   }
   const ports: ReminderPorts = {
@@ -216,6 +251,7 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
         body: JSON.stringify({
           from: 'Kineo Team <hello@usekineo.com>', to: [letter.to], subject: letter.subject,
           text: letter.text + emailFooterText(facts.userId), headers: unsubscribeHeaders(facts.userId),
+          ...(letter.html ? { html: letter.html + emailFooterHtml(facts.userId) } : {}), // KINEO-LEMBRETE-1H-0912
         }),
         signal: AbortSignal.timeout(6500),
       })
@@ -228,6 +264,7 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
           metadata: {
             kind: KIND, stripe_session_id: facts.sessionId, tier: facts.tier, billing: facts.billing,
             link: stripeRecoveryUrl(facts.recoveryUrl) ? 'stripe_recovery' : 'pricing',
+            film: facts.film ? 1 : 0, delay: '1h_0912', // KINEO-LEMBRETE-1H-0912
           },
         })
       }

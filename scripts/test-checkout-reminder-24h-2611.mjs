@@ -21,6 +21,8 @@ const recordSource = load('supabase/migrations/20261130160000_checkout_reminder_
 // 0812: depois do piso CHECKOUT_REMINDER_OPENED_AFTER (08/12 13:30 UTC) do adaptador.
 const startedAt = Date.parse('2026-12-10T21:15:00.000Z')
 const hour = 3600000
+// KINEO-LEMBRETE-1H-0912 — a carta sai 1 hora depois da abertura (era 24 h).
+const DELAY = hour
 const candidate = { userId: '00000000-0000-4000-8000-0000000000aa', sessionId: 'cs_live_fixture' }
 const alternate = { userId: 'fixture-alias', sessionId: 'cs_live_alt' }
 const base = {
@@ -44,11 +46,15 @@ function compile(source, imports = {}, extra = {}) {
   return module.exports
 }
 
+function compileFilmProof0912() {
+  return compile(load('lib/growth/checkoutFilmProof0912.ts'))
+}
+
 function inMemory(options = {}) {
   const entries = []
   const sent = []
   let reads = 0
-  let clock = options.now ?? startedAt + 24 * hour
+  let clock = options.now ?? startedAt + DELAY
   const ports = {
     now: () => clock,
     read: async c => ({ ...base, ...c, ...options.first, ...(++reads > 1 ? options.later : {}) }),
@@ -172,7 +178,8 @@ async function fromRouteAdapter(source, mode, core) {
   const api = compile(source, {
     'server-only': {},
     'node:crypto': require('node:crypto'),
-    '@/lib/emailSuppression': { emailFooterText: () => '', unsubscribeHeaders: () => ({}) },
+    '@/lib/emailSuppression': { emailFooterText: () => '', emailFooterHtml: () => '', unsubscribeHeaders: () => ({}) }, // KINEO-LEMBRETE-1H-0912: + rodapé HTML
+    '@/lib/growth/checkoutFilmProof0912': compileFilmProof0912(), // KINEO-LEMBRETE-1H-0912: o filme da pessoa na carta
     '@/lib/email/quota': {
       claimEmailSlot: async () => ({ allowed: true, degraded: mode === 'quota-unknown' }),
       recordResendResponse: async () => {},
@@ -186,7 +193,7 @@ async function fromRouteAdapter(source, mode, core) {
     './checkoutReminder2611': core,
     './checkoutReminderCutover2611': { checkoutReminderAuthority },
   }, {
-    Date: class extends Date { static now() { return startedAt + 24 * hour } },
+    Date: class extends Date { static now() { return startedAt + DELAY } },
     process: { env: {
       STRIPE_SECRET_KEY: 'synthetic-key', CHECKOUT_REMINDER_MAILBOX_KEY: 'a'.repeat(32),
       ...(mode === 'canary-self' ? { CHECKOUT_REMINDER_CANARY_USER: candidate.userId } : {}),
@@ -211,14 +218,14 @@ const cases = {
     assert.equal(f.reads(), 0)
     assert.equal(f.sent.length, 0)
   },
-  '23:59 UTC e um milissegundo antes são cedo': async core => {
+  '59 min e um milissegundo antes são cedo': async core => {
     for (const ms of [60000, 1]) {
-      const f = inMemory({ now: startedAt + 24 * hour - ms })
+      const f = inMemory({ now: startedAt + DELAY - ms })
       assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'blocked')
       assert.equal(f.sent.length, 0)
     }
   },
-  '24:00 UTC exatas e plano/ciclo original': async core => {
+  '1 hora exata e plano/ciclo original': async core => {
     const f = inMemory()
     assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'sent')
     const url = new URL(f.sent[0].text.split('\n\n').at(-1))
@@ -231,7 +238,7 @@ const cases = {
     const f = inMemory({ now: startedAt + 7 * 24 * hour })
     assert.equal(await core.runCheckoutReminder(true, candidate, f.ports), 'sent')
   },
-  'mudança de sessão reinicia a janela de 24 horas': async core => {
+  'mudança de sessão reinicia a janela de 1 hora': async core => {
     const f = inMemory({ first: { startedAt: startedAt + hour, tier: 'pro', billing: 'monthly' } })
     assert.equal(await core.runCheckoutReminder(true, alternate, f.ports), 'blocked')
     f.advance(hour)
@@ -458,10 +465,10 @@ for (const [label, test] of Object.entries(cases)) {
 
 const mutants = [
   ['OFF', 'core', 'if (!enabled) return', 'if (false) return', 'OFF não toca portas'],
-  ['limiar cedo', 'core', '>= CHECKOUT_REMINDER_DELAY', '>= CHECKOUT_REMINDER_DELAY - 60000', '23:59 UTC e um milissegundo antes são cedo'],
-  ['limiar estrito', 'core', '>= CHECKOUT_REMINDER_DELAY', '> CHECKOUT_REMINDER_DELAY', '24:00 UTC exatas e plano/ciclo original'],
+  ['limiar cedo', 'core', '>= CHECKOUT_REMINDER_DELAY', '>= CHECKOUT_REMINDER_DELAY - 60000', '59 min e um milissegundo antes são cedo'],
+  ['limiar estrito', 'core', '>= CHECKOUT_REMINDER_DELAY', '> CHECKOUT_REMINDER_DELAY', '1 hora exata e plano/ciclo original'],
   ['teto antigo', 'core', '&& facts.identity', '&& now - facts.startedAt < 48 * 3600000 && facts.identity', 'núcleo sem teto de 48 horas (o teto mora no adaptador desde 0812)'],
-  ['ciclo fixo', 'core', 'billing: facts.billing, intent_campaign', "billing: 'monthly', intent_campaign", '24:00 UTC exatas e plano/ciclo original'],
+  ['ciclo fixo', 'core', 'billing: facts.billing, intent_campaign', "billing: 'monthly', intent_campaign", '1 hora exata e plano/ciclo original'],
   ['consentimento desconhecido', 'core', "facts.consent === 'allowed'", "facts.consent !== 'blocked'", 'consentimento, pagamento, identidade e plano em falha fechada'],
   ['recheck ausente', 'core', 'const latest = await ports.read(candidate)', 'const latest = first', 'mudança no instante final veta envio'],
   ['sem selo', 'core', "if (!await ports.seal(latest, token)) return 'busy'", '', 'recupera lease anterior ao selo, nunca reusa aceitação incerta'],

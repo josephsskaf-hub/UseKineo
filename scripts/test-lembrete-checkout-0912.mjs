@@ -110,11 +110,23 @@ async function runBatch(src, rows, options = {}) {
     .sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at))[0]
   const snapshot = (user, session) => {
     const r = latestOf(user)
-    if (!r || r.localPaid || r.metadata.stripe_session_id !== session || Date.parse(r.created_at) > NOW - 24 * hour) return []
+    if (!r || r.localPaid || r.metadata.stripe_session_id !== session || Date.parse(r.created_at) > NOW - 1 * hour) return [] // KINEO-LEMBRETE-1H-0912: the SQL floor is 1 hour
     return [{ mailbox: r.mailbox, customer_id: null, started_at: r.created_at, tier: 'starter', billing: 'monthly' }]
   }
   const admin = {
-    from: name => { assert.equal(name, 'events'); filters.length = 0; return chain },
+    from: name => {
+      // KINEO-LEMBRETE-1H-0912 — the person's own films (newest first), for the thumbnail in the letter.
+      if (name === 'videos') {
+        const v = { user: null }
+        const vchain = {
+          select: () => vchain, order: () => vchain, limit: () => vchain,
+          eq: (c, val) => { if (c === 'user_id') v.user = val; return vchain },
+          abortSignal: async () => ({ data: (options.videos ?? {})[v.user] ?? [], error: null }),
+        }
+        return vchain
+      }
+      assert.equal(name, 'events'); filters.length = 0; return chain
+    },
     rpc: async (name, p) => {
       if (name === 'checkout_reminder_snapshot_2611') return { data: snapshot(p.p_user, p.p_session) }
       if (name === 'checkout_reminder_claim_2611') {
@@ -145,6 +157,7 @@ async function runBatch(src, rows, options = {}) {
       : { enabled: status === 'expired', url: null, expires_at: null }
     return {
       id, customer: r.customer, livemode: true, mode: 'subscription', status,
+      ...(status === 'open' && r.openUrl ? { url: r.openUrl, expires_at: Math.floor((now + r.openExpiresIn) / 1000) } : {}), // KINEO-LEMBRETE-1H-0912
       payment_status: 'unpaid', created: Date.parse(r.created_at) / 1000,
       metadata: { supabase_user_id: r.user_id, tier: 'starter', billing: 'monthly' },
       after_expiration: { recovery },
@@ -172,7 +185,8 @@ async function runBatch(src, rows, options = {}) {
   const api = compile(src, {
     'server-only': {},
     'node:crypto': require('node:crypto'),
-    '@/lib/emailSuppression': { emailFooterText: () => '', unsubscribeHeaders: () => ({}) },
+    '@/lib/emailSuppression': { emailFooterText: () => '', emailFooterHtml: () => '', unsubscribeHeaders: () => ({}) }, // KINEO-LEMBRETE-1H-0912: + rodapé HTML
+    '@/lib/growth/checkoutFilmProof0912': compile(load('lib/growth/checkoutFilmProof0912.ts')), // KINEO-LEMBRETE-1H-0912
     '@/lib/email/quota': { claimEmailSlot: async () => ({ allowed: true, degraded: false }), recordResendResponse: async () => {} },
     '@/lib/internalAccounts': { isInternalEmail: () => false },
     '@/lib/stripe': { stripe },
@@ -183,10 +197,10 @@ async function runBatch(src, rows, options = {}) {
   }, {
     Date: class extends Date { static now() { return now } },
     console: { info: (...a) => logs.push(a.join(' ')), warn: () => {}, error: () => {}, log: () => {} },
-    process: { env: { STRIPE_SECRET_KEY: 'synthetic', CHECKOUT_REMINDER_MAILBOX_KEY: 'k'.repeat(64) } },
+    process: { env: { STRIPE_SECRET_KEY: 'synthetic', CHECKOUT_REMINDER_MAILBOX_KEY: 'k'.repeat(64), ...(options.env ?? {}) } },
     fetch: async (url, req) => {
       const body = JSON.parse(req.body)
-      sent.push({ to: body.to[0], from: body.from, text: body.text })
+      sent.push({ to: body.to[0], from: body.from, text: body.text, html: body.html })
       return { ok: options.resendOk ?? true, status: options.resendOk === false ? 500 : 200 }
     },
   })
@@ -199,12 +213,12 @@ const to = f => f.sent.map(s => s.to).sort()
 const cases = {
   'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)': async (src, core) => {
     const rows = [
-      opening(1, 25, { localPaid: true }),
-      opening(2, 26, { stripePaid: 'always' }),
-      opening(3, 27, { stripePaid: 'session' }),
-      opening(4, 28, { stripePaid: 'intent' }),
-      opening(5, 29, { stripePaid: 'late' }),
-      opening(6, 30),
+      opening(1, 2, { localPaid: true }),
+      opening(2, 3, { stripePaid: 'always' }),
+      opening(3, 4, { stripePaid: 'session' }),
+      opening(4, 5, { stripePaid: 'intent' }),
+      opening(5, 6, { stripePaid: 'late' }),
+      opening(6, 7),
     ]
     const f = await runBatch(src.server, rows, { core })
     assert.deepEqual(to(f), ['person6@example.invalid'])
@@ -213,10 +227,10 @@ const cases = {
   'não manda duas vezes (rodada repetida, duas aberturas, mesma caixa em duas contas)': async (src, core) => {
     const ledger = makeLedger()
     const rows = [
-      opening(10, 30, { session: 'cs_live_old10', customer: 'cus_old10', user: '00000000-0000-4000-8000-000000000010', at: NOW - 40 * hour }),
-      opening(10, 25),
-      opening(11, 26, { mailbox: 'shared@example.invalid' }),
-      opening(12, 27, { mailbox: 'shared@example.invalid' }),
+      opening(10, 7, { session: 'cs_live_old10', customer: 'cus_old10', user: '00000000-0000-4000-8000-000000000010', at: NOW - 20 * hour }),
+      opening(10, 2),
+      opening(11, 3, { mailbox: 'shared@example.invalid' }),
+      opening(12, 4, { mailbox: 'shared@example.invalid' }),
     ]
     const first = await runBatch(src.server, rows, { ledger, core })
     assert.deepEqual(to(first), ['person10@example.invalid', 'shared@example.invalid'])
@@ -226,10 +240,10 @@ const cases = {
   },
   'não manda sem e-mail (convidado e conta sem caixa válida)': async (src, core) => {
     const rows = [
-      opening(20, 25, { guest: true }),
-      opening(21, 26, { mailbox: '' }),
-      opening(22, 27, { mailbox: 'not-an-address' }),
-      opening(23, 28),
+      opening(20, 2, { guest: true }),
+      opening(21, 3, { mailbox: '' }),
+      opening(22, 4, { mailbox: 'not-an-address' }),
+      opening(23, 5),
     ]
     const f = await runBatch(src.server, rows, { core })
     assert.deepEqual(to(f), ['person23@example.invalid'])
@@ -237,9 +251,9 @@ const cases = {
   },
   'carta leva o link de retomada da Stripe quando ele vive; senão, /pricing': async (src, core) => {
     const rows = [
-      opening(30, 25, { recovery: { url: RECOVERY, expiresIn: 20 * 24 * hour } }),
-      opening(31, 26, { recovery: { url: RECOVERY, expiresIn: 30 * 60 * 1000 } }),
-      opening(32, 27, { recovery: { url: 'https://evil.example/pay', expiresIn: 20 * 24 * hour } }),
+      opening(30, 2, { recovery: { url: RECOVERY, expiresIn: 20 * 24 * hour } }),
+      opening(31, 3, { recovery: { url: RECOVERY, expiresIn: 30 * 60 * 1000 } }),
+      opening(32, 4, { recovery: { url: 'https://evil.example/pay', expiresIn: 20 * 24 * hour } }),
     ]
     const f = await runBatch(src.server, rows, { core })
     const by = Object.fromEntries(f.sent.map(s => [s.to, s.text]))
@@ -249,25 +263,51 @@ const cases = {
       assert.ok(by[who].includes('https://www.usekineo.com/pricing?'), who)
       assert.ok(!by[who].includes('stripe.com') && !by[who].includes('evil.example'), who)
     }
-    const open = await runBatch(src.server, [opening(33, 25, { status: 'open' })], { core })
+    const open = await runBatch(src.server, [opening(33, 2, { status: 'open' })], { core })
     assert.ok(open.sent[0].text.includes('https://www.usekineo.com/pricing?'))
     const links = Object.fromEntries(f.events.map(e => [e.metadata.stripe_session_id, e.metadata.link]))
     assert.deepEqual(links, { cs_live_000000000030: 'stripe_recovery', cs_live_000000000031: 'pricing', cs_live_000000000032: 'pricing' })
   },
+  // KINEO-LEMBRETE-1H-0912 — 1 h depois a sessão costuma estar ABERTA: a carta leva de volta à mesma sessão, se ela ainda vive 1 h.
+  'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto': async (src, core) => {
+    const OPEN = 'https://checkout.stripe.com/c/pay/cs_live_open_fixture'
+    const THUMB = 'https://cqqukkvjjrguayiyjvhh.supabase.co/storage/v1/object/public/renders/thumbnails/f60.jpg'
+    const rows = [
+      opening(60, 2, { status: 'open', openUrl: OPEN, openExpiresIn: 20 * hour }),
+      opening(61, 3, { status: 'open', openUrl: OPEN, openExpiresIn: 30 * 60 * 1000 }),
+      opening(62, 4, { status: 'open', openUrl: 'https://evil.example/pay', openExpiresIn: 20 * hour }),
+      opening(63, 0.5, { status: 'open', openUrl: OPEN, openExpiresIn: 23 * hour }),
+    ]
+    const videos = {
+      '00000000-0000-4000-8000-000000000060': [{ title: 'The bulldog <b>mayor</b>', topic: 'x', thumbnail_url: THUMB }],
+      '00000000-0000-4000-8000-000000000061': [{ title: 'vendor', thumbnail_url: 'https://fal.media/files/x.jpg' }],
+    }
+    const f = await runBatch(src.server, rows, { core, videos, env: { NEXT_PUBLIC_SUPABASE_URL: 'https://cqqukkvjjrguayiyjvhh.supabase.co' } })
+    const by = Object.fromEntries(f.sent.map(s => [s.to, s]))
+    assert.deepEqual(Object.keys(by).sort(), ['person60@example.invalid', 'person61@example.invalid', 'person62@example.invalid'], 'menos de 1 h não recebe')
+    assert.ok(by['person60@example.invalid'].text.includes(OPEN), 'sessão aberta é o caminho de volta')
+    assert.ok(by['person60@example.invalid'].html.includes('src="' + THUMB + '"'), 'miniatura do filme dela')
+    assert.ok(by['person60@example.invalid'].html.includes('href="' + OPEN + '"'), 'um botão para a mesma sessão')
+    assert.ok(!by['person60@example.invalid'].html.includes('<b>mayor</b>'), 'título escapado')
+    assert.ok(by['person61@example.invalid'].text.includes('https://www.usekineo.com/pricing?'), 'sessão quase vencendo cai no /pricing')
+    assert.ok(!by['person61@example.invalid'].html.includes('fal.media'), 'host de fornecedor nunca vai na carta')
+    assert.ok(!by['person62@example.invalid'].text.includes('evil.example'), 'só link da Stripe')
+    for (const s of f.sent) assert.doesNotMatch(s.text + s.html, /discount|% off|coupon|promo/i, 'sem desconto')
+  },
   'checkout_reminder_sent só quando a Resend aceitou, com a sessão e sem a caixa': async (src, core) => {
-    const ok = await runBatch(src.server, [opening(40, 25)], { core })
+    const ok = await runBatch(src.server, [opening(40, 2)], { core })
     assert.equal(ok.events.length, 1)
     const [e] = ok.events
     assert.equal(e.name, 'checkout_reminder_sent')
     assert.equal(e.userId, '00000000-0000-4000-8000-000000000040')
     assert.equal(e.metadata.stripe_session_id, 'cs_live_000000000040')
     assert.ok(!JSON.stringify(e).includes('@'), 'caixa no evento')
-    const failed = await runBatch(src.server, [opening(41, 25)], { core, resendOk: false })
+    const failed = await runBatch(src.server, [opening(41, 2)], { core, resendOk: false })
     assert.equal(failed.sent.length, 1)
     assert.equal(failed.events.length, 0)
   },
   'remetente de atendimento': async (src, core) => {
-    const f = await runBatch(src.server, [opening(50, 25)], { core })
+    const f = await runBatch(src.server, [opening(50, 2)], { core })
     assert.equal(f.sent[0].from, 'Kineo Team <hello@usekineo.com>')
   },
   'webhook: checkout_recovered pelo recovered_from; expiração sem e-mail cru; só o servidor escreve': src => {
@@ -299,6 +339,10 @@ for (const [label, test] of Object.entries(cases)) {
 
 // [label, target, [[before, after], ...], case]
 const mutants = [
+  ['sessão aberta ignorada (1 h)', 'server', [["  if (session.status === 'open') {", '  if (false) {']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
+  ['sessão aberta quase vencida', 'server', [['session.expires_at * 1000 - now < RECOVERY_MIN_LIFE) return null', 'false) return null']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
+  ['carta sem o filme', 'server', [['film: await readOwnFilm(admin, candidate.userId),', 'film: null,']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
+  ['título sem escape', 'core', [["escapeHtml(film.label) + '</p>'", "film.label + '</p>'"]], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
   ['pagou na Stripe passa', 'server', [['subscriptions.has_more || subscriptions.data.length || ', 'subscriptions.has_more || ']], 'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)'],
   ['intent pago passa', 'server', [["!['requires_payment_method', 'canceled'].includes(pi.status)", 'false']], 'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)'],
   ['sessão paga passa', 'server', [["live.payment_status !== 'unpaid'\n    || (live.status !== 'open' && live.status !== 'expired')", 'false']], 'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)'],

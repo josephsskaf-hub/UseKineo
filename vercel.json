@@ -58,7 +58,7 @@
     },
     {
       "path": "/api/cron/send-recovery",
-      "schedule": "20 */2 * * *"
+      "schedule": "20 * * * *"
     },
     {
       "path": "/api/cron/send-credits-back",
