@@ -24,6 +24,7 @@ import {
   internalSurfaceLabel,
   sanitizeAcquisitionReferrer,
 } from '@/lib/acquisitionSource'
+import { shouldRecordLandingSession } from '@/lib/growth/landingSessionEligibility'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KINEO-ACQ-LANDING-SOURCE-2026-09-06 — O EVENTO DE POUSO SABIA A FONTE E NÃO
@@ -86,7 +87,7 @@ export default function SourceCapture() {
     // events without storing email, prompt or the full query string.
     try {
       const marker = 'kineo_landing_session_recorded'
-      if (!sessionStorage.getItem(marker)) {
+      if (shouldRecordLandingSession(window.location.pathname) && !sessionStorage.getItem(marker)) {
         sessionStorage.setItem(marker, '1')
         let referrerHost: string | null = null
         try {
