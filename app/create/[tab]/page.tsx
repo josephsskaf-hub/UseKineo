@@ -9,8 +9,7 @@ import { motoresCandidatos } from '@/lib/create/motorOpcional'
 import { HOME_FILM_CALLBACK_COOKIE } from '@/lib/create/homeFilmSignupReceipt'
 import { filmEntry, validFilmDraftId, type FilmEntry } from '@/lib/create/publicEditor'
 import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
-import CreateMolduraTopo from '@/components/create/CreateMolduraTopo'
-import KidsCartoonTemplate from '@/components/kidsCartoon/KidsCartoonTemplate'
+import KidsCartoonNaCaixa from '@/components/create/KidsCartoonNaCaixa' // KINEO-CARTOON-IGUAL-FILM-0812 — era CreateMolduraTopo + KidsCartoonTemplate
 import KidsVendaPanel from '@/components/kidsCartoon/KidsVendaPanel'
 import { watchExampleIdea } from '@/lib/home/watchEntry'
 import type { Metadata } from 'next'
@@ -125,7 +124,9 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       const campaign = searchParams.intent_campaign === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(searchParams.intent_campaign)
       return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} {...voiceModeFields(searchParams.voice_mode).voice_mode ? { initialVoiceMode: voiceModeFields(searchParams.voice_mode).voice_mode } : {}} /></>)
     }
-    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><CreateMolduraTopo active="cartoon" signedIn={loggedIn} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} /><KidsCartoonTemplate planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character])} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>)
+    // KINEO-CARTOON-IGUAL-FILM-0812 [dono 08/12 23:41: "eu quero o fluxo dos cartoons igual ao fluxo dos vídeos normais"] — o MESMO editor (mesmas props,
+    // mesmo pedido, mesma regra da Cora, visitante → cadastro, painel de venda para logado) na caixa nova do Film; o cabeçalho com a aba Cartoon vem dentro dela.
+    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><KidsCartoonNaCaixa showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character])} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>)
     if (params.tab === 'ads' && !user && !searchParams.formato) return wrapSiteNovo(null, <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>)
   }
   if (decision.kind === 'signup') redirect(decision.href)

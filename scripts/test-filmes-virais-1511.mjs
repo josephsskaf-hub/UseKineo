@@ -23,7 +23,11 @@ function checar(fontes = {}) {
   const out = []
   const c = (nome, ok) => out.push([nome, !!ok])
   c('F1 FILMES_DO_MENU é a lista combinada, nesta ordem', JSON.stringify(L.FILMES_DO_MENU) === JSON.stringify(ESPERADO))
-  c('F2 o menu Film mostra só esses, na mesma ordem', JSON.stringify(T.CREATE_EXAMPLES.film.map((e) => e.id)) === JSON.stringify(ESPERADO))
+  // KINEO-FILEIRA-VITRINE-0812 [dono 08/12 23:41: "Ou a gente coloca mais 4 vídeos ou a gente tira tudo"] — a fileira abre com os virais e segue com os
+  // outros filmes da lista canônica, SEM número (só o post real tem número: N1–N2 e o guardião test-cartoon-igual-film-0812).
+  const fileira = T.CREATE_EXAMPLES.film.map((e) => e.id), resto = fileira.slice(ESPERADO.length)
+  c('F2 o menu Film abre com esses, na mesma ordem; depois só filmes canônicos sem número', JSON.stringify(fileira.slice(0, ESPERADO.length)) === JSON.stringify(ESPERADO) &&
+    resto.every((id) => !ESPERADO.includes(id) && L.CLIPES_NOVOS.some((k) => k.id === id && k.produto === 'film') && !S.CARD_SOCIAL_STATS[id]))
   c('F3 todos são filme narrado da lista da vitrine', ESPERADO.every((id) => { const x = L.CLIPES_NOVOS.find((k) => k.id === id); return x && x.produto === 'film' && x.selo === 'Narrated film' && x.engine === null }))
   const enq = lf('lib/vitrineEnquadramento.ts')
   c('M1 prévia e pôster existem; prévia ≤600 KB', ESPERADO.every((id) => { const v = `public/previews/galeria/${id}.mp4`, p = `public/posters/galeria/${id}.webp`; return existsSync(v) && existsSync(p) && statSync(v).size <= 600 * 1024 }))

@@ -23,5 +23,16 @@ export const CAIXA_NOVA_CONFIANCA_GRATIS: readonly string[] = [
 ]
 export const CAIXA_NOVA_EXEMPLOS_TITULO = 'Try one'
 export const CAIXA_NOVA_EXEMPLOS_DICA = 'Tap to use the idea. Nothing starts on its own.'
+// KINEO-CARTOON-IGUAL-FILM-0812 — a linha de confiança do Cartoon na caixa nova. Só o que o editor do desenho cumpre HOJE:
+//   · "Read and edit the story before generating" — o 1º botão só escreve a história (/api/kids-cartoon/story, sem débito); o filme só sai no
+//     "Make my cartoon" depois da revisão (KidsCartoonTemplate make → /api/generate-video-cinematic). A MESMA frase do CartoonOffer.
+//   · "Credits back if a render fails" — o mesmo estorno do filme (refundRenderCredits nas rotas acima e no cron finish-stranded-renders).
+//   · "Included in paid plans" — o desenho só sai com plano (kids_plan_required no servidor); a MESMA frase do CartoonOffer.
+export const CAIXA_NOVA_CARTOON_CONFIANCA: readonly string[] = [
+  'Read and edit the story before generating',
+  'Credits back if a render fails',
+  'Included in paid plans',
+]
+export const CAIXA_NOVA_CARTOON_PLACEHOLDER = 'What happens in your cartoon? One idea is enough: it comes out narrated and captioned.'
 /** Both shortcuts open setup in the current editor. */
 export const CAIXA_NOVA_FOTO_FILME = { rotulo: 'Advanced film settings', dica: 'Open settings here' } as const

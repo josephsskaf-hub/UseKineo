@@ -155,7 +155,64 @@ export const KIDS_TEMPLATE_CSS = `
 .kkc-video{max-width:300px;margin:0 auto}.kkc-edit{min-height:280px!important}.kkc-ghost{width:100%;justify-content:center}}
 `
 
-type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string }
+/** KINEO-CARTOON-IGUAL-FILM-0812 [dono 08/12 23:41: "eu quero o fluxo dos cartoons igual ao fluxo dos vídeos normais"] — o que a casca da caixa
+ *  nova (components/create/CaixaNovaDoCartoon.tsx) recebe. É o MESMO estado e as MESMAS ações deste editor (write, make, planos, retomada):
+ *  a casca só desenha. Endpoint, corpo do pedido, débito, regra da Cora e visitante → cadastro continuam aqui, num lugar só. */
+export interface CartoonNaCaixa {
+  ui: string
+  ideaLang: 'en' | 'pt' | 'es'
+  t: ReturnType<typeof kidsTemplateCopy>
+  visitante: boolean
+  stage: Stage
+  busy: boolean
+  reviewing: boolean
+  renderView: boolean
+  characters: ReturnType<typeof cartoonCharacters>
+  character: KidsCharacterId
+  setCharacter: (c: KidsCharacterId) => void
+  char: ReturnType<typeof cartoonCharacters>[number]
+  idea: string
+  setIdea: (v: string) => void
+  ideaId: KidsIdeaId | null
+  setIdeaId: (v: KidsIdeaId | null) => void
+  language: KidsCartoonLanguage
+  setLanguage: (l: KidsCartoonLanguage) => void
+  languageLabel: string
+  duration: KidsCartoonDuration
+  setDuration: (d: KidsCartoonDuration) => void
+  captions: boolean
+  setCaptions: (v: boolean) => void
+  script: string
+  setScript: (v: string) => void
+  editedRefusal: string | null
+  error: string | null
+  cost: number
+  costLine: { text: string; enough: boolean | null }
+  shorterFits: boolean
+  shorterLabel: string
+  semPlano: boolean
+  filmeGratis: boolean
+  needPlans: boolean
+  recargaPintou: boolean
+  setRecargaPintou: (v: boolean) => void
+  plansHref: string
+  write: (dur?: KidsCartoonDuration) => Promise<void>
+  make: () => Promise<void>
+  irAosPlanos: () => void
+  plansFromReview: () => void
+  keepForPlans: () => void
+  backToIdea: () => void
+  readBalance: () => void
+  setBalance: (b: number) => void
+  guardarRascunho: () => void
+  /** O que já existe e é igual nas duas cascas: séries (logado), episódio grátis, painel de venda e a sala de estreia do filme. */
+  series: ReactNode
+  episodioGratis: ReactNode
+  episodios: ReactNode
+  estreia: ReactNode
+}
+
+type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode }
 export default function KidsCartoonTemplate(props: EditorProps) {
   const actor = useAccountActor()
   const expected = props.accountId ?? null
@@ -163,7 +220,7 @@ export default function KidsCartoonTemplate(props: EditorProps) {
   return <CartoonEditor key={expected ?? 'guest'} {...props} actor={actor} />
 }
 
-function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, actor }: EditorProps & { actor: string | null | undefined }) {
+function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, moldura, actor }: EditorProps & { actor: string | null | undefined }) {
   const ui = useInterfaceLanguage()
   const t = kidsTemplateCopy(ui)
   const tela = kidsTelaCopy(ui) // KINEO-CARTOON-TELA-0411
@@ -571,6 +628,78 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     : { label: 'Now', text: stage === 'composing' ? t.stepVoice : t.stepScenes }
   const premiereTitle = (() => { const first = (script.match(/^[^.!?。！？]*[.!?。！？]?/)?.[0] ?? '').trim(); return first ? (first.length > 110 ? `${first.slice(0, 107)}…` : first) : `${char.name}’s cartoon` })()
 
+  // KINEO-ESTREIA-3110 — a sala do filme (espera e estreia). KINEO-CARTOON-IGUAL-FILM-0812 — a MESMA nas duas cascas.
+  const estreia = renderView ? (
+    <section className="kkc-sec" data-kids-render={stage}>
+      <div className="kkc-who"><img src={char.portrait} alt="" /><div><b>{char.name}</b><span>{kidsDurationChip(ui, duration, cost)} · {LANG_LABEL[language]}</span></div></div>
+      {stage === 'done' && videoUrl ? (
+        // KINEO-ESTREIA-3110 — a estreia: o desenho toca sozinho, Download grande (o mesmo kids_cartoon_downloaded), biblioteca e legenda logo abaixo.
+        <PremiereResult
+          surface="cartoon"
+          kind="video"
+          url={videoUrl}
+          posterUrl={char.portrait || null}
+          title={t.stepReady}
+          meta={`${duration} s · ${LANG_LABEL[language]}`}
+          downloadHref={videoUrl}
+          downloadLabel={t.download}
+          onDownload={() => { void trackEvent('kids_cartoon_downloaded', { character, language, duration }) }}
+          next={{ label: 'Next episode', title: `${char.name}’s next adventure`, hint: canPlanNext ? 'Keep the character and plan what happens next.' : 'Same character, a new story — you review it before anything is charged.', cta: canPlanNext ? 'Continue the series' : 'Make the next episode', onClick: nextEpisode }}
+        >
+          <div className="kkc-actions">
+            <Link className="kkc-ghost" href="/library">{t.library}</Link>
+          </div>
+          {caption ? (
+            <div className="kkc-cap">
+              <p><b>{t.caption}</b><br />{caption}<br /><small>{t.label}</small></p>
+              <button type="button" className="kkc-ghost" onClick={() => { try { void navigator.clipboard.writeText(caption); setCopied(true) } catch { /* sem área de transferência */ } }}>{copied ? t.copied : t.copy}</button>
+            </div>
+          ) : null}
+        </PremiereResult>
+      ) : (
+        // KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere).
+        <PremiereStage
+          surface="cartoon"
+          title={premiereTitle}
+          items={premiereItems}
+          kind="video"
+          ratio="9 / 16"
+          now={premiereNow}
+          progress={progress}
+        >
+          <p className="kkc-note">{t.wait}</p>
+        </PremiereStage>
+      )}
+    </section>
+  ) : null
+
+  // KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova recebe o MESMO estado e as MESMAS ações; nada de pedido, preço ou regra mora nela.
+  if (moldura) return <>{moldura({
+    ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, characters, character, setCharacter, char,
+    idea, setIdea, ideaId, setIdeaId, language, setLanguage, languageLabel: LANG_LABEL[language], duration, setDuration, captions, setCaptions,
+    script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
+    editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
+    error, cost, costLine, shorterFits, shorterLabel: `${t.shorter} · ${kidsDurationChip(ui, 15, shortCost).split(' · ').slice(1).join(' · ')}`,
+    semPlano, filmeGratis, needPlans, recargaPintou, setRecargaPintou, plansHref, write, make, irAosPlanos, keepForPlans,
+    plansFromReview: () => { keepForPlans(); void trackEvent('kids_cartoon_plans_clicked', { credits: cost, balance, duration }); window.location.assign(plansHref) },
+    backToIdea: () => { setStage('idle'); setScript(''); setError(null) },
+    readBalance, setBalance: (b: number) => setBalance(b),
+    guardarRascunho: () => guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor),
+    series: planSeries && actor !== undefined && restored ? <SeriesPlanner coraAllowed={coraAllowed} lang={ideaLang} actor={actor} character={character} current={series} preset={ideaId} continuation={continuation}
+      idea={idea || KIDS_IDEAS.find(i => i.id === ideaId)?.[ideaLang] || ''}
+      onSave={(next, brief) => {
+        setSeries(next)
+        if (brief !== undefined) {
+          setCharacter(next.character); setIdea(brief); setIdeaId(null)
+          setContinuation(false)
+          void trackEvent('kids_cartoon_chapter_applied', { surface: 'create_cartoon', duration })
+        }
+      }} /> : null,
+    episodioGratis: KIDS_EPISODIO_GRATIS_LIVE && !visitante ? <KidsEpisodioGratis character={character} language={language} tema={idea} /> : null,
+    episodios,
+    estreia,
+  })}</>
+
   return (
     <div className="stu adsw adv2 kps-page adv2q kkc" data-kids-cartoon="template" data-stage={stage}>
       <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
@@ -596,49 +725,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       {episodios}
       <div className="kps-grid">
       <div className="kps-panel">
-      {renderView ? (
-        <section className="kkc-sec" data-kids-render={stage}>
-          <div className="kkc-who"><img src={char.portrait} alt="" /><div><b>{char.name}</b><span>{kidsDurationChip(ui, duration, cost)} · {LANG_LABEL[language]}</span></div></div>
-          {stage === 'done' && videoUrl ? (
-            // KINEO-ESTREIA-3110 — a estreia: o desenho toca sozinho, Download grande (o mesmo kids_cartoon_downloaded), biblioteca e legenda logo abaixo.
-            <PremiereResult
-              surface="cartoon"
-              kind="video"
-              url={videoUrl}
-              posterUrl={char.portrait || null}
-              title={t.stepReady}
-              meta={`${duration} s · ${LANG_LABEL[language]}`}
-              downloadHref={videoUrl}
-              downloadLabel={t.download}
-              onDownload={() => { void trackEvent('kids_cartoon_downloaded', { character, language, duration }) }}
-              next={{ label: 'Next episode', title: `${char.name}’s next adventure`, hint: canPlanNext ? 'Keep the character and plan what happens next.' : 'Same character, a new story — you review it before anything is charged.', cta: canPlanNext ? 'Continue the series' : 'Make the next episode', onClick: nextEpisode }}
-            >
-              <div className="kkc-actions">
-                <Link className="kkc-ghost" href="/library">{t.library}</Link>
-              </div>
-              {caption ? (
-                <div className="kkc-cap">
-                  <p><b>{t.caption}</b><br />{caption}<br /><small>{t.label}</small></p>
-                  <button type="button" className="kkc-ghost" onClick={() => { try { void navigator.clipboard.writeText(caption); setCopied(true) } catch { /* sem área de transferência */ } }}>{copied ? t.copied : t.copy}</button>
-                </div>
-              ) : null}
-            </PremiereResult>
-          ) : (
-            // KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere).
-            <PremiereStage
-              surface="cartoon"
-              title={premiereTitle}
-              items={premiereItems}
-              kind="video"
-              ratio="9 / 16"
-              now={premiereNow}
-              progress={progress}
-            >
-              <p className="kkc-note">{t.wait}</p>
-            </PremiereStage>
-          )}
-        </section>
-      ) : (
+      {renderView ? estreia : (
         <div className="ace" data-kineo="kids-formulario">
           {reviewing ? null : (<>
           <section className="ace-card" aria-label={t.character} data-kineo="kids-personagem">

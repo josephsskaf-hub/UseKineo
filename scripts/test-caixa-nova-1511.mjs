@@ -112,8 +112,8 @@ function casosC(o) {
   const cards = [...novo.antes.matchAll(/<button[^>]*data-cx-exemplo[^>]*>([\s\S]*?)<\/button>/g)]
   out.push(['C6 selo e título do palco ficam fora da área de vídeo',
     /<aside class="cx-palco"[^>]*>\s*<header class="cx-palco-caption">[\s\S]*?Film example[\s\S]*?<\/header>\s*<div class="cx-palco-video"><video/.test(novo.antes)])
-  out.push(['C7 os quatro cartões guardam o título para acessibilidade sem repeti-lo visualmente',
-    cards.length === 4 && cards.every(([, card]) => /<span class="sr-only">[^<]+<\/span>/.test(card) &&
+  out.push(['C7 todos os cartões da fileira guardam o título para acessibilidade sem repeti-lo visualmente', // KINEO-FILEIRA-VITRINE-0812 — eram 4; a fileira vitrine tem todos os filmes
+    cards.length === aba(o).m('lib/create/tabs').CREATE_EXAMPLES.film.length && cards.length > 4 && cards.every(([, card]) => /<span class="sr-only">[^<]+<\/span>/.test(card) &&
       /<span class="cx-exemplo-nome">(?:[\s\S]*?<\/span>)?<\/span>\s*<span class="sr-only">/.test(card))])
   return out
 }

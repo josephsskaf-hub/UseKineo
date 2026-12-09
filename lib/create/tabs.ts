@@ -42,8 +42,15 @@ type Clipe = (typeof CLIPES_NOVOS)[number]
 const galeria = (c: Clipe, idea: string | null): CreateExample => ({ id: c.id, title: c.title, idea, video: clipeNovoVideo(c), poster: clipeNovoPoster(c) })
 // KINEO-TELAS-2-1311 — cada exemplo nasce na lista canônica de clipes. O tipo do produto é curadoria, não uma alegação sobre o motor que o gerou.
 /** Nenhum exemplo traz prompt paralelo: o clique usa o título real como ideia. */
+// KINEO-FILEIRA-VITRINE-0812 [dono 08/12 23:41: "fica um pouco estranha com 4 vídeos no final... Ou a gente coloca mais 4 vídeos ou a gente tira tudo.
+// Ou a gente traz um modelo mais sofisticado"] — a fileira "Try one" vira vitrine: os 4 virais primeiro (com o número real deles), depois os outros
+// filmes da lista canônica, na ordem da lista e sem número (cardSocialStats não tem post deles). Nenhum filme repete.
+const FILMES_DA_FILEIRA: readonly Clipe[] = [
+  ...FILMES_DO_MENU.map(id => CLIPES_NOVOS.find(c => c.id === id)).filter((c): c is Clipe => !!c && c.produto === 'film'),
+  ...CLIPES_NOVOS.filter(c => c.produto === 'film' && !FILMES_DO_MENU.includes(c.id)),
+]
 export const CREATE_EXAMPLES: Readonly<Record<CreateTab, readonly CreateExample[]>> = {
-  film: FILMES_DO_MENU.map(id => CLIPES_NOVOS.find(c => c.id === id)).filter((c): c is Clipe => !!c).map(c => galeria(c, c.title)), // KINEO-FILMES-VIRAIS-1511 — os virais, nesta ordem; era todos os filmes de CLIPES_NOVOS
+  film: FILMES_DA_FILEIRA.map(c => galeria(c, c.title)), // KINEO-FILMES-VIRAIS-1511 — os virais, nesta ordem · KINEO-FILEIRA-VITRINE-0812 — e depois os outros filmes
   cartoon: CLIPES_NOVOS.filter(c => c.produto === 'cartoon').map(c => galeria(c, c.title)),
   ads: CLIPES_NOVOS.filter(clipeNovoAnuncio).map(c => galeria(c, null)),
 }

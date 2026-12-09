@@ -27,6 +27,8 @@ export type FotoDaCaixa =
   | { tipo: 'settings'; rotulo: string; dica: string }
   | { tipo: 'link'; href: string; rotulo: string; dica: string }
   | { tipo: 'upload'; previa: string | null; enviando: boolean; rotulo: string; aceita: string; aoEscolher: (f: File) => void; aoRemover: () => void }
+  /** KINEO-CARTOON-IGUAL-FILM-0812 — o rosto escolhido no lugar do "+" (Cartoon): o toque abre o chip `chip` (a escolha do personagem). */
+  | { tipo: 'avatar'; src: string; rotulo: string; dica: string; chip: string }
 
 export interface ExemploDaCaixa { id: string; title: string; video: string; poster: string }
 
@@ -40,7 +42,8 @@ export interface CaixaDeCriarProps {
   limiteMax: number
   foto: FotoDaCaixa | null
   chips: readonly ChipDaCaixa[]
-  gerar: { disabled?: boolean; aoClicar: () => void; custo: number | null; label?: string; checking?: boolean; testId: string }
+  /** sempreAtivo: o botão não depende do texto (ex.: "See plans" do Cartoon sem plano — leva aos planos, não gera). */
+  gerar: { disabled?: boolean; aoClicar: () => void; custo: number | null; label?: string; checking?: boolean; testId: string; sempreAtivo?: boolean }
   confianca: readonly string[]
   /** Linha logo abaixo da caixa (ex.: o filme grátis) — só quando o servidor provou. */
   nota?: ReactNode
@@ -65,7 +68,7 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
   const caixaDeFora = useRef<HTMLDivElement>(null)
   const [aberto, setAberto] = useState<string | null>(null)
   const [posicao, setPosicao] = useState(0)
-  const temTexto = p.texto.trim().length > 0 && !p.gerar.disabled
+  const temTexto = (p.gerar.sempreAtivo || p.texto.trim().length > 0) && !p.gerar.disabled
   const { caixaRef, texto } = p
 
   // O texto cresce com o que se escreve (e com o exemplo escolhido), até ALTURA_MAX; depois rola por dentro.
@@ -108,7 +111,7 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
     <h1 id="cx-titulo" className="cx-titulo">{p.titulo}</h1>
     <div className="cx-caixa" ref={caixaDeFora} data-caixa-nova="">
       <div className="cx-corpo">
-        {p.foto ? <Foto foto={p.foto} onSettings={() => {
+        {p.foto ? <Foto foto={p.foto} onChip={(id, botao) => { const chip = p.chips.find(c => c.id === id); if (chip) abrir(chip, botao) }} onSettings={() => {
           if (aberto === 'mais') { fechar(); return }
           setAberto('mais')
           p.chips.find(chip => chip.id === 'mais')?.aoAbrir?.()
@@ -149,19 +152,60 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
     <ul className="cx-confianca" id="cx-confianca" aria-label="Before you generate">
       {p.confianca.map(f => <li key={f}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>{f}</li>)}
     </ul>
-    {p.exemplos.length > 0 ? <div className="cx-exemplos" aria-labelledby="cx-exemplos-titulo">
-      <div className="cx-exemplos-topo"><h2 id="cx-exemplos-titulo">{p.exemplosTitulo}</h2><p>{p.exemplosDica}</p></div>
-      <div className="cx-fileira">
-        {p.exemplos.map(e => <Exemplo key={e.id} e={e} ativo={p.exemploAtivo === e.id} aoEscolher={() => p.aoEscolherExemplo(e)} />)}
-      </div>
-    </div> : null}
+    {p.exemplos.length > 0 ? <Fileira exemplos={p.exemplos} titulo={p.exemplosTitulo} dica={p.exemplosDica} ativo={p.exemploAtivo} aoEscolher={p.aoEscolherExemplo} /> : null}
   </section>
 }
 
-function Foto({ foto, onSettings }: { foto: FotoDaCaixa; onSettings: () => void }) {
+// KINEO-FILEIRA-VITRINE-0812 [dono 08/12 23:41: "Ou a gente traz um modelo mais sofisticado. Eu amei a parte de trás, só não gostei desses 4 vídeos."]
+// A fileira de vitrine dos serviços de streaming: cartões um pouco maiores, o próximo cortado na borda, rola com encaixe (scroll-snap), arrasta no
+// celular (rolagem nativa) e tem setas no computador, que só aparecem quando há para onde ir. Com 3 itens fica alinhada à esquerda, sem seta.
+// O cartão continua só PREENCHENDO a caixa (aoEscolher): nada começa sozinho. O número só aparece onde há post real (ContagemSocial → cardSocialStats).
+function Fileira({ exemplos, titulo, dica, ativo, aoEscolher }: { exemplos: readonly ExemploDaCaixa[]; titulo: string; dica: string; ativo: string | null; aoEscolher: (e: ExemploDaCaixa) => void }) {
+  const trilho = useRef<HTMLDivElement>(null)
+  const [borda, setBorda] = useState({ antes: false, depois: false })
+  const medir = useCallback(() => {
+    const t = trilho.current
+    if (!t) return
+    const antes = t.scrollLeft > 4, depois = t.scrollLeft + t.clientWidth < t.scrollWidth - 4
+    setBorda(b => (b.antes === antes && b.depois === depois ? b : { antes, depois }))
+  }, [])
+  useEffect(() => {
+    medir()
+    const t = trilho.current
+    if (!t || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(medir)
+    ro.observe(t)
+    return () => ro.disconnect()
+  }, [medir, exemplos.length])
+  const andar = (lado: 1 | -1) => {
+    const t = trilho.current
+    if (!t) return
+    const reduzir = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    t.scrollBy({ left: lado * Math.max(160, t.clientWidth * 0.8), behavior: reduzir ? 'auto' : 'smooth' })
+  }
+  return <div className="cx-exemplos" aria-labelledby="cx-exemplos-titulo" data-cx-vitrine={exemplos.length}>
+    <div className="cx-exemplos-topo"><h2 id="cx-exemplos-titulo">{titulo}</h2><p>{dica}</p></div>
+    <div className="cx-vitrine" data-antes={borda.antes ? '' : undefined} data-depois={borda.depois ? '' : undefined}>
+      <div className="cx-fileira" ref={trilho} onScroll={medir}>
+        {exemplos.map(e => <Exemplo key={e.id} e={e} ativo={ativo === e.id} aoEscolher={() => aoEscolher(e)} />)}
+      </div>
+      {/* As setas são atalho do mouse: o teclado anda pelos próprios cartões (o foco rola a fileira), por isso ficam fora da ordem do Tab. */}
+      <button type="button" className="cx-seta cx-seta-antes" aria-hidden="true" tabIndex={-1} hidden={!borda.antes} data-cx-seta="antes" onClick={() => andar(-1)}>
+        <svg viewBox="0 0 16 16" width="16" height="16"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      <button type="button" className="cx-seta cx-seta-depois" aria-hidden="true" tabIndex={-1} hidden={!borda.depois} data-cx-seta="depois" onClick={() => andar(1)}>
+        <svg viewBox="0 0 16 16" width="16" height="16"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+    </div>
+  </div>
+}
+
+function Foto({ foto, onSettings, onChip }: { foto: FotoDaCaixa; onSettings: () => void; onChip: (id: string, botao: HTMLButtonElement) => void }) {
   const arquivo = useRef<HTMLInputElement>(null)
   const mais = <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
   if (foto.tipo === 'settings') return <button type="button" className="cx-foto" aria-label={foto.rotulo} title={foto.dica} data-kineo="caixa-nova-foto" onClick={onSettings}>{mais}</button>
+  // eslint-disable-next-line @next/next/no-img-element
+  if (foto.tipo === 'avatar') return <button type="button" className="cx-foto cx-foto-avatar" aria-label={foto.rotulo} title={foto.dica} data-kineo="caixa-nova-avatar" onClick={e => onChip(foto.chip, e.currentTarget)}><img src={foto.src} alt="" /><span className="cx-foto-troca" aria-hidden="true">▾</span></button>
   if (foto.tipo === 'link') return <a className="cx-foto" href={foto.href} title={`${foto.rotulo} · ${foto.dica}`} aria-label={`${foto.rotulo}. ${foto.dica}`} data-kineo="caixa-nova-foto">{mais}</a>
   if (foto.previa) return <div className="cx-foto cx-foto-cheia">
     {/* eslint-disable-next-line @next/next/no-img-element */}

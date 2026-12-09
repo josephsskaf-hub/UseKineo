@@ -194,7 +194,7 @@ function paginas(o, user, country = 'US') {
   const nav = { redirect: u => { throw { redirect: u } }, notFound: () => { throw { notFound: true } }, useRouter: () => ({}), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }
   const stubs = {
     'next/headers': { headers: () => new Headers(country ? { 'x-vercel-ip-country': country } : {}) },
-    '@/components/kidsCartoon/KidsCartoonTemplate': Marca('KidsCartoonTemplate'), '@/components/kidsCartoon/KidsVendaPanel': Marca('KidsVendaPanel'),
+    '@/components/kidsCartoon/KidsCartoonTemplate': Marca('KidsCartoonTemplate'), '@/components/create/KidsCartoonNaCaixa': Marca('KidsCartoonNaCaixa'), '@/components/kidsCartoon/KidsVendaPanel': Marca('KidsVendaPanel'),
     'next/navigation': nav, 'next/link': link, '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) },
     '@/components/StudioIdeaArrival': Marca('StudioIdeaArrival'), '@/components/create/StudioNaMoldura': Marca('StudioNaMoldura'), '@/components/create/CreateShell': Marca('CreateShell'), './AbaComChegada': Marca('AbaComChegada'), // KINEO-ENTRADAS-TOPO-E-HOME-1011
     '@/components/studio/StudioSimples': Marca('StudioSimples'), './StudioClient': Marca('StudioClient'),
@@ -266,11 +266,14 @@ async function pageChecks(o = {}) {
   }
   const PV = paginas(o, null)
   const cartoonGuest = await PV.create({ params: { tab: 'cartoon' }, searchParams: {} }).catch(e => { if (e.redirect) assert.fail('Cartoon redirecionou antes do Generate: ' + e.redirect); throw e })
-  ok(achar(cartoonGuest, 'KidsCartoonTemplate')?.props.visitante === true, 'visitante abre o Cartoon antes do cadastro')
+  // KINEO-CARTOON-IGUAL-FILM-0812 — o mesmo editor (KidsCartoonTemplate) agora na caixa nova do Film (KidsCartoonNaCaixa repassa as props a ele).
+  ok(achar(cartoonGuest, 'KidsCartoonNaCaixa')?.props.visitante === true, 'visitante abre o Cartoon antes do cadastro')
   const cartoonSigned = await P.create({ params: { tab: 'cartoon' }, searchParams: {} })
+  // O cabeçalho mora na casca (como no Film): aba Cartoon marcada e o estado da sessão vindo do editor (visitante = !logado).
+  const casca = read('components/create/CaixaNovaDoCartoon.tsx')
   for (const [page, signedIn] of [[cartoonGuest, false], [cartoonSigned, true]]) {
-    const header = achar(page, 'CreateMolduraTopo')
-    ok(header?.props.active === 'cartoon' && header.props.signedIn === signedIn, 'cabeçalho mantém Cartoon ativa e o estado da sessão')
+    const editor = achar(page, 'KidsCartoonNaCaixa')
+    ok(editor?.props.visitante === !signedIn && casca.includes('<CreateTabs active="cartoon" showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} />') && casca.includes('const signedIn = !k.visitante'), 'cabeçalho mantém Cartoon ativa e o estado da sessão')
   }
   // Parâmetro que a aba não trata igual → /studio com a query intacta (nada se perde), antes até da sessão.
   for (const legacy of FILM_CASES.filter(([l, k, n]) => k === 'film' && !n && l.startsWith('/studio?')).map(([l]) => l)) {
@@ -310,7 +313,7 @@ async function pageChecks(o = {}) {
       const pg = achar(raiz, 'AdsV2Workspace')
       ok(!!achar(raiz, 'StudioIdeaArrival') && pg?.props.moldura && JSON.stringify(pg.props.searchParams) === JSON.stringify(q), `Ads na moldura preserva entry e atribuição: ${destino}`)
     } else {
-      ok(!!achar(raiz, 'StudioIdeaArrival') && achar(raiz, 'KidsCartoonTemplate')?.props.visitante === false && entry.destinoDaChegada(tab, new URLSearchParams(q).toString()) === destino, `Cartoon preserva chegada: ${destino}`)
+      ok(!!achar(raiz, 'StudioIdeaArrival') && achar(raiz, 'KidsCartoonNaCaixa')?.props.visitante === false /* KINEO-CARTOON-IGUAL-FILM-0812 — o mesmo editor na caixa nova */ && entry.destinoDaChegada(tab, new URLSearchParams(q).toString()) === destino, `Cartoon preserva chegada: ${destino}`)
     }
   }
   // KINEO-ENTRADAS-VISITANTE-1111 — conta nova que veio do cartão da home (o callback põe signup=1 no destino; o e-mail, welcome=1): cai na aba,
@@ -321,7 +324,7 @@ async function pageChecks(o = {}) {
     ['cartoon', { utm_source: 'home_card', signup: '1' }, '/kids-cartoon?utm_source=home_card&signup=1'],
   ]) {
     const raiz = await paginas(o, USER).create({ params: { tab }, searchParams: q })
-    const pg = achar(raiz, tab === 'ads' ? 'AdsV2Workspace' : 'KidsCartoonTemplate')
+    const pg = achar(raiz, tab === 'ads' ? 'AdsV2Workspace' : 'KidsCartoonNaCaixa')
     ok(!!achar(raiz, 'StudioIdeaArrival') && (tab === 'ads' ? JSON.stringify(pg?.props.searchParams) === JSON.stringify(q) : pg?.props.visitante === false && entry.destinoDaChegada(tab, new URLSearchParams(q).toString()) === destino), `/create/${tab} conta nova (${JSON.stringify(q)}): a aba, com a chegada do cadastro → ${pg?.props?.destino}`)
   }
   for (const [tab, q, volta] of [['ads', { entry: 'ugc', signup: '2' }, '/ads/v2?entry=ugc&signup=2'], ['cartoon', { signup: 'x' }, '/kids-cartoon?signup=x']]) {
@@ -341,7 +344,7 @@ async function pageChecks(o = {}) {
         if (error?.redirect) return null
         throw error
       })
-      const cartoon = achar(screen, 'KidsCartoonTemplate')
+      const cartoon = achar(screen, 'KidsCartoonNaCaixa')
       ok(cartoon?.props.personagemInicial === character && cartoon?.props.coraAllowed === allowed, 'Cartoon mantém o personagem explícito e só autoriza Cora para o fundador confirmado')
     }
   }
@@ -353,7 +356,7 @@ async function pageChecks(o = {}) {
     } catch (e) { r = e.redirect }
     ok(r === volta, `/create/${tab} com dado que a aba não repassa → o gerador de hoje com a query intacta (${r})`)
   }
-  for (const tab of ['ads', 'cartoon']) { const seco = await paginas(o, USER).create({ params: { tab }, searchParams: {} }); ok(achar(seco, tab === 'ads' ? 'AdsV2Workspace' : 'KidsCartoonTemplate'), `/create/${tab} seco: a CreateShell de sempre`) }
+  for (const tab of ['ads', 'cartoon']) { const seco = await paginas(o, USER).create({ params: { tab }, searchParams: {} }); ok(achar(seco, tab === 'ads' ? 'AdsV2Workspace' : 'KidsCartoonNaCaixa'), `/create/${tab} seco: a CreateShell de sempre`) }
 }
 
 // ─── C. O mesmo pedido e os mesmos eventos ─────────────────────────────────────────────────────────────────────────────

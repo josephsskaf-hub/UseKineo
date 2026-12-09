@@ -118,6 +118,8 @@ function destinationChecks(o = {}) {
 }
 
 // ─── C. Render das 3 abas: abas, passos, nada de motor/preço, botão desabilitado com motivo ─────────────────────────────
+// KINEO-FILEIRA-VITRINE-0812 — no Film os virais (FILMES_DO_MENU) abrem a fileira; depois vem o resto da lista canônica, na ordem dela.
+const naOrdemDaFileira = (mod, tab) => { const lista = mod.CLIPES_NOVOS.filter(c => c.produto === tab); return tab === 'film' ? [...mod.FILMES_DO_MENU.map(id => lista.find(c => c.id === id)).filter(Boolean), ...lista.filter(c => !mod.FILMES_DO_MENU.includes(c.id))] : lista }
 function renderShell(m, tab, props = {}) { return renderToStaticMarkup(React.createElement(m('components/create/CreateShell').default, { tab, ...props })) }
 const visibleText = html => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&')
 function shellChecks(o = {}) {
@@ -139,7 +141,7 @@ function shellChecks(o = {}) {
     ok(html.includes('class="rc-player"') && html.includes('class="rc-grid"'), `${tab}: player próprio + grade`)
     const n = tabs.CREATE_EXAMPLES[tab].length
     // Catálogo completo mesmo com menos capas visíveis por vez.
-    const canonical = loader(stubs)('lib/clipesNos2Lugares').CLIPES_NOVOS.filter(c => c.produto === tab)
+    const canonical = naOrdemDaFileira(loader(stubs)('lib/clipesNos2Lugares'), tab)
     const shown = [...html.matchAll(/data-create-example="([^"]+)"/g)].map(x => x[1])
     assert.deepEqual(shown, canonical.map(c => c.id), `${tab}: every canonical product example appears once, in source order`); passed++
     ok(n === canonical.length && parse(html).querySelectorAll('.rc-card-bottom button.rc-template-action').length === n, `${tab}: every approved example has its primary action`)
@@ -165,7 +167,7 @@ function exampleChecks(o = {}) {
   const canonical = loader(stubs)('lib/clipesNos2Lugares')
   // The same live list serves home and product galleries. No old parallel array and no filler minimum.
   for (const tab of ['film', 'cartoon', 'ads']) {
-    const expected = canonical.CLIPES_NOVOS.filter(c => c.produto === tab).map(c => ({ id: c.id, title: c.title, idea: tab === 'ads' ? null : c.title, video: canonical.clipeNovoVideo(c), poster: canonical.clipeNovoPoster(c) }))
+    const expected = naOrdemDaFileira(canonical, tab).map(c => ({ id: c.id, title: c.title, idea: tab === 'ads' ? null : c.title, video: canonical.clipeNovoVideo(c), poster: canonical.clipeNovoPoster(c) }))
     assert.deepEqual(tabs.CREATE_EXAMPLES[tab], expected, tab + ': exact canonical product media, copy and order'); passed++
   }
   ok(clipes.CLIPES_NOVOS.every(c => clipes.clipeNovoAnuncio(c) === (c.produto === 'ads')), 'Ad example label and Ads product agree')
