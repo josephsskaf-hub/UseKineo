@@ -45,15 +45,16 @@ export function dodoSkuPriceMinorUsd(sku: DodoSku): number {
   return TIER_PRICES[DODO_SKU_TO_TIER[sku]].usd
 }
 
-// ═══ KINEO-STUDIO39-OMNI16-0812 — O STUDIO DA DODO AINDA COBRA US$ 59 ═══
-// A Dodo cobra o preço CADASTRADO no produto dela (lib/dodo.ts manda só o product_id, nunca o valor). O produto Studio de lá foi
-// cadastrado a US$ 59; o site passou a mostrar US$ 39 (dono 08/12, "A e A"). Até o dono repreçar o produto no painel da Dodo, o
-// caminho Dodo do Studio fica ESCONDIDO na tela e RECUSADO na rota (/api/dodo/checkout manda para /pricing, onde o botão da Stripe
-// do Studio continua de pé). Starter e Creator seguem iguais.
-// Para religar: repreçar o produto Studio na Dodo para US$ 39, pôr DODO_STUDIO_REPRECADO = true e DODO_STUDIO_REPRECADO_EM com a hora
-// (ISO) da troca — assinaturas criadas antes dela são do produto de US$ 59 e seguem com 470.
-export const DODO_STUDIO_REPRECADO = false
-export const DODO_STUDIO_REPRECADO_EM: string | null = null
+// ═══ KINEO-STUDIO39-OMNI16-0812 — O PREÇO DO STUDIO NA DODO ═══
+// A Dodo cobra o preço CADASTRADO no produto dela (lib/dodo.ts manda só o product_id, nunca o valor). O produto Studio de lá era de
+// US$ 59; o site passou a mostrar US$ 39 (dono 08/12, "A e A"). Com DODO_STUDIO_REPRECADO = false, o caminho Dodo do Studio fica
+// ESCONDIDO na tela e RECUSADO na rota (/api/dodo/checkout manda para /pricing, onde o botão da Stripe do Studio continua de pé).
+// Starter e Creator seguem iguais em qualquer caso.
+// Dono 09/12 (~01h40 pelo recado; o relógio do PC marcava 01:17 quando chegou): "troquei o Studio na Dodo para 39" → true.
+// DODO_STUDIO_REPRECADO_EM é a hora (ISO) da troca, no máximo: assinaturas Studio criadas antes dela são do produto de US$ 59 e seguem
+// com 470 quando a Dodo não manda o valor em USD. Se a Dodo voltar a cobrar outro valor que não o da tela, pôr false de novo.
+export const DODO_STUDIO_REPRECADO = true
+export const DODO_STUDIO_REPRECADO_EM: string | null = '2026-12-09T04:17:00Z'
 
 /** A Dodo pode vender este plano? Aceita o nome da casa (pro) e o da Dodo (studio). Starter e Creator: sempre. */
 export function dodoVendeOPlano0812(tier: string | null | undefined): boolean {

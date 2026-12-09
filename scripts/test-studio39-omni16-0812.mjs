@@ -154,10 +154,20 @@ async function avalia(trocas = {}) {
     (wh.match(/const planCredits = creditosPeloValorDoPlano0812\(tier, session\.amount_subtotal \?\? session\.amount_total, session\.currency\)/g) || []).length === 2 &&
     !/const planCredits = TIER_CREDITS\[tier\]/.test(wh))
 
-  // item 2: o produto Studio da Dodo ainda cobra US$ 59 → o caminho Dodo do Studio fica fechado; Starter e Creator iguais.
-  checa('Dodo: DODO_STUDIO_REPRECADO = false e sem data; o Studio não sai pela Dodo (pro / studio), Starter e Creator saem',
-    D.DODO_STUDIO_REPRECADO === false && D.DODO_STUDIO_REPRECADO_EM === null && D.dodoVendeOPlano0812('pro') === false && D.dodoVendeOPlano0812('studio') === false &&
+  // item 2: a Dodo só vende o Studio quando o produto de lá cobra o preço da tela. Dono 09/12: "troquei o Studio na Dodo para 39" → aberto.
+  // Um mundo com a constante em false (abaixo) prova que voltar a false esconde o caminho de novo.
+  const naoReprecado = createOfflineLoader({ source: (rel, text) => {
+    const t = aplica(rel, text)
+    return rel.replace(/\\/g, '/') === FONTES.dodoCat
+      ? t.replace('export const DODO_STUDIO_REPRECADO = true', 'export const DODO_STUDIO_REPRECADO = false').replace("export const DODO_STUDIO_REPRECADO_EM: string | null = '2026-12-09T04:17:00Z'", 'export const DODO_STUDIO_REPRECADO_EM: string | null = null')
+      : t
+  } })(FONTES.dodoCat)
+  checa('Dodo: DODO_STUDIO_REPRECADO = true com a hora da troca (09/12 04:17 UTC); Studio, Starter e Creator saem pela Dodo',
+    D.DODO_STUDIO_REPRECADO === true && D.DODO_STUDIO_REPRECADO_EM === '2026-12-09T04:17:00Z' && D.dodoVendeOPlano0812('pro') === true && D.dodoVendeOPlano0812('studio') === true &&
     D.dodoVendeOPlano0812('starter') === true && D.dodoVendeOPlano0812('basic') === true && D.dodoVendeOPlano0812('creator') === true)
+  checa('Dodo com a constante em false: o Studio NÃO sai (pro / studio); Starter e Creator saem',
+    naoReprecado.dodoVendeOPlano0812('pro') === false && naoReprecado.dodoVendeOPlano0812('studio') === false &&
+    naoReprecado.dodoVendeOPlano0812('starter') === true && naoReprecado.dodoVendeOPlano0812('basic') === true && naoReprecado.dodoVendeOPlano0812('creator') === true)
   const dc = texto(FONTES.dodoCheckout)
   checa('Dodo: a rota recusa o Studio antes de abrir a Dodo e manda ao /pricing (botão da Stripe)',
     dc.includes("if (sku === 'studio' && !dodoVendeOPlano0812(sku)) return NextResponse.redirect(new URL('/pricing?tier=pro&from=dodo_studio_reprecando', req.url), 303)") &&
@@ -167,24 +177,16 @@ async function avalia(trocas = {}) {
     (pc.match(/\/api\/dodo\/checkout\?tier=\$\{p\.tier\}/g) || []).length === 2 && (pc.match(/dodoVendeOPlano0812\(p\.tier\)/g) || []).length === 2 &&
     pc.includes("onClick={() => handleBuy(p.tier as PaidTier)}") && pc.includes('onBuy={() => handleBuy(tier)}') && !/dodoVendeOPlano0812[^\n]*handleBuy/.test(pc))
 
-  // item 3: Studio da Dodo sem valor em USD (moeda local) segue com 470 enquanto o produto é o de US$ 59, ou se nasceu antes da troca.
+  // item 3: Studio da Dodo sem valor em USD (moeda local): nascida antes da troca (ou sem data legível) segue com 470; depois, o grant de hoje.
   const vd = D.valorUsdDaAssinaturaDodo0812
-  checa('Dodo sem valor em USD: Studio → 5900 (470); com USD → o valor; Starter / Creator → null (grant de hoje)',
-    vd('pro', 'INR', null, '2026-12-20T00:00:00Z') === 5900 && vd('pro', null, null, null) === 5900 && vd('pro', 'USD', 3900, null) === 3900 &&
-    vd('pro', 'usd', 5900, null) === 5900 && vd('basic', 'INR', 1900, null) === null && vd('starter', 'BRL', null, null) === null &&
-    PC.paypalPlanCreditsFor('pro', vd('pro', 'INR', null, null)) === 470)
-  {
-    const reprecado = createOfflineLoader({ source: (rel, text) => {
-      const t = aplica(rel, text)
-      return rel.replace(/\\/g, '/') === FONTES.dodoCat
-        ? t.replace('export const DODO_STUDIO_REPRECADO = false', 'export const DODO_STUDIO_REPRECADO = true').replace("export const DODO_STUDIO_REPRECADO_EM: string | null = null", "export const DODO_STUDIO_REPRECADO_EM: string | null = '2027-01-10T12:00:00Z'")
-        : t
-    } })(FONTES.dodoCat)
-    const vr = reprecado.valorUsdDaAssinaturaDodo0812
-    checa('Dodo depois da troca: o Studio volta a sair; sem valor em USD, criada antes da troca ou sem data → 5900 (470), criada depois → null (320)',
-      reprecado.dodoVendeOPlano0812('pro') === true && vr('pro', 'INR', null, '2027-01-01T00:00:00Z') === 5900 && vr('pro', 'INR', null, 'lixo') === 5900 &&
-      vr('pro', 'INR', null, '2027-02-01T00:00:00Z') === null && vr('pro', 'USD', 3900, '2027-02-01T00:00:00Z') === 3900)
-  }
+  checa('Dodo sem valor em USD, já repreçado: Studio criado antes da troca ou sem data → 5900 (470); depois → null (320); com USD → o valor; Starter / Creator → null',
+    vd('pro', 'INR', null, '2026-12-01T00:00:00Z') === 5900 && vd('pro', 'INR', null, 'lixo') === 5900 && vd('pro', null, null, null) === 5900 &&
+    vd('pro', 'INR', null, '2026-12-20T00:00:00Z') === null && vd('pro', 'USD', 3900, '2026-12-01T00:00:00Z') === 3900 && vd('pro', 'usd', 5900, null) === 5900 &&
+    vd('basic', 'INR', 1900, null) === null && vd('starter', 'BRL', null, null) === null &&
+    PC.paypalPlanCreditsFor('pro', vd('pro', 'INR', null, '2026-12-01T00:00:00Z')) === 470 && PC.paypalPlanCreditsFor('pro', vd('pro', 'INR', null, '2026-12-20T00:00:00Z')) === 320)
+  const vn = naoReprecado.valorUsdDaAssinaturaDodo0812
+  checa('Dodo sem valor em USD, com a constante em false: todo Studio é o produto de US$ 59 → 5900 (470), qualquer data',
+    vn('pro', 'INR', null, '2026-12-20T00:00:00Z') === 5900 && vn('pro', null, null, null) === 5900 && vn('basic', 'INR', null, null) === null)
   checa('Dodo: o webhook passa o valor por valorUsdDaAssinaturaDodo0812 (moeda, recurring_pre_tax_amount, created_at)',
     dodo.includes("const valorPagoUsdMinor = valorUsdDaAssinaturaDodo0812(tier, str(data, 'currency'), num(data, 'recurring_pre_tax_amount'), str(data, 'created_at'))"))
 
@@ -233,7 +235,8 @@ const mutantes = [
   ['credits_granted da 1ª compra de volta ao TIER_CREDITS', troca(FONTES.stripeWebhook, '  const planCredits = creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)\n  const introCreditsRaw', '  const planCredits = TIER_CREDITS[tier]\n  const introCreditsRaw')],
   ['1ª compra em reais sem o legado', troca(FONTES.moeda, "LEGACY_STUDIO_59_0812_BRL_MINOR.includes(valorMinor) ? LEGACY_STUDIO_59_0812_CREDITS_BRL : TIER_CREDITS[tier]", 'TIER_CREDITS[tier]')],
   ['1ª compra em dólar sem o legado', troca(FONTES.moeda, "if (cur === 'usd') return creditosDoTrilhoAlternativo0812(tier, valorMinor)", "if (cur === 'usd') return TIER_CREDITS[tier]")],
-  ['Studio da Dodo dado como repreçado', troca(FONTES.dodoCat, 'export const DODO_STUDIO_REPRECADO = false', 'export const DODO_STUDIO_REPRECADO = true')],
+  ['Studio da Dodo fechado de novo sem ordem', troca(FONTES.dodoCat, 'export const DODO_STUDIO_REPRECADO = true', 'export const DODO_STUDIO_REPRECADO = false')],
+  ['a constante não manda mais no Studio da Dodo', troca(FONTES.dodoCat, '  if (tier === \'pro\' || tier === \'studio\') return DODO_STUDIO_REPRECADO && DODO_STUDIO_REPRECADO_EM !== null', '  if (tier === \'pro\' || tier === \'studio\') return true')],
   ['rota da Dodo sem a trava do Studio', troca(FONTES.dodoCheckout, "  if (sku === 'studio' && !dodoVendeOPlano0812(sku)) return", "  if (false && !dodoVendeOPlano0812(sku)) return")],
   ['card novo do /pricing mostra o UPI do Studio', troca(FONTES.pricing, "!affiliateOnCard(p.tier) && dodoVendeOPlano0812(p.tier) ? (", '!affiliateOnCard(p.tier) ? (')],
   ['card antigo do /pricing mostra o UPI do Studio', troca(FONTES.pricing, "!planSwitch.subscribed && dodoVendeOPlano0812(p.tier) && (", '!planSwitch.subscribed && (')],
