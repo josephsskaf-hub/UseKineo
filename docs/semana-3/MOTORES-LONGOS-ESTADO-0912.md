@@ -129,3 +129,30 @@ O 35 s pagante, já `public` desde 06/12, também está nessa conta. Créditos n
 - `test-omni-longo-continuidade-0912` passa a 26 ok.
 - tsc limpo. novos-vermelhos ('omni|multibloco|motores|longo|pagante|cinematic|sem-h3|assinante', 49 guardiões): 0 vermelhos novos (19 já vermelhos na main).
 - Nenhum render rodou. Os 3 renders (~US$ 11) ficam para depois da publicação: 45 s 9:16, 60 s 9:16 e 45 s 16:9 numa conta de teste pagante, para provar a via `pagante_longo_0912` (a casa passa pela `casa_internal`).
+
+## 9. Renders com o conserto no ar (main 6d50b5196, 09/12 03:23 BRT)
+
+Os 3 ensaios (35/45/60 s) passaram, com roteiros de 97, 121 e 171 palavras. Os três renders somavam US$ 12,46, acima do teto de US$ 11, então rodei só 35 s e 60 s (US$ 8,47). O 45 s fica para a próxima rodada.
+
+Nenhum render foi feito pelo caminho do cliente. Entrar numa conta de teste de assinante pede senha, e isso eu não digito. A casa passa pela `casa_internal`, então a via `pagante_longo_0912` ainda não foi provada em produção.
+
+Gasto desta sessão: US$ 22,54 (14,07 + 8,47). Saldo dos US$ 80: cerca de US$ 43.
+
+As duas notas estão em `film_review_notes`, com `fonte = 'div2_claude'`, junto com as 4 notas da rodada anterior.
+
+| Duração | Filme | Entregue | Nota | Pior defeito |
+|---|---|---|---|---|
+| 35 s | 4cd04d31 | 34,5 s (98,6%) | **7** | O motor escreveu "1936" no céu entre 22 e 25 s; o prompt da Parte 3 não tem o ano, então a causa não está clara. O final não mostra a decolagem pedida na última frase. |
+| 60 s | b15e9404 | 59,4 s (99%) | **7,5** | O mergulhador nunca está de escafandro no fundo: aparece de casaco numa praia seca e sem capacete debaixo d'água. O final não mostra a máquina. |
+
+O que melhorou em relação à rodada da main antiga:
+- duração ≥ 95% nas duas;
+- imagem e voz em sincronia: nenhuma deriva de 2 a 5 s como a de 45 s e 60 s antes;
+- elenco estável;
+- nenhuma abertura reciclada.
+
+Conserto na hora: commit `82478da9e`. O ensaio de 60 s mostrou que a linha de continuidade da Parte 2 trazia o fragmento solto do planejador ("wreck, photorealistic, ultra-detailed.") e um ponto duplo. O fragmento agora sai do resumo e a pontuação final é tirada antes do sufixo. Guardião com 31 ok e 3 mutantes novos pegos, tsc limpo, novos-vermelhos 0.
+
+O que falta para chegar a 9:
+- **Figurino de ofício preso ao plano**: escafandro debaixo d'água, macacão de piloto. É preciso descobrir por que o elenco veste o personagem com a roupa da 1ª cena em todas as Partes.
+- **Final executando a ação da última frase**: a cláusula de desfecho está no prompt, mas o motor parou os personagens. O próximo passo é um plano final só com a ação, sem o elenco parado.
