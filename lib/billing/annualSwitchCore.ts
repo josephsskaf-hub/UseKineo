@@ -106,7 +106,7 @@ const HOUSE_PRODUCT_PREFIX = 'kineo_plan_'
 const HOUSE_PRODUCT_NAMES: Record<string, string> = { starter: 'Kineo Starter', basic: 'Kineo Creator', pro: 'Kineo Studio' }
 type HouseProduct = { id: string; created: boolean }
 
-async function houseProductFor(tier: string): Promise<HouseProduct | { inactive: true; id: string }> {
+export async function houseProductFor(tier: string): Promise<HouseProduct | { inactive: true; id: string }> {
   const id = `${HOUSE_PRODUCT_PREFIX}${tier}`
   try {
     const found = await stripe.products.retrieve(id)

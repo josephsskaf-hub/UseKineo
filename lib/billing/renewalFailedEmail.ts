@@ -28,6 +28,8 @@
 // INTERRUPTOR DE REVERSÃO: RENEWAL_FAILED_EMAIL_LIVE = false. Nenhum e-mail sai; o webhook continua gravando o pulo
 // (`renewal_payment_failed_email_skipped`, reason 'switch_off'), para a medição não perder o denominador.
 import { stripeSubscriptionIsDunning } from './subscriptionAccess'
+// KINEO-RENOVACAO-RECUSADA-0812 — o caminho da página do 2º botão (módulo puro, sem import).
+import { STARTER_RESCUE_CAMPAIGN, STARTER_RESCUE_PAGE_PATH } from './starterRescue'
 
 export const RENEWAL_FAILED_EMAIL_LIVE = true
 
@@ -154,6 +156,26 @@ export function isStripeHostedInvoiceUrl(value: string | null | undefined): bool
 export function renewalPayUrl(hostedInvoiceUrl: string | null | undefined): string {
   return isStripeHostedInvoiceUrl(hostedInvoiceUrl) ? String(hostedInvoiceUrl) : RENEWAL_FAILED_UPDATE_CARD_URL
 }
+
+// ═══ KINEO-RENOVACAO-RECUSADA-0812 — o clique passa por nós (lib/billing/renewalPayLink.ts assina; a rota registra) ═══
+// A rota app/api/billing/renewal-pay relê a fatura na Stripe e responde 302 para renewalPayUrl(hosted_invoice_url): o
+// destino continua sendo decidido AQUI. A carta só aceita como botão um link desta rota, em https://www.usekineo.com;
+// qualquer outra coisa (ou ausência: sem segredo para assinar) = o link direto de sempre.
+export const RENEWAL_PAY_LINK_PATH = '/api/billing/renewal-pay'
+
+/** O link é o da nossa rota de clique (https, host exato, caminho exato)? Puro. */
+export function isRenewalPayLinkUrl(value: string | null | undefined): boolean {
+  if (typeof value !== 'string' || !value) return false
+  try {
+    const u = new URL(value)
+    return u.protocol === 'https:' && u.origin === RENEWAL_FAILED_SITE && u.pathname === RENEWAL_PAY_LINK_PATH
+  } catch {
+    return false
+  }
+}
+
+/** KINEO-RENOVACAO-RECUSADA-0812 — o 2º botão ("Switch to Starter and keep going"): página logada, nunca ação em GET. */
+export const RENEWAL_STARTER_OFFER_URL = `${RENEWAL_FAILED_SITE}${STARTER_RESCUE_PAGE_PATH}?utm_source=lifecycle&utm_medium=email&utm_campaign=${STARTER_RESCUE_CAMPAIGN}`
 
 /** Lembrete do dia 2 — carimbo próprio, 1 por fatura (metadata.invoice_id). Na lista canônica de e-mails. */
 export const RENEWAL_FAILED_REMINDER_EVENT = 'renewal_payment_failed_reminder_sent'
@@ -360,6 +382,10 @@ export interface RenewalFailedCopy {
   finalSubject: string
   finalWhat: (plan: string | null) => string
   brCardUsd: string
+  // KINEO-RENOVACAO-RECUSADA-0812 — o 2º botão (só com falta de saldo, Creator/Studio mensal). Sem número: o preço e a cota
+  // aparecem na página logada, lidos de lib/checkoutPricing.ts.
+  starterLine: string
+  starterButton: string
 }
 
 export const RENEWAL_FAILED_COPY: Record<RenewalEmailLanguage, RenewalFailedCopy> = {
@@ -389,6 +415,8 @@ export const RENEWAL_FAILED_COPY: Record<RenewalEmailLanguage, RenewalFailedCopy
     finalSubject: 'Last reminder: your Kineo renewal is still pending',
     finalWhat: (plan) => `Last note from me on this: the payment to renew your Kineo${plan ? ` ${plan}` : ''} plan still hasn't gone through, and Stripe keeps retrying the same card.`,
     brCardUsd: 'Brazilian cards are often declined on charges in US dollars when international purchases are turned off. Turning them on in your bank app, or using another card, usually fixes it.',
+    starterLine: 'Tight month? You can move to the Starter plan instead. It costs less, keeps your account and your videos, and starts a new month today.',
+    starterButton: 'Switch to Starter and keep going',
   },
   pt: {
     subject: 'Sua renovação da Kineo não passou',
@@ -416,6 +444,8 @@ export const RENEWAL_FAILED_COPY: Record<RenewalEmailLanguage, RenewalFailedCopy
     finalSubject: 'Último lembrete: sua renovação da Kineo ainda está pendente',
     finalWhat: (plan) => `Último aviso meu sobre isso: o pagamento para renovar o seu plano Kineo${plan ? ` ${plan}` : ''} ainda não passou, e a Stripe segue tentando o mesmo cartão.`,
     brCardUsd: 'Cartão brasileiro costuma ser recusado em cobrança em dólar quando a compra internacional está desligada. Ligar a compra internacional no app do banco, ou usar outro cartão, costuma resolver.',
+    starterLine: 'Mês apertado? Dá para mudar para o plano Starter. Ele custa menos, mantém sua conta e seus vídeos, e começa um mês novo hoje.',
+    starterButton: 'Mudar para o Starter e continuar',
   },
   es: {
     subject: 'Tu renovación de Kineo no se completó',
@@ -443,6 +473,8 @@ export const RENEWAL_FAILED_COPY: Record<RenewalEmailLanguage, RenewalFailedCopy
     finalSubject: 'Último recordatorio: tu renovación de Kineo sigue pendiente',
     finalWhat: (plan) => `Último aviso mío sobre esto: el pago para renovar tu plan Kineo${plan ? ` ${plan}` : ''} todavía no se completó, y Stripe sigue intentando con la misma tarjeta.`,
     brCardUsd: 'Las tarjetas brasileñas suelen ser rechazadas en cobros en dólares cuando las compras internacionales están desactivadas. Activarlas en la app del banco, o usar otra tarjeta, suele resolverlo.',
+    starterLine: '¿Mes ajustado? Puedes pasar al plan Starter. Cuesta menos, mantiene tu cuenta y tus videos, y empieza un mes nuevo hoy.',
+    starterButton: 'Cambiar a Starter y seguir',
   },
 }
 
@@ -468,6 +500,13 @@ export function renewalFailedEmailMessage(input: {
   stage?: RenewalFollowUpStage // KINEO-CARTAO-RECUSADO-0111 — + 'final' (dia 7)
   /** KINEO-CARTAO-RECUSADO-0111 — cartão BR recusado em cobrança USD (isBrazilianCardInUsd): acrescenta a dica. */
   brazilianCardInUsd?: boolean
+  /**
+   * KINEO-RENOVACAO-RECUSADA-0812 — o link assinado da nossa rota de clique (lib/billing/renewalPayLink.ts). Só vira o
+   * botão se isRenewalPayLinkUrl aceitar; ausente/inválido = o link direto de sempre (renewalPayUrl).
+   */
+  payLinkUrl?: string | null
+  /** KINEO-RENOVACAO-RECUSADA-0812 — true (starterRescueOffered) = 2º botão "Switch to Starter and keep going". */
+  starterOffer?: boolean
 }): RenewalFailedEmailMessage {
   const language: RenewalEmailLanguage = RENEWAL_FAILED_COPY[input.language] ? input.language : 'en'
   const c = RENEWAL_FAILED_COPY[language]
@@ -477,8 +516,12 @@ export function renewalFailedEmailMessage(input: {
   const what = final ? c.finalWhat(plan) : reminder ? c.reminderWhat(plan) : c.what(plan)
   const reasonBase = input.reasonCategory === undefined ? null : c.reason(input.reasonCategory)
   const reason = input.brazilianCardInUsd === true ? [reasonBase, c.brCardUsd].filter(Boolean).join(' ') : reasonBase
-  const url = renewalPayUrl(input.hostedInvoiceUrl)
-  const how = url === RENEWAL_FAILED_UPDATE_CARD_URL ? c.how : c.howHosted
+  const direct = renewalPayUrl(input.hostedInvoiceUrl)
+  // KINEO-RENOVACAO-RECUSADA-0812 — o botão passa pela nossa rota quando o link assinado é dela; o texto do "como" segue
+  // o destino real (fatura hospedada ou portal).
+  const url = isRenewalPayLinkUrl(input.payLinkUrl) ? String(input.payLinkUrl) : direct
+  const how = direct === RENEWAL_FAILED_UPDATE_CARD_URL ? c.how : c.howHosted
+  const starter = input.starterOffer === true
   const text = [
     c.greeting,
     '',
@@ -489,6 +532,7 @@ export function renewalFailedEmailMessage(input: {
     url,
     '',
     how,
+    ...(starter ? ['', c.starterLine, `${c.starterButton}: ${RENEWAL_STARTER_OFFER_URL}`] : []),
     '',
     c.signoff,
     '',
@@ -502,7 +546,9 @@ export function renewalFailedEmailMessage(input: {
 <p>${escapeHtml(c.safe)}</p>
 <p style="margin:18px 0"><a href="${escapeHtml(url)}" style="background:#2997ff;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;display:inline-block">${escapeHtml(c.button)}</a></p>
 <p style="color:#555555;font-size:13px">${escapeHtml(how)}</p>
-<p>${escapeHtml(c.signoff)}</p>
+${starter ? `<p style="margin-top:22px">${escapeHtml(c.starterLine)}</p>
+<p style="margin:14px 0 18px"><a href="${escapeHtml(RENEWAL_STARTER_OFFER_URL)}" style="background:#ffffff;color:#1a1a1a;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:700;display:inline-block;border:1px solid #1a1a1a">${escapeHtml(c.starterButton)}</a></p>
+` : ''}<p>${escapeHtml(c.signoff)}</p>
 <p style="margin-top:28px;color:#94a3b8;font-size:12px">${escapeHtml(c.why)}<br>Kineo &middot; usekineo.com</p>
 </div>`
   return { language, subject: final ? c.finalSubject : reminder ? c.reminderSubject : c.subject, text, html }

@@ -19,6 +19,11 @@ import { stripe } from '@/lib/stripe'
 // KINEO-CARTAO-RECUSADO-1510 — a mesma validação de link da carta: só a página de fatura hospedada da Stripe.
 import { isStripeHostedInvoiceUrl } from '@/lib/billing/renewalFailedEmail'
 import { RENEWAL_NOTICE_STATUSES } from '@/lib/billing/renewalNotice'
+// KINEO-RENOVACAO-RECUSADA-0812 — o banner também passa pela rota de clique (link assinado) e oferece o Starter na falta de
+// saldo. Tudo aqui só LÊ a Stripe.
+import { renewalPayLinkUrl } from '@/lib/billing/renewalPayLink'
+import { readInvoiceDecline } from '@/lib/billing/renewalDecline'
+import { starterRescueFactsFrom, starterRescueOffered } from '@/lib/billing/starterRescue'
 
 export const dynamic = 'force-dynamic'
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
@@ -50,6 +55,10 @@ export interface MySubscription {
    * fatura hospedada da Stripe, onde a pessoa troca o cartão e paga em 1 clique. null em qualquer outro caso.
    */
   payUrl: string | null
+  /** KINEO-RENOVACAO-RECUSADA-0812 — o mesmo destino pela nossa rota de clique (relativo, assinado). null = use payUrl. */
+  payLinkUrl?: string | null
+  /** KINEO-RENOVACAO-RECUSADA-0812 — recusa por falta de saldo em Creator/Studio mensal: o banner oferece o Starter. */
+  starterOffer?: boolean
 }
 
 const EMPTY: MySubscription = {
@@ -59,6 +68,8 @@ const EMPTY: MySubscription = {
   amountMinor: null,
   status: null,
   payUrl: null,
+  payLinkUrl: null,
+  starterOffer: false,
 }
 
 export async function GET() {
@@ -69,7 +80,7 @@ export async function GET() {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('stripe_subscription_id, paypal_subscription_id, paddle_subscription_id')
+      .select('stripe_subscription_id, paypal_subscription_id, paddle_subscription_id, plan')
       .eq('id', user.id)
       .single()
 
@@ -101,12 +112,23 @@ export async function GET() {
     // KINEO-CARTAO-RECUSADO-1510 — o botão do aviso de renovação recusada vai direto à fatura aberta (1 clique).
     // Só consulta a fatura quando a assinatura está em cobrança; falha aqui = sem payUrl (o banner usa o portal).
     let payUrl: string | null = null
+    let payLinkUrl: string | null = null
+    let starterOffer = false
     if (RENEWAL_NOTICE_STATUSES.has(sub.status)) {
       try {
         const latestId = typeof sub.latest_invoice === 'string' ? sub.latest_invoice : sub.latest_invoice?.id ?? null
         if (latestId) {
           const invoice = await stripe.invoices.retrieve(latestId)
           if (invoice.status === 'open' && isStripeHostedInvoiceUrl(invoice.hosted_invoice_url)) payUrl = invoice.hosted_invoice_url ?? null
+          // KINEO-RENOVACAO-RECUSADA-0812 — o clique do banner passa pela rota que registra (e relê a fatura no clique).
+          if (payUrl) payLinkUrl = renewalPayLinkUrl({ invoiceId: invoice.id, source: 'banner' })
+          if (invoice.status === 'open') {
+            const decline = await readInvoiceDecline(invoice)
+            starterOffer = starterRescueOffered(
+              starterRescueFactsFrom({ sub, invoice, profilePlan: (profile?.plan as string | null) ?? null, userId: user.id }),
+              decline.category,
+            )
+          }
         }
       } catch (err) {
         console.warn('[me/subscription] fatura aberta indisponível:', err instanceof Error ? err.message : String(err))
@@ -121,6 +143,8 @@ export async function GET() {
       amountMinor,
       status: sub.status ?? null,
       payUrl,
+      payLinkUrl,
+      starterOffer,
     }
     return NextResponse.json(payload)
   } catch (e) {

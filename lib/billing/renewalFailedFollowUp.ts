@@ -29,6 +29,9 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { recordResendResponse, recordEmailSend } from '@/lib/email/quota'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { readInvoiceDecline } from '@/lib/billing/renewalDecline'
+// KINEO-RENOVACAO-RECUSADA-0812 — link assinado da rota de clique e o 2º botão (Starter) na falta de saldo. Só LEEM.
+import { renewalPayLinkUrl } from '@/lib/billing/renewalPayLink'
+import { starterRescueFactsFrom, starterRescueOffered } from '@/lib/billing/starterRescue'
 import {
   CARD_FAILED_EMAIL_SENT_EVENT,
   RENEWAL_FAILED_FINAL_EVENT,
@@ -227,6 +230,8 @@ export async function runRenewalFollowUp(params: {
     const reasonCategory = decline.category
     const brazilianCardInUsd = isBrazilianCardInUsd(invoice.currency, decline.cardCountry)
     const payLink = renewalPayUrl(invoice.hosted_invoice_url)
+    const payLinkUrl = renewalPayLinkUrl({ invoiceId, source: 'email', stage: decision.stage }) // KINEO-RENOVACAO-RECUSADA-0812
+    const starterOffer = starterRescueOffered(starterRescueFactsFrom({ sub, invoice, profilePlan: (owner.plan as string | null) ?? null }), reasonCategory) // KINEO-RENOVACAO-RECUSADA-0812
     const message = renewalFailedEmailMessage({
       language: renewalEmailLanguage((owner.last_country as string | null) || (owner.signup_country as string | null)),
       tier: (typeof sub.metadata?.tier === 'string' ? sub.metadata.tier : null) ?? (owner.plan as string | null) ?? null,
@@ -234,6 +239,8 @@ export async function runRenewalFollowUp(params: {
       reasonCategory,
       stage: decision.stage,
       brazilianCardInUsd,
+      payLinkUrl,
+      starterOffer,
     })
     const stageNames = STAGE_NAMES[decision.stage]
     const kind = stageNames.kind
@@ -251,6 +258,8 @@ export async function runRenewalFollowUp(params: {
       reason_category: reasonCategory,
       br_card_usd: brazilianCardInUsd,
       card_failed_attempt: cardFailedEmailAttempt(decision.stage),
+      tracked_link: payLinkUrl !== null, // KINEO-RENOVACAO-RECUSADA-0812
+      starter_offer: starterOffer, // KINEO-RENOVACAO-RECUSADA-0812
     }
     let res: Response | null = null
     let sendError: string | null = null

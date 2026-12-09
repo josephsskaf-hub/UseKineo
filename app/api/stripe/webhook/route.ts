@@ -102,6 +102,11 @@ import {
 // KINEO-CARTAO-RECUSADO-1510 — o motivo da recusa (só a categoria, nunca dado de cartão) para a carta dizer em 1 frase.
 // reancorado KINEO-CARTAO-RECUSADO-0111 — a mesma leitura devolve também o país do cartão (só para a dica BR×USD).
 import { readInvoiceDecline } from '@/lib/billing/renewalDecline'
+// KINEO-RENOVACAO-RECUSADA-0812 — o botão da carta passa pela rota de clique (link assinado) e, na falta de saldo, a carta
+// oferece o Starter; a fatura da troca para o Starter (subscription_update) concede a cota do Starter.
+import { renewalPayLinkUrl } from '@/lib/billing/renewalPayLink'
+import { starterRescueFactsFrom, starterRescueGrantDecision, starterRescueOffered, type StarterRescueFacts } from '@/lib/billing/starterRescue'
+import { applyStarterRescueGrant } from '@/lib/billing/starterRescueServer'
 // KINEO-CARTAO-RECUSADO-0111 — fatura paga depois de falha vira `card_recovered` (nunca lança).
 import { recordCardRecoveredIfAny } from '@/lib/billing/cardRecovered'
 import { recordEmailSend, recordResendResponse } from '@/lib/email/quota'
@@ -1399,6 +1404,8 @@ async function sendRenewalFailedEmailOnce(
     cancelScheduled: boolean
     owner: RenewalFailedEmailOwner | null
     tier: string | null
+    /** KINEO-RENOVACAO-RECUSADA-0812 — fatos da assinatura VIVA para o 2º botão (Starter). null = não oferece. */
+    starterFacts?: StarterRescueFacts | null
   },
 ): Promise<void> {
   const ownerId = input.owner?.id ?? null
@@ -1478,6 +1485,9 @@ async function sendRenewalFailedEmailOnce(
     const reasonCategory = decline.category
     const brazilianCardInUsd = isBrazilianCardInUsd(input.invoice.currency, decline.cardCountry) // KINEO-CARTAO-RECUSADO-0111
     const payLink = renewalPayUrl(input.invoice.hosted_invoice_url)
+    // KINEO-RENOVACAO-RECUSADA-0812 — link assinado da rota de clique (null sem segredo = link direto) e o 2º botão.
+    const payLinkUrl = renewalPayLinkUrl({ invoiceId, source: 'email', stage: 'first' })
+    const starterOffer = input.starterFacts ? starterRescueOffered(input.starterFacts, reasonCategory) : false
     const message = renewalFailedEmailMessage({
       language: renewalEmailLanguage(profile?.last_country || profile?.signup_country),
       tier: input.tier ?? input.owner?.plan ?? null,
@@ -1485,6 +1495,8 @@ async function sendRenewalFailedEmailOnce(
       reasonCategory,
       stage: 'first',
       brazilianCardInUsd,
+      payLinkUrl,
+      starterOffer,
     })
     let res: Response
     try {
@@ -1540,6 +1552,8 @@ async function sendRenewalFailedEmailOnce(
         reason_category: reasonCategory,
         stage: 'first',
         br_card_usd: brazilianCardInUsd,
+        tracked_link: payLinkUrl !== null, // KINEO-RENOVACAO-RECUSADA-0812
+        starter_offer: starterOffer, // KINEO-RENOVACAO-RECUSADA-0812
       },
     })
     // KINEO-CARTAO-RECUSADO-0111 — a medição única do laço: attempt 1 (o lembrete do dia 3 e o último do dia 7 saem da
@@ -2789,6 +2803,59 @@ export async function POST(req: NextRequest) {
         // acionaria o grant legado). A troca já cuidou dos créditos na rota.
         if (billingReason === 'subscription_update') {
           await supabase.from('events').insert({ name: 'subscription_update_invoice_paid', path: '/api/stripe/webhook', metadata: { invoice: invoice.id ?? null, amount_paid: invoice.amount_paid ?? 0, subscription: typeof invoice.subscription === 'string' ? invoice.subscription : null } })
+          // KINEO-RENOVACAO-RECUSADA-0812 — a OUTRA exceção: a troca para o Starter depois da renovação recusada por falta de
+          // saldo (app/api/stripe/rescue-starter, billing_cycle_anchor 'now') cobra o mês do Starter AGORA numa fatura
+          // 'subscription_update'. Esta fatura É o mês novo: a cota do Starter entra pela régua da renovação, idempotente pela
+          // mesma chave (`renewal_granted:<fatura>`). A decisão (lib/billing/starterRescue.ts) lê a metadata VIVA: tier starter
+          // + carimbo da troca + fatura paga criada na janela do carimbo. Qualquer outra fatura de troca segue como antes.
+          const rescueSubscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : null
+          if (rescueSubscriptionId) {
+            let rescueSubscription: Stripe.Subscription
+            try {
+              rescueSubscription = await stripe.subscriptions.retrieve(rescueSubscriptionId)
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : String(err)
+              throw new RetryableEntitlementError(`Failed to load subscription for Starter rescue check (${rescueSubscriptionId}): ${msg}`)
+            }
+            const rescueDecision = starterRescueGrantDecision({
+              billingReason,
+              invoice: { amount_paid: invoice.amount_paid, created: invoice.created, subscription: rescueSubscriptionId },
+              subscription: { id: rescueSubscription.id, metadata: rescueSubscription.metadata },
+            })
+            if (rescueDecision.grant) {
+              entitlementPending = true
+              const rescueUserId = rescueSubscription.metadata?.supabase_user_id ?? null
+              const rescueCustomerId = typeof rescueSubscription.customer === 'string' ? rescueSubscription.customer : rescueSubscription.customer?.id ?? null
+              if (!rescueUserId || !stripeSubscriptionKeepsAccess(rescueSubscription.status) || await isProtectedProfile(supabase, { userId: rescueUserId })) {
+                entitlementConfirmed = true
+                entitlementPending = false
+                console.warn('[stripe webhook] Starter rescue grant skipped (no owner, no access or protected):', invoice.id, rescueSubscriptionId, rescueSubscription.status)
+                break
+              }
+              let rescueGrant: Awaited<ReturnType<typeof applyStarterRescueGrant>>
+              try {
+                rescueGrant = await applyStarterRescueGrant(supabase, {
+                  userId: rescueUserId,
+                  subscriptionId: rescueSubscriptionId,
+                  customerId: rescueCustomerId,
+                  invoiceId: invoice.id ?? null,
+                  amountPaid: invoice.amount_paid ?? 0,
+                  currency: invoice.currency ?? 'usd',
+                  billingReason: billingReason ?? null,
+                  path: '/api/stripe/webhook',
+                })
+              } catch (err) {
+                const msg = err instanceof Error ? err.message : String(err)
+                throw new RetryableEntitlementError(`Starter rescue grant failed (${invoice.id}): ${msg}`)
+              }
+              entitlementConfirmed = true
+              entitlementPending = false
+              if (rescueGrant.status === 'mismatch') console.error('[stripe webhook] Starter rescue grant refused: profile/subscription mismatch:', invoice.id, rescueSubscriptionId, rescueUserId)
+              else console.log('[stripe webhook] Starter rescue grant:', rescueGrant.status, invoice.id, rescueUserId)
+              if (rescueGrant.status !== 'mismatch') await recordAffiliateCommission(supabase, { userId: rescueUserId, externalId: invoice.id ?? rescueSubscriptionId, amountGross: invoice.amount_paid ?? 0, currency: invoice.currency ?? 'usd', type: 'recurring', paymentKind: 'subscription', attributionSystem: rescueSubscription.metadata?.affiliate_system, plan: rescueSubscription.metadata?.tier })
+              break
+            }
+          }
           // KINEO-TROCA-BUSINESS-2026-10-10 — a ÚNICA exceção: a subida para o Business cobra a proration AGORA (rota
           // change-plan, 'always_invoice'), e os créditos da diferença só nascem AQUI, com esta fatura paga. A decisão
           // (lib/billing/trocaBusiness.ts) lê a metadata VIVA da assinatura: tier business + carimbo da troca + fatura
@@ -3505,6 +3572,7 @@ export async function POST(req: NextRequest) {
               cancelScheduled: stripeSubscriptionCancelScheduled(failedSubscription),
               owner: dunningOwner,
               tier: failedSubscription.metadata?.tier ?? null,
+              starterFacts: starterRescueFactsFrom({ sub: failedSubscription, invoice, profilePlan: dunningOwner?.plan ?? null }), // KINEO-RENOVACAO-RECUSADA-0812
             })
           }
           console.warn('[stripe webhook] payment_failed kept access for subscription:', failedSubscriptionId, failedSubscription.status)

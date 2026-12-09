@@ -10,13 +10,18 @@ import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { decideRenewalNotice, renewalNoticeCopy, renewalNoticePlanLabel, RENEWAL_NOTICE_VERSION } from '@/lib/billing/renewalNotice'
 // KINEO-CARTAO-RECUSADO-0111 — nomes do laço do cartão recusado (o nome antigo segue junto: a série de 18/09 não quebra).
-import { CARD_UPDATE_BANNER_CLICKED_EVENT, CARD_UPDATE_BANNER_SHOWN_EVENT } from '@/lib/billing/renewalFailedEmail'
+import { CARD_UPDATE_BANNER_CLICKED_EVENT, CARD_UPDATE_BANNER_SHOWN_EVENT, RENEWAL_PAY_LINK_PATH } from '@/lib/billing/renewalFailedEmail'
+// KINEO-RENOVACAO-RECUSADA-0812 — o clique passa pela rota que registra billing_update_card_opened; falta de saldo = 2º botão.
+import { STARTER_RESCUE_BANNER_CLICKED_EVENT, STARTER_RESCUE_BANNER_CTA, STARTER_RESCUE_PAGE_PATH, STARTER_RESCUE_VERSION } from '@/lib/billing/starterRescue'
 
 export default function RenewalDeclinedBanner({ hasStripeSubscription, plan }: { hasStripeSubscription: boolean; plan: string | null }) {
   const [status, setStatus] = useState<string | null>(null)
   const [cancelScheduled, setCancelScheduled] = useState<boolean | null>(null) // KINEO-CARTAO-RECUSADO-0111c
   // KINEO-CARTAO-RECUSADO-1510 — fatura aberta da Stripe (1 clique, paga na hora). Sem ela, o portal de sempre.
   const [payUrl, setPayUrl] = useState<string | null>(null)
+  // KINEO-RENOVACAO-RECUSADA-0812 — o mesmo destino pela nossa rota (só caminho relativo dela) e a oferta do Starter.
+  const [payLinkUrl, setPayLinkUrl] = useState<string | null>(null)
+  const [starterOffer, setStarterOffer] = useState(false)
   const [portal, setPortal] = useState<'idle' | 'busy' | 'error'>('idle')
   const shownRef = useRef(false)
 
@@ -25,11 +30,13 @@ export default function RenewalDeclinedBanner({ hasStripeSubscription, plan }: {
     let cancelled = false
     void fetch('/api/me/subscription', { cache: 'no-store', credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { status?: string | null; payUrl?: string | null; cancelsAtPeriodEnd?: boolean } | null) => {
+      .then((j: { status?: string | null; payUrl?: string | null; cancelsAtPeriodEnd?: boolean; payLinkUrl?: string | null; starterOffer?: boolean } | null) => {
         if (cancelled || !j) return
         setCancelScheduled(j.cancelsAtPeriodEnd === true)
         if (typeof j.status === 'string') setStatus(j.status)
         if (typeof j.payUrl === 'string' && j.payUrl.startsWith('https://invoice.stripe.com/')) setPayUrl(j.payUrl)
+        if (typeof j.payLinkUrl === 'string' && j.payLinkUrl.startsWith(`${RENEWAL_PAY_LINK_PATH}?`)) setPayLinkUrl(j.payLinkUrl)
+        setStarterOffer(j.starterOffer === true)
       })
       .catch(() => { /* sem status, sem aviso — nunca derruba o painel */ })
     return () => { cancelled = true }
@@ -53,6 +60,10 @@ export default function RenewalDeclinedBanner({ hasStripeSubscription, plan }: {
     setPortal('busy')
     void trackEvent('renewal_declined_banner_clicked', { version: RENEWAL_NOTICE_VERSION, status, plan, target: payUrl ? 'hosted_invoice' : 'portal' })
     void trackEvent(CARD_UPDATE_BANNER_CLICKED_EVENT, { version: RENEWAL_NOTICE_VERSION, status, plan, target: payUrl ? 'hosted_invoice' : 'portal' })
+    if (payUrl && payLinkUrl) {
+      window.location.assign(payLinkUrl)
+      return
+    }
     if (payUrl) {
       window.location.assign(payUrl)
       return
@@ -112,6 +123,25 @@ export default function RenewalDeclinedBanner({ hasStripeSubscription, plan }: {
       >
         {portal === 'busy' ? 'Opening…' : copy.cta}
       </button>
+      {starterOffer && (
+        <a
+          href={`${STARTER_RESCUE_PAGE_PATH}?src=banner`}
+          data-starter-rescue-offer={STARTER_RESCUE_VERSION}
+          onClick={() => { void trackEvent(STARTER_RESCUE_BANNER_CLICKED_EVENT, { version: STARTER_RESCUE_VERSION, status, plan }) }}
+          style={{
+            color: 'var(--text)',
+            border: '1px solid rgba(251,191,36,.55)',
+            borderRadius: 10,
+            padding: '9px 14px',
+            fontSize: 13.5,
+            fontWeight: 700,
+            textDecoration: 'none',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {STARTER_RESCUE_BANNER_CTA}
+        </a>
+      )}
     </div>
   )
 }
