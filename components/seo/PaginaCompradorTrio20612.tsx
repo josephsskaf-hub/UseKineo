@@ -4,6 +4,7 @@
 // Deriva preços, motores, idiomas e cláusula de país das fontes únicas do repositório.
 // Com a chave desligada, devolve 404 em produção e noindex.
 import type { Metadata } from 'next'
+import { compradorAlternates } from '@/lib/seo/compradorAlternates1012'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Footer from '@/components/Footer'
@@ -136,7 +137,7 @@ export function loteCompradorTrio2Metadata(id: LoteCompradorTrio2Id): Metadata {
   return {
     title: { absolute: `${p.title} | Kineo` },
     description: p.description,
-    alternates: { canonical: url },
+    alternates: compradorAlternates(p.path, url),
     openGraph: { title: p.title, description: p.description, url, type: 'website' },
     robots: loteCompradorTrio2Robots(id),
   }
