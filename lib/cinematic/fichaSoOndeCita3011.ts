@@ -161,8 +161,8 @@ function formasDoNucleo0312(p: PersonagemDaFicha): string[] {
 // O plano que perde a ficha fica com a ação do autor (em positivo); o @Image do personagem sai pela presença (presencaSemUmRosto1012, na rota).
 // Desligada, ou sem outra pessoa no texto do autor = byte a byte o de antes. Guardião com mutantes: scripts/test-um-rosto-por-papel-1012.mjs.
 export type ModoUmRostoPorPapel1012 = 'off' | 'internal' | 'public'
-/** CEO 09/12: 'internal' (a casa: isDryRunAccount ou isInternalEmail) até a prova paga (~US$ 2,46, com o sim do dono). Voltar: 'off'. */
-export const UM_ROSTO_POR_PAPEL_1012: ModoUmRostoPorPapel1012 = 'internal'
+/** CEO 09/12: 'internal' até a prova paga. Dono 10/12 ~01:00 ("A recomedada"), prova faroeste 888155c5 → 33fc57ec: 'public'. Voltar: 'internal' ou 'off'. */
+export const UM_ROSTO_POR_PAPEL_1012: ModoUmRostoPorPapel1012 = 'public'
 export const umRostoPorPapelLigado = (modo: ModoUmRostoPorPapel1012, casa: boolean): boolean => modo === 'public' || (modo === 'internal' && casa)
 export const UM_ROSTO_POR_PAPEL_1012_VERSAO = 'um_rosto_por_papel_1012_v1'
 export type RegraUmRosto1012 = 'a' | 'b' | 'pronome' | 'sem_dono'

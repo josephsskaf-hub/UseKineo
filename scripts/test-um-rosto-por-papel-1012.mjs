@@ -34,8 +34,8 @@ const DUR = [4, 4, 4, 3]
 function checagens({ L, K }, rota) {
   const falhas = []
   const ok = (c, msg) => { if (!c) falhas.push(msg) }
-  ok(L.UM_ROSTO_POR_PAPEL_1012 === 'internal', 'K a chave não nasce internal')
-  ok(L.umRostoPorPapelLigado(L.UM_ROSTO_POR_PAPEL_1012, true) === true && L.umRostoPorPapelLigado(L.UM_ROSTO_POR_PAPEL_1012, false) === false, 'K a casa liga e o cliente não')
+  ok(L.UM_ROSTO_POR_PAPEL_1012 === 'public', 'K a chave não está public (dono 10/12 ~01:00, prova 33fc57ec)')
+  ok(L.umRostoPorPapelLigado(L.UM_ROSTO_POR_PAPEL_1012, true) === true && L.umRostoPorPapelLigado(L.UM_ROSTO_POR_PAPEL_1012, false) === true && L.umRostoPorPapelLigado('internal', false) === false && L.umRostoPorPapelLigado('off', true) === false, 'K public liga casa e cliente; internal só a casa; off ninguém')
   ok(L.umRostoPorPapelLigado('off', true) === false && L.umRostoPorPapelLigado('public', false) === true, 'K a tabela da chave')
   // P1
   { const off = passe(L, C.PESCADOR, false), on = passe(L, C.PESCADOR, true)
@@ -115,7 +115,7 @@ console.log('ok · P1-P3, F1-F3, N1 e K passam na ponta')
 const MUTANTES = [
   ['sem (a)', (s) => s.replace('if (tira.some(Boolean) && c.some((x, k) => x && !tira[k]))', 'if (false)')],
   ['sem (b)', (s) => s.replace("  if (temNomeProprio(p) || (p.tipo ?? 'humano') !== 'humano') return null\r\n  const pal", '  return null\r\n  const pal').replace("  if (temNomeProprio(p) || (p.tipo ?? 'humano') !== 'humano') return null\n  const pal", '  return null\n  const pal')],
-  ["chave 'off'", (s) => s.replace("export const UM_ROSTO_POR_PAPEL_1012: ModoUmRostoPorPapel1012 = 'internal'", "export const UM_ROSTO_POR_PAPEL_1012: ModoUmRostoPorPapel1012 = 'off'")],
+  ["chave 'off'", (s) => s.replace("export const UM_ROSTO_POR_PAPEL_1012: ModoUmRostoPorPapel1012 = 'public'", "export const UM_ROSTO_POR_PAPEL_1012: ModoUmRostoPorPapel1012 = 'off'")],
   ['chave ignorada (passe sempre como antes)', (s) => s.replace('const um = a.umRosto === true', 'const um = false')],
   ['sem o pronome da outra pessoa', (s) => s.replace('const outro1012 = um ? alvoDoPronome1012(k) : null', 'const outro1012 = null')],
   ['sem a ficha sem dono', (s) => s.replace('(donos[i].length === 0 ? donoDePapel1012(t) : null)', '(null)')],
