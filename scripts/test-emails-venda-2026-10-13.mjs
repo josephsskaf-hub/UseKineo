@@ -35,17 +35,18 @@ const load = createOfflineLoader()
 const W = load(LIB2)
 const promo = load('lib/growth/publicPromoTruth.ts')
 const buy = load('lib/growth/buyCreatorOffer.ts')
-const good = { id: 'u-good', email: 'maker@example.test', plan: 'free', has_paid: false, email_opted_out: false }
+const good = { id: 'u-good', email: 'maker@example.test', plan: 'free', has_paid: false, email_opted_out: false, signup_country: 'US', last_country: null }
 ok(W.winbackProfileOk(good) === true, 'conta grátis comum entra')
 for (const [patch, why] of [
   [{ email_opted_out: true }, 'opt-out'], [{ has_paid: true }, 'has_paid'], [{ has_paid: null }, 'has_paid desconhecido'],
   [{ plan: 'creator' }, 'plano pago'], [{ plan: 'basic_trial' }, 'trial pago'], [{ email: 'josephsskaf+x@gmail.com' }, 'interno josephsskaf'],
   [{ email: 'josepghsskaf@gmail.com' }, 'interno josepghsskaf'], [{ email: 'ana@usekineo.com' }, 'interno @usekineo.com'],
   [{ email: 'den.higgins@example.test' }, 'lista nunca-escrever'], [{ email: 'x@mailinator.com' }, 'descartável'], [{ email: 'sem-arroba' }, 'e-mail inválido'],
+  [{ signup_country: 'IN', last_country: 'US' }, 'cadastro IN com última visita US não fura filtro'],
 ]) ok(W.winbackProfileOk({ ...good, ...patch }) === false, `fora: ${why}`)
 
 const buyUrl = new URL(W.winbackCheckoutUrl())
-ok(buyUrl.origin + buyUrl.pathname === 'https://www.usekineo.com/api/stripe/checkout', 'compra vai à rota do checkout')
+ok(buyUrl.origin + buyUrl.pathname === 'https://www.usekineo.com/pricing', 'compra vai à página de planos (/pricing)')
 ok(buyUrl.searchParams.get('tier') === 'basic' && buyUrl.searchParams.get('billing') === 'monthly', 'Creator mensal')
 ok(buyUrl.searchParams.get('intent_campaign') === 'winback_film_60s', 'intent_campaign=winback_film_60s')
 ok(/^[A-Za-z0-9._~-]{1,100}$/.test(buyUrl.searchParams.get('intent_campaign')), 'intent_campaign passa no sanitizador do checkout')
@@ -97,7 +98,7 @@ function fixture() {
   const profiles = []
   // 1.100 perfis pagantes antes (ordenados por created_at): o alvo mora depois da linha 1000 — readAll precisa paginar.
   for (let i = 0; i < 1100; i++) profiles.push({ id: `pay-${i}`, email: `p${i}@example.test`, plan: 'creator', has_paid: true, email_opted_out: false, created_at: recent(29) })
-  const add = (id, patch = {}) => profiles.push({ id, email: `${id}@example.test`, plan: 'free', has_paid: false, email_opted_out: false, created_at: recent(5), ...patch })
+  const add = (id, patch = {}) => profiles.push({ id, email: `${id}@example.test`, plan: 'free', has_paid: false, email_opted_out: false, signup_country: 'US', last_country: null, created_at: recent(5), ...patch })
   add('alvo')                                   // entra
   add('alvo2')                                  // entra (sem título)
   add('optout', { email_opted_out: true })

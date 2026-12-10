@@ -61,14 +61,23 @@ export type WinbackProfile = {
   last_country?: unknown
 }
 
+function rawIsoCountry(v: unknown): string | null {
+  if (typeof v !== 'string') return null
+  const c = v.trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(c) || c === 'XX' || c === 'T1') return null
+  return c
+}
+
 /**
  * KINEO-WINBACK-PAIS-PRICING-1012 — país comprador estrito (PAISES_FILME_GRATIS):
- * prioriza `signup_country` e cai em `last_country`. País ausente/desconhecido ('XX'/'T1'/null) = fora (fail-closed).
+ * usa `last_country` APENAS quando `signup_country` está de fato ausente/desconhecido (null, '', 'XX', 'T1').
+ * Se o cadastro tem país conhecido fora da lista (ex.: IN ou NG), `last_country='US'` nunca fura o filtro.
  */
 export function winbackBuyerCountry(p: Pick<WinbackProfile, 'signup_country' | 'last_country'>): string | null {
-  const primary = typeof p.signup_country === 'string' ? paisDaListaConfirmado(p.signup_country) : null
-  if (primary) return primary
-  return typeof p.last_country === 'string' ? paisDaListaConfirmado(p.last_country) : null
+  const signup = rawIsoCountry(p.signup_country)
+  if (signup !== null) return paisDaListaConfirmado(signup)
+  const last = rawIsoCountry(p.last_country)
+  return last !== null ? paisDaListaConfirmado(last) : null
 }
 
 /** A conta pode receber esta carta? (o resto — filme, pagamento, carimbo, supressão — a rota cruza por pessoa). */

@@ -70,13 +70,29 @@ function assertInvariants(libSrc, routeSrc) {
   const W = createTsLoader({ [LIB_PATH]: libSrc })(LIB_PATH)
   const good = { id: 'u1', email: 'creator@gmail.com', plan: 'free', has_paid: false, email_opted_out: false, signup_country: 'US', last_country: null }
 
-  // 1. País comprador estrito (signup_country ou fallback last_country)
+  // 1. País comprador estrito: usa last_country SOMENTE quando signup_country está ausente/desconhecido
   for (const cc of ['US', 'de', ' FR ', 'ES', 'GB', 'CA', 'AU', 'BR', 'MX']) {
     assert.equal(W.winbackBuyerCountry({ signup_country: cc, last_country: null }), cc.trim().toUpperCase(), `deve aceitar signup_country=${cc}`)
     assert.equal(W.winbackProfileOk({ ...good, signup_country: cc }), true, `perfil ${cc} deve passar`)
   }
-  assert.equal(W.winbackBuyerCountry({ signup_country: null, last_country: 'de' }), 'DE', 'fallback para last_country comprador')
-  assert.equal(W.winbackProfileOk({ ...good, signup_country: null, last_country: 'FR' }), true, 'perfil com last_country=FR deve passar')
+  // Fallback válido apenas quando signup_country está ausente/desconhecido (null, '', 'XX', 'T1')
+  for (const absent of [null, undefined, '', 'XX', 'T1']) {
+    assert.equal(W.winbackBuyerCountry({ signup_country: absent, last_country: 'de' }), 'DE', `fallback para last_country quando signup=${String(absent)}`)
+    assert.equal(W.winbackProfileOk({ ...good, signup_country: absent, last_country: 'FR' }), true, `perfil fallback FR quando signup=${String(absent)}`)
+    assert.equal(W.winbackBuyerCountry({ signup_country: absent, last_country: 'IN' }), null, `fallback IN deve recusar quando signup=${String(absent)}`)
+  }
+
+  // Conflitos nos DOIS sentidos:
+  // (a) Cadastro fora da lista (IN/NG) + última visita compradora (US/GB) -> RECUSA (não fura o filtro)
+  for (const [sc, lc] of [['IN', 'US'], ['NG', 'US'], ['PK', 'GB'], ['in', 'de']]) {
+    assert.equal(W.winbackBuyerCountry({ signup_country: sc, last_country: lc }), null, `conflito ${sc} -> ${lc} deve ser recusado`)
+    assert.equal(W.winbackProfileOk({ ...good, signup_country: sc, last_country: lc }), false, `perfil conflito ${sc} -> ${lc} deve ser recusado`)
+  }
+  // (b) Cadastro comprador (US/DE) + última visita fora da lista (IN/NG) -> ACEITA pelo país de cadastro
+  for (const [sc, lc] of [['US', 'IN'], ['DE', 'NG'], ['BR', 'PK']]) {
+    assert.equal(W.winbackBuyerCountry({ signup_country: sc, last_country: lc }), sc, `conflito inverso ${sc} -> ${lc} deve aceitar pelo cadastro`)
+    assert.equal(W.winbackProfileOk({ ...good, signup_country: sc, last_country: lc }), true, `perfil conflito inverso ${sc} -> ${lc} deve passar`)
+  }
 
   for (const badCc of ['IN', 'PK', 'NG', 'PH', 'XX', 'T1', '', null, undefined]) {
     assert.equal(W.winbackBuyerCountry({ signup_country: badCc, last_country: null }), null, `deve recusar país=${String(badCc)}`)
@@ -123,7 +139,7 @@ const mutants = [
   ],
   [
     'M2: winbackBuyerCountry perde fallback de last_country',
-    () => [mut(libBase, "  return typeof p.last_country === 'string' ? paisDaListaConfirmado(p.last_country) : null", '  return null'), routeBase],
+    () => [mut(libBase, '  const last = rawIsoCountry(p.last_country)\n  return last !== null ? paisDaListaConfirmado(last) : null', '  return null'), routeBase],
   ],
   [
     'M3: winbackCheckoutUrl volta para /api/stripe/checkout direto',
@@ -143,7 +159,11 @@ const mutants = [
   ],
   [
     'M7: winbackBuyerCountry aceita XX (fail-open indevido)',
-    () => [mut(libBase, "  const primary = typeof p.signup_country === 'string' ? paisDaListaConfirmado(p.signup_country) : null", "  if (p.signup_country === 'XX') return 'XX'\n  const primary = typeof p.signup_country === 'string' ? paisDaListaConfirmado(p.signup_country) : null"), routeBase],
+    () => [mut(libBase, "  if (!/^[A-Z]{2}$/.test(c) || c === 'XX' || c === 'T1') return null", "  if (c === 'XX') return 'US'\n  if (!/^[A-Z]{2}$/.test(c) || c === 'T1') return null"), routeBase],
+  ],
+  [
+    'M8: conflito signup=IN + last=US volta a vazar via fallback indevido',
+    () => [mut(libBase, '  const signup = rawIsoCountry(p.signup_country)\n  if (signup !== null) return paisDaListaConfirmado(signup)', '  const signup = rawIsoCountry(p.signup_country)\n  const okSignup = signup !== null ? paisDaListaConfirmado(signup) : null\n  if (okSignup) return okSignup'), routeBase],
   ],
 ]
 
