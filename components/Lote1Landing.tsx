@@ -7,7 +7,7 @@ import { buyerBatch2 } from '@/lib/seo/buyerQuestions2111'
 // formulário que leva a ideia ao cadastro, UM filme real da vitrine do fundador com selo do motor, texto útil, FAQ com a
 // verdade de hoje e schema FAQPage/VideoObject. Os textos vivem em lib/seo/paginasLote1.ts. Componente de SERVIDOR.
 import type { Metadata } from 'next'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
@@ -44,7 +44,7 @@ export function lote1LandingMetadata(key: string): Metadata {
   }
 }
 
-export default function Lote1Landing({ pageKey }: { pageKey: string }) {
+export default function Lote1Landing({ pageKey, relatedContent }: { pageKey: string; relatedContent?: ReactNode }) {
   const l = LOTE1_LANDINGS[pageKey]
   const batchPage = pageKey === 'generador-de-videos-de-terror' ? 'terrorEs' as const : undefined
   const faqs = [...(batchPage ? buyerBatch2(batchPage).faqs : []), ...l.faq]
@@ -192,6 +192,7 @@ export default function Lote1Landing({ pageKey }: { pageKey: string }) {
             </span>
           ))}
         </nav>
+        {relatedContent}
       </div>
       <Footer />
     </main>

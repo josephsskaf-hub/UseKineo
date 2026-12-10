@@ -19,6 +19,7 @@ import { BUYER_2011 } from '@/lib/seo/buyerAnswers2011'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import BuyerRelatedLinks from '@/components/seo/BuyerRelatedLinks'
 import Footer from '@/components/Footer'
 import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficCitation2310'
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
@@ -273,6 +274,8 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             </div>
           </section>
         )}
+
+        <BuyerRelatedLinks origin={intentPagePath(p.slug)} />
 
         <section style={{ marginTop: 44, textAlign: 'center' }}>
           <OrganicCtaLink href={cta} source={campaign} placement="footer" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>

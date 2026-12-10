@@ -5,6 +5,7 @@ import { BUYER_2011, currentFilmLabel2011 } from '@/lib/seo/buyerAnswers2011'
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
+import BuyerRelatedLinks from '@/components/seo/BuyerRelatedLinks'
 import Footer from '@/components/Footer'
 import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficCitation2310'
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
@@ -290,6 +291,8 @@ export default function TextToVideoShortsPage() {
             </div>
           ))}
         </div>
+
+        <BuyerRelatedLinks origin="/text-to-video-shorts" />
 
         <div style={{ marginTop: 44, textAlign: 'center', background: 'radial-gradient(circle at 50% 0%, #E8EFFF, #FFFFFF 70%)', border: '1px solid rgba(10,92,255,0.35)', borderRadius: 18, padding: '34px 22px' }}>
           <div style={{ fontSize: 'clamp(1.3rem, 4vw, 1.85rem)', fontWeight: 750 }}>Paste text. Get a Short.</div>
