@@ -361,7 +361,8 @@ const ON_COPY: FreeTierCopy = {
     // um estrangeiro lê do produto. O `tsc` não pega isso: gramática não é tipo.
     // É o mesmo gênero de defeito que a trava de compilação acima resolveu para
     // o NÚMERO; aqui a trava é derivar a palavra do número, na mesma expressão.
-    `Start with ${TRIAL_GRANT_CREDITS_COPY} free credits${CC}. The cost depends on your engine and duration. Trial videos are watermarked; upgrade for clean downloads.`,
+    // KINEO-OFFER-COPY-FILME-PRIMEIRO-1012 — a frente da frase é o 1º filme grátis; "10 free credits" segue como mecanismo citado.
+    `Make your first ${TRIAL_FREE_FILM_SECONDS}-second AI film free${CC} (${TRIAL_GRANT_CREDITS_COPY} free credits on signup). Longer films depend on engine and duration. Trial videos are watermarked; upgrade for clean downloads.`,
   // KINEO-FILME-GRATIS-15S-2026-09-29 — a cota semanal deixou de ser anunciada (o mecanismo segue até a E4). Revisão da
   // E2b: deixar de anunciar NÃO é negar — "no recurring free films" desmentia o limitHitError/limitResetLine abaixo.
   residual: 'your saved library',
@@ -373,9 +374,9 @@ const ON_COPY: FreeTierCopy = {
   // (Starter). Números de G e TRIAL_KINEO1_FILMS — nunca digitados.
   sentence:
     `Every new account${CC} gets ${G} free credits = a ${FREE_FILM_LABEL}; longer films and the other AI engines (Kling 4.0, MiniMax H3) from Starter. Films come out watermarked; a plan removes the watermark and unlocks clean downloads.`,
-  // KINEO-VERDADE-TRIAL-2026-10-05 — o chip diz o que o grant COMPRA, não um acesso que o saldo não paga.
-  chip: `${TRIAL_GRANT_CREDITS_COPY} free credits${CC} — ${TRIAL_FIRST_FILM_PHRASE}`,
-  chipLower: `${TRIAL_GRANT_CREDITS_COPY} free credits${CC} — ${TRIAL_FIRST_FILM_PHRASE}`,
+  // KINEO-VERDADE-TRIAL-2026-10-05 · KINEO-OFFER-COPY-FILME-PRIMEIRO-1012 — filme primeiro, créditos como mecanismo citado.
+  chip: `First ${TRIAL_FREE_FILM_SECONDS}-second AI film free${CC} (${TRIAL_GRANT_CREDITS_COPY} free credits)`,
+  chipLower: `first ${TRIAL_FREE_FILM_SECONDS}-second AI film free${CC} (${TRIAL_GRANT_CREDITS_COPY} free credits)`,
   planCardBody:
     `Free to start${CC}: ${G} free credits = a ${FREE_FILM_LABEL}; longer films and the other AI engines from Starter. Watermarked while you try; a plan makes them yours to keep.`,
   counterNoun: 'this week', // KINEO-COTA-SEMANAL
