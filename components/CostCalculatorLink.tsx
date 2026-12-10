@@ -14,7 +14,7 @@ type Props = {
 
 export default function CostCalculatorLink({ placement, children, className, style }: Props) {
   const pathname = usePathname() || '/'
-  const href = `/cheapest-ai-shorts-maker?internal_source=${encodeURIComponent(pathname)}#short-cost-calculator-title`
+  const href = '/cheapest-ai-shorts-maker#short-cost-calculator-title'
 
   return (
     <Link
