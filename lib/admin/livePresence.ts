@@ -1,5 +1,5 @@
 import type { VisitEvent } from './visitJourney'
-import { ehPousoFrioCadastro } from '@/lib/requestIdentity' // KINEO-VISITA-REAL-1012
+import { ehPousoFrioCadastro } from '@/lib/pousoFrioCadastro' // KINEO-VISITA-REAL-1012 (módulo puro)
 
 const MINUTE = 60_000
 const ARRIVAL_WINDOW = 2 * MINUTE

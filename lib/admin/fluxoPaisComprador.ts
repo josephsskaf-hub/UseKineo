@@ -1,5 +1,5 @@
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
-import { ehPousoFrioCadastro } from '@/lib/requestIdentity' // KINEO-VISITA-REAL-1012
+import { ehPousoFrioCadastro } from '@/lib/pousoFrioCadastro' // KINEO-VISITA-REAL-1012 (módulo puro)
 
 export const COUNTRY_START = Date.parse('2026-12-03T16:11:00-03:00')
 const dayMs = 86400000

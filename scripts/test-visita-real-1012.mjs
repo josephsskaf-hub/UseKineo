@@ -18,6 +18,7 @@ import ts from 'typescript'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ID = 'lib/requestIdentity.ts'
+const RULE = 'lib/pousoFrioCadastro.ts'
 const COMPRADOR = 'lib/admin/fluxoPaisComprador.ts'
 const LIVE = 'lib/admin/livePresence.ts'
 const FUNNEL = 'app/api/admin/funnel/route.ts'
@@ -82,11 +83,19 @@ const ROBO_FORMAS = [['/signup', FRIO], ['/login', FRIO], ['/signup/', FRIO], ['
 function suite(over = {}) {
   const load = makeLoader(over)
   const id = load(ID)
-  // 1) regra pura
-  for (const [path, meta] of ROBO_FORMAS) assert.equal(id.ehPousoFrioCadastro(path, meta), true, `pouso frio não reconhecido: ${path}`)
-  for (const [path, meta] of GENTE) assert.equal(id.ehPousoFrioCadastro(path, meta), false, `gente marcada como robô: ${path} ${JSON.stringify(meta)}`)
-  assert.equal(id.ehPousoFrioCadastro(null, FRIO), false)
+  const regra = load(RULE)
+  // 1) regra pura (módulo do admin) e a cópia do sink respondem igual em todos os casos
+  for (const [path, meta] of ROBO_FORMAS) assert.equal(regra.ehPousoFrioCadastro(path, meta), true, `pouso frio não reconhecido: ${path}`)
+  for (const [path, meta] of GENTE) assert.equal(regra.ehPousoFrioCadastro(path, meta), false, `gente marcada como robô: ${path} ${JSON.stringify(meta)}`)
+  assert.equal(regra.ehPousoFrioCadastro(null, FRIO), false)
+  for (const [path, meta] of [...ROBO_FORMAS, ...GENTE, [null, FRIO], ['/login', { ...FRIO, referrer_host: 'x.com' }]]) {
+    assert.equal(id.ehPousoFrioCadastro(path, meta), regra.ehPousoFrioCadastro(path, meta), `a cópia do sink difere da regra do admin em ${path}`)
+  }
   assert.equal(id.BOT_REASON_POUSO_FRIO, 'pouso_frio_cadastro')
+  assert.equal(regra.BOT_REASON_POUSO_FRIO, id.BOT_REASON_POUSO_FRIO)
+  assert.equal(regra.POUSO_FRIO_CADASTRO_1012, id.POUSO_FRIO_CADASTRO_1012, 'as duas chaves precisam andar juntas')
+  assert.ok(!/^import /m.test(read(RULE)), 'lib/pousoFrioCadastro.ts precisa ficar sem import (módulo puro)')
+  assert.deepEqual([...read(ID).matchAll(/^import .* from '([^']+)'/gm)].map((x) => x[1]), ['crypto'], 'lib/requestIdentity.ts continua só com crypto')
 
   // 2) sink: a ordem da rota (motivo de CN/SG/HK primeiro, depois o pouso frio)
   const sink = (name, meta, path) => { id.marcarRoboSemOrigem(name, meta); id.marcarPousoFrioCadastro(name, meta, path); return meta }
@@ -136,12 +145,15 @@ suite()
 console.log('PASS base: regra, sink, fluxo por país, painel ao vivo e /admin/funnel')
 
 const idSrc = read(ID)
+const ruleSrc = read(RULE)
 const mutantes = [
-  ['sem /login', { [ID]: idSrc.replace("limpo !== '/signup' && limpo !== '/login'", "limpo !== '/signup'") }],
-  ['ignora referrer', { [ID]: idSrc.replace('semValor(m.source) && semValor(m.referrer_host) && semValor(m.utm_source)', 'semValor(m.source) && semValor(m.utm_source)') }],
-  ['ignora utm', { [ID]: idSrc.replace('semValor(m.source) && semValor(m.referrer_host) && semValor(m.utm_source)', 'semValor(m.source) && semValor(m.referrer_host)') }],
-  ['pega /signup-qualquer', { [ID]: idSrc.replace("if (limpo !== '/signup' && limpo !== '/login') return false", "if (!limpo.startsWith('/signup') && limpo !== '/login') return false") }],
-  ['chave OFF', { [ID]: idSrc.replace('export const POUSO_FRIO_CADASTRO_1012 = true as boolean', 'export const POUSO_FRIO_CADASTRO_1012 = false as boolean') }],
+  ['sem /login', { [RULE]: ruleSrc.replace("limpo !== '/signup' && limpo !== '/login'", "limpo !== '/signup'") }],
+  ['ignora referrer', { [RULE]: ruleSrc.replace('semValor(m.source) && semValor(m.referrer_host) && semValor(m.utm_source)', 'semValor(m.source) && semValor(m.utm_source)') }],
+  ['ignora utm', { [RULE]: ruleSrc.replace('semValor(m.source) && semValor(m.referrer_host) && semValor(m.utm_source)', 'semValor(m.source) && semValor(m.referrer_host)') }],
+  ['pega /signup-qualquer', { [RULE]: ruleSrc.replace("if (limpo !== '/signup' && limpo !== '/login') return false", "if (!limpo.startsWith('/signup') && limpo !== '/login') return false") }],
+  ['chave OFF', { [RULE]: ruleSrc.replace('export const POUSO_FRIO_CADASTRO_1012 = true as boolean', 'export const POUSO_FRIO_CADASTRO_1012 = false as boolean') }],
+  ['cópia do sink sem /login', { [ID]: idSrc.replace("limpo !== '/signup' && limpo !== '/login'", "limpo !== '/signup'") }],
+  ['cópia do sink ignora referrer', { [ID]: idSrc.replace('semValorNoPouso(m.source) && semValorNoPouso(m.referrer_host) && semValorNoPouso(m.utm_source)', 'semValorNoPouso(m.source) && semValorNoPouso(m.utm_source)') }],
   ['sink não grava is_bot', { [ID]: (() => {
     const inicio = idSrc.indexOf('export function marcarPousoFrioCadastro(')
     return idSrc.slice(0, inicio) + idSrc.slice(inicio).replace('    metadata.is_bot = true\n', '')

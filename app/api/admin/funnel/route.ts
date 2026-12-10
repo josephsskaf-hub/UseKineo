@@ -19,7 +19,7 @@ import { cachedAdminStripe } from '../_shared/stripeCache' // KINEO-ADMIN-RAPIDO
 import { stripe } from '@/lib/stripe'
 import { INTERNAL_ACCOUNTS_LABEL, isInternalEmail } from '@/lib/internalAccounts'
 import { acquisitionSource, AI_ASSISTANT_LIKELY_SOURCE, hasCorrectableSelfReferral, landingSessionSourceClass } from '@/lib/acquisitionSource'
-import { ehPousoFrioCadastro } from '@/lib/requestIdentity' // KINEO-VISITA-REAL-1012
+import { ehPousoFrioCadastro } from '@/lib/pousoFrioCadastro' // KINEO-VISITA-REAL-1012 (módulo puro)
 import { summarizeOrganicActions, uniqueOrganicActorCount } from '@/lib/organicFunnel'
 import { isOrganicSignupAttribution } from '@/lib/growth/organicSignupTruth'
 import {
