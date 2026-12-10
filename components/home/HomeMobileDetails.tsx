@@ -25,7 +25,7 @@ export default function HomeMobileDetails({ label, children }: { label: ReactNod
     }
   }, [])
 
-  return <details className="home-mobile-disclosure" open ref={details}>
+  return <details className="home-mobile-disclosure" ref={details}>
     <summary>{label}</summary>
     {children}
   </details>

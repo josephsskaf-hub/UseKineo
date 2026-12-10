@@ -5,10 +5,19 @@ export const HOME_MOBILE_CSS = `
 
 .edition-home .home-mobile-disclosure::details-content {
   display: contents;
+  content-visibility: visible;
 }
 
-.edition-home .home-mobile-disclosure > summary {
+.edition-home .home-mobile-disclosure[open] > summary {
   display: none;
+}
+
+@supports selector(::details-content) {
+  @media (min-width: 760px) {
+    .edition-home .home-mobile-disclosure > summary {
+      display: none;
+    }
+  }
 }
 
 @media (max-width: 759px) {
@@ -21,7 +30,12 @@ export const HOME_MOBILE_CSS = `
     display: block;
   }
 
-  .edition-home .home-mobile-disclosure > summary {
+  .edition-home .home-mobile-disclosure:not([open])::details-content {
+    content-visibility: hidden;
+  }
+
+  .edition-home .home-mobile-disclosure > summary,
+  .edition-home .home-mobile-disclosure[open] > summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
