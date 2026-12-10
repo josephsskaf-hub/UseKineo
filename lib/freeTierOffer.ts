@@ -239,6 +239,41 @@ export const TRIAL_SEEDANCE15_FILMS = trialFilmsForEngine(TRIAL_FREE_FILM_CREDIT
 // KINEO-LLMS-K4-2910 — duração e crédito preservados; só o nome acompanha o interruptor do motor.
 export const FREE_FILM_LABEL = `free ${TRIAL_FREE_FILM_SECONDS}-second film (${FREE_FILM_ENGINE_NAME})`
 
+// KINEO-GRATIS-QUE-VENDE-1012 — frase-fonte única do filme grátis (dono 10/12 14:21, opção A).
+// Derivada exclusivamente de TRIAL_FREE_FILM_SECONDS e GRANT_COUNTRY_CLAUSE (zero número digitado à mão;
+// sem "unlimited"/"daily"; selo honesto de duração, marca d'água e cláusula de país preservados).
+export type FreeFirstFilmOfferLang = 'en' | 'pt' | 'de' | 'fr' | 'es'
+
+export function freeFirstFilmOfferSentence(lang: FreeFirstFilmOfferLang = 'en'): string {
+  const s = TRIAL_FREE_FILM_SECONDS
+  const hasCountryClause = GRANT_COUNTRY_CLAUSE.trim().length > 0
+  switch (lang) {
+    case 'pt':
+      return `Primeiro filme grátis, sem cartão: um Short narrado completo com cenas geradas por IA, narração, legendas e música (${s} segundos, com marca d'água)${hasCountryClause ? ' em países elegíveis' : ''}.`
+    case 'de':
+      return `Erster Film kostenlos, ohne Karte: ein fertiger vertikaler Short mit KI-Szenen, Stimme, Untertiteln und Musik (${s} Sekunden, mit Wasserzeichen)${hasCountryClause ? ' in unterstützten Ländern' : ''}.`
+    case 'fr':
+      return `Premier film gratuit, sans carte : un Short narré complet avec scènes IA, voix off, sous-titres et musique (${s} secondes, avec filigrane)${hasCountryClause ? ' dans les pays éligibles' : ''}.`
+    case 'es':
+      return `Primer video gratis, sin tarjeta: un Short narrado completo con escenas IA, voz en off, subtítulos y música (${s} segundos, con marca de agua)${hasCountryClause ? ' en países compatibles' : ''}.`
+    case 'en':
+    default:
+      return `Free first film, no card: a complete narrated Short with AI scenes, voiceover, captions and music (${s}-second, watermarked)${GRANT_COUNTRY_CLAUSE}.`
+  }
+}
+
+/** Frase-fonte canônica em inglês para /llms.txt, /api/facts, /facts, respostas citadas e entradas públicas. */
+export const FREE_FIRST_FILM_OFFER_SENTENCE: string = freeFirstFilmOfferSentence('en')
+
+/** Versões derivadas por idioma (en, pt, de, fr, es) — mesma regra, mesma fonte. */
+export const FREE_FIRST_FILM_OFFER_BY_LANG: Readonly<Record<FreeFirstFilmOfferLang, string>> = {
+  en: FREE_FIRST_FILM_OFFER_SENTENCE,
+  pt: freeFirstFilmOfferSentence('pt'),
+  de: freeFirstFilmOfferSentence('de'),
+  fr: freeFirstFilmOfferSentence('fr'),
+  es: freeFirstFilmOfferSentence('es'),
+}
+
 // ═══ KINEO-VERDADE-TRIAL-2026-10-05 — a promessa "todos os motores liberados" no trial MORREU (fundador 05/10).
 // A frase era verdade de ACESSO e mentira de SALDO: com o grant do trial ninguém paga um Kling/Veo, e conta grátis sem
 // plano é recusada nos motores premium (app/api/generate-video-cinematic, gate isPaidUser). Estava espalhada em ~66

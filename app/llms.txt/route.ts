@@ -383,6 +383,8 @@ function buildLlmsTxt(): string {
 
 > Kineo turns an idea or narration script into a finished film with generated scenes, voice, captions and music. Separate workflows make product ads, AI presenter ads and short 3D cartoon stories.
 
+${FREE_TIER.summary}
+
 ${/* KINEO-VISIBILIDADE-CHATGPT-2026-10-06 — rodada 1: "What is Kineo AI video maker?" voltou descrevendo a kineo.studio. */ ''}Not the same company as Kineo Studio (kineo.studio): ${BRAND_DISAMBIGUATION} Details: ${BASE}${BRAND_DISAMBIGUATION_PATH}
 
 ${/* KINEO-AEO-FACTS-DATES-2026-08-08 — "Last verified:" sem sujeito cobria o

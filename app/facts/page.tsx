@@ -238,6 +238,7 @@ const FACTS: { fact: string }[] = [
   },
   {
     fact:
+      `${FREE_TIER.summary} ` +
       `A new account can create, watch, download and share ${FREE_TIER_SENTENCE}. ` +
       `${PRODUCT.watermarkPolicy}`,
   },
@@ -336,6 +337,7 @@ const QA: { q: string; a: string }[] = [
   {
     q: 'How much does Kineo cost?',
     a:
+      `${FREE_TIER.summary} ` +
       `A new account can create ${FREE_TIER_SENTENCE}. ` +
       `${STARTER.name} is ${priceSentence(STARTER)}; ` +
       `${CREATOR.name} is ${priceSentence(CREATOR)}; ` +
