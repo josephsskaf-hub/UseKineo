@@ -37,4 +37,5 @@ export const BRAND_DISAMBIGUATION_PATH = '/kineo-vs-kineo-studio' as const
 export const BRAND_SAME_AS = [
   'https://theresanaiforthat.com/ai/kineo/',
   'https://www.tiktok.com/@usekineo',
+  'https://builtbyme.io/products/kineo',
 ] as const

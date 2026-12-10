@@ -144,6 +144,7 @@ export const KINEO_STUDIO_FACTS = {
 export const KINEO_OWN_PROFILES = [
   { label: 'There’s An AI For That', url: 'https://theresanaiforthat.com/ai/kineo/' },
   { label: 'TikTok @usekineo', url: 'https://www.tiktok.com/@usekineo' },
+  { label: 'BuiltByMe', url: 'https://builtbyme.io/products/kineo' },
 ] as const
 
 export function faqJsonLd(faqs: { q: string; a: string }[]) {

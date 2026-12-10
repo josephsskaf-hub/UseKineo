@@ -10,6 +10,7 @@ assert.match(seo.HOME_TITLE_1510, /Faceless YouTube Shorts/)
 assert.doesNotMatch(seo.HOME_TITLE_1510, /usekineo\.com/)
 assert.ok(seo.HOME_TITLE_1510.length <= 60)
 assert.deepEqual([...brand.BRAND_SAME_AS], Array.from(KINEO_OWN_PROFILES, profile => profile.url))
+assert.equal(brand.BRAND_SAME_AS.filter(url => url === 'https://builtbyme.io/products/kineo').length, 1)
 assert.ok(!brand.BRAND_SAME_AS.some(url => /producthunt|kineo\.studio|kineo\.live/.test(url)))
 
 function literal(file, name, end) {
