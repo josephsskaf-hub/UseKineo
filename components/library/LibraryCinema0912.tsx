@@ -22,6 +22,7 @@ import {
   type CinemaFilm,
   type LibraryEpisode2Draft,
 } from '@/lib/library/libraryCinema0912'
+import ShareMenu0912 from './ShareMenu0912'
 import './libraryCinema0912.css'
 
 type FilterKind = 'all' | 'ready' | 'favorites'
@@ -107,7 +108,9 @@ export default function LibraryCinema0912({
   const [filter, setFilter] = useState<FilterKind>('all')
   const [sort, setSort] = useState<SortKind>('newest')
   const [scriptExpanded, setScriptExpanded] = useState(false)
-  const [copiedId, setCopiedId] = useState<string | null>(null)
+  // KINEO-SHARE-LIBRARY-0912 — o Share abre o menu (postar o vídeo + link público), não mais a folha com /history.
+  const [shareId, setShareId] = useState<string | null>(null)
+  const [publishedMap, setPublishedMap] = useState<Record<string, boolean>>({})
   const [favorites, setFavorites] = useState<Set<string>>(() => new Set())
   const busyVideoId = useProximoEpisodioEmVoo()
 
@@ -243,25 +246,12 @@ export default function LibraryCinema0912({
     })
   }
 
-  async function handleShare(f: CinemaFilm) {
-    const shareUrl = `${window.location.origin}/history#v-${f.id}`
+  function handleShare(f: CinemaFilm) {
     void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'share', video_id: f.id })
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: f.title, url: shareUrl })
-        return
-      }
-    } catch {
-      /* fallback para clipboard */
-    }
-    try {
-      await navigator.clipboard.writeText(shareUrl)
-      setCopiedId(f.id)
-      setTimeout(() => setCopiedId((cur) => (cur === f.id ? null : cur)), 2200)
-    } catch {
-      window.open(shareUrl, '_blank', 'noopener')
-    }
+    setShareId(f.id)
   }
+  const isPublished = (f: CinemaFilm): boolean => publishedMap[f.id] ?? Boolean(f.published_at)
+  const shareFilm = shareId ? films.find((f) => f.id === shareId) ?? null : null
 
   function handleEpisode2Click(
     ev: React.MouseEvent<HTMLAnchorElement>,
@@ -529,9 +519,9 @@ export default function LibraryCinema0912({
               <button
                 type="button"
                 className="klib0912-act-btn"
-                onClick={() => void handleShare(activeFilm)}
+                onClick={() => handleShare(activeFilm)}
               >
-                {copiedId === activeFilm.id ? '✓ Link copied' : '↗ Share'}
+                ↗ Share
               </button>
               <Link
                 href={buildRemakeHref(activeFilm)}
@@ -683,9 +673,9 @@ export default function LibraryCinema0912({
                       <button
                         type="button"
                         className="klib0912-mini-btn"
-                        onClick={() => void handleShare(film)}
+                        onClick={() => handleShare(film)}
                       >
-                        {copiedId === film.id ? '✓ Copied' : '↗ Share'}
+                        ↗ Share
                       </button>
                       <Link
                         href={buildRemakeHref(film)}
@@ -710,6 +700,16 @@ export default function LibraryCinema0912({
             </div>
           )}
         </section>
+      )}
+      {shareFilm && (
+        <ShareMenu0912
+          film={shareFilm}
+          videoSrc={filmPlayableUrl(shareFilm)}
+          published={isPublished(shareFilm)}
+          onPublishedChange={(p) => setPublishedMap((m) => ({ ...m, [shareFilm.id]: p }))}
+          onDownload={() => handleDownload(shareFilm)}
+          onClose={() => setShareId(null)}
+        />
       )}
     </div>
   )

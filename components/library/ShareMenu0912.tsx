@@ -1,0 +1,245 @@
+'use client'
+
+// KINEO-SHARE-LIBRARY-0912 — menu de compartilhar da Library (dono 09/12: "melhora o botao share, deixa ele mais
+// atualizados aos lugares que podemos mandar hoje"). Regras em lib/library/shareDestinos0912.ts.
+// Nada é postado sozinho: "Post the video" baixa o MP4 e abre a página de envio da rede; o link público só nasce com o
+// clique "Create public link" (POST /api/video/visibility, dono logado), e pode ser removido no mesmo lugar.
+
+import { useEffect, useRef, useState } from 'react'
+import { trackEvent } from '@/lib/analytics'
+import { buildPublishedVideoSharePath } from '@/lib/videoShare'
+import { LIBRARY_CINEMA_ACTION_EVENT, type CinemaFilm } from '@/lib/library/libraryCinema0912'
+import {
+  buildLinkShareHref,
+  isShareableFilmUrl,
+  LINK_DESTINOS,
+  POST_DESTINOS,
+  shareText,
+} from '@/lib/library/shareDestinos0912'
+
+type Props = {
+  film: CinemaFilm
+  videoSrc: string | null
+  published: boolean
+  onPublishedChange: (published: boolean) => void
+  onDownload: () => Promise<void> | void
+  onClose: () => void
+}
+
+function track(action: string, videoId: string) {
+  void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action, video_id: videoId, version: 'share_0912' })
+}
+
+export default function ShareMenu0912({ film, videoSrc, published, onPublishedChange, onDownload, onClose }: Props) {
+  const [busy, setBusy] = useState<'publish' | 'unpublish' | null>(null)
+  const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [file, setFile] = useState<File | null>(null)
+  const [canShareFile, setCanShareFile] = useState(false)
+  const [canShareLink, setCanShareLink] = useState(false)
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  const path = published ? buildPublishedVideoSharePath(film.id) : null
+  const url = path && typeof window !== 'undefined' ? `${window.location.origin}${path}` : ''
+  const linkOk = !!url && isShareableFilmUrl(url)
+  const text = shareText(film.title)
+
+  useEffect(() => {
+    closeRef.current?.focus()
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  // No celular, o jeito de hoje de mandar o VÍDEO para TikTok/Instagram/WhatsApp é a folha do sistema com o arquivo.
+  // O arquivo é buscado ao abrir o menu (a folha exige o toque recente; buscar depois do toque perde a permissão).
+  useEffect(() => {
+    setCanShareLink(typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+    if (!videoSrc || typeof navigator === 'undefined' || typeof navigator.canShare !== 'function') return
+    if (!window.matchMedia?.('(pointer: coarse)').matches) return
+    let vivo = true
+    const ctrl = new AbortController()
+    fetch(videoSrc, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((blob) => {
+        if (!vivo || !blob) return
+        const f = new File([blob], `kineo-film-${film.id.slice(0, 6)}.mp4`, { type: blob.type || 'video/mp4' })
+        if (navigator.canShare({ files: [f] })) {
+          setFile(f)
+          setCanShareFile(true)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      vivo = false
+      ctrl.abort()
+    }
+  }, [videoSrc, film.id])
+
+  async function sendFile() {
+    if (!file) return
+    track('share_file_sheet', film.id)
+    try {
+      await navigator.share({ files: [file], title: film.title, text })
+    } catch {
+      /* a pessoa fechou a folha */
+    }
+  }
+
+  function postTo(dest: (typeof POST_DESTINOS)[number]) {
+    track(`share_post_${dest.id}`, film.id)
+    // Abre a aba no mesmo toque (senão o navegador bloqueia) e baixa o MP4 em seguida.
+    window.open(dest.uploadUrl, '_blank', 'noopener,noreferrer')
+    void onDownload()
+  }
+
+  async function setVisibility(action: 'publish' | 'unpublish') {
+    if (busy) return
+    setBusy(action)
+    setError('')
+    track(action === 'publish' ? 'share_link_publish' : 'share_link_unpublish', film.id)
+    try {
+      const res = await fetch('/api/video/visibility', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoId: film.id, action, source: 'my_videos' }),
+      })
+      if (!res.ok) throw new Error(String(res.status))
+      onPublishedChange(action === 'publish')
+    } catch {
+      setError(action === 'publish' ? 'Could not create the link. Nothing changed.' : 'Could not remove the page. It is still up — try again.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function copyLink() {
+    if (!linkOk) return
+    track('share_link_copy', film.id)
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2200)
+    } catch {
+      window.prompt('Copy this link', url)
+    }
+  }
+
+  async function moreApps() {
+    if (!linkOk) return
+    track('share_link_more', film.id)
+    try {
+      await navigator.share({ title: film.title, text, url })
+    } catch {
+      /* fechou */
+    }
+  }
+
+  return (
+    <div className="kshare0912-backdrop" role="presentation" onClick={onClose}>
+      <div
+        className="kshare0912"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="kshare0912-title"
+        data-kineo="library-share-0912"
+        onClick={(ev) => ev.stopPropagation()}
+      >
+        <div className="kshare0912-head">
+          <div>
+            <h2 id="kshare0912-title">Share</h2>
+            <p className="kshare0912-film">{film.title}</p>
+          </div>
+          <button ref={closeRef} type="button" className="kshare0912-x" aria-label="Close" onClick={onClose}>
+            ×
+          </button>
+        </div>
+
+        {videoSrc ? (
+          <section className="kshare0912-sec" data-kineo="share-post-video">
+            <h3>Post the video</h3>
+            <p className="kshare0912-hint">Downloads the MP4 and opens the app&apos;s upload page. You post it.</p>
+            {canShareFile ? (
+              <button type="button" className="kshare0912-primary" onClick={() => void sendFile()}>
+                Send video to TikTok, Instagram, WhatsApp…
+              </button>
+            ) : null}
+            <div className="kshare0912-grid is-3">
+              {POST_DESTINOS.map((d) => (
+                <button key={d.id} type="button" className="kshare0912-dest" onClick={() => postTo(d)}>
+                  <span className="kshare0912-dot" style={{ background: d.color }} aria-hidden="true" />
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <section className="kshare0912-sec" data-kineo="share-link">
+          <h3>Send a link</h3>
+          {!published ? (
+            <div className="kshare0912-publish">
+              <p>
+                Your films are private. Create a public watch page so anyone with the link can watch this film. You can
+                remove it anytime.
+              </p>
+              <button
+                type="button"
+                className="kshare0912-primary"
+                disabled={busy !== null}
+                onClick={() => void setVisibility('publish')}
+              >
+                {busy === 'publish' ? 'Creating…' : 'Create public link'}
+              </button>
+            </div>
+          ) : linkOk ? (
+            <>
+              <div className="kshare0912-link">
+                <input readOnly value={url} aria-label="Public link" onFocus={(ev) => ev.currentTarget.select()} />
+                <button type="button" onClick={() => void copyLink()}>
+                  {copied ? '✓ Copied' : 'Copy'}
+                </button>
+              </div>
+              <div className="kshare0912-grid">
+                {LINK_DESTINOS.map((d) => (
+                  <a
+                    key={d.id}
+                    className="kshare0912-dest"
+                    href={buildLinkShareHref(d.id, url, text)}
+                    target={d.id === 'email' ? undefined : '_blank'}
+                    rel="noopener noreferrer"
+                    onClick={() => track(`share_link_${d.id}`, film.id)}
+                  >
+                    <span className="kshare0912-dot" style={{ background: d.color }} aria-hidden="true" />
+                    {d.label}
+                  </a>
+                ))}
+                {canShareLink ? (
+                  <button type="button" className="kshare0912-dest" onClick={() => void moreApps()}>
+                    <span className="kshare0912-dot" aria-hidden="true" />
+                    More apps…
+                  </button>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                className="kshare0912-remove"
+                disabled={busy !== null}
+                onClick={() => void setVisibility('unpublish')}
+              >
+                {busy === 'unpublish' ? 'Removing…' : 'Remove public page'}
+              </button>
+            </>
+          ) : null}
+          {error ? (
+            <p className="kshare0912-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  )
+}
