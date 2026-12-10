@@ -20,7 +20,8 @@ import { AI_VIDEO_INDEX_PATH, perSecondUsd, providerPriceFor } from '@/lib/seo/a
 import type { Quality } from '@/lib/credits/engineCost'
 import { fmtMeasured, indexEditionRef, leadMeasuredTime, measuredSourceLabel, measuredTimeFor, type IndexEngineTime } from '@/lib/seo/measuredRenderTime'
 import { houseFilms, type HouseFilm } from '@/lib/seo/houseFilmIdeas'
-import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { publicFreeFirstFilmOfferSentence } from '@/lib/freeTierOffer'
+import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 import { CAPCUT_FACTS, COMPETITOR_PRICES_CHECKED_ON, DIRECT_MODEL_ROUTES_2026_10_08 as DIRECT, GEO_RODADA3_ANSWER_PAGES, GEO_RODADA3_REVIEWED_ISO, HEYGEN_FACTS, OPUSCLIP_FACTS, SCRIPT_TIMER_PATH } from '@/lib/seo/geoRodada3'
 import { scriptTimerRulerFacts } from '@/lib/growth/scriptTimerEngines'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
@@ -206,6 +207,12 @@ export function modelsAnswer(): Round3Answer | null {
   }
 }
 
+// KINEO-GEO-RODADA3-GRATIS-1012 — célula "Free path" derivada da frase canônica do 1º filme grátis (com guarda CARD_ENTRY_ONLY).
+function freePathCell(): string {
+  const freeOffer = publicFreeFirstFilmOfferSentence('en')
+  return freeOffer ? `${freeOffer} Available to eligible new accounts.` : CARD_ENTRY_COPY.sentence
+}
+
 // ─── (b) Kineo vs InVideo AI ──────────────────────────────────────────────────────────────────────────────────────────
 export function invideoAnswer(): Round3Answer | null {
   const k = kineoLead()
@@ -223,7 +230,7 @@ export function invideoAnswer(): Round3Answer | null {
     { label: 'Median film length', cells: [lengthCell(k.t), NOT_PUBLISHED] },
     { label: 'Reliability', cells: [reliabilityCell(k.t), NOT_PUBLISHED] },
     { label: 'Seedance 2.5', cells: [ENGINE_GEO['seedance-2-5'] ? `Paid plans: ${ENGINE_GEO['seedance-2-5'].rows.film60.credits} credits per 60-second film` : 'Not available', `${iv.pro.plan} and ${iv.ultra.plan} only (${ivChecked})`] },
-    { label: 'Free path', cells: [`${TRIAL_CREDITS_SHOWN} free credits${GRANT_COUNTRY_CLAUSE} — enough for the ${FREE_FILM_LABEL}, watermarked`, iv.freeNote] },
+    { label: 'Free path', cells: [freePathCell(), iv.freeNote] },
   ]
   return {
     key: 'invideo',
@@ -261,7 +268,7 @@ export function capcutAnswer(): Round3Answer | null {
     { label: 'Time to finished film', cells: [`${timeCell(k.t)} (${k.t.engine}, ${measuredSourceLabel(k.t)})`, 'Your editing time'] },
     { label: 'Median film length', cells: [lengthCell(k.t), NOT_PUBLISHED] },
     { label: 'Reliability', cells: [reliabilityCell(k.t), NOT_PUBLISHED] },
-    { label: 'Free path', cells: [`${TRIAL_CREDITS_SHOWN} free credits${GRANT_COUNTRY_CLAUSE} — enough for the ${FREE_FILM_LABEL}, watermarked`, 'A free editor; Pro features need the paid plan'] },
+    { label: 'Free path', cells: [freePathCell(), 'A free editor; Pro features need the paid plan'] },
   ]
   return {
     key: 'capcut',
