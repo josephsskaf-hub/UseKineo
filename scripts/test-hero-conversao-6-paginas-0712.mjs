@@ -42,7 +42,7 @@ for (const id of m.HERO_CONVERSAO_PAGE_IDS) {
 console.log('ok   R1: 2 aprovadas, 4 desligadas, preview isolado')
 
 const pages = [
-  ['text_to_video_shorts', 'app/text-to-video-shorts/page.tsx', '<TextToVideoIntentForm', ['BuyerBatch2Lead', 'BuyerLead2011', 'CitationDirectAnswer', 'bing-seo-1510-answer', 'in supported countries']],
+  ['text_to_video_shorts', 'app/text-to-video-shorts/page.tsx', '<TextToVideoIntentForm', ['BuyerBatch2Lead', 'BuyerLead2011', 'CitationDirectAnswer', 'bing-seo-1510-answer', 'activeFreeFirstFilmOfferSentence(OFFER)']],
   ['free_shorts_lang', 'app/free-shorts-generator/[lang]/page.tsx', '<TopicGeneratorForm', ['CitationFilmFacts0312', 'in unterstützten Ländern', 'dans les pays pris en charge']],
   ['generador_es', 'app/generador-de-shorts-gratis/page.tsx', '<TopicGeneratorForm', ['CitationFilmFacts0312', 'BuyerBatch2Lead', 'en países compatibles']],
   ['gerador_pt', 'app/gerador-de-shorts-gratis/page.tsx', '<TopicGeneratorForm', ['BuyerBatch2Lead', 'BuyerLead2011', 'CitationDirectAnswer', 'BuyerDecision2011', 'em países compatíveis']],
@@ -54,11 +54,15 @@ for (const [id, rel, formTag, mustKeep] of pages) {
   const src = fs.readFileSync(path.join(ROOT, rel), 'utf8')
   assert.match(src, new RegExp(`heroConversaoAtiva\\('${id}'\\)`), `R2: ${rel} precisa consultar heroConversaoAtiva('${id}')`)
   assert.equal(src.split(formTag).length - 1, 1, `R3: ${rel} deve manter exatamente 1 ${formTag} (sem duplicação em ternário)`)
-  assert.equal(src.split('data-kineo="hero-pricing-shortcut"').length - 1, 1, `R3: ${rel} deve manter exatamente 1 data-kineo="hero-pricing-shortcut"`)
+  assert.equal((src.match(/<Link\b[^>]*data-kineo="hero-pricing-shortcut"/g) ?? []).length, 1, `R3: ${rel} deve manter exatamente 1 link hero-pricing-shortcut`)
   const h1Idx = src.indexOf('<h1 ')
   const formIdx = src.indexOf(formTag)
   assert.ok(h1Idx !== -1 && formIdx > h1Idx, `R3: ${rel} deve manter ${formTag} após <h1`)
-  assert.ok(src.slice(h1Idx, formIdx).includes('data-kineo="hero-pricing-shortcut"'), `R3: ${rel} precisa manter atalho /pricing entre H1 e ${formTag}`)
+  if (id === 'text_to_video_shorts') {
+    assert.ok(src.slice(formIdx).includes('{heroV2 && pricingShortcut}'), 'R3: página de texto apresenta planos depois do formulário no heroV2')
+  } else {
+    assert.ok(src.slice(h1Idx, formIdx).includes('data-kineo="hero-pricing-shortcut"'), `R3: ${rel} precisa manter atalho /pricing entre H1 e ${formTag}`)
+  }
   for (const token of mustKeep) {
     assert.ok(src.includes(token), `R3: ${rel} precisa preservar '${token}'`)
   }
@@ -71,7 +75,7 @@ for (const [id, rel, formTag, mustKeep] of pages) {
   assert.ok(v2Blocks.length > 60, `R3: blocos heroV2 ausentes em ${rel}`)
   assert.doesNotMatch(v2Blocks, /\$\s?\d|US\$\s?\d|€\s?\d|works with claude|Fast videos/i, `R3: bloco heroV2 limpo em ${rel}`)
 }
-console.log('ok   R2/R3: 6/6 páginas com 1 formulário, 1 atalho /pricing entre H1 e form, 100% blocos citáveis preservados, 0 preço literal / Fast videos e cláusula de país em EN/DE/FR/ES/PT')
+console.log('ok   R2/R3: 6/6 páginas com 1 formulário, 1 atalho /pricing, blocos citáveis preservados, 0 preço literal / Fast videos e cláusula de país em EN/DE/FR/ES/PT')
 
 // R4: 3 mutantes
 assert.throws(() => assert.equal(m.heroConversaoAtiva('gerador_pt', { ...m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, gerador_pt: false }, { NODE_ENV: 'production' }), true))

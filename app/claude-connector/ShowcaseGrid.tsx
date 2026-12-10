@@ -59,7 +59,7 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
   },
 ]
 
-export default function ShowcaseGrid() {
+export default function ShowcaseGrid({ hideEngineBadges = false }: { hideEngineBadges?: boolean } = {}) {
   const ref = useRef<HTMLDivElement | null>(null)
   const [near, setNear] = useState(false)
   useEffect(() => {
@@ -105,10 +105,10 @@ export default function ShowcaseGrid() {
                     loop
                     playsInline
                     preload="none"
-                    aria-label={`${c.title} — made with Kineo (${c.badge})`}
+                    aria-label={hideEngineBadges ? c.title : `${c.title} — made with Kineo (${c.badge})`}
                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
-                  <span style={badge}>{c.badge}</span>
+                  {!hideEngineBadges && <span style={badge}>{c.badge}</span>}
                 </div>
                 <figcaption style={caption}>{c.title}</figcaption>
               </figure>

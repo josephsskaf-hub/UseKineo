@@ -3,17 +3,20 @@ import { buyerBatch2 } from '@/lib/seo/buyerQuestions2111'
 import { BuyerLead2011, BuyerDecision2011 } from '@/components/seo/BuyerDecision2011'
 import { BUYER_2011, currentFilmLabel2011 } from '@/lib/seo/buyerAnswers2011'
 import type { Metadata } from 'next'
-import type { CSSProperties } from 'react'
+import { Fragment, type CSSProperties } from 'react'
 import Link from 'next/link'
 import BuyerRelatedLinks from '@/components/seo/BuyerRelatedLinks'
 import Footer from '@/components/Footer'
 import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficCitation2310'
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
+import ArrivalFilmPreview from '@/components/seo/ArrivalFilmPreview'
+import { chatgptCita0712Enabled } from '@/lib/seo/chatgptCita0712Paths'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import AgencyVolumeBridge from '@/components/AgencyVolumeBridge'
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home (no lugar do player do exemplo velho)
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
+import { VITRINE_ACERVO } from '@/lib/seo/vitrinePaginas1011'
 import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import { TEXT_TO_VIDEO_CAMPAIGN } from '@/lib/growth/textToVideoIntent'
 import { ANSWER_ENGINE_CREATION_ROUTER } from '@/lib/growth/answerEngineCreationRouter'
@@ -42,7 +45,23 @@ const BASE = 'https://www.usekineo.com'
 const FORM_ID = 'try-text-to-video'
 const CAMPAIGN = TEXT_TO_VIDEO_CAMPAIGN
 const FEATURED_EXAMPLE = PUBLIC_EXAMPLES[0]
+const ARRIVAL_FILM = VITRINE_ACERVO.lobisomem
 const PUBLICATION_DATE = '2026-07-23T00:00:00.000Z'
+
+const ARRIVAL_CSS = `
+  .text-shorts-arrival{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,246px);grid-template-areas:"title film" "form film" "plans film";gap:10px 26px;align-items:start}
+  .text-shorts-arrival>h1{grid-area:title;color:var(--kpl-text);margin-top:0!important}
+  .text-shorts-arrival [data-arrival-film]{grid-area:film;width:100%;height:auto;aspect-ratio:9/16;max-height:430px;object-fit:contain;display:block;border-radius:16px;background:#111827}
+  .text-shorts-arrival>[aria-labelledby$="-mode-heading"]{grid-area:form;margin-top:0!important}
+  .text-shorts-arrival>[data-kineo="hero-pricing-shortcut"]{grid-area:plans;justify-self:start}
+  @media(max-width:640px){
+    .text-shorts-arrival{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "film" "form" "plans";gap:10px}
+    .text-shorts-arrival [data-arrival-film]{height:clamp(156px,23svh,200px);aspect-ratio:auto}
+    .text-shorts-arrival>[aria-labelledby$="-mode-heading"] button[aria-pressed]{min-height:48px!important}
+    .text-shorts-arrival>[aria-labelledby$="-mode-heading"] button[aria-pressed] span+span{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .text-shorts-arrival #try-text-to-video form~[aria-label="Text to video examples"],
+    .text-shorts-arrival #try-text-to-video form~p{display:none!important}
+  }`
 
 const STEPS = [
   {
@@ -108,6 +127,14 @@ export const metadata: Metadata = {
 
 export default function TextToVideoShortsPage() {
   const heroV2 = heroConversaoAtiva('text_to_video_shorts')
+  const Opening = heroV2 ? 'section' : Fragment
+  const citationAnswer = <ChatgptCitaAnswer0712 path="/text-to-video-shorts" />
+  const fallbackOffer = chatgptCita0712Enabled('/text-to-video-shorts') ? '' : activeFreeFirstFilmOfferSentence(OFFER)
+  const pricingShortcut = (
+    <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: heroV2 ? '12px 20px' : '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+      See plans &amp; pricing →
+    </Link>
+  )
   const sample = 'At midnight, the empty lighthouse blinked twice.'
   const lengths = duracoesDoMotor(motorDaCaixa(undefined))
   const signupUrl = buildBlankStudioSignupHref({ campaign: CAMPAIGN })
@@ -135,16 +162,19 @@ export default function TextToVideoShortsPage() {
     <main data-idea-first={heroV2 ? "text-video" : undefined} className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
-      {heroV2 && <style dangerouslySetInnerHTML={{ __html: IDEA_FIRST_CSS }} />}
+      {heroV2 && <style dangerouslySetInnerHTML={{ __html: IDEA_FIRST_CSS + ARRIVAL_CSS }} />}
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       <div style={{ maxWidth: 860, margin: '0 auto', padding: heroV2 ? '18px 20px 88px' : '64px 20px 88px' }}>
-        <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 750, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0A5CFF', border: '1px solid rgba(10,92,255,0.35)', background: '#E8EFFF', borderRadius: 999, padding: '6px 12px' }}>
+        <Opening {...(heroV2 ? { className: 'text-shorts-arrival' } : {})}>
+        {!heroV2 && <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 750, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0A5CFF', border: '1px solid rgba(10,92,255,0.35)', background: '#E8EFFF', borderRadius: 999, padding: '6px 12px' }}>
           Text to video shorts
-        </span>
+        </span>}
         <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.85rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0' }}>
           Turn Text Into a Finished YouTube Short
         </h1>
-        <ChatgptCitaAnswer0712 path="/text-to-video-shorts" />
+        {heroV2 ? (
+          <ArrivalFilmPreview src={ARRIVAL_FILM.src} poster={ARRIVAL_FILM.poster} title={ARRIVAL_FILM.title} />
+        ) : citationAnswer}
         {!heroV2 && (
           <>
         <BuyerBatch2Lead page="script" />
@@ -176,31 +206,32 @@ export default function TextToVideoShortsPage() {
         {!enginePaused(ENGINES.seedance.param) && <PaidSeedanceBridge from="text_to_video_shorts" compact />}
           </>
         )}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: heroV2 ? '8px 0 0' : '26px 0 0' }}>
-          {!heroV2 && enginePaused(ENGINES.seedance.param) && (
+        {!heroV2 && (
+        <>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: '26px 0 0' }}>
+          {enginePaused(ENGINES.seedance.param) && (
             <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" style={{ background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
               Try text to video free
             </OrganicCtaLink>
           )}
-          {!heroV2 && <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+          <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
             Start with a blank prompt
-          </OrganicCtaLink>}
-          <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: heroV2 ? '12px 20px' : '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
-            See plans &amp; pricing →
-          </Link>
+          </OrganicCtaLink>
+          {pricingShortcut}
         </div>
-        <p style={heroV2 ? { fontSize: 14, color: 'var(--kpl-body)', fontWeight: 650, margin: '10px 0 0' } : { fontSize: 13, color: '#0A5CFF', fontWeight: 750, margin: '12px 0 0' }}>
-          {heroV2
-            ? (activeFreeFirstFilmOfferSentence(OFFER)
-              ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts; longer drafts use paid credits.`
-              : 'Longer drafts use paid credits.')
-            : ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card required.', OFFER.copy.headline)}
+        <p style={{ fontSize: 13, color: '#0A5CFF', fontWeight: 750, margin: '12px 0 0' }}>
+          {ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card required.', OFFER.copy.headline)}
         </p>
+        </>
+        )}
 
         <TextToVideoIntentForm formId={FORM_ID} deferUntimedIdeaToFilm />
+        {heroV2 && pricingShortcut}
+        </Opening>
         {heroV2 && (
-          <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
-            Paste an idea or a finished script — Kineo builds matched 9:16 scenes, synced AI voiceover, burned-in captions, and optional music in one vertical MP4.
+          <p data-kineo="hero-v2-credit-note" style={{ ...p, fontSize: 14, margin: '10px 0 0' }}>
+            {fallbackOffer && `${fallbackOffer} Available to eligible new accounts. `}
+            Longer drafts use paid credits.
           </p>
         )}
         <section data-mode-comparison="" style={{ ...card, marginTop: 20 }}>
@@ -222,9 +253,13 @@ export default function TextToVideoShortsPage() {
         </section>
 
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — o player do exemplo velho saiu; a âncora #real-output (embedUrl do JSON-LD) fica na vitrine atual. */}
-        <PaginaClaraVitrine id="real-output" eyebrow="Real Kineo output" titulo="Text in. Vertical video out." nota="These previews demonstrate output format, not views or revenue performance." align="left" />
+        <PaginaClaraVitrine id="real-output" eyebrow="Real Kineo output" titulo="Text in. Vertical video out." nota="These previews demonstrate output format, not views or revenue performance." align="left" hideEngineBadges={heroV2} />
         {heroV2 && (
           <>
+            {citationAnswer}
+            <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
+              Paste an idea or a finished script — Kineo builds matched 9:16 scenes, synced AI voiceover, burned-in captions, and optional music in one vertical MP4.
+            </p>
             <BuyerBatch2Lead page="script" />
             <BuyerLead2011 kind="text" />
             <CitationDirectAnswer page="text" />

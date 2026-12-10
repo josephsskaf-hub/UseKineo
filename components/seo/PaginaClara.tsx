@@ -89,13 +89,13 @@ export function PaginaClaraCards() {
 
 /** A vitrine ATUAL (os 9 vídeos que a /claude-connector já mostra: 3 UGC, 3 anúncios de produto, 3 filmes — clipes que a home
  *  já serve). Entra no lugar de toda galeria velha destas páginas; nenhum render novo, nenhuma curadoria nova. */
-export function PaginaClaraVitrine({ id, eyebrow, titulo = VITRINE_TITULO, linha = VITRINE_LINHA, nota, align = 'center' }: { id?: string; eyebrow?: string; titulo?: string; linha?: string; nota?: string; align?: 'center' | 'left' }) {
+export function PaginaClaraVitrine({ id, eyebrow, titulo = VITRINE_TITULO, linha = VITRINE_LINHA, nota, align = 'center', hideEngineBadges = false }: { id?: string; eyebrow?: string; titulo?: string; linha?: string; nota?: string; align?: 'center' | 'left'; hideEngineBadges?: boolean }) {
   return (
     <section id={id} aria-label={titulo} data-pagina-clara="vitrine" style={{ marginTop: 44, textAlign: align }}>
       {eyebrow ? <p style={{ margin: '0 0 6px', color: PAGINA_CLARA.accent, fontSize: 12, fontWeight: 750, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{eyebrow}</p> : null}
       <h2 style={{ fontSize: 'clamp(1.3rem, 3.4vw, 1.75rem)', fontWeight: 650, letterSpacing: '-0.02em', lineHeight: 1.15, margin: '0 0 6px', color: PAGINA_CLARA.text }}>{titulo}</h2>
       <p style={{ color: PAGINA_CLARA.muted, fontSize: '0.95rem', lineHeight: 1.6, margin: align === 'center' ? '0 auto 20px' : '0 0 20px', maxWidth: 640 }}>{linha}</p>
-      <div style={{ textAlign: 'left' }}><ShowcaseGrid /></div>
+      <div style={{ textAlign: 'left' }}><ShowcaseGrid hideEngineBadges={hideEngineBadges} /></div>
       {nota ? <p style={{ color: PAGINA_CLARA.muted, fontSize: '0.82rem', lineHeight: 1.6, margin: '14px 0 0' }}>{nota}</p> : null}
     </section>
   )

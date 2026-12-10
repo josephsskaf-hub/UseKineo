@@ -102,11 +102,13 @@ function verify(replacements = {}) {
     assert.deepEqual(offPaths.applyChatgptCita0712Lastmod([oldEntry]), [oldEntry], `R2 OFF sitemap untouched ${p}`)
   }
 
-  // R4: encaixe real logo abaixo de <h1> nos 8 modelos + app/sitemap.ts
+  // R4: encaixe da resposta a partir de <h1> nos 8 modelos + app/sitemap.ts
   for (const [file, token] of TEMPLATE_CHECKS) {
     const src = replacements[file] ?? source(file)
     const h1Pos = src.indexOf('<h1')
-    const citaPos = src.indexOf('<ChatgptCitaAnswer0712')
+    const citaPos = file === 'app/text-to-video-shorts/page.tsx'
+      ? src.indexOf('{citationAnswer}')
+      : src.indexOf('<ChatgptCitaAnswer0712')
     assert.ok(h1Pos >= 0 && citaPos > h1Pos, `R4 mounted after h1 in ${file}`)
     assert.ok(src.includes(token), `R4 target path wired in ${file}`)
   }
