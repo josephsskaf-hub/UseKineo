@@ -26,6 +26,8 @@ import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficC
 import PhWelcomeBanner from '@/components/PhWelcomeBanner'
 import HomePricingCheckoutLink, { HomePricingCheckoutGroup } from '@/components/HomePricingCheckoutLink'
 import PlanFilmExample, { PlanStandardFilmCount } from '@/components/pricing/PlanFilmExample'
+import HomeMobileDetails from '@/components/home/HomeMobileDetails'
+import { HOME_MOBILE_CSS } from '@/components/home/homeMobileStyle'
 import LandingViewTracker from '@/components/LandingViewTracker'
 import ResumeStrip from '@/components/ResumeStrip' // KINEO-FAIXA-CONTINUAR-2026-09-01
 // KINEO-LOGIN-MODAL-1410 — fundador 14/10: "Log in" e "Start free" abrem o login/cadastro num modal por cima da home.
@@ -814,6 +816,10 @@ function pricingCheckoutHref(checkoutPath: string, isSignedIn: boolean): string 
   return `/signup?reason=checkout&redirect=${encodeURIComponent(resumePath)}`
 }
 
+function HomeWideDetails({ children }: Parameters<typeof HomeMobileDetails>[0]) {
+  return <>{children}</>
+}
+
 export default function KineoLanding({
   initialUser,
   initialEmail = null,
@@ -830,6 +836,7 @@ export default function KineoLanding({
   siteNovoActive = SITE_NOVO_SALVIA_0712,
 }: Props & { engineWall?: WallVideo[]; trending?: WallVideo[] }) {
   const editionHome = siteNovoActive && !watchPreview
+  const MobileDetails = editionHome ? HomeMobileDetails : HomeWideDetails
   const isSignedIn = Boolean(initialUser)
   const showPlans = !isSignedIn && CAMINHO_DA_COMPRA_0312 === "on"
   const useFilmCartoonShowcase = showFilmCartoonShowcase && !clipsFirst
@@ -884,7 +891,7 @@ export default function KineoLanding({
   return (
     <>
     <main className={editionHome ? "klp edition-palette edition-home" : "klp"}>
-      {editionHome && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_HOME_CSS }} />}
+      {editionHome && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_HOME_CSS + HOME_MOBILE_CSS }} />}
       {/* KINEO-HIGGSFIELD-20D (13/08): os comentarios do KLP_CSS sao a memoria
           institucional deste arquivo, mas estavam sendo ENVIADOS a cada
           visitante — 16,5KB (9%) do HTML da home. Ficam no fonte, saem do
@@ -1099,6 +1106,7 @@ export default function KineoLanding({
       {/* KINEO-HOME-LIMPA-1410 — fundador 14/10 ("coisas velhas"): sairam daqui o bloco do kit de ferramentas (texto do
           grant + botão + 3 cards Video/Image/For businesses) e a seção de empresas. A oferta grátis segue dita no Pricing e no FAQ. */}
 
+      <MobileDetails label={<UiLabel>How Kineo works</UiLabel>}>
       <section className="home-proof" aria-label="Kineo reviews and recognition">
         <div className="wrap">
           {/* #3 (aprovado 15/08) — a prova real de volta: numeros medidos do
@@ -1272,6 +1280,8 @@ export default function KineoLanding({
         </div>
       </section>
 
+      </MobileDetails>
+
       <section id="pricing">
         <div className="wrap">
           <div className="sec-h"><span className="sec-eyebrow"><UiLabel>Pricing</UiLabel></span><h2><UiLabel>{CARD_ENTRY_ONLY ? 'Simple pricing. Start with 7 days for $1.' : 'Simple pricing. Start free first.'}</UiLabel></h2><p><UiLabel>{ft(OFFER, `Every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits — ${TRIAL_FIRST_FILM_PHRASE}, no card.`, `${activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} ` : ''}Every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits — ${TRIAL_FIRST_FILM_PHRASE}, no card.`)}</UiLabel><UiLabel> Paid plans unlock clean MP4s.</UiLabel></p></div>
@@ -1301,7 +1311,7 @@ export default function KineoLanding({
                   card da home vira pilha de quantidades REAIS, tudo derivado
                   de TIER_CREDITS ÷ custo (lib/marketingPrice): reprice muda
                   os números sozinho. */}
-              <ul>
+              <MobileDetails label={<UiLabel>What’s included</UiLabel>}><ul>
                 <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('starter')}</UiLabel></b></li>
                 <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('starter')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('starter')}<UiLabel> on Nano Banana</UiLabel></li>
                 <li><span className="ck">✓</span> <b>{voiceoversFor('starter')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · 4 voices</UiLabel></li>
@@ -1309,7 +1319,7 @@ export default function KineoLanding({
                     H3; qualquer motor pode ser USADO, mas os premium gastam mais crédito por filme (a 1ª linha já diz quantos). */}
                 <li><span className="ck">✓</span><UiLabel> Any video engine — premium engines use more credits per film</UiLabel></li>
                 <li><span className="ck">✓</span><UiLabel> Watermark-free MP4 · 100 projects · files stay while your account is active</UiLabel></li>
-              </ul>
+              </ul></MobileDetails>
               <HomePricingCheckoutLink href={starterCheckoutHref} tier="starter"><LandingPlanPrice tier="starter" variant="cta" ctaLabel="Start" /></HomePricingCheckoutLink>
               <PlanFilmExample tier="starter" />
             </div>
@@ -1320,7 +1330,7 @@ export default function KineoLanding({
               <div className="pr"><LandingPlanPrice tier="basic" variant="big" welcomeFirstMonth={WELCOME20_SITE_OFFER_LIVE} /></div>
               {WELCOME20_SITE_OFFER_LIVE ? <div className="pr-then"><LandingPlanPrice tier="basic" variant="then" /></div> : null}
               <PlanStandardFilmCount tier="basic" />
-              <ul>
+              <MobileDetails label={<UiLabel>What’s included</UiLabel>}><ul>
                 <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('basic')}</UiLabel></b><UiLabel>, finished</UiLabel></li>
                 {/* KINEO-SEM-H3-PLANOS-0912 — dono 03/12 e 06/12: o H3 saiu dos filmes de cliente; o cartão Creator não vende mais "MiniMax H3 cinematic films" (selo honesto). */}
                 <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('basic')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('basic')}<UiLabel> on Nano Banana</UiLabel></li>
@@ -1329,7 +1339,7 @@ export default function KineoLanding({
                     projetos ("Ainda NAO deleta nada"); não há retenção nem enforcement. Fica o que é verdade hoje. */}
                 <li><span className="ck">✓</span><UiLabel> 500 projects · your films stay in your library</UiLabel></li>
                 <li><span className="ck">✓</span><UiLabel> Cancel anytime — 7-day money-back</UiLabel></li>
-              </ul>
+              </ul></MobileDetails>
               <HomePricingCheckoutLink href={creatorCheckoutHref} tier="basic"><LandingPlanPrice tier="basic" variant="cta" ctaLabel="Go Creator" /></HomePricingCheckoutLink>
               <PlanFilmExample tier="basic" />
             </div>
@@ -1341,7 +1351,7 @@ export default function KineoLanding({
               <div className="pr"><LandingPlanPrice tier="pro" variant="big" welcomeFirstMonth={WELCOME20_SITE_OFFER_LIVE} /></div>
               {WELCOME20_SITE_OFFER_LIVE ? <div className="pr-then"><LandingPlanPrice tier="pro" variant="then" /></div> : null}
               <PlanStandardFilmCount tier="pro" />
-              <ul>
+              <MobileDetails label={<UiLabel>What’s included</UiLabel>}><ul>
                 <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('pro')}</UiLabel></b></li>
                 {/* KINEO-SELO-OMNI-POPUP-2026-09-30 · KINEO-OMNI-FORA-2026-10-12 — o cartão Studio vendia "Or N films on
                     Omni Flash"; com o Omni fora da oferta a linha é sempre a do Kling 3 (sem ramo do Omni). */}
@@ -1350,7 +1360,7 @@ export default function KineoLanding({
                 <li><span className="ck">✓</span> <b>{voiceoversFor('pro')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · 2 free HD enhances / month</UiLabel></li>
                 <li><span className="ck">✓</span><UiLabel> Unlimited projects · your films stay in your library</UiLabel></li>
                 <li><span className="ck">✓</span><UiLabel> Everything in Creator</UiLabel></li>
-              </ul>
+              </ul></MobileDetails>
               <HomePricingCheckoutLink href={studioCheckoutHref} tier="pro"><LandingPlanPrice tier="pro" variant="cta" ctaLabel="Go Studio" /></HomePricingCheckoutLink>
               <PlanFilmExample tier="pro" />
             </div>
@@ -1363,6 +1373,7 @@ export default function KineoLanding({
         </div>
       </section>
 
+      <MobileDetails label={<UiLabel>Formats, credits and common questions</UiLabel>}>
       <section id="from-the-founder">
         <div className="wrap">
           <div className="fnote">
@@ -1421,6 +1432,8 @@ export default function KineoLanding({
           </div>
         </div>
       </section>
+
+      </MobileDetails>
 
       {/* KINEO-PAGINA-IGUAL-0411 — fundador 04/11: "queria deixar tudo igual". A barra fixa de quem não está logado saiu da home: 1 cadastro e 0 pagantes em 30 dias. */}
       {/* KINEO-LOGIN-MODAL-1410 — o modal de entrar/criar conta (abre pelos links marcados com data-auth-modal e por /?auth=…). */}
