@@ -1,22 +1,6 @@
 {
   "crons": [
     {
-      "path": "/api/admin/send-black-friday-2026?confirm=SEND&limit=150&run=bf-day",
-      "schedule": "*/30 14-23 27 11 *"
-    },
-    {
-      "path": "/api/admin/send-black-friday-2026?confirm=SEND&limit=150&run=bf-night",
-      "schedule": "*/30 0-4 28 11 *"
-    },
-    {
-      "path": "/api/admin/send-black-friday-2026?confirm=SEND&limit=150&run=cyber-day",
-      "schedule": "*/30 14-23 30 11 *"
-    },
-    {
-      "path": "/api/admin/send-black-friday-2026?confirm=SEND&limit=150&run=cyber-night",
-      "schedule": "*/30 0-4 1 12 *"
-    },
-    {
       "path": "/api/cron/send-month2-annual-offer?confirm=SEND&limit=20",
       "schedule": "29 13 * * *"
     },
@@ -51,10 +35,6 @@
     {
       "path": "/api/cron/refresh-niche-trends",
       "schedule": "0 12 * * *"
-    },
-    {
-      "path": "/api/cron/send-video-rescue",
-      "schedule": "0 14 * * *"
     },
     {
       "path": "/api/cron/send-recovery",
@@ -119,10 +99,6 @@
     {
       "path": "/api/cron/send-stalled-rescue-fresh",
       "schedule": "25 * * * *"
-    },
-    {
-      "path": "/api/admin/send-hotlead-blast?confirm=SEND&segment=auto&limit=25",
-      "schedule": "10 13 * * *"
     },
     {
       "path": "/api/cron/send-failure-recovery?confirm=SEND",
