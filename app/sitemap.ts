@@ -436,6 +436,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     lastModified: r.path === '/pricing' ? new Date('2026-11-06T18:40:25.000Z')
       : ['/tools', '/ai-video-upscaler'].includes(r.path) ? new Date('2026-12-06T22:41:00.000Z')
       : r.path === '/ai-video-generator/kling-4' ? new Date('2026-11-02T15:25:13.000Z')
+      : r.path === '/how-much-do-youtube-shorts-pay' ? new Date('2026-12-09T23:32:04.000Z') // Caixa após a resposta, publicada em e6f2ccaa4.
       : CITATION_TOOL_DRAFT_SLUGS.some(slug => r.path === intentPagePath(slug)) ? new Date('2026-11-24T12:00:00.000Z')
       : CITATION_DRAFT_SLUGS.some(slug => r.path === intentPagePath(slug)) ? new Date(`${CITATION_PAGES_REVIEWED_ISO}T12:00:00.000Z`)
       : r.path.endsWith('/made-with-kineo') ? new Date('2026-10-26T00:00:00.000Z') : r.path === '/ads' ? ADS_DOOR_LAST_MODIFIED
