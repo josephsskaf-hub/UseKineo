@@ -1,3 +1,4 @@
+import BuyerRelatedAnchor from '@/components/seo/BuyerRelatedAnchor'
 import { loteComprador0612SitemapPaths } from '@/lib/seo/loteComprador0612'
 import { loteCompradorDeFrEs6SitemapPaths } from '@/lib/seo/loteCompradorDeFrEs60712'
 import { loteCompradorFinal6SitemapPaths } from '@/lib/seo/loteCompradorFinal60712'
@@ -74,9 +75,7 @@ export default function BuyerRelatedLinks({ origin }: { origin: string }) {
       <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px', paddingInlineStart: 20 }}>
         {links.map(([href, label]) => (
           <li key={href}>
-            <a href={href} lang={/^\/(de|fr|es)\//.exec(href)?.[1] ?? 'en'} style={{ color: 'inherit', textDecoration: 'underline', overflowWrap: 'anywhere' }}>
-              {label}
-            </a>
+            <BuyerRelatedAnchor origin={origin} href={href} lang={/^\/(de|fr|es)\//.exec(href)?.[1] ?? 'en'}>{label}</BuyerRelatedAnchor>
           </li>
         ))}
       </ul>
