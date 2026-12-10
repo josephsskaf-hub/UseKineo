@@ -49,7 +49,7 @@ export const MONETIZE_DESCRIPTION_1510 =
 export const ROUNDUP_TITLE_1510 = '13 Best AI Tools for YouTube Shorts (2026): Prices Compared'
 export const ROUNDUP_DESCRIPTION_1510 =
   'Compare 13 AI tools for YouTube Shorts, plus FlowShorts, AutoShorts and Revid pricing: published plans, cost per Short and what each automates. Sources dated.'
-export const TEXT_TO_VIDEO_TITLE_1510 = 'Best AI Tool for YouTube Shorts From Text? (2026 Answer)'
+export const TEXT_TO_VIDEO_TITLE_1510 = 'AI YouTube Shorts From Text: Topic or Script (2026)'
 
 /**
  * A description do /text-to-video-shorts responde a pergunta e termina com a linha do teste grátis DA OFERTA
@@ -57,7 +57,7 @@ export const TEXT_TO_VIDEO_TITLE_1510 = 'Best AI Tool for YouTube Shorts From Te
  * O texto fixo tem 98 caracteres para caber em 120–160 com as duas versões da oferta (23 e 60 caracteres).
  */
 export function textToVideoDescription1510(planLimitLine: string): string {
-  return `It depends on your text: Kineo turns a topic or a script into a finished, narrated Short. Trial: ${planLimitLine}.`
+  return `Turn a topic or script into a finished YouTube Short with narration and captions in Kineo. Trial: ${planLimitLine}.`
 }
 
 // ─── fontes externas (lidas em 15/10/2026) ───────────────────────────────────────────────────────────────────────────

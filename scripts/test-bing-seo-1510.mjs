@@ -275,7 +275,7 @@ async function verificar(rep = {}) {
       const d = Lx(T2V).metadata.description
       ok(d === Lx(MOD).textToVideoDescription1510(offer.copy.planLimitLine) && d.includes(offer.copy.planLimitLine), `text-to-video (oferta ${ligada ? 'ligada' : 'desligada'}): description da rodada com a linha do teste grátis da oferta`)
       ok(descOk(d), `text-to-video (oferta ${ligada ? 'ligada' : 'desligada'}): description 120–160 (${d.length})`)
-      ok(/^It depends on your text/.test(d), 'text-to-video: a description responde a pergunta (depende do texto)')
+      ok(/^Turn a topic or script into a finished YouTube Short/.test(d), 'text-to-video: a description responde com os dois formatos de entrada')
     }
   })
 
@@ -495,7 +495,7 @@ const MUTANTES = homeOnly ? HOME_MUTANTES : [
   ['alt vazio volta no Trending', () => trocar('components/TrendingRow.tsx', 'alt={posterAlt1510(video)}', 'alt=""')],
   ['FAQ visível perde a pergunta do Bing', () => { const nl = NL(MONETIZE); return trocar(MONETIZE, `{QA.map((item, i) => (${nl}            <section key={i}`, `{QA.slice(1).map((item, i) => (${nl}            <section key={i}`) }],
   ['preço digitado no módulo', () => trocar(MOD, 'On Kineo a finished 60-second Short costs ${a.cheapest.c60} credits on', 'On Kineo a finished 60-second Short costs 35 credits on')],
-  ['description do text-to-video longa demais com a oferta ligada', () => trocar(MOD, 'It depends on your text: Kineo turns a topic or a script into a finished, narrated Short. Trial:', 'It depends on your text: Kineo turns a topic or a script into a finished, narrated vertical YouTube Short. Trial:')],
+  ['description do text-to-video longa demais com a oferta ligada', () => trocar(MOD, 'Turn a topic or script into a finished YouTube Short with narration and captions in Kineo. Trial:', 'Turn a topic or script into a finished and fully edited vertical YouTube Short with narration and captions in Kineo. Trial:')],
   ['fonte não oficial e sem data', () => { const nl = NL(MOD); return trocar(MOD, `url: 'https://www.revid.ai/pricing',${nl}`, `url: 'http://revid.example/pricing',${nl}`) }],
   ['"consistent host" volta ao Where Kineo fits', () => trocar(MOD, "'It does not put a presenter or a face on camera, and it does not make a channel original by itself", "'It gives your channel a single consistent host. It does not make a channel original by itself")],
   ['cron ignora o token (envia em ensaio)', () => trocar(ROUTE, '    !confirmed ||', '    false ||')],

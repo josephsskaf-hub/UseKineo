@@ -23,22 +23,19 @@ const UPDATED = 'July 25, 2026'
 const CANONICAL = 'https://www.usekineo.com/tiktok-vs-youtube-shorts-monetization'
 
 export const metadata: Metadata = {
-  title: 'TikTok vs YouTube Shorts: Which Pays More in 2026?',
-  description:
-    'An honest, side-by-side comparison of TikTok and YouTube Shorts monetization in 2026: requirements, how you get paid, estimated RPM and earnings, payout thresholds, and which platform actually pays more.',
+  title: "TikTok vs YouTube Shorts Pay (2026): RPM and Rules",
+  description: "Compare estimated RPM, eligibility and payout rules for TikTok Creator Rewards and YouTube Shorts, including TikTok’s one-minute video requirement.",
   alternates: { canonical: CANONICAL },
   openGraph: {
-    title: 'TikTok vs YouTube Shorts: Which Pays More in 2026?',
-    description:
-      'YouTube Shorts ad-share vs TikTok Creator Rewards, compared honestly: requirements, estimated RPM, payout thresholds and the real verdict for 2026.',
+    title: "TikTok vs YouTube Shorts Pay (2026): RPM and Rules",
+    description: "Compare estimated RPM, eligibility and payout rules for TikTok Creator Rewards and YouTube Shorts, including TikTok’s one-minute video requirement.",
     url: CANONICAL,
     type: 'article',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'TikTok vs YouTube Shorts: Which Pays More in 2026?',
-    description:
-      'Requirements, estimated RPM, payouts and an honest verdict on which short-form platform pays more in 2026.',
+    title: "TikTok vs YouTube Shorts Pay (2026): RPM and Rules",
+    description: "Compare estimated RPM, eligibility and payout rules for TikTok Creator Rewards and YouTube Shorts, including TikTok’s one-minute video requirement.",
   },
 }
 

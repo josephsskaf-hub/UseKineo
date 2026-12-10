@@ -8,11 +8,14 @@ const question = 'Do YouTube Shorts count toward 4,000 watch hours?'
 const answer = 'No. Watch time from the Shorts Feed does not count toward the 4,000-hour route to YouTube Partner Program eligibility. A faceless channel follows the same rule.'
 const canonical = `https://www.usekineo.com${path}`
 
+const title = 'Do YouTube Shorts Count Toward 4,000 Watch Hours? (2026)'
+const description = 'Shorts Feed watch time does not count toward 4,000 hours. Compare the watch-hours route with 10 million qualified Shorts views and see what to check in Studio.'
+
 export const metadata: Metadata = {
-  title: question,
-  description: answer,
+  title,
+  description,
   alternates: { canonical },
-  openGraph: { title: question, description: answer, url: canonical, type: 'article' },
+  openGraph: { title, description, url: canonical, type: 'article' },
 }
 
 function CreatorsLink({ placement }: { placement: 'answer' | 'footer' }) {

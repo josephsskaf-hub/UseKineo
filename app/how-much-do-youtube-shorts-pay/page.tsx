@@ -76,22 +76,19 @@ const YOUTUBE_YPP_URL = 'https://support.google.com/youtube/answer/72851?hl=en'
 const YOUTUBE_YPP_2027_URL = 'https://support.google.com/youtube/answer/12843009?hl=en'
 
 export const metadata: Metadata = {
-  title: 'How Much Do YouTube Shorts Pay in 2026? (Per 1K & 1M Views)',
-  description:
-    'How much do YouTube Shorts pay? Estimated payouts per 1K and 1M views, the official 45% revenue share, current YPP rules, and the February 2027 changes.',
+  title: "YouTube Shorts Pay in 2026: 1K & 1M Views + Calculator",
+  description: "Estimate earnings for 1,000 or 1 million Shorts views with the calculator. See how YouTube’s 45% revenue share works and what changes in February 2027.",
   alternates: { canonical: CANONICAL_URL },
   openGraph: {
-    title: 'How Much Do YouTube Shorts Pay in 2026? (Per 1K & 1M Views)',
-    description:
-      'Estimated Shorts payouts per 1K and 1M views, what YouTube officially confirms, current YPP requirements, and the February 2027 changes.',
+    title: "YouTube Shorts Pay in 2026: 1K & 1M Views + Calculator",
+    description: "Estimate earnings for 1,000 or 1 million Shorts views with the calculator. See how YouTube’s 45% revenue share works and what changes in February 2027.",
     url: CANONICAL_URL,
     type: 'article',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'How Much Do YouTube Shorts Pay in 2026?',
-    description:
-      'Estimated Shorts payouts per 1K and 1M views, the official 45% revenue share, current YPP rules, and the February 2027 changes.',
+    title: "YouTube Shorts Pay in 2026: 1K & 1M Views + Calculator",
+    description: "Estimate earnings for 1,000 or 1 million Shorts views with the calculator. See how YouTube’s 45% revenue share works and what changes in February 2027.",
   },
 }
 
