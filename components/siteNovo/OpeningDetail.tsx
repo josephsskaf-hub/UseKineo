@@ -46,7 +46,7 @@ export default function OpeningDetail({ video }: { video: RefObject<HTMLVideoEle
       const offsetY = (frame.height - height * scale) * vertical / 100
       const [x, y] = reduced.matches ? detailPoints[0]
         : point ?? detailPoints[Math.floor(player.currentTime / 5) % detailPoints.length]
-      const cropWidth = Math.min(frame.width / scale, frame.height / scale * panelRatio) / zoom
+      const cropWidth = Math.min(panel.clientWidth / zoom, frame.width, frame.height * panelRatio) / scale
       const cropHeight = cropWidth / panelRatio
       const left = Math.max(0, Math.min(frame.width - cropWidth * scale, x * frame.width - cropWidth * scale / 2))
       const top = Math.max(0, Math.min(frame.height - cropHeight * scale, y * frame.height - cropHeight * scale / 2))
@@ -79,6 +79,7 @@ export default function OpeningDetail({ video }: { video: RefObject<HTMLVideoEle
     const reset = () => { point = null; paint() }
     const resize = new ResizeObserver(paint)
     resize.observe(player)
+    resize.observe(panel)
     opening.addEventListener('pointermove', followPointer)
     opening.addEventListener('pointerleave', reset)
     player.addEventListener('loadeddata', schedule)
