@@ -20,7 +20,7 @@
 // MÓDULO PURO (zero import de React ou runtime pesado): app/sitemap.ts e app/llms.txt/route.ts importam daqui diretamente.
 
 export const LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_MARK = 'KINEO-LOTE-ALTERNATIVAS-DE-FR-ES-6-0712'
-export const LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_DATE = '2026-12-07'
+export const LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_DATE = '2026-12-10'
 /** Data em que os fatos oficiais de InVideo AI e CapCut foram lidos nas páginas inicial e de preços. */
 export const LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO = '2026-12-10'
 // KINEO-LIGA-PAGINAS-COMPRADOR-1012 — releitura de invideo.io e capcut.com em 10/12: os dois TAMBÉM geram vídeo a partir de
@@ -45,12 +45,12 @@ export type LoteAlternativaRival = 'invideo' | 'capcut'
 
 /** Chave independente por página (default = todas false → produção idêntica à main byte a byte). */
 export const LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_FLAGS: Readonly<Record<LoteAlternativaDeFrEs6Id, boolean>> = {
-  de_invideo_alternative_deutsch: false,
-  de_capcut_alternative_ki_shorts: false,
-  fr_alternative_invideo_francais: false,
-  fr_alternative_capcut_video_ia: false,
-  es_alternativa_invideo_espanol: false,
-  es_alternativa_capcut_videos_ia: false,
+  de_invideo_alternative_deutsch: true,
+  de_capcut_alternative_ki_shorts: true,
+  fr_alternative_invideo_francais: true,
+  fr_alternative_capcut_video_ia: true,
+  es_alternativa_invideo_espanol: true,
+  es_alternativa_capcut_videos_ia: true,
 }
 
 export const LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_IDS: readonly LoteAlternativaDeFrEs6Id[] = [
@@ -161,7 +161,7 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     lang: 'de',
     rival: 'invideo',
     rivalName: 'InVideo AI',
-    // fonte: https://invideo.io/ e https://invideo.io/pricing (lido em 2026-12-10)
+    // fonte: https://invideo.io/ (página inicial lida em 2026-12-10; a de preços, https://invideo.io/pricing, só é linkada)
     rivalHomeUrl: 'https://invideo.io/',
     rivalPricingUrl: 'https://invideo.io/pricing',
     path: '/de/invideo-alternative-deutsch',
@@ -285,7 +285,7 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     lang: 'de',
     rival: 'capcut',
     rivalName: 'CapCut',
-    // fonte: https://www.capcut.com/ e https://www.capcut.com/pricing (lido em 2026-12-10)
+    // fonte: https://www.capcut.com/ (página inicial lida em 2026-12-10; a de preços, https://www.capcut.com/pricing, só é linkada)
     rivalHomeUrl: 'https://www.capcut.com/',
     rivalPricingUrl: 'https://www.capcut.com/pricing',
     path: '/de/capcut-alternative-ki-shorts',
@@ -409,7 +409,7 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     lang: 'fr',
     rival: 'invideo',
     rivalName: 'InVideo AI',
-    // fonte: https://invideo.io/ e https://invideo.io/pricing (lido em 2026-12-10)
+    // fonte: https://invideo.io/ (página inicial lida em 2026-12-10; a de preços, https://invideo.io/pricing, só é linkada)
     rivalHomeUrl: 'https://invideo.io/',
     rivalPricingUrl: 'https://invideo.io/pricing',
     path: '/fr/alternative-invideo-francais',
@@ -533,7 +533,7 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     lang: 'fr',
     rival: 'capcut',
     rivalName: 'CapCut',
-    // fonte: https://www.capcut.com/ e https://www.capcut.com/pricing (lido em 2026-12-10)
+    // fonte: https://www.capcut.com/ (página inicial lida em 2026-12-10; a de preços, https://www.capcut.com/pricing, só é linkada)
     rivalHomeUrl: 'https://www.capcut.com/',
     rivalPricingUrl: 'https://www.capcut.com/pricing',
     path: '/fr/alternative-capcut-video-ia',
@@ -657,7 +657,7 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     lang: 'es',
     rival: 'invideo',
     rivalName: 'InVideo AI',
-    // fonte: https://invideo.io/ e https://invideo.io/pricing (lido em 2026-12-10)
+    // fonte: https://invideo.io/ (página inicial lida em 2026-12-10; a de preços, https://invideo.io/pricing, só é linkada)
     rivalHomeUrl: 'https://invideo.io/',
     rivalPricingUrl: 'https://invideo.io/pricing',
     path: '/es/alternativa-invideo-espanol',
@@ -781,7 +781,7 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     lang: 'es',
     rival: 'capcut',
     rivalName: 'CapCut',
-    // fonte: https://www.capcut.com/ e https://www.capcut.com/pricing (lido em 2026-12-10)
+    // fonte: https://www.capcut.com/ (página inicial lida em 2026-12-10; a de preços, https://www.capcut.com/pricing, só é linkada)
     rivalHomeUrl: 'https://www.capcut.com/',
     rivalPricingUrl: 'https://www.capcut.com/pricing',
     path: '/es/alternativa-capcut-videos-ia',

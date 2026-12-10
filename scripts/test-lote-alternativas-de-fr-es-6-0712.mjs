@@ -1,6 +1,6 @@
 // Guardião offline — KINEO-LOTE-ALTERNATIVAS-DE-FR-ES-6-0712 (6 páginas de alternativa InVideo/CapCut: 2 de · 2 fr · 2 es)
 // Verifica:
-//   R1 · 6 chaves independentes nascem OFF (false) → 0 URL no sitemap, '' no /llms.txt, noindex/nofollow, fechadas em produção
+//   R1 · 6 chaves independentes ON desde 10/12 → 6 URLs no sitemap e no /llms.txt, indexáveis; cada uma de volta a false fecha só a própria (404 + noindex)
 //   R2 · ligar seletivamente (ex.: 1 de, 1 fr, 1 es) publica só as ligadas com lastmod 2026-12-07
 //   R3 · zero preço literal da Kineo ou do concorrente ($/€/USD/EUR), zero lista fixa de países, zero "free"/"kostenlos"/"gratuit"/"gratis" em slug/H1,
 //        cláusula de país presente em todas, link oficial https:// para o rival + data 2026-12-01, 6 filmes reais distintos da vitrine,
@@ -61,20 +61,28 @@ function verify(overrides = {}) {
   const ids = mod.LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_IDS
   assert(ids.length === 6, `esperava 6 páginas, veio ${ids.length}`)
 
-  // R1: todas as 6 chaves nascem OFF (false)
+  // R1: as 6 chaves estão ON (true) desde 10/12 (dono "liga as páginas"; texto sobre InVideo e CapCut reescrito e as
+  // 10 afirmações conferidas na fonte no mesmo dia). Voltar uma chave a false fecha só ela (404 + noindex).
+  const allOff = Object.fromEntries(ids.map((id) => [id, false]))
   for (const id of ids) {
-    assert(mod.LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_FLAGS[id] === false, `chave ${id} deve nascer false`)
-    assert(mod.loteAlternativaAberto(id, mod.LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_FLAGS, 'production') === false, `${id} deve ficar 404 em prod OFF`)
-    assert(mod.loteAlternativaAberto(id, mod.LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_FLAGS, 'development') === true, `${id} deve abrir em dev`)
-    const robots = mod.loteAlternativaRobots(id)
-    assert(robots && robots.index === false && robots.follow === false, `${id} deve ter noindex/nofollow OFF`)
+    assert(mod.LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_FLAGS[id] === true, `chave ${id} deve estar true (liga as páginas, 10/12)`)
+    assert(mod.loteAlternativaAberto(id, mod.LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_FLAGS, 'production') === true, `${id} ligada deve abrir em prod`)
+    assert(mod.loteAlternativaRobots(id) === undefined, `${id} ligada deve ser indexável`)
+    const onlyOff = { ...mod.LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_FLAGS, [id]: false }
+    assert(mod.loteAlternativaAberto(id, onlyOff, 'production') === false, `${id} de volta a false deve ficar 404 em prod`)
+    assert(mod.loteAlternativaAberto(id, onlyOff, 'development') === true, `${id} deve abrir em dev`)
+    const robots = mod.loteAlternativaRobots(id, onlyOff)
+    assert(robots && robots.index === false && robots.follow === false, `${id} de volta a false deve ter noindex/nofollow`)
+    for (const other of ids) if (other !== id) assert(mod.loteAlternativaAberto(other, onlyOff, 'production') === true, `irmã ${other} segue aberta quando só ${id} fecha`)
   }
-  assert(mod.loteAlternativasDeFrEs6SitemapPaths().length === 0, 'default OFF deve retornar [] no sitemap')
-  assert(mod.loteAlternativasDeFrEs6LlmsLines('https://www.usekineo.com') === '', 'default OFF deve retornar "" no llms.txt')
+  assert(mod.loteAlternativasDeFrEs6SitemapPaths().length === 6, 'default ON deve listar as 6 rotas no sitemap')
+  for (const p of mod.loteAlternativasDeFrEs6SitemapPaths()) assert(mod.loteAlternativasDeFrEs6LlmsLines('https://www.usekineo.com').includes('https://www.usekineo.com' + p), `llms.txt deve listar ${p}`)
+  assert(mod.loteAlternativasDeFrEs6SitemapPaths(allOff).length === 0, 'todas OFF deve retornar [] no sitemap')
+  assert(mod.loteAlternativasDeFrEs6LlmsLines('https://www.usekineo.com', allOff) === '', 'todas OFF deve retornar "" no llms.txt')
 
   // R2: ligar seletivamente publica apenas as ligadas
   const partial = {
-    ...mod.LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_FLAGS,
+    ...allOff,
     de_invideo_alternative_deutsch: true,
     fr_alternative_capcut_video_ia: true,
   }
@@ -168,10 +176,10 @@ function sub(rel, a, b) {
 }
 
 verify()
-console.log('ok   R1-R4: 6 alternativas DE/FR/ES OFF, fontes oficiais datadas, 0 preço literal, 6 filmes reais, 375px safe, sitemap/llms integrados')
+console.log('ok   R1-R4: 6 alternativas DE/FR/ES ON (volta a OFF fecha só a própria), fontes oficiais datadas, 0 preço literal, 6 filmes reais, 375px safe, sitemap/llms integrados')
 
 const MUTANTS = [
-  ['M1 chave nasce true', () => sub(MOD_PATH, 'de_invideo_alternative_deutsch: false,', 'de_invideo_alternative_deutsch: true,')],
+  ['M1 chave volta para OFF', () => sub(MOD_PATH, 'de_invideo_alternative_deutsch: true,', 'de_invideo_alternative_deutsch: false,')],
   ['M2 preço literal de concorrente', () => sub(MOD_PATH, 'Aktuelle Preise und Credits stehen auf der offiziellen Preisseite von InVideo AI.', 'Basic kostet $9/mo pro Platz.')],
   ['M3 free no H1', () => sub(MOD_PATH, "h1: 'InVideo AI Alternative auf Deutsch für fertige 9:16-Shorts',", "h1: 'Kostenlos InVideo AI Alternative auf Deutsch',")],
   ['M4 remove cláusula de país', () => sub(MOD_PATH, "'Länge kostenlos in unterstützten Ländern (mit Wasserzeichen, ohne Kreditkarte).',", "'Länge kostenlos ohne Kreditkarte.',")],
@@ -197,4 +205,4 @@ for (const [name, fn] of MUTANTS) {
   killed += 1
 }
 console.log(`ok   R5: ${killed}/${MUTANTS.length} mutantes reprovados`)
-console.log('PASS (LOTE-ALTERNATIVAS-DE-FR-ES-6-0712 · 6 páginas OFF · 2 de · 2 fr · 2 es)')
+console.log('PASS (LOTE-ALTERNATIVAS-DE-FR-ES-6-0712 · 6 páginas ON · 2 de · 2 fr · 2 es)')
