@@ -20,7 +20,7 @@ type Video = {id:string; user_id:string; created_at:string; video_url:string|nul
 type Review = {link:string; quando:string; nota:number|string; updated_at:string|null; fonte:string|null}
 type ReviewedVideo = Video & {status:string|null;quality_mode:string|null}
 type Subscription = {user_id:string; name:string; created_at:string; metadata:Record<string,unknown>|null}
-type SourceLanding = Landing & {source?:string; utm_source?:string; referrer_host?:string; surface?:string; bot_family?:string; bot_reason?:string}
+type SourceLanding = Landing & {surface?:string; bot_family?:string; bot_reason?:string} // origem (source/utm/referrer) vem de Landing (KINEO-VISITA-REAL-1012)
 const botFamilies = new Set(['googlebot','adsbot','bingbot','gptbot','chatgpt-user','oai-searchbot','claudebot','perplexity','headless','monitor','outro'])
 
 function eventsByDay<T extends {created_at:string}>(events:T[]) {
