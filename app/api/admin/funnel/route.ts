@@ -19,6 +19,7 @@ import { cachedAdminStripe } from '../_shared/stripeCache' // KINEO-ADMIN-RAPIDO
 import { stripe } from '@/lib/stripe'
 import { INTERNAL_ACCOUNTS_LABEL, isInternalEmail } from '@/lib/internalAccounts'
 import { acquisitionSource, AI_ASSISTANT_LIKELY_SOURCE, hasCorrectableSelfReferral, landingSessionSourceClass } from '@/lib/acquisitionSource'
+import { ehPousoFrioCadastro } from '@/lib/requestIdentity' // KINEO-VISITA-REAL-1012
 import { summarizeOrganicActions, uniqueOrganicActorCount } from '@/lib/organicFunnel'
 import { isOrganicSignupAttribution } from '@/lib/growth/organicSignupTruth'
 import {
@@ -414,9 +415,11 @@ type EventRow = {
 }
 
 // KINEO-ROBOS-0912 — pouso etiquetado como robô pelo sink (/api/events): User-Agent de robô ou bot_reason do servidor.
-function isBotLanding(event: Pick<EventRow, 'metadata'>): boolean {
+function isBotLanding(event: Pick<EventRow, 'metadata' | 'path'>): boolean {
   const flag = event.metadata?.is_bot
-  return flag === true || flag === 'true'
+  // KINEO-VISITA-REAL-1012 — o pouso frio no cadastro (sem origem, direto em /signup ou /login) também é robô, inclusive
+  // nas linhas gravadas antes da etiqueta no sink.
+  return flag === true || flag === 'true' || ehPousoFrioCadastro(event.path, event.metadata)
 }
 
 type PaidTier = 'starter' | 'basic' | 'pro' | 'unknown'

@@ -155,3 +155,54 @@ export function marcarRoboSemOrigem(name: string, metadata: Record<string, unkno
     // Etiqueta nunca derruba a gravação.
   }
 }
+
+// ═══ KINEO-VISITA-REAL-1012 — POUSO FRIO NA TELA DE CADASTRO ═══
+// Dono 10/12: "colocar, tanto no admin quanto nas mensagens, o número real de pessoas que entram no site, e não robôs".
+// MEDIDO EM 10/12 (só SELECT): pousos "humanos" direto em /signup subiram de 4–7/dia para 71 (09/12) e 86 (10/12, até
+// 11:45). Desde 09/12 00:00: 158 pousos, 158 IPs diferentes, nenhum IP visto 3 dias antes ou depois, 0 conta, 44% de
+// madrugada, 97% desktop, sem referrer, sem utm, sem origem. Varredura com User-Agent de navegador que `isLikelyBot`
+// não pega.
+// A REGRA: o pouso (1º evento da aba) cai em /signup ou /login sem NENHUMA origem (source, referrer_host e utm_source
+// vazios). Gente chega à tela de cadastro vinda de uma página nossa (a sessão já existe, não há pouso ali) ou de um
+// link com origem (e-mail, anúncio, parceiro).
+// O CUSTO, MEDIDO: em 60 dias, 30 de 522 pousos frios em /signup e 9 de 280 em /login viraram conta. A conta continua
+// contada (cadastro vem de profiles); só a visita daquela aba sai da conta de visitas. ~0,6 visita humana por dia
+// contra ~80 robôs por dia.
+// Só etiqueta: nunca barra, nunca apaga. O admin aplica a mesma regra ao que já está no banco (dias anteriores).
+// Chave OFF = nenhum pouso frio marcado nem filtrado.
+export const POUSO_FRIO_CADASTRO_1012 = true as boolean
+export const BOT_REASON_POUSO_FRIO = 'pouso_frio_cadastro'
+
+function semValor(valor: unknown): boolean {
+  return valor === null || valor === undefined || (typeof valor === 'string' && valor.trim() === '')
+}
+
+/** Pouso direto na tela de cadastro/entrada sem nenhuma origem (path + metadata do pouso, gravado ou a gravar). */
+export function ehPousoFrioCadastro(path: string | null | undefined, metadata: Record<string, unknown> | null | undefined): boolean {
+  if (!POUSO_FRIO_CADASTRO_1012) return false
+  if (typeof path !== 'string') return false
+  const limpo = path.split(/[?#]/, 1)[0].replace(/\/+$/, '').toLowerCase()
+  if (limpo !== '/signup' && limpo !== '/login') return false
+  const m = metadata ?? {}
+  return semValor(m.source) && semValor(m.referrer_host) && semValor(m.utm_source)
+}
+
+/** Motivo do robô pelo pouso frio no cadastro, ou null. Só o pouso; o User-Agent de robô continua mandando. */
+export function motivoPousoFrioCadastro(name: string, path: string | null | undefined, metadata: Record<string, unknown>): string | null {
+  if (name !== EVENTO_POUSO_ROBO) return null
+  if (metadata.is_bot === true) return null
+  return ehPousoFrioCadastro(path, metadata) ? BOT_REASON_POUSO_FRIO : null
+}
+
+/** Carimba o pouso frio no cadastro. Chamar DEPOIS de marcarRoboSemOrigem (o motivo de CN/SG/HK vem primeiro e o
+ *  bot_reason do navegador já foi apagado). Só o pouso. Nunca lança. */
+export function marcarPousoFrioCadastro(name: string, metadata: Record<string, unknown>, path: string | null | undefined): void {
+  try {
+    const motivo = motivoPousoFrioCadastro(name, path, metadata)
+    if (motivo === null) return
+    metadata.is_bot = true
+    metadata.bot_reason = motivo
+  } catch {
+    // Etiqueta nunca derruba a gravação.
+  }
+}

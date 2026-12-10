@@ -1,4 +1,5 @@
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
+import { ehPousoFrioCadastro } from '@/lib/requestIdentity' // KINEO-VISITA-REAL-1012
 
 export const COUNTRY_START = Date.parse('2026-12-03T16:11:00-03:00')
 const dayMs = 86400000
@@ -9,7 +10,12 @@ export function dayRange(cutoff: number) {
   return Array.from({length: 21}, (_, offset) => last - offset * dayMs)
 }
 export type Account = { id: string; created_at: string; signup_country: string | null }
-export type Landing = { session_id: string | null; user_id: string | null; created_at: string; country: string | null; is_bot: string | null; path: string | null }
+export type Landing = { session_id: string | null; user_id: string | null; created_at: string; country: string | null; is_bot: string | null; path: string | null; source?: string | null; referrer_host?: string | null; utm_source?: string | null }
+
+/** KINEO-VISITA-REAL-1012 — robô: is_bot gravado OU pouso frio no cadastro (vale também para as linhas antigas). */
+export function pousoEhRobo(landing: Landing): boolean {
+  return landing.is_bot === 'true' || ehPousoFrioCadastro(landing.path, landing)
+}
 export type Film = { id: string; user_id: string; created_at: string }
 export type Action = { name: string; user_id: string; created_at: string; metadata: Record<string, unknown> | null }
 export type CountryFunnelRow = { day: string; visits: number; observed: number; listedVisits: number | null; accounts: number; cohort: number; films: number; downloads: number; checkouts: number; subscriptions: number; rate: number | null }
@@ -30,7 +36,7 @@ export function firstHumanLandings<T extends Landing>(cutoff: number, landings: 
   const first = new Map<string, T>()
   for (const landing of landings) {
     const id = landing.session_id
-    if (!id || blockedSessions.has(id) || landing.is_bot !== 'false' || /^\/(?:admin|api)(?:\/|$)/.test(landing.path || '')) continue
+    if (!id || blockedSessions.has(id) || landing.is_bot !== 'false' || pousoEhRobo(landing) || /^\/(?:admin|api)(?:\/|$)/.test(landing.path || '')) continue
     const at = Date.parse(landing.created_at)
     if (!Number.isFinite(at) || at > cutoff) continue
     if (!first.has(id) || at < Date.parse(first.get(id)!.created_at)) first.set(id, landing)

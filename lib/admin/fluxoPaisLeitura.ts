@@ -16,7 +16,8 @@ export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now(),
   const knownHouse = [...INTERNAL_EXACT_EMAILS,...INTERNAL_LIKE_PATTERNS].map(p => 'email.ilike.'+p).join(',')
   const profilesRead = () => readAll<Account & {email:string | null}>(() => db.from('profiles').select('id,email,created_at,signup_country').gte('created_at',since).lte('created_at',until), {route,table:'profiles'})
   const houseRead = () => readAll<{id:string;email:string}>(() => db.from('profiles').select('id,email').or(knownHouse), {route,table:'profiles'})
-  const landingColumns = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot'
+  // KINEO-VISITA-REAL-1012 — a origem vem junto para o admin reconhecer o pouso frio no cadastro (pousoEhRobo).
+  const landingColumns = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source'
   const projectionGrowth = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,surface:metadata->>surface,bot_family:metadata->>bot_family,bot_reason:metadata->>bot_reason'
   const readLandings = (start:string,end:string) => readAll<Landing>(() => {
     const events = db.from('events')

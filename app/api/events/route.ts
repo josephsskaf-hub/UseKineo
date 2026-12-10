@@ -18,7 +18,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 // usadas pelo handoff do GPT e pelo episode-link. REUSAR em vez de redigitar:
 // duas cópias da mesma regra divergem e a que ninguém audita passa a mentir
 // (memória `a-regra-vive-em-varios-arquivos`).
-import { botFamily, clientIp, hashIp, isLikelyBot, marcarRoboSemOrigem, ROBO_FAMILIA_0612 } from '@/lib/requestIdentity'
+import { botFamily, clientIp, hashIp, isLikelyBot, marcarPousoFrioCadastro, marcarRoboSemOrigem, ROBO_FAMILIA_0612 } from '@/lib/requestIdentity'
 import { businessAdsStamp } from '@/lib/growth/businessAdsAttribution'
 import { EVENTO_POUSO, carimbarPaisDaVisita } from '@/lib/growth/paisDaVisita' // KINEO-PAIS-NA-VISITA-0312
 import { SITE_NOVO_VISITOR_COOKIE, siteNovoMetadata } from '@/lib/siteNovoSplit0812'
@@ -597,6 +597,8 @@ export async function POST(req: NextRequest) {
     // KINEO-ROBOS-0912 — robô com User-Agent de navegador no pouso (país do servidor CN/SG/HK + origem ai_assistant_likely):
     // is_bot=true + bot_reason. Depois do país (lê o carimbo do servidor) e do spread (o navegador não escolhe o rótulo).
     if (typeof marcarRoboSemOrigem === 'function') marcarRoboSemOrigem(name, stampedMetadata)
+    // KINEO-VISITA-REAL-1012 — pouso direto em /signup ou /login sem nenhuma origem: is_bot=true + bot_reason próprio.
+    if (typeof marcarPousoFrioCadastro === 'function') marcarPousoFrioCadastro(name, stampedMetadata, path)
     const row: Record<string, unknown> = {
       name,
       user_id: userId,

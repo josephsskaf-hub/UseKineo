@@ -9,9 +9,9 @@ import { filmNoteScore } from './filmNotes'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
 import { landingSessionSourceClass } from '@/lib/acquisitionSource'
-import { BOT_REASON_SEM_ORIGEM } from '@/lib/requestIdentity'
+import { BOT_REASON_POUSO_FRIO, BOT_REASON_SEM_ORIGEM, ehPousoFrioCadastro } from '@/lib/requestIdentity'
 import { classificarCheckouts, lerPeriodoCheckout } from './checkoutHonesto'
-import { COUNTRY_START, firstHumanLandings, type Account, type Landing, type CountryFunnelRow } from './fluxoPaisComprador'
+import { COUNTRY_START, firstHumanLandings, pousoEhRobo, type Account, type Landing, type CountryFunnelRow } from './fluxoPaisComprador'
 import { brasilDay, growthDays } from './growthDays0612'
 import { countsForOnline } from './livePresence'
 import type { VisitEvent } from './visitJourney'
@@ -141,10 +141,12 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     const day = byDay.get(brasilDay(l.created_at))
     if (!day) continue
     day.visits++
-    if (l.is_bot === 'true') {
+    if (pousoEhRobo(l)) {
       day.bots++
       // KINEO-ROBOS-0912 — robô de User-Agent de navegador marcado pelo país + origem: rótulo próprio, o que a regra mede.
-      const family = l.bot_reason === BOT_REASON_SEM_ORIGEM ? 'CN/SG/HK sem origem' : l.bot_family && botFamilies.has(l.bot_family) ? l.bot_family : 'Sem identificação'
+      // KINEO-VISITA-REAL-1012 — pouso frio no cadastro (com bot_reason gravado ou reconhecido nas linhas antigas).
+      const frio = l.bot_reason === BOT_REASON_POUSO_FRIO || (l.is_bot !== 'true' && ehPousoFrioCadastro(l.path, l))
+      const family = frio ? 'Cadastro sem origem' : l.bot_reason === BOT_REASON_SEM_ORIGEM ? 'CN/SG/HK sem origem' : l.bot_family && botFamilies.has(l.bot_family) ? l.bot_family : 'Sem identificação'
       day.botFamilies[family] = (day.botFamilies[family] ?? 0)+1
     }
   }
