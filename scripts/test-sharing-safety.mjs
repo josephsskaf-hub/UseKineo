@@ -48,6 +48,7 @@ const buyerRelatedLinks=load('lib/seo/buyerRelatedLinks.ts',{
  '@/lib/seo/loteCompradorDeFrEs60712':load('lib/seo/loteCompradorDeFrEs60712.ts'),
  '@/lib/seo/loteCompradorFinal60712':load('lib/seo/loteCompradorFinal60712.ts'),
 })
+const landingUtmAllowlist=load('lib/growth/landingUtmAllowlist.ts')
 const eventImports={
  '@/lib/growth/buyerRelatedClick':buyerRelatedClick,
  '@/lib/seo/buyerRelatedLinks':buyerRelatedLinks,
@@ -55,6 +56,7 @@ const eventImports={
  '@/lib/growth/cleanDownloadImpressionId':load('lib/growth/cleanDownloadImpressionId.ts',{'node:crypto':crypto}),
  '@/lib/consent':consent,
  '@/lib/growth/downloadUpsell':load('lib/growth/downloadUpsell.ts'),
+ '@/lib/growth/landingUtmAllowlist':landingUtmAllowlist,
  '@/lib/siteNovoSplit0812':siteNovoSplit,
  '@/lib/internalAccounts':internalAccounts,
 }

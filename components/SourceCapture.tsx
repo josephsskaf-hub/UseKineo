@@ -26,6 +26,10 @@ import {
   sanitizeAcquisitionReferrer,
 } from '@/lib/acquisitionSource'
 import { shouldRecordLandingSession } from '@/lib/growth/landingSessionEligibility'
+import {
+  allowedLandingUtmCampaign,
+  allowedLandingUtmMedium,
+} from '@/lib/growth/landingUtmAllowlist'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KINEO-ACQ-LANDING-SOURCE-2026-09-06 — O EVENTO DE POUSO SABIA A FONTE E NÃO
@@ -99,13 +103,21 @@ export default function SourceCapture() {
         }
 
         // KINEO-ACQ-LANDING-SOURCE-2026-09-06 — ver bloco acima.
+        // LANDING-UTM-CAMPAIGN-1012 — grava também `utm_medium` e `utm_campaign` sanitizados
+        // para separar DM Manychat (`dm` / `ponte_1012`) de bio (`social` / `bio`) nas sessões anônimas.
         let utmSource: string | null = null
+        let utmMedium: string | null = null
+        let utmCampaign: string | null = null
         let surface: string | null = null
         try {
           const rawUtm = new URLSearchParams(window.location.search).get('utm_source')
+          const sp = new URLSearchParams(window.location.search)
           surface = internalSurfaceLabel(rawUtm)
           // Rótulo interno NUNCA vira origem: ou é superfície, ou é utm externo.
+          // `utm_medium` e `utm_campaign` passam pela lista fechada aprovada (sem PII).
           utmSource = surface ? null : normalizedUtmSource(rawUtm)
+          utmMedium = surface ? null : allowedLandingUtmMedium(sp.get('utm_medium'))
+          utmCampaign = surface ? null : allowedLandingUtmCampaign(sp.get('utm_campaign'))
         } catch {
           // Query string é opcional.
         }
@@ -142,6 +154,8 @@ export default function SourceCapture() {
           device: deviceClass(), // KINEO-APARELHO-VISITA-0411
           referrer_host: referrerHost,
           utm_source: utmSource,
+          utm_medium: utmMedium,
+          utm_campaign: utmCampaign,
           surface,
           source,
           // O campo que torna o denominador legível: quantas sessões pousaram

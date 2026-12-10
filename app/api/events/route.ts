@@ -23,6 +23,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { botFamily, clientIp, hashIp, isLikelyBot, marcarPousoFrioCadastro, marcarRoboSemOrigem, ROBO_FAMILIA_0612 } from '@/lib/requestIdentity'
 import { businessAdsStamp } from '@/lib/growth/businessAdsAttribution'
 import { EVENTO_POUSO, carimbarPaisDaVisita } from '@/lib/growth/paisDaVisita' // KINEO-PAIS-NA-VISITA-0312
+import { sanitizarUtmPouso } from '@/lib/growth/landingUtmAllowlist' // LANDING-UTM-CAMPAIGN-1012
 import { SITE_NOVO_VISITOR_COOKIE, siteNovoMetadata } from '@/lib/siteNovoSplit0812'
 import { contaDaCasaExata, isInternalEmail } from '@/lib/internalAccounts'
 
@@ -611,6 +612,8 @@ export async function POST(req: NextRequest) {
     if (typeof marcarRoboSemOrigem === 'function') marcarRoboSemOrigem(name, stampedMetadata)
     // KINEO-VISITA-REAL-1012 — pouso direto em /signup ou /login sem nenhuma origem: is_bot=true + bot_reason próprio.
     if (typeof marcarPousoFrioCadastro === 'function') marcarPousoFrioCadastro(name, stampedMetadata, path)
+    // LANDING-UTM-CAMPAIGN-1012 — lista fechada de utm_medium/utm_campaign no pouso (bloqueia PII enviada direto ao coletor).
+    if (typeof sanitizarUtmPouso === 'function') sanitizarUtmPouso(name, stampedMetadata)
     const row: Record<string, unknown> = {
       name,
       user_id: userId,
