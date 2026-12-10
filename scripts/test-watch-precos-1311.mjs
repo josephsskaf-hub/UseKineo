@@ -25,7 +25,7 @@ function world(changes = {}, brl = false) {
     if (file === 'lib/checkoutTelemetry.ts') return { useCheckoutLaunch: () => ({ pending: null, error: null, launch: () => { throw Error('No checkout may run during SSR') } }) }
     if (file === 'lib/supabase/client.ts') return { createClient() { throw Error('No backend may run during SSR') } }
     if (file === 'components/pricing/PricingAudience.tsx') return { PricingAudienceTabs: () => React.createElement('div', { 'data-testid': 'pricing-audience-tabs' }), PricingTeamsBlock: Null }
-    if (file.startsWith('components/') && ![CARD, INCLUDES, 'components/pricing/TwoProductsPricing.tsx'].includes(file)) return new Proxy({ __esModule: true, default: Null, useKling4PaidAvailability: () => null }, { get(target, key) { return target[key] ?? Null } })
+    if (file.startsWith('components/') && ![CARD, INCLUDES, 'components/pricing/TwoProductsPricing.tsx', 'components/pricing/PlanFilmExample.tsx'].includes(file)) return new Proxy({ __esModule: true, default: Null, useKling4PaidAvailability: () => null }, { get(target, key) { return target[key] ?? Null } })
     if (file.endsWith('.json')) return JSON.parse(read(file))
     const exports = {}; cache.set(file, exports)
     let source = changes[file] ?? read(file)
@@ -35,6 +35,7 @@ function world(changes = {}, brl = false) {
     const code = ts.transpileModule(source, { fileName: file, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText
     vm.runInNewContext(code, { exports, require(name) {
       if (name === 'react' || name.startsWith('react/')) return require(name)
+      if (name === './planFilmExample.css') return {}
       if (name === 'next/link') return { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) }
       if (name.startsWith('@/')) return load(name.slice(2))
       if (name.startsWith('.')) return load(path.posix.normalize(path.posix.join(path.posix.dirname(file), name)))
@@ -73,7 +74,9 @@ function verify(changes = {}) {
     check('toggle', nodes(tree, n => n.tag === 'button' && text(n) === 'Monthly').length === 1 && nodes(tree, n => n.tag === 'button' && text(n).startsWith('Annual')).length === 1 && !nodes(tree, n => n.attrs?.['data-testid'] === 'pricing-audience-tabs').length, 'one billing choice, business moved below')
     for (const card of cards) {
       const tier = card.attrs['data-tier'], details = nodes(card, n => n.tag === 'details')[0], button = nodes(card, n => hasClass(n, 'pv-cta'))[0]
-      check('structure', card.children.filter(n => n.tag !== '#text').length === 6, tier + ': six visible structural rows')
+      const example = card.children.find(n => hasClass(n, 'plan-film-example'))
+      check('structure', card.children.filter(n => n.tag !== '#text' && n !== example).length === 6, tier + ': six original rows remain')
+      check('example', example && nodes(example, n => n.tag === 'button').length === 1 && nodes(example, n => n.tag === 'video').length === 0, tier + ': example has a poster and loads video only on play')
       check('details', details && !Object.hasOwn(details.attrs, 'open') && text(details.children.find(n => n.tag === 'summary')) === "See what's included", tier + ': inclusion disclosure starts closed')
       check('cta', button?.parent === card && !hidden(button) && !Object.hasOwn(button.attrs, 'disabled'), tier + ': purchase/selection button remains outside disclosure')
       check('html', nodes(details, n => n.tag === 'table').length === 1 && /Each month, by engine/.test(text(details)) && /images/.test(text(details)) && /Or use your credits for/.test(text(details)), tier + ': hidden details retain real calculations and engine table in HTML')
@@ -105,11 +108,15 @@ const originals = Object.fromEntries([CLIENT, CARD, INCLUDES].map(file => [file,
 // saiu (foi para o acordeão único abaixo dos planos). Só esses dois trechos saem da comparação; o resto da grade segue byte a byte.
 const semDeltaConfianca = html => html.replace(/<p class="pv-films-or" data-kineo="plano-filmes-15">[\s\S]*?<\/p>/g, '').replace(/<p class="pv-caption" data-kineo="plano-nota">[\s\S]*?<\/p>/g, '').replace(/<details class="pv-more">[\s\S]*?<\/details>/g, '') // a nota da conta saiu da tabela e ficou visível no cartão
 const planGrid = html => { const g = html.match(/<section class="pv-stage"[^>]*>[\s\S]*?<\/section>/)?.[0]; return g && semDeltaConfianca(g) }
+// Undo only the approved permanent layout change when comparing with the original rollback HTML.
+const beforeFilmExamples = grid => grid
+  .replace(/<div class="plan-film-example">[\s\S]*?<\/div>/g, '')
+  .replace(/(<div class="pv-price">[\s\S]*?<\/div>)(<div class="pv-films"[^>]*>[\s\S]*?<\/div>)(<p class="pv-tag">[\s\S]*?<div class="pv-credits">[\s\S]*?<\/div>)([\s\S]*?<div class="pv-buy">)/g, '$3$2$4$1')
 for (const billing of ['monthly', 'annual']) for (const brl of [false, true]) {
   const actual = world({}, brl).render(false, billing)
   const original = world(originals, brl).render(false, billing)
   const label = billing + (brl ? '/BRL' : '/USD')
-  check('rollback', planGrid(actual) && normalizeStudioCopy(planGrid(actual)) === normalizeStudioCopy(planGrid(original)), 'closed flag preserves plan markup, prices and controls for ' + label)
+  check('rollback', planGrid(actual) && normalizeStudioCopy(beforeFilmExamples(planGrid(actual))) === normalizeStudioCopy(planGrid(original)), 'closed flag preserves plan content, prices and controls for ' + label)
   check('rollback', !actual.includes('class="pricing-blue pricing-watch ') && !actual.includes('class="pricing-watch-proof"') && !actual.includes('id="teams"'), 'preview-only surface is absent from /pricing for ' + label)
 }
 const baseline = checks

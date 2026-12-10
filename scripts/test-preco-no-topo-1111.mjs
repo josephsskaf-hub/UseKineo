@@ -42,7 +42,7 @@ function all(o = {}) {
   const cel = css.slice(css.indexOf('@media (max-width:900px)'))
   ok(/\.pv-toprice\{display:none;/.test(base) && /\.pv-toper\{display:none;/.test(base), 'computador: o preço do topo fica escondido (o cartão segue igual)')
   ok(/\.pv-toprice\{display:block\}/.test(cel) && /\.pv-toper\{display:block\}/.test(cel), 'celular: o preço aparece ao lado do nome')
-  ok(/\.pv-buy \.pv-price\{display:none\}/.test(cel) && !/\.pv-buy \.pv-price\{display:none\}/.test(base), 'celular: o preço de baixo some (sem repetir); computador: fica')
+  ok(/\.pv-head \.pv-price\{display:none\}/.test(cel) && !/\.pv-head \.pv-price\{display:none\}/.test(base), 'celular: o preço junto ao nome aparece uma vez; computador: aparece a versão horizontal')
   ok(!/\.pv-card\[data-popular=true\]\{order:-1\}/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'celular: o Creator não pula mais para antes do Starter')
   ok(!/\.pv-card\[data-tier=[^\]]*\]\{order:/.test(css), 'nenhuma outra troca de ordem')
   // 3) /pricing: com os cartões novos, o aviso de moeda vem DEPOIS dos cartões (e uma vez só).
@@ -69,8 +69,8 @@ const mutants = [
   ['topo mostra outro número', { [STAGE]: s(STAGE).replace('<span className="pv-toprice-n">{preco ? <><span className="pv-cur">{preco.simbolo}</span>{preco.valor}</> : props.amount}</span>', '<span className="pv-toprice-n">{props.was ?? props.amount}</span>') }],
   ['topo perde o riscado', { [STAGE]: s(STAGE).replace('<span className="pv-toprice" data-kineo="preco-no-topo">{props.was ? <span className="pv-was">{props.was}</span> : null}', '<span className="pv-toprice" data-kineo="preco-no-topo">') }],
   ['Creator volta a pular para o 1º lugar', { [STAGE]: s(STAGE).replace('@media (max-width:900px){.pv-grid{grid-template-columns:1fr;gap:20px}', '@media (max-width:900px){.pv-grid{grid-template-columns:1fr;gap:20px}.pv-card[data-popular=true]{order:-1}') }],
-  ['computador também perde o preço de baixo', { [STAGE]: s(STAGE).replace('.pv-toprice{display:none;margin-left:auto', '.pv-buy .pv-price{display:none}.pv-toprice{display:none;margin-left:auto') }],
-  ['celular repete o preço', { [STAGE]: s(STAGE).replace('.pv-buy .pv-price{display:none}', '') }],
+  ['computador também perde o preço', { [STAGE]: s(STAGE).replace('.pv-toprice{display:none;margin-left:auto', '.pv-head .pv-price{display:none}.pv-toprice{display:none;margin-left:auto') }],
+  ['celular repete o preço', { [STAGE]: s(STAGE).replace('.pv-head .pv-price{display:none}', '') }],
   ['aviso de moeda volta para cima', { [PRICING]: s(PRICING).replace(currencyNotice, '').replace('<section className="pv-stage"', match => {
     const note = s(PRICING).match(currencyNotice)?.[0]
     assert(note, 'encontrou o aviso usado de fato pelo palco novo')
