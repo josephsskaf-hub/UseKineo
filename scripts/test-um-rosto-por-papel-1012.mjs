@@ -13,7 +13,9 @@
 //  E2 · a cena fundida do pescador ("he" antes do marcador "man fishing"): sai o rapaz.
 //  N1 · não regressão: detetive, faroleiro, Twinkle, Kyoto e a egípcia de 02/12 — a chave ligada devolve os planos e o relato de antes.
 //  K  · a chave: 'internal' = só a casa; 'off' ninguém; a rota passa a chave nos dois passes e tira o @Image pela presença.
-// Mutantes: sem (a), sem (b), chave 'off', sem a decisão por trecho, antecedente sem o marcador, sem o pronome da outra pessoa, sem a ficha sem dono, contraste vira qualquer adjetivo, presença sem efeito,
+//  K2 · [prova paga 10/12] o render REAL da casa só liga o um-rosto com direcao_3011:true no corpo (o ensaio liga sozinho pelo dry_run); 'public' = o cliente
+//       entra pelo 'all' do 3011. Para provar o conserto com render pago da casa: mandar direcao_3011:true e conferir o corpo REAL, não só o ensaio.
+// Mutantes: sem (a), sem (b), chave 'off', rota: a casa sem exigir a direção, rota: a direção sem o direcao_3011, sem a decisão por trecho, antecedente sem o marcador, sem o pronome da outra pessoa, sem a ficha sem dono, contraste vira qualquer adjetivo, presença sem efeito,
 // rota sem a chave, rota sem a presença.
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -96,6 +98,12 @@ function checagens({ L, K }, rota) {
   ok(/referenciaUnica: presencaSemUmRosto1012\(ru1012, relato3011\.planos\.um_rosto_por_papel, r\.prompts\.length\)/.test(rota), 'K a rota não tira o @Image pela presença')
   { const iPasse = rota.indexOf("acrescentarSer: false, umRosto: typeof umRosto1012"), iRef = rota.indexOf('referenciaUnica: { ...a.timing.referenciaUnica, metades:'), iPres = rota.indexOf('referenciaUnica: presencaSemUmRosto1012(')
     ok(iPasse > 0 && iRef > iPasse && iPres > iRef, 'K a ordem: passe → referência por seção → presença') }
+  // K2 [prova paga 10/12, lição da CEO] o um-rosto só age DENTRO do passe 3011. No render REAL da casa o passe só roda com direcao_3011:true (o ensaio liga
+  // sozinho pelo dry_run): sem a chave no corpo, o render da casa sai pelo caminho antigo (37a83b57 e daba7f77 saíram assim). O cliente entra pelo 'all'.
+  ok(/const direcaoPedida3011 = body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true/.test(rota), 'K2 a direção da casa não é dry_run OU direcao_3011:true')
+  ok(/const fichaSoOndeCita3011 = fichaSoOndeCitaLigada\(FICHA_SO_ONDE_CITA_3011, isDryRunAccount\(user\.email\)\) && \(!isDryRunAccount\(user\.email\) \|\| direcaoPedida3011\) && /.test(rota), 'K2 o passe 3011 da casa não exige a direção (o render real da casa ligaria sem direcao_3011)')
+  ok(/if \(fichaSoOndeCita3011\) \{ try \{ const r3011 = fichaSoOndeCita\(\{ planos: classicScenePrompts,[^\n]*umRosto: umRosto1012/.test(rota) && /fichaSoOndeCita3011 !== 'undefined' && fichaSoOndeCita3011\) \{ try \{ const t3011[^\n]*umRosto: typeof umRosto1012/.test(rota), 'K2 o um-rosto roda fora do portão do passe 3011')
+  ok(L.FICHA_SO_ONDE_CITA_3011 === 'all' && L.fichaSoOndeCitaLigada(L.FICHA_SO_ONDE_CITA_3011, false) === true && L.umRostoPorPapelLigado('public', false) === true, "K2 com o um-rosto em 'public' o cliente não entraria pelo 'all' do 3011")
   return falhas
 }
 
@@ -119,6 +127,8 @@ const MUTANTES = [
 ]
 const MUTANTES_DA_ROTA = [
   ['rota sem a chave nos planos', (r) => r.replace(", umRosto: typeof umRosto1012 !== 'undefined' && umRosto1012 })", ' })')],
+  ['rota: a casa sem exigir a direção', (r) => r.replace('isDryRunAccount(user.email)) && (!isDryRunAccount(user.email) || direcaoPedida3011) && ', 'isDryRunAccount(user.email)) && ')],
+  ['rota: a direção sem o direcao_3011', (r) => r.replace('const direcaoPedida3011 = body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true', 'const direcaoPedida3011 = body.dry_run === true')],
   ['rota sem a presença', (r) => r.replace('referenciaUnica: presencaSemUmRosto1012(ru1012, relato3011.planos.um_rosto_por_papel, r.prompts.length)', 'referenciaUnica: ru1012')],
 ]
 const fonte = fs.readFileSync(MOD, 'utf8')
