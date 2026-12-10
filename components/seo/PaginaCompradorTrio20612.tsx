@@ -11,8 +11,9 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import { CITATION_BASE, CITATION_WATERMARK } from '@/lib/growth/citationAnswers'
 import { KINEO_ENGINE_LIST, KINEO_FREE_FILM_LINE } from '@/lib/growth/vsRivaisAnswers'
-import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { STARTER_MO } from '@/lib/marketingPrice'
+import { motoresNoIdioma, precoDeReferencia, starterPorMes, vozPorMotor } from '@/lib/seo/compradorLocal1012'
 import { houseFilms } from '@/lib/seo/houseFilmIdeas'
 import { PAGINA_CLARA_CLASSE } from '@/lib/seo/paginasIaClaras2110'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
@@ -74,41 +75,53 @@ const PAGE_CSS = [
 ].join('')
 
 function dynamicEnginesCell(lang: LoteCompradorTrio2Lang): string {
-  if (lang === 'de') return `Generierte Szenen mit den aktuellen Kineo-Motoren (${KINEO_ENGINE_LIST}).`
-  if (lang === 'es') return `Escenas generadas con los motores actuales de Kineo (${KINEO_ENGINE_LIST}).`
+  if (lang === 'de') return `Generierte Szenen mit den aktuellen Kineo-Motoren (${motoresNoIdioma(lang)}).`
+  if (lang === 'es') return `Escenas generadas con los motores actuales de Kineo (${motoresNoIdioma(lang)}).`
   return `Generated scenes on current Kineo engines (${KINEO_ENGINE_LIST}).`
 }
 
 function dynamicTrialAndPlansCell(lang: LoteCompradorTrio2Lang): string {
   if (lang === 'de') {
-    return `Erster ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern (mit Wasserzeichen); sauberes MP4 in bezahlten Plänen ab ${STARTER_MO}.`
+    return `Erster ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern (mit Wasserzeichen); sauberes MP4 in bezahlten Plänen ab ${starterPorMes(lang)}.`
   }
   if (lang === 'es') {
-    return `Primer video de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles (con marca de agua); MP4 limpio en planes de pago desde ${STARTER_MO}.`
+    return `Primer video de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles (con marca de agua); MP4 limpio en planes de pago desde ${starterPorMes(lang)}.`
   }
-  return `First film: ${KINEO_FREE_FILM_LINE} (watermarked); watermark-free MP4 on paid plans from ${STARTER_MO}.`
+  // KINEO-LIGA-PAGINAS-COMPRADOR-1012 — era "First film: the first one is a …" (redundante).
+  return `Your first film is a ${FREE_FILM_LABEL}${GRANT_COUNTRY_CLAUSE}, watermarked; watermark-free MP4 on paid plans from ${STARTER_MO}.`
 }
 
 function dynamicFaqAnswer(lang: LoteCompradorTrio2Lang, dynamic: LoteCompradorTrio2Faq['dynamic']): string {
   if (dynamic === 'trial') {
     if (lang === 'de') {
-      return `Ja: Neue Konten erhalten ihren ersten ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern, mit Wasserzeichen und ohne Kreditkarte. Bezahlte Pläne starten ab ${STARTER_MO} und entfernen das Wasserzeichen.`
+      return `Ja: Neue Konten erhalten ihren ersten ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern, mit Wasserzeichen und ohne Kreditkarte. Bezahlte Pläne starten ab ${starterPorMes(lang)} und entfernen das Wasserzeichen. ${precoDeReferencia(lang)}`
     }
     if (lang === 'es') {
-      return `Sí: las nuevas cuentas pueden crear su primer cortometraje de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles, con marca de agua y sin tarjeta. Los planes de pago empiezan desde ${STARTER_MO} para exportar sin marca de agua.`
+      return `Sí: las nuevas cuentas pueden crear su primer cortometraje de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles, con marca de agua y sin tarjeta. Los planes de pago empiezan desde ${starterPorMes(lang)} para exportar sin marca de agua. ${precoDeReferencia(lang)}`
     }
     return `Yes: on Kineo, ${KINEO_FREE_FILM_LINE}, with no card. ${CITATION_WATERMARK} Paid plans start at ${STARTER_MO}.`
   }
   if (dynamic === 'engines') {
     if (lang === 'de') {
-      return `Du wählst das Modell direkt im Studio aus den aktuellen Kineo-Motoren: ${KINEO_ENGINE_LIST}. Außerdem unterstützt Kineo ${NARRATION_LANGUAGES.length} Erzählsprachen inklusive Deutsch.`
+      return `Du wählst das Modell direkt im Studio aus den aktuellen Kineo-Motoren: ${motoresNoIdioma(lang)}. Außerdem unterstützt Kineo ${NARRATION_LANGUAGES.length} Erzählsprachen inklusive Deutsch.${vozPorMotor(lang)}`
     }
     if (lang === 'es') {
-      return `Eliges el motor directamente en el estudio entre los motores actuales de Kineo: ${KINEO_ENGINE_LIST}. Kineo también admite narración y subtítulos en ${NARRATION_LANGUAGES.length} idiomas, incluido el español.`
+      return `Eliges el motor directamente en el estudio entre los motores actuales de Kineo: ${motoresNoIdioma(lang)}. Kineo también admite narración y subtítulos en ${NARRATION_LANGUAGES.length} idiomas, incluido el español.`
     }
     return `You pick the engine by name inside Kineo: ${KINEO_ENGINE_LIST}. Kineo also supports narration and captions in ${NARRATION_LANGUAGES.length} languages.`
   }
   return ''
+}
+
+/**
+ * KINEO-LIGA-PAGINAS-COMPRADOR-1012 — o filme de exemplo foi feito num motor que saiu da oferta: o selo mostra o motor
+ * real e esta frase diz que é anterior. O nome vem do filme (houseFilms), nunca digitado; some se o motor voltar à lista.
+ */
+function notaMotorAnterior(lang: LoteCompradorTrio2Lang, engineName: string): string | null {
+  if (!engineName || KINEO_ENGINE_LIST.includes(engineName)) return null
+  if (lang === 'de') return `Erstellt mit ${engineName}, einem früheren Kineo-Motor; neue Filme entstehen mit den oben genannten aktuellen Motoren.`
+  if (lang === 'es') return `Hecho con ${engineName}, un motor anterior de Kineo; los videos nuevos usan los motores actuales indicados más arriba.`
+  return `Made on ${engineName}, an earlier Kineo engine; new films use the current engines listed above.`
 }
 
 function resolveRowKineo(lang: LoteCompradorTrio2Lang, row: LoteCompradorTrio2Row): string {
@@ -238,6 +251,9 @@ export default function PaginaCompradorTrio20612({ id }: { id: LoteCompradorTrio
               </div>
               <div>
                 <h3 className="lc26-step-t" style={{ fontSize: '1.12rem', marginBottom: 10 }}>{film.title}</h3>
+                {notaMotorAnterior(p.lang, film.engineName) ? (
+                  <p className="lc26-step-b" data-kineo="motor-anterior" style={{ marginBottom: 12 }}>{notaMotorAnterior(p.lang, film.engineName)}</p>
+                ) : null}
                 <p style={{ margin: '0 0 8px', fontSize: '.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--kpl-muted)' }}>
                   {p.filmPromptLabel}
                 </p>
@@ -290,7 +306,7 @@ export default function PaginaCompradorTrio20612({ id }: { id: LoteCompradorTrio
         <section className="lc26-pricing">
           <p>
             {p.pricingBannerPrefix}
-            <strong>{STARTER_MO}</strong>
+            <strong>{starterPorMes(p.lang)}</strong>
             {p.pricingBannerSuffix}
           </p>
           <Link href="/pricing" className="lc26-link">{p.pricingLinkLabel}</Link>

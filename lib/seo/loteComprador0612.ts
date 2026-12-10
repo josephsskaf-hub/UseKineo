@@ -9,7 +9,7 @@
 // lib/freeTierOffer.ts, lib/freeFilmPolicy.ts, lib/growth/vsRivaisAnswers.ts e lib/textLanguage.ts.
 
 export const LOTE_COMPRADOR_0612_MARK = 'KINEO-LOTE-COMPRADOR-0612'
-export const LOTE_COMPRADOR_0612_DATE = '2026-12-06'
+export const LOTE_COMPRADOR_0612_DATE = '2026-12-10'
 
 export type LoteComprador0612Id =
   | 'script_to_vertical_short_film'
@@ -20,9 +20,9 @@ export type LoteComprador0612Lang = 'en' | 'de' | 'fr'
 
 /** Chave independente por página (default = todas false → produção idêntica à main byte a byte). */
 export const LOTE_COMPRADOR_0612_FLAGS: Readonly<Record<LoteComprador0612Id, boolean>> = {
-  script_to_vertical_short_film: false,
-  de_ki_kurzfilm_aus_skript: false,
-  fr_generateur_court_metrage_ia_script: false,
+  script_to_vertical_short_film: true,
+  de_ki_kurzfilm_aus_skript: true,
+  fr_generateur_court_metrage_ia_script: true,
 }
 
 export const LOTE_COMPRADOR_0612_IDS: readonly LoteComprador0612Id[] = [
@@ -169,12 +169,12 @@ export const LOTE_COMPRADOR_0612_PAGES: Readonly<Record<LoteComprador0612Id, Lot
     filmSectionTitle: 'Real short film made in Kineo',
     filmSectionSub: 'An unedited Kineo-owned vertical film, not a mockup. Customer videos stay private.',
     filmHonestNote: null,
-    filmPromptLabel: 'Story premise that opened this film',
+    filmPromptLabel: 'A premise like the one behind this film',
     filmCtaLabel: 'Use this idea →',
     hooksTitle: 'Three script premises ready to open in the editor',
     hooksSub: 'Click any premise to load it in the film editor; edit or replace it with your own script before generating.',
     hooks: [
-      'In 1872, a merchant ship was found drifting in the Atlantic with warm meals on the table and zero crew on board.',
+      'In 1872, a merchant ship was found drifting in the Atlantic in perfect condition, with its cargo intact and not a single crew member on board.',
       'A lighthouse keeper logged three ships passing the reef that night. Harbor records prove only two existed.',
       'For a hundred years, commuters walked past a sealed doorway in the subway that led to an untouched 1920s platform.',
     ],
@@ -214,18 +214,18 @@ export const LOTE_COMPRADOR_0612_PAGES: Readonly<Record<LoteComprador0612Id, Lot
     description: 'Verwandle dein fertiges Skript oder eine kurze Idee in einen kompletten 9:16-Kurzfilm mit deutscher KI-Stimme, generierten Szenen, Untertiteln und Musik.',
     eyebrow: 'KI-Kurzfilme · 9:16 Hochformat · Deutsch',
     h1: 'KI-Kurzfilm aus deinem Skript im 9:16-Hochformat',
-    lead: 'Die meisten KI-Videotools liefern nur einzelne stumme Clips von wenigen Sekunden ohne Stimme oder Handlung. Kineo verwandelt dein fertiges Skript oder eine kurze Idee in einen kompletten 9:16-Kurzfilm: deutsche KI-Sprecherstimme, abgestimmte generierte Szenen, direkt eingebrannte Untertitel und Musik — fertig als ein MP4 ohne Kamera und ohne Schnittprogramm.',
+    lead: 'Die meisten KI-Videotools liefern nur einzelne stumme Clips von wenigen Sekunden – ohne Erzählstimme, Handlung oder Untertitel. Kineo verwandelt dein fertiges Skript oder eine kurze Idee in einen kompletten 9:16-Kurzfilm: deutsche KI-Sprecherstimme, abgestimmte generierte Szenen, direkt eingebrannte Untertitel und Musik — fertig als ein MP4 ohne Kamera und ohne Schnittprogramm.',
     ctaLabel: 'Skript im Editor öffnen →',
     navCtaLabel: 'Film erstellen',
     ctaHelperPrefix: 'Öffnet den Editor mit der Beispielidee „',
-    ctaHelperSuffix: '“ vorausgefüllt (Sprache: Deutsch). Es wird nichts gerendert, bis du auf Generate klickst.',
+    ctaHelperSuffix: '“ vorausgefüllt (Sprache: Deutsch). Es wird nichts gerendert, bis du auf „Generate“ klickst.',
     tableTitle: 'Einzelclip-KI-Tools vs. kompletter KI-Kurzfilm',
     tableSub: 'Was sich ändert, wenn deutsche Stimme, Szenen, Untertitel und MP4-Export in einem Schritt entstehen.',
     tableCols: ['Schritt', 'Einzelclip-KI-Tools', 'Kineo KI-Kurzfilm-Studio'],
     tableRows: [
       {
         stage: 'Eingabe',
-        singleClip: 'Einzelner Bild-Prompt für jeden kurzen Clip',
+        singleClip: 'Separater Prompt für jeden kurzen Clip',
         kineo: 'Eigenes deutsches Skript einfügen oder kurze Geschichte eingeben',
       },
       {
@@ -261,13 +261,13 @@ export const LOTE_COMPRADOR_0612_PAGES: Readonly<Record<LoteComprador0612Id, Lot
     filmSectionTitle: 'Echter Kurzfilm aus dem Kineo-Studio',
     filmSectionSub: 'Ein eigenes Beispielvideo von Kineo — kein Mockup. Kundenfilme bleiben immer privat.',
     filmHonestNote: 'Hinweis: Dieses Beispielvideo wurde auf Englisch vertont; im Editor erstellst du denselben 9:16-Ablauf direkt mit deutscher KI-Stimme und deutschen Untertiteln.',
-    filmPromptLabel: 'Idee, aus der dieser Beispielfilm entstand',
+    filmPromptLabel: 'Ähnliche Idee zum Ausprobieren',
     filmCtaLabel: 'Mit deutscher Stimme starten →',
     hooksTitle: 'Drei deutsche Filmideen zum direkten Start',
     hooksSub: 'Jede Karte öffnet den Editor mit deutscher Sprache und der Idee vorausgefüllt — vor dem Rendern frei bearbeitbar.',
     hooks: [
-      'Im Jahr 1872 treibt ein Handelsschiff unversehrt im Atlantik: das Essen steht noch auf dem Tisch, aber die gesamte Besatzung ist verschwunden.',
-      'Unter dem Zentrum von Berlin liegen vergessene Tunnel, an denen jeden Tag tausende Pendler vorbeifahren, ohne die Tür zu bemerken.',
+      'Im Jahr 1872 treibt ein Handelsschiff unversehrt im Atlantik: die Ladung ist unberührt, aber die gesamte Besatzung ist verschwunden.',
+      'Unter dem Zentrum von Berlin liegen vergessene Tunnel, an denen jeden Tag tausende Pendler vorbeifahren, ohne den versteckten Eingang zu bemerken.',
       'Ein Leuchtturmwärter trägt in einer Sturmnacht drei Schiffe ins Logbuch ein — im Hafenregister existierten jedoch nur zwei.',
     ],
     faqTitle: 'Häufige Fragen',
@@ -310,7 +310,7 @@ export const LOTE_COMPRADOR_0612_PAGES: Readonly<Record<LoteComprador0612Id, Lot
     ctaLabel: 'Ouvrir l’éditeur de script →',
     navCtaLabel: 'Créer un film',
     ctaHelperPrefix: 'Ouvre l’éditeur avec l’idée d’exemple « ',
-    ctaHelperSuffix: ' » préremplie (langue : français). Rien n’est généré avant votre clic sur Generate.',
+    ctaHelperSuffix: ' » préremplie (langue : français). Rien n’est généré tant que vous n’avez pas cliqué sur « Generate ».',
     tableTitle: 'Générateurs de clips isolés vs studio court-métrage Kineo',
     tableSub: 'Ce qui change quand la voix off française, les scènes, les sous-titres et l’export MP4 se font en une étape.',
     tableCols: ['Étape', 'Générateurs de clips isolés', 'Studio court-métrage Kineo'],
@@ -322,7 +322,7 @@ export const LOTE_COMPRADOR_0612_PAGES: Readonly<Record<LoteComprador0612Id, Lot
       },
       {
         stage: 'Format et export',
-        singleClip: 'Clips muets bruts à assembler sur timeline',
+        singleClip: 'Clips muets bruts à assembler dans un logiciel de montage',
         kineo: 'Un seul MP4 vertical 9:16 fini pour Shorts, Reels et TikTok',
       },
       {
@@ -332,7 +332,7 @@ export const LOTE_COMPRADOR_0612_PAGES: Readonly<Record<LoteComprador0612Id, Lot
       },
       {
         stage: 'Moteurs vidéo',
-        singleClip: 'Un seul modèle figé ou banques d’images répétitives',
+        singleClip: 'Un seul modèle figé ou vidéos de stock répétitives',
         kineo: '',
         dynamic: 'engines',
       },
@@ -347,12 +347,12 @@ export const LOTE_COMPRADOR_0612_PAGES: Readonly<Record<LoteComprador0612Id, Lot
     steps: [
       { n: '1', title: 'Collez votre script ou une idée', body: 'Collez votre texte narratif pour conserver vos phrases exactes, ou écrivez une idée courte que Kineo structure en scènes.' },
       { n: '2', title: 'Choisissez français, style et durée', body: 'Le lien ouvre l’éditeur déjà réglé sur le français ; vous vérifiez le script et le format avant toute génération.' },
-      { n: '3', title: 'Téléchargez un seul MP4 prêt à poster', body: 'Kineo génère les scènes, ajoute la voix off française, incruste les sous-titres et exporte le fichier MP4 complet.' },
+      { n: '3', title: 'Téléchargez un seul MP4 prêt à publier', body: 'Kineo génère les scènes, ajoute la voix off française, incruste les sous-titres et exporte le fichier MP4 complet.' },
     ],
     filmId: '90bd8367-60c6-4811-8fdd-3a5b0200eec6',
     filmSectionTitle: 'Court-métrage réel créé dans Kineo',
-    filmSectionSub: 'Une vidéo détenue par Kineo, sans maquette. Les vidéos des clients restent privées.',
-    filmHonestNote: 'Note transparente : cette démonstration a été narrée en anglais ; dans l’éditeur, vous lancez exactement le même flux 9:16 avec voix off et sous-titres en français.',
+    filmSectionSub: 'Une vidéo appartenant à Kineo, pas une maquette. Les vidéos des clients restent privées.',
+    filmHonestNote: 'À noter : cette démonstration a été narrée en anglais ; dans l’éditeur, vous lancez exactement le même flux 9:16 avec voix off et sous-titres en français.',
     filmPromptLabel: 'Idée à l’origine de ce film de démonstration',
     filmCtaLabel: 'Essayer en français →',
     hooksTitle: 'Trois idées de récits en français prêtes à ouvrir',

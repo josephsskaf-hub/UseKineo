@@ -75,20 +75,21 @@ const sitemapSrc = read(SITEMAP_PATH)
 const llmsSrc = read(LLMS_PATH)
 const pageSrcs = PAGE_FILES.map(read)
 
-// R1: chaves independentes (default OFF)
+// R1: chaves independentes (default ON desde 10/12, dono "liga as páginas", depois da leitura da tradução)
 function checkR1(m, cSrc, pSrcs) {
   assert.equal(m.LOTE_COMPRADOR_TRIO2_0612_IDS.length, 3, 'R1: exatamente 3 páginas no Trio 2')
   for (const id of m.LOTE_COMPRADOR_TRIO2_0612_IDS) {
-    assert.equal(m.LOTE_COMPRADOR_TRIO2_0612_FLAGS[id], false, `R1: chave ${id} tem de nascer desligada (false)`)
-    assert.equal(m.loteCompradorTrio2Aberto(id, m.LOTE_COMPRADOR_TRIO2_0612_FLAGS, 'production'), false, `R1: ${id} desligada tem de dar 404 em produção`)
-    assert.equal(m.loteCompradorTrio2Aberto(id, m.LOTE_COMPRADOR_TRIO2_0612_FLAGS, 'development'), true, `R1: ${id} abre em dev para fotos`)
-    assert.deepEqual(m.loteCompradorTrio2Robots(id, m.LOTE_COMPRADOR_TRIO2_0612_FLAGS), { index: false, follow: false }, `R1: ${id} desligada tem de ser noindex`)
+    assert.equal(m.LOTE_COMPRADOR_TRIO2_0612_FLAGS[id], true, `R1: chave ${id} tem de estar ligada (true) — dono 10/12 "liga as páginas"`)
+    assert.equal(m.loteCompradorTrio2Aberto(id, m.LOTE_COMPRADOR_TRIO2_0612_FLAGS, 'production'), true, `R1: ${id} ligada tem de abrir em produção`)
+    assert.equal(m.loteCompradorTrio2Robots(id, m.LOTE_COMPRADOR_TRIO2_0612_FLAGS), undefined, `R1: ${id} ligada tem de ser indexável`)
+    const onlyOff = { ...m.LOTE_COMPRADOR_TRIO2_0612_FLAGS, [id]: false }
+    assert.equal(m.loteCompradorTrio2Aberto(id, onlyOff, 'production'), false, `R1: ${id} de volta a false tem de dar 404 em produção`)
+    assert.equal(m.loteCompradorTrio2Aberto(id, onlyOff, 'development'), true, `R1: ${id} abre em dev para fotos`)
+    assert.deepEqual(m.loteCompradorTrio2Robots(id, onlyOff), { index: false, follow: false }, `R1: ${id} de volta a false tem de ser noindex`)
+    for (const other of m.LOTE_COMPRADOR_TRIO2_0612_IDS) {
+      if (other !== id) assert.equal(m.loteCompradorTrio2Aberto(other, onlyOff, 'production'), true, `R1: irmã ${other} segue aberta quando só ${id} fecha`)
+    }
   }
-  const oneOn = { ...m.LOTE_COMPRADOR_TRIO2_0612_FLAGS, es_generador_cortometrajes_ia_guion: true }
-  assert.equal(m.loteCompradorTrio2Aberto('es_generador_cortometrajes_ia_guion', oneOn, 'production'), true, 'R1: chave ligada abre em produção')
-  assert.equal(m.loteCompradorTrio2Robots('es_generador_cortometrajes_ia_guion', oneOn), undefined, 'R1: chave ligada indexa')
-  assert.equal(m.loteCompradorTrio2Aberto('ai_narrated_documentary_shorts', oneOn, 'production'), false, 'R1: irmã en segue fechada')
-  assert.equal(m.loteCompradorTrio2Aberto('de_ki_story_videos_erstellen', oneOn, 'production'), false, 'R1: irmã de segue fechada')
   assert.match(cSrc, /if \(!loteCompradorTrio2Aberto\(id\)\) notFound\(\)/, 'R1: componente sem trava notFound')
   assert.match(cSrc, /robots: loteCompradorTrio2Robots\(id\)/, 'R1: metadata sem trava robots')
   for (let i = 0; i < pSrcs.length; i++) {
@@ -97,21 +98,26 @@ function checkR1(m, cSrc, pSrcs) {
   }
 }
 checkR1(mod, compSrc, pageSrcs)
-pass('R1: todas as 3 chaves nascem false (404 + noindex em produção; abertas em dev; independentes entre si)')
+pass('R1: as 3 chaves estão true (abertas e indexáveis em produção); voltar uma a false fecha só ela (404 + noindex) e as irmãs seguem abertas')
 
 {
-  const badFlags = { ...mod.LOTE_COMPRADOR_TRIO2_0612_FLAGS, ai_narrated_documentary_shorts: true }
-  assert.throws(() => checkR1({ ...mod, LOTE_COMPRADOR_TRIO2_0612_FLAGS: badFlags }, compSrc, pageSrcs), /nascer desligada/)
+  const badFlags = { ...mod.LOTE_COMPRADOR_TRIO2_0612_FLAGS, ai_narrated_documentary_shorts: false }
+  assert.throws(() => checkR1({ ...mod, LOTE_COMPRADOR_TRIO2_0612_FLAGS: badFlags }, compSrc, pageSrcs), /tem de estar ligada/)
   const badComp = compSrc.replace('if (!loteCompradorTrio2Aberto(id)) notFound()', '')
   assert.throws(() => checkR1(mod, badComp, pageSrcs), /trava notFound/)
-  pass('R1 mutantes (chave default true; componente sem notFound) ficam vermelhos')
+  pass('R1 mutantes (chave de volta para OFF; componente sem notFound) ficam vermelhos')
 }
 
 // R2: sitemap e /llms.txt byte a byte com a main quando OFF
 function checkR2(m, sSrc, lSrc) {
-  assert.deepEqual(m.loteCompradorTrio2SitemapPaths(m.LOTE_COMPRADOR_TRIO2_0612_FLAGS), [], 'R2: sitemap = 0 rotas quando todas false')
-  assert.equal(m.loteCompradorTrio2LlmsLines('https://www.usekineo.com', m.LOTE_COMPRADOR_TRIO2_0612_FLAGS), '', 'R2: llms.txt = string vazia quando todas false')
-  const oneOn = { ...m.LOTE_COMPRADOR_TRIO2_0612_FLAGS, de_ki_story_videos_erstellen: true }
+  const allOff = Object.fromEntries(m.LOTE_COMPRADOR_TRIO2_0612_IDS.map((id) => [id, false]))
+  const onPaths = m.loteCompradorTrio2SitemapPaths(m.LOTE_COMPRADOR_TRIO2_0612_FLAGS)
+  assert.equal(onPaths.length, 3, 'R2: sitemap tem de listar as 3 rotas ligadas')
+  const llmsOn = m.loteCompradorTrio2LlmsLines('https://www.usekineo.com', m.LOTE_COMPRADOR_TRIO2_0612_FLAGS)
+  for (const p of onPaths) assert.ok(llmsOn.includes('https://www.usekineo.com' + p), `R2: llms.txt tem de listar ${p} ligada`)
+  assert.deepEqual(m.loteCompradorTrio2SitemapPaths(allOff), [], 'R2: sitemap tem de receber 0 rotas quando todas false')
+  assert.equal(m.loteCompradorTrio2LlmsLines('https://www.usekineo.com', allOff), '', 'R2: llms.txt tem de receber string vazia quando todas false')
+  const oneOn = { ...allOff, de_ki_story_videos_erstellen: true }
   assert.deepEqual(m.loteCompradorTrio2SitemapPaths(oneOn), ['/de/ki-story-videos-erstellen'], 'R2: sitemap recebe só a ligada')
   const llmsOne = m.loteCompradorTrio2LlmsLines('https://www.usekineo.com', oneOn)
   assert.ok(llmsOne.includes('https://www.usekineo.com/de/ki-story-videos-erstellen'), 'R2: llms inclui só a ligada')
@@ -120,11 +126,13 @@ function checkR2(m, sSrc, lSrc) {
   assert.match(lSrc, /loteCompradorTrio2LlmsLines\(BASE\)/, 'R2: llms.txt lê loteCompradorTrio2LlmsLines(BASE)')
 }
 checkR2(mod, sitemapSrc, llmsSrc)
-pass('R2: sitemap e /llms.txt = 0 rotas / 0 bytes com chaves OFF e seletivos quando ON')
+pass('R2: sitemap e /llms.txt listam as 3 rotas ligadas; 0 rotas / 0 bytes com todas OFF e seletivos por chave')
 
 {
-  const badMod = { ...mod, loteCompradorTrio2SitemapPaths: () => ['/ai-narrated-documentary-shorts'] }
+  const badMod = { ...mod, loteCompradorTrio2SitemapPaths: () => mod.loteCompradorTrio2SitemapPaths(mod.LOTE_COMPRADOR_TRIO2_0612_FLAGS) } // ignora as flags: devolve as 3 rotas mesmo com todas OFF
   assert.throws(() => checkR2(badMod, sitemapSrc, llmsSrc), /0 rotas/)
+  const emptyMod = { ...mod, loteCompradorTrio2SitemapPaths: () => [] }
+  assert.throws(() => checkR2(emptyMod, sitemapSrc, llmsSrc), /3 rotas ligadas/)
   pass('R2 mutante (função ignorando flags OFF) fica vermelho')
 }
 
@@ -176,5 +184,39 @@ function checkR4(m, cSrc, films) {
 }
 checkR4(mod, compSrc, houseMod.houseFilms())
 pass('R4: filmes reais em houseFilms(), CTAs enxutos para /create/film com language=en/de/es e <style> seguro para hidratação')
+
+// R5 (KINEO-LIGA-PAGINAS-COMPRADOR-1012): leitura de tradução e honestidade antes de ligar
+function checkR5(m, mSrc, cSrc) {
+  assert.doesNotMatch(mSrc + '\n' + cSrc, /\(language=/, 'R5: parâmetro "(language=xx)" vazando no texto público')
+  for (const fn of ['starterPorMes(lang)', 'motoresNoIdioma(lang)', 'precoDeReferencia(lang)', 'starterPorMes(p.lang)']) {
+    assert.ok(cSrc.includes(fn), `R5: componente precisa usar ${fn} (preço e motores no idioma da página)`)
+  }
+  assert.doesNotMatch(cSrc, /<strong>\{STARTER_MO\}<\/strong>/, 'R5: faixa de preço com "/mo" em inglês nas páginas de/es')
+  assert.match(cSrc, /notaMotorAnterior\(p\.lang, film\.engineName\)/, 'R5: selo de motor anterior ausente no filme de exemplo')
+  assert.doesNotMatch(cSrc, /First film: \$\{KINEO_FREE_FILM_LINE\}/, 'R5: "First film: the first one is" redundante')
+  const en = m.LOTE_COMPRADOR_TRIO2_0612_PAGES.ai_narrated_documentary_shorts
+  assert.doesNotMatch(en.hooks.join(' '), /In 1914, Ernest Shackleton/, 'R5: Endurance ficou preso em 1915, não 1914')
+  assert.doesNotMatch(en.filmSectionSub, /single premise/, 'R5: o filme saiu de um roteiro, não de uma premissa')
+  const de = m.LOTE_COMPRADOR_TRIO2_0612_PAGES.de_ki_story_videos_erstellen
+  assert.doesNotMatch(de.hooks.join(' '), /Alpen-Dorf/, 'R5: "Alpen-Dorf" → "Alpendorf"')
+  const es = m.LOTE_COMPRADOR_TRIO2_0612_PAGES.es_generador_cortometrajes_ia_guion
+  assert.doesNotMatch(mSrc, /subtítulos quemados/, 'R5: "subtítulos quemados" → "subtítulos incrustados"')
+  assert.doesNotMatch(es.hooks.join(' '), /mesa seguía servida/, 'R5: lenda da mesa posta nas ilhas Flannan')
+}
+checkR5(mod, modSrc, compSrc)
+{
+  const helper = loadTs('lib/seo/compradorLocal1012.ts')
+  assert.equal(helper.motoresNoIdioma('es', 'Kling 4.0, MiniMax H3 and Seedance 2.5 (paid plans)'), 'Kling 4.0, MiniMax H3 y Seedance 2.5 (planes de pago)')
+  assert.doesNotMatch(helper.starterPorMes('de') + helper.starterPorMes('es'), /\/mo\b/, 'R5: "/mo" em de/es')
+}
+pass('R5: sem "(language=xx)", preço e motores no idioma, selo de motor anterior, Endurance 1915 e sem lendas')
+
+{
+  assert.throws(() => checkR5(mod, modSrc + "\nconst x = '(language=es)'", compSrc), /language=xx/)
+  assert.throws(() => checkR5(mod, modSrc, compSrc.replaceAll('motoresNoIdioma(lang)', 'KINEO_ENGINE_LIST')), /motoresNoIdioma/)
+  const badEn = { ...mod.LOTE_COMPRADOR_TRIO2_0612_PAGES.ai_narrated_documentary_shorts, hooks: ['a', 'In 1914, Ernest Shackleton’s ship', 'c'] }
+  assert.throws(() => checkR5({ ...mod, LOTE_COMPRADOR_TRIO2_0612_PAGES: { ...mod.LOTE_COMPRADOR_TRIO2_0612_PAGES, ai_narrated_documentary_shorts: badEn } }, modSrc, compSrc), /1915/)
+  pass('R5 mutantes (language= vazando; motores sem idioma; Endurance 1914) ficam vermelhos')
+}
 
 console.log(`\nPASS (${ok} verificações com mutantes) — KINEO-LOTE-COMPRADOR-TRIO2-0612`)

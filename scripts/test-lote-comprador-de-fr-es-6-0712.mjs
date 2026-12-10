@@ -39,34 +39,42 @@ const compSrc = readNorm('components/seo/PaginaCompradorDeFrEs60712.tsx')
 const modSrc = readNorm('lib/seo/loteCompradorDeFrEs60712.ts')
 const combined = modSrc + '\n' + compSrc
 
-// R1: 6 chaves independentes (2 de · 2 fr · 2 es), todas false por padrão; ligar 1 abre só ela
-function checkFlagsOff(mod) {
+// R1: 6 chaves independentes (2 de · 2 fr · 2 es), todas true por padrão (dono 10/12 14:34 "liga as páginas", depois da leitura
+// da tradução); voltar 1 chave a false fecha só ela (404 + noindex).
+function checkFlagsOn(mod) {
   assert.equal(mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_IDS.length, 6)
   const langCounts = { de: 0, fr: 0, es: 0 }
   for (const id of mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_IDS) {
     const p = mod.loteCompradorDeFrEs6Page(id)
     langCounts[p.lang] = (langCounts[p.lang] ?? 0) + 1
-    assert.equal(mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_FLAGS[id], false, `R1: ${id} deve nascer false`)
-    assert.equal(mod.loteCompradorDeFrEs6Aberto(id, mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_FLAGS, 'production'), false)
-    assert.equal(mod.loteCompradorDeFrEs6Aberto(id, mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_FLAGS, 'development'), true)
-    assert.deepEqual(mod.loteCompradorDeFrEs6Robots(id), { index: false, follow: false })
-    const onlyOn = { ...mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_FLAGS, [id]: true }
-    assert.equal(mod.loteCompradorDeFrEs6Aberto(id, onlyOn, 'production'), true)
-    assert.equal(mod.loteCompradorDeFrEs6Robots(id, onlyOn), undefined)
+    assert.equal(mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_FLAGS[id], true, `R1: ${id} deve estar true (liga as páginas, 10/12)`)
+    assert.equal(mod.loteCompradorDeFrEs6Aberto(id, mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_FLAGS, 'production'), true)
+    assert.equal(mod.loteCompradorDeFrEs6Robots(id, mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_FLAGS), undefined)
+    const onlyOff = { ...mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_FLAGS, [id]: false }
+    assert.equal(mod.loteCompradorDeFrEs6Aberto(id, onlyOff, 'production'), false)
+    assert.equal(mod.loteCompradorDeFrEs6Aberto(id, onlyOff, 'development'), true)
+    assert.deepEqual(mod.loteCompradorDeFrEs6Robots(id, onlyOff), { index: false, follow: false })
     for (const other of mod.LOTE_COMPRADOR_DE_FR_ES_6_0712_IDS) {
-      if (other !== id) assert.equal(mod.loteCompradorDeFrEs6Aberto(other, onlyOn, 'production'), false)
+      if (other !== id) assert.equal(mod.loteCompradorDeFrEs6Aberto(other, onlyOff, 'production'), true)
     }
   }
   assert.deepEqual(langCounts, { de: 2, fr: 2, es: 2 }, 'R1: distribuição exata 2 de · 2 fr · 2 es')
 }
-checkFlagsOff(m)
+checkFlagsOn(m)
+{
+  const allOffMut = Object.fromEntries(m.LOTE_COMPRADOR_DE_FR_ES_6_0712_IDS.map((id) => [id, false]))
+  assert.throws(() => checkFlagsOn({ ...m, LOTE_COMPRADOR_DE_FR_ES_6_0712_FLAGS: allOffMut }), /deve estar true/, 'R1 mutante: chaves de volta a false têm de ficar vermelhas')
+}
 assert.match(compSrc, /if\s*\(!loteCompradorDeFrEs6Aberto\(id\)\)\s*notFound\(\)/)
-console.log('ok   R1: 6/6 chaves (2 de · 2 fr · 2 es) OFF por padrão (404 + noindex em prod; abertura seletiva por chave)')
+console.log('ok   R1: 6/6 chaves (2 de · 2 fr · 2 es) ON por padrão (abertas e indexáveis em prod; volta a OFF fecha só a própria, 404 + noindex; mutante OFF vermelho)')
 
-// R2: sitemap e llms.txt = 0 rotas / 0 bytes quando OFF; seletivos quando ON
-assert.deepEqual([...m.loteCompradorDeFrEs6SitemapPaths()], [])
-assert.equal(m.loteCompradorDeFrEs6LlmsLines('https://www.usekineo.com'), '')
-const oneOn = { ...m.LOTE_COMPRADOR_DE_FR_ES_6_0712_FLAGS, fr_generateur_video_explicative_ia_shorts: true }
+// R2: sitemap e llms.txt listam as 6 rotas quando ON; 0 rotas / 0 bytes quando todas OFF; seletivos por chave
+const allOff = Object.fromEntries(m.LOTE_COMPRADOR_DE_FR_ES_6_0712_IDS.map((id) => [id, false]))
+assert.equal([...m.loteCompradorDeFrEs6SitemapPaths()].length, 6, 'R2: as 6 rotas entram no sitemap quando ON')
+for (const p of m.loteCompradorDeFrEs6SitemapPaths()) assert.ok(m.loteCompradorDeFrEs6LlmsLines('https://www.usekineo.com').includes('https://www.usekineo.com' + p), `R2: llms.txt lista ${p}`)
+assert.deepEqual([...m.loteCompradorDeFrEs6SitemapPaths(allOff)], [])
+assert.equal(m.loteCompradorDeFrEs6LlmsLines('https://www.usekineo.com', allOff), '')
+const oneOn = { ...allOff, fr_generateur_video_explicative_ia_shorts: true }
 assert.deepEqual([...m.loteCompradorDeFrEs6SitemapPaths(oneOn)], ['/fr/generateur-video-explicative-ia-shorts'])
 assert.match(m.loteCompradorDeFrEs6LlmsLines('https://www.usekineo.com', oneOn), /\/fr\/generateur-video-explicative-ia-shorts/)
 const allOn = Object.fromEntries(m.LOTE_COMPRADOR_DE_FR_ES_6_0712_IDS.map((id) => [id, true]))
@@ -79,7 +87,7 @@ const sitemapSrc = readNorm('app/sitemap.ts')
 const llmsSrc = readNorm('app/llms.txt/route.ts')
 assert.match(sitemapSrc, /\.\.\.loteCompradorDeFrEs6SitemapPaths\(\)/)
 assert.match(llmsSrc, /loteCompradorDeFrEs6LlmsLines\(BASE\)/)
-console.log('ok   R2: sitemap e /llms.txt = 0 rotas / 0 bytes quando OFF e seletivos quando ON (0 it/nl/pl/ur/hi)')
+console.log('ok   R2: sitemap e /llms.txt com as 6 rotas quando ON, 0 rotas / 0 bytes quando todas OFF e seletivos por chave (0 it/nl/pl/ur/hi)')
 
 // R3: higiene comercial, preços, motores, idiomas e países
 assert.doesNotMatch(combined, /\$\s?\d|US\$\s?\d|€\s?\d|\d+\s?€/i, 'R3: zero preço literal')
@@ -166,8 +174,8 @@ assert.throws(() =>
 )
 assert.throws(() => assert.doesNotMatch('/de/kostenlos-ki-video', /free|kostenlos|gratuit|gratis/i))
 assert.throws(() => {
-  const longNav = loadTs('lib/seo/loteCompradorDeFrEs60712.ts', modSrc.replace("navCtaLabel: 'Créer vidéo',", "navCtaLabel: 'Créer une vidéo explicative',"))
+  const longNav = loadTs('lib/seo/loteCompradorDeFrEs60712.ts', modSrc.replace("navCtaLabel: 'Créer une vidéo',", "navCtaLabel: 'Créer une vidéo explicative',"))
   assert.ok(longNav.loteCompradorDeFrEs6Page('fr_generateur_video_explicative_ia_shorts').navCtaLabel.length <= 16)
 })
 console.log('ok   R6: 7/7 mutantes reprovados')
-console.log('\nPASS (6 novas páginas compradoras de/fr/es OFF · KINEO-LOTE-COMPRADOR-DE-FR-ES-6-0712)')
+console.log('\nPASS (6 novas páginas compradoras de/fr/es ON · KINEO-LOTE-COMPRADOR-DE-FR-ES-6-0712)')

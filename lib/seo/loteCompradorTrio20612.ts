@@ -9,7 +9,7 @@
 // lib/freeTierOffer.ts, lib/freeFilmPolicy.ts, lib/growth/vsRivaisAnswers.ts e lib/textLanguage.ts.
 
 export const LOTE_COMPRADOR_TRIO2_0612_MARK = 'KINEO-LOTE-COMPRADOR-TRIO2-0612'
-export const LOTE_COMPRADOR_TRIO2_0612_DATE = '2026-12-06'
+export const LOTE_COMPRADOR_TRIO2_0612_DATE = '2026-12-10'
 
 export type LoteCompradorTrio2Id =
   | 'ai_narrated_documentary_shorts'
@@ -20,9 +20,9 @@ export type LoteCompradorTrio2Lang = 'en' | 'de' | 'es'
 
 /** Chave independente por página (default = todas false → produção idêntica à main byte a byte). */
 export const LOTE_COMPRADOR_TRIO2_0612_FLAGS: Readonly<Record<LoteCompradorTrio2Id, boolean>> = {
-  ai_narrated_documentary_shorts: false,
-  de_ki_story_videos_erstellen: false,
-  es_generador_cortometrajes_ia_guion: false,
+  ai_narrated_documentary_shorts: true,
+  de_ki_story_videos_erstellen: true,
+  es_generador_cortometrajes_ia_guion: true,
 }
 
 export const LOTE_COMPRADOR_TRIO2_0612_IDS: readonly LoteCompradorTrio2Id[] = [
@@ -184,14 +184,14 @@ export const LOTE_COMPRADOR_TRIO2_0612_PAGES: Readonly<Record<LoteCompradorTrio2
     ],
     filmId: '83db8b63-b654-491e-a0aa-86ce1bc1f3d7',
     filmSectionTitle: 'Real documentary Short made in Kineo',
-    filmSectionSub: 'Rendered in the Kineo pipeline from a single premise — vertical 9:16 scenes, narration, captions, and sound.',
+    filmSectionSub: 'Rendered in the Kineo pipeline from a narration script — vertical 9:16 scenes, narration, captions, and sound.',
     filmPromptLabel: 'Sample documentary premise to test',
     filmCtaLabel: 'Load this premise in editor →',
     hooksTitle: 'Three documentary premises ready to test',
     hooksSub: 'Each link opens the Kineo editor with the premise pre-filled in English. Edit any fact before rendering.',
     hooks: [
       'In July 1958, a landslide in Lituya Bay, Alaska triggered a wave that stripped trees 524 meters up the mountainside.',
-      'In 1914, Ernest Shackleton’s ship Endurance was trapped in Antarctic pack ice — and every crew member still made it home.',
+      'In 1915, Ernest Shackleton’s ship Endurance was trapped in Antarctic pack ice — and every crew member still made it home.',
       'How the 1815 eruption of Mount Tambora cooled global summers and turned 1816 into the Year Without a Summer.',
     ],
     faqTitle: 'Frequently asked questions',
@@ -281,7 +281,7 @@ export const LOTE_COMPRADOR_TRIO2_0612_PAGES: Readonly<Record<LoteCompradorTrio2
       {
         n: '2',
         title: 'Stil, Sprache und Länge wählen',
-        body: 'Die Sprachausgabe startet auf Deutsch (language=de); Stil und Dauer lassen sich vor dem Render prüfen.',
+        body: 'Der Editor startet mit deutscher Sprachausgabe; Stil und Dauer legst du vor dem Rendern fest.',
       },
       {
         n: '3',
@@ -293,21 +293,21 @@ export const LOTE_COMPRADOR_TRIO2_0612_PAGES: Readonly<Record<LoteCompradorTrio2
     filmSectionTitle: 'Echtes Story-Beispiel aus dem Kineo-Studio',
     filmSectionSub: 'Direkt im Kineo-Workflow gerendert — 9:16-Szenen, Erzählstimme, Untertitel und Sound.',
     filmHonestNote:
-      'Hinweis zur Demo: Dieses Beispiel aus unserer Galerie ist auf Englisch vertont. Über die Buttons unten öffnet sich der Editor direkt auf Deutsch (language=de).',
+      'Hinweis zur Demo: Dieses Beispiel aus unserer Galerie ist auf Englisch vertont. Über die Buttons unten öffnet sich der Editor direkt auf Deutsch.',
     filmPromptLabel: 'Deutsche Story-Idee zum Testen',
     filmCtaLabel: 'Story auf Deutsch im Editor öffnen →',
     hooksTitle: 'Drei deutsche Story-Ideen zum direkten Ausprobieren',
-    hooksSub: 'Jeder Link öffnet den Editor mit vorausgefüllter Idee und deutscher Sprachausgabe (language=de).',
+    hooksSub: 'Jeder Link öffnet den Editor mit vorausgefüllter Idee und deutscher Sprachausgabe.',
     hooks: [
       'Ein verlassener Leuchtturm in der Nordsee sendet jede Nacht um drei Uhr ein kurzes Lichtsignal — obwohl das Kabel seit Jahren gekappt ist.',
       'Warum eine alte Taschenuhr aus dem Jahr 1924 ihrem neuen Besitzer drei Tage lang genau die falsche Uhrzeit anzeigt.',
-      'Eine kurze Geschichte über zwei Nachbarn im verschneiten Alpen-Dorf, die erst bei einem Stromausfall miteinander sprechen.',
+      'Eine kurze Geschichte über zwei Nachbarn in einem verschneiten Alpendorf, die erst bei einem Stromausfall miteinander sprechen.',
     ],
     faqTitle: 'Häufige Fragen',
     faqs: [
       {
         q: 'Erstellt Kineo Story-Videos mit deutscher Stimme und deutschen Untertiteln?',
-        a: 'Ja. Wenn du den Editor auf Deutsch (language=de) öffnest oder ein deutsches Skript einfügst, erzeugt Kineo die deutsche Erzählstimme und passende eingebrannte Untertitel direkt mit den Szenen.',
+        a: 'Ja. Wenn du den Editor auf Deutsch öffnest oder ein deutsches Skript einfügst, erzeugt Kineo die deutsche Erzählstimme und passende eingebrannte Untertitel direkt mit den Szenen.',
       },
       {
         q: 'Kann ich ein erstes Story-Video vor dem Abo testen?',
@@ -342,7 +342,7 @@ export const LOTE_COMPRADOR_TRIO2_0612_PAGES: Readonly<Record<LoteCompradorTrio2
     eyebrow: 'Guion a Cortometraje 9:16 · Español',
     h1: 'Convierte tu guion en un cortometraje vertical 9:16 con IA',
     lead:
-      'La mayoría de las herramientas de video con IA solo entregan clips sueltos y mudos de pocos segundos. Kineo convierte tu guion pegado o una idea breve en un cortometraje vertical 9:16 completo: narración en español, escenas generadas, subtítulos quemados y música, listo en un único archivo MP4.',
+      'La mayoría de las herramientas de video con IA solo entregan clips sueltos y mudos de pocos segundos. Kineo convierte tu guion pegado o una idea breve en un cortometraje vertical 9:16 completo: narración en español, escenas generadas, subtítulos incrustados y música, listo en un único archivo MP4.',
     navCtaLabel: 'Abrir estudio',
     ctaLabel: 'Abrir guion en el editor →',
     heroPricingLabel: 'Ver planes y precios →',
@@ -365,7 +365,7 @@ export const LOTE_COMPRADOR_TRIO2_0612_PAGES: Readonly<Record<LoteCompradorTrio2
       {
         stage: 'Voz y subtítulos',
         singleClip: 'App de locución aparte y subtitulado manual',
-        kineo: 'Narración en español sincronizada, subtítulos quemados y música en un paso',
+        kineo: 'Narración en español sincronizada, subtítulos incrustados y música en un paso',
       },
       {
         stage: 'Motores de video',
@@ -390,7 +390,7 @@ export const LOTE_COMPRADOR_TRIO2_0612_PAGES: Readonly<Record<LoteCompradorTrio2
       {
         n: '2',
         title: 'Elige voz en español, estilo y duración',
-        body: 'El editor abre en español (language=es) y te permite elegir estética y ritmo antes de generar.',
+        body: 'El editor abre en español y te permite elegir estética y ritmo antes de generar.',
       },
       {
         n: '3',
@@ -402,13 +402,13 @@ export const LOTE_COMPRADOR_TRIO2_0612_PAGES: Readonly<Record<LoteCompradorTrio2
     filmSectionTitle: 'Ejemplo real generado en Kineo',
     filmSectionSub: 'Renderizado directamente en Kineo — escenas verticales 9:16, narración, subtítulos y sonido.',
     filmHonestNote:
-      'Nota sobre la muestra: este ejemplo de la galería está narrado en inglés. Los botones de esta página abren el editor directamente en español (language=es).',
+      'Nota sobre la muestra: este ejemplo de la galería está narrado en inglés. Los botones de esta página abren el editor directamente en español.',
     filmPromptLabel: 'Idea en español lista para probar',
     filmCtaLabel: 'Probar esta idea en español →',
     hooksTitle: 'Tres ideas de guion en español listas para el editor',
-    hooksSub: 'Cada enlace abre el editor con el texto precargado y el idioma configurado en español (language=es).',
+    hooksSub: 'Cada enlace abre el editor con el texto precargado y el idioma configurado en español.',
     hooks: [
-      'En 1900, tres fareros desaparecieron sin dejar rastro en las islas Flannan y la mesa seguía servida para la cena.',
+      'En 1900, tres fareros desaparecieron sin dejar rastro en las islas Flannan, y nadie ha podido explicar qué pasó.',
       'Por qué una ciudad medieval bajo tierra en Capadocia podía albergar a miles de personas durante meses sin salir a la superficie.',
       'Un relojero descubre una carta escondida detrás de la esfera de un reloj de bolsillo que llevaba cien años detenido.',
     ],

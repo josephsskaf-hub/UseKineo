@@ -10,9 +10,8 @@ import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import { CITATION_BASE } from '@/lib/growth/citationAnswers'
-import { KINEO_ENGINE_LIST } from '@/lib/growth/vsRivaisAnswers'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { STARTER_MO } from '@/lib/marketingPrice'
+import { motoresNoIdioma, precoDeReferencia, starterPorMes, vozPorMotor } from '@/lib/seo/compradorLocal1012' // KINEO-LIGA-PAGINAS-COMPRADOR-1012: preço e motores no idioma da página
 import { houseFilms } from '@/lib/seo/houseFilmIdeas'
 import { PAGINA_CLARA_CLASSE } from '@/lib/seo/paginasIaClaras2110'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
@@ -75,39 +74,39 @@ const PAGE_CSS = [
 ].join('')
 
 function dynamicEnginesCell(lang: LoteCompradorDeFrEs6Lang): string {
-  if (lang === 'de') return `Generierte Szenen mit den aktuellen Kineo-Motoren (${KINEO_ENGINE_LIST}).`
-  if (lang === 'fr') return `Scènes générées sur les moteurs actuels de Kineo (${KINEO_ENGINE_LIST}).`
-  return `Escenas generadas con los motores actuales de Kineo (${KINEO_ENGINE_LIST}).`
+  if (lang === 'de') return `Generierte Szenen mit den aktuellen KI-Videomodellen von Kineo (${motoresNoIdioma(lang)}).`
+  if (lang === 'fr') return `Scènes générées sur les moteurs actuels de Kineo (${motoresNoIdioma(lang)}).`
+  return `Escenas generadas con los motores actuales de Kineo (${motoresNoIdioma(lang)}).`
 }
 
 function dynamicTrialAndPlansCell(lang: LoteCompradorDeFrEs6Lang): string {
   if (lang === 'de') {
-    return `Erster ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern (mit Wasserzeichen); sauberes MP4 in bezahlten Plänen ab ${STARTER_MO}.`
+    return `Erster ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern (mit Wasserzeichen); sauberes MP4 in bezahlten Plänen ab ${starterPorMes(lang)}.`
   }
   if (lang === 'fr') {
-    return `Premier film test de ${TRIAL_FREE_FILM_SECONDS} s gratuit dans les pays éligibles (avec filigrane) ; MP4 propre sur offre payante dès ${STARTER_MO}.`
+    return `Premier film test de ${TRIAL_FREE_FILM_SECONDS} s gratuit dans les pays éligibles (avec filigrane) ; MP4 propre sur offre payante dès ${starterPorMes(lang)}.`
   }
-  return `Primer video de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles (con marca de agua); MP4 limpio en planes de pago desde ${STARTER_MO}.`
+  return `Primer video de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles (con marca de agua); MP4 limpio en planes de pago desde ${starterPorMes(lang)}.`
 }
 
 function dynamicFaqAnswer(lang: LoteCompradorDeFrEs6Lang, dynamic: LoteCompradorDeFrEs6Faq['dynamic']): string {
   if (dynamic === 'trial') {
     if (lang === 'de') {
-      return `Ja: Neue Konten erhalten ihren ersten ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern, mit Wasserzeichen und ohne Kreditkarte. Bezahlte Pläne starten ab ${STARTER_MO} und entfernen das Wasserzeichen.`
+      return `Ja: Neue Konten erhalten ihren ersten ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern, mit Wasserzeichen und ohne Kreditkarte. Bezahlte Pläne starten ab ${starterPorMes(lang)} und entfernen das Wasserzeichen. ${precoDeReferencia(lang)}`
     }
     if (lang === 'fr') {
-      return `Oui : les nouveaux comptes bénéficient d’un premier film test de ${TRIAL_FREE_FILM_SECONDS} s gratuit dans les pays éligibles, avec filigrane et sans carte bancaire. Les plans payants démarrent dès ${STARTER_MO} pour exporter sans filigrane.`
+      return `Oui : les nouveaux comptes bénéficient d’un premier film test de ${TRIAL_FREE_FILM_SECONDS} s gratuit dans les pays éligibles, avec filigrane et sans carte bancaire. Les offres payantes commencent dès ${starterPorMes(lang)} pour exporter sans filigrane. ${precoDeReferencia(lang)}`
     }
-    return `Sí: las nuevas cuentas pueden crear su primer video de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles, con marca de agua y sin tarjeta. Los planes de pago empiezan desde ${STARTER_MO} para exportar sin marca de agua.`
+    return `Sí: las nuevas cuentas pueden crear su primer video de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles, con marca de agua y sin tarjeta. Los planes de pago empiezan desde ${starterPorMes(lang)} para exportar sin marca de agua. ${precoDeReferencia(lang)}`
   }
   if (dynamic === 'engines') {
     if (lang === 'de') {
-      return `Du wählst das Modell direkt im Studio aus den aktuellen Kineo-Motoren: ${KINEO_ENGINE_LIST}. Außerdem unterstützt Kineo ${NARRATION_LANGUAGES.length} Erzählsprachen inklusive Deutsch.`
+      return `Du wählst das Videomodell direkt im Studio: ${motoresNoIdioma(lang)}. Außerdem unterstützt Kineo ${NARRATION_LANGUAGES.length} Erzählsprachen inklusive Deutsch.${vozPorMotor(lang)}`
     }
     if (lang === 'fr') {
-      return `Vous choisissez le moteur directement dans Studio parmi les moteurs actuels de Kineo : ${KINEO_ENGINE_LIST}. Kineo prend aussi en charge ${NARRATION_LANGUAGES.length} langues de narration dont le français.`
+      return `Vous choisissez le moteur directement dans le Studio parmi les moteurs actuels de Kineo : ${motoresNoIdioma(lang)}. Kineo prend aussi en charge ${NARRATION_LANGUAGES.length} langues de narration, dont le français.${vozPorMotor(lang)}`
     }
-    return `Eliges el motor directamente en el estudio entre los motores actuales de Kineo: ${KINEO_ENGINE_LIST}. Kineo también admite narración y subtítulos en ${NARRATION_LANGUAGES.length} idiomas, incluido el español.`
+    return `Eliges el motor directamente en el estudio entre los motores actuales de Kineo: ${motoresNoIdioma(lang)}. Kineo también admite narración y subtítulos en ${NARRATION_LANGUAGES.length} idiomas, incluido el español.`
   }
   return ''
 }
@@ -293,7 +292,7 @@ export default function PaginaCompradorDeFrEs60712({ id }: { id: LoteCompradorDe
         <section className="lc27-pricing">
           <p>
             {p.pricingBannerPrefix}
-            <strong>{STARTER_MO}</strong>
+            <strong>{starterPorMes(p.lang)}</strong>
             {p.pricingBannerSuffix}
           </p>
           <Link href="/pricing" className="lc27-link">{p.pricingLinkLabel}</Link>
