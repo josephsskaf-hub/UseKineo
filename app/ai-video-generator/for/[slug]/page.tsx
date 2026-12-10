@@ -58,8 +58,8 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   const tool = getCitationTool(params.slug)
   if (tool) return citationToolMetadata(tool)
   const url = `${BASE}${intentPagePath(p.slug)}`
-  const title = p.slug === 'cartoon-youtube-shorts' ? 'Text to Cartoon YouTube Shorts | Kineo AI' : p.title
-  const description = p.slug === 'story-videos' ? STORY_VIDEO_COPY.description : `${p.intro.slice(0, 150).replace(/\s+\S*$/, '')}… Real films, ${OFFER_ENGINE_NAME[p.engine]} and generative engines, free trial with no card.`
+  const title = p.slug === 'cartoon-youtube-shorts' ? 'Text to Cartoon YouTube Shorts | Kineo AI' : p.slug === 'podcasters' ? 'AI Tool for Video Podcasts: Faceless Promo Shorts | Kineo' : p.title
+  const description = p.slug === 'story-videos' ? STORY_VIDEO_COPY.description : p.slug === 'podcasters' ? 'Turn a podcast episode idea into a faceless promo Short with AI narration, generated scenes and captions in Kineo. Compare engines and try in Studio.' : `${p.intro.slice(0, 150).replace(/\s+\S*$/, '')}… Real films, ${OFFER_ENGINE_NAME[p.engine]} and generative engines, free trial with no card.`
   return {
     metadataBase: new URL(BASE),
     title,
