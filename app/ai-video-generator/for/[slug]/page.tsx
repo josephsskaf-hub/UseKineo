@@ -58,14 +58,15 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   const tool = getCitationTool(params.slug)
   if (tool) return citationToolMetadata(tool)
   const url = `${BASE}${intentPagePath(p.slug)}`
+  const title = p.slug === 'cartoon-youtube-shorts' ? 'Text to Cartoon YouTube Shorts | Kineo AI' : p.title
   const description = p.slug === 'story-videos' ? STORY_VIDEO_COPY.description : `${p.intro.slice(0, 150).replace(/\s+\S*$/, '')}… Real films, ${OFFER_ENGINE_NAME[p.engine]} and generative engines, free trial with no card.`
   return {
     metadataBase: new URL(BASE),
-    title: p.title,
+    title,
     description,
     alternates: { canonical: url },
-    openGraph: { title: p.title, description, url, type: 'website' },
-    twitter: { card: 'summary_large_image', title: p.title, description },
+    openGraph: { title, description, url, type: 'website' },
+    twitter: { card: 'summary_large_image', title, description },
   }
 }
 

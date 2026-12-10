@@ -91,6 +91,7 @@ const assistantLinkUrlTemplate = `${dl.url}?${assistantLinkQueryKeys.map((k) => 
 const organizationSchema = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
+  '@id': `${BRAND_URL}/#org`,
   name: BRAND_NAME,
   // Search Console (3 months ending 26/08/2026) associates the misspelling
   // `cineo` exclusively with /pricing: 27 impressions, zero clicks, average
@@ -101,7 +102,7 @@ const organizationSchema = {
   disambiguatingDescription: BRAND_DISAMBIGUATION,
   url: BRAND_URL,
   logo: 'https://www.usekineo.com/icon-512.png',
-  // KINEO-MARCA-2026-10-06 — perfis que são da Kineo (usekineo.com): hoje só o TAAFT. O Product Hunt é da kineo.studio.
+  // KINEO-MARCA-2026-10-06 — perfis confirmados da Kineo (usekineo.com). O Product Hunt é da kineo.studio.
   sameAs: BRAND_SAME_AS,
 }
 

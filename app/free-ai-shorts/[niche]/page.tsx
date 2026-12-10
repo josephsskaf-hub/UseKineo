@@ -532,7 +532,9 @@ export function generateMetadata({ params }: { params: { niche: string } }): Met
   if (!n) return {}
   // KINEO-PAGINAS-LOTE1-2026-10-12 — os nichos do lote 1 têm título e descrição escritos para a busca que miram.
   const lote1 = Object.prototype.hasOwnProperty.call(LOTE1_NICHES, params.niche) ? LOTE1_NICHES[params.niche] : null
-  const title = lote1 ? lote1.metaTitle : `${n.h1} — Kineo`
+  const title = params.niche === 'cartoon'
+    ? 'Kineo AI Text-to-Cartoon Shorts Generator'
+    : lote1 ? lote1.metaTitle : `${n.h1} — Kineo`
   const description = params.niche === 'horror'
     ? 'Turn a horror idea or creepy legend into a faceless vertical Short with narration, captions and generated scenes. Review your idea in Film before generating.'
     : lote1 ? lote1.metaDescription : `${n.intro} ${ft(OFFER, 'Create up to 3 watermarked Fast videos every 24h with no card.', OFFER.copy.headline)} Starter is ${STARTER_MONTH}.`

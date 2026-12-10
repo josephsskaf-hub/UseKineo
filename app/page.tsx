@@ -76,8 +76,8 @@ const BRAND_JSON_LD = {
     {
       '@type': 'WebSite',
       '@id': `${BRAND_URL}/#website`,
-      name: 'Kineo — AI YouTube Shorts Generator',
-      alternateName: BRAND_ALIASES,
+      name: 'Kineo AI',
+      alternateName: ['usekineo.com', ...BRAND_ALIASES],
       url: BRAND_URL,
       publisher: { '@id': `${BRAND_URL}/#org` },
     },

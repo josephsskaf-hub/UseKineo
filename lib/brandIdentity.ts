@@ -30,9 +30,11 @@ export const BRAND_DISAMBIGUATION =
 export const BRAND_DISAMBIGUATION_PATH = '/kineo-vs-kineo-studio' as const
 
 /**
- * KINEO-MARCA-2026-10-06 — schema.org `sameAs` do Organization: só perfis que são NOSSOS e que o código já cita. Hoje é
- * só a ficha do There's An AI For That (dona = conta do fundador; a mesma de KINEO_OWN_PROFILES em
- * lib/seo/citableHubPages.ts). producthunt.com/products/kineo é da Kineo Studio (kineo.studio) e nunca entra aqui.
+ * KINEO-MARCA-2026-10-06 — schema.org `sameAs` do Organization: só os perfis da casa listados em
+ * KINEO_OWN_PROFILES (lib/seo/citableHubPages.ts). O Product Hunt em /products/kineo é de kineo.studio.
  * Fica neste módulo puro (sem import) para o schema global e o da home lerem a mesma lista.
  */
-export const BRAND_SAME_AS = ['https://theresanaiforthat.com/ai/kineo/'] as const
+export const BRAND_SAME_AS = [
+  'https://theresanaiforthat.com/ai/kineo/',
+  'https://www.tiktok.com/@usekineo',
+] as const

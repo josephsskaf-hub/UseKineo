@@ -485,7 +485,7 @@ function trocar(rel, de, para) {
 }
 const NL = (rel) => (source(rel).includes('\r\n') ? '\r\n' : '\n')
 const HOME_MUTANTES = [
-  ['título da home longo', () => trocar(MOD, "'Kineo AI — Faceless YouTube Shorts Generator'", "'Kineo AI — Faceless YouTube Shorts Generator with Every Video Engine'")],
+  ['título da home longo', () => trocar(MOD, "'Kineo AI Video Generator for Faceless Shorts | usekineo.com'", "'Kineo AI — Faceless YouTube Shorts Generator with Every Video Engine'")],
   ['description da home longa', () => trocar(MOD, 'from a topic or script with narration', 'from a topic or script with professionally generated and fully synchronized cinematic narration')],
 ]
 const MUTANTES = homeOnly ? HOME_MUTANTES : [
