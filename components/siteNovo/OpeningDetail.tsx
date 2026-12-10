@@ -18,7 +18,8 @@ export default function OpeningDetail({ video }: { video: RefObject<HTMLVideoEle
     const panel = canvas.current
     const context = panel?.getContext('2d', { alpha: false })
     const opening = layer?.parentElement
-    if (!player || !layer || !rectangle || !panel || !context || !opening) return
+    const foreground = opening?.querySelector('.edition-foreground')
+    if (!player || !layer || !rectangle || !panel || !context || !opening || !foreground) return
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const desktop = window.matchMedia('(min-width: 760px) and (pointer: fine)')
@@ -77,9 +78,15 @@ export default function OpeningDetail({ video }: { video: RefObject<HTMLVideoEle
       paint()
     }
     const reset = () => { point = null; paint() }
-    const resize = new ResizeObserver(paint)
+    const place = () => {
+      const gap = layer.getBoundingClientRect().bottom - foreground.getBoundingClientRect().top + 12
+      layer.style.setProperty('--edition-detail-mobile-bottom', `${gap}px`)
+      paint()
+    }
+    const resize = new ResizeObserver(place)
     resize.observe(player)
     resize.observe(panel)
+    resize.observe(foreground)
     opening.addEventListener('pointermove', followPointer)
     opening.addEventListener('pointerleave', reset)
     player.addEventListener('loadeddata', schedule)
@@ -87,6 +94,7 @@ export default function OpeningDetail({ video }: { video: RefObject<HTMLVideoEle
     player.addEventListener('pause', stop)
     reduced.addEventListener('change', reset)
     desktop.addEventListener('change', reset)
+    place()
     schedule()
     return () => {
       stop()
