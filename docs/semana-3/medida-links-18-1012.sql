@@ -12,6 +12,12 @@ with params as (
   from public.profiles u cross join params p
   where lower(u.email) = any (select lower(x) from unnest(p.exact) x)
      or exists (select 1 from unnest(p.patterns) pat where lower(u.email) like lower(pat))
+), house_sessions as (
+  select distinct e.session_id
+  from public.events e cross join params p join house h on h.id = e.user_id
+  where e.session_id is not null
+    and e.created_at >= p.t0
+    and e.created_at < p.t0 + interval '24 hours'
 ), events as (
   select e.name, e.id, e.created_at, e.session_id, e.path, e.metadata
   from public.events e cross join params p
@@ -19,7 +25,7 @@ with params as (
     and e.session_id is not null
     and e.name in ('landing_session_started', 'buyer_related_link_clicked')
     and coalesce(e.metadata->>'is_bot', 'false') <> 'true'
-    and (e.user_id is null or not exists (select 1 from house h where h.id = e.user_id))
+    and not exists (select 1 from house_sessions h where h.session_id = e.session_id)
 ), landings as (
   select distinct on (session_id) session_id, path,
     coalesce(lower(nullif(trim(metadata->>'referrer_host'), '')),

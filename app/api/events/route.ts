@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { parseConsentCookie } from '@/lib/consent'
+import { BUYER_RELATED_CLICK_EVENT, isBuyerClickSessionId, mayCollectBuyerRelatedClick } from '@/lib/growth/buyerRelatedClick'
+import { buyerRelatedDestination } from '@/lib/seo/buyerRelatedLinks'
 import { DOWNLOAD_UPSELL_CLEAN_VERSION } from '@/lib/growth/downloadUpsell'
 import { DELIVERY_OFFER_VIEWED } from '@/lib/growth/deliveryOfferEvents'
 import { deliveryImpressionId } from '@/lib/growth/cleanDownloadImpressionId'
@@ -525,6 +527,13 @@ export async function POST(req: NextRequest) {
         ? body.session_id.slice(0, 64)
         : null
 
+    const buyerClick = name === BUYER_RELATED_CLICK_EVENT
+    const buyerDestination = buyerClick ? buyerRelatedDestination(path, metadata.destination) : null
+    if (buyerClick && (!buyerDestination || !isBuyerClickSessionId(sessionId) ||
+        !mayCollectBuyerRelatedClick(req.headers?.get('cookie'), req.headers?.get('sec-gpc') === '1'))) {
+      return NextResponse.json({ ok: true, stored: false })
+    }
+
     let userId: string | null = null
     let userEmail: string | null = null
     try {
@@ -575,7 +584,10 @@ export async function POST(req: NextRequest) {
     //      isto, executando a rota com uma requisição mínima.
     const uaHeader =
       typeof req.headers?.get === 'function' ? req.headers.get('user-agent') : null
-    const stampedMetadata: Record<string, unknown> = {
+    const stampedMetadata: Record<string, unknown> = buyerDestination ? {
+      destination: buyerDestination,
+      is_bot: isLikelyBot(uaHeader),
+    } : {
       ...metadata,
       ip_hash: hashIp(clientIp(req.headers)),
       is_bot: isLikelyBot(uaHeader),
@@ -663,7 +675,7 @@ export async function POST(req: NextRequest) {
     let { error } = await admin.from('events').insert(row)
     // Preserve compatibility with old environments that only have the
     // original {name, user_id} columns.
-    if (error && /column .* does not exist/i.test(error.message ?? '')) {
+    if (!buyerClick && error && /column .* does not exist/i.test(error.message ?? '')) {
       const fallback = await admin
         .from('events')
         .insert({ name, user_id: userId })

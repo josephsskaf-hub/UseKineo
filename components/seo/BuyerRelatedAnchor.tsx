@@ -1,7 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { trackEvent } from '@/lib/analytics'
+import { trackClosedEvent } from '@/lib/analytics'
+import { BUYER_RELATED_CLICK_EVENT, mayCollectBuyerRelatedClick } from '@/lib/growth/buyerRelatedClick'
 
 type Props = {
   origin: string
@@ -12,7 +13,9 @@ type Props = {
 
 export default function BuyerRelatedAnchor({ origin, href, lang, children }: Props) {
   function recordClick() {
-    void trackEvent('buyer_related_link_clicked', { destination: href }, origin)
+    const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
+    if (!mayCollectBuyerRelatedClick(document.cookie, gpc)) return
+    void trackClosedEvent(BUYER_RELATED_CLICK_EVENT, { destination: href }, origin)
   }
 
   return (

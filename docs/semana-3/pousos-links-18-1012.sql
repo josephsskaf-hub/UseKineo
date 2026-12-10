@@ -11,6 +11,12 @@ with params as (
   from public.profiles p cross join params a
   where lower(p.email) = any (select lower(x) from unnest(a.exact) x)
      or exists (select 1 from unnest(a.patterns) pat where lower(p.email) like lower(pat))
+), house_sessions as (
+  select distinct e.session_id
+  from public.events e cross join params p join house h on h.id = e.user_id
+  where e.session_id is not null
+    and e.created_at >= p.t0 - interval '24 hours'
+    and e.created_at < p.t0 + interval '24 hours'
 ), paths as (
   select distinct path from params p cross join lateral unnest(p.destinations) r(path)
 ), first_landing as (
@@ -23,7 +29,7 @@ with params as (
     and e.created_at >= p.t0 - interval '24 hours'
     and e.created_at < p.t0 + interval '24 hours'
     and coalesce(e.metadata->>'is_bot', 'false') <> 'true'
-    and (e.user_id is null or not exists (select 1 from house h where h.id = e.user_id))
+    and not exists (select 1 from house_sessions h where h.session_id = e.session_id)
   order by e.session_id, e.created_at, e.id
 )
 select d.path,
