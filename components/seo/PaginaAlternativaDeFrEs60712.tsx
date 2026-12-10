@@ -2,7 +2,10 @@
 // em país comprador (2 de · 2 fr · 2 es).
 // Padrão nativo da casa (claro + escuro) com selo do motor (.lc27-badge) FORA do <video>, atalho /pricing no hero,
 // proteção 375px no cabeçalho, bloco honesto "Quando ficar / Quando mudar", fatos do rival com fonte oficial e data
-// (2026-12-01, zero preço de concorrente chutado) e todos os números da Kineo derivados em runtime.
+// (LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO, zero preço de concorrente chutado) e todos os números da Kineo derivados em runtime.
+// KINEO-LIGA-PAGINAS-COMPRADOR-1012 — preço e lista de motores no idioma da página (lib/seo/compradorLocal1012), aviso de
+// preço de referência em USD, as línguas que os motores de voz própria falam (HOLLYWOOD_LANGUAGES), os dois links de fonte
+// do rival (início e preços) e o aviso de motor antigo quando o selo do filme não está mais na lista pública.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -12,10 +15,10 @@ import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import { CITATION_BASE } from '@/lib/growth/citationAnswers'
 import { KINEO_ENGINE_LIST } from '@/lib/growth/vsRivaisAnswers'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { STARTER_MO } from '@/lib/marketingPrice'
+import { motoresNoIdioma, precoDeReferencia, starterPorMes } from '@/lib/seo/compradorLocal1012'
 import { houseFilms } from '@/lib/seo/houseFilmIdeas'
 import { PAGINA_CLARA_CLASSE } from '@/lib/seo/paginasIaClaras2110'
-import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
+import { HOLLYWOOD_LANGUAGES, NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import {
   LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO,
   loteAlternativaAberto,
@@ -78,42 +81,79 @@ const PAGE_CSS = [
   '@media (max-width:420px){.kpn-in{gap:10px!important;padding-right:12px!important}.kpn-right>.kpn-cta{padding:4px 10px!important;font-size:12.5px!important;max-width:calc(100vw - 172px);white-space:normal!important;text-align:center;line-height:1.15;min-height:36px;height:auto!important}}',
 ].join('')
 
+// As línguas que os motores de voz própria narram saem de HOLLYWOOD_LANGUAGES; aqui só o nome de cada uma no idioma da página.
+const NOME_DA_LINGUA: Record<'de' | 'fr', Record<string, string>> = {
+  de: { en: 'Englisch', pt: 'Portugiesisch', es: 'Spanisch' },
+  fr: { en: 'anglais', pt: 'portugais', es: 'espagnol' },
+}
+
+function juntarNomes(nomes: readonly string[], conj: string): string {
+  return nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')}${conj}${nomes[nomes.length - 1]}`
+}
+
+/** Aviso honesto (só de e fr): em alemão e francês narra o MiniMax H3 Turbo; os motores de voz própria só nas línguas de HOLLYWOOD_LANGUAGES. */
+function avisoVozPropria(lang: LoteAlternativaLang): string {
+  if (lang !== 'de' && lang !== 'fr') return ''
+  if ((HOLLYWOOD_LANGUAGES as readonly string[]).includes(lang)) return ''
+  const nomes = HOLLYWOOD_LANGUAGES.map(
+    (code) => NOME_DA_LINGUA[lang][code] ?? NARRATION_LANGUAGES.find((l) => l.code === code)?.native ?? code,
+  )
+  if (lang === 'de') {
+    return `Auf Deutsch erzählt derzeit MiniMax H3 Turbo; die übrigen Motoren mit eigener Stimme sprechen nur ${juntarNomes(nomes, ' und ')}.`
+  }
+  return `En français, la narration passe aujourd’hui par MiniMax H3 Turbo ; les autres moteurs à voix intégrée ne parlent que ${juntarNomes(nomes, ' et ')}.`
+}
+
 function dynamicEnginesCell(lang: LoteAlternativaLang): string {
-  if (lang === 'de') return `Generierte Szenen mit den aktuellen Kineo-Motoren (${KINEO_ENGINE_LIST}).`
-  if (lang === 'fr') return `Scènes générées sur les moteurs actuels de Kineo (${KINEO_ENGINE_LIST}).`
-  return `Escenas generadas con los motores actuales de Kineo (${KINEO_ENGINE_LIST}).`
+  const motores = motoresNoIdioma(lang)
+  const aviso = avisoVozPropria(lang)
+  if (lang === 'de') return `Generierte Szenen mit den aktuellen Kineo-Motoren (${motores}). ${aviso}`
+  if (lang === 'fr') return `Scènes générées sur les moteurs actuels de Kineo (${motores}). ${aviso}`
+  return `Escenas generadas con los motores actuales de Kineo (${motores}).`
 }
 
 function dynamicTrialAndPlansCell(lang: LoteAlternativaLang): string {
+  const preco = starterPorMes(lang)
   if (lang === 'de') {
-    return `Erster ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern (mit Wasserzeichen); sauberes MP4 in bezahlten Plänen ab ${STARTER_MO}.`
+    return `Erster ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern (mit Wasserzeichen); MP4 ohne Wasserzeichen in bezahlten Plänen ab ${preco}.`
   }
   if (lang === 'fr') {
-    return `Premier film test de ${TRIAL_FREE_FILM_SECONDS} s gratuit dans les pays éligibles (avec filigrane) ; MP4 propre sur offre payante dès ${STARTER_MO}.`
+    return `Premier film test de ${TRIAL_FREE_FILM_SECONDS} s gratuit dans les pays éligibles (avec filigrane) ; MP4 sans filigrane avec une offre payante, dès ${preco}.`
   }
-  return `Primer video de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles (con marca de agua); MP4 limpio en planes de pago desde ${STARTER_MO}.`
+  return `Primer video de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles (con marca de agua); MP4 sin marca de agua en planes de pago desde ${preco}.`
 }
 
 function dynamicFaqAnswer(lang: LoteAlternativaLang, dynamic: LoteAlternativaFaq['dynamic']): string {
   if (dynamic === 'trial') {
+    const preco = starterPorMes(lang)
     if (lang === 'de') {
-      return `Ja: Neue Konten erhalten ihren ersten ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern, mit Wasserzeichen und ohne Kreditkarte. Bezahlte Pläne starten ab ${STARTER_MO} und entfernen das Wasserzeichen.`
+      return `Ja: Neue Konten erhalten ihren ersten ${TRIAL_FREE_FILM_SECONDS}-Sekunden-Testfilm kostenlos in unterstützten Ländern, mit Wasserzeichen und ohne Kreditkarte. Bezahlte Pläne starten ab ${preco} und entfernen das Wasserzeichen. ${precoDeReferencia(lang)}`
     }
     if (lang === 'fr') {
-      return `Oui : les nouveaux comptes bénéficient d’un premier film test de ${TRIAL_FREE_FILM_SECONDS} s gratuit dans les pays éligibles, avec filigrane et sans carte bancaire. Les plans payants démarrent dès ${STARTER_MO} pour exporter sans filigrane.`
+      return `Oui : les nouveaux comptes bénéficient d’un premier film test de ${TRIAL_FREE_FILM_SECONDS} s gratuit dans les pays éligibles, avec filigrane et sans carte bancaire. Les offres payantes commencent à ${preco} pour exporter sans filigrane. ${precoDeReferencia(lang)}`
     }
-    return `Sí: las nuevas cuentas pueden crear su primer video de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles, con marca de agua y sin tarjeta. Los planes de pago empiezan desde ${STARTER_MO} para exportar sin marca de agua.`
+    return `Sí: las nuevas cuentas pueden crear su primer video de prueba de ${TRIAL_FREE_FILM_SECONDS} s gratis en países compatibles, con marca de agua y sin tarjeta. Los planes de pago empiezan desde ${preco} para exportar sin marca de agua. ${precoDeReferencia(lang)}`
   }
   if (dynamic === 'engines') {
+    const motores = motoresNoIdioma(lang)
+    const aviso = avisoVozPropria(lang)
     if (lang === 'de') {
-      return `Du wählst das Modell direkt im Studio aus den aktuellen Kineo-Motoren: ${KINEO_ENGINE_LIST}. Kineo unterstützt ${NARRATION_LANGUAGES.length} Erzählsprachen inklusive Deutsch.`
+      return `Du wählst das Modell direkt im Studio aus den aktuellen Kineo-Motoren: ${motores}. Kineo unterstützt ${NARRATION_LANGUAGES.length} Erzählsprachen inklusive Deutsch. ${aviso}`
     }
     if (lang === 'fr') {
-      return `Vous choisissez le moteur directement dans Studio parmi les moteurs actuels de Kineo : ${KINEO_ENGINE_LIST}. Kineo prend en charge ${NARRATION_LANGUAGES.length} langues de narration dont le français.`
+      return `Vous choisissez le moteur directement dans Studio parmi les moteurs actuels de Kineo : ${motores}. Kineo prend en charge ${NARRATION_LANGUAGES.length} langues de narration dont le français. ${aviso}`
     }
-    return `Eliges el motor directamente en el estudio entre los motores actuales de Kineo: ${KINEO_ENGINE_LIST}. Kineo admite narración y subtítulos en ${NARRATION_LANGUAGES.length} idiomas, incluido el español.`
+    return `Eliges el motor directamente en el estudio entre los motores actuales de Kineo: ${motores}. Kineo admite narración y subtítulos en ${NARRATION_LANGUAGES.length} idiomas, incluido el español.`
   }
   return ''
+}
+
+/** Aviso honesto quando o selo do filme de exemplo é de um motor que saiu da lista pública atual. */
+function avisoMotorAntigo(lang: LoteAlternativaLang, engineName: string): string {
+  if (KINEO_ENGINE_LIST.includes(engineName)) return ''
+  if (lang === 'de') return `Erstellt mit einem früheren Motor (${engineName}), der heute nicht mehr zur Auswahl steht.`
+  if (lang === 'fr') return `Réalisé avec un ancien moteur (${engineName}), qui n’est plus proposé aujourd’hui.`
+  return `Creado con un motor anterior (${engineName}), que hoy ya no está disponible.`
 }
 
 function resolveRowKineo(lang: LoteAlternativaLang, row: LoteAlternativaRow): string {
@@ -187,13 +227,18 @@ export default function PaginaAlternativaDeFrEs60712({ id }: { id: LoteAlternati
           <p className="lc27-helper">
             {p.ctaHelperPrefix} {TRIAL_FREE_FILM_SECONDS} s {p.ctaHelperSuffix}{' '}
             {p.lang === 'de'
-              ? `Bezahlte Pläne ab ${STARTER_MO}.`
+              ? `Bezahlte Pläne ab ${starterPorMes(p.lang)}.`
               : p.lang === 'fr'
-                ? `Plans payants dès ${STARTER_MO}.`
-                : `Planes de pago desde ${STARTER_MO}.`}
+                ? `Offres payantes dès ${starterPorMes(p.lang)}.`
+                : `Planes de pago desde ${starterPorMes(p.lang)}.`}{' '}
+            {precoDeReferencia(p.lang)}
           </p>
-          <p className="lc27-source">
+          <p className="lc27-source" data-kineo="rival-sources-home-and-pricing">
             {p.sourceNotePrefix}{' '}
+            <a href={p.rivalHomeUrl} target="_blank" rel="noopener noreferrer" className="lc27-link">
+              {p.rivalHomeUrl.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}
+            </a>
+            {' · '}
             <a href={p.rivalPricingUrl} target="_blank" rel="noopener noreferrer" className="lc27-link">
               {p.sourceNoteLinkLabel}
             </a>
@@ -214,7 +259,9 @@ export default function PaginaAlternativaDeFrEs60712({ id }: { id: LoteAlternati
                 <span className="lc27-badge" data-kineo="engine-badge-outside-video">
                   {film.engineName}
                 </span>
-                <p className="lc27-honest">{p.filmHonestNote}</p>
+                <p className="lc27-honest" data-kineo="film-honest-note">
+                  {p.filmHonestNote} {avisoMotorAntigo(p.lang, film.engineName)}
+                </p>
                 <p style={{ margin: '0 0 8px', fontSize: '0.82rem', fontWeight: 700, color: 'var(--kpl-muted)' }}>
                   {p.filmPromptLabel}
                 </p>
@@ -326,11 +373,12 @@ export default function PaginaAlternativaDeFrEs60712({ id }: { id: LoteAlternati
           </div>
         </section>
 
-        <section className="lc27-pricing" aria-label="Pricing">
+        <section className="lc27-pricing" aria-label={p.lang === 'de' ? 'Preise' : p.lang === 'fr' ? 'Tarifs' : 'Precios'}>
           <p>
             {p.pricingBannerPrefix}{' '}
-            <strong>{STARTER_MO}</strong>
+            <strong>{starterPorMes(p.lang)}</strong>
           </p>
+          <p style={{ fontSize: '0.82rem', color: 'var(--kpl-muted)' }}>{precoDeReferencia(p.lang)}</p>
           <Link href="/pricing" className="lc27-link">
             {p.pricingBannerLink}
           </Link>

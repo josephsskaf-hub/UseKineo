@@ -95,6 +95,8 @@ function verify(overrides = {}) {
   const rivalCount = { invideo: 0, capcut: 0 }
   const PRICE_RE = /(\$\s*\d|€\s*\d|\d+\s*€|USD\s*\d|EUR\s*\d|R\$\s*\d)/i
   const FREE_HEAD_RE = /\b(free|kostenlos|gratuit|gratis)\b/i
+  const UNVERIFIED_RE = /(pro Platz|Team-Plätze|par siège|por asiento|varios asientos|regional|Landeswährung|selon le forfait et la région|devise locale|moneda local|según plan y región|publicáis|indicáis|Hausbeispiel|maison|de la casa)/i
+  const RIVAL_GERA_RE = /(Skript oder Idee|aus Text oder Bildern|d’un script ou d’une idée|à partir de texte ou d’images|un guion o una idea|a partir de texto o imágenes)/
   const FIXED_COUNTRIES_RE = /(Estados Unidos|Vereinigte Staaten|États-Unis|United States.*Canada|US,\s*UK)/i
 
   for (const id of ids) {
@@ -117,7 +119,16 @@ function verify(overrides = {}) {
       /unterstützten Ländern|pays éligibles|países compatibles/i.test(p.ctaHelperSuffix),
       `${id}: falta cláusula de país no helper do teste`,
     )
-    assert(/01[./]12[./]2026/.test(p.sourceNotePrefix), `${id}: falta data oficial 01.12.2026 / 01/12/2026 na nota de fonte`)
+    // KINEO-LIGA-PAGINAS-COMPRADOR-1012: a data vem de LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO (releitura de 10/12), no formato do idioma.
+    const [cy, cm, cd] = mod.LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO.split("-")
+    const dataLocal = p.lang === "de" ? `${cd}.${cm}.${cy}` : `${cd}/${cm}/${cy}`
+    assert(p.sourceNotePrefix.includes(dataLocal), `${id}: falta a data da conferência ${dataLocal} na nota de fonte`)
+    assert(p.tableCols[1].includes(dataLocal), `${id}: falta a data da conferência ${dataLocal} na coluna do rival`)
+    assert(/^https:\/\/(invideo\.io|www\.capcut\.com)\/$/.test(p.rivalHomeUrl), `${id}: link oficial da página inicial inválido (${p.rivalHomeUrl})`)
+    // Frases não conferidas na fonte em 10/12 não voltam: cobrança por assento, preço por região, vosotros, "maison/casa".
+    assert(!UNVERIFIED_RE.test(allText), `${id}: afirmação não conferida sobre o rival (assento/região) ou tradução vetada`)
+    // Contraste justo: as 3 páginas de cada rival dizem que ele TAMBÉM gera vídeo a partir de texto/ideia.
+    assert(RIVAL_GERA_RE.test(p.lead), `${id}: o lead precisa dizer que o rival também gera vídeo a partir de texto, script ou ideia`)
   }
   assert(langCount.de === 2 && langCount.fr === 2 && langCount.es === 2, `esperava 2 de / 2 fr / 2 es, veio ${JSON.stringify(langCount)}`)
   assert(rivalCount.invideo === 3 && rivalCount.capcut === 3, `esperava 3 invideo / 3 capcut, veio ${JSON.stringify(rivalCount)}`)
@@ -133,6 +144,16 @@ function verify(overrides = {}) {
   assert(!compSrc.includes('HowTo'), 'componente não pode emitir HowTo')
   assert(/@media \(max-width:420px\)[^\n]*max-width:calc\(100vw - 172px\)/.test(compSrc), 'componente precisa da proteção 375px no cabeçalho')
   assert(!PRICE_RE.test(compSrc), 'componente não pode conter preço literal')
+  assert(mod.LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO === "2026-12-10", "data da conferência dos rivais deve ser 2026-12-10 (releitura das páginas oficiais)")
+  assert(!/STARTER_MO/.test(compSrc), "componente deve usar starterPorMes(lang), não STARTER_MO com /mo em inglês")
+  assert(
+    compSrc.includes("motoresNoIdioma(lang)") && !compSrc.includes("(${KINEO_ENGINE_LIST})") && !compSrc.includes(": ${KINEO_ENGINE_LIST}"),
+    "lista de motores deve sair no idioma da página (motoresNoIdioma), nunca com o ' and ' em inglês",
+  )
+  assert(compSrc.includes("precoDeReferencia(p.lang)"), "aviso de preço de referência em USD ausente")
+  assert(compSrc.includes("HOLLYWOOD_LANGUAGES.map(") && compSrc.includes("avisoVozPropria(lang)"), "aviso das línguas dos motores de voz própria ausente")
+  assert(compSrc.includes("href={p.rivalHomeUrl}") && compSrc.includes("href={p.rivalPricingUrl}"), "nota de fonte precisa dos dois links oficiais (início e preços)")
+  assert(compSrc.includes("avisoMotorAntigo(p.lang, film.engineName)"), "aviso de motor antigo no filme de exemplo ausente")
   assert(sitemapSrc.includes('loteAlternativasDeFrEs6SitemapPaths()'), 'app/sitemap.ts precisa ler loteAlternativasDeFrEs6SitemapPaths()')
   assert(llmsSrc.includes('loteAlternativasDeFrEs6LlmsLines(BASE)'), 'app/llms.txt/route.ts precisa ler loteAlternativasDeFrEs6LlmsLines(BASE)')
   for (const pf of PAGE_FILES) {
@@ -151,12 +172,17 @@ console.log('ok   R1-R4: 6 alternativas DE/FR/ES OFF, fontes oficiais datadas, 0
 
 const MUTANTS = [
   ['M1 chave nasce true', () => sub(MOD_PATH, 'de_invideo_alternative_deutsch: false,', 'de_invideo_alternative_deutsch: true,')],
-  ['M2 preço literal de concorrente', () => sub(MOD_PATH, 'Aktuelle Preise pro Platz und Credits bitte direkt auf der offiziellen Preisseite von InVideo AI prüfen.', 'Basic kostet $9/mo pro Platz.')],
+  ['M2 preço literal de concorrente', () => sub(MOD_PATH, 'Aktuelle Preise und Credits stehen auf der offiziellen Preisseite von InVideo AI.', 'Basic kostet $9/mo pro Platz.')],
   ['M3 free no H1', () => sub(MOD_PATH, "h1: 'InVideo AI Alternative auf Deutsch für fertige 9:16-Shorts',", "h1: 'Kostenlos InVideo AI Alternative auf Deutsch',")],
-  ['M4 remove cláusula de país', () => sub(MOD_PATH, "'Testfilm kostenlos in unterstützten Ländern (mit Wasserzeichen, ohne Kreditkarte).',", "'Testfilm kostenlos ohne Kreditkarte.',")],
+  ['M4 remove cláusula de país', () => sub(MOD_PATH, "'Länge kostenlos in unterstützten Ländern (mit Wasserzeichen, ohne Kreditkarte).',", "'Länge kostenlos ohne Kreditkarte.',")],
   ['M5 navCtaLabel longo demais', () => sub(MOD_PATH, "navCtaLabel: 'Short erstellen',", "navCtaLabel: 'Deutschen KI Short erstellen',")],
   ['M6 selo dentro do vídeo', () => sub(COMP_PATH, '<span className="lc27-badge" data-kineo="engine-badge-outside-video">', '<span className="lc27-badge">')],
   ['M7 remove proteção 375px', () => sub(COMP_PATH, 'max-width:calc(100vw - 172px)', 'max-width:none')],
+  ['M8 volta a cobrança por assento (não conferida)', () => sub(MOD_PATH, 'Consultez les tarifs et crédits à jour sur la page officielle d’InVideo AI.', 'Consultez les tarifs par siège et crédits sur la page officielle d’InVideo AI.')],
+  ['M9 some o link da página inicial do rival', () => sub(COMP_PATH, '<a href={p.rivalHomeUrl}', '<a href={p.rivalPricingUrl}')],
+  ['M10 CapCut volta a ser só editor no lead', () => sub(MOD_PATH, 'und bietet zusätzlich KI-Werkzeuge wie einen Videogenerator aus Text oder Bildern, Auto-Untertitel und Text-to-Speech.', 'mit Effekten und Editor-Werkzeugen.')],
+  ['M11 data da conferência volta a 2026-12-01', () => sub(MOD_PATH, "LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO = '2026-12-10'", "LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO = '2026-12-01'")],
+  ['M12 lista de motores volta ao inglês', () => sub(COMP_PATH, "return `Escenas generadas con los motores actuales de Kineo (${motores}).`", "return `Escenas generadas con los motores actuales de Kineo (${KINEO_ENGINE_LIST}).`")],
 ]
 
 let killed = 0
