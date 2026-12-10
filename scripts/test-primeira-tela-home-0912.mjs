@@ -43,7 +43,7 @@ function verify(replacements = {}) {
 
   // R1: Vídeo da casa ao fundo, título + promessa de 1 linha, caixa de ideia e nota grátis FORA de <details>
   assert.ok(visitorHtml.includes('/previews/site-novo-0812/navio-tempestade-ff52f3d4.mp4'), 'R1 filme da casa ao fundo presente')
-  assert.ok(visitorHtml.includes('House film'), 'R1 selo House film presente')
+  assert.ok(!visitorHtml.includes('House film') && !/Gemini Omni|edition-credit/.test(visitorHtml), 'R1 sem selo do motor na 1a tela (dono 09/12 21:02)')
   assert.ok(visitorHtml.includes('Turn an idea into') && visitorHtml.includes('a finished AI film.'), 'R1 título claro presente')
   assert.ok(visitorHtml.includes('data-home-opening-promise='), 'R1 promessa em 1 linha presente')
   assert.ok(visitorHtml.includes('narrated 9:16 AI film'), 'R1 promessa explica filme narrado 9:16')

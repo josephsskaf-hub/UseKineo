@@ -66,7 +66,7 @@ function verify(rep={}){
  assert.equal(render(l,FORM,{formId:'reference'}),render(old,FORM,{formId:'reference'}),'REFERENCE defaults exact')
  for(const key of ['best','pay'])for(const mode of ['idea','finished_script']){
   const r=setRelease(rep,'public');r[FORM]=(rep[FORM]??source(FORM)).replace("useState<TextToVideoInputMode>('idea')",`useState<TextToVideoInputMode>('${mode}')`)
-  r[TOPIC]=(rep[TOPIC]??source(TOPIC)).replace("useState('')",`useState(${JSON.stringify(sample)})`)
+  r[TOPIC]=(rep[TOPIC]??source(TOPIC)).replace("useState(initialTopic)",`useState(${JSON.stringify(sample)})`) // KINEO-CAIXA-SHORTS-PAY-0912: âncora nova (o form aceita initialTopic)
   const input=make(r),params=hidden(form(render(input,key==='best'?BEST:PAY),key)),target=new URL(params.get('redirect'),'https://www.usekineo.com')
   assert.equal(target.pathname,'/studio/create','HANDOFF signed-in destination')
   assert.equal(target.searchParams.get('prompt'),sample,'HANDOFF exact prompt')
@@ -84,7 +84,7 @@ function verifyPublicEditor(rep={}){
  for(const key of ['best','pay']) for(const mode of ['idea','finished_script']){
   const r=setRelease({...rep,[EDITOR]:'export const PUBLIC_CREATE_EDITORS = true'},'public')
   r[FORM]=(rep[FORM]??source(FORM)).replace("useState<TextToVideoInputMode>('idea')",`useState<TextToVideoInputMode>('${mode}')`)
-  r[TOPIC]=(rep[TOPIC]??source(TOPIC)).replace("useState('')",`useState(${JSON.stringify(sample)})`)
+  r[TOPIC]=(rep[TOPIC]??source(TOPIC)).replace("useState(initialTopic)",`useState(${JSON.stringify(sample)})`) // KINEO-CAIXA-SHORTS-PAY-0912: âncora nova (o form aceita initialTopic)
   const body=form(render(make(r),key==='best'?BEST:PAY),key),params=hidden(body)
   assert.match(body,/action="\/create\/film"/,'PUBLIC direct Film editor')
   assert.match(body,new RegExp('<textarea[^>]*name="prompt"[^>]*>'+sample.replaceAll('.','\\.')+'</textarea>'),'PUBLIC prompt editable and exact')

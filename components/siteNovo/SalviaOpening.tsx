@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
-import { engineLabelFor } from '@/lib/engineLabel'
 
 // KINEO-SITE-NOVO-NAVIO-0812 [dono 08/12 15:08: "não vende mais Kling 2,5 ... quando eu vi essa tela, eu pensei que ela era um vídeo.
 // Eu quero que tenha um vídeo que a gente fez ... dessa tempestade rodando"] — o topo troca o filme de 07/09 (Kling 2.5) pelo filme da
@@ -15,7 +14,7 @@ const poster = '/posters/site-novo-0812/navio-tempestade-ff52f3d4.webp'
 const title = 'Dinner still warm, everyone gone'
 // KINEO-TOPO-CINEMA-0812 [dono 08/12 16:05: "deixar mais vídeo, menos texto"; 16:10: "gostei do modelo todo aberto"] — sai o bloco
 // "Original prompt" e o "Use this prompt"; as ideias prontas ficam em "Ready ideas". O vídeo ocupa a tela inteira.
-const engineLabel = engineLabelFor('cinematic_ai', 'omni')
+// KINEO-SEM-SELO-HOME-0912 [dono 09/12 21:02: "Eu tiraria também o nome do motor também"] — a 1ª tela sai sem o selo do motor.
 
 type Props = {
   idea: string
@@ -66,7 +65,6 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
     </div>
     <div className="edition-foreground">
       <div className="edition-title-block">
-        <p className="edition-credit"><UiLabel>House film</UiLabel>{engineLabel && ' · ' + engineLabel}</p>
         <h1 id="edition-film-title">
           <UiLabel>Turn an idea into</UiLabel>
           <span><UiLabel>a finished AI film.</UiLabel></span>
