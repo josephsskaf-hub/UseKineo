@@ -139,6 +139,11 @@ html .klp.edition-home .edition-opening::before{content:"";position:absolute;ins
 @media(prefers-reduced-motion:reduce){html .klp.edition-home .edition-opening::before{animation:none}}
 html .klp.edition-home .edition-screen{top:0;height:100%!important;object-fit:cover!important;object-position:50% 55%!important;filter:saturate(1.08) contrast(1.06)}
 html .klp.edition-home .edition-screen-shade{background:radial-gradient(120% 90% at 50% 45%,transparent 45%,color-mix(in srgb,var(--film-base) 70%,transparent) 100%),linear-gradient(180deg,color-mix(in srgb,var(--film-base) 55%,transparent) 0%,transparent 22%,transparent 50%,color-mix(in srgb,var(--film-base) 92%,transparent) 100%)!important}
+html .edition-home .edition-detail-layer{position:absolute;inset:0;pointer-events:none;visibility:hidden}
+html .edition-home .edition-detail-layer[data-ready]{visibility:visible}
+html .edition-home .edition-detail-marker{position:absolute;inset:0 auto auto 0;box-sizing:border-box;border:1px solid var(--set-night-action);border-radius:3px}
+html .edition-home .edition-detail-panel{position:absolute;top:15%;right:clamp(24px,4vw,90px);width:clamp(162px,20vw,380px);height:auto;aspect-ratio:4/3;border:1px solid var(--set-night-action);border-radius:10px;box-shadow:0 12px 38px #0007}
+@media(max-width:759px){html .edition-home .edition-detail-panel{top:27%;right:16px;width:clamp(80px,27vw,124px);border-radius:7px}}
 html .klp.edition-home .edition-foreground{display:flex!important;flex-direction:column;align-items:center!important;text-align:center;width:100%;max-width:980px!important;margin:auto auto 0!important;padding:0 24px 12px!important;gap:20px!important}
 html .klp.edition-home .edition-title-block{display:flex;flex-direction:column;align-items:center!important}
 html .klp.edition-home .edition-credit{background:color-mix(in srgb,var(--film-base) 45%,transparent)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--set-night-text) 16%,transparent);border-radius:999px;padding:6px 12px!important;font:600 11px/1 Manrope,Arial,sans-serif!important;letter-spacing:.14em!important;color:color-mix(in srgb,var(--set-night-text) 82%,transparent)!important;margin:0 0 18px!important}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { UiLabel } from '@/components/InterfaceLanguage'
 import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { trackEvent } from '@/lib/analytics'
+import OpeningDetail from './OpeningDetail'
 
 // KINEO-SITE-NOVO-NAVIO-0812 [dono 08/12 15:08: "não vende mais Kling 2,5 ... quando eu vi essa tela, eu pensei que ela era um vídeo.
 // Eu quero que tenha um vídeo que a gente fez ... dessa tempestade rodando"] — o topo troca o filme de 07/09 (Kling 2.5) pelo filme da
@@ -32,21 +33,39 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
   const video = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
+  const manualPlayback = useRef<boolean | null>(null)
 
-  // Toca sozinho (mudo, em laço). Quem pede menos movimento fica no pôster e tem o botão.
+  // Reproduz apenas enquanto a abertura está visível. O botão conserva a escolha da pessoa.
   useEffect(() => {
     const player = video.current
     if (!player) return
-    setPlaying(!player.paused) // o autoplay pode começar antes da hidratação: o botão diz a verdade (Pause, não Play)
-    let calm = false
-    try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { /* sem matchMedia: toca */ }
-    if (calm) return
-    player.play().catch(() => { /* autoplay barrado: fica o pôster e o botão */ })
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let visible = false
+    const syncPlayback = () => {
+      if (visible && !document.hidden && (manualPlayback.current ?? !reducedMotion.matches)) {
+        void player.play().catch(() => { /* o botão permite iniciar se o navegador bloquear */ })
+      } else {
+        player.pause()
+      }
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      syncPlayback()
+    })
+    observer.observe(player)
+    document.addEventListener('visibilitychange', syncPlayback)
+    reducedMotion.addEventListener('change', syncPlayback)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', syncPlayback)
+      reducedMotion.removeEventListener('change', syncPlayback)
+    }
   }, [])
 
   async function togglePreview() {
     const player = video.current
     if (!player) return
+    manualPlayback.current = player.paused
     if (!player.paused) { player.pause(); return }
     try {
       await player.play()
@@ -55,9 +74,10 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
   }
 
   return <section className="edition-opening" aria-labelledby="edition-film-title">
-    <video ref={video} className="edition-screen" poster={poster} src={videoPath} muted playsInline loop autoPlay preload="metadata"
+    <video ref={video} className="edition-screen" poster={poster} src={videoPath} muted playsInline loop preload="metadata"
       aria-label={title} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
     <div className="edition-screen-shade" aria-hidden="true" />
+    <OpeningDetail video={video} />
     <div className="edition-play-row">
       {failed ? <a href={videoPath}><UiLabel>Open preview</UiLabel></a>
         : <button type="button" onClick={togglePreview} aria-pressed={playing} aria-label={playing ? 'Pause preview' : 'Play preview'} title={playing ? 'Pause preview' : 'Play preview'}>
