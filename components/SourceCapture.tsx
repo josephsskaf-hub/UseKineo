@@ -20,6 +20,7 @@ import { captureRefOnce } from '@/lib/referral'
 import { paidClickCookieWrite } from '@/lib/growth/paidClickAttribution' // KINEO-ANUNCIO-MOTOR-2026-10-07
 import {
   acquisitionSource,
+  hasTextFragmentDirective,
   inferAiAssistantLikely,
   internalSurfaceLabel,
   sanitizeAcquisitionReferrer,
@@ -127,6 +128,16 @@ export default function SourceCapture() {
         // Referrer atestado pelo navegador vence o utm escrito no link; a estimativa só preenche o vazio.
         const source = referrerHost ?? utmSource ?? inferredSource
 
+        // KINEO-ORIGEM-GEMINI-1012 — sinal booleano auxiliar para Scroll-to-Text Fragment (#:~:text=),
+        // comum em Google AI Overviews, Featured Snippets e citações do Gemini web. Nunca substitui `source`.
+        let hasTextFragment = false
+        try {
+          const nav = performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined
+          hasTextFragment = hasTextFragmentDirective(nav?.name ?? window.location.href, window.location.hash)
+        } catch {
+          // Sinal auxiliar nunca pode quebrar o pouso.
+        }
+
         void trackEvent('landing_session_started', {
           device: deviceClass(), // KINEO-APARELHO-VISITA-0411
           referrer_host: referrerHost,
@@ -139,6 +150,7 @@ export default function SourceCapture() {
           source_known: source !== null && inferredSource === null,
           // KINEO-ORIGEM-IA-LOJAS-1610 — `source` é inferência (estimativa), não atestado.
           source_inferred: inferredSource !== null,
+          has_text_fragment: hasTextFragment,
         })
       }
     } catch {

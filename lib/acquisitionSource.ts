@@ -147,6 +147,34 @@ export function socialSourceFromHost(hostname: string): string | null {
   return null
 }
 
+// KINEO-ORIGEM-GEMINI-1012 — produtos Google específicos ANTES do fallback de busca Google.
+// Sem essa ordem, `host.endsWith('.google.com')` engolia `gemini.google.com`, `bard.google.com`,
+// `vertexaisearch.cloud.google.com`, `mail.google.com` e deixava `keep.google.com` inalcançável.
+const GEMINI_HOSTS = new Set([
+  'gemini.google.com',
+  'bard.google.com',
+  'com.google.android.apps.bard',
+  'vertexaisearch.cloud.google.com',
+])
+
+// Google Search ccTLDs oficiais (ex.: google.com, google.de, google.fr, google.es, google.co.uk, google.com.br).
+// cleanHostname já remove `www.`; não casa subdomínios de outros produtos (gemini., mail., keep., accounts.).
+const GOOGLE_SEARCH_HOST_RE = /^(?:encrypted\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/
+
+function isGeminiHost(host: string): boolean {
+  return GEMINI_HOSTS.has(host) || host.endsWith('.gemini.google.com')
+}
+
+/**
+ * KINEO-ORIGEM-GEMINI-1012 — indica se a URL de entrada trouxe diretiva Scroll-to-Text Fragment
+ * (`#:~:text=`), comum em cliques de Google AI Overviews, Featured Snippets e citações do Gemini web.
+ * Apenas booleano auxiliar: nunca armazena o texto citado e nunca substitui `source`.
+ */
+export function hasTextFragmentDirective(navUrl?: string | null, rawHash?: string | null): boolean {
+  const probe = `${navUrl ?? ''} ${rawHash ?? ''}`.toLowerCase()
+  return probe.includes(':~:text=')
+}
+
 function sourceFromHost(hostname: string): string | null {
   const host = cleanHostname(hostname)
   if (!host || isNonAcquisitionHost(host)) return null
@@ -154,9 +182,15 @@ function sourceFromHost(hostname: string): string | null {
   if (social) return social
 
   if (host === 'theresanaiforthat.com' || host.endsWith('.theresanaiforthat.com')) return 'taaft'
-  if (host === 'google.com' || host.endsWith('.google.com') || host === 'com.google.android.googlequicksearchbox') return 'google'
-  if (host === 'com.google.android.gm') return 'gmail'
+  if (isGeminiHost(host)) return 'gemini'
+  if (host === 'com.google.android.gm' || host === 'mail.google.com') return 'gmail'
   if (host === 'keep.google.com') return 'google-keep'
+  if (
+    host === 'google.com' ||
+    host.endsWith('.google.com') ||
+    GOOGLE_SEARCH_HOST_RE.test(host) ||
+    host === 'com.google.android.googlequicksearchbox'
+  ) return 'google'
   if (host === 'chatgpt.com') return 'chatgpt'
   return host
 }
@@ -180,8 +214,15 @@ export function sanitizeAcquisitionUtmSource(value: string | null | undefined): 
   // juntá-las faria a próxima pessoa apagar uma achando que apaga duplicata.
   if (INTERNAL_SURFACE_LABELS.has(token)) return null
   if (token === 'taaft' || token === 'theresanaiforthat.com' || token.endsWith('.theresanaiforthat.com')) return 'taaft'
-  if (token === 'google' || token === 'google.com' || token === 'com.google.android.googlequicksearchbox') return 'google'
-  if (token === 'gmail' || token === 'com.google.android.gm') return 'gmail'
+  if (token === 'gemini' || isGeminiHost(token)) return 'gemini'
+  if (token === 'gmail' || token === 'com.google.android.gm' || token === 'mail.google.com') return 'gmail'
+  if (token === 'keep.google.com') return 'google-keep'
+  if (
+    token === 'google' ||
+    token === 'google.com' ||
+    GOOGLE_SEARCH_HOST_RE.test(token) ||
+    token === 'com.google.android.googlequicksearchbox'
+  ) return 'google'
   if (token === 'chatgpt' || token === 'chatgpt.com') return 'chatgpt'
   return socialSourceFromHost(token) ?? token
 }
