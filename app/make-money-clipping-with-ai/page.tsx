@@ -26,6 +26,9 @@ const OFFER = getFreeTierOffer()
 export const dynamic = 'force-static'
 
 const UPDATED = 'August 2026'
+const DATE_PUBLISHED = '2026-08-03'
+const DATE_MODIFIED = '2026-08-06'
+const CANONICAL_URL = 'https://www.usekineo.com/make-money-clipping-with-ai'
 
 export const metadata: Metadata = {
   title: 'How to Make Money Clipping with AI in 2026 (Pay-Per-View Explained)',
@@ -155,9 +158,29 @@ export default function MakeMoneyClippingWithAiPage() {
         '@type': 'ListItem',
         position: 2,
         name: 'Make Money Clipping with AI',
-        item: 'https://www.usekineo.com/make-money-clipping-with-ai',
+        item: CANONICAL_URL,
       },
     ],
+  }
+
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: 'How to Make Money Clipping with AI (2026)',
+    description: metadata.description,
+    datePublished: DATE_PUBLISHED,
+    dateModified: DATE_MODIFIED,
+    mainEntityOfPage: CANONICAL_URL,
+    author: {
+      '@type': 'Organization',
+      name: 'Kineo',
+      url: 'https://www.usekineo.com',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Kineo',
+      url: 'https://www.usekineo.com',
+    },
   }
 
   return (
@@ -178,6 +201,10 @@ export default function MakeMoneyClippingWithAiPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
       <div style={{ maxWidth: 820, margin: '0 auto' }}>
         <nav aria-label="Breadcrumb" style={{ margin: '0 0 20px' }}>

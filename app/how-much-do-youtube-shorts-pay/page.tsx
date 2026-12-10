@@ -67,9 +67,9 @@ const OFFER = getFreeTierOffer()
 
 export const dynamic = 'force-static'
 
-const UPDATED = 'August 29, 2026'
+const UPDATED = 'December 10, 2026'
 const DATE_PUBLISHED = '2026-07-24'
-const DATE_MODIFIED = '2026-08-29'
+const DATE_MODIFIED = '2026-12-10'
 const CANONICAL_URL = 'https://www.usekineo.com/how-much-do-youtube-shorts-pay'
 const YOUTUBE_SHORTS_POLICY_URL = 'https://support.google.com/youtube/answer/12504220?hl=en'
 const YOUTUBE_YPP_URL = 'https://support.google.com/youtube/answer/72851?hl=en'

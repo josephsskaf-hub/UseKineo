@@ -72,7 +72,9 @@ const HANDOFF_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   rate_limited: `Too many links came from this source in the last hour — wait a little and try the link again, or paste the script below.`,
   unavailable: `Kineo could not process that link just now — try it again in a moment, or paste the script below.`,
 }
-const UPDATED = 'August 2026'
+const UPDATED = 'December 10, 2026'
+const DATE_PUBLISHED = '2026-08-13'
+const DATE_MODIFIED = '2026-12-10'
 
 const SHORTS_SPEC = 'https://support.google.com/youtube/answer/10059070?hl=en'
 const MONETIZATION_POLICY = 'https://support.google.com/youtube/answer/1311392?hl=en'
@@ -335,6 +337,25 @@ export default function ChatGptToYouTubeShortsPage() {
       },
     ],
   }
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: 'ChatGPT to YouTube Shorts',
+    description: metadata.description,
+    datePublished: DATE_PUBLISHED,
+    dateModified: DATE_MODIFIED,
+    mainEntityOfPage: `${BASE}/chatgpt-to-youtube-shorts`,
+    author: {
+      '@type': 'Organization',
+      name: 'Kineo',
+      url: BASE,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Kineo',
+      url: BASE,
+    },
+  }
 
   const heroV2 = heroConversaoAtiva('chatgpt_to_youtube_shorts')
   const h2: CSSProperties = { fontSize: 'clamp(1.35rem, 3.5vw, 1.8rem)', fontWeight: 800, margin: '46px 0 12px' }
@@ -364,6 +385,7 @@ export default function ChatGptToYouTubeShortsPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }} />
 
       <div style={{ maxWidth: 860, margin: '0 auto', padding: '64px 20px 88px' }}>
         <nav aria-label="Breadcrumb" style={{ margin: '0 0 20px' }}>

@@ -51,6 +51,8 @@ const OFFER = getFreeTierOffer()
 export const dynamic = 'force-static'
 
 const UPDATED = 'August 30, 2026'
+const DATE_PUBLISHED = '2026-07-24'
+const CANONICAL_URL = 'https://www.usekineo.com/best-ai-shorts-generators'
 
 // KINEO-GSC-INTENT-2026-08-30 — Search Console surfaces this URL most often
 // for "best AI tools for YouTube Shorts" and close variants. Keep the search
@@ -59,6 +61,8 @@ const UPDATED = 'August 30, 2026'
 // KINEO-BING-SEO-1510 — o título continua respondendo "best AI tools for YouTube Shorts" (a intenção do Search Console) e
 // passa a prometer o que a consulta do Bing pede: preço. A description nomeia FlowShorts, AutoShorts e Revid.
 const thisEdition = ROUNDUP_TEXT_RELEASE === 'public'
+const DATE_MODIFIED = thisEdition ? ROUNDUP_TEXT_REVIEWED : '2026-11-24'
+const PAGE_REVIEWED_LABEL = 'November 24, 2026'
 const oldHeading = '13 Best AI Tools for YouTube Shorts (2026)'
 const SEARCH_TITLE = thisEdition ? 'Best AI Tool for Creating YouTube Shorts From Text | Kineo' : ROUNDUP_TITLE_1510
 const PAGE_HEADING = thisEdition ? 'What is the best AI tool for creating YouTube Shorts from text?' : oldHeading
@@ -328,6 +332,26 @@ export default function BestAiShortsGeneratorsPage() {
     })),
   }
 
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: PAGE_HEADING,
+    description: SEARCH_DESCRIPTION,
+    datePublished: DATE_PUBLISHED,
+    dateModified: DATE_MODIFIED,
+    mainEntityOfPage: CANONICAL_URL,
+    author: {
+      '@type': 'Organization',
+      name: 'Kineo',
+      url: 'https://www.usekineo.com',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Kineo',
+      url: 'https://www.usekineo.com',
+    },
+  }
+
   return (
     <CitationFilmExperiment><main
       className={PAGINA_CLARA_CLASSE}
@@ -351,6 +375,10 @@ export default function BestAiShortsGeneratorsPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd).replace(/</g, '\\u003c') }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
       <style>{`
         .roundup-decision-row {
@@ -383,7 +411,7 @@ export default function BestAiShortsGeneratorsPage() {
             margin: '0 0 12px',
           }}
         >
-          Roundup — {thisEdition ? <>answer reviewed <time dateTime={ROUNDUP_TEXT_REVIEWED}>December 6, 2026</time></> : <>updated {UPDATED}</>} · tested data and prices checked {competitorCheckedLabel()}
+          Roundup — {thisEdition ? <>answer reviewed <time dateTime={ROUNDUP_TEXT_REVIEWED}>December 6, 2026</time></> : <>updated {UPDATED} · page reviewed <time dateTime={DATE_MODIFIED}>{PAGE_REVIEWED_LABEL}</time></>} · tested data and prices checked {competitorCheckedLabel()}
         </p>
         <h1 style={{ fontSize: '2.2rem', fontWeight: 650, lineHeight: 1.15, margin: '0 0 16px' }}>
           {PAGE_HEADING}

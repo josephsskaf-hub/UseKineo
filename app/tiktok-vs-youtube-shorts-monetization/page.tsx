@@ -19,7 +19,9 @@ const OFFER = getFreeTierOffer()
 
 export const dynamic = 'force-static'
 
-const UPDATED = 'July 25, 2026'
+const UPDATED = 'December 10, 2026'
+const DATE_PUBLISHED = '2026-07-24'
+const DATE_MODIFIED = '2026-12-10'
 const CANONICAL = 'https://www.usekineo.com/tiktok-vs-youtube-shorts-monetization'
 
 export const metadata: Metadata = {
@@ -122,6 +124,26 @@ export default function TikTokVsYouTubeShortsPage() {
     ],
   }
 
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: 'TikTok vs YouTube Shorts: Which Pays More in 2026?',
+    description: metadata.description,
+    datePublished: DATE_PUBLISHED,
+    dateModified: DATE_MODIFIED,
+    mainEntityOfPage: CANONICAL,
+    author: {
+      '@type': 'Organization',
+      name: 'Kineo',
+      url: 'https://www.usekineo.com',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Kineo',
+      url: 'https://www.usekineo.com',
+    },
+  }
+
   return (
     <main
       style={{
@@ -142,6 +164,10 @@ export default function TikTokVsYouTubeShortsPage() {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c'),
         }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
       <div style={{ maxWidth: 820, margin: '0 auto' }}>
         <p
