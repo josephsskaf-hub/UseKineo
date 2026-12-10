@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useStudioCheckoutPlanStep } from '@/components/pricing/StudioCheckoutPlanStep1012'
 import { trackEvent } from '@/lib/analytics'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { filmCompleteCheckoutHref, filmCompleteCopy, filmCompleteStarterNumbers } from '@/lib/growth/filmCompleteCopy'
@@ -22,6 +23,7 @@ const creatorPrimary = FILM_READY_CREATOR_PRIMARY_2511 === 'on'
  *  compra, numa linha (preço, créditos do mês e "Cancel anytime", lidos do código); a alternativa Starter sai desta tela (fica no /pricing). */
 export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false, freeFilmSeconds = null }: { videoId: string | null; umaOferta?: boolean; freeFilmSeconds?: number | null }) {
   const language = useInterfaceLanguage()
+  const planStep = useStudioCheckoutPlanStep('film_ready')
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
   const original = filmCompleteCopy(language, welcomeLive)
   const copy = creatorPrimary ? filmCompleteCopy(language, welcomeLive, 'off') : original
@@ -59,18 +61,22 @@ export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false,
   }, [videoId])
 
   if (!videoId) return null
+  const creatorCheckout = filmCompleteCreatorHref(videoId, 'film_ready')
+  const starterCheckout = filmCompleteCheckoutHref(videoId, 'film_ready')
+  const primaryCheckout = creatorPrimary ? `${creatorCheckout}&offer=${FILM_READY_CREATOR_VERSION}` : starterCheckout
+  const alternateStarterCheckout = `${starterCheckout}&offer=${FILM_READY_CREATOR_VERSION}`
   return (
     <div ref={root} data-kineo="film15-full-version-upsell" dir={interfaceLanguageIsRtl(language) ? 'rtl' : undefined}
       className="w-full rounded-2xl px-5 py-4"
       style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)', boxShadow: 'var(--sh-card)' }}>
       <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 850, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</p>
       <p style={{ margin: '8px 0 10px', fontSize: '0.84rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{copy.body}</p>
-      <a href={creatorPrimary ? `${filmCompleteCreatorHref(videoId, 'film_ready')}&offer=${FILM_READY_CREATOR_VERSION}` : filmCompleteCheckoutHref(videoId, 'film_ready')}
-        data-cta-primario="" onClick={() => { void trackEvent('film15_full_offer_clicked', {
+      <a href={planStep.href(primaryCheckout)}
+        data-cta-primario="" onClick={event => planStep.follow(event, primaryCheckout, copy.tier, linhaUnica, () => { void trackEvent('film15_full_offer_clicked', {
           version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
           surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,
           ...filmReadyOfferMetadata(), // KINEO-VERSAO-COMPLETA-STARTER-1111
-        }) }}
+        }) })}
         className="flex w-full items-center justify-center rounded-xl px-4 py-3 text-center text-sm font-black"
         style={{ background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', lineHeight: 1.45 }}>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -81,28 +87,29 @@ export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false,
       <p data-kineo="film15-full-version-billing" style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{linhaUnica}</p>
       {showGuarantee ? <p data-kineo="film15-full-version-guarantee" style={{ margin: '4px 0 0', fontSize: '0.72rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{MONEY_BACK_GUARANTEE}</p> : null}
       {showStarterAlternative && (
-        <a href={`${filmCompleteCheckoutHref(videoId, 'film_ready')}&offer=${FILM_READY_CREATOR_VERSION}`} data-kineo="film15-full-version-starter"
-          onClick={() => { void trackEvent('film15_full_offer_clicked', {
+        <a href={planStep.href(alternateStarterCheckout)} data-kineo="film15-full-version-starter"
+          onClick={event => planStep.follow(event, alternateStarterCheckout, 'starter', original.billing, () => { void trackEvent('film15_full_offer_clicked', {
             version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
             surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,
             offer_tier: 'starter', choice: 'starter', offer_version: FILM_READY_CREATOR_VERSION,
-          }) }}
+          }) })}
           style={{ display: 'block', margin: '6px 0 0', fontSize: '0.78rem', fontWeight: 700, color: 'var(--accent)', textDecoration: 'underline' }}>
           {original.billing}
         </a>
       )}
       {/* KINEO-VERSAO-COMPLETA-STARTER-1111 — o Creator como 2ª opção do MESMO filme guardado (o servidor lê `plan=creator`). */}
       {copy.more && !umaOferta ? (/* KINEO-FUNIL2-0112 — no quadro único, uma oferta só: o Creator sai desta tela (fica no /pricing) */
-        <a href={filmCompleteCreatorHref(videoId, 'film_ready')} data-kineo="film15-full-version-creator"
-          onClick={() => { void trackEvent('film15_full_offer_clicked', {
+        <a href={planStep.href(creatorCheckout)} data-kineo="film15-full-version-creator"
+          onClick={event => planStep.follow(event, creatorCheckout, 'basic', copy.more ?? '', () => { void trackEvent('film15_full_offer_clicked', {
             version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
             surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,
             ...filmReadyOfferMetadata(), offer_tier: 'basic', choice: 'creator',
-          }) }}
+          }) })}
           style={{ display: 'block', margin: '6px 0 0', fontSize: '0.78rem', fontWeight: 700, color: 'var(--accent)', textDecoration: 'underline' }}>
           {copy.more}
         </a>
       ) : null}
+      {planStep.panel}
     </div>
   )
 }

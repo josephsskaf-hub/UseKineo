@@ -1,5 +1,7 @@
 'use client'
 
+import { useStudioCheckoutPlanStep } from '@/components/pricing/StudioCheckoutPlanStep1012'
+
 // KINEO-TRIAL-ENTRY-VISIBILITY-2026-08-08 — A SUPERFÍCIE QUE FALTAVA: O TRIAL
 // NUNCA FOI DITO A NINGUÉM.
 //
@@ -218,6 +220,7 @@ export default function TrialActiveBanner({ userKey, reserve = false }: { userKe
   // disse `false` com todas as letras (memória `predicado-largo-negado-falha-aberta`).
   const [notPaidProven, setNotPaidProven] = useState(false)
   const checkout = useCheckoutLaunch('trial_active_banner')
+  const planStep = useStudioCheckoutPlanStep('trial_active_banner')
   const returnLadderRef = useRef<HTMLDivElement | null>(null)
   const subscriptionCtaRef = useRef<HTMLButtonElement | null>(null)
   const subscriptionCtaViewStopRef = useRef<() => void>(() => {})
@@ -801,7 +804,7 @@ export default function TrialActiveBanner({ userKey, reserve = false }: { userKe
       {!firstDelivery.eligible && <button
         ref={subscriptionCtaRef}
         type="button"
-        onClick={() => {
+        onClick={() => planStep.open(primaryCtaTier, subscriptionDoor.visible ? subscriptionDoor.priceNote : priceLabel ? `${priceLabel}/month` : null, () => {
           subscriptionCtaViewStopRef.current()
           // Evento ANTES da navegação: depois do redirect da Stripe não existe
           // mais página para emitir nada. `launch()` pode recusar (trava de
@@ -847,7 +850,7 @@ export default function TrialActiveBanner({ userKey, reserve = false }: { userKe
               intent_campaign: subscriptionDoor.visible ? TRIAL_ACTIVE_BANNER_DOOR_VERSION : null,
             },
           )
-        }}
+        })}
         disabled={checkout.pending !== null}
         // ═══ KINEO-TRIAL-CTA-TAPTARGET-2026-08-12 ═══════════════════════════
         // O QUE NÃO MUDOU, DE PROPÓSITO: continua um LINK sublinhado, sem
@@ -939,7 +942,7 @@ export default function TrialActiveBanner({ userKey, reserve = false }: { userKe
       {!firstDelivery.eligible && creatorLinkRendered && (
         <button
           type="button"
-          onClick={() => {
+          onClick={() => planStep.open('basic', currency ? `${formatCheckoutMoney(currency, getTierPrice('basic', currency, region))}/month` : null, () => {
             subscriptionCtaViewStopRef.current()
             void trackEvent('trial_active_banner_cta', {
               ...trialActiveSubscriptionCtaClickMetadata({
@@ -971,7 +974,7 @@ export default function TrialActiveBanner({ userKey, reserve = false }: { userKe
               card_trial: '0',
               intent_campaign: null,
             })
-          }}
+          })}
           disabled={checkout.pending !== null}
           // Link, não botão: o pedido principal é o de cima. 44px de alvo de
           // toque como o resto desta tela.
@@ -1002,6 +1005,7 @@ export default function TrialActiveBanner({ userKey, reserve = false }: { userKe
           {checkout.error}
         </p>
       )}
+      {planStep.panel}
     </div>
   )
 }
