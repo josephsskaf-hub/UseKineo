@@ -71,7 +71,8 @@ import { trafego2310Sitemap } from '@/lib/seo/trafego2310' // KINEO-TRAFEGO-2310
 import { PAGINAS_IA_0111_MONEY_PATHS, PAGINAS_IA_0111_REVIEWED_ISO } from '@/lib/seo/paginasIa0111Paths'
 import { filtrarSitemapPorLingua } from '@/lib/seo/linguasPublicas0311' // KINEO-5-LINGUAS-0311 — o índice fala 5 línguas (en/de/es/pt/fr); as outras versões saem do mapa, não do ar
 import { PHOTO_TO_VIDEO_PAGE_LIVE, PHOTO_TO_VIDEO_PATH, PHOTO_TO_VIDEO_REVIEWED_ISO } from '@/lib/seo/photoToVideo1012' // KINEO-PHOTO-TO-VIDEO-1012 — página pública /ai-photo-to-video (dono 10/12)
-import { applyGratisQueVende1012Lastmod } from '@/lib/seo/gratisQueVende1012Paths' // KINEO-GRATIS-QUE-VENDE-1012 — lastmod das superfícies com a nova frase-fonte do filme grátis
+import { applyGratisQueVende1012Lastmod } from '@/lib/seo/gratisQueVende1012Paths' // KINEO-GRATIS-QUE-VENDE-1012
+import { applyGratisOnda2Chatgpt1012Lastmod } from '@/lib/seo/gratisOnda2Chatgpt1012Paths' // KINEO-GRATIS-ONDA2-CHATGPT-1012 — lastmod das superfícies com a nova frase-fonte do filme grátis
 
 // #458 — SEO: sitemap so Google can discover and index every public page.
 // The site had none, so search engines were barely crawling it — free organic
@@ -140,7 +141,7 @@ const STATE_STUDY_PATH = '/state-of-ai-shorts-2026'
 const STATE_STUDY_LAST_MODIFIED = new Date(STATE_HEADLINE.measuredAt)
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const entries = applyGratisQueVende1012Lastmod(applyShortFilmSealLastmod(sitemapEntries()))
+  const entries = applyGratisOnda2Chatgpt1012Lastmod(applyGratisQueVende1012Lastmod(applyShortFilmSealLastmod(sitemapEntries())))
   const fluxReview = new Date(CITATION_FILM_REVIEW_LASTMOD)
   const reviewed1012 = new Set([
     '/ai-video-generator/seedance',

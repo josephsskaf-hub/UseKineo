@@ -7,7 +7,7 @@ import ExampleVideoPlayer from '@/app/examples/ExampleVideoPlayer'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
-import { getFreeTierOffer, swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
@@ -181,7 +181,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
             placeholder: 'Type one topic, hook, or complete script',
             submit: 'Create my faceless Short →',
             examplesLabel: 'Faceless video ideas',
-            note: 'Your topic stays attached through signup. First 15-second watermarked test film free in supported countries (no card). Paid plans unlock watermark-free MP4 exports.',
+            note: `${activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts; ` : ''}Your topic stays attached through signup and paid plans unlock watermark-free MP4 exports.`,
           } : {
             label: 'What should your faceless video be about?',
             placeholder: 'Type one topic, hook, or complete script',

@@ -14,7 +14,7 @@ import AgencyVolumeBridge from '@/components/AgencyVolumeBridge'
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home (no lugar do player do exemplo velho)
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import { TEXT_TO_VIDEO_CAMPAIGN } from '@/lib/growth/textToVideoIntent'
 import { ANSWER_ENGINE_CREATION_ROUTER } from '@/lib/growth/answerEngineCreationRouter'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
@@ -191,7 +191,9 @@ export default function TextToVideoShortsPage() {
         </div>
         <p style={heroV2 ? { fontSize: 14, color: 'var(--kpl-body)', fontWeight: 650, margin: '10px 0 0' } : { fontSize: 13, color: '#0A5CFF', fontWeight: 750, margin: '12px 0 0' }}>
           {heroV2
-            ? 'Longer drafts use paid credits. The trial in supported countries covers 15 seconds.'
+            ? (activeFreeFirstFilmOfferSentence(OFFER)
+              ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts; longer drafts use paid credits.`
+              : 'Longer drafts use paid credits.')
             : ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card required.', OFFER.copy.headline)}
         </p>
 
