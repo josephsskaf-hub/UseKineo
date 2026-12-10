@@ -190,8 +190,9 @@ const MUTANTS = [
     desc: 'reintroduz /create no DISALLOW',
     overrides: () => mutateOnce(
       ROBOTS_REL,
-      "const DISALLOW = ['/api/', '/generate', '/history', '/checkout/', '/admin', '/v2', '/revive', '/studio/create']",
-      "const DISALLOW = ['/api/', '/generate', '/history', '/checkout/', '/admin', '/v2', '/create', '/revive', '/studio/create']",
+      // KINEO-GOOGLE-CRAWL-HYGIENE-1012: o DISALLOW ganhou '/signup?' e '/login?' no fim; a âncora fica só no trecho que o mutante troca.
+      "const DISALLOW = ['/api/', '/generate', '/history', '/checkout/', '/admin', '/v2', '/revive', '/studio/create'",
+      "const DISALLOW = ['/api/', '/generate', '/history', '/checkout/', '/admin', '/v2', '/create', '/revive', '/studio/create'",
       'M1',
     ),
   },
@@ -218,7 +219,7 @@ const MUTANTS = [
   {
     id: 'M6',
     desc: 'remove /studio/create do DISALLOW',
-    overrides: () => mutateOnce(ROBOTS_REL, ", '/studio/create']", ']', 'M6'),
+    overrides: () => mutateOnce(ROBOTS_REL, ", '/studio/create', '/signup?'", ", '/signup?'", 'M6'),
   },
   {
     id: 'M7',
