@@ -7,6 +7,8 @@ const path = '/do-shorts-count-toward-4000-watch-hours'
 const question = 'Do YouTube Shorts count toward 4,000 watch hours?'
 const answer = 'No. Watch time from the Shorts Feed does not count toward the 4,000-hour route to YouTube Partner Program eligibility. A faceless channel follows the same rule.'
 const canonical = `https://www.usekineo.com${path}`
+const DATE_PUBLISHED = '2026-11-17'
+const DATE_MODIFIED = '2026-12-10'
 
 const title = 'Do YouTube Shorts Count Toward 4,000 Watch Hours? (2026)'
 const description = 'Shorts Feed watch time does not count toward 4,000 hours. Compare the watch-hours route with 10 million qualified Shorts views and see what to check in Studio.'
@@ -28,8 +30,51 @@ function CreatorsLink({ placement }: { placement: 'answer' | 'footer' }) {
 }
 
 export default function ShortsWatchHoursPage() {
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: question,
+        acceptedAnswer: { '@type': 'Answer', text: answer },
+      },
+    ],
+  }
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: question,
+    description,
+    datePublished: DATE_PUBLISHED,
+    dateModified: DATE_MODIFIED,
+    mainEntityOfPage: canonical,
+    author: { '@type': 'Organization', name: 'Kineo', url: 'https://www.usekineo.com' },
+    publisher: { '@type': 'Organization', name: 'Kineo', url: 'https://www.usekineo.com' },
+  }
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.usekineo.com' },
+      { '@type': 'ListItem', position: 2, name: question, item: canonical },
+    ],
+  }
+
   return (
     <main className="kc-answer">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
+      />
       <style dangerouslySetInnerHTML={{ __html: CITATION_ANSWER_CSS }} />
       <div className="kc-wrap">
         <nav className="kc-nav" aria-label="Main navigation">

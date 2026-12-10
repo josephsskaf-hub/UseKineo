@@ -62,6 +62,48 @@ export function effectMetadata(effect: ClipEffect, language: InterfaceLanguage) 
     twitter: { card: 'summary_large_image' as const, title, description, images: [image] },
   }
 }
+// KINEO-SCHEMA-2-PAGINAS-1012 — allowlist explícita de efeitos com uploadDate
+// provado no histórico de prévias (restore_old_photo: KINEO-PREVIAS-EFEITOS-2026-10-05).
+// Não expandir para outros efeitos sem prova individual de data de prévia.
+export const EFFECT_JSONLD_UPLOAD_DATES: Readonly<Record<string, string>> = {
+  restore_old_photo: '2026-10-05',
+}
+
+export function effectPageJsonLd(effect: ClipEffect, language: InterfaceLanguage) {
+  if (!Object.hasOwn(EFFECT_JSONLD_UPLOAD_DATES, effect.key)) return null
+  const uploadDate = EFFECT_JSONLD_UPLOAD_DATES[effect.key]
+  if (!effect.preview?.poster || !effect.preview?.video) return null
+  const title = effectText(language, effect.title)
+  const description = effectText(language, effect.sub)
+  const url = EFFECT_BASE + effectPagePath(effectSlug(effect), language)
+  return {
+    breadcrumb: {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: EFFECT_BASE },
+        { '@type': 'ListItem', position: 2, name: effectText(language, 'Clip effects'), item: `${EFFECT_BASE}/clips` },
+        { '@type': 'ListItem', position: 3, name: title, item: url },
+      ],
+    },
+    video: {
+      '@context': 'https://schema.org',
+      '@type': 'VideoObject',
+      name: title,
+      description,
+      thumbnailUrl: [EFFECT_BASE + effect.preview.poster],
+      contentUrl: EFFECT_BASE + effect.preview.video,
+      uploadDate,
+      duration: `PT${effect.seconds}S`,
+      publisher: {
+        '@type': 'Organization',
+        name: 'Kineo',
+        url: EFFECT_BASE,
+      },
+    },
+  }
+}
+
 export function effectSitemapEntries() {
   return publicEffectPages().flatMap(effect => EFFECT_PAGE_LANGUAGES.map(language => ({
     url: EFFECT_BASE + effectPagePath(effectSlug(effect), language),
