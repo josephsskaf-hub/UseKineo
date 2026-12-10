@@ -6,7 +6,7 @@
 // Aqui, ANTES do corte: (1) a moldura sai (o meio, a época, a ficha do elenco, a proteção de texto e o "Mouth closed" ficam — quem
 // cuida deles continua sendo promptCurtoDoFilmeKling4); (2) cada cena ganha um eixo de câmera determinístico (o mesmo rodízio do
 // Kling 2.5, vizinhos sempre diferentes), curto, logo depois do meio — só se couber nos 512; senão a cena sai sem o eixo, nunca cortada.
-import { promptCurtoDoFilmeKling4 } from '@/lib/cinematic/filmQuality'
+import { promptCurtoDoFilmeKling4, type OpcoesPromptCurtoKling4 } from '@/lib/cinematic/filmQuality'
 import { kling25ShotAxis } from '@/lib/cinematic/klingShots'
 import type { StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { fraseUnicaDeSuperficie } from '@/lib/cinematic/superficieSemTexto'
@@ -131,8 +131,8 @@ export function eixoCurtoDoFilmeGratis(prompt: string): string | null {
 }
 
 /** O prompt final da cena do Kling 4: sem moldura, cortado pelo adaptador de sempre e com o eixo de câmera se couber. */
-export function promptDaCenaKling4(prompt: string, style: StyleAnchor, index: number, gratis = false): string {
-  return promptDaCenaKling4Com(promptCurtoDoFilmeKling4, prompt, style, index, gratis)
+export function promptDaCenaKling4(prompt: string, style: StyleAnchor, index: number, gratis = false, opcoes?: OpcoesPromptCurtoKling4): string {
+  return promptDaCenaKling4Com(opcoes ? (p, s) => promptCurtoDoFilmeKling4(p, s, opcoes) : promptCurtoDoFilmeKling4, prompt, style, index, gratis)
 }
 
 /** O mesmo, com o adaptador de corte injetado (os guardiões de texto rodam o adaptador antigo/mutante por aqui). */

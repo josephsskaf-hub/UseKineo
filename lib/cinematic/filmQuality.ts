@@ -246,8 +246,35 @@ export function fichaCurtaDoTextoCurto0312(ficha: string, epocaNaFrente: boolean
   f = f.replace(/(a real person filmed in photorealistic live action)[^;]*/i, '$1')
   return f.replace(/\s{2,}/g, ' ').replace(/^[,;\s]+/, '').trim()
 }
+// KINEO-ORCAMENTO-FICHA-OBJETO-V6-1012 [Item 17, Lista de 10 · V6: 0412-1035 c2 "logbook"] — quando a ficha longa (~214 chars)
+// decepa o 3º objeto concreto no fim da 1ª frase da ação (", and an open logbook."), encurta a cauda secundária da ficha (respeitando
+// piso mínimo que conserva cabelo e roupa principal) antes de cortar a ação. Nasce 'internal' (cliente externo e 'off' = byte a byte).
+export type ModoOrcamentoFichaV6 = 'off' | 'internal' | 'public'
+export const ORCAMENTO_FICHA_OBJETO_V6_1012: ModoOrcamentoFichaV6 = 'internal'
+export const ORCAMENTO_FICHA_OBJETO_V6_1012_VERSAO = 'orcamento_ficha_objeto_v6_1012_v1'
+export const PISO_FICHA_PRINCIPAL_V6 = 110
+export const PISO_FICHA_ELENCO_V6 = 95
+export const TETO_ACAO_PRIMEIRA_FRASE_V6 = 215
+export const orcamentoFichaObjetoV6Ligado = (modo: ModoOrcamentoFichaV6, contaDaCasa: boolean): boolean =>
+  modo === 'public' || (modo === 'internal' && contaDaCasa === true)
+export type OpcoesPromptCurtoKling4 = { contaDaCasa?: boolean; modoOrcamentoV6?: ModoOrcamentoFichaV6 }
+
+const OBJETO_CONCRETO_CAUDA_V6_RE = /(?:,\s*(?:and|with|plus|beside|near|holding|carrying)|;\s*(?:and|with))\s+(?:(?:an?|the|her|his|their|its|two|three|several|\d+)\s+)?(?:[a-z][a-z'-]{1,18}\s+){0,2}[a-z][a-z'-]{2,}/iu
+
+/** true quando o corte da 1ª frase da ação decepou um objeto concreto na cauda (ex.: ", and an open logbook"). */
+export function perdeuObjetoDaPrimeiraFraseV6(acao: string, cortada: string, ficha: string): boolean {
+  const limpa = semEnchimentoDaAcao0312(acao, ficha)
+  const primeiraFrase = (/^[\s\S]{15,}?[.!?](?=\s|$)/u.exec(limpa)?.[0] ?? limpa).replace(/[.!?]$/, '').trim()
+  if (!primeiraFrase) return false
+  const cortadaLimpa = semEnchimentoDaAcao0312(cortada, ficha).replace(/[.!?]$/, '').trim()
+  if (cortadaLimpa.includes(primeiraFrase)) return false
+  const caudaPerdida = primeiraFrase.startsWith(cortadaLimpa) ? primeiraFrase.slice(cortadaLimpa.length) : primeiraFrase
+  return OBJETO_CONCRETO_CAUDA_V6_RE.test(caudaPerdida)
+}
+
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — leave room for Kling's keyframe directive inside its 512-code-point limit.
-export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): string {
+export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opcoes?: OpcoesPromptCurtoKling4): string {
+  const v6Ativo = orcamentoFichaObjetoV6Ligado(opcoes?.modoOrcamentoV6 ?? ORCAMENTO_FICHA_OBJETO_V6_1012, opcoes?.contaDaCasa === true)
   const medium = { photoreal: 'Photoreal film', animated3d: '3D animated film', anime: 'Anime film', illustration: 'Illustrated film', noir: 'Black and white noir film' }[style.look]
   const take = (s: string, limit: number) => Array.from(s).slice(0, limit).join('')
   // KINEO-K4-ACAO-INTEIRA-1111 — a cláusula do elenco termina em ", seen from behind or in profile, face not readable. " no filme sem rosto
@@ -290,9 +317,13 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
   const sujeitoNaFrente = /^(Main subject clearly visible in frame: [^.]+\.)\s+([^.]+[.!?])/u.exec(action)
   if (sujeitoNaFrente && !/^(?:Main subject|Visible|Identity|Named character)/u.test(sujeitoNaFrente[2])) action = `${sujeitoNaFrente[2]} ${sujeitoNaFrente[1]}${action.slice(sujeitoNaFrente[0].length)}`
   // KINEO-QUALIDADE-TODOS-MOTORES-2910 — a long inherited costume must not displace the person/object action.
-  const visible = (totalBudget: number) => cast && (FRASE_INTEIRA_NO_TEXTO_CURTO_0412 ? pessoasDoElenco0412(cast[1]) : cast[1].split('; ')).map((person, _, people) => { // N4-b (1)
+  const visible = (totalBudget: number) => cast && (FRASE_INTEIRA_NO_TEXTO_CURTO_0412 ? pessoasDoElenco0412(cast[1]) : cast[1].split('; ')).map((person, idx, people) => { // N4-b (1)
     const relation = /holding the (?:glowing )?teddy bear|beside the bicycle|with the hat/i.exec(person)?.[0]
-    const budget = Math.max(0, Math.floor((totalBudget - 2 * (people.length - 1)) / people.length))
+    const avail = Math.max(0, totalBudget - 2 * (people.length - 1))
+    // KINEO-ORCAMENTO-FICHA-OBJETO-V6-1012: com 2+ fichas no elenco, encurta a ficha secundária primeiro (60% protagonista / 40% secundários)
+    const budget = v6Ativo && people.length >= 2
+      ? (idx === 0 ? Math.min(person.length, Math.floor(avail * 0.6)) : Math.max(0, Math.floor((avail - Math.min(people[0].length, Math.floor(avail * 0.6))) / (people.length - 1))))
+      : Math.max(0, Math.floor(avail / people.length))
     if (!relation || person.length <= budget) return FRASE_INTEIRA_NO_TEXTO_CURTO_0412 && person.length > budget ? cortaEmFronteira(person, budget).replace(/[\s,;:—-]+$/u, '') : take(person, budget) // N4-b (1): era take() — "natura."
     const description = take(person.replace(relation, '').trim(), Math.max(0, budget - relation.length - 2)).replace(/\s+\S*$/, '').replace(/[,; ]+$/, '')
     return `${description}, ${relation}`
@@ -388,8 +419,12 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
     // Restore safety without displacing the action that the old 410-char core
     // retained: trim verbose costume first, keeping the subject and relation.
     const firstAction = /^[\s\S]*?[.!?](?:\s|$)/.exec(action)?.[0] ?? action
-    const actionBudget = Math.min(Array.from(firstAction).length, 150)
+    const firstActionLen = Array.from(firstAction.trim()).length
     const whoLabel = cast ? `Visible${deCostas ? ', seen from behind' : ''}: . ` : identity ? 'Identity: . ' : '' // KINEO-K4-ACAO-INTEIRA-1111: o orçamento conta o "de costas"
+    const actionBudgetBase = Math.min(Array.from(firstAction).length, 150)
+    const actionBudget = v6Ativo && cast && firstActionLen > 150 && perdeuObjetoDaPrimeiraFraseV6(action, cortaEmFronteira(action, 150), cast[1]) && (coreBudget - Array.from(prefix + whoLabel).length - Math.min(firstActionLen, TETO_ACAO_PRIMEIRA_FRASE_V6) - 1 >= PISO_FICHA_ELENCO_V6)
+      ? Math.min(firstActionLen, TETO_ACAO_PRIMEIRA_FRASE_V6) + 1
+      : actionBudgetBase
     const reducedIdentity = Math.max(0, Math.min(identityBudget, coreBudget - Array.from(prefix + whoLabel).length - actionBudget))
     // Action comes before the shortened costume on overflow; even a relation
     // clause that exceeds its nominal share cannot cut away the action's object.
@@ -436,6 +471,34 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor): st
         if (!perdeuAPrimeiraOracao0312(action, cortadaNova, identity[1], sujeitoTrocado0412)) {
           core = pre + fichaQueCabe + cortadaNova
           if (textProtection.startsWith(',')) core = core.replace(/[.!?]\s*$/u, '') // "…around her, no readable text…" (era "her., no")
+        }
+      }
+      // KINEO-ORCAMENTO-FICHA-OBJETO-V6-1012 [Item 17, V6: 0412-1035 c2 "logbook"] — quando a 1ª oração coube mas o 3º objeto concreto
+      // no fim da 1ª frase (", and an open logbook.") foi decepado porque a ficha comeu ~214 chars, sobe a escada da ficha curta e, se
+      // preciso, encurta a cauda secundária respeitando PISO_FICHA_PRINCIPAL_V6 (cabelo + roupa principal ficam) para resgatar o objeto.
+      if (v6Ativo) {
+        const acaoAtualV6 = core.startsWith(pre) ? core.slice(pre.length).replace(/^Identity: [^.]*\.\s*/u, '') : cortaEmFronteira(action, Math.max(0, coreBudget - Array.from(pre + ficha).length))
+        if (perdeuObjetoDaPrimeiraFraseV6(action, acaoAtualV6, identity[1])) {
+          const cps = (s: string) => Array.from(s).length
+          const acaoLimpaV6 = semEnchimentoDaAcao0312(action, identity[1])
+          const primeiraLimpaLen = cps((/^[\s\S]{15,}?[.!?](?=\s|$)/u.exec(acaoLimpaV6)?.[0] ?? acaoLimpaV6).trim())
+          const curtaV6 = fichaCurtaDoTextoCurto0312(identity[1], !!periodoUtil)
+          const curtaSemReal = curtaV6.replace(/;?\s*a real person filmed in photorealistic live action\s*(?=;|$)/i, '').trim()
+          const jaTemRoupaAntes = /\b(?:coat|jacket|shirt|blouse|dress|sweater|robe|robes|uniform|suit|cloak|tunic|hoodie|vest|trousers|pants|jeans|skirt|apron|gown)\b/i.test(curtaSemReal.split(';')[0] ?? '')
+          const curtaSemPapel = jaTemRoupaAntes ? curtaSemReal.replace(/;\s*dressed for the role:[^;]*/i, '').trim() : curtaSemReal
+          const pisoEfetivo = Math.min(cps(curtaSemPapel || curtaSemReal || identity[1]), PISO_FICHA_PRINCIPAL_V6)
+          const espacoParaFicha = Math.max(pisoEfetivo, Math.min(identityBudget, coreBudget - cps(pre + whoLabel) - primeiraLimpaLen))
+          const caudaCortada = cortaEmFronteira(curtaSemPapel || curtaSemReal || curtaV6 || identity[1], espacoParaFicha, false).replace(/[.,;\s]+$/, '')
+          const degrausV6 = [fichaCurtaDoTextoCurto0312(identity[1], !!periodoUtil, true), curtaV6, curtaSemReal, curtaSemPapel, caudaCortada]
+            .filter((f, i, todos) => !!f && todos.indexOf(f) === i)
+          for (const f of degrausV6) {
+            const fichaV6 = `Identity: ${cortaEmFronteira(f, Math.min(identityBudget, cps(f)), false).replace(/[.,;\s]+$/, '')}. `
+            const acaoResgatada = cortaEmFronteira(acaoLimpaV6, Math.max(0, coreBudget - cps(pre + fichaV6)))
+            if (!perdeuObjetoDaPrimeiraFraseV6(action, acaoResgatada, identity[1])) {
+              core = pre + fichaV6 + acaoResgatada
+              break
+            }
+          }
         }
       }
     } else core = prefix + firstAction + ' ' + who(reducedIdentity) + action.slice(firstAction.length)
