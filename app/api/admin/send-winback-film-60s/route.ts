@@ -44,6 +44,7 @@ import {
   WINBACK_FILM_60S_REPLY_TO,
   WINBACK_FILM_60S_SENT,
   winbackBody,
+  winbackBuyerCountry,
   winbackCheckoutUrl,
   winbackClaimId,
   winbackFilmKind,
@@ -105,10 +106,10 @@ export async function GET(req: NextRequest) {
     // ── 1. perfis da janela (paginado; `readAll` lança se uma página falhar) ─────────────────────────────────────────
     const { data: perfis } = await readAll(() => admin
       .from('profiles')
-      .select('id, email, plan, has_paid, email_opted_out, created_at')
+      .select('id, email, plan, has_paid, email_opted_out, signup_country, last_country, created_at')
       .gte('created_at', desde)
       .order('created_at', { ascending: true }), { route: ROUTE, table: 'profiles' })
-    const contadores = { janela: 0, perfil_recusado: 0, interno: 0, plano_pago: 0, alias_repetido: 0, sem_filme: 0, so_clipe: 0, pagou: 0, ja_recebeu: 0 }
+    const contadores = { janela: 0, perfil_recusado: 0, pais_fora: 0, interno: 0, plano_pago: 0, alias_repetido: 0, sem_filme: 0, so_clipe: 0, pagou: 0, ja_recebeu: 0 }
     const vivos: Array<{ id: string; email: string }> = []
     const emailsVistos = new Set<string>()
     for (const p of perfis ?? []) {
@@ -116,6 +117,7 @@ export async function GET(req: NextRequest) {
       const email = String(p.email ?? '').trim().toLowerCase()
       if (isInternalEmail(email)) { contadores.interno++; continue }
       if (PAID_PLANS.has(String(p.plan ?? '').trim().toLowerCase())) { contadores.plano_pago++; continue }
+      if (!winbackBuyerCountry(p)) { contadores.pais_fora++; continue }
       if (!winbackProfileOk(p)) { contadores.perfil_recusado++; continue }
       // O mesmo endereço em duas contas recebe UMA carta (dedupe por e-mail, além do dedupe por perfil).
       if (emailsVistos.has(email)) { contadores.alias_repetido++; continue }

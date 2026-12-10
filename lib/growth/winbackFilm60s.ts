@@ -23,6 +23,7 @@
 // scripts/test-emails-venda-2026-10-13.mjs executam as MESMAS funções.
 import { buyCreatorPrice, creatorSeedanceFilms, BUY_CREATOR_FILM_SECONDS } from './buyCreatorOffer'
 import { pickMomentumTopic } from '../momentumTopic'
+import { paisDaListaConfirmado } from '../freeFilmPolicy'
 
 export const WINBACK_FILM_60S_MARK = 'KINEO-EMAILS-VENDA-2026-10-13' as const
 /** utm_campaign e intent_campaign (o checkout aceita só [A-Za-z0-9._~-]{1,100}). */
@@ -56,6 +57,18 @@ export type WinbackProfile = {
   plan?: unknown
   has_paid?: unknown
   email_opted_out?: unknown
+  signup_country?: unknown
+  last_country?: unknown
+}
+
+/**
+ * KINEO-WINBACK-PAIS-PRICING-1012 — país comprador estrito (PAISES_FILME_GRATIS):
+ * prioriza `signup_country` e cai em `last_country`. País ausente/desconhecido ('XX'/'T1'/null) = fora (fail-closed).
+ */
+export function winbackBuyerCountry(p: Pick<WinbackProfile, 'signup_country' | 'last_country'>): string | null {
+  const primary = typeof p.signup_country === 'string' ? paisDaListaConfirmado(p.signup_country) : null
+  if (primary) return primary
+  return typeof p.last_country === 'string' ? paisDaListaConfirmado(p.last_country) : null
 }
 
 /** A conta pode receber esta carta? (o resto — filme, pagamento, carimbo, supressão — a rota cruza por pessoa). */
@@ -70,6 +83,7 @@ export function winbackProfileOk(p: WinbackProfile): boolean {
   if (WINBACK_INTERNAL_RE.test(email)) return false
   if (WINBACK_NEVER.some((x) => email.includes(x))) return false
   if (DISPOSABLE.some((d) => email.includes(d))) return false
+  if (!winbackBuyerCountry(p)) return false
   return true
 }
 
@@ -91,9 +105,9 @@ export function winbackWatchUrl(): string {
   return `${SITE}/history?${utm()}`
 }
 
-/** O link de compra: Creator mensal, sem ?promo= e sem recovery=1 (o WELCOME20 automático aplica sozinho). */
+/** KINEO-WINBACK-PAIS-PRICING-1012 — destino na página de planos (/pricing), nunca Stripe direto (planos 2/4 vs estúdio 0/10; evita scanner abrir Checkout Session). */
 export function winbackCheckoutUrl(): string {
-  return `${SITE}/api/stripe/checkout?tier=basic&billing=monthly&intent_campaign=${WINBACK_FILM_60S_CAMPAIGN}`
+  return `${SITE}/pricing?tier=basic&billing=monthly&intent_campaign=${WINBACK_FILM_60S_CAMPAIGN}&${utm()}`
 }
 
 export type WinbackOffer = {
