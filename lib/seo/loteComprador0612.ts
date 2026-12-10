@@ -303,7 +303,7 @@ export const LOTE_COMPRADOR_0612_PAGES: Readonly<Record<LoteComprador0612Id, Lot
     llmsLabel: 'Générateur de court-métrage IA 9:16 depuis un script (Français)',
     llmsSummary: 'Transformez un script collé ou une idée en court-métrage vertical 9:16 complet avec voix off IA en français, scènes générées, sous-titres incrustés et musique.',
     title: 'Générateur de court-métrage IA 9:16 depuis un script',
-    description: 'Transformez votre script collé ou une idée courte en court-métrage vertical 9:16 complet avec voix off française, scènes générées, sous-titres incrustés et musique.',
+    description: 'Transformez votre script ou une idée en court-métrage 9:16 complet avec voix off française, scènes IA générées, sous-titres incrustés et musique.',
     eyebrow: 'Courts-métrages IA · 9:16 vertical · Français',
     h1: 'Transformez un script en court-métrage vertical 9:16 par IA',
     lead: 'La plupart des outils vidéo IA ne génèrent qu’un clip muet de quelques secondes sans narration ni montage. Kineo transforme votre script collé ou une simple idée en un court-métrage vertical 9:16 complet : voix off IA en français, scènes générées cohérentes, sous-titres incrustés et musique, livré en un seul fichier MP4 prêt à publier.',

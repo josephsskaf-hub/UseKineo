@@ -129,7 +129,7 @@ export const LOTE_COMPRADOR_DE_FR_ES_6_0712_PAGES: Readonly<Record<LoteComprador
     path: '/de/ki-erklaervideo-shorts-erstellen',
     title: 'KI-Erklärvideo-Shorts auf Deutsch erstellen (9:16)',
     description:
-      'Verwandle komplexe Themen oder dein deutsches Erklärskript in ein klares 9:16-Erklärvideo mit generierten Szenen, deutscher KI-Stimme und eingebrannten Untertiteln.',
+      'Verwandle Themen oder dein deutsches Erklärskript in ein klares 9:16-Erklärvideo mit KI-Szenen, deutscher Stimme und eingebrannten Untertiteln.',
     llmsLabel: 'KI Erklärvideo Shorts auf Deutsch (9:16)',
     llmsSummary:
       'German AI explainer Shorts generator: turns a concept or pasted German explainer script into a finished 9:16 vertical MP4 with German narration, generated scenes, and burned-in captions; first 15-second test film free in supported countries.',
@@ -200,7 +200,7 @@ export const LOTE_COMPRADOR_DE_FR_ES_6_0712_PAGES: Readonly<Record<LoteComprador
     id: 'de_ki_instagram_reels_ohne_gesicht',
     lang: 'de',
     path: '/de/ki-instagram-reels-ohne-gesicht',
-    title: 'KI Instagram Reels ohne Gesicht erstellen (Deutsch, 9:16)',
+    title: 'KI Instagram Reels ohne Gesicht (Deutsch, 9:16)',
     description:
       'Erstelle vertikale 9:16 Instagram Reels ohne Gesicht und ohne Kamera auf Deutsch: KI-Szenen, deutsche Erzählstimme, Untertitel und fertiges MP4 in einem Ablauf.',
     llmsLabel: 'KI Instagram Reels ohne Gesicht auf Deutsch (9:16)',
@@ -261,9 +261,9 @@ export const LOTE_COMPRADOR_DE_FR_ES_6_0712_PAGES: Readonly<Record<LoteComprador
     id: 'fr_generateur_video_explicative_ia_shorts',
     lang: 'fr',
     path: '/fr/generateur-video-explicative-ia-shorts',
-    title: 'Générateur de vidéos explicatives IA 9:16 en français',
+    title: 'Générateur vidéo explicative IA 9:16 (français)',
     description:
-      'Transformez un concept complexe ou votre script pédagogique en vidéo explicative verticale 9:16 avec voix off française, scènes générées et sous-titres incrustés.',
+      'Transformez un sujet ou votre script en vidéo explicative 9:16 avec voix off française, scènes IA générées et sous-titres incrustés.',
     llmsLabel: 'Générateur de vidéos explicatives IA 9:16 en français',
     llmsSummary:
       'French AI explainer Shorts generator: turns a concept or pasted French script into a finished 9:16 narrated explainer MP4 with generated scenes, French voiceover, and burned-in captions; first 15-second test film free in supported countries.',
@@ -334,7 +334,7 @@ export const LOTE_COMPRADOR_DE_FR_ES_6_0712_PAGES: Readonly<Record<LoteComprador
     id: 'fr_generateur_reels_instagram_ia_faceless',
     lang: 'fr',
     path: '/fr/generateur-reels-instagram-ia-faceless',
-    title: 'Générateur de Reels Instagram IA faceless (9:16, français)',
+    title: 'Reels Instagram IA faceless en français (9:16)',
     description:
       'Publiez des Reels Instagram 9:16 faceless en français sans caméra ni montage : scènes IA générées, voix off française, sous-titres incrustés et MP4 fini.',
     llmsLabel: 'Générateur de Reels Instagram IA faceless en français (9:16)',
@@ -395,9 +395,9 @@ export const LOTE_COMPRADOR_DE_FR_ES_6_0712_PAGES: Readonly<Record<LoteComprador
     id: 'es_generador_youtube_shorts_ia_sin_camara',
     lang: 'es',
     path: '/es/generador-youtube-shorts-ia-sin-camara',
-    title: 'Generador de YouTube Shorts con IA sin cámara en español (9:16)',
+    title: 'YouTube Shorts con IA sin cámara en español (9:16)',
     description:
-      'Crea YouTube Shorts verticales 9:16 sin cámara ni rostro en español: escribe una idea o pega tu guion para obtener escenas IA, voz en español y subtítulos en un MP4.',
+      'Crea YouTube Shorts 9:16 sin cámara en español: escribe una idea o pega tu guion y obtén escenas IA, voz en español y subtítulos en un MP4.',
     llmsLabel: 'Generador de YouTube Shorts con IA sin cámara en español (9:16)',
     llmsSummary:
       'Spanish faceless YouTube Shorts AI generator without camera: converts a Spanish idea or pasted script into a finished 9:16 MP4 with Spanish voiceover, generated scenes, and burned-in captions; first 15-second test film free in supported countries.',
@@ -456,7 +456,7 @@ export const LOTE_COMPRADOR_DE_FR_ES_6_0712_PAGES: Readonly<Record<LoteComprador
     id: 'es_generador_reels_instagram_ia_faceless',
     lang: 'es',
     path: '/es/generador-reels-instagram-ia-faceless',
-    title: 'Generador de Reels de Instagram con IA faceless en español (9:16)',
+    title: 'Reels de Instagram IA faceless en español (9:16)',
     description:
       'Crea Reels de Instagram 9:16 faceless en español sin grabarte ni editar en línea de tiempo: escenas IA, voz en español, subtítulos legibles y un solo MP4.',
     llmsLabel: 'Generador de Reels de Instagram con IA faceless en español (9:16)',

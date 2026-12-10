@@ -224,7 +224,7 @@ export const LOTE_COMPRADOR_TRIO2_0612_PAGES: Readonly<Record<LoteCompradorTrio2
     id: 'de_ki_story_videos_erstellen',
     lang: 'de',
     path: '/de/ki-story-videos-erstellen',
-    title: 'KI-Story-Videos erstellen mit deutscher Stimme & Untertiteln',
+    title: 'KI-Story-Videos erstellen: Deutsch, Stimme, 9:16',
     description:
       'Erstelle erzählte 9:16-KI-Story-Videos auf Deutsch mit Stimme, generierten Szenen, eingebrannten Untertiteln und Musik in einem fertigen MP4.',
     llmsLabel: 'KI-Story-Videos erstellen (Deutsch, 9:16)',

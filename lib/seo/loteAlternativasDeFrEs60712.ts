@@ -165,9 +165,9 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     rivalHomeUrl: 'https://invideo.io/',
     rivalPricingUrl: 'https://invideo.io/pricing',
     path: '/de/invideo-alternative-deutsch',
-    title: 'InVideo AI Alternative auf Deutsch: Fertige 9:16-Shorts ohne Timeline',
+    title: 'InVideo AI Alternative auf Deutsch (9:16-Shorts)',
     description:
-      'Vergleich auf Deutsch: InVideo AI verbindet KI-Generierung mit Mehrspur-Timeline und Stock-Clips; Kineo liefert aus einem Thema einen fertigen 9:16-Short mit Stimme und Untertiteln.',
+      'InVideo AI kombiniert KI-Videos, Timeline und Stock-Clips; Kineo erzeugt aus Idee oder Skript einen fertigen 9:16-Short auf Deutsch mit Stimme und Untertiteln.',
     llmsLabel: 'InVideo AI Alternative Deutsch (DE)',
     llmsSummary:
       `German workflow comparison against InVideo AI for creators who want one finished narrated 9:16 Short without timeline editing; rival facts sourced and dated ${LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO}.`,
@@ -289,9 +289,9 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     rivalHomeUrl: 'https://www.capcut.com/',
     rivalPricingUrl: 'https://www.capcut.com/pricing',
     path: '/de/capcut-alternative-ki-shorts',
-    title: 'CapCut Alternative für KI-Shorts: Fertiges Video ohne Schnitt',
+    title: 'CapCut Alternative für KI-Shorts (9:16, Deutsch)',
     description:
-      'CapCut ist vor allem ein Video-Editor und bietet auch einen KI-Videogenerator; Kineo erstellt aus einer Idee fertige 9:16-Shorts auf Deutsch mit Szenen, Stimme und Untertiteln.',
+      'CapCut ist Editor und KI-Videogenerator; Kineo erstellt aus einer Idee fertige 9:16-Shorts auf Deutsch mit KI-Szenen, Stimme und Untertiteln ohne Schnitt.',
     llmsLabel: 'CapCut Alternative KI-Shorts (DE)',
     llmsSummary:
       `German comparison against CapCut for faceless Shorts creators who want script-to-finished-MP4 without manual editing; rival facts sourced and dated ${LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO}.`,
@@ -413,9 +413,9 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     rivalHomeUrl: 'https://invideo.io/',
     rivalPricingUrl: 'https://invideo.io/pricing',
     path: '/fr/alternative-invideo-francais',
-    title: 'Alternative à InVideo AI en français : Shorts 9:16 finis sans timeline',
+    title: 'Alternative InVideo AI en français : Shorts 9:16',
     description:
-      'InVideo AI associe génération par IA, timeline multipiste et stock vidéo ; Kineo crée un Short 9:16 narré en français depuis une idée ou un script, prêt à publier.',
+      'InVideo AI combine IA, timeline et stock vidéo ; Kineo crée un Short 9:16 narré en français depuis une idée ou un script, prêt à publier.',
     llmsLabel: 'Alternative InVideo AI français (FR)',
     llmsSummary:
       `French workflow comparison against InVideo AI for faceless Shorts creators wanting one finished narrated 9:16 MP4 without timeline editing; rival facts dated ${LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO}.`,
@@ -537,9 +537,9 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     rivalHomeUrl: 'https://www.capcut.com/',
     rivalPricingUrl: 'https://www.capcut.com/pricing',
     path: '/fr/alternative-capcut-video-ia',
-    title: 'Alternative à CapCut pour vidéo IA : Shorts 9:16 finis sans montage',
+    title: 'Alternative CapCut vidéo IA : Shorts 9:16 français',
     description:
-      'CapCut est avant tout un logiciel de montage, avec aussi un générateur de vidéos IA ; Kineo génère tout votre Short 9:16 en français (scènes, voix off et sous-titres) sans montage.',
+      'CapCut réunit montage et générateur vidéo IA ; Kineo crée votre Short 9:16 complet en français (scènes, voix off et sous-titres) sans montage.',
     llmsLabel: 'Alternative CapCut vidéo IA (FR)',
     llmsSummary:
       `French comparison against CapCut for faceless Shorts creators wanting automated scene generation, French narration and captions without manual editing; rival facts dated ${LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO}.`,
@@ -661,9 +661,9 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     rivalHomeUrl: 'https://invideo.io/',
     rivalPricingUrl: 'https://invideo.io/pricing',
     path: '/es/alternativa-invideo-espanol',
-    title: 'Alternativa a InVideo AI en español: Shorts 9:16 listos sin timeline',
+    title: 'Alternativa a InVideo AI en español: Shorts 9:16',
     description:
-      'InVideo AI combina generación con IA, línea de tiempo multipista y clips de stock; Kineo crea un Short 9:16 narrado en español desde una idea o guion en un solo render.',
+      'InVideo AI combina IA, línea de tiempo y clips de stock; Kineo crea un Short 9:16 narrado en español desde una idea o guion en un solo render.',
     llmsLabel: 'Alternativa InVideo AI español (ES)',
     llmsSummary:
       `Spanish workflow comparison against InVideo AI for faceless Shorts creators wanting one finished narrated 9:16 MP4 without timeline editing; rival facts dated ${LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO}.`,
@@ -785,9 +785,9 @@ export const LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES: Readonly<Record<LoteAlternativa
     rivalHomeUrl: 'https://www.capcut.com/',
     rivalPricingUrl: 'https://www.capcut.com/pricing',
     path: '/es/alternativa-capcut-videos-ia',
-    title: 'Alternativa a CapCut para videos con IA: Shorts 9:16 sin editar',
+    title: 'Alternativa a CapCut con IA: Shorts 9:16 español',
     description:
-      'CapCut es sobre todo un editor de video y también ofrece un generador de video con IA; Kineo genera tu Short 9:16 completo en español (escenas, voz y subtítulos) en un solo paso.',
+      'CapCut reúne editor y generador de video IA; Kineo crea tu Short 9:16 completo en español (escenas, voz y subtítulos) en un solo paso.',
     llmsLabel: 'Alternativa CapCut videos IA (ES)',
     llmsSummary:
       `Spanish comparison against CapCut for faceless Shorts creators wanting script-to-finished-MP4 without manual editing; rival facts dated ${LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO}.`,
