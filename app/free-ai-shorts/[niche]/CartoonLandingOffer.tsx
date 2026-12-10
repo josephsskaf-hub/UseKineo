@@ -1,5 +1,6 @@
 'use client'
 
+import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
@@ -169,7 +170,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
       <div className="nc-foreground">
         <p className="nc-credit">House 3D cartoon · Made with Kineo</p>
         {heading ?? <h2 id="cartoon-offer-title">AI 3D Cartoon Shorts Generator</h2>}
-        <p className="niche-cartoon-promise" data-cartoon-opening-promise="">Write a story idea — get a narrated 9:16 3D cartoon-style Short with scenes and captions.</p>
+        <p className="niche-cartoon-promise" data-cartoon-opening-promise="">In supported countries, your first {TRIAL_FREE_FILM_SECONDS}-second film is free with a watermark, no card needed. Describe a 3D cartoon in Film.</p>
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">
@@ -183,6 +184,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
             )}
           </div>
         </div>
+        <LiveStatsBadge filmsOnly style={{ color: '#fff' }} />
         <div className="nc-trust" aria-live="polite">
           {offer?.eligible === true && <p><strong>Your first {TRIAL_FREE_FILM_SECONDS} s is free as a cartoon-style film; the full Cartoon editor is on paid plans.</strong> <span>That covers your first {TRIAL_FREE_FILM_SECONDS}-second film free for eligible accounts in Film (watermarked, no credit card).</span></p>}
           {offer?.eligible !== true && <p>Generating in the Cartoon editor uses paid plan credits.</p>}

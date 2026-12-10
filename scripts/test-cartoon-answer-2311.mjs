@@ -33,9 +33,9 @@ assert.equal(LOTE0112.length,16,'lote 0112: 16 URLs ligadas')
 const semLote=m=>m.filter(x=>!LOTE0112.includes(x.url))
 function verify(rep={}){
  const l=make(rep),d=l(DATA).LOTE1_NICHES.cartoon.answer,html=renderToStaticMarkup(l(PAGE).default({params:{niche:'cartoon'}})),visible=html.replace(/<script[\s\S]*?<\/script>/g,'')
- assert.equal(d.reviewedIso,'2026-11-22','real answer review day')
- assert.equal(d.reviewed,'November 22, 2026','human date agrees with ISO')
- assert.match(visible,/<time datetime="2026-11-22">November 22, 2026<\/time>/i,'machine date visible in reviewed label')
+ assert.equal(d.reviewedIso,'2026-12-10','real answer review day')
+ assert.equal(d.reviewed,'December 10, 2026','human date agrees with ISO')
+ assert.match(visible,/<time datetime="2026-12-10">December 10, 2026<\/time>/i,'machine date visible in reviewed label')
  assert.ok(clean(visible).includes(d.q)&&clean(visible).includes(d.a),'answer is visible without client JavaScript')
  const original=old(DATA).LOTE1_NICHES.cartoon
  const current=l(DATA).LOTE1_NICHES.cartoon
@@ -49,7 +49,7 @@ function verify(rep={}){
  assert.match(current.faq[0].a,/Cartoon editor uses paid plan credits/)
  const map=sitemap(rep),url='https://www.usekineo.com/free-ai-shorts/cartoon'
  assert.equal(map.filter(x=>x.url===url).length,1,'one canonical cartoon entry')
- assert.equal(map.find(x=>x.url===url).lastModified,'2026-11-22T12:00:00.000Z','cartoon carries its review date')
+ assert.equal(map.find(x=>x.url===url).lastModified,'2026-12-10T12:00:00.000Z','cartoon carries its review date')
  // KINEO-CITACOES-PUBLIC-2411: a virada para 'public' acrescenta exatamente as 4 URLs aprovadas (3 formatos + anúncio pela foto); nada some.
  const approved=['/ai-video-generator/for/cartoon-videos','/ai-video-generator/for/animated-story-videos','/ai-video-generator/for/animal-story-videos','/ai-ugc-ads/product-photo-ads'].map(p=>'https://www.usekineo.com'+p)
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
@@ -57,17 +57,19 @@ function verify(rep={}){
  assert.deepEqual(semLote(map).map(x=>x.url),oldMap.map(x=>x.url),'offer does not insert or remove routes')
  const revisedByFluxo = new Set(['/ai-video-generator/for/story-videos', '/free-ai-shorts/horror', '/free-shorts-generator/de', '/free-shorts-generator/fr', '/generador-de-shorts-gratis', '/how-much-do-instagram-reels-pay'].map(p => 'https://www.usekineo.com' + p))
  const outsideCartoon = entries => entries.filter(x => x.url !== url && !approved.includes(x.url))
- const expected = outsideCartoon(oldMap).map(entry => revisedByFluxo.has(entry.url)
+ const expected = outsideCartoon(oldMap).map(entry => entry.url === 'https://www.usekineo.com/ai-short-film-generator'
+   ? { ...entry, lastModified: '2026-12-10T12:00:00.000Z' }
+   : revisedByFluxo.has(entry.url)
    ? { ...entry, lastModified: '2026-12-03T18:47:00.000Z' }
    : entry)
- assert.deepEqual(outsideCartoon(semLote(map)), expected, 'only the six explicitly reviewed routes may advance outside Cartoon')
+ assert.deepEqual(outsideCartoon(semLote(map)), expected, 'only Short Film and the six explicitly reviewed routes may advance outside Cartoon')
 }
 verify()
 const sub=(file,from,to)=>{const s=source(file).replace(/\r\n/g,'\n');assert.equal(s.split(from).length,2,'exact mutation anchor');return{[file]:s.replace(from,to)}}
 const mutants=[
- ['old answer review day',()=>sub(PATHS,"CARTOON_ANSWER_REVIEWED_ISO = '2026-11-22'","CARTOON_ANSWER_REVIEWED_ISO = '2026-10-12'")],
+ ['old answer review day',()=>sub(PATHS,"CARTOON_ANSWER_REVIEWED_ISO = '2026-12-10'","CARTOON_ANSWER_REVIEWED_ISO = '2026-10-12'")],
  ['stale cartoon sitemap',()=>sub(MAP,'e.url === `${BASE}/free-ai-shorts/cartoon` ? new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : LOTE1_LAST_MODIFIED','LOTE1_LAST_MODIFIED')],
- ['all niche dates refreshed',()=>sub(MAP,'T12:00:00.000Z`) : LOTE1_LAST_MODIFIED','T12:00:00.000Z`) : new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`)')],
+ ['all niche dates refreshed',()=>sub(MAP,'CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : LOTE1_LAST_MODIFIED','CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`)')],
  ['machine date removed',()=>sub(PAGE,'<time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>','<span>{lote1.answer.reviewed}</span>')],
  ['answer removed',()=>sub(PAGE,'{lote1.answer.a}</p>','</p>')],
 ]

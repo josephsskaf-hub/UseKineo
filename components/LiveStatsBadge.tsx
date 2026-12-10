@@ -17,9 +17,9 @@
 // a few hundred pixels below). The badge now paints the real number or nothing.
 
 import { useEffect, useState } from 'react'
-import { PUBLIC_STATS_ENDPOINT, parsePublicStats, publicStatsBadgeLine } from '@/lib/publicStats'
+import { PUBLIC_STATS_ENDPOINT, parsePublicStats, publicStatsItems, publicStatsBadgeLine } from '@/lib/publicStats'
 
-export default function LiveStatsBadge({ style }: { style?: React.CSSProperties }) {
+export default function LiveStatsBadge({ style, filmsOnly = false }: { style?: React.CSSProperties; filmsOnly?: boolean }) {
   const [label, setLabel] = useState<string | null>(null)
 
   useEffect(() => {
@@ -29,7 +29,13 @@ export default function LiveStatsBadge({ style }: { style?: React.CSSProperties 
       .then((res) => (res.ok ? (res.json() as Promise<unknown>) : null))
       .then((raw) => {
         if (cancelled) return
-        setLabel(publicStatsBadgeLine(parsePublicStats(raw)))
+        if (!filmsOnly) {
+          setLabel(publicStatsBadgeLine(parsePublicStats(raw)))
+          return
+        }
+        const stats = parsePublicStats(raw)
+        const films = publicStatsItems(stats).find(item => item.key === 'films')
+        setLabel(films ? films.text + ' films made with Kineo' : null)
       })
       .catch(() => {
         // Silent by design — no badge is better than a broken or fake one.
@@ -38,7 +44,7 @@ export default function LiveStatsBadge({ style }: { style?: React.CSSProperties 
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [filmsOnly])
 
   if (!label) return null
 

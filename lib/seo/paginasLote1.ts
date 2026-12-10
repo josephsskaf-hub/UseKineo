@@ -23,6 +23,9 @@ import { CARTOON_ANSWER_REVIEWED_ISO } from '@/lib/seo/paginasLote1Paths'
 //     aposentado/pausado nem promessa de "sem limite" ou "para sempre".
 import { buyCreatorPrice, creatorSeedanceFilms } from '@/lib/growth/buyCreatorOffer'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { APPROVED_HOME_VIDEOS_REAL_0812 } from '@/lib/homeVideoCuration'
+import { GEMINI_OMNI_NOME_PUBLICO_2511 as OMNI } from '@/lib/cinematic/geminiNaEsteiraChave2511'
+import { FREE_FILM_ALL_GEMINI } from '@/lib/freeFilmEngine'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { FREE_ENTRY_COUNTRY_CLAUSE_MIRROR } from '@/lib/entryPolicy'
 import { STARTER_PRICE, STUDIO_PRICE, STUDIO_HOLLYWOOD_FILMS, videosPerMonth } from '@/lib/marketingPrice'
@@ -36,6 +39,7 @@ export const LOTE1_MARK = 'KINEO-PAGINAS-LOTE1-2026-10-12'
 const PRICE = buyCreatorPrice()
 const CREATOR_FILMS = creatorSeedanceFilms()
 const FREE_S = TRIAL_FREE_FILM_SECONDS
+const FIRST_ENGINE = FREE_FILM_ALL_GEMINI ? ' on ' + OMNI : ''
 const WHERE = FREE_ENTRY_COUNTRY_CLAUSE_MIRROR
 const WHERE_ES = FREE_ENTRY_COUNTRY_CLAUSE_MIRROR ? ' en los países habilitados' : ''
 const CREATOR_DEAL = PRICE.firstMonth
@@ -87,9 +91,9 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
     label: '3D Cartoon Stories',
     h1: 'AI 3D Cartoon Shorts Generator', // KINEO-CARTOON-TITULO-0511 — fundador 05/11 ("3 ok trocar"): cartoon agora é de plano pago
     metaTitle: 'AI 3D Cartoon Story Video Generator for Shorts — Kineo',
-    metaDescription: 'Turn a story idea into a narrated 3D cartoon Short with Kineo. Watch a real example, open the Cartoon editor and see the paid plans before creating an account.',
+    metaDescription: `In supported countries, your first ${FREE_S}-second cartoon-style film is free with a watermark, no card needed. The Cartoon editor for series uses paid plan credits.`,
     intro:
-      'Give a character a little story. Kineo can turn it into a vertical 3D cartoon with narration and optional captions. Write your idea here, then choose how to make it.',
+      `In supported countries, eligible accounts get their first ${FREE_S}-second film free, with a watermark and no card. Describe a 3D look in Film, or use paid plan credits in the Cartoon editor for a series. Give a character a little story. Kineo can turn it into a vertical 3D cartoon with narration and optional captions. Write your idea here, then choose how to make it.`,
     ideas: [
       '3D animated short: A tiny dinosaur hears music and cannot stop dancing, even at bedtime',
       '3D animated short: Pip the penguin opens an ice-cream shop at the South Pole and nobody buys anything',
@@ -108,7 +112,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
         ['What you type', 'A character and a 3–4 beat plot, or your own full narration'],
         ['What you get', 'A narrated vertical (9:16) MP4 with captions'],
         ['The cartoon look', 'Described in plain words in the prompt (for example: 3D animated, rounded shapes, bright colors); no studio or famous character names'],
-        ['Film trial', `An eligible account can try its first ${FREE_S}-second watermarked film in Film, without a card.`],
+        ['Film trial', `First ${FREE_S}-second film free for eligible accounts in supported countries, with a watermark and no card. Choose a 3D cartoon look in Film.`],
         ['Cartoon editor', 'Cartoon generation uses credits from a paid plan. The editor shows the cost before you generate.'],
         ['Honest limit', 'The same character in every scene is not guaranteed'],
       ],
@@ -139,7 +143,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
     faq: [
       {
         q: 'Can I make a cartoon Short for free?',
-        a: `The Cartoon editor uses paid plan credits. In Film, an eligible account can try its first ${FREE_S}-second film with a watermark and no card${WHERE}. You can describe a 3D animated look in your idea.`,
+        a: `Yes. In supported countries, eligible accounts get their first ${FREE_S}-second film free in Film, with a watermark and no card. You can describe a 3D animated look in your idea. The Cartoon editor uses paid plan credits for series.`,
       },
       {
         q: 'Will my character look exactly the same in every scene?',
@@ -580,7 +584,7 @@ export interface Lote1Landing {
   steps: { t: string; d: string }[]
   sections: Lote1Section[]
   faq: Lote1Faq[]
-  film: Lote1FilmSeed
+  film: Lote1FilmSeed | (Omit<Lote1FilmSeed, 'source'> & { source: 'story_starter' })
   related: { href: string; label: string }[]
   labels: { realOutput: string; howItWorks: string; faqTitle: string; related: string; finalTitle: string; finalCta: string }
 }
@@ -684,16 +688,16 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
     badge: 'AI short film generator',
     h1: 'AI Short Film Generator: One Paragraph In, a Narrated Film Out',
     metaTitle: 'AI Short Film Generator — Narrated 60-Second Films | Kineo',
-    metaDescription: `Write a paragraph or a full script; Kineo directs it into a narrated, captioned vertical short film with generated scenes on Seedance, Kling or MiniMax. First ${FREE_S}-second film free.`,
+    metaDescription: `Turn a paragraph or script into a narrated vertical short film with captions. Watch a real Kineo film made with ${OMNI}.`,
     lead:
       'Write the story — a boat found drifting, a letter from a father, a detective’s last case — and Kineo turns it into a narrated short film: it splits the story into shots, directs each scene, records the narrator, adds captions and assembles a vertical MP4. You choose the engine; the Studio shows the cost before you generate.',
-    freeCta: 'Make a free test film',
+    freeCta: 'Start my short film',
     form: {
       label: 'What is your short film about?',
       placeholder: 'One paragraph of story, or your complete narration',
       submit: 'Start my film',
       examplesLabel: 'Story starters',
-      note: `The story stays attached through signup. Your first ${FREE_S}-second film is free and watermarked; nothing renders until you press Generate.`,
+      note: `Your story stays with you through signup. Eligible accounts in supported countries get a free ${FREE_S}-second watermarked film. Nothing runs until you press Generate.`,
     },
     examples: [
       'A boat is found drifting in the Pacific in 1955 with every passenger gone',
@@ -702,7 +706,7 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
     ],
     steps: [
       { t: 'Write the story', d: 'A paragraph is enough. A finished script can be narrated exactly as written.' },
-      { t: 'Pick the engine', d: 'Seedance 1.5 for an affordable generated film, MiniMax H3 or Kling 4.0 when the scenes need more spectacle.' },
+      { t: 'Pick the engine', d: `Review the selected engine and cost in Film. The example below uses ${OMNI}.` },
       { t: 'Review, then generate', d: 'Check duration and scenes, press Generate, and download the finished film in about 6 minutes.' },
     ],
     sections: [
@@ -710,7 +714,7 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
         h2: 'Narrated film, not a single clip',
         paragraphs: [
           'Most video models return one clip of five or ten seconds. A short film needs a beginning, a turn and an ending, a voice that carries the viewer between shots, and captions for people watching on mute. Kineo’s job is the part between the model and the finished file: it writes or keeps the narration, plans one shot per line, generates every scene and edits them to the voice.',
-          'That is why the result is a film you can post, not a folder of clips to edit. The film on this page — a boat found drifting with 25 people missing — came from a written script and was assembled entirely by the pipeline.',
+          'That is why the result is a film you can post, not a folder of clips to edit. The film on this page — a fisherman waiting on the pier in Porto — came from a written script and was assembled entirely by the pipeline.',
         ],
       },
       {
@@ -723,18 +727,18 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
       {
         h2: 'Choosing the engine for your film',
         paragraphs: [
-          `Seedance 1.5 is the everyday engine: generated scenes at the lowest cost per film, while the first free film uses ${FREE_FILM_ENGINE_NAME}. MiniMax H3 and Kling 4.0 bring heavier cinematic light and motion for hero moments. Mixing is not required — most creators pick one engine per film and keep it.`, // KINEO-LLMS-K4-2910
+          `The fisherman of Porto was made with ${OMNI}. For your own story, choose the length and format first. The editor shows the engine and credit cost before you generate. A backup engine may finish the film.`, // KINEO-LLMS-K4-2910
         ],
       },
     ],
     faq: [
       {
         q: 'Can I make an AI short film for free?',
-        a: `You can make one: new accounts${WHERE} get a free ${FREE_S}-second ${FREE_FILM_ENGINE_NAME} film with a watermark, no card. Full-length clean films need a paid plan.`, // KINEO-LLMS-K4-2910
+        a: `Yes. Eligible new accounts${WHERE} get a free ${FREE_S}-second film${FIRST_ENGINE} with a watermark, no card. Full-length clean films need a paid plan.`, // KINEO-LLMS-K4-2910
       },
       {
         q: 'Which engine made the film on this page, and what does it cost?',
-        a: `Kling 4.0. It is a premium engine: Studio (${STUDIO_PRICE}/month) holds ${STUDIO_HOLLYWOOD_FILMS} Kling 4.0 films of 60 seconds a month. On Creator (${CREATOR_DEAL}) the same credits make ${CREATOR_FILMS} Seedance 1.5 films of 60 seconds.`,
+        a: `Kineo made this example with ${OMNI}. Starter costs ${STARTER_PRICE}/month in USD. The credits per film depend on duration and engine. Check the total in Film before generating.`,
       },
       {
         q: 'How long can a film be?',
@@ -746,16 +750,16 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
       },
     ],
     film: {
-      id: '397fa32a-2f35-4e09-950c-9f7d00e23c50',
-      engine: 'cinematic_hollywood',
-      source: 'script_opening',
-      idea: 'In 1955, a boat was found drifting in the Pacific. Everyone on board was gone. The boat was fine.',
-      kind: 'a narrated short film on Kling 3',
+      id: 'b00c9ae8-0741-4726-aa44-763689a23c9f',
+      engine: 'cinematic_omni',
+      source: 'story_starter',
+      idea: 'An old fisherman in Porto waits on the pier every evening for his brother’s boat. Tonight a small boat drifts into the harbor.',
+      kind: `a narrated short film on ${OMNI}`,
       honestNote: 'A Kineo-owned film from the founder’s showcase; customer films stay private.',
     },
     related: [
       { href: '/text-to-video-shorts', label: 'Text to video Shorts' },
-      { href: '/ai-video-generator/seedance', label: 'Seedance 1.5 engine' },
+      { href: '/omni-flash-vs-sora', label: OMNI },
       { href: '/free-ai-shorts/ocean', label: 'Ocean mystery Shorts' },
     ],
     labels: { realOutput: 'A real Kineo short film', howItWorks: 'From story to film', faqTitle: 'Short film questions', related: 'Related pages', finalTitle: 'Your story, directed and narrated', finalCta: 'Write my first film →' },
@@ -853,10 +857,19 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
 export const LOTE1_LANDING_PATHS: readonly string[] = Object.values(LOTE1_LANDINGS).map((l) => l.path)
 
 /** O filme real da casa para a página de intenção; null = semente quebrada (o guardião acusa). */
-export function lote1LandingFilm(key: string): (HouseFilm & { kind: string; honestNote: string | null }) | null {
+export function lote1LandingFilm(key: string) {
   const l = Object.prototype.hasOwnProperty.call(LOTE1_LANDINGS, key) ? LOTE1_LANDINGS[key] : null
   if (!l) return null
   try {
+    if (l.film.source === 'story_starter') {
+      const film = APPROVED_HOME_VIDEOS_REAL_0812.find(v => v.id === l.film.id && v.engine === l.film.engine)
+      if (!film?.posterPath || !film.videoPath || film.ownershipEvidence !== 'founder_confirmed_owned' || film.engine !== 'cinematic_omni') return null
+      return {
+        ...l.film, title: film.title, engineName: OMNI, enginePath: '/omni-flash-vs-sora',
+        previewPath: film.videoPath, posterPath: film.posterPath, uploadDate: film.ownershipVerifiedAt,
+        ideaSource: l.film.source, ideaLabel: 'A story starter inspired by this film',
+      }
+    }
     const f = resolveHouseFilm({ id: l.film.id, engine: l.film.engine, idea: l.film.idea, source: l.film.source })
     return { ...f, kind: l.film.kind, honestNote: l.film.honestNote }
   } catch {

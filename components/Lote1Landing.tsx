@@ -1,3 +1,4 @@
+import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { BuyerBatch2Lead, BuyerBatch2Details } from '@/components/seo/BuyerQuestions2111'
 import { buyerBatch2 } from '@/lib/seo/buyerQuestions2111'
 // KINEO-PAGINAS-LOTE1-2026-10-12 — o molde das 3 páginas de intenção do lote 1 (/ai-shorts-generator-no-watermark,
@@ -70,7 +71,7 @@ export default function Lote1Landing({ pageKey }: { pageKey: string }) {
         name: film.title,
         description: `${film.kind}. ${film.ideaLabel}: ${film.idea}`,
         thumbnailUrl: [`${BASE}${film.posterPath}`],
-        uploadDate: `${LOTE1_REVIEWED_ISO}T00:00:00.000Z`,
+        uploadDate: `${'uploadDate' in film ? film.uploadDate : LOTE1_REVIEWED_ISO}T00:00:00.000Z`,
         contentUrl: `${BASE}${film.previewPath}`,
         embedUrl: `${BASE}${l.path}#real-output`,
       }
@@ -111,6 +112,7 @@ export default function Lote1Landing({ pageKey }: { pageKey: string }) {
           </div>
         )}
 
+        {pageKey === 'ai-short-film-generator' && <LiveStatsBadge filmsOnly style={{ color: '#cbd5e1', marginTop: 10 }} />}
         <div id={formId}>
           <TopicGeneratorForm
             campaign={l.campaign}

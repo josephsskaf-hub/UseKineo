@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { UiLabel } from '@/components/InterfaceLanguage'
+import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { trackEvent } from '@/lib/analytics'
 
 // KINEO-SITE-NOVO-NAVIO-0812 [dono 08/12 15:08: "não vende mais Kling 2,5 ... quando eu vi essa tela, eu pensei que ela era um vídeo.
@@ -22,11 +23,12 @@ type Props = {
   submit: () => void
   controls: ReactNode
   freeLine?: ReactNode
+  showFilmCount?: boolean
   error: string
   box: RefObject<HTMLDivElement>
 }
 
-export default function SalviaOpening({ idea: value, changeIdea, submit, controls, freeLine, error, box }: Props) {
+export default function SalviaOpening({ idea: value, changeIdea, submit, controls, freeLine, showFilmCount, error, box }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -81,7 +83,10 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
           <button className="edition-open-editor" type="submit"><UiLabel>Make my film</UiLabel><span aria-hidden="true">→</span></button>
         </form>
       </div>
-      {freeLine ? <div className="edition-free-note">{freeLine}</div> : null}
+      {freeLine || showFilmCount ? <div className="edition-free-note">
+        {freeLine}
+        {showFilmCount && <LiveStatsBadge filmsOnly style={{ color: 'inherit' }} />}
+      </div> : null}
     </div>
     {controls}
   </section>
