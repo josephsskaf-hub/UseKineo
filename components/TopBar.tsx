@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { trackEvent } from '@/lib/analytics'
 import { isCreditsReadFailure, READ_FAILED_EVENT, READ_FAILED_LABEL, READ_FAILED_HINT } from '@/lib/creditsReadFailure'
+import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import {
   lowBalancePricingBridgeMetadata,
   lowBalancePricingBridgeState,
@@ -19,6 +20,7 @@ interface TopBarProps {
   subtitle?: string
   onMenuToggle?: () => void
   isPro: boolean
+  isLoggedIn?: boolean
   presente?: ReactNode // KINEO-CAIXA-PRESENTE-0511
 }
 
@@ -29,7 +31,7 @@ interface TopBarProps {
 // and sign-out button for signed-in users, plus a "Get Started Free" CTA and
 // inline Sign in button for guests, so the duplicate header tail was just
 // noise. The TopBar now keeps only the breadcrumb + Pro badge.
-export default function TopBar({ title, subtitle, onMenuToggle, isPro, presente }: TopBarProps) {
+export default function TopBar({ title, subtitle, onMenuToggle, isPro, isLoggedIn, presente }: TopBarProps) {
   return (
     <div
       className="kineo-topbar flex items-center gap-3 flex-shrink-0 sticky top-0 z-30 px-4 sm:px-6"
@@ -101,7 +103,7 @@ export default function TopBar({ title, subtitle, onMenuToggle, isPro, presente 
         {presente}
         {/* Push #098 — header credits badge. Red link to /pricing when 0,
             amber when <=5 and not Pro, neutral otherwise. */}
-        <CreditsBadge isPro={isPro} />
+        <CreditsBadge isPro={isPro} isLoggedIn={isLoggedIn} />
         {isPro && (
           <div
             className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold"
@@ -139,7 +141,7 @@ const CREDITS_BADGE_HEIGHT = 26
 // Push #098's original low-credit threshold — kept as-is, not reinvented.
 const LOW_CREDITS_THRESHOLD = 5
 
-function CreditsBadge({ isPro }: { isPro: boolean }) {
+function CreditsBadge({ isPro, isLoggedIn }: { isPro: boolean; isLoggedIn?: boolean }) {
   const [credits, setCredits] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [errored, setErrored] = useState(false)
@@ -165,6 +167,13 @@ function CreditsBadge({ isPro }: { isPro: boolean }) {
   }, [])
 
   const fetchCredits = useCallback(async () => {
+    if (!shouldFetchCreditsForBrowser({ signedIn: isLoggedIn })) {
+      if (mountedRef.current) {
+        setAnon(true)
+        setLoading(false)
+      }
+      return
+    }
     try {
       const res = await fetch('/api/credits', { cache: 'no-store' })
       if (res.status === 401) {
@@ -211,7 +220,7 @@ function CreditsBadge({ isPro }: { isPro: boolean }) {
     } finally {
       if (mountedRef.current) setLoading(false)
     }
-  }, [])
+  }, [isLoggedIn])
 
   useEffect(() => {
     fetchCredits()
@@ -228,6 +237,7 @@ function CreditsBadge({ isPro }: { isPro: boolean }) {
   // only clearing the error/loading flags on a fresh payload is new, since a
   // live update means the balance is demonstrably reachable again.
   useEffect(() => {
+    if (!shouldFetchCreditsForBrowser({ signedIn: isLoggedIn })) return
     const supabase = createClient()
     let channel: ReturnType<typeof supabase.channel> | null = null
     let cancelled = false
@@ -253,7 +263,7 @@ function CreditsBadge({ isPro }: { isPro: boolean }) {
       cancelled = true
       if (channel) supabase.removeChannel(channel)
     }
-  }, [])
+  }, [isLoggedIn])
 
   const lowBalanceState = lowBalancePricingBridgeState({
     credits,

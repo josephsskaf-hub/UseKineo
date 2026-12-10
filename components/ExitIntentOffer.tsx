@@ -40,6 +40,7 @@
 
 import { PROMO_CARDS_LIVE } from '@/lib/growth/promoCards' // KINEO-SEM-CARD-DE-PROMO-0411
 import { reservarPopupDaVisita0112 } from '@/lib/growth/popupDaVisita0112' // KINEO-FILTROS-2-3-0112 — um pop-up de oferta por visita
+import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { trackEvent as trackAnalyticsEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
@@ -330,6 +331,7 @@ export default function ExitIntentOffer({ variant = 'deal', allowed = true }: { 
   const [signedIn, setSignedIn] = useState(false)
   useEffect(() => {
     if (!open || variant !== 'free') return
+    if (!shouldFetchCreditsForBrowser()) return
     let cancelled = false
     void fetch('/api/credits', { credentials: 'same-origin', cache: 'no-store' })
       .then((r) => { if (!cancelled && r.ok) setSignedIn(true) })

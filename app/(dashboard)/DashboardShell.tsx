@@ -169,6 +169,7 @@ export default function DashboardShell({
         <TopBar
           title={title}
           isPro={isPro}
+          isLoggedIn={isLoggedIn}
           onMenuToggle={() => setSidebarOpen((v) => !v)}
           presente={isLoggedIn ? <CaixaDePresente0511 /> : null /* KINEO-CAIXA-PRESENTE-0511 — só conta logada, ao lado do chip de créditos */}
         />

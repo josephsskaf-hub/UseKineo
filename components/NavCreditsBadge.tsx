@@ -2,7 +2,9 @@
 
 import KineoBolt from '@/components/KineoBolt'
 import AccountMenuTrigger from '@/components/AccountMenuTrigger'
+import { useAccountActor } from '@/components/AccountActorContext'
 import { readAccountMenuCredits, useAccountCreditsScope, useAccountMenuScope } from '@/components/AccountMenuScope'
+import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 
 // Nav credits badge for the public Kineo landing (app/KineoLanding.tsx).
 // Mirrors the dashboard TopBar's CreditsBadge (components/TopBar.tsx) so
@@ -18,13 +20,19 @@ import { trackEvent } from '@/lib/analytics'
 import { isCreditsReadFailure, READ_FAILED_EVENT } from '@/lib/creditsReadFailure'
 
 export default function NavCreditsBadge({ labelOnly = false, opensAccount = false }: { labelOnly?: boolean; opensAccount?: boolean } = {}) {
+  const actor = useAccountActor()
   const menuScope = useAccountMenuScope()
   const creditsScope = useAccountCreditsScope()
   const [credits, setCredits] = useState<number | null>(null)
+  const signedInHint = actor === null ? false : undefined
 
   useEffect(() => {
     let cancelled = false
     async function fetchCredits(refresh = false) {
+      if (!shouldFetchCreditsForBrowser({ signedIn: signedInHint })) {
+        if (!cancelled) setCredits(null)
+        return
+      }
       try {
         const res = creditsScope ? await readAccountMenuCredits(creditsScope, refresh) : await fetch('/api/credits', { cache: 'no-store' })
         if (res.status === 401) {
@@ -63,9 +71,10 @@ export default function NavCreditsBadge({ labelOnly = false, opensAccount = fals
       cancelled = true
       window.removeEventListener('creditsChanged', refreshCredits)
     }
-  }, [creditsScope])
+  }, [creditsScope, signedInHint])
 
   useEffect(() => {
+    if (!shouldFetchCreditsForBrowser({ signedIn: signedInHint })) return
     const supabase = createClient()
     let channel: ReturnType<typeof supabase.channel> | null = null
     let cancelled = false
@@ -87,7 +96,7 @@ export default function NavCreditsBadge({ labelOnly = false, opensAccount = fals
       cancelled = true
       if (channel) supabase.removeChannel(channel)
     }
-  }, [])
+  }, [signedInHint])
 
   if (opensAccount && menuScope) return <AccountMenuTrigger label="Credits and account" signedIn
     style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap',

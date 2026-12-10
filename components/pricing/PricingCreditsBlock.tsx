@@ -14,6 +14,7 @@ import CreditsTopupModal from '@/components/CreditsTopupModal'
 import { createPortal } from 'react-dom'
 import { trackEvent } from '@/lib/analytics'
 import { formatCheckoutMoney, type CheckoutCurrency } from '@/lib/checkoutPricing'
+import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import {
   PRICING_BLOCK_CLICKED_EVENT,
   PRICING_BLOCK_SHOWN_EVENT,
@@ -116,6 +117,10 @@ export default function PricingCreditsBlock() {
 
   // Leitura só em efeito (nada de rede no render: o guardião test-app-blue-layout renderiza o /pricing offline).
   useEffect(() => {
+    if (!shouldFetchCreditsForBrowser()) {
+      setState(pricingCreditsStateFromRead({ status: 401, body: null }))
+      return
+    }
     let cancelled = false
     void fetch('/api/credits', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (r) => {

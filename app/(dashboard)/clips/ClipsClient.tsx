@@ -22,6 +22,7 @@ import { pareceRoteiroDeFilme, hrefDoFilmeComTexto, promptDoClipeComEstilo, CLIP
 import ClipTelemetry, { readClipEntryOrigin } from '@/lib/clips/ClipTelemetry'
 import { CLIP_MEASUREMENT_ENABLED } from '@/lib/clips/clipMeasurement'
 import { trackClosedEvent } from '@/lib/analytics'
+import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import { CLIP_POST_COPY, CLIP_POST_EVENTS, CLIP_SHARE_CAPTION } from '@/lib/clips/freeClipWatermark'
 import { CLIP_PAID_EVENTS, clipPaidUpgradeHref } from '@/lib/clips/clipLaunch' // KINEO-S25-CLIPES-2026-10-06 — card trancado (só planos pagos)
 import { FREE_CLIP_APPLY_EVENT, FREE_CLIP_IDEA, FREE_CLIP_NOTICE_PARAM } from '@/lib/clips/freeClipNotice' // KINEO-AVISO-CLIPE-GRATIS-2026-10-06
@@ -346,7 +347,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
       })
       .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false))
-    if (publicEditorGuest) return
+    if (publicEditorGuest || !shouldFetchCreditsForBrowser()) return
     fetch('/api/credits', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (typeof d?.plan === 'string') setPlan(d.plan) })

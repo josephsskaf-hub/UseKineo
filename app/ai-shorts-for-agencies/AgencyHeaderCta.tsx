@@ -13,6 +13,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
+import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import {
   AGENCY_HEADER_LOGIN_HREF,
   AGENCY_HEADER_SIGNIN_EVENT,
@@ -37,6 +38,10 @@ export default function AgencyHeaderCta() {
   const [authState, setAuthState] = useState<'checking' | 'signed_in' | 'signed_out'>('checking')
 
   useEffect(() => {
+    if (!shouldFetchCreditsForBrowser()) {
+      setAuthState('signed_out')
+      return
+    }
     let cancelled = false
     void fetch('/api/credits', { cache: 'no-store' })
       .then((r) => {

@@ -2,6 +2,7 @@
 
 import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
 import { useAccountActor } from '@/components/AccountActorContext'
+import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
@@ -391,7 +392,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const [trialOn, setTrialOn] = useState<boolean | null>(null)
   const querTrial = SEEDANCE_15S_PUBLIC || seedance15Ok
   useEffect(() => {
-    if (!querTrial) return
+    if (!querTrial || !shouldFetchCreditsForBrowser()) return
     let alive = true
     fetch('/api/credits', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
