@@ -7,13 +7,14 @@ import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
 import { getTierPrice, TIER_CREDITS } from '@/lib/checkoutPricing'
 import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
-import { FREE_FIRST_FILM_OFFER_SENTENCE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { publicFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import { KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 
 const CARTOON_LANDING_CAMPAIGN = 'push63_niche_cartoon'
 const FILM_IDEA_LIMIT = 1000
+const CARTOON_OPENING_FREE_LEAD = publicFreeFirstFilmOfferSentence('en')
 const TIER_NAMES = { starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const
 const seconds = KIDS_CARTOON_DEFAULT_DURATION
 const cartoonCost = creditCostForDuration('cinematic_ai', true, seconds)
@@ -170,9 +171,9 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
       <div className="nc-foreground">
         <p className="nc-credit">House 3D cartoon · Made with Kineo</p>
         {heading ?? <h2 id="cartoon-offer-title">AI 3D Cartoon Shorts Generator</h2>}
-        <p className="niche-cartoon-promise" data-cartoon-opening-promise="">{offer?.eligible === false
+        <p className="niche-cartoon-promise" data-cartoon-opening-promise="">{offer?.eligible === false || !CARTOON_OPENING_FREE_LEAD
           ? <>Make a narrated 3D Short with paid Cartoon credits. Write your idea before choosing a plan.</>
-          : <>{FREE_FIRST_FILM_OFFER_SENTENCE} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</>}</p>
+          : <>{CARTOON_OPENING_FREE_LEAD} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</>}</p>
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">

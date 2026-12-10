@@ -275,6 +275,16 @@ export const FREE_FIRST_FILM_OFFER_BY_LANG: Readonly<Record<FreeFirstFilmOfferLa
 }
 
 /**
+ * Versão pública protegida contra o modo somente cartão (CARD_ENTRY_ONLY):
+ * quando CARD_ENTRY_ONLY está ativo, devolve '' para que páginas citáveis,
+ * metaDescription e aberturas nunca anunciem "no card" em modo de cartão obrigatório.
+ */
+export function publicFreeFirstFilmOfferSentence(lang: FreeFirstFilmOfferLang = 'en'): string {
+  if (CARD_ENTRY_ONLY) return ''
+  return freeFirstFilmOfferSentence(lang)
+}
+
+/**
  * Variante vigente para consumidores globais (/llms.txt, /api/facts, /facts, Home, FAQ JSON-LD):
  * só anuncia "Free first film, no card" quando CARD_ENTRY_ONLY está desligado e o reverseTrial
  * sem cartão está ativo; em modo com cartão ou reverse trial desligado retorna ''.

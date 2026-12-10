@@ -21,13 +21,21 @@
 //       M6 frase sem marca d'água -> vermelho
 //       M7 lastmod removido do sitemap -> vermelho
 import assert from 'node:assert/strict'
-import { offlineModules, source } from './gpt24h-offline-support.mjs'
+import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
 
 const OFFER_MOD = 'lib/freeTierOffer.ts'
 const FACTS_MOD = 'lib/kineoFacts.ts'
 const CITA_MOD = 'lib/seo/chatgptCita0712.ts'
+const LOTE1_MOD = 'lib/seo/paginasLote1.ts'
+const CARTOON_OFFER_MOD = 'app/free-ai-shorts/[niche]/CartoonLandingOffer.tsx'
 const PATHS_MOD = 'lib/seo/gratisQueVende1012Paths.ts'
 const SITEMAP_MOD = 'app/sitemap.ts'
+
+const CARTOON_RENDER_MOCKS = {
+  'components/LiveStatsBadge.tsx': { __esModule: true, default: () => null },
+  'components/AccountActorContext.tsx': { useAccountActor: () => ({ authenticated: false }) },
+  'lib/analytics.ts': { editorSignupAttribution: () => ({}), trackEvent: () => {} },
+}
 
 const REELS_PATH = '/how-much-do-instagram-reels-pay'
 const CITA_UPDATED_PATHS = [
@@ -115,7 +123,13 @@ function verify(replacements = {}) {
   const reelsAns = cita.chatgptCita0712Answer(REELS_PATH)
   assert.equal(reelsAns.line2.includes('Free first film'), false, 'R2 Reels page untouched (owned by GPT Citacoes)')
 
-  // R2b: variante vigente protege consumidores globais em modo com cartão ou reverseTrial OFF
+  // R2a: nenhuma afirmação absoluta "motion video in every scene" em chatgptCita0712.ts
+  for (const p of CITA_UPDATED_PATHS) {
+    const ans = cita.chatgptCita0712Answer(p)
+    assert.doesNotMatch(`${ans.line1} ${ans.line2}`, /motion video in every scene/i, `R2 no absolute motion-in-every-scene claim in ${p}`)
+  }
+
+  // R2b: variante vigente protege consumidores globais E páginas citáveis / Cartoon em modo com cartão (CARD_ENTRY_ONLY = true)
   assert.equal(
     offer.activeFreeFirstFilmOfferSentence({ reverseTrial: true }),
     offer.FREE_FIRST_FILM_OFFER_SENTENCE,
@@ -131,13 +145,64 @@ function verify(replacements = {}) {
     'export const CARD_ENTRY_ONLY = true',
   )
   assert.notEqual(cardEntrySrc, source('lib/entryPolicy.ts'), 'R2 CARD_ENTRY_ONLY test anchor present')
-  const cardOffer = offlineModules({
+  const cardLoad = offlineModules({
+    mocks: CARTOON_RENDER_MOCKS,
     replacements: { ...replacements, 'lib/entryPolicy.ts': cardEntrySrc },
-  })(OFFER_MOD)
+  })
+  const cardOffer = cardLoad(OFFER_MOD)
   assert.equal(
     cardOffer.activeFreeFirstFilmOfferSentence({ reverseTrial: true }),
     '',
     'R2 activeFreeFirstFilmOfferSentence suppresses phrase in CARD_ENTRY_ONLY mode',
+  )
+  for (const lang of Object.keys(langs)) {
+    assert.equal(
+      cardOffer.publicFreeFirstFilmOfferSentence(lang),
+      '',
+      `R2 publicFreeFirstFilmOfferSentence(${lang}) suppresses phrase in CARD_ENTRY_ONLY mode`,
+    )
+  }
+
+  // Executa chatgptCita0712.ts, paginasLote1.ts e CartoonLandingOffer.tsx reais com CARD_ENTRY_ONLY = true
+  const NO_CARD_FORBIDDEN = /free first film|no card|sem cartão|ohne Karte|sans carte|sin tarjeta/i
+  const cardCita = cardLoad(CITA_MOD)
+  for (const p of CITA_UPDATED_PATHS) {
+    const ans = cardCita.chatgptCita0712Answer(p)
+    assert.doesNotMatch(
+      ans.line2,
+      NO_CARD_FORBIDDEN,
+      `R2 CARD_ENTRY_ONLY suppresses no-card free phrase in chatgptCita0712 ${p}`,
+    )
+  }
+  assert.ok(
+    cardCita.chatgptCita0712Answer('/ai-kids-cartoon-videos').line2.includes(
+      'You review and edit the written story before spending credits',
+    ),
+    'R2 kids cartoon preserves cited review-and-edit sentence in CARD_ENTRY_ONLY mode',
+  )
+
+  const cardLote1 = cardLoad(LOTE1_MOD)
+  assert.doesNotMatch(
+    cardLote1.LOTE1_NICHES.cartoon.metaDescription,
+    NO_CARD_FORBIDDEN,
+    'R2 CARD_ENTRY_ONLY suppresses no-card free phrase in cartoon metaDescription',
+  )
+
+  const CardCartoonOffer = cardLoad(CARTOON_OFFER_MOD).default
+  const cardCartoonHtml = renderToStaticMarkup(
+    React.createElement(CardCartoonOffer, {
+      ideas: ['A tiny dinosaur hears music'],
+      example: { id: 'demo', title: 'Demo', poster: '/poster.webp', video: '/demo.mp4' },
+    }),
+  )
+  assert.doesNotMatch(
+    cardCartoonHtml,
+    NO_CARD_FORBIDDEN,
+    'R2 CARD_ENTRY_ONLY suppresses no-card free phrase in CartoonLandingOffer SSR',
+  )
+  assert.ok(
+    cardCartoonHtml.includes('Make a narrated 3D Short with paid Cartoon credits.'),
+    'R2 CARD_ENTRY_ONLY CartoonLandingOffer falls back to paid Cartoon copy',
   )
 
   // Conferência estrutural nas superfícies (sem alterar produto e protegidas pela variante vigente)
@@ -147,8 +212,8 @@ function verify(replacements = {}) {
 
   assert.ok(source('app/llms.txt/route.ts').includes('${FREE_TIER.summary ? `${FREE_TIER.summary}\\n\\n` : \'\'}'), 'R2 /llms.txt gates FREE_TIER.summary on active offer')
   assert.ok(source('app/facts/page.tsx').includes('${FREE_TIER.summary ? `${FREE_TIER.summary} ` : \'\'}'), 'R2 /facts gates FREE_TIER.summary on active offer')
-  assert.ok(source('lib/seo/paginasLote1.ts').includes('metaDescription: `${FREE_FIRST_FILM_OFFER_SENTENCE} For eligible new accounts'), 'R2 /free-ai-shorts/cartoon metaDescription uses canonical phrase + eligible new accounts')
-  assert.ok(source('app/free-ai-shorts/[niche]/CartoonLandingOffer.tsx').includes('<>{FREE_FIRST_FILM_OFFER_SENTENCE} Eligible new accounts'), 'R2 /free-ai-shorts/cartoon opening promise uses canonical phrase + eligible new accounts')
+  assert.ok((replacements[LOTE1_MOD] ?? source(LOTE1_MOD)).includes('metaDescription: publicFreeFirstFilmOfferSentence(\'en\')'), 'R2 /free-ai-shorts/cartoon metaDescription gates canonical phrase on CARD_ENTRY_ONLY')
+  assert.ok((replacements[CARTOON_OFFER_MOD] ?? source(CARTOON_OFFER_MOD)).includes('const CARTOON_OPENING_FREE_LEAD = publicFreeFirstFilmOfferSentence(\'en\')'), 'R2 /free-ai-shorts/cartoon opening promise gates canonical phrase on CARD_ENTRY_ONLY')
   assert.ok(source('app/KineoLanding.tsx').includes('activeFreeFirstFilmOfferSentence(OFFER)'), 'R2 Home KineoLanding gates phrase on active offer')
   assert.ok(source('components/StructuredData.tsx').includes('const FREE_FIRST_FILM_LEAD = activeFreeFirstFilmOfferSentence(OFFER)'), 'R2 Home FAQ JSON-LD gates phrase on active offer')
   assert.ok(source('app/ai-video-generator/for/[slug]/page.tsx').includes('activeFreeFirstFilmOfferSentence(OFFER)'), 'R2 /ai-video-generator/for/story-videos gates phrase on active offer')
@@ -190,8 +255,12 @@ const mutants = [
   ['M6 frase sem marca d água', () => sub(OFFER_MOD, '(${s}-second, watermarked)', '(${s}-second, clean)'), 'R1 en watermark disclosure required'],
   ['M7 lastmod removido do sitemap', () => sub(SITEMAP_MOD, 'applyGratisQueVende1012Lastmod(applyShortFilmSealLastmod(sitemapEntries()))', 'applyShortFilmSealLastmod(sitemapEntries())'), 'R3 sitemap wired'],
   ['M8 frase citada do Cartoon infantil apagada', () => sub(CITA_MOD, 'You review and edit the written story before spending credits; ', ''), 'R2 kids cartoon preserves cited review-and-edit sentence'],
-  ['M9 guarda de CARD_ENTRY_ONLY removida', () => sub(OFFER_MOD, 'if (CARD_ENTRY_ONLY || !offer.reverseTrial) return \'\'', 'if (!offer.reverseTrial) return \'\''), 'R2 activeFreeFirstFilmOfferSentence suppresses phrase in CARD_ENTRY_ONLY mode'],
-  ['M10 qualificação eligible new accounts removida do Cartoon', () => sub(CITA_MOD, 'Available to eligible new accounts (AI-generated motion video in every scene, not a static image slideshow)', 'AI-generated motion video in every scene'), 'R2 CHATGPT-CITA-0712 line2 preserves eligible new accounts qualification'],
+  ['M9 guarda de CARD_ENTRY_ONLY removida em activeFreeFirstFilmOfferSentence', () => sub(OFFER_MOD, 'if (CARD_ENTRY_ONLY || !offer.reverseTrial) return \'\'', 'if (!offer.reverseTrial) return \'\''), 'R2 activeFreeFirstFilmOfferSentence suppresses phrase in CARD_ENTRY_ONLY mode'],
+  ['M10 qualificação eligible new accounts removida do Cartoon', () => sub(CITA_MOD, 'Available to eligible new accounts for generated AI video scenes rather than a static image slideshow', 'Generated AI video scenes rather than a static image slideshow'), 'R2 CHATGPT-CITA-0712 line2 preserves eligible new accounts qualification'],
+  ['M11 chatgptCita0712 ignora CARD_ENTRY_ONLY', () => ({ [CITA_MOD]: source(CITA_MOD).replace(/\r\n/g, '\n').replace("import { publicFreeFirstFilmOfferSentence } from '@/lib/freeTierOffer'", "import { freeFirstFilmOfferSentence, publicFreeFirstFilmOfferSentence } from '@/lib/freeTierOffer'").replace("const freeEn = publicFreeFirstFilmOfferSentence('en')", "const freeEn = freeFirstFilmOfferSentence('en')") }), 'R2 CARD_ENTRY_ONLY suppresses no-card free phrase in chatgptCita0712'],
+  ['M12 publicFreeFirstFilmOfferSentence ignora CARD_ENTRY_ONLY', () => sub(OFFER_MOD, 'if (CARD_ENTRY_ONLY) return \'\'', 'if (false) return \'\''), 'R2 publicFreeFirstFilmOfferSentence(en) suppresses phrase in CARD_ENTRY_ONLY mode'],
+  ['M13 CartoonLandingOffer ignora CARD_ENTRY_ONLY', () => ({ [CARTOON_OFFER_MOD]: source(CARTOON_OFFER_MOD).replace(/\r\n/g, '\n').replace("import { publicFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'", "import { FREE_FIRST_FILM_OFFER_SENTENCE, publicFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'").replace("const CARTOON_OPENING_FREE_LEAD = publicFreeFirstFilmOfferSentence('en')", "const CARTOON_OPENING_FREE_LEAD = FREE_FIRST_FILM_OFFER_SENTENCE") }), 'R2 CARD_ENTRY_ONLY suppresses no-card free phrase in CartoonLandingOffer SSR'],
+  ['M14 afirmação absoluta motion video in every scene reintroduzida', () => sub(CITA_MOD, 'generated AI video scenes rather than a static image slideshow', 'AI-generated motion video in every scene, not a static image slideshow'), 'R2 no absolute motion-in-every-scene claim'],
 ]
 
 for (const [name, mutate, expectedPrefix] of mutants) {
@@ -203,4 +272,4 @@ for (const [name, mutate, expectedPrefix] of mutants) {
   console.log(`PASS mutant ${name} -> ${expectedPrefix}`)
 }
 
-console.log('PASS test-gratis-que-vende-1012: 5 langs + all ChatGPT surfaces + eligible new accounts + kids cited text + card-entry guard + Reels untouched + lastmod/IndexNow + 10/10 mutants killed')
+console.log('PASS test-gratis-que-vende-1012: 5 langs + all ChatGPT surfaces + eligible new accounts + kids cited text + real CARD_ENTRY_ONLY exec across all consumers + non-absolute scenes claim + Reels untouched + lastmod/IndexNow + 14/14 mutants killed')

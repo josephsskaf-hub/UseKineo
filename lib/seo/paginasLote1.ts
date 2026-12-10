@@ -22,7 +22,7 @@ import { CARTOON_ANSWER_REVIEWED_ISO } from '@/lib/seo/paginasLote1Paths'
 //   · nenhuma frase repetida entre as 10 páginas (o guardião scripts/test-paginas-lote1-1210.mjs confere), e nada de motor
 //     aposentado/pausado nem promessa de "sem limite" ou "para sempre".
 import { buyCreatorPrice, creatorSeedanceFilms } from '@/lib/growth/buyCreatorOffer'
-import { FREE_FIRST_FILM_OFFER_SENTENCE, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { publicFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { APPROVED_HOME_VIDEOS_REAL_0812 } from '@/lib/homeVideoCuration'
 import { GEMINI_OMNI_NOME_PUBLICO_2511 as OMNI } from '@/lib/cinematic/geminiNaEsteiraChave2511'
 import { FREE_FILM_ALL_GEMINI } from '@/lib/freeFilmEngine'
@@ -91,7 +91,9 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
     label: '3D Cartoon Stories',
     h1: 'AI 3D Cartoon Shorts Generator', // KINEO-CARTOON-TITULO-0511 — fundador 05/11 ("3 ok trocar"): cartoon agora é de plano pago
     metaTitle: 'AI 3D Cartoon Story Video Generator for Shorts — Kineo',
-    metaDescription: `${FREE_FIRST_FILM_OFFER_SENTENCE} For eligible new accounts; the Cartoon editor for series uses paid plan credits.`,
+    metaDescription: publicFreeFirstFilmOfferSentence('en')
+      ? `${publicFreeFirstFilmOfferSentence('en')} For eligible new accounts; the Cartoon editor for series uses paid plan credits.`
+      : 'Turn a story idea into a narrated 9:16 3D cartoon Short in Kineo. The Cartoon editor for series uses paid plan credits.',
     intro:
       `In supported countries, eligible accounts get their first ${FREE_S}-second film free, with a watermark and no card. Describe a 3D look in Film, or use paid plan credits in the Cartoon editor for a series. Give a character a little story. Kineo can turn it into a vertical 3D cartoon with narration and optional captions. Write your idea here, then choose how to make it.`,
     ideas: [
