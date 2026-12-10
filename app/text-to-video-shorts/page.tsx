@@ -14,9 +14,9 @@ import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/compone
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
-import { TEXT_TO_VIDEO_CAMPAIGN } from '@/lib/growth/textToVideoIntent'
+import { TEXT_TO_VIDEO_CAMPAIGN, TEXT_TO_VIDEO_INPUT_MODES } from '@/lib/growth/textToVideoIntent'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
-import { TEXT_TO_VIDEO_INPUT_MODES } from '@/lib/growth/textToVideoIntent'
+import { IDEA_FIRST_CSS } from '@/lib/seo/heroConversao6Paginas0712'
 import { duracoesDoMotor } from '@/lib/create/motorOpcional'
 import { motorDaCaixa } from '@/lib/growth/studioSimples'
 import TextToVideoIntentForm from './TextToVideoIntentForm'
@@ -30,7 +30,7 @@ import { enginePaused } from '@/lib/engineLaunch'
 // em produção (o Bing corta em 160). Agora o título é a pergunta, a description responde e mantém a linha do teste grátis da
 // oferta (fonte única), e a página abre com a resposta em 3 frases — sem dizer que a Kineo é a melhor para todos.
 import { TEXT_TO_VIDEO_TITLE_1510, textToVideoAnswer1510, textToVideoDescription1510 } from '@/lib/seo/bingSeo1510'
-import { heroConversaoAtiva, IDEA_FIRST_CSS } from '@/lib/seo/heroConversao6Paginas0712'
+import { heroConversaoAtiva } from '@/lib/seo/heroConversao6Paginas0712'
 const ANSWER_1510 = textToVideoAnswer1510()
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
@@ -133,7 +133,7 @@ export default function TextToVideoShortsPage() {
     <main data-idea-first={heroV2 ? "text-video" : undefined} className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
-      {heroV2 && <style>{IDEA_FIRST_CSS}</style>}
+      {heroV2 && <style dangerouslySetInnerHTML={{ __html: IDEA_FIRST_CSS }} />}
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       <div style={{ maxWidth: 860, margin: '0 auto', padding: heroV2 ? '18px 20px 88px' : '64px 20px 88px' }}>
         <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 750, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0A5CFF', border: '1px solid rgba(10,92,255,0.35)', background: '#E8EFFF', borderRadius: 999, padding: '6px 12px' }}>
@@ -180,16 +180,16 @@ export default function TextToVideoShortsPage() {
               Try text to video free
             </OrganicCtaLink>
           )}
-          {!heroV2 && <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={heroV2 ? { color: '#0A5CFF', fontWeight: 700, textDecoration: 'none', fontSize: 14 } : { border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
-            {heroV2 ? 'Or open blank Studio →' : 'Start with a blank prompt'}
+          {!heroV2 && <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+            Start with a blank prompt
           </OrganicCtaLink>}
           <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: heroV2 ? '12px 20px' : '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
             See plans &amp; pricing →
           </Link>
         </div>
-        <p style={heroV2 ? { fontSize: 13, color: '#5A5F67', fontWeight: 650, margin: '10px 0 0' } : { fontSize: 13, color: '#0A5CFF', fontWeight: 750, margin: '12px 0 0' }}>
+        <p style={heroV2 ? { fontSize: 14, color: 'var(--kpl-body)', fontWeight: 650, margin: '10px 0 0' } : { fontSize: 13, color: '#0A5CFF', fontWeight: 750, margin: '12px 0 0' }}>
           {heroV2
-            ? 'These longer drafts use paid credits. The first film trial in supported countries covers 15 seconds only.'
+            ? 'Longer drafts use paid credits. The trial in supported countries covers 15 seconds.'
             : ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card required.', OFFER.copy.headline)}
         </p>
 

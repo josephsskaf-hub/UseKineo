@@ -87,9 +87,9 @@ export default function GeradorDeShortsPage() {
   }
 
   return (
-    <main lang="pt-BR" className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-inter), system-ui, -apple-system, sans-serif' }}>
+    <main lang="pt-BR" data-idea-first={heroV2 ? "gerador" : undefined} className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-inter), system-ui, -apple-system, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
-      {heroV2 && <style>{IDEA_FIRST_CSS}</style>}
+      {heroV2 && <style dangerouslySetInnerHTML={{ __html: IDEA_FIRST_CSS }} />}
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       <div style={{ maxWidth: 880, margin: '0 auto', padding: heroV2 ? '18px 20px 88px' : '64px 20px 88px' }}>
         <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 750, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0A5CFF', border: '1px solid rgba(10,92,255,0.35)', background: '#E8EFFF', borderRadius: 999, padding: '6px 12px' }}>

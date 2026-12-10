@@ -19,12 +19,11 @@ async function check(overrides = {}) {
   for (const [allowed, owner, reel, cartoon] of [[true,null,false,true],[true,null,true,false],[false,null,false,false],[null,null,false,false],[true,'signed',false,false]]) {
     const props = { campaign: 'test', example: 'A lighthouse burns bright.', reel, cartoon }
     const response = allowed === null ? null : { first_film_country_eligible: allowed }
-    const delayedActor = false, failStorage = false
     let next
     const states = []
     const actions = []
     const events = []
-    let account = owner
+    const account = owner
     globalThis.sessionStorage = storage()
     globalThis.localStorage = storage()
 

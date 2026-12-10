@@ -61,5 +61,9 @@ export const IDEA_FIRST_CSS = `
     .kpl[data-idea-first] [data-kineo="chatgpt-cita-0712"] p{font-size:14px!important;line-height:1.4!important}
     .kpl[data-idea-first] section[aria-labelledby$="-mode-heading"]{margin-top:12px!important}
     .kpl[data-idea-first] [role="group"][aria-labelledby$="-mode-heading"]{grid-template-columns:1fr 1fr!important}
+    .kpl[data-idea-first] section[aria-labelledby$="-mode-heading"]>div{padding:10px!important}
+    .kpl[data-idea-first] section[aria-labelledby$="-mode-heading"] button[aria-pressed]{padding:8px!important}
+    .kpl[data-idea-first] section[aria-labelledby$="-mode-heading"] button[aria-pressed] span{line-height:1.25!important;font-size:12px!important}
+    .kpl[data-idea-first] section[aria-labelledby$="-mode-heading"] textarea[name="prompt"]{height:72px!important}
     .kpl[data-idea-first] textarea[name="prompt"]{min-height:72px!important;height:80px;padding:9px 12px!important}
   }`
