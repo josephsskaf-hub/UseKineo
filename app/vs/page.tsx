@@ -39,9 +39,9 @@ const ACCENT = '#2997ff'
 const MUTED = '#86868b'
 const CARD: CSSProperties = { background: '#161618', border: '1px solid #2a2a2d', borderRadius: 14 }
 
-const TITLE = 'AI Video Tool Comparisons (2026) — Verified Prices, Honest Verdicts'
+const TITLE = 'AI Video Tool Comparisons (2026): Verified Prices | Kineo'
 const DESCRIPTION =
-  'Head-to-head comparisons of the AI video tools people actually shortlist — OpusClip, Submagic, HeyGen, Synthesia, Pictory, Descript, Captions, Klap, quso.ai, Creatify. Every price read off the vendor’s own page and dated.'
+  'Head-to-head comparisons of OpusClip, Submagic, HeyGen, Synthesia, Pictory, Descript, Captions, Klap, quso.ai and Creatify with dated vendor prices.'
 
 export const metadata: Metadata = {
   title: TITLE,
