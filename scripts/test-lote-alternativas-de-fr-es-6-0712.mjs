@@ -80,6 +80,16 @@ function verify(overrides = {}) {
   assert(mod.loteAlternativasDeFrEs6SitemapPaths(allOff).length === 0, 'todas OFF deve retornar [] no sitemap')
   assert(mod.loteAlternativasDeFrEs6LlmsLines('https://www.usekineo.com', allOff) === '', 'todas OFF deve retornar "" no llms.txt')
 
+  // R1b (achado do Kineo Revisor 10/12): todo botão abre /create/film com a ideia, o idioma e a campanha; /create perde a query
+  for (const id of ids) {
+    const pg = mod.loteAlternativaPage(id)
+    const u = new URL('https://www.usekineo.com' + mod.loteAlternativaIdeaHref(id, 'ideia de teste'))
+    assert(u.pathname === '/create/film', `CTA de ${id} deve abrir /create/film (e não /create, que perde a query)`)
+    assert(u.searchParams.get('prompt') === 'ideia de teste', `CTA de ${id} deve levar a ideia em prompt`)
+    assert(u.searchParams.get('language') === pg.lang, `CTA de ${id} deve levar language=${pg.lang}`)
+    assert(u.searchParams.get('intent_campaign') === `seo_alternativa_defres_0712_${id}`, `CTA de ${id} deve levar a campanha`)
+  }
+
   // R2: ligar seletivamente publica apenas as ligadas
   const partial = {
     ...allOff,
@@ -190,6 +200,7 @@ const MUTANTS = [
   ['M9 some o link da página inicial do rival', () => sub(COMP_PATH, '<a href={p.rivalHomeUrl}', '<a href={p.rivalPricingUrl}')],
   ['M10 CapCut volta a ser só editor no lead', () => sub(MOD_PATH, 'und bietet zusätzlich KI-Werkzeuge wie einen Videogenerator aus Text oder Bildern, Auto-Untertitel und Text-to-Speech.', 'mit Effekten und Editor-Werkzeugen.')],
   ['M11 data da conferência volta a 2026-12-01', () => sub(MOD_PATH, "LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO = '2026-12-10'", "LOTE_ALTERNATIVAS_RIVALS_CHECKED_ISO = '2026-12-01'")],
+  ['M13 CTA volta para /create (perde ideia e idioma)', () => sub(MOD_PATH, 'return `/create/film?${params.toString()}`', 'return `/create?${params.toString()}`')],
   ['M12 lista de motores volta ao inglês', () => sub(COMP_PATH, "return `Escenas generadas con los motores actuales de Kineo (${motores}).`", "return `Escenas generadas con los motores actuales de Kineo (${KINEO_ENGINE_LIST}).`")],
 ]
 

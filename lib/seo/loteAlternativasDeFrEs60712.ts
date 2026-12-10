@@ -907,14 +907,17 @@ export function loteAlternativaPage(id: LoteAlternativaDeFrEs6Id): LoteAlternati
 export function loteAlternativaIdeaHref(id: LoteAlternativaDeFrEs6Id, prompt?: string): string {
   const p = LOTE_ALTERNATIVAS_DE_FR_ES_6_PAGES[id]
   const text = (prompt ?? p.defaultPrompt).trim()
+  // KINEO-LIGA-PAGINAS-COMPRADOR-1012 (achado do Kineo Revisor, 10/12 15:25): o destino era /create?topic=…&lang=…, e
+  // /create redireciona para /create/film SEM a query: a ideia, o idioma e a campanha se perdiam em todo botão destas 6
+  // páginas. Agora é o mesmo formato das outras páginas de país comprador (lib/create/entry.ts lê prompt e language).
   const params = new URLSearchParams({
-    topic: text,
-    lang: p.lang,
-    utm_source: 'seo_alternativa_defres_0712',
+    prompt: text.slice(0, 4000),
+    language: p.lang,
+    intent_campaign: `seo_alternativa_defres_0712_${p.id}`,
+    utm_source: 'seo',
     utm_medium: 'organic',
-    utm_campaign: p.id,
   })
-  return `/create?${params.toString()}`
+  return `/create/film?${params.toString()}`
 }
 
 /** Rotas ligadas para o sitemap (default = [] enquanto todas as chaves estiverem false). */
