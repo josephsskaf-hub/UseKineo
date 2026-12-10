@@ -93,7 +93,7 @@ function checagens({ L, K }, rota) {
   ok(/fichaSoOndeCita\(\{ planos: classicScenePrompts, textos: textosDoAutor3011\(null\), elenco: elencoDoAjuste, roteiro: prompt, umRosto: umRosto1012 \}\)/.test(rota), 'K a rota não passa a chave nas cenas')
   ok(/fichaSoOndeCita\(\{ planos: r\.prompts, textos: t3011, elenco: elencoDoAjuste, roteiro: prompt, acrescentarSer: false, umRosto: typeof umRosto1012 !== 'undefined' && umRosto1012 \}\)/.test(rota), 'K a rota não passa a chave nos planos')
   ok(/relato3011\.planos = null \/\/ KINEO-UM-ROSTO-POR-PAPEL-1012/.test(rota), 'K o relato dos planos não é zerado a cada montagem')
-  ok(/referenciaUnica: presencaSemUmRosto1012\(r\.timing\.referenciaUnica, relato3011\.planos\.um_rosto_por_papel, r\.prompts\.length\)/.test(rota), 'K a rota não tira o @Image pela presença')
+  ok(/referenciaUnica: presencaSemUmRosto1012\(ru1012, relato3011\.planos\.um_rosto_por_papel, r\.prompts\.length\)/.test(rota), 'K a rota não tira o @Image pela presença')
   { const iPasse = rota.indexOf("acrescentarSer: false, umRosto: typeof umRosto1012"), iRef = rota.indexOf('referenciaUnica: { ...a.timing.referenciaUnica, metades:'), iPres = rota.indexOf('referenciaUnica: presencaSemUmRosto1012(')
     ok(iPasse > 0 && iRef > iPasse && iPres > iRef, 'K a ordem: passe → referência por seção → presença') }
   return falhas
@@ -119,7 +119,7 @@ const MUTANTES = [
 ]
 const MUTANTES_DA_ROTA = [
   ['rota sem a chave nos planos', (r) => r.replace(", umRosto: typeof umRosto1012 !== 'undefined' && umRosto1012 })", ' })')],
-  ['rota sem a presença', (r) => r.replace('referenciaUnica: presencaSemUmRosto1012(r.timing.referenciaUnica, relato3011.planos.um_rosto_por_papel, r.prompts.length)', 'referenciaUnica: r.timing.referenciaUnica')],
+  ['rota sem a presença', (r) => r.replace('referenciaUnica: presencaSemUmRosto1012(ru1012, relato3011.planos.um_rosto_por_papel, r.prompts.length)', 'referenciaUnica: ru1012')],
 ]
 const fonte = fs.readFileSync(MOD, 'utf8')
 let vivos = 0
