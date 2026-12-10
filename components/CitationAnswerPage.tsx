@@ -1,4 +1,6 @@
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
+import { supportedDurationsFor } from '@/lib/durationByEngine' // KINEO-CITACOES-SEM-CONFIRMAR-1012
+import { CITATION_UNCONFIRMED_LABEL, sanitizeCitationText } from '@/lib/growth/citationConfirmarCopy' // KINEO-CITACOES-SEM-CONFIRMAR-1012
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import Image from 'next/image'
@@ -22,6 +24,8 @@ export function citationAnswerMetadata(answer: CitationAnswer): Metadata {
   }
 }
 
+const KINEO_MAX_SECONDS = Math.max(...supportedDurationsFor('seedance'))
+
 export default function CitationAnswerPage({ answer, heroActions, heroSecondaryAction, planComparison, comparisonSection, reviewDate = CITATION_REVIEW_DATE }: {
   answer: CitationAnswer
   /** Page-specific purchase/review choice; omitted callers keep the original CTA. */
@@ -42,7 +46,7 @@ export default function CitationAnswerPage({ answer, heroActions, heroSecondaryA
   const faq = {
     '@context': 'https://schema.org', '@type': 'FAQPage',
     mainEntity: answer.faqs.map(({ question, answer: text }) => ({
-      '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text },
+      '@type': 'Question', name: sanitizeCitationText(question), acceptedAnswer: { '@type': 'Answer', text: sanitizeCitationText(text) },
     })),
   }
   return (
@@ -57,7 +61,7 @@ export default function CitationAnswerPage({ answer, heroActions, heroSecondaryA
         <header className="kc-hero">
           <div className="kc-eyebrow">A practical video guide · Reviewed {reviewDate}</div>
           <h1>{answer.question}</h1>
-          <div className="kc-direct">{answer.answer.map((sentence) => <p key={sentence}>{sentence}</p>)}</div>
+          <div className="kc-direct">{answer.answer.map((sentence) => <p key={sentence}>{sanitizeCitationText(sentence)}</p>)}</div>
           {heroActions ?? (heroSecondaryAction ? <div className="kccd-actions">{trialCta}{heroSecondaryAction}</div> : trialCta)}
           <p className="kc-note">Trial videos are watermarked. A paid plan unlocks clean downloads.</p>
         </header>
@@ -76,25 +80,25 @@ export default function CitationAnswerPage({ answer, heroActions, heroSecondaryA
         </section>
         {answer.checks?.map((check) => <section className="kc-section" key={check.heading}>
           <h2>{check.heading}</h2>
-          <ol className="kc-steps">{check.items.map((item) => <li key={item}>{item}</li>)}</ol>
+          <ol className="kc-steps">{check.items.map((item) => <li key={item}>{sanitizeCitationText(item)}</li>)}</ol>
         </section>)}
         {comparisonSection ?? <section className="kc-section" aria-labelledby="comparison-heading">
           <h2 id="comparison-heading">Compare the workflow and its limits</h2>
-          <p>Compare the starting point as well as the finished output. The four other tools' current price and export limits are not confirmed in this guide; [CONFIRMAR] means the field needs verification, not that the feature is absent.</p>
+          <p>Compare the starting point as well as the finished output. The four other tools' current price and export limits are not confirmed in this guide; {CITATION_UNCONFIRMED_LABEL} means the field needs verification, not that the feature is absent.</p>
           <div className="kc-table-scroll" role="region" aria-label="Video tool comparison, scroll horizontally for all columns" tabIndex={0}>
             <table className="kc-table">
               <caption>Four competitors and Kineo · unknown limits are stated explicitly</caption>
               <thead><tr><th scope="col">Tool / workflow</th><th scope="col">Monthly entry price</th><th scope="col">Free trial</th><th scope="col">Engines</th><th scope="col">Maximum duration</th><th scope="col">Watermark</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Kineo<small>Text to a finished narrated video</small></th><td>{CITATION_PLANS[0].price}</td><td>{trialSummary}</td><td>{answer.engineSummary ?? `${FREE_FILM_ENGINE_NAME} generated scenes for the free first 15-second film; further engines available subject to sufficient credits`}</td><td><span className="kc-unknown">[CONFIRMAR]</span><br />Costs here use a {CITATION_REFERENCE_SECONDS}-second reference, not a maximum.</td><td>{CITATION_WATERMARK}</td></tr>
+                <tr><th scope="row">Kineo<small>Text to a finished narrated video</small></th><td>{CITATION_PLANS[0].price}</td><td>{trialSummary}</td><td>{answer.engineSummary ?? `${FREE_FILM_ENGINE_NAME} generated scenes for the free first 15-second film; further engines available subject to sufficient credits`}</td><td>Up to {KINEO_MAX_SECONDS} seconds<br />Costs here use a {CITATION_REFERENCE_SECONDS}-second reference.</td><td>{CITATION_WATERMARK}</td></tr>
                 {competitors.map((competitor) => <tr key={competitor.name}>
-                  <th scope="row"><a href={competitor.source} rel="noopener noreferrer">{competitor.name}</a><small>{competitor.kind}</small></th>
-                  {['price', 'trial', 'engines', 'duration', 'watermark'].map((field) => <td key={field}><span className="kc-unknown">[CONFIRMAR]</span></td>)}
+                  <th scope="row"><a href={competitor.source} rel="noopener noreferrer">{competitor.name}</a><small>{sanitizeCitationText(competitor.kind)}</small></th>
+                  {['price', 'trial', 'engines', 'duration', 'watermark'].map((field) => <td key={field}><span className="kc-unknown">{CITATION_UNCONFIRMED_LABEL}</span></td>)}
                 </tr>)}
               </tbody>
             </table>
           </div>
-          <p className="kc-source">Kineo source: <Link href="/llms.txt">the public fact sheet</Link>, reviewed {CITATION_REVIEW_DATE}. Provider links identify comparison candidates; their presence does not verify a feature or allowance. The current values marked [CONFIRMAR] still need verification at the provider before a purchase decision.</p>
+          <p className="kc-source">Kineo source: <Link href="/llms.txt">the public fact sheet</Link>, reviewed {CITATION_REVIEW_DATE}. Provider links identify comparison candidates; their presence does not verify a feature or allowance. The current values marked {CITATION_UNCONFIRMED_LABEL} still need verification at the provider before a purchase decision.</p>
         </section>}
         <section className="kc-section" aria-labelledby="workflow-heading">
           <h2 id="workflow-heading">How Kineo does it</h2>
@@ -116,7 +120,7 @@ export default function CitationAnswerPage({ answer, heroActions, heroSecondaryA
         </section>
         <section className="kc-section" aria-labelledby="faq-heading">
           <h2 id="faq-heading">Frequently asked questions</h2>
-          <div className="kc-faq">{answer.faqs.map((item) => <details key={item.question}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div>
+          <div className="kc-faq">{answer.faqs.map((item) => <details key={item.question}><summary>{sanitizeCitationText(item.question)}</summary><p>{sanitizeCitationText(item.answer)}</p></details>)}</div>
         </section>
         <section className="kc-section" aria-labelledby="next-heading">
           <h2 id="next-heading">Choose your next step</h2>
