@@ -37,7 +37,7 @@ export const DESCRIPTION_MIN = 120
 export const DESCRIPTION_MAX = 160
 
 // ─── metadados (texto fixo; o guardião mede o comprimento RENDERIZADO, com os números que vêm do código) ─────────────
-export const HOME_TITLE_1510 = 'Kineo AI Video Generator for Faceless Shorts | usekineo.com'
+export const HOME_TITLE_1510 = 'Kineo AI Video Generator — Faceless YouTube Shorts'
 export const HOME_DESCRIPTION_1510 =
   `Make a finished faceless YouTube Short from a topic or script with narration and captions. Video engines: ${FREE_FILM_ENGINE_NAME.replaceAll(' / ', ', ')}.`
 export const FACELESS_TITLE_1510 = 'Faceless YouTube Shorts Generator: Cost per Short | Kineo'
