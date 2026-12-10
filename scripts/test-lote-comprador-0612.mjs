@@ -162,7 +162,9 @@ pass('R2: sitemap e /llms.txt listam as 3 rotas ligadas; 0 rotas / 0 bytes com t
 {
   // lib/acquisitionSource.ts (KINEO-ATRIBUICAO-IA-1012) não é link: é a lista fechada de páginas de entrada usada só para
   // classificar a origem da visita. Entra aqui desde 10/12, com as páginas já ligadas; qualquer outro arquivo continua barrado.
-  const own = new Set([MOD_PATH, COMP_PATH, ...PAGE_FILES, 'scripts/test-lote-comprador-0612.mjs', 'lib/acquisitionSource.ts'].map((x) => path.normalize(x)))
+  // components/seo/BuyerRelatedLinks.tsx (KINEO-LINKS-PARA-AS-18-1012) digita os caminhos, mas só renderiza o link cuja página está
+  // ligada: filtra pelo conjunto dos *SitemapPaths() das chaves. Quem prova isso é scripts/test-links-para-as-18-1012.mjs (18 OFF individuais).
+  const own = new Set([MOD_PATH, COMP_PATH, ...PAGE_FILES, 'scripts/test-lote-comprador-0612.mjs', 'lib/acquisitionSource.ts', 'components/seo/BuyerRelatedLinks.tsx'].map((x) => path.normalize(x)))
   const disabledPaths = mod.LOTE_COMPRADOR_0612_IDS.map((id) => mod.LOTE_COMPRADOR_0612_PAGES[id].path)
   const offenders = []
   const walk = (dir) => {
