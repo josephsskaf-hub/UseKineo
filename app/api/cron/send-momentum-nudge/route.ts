@@ -503,7 +503,7 @@ async function handleMomentumNudge(req: NextRequest) {
         body: JSON.stringify({
           from: FROM_EMAIL,
           to: [t.email],
-          reply_to: 'hello@usekineo.com',
+          reply_to: 'support@usekineo.com',
           subject: 'The fourth video is the one that changes things',
           text,
           html,

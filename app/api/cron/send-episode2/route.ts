@@ -249,7 +249,7 @@ async function handle(req: NextRequest) {
         method: 'POST',
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          from: FROM_EMAIL, to: [c.email], reply_to: 'hello@usekineo.com',
+          from: FROM_EMAIL, to: [c.email], reply_to: 'support@usekineo.com',
           subject: carta.subject,
           text: `${carta.text}${emailFooterText(c.id)}`,
           html: `${carta.html}\n${emailFooterHtml(c.id)}`,

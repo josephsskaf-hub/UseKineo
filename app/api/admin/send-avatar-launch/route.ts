@@ -198,7 +198,7 @@ export async function GET(req: NextRequest) {
           body: JSON.stringify({
             from: FROM_EMAIL,
             to: [r.email],
-            reply_to: 'hello@usekineo.com',
+            reply_to: 'support@usekineo.com',
             subject: SUBJECT,
             html: emailHtml(r.id),
             headers: unsubscribeHeaders(r.id),

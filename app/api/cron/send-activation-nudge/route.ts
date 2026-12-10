@@ -467,7 +467,7 @@ export async function GET(req: NextRequest) {
         body: JSON.stringify({
           from: FROM_EMAIL,
           to: [email],
-          reply_to: 'hello@usekineo.com',
+          reply_to: 'support@usekineo.com',
           // O assunto nomeia o PRIMEIRO episodio quando ele existe: e a
           // mesma licao da carta do episodio 2 (#15) — a isca e o que a pessoa
           // nunca viu, nao um lembrete de que ela nao fez nada. Sem episodios,

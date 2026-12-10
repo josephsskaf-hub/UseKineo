@@ -375,7 +375,7 @@ export async function GET(req: NextRequest) {
         body: JSON.stringify({
           from: FROM_EMAIL,
           to: [email],
-          reply_to: 'hello@usekineo.com',
+          reply_to: 'support@usekineo.com',
           subject: 'That failed video was our fault — fixed, and your credits are untouched',
           text,
           html,

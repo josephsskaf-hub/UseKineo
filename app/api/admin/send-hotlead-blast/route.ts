@@ -62,7 +62,7 @@ const ADMIN_EMAILS = new Set([
 ])
 
 const FROM_EMAIL = 'Joseph at Kineo <hello@usekineo.com>'
-const REPLY_TO = 'hello@usekineo.com'
+const REPLY_TO = 'support@usekineo.com'
 const FLAG_EVENT = 'hotlead_emailed_v1'
 const TRIAL_START = '2026-08-07'
 const DISPOSABLE_DOMAINS = new Set([

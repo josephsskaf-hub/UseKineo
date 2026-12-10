@@ -56,7 +56,7 @@ const ADMIN_EMAILS = new Set([
 
 // hello@ = prospecção/resgate de leads (support@ is reserved for support).
 const FROM_EMAIL = 'Joseph at Kineo <hello@usekineo.com>'
-const REPLY_TO = 'hello@usekineo.com'
+const REPLY_TO = 'support@usekineo.com'
 const SUBJECT = 'Your Kineo video — now without the watermark'
 
 const RAMON = 'ramonwilliamson@gmail.com'

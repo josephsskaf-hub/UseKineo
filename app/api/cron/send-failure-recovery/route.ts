@@ -752,7 +752,7 @@ export async function GET(req: NextRequest) {
           // KINEO-PAREDE-15S-EMAIL-2026-10-09 — a dica de tamanho sai do hello@ (fundador: "do contato ou do hello"); o resto segue do Joseph.
           from: a.kind === 'film_long' ? 'Kineo Team <hello@usekineo.com>' : 'Joseph at Kineo <joseph@usekineo.com>',
           to: [a.email],
-          reply_to: a.kind === 'film_long' ? 'hello@usekineo.com' : 'joseph@usekineo.com',
+          reply_to: a.kind === 'film_long' ? 'support@usekineo.com' : 'joseph@usekineo.com',
           subject,
           text,
           html,

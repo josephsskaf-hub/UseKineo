@@ -487,7 +487,7 @@ export async function GET(req: NextRequest) {
         body: JSON.stringify({
           from: FROM_EMAIL,
           to: [u.email],
-          reply_to: 'hello@usekineo.com',
+          reply_to: 'support@usekineo.com',
           subject: `Your Short is done — now get paid ${POST_TO_EARN_CREDITS} credits for posting it`,
           text: body.text,
           html: body.html,

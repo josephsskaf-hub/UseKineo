@@ -249,7 +249,7 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
           'Idempotency-Key': KIND + '/' + mailboxHash(facts.mailbox),
         },
         body: JSON.stringify({
-          from: 'Kineo Team <hello@usekineo.com>', to: [letter.to], subject: letter.subject,
+          from: 'Kineo Team <hello@usekineo.com>', reply_to: 'support@usekineo.com', to: [letter.to], subject: letter.subject,
           text: letter.text + emailFooterText(facts.userId), headers: unsubscribeHeaders(facts.userId),
           ...(letter.html ? { html: letter.html + emailFooterHtml(facts.userId) } : {}), // KINEO-LEMBRETE-1H-0912
         }),

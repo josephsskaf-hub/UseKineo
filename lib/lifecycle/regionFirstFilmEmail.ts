@@ -40,7 +40,7 @@ export const REGION_FIRST_FILM_EMAIL_SENT = 'region_first_film_emailed' as const
 /** Reserva atômica por pessoa (id determinístico). Não é envio: fica FORA da supressão, mas é server-only. */
 export const REGION_FIRST_FILM_EMAIL_CLAIM = 'region_first_film_claimed' as const
 export const REGION_FIRST_FILM_EMAIL_FROM = 'Kineo Team <hello@usekineo.com>' as const
-export const REGION_FIRST_FILM_EMAIL_REPLY_TO = 'hello@usekineo.com' as const
+export const REGION_FIRST_FILM_EMAIL_REPLY_TO = 'support@usekineo.com' as const
 export const REGION_FIRST_FILM_EMAIL_BATCH_DEFAULT = 30
 export const REGION_FIRST_FILM_EMAIL_BATCH_MAX = 60
 /** O cron do 1º filme cobre as primeiras 6 h; a campanha não pisa nessa janela. */

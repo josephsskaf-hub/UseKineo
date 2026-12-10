@@ -32,7 +32,7 @@ export const WINBACK_FILM_60S_SENT = 'winback_film_60s_emailed' as const
 /** Reserva atômica por pessoa (id determinístico): dois cliques simultâneos no link de envio não mandam duas cartas. */
 export const WINBACK_FILM_60S_CLAIM = 'winback_film_60s_claimed' as const
 export const WINBACK_FILM_60S_FROM = 'Kineo Team <hello@usekineo.com>' as const
-export const WINBACK_FILM_60S_REPLY_TO = 'hello@usekineo.com' as const
+export const WINBACK_FILM_60S_REPLY_TO = 'support@usekineo.com' as const
 /** Janela de cadastro da coorte (dias). A rota aceita ?days= até o teto. */
 export const WINBACK_FILM_60S_DAYS_DEFAULT = 30
 export const WINBACK_FILM_60S_DAYS_MAX = 60

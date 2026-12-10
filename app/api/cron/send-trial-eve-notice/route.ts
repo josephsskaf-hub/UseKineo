@@ -132,7 +132,7 @@ usekineo.com`
         body: JSON.stringify({
           from: 'Kineo Team <hello@usekineo.com>',
           to: [to],
-          reply_to: 'hello@usekineo.com',
+          reply_to: 'support@usekineo.com',
           subject: `Your trial ends tomorrow — $${valor} unless you cancel`,
           text: `${text}${emailFooterText(userId)}`,
           html,

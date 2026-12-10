@@ -64,7 +64,7 @@ const ADMIN_EMAILS = new Set([
 
 // hello@ = prospecção/resgate de leads (support@ is reserved for support).
 const FROM_EMAIL = 'Joseph at Kineo <hello@usekineo.com>'
-const REPLY_TO = 'hello@usekineo.com'
+const REPLY_TO = 'support@usekineo.com'
 // KINEO-INTRO-MONTH-2026-07-13 — oferta trocada: 20% off (KINEO20) → 1º mês
 // do Starter por $4.90. Desconto mais fundo (50% vs 20%) E recorrente por
 // design: quem resgata vira assinatura, não cupom avulso.

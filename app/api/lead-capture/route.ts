@@ -80,7 +80,7 @@ usekineo.com`
       body: JSON.stringify({
         from: FROM_EMAIL,
         to: [email],
-        reply_to: 'hello@usekineo.com',
+        reply_to: 'support@usekineo.com',
         subject: 'Your 10 viral Short ideas 🎬',
         text,
         html,

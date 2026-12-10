@@ -47,7 +47,7 @@ const ADMIN_EMAILS = new Set([
 
 // hello@ = prospecção/resgate de leads (support@ is reserved for support).
 const FROM_EMAIL = 'Joseph at Kineo <hello@usekineo.com>'
-const REPLY_TO = 'hello@usekineo.com'
+const REPLY_TO = 'support@usekineo.com'
 const SUBJECT = `Your ${PACK_CREDITS.starter}-credit pack — ${packPriceLabel()}, no subscription`
 
 // KINEO-PACK-WIDEN-2026-07-08 — widened from the Jul 5–6 cohort to ALL signups

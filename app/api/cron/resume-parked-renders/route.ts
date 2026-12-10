@@ -170,7 +170,7 @@ async function enviarEmail(admin: SupabaseClient, userId: string, kind: 'expired
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: FROM_EMAIL, to: [email], reply_to: 'hello@usekineo.com', subject: kind === 'expired' ? "Your saved film didn't start — nothing was charged" : "Your saved film couldn't start — nothing was charged", text, html, headers: unsubscribeHeaders(userId) }),
+      body: JSON.stringify({ from: FROM_EMAIL, to: [email], reply_to: 'support@usekineo.com', subject: kind === 'expired' ? "Your saved film didn't start — nothing was charged" : "Your saved film couldn't start — nothing was charged", text, html, headers: unsubscribeHeaders(userId) }),
     })
     return res.ok ? 'sent' : `failed_${res.status}`
   } catch { return 'threw' }
