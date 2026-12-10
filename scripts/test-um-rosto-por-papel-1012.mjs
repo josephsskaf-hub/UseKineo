@@ -9,9 +9,11 @@
 //  F1 · faroeste 453a7825: a ficha do prefeito sai dos planos 1-3 e fica no 4 (o prefeito), byte a byte; "mysterious stranger" NÃO é outra pessoa.
 //  F2 · faroeste com a ficha do forasteiro: sai do plano 4 (o prefeito), fica nos 1-3.
 //  F3 · só a regra (a): o prefeito só no marcador do plano 4 ("His words alone changed everything.").
+//  E1 · as cenas do ensaio de 10/12 (faroeste): duas fichas por cena — sai só a de quem a cena não cita (prefeito nas 1-2, forasteiro na 3).
+//  E2 · a cena fundida do pescador ("he" antes do marcador "man fishing"): sai o rapaz.
 //  N1 · não regressão: detetive, faroleiro, Twinkle, Kyoto e a egípcia de 02/12 — a chave ligada devolve os planos e o relato de antes.
 //  K  · a chave: 'internal' = só a casa; 'off' ninguém; a rota passa a chave nos dois passes e tira o @Image pela presença.
-// Mutantes: sem (a), sem (b), chave 'off', sem o pronome da outra pessoa, sem a ficha sem dono, contraste vira qualquer adjetivo, presença sem efeito,
+// Mutantes: sem (a), sem (b), chave 'off', sem a decisão por trecho, antecedente sem o marcador, sem o pronome da outra pessoa, sem a ficha sem dono, contraste vira qualquer adjetivo, presença sem efeito,
 // rota sem a chave, rota sem a presença.
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -72,6 +74,15 @@ function checagens({ L, K }, rota) {
     ok(/skilled stranger/.test(off.planos[3]), 'F3 sem a chave o caso não reproduz (o "his" devia citar o forasteiro)')
     ok(!/skilled stranger/.test(on.planos[3]) && on.relato.um_rosto_por_papel?.sem_ficha.some((x) => x.plano === 4 && x.regra === 'a'), 'F3 o marcador com o prefeito não tirou a ficha do forasteiro (regra a)')
     ok([0, 1, 2].every((i) => on.planos[i] === C.FAROESTE_SO_MARCADOR.planos[i]), 'F3 os planos do forasteiro mudaram') }
+  // E1/E2 — as cenas do ensaio grátis de 10/12 (main): 3 cenas, duas fichas em cada cena do faroeste
+  { const off = passe(L, C.FAROESTE_CENAS, false), on = passe(L, C.FAROESTE_CENAS, true)
+    ok(off.planos.every((p, i) => p === C.FAROESTE_CENAS.planos[i]), 'E1 desligada, as cenas do faroeste mudaram')
+    ok([0, 1].every((i) => !/the mayor/.test(on.planos[i]) && /skilled stranger/.test(on.planos[i])), 'E1 cenas 1-2: devia sair só o prefeito e ficar o forasteiro')
+    ok(/the mayor/.test(on.planos[2]) && !/skilled stranger/.test(on.planos[2]) && /The corrupt mayor, looking defeated/.test(on.planos[2]), 'E1 cena 3: devia ficar só o prefeito (e a ação)')
+    ok(on.relato.sem_ficha.length === 1 && on.relato.sem_ficha[0].plano === 3, 'E1 o registro da trava devia ter só a cena 3 (o forasteiro tirado)') }
+  { const on = passe(L, C.PESCADOR_CENAS, true)
+    ok(!/the young man/.test(on.planos[0]) && /A man stands alone in a small boat at sunrise/.test(on.planos[0]), 'E2 a cena fundida do pescador (he antes do marcador) ainda leva o rapaz')
+    ok(on.planos[1] === C.PESCADOR_CENAS.planos[1] && on.planos[2] === C.PESCADOR_CENAS.planos[2], 'E2 as cenas do rapaz mudaram') }
   // N1
   for (const caso of [...C.UM_PROTAGONISTA, C.EGIPCIA_0212]) {
     const off = passe(L, caso, false), on = passe(L, caso, true)
@@ -101,6 +112,8 @@ const MUTANTES = [
   ['sem o pronome da outra pessoa', (s) => s.replace('const outro1012 = um ? alvoDoPronome1012(k) : null', 'const outro1012 = null')],
   ['sem a ficha sem dono', (s) => s.replace('(donos[i].length === 0 ? donoDePapel1012(t) : null)', '(null)')],
   ['contraste vira qualquer adjetivo', (s) => s.replace('(contraste.has(o.prev) || (neutro && k < primeiraEu))', '(!neutro || contraste.has(o.prev) || (neutro && k < primeiraEu))')],
+  ['sem a decisão por trecho', (s) => s.replace('if (dePapel.length && (todos.some(fica) || papelFica.some(Boolean))) {', 'if (false) {')],
+  ['antecedente sem o marcador', (s) => s.replace('return noMarcador.length ? noMarcador[0].outro : null', 'return null')],
   ['presença sem efeito', (s) => s.replace('if (!relato || !relato.sem_ficha.length || nPlanos < 1) return ref', 'return ref')],
   ['a ficha sem dono vai ao registro sem folha', (s) => s.replace('    if (dePapel.length) relato.trechos_sem_folha', '    if (false) relato.trechos_sem_folha')],
 ]

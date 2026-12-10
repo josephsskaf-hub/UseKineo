@@ -134,3 +134,44 @@ export const EGIPCIA_0212 = {
   ],
 }
 export const UM_PROTAGONISTA = [DETETIVE, FAROLEIRO, TWINKLE, KYOTO]
+
+// ── as CENAS do ensaio grátis de 10/12 00:00 (conta do fundador, dry_run, main 32961de1c): events.ficha_so_onde_cita_3011.depois ──
+// O filme saiu com 3 cenas para 4 seções (seções 2+3 do faroeste e 1+2 do pescador fundidas). Cada cena do faroeste leva DUAS fichas: a do prefeito
+// (sem dono, da camada da época) e a do forasteiro (o elenco do ajuste). Na main, nenhuma cena perdeu ficha.
+const ABRE = 'Film visual medium: photorealistic, ultra-detailed.'
+const ABERTURA = 'Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in.'
+const CAUDA = '9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, same photorealistic look in every scene, one consistent color grade and lighting, same lens and film grain, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing'
+const PREFEITO_CENA = 'Named character in this shot: the mayor, a man in his thirties with short reddish hair, narrow face and sharp eyes, wearing a brown coat and dark trousers — clearly visible in frame.'
+const FORASTEIRO_CENA = 'The same main character appears in this scene, consistent design: the skilled stranger, exactly as the author wrote: "skilled stranger"; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.'
+export const FAROESTE_CENAS = {
+  nome: 'faroeste, cenas do ensaio aa6fbd2d (prefeito + forasteiro em cada cena)',
+  roteiro: FAROESTE.roteiro,
+  elenco: ELENCO_FAROESTE,
+  textos: [
+    { fala: TEXTOS_FAROESTE[0].fala, marcador: TEXTOS_FAROESTE[0].marcador },
+    { fala: `${TEXTOS_FAROESTE[1].fala} ${TEXTOS_FAROESTE[2].fala}`, marcador: TEXTOS_FAROESTE[1].marcador },
+    { fala: TEXTOS_FAROESTE[3].fala, marcador: TEXTOS_FAROESTE[3].marcador },
+  ],
+  planos: [
+    `${ABRE} ${PREFEITO_CENA} ${ABERTURA} photorealistic, ultra-detailed. A solitary figure in a weathered coat strides confidently down a dusty street, the sun casting long shadows on a tense town. ${CAUDA} ${FORASTEIRO_CENA}`,
+    `${ABRE} ${PREFEITO_CENA} photorealistic, ultra-detailed. The stranger stands confidently in the saloon, addressing the council members, who are engaged in a heated discussion around a table. ${FORASTEIRO_CENA} ${CAUDA}`,
+    `${ABRE} ${PREFEITO_CENA} photorealistic, ultra-detailed. The corrupt mayor, looking defeated, stands at the office door, his face a mix of shame and relief, as the townspeople celebrate outside. ${CAUDA} ${FORASTEIRO_CENA}`,
+  ],
+}
+const RAPAZ_CENA = 'Named character in this shot: the young man, exactly as the author wrote: "young man"; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing — clearly visible in frame.'
+const RAPAZ_CLAUSULA = 'The same main character appears in this scene, consistent design: the young man, exactly as the author wrote: "young man"; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing.'
+export const PESCADOR_CENAS = {
+  nome: 'pescador, cenas do ensaio b97b9570 (seções 1+2 numa cena)',
+  roteiro: PESCADOR.roteiro,
+  elenco: PESCADOR.elenco,
+  textos: [
+    { fala: `${PESCADOR.textos[0].fala} ${PESCADOR.textos[1].fala}`, marcador: PESCADOR.textos[0].marcador },
+    { fala: PESCADOR.textos[2].fala, marcador: PESCADOR.textos[2].marcador },
+    { fala: PESCADOR.textos[3].fala, marcador: PESCADOR.textos[3].marcador },
+  ],
+  planos: [
+    `${ABRE} ${RAPAZ_CENA} ${ABERTURA} photorealistic, ultra-detailed. A man stands alone in a small boat at sunrise, casting his empty net into the calm sea, surrounded by golden light. ${RAPAZ_CLAUSULA} ${CAUDA}`,
+    `${ABRE} ${RAPAZ_CENA} photorealistic, ultra-detailed. A young man joyfully reels in a large fish from the water, with splashes around him as the sun shines brightly above. ${RAPAZ_CLAUSULA} ${CAUDA}`,
+    `${ABRE} ${RAPAZ_CENA} photorealistic, ultra-detailed. A close-up of a fishing hook with a $100 bill attached, glistening in the sunlight, ready to attract fish. ${CAUDA} ${RAPAZ_CLAUSULA}`,
+  ],
+}

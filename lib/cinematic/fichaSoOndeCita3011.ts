@@ -370,9 +370,14 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
   const alvoDoPronome1012 = (k: number): string | null => {
     const t = textos[k], i = posTerceira(t)
     if (i < 0 || OBJETO_3_0312_RE.test(t)) return null // "arrested her", "on him": o personagem está na cena
-    const antes = pessoas1012[k].filter((x) => x.pos < i && x.antecedente)
+    const m = norm(a.textos[k].marcador).trim(), iMarcador = m ? t.length - m.length : Infinity
+    const antes = pessoas1012[k].filter((x) => x.pos < i && x.pos < iMarcador && x.antecedente)
     if (antes.length) return antes[antes.length - 1].outro
-    return anterior1012 && !anterior1012.elenco ? anterior1012.outro : null
+    if (anterior1012) return anterior1012.elenco ? null : anterior1012.outro
+    // [ensaio de 10/12, cena fundida do pescador] nenhum plano antes mostrou ninguém: no roteiro o marcador vem ANTES da fala ("[Pexels: man fishing…] …
+    // he caught nothing"), e o pronome é de quem o marcador da seção mostra (o 1º). Com alguém antes, o "She" é dele (a egípcia, não o faraó do marcador).
+    const noMarcador = pessoas1012[k].filter((x) => x.pos >= iMarcador && x.antecedente)
+    return noMarcador.length ? noMarcador[0].outro : null
   }
   const pronomeVale = (p: PersonagemDaFicha) => !naoHumano.has(p.nome) || naoHumano.get(p.nome)!.comida
   const protCitavel = !!protagonista && pronomeVale(protagonista)
@@ -443,12 +448,31 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
     if (donos.some((d) => d.length === 0)) {
       if (!um) return plano // ficha de alguém que não está no elenco: não é nossa para julgar
       dePapel = trechos.map((t, i) => (donos[i].length === 0 ? donoDePapel1012(t) : null)) // KINEO-UM-ROSTO-POR-PAPEL-1012 — a não ser que seja UM papel de gente
-      if (dePapel.some((d, i) => donos[i].length === 0 && (!d || papelCitado1012(d, k)))) return plano
+      if (dePapel.some((d, i) => donos[i].length === 0 && !d)) return plano
     }
+    const papelFica = trechos.map((_t, i) => !!dePapel[i] && papelCitado1012(dePapel[i]!, k))
     const todos = [...new Set(donos.flat())]
     // a ficha que JÁ é da coisa (a banana com rosto que a cena recebeu) é do personagem certo: fica onde ele é citado
     const jaEDaCoisa = (p: PersonagemDaFicha) => { const e = naoHumano.get(p.nome); return !!e && trechos.filter((_t, i) => donos[i].includes(p)).every((t) => palavra(e.especie).test(t) && /not a human|anthropomorphic|no clothes/iu.test(t)) }
     const fica = (p: PersonagemDaFicha) => !semProtagonista && (!naoHumano.has(p.nome) || jaEDaCoisa(p)) && (relato.cegos.includes(p.nome) || (citados.get(p.nome)?.[k] ?? false))
+    // KINEO-UM-ROSTO-POR-PAPEL-1012 [ensaio de 10/12: as cenas do faroeste levam a ficha do prefeito E a do forasteiro] — com ficha sem dono no plano, a
+    // decisão é por trecho: quem é citado fica, quem não é sai sozinho (o forasteiro fica na cena 1 sem o rosto do prefeito; o prefeito fica na cena dele
+    // sem o rosto do forasteiro). Ninguém fica = o corte inteiro de sempre, abaixo.
+    if (dePapel.length && (todos.some(fica) || papelFica.some(Boolean))) {
+      const tiraDono = todos.length > 0 && !todos.some(fica)
+      const sai = trechos.map((_t, i) => (dePapel[i] ? !papelFica[i] : tiraDono))
+      let novo = plano
+      trechos.forEach((t, i) => { if (sai[i]) novo = novo.replace(t, ' ') })
+      novo = novo.replace(/\s{2,}/gu, ' ').trim()
+      if (novo === plano.replace(/\s{2,}/gu, ' ').trim()) return plano
+      trechos.forEach((t, i) => { if (sai[i] && donos[i].length > 0 && donos[i].every(semFolha)) relato.trechos_sem_folha.push(t) })
+      if (tiraDono) {
+        relato.sem_ficha.push({ plano: k + 1, nomes: todos.map((p) => p.nome), motivo: todos.some((p) => porOutro0312[k].has(p.nome)) ? 'outro_age' : 'nao_citado' })
+        for (const p of todos) { const r = causa1012.get(p.nome)?.[k]; if (r) r1012.sem_ficha.push({ plano: k + 1, nome: p.nome, regra: r }) }
+      }
+      trechos.forEach((_t, i) => { const d = dePapel[i]; if (sai[i] && d) r1012.sem_ficha.push({ plano: k + 1, nome: d.nome, regra: 'sem_dono' }) })
+      return novo
+    }
     if (todos.some(fica)) return plano // alguém citado no plano: a ficha fica inteira (v1 não separa a ficha de duas pessoas)
     trechos.forEach((t, i) => { if (donos[i].every(semFolha)) relato.trechos_sem_folha.push(t) })
     if (dePapel.length) relato.trechos_sem_folha = relato.trechos_sem_folha.filter((t) => !trechos.some((x, i) => x === t && donos[i].length === 0)) // KINEO-UM-ROSTO-POR-PAPEL-1012 — a ficha sem dono não é de quem fica sem folha
