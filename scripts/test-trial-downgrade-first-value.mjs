@@ -50,7 +50,9 @@ ok(component.includes("fetch('/api/videos'"), 'real modal reads owner-scoped com
 ok(component.includes('resolveTrialDowngradeJourney(history)'), 'real caller applies the fail-safe policy')
 ok(component.indexOf("fetch('/api/credits'") < component.indexOf("fetch('/api/videos'"), 'server eligibility is proven before the history request')
 ok(component.includes("const needsFirstValue = journeyState === 'first_value'"), 'render branch is explicit')
-ok(component.includes('onClick={needsFirstValue ? goToFirstFilm : goToCreator}'), 'primary button follows the exact journey state')
+ok(component.includes('onClick={needsFirstValue ? goToFirstFilm : confirmPrimaryPlan}') &&
+  /const confirmPrimaryPlan = \(\) => planStep\.open\(primaryCtaTier,[^\n]*, goToCreator\)/.test(component),
+  'primary button follows the exact journey state and still sends the purchase through goToCreator')
 ok(component.includes('trialDowngradeFirstValueClickMetadata()'), 'first-film click uses closed metadata')
 ok(component.indexOf('window.location.assign(TRIAL_DOWNGRADE_FIRST_VALUE_HREF)') > 0 && component.indexOf("trackClosedEvent(\n      'trial_downgrade_first_film_clicked'") < component.indexOf('window.location.assign(TRIAL_DOWNGRADE_FIRST_VALUE_HREF)'), 'click is persisted before navigation')
 // Revisão da E2b (29/09): com a entrada nova (SEEDANCE_15S_PUBLIC) o trial VENCIDO não tem filme a receber (a rota do

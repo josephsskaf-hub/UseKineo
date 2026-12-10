@@ -31,6 +31,8 @@ function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
       else React.useEffect(effect, deps)
     },
     useRef(value) { return mounted ? { current: value } : React.useRef(value) },
+    useState(value) { return mounted ? [value, () => {}] : React.useState(value) },
+    useId() { return mounted ? 'plan-step-fixture' : React.useId() },
   }
   class TestIntersectionObserver {
     constructor(callback, options) {
@@ -78,7 +80,8 @@ function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
     const exports = {}
     modules.set(name,exports)
     function importing(id) {
-      if (name === component && id === 'react') return measuredHooks
+      if (id === './planFilmExample.css') return {}
+      if (id === 'react' && (name === component || name === 'components/pricing/StudioCheckoutPlanStep1012.tsx')) return measuredHooks
       if (id in mocks) return mocks[id]
       if (!id.startsWith('@/') && !id.startsWith('.')) return require(id)
       const base = id.startsWith('@/') ? id.slice(2) : path.join(path.dirname(name),id)

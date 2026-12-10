@@ -53,7 +53,9 @@ ok(component.indexOf("trackEvent('trial_downgrade_compare_plans_clicked'") < com
 ok(component.lastIndexOf('`Continue on ${primaryName}`') < component.lastIndexOf('Compare all plans →'), 'direct primary-plan checkout remains primary')
 ok(component.lastIndexOf('Compare all plans →') < component.lastIndexOf('Keep creating on the free plan'), 'plan comparison appears before the permanent free choice')
 ok(component.includes('See monthly credits and included engines before you decide.'), 'comparison explains what the plan grid resolves')
-ok(component.includes('onClick={goToCreator}'), 'existing Creator checkout is preserved')
+ok(component.includes('onClick={confirmPrimaryPlan}') &&
+  /const confirmPrimaryPlan = \(\) => planStep\.open\(primaryCtaTier,[^\n]*, goToCreator\)/.test(component),
+  'existing Creator checkout is preserved behind plan confirmation')
 ok(component.includes("dismiss('stay_free')"), 'existing permanent free choice is preserved')
 
 const eventBlock = component.slice(

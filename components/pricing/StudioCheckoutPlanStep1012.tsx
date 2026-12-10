@@ -53,7 +53,7 @@ export function useStudioCheckoutPlanStep(source: Source) {
   const panel = step && (
     <dialog ref={dialog} aria-labelledby={title} onClose={dismiss}
       onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation() }}
-      style={{ padding: 24, border: '1px solid var(--border)', borderRadius: 16, width: 'min(440px, calc(100% - 32px))', margin: 'auto', background: 'var(--card)', color: 'var(--text)' }}>
+      style={{ boxSizing: 'border-box', padding: 24, border: '1px solid var(--border)', borderRadius: 16, width: 'min(440px, calc(100% - 32px))', margin: 'auto', background: 'var(--card)', color: 'var(--text)' }}>
       <h2 id={title} style={{ margin: '0 0 12px', fontSize: 24, fontWeight: 800 }}>{PLAN_NAME[step.tier]}</h2>
       {step.summary && <p>{step.summary}</p>}
       <PlanStandardFilmCount tier={step.tier} />
