@@ -166,13 +166,25 @@ function isGeminiHost(host: string): boolean {
 }
 
 /**
- * KINEO-ORIGEM-GEMINI-1012 — indica se a URL de entrada trouxe diretiva Scroll-to-Text Fragment
- * (`#:~:text=`), comum em cliques de Google AI Overviews, Featured Snippets e citações do Gemini web.
- * Apenas booleano auxiliar: nunca armazena o texto citado e nunca substitui `source`.
+ * KINEO-ORIGEM-GEMINI-1012 — indica se o FRAGMENTO (`#...`) da URL de entrada trouxe diretiva
+ * Scroll-to-Text Fragment (`:~:text=...`), comum em cliques de Google AI Overviews, Featured
+ * Snippets e citações do Gemini web. Ignora query string e path (ex.: `/?tag=:~:text=literal`
+ * sem `#` devolve `false`). Apenas booleano auxiliar: nunca armazena o texto citado nem altera `source`.
  */
+function fragmentHasTextDirective(value: string): boolean {
+  const hashIdx = value.indexOf('#')
+  if (hashIdx === -1) return false
+  const afterHash = value.slice(hashIdx + 1).toLowerCase()
+  const directiveIdx = afterHash.indexOf(':~:')
+  if (directiveIdx === -1) return false
+  const directives = afterHash.slice(directiveIdx + 3)
+  return directives.split('&').some((part) => part.startsWith('text=') && part.length > 5)
+}
+
 export function hasTextFragmentDirective(navUrl?: string | null, rawHash?: string | null): boolean {
-  const probe = `${navUrl ?? ''} ${rawHash ?? ''}`.toLowerCase()
-  return probe.includes(':~:text=')
+  if (typeof navUrl === 'string' && fragmentHasTextDirective(navUrl)) return true
+  if (typeof rawHash === 'string' && fragmentHasTextDirective(rawHash)) return true
+  return false
 }
 
 function sourceFromHost(hostname: string): string | null {

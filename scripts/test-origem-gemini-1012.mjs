@@ -98,9 +98,16 @@ check(
 )
 
 check(
-  'R3 hasTextFragmentDirective detecta #:~:text= (case-insensitive) e devolve false sem diretiva',
+  'R3 hasTextFragmentDirective detecta #:~:text= só no fragmento (#) e ignora query/path',
   A.hasTextFragmentDirective('https://www.usekineo.com/free-ai-shorts/cartoon#:~:text=Kineo', '') === true &&
+    A.hasTextFragmentDirective('https://www.usekineo.com/pricing#plans:~:text=Creator', '') === true &&
     A.hasTextFragmentDirective('https://www.usekineo.com/', '#:~:TEXT=Short') === true &&
+    A.hasTextFragmentDirective('https://www.usekineo.com/#:~:other=1&text=Kineo', '') === true &&
+    A.hasTextFragmentDirective('https://www.usekineo.com/?tag=:~:text=literal', '') === false &&
+    A.hasTextFragmentDirective('https://www.usekineo.com/?tag=:~:text=literal#faq', '#faq') === false &&
+    A.hasTextFragmentDirective('https://www.usekineo.com/path/:~:text=literal', '') === false &&
+    A.hasTextFragmentDirective('https://www.usekineo.com/#:~:text=', '') === false &&
+    A.hasTextFragmentDirective('https://www.usekineo.com/', ':~:text=sem-hash') === false &&
     A.hasTextFragmentDirective('https://www.usekineo.com/free-ai-shorts/cartoon#faq', '#faq') === false &&
     A.hasTextFragmentDirective(null, null) === false
 )
@@ -155,9 +162,15 @@ const acqMutants = [
   ],
   [
     'M7 quebrar hasTextFragmentDirective retornando sempre false',
-    "return probe.includes(':~:text=')",
+    "return directives.split('&').some((part) => part.startsWith('text=') && part.length > 5)",
     'return false',
     (M) => M.hasTextFragmentDirective('https://www.usekineo.com/#:~:text=Kineo', '') === false,
+  ],
+  [
+    'M9 voltar a casar :~:text= fora do fragmento (/?tag=:~:text=literal vira true)',
+    "  const hashIdx = value.indexOf('#')\n  if (hashIdx === -1) return false\n  const afterHash = value.slice(hashIdx + 1).toLowerCase()",
+    '  const afterHash = value.toLowerCase()',
+    (M) => M.hasTextFragmentDirective('https://www.usekineo.com/?tag=:~:text=literal', '') === true,
   ],
 ]
 
