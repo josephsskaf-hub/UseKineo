@@ -28,10 +28,11 @@ const KINEO_DOMAIN = 'usekineo.com'
 
 /**
  * The exact credit line appended to a free-plan description.
- * Byte-identical to the original inline append in app/api/video-summary.
+ * PONTE-LINKS-CODIGO-1012 (b): aponta para `/free` com `utm_source=kineo_user&utm_medium=video_desc`
+ * e remove a faixa antiga "usually in 3–7 minutes" (sem inventar outro número antes da medição p50/p90).
  */
 export const KINEO_CREDIT_LINE =
-  '⚡ Made with Kineo — create Shorts like this, usually in 3–7 minutes: https://www.usekineo.com?utm_source=video_desc'
+  '⚡ Made with Kineo — create Shorts like this: https://www.usekineo.com/free?utm_source=kineo_user&utm_medium=video_desc'
 
 /** Blank line between the user's description and the credit line. */
 const CREDIT_SEPARATOR = '\n\n'
