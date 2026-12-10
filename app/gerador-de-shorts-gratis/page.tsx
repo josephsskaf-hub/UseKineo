@@ -41,7 +41,7 @@ const SCRIPT_HANDOFF_ID = 'roteiro-chatgpt'
 export const metadata: Metadata = {
   title: 'Gerador de Shorts com IA Grátis (sem aparecer) — Kineo',
   description:
-    'Digite uma ideia e a IA gera um Short vertical completo: roteiro, narração em português, legendas e vídeo pronto para postar. Grátis, sem cartão.',
+    `Crie um Short com voz e legendas. Contas novas elegíveis nos países atendidos testam um filme de ${TRIAL_FREE_FILM_SECONDS} s com marca d’água, sem cartão.`,
   alternates: {
     canonical: `${BASE}/gerador-de-shorts-gratis`,
     // KINEO-PORTAS-16-LINGUAS-2026-09-20 — hreflang das 16 portas (en/pt/es + 13 em /free-shorts-generator/<lang>).
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Gerador de Shorts com IA Grátis — Kineo',
-    description: 'Uma ideia vira um Short pronto: roteiro, voz em português, legendas e MP4. Sem cartão.',
+    description: `Contas novas elegíveis nos países atendidos podem testar um filme de ${TRIAL_FREE_FILM_SECONDS} s com marca d’água, sem cartão.`,
     url: `${BASE}/gerador-de-shorts-gratis`,
     type: 'website',
     images: [{ url: '/videos/example-turkmenistan.jpg', width: 360, height: 640 }],
@@ -172,7 +172,7 @@ export default function GeradorDeShortsPage() {
 
         {heroV2 ? (
           <>
-            <PaginaClaraVitrine titulo="Feito de verdade com o Kineo" linha={VITRINE_LINHA_PT} align="left" />
+            <PaginaClaraVitrine titulo="Feito com Kineo (usekineo.com)" linha={VITRINE_LINHA_PT} align="left" />
             <BuyerBatch2Lead page="pt" />
             <BuyerLead2011 kind="portuguese" />
             <CitationDirectAnswer page="portuguese" />
@@ -217,7 +217,7 @@ export default function GeradorDeShortsPage() {
         />
 
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — os 3 exemplos velhos saíram; entra a vitrine atual (a mesma da /claude-connector). */}
-        <PaginaClaraVitrine titulo="Feito de verdade com o Kineo" linha={VITRINE_LINHA_PT} align="left" />
+        <PaginaClaraVitrine titulo="Feito com Kineo (usekineo.com)" linha={VITRINE_LINHA_PT} align="left" />
           </>
         )}
         <BuyerBatch2Details page="pt" />

@@ -159,7 +159,7 @@ async function verify(overrides = {}) {
 
   // R4: SSR neutro e país pago não prometem grátis
   assert.equal(eligible.ssr.includes('Make my free cartoon-style film'), false, 'R4 SSR não promete grátis')
-  assert.match(eligible.ssr, /In supported countries, your first \d+-second film is free with a watermark, no card needed/, 'R4 oferta regional no primeiro parágrafo SSR')
+  assert.match(eligible.ssr, /Eligible new accounts in supported countries can make one free \d+-second watermarked film without a card/, 'R4 oferta regional no primeiro parágrafo SSR')
   assert.equal(eligible.ssr.includes('is free as a cartoon-style film'), false, 'R4 SSR não mostra frase grátis')
   assert.ok(eligible.ssr.includes('id="niche-cartoon-idea"'), 'R1 SSR já traz a caixa de ideia no HTML inicial')
 

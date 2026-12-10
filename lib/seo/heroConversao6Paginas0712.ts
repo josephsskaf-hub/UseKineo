@@ -21,10 +21,10 @@ export type HeroConversaoPageId =
 
 /** Chave independente por página (default = todas false → produção idêntica à main byte a byte). */
 export const HERO_CONVERSAO_6_PAGINAS_0712_FLAGS: Readonly<Record<HeroConversaoPageId, boolean>> = {
-  text_to_video_shorts: false,
+  text_to_video_shorts: true,
   free_shorts_lang: false,
   generador_es: false,
-  gerador_pt: false,
+  gerador_pt: true,
   faceless_video_generator: false,
   chatgpt_to_youtube_shorts: false,
 }

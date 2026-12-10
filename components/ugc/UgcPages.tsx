@@ -8,6 +8,7 @@
 // só na tela (UgcVideo). Cartão de vídeo/rosto SEM preço: crédito só no bloco "What it costs" e no FAQ.
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import FirstFilmIdea1012 from '@/components/seo/FirstFilmIdea1012'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
@@ -293,13 +294,17 @@ export function UgcPillarPage({ lang }: { lang: UgcLang }) {
         <header className="kug-hero">
           <div>
             <p className="kug-eyebrow">{c.eyebrow}</p>
-            <h1>{c.h1}</h1>
-            <p className="kug-lead">{c.lead}</p>
+            <h1>{pt ? c.h1 : 'Turn a product idea into a narrated ad'}</h1>
+            {!pt && <>
+              <p className="kug-lead">Describe a product and the problem it solves. Film turns that idea into a vertical video with a voiceover and captions.</p>
+              <FirstFilmIdea1012 campaign={campaign} example="On a rainy commute, a cyclist opens a waterproof backpack and takes out a perfectly dry notebook. End on the sealed zipper." />
+            </>}
+            {pt && <><p className="kug-lead">{c.lead}</p>
             <div className="kug-actions">
               <UgcCtaLink className="kug-cta" campaign={campaign} placement="hero">{cta} <span aria-hidden="true">→</span></UgcCtaLink>
               <a className="kug-link" href="#how">{pt ? 'Como funciona' : 'How it works'}</a>
             </div>
-            <p className="kug-note">{c.ctaNote}</p>
+            <p className="kug-note">{c.ctaNote}</p></>}
             <p className="kug-reviewed">{c.reviewed} {PAGINAS_UGC_REVIEWED_ISO}</p>
           </div>
           <HeroMedia caption={c.videoCaption} title={c.examples[0].title} />

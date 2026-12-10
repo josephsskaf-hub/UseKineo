@@ -29,15 +29,17 @@ function loadTs(rel) {
 
 const m = loadTs('lib/seo/heroConversao6Paginas0712.ts')
 assert.equal(m.HERO_CONVERSAO_PAGE_IDS.length, 6)
+const approved = new Set(['text_to_video_shorts','gerador_pt'])
 for (const id of m.HERO_CONVERSAO_PAGE_IDS) {
-  assert.equal(m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS[id], false, `R1: ${id} deve nascer false`)
-  assert.equal(m.heroConversaoAtiva(id, m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, { NODE_ENV: 'production' }), false)
-  assert.equal(m.heroConversaoAtiva(id, m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, { NODE_ENV: 'production', KINEO_HERO_CONVERSAO_PREVIEW: '1' }), false, 'R1: preview env não pode ligar em produção')
+  const enabled = approved.has(id)
+  assert.equal(m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS[id], enabled, `R1: ${id} release`)
+  assert.equal(m.heroConversaoAtiva(id, m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, { NODE_ENV: 'production' }), enabled)
+  assert.equal(m.heroConversaoAtiva(id, m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, { NODE_ENV: 'production', KINEO_HERO_CONVERSAO_PREVIEW: '1' }), enabled, 'R1: preview env não pode ligar em produção')
   assert.equal(m.heroConversaoAtiva(id, m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, { NODE_ENV: 'development', KINEO_HERO_CONVERSAO_PREVIEW: '1' }), true)
   const onlyOne = { ...m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, [id]: true }
   assert.equal(m.heroConversaoAtiva(id, onlyOne, { NODE_ENV: 'production' }), true)
 }
-console.log('ok   R1: 6/6 chaves nascem false (produção = main byte a byte, preview bloqueado em produção)')
+console.log('ok   R1: 2 aprovadas, 4 desligadas, preview isolado')
 
 const pages = [
   ['text_to_video_shorts', 'app/text-to-video-shorts/page.tsx', '<TextToVideoIntentForm', ['BuyerBatch2Lead', 'BuyerLead2011', 'CitationDirectAnswer', 'bing-seo-1510-answer', 'in supported countries']],
@@ -72,8 +74,8 @@ for (const [id, rel, formTag, mustKeep] of pages) {
 console.log('ok   R2/R3: 6/6 páginas com 1 formulário, 1 atalho /pricing entre H1 e form, 100% blocos citáveis preservados, 0 preço literal / Fast videos e cláusula de país em EN/DE/FR/ES/PT')
 
 // R4: 3 mutantes
-assert.throws(() => assert.equal(m.heroConversaoAtiva('gerador_pt', { ...m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, gerador_pt: true }, { NODE_ENV: 'production' }), false))
+assert.throws(() => assert.equal(m.heroConversaoAtiva('gerador_pt', { ...m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, gerador_pt: false }, { NODE_ENV: 'production' }), true))
 assert.throws(() => assert.doesNotMatch('Free Fast videos $9/mo', /\$\s?\d|Fast videos/i))
-assert.throws(() => assert.equal(m.heroConversaoAtiva('text_to_video_shorts', m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, { NODE_ENV: 'production', KINEO_HERO_CONVERSAO_PREVIEW: '1' }), true))
+assert.throws(() => assert.equal(m.heroConversaoAtiva('generador_es', m.HERO_CONVERSAO_6_PAGINAS_0712_FLAGS, { NODE_ENV: 'production', KINEO_HERO_CONVERSAO_PREVIEW: '1' }), true))
 console.log('ok   R4: 3/3 mutantes reprovados')
 console.log('\nPASS (6 páginas hero conversão T4 · KINEO-HERO-CONVERSAO-6-PAGINAS-0712)')

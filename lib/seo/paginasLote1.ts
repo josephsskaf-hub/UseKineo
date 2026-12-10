@@ -22,7 +22,7 @@ import { CARTOON_ANSWER_REVIEWED_ISO } from '@/lib/seo/paginasLote1Paths'
 //   · nenhuma frase repetida entre as 10 páginas (o guardião scripts/test-paginas-lote1-1210.mjs confere), e nada de motor
 //     aposentado/pausado nem promessa de "sem limite" ou "para sempre".
 import { buyCreatorPrice, creatorSeedanceFilms } from '@/lib/growth/buyCreatorOffer'
-import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { APPROVED_HOME_VIDEOS_REAL_0812 } from '@/lib/homeVideoCuration'
 import { GEMINI_OMNI_NOME_PUBLICO_2511 as OMNI } from '@/lib/cinematic/geminiNaEsteiraChave2511'
 import { FREE_FILM_ALL_GEMINI } from '@/lib/freeFilmEngine'
@@ -755,7 +755,7 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
       source: 'story_starter',
       idea: 'An old fisherman in Porto waits on the pier every evening for his brother’s boat. Tonight a small boat drifts into the harbor.',
       kind: `preview made with ${OMNI}`,
-      honestNote: 'A Kineo-owned film from the founder’s showcase; customer films stay private.',
+      honestNote: `Kineo (usekineo.com) · Watermarked excerpt from a 15-second film made with ${OMNI}. A standard ${FREE_S}-second film today uses ${TRIAL_FREE_FILM_CREDITS} credits. Paid exports have no watermark.`,
     },
     related: [
       { href: '/text-to-video-shorts', label: 'Text to video Shorts' },

@@ -16,6 +16,9 @@ import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import { TEXT_TO_VIDEO_CAMPAIGN } from '@/lib/growth/textToVideoIntent'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
+import { TEXT_TO_VIDEO_INPUT_MODES } from '@/lib/growth/textToVideoIntent'
+import { duracoesDoMotor } from '@/lib/create/motorOpcional'
+import { motorDaCaixa } from '@/lib/growth/studioSimples'
 import TextToVideoIntentForm from './TextToVideoIntentForm'
 // KINEO-PONTE-ACIMA-DA-DOBRA-2026-09-23 — ponte roteiro → Seedance acima da dobra (fundador 23/09, jogada 3).
 import PaidSeedanceBridge from '@/components/PaidSeedanceBridge'
@@ -103,6 +106,8 @@ export const metadata: Metadata = {
 
 export default function TextToVideoShortsPage() {
   const heroV2 = heroConversaoAtiva('text_to_video_shorts')
+  const sample = 'At midnight, the empty lighthouse blinked twice.'
+  const lengths = duracoesDoMotor(motorDaCaixa(undefined))
   const signupUrl = buildBlankStudioSignupHref({ campaign: CAMPAIGN })
   const h2: CSSProperties = { fontSize: 'clamp(1.3rem, 3.5vw, 1.75rem)', fontWeight: 650, margin: '44px 0 12px' }
   const p: CSSProperties = { color: '#5A5F67', fontSize: '1rem', lineHeight: 1.65, margin: '0 0 12px' }
@@ -192,6 +197,22 @@ export default function TextToVideoShortsPage() {
         </p>
 
         <TextToVideoIntentForm formId={FORM_ID} />
+        <section data-mode-comparison="" style={{ ...card, marginTop: 20 }}>
+          <h2 style={{ fontSize: 21, margin: '0 0 8px' }}>One line, two ways to tell it</h2>
+          <p style={p}>Same input · “{sample}”</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
+            {TEXT_TO_VIDEO_INPUT_MODES.map(mode => {
+              const literal = mode.scriptMode === 'verbatim'
+              const length = lengths.find(n => n >= mode.duration) ?? lengths[lengths.length - 1]
+              return <div key={mode.id}>
+                <h3 style={{ fontSize: 16, margin: '12px 0 4px' }}>{literal ? 'Your exact script' : 'Idea to story'}</h3>
+                <small>Editor target · {length} s</small>
+                <p style={{ ...p, marginTop: 8 }}>“{literal ? sample : 'Nobody had lived there for years. At midnight, the lighthouse sent two flashes. A boat answered.'}”</p>
+              </div>
+            })}
+          </div>
+          <p style={{ ...p, fontSize: 14, marginTop: 14 }}>Illustrative wording from Kineo (usekineo.com). Review the length and credits in Film before generating.</p>
+        </section>
 
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — o player do exemplo velho saiu; a âncora #real-output (embedUrl do JSON-LD) fica na vitrine atual. */}
         <PaginaClaraVitrine id="real-output" eyebrow="Real Kineo output" titulo="Text in. Vertical video out." nota="These previews demonstrate output format, not views or revenue performance." align="left" />

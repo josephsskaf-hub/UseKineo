@@ -8,6 +8,7 @@
 // KINEO-DESENHO-SOM-2110 — sem a pílula do motor no topo (fundador 21/10: nome de motor na porta de entrada "perde a vontade de comprar");
 // os passos e a FAQ do preço dizem o fluxo novo (o filme sai na mesma página, com a linha de créditos logo acima do botão).
 import type { Metadata } from 'next'
+import FirstFilmIdea1012 from '@/components/seo/FirstFilmIdea1012'
 import Link from 'next/link'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
@@ -199,11 +200,12 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
             <p className="kug-eyebrow">{c.eyebrow}</p>
             <h1>{c.h1}</h1>
             {!pt && <ChatgptCitaAnswer0712 path="/ai-kids-cartoon-videos" />}
+            {!pt && <FirstFilmIdea1012 cartoon campaign={campaign} example="A little fox follows a lantern through the forest to help a lost firefly find its family." />}
             <p className="kug-lead">{c.lead}</p>
-            <div className="kug-actions">
+            {pt && <div className="kug-actions">
               <KidsCtaLink className="kug-cta" campaign={campaign} placement="hero">{c.cta} <span aria-hidden="true">→</span></KidsCtaLink>
               <a className="kug-link" href="#how">{c.how}</a>
-            </div>
+            </div>}
             <p className="kug-note">{c.note}</p>
             <p className="kug-reviewed">{c.reviewed} {PAGINAS_KIDS_REVIEWED_ISO}</p>
           </div>

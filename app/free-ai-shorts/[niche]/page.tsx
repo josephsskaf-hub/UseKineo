@@ -13,6 +13,7 @@ import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficC
 import CitationFilmFacts0312 from '@/components/seo/CitationFilmFacts0312'
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import { CITATION_FORMAT_CSS } from '@/lib/growth/citationFormatHero2411'
+import FirstFilmIdea1012 from '@/components/seo/FirstFilmIdea1012'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 // KINEO-STARTER-NAS-30-2026-08-17 — ver a nota extensa no hero. Client
 // component importado por página server-rendered: padrão suportado pelo App
@@ -625,11 +626,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           {params.niche === 'horror' ? <CitationDirectAnswer page="horror" /> : <p style={{ fontSize: '1.02rem', color: '#2A2F37', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
             {n.intro}
           </p>}
-          {isHorror && (
-            <OrganicCtaLink href={`#${starterId}`} focusTargetId={starterId} source={campaign} placement="hero_horror" style={{ display: 'inline-block', marginTop: 14, padding: '12px 20px', borderRadius: 14, background: 'var(--kpl-accent)', color: 'var(--kpl-on-accent)', fontWeight: 750, textDecoration: 'none' }}>
-              Start with a horror idea →
-            </OrganicCtaLink>
-          )}
+          {isHorror && <FirstFilmIdea1012 campaign={campaign} example="Every night, the last train stops at a station missing from the map. Tonight, someone is waiting for me." />}
           {isHorror && <CitationFilmFacts0312 />}
           <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
           {!isCartoon && <>

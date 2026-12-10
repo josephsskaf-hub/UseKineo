@@ -170,9 +170,9 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
       <div className="nc-foreground">
         <p className="nc-credit">House 3D cartoon · Made with Kineo</p>
         {heading ?? <h2 id="cartoon-offer-title">AI 3D Cartoon Shorts Generator</h2>}
-        <p className="niche-cartoon-promise" data-cartoon-opening-promise="">{offer === null
-          ? <>In supported countries, your first {TRIAL_FREE_FILM_SECONDS}-second film is free with a watermark, no card needed. Describe a 3D cartoon in Film.</>
-          : <>Write a story idea — get a narrated 9:16 3D cartoon-style Short with scenes and captions.</>}</p>
+        <p className="niche-cartoon-promise" data-cartoon-opening-promise="">{offer?.eligible === false
+          ? <>Make a narrated 3D Short with paid Cartoon credits. Write your idea before choosing a plan.</>
+          : <>Eligible new accounts in supported countries can make one free {TRIAL_FREE_FILM_SECONDS}-second watermarked film without a card. Describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</>}</p>
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">
@@ -204,6 +204,17 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         <a href={href('plans')} onClick={event => open(event, 'plans')}>See Cartoon plans →</a>
         <a href={href('cartoon')} onClick={event => open(event, 'cartoon')}>Open the paid Cartoon editor →</a>
       </div>
+      {example.id === 'raposa-lanterna' && <div data-fox-frames="">
+        <h2 className="nc-below-heading">One fox, two moments</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          {[{ frame: 5, caption: 'The fox looks down at the lantern.' }, { frame: 35, caption: 'The fox looks up at the fireflies.' }].map(({ frame, caption }) =>
+            <div key={frame}>
+              <img loading="lazy" width={540} height={960} style={{ width: '100%', height: 'auto', borderRadius: 12 }} src={'/posters/galeria/raposa-lanterna-' + frame + '.jpg'} alt={caption} />
+              <p><strong>{frame / 10} s</strong> · {caption}</p>
+            </div>)}
+        </div>
+        <p>Two frames from the same clip by Kineo (usekineo.com). The gaze changes. The green cape and lantern stay the same.</p>
+      </div>}
       <figure><video controls playsInline preload="none" src={example.video} poster={example.poster} aria-label={example.title} /><figcaption><strong>Made with Kineo</strong><br />{example.title}</figcaption></figure>
       <div className="niche-cartoon-ideas" aria-label="Story ideas">
         {ideas.map(suggestion => <button type="button" key={suggestion} disabled={!ready} onClick={() => { setIdea(suggestion); setIssue(''); document.getElementById('niche-cartoon-idea')?.focus() }}>{suggestion}</button>)}

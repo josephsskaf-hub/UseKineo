@@ -7,7 +7,7 @@ import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
 import { TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_SECONDS, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
 const standard15 = standardFilmFaq0212()
 const cost = creditsPerReferenceVideo('cinematic_ai')
-export const H3_TURBO_PAGE_UPDATED = '2026-11-17'
+export const H3_TURBO_PAGE_UPDATED = '2026-12-10'
 
 /** Current standard-film copy. The legacy URL and Studio engine key stay seedance. */
 export const H3_TURBO_PAGE: Engine = {

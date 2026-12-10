@@ -54,10 +54,18 @@ function verify(rep={}){
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
  assert.ok(LOTE0112.every(u=>map.filter(x=>x.url===u).length===1),'lote 0112: as 16 ligadas uma vez cada')
  assert.deepEqual(map.map(x=>x.url),oldMap.map(x=>x.url),'offer does not insert or remove routes')
- const expected = oldMap.map(entry => [url, 'https://www.usekineo.com/ai-short-film-generator'].includes(entry.url)
+ const expected = oldMap.map(entry => [url, 'https://www.usekineo.com/ai-short-film-generator',
+  'https://www.usekineo.com/ai-video-generator/seedance',
+  'https://www.usekineo.com/gerador-de-shorts-gratis',
+  'https://www.usekineo.com/text-to-video-shorts',
+  'https://www.usekineo.com/free-ai-shorts/horror',
+  'https://www.usekineo.com/ai-kids-cartoon-videos',
+  'https://www.usekineo.com/ai-ugc-ads',
+  'https://www.usekineo.com/how-much-do-instagram-reels-pay',
+  'https://www.usekineo.com/ai-video-generator/kling-4'].includes(entry.url)
    ? { ...entry, lastModified: '2026-12-10T12:00:00.000Z' }
    : entry)
- assert.deepEqual(map, expected, 'only Cartoon and Short Film may advance over 517d824cf')
+ assert.deepEqual(map, expected, 'only the ten reviewed pages may advance over 517d824cf')
 }
 verify()
 const sub=(file,from,to)=>{const s=source(file).replace(/\r\n/g,'\n');assert.equal(s.split(from).length,2,'exact mutation anchor');return{[file]:s.replace(from,to)}}

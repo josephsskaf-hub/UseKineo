@@ -1,5 +1,6 @@
 import { ORGANIC_FILM_BOX_PAGES } from '@/lib/growth/organicFilmBox0212'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
+import FirstFilmIdea1012 from '@/components/seo/FirstFilmIdea1012'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import Topo3PioresHero0712, { TOPO_3_PIORES_MAIN_CLASS } from '@/components/seo/Topo3PioresHero0712'
@@ -405,6 +406,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
         <p style={{ color: '#d2d2d7', fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           {SHORT_ANSWER}
         </p>
+        <FirstFilmIdea1012 reel campaign={STARTER_SOURCE} example="Why did the Statue of Liberty turn green? Show the copper turning into a protective green layer." />
         <CitationFilmSlot active>{topoV2 ? <Topo3PioresHero0712 pageKey="howMuchDoInstagramReelsPay">{heroForm}</Topo3PioresHero0712> : heroForm}</CitationFilmSlot>
         <p style={{ color: MUTED, fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 18px' }}>
           No figure on this page is a promise of earnings. Every number below links to

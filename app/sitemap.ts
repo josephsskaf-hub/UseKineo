@@ -140,7 +140,21 @@ const STATE_STUDY_LAST_MODIFIED = new Date(STATE_HEADLINE.measuredAt)
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries = applyShortFilmSealLastmod(sitemapEntries())
   const fluxReview = new Date(CITATION_FILM_REVIEW_LASTMOD)
+  const reviewed1012 = new Set([
+    '/ai-video-generator/seedance',
+    '/gerador-de-shorts-gratis',
+    '/text-to-video-shorts',
+    '/free-ai-shorts/horror',
+    '/ai-kids-cartoon-videos',
+    '/ai-ugc-ads',
+    '/how-much-do-instagram-reels-pay',
+    '/ai-video-generator/kling-4',
+  ])
   const withFlux = entries.map(entry => {
+    if (reviewed1012.has(new URL(entry.url).pathname)) {
+      const review = new Date('2026-12-10T12:00:00.000Z')
+      return entry.lastModified && new Date(entry.lastModified) >= review ? entry : { ...entry, lastModified: review }
+    }
     if (!CITATION_FILM_REVIEW_PATHS.has(new URL(entry.url).pathname)) return entry
     const previous = entry.lastModified ? new Date(entry.lastModified) : null
     return previous && previous >= fluxReview ? entry : { ...entry, lastModified: fluxReview }
