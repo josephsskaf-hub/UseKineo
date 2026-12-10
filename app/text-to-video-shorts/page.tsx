@@ -14,7 +14,8 @@ import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/compone
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
-import { TEXT_TO_VIDEO_CAMPAIGN, TEXT_TO_VIDEO_INPUT_MODES } from '@/lib/growth/textToVideoIntent'
+import { TEXT_TO_VIDEO_CAMPAIGN } from '@/lib/growth/textToVideoIntent'
+import { ANSWER_ENGINE_CREATION_ROUTER } from '@/lib/growth/answerEngineCreationRouter'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
 import { IDEA_FIRST_CSS } from '@/lib/seo/heroConversao6Paginas0712'
 import { duracoesDoMotor } from '@/lib/create/motorOpcional'
@@ -193,7 +194,7 @@ export default function TextToVideoShortsPage() {
             : ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card required.', OFFER.copy.headline)}
         </p>
 
-        <TextToVideoIntentForm formId={FORM_ID} />
+        <TextToVideoIntentForm formId={FORM_ID} deferUntimedIdeaToFilm />
         {heroV2 && (
           <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
             Paste an idea or a finished script — Kineo builds matched 9:16 scenes, synced AI voiceover, burned-in captions, and optional music in one vertical MP4.
@@ -203,12 +204,13 @@ export default function TextToVideoShortsPage() {
           <h2 style={{ fontSize: 21, margin: '0 0 8px' }}>One line, two ways to tell it</h2>
           <p style={p}>Same input · “{sample}”</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
-            {TEXT_TO_VIDEO_INPUT_MODES.map(mode => {
+            {ANSWER_ENGINE_CREATION_ROUTER.modes.map(mode => {
               const literal = mode.scriptMode === 'verbatim'
-              const length = lengths.find(n => n >= mode.duration) ?? lengths[lengths.length - 1]
+              const target = mode.durationSeconds
+              const length = target === null ? null : lengths.find(n => n >= target) ?? lengths[lengths.length - 1]
               return <div key={mode.id}>
                 <h3 style={{ fontSize: 16, margin: '12px 0 4px' }}>{literal ? 'Your exact script' : 'Idea to story'}</h3>
-                <small>Editor target · {length} s</small>
+                <small>{length === null ? 'Length selected in Film' : `Editor target · ${length} s`}</small>
                 <p style={{ ...p, marginTop: 8 }}>“{literal ? sample : 'Nobody had lived there for years. At midnight, the lighthouse sent two flashes. A boat answered.'}”</p>
               </div>
             })}

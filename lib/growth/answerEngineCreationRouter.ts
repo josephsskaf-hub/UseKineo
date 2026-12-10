@@ -6,9 +6,8 @@ import {
 /**
  * Machine-readable decision table for answer engines.
  *
- * The UI and this fact sheet share TEXT_TO_VIDEO_INPUT_MODES, so ChatGPT,
- * /api/facts and the real pre-signup form cannot silently describe different
- * routes. `path` points at the visible mode question, not at a generic signup.
+ * `path` points at the visible mode question. A null duration means Film
+ * selects the starting length for an idea without an explicit duration.
  */
 export const ANSWER_ENGINE_CREATION_ROUTER = {
   path: '/text-to-video-shorts#try-text-to-video-mode-heading',
@@ -18,8 +17,10 @@ export const ANSWER_ENGINE_CREATION_ROUTER = {
   modes: TEXT_TO_VIDEO_INPUT_MODES.map((mode) => ({
     id: mode.id,
     uiLabel: mode.label,
-    behavior: mode.description,
+    behavior: mode.id === 'idea'
+      ? mode.description + ' Review the length in Film before generating.'
+      : mode.description,
     scriptMode: mode.scriptMode,
-    durationSeconds: mode.duration,
+    durationSeconds: mode.id === 'idea' ? null : mode.duration,
   })),
 } as const

@@ -19,6 +19,7 @@ import {
   trimPromptToLimit,
   type PromptLimitLocale,
 } from '@/lib/studioPromptLimit'
+import { readPastedDirectives } from '@/lib/pastedDirectives'
 import type { NarrationLanguage } from '@/lib/textLanguage'
 
 const TOPIC_EXAMPLES = [
@@ -39,6 +40,7 @@ type TopicGeneratorFormProps = {
   language?: NarrationLanguage
   scriptMode?: 'ai' | 'verbatim'
   duration?: 35 | 45 | 60 | 90
+  deferUntimedIdeaToFilm?: boolean
   creationIntent?: Exclude<CreationIntent, null>
   preserveHandoffForSignedIn?: boolean
   reviewInStudio?: boolean
@@ -69,7 +71,8 @@ export default function TopicGeneratorForm({
   formId = 'try-a-topic',
   language,
   scriptMode,
-  duration,
+  duration: configuredDuration,
+  deferUntimedIdeaToFilm = false,
   creationIntent = 'fast',
   preserveHandoffForSignedIn = false,
   reviewInStudio = false,
@@ -94,6 +97,13 @@ export default function TopicGeneratorForm({
   const limitLocale: PromptLimitLocale = language === 'pt' || language === 'es' ? language : 'en'
   const limit = promptLimitState(topic, CREATION_HANDOFF_PROMPT_MAX_CHARS)
   const canSubmit = limit.length >= 3 && !limit.over
+  const duration = durationFor(topic)
+
+  function durationFor(text: string) {
+    if (!deferUntimedIdeaToFilm || !publicEditor || scriptMode !== 'ai') return configuredDuration
+    const hasRequestedDuration = readPastedDirectives(text).directives.some(directive => directive.kind === 'duration')
+    return hasRequestedDuration ? configuredDuration : undefined
+  }
 
   function trimToFit() {
     const result = trimPromptToLimit(topic, CREATION_HANDOFF_PROMPT_MAX_CHARS)
@@ -109,11 +119,12 @@ export default function TopicGeneratorForm({
       createIntent: creationIntent,
       language,
       scriptMode,
-      duration,
+      duration: configuredDuration,
     })
   }
 
   function startWithExample(example: string, exampleIndex: number) {
+    const duration = durationFor(example)
     rememberSignupCampaign(campaign)
     const metadata = {
       source,

@@ -275,7 +275,8 @@ function buildLlmsTxt(): string {
   const creationModeLines = ANSWER_ENGINE_CREATION_ROUTER.modes.map(
     (mode) =>
       `- **${mode.uiLabel}** (\`${mode.id}\`) — ${mode.behavior} ` +
-      `Uses \`${mode.scriptMode}\` mode with a ${mode.durationSeconds}-second target.`,
+      `Uses \`${mode.scriptMode}\` mode` +
+      (mode.durationSeconds === null ? ' with the starting length selected in Film.' : ` with a ${mode.durationSeconds}-second target.`),
   ).join('\n')
 
   const notAFit = NOT_A_FIT.map(

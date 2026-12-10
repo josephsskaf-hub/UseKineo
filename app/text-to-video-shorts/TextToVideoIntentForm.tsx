@@ -36,7 +36,7 @@ const FORM_COPY = {
   },
 } as const
 
-export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO_CAMPAIGN, placement = 'hero_form', preserveHandoffForSignedIn = false, topicOptions, renderInput, exposurePage, exposureVariant = ORGANIC_FILM_BOX_VARIANT }: { formId: string; campaign?: string; placement?: string; preserveHandoffForSignedIn?: boolean; topicOptions?: ComponentProps<typeof TopicGeneratorForm>; renderInput?: (mode: { scriptMode: 'ai' | 'verbatim' }) => ReactNode; exposurePage?: OrganicFilmBoxPage; exposureVariant?: string }) {
+export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO_CAMPAIGN, placement = 'hero_form', preserveHandoffForSignedIn = false, deferUntimedIdeaToFilm = false, topicOptions, renderInput, exposurePage, exposureVariant = ORGANIC_FILM_BOX_VARIANT }: { formId: string; campaign?: string; placement?: string; preserveHandoffForSignedIn?: boolean; deferUntimedIdeaToFilm?: boolean; topicOptions?: ComponentProps<typeof TopicGeneratorForm>; renderInput?: (mode: { scriptMode: 'ai' | 'verbatim' }) => ReactNode; exposurePage?: OrganicFilmBoxPage; exposureVariant?: string }) {
   const [inputMode, setInputMode] = useState<TextToVideoInputMode>('idea')
   const selected = getTextToVideoInputMode(inputMode)
   const isFinishedScript = selected.id === 'finished_script'
@@ -132,6 +132,7 @@ export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO
         examples={isFinishedScript ? [] : topicOptions?.examples ?? IDEA_EXAMPLES}
         scriptMode={selected.scriptMode}
         duration={topicOptions ? topicOptions.duration : selected.duration}
+        deferUntimedIdeaToFilm={deferUntimedIdeaToFilm && !isFinishedScript && !topicOptions}
         analyticsVariant={topicOptions?.analyticsVariant ?? TEXT_TO_VIDEO_INTENT_VARIANT}
         marginTop={topicOptions?.marginTop ?? 10}
         copy={isFinishedScript ? FORM_COPY.finished_script : topicOptions?.copy ? { ...topicOptions.copy, label: "What's your film about?" } : FORM_COPY.idea}
