@@ -48,12 +48,30 @@ ok(llms.includes('Object.values(HUB_PAGES)'), 'llms.txt links the hub pages')
 const footer = read('components/Footer.tsx')
 for (const p of ['/faceless-youtube-shorts-generator', '/seedance-kling-veo-in-one-place', '/kineo-vs-kineo-studio']) ok(footer.includes(`href: '${p}'`), `footer links ${p}`)
 
-// Entidade: disambiguatingDescription no schema global e na home.
+// A home recebe sua única Organization do layout compartilhado.
 const brand = read('lib/brandIdentity.ts')
 ok(brand.includes("'Kineo (usekineo.com)'"), 'alias with the domain')
 ok(brand.includes('It is not affiliated with Kineo Studio (kineo.studio)'), 'disambiguation sentence')
-ok((read('components/StructuredData.tsx').match(/disambiguatingDescription: BRAND_DISAMBIGUATION/g) ?? []).length === 2, 'global Organization + SoftwareApplication disambiguate')
-ok(read('app/page.tsx').includes('disambiguatingDescription: BRAND_DISAMBIGUATION'), 'home Organization disambiguates')
+function checkHomeOrganization(home, structuredData, layout) {
+  const organizationType = /['"]@type['"]\s*:\s*['"]Organization['"]/g
+  assert.equal([...home.matchAll(organizationType)].length, 0, 'home declares a second Organization')
+  assert.equal([...structuredData.matchAll(organizationType)].length, 1, 'shared schema declares one Organization')
+  const organization = structuredData.match(/const organizationSchema = \{([\s\S]*?)^\}/m)?.[1] ?? ''
+  assert.match(organization, organizationType, 'organizationSchema has the Organization type')
+  assert.match(organization, /disambiguatingDescription:\s*BRAND_DISAMBIGUATION\b/, 'Organization retains its disambiguation')
+  assert.match(structuredData, /dangerouslySetInnerHTML=\{jsonLd\(organizationSchema\)\}/, 'Organization is emitted as JSON-LD')
+  assert.match(layout, /<StructuredData\s*\/>/, 'root layout mounts the shared schema')
+}
+const home = read('app/page.tsx')
+const structuredData = read('components/StructuredData.tsx')
+const layout = read('app/layout.tsx')
+ok((structuredData.match(/disambiguatingDescription: BRAND_DISAMBIGUATION/g) ?? []).length === 2, 'global Organization + SoftwareApplication disambiguate')
+checkHomeOrganization(home, structuredData, layout)
+checks++
+const duplicateHome = home.replace("'@graph': [", "'@graph': [{ '@type': 'Organization' },")
+assert.notEqual(duplicateHome, home, 'mutant adds an Organization to the home graph')
+assert.throws(() => checkHomeOrganization(duplicateHome, structuredData, layout), /home declares a second Organization/)
+checks++
 
 // A tag interna [CONFIRMAR] não sai crua na tabela de comparação.
 const cmp = read('components/CitationComparisonDecision.tsx')
