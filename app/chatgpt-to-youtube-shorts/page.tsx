@@ -80,9 +80,9 @@ const AI_DISCLOSURE = 'https://support.google.com/youtube/answer/14328491?hl=en'
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE),
-  title: 'ChatGPT to YouTube Shorts: Turn a ChatGPT Script Into a Video (2026)',
+  title: 'ChatGPT to YouTube Shorts: Script to Video | Kineo',
   description:
-    'ChatGPT writes the script but cannot hand you a narrated, captioned 9:16 MP4. Here is exactly where it stops, the prompt that produces a script a video generator can actually use, the spoken word budget per Short, and the five-step pipeline from chat window to posted video.',
+    'Turn a ChatGPT script into a narrated, captioned 9:16 faceless YouTube Short: exact prompt format, spoken word budget, and 5-step pipeline to MP4.',
   alternates: { canonical: `${BASE}/chatgpt-to-youtube-shorts` },
   openGraph: {
     title: 'ChatGPT to YouTube Shorts — the full workflow (2026)',

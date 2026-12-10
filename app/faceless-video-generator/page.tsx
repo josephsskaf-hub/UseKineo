@@ -59,9 +59,9 @@ const FAQ = [
 ] as const
 
 export const metadata: Metadata = {
-  title: 'Faceless Video Generator From a Prompt - AI Shorts Maker | Kineo',
+  title: 'Faceless Video Generator From a Prompt | Kineo',
   description:
-    'Generate a complete faceless Short from one prompt: script, AI voiceover, scene-matched visuals, captions, and vertical MP4. Test Fast with no card.',
+    'Generate a complete faceless Short from one prompt: script, AI voiceover, generated AI scenes, captions, and vertical MP4 ready to post.',
   alternates: { canonical: `${BASE}/faceless-video-generator` },
   openGraph: {
     title: 'Faceless Video Generator From One Prompt | Kineo',
