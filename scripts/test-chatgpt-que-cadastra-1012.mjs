@@ -51,12 +51,18 @@ async function check(overrides = {}) {
       next = 0
       return load(offer).default(props)
     }
-    assert.doesNotMatch(renderToStaticMarkup(draw()), /First film free|Reel free/, 'country gate')
+    assert.doesNotMatch(renderToStaticMarkup(draw()), /First film free|Reel free|watermarked film| s · | credits · /, 'country gate')
     didMount = true
     effects.forEach(effect => effect())
     await setImmediate()
     const html = renderToStaticMarkup(draw())
     assert.equal(html.includes(reel ? 'Make your first Reel free' : 'First film free'), !!allowed && !owner, 'country gate')
+    if (!reel) {
+      const benefit = !!allowed && !owner
+      for (const detail of ['watermarked film', ' s · ', ' credits · ', load('lib/freeFilmEngine.ts').FREE_FILM_ENGINE_NAME]) {
+        assert.equal(html.includes(detail), benefit, 'trial details')
+      }
+    }
     assert.equal((html.match(/<button/g) || []).length, 1)
     const edit = 'Uma luz à meia-noite & a raposa.'
     if (!reel) {
@@ -84,6 +90,7 @@ async function check(overrides = {}) {
 await check()
 for (const [from,to,why] of [
   ['actor === null && eligible','actor === null || eligible',/country gate/],
+  ["'Check your plan and available credits in Film.'", "FREE_FILM_ENGINE_NAME", /trial details/],
   ['editorSignupAttribution()','new URLSearchParams()',/origin/],
   ['text: idea','text: example',/editable idea/],
   ["look: 'animated3d'", "look: 'anime'",/style/],
@@ -93,4 +100,4 @@ for (const [from,to,why] of [
   assert.ok(before.includes(from))
   await assert.rejects(check({ [offer]: before.replace(from, to) }), why)
 }
-console.log('PASS country, visitor, account, Reel, editable idea, editor, origin, 5 mutants')
+console.log('PASS country, visitor, account, Reel, editable idea, editor, origin, 6 mutants')

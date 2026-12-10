@@ -59,8 +59,9 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
     <button type="submit" style={{ width: '100%', borderRadius: 12, border: 0, background: '#0956e5', padding: '14px 18px', color: '#fff', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>{trial ? 'First film free' : 'Continue to Film'} →</button>
     <p style={{ fontSize: 14, lineHeight: 1.5, margin: '10px 0' }}>
       {cartoon && 'Try the 3D style in Film. The full Cartoon editor uses paid credits. '}
-      {trial ? 'Eligible new accounts get one watermarked film, no card needed.' : 'Check your plan and available credits in Film.'}
-      {' '}{TRIAL_FREE_FILM_SECONDS} s · {TRIAL_FREE_FILM_CREDITS} credits · {FREE_FILM_ENGINE_NAME}.
+      {trial ? <>Eligible new accounts get one watermarked film, no card needed.{' '}
+        {TRIAL_FREE_FILM_SECONDS} s · {TRIAL_FREE_FILM_CREDITS} credits · {FREE_FILM_ENGINE_NAME}.</>
+        : 'Check your plan and available credits in Film.'}
     </p>
     {error && <p role="alert">{error}</p>}
   </form>
