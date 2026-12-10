@@ -263,7 +263,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
           <UiLabel>From one idea to a faceless YouTube Short.</UiLabel>
         ) : <><UiLabel>
           Turn one idea into a ready-to-post faceless YouTube Short — script,
-          AI voiceover, footage &amp; captions in a few minutes. </UiLabel><UiLabel>{ft(OFFER, 'Create, download and share up to 3 watermarked Fast videos every 24h, no card.', OFFER.copy.headline)}</UiLabel><UiLabel> Paid plans unlock clean MP4s.
+          AI voiceover, AI scenes &amp; captions in a few minutes. </UiLabel><UiLabel>{ft(OFFER, 'Create, download and share up to 3 watermarked Fast videos every 24h, no card.', OFFER.copy.headline)}</UiLabel><UiLabel> Paid plans unlock clean MP4s.
         </UiLabel></>}</p>
         <div style={{ marginTop: 16 }}><InterfaceLanguageSelect /></div>
       </div>
