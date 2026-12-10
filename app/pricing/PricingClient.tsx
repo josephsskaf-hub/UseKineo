@@ -80,6 +80,7 @@ import { AUTOPILOT_PUBLIC } from '@/lib/autopilotPublic' // KINEO-AUTOPILOT-FORA
 // KINEO-PRECOS-REFINO-2026-10-09 — o cartão calcula os próprios números (os harnesses de render trocam todo import de @/components por
 // stub e a conta não pode morar aqui); a página só escolhe a paleta.
 import { PLAN_VALUE_STAGE_CSS, PlanValueCard, StudioFilmCounts, isPlanValuePalette, type PlanValuePalette, type PlanValueTier } from '@/components/pricing/PlanValueStage'
+import PlanFilmExample, { PlanStandardFilmCount } from '@/components/pricing/PlanFilmExample'
 import { studioIncludedPerks } from '@/lib/pricingStudioBenefits'
 import { PRECOS_DOIS_PRODUTOS_PUBLIC } from '@/lib/pricingTwoProducts' // KINEO-PRECOS-DOIS-PRODUTOS-2026-10-05 (desligado)
 import PricingSavedCheckout from '@/components/PricingSavedCheckout'
@@ -1917,6 +1918,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                     ? `/mo, billed ${displayCurrency ? annualPrices[p.tier as PaidTier].total : '—'} yearly · save ${ofertaNoPlano(p.tier) ? ANNUAL_WELCOME_DISCOUNT_PERCENT : ANNUAL_DISCOUNT_PERCENT}%`
                     : p.priceSub}
                 </div>
+                {isPaid && <PlanStandardFilmCount tier={p.tier as PlanValueTier} />}
                 {/* KINEO-MOEDA-LOCAL-2026-09-09 — o preço fica em dólar para todo mundo;
                     quem vai pagar em reais vê, e só ele, o valor exato da cobrança. */}
                 {settlementCurrency === 'brl' ? (
@@ -2078,6 +2080,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                       MESMO abrir a Stripe sem conta (mesma régua: interruptor ligado, sem cupom, sem 1º mês com desconto). */}
                   {purchasing === p.tier ? 'Opening secure checkout…' : signedIn === false && !guestCheckoutCoversPlanClick({ live: GUEST_CHECKOUT_LIVE, promoRequested: arrivedWithPromo, introDiscount: billing === 'monthly' && (p.tier === 'starter' || p.tier === 'basic') && hasIntroOffer(p.tier, resolvedCurrency, resolvedRegion) }) ? 'Sign up & continue →' : `${ctaLabel} →`}
                 </button>
+                {isPaid && <PlanFilmExample tier={p.tier as PlanValueTier} />}
                 {/* KINEO-UPI-PLANOS-2026-09-11 — assinatura mensal pela Índia via Dodo
                     (UPI / RuPay). Mesmo plano, mesmo preço em USD, mesmos créditos;
                     só o trilho muda. O servidor (/api/dodo/checkout) re-resolve país,

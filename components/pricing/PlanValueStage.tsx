@@ -22,6 +22,7 @@ import { TIER_CREDITS } from '@/lib/checkoutPricing'
 import { contaDeFilmes } from '@/lib/contaDeFilmes' // KINEO-CARTAO-DUAS-CONTAS-0511
 import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-PRICING-CONFIANCA-3011
 import { planValueCardLines, planValueFor, type PlanValue } from '@/lib/pricingPlanValue'
+import PlanFilmExample from './PlanFilmExample'
 // KINEO-CHECKOUT-CLAREZA-1610 — o custo por filme (mesma régua da linha de filmes do cartão) e a garantia única sob o botão.
 // KINEO-AVULSO-GARANTIA-2810 — "refazemos ou devolvemos" sob o botão de compra (copy que o suporte honra à mão).
 
@@ -137,7 +138,7 @@ export const PLAN_VALUE_STAGE_CSS = `
 .pv-foot{margin:auto 10px 6px;padding-top:14px;font-size:12px;color:var(--pv-faint);text-align:center}
 @media (max-width:900px){.pv-grid{grid-template-columns:1fr;gap:20px}
   /* KINEO-PRECO-NO-TOPO-1111 [CEO 11/11, tarefa 5 do fundador "design mais bonito"] — a ordem do celular passa a ser a do computador (Starter · Creator · Studio): o Starter de US$ 9 aparece sem rolar. Antes: .pv-card[data-popular=true]{order:-1} (o Creator primeiro e o Starter a ~1,7 tela). O selo "Most popular" segue no Creator. */
-  .pv-toprice{display:block}.pv-toper{display:block}.pv-buy .pv-price{display:none}.pv-head{padding-top:16px}.pv-buy{padding-top:6px}
+  .pv-toprice{display:block}.pv-toper{display:block}.pv-head .pv-price{display:none}.pv-head{padding-top:16px}.pv-buy{padding-top:6px}
   .pv-stage[data-palette=cobalto],.pv-stage[data-palette=ambar],.pv-stage[data-palette=tinta]{padding:18px 12px;border-radius:22px}}
 @media (prefers-reduced-motion:reduce){.pv-cta{transition:none}.pv-cta:hover{transform:none}}
 `
@@ -261,9 +262,10 @@ export function PlanValueCard(props: PlanValueCardProps) {
         <p className="pv-per">{props.per}</p>
         {props.note ? <p className="pv-note">{props.note}</p> : null}
       </div>
-      <p className="pv-credits"><BoltIcon /><span><span className="pv-n">{value.credits}</span> credits a month</span></p>
       <div className="pv-films" data-kineo="plano-filmes"><p className="pv-films-main"><span className="pv-films-n">{filmes.padrao60}</span> {plural(filmes.padrao60, 'standard film', 'standard films')} <span className="pv-dim">· 60 s</span></p></div>
+      <p className="pv-credits"><BoltIcon /><span><span className="pv-n">{value.credits}</span> credits a month</span></p>
       <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={e => { e.stopPropagation(); if (props.selected || props.directBuy) props.onBuy(); else props.onSelect() }}>{props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}</button>
+      <PlanFilmExample tier={props.tier} />
       <details className="pv-compact-details" onClick={e => e.stopPropagation()}>
         <summary>See what's included</summary>
         {props.save ? <p className="pv-save">{props.save}</p> : null}
@@ -291,13 +293,10 @@ export function PlanValueCard(props: PlanValueCardProps) {
           <span className="pv-toprice" data-kineo="preco-no-topo">{props.was ? <span className="pv-was">{props.was}</span> : null}<span className="pv-toprice-n">{preco ? <><span className="pv-cur">{preco.simbolo}</span>{preco.valor}</> : props.amount}</span></span>
         </div>
         <p className="pv-toper">{props.per}</p>
-        <p className="pv-tag">{PLAN_VALUE_TAGLINES[props.tier]}</p>
-        <hr className="pv-rule" />
-        <div className="pv-credits">
-          <BoltIcon />
-          <span>
-            <span className="pv-n">{value.credits}</span> credits a month
-          </span>
+        <div className="pv-price">
+          {props.was ? <span className="pv-was">{props.was}</span> : null}
+          <span className="pv-amount">{preco ? <><span className="pv-cur">{preco.simbolo}</span>{preco.valor}</> : props.amount}</span>
+          <span className="pv-per">{props.per}</span>
         </div>
         {/* KINEO-CARTAO-DUAS-CONTAS-0511 — o que o plano faz, em filmes: a conta padrão em destaque e a do filme premium (Kling 4.0) logo abaixo. KINEO-CARTAO-SEM-MOTOR-1111 [fundador 11/11]: o cartão diz "premium film", sem nome de motor; o nome segue nas perguntas frequentes e em "credits by engine". */}
         <div className="pv-films" data-kineo="plano-filmes">
@@ -306,6 +305,12 @@ export function PlanValueCard(props: PlanValueCardProps) {
           {filmes.kling15 >= 1 ? (
             <p className="pv-films-or">or {filmes.kling60 >= 1 ? <><b>{filmes.kling60}</b> premium {plural(filmes.kling60, 'film', 'films')} · 60 s <span className="pv-dim">(or <b>{filmes.kling15}</b> of 15 s)</span></> : <><b>{filmes.kling15}</b> premium {plural(filmes.kling15, 'film', 'films')} · 15 s</>}</p>
           ) : null}
+        </div>
+        <p className="pv-tag">{PLAN_VALUE_TAGLINES[props.tier]}</p>
+        <hr className="pv-rule" />
+        <div className="pv-credits">
+          <BoltIcon />
+          <span><span className="pv-n">{value.credits}</span> credits a month</span>
         </div>
         <ul className="pv-lines">
           <li className="pv-line">
@@ -329,17 +334,13 @@ export function PlanValueCard(props: PlanValueCardProps) {
       </div>
 
       <div className="pv-buy">
-        <div className="pv-price">
-          {props.was ? <span className="pv-was">{props.was}</span> : null}
-          <span className="pv-amount">{preco ? <><span className="pv-cur">{preco.simbolo}</span>{preco.valor}</> : props.amount}</span>
-          <span className="pv-per">{props.per}</span>
-        </div>
         {props.note ? <p className="pv-note">{props.note}</p> : null}
         <button type="button" className={props.selected ? 'pv-cta pv-cta-pop' : 'pv-cta'} disabled={props.ctaDisabled} aria-pressed={props.selected} onClick={(e) => { e.stopPropagation(); if (props.selected || props.directBuy) props.onBuy(); else props.onSelect() }}>
           {props.selected || props.directBuy ? props.ctaLabel : `Select ${props.name}`}
         </button>
         {props.save ? <p className="pv-save">{props.save}</p> : null}
         {props.extra ? <div className="pv-extra">{props.extra}</div> : null}
+        <PlanFilmExample tier={props.tier} />
       </div>
 
       {/* KINEO-PRICING-DETALHE-0611 — fundador 06/11: a lista fica aberta, para a pessoa ver tudo o que está comprando. Só a tabela por motor segue a um clique. */}

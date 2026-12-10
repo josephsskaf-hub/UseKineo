@@ -25,6 +25,7 @@ import Footer from '@/components/Footer'
 import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficCitation2310'
 import PhWelcomeBanner from '@/components/PhWelcomeBanner'
 import HomePricingCheckoutLink, { HomePricingCheckoutGroup } from '@/components/HomePricingCheckoutLink'
+import PlanFilmExample, { PlanStandardFilmCount } from '@/components/pricing/PlanFilmExample'
 import LandingViewTracker from '@/components/LandingViewTracker'
 import ResumeStrip from '@/components/ResumeStrip' // KINEO-FAIXA-CONTINUAR-2026-09-01
 // KINEO-LOGIN-MODAL-1410 — fundador 14/10: "Log in" e "Start free" abrem o login/cadastro num modal por cima da home.
@@ -1294,6 +1295,7 @@ export default function KineoLanding({
                   em 14d, 17 checkouts, ZERO vendas). A vitrine agora fala o
                   preco da prateleira do visitante. */}
               <div className="pr"><LandingPlanPrice tier="starter" variant="big" /></div>
+              <PlanStandardFilmCount tier="starter" />
               {/* KINEO-CARD-CHEIO-2026-08-25 (fundador, print do Higgsfield:
                   "ainda não tem os nano bananas, as fotos, os áudios") — o
                   card da home vira pilha de quantidades REAIS, tudo derivado
@@ -1309,6 +1311,7 @@ export default function KineoLanding({
                 <li><span className="ck">✓</span><UiLabel> Watermark-free MP4 · 100 projects · files stay while your account is active</UiLabel></li>
               </ul>
               <HomePricingCheckoutLink href={starterCheckoutHref} tier="starter"><LandingPlanPrice tier="starter" variant="cta" ctaLabel="Start" /></HomePricingCheckoutLink>
+              <PlanFilmExample tier="starter" />
             </div>
             <div className="plan pop">
               {/* KINEO-PRICING-V5-2026-08-17 — $19.90/140cr: 7 filmes PRONTOS
@@ -1316,6 +1319,7 @@ export default function KineoLanding({
               <div className="pt"><UiLabel>Most popular</UiLabel></div><div className="nm">Creator</div>
               <div className="pr"><LandingPlanPrice tier="basic" variant="big" welcomeFirstMonth={WELCOME20_SITE_OFFER_LIVE} /></div>
               {WELCOME20_SITE_OFFER_LIVE ? <div className="pr-then"><LandingPlanPrice tier="basic" variant="then" /></div> : null}
+              <PlanStandardFilmCount tier="basic" />
               <ul>
                 <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('basic')}</UiLabel></b><UiLabel>, finished</UiLabel></li>
                 {/* KINEO-SEM-H3-PLANOS-0912 — dono 03/12 e 06/12: o H3 saiu dos filmes de cliente; o cartão Creator não vende mais "MiniMax H3 cinematic films" (selo honesto). */}
@@ -1327,6 +1331,7 @@ export default function KineoLanding({
                 <li><span className="ck">✓</span><UiLabel> Cancel anytime — 7-day money-back</UiLabel></li>
               </ul>
               <HomePricingCheckoutLink href={creatorCheckoutHref} tier="basic"><LandingPlanPrice tier="basic" variant="cta" ctaLabel="Go Creator" /></HomePricingCheckoutLink>
+              <PlanFilmExample tier="basic" />
             </div>
             <div className="plan">
               {/* KINEO-PRICING-V5-2026-08-17 — $39.90/320cr: volume + Kling 3
@@ -1335,6 +1340,7 @@ export default function KineoLanding({
               <div className="pt"><UiLabel>Best value per film</UiLabel></div><div className="nm"><UiLabel>Studio</UiLabel></div>
               <div className="pr"><LandingPlanPrice tier="pro" variant="big" welcomeFirstMonth={WELCOME20_SITE_OFFER_LIVE} /></div>
               {WELCOME20_SITE_OFFER_LIVE ? <div className="pr-then"><LandingPlanPrice tier="pro" variant="then" /></div> : null}
+              <PlanStandardFilmCount tier="pro" />
               <ul>
                 <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('pro')}</UiLabel></b></li>
                 {/* KINEO-SELO-OMNI-POPUP-2026-09-30 · KINEO-OMNI-FORA-2026-10-12 — o cartão Studio vendia "Or N films on
@@ -1346,6 +1352,7 @@ export default function KineoLanding({
                 <li><span className="ck">✓</span><UiLabel> Everything in Creator</UiLabel></li>
               </ul>
               <HomePricingCheckoutLink href={studioCheckoutHref} tier="pro"><LandingPlanPrice tier="pro" variant="cta" ctaLabel="Go Studio" /></HomePricingCheckoutLink>
+              <PlanFilmExample tier="pro" />
             </div>
           </div>
           </HomePricingCheckoutGroup>
