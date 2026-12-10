@@ -40,10 +40,20 @@ const freeFilmEngine=load('lib/freeFilmEngine.ts',{'./kling4TrialPolicy':load('l
 const paisDaVisita=load('lib/growth/paisDaVisita.ts',{'@/lib/freeFilmPolicy':load('lib/freeFilmPolicy.ts',{'@/lib/freeFilmEngine':freeFilmEngine})})
 const siteNovoSplit=load('lib/siteNovoSplit0812.ts',{'@/lib/siteNovoSalvia0712':load('lib/siteNovoSalvia0712.ts')})
 const internalAccounts=load('lib/internalAccounts.ts')
+const consent=load('lib/consent.ts')
+const buyerRelatedClick=load('lib/growth/buyerRelatedClick.ts',{'@/lib/consent':consent})
+const buyerRelatedLinks=load('lib/seo/buyerRelatedLinks.ts',{
+ '@/lib/seo/loteComprador0612':load('lib/seo/loteComprador0612.ts'),
+ '@/lib/seo/loteCompradorTrio20612':load('lib/seo/loteCompradorTrio20612.ts'),
+ '@/lib/seo/loteCompradorDeFrEs60712':load('lib/seo/loteCompradorDeFrEs60712.ts'),
+ '@/lib/seo/loteCompradorFinal60712':load('lib/seo/loteCompradorFinal60712.ts'),
+})
 const eventImports={
+ '@/lib/growth/buyerRelatedClick':buyerRelatedClick,
+ '@/lib/seo/buyerRelatedLinks':buyerRelatedLinks,
  '@/lib/growth/deliveryOfferEvents':load('lib/growth/deliveryOfferEvents.ts'),
  '@/lib/growth/cleanDownloadImpressionId':load('lib/growth/cleanDownloadImpressionId.ts',{'node:crypto':crypto}),
- '@/lib/consent':load('lib/consent.ts'),
+ '@/lib/consent':consent,
  '@/lib/growth/downloadUpsell':load('lib/growth/downloadUpsell.ts'),
  '@/lib/siteNovoSplit0812':siteNovoSplit,
  '@/lib/internalAccounts':internalAccounts,
