@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
 import { getTierPrice, TIER_CREDITS } from '@/lib/checkoutPricing'
@@ -20,19 +20,59 @@ const tier = (['starter', 'basic', 'pro'] as const).find(plan => TIER_CREDITS[pl
 
 type Offer = { eligible: boolean; currency: SettlementCurrency }
 type Destination = 'film' | 'cartoon' | 'plans'
-type Props = { ideas: string[]; example: { id: string; title: string; poster: string; video: string } }
+type Props = { ideas: string[]; example: { id: string; title: string; poster: string; video: string }; heading?: ReactNode }
 
 const CSS = `
-.kpl .niche-cartoon{margin:22px auto 0;padding:clamp(16px,4vw,24px);border:1px solid var(--kpl-line, #64748b);border-radius:18px;background:var(--kpl-card, #fff);color:var(--kpl-text,#0e1116);text-align:left}
-.kpl .niche-cartoon h2{margin:0 0 8px;font-size:1.2rem}.kpl .niche-cartoon p{margin:0 0 12px;font-size:.93rem;line-height:1.5}
-.kpl .niche-cartoon label{display:block;font-weight:700;margin:14px 0 6px}.kpl .niche-cartoon textarea{box-sizing:border-box;width:100%;min-height:86px;resize:vertical;padding:10px 12px;border:1px solid var(--kpl-muted,#5a5f67);border-radius:10px;background:transparent;color:inherit;font:inherit}
-.kpl .niche-cartoon-actions,.kpl .niche-cartoon-ideas{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.kpl .niche-cartoon-actions a,.kpl .niche-cartoon-ideas button{min-height:44px;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
-.kpl .niche-cartoon-actions a{color:var(--kpl-text,#0e1116);border:1px solid var(--kpl-muted,#5a5f67)}.kpl .niche-cartoon-actions .niche-cartoon-primary{background:#064cde;color:#fff;border-color:transparent}.kpl .niche-cartoon-ideas button{color:inherit;background:transparent;border:1px solid var(--kpl-muted,#5a5f67);text-align:left;cursor:pointer}
-.kpl .niche-cartoon figure{margin:16px 0 0;display:flex;align-items:center;gap:12px}.kpl .niche-cartoon video{display:block;width:96px;max-width:35%;aspect-ratio:9/16;object-fit:contain;border-radius:9px;background:#101113}.kpl .niche-cartoon figcaption{font-size:.85rem}.kpl .niche-cartoon [role=alert]{margin-top:10px}
+.kpl .nc-shell{width:100%}
+.kpl .nc-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;width:100%;min-height:calc(100svh - 64px);overflow:hidden;background:var(--film-base,#121416);color:var(--set-night-text,#f2efe9)}
+.kpl .niche-cartoon-bg,.kpl .nc-shade{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.kpl .niche-cartoon-bg{object-fit:cover;object-position:50% 36%;filter:saturate(1.08) contrast(1.05)}
+.kpl .nc-shade{background:radial-gradient(120% 90% at 50% 42%,color-mix(in srgb,var(--film-base,#121416) 24%,transparent) 25%,color-mix(in srgb,var(--film-base,#121416) 78%,transparent) 100%),linear-gradient(180deg,color-mix(in srgb,var(--film-base,#121416) 52%,transparent) 0%,color-mix(in srgb,var(--film-base,#121416) 22%,transparent) 32%,color-mix(in srgb,var(--film-base,#121416) 82%,transparent) 76%,var(--film-base,#121416) 100%)}
+.kpl .nc-play{position:absolute;right:clamp(16px,3vw,40px);bottom:clamp(16px,3vh,32px);z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:999px;background:color-mix(in srgb,var(--film-base,#121416) 52%,transparent);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--set-night-text,#f2efe9) 24%,transparent);color:var(--set-night-text,#f2efe9);cursor:pointer}
+.kpl .nc-play svg{width:14px;height:14px;fill:currentColor}
+.kpl .nc-foreground{position:relative;z-index:1;width:100%;max-width:960px;margin:auto auto 0;padding:48px 24px clamp(32px,6vh,68px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
+.kpl .nc-credit{margin:0;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--set-night-text,#f2efe9) 18%,transparent);background:color-mix(in srgb,var(--film-base,#121416) 52%,transparent);backdrop-filter:blur(10px);font:700 11px/1 Manrope,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--set-night-text,#f2efe9) 86%,transparent)!important}
+.kpl .nc-foreground h1,.kpl .nc-foreground h2{margin:0;font-family:var(--font-cinema,Georgia,serif);font-weight:400;font-size:clamp(38px,5.6vw,84px);line-height:.98;letter-spacing:-.025em;color:var(--set-night-text,#f2efe9)!important;text-wrap:balance;text-shadow:0 2px 36px rgba(0,0,0,.55)}
+.kpl .niche-cartoon-promise{margin:0;max-width:680px;font:500 clamp(14px,1.25vw,17px)/1.45 Manrope,Arial,sans-serif;color:color-mix(in srgb,var(--set-night-text,#f2efe9) 92%,transparent)!important;text-shadow:0 1px 18px rgba(0,0,0,.78)}
+.kpl .nc-composer{width:min(740px,100%);background:color-mix(in srgb,var(--film-base,#121416) 50%,transparent);backdrop-filter:blur(18px) saturate(1.2);border:1px solid color-mix(in srgb,var(--set-night-text,#f2efe9) 22%,transparent);border-radius:16px;padding:8px;box-shadow:0 30px 80px -30px rgba(0,0,0,.82);text-align:left}
+.kpl .nc-composer-row{display:flex;align-items:center;gap:8px}
+.kpl .nc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kpl .nc-composer textarea{flex:1;min-width:0;min-height:54px;max-height:92px;overflow:hidden;resize:none;background:transparent;border:0;color:var(--set-night-text,#f2efe9);font:500 16px/1.38 Manrope,Arial,sans-serif;padding:15px 12px}
+.kpl .nc-composer textarea:focus-visible{outline:none}
+.kpl .nc-composer:focus-within{border-color:color-mix(in srgb,var(--set-night-action,#f0a44a) 68%,transparent)}
+.kpl .nc-composer textarea::placeholder{color:color-mix(in srgb,var(--set-night-text,#f2efe9) 62%,transparent)}
+.kpl .niche-cartoon-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:11px;background:var(--set-night-action,#f0a44a);color:var(--set-night-action-ink,#121416)!important;font:700 15px/1.2 Manrope,Arial,sans-serif;text-decoration:none;white-space:nowrap;border:0}
+.kpl .nc-trust{margin:0;max-width:700px;font:500 13px/1.45 Manrope,Arial,sans-serif;color:color-mix(in srgb,var(--set-night-text,#f2efe9) 84%,transparent)!important;text-shadow:0 1px 14px rgba(0,0,0,.85)}
+.kpl .nc-trust strong,.kpl .nc-trust span{color:inherit!important}
+.kpl .nc-below{max-width:780px;margin:20px auto 0;padding:18px clamp(16px,3vw,24px);border:1px solid var(--kpl-line,#E4E4E0);border-radius:16px;background:var(--kpl-card,#FFFFFF);color:var(--kpl-text,#0E1116);text-align:left}
+.kpl .nc-below p{margin:0 0 10px;font-size:.92rem;line-height:1.5;color:var(--kpl-body,#2A2F37)}
+.kpl .nc-below .nc-below-heading{font-size:1rem;font-weight:750;margin:0 0 8px;color:var(--kpl-text,#0E1116)}
+.kpl .niche-cartoon-actions,.kpl .niche-cartoon-ideas{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.kpl .niche-cartoon-actions a,.kpl .niche-cartoon-ideas button{min-height:44px;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.kpl .niche-cartoon-actions a{color:var(--kpl-text,#0E1116);border:1px solid var(--kpl-line-2,#D2D2CD);background:transparent}
+.kpl .niche-cartoon-ideas button{color:var(--kpl-text,#0E1116);background:transparent;border:1px solid var(--kpl-line,#E4E4E0);text-align:left;cursor:pointer;font-size:.86rem}
+.kpl .nc-below figure{margin:14px 0 0;display:flex;align-items:center;gap:12px}
+.kpl .nc-below video{display:block;width:88px;max-width:32%;aspect-ratio:9/16;object-fit:contain;border-radius:9px;background:#101113}
+.kpl .nc-below figcaption{font-size:.85rem;color:var(--kpl-muted,#5A5F67)}
+.kpl .nc-shell [role=alert]{margin:10px 0 0;color:var(--set-night-text,#f2efe9);font-size:13px}
+.kpl .nc-shell [role=alert] a{color:var(--set-night-action,#f0a44a)}
+@media(max-width:759px){
+ .kpl .nc-hero{min-height:calc(100svh - 58px)}
+ .kpl .nc-play{top:14px;bottom:auto;right:14px}
+ .kpl .nc-foreground{padding:64px 16px 24px;gap:14px}
+ .kpl .nc-foreground h1,.kpl .nc-foreground h2{font-size:clamp(32px,9.6vw,50px)}
+ .kpl .niche-cartoon-promise{font-size:14px;line-height:1.4}
+ .kpl .nc-composer-row{flex-wrap:wrap}
+ .kpl .nc-composer textarea{flex-basis:100%;min-height:50px;padding:11px 10px}
+ .kpl .niche-cartoon-primary{flex:1;padding:0 14px;font-size:14.5px}
+ .kpl .nc-trust{font-size:12px}
+ .kpl .nc-below{margin:16px 14px 0}
+}
 `
 
-export default function CartoonLandingOffer({ ideas, example }: Props) {
+export default function CartoonLandingOffer({ ideas, example, heading }: Props) {
   const actor = useAccountActor()
+  const [playing, setPlaying] = useState(false)
   const [offer, setOffer] = useState<Offer | null>(null)
   const [tracking, setTracking] = useState('')
   const [ready, setReady] = useState(false)
@@ -41,6 +81,13 @@ export default function CartoonLandingOffer({ ideas, example }: Props) {
   const setIdea = (text: string) => setDraftIdea({ text, owner: actor })
   const [issue, setIssue] = useState('')
   useEffect(() => {
+    const player = typeof document !== 'undefined' ? (document.getElementById('niche-cartoon-bg-video') as HTMLVideoElement | null) : null
+    if (player) {
+      setPlaying(!player.paused)
+      let calm = false
+      try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { /* noop */ }
+      if (!calm) player.play().catch(() => { /* autoplay blocked */ })
+    }
     setTracking(editorSignupAttribution().toString())
     setReady(true)
     const request = new AbortController()
@@ -55,11 +102,21 @@ export default function CartoonLandingOffer({ ideas, example }: Props) {
     return () => request.abort()
   }, [])
 
+  function togglePreview() {
+    const player = typeof document !== 'undefined' ? (document.getElementById('niche-cartoon-bg-video') as HTMLVideoElement | null) : null
+    if (!player) return
+    if (!player.paused) { player.pause(); return }
+    void player.play().catch(() => { /* noop */ })
+  }
+
   function href(destination: Destination, draft?: URLSearchParams) {
     const q = new URLSearchParams(tracking)
     if (draft) for (const [key, value] of draft) q.set(key, value)
     q.set('intent_campaign', CARTOON_LANDING_CAMPAIGN)
-    if (destination === 'film') q.set('duration', String(TRIAL_FREE_FILM_SECONDS))
+    if (destination === 'film') {
+      q.set('duration', String(TRIAL_FREE_FILM_SECONDS))
+      q.set('look', 'animated3d')
+    }
     if (destination === 'cartoon' && !draft) q.set('example', example.id)
     if (destination === 'plans') {
       q.set('billing', 'monthly')
@@ -83,7 +140,7 @@ export default function CartoonLandingOffer({ ideas, example }: Props) {
     }
     try {
       if (destination === 'film') {
-        const draft = saveGuestFilmDraft({ text, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto', verbatim: false, engine: 'seedance', dialogue: null }, sessionStorage)
+        const draft = saveGuestFilmDraft({ text, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto', verbatim: false, engine: 'seedance', look: 'animated3d', dialogue: null }, sessionStorage)
         window.location.assign(href(destination, draft))
       } else {
         if (actor === undefined) { setIssue('We’re checking your session. Try again in a moment.'); return }
@@ -100,28 +157,52 @@ export default function CartoonLandingOffer({ ideas, example }: Props) {
 
   const price = offer && tier ? formatSettlementMoney(offer.currency, planSettlementAmountMinor(tier, 'monthly', offer.currency, getTierPrice(tier, 'usd'))) : null
 
-  return <section id="cartoon-idea" className="niche-cartoon" aria-labelledby="cartoon-offer-title" data-country-offer={offer === null ? 'unknown' : offer.eligible ? 'eligible' : 'paid'}>
+  return <div className="nc-shell" id="cartoon-idea" data-country-offer={offer === null ? 'unknown' : offer.eligible ? 'eligible' : 'paid'}>
     <style>{CSS}</style>
-    <h2 id="cartoon-offer-title">Make your 3D cartoon Short</h2>
-    <div aria-live="polite">
-      {offer?.eligible === true && <p><strong>Try your first {TRIAL_FREE_FILM_SECONDS}-second film free.</strong> The offer is for eligible accounts in Film. The video has a watermark and requires no card.</p>}
+    <section className="niche-cartoon nc-hero" aria-labelledby={heading ? 'cartoon-hero-title' : 'cartoon-offer-title'}>
+      <video id="niche-cartoon-bg-video" className="niche-cartoon-bg" src={example.video} poster={example.poster} muted playsInline loop autoPlay preload="metadata" aria-hidden="true" onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
+      <div className="nc-shade" aria-hidden="true" />
+      <button type="button" className="nc-play" onClick={togglePreview} aria-pressed={playing} aria-label={playing ? 'Pause 3D preview' : 'Play 3D preview'} title={playing ? 'Pause 3D preview' : 'Play 3D preview'}>
+        {playing ? <svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="1" /><rect x="8.5" y="2" width="3" height="10" rx="1" /></svg>
+          : <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5z" /></svg>}
+      </button>
+      <div className="nc-foreground">
+        <p className="nc-credit">House 3D cartoon · Made with Kineo</p>
+        {heading ?? <h2 id="cartoon-offer-title">AI 3D Cartoon Shorts Generator</h2>}
+        <p className="niche-cartoon-promise" data-cartoon-opening-promise="">Write a story idea — get a narrated 9:16 3D cartoon-style Short with scenes and captions.</p>
+        <div className="nc-composer">
+          <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
+          <div className="nc-composer-row">
+            <textarea id="niche-cartoon-idea" rows={1} value={idea} placeholder="e.g. A tiny dinosaur hears music at bedtime…" aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value); setIssue('') }} />
+            {offer?.eligible === false ? (
+              <a className="niche-cartoon-primary" href={href('plans')} onClick={event => open(event, 'plans')}>See Cartoon plans →</a>
+            ) : (
+              <a className="niche-cartoon-primary" data-cartoon-film-cta="" href={href('film')} onClick={event => open(event, 'film')}>
+                {offer?.eligible === true ? 'Make my free cartoon-style film →' : 'Make my cartoon-style film →'}
+              </a>
+            )}
+          </div>
+        </div>
+        <div className="nc-trust" aria-live="polite">
+          {offer?.eligible === true && <p><strong>Your first {TRIAL_FREE_FILM_SECONDS} s is free as a cartoon-style film; the full Cartoon editor is on paid plans.</strong> <span>That covers your first {TRIAL_FREE_FILM_SECONDS}-second film free for eligible accounts in Film (watermarked, no credit card).</span></p>}
+          {offer?.eligible !== true && <p>Generating in the Cartoon editor uses paid plan credits.</p>}
+        </div>
+        {issue && <p role="alert">{issue} <a href={href('cartoon')} target="_blank" rel="noreferrer">Open Cartoon in a new tab</a>{offer?.eligible === true && <> · <a href={href('film')} target="_blank" rel="noreferrer">Open Film in a new tab</a></>} · <a href={href('plans')} target="_blank" rel="noreferrer">See plans in a new tab</a></p>}
+      </div>
+    </section>
+    <div className="nc-below">
+      <p className="nc-below-heading">Full Cartoon editor, plans &amp; ready story ideas</p>
       <p>Generating in the Cartoon editor uses paid plan credits.</p>
       {price && tier && <p><strong>{TIER_NAMES[tier]} · {price} {offer?.currency.toUpperCase()}/month</strong> at the regular monthly price. It includes enough credits for a {seconds}-second cartoon.</p>}
-    </div>
-    {ready ? <>
-      <label htmlFor="niche-cartoon-idea">Your story idea</label>
-      <textarea id="niche-cartoon-idea" value={idea} placeholder="3D animated short: A tiny dinosaur hears music at bedtime…" aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value); setIssue('') }} />
       <p id="niche-cartoon-length">Cartoon accepts up to {KIDS_IDEA_MAX_CHARS} characters. Film accepts up to {FILM_IDEA_LIMIT} from this page.</p>
-    </> : null}
-    <div className="niche-cartoon-actions">
-      {offer?.eligible === true && <a className="niche-cartoon-primary" href={href('film')} onClick={event => open(event, 'film')}>Try my first film →</a>}
-      <a className={offer?.eligible === true ? undefined : 'niche-cartoon-primary'} href={href('plans')} onClick={event => open(event, 'plans')}>See Cartoon plans →</a>
-      <a href={href('cartoon')} onClick={event => open(event, 'cartoon')}>Open the paid Cartoon editor →</a>
+      <div className="niche-cartoon-actions">
+        <a href={href('plans')} onClick={event => open(event, 'plans')}>See Cartoon plans →</a>
+        <a href={href('cartoon')} onClick={event => open(event, 'cartoon')}>Open the paid Cartoon editor →</a>
+      </div>
+      <figure><video controls playsInline preload="none" src={example.video} poster={example.poster} aria-label={example.title} /><figcaption><strong>Made with Kineo</strong><br />{example.title}</figcaption></figure>
+      <div className="niche-cartoon-ideas" aria-label="Story ideas">
+        {ideas.map(suggestion => <button type="button" key={suggestion} disabled={!ready} onClick={() => { setIdea(suggestion); setIssue(''); document.getElementById('niche-cartoon-idea')?.focus() }}>{suggestion}</button>)}
+      </div>
     </div>
-    {issue && <p role="alert">{issue} <a href={href('cartoon')} target="_blank" rel="noreferrer">Open Cartoon in a new tab</a>{offer?.eligible === true && <> · <a href={href('film')} target="_blank" rel="noreferrer">Open Film in a new tab</a></>} · <a href={href('plans')} target="_blank" rel="noreferrer">See plans in a new tab</a></p>}
-    <figure><video controls playsInline preload="none" src={example.video} poster={example.poster} aria-label={example.title} /><figcaption><strong>Made with Kineo</strong><br />{example.title}</figcaption></figure>
-    <div className="niche-cartoon-ideas" aria-label="Story ideas">
-      {ideas.map(suggestion => <button type="button" key={suggestion} disabled={!ready} onClick={() => { setIdea(suggestion); setIssue(''); document.getElementById('niche-cartoon-idea')?.focus() }}>{suggestion}</button>)}
-    </div>
-  </section>
+  </div>
 }

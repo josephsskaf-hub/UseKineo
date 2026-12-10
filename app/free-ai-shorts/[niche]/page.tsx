@@ -5,6 +5,7 @@ import { BuyerBatch2Lead, BuyerBatch2Details } from '@/components/seo/BuyerQuest
 // is real content (unique H1, intro, example ideas, how-it-works) + a CTA to
 // /signup with niche-tagged UTMs so the funnel dashboard attributes the traffic.
 import type { Metadata } from 'next'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Footer from '@/components/Footer'
@@ -601,6 +602,13 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
       {isCartoon && <style>{'.kpl[data-cartoon-landing] .kpc-caixa{display:none}'}</style>}
       <PaginaClaraTopo primaryAction={isCartoon ? { href: '#cartoon-idea', label: 'Make a cartoon' } : undefined} />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       {isHorror && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}
+      {isCartoon && (
+        <CartoonLandingOffer
+          ideas={n.ideas}
+          example={cartoonExample}
+          heading={<h1 id="cartoon-hero-title">{n.h1}</h1>}
+        />
+      )}
       <div style={{ maxWidth: 780, margin: '0 auto', padding: '28px 18px 64px' }}>
         <Link href="/" style={{ color: '#0A5CFF', fontWeight: 800, textDecoration: 'none', fontSize: '1.05rem' }}>
           Kineo
@@ -608,9 +616,11 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
 
         {/* Hero */}
         <section style={{ marginTop: 36, textAlign: 'center' }}>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: 0 }}>
-            {n.h1}
-          </h1>
+          {!isCartoon && (
+            <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: 0 }}>
+              {n.h1}
+            </h1>
+          )}
           {isCartoon && <ChatgptCitaAnswer0712 path="/free-ai-shorts/cartoon" align="center" />}
           {params.niche === 'horror' ? <CitationDirectAnswer page="horror" /> : <p style={{ fontSize: '1.02rem', color: '#2A2F37', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
             {n.intro}
@@ -621,7 +631,6 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
             </OrganicCtaLink>
           )}
           {isHorror && <CitationFilmFacts0312 />}
-          {isCartoon && <CartoonLandingOffer ideas={n.ideas} example={cartoonExample} />}
           <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
           {!isCartoon && <>
           <p style={{ fontSize: '0.85rem', color: '#5A5F67', margin: '10px 0 0' }}>
