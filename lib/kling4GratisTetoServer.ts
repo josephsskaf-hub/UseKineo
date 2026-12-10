@@ -7,12 +7,12 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import {
   KLING4_GRATIS_TETO_1111,
-  KLING4_GRATIS_TETO_DESTINO,
   KLING4_GRATIS_TETO_EVENT,
   KLING4_GRATIS_TETO_HORAS,
   KLING4_GRATIS_TETO_VERSION,
   kling4GratisTetoMotivo,
   kling4TetoDesde,
+  kling4TetoDestino,
   kling4TetoEhRobo,
   type Kling4TetoProva,
 } from '@/lib/kling4GratisTeto'
@@ -71,7 +71,7 @@ export async function kling4GratisDentroDoTeto(db: SupabaseClient, a: {
       envios_conta: prova.enviosConta,
       envios_aparelho: prova.enviosAparelho,
       janela_horas: KLING4_GRATIS_TETO_HORAS,
-      destino: KLING4_GRATIS_TETO_DESTINO,
+      destino: kling4TetoDestino(motivo), // KINEO-RETOMADA-SEM-H3-1012 — retomada do robô: gemini_omni_flash; os outros motivos: h3_max_turbo como antes
       version: KLING4_GRATIS_TETO_VERSION,
     },
   })

@@ -7,7 +7,7 @@
 // "primeiro filme". Gasto real ≈ US$ 0 (a fal recusou tudo por balance_quota); o dano foi o teto do dia comido por duas contas.
 //
 // AS DUAS REGRAS (só decidem se o filme grátis vai ao Kling 4; quem não vai recebe o MESMO filme grátis no motor barato — hoje
-// o H3 Max Turbo, KINEO-SEEDANCE-SAI-1111 — sem recusa, sem aviso):
+// o H3 Max Turbo, KINEO-SEEDANCE-SAI-1111 — sem recusa, sem aviso; a retomada do robô, desde KINEO-RETOMADA-SEM-H3-1012, não: abaixo):
 //   (a) retomada do robô (modo serviço da rota, ou pedido 'parked-…') NUNCA reserva Kling 4 — para toda conta;
 //   (c) no máximo KLING4_GRATIS_TETO_ENVIOS envio de Kling 4 por conta E por digital de aparelho a cada 24 h, contando QUALQUER
 //       envio que chegou a reservar (inclusive o que falhou por culpa nossa: a pessoa não perde o filme, ganha o motor barato).
@@ -29,6 +29,29 @@ export const KLING4_GRATIS_TETO_ENVIOS = 1
 export const KLING4_GRATIS_TETO_PREFIXO_ROBO = 'parked-'
 /** O motor barato que recebe o filme desviado (só rótulo do evento; quem decide o motor é a rota). */
 export const KLING4_GRATIS_TETO_DESTINO = 'h3_max_turbo' as const
+
+// ═══ KINEO-RETOMADA-SEM-H3-1012 [dono 03/12 e 06/12: "sem H3, só Gemini e Kling"] — a retomada do robô do filme grátis nunca vai ao H3 ═══
+// CASO (filme e0cd211e, 09/12, conta TR, nota 7,5): fal sem saldo às 12:24, 3 estacionamentos; na 4ª volta o robô da fila retomou o
+// filme grátis, a regra (a) acima o desviou (motivo retomada_do_robo, destino h3_max_turbo) e o H3 desobedeceu o prompt ("Vênus" virou
+// mulher diante de eclipse). A regra (a) continua: o robô NUNCA reserva no razão do grátis (kling4_trial_films). O que muda é o destino:
+// a retomada segue na esteira do próprio filme grátis (Gemini Omni Flash → Kling 4.0), com a reserva SEM razão e o teto diário do Kling 4
+// da porta do filme de 15 s (lib/cinematic/filme15sSemH30212.ts); se nenhum dos dois aceitar, NÃO há H3: o despacho sai vazio, o crédito
+// volta (releaseBirthClaim) e a resposta 5xx deixa o filme estacionado para a próxima passada (lib/filaQuedaFal.ts classificarRespostaDaRetomada),
+// até o prazo de 24 h com o e-mail honesto de sempre. Os outros desvios (teto da conta, teto do aparelho, leitura que falhou) não mudam.
+/** Interruptor. 'on' = a retomada do robô do grátis vai ao Gemini/Kling 4, nunca ao H3 · 'off' = o desvio ao H3 de antes, byte a byte. */
+export const RETOMADA_SEM_H3_1012: 'on' | 'off' = 'on'
+/** O motor que a retomada do robô tenta primeiro (o mesmo do filme grátis: google/gemini-omni-flash). Só rótulo do evento. */
+export const KLING4_GRATIS_TETO_DESTINO_RETOMADA_1012 = 'gemini_omni_flash' as const
+
+/** A retomada do robô (já desviada do razão pela regra (a)) segue na esteira Gemini → Kling 4, sem H3? */
+export function retomadaDoGratisSemH3_1012(robo: boolean, modo: 'on' | 'off' = RETOMADA_SEM_H3_1012): boolean {
+  return modo === 'on' && KLING4_GRATIS_TETO_1111 === 'on' && robo === true
+}
+
+/** O destino gravado no evento do desvio: a retomada do robô vai ao Gemini (KINEO-RETOMADA-SEM-H3-1012); o resto, ao motor barato de sempre. */
+export function kling4TetoDestino(motivo: Kling4TetoMotivo, modo: 'on' | 'off' = RETOMADA_SEM_H3_1012): typeof KLING4_GRATIS_TETO_DESTINO | typeof KLING4_GRATIS_TETO_DESTINO_RETOMADA_1012 {
+  return motivo === 'retomada_do_robo' && retomadaDoGratisSemH3_1012(true, modo) ? KLING4_GRATIS_TETO_DESTINO_RETOMADA_1012 : KLING4_GRATIS_TETO_DESTINO
+}
 
 export type Kling4TetoMotivo = 'retomada_do_robo' | 'teto_conta_24h' | 'teto_aparelho_24h' | 'sem_leitura'
 

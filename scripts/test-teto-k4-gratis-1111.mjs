@@ -104,7 +104,9 @@ async function suite(S) {
   t(state.films.every((f) => !f.job_id.startsWith('parked-')), 'A3 nenhuma reserva nasce de retomada do robô')
   const motivos = events.map((e) => e.metadata.motivo)
   t(events.length === 49 && motivos.filter((m) => m === 'retomada_do_robo').length === 46 && motivos.filter((m) => m === 'teto_conta_24h').length === 3, `A4 49 desvios, um evento cada (${motivos.filter((m) => m === 'retomada_do_robo').length} robô + ${motivos.filter((m) => m === 'teto_conta_24h').length} teto da conta)`)
-  t(events.every((e) => e.name === 'kling4_trial_capped' && e.path === '/api/generate-video-cinematic' && e.metadata.destino === 'h3_max_turbo' && typeof e.metadata.generation_id === 'string'), 'A5 o evento diz motivo, pedido e o motor barato de destino')
+  // KINEO-RETOMADA-SEM-H3-1012 — reancorado sem afrouxar: a retomada do robô continua desviada do razão (A3/A4), mas o destino é o Gemini
+  // da esteira do grátis (nunca o H3); os desvios de teto da conta/aparelho seguem no motor barato de antes. Guardião: scripts/test-legenda-e-retomada-1012.mjs
+  t(events.every((e) => e.name === 'kling4_trial_capped' && e.path === '/api/generate-video-cinematic' && e.metadata.destino === (e.metadata.motivo === 'retomada_do_robo' ? 'gemini_omni_flash' : 'h3_max_turbo') && typeof e.metadata.generation_id === 'string'), 'A5 o evento diz motivo, pedido e o motor de destino (robô: gemini_omni_flash; teto: h3_max_turbo)')
 
   // ── B. regras ──
   const run = async (st, args) => { const r = []; const ev0 = events.length; const p = await server.kling4GratisDentroDoTeto(fakeDb(st, r), { email: 'p@x.test', generationId: '00000000-0000-4000-9000-000000000999', modoServico: false, pago: false, now: Date.UTC(2026, 10, 11, 12), ...args }); return { p, reads: r, ev: events.slice(ev0) } }

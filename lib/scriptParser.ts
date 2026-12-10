@@ -337,6 +337,32 @@ export function semRotuloDePapel(texto: string): string {
       .replace(ROTULO_DE_PAPEL_NO_MEIO_0812, (tudo: string, fim: string, papel: string) => (ehPapel0812(papel) ? fim : tudo))
     if (t === antes) break
   }
+  return semRotuloDeNarrador1012(t) // KINEO-LEGENDA-NARRADOR-1012
+}
+
+// ═══ KINEO-LEGENDA-NARRADOR-1012 — "Narrator:" em caixa mista nunca vai à legenda nem à voz ═══
+// CASO (filme 408f6c20, 08/12, Omni 15 s, nota 7,0): o roteiro tinha "[Pexels: …] Narrator: …"; o texto juntado começava com
+// "Narrator:" e o semRotuloDePapel só tirava papel TODO em maiúsculas. A legenda (compose põe em maiúsculas) mostrou "NARRATOR:"
+// nas 3 trocas de plano. Regra (determinística): no começo do texto/linha ou logo depois de fim de frase, a lista FECHADA de
+// rótulos de narrador — Narrator, Narrador(a), Voiceover, Voice-over, Voice over, VO, V.O. — em QUALQUER caixa, parêntese
+// opcional e dois-pontos seguido de espaço, sai; a fala fica. "the narrator: …" no meio da frase fica (sem fim de frase antes).
+// O caso todo em maiúsculas já saía pelo KINEO-ROTULOS-FALADOS-0812 antes deste passe: o resultado dele não muda.
+const NARRADOR_1012 = String.raw`(?:narrat(?:or|rice)|narrador(?:a)?|voice[\s-]?over|v\.o\.|vo)(?![\p{L}\p{N}])`
+const NARRADOR_NA_CABECA_1012 = new RegExp(String.raw`^(${DECORACAO_0312}[*_]{0,2}\s*)${NARRADOR_1012}[*_]{0,2}${DOIS_PONTOS_DE_PAPEL_0812}`, 'iu')
+const NARRADOR_NO_MEIO_1012 = new RegExp(String.raw`${FIM_DE_FRASE_0312}${NARRADOR_1012}[*_]{0,2}${DOIS_PONTOS_DE_PAPEL_0812}`, 'giu')
+
+/** KINEO-LEGENDA-NARRADOR-1012 — tira "Narrator:", "Narrador:", "Voiceover:", "VO:", "V.O.:" (qualquer caixa) da cabeça e de
+ *  cada começo de frase. Chamado no fim do semRotuloDePapel: vale para cada linha e para o texto juntado do cleanNarration, de onde
+ *  saem a voz (stripScriptMarkers no compose, parseUserScript.narration) e a legenda (o compose e o scene_captions via
+ *  shortCaptionFromVoiceover(seg.voiceover), com seg.voiceover = cleanNarration do trecho). */
+export function semRotuloDeNarrador1012(texto: string): string {
+  let t = (texto ?? '').toString()
+  for (let i = 0; i < 3; i++) {
+    const antes = t
+    t = t.replace(NARRADOR_NA_CABECA_1012, (_tudo: string, deco: string) => deco.replace(/[*_]+\s*$/, ''))
+      .replace(NARRADOR_NO_MEIO_1012, (_tudo: string, fim: string) => fim)
+    if (t === antes) break
+  }
   return t
 }
 
