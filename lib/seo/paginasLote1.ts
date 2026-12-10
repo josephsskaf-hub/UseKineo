@@ -754,7 +754,7 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
       engine: 'cinematic_omni',
       source: 'story_starter',
       idea: 'An old fisherman in Porto waits on the pier every evening for his brother’s boat. Tonight a small boat drifts into the harbor.',
-      kind: `a narrated short film on ${OMNI}`,
+      kind: `preview made with ${OMNI}`,
       honestNote: 'A Kineo-owned film from the founder’s showcase; customer films stay private.',
     },
     related: [

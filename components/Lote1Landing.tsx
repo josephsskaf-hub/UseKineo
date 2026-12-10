@@ -129,7 +129,7 @@ export default function Lote1Landing({ pageKey }: { pageKey: string }) {
           <section id="real-output" data-kineo="lote1-real-film" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 24, alignItems: 'start', marginTop: 38, padding: 20, background: '#101012', border: '1px solid #2a2a2d', borderRadius: 18 }}>
             <div style={{ position: 'relative', width: '100%', maxWidth: 280, margin: '0 auto', aspectRatio: '9 / 16', overflow: 'hidden', borderRadius: 16, background: '#000' }}>
               <video src={film.previewPath} poster={film.posterPath} muted playsInline controls preload="none" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
-              <span style={{ position: 'absolute', left: 8, top: 8, borderRadius: 6, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(0,0,0,0.6)', padding: '2px 7px', fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', color: '#fff', pointerEvents: 'none', textTransform: 'uppercase' }}>{film.engineName}</span>
+              {film.ideaSource !== 'story_starter' && <span style={{ position: 'absolute', left: 8, top: 8, borderRadius: 6, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(0,0,0,0.6)', padding: '2px 7px', fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', color: '#fff', pointerEvents: 'none', textTransform: 'uppercase' }}>{film.engineName}</span>}
             </div>
             <div>
               <p style={{ margin: '0 0 8px', color: '#2997ff', fontSize: 12, fontWeight: 850, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{l.labels.realOutput} · {film.kind}</p>

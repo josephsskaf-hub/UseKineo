@@ -119,6 +119,7 @@ async function regionCases(overrides = {}) {
   assert.match(paid.html(), /data-country-offer="paid"/)
   assert.ok(paid.html().includes(settlement.formatSettlementMoney('usd', usdAmount) + ' USD/month'), 'paid display price follows checkout')
   assert.doesNotMatch(paid.html(), /film free|Try my first film/i)
+  assert.doesNotMatch(paid.html(), /is free as a cartoon-style film|Make my free cartoon-style film/i, 'paid country cannot receive free offer')
   assert.match(paid.html(), /<video[^>]+src="\/fox.mp4"/)
   const free = await mount(br, overrides)
   assert.match(free.html(), /eligible accounts in Film/)
@@ -242,7 +243,7 @@ function mutate(file, from, to) {
 }
 await assert.rejects(regionCases(mutate(route, 'confirmedCountry === null ? null', 'confirmedCountry === null ? true')), /deep-equal/)
 await assert.rejects(regionCases(mutate(route, 'private, no-store, max-age=0', 'public, max-age=3600')), /private, no-store/)
-await assert.rejects(regionCases(mutate(offer, 'offer?.eligible === true && <p>', 'offer !== null && <p>')), /Try my first film|film free/)
+await assert.rejects(regionCases(mutate(offer, 'offer?.eligible === true && <p><strong>', 'offer !== null && <p><strong>')), /paid country cannot receive free offer/)
 await assert.rejects(regionCases(mutate(offer, 'planSettlementAmountMinor(tier, \'monthly\', offer.currency, getTierPrice(tier, \'usd\'))', 'getTierPrice(tier, \'usd\')')), /BRL follows/)
 await assert.rejects(handoffs(mutate(offer, "q.set('intent_campaign', CARTOON_LANDING_CAMPAIGN)", "q.delete('intent_campaign')")), /push63_niche_cartoon/)
 await assert.rejects(handoffs(mutate(offer, 'idea: text, ideaId:', "idea: '', ideaId:")), /Uma raposa/)
