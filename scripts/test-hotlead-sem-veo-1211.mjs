@@ -1,7 +1,10 @@
-// KINEO-HOTLEAD-SEM-VEO-1211 — guardião: o e-mail "hotlead" (vivo: cron diário no vercel.json) não promete motor que saiu da oferta.
+// KINEO-HOTLEAD-SEM-VEO-1211 — guardião: o e-mail "hotlead" não promete motor que saiu da oferta.
+// KINEO-EMAILS-DESLIGA-VELHOS-1012 (CEO 10/12): o cron diário do hotlead SAIU do vercel.json de propósito (texto de agosto, 183 enviados e
+// 0 pagamentos em 30 dias). O item (3) inverteu: a rota NÃO pode voltar ao agendamento antes do texto novo aprovado pelo dono. O texto
+// da rota continua protegido, porque é ele que sai se alguém religar.
 // Origem: dizia "Creator … clean exports, Kling and Veo included" e o Veo saiu da oferta em 05/11 (KINEO-MOTORES-SAEM-0511). CEO 11/11:
 // "…clean exports, premium engines included". Prova: (1) a frase nova está lá; (2) nenhum nome de motor no arquivo fora de comentário;
-// (3) a rota segue agendada no vercel.json; (4) preço e créditos da frase vêm das mesmas constantes. Rodar: node scripts/test-hotlead-sem-veo-1211.mjs
+// (3) a rota segue FORA do agendamento do vercel.json; (4) preço e créditos da frase vêm das mesmas constantes. Rodar: node scripts/test-hotlead-sem-veo-1211.mjs
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -22,13 +25,13 @@ function battery(src) {
   if (m) p.push(`nome de motor no e-mail hotlead: ${m[0]}`)
   let crons = []
   try { crons = (JSON.parse(src[VERCEL]).crons ?? []).map((c) => c.path) } catch { p.push('vercel.json ilegível') }
-  if (!crons.some((c) => c.split('?')[0] === '/api/admin/send-hotlead-blast')) p.push('a rota do hotlead saiu do agendamento do vercel.json')
+  if (crons.some((c) => c.split('?')[0] === '/api/admin/send-hotlead-blast')) p.push('a rota do hotlead voltou ao agendamento do vercel.json sem o texto novo aprovado')
   return p
 }
 
 let failed = 0
 const base = battery(SRC)
-console.log(base.length === 0 ? 'PASS hotlead: "premium engines included", nenhum nome de motor, rota agendada' : 'FAIL\n  ' + base.join('\n  '))
+console.log(base.length === 0 ? 'PASS hotlead: "premium engines included", nenhum nome de motor, rota fora do agendamento' : 'FAIL\n  ' + base.join('\n  '))
 if (base.length) failed++
 
 const muta = (rel, from, to) => {
@@ -38,7 +41,8 @@ const muta = (rel, from, to) => {
 const MUTANTES = [
   ['Veo volta', muta(ROUTE, 'clean exports, premium engines included)', 'clean exports, Kling and Veo included)')],
   ['outro motor', muta(ROUTE, 'clean exports, premium engines included)', 'clean exports, Seedance included)')],
-  ['rota desagendada', muta(VERCEL, '/api/admin/send-hotlead-blast', '/api/admin/send-hotlead-blast-off')],
+  ['rota reagendada', muta(VERCEL, '"crons": [', '"crons": [ { "path": "/api/admin/send-hotlead-blast", "schedule": "11 13 * * *" },')],
+  ['rota reagendada com query', muta(VERCEL, '"crons": [', '"crons": [ { "path": "/api/admin/send-hotlead-blast?lote=1", "schedule": "11 13 * * *" },')],
 ]
 let killed = 0
 for (const [nome, src] of MUTANTES) {

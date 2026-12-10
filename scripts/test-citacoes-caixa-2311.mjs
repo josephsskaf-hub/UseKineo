@@ -23,11 +23,13 @@ const EDITOR='lib/create/publicEditorRelease.ts'
 const make=rep=>offlineModules({mocks,replacements:{...deps,[FILM_RELEASE]:filmOff,[TOPO3_MOD]:topo3Off,[CITA0712_MOD]:cita0712Off,[EDITOR]:'export const PUBLIC_CREATE_EDITORS = false',...rep}})
 const originals=Object.fromEntries([BEST,PAY,FORM].map(f=>[f,execFileSync('git',['show',`91bc3083a:${f}`],{encoding:'utf8'})]))
 // KINEO-GOOGLE-SNIPPETS-1012: título e descrição da página de pagamento mudaram de propósito (e a descrição alimenta o JSON-LD Article).
-// A base histórica recebe só o bloco `export const metadata` de hoje; corpo, FAQ, tabelas e formulários continuam os de 91bc3083a,
+// A base histórica recebe só o bloco `export const metadata` do blob aprovado 38d84d9c0 (nunca o da candidata); corpo, FAQ, tabelas e formulários continuam os de 91bc3083a,
 // então OFF/INTERNAL seguem provando HTML idêntico ao original e META/SCHEMA seguem provando que a caixa não mexe neles.
 const metaBlock=t=>{const m=t.match(/export const metadata: Metadata = \{\r?\n[\s\S]*?\r?\n\}\r?\n/g);assert.equal(m?.length,1,'META block anchor');return m[0]}
-originals[PAY]=originals[PAY].replace(metaBlock(originals[PAY]),()=>metaBlock(source(PAY)))
-assert.ok(originals[PAY].includes(metaBlock(source(PAY))),'META block applied to baseline')
+// KINEO-REVISOR-1012 (kineo 3d): o bloco vem do commit aprovado, não da árvore em teste, para 'META unchanged' continuar independente.
+const APPROVED_META=metaBlock(execFileSync('git',['show',`38d84d9c0:${PAY}`],{encoding:'utf8'}))
+originals[PAY]=originals[PAY].replace(metaBlock(originals[PAY]),()=>APPROVED_META)
+assert.ok(originals[PAY].includes(APPROVED_META),'META approved block applied to baseline')
 const old=make(originals),render=(l,f,p={})=>renderToStaticMarkup(React.createElement(l(f).default,p))
 const oldPages=new Map([BEST,PAY].map(f=>[f,render(old,f)]))
 const schemas=h=>[...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(x=>JSON.parse(x[1]))
@@ -118,6 +120,7 @@ const mutants=[
  ['script mode lost',()=>sub(FORM,'scriptMode={selected.scriptMode}','scriptMode="ai"'),'MODE selected mode'],
  ['schema question removed',()=>sub(PAY,'mainEntity: FAQ.map','mainEntity: FAQ.slice(1).map'),'OFF original HTML exact'],
  ['old lower form removed',()=>sub(BEST,'formId="roundup-start-a-short"','formId="removed-old-form"'),'OFF original HTML exact'],
+ ['canonical moved',()=>sub(PAY,'alternates: { canonical: CANONICAL_URL },',"alternates: { canonical: 'https://www.usekineo.com/pricing' },"),'META unchanged'],
 ]
 for(const [name,mutate,message]of mutants){
  const rep=mutate();assert.throws(()=>verify(rep),e=>e?.code==='ERR_ASSERTION' && e.name==='AssertionError' && e.message.startsWith(message+'\n'),name+' must fail at exact assertion '+message)
