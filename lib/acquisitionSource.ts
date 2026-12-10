@@ -241,6 +241,8 @@ const CONTENT_LANDING_SEGMENTS = new Set([
   'ai-baby-podcast-videos', // KINEO-ATRIBUICAO-CONTEUDO-0612
   'ai-bedtime-story-video-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
   'ai-bible-story-video-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
+  'ai-explainer-shorts-generator', // KINEO-ATRIBUICAO-IA-1012
+  'ai-faceless-reels-generator', // KINEO-ATRIBUICAO-IA-1012
   'ai-faceless-video-generator',
   'ai-finance-shorts-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
   'ai-halloween-video', // KINEO-ATRIBUICAO-CONTEUDO-0612
@@ -249,6 +251,8 @@ const CONTENT_LANDING_SEGMENTS = new Set([
   'ai-image-generator',
   'ai-kids-cartoon-videos', // KINEO-ATRIBUICAO-CONTEUDO-0612
   'ai-mythology-shorts-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
+  'ai-narrated-documentary-shorts', // KINEO-ATRIBUICAO-IA-1012
+  'ai-photo-to-video', // KINEO-ATRIBUICAO-IA-1012 (publicada 10/12, KINEO-PHOTO-TO-VIDEO-1012)
   'ai-psychology-facts-video-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
   'ai-robot-video-generator',
   'ai-short-film-generator',
@@ -260,12 +264,14 @@ const CONTENT_LANDING_SEGMENTS = new Set([
   'ai-stoicism-video-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
   'ai-true-crime-shorts-generator', // KINEO-ATRIBUICAO-CONTEUDO-0612 (seoLote0112)
   'ai-ugc-ads', // KINEO-ATRIBUICAO-CONTEUDO-0612
+  'ai-ugc-video-generator', // KINEO-ATRIBUICAO-IA-1012
   'ai-video-generator',
   'ai-video-index',
   'ai-video-upscaler',
   'ai-video-with-talking-characters',
   'ai-voice-generator',
   'alternatives',
+  'anuncios-ugc-com-ia', // KINEO-ATRIBUICAO-IA-1012
   'best-ai-shorts-generators',
   'brainrot-video-generator',
   'business',
@@ -279,6 +285,7 @@ const CONTENT_LANDING_SEGMENTS = new Set([
   'comment-to-video', // KINEO-ATRIBUICAO-CONTEUDO-0612
   'compare',
   'desenho-infantil-3d-com-ia', // KINEO-ATRIBUICAO-CONTEUDO-0612
+  'do-shorts-count-toward-4000-watch-hours', // KINEO-ATRIBUICAO-IA-1012
   'effects',
   'faceless-channel-ideas',
   'faceless-video-generator',
@@ -308,6 +315,7 @@ const CONTENT_LANDING_SEGMENTS = new Set([
   'real-estate-video-maker',
   'reddit-story-video-generator',
   'reviews',
+  'script-to-vertical-short-film', // KINEO-ATRIBUICAO-IA-1012
   'seedance-kling-veo-in-one-place',
   'seedance-vs-veo-vs-kling',
   'shorts-money-calculator',
@@ -333,6 +341,11 @@ const CONTENT_LANDING_SEGMENTS = new Set([
 // Rotas cujo pai é PRODUTO e só as filhas são conteúdo (/ads é o Studio Ads; /ads/for/* é SEO).
 const CONTENT_LANDING_CHILD_PREFIXES = ['/ads/for/']
 
+// KINEO-ATRIBUICAO-IA-1012 — rotas de conteúdo/SEO localizadas em países compradores (/de/*, /fr/*, /es/*).
+// Vitrines localizadas (como /es/made-with-kineo) e /pt/made-with-kineo ficam fora para preservar o mesmo corte do site EN.
+const LOCALIZED_CONTENT_PREFIXES = ['/de/', '/fr/', '/es/']
+const LOCALIZED_NON_CONTENT_SEGMENTS = new Set(['made-with-kineo'])
+
 // Identificadores de clique que provam origem paga/afiliado mesmo sem utm.
 const CLICK_ID_KEYS = ['gclid', 'gbraid', 'wbraid', 'msclkid', 'fbclid', 'ttclid', 'twclid', 'li_fat_id', 'ref']
 
@@ -348,6 +361,10 @@ export function isContentLandingPath(path: string | null | undefined): boolean {
   const p = normalizedLandingPath(path)
   if (!p || p === '/') return false
   if (CONTENT_LANDING_CHILD_PREFIXES.some((prefix) => p.startsWith(prefix) && p.length > prefix.length)) return true
+  if (LOCALIZED_CONTENT_PREFIXES.some((prefix) => p.startsWith(prefix))) {
+    const second = p.split('/')[2] ?? ''
+    return second !== '' && !LOCALIZED_NON_CONTENT_SEGMENTS.has(second)
+  }
   const first = p.split('/')[1] ?? ''
   return CONTENT_LANDING_SEGMENTS.has(first)
 }
