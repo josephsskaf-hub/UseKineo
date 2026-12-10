@@ -38,11 +38,11 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
   // Reproduz apenas enquanto a abertura está visível. O botão conserva a escolha da pessoa.
   useEffect(() => {
     const player = video.current
-    if (!player) return
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (!player || typeof IntersectionObserver !== 'function') return
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     let visible = false
     const syncPlayback = () => {
-      if (visible && !document.hidden && (manualPlayback.current ?? !reducedMotion.matches)) {
+      if (visible && !document.hidden && (manualPlayback.current ?? reducedMotion?.matches === false)) {
         void player.play().catch(() => { /* o botão permite iniciar se o navegador bloquear */ })
       } else {
         player.pause()
@@ -54,11 +54,11 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
     })
     observer.observe(player)
     document.addEventListener('visibilitychange', syncPlayback)
-    reducedMotion.addEventListener('change', syncPlayback)
+    reducedMotion?.addEventListener?.('change', syncPlayback)
     return () => {
       observer.disconnect()
       document.removeEventListener('visibilitychange', syncPlayback)
-      reducedMotion.removeEventListener('change', syncPlayback)
+      reducedMotion?.removeEventListener?.('change', syncPlayback)
     }
   }, [])
 
