@@ -328,7 +328,7 @@ usekineo.com`
   <p style="margin:24px 0"><a href="${url}" style="display:inline-block;background:#2997ff;color:#fff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 26px;border-radius:10px;">Paste the narration and render →</a></p>
   <p>If it still fails, hit reply and paste what you typed. It lands with a real person.</p>
   <p style="margin:0 0 2px">Kineo Team</p>
-  <p style="margin:0"><a href="https://www.usekineo.com" style="color:#2997ff">usekineo.com</a></p>
+  <p style="margin:0"><a href="${composerUrl({ base: APP, path: '/', campaign: 'failure_recovery_footer' })}" style="color:#2997ff">usekineo.com</a></p>
 </div>${emailFooterHtml(userId)}`
 
   return { text: `${text}${emailFooterText(userId)}`, html }
@@ -365,7 +365,7 @@ usekineo.com`
   <p style="margin:24px 0"><a href="${url}" style="display:inline-block;background:#2997ff;color:#fff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 26px;border-radius:10px;">Shorten it and render →</a></p>
 ${podeMaior ? `  <p>Or keep the whole script and pick <strong>${f.suggestedSec} seconds</strong> (${cost} credits).</p>\n` : ''}  <p>If it still doesn't work, hit reply and paste what you typed. A real person reads it.</p>
   <p style="margin:0 0 2px">Kineo Team</p>
-  <p style="margin:0"><a href="https://www.usekineo.com" style="color:#2997ff">usekineo.com</a></p>
+  <p style="margin:0"><a href="${composerUrl({ base: APP, path: '/', campaign: 'failure_recovery_footer' })}" style="color:#2997ff">usekineo.com</a></p>
 </div>${emailFooterHtml(userId)}`
 
   return { text: `${text}${emailFooterText(userId)}`, html }
@@ -404,7 +404,7 @@ usekineo.com`
   <p style="margin:24px 0"><a href="${url}" style="display:inline-block;background:#2997ff;color:#fff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 26px;border-radius:10px;">Fix it and render →</a></p>
   <p>If it still fails, hit reply and paste what you typed. It lands with a real person.</p>
   <p style="margin:0 0 2px">Kineo Team</p>
-  <p style="margin:0"><a href="https://www.usekineo.com" style="color:#2997ff">usekineo.com</a></p>
+  <p style="margin:0"><a href="${composerUrl({ base: APP, path: '/', campaign: 'failure_recovery_footer' })}" style="color:#2997ff">usekineo.com</a></p>
 </div>${emailFooterHtml(userId)}`
 
   return { text: `${text}${emailFooterText(userId)}`, html }
@@ -444,7 +444,7 @@ usekineo.com`
   <p style="margin:24px 0"><a href="${url}" style="display:inline-block;background:#2997ff;color:#fff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 26px;border-radius:10px;">Fix it and render →</a></p>
   <p>If it still fails, hit reply and paste what you typed. It lands with a real person.</p>
   <p style="margin:0 0 2px">Kineo Team</p>
-  <p style="margin:0"><a href="https://www.usekineo.com" style="color:#2997ff">usekineo.com</a></p>
+  <p style="margin:0"><a href="${composerUrl({ base: APP, path: '/', campaign: 'failure_recovery_footer' })}" style="color:#2997ff">usekineo.com</a></p>
 </div>${emailFooterHtml(userId)}`
 
   return { text: `${text}${emailFooterText(userId)}`, html }
@@ -505,7 +505,7 @@ usekineo.com`
   <p>And if it fails again, hit reply and tell me exactly what you typed. It lands with a real person, and I will look at it myself.</p>
   <p>Sorry for wasting your first try.</p>
   <p style="margin:0 0 2px">Kineo Team</p>
-  <p style="margin:0"><a href="https://www.usekineo.com" style="color:#2997ff">usekineo.com</a></p>
+  <p style="margin:0"><a href="${composerUrl({ base: APP, path: '/', campaign: 'failure_recovery_footer' })}" style="color:#2997ff">usekineo.com</a></p>
 </div>${emailFooterHtml(userId)}`
 
   return { text: `${text}${emailFooterText(userId)}`, html }

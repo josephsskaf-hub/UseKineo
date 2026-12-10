@@ -182,7 +182,7 @@ function buildEmail(userId: string, video: ReadyVideo, ctx: EmailContext) {
     ? 'Everything you generate stays in your library. Ready for the next one? usekineo.com/studio'
     : 'It only took a few minutes to render, so if you closed the tab, no harm done. Everything you generate stays in your library.'
   const closingHtml = ctx.sawIt
-    ? `Everything you generate stays in your library. Ready for the next one? <a href="${APP_URL}/studio" style="color:#2997ff;">usekineo.com/studio</a>`
+    ? `Everything you generate stays in your library. Ready for the next one? <a href="${lifecycleUrl('/studio', 'video_ready_next')}" style="color:#2997ff;">usekineo.com/studio</a>`
     : 'It only took a few minutes to render, so if you closed the tab, no harm done. Everything you generate stays in your library.'
 
   // ═══ KINEO-PACOTE-DE-PUBLICACAO-2026-09-06 ═══════════════════════════════

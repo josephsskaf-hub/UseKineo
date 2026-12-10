@@ -43,6 +43,10 @@ export const maxDuration = 60
 const STAMP = 'trial_eve_notice_sent'
 const APP = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com'
 
+function lifecycleUrl(path: string, campaign: string): string {
+  return `${APP}${path}?utm_source=lifecycle&utm_medium=email&utm_campaign=${campaign}`
+}
+
 function isAuthorized(req: NextRequest): boolean {
   const secret = process.env.CRON_SECRET
   if (!secret) return false // fail-closed: env sumida não abre endpoint de e-mail
@@ -122,7 +126,7 @@ usekineo.com`
   <p>Want to stop? <a href="${conta}" style="color:#2997ff">Cancel in one click here</a> and you will not be charged.</p>
   <p>No hard feelings either way. If something did not work for you, hit reply and tell me — it lands with a real person.</p>
   <p style="margin:0 0 2px">Kineo Team</p>
-  <p style="margin:0"><a href="https://www.usekineo.com" style="color:#2997ff">usekineo.com</a></p>
+  <p style="margin:0"><a href="${lifecycleUrl('/', 'trial_eve_footer')}" style="color:#2997ff">usekineo.com</a></p>
 </div>${emailFooterHtml(userId)}`
 
     try {
