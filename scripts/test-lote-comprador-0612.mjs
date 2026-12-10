@@ -160,7 +160,9 @@ pass('R2: sitemap e /llms.txt listam as 3 rotas ligadas; 0 rotas / 0 bytes com t
 
 // Nenhum arquivo fora do lote aponta link interno para rota desligada
 {
-  const own = new Set([MOD_PATH, COMP_PATH, ...PAGE_FILES, 'scripts/test-lote-comprador-0612.mjs'].map((x) => path.normalize(x)))
+  // lib/acquisitionSource.ts (KINEO-ATRIBUICAO-IA-1012) não é link: é a lista fechada de páginas de entrada usada só para
+  // classificar a origem da visita. Entra aqui desde 10/12, com as páginas já ligadas; qualquer outro arquivo continua barrado.
+  const own = new Set([MOD_PATH, COMP_PATH, ...PAGE_FILES, 'scripts/test-lote-comprador-0612.mjs', 'lib/acquisitionSource.ts'].map((x) => path.normalize(x)))
   const disabledPaths = mod.LOTE_COMPRADOR_0612_IDS.map((id) => mod.LOTE_COMPRADOR_0612_PAGES[id].path)
   const offenders = []
   const walk = (dir) => {
