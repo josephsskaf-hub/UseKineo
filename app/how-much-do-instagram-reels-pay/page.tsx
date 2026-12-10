@@ -13,8 +13,8 @@ import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 //
 // A DIFERENÇA DE FUNDO em relação à irmã: o YouTube publica a regra do rateio
 // (45%) e a página de lá estima uma faixa. A Meta NÃO publica valor por 1.000
-// views de Reels no Instagram. Então esta página NÃO tem faixa, NÃO tem
-// calculadora e NÃO tem tabela de "views x dólares": inventar uma faixa aqui
+// views de Reels no Instagram. Então esta página não estima faixa de bônus, não tem
+// calculadora e só ilustra o caso sem pagamento por views. Inventar uma faixa aqui
 // seria afirmar o que nenhuma fonte primária diz. A resposta citável é
 // exatamente essa ausência, com a fonte ao lado.
 //
@@ -44,10 +44,10 @@ const REELS_FILM_VARIANT = 'reels_pay_film_after_answer_0312'
 
 export const dynamic = 'force-static'
 
-const UPDATED = 'November 13, 2026'
+const UPDATED = 'December 2026'
 const CHECKED = '13 November 2026'
 const DATE_PUBLISHED = '2026-11-13'
-const DATE_MODIFIED = '2026-11-13'
+const DATE_MODIFIED = '2026-12-10'
 const CANONICAL_URL = 'https://www.usekineo.com/how-much-do-instagram-reels-pay'
 
 // Fontes primárias (Meta) e a única fonte de imprensa usada.
@@ -397,11 +397,58 @@ export default function HowMuchDoInstagramReelsPayPage() {
             margin: '0 0 12px',
           }}
         >
-          Creator earnings guide · updated {UPDATED}
+          Creator earnings guide · Updated {UPDATED}
         </p>
         <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>
           How Much Do Instagram Reels Pay Per 1,000 Views? (2026)
         </h1>
+        <section aria-labelledby="reels-view-payout" style={{ lineHeight: 1.6, marginBottom: 20 }}>
+          <p id="reels-view-payout" style={{ fontSize: '1.08rem', margin: '0 0 10px' }}>
+            <strong>Instagram has no published fixed payout per 1,000 Reels views.</strong>{' '}
+            A Reel can reach 1 million views and earn US$0 directly from Instagram for those views when it has no eligible view-based payout.
+          </p>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.92rem' }}>
+              <caption style={{ textAlign: 'left', paddingBottom: 8 }}>Instagram Reels payouts by view count</caption>
+              <thead><tr>
+                <th scope="col" style={TH}>Views</th>
+                <th scope="col" style={TH}>Without an eligible payout</th>
+                <th scope="col" style={TH}>Invited bonus</th>
+              </tr></thead>
+              <tbody>
+                {['1,000', '10,000', '100,000', '1 million', '10 million'].map(views => (
+                  <tr key={views}>
+                    <th scope="row" style={TD}>{views}</th>
+                    <td style={TD}>US$0 from views</td>
+                    <td style={TD}>No public rate</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ color: MUTED, fontSize: '.9rem' }}>
+            The view counts are examples. US$0 describes the scenario without a view-based payout.
+            Meta describes <a href={META_BONUS_2023_URL}>limited bonus tests for invited creators</a> and{' '}
+            <a href="https://about.fb.com/news/2023/02/earn-money-on-instagram-with-gifts/">Gifts supported by fans</a>.
+            Those Gifts are separate from what a Reel earns for views.
+          </p>
+          <h2 style={{ fontSize: '1.15rem', marginBottom: 6 }}>How creators earn, including in Brazil</h2>
+          <p style={{ marginTop: 0 }}>
+            On Instagram, check your Professional Dashboard for eligible Gifts, Subscriptions or a bonus invitation.
+            Brand partnerships and affiliate commissions depend on the agreement or program. Meta announced{' '}
+            <a href="https://about.fb.com/br/news/2023/07/oferecendo-assinaturas-para-mais-criadores-de-conteudo-no-instagram/">Subscriptions for eligible creators in Brazil</a>.
+            Availability is account-specific.
+          </p>
+          <p>
+            Make a vertical video in Kineo Film, then check eligibility before posting it to Instagram,{' '}
+            <a href={YOUTUBE_SHORTS_POLICY_URL}>YouTube Shorts</a>, <a href={META_FAST_TRACK_2026_URL}>Facebook Reels</a> and{' '}
+            <a href="https://support.tiktok.com/en/business-and-creator/tiktok-creator-fund-us/who-is-eligible-us">TikTok</a>.
+            Eligible YouTube partners can share Shorts Feed ad revenue. Facebook pays for eligible content through its own program.
+            TikTok Creator Rewards requires an eligible original video at least one minute long.
+            Instagram can help build an audience for Gifts, subscriptions and brand deals.
+            {' '}<a href={'#' + REELS_STARTER_ID}>Start a Reel idea in Kineo Film</a>.
+          </p>
+        </section>
         <ChatgptCitaAnswer0712 path="/how-much-do-instagram-reels-pay" />
         <p style={{ color: '#d2d2d7', fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           {SHORT_ANSWER}
@@ -433,7 +480,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
               margin: '0 0 8px',
             }}
           >
-            Verified against Meta pages · {UPDATED}
+            Verified against Meta pages · {CHECKED}
           </p>
           <h2 id="verified-answer" style={{ fontSize: '1.25rem', fontWeight: 750, margin: '0 0 14px' }}>
             What Meta confirms, and what it does not say
