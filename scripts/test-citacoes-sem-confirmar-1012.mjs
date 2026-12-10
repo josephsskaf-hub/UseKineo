@@ -20,10 +20,12 @@ try {
 const HELPER_PATH = resolve(root, 'lib/growth/citationConfirmarCopy.ts')
 const PAGE_PATH = resolve(root, 'components/CitationAnswerPage.tsx')
 const ANSWERS_PATH = resolve(root, 'lib/growth/citationAnswers.ts')
+const SITEMAP_PATH = resolve(root, 'app/sitemap.ts')
 
 const helperRaw = readFileSync(HELPER_PATH, 'utf8').replace(/\r\n/g, '\n')
 const pageRaw = readFileSync(PAGE_PATH, 'utf8').replace(/\r\n/g, '\n')
 const answersRaw = readFileSync(ANSWERS_PATH, 'utf8').replace(/\r\n/g, '\n')
+const sitemapRaw = readFileSync(SITEMAP_PATH, 'utf8').replace(/\r\n/g, '\n')
 
 function loadHelper(src) {
   const js = ts.transpileModule(src, {
@@ -41,12 +43,20 @@ function verifyPageSource(src) {
     !withoutLineComments.includes('CONFIRMAR') &&
     src.includes("from '@/lib/durationByEngine'") &&
     src.includes("supportedDurationsFor('seedance')") &&
-    src.includes('Up to {KINEO_MAX_SECONDS} seconds') &&
+    src.includes('Standard selectable target: up to {KINEO_MAX_SECONDS} seconds') &&
+    src.includes('Global maximum across all engines: {CITATION_UNCONFIRMED_LABEL}') &&
     src.includes('acceptedAnswer: { \'@type\': \'Answer\', text: sanitizeCitationText(text) }') &&
     src.includes('{sanitizeCitationText(sentence)}') &&
     src.includes('{sanitizeCitationText(item)}') &&
     src.includes('{sanitizeCitationText(competitor.kind)}') &&
     src.includes('{sanitizeCitationText(item.answer)}')
+  )
+}
+
+function verifySitemapSource(src) {
+  return (
+    src.includes("from '@/lib/growth/citationConfirmarCopy'") &&
+    src.includes('citationConfirmarLastmodFor(path,')
   )
 }
 
@@ -96,8 +106,17 @@ check(
   H.sanitizeCitationText('Trial videos are watermarked.') === 'Trial videos are watermarked.'
 )
 
-// R2. CitationAnswerPage.tsx não contém nenhum [CONFIRMAR], mostra duração real da Kineo e higieniza todos os campos
-check('CitationAnswerPage.tsx livre de [CONFIRMAR], com duração real e sanitizeCitationText em todos os pontos', verifyPageSource(pageRaw))
+// R2. CitationAnswerPage.tsx não contém nenhum [CONFIRMAR], rotula Standard selectable target alinhado ao FAQ de Horror e higieniza todos os campos
+check('CitationAnswerPage.tsx livre de [CONFIRMAR], alvo Standard + máximo global alinhado ao FAQ e sanitizeCitationText em todos os pontos', verifyPageSource(pageRaw))
+
+// R2b. lastmod das páginas de citação higienizadas avançado no sitemap sem retroceder datas mais novas
+check(
+  'citationConfirmarLastmodFor avança horror-story-60-seconds para 2026-12-10T18:15:00.000Z e preserva data mais nova / rotas fora da lista',
+  H.citationConfirmarLastmodFor('/ai-video-generator/horror-story-60-seconds', '2026-10-08T12:00:00.000Z').toISOString() === '2026-12-10T18:15:00.000Z' &&
+    H.citationConfirmarLastmodFor('/ai-video-generator/horror-story-60-seconds', '2026-12-20T00:00:00.000Z') === '2026-12-20T00:00:00.000Z' &&
+    H.citationConfirmarLastmodFor('/pricing', '2026-10-01T00:00:00.000Z') === '2026-10-01T00:00:00.000Z'
+)
+check('app/sitemap.ts aplica citationConfirmarLastmodFor em CITATION_ANSWER_LINKS', verifySitemapSource(sitemapRaw))
 
 // R3. Mutantes reais — cada regressão precisa falhar
 const helperMutants = [
@@ -123,7 +142,9 @@ for (const [name, from, to, isBroken] of helperMutants) {
 }
 
 const pageMutants = [
-  ['reintroduzir [CONFIRMAR] na linha da própria Kineo', 'Up to {KINEO_MAX_SECONDS} seconds', '<span className="kc-unknown">[CONFIRMAR]</span>'],
+  ['reintroduzir [CONFIRMAR] na linha da própria Kineo', 'Standard selectable target: up to {KINEO_MAX_SECONDS} seconds', '<span className="kc-unknown">[CONFIRMAR]</span>'],
+  ['rotular alvo Standard como máximo genérico de toda a Kineo', 'Standard selectable target: up to {KINEO_MAX_SECONDS} seconds', 'Up to {KINEO_MAX_SECONDS} seconds'],
+  ['remover alinhamento do máximo global com o FAQ', 'Global maximum across all engines: {CITATION_UNCONFIRMED_LABEL}. ', ''],
   ['reintroduzir [CONFIRMAR] nas células dos concorrentes', '<span className="kc-unknown">{CITATION_UNCONFIRMED_LABEL}</span>', '<span className="kc-unknown">[CONFIRMAR]</span>'],
   ['remover sanitizeCitationText do JSON-LD FAQPage', "acceptedAnswer: { '@type': 'Answer', text: sanitizeCitationText(text) }", "acceptedAnswer: { '@type': 'Answer', text }"],
   ['remover sanitizeCitationText dos itens de check', '{sanitizeCitationText(item)}', '{item}'],
@@ -134,6 +155,13 @@ for (const [name, from, to] of pageMutants) {
   const killed = applied && !verifyPageSource(pageRaw.replace(from, to))
   check(`mutante página "${name}" detectado e morto`, killed)
 }
+
+const sitemapMutantFrom = 'citationConfirmarLastmodFor(path, GEO_RODADA3_STATIC_PATHS.includes(path) ? GEO_RODADA3_LAST_MODIFIED : CITATION_REVIEW_DATE)'
+const sitemapMutantTo = 'GEO_RODADA3_STATIC_PATHS.includes(path) ? GEO_RODADA3_LAST_MODIFIED : CITATION_REVIEW_DATE'
+check(
+  'mutante sitemap "remover lastmod das páginas de citação" detectado e morto',
+  sitemapRaw.includes(sitemapMutantFrom) && !verifySitemapSource(sitemapRaw.replace(sitemapMutantFrom, sitemapMutantTo))
+)
 
 console.log(`\nResumo: ${ok} PASS, ${fail} FAIL`)
 if (fail > 0) process.exit(1)

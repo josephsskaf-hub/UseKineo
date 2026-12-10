@@ -20,6 +20,7 @@ import { HUB_PAGES, HUB_REVIEWED_ISO } from '@/lib/seo/citableHubPages' // KINEO
 // PROJETO 1 — GOOGLE (17/09): 100 páginas de intenção + hub (lib/seo/intentPages.ts).
 import { INTENT_HUB_PATH, INTENT_SLUGS, intentPagePath } from '@/lib/seo/intentPages'
 import { CITATION_ANSWER_LINKS, CITATION_REVIEW_DATE } from '@/lib/growth/citationAnswers'
+import { citationConfirmarLastmodFor } from '@/lib/growth/citationConfirmarCopy' // KINEO-CITACOES-SEM-CONFIRMAR-1012
 import { FREE_SHORTS_LANGS } from '@/lib/seo/freeShortsGeneratorLangs'
 import { LOCALIZED_ENGINE_SLUGS, ENGINE_LANG_CODES } from '@/lib/seo/enginePageLangs'
 // KINEO-STUDIO-ADS-SELF-SERVE-2026-09-24 — the self-serve ads door enters the map only while the pass is on sale.
@@ -592,7 +593,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     // date; adding them does not re-date the unrelated acquisition cluster.
     ...CITATION_ANSWER_LINKS.map(({ path }) => ({
       url: `${BASE}${path}`,
-      lastModified: GEO_RODADA3_STATIC_PATHS.includes(path) ? GEO_RODADA3_LAST_MODIFIED : CITATION_REVIEW_DATE, // KINEO-GEO-RODADA3-2026-10-08
+      lastModified: citationConfirmarLastmodFor(path, GEO_RODADA3_STATIC_PATHS.includes(path) ? GEO_RODADA3_LAST_MODIFIED : CITATION_REVIEW_DATE), // KINEO-CITACOES-SEM-CONFIRMAR-1012 · KINEO-GEO-RODADA3-2026-10-08
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
