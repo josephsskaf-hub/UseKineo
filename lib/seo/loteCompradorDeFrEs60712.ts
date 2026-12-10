@@ -261,7 +261,7 @@ export const LOTE_COMPRADOR_DE_FR_ES_6_0712_PAGES: Readonly<Record<LoteComprador
     id: 'fr_generateur_video_explicative_ia_shorts',
     lang: 'fr',
     path: '/fr/generateur-video-explicative-ia-shorts',
-    title: 'Générateur vidéo explicative IA 9:16 (français)',
+    title: 'Générateur de vidéos explicatives IA (9:16)',
     description:
       'Transformez un sujet ou votre script en vidéo explicative 9:16 avec voix off française, scènes IA générées et sous-titres incrustés.',
     llmsLabel: 'Générateur de vidéos explicatives IA 9:16 en français',
