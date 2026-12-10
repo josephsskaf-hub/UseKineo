@@ -91,7 +91,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
     label: '3D Cartoon Stories',
     h1: 'AI 3D Cartoon Shorts Generator', // KINEO-CARTOON-TITULO-0511 — fundador 05/11 ("3 ok trocar"): cartoon agora é de plano pago
     metaTitle: 'AI 3D Cartoon Story Video Generator for Shorts — Kineo',
-    metaDescription: `${FREE_FIRST_FILM_OFFER_SENTENCE} The Cartoon editor for series uses paid plan credits.`,
+    metaDescription: `${FREE_FIRST_FILM_OFFER_SENTENCE} For eligible new accounts; the Cartoon editor for series uses paid plan credits.`,
     intro:
       `In supported countries, eligible accounts get their first ${FREE_S}-second film free, with a watermark and no card. Describe a 3D look in Film, or use paid plan credits in the Cartoon editor for a series. Give a character a little story. Kineo can turn it into a vertical 3D cartoon with narration and optional captions. Write your idea here, then choose how to make it.`,
     ideas: [

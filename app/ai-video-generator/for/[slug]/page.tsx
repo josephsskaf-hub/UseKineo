@@ -24,7 +24,7 @@ import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficC
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import { isChatgptCita0712Path } from '@/lib/seo/chatgptCita0712Paths'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
-import { FREE_FIRST_FILM_OFFER_SENTENCE, FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
 import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
 import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
 import { getDraftCitationIntentPage, getIntentPage, INTENT_FAMILY_LABEL, INTENT_HUB_PATH, INTENT_PAGES, INTENT_SLUGS, intentPagePath, type IntentEngine } from '@/lib/seo/intentPages'
@@ -203,7 +203,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             </Link>
           </div>
           <p style={{ fontSize: '0.82rem', color: tint('#5A5F67'), margin: '12px 0 0' }}>
-            {story ? `${FREE_FIRST_FILM_OFFER_SENTENCE} Review the prepared story, selected model, duration and credit cost in Studio before generating.` : <>
+            {story ? `${activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts. ` : ''}Review the prepared story, selected model, duration and credit cost in Studio before generating.` : <>
               {ft(OFFER, `${TRIAL_CREDITS_SHOWN} free credits, no card`, OFFER.copy.chip)}
               {trialFilms > 0 ? ` · the trial covers ${trialFilms} ${OFFER_ENGINE_NAME[p.engine]} film${trialFilms > 1 ? 's' : ''}` : `${TRIAL_SEEDANCE15_FILMS >= 1 ? ` · the trial pays for one ${FREE_FILM_LABEL}` : ''} · 60-second films on a plan (from ${STARTER_MONTH})`}
             </>}

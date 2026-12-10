@@ -172,7 +172,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         {heading ?? <h2 id="cartoon-offer-title">AI 3D Cartoon Shorts Generator</h2>}
         <p className="niche-cartoon-promise" data-cartoon-opening-promise="">{offer?.eligible === false
           ? <>Make a narrated 3D Short with paid Cartoon credits. Write your idea before choosing a plan.</>
-          : <>{FREE_FIRST_FILM_OFFER_SENTENCE} Describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</>}</p>
+          : <>{FREE_FIRST_FILM_OFFER_SENTENCE} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</>}</p>
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">

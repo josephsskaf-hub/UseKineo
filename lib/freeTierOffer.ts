@@ -274,6 +274,19 @@ export const FREE_FIRST_FILM_OFFER_BY_LANG: Readonly<Record<FreeFirstFilmOfferLa
   es: freeFirstFilmOfferSentence('es'),
 }
 
+/**
+ * Variante vigente para consumidores globais (/llms.txt, /api/facts, /facts, Home, FAQ JSON-LD):
+ * só anuncia "Free first film, no card" quando CARD_ENTRY_ONLY está desligado e o reverseTrial
+ * sem cartão está ativo; em modo com cartão ou reverse trial desligado retorna ''.
+ */
+export function activeFreeFirstFilmOfferSentence(
+  offer: { readonly reverseTrial: boolean },
+  lang: FreeFirstFilmOfferLang = 'en',
+): string {
+  if (CARD_ENTRY_ONLY || !offer.reverseTrial) return ''
+  return freeFirstFilmOfferSentence(lang)
+}
+
 // ═══ KINEO-VERDADE-TRIAL-2026-10-05 — a promessa "todos os motores liberados" no trial MORREU (fundador 05/10).
 // A frase era verdade de ACESSO e mentira de SALDO: com o grant do trial ninguém paga um Kling/Veo, e conta grátis sem
 // plano é recusada nos motores premium (app/api/generate-video-cinematic, gate isPaidUser). Estava espalhada em ~66

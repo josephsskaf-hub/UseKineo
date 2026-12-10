@@ -21,8 +21,8 @@
 //    marca — pior do que um fato ausente.
 
 import {
+  activeFreeFirstFilmOfferSentence,
   FREE_FIRST_FILM_OFFER_BY_LANG,
-  FREE_FIRST_FILM_OFFER_SENTENCE,
   TRIAL_GRANT_CREDITS_COPY,
 } from '@/lib/freeTierOffer'
 import { FREE_FILM_ENGINE_NAME } from './freeFilmEngine' // KINEO-LLMS-K4-2910
@@ -748,8 +748,8 @@ export const FREE_TIER = {
   // gratuita. As duas portas coexistem e são coisas diferentes: 25 créditos sem
   // cartão aqui, $1 por 7 dias com cartão lá. A string abaixo sempre esteve
   // certa; era só o comentário que mentia.
-  summary: FREE_FIRST_FILM_OFFER_SENTENCE,
-  summaryByLang: FREE_FIRST_FILM_OFFER_BY_LANG,
+  summary: activeFreeFirstFilmOfferSentence(FREE_OFFER) || null,
+  summaryByLang: activeFreeFirstFilmOfferSentence(FREE_OFFER) ? FREE_FIRST_FILM_OFFER_BY_LANG : null,
   allowance: CARD_ENTRY_ONLY ? CARD_ENTRY_COPY.sentence : FREE_OFFER.reverseTrial
     ? `${TRIAL_CREDIT_CAP} free credits on signup${FREE_FILM_COUNTRY_CLAUSE}, no credit card = a ${FREE_FILM_LABEL} (${TRIAL_FREE_FILM_CREDITS} credits); the balance does not cover a 60-second film on any engine. Engine access and sufficient credits are separate, and maintenance pauses apply. Trial films render watermarked and any paid plan unlocks clean, watermark-free downloads`
     : 'up to 3 watermarked Fast videos every 24 hours',
