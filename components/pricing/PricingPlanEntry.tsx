@@ -3,6 +3,7 @@
 import { planAction } from '@/lib/growth/purchasePath0312'
 import { createContext, useContext, type ReactNode } from 'react'
 import { INDIVIDUAL_PLAN_NAMES as PLAN_NAMES, formatCheckoutMoney, getAnnualPrice, getTierPrice, TIER_CREDITS, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
+import { contaDeFilmes } from '@/lib/contaDeFilmes'
 import { planSettlementAmountMinor, settlementNote, type SettlementCurrency } from '@/lib/settlementCurrency'
 import { pricingTierCardId } from '@/lib/growth/pricingTierHandoff'
 import type { PricingPlanChoiceBilling } from '@/lib/growth/pricingPlanChoiceAttribution'
@@ -47,6 +48,7 @@ export default function PricingPlanEntry({
     <ul className="pricing-plan-entry-list">
       {(creatorFirst ? CREATOR_FIRST : PLAN_ORDER).map(tier => {
         const name = PLAN_NAMES[tier]
+        const films = contaDeFilmes(TIER_CREDITS[tier]).padrao60
         const amount = currency === null ? null : formatCheckoutMoney(currency, readAmount(tier, currency, region))
         const localAmount = currency !== null && settlement === 'brl' ? settlementNote(
           planSettlementAmountMinor(tier, billing, settlement, readAmount(tier, 'usd', region)), settlement, period,
@@ -55,7 +57,7 @@ export default function PricingPlanEntry({
           className={selected === tier ? 'ring-2 ring-[var(--accent)]' : undefined}>
           <div className="pricing-plan-entry-plan">
             <h3>{name}</h3>
-            <span>{TIER_CREDITS[tier]} credits per month</span>
+            <span>{films} standard {films === 1 ? 'film' : 'films'} · 60 s</span>
           </div>
           <div className="pricing-plan-entry-price">
             {amount === null ? <>
