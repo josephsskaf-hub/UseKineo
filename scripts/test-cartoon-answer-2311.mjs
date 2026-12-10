@@ -23,14 +23,13 @@ const mode15 = /(FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = )'(internal|off|
 const flag15Internal = source(flag15).replace(mode15, (_, assignment) => assignment + "'internal'")
 function sitemap(rep={}){const l=make(rep),mapMocks={...mocks,'app/free-ai-shorts/[niche]/page.tsx':{NICHE_SLUGS:l(PAGE).NICHE_SLUGS},'app/alternatives/[competitor]/page.tsx':{COMPETITOR_SLUGS:[]},'lib/publicSurfacePolicy.ts':{CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED:false}};const loadMap=offlineModules({mocks:mapMocks,replacements:{...dependencies,...rep,[flag15]:flag15Internal}});assert.equal(loadMap(flag15).FILME_15S_SEM_H3_0212,'internal');return JSON.parse(JSON.stringify(loadMap(MAP).default()))}
 // Depois da publicação das citações, fixe a comparação da oferta na base que já contém o catálogo vigente.
-const beforeOffer=Object.fromEntries([PAGE,MAP,DATA,PATHS].map(f=>[f,execFileSync('git',['show',`ef87fcf4c:${f}`],{encoding:'utf8'})]))
+const beforeOffer=Object.fromEntries([PAGE,MAP,DATA,PATHS].map(f=>[f,execFileSync('git',['show',`517d824cf:${f}`],{encoding:'utf8'})]))
 const oldMap=sitemap(beforeOffer)
 // KINEO-SEO-LOTE-0112 [dono 01/12 ~19:15: "A: 6 comparações + 10 nichos"] — reancorado com motivo: o sitemap ganhou exatamente as 16
 // URLs ligadas do lote (lista em lib/seo/seoLote0112.ts). Elas saem da comparação com a base e têm de aparecer uma vez cada;
 // qualquer outra URL ou data que mude continua vermelha.
 const LOTE0112=make()('lib/seo/seoLote0112.ts').SEO_LOTE_0112_LIGADAS_PATHS.map(p=>'https://www.usekineo.com'+p)
 assert.equal(LOTE0112.length,16,'lote 0112: 16 URLs ligadas')
-const semLote=m=>m.filter(x=>!LOTE0112.includes(x.url))
 function verify(rep={}){
  const l=make(rep),d=l(DATA).LOTE1_NICHES.cartoon.answer,html=renderToStaticMarkup(l(PAGE).default({params:{niche:'cartoon'}})),visible=html.replace(/<script[\s\S]*?<\/script>/g,'')
  assert.equal(d.reviewedIso,'2026-12-10','real answer review day')
@@ -44,7 +43,7 @@ function verify(rep={}){
  assert.ok(paragraphs(html).includes(original.faq[1].a),'character consistency answer retained')
  const updatedRow=row=>/^(First film|Paid plans|Film trial|Cartoon editor)/.test(row)
  assert.deepEqual(rows(html).filter(row=>!updatedRow(row)),rows(oldHtml).filter(row=>!updatedRow(row)),'all unaffected table rows retained')
- assert.ok(rows(html).some(row=>row.startsWith('Film trialAn eligible account')),'trial row is conditional')
+ assert.ok(rows(html).some(row=>/^Film trialFirst \d+-second film free for eligible accounts in supported countries, with a watermark and no card/.test(row)),'trial row is conditional')
  assert.ok(rows(html).some(row=>row.startsWith('Cartoon editorCartoon generation uses credits from a paid plan')),'Cartoon row discloses paid credits')
  assert.match(current.faq[0].a,/Cartoon editor uses paid plan credits/)
  const map=sitemap(rep),url='https://www.usekineo.com/free-ai-shorts/cartoon'
@@ -54,15 +53,11 @@ function verify(rep={}){
  const approved=['/ai-video-generator/for/cartoon-videos','/ai-video-generator/for/animated-story-videos','/ai-video-generator/for/animal-story-videos','/ai-ugc-ads/product-photo-ads'].map(p=>'https://www.usekineo.com'+p)
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
  assert.ok(LOTE0112.every(u=>map.filter(x=>x.url===u).length===1),'lote 0112: as 16 ligadas uma vez cada')
- assert.deepEqual(semLote(map).map(x=>x.url),oldMap.map(x=>x.url),'offer does not insert or remove routes')
- const revisedByFluxo = new Set(['/ai-video-generator/for/story-videos', '/free-ai-shorts/horror', '/free-shorts-generator/de', '/free-shorts-generator/fr', '/generador-de-shorts-gratis', '/how-much-do-instagram-reels-pay'].map(p => 'https://www.usekineo.com' + p))
- const outsideCartoon = entries => entries.filter(x => x.url !== url && !approved.includes(x.url))
- const expected = outsideCartoon(oldMap).map(entry => entry.url === 'https://www.usekineo.com/ai-short-film-generator'
+ assert.deepEqual(map.map(x=>x.url),oldMap.map(x=>x.url),'offer does not insert or remove routes')
+ const expected = oldMap.map(entry => [url, 'https://www.usekineo.com/ai-short-film-generator'].includes(entry.url)
    ? { ...entry, lastModified: '2026-12-10T12:00:00.000Z' }
-   : revisedByFluxo.has(entry.url)
-   ? { ...entry, lastModified: '2026-12-03T18:47:00.000Z' }
    : entry)
- assert.deepEqual(outsideCartoon(semLote(map)), expected, 'only Short Film and the six explicitly reviewed routes may advance outside Cartoon')
+ assert.deepEqual(map, expected, 'only Cartoon and Short Film may advance over 517d824cf')
 }
 verify()
 const sub=(file,from,to)=>{const s=source(file).replace(/\r\n/g,'\n');assert.equal(s.split(from).length,2,'exact mutation anchor');return{[file]:s.replace(from,to)}}

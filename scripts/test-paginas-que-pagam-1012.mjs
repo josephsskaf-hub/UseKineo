@@ -10,7 +10,9 @@ const plain = () => null
 function verify(changes = {}) {
   const load = loader({
     'next/link': plain, '@/components/Footer': plain, '@/components/OrganicCtaLink': plain,
-    '@/components/BuyCreatorCta': plain, '@/app/youtube-shorts-from-topic/TopicGeneratorForm': plain,
+    '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null }) },
+    '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false },
+    '@/lib/analytics': { trackEvent() {} }, '@/app/youtube-shorts-from-topic/TopicGeneratorForm': plain,
     '@/components/seo/BuyerQuestions2111': { BuyerBatch2Lead: plain, BuyerBatch2Details: plain },
   }, changes)
   const { LOTE1_NICHES, lote1LandingFilm } = load(data)
@@ -42,6 +44,7 @@ function verify(changes = {}) {
 verify()
 for (const [file, from, to, reason] of [
   [data, 'In supported countries, your first', 'Your first', /regional trial/],
+  ['lib/growth/buyCreatorOffer.ts', "page === 'short_film'", 'false', /retired engine/],
   [data, 'Watch a real Kineo film made with', 'Seedance 1.5 or', /retired engine/],
   [data, 'b00c9ae8-', 'deadbeef-', /approved example/],
   [landing, '<LiveStatsBadge filmsOnly', '<LiveStatsBadge', /count near action/],
@@ -50,4 +53,4 @@ for (const [file, from, to, reason] of [
   assert.equal(src.split(from).length, 2, from)
   assert.throws(() => verify({ [file]: src.replace(from, to) }), reason)
 }
-console.log('PASS · regional trial, metadata, FAQ, video schema, approved media, three counters, 4/4 mutants')
+console.log('PASS · regional trial, metadata, FAQ, video schema, approved media, three counters, 5/5 mutants')

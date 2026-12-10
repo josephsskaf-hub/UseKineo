@@ -170,7 +170,9 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
       <div className="nc-foreground">
         <p className="nc-credit">House 3D cartoon · Made with Kineo</p>
         {heading ?? <h2 id="cartoon-offer-title">AI 3D Cartoon Shorts Generator</h2>}
-        <p className="niche-cartoon-promise" data-cartoon-opening-promise="">In supported countries, your first {TRIAL_FREE_FILM_SECONDS}-second film is free with a watermark, no card needed. Describe a 3D cartoon in Film.</p>
+        <p className="niche-cartoon-promise" data-cartoon-opening-promise="">{offer === null
+          ? <>In supported countries, your first {TRIAL_FREE_FILM_SECONDS}-second film is free with a watermark, no card needed. Describe a 3D cartoon in Film.</>
+          : <>Write a story idea — get a narrated 9:16 3D cartoon-style Short with scenes and captions.</>}</p>
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">
@@ -186,7 +188,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         </div>
         <LiveStatsBadge filmsOnly style={{ color: '#fff' }} />
         <div className="nc-trust" aria-live="polite">
-          {offer?.eligible === true && <p><strong>Your first {TRIAL_FREE_FILM_SECONDS} s is free as a cartoon-style film; the full Cartoon editor is on paid plans.</strong> <span>That covers your first {TRIAL_FREE_FILM_SECONDS}-second film free for eligible accounts in Film (watermarked, no credit card).</span></p>}
+          {offer?.eligible === true && <p><strong>Your first {TRIAL_FREE_FILM_SECONDS} s is free as a cartoon-style film; the full Cartoon editor is on paid plans.</strong> Watermarked, no card needed.</p>}
           {offer?.eligible !== true && <p>Generating in the Cartoon editor uses paid plan credits.</p>}
         </div>
         {issue && <p role="alert">{issue} <a href={href('cartoon')} target="_blank" rel="noreferrer">Open Cartoon in a new tab</a>{offer?.eligible === true && <> · <a href={href('film')} target="_blank" rel="noreferrer">Open Film in a new tab</a></>} · <a href={href('plans')} target="_blank" rel="noreferrer">See plans in a new tab</a></p>}
@@ -194,6 +196,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
     </section>
     <div className="nc-below">
       <p className="nc-below-heading">Full Cartoon editor, plans &amp; ready story ideas</p>
+      {offer?.eligible === true && <p>For a single cartoon, make your first {TRIAL_FREE_FILM_SECONDS}-second film free. This offer is for eligible accounts in Film (watermarked, no credit card).</p>}
       <p>Generating in the Cartoon editor uses paid plan credits.</p>
       {price && tier && <p><strong>{TIER_NAMES[tier]} · {price} {offer?.currency.toUpperCase()}/month</strong> at the regular monthly price. It includes enough credits for a {seconds}-second cartoon.</p>}
       <p id="niche-cartoon-length">Cartoon accepts up to {KIDS_IDEA_MAX_CHARS} characters. Film accepts up to {FILM_IDEA_LIMIT} from this page.</p>

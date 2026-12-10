@@ -56,7 +56,7 @@ export default function BuyCreatorCta({
   const campaign = buyCreatorCampaign(page)
   // KINEO-CHECKOUT-CLAREZA-1610 — prazo de 48 h vencido nesta conta = sem os 20% (o checkout já cobra o cheio).
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
-  const copy = buyCreatorCopy(lang, welcomeLive, modo0812, interno0812)
+  const copy = buyCreatorCopy(lang, welcomeLive, modo0812, interno0812, page)
   const price = buyCreatorPrice(welcomeLive)
   const checkout = useCheckoutLaunch(`buy_creator_${page}`)
   const pending = checkout.pending !== null

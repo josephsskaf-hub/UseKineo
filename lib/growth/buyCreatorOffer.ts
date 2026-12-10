@@ -117,6 +117,7 @@ export function buyCreatorCopy(
   live: boolean = WELCOME20_SITE_OFFER_LIVE,
   modo: BotaoComprarPublico0812Modo = BOTAO_COMPRAR_PUBLICO_0812,
   interno: boolean = false,
+  page?: string,
 ): BuyCreatorCopy {
   if (botaoComprarPublico0812Ativo(modo, interno)) {
     const starterFull = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
@@ -174,6 +175,8 @@ export function buyCreatorCopy(
     priceLine: price.firstMonth
       ? `${price.firstMonth} for the first month, then ${price.full}/month`
       : `${price.full}/month`,
-    note: `${TIER_CREDITS.basic} credits a month = ${films} watermark-free ${s}-second films on MiniMax H3 Turbo.`,
+    note: page === 'short_film'
+      ? `${TIER_CREDITS.basic} credits a month. Paid films have no watermark. Check the cost for your engine in Film.`
+      : `${TIER_CREDITS.basic} credits a month = ${films} watermark-free ${s}-second films on MiniMax H3 Turbo.`,
   }
 }
