@@ -291,13 +291,13 @@ export function UgcPillarPage({ lang }: { lang: UgcLang }) {
     <Shell lang={lang} mark={pt ? 'pillar-pt' : 'pillar'}>
       {ld(faqLd(c.faqs))}{ld(howToLd)}{ld(videoLd)}{ld(productLd)}{ld(crumbsLd([{ name: 'Kineo', path: '/' }, { name: c.eyebrow, path }]))}
       <div className="kug-wrap">
-        <header className="kug-hero">
+        <header className="kug-hero" style={pt ? undefined : { display: 'block', maxWidth: 650, margin: '0 auto' }}>
           <div>
             <p className="kug-eyebrow">{c.eyebrow}</p>
             <h1>{pt ? c.h1 : 'Turn a product idea into a narrated ad'}</h1>
             {!pt && <>
               <p className="kug-lead">Describe a product and the problem it solves. Film turns that idea into a vertical video with a voiceover and captions.</p>
-              <FirstFilmIdea1012 campaign={campaign} example="On a rainy commute, a cyclist opens a waterproof backpack and takes out a perfectly dry notebook. End on the sealed zipper." />
+              <FirstFilmIdea1012 campaign={campaign} example="On a rainy commute, a cyclist opens a waterproof backpack. Inside, a notebook is still dry." />
             </>}
             {pt && <><p className="kug-lead">{c.lead}</p>
             <div className="kug-actions">
@@ -307,12 +307,17 @@ export function UgcPillarPage({ lang }: { lang: UgcLang }) {
             <p className="kug-note">{c.ctaNote}</p></>}
             <p className="kug-reviewed">{c.reviewed} {PAGINAS_UGC_REVIEWED_ISO}</p>
           </div>
-          <HeroMedia caption={c.videoCaption} title={c.examples[0].title} />
+          {pt && <HeroMedia caption={c.videoCaption} title={c.examples[0].title} />}
         </header>
       </div>
       {/* KINEO-PAGINAS-CITAVEIS-1011 — o bloco citável logo abaixo do topo: a resposta que o ChatGPT cita, com o custo por plano e a data */}
       <section className="kug-sec" aria-label={pt ? 'Resposta direta' : 'Direct answer'}>
         <div className="kug-wrap">
+          {!pt && <>
+            <h2>Studio Ads · presenter videos from product photos</h2>
+            <p>The Film box above creates a narrated story. The photo and presenter workflow below opens separately in Studio Ads.</p>
+            <HeroMedia caption={c.videoCaption} title={c.examples[0].title} />
+          </>}
           <BlocoCitavel1011 bloco={ugcBloco(pt)} id={pt ? 'ugc-pt' : 'ugc'} pt={pt} heading={pt ? 'Anúncio de produto com IA a partir das suas fotos' : 'AI product ad from your photos'} />
           {/* KINEO-VITRINE-PAGINAS-1011 — os anúncios prontos da casa logo abaixo da resposta (só a página em inglês: a faixa é em inglês) */}
           {!pt && vitrineUgc ? <ShowcaseStrip titulo={vitrineUgc.titulo} linha={vitrineUgc.linha} clipes={vitrineUgc.clipes} href={ugcCtaHref(campaign, false)} source={campaign} tone="light" /> : null}

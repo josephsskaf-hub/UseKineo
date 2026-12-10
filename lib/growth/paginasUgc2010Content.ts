@@ -498,7 +498,7 @@ export function ugcPillarCopy(lang: UgcLang, f: UgcFacts): UgcPillarCopy {
   }
   return {
     title: 'AI UGC Ads: an AI Person Holds Your Product | Kineo',
-    description: 'An AI person shows your real product while a voiceover tells viewers why to buy it, in vertical ads made from your photos. First AI UGC ad free.',
+    description: 'Start a narrated product video in Film. For a presenter holding your product, use the separate Studio Ads workflow with your own photos.',
     eyebrow: 'AI UGC Ads',
     h1: 'AI UGC Ads: an AI person shows your product while a voiceover tells why to buy',
     lead: 'Upload your product photos and one sentence about the product. Kineo creates an AI presenter holding your product, writes a short script and delivers a vertical ad with a voiceover, your photos, music and your logo at the end.',
@@ -555,7 +555,7 @@ export function ugcPillarCopy(lang: UgcLang, f: UgcFacts): UgcPillarCopy {
     faqs: [
       { q: 'What is a UGC ad?', a: 'UGC means "user-generated content": a phone-style video with a person talking straight to the camera. As an ad it usually feels less like advertising than a studio commercial. On Kineo the person is an AI presenter.' },
       { q: 'Is the person in the ad a real customer?', a: 'No. It is an AI presenter, and the script never speaks as a customer. That is why the ad carries no testimonial, rating or personal result, and why you should turn on the platform’s AI label when you post.' },
-      { q: 'How much does an AI UGC ad cost?', a: `${FREE_ON(f) ? `The first one is free (one per account, ${f.sampleSeconds} seconds, watermarked). ` : ''}On paid plans a 15-second ad uses ${f.ugcCredits.s15} credits, 20 seconds ${f.ugcCredits.s20} and 30 seconds ${f.ugcCredits.s30}. Plans start at ${f.starterPrice} per month.` },
+      { q: 'How much does an AI UGC ad cost?', a: `In Studio Ads, the separate presenter workflow has its own credit rules. ${FREE_ON(f) ? `The first one is free (one per account, ${f.sampleSeconds} seconds, watermarked). ` : ''}On paid plans a 15-second ad uses ${f.ugcCredits.s15} credits, 20 seconds ${f.ugcCredits.s20} and 30 seconds ${f.ugcCredits.s30}. Plans start at ${f.starterPrice} per month.` },
       { q: 'Can I use the ad commercially? Who owns the video?', a: 'Yes. Kineo’s terms allow personal or commercial use and say you retain ownership of the videos you generate. The free sample carries a watermark; paid plans download without it. Your product photos and claims must be yours or authorized.' },
       { q: 'Which languages can the presenter speak?', a: `The script and the voice follow the language you write in, across Kineo’s ${f.narrationLanguages} narration languages. We have reviewed presenter ads in English and Portuguese; in other languages, listen before you post.` },
       { q: 'What format and length do I get?', a: `Vertical 9:16 for Reels, TikTok, Stories and Shorts. The free sample is ${f.sampleSeconds} seconds; on paid plans you choose 15, 20 or 30 seconds.` },

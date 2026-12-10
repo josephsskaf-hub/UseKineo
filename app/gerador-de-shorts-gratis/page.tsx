@@ -29,7 +29,7 @@ import { freeShortsAlternates } from '@/lib/seo/freeShortsGeneratorLangs'
 // sobre o grátis: 1 filme de 15 s no Seedance 1.5, com marca d'água, sem cartão (o "vídeo Fast" saiu da entrada em 29/09).
 import BuyCreatorCta from '@/components/BuyCreatorCta'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { heroConversaoAtiva } from '@/lib/seo/heroConversao6Paginas0712'
+import { heroConversaoAtiva, IDEA_FIRST_CSS } from '@/lib/seo/heroConversao6Paginas0712'
 
 const FILME_GRATIS = `1 filme grátis de ${TRIAL_FREE_FILM_SECONDS} s no ${FREE_FILM_ENGINE_NAME}, com marca d’água, sem cartão` // KINEO-LLMS-K4-2910
 
@@ -89,8 +89,9 @@ export default function GeradorDeShortsPage() {
   return (
     <main lang="pt-BR" className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-inter), system-ui, -apple-system, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
+      {heroV2 && <style>{IDEA_FIRST_CSS}</style>}
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
-      <div style={{ maxWidth: 880, margin: '0 auto', padding: '64px 20px 88px' }}>
+      <div style={{ maxWidth: 880, margin: '0 auto', padding: heroV2 ? '18px 20px 88px' : '64px 20px 88px' }}>
         <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 750, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0A5CFF', border: '1px solid rgba(10,92,255,0.35)', background: '#E8EFFF', borderRadius: 999, padding: '6px 12px' }}>
           Gerador de Shorts com IA
         </span>
@@ -98,11 +99,7 @@ export default function GeradorDeShortsPage() {
           {heroV2 ? 'Crie um Short vertical narrado sem aparecer' : 'Crie um Short sem aparecer — grátis'}
         </h1>
         <ChatgptCitaAnswer0712 path="/gerador-de-shorts-gratis" />
-        {heroV2 ? (
-          <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
-            Escreva uma ideia ou cole seu roteiro e o Kineo gera cenas 9:16, voz em português, legendas sincronizadas e música opcional em um MP4 pronto para postar.
-          </p>
-        ) : (
+        {!heroV2 && (
           <>
         <BuyerBatch2Lead page="pt" />
         <BuyerLead2011 kind="portuguese" />
@@ -170,6 +167,11 @@ export default function GeradorDeShortsPage() {
           }}
         />
 
+        {heroV2 && (
+          <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
+            Escreva uma ideia ou cole seu roteiro e o Kineo gera cenas 9:16, voz em português, legendas sincronizadas e música opcional em um MP4 pronto para postar.
+          </p>
+        )}
         {heroV2 ? (
           <>
             <PaginaClaraVitrine titulo="Feito com Kineo (usekineo.com)" linha={VITRINE_LINHA_PT} align="left" />

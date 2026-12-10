@@ -30,7 +30,7 @@ import { enginePaused } from '@/lib/engineLaunch'
 // em produção (o Bing corta em 160). Agora o título é a pergunta, a description responde e mantém a linha do teste grátis da
 // oferta (fonte única), e a página abre com a resposta em 3 frases — sem dizer que a Kineo é a melhor para todos.
 import { TEXT_TO_VIDEO_TITLE_1510, textToVideoAnswer1510, textToVideoDescription1510 } from '@/lib/seo/bingSeo1510'
-import { heroConversaoAtiva } from '@/lib/seo/heroConversao6Paginas0712'
+import { heroConversaoAtiva, IDEA_FIRST_CSS } from '@/lib/seo/heroConversao6Paginas0712'
 const ANSWER_1510 = textToVideoAnswer1510()
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
@@ -130,11 +130,12 @@ export default function TextToVideoShortsPage() {
   }
 
   return (
-    <main className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+    <main data-idea-first={heroV2 ? "text-video" : undefined} className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
+      {heroV2 && <style>{IDEA_FIRST_CSS}</style>}
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
-      <div style={{ maxWidth: 860, margin: '0 auto', padding: '64px 20px 88px' }}>
+      <div style={{ maxWidth: 860, margin: '0 auto', padding: heroV2 ? '18px 20px 88px' : '64px 20px 88px' }}>
         <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 750, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0A5CFF', border: '1px solid rgba(10,92,255,0.35)', background: '#E8EFFF', borderRadius: 999, padding: '6px 12px' }}>
           Text to video shorts
         </span>
@@ -142,11 +143,7 @@ export default function TextToVideoShortsPage() {
           Turn Text Into a Finished YouTube Short
         </h1>
         <ChatgptCitaAnswer0712 path="/text-to-video-shorts" />
-        {heroV2 ? (
-          <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
-            Paste an idea or a finished script — Kineo builds matched 9:16 scenes, synced AI voiceover, burned-in captions, and optional music in one vertical MP4.
-          </p>
-        ) : (
+        {!heroV2 && (
           <>
         <BuyerBatch2Lead page="script" />
         <BuyerLead2011 kind="text" />
@@ -177,26 +174,31 @@ export default function TextToVideoShortsPage() {
         {!enginePaused(ENGINES.seedance.param) && <PaidSeedanceBridge from="text_to_video_shorts" compact />}
           </>
         )}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: heroV2 ? '16px 0 0' : '26px 0 0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: heroV2 ? '8px 0 0' : '26px 0 0' }}>
           {!heroV2 && enginePaused(ENGINES.seedance.param) && (
             <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" style={{ background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
               Try text to video free
             </OrganicCtaLink>
           )}
-          <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={heroV2 ? { color: '#0A5CFF', fontWeight: 700, textDecoration: 'none', fontSize: 14 } : { border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+          {!heroV2 && <OrganicCtaLink href={signupUrl} source={CAMPAIGN} placement="hero_signup" style={heroV2 ? { color: '#0A5CFF', fontWeight: 700, textDecoration: 'none', fontSize: 14 } : { border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
             {heroV2 ? 'Or open blank Studio →' : 'Start with a blank prompt'}
-          </OrganicCtaLink>
+          </OrganicCtaLink>}
           <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: heroV2 ? '12px 20px' : '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
             See plans &amp; pricing →
           </Link>
         </div>
         <p style={heroV2 ? { fontSize: 13, color: '#5A5F67', fontWeight: 650, margin: '10px 0 0' } : { fontSize: 13, color: '#0A5CFF', fontWeight: 750, margin: '12px 0 0' }}>
           {heroV2
-            ? 'Your text stays attached through signup. Eligible new accounts in supported countries test a first 15-second watermarked film with no card.'
+            ? 'These longer drafts use paid credits. The first film trial in supported countries covers 15 seconds only.'
             : ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card required.', OFFER.copy.headline)}
         </p>
 
         <TextToVideoIntentForm formId={FORM_ID} />
+        {heroV2 && (
+          <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
+            Paste an idea or a finished script — Kineo builds matched 9:16 scenes, synced AI voiceover, burned-in captions, and optional music in one vertical MP4.
+          </p>
+        )}
         <section data-mode-comparison="" style={{ ...card, marginTop: 20 }}>
           <h2 style={{ fontSize: 21, margin: '0 0 8px' }}>One line, two ways to tell it</h2>
           <p style={p}>Same input · “{sample}”</p>

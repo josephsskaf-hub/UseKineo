@@ -61,11 +61,12 @@ async function check(overrides = {}) {
     assert.equal((html.match(/<button/g) || []).length, 1)
     const edit = 'Uma luz à meia-noite & a raposa.'
     if (!reel) {
-      const input = draw().props.children[0].props.children[0].props.children[1]
+      const input = draw().props.children[0].props.children[1]
       assert.equal(input.props.value, props.example)
       input.props.onChange({ currentTarget: { value: edit } })
     }
-    draw().props.onSubmit({ preventDefault() {} })
+    if (reel) draw().props.children[0].props.onClick()
+    else draw().props.onSubmit({ preventDefault() {} })
     assert.equal(actions.length, 1)
     const [url] = actions
     assert.equal(url.pathname, '/create/film', 'destination')

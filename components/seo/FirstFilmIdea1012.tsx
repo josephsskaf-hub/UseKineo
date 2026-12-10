@@ -26,8 +26,8 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
   }, [])
 
   const trial = actor === null && eligible
-  function open(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function open(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault()
     if (!idea.trim()) { setError('Write a short idea first.'); return }
     try {
       const draft = saveGuestFilmDraft({
@@ -45,17 +45,20 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
       setError('Your idea is still here. Allow browser storage to continue.')
     }
   }
-  return <form data-first-film={campaign} onSubmit={open} style={{ maxWidth: 650, margin: '16px auto', textAlign: 'left' }}>
-    {reel ? <button style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', minHeight: 44, padding: 0, font: 'inherit', fontWeight: 750, cursor: 'pointer' }} type="submit">
+  if (reel) return <div data-first-film={campaign}>
+    <button style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', minHeight: 44, padding: 0, font: 'inherit', fontWeight: 750, cursor: 'pointer' }} type="button" onClick={() => open()}>
       {trial ? 'Make your first Reel free' : 'Make a Reel in Film'} →
-    </button> : <>
-      <label style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>Your film idea
-        <textarea required rows={3} value={idea} maxLength={analyzePromptMaxChars('ai')} onChange={e => { setIdea(e.currentTarget.value); setError('') }}
-          style={{ display: 'block', boxSizing: 'border-box', width: '100%', margin: '8px 0', borderRadius: 14, border: '1px solid currentColor', background: 'transparent', color: 'inherit', padding: '12px 14px', fontWeight: 400, fontSize: 16, fontFamily: 'inherit', lineHeight: 1.45, resize: 'vertical' }} />
-      </label>
-      <button type="submit" style={{ width: '100%', borderRadius: 12, border: 0, background: '#0956e5', padding: '14px 18px', color: '#fff', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>{trial ? 'First film free' : 'Continue to Film'} →</button>
-    </>}
+    </button>
+    {error && <p role="alert">{error}</p>}
+  </div>
+  return <form data-first-film={campaign} onSubmit={open} style={{ maxWidth: 650, margin: '16px auto', textAlign: 'left' }}>
+    <label style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>Your film idea
+      <textarea required rows={3} value={idea} maxLength={analyzePromptMaxChars('ai')} onChange={e => { setIdea(e.currentTarget.value); setError('') }}
+        style={{ display: 'block', boxSizing: 'border-box', width: '100%', margin: '8px 0', borderRadius: 14, border: '1px solid currentColor', background: 'transparent', color: 'inherit', padding: '12px 14px', fontWeight: 400, fontSize: 16, fontFamily: 'inherit', lineHeight: 1.45, resize: 'vertical' }} />
+    </label>
+    <button type="submit" style={{ width: '100%', borderRadius: 12, border: 0, background: '#0956e5', padding: '14px 18px', color: '#fff', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>{trial ? 'First film free' : 'Continue to Film'} →</button>
     <p style={{ fontSize: 14, lineHeight: 1.5, margin: '10px 0' }}>
+      {cartoon && 'Try the 3D style in Film. The full Cartoon editor uses paid credits. '}
       {trial ? 'Eligible new accounts get one watermarked film, no card needed.' : 'Check your plan and available credits in Film.'}
       {' '}{TRIAL_FREE_FILM_SECONDS} s · {TRIAL_FREE_FILM_CREDITS} credits · {FREE_FILM_ENGINE_NAME}.
     </p>

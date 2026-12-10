@@ -54,6 +54,10 @@ function render(mode, replacements = {}) {
 }
 
 const before = render('internal', oldSources)
+// Only the reviewed English page stamp moved. Keep every character of the price table and FAQ pinned.
+const oldStamp = 'dateTime="2026-11-17">November 17, 2026'
+assert.ok(before.en.includes(oldStamp))
+before.en = before.en.replace(oldStamp, 'dateTime="2026-12-10">December 10, 2026')
 for (const mode of ['off', 'internal']) assert.deepEqual(render(mode), before, mode + ' must preserve markup and FAQ')
 function checkPublic(replacements) {
   const values = render('public', replacements)

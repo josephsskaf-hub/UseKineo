@@ -51,3 +51,15 @@ export function heroConversaoAtiva(
   if (env.NODE_ENV !== 'production' && env.KINEO_HERO_CONVERSAO_PREVIEW === '1') return true
   return false
 }
+
+export const IDEA_FIRST_CSS = `
+  .kpl[data-idea-first] .kpc-caixa{display:none!important}
+  .kpl[data-idea-first] a[data-kineo="hero-pricing-shortcut"]{background:none!important;border:0!important;padding:0!important;min-height:0!important;font-size:14px!important;color:var(--kpl-accent)!important}
+  @media(max-width:640px){
+    .kpl[data-idea-first] h1{font-size:26px!important;margin-top:10px!important}
+    .kpl[data-idea-first] [data-kineo="chatgpt-cita-0712"]{font-size:14px!important;line-height:1.4!important;padding:10px 12px!important}
+    .kpl[data-idea-first] [data-kineo="chatgpt-cita-0712"] p{font-size:14px!important;line-height:1.4!important}
+    .kpl[data-idea-first] section[aria-labelledby$="-mode-heading"]{margin-top:12px!important}
+    .kpl[data-idea-first] [role="group"][aria-labelledby$="-mode-heading"]{grid-template-columns:1fr 1fr!important}
+    .kpl[data-idea-first] textarea[name="prompt"]{min-height:72px!important;height:80px;padding:9px 12px!important}
+  }`

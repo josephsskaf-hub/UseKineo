@@ -207,6 +207,7 @@ const cases = {
     const loader = createOfflineLoader({ mocks: {
       react: React, 'react/jsx-runtime': await import('react/jsx-runtime'),
       'next/link': { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) },
+      '@/components/seo/FirstFilmIdea1012': { __esModule: true, default: () => null },
       '@/components/Footer': { __esModule: true, default: () => null },
       '@/components/ugc/UgcVideo': { __esModule: true, default: () => null },
       '@/components/kidsCartoon/KidsCtaLink': { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) },

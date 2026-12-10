@@ -603,6 +603,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
       {isCartoon && <style>{'.kpl[data-cartoon-landing] .kpc-caixa{display:none}'}</style>}
       <PaginaClaraTopo primaryAction={isCartoon ? { href: '#cartoon-idea', label: 'Make a cartoon' } : undefined} />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       {isHorror && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}
+      {isHorror && <style>{'.kpl-citation-format-2411 .kpc-caixa{display:none!important}'}</style>}
       {isCartoon && (
         <CartoonLandingOffer
           ideas={n.ideas}

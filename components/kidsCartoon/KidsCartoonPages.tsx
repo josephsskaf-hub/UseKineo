@@ -199,13 +199,13 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
           <div>
             <p className="kug-eyebrow">{c.eyebrow}</p>
             <h1>{c.h1}</h1>
-            {!pt && <ChatgptCitaAnswer0712 path="/ai-kids-cartoon-videos" />}
+            {!pt && <div style={{ '--kpl-text': 'var(--txt)', '--kpl-body': 'var(--txt2)', '--kpl-accent-line': 'var(--line)', '--kpl-accent-soft': 'var(--blue-soft)' } as React.CSSProperties}><ChatgptCitaAnswer0712 path="/ai-kids-cartoon-videos" /></div>}
             {!pt && <FirstFilmIdea1012 cartoon campaign={campaign} example="A little fox follows a lantern through the forest to help a lost firefly find its family." />}
             <p className="kug-lead">{c.lead}</p>
-            {pt && <div className="kug-actions">
-              <KidsCtaLink className="kug-cta" campaign={campaign} placement="hero">{c.cta} <span aria-hidden="true">→</span></KidsCtaLink>
+            <div className="kug-actions">
+              <KidsCtaLink className="kug-cta" campaign={campaign} placement="hero">{pt ? c.cta : 'Open the paid Cartoon editor'} <span aria-hidden="true">→</span></KidsCtaLink>
               <a className="kug-link" href="#how">{c.how}</a>
-            </div>}
+            </div>
             <p className="kug-note">{c.note}</p>
             <p className="kug-reviewed">{c.reviewed} {PAGINAS_KIDS_REVIEWED_ISO}</p>
           </div>

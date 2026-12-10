@@ -70,10 +70,10 @@ assert.throws(() => assertNeutralSubmit(render(frMutant, localized, { lang: 'fr'
 for (const language of ['ur', 'hi', 'it', 'nl', 'pl']) {
   assert.ok(!render(load, localized, { lang: language }).includes('data-citation-film-facts='))
 }
-for (const [html, cta] of [[storyHtml, 'Prepare this story'], [horrorHtml, 'Start with a horror idea']]) {
+for (const [html, cta] of [[storyHtml, 'Prepare this story'], [horrorHtml, 'data-first-film="push63_niche_horror"']]) {
   assert.ok(html.indexOf(cta) >= 0 && html.indexOf(cta) < html.indexOf('data-shared-cards'))
 }
-assert.match(horrorHtml, /href="#niche-starter-horror"/)
+assert.match(horrorHtml, /<form data-first-film="push63_niche_horror"[^>]*>[\s\S]*?<textarea[^>]*>Every night,[\s\S]*?Continue to Film/)
 assert.match(horrorHtml, /In supported countries, new accounts/)
 assert.doesNotMatch(horrorHtml, /Create my free Short|Start free —|Make my best Scary Stories &amp; Horror film free/)
 const storyHref = storyHtml.match(/<a\b[^>]*href="([^"]+)"[^>]*>Prepare this story/)?.[1]
