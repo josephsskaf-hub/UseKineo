@@ -217,3 +217,13 @@ for (const [nome, extra] of mutanteFontes) {
 }
 if (vivos) { console.error(`${vivos} mutante(s) vivo(s)`); process.exit(1) }
 console.log(`PASS — ${real.ok} checagens, ${mutantes.length + mutanteFontes.length} mutantes mortos`)
+
+// C9 — build da Vercel (f6766631e) falhou: lib/stripe.ts entra no bundle do navegador; nada de "node:" nele nem no embrulho
+{
+  const fsB = await import('node:fs')
+  for (const f of ['lib/stripe.ts', 'lib/stripe/checkoutSemLink.ts']) {
+    const src = fsB.readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+    if (/from\s+['"]node:|require\(\s*['"]node:/.test(src)) { console.error('FALHA C9: import node: em ' + f); process.exit(1) }
+  }
+  console.log('ok C9 sem import node: no cliente da Stripe')
+}

@@ -46,6 +46,18 @@ export function stripeRecusouWalletOptions(err: unknown): boolean {
   return typeof e.message === 'string' && e.message.includes('wallet_options')
 }
 
+// Sem node:crypto: lib/stripe.ts também entra no bundle do navegador (PricingClient → studio50 → mrr), e o webpack
+// recusa "node:" (build f6766631e falhou na Vercel). Hash FNV-1a de 2 x 32 bits, só para encurtar chave > 255.
+export function hashCurtoSemNode(s: string): string {
+  let h1 = 0x811c9dc5, h2 = 0x01000193 ^ s.length
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995) >>> 0
+  }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0') + s.length.toString(16)
+}
+
 type SessionsLike = { create: (...args: any[]) => Promise<any> }
 
 // Instala UMA vez no recurso `stripe.checkout.sessions` do cliente único (lib/stripe.ts): todo `checkout.sessions.create`
