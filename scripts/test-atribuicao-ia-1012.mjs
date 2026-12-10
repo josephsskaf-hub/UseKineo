@@ -71,6 +71,13 @@ const MUST_STAY_EXCLUDED = [
   '/fr',
   '/es',
   '/pt',
+  '/de/checkout',
+  '/de/pricing',
+  '/de/invideo-alternative-deutsch/extra-unknown',
+  '/fr/not-an-existing-page',
+  '/fr/login',
+  '/es/signup',
+  '/es/studio',
   '/es/made-with-kineo',
   '/es/made-with-kineo/sample-slug',
   '/pt/made-with-kineo',
@@ -153,9 +160,9 @@ const mutants = [
   ['remover /ai-photo-to-video', "  'ai-photo-to-video', // KINEO-ATRIBUICAO-IA-1012 (publicada 10/12, KINEO-PHOTO-TO-VIDEO-1012)\n", '', (M) => M.inferAiAssistantLikely({ path: '/ai-photo-to-video', rawReferrer: '', search: '' }) === null],
   ['remover /ai-ugc-video-generator', "  'ai-ugc-video-generator', // KINEO-ATRIBUICAO-IA-1012\n", '', (M) => M.inferAiAssistantLikely({ path: '/ai-ugc-video-generator', rawReferrer: '', search: '' }) === null],
   ['remover /do-shorts-count-toward-4000-watch-hours', "  'do-shorts-count-toward-4000-watch-hours', // KINEO-ATRIBUICAO-IA-1012\n", '', (M) => M.inferAiAssistantLikely({ path: '/do-shorts-count-toward-4000-watch-hours', rawReferrer: '', search: '' }) === null],
-  ['remover prefixo /de/', "const LOCALIZED_CONTENT_PREFIXES = ['/de/', '/fr/', '/es/']", "const LOCALIZED_CONTENT_PREFIXES = ['/fr/', '/es/']", (M) => M.inferAiAssistantLikely({ path: '/de/invideo-alternative-deutsch', rawReferrer: '', search: '' }) === null],
-  ['remover exclusão de made-with-kineo em /es/', "const LOCALIZED_NON_CONTENT_SEGMENTS = new Set(['made-with-kineo'])", "const LOCALIZED_NON_CONTENT_SEGMENTS = new Set([])", (M) => M.isContentLandingPath('/es/made-with-kineo') === true],
-  ['remover barra obrigatória em /es/ (vaza /es-fake/sub)', "const LOCALIZED_CONTENT_PREFIXES = ['/de/', '/fr/', '/es/']", "const LOCALIZED_CONTENT_PREFIXES = ['/de/', '/fr/', '/es']", (M) => M.isContentLandingPath('/es-fake/sub') === true],
+  ['remover /de/invideo-alternative-deutsch da lista fechada', "  '/de/invideo-alternative-deutsch',\n", '', (M) => M.inferAiAssistantLikely({ path: '/de/invideo-alternative-deutsch', rawReferrer: '', search: '' }) === null],
+  ['trocar lista fechada por prefixo aberto /de/ (vaza /de/checkout)', 'if (LOCALIZED_CONTENT_LANDING_PATHS.has(p)) return true', "if (LOCALIZED_CONTENT_LANDING_PATHS.has(p) || p.startsWith('/de/')) return true", (M) => M.isContentLandingPath('/de/checkout') === true],
+  ['trocar lista fechada por prefixo aberto /fr/ e /es/ (vaza /fr/not-an-existing-page e /es/signup)', 'if (LOCALIZED_CONTENT_LANDING_PATHS.has(p)) return true', "if (LOCALIZED_CONTENT_LANDING_PATHS.has(p) || p.startsWith('/fr/') || p.startsWith('/es/')) return true", (M) => M.isContentLandingPath('/fr/not-an-existing-page') === true && M.isContentLandingPath('/es/signup') === true],
 ]
 
 for (const [name, from, to, isBroken] of mutants) {

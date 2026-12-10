@@ -341,10 +341,31 @@ const CONTENT_LANDING_SEGMENTS = new Set([
 // Rotas cujo pai é PRODUTO e só as filhas são conteúdo (/ads é o Studio Ads; /ads/for/* é SEO).
 const CONTENT_LANDING_CHILD_PREFIXES = ['/ads/for/']
 
-// KINEO-ATRIBUICAO-IA-1012 — rotas de conteúdo/SEO localizadas em países compradores (/de/*, /fr/*, /es/*).
-// Vitrines localizadas (como /es/made-with-kineo) e /pt/made-with-kineo ficam fora para preservar o mesmo corte do site EN.
-const LOCALIZED_CONTENT_PREFIXES = ['/de/', '/fr/', '/es/']
-const LOCALIZED_NON_CONTENT_SEGMENTS = new Set(['made-with-kineo'])
+// KINEO-ATRIBUICAO-IA-1012 — inventário EXATO das 20 rotas de conteúdo/SEO localizadas em países compradores (/de/*, /fr/*, /es/*).
+// Lista fechada (nunca prefixo genérico): impede que /de/checkout, /fr/not-an-existing-page, /es/signup ou /es/made-with-kineo
+// virem ai_assistant_likely.
+const LOCALIZED_CONTENT_LANDING_PATHS = new Set<string>([
+  '/de/capcut-alternative-ki-shorts',
+  '/de/invideo-alternative-deutsch',
+  '/de/ki-erklaervideo-shorts-erstellen',
+  '/de/ki-instagram-reels-ohne-gesicht',
+  '/de/ki-kurzfilm-aus-skript',
+  '/de/ki-story-videos-erstellen',
+  '/de/ki-youtube-shorts-ohne-kamera',
+  '/es/alternativa-capcut-videos-ia',
+  '/es/alternativa-invideo-espanol',
+  '/es/generador-cortometrajes-ia-guion',
+  '/es/generador-reels-instagram-ia-faceless',
+  '/es/generador-videos-historia-ia',
+  '/es/generador-youtube-shorts-ia-sin-camara',
+  '/fr/alternative-capcut-video-ia',
+  '/fr/alternative-invideo-francais',
+  '/fr/generateur-court-metrage-ia-script',
+  '/fr/generateur-reels-instagram-ia-faceless',
+  '/fr/generateur-video-explicative-ia-shorts',
+  '/fr/generateur-youtube-shorts-ia-voix-francaise',
+  '/fr/video-histoire-ia-faceless',
+])
 
 // Identificadores de clique que provam origem paga/afiliado mesmo sem utm.
 const CLICK_ID_KEYS = ['gclid', 'gbraid', 'wbraid', 'msclkid', 'fbclid', 'ttclid', 'twclid', 'li_fat_id', 'ref']
@@ -361,10 +382,7 @@ export function isContentLandingPath(path: string | null | undefined): boolean {
   const p = normalizedLandingPath(path)
   if (!p || p === '/') return false
   if (CONTENT_LANDING_CHILD_PREFIXES.some((prefix) => p.startsWith(prefix) && p.length > prefix.length)) return true
-  if (LOCALIZED_CONTENT_PREFIXES.some((prefix) => p.startsWith(prefix))) {
-    const second = p.split('/')[2] ?? ''
-    return second !== '' && !LOCALIZED_NON_CONTENT_SEGMENTS.has(second)
-  }
+  if (LOCALIZED_CONTENT_LANDING_PATHS.has(p)) return true
   const first = p.split('/')[1] ?? ''
   return CONTENT_LANDING_SEGMENTS.has(first)
 }
