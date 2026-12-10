@@ -51,7 +51,7 @@ export function generateMetadata(): Metadata {
   return {
     title: `Free AI Shorts Generator by Niche — ${HUB_NICHE_COUNT} Faceless Formats | Kineo`,
     description:
-      `Pick a niche and turn one idea into a complete faceless Short with script, voice, footage and captions. ${ft(OFFER, 'Create up to 3 watermarked Fast videos every 24h, no card.', OFFER.copy.headline)}`,
+      `Pick a niche and turn one idea into a complete faceless Short with script, voice, AI scenes and captions. ${ft(OFFER, 'Create up to 3 watermarked Fast videos every 24h, no card.', OFFER.copy.headline)}`,
     alternates: { canonical: 'https://www.usekineo.com/free-ai-shorts' },
     openGraph: {
       title: 'Free AI Shorts Generator by Niche | Kineo',

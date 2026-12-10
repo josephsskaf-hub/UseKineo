@@ -165,8 +165,8 @@ function buildEmail(userId: string, episodios: EpisodioPronto[] = [], ideia: { t
   // hoje — ou seja, a "protecao" piorava o e-mail. Os exemplos so saem quando
   // os tres episodios de verdade entram no lugar deles.
   const exemplosText = episodios.length
-    ? 'You type a topic, the AI writes the script, adds the voiceover, captions and footage.'
-    : 'Type any idea ("the Bermuda Triangle mystery", "how Bezos starts his day") and the AI writes the script, adds the voiceover, captions and footage.'
+    ? 'You type a topic, the AI writes the script, adds the voiceover, captions and AI scenes.'
+    : 'Type any idea ("the Bermuda Triangle mystery", "how Bezos starts his day") and the AI writes the script, adds the voiceover, captions and AI scenes.'
   const esc = (v: string) =>
     v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   // KINEO-EMAILS-VENDA-2026-10-13 — "working right now" valia para o pool viral; as ideias agora podem vir da página do
