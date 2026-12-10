@@ -696,7 +696,8 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     // página que separa a marca da kineo.studio; data própria = dia da revisão dos preços e das fontes de terceiros.
     ...Object.values(HUB_PAGES).map(({ path }) => ({
       url: `${BASE}${path}`,
-      lastModified: GEO_RODADA3_STATIC_PATHS.includes(path) ? GEO_RODADA3_LAST_MODIFIED : new Date(`${HUB_REVIEWED_ISO}T12:00:00.000Z`), // KINEO-GEO-RODADA3-2026-10-08
+      lastModified: path === HUB_PAGES.brand.path ? new Date('2026-12-10T19:42:18.000Z')
+          : GEO_RODADA3_STATIC_PATHS.includes(path) ? GEO_RODADA3_LAST_MODIFIED : new Date(`${HUB_REVIEWED_ISO}T12:00:00.000Z`), // KINEO-GEO-RODADA3-2026-10-08
       changeFrequency: 'weekly' as const,
       priority: path === HUB_PAGES.brand.path ? 0.6 : 0.9,
     })),

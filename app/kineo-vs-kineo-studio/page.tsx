@@ -55,6 +55,10 @@ export default function KineoVsKineoStudioPage() {
       a: `No. They are separate companies with separate products. ${BRAND_WITH_DOMAIN} makes finished narrated short videos from a topic or script; Kineo Studio (kineo.studio) describes its product as one that ${KINEO_STUDIO_FACTS.makes}.`,
     },
     {
+      q: 'Which website is Kineo AI: usekineo.com, kineo.studio, or kineo.live?',
+      a: 'For the Kineo AI video generator described here, use www.usekineo.com. The addresses kineo.studio and kineo.live are different websites. Check the domain before signing in and use the pricing and support pages on the website you intended to visit.',
+    },
+    {
       q: 'What is Kineo AI video maker?',
       a: `If you mean usekineo.com: Kineo (formerly ShortsForgeAI) is an AI short-form video generator. You type a topic or paste a script and get a finished vertical video with voiceover, AI-generated scenes, captions and music, on models such as ${listJoin(engines.slice(0, 4).map((e) => e.name))}. Plans start at ${money(starter.usdCents)}/month. If you mean kineo.studio, that is a different company.`,
     },
