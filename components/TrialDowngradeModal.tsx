@@ -1,6 +1,7 @@
 'use client'
 
 import { useStudioCheckoutPlanStep } from '@/components/pricing/StudioCheckoutPlanStep1012'
+import { downgradePlanStepPrice } from '@/lib/growth/studioCheckoutPlanStep1012'
 
 // KINEO-TRIAL-PAYWALL-2026-08-06 — REVERSE TRIAL, FASE 2, ITEM 2b:
 // O MODAL COMPARATIVO DE DOWNGRADE + CTA "Continue on Creator".
@@ -518,7 +519,8 @@ export default function TrialDowngradeModal({ userKey }: { userKey: string }) {
   // Quando a porta de $1 está visível, ela manda no botão: o rótulo dela diz
   // "Creator" e o destino tem de bater. Fora dela, o tier é o da constante.
   const primaryCtaTier: 'starter' | 'basic' = trialDoor.visible ? 'basic' : TRIAL_CTA_PRIMARY_TIER
-  const confirmPrimaryPlan = () => planStep.open(primaryCtaTier, trialDoor.visible ? trialDoor.priceNote : null, goToCreator)
+  const confirmPrimaryPlan = () => planStep.open(primaryCtaTier,
+    trialDoor.visible ? trialDoor.priceNote : downgradePlanStepPrice(primaryCtaTier, currency, region), goToCreator)
   const needsFirstValue = journeyState === 'first_value' && trialDowngradeOffersFirstFilm(SEEDANCE_15S_PUBLIC)
   // Revisão da E2b: conta vencida com 0 filmes e SEM filme para oferecer (entrada nova) — o caminho é o do plano, mas o
   // texto não pode dizer "You made real films".
@@ -887,7 +889,7 @@ export default function TrialDowngradeModal({ userKey }: { userKey: string }) {
         {TRIAL_CTA_PRIMARY_TIER !== 'basic' && (
           <button
             type="button"
-            onClick={() => planStep.open('basic', null, goToCreatorMore)}
+            onClick={() => planStep.open('basic', downgradePlanStepPrice('basic', currency, region), goToCreatorMore)}
             disabled={checkout.pending !== null}
             style={{
               width: '100%',

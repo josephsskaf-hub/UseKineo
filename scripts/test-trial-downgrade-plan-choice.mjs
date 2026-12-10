@@ -54,7 +54,7 @@ ok(component.lastIndexOf('`Continue on ${primaryName}`') < component.lastIndexOf
 ok(component.lastIndexOf('Compare all plans →') < component.lastIndexOf('Keep creating on the free plan'), 'plan comparison appears before the permanent free choice')
 ok(component.includes('See monthly credits and included engines before you decide.'), 'comparison explains what the plan grid resolves')
 ok(component.includes('onClick={confirmPrimaryPlan}') &&
-  /const confirmPrimaryPlan = \(\) => planStep\.open\(primaryCtaTier,[^\n]*, goToCreator\)/.test(component),
+  /const confirmPrimaryPlan = \(\) => planStep\.open\(primaryCtaTier,[\s\S]*?downgradePlanStepPrice\(primaryCtaTier, currency, region\), goToCreator\)/.test(component),
   'existing Creator checkout is preserved behind plan confirmation')
 ok(component.includes("dismiss('stay_free')"), 'existing permanent free choice is preserved')
 

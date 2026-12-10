@@ -51,7 +51,7 @@ ok(component.includes('resolveTrialDowngradeJourney(history)'), 'real caller app
 ok(component.indexOf("fetch('/api/credits'") < component.indexOf("fetch('/api/videos'"), 'server eligibility is proven before the history request')
 ok(component.includes("const needsFirstValue = journeyState === 'first_value'"), 'render branch is explicit')
 ok(component.includes('onClick={needsFirstValue ? goToFirstFilm : confirmPrimaryPlan}') &&
-  /const confirmPrimaryPlan = \(\) => planStep\.open\(primaryCtaTier,[^\n]*, goToCreator\)/.test(component),
+  /const confirmPrimaryPlan = \(\) => planStep\.open\(primaryCtaTier,[\s\S]*?downgradePlanStepPrice\(primaryCtaTier, currency, region\), goToCreator\)/.test(component),
   'primary button follows the exact journey state and still sends the purchase through goToCreator')
 ok(component.includes('trialDowngradeFirstValueClickMetadata()'), 'first-film click uses closed metadata')
 ok(component.indexOf('window.location.assign(TRIAL_DOWNGRADE_FIRST_VALUE_HREF)') > 0 && component.indexOf("trackClosedEvent(\n      'trial_downgrade_first_film_clicked'") < component.indexOf('window.location.assign(TRIAL_DOWNGRADE_FIRST_VALUE_HREF)'), 'click is persisted before navigation')

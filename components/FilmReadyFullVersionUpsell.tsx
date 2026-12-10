@@ -71,7 +71,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false,
       style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)', boxShadow: 'var(--sh-card)' }}>
       <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 850, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</p>
       <p style={{ margin: '8px 0 10px', fontSize: '0.84rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{copy.body}</p>
-      <a href={planStep.href(primaryCheckout)}
+      <a href={primaryCheckout}
         data-cta-primario="" onClick={event => planStep.follow(event, primaryCheckout, copy.tier, linhaUnica, () => { void trackEvent('film15_full_offer_clicked', {
           version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
           surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,
@@ -87,7 +87,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false,
       <p data-kineo="film15-full-version-billing" style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{linhaUnica}</p>
       {showGuarantee ? <p data-kineo="film15-full-version-guarantee" style={{ margin: '4px 0 0', fontSize: '0.72rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{MONEY_BACK_GUARANTEE}</p> : null}
       {showStarterAlternative && (
-        <a href={planStep.href(alternateStarterCheckout)} data-kineo="film15-full-version-starter"
+        <a href={alternateStarterCheckout} data-kineo="film15-full-version-starter"
           onClick={event => planStep.follow(event, alternateStarterCheckout, 'starter', original.billing, () => { void trackEvent('film15_full_offer_clicked', {
             version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
             surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,
@@ -99,7 +99,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false,
       )}
       {/* KINEO-VERSAO-COMPLETA-STARTER-1111 — o Creator como 2ª opção do MESMO filme guardado (o servidor lê `plan=creator`). */}
       {copy.more && !umaOferta ? (/* KINEO-FUNIL2-0112 — no quadro único, uma oferta só: o Creator sai desta tela (fica no /pricing) */
-        <a href={planStep.href(creatorCheckout)} data-kineo="film15-full-version-creator"
+        <a href={creatorCheckout} data-kineo="film15-full-version-creator"
           onClick={event => planStep.follow(event, creatorCheckout, 'basic', copy.more ?? '', () => { void trackEvent('film15_full_offer_clicked', {
             version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
             surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,
