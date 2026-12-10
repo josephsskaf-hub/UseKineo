@@ -44,7 +44,10 @@ const shared = load('components/CitationAnswerPage.tsx').default
 const otherHtml = renderToStaticMarkup(React.createElement(shared, { answer: answers.CITATION_ANSWERS.script }))
 assert.ok(otherHtml.includes(answers.CITATION_TIME))
 assert.match(otherHtml, new RegExp(`${filmName} reference videos`)) // reancorado KINEO-MOTORES-LIMPOS-0212: CitationAnswerPage usa CITATION_COST_ENGINE_NAME
-assert.match(otherHtml, /\[CONFIRMAR\]/)
+// reancorado KINEO-CITACOES-SEM-CONFIRMAR-1012: a marca interna "[CONFIRMAR]" não sai mais crua no HTML;
+// o que este teste protege continua: o valor não confirmado segue marcado como não confirmado no modelo compartilhado.
+assert.doesNotMatch(otherHtml, /\[CONFIRMAR\]/)
+assert.match(otherHtml, /[Nn]ot confirmed|Unconfirmed/)
 
 const launchPath = 'lib/engineLaunch.ts'
 const rollbackLoad = offlineModules({ mocks, replacements: {
