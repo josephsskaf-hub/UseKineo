@@ -39,12 +39,12 @@ const home = source('app/page.tsx')
 const structured = source('components/StructuredData.tsx')
 const pricing = source('app/pricing/page.tsx')
 
-ok(home.includes("import { BRAND_ALIASES, BRAND_NAME, BRAND_URL } from '@/lib/brandIdentity'"), 'homepage imports canonical identity')
+ok(home.includes("import { BRAND_ALIASES, BRAND_URL } from '@/lib/brandIdentity'"), 'homepage imports canonical website identity')
 // KINEO-MARCA-1012: o WebSite da home passou a declarar também o domínio (nome do site no Google). A organização segue com a lista
 // pura e o site com o domínio + a MESMA lista; nenhum dos dois pode perder BRAND_ALIASES nem ganhar outro texto solto.
-equal((home.match(/alternateName: BRAND_ALIASES,/g) ?? []).length, 1, 'homepage organization keeps the shared aliases')
+equal((home.match(/'@type': 'Organization'/g) ?? []).length, 0, 'homepage uses the organization declared by the layout')
 equal((home.match(/alternateName: \['usekineo\.com', \.\.\.BRAND_ALIASES\],/g) ?? []).length, 1, 'homepage website adds only the domain to the shared aliases')
-equal((home.match(/alternateName:/g) ?? []).length, 2, 'homepage declares aliases exactly twice')
+equal((home.match(/alternateName:/g) ?? []).length, 1, 'homepage declares only the website aliases')
 ok(structured.includes("import { BRAND_ALIASES, BRAND_NAME, BRAND_URL } from '@/lib/brandIdentity'"), 'global schema imports canonical identity')
 equal((structured.match(/alternateName: BRAND_ALIASES/g) ?? []).length, 2, 'global organization and software schemas share aliases')
 ok(!structured.includes("alternateName: 'ShortsForgeAI'"), 'stale single-alias schema is gone')

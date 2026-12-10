@@ -113,6 +113,7 @@ const softwareApplicationSchema = {
   alternateName: BRAND_ALIASES,
   disambiguatingDescription: BRAND_DISAMBIGUATION,
   url: BRAND_URL,
+  publisher: { '@id': organizationSchema['@id'] },
   applicationCategory: 'MultimediaApplication',
   applicationSubCategory: 'AI Video Generator',
   operatingSystem: 'Web',
