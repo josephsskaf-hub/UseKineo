@@ -69,13 +69,49 @@ const COOKIE_MAX_AGE = 90 * 24 * 60 * 60 // 90 days, in seconds — matches /a/[
 
 // Kept in one place so the burned frame, this redirect and any future report
 // can never drift apart.
-// AQUISICAO T2 (14/08) — quem digita usekineo.com/free ACABOU DE VER um video
-// nosso: e o trafego de maior intencao da casa. A home converteu esse trafego
-// pior que as paginas-ferramenta (medicao 14/08: ferramentas 41-67% de clique
-// para o produto, artigos/home genericos ~0%). O destino vira a ferramenta
-// "faca o seu gratis" — mesma UTM, mesmo cookie first-touch, so a pontaria
-// mudou. A URL queimada nos videos continua /free e nunca muda.
-const TARGET = '/free-ai-shorts-generator?utm_source=watermark&utm_medium=video&utm_campaign=free_fast'
+// PONTE-DESTINO-1012 (10/12 20:14, decisão da CEO sobre avaliação do dono no
+// celular em 390 px): tráfego de rede social e marca d'água chega pelo celular,
+// onde a home `/` é a porta limpa com filme e caixa de texto (sem o excesso de
+// texto de /free-ai-shorts-generator ou /text-to-video-shorts). Reversível em
+// 1 commit; mede 14 dias pelo utm_source=watermark. A URL queimada nos vídeos
+// continua /free e nunca muda.
+const TARGET_PATH = '/'
+const DEFAULT_WATERMARK_UTMS = [
+  ['utm_source', 'watermark'],
+  ['utm_medium', 'video'],
+  ['utm_campaign', 'free_fast'],
+] as const
+const ALLOWED_TRACKING_PARAM = /^(?:utm_source|utm_medium|utm_campaign|utm_content|utm_term|ref|gclid|msclkid|fbclid|ttclid)$/
+const TARGET = `${TARGET_PATH}?utm_source=watermark&utm_medium=video&utm_campaign=free_fast`
+
+function resolveFreeRedirect(reqUrl: URL): { dest: URL; hasExplicitSource: boolean } {
+  const dest = new URL(TARGET_PATH, reqUrl.origin)
+  const sanitized = new Map<string, string>()
+
+  for (const [key, raw] of Array.from(reqUrl.searchParams.entries())) {
+    if (!ALLOWED_TRACKING_PARAM.test(key)) continue
+    const val = raw.trim()
+    if (!val) continue
+    sanitized.set(key, val.slice(0, 120))
+  }
+
+  // VOLTA FOCAL PONTE-DESTINO (kineo 3d 21:00): resolve `utm_source` uma única
+  // vez a partir dos parâmetros sanitizados (mesmo com chaves repetidas como
+  // `?utm_source=&utm_source=kineo_user`), garantindo consistência entre a URL
+  // montada e a decisão de gravar cookie/evento `watermark_landing`.
+  const hasExplicitSource = sanitized.has('utm_source')
+  if (!hasExplicitSource) {
+    for (const [k, v] of DEFAULT_WATERMARK_UTMS) {
+      dest.searchParams.set(k, v)
+    }
+  }
+
+  for (const [k, v] of Array.from(sanitized.entries())) {
+    dest.searchParams.set(k, v)
+  }
+
+  return { dest, hasExplicitSource }
+}
 
 /** Teto do tempo que a medição pode roubar do redirect. Estourou, o visitante
  *  vai embora para o produto e o evento se perde — nessa ordem de prioridade. */
@@ -83,12 +119,18 @@ const EVENT_TIMEOUT_MS = 800
 
 export async function GET(req: NextRequest) {
   try {
-    const res = NextResponse.redirect(new URL(TARGET, req.nextUrl.origin), 307)
+    const { dest, hasExplicitSource } = resolveFreeRedirect(req.nextUrl)
+    const res = NextResponse.redirect(dest, 307)
 
     // FIRST-TOUCH: never overwrite an existing stamp. A viewer who arrived from
     // an affiliate link or an SEO page weeks ago and only now types the
     // watermark URL was not acquired by the watermark.
-    const firstTouch = !req.cookies.get(COOKIE)?.value
+    // VOLTA PONTE-DESTINO (kineo 3d 19:59/20:28): só grava cookie `kineo_wm_src`
+    // e evento `watermark_landing` na digitação pura (sem `utm_source` explícito);
+    // links atribuídos (ex.: `utm_source=kineo_user&utm_medium=video_desc`) levam
+    // sua própria origem no redirect sem contaminar a coorte de marca d'água nem
+    // gravar UTM livre no evento.
+    const firstTouch = !hasExplicitSource && !req.cookies.get(COOKIE)?.value
     if (firstTouch) {
       res.cookies.set(COOKIE, COOKIE_VALUE, {
         maxAge: COOKIE_MAX_AGE,
