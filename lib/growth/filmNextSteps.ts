@@ -1,7 +1,7 @@
 // The CEO enables both surfaces together after the visual review.
 export const LIBRARY_NEXT_STEPS_0412 = false
 
-export type NextStepKind = 'continue' | 'related'
+export type NextStepKind = 'continue' | 'related' | 'plans'
 export type NextStepSurface = 'library' | 'delivery'
 export const NEXT_STEP_SHOWN = 'film_next_step_shown'
 export const NEXT_STEP_CLICKED = 'film_next_step_clicked'

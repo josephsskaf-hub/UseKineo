@@ -11,7 +11,7 @@ import { engineLabelFor } from '@/lib/engineLabel'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { downloadVideoFile } from '@/lib/videoDownload'
 import { abrirProximoEpisodio, proximoEpisodioOcupado, ROTULO_ESPERANDO, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
-import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
+import { LIBRARY_NEXT_STEPS_0412, NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import {
   buildEpisode2CardModel,
@@ -23,6 +23,7 @@ import {
   type LibraryEpisode2Draft,
 } from '@/lib/library/libraryCinema0912'
 import ShareMenu0912 from './ShareMenu0912'
+import FilmNextSteps from './FilmNextSteps'
 import './libraryCinema0912.css'
 
 type FilterKind = 'all' | 'ready' | 'favorites'
@@ -298,6 +299,7 @@ export default function LibraryCinema0912({
   }
 
   const activeSrc = activeFilm ? filmPlayableUrl(activeFilm) : null
+  const activeHasEpisodeHero = Boolean(activeFilm && episode2?.parentVideoId === activeFilm.id && ep2Model)
   const activeEngine = activeFilm ? engineLabelFor(activeFilm.quality_mode, activeFilm.engine_used) : null
 
   return (
@@ -533,6 +535,12 @@ export default function LibraryCinema0912({
                 ↻ Remake
               </Link>
             </div>
+            {LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
+              <FilmNextSteps videoId={activeFilm.id} title={activeFilm.title} surface="library"
+                engine={activeFilm.quality_mode} duration={activeFilm.duration}
+                showContinue={!activeHasEpisodeHero || ep2Model?.needsPlan === true}
+                showPlans={!activeHasEpisodeHero || ep2Model?.needsPlan !== true} />
+            )}
           </div>
         </section>
       )}
