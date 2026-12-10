@@ -157,7 +157,10 @@ const nextConfig = {
       { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
       { key: 'Referrer-Policy', value: 'no-referrer' },
       { key: 'Cache-Control', value: 'private, no-store' },
-    ] }]
+    ] }, {
+      source: '/v/:id/opengraph-image',
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+    }]
   },
   async redirects() {
     return [

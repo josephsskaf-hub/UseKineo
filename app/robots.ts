@@ -45,7 +45,7 @@ const SEARCH_INDEX_CRAWLERS = ['Bingbot']
 // do DISALLOW: /create/film é a URL final dos anúncios no Google Ads e hoje
 // /create/* é entrada pública sem login (mantida fora do índice via noindex
 // no metadata das próprias páginas, nunca por robots.txt).
-const DISALLOW = ['/api/', '/generate', '/history', '/checkout/', '/admin', '/v2', '/revive', '/studio/create']
+const DISALLOW = ['/api/', '/generate', '/history', '/checkout/', '/admin', '/v2', '/revive', '/studio/create', '/signup?', '/login?']
 
 // KINEO-AEO-FACTS — rotas rastreáveis em ALLOW:
 //   /llms.txt   — via constante LLMS_TXT_PATH (documenta intenção e protege).
