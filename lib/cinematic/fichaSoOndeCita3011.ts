@@ -20,6 +20,7 @@
 import { semFichaDoPlano, trechosDaFichaDoPlano } from '@/lib/cinematic/fichaReprovada1911'
 import { descricaoDoSerPersonificado } from '@/lib/cinematic/seresFieis'
 import { ESPECIES_DA_FOLHA } from '@/lib/cinematic/folhaDePersonagem'
+import { PESSOA_AMPLA_0112_RE } from '@/lib/cinematic/elencoCanonico0112' // KINEO-UM-ROSTO-POR-PAPEL-1012
 
 export type ModoFichaSoOndeCita = 'off' | 'internal' | 'all'
 /** CEO 30/11: 'internal' = só a conta exata do ensaio (isDryRunAccount); 'all' só com revisor independente, prova e o sim da CEO. */
@@ -47,6 +48,8 @@ export interface RelatoFichaSoOndeCita {
   /** personagens cegos por língua (ninguém citado e ficha do autor): ficaram como hoje */
   cegos: string[]
   mudou: boolean
+  /** KINEO-UM-ROSTO-POR-PAPEL-1012 — só com a chave ligada (ausente = o relato de antes, byte a byte) */
+  um_rosto_por_papel?: RelatoUmRostoPorPapel1012
 }
 
 const norm = (s: unknown) => String(s ?? '').normalize('NFC')
@@ -139,6 +142,118 @@ function formasDoNucleo0312(p: PersonagemDaFicha): string[] {
   return f
 }
 
+// ═══ KINEO-UM-ROSTO-POR-PAPEL-1012 [CEO 09/12 ~23:40, conserto nº 1 da nota: "um rosto para dois papéis"; docs/semana-3/FILMES-ABAIXO-DE-8-0912.md] ═══════
+// Dois filmes reais com DUAS pessoas na história e UMA ficha no elenco, a ficha em todo plano:
+//   b9c26fdd (pescador, conta pagante, Kling 4 com referência): "[man fishing at sea sunrise] A year of fishing... no fish caught." e "[young man fishing
+//     catches fish] Nearby, a young man catches plenty of fish." O elenco tinha só "the young man"; o "man" do plano 1 contava como ele (núcleo e pessoa
+//     sem nome) e o "he" do plano 2 também. Com a ficha e o @Image1 nos dois, o pescador e o rapaz saíram a MESMA pessoa.
+//   bd6f2e69 (faroeste, image-to-video): a camada da época leu "the mayor" como o protagonista sem nome e pôs a ficha dele nas cenas; o passe a deixava
+//     ("ficha de alguém que não está no elenco") e o forasteiro dos planos 1-3 saiu com o rosto do prefeito do plano 4.
+// Com a chave ligada, no passe final, pelo texto do AUTOR de cada plano (fala + marcador):
+//   (a) o marcador nomeia OUTRO papel humano (PESSOA_RE de elencoCanonico0112, a lista larga, + os compostos -man/-woman/-ologist/-keeper/-maker/-worker/
+//       -fighter + prefeito, conselho, xerife…) e a fala não tem o personagem como sujeito (nome, pronome sujeito, 1ª/2ª pessoa, pessoa sem nome): a ficha
+//       dele sai do plano;
+//   (b) o MESMO núcleo com OUTRO modificador: com o personagem "the young man", o "man" nu ou com artigo ANTES da 1ª menção "young man" do filme, ou com
+//       outro modificador ("old man", "another man"), é outra pessoa — não cita o personagem nem como núcleo, nem como pessoa sem nome;
+//   o pronome de 3ª pessoa sem objeto ("he", "his"; "her"/"him" objeto põe o personagem na cena) cujo antecedente é essa outra pessoa — a última citada
+//   antes dele no plano, ou o plano anterior em que só ela aparece — não cita o personagem;
+//   a ficha SEM dono no elenco (o "the mayor" da época) fica só no plano que cita o papel dela; o papel que o filme nunca cita fica como hoje.
+// O plano que perde a ficha fica com a ação do autor (em positivo); o @Image do personagem sai pela presença (presencaSemUmRosto1012, na rota).
+// Desligada, ou sem outra pessoa no texto do autor = byte a byte o de antes. Guardião com mutantes: scripts/test-um-rosto-por-papel-1012.mjs.
+export type ModoUmRostoPorPapel1012 = 'off' | 'internal' | 'public'
+/** CEO 09/12: 'internal' (a casa: isDryRunAccount ou isInternalEmail) até a prova paga (~US$ 2,46, com o sim do dono). Voltar: 'off'. */
+export const UM_ROSTO_POR_PAPEL_1012: ModoUmRostoPorPapel1012 = 'internal'
+export const umRostoPorPapelLigado = (modo: ModoUmRostoPorPapel1012, casa: boolean): boolean => modo === 'public' || (modo === 'internal' && casa)
+export const UM_ROSTO_POR_PAPEL_1012_VERSAO = 'um_rosto_por_papel_1012_v1'
+export type RegraUmRosto1012 = 'a' | 'b' | 'pronome' | 'sem_dono'
+export interface RelatoUmRostoPorPapel1012 {
+  versao: string
+  /** a outra pessoa lida no texto do autor, por plano (1-based): o papel e a regra que a achou */
+  outros: Array<{ plano: number; papel: string; regra: 'a' | 'b' }>
+  /** os planos que perderam a ficha por esta regra, e de quem (a rota tira o @Image desses) */
+  sem_ficha: Array<{ plano: number; nome: string; regra: RegraUmRosto1012 }>
+}
+const PAPEIS_EXTRA_1012 = 'mayor|council|councilor|councillor|sheriff|deputy|judge|jury|governor|president|senator|politician|banker|bartender|outlaw|bandit|gunslinger|villain|coworker|co-worker|stranger|leader|commander|emperor|pharaoh|scientist|researcher|reporter|journalist|courtier|servant|maid|butler|priest|townsfolk|townspeople'
+const COMPOSTO_1012 = '\\p{L}{2,}(?:man|men|woman|women|ologists?|icians?|ographers?|keepers?|makers?|workers?|fighters?)'
+/** Gente por papel: a lista larga da casa + o que ela não tem + os compostos. Nunca uma lista fechada de "outros" (o 0312 era). */
+const PAPEL_1012_RE = new RegExp(`${PESSOA_AMPLA_0112_RE.source}|(?<![\\p{L}\\p{N}])(?:(?:${PAPEIS_EXTRA_1012})s?|${COMPOSTO_1012})(?![\\p{L}\\p{N}])`, 'giu')
+/** Palavra de gente que pode ser o PRÓPRIO personagem dito de outro jeito (a pessoa sem nome, o grupo, o herói): nunca é "outra pessoa" por (a). */
+const AMBIGUO_1012 = new Set(['man', 'men', 'woman', 'women', 'boy', 'boys', 'girl', 'girls', 'guy', 'guys', 'lady', 'ladies', 'kid', 'kids', 'child', 'children', 'person', 'persons', 'people', 'someone', 'somebody', 'everyone', 'anyone', 'teen', 'teens', 'teenager', 'teenagers', 'student', 'students', 'baby', 'babies', 'toddler', 'toddlers', 'human', 'humans', 'gentleman', 'gentlemen', 'youth', 'crowd', 'crowds', 'family', 'families', 'audience', 'staff', 'narrator', 'hero', 'heroes', 'heroine', 'heroines'])
+/** Compostos em -man que não são papel de gente. */
+const NAO_PAPEL_1012 = new Set(['talisman', 'talismans', 'caiman', 'caimans', 'cayman', 'ottoman', 'ottomans', 'roman', 'romans', 'german', 'germans'])
+/** Coletivo: nunca é o antecedente de "he"/"she". */
+const COLETIVO_1012 = new Set(['council', 'jury', 'committee', 'board', 'government', 'police', 'army', 'troops', 'townsfolk', 'townspeople'])
+const plural1012 = (w: string) => /(?:men|ies|ren)$/u.test(w) || (/s$/u.test(w) && !/(?:ss|us)$/u.test(w))
+const singular1012 = (w: string) => w.replace(/men$/u, 'man').replace(/ies$/u, 'y').replace(/(?<=(?:s|x|ch|sh))es$/u, '').replace(/(?<!s)s$/u, '')
+/** Artigo, demonstrativo e possessivo antes do núcleo: não mudam quem é ("the man", "his man"). */
+const DETERMINANTE_1012 = new Set(['the', 'a', 'an', 'this', 'that', 'these', 'those', 'same', 'his', 'her', 'their', 'our', 'my', 'your', 'its', 'one', 'each', 'every', 'no', 'any', 'some', 'said'])
+/** O núcleo do papel: a última palavra do `nucleo`, ou do nome sem artigo. */
+const nucleo1012 = (p: PersonagemDaFicha): string => norm(p.nucleo).trim().toLowerCase().split(/\s+/u).pop() || (norm(p.nome).trim().toLowerCase().replace(ARTIGO_RE, '').split(/[\s,]+/u).filter(Boolean).pop() ?? '')
+type Ocorrencia1012 ={ pos: number; fim: number; outro: boolean }
+/** (b) As menções do núcleo do personagem de papel com modificador ("the young man" → "man") no texto do autor de cada plano: `outro` = outra pessoa (o núcleo
+ *  nu/com artigo antes da 1ª menção com o modificador, ou com outro modificador). null = a regra não vale para ele (nome próprio, papel de uma palavra, ou
+ *  o filme nunca diz o modificador dele — sem a 1ª menção não há como separar). */
+export function nucleoComOutroModificador1012(p: PersonagemDaFicha, textos: readonly string[]): Ocorrencia1012[][] | null {
+  if (temNomeProprio(p) || (p.tipo ?? 'humano') !== 'humano') return null
+  const pal = norm(p.nome).trim().toLowerCase().replace(ARTIGO_RE, '').split(/[\s,]+/u).filter(Boolean)
+  const nucleo = nucleo1012(p)
+  const iN = pal.lastIndexOf(nucleo)
+  if (nucleo.length < 2 || iN < 1) return null
+  const mods = new Set(pal.slice(0, iN))
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:([\\p{L}'’-]+)\\s+)?(${escapa(nucleo)})(?:'s|’s)?(?![\\p{L}\\p{N}])`, 'giu')
+  const achadas = textos.map((t) => [...norm(t).matchAll(re)].map((m) => { const prev = (m[1] ?? '').toLowerCase(); const pos = (m.index ?? 0) + m[0].toLowerCase().lastIndexOf(nucleo, m[0].length - 1); return { pos, fim: pos + nucleo.length, prev } }))
+  const primeiraEu = achadas.findIndex((l) => l.some((o) => mods.has(o.prev)))
+  if (primeiraEu < 0) return null
+  // [teste do faroeste] "mysterious stranger" ao lado de "skilled stranger" é a MESMA pessoa com outro adjetivo: só o CONTRASTE separa ("another man", "an old man"
+  // contra "the young man"); o núcleo nu/com artigo separa só num plano ANTES do plano da 1ª menção com o modificador (no mesmo plano fica ambíguo: fica ele)
+  const contraste = new Set(['another', 'other', 'second', 'third', 'different', ...[...mods].flatMap((m) => OPOSTO_1012[m] ?? [])])
+  return achadas.map((l, k) => l.map((o) => {
+    const neutro = !o.prev || DETERMINANTE_1012.has(o.prev)
+    return { pos: o.pos, fim: o.fim, outro: !mods.has(o.prev) && (contraste.has(o.prev) || (neutro && k < primeiraEu)) }
+  }))
+}
+/** O modificador que diz OUTRA pessoa contra o do personagem (idade e tamanho). */
+const OPOSTO_1012: Record<string, string[]> = {
+  young: ['old', 'older', 'elderly', 'aged', 'grey-haired', 'gray-haired'], younger: ['old', 'older', 'elderly'], youthful: ['old', 'older', 'elderly'], teenage: ['old', 'older', 'elderly', 'grown'],
+  old: ['young', 'younger', 'teenage', 'youthful'], older: ['young', 'younger'], elderly: ['young', 'younger', 'teenage', 'youthful'], aged: ['young', 'younger'],
+  tall: ['short'], short: ['tall'], big: ['little', 'small'], little: ['big', 'tall'], small: ['big', 'tall'],
+}
+/** Os papéis de OUTRA gente num texto (a regra a): fora o próprio elenco, as palavras ambíguas e os falsos compostos. */
+function papeisDeOutros1012(t: string, proprias: ReadonlySet<string>): Array<{ pos: number; papel: string; antecedente: boolean }> {
+  const out: Array<{ pos: number; papel: string; antecedente: boolean }> = []
+  for (const m of norm(t).matchAll(PAPEL_1012_RE)) {
+    const w = m[0].toLowerCase()
+    if (proprias.has(w) || proprias.has(singular1012(w)) || AMBIGUO_1012.has(w) || NAO_PAPEL_1012.has(w)) continue
+    out.push({ pos: m.index ?? 0, papel: singular1012(w), antecedente: !plural1012(w) && !COLETIVO_1012.has(w) })
+  }
+  return out
+}
+/** A ficha sem dono no elenco ("Named character in this shot: the mayor, a man in his thirties…"): o papel dela, quando é UM papel de gente sem nome próprio. */
+export function donoDePapel1012(trecho: string): PersonagemDaFicha | null {
+  const corpo = norm(trecho).replace(ROTULO_RE, '')
+  const cabecas = corpo.split(/;\s*/u).map((x) => (x.split(',')[0] ?? '').trim()).filter((x) => x && !/^(?:appearance anchors|origin)\b/iu.test(x))
+  const papeis = cabecas.filter((c) => { const u = c.split(/\s+/u).pop() ?? ''; return new RegExp(`^(?:${PAPEL_1012_RE.source})$`, 'iu').test(u) })
+  if (papeis.length !== 1 || cabecas[0] !== papeis[0]) return null
+  const nome = papeis[0], semA = nome.replace(ARTIGO_RE, '')
+  const ultima = (semA.split(/\s+/u).pop() ?? '').toLowerCase()
+  if (semA.split(/\s+/u).length > 4 || semA.split(/\s+/u).some((w) => /^\p{Lu}/u.test(w)) || AMBIGUO_1012.has(ultima) || NAO_PAPEL_1012.has(ultima)) return null
+  return { nome, tipo: 'humano', origem: 'ficha_sem_dono' }
+}
+/** A presença do @Image por plano: o plano que perdeu a ficha do personagem da referência por esta regra não leva a frase dele (false); o resto, a leitura de
+ *  antes (a presença já dada, ou null = a regra do montador). Sem plano desta regra = a MESMA referência. */
+export function presencaSemUmRosto1012<R extends { nomes: readonly string[]; presenca?: ReadonlyArray<boolean | null>; segundo?: { nomes: readonly string[]; presenca?: ReadonlyArray<boolean | null> } }>(ref: R, relato: RelatoUmRostoPorPapel1012 | null | undefined, nPlanos: number): R {
+  if (!relato || !relato.sem_ficha.length || nPlanos < 1) return ref
+  const fora = (nomes: readonly string[]) => new Set(relato.sem_ficha.filter((x) => nomes.some((n) => semArtigo(n) === semArtigo(x.nome))).map((x) => x.plano - 1))
+  const nova = (nomes: readonly string[], antes: ReadonlyArray<boolean | null> | undefined): ReadonlyArray<boolean | null> | null => {
+    const f = fora(nomes)
+    if (!f.size) return null
+    return Array.from({ length: nPlanos }, (_x, i) => (f.has(i) ? false : Array.isArray(antes) && antes.length === nPlanos ? antes[i] ?? null : null))
+  }
+  const p1 = nova(ref.nomes, ref.presenca), p2 = ref.segundo ? nova(ref.segundo.nomes, ref.segundo.presenca) : null
+  if (!p1 && !p2) return ref
+  return { ...ref, ...(p1 ? { presenca: p1 } : {}), ...(p2 && ref.segundo ? { segundo: { ...ref.segundo, presenca: p2 } } : {}) }
+}
+
 // ── (c) o roteiro diz que o personagem NÃO é gente ───────────────────────────────────────────────────────────────────────────────────────────
 /** Comida e bicho nas línguas dos roteiros, para o nome da espécie em inglês (a ficha da coisa é escrita em inglês). */
 const ESPECIE_TRADUZIDA: Record<string, string> = {
@@ -212,11 +327,36 @@ export function donosDoTrecho(trecho: string, elenco: readonly PersonagemDaFicha
  * O passe final. `planos` = os prompts que vão ao still e ao motor; `textos` = o texto do autor de cada plano (mesma ordem); `roteiro` = o roteiro
  * inteiro (para o aposto e o "it"). Devolve os prompts (iguais quando nada muda) e o relato.
  */
-export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly TextoDoPlano[]; elenco: readonly PersonagemDaFicha[]; roteiro: string; /** false no plano do Kling 4 (teto de 512): a ficha da coisa já veio da cena; aqui só sai a de gente */ acrescentarSer?: boolean }): { planos: string[]; relato: RelatoFichaSoOndeCita } {
+export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly TextoDoPlano[]; elenco: readonly PersonagemDaFicha[]; roteiro: string; /** false no plano do Kling 4 (teto de 512): a ficha da coisa já veio da cena; aqui só sai a de gente */ acrescentarSer?: boolean; /** KINEO-UM-ROSTO-POR-PAPEL-1012 — a chave decidida pela rota (umRostoPorPapelLigado); ausente/false = byte a byte o de antes */ umRosto?: boolean }): { planos: string[]; relato: RelatoFichaSoOndeCita } {
   const planos = a.planos.map((p) => String(p ?? ''))
   const relato: RelatoFichaSoOndeCita = { versao: FICHA_SO_ONDE_CITA_VERSAO, sem_ficha: [], ser_personificado: [], nao_humanos: [], sem_protagonista: false, trechos_sem_folha: [], cegos: [], mudou: false }
   if (!planos.length || !a.elenco.length || a.textos.length !== planos.length) return { planos, relato }
   const textos = a.textos.map((t) => `${norm(t.fala)} ${norm(t.marcador)}`.trim())
+  // KINEO-UM-ROSTO-POR-PAPEL-1012 — o texto de cada personagem sem as menções da OUTRA pessoa de mesmo núcleo (b); as outras pessoas por papel (a) e por núcleo (b)
+  const um = a.umRosto === true
+  const r1012: RelatoUmRostoPorPapel1012 = { versao: UM_ROSTO_POR_PAPEL_1012_VERSAO, outros: [], sem_ficha: [] }
+  const proprias1012 = new Set(a.elenco.flatMap((p) => [...chavesDoPersonagem(p), ...formasDoNucleo0312(p)].map((w) => w.toLowerCase())))
+  const ocorrenciasB = new Map<string, Ocorrencia1012[][]>()
+  if (um) for (const p of a.elenco) { const o = nucleoComOutroModificador1012(p, textos); if (o && o.some((l) => l.some((x) => x.outro))) ocorrenciasB.set(p.nome, o) }
+  const textoDe = (p: PersonagemDaFicha, k: number): string => { const o = ocorrenciasB.get(p.nome)?.[k]; if (!o) return textos[k]; let t = textos[k]; for (const x of o) if (x.outro) t = t.slice(0, x.pos) + ' '.repeat(x.fim - x.pos) + t.slice(x.fim); return t }
+  type Pessoa1012 = { pos: number; outro: string | null; antecedente: boolean }
+  const pessoas1012: Pessoa1012[][] = textos.map((t, k) => {
+    if (!um) return []
+    const l: Pessoa1012[] = []
+    for (const p of a.elenco) for (const c of chavesDoPersonagem(p)) for (const m of textoDe(p, k).matchAll(new RegExp(palavra(c).source, 'giu'))) l.push({ pos: m.index ?? 0, outro: null, antecedente: true })
+    for (const x of papeisDeOutros1012(t, proprias1012)) l.push({ pos: x.pos, outro: x.papel, antecedente: x.antecedente })
+    for (const [nome, o] of ocorrenciasB) for (const x of o[k]) if (x.outro) l.push({ pos: x.pos, outro: nucleo1012(a.elenco.find((e) => e.nome === nome)!), antecedente: true })
+    return l.sort((x, y) => x.pos - y.pos)
+  })
+  if (um) textos.forEach((t, k) => {
+    for (const x of papeisDeOutros1012(norm(a.textos[k].marcador), proprias1012)) r1012.outros.push({ plano: k + 1, papel: x.papel, regra: 'a' })
+    for (const [nome, o] of ocorrenciasB) if (o[k].some((x) => x.outro)) r1012.outros.push({ plano: k + 1, papel: nucleo1012(a.elenco.find((e) => e.nome === nome)!), regra: 'b' })
+  })
+  // o antecedente do pronome de 3ª pessoa: a última pessoa citada ANTES dele no plano; sem ninguém antes, o plano anterior com gente se ele só tinha a outra pessoa
+  const posTerceira = (t: string) => { const tt = TURCO_RE.test(t) ? t : t.replace(/(?<![\p{L}\p{N}'’])(?:o|ona|onu|onun)(?![\p{L}\p{N}'’])/giu, (m) => ' '.repeat(m.length)); return TERCEIRA_RE.exec(tt)?.index ?? -1 }
+  const alvoOutro1012: (string | null)[] = textos.map(() => null)
+  let anterior1012: { elenco: boolean; outro: string | null } | null = null
+  const causa1012 = new Map<string, (RegraUmRosto1012 | null)[]>(a.elenco.map((p) => [p.nome, textos.map(() => null)]))
   const primeiraNoFilme = textos.some((t) => citaPorPronome(t, PRIMEIRA_RE))
   const segundaNoFilme = textos.some((t) => SEGUNDA_RE.test(t))
   const protagonista = a.elenco.find((p) => p.protagonista) ?? a.elenco[0]
@@ -225,22 +365,34 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
   for (const p of a.elenco) { const e = especieNaoHumana(a.roteiro, p); if (e) { naoHumano.set(p.nome, e); relato.nao_humanos.push({ nome: p.nome, especie: e.especie, comida: e.comida }) } }
   // quem cada plano cita: pelo nome; o pronome de 3ª pessoa vale para quem já foi citado pelo nome até ali (com o gênero, quando há), e para o
   // protagonista antes de alguém ser citado; a pessoa sem nome, para o único protagonista humano; a 1ª e a 2ª pessoa, para o protagonista.
-  const peloNome = new Map(a.elenco.map((p) => { const ch = chavesDoPersonagem(p); return [p.nome, textos.map((t) => ch.some((c) => palavra(c).test(t)))] as const }))
+  const peloNome = new Map(a.elenco.map((p) => { const ch = chavesDoPersonagem(p); return [p.nome, textos.map((t, k) => ch.some((c) => palavra(c).test(um ? textoDe(p, k) : t)))] as const })) // KINEO-UM-ROSTO-POR-PAPEL-1012 (b): sem a outra pessoa de mesmo núcleo
+  if (um) for (const p of a.elenco) { const ch = chavesDoPersonagem(p); textos.forEach((t, k) => { if (!peloNome.get(p.nome)![k] && ch.some((c) => palavra(c).test(t))) causa1012.get(p.nome)![k] = 'b' }) }
+  const alvoDoPronome1012 = (k: number): string | null => {
+    const t = textos[k], i = posTerceira(t)
+    if (i < 0 || OBJETO_3_0312_RE.test(t)) return null // "arrested her", "on him": o personagem está na cena
+    const antes = pessoas1012[k].filter((x) => x.pos < i && x.antecedente)
+    if (antes.length) return antes[antes.length - 1].outro
+    return anterior1012 && !anterior1012.elenco ? anterior1012.outro : null
+  }
   const pronomeVale = (p: PersonagemDaFicha) => !naoHumano.has(p.nome) || naoHumano.get(p.nome)!.comida
   const protCitavel = !!protagonista && pronomeVale(protagonista)
   const unicoHumano = humanos.length <= 1 && (protagonista?.tipo ?? 'humano') === 'humano'
   const citados = new Map<string, boolean[]>(a.elenco.map((p) => [p.nome, textos.map(() => false)]))
   const forte0312 = new Map<string, boolean[]>(a.elenco.map((p) => [p.nome, textos.map(() => false)])) // KINEO-FICHA-FORA-DO-OUTRO-0312 — citado por nome, pessoa sem nome, 1ª ou 2ª pessoa
   const jaCitados: PersonagemDaFicha[] = []
-  textos.forEach((t, k) => {
-    const marca = (p: PersonagemDaFicha) => { citados.get(p.nome)![k] = true }
+  textos.forEach((t0, k) => {
+    const t = um ? textoDe(protagonista, k) : t0 // KINEO-UM-ROSTO-POR-PAPEL-1012 (b): o "man" da outra pessoa não é a pessoa sem nome (só o núcleo dela sai; pronome e 1ª/2ª pessoa ficam)
+    const marca =(p: PersonagemDaFicha) => { citados.get(p.nome)![k] = true }
     for (const p of a.elenco) if (peloNome.get(p.nome)![k]) marca(p)
     if (citaPorPronome(t, TERCEIRA_RE)) {
       const masc = MASCULINO_RE.test(t), fem = FEMININO_RE.test(t)
       const cabe = (p: PersonagemDaFicha) => pronomeVale(p) && (!p.genero || (masc && p.genero === 'man') || (fem && p.genero === 'woman') || (!masc && !fem))
       const alvos = jaCitados.filter(cabe)
-      if (alvos.length) alvos.forEach(marca); else if (protCitavel && !jaCitados.length) marca(protagonista)
+      const outro1012 = um ? alvoDoPronome1012(k) : null // KINEO-UM-ROSTO-POR-PAPEL-1012 — o "he" da OUTRA pessoa não cita o personagem
+      if (outro1012) { alvoOutro1012[k] = outro1012; for (const p of alvos.length ? alvos : protCitavel && !jaCitados.length ? [protagonista] : []) causa1012.get(p.nome)![k] = 'pronome' }
+      else if (alvos.length) alvos.forEach(marca); else if (protCitavel && !jaCitados.length) marca(protagonista)
     }
+    if (um && protCitavel && unicoHumano && !PESSOA_SEM_NOME_RE.test(t) && PESSOA_SEM_NOME_RE.test(t0)) causa1012.get(protagonista.nome)![k] = 'b'
     if (protCitavel && unicoHumano && PESSOA_SEM_NOME_RE.test(t)) marca(protagonista)
     if (protCitavel && primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE)) marca(protagonista)
     if (protCitavel && segundaNoFilme && SEGUNDA_RE.test(t)) marca(protagonista)
@@ -248,6 +400,11 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
     for (const p of a.elenco) if (peloNome.get(p.nome)![k]) forte0312.get(p.nome)![k] = true
     if (protCitavel && ((unicoHumano && PESSOA_SEM_NOME_RE.test(t)) || (primeiraNoFilme && citaPorPronome(t, PRIMEIRA_RE)) || (segundaNoFilme && SEGUNDA_RE.test(t)))) forte0312.get(protagonista.nome)![k] = true
     for (const p of a.elenco) if (peloNome.get(p.nome)![k] && !jaCitados.includes(p)) jaCitados.push(p)
+    if (um) { // KINEO-UM-ROSTO-POR-PAPEL-1012 — quem o plano mostrou por último, para o pronome do plano seguinte
+      const elenco = a.elenco.some((p) => citados.get(p.nome)![k]), outros = pessoas1012[k].filter((x) => x.outro && x.antecedente)
+      const outro = alvoOutro1012[k] ?? (outros.length ? outros[outros.length - 1].outro : null)
+      if (elenco || outro) anterior1012 = { elenco, outro }
+    }
   })
   const semProtagonista = a.elenco.every((p) => p.origem === 'deterministica' && !temNomeProprio(p)) && [...citados.values()].every((c) => c.every((x) => !x))
   relato.sem_protagonista = semProtagonista
@@ -256,20 +413,53 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
   // KINEO-FICHA-FORA-DO-OUTRO-0312 — depois dos cegos e do sem protagonista (que leem a citação de antes): o plano citado só por pronome em que outro humano age
   const porOutro0312 = planos.map(() => new Set<string>())
   if (FICHA_FORA_DO_OUTRO_0312) for (const p of a.elenco) { if (naoHumano.has(p.nome) || relato.cegos.includes(p.nome)) continue; const c = citados.get(p.nome)!, f = forte0312.get(p.nome)!; planos.forEach((plano, k) => { if (c[k] && !f[k] && !SUJEITO_3_0312_RE.test(textos[k]) && possessivoSemObjeto0312(textos[k]) && outroAgeSemOPersonagem0312(plano, p)) { c[k] = false; porOutro0312[k].add(p.nome) } }) }
+  // KINEO-UM-ROSTO-POR-PAPEL-1012 (a) — o marcador nomeia OUTRA pessoa e a fala não tem o personagem como sujeito: ele não está no plano. Se com isso ele não
+  // ficasse em plano nenhum, nada muda (a ficha dele não some do filme por esta regra).
+  if (um) for (const p of a.elenco) {
+    if (naoHumano.has(p.nome) || relato.cegos.includes(p.nome)) continue
+    const c = citados.get(p.nome)!
+    const tira = planos.map((_pl, k) => {
+      const marcador = norm(a.textos[k].marcador).trim(), fala = norm(a.textos[k].fala)
+      if (!c[k] || peloNome.get(p.nome)![k] || !marcador) return false
+      const outroNoMarcador = papeisDeOutros1012(marcador, proprias1012).length > 0 || (ocorrenciasB.get(p.nome)?.[k] ?? []).some((x) => x.outro && x.pos >= textos[k].length - marcador.length)
+      if (!outroNoMarcador) return false
+      const falaM = textoDe(p, k).slice(0, fala.length)
+      return !(SUJEITO_3_0312_RE.test(fala) || primeiraPessoa(fala) || SEGUNDA_RE.test(fala) || (p === protagonista && unicoHumano && PESSOA_SEM_NOME_RE.test(falaM)))
+    })
+    if (tira.some(Boolean) && c.some((x, k) => x && !tira[k])) tira.forEach((t, k) => { if (t) { c[k] = false; causa1012.get(p.nome)![k] = 'a' } })
+  }
+  // a ficha sem dono no elenco ("the mayor" da época): fica no plano que cita o papel dela (pelo nome do papel ou pelo pronome que aponta para ele); o papel
+  // que o filme nunca cita fica como hoje
+  const papelCitado1012 = (d: PersonagemDaFicha, k: number): boolean => {
+    const ch = chavesDoPersonagem(d)
+    if (!textos.some((t) => ch.some((c) => palavra(c).test(t)))) return true
+    return ch.some((c) => palavra(c).test(textos[k])) || (alvoOutro1012[k] !== null && ch.includes(alvoOutro1012[k]!))
+  }
   const saida = planos.map((plano, k) => {
     const trechos = trechosDaFichaDoPlano(plano)
     if (!trechos.length) return plano
     const donos = trechos.map((t) => donosDoTrecho(t, a.elenco))
-    if (donos.some((d) => d.length === 0)) return plano // ficha de alguém que não está no elenco: não é nossa para julgar
+    let dePapel: Array<PersonagemDaFicha | null> = []
+    if (donos.some((d) => d.length === 0)) {
+      if (!um) return plano // ficha de alguém que não está no elenco: não é nossa para julgar
+      dePapel = trechos.map((t, i) => (donos[i].length === 0 ? donoDePapel1012(t) : null)) // KINEO-UM-ROSTO-POR-PAPEL-1012 — a não ser que seja UM papel de gente
+      if (dePapel.some((d, i) => donos[i].length === 0 && (!d || papelCitado1012(d, k)))) return plano
+    }
     const todos = [...new Set(donos.flat())]
     // a ficha que JÁ é da coisa (a banana com rosto que a cena recebeu) é do personagem certo: fica onde ele é citado
     const jaEDaCoisa = (p: PersonagemDaFicha) => { const e = naoHumano.get(p.nome); return !!e && trechos.filter((_t, i) => donos[i].includes(p)).every((t) => palavra(e.especie).test(t) && /not a human|anthropomorphic|no clothes/iu.test(t)) }
     const fica = (p: PersonagemDaFicha) => !semProtagonista && (!naoHumano.has(p.nome) || jaEDaCoisa(p)) && (relato.cegos.includes(p.nome) || (citados.get(p.nome)?.[k] ?? false))
     if (todos.some(fica)) return plano // alguém citado no plano: a ficha fica inteira (v1 não separa a ficha de duas pessoas)
     trechos.forEach((t, i) => { if (donos[i].every(semFolha)) relato.trechos_sem_folha.push(t) })
+    if (dePapel.length) relato.trechos_sem_folha = relato.trechos_sem_folha.filter((t) => !trechos.some((x, i) => x === t && donos[i].length === 0)) // KINEO-UM-ROSTO-POR-PAPEL-1012 — a ficha sem dono não é de quem fica sem folha
     let novo = semFichaDoPlano(plano).replace(/\s{2,}/gu, ' ').trim()
     const motivo = semProtagonista ? 'sem_protagonista' : todos.some((p) => naoHumano.has(p.nome)) ? 'nao_humano' : todos.some((p) => porOutro0312[k].has(p.nome)) ? 'outro_age' : 'nao_citado'
-    relato.sem_ficha.push({ plano: k + 1, nomes: todos.map((p) => p.nome), motivo })
+    const deP = dePapel.filter((d): d is PersonagemDaFicha => !!d)
+    relato.sem_ficha.push({ plano: k + 1, nomes: [...todos, ...deP].map((p) => p.nome), motivo })
+    if (um) { // KINEO-UM-ROSTO-POR-PAPEL-1012 — os planos que perderam a ficha por esta regra (a rota tira o @Image deles)
+      for (const p of todos) { const r = causa1012.get(p.nome)?.[k]; if (r) r1012.sem_ficha.push({ plano: k + 1, nome: p.nome, regra: r }) }
+      for (const d of deP) r1012.sem_ficha.push({ plano: k + 1, nome: d.nome, regra: 'sem_dono' })
+    }
     // a coisa personificada citada no plano ganha a ficha DELA (a banana com rosto), na forma da cláusula de sempre
     for (const p of todos) {
       const e = naoHumano.get(p.nome)
@@ -282,6 +472,7 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
   })
   relato.mudou = saida.some((p, k) => p !== planos[k])
   if (!relato.mudou) relato.trechos_sem_folha = []
+  if (um) relato.um_rosto_por_papel = r1012 // KINEO-UM-ROSTO-POR-PAPEL-1012
   return { planos: relato.mudou ? saida : planos, relato }
 }
 
