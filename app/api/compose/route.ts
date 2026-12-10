@@ -3016,8 +3016,18 @@ export async function POST(req: NextRequest) {
         `[compose] verbatim narration (speed=${explicitSpeed ?? 'default'}, claim_verbatim=${claimVerbatim}) — skipping word-count scaling`,
       )
     } else {
+      const casaCorteFrase1012 = contaDaCasaExata(user.email) || (isServiceFinish ? await (async () => {
+        try {
+          const { data, error } = await composeAdmin.auth.admin.getUserById(authenticatedUserId)
+          return !error && contaDaCasaExata(data?.user?.email)
+        } catch { return false }
+      })() : false) // KINEO-CORTE-FRASE-VOZ-1012
       try {
-        scaledScript = tetoMultiBloco0912 != null ? await scaleVoiceoverScript(voiceoverScript, composeTargetWords, { teto: tetoMultiBloco0912 }) /* KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 */ : await scaleVoiceoverScript(voiceoverScript, composeTargetWords) // KINEO-RITMO-POR-VOZ-2026-09-15
+        if (casaCorteFrase1012) {
+          scaledScript = await scaleVoiceoverScript(voiceoverScript, composeTargetWords, { ...(tetoMultiBloco0912 != null ? { teto: tetoMultiBloco0912 } : {}), contaDaCasa: true }) // KINEO-CORTE-FRASE-VOZ-1012
+        } else {
+          scaledScript = tetoMultiBloco0912 != null ? await scaleVoiceoverScript(voiceoverScript, composeTargetWords, { teto: tetoMultiBloco0912 }) /* KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 */ : await scaleVoiceoverScript(voiceoverScript, composeTargetWords) // KINEO-RITMO-POR-VOZ-2026-09-15
+        }
         if (!scaledScript) scaledScript = voiceoverScript
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
@@ -3032,6 +3042,7 @@ export async function POST(req: NextRequest) {
           texto: scaledScript, alvo: alvoMultiBloco0912, teto: tetoMultiBloco0912,
           contar: (t) => narrationWordCount(t, language),
           escalar: (t, alvo, teto) => scaleVoiceoverScript(t, alvo, { teto }),
+          ...(casaCorteFrase1012 ? { escalar: (t: string, alvo: number, teto: number) => scaleVoiceoverScript(t, alvo, { teto, contaDaCasa: true }) } : {}),
         })
         if (rede0912.chamou) {
           console.log(`[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: escalador entregou ${rede0912.antes} palavras (teto ${tetoMultiBloco0912}) → 2ª passada ${rede0912.depois}${rede0912.erro ? ` (erro: ${rede0912.erro})` : ''}`)

@@ -26,6 +26,8 @@ import { probeMp4DurationSeconds } from '@/lib/mp4Duration'
 import { falarNumerosParaTts } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: número por extenso só no que vai à TTS
 import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
 import { limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
+import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
+export { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, type ModoCorteFraseVoz1012 }
 // KINEO-CREDIT-STUCK-2026-08-08 — política única de 429 (fal + Creatomate).
 import { CREATOMATE_SUBMIT_RATE_LIMIT, rateLimitWaitMs, sleep } from '@/lib/rateLimit'
 import { selectPersonaForScript, describeVoiceSelection } from '@/lib/narration/niche-mapping'
@@ -485,9 +487,10 @@ export function targetWordCount(duration: number): number {
  * Falls back to a hard word-slice if the model call fails — we never want
  * compose to die because of a script-scaling step.
  */
-export async function scaleVoiceoverScript(rawScript: string, targetWords: number, opts?: { teto?: number | null }): Promise<string> {
+export async function scaleVoiceoverScript(rawScript: string, targetWords: number, opts?: { teto?: number | null; contaDaCasa?: boolean; modoCorteFrase?: ModoCorteFraseVoz1012 }): Promise<string> {
   const cleanInput = (rawScript ?? '').trim()
   if (!cleanInput) return ''
+  const corteFraseAtivo1012 = corteFraseVozLigado1012(opts?.modoCorteFrase ?? CORTE_FRASE_VOZ_1012, opts?.contaDaCasa === true) // KINEO-CORTE-FRASE-VOZ-1012
 
   const words = narrationTokens(cleanInput) // KINEO-IDIOMAS-FORMATOS-2410
   // If already close to target (±15%), don't bother round-tripping to OpenAI.
@@ -555,6 +558,10 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
     // Body-only fallback — naive truncate/pad of the BODY, hook kept verbatim.
     const bodyWords = narrationTokens(body) // KINEO-IDIOMAS-FORMATOS-2410
     if (hookWords + bodyWords.length > targetWords) {
+      if (corteFraseAtivo1012) {
+        const bodyCortado = cortarVozEmFraseInteira1012(body, bodyTargetWords)
+        return bodyCortado ? `${hook} ${bodyCortado}`.trim() : hook
+      }
       return `${hook} ${joinNarrationTokens(bodyWords.slice(0, bodyTargetWords))}`.trim()
     }
     return cleanInput
@@ -594,7 +601,10 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
   }
 
   // Fallback — naive truncate / pad.
-  if (words.length > targetWords) return joinNarrationTokens(words.slice(0, targetWords))
+  if (words.length > targetWords) {
+    if (corteFraseAtivo1012) return cortarVozEmFraseInteira1012(cleanInput, targetWords)
+    return joinNarrationTokens(words.slice(0, targetWords))
+  }
   return cleanInput
 }
 
