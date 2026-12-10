@@ -5,7 +5,7 @@ import Kling4PaidEnginePage from '@/components/Kling4PaidEnginePage'
 import Footer from '@/components/Footer'
 import { KLING4_PAID_LIVE, KLING4_PROMO_SIGNUP_CUTOFF, kling4PromoPolicy, kling4PromoPolicyReason } from '@/lib/kling4PaidPolicy'
 import { KLING4_PAID_CREDITS } from '@/lib/kling4PaidPricing'
-import { FREE_FILM_ENGINE_NAME, FREE_FILM_IS_KLING4, FREE_FILM_FITS_CLAUSE, FREE_FILM_ON_KLING4_CLAUSE } from '@/lib/freeFilmEngine' // KINEO-K4-NARRACAO-CABE-0111 · KINEO-MOTORES-LIMPOS-0212
+import { FREE_FILM_ENGINE_NAME, FREE_FILM_IS_KLING4, FREE_FILM_ON_KLING4_CLAUSE } from '@/lib/freeFilmEngine' // KINEO-K4-NARRACAO-CABE-0111 · KINEO-MOTORES-LIMPOS-0212
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
@@ -25,9 +25,9 @@ const starterPrice = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
 const noCard = CARD_ENTRY_ONLY ? '' : ', no credit card'
 
 // KINEO-GOOGLE-FAXINA-1011 — o título dizia "free" sem a cláusula de país (a descrição já a tinha): agora os dois dizem.
-const title = freeFilmIsKling4 ? `Kling 4.0 free${GRANT_COUNTRY_CLAUSE} when your story fits 15 s | Kineo` : 'Try Kling 4.0 — AI films and ads | Kineo' // KINEO-K4-NARRACAO-CABE-0111
+const title = freeFilmIsKling4 ? `Kling 4.0 and film trials${GRANT_COUNTRY_CLAUSE} | Kineo` : 'Try Kling 4.0 — AI films and ads | Kineo'
 const description = freeFilmIsKling4
-  ? `Your first ${TRIAL_FREE_FILM_SECONDS}-second film is free on Kling 4.0${GRANT_COUNTRY_CLAUSE}${FREE_FILM_FITS_CLAUSE}${noCard}. Kineo directs the scenes and adds narration, captions and music.`
+  ? `New accounts${GRANT_COUNTRY_CLAUSE} get a free ${TRIAL_FREE_FILM_SECONDS}-second watermarked film${noCard}. Kineo selects the model. Kling 4.0 is not guaranteed.`
   : 'Create Kling 4.0 films and ads in Kineo with your narration, captions and music.'
 
 export const metadata: Metadata = {
@@ -87,7 +87,7 @@ export default function Kling4Page() {
   }
   const vitrine = vitrineDaPagina('/ai-video-generator/kling-4') // KINEO-VITRINE-PAGINAS-1011
   return <>
-    <Kling4PaidEnginePage serverPaidLive={KLING4_PAID_LIVE} freeFilmIsKling4={freeFilmIsKling4} freeLine={freeFilmIsKling4 ? `Your first ${TRIAL_FREE_FILM_SECONDS}-second film is free on Kling 4.0${GRANT_COUNTRY_CLAUSE}${FREE_FILM_FITS_CLAUSE}${noCard}.` : null} />
+    <Kling4PaidEnginePage serverPaidLive={KLING4_PAID_LIVE} freeFilmIsKling4={freeFilmIsKling4} />
     {/* KINEO-VITRINE-PAGINAS-1011 — os filmes narrados da casa feitos no Kling 4.0, logo abaixo da resposta e dos preços */}
     {vitrine && <div style={{ maxWidth: 900, margin: '-48px auto 0', padding: '0 22px 56px' }}><ShowcaseStrip titulo={vitrine.titulo} linha={vitrine.linha} clipes={vitrine.clipes} href={href} source="seo_engine_kling4" tone="site" /></div>}
     <section aria-labelledby="kling4-cost" data-kling4-cost-table style={{ maxWidth: 900, margin: '0 auto', padding: '0 22px 40px', color: 'var(--text)', overflowWrap: 'anywhere' }}>

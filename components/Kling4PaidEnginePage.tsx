@@ -16,7 +16,6 @@ import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
 export default function Kling4PaidEnginePage({ serverPaidLive = false, freeFilmIsKling4 = false }: {
   serverPaidLive?: boolean
   freeFilmIsKling4?: boolean
-  freeLine?: string | null
 } = {}) {
   const a = useKling4PaidAvailability()
   const paidLive = a ? a.paidLive : serverPaidLive

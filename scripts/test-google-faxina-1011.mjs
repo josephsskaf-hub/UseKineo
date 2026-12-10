@@ -211,7 +211,11 @@ async function provaKling4(ov = {}) {
   for (const [nome, txt] of [['título', title], ['descrição', desc]]) {
     if (/\bfree\b/i.test(txt) && !/in supported countries/.test(txt)) p.push(`5 ${nome} diz free sem a cláusula: "${txt}"`)
   }
-  if (!/^Kling 4\.0 free in supported countries when your story fits 15 s \| Kineo$/.test(title)) p.push(`5 título: "${title}"`)
+  if (title !== 'Kling 4.0 and film trials in supported countries | Kineo') p.push(`5 título: "${title}"`)
+  if (!desc.includes(`free ${TRIAL_FREE_FILM_SECONDS}-second watermarked film`) ||
+      !desc.includes('Kineo selects the model. Kling 4.0 is not guaranteed.') ||
+      /free on Kling|Kling 4\.0 free/i.test(desc)) p.push('5 o teste não garante Kling')
+  if (/\bfree\b/i.test(ev(dexpr, false) + ' ' + ev(tline.slice('const title = '.length), false))) p.push('5 chamada gratuita com oferta desligada')
   return p
 }
 
@@ -293,7 +297,8 @@ const MUTANTES = [
   ['M12 caixa volta a depender do país', provaCaixa, troca(CAIXA, "  const linhas: CaixaLinha[] = [{ id: 'filme',", "  const linhas: CaixaLinha[] = arguments[0] === false ? [] : [{ id: 'filme',")],
   ['M13 caixa perde a cláusula', provaCaixa, troca(CAIXA, 'Your first film is free${FREE_FILM_COUNTRY_CLAUSE}`', 'Your first film is free`')],
   ['M14 home volta a ler o país', provaCaixa, troca('app/page.tsx', '        initialUser={user ? { id: user.id } : null}\n', "        initialUser={user ? { id: user.id } : null}\n        freeFilmInCountry={filmeGratisPermitido(headers().get('x-vercel-ip-country'))}\n")],
-  ['M15 título do Kling 4.0 sem cláusula', provaKling4, troca(K4, '`Kling 4.0 free${GRANT_COUNTRY_CLAUSE} when your story fits 15 s | Kineo`', "'Kling 4.0 free when your story fits 15 s | Kineo'")],
+  ['M15 título do Kling 4.0 sem cláusula', provaKling4, troca(K4, 'film trials${GRANT_COUNTRY_CLAUSE}', 'film trials')],
+  ['M28 modelo indevidamente garantido', provaKling4, troca(K4, 'Kineo selects the model.', 'Your first film is free on Kling 4.0.')],
   ['M16 /refund digita a política', provaRefundELegal, troca(REFUND, '>{MONEY_BACK_GUARANTEE}</p>', '>Full refund within 30 days, no questions asked.</p>')],
   ['M17 rodapé sem Refunds', provaRefundELegal, troca('components/Footer.tsx', '<Link href="/refund" style={linkStyle}>', '<Link href="/terms#refund" style={linkStyle}>')],
   ['M18 rua entra na constante', provaRefundELegal, troca(ADV, "export const ADVERTISER_LOCATION = 'São Paulo, Brazil'", "export const ADVERTISER_LOCATION = 'Rua Augusta 100, São Paulo, Brazil'")],
