@@ -2382,9 +2382,9 @@ export const PAIRS: Pair[] = [
     slug: 'captions-vs-pictory',
     a: 'captions',
     b: 'pictory',
-    title: 'Captions vs Pictory (2026): Generate From Text, or Finish on a Phone',
+    title: 'Pictory vs Captions (2026): Pricing, Captions & AI Limits',
     description:
-      'Pictory turns writing you already have into narrated video with stock visuals. Captions is a mobile short-form editor with generative extras. Verified 2026 pricing, trial terms and metering.',
+      'Compare Pictory and Captions in 2026: script-to-video with stock visuals vs mobile short-form editing, verified pricing, trial rules and AI limits.',
     whyItExists:
       'These two are compared by people who want "AI video" and have not yet decided whether their input is a document or a recording. That is the whole decision, and the free tiers make it concrete.',
     verdictLead:
