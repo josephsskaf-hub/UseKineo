@@ -69,6 +69,7 @@ import { trafego2310Sitemap } from '@/lib/seo/trafego2310' // KINEO-TRAFEGO-2310
 // KINEO-PAGINAS-IA-0111 — as 20 rotas novas de 01/11 (8 nichos, 10 do catálogo /for, 2 artigos de dinheiro). Módulo PURO, sem import.
 import { PAGINAS_IA_0111_MONEY_PATHS, PAGINAS_IA_0111_REVIEWED_ISO } from '@/lib/seo/paginasIa0111Paths'
 import { filtrarSitemapPorLingua } from '@/lib/seo/linguasPublicas0311' // KINEO-5-LINGUAS-0311 — o índice fala 5 línguas (en/de/es/pt/fr); as outras versões saem do mapa, não do ar
+import { PHOTO_TO_VIDEO_PAGE_LIVE, PHOTO_TO_VIDEO_PATH, PHOTO_TO_VIDEO_REVIEWED_ISO } from '@/lib/seo/photoToVideo1012' // KINEO-PHOTO-TO-VIDEO-1012 — página pública /ai-photo-to-video (dono 10/12)
 
 // #458 — SEO: sitemap so Google can discover and index every public page.
 // The site had none, so search engines were barely crawling it — free organic
@@ -681,6 +682,13 @@ function sitemapEntries(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly' as const,
       priority: path === HUB_PAGES.brand.path ? 0.6 : 0.9,
     })),
+    // KINEO-PHOTO-TO-VIDEO-1012 — página pública /ai-photo-to-video (nasce ligada; chave PHOTO_TO_VIDEO_PAGE_LIVE).
+    ...(PHOTO_TO_VIDEO_PAGE_LIVE ? [{
+      url: `${BASE}${PHOTO_TO_VIDEO_PATH}`,
+      lastModified: new Date(`${PHOTO_TO_VIDEO_REVIEWED_ISO}T12:00:00.000Z`),
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    }] : []),
     // KINEO-INDICE-VIDEO-IA-2026-10-06 — página de dado original (irmã da /state-of-ai-shorts-2026); a data é a da leitura da
     // edição, então o lastmod só muda quando sai edição nova. Guardião: test-indice-video-ia-2026-10-06.
     {

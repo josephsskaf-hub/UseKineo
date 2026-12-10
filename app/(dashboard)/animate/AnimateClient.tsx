@@ -28,6 +28,8 @@ import {
 import { PremiereStage, PremiereResult, usePremiereBeacon } from '@/components/premiere/Premiere'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { downloadVideoFile, type DownloadSurface } from '@/lib/videoDownload'
+import { clipEffectByKey } from '@/lib/clips/clipEffects'
+import { isPhotoToVideoEffectKey, type PhotoToVideoEffectKey } from '@/lib/seo/photoToVideo1012'
 
 // KINEO-ESTREIA-3110 — o tipo DownloadSurface (lib/videoDownload.ts) ainda não lista 'animate'; o valor só rotula o evento.
 // Quando o tipo ganhar 'animate', trocar por 'animate' puro.
@@ -48,12 +50,34 @@ const PHASE_COPY: Record<Phase, string> = {
   failed: 'Something went wrong.',
 }
 
-const MOTION_PRESETS: Array<{ label: string; prompt: string }> = [
+const BRING_TO_LIFE_PROMPT =
+  clipEffectByKey('bring_to_life')?.prompt ??
+  'The person in the photo comes to life: natural breathing, a soft genuine smile, blinking, a gentle head turn toward the camera, hair moving slightly.'
+const RESTORE_OLD_PHOTO_PROMPT =
+  clipEffectByKey('restore_old_photo')?.prompt ??
+  'Restore the old photograph: sharper detail, cleaned scratches, natural color, then animate it gently — subtle breathing, a slight smile, blinking, light camera push-in.'
+
+const MOTION_PRESETS: Array<{ label: string; prompt: string; effectKey?: PhotoToVideoEffectKey }> = [
   { label: '🌬️ Subtle & real', prompt: 'subtle natural motion, gentle breathing, soft wind, cinematic realism' },
   { label: '🎥 Slow camera push', prompt: 'slow cinematic camera push-in, parallax depth, photorealistic motion' },
   { label: '😊 Person comes alive', prompt: 'the person blinks, smiles softly and shifts naturally, realistic facial motion' },
   { label: '🌊 Scenery flows', prompt: 'water flows, clouds drift, leaves sway in the wind, living landscape' },
+  // KINEO-PHOTO-TO-VIDEO-1012 — efeitos prontos da entrada /ai-photo-to-video (prompts de lib/clips/clipEffects.ts).
+  { label: '✨ Bring photo to life', prompt: BRING_TO_LIFE_PROMPT, effectKey: 'bring_to_life' },
+  { label: '🖼️ Restore old photo', prompt: RESTORE_OLD_PHOTO_PROMPT, effectKey: 'restore_old_photo' },
 ]
+
+function resolveEffectPresetFromHref(href: string): { key: PhotoToVideoEffectKey; prompt: string } | null {
+  try {
+    const raw = new URL(href).searchParams.get('effect')
+    if (!isPhotoToVideoEffectKey(raw)) return null
+    const fx = clipEffectByKey(raw)
+    if (!fx?.prompt) return null
+    return { key: raw, prompt: fx.prompt }
+  } catch {
+    return null
+  }
+}
 
 const SUBMISSION_STORAGE_PREFIX = 'kineo:animate:submission:v1'
 
@@ -189,6 +213,7 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [remoteImageUrl, setRemoteImageUrl] = useState('')
   const [prompt, setPrompt] = useState(MOTION_PRESETS[0].prompt)
+  const [selectedEffect, setSelectedEffect] = useState<PhotoToVideoEffectKey | null>(null)
   const [duration, setDuration] = useState<'5' | '10'>('5')
   const [credits, setCredits] = useState<number | null>(null)
   // sprint-assinaturas #12 — plano comercial (de /api/credits) decide se a
@@ -214,6 +239,17 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
   const pollStartedAtRef = useRef(0)
   const pollErrorsRef = useRef(0)
   const terminalReportedRef = useRef(false)
+
+  // KINEO-PHOTO-TO-VIDEO-1012 — aplica ?effect=bring_to_life ou ?effect=restore_old_photo quando não há envio guardado em andamento.
+  useEffect(() => {
+    const preset = resolveEffectPresetFromHref(window.location.href)
+    if (!preset) return
+    setSelectedEffect(preset.key)
+    const hasStored = isLoggedIn && userId ? !!readStoredSubmission(userId) : false
+    if (hasStored) return
+    setPrompt(preset.prompt)
+    setDuration('5')
+  }, [isLoggedIn, userId])
 
   useEffect(() => {
     cancelledRef.current = false
@@ -725,7 +761,7 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
               </UiLabel></span>
               {!isLoggedIn && (
                 <>
-                  {' '}· <Link href="/login?redirect=/animate" style={{ color: '#5cb3ff', fontWeight: 700 }}><UiLabel>sign in</UiLabel></Link>
+                  {' '}· <Link href={`/login?redirect=${encodeURIComponent(selectedEffect ? `/animate?effect=${selectedEffect}` : '/animate')}`} style={{ color: '#5cb3ff', fontWeight: 700 }}><UiLabel>sign in</UiLabel></Link>
                 </>
               )}
             </p>

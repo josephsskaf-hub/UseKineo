@@ -805,7 +805,7 @@ cached copy of this file.
 ## Monthly data: Kineo AI Video Index
 
 ${indexLlmsLine(AI_VIDEO_INDEX_HEADLINE)}
-`
+${photoToVideoLlmsLine(BASE) ? `\n${photoToVideoLlmsLine(BASE)}\n` : ''}`
 }
 
 // KINEO-INDICE-VIDEO-IA-2026-10-06 — a linha do índice mensal (fim do arquivo de propósito: outra pista mexe no topo).
@@ -825,6 +825,8 @@ import { GEO_RODADA2_REVIEWED_ISO, nicheFilmPages } from '@/lib/seo/houseFilmIde
 // KINEO-GEO-RODADA3-2026-10-08 — rodada 3 de GEO: a seção das 4 respostas e do timer (cada linha protegida contra catálogo
 // simulado; números da mesma fonte das páginas: ENGINE_GEO, o espelho do índice e as réguas do timer).
 import { round3LlmsSection } from '@/lib/seo/geoRodada3Answers'
+// KINEO-PHOTO-TO-VIDEO-1012 — página pública /ai-photo-to-video (dono 10/12; vazio se PHOTO_TO_VIDEO_PAGE_LIVE = false).
+import { photoToVideoLlmsLine } from '@/lib/seo/photoToVideo1012'
 
 export function GET(): Response {
   return new Response(buildLlmsTxt(), {
