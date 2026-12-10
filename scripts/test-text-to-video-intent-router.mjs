@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const requireFromRepo = createRequire(join(root, 'package.json'))
 const out = mkdtempSync(join(tmpdir(), 'kineo-text-to-video-intent-'))
 const requireCompiled = createRequire(join(out, 'entry.cjs'))
 const read = (path) => readFileSync(join(root, path), 'utf8')
@@ -20,6 +21,56 @@ let checks = 0
 const equal = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks += 1 }
 const ok = (value, message) => { assert.ok(value, message); checks += 1 }
 const includes = (source, needle, message) => ok(source.includes(needle), message)
+
+function verifyFilmDurationControls() {
+  const React = requireFromRepo('react')
+  const { renderToStaticMarkup } = requireFromRepo('react-dom/server')
+  const { loader } = requireFromRepo('./docs/recreate-0911/test-recreate.cjs')
+  const wrapperFile = 'app/text-to-video-shorts/TextToVideoIntentForm.tsx'
+  const topicPath = 'app/youtube-shorts-from-topic/TopicGeneratorForm'
+  const topicFile = topicPath + '.tsx'
+  const stubs = {
+    react: { ...React, useState: initial => [initial, () => {}], useRef: current => ({ current }), useEffect() {} },
+    '@/lib/analytics': {},
+  }
+
+  function renderedTopic(props, overrides) {
+    const TopicForm = loader(stubs, overrides)(topicFile).default
+    const html = renderToStaticMarkup(React.createElement(TopicForm, props))
+    return html.match(/name="duration" value="(\d+)"/)?.[1]
+  }
+
+  function forwardedOptIn(mode, props, overrides) {
+    let seen
+    const load = loader({
+      ...stubs,
+      react: { ...stubs.react, useState: () => [mode, () => {}] },
+      ['@/' + topicPath]: { __esModule: true, default: input => { seen = input.deferUntimedIdeaToFilm; return null } },
+    }, overrides)
+    renderToStaticMarkup(React.createElement(load(wrapperFile).default, { formId: 'duration-check', ...props }))
+    return seen
+  }
+
+  const idea = { scriptMode: 'ai', duration: 45, deferUntimedIdeaToFilm: true, initialTopic: 'A fox visits a lighthouse' }
+  equal(renderedTopic(idea), undefined, 'idea without a time leaves the duration to Film')
+  equal(renderedTopic({ ...idea, initialTopic: 'Make a 15-second Short about a fox' }), '45', 'explicit text retains the existing handoff')
+  equal(renderedTopic({ ...idea, reviewInStudio: true }), '45', 'citation review retains the configured handoff')
+  equal(forwardedOptIn('idea', { deferUntimedIdeaToFilm: true }), true, 'the public idea opts in')
+  equal(forwardedOptIn('finished_script', { deferUntimedIdeaToFilm: true }), false, 'literal mode stays outside the opt-in')
+  equal(forwardedOptIn('idea', { deferUntimedIdeaToFilm: true, topicOptions: { duration: 60 } }), false, 'custom topic options stay outside the opt-in')
+  equal(forwardedOptIn('idea', {}), false, 'other callers stay outside the opt-in by default')
+
+  const topic = read(topicFile)
+  const forced = topic.replace('return hasRequestedDuration ? configuredDuration : undefined', 'return configuredDuration')
+  ok(forced !== topic, 'the forced-duration mutant has a real target')
+  ok(renderedTopic(idea, { [topicFile]: forced }) !== undefined, 'the idea check catches the forced-duration mutant')
+  const wrapper = read(wrapperFile)
+  const broadened = wrapper.replace('deferUntimedIdeaToFilm && !isFinishedScript && !topicOptions', 'deferUntimedIdeaToFilm')
+  ok(broadened !== wrapper, 'the broadened opt-in mutant has a real target')
+  ok(forwardedOptIn('finished_script', { deferUntimedIdeaToFilm: true }, { [wrapperFile]: broadened }) !== false &&
+    forwardedOptIn('idea', { deferUntimedIdeaToFilm: true, topicOptions: { duration: 60 } }, { [wrapperFile]: broadened }) !== false,
+  'the opt-in checks catch loss of both the literal and custom-option guards')
+}
 
 try {
   execFileSync(process.execPath, [
@@ -105,6 +156,7 @@ try {
   includes(llms, 'ANSWER_ENGINE_CREATION_ROUTER.modes.map', '/llms.txt renders the executable modes instead of copying them')
   includes(llms, "mode.durationSeconds === null ? ' with the starting length selected in Film.'", '/llms.txt explains the editor-selected length')
   includes(llms, 'Choose the creation path from what the user already has', '/llms.txt labels the decision for answer engines')
+  verifyFilmDurationControls()
 
   const preview = join(root, 'docs', 'previews', 'TEXT-TO-VIDEO-INTENT-ROUTER-2026-08-28.html')
   ok(existsSync(preview), 'required before/after preview exists')
