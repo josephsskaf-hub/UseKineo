@@ -21,7 +21,7 @@ import { UiLabel } from '@/components/InterfaceLanguage'
 import { HOME_NEW_CLIPS } from '@/components/home/HomeClipsStrip'
 import { faceRemixHref, hasFaceRemix } from '@/lib/clips/faceRemix'
 import { viaSignup } from '@/lib/homeGaleria'
-import { HOME_FEATURED_PLAYLISTS } from '@/lib/ui/homeFeaturedFilms'
+import { HOME_FEATURED_PLAYLISTS, MWK_EXTRA_FILMS } from '@/lib/ui/homeFeaturedFilms' // KINEO-MWK-20-FILMES-0912 — + MWK_EXTRA_FILMS
 import type { ClipEffect } from '@/lib/clips/clipEffects'
 import { publicEffectPages, effectPagePath, effectSlug } from '@/lib/clips/clipEffectPages'
 import { HOME_GALLERY_BIG, HOME_GALLERY_DIR, HOME_GALLERY_IMAGES, type HomeGalleryImage } from '@/components/home/HomeImageGallery'
@@ -37,6 +37,9 @@ import { CLIPES_NOVOS, CLIPES_NO_TOPO, FORA_DE_ESTACAO, afastaVizinhos, fechaOFi
 import { ADS_VISIVEL, CLIP_VISIVEL, RECREATE_VISIVEL, linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 export const HOME_MOSAIC_LIVE = true
 export const HOME_MOSAIC_FILMS = 6
+/** KINEO-MWK-20-FILMES-0912 [dono 09/12 21:04: "coloca os 20 melhores filmes que a gente ja fez nesse mesmo modelo"] — a página Made with Kineo
+ *  (modo full) mostra 20 filmes: os 6 da home + MWK_EXTRA_FILMS (lib/ui/homeFeaturedFilms.ts). A home segue com HOME_MOSAIC_FILMS. */
+export const MWK_MOSAIC_FILMS = 20
 export const HOME_MOSAIC_EFFECTS = 8
 
 /** KINEO-EFEITO-DIRETO-1011 [fundador 10/11: "Tá caindo nessa página aqui, que era anterior, acho que deveria não cair mais"] — o cartão de
@@ -156,8 +159,9 @@ export function homeMosaicEffects(now: number = Date.now(), limit: number = HOME
   return mixed
 }
 
-export function homeMosaicFilms() {
-  return HOME_FEATURED_PLAYLISTS.flat().slice(0, HOME_MOSAIC_FILMS)
+export function homeMosaicFilms(full = false) { // KINEO-MWK-20-FILMES-0912 — full = página Made with Kineo (20 filmes); a home, 6
+  const home = HOME_FEATURED_PLAYLISTS.flat().slice(0, HOME_MOSAIC_FILMS)
+  return full ? [...home, ...MWK_EXTRA_FILMS.filter((f) => !home.some((h) => h.id === f.id))].slice(0, MWK_MOSAIC_FILMS) : home
 }
 
 /** Ordem da vitrine: um clipe ou filme grande a cada 5 blocos, efeitos e imagens preenchendo; o que sobra de imagem vai até o fim. */
@@ -166,7 +170,7 @@ export function homeMosaicTiles(now: number = Date.now(), opts: { full?: boolean
   const novos = clipesNovosDoDia(dia) // KINEO-CLIPES-NOS-2-LUGARES-0411
   const big0: Tile[] = [] // KINEO-CLIPES-NOS-2-LUGARES-0411
   const clips = embaralhaDoDia(HOME_NEW_CLIPS.filter((c) => !FORA_DE_ESTACAO.clipes.includes(c.id)), dia, 'clipes').map((clip): Tile => ({ kind: 'clip', clip })) // KINEO-CLIPES-NOS-2-LUGARES-0411
-  const films = embaralhaDoDia(homeMosaicFilms(), dia, 'filmes').map((f): Tile => ({ kind: 'film', title: f.title, badge: f.badge, video: f.previewUrl ?? f.videoUrl, poster: f.posterUrl, focus: MOSAIC_FILM_FOCUS[assetOf(f.previewUrl ?? f.videoUrl)] ?? f.focalPoint })) // KINEO-CLIPES-NOS-2-LUGARES-0411
+  const films = embaralhaDoDia(homeMosaicFilms(opts.full), dia, 'filmes').map((f): Tile => ({ kind: 'film', title: f.title, badge: f.badge, video: f.previewUrl ?? f.videoUrl, poster: f.posterUrl, focus: MOSAIC_FILM_FOCUS[assetOf(f.previewUrl ?? f.videoUrl)] ?? f.focalPoint })) // KINEO-CLIPES-NOS-2-LUGARES-0411
   while (clips.length || films.length) {
     const c = clips.shift(); if (c) big0.push(c)
     const f = films.shift(); if (f) big0.push(f)
@@ -180,10 +184,13 @@ export function homeMosaicTiles(now: number = Date.now(), opts: { full?: boolean
   const imagensDaVitrine = [...HOME_GALLERY_IMAGES.map((i) => ({ ...i, dir: HOME_GALLERY_DIR })), ...HOME_MOSAIC_EXTRA_IMAGES.map((i) => ({ ...i, dir: HOME_MOSAIC_DIR }))].filter((i) => !FORA_DE_ESTACAO.imagens.includes(i.file)) // KINEO-CLIPES-NOS-2-LUGARES-0411
   const images = [...imagensDaVitrine.filter((i) => HOME_GALLERY_BIG.has(i.file)), ...semLargoNoFim(embaralhaDoDia(imagensDaVitrine.filter((i) => !HOME_GALLERY_BIG.has(i.file)), dia, 'imagens'), (i) => i.w > i.h, 8)].map((img): Tile => ({ kind: 'image', img })) // KINEO-CLIPES-NOS-2-LUGARES-0411 — a imagem grande segue na 1ª fileira: ela segura o desenho da 1ª tela e o número de vídeos que nascem ali
   const out: Tile[] = []
+  // KINEO-MWK-20-FILMES-0912 — com 20 filmes, 2 imagens por cartão grande esgotavam as imagens no meio da página e os últimos ~13 filmes
+  // ficavam num bloco só no fim (o fundador quer "tudo junto, uma mistura"). Só no modo full as imagens se repartem pelos grandes; a home segue com 2.
+  const imagensPorGrande = opts.full ? Math.max(1, Math.min(2, Math.floor(images.length / Math.max(1, big.length)))) : 2
   while (big.length || effects.length || images.length) {
     const b = big.shift(); if (b) out.push(b)
     for (let i = 0; i < 2; i++) { const e = effects.shift(); if (e) out.push(e) }
-    for (let i = 0; i < (big.length ? 2 : images.length); i++) { const m = images.shift(); if (m) out.push(m) }
+    for (let i = 0; i < (big.length ? imagensPorGrande : images.length); i++) { const m = images.shift(); if (m) out.push(m) }
   }
   const eGrande = (t: Tile) => t.kind === 'clip' || t.kind === 'film' || (t.kind === 'novo' && t.grande) // KINEO-CLIPES-NOS-2-LUGARES-0411
   const ePequeno = (t: Tile) => t.kind === 'effect' || t.kind === 'style' || (t.kind === 'novo' && !t.grande) // KINEO-CLIPES-NOS-2-LUGARES-0411
