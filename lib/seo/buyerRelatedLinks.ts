@@ -1,4 +1,4 @@
-import { loteComprador0612SitemapPaths } from '@/lib/seo/loteComprador0612'
+import { LOTE_COMPRADOR_0612_PAGES, loteComprador0612SitemapPaths } from '@/lib/seo/loteComprador0612'
 import { loteCompradorDeFrEs6SitemapPaths } from '@/lib/seo/loteCompradorDeFrEs60712'
 import { loteCompradorFinal6SitemapPaths } from '@/lib/seo/loteCompradorFinal60712'
 import { loteCompradorTrio2SitemapPaths } from '@/lib/seo/loteCompradorTrio20612'
@@ -7,9 +7,9 @@ const related: Partial<Record<string, { heading: string; links: ReadonlyArray<re
   "/ai-short-film-generator": {
     heading: "Turn a script into a vertical short film",
     links: [
-      ["/script-to-vertical-short-film", "Script to vertical short film (English)"],
-      ["/de/ki-kurzfilm-aus-skript", "KI-Kurzfilm aus Skript (Deutsch)"],
-      ["/fr/generateur-court-metrage-ia-script", "Court-métrage depuis un script (français)"],
+      [LOTE_COMPRADOR_0612_PAGES.script_to_vertical_short_film.path, "Script to vertical short film (English)"],
+      [LOTE_COMPRADOR_0612_PAGES.de_ki_kurzfilm_aus_skript.path, "KI-Kurzfilm aus Skript (Deutsch)"],
+      [LOTE_COMPRADOR_0612_PAGES.fr_generateur_court_metrage_ia_script.path, "Court-métrage depuis un script (français)"],
       ["/es/generador-cortometrajes-ia-guion", "Cortometraje a partir de un guion (español)"],
     ],
   },
