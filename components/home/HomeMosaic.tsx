@@ -21,7 +21,8 @@ import { UiLabel } from '@/components/InterfaceLanguage'
 import { HOME_NEW_CLIPS } from '@/components/home/HomeClipsStrip'
 import { faceRemixHref, hasFaceRemix } from '@/lib/clips/faceRemix'
 import { viaSignup } from '@/lib/homeGaleria'
-import { HOME_FEATURED_PLAYLISTS, MWK_EXTRA_FILMS } from '@/lib/ui/homeFeaturedFilms' // KINEO-MWK-20-FILMES-0912 — + MWK_EXTRA_FILMS
+import { HOME_FEATURED_PLAYLISTS } from '@/lib/ui/homeFeaturedFilms'
+import { MWK_EXTRA_FILMS } from '@/lib/ui/mwkExtraFilms' // KINEO-MWK-20-FILMES-0912
 import type { ClipEffect } from '@/lib/clips/clipEffects'
 import { publicEffectPages, effectPagePath, effectSlug } from '@/lib/clips/clipEffectPages'
 import { HOME_GALLERY_BIG, HOME_GALLERY_DIR, HOME_GALLERY_IMAGES, type HomeGalleryImage } from '@/components/home/HomeImageGallery'

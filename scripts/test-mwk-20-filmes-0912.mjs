@@ -55,11 +55,11 @@ const MUT = [
   ['teto de 19 filmes', { 'components/home/HomeMosaic.tsx': (s) => s.replace('MWK_MOSAIC_FILMS = 20', 'MWK_MOSAIC_FILMS = 19') }],
   ['a página volta a pedir só os 6 da home', { 'components/home/HomeMosaic.tsx': (s) => s.replace('homeMosaicFilms(opts.full)', 'homeMosaicFilms()') }],
   ['a home ganha os 20', { 'components/home/HomeMosaic.tsx': (s) => s.replace('return full ? [', 'return true ? [') }],
-  ['título com nome de motor', { 'lib/ui/homeFeaturedFilms.ts': (s) => s.replace("'The potter of Kyoto'", "'The potter of Kyoto · Gemini Omni'") }],
-  ['prévia apontando para arquivo que não existe', { 'lib/ui/homeFeaturedFilms.ts': (s) => s.replace("'ramen-tokyo'", "'ramen-tokio'") }],
-  ['focus trocado sem conferir', { 'lib/ui/homeFeaturedFilms.ts': (s) => s.replace("'38% 20%'", "'50% 50%'") }],
+  ['título com nome de motor', { 'lib/ui/mwkExtraFilms.ts': (s) => s.replace("'The potter of Kyoto'", "'The potter of Kyoto · Gemini Omni'") }],
+  ['prévia apontando para arquivo que não existe', { 'lib/ui/mwkExtraFilms.ts': (s) => s.replace("'ramen-tokyo'", "'ramen-tokio'") }],
+  ['focus trocado sem conferir', { 'lib/ui/mwkExtraFilms.ts': (s) => s.replace("'38% 20%'", "'50% 50%'") }],
   ['linha de enquadramento apagada', { 'lib/vitrineEnquadramento.ts': (s) => s.replace("'/previews/mwk-20-0912/mission-control.mp4':", "'/previews/mwk-20-0912/mission-control-x.mp4':") }],
-  ['filme repetido no lugar de outro', { 'lib/ui/homeFeaturedFilms.ts': (s) => s.replace("mwkFilm('0d7eee45-9a63-406c-a8ee-dc7e15799009', 'mission-control'", "mwkFilm('0d7eee45-9a63-406c-a8ee-dc7e15799009', 'dark-lighthouse'") }],
+  ['filme repetido no lugar de outro', { 'lib/ui/mwkExtraFilms.ts': (s) => s.replace("mwkFilm('0d7eee45-9a63-406c-a8ee-dc7e15799009', 'mission-control'", "mwkFilm('0d7eee45-9a63-406c-a8ee-dc7e15799009', 'dark-lighthouse'") }],
 ]
 for (const [nome, trocas] of MUT) {
   const [rel, fn] = Object.entries(trocas)[0]
