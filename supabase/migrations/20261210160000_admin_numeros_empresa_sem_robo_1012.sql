@@ -24,14 +24,14 @@ AS $function$
   dias as (select generate_series((select d from hoje) - 30, (select d from hoje), '1 day')::date as dia),
   ev_base as (
     select e.created_at, e.name, e.session_id, e.user_id, e.metadata,
-      (e.name = 'landing_session_started' and (
+      coalesce(e.name = 'landing_session_started' and (
         coalesce(e.metadata->>'is_bot', 'false') = 'true'
         or (regexp_replace(lower(split_part(split_part(coalesce(e.path, ''), '?', 1), '#', 1)), '/+$', '') in ('/signup', '/login')
             and nullif(trim(e.metadata->>'source'), '') is null
             and nullif(trim(e.metadata->>'referrer_host'), '') is null
             and nullif(trim(e.metadata->>'utm_source'), '') is null)
         or (e.metadata->>'country' in ('CN', 'SG', 'HK') and e.metadata->>'source' = 'ai_assistant_likely')
-      )) as robo
+      ), false) as robo  -- binário: país ou origem ausente nunca vira NULL (VOLTA do GPT 10/12)
     from events e
     where e.created_at > now() - interval '32 days'
       and e.name in ('landing_session_started','video_downloaded','payment_success')
