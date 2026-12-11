@@ -2526,7 +2526,7 @@ for (const [name, transforms, scenario, live, welcomeLive = false] of MUTANTS) {
     const env = makeEnv({ live, welcomeLive, transforms })
     // Força a carga do módulo mutado ANTES do cenário, para a prova de aplicação existir mesmo se o cenário morrer cedo.
     for (const rel of Object.keys(transforms)) env.world.load(rel)
-    applied = env.world.applied.filter((a) => !a.includes('GUEST_CHECKOUT_LIVE=') && !a.includes('GUEST_WELCOME_PROMO_LIVE='))
+    applied = env.world.applied.filter((a) => !a.includes('GUEST_CHECKOUT_LIVE=') && !a.includes('GUEST_WELCOME_PROMO_LIVE=') && a !== 'lib/growth/checkoutPostRelease1012.ts :: explicit checkout POST mode off')
     problems = await scenario(env)
   } catch (error) {
     problems = [`lançou: ${error instanceof Error ? error.message : String(error)}`]
