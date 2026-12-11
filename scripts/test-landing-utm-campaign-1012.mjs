@@ -263,6 +263,13 @@ async function verifyContract(files) {
   assert(recov?.utm_medium === 'email' && recov?.utm_campaign === 'checkout_recovery',
     `cliente: E-mail checkout_recovery caiu fora da allowlist: ${JSON.stringify(recov)}`)
 
+  // 3b-bis) Dia do Impulso (`utm_campaign=impulso` nos 5 canais oficiais: email, social, video, referral, dm)
+  for (const med of ['email', 'social', 'video', 'referral', 'dm']) {
+    const imp = runClientLanding(files, `https://www.usekineo.com/?utm_source=youtube&utm_medium=${med}&utm_campaign=impulso`)
+    assert(imp?.utm_medium === med && imp?.utm_campaign === 'impulso',
+      `cliente: impulso (${med}) caiu fora da allowlist: ${JSON.stringify(imp)}`)
+  }
+
   // 3c) Paridade contra as fontes vivas (GS_GRUPOS e CHANNEL_TAGS): nenhuma campanha real fica de fora
   const gsMod = loadTs(read('lib/growth/googleAdsTeste0111.ts'), 'lib/growth/googleAdsTeste0111.ts', () => ({}))
   const allowModCheck = loadTs(files['lib/growth/landingUtmAllowlist.ts'], 'lib/growth/landingUtmAllowlist.ts', () => ({}))
@@ -328,6 +335,10 @@ async function verifyContract(files) {
   const srvRecov = await postLanding(collector, { utm_source: 'lifecycle', utm_medium: 'email', utm_campaign: 'checkout_recovery', surface: null })
   assert(srvRecov?.metadata?.utm_medium === 'email' && srvRecov?.metadata?.utm_campaign === 'checkout_recovery',
     `coletor: checkout_recovery rejeitado: ${JSON.stringify(srvRecov?.metadata)}`)
+
+  const srvImp = await postLanding(collector, { utm_source: 'watermark', utm_medium: 'social', utm_campaign: 'impulso', surface: null })
+  assert(srvImp?.metadata?.utm_medium === 'social' && srvImp?.metadata?.utm_campaign === 'impulso',
+    `coletor: impulso rejeitado: ${JSON.stringify(srvImp?.metadata)}`)
 
   // Negativos enviados DIRETO ao coletor (forjados sem passar pelo SourceCapture)
   const srvSlug = await postLanding(collector, { utm_source: 'instagram', utm_medium: 'john-doe', utm_campaign: 'maria_silva', surface: null })
@@ -439,6 +450,12 @@ const MUTANTS = [
     name: 'M11: remove checkout_recovery da lista fechada (derruba e-mail de recuperação)',
     file: 'lib/growth/landingUtmAllowlist.ts',
     from: "  'checkout_recovery',\n",
+    to: '',
+  },
+  {
+    name: 'M12: remove impulso da lista fechada (derruba medição do Dia do Impulso)',
+    file: 'lib/growth/landingUtmAllowlist.ts',
+    from: "  'impulso',\n",
     to: '',
   },
 ]

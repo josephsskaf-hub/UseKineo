@@ -22,6 +22,8 @@ export const APPROVED_LANDING_UTM_MEDIUMS: ReadonlySet<string> = new Set([
 ])
 
 export const APPROVED_LANDING_UTM_CAMPAIGNS: ReadonlySet<string> = new Set([
+  // Dia do Impulso (11/12 e repetição 15–16/12)
+  'impulso',
   // Ponte (Instagram DM / Bio / YouTube / marca-d'água)
   'ponte_1012',
   'bio',
