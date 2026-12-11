@@ -112,8 +112,8 @@ const mutants = [
     () =>
       sub(
         'app/ai-video-generator/for/[slug]/page.tsx',
-        ": p.slug === 'podcasters' ? 'AI Tool for Video Podcasts: Faceless Promo Shorts | Kineo'",
-        ": p.slug === 'podcasters' ? 'AI Tool for Video Podcasts: Quick Promo Shorts | Kineo'",
+        "const title = p.slug === 'podcasters' ? 'AI Tool for Video Podcasts: Faceless Promo Shorts | Kineo'",
+        "const title = p.slug === 'podcasters' ? 'AI Tool for Video Podcasts: Quick Promo Shorts | Kineo'",
       ),
     'R3 podcasters title includes faceless',
   ],
