@@ -1060,7 +1060,11 @@ export default function KineoLanding({
       </header>
 
       {HOME_MOSAIC_LIVE ? <div id="samples"><HomeMosaic signedIn={isSignedIn} /></div> : <HomeNewEffects signedIn={isSignedIn} />}
-      </>}</>}<div className="wrap"><CitationDirectAnswer page="home" /></div>{/* KINEO-HOME-SEM-FAIXA-RECREATE-1411 — dono 14/11 04:38, vendo a faixa "Recreate" entre o topo e a grade: "não gostei disso daí. Quero que coloque as novas coisas em cima": a faixa saiu da home; os formatos novos do Recreate entram como cartões do topo, um a um */}{/* KINEO-HOME-MOSAICO-2910 — fundador 29/10 "uma coisa grande com tudo, sem separações": clipes, filmes, efeitos e imagens numa grade só · KINEO-HOME-NOVOS-EFEITOS-2910 — fundador 29/10: os 4 efeitos mais novos logo abaixo dos filmes */}
+      </>}</>}
+      <MobileDetails label={<UiLabel>About Kineo</UiLabel>}>
+        <div className="wrap"><CitationDirectAnswer page="home" /></div>
+      </MobileDetails>
+      {/* KINEO-HOME-SEM-FAIXA-RECREATE-1411 — dono 14/11 04:38, vendo a faixa "Recreate" entre o topo e a grade: "não gostei disso daí. Quero que coloque as novas coisas em cima": a faixa saiu da home; os formatos novos do Recreate entram como cartões do topo, um a um */}{/* KINEO-HOME-MOSAICO-2910 — fundador 29/10 "uma coisa grande com tudo, sem separações": clipes, filmes, efeitos e imagens numa grade só · KINEO-HOME-NOVOS-EFEITOS-2910 — fundador 29/10: os 4 efeitos mais novos logo abaixo dos filmes */}
 
       {/* The post-signup route intentionally lands on this engine showroom.
           The router comes AFTER the founder-curated four-video hero, so it

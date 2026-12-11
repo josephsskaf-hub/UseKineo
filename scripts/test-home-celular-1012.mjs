@@ -18,7 +18,8 @@ function verify(disclosureSource = markup) {
 
 verify()
 assert.match(landing, /const MobileDetails = editionHome \? HomeMobileDetails : HomeWideDetails/)
-assert.equal((landing.match(/<MobileDetails label=/g) ?? []).length, 5)
+assert.equal((landing.match(/<MobileDetails label=/g) ?? []).length, 6)
+assert.match(landing, /<MobileDetails label=\{<UiLabel>About Kineo<\/UiLabel>\}>\s*<div className="wrap"><CitationDirectAnswer page="home" \/><\/div>\s*<\/MobileDetails>/)
 assert.match(style, /@media \(max-width: 759px\)/)
 const opened = markup.replace('className="home-mobile-disclosure" ref=', 'className="home-mobile-disclosure" open ref=')
 assert.notEqual(opened, markup)
