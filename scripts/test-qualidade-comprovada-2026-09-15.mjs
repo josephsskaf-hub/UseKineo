@@ -81,12 +81,12 @@ console.log('== (b) escritor mira o alvo inteiro e o corretivo não arrasta a vo
   // KINEO-PLANO-B-OPENAI-2026-09-28 — re-âncora: a fatia do corretivo passou a ler `ttsFallbackUsed` e a chamar
   // `narrarPeloPlanoB` (voz reserva da fal quando a TTS da OpenAI cai). Aqui o plano B fica DESLIGADO (false / null = erro
   // que não é apagão), então o que este bloco mede segue idêntico. Plano B: scripts/test-llm-fallback-2026-09-28.mjs.
-  const montar = (fatia) => roda(`export async function rodar(ctx: any) {\n  const { scaledScript, composeRate, predictTtsSecondsFromWords, DURATION_TOLERANCE_SECONDS, cachedVoiceover, avatarMode, hasUserVoice, clonedVoiceUsed, explicitSpeed, claimVerbatim, duration, generateTTS, estimateMp3DurationSeconds, vertical, narrationTier, language, console } = ctx\n  let realAudioDuration: number = ctx.realAudioDuration\n  let audioBuffer: any = ctx.audioBuffer\n  let ttsFallbackUsed = ctx.ttsFallbackUsed ?? false\n  const narrarPeloPlanoB = ctx.narrarPeloPlanoB ?? (async () => null)\n${fatia}\n  return { realAudioDuration, audioBuffer }\n}`).rodar
+  const montar = (fatia) => roda(`export async function rodar(ctx: any) {\n  const { scaledScript, composeRate, predictTtsSecondsFromWords, DURATION_TOLERANCE_SECONDS, cachedVoiceover, avatarMode, hasUserVoice, clonedVoiceUsed, explicitSpeed, claimVerbatim, VOZ_PISO_EFETIVO /* reancorado KINEO-VOZ-PISO-EFETIVO-1112 */, duration, generateTTS, estimateMp3DurationSeconds, vertical, narrationTier, language, console } = ctx\n  let realAudioDuration: number = ctx.realAudioDuration\n  let audioBuffer: any = ctx.audioBuffer\n  let ttsFallbackUsed = ctx.ttsFallbackUsed ?? false\n  const narrarPeloPlanoB = ctx.narrarPeloPlanoB ?? (async () => null)\n${fatia}\n  return { realAudioDuration, audioBuffer }\n}`).rodar
   const mundo = () => {
     const chamadas = []
     const ctx = {
       scaledScript: Array.from({ length: 119 }, (_, i) => `w${i}`).join(' '), composeRate: { family: 'classic', wordsPerSecond: 2.3, personaSpeed: 0.92 }, predictTtsSecondsFromWords: (w) => w / 3.1, DURATION_TOLERANCE_SECONDS: 3,
-      cachedVoiceover: null, avatarMode: false, hasUserVoice: false, clonedVoiceUsed: false, explicitSpeed: null, claimVerbatim: false,
+      cachedVoiceover: null, avatarMode: false, hasUserVoice: false, clonedVoiceUsed: false, explicitSpeed: null, VOZ_PISO_EFETIVO: Number(/export const VOZ_PISO_EFETIVO = ([0-9.]+)/.exec(readFileSync(new URL('../lib/vozPisoEfetivo.ts', import.meta.url), 'utf8'))?.[1]), claimVerbatim: false,
       duration: 60, realAudioDuration: 47.7, audioBuffer: Buffer.from('original'),
       generateTTS: async (_s, speed) => { chamadas.push(speed); return Buffer.from('retry@' + speed) },
       estimateMp3DurationSeconds: (buf) => { const m = /retry@([\d.]+)/.exec(String(buf)); if (!m) return 47.7; const v = Number(m[1]); return Math.round((47.7 * 0.92 / Math.max(0.7, Math.min(1.3, 0.92 * v))) * 10) / 10 },
@@ -101,7 +101,7 @@ console.log('== (b) escritor mira o alvo inteiro e o corretivo não arrasta a vo
     const r = await montar(fatia)(ctx)
     const efetiva = chamadas.length ? 0.92 * chamadas[0] : null
     checa(`candidato: corretivo pedido ${chamadas[0]?.toFixed(3)} → voz efetiva ${efetiva?.toFixed(3)} ≥ 0,85 (nunca 0,73); áudio ${r.realAudioDuration}s`, chamadas.length === 1 && efetiva >= 0.85 - 1e-9 && r.realAudioDuration > 47.7)
-    checa('candidato: o piso é declarado (0,85 efetivo) e dividido pela velocidade da persona', fatia.includes('const CORRETIVO_PISO_EFETIVO = 0.85') && fatia.includes('const correctiveSpeed = Math.max(CORRETIVO_PISO_EFETIVO / (composeRate.personaSpeed || 1), correctiveRaw)'))
+    checa('candidato: o piso é declarado (0,85 efetivo) e dividido pela velocidade da persona', fatia.includes('const CORRETIVO_PISO_EFETIVO = VOZ_PISO_EFETIVO') && /export const VOZ_PISO_EFETIVO = 0\.85\b/.test(readFileSync(new URL('../lib/vozPisoEfetivo.ts', import.meta.url), 'utf8')) /* reancorado KINEO-VOZ-PISO-EFETIVO-1112 */ && fatia.includes('const correctiveSpeed = Math.max(CORRETIVO_PISO_EFETIVO / (composeRate.personaSpeed || 1), correctiveRaw)'))
   }
   const rotaMain = main('app/api/compose/route.ts')
   const fm = rotaMain ? fatiaDe(rotaMain) : null

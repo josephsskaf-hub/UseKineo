@@ -34,7 +34,7 @@ function fatiaDe(rota) {
 // que não é apagão), então o que este guardião mede — o corretivo do Kling 976eb60d — segue idêntico. O plano B tem o
 // guardião dele: scripts/test-llm-fallback-2026-09-28.mjs.
 function montar(fatia) {
-  return roda(`export async function rodar(ctx: any) {\n  const { scaledScript, composeRate, predictTtsSecondsFromWords, DURATION_TOLERANCE_SECONDS, cachedVoiceover, avatarMode, hasUserVoice, clonedVoiceUsed, explicitSpeed, claimVerbatim, duration, generateTTS, estimateMp3DurationSeconds, vertical, narrationTier, language, generoDoNarrador = null /* reancorado KINEO-FILTROS-2-3-0112: a fatia real do corretivo passa o gênero do narrador assinado no claim */, console } = ctx\n  let realAudioDuration: number = ctx.realAudioDuration\n  let audioBuffer: any = ctx.audioBuffer\n  let ttsFallbackUsed = ctx.ttsFallbackUsed ?? false\n  const narrarPeloPlanoB = ctx.narrarPeloPlanoB ?? (async () => null)\n${fatia}\n  return { realAudioDuration, audioBuffer }\n}`).rodar
+  return roda(`export async function rodar(ctx: any) {\n  const { scaledScript, composeRate, predictTtsSecondsFromWords, DURATION_TOLERANCE_SECONDS, cachedVoiceover, avatarMode, hasUserVoice, clonedVoiceUsed, explicitSpeed, claimVerbatim, VOZ_PISO_EFETIVO /* reancorado KINEO-VOZ-PISO-EFETIVO-1112 */, duration, generateTTS, estimateMp3DurationSeconds, vertical, narrationTier, language, generoDoNarrador = null /* reancorado KINEO-FILTROS-2-3-0112: a fatia real do corretivo passa o gênero do narrador assinado no claim */, console } = ctx\n  let realAudioDuration: number = ctx.realAudioDuration\n  let audioBuffer: any = ctx.audioBuffer\n  let ttsFallbackUsed = ctx.ttsFallbackUsed ?? false\n  const narrarPeloPlanoB = ctx.narrarPeloPlanoB ?? (async () => null)\n${fatia}\n  return { realAudioDuration, audioBuffer }\n}`).rodar
 }
 const rota = rd('app/api/compose/route.ts')
 const fatia = fatiaDe(rota)
@@ -49,7 +49,7 @@ const mundo = (over = {}) => {
   const chamadas = []
   const ctx = {
     scaledScript: script193, composeRate: { family: 'classic', wordsPerSecond: 3.1 }, predictTtsSecondsFromWords: (w) => w / 3.1, DURATION_TOLERANCE_SECONDS: 3,
-    cachedVoiceover: null, avatarMode: false, hasUserVoice: false, clonedVoiceUsed: false, explicitSpeed: null, claimVerbatim: false,
+    cachedVoiceover: null, avatarMode: false, hasUserVoice: false, clonedVoiceUsed: false, explicitSpeed: null, VOZ_PISO_EFETIVO: Number(/export const VOZ_PISO_EFETIVO = ([0-9.]+)/.exec(readFileSync(new URL('../lib/vozPisoEfetivo.ts', import.meta.url), 'utf8'))?.[1]), claimVerbatim: false,
     duration: 60, realAudioDuration: 81.9, audioBuffer: Buffer.from('original'),
     generateTTS: async (_s, speed) => { chamadas.push(speed); return Buffer.from('retry@' + speed) },
     estimateMp3DurationSeconds: (buf) => { const m = /retry@([\d.]+)/.exec(String(buf)); if (!m) return 81.9; const v = Number(m[1]); return Math.round((81.9 * 0.92 / Math.max(0.7, Math.min(1.3, 0.92 * v))) * 10) / 10 },

@@ -244,6 +244,7 @@ import { restaurarNumerosNaLegenda } from '@/lib/falaNumeros' // KINEO-NUMEROS-F
 import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM-LOOP-0311 [TRAVA 8.2 — fundador 03/11 "universalizar"]: a duração REAL de cada clipe de b-roll do hollywood (cabeçalho mvhd), para a montagem nunca voltar ao quadro zero
 import { desenhoDoClaim, kidsMusicQuieter } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o desenho infantil assinado no claim: legenda opcional e trilha mais baixa
 import { desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112 } from '@/lib/cinematic/vozLentaMultiBloco1112' // KINEO-VOZ-LENTA-1112
+import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo' // KINEO-VOZ-PISO-EFETIVO-1112
 import { reguaDoMultiBloco0912, claimEhMultiBloco0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, garantirTetoNoEscalador0912, aceleracaoDaVozNoMultiBloco0912, imagemUtilDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 
 // FREE_FAST_PREVIEW_LIMIT e FREE_FAST_WINDOW_MS moraram aqui até 06/08/2026.
@@ -3336,7 +3337,7 @@ export async function POST(req: NextRequest) {
       // pediu 0,795 sobre a persona a 0,92 = voz EFETIVA a 0,73, arrastada. Tempo se enche com PALAVRAS
       // (escalador ≥ 92 % do alvo, lib/compose) e nunca com voz abaixo de 0,85 efetivo: abaixo disso
       // o filme sai um pouco mais curto (o TIKTOK-61 estica a imagem), mas ninguém ouve uma voz bêbada.
-      const CORRETIVO_PISO_EFETIVO = 0.85
+      const CORRETIVO_PISO_EFETIVO = VOZ_PISO_EFETIVO // KINEO-VOZ-PISO-EFETIVO-1112 — 0,85, o mesmo piso da voz lenta (lib/vozPisoEfetivo.ts)
       const correctiveRaw = realAudioDuration / duration
       const correctiveSpeed = Math.max(CORRETIVO_PISO_EFETIVO / (composeRate.personaSpeed || 1), correctiveRaw)
       if (correctiveSpeed !== correctiveRaw) console.log(`[compose] KINEO-VOZ-NAO-ARRASTA: corretivo ${correctiveRaw.toFixed(3)} × persona ${composeRate.personaSpeed} ficaria abaixo de ${CORRETIVO_PISO_EFETIVO} efetivo — travado em ${correctiveSpeed.toFixed(3)}`)
@@ -3435,7 +3436,12 @@ export async function POST(req: NextRequest) {
       // (KINEO-FIM-ATE-A-IMAGEM-1112) estica o filme até o último bloco. Fica só se a voz nova ficou mais longa e coube. Voz clonada e
       // voz reserva não re-sintetizam (evento). Como na aceleração: o cache sai de cena e a voz lenta não grava na chave da velocidade normal.
       if (!acel0912.precisa) {
-        const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912 })
+        const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: composeRate.personaSpeed }) // KINEO-VOZ-PISO-EFETIVO-1112: + velocidade e persona
+        if (lenta1112.motivo === 'piso_efetivo') {
+          // KINEO-VOZ-PISO-EFETIVO-1112 — a voz é curta, mas desacelerar a deixaria abaixo de 0,85 efetivo (persona lenta ou corretivo no piso): fica, com evento
+          console.log(`[compose] KINEO-VOZ-PISO-EFETIVO-1112: voz ${realAudioDuration.toFixed(1)}s < 95% de ${duration}s, mas a voz efetiva já está a ${lenta1112.velocidadeEfetivaAntes} — sem re-síntese`)
+          void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112, userId: authenticatedUserId, path: '/api/compose', metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, motivo: 'piso_efetivo', alvo: duration, imagem_util: util0912 ?? null, voz_antes: realAudioDuration, voz_depois: null, fator_pedido: null, velocidade_antes: velocidadeDoAudio0912, persona: composeRate.personaSpeed, velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes, velocidade_efetiva_depois: null, ficou: false, sem_resintese: 'piso_efetivo' } })
+        }
         if (lenta1112.precisa && typeof util0912 === 'number') {
           const vozAntes1112 = realAudioDuration
           const semResintese1112 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null
@@ -3461,7 +3467,7 @@ export async function POST(req: NextRequest) {
             }
           }
           console.log(`[compose] KINEO-VOZ-LENTA-1112: voz ${vozAntes1112.toFixed(1)}s < 95% de ${duration}s → ×${lenta1112.fator} = ${vozDepois1112 != null ? vozDepois1112.toFixed(1) + 's' + (ficou1112 ? '' : ' (descartada)') : 'sem re-síntese (' + (semResintese1112 ?? 'falhou') + ')'}`)
-          void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112, userId: authenticatedUserId, path: '/api/compose', metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, alvo: duration, imagem_util: util0912, voz_antes: vozAntes1112, voz_alvo: lenta1112.vozAlvo, voz_prevista: lenta1112.vozPrevista, voz_depois: vozDepois1112, fator_pedido: lenta1112.fator, velocidade_antes: velocidadeAntes1112, velocidade_pedida: velocidadeAntes1112 * lenta1112.fator, ficou: ficou1112, do_cache: doCache1112, sem_resintese: semResintese1112 } })
+          void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112, userId: authenticatedUserId, path: '/api/compose', metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, alvo: duration, imagem_util: util0912, voz_antes: vozAntes1112, voz_alvo: lenta1112.vozAlvo, voz_prevista: lenta1112.vozPrevista, voz_depois: vozDepois1112, fator_pedido: lenta1112.fator, velocidade_antes: velocidadeAntes1112, velocidade_pedida: velocidadeAntes1112 * lenta1112.fator, persona: composeRate.personaSpeed, velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes, velocidade_efetiva_depois: ficou1112 ? lenta1112.velocidadeEfetivaDepois : lenta1112.velocidadeEfetivaAntes, motivo: ficou1112 ? 'lenta' : (semResintese1112 ?? 'descartada'), /* KINEO-VOZ-PISO-EFETIVO-1112 */ ficou: ficou1112, do_cache: doCache1112, sem_resintese: semResintese1112 } })
         }
       }
     }

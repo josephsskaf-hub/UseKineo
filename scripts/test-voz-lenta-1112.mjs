@@ -20,7 +20,7 @@ const troca = (rel, de, para) => ({ [rel]: (s) => { if (s.split(de).length !== 2
 async function bateria(muts = {}) {
   const V = await carrega(MOD, muts)
   const rota = muts[ROTA] ? muts[ROTA](fonte(ROTA)) : fonte(ROTA)
-  const d = (voz, alvo, util, modo) => V.desaceleracaoDaVoz1112({ vozSegundos: voz, alvoSegundos: alvo, imagemUtilSegundos: util, ...(modo ? { modo } : {}) })
+  const d = (voz, alvo, util, modo, velocidadeAtual, personaSpeed) => V.desaceleracaoDaVoz1112({ vozSegundos: voz, alvoSegundos: alvo, imagemUtilSegundos: util, ...(modo ? { modo } : {}), ...(velocidadeAtual != null ? { velocidadeAtual } : {}), ...(personaSpeed != null ? { personaSpeed } : {}) })
   const r = {}
   // V1 — o a614d9da: 30,67 s para 35 → mira 33,95 s, o piso segura em ×0,92 → 33,34 s (95,3% do alvo), cabe antes de 34,0 s
   const a614 = d(30.67, 35, 34.5)
@@ -44,21 +44,43 @@ async function bateria(muts = {}) {
   r.V8_chave_e_medida = V.VOZ_LENTA_1112 === 'public' && d(30.67, 35, 34.5, 'off').motivo === 'chave_off' && d(30.67, 35, null).motivo === 'sem_medida' && d(0, 35, 34.5).motivo === 'sem_medida'
   // V9 — a voz nova só fica se ficou mais longa e coube antes de (útil − 0,5 s)
   r.V9_aceita = V.aceitaVozLenta1112({ vozAntes: 30.67, vozDepois: 33.3, imagemUtilSegundos: 34.5 }) && !V.aceitaVozLenta1112({ vozAntes: 30.67, vozDepois: 34.2, imagemUtilSegundos: 34.5 }) && !V.aceitaVozLenta1112({ vozAntes: 30.67, vozDepois: 30.6, imagemUtilSegundos: 34.5 })
+  // KINEO-VOZ-PISO-EFETIVO-1112 [VOLTA da CEO 17:36] — o piso vale na voz EFETIVA (velocidade × fator × persona ≥ 0,85)
+  // P1 — persona 0,92 (a614d9da com a persona lenta): o fator sobe de 0,92 para 0,924 → voz efetiva 0,8501, nunca 0,846
+  const p1 = d(30.67, 35, 34.5, undefined, 1, 0.92)
+  r.P1_persona_092 = p1.precisa && p1.motivo === 'lenta' && p1.fator === 0.924 && p1.velocidadeEfetivaAntes === 0.92 && p1.velocidadeEfetivaDepois >= 0.85 && p1.velocidadeEfetivaDepois < 0.851 && p1.vozPrevista <= 34.0
+  // P2 — o corretivo já no piso (velocidadeDoAudio0912 = 0,85 / persona): voz efetiva 0,85, nada a ganhar → não re-sintetiza, motivo 'piso_efetivo'
+  const p2a = d(30.67, 35, 34.5, undefined, 0.85 / 0.92, 0.92)
+  const p2b = d(30.67, 35, 34.5, undefined, 0.85, 1)
+  r.P2_corretivo_no_piso = [p2a, p2b].every((x) => x.precisa === false && x.motivo === 'piso_efetivo' && Math.abs(x.velocidadeEfetivaAntes - 0.85) < 1e-6 && x.velocidadeEfetivaDepois === null)
+  // P3 — persona 1,0: o a614d9da segue ×0,92 → 33,3 s (o piso do fator manda; o efetivo fica 0,92)
+  const p3 = d(30.67, 35, 34.5, undefined, 1, 1)
+  r.P3_persona_1_segue_092 = p3.precisa && p3.fator === 0.92 && Math.abs(p3.vozPrevista - 33.337) < 0.001 && p3.velocidadeEfetivaDepois === 0.92 && JSON.stringify(p3) === JSON.stringify(d(30.67, 35, 34.5))
+  // P4 — o corretivo baixou a velocidade (0,95, persona 0,92 → 0,874 efetivo): o fator para no piso efetivo 0,973, não no 0,92
+  const p4 = d(30.67, 35, 34.5, undefined, 0.95, 0.92)
+  r.P4_vale_o_maior_piso = p4.precisa && p4.fator === 0.973 && p4.velocidadeEfetivaDepois >= 0.85 && d(33.0, 35, 34.5, undefined, 1, 0.92).fator === 0.973
+  // P5 — a constante é a mesma do corretivo (lugar comum) e a rota passa velocidade e persona; evento com a velocidade efetiva antes e depois
+  const piso = fonte('lib/vozPisoEfetivo.ts')
+  r.P5_piso_comum = /export const VOZ_PISO_EFETIVO = 0\.85\b/.test(piso) && rota.includes('      const CORRETIVO_PISO_EFETIVO = VOZ_PISO_EFETIVO ') && !/CORRETIVO_PISO_EFETIVO = 0\.\d/.test(rota) &&
+    fonte(MOD).includes("import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo'") && rota.includes("import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo'") &&
+    rota.includes('imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: composeRate.personaSpeed })')
+  const iPiso = rota.indexOf("        if (lenta1112.motivo === 'piso_efetivo') {")
+  const evPiso = iPiso > 0 ? rota.slice(iPiso, rota.indexOf('\n        }\n', iPiso)) : ''
+  r.P6_evento_piso_efetivo = evPiso.includes('void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112,') && evPiso.includes("motivo: 'piso_efetivo'") && evPiso.includes('velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes') && !evPiso.includes('generateTTS(')
   // R — o encaixe na montagem: depois da aceleração (só quando ela não roda), antes do Whisper e do upload; alvo = duração pedida;
   // aceita antes de trocar o áudio; o cache sai e a voz lenta não grava na chave normal; evento com velocidade pedida, antes e depois
   const iImp = rota.indexOf("from '@/lib/cinematic/vozLentaMultiBloco1112'")
   const iAcel = rota.indexOf("void writeServerEvent({ name: 'multibloco_voz_acelerada'")
-  const iSe = rota.indexOf('      if (!acel0912.precisa) {\n        const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912 })')
+  const iSe = rota.indexOf('      if (!acel0912.precisa) {\n        const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: composeRate.personaSpeed })') // reancorado KINEO-VOZ-PISO-EFETIVO-1112
   const iTts = rota.indexOf('await generateTTS(scaledScript, velocidadeDoAudio0912 * lenta1112.fator,')
   const iAceita = rota.indexOf('if (d1112 > 0.5 && aceitaVozLenta1112({ vozAntes: vozAntes1112, vozDepois: d1112, imagemUtilSegundos: util0912 })) {')
   const iTroca = rota.indexOf('                audioBuffer = buf1112\n')
   const iCache = rota.indexOf('                cachedVoiceover = null // a voz do cache foi trocada')
   const iChave = rota.indexOf('                vozAceleradaNoMultiBloco1112 = true // não grava a voz lenta')
-  const iEv = rota.indexOf('void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112,')
+  const iEv = rota.indexOf('void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112,', iTts) // reancorado KINEO-VOZ-PISO-EFETIVO-1112: o evento do piso efetivo vem antes, fora da re-síntese
   const iWhisper = rota.indexOf('// Step 2b + Step 3 — Fix 3 (12/06): Whisper transcription and the')
   r.R1_encaixe = iImp > 0 && iAcel > 0 && iSe > iAcel && iTts > iSe && iAceita > iTts && iTroca > iAceita && iCache > iTroca && iChave > iTroca && iEv > iChave && iWhisper > iEv
   const ev = rota.slice(iEv, rota.indexOf('\n', iEv))
-  r.R2_evento = ['voz_antes: vozAntes1112', 'voz_depois: vozDepois1112', 'fator_pedido: lenta1112.fator', 'velocidade_pedida: velocidadeAntes1112 * lenta1112.fator', 'ficou: ficou1112', 'imagem_util: util0912', 'alvo: duration'].every((k) => ev.includes(k))
+  r.R2_evento = ['voz_antes: vozAntes1112', 'voz_depois: vozDepois1112', 'fator_pedido: lenta1112.fator', 'velocidade_pedida: velocidadeAntes1112 * lenta1112.fator', 'ficou: ficou1112', 'imagem_util: util0912', 'alvo: duration', 'velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes', 'velocidade_efetiva_depois: ficou1112 ? lenta1112.velocidadeEfetivaDepois : lenta1112.velocidadeEfetivaAntes'].every((k) => ev.includes(k))
   r.R3_texto_identico = rota.slice(iSe, iEv).includes('generateTTS(scaledScript,') && !/scaleVoiceoverScript\(/.test(rota.slice(iSe, iEv))
   r.R4_sem_voz_clonada = rota.slice(iSe, iTts).includes("const semResintese1112 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null") && rota.slice(iSe, iTts).includes('if (!semResintese1112) {')
   return r
@@ -74,8 +96,15 @@ const MUTANTES = {
   M7_aceita_mais_curta: troca(MOD, 'return a.vozDepois > a.vozAntes && ', 'return '),
   M8_rota_aceita_tudo: troca(ROTA, 'if (d1112 > 0.5 && aceitaVozLenta1112({ vozAntes: vozAntes1112, vozDepois: d1112, imagemUtilSegundos: util0912 })) {', 'if (d1112 > 0.5) {'),
   M9_rota_guarda_no_cache: troca(ROTA, '                vozAceleradaNoMultiBloco1112 = true // não grava a voz lenta na chave da velocidade normal\n', ''),
-  M10_rota_alvo_errado: troca(ROTA, 'alvoSegundos: duration, imagemUtilSegundos: util0912 })', 'alvoSegundos: util0912, imagemUtilSegundos: util0912 })'),
-  M11_rota_sem_evento: troca(ROTA, 'void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112,', 'void Promise.resolve({ name: VOZ_LENTA_EVENTO_1112,'),
+  M10_rota_alvo_errado: troca(ROTA, 'alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual:', 'alvoSegundos: util0912, imagemUtilSegundos: util0912, velocidadeAtual:'), // reancorado KINEO-VOZ-PISO-EFETIVO-1112
+  M13_sem_piso_efetivo: troca(MOD, '  const fator = Math.max(fatorPedido, fatorPisoEfetivo)\n', '  const fator = fatorPedido\n'),
+  M14_ignora_a_persona: troca(MOD, '(VOZ_PISO_EFETIVO / (velocidade * persona))', '(VOZ_PISO_EFETIVO / velocidade)'),
+  M15_rota_ignora_a_persona: troca(ROTA, 'personaSpeed: composeRate.personaSpeed }) // KINEO-VOZ-PISO-EFETIVO-1112', 'personaSpeed: 1 }) // KINEO-VOZ-PISO-EFETIVO-1112'),
+  M16_rota_ignora_o_corretivo: troca(ROTA, 'velocidadeAtual: velocidadeDoAudio0912, personaSpeed:', 'velocidadeAtual: 1, personaSpeed:'),
+  M17_piso_errado_no_comum: troca('lib/vozPisoEfetivo.ts', 'export const VOZ_PISO_EFETIVO = 0.85', 'export const VOZ_PISO_EFETIVO = 0.8'),
+  M18_piso_efetivo_vira_ganho_pequeno: troca(MOD, "return fica(fatorPisoEfetivo > fatorPedido ? 'piso_efetivo' : 'ganho_pequeno')", "return fica('ganho_pequeno')"),
+  M19_rota_sem_evento_do_piso: troca(ROTA, "metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, motivo: 'piso_efetivo',", "metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null,"),
+  M11_rota_sem_evento: troca(ROTA, "void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112, userId: authenticatedUserId, path: '/api/compose', metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, alvo:", "void Promise.resolve({ name: VOZ_LENTA_EVENTO_1112, userId: authenticatedUserId, path: '/api/compose', metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, alvo:"), // reancorado KINEO-VOZ-PISO-EFETIVO-1112
   M12_rota_clona_voz: troca(ROTA, "const semResintese1112 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null", 'const semResintese1112 = null'),
 }
 

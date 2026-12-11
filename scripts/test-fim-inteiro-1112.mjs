@@ -41,7 +41,7 @@ function montagem(src) {
   return roda(`export async function rodar(ctx: any) {
   const { multiBlocoNaMontagem0912, avatarMode, hasUserVoice, imagemUtilDoMultiBloco0912, duration, blocosDoClaim0912, aceleracaoDaVozNoMultiBloco0912,
     clonedVoiceUsed, ttsFallbackUsed, generateTTS, scaledScript, vertical, narrationTier, language, generoDoNarrador, estimateMp3DurationSeconds, writeServerEvent, authenticatedUserId, console,
-    desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112, generationId } = ctx
+    desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112, generationId, composeRate } = ctx // reancorado KINEO-VOZ-PISO-EFETIVO-1112: + composeRate
   let realAudioDuration = ctx.realAudioDuration
   let cachedVoiceover = ctx.cachedVoiceover
   let audioBuffer = ctx.audioBuffer
@@ -103,7 +103,7 @@ async function provas(src) {
       imagemUtilDoMultiBloco0912: REGUA.imagemUtilDoMultiBloco0912, aceleracaoDaVozNoMultiBloco0912: REGUA.aceleracaoDaVozNoMultiBloco0912,
       clonedVoiceUsed: false, ttsFallbackUsed: false, scaledScript: 'roteiro', vertical: 'technology', narrationTier: 'cinematic', language: 'en', generoDoNarrador: null,
       generateTTS: async (s, speed) => { chamadas.push(speed); return { dur: 36.72 / speed, length: 1 } },
-      desaceleracaoDaVoz1112: LENTA.desaceleracaoDaVoz1112, aceitaVozLenta1112: LENTA.aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112: LENTA.VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112: LENTA.VOZ_LENTA_EVENTO_1112, generationId: 'g1',
+      desaceleracaoDaVoz1112: LENTA.desaceleracaoDaVoz1112, aceitaVozLenta1112: LENTA.aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112: LENTA.VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112: LENTA.VOZ_LENTA_EVENTO_1112, generationId: 'g1', composeRate: { personaSpeed: 1 },
       estimateMp3DurationSeconds: (b) => b.dur, writeServerEvent: async (e) => { eventos.push(e); return true }, authenticatedUserId: 'u1', console: { log: () => {}, warn: () => {} },
       realAudioDuration: 36.72, cachedVoiceover: { audioDuration: 36.72, words: [{ w: 'x' }], voiceoverUrl: 'https://cache/voz.mp3' }, audioBuffer: undefined, velocidadeDoAudio0912: 1,
       ...o,
