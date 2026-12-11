@@ -27,7 +27,8 @@ export function rubricaLigada1112(modo: ModoRubrica1112 = RUBRICA_NAO_VIRA_FALA_
 // text (sozinho), banner, handle, username; os possessivos (his/her/their/its/our) no artigo; music/visual/cut/graphic/overlay
 // como rótulo; transition/wipe/pan/zoom como verbo de montagem; e a montagem só conta em oração curta, sem vírgula nem verbo.
 const ELEMENTO_DE_TELA = String.raw`(?:logo|logotype|title(?:\s+card)?|caption|subtitle|on[- ]?screen\s+text|text\s+overlay|graphic|overlay|lower[- ]third|end\s+card|end\s+screen|watermark|hashtag|progress\s+bar|call[- ]to[- ]action|cta|thumbnail|split[- ]screen|freeze[- ]frame)s?`
-const VERBO_DE_ENTRADA = String.raw`(?:appears?|appearing|pops?\s+up|popping\s+up|fades?\s+in|fading\s+in|flashes|flashing|slides?\s+in|sliding\s+in|comes?\s+up|shows?\s+up|is\s+shown|are\s+shown|is\s+displayed|are\s+displayed|zooms?\s+in|animates?\s+in|flickers?\s+on|lights?\s+up\s+(?:on|across)\s+the\s+screen)`
+// KINEO-RUBRICA-ESTREITA-1112 (contraprova da CEO, 30º envio): "The title appears to be fake." é história — "appear to" + verbo é parecer; "appears to the left" segue rubrica
+const VERBO_DE_ENTRADA = String.raw`(?:appears?(?!\s+to\s+(?!(?:the|a|an|its|his|her|their|our|my|your|this|that|each|every|left|right|top|bottom|center|centre|corner|screen|frame)\b)\p{L})|appearing(?!\s+to\s+(?!(?:the|a|an|its|his|her|their|our|my|your|this|that|each|every|left|right|top|bottom|center|centre|corner|screen|frame)\b)\p{L})|pops?\s+up|popping\s+up|fades?\s+in|fading\s+in|flashes|flashing|slides?\s+in|sliding\s+in|comes?\s+up|shows?\s+up|is\s+shown|are\s+shown|is\s+displayed|are\s+displayed|zooms?\s+in|animates?\s+in|flickers?\s+on|lights?\s+up\s+(?:on|across)\s+the\s+screen)`
 
 const RUBRICAS_1112: ReadonlyArray<RegExp> = [
   // "an Instagram logo appears", "the title fades in", "a big red subtitle pops up", "the TikTok logo is shown"

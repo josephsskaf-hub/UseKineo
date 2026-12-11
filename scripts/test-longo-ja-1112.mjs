@@ -44,6 +44,8 @@ const HISTORIA_QUE_FICA = [
   'Music: it was the only thing that kept him alive.',
   'His handle appears in every thread.',
   'The banner appears above the stadium as fans cheer.',
+  'The title appears to be fake.', // contraprova da CEO, 30º envio: "appear to" é parecer
+  'Her logo appeared to fade over the years.',
 ]
 const RUBRICAS_QUE_SAEM = [
   'Cut to the airport.',
@@ -54,6 +56,8 @@ const RUBRICAS_QUE_SAEM = [
   'The title fades in over the city.',
   'A bold red subtitle pops up.',
   'The TikTok logo is shown.',
+  'The title appears.',
+  'A logo appears to the left of the frame.',
   'On screen, the words appear one by one.',
   'Flashback to autumn leaves...', // o mesmo 4af81525, ~5 s
 ]
@@ -151,6 +155,8 @@ const base = roda()
 for (const [k, v] of Object.entries(base)) checa(k, v === true)
 
 const troca = (rel, de, para) => ({ [rel]: (s) => { if (s.split(de).length !== 2) throw new Error(`âncora do mutante ausente: ${de.slice(0, 70)}`); return s.replace(de, para) } })
+// KINEO-RUBRICA-ESTREITA-1112 (30º envio) — a exceção "appear to + verbo" exatamente como está no módulo
+const NEG_APPEAR_TO = String.raw`(?!\s+to\s+(?!(?:the|a|an|its|his|her|their|our|my|your|this|that|each|every|left|right|top|bottom|center|centre|corner|screen|frame)\b)\p{L})`
 const MUTANTES = {
   M1_rubrica_off: troca(MOD_RUB, "export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'public'", "export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'off'"),
   M2_sem_logo_na_lista: troca(MOD_RUB, 'String.raw`(?:logo|logotype|', 'String.raw`(?:logotype|'),
@@ -167,6 +173,8 @@ const MUTANTES = {
   M13_rota_via_volta_casa: troca(MOD_ROUTE, 'guias0812: guiasOmniMultiBloco1112, // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 (era casaExata0212)', 'guias0812: casaExata0212, // KINEO-MOTORES-GUIAS-0812'),
   M14_rota_fala_longa_sem_campo: troca(MOD_ROUTE, '          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo\n', ''),
   M15_g7_sem_segundo: troca(MOD_GUIAS, '  if (refs.length >= 2) {\n    const desc1', '  if (refs.length >= 99) {\n    const desc1'),
+  M16_appears_to_volta_a_sair: { [MOD_RUB]: (s) => { if (s.split(NEG_APPEAR_TO).length !== 3) throw new Error('âncora do mutante ausente: M16'); return s.split(NEG_APPEAR_TO).join('') } },
+  M17_todo_appears_to_fica: { [MOD_RUB]: (s) => { if (s.split(NEG_APPEAR_TO).length !== 3) throw new Error('âncora do mutante ausente: M17'); return s.split(NEG_APPEAR_TO).join(String.raw`(?!\s+to\b)`) } },
 }
 let mortos = 0
 for (const [nome, muts] of Object.entries(MUTANTES)) {
