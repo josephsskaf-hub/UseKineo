@@ -39,7 +39,7 @@ assert.ok(originals[PAY].includes("const UPDATED = 'December 10, 2026'") && orig
 // GEMINI-CITA-4-PADROES-1012: fixe o conteúdo editorial revisado em um blob
 // imutável. Subtraia somente a caixa para que OFF/INTERNAL continuem a
 // comparar o HTML integral com uma referência que não monta a caixa.
-const reviewedBest=execFileSync('git',['show',`0d600c7538fc40c0ac667766ee2f77928e0090e8:${BEST}`],{encoding:'utf8'})
+const reviewedBest=execFileSync('git',['cat-file','blob','cc515dd99c46acdb74722edc209a0a56a091968c'],{encoding:'utf8'})
 const reviewedBox='<CitationFilmSlot active={false}><CitationIdeaForm article="best" /></CitationFilmSlot>'
 assert.equal(reviewedBest.split(reviewedBox).length,2,'BEST exactly one box in reviewed editorial baseline')
 originals[BEST]=reviewedBest.replace(reviewedBox,'')
