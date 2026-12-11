@@ -191,12 +191,13 @@ const fontes: Regra[] = [
     /onClick=\{async \(\) => \{\n\s*let next: Perm = 'default'\n\s*try \{ next = \(await Notification\.requestPermission\(\)\)/.test(s) && (s.match(/requestPermission/g) ?? []).length === 1,
     [['convite sem recusa', '{CONVITE_AVISO_RECUSA}', ''], ['permissão pedida ao montar', "useEffect(() => { setPerm(readPerm()); setDeclined(readDeclined()) }, [])", "useEffect(() => { void Notification.requestPermission(); setPerm(readPerm()); setDeclined(readDeclined()) }, [])"]]],
   ['GenerateClient: filme pede som e mede; título com progresso só na espera; outros filmes no palco', 'app/(dashboard)/generate/GenerateClient.tsx', (s) =>
-    s.includes("useReadyBeacon(phase === 'done' && Boolean(finalVideoUrl), undefined, undefined, { som: true, surface: 'film' })") &&
+    s.includes("readyKey: phase === 'done' && finalVideoUrl ? publicVideoId : null") &&
+    s.includes("useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: true, surface: 'film', badgeFavicon: true })") &&
     /if \(typeof document === 'undefined' \|\| !isProcessingPhase\(phase\)\) return\n\s*document\.title = tituloDaEspera\(pctDaAba\)/.test(s) &&
     s.indexOf('document.title = tituloDaEspera(pctDaAba)') > s.indexOf("sprint-ui #12") && s.indexOf('const pctDaAba') > s.indexOf('const [displayProgress, setDisplayProgress]') &&
     s.indexOf('const outrosEmVoo = useOutrosFilmesEmVoo') < s.indexOf('KINEO-HOOK-ANTES-DO-RETURN-0312 — este hook mora ANTES') &&
     s.includes('const outrosEmVoo = useOutrosFilmesEmVoo(isProcessingPhase(phase), generationId)') && s.includes('<OutrosFilmesEmVoo filmes={outrosEmVoo} />'),
-    [['filme sem som', "{ som: true, surface: 'film' }", "{ surface: 'film' }"],
+    [['filme sem som', "{ som: true, surface: 'film', badgeFavicon: true }", "{ surface: 'film', badgeFavicon: true }"],
      ['título com progresso no pronto também', "if (typeof document === 'undefined' || !isProcessingPhase(phase)) return\n    document.title = tituloDaEspera(pctDaAba)", "if (typeof document === 'undefined') return\n    document.title = tituloDaEspera(pctDaAba)"],
      ['hook depois do return antecipado (erro 310)', '  // KINEO-FILME-PRONTO-0912 [dono 09/12] — com a aba no fundo', '  // KINEO-HOOK-ANTES-DO-RETURN-0312 — este hook mora ANTES (simulado: o bloco ficou depois do return)\n  // KINEO-FILME-PRONTO-0912 [dono 09/12] — com a aba no fundo'],
      ['outros filmes incluem o do palco', 'useOutrosFilmesEmVoo(isProcessingPhase(phase), generationId)', 'useOutrosFilmesEmVoo(isProcessingPhase(phase), null)']]],

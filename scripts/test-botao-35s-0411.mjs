@@ -48,13 +48,14 @@ function trechos(gc) {
   const antes2 = gc.indexOf('setDuration(scriptTooShort.suggestedDuration as Duration)')
   const ini2 = gc.lastIndexOf('onClick={() => {', antes2)
   const clique2 = gc.slice(ini2 + 'onClick={() => {'.length, gc.indexOf('\n                      }}\n', antes2))
+  const guardHead = obriga(gc.match(/^  function handleGenerateGuarded\([^\n]*\) \{/m)?.[0] ?? null, 'assinatura de handleGenerateGuarded')
   return {
     fases: JSON.parse(obriga(entre(gc, 'const PROCESSING_PHASES: Phase[] = ', '\nfunction isProcessingPhase'), 'fases').replace(/'/g, '"').replace(/,\s*\]/, ']')),
     funcoes: entre(gc, '  function duracaoMenorEmCurso(): boolean {', '\n  // PUSH #38') === null ? '' : 'function duracaoMenorEmCurso(): boolean {' + entre(gc, '  function duracaoMenorEmCurso(): boolean {', '\n  // PUSH #38'),
     clique1, clique2,
     efeitoAnalise: obriga(entre(gc, 'useEffect(() => { // KINEO-FILME-GRATIS-COMECA-0211\n', fim + '[filmeGratisTick])'), 'efeito da análise'),
     efeitoDespacho: obriga(entre(gc, 'useEffect(() => { // KINEO-FILME-GRATIS-COMECA-0211 — despacho único depois da análise do filme grátis\n', fim + '[phase, error])'), 'efeito do despacho'),
-    guardado: obriga(entre(gc, '  function handleGenerateGuarded() {', '\n  }\n\n  // ═══ KINEO-RECUSA-BOTAO-3110'), 'handleGenerateGuarded'),
+    guardado: obriga(entre(gc, guardHead, '\n  }\n\n  // ═══ KINEO-RECUSA-BOTAO-3110'), 'handleGenerateGuarded'),
   }
 }
 
@@ -77,6 +78,7 @@ function tela(gc, inicial = {}) {
   for (const [nome, chave] of [['setDuration', 'duration'], ['setPhase', 'phase'], ['setError', 'error'], ['setPrompt', 'prompt'], ['setScriptTooShort', 'scriptTooShort'], ['setExpandState', 'expandState'], ['setExpandedScript', 'expandedScript']]) setters[nome] = (v) => { S[chave] = v }
   const env = () => ({
     ...R, ...setters,
+    event: undefined, initialUserId: null,
     phase: S.phase, duration: S.duration, error: S.error, prompt: S.prompt, scriptMode: S.scriptMode,
     expandedScript: S.expandedScript, expandState: S.expandState, scriptTooShort: S.scriptTooShort, sameFailureCount: 0,
     setExpandedIsRewrite() {}, setExpandedDurationAdjustment() {}, setFilmeGratisTick(f) { S.tick = f(S.tick) },

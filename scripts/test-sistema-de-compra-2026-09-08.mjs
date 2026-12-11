@@ -42,7 +42,7 @@ checa('guarda de crédito conhece a versão B (fast incluído)', /if \(CARD_ENTR
 const iGuard = gc.indexOf('if (CARD_ENTRY_ONLY && !hasPaid && credits !== null && credits <= 0) return true')
 const iFast = gc.indexOf("if (mode === 'fast') return false")
 checa('a guarda nova vem ANTES da isenção do fast', iGuard > 0 && iFast > iGuard)
-const generateGuard = gc.slice(gc.indexOf('function handleGenerateGuarded()'), gc.indexOf('function handleInlineFirstVideo()'))
+const generateGuard = gc.slice(gc.indexOf('function handleGenerateGuarded('), gc.indexOf('function handleInlineFirstVideo()'))
 checa('handleGenerateGuarded abre o modal quando outOfCredits(), antes de gerar', /if \(outOfCredits\(\)\) \{\s*openOutOfCreditsModal\(\)\s*return\s*\}/.test(generateGuard) && generateGuard.indexOf('openOutOfCreditsModal()') < generateGuard.indexOf('handleGenerate()'))
 checa('quem ja pagou aguarda a sincronizacao do saldo antes de outra parede', /if \(wallV1PackSyncing\) \{[\s\S]*?return\s*\}/.test(generateGuard) && generateGuard.indexOf('if (wallV1PackSyncing)') < generateGuard.indexOf('if (outOfCredits())'))
 checa('402 do Fast com outOfCredits abre o caixa (backstop)', /if \(data\?\.outOfCredits === true\) openOutOfCreditsModal\('credits'\)/.test(gc))

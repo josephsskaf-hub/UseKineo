@@ -94,7 +94,9 @@ t('K7 chamada vem depois do import', gc.indexOf('useWaitAbandon({') > gc.indexOf
 t('K8 exatamente uma chamada', (gc.match(/useWaitAbandon\(\{/g) || []).length === 1)
 
 // --- L. o irmao continua vivo (nao quebrei o aviso de pronto)
-t('L1 useReadyBeacon segue chamado', /useReadyBeacon\(phase === 'done'/.test(gc))
+t('L1 useReadyBeacon segue chamado para o resultado pronto do titular',
+  /readyKey: phase === 'done' && finalVideoUrl \? publicVideoId : null/.test(gc) &&
+  /useReadyBeacon\(filmReadyReveal\.canSignal,/.test(gc))
 
 console.log(`${ok} verificacoes ok, ${mau} falhas`)
 process.exit(mau === 0 ? 0 : 1)

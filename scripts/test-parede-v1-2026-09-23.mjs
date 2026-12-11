@@ -176,7 +176,7 @@ check('(9e) o desfecho libera o botão, apaga a régua, avisa creditsChanged e m
 check('(9f) a espera NUNCA dispara render', !/handleGenerateGuarded\(|handleGenerate\(|resumeArmedRef/.test(ramoPoll))
 check('(9g) handleBuyCreditsOnly grava a régua (saldo de agora) antes de sair para o Stripe',
   /sessionStorage\.setItem\(WALL_V1_PACK_BALANCE_KEY, String\(credits\)\)/.test(buy) && buy.indexOf('WALL_V1_PACK_BALANCE_KEY') < buy.indexOf('wmCheckout.launch('))
-const iGuard = GC_CODIGO.indexOf('function handleGenerateGuarded() {')
+const iGuard = GC_CODIGO.indexOf('function handleGenerateGuarded(')
 const guard = iGuard > -1 ? GC_CODIGO.slice(iGuard, GC_CODIGO.indexOf('handleGenerate()', iGuard)) : ''
 check('(9h) handleGenerateGuarded trava enquanto o pacote não caiu — ANTES de outOfCredits()',
   guard.indexOf('if (wallV1PackSyncing) {') > -1 && guard.indexOf('if (wallV1PackSyncing) {') < guard.indexOf('if (outOfCredits()) {') && /wall_v1_pack_wait_clicked/.test(guard))
