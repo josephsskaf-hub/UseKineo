@@ -8,6 +8,7 @@
 //   · aspect_ratio '9:16' | '16:9'
 //   · resolution '720p' → US$ 0,0819/s nos 3 endpoints v1.2 (reference-to-video, image-to-video, text-to-video)
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
+import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import {
   OMNI_MULTIBLOCO_REF_NATURAL_0812,
   guiaMotorLigado0812,
@@ -155,6 +156,8 @@ export interface PlanoOmniMultiBloco0612 {
   custo: CustoOmniMultiBloco0612
   /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — presente só quando a fala montou os blocos (chave ligada e mapa confiável). */
   falaXImagem0912?: { versao: string; palavrasPorSegundo: number; falaTotalSegundos: number; imagemSegundos: number }
+  /** KINEO-ESCRITA-EM-OBJETO-1112 — presente só quando a regra mexeu em algum plano (chave ligada e escrita na cena). */
+  escritaEmObjeto1112?: ContagemEscrita1112 & { versao: string }
 }
 
 const limpaEspaco = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -620,6 +623,8 @@ export function montarBlocosOmni0612(args: {
   /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s: reguaDoMultiBloco0912). Sem ela, o planejador de antes. */
   palavrasPorSegundo?: number | null
   modoFalaXImagem0912?: ModoFalaXImagem0912
+  /** KINEO-ESCRITA-EM-OBJETO-1112 — nasce 'public'; 'off' = o pedido de antes, byte a byte. */
+  modoEscritaEmObjeto1112?: ModoEscritaEmObjeto1112
 }): PlanoOmniMultiBloco0612 | null {
   if (!omniMultiBlocoLigado(args.modo ?? OMNI_MULTIBLOCO_0612, args.casaExata === true)) return null
   const aspect: '9:16' | '16:9' | null = !args.aspecto || args.aspecto === '9:16' ? '9:16' : args.aspecto === '16:9' ? '16:9' : null
@@ -671,6 +676,7 @@ export function montarBlocosOmni0612(args: {
   let narracaoAnterior0912 = ''
   let palavraCursor = 0
 
+  let escrita1112 = contagemVazia1112() // KINEO-ESCRITA-EM-OBJETO-1112
   for (let b = 0; b < duracoes.length; b++) {
     const duracao = duracoes[b]
     const grupo = grupos[b]
@@ -752,7 +758,10 @@ export function montarBlocosOmni0612(args: {
     if (continuidade0912 && duracoes.length > 1 && b === duracoes.length - 1) cabecalhoPartes.push(OMNI_LONGO_CLAUSULA_DESFECHO_0912) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — desfecho na última Parte
     const cabecalhoFinal = aplicarCabecalhoSemDialogoOmni0812(cabecalhoPartes.join(' '), { casaExata: casa0812, modo: modos0812.g2 }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 — G2 fora do 'habilitarGuias0812' (que só a casa recebe)
     const linhas = planosCurtos.map((pl, idx) => `${pl.start}-${pl.end} s (shot ${idx + 1}, hard cut): ${pl.prompt}`)
-    const promptBloco = `${cabecalhoFinal}\n${linhas.join('\n')}`
+    // KINEO-ESCRITA-EM-OBJETO-1112 — o texto que o plano manda escrever sai do pedido; objeto de escrita = escrita borrada; texto que a narração pede (até 4 palavras) fica legível
+    const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: OMNI_SHOT_MAX_CODEPOINTS })
+    escrita1112 = somaContagem1112(escrita1112, escritaDoBloco1112.contagem)
+    const promptBloco = escritaDoBloco1112.prompt
     if (promptBloco.length > OMNI_PROMPT_MAX_CHARS) return null
 
     const cenaDoStill = falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912
@@ -797,6 +806,7 @@ export function montarBlocosOmni0612(args: {
       referenciasUrls: refs.map((r) => r.url.trim()),
     },
     custo,
+    ...(Object.values(escrita1112).some((n) => n > 0) ? { escritaEmObjeto1112: { versao: ESCRITA_EM_OBJETO_1112_VERSAO, ...escrita1112 } } : {}), // KINEO-ESCRITA-EM-OBJETO-1112
     ...(falaXImagem0912 ? { falaXImagem0912: { versao: falaXImagem0912.versao, palavrasPorSegundo: falaXImagem0912.palavrasPorSegundo, falaTotalSegundos: falaXImagem0912.falaTotalSegundos, imagemSegundos: falaXImagem0912.imagemSegundos } } : {}), // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   }
 }

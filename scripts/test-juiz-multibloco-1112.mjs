@@ -151,7 +151,7 @@ const MUTANTES = {
   M20_identidade_sem_teto: troca(MOD_JUIZ, "  if (d.split(/\\s+/).length > 32 || d.length > 220) return null\n", ''),
   M21_identidade_sem_fala: troca(MOD_JUIZ, '|speak|speaks|speaking|talk|talks|talking|say|says|saying|said|', '|'),
   M9_juiz_lanca: troca(MOD_JUIZ, '  } catch {\n    return null\n  }\n}\n', '  } catch (e) {\n    throw e\n  }\n}\n'),
-  M10_despacho_ignora: troca(MOD_DESP, 'plano.blocos.forEach((b, i) => { b.input = { ...b.input, prompt: rev.prompts[i] };', 'plano.blocos.forEach((b, i) => { void rev;'),
+  M10_despacho_ignora: troca(MOD_DESP, 'plano.blocos.forEach((b, i) => { b.input = { ...b.input, prompt: escritaDoJuiz1112[i].prompt };', 'plano.blocos.forEach((b, i) => { void rev;'), // re-ancorado: KINEO-ESCRITA-EM-OBJETO-1112 passa o texto do juiz pela regra da escrita
   M11_despacho_sem_rede: troca(MOD_DESP, '    } catch { /* o juiz nunca derruba o despacho */ }', '    } finally { /* sem rede */ }'),
   M12_rota_fala_longa_sem_juiz: troca(MOD_ROUTE, '          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo\n          revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112\n', '          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo\n'),
   M13_rota_sem_evento: troca(MOD_ROUTE, 'void writeServerEvent({ name: JUIZ_MULTIBLOCO_EVENTO_1112,', 'void Promise.resolve({ name: JUIZ_MULTIBLOCO_EVENTO_1112,'),

@@ -1,0 +1,141 @@
+// KINEO-ESCRITA-EM-OBJETO-1112 [CEO 11/12 19:06: "escrita em objeto é sua"; defeito TEXTO_NA_TELA_ERRADO em 3 de 3 longos de cliente de 11/12]
+// O motor desenha letras em objeto da cena e erra ("will you / marry me?" riscado, "I hope he you me ma", calendário embaralhado). Lido no pedido
+// REAL (cinematic_submission_claim → scene_prompts): os planos que vêm do planejador já levam a proteção do filmQuality ("no readable text…,
+// writing out of focus and unreadable"); o buraco é o plano feito da PRÓPRIA FRASE da narração ("Depict this exact action and setting: <frase>",
+// desdobrarGrupoPorFrase0612 / promptDoPlanoFalado0912): ele vai sem proteção e leva as aspas da narração direto ao pedido de imagem —
+// c38b31d9 bloco 3: 'The note: "Emma, will you marry me?" crossed out.' e '"I hope he makes you happy."', exatamente os dois textos errados.
+// A tentativa anterior (gemini/cena-sem-letreiro-1112 @ 1743a70ac) só acrescentava "No text, no letters, no signage" e deixava no pedido o
+// que o plano mandava escrever: "a placa diz SAÍDA" + "No text" = contradição (VOLTA do kineo 3d 17:39).
+//
+// A regra, por PLANO (linha "a-b s (shot n, hard cut): …" do pedido do bloco):
+//  1. ESCRITA (aspas presas a verbo de escrita, ao objeto com dois-pontos, ou CAIXA ALTA depois de reads/says/diz) sai do pedido de imagem.
+//     A palavra continua na voz e na legenda; a imagem mostra o objeto, não a página.
+//  2. FALA (aspas soltas: o que alguém diz) nunca vai à imagem; se o plano era só a fala, a imagem mostra o momento, sem escrita.
+//  3. Plano com objeto de escrita (ou com escrita tirada) e sem a proteção do planejador recebe uma cláusula curta: escrita borrada.
+//  4. O LIMITE — texto que o cliente PEDIU legível: se a NARRAÇÃO diz as mesmas palavras e são até 4 (placa "SAÍDA", manchete curta que é o
+//     ponto da cena), o texto FICA e o plano diz que só aquelas palavras são legíveis, escritas exatamente — sem a proibição geral, sem
+//     contradição. Com mais de 4 palavras o motor não escreve direito: sai do pedido e fica CONTADO (textoPedidoLongo, no response do claim),
+//     para o revisor e a CEO verem — nunca vira borrão em silêncio.
+// Chave 'public' (regra do dono 11/12: conserto nasce para todas as contas); 'off' = o pedido de antes, byte a byte.
+
+export type ModoEscritaEmObjeto1112 = 'off' | 'internal' | 'public'
+export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'
+export const ESCRITA_EM_OBJETO_1112_VERSAO = 'escrita_em_objeto_1112_v1'
+export const MAX_PALAVRAS_LEGIVEIS_1112 = 4
+export const CLAUSULA_ESCRITA_BORRADA_1112 = 'Any writing in this shot stays blurred, never legible.'
+export const ACAO_SEM_A_FALA_1112 = 'the moment itself, without any visible writing'
+export const clausulaSoEssasPalavras1112 = (palavras: string[]): string =>
+  `Only ${palavras.map((p) => `"${p}"`).join(' and ')} ${palavras.length > 1 ? 'are' : 'is'} legible, spelled exactly; any other writing stays blurred.`
+
+export function escritaEmObjetoLigada1112(modo: ModoEscritaEmObjeto1112 = ESCRITA_EM_OBJETO_1112, casaExata = false): boolean {
+  return modo === 'public' || (modo === 'internal' && casaExata)
+}
+
+export type ContagemEscrita1112 = { planosComObjeto: number; textosTirados: number; textosPedidosLegiveis: number; textoPedidoLongo: number }
+export const contagemVazia1112 = (): ContagemEscrita1112 => ({ planosComObjeto: 0, textosTirados: 0, textosPedidosLegiveis: 0, textoPedidoLongo: 0 })
+export const somaContagem1112 = (a: ContagemEscrita1112, b: ContagemEscrita1112): ContagemEscrita1112 => ({
+  planosComObjeto: a.planosComObjeto + b.planosComObjeto, textosTirados: a.textosTirados + b.textosTirados,
+  textosPedidosLegiveis: a.textosPedidosLegiveis + b.textosPedidosLegiveis, textoPedidoLongo: a.textoPedidoLongo + b.textoPedidoLongo,
+})
+
+// Objetos que carregam escrita (EN e PT). "letters/labels/signage" de uma PROTEÇÃO ("no readable text, letters…") não contam: as proteções
+// saem do texto antes da busca.
+const OBJETO_DE_ESCRITA_1112_RE = /\b(?:notes?|letters?|notebooks?|diar(?:y|ies)|journals?|calendars?|books?|pages?|newspapers?|headlines?|magazines?|posters?|signs?|signboards?|signage|placards?|banners?|billboards?|labels?|menus?|whiteboards?|chalkboards?|blackboards?|screens?|monitors?|laptops?|(?:smart)?phones?|tablets?|scoreboards?|documents?|contracts?|envelopes?|receipts?|tickets?|certificates?|plaques?|storefronts?|computers?|arcade|bilhetes?|cartas?|cadernos?|di[áa]rios?|calend[áa]rios?|livros?|p[áa]ginas?|jornal|jornais|manchetes?|revistas?|cartaz(?:es)?|placas?|letreiros?|outdoors?|r[óo]tulos?|etiquetas?|card[áa]pios?|lousas?|telas?|monitores|celulares?|computadores?|documentos?|contratos?|recibos?|ingressos?|certificados?)\b/iu
+const PROTECAO_1112_RE = /\bno\s+[^.]*?\b(?:text|letters|signage|subtitles|captions|labels)\b[^.]*\.?|\bon[-\s]?screen\b|\bwithout\s+[^.]*?\b(?:text|letters|signage|writing)\b[^.]*\.?|\bsem\s+[^.]*?\b(?:texto|letras|letreiro)\b[^.]*\.?/giu
+// A proteção que o planejador já põe (filmQuality): a cláusula não repete
+const JA_PROTEGIDO_1112_RE = /\bno readable text\b|\bout of focus and unreadable\b|\bnever legible\b/iu
+
+const VERBO_ESCRITA_1112 = String.raw`(?:reads?|reading|says?|saying|said|written|writes?|wrote|inscribed|engraved|carved|printed|labell?ed|titled|spelling|spells|scrawled|(?:with|bearing|showing)\s+the\s+(?:words?|message|text|title|headline)|diz(?:endo)?|escrit[oa]s?|com\s+os\s+dizeres|com\s+a\s+(?:frase|palavra|mensagem))`
+const ASPAS_1112 = String.raw`(?:"([^"\n]{1,160})"|“([^”\n]{1,160})”|‘([^’\n]{1,160})’|(?<=[\s:(])'([^'\n]{1,160})'(?=[\s.,;:!?)]|$))`
+const OBJETO_PALAVRA_1112 = String.raw`(?:note|letter|card|sign|label|poster|banner|headline|message|page|screen|notebook|diary|journal|bilhete|carta|placa|cartaz|faixa|manchete|mensagem|p[áa]gina|tela|caderno|di[áa]rio)`
+const ESCRITA_COM_VERBO_1112_RE = new RegExp(String.raw`(?:,\s*)?(?:\b(?:that|which|que)\s+)?\b${VERBO_ESCRITA_1112}\s*[:,]?\s*${ASPAS_1112}`, 'giu')
+const ESCRITA_COM_DOIS_PONTOS_1112_RE = new RegExp(String.raw`\b(${OBJETO_PALAVRA_1112})\s*:\s*${ASPAS_1112}`, 'giu')
+const ASPAS_SOLTAS_1112_RE = new RegExp(ASPAS_1112, 'gu')
+const CAIXA_ALTA_1112_RE = /(?:,\s*)?(?:\b(?:that|which|que)\s+)?\b(?:reads?|says?|diz(?:endo)?)\s+((?:[A-ZÀ-ÖØ-Þ0-9][A-ZÀ-ÖØ-Þ0-9!?'’&-]*)(?:\s+[A-ZÀ-ÖØ-Þ0-9][A-ZÀ-ÖØ-Þ0-9!?'’&-]*){0,7})(?=\s|[.,;:]|$)/gu
+
+const normaliza = (s: string) => s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
+const contaPalavras = (s: string) => normaliza(s).split(' ').filter(Boolean).length
+const cps = (s: string) => Array.from(s).length
+
+/** Uma linha de plano (só o texto do plano, sem o "a-b s (shot n, hard cut): "). */
+export function escritaEmObjetoNoPlano1112(plano: string, narracao: string, teto = 512): { plano: string; contagem: ContagemEscrita1112 } {
+  const c = contagemVazia1112()
+  const narr = ` ${normaliza(narracao)} `
+  const legiveis: string[] = []
+  let escritaVista = false
+  const fica = (bruto: string): boolean => { // ESCRITA: fica legível só se a narração diz as mesmas palavras e são até 4
+    escritaVista = true
+    const n = normaliza(bruto)
+    if (!n) return false
+    const pedido = narr.includes(` ${n} `)
+    if (pedido && contaPalavras(bruto) <= MAX_PALAVRAS_LEGIVEIS_1112) { if (!legiveis.includes(bruto.trim())) legiveis.push(bruto.trim()); return true }
+    if (pedido) c.textoPedidoLongo++
+    c.textosTirados++
+    return false
+  }
+  let t = plano
+  t = t.replace(ESCRITA_COM_DOIS_PONTOS_1112_RE, (m, obj, a, b, d, e) => (fica(a ?? b ?? d ?? e ?? '') ? m : `${obj}: its handwritten words`))
+  t = t.replace(ESCRITA_COM_VERBO_1112_RE, (m, a, b, d, e) => (fica(a ?? b ?? d ?? e ?? '') ? m : ''))
+  t = t.replace(CAIXA_ALTA_1112_RE, (m, caps) => (/[A-ZÀ-ÖØ-Þ]{2,}/u.test(caps) ? (fica(caps) ? m : '') : m))
+  // FALA: as aspas soltas saem da imagem (ficam na voz e na legenda); as que a ESCRITA guardou legíveis ficam
+  t = t.replace(ASPAS_SOLTAS_1112_RE, (m, a, b, d, e) => { const q = String(a ?? b ?? d ?? e ?? '').trim(); if (legiveis.includes(q)) return m; c.textosTirados++; return '' })
+  const mexeu = t !== plano
+  if (!mexeu && !escritaVista) {
+    const semProt0 = plano.replace(PROTECAO_1112_RE, ' ')
+    if (!OBJETO_DE_ESCRITA_1112_RE.test(semProt0)) return { plano, contagem: c } // nada a ver com escrita: byte a byte
+  }
+  if (mexeu) t = t.replace(/\s+([,.;:!?])/g, '$1').replace(/,\s*([.;])/g, '$1').replace(/\s{2,}/g, ' ').trim()
+  // a frase que era só a fala citada ficou vazia: a imagem mostra o momento, sem escrita
+  t = t.replace(/(Depict this exact action and setting:)[\s.]*(?=Mouth closed|$|\S+ \(<IMAGE_REF_|\S+ \(the person)/u, `$1 ${ACAO_SEM_A_FALA_1112}. `).replace(/\s{2,}/g, ' ').trim()
+
+  const temObjeto = OBJETO_DE_ESCRITA_1112_RE.test(t.replace(PROTECAO_1112_RE, ' '))
+  if (temObjeto) c.planosComObjeto++
+  c.textosPedidosLegiveis = legiveis.length
+  if (t.includes('legible, spelled exactly; any other writing stays blurred.') || t.includes(CLAUSULA_ESCRITA_BORRADA_1112)) return { plano: t, contagem: c } // idempotente
+  const precisaClausula = legiveis.length > 0 || ((temObjeto || escritaVista || c.textosTirados > 0) && !JA_PROTEGIDO_1112_RE.test(t))
+  if (!precisaClausula) return { plano: mexeu ? t : plano, contagem: c }
+  const clausula = legiveis.length > 0 ? clausulaSoEssasPalavras1112(legiveis) : CLAUSULA_ESCRITA_BORRADA_1112
+  // a cláusula entra antes de "Mouth closed, no speaking." (que fica no fim) e dentro do teto do plano
+  const boca = /\s*Mouth closed, no speaking\.\s*$/u.exec(t)
+  const corpo = boca ? t.slice(0, boca.index) : t
+  const cauda = boca ? ' Mouth closed, no speaking.' : ''
+  const espaco = teto - cps(cauda) - cps(clausula) - 1
+  let corpoCabe = corpo.replace(/\s+$/u, '')
+  if (cps(corpoCabe) > espaco) {
+    const cortado = Array.from(corpoCabe).slice(0, Math.max(0, espaco)).join('')
+    const fronteira = Math.max(cortado.lastIndexOf('. '), cortado.lastIndexOf(', '), cortado.lastIndexOf('; '))
+    corpoCabe = (fronteira > espaco * 0.6 ? cortado.slice(0, fronteira) : cortado.replace(/\s+\S*$/u, '')).replace(/[,;:\s]+$/u, '')
+  }
+  const comPonto = /[.!?]$/u.test(corpoCabe) ? corpoCabe : `${corpoCabe}.`
+  return { plano: `${comPonto} ${clausula}${cauda}`, contagem: c }
+}
+
+const LINHA_DO_PLANO_1112_RE = /^(\d+(?:\.\d+)?-\d+(?:\.\d+)?\s+s\s+\(shot\s+\d+,\s+hard\s+cut\):\s)(.*)$/u
+const CLAUSULAS_1112_RE = /\s*(?:Any writing in this shot stays blurred, never legible\.|Only "[^"]+"(?: and "[^"]+")* (?:is|are) legible, spelled exactly; any other writing stays blurred\.)/gu
+
+/** O pedido inteiro de um bloco: cada linha de plano passa pela regra; o cabeçalho só perde o texto a escrever (sem cláusula). */
+export function escritaEmObjetoNoBloco1112(
+  promptBloco: string,
+  narracao: string,
+  opts: { modo?: ModoEscritaEmObjeto1112; casaExata?: boolean; tetoDoPlano?: number } = {},
+): { prompt: string; contagem: ContagemEscrita1112 } {
+  if (!escritaEmObjetoLigada1112(opts.modo ?? ESCRITA_EM_OBJETO_1112, opts.casaExata === true)) return { prompt: promptBloco, contagem: contagemVazia1112() }
+  let total = contagemVazia1112()
+  const linhas = promptBloco.split('\n').map((linha, i) => {
+    const m = LINHA_DO_PLANO_1112_RE.exec(linha)
+    if (m) {
+      const r = escritaEmObjetoNoPlano1112(m[2], narracao, opts.tetoDoPlano ?? 512)
+      total = somaContagem1112(total, r.contagem)
+      return m[1] + r.plano
+    }
+    if (i === 0) {
+      // o cabeçalho ("CONTINUING IMMEDIATELY AFTER: …") pode carregar o texto do plano anterior: sai pela mesma decisão, sem cláusula
+      const r = escritaEmObjetoNoPlano1112(linha, narracao, Number.MAX_SAFE_INTEGER)
+      if (r.contagem.textosTirados === 0) return linha
+      total = somaContagem1112(total, { ...contagemVazia1112(), textosTirados: r.contagem.textosTirados, textoPedidoLongo: r.contagem.textoPedidoLongo })
+      return r.plano.replace(CLAUSULAS_1112_RE, '')
+    }
+    return linha
+  })
+  return { prompt: linhas.join('\n'), contagem: total }
+}

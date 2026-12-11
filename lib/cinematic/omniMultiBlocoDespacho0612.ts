@@ -22,6 +22,7 @@ import {
 } from '@/lib/cinematic/omniMultiBloco0612'
 import { GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { blocosComStillDoProtagonista1112 } from '@/lib/cinematic/protagonistaPorStill1112' // KINEO-PROTAGONISTA-POR-STILL-1112
+import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 
 export const OMNI_MULTIBLOCO_DESPACHO_VERSAO = 'omni_multibloco_despacho_0612_v1'
 
@@ -80,6 +81,8 @@ export type DespachoOmniMultiBlocoResultado0612 =
       fallbacksSemRef: number
       /** KINEO-PROTAGONISTA-POR-STILL-1112 — blocos 2+ que passaram a usar o still do bloco 1 como referência (0 = o de antes) */
       stillComoReferencia1112?: number
+      /** KINEO-ESCRITA-EM-OBJETO-1112 — o que a regra da escrita fez no pedido (planejador + texto do juiz). */
+      escritaEmObjeto1112?: { planosComObjeto: number; textosTirados: number; textosPedidosLegiveis: number; textoPedidoLongo: number }
       /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — versão do planejador pela fala quando ele montou os blocos; null/ausente = o de antes */
       falaXImagem0912?: { versao: string; palavrasPorSegundo: number; falaTotalSegundos: number; imagemSegundos: number } | null
     }
@@ -172,6 +175,7 @@ export async function despacharOmniMultiBloco0612(args: {
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   })
   if (!plano || plano.blocos.length < 2) return null
+  let escritaAposJuiz1112 = contagemVazia1112() // KINEO-ESCRITA-EM-OBJETO-1112 — o que a regra ainda tirou do texto do juiz
   let stillComoReferencia1112 = 0 // KINEO-PROTAGONISTA-POR-STILL-1112 — quantos blocos passaram a usar o still do bloco 1 como referência
   let originaisDoStill1112: Record<number, { model: string; input: Record<string, unknown> }> = {} // KINEO-PROTAGONISTA-VOLTA-1112 (c) — o pedido de antes da troca, por bloco
   if (args.revisarBlocos1112) { // KINEO-JUIZ-MULTIBLOCO-1112 [CEO 11/12 15:32] — o juiz lê o plano REAL (os pedidos de bloco) antes de pagar; nunca bloqueia
@@ -183,7 +187,10 @@ export async function despacharOmniMultiBloco0612(args: {
       const cenaDoStill = stillDoBloco1 ? args.cenas.find((c) => typeof c.stillUrl === 'string' && c.stillUrl === stillDoBloco1) : undefined
       const rev = await args.revisarBlocos1112({ blocos: plano.blocos.map((b) => ({ prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco })), estiloVisual: args.estiloVisual ?? null, temReferencia, planoDoStill: cenaDoStill ? String(cenaDoStill.prompt ?? '') : null })
       if (rev && rev.prompts.length === plano.blocos.length && rev.prompts.every((p) => typeof p === 'string' && p.trim().length > 0)) {
-        plano.blocos.forEach((b, i) => { b.input = { ...b.input, prompt: rev.prompts[i] }; if (typeof rev.narracoes[i] === 'string' && rev.narracoes[i].trim()) b.narracaoDoBloco = rev.narracoes[i] })
+        // KINEO-ESCRITA-EM-OBJETO-1112 — o juiz reescreve o pedido: a regra da escrita passa de novo no texto dele (idempotente), antes do protagonista guardar os originais
+        const escritaDoJuiz1112 = rev.prompts.map((p) => escritaEmObjetoNoBloco1112(p, plano.costura.narracaoCompleta, { casaExata: args.casaExata }))
+        escritaDoJuiz1112.forEach((r) => { escritaAposJuiz1112 = somaContagem1112(escritaAposJuiz1112, r.contagem) })
+        plano.blocos.forEach((b, i) => { b.input = { ...b.input, prompt: escritaDoJuiz1112[i].prompt }; if (typeof rev.narracoes[i] === 'string' && rev.narracoes[i].trim()) b.narracaoDoBloco = rev.narracoes[i] })
       }
       // KINEO-PROTAGONISTA-POR-STILL-1112 [CEO 11/12 16:01] — sem referência e com protagonista na Parte 1: o still do bloco 1 vira a referência dos blocos 2+
       const porStill = rev?.protagonista ? blocosComStillDoProtagonista1112(plano.blocos.map((b) => ({ model: b.model, input: b.input })), rev.protagonista, { casaExata: args.casaExata }) : null
@@ -259,6 +266,7 @@ export async function despacharOmniMultiBloco0612(args: {
     fallbacksSemRef,
     falaXImagem0912: plano.falaXImagem0912 ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
     stillComoReferencia1112, // KINEO-PROTAGONISTA-POR-STILL-1112
+    escritaEmObjeto1112: somaContagem1112(plano.escritaEmObjeto1112 ?? contagemVazia1112(), escritaAposJuiz1112), // KINEO-ESCRITA-EM-OBJETO-1112
   }
 }
 
