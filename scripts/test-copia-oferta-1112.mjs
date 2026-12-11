@@ -40,4 +40,3 @@ for (const [file, before, after] of [
   assert.throws(() => verify({ [file]: original.replace(before, after) }), assert.AssertionError)
 }
 console.log('PASS · checkout, credit wall and the real failure panel in EN/ES/HI; three mutants detected')
-
