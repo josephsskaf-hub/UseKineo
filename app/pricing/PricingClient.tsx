@@ -203,6 +203,7 @@ import { FilmsLikeThisNote, FilmsMadeProof } from '@/components/checkout/ValorNo
 // "pay with PayPal" buttons are gated behind this flag. Flip to `true` to
 // re-enable everywhere at once. Stripe checkout is unaffected.
 const PAYPAL_ENABLED = false
+const PRICING_EXIT_INTENT_1012 = true
 // KINEO-TRIAL-1DOLAR-LIGADO-2026-09-07 — ordem do fundador: "liga o trial de 1
 // dolar". O servidor (app/api/stripe/checkout, CARD_TRIAL_ENABLED) ja aceita
 // ?trial=1 no Creator mensal; este e o UNICO botao que leva la. Quem ja pagou
@@ -1543,7 +1544,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         : <PublicSiteHeader signedIn={signedIn ?? undefined} currentPath="/pricing" />}
 
       {/* ───────── Exit-intent modal (Starter Pack rescue offer) ───────── */}
-      <ExitIntentOffer allowed={ofertaUnica0112.exitIntent} />{/* KINEO-FILTROS-2-3-0112 — uma oferta por visita */}
+      {PRICING_EXIT_INTENT_1012 && <ExitIntentOffer allowed={ofertaUnica0112.exitIntent} />}{/* KINEO-FILTROS-2-3-0112 — uma oferta por visita */}
       {/* KINEO-WELCOME20-2026-08-25 — quem está OLHANDO O PREÇO recebe o
           convite com nome mais rápido (1.5s): é o momento de maior intenção.
           KINEO-POPUP-SEGURADO-2026-10-09 — fundador ("o 2 pode fazer sim", 09/10): em 1,5 s o pop-up cobria os planos

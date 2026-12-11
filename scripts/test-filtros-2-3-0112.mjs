@@ -314,7 +314,7 @@ async function verificar({ load, fonte }) {
   const pr = fonte(F.pricing)
   assert(pr.includes('const ofertaUnica0112 = pricingOfertaUnica0112({ ...ofertasDaVisita0112, welcomeOffersChecked: welcomeOffers.checked === true, ofertaPrincipalVista: ofertaPrincipalVista0112, rescueCardShown: rescueCardShown0112, popupShown: popupShown0112 })'), '(F3) o /pricing passa as leituras')
   assert(pr.includes('useEffect(() => { if (principalNaTela0112) setOfertaPrincipalVista0112(true) }, [principalNaTela0112])'), '(F3) a oferta principal vista fica na visita')
-  assert(pr.includes('<ExitIntentOffer allowed={ofertaUnica0112.exitIntent} />'), '(F3) o aviso de saída obedece')
+  assert(pr.includes('{PRICING_EXIT_INTENT_1012 && <ExitIntentOffer allowed={ofertaUnica0112.exitIntent} />}'), '(F3) o aviso de saída obedece à regra da visita e não monta com a chave de Pricing desligada')
   assert(pr.includes('useEffect(() => { setPopupShown0112(popupDaVisita0112()); return ouvirPopupDaVisita0112(() => setPopupShown0112(popupDaVisita0112())) }, [])'), '(F3) o /pricing escuta o pop-up da visita')
   const pop = load(F.popup)
   assert.equal(pop.popupDaVisita0112(), null)
@@ -412,6 +412,7 @@ const MUTANTES = [
   ['F4 a principal vista na visita é esquecida', { [F.f2]: troca(' && !i.ofertaPrincipalVista', '') }],
   ['F5 o resgate monta sem a regra', { [F.pricing]: troca('{ofertaUnica0112.rescueCard ? <Offer290RescueCard surface="pricing" onEligibility={setRescueCardShown0112} /> : null}', '<Offer290RescueCard surface="pricing" onEligibility={setRescueCardShown0112} />') }],
   ['F6 o aviso de saída ignora a licença', { [F.saida]: troca('    if (!allowedRef.current) return // KINEO-FILTROS-2-3-0112', '') }],
+  ['F12 o aviso de saída monta mesmo com a chave de Pricing desligada', { [F.pricing]: troca('{PRICING_EXIT_INTENT_1012 && <ExitIntentOffer', '{true && <ExitIntentOffer') }],
   ['F7 a faixa da BF segue depois do fim', { [F.bf]: troca(' || bf2026EncerradaNoNavegador()) { setOpen(false); return }', ') { setOpen(false); return }') }],
   ['F8 o menu do UGC segue com a BF', { [F.ugc]: troca('{bfLinksVisiveis0112() ? <Link href={pt ? BF_PT_PATH : BF_EN_PATH}>Black Friday</Link> : null}', '<Link href={pt ? BF_PT_PATH : BF_EN_PATH}>Black Friday</Link>') }],
   ['F10 dois pop-ups na mesma visita', { [F.popup]: troca('  if (aberto !== null && aberto !== nome) return false\n', '') }],
