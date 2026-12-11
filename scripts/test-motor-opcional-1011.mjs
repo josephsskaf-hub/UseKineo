@@ -28,17 +28,18 @@ const src = (o, p) => lf(o[p] ?? read(p))
 function derivadaChecks(o) {
   const m = aba(o).m('lib/create/motorOpcional'), launch = aba(o).m('lib/engineLaunch')
   const cand = m.motoresCandidatos()
-  ok(cand.length >= 3 && cand.every(k => launch.engineOffered(k)) && !cand.some(k => launch.OFFER_RETIRED_ENGINE_KEYS.includes(k)), `A candidatos só da oferta (${cand})`)
+  ok(cand.join() === 'hollywood' && cand.every(k => launch.engineOffered(k)) && !cand.some(k => launch.OFFER_RETIRED_ENGINE_KEYS.includes(k)), `A candidatos só da oferta (${cand})`)
   // Os cards do Studio antigo (a tabela ENGINES do StudioClient), menos o padrão e o Kineo 1 (fora da caixa desde 29/09).
   const studio = src(o, STUDIO), bloco = studio.slice(studio.indexOf('const ENGINES:'), studio.indexOf('// KINEO-CEO-HOUR-2026-08-17 (#3)'))
-  const cards = [...bloco.matchAll(/^\s*\{ key: '([a-z0-9]+)'/gm)].map(x => x[1]).filter(k => k !== 'fast' && k !== 'seedance')
-  ok(cards.length >= 3 && [...cards].sort().join() === [...cand].sort().join(), `A = os cards do Studio antigo (${cards} × ${cand})`)
+  const policy = aba(o).m('lib/create/publicFilmControls1112')
+  const cards = [...bloco.matchAll(/^\s*\{ key: '([a-z0-9]+)'/gm)].map(x => x[1]).filter(k => k !== 'seedance' && policy.isPublicFilmEngine(k))
+  ok(cards.length === 1 && [...cards].sort().join() === [...cand].sort().join(), `A = os cards do Studio antigo (${cards} × ${cand})`)
   // Prova de derivação: aposentar um motor na FONTE tira o motor daqui; tirá-lo do portão de plano também.
-  const ret = lf(read('lib/engineLaunch.ts')).replace("OFFER_RETIRED_ENGINE_KEYS: readonly string[] = ['omni', 'kling', 'veo']", "OFFER_RETIRED_ENGINE_KEYS: readonly string[] = ['omni', 'kling', 'veo', 'h3']")
-  ok(ret.includes("'veo', 'h3']") && !aba({ ...o, 'lib/engineLaunch.ts': ret }).m('lib/create/motorOpcional').motoresCandidatos().includes('h3'), 'A aposentar na fonte (OFFER_RETIRED_ENGINE_KEYS) tira o motor da lista')
-  const gate = lf(read('lib/enginePlanGate.ts')).replace("'kling', 'veo', 'hollywood', 'h3', 'h3max', 'omni', 's25',", "'kling', 'veo', 'hollywood', 'h3', 'omni', 's25',")
-  ok(!aba({ ...o, 'lib/enginePlanGate.ts': gate }).m('lib/create/motorOpcional').motoresCandidatos().includes('h3max'), 'A a lista sai do portão de plano (STUDIO_ONLY_ENGINE_KEYS)')
-  const caixa = lf(read('lib/growth/studioSimples.ts')).replace("hollywood: 'Kling 4.0', ", '')
+  const ret = lf(read('lib/engineLaunch.ts')).replace("OFFER_RETIRED_ENGINE_KEYS: readonly string[] = ['omni', 'kling', 'veo']", "OFFER_RETIRED_ENGINE_KEYS: readonly string[] = ['omni', 'kling', 'veo', 'hollywood']")
+  ok(ret.includes("'veo', 'hollywood']") && !aba({ ...o, 'lib/engineLaunch.ts': ret }).m('lib/create/motorOpcional').motoresCandidatos().includes('hollywood'), 'A aposentar na fonte (OFFER_RETIRED_ENGINE_KEYS) tira o motor da lista')
+  const gate = lf(read('lib/enginePlanGate.ts')).replace("'kling', 'veo', 'hollywood', 'h3', 'h3max', 'omni', 's25',", "'kling', 'veo', 'h3', 'h3max', 'omni', 's25',")
+  ok(!aba({ ...o, 'lib/enginePlanGate.ts': gate }).m('lib/create/motorOpcional').motoresCandidatos().includes('hollywood'), 'A a lista sai do portão de plano (STUDIO_ONLY_ENGINE_KEYS)')
+  const caixa = lf(read('lib/growth/studioSimples.ts')).replace("hollywood: 'Kling 4.0'", '')
   ok(!aba({ ...o, 'lib/growth/studioSimples.ts': caixa }).m('lib/create/motorOpcional').motoresCandidatos().includes('hollywood'), 'A só motor que a caixa do Studio aceita (motorDaCaixa)')
   ok(!/\[\s*'(h3|h3max|hollywood|s25)'\s*,/.test(src(o, 'lib/create/motorOpcional.ts')), 'A nenhuma lista de motores digitada no módulo')
   for (const k of cand) ok(m.qualidadeDoMotor(k) === `cinematic_${k}` && aba(o).m('lib/enginePlanGate').engineDisplayName(k) !== k, `A ${k}: quality e nome das fontes da casa`)
@@ -49,32 +50,26 @@ function reguaChecks(o) {
   const studio = src(o, STUDIO)
   const i = studio.indexOf('{ENGINES.filter((e) => '), j = studio.indexOf(').map((e) => { const pausa', i)
   ok(i > 0 && j > i, 'B o filtro do picker do Studio está lá')
-  const pred = new Function('e', 'internal', 's25SomeNoPrimeiroFilme', 'h3maxOk', 'kineo1Shown', 'return ' + studio.slice(i + '{ENGINES.filter((e) => '.length, j))
-  const tr = studio.match(/const trancado = (!pausa && e\.key === 's25' && s25Liberado !== true)/)
-  const muro = studio.match(/const s25SomeNoPrimeiroFilme = (firstFilmHistoryEmpty && s25Liberado !== true)/)
-  ok(tr && muro && studio.includes('useState<boolean>(H3MAX_PUBLIC)') && /d\?\.h3max === true\) setH3maxOk\(true\)/.test(studio), 'B trancado, muro do 1º filme e H3 Max: expressões do Studio')
-  const trancado = new Function('pausa', 'e', 's25Liberado', 'return ' + tr[1])
-  const muroFn = new Function('firstFilmHistoryEmpty', 's25Liberado', 'return ' + muro[1])
-  const m = aba(o).m('lib/create/motorOpcional'), launch = aba(o).m('lib/engineLaunch')
+  const pred = new Function('e', 'episodeHandoff', 'shortStandard', 'isPublicFilmEngine', 'return ' + studio.slice(i + '{ENGINES.filter((e) => '.length, j))
+  const load = aba(o)
+  const m = load.m('lib/create/motorOpcional'), launch = load.m('lib/engineLaunch')
+  const { isPublicFilmEngine } = load.m('lib/create/publicFilmControls1112')
+  const keys = ['hollywood', 'h3', 'h3max', 's25', 'kling', 'veo', 'omni']
   let combos = 0
   for (const internal of [false, true]) for (const h3max of [false, true]) for (const s25Liberado of [true, false, null]) for (const semFilme of [false, true]) {
-    const lista = m.motoresOpcionais({ internal, h3max, s25Liberado, semFilme, plan: null })
-    for (const key of m.motoresCandidatos()) {
-      const e = { key }
-      const ve = !!pred(e, internal, muroFn(semFilme, s25Liberado), launch.H3MAX_PUBLIC || h3max, true)
+    const flags = { internal, h3max, s25Liberado, semFilme, plan: null }
+    const lista = m.motoresOpcionais(flags)
+    for (const key of keys) {
       const item = lista.find(x => x.key === key)
-      ok(ve === !!item, `B ${key} internal=${internal} h3max=${h3max} s25=${s25Liberado} semFilme=${semFilme}: aparece igual ao Studio`)
-      if (item) {
-        const pausa = launch.enginePaused(key)
-        ok((item.estado === 'pausado') === !!pausa, `B ${key}: pausa igual ao Studio`)
-        ok((item.estado === 'trancado') === !!trancado(pausa, e, s25Liberado), `B ${key} s25=${s25Liberado}: trancado igual ao Studio`)
-        if (item.estado === 'trancado') ok(item.href.startsWith('/pricing') && !m.motorGeravel(key, { internal, h3max, s25Liberado, semFilme, plan: null }), `B ${key}: trancado leva aos planos e não gera`)
-      }
+      const visible = Boolean(pred({ key }, null, null, isPublicFilmEngine))
+      ok(visible === Boolean(item), 'B ' + key + ': Studio e Details exibem a mesma lista')
+      ok(Boolean(item) === (key === 'hollywood'), 'B ' + key + ': apenas Kling 4 é escolha opcional')
+      if (item) ok((item.estado === 'pausado') === Boolean(launch.enginePaused(key)), 'B pausa segue a fonte')
+      else ok(!m.motorGeravel(key, flags), 'B escolha aposentada nunca despacha')
       combos++
     }
-    ok(!lista.some(x => launch.OFFER_RETIRED_ENGINE_KEYS.includes(x.key)), 'B motor aposentado nunca aparece')
   }
-  ok(combos >= 24 * 4, `B ${combos} combinações comparadas`)
+  ok(combos === 24 * keys.length, 'B todas as combinações comparadas')
   ok(m.motorGeravel('seedance', null) === true && m.motorGeravel('h3', null) === false && m.flagsDoCorpo(null, 3) === null, 'B sem flags: só o padrão (falha fechada)')
 }
 
@@ -109,7 +104,7 @@ async function telaChecks(o) {
   // Conta sem 2.5: o 2.5 aparece trancado (link aos planos) e clicar nele não muda o motor.
   const t3 = await frame(o, ME_SEM_25)
   const h3 = await abrir(t3)
-  ok(/<a class="ct-engine-opt ct-engine-locked" href="\/pricing\?intent_campaign=s25_paid_plans_studio#plans" data-studio-engine-locked="s25">/.test(h3) && !/data-studio-engine="s25"/.test(h3), 'C 2.5 trancado = link aos planos, sem botão de escolher')
+  ok(!/data-studio-engine(?:-locked)?="(?:s25|h3|h3max)"/.test(h3), 'C escolhas aposentadas não aparecem nem como upgrade')
   t3.render(); t3.type(p => p.id === 'sm-idea', IDEA, 'ideia')
   const caixa = t3.all(p => typeof p.onToggle === 'function')
   ok(caixa.length === 1, 'C uma linha de motor')
@@ -125,6 +120,7 @@ async function telaChecks(o) {
 
 async function precoEPedidoChecks(o) {
   const m = aba(o).m('lib/create/motorOpcional'), cost = aba(o).m('lib/credits/engineCost')
+  ok(!m.duracoesDoMotor('seedance').includes(90), 'D Standard para em 60 s')
   const livres = m.motoresOpcionais({ internal: true, h3max: true, s25Liberado: true, semFilme: false, plan: 'studio' }).filter(x => x.estado === 'livre').map(x => x.key)
   const studio = src(o, STUDIO)
   ok(/const q = new URLSearchParams\(\{ engine, prompt: finalPrompt, duration: String\(duration\), script_mode: scriptMode, autoanalyze: '1', studio: '1', intent_campaign: campaignRef\.current \}\)/.test(studio) && studio.includes("if (aspect !== '9:16') q.set('aspect', aspect)") && studio.includes("router.push(`/studio/create?${q.toString()}`)"), 'E o generate() do Studio antigo: /studio/create com engine, prompt, duration, script_mode, autoanalyze, studio, intent_campaign (+aspect fora do 9:16)')
@@ -187,12 +183,12 @@ const s = p => read(p)
 const mutants = [
   ['linha do motor aberta por padrão', { 'components/create/StudioNaMoldura.tsx': s('components/create/StudioNaMoldura.tsx').replace('<details className="ct-engine" data-create-engine=""', '<details className="ct-engine" data-create-engine="" open') }],
   ['padrão deixa de ser seedance', { 'components/studio/StudioSimples.tsx': s('components/studio/StudioSimples.tsx').replace('const [escolhido, setEscolhido] = useState(motorDoLink)', "const [escolhido, setEscolhido] = useState('h3')") }],
-  ['motor aposentado listado', { 'lib/create/motorOpcional.ts': s('lib/create/motorOpcional.ts').replace('.filter((k) => motorDaCaixa(k) === k && engineOffered(k))', ".filter((k) => k === 'veo' || (motorDaCaixa(k) === k && engineOffered(k)))") }],
-  ['motor de plano maior gerável (2.5 sem trava)', { 'lib/create/motorOpcional.ts': s('lib/create/motorOpcional.ts').replace("if (key === 's25' && f.s25Liberado !== true) {", 'if (false) {') }],
+  ['motor aposentado listado', { 'lib/create/motorOpcional.ts': s('lib/create/motorOpcional.ts').replace('isPublicFilmEngine(k) && motorDaCaixa(k) === k && engineOffered(k)', "k === 'veo' || (motorDaCaixa(k) === k && engineOffered(k))") }],
+  ['Studio volta a oferecer H3', { [STUDIO]: s(STUDIO).replace('isPublicFilmEngine(e.key) && (!episodeHandoff', '(e.key === \'h3\' || isPublicFilmEngine(e.key)) && (!episodeHandoff') }],
   ['escolher trancado vira o motor', { 'components/studio/StudioSimples.tsx': s('components/studio/StudioSimples.tsx').replace('      if (!livre) return\n', '').replace('      if (!livre) return\r\n', '') }],
   ['custo do botão não acompanha o motor', { 'lib/create/filmNaMoldura.ts': s('lib/create/filmNaMoldura.ts').replace("return f.motor === MOTOR_PADRAO ? creditCostForDuration('cinematic_ai', true, f.duracao) : custoNoBotao(f.motor, f.duracao, f.kling4)", "return creditCostForDuration('cinematic_ai', true, f.duracao)") }],
   ['lista redigitada em vez de derivada', { 'lib/create/motorOpcional.ts': s('lib/create/motorOpcional.ts').replace('  return [...STUDIO_ONLY_ENGINE_KEYS]\n', "  return ['h3', 'h3max', 'hollywood', 's25'] || [...STUDIO_ONLY_ENGINE_KEYS]\n").replace('  return [...STUDIO_ONLY_ENGINE_KEYS]\r\n', "  return ['h3', 'h3max', 'hollywood', 's25'] || [...STUDIO_ONLY_ENGINE_KEYS]\r\n") }],
-  ['muro do 1º filme esquecido', { 'lib/create/motorOpcional.ts': s('lib/create/motorOpcional.ts').replace('const s25SomeNoPrimeiroFilme = f.semFilme && f.s25Liberado !== true', 'const s25SomeNoPrimeiroFilme = false') }],
+  ['Details volta a oferecer 90 s', { 'lib/create/motorOpcional.ts': s('lib/create/motorOpcional.ts').replace('[15, 35, 60] as const', '[15, 35, 60, 90] as const') }],
   ['lê as flags sem abrir', { 'components/studio/StudioSimples.tsx': s('components/studio/StudioSimples.tsx').replace('  const motor = moldura ? escolhido : motorDoLink', "  useEffect(() => { if (moldura) void fetch('/api/me/credits') }, [])\n  const motor = moldura ? escolhido : motorDoLink") }],
   ['preço dentro da lista', { 'components/create/StudioNaMoldura.tsx': s('components/create/StudioNaMoldura.tsx').replace('data-studio-engine={o.key} onClick={() => c.escolherMotor(o.key)}>{o.nome}</button>', 'data-studio-engine={o.key} onClick={() => c.escolherMotor(o.key)}>{o.nome} · 45 credits</button>') }],
   ['pedido com motor de fora', { 'components/studio/StudioSimples.tsx': s('components/studio/StudioSimples.tsx').replace('router.push(pedidoDoStudioSimples({ motor, texto: t,', "router.push(pedidoDoStudioSimples({ motor: 'seedance', texto: t,") }],

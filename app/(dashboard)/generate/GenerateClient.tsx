@@ -1,5 +1,7 @@
 'use client'
 
+import { isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
+
 import { PREMIO_POR_POST_ANTIGO_0712 } from '@/lib/premioPorPostAntigo0712'
 import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { characterVoiceAvailable, previewStyle, previewStyleCue, type PreviewStyle } from '@/lib/cinematic/characterVoiceAvailable'
@@ -38,7 +40,7 @@ import { looksLikeInstruction } from '@/lib/momentumTopic'
 import { isStandaloneHttpUrl, CHATGPT_LINK_MESSAGE, originalIdeaFromArrival, usableOriginalIdea, ORIGINAL_IDEA_SESSION_KEY } from '@/lib/scriptInput' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 import { normalizeAspect } from '@/lib/aspect'
 import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
-import { filmDispatchErrorMessage, standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
+import { filmDispatchErrorMessage } from '@/lib/cinematic/standardFilmOffer0212'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -149,7 +151,6 @@ import {
 } from '@/lib/credits/engineCost'
 import { enginePaused } from '@/lib/engineLaunch' // KINEO-MOTOR-EM-MANUTENCAO-2026-09-15
 import { H3MAX_PUBLIC } from '@/lib/engineLaunch' // KINEO-H3MAX-2026-10-13
-import { S25_PAID_BADGE, S25_PAID_HINT, S25_PAID_CLICK_EVENT, S25_PAID_SHOWN_EVENT } from '@/lib/engineLaunch' // KINEO-S25-ABRE-2026-10-06 — o 2.5 trancado para quem não paga
 import { SEEDANCE_SHORT_SECONDS, supportedDurationsFor } from '@/lib/durationByEngine' // KINEO-SEEDANCE-15S-2026-09-29
 // sprint-v1v4 #13 — o cardápio de motores passa a saber quanto a pessoa tem
 // no bolso. Módulo puro: só compara custo × saldo, não conhece plano nem preço.
@@ -631,7 +632,6 @@ type GenerationMode = 'fast' | 'cinematic_ai' | 'cinematic' | 'creator'
 const DURATION_OPTIONS: { value: Duration; label: string }[] = [
   { value: 35, label: '35s — Quick' },
   { value: 60, label: '60s — Deep Story ⭐' },
-  { value: 90, label: '90s — Max reach 📈' },
 ]
 
 // ═══ sprint-v1v4 #11 (2026-08-31) — O PADRAO ERA UMA DURACAO QUE NAO EXISTE ══
@@ -1682,19 +1682,16 @@ export default function GenerateClient({
   const [aiEngine, setAiEngine] = useState<'seedance' | 'kling' | 'veo' | 'sora' | 'hollywood' | 'h3' | 'h3max' | 'omni' | 's25'>('seedance') // KINEO-H3MAX-2026-10-13
   // KINEO-S25-LAUNCH-2026-09-01 — o 2.5 so aparece para quem s25Visible()
   // aprova (a casa hoje; todos apos S25_PUBLIC). Vem do /api/me/credits.
-  const [s25Ok, setS25Ok] = useState(false)
   // KINEO-H3MAX-2026-10-13 — o H3 Max aparece com o interruptor H3MAX_PUBLIC (já na montagem) ou, desligado, para a casa (flag `h3max` do /api/me/credits).
-  const [h3maxOk, setH3maxOk] = useState<boolean>(H3MAX_PUBLIC) // KINEO-H3MAX-2026-10-13
   // KINEO-S25-ABRE-2026-10-06 — a conta pode USAR o 2.5? (flag `s25Liberado` do /api/me/credits = a régua do portão do
   // servidor, lib/s25Access.ts). null = não chegou → chip trancado (falha fechada); false → o ?engine=s25 da URL não fica.
-  const [s25Liberado, setS25Liberado] = useState<boolean | null>(null)
   // KINEO-SEEDANCE-15S-2026-09-29 — o botão de 15 s do Seedance (SEEDANCE_15S_PUBLIC || casa), flag `seedance15` do /api/me/credits.
   const [seedance15Ok, setSeedance15Ok] = useState(seedance15Prop === true) // KINEO-ENTRADA-SEEDANCE15: o servidor já sabe na montagem
   // KINEO-DURACOES-CURTAS-2026-09-29 — os botões curtos novos (Kling 2.5/Veo 15 s; hollywood 15/30 s), flag `curtas` do /api/me/credits.
   const [curtasOk, setCurtasOk] = useState(false)
   useEffect(() => {
     let alive = true
-    fetch('/api/me/credits', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d?.internal === true) setS25Ok(true); if (alive && d?.h3max === true) setH3maxOk(true); /* KINEO-H3MAX-2026-10-13 */ if (alive && d?.seedance15 === true) setSeedance15Ok(true); if (alive && d?.curtas === true) setCurtasOk(true); if (alive && typeof d?.s25Liberado === 'boolean') { setS25Liberado(d.s25Liberado); if (d.s25Liberado === false) setAiEngine((atual) => (atual === 's25' ? 'seedance' : atual)) } }).catch(() => {}) // KINEO-DURACOES-CURTAS-2026-09-29: + curtas · KINEO-S25-ABRE-2026-10-06: + s25Liberado (quem não paga não fica com o 2.5 escolhido pela URL)
+    fetch('/api/me/credits', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d?.seedance15 === true) setSeedance15Ok(true); if (alive && d?.curtas === true) setCurtasOk(true); }).catch(() => {}) // KINEO-DURACOES-CURTAS-2026-09-29: + curtas · KINEO-S25-ABRE-2026-10-06: + s25Liberado (quem não paga não fica com o 2.5 escolhido pela URL)
     return () => { alive = false }
   }, [])
 
@@ -1710,11 +1707,11 @@ export default function GenerateClient({
       setMode('fast')
       return
     }
-    if (['seedance', 'sora', 'hollywood', 'h3', 'h3max', 'omni', 's25'].includes(engine)) { // KINEO-H3MAX-2026-10-13 · KINEO-MOTORES-SAEM-0511: Kling 2.5 e Veo 3.1 não entram pela URL
+    if (isPublicFilmEngine(engine)) {
       // KINEO-MOTOR-EM-MANUTENCAO-2026-09-15 — motor pausado não entra pela URL: fica no padrão (o card mostra a manutenção).
       if (enginePaused(engine) && searchParams.get('maint') !== '1') return // KINEO-MANUTENCAO-INTERNA: &maint=1 só entra aqui; o servidor recusa quem não é conta interna
       setMode('cinematic_ai')
-      setAiEngine(engine as 'seedance' | 'kling' | 'veo' | 'sora' | 'hollywood' | 'h3' | 'h3max' | 'omni' | 's25') // KINEO-H3MAX-2026-10-13
+      setAiEngine(engine)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -9947,9 +9944,9 @@ export default function GenerateClient({
     // render do React (deps incluem mode/aiEngine/duration).
     const uEng = motorDaUrl(searchParams?.get('engine'), kineo1Shown) ?? '' // KINEO-ENTRADA-SEEDANCE15: ?engine=fast sem Kineo 1 = Seedance
     if (uEng === 'fast' && mode !== 'fast') { setMode('fast'); return }
-    if (['seedance', 'hollywood'].includes(uEng)) { // KINEO-MOTORES-SAEM-0511
-      if (mode !== 'cinematic_ai') { setMode('cinematic_ai'); setAiEngine(uEng as 'seedance' | 'kling' | 'veo' | 'hollywood' | 'h3' | 'omni' | 's25'); return }
-      if (aiEngine !== uEng) { setAiEngine(uEng as 'seedance' | 'kling' | 'veo' | 'hollywood' | 'h3' | 'omni' | 's25'); return }
+    if (isPublicFilmEngine(uEng)) {
+      if (mode !== 'cinematic_ai') { setMode('cinematic_ai'); setAiEngine(uEng); return }
+      if (aiEngine !== uEng) { setAiEngine(uEng); return }
     }
     const uDur = freeFilmDownshiftRef.current ? duration : Number(searchParams?.get('duration') ?? '') // KINEO-PRIMEIRO-FILME-2026-10-13: a descida para o filme grátis (guarda do autoanalyze) vence a duração da URL
     if ((uDur === 35 || uDur === 45 || uDur === 60 || uDur === 90 || (uDur === SEEDANCE_SHORT_SECONDS && uEng === 'seedance')) && duration !== uDur) { setDuration(uDur); return } // KINEO-SEEDANCE-15S-2026-09-29: 15 s do Studio (só Seedance)
@@ -10143,6 +10140,16 @@ export default function GenerateClient({
   }
 
   async function handleGenerate() {
+    if (duration > MAX_NEW_FILM_SECONDS) {
+      setDuration(MAX_NEW_FILM_SECONDS)
+      setError('New films are available up to 60 seconds. Review the new duration before generating.')
+      return
+    }
+    if (mode === 'cinematic_ai' && !isPublicFilmEngine(aiEngine)) {
+      setAiEngine('seedance')
+      setError('This film engine is no longer offered. Review Standard before generating.')
+      return
+    }
     // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — reject raw links before probes or paid dispatch.
     if (isStandaloneHttpUrl(structuredScriptRef.current ?? prompt)) { setScriptLinkRejected(true); return }
     setScriptLinkRejected(false)
@@ -11031,11 +11038,11 @@ export default function GenerateClient({
         // KINEO-ENGINE-FIT-2026-09-09 — 409 com `engine_fit`: não é falha, é uma
         // escolha. Volta para idle sem erro vermelho e mostra a caixa.
         if (res.status === 409 && data && typeof data.engine_fit === 'object' && data.engine_fit !== null) {
-          const ef = data.engine_fit as { reason?: unknown; suggestedCredits?: unknown; suggestedLabel?: unknown }
+          const ef = data.engine_fit as { reason?: unknown; suggestedCredits?: unknown }
           setEngineFit({
             reason: typeof ef.reason === 'string' ? ef.reason : 'Stock footage cannot act out a story.',
             suggestedCredits: typeof ef.suggestedCredits === 'number' ? ef.suggestedCredits : 0,
-            suggestedLabel: typeof ef.suggestedLabel === 'string' ? ef.suggestedLabel : 'MiniMax H3 Turbo',
+            suggestedLabel: 'Standard',
           })
           setError(null)
           setPhase('idle')
@@ -13161,7 +13168,7 @@ export default function GenerateClient({
     plan: serverPlanName,
   })
   // The invitation uses the current credit ruler and the public Standard name when the short offer is live.
-  const shareRewardMixLabel = describeSeedanceMix(30, standardFilm15Offer(15, '9:16') ? 'Standard film' : undefined)
+  const shareRewardMixLabel = describeSeedanceMix(30, publicStandardShortFilmLabel(15, '9:16') ? 'Standard film' : undefined)
 
   // ═══ KINEO-CUSTO-VISIVEL-2026-08-23 — o custo de CADA duração, antes do
   // clique. Decisão B do fundador (23/08), e o caso que a motivou: 6 pessoas
@@ -14364,10 +14371,10 @@ export default function GenerateClient({
       // a frase certa: ela não afirma prazo nenhum.
       : 'Your trial is running'
 
-  const standard15Offer = standardFilm15Offer(duration, aspectRequested)
+  const standard15Offer = publicStandardShortFilmLabel(duration, aspectRequested)
   const engineSummary = aiEngine === 'seedance' && standard15Offer
     ? hasPaid && !firstFilmFreeAvailable && referenceState === 'none' ? standard15Offer : 'Standard'
-    : 'MiniMax H3 Turbo'
+    : aiEngine === 'hollywood' ? 'Kling 4.0' : 'Standard'
   const showStep1 = phase === 'idle' || phase === 'analyzing' || phase === 'scripting'
 
   // ═══ sprint-retencao #3 (2026-09-04) — A CAIXA VAZIA DE QUEM JA FEZ UM FILME ═══
@@ -16768,7 +16775,7 @@ export default function GenerateClient({
           {mode !== 'creator' && primeiroFilmeAtivo && (
             <section className="gv-card rounded-2xl px-5 py-4 mb-4" style={{ background: 'var(--rc-card, #131316)', border: '1px solid rgba(41,151,255,0.45)' }} data-primeiro-filme="trava">
               <div className="text-xs" style={{ color: '#2997ff', letterSpacing: '0.08em', fontWeight: 700 }}>YOUR FIRST FILM · FREE</div>
-              <div className="mt-1" style={{ color: 'var(--text)', fontWeight: 600 }}>MiniMax H3 Turbo · 60 s · one character in every scene</div>
+              <div className="mt-1" style={{ color: 'var(--text)', fontWeight: 600 }}>Standard film · 60 s · one character in every scene</div>
               <p className="text-xs mt-1" style={{ color: 'var(--muted)', lineHeight: 1.5 }}>Type your idea below. Kineo writes the story, keeps the same character from the first scene to the last, narrates it and adds captions. Your trial credits cover it.</p>
             </section>
           )}
@@ -16782,12 +16789,11 @@ export default function GenerateClient({
             credits={credits}
             freeAiUsed={freeAiUsed}
             aiEngine={aiEngine}
-            standard15Vertical={Boolean(standard15Offer)}
-            s25Ok={s25Ok && !(s25Liberado !== true && filmsDelivered === 0)} // KINEO-MURO-PRIMEIRO-FILME-0311: o 2.5 trancado some até o 1º filme (5 de 5 cliques no selo eram contas sem filme, 0 pagou)
+
             primeiroFilme={filmsDelivered === 0 && !hasPaid} // KINEO-MURO-PRIMEIRO-FILME-0311: sem aviso de oferta antes do 1º filme
-            h3maxOk={h3maxOk} // KINEO-H3MAX-2026-10-13
-            s25Liberado={s25Liberado} // KINEO-S25-ABRE-2026-10-06
-            onUpgradeS25={() => openOutOfCreditsModal('studio')} // KINEO-S25-ABRE-2026-10-06: a caixa de planos (os 3 planos pagos abrem o 2.5)
+
+
+
             seedance15Ok={seedance15Ok}
             curtasOk={curtasOk} // KINEO-DURACOES-CURTAS-2026-09-29
             kineo1Shown={kineo1Shown}
@@ -22626,7 +22632,6 @@ function EngineCard({
 }
 
 function ModeSelector({
-  standard15Vertical = false,
   mode,
   setMode,
   duration,
@@ -22635,11 +22640,11 @@ function ModeSelector({
   credits,
   freeAiUsed,
   aiEngine,
-  s25Ok,
+
   primeiroFilme = false, // KINEO-MURO-PRIMEIRO-FILME-0311
-  h3maxOk = false, // KINEO-H3MAX-2026-10-13
-  s25Liberado = null, // KINEO-S25-ABRE-2026-10-06
-  onUpgradeS25, // KINEO-S25-ABRE-2026-10-06
+
+
+
   seedance15Ok,
   curtasOk = false, // KINEO-DURACOES-CURTAS-2026-09-29
   kineo1Shown = true,
@@ -22662,15 +22667,15 @@ function ModeSelector({
   freeAiUsed: boolean | null
   // KINEO-HOLLYWOOD-2026-07-09 — 'hollywood' added.
   aiEngine: 'seedance' | 'kling' | 'veo' | 'sora' | 'hollywood' | 'h3' | 'h3max' | 'omni' | 's25' // KINEO-H3MAX-2026-10-13
-  s25Ok: boolean
+
   /** KINEO-MURO-PRIMEIRO-FILME-0311 — conta sem filme e sem pagar: o aviso da promo do Kling 4 não aparece aqui. */
   primeiroFilme?: boolean
   /** KINEO-H3MAX-2026-10-13 — o H3 Max aparece (H3MAX_PUBLIC || casa). */
-  h3maxOk?: boolean // KINEO-H3MAX-2026-10-13
+
   /** KINEO-S25-ABRE-2026-10-06 — a conta pode USAR o 2.5 (flag do servidor). Diferente de true = chip trancado: selo + upgrade. */
-  s25Liberado?: boolean | null
+
   /** KINEO-S25-ABRE-2026-10-06 — o caminho de upgrade do chip trancado (a caixa de planos). */
-  onUpgradeS25?: () => void
+
   // KINEO-SEEDANCE-15S-2026-09-29 — o resgate por saldo oferece o 15 s do Seedance só com o interruptor (espelho da rota).
   seedance15Ok?: boolean
   /** KINEO-DURACOES-CURTAS-2026-09-29 — o resgate por saldo oferece as curtas dos outros motores só com DURACOES_CURTAS_PUBLIC (espelho da rota). */
@@ -22693,18 +22698,9 @@ function ModeSelector({
   // outro lugar sem eles, ele degrada para "só avisa", nunca quebra.
   setDuration?: (d: Duration) => void
   track?: (name: string, meta?: Record<string, unknown>) => void
-  standard15Vertical?: boolean
 }) {
-  // KINEO-S25-ABRE-2026-10-06 — o denominador do selo do 2.5 trancado nesta tela: uma vez por montagem, só com a flag do
-  // servidor decidida (false = não paga). O clique (S25_PAID_CLICK_EVENT) vira taxa por pessoa exposta.
-  const s25SeloVistoRef = useRef(false)
-  useEffect(() => {
-    if (!s25Ok || s25Liberado !== false || s25SeloVistoRef.current || enginePaused('s25')) return
-    s25SeloVistoRef.current = true
-    track?.(S25_PAID_SHOWN_EVENT, { surface: 'studio_create' })
-  }, [s25Ok, s25Liberado]) // eslint-disable-line react-hooks/exhaustive-deps
   const fastFeatures = ['Smart stock footage (matched per scene)', 'Natural AI voice', 'Captions and music included']
-  const aiFeatures = ['Every scene generated by AI', standard15Vertical ? 'Great-quality AI visuals' : 'Great-quality AI visuals (MiniMax H3 Turbo)', 'Cinematic feel']
+  const aiFeatures = ['Every scene generated by AI', 'Great-quality AI visuals', 'Cinematic feel']
   // KINEO-TSC-2026-07-26 — o bloco do Cinematic está escondido atrás de
   // `{false && ...}` desde o #372, e as duas referências que ele usa
   // (`cinematicFeatures`, `proHasToken`) nunca foram declaradas. Como o `&&`
@@ -22781,19 +22777,19 @@ function ModeSelector({
   const kling4Availability = useKling4PaidAvailability()
   const NOME_DO_MOTOR: Record<string, string> = {
     seedance: 'AI Generated', kling: 'Kling', veo: 'Veo 3.1',
-    hollywood: kling4PaidName(kling4Availability), h3: 'MiniMax H3', h3max: 'MiniMax H3 Max' /* KINEO-H3MAX-2026-10-13 */, sora: 'Sora', omni: 'Omni', s25: 'Seedance 2.5',
+    hollywood: kling4PaidName(kling4Availability),
   }
   // Só entram no resgate os motores que o PLANO já liberou. O cadeado de plano
   // é do Codex e tem precedência: nunca ofereço como saída algo que ele tranca.
   const motoresDisponiveis = [
     ...(seedanceUnlocked ? ['seedance'] : []),
-    ...(cinematicUnlocked ? ['hollywood', 'h3', ...(h3maxOk ? ['h3max'] : [])] : []), // KINEO-H3MAX-2026-10-13 · KINEO-MOTORES-SAEM-0511
+    ...(cinematicUnlocked ? ['hollywood'] : []),
   ]
   // KINEO-SEEDANCE-15S-2026-09-29 (B10) — espelho de `duracoesDoResgate` na rota do cinematic: 15 s só no Seedance e só
   // para quem o interruptor SEEDANCE_15S_PUBLIC mostra o botão.
   const duracoesDoSeletor: Duration[] = aiEngine === 'hollywood' && kling4Availability?.paidLive ? [15, 30, 60] : aiEngine === 'seedance' && seedance15Ok
-    ? (supportedDurationsFor('seedance') as readonly number[]).map((d) => d as Duration)
-    : aiEngine !== 'seedance' && curtasOk ? (supportedDurationsFor(aiEngine) as readonly number[]).map((d) => d as Duration) // KINEO-DURACOES-CURTAS-2026-09-29: espelho de duracoesDoResgateCurtas na rota
+    ? publicFilmDurations(supportedDurationsFor('seedance')).map((d) => d as Duration)
+    : aiEngine !== 'seedance' && curtasOk ? publicFilmDurations(supportedDurationsFor(aiEngine)).map((d) => d as Duration)
     : DURATION_OPTIONS.map((o) => o.value)
   const resgateDeMotor =
     mode === 'cinematic_ai'
@@ -22854,7 +22850,7 @@ function ModeSelector({
           accent="41,151,255"
           accentText="#2997ff"
           icon="✨"
-          name="AI Generated"
+          name="Standard"
           engineTag="Paid engine"
           tierLabel="premium"
           quality={2}
@@ -22906,28 +22902,12 @@ function ModeSelector({
               // 150 = preço FINAL aprovado 10/07) + engines unlocked for ANY
               // paying user (universal gates — no more Studio-only lock).
               { key: 'hollywood', label: kling4PaidName(kling4Availability), sub: kling4Availability?.paidLive ? KLING4_PAID_COPY.directed : 'ultra-realistic people & voice', cr: kling4PromoZeroCredits(kling4Availability, duration) ? 0 : kling4Availability?.paidLive ? kling4PaidCredits([15, 30, 60].includes(duration) ? duration : 60) : creditCostForDuration('cinematic_hollywood', true, duration) },
-              // KINEO-H3-2026-08-19 — MiniMax H3. Entra LOGO ABAIXO do Kling 3 e
-              // acima do Veo de proposito: e o filme carro-chefe que CABE no
-              // plano. Depois do corte de grants da V6 o Creator (90cr) nao faz
-              // nenhum Kling 3 (150cr); a 45cr ele faz dois H3. Se o cliente so
-              // enxerga o de 150 ele conclui que filme e coisa de Studio.
-              { key: 'h3', label: 'MiniMax H3', sub: 'cinematic film · fits your plan', cr: creditCostForDuration('cinematic_h3', true, duration) },
-              // KINEO-H3MAX-2026-10-13 — MiniMax H3 Max no lugar que era do Omni (logo abaixo do H3), com o interruptor H3MAX_PUBLIC.
-              ...(h3maxOk ? [{ key: 'h3max' as const, label: 'MiniMax H3 Max', sub: 'MiniMax · newest · sharper film', cr: creditCostForDuration('cinematic_h3max', true, duration) }] : []), // KINEO-H3MAX-2026-10-13
-              // KINEO-S25-LAUNCH-2026-09-01 — o 2.5 entra com gate (s25Ok).
-              // KINEO-OMNI-FORA-2026-10-12 — o botão do Omni Flash saiu deste seletor, como saiu do /studio (motor fora
-              // da oferta, lib/engineLaunch.ts OFFER_RETIRED_ENGINE_KEYS). O servidor segue recusando o Omni sem cobrar.
-              ...(s25Ok ? [{ key: 's25' as const, label: 'Seedance 2.5', sub: 'ByteDance · newest · 480p→HD', cr: creditCostForDuration('cinematic_s25', true, duration) }] : []),
-              // KINEO-VEO-CARD-HONESTO-2026-09-29 — 1080p pelo mesmo preço desde 16/08 (KINEO-VEO-1080).
-              // KINEO-MOTORES-SAEM-0511 [TRAVA 8.2 — fundador 05/11 "3 sim"] — os botões do Veo 3.1 e do Kling 2.5 saíram (lib/engineLaunch.ts OFFER_RETIRED_ENGINE_KEYS). O servidor recusa os dois sem cobrar.
-            ] as { key: 'veo' | 'sora' | 'kling' | 'hollywood' | 'h3' | 'h3max' | 'omni' | 's25'; label: string; sub: string; cr: number }[]).map((m) => { // KINEO-H3MAX-2026-10-13
+            ] as const).map((m) => {
               const active = mode === 'cinematic_ai' && aiEngine === m.key
               // sprint-v1v4 #13 — mesma regra do seletor de duração
               // (KINEO-CUSTO-VISIVEL): quem não alcança vê ANTES de clicar.
               const naoCabe = cinematicUnlocked && !cabeNoSaldo(m.cr, credits)
               const pausa = enginePaused(m.key) // KINEO-MOTOR-EM-MANUTENCAO-2026-09-15
-              // KINEO-S25-ABRE-2026-10-06 — o 2.5 para quem não paga: selo + caixa de planos, nunca escolhe o motor.
-              const trancadoS25 = !pausa && m.key === 's25' && s25Liberado !== true
               return (
                 <button
                   key={m.key}
@@ -22935,16 +22915,16 @@ function ModeSelector({
                   disabled={Boolean(pausa)}
                   aria-disabled={Boolean(pausa)}
                   title={pausa ? pausa.message : undefined}
-                  onClick={() => { if (trancadoS25) { track?.(S25_PAID_CLICK_EVENT, { surface: 'studio_create' }); (onUpgradeS25 ?? onUpgrade)(); return } if (cinematicUnlocked) { setMode('cinematic_ai'); setAiEngine(m.key) } else { onUpgrade() } }}
+                  onClick={() => { if (cinematicUnlocked) { setMode('cinematic_ai'); setAiEngine(m.key) } else { onUpgrade() } }}
                   className="flex items-center justify-between rounded-lg px-3 py-2 transition-all"
                   style={{ background: active ? 'rgba(41,151,255,.18)' : 'rgba(255,255,255,.04)', border: active ? '1.5px solid rgba(41,151,255,.6)' : '1.5px solid var(--border)', cursor: pausa ? 'not-allowed' : 'pointer', opacity: naoCabe && !active ? 0.6 : 1, filter: pausa ? 'grayscale(1) opacity(.55)' : undefined }}
                 >
                   <span className="text-left">
-                    <span className="block text-xs font-bold" style={{ color: 'var(--text)' }}>{m.label}{pausa ? ' · Maintenance' : ''}{trancadoS25 && <> · <UiLabel>{S25_PAID_BADGE}</UiLabel></>}</span>
-                    <span className="block text-[10px]" style={{ color: trancadoS25 ? '#7cc0ff' : 'var(--muted)' }}>{pausa ? `Temporarily paused · use ${pausa.alternative.label} meanwhile` : trancadoS25 ? <UiLabel>{S25_PAID_HINT}</UiLabel> : m.key === 'hollywood' && kling4Availability?.paidLive ? <UiLabel>{KLING4_PAID_COPY.directed}</UiLabel> : m.sub}</span>
+                    <span className="block text-xs font-bold" style={{ color: 'var(--text)' }}>{m.label}{pausa ? ' · Maintenance' : ''}</span>
+                    <span className="block text-[10px]" style={{ color: 'var(--muted)' }}>{pausa ? `Temporarily paused · use ${pausa.alternative.label} meanwhile` : kling4Availability?.paidLive ? <UiLabel>{KLING4_PAID_COPY.directed}</UiLabel> : m.sub}</span>
                   </span>
                   <span className="text-[11px] font-black px-2 py-0.5 rounded-full whitespace-nowrap" style={{ background: naoCabe ? 'rgba(255,180,84,.14)' : 'rgba(41,151,255,.18)', color: naoCabe ? '#ffb454' : '#7cc0ff', border: `1px solid rgba(${naoCabe ? '255,180,84' : '41,151,255'},.3)` }}>
-                    {trancadoS25 ? `🔒 ${m.cr} cr` : !cinematicUnlocked
+                    {!cinematicUnlocked
                       ? (trialActive ? '🔒 Studio' : '🔒')
                       /* sprint-v1v4 #13 — `+N` é a frase mais curta possível de
                          "faltam N créditos". O chip continua clicável: escolher

@@ -273,7 +273,7 @@ const buildFaqs = (OFFER: FreeTierOffer): { q: string; a: string }[] => [
     q: 'What’s the difference between AI Generated and Cinematic AI?',
     // KINEO-REBASE-2026-07-10 — 2:1 rebase (Seedance 20, Kling 45) + universal
     // engines: every engine is on every paid plan now (no Studio exclusivity).
-    a: `AI Generated uses the MiniMax H3 Turbo engine (great quality, ${creditsPerReferenceVideo('cinematic_ai')} credits per 60-second video). Cinematic AI uses the MiniMax H3 engine for top-tier cinematic motion (${creditsPerReferenceVideo('cinematic_h3')} credits per 60-second video). Every paid plan can access every engine once its balance covers the full cost${TOPUPS_LIVE ? '; you can add extra credits when needed' : ''}.`, // KINEO-COMPRA-SEM-SEEDANCE-1111 — sem top-up à venda (TOPUPS_LIVE) e sem o Fast Mode (motor de banco de imagens, fora da oferta desde 29/09)
+    a: `Standard and Kling 4.0 make narrated films up to 60 seconds. A 60-second Standard film takes ${creditsPerReferenceVideo('cinematic_ai')} credits. Film options depend on the engine and the credit balance${TOPUPS_LIVE ? '; you can add extra credits when needed' : ''}.`, // KINEO-COMPRA-SEM-SEEDANCE-1111 — sem top-up à venda (TOPUPS_LIVE) e sem o Fast Mode (motor de banco de imagens, fora da oferta desde 29/09)
   },
   {
     q: 'How do credits work?',
@@ -282,7 +282,7 @@ const buildFaqs = (OFFER: FreeTierOffer): { q: string; a: string }[] => [
     // grants 50 credits, not 150. Stating it here as well as on the card is
     // the difference between a discount and a bait-and-switch.
     // KINEO-SELO-OMNI-POPUP-2026-09-30 · KINEO-OMNI-FORA-2026-10-12 — o "or Omni Flash" saiu de vez (motor fora da oferta).
-    a: `Think in 60-second films: MiniMax H3 Turbo = ${creditsPerReferenceVideo('cinematic_ai')} credits, MiniMax H3 = ${creditsPerReferenceVideo('cinematic_h3')}, Kling 3 = ${creditsPerReferenceVideo('cinematic_hollywood')}. One image = 1-5 credits, one voiceover = 1-2, one HD enhance = 10. Starter includes ${TIER_CREDITS.starter} credits/month (≈${formatResultCount(videosPerMonth('starter', 'cinematic_ai'), 'standard film')}), Creator includes ${TIER_CREDITS.basic} (≈${formatResultCount(videosPerMonth('basic', 'cinematic_ai'), 'standard film')}), Studio includes ${TIER_CREDITS.pro} (≈${formatResultCount(videosPerMonth('pro', 'cinematic_ai'), 'standard film')}, or ${formatResultCount(videosPerMonth('pro', 'cinematic_hollywood'), 'Kling 3 film')})${AUTOPILOT_PUBLIC ? `; Autopilot includes ${TIER_CREDITS.autopilot} on top of the daily Short we publish for you` : ''}. Credits reset each month (no rollover).`,
+    a: `Think in 60-second films: Standard = ${creditsPerReferenceVideo('cinematic_ai')} credits, Kling 4.0 = ${creditsPerReferenceVideo('cinematic_hollywood')}. One image = 1-5 credits, one voiceover = 1-2, one HD enhance = 10. Starter includes ${TIER_CREDITS.starter} credits/month (≈${formatResultCount(videosPerMonth('starter', 'cinematic_ai'), 'standard film')}), Creator includes ${TIER_CREDITS.basic} (≈${formatResultCount(videosPerMonth('basic', 'cinematic_ai'), 'standard film')}), Studio includes ${TIER_CREDITS.pro} (≈${formatResultCount(videosPerMonth('pro', 'cinematic_ai'), 'standard film')}, or ${formatResultCount(videosPerMonth('pro', 'cinematic_hollywood'), 'Kling 4.0 film')})${AUTOPILOT_PUBLIC ? `; Autopilot includes ${TIER_CREDITS.autopilot} on top of the daily Short we publish for you` : ''}. Credits reset each month (no rollover).`,
   },
   {
     // KINEO-AUTOPILOT-299-2026-07-26
@@ -293,7 +293,7 @@ const buildFaqs = (OFFER: FreeTierOffer): { q: string; a: string }[] => [
     // KINEO-AUTOPILOT-299-2026-07-26
     q: 'Do I still get to make my own videos on Autopilot?',
     // KINEO-AVATAR-FORA-2026-09-28 — 'AI Presenter' só aparece com AVATAR_PUBLIC=true (Avatar fora do catálogo desde 27/09).
-    a: `Yes. Autopilot includes 400 credits a month that you can spend on any engine — MiniMax H3 Turbo, Kling, Hollywood${AVATAR_PUBLIC ? ', AI Presenter' : ''} — completely separately from the daily Short we publish for you. The daily Short uses Fast Mode so it is quick, reliable and cheap to run every single day.`,
+    a: `Yes. Autopilot includes 400 credits a month that you can spend on any engine — Standard and Kling 4.0${AVATAR_PUBLIC ? ', AI Presenter' : ''} — completely separately from the daily Short we publish for you. The daily Short uses Fast Mode so it is quick, reliable and cheap to run every single day.`,
   },
 ]
 
@@ -342,7 +342,7 @@ function buildPricing(currency: DisplayCurrency, region: PriceRegion) {
       // KINEO-PRICING-V5-2026-08-17 — 60cr: o card fala em RESULTADO.
       // KINEO-FILME-GRATIS-15S-2026-09-29 — "3 films a week" era a conta do motor de stock; em Seedance o Starter faz
       // videosPerMonth('starter','cinematic_ai') filmes de 60 s (derivado). A frase diz só o que o saldo compra.
-      outcome: `MiniMax H3 Turbo: ${videosPerMonth('starter', 'cinematic_ai')} AI films of 60 s a month (more if shorter), voice, captions and score included.`,
+      outcome: `Standard: ${videosPerMonth('starter', 'cinematic_ai')} AI films of 60 s a month (more if shorter), voice, captions and score included.`,
       videosPerMonth: filmsAndScenes('starter'),
       storageLine: '100 projects · files stay while your account is active', // KINEO-CONSENTIMENTO-1610: sem prazo que ninguém cumpre
       cta: { label: 'Get Started', href: '#checkout' },
@@ -363,7 +363,7 @@ function buildPricing(currency: DisplayCurrency, region: PriceRegion) {
       // KINEO-PRICING-V5-2026-08-17 — 140cr a $19.90 (InVideo Plus cobra $25
       // sem NENHUM motor premium; Higgsfield entrega clipe cru sem edição).
       // KINEO-FILME-GRATIS-15S-2026-09-29 — "1 film a day" era a conta do motor de stock; o número agora é o de Seedance.
-      outcome: `MiniMax H3 Turbo: ${videosPerMonth('basic', 'cinematic_ai')} AI films of 60 s a month (more if shorter), finished with voice, karaoke captions and score.`,
+      outcome: `Standard: ${videosPerMonth('basic', 'cinematic_ai')} AI films of 60 s a month (more if shorter), finished with voice, karaoke captions and score.`,
       videosPerMonth: filmsAndScenes('basic'),
       storageLine: '500 projects · files stay while your account is active', // KINEO-CONSENTIMENTO-1610
       cta: { label: 'Get Started', href: '#checkout' },
@@ -1167,8 +1167,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
         <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-[var(--border)] bg-[var(--card)] px-5 py-4">
           <p className="mb-2.5 text-center text-[12px] font-extrabold uppercase tracking-[.14em] text-[var(--accent)]">What one credit buys</p>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[12.5px] font-semibold text-[var(--muted)]">
-            <span>🎬 Film (MiniMax H3 Turbo) — <b className="text-[var(--text)]">{creditsPerReferenceVideo('cinematic_ai')} cr</b></span>
-            <span>🎥 MiniMax H3 — <b className="text-[var(--text)]">{creditsPerReferenceVideo('cinematic_h3')} cr</b></span>
+            <span>🎬 Standard film — <b className="text-[var(--text)]">{creditsPerReferenceVideo('cinematic_ai')} cr</b></span>
             <span>🎞 {klingPaidName} — <b className="text-[var(--text)]">{creditsPerReferenceVideo('cinematic_hollywood')} cr</b></span>
             <span>🖼 Image — <b className="text-[var(--text)]">1-5 cr</b></span>
             <span>🎙 Voiceover — <b className="text-[var(--text)]">1-2 cr</b></span>
@@ -1996,7 +1995,6 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                   // vende; esconder o topo do catálogo não). Tudo derivado de
                   // TIER_CREDITS ÷ creditCostFor — régua do caixa, #296.
                   const costSeed = creditsPerReferenceVideo('cinematic_ai')
-                  const costH3 = creditsPerReferenceVideo('cinematic_h3')
                   // KINEO-MOTORES-SAEM-0511 — saem as linhas de filme dos dois motores que deixaram a oferta
                   const costFlag = creditsPerReferenceVideo('cinematic_hollywood')
                   // KINEO-AVATAR-FORA-2026-09-28 — a linha 'AI Presenter videos' (70 cr) só entra com AVATAR_PUBLIC=true:
@@ -2005,8 +2003,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                   const tierFor = (cost: number) => cost <= TIER_CREDITS.starter ? 'Starter' : cost <= TIER_CREDITS.basic ? 'Creator' : 'Studio'
                   const engineRows: { ic: string; name: string; cost: number; note?: string }[] = [
                     // KINEO-FILME-GRATIS-15S-2026-09-29 — a linha do motor de stock saiu (fora do catálogo público).
-                    { ic: '🎬', name: 'MiniMax H3 Turbo films', cost: costSeed },
-                    { ic: '🎞', name: 'MiniMax H3 films', cost: costH3 },
+                    { ic: '🎬', name: 'Standard films', cost: costSeed },
                     ...(AVATAR_PUBLIC ? [{ ic: '🧑‍🎤', name: 'AI Presenter videos', cost: costPres }] : []),
                     { ic: '🏆', name: klingPaidName, cost: costFlag }, // KINEO-MOTOR-EM-MANUTENCAO-2026-09-15
                   ]

@@ -1,6 +1,5 @@
 'use client'
 
-import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 // KINEO-CAIXA-UNICA-0411 [fundador 04/11: "1a"] — a porta do Studio: produto, texto e Generate na mesma tela; ajustes numa folha; login só ao gerar.
 //
 // Olhando a Higgsfield: "a gente não deixa ele chegar na parte onde pode escrever a história dele"; "tem muito conteúdo a página"; "o motor está muito em
@@ -23,6 +22,7 @@ import { EVENTO_DA_LINHA, LINHA_DO_FILME_GRATIS, filmeGratisNaCaixa } from '@/li
 import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes' // KINEO-CAIXA-GRATIS-VISIVEL-0411
 import { contaPagaDoSaldo } from '@/lib/create/filmNaMoldura' // KINEO-STUDIO-NA-MOLDURA-ABRE-1011
 import { motorGeravel, motoresCandidatos, duracoesDoMotor, flagsDoCorpo, kling4AoVivo, motoresOpcionais, type FlagsDoSeletor, type OpcaoDeMotor } from '@/lib/create/motorOpcional' // KINEO-MOTOR-OPCIONAL-1011
+import { MAX_NEW_FILM_SECONDS, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
@@ -105,7 +105,7 @@ const CSS = `
 @media (prefers-reduced-motion:no-preference){.ksx-sheet{animation:ksx-up .18s ease-out}@keyframes ksx-up{from{transform:translateY(16px);opacity:.6}to{transform:none;opacity:1}}}
 `
 
-const DURACOES = [15, 35, 60, 90] as const
+const DURACOES = [15, 35, 60] as const
 const FORMATOS = ['9:16', '16:9', '1:1', '4:5'] as const
 const PRODUTOS: ReadonlyArray<{ rotulo: string; href: string | null; img: string }> = [
   { rotulo: 'Film', href: null, img: '/posters/hero-seedance.webp' },
@@ -171,7 +171,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const typedInEditor = useRef(false)
   const touched = useRef(Boolean(entry?.resumed))
   const [checkingAccount, setCheckingAccount] = useState(Boolean(entry && !entry.visitor))
-  const [duracao, setDuracao] = useState<number>(entry?.duration ?? (entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && !entry.resumed ? 15 : 60))
+  const [duracao, setDuracao] = useState<number>(Math.min(MAX_NEW_FILM_SECONDS, entry?.duration ?? (entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && !entry.resumed ? 15 : 60)))
   const [formato, setFormato] = useState<string>(entry?.aspect ?? '9:16')
   const [lingua, setLingua] = useState<string>(entry?.language ?? 'auto') /* KINEO-ROTEIRO-NA-LINGUA-0411 — sem escolha, o filme fala a língua do texto */
   const voiceAvailable = filmVoiceEnabled() && characterVoiceAvailable(duracao, lingua, texto, selectedLook)
@@ -298,12 +298,12 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     restoredDraft.current = entry.draftId
     if (saved.homeHandoff || libraryReturn) homeIdeaActor.current = actor
-    setAviso(entry.adjustment || null)
+    setAviso(saved.duration > MAX_NEW_FILM_SECONDS ? 'New films are available up to 60 s. Review the duration before generating.' : entry.adjustment || null)
     touched.current = true
     const allowedEngine = (key: string) => motoresCandidatos().includes(key) ? key : 'seedance'
     setEscolhido(allowedEngine(saved.engine))
     setCamera(CAMERA_PRESETS.find(item => item.key === saved.camera)?.key ?? '')
-    setTexto(saved.text); setFormato(saved.aspect); setDuracao(saved.duration); setLingua(saved.language)
+    setTexto(saved.text); setFormato(saved.aspect); setDuracao(Math.min(saved.duration, MAX_NEW_FILM_SECONDS)); setLingua(saved.language)
     setPalavraPorPalavra(saved.verbatim)
     if (showFilmStyle && ['photoreal', 'animated3d', 'anime'].includes(saved.look ?? '') && saved.look) setStyleChoice({ initial: saved.look, chosen: saved.look, changed: false })
     if (saved.dialogue && filmVoiceEnabled()) {
@@ -311,7 +311,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       const previous = saved.dialogue.look
       const style = showFilmStyle && previous && ['photoreal','animated3d','anime'].includes(previous)
         ? { initial: previous, chosen: previous, changed: false } : null
-      setBeforeDialogue({ ...saved.dialogue, style, engine: allowedEngine(saved.dialogue.engine), voice: 'narrator' })
+      setBeforeDialogue({ ...saved.dialogue, duration: Math.min(saved.dialogue.duration, MAX_NEW_FILM_SECONDS), style, engine: allowedEngine(saved.dialogue.engine), voice: 'narrator' })
       setVoiceNotice('Dialogue set to 15 s, Realistic and English.')
     }
   }, [entry?.draftId, actor])
@@ -525,7 +525,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
             <div><span className="ksx-lab">Format</span><div className="ksx-opts">{FORMATOS.map((f) => <button key={f} type="button" className="ksx-opt" aria-pressed={formato === f} onClick={() => setFormato(f)}>{f}</button>)}</div></div>
             <div><label className="ksx-lab" htmlFor="ksx-lingua">Narration</label><select id="ksx-lingua" className="ksx-sel" value={lingua} onChange={(e) => setLingua(e.target.value)}><option value="auto">Same as my text</option>{NARRATION_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}</select></div>
             <label className="ksx-check"><input type="checkbox" checked={palavraPorPalavra} onChange={(e) => setPalavraPorPalavra(e.target.checked)} />Narrate my text word for word</label>
-            <div className="ksx-motor"><span>{(motor === 'seedance' && !temFilmeGratis && standardFilm15Offer(duracao, formato)) || (nomeMotor ? `Engine: ${nomeMotor}` : 'Engine: Auto')}</span><a href={maisOpcoes} data-kineo="studio-simple-more">More options</a></div>
+            <div className="ksx-motor"><span>{(motor === 'seedance' && !temFilmeGratis && publicStandardShortFilmLabel(duracao, formato)) || (nomeMotor ? `Engine: ${nomeMotor}` : 'Engine: Auto')}</span><a href={maisOpcoes} data-kineo="studio-simple-more">More options</a></div>
             <button type="button" className="ksx-done" onClick={() => setFolha(false)}>Done</button>
           </div>
         </div>

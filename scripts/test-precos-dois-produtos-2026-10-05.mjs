@@ -41,9 +41,10 @@ function problems(replacements = {}) {
   // A tabela usa CLIP_S25_PUBLIC; a expectativa vem da regra real do servidor para um visitante.
   const { clipS25Visible } = load('lib/clips/clipLaunchAccess.ts')
   if (typeof launch.s25ClipVisible === 'function') p.push('2ª régua do clipe do 2.5 voltou a lib/engineLaunch.ts')
-  const clipsListed = listed.filter((e) => e !== 's25' || clipS25Visible(null))
+  const clipsListed = listed.filter((e) => e !== 'h3' && e !== 'seedance' && (e !== 's25' || clipS25Visible(null)))
+  const filmsListed = listed.filter((e) => e === 'seedance' || e === 'hollywood')
   if (JSON.stringify(m.clips.map((r) => r.engine)) !== JSON.stringify(clipsListed)) p.push(`motores dos clipes ${m.clips.map((r) => r.engine)} ≠ públicos ${clipsListed}`)
-  if (JSON.stringify(m.films.map((r) => r.engine)) !== JSON.stringify(listed)) p.push('motores dos filmes ≠ públicos')
+  if (JSON.stringify(m.films.map((r) => r.engine)) !== JSON.stringify(filmsListed)) p.push('motores dos filmes ≠ públicos')
   const usdCents = (credits) => Math.round(credits * rate * 100)
   for (const row of m.clips) {
     row.cells.forEach((c, i) => {
@@ -61,12 +62,14 @@ function problems(replacements = {}) {
     return ![15, 30].includes(s) || launch.DURACOES_CURTAS_PUBLIC
   }
   for (const row of m.films) {
+    if (row.cells.length !== 3) p.push('filmes devem ter só colunas 15/30/60 s')
     const quality = clipPricing.CLIP_COSTS[row.engine].filmQuality
+    if (row.engine === 'seedance' && row.label !== 'Standard') p.push('falta rótulo Standard')
     if (row.quality !== quality) p.push(`${row.engine}: qualidade do filme ${row.quality} ≠ ${quality}`)
     row.cells.forEach((c, i) => {
-      const s = [15, 30, 60, 90][i]
+      const s = [15, 30, 60][i]
       // KINEO-MOTORES-SAEM-0511 — o filme hollywood é Kling 4.0 na oferta: 15 s = 45, 30 s = 80, 60 s = 150, e nada de 90 s.
-      const k4 = row.engine === 'hollywood' ? { 15: 45, 30: 80, 60: 150, 90: null }[s] : undefined
+      const k4 = row.engine === 'hollywood' ? load('lib/kling4PaidPricing.ts').KLING4_PAID_CREDITS[s] : undefined
       if (!shown(row.engine, s) || k4 === null) { if (c !== null) p.push(`${row.engine} filme ${s}s: mostra duração que o motor não aceita`); return }
       if (!c) { p.push(`${row.engine} filme ${s}s: faltou`); return }
       if (c.credits !== (k4 ?? cost.creditCostForDuration(quality, true, s))) p.push(`${row.engine} filme ${s}s: ${c.credits} ≠ creditCostForDuration`)
@@ -88,7 +91,8 @@ function problems(replacements = {}) {
   for (const h of ['Clips — per second', 'Narrated films — per film', 'What each plan makes per month']) if (!html.includes(h)) p.push(`marcação sem "${h}"`)
   for (const row of m.films) for (const c of row.cells) if (c && !html.includes(`${c.credits} cr`)) p.push(`marcação sem ${c.credits} cr`)
   if (!html.includes(prices.formatCheckoutMoney('usd', m.films[0].cells.find(Boolean).usdCents))) p.push('marcação sem o ≈ US$')
-  if (/Omni|Seedance 2\.5/.test(html) !== (listed.includes('omni') || listed.includes('s25'))) p.push('marcação mostra motor pausado/interno')
+  if (/MiniMax H3|>90 s<|>90s</i.test(html)) p.push('marcação oferece H3 ou 90 s')
+  if (/Omni/.test(html) !== clipsListed.includes('omni')) p.push('marcação mostra motor pausado/interno')
   return { p, m, html }
 }
 
@@ -126,9 +130,9 @@ ok(!row(real.m.clips, 'veo') && !row(real.m.clips, 'kling') && !row(real.m.films
   const opposite = problems({ ...OFFP, [CLIP_RELEASE]: source.replace(flag[0], `export const CLIP_S25_PUBLIC = ${!clipOn}`) })
   const hasEngine = (rows, engine) => rows.some((r) => r.engine === engine)
   ok(!hasEngine(real.m.clips, 'omni') && !hasEngine(real.m.films, 'omni')
-    && hasEngine(real.m.clips, 's25') === clipOn && hasEngine(real.m.films, 's25')
-    && opposite.p.length === 0 && hasEngine(opposite.m.clips, 's25') === !clipOn && hasEngine(opposite.m.films, 's25'),
-    'Omni pausado fora da tabela; o clipe 2.5 acompanha os dois estados do interruptor público, com o filme presente')
+    && hasEngine(real.m.clips, 's25') === clipOn && !hasEngine(real.m.films, 's25')
+    && opposite.p.length === 0 && hasEngine(opposite.m.clips, 's25') === !clipOn && !hasEngine(opposite.m.films, 's25'),
+    'Omni pausado fora da tabela; o clipe 2.5 acompanha os dois estados do interruptor público, sem voltar a ofertar o filme do motor')
 }
 
 console.log('3. acompanha as fontes')
@@ -137,7 +141,7 @@ ok(s35.p.length === 0 && row(s35.m.films, 'seedance').cells[2].credits === 35 &&
 const mkt = problems()
 // reancorado KINEO-PRECOS-CLIPES-KLING25-1610 — decisão do fundador 15/10: com o piso de 40% no Creator mensal, a régua ligada dá 8 cr
 // ao Kling 3 de 5 s (era 6 com o piso no Studio) — igual à regra de 29/09 desligada. A tabela segue a fonte sem tocar nela.
-ok(mkt.p.length === 0 && row(mkt.m.clips, 'hollywood').cells[0].credits === 8 && row(real.m.clips, 'hollywood').cells[0].credits === 8 && row(mkt.m.clips, 'h3'), 'régua de mercado ligada: o clipe Kling 3 de 5 s e o Veo de 6 s saem a 8 cr na tabela sem tocar nela')
+ok(mkt.p.length === 0 && row(mkt.m.clips, 'hollywood').cells[0].credits === 8 && row(real.m.clips, 'hollywood').cells[0].credits === 8 && !row(mkt.m.clips, 'h3'), 'régua de mercado ligada: o clipe Kling 3 de 5 s segue a 8 cr, com H3 fora da oferta')
 
 console.log('4. marcação')
 ok(real.html.includes('data-kineo="two-products-pricing"') && real.html.includes('Clips — per second') && real.html.includes('Narrated films — per film'), 'render offline das duas seções')
@@ -151,7 +155,9 @@ const mut = (file, from, to) => {
   return { [file]: base.replace(from, to) }
 }
 const MUTANTS = [
-  ['filme com preço fixo de 60 s', mut(MODEL, 'offer ? offer.credits(seconds) : creditCostForDuration(quality, true, seconds)', 'offer ? offer.credits(seconds) : creditCostForDuration(quality, true, 60)')],
+  ['filme com preço fixo de 60 s', mut(COMP, "creditCostForDuration('cinematic_ai', true, seconds)", "creditCostForDuration('cinematic_ai', true, 60)")],
+  ['volta a coluna de 90 s', mut(MODEL, ' = [15, 30, 60]', ' = [15, 30, 60, 90]')],
+  ['volta a oferecer filme H3', mut(COMP, 'filmListed: isPublicFilmEngine', 'filmListed: () => true')],
   ['filme mostra 30 s em todo motor', mut(MODEL, 'if (!offered.includes(seconds)) return null', 'if (false) return null')],
   ['sem filtro de motor público', mut(COMP, "engineListed: (engine) => engineOffered(engine) && !enginePaused(engine) && (engine !== 's25' || S25_PUBLIC)", 'engineListed: () => true')],
   ['contagem arredondada para cima', mut(MODEL, 'count: Math.floor(plan.credits / clipHigh.credits)', 'count: Math.ceil(plan.credits / clipHigh.credits)')],
@@ -173,7 +179,7 @@ console.log('6. servidor e navegador escrevem a mesma tabela')
   const servidor = { [POLICY]: read(POLICY).replace(LIGADO, 'export const KLING4_PAID_LIVE = true') }
   const tabela = (over) => renderToStaticMarkup(React.createElement(offlineModules({ replacements: over })(COMP).default))
   ok(tabela(servidor) === tabela({}), 'a tabela sai idêntica com o interruptor ligado (servidor) e desligado (navegador)')
-  const semOferta = read(COMP).replace(/filmOffer: \(engine\) => engine === 'hollywood' \?/, "filmOffer: (engine) => false ?")
+  const semOferta = read(COMP).replace("if (engine === 'hollywood') return", "if (engine === 'hollywood' && KLING4_PAID_LIVE) return").replace("import { KLING4_PAID_CREDITS }", "import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy'\nimport { KLING4_PAID_CREDITS }")
   if (semOferta === read(COMP)) throw new Error('mutante de hidratação não aplicou')
   ok(tabela({ ...servidor, [COMP]: semOferta }) !== tabela({ [COMP]: semOferta }), 'mutante pego: sem o filmOffer constante, a tabela volta a ler o interruptor do servidor')
 }

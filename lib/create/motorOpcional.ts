@@ -8,19 +8,20 @@
 //     do próprio StudioClient e compara com esta função em toda combinação de flags.
 //   · NOME: engineDisplayName (a fonte da recusa do servidor). CUSTO: creditCostForDuration (a função que debita).
 // Módulo puro: sem rede, sem env, sem React.
-import { H3MAX_PUBLIC, engineOffered, enginePaused, S25_PAID_HINT, s25UpgradeHref } from '@/lib/engineLaunch'
+import { engineOffered, enginePaused } from '@/lib/engineLaunch'
 import { ENGINE_GATE_ACTIVE, STUDIO_ONLY_ENGINE_KEYS, STUDIO_ONLY_QUALITIES, decideEngineGate, engineDisplayName } from '@/lib/enginePlanGate'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
 import { supportedDurationsFor } from '@/lib/durationByEngine'
 import { kling4PaidCredits } from '@/lib/kling4PaidPricing'
 import { kling4PromoZeroCredits, validKling4PaidAvailability } from '@/lib/kling4PaidPresentation'
 import { motorDaCaixa } from '@/lib/growth/studioSimples'
+import { isPublicFilmEngine } from '@/lib/create/publicFilmControls1112'
 
 /** O motor que a tela manda quando a pessoa não escolhe nada (sem nome na tela). */
 export const MOTOR_PADRAO = 'seedance'
 export const ROTULO_PADRAO = 'Standard'
 /** As durações que o Studio simples aceita (components/studio/StudioSimples.tsx DURACOES). */
-export const DURACOES_DA_CAIXA = [15, 35, 60, 90] as const
+export const DURACOES_DA_CAIXA = [15, 35, 60] as const
 
 /** A quality que o servidor cobra para a chave do motor (a convenção da rota: 'cinematic_' + chave; 'seedance' = 'cinematic_ai'). */
 export function qualidadeDoMotor(motor: string): Quality {
@@ -33,7 +34,7 @@ export function qualidadeDoMotor(motor: string): Quality {
 /** Os motores opcionais, derivados (nunca digitados): portão de plano ∩ caixa do Studio ∩ oferta; do mais barato ao mais caro a 60 s. */
 export function motoresCandidatos(): string[] {
   return [...STUDIO_ONLY_ENGINE_KEYS]
-    .filter((k) => motorDaCaixa(k) === k && engineOffered(k))
+    .filter((k) => isPublicFilmEngine(k) && motorDaCaixa(k) === k && engineOffered(k))
     .sort((a, b) => creditCostForDuration(qualidadeDoMotor(a), true, 60) - creditCostForDuration(qualidadeDoMotor(b), true, 60))
 }
 
@@ -58,16 +59,11 @@ export type OpcaoDeMotor =
 
 /** Lista do passo Details (sem o padrão). Mesma régua do picker do Studio: o que lá some, aqui some; o que lá é trancado, aqui é trancado. */
 export function motoresOpcionais(f: FlagsDoSeletor): OpcaoDeMotor[] {
-  const h3maxOk = H3MAX_PUBLIC || f.h3max
-  const s25SomeNoPrimeiroFilme = f.semFilme && f.s25Liberado !== true
   const out: OpcaoDeMotor[] = []
   for (const key of motoresCandidatos()) {
-    if (key === 's25' && !(f.internal && !s25SomeNoPrimeiroFilme)) continue // KINEO-MURO-PRIMEIRO-FILME-0311
-    if (key === 'h3max' && !h3maxOk) continue // KINEO-H3MAX-2026-10-13
     const nome = engineDisplayName(key)
     const pausa = enginePaused(key)
-    if (pausa) { out.push({ key, nome, estado: 'pausado', aviso: `Paused for maintenance · use ${pausa.alternative.label} meanwhile` }); continue }
-    if (key === 's25' && f.s25Liberado !== true) { out.push({ key, nome, estado: 'trancado', aviso: S25_PAID_HINT, href: s25UpgradeHref('studio') }); continue } // KINEO-S25-ABRE-2026-10-06
+    if (pausa) { out.push({ key, nome, estado: 'pausado', aviso: `Paused for maintenance · use Standard meanwhile` }); continue }
     if (ENGINE_GATE_ACTIVE && !decideEngineGate({ engine: key, plan: f.plan, profileCreatedAt: null }).allowed) { out.push({ key, nome, estado: 'trancado', aviso: 'Requires the Studio plan — see plans', href: '/pricing' }); continue }
     out.push({ key, nome, estado: 'livre' })
   }

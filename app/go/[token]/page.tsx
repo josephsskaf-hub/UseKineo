@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
+import { MAX_NEW_FILM_SECONDS, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 import { notFound, redirect } from 'next/navigation'
 import { cookies, headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
@@ -178,7 +178,7 @@ export default async function GoPage({
   }
 
   const engine = isHandoffEngine(row.engine_hint) ? row.engine_hint : 'seedance'
-  const engineLabel = engine === 'seedance' ? 'MiniMax H3 Turbo' : ENGINE_LABELS[engine] // KINEO-H3-TURBO-ABRE-0511 — o rótulo do conector segue igual ao contrato enviado à OpenAI; a tela diz o motor real
+  const engineLabel = engine === 'hollywood' ? ENGINE_LABELS[engine] : 'Standard'
   const family = engineFamily(engine)
   // O ENQUADRAMENTO, com nome humano e destino (lib/aspect.ts). Até 06/09 a
   // página mostrava só "9:16" cru, e o link do botão descartava o formato —
@@ -198,8 +198,11 @@ export default async function GoPage({
   const duration: HandoffDuration = ((DURATIONS as readonly number[]).includes(row.duration_sec) && row.duration_sec !== HANDOFF_SHORT_DURATION) || (row.duration_sec === HANDOFF_SHORT_DURATION && engine === 'seedance')
     ? (row.duration_sec as HandoffDuration)
     : DEFAULT_DURATION
-  const standard15 = engine === 'seedance' ? standardFilm15Offer(row.duration_sec, frame.aspect) : null
-  const fitLine = describeOutcome(handoffOutcome(row.script, duration, engine))
+  const standard15 = engine === 'seedance' ? publicStandardShortFilmLabel(row.duration_sec, frame.aspect) : null
+  const needsDurationReview = row.duration_sec > MAX_NEW_FILM_SECONDS
+  const fitLine = needsDurationReview
+    ? 'This saved script was prepared for a longer film. Review it in Studio before making a film of up to 60 seconds.'
+    : describeOutcome(handoffOutcome(row.script, duration, engine))
   const overStudioLimit = row.script.length > STUDIO_PROMPT_MAX_CHARS
   const pricingHref = `/api/gpt/handoff/pricing?token=${encodeURIComponent(token)}`
   const showSignupChoice = !signedIn && !bot && chatgptSignupDoorEnabled(row.channel)
@@ -223,14 +226,14 @@ export default async function GoPage({
       </h1>
 
       <p style={{ margin: '0 0 8px', display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
-        <Meta>{row.duration_sec}s video</Meta>
+        <Meta>{needsDurationReview ? `Up to ${MAX_NEW_FILM_SECONDS} s` : `${row.duration_sec}s video`}</Meta>
         <Meta>{standard15 ? 'Standard film' : `${engineLabel} engine`}{family === 'hollywood' ? ' · characters speak on screen' : ''}</Meta>
         {/* Sempre visível, inclusive em 9:16: quem pousa precisa saber o que vem. */}
         <Meta>{frame.aspect} · {frame.label} · {frame.where}</Meta>
         <Meta>{row.language}</Meta>
         <Meta>{row.words} words</Meta>
       </p>
-      {standard15 && <p style={{ color: SOFT, margin: '0 0 8px' }}>Paid Standard without a star photo uses {standard15}.</p>}
+      {standard15 && <p style={{ color: SOFT, margin: '0 0 8px' }}>Paid Standard without a star photo. {standard15}.</p>}
       <p style={{ color: SOFT, fontSize: '1rem', lineHeight: 1.55, margin: '0 0 22px' }}>{fitLine}</p>
 
       {overStudioLimit && (

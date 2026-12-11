@@ -28,7 +28,7 @@ export const PRECOS_DOIS_PRODUTOS_PUBLIC = true // fundador 05/10: ligar tudo
 /** Colunas da tabela de clipes (alvo; a célula mostra o valor REAL que o motor entrega). */
 export const TWO_PRODUCTS_CLIP_TARGETS: readonly number[] = [5, 10]
 /** Colunas da tabela de filmes. */
-export const TWO_PRODUCTS_FILM_SECONDS: readonly number[] = [15, 30, 60, 90]
+export const TWO_PRODUCTS_FILM_SECONDS: readonly number[] = [15, 30, 60]
 /** Duração de referência do "quanto cada plano faz". */
 export const TWO_PRODUCTS_PLAN_CLIP_TARGET = 5
 export const TWO_PRODUCTS_PLAN_FILM_SECONDS = 60
@@ -48,6 +48,7 @@ export interface TwoProductsVisibility {
    *  (KINEO-S25-CLIPES-2026-10-06: lib/clips/clipLaunch.ts CLIP_S25_PUBLIC — o único). */
   clipListed?: (engine: ClipEngineKey) => boolean
   /** KINEO-MOTORES-SAEM-0511 — o FILME do motor tem nome e preços próprios (a chave hollywood filma em Kling 4.0, o clipe dela segue Kling 3). Ausente/null = catálogo. */
+  filmListed?: (engine: ClipEngineKey) => boolean
   filmOffer?: (engine: ClipEngineKey) => { label: string; credits: (seconds: number) => number | null } | null
   /** DURACOES_CURTAS_PUBLIC (15/30 s fora do Seedance). */
   shortDurations: boolean
@@ -126,7 +127,7 @@ export function buildTwoProductsModel(args: { creator: TwoProductsPlan; plans: r
     }),
   }))
 
-  const films: FilmRow[] = engines.map((engine) => {
+  const films: FilmRow[] = engines.filter((engine) => args.visibility.filmListed?.(engine) ?? true).map((engine) => {
     const quality = CLIP_COSTS[engine].filmQuality as Quality
     const offered = filmSecondsFor(engine, args.visibility)
     const offer = args.visibility.filmOffer?.(engine) ?? null // KINEO-MOTORES-SAEM-0511
@@ -148,9 +149,11 @@ export function buildTwoProductsModel(args: { creator: TwoProductsPlan; plans: r
       return seconds === null ? null : { engine: row.label, seconds, credits: clipCreditCost(row.engine, seconds, false) }
     })
     .filter((x): x is { engine: string; seconds: number; credits: number } => x !== null)
-  const filmRef = films
-    .filter((row) => filmSecondsFor(row.engine, args.visibility).includes(TWO_PRODUCTS_PLAN_FILM_SECONDS))
-    .map((row) => ({ engine: row.label, credits: creditCostForDuration(row.quality, true, TWO_PRODUCTS_PLAN_FILM_SECONDS) }))
+  const filmReferenceColumn = TWO_PRODUCTS_FILM_SECONDS.indexOf(TWO_PRODUCTS_PLAN_FILM_SECONDS)
+  const filmRef = films.flatMap((row) => {
+    const reference = row.cells[filmReferenceColumn]
+    return reference ? [{ engine: row.label, credits: reference.credits }] : []
+  })
   const pick = <T extends { credits: number }>(list: T[], dir: 1 | -1): T | null =>
     list.reduce<T | null>((best, x) => (best === null || (x.credits - best.credits) * dir < 0 ? x : best), null)
   const clipLow = pick(clipRef, 1)
