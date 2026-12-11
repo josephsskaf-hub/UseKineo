@@ -1,11 +1,12 @@
 'use client'
 
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
+import { useStudioCheckoutPlanStep } from '@/components/pricing/StudioCheckoutPlanStep1012'
 // KINEO-DOWNLOAD-OFERTA-2810 — o cartão "Remove watermark + HD" que nasce NO clique do download, e o botão
 // "Make it HD" (o ✨ Enhance de sempre) para filme limpo de quem pagou. Decisões e copy: lib/growth/downloadUpsell.ts.
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
 import { useEffect, useRef, useState } from 'react'
-import type { RefObject } from 'react'
+import type { MouseEvent, RefObject } from 'react'
 import type { SameFilmCopy } from '@/lib/growth/ofertaMesmoFilme0712'
 import { trackEvent } from '@/lib/analytics'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
@@ -31,6 +32,7 @@ type DownloadCardProps = {
   videoId: string | null
   thisFilm: boolean
   pending: boolean
+  confirmPlan?: boolean
   /** KINEO-AVULSO-GARANTIA-2810 — qual dos dois botões está abrindo a Stripe (o texto de espera vai só nele). */
   pendingOption?: DownloadUpsellOption | null
   error?: string | null
@@ -43,7 +45,7 @@ type DownloadCardProps = {
   lang?: string
 }
 
-type SameFilmCardProps = Pick<DownloadCardProps, 'surface' | 'videoId' | 'pending' | 'error' | 'onBuy'> & {
+type SameFilmCardProps = Pick<DownloadCardProps, 'surface' | 'videoId' | 'pending' | 'error' | 'onBuy' | 'confirmPlan'> & {
   sameFilm: true
   copy: SameFilmCopy
   showReexportNotice: boolean
@@ -57,6 +59,7 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
   const offer = 'sameFilm' in props ? props : null
   const legacy = 'sameFilm' in props ? null : props
   const { pendingOption, thisFilm, extra, lang } = legacy ?? {}
+  const planStep = useStudioCheckoutPlanStep('film_ready_download', props.confirmPlan === true)
   useEffect(() => {
     if (offer) return
     const key = `${surface}:${videoId ?? 'sem-id'}`
@@ -97,7 +100,7 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
       {offer?.showReexportNotice && <p className="same-film-reexport">{offer.copy.detail}</p>}
       <button
         type="button"
-        onClick={onBuy}
+        onClick={() => planStep.open('starter', copy.sub, onBuy)}
         disabled={pending}
         data-download-upsell-cta="plan"
         style={{
@@ -117,7 +120,7 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
       {/* KINEO-AVULSO-GARANTIA-2810 — a segunda opção, do MESMO tamanho e peso: só este filme, pagamento único. */}
       {legacy && FILM_PASS_LIVE && (      <button
         type="button"
-        onClick={legacy.onBuyOneTime}
+        onClick={() => planStep.open('one_time', legacy.copy.oneTimeSub, legacy.onBuyOneTime)}
         disabled={pending}
         data-download-upsell-cta="one_time"
         style={{
@@ -147,6 +150,7 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
       >
         {legacy.copy.dismiss}
       </button>}
+      {planStep.panel}
     </div>
   )
 }
@@ -161,6 +165,7 @@ export function CleanDownloadUpsellCard({
   videoId,
   href: planHref,
   tier,
+  confirmPlan = false,
   onDismiss,
   extra,
 }: {
@@ -172,12 +177,15 @@ export function CleanDownloadUpsellCard({
   href: string
   /** v2 — o plano que o link abre ('starter', ou 'basic' = Creator quando só ele paga um filme igual). */
   tier: 'starter' | 'basic'
+  confirmPlan?: boolean
   onDismiss: () => void
   extra?: Record<string, unknown>
 }) {
   const root = useDeliveryOfferImpression(videoId, afterDownload ? 'apos_download' : trigger === 'download_click' ? null : trigger, 'clean', surface)
   const href = afterDownload ? planHref + '&checkout_entry_surface=apos_download' : planHref
   const checkout = useCheckoutLaunch(surface === 'library_card' ? 'library_download_upsell' : 'generate_watermark_unlock')
+  const planStep = useStudioCheckoutPlanStep('film_ready_download', confirmPlan)
+  const BuyAction = confirmPlan ? 'button' : 'a'
   useEffect(() => {
     if (trigger === 'download_click') trackCleanOfferAfterDownload(videoId, surface, extra)
   }, [videoId, surface, trigger, extra])
@@ -197,18 +205,20 @@ export function CleanDownloadUpsellCard({
     >
       <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.02em' }}>{copy.eyebrow}</div>
       <div style={{ marginTop: 4, fontSize: '0.92rem', fontWeight: 800, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</div>
-      <a
-        href={href}
+      <BuyAction
+        {...(confirmPlan ? { type: 'button' as const, disabled: checkout.pending !== null } : { href })}
         data-download-upsell-cta="plan"
         data-cta-primario=""
         aria-disabled={checkout.pending !== null}
-        onClick={event => {
+        onClick={(event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
           event.preventDefault()
           const metadata = { version: DOWNLOAD_UPSELL_CLEAN_VERSION, surface, option: 'plan', video_id: videoId, clean: true, tier, billing: 'monthly', ...(extra ?? {}), trigger }
-          if (checkout.launch(tier, href, metadata)) {
-            void trackEvent('download_upsell_clicked', metadata)
-            if (afterDownload) void trackEvent('post_download_offer_clicked', { source: 'apos_download', video_id: videoId, tier })
-          }
+          planStep.open(tier, copy.sub, () => {
+            if (checkout.launch(tier, href, metadata)) {
+              void trackEvent('download_upsell_clicked', metadata)
+              if (afterDownload) void trackEvent('post_download_offer_clicked', { source: 'apos_download', video_id: videoId, tier })
+            }
+          })
         }}
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 9, padding: '11px 12px',
@@ -219,7 +229,7 @@ export function CleanDownloadUpsellCard({
         }}
       >
         {copy.button}
-      </a>
+      </BuyAction>
       {checkout.error && <p role="alert">{checkout.error}</p>}
       <p data-download-upsell-guarantee="" style={{ margin: '7px 0 0', fontSize: '0.68rem', fontWeight: 600, lineHeight: 1.4, color: 'var(--muted)' }}>{copy.sub}</p>
       <button
@@ -233,6 +243,7 @@ export function CleanDownloadUpsellCard({
       >
         {copy.dismiss}
       </button>
+      {planStep.panel}
     </div>
   )
 }

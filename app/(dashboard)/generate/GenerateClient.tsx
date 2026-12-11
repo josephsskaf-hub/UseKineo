@@ -53,7 +53,7 @@ import { ideiaDoCartao, type FilmeGratisVariante } from '@/lib/growth/paywallFil
 import { MRR_CONVERSION_ENABLED, conversionCheckoutHref, conversionMetadata, type ConversionBilling } from '@/lib/offers/mrrConversion'
 import RegionalFirstPack from '@/components/RegionalFirstPack'
 import RegionPassOffer from '@/components/RegionPassOffer' // KINEO-SAIDA-REGIAO-2026-10-07 (b)
-import { REGION_PASS_OFFER_LIVE } from '@/lib/freeFilmPolicy' // KINEO-SAIDA-REGIAO-2026-10-07 (b)
+import { paisDaListaConfirmado, REGION_PASS_OFFER_LIVE } from '@/lib/freeFilmPolicy' // KINEO-SAIDA-REGIAO-2026-10-07 (b)
 // KINEO-SPRINT-OFFER-2026-07-14 — PostVideoPaywall import removed. It was the
 // THIRD offer block on the success screen (on top of the Push #099 intro block
 // and UpsellSection), still selling FOUNDING50 + the one-time pack — three
@@ -329,6 +329,7 @@ import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
 import FilmDeliveryPlanOffer, { decideFilmDeliveryOffer } from '@/components/premiere/FilmDeliveryPlanOffer'
 import { firstFilmRenderHoldsCreditsWall, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
+import { showPostFilmPlans } from '@/lib/growth/postFilmPlans1012'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { decidirDescidaFilmeGratis, lerDescidaDaUrl, notaDaDescida, DESCIDA_FILME_GRATIS_EVENT, DESCIDA_FILME_GRATIS_PARAM, DESCIDA_FILME_GRATIS_VERSION } from '@/lib/growth/descidaFilmeGratis' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { AUTOANALYZE_SESSION_PREFIX, autoanalyzeSessionKey, jaConsumidoNaAba, enderecoSemAutoanalyze, decidirAutoanalyze, decidirAindaNoForno, filmeDoAvisoChegou, CHECKING_CREDITS_COPY, CREDITS_READ_FAILED_COPY, STILL_RENDERING_COPY, STILL_RENDERING_POLL_MAX_MS, STILL_RENDERING_POLL_EVERY_MS } from '@/lib/growth/studioFantasma' // KINEO-STUDIO-FANTASMA-1510
@@ -14018,10 +14019,17 @@ export default function GenerateClient({
   const cleanUpsellPrice = postVideoGeoConfirmed && postVideoCurrency
     ? (cleanUpsell.tier === 'basic' ? formatCheckoutMoney(postVideoCurrency, getTierPrice('basic', postVideoCurrency, postVideoRegion)) : postVideoRenewalPrice)
     : null
+  const postFilmPlans = showPostFilmPlans({
+    freeAccount: activationAccountStatus === 'free' && notPaidProven && !isPaidAccount && !wmUnlocking,
+    supportedCountry: paisDaListaConfirmado(resolvedCountryRef.current) !== null,
+    deliveredCount: filmsDelivered,
+    deliveredSeconds: finalVideoTiming?.url === finalVideoUrl ? finalVideoTiming?.seconds ?? null : null,
+    playable: phase === 'done' && Boolean(finalVideoUrl && publicVideoId) && !playerFailed,
+  })
   const renderDownloadUpsell = (anchor: 'top' | 'main') =>
     sameFilmRequested ? (anchor === 'top' && sameFilmDownloaded && publicVideoId
       ? <SameFilmDownloadOffer key={`${initialUserId}:${publicVideoId}`} actor={initialUserId} film={publicVideoId}
-          language={capacityLocale} campaign={intentCampaign} impression={sameFilmImpression} />
+          language={capacityLocale} campaign={intentCampaign} impression={sameFilmImpression} confirmPlan={postFilmPlans} />
       : null) :
     cleanDownloadUpsell.visible && (cleanReadySlot && !offerAfterDownload ? anchor === 'top' : downloadUpsellClick?.anchor === anchor) ? (
       <CleanDownloadUpsellCard
@@ -14032,6 +14040,7 @@ export default function GenerateClient({
         videoId={publicVideoId}
         href={cleanUpsell.href}
         tier={cleanUpsell.tier}
+        confirmPlan={postFilmPlans}
         onDismiss={() => setDownloadUpsellDismissedKey(downloadUpsellKey)}
         extra={{ quality_mode: planFitNormalizedQuality, films: cleanUpsell.films, ...(intentCampaign ? { intent_campaign: intentCampaign } : {}), ...(postVideoGeoConfirmed && postVideoCurrency ? { display_currency: postVideoCurrency } : {}) }}
       />
@@ -14042,6 +14051,7 @@ export default function GenerateClient({
         videoId={publicVideoId}
         thisFilm={Boolean(lastFastRenderRef.current)}
         pending={wmCheckout.pending !== null}
+        confirmPlan={postFilmPlans}
         pendingOption={wmCheckout.pending === 'starter_pack_wm' ? 'one_time' : wmCheckout.pending ? 'plan' : null}
         error={wmCheckout.error}
         onBuy={() => handleDownloadUpsellBuy(anchor, 'plan')}
@@ -15015,6 +15025,10 @@ export default function GenerateClient({
   // KINEO-PRONTO-NO-AR-0112 — o que o pronto monta (regra pura em lib/create/fluxoDoFilme, provada no guardião com o estado do ar)
   const showReadyOffer = (fullVersionOfferEligible && !offerAfterDownload) || (!cleanReadySlot && !cleanDownloadUpsell.visible &&
     (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))
+  const readyPlansBelowPlayer = postFilmPlans && showReadyOffer && !sameFilmRequested &&
+    !cleanDownloadUpsell.visible && !downloadUpsell.visible && !fullVersionOfferEligible && deliveryOfferSlot === 'next_film'
+  const shortPlansBelowPlayer = postFilmPlans && !showReadyOffer && !sameFilmRequested &&
+    !cleanDownloadUpsell.visible && !downloadUpsell.visible
   const pronto = pecasDoPronto({
     umQuadro,
     caixaExportacao: showPostVideoExportChoice,
@@ -15059,6 +15073,8 @@ export default function GenerateClient({
         .done-result-preview .gv-done-frame[data-kineo-frame-ratio="landscape"] { width: min(100%, 780px)!important; }
         .done-result-preview .gv-done-frame[data-kineo-frame-ratio="square"] { width: min(100%, 600px, calc(100svh - 320px))!important; }
         .done-result-preview video { object-fit: contain!important; }
+        .done-result[data-post-film-plans] .done-result-preview { flex-direction: column; gap: 10px; }
+        .done-result-plans-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 650; }
         .done-result-export { grid-column: 2; grid-row: 2; min-width: 0; }
         .done-result-export:empty { display: none; }
         .done-result-export > div { margin-top: 0!important; }
@@ -15078,6 +15094,7 @@ export default function GenerateClient({
           .done-workspace .done-result-heading > svg { display: none!important; }
         }
         @media (max-width: 1100px) { .done-workspace .done-result { display: flex; flex-direction: column; gap: 20px; padding: 18px; } .done-result-heading { order: 0; margin-bottom: 0; } .done-result-preview { order: 1; width: 100%; min-height: 0; padding: 12px; } .done-result-preview .gv-done-frame { width: min(100%, 300px)!important; } .done-result-export { order: 2; width: 100%; } .done-result-actions { order: 3; } .done-result-support { order: 4; margin-top: 0; } }
+        @media (max-width: 479px) { .done-result[data-post-film-plans] .done-result-preview .gv-done-frame:not([data-kineo-frame-ratio="landscape"]) { width: min(100%, 154px)!important; } }
         .render-workspace-primary { min-height: calc(100svh - 240px); padding: clamp(20px, 3vw, 44px); display: flex; flex-direction: column; justify-content: center; gap: 22px; }
         .render-workspace-primary .gv-stage { min-height: 72px; padding: 18px; border-radius: 14px; }
         .render-workspace-details { padding: 26px; margin-bottom: 24px; border: 1px solid var(--border); border-radius: 20px; background: var(--card); }
@@ -18281,6 +18298,7 @@ export default function GenerateClient({
           {phase === 'done' && finalVideoUrl && (
             <section
               className="gv-card done-result rounded-2xl px-5 sm:px-8 py-8 sm:py-10 mb-6 flex flex-col items-center"
+              data-post-film-plans={postFilmPlans ? '' : undefined}
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
             >
               <div className="done-result-heading" data-ff-quem={isPaidAccount ? 'paga' : 'nao-paga'} data-ff-oferta={fullVersionOfferEligible || (!cleanReadySlot && (deliveryOfferSlot === 'next_film' || firstFilmContinuation)) ? '' : undefined}>
@@ -18325,7 +18343,7 @@ export default function GenerateClient({
                 {/* KINEO-DOWNLOAD-OFERTA-2810 — a oferta nasce ao lado do botão apertado; filme limpo pago ganha o HD. */}
                 {renderDownloadUpsell('top')}
                 {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}
-                {showReadyOffer && !sameFilmRequested && (
+                {showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (
                   <div className="done-ready-offer" ref={fullVersionOfferEligible ? fullVersionOfferRef : undefined}>
                     {fullVersionOfferEligible
                       ? <FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />
@@ -18347,7 +18365,7 @@ export default function GenerateClient({
                 )}
                 {showFilmNextSteps && publicVideoId && <FilmNextSteps videoId={publicVideoId} title={(analysis?.title || prompt || 'Your film').trim().slice(0,160)}
                   surface="delivery" language={language} duration={duration} engine={falUsedRef.current ? falQualityRef.current : quality} useFast={episode2Engine === 'fast'} episode={nextEpisode} completedParent={completedEpisodeParent()}
-                  showPlans={!isPaidAccount && !showReadyOffer && !sameFilmRequested && !cleanDownloadUpsell.visible && !downloadUpsell.visible} />}
+                  showPlans={!isPaidAccount && !postFilmPlans && !showReadyOffer && !sameFilmRequested && !cleanDownloadUpsell.visible && !downloadUpsell.visible} />}
                 {/* KINEO-CLAMP-FALADO-2026-08-28 — a verdade sobre o corte do
                     free, dita NO momento em que a pessoa perceberia a duração
                     menor e culparia o produto. Honesta e vendedora: diz o
@@ -18554,6 +18572,9 @@ export default function GenerateClient({
                 </div>
               </div>
 
+              {readyPlansBelowPlayer && <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} />}
+              {shortPlansBelowPlayer && <a className="done-result-plans-link" data-cta-primario=""
+                href={withIntentCampaign('/pricing?from=post_film') + '#plans'}><UiLabel>See plans</UiLabel></a>}
               {/* PUSH #25 — make the real export decision explicit. The previous
                   layout placed a blue clean-export offer above a much louder green
                   free-download button. A real user skipped checkout, downloaded,

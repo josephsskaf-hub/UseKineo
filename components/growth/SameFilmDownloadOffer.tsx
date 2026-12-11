@@ -9,12 +9,13 @@ import { useSameFilmQuote } from './useSameFilmQuote'
 
 type Status = SameFilmImpression['kind'] | 'loading' | 'unavailable' | 'error'
 
-export function SameFilmDownloadOffer({ actor, film, language, campaign, impression }: {
+export function SameFilmDownloadOffer({ actor, film, language, campaign, impression, confirmPlan }: {
   actor: string
   film: string
   language: string
   campaign: string | null
   impression: MutableRefObject<SameFilmImpression | null>
+  confirmPlan?: boolean
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('loading')
@@ -72,6 +73,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   const metadata = () => ({ version: SAME_FILM_VERSION, surface: 'done_screen', video_id: film, clean_copy: status, tier: 'starter',
     ...sameFilmPriceMetadata(quote.remaining() > 0) })
   return <DownloadUpsellCard sameFilm copy={text} surface="done_screen_top" videoId={film}
+    confirmPlan={confirmPlan}
     showReexportNotice={status === 'reexport'} impressionRef={root}
     pending={checkout.pending !== null} error={checkout.error}
     plansHref={plans.size ? '/pricing?' + plans.toString() + '#plans' : '/pricing#plans'}

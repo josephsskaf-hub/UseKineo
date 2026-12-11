@@ -6,11 +6,12 @@ import { PlanStandardFilmCount } from '@/components/pricing/PlanFilmExample'
 import { STUDIO_CHECKOUT_PLAN_STEP_1012 } from '@/lib/growth/studioCheckoutPlanStep1012'
 
 type Tier = 'starter' | 'basic' | 'pro'
-type Source = 'trial_active_banner' | 'trial_downgrade_modal' | 'film_ready'
+type Source = 'trial_active_banner' | 'trial_downgrade_modal' | 'film_ready' | 'film_ready_download'
 const PLAN_NAME: Record<Tier, string> = { starter: 'Starter', basic: 'Creator', pro: 'Studio' }
-type Step = { tier: Tier; summary?: string | null; proceed: () => void }
+type Offer = Tier | 'one_time'
+type Step = { tier: Offer; summary?: string | null; proceed: () => void }
 
-export function useStudioCheckoutPlanStep(source: Source) {
+export function useStudioCheckoutPlanStep(source: Source, enabled = STUDIO_CHECKOUT_PLAN_STEP_1012) {
   const [step, setStep] = useState<Step | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const pending = useRef(false)
@@ -33,8 +34,8 @@ export function useStudioCheckoutPlanStep(source: Source) {
     panel.focus()
   }, [mounted])
 
-  function open(tier: Tier, summary: string | null | undefined, proceed: () => void) {
-    if (!STUDIO_CHECKOUT_PLAN_STEP_1012) return proceed()
+  function open(tier: Offer, summary: string | null | undefined, proceed: () => void) {
+    if (!enabled) return proceed()
     if (pending.current) return
     pending.current = true
     setStep({ tier, summary, proceed })
@@ -52,7 +53,7 @@ export function useStudioCheckoutPlanStep(source: Source) {
   }
 
   function follow(event: MouseEvent<HTMLAnchorElement>, original: string, tier: Tier, summary: string, onCheckout: () => void) {
-    if (!STUDIO_CHECKOUT_PLAN_STEP_1012) return onCheckout()
+    if (!enabled) return onCheckout()
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     open(tier, summary, () => {
@@ -70,9 +71,9 @@ export function useStudioCheckoutPlanStep(source: Source) {
         close()
       }}
       style={{ boxSizing: 'border-box', padding: 24, border: '1px solid var(--border)', borderRadius: 16, width: 'min(440px, calc(100% - 32px))', margin: 'auto', background: 'var(--card)', color: 'var(--text)' }}>
-      <h2 id={title} style={{ margin: '0 0 12px', fontSize: 24, fontWeight: 800 }}>{PLAN_NAME[step.tier]}</h2>
+      <h2 id={title} style={{ margin: '0 0 12px', fontSize: 24, fontWeight: 800 }}>{step.tier === 'one_time' ? 'One-time purchase' : PLAN_NAME[step.tier]}</h2>
       {step.summary && <p>{step.summary}</p>}
-      <PlanStandardFilmCount tier={step.tier} />
+      {step.tier !== 'one_time' && <PlanStandardFilmCount tier={step.tier} />}
       <button type="button" className="btn btn-primary" style={{ minHeight: 44, width: '100%' }}
         onClick={() => {
           if (!pending.current) return
