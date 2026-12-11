@@ -29,9 +29,9 @@ const PAGE_SPECS = [
     file: 'app/best-ai-shorts-generators/page.tsx',
     path: '/best-ai-shorts-generators',
     datePublished: '2026-07-24',
-    dateModified: '2026-11-24',
-    visibleDate: 'page reviewed <time dateTime="2026-11-24">November 24, 2026</time>',
-    sitemapMustNotBe1012: true,
+    dateModified: '2026-12-10',
+    visibleDate: 'page reviewed <time dateTime="2026-12-10">December 10, 2026</time>',
+    sitemapExpectedIso: '2026-12-11T02:50:00.000Z',
   },
   {
     file: 'app/chatgpt-to-youtube-shorts/page.tsx',
@@ -133,6 +133,9 @@ function verify(replacements = {}) {
     assert.ok(smEntry, `R5 ${spec.path} present in sitemap`)
     const smIso = smEntry.lastModified instanceof Date ? smEntry.lastModified.toISOString() : String(smEntry.lastModified)
 
+    if (spec.sitemapExpectedIso) {
+      assert.equal(smIso, spec.sitemapExpectedIso, `R5 ${spec.path} sitemap lastmod matches the Brasília review instant`)
+    }
     if (spec.sitemapMustBe1012) {
       assert.ok(smIso.startsWith('2026-12-10'), `R5 ${spec.path} sitemap lastmod reconciled with 2026-12-10 (${smIso})`)
       assert.equal(visibleHtml.includes('updated August 2026'), false, `R4 ${spec.path} no stale August 2026`)
@@ -165,8 +168,8 @@ const mutants = [
     'R1 /tiktok-vs-youtube-shorts-monetization emits exactly 1 Article JSON-LD',
   ],
   [
-    'M2 best-ai-shorts-generators carimba 2026-12-10 indevidamente',
-    () => sub('app/best-ai-shorts-generators/page.tsx', "const DATE_MODIFIED = thisEdition ? ROUNDUP_TEXT_REVIEWED : '2026-11-24'", "const DATE_MODIFIED = '2026-12-10'"),
+    'M2 best-ai-shorts-generators regressa a data anterior ao comparativo',
+    () => sub('app/best-ai-shorts-generators/page.tsx', "const QUICK_COMPARISON_DATE = '2026-12-10'", "const QUICK_COMPARISON_DATE = '2026-11-24'"),
     'R2 /best-ai-shorts-generators dateModified matches verified edit date',
   ],
   [
@@ -195,14 +198,14 @@ const mutants = [
     'R6 /make-money-clipping-with-ai unrelated page NOT stamped 2026-12-10 in sitemap',
   ],
   [
-    'M8 best-ai-shorts-generators oculta data visível de revisão 2026-11-24',
+    'M8 best-ai-shorts-generators oculta data visível de revisão 2026-12-10',
     () =>
       sub(
         'app/best-ai-shorts-generators/page.tsx',
         'updated {UPDATED} · page reviewed <time dateTime={DATE_MODIFIED}>{PAGE_REVIEWED_LABEL}</time>',
         'updated {UPDATED}',
       ),
-    'R4 /best-ai-shorts-generators visible date "page reviewed <time dateTime="2026-11-24">November 24, 2026</time>" present',
+    'R4 /best-ai-shorts-generators visible date "page reviewed <time dateTime="2026-12-10">December 10, 2026</time>" present',
   ],
 ]
 

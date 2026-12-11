@@ -14,7 +14,11 @@ function check(value, message) {
 
 // Search Console opportunity is served by an answer-first roundup, not by a
 // title-only rewrite. The exact count and update date must agree everywhere.
-check(roundup.includes("const UPDATED = 'August 30, 2026'") && roundup.includes('updated {UPDATED}'), 'visible roundup freshness follows the approved later review')
+const reviewed = roundup.match(/const QUICK_COMPARISON_DATE = '([^']+)'/)?.[1]
+const visibleReview = new Intl.DateTimeFormat('en-US', {
+  month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+}).format(new Date(reviewed))
+check(reviewed === '2026-12-10' && roundup.includes(`const UPDATED = '${visibleReview}'`) && roundup.includes('updated {UPDATED}'), 'visible roundup freshness follows the dated source review')
 check(roundup.includes('13 Best AI Tools for YouTube Shorts (2026)'), '13-tool intent heading is present')
 check(roundup.includes('The ranking: 13 best AI tools for YouTube Shorts'), 'visible ranking count is 13')
 check(!roundup.includes('The ranking: 10 best AI Shorts generators'), 'stale 10-tool count is absent')
