@@ -230,9 +230,9 @@ const TOOLS: Tool[] = [
     slug: 'pictory',
     category: 'Content-repurposing summarizer',
     take:
-      'Pictory summarizes long-form content — articles, blog posts, scripts and long videos — into shorter videos with stock visuals, AI voiceover and captions. It is mature and reliable for repurposing content you already have. It expects you to bring that source material, so it is not an idea-first generator.',
+      'Pictory summarizes long-form content — articles, blog posts, scripts and long videos — into shorter videos with stock visuals, AI voiceover and captions. This repurposing workflow starts with material you already have. Pictory also offers a separate idea-to-video workflow.',
     bestFor: 'Bloggers and marketers turning existing written or long-form content into Shorts.',
-    fromScratch: 'No — needs your content',
+    fromScratch: 'Yes, in a separate generation workflow',
     freeTier: 'Limited free trial',
     startingPrice: 'Paid plans',
   },
@@ -781,7 +781,7 @@ analyticsVariant: "citation_film_top_2411"}} /></CitationFilmProof></CitationFil
                     {QUICK_COMPARISON[t.name].tradeoff}
                   </td>
                   <td style={{ padding: '10px 12px', borderBottom: '1px solid #E4E4E0', color: '#2A2F37' }}>
-                    {t.name === 'Pictory' || t.name === 'VEED' ? 'Yes, in a separate generation workflow' : t.fromScratch}
+                    {t.name === 'VEED' ? 'Yes, in a separate generation workflow' : t.fromScratch}
                   </td>
                   <td style={{ padding: '10px 12px', borderBottom: '1px solid #E4E4E0', color: '#2A2F37' }}>
                     {t.name === 'Kineo'
