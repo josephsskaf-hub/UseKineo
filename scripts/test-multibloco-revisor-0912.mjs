@@ -112,9 +112,12 @@ async function bateria({ r, fim }, rota, mont, escr, rotulo = '') {
   const blocoVoz = iVoz > 0 ? mont.slice(iVoz, iStep2b) : ''
   t('3b5 a montagem acelera a voz depois do corretivo e antes do upload/Whisper, também no texto literal (sem claimVerbatim na condição)',
     iCorretivo > 0 && iVoz > iCorretivo && iVoz < iStep2b && !blocoVoz.includes('claimVerbatim') && !blocoVoz.includes('explicitSpeed == null'))
-  t('3b6 re-síntese do MESMO texto, a partir da velocidade do áudio atual, só quando encurta; cache/clonada/reserva não re-sintetizam e o evento sai',
+  // KINEO-FIM-INTEIRO-1112 [CEO 11/12, f40a5486 e b6513e02] — regra nova: o CACHE re-sintetiza (é a nossa TTS do mesmo texto); clonada/reserva não.
+  // Ao trocar, o cache sai de cena (Whisper e upload da voz nova) e a voz acelerada não é gravada na chave da velocidade normal.
+  t('3b6 re-síntese do MESMO texto, a partir da velocidade do áudio atual, só quando encurta; o cache re-sintetiza e sai de cena, clonada/reserva não, e o evento sai',
     blocoVoz.includes('await generateTTS(scaledScript, velocidadeDoAudio0912 * acel0912.fator, vertical, narrationTier, language, generoDoNarrador)')
-    && blocoVoz.includes('if (d0912 > 0.5 && d0912 < realAudioDuration) {') && blocoVoz.includes("cachedVoiceover ? 'cache' : clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null")
+    && blocoVoz.includes('if (d0912 > 0.5 && d0912 < realAudioDuration) {') && blocoVoz.includes("const semResintese0912 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null") && blocoVoz.includes('cachedVoiceover = null') && blocoVoz.includes('do_cache: doCache0912')
+    && mont.includes('!!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112')
     && blocoVoz.includes("name: 'multibloco_voz_acelerada'") && mont.includes('velocidadeDoAudio0912 = correctiveSpeed'))
 }
 
