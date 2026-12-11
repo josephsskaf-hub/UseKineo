@@ -44,7 +44,21 @@ const source = read('app/(dashboard)/generate/GenerateClient.tsx')
 const download = source.indexOf('data-testid="done-download-top"')
 const paidCard = source.indexOf('<FilmDeliveryPlanOffer ')
 assert(download > 0 && paidCard > download, 'delivery is before the purchase CTA')
-assert.equal(source.split('<FilmDeliveryPlanOffer ').length, 2, 'one commercial slot')
+assert.equal(source.split('<FilmDeliveryPlanOffer ').length, 3, 'two mutually exclusive placements')
+const topPlacement = source.match(/\{(showReadyOffer && !sameFilmRequested && [^{}]*?) && \(\s*<div className="done-ready-offer"/)?.[1]
+const bottomPlacement = source.match(/\{(\w+) && <FilmDeliveryPlanOffer[^\n]+\bcompact \/>\}/)?.[1]
+assert(topPlacement && bottomPlacement, 'both commercial placements are gated')
+const placements = top => new Function('showReadyOffer', 'sameFilmRequested', 'readyPlansBelowPlayer',
+  'return Number(Boolean(' + top + ')) + Number(Boolean(' + bottomPlacement + '))')
+const countPlacements = placements(topPlacement)
+for (const moved of [false, true]) {
+  assert.equal(countPlacements(true, false, moved), 1, 'the delivery offer renders in one place')
+}
+assert.equal(countPlacements(false, false, false), 0, 'undelivered offer stays hidden')
+assert.equal(countPlacements(true, true, false), 0, 'the same-film offer replaces the delivery offer')
+const duplicate = topPlacement.replace(' && !readyPlansBelowPlayer', '')
+assert.notEqual(duplicate, topPlacement, 'duplicate-placement mutant hits the actual gate')
+assert.equal(placements(duplicate)(true, false, true), 2, 'guard detects two simultaneous CTAs')
 const exitsVisibility = source.match(/<FilmReadyExits\b[^>]*?\bshowPurchaseLinks=\{([^}]+)\}/)?.[1]
 assert(exitsVisibility, 'the commercial card controls purchase exits')
 const showExits = new Function('useUnifiedDeliveryOffer', 'sameFilmRequested', 'return ' + exitsVisibility)
