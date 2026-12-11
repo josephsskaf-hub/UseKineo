@@ -448,7 +448,7 @@ const MUTANTES = [
   ['M13 a marca vai para qualquer URL', provaPortao, troca(GATE, '  if (!relative && !sameSiteAbsolute) return url', '')],
   ['M14 a página escreve o link do checkout', provaPortao, troca(GATE, '<p style="margin-top:18px;font-size:.85rem">or <a href="/pricing">see all plans</a></p>', '<p style="margin-top:18px;font-size:.85rem">or <a href="/api/stripe/checkout?tier=basic&kc=1">continue</a></p>')],
   ['M15 formulário vira leitura GET', provaPortao, troca(GATE, 'method="post"', 'method="get"')],
-  ['M16 middleware sem o portão', provaMiddleware, troca(MW, "  if (request.nextUrl.pathname === '/api/stripe/checkout') {\n    const gate", "  if (request.nextUrl.pathname === '/api/stripe/checkout/__off') {\n    const gate")],
+  ['M16 middleware sem o portão', provaMiddleware, troca(MW, "  if (request.nextUrl.pathname === '/api/stripe/checkout') {", "  if (request.nextUrl.pathname === '/api/stripe/checkout/__off') {")],
   ['M18 leitura volta a levar 403', provaPortao, troca(GATE, '  return 200\n}', "  return _decision.action === 'gate' ? 403 : 200\n}")],
   ['M19 página expõe classificação privada', provaPortao, troca(GATE, "  return decision.action === 'pass' ? decision.reason : 'no_click_proof'", '  return decision.reason')],
   ['M20 middleware recebe HTML distinto por UA', provaMiddleware, troca(MW, 'checkoutGateHtml(checkoutGatePageReason(gate), checkoutGatePlan(request.nextUrl.searchParams))', "checkoutGateHtml(request.headers.get('user-agent') || '')")],
