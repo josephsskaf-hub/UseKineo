@@ -166,11 +166,11 @@ export async function descreverProtagonista1112(args: {
   fetchImpl?: typeof fetch
   timeoutMs?: number
   model?: string
-}): Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean; pessoa?: boolean; noStill?: boolean }> {
+}): Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean; pessoa?: boolean; noStill?: boolean; textoEnviado?: string }> {
   const inicio = Date.now()
   const key = args.apiKey ?? (typeof process !== 'undefined' ? process.env.OPENAI_API_KEY : undefined)
   if (!key) return { descricao: null, motivo: 'sem_chave', usd: 0, ms: 0 }
-  const texto = String(args.texto ?? '').slice(0, 6000)
+  const texto = String(args.texto ?? '').slice(0, PROTAGONISTA_TEXTO_MAX_1112) // KINEO-PROTAGONISTA-VOLTA-1112 [kineo 3d 17:42]: o mesmo teto do montador do texto
   if (!texto.trim()) return { descricao: null, motivo: 'sem_texto', usd: 0, ms: 0 }
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), Math.max(200, args.timeoutMs ?? JUIZ_MULTIBLOCO_TETO_MS_1112))
@@ -199,7 +199,7 @@ export async function descreverProtagonista1112(args: {
     // KINEO-PROTAGONISTA-VOLTA-1112 — só true explícito conta (na dúvida, o still do bloco 1 não vira referência)
     const pessoa = Boolean(descricao) && (bruto as { main_character_is_person?: unknown } | null)?.main_character_is_person === true
     const noStill = Boolean(descricao) && (bruto as { main_character_in_still?: unknown } | null)?.main_character_in_still === true
-    return { descricao, motivo: descricao ? 'ok' : 'sem_protagonista', usd, ms, naParte1, pessoa, noStill }
+    return { descricao, motivo: descricao ? 'ok' : 'sem_protagonista', usd, ms, naParte1, pessoa, noStill, textoEnviado: texto } // textoEnviado: o que o modelo leu de fato
   } catch (err) {
     return { descricao: null, motivo: (err as { name?: string })?.name === 'AbortError' ? 'prazo' : 'erro', usd: 0, ms: Date.now() - inicio }
   } finally {
@@ -208,11 +208,19 @@ export async function descreverProtagonista1112(args: {
 }
 
 /** O texto que o modelo lê: os planos e a fala de todos os blocos, sem os cabeçalhos técnicos. */
+/** KINEO-PROTAGONISTA-VOLTA-1112 [kineo 3d 17:42, CEO 18:05] — o teto do texto que o modelo lê (antes um slice cego de 6.000 no descrever). */
+export const PROTAGONISTA_TEXTO_MAX_1112 = 6000
+/** O bloco exato do still do bloco 1 (o plano de onde saiu a imagem que abre a Parte 1); '' sem plano. */
+export function blocoDoStill1112(planoDoStill?: string | null): string {
+  const still = limpa(planoDoStill ?? '').slice(0, 600)
+  return still ? `STILL OF PART 1 (the picture Part 1 starts from):\n${still}\n\n` : ''
+}
 export function textoParaOProtagonista1112(blocos: readonly BlocoParaJuiz1112[], planoDoStill?: string | null): string {
   const corpo = blocos.map((b, i) => `PART ${i + 1}\nNarration: ${limpa(b.narracaoDoBloco)}\nShots:\n${partes(b.prompt).planos.join('\n')}`).join('\n\n')
-  // KINEO-PROTAGONISTA-VOLTA-1112 — o plano de onde saiu a imagem que abre a Parte 1 (o still que viraria referência dos blocos 2+)
-  const still = limpa(planoDoStill ?? '').slice(0, 600)
-  return still ? `${corpo}\n\nSTILL OF PART 1 (the picture Part 1 starts from):\n${still}` : corpo
+  // KINEO-PROTAGONISTA-VOLTA-1112 [kineo 3d 17:42] — o still vai ANTES do corpo e o corpo usa só o espaço que sobra: em plano longo (60 s,
+  // 5 blocos) o corte de 6.000 caracteres tirava a prova do pedido e o juiz respondia main_character_in_still sem tê-la lido
+  const still = blocoDoStill1112(planoDoStill)
+  return still + corpo.slice(0, Math.max(0, PROTAGONISTA_TEXTO_MAX_1112 - still.length))
 }
 
 /**
@@ -227,8 +235,8 @@ export async function juizDoMultiBloco1112(args: {
   casaExata?: boolean
   /** KINEO-PROTAGONISTA-VOLTA-1112 — o plano da cena cujo still abre a Parte 1 (null = sem prova: o still não vira referência) */
   planoDoStill?: string | null
-  descrever?: (texto: string) => Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean; pessoa?: boolean; noStill?: boolean }>
-}): Promise<(VereditoMultiBloco1112 & { versao: string; protagonista: string | null; protagonistaNaParte1: boolean; protagonistaPessoa: boolean; protagonistaNoStill: boolean; motivoProtagonista: string; usd: number; ms: number }) | null> {
+  descrever?: (texto: string) => Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean; pessoa?: boolean; noStill?: boolean; textoEnviado?: string }>
+}): Promise<(VereditoMultiBloco1112 & { versao: string; protagonista: string | null; protagonistaNaParte1: boolean; protagonistaPessoa: boolean; protagonistaNoStill: boolean; planoDoStillEnviado: boolean; motivoProtagonista: string; usd: number; ms: number }) | null> {
   if (!juizMultiBlocoLigado1112(args.modo ?? JUIZ_MULTIBLOCO_1112, args.casaExata === true)) return null
   const inicio = Date.now()
   try {
@@ -236,19 +244,25 @@ export async function juizDoMultiBloco1112(args: {
     let protagonistaNaParte1 = false // KINEO-PROTAGONISTA-POR-STILL-1112
     let protagonistaPessoa = false // KINEO-PROTAGONISTA-VOLTA-1112
     let protagonistaNoStill = false // KINEO-PROTAGONISTA-VOLTA-1112
+    let planoDoStillEnviado = false // KINEO-PROTAGONISTA-VOLTA-1112 [kineo 3d 17:42]
     let motivoProtagonista = 'com_referencia'
     let usd = 0
     if (!args.temReferencia && args.blocos.length > 1) {
-      const d = await (args.descrever ?? ((texto) => descreverProtagonista1112({ texto })))(textoParaOProtagonista1112(args.blocos, args.planoDoStill))
+      const textoDoJuiz = textoParaOProtagonista1112(args.blocos, args.planoDoStill)
+      const d = await (args.descrever ?? ((texto) => descreverProtagonista1112({ texto })))(textoDoJuiz)
+      // KINEO-PROTAGONISTA-VOLTA-1112 [kineo 3d 17:42] — a prova só vale se o bloco do still estava no texto EFETIVAMENTE enviado ao modelo
+      const bloco = blocoDoStill1112(args.planoDoStill)
+      const enviado = typeof d.textoEnviado === 'string' ? d.textoEnviado : textoDoJuiz.slice(0, PROTAGONISTA_TEXTO_MAX_1112)
+      planoDoStillEnviado = bloco.length > 0 && enviado.includes(bloco)
       protagonista = d.descricao
       protagonistaNaParte1 = Boolean(d.descricao) && d.naParte1 === true // KINEO-PROTAGONISTA-POR-STILL-1112
       protagonistaPessoa = Boolean(d.descricao) && d.pessoa === true // KINEO-PROTAGONISTA-VOLTA-1112
-      protagonistaNoStill = Boolean(d.descricao) && Boolean(args.planoDoStill && String(args.planoDoStill).trim()) && d.noStill === true // KINEO-PROTAGONISTA-VOLTA-1112: sem o plano do still, não há prova
+      protagonistaNoStill = Boolean(d.descricao) && planoDoStillEnviado && d.noStill === true // KINEO-PROTAGONISTA-VOLTA-1112: sem o still no pedido enviado, não há prova
       motivoProtagonista = d.motivo
       usd = d.usd
     }
     const v = julgarEConsertarBlocos1112({ blocos: args.blocos, estiloVisual: args.estiloVisual, temReferencia: args.temReferencia, protagonista, rubricaNaFala: args.rubricaNaFala })
-    return { ...v, versao: JUIZ_MULTIBLOCO_VERSAO_1112, protagonista, protagonistaNaParte1, protagonistaPessoa, protagonistaNoStill, motivoProtagonista, usd, ms: Date.now() - inicio }
+    return { ...v, versao: JUIZ_MULTIBLOCO_VERSAO_1112, protagonista, protagonistaNaParte1, protagonistaPessoa, protagonistaNoStill, planoDoStillEnviado, motivoProtagonista, usd, ms: Date.now() - inicio }
   } catch {
     return null
   }

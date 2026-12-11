@@ -113,7 +113,7 @@ async function bateria(muts = {}) {
   const s0 = comTexto.enviados[0].input.image_url
   const cenaS0 = cenas(F40).find((c) => c.stillUrl === s0)
   const semPlano = await J.juizDoMultiBloco1112({ blocos: [{ prompt: 'H\n0-5 s (shot 1, hard cut): x', narracaoDoBloco: 'a' }, { prompt: 'H\n0-5 s (shot 1, hard cut): y', narracaoDoBloco: 'b' }], temReferencia: false, casaExata: true, modo: 'public', planoDoStill: null, descrever: async () => ({ descricao: DESCRICAO, motivo: 'ok', usd: 0, ms: 1, naParte1: true, pessoa: true, noStill: true }) })
-  r.P12_juiz_le_o_plano_do_still = Boolean(cenaS0) && lidos.length === 1 && lidos[0].includes('STILL OF PART 1') && lidos[0].endsWith(cenaS0.prompt.replace(/\s+/g, ' ').trim()) && semPlano?.protagonistaNoStill === false && semPlano?.protagonistaPessoa === true
+  r.P12_juiz_le_o_plano_do_still = Boolean(cenaS0) && lidos.length === 1 && lidos[0].startsWith(J.blocoDoStill1112(cenaS0.prompt)) && J.blocoDoStill1112(cenaS0.prompt).includes(cenaS0.prompt.replace(/\s+/g, ' ').trim()) /* reancorado KINEO-PROTAGONISTA-VOLTA-1112 (kineo 3d 17:42): o still vai ANTES do corpo */ && semPlano?.protagonistaNoStill === false && semPlano?.protagonistaPessoa === true
   // P7 — o juiz: o modelo também diz se o protagonista aparece na Parte 1 (campo obrigatório); sem o campo = false
   const fetchFalso = (c) => async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(c) } }], usage: { prompt_tokens: 800, completion_tokens: 40 } }) })
   const sim = await J.descreverProtagonista1112({ texto: 'x', apiKey: 'k', fetchImpl: fetchFalso({ has_main_character: true, description: DESCRICAO, shown_in_part_1: true }) })
@@ -125,7 +125,21 @@ async function bateria(muts = {}) {
   r.P7b_juiz_diz_pessoa_e_still = comCampos.pessoa === true && comCampos.noStill === true && camposFalsos.pessoa === false && camposFalsos.noStill === false && sim.pessoa === false && sim.noStill === false &&
     ['main_character_is_person', 'main_character_in_still'].every((k) => J.PROTAGONISTA_SCHEMA_1112.schema.required.includes(k))
   // P8 — a rota: o juiz passa o protagonista ao despacho (mesmo com o plano aprovado) e o marcador do filme conta os blocos trocados
-  r.P8_rota = rota.includes('return { prompts: v.prompts, narracoes: v.narracoes, protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1, pessoa: v.protagonistaPessoa, noStill: v.protagonistaNoStill } : null }') && // reancorado KINEO-PROTAGONISTA-VOLTA-1112
+  // P13 — plano longo (kineo 3d 17:42): 5 partes com ~7.000 caracteres; o still continua no texto enviado e o texto cabe no teto
+  const longo = Array.from({ length: 5 }, (_, i) => ({ prompt: `H\n0-5 s (shot 1, hard cut): ${'a fisherman walks on the wet pier at dawn, '.repeat(22)}${i}`, narracaoDoBloco: `${'The sea was calm that morning and nobody saw him. '.repeat(13)}${i}` }))
+  const PLANO = 'Depict this exact action and setting: a young fisherman in a yellow raincoat stands at the end of the pier.'
+  const lidosLongo = []
+  const vLongo = await J.juizDoMultiBloco1112({ blocos: longo, temReferencia: false, casaExata: true, modo: 'public', planoDoStill: PLANO, descrever: async (t) => { lidosLongo.push(t); return { descricao: DESCRICAO, motivo: 'ok', usd: 0, ms: 1, naParte1: true, pessoa: true, noStill: true } } })
+  const bruto7000 = J.textoParaOProtagonista1112(longo, null)
+  const fetchLe = (guarda) => async (_u, init) => { guarda.push(JSON.parse(init.body).messages[1].content); return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ has_main_character: true, description: DESCRICAO, shown_in_part_1: true, main_character_is_person: true, main_character_in_still: true }) } }], usage: { prompt_tokens: 1, completion_tokens: 1 } }) } }
+  const foiAoModelo = []
+  const real = await J.descreverProtagonista1112({ texto: lidosLongo[0] ?? '', apiKey: 'k', fetchImpl: fetchLe(foiAoModelo) })
+  r.P13_still_no_plano_de_7000 = longo.reduce((n, b) => n + b.prompt.length + b.narracaoDoBloco.length, 0) > 7000 && bruto7000.length === J.PROTAGONISTA_TEXTO_MAX_1112 && lidosLongo.length === 1 && lidosLongo[0].length <= J.PROTAGONISTA_TEXTO_MAX_1112 && lidosLongo[0].startsWith(J.blocoDoStill1112(PLANO)) &&
+    vLongo?.planoDoStillEnviado === true && vLongo?.protagonistaNoStill === true && foiAoModelo[0] === real.textoEnviado && real.textoEnviado.includes(J.blocoDoStill1112(PLANO))
+  // P14 — o modelo diz main_character_in_still sem ter recebido o still (o texto enviado não tem o bloco): não vale
+  const vSemStill = await J.juizDoMultiBloco1112({ blocos: longo, temReferencia: false, casaExata: true, modo: 'public', planoDoStill: PLANO, descrever: async (t) => ({ descricao: DESCRICAO, motivo: 'ok', usd: 0, ms: 1, naParte1: true, pessoa: true, noStill: true, textoEnviado: bruto7000.slice(0, J.PROTAGONISTA_TEXTO_MAX_1112) }) })
+  r.P14_nao_aceita_still_fora_do_pedido = vSemStill?.planoDoStillEnviado === false && vSemStill?.protagonistaNoStill === false && vSemStill?.protagonistaPessoa === true
+  r.P8_rota = rota.includes('plano_do_still_enviado: v.planoDoStillEnviado') && rota.includes('return { prompts: v.prompts, narracoes: v.narracoes, protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1, pessoa: v.protagonistaPessoa, noStill: v.protagonistaNoStill } : null }') && // reancorado KINEO-PROTAGONISTA-VOLTA-1112
     rota.includes('protagonista_pessoa: v.protagonistaPessoa, protagonista_no_still: v.protagonistaNoStill, plano_do_still: Boolean(e.planoDoStill)') &&
     rota.includes('still_como_referencia_1112: despachoMultiBloco0612.stillComoReferencia1112 ?? 0')
   return r
@@ -149,7 +163,11 @@ const MUTANTES = {
   M21_fallback_le_cenas_cruas: troca(DESP, '      const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]\n', '      const primeiraCena = args.cenas[bloco.cenasIndices[0]]\n'),
   M17_recusa_cai_na_primeira_cena: troca(DESP, '          const alt = original1112 ? { model: original1112.model, input: original1112.input } : fallbackBlocoSemRef0612(bloco, stillFallback)\n', '          const alt = fallbackBlocoSemRef0612(bloco, stillFallback)\n'),
   M18_still_pela_cena_errada: troca(DESP, 'args.cenas.find((c) => typeof c.stillUrl === \'string\' && c.stillUrl === stillDoBloco1)', 'args.cenas[args.cenas.length - 1]'),
-  M19_juiz_sem_plano_confirma: troca(JUIZ, ' && Boolean(args.planoDoStill && String(args.planoDoStill).trim()) && d.noStill === true', ' && d.noStill === true'),
+  M19_still_no_fim_com_plano_de_7000: troca(JUIZ, '  return still + corpo.slice(0, Math.max(0, PROTAGONISTA_TEXTO_MAX_1112 - still.length))\n', "  return still ? `${corpo}\\n\\n${still}` : corpo\n"), // reancorado KINEO-PROTAGONISTA-VOLTA-1112 (kineo 3d 17:42)
+  M22_aceita_noStill_sem_o_still_no_pedido: troca(JUIZ, 'protagonistaNoStill = Boolean(d.descricao) && planoDoStillEnviado && d.noStill === true', 'protagonistaNoStill = Boolean(d.descricao) && Boolean(args.planoDoStill) && d.noStill === true'),
+  M23_ignora_o_texto_enviado: troca(JUIZ, "typeof d.textoEnviado === 'string' ? d.textoEnviado :", 'false ? d.textoEnviado :'),
+  M24_corpo_sem_reserva: troca(JUIZ, 'corpo.slice(0, Math.max(0, PROTAGONISTA_TEXTO_MAX_1112 - still.length))', 'corpo'),
+  M25_rota_sem_plano_enviado: troca(ROTA, 'plano_do_still_enviado: v.planoDoStillEnviado, ', ''),
   M20_juiz_campo_ausente_vira_sim: troca(JUIZ, "(bruto as { main_character_in_still?: unknown } | null)?.main_character_in_still === true", "(bruto as { main_character_in_still?: unknown } | null)?.main_character_in_still !== false"),
   M10_juiz_parte1_sempre: troca(JUIZ, "const naParte1 = Boolean(descricao) && (bruto as { shown_in_part_1?: unknown } | null)?.shown_in_part_1 === true", 'const naParte1 = Boolean(descricao)'),
   M11_rota_some_protagonista: troca(ROTA, 'protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1, pessoa: v.protagonistaPessoa, noStill: v.protagonistaNoStill } : null }', 'protagonista: null }') /* reancorado KINEO-PROTAGONISTA-VOLTA-1112 */,
