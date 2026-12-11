@@ -3,7 +3,7 @@ import { publicEditorSignup } from '@/lib/analytics'
 type Surface = 'clip' | 'ads' | 'cartoon' | 'image'
 const ttl = 2 * 60 * 60 * 1000
 const cartoonTransferKey = (ref: string) => 'kineo:cartoon:signup:' + ref
-type Stored = { surface: Surface; at: number; fields: Record<string, string>; photos: File[]; cartoonOwner?: string | null }
+type Stored = { surface: Surface; at: number; fields: Record<string, string>; photos: File[]; cartoonOwner?: string | null; checkoutOwner?: string }
 async function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open('kineo-visitor-editor', 1)
@@ -12,7 +12,7 @@ async function database(): Promise<IDBDatabase> {
     open.onerror = () => reject(open.error)
   })
 }
-export async function saveMediaDraft(surface: Surface, fields: Stored['fields'], photos: File[]) {
+async function persistMediaDraft(surface: Surface, fields: Stored['fields'], photos: File[], checkoutOwner?: string) {
   const ref = crypto.randomUUID()
   const db = await database()
   try {
@@ -26,20 +26,29 @@ export async function saveMediaDraft(surface: Surface, fields: Stored['fields'],
         if (Date.now() - cursor.value.at >= ttl) cursor.delete()
         cursor.continue()
       }
-      store.put({ surface, at: Date.now(), fields, photos, ...(surface === 'cartoon' ? { cartoonOwner: null } : {}) } satisfies Stored, ref)
+      store.put({ surface, at: Date.now(), fields, photos, checkoutOwner, ...(surface === 'cartoon' ? { cartoonOwner: null } : {}) } satisfies Stored, ref)
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
     })
-    // The signup URL names the transfer. Only the initiating tab can claim it.
-    if (surface === 'cartoon') sessionStorage.setItem(cartoonTransferKey(ref), String(Date.now() + ttl))
-    const query = new URLSearchParams({ draft: ref, volta: '1' })
-    for (const [key, value] of new URLSearchParams(window.location.search)) {
-      if (['entry', 'style', 'bf_template', 'bf_lang'].includes(key)) query.set(key, value)
-    }
-    return publicEditorSignup('/create/' + surface, query)
+    return ref
   } finally { db.close() }
 }
-export async function readMediaDraft(surface: Surface, cartoonOwner?: string): Promise<Stored | null> {
+export async function saveMediaDraft(surface: Surface, fields: Stored['fields'], photos: File[]) {
+  const ref = await persistMediaDraft(surface, fields, photos)
+  // The signup URL names the transfer. Only the initiating tab can claim it.
+  if (surface === 'cartoon') sessionStorage.setItem(cartoonTransferKey(ref), String(Date.now() + ttl))
+  const query = new URLSearchParams({ draft: ref, volta: '1' })
+  for (const [key, value] of new URLSearchParams(window.location.search)) {
+    if (['entry', 'style', 'bf_template', 'bf_lang'].includes(key)) query.set(key, value)
+  }
+  return publicEditorSignup('/create/' + surface, query)
+}
+
+export function saveClipCheckoutDraft(owner: string, fields: Stored['fields'], photos: File[]) {
+  return persistMediaDraft('clip', fields, photos, owner)
+}
+
+export async function readMediaDraft(surface: Surface, cartoonOwner?: string, checkoutOwner?: string): Promise<Stored | null> {
   const ref = new URLSearchParams(window.location.search).get('draft')
   if (!ref || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ref) || (surface === 'cartoon' && !cartoonOwner)) return null
   if (surface === 'cartoon' && !(Number(sessionStorage.getItem(cartoonTransferKey(ref))) > Date.now())) return null
@@ -55,6 +64,7 @@ export async function readMediaDraft(surface: Surface, cartoonOwner?: string): P
       get.onsuccess = () => {
         const d: Stored | undefined = get.result
         if (d?.surface !== surface || !(Date.now() - d.at < ttl)) return
+        if (d.checkoutOwner && d.checkoutOwner !== checkoutOwner) return
         if (surface === 'cartoon' && d.cartoonOwner !== cartoonOwner) {
           // Claim the explicit signup transfer in the same transaction as the read.
           // An older record with unknown ownership cannot be claimed safely.

@@ -36,7 +36,9 @@ import { galeriaPromptFromUrl } from '@/lib/homeGaleria' // KINEO-GALERIA-HOME-2
 import { intervaloDePoll, POLL_RAPIDO_ADS_MS } from '@/lib/pollingRapido' // KINEO-FILME-RAPIDO-1710 · polling — clipe em andamento: pergunta já e a cada 3 s nos 2 primeiros minutos (linha própria)
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-DOWNLOAD-CLIPE-3010
 import { PremiereStage, PremiereResult, usePremiereBeacon } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110 — a espera vira a estreia
-import { saveMediaDraft, readMediaDraft } from '@/lib/create/visitorMediaDraft'
+import { saveMediaDraft, readMediaDraft, saveClipCheckoutDraft } from '@/lib/create/visitorMediaDraft'
+import { clearEditorCheckout, editorPricingLink, rememberEditorCheckout } from '@/lib/create/editorCheckoutReturn1112'
+import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { cadastroComVolta } from '@/lib/growth/visitanteEscreveAntes' // KINEO-CRIAR-SEM-PAREDE-1511
 import { useUiCopy } from '@/components/InterfaceLanguage' // KINEO-ESTREIA-3110 — textos da estreia (props de texto) na língua da tela
 import VisibleClipVideo from '@/components/clips/VisibleClipVideo'
@@ -298,9 +300,11 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   }
   useEffect(() => () => { if (localPreview.current) URL.revokeObjectURL(localPreview.current) }, [])
   useEffect(() => {
-    if (publicEditorGuest === undefined || !new URLSearchParams(window.location.search).has('draft')) return
+    const params = new URLSearchParams(window.location.search)
+    const checkout = CHECKOUT_EDITOR_RETURN_1112 && params.get('checkout_return') === '1' && measurementActor
+    if ((publicEditorGuest === undefined && !checkout) || !params.has('draft')) return
     let mounted = true
-    void readMediaDraft('clip').then(d => {
+    void readMediaDraft('clip', undefined, checkout || undefined).then(d => {
       if (!mounted) return
       if (!d) { setError({ text: 'Draft unavailable in this tab.', credits: false }); return }
       if (promptRevision.current === 0) {
@@ -311,9 +315,12 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
       setAspect(d.fields.aspect); setEffectKey(d.fields.effect || null); setRemixId(d.fields.remix || null)
       setRemixConsent(d.fields.consent === 'true')
       if (d.photos[0]) keepPhoto(d.photos[0])
+      else if (checkout && d.fields.photo) setPhotoUrl(d.fields.photo)
+      if (checkout && d.fields.face) setFaceUrl(d.fields.face)
+      if (checkout) clearEditorCheckout()
     }).catch(() => { if (mounted) setError({ text: 'Could not restore the draft.', credits: false }) })
     return () => { mounted = false }
-  }, [publicEditorGuest])
+  }, [publicEditorGuest, measurementActor])
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [photoProblem, setPhotoProblem] = useState<ClipPhotoProblem | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -321,6 +328,36 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   // upgrade (KINEO-S25-CLIPES-2026-10-06): recusa 402 engine_paid → o link é "ver planos", não "adicionar créditos".
   const [error, setError] = useState<{ text: string; credits: boolean; upgrade?: string | null } | null>(null)
   const [showTopup, setShowTopup] = useState(false)
+  const checkoutNavigation = useRef(false)
+  useEffect(() => {
+    if (!CHECKOUT_EDITOR_RETURN_1112 || !measurementActor) return
+    const owner = measurementActor
+    function keepForPricing(event: MouseEvent) {
+      const link = editorPricingLink(event)
+      if (!link) return
+      event.preventDefault()
+      if (checkoutNavigation.current) return
+      clearEditorCheckout()
+      if (!prompt.trim() && !photoUrl && !effectKey && !remixId) {
+        window.location.assign(link.href)
+        return
+      }
+      checkoutNavigation.current = true
+      const photos = photoUrl === localPreview.current && localImage.current ? [localImage.current] : []
+      const fields = {
+        prompt, engine: engineKey, seconds: String(seconds), aspect, effect: effectKey ?? '',
+        remix: remixId ?? '', consent: String(remixConsent), photo: photos.length ? '' : photoUrl ?? '', face: faceUrl ?? '',
+      }
+      void saveClipCheckoutDraft(owner, fields, photos).then(ref => {
+        rememberEditorCheckout('clip', ref)
+      }).catch(() => { /* The plans remain available if draft storage fails. */ }).finally(() => {
+        checkoutNavigation.current = false
+        window.location.assign(link.href)
+      })
+    }
+    document.addEventListener('click', keepForPricing, true)
+    return () => document.removeEventListener('click', keepForPricing, true)
+  }, [measurementActor, prompt, engineKey, seconds, aspect, effectKey, remixId, remixConsent, photoUrl, faceUrl])
   const fileRef = useRef<HTMLInputElement>(null)
   // KINEO-ABRACO-BEIJO-3110 — as 2 fotos do Abraço/Beijo (a foto que vai ao servidor é a junção das duas).
   const [pairFiles, setPairFiles] = useState<[File | null, File | null]>([null, null])

@@ -8,6 +8,7 @@ import { publicEditor } from '@/lib/create/publicEditorServer'
 import { motoresCandidatos } from '@/lib/create/motorOpcional'
 import { HOME_FILM_CALLBACK_COOKIE } from '@/lib/create/homeFilmSignupReceipt'
 import { filmEntry, validFilmDraftId, type FilmEntry } from '@/lib/create/publicEditor'
+import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
 import KidsCartoonNaCaixa from '@/components/create/KidsCartoonNaCaixa' // KINEO-CARTOON-IGUAL-FILM-0812 — era CreateMolduraTopo + KidsCartoonTemplate
 import KidsVendaPanel from '@/components/kidsCartoon/KidsVendaPanel'
@@ -72,7 +73,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     }
     // KINEO-CLIP-RECREATE-JUNTOS-1511 [dono 15/11: "juntar a aba de Clips com a aba de Recreate"] — no interruptor (hoje só a casa): a tela única, montada
     // pela MESMA porta do /recreate (mesmas props do RecreateClient, mesmo catálogo filtrado por conta). Fora dele, a aba Clip de sempre (linha de baixo).
-    if (clipRecreateJuntosVisivel(u?.email)) {
+    if (clipRecreateJuntosVisivel(u?.email) && !(CHECKOUT_EDITOR_RETURN_1112 && u && searchParams.checkout_return === '1' && validFilmDraftId(searchParams.draft))) {
       const { default: RecreateFlowPage } = await import('@/app/recreate/RecreateFlowPage')
       return RecreateFlowPage({ basePath: '/recreate', searchParams })
     }
@@ -86,6 +87,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     }
     if (params.tab === 'film') {
       const entry = filmEntry(searchParams, false, false)
+      if (CHECKOUT_EDITOR_RETURN_1112 && arrival.checkout_return === '1') delete arrival.checkout_return
       if (typeof arrival.engine === 'string' && motoresCandidatos().includes(arrival.engine)) delete arrival.engine
       if (typeof arrival.prompt === 'string' && arrival.ideia === undefined && entry.text === arrival.prompt) delete arrival.prompt
       if (entry.duration) delete arrival.duration

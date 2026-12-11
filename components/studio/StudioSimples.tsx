@@ -26,6 +26,8 @@ import { motorGeravel, motoresCandidatos, duracoesDoMotor, flagsDoCorpo, kling4A
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
+import { clearEditorCheckout, editorPricingLink, rememberEditorCheckout } from '@/lib/create/editorCheckoutReturn1112'
+import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { filmSignup, restoreFilm, type FilmEntry } from '@/lib/create/publicEditor'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
@@ -281,8 +283,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (!entry) return
     if (!entry.visitor && entry.draftId && actor === undefined) return
     // Back may reopen the same signup URL. The owner's newer edits win for that exact return.
+    const fromCheckout = CHECKOUT_EDITOR_RETURN_1112 && typeof window !== 'undefined' && new URLSearchParams(window.location?.search).get('checkout_return') === '1'
     const libraryReturn = !entry.visitor && actor && !typedInEditor.current && typeof window !== 'undefined' && window.location?.pathname === '/create/film'
-      ? takeLibraryFilmDraft(actor) : null
+      ? takeLibraryFilmDraft(actor, fromCheckout ? 'checkout' : 'library') : null
+    if (fromCheckout && libraryReturn) clearEditorCheckout()
     if (!libraryReturn && entry.draftId && entry.draftId === restoredDraft.current) return
     const saved = libraryReturn ?? (entry.draftId
       ? restoreFilm(entry.draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner)
@@ -316,15 +320,19 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     function save(event: MouseEvent) {
       if (!actor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
-      if (!link || link.origin !== window.location.origin || link.pathname !== '/library' || (link.target && link.target !== '_self')) return
-      leaveFilmForLibrary(actor, {
+      const toPricing = Boolean(editorPricingLink(event))
+      if (!link || link.origin !== window.location.origin || (!toPricing && link.pathname !== '/library') || (link.target && link.target !== '_self')) return
+      if (toPricing) clearEditorCheckout()
+      if (toPricing && !texto.trim()) return
+      const saved = leaveFilmForLibrary(actor, {
         text: texto, camera, look: selectedLook, engine: motor, duration: duracao, aspect: formato,
         language: lingua, verbatim: palavraPorPalavra,
         dialogue: dialoguePreset && beforeDialogue ? {
           look: beforeDialogue.style?.chosen, engine: beforeDialogue.engine, duration: beforeDialogue.duration,
           aspect: beforeDialogue.aspect, language: beforeDialogue.language,
         } : null,
-      })
+      }, toPricing ? 'checkout' : 'library')
+      if (toPricing && saved) rememberEditorCheckout('film')
     }
     document.addEventListener('click', save, true)
     return () => document.removeEventListener('click', save, true)

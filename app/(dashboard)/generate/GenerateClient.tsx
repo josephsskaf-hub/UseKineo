@@ -37,6 +37,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { looksLikeInstruction } from '@/lib/momentumTopic'
 import { isStandaloneHttpUrl, CHATGPT_LINK_MESSAGE, originalIdeaFromArrival, usableOriginalIdea, ORIGINAL_IDEA_SESSION_KEY } from '@/lib/scriptInput' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 import { normalizeAspect } from '@/lib/aspect'
+import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
 import { filmDispatchErrorMessage, standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
@@ -167,6 +168,8 @@ import {
 import { auditPostDeliveryOffer } from '@/lib/growth/postDeliveryOfferAudit'
 import {
   CARD_ENTRY_DRAFT_KEY,
+  CHECKOUT_EDITOR_RETURN_1112,
+  type CardEntryDraft,
   readCardEntryDraft,
   serializeCardEntryDraft,
 } from '@/lib/growth/cardEntryResumeDraft'
@@ -1246,8 +1249,8 @@ export default function GenerateClient({
   refusalNotice = null,
   kineo1Visible,
   seedance15: seedance15Prop,
-  filmLook,
-  publicLookEntry = false,
+  filmLook: initialFilmLook,
+  publicLookEntry: initialPublicLookEntry = false,
   initialVoiceMode,
   sameFilmOfferEnabled = false,
 }: {
@@ -1631,7 +1634,10 @@ export default function GenerateClient({
   // KINEO-MULTIFORMATO-2026-09-02 — enquadramento vindo do /studio pela URL.
   // Lido uma vez, sem estado editável aqui: quem escolhe é o Studio (a tela
   // com o seletor). Valor inválido ou ausente resolve para '9:16'.
-  const aspectRequested = normalizeAspect(searchParams.get('aspect'))
+  const [restoredFilmDraft, setRestoredFilmDraft] = useState<Pick<CardEntryDraft, 'look' | 'look_source' | 'aspect'> | null>(null)
+  const filmLook = restoredFilmDraft?.look ?? initialFilmLook
+  const publicLookEntry = restoredFilmDraft?.look ? restoredFilmDraft.look_source === 'create_film' : initialPublicLookEntry
+  const aspectRequested = restoredFilmDraft?.aspect ?? normalizeAspect(searchParams.get('aspect'))
   const [trialActive, setTrialActive] = useState<boolean>(false)
   // KINEO-TRIAL-SURFACES-2026-08-07 — a FASE, nao so "esta ativo". O banner de
   // boas-vindas promete "Your Creator trial is live — 40 free credits, every
@@ -3827,17 +3833,20 @@ export default function GenerateClient({
   const resumeSaiuDoIdleRef = useRef(false)
   const resumeConsumoPorCliqueRef = useRef<{ at: number; prompt: string; attemptId: string | null } | null>(null)
   const resumeAceitoRef = useRef(false)
+  function filmDraftFields() {
+    return CHECKOUT_EDITOR_RETURN_1112 ? { ownerId: initialUserId, look: filmLook, publicLookEntry, aspect: aspectRequested, language } : {}
+  }
   useEffect(() => {
     try {
       const clean = prompt.trim()
-      if (!clean) return
+      if (!clean || (CHECKOUT_EDITOR_RETURN_1112 && ['wall_v1', 'card_entry'].includes(searchParams?.get('resume') ?? '') && !escolhaRestauradaRef.current)) return
       if (resumeConsumidoRef.current !== null && resumeConsumidoRef.current === clean) return // KINEO-SEM-INICIO-AUTOMATICO-0211
       sessionStorage.setItem(
         CARD_ENTRY_DRAFT_KEY,
-        serializeCardEntryDraft({ prompt: clean, quality, duration, mode, engine: aiEngine, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() }),
+        serializeCardEntryDraft({ ...filmDraftFields(), prompt: clean, quality, duration, mode, engine: aiEngine, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() }),
       )
     } catch { /* ignore */ }
-  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, restoredPreview])
+  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, restoredPreview, filmLook, publicLookEntry, aspectRequested, language])
   const resumeArmedRef = useRef(false)
   const resumeBlockedReportedRef = useRef(false)
   // KINEO-SEM-INICIO-AUTOMATICO-0211 — a tela restaurou um pedido da pessoa (card_entry ou wall_v1): os defaults por
@@ -3862,6 +3871,10 @@ export default function GenerateClient({
       if (draft.engine) setAiEngine(draft.engine)
       if (draft.voice_mode) setVoiceMode(draft.voice_mode)
       if (draft.script_mode) setScriptMode(draft.script_mode)
+      if (CHECKOUT_EDITOR_RETURN_1112) {
+        setRestoredFilmDraft({ look: draft.look, look_source: draft.look_source, aspect: draft.aspect })
+        if (draft.language) setLanguage(draft.language)
+      }
       resumeArmedRef.current = draft.fresh
       setResumeAguardandoClique(draft.fresh) // KINEO-SEM-INICIO-AUTOMATICO-0211 — mostra o pedido; o render espera o clique
       void trackEvent('card_entry_resume_restored', {
@@ -3938,21 +3951,30 @@ export default function GenerateClient({
   // serializador; nada novo para o leitor.
   function saveStudioDraftNow(selected?: EpisodeChoice | null): boolean {
     try {
+      clearEditorCheckout()
       const clean = prompt.trim()
       if (!clean) return false
       if (selected && (PAREDE_EPISODIO_0712 && selected || SITE_NOVO_SALVIA_0712 || siteNovoActive)) {
-        const serialized = serializeCardEntryDraft({ prompt, quality, duration, mode, engine: aiEngine,
+        const serialized = serializeCardEntryDraft({ ...filmDraftFields(), prompt, quality, duration, mode, engine: aiEngine,
           ownerId: selected.film.owner, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() })
         sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serialized)
         return saveEpisodePaymentReturn(selected, serialized)
       }
       sessionStorage.setItem(
         CARD_ENTRY_DRAFT_KEY,
-        serializeCardEntryDraft({ prompt: clean, quality, duration, mode, engine: aiEngine, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() }),
+        serializeCardEntryDraft({ ...filmDraftFields(), prompt: clean, quality, duration, mode, engine: aiEngine, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() }),
       )
       return true
     } catch { return false }
   }
+  useEffect(() => {
+    if (!CHECKOUT_EDITOR_RETURN_1112) return
+    function saveBeforePricing(event: MouseEvent) {
+      if (editorPricingLink(event)) saveStudioDraftNow()
+    }
+    document.addEventListener('click', saveBeforePricing, true)
+    return () => document.removeEventListener('click', saveBeforePricing, true)
+  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, filmLook, publicLookEntry, aspectRequested, language, restoredPreview])
   // resume=wall_v1 — a volta da parede v1 e do "Back to your script" do
   // /checkout/success. Restaura prompt/quality/duration/mode/engine EXATAMENTE
   // como o card_entry faz, e NUNCA dispara sozinho: regra 18-19/09 (nada de
@@ -3992,6 +4014,10 @@ export default function GenerateClient({
       if (draft.engine) setAiEngine(draft.engine)
       if (draft.voice_mode) setVoiceMode(draft.voice_mode)
       if (draft.script_mode) setScriptMode(draft.script_mode)
+      if (CHECKOUT_EDITOR_RETURN_1112) {
+        setRestoredFilmDraft({ look: draft.look, look_source: draft.look_source, aspect: draft.aspect })
+        if (draft.language) setLanguage(draft.language)
+      }
       void trackEvent('wall_v1_resume_restored', {
         version: WALL_V1_VERSION,
         had_prompt: draft.prompt.length > 0,
@@ -7845,7 +7871,7 @@ export default function GenerateClient({
         try {
           sessionStorage.setItem(
             CARD_ENTRY_DRAFT_KEY,
-            serializeCardEntryDraft({ prompt: clique.prompt, quality, duration, mode, engine: aiEngine, voiceMode, scriptMode, previewStyle: resumedStyle(clique.prompt), at: Date.now() }),
+            serializeCardEntryDraft({ ...filmDraftFields(), prompt: clique.prompt, quality, duration, mode, engine: aiEngine, voiceMode, scriptMode, previewStyle: resumedStyle(clique.prompt), at: Date.now() }),
           )
         } catch { /* ignore */ }
         setResumeAguardandoClique(true)

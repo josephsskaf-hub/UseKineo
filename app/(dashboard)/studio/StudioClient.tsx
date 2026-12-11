@@ -2,6 +2,8 @@
 
 import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
 import { useAccountActor } from '@/components/AccountActorContext'
+import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
+import { CARD_ENTRY_DRAFT_KEY, CHECKOUT_EDITOR_RETURN_1112, serializeCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
 import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
@@ -843,6 +845,25 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   }, [prompt, preset])
   const restoredStyle = prompt.trim() === searchParams.get('prompt')?.trim() ? previewStyle(searchParams.get('preview_style')) : undefined
   const voiceAvailable = Boolean(voiceMode) && characterVoiceAvailable(duration, language, finalPrompt + '\n' + previewStyleCue(restoredStyle), filmLook)
+  useEffect(() => {
+    if (!CHECKOUT_EDITOR_RETURN_1112 || !episodeActor || scriptMode === 'clip') return
+    const ownerId = episodeActor
+    function keepForPricing(event: MouseEvent) {
+      if (!editorPricingLink(event)) return
+      clearEditorCheckout()
+      if (!finalPrompt) return
+      try {
+        sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serializeCardEntryDraft({
+          ownerId, prompt: finalPrompt, quality: engine === 'fast' ? 'fast' : 'cinematic_ai',
+          duration, mode: engine === 'fast' ? 'fast' : 'cinematic_ai', engine, aspect, language, scriptMode,
+          look: filmLook, publicLookEntry: publicQuickstartLook || searchParams.get('look_source') === 'create_film',
+          voiceMode, previewStyle: restoredStyle, at: Date.now(),
+        }))
+      } catch { /* The pricing link still works without browser storage. */ }
+    }
+    document.addEventListener('click', keepForPricing, true)
+    return () => document.removeEventListener('click', keepForPricing, true)
+  }, [episodeActor, finalPrompt, duration, engine, aspect, language, scriptMode, filmLook, publicQuickstartLook, searchParams, voiceMode, restoredStyle])
 
   // KINEO-STUDIO-ONECLICK-2026-08-17 (degrau 2): o clique AQUI e o
   // consentimento de gasto — o usuario viu motor + custo e apertou Generate.

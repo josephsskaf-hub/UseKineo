@@ -18,6 +18,7 @@ import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
 import SeriesPlanner from './SeriesPlanner'
 import { readSeries, savedSeries, removeGuestSeries, storedSeries, storeSeries, episodeIdea, startSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 import { useAccountActor } from '@/components/AccountActorContext'
+import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout } from '@/lib/create/editorCheckoutReturn1112'
 import { validFilmDraftId } from '@/lib/create/publicEditor'
 import { forgetGuestCartoon, readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
@@ -296,6 +297,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           applyDraft(latest)
           if (planSeries) setSeries(readSeries(latest.series, coraAllowed))
           setScript(latest.script); setCaption(latest.caption); setStage(latest.stage)
+          if (editorCheckoutHref() === '/create/cartoon?volta=1&draft=' + requested) clearEditorCheckout()
         } else if (actor) {
           const saved = await readMediaDraft('cartoon', actor)
           if (!active) return
@@ -390,6 +392,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     const saved = saveCartoonReturn(reference, actor, { character, idea, ideaId, language, duration, captions,
       ...(series && { series: JSON.stringify(series) }),
       stage: inReview ? 'review' : 'idle', script: inReview ? script : '', caption: inReview ? caption : '' })
+    if (saved && actor) rememberEditorCheckout('cartoon', reference)
     if (saved && window.location.pathname === '/create/cartoon') {
       const back = new URL(window.location.href)
       back.searchParams.set('draft', reference)
@@ -397,6 +400,17 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       window.history.replaceState(window.history.state, '', back)
     }
   }
+  useEffect(() => {
+    if (!actor) return
+    function keepFromMenu(event: MouseEvent) {
+      if (!editorPricingLink(event)) return
+      clearEditorCheckout()
+      keepForPlans()
+    }
+    document.addEventListener('click', keepFromMenu, true)
+    return () => document.removeEventListener('click', keepFromMenu, true)
+  }, [actor, canReturn, reference, stage, character, idea, ideaId, language, duration, captions, series, script, caption])
+
   function irAosPlanos() {
     keepForPlans()
     void trackEvent('kids_cartoon_plans_clicked', { credits: cost, balance, duration, surface: 'form' })

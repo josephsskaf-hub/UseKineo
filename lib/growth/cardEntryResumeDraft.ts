@@ -27,6 +27,12 @@
 
 import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import { previewStyle, type PreviewStyle } from '@/lib/cinematic/characterVoiceAvailable'
+import { normalizeAspect, type Aspect } from '@/lib/aspect'
+import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
+import type { FilmLook } from '@/lib/cinematic/filmLook2511'
+
+export const CHECKOUT_EDITOR_RETURN_1112_MODE = 'public' as 'off' | 'public'
+export const CHECKOUT_EDITOR_RETURN_1112 = CHECKOUT_EDITOR_RETURN_1112_MODE === 'public'
 
 export const CARD_ENTRY_DRAFT_KEY = 'kineo_studio_draft_v1'
 export const CARD_ENTRY_DRAFT_TTL_MS = 45 * 60 * 1000
@@ -55,6 +61,10 @@ export interface CardEntryDraft {
   voice_mode?: FilmVoiceMode
   preview_style?: PreviewStyle
   script_mode?: 'ai' | 'verbatim'
+  look?: FilmLook
+  look_source?: 'create_film'
+  aspect?: Aspect
+  language?: NarrationLanguage
   /** `at` dentro da janela de TTL. Fora dela o rascunho é lido, mas não arma o disparo. */
   fresh: boolean
 }
@@ -69,6 +79,10 @@ export function serializeCardEntryDraft(input: {
   voiceMode?: FilmVoiceMode
   previewStyle?: PreviewStyle
   scriptMode?: 'ai' | 'verbatim'
+  look?: FilmLook
+  publicLookEntry?: boolean
+  aspect?: Aspect
+  language?: NarrationLanguage
   at: number
 }): string {
   const voice = voiceModeFields(input.voiceMode)
@@ -80,8 +94,12 @@ export function serializeCardEntryDraft(input: {
     mode: input.mode,
     engine: input.engine,
     ...voice,
-    ...(voice.voice_mode && input.previewStyle && previewStyle(input.previewStyle) ? { preview_style: input.previewStyle } : {}),
-    ...(voice.voice_mode && input.scriptMode ? { script_mode: input.scriptMode } : {}),
+    ...((CHECKOUT_EDITOR_RETURN_1112 || voice.voice_mode) && input.previewStyle && previewStyle(input.previewStyle) ? { preview_style: input.previewStyle } : {}),
+    ...((CHECKOUT_EDITOR_RETURN_1112 || voice.voice_mode) && input.scriptMode ? { script_mode: input.scriptMode } : {}),
+    ...(CHECKOUT_EDITOR_RETURN_1112 ? {
+      look: input.look, look_source: input.look && input.publicLookEntry ? 'create_film' : undefined,
+      aspect: input.aspect, language: input.language,
+    } : {}),
     at: input.at,
   })
 }
@@ -123,6 +141,29 @@ export function readCardEntryDraft(raw: string | null, now: number, ownerId?: st
 
   const voice = voiceModeFields(draft.voice_mode)
   const scriptMode = draft.script_mode === 'verbatim' || draft.script_mode === 'ai' ? draft.script_mode : undefined
-  const style = voice.voice_mode && draft.preview_style ? previewStyle(draft.preview_style) : undefined
-  return { prompt, quality, duration, mode, engine, fresh, ...voice, ...(style ? { preview_style: style } : {}), ...(voice.voice_mode && scriptMode ? { script_mode: scriptMode } : {}) }
+  const style = (CHECKOUT_EDITOR_RETURN_1112 || voice.voice_mode) && draft.preview_style ? previewStyle(draft.preview_style) : undefined
+  const look = draft.ownerId && (draft.look === 'photoreal' || draft.look === 'animated3d' || draft.look === 'anime') ? draft.look : undefined
+  const lookSource = look && draft.look_source === 'create_film' ? 'create_film' as const : undefined
+  const aspect = typeof draft.aspect === 'string' && normalizeAspect(draft.aspect) === draft.aspect ? normalizeAspect(draft.aspect) : undefined
+  const language = narrationLanguage(draft.language) ?? undefined
+  return { prompt, quality, duration, mode, engine, fresh, ...voice,
+    ...(style ? { preview_style: style } : {}),
+    ...((CHECKOUT_EDITOR_RETURN_1112 || voice.voice_mode) && scriptMode ? { script_mode: scriptMode } : {}),
+    ...(CHECKOUT_EDITOR_RETURN_1112 && look ? { look } : {}),
+    ...(CHECKOUT_EDITOR_RETURN_1112 && lookSource ? { look_source: lookSource } : {}),
+    ...(CHECKOUT_EDITOR_RETURN_1112 && aspect ? { aspect } : {}),
+    ...(CHECKOUT_EDITOR_RETURN_1112 && language ? { language } : {}),
+  }
+}
+
+/** The confirmation can offer a return without reading or displaying the script. */
+export function checkoutFilmDraftSummary(raw: string | null, now: number) {
+  try {
+    const metadata = raw ? JSON.parse(raw) : null
+    const owner = CHECKOUT_EDITOR_RETURN_1112 && typeof metadata?.ownerId === 'string' ? metadata.ownerId : undefined
+    const draft = readCardEntryDraft(raw, now, owner)
+    return draft?.fresh ? { engine: draft.engine, mode: draft.mode, duration: draft.duration } : null
+  } catch {
+    return null
+  }
 }

@@ -26,7 +26,8 @@ import {
   isSelfServeEntitlementReady,
   selfServeEntitlementState,
 } from '@/lib/growth/checkoutSuccessEntitlement'
-import { CARD_ENTRY_DRAFT_KEY, readCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
+import { CARD_ENTRY_DRAFT_KEY, checkoutFilmDraftSummary } from '@/lib/growth/cardEntryResumeDraft'
+import { editorCheckoutHref } from '@/lib/create/editorCheckoutReturn1112'
 // KINEO-PAREDE-V1-2026-09-23 — quem pagou na parede volta para o PRÓPRIO
 // roteiro, sem disparo automático (regra 18-19/09). Ver lib/growth/wallV1.ts.
 import { episodePaymentParent, episodeStudioHref } from '@/lib/offers/episodePaymentReturn'
@@ -86,6 +87,7 @@ export default function CheckoutSuccessPage() {
   const [credits, setCredits] = useState<number | null>(null)
   const [syncing, setSyncing] = useState(true)
   const [hasSavedDraft, setHasSavedDraft] = useState(false)
+  const [editorReturn, setEditorReturn] = useState<string | null>(null)
   // KINEO-PAREDE-V1-2026-09-23 — rascunho FRESCO (dentro do TTL) com texto: o CTA
   // principal vira "Back to your script →" e leva a /studio/create?resume=wall_v1,
   // que restaura e ESPERA o clique em Generate. Nulo = copy padrão intacta.
@@ -103,6 +105,7 @@ export default function CheckoutSuccessPage() {
     const resolved = readCheckoutSuccessFlow(new URLSearchParams(window.location.search))
     setEpisodeParent(episodePaymentParent(new URLSearchParams(window.location.search).get('episode_return')))
     setFlow(resolved)
+    if (resolved.kind === 'self_serve') setEditorReturn(editorCheckoutHref())
     setPackPurchase(new URLSearchParams(window.location.search).has('pack'))
     try {
       // KINEO-RESUME-1DOLAR-FIEL-2026-09-09 — a chave vem do modulo que a define.
@@ -111,10 +114,8 @@ export default function CheckoutSuccessPage() {
       setHasSavedDraft(Boolean(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY)))
       // KINEO-PAREDE-V1-2026-09-23 — o MESMO leitor do Studio decide se o
       // rascunho está fresco; esta tela não redigita TTL nem chave.
-      const draft = readCardEntryDraft(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now())
-      if (draft && draft.fresh && draft.prompt) {
-        setFreshDraft({ engine: draft.engine, mode: draft.mode, duration: draft.duration })
-      }
+      const draft = checkoutFilmDraftSummary(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now())
+      if (draft) setFreshDraft(draft)
     } catch { /* Storage may be unavailable; the ordinary Studio remains usable. */ }
     try {
       // KINEO-VERSAO-60S-2026-10-13 — o MESMO leitor do Studio decide se o bilhete está fresco (chave e TTL do módulo).
@@ -284,9 +285,10 @@ export default function CheckoutSuccessPage() {
     // arma o autostart). Rascunho vencido segue o caminho antigo, que também
     // não arma (`resumeArmedRef = draft.fresh`).
     if (freshDraft) destination = checkoutSuccessResumeHref()
+    if (editorReturn) destination = editorReturn
     // KINEO-VERSAO-60S-2026-10-13 — a compra nasceu no bloco da versão de 60 s (bilhete gravado no clique, minutos antes):
     // botão E relógio vão ao Studio com Seedance · 60 s · Let AI structure, e o Studio preenche o texto do filme e ESPERA.
-    if (film60Pending) destination = film60StudioHref()
+    if (film60Pending && !editorReturn) destination = film60StudioHref()
     if (episodeParent) destination = episodeStudioHref(episodeParent)
   }
   useEffect(() => {
@@ -686,7 +688,9 @@ export default function CheckoutSuccessPage() {
                 letterSpacing: '-0.01em',
               }}
             >
-              {episodeParent ? 'Back to my episode →' : film60Pending ? 'Make the 60-second version →' : freshDraft ? 'Back to your script →' : 'Go to Generate Video'}
+              {episodeParent ? 'Back to my episode →'
+                : editorReturn ? (editorReturn.startsWith('/create/cartoon?') ? 'Back to your cartoon →' : editorReturn.startsWith('/create/clip?') ? 'Back to your clip →' : 'Back to your film →')
+                  : film60Pending ? 'Make the 60-second version →' : freshDraft ? 'Back to your script →' : 'Go to Generate Video'}
             </Link>
           ) : isSelfServe ? (
             <button

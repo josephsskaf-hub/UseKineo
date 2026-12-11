@@ -1,0 +1,36 @@
+import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
+
+const KEY = 'kineo:editor-checkout-return:v1'
+const TTL = 45 * 60 * 1000
+type Surface = 'film' | 'cartoon' | 'clip'
+const draftId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
+
+export function rememberEditorCheckout(surface: Surface, draft?: string) {
+  if (!CHECKOUT_EDITOR_RETURN_1112 || (surface !== 'film' && !(draft && draftId.test(draft)))) return
+  try { sessionStorage.setItem(KEY, JSON.stringify({ surface, draft, at: Date.now() })) } catch { /* Storage is optional. */ }
+}
+
+export function editorCheckoutHref(): string | null {
+  if (!CHECKOUT_EDITOR_RETURN_1112) return null
+  try {
+    const entry = JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
+    const age = Date.now() - entry?.at
+    if (!Number.isFinite(age) || age < 0 || age >= TTL) return null
+    if (entry.surface === 'film') return '/create/film?checkout_return=1'
+    if ((entry.surface !== 'cartoon' && entry.surface !== 'clip') || typeof entry.draft !== 'string' || !draftId.test(entry.draft)) return null
+    return `/create/${entry.surface}?volta=1&draft=${entry.draft}${entry.surface === 'clip' ? '&checkout_return=1' : ''}`
+  } catch {
+    return null
+  }
+}
+
+export function clearEditorCheckout() {
+  if (!CHECKOUT_EDITOR_RETURN_1112) return
+  try { sessionStorage.removeItem(KEY) } catch { /* Storage is optional. */ }
+}
+
+export function editorPricingLink(event: MouseEvent): HTMLAnchorElement | null {
+  if (!CHECKOUT_EDITOR_RETURN_1112 || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null
+  const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
+  return link && link.origin === window.location.origin && link.pathname === '/pricing' && (!link.target || link.target === '_self') ? link : null
+}
