@@ -2271,7 +2271,9 @@ ${prompt}`) } catch { return null } })()
     // ═══ KINEO-FIM-INTEIRO-1112 [CEO 11/12, decisão A] — roteiro próprio maior que a duração pedida: RECUSA antes do custo, do claim e do débito ═══
     // Nunca amputa e nunca cobra a diferença em silêncio (plugin do ChatGPT, MCP e API chegam sem tela). Só verbatim, fora do Kling 4 pago e do filme
     // falado; a regra e a mensagem em lib/durationFollowsScript (recusaPorFalaMaior1112: até ×1,25 a voz acelera e cabe).
-    if (verbatim && parsedScript.narration && !paidKling4 && faladoPedido2511 !== true) {
+    // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112 [CEO 11/12 15:15, cliente c38b31d9] — fora do "Let AI structure" (script_mode 'ai'): ali o roteiro é NOSSO (escritor
+    // da tela, resgate da recusa ou escritor do servidor) e as pistas [Pexels: …] o tornam verbatim; quem não escreveu o texto nunca é recusado por ele.
+    if (verbatim && parsedScript.narration && !paidKling4 && faladoPedido2511 !== true && body.script_mode !== 'ai') {
       const motorRecusa1112 = typeof body.engine === 'string' ? body.engine : null
       const recusa1112 = recusaPorFalaMaior1112({ speechSeconds: narrationFitAt(parsedScript.narration, duration, narrationRate).speech, requestedSeconds: duration, duracoes: supportedDurationsFor(motorRecusa1112) })
       if (recusa1112) {
