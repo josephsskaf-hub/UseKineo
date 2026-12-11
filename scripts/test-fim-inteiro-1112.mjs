@@ -25,6 +25,7 @@ const lf = (t) => String(t).replace(/\r\n/g, '\n')
 const ARQ = { lib: 'lib/durationFollowsScript.ts', cine: 'app/api/generate-video-cinematic/route.ts', compose: 'app/api/compose/route.ts' }
 const real = Object.fromEntries(Object.entries(ARQ).map(([k, p]) => [k, lf(readFileSync(join(RAIZ, p), 'utf8'))]))
 const REGUA = jiti(join(RAIZ, 'lib/cinematic/reguaMultiBloco0912.ts'))
+const LENTA = jiti(join(RAIZ, 'lib/cinematic/vozLentaMultiBloco1112.ts')) // KINEO-VOZ-LENTA-1112 — a fatia da montagem agora também tem o espelho (voz curta)
 const { SUPPORTED_DURATIONS } = jiti(join(RAIZ, 'lib/expandPolicy.ts'))
 const compila = (src) => ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText
 const roda = (src, extra = {}) => { const exp = {}; vm.runInNewContext(compila(src), { exports: exp, module: { exports: exp }, require: () => ({}), console, Math, Number, ...extra }); return exp }
@@ -39,7 +40,8 @@ function montagem(src) {
   const corpo = fatiaDaMontagem(src)
   return roda(`export async function rodar(ctx: any) {
   const { multiBlocoNaMontagem0912, avatarMode, hasUserVoice, imagemUtilDoMultiBloco0912, duration, blocosDoClaim0912, aceleracaoDaVozNoMultiBloco0912,
-    clonedVoiceUsed, ttsFallbackUsed, generateTTS, scaledScript, vertical, narrationTier, language, generoDoNarrador, estimateMp3DurationSeconds, writeServerEvent, authenticatedUserId, console } = ctx
+    clonedVoiceUsed, ttsFallbackUsed, generateTTS, scaledScript, vertical, narrationTier, language, generoDoNarrador, estimateMp3DurationSeconds, writeServerEvent, authenticatedUserId, console,
+    desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112, generationId } = ctx
   let realAudioDuration = ctx.realAudioDuration
   let cachedVoiceover = ctx.cachedVoiceover
   let audioBuffer = ctx.audioBuffer
@@ -101,6 +103,7 @@ async function provas(src) {
       imagemUtilDoMultiBloco0912: REGUA.imagemUtilDoMultiBloco0912, aceleracaoDaVozNoMultiBloco0912: REGUA.aceleracaoDaVozNoMultiBloco0912,
       clonedVoiceUsed: false, ttsFallbackUsed: false, scaledScript: 'roteiro', vertical: 'technology', narrationTier: 'cinematic', language: 'en', generoDoNarrador: null,
       generateTTS: async (s, speed) => { chamadas.push(speed); return { dur: 36.72 / speed, length: 1 } },
+      desaceleracaoDaVoz1112: LENTA.desaceleracaoDaVoz1112, aceitaVozLenta1112: LENTA.aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112: LENTA.VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112: LENTA.VOZ_LENTA_EVENTO_1112, generationId: 'g1',
       estimateMp3DurationSeconds: (b) => b.dur, writeServerEvent: async (e) => { eventos.push(e); return true }, authenticatedUserId: 'u1', console: { log: () => {}, warn: () => {} },
       realAudioDuration: 36.72, cachedVoiceover: { audioDuration: 36.72, words: [{ w: 'x' }], voiceoverUrl: 'https://cache/voz.mp3' }, audioBuffer: undefined, velocidadeDoAudio0912: 1,
       ...o,
@@ -116,12 +119,21 @@ async function provas(src) {
   const cl = mundo({ clonedVoiceUsed: true, cachedVoiceover: null, audioBuffer: { dur: 36.72 } })
   const r2 = await rodar(cl.ctx)
   checa('C voz clonada segue sem re-síntese (evento voz_clonada)', cl.chamadas.length === 0 && r2.realAudioDuration === 36.72 && cl.eventos[0]?.metadata?.sem_resintese === 'voz_clonada' && r2.vozAceleradaNoMultiBloco1112 === false)
-  const cabe = mundo({ realAudioDuration: 30, cachedVoiceover: { audioDuration: 30, words: [], voiceoverUrl: 'u' } })
+  // KINEO-VOZ-LENTA-1112: o caso neutro era 30 s (hoje abaixo de 95% de 35 s, vai para a voz lenta); 34 s cabe e cobre o alvo
+  const cabe = mundo({ realAudioDuration: 34, cachedVoiceover: { audioDuration: 34, words: [], voiceoverUrl: 'u' } })
   const r3 = await rodar(cabe.ctx)
-  checa('C voz que cabe na imagem: nada muda, o cache fica', cabe.chamadas.length === 0 && r3.cachedVoiceover !== null && r3.vozAceleradaNoMultiBloco1112 === false && cabe.eventos.length === 0)
+  checa('C voz que cabe na imagem e cobre 95% do alvo: nada muda, o cache fica', cabe.chamadas.length === 0 && r3.cachedVoiceover !== null && r3.vozAceleradaNoMultiBloco1112 === false && cabe.eventos.length === 0)
   const pior = mundo({ generateTTS: async () => ({ dur: 40, length: 1 }) })
   const r4 = await rodar(pior.ctx)
   checa('C re-síntese que não encurta: fica a voz do cache (sem trocar nem perder a legenda)', r4.cachedVoiceover !== null && r4.realAudioDuration === 36.72 && r4.vozAceleradaNoMultiBloco1112 === false)
+  // KINEO-VOZ-LENTA-1112 — o espelho: voz do cache de 30 s para 35 (abaixo de 95%) é refeita a ×0,92 (o piso), cabe antes de (útil − 0,5 s)
+  const curta = mundo({ realAudioDuration: 30, cachedVoiceover: { audioDuration: 30, words: [], voiceoverUrl: 'u' }, generateTTS: async (t, speed) => { curta.chamadas.push(speed); return { dur: 30 / speed, length: 1 } } })
+  const r5 = await rodar(curta.ctx)
+  checa('C voz curta: refeita a ×0,92, o cache sai e a voz lenta não volta à chave', curta.chamadas.length === 1 && Math.abs(curta.chamadas[0] - 0.92) < 1e-9 && Math.abs(r5.realAudioDuration - 30 / 0.92) < 1e-9 && r5.cachedVoiceover === null && r5.vozAceleradaNoMultiBloco1112 === true && r5.velocidadeDoAudio0912 === 0.92)
+  checa('C voz curta: evento com fator, antes, depois e ficou', curta.eventos[0]?.name === 'multibloco_voz_lenta_1112' && curta.eventos[0]?.metadata?.fator_pedido === 0.92 && curta.eventos[0]?.metadata?.voz_antes === 30 && curta.eventos[0]?.metadata?.ficou === true && curta.eventos[0]?.metadata?.do_cache === true)
+  const longa = mundo({ realAudioDuration: 30, cachedVoiceover: { audioDuration: 30, words: [], voiceoverUrl: 'u' }, generateTTS: async () => ({ dur: 34.4, length: 1 }) })
+  const r6 = await rodar(longa.ctx)
+  checa('C voz lenta que passou de (útil − 0,5 s): descartada, fica a do cache', r6.realAudioDuration === 30 && r6.cachedVoiceover !== null && r6.vozAceleradaNoMultiBloco1112 === false && longa.eventos[0]?.metadata?.ficou === false)
   checa('C a voz acelerada não é gravada no cache', src.compose.includes('const cacheable = !avatarMode && !hasUserVoice && !clonedVoiceUsed && !ttsFallbackUsed && !!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112'))
   return { ok, falhas }
 }

@@ -1,0 +1,92 @@
+// KINEO-VOZ-LENTA-1112 — guardião offline [CEO 11/12 17:16: "VOZ MAIS LENTA quando a fala fica abaixo de 95% do alvo: SIM … piso ×0,92 …
+// só re-sintetiza se o resultado couber na imagem útil com o fim v2; texto idêntico; evento com velocidade pedida, duração antes e depois;
+// guardião com mutante; nasce 'public'"]. Caso real: a614d9da (Omni 10 + 15 + 10 s, imagem útil 34,5 s): 95 palavras em 30,67 s para 35.
+// Módulo puro real + o encaixe na rota de montagem (texto). Zero rede, zero gasto.
+import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+let ok = 0
+const falhas = []
+const checa = (nome, cond) => { if (cond) { ok++; console.log('  ok  ' + nome) } else { falhas.push(nome); console.log('  FALHA ' + nome) } }
+
+const MOD = 'lib/cinematic/vozLentaMultiBloco1112.ts'
+const ROTA = 'app/api/compose/route.ts'
+const fonte = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
+const carrega = (alvo, muts = {}) => createOfflineLoader({
+  source: (rel, text) => { const t = text.replace(/\r\n/g, '\n'); return muts[rel] ? muts[rel](t) : t },
+})(alvo)
+const troca = (rel, de, para) => ({ [rel]: (s) => { if (s.split(de).length !== 2) throw new Error(`âncora do mutante ausente: ${de.slice(0, 70)}`); return s.replace(de, para) } })
+
+async function bateria(muts = {}) {
+  const V = await carrega(MOD, muts)
+  const rota = muts[ROTA] ? muts[ROTA](fonte(ROTA)) : fonte(ROTA)
+  const d = (voz, alvo, util, modo) => V.desaceleracaoDaVoz1112({ vozSegundos: voz, alvoSegundos: alvo, imagemUtilSegundos: util, ...(modo ? { modo } : {}) })
+  const r = {}
+  // V1 — o a614d9da: 30,67 s para 35 → mira 33,95 s, o piso segura em ×0,92 → 33,34 s (95,3% do alvo), cabe antes de 34,0 s
+  const a614 = d(30.67, 35, 34.5)
+  r.V1_a614d9da_vai_a_95 = a614.precisa && a614.fator === 0.92 && a614.motivo === 'lenta' && a614.vozPrevista >= 35 * 0.95 && a614.vozPrevista <= 34.0
+  // V2 — voz que já cobre 95% (33,25 s) não mexe
+  r.V2_voz_ja_cobre = d(33.5, 35, 34.5).precisa === false && d(33.5, 35, 34.5).motivo === 'voz_ja_cobre' && d(33.25, 35, 34.5).motivo === 'voz_ja_cobre'
+  // V3 — falta pouco: fator perto de 1, mira 97%
+  const v3 = d(33.0, 35, 34.5)
+  r.V3_falta_pouco = v3.precisa && v3.fator === 0.973 && v3.vozPrevista <= 34.0
+  // V4 — imagem útil curta: a mira é (útil − 0,5 s), não 97% do alvo
+  const v4 = d(30, 35, 31)
+  r.V4_teto_da_imagem = v4.precisa && v4.vozAlvo === 30.5 && v4.fator === 0.984 && v4.vozPrevista <= 30.5
+  // V5 — não cabe: a voz já passa de (útil − 0,5 s)
+  r.V5_nao_cabe = d(30, 35, 30.4).precisa === false && d(30, 35, 30.4).motivo === 'nao_cabe'
+  // V6 — ganho menor que 0,5% não paga a TTS
+  r.V6_ganho_pequeno = d(33.24, 35, 33.9).motivo === 'ganho_pequeno'
+  // V7 — voz muito curta: o piso ×0,92 vale mesmo longe do alvo
+  const v7 = d(20, 35, 34.5)
+  r.V7_piso = v7.precisa && v7.fator === 0.92 && Math.abs(v7.vozPrevista - 21.739) < 0.001
+  // V8 — chave e medida
+  r.V8_chave_e_medida = V.VOZ_LENTA_1112 === 'public' && d(30.67, 35, 34.5, 'off').motivo === 'chave_off' && d(30.67, 35, null).motivo === 'sem_medida' && d(0, 35, 34.5).motivo === 'sem_medida'
+  // V9 — a voz nova só fica se ficou mais longa e coube antes de (útil − 0,5 s)
+  r.V9_aceita = V.aceitaVozLenta1112({ vozAntes: 30.67, vozDepois: 33.3, imagemUtilSegundos: 34.5 }) && !V.aceitaVozLenta1112({ vozAntes: 30.67, vozDepois: 34.2, imagemUtilSegundos: 34.5 }) && !V.aceitaVozLenta1112({ vozAntes: 30.67, vozDepois: 30.6, imagemUtilSegundos: 34.5 })
+  // R — o encaixe na montagem: depois da aceleração (só quando ela não roda), antes do Whisper e do upload; alvo = duração pedida;
+  // aceita antes de trocar o áudio; o cache sai e a voz lenta não grava na chave normal; evento com velocidade pedida, antes e depois
+  const iImp = rota.indexOf("from '@/lib/cinematic/vozLentaMultiBloco1112'")
+  const iAcel = rota.indexOf("void writeServerEvent({ name: 'multibloco_voz_acelerada'")
+  const iSe = rota.indexOf('      if (!acel0912.precisa) {\n        const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912 })')
+  const iTts = rota.indexOf('await generateTTS(scaledScript, velocidadeDoAudio0912 * lenta1112.fator,')
+  const iAceita = rota.indexOf('if (d1112 > 0.5 && aceitaVozLenta1112({ vozAntes: vozAntes1112, vozDepois: d1112, imagemUtilSegundos: util0912 })) {')
+  const iTroca = rota.indexOf('                audioBuffer = buf1112\n')
+  const iCache = rota.indexOf('                cachedVoiceover = null // a voz do cache foi trocada')
+  const iChave = rota.indexOf('                vozAceleradaNoMultiBloco1112 = true // não grava a voz lenta')
+  const iEv = rota.indexOf('void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112,')
+  const iWhisper = rota.indexOf('// Step 2b + Step 3 — Fix 3 (12/06): Whisper transcription and the')
+  r.R1_encaixe = iImp > 0 && iAcel > 0 && iSe > iAcel && iTts > iSe && iAceita > iTts && iTroca > iAceita && iCache > iTroca && iChave > iTroca && iEv > iChave && iWhisper > iEv
+  const ev = rota.slice(iEv, rota.indexOf('\n', iEv))
+  r.R2_evento = ['voz_antes: vozAntes1112', 'voz_depois: vozDepois1112', 'fator_pedido: lenta1112.fator', 'velocidade_pedida: velocidadeAntes1112 * lenta1112.fator', 'ficou: ficou1112', 'imagem_util: util0912', 'alvo: duration'].every((k) => ev.includes(k))
+  r.R3_texto_identico = rota.slice(iSe, iEv).includes('generateTTS(scaledScript,') && !/scaleVoiceoverScript\(/.test(rota.slice(iSe, iEv))
+  r.R4_sem_voz_clonada = rota.slice(iSe, iTts).includes("const semResintese1112 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null") && rota.slice(iSe, iTts).includes('if (!semResintese1112) {')
+  return r
+}
+
+const MUTANTES = {
+  M1_chave_off: troca(MOD, "export const VOZ_LENTA_1112: ModoVozLenta1112 = 'public'", "export const VOZ_LENTA_1112: ModoVozLenta1112 = 'off'"),
+  M2_sem_piso: troca(MOD, 'export const VOZ_LENTA_PISO_1112 = 0.92', 'export const VOZ_LENTA_PISO_1112 = 0.8'),
+  M3_piso_090: troca(MOD, 'export const VOZ_LENTA_PISO_1112 = 0.92', 'export const VOZ_LENTA_PISO_1112 = 0.9'),
+  M4_sem_gatilho: troca(MOD, "  if (voz >= alvo * VOZ_LENTA_GATILHO_1112) return fica('voz_ja_cobre')\n", ''),
+  M5_sem_teto_da_imagem: troca(MOD, 'Math.min(alvo * VOZ_LENTA_MIRA_1112, teto)', 'alvo * VOZ_LENTA_MIRA_1112'),
+  M6_aceita_fora_da_imagem: troca(MOD, ' && a.vozDepois <= a.imagemUtilSegundos - VOZ_LENTA_FOLGA_S_1112', ''),
+  M7_aceita_mais_curta: troca(MOD, 'return a.vozDepois > a.vozAntes && ', 'return '),
+  M8_rota_aceita_tudo: troca(ROTA, 'if (d1112 > 0.5 && aceitaVozLenta1112({ vozAntes: vozAntes1112, vozDepois: d1112, imagemUtilSegundos: util0912 })) {', 'if (d1112 > 0.5) {'),
+  M9_rota_guarda_no_cache: troca(ROTA, '                vozAceleradaNoMultiBloco1112 = true // não grava a voz lenta na chave da velocidade normal\n', ''),
+  M10_rota_alvo_errado: troca(ROTA, 'alvoSegundos: duration, imagemUtilSegundos: util0912 })', 'alvoSegundos: util0912, imagemUtilSegundos: util0912 })'),
+  M11_rota_sem_evento: troca(ROTA, 'void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112,', 'void Promise.resolve({ name: VOZ_LENTA_EVENTO_1112,'),
+  M12_rota_clona_voz: troca(ROTA, "const semResintese1112 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null", 'const semResintese1112 = null'),
+}
+
+console.log('KINEO-VOZ-LENTA-1112 — base')
+for (const [k, v] of Object.entries(await bateria())) checa(k, v === true)
+let mortos = 0
+for (const [nome, muts] of Object.entries(MUTANTES)) {
+  let morreu
+  try { morreu = Object.values(await bateria(muts)).some((v) => v !== true) } catch (err) { morreu = !/âncora do mutante ausente/.test(String(err?.message)); if (!morreu) console.log('  ' + err.message) }
+  if (morreu) mortos++
+  checa(`${nome} morre`, morreu)
+}
+console.log(`\nResumo test-voz-lenta-1112: ${ok} ok, ${falhas.length} falha(s) · mutantes mortos ${mortos}/${Object.keys(MUTANTES).length}`)
+if (falhas.length) { console.log('FALHAS: ' + falhas.join(' | ')); process.exit(1) }

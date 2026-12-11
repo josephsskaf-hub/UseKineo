@@ -243,6 +243,7 @@ import { primaryStatusOf } from '@/lib/llmFallback'
 import { restaurarNumerosNaLegenda } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: a TTS fala o número por extenso, a legenda volta à grafia do roteiro
 import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM-LOOP-0311 [TRAVA 8.2 — fundador 03/11 "universalizar"]: a duração REAL de cada clipe de b-roll do hollywood (cabeçalho mvhd), para a montagem nunca voltar ao quadro zero
 import { desenhoDoClaim, kidsMusicQuieter } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o desenho infantil assinado no claim: legenda opcional e trilha mais baixa
+import { desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112 } from '@/lib/cinematic/vozLentaMultiBloco1112' // KINEO-VOZ-LENTA-1112
 import { reguaDoMultiBloco0912, claimEhMultiBloco0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, garantirTetoNoEscalador0912, aceleracaoDaVozNoMultiBloco0912, imagemUtilDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 
 // FREE_FAST_PREVIEW_LIMIT e FREE_FAST_WINDOW_MS moraram aqui até 06/08/2026.
@@ -3428,6 +3429,40 @@ export async function POST(req: NextRequest) {
         }
         console.log(`[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: voz ${vozAntes0912.toFixed(1)}s > imagem útil ${util0912}s → ×${acel0912.fator}${acel0912.acimaDoNatural ? ' (acima do natural ×1,10)' : ''} = ${vozDepois0912 != null ? vozDepois0912.toFixed(1) + 's' : 'sem re-síntese (' + (semResintese0912 ?? 'não encurtou') + ')'}`)
         void writeServerEvent({ name: 'multibloco_voz_acelerada', userId: authenticatedUserId, path: '/api/compose', metadata: { do_cache: doCache0912 /* KINEO-FIM-INTEIRO-1112 */, version: 'regua_multibloco_calibrada_0912', voz_antes: vozAntes0912, voz_depois: vozDepois0912, imagem_util: util0912, fator: acel0912.fator, acima_do_natural: acel0912.acimaDoNatural, cobre_tudo: acel0912.cobreTudo, sem_resintese: semResintese0912 } }).catch(() => false)
+      }
+      // ═══ KINEO-VOZ-LENTA-1112 [CEO 11/12 17:16] — o espelho: a voz MEDIDA ficou abaixo de 95% do alvo (a614d9da: 30,67 s para 35) ═══
+      // A MESMA fala re-sintetizada mais devagar (piso ×0,92), mirando 97% do alvo e nunca depois de (imagem útil − 0,5 s); o fim v2
+      // (KINEO-FIM-ATE-A-IMAGEM-1112) estica o filme até o último bloco. Fica só se a voz nova ficou mais longa e coube. Voz clonada e
+      // voz reserva não re-sintetizam (evento). Como na aceleração: o cache sai de cena e a voz lenta não grava na chave da velocidade normal.
+      if (!acel0912.precisa) {
+        const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912 })
+        if (lenta1112.precisa && typeof util0912 === 'number') {
+          const vozAntes1112 = realAudioDuration
+          const semResintese1112 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null
+          const doCache1112 = !!cachedVoiceover
+          const velocidadeAntes1112 = velocidadeDoAudio0912
+          let vozDepois1112: number | null = null
+          let ficou1112 = false
+          if (!semResintese1112) {
+            try {
+              const buf1112 = await generateTTS(scaledScript, velocidadeDoAudio0912 * lenta1112.fator, vertical, narrationTier, language, generoDoNarrador)
+              const d1112 = buf1112 && buf1112.length > 0 ? estimateMp3DurationSeconds(buf1112) : 0
+              vozDepois1112 = d1112 > 0 ? d1112 : null
+              if (d1112 > 0.5 && aceitaVozLenta1112({ vozAntes: vozAntes1112, vozDepois: d1112, imagemUtilSegundos: util0912 })) {
+                audioBuffer = buf1112
+                realAudioDuration = d1112
+                velocidadeDoAudio0912 = velocidadeDoAudio0912 * lenta1112.fator
+                cachedVoiceover = null // a voz do cache foi trocada: legenda (Whisper) e upload saem da voz nova
+                vozAceleradaNoMultiBloco1112 = true // não grava a voz lenta na chave da velocidade normal
+                ficou1112 = true
+              }
+            } catch (e) {
+              console.warn('[compose] KINEO-VOZ-LENTA-1112: voz lenta falhou — mantendo a original:', e instanceof Error ? e.message : String(e))
+            }
+          }
+          console.log(`[compose] KINEO-VOZ-LENTA-1112: voz ${vozAntes1112.toFixed(1)}s < 95% de ${duration}s → ×${lenta1112.fator} = ${vozDepois1112 != null ? vozDepois1112.toFixed(1) + 's' + (ficou1112 ? '' : ' (descartada)') : 'sem re-síntese (' + (semResintese1112 ?? 'falhou') + ')'}`)
+          void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112, userId: authenticatedUserId, path: '/api/compose', metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, alvo: duration, imagem_util: util0912, voz_antes: vozAntes1112, voz_alvo: lenta1112.vozAlvo, voz_prevista: lenta1112.vozPrevista, voz_depois: vozDepois1112, fator_pedido: lenta1112.fator, velocidade_antes: velocidadeAntes1112, velocidade_pedida: velocidadeAntes1112 * lenta1112.fator, ficou: ficou1112, do_cache: doCache1112, sem_resintese: semResintese1112 } })
+        }
       }
     }
 
