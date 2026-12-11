@@ -750,9 +750,7 @@ export function montarBlocosOmni0612(args: {
     }
 
     if (continuidade0912 && duracoes.length > 1 && b === duracoes.length - 1) cabecalhoPartes.push(OMNI_LONGO_CLAUSULA_DESFECHO_0912) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — desfecho na última Parte
-    const cabecalhoFinal = habilitarGuias0812
-      ? aplicarCabecalhoSemDialogoOmni0812(cabecalhoPartes.join(' '), { casaExata: casa0812, modo: modos0812.g2 })
-      : cabecalhoPartes.join(' ')
+    const cabecalhoFinal = aplicarCabecalhoSemDialogoOmni0812(cabecalhoPartes.join(' '), { casaExata: casa0812, modo: modos0812.g2 }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 — G2 fora do 'habilitarGuias0812' (que só a casa recebe)
     const linhas = planosCurtos.map((pl, idx) => `${pl.start}-${pl.end} s (shot ${idx + 1}, hard cut): ${pl.prompt}`)
     const promptBloco = `${cabecalhoFinal}\n${linhas.join('\n')}`
     if (promptBloco.length > OMNI_PROMPT_MAX_CHARS) return null

@@ -177,9 +177,7 @@ export function adaptarEntradaGemini16x9_0612(args: {
   } else if (still) {
     cabecaPartes.push('The provided image is the first frame of shot 1.')
   }
-  const cabecaTexto = args.casaExata === true
-    ? aplicarCabecalhoSemDialogoOmni0812(cabecaPartes.join(' '), { casaExata: true, modo: args.modoG2 })
-    : cabecaPartes.join(' ') // KINEO-MOTORES-GUIAS-0812 G2 (16:9 narrado)
+  const cabecaTexto = aplicarCabecalhoSemDialogoOmni0812(cabecaPartes.join(' '), { casaExata: args.casaExata === true, modo: args.modoG2 }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 · KINEO-MOTORES-GUIAS-0812 G2 (16:9 narrado)
   const prompt = [cabecaTexto, ...linhas].join('\n')
   if (prompt.length > 20_000) return null
 

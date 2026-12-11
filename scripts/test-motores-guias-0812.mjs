@@ -123,8 +123,8 @@ const CHAVES_9 = [
   'KLING4_MID_GESTURE_HARD_CUTS_0812',
 ]
 checa(
-  'A1 todas as 9 chaves existem e nascem exatamente em internal',
-  CHAVES_9.every((k) => G[k] === 'internal') && MULTI.OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === false,
+  'A1 as 9 chaves existem; G2 (sem diálogo e caixa) em public para todas as contas (KINEO-CONSERTO-LIGA-PARA-TODOS-1112, dono 11/12), as outras 8 em internal',
+  CHAVES_9.every((k) => G[k] === (k === 'OMNI_SEM_DIALOGO_E_CAIXA_0812' ? 'public' : 'internal')) && MULTI.OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === false,
 )
 
 checa(
@@ -156,9 +156,10 @@ const gemI2vCliente = GEM.geminiDoGratis0212('on', k4I2vBase.model, k4I2vBase.in
 const gem16Base = F16.adaptarEntradaGemini16x9_0612({ wireModel: k4Base.model, wireInput: k4Base.input, nomesRef: ['Clara Mercer', 'Thomas Vance'] })
 const gem16Cliente = F16.adaptarEntradaGemini16x9_0612({ wireModel: k4Base.model, wireInput: k4Base.input, nomesRef: ['Clara Mercer', 'Thomas Vance'], casaExata: false })
 checa(
-  'A4 Gemini Omni 15 s (ref/i2v/16:9): cliente externo e modo off ficam 100% byte-a-byte iguais à base',
+  'A4 Gemini Omni 15 s (ref/i2v/16:9): o cliente externo = a base, COM o G2 (public); o off = a base sem a cláusula, byte a byte (KINEO-CONSERTO-LIGA-PARA-TODOS-1112)',
   JSON.stringify(gem15Cliente) === JSON.stringify(gem15Base) &&
-  JSON.stringify(gem15Off) === JSON.stringify(gem15Base) &&
+  gem15Base.prompt.includes('No dialogue. No on-screen text, no white text boxes, no subtitles.') && gemI2vCliente.entrada.prompt.includes('No dialogue. No on-screen text, no white text boxes, no subtitles.') && gem16Cliente.entrada.prompt.includes('No dialogue. No on-screen text, no white text boxes, no subtitles.') &&
+  !gem15Off.prompt.includes('No dialogue. No on-screen text, no white text boxes, no subtitles.') && JSON.stringify(gem15Off) === JSON.stringify({ ...gem15Base, prompt: gem15Base.prompt.replace(' ' + 'No dialogue. No on-screen text, no white text boxes, no subtitles.', '') }) &&
   JSON.stringify(gemI2vCliente) === JSON.stringify(gemI2vBase) &&
   JSON.stringify(gem16Cliente) === JSON.stringify(gem16Base),
 )
@@ -353,11 +354,13 @@ checa(
 checa(
   'D2 route.ts liga casaExata0812 só no Kling 4 (submit/reserva), aplica G2 via aplicarG2NaPrimeiraLinhaOmni0812 e passa guias0812 no ensaio e despacho',
   ROUTE_SRC.includes('casaExata0812: true') &&
-  ROUTE_SRC.includes('aplicarG2NaPrimeiraLinhaOmni0812(simples0212.entrada.prompt, { casaExata: true })') &&
-  ROUTE_SRC.includes('aplicarG2NaPrimeiraLinhaOmni0812(entrada.prompt, { casaExata: true })') &&
+  ROUTE_SRC.includes("if (typeof aplicarG2NaPrimeiraLinhaOmni0812 === 'function') simples0212.entrada.prompt = aplicarG2NaPrimeiraLinhaOmni0812(simples0212.entrada.prompt, { casaExata: casa0812K4 })") && // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 — sem barrar o cliente
+  ROUTE_SRC.includes("if (typeof aplicarG2NaPrimeiraLinhaOmni0812 === 'function') entrada.prompt = aplicarG2NaPrimeiraLinhaOmni0812(entrada.prompt, { casaExata: casa0812K4 })") &&
+  !/casa0812K4 && typeof aplicarG2NaPrimeiraLinhaOmni0812/.test(ROUTE_SRC) &&
   ROUTE_SRC.includes('guias0812: casaExata0212') &&
   G.aplicarG2NaPrimeiraLinhaOmni0812('15-second vertical 9:16 film.\n0-5 s: shot 1', { casaExata: true }) === `15-second vertical 9:16 film. ${CLAUSULA_G2}\n0-5 s: shot 1` &&
-  G.aplicarG2NaPrimeiraLinhaOmni0812('15-second vertical 9:16 film.\n0-5 s: shot 1', { casaExata: false }) === '15-second vertical 9:16 film.\n0-5 s: shot 1',
+  G.aplicarG2NaPrimeiraLinhaOmni0812('15-second vertical 9:16 film.\n0-5 s: shot 1', { casaExata: false }) === `15-second vertical 9:16 film. ${CLAUSULA_G2}\n0-5 s: shot 1` &&
+  G.aplicarG2NaPrimeiraLinhaOmni0812('15-second vertical 9:16 film.\n0-5 s: shot 1', { casaExata: false, modo: 'off' }) === '15-second vertical 9:16 film.\n0-5 s: shot 1',
 )
 
 // ── (M) Mutantes — 14 mutantes (1+ por cada um dos 9 consertos + isolamento + 16:9 + rota) ──
@@ -376,7 +379,7 @@ testaMutante('G1_ref_natural_off', MOD_MULTI, {
 })
 
 testaMutante('G2_sem_dialogo_off', MOD_MULTI, {
-  [MOD_GUIAS]: (s) => s.replace("export const OMNI_SEM_DIALOGO_E_CAIXA_0812: ModoMotorGuia0812 = 'internal'", "export const OMNI_SEM_DIALOGO_E_CAIXA_0812: ModoMotorGuia0812 = 'off'"),
+  [MOD_GUIAS]: (s) => s.replace("export const OMNI_SEM_DIALOGO_E_CAIXA_0812: ModoMotorGuia0812 = 'public'", "export const OMNI_SEM_DIALOGO_E_CAIXA_0812: ModoMotorGuia0812 = 'off'"),
 }, (M) => {
   const p = M.montarBlocosOmni0612({ casaExata: true, guias0812: true, segundosAlvo: 45, aspecto: '9:16', narracaoCompleta: CENAS_45S.map((c) => c.voiceover).join(' '), referencias: REFS_2, cenas: CENAS_45S })
   return p.blocos.every((b) => String(b.input.prompt).includes(CLAUSULA_G2))
@@ -440,14 +443,14 @@ testaMutante('K7_mid_gesture_off', MOD_K4, {
 
 testaMutante('chave_nasce_public', MOD_GUIAS, {
   [MOD_GUIAS]: (s) => s.replace("export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'internal'", "export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'public'"),
-}, (M) => CHAVES_9.every((k) => M[k] === 'internal'))
+}, (M) => CHAVES_9.every((k) => M[k] === (k === 'OMNI_SEM_DIALOGO_E_CAIXA_0812' ? 'public' : 'internal'))) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
 
 testaMutante('vazamento_cliente_externo', MOD_GUIAS, {
   [MOD_GUIAS]: (s) => s.replace("return modo === 'internal' && casaExata === true", "return modo === 'internal'"),
 }, (M) => M.guiaMotorLigado0812('internal', false) === false)
 
 testaMutante('G2_16x9_removido', MOD_16S, {
-  [MOD_16S]: (s) => s.replace("aplicarCabecalhoSemDialogoOmni0812(cabecaPartes.join(' '), { casaExata: true, modo: args.modoG2 })", "cabecaPartes.join(' ')"),
+  [MOD_16S]: (s) => s.replace("aplicarCabecalhoSemDialogoOmni0812(cabecaPartes.join(' '), { casaExata: args.casaExata === true, modo: args.modoG2 })", "cabecaPartes.join(' ')"),
 }, (M) => {
   const r = M.adaptarEntradaGemini16x9_0612({ wireModel: k4Base.model, wireInput: k4Base.input, nomesRef: ['Clara Mercer', 'Thomas Vance'], casaExata: true })
   return r.entrada.prompt.includes(CLAUSULA_G2)
@@ -456,6 +459,26 @@ testaMutante('G2_16x9_removido', MOD_16S, {
 testaMutante('G2_primeira_linha_omni', MOD_GUIAS, {
   [MOD_GUIAS]: (s) => s.replace('return `${aplicarCabecalhoSemDialogoOmni0812(prompt.slice(0, idx), opts)}${prompt.slice(idx)}`', 'return prompt'),
 }, (M) => M.aplicarG2NaPrimeiraLinhaOmni0812('15-second vertical 9:16 film.\n0-5 s: shot 1', { casaExata: true }).includes(CLAUSULA_G2))
+
+// KINEO-CONSERTO-LIGA-PARA-TODOS-1112 [dono 11/12 ~13:20] — o G2 chega ao CLIENTE: a chave e cada chamador
+testaMutante('G2_volta_a_internal_cliente_perde', MOD_MULTI, {
+  [MOD_GUIAS]: (s) => s.replace("export const OMNI_SEM_DIALOGO_E_CAIXA_0812: ModoMotorGuia0812 = 'public'", "export const OMNI_SEM_DIALOGO_E_CAIXA_0812: ModoMotorGuia0812 = 'internal'"),
+}, (M) => {
+  const p = M.montarBlocosOmni0612({ casaExata: false, guias0812: false, segundosAlvo: 45, aspecto: '9:16', narracaoCompleta: CENAS_45S.map((c) => c.voiceover).join(' '), referencias: REFS_2, cenas: CENAS_45S })
+  return p.blocos.every((b) => String(b.input.prompt).includes(CLAUSULA_G2))
+})
+testaMutante('G2_multibloco_volta_atras_de_habilitarGuias', MOD_MULTI, {
+  [MOD_MULTI]: (s) => s.replace("const cabecalhoFinal = aplicarCabecalhoSemDialogoOmni0812(cabecalhoPartes.join(' '), { casaExata: casa0812, modo: modos0812.g2 })", "const cabecalhoFinal = habilitarGuias0812 ? aplicarCabecalhoSemDialogoOmni0812(cabecalhoPartes.join(' '), { casaExata: casa0812, modo: modos0812.g2 }) : cabecalhoPartes.join(' ')"),
+}, (M) => {
+  const p = M.montarBlocosOmni0612({ casaExata: false, guias0812: false, segundosAlvo: 45, aspecto: '9:16', narracaoCompleta: CENAS_45S.map((c) => c.voiceover).join(' '), referencias: REFS_2, cenas: CENAS_45S })
+  return p.blocos.every((b) => String(b.input.prompt).includes(CLAUSULA_G2))
+})
+testaMutante('G2_15s_volta_a_barrar_cliente', MOD_GEM, {
+  [MOD_GEM]: (s) => s.split("const cabeca = aplicarCabecalhoSemDialogoOmni0812(cabecaBase, { casaExata: opcoes.casaExata === true, modo: opcoes.modoG2 })").join("const cabeca = opcoes.casaExata === true ? aplicarCabecalhoSemDialogoOmni0812(cabecaBase, { casaExata: true, modo: opcoes.modoG2 }) : cabecaBase"),
+}, (M) => M.geminiDoKling4(k4Base.input, ['Clara Mercer', 'Thomas Vance']).prompt.includes(CLAUSULA_G2) && M.geminiDoGratis0212('on', k4I2vBase.model, k4I2vBase.input).entrada.prompt.includes(CLAUSULA_G2))
+testaMutante('G2_16x9_volta_a_barrar_cliente', MOD_16S, {
+  [MOD_16S]: (s) => s.replace("aplicarCabecalhoSemDialogoOmni0812(cabecaPartes.join(' '), { casaExata: args.casaExata === true, modo: args.modoG2 })", "(args.casaExata === true ? aplicarCabecalhoSemDialogoOmni0812(cabecaPartes.join(' '), { casaExata: true, modo: args.modoG2 }) : cabecaPartes.join(' '))"),
+}, (M) => M.adaptarEntradaGemini16x9_0612({ wireModel: k4Base.model, wireInput: k4Base.input, nomesRef: ['Clara Mercer', 'Thomas Vance'] }).entrada.prompt.includes(CLAUSULA_G2))
 
 console.log(`\nResumo test-motores-guias-0812: ${ok} ok, ${falhas.length} falha(s)`)
 if (falhas.length > 0) process.exit(1)

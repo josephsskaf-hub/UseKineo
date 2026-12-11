@@ -112,7 +112,7 @@ export function geminiDoKling4(input: unknown, nomes: ReadonlyArray<string | nul
       ? `<IMAGE_REF_0> is ${quem[0]}, who keeps the same look in every shot where they appear.`
       : `<IMAGE_REF_0> is ${quem[0]}, keeping the same look in every shot where it appears.`
   const cabecaBase = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts. REFERENCES: ${referencias}`
-  const cabeca = opcoes.casaExata === true ? aplicarCabecalhoSemDialogoOmni0812(cabecaBase, { casaExata: true, modo: opcoes.modoG2 }) : cabecaBase // KINEO-MOTORES-GUIAS-0812 G2
+  const cabeca = aplicarCabecalhoSemDialogoOmni0812(cabecaBase, { casaExata: opcoes.casaExata === true, modo: opcoes.modoG2 }) /* KINEO-CONSERTO-LIGA-PARA-TODOS-1112 */ // KINEO-MOTORES-GUIAS-0812 G2
   return { prompt: [cabeca, ...linhas].join('\n'), image_urls: [...(fotos as string[])], duration: 15, resolution: '720p', aspect_ratio: '9:16' }
 }
 
@@ -146,7 +146,7 @@ export function geminiDoGratis0212(modo: ModoTrialOmni0212, kling4Model: unknown
   }
   if (t !== 15) return null
   const cabecaBase = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts.${rota === 'gemini_i2v' ? ' The provided image is the first frame of shot 1.' : ''}`
-  const cabeca = opcoes.casaExata === true ? aplicarCabecalhoSemDialogoOmni0812(cabecaBase, { casaExata: true, modo: opcoes.modoG2 }) : cabecaBase // KINEO-MOTORES-GUIAS-0812 G2
+  const cabeca = aplicarCabecalhoSemDialogoOmni0812(cabecaBase, { casaExata: opcoes.casaExata === true, modo: opcoes.modoG2 }) /* KINEO-CONSERTO-LIGA-PARA-TODOS-1112 */ // KINEO-MOTORES-GUIAS-0812 G2
   const prompt = [cabeca, ...linhas].join('\n')
   return rota === 'gemini_i2v'
     ? { model: GEMINI_OMNI_I2V_MODEL, entrada: { prompt, image_url: foto as string, duration: 15, resolution: '720p', aspect_ratio: '9:16' } }

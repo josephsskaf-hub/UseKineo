@@ -25,7 +25,7 @@ export const MOTORES_GUIAS_0812_VERSAO = 'motores_guias_0812_v1'
 
 // ── 4 chaves Gemini Omni (todas nascem 'internal': só contas da casa) ──
 export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'internal'
-export const OMNI_SEM_DIALOGO_E_CAIXA_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI_SEM_DIALOGO_E_CAIXA_0812: ModoMotorGuia0812 = 'public' // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 [dono 11/12 ~13:20] — G2 para todas as contas: a chave decide, o chamador não barra mais o cliente
 export const OMNI_CONTINUO_E_SINCRONIA_0812: ModoMotorGuia0812 = 'internal'
 export const OMNI_HERANCA_SEGUNDO_0812: ModoMotorGuia0812 = 'internal'
 
