@@ -144,6 +144,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const entries = applyGratisOnda2Chatgpt1012Lastmod(applyGratisQueVende1012Lastmod(applyShortFilmSealLastmod(sitemapEntries())))
   const fluxReview = new Date(CITATION_FILM_REVIEW_LASTMOD)
   const reviewed1012 = new Set([
+    '/best-ai-shorts-generators',
     '/ai-video-generator/seedance',
     '/gerador-de-shorts-gratis',
     '/text-to-video-shorts',

@@ -2,6 +2,8 @@ import { ROUNDUP_TEXT_RELEASE, ROUNDUP_TEXT_REVIEWED } from '@/lib/seo/roundupTe
 import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy'
 import { TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
 import CitationFilmShortAnswer from '@/components/seo/CitationFilmShortAnswer'
+import FromScratchShortsDefinition from '@/components/seo/FromScratchShortsDefinition'
+import YouTubeShortsPolicies from '@/components/seo/YouTubeShortsPolicies'
 import CitationFilmProof from '@/components/seo/CitationFilmProof'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
@@ -22,7 +24,7 @@ import { BUYER_2011, currentFilmLabel2011 } from '@/lib/seo/buyerAnswers2011'
 // + ItemList JSON-LD so Google and answer engines can lift the ranking.
 
 import type { Metadata } from 'next'
-import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
 // KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente da home/#70, nunca
 // uma cópia. Ver o bloco no corpo. Client island; `force-static` segue valendo.
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
@@ -50,7 +52,8 @@ const OFFER = getFreeTierOffer()
 
 export const dynamic = 'force-static'
 
-const UPDATED = 'August 30, 2026'
+const QUICK_COMPARISON_DATE = '2026-12-10'
+const UPDATED = 'December 10, 2026'
 const DATE_PUBLISHED = '2026-07-24'
 const CANONICAL_URL = 'https://www.usekineo.com/best-ai-shorts-generators'
 
@@ -61,8 +64,8 @@ const CANONICAL_URL = 'https://www.usekineo.com/best-ai-shorts-generators'
 // KINEO-BING-SEO-1510 — o título continua respondendo "best AI tools for YouTube Shorts" (a intenção do Search Console) e
 // passa a prometer o que a consulta do Bing pede: preço. A description nomeia FlowShorts, AutoShorts e Revid.
 const thisEdition = ROUNDUP_TEXT_RELEASE === 'public'
-const DATE_MODIFIED = thisEdition ? ROUNDUP_TEXT_REVIEWED : '2026-11-24'
-const PAGE_REVIEWED_LABEL = 'November 24, 2026'
+const DATE_MODIFIED = thisEdition && ROUNDUP_TEXT_REVIEWED > QUICK_COMPARISON_DATE ? ROUNDUP_TEXT_REVIEWED : QUICK_COMPARISON_DATE
+const PAGE_REVIEWED_LABEL = UPDATED
 const oldHeading = '13 Best AI Tools for YouTube Shorts (2026)'
 const SEARCH_TITLE = thisEdition ? 'Best AI Tool for Creating YouTube Shorts From Text | Kineo' : ROUNDUP_TITLE_1510
 const PAGE_HEADING = thisEdition ? 'What is the best AI tool for creating YouTube Shorts from text?' : oldHeading
@@ -102,6 +105,74 @@ type Tool = {
   fromScratch: string
   freeTier: string
   startingPrice: string
+}
+
+const QUICK_COMPARISON: Record<string, { strength: string; tradeoff: string; source: string }> = {
+  Kineo: {
+    strength: 'Makes a complete vertical Short with narration, matched visuals and captions from a topic or script.',
+    tradeoff: 'Focuses on producing a new Short. Bring an existing editor for timeline editing or a clipper for long recordings.',
+    source: '/pricing',
+  },
+  OpusClip: {
+    strength: 'Finds highlights in existing long videos and adds captions.',
+    tradeoff: 'The clipping workflow needs source footage.',
+    source: 'https://www.opus.pro/pricing',
+  },
+  'InVideo AI': {
+    strength: 'Offers prompt-based video creation and a timeline editor.',
+    tradeoff: 'Available generation models depend on the plan.',
+    source: 'https://invideo.io/pricing/',
+  },
+  Fliki: {
+    strength: 'Makes narrated videos from ideas, scripts or blog posts.',
+    tradeoff: 'The free plan limits exports to 720p with a watermark.',
+    source: 'https://fliki.ai/pricing',
+  },
+  Pictory: {
+    strength: 'Turns scripts, web pages or recordings into videos, with a separate idea-to-video workflow.',
+    tradeoff: 'Check plan allowances for video minutes and generative features.',
+    source: 'https://pictory.ai/pricing/',
+  },
+  HeyGen: {
+    strength: 'Creates videos with a digital presenter speaking your script.',
+    tradeoff: 'Free-plan exports are watermarked and capped at one minute each.',
+    source: 'https://www.heygen.com/pricing',
+  },
+  Crayo: {
+    strength: 'Bundles voiceover, AI images and exports for short-form workflows.',
+    tradeoff: 'Plans have separate allowances for exports, voiceover and AI images.',
+    source: 'https://crayo.ai/pricing',
+  },
+  AutoShorts: {
+    strength: 'Creates and schedules recurring faceless video series.',
+    tradeoff: 'The free tier is listed as temporarily paused.',
+    source: 'https://autoshorts.ai/',
+  },
+  StoryShort: {
+    strength: 'Builds a multi-scene video from a short prompt.',
+    tradeoff: 'Its Director chooses scenes and media. Review the assembled video for fit.',
+    source: 'https://storyshort.ai/',
+  },
+  ShortsPilot: {
+    strength: 'Creates narrated story videos and offers publishing to multiple platforms.',
+    tradeoff: 'Starter credits are limited. Slideshows and narrated videos are separate workflows.',
+    source: 'https://www.shortspilot.ai/',
+  },
+  SendShort: {
+    strength: 'Finds and captions highlights from a video link.',
+    tradeoff: 'The link-to-clips workflow needs the original recording.',
+    source: 'https://sendshort.ai/',
+  },
+  VEED: {
+    strength: 'Combines browser editing and AI video tools.',
+    tradeoff: 'Check the plan’s limits for AI generation and exports separately.',
+    source: 'https://www.veed.io/pricing',
+  },
+  Submagic: {
+    strength: 'Adds animated captions, B-roll and zooms.',
+    tradeoff: 'The captioning workflow needs an existing clip.',
+    source: 'https://www.submagic.co/pricing',
+  },
 }
 
 // Ranked shortlist. Positioning is drawn from each tool's real public category,
@@ -656,13 +727,13 @@ analyticsVariant: "citation_film_top_2411"}} /></CitationFilmProof></CitationFil
 
         {/* Comparison table */}
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 6px' }}>
-          Comparison table
+          Quick comparison
         </h2>
         <p style={{ color: MUTED, fontSize: '0.95rem', lineHeight: 1.6, margin: '0 0 16px' }}>
           What each tool does at a glance. &ldquo;From scratch&rdquo; means it can build a Short
           from just an idea with no source video.
         </p>
-        <div style={{ overflowX: 'auto', margin: '0 0 48px' }}>
+        <div role="region" aria-label="Quick comparison table" tabIndex={0} style={{ overflowX: 'auto', margin: '0 0 48px' }}>
           <table
             style={{
               width: '100%',
@@ -673,9 +744,10 @@ analyticsVariant: "citation_film_top_2411"}} /></CitationFilmProof></CitationFil
           >
             <thead>
               <tr>
-                {['Tool', 'What it does', 'From scratch?', 'Free tier', 'Starting price'].map((h) => (
+                {['Tool', 'What it does well', 'The catch', 'From scratch?', 'Free tier', 'Starting price', 'Checked'].map((h) => (
                   <th
                     key={h}
+                    scope="col"
                     style={{
                       textAlign: 'left',
                       padding: '10px 12px',
@@ -703,22 +775,33 @@ analyticsVariant: "citation_film_top_2411"}} /></CitationFilmProof></CitationFil
                     )}
                   </td>
                   <td style={{ padding: '10px 12px', borderBottom: '1px solid #E4E4E0', color: '#2A2F37' }}>
-                    {t.category}
+                    {QUICK_COMPARISON[t.name].strength}
                   </td>
                   <td style={{ padding: '10px 12px', borderBottom: '1px solid #E4E4E0', color: '#2A2F37' }}>
-                    {t.fromScratch}
+                    {QUICK_COMPARISON[t.name].tradeoff}
                   </td>
                   <td style={{ padding: '10px 12px', borderBottom: '1px solid #E4E4E0', color: '#2A2F37' }}>
-                    {t.freeTier}
+                    {t.name === 'Pictory' || t.name === 'VEED' ? 'Yes, in a separate generation workflow' : t.fromScratch}
+                  </td>
+                  <td style={{ padding: '10px 12px', borderBottom: '1px solid #E4E4E0', color: '#2A2F37' }}>
+                    {t.name === 'Kineo'
+                      ? activeFreeFirstFilmOfferSentence(OFFER) || 'See current eligibility in Studio'
+                      : t.name === 'AutoShorts' ? 'Listed, temporarily paused' : t.freeTier}
                   </td>
                   <td style={{ padding: '10px 12px', borderBottom: '1px solid #E4E4E0', color: '#2A2F37' }}>
                     {t.startingPrice}
+                  </td>
+                  <td style={{ padding: '10px 12px', borderBottom: '1px solid #E4E4E0' }}>
+                    <a href={QUICK_COMPARISON[t.name].source}><time dateTime={QUICK_COMPARISON_DATE}>{UPDATED}</time></a>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        <YouTubeShortsPolicies />
+        <FromScratchShortsDefinition />
 
         {/* Why Kineo #1 */}
         <section style={{ ...CARD, padding: '20px 20px', margin: '0 0 48px', borderColor: ACCENT }}>
