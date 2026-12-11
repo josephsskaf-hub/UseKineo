@@ -144,11 +144,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const entries = applyGratisOnda2Chatgpt1012Lastmod(applyGratisQueVende1012Lastmod(applyShortFilmSealLastmod(sitemapEntries())))
   const fluxReview = new Date(CITATION_FILM_REVIEW_LASTMOD)
   const reviewed1012 = new Set([
-    '/best-ai-shorts-generators',
-    '/faceless-video-generator',
-    '/free-ai-shorts/cartoon',
-    '/ai-video-generator/for/story-videos',
-    '/vs',
     '/ai-video-generator/seedance',
     '/gerador-de-shorts-gratis',
     '/text-to-video-shorts',
@@ -158,13 +153,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/how-much-do-instagram-reels-pay',
     '/ai-video-generator/kling-4',
   ])
+  const geminiComparisonPaths = new Set([
+    '/best-ai-shorts-generators',
+    '/faceless-video-generator',
+    '/free-ai-shorts/cartoon',
+    '/ai-video-generator/for/story-videos',
+    '/vs',
+  ])
+  const geminiComparisonReview = new Date('2026-12-11T02:50:00.000Z')
   const withFlux = entries.map(entry => {
-    if (reviewed1012.has(new URL(entry.url).pathname)) {
-      const path = new URL(entry.url).pathname
-      const review = new Date(path === '/free-ai-shorts/cartoon' ? '2026-12-11T02:50:00.000Z' : path === '/how-much-do-instagram-reels-pay' ? '2026-12-10T17:55:00.000Z' : '2026-12-10T12:00:00.000Z')
+    const path = new URL(entry.url).pathname
+    if (geminiComparisonPaths.has(path)) {
+      return entry.lastModified && new Date(entry.lastModified) >= geminiComparisonReview
+        ? entry : { ...entry, lastModified: geminiComparisonReview }
+    }
+    if (reviewed1012.has(path)) {
+      const review = new Date(path === '/how-much-do-instagram-reels-pay' ? '2026-12-10T17:55:00.000Z' : '2026-12-10T12:00:00.000Z')
       return entry.lastModified && new Date(entry.lastModified) >= review ? entry : { ...entry, lastModified: review }
     }
-    if (!CITATION_FILM_REVIEW_PATHS.has(new URL(entry.url).pathname)) return entry
+    if (!CITATION_FILM_REVIEW_PATHS.has(path)) return entry
     const previous = entry.lastModified ? new Date(entry.lastModified) : null
     return previous && previous >= fluxReview ? entry : { ...entry, lastModified: fluxReview }
   })
