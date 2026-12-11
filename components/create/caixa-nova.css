@@ -148,7 +148,7 @@
   .cx-conta{order:2}
   .cx-gerar{order:3;flex:1 1 100%;height:50px}
   .cx-menu-fundo{display:block;position:fixed;inset:0;z-index:105;background:rgba(0,0,0,.45)}
-  .cx-menu{position:fixed;inset:auto 0 0;z-index:106;width:auto;max-height:75dvh;margin:0;padding:16px 16px max(16px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.2)}
+  .cx-menu{position:fixed;inset:auto 0 var(--kineo-fixed-cookie-reserve,0px);z-index:106;width:auto;max-height:min(75dvh,calc(100dvh - var(--kineo-fixed-cookie-reserve,0px) - 12px));margin:0;padding:16px 16px max(16px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.2)}
   .cx-confianca{flex-direction:column;gap:6px}
   .cx-vitrine{--cx-cartao:clamp(146px,42%,180px)}
   .cx-fileira{gap:10px}

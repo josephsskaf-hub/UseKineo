@@ -8,7 +8,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import {
   CONSENT_API_PATH,
@@ -174,8 +174,29 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
   const inlineSlot = !panelOpen && noticeSlot?.isConnected ? noticeSlot : null
   const filmInline = pathname === '/create/film' && inlineSlot?.id === 'film-cookie-slot'
   const pricingInline = pathname === '/pricing' && inlineSlot?.id === 'pricing-cookie-slot'
+  const noticeRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = noticeRef.current
+    if (!element || !bannerVisible || panelOpen || inlineSlot) return
+    const root = document.documentElement
+    const property = '--kineo-fixed-cookie-reserve'
+    const measure = () => {
+      const reserve = Math.ceil(window.innerHeight - element.getBoundingClientRect().top) + 8
+      root.style.setProperty(property, `${reserve}px`)
+    }
+    measure()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    observer?.observe(element)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+      root.style.removeProperty(property)
+    }
+  }, [bannerVisible, panelOpen, inlineSlot])
   const notice = showUi ? (
         <div
+          ref={noticeRef}
           role="dialog"
           aria-modal="false"
           aria-labelledby="kineo-consent-title"
