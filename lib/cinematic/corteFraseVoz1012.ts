@@ -11,6 +11,14 @@ export type ModoCorteFraseVoz1012 = 'off' | 'internal' | 'public'
 export const CORTE_FRASE_VOZ_1012: ModoCorteFraseVoz1012 = 'internal'
 export const CORTE_FRASE_VOZ_1012_VERSAO = 'corte_frase_voz_1012_v2'
 
+// KINEO-RECUSA-NO-ESCALADOR-1112 [CEO 11/12 09:45, item 6] — a recusa do GPT ("I'm sorry, but I can't assist with that request.") no escalador da voz
+// (scaleVoiceoverScript) virava a NARRAÇÃO do filme do cliente: só a casa tinha a guarda, presa ao corte de frase. Chave própria, separada do corte:
+// ligada, a recusa conta como a falha do GPT (o mesmo caminho do timeout de sempre daquela conta); resposta que não é recusa fica byte a byte.
+export type ModoRecusaNoEscalador1112 = 'off' | 'internal' | 'public'
+export const RECUSA_NO_ESCALADOR_1112: ModoRecusaNoEscalador1112 = 'internal'
+export const recusaNoEscaladorLigada1112 = (modo: ModoRecusaNoEscalador1112, contaDaCasa: boolean): boolean =>
+  modo === 'public' || (modo === 'internal' && contaDaCasa === true)
+
 export const corteFraseVozLigado1012 = (modo: ModoCorteFraseVoz1012, contaDaCasa: boolean): boolean =>
   modo === 'public' || (modo === 'internal' && contaDaCasa === true)
 

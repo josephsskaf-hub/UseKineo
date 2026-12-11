@@ -225,11 +225,11 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
       ok(rede.chamou && rede.depois <= 37 && TL.narrationWordCount(rede.texto) === rede.depois && !rede.erro, `CF-7 [LLM ${modo}] casa, 2ª passada do teto: ${rede.antes} → ${rede.depois} (teto 37)`)
       // paridade: cliente externo = 'off' byte a byte (o corte cego de antes, ou a mesma resposta do GPT)
       const ext = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37 })
-      const off = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37, contaDaCasa: true, modoCorteFrase: 'off' })
+      const off = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37, contaDaCasa: true, modoCorteFrase: 'off', modoRecusa: 'off' /* KINEO-RECUSA-NO-ESCALADOR-1112: off = o de antes */ })
       const antes = modo === 'erro' ? TL.joinNarrationTokens(TL.narrationTokens(ROTEIRO_115_SUBORDINADA_SEM_PONTO).slice(0, 32)) : RECUSA_DO_LLM
       ok(ext === off && ext === antes, `CF-7 [LLM ${modo}] cliente externo = off = o comportamento de antes, byte a byte`)
       const ext2 = await RB.garantirTetoNoEscalador0912({ texto: ROTEIRO_115_SUBORDINADA_SEM_PONTO, alvo: 32, teto: 37, contar: (t) => TL.narrationWordCount(t), escalar: (t, alvo, teto) => COMP.scaleVoiceoverScript(t, alvo, { teto }) })
-      const off2 = await RB.garantirTetoNoEscalador0912({ texto: ROTEIRO_115_SUBORDINADA_SEM_PONTO, alvo: 32, teto: 37, contar: (t) => TL.narrationWordCount(t), escalar: (t, alvo, teto) => COMP.scaleVoiceoverScript(t, alvo, { teto, contaDaCasa: true, modoCorteFrase: 'off' }) })
+      const off2 = await RB.garantirTetoNoEscalador0912({ texto: ROTEIRO_115_SUBORDINADA_SEM_PONTO, alvo: 32, teto: 37, contar: (t) => TL.narrationWordCount(t), escalar: (t, alvo, teto) => COMP.scaleVoiceoverScript(t, alvo, { teto, contaDaCasa: true, modoCorteFrase: 'off', modoRecusa: 'off' /* KINEO-RECUSA-NO-ESCALADOR-1112: off = o de antes */ }) })
       ok(JSON.stringify(ext2) === JSON.stringify(off2), `CF-7 [LLM ${modo}] 2ª passada: cliente externo = off, byte a byte`)
       // uma frase só de 115 palavras com ponto final (a "1ª frase inteira" de antes = 115): também no teto
       const umaFrase = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO + '.', 32, { teto: 37, contaDaCasa: true })
@@ -238,7 +238,7 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
       const ganchoLongo = 'The radio crackled once and then the whole harbor went completely silent. Fishermen ran toward the dark pier. Nobody answered. The coast guard boat left the dock at midnight with four divers aboard.'
       const g = await COMP.scaleVoiceoverScript(ganchoLongo, 16, { contaDaCasa: true })
       ok(TL.narrationWordCount(g) <= 16 && g.startsWith('The radio crackled once and then the whole harbor went completely silent.') && !/sorry/i.test(g), `CF-7 [LLM ${modo}] gancho de 12 + corpo no alvo 16: ${TL.narrationWordCount(g)} palavras ("${g}")`)
-      const gExt = await COMP.scaleVoiceoverScript(ganchoLongo, 16), gOff = await COMP.scaleVoiceoverScript(ganchoLongo, 16, { contaDaCasa: true, modoCorteFrase: 'off' })
+      const gExt = await COMP.scaleVoiceoverScript(ganchoLongo, 16), gOff = await COMP.scaleVoiceoverScript(ganchoLongo, 16, { contaDaCasa: true, modoCorteFrase: 'off', modoRecusa: 'off' /* KINEO-RECUSA-NO-ESCALADOR-1112: off = o de antes */ })
       ok(gExt === gOff, `CF-7 [LLM ${modo}] gancho: cliente externo = off, byte a byte`)
     } finally { MODO_LLM = 'erro' }
   }
@@ -286,6 +286,45 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
     'CF-6 compose/route.ts não repassa contaDaCasa: true para garantirTetoNoEscalador0912 (:3034)',
   )
 
+  // ── CF-9 KINEO-RECUSA-NO-ESCALADOR-1112 [CEO 11/12 09:45, item 6] — a recusa do GPT não vira a narração do CLIENTE ──
+  // Ligada para o cliente ('public'), a recusa segue o caminho da falha do GPT de sempre daquele cliente (o mesmo do timeout), byte a byte;
+  // a resposta que não é recusa fica byte a byte; na chave de nascença ('internal') o cliente segue o de hoje; a casa segue o corte.
+  ok(C.RECUSA_NO_ESCALADOR_1112 === 'internal', `CF-9 a chave da recusa nasce 'internal' (veio ${C.RECUSA_NO_ESCALADOR_1112})`)
+  ok(C.recusaNoEscaladorLigada1112('internal', true) && !C.recusaNoEscaladorLigada1112('internal', false) && C.recusaNoEscaladorLigada1112('public', false) && !C.recusaNoEscaladorLigada1112('off', true), 'CF-9 recusaNoEscaladorLigada1112: internal só na casa, public para todos, off ninguém')
+  const GANCHO_E_CORPO_1112 = `A storm was coming to the quiet harbor town. ${ROTEIRO_115_SUBORDINADA_SEM_PONTO}`
+  for (const [nome, roteiro, opcoes] of [
+    ['roteiro inteiro com teto', ROTEIRO_115_SUBORDINADA_SEM_PONTO, { teto: 37 }],
+    ['gancho + corpo com teto', GANCHO_E_CORPO_1112, { teto: 37 }],
+    ['roteiro inteiro sem teto (generate-avatar, unlock)', ROTEIRO_115_SUBORDINADA_SEM_PONTO, {}],
+    ['gancho + corpo sem teto', GANCHO_E_CORPO_1112, {}],
+  ]) {
+    try {
+      MODO_LLM = 'erro'
+      const falhaCliente = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes })
+      MODO_LLM = 'recusa'
+      const publico = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, modoRecusa: 'public' })
+      ok(publico === falhaCliente && !/sorry|assist/i.test(publico), `CF-9 [${nome}] cliente com a chave ligada: a recusa segue a falha do GPT (veio "${publico.slice(0, 80)}")`)
+      const nascenca = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes })
+      const desligada = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, modoRecusa: 'off' })
+      ok(nascenca === desligada, `CF-9 [${nome}] cliente na chave de nascença = off, byte a byte`)
+      const casaSemCorte = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, contaDaCasa: true, modoCorteFrase: 'off' })
+      MODO_LLM = 'erro'
+      const casaSemCorteFalha = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, contaDaCasa: true, modoCorteFrase: 'off' })
+      ok(casaSemCorte === casaSemCorteFalha && !/sorry|assist/i.test(casaSemCorte), `CF-9 [${nome}] casa com o corte desligado: a chave própria barra a recusa (veio "${casaSemCorte.slice(0, 80)}")`)
+      MODO_LLM = 'longo'
+      const pubLongo = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, modoRecusa: 'public' })
+      const offLongo = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, modoRecusa: 'off' })
+      ok(pubLongo === offLongo && pubLongo.includes(RESPOSTA_LONGA_48), `CF-9 [${nome}] resposta que não é recusa: ligada = desligada, byte a byte`)
+    } finally { MODO_LLM = 'erro' }
+  }
+  {
+    MODO_LLM = 'recusa'
+    try {
+      const rede = await RB.garantirTetoNoEscalador0912({ texto: ROTEIRO_115_SUBORDINADA_SEM_PONTO, alvo: 32, teto: 37, contar: (x) => TL.narrationWordCount(x), escalar: (x, alvo, teto) => COMP.scaleVoiceoverScript(x, alvo, { teto, modoRecusa: 'public' }) })
+      ok(!/sorry|assist/i.test(rede.texto) && rede.depois <= 37, `CF-9 2ª passada do teto (cliente, ligada): a recusa não entra (${rede.antes} → ${rede.depois})`)
+    } finally { MODO_LLM = 'erro' }
+  }
+
   return { f, okCount }
 }
 
@@ -315,14 +354,18 @@ const MUT_ARQ = [
   ['M17 cortarVozNoTeto1012 sem as frases inteiras seguintes', MOD_CORTE, (s) => s.replace('  if (cabe(seguintes)) return seguintes\n', '')],
   ['M18 cortarVozNoTeto1012 devolve o texto inteiro quando nada completo cabe', MOD_CORTE, (s) => s.replace('const tokens = narrationTokens(limpo).slice(0, teto)', 'const tokens = narrationTokens(limpo)')],
   ['M19 cortarVozNoTeto1012 sem limpar a cauda (volta ao corte cego no teto)', MOD_CORTE, (s) => s.replace('  if (cabe(comeco)) return comeco\n', '')],
-  ['M20 a recusa do GPT vira narração da casa (texto inteiro)', MOD_COMPOSE, (s) => s.replace('if (scaled && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaled))) return noLimite1012(scaled)', 'if (scaled) return noLimite1012(scaled)') /* v4: reancorado só no texto */],
-  ['M21 a recusa do GPT vira narração da casa (corpo)', MOD_COMPOSE, (s) => s.replace('if (scaledBody && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaledBody))) return', 'if (scaledBody) return')],
+  ['M20 a recusa do GPT vira narração da casa (texto inteiro)', MOD_COMPOSE, (s) => s.replace('if (scaled && !(recusaBarrada1112 && looksLikeModelRefusal(scaled))) return noLimite1012(scaled)', 'if (scaled) return noLimite1012(scaled)') /* v4: reancorado só no texto */],
+  ['M21 a recusa do GPT vira narração da casa (corpo)', MOD_COMPOSE, (s) => s.replace('if (scaledBody && !(recusaBarrada1112 && looksLikeModelRefusal(scaledBody))) return', 'if (scaledBody) return')],
   ['M22 o corpo volta ao piso de 8 palavras (gancho + corpo passa do alvo)', MOD_COMPOSE, (s) => s.replace('cortarVozEmFraseInteira1012(body, targetWords - hookWords) || frasesInteirasQueCabem1012(body, targetWords - hookWords)', 'cortarVozEmFraseInteira1012(body, bodyTargetWords) || frasesInteirasQueCabem1012(body, bodyTargetWords)')],
   ['M23 o corpo aceita fragmento do começo (Although the water was rising.)', MOD_COMPOSE, (s) => s.replace('|| frasesInteirasQueCabem1012(body, targetWords - hookWords)', '|| cortarVozNoTeto1012(body, targetWords - hookWords)')],
   ['M24 frasesInteirasQueCabem1012 quebra em abreviação', MOD_CORTE, (s) => s.replace('      if (ABREV_FIM_1012_RE.test(semAspas)) continue\n      const depois = limpo.slice(fimIdx).trimStart()\n      if (INICIAL_FIM_1012_RE.test(semAspas) && /^[A-Z]/.test(depois)) continue\n    }\n    const frase', '    }\n    const frase')],
   ['M25 v4: gancho + corpo aceito sem limite (48 passa)', MOD_COMPOSE, (s) => s.replace('return noLimite1012(`${hook} ${scaledBody}`.trim())', 'return (`${hook} ${scaledBody}`.trim())')],
   ['M26 v4: roteiro inteiro aceito sem limite (48 passa)', MOD_COMPOSE, (s) => s.replace('return noLimite1012(scaled)', 'return (scaled)')],
   ['M27 v4: limite ignora o teto (só +25 % do alvo)', MOD_COMPOSE, (s) => s.replace('const limite1012 = teto != null ? Math.min(hi, teto) : hi', 'const limite1012 = hi')],
+  ['M29 recusa: a chave própria não barra nada (só o corte barra)', MOD_COMPOSE, (s) => s.replace('const recusaBarrada1112 = corteFraseAtivo1012 || recusaNoEscaladorLigada1112(', 'const recusaBarrada1112 = corteFraseAtivo1012 || false && recusaNoEscaladorLigada1112(')],
+  ['M30 recusa: a chave nasce public (cliente muda antes da prova)', MOD_CORTE, (s) => s.replace("export const RECUSA_NO_ESCALADOR_1112: ModoRecusaNoEscalador1112 = 'internal'", "export const RECUSA_NO_ESCALADOR_1112: ModoRecusaNoEscalador1112 = 'public'")],
+  ['M31 recusa: a chave barra também resposta que não é recusa', MOD_COMPOSE, (s) => s.replace('if (scaled && !(recusaBarrada1112 && looksLikeModelRefusal(scaled))) return', 'if (scaled && !recusaBarrada1112) return')],
+  ['M32 recusa: internal liga para todos', MOD_CORTE, (s) => s.replace("modo === 'public' || (modo === 'internal' && contaDaCasa === true)\n\n", "modo === 'public' || modo === 'internal'\n\n").replace("  modo === 'public' || (modo === 'internal' && contaDaCasa === true)\n", "  modo === 'public' || modo === 'internal'\n")],
   ['M28 v4: o limite vale também para o cliente', MOD_COMPOSE, (s) => s.replace('(corteFraseAtivo1012 && narrationTokens(t).length > limite1012 ?', '(narrationTokens(t).length > limite1012 ?')],
 ]
 

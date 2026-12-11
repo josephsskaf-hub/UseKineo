@@ -26,6 +26,7 @@ import { probeMp4DurationSeconds } from '@/lib/mp4Duration'
 import { falarNumerosParaTts } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: número por extenso só no que vai à TTS
 import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
 import { limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
+import { RECUSA_NO_ESCALADOR_1112, recusaNoEscaladorLigada1112, type ModoRecusaNoEscalador1112 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-RECUSA-NO-ESCALADOR-1112
 import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
 import { looksLikeModelRefusal } from '@/lib/modelRefusal' // KINEO-CORTE-FRASE-VOZ-1012 v3 — na casa, a recusa do GPT é falha do escalador, não narração
 export { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 }
@@ -488,10 +489,13 @@ export function targetWordCount(duration: number): number {
  * Falls back to a hard word-slice if the model call fails — we never want
  * compose to die because of a script-scaling step.
  */
-export async function scaleVoiceoverScript(rawScript: string, targetWords: number, opts?: { teto?: number | null; contaDaCasa?: boolean; modoCorteFrase?: ModoCorteFraseVoz1012 }): Promise<string> {
+export async function scaleVoiceoverScript(rawScript: string, targetWords: number, opts?: { teto?: number | null; contaDaCasa?: boolean; modoCorteFrase?: ModoCorteFraseVoz1012; modoRecusa?: ModoRecusaNoEscalador1112 }): Promise<string> {
   const cleanInput = (rawScript ?? '').trim()
   if (!cleanInput) return ''
   const corteFraseAtivo1012 = corteFraseVozLigado1012(opts?.modoCorteFrase ?? CORTE_FRASE_VOZ_1012, opts?.contaDaCasa === true) // KINEO-CORTE-FRASE-VOZ-1012
+  // KINEO-RECUSA-NO-ESCALADOR-1112 — a recusa do GPT nunca vira narração: com o corte (casa, v3) ou com a chave própria (cliente). Ligada, a recusa segue o
+  // caminho da falha do GPT daquela conta; desligada (cliente com a chave em 'internal' ou 'off'), byte a byte o de antes.
+  const recusaBarrada1112 = corteFraseAtivo1012 || recusaNoEscaladorLigada1112(opts?.modoRecusa ?? RECUSA_NO_ESCALADOR_1112, opts?.contaDaCasa === true)
 
   const words = narrationTokens(cleanInput) // KINEO-IDIOMAS-FORMATOS-2410
   // If already close to target (±15%), don't bother round-tripping to OpenAI.
@@ -555,7 +559,7 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
         { timeout: 20000 }
       )
       const scaledBody = completion.choices[0]?.message?.content?.trim() ?? ''
-      if (scaledBody && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaledBody))) return noLimite1012(`${hook} ${scaledBody}`.trim()) // KINEO-CORTE-FRASE-VOZ-1012 v3: recusa na casa → fallback; v4: gancho + corpo no limite
+      if (scaledBody && !(recusaBarrada1112 && looksLikeModelRefusal(scaledBody))) return noLimite1012(`${hook} ${scaledBody}`.trim()) // KINEO-CORTE-FRASE-VOZ-1012 v3: recusa na casa → fallback; v4: gancho + corpo no limite
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       console.error('[compose] scaleVoiceoverScript (body-only) failed, falling back:', msg)
@@ -600,7 +604,7 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
       { timeout: 20000 }
     )
     const scaled = completion.choices[0]?.message?.content?.trim() ?? ''
-    if (scaled && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaled))) return noLimite1012(scaled) // KINEO-CORTE-FRASE-VOZ-1012 v3: recusa na casa → fallback; v4: no limite
+    if (scaled && !(recusaBarrada1112 && looksLikeModelRefusal(scaled))) return noLimite1012(scaled) // KINEO-CORTE-FRASE-VOZ-1012 v3: recusa na casa → fallback; v4: no limite
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     console.error('[compose] scaleVoiceoverScript failed, falling back:', msg)
