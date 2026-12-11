@@ -232,7 +232,17 @@ assert.match(meta.description, /Cartoon editor for series uses paid plan credits
 const faq = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
 assert.match(faq.mainEntity[0].acceptedAnswer.text, /Cartoon editor uses paid plan credits/)
 for (const niche of ['ocean', 'money', 'localbusiness']) {
-  assert.equal(renderToStaticMarkup(candidate.default(params(niche))), renderToStaticMarkup(baseline.default(params(niche))), niche)
+  const current = renderToStaticMarkup(candidate.default(params(niche)))
+  const previous = renderToStaticMarkup(baseline.default(params(niche)))
+  if (niche === 'localbusiness') {
+    assert.equal(current, previous, 'business ad intake keeps its own layout')
+  } else {
+    const content = (markup, pattern) => (markup.match(pattern) ?? []).sort()
+    assert.match(current, /data-kineo="arrival-fold"/, niche)
+    assert.deepEqual(content(current, /<h1\b[^>]*>[^<]*<\/h1>/g), content(previous, /<h1\b[^>]*>[^<]*<\/h1>/g), niche)
+    assert.deepEqual(content(current, /<p\b[^>]*>[\s\S]*?<\/p>/g), content(previous, /<p\b[^>]*>[\s\S]*?<\/p>/g), niche)
+    assert.deepEqual(content(current, /<script type="application\/ld\+json">[\s\S]*?<\/script>/g), content(previous, /<script type="application\/ld\+json">[\s\S]*?<\/script>/g), niche)
+  }
   assert.deepEqual(candidate.generateMetadata(params(niche)), baseline.generateMetadata(params(niche)), niche)
 }
 

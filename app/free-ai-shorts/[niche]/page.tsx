@@ -1,3 +1,4 @@
+import ArrivalFold from '@/components/seo/ArrivalFold'
 import { BuyerBatch2Lead, BuyerBatch2Details } from '@/components/seo/BuyerQuestions2111'
 // #478 — Programmatic SEO landing pages per niche. Targets long-tail, high-intent
 // searches like "free AI [finance] shorts generator" / "faceless [history] video
@@ -600,6 +601,34 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         { n: '3', t: 'Download & post', d: 'Get a vertical 9:16 MP4 in a few minutes, ready for YouTube Shorts, TikTok or Reels.' },
       ]
 
+  const heading = (<h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: 0 }}>
+              {n.h1}
+            </h1>)
+  const directAnswer = params.niche === 'horror' ? <CitationDirectAnswer page="horror" /> : <p style={{ fontSize: '1.02rem', color: '#2A2F37', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
+            {n.intro}
+          </p>
+  const topicForm = (
+    <TopicGeneratorForm
+              campaign={campaign}
+              source={campaign}
+              formId={starterId}
+              creationIntent={OFFER.reverseTrial ? 'trial_best' : 'fast'}
+              examples={n.ideas.slice(0, 3)}
+              copy={{
+                label: isHorror ? 'What should your horror Short be about?' : `What should your free ${n.label} Short be about?`,
+                placeholder: `Type any ${n.label.toLowerCase()} topic or paste your script`,
+                submit: isHorror ? 'Prepare my horror Short' : 'Create my free Short',
+                examplesLabel: `${n.label} ideas`,
+                note: isHorror ? 'Your idea stays attached through signup. Review the script, duration and available options before generating.' : ft(
+                  OFFER,
+                  'Your idea is carried into signup so the first Fast video can start without a card.',
+                  // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — a frase antiga do recuo para o motor rápido prometia o Kineo 1, fora da entrada desde 29/09.
+                  `Your idea stays attached through signup and becomes your ${FREE_FILM_LABEL}, watermarked, no card.`,
+                ),
+              }}
+            />
+  )
+
   return (
     <main className={PAGINA_CLARA_CLASSE + (isHorror ? ' kpl-citation-format-2411' : '')} data-cartoon-landing={isCartoon ? '' : undefined} style={{ minHeight: '100vh', background: isHorror ? 'var(--cfh-bg)' : PAGINA_CLARA_FUNDO, color: isHorror ? 'var(--kpl-text)' : '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       {isCartoon && <style>{'.kpl[data-cartoon-landing] .kpc-caixa{display:none}'}</style>}
@@ -619,17 +648,11 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         </Link>
 
         {/* Hero */}
-        <section style={{ marginTop: 36, textAlign: 'center' }}>
-          {!isCartoon && (
-            <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: 0 }}>
-              {n.h1}
-            </h1>
-          )}
-          {isCartoon && <ChatgptCitaAnswer0712 path="/free-ai-shorts/cartoon" align="center" />}
-          {params.niche === 'horror' ? <CitationDirectAnswer page="horror" /> : <p style={{ fontSize: '1.02rem', color: '#2A2F37', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
-            {n.intro}
-          </p>}
-          {isHorror && <FirstFilmIdea1012 campaign={campaign} example="Every night, the last train stops at a station missing from the map. Tonight, someone is waiting for me." />}
+        <section style={{ marginTop: isCartoon || isLocalBusiness ? 36 : 12, textAlign: 'center' }}>
+          {!isCartoon && (isLocalBusiness ? heading : (
+            <ArrivalFold heading={heading} form={isHorror ? <FirstFilmIdea1012 campaign={campaign} example="Every night, the last train stops at a station missing from the map. Tonight, someone is waiting for me." /> : topicForm} plans={<Link href="/pricing">See plans &amp; credits</Link>} />
+          ))}
+          {isLocalBusiness && directAnswer}
           {isHorror && <CitationFilmFacts0312 />}
           <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
           {!isCartoon && <>
@@ -725,25 +748,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           {isLocalBusiness ? (
             <LocalBusinessAdBrief />
           ) : (
-            <TopicGeneratorForm
-              campaign={campaign}
-              source={campaign}
-              formId={starterId}
-              creationIntent={OFFER.reverseTrial ? 'trial_best' : 'fast'}
-              examples={n.ideas.slice(0, 3)}
-              copy={{
-                label: isHorror ? 'What should your horror Short be about?' : `What should your free ${n.label} Short be about?`,
-                placeholder: `Type any ${n.label.toLowerCase()} topic or paste your script`,
-                submit: isHorror ? 'Prepare my horror Short' : 'Create my free Short',
-                examplesLabel: `${n.label} ideas`,
-                note: isHorror ? 'Your idea stays attached through signup. Review the script, duration and available options before generating.' : ft(
-                  OFFER,
-                  'Your idea is carried into signup so the first Fast video can start without a card.',
-                  // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — a frase antiga do recuo para o motor rápido prometia o Kineo 1, fora da entrada desde 29/09.
-                  `Your idea stays attached through signup and becomes your ${FREE_FILM_LABEL}, watermarked, no card.`,
-                ),
-              }}
-            />
+            isHorror ? topicForm : null
           )}
           </>}
         </section>
@@ -751,7 +756,9 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         {isHorror && <BuyerBatch2Lead page="horror" />}
 
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — o filme velho da casa (NicheHouseFilm) saiu da tela; entra a vitrine atual (a mesma da /claude-connector). */}
-        <PaginaClaraVitrine />
+        <PaginaClaraVitrine hideEngineBadges />
+        {isCartoon && <ChatgptCitaAnswer0712 path="/free-ai-shorts/cartoon" align="center" />}
+        {!isLocalBusiness && directAnswer}
         {params.niche === 'horror' && <BuyerBatch2Details page="horror" standaloneFaq />}
         {params.niche === 'horror' ? <CitationDetails page="horror" /> : null}
 

@@ -183,7 +183,7 @@ const MUTANTS = [
   ['M3 volta rótulo para Try my first film -> falha R1', sub(OFFER, "'Make my free cartoon-style film →'", "'Try my first film →'")],
   ['M4 põe See Cartoon plans dentro de .nc-hero em país elegível -> falha R2', sub(OFFER, '<div className="nc-composer-row">', '<div className="nc-composer-row"><a href="#plans">See Cartoon plans</a>')],
   ['M5 vaza preço literal $9 -> falha R4', sub(OFFER, 'Open the paid Cartoon editor →', 'Open the paid Cartoon editor ($9) →')],
-  ['M6 move ChatgptCitaAnswer0712 acima de CartoonLandingOffer -> falha R1', sub(PAGE, '          {isCartoon && <ChatgptCitaAnswer0712', '          {/* moved */}\n          {false && <ChatgptCitaAnswer0712')],
+  ['M6 suprime a resposta citável após a dobra -> falha R1', sub(PAGE, '{isCartoon && <ChatgptCitaAnswer0712', '{false && <ChatgptCitaAnswer0712')],
 ]
 
 for (const [label, rep] of MUTANTS) {
