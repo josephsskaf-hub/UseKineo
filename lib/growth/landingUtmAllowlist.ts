@@ -24,6 +24,8 @@ export const APPROVED_LANDING_UTM_MEDIUMS: ReadonlySet<string> = new Set([
 export const APPROVED_LANDING_UTM_CAMPAIGNS: ReadonlySet<string> = new Set([
   // Dia do Impulso (11/12 e repetição 15–16/12)
   'impulso',
+  // Tarefa kineo-youtube-3-por-dia (11 a 24/12) mede por utm_campaign=misterio_1012; fora da lista o rótulo virava null.
+  'misterio_1012',
   // Ponte (Instagram DM / Bio / YouTube / marca-d'água)
   'ponte_1012',
   'bio',
