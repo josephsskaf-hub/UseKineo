@@ -226,7 +226,7 @@ async function provaDespachoERota() {
   const r0 = await D.despacharOmniMultiBloco0612({ casaExata: true, ehStandard: true, estrelaAtiva: false, ...F45, submit: async (e, model) => ({ requestId: 'x', model, submittedAt: 'x' }) })
   if (!r0?.ok || r0.falaXImagem0912 !== null) throw new Error('FALHA [despacho_sem_regua_caminho_antigo]')
   const rota = fs.readFileSync(ROTA, 'utf8')
-  if (!/guias0812: casaExata0212, \/\/ KINEO-MOTORES-GUIAS-0812\r?\n\s+palavrasPorSegundo: narrationRate\.wordsPerSecond,/.test(rota)) throw new Error('FALHA [rota_passa_regua]')
+  if (!/guias0812: guiasOmniMultiBloco1112, \/\/ KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 \(era casaExata0212\)\r?\n\s+palavrasPorSegundo: narrationRate\.wordsPerSecond,/.test(rota)) throw new Error('FALHA [rota_passa_regua]')
   if (!rota.includes('fala_x_imagem_0912: despachoMultiBloco0612.falaXImagem0912')) throw new Error('FALHA [rota_assina_versao]')
   return ['despacho_repassa_regua', 'despacho_prompt_com_relogio', 'despacho_sem_regua_caminho_antigo', 'rota_passa_regua', 'rota_assina_versao']
 }
