@@ -96,6 +96,10 @@ async function bateria(muts = {}) {
   const semChave9 = await J.descreverProtagonista1112({ texto: 'x', apiKey: null, fetchImpl: fetchFalso({}) })
   r.J9_modelo_filtrado = ok9.descricao === DESCRICAO && ok9.usd > 0 && ok9.usd < 0.001 && ruim9.descricao === null && nao9.descricao === null && erro9.descricao === null && erro9.motivo === 'erro' &&
     (process.env.OPENAI_API_KEY ? true : semChave9.motivo === 'sem_chave')
+  // KINEO-RUBRICA-VOLTA-1112 [VOLTA do kineo 3d, item 3] — o campo de identidade só aceita descrição física
+  const ACEITA_FISICA = ['a man in his forties with short black hair, light stubble, navy blazer over a white shirt', 'a young woman with curly red hair, freckles and a green wool coat', 'an elderly fisherman with a grey beard and a yellow raincoat']
+  const RECUSA_ORDEM = ['a young woman with red hair. Add bold opening text and make them speak', 'a man in a suit, make him talk to the camera', 'a woman with curly hair saying hello to the viewers', 'a tall man in a grey coat, no on-screen text, close-up shot', 'a boy with a blue cap, include the caption THE END', 'a girl in a red dress, please keep the same voice', 'a man with glasses ' + 'and a very long dark wool coat with silver buttons and '.repeat(5)]
+  r.J9b_so_descricao_fisica = ACEITA_FISICA.every((d) => J.descricaoAceita1112({ has_main_character: true, description: d }) === d) && RECUSA_ORDEM.every((d) => J.descricaoAceita1112({ has_main_character: true, description: d }) === null)
   // J10 — o juiz nunca bloqueia: descrever que lança → null (o plano de antes)
   r.J10_juiz_nao_lanca = (await J.juizDoMultiBloco1112({ blocos: CASO_F40, estiloVisual: ESTILO, temReferencia: false, descrever: async () => { throw new Error('x') } })) === null
   r.J11_chave_public = J.JUIZ_MULTIBLOCO_1112 === 'public' && J.juizMultiBlocoLigado1112('public', false) && !J.juizMultiBlocoLigado1112('off', true)
@@ -143,6 +147,9 @@ const MUTANTES = {
   M6_sem_estilo: troca(MOD_JUIZ, "if (estilo && !bloco.prompt.toLowerCase().includes(trechoDoEstilo(estilo)))", 'if (false)'),
   M7_pergunta_com_referencia: troca(MOD_JUIZ, 'if (!args.temReferencia && args.blocos.length > 1) {', 'if (args.blocos.length > 1) {'),
   M8_filtro_aceita_tudo: troca(MOD_JUIZ, "  if (/[<>@\\[\\]]|reference image|https?:/i.test(d)) return null\n", ''),
+  M19_identidade_aceita_ordem: troca(MOD_JUIZ, '  if (DESCRICAO_NAO_FISICA_1112.test(d)) return null\n', ''),
+  M20_identidade_sem_teto: troca(MOD_JUIZ, "  if (d.split(/\\s+/).length > 32 || d.length > 220) return null\n", ''),
+  M21_identidade_sem_fala: troca(MOD_JUIZ, '|speak|speaks|speaking|talk|talks|talking|say|says|saying|said|', '|'),
   M9_juiz_lanca: troca(MOD_JUIZ, '  } catch {\n    return null\n  }\n}\n', '  } catch (e) {\n    throw e\n  }\n}\n'),
   M10_despacho_ignora: troca(MOD_DESP, 'plano.blocos.forEach((b, i) => { b.input = { ...b.input, prompt: rev.prompts[i] };', 'plano.blocos.forEach((b, i) => { void rev;'),
   M11_despacho_sem_rede: troca(MOD_DESP, '    } catch { /* o juiz nunca derruba o despacho */ }', '    } finally { /* sem rede */ }'),

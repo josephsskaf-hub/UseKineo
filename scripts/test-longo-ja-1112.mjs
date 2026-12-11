@@ -46,6 +46,15 @@ const HISTORIA_QUE_FICA = [
   'The banner appears above the stadium as fans cheer.',
   'The title appears to be fake.', // contraprova da CEO, 30º envio: "appear to" é parecer
   'Her logo appeared to fade over the years.',
+  // KINEO-RUBRICA-VOLTA-1112 [VOLTA do kineo 3d, CEO 17:08] — objeto da história e continuação ficam; "into" é história
+  'The logo appears on the sealed envelope and reveals her father was there.',
+  'A watermark appears on the forged bill when held to the lamp.',
+  'The logo appears on the old envelope.',
+  'Cut into the wood slowly.',
+  'Fade into the crowd.',
+  'Dissolve into tears.',
+  'Cut to the chase.', // mata rub_m2 (a exceção "the chase" some)
+  'A new text appears.', // mata rub_m1 ("text" sozinho volta à lista)
 ]
 const RUBRICAS_QUE_SAEM = [
   'Cut to the airport.',
@@ -58,6 +67,9 @@ const RUBRICAS_QUE_SAEM = [
   'The TikTok logo is shown.',
   'The title appears.',
   'A logo appears to the left of the frame.',
+  'A logo appears in the top right corner.',
+  'The watermark appears on screen.',
+  'The end card slides in over the final shot.',
   'On screen, the words appear one by one.',
   'Flashback to autumn leaves...', // o mesmo 4af81525, ~5 s
 ]
@@ -80,6 +92,8 @@ function bateriaRubrica(R, P, rota) {
     R4: RUBRICAS_QUE_SAEM.every((f) => R.ehRubrica1112(f)) && R.ehRubrica1112('[Pexels: city at night]') && !R.ehRubrica1112(''),
     R5: R.roteiroSemRubrica1112(HISTORIA_QUE_FICA.join('\r\n')).script === HISTORIA_QUE_FICA.join('\r\n') && R.roteiroSemRubrica1112(`Ethan leaves.\r\n${RUBRICAS_QUE_SAEM[0]} Emma cries.`).script === 'Ethan leaves.\r\nEmma cries.',
     R6: rc.cenas.length === 1 && rc.cenas[0] === 0 && cenas[0].voiceover === 'Ethan walks away.' && cenas[0].caption === 'CAP:Ethan walks away.' && cenas[1].voiceover === 'Emma smiles.' && rcm.cenas.length === 0 && cenasMudas[0].voiceover === 'Fade to black.',
+    // KINEO-RUBRICA-VOLTA-1112 item 2 — cena só de rubrica perde a fala (como cenasSemMetaTexto); a única cena com fala fica
+    R9: (() => { const cs = [{ voiceover: 'An Instagram logo appears.', caption: 'An Instagram logo appears.' }, { voiceover: 'Emma smiles.', caption: 'Emma smiles.' }]; const r = R.cenasSemRubrica1112(cs, (x) => `CAP:${x}`); return r.removidas.length === 1 && r.cenas.join() === '0' && cs[0].voiceover === '' && cs[0].caption === 'CAP:' && cs[1].voiceover === 'Emma smiles.' })(),
     R7: R.RUBRICA_NAO_VIRA_FALA_1112 === 'public' && R.rubricaLigada1112('public', false) && !R.rubricaLigada1112('off', true) && !R.rubricaLigada1112('internal', false) && R.rubricaLigada1112('internal', true),
     // a rota: o roteiro é limpo ANTES do parse (voz, legenda, blocos e pedido ao motor leem dele), para todas as contas, no
     // verbatim e no "use my script"; as cenas escritas pela IA cena a cena também, antes do rótulo de falante
@@ -155,8 +169,6 @@ const base = roda()
 for (const [k, v] of Object.entries(base)) checa(k, v === true)
 
 const troca = (rel, de, para) => ({ [rel]: (s) => { if (s.split(de).length !== 2) throw new Error(`âncora do mutante ausente: ${de.slice(0, 70)}`); return s.replace(de, para) } })
-// KINEO-RUBRICA-ESTREITA-1112 (30º envio) — a exceção "appear to + verbo" exatamente como está no módulo
-const NEG_APPEAR_TO = String.raw`(?!\s+to\s+(?!(?:the|a|an|its|his|her|their|our|my|your|this|that|each|every|left|right|top|bottom|center|centre|corner|screen|frame)\b)\p{L})`
 const MUTANTES = {
   M1_rubrica_off: troca(MOD_RUB, "export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'public'", "export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'off'"),
   M2_sem_logo_na_lista: troca(MOD_RUB, 'String.raw`(?:logo|logotype|', 'String.raw`(?:logotype|'),
@@ -173,8 +185,13 @@ const MUTANTES = {
   M13_rota_via_volta_casa: troca(MOD_ROUTE, 'guias0812: guiasOmniMultiBloco1112, // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 (era casaExata0212)', 'guias0812: casaExata0212, // KINEO-MOTORES-GUIAS-0812'),
   M14_rota_fala_longa_sem_campo: troca(MOD_ROUTE, '          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo\n', ''),
   M15_g7_sem_segundo: troca(MOD_GUIAS, '  if (refs.length >= 2) {\n    const desc1', '  if (refs.length >= 99) {\n    const desc1'),
-  M16_appears_to_volta_a_sair: { [MOD_RUB]: (s) => { if (s.split(NEG_APPEAR_TO).length !== 3) throw new Error('âncora do mutante ausente: M16'); return s.split(NEG_APPEAR_TO).join('') } },
-  M17_todo_appears_to_fica: { [MOD_RUB]: (s) => { if (s.split(NEG_APPEAR_TO).length !== 3) throw new Error('âncora do mutante ausente: M17'); return s.split(NEG_APPEAR_TO).join(String.raw`(?!\s+to\b)`) } },
+  M16_rub_m1_text_sozinho_volta: troca(MOD_RUB, 'String.raw`(?:logo|logotype|', 'String.raw`(?:text|logo|logotype|'),
+  M17_rub_m2_sem_the_chase: troca(MOD_RUB, '(?!\\s+the\\s+chase)', ''),
+  M18_into_volta: troca(MOD_RUB, '\\s+(?:to|in|out|back)\\b', '\\s+(?:to|in|out|into|back)\\b'),
+  M19_aceita_continuacao: troca(MOD_RUB, '${FECHO_DO_FILME}\\s*[.!…]*\\s*$`', '${FECHO_DO_FILME}`'),
+  M20_ambiguo_com_qualquer_lugar: troca(MOD_RUB, '(?:${VERBO_AMBIGUO}(?:\\s+${LUGAR_DE_TELA})?|', '(?:${VERBO_AMBIGUO}(?:\\s+${LUGAR_CURTO})?|'),
+  M21_cena_so_rubrica_fica: troca(MOD_RUB, '    if (!r.texto.trim() && comFala <= 1) return\n', '    if (!r.texto.trim()) return\n'),
+  M22_sem_fecho_do_filme: troca(MOD_RUB, '(?:capturing|marking|closing|ending|sealing|framing)', '(?:zzzz)'),
 }
 let mortos = 0
 for (const [nome, muts] of Object.entries(MUTANTES)) {

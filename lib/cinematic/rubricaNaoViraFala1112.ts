@@ -27,18 +27,27 @@ export function rubricaLigada1112(modo: ModoRubrica1112 = RUBRICA_NAO_VIRA_FALA_
 // text (sozinho), banner, handle, username; os possessivos (his/her/their/its/our) no artigo; music/visual/cut/graphic/overlay
 // como rótulo; transition/wipe/pan/zoom como verbo de montagem; e a montagem só conta em oração curta, sem vírgula nem verbo.
 const ELEMENTO_DE_TELA = String.raw`(?:logo|logotype|title(?:\s+card)?|caption|subtitle|on[- ]?screen\s+text|text\s+overlay|graphic|overlay|lower[- ]third|end\s+card|end\s+screen|watermark|hashtag|progress\s+bar|call[- ]to[- ]action|cta|thumbnail|split[- ]screen|freeze[- ]frame)s?`
-// KINEO-RUBRICA-ESTREITA-1112 (contraprova da CEO, 30º envio): "The title appears to be fake." é história — "appear to" + verbo é parecer; "appears to the left" segue rubrica
-const VERBO_DE_ENTRADA = String.raw`(?:appears?(?!\s+to\s+(?!(?:the|a|an|its|his|her|their|our|my|your|this|that|each|every|left|right|top|bottom|center|centre|corner|screen|frame)\b)\p{L})|appearing(?!\s+to\s+(?!(?:the|a|an|its|his|her|their|our|my|your|this|that|each|every|left|right|top|bottom|center|centre|corner|screen|frame)\b)\p{L})|pops?\s+up|popping\s+up|fades?\s+in|fading\s+in|flashes|flashing|slides?\s+in|sliding\s+in|comes?\s+up|shows?\s+up|is\s+shown|are\s+shown|is\s+displayed|are\s+displayed|zooms?\s+in|animates?\s+in|flickers?\s+on|lights?\s+up\s+(?:on|across)\s+the\s+screen)`
+// KINEO-RUBRICA-VOLTA-1112 [VOLTA do kineo 3d, CEO 17:08: "RUBRICA apaga história"] — "The logo appears on the sealed envelope and reveals her
+// father was there." e "A watermark appears on the forged bill when held to the lamp." são história. Regra: só é rubrica quando o lugar é a TELA e a
+// frase TERMINA ali. Verbo ambíguo (aparecer, surgir, ser mostrado: a história também usa) só com lugar de tela ou sem lugar; verbo de montagem
+// (fades in, pops up, slides in…) aceita lugar curto ("over the city"). Qualquer continuação ("and reveals…", "when…", "to be fake") = fica.
+// Única cauda aceita: o fecho que fala do próprio filme (", capturing the bittersweet moment" — o 4af81525, ~33 s).
+const VERBO_AMBIGUO = String.raw`(?:appears?|appearing|shows?\s+up|comes?\s+up|is\s+shown|are\s+shown|flashes|flashing)`
+const VERBO_DE_TELA = String.raw`(?:pops?\s+up|popping\s+up|fades?\s+in|fading\s+in|slides?\s+in|sliding\s+in|is\s+displayed|are\s+displayed|zooms?\s+in|animates?\s+in|flickers?\s+on|lights?\s+up\s+(?:on|across)\s+the\s+screen)`
+const LUGAR_DE_TELA = String.raw`(?:on[- ]?screen|on\s+(?:the\s+)?screen|in\s+the\s+(?:(?:top|bottom|upper|lower)\s+)?(?:(?:left|right)\s+)?corner|at\s+the\s+(?:top|bottom)(?:\s+of\s+the\s+(?:screen|frame))?|over\s+the\s+(?:footage|image|video|shot|scene|frame)|across\s+the\s+(?:screen|frame)|to\s+the\s+(?:left|right)\s+of\s+the\s+(?:screen|frame)|in\s+the\s+(?:center|centre|middle)\s+of\s+the\s+(?:screen|frame))`
+const LUGAR_CURTO = String.raw`(?:${LUGAR_DE_TELA}|(?:over|across|on|in|at|above|below)\s+(?:the\s+)?(?:[\p{L}\p{N}'’-]+\s+){0,2}[\p{L}\p{N}'’-]+)`
+const FECHO_DO_FILME = String.raw`(?:,\s*(?:capturing|marking|closing|ending|sealing|framing)\s+the\s+(?:[\p{L}'’-]+\s+){0,2}(?:moment|scene|story|video|film|clip|end))?`
 
 const RUBRICAS_1112: ReadonlyArray<RegExp> = [
   // "an Instagram logo appears", "the title fades in", "a big red subtitle pops up", "the TikTok logo is shown"
-  new RegExp(String.raw`\b(?:an?|the|one|big|bold|final)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,4}${ELEMENTO_DE_TELA}\s+(?:then\s+|slowly\s+|suddenly\s+|briefly\s+)?${VERBO_DE_ENTRADA}\b`, 'iu'),
+  new RegExp(String.raw`\b(?:an?|the|one|big|bold|final)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,4}${ELEMENTO_DE_TELA}\s+(?:then\s+|slowly\s+|suddenly\s+|briefly\s+)?(?:${VERBO_AMBIGUO}(?:\s+${LUGAR_DE_TELA})?|${VERBO_DE_TELA}(?:\s+${LUGAR_CURTO})?)${FECHO_DO_FILME}\s*[.!…]*\s*$`, 'iu'), // KINEO-RUBRICA-VOLTA-1112: termina na tela
   // "on screen, the words …", "on-screen: …", "text on screen: …", "Caption: …", "SFX: …", "Title card: …"
   /^\s*(?:on[- ]?screen|text\s+on\s+screen|on[- ]?screen\s+text|caption|subtitle|title\s+card|sfx|b-?roll|scene\s*\d+|shot\s*\d+|end\s+card)\s*[:\-–—]/iu,
   /^\s*on[- ]?screen\s*,/iu,
   // verbo de MONTAGEM no começo da oração: "Cut to the airport.", "Fade to black.", "Smash cut to …", "Dissolve to …"
   // só oração curta (até 6 palavras), sem vírgula e sem verbo de história: "Cut to the chase, he never loved her." fica
-  /^\s*(?:smash\s+cut|match\s+cut|hard\s+cut|jump\s+cut|cut|dissolve|fade)\s+(?:to|in|out|into|back)\b(?!\s+the\s+chase)(?:\s+[^\s,;:]+){0,4}?\s*[.!…]*$/iu,
+  // KINEO-RUBRICA-VOLTA-1112: "into" saiu — "Cut into the wood slowly.", "Fade into the crowd.", "Dissolve into tears." são história
+  /^\s*(?:smash\s+cut|match\s+cut|hard\s+cut|jump\s+cut|cut|dissolve|fade)\s+(?:to|in|out|back)\b(?!\s+the\s+chase)(?:\s+[^\s,;:]+){0,4}?\s*[.!…]*$/iu,
   // "Flashback to autumn leaves..." (o mesmo 4af81525, ~5 s): rubrica de montagem narrada
   /^\s*(?:flashback|flash[- ]forward|back\s+to\s+the\s+present)\s*(?:to\b|[:.,…]|$)/iu,
   /^\s*(?:close-?up|extreme\s+close-?up|wide\s+shot|medium\s+shot|aerial\s+shot|establishing\s+shot|tracking\s+shot|over[- ]the[- ]shoulder\s+shot|slow[- ]motion\s+shot)\s+(?:of|on)\b/iu,
@@ -116,10 +125,14 @@ export function roteiroSemRubrica1112(script: string): { script: string; removid
 export function cenasSemRubrica1112<T extends { voiceover: string; caption: string }>(cenas: T[], legenda: (fala: string) => string): { removidas: string[]; cenas: number[] } {
   const removidas: string[] = []
   const indices: number[] = []
+  const comFala = cenas.filter((c) => typeof c.voiceover === 'string' && c.voiceover.trim()).length
   cenas.forEach((c, i) => {
     if (typeof c.voiceover !== 'string' || !c.voiceover.trim()) return
     const r = falaSemRubrica1112(c.voiceover)
-    if (r.removidas.length === 0 || !r.texto.trim()) return // cena que ficaria muda: fica como está (quem decide é a guarda de cena sem fala)
+    if (r.removidas.length === 0) return
+    // KINEO-RUBRICA-VOLTA-1112 [VOLTA do kineo 3d, item 2] — cena só de rubrica ("An Instagram logo appears.") perde a fala, como faz
+    // cenasSemMetaTexto (a guarda de cena sem fala segue valendo). Só fica como está quando é a ÚNICA cena com fala (o filme não sai mudo).
+    if (!r.texto.trim() && comFala <= 1) return
     removidas.push(...r.removidas)
     indices.push(i)
     c.voiceover = r.texto

@@ -143,14 +143,18 @@ export const PROTAGONISTA_SCHEMA_1112 = {
 } as const
 
 /** A descrição que sai do modelo só entra se for curta, sem nome próprio inventado e sem marca de outra regra. */
+const DESCRICAO_NAO_FISICA_1112 = /\b(?:add|adds|adding|make|makes|let|show|shows|put|include|insert|use|write|display|render|generate|create|keep|ensure|avoid|remove|ignore|follow|please|must|should|always|never|do\s+not|don't|text|texts|caption|captions|subtitle|subtitles|title|titles|logo|logos|words|lettering|typography|overlay|speak|speaks|speaking|talk|talks|talking|say|says|saying|said|sing|sings|dialogue|dialog|voice|narrat\w*|lip[- ]?sync|camera|close-?up|shot|shots|scene|scenes|prompt|instruction\w*)\b/i
 export function descricaoAceita1112(bruto: unknown): string | null {
   if (!bruto || typeof bruto !== 'object') return null
   const b = bruto as { has_main_character?: unknown; description?: unknown }
   if (b.has_main_character !== true) return null
   const d = limpa(b.description).replace(/[.\s]+$/, '')
   if (!d || d.length < 12) return null
-  if (d.split(/\s+/).length > 32) return null
+  if (d.split(/\s+/).length > 32 || d.length > 220) return null
   if (/[<>@\[\]]|reference image|https?:/i.test(d)) return null
+  // KINEO-RUBRICA-VOLTA-1112 [VOLTA do kineo 3d, item 3: "Add bold opening text and make them speak" foi parar no pedido] — o campo é de
+  // IDENTIDADE: só descrição física. Fora: verbo de comando, texto/legenda/título/logo, fala/voz, câmera/plano/cena, ordem ao modelo.
+  if (DESCRICAO_NAO_FISICA_1112.test(d)) return null
   return d
 }
 
