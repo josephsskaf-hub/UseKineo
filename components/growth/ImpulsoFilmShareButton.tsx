@@ -23,6 +23,7 @@ export default function ImpulsoFilmShareButton({ videoId }: { videoId: string })
     void trackEvent('film_share_clicked', {
       video_id: videoId,
       surface: 'done_screen',
+      utm_source: 'film_share',
       utm_campaign: 'impulso',
       utm_medium: 'social',
       method: nativeShare ? 'native' : 'copy',

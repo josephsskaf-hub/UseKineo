@@ -1,6 +1,6 @@
 export const IMPULSO_FILM_SHARE_CAPTION = 'Made from one sentence with Kineo'
-export const IMPULSO_FILM_SHARE_URL = 'https://www.usekineo.com/free?utm_campaign=impulso&utm_medium=social'
-export const IMPULSO_PUBLIC_FILM_CREATE_HREF = '/create/film?utm_campaign=impulso&utm_medium=referral'
+export const IMPULSO_FILM_SHARE_URL = 'https://www.usekineo.com/free?utm_source=film_share&utm_campaign=impulso&utm_medium=social'
+export const IMPULSO_PUBLIC_FILM_CREATE_HREF = '/create/film?utm_source=film_share&utm_campaign=impulso&utm_medium=referral'
 
 export const IMPULSO_FILM_SHARE_TEXT = `${IMPULSO_FILM_SHARE_CAPTION}\n${IMPULSO_FILM_SHARE_URL}`
 

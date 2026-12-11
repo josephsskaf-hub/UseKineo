@@ -6,8 +6,8 @@ const policy = 'lib/growth/impulsoFilmShare1112.ts'
 const page = 'app/v/[id]/page.tsx'
 const readyScreen = 'app/(dashboard)/generate/GenerateClient.tsx'
 const caption = 'Made from one sentence with Kineo'
-const shareUrl = 'https://www.usekineo.com/free?utm_campaign=impulso&utm_medium=social'
-const editorHref = '/create/film?utm_campaign=impulso&utm_medium=referral'
+const shareUrl = 'https://www.usekineo.com/free?utm_source=film_share&utm_campaign=impulso&utm_medium=social'
+const editorHref = '/create/film?utm_source=film_share&utm_campaign=impulso&utm_medium=referral'
 const id = '00000000-0000-4000-8000-000000000021'
 const film = { title: 'The lighthouse of glass', playbackUrl: '/sample.mp4', paragraphs: [], hashtags: [] }
 
@@ -44,7 +44,7 @@ const expired = await renderPage({ status: 'ok', video: { ...film, playbackUrl: 
 assert.doesNotMatch(expired, /utm_campaign=impulso|Make one like this/)
 await assert.rejects(() => renderPage({ status: 'missing' }), /NEXT_NOT_FOUND/)
 
-const { shareImpulsoFilm, IMPULSO_FILM_SHARE_TEXT } = offlineModules({ globals: { Error } })(policy)
+const { shareImpulsoFilm, IMPULSO_FILM_SHARE_TEXT, IMPULSO_FILM_SHARE_URL } = offlineModules({ globals: { Error } })(policy)
 assert.equal(IMPULSO_FILM_SHARE_TEXT, caption + '\n' + shareUrl)
 let copied, shared
 const copy = async value => { copied = value }
@@ -94,12 +94,13 @@ for (const user of [null, { id, email: 'viewer@example.invalid' }]) {
   assert.equal(actualEditor.props.entry.text, '')
 }
 
-let watermarkEvents = 0
+const serverEvents = []
 class TestResponse {
   constructor(_body, init) {
     this.status = init.status
     this.headers = new Headers(init.headers)
-    this.cookies = { set() {} }
+    this.cookieNames = []
+    this.cookies = { set: name => this.cookieNames.push(name) }
   }
   static redirect(url, status) {
     return new TestResponse(null, { status, headers: { Location: String(url) } })
@@ -109,16 +110,33 @@ const { GET } = createOfflineLoader({
   globals: { setTimeout, clearTimeout },
   mocks: {
     'next/server': { NextResponse: TestResponse },
-    '@/lib/serverEvents': { writeServerEvent: async () => { watermarkEvents++; return true } },
+    '@/lib/serverEvents': { writeServerEvent: async event => { serverEvents.push(event.name); return true } },
   },
 })('app/free/route.ts')
-const redirect = await GET({ nextUrl: new URL(shareUrl), headers: new Headers(), cookies: { get() {} } })
-assert.equal(redirect.status, 307)
-const home = new URL(redirect.headers.get('Location'))
-assert.equal(home.pathname, '/')
-assert.equal(home.searchParams.get('utm_medium'), 'social')
-assert.equal(home.searchParams.get('utm_campaign'), 'impulso')
-console.log('Source reported by the current /free contract:', home.searchParams.get('utm_source'), 'watermark events:', watermarkEvents)
+const getFree = url => GET({ nextUrl: new URL(url), headers: new Headers(), cookies: { get() {} } })
+async function assertSharedLanding(link) {
+  const firstEvent = serverEvents.length
+  const redirect = await getFree(link)
+  assert.equal(redirect.status, 307)
+  const home = new URL(redirect.headers.get('Location'))
+  assert.equal(home.pathname, '/')
+  assert.equal(home.searchParams.get('utm_source'), 'film_share', 'Social visit must be attributed to film_share')
+  assert.equal(home.searchParams.get('utm_medium'), 'social')
+  assert.equal(home.searchParams.get('utm_campaign'), 'impulso')
+  assert.deepEqual(redirect.cookieNames, [], 'No watermark cookie on a sharing visit')
+  assert.deepEqual(serverEvents.slice(firstEvent), [], 'No watermark event on a sharing visit')
+  return home.href
+}
+const socialLanding = await assertSharedLanding(IMPULSO_FILM_SHARE_URL)
+const typed = await getFree('https://www.usekineo.com/free')
+assert.equal(typed.status, 307)
+assert.equal(new URL(typed.headers.get('Location')).search, '?utm_source=watermark&utm_medium=video&utm_campaign=free_fast')
+assert.deepEqual(typed.cookieNames, ['kineo_wm_src'])
+assert.deepEqual(serverEvents, ['watermark_landing'])
+await assert.rejects(
+  () => assertSharedLanding(IMPULSO_FILM_SHARE_URL.replace('utm_source=film_share&', '')),
+  /Social visit must be attributed/,
+)
 
 function assertDownloadFirst(text) {
   const download = text.indexOf('data-testid="done-download-top"')
@@ -140,9 +158,14 @@ assert.notEqual(narrowShare, shareButton)
 assert.throws(() => assertNativeOnTouch(narrowShare), /portrait and landscape/)
 const moved = screen.replace('data-testid="done-download-top"', 'data-testid="moved"')
 assert.throws(() => assertDownloadFirst(moved), /Download first/)
-for (const bad of ['/create/film?utm_campaign=impulso&utm_medium=social', editorHref + '&ideia=secret']) {
+for (const bad of [
+  editorHref.replace('referral', 'social'),
+  editorHref.replace('utm_source=film_share&', ''),
+  editorHref + '&ideia=secret',
+]) {
   const changed = source(policy).replace(editorHref, bad)
   assert.notEqual(changed, source(policy))
   await assert.rejects(() => assertBlankReferral({ [policy]: changed }), /Both public placements/)
 }
-console.log('PASS · native/copy/cancel, /free redirect, both blank Film CTAs, private 404 and 4/4 mutants')
+console.log('LANDINGS ' + JSON.stringify([socialLanding, url.href]))
+console.log('PASS · native/copy/cancel, /free film_share and direct control, blank Film, private 404, 6/6 mutants')
