@@ -1,0 +1,12 @@
+.klp .home-plugin-entry{padding-block:36px}
+.klp .home-plugin-intro{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.klp .home-plugin-intro h2{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.12;letter-spacing:-.035em}
+.klp .home-plugin-intro p{margin-top:8px;color:var(--muted);line-height:1.5}
+.klp .home-plugin-intro>a{min-height:44px}
+.klp .home-plugin-prompts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin-top:16px;padding:0;list-style:none}
+.klp .home-plugin-prompts li{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:var(--r-md);padding:12px 14px}
+.klp .home-plugin-prompts p{margin:0;font-size:14px;line-height:1.5}
+.klp .home-plugin-prompts button,.klp .home-plugin-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--txt);font:inherit;font-size:13px;font-weight:650;text-underline-offset:3px;text-decoration:underline;background:none;border:0;cursor:pointer}
+.klp .home-plugin-links{display:flex;gap:8px 20px;flex-wrap:wrap}
+.klp .home-plugin-links a:last-child{color:var(--muted)}
+.klp .home-plugin-status{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
