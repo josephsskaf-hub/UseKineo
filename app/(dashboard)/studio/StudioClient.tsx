@@ -673,7 +673,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const kling4Availability = useKling4PaidAvailability()
   const eng = useMemo(() => {
     const selected = ENGINES.find((e) => e.key === engine)!
-    return selected.key === 'hollywood' ? { ...selected, name: kling4PaidName(kling4Availability), icon: kling4Availability?.paidLive ? 'K4' : 'K3', desc: kling4Availability?.paidLive ? KLING4_PAID_COPY.directed : selected.desc } : selected
+    const name = kling4PaidName(kling4Availability)
+    return selected.key === 'hollywood' ? { ...selected, name, icon: name === 'Kling 4.0' ? 'K4' : 'K3', desc: kling4Availability?.paidLive ? KLING4_PAID_COPY.directed : selected.desc } : selected
   }, [engine, kling4Availability])
   useEffect(() => { if (engine === 'hollywood' && kling4Availability?.paidLive && ![15, 30, 60].includes(duration)) setDuration(60) }, [engine, duration, kling4Availability?.paidLive])
   // KINEO1-AVISO-DESENHO-2026-09-18 — ver lib/growth/kineo1FitNotice.ts. A decisão é pura; a tela só a executa.

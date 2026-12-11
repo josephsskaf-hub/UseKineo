@@ -49,9 +49,9 @@ function all(o = {}) {
     const html = renderToStaticMarkup(React.createElement(Bridge, props))
     const visivel = text(html).replace(/Existing Seedance preview/g, '')
     ok(!/Seedance 1\.5|Render my script on Seedance|See Seedance films/i.test(visivel), `ponte ${nome}: não vende Seedance 1.5`)
-    ok(/MiniMax H3 Turbo/i.test(visivel), `ponte ${nome}: nomeia o MiniMax H3 Turbo`)
+    ok(!/MiniMax H3/i.test(visivel), `ponte ${nome}: não vende MiniMax H3`)
     ok(!/\b1 films\b/.test(visivel), `ponte ${nome}: "1 film", nunca "1 films"`)
-    ok(html.includes('aria-label="Render your script on MiniMax H3 Turbo"'), `ponte ${nome}: rótulo de acessibilidade com o motor real`)
+    ok(html.includes('aria-label="Turn your script into a film"') && html.includes('href="/create/film?from=t_bridge"'), `ponte ${nome}: nome acessível e editor Film com origem`)
   }
   ok(text(renderToStaticMarkup(React.createElement(Bridge, { from: 't', proof }))).includes('Existing Seedance preview · ' + proof.title), 'a prévia antiga segue dizendo que é do Seedance (selo honesto)')
 }
@@ -65,9 +65,9 @@ const mutants = [
   ['reserva volta ao Seedance e o nome não acompanha', { [CLAIM]: s(CLAIM).replace("export const RESERVA_SEEDANCE_MODEL = 'minimax/h3-max-turbo/text-to-video'", "export const RESERVA_SEEDANCE_MODEL = 'fal-ai/bytedance/seedance/v1.5/pro/text-to-video'") }],
   ['FAQ volta a contar em Seedance', { [PRICING]: s(PRICING).replace("videosPerMonth('starter', 'cinematic_ai'), 'standard film')", "videosPerMonth('starter', 'cinematic_ai'), 'Seedance film')") }],
   ['FAQ promete top-up sem top-up', { [PRICING]: s(PRICING).replace("${TOPUPS_LIVE ? '; you can add extra credits when needed' : ''}", '; you can add extra credits when needed') }],
-  ['ponte volta a vender Seedance 1.5', { [BRIDGE]: s(BRIDGE).replace('>GENERATED SCENES · MINIMAX H3 TURBO</p>', '>GENERATED SCENES · SEEDANCE 1.5</p>') }],
+  ['ponte volta a vender Seedance 1.5', { [BRIDGE]: s(BRIDGE).replace('>FILM EXAMPLE</p>', '>GENERATED SCENES · SEEDANCE 1.5</p>') }],
   ['ponte volta a dizer "1 films"', { [BRIDGE]: s(BRIDGE).replace("The plan covers {films} {films === 1 ? 'film' : 'films'} of", 'The plan covers {films} films of') }],
-  ['botão da ponte volta ao Seedance', { [BRIDGE]: s(BRIDGE).replace('Render my script on MiniMax H3 Turbo →', 'Render my script on Seedance →') }],
+  ['botão da ponte volta ao Seedance', { [BRIDGE]: s(BRIDGE).replace('/create/film?from=', '/ai-video-generator/seedance?from=') }],
 ]
 let bitten = 0
 for (const [name, o] of mutants) {

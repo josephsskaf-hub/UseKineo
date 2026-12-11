@@ -14494,7 +14494,8 @@ export default function GenerateClient({
   // seria ruido; a frase tambem nomeia so o que muda, para nunca prometer um
   // motor pelo nome errado (regra do selo honesto).
   const lastSetupOffer = (() => {
-    if (!lastSetup) return null
+    if (!lastSetup || lastSetup.duration > MAX_NEW_FILM_SECONDS) return null
+    if (['cinematic_h3', 'cinematic_h3max', 'cinematic_s25'].includes(lastSetup.quality)) return null
     // KINEO-SEEDANCE-15S-2026-09-29 (revisão E2a) — LastSetup não guarda o motor: um 15 s lembrado de um Seedance
     // aplicado com Kling/Veo/Kineo 1 na tela precificava 15 s e levava 422 (ou 45 s cobrado no Kineo 1). O 15 só volta
     // quando o seletor atual o oferece; senão a oferta não aparece (o chip nunca aplica uma duração que a tela não tem).
@@ -22813,7 +22814,7 @@ function ModeSelector({
       >
         Generation mode
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))' }}>
         {/* Push #404 — Fast = Starter engine (stock, relevance-gated). Locked → upgrade. */}
         {/* #406 — tech card redesign (EngineCard). Logic identical. */}
         {/* KINEO-ENTRADA-SEEDANCE15-2026-09-29 — o Kineo 1 some para conta nova (kineo1Shown). */}
