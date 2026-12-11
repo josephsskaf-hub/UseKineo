@@ -189,7 +189,10 @@ class FakeResponse {
         this.cookieJar.push(c)
       },
     }
-    this.headers = { get: (k) => this.headerMap.get(String(k).toLowerCase()) ?? null }
+    this.headers = new Headers(this.headerMap)
+    this.headers.get = (key) => this.headerMap.get(key.toLowerCase()) ?? null
+    this.headers.has = (key) => this.headerMap.has(key.toLowerCase())
+    this.headers[Symbol.iterator] = () => this.headerMap.entries()
   }
   static redirect(url, status = 307) {
     const r = new FakeResponse(null, { status: typeof status === 'number' ? status : 307 })
@@ -456,7 +459,7 @@ try {
 }
 
 // ─── A. o diferencial da rota ──────────────────────────────────────────────────────────────────────────────────────────
-function routeWorld({ variante, db, stripe, transforms = {} }) {
+function routeWorld({ variante, db, stripe, transforms = {}, activeCheckout = false }) {
   const stubs = {
     'next/server': { NextResponse: FakeResponse },
     'next/headers': {
@@ -487,6 +490,8 @@ function routeWorld({ variante, db, stripe, transforms = {} }) {
     crypto: null,
   }
   stubs.crypto = stubs['node:crypto']
+  // A2 and A3 retain their October direct-GET reference, including its 307 status.
+  if (!activeCheckout) stubs['@/lib/growth/checkoutPostRelease1012'] = { CHECKOUT_POST_IGUAL_1012: false }
   // KINEO-PRECO-MERCADO-0411 — o passe saiu da loja; o cenário "pacote sem login" prova o carimbo, então roda com a flag ligada em memória.
   const PASSE = 'lib/offers/avulsoUnico3110.ts'
   const sources = { ...(variante === 'base' ? { [ROUTE]: BASE_SOURCE } : {}), [PASSE]: read(PASSE).replace('FILM_PASS_LIVE = false as boolean', 'FILM_PASS_LIVE = true as boolean') }
@@ -894,7 +899,38 @@ function provaFiacao() {
 }
 
 // ═══ execução ══════════════════════════════════════════════════════════════════════════════════════════════════════════
+async function provaCheckoutAtivo() {
+  const p = []
+  const db = makeDb()
+  const stripe = makeStripe()
+  const world = routeWorld({ variante: 'novo', db, stripe, activeCheckout: true })
+  const route = world.load(ROUTE)
+  const url = ORIGIN + '/api/stripe/checkout?tier=basic&billing=monthly'
+  const cookies = { kineo_event_session_id: SESSAO }
+  const headers = { 'x-vercel-ip-country': 'US', 'user-agent': UA_SAFARI, referer: ORIGIN + '/pricing' }
+  const get = fakeReq(url, { cookies, headers })
+  const read = await route.GET(get)
+  const cookie = read.headers.get('set-cookie')?.match(/kineo_guest_checkout=([^;]+)/)
+  if (read.status !== 200 || !cookie || stripe.calls.length || db.rows('events').length)
+    return ['A4 leitura do plano abriu compra, emitiu evento ou perdeu a confirmação']
+  cookies.kineo_guest_checkout = cookie[1]
+  const request = new Request(url, {
+    method: 'POST',
+    headers: { ...headers, origin: ORIGIN, 'content-type': 'application/x-www-form-urlencoded' },
+    body: 'checkout_confirm=1',
+  })
+  Object.assign(request, { nextUrl: new URL(url), cookies: cookieBag(cookies) })
+  const res = await pedido.run({ cookies, headers: headerBag(headers), user: null }, () => route.POST(request))
+  const started = db.rows('events').filter(row => row.name === 'checkout_started')
+  if (res.status !== 303 || !res.headers.get('location')?.startsWith('https://checkout.stripe.com/'))
+    p.push('A4 compra confirmada não chega à Stripe simulada por 303')
+  if (started.length !== 1 || started[0].session_id !== SESSAO || started[0].metadata?.ua_class !== 'browser')
+    p.push('A4 a compra precisa de um evento atribuído ao navegador e à sessão corretos')
+  return p
+}
+
 const PROVAS = [
+  ['A4. checkout público: leitura sem evento e compra confirmada atribuída', provaCheckoutAtivo],
   ['A2. rota: mesma resposta e mesma Stripe com e sem carimbo, com e sem cookie; eventos ganham session_id, ip_hash, ua_class e prefetch', provaRota],
   ['A3. rota: quem chama sem a sessão recebe a do cookie (controle positivo)', provaCookie],
   ['B. regra das três linhas (retrato 07/10, rajada, casa, pagou, gêmeo, texto)', provaRegra],
