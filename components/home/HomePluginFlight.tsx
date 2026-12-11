@@ -4,6 +4,7 @@ import { trackEvent } from '@/lib/analytics'
 import { CHATGPT_SCRIPTS_LISTING_URL } from '@/lib/mcp/chatgptInstallGuide0612'
 import type { HomePluginFlightDirection } from '@/lib/home/homePluginFlightRelease1112'
 import './home-plugin-flight-1112.css'
+import './home-plugin-flight-portal-1112.css'
 
 type Film = { previewUrl: string; posterUrl: string; title: string }
 
@@ -55,6 +56,13 @@ function Cabin({ film }: { film: Film }) {
 
 function FlightDesign({ direction, film }: { direction: HomePluginFlightDirection; film: Film }) {
   if (direction === 'A') return <Cabin film={film} />
+  if (direction === 'B') return <div className="space">
+    <i className="streaks" aria-hidden="true" />
+    <figure className="portal">
+      <div className="orbit"><FilmView film={film} /></div>
+      <FilmCaption film={film} />
+    </figure>
+  </div>
   return null
 }
 
