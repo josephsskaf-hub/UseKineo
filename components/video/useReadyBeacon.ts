@@ -100,6 +100,31 @@ export interface ReadyBeaconOpcoes {
   som?: boolean
   /** qual tela avisou (vai nos eventos film_ready_*). */
   surface?: string
+  badgeFavicon?: boolean
+}
+
+function addReadyFavicon(): () => void {
+  const original = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 32
+  const context = canvas.getContext('2d')
+  if (!context) return () => {}
+  const logo = new Image()
+  const icon = document.createElement('link')
+  icon.rel = 'icon'
+  const url = new URL(original?.href ?? '/favicon.svg', window.location.href)
+  if (url.origin !== window.location.origin) return () => {}
+  logo.onload = () => {
+    context.drawImage(logo, 0, 0, 32, 32)
+    context.beginPath()
+    context.arc(25, 7, 6, 0, 2 * Math.PI)
+    context.fillStyle = '#ffbf75'
+    context.fill()
+    icon.href = canvas.toDataURL()
+    document.head.append(icon)
+  }
+  logo.src = url.href
+  return () => { logo.onload = null; icon.remove() }
 }
 
 /** O título volta ao normal assim que a pessoa olha. Guardado fora do efeito
@@ -117,6 +142,7 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
   const surfaceRef = useRef(opcoes.surface ?? 'film')
   somRef.current = Boolean(opcoes.som)
   surfaceRef.current = opcoes.surface ?? 'film'
+  const badgeFavicon = opcoes.badgeFavicon === true
 
   useEffect(() => { ouvirInteracao() }, [])
 
@@ -135,6 +161,7 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
     let voltou = false
 
     originalRef.current = document.title
+    const removeBadge = badgeFavicon ? addReadyFavicon() : () => {}
     let alterna = false
     timerRef.current = setInterval(() => {
       alterna = !alterna
@@ -172,6 +199,7 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
 
     const restaurar = () => {
       if (document.hidden) return
+      removeBadge()
       // KINEO-FILME-PRONTO-0912 — a volta à aba depois do pronto (uma vez por render).
       if (!voltou) {
         voltou = true
@@ -192,6 +220,7 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
     document.addEventListener('visibilitychange', restaurar)
 
     return () => {
+      removeBadge()
       document.removeEventListener('visibilitychange', restaurar)
       if (timerRef.current) {
         clearInterval(timerRef.current)
@@ -204,7 +233,7 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
         originalRef.current = null
       }
     }
-  }, [pronto, titulo])
+  }, [pronto, titulo, aviso, badgeFavicon])
 }
 
 export default useReadyBeacon

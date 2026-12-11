@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { KineoBrandIcon } from '@/components/KineoBolt'
+import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
 import CreateTabs from './CreateTabs'
 import CreateNavConta from './CreateNavConta'
 import CaixaDeCriar, { type ChipDaCaixa, type ExemploDaCaixa } from './CaixaDeCriar'
@@ -106,6 +107,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
   // KINEO-ATIVACAO-1O-FILME-0112 — o modo do 1º filme grátis liga quando o servidor provou o grátis (c.firstFilmFree) e fica até a pessoa
   // abrir "Advanced options". Pedir outra duração no texto não troca o botão em silêncio: a linha abaixo explica.
   const [avancado, setAvancado] = useState(false)
+  const filmReadyPermission = useFilmReadyPermission()
   const [jaFoiGratis, setJaFoiGratis] = useState(false)
   const [usouAjustes, setUsouAjustes] = useState(false)
   const [isChatGpt, setIsChatGpt] = useState(false)
@@ -159,6 +161,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
 
   function gerar() {
     if (c.texto.trim() && !c.checkingAccount && !advanced.blocked) {
+      if (!c.visitor) filmReadyPermission.requestOnGenerate()
       if (ultimoTexto.current !== c.texto) { origem.current = 'pre_preenchido'; editado.current = false; ultimoTexto.current = c.texto }
       const base = origem.current ?? 'digitado'
       void trackEvent(ATIVACAO_EVENTO_ORIGEM, { origin: editado.current && base !== 'digitado' ? `${base}_editado` : base, free_mode: modoGratis, first_film_free: Boolean(c.firstFilmFree), visitor: Boolean(c.visitor), chars: c.texto.trim().length })
@@ -202,7 +205,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
           depoisDosAjustes={<><p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15s film · voiced, scored & captioned automatically' : 'Voiced, scored and captioned automatically'}</p>{standardOffer && <p className="cx-linha-filme" data-standard-film-15s="">{standardOffer}.</p>}</>}
           gerar={{ aoClicar: gerar, disabled: advanced.blocked, custo: c.checkingAccount || (c.firstFilmFree && !advanced.surcharge) || preco === null ? null : preco + advanced.surcharge, label: c.firstFilmFree && !advanced.surcharge ? 'First film free' : c.checkingAccount ? 'Checking credits…' : undefined, checking: c.checkingAccount, testId: 'studio-simple-generate' }}
           confianca={c.firstFilmFree && !c.checkingAccount && !advanced.blocked && !advanced.surcharge ? CAIXA_NOVA_CONFIANCA_GRATIS : CAIXA_NOVA_CONFIANCA}
-          nota={c.visitor ? <GoogleNoTopo c={c} /> : c.temFilmeGratis ? <p className="cx-gratis" data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p> : null}
+          nota={c.visitor ? <GoogleNoTopo c={c} /> : <>{c.temFilmeGratis && <p className="cx-gratis" data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{filmReadyPermission.option}</>}
           exemplos={exemplos} exemplosTitulo={CAIXA_NOVA_EXEMPLOS_TITULO} exemplosDica={CAIXA_NOVA_EXEMPLOS_DICA}
           exemploAtivo={ativo?.id ?? null} aoEscolherExemplo={escolher}
         />

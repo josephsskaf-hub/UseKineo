@@ -403,6 +403,7 @@ import {
   type IdeiaNaFila,
 } from '@/lib/proximoEpisodioFila'
 import useReadyBeacon from '@/components/video/useReadyBeacon'
+import { FilmReadyNotice, useFilmReadyPermission, useFilmReadyReveal } from '@/components/video/FilmReadyNotice1112'
 import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/OutrosFilmesEmVoo' // KINEO-FILME-PRONTO-0912
 import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
@@ -5793,7 +5794,15 @@ export default function GenerateClient({
   // O hook pisca o título da aba SÓ quando a página está em segundo plano.
   // Ver o cabeçalho de useReadyBeacon para o porquê de não ter som e de não
   // pedir permissão de notificação.
-  useReadyBeacon(phase === 'done' && Boolean(finalVideoUrl), undefined, undefined, { som: true, surface: 'film' }) // KINEO-FILME-PRONTO-0912 — som curto (só aba no fundo e página já tocada) e eventos film_ready_*
+  useReadyBeacon(phase === 'done' && Boolean(finalVideoUrl), '● Your film is ready', undefined, { som: true, surface: 'film', badgeFavicon: true })
+  const filmReadyPermission = useFilmReadyPermission()
+  const filmReadyReveal = useFilmReadyReveal({
+    actor: initialUserId,
+    processing: phase === 'generating' || phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing',
+    readyKey: phase === 'done' && finalVideoUrl ? publicVideoId : null,
+    attempt: generationAttemptRef.current,
+    active: phase !== 'failed',
+  })
 
   // sprint-v1v4 #6 — KINEO-SAIDA-DA-ESPERA-2026-08-31. O irmao do hook acima:
   // `useReadyBeacon` cuida de quem VOLTA; este registra quem SAI. Medido hoje:
@@ -11537,7 +11546,7 @@ export default function GenerateClient({
     // o arquivo segue exatamente o mesmo caminho logo abaixo.
     // KINEO-FUNIL2-0112 — o filme LIMPO também marca o clique (decideCleanDownloadUpsell decide se há cartão); o arquivo não espera.
     if (!hasPaid && downloadUpsellKey) {
-      const anchor: 'top' | 'main' = e.currentTarget?.dataset?.testid === 'done-download-top' ? 'top' : 'main'
+      const anchor: 'top' | 'main' = e.currentTarget?.dataset?.testid === 'done-download-top' || e.currentTarget?.dataset?.readyDownload !== undefined ? 'top' : 'main'
       setDownloadUpsellClick({ key: downloadUpsellKey, anchor })
       if (cleanReadySlot && cleanDownloadUpsell.visible) {
         trackCleanOfferAfterDownload(publicVideoId, anchor === 'top' ? 'done_screen_top' : 'done_screen_main', {
@@ -12347,7 +12356,7 @@ export default function GenerateClient({
     handleAnalyze()
   }
 
-  function handleGenerateGuarded() {
+  function handleGenerateGuarded(event?: React.MouseEvent<HTMLButtonElement>) {
     if (qualityFailureRef.current) return
     // KINEO-PAREDE-V1-CREDITO-2026-09-23 — o pacote ainda não caiu: com o saldo
     // velho, outOfCredits() abriria a parede de novo para quem ACABOU de pagar.
@@ -12359,6 +12368,7 @@ export default function GenerateClient({
       openOutOfCreditsModal()
       return
     }
+    if (initialUserId && event?.currentTarget === optionsGenerateBtnRef.current) filmReadyPermission.requestOnGenerate()
     handleGenerate()
   }
 
@@ -15072,6 +15082,17 @@ export default function GenerateClient({
     // and ONE accent color — every legacy green/navy token was swapped for the
     // brand blue so the page reads like the homepage.
     <main data-um-quadro={umQuadro ? '' : undefined} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${showFilmEdition ? 'edition-palette site-film-edition ' : ''}${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
+      {filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
+        src={finalVideoUrl} poster={null} videoId={publicVideoId} onClose={filmReadyReveal.close}
+        onWatch={() => {
+          const video = videoRef.current
+          if (!video) return
+          video.muted = false
+          void video.play().catch(() => {})
+          requestAnimationFrame(() => { video.scrollIntoView({ block: 'center' }); video.focus() })
+        }}
+        onDownload={event => { void handleDownload(event) }}
+      />}
       {showFilmEdition && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />}
       {phase === 'idle' && editorParent && <EpisodeHandoff choice={editorParent} />}
       <style jsx>{`
@@ -17504,6 +17525,7 @@ export default function GenerateClient({
                   : `Generate${selectedCost === 0 ? ' · Free' : ` · ${selectedCost} credit${selectedCost === 1 ? '' : 's'}`}`}
               </button>
             </div>
+            {initialUserId && filmReadyPermission.option}
           </section>
 
           {/* KINEO-SPRINT-V1V4-29 — o botao acima mora depois do brief inteiro
@@ -18049,6 +18071,7 @@ export default function GenerateClient({
               {/* KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere). */}
               <PremiereStage
                 surface="film"
+                notify={false}
                 layout="palco"
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
                 status={premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
