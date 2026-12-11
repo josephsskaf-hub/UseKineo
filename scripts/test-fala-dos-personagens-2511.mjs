@@ -23,6 +23,9 @@ const lf = (t) => t.replace(/\r\n/g, '\n')
 const local = (f) => lf(readFileSync(f, 'utf8'))
 const daMain = (f) => { try { return lf(execSync(`git show origin/main:${f}`, { encoding: 'utf8', maxBuffer: 64 << 20 })) } catch { return null } }
 const FIX = JSON.parse(readFileSync('scripts/test-support/gemini-499143ac.json', 'utf8'))
+// KINEO-CONSERTO-LIGA-PARA-TODOS-1112 [dono 11/12 ~13:20, G2 'public' desde b4da1f677]: o pedido narrado de hoje = a nota 10 + a cláusula G2 no fim do
+// cabeçalho, e NADA mais (os planos, as fotos e o resto byte a byte); com o G2 'off', a nota 10 byte a byte (checado na parte A).
+const NOTA10_HOJE = (() => { const [c, ...r] = FIX.gemini_input_nota_10.prompt.split('\n'); return { ...FIX.gemini_input_nota_10, prompt: [c.trimEnd() + ' No dialogue. No on-screen text, no white text boxes, no subtitles.', ...r].join('\n') } })()
 const CASA = 'josephsskaf@gmail.com', CLIENTE = 'cliente@example.org', USER = '00000000-0000-4000-8000-0000000000a1', GEN = '11111111-1111-4111-8111-111111111111'
 const K4R = 'kling/v4/reference-to-video', GEMINI = 'google/gemini-omni-flash/v1.2/reference-to-video'
 const igual = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m)
@@ -76,7 +79,10 @@ async function suite(change) {
   for (const x of [{ genero: 'man', canonica: 'a British captain' }, { genero: 'woman', canonica: 'sounds like Taylor Swift' }]) assert.ok(!/british|accent|swift/i.test(voz(x)), 'A a voz não leva sotaque nem nome')
   // o pedido falado ao Gemini
   const nota10 = g.geminiDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'])
-  igual(nota10, FIX.gemini_input_nota_10, 'A o adaptador de hoje = a nota 10 (referência)')
+  // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 [dono 11/12 ~13:20, G2 'public' desde b4da1f677]: o pedido de hoje = a nota 10 + a cláusula G2 no fim
+  // do cabeçalho, e NADA mais; com o G2 desligado ('off'), a nota 10 byte a byte.
+  igual(nota10, NOTA10_HOJE, 'A o adaptador de hoje = a nota 10 + G2 (referência)')
+  igual(g.geminiDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], { modoG2: 'off' }), FIX.gemini_input_nota_10, 'A com o G2 desligado = a nota 10 byte a byte')
   const VOZES = ["speaks in a clear, natural older man's voice", "speaks in a clear, natural young woman's voice"]
   const fal = f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES)
   assert.ok('entrada' in fal, 'A o pedido falado nasce')
@@ -176,11 +182,11 @@ async function suite(change) {
     return { ...r, envios }
   }
   { const x = await rodar({ email: CLIENTE }) // [2611] a chave publicada: o cliente recebe o MESMO pedido falado da casa (UM pedido, a fala no plano)
-    assert.equal(x.envios.length, 1, 'B cliente com a chave publicada: um pedido'); assert.notEqual(JSON.stringify(x.envios[0]), JSON.stringify(FIX.gemini_input_nota_10), 'B cliente com a chave publicada: o pedido FALADO')
+    assert.equal(x.envios.length, 1, 'B cliente com a chave publicada: um pedido'); assert.notEqual(JSON.stringify(x.envios[0]), JSON.stringify(NOTA10_HOJE), 'B cliente com a chave publicada: o pedido FALADO')
     assert.equal(x.fala2511?.marcador?.modo, 'falado', 'B cliente com a chave publicada: o marcador diz falado') }
   for (const [nome, opts] of [['cliente (chave interna)', { email: CLIENTE, chave: 'internal' }], ['voice_mode narrator', { voz: 'narrator' }], ["chave 'off'", { chave: 'off' }], ['sem voice_mode no corpo', { voz: null }]]) {
     const x = await rodar(opts)
-    igual(x.envios, [FIX.gemini_input_nota_10], `B ${nome}: o pedido da nota 10, byte a byte`)
+    igual(x.envios, [NOTA10_HOJE], `B ${nome}: o pedido da nota 10 (+ G2), byte a byte`)
     assert.equal(x.fala2511?.marcador ?? null, null, `B ${nome}: nenhum campo novo`)
   }
   { const x = await rodar()
@@ -202,7 +208,7 @@ async function suite(change) {
     const x = await rodar(opts)
     assert.equal(x.fala2511.marcador.modo, 'narrado', `B ${nome}: narrado`)
     assert.equal(x.fala2511.marcador.motivo, motivo, `B ${nome}: o motivo`)
-    if (nome !== 'recusa no envio') igual(x.envios, [FIX.gemini_input_nota_10], `B ${nome}: o Gemini de hoje (narrado), byte a byte`)
+    if (nome !== 'recusa no envio') igual(x.envios, [NOTA10_HOJE], `B ${nome}: o Gemini de hoje (narrado, + G2), byte a byte`)
   }
   assert.ok(rota.includes("...(faladoPedido2511 ? { voice_mode: 'characters', ...(explicitFilmLook ? { look: explicitFilmLook } : {}) } : {})") && /escritorMarcadoDoGenerateScript\(new NextRequest[^\n]*voice_mode: 'characters'/.test(rota), 'B o escritor do servidor recebe o voice_mode (a ideia solta sai em "Nome: fala")')
   assert.ok(rota.includes(";(response.kling4_trial as Record<string, unknown>).fala_2511 = f2511\n") && rota.includes("name: 'fala_dos_personagens_2511'"), 'B o marcador vai ao claim e a um evento')
