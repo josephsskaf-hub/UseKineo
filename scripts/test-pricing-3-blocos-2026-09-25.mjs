@@ -64,6 +64,8 @@ function carregador({ env = {}, stubs = {} } = {}) {
 
 const eventos = []
 const STUBS = {
+  // 11/12 (HTML-LANG-RAIZ-SSR-1012): InterfaceLanguage passou a ler o caminho para o idioma do conteúdo. Hook local, sem rede; o guardião segue quebrando em qualquer outra dependência.
+  'next/navigation': { usePathname: () => '/pricing' },
   '@/lib/analytics': { trackEvent: async (name, meta) => { eventos.push({ name, meta }); return true } },
   '@/components/CreditsTopupModal': {
     __esModule: true,
