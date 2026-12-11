@@ -10,11 +10,13 @@
 // Renderiza nada; o `keepalive` do trackEvent entrega o POST mesmo com a página
 // saindo pelo link clicado.
 
+import { attachCheckoutLinks1012 } from '@/lib/growth/checkoutSubmit1012'
 import { useEffect } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { NAV_EVENT, attachNavClickTelemetry } from '@/lib/navTelemetry'
 
 export default function NavClickTelemetry() {
+  useEffect(attachCheckoutLinks1012, [])
   useEffect(
     () =>
       attachNavClickTelemetry((metadata) => {

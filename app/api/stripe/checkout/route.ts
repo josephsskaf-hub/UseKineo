@@ -1,6 +1,8 @@
 import { EPISODE_PAYMENT_CAMPAIGN, episodePaymentParent, episodeStudioHref } from '@/lib/offers/episodePaymentReturn'
 import { TOPUPS_LIVE } from '@/lib/checkoutPricing' // KINEO-PRECO-MERCADO-0411
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
+import { CHECKOUT_POST_IGUAL_1012 } from '@/lib/growth/checkoutPostRelease1012'
+import { checkoutReadResponse, hasCheckoutNonce } from '@/lib/growth/checkoutRead1012'
 import { continueCheckoutFromForm } from '@/lib/growth/checkoutConfirmation'
 import { pricingTapMetadata } from '@/lib/growth/purchasePath0312'
 import { SITE_NOVO_VISITOR_COOKIE, siteNovoMetadata } from '@/lib/siteNovoSplit0812' // KINEO-SITE-NOVO-0812
@@ -4783,10 +4785,18 @@ async function buildDfyFilms3AndRedirect(req: NextRequest): Promise<NextResponse
 // Buttons set window.location.href = '/api/stripe/checkout?tier=basic' so
 // the browser navigates synchronously (no await / no gesture-chain break).
 export async function POST(req: NextRequest) {
-  return continueCheckoutFromForm(req, GET)
+  if (!CHECKOUT_POST_IGUAL_1012) return continueCheckoutFromForm(req, GET)
+  return continueCheckoutFromForm(req, async request => hasCheckoutNonce(request)
+    ? startCheckout(request)
+    : checkoutReadResponse(request))
 }
 
 export async function GET(req: NextRequest) {
+  if (CHECKOUT_POST_IGUAL_1012) return checkoutReadResponse(req)
+  return startCheckout(req)
+}
+
+async function startCheckout(req: NextRequest) {
   try {
     // KINEO-CHECKOUT-TRIAGE-2026-07-25 — a speculative fetch is not a purchase.
     // Bounce it BEFORE any Supabase or Stripe work so link scanners and browser

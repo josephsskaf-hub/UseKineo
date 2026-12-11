@@ -205,7 +205,10 @@ class FakeResponse {
         this.cookieJar.push(c)
       },
     }
-    this.headers = { get: (k) => this.headerMap.get(String(k).toLowerCase()) ?? null }
+    this.headers = new Headers(init.headers)
+    this.headers.get = (key) => this.headerMap.get(String(key).toLowerCase()) ?? null
+    this.headers.has = (key) => this.headerMap.has(String(key).toLowerCase())
+    this.headers[Symbol.iterator] = () => this.headerMap.entries()
   }
   static redirect(url, status = 307) {
     const r = new FakeResponse(null, { status: typeof status === 'number' ? status : 307 })
@@ -898,6 +901,11 @@ async function loggedPurchase(env, { email, query = 'tier=basic&billing=monthly&
 }
 const lastCreate = (env) => [...env.stripe.calls].reverse().find((c) => c.op === 'checkout.sessions.create') ?? null
 const creates = (env) => env.stripe.calls.filter((c) => c.op === 'checkout.sessions.create')
+if (process.argv.includes('--portao-igual-1012')) {
+  const { testPostCheckout } = await import('./test-support/checkout-post-igual-1012.mjs')
+  await testPostCheckout({ makeEnv, newBrowser, creates, fakeReq, requestBrowser, ORIGIN })
+  process.exit(0)
+}
 const OWNER_KEYS = ['supabase_user_id']
 const GUEST_KEYS = ['kineo_guest', 'guest_checkout_version', 'kineo_guest_nonce_sha256', 'aff_code', 'aff_click']
 const omit = (o, keys) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => !keys.includes(k)))

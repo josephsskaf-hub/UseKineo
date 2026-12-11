@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
+import { submitCheckout1012 } from '@/lib/growth/checkoutSubmit1012'
 import { trackEvent } from '@/lib/analytics'
 import { PlanStandardFilmCount } from '@/components/pricing/PlanFilmExample'
 import { STUDIO_CHECKOUT_PLAN_STEP_1012 } from '@/lib/growth/studioCheckoutPlanStep1012'
@@ -58,7 +59,7 @@ export function useStudioCheckoutPlanStep(source: Source, enabled = STUDIO_CHECK
     event.preventDefault()
     open(tier, summary, () => {
       onCheckout()
-      window.location.assign(original)
+      if (!submitCheckout1012(original)) window.location.assign(original)
     })
   }
 

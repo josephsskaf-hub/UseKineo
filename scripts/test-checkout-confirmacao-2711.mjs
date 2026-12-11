@@ -16,7 +16,7 @@ function routeAdapter(source, handler, get) {
   const post = file.statements.find(s => ts.isFunctionDeclaration(s) && s.name?.text === 'POST')
   assert.ok(post, 'POST da rota presente')
   const js = ts.transpile(post.getText(file).replace(/^export /, ''), { target: ts.ScriptTarget.ES2022 })
-  return Function('continueCheckoutFromForm', 'GET', js + '\nreturn POST')(handler, get)
+  return Function('continueCheckoutFromForm', 'GET', 'CHECKOUT_POST_IGUAL_1012', js + '\nreturn POST')(handler, get, false)
 }
 
 async function suite(transform = (_,s) => s) {

@@ -66,6 +66,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import { submitCheckout1012 } from '@/lib/growth/checkoutSubmit1012'
 import { withCheckoutClickMark } from '@/lib/growth/checkoutRobotGate' // KINEO-CHECKOUT-ROBO-1510
 import { marcaCheckoutAberto } from '@/lib/growth/checkoutSaida3011' // KINEO-CONVERSAO-A-0112
 import { soltarNaVolta0912, travaAindaVale0912 } from '@/lib/growth/checkoutLaunchLock0912' // KINEO-BOTAO-VIVO-0912
@@ -861,6 +862,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
         // navegação para o resgate dos 15 s (que lê a mesma `url`) também abrir com a marca.
         marcaCheckoutAberto(url) // KINEO-CONVERSAO-A-0112: marca local (plano + ciclo) para a pergunta de saída de quem compra sem conta
         marcarStripeAberta0912() // KINEO-UMA-SUPERFICIE-0912: esta aba foi à Stripe; na volta, só o banner de retomada
+        if (submitCheckout1012(url)) return true
         url = withCheckoutClickMark(url)
         window.location.href = url
         return true

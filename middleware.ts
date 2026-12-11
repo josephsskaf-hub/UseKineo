@@ -1,3 +1,5 @@
+import { CHECKOUT_POST_IGUAL_1012 } from '@/lib/growth/checkoutPostRelease1012'
+import { checkoutReadResponse } from '@/lib/growth/checkoutRead1012'
 import { checkoutGatePlan } from '@/lib/growth/checkoutGatePlan0312'
 import { BULK_PACKS_PUBLIC, BULK_PACK_REPLACEMENT_PATH } from '@/lib/bulkPacksPublic'
 import { citationFormatPreviewPath } from '@/lib/growth/citationPagesRelease'
@@ -143,6 +145,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   // abrem a rota diretamente. Uma interação parcial recebe o formulário nativo.
   // POST confirmado e prefetch têm seus próprios controles na rota.
   if (request.nextUrl.pathname === '/api/stripe/checkout') {
+    if (CHECKOUT_POST_IGUAL_1012 && (request.method === 'GET' || request.method === 'HEAD')) return checkoutReadResponse(request)
     const gate = decideCheckoutGate({
       method: request.method,
       pathname: request.nextUrl.pathname,
