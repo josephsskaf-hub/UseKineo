@@ -7,6 +7,7 @@
 // say who is writing it is not worth reading.
 
 import type { Metadata } from 'next'
+import FromScratchShortsDefinition from '@/components/seo/FromScratchShortsDefinition'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
@@ -210,6 +211,7 @@ export default function ComparisonsHubPage() {
           {VERIFIED_ON}, and each page links the exact URL. Nothing here is sponsored and there are no affiliate links.
         </p>
 
+        <FromScratchShortsDefinition />
         <h2 style={h2}>Comparisons that do not involve us</h2>
         <p style={p}>
           These are the useful ones. Two competitors, judged on what each actually does, with the verdict stated at the
