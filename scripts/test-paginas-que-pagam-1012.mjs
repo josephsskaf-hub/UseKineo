@@ -37,9 +37,11 @@ function verify(changes = {}) {
   const schemas = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(m => JSON.parse(m[1]))
   assert.equal(schemas.find(s => s['@type'] === 'VideoObject').contentUrl, 'https://www.usekineo.com' + video.previewPath)
   assert.ok(JSON.stringify(schemas.find(s => s['@type'] === 'FAQPage')).includes(engine))
-  for (const file of [landing, 'components/siteNovo/SalviaOpening.tsx', 'app/free-ai-shorts/[niche]/CartoonLandingOffer.tsx']) {
+  for (const file of [landing, 'app/free-ai-shorts/[niche]/CartoonLandingOffer.tsx']) {
     assert.match(changes[file] ?? read(file), /<LiveStatsBadge filmsOnly/, 'count near action')
   }
+  const openingFile = 'components/siteNovo/SalviaOpening.tsx'
+  assert.match(changes[openingFile] ?? read(openingFile), /<LiveStatsBadge hideWeekly/, 'opening shows the canonical total near the action')
 }
 verify()
 for (const [file, from, to, reason] of [

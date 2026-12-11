@@ -58,18 +58,26 @@ function Cabin({ film }: { film: Film }) {
 const PORTO_FILM_ID = 'b00c9ae8-0741-4726-aa44-763689a23c9f'
 const porto = MWK_EXTRA_FILMS.find(film => film.id === PORTO_FILM_ID)
 
+export function HomePluginOpening() {
+  return <aside className="edition-plugin-card" aria-labelledby="edition-plugin-title">
+    <h2 id="edition-plugin-title">
+      {/* eslint-disable-next-line @next/next/no-img-element -- small, locally served OpenAI symbol */}
+      <img src="/home-images/openai-blossom.svg" width={22} height={22} alt="" />
+      <UiLabel>Kineo inside ChatGPT</UiLabel>
+    </h2>
+    <p><UiLabel>Write your video in ChatGPT. Finish it here.</UiLabel></p>
+    <a className="edition-plugin-link" href={CHATGPT_SCRIPTS_LISTING_URL}
+      onClick={() => { void trackEvent('home_chatgpt_plugin_clicked', { surface: 'home', destination: 'plugin_listing', posicao: 'hero' }) }}>
+      <UiLabel>Get Kineo in ChatGPT</UiLabel><span aria-hidden="true">↗</span>
+    </a>
+  </aside>
+}
+
 export default function HomePluginEntry() {
   if (!porto?.previewUrl || !porto.posterUrl) return null
   const film = { previewUrl: porto.previewUrl, posterUrl: porto.posterUrl, title: porto.title }
-  return <section className="wrap home-plugin-flight" aria-labelledby="home-plugin-flight-title">
+  return <section className="wrap home-plugin-flight" aria-label={film.title}>
     <div className="flight-stage A">
-      <div className="intro">
-        <h2 id="home-plugin-flight-title"><UiLabel>Kineo inside ChatGPT</UiLabel></h2>
-        <a className="cta" href={CHATGPT_SCRIPTS_LISTING_URL}
-          onClick={() => { void trackEvent('home_chatgpt_plugin_clicked', { surface: 'home', destination: 'plugin_listing' }) }}>
-          <UiLabel>Get Kineo in ChatGPT</UiLabel><span aria-hidden="true">↗</span>
-        </a>
-      </div>
       <Cabin film={film} />
     </div>
   </section>

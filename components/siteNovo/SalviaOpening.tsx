@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { UiLabel } from '@/components/InterfaceLanguage'
 import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { trackEvent } from '@/lib/analytics'
-import OpeningDetail from './OpeningDetail'
+import { HomePluginOpening } from '@/components/home/HomePluginEntry'
 
 // KINEO-SITE-NOVO-NAVIO-0812 [dono 08/12 15:08: "não vende mais Kling 2,5 ... quando eu vi essa tela, eu pensei que ela era um vídeo.
 // Eu quero que tenha um vídeo que a gente fez ... dessa tempestade rodando"] — o topo troca o filme de 07/09 (Kling 2.5) pelo filme da
@@ -24,12 +24,11 @@ type Props = {
   submit: () => void
   controls: ReactNode
   freeLine?: ReactNode
-  showFilmCount?: boolean
   error: string
   box: RefObject<HTMLDivElement>
 }
 
-export default function SalviaOpening({ idea: value, changeIdea, submit, controls, freeLine, showFilmCount, error, box }: Props) {
+export default function SalviaOpening({ idea: value, changeIdea, submit, controls, freeLine, error, box }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -77,7 +76,6 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
     <video ref={video} className="edition-screen" poster={poster} src={videoPath} muted playsInline loop preload="metadata"
       aria-label={title} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
     <div className="edition-screen-shade" aria-hidden="true" />
-    <OpeningDetail video={video} />
     <div className="edition-play-row">
       {failed ? <a href={videoPath}><UiLabel>Open preview</UiLabel></a>
         : <button type="button" onClick={togglePreview} aria-pressed={playing} aria-label={playing ? 'Pause preview' : 'Play preview'} title={playing ? 'Pause preview' : 'Play preview'}>
@@ -103,10 +101,12 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
           <button className="edition-open-editor" type="submit"><UiLabel>Make my film</UiLabel><span aria-hidden="true">→</span></button>
         </form>
       </div>
-      {freeLine || showFilmCount ? <div className="edition-free-note">
-        {freeLine}
-        {showFilmCount && <LiveStatsBadge filmsOnly style={{ color: 'inherit' }} />}
-      </div> : null}
+      <HomePluginOpening />
+      {freeLine ? <div className="edition-free-note">{freeLine}</div> : null}
+      <div className="edition-social-proof">
+        <LiveStatsBadge hideWeekly style={{ color: 'inherit' }} />
+        <span>#2 Product of the Day on Fazier</span>
+      </div>
     </div>
     {controls}
   </section>

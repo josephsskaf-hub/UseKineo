@@ -1137,8 +1137,7 @@ export default function KineoLanding({
             </a>
           )}
           <div className="proofline">
-            <LiveStatsBadge />
-            <span className="pl-badge">#2 Product of the Day on Fazier</span>
+            {!editionHome && <><LiveStatsBadge /><span className="pl-badge">#2 Product of the Day on Fazier</span></>}
             <a href="https://theresanaiforthat.com/ai/kineo/?ref=featured&v=11418043" target="_blank" rel="nofollow noreferrer" className="pl-badge">Featured on There&apos;s An AI For That</a>
           </div>
           {/* KINEO-REVIEW-HOME-2026-08-24 — a citação REAL na home (pergunta do

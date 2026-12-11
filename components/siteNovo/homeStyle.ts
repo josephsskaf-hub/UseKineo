@@ -181,4 +181,33 @@ html .klp.edition-home .edition-extra button{background:color-mix(in srgb,var(--
  html .klp.edition-home .edition-extra{padding:0 16px 22px!important}
  html .klp.edition-home .edition-play-row{top:14px;bottom:auto}
 }
+
+/* The ChatGPT entry shares the opening with the film composer. */
+html .klp.edition-home .edition-opening{min-height:max(610px,calc(100svh - 132px))!important}
+html .klp.edition-home .edition-foreground{position:static;gap:12px!important}
+html .klp.edition-home .edition-foreground > :not(.edition-plugin-card){position:relative;z-index:1}
+html .klp.edition-home .edition-foreground > .edition-composer{z-index:2}
+html .klp.edition-home .edition-plugin-card{position:absolute;top:19%;right:clamp(24px,4vw,90px);z-index:3;width:min(260px,19vw);padding:17px;display:grid;gap:9px;justify-items:start;text-align:left;color:var(--set-night-text);background:color-mix(in srgb,var(--film-base) 80%,transparent);border:1px solid color-mix(in srgb,var(--set-night-text) 32%,transparent);border-radius:16px;backdrop-filter:blur(12px);box-shadow:0 16px 36px #0006}
+html .klp.edition-home .edition-plugin-card h2{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:750;letter-spacing:-.01em;margin:0}
+html .klp.edition-home .edition-plugin-card img{width:22px;height:22px;border-radius:4px;background:#fff;padding:3px}
+html .klp.edition-home .edition-plugin-card p{margin:0;font-size:13px;line-height:1.4}
+html .klp.edition-home .edition-plugin-link{box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:44px;border:1px solid color-mix(in srgb,var(--set-night-text) 40%,transparent);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.15;text-align:center;color:inherit;text-decoration:none;background:transparent}
+html .klp.edition-home .edition-plugin-link:hover{background:color-mix(in srgb,var(--set-night-text) 13%,transparent)}
+html .klp.edition-home .edition-social-proof{display:flex;align-items:center;justify-content:center;gap:4px 9px;flex-wrap:wrap;color:var(--set-night-text);font:600 12px/1.45 Manrope,system-ui,sans-serif}
+html .klp.edition-home .edition-social-proof > span{color:inherit;text-shadow:0 1px 12px #000a}
+html .klp.edition-home .edition-extra{padding:3px 16px 30px!important}
+html .klp.edition-home .edition-extra .hfc-ideia-chips{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:0}
+html .klp.edition-home .edition-extra .hfc-ideia-chips>button{min-height:38px;padding:6px 11px;line-height:1.15}
+@media(max-width:1000px){
+ html .klp.edition-home .edition-plugin-card{position:relative;inset:auto;width:min(720px,100%);padding:9px 11px;gap:3px;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ html .klp.edition-home .edition-plugin-card h2{font-size:13px}
+ html .klp.edition-home .edition-plugin-card p{font-size:12px;grid-column:1}
+ html .klp.edition-home .edition-plugin-link{grid-column:2;grid-row:1/span 2;max-width:126px;font-size:12px}
+}
+@media(max-width:759px){
+ html .klp.edition-home .edition-opening{min-height:calc(100svh - 72px)!important}
+ html .klp.edition-home .edition-foreground{gap:9px!important}
+ html .klp.edition-home .edition-extra{padding:4px 16px 20px!important}
+ html .klp.edition-home .edition-extra .hfc-ideia-chips>button{font-size:12px;min-height:36px}
+}
 `

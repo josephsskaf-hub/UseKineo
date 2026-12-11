@@ -11,16 +11,18 @@ const home = readFileSync('app/KineoLanding.tsx', 'utf8')
 const file = 'components/home/HomePluginEntry.tsx'
 const source = readFileSync(file, 'utf8')
 const css = readFileSync('components/home/home-plugin-entry.css', 'utf8')
+const opening = readFileSync('components/siteNovo/SalviaOpening.tsx', 'utf8')
+const heroCss = readFileSync('components/siteNovo/homeStyle.ts', 'utf8')
 const load = createOfflineLoader()
 const { CHATGPT_SCRIPTS_LISTING_URL } = load('lib/mcp/chatgptInstallGuide0612.ts')
 const { MWK_EXTRA_FILMS } = load('lib/ui/mwkExtraFilms.ts')
 const film = MWK_EXTRA_FILMS.find(item => item.id === 'b00c9ae8-0741-4726-aa44-763689a23c9f')
 
-function render(input = source) {
+function render(input = source, component = 'default', calls = []) {
   const mocks = {
     react: React, 'react/jsx-runtime': jsx,
     '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children },
-    '@/lib/analytics': { trackEvent: () => undefined },
+    '@/lib/analytics': { trackEvent: (...args) => calls.push(args) },
     '@/lib/mcp/chatgptInstallGuide0612': { CHATGPT_SCRIPTS_LISTING_URL },
     '@/lib/ui/mwkExtraFilms': { MWK_EXTRA_FILMS },
     './home-plugin-entry.css': {},
@@ -30,7 +32,7 @@ function render(input = source) {
     module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true,
   }}).outputText
   runInNewContext(code,{exports,require(name) { assert.ok(Object.hasOwn(mocks,name),name); return mocks[name] }})
-  return renderToStaticMarkup(React.createElement(exports.default))
+  return renderToStaticMarkup(React.createElement(exports[component]))
 }
 function checkPlacement(text) {
   const hero = text.indexOf('<HomeIdeaBox signedIn=')
@@ -39,9 +41,7 @@ function checkPlacement(text) {
 }
 function checkCabin(markup) {
   assert.match(markup, /class="flight-window"/, 'the selected cabin is the public block')
-  assert.match(markup, /Kineo inside ChatGPT/)
-  assert.equal(markup.split('href="' + CHATGPT_SCRIPTS_LISTING_URL + '"').length, 2)
-  assert.match(markup, /Get Kineo in ChatGPT/)
+  assert.doesNotMatch(markup, /Kineo inside ChatGPT|Get Kineo in ChatGPT/, 'the film example does not repeat the opening action')
   assert.ok(markup.includes(film.posterUrl), 'poster belongs to the curated Porto film')
   assert.equal(film.publicSource, 'founder_owned_engine_example')
   assert.doesNotMatch(markup, /<video[^>]+(?:src=|autoplay)/i, 'no video download before Play')
@@ -50,17 +50,27 @@ function checkCabin(markup) {
 }
 function checkMotion(text) {
   assert.match(text, /prefers-reduced-motion:reduce[^}]+animation:none/, 'reduced motion stops all effects')
-  assert.match(text, /min-height:44px/)
+  assert.match(text, /\.home-plugin-flight \.play\{[^}]*width:44px;height:44px/)
 }
-function checkSignature(text) {
-  assert.match(text, /\.home-plugin-flight #home-plugin-flight-title\{[^}]*font:400 12px\/1\.5 Arial[^}]*color:#f5e8d7/, 'cabin title must override the home theme and stay light on graphite')
+function checkHero(markup, placement, styles, component) {
+  assert.equal(markup.split('href="' + CHATGPT_SCRIPTS_LISTING_URL + '"').length, 2)
+  assert.match(markup, /Kineo inside ChatGPT[^]*Write your video in ChatGPT\. Finish it here\.[^]*Get Kineo in ChatGPT/)
+  assert.ok(placement.indexOf('<HomePluginOpening />') > placement.indexOf('data-home-idea-box'), 'hero action follows the film box')
+  assert.doesNotMatch(placement, /<OpeningDetail/, 'no zoom overlays in the home')
+  assert.match(styles, /\.edition-plugin-card\{[^}]*color:var\(--set-night-text\);background:color-mix\(in srgb,var\(--film-base\) 80%/, 'hero card remains legible over the film')
+  assert.match(styles, /\.edition-plugin-link\{[^}]*min-height:44px[^}]*background:transparent/, 'hero link stays secondary with a touch target')
+  assert.match(component, /trackEvent\('home_chatgpt_plugin_clicked', \{ surface: 'home', destination: 'plugin_listing', posicao: 'hero' \}\)/)
 }
 const html = render()
 checkPlacement(home)
 checkCabin(html)
 checkMotion(css)
-checkSignature(css)
-assert.match(source, /trackEvent\('home_chatgpt_plugin_clicked', \{ surface: 'home', destination: 'plugin_listing' \}\)/)
+const hero = render(source, 'HomePluginOpening')
+checkHero(hero, opening, heroCss, source)
+const { publicStatsBadgeLine } = load('lib/publicStats.ts')
+const stats = { films: 700, films7d: 130, accounts: 500 }
+assert.match(publicStatsBadgeLine(stats), /130 this week/)
+assert.equal(publicStatsBadgeLine(stats, { hideWeekly: true }), '700 Shorts created · 500 accounts joined')
 assert.match(source, /video.src = film.previewUrl/)
 assert.doesNotMatch(source, /HOME_PLUGIN_FLIGHT_1112|Portal|Hologram|internal/i)
 assert.throws(() => checkPlacement(home.replace('<HomeIdeaBox signedIn=', '<HomePluginEntry /><HomeIdeaBox signedIn=')), /stays after/)
@@ -68,5 +78,7 @@ assert.throws(() => checkCabin(html.replace('flight-window','other-stage')), /se
 assert.throws(() => checkCabin(html.replace(film.posterUrl,'/other.webp')), /curated Porto film/)
 assert.throws(() => checkCabin(render(source.replace('hidden={!playing} muted', 'src={film.previewUrl} muted'))), /before Play/)
 assert.throws(() => checkMotion(css.replace('prefers-reduced-motion:reduce','prefers-reduced-motion:no-preference')), /stops all effects/)
-assert.throws(() => checkSignature(css.replaceAll('#home-plugin-flight-title', '.intro h2')), /override the home theme/)
-console.log('PASS · public cabin, placement, curated Porto film, listing, click-to-play, reduced motion and title contrast · 6/6 mutants')
+assert.throws(() => checkHero(hero, opening, heroCss.replace('var(--film-base) 80%', 'var(--film-base) 20%'), source), /legible over the film/)
+assert.throws(() => checkHero(hero, opening, heroCss, source.replace(", posicao: 'hero'", '')), /trackEvent/)
+assert.throws(() => checkHero(hero, opening.replace('<HomePluginOpening />', '<OpeningDetail />'), heroCss, source), /follows the film box/)
+console.log('PASS · hero entry, listing and attribution, count formatting, Porto demo and reduced motion · 8/8 mutants')

@@ -132,7 +132,7 @@ const MUTANTES = [
   ['selo sem piso de semana', muta(LIB, 'if (stats.films7d >= MIN_WEEKLY)', 'if (stats.films7d >= 0)')],
   ['piso da semana zerado e sem o filtro de zero', { [LIB]: SRC[LIB].replace('return items.filter((i) => i.n > 0)', 'return items').replace('export const MIN_WEEKLY = 100', 'export const MIN_WEEKLY = 0') }],
   ['parse aceita campo faltando', muta(LIB, 'for (const k of KEYS) if (!whole(v[k])) return null', '')],
-  ['selo volta a animar do zero', muta(BADGE, 'setLabel(publicStatsBadgeLine(parsePublicStats(raw)))', 'setLabel(publicStatsBadgeLine(parsePublicStats(raw))); requestAnimationFrame(() => {})')],
+  ['selo volta a animar do zero', muta(BADGE, 'setLabel(publicStatsBadgeLine(parsePublicStats(raw), { hideWeekly }))', 'setLabel(publicStatsBadgeLine(parsePublicStats(raw), { hideWeekly })); requestAnimationFrame(() => {})')],
   ['faixa volta à rota própria', muta(BAND, 'fetch(PUBLIC_STATS_ENDPOINT)', "fetch('/api/stats/public')")],
   ['pricing volta ao films-made', muta(PROOF, 'fetch(PUBLIC_STATS_ENDPOINT)', "fetch('/api/films-made')")],
   ['rota pública conta sozinha', muta(STATS_ROUTE, 'const stats = await readPublicStats()', "const stats = await readPublicStats(); void admin.from('videos')")],

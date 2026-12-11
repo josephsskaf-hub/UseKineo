@@ -83,8 +83,8 @@ const BADGE_UNIT: Record<PublicStatsItem['key'], string> = {
 }
 
 /** A linha do selo ("N Shorts created · N this week · N accounts joined"); null = não renderizar nada. */
-export function publicStatsBadgeLine(stats: PublicStats | null | undefined): string | null {
-  const items = publicStatsItems(stats)
+export function publicStatsBadgeLine(stats: PublicStats | null | undefined, { hideWeekly = false } = {}): string | null {
+  const items = publicStatsItems(stats).filter(item => !hideWeekly || item.key !== 'weekly')
   if (items.length === 0) return null
   return items.map((i) => `${i.text} ${BADGE_UNIT[i.key]}`).join(' · ')
 }

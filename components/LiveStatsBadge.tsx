@@ -19,7 +19,7 @@
 import { useEffect, useState } from 'react'
 import { PUBLIC_STATS_ENDPOINT, parsePublicStats, publicStatsItems, publicStatsBadgeLine } from '@/lib/publicStats'
 
-export default function LiveStatsBadge({ style, filmsOnly = false }: { style?: React.CSSProperties; filmsOnly?: boolean }) {
+export default function LiveStatsBadge({ style, filmsOnly = false, hideWeekly = false }: { style?: React.CSSProperties; filmsOnly?: boolean; hideWeekly?: boolean }) {
   const [label, setLabel] = useState<string | null>(null)
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function LiveStatsBadge({ style, filmsOnly = false }: { style?: R
       .then((raw) => {
         if (cancelled) return
         if (!filmsOnly) {
-          setLabel(publicStatsBadgeLine(parsePublicStats(raw)))
+          setLabel(publicStatsBadgeLine(parsePublicStats(raw), { hideWeekly }))
           return
         }
         const stats = parsePublicStats(raw)
@@ -44,7 +44,7 @@ export default function LiveStatsBadge({ style, filmsOnly = false }: { style?: R
     return () => {
       cancelled = true
     }
-  }, [filmsOnly])
+  }, [filmsOnly, hideWeekly])
 
   if (!label) return null
 

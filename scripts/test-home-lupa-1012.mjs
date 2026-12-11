@@ -32,6 +32,7 @@ function runEffect(file, text, refs, globals) {
     if (name === 'react/jsx-runtime') return require(name)
     if (name === '@/lib/analytics') return { trackEvent() {} }
     if (name === '@/components/InterfaceLanguage') return { UiLabel: React.Fragment }
+    if (name === '@/components/home/HomePluginEntry') return { HomePluginOpening: () => null }
     if (name === './OpeningDetail' || name === '@/components/LiveStatsBadge') return () => null
     throw new Error('Unexpected import: ' + name)
   }
@@ -47,7 +48,8 @@ function runEffect(file, text, refs, globals) {
 
 const openingMocks = {
   'components/InterfaceLanguage.tsx': { UiLabel: React.Fragment },
-  'components/LiveStatsBadge.tsx': { default: () => null },
+  'components/LiveStatsBadge.tsx': { __esModule: true, default: () => null },
+  'components/home/HomePluginEntry.tsx': { HomePluginOpening: () => null },
   'lib/analytics.ts': { trackEvent() {} },
 }
 
@@ -55,7 +57,7 @@ function verifyMarkup(opening, detail) {
   const load = offlineModules({ mocks: openingMocks, replacements: { [openingFile]: opening, [detailFile]: detail } })
   const html = renderToStaticMarkup(React.createElement(load(openingFile).default, { idea: '', box: React.createRef() }))
   assert.equal((html.match(/<video\b/g) ?? []).length, 1, 'single video')
-  assert.match(html, /class="edition-detail-layer" aria-hidden="true"/, 'decorative zoom')
+  assert.doesNotMatch(html, /edition-detail-(layer|marker|panel)/, 'decorative zoom stays out of the opening')
   assert.doesNotMatch(html, /data-ready/, 'SSR starts hidden')
 }
 
@@ -143,7 +145,7 @@ const mutate = (text, from, to) => {
   assert.ok(text.includes(from), 'mutant must change real source')
   return text.replace(from, to)
 }
-assert.throws(() => verifyMarkup(mutate(opening, '<OpeningDetail video={video} />', '<OpeningDetail video={video} /><video />'), detail), /single video/)
+assert.throws(() => verifyMarkup(mutate(opening, '<HomePluginOpening />', '<HomePluginOpening /><video />'), detail), /single video/)
 assert.throws(() => verifyDetail(mutate(detail, 'hasArea(width, height, frame.width', 'hasArea(height, frame.width')), /zero video must not draw/)
 assert.throws(() => verifyDetail(mutate(detail, 'frame.height, panelWidth, panel.width', 'frame.height, panel.width')), /zero panel must not draw/)
 assert.throws(() => verifyDetail(mutate(detail, 'Number.isFinite(cssX) ? cssX : 50', 'cssX')), /CSS keyword uses a finite crop/)

@@ -22,6 +22,7 @@ const mocks = {
   },
   'lib/analytics.ts': { trackEvent() {}, trackClosedEvent() {} },
   'lib/siteNovoContext.tsx': { useSiteNovoActive: () => true },
+  'components/home/home-plugin-entry.css': {},
 }
 
 function stripComments(code) {
@@ -50,13 +51,14 @@ function verify(replacements = {}) {
   assert.ok(visitorHtml.includes('data-home-idea-box=') && visitorHtml.includes('id="edition-idea"'), 'R1 caixa de ideia presente')
   assert.ok(visitorHtml.includes('Make my film'), 'R1 botão de ação Make my film presente')
 
-  const detailsIdx = visitorHtml.indexOf('<details')
-  assert.ok(detailsIdx > 0, 'R1 <details> Ready ideas presente')
-  const beforeDetails = visitorHtml.slice(0, detailsIdx)
-  const insideDetails = visitorHtml.slice(detailsIdx)
-  assert.ok(beforeDetails.includes(SHOWCASE_FREE_FILM_LINE), 'R1 linha grátis + sem cartão visível acima de <details>')
-  assert.ok(beforeDetails.includes('data-home-idea-free='), 'R1 marcador data-home-idea-free fora de <details>')
-  assert.equal(insideDetails.includes('data-home-idea-free='), false, 'R1 linha grátis não duplicada dentro de <details>')
+  const ideasIndex = visitorHtml.indexOf('class="edition-extra"')
+  assert.ok(ideasIndex > 0 && (visitorHtml.match(/data-home-idea-chip=/g) ?? []).length === 3, 'R1 três ideias prontas presentes')
+  const beforeIdeas = visitorHtml.slice(0, ideasIndex)
+  const insideIdeas = visitorHtml.slice(ideasIndex)
+  assert.doesNotMatch(insideIdeas, /<details/, 'R1 ideias prontas visíveis')
+  assert.ok(beforeIdeas.includes(SHOWCASE_FREE_FILM_LINE), 'R1 linha grátis + sem cartão visível acima das ideias')
+  assert.ok(beforeIdeas.includes('data-home-idea-free='), 'R1 marcador data-home-idea-free fora das ideias')
+  assert.equal(insideIdeas.includes('data-home-idea-free='), false, 'R1 linha grátis não duplicada dentro das ideias')
 
   // R2: Conta logada não vê a linha de 1º filme grátis
   assert.equal(signedInHtml.includes('data-home-idea-free='), false, 'R2 logado não vê linha de 1º filme grátis')
@@ -86,7 +88,7 @@ const sub = (file, a, b) => {
 
 const MUTANTS = [
   ['M1 remove promessa em 1 linha -> falha R1', sub(SALVIA, 'data-home-opening-promise=""', 'data-removed=""')],
-  ['M2 esconde freeLine dentro de <details> -> falha R1', sub(BOX, 'freeLine={freeLine}\n    controls={<details className="edition-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{scriptControl}{readyChips}</details>}', 'controls={<details className="edition-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{scriptControl}{readyChips}{freeLine}</details>}')],
+  ['M2 esconde freeLine dentro de <details> -> falha R1', sub(BOX, 'freeLine={freeLine}\n    controls={<div className="edition-extra">{scriptControl}{readyChips}</div>}', 'controls={<details className="edition-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{scriptControl}{readyChips}{freeLine}</details>}')],
   ['M3 exibe linha grátis para logado -> falha R2', sub(BOX, 'const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ?', 'const freeLine = SHOWCASE_FREE_FILM_LINE ?')],
   ['M4 vaza preço literal $9 -> falha R3', sub(SALVIA, '<UiLabel>Make my film</UiLabel>', '<UiLabel>Make my film ($9)</UiLabel>')],
   ['M5 vaza promessa MiniMax H3 -> falha R3', sub(SALVIA, 'narrated 9:16 AI film', 'narrated 9:16 MiniMax H3 film')],

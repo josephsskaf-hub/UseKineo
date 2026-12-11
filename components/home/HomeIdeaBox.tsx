@@ -107,8 +107,8 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
   )
   const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE}</p> : null
 
-  if (openingOwner !== undefined) return <SalviaOpening idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box} showFilmCount={!signedIn} freeLine={freeLine}
-    controls={<details className="edition-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{scriptControl}{readyChips}</details>} />
+  if (openingOwner !== undefined) return <SalviaOpening idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box} freeLine={freeLine}
+    controls={<div className="edition-extra">{scriptControl}{readyChips}</div>} />
 
   return (
     <div className="hfc-ideia" data-home-idea-box="" ref={box}>
