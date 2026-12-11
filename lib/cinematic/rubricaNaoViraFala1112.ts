@@ -1,0 +1,112 @@
+// KINEO-RUBRICA-NAO-VIRA-FALA-1112 [CEO 11/12 15:20 · 15:40, via rápida; assinante c38b31d9, filme 4af81525, nota 6]
+// Aos ~33 s a voz disse "an Instagram logo appears, capturing the bittersweet moment" — virou legenda e um logo do Instagram
+// na cena. A frase veio do roteiro que a NOSSA IA escreveu (família classic, com pistas [Pexels: …]). Com as pistas, a rota
+// trata o texto como verbatim e a guarda de meta-texto (cenasSemMetaTexto, lib/meta95/ideiaNoEscritor.ts) só roda com
+// verbatim=false — e nem ela reconhecia "X logo appears".
+//
+// A regra: frase que DESCREVE A TELA ou A MONTAGEM ("a logo appears", "the title fades in", "cut to", "fade to black",
+// "Text on screen:", "[Pexels: …]") nunca vai à voz nem à legenda, em todo caminho (verbatim ou IA), para todas as contas.
+// Sai a FRASE INTEIRA (nunca palavra a palavra, molde de lib/modelRefusal.ts); as outras ficam byte a byte.
+// O conjunto é ESTREITO de propósito, porque também roda no roteiro colado pelo cliente: "A shadow appears at the window"
+// é história e fica; só elementos gráficos de tela (logo, título, legenda, texto, banner, cartão…) e verbos de montagem no
+// começo da oração saem. Módulo puro (sem rede, sem banco, sem env).
+
+export type ModoRubrica1112 = 'off' | 'internal' | 'public'
+
+/** 'public' = todas as contas (CEO 15:40: "nasce para todos"). 'off' = origin/main 78db61aeb. */
+export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'public'
+export const RUBRICA_NAO_VIRA_FALA_VERSAO_1112 = 'rubrica_nao_vira_fala_1112_v1'
+export const RUBRICA_NAO_VIRA_FALA_EVENTO_1112 = 'ai_stage_direction_removed'
+
+export function rubricaLigada1112(modo: ModoRubrica1112 = RUBRICA_NAO_VIRA_FALA_1112, casaExata = false): boolean {
+  return modo === 'public' || (modo === 'internal' && casaExata)
+}
+
+// Elemento gráfico de TELA (nunca gente, bicho ou objeto da história).
+const ELEMENTO_DE_TELA = String.raw`(?:logo|logotype|title(?:\s+card)?|caption|subtitle|on[- ]?screen\s+text|text(?:\s+overlay)?|graphic|banner|overlay|lower[- ]third|end\s+card|end\s+screen|watermark|hashtag|username|handle|progress\s+bar|call[- ]to[- ]action|cta|thumbnail|split[- ]screen|freeze[- ]frame)s?`
+const VERBO_DE_ENTRADA = String.raw`(?:appears?|appearing|pops?\s+up|popping\s+up|fades?\s+in|fading\s+in|flashes|flashing|slides?\s+in|sliding\s+in|comes?\s+up|shows?\s+up|is\s+shown|are\s+shown|is\s+displayed|are\s+displayed|zooms?\s+in|animates?\s+in|flickers?\s+on|lights?\s+up\s+(?:on|across)\s+the\s+screen)`
+
+const RUBRICAS_1112: ReadonlyArray<RegExp> = [
+  // "an Instagram logo appears", "the title fades in", "a big red subtitle pops up", "the TikTok logo is shown"
+  new RegExp(String.raw`\b(?:an?|the|our|its|their|his|her|one|big|bold|final)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,4}${ELEMENTO_DE_TELA}\s+(?:then\s+|slowly\s+|suddenly\s+|briefly\s+)?${VERBO_DE_ENTRADA}\b`, 'iu'),
+  // "on screen, the words …", "on-screen: …", "text on screen: …", "Caption: …", "SFX: …", "Title card: …"
+  /^\s*(?:on[- ]?screen|text\s+on\s+screen|on[- ]?screen\s+text|caption|subtitle|title(?:\s+card)?|sfx|music|transition|b-?roll|visual|scene\s*\d*|shot\s*\d*|cut|graphic|overlay|end\s+card)\s*[:\-–—]/iu,
+  /^\s*on[- ]?screen\s*,/iu,
+  // verbo de MONTAGEM no começo da oração: "Cut to the airport.", "Fade to black.", "Smash cut to …", "Dissolve to …"
+  /^\s*(?:smash\s+cut|match\s+cut|hard\s+cut|jump\s+cut|cut|dissolve|fade|transition|wipe|pan|zoom)\s+(?:to|in|out|into|on|onto|over|back)\b/iu,
+  // "Flashback to autumn leaves..." (o mesmo 4af81525, ~5 s): rubrica de montagem narrada
+  /^\s*(?:flashback|flash[- ]forward|back\s+to\s+the\s+present)\s*(?:to\b|[:.,…]|$)/iu,
+  /^\s*(?:close-?up|extreme\s+close-?up|wide\s+shot|medium\s+shot|aerial\s+shot|establishing\s+shot|tracking\s+shot|over[- ]the[- ]shoulder\s+shot|slow[- ]motion\s+shot)\s+(?:of|on)\b/iu,
+  // rubrica entre parênteses: "(SFX: …)", "(music swells)", "(beat)", "(pause)"
+  /^\s*\((?:sfx|music|beat|pause|silence|transition|cut|fade|on[- ]?screen)[^)]*\)\s*$/iu,
+]
+
+/** A frase (sem as pistas entre colchetes) é rubrica de tela/montagem, não fala. Frase que era SÓ pista ("[Pexels: …]") também. */
+export function ehRubrica1112(frase: string | null | undefined): boolean {
+  const bruta = String(frase ?? '').trim()
+  if (!bruta) return false
+  const t = bruta.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!t) return /\[[^\]]*\]/.test(bruta)
+  return RUBRICAS_1112.some((re) => re.test(t))
+}
+
+/** Frases da fala, na ordem: corte depois de . ! ? … (inclusive "...") seguido de espaço. */
+export function frasesDaFala1112(texto: string): string[] {
+  return String(texto ?? '').split(/(?<=[.!?…])\s+/).map((f) => f.trim()).filter(Boolean)
+}
+
+/** Tira da fala as frases de rubrica, INTEIRAS; as outras frases ficam exatamente como estão. */
+export function falaSemRubrica1112(texto: string): { texto: string; removidas: string[] } {
+  const original = String(texto ?? '')
+  const frases = frasesDaFala1112(original)
+  const removidas = frases.filter((f) => ehRubrica1112(f))
+  if (removidas.length === 0) return { texto: original, removidas }
+  return { texto: frases.filter((f) => !ehRubrica1112(f)).join(' '), removidas }
+}
+
+const CABECALHO_E_PISTAS_1112 = /^(\s*(?:(?:HOOK|MICRO\s+REWARD\s*\d*|ESCALATION|RHYTHM|PAYOFF)\b[^:\n[]*:\s*)?(?:\[[^\]]*\]\s*)*)([\s\S]*)$/i
+const SO_CABECALHO_1112 = /^\s*(?:HOOK|MICRO\s+REWARD\s*\d*|ESCALATION|RHYTHM|PAYOFF)\b[^:\n[]*:?\s*$/i
+
+/**
+ * O roteiro (marcado ou não) sem rubrica: linha a linha, o cabeçalho (HOOK…:) e as pistas [Pexels: …] do começo ficam (são
+ * estrutura, o parser as tira da fala); da fala saem só frases inteiras de rubrica. Linha cuja fala era toda rubrica sai
+ * inteira, com a pista dela (nenhum bloco mudo).
+ */
+export function roteiroSemRubrica1112(script: string): { script: string; removidas: string[] } {
+  const bruto = String(script ?? '')
+  const crlf = bruto.includes('\r\n')
+  const linhas = bruto.replace(/\r\n/g, '\n').split('\n')
+  const removidas: string[] = []
+  const saida: string[] = []
+  for (const linha of linhas) {
+    if (!linha.trim() || SO_CABECALHO_1112.test(linha)) { saida.push(linha); continue }
+    const m = CABECALHO_E_PISTAS_1112.exec(linha)
+    const prefixo = m ? m[1] : ''
+    const fala = m ? m[2] : linha
+    if (!fala.trim()) { saida.push(linha); continue }
+    const r = falaSemRubrica1112(fala)
+    if (r.removidas.length === 0) { saida.push(linha); continue }
+    removidas.push(...r.removidas)
+    if (!r.texto.trim()) continue
+    saida.push(prefixo + r.texto)
+  }
+  if (removidas.length === 0) return { script: bruto, removidas }
+  const out = saida.join('\n')
+  return { script: crlf ? out.replace(/\n/g, '\r\n') : out, removidas }
+}
+
+/** As cenas sem rubrica na fala; a legenda acompanha a fala nova. Muda as cenas no lugar; devolve o que saiu e de quais cenas. */
+export function cenasSemRubrica1112<T extends { voiceover: string; caption: string }>(cenas: T[], legenda: (fala: string) => string): { removidas: string[]; cenas: number[] } {
+  const removidas: string[] = []
+  const indices: number[] = []
+  cenas.forEach((c, i) => {
+    if (typeof c.voiceover !== 'string' || !c.voiceover.trim()) return
+    const r = falaSemRubrica1112(c.voiceover)
+    if (r.removidas.length === 0 || !r.texto.trim()) return // cena que ficaria muda: fica como está (quem decide é a guarda de cena sem fala)
+    removidas.push(...r.removidas)
+    indices.push(i)
+    c.voiceover = r.texto
+    c.caption = legenda(r.texto)
+  })
+  return { removidas, cenas: indices }
+}

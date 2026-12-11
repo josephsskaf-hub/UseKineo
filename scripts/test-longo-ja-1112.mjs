@@ -1,0 +1,167 @@
+// KINEO-LONGO-JA-1112 — guardião offline do ramo claude/longo-ja-1112 [CEO 11/12 15:40, via rápida]: (1) rubrica da IA não vira
+// fala (KINEO-RUBRICA-NAO-VIRA-FALA-1112) e (3) G7 para o cliente no multibloco (KINEO-LONGO-JA-1112 G7). G2 e o fim inteiro
+// têm guardiões próprios (test-motores-guias-0812, test-fim-inteiro-1112). Casos reais: c38b31d9/4af81525 (rubrica narrada aos
+// ~33 s) e a70e1fd3/f40a5486 + b6513e02 (multibloco de 35 s). Sem texto de cliente: a história abaixo é reconstruída; só a
+// rubrica é a frase que a NOSSA IA escreveu. Zero rede, zero banco, zero gasto. Normaliza CRLF.
+import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+let ok = 0
+const falhas = []
+const checa = (nome, cond) => {
+  if (cond) { ok++; console.log('  ok  ' + nome) } else { falhas.push(nome); console.log('  FALHA ' + nome) }
+}
+
+const MOD_RUB = 'lib/cinematic/rubricaNaoViraFala1112.ts'
+const MOD_GUIAS = 'lib/cinematic/motoresGuias0812.ts'
+const MOD_MULTI = 'lib/cinematic/omniMultiBloco0612.ts'
+const MOD_PARSER = 'lib/scriptParser.ts'
+const MOD_ROUTE = 'app/api/generate-video-cinematic/route.ts'
+
+const carrega = (alvo, muts = {}) => createOfflineLoader({
+  source: (rel, text) => { const norm = text.replace(/\r\n/g, '\n'); return muts[rel] ? muts[rel](norm) : norm },
+})(alvo)
+const rotaFonte = (muts = {}) => { const s = fs.readFileSync(MOD_ROUTE, 'utf8').replace(/\r\n/g, '\n'); return muts[MOD_ROUTE] ? muts[MOD_ROUTE](s) : s }
+
+// ── Fixtures ──
+const RUBRICA_REAL = 'an Instagram logo appears, capturing the bittersweet moment.' // a frase da nossa IA no 4af81525 (~33 s)
+const ROTEIRO_4AF = [
+  'HOOK: [Pexels: woman reading a letter] Emma opens the envelope with shaking hands.',
+  'ESCALATION: [Pexels: airport terminal] Ethan waits at the gate, suitcase in hand.',
+  `PAYOFF: [Pexels: polaroid on the floor] A polaroid slips to the floor. A quiet end... ${RUBRICA_REAL}`,
+].join('\n')
+const HISTORIA_QUE_FICA = [
+  'A shadow appears at the window.',
+  'The budget was cut to half in one night.',
+  'Her phone lights up with a message from him.',
+  'A strange light appears over the lake.',
+  'She had a flashback to that winter night.',
+]
+const RUBRICAS_QUE_SAEM = [
+  'Cut to the airport.',
+  'Fade to black.',
+  'Smash cut to the hospital hallway.',
+  'Text on screen: one year later.',
+  'Close-up of her hands on the letter.',
+  'The title fades in over the city.',
+  'A bold red subtitle pops up.',
+  'The TikTok logo is shown.',
+  'On screen, the words appear one by one.',
+  'Flashback to autumn leaves...', // o mesmo 4af81525, ~5 s
+]
+
+// (R) Rubrica
+function bateriaRubrica(R, P, rota) {
+  const r1 = R.roteiroSemRubrica1112(ROTEIRO_4AF)
+  const linhas = r1.script.split('\n')
+  const parsed = P.parseUserScript(r1.script)
+  const parsedAntes = P.parseUserScript(ROTEIRO_4AF)
+  const r2 = R.falaSemRubrica1112(HISTORIA_QUE_FICA.join(' '))
+  const cenas = [{ voiceover: 'Ethan walks away. Cut to the airport.', caption: 'x' }, { voiceover: 'Emma smiles.', caption: 'Emma smiles.' }]
+  const rc = R.cenasSemRubrica1112(cenas, (f) => `CAP:${f}`)
+  const cenasMudas = [{ voiceover: 'Fade to black.', caption: 'Fade to black.' }]
+  const rcm = R.cenasSemRubrica1112(cenasMudas, (f) => f)
+  return {
+    R1: r1.removidas.length === 1 && r1.removidas[0] === RUBRICA_REAL && linhas.length === 3 && linhas[2] === 'PAYOFF: [Pexels: polaroid on the floor] A polaroid slips to the floor. A quiet end...' && linhas[0] === ROTEIRO_4AF.split('\n')[0],
+    R2: /logo appears/i.test(parsedAntes.narration) && !/logo appears|Instagram/i.test(parsed.narration) && parsed.hasMarkers && parsed.segments.length === 3 && /A quiet end\.\.\.$/.test(parsed.narration.trim()),
+    R3: r2.removidas.length === 0 && r2.texto === HISTORIA_QUE_FICA.join(' '),
+    R4: RUBRICAS_QUE_SAEM.every((f) => R.ehRubrica1112(f)) && R.ehRubrica1112('[Pexels: city at night]') && !R.ehRubrica1112(''),
+    R5: R.roteiroSemRubrica1112(HISTORIA_QUE_FICA.join('\r\n')).script === HISTORIA_QUE_FICA.join('\r\n') && R.roteiroSemRubrica1112(`Ethan leaves.\r\n${RUBRICAS_QUE_SAEM[0]} Emma cries.`).script === 'Ethan leaves.\r\nEmma cries.',
+    R6: rc.cenas.length === 1 && rc.cenas[0] === 0 && cenas[0].voiceover === 'Ethan walks away.' && cenas[0].caption === 'CAP:Ethan walks away.' && cenas[1].voiceover === 'Emma smiles.' && rcm.cenas.length === 0 && cenasMudas[0].voiceover === 'Fade to black.',
+    R7: R.RUBRICA_NAO_VIRA_FALA_1112 === 'public' && R.rubricaLigada1112('public', false) && !R.rubricaLigada1112('off', true) && !R.rubricaLigada1112('internal', false) && R.rubricaLigada1112('internal', true),
+    // a rota: o roteiro é limpo ANTES do parse (voz, legenda, blocos e pedido ao motor leem dele), para todas as contas, no
+    // verbatim e no "use my script"; as cenas escritas pela IA cena a cena também, antes do rótulo de falante
+    R8: (() => {
+      const iImp = rota.indexOf("from '@/lib/cinematic/rubricaNaoViraFala1112'")
+      const iLig = rota.indexOf('const rubricaLigada1112Rota = rubricaLigada1112(RUBRICA_NAO_VIRA_FALA_1112, contaDaCasaExata2511(user.email))')
+      const iEsc = rota.indexOf('if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt')
+      const iUso = rota.indexOf("if (rubricaLigada1112Rota && (parseUserScript(prompt).hasMarkers || String(body.script_mode ?? '').toLowerCase() === 'verbatim')) {")
+      const iTroca = rota.indexOf('        prompt = rub1112.script\n')
+      const iParse = rota.indexOf('const parsedScript = parseUserScript(prompt)')
+      const iCenas = rota.indexOf('if (rubricaLigada1112Rota) { const rc1112 = cenasSemRubrica1112(scenes, shortCaptionFromVoiceover);')
+      const iRot = rota.indexOf("if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(scenes.map((s) => s.voiceover).join('\\n'));")
+      return iImp > 0 && iEsc > 0 && iLig > iEsc && iUso > iLig && iTroca > iUso && iParse > iTroca && iCenas > iParse && iRot > iCenas &&
+        rota.split('name: RUBRICA_NAO_VIRA_FALA_EVENTO_1112').length === 3
+    })(),
+  }
+}
+
+// (G) G7 para o cliente
+const REFS_2 = [
+  { url: 'https://v3b.fal.media/files/b/emma.jpg', tipo: 'humano', descricao: 'Emma, a woman in her thirties with long straight black hair in a ponytail' },
+  { url: 'https://v3b.fal.media/files/b/ethan.jpg', tipo: 'humano', descricao: 'Ethan, a man in his thirties with short brown hair and a grey coat' },
+]
+const CENAS_35 = [
+  { prompt: '@Image1 opens an envelope at a kitchen table.', voiceover: 'Emma opened the envelope with shaking hands and read the first line twice.', seconds: 7 },
+  { prompt: '@Image2 waits at the airport gate.', voiceover: 'Across the city Ethan waited at the gate with his suitcase.', seconds: 7 },
+  { prompt: '@Image1 runs through the terminal.', voiceover: 'She ran through the terminal, past every closing door.', seconds: 7 },
+  { prompt: '@Image2 turns around at the gate.', voiceover: 'He turned around when he heard her voice.', seconds: 7 },
+  { prompt: '@Image1 and @Image2 hold each other.', voiceover: 'And for a moment, nobody else in the terminal existed.', seconds: 7 },
+]
+const cfg = (extra = {}) => ({ modo: 'public', casaExata: false, segundosAlvo: 35, aspecto: '9:16', narracaoCompleta: CENAS_35.map((c) => c.voiceover).join(' '), referencias: REFS_2, cenas: CENAS_35, ...extra })
+const tiraG7 = (t) => String(t).replace(/ ?CHARACTER CONTINUITY: [^\n]*?face swap\./g, '')
+function bateriaG7(G, M, rota) {
+  const cli = M.montarBlocosOmni0612(cfg({ guias0812: true }))
+  const antes = M.montarBlocosOmni0612(cfg({ guias0812: false }))
+  const semRef = M.montarBlocosOmni0612(cfg({ guias0812: true, referencias: [] }))
+  const semRefAntes = M.montarBlocosOmni0612(cfg({ guias0812: false, referencias: [] }))
+  const pr = (p) => p.blocos.map((b) => String(b.input.prompt))
+  return {
+    G1: G.OMNI_HERANCA_SEGUNDO_0812 === 'public' && G.OMNI_MULTIBLOCO_REF_NATURAL_0812 === 'internal' && G.OMNI_CONTINUO_E_SINCRONIA_0812 === 'internal',
+    G2: !!cli && cli.blocos.length >= 2 && pr(cli).every((p) => p.includes('CHARACTER CONTINUITY:') && p.includes('first reference (Emma') && p.includes('second reference (Ethan')),
+    // G1 e G3 fora para o cliente: tirando a cláusula do G7, o pedido é o de antes, byte a byte (sem tradução natural das
+    // referências, sem "single continuous shot", mesma divisão de blocos e mesmos tempos)
+    G3: !!antes && JSON.stringify(cli.blocos.map((b) => ({ ...b, input: { ...b.input, prompt: tiraG7(b.input.prompt) } }))) === JSON.stringify(antes.blocos) && pr(cli).every((p) => /\(shot 1, hard cut\): <IMAGE_REF_\d>/.test(p) && !/single continuous shot/i.test(p)), // G1 ligado tiraria o <IMAGE_REF_N> do plano; G3, o plano contínuo
+    G4: JSON.stringify(semRef) === JSON.stringify(semRefAntes), // sem referência o G7 não diz nada (o caso f40a5486/b6513e02, ver recibo)
+    G5: (() => {
+      const iConst = rota.indexOf("const guiasOmniMultiBloco1112 = casaExata0212 || OMNI_HERANCA_SEGUNDO_0812 === 'public'")
+      const iDespFala = rota.indexOf('despachoFalaLongaAssinante0712 = await despacharOmniMultiBloco0612({')
+      const trechoFala = rota.slice(iDespFala, iDespFala + 400)
+      const iVia = rota.indexOf('modo: viaMultiBloco0612.modoDespacho,')
+      const trechoVia = rota.slice(iVia, iVia + 300)
+      return iConst > 0 && iDespFala > iConst && trechoFala.includes('guias0812: guiasOmniMultiBloco1112,') && iVia > iConst && trechoVia.includes('guias0812: guiasOmniMultiBloco1112,') &&
+        !trechoVia.includes('guias0812: casaExata0212') && rota.includes("import { aplicarG2NaPrimeiraLinhaOmni0812, OMNI_HERANCA_SEGUNDO_0812 } from '@/lib/cinematic/motoresGuias0812'")
+    })(),
+  }
+}
+
+function roda(muts = {}) {
+  const R = carrega(MOD_RUB, muts)
+  const P = carrega(MOD_PARSER, muts)
+  const G = carrega(MOD_GUIAS, muts)
+  const M = carrega(MOD_MULTI, muts)
+  const rota = rotaFonte(muts)
+  return { ...bateriaRubrica(R, P, rota), ...bateriaG7(G, M, rota) }
+}
+
+console.log('KINEO-LONGO-JA-1112 — base')
+const base = roda()
+for (const [k, v] of Object.entries(base)) checa(k, v === true)
+
+const troca = (rel, de, para) => ({ [rel]: (s) => { if (s.split(de).length !== 2) throw new Error(`âncora do mutante ausente: ${de.slice(0, 70)}`); return s.replace(de, para) } })
+const MUTANTES = {
+  M1_rubrica_off: troca(MOD_RUB, "export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'public'", "export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'off'"),
+  M2_sem_logo_na_lista: troca(MOD_RUB, 'String.raw`(?:logo|logotype|', 'String.raw`(?:logotype|'),
+  M3_frase_sai_por_palavra: troca(MOD_RUB, 'return { texto: frases.filter((f) => !ehRubrica1112(f)).join(\' \'), removidas }', 'return { texto: frases.map((f) => f.replace(/logo appears/i, \'\')).join(\' \'), removidas }'),
+  M4_pista_some_junto: troca(MOD_RUB, '    saida.push(prefixo + r.texto)\n', '    saida.push(r.texto)\n'),
+  M5_appears_generico: troca(MOD_RUB, 'String.raw`(?:logo|logotype|', 'String.raw`(?:[\\p{L}]+|logo|logotype|'),
+  M6_rota_sem_limpeza_do_roteiro: troca(MOD_ROUTE, '        prompt = rub1112.script\n', '        void rub1112.script\n'),
+  M7_rota_limpa_depois_do_parse: { [MOD_ROUTE]: (s) => { const p = '    const parsedScript = parseUserScript(prompt)\n'; const e = '    if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // KINEO-META95-IDEIA-1910\n'; if (s.split(p).length !== 2 || s.split(e).length !== 2) throw new Error('âncora do mutante ausente: M7'); return s.replace(p, '').replace(e, e + p) } },
+  M8_rota_sem_cenas: troca(MOD_ROUTE, 'if (rubricaLigada1112Rota) { const rc1112 = cenasSemRubrica1112(scenes, shortCaptionFromVoiceover);', 'if (false) { const rc1112 = cenasSemRubrica1112(scenes, shortCaptionFromVoiceover);'),
+  M9_rota_so_casa: troca(MOD_ROUTE, 'const rubricaLigada1112Rota = rubricaLigada1112(RUBRICA_NAO_VIRA_FALA_1112, contaDaCasaExata2511(user.email))', "const rubricaLigada1112Rota = rubricaLigada1112('internal', contaDaCasaExata2511(user.email))"),
+  M10_g7_volta_internal: troca(MOD_GUIAS, "export const OMNI_HERANCA_SEGUNDO_0812: ModoMotorGuia0812 = 'public'", "export const OMNI_HERANCA_SEGUNDO_0812: ModoMotorGuia0812 = 'internal'"),
+  M11_g1_vaza_para_cliente: troca(MOD_GUIAS, "export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'internal'", "export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'public'"),
+  M12_g3_vaza_para_cliente: troca(MOD_GUIAS, "export const OMNI_CONTINUO_E_SINCRONIA_0812: ModoMotorGuia0812 = 'internal'", "export const OMNI_CONTINUO_E_SINCRONIA_0812: ModoMotorGuia0812 = 'public'"),
+  M13_rota_via_volta_casa: troca(MOD_ROUTE, 'guias0812: guiasOmniMultiBloco1112, // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 (era casaExata0212)', 'guias0812: casaExata0212, // KINEO-MOTORES-GUIAS-0812'),
+  M14_rota_fala_longa_sem_campo: troca(MOD_ROUTE, '          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo\n', ''),
+  M15_g7_sem_segundo: troca(MOD_GUIAS, '  if (refs.length >= 2) {\n    const desc1', '  if (refs.length >= 99) {\n    const desc1'),
+}
+let mortos = 0
+for (const [nome, muts] of Object.entries(MUTANTES)) {
+  let morreu
+  try { const r = roda(muts); morreu = Object.values(r).some((v) => v !== true) } catch (e) { morreu = !/âncora do mutante ausente/.test(String(e?.message)); if (!morreu) console.log('  ' + e.message) }
+  if (morreu) mortos++
+  checa(`${nome} morre`, morreu)
+}
+console.log(`\nResumo test-longo-ja-1112: ${ok} ok, ${falhas.length} falha(s) · mutantes mortos ${mortos}/${Object.keys(MUTANTES).length}`)
+if (falhas.length) { console.log('FALHAS: ' + falhas.join(' | ')); process.exit(1) }

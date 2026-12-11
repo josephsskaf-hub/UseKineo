@@ -146,12 +146,13 @@ for (const g of [true, false]) {
 }
 const cap = C.planoFinalComUltimaFrase0912(ERA_LONGA + 'Close-up of the machine. Marcus Hale (the person in the first reference image) and Irene Dukas (the person in the second reference image) clearly visible together in the foreground performing the action. Mouth closed, no speaking.', fraseLonga, 512)
 checa('2ª #1 plano final direto: ≤ 512 e o vínculo fica', Array.from(cap).length <= 512 && cap.endsWith('clearly visible together in the foreground performing the action. Mouth closed, no speaking.'))
-// #5 chave off = a montagem do commit anterior (c47c31aff), byte a byte
+// #5 chave off = a montagem do commit anterior (c47c31aff), byte a byte — com o G2 desligado dos dois lados: desde KINEO-CONSERTO-LIGA-PARA-TODOS-1112
+// o G2 entra fora do habilitarGuias (dono 11/12); é a ÚNICA diferença permitida, o resto continua byte a byte
 const antigo = (p) => execSync(`git show c47c31aff:${p}`, { encoding: 'utf8' }).replace(/\r\n/g, '\n')
 const MOff2 = carrega(MOD_MULTI, MUT_OFF)
 const MOld = carrega(MOD_MULTI, { [MOD_MULTI]: () => antigo(MOD_MULTI), [MOD_CONT]: () => antigo(MOD_CONT) })
 const combos = [base(), baseFim(), base({ referencias: [] }), base({ guias0812: false }), base({ segundosAlvo: 35 }), base({ segundosAlvo: 45, aspecto: '16:9' })]
-checa('#5 off = commit anterior byte a byte (6 combinações)', combos.every((cfg) => JSON.stringify(MOff2.montarBlocosOmni0612(cfg)) === JSON.stringify(MOld.montarBlocosOmni0612(cfg))))
+checa('#5 off = commit anterior byte a byte (6 combinações)', combos.map((cfg) => ({ ...cfg, modosGuias0812: { ...(cfg.modosGuias0812 ?? {}), g2: 'off' } })).every((cfg) => JSON.stringify(MOff2.montarBlocosOmni0612(cfg)) === JSON.stringify(MOld.montarBlocosOmni0612(cfg))))
 // 4. Mutantes: cada pedaço do conserto tem um guardião que o pega
 const mutantes = [
   ['ficha não sai da frente', { [MOD_CONT]: (s) => s.replace('    t = resto\n    ficha = fichas', '    ficha = fichas') }],

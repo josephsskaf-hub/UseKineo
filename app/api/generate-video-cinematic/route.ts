@@ -112,7 +112,7 @@ import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry'
 import { promptH3EmPe0612 } from '@/lib/cinematic/quadroEmPeH30612' // KINEO-QUADRO-EM-PE-H3-0612
 import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoRota0612' // KINEO-OMNI-MULTIBLOCO-ROTA-0612
 import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, type DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
-import { aplicarG2NaPrimeiraLinhaOmni0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812
+import { aplicarG2NaPrimeiraLinhaOmni0812, OMNI_HERANCA_SEGUNDO_0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7
 import { OMNI_MULTIBLOCO_PAGANTE_35S_0612, OMNI_PAGANTE_35S_EVENTO, OMNI_PAGANTE_35S_MAX_SEGUNDOS, OMNI_PAGANTE_35S_MIN_SEGUNDOS, montarEnsaioOmniPagante35s0612, montarEventoOmniPagante35s0612, resolverDesfechoDespachoMultiBloco0612, resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-OMNI-PAGANTE-35S-0612
 import { reguaDoMultiBloco0912, vaiEmBlocos0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, imagemUtilDoMultiBloco0912, faixaDoEscritorMultiBloco0912, faixasPorCenaMultiBloco0912, pisoDoEscritorEmBlocos0912, cabeNoMultiBloco0912, mensagemRoteiroLongoMultiBloco0912, MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 import { HERANCA_DO_PERSONAGEM_0612, combinarReferenciasEpisodio2_0612, herancaPersonagemAtiva0612, lerSeriesParentVideoId0612, relatoEnsaioHeranca0612, type HerancaDoPersonagem0612 } from '@/lib/cinematic/herancaPersonagem0612' // KINEO-HERANCA-DO-PERSONAGEM-0612
@@ -223,6 +223,7 @@ import { montarContrato, aplicarContrato, severidadeDe } from '@/lib/cinematic/s
 import { alignShotsToSpeech, SPEECH_IMAGE_ALIGN_EVENT, SPEECH_IMAGE_ALIGN_VERSION, type AlignReport } from '@/lib/cinematic/speechImageAlign' // KINEO-FALA-X-IMAGEM-2026-09-16
 import { fal } from '@fal-ai/client'
 import { generateScenes, shortCaptionFromVoiceover, expandVoiceoversToTargets, appendNarrationToTargets, FILLER_LINE_RE } from '@/lib/runway'
+import { roteiroSemRubrica1112, cenasSemRubrica1112, rubricaLigada1112, RUBRICA_NAO_VIRA_FALA_1112, RUBRICA_NAO_VIRA_FALA_VERSAO_1112, RUBRICA_NAO_VIRA_FALA_EVENTO_1112 } from '@/lib/cinematic/rubricaNaoViraFala1112' // KINEO-RUBRICA-NAO-VIRA-FALA-1112
 import { escreverIdeiaNoServidor, cenasSemMetaTexto, CENA_META_TEXTO_EVENTO } from '@/lib/meta95/ideiaNoEscritor' // KINEO-META95-IDEIA-1910 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — a ideia solta passa pelo escritor marcado e a fala segue verbatim
 import { POST as escritorMarcadoDoGenerateScript } from '@/app/api/generate-script/route' // KINEO-META95-IDEIA-1910 — o MESMO escritor do /api/generate-script (prompt, régua por motor, recusa, filme curto, script_written com a ideia)
 import { looksLikeInstruction } from '@/lib/momentumTopic'
@@ -2144,6 +2145,14 @@ async function manipularPost(req: NextRequest) {
       && characterVoiceAvailable(duration, narrationLanguage.language, textoDoLook(prompt, body.original_idea), explicitFilmLook, desenhoInfantil.ativo, styleSuffix)
     const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(explicitFilmLook ? { look: explicitFilmLook } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); return { status: r.status, json: await r.json().catch(() => null) } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
     if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // KINEO-META95-IDEIA-1910
+    const rubricaLigada1112Rota = rubricaLigada1112(RUBRICA_NAO_VIRA_FALA_1112, contaDaCasaExata2511(user.email)) // KINEO-RUBRICA-NAO-VIRA-FALA-1112 [CEO 11/12 15:40, c38b31d9: "an Instagram logo appears" narrado]
+    if (rubricaLigada1112Rota && (parseUserScript(prompt).hasMarkers || String(body.script_mode ?? '').toLowerCase() === 'verbatim')) { // o texto É o roteiro (pistas ou "use my script"): rubrica de tela/montagem sai como frase inteira, antes do parse — voz, legenda, blocos e pedido ao motor leem daqui
+      const rub1112 = roteiroSemRubrica1112(prompt)
+      if (rub1112.removidas.length > 0 && rub1112.script.trim()) {
+        prompt = rub1112.script
+        void writeServerEvent({ name: RUBRICA_NAO_VIRA_FALA_EVENTO_1112, userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: RUBRICA_NAO_VIRA_FALA_VERSAO_1112, generation_id: generationId, onde: 'roteiro', removed: rub1112.removidas.map((r) => r.slice(0, 160)), engine: typeof body.engine === 'string' ? body.engine : null } }).catch(() => {})
+      }
+    } // KINEO-RUBRICA-NAO-VIRA-FALA-1112
     // ═══ KINEO-IA-ESTRUTURA-SEM-RECUSA-1112 [CEO 11/12 15:15, cliente c38b31d9] — no "Let AI structure" o roteiro é NOSSO: nunca recusa por tamanho ═══
     // As pistas [Pexels: …] do nosso roteiro o tornam verbatim (hasMarkers) e as guardas de roteiro longo do filme curto, abaixo, recusavam o texto
     // que o NOSSO escritor (ou o resgate) escreveu. Agora, só no script_mode 'ai', o roteiro que passaria delas é condensado até caber (frases
@@ -4167,6 +4176,10 @@ ${prompt}`) } catch { return null } })()
     // SEM o razão do filme grátis (a reserva desta porta não toca kling4_trial_films) e com o MESMO débito do filme padrão de 15 s (o `cost` acima não muda: 10 créditos desde 02/12). Chave 'off' = nada aqui.
     if (prior0212.barrado && kling4TrialCandidate) prior0212.barrado = false // KINEO-FILME-15S-SEM-H3-0212 — passou na trava e no teto: é o grátis de sempre
     const casaExata0212 = contaDaCasaExata2511(user.email) // KINEO-FILME-15S-SEM-H3-0212
+    // KINEO-LONGO-JA-1112 G7 [CEO 11/12 15:40 + Fable] — o multibloco do cliente recebe os guias: cada guia continua decidido pela PRÓPRIA chave
+    // (G7 OMNI_HERANCA_SEGUNDO_0812 'public' → herança do 1º e do 2º personagem em todo bloco; G1 e G3 'internal' → só a casa, como antes).
+    // Antes: guias0812 = casaExata0212, e o cliente nunca chegava à chave do G7; o despacho da fala longa do assinante nem passava o campo.
+    const guiasOmniMultiBloco1112 = casaExata0212 || OMNI_HERANCA_SEGUNDO_0812 === 'public'
     const porta0212Base: PortaDoFilme15s0212 | null = KLING4_TRIAL_LIVE ? portaDoFilme15s0212({ ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212), filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, // KINEO-FILME-15S-SEM-H3-0212
       desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /* KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o template /kids-cartoon também fica fora da porta (só o preço mudou, não o motor) */, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
       admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FILME-15S-SEM-H3-0212
@@ -4751,6 +4764,7 @@ ${prompt}`, narracao: null, style: styleAnchor })
       } catch { /* telemetria nunca derruba a resposta */ }
     }
     if (!verbatim) { const metaDasCenas = cenasSemMetaTexto(scenes, shortCaptionFromVoiceover); if (metaDasCenas.removidas.length) void writeServerEvent({ name: CENA_META_TEXTO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', metadata: { generation_id: generationId, scenes: metaDasCenas.cenas, removed: metaDasCenas.removidas.map((f) => f.slice(0, 160)), engine: typeof body.engine === 'string' ? body.engine : 'seedance', version: 'meta95_ideia_1910' } }) } // KINEO-META95-IDEIA-1910 — caminho antigo (generateScenes, verbatim=false): fala que descreve a cena/instrução/"voiceover" (5cb320bb) sai como FRASE INTEIRA, nunca é narrada; o roteiro do cliente (verbatim) nunca é tocado
+    if (rubricaLigada1112Rota) { const rc1112 = cenasSemRubrica1112(scenes, shortCaptionFromVoiceover); if (rc1112.removidas.length) void writeServerEvent({ name: RUBRICA_NAO_VIRA_FALA_EVENTO_1112, userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: RUBRICA_NAO_VIRA_FALA_VERSAO_1112, generation_id: generationId, onde: 'cenas', scenes: rc1112.cenas, removed: rc1112.removidas.map((r) => r.slice(0, 160)), verbatim, engine: typeof body.engine === 'string' ? body.engine : null } }).catch(() => {}) } // KINEO-RUBRICA-NAO-VIRA-FALA-1112 — em todo caminho: a fala que a IA escreveu cena a cena também (a legenda acompanha)
     if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(scenes.map((s) => s.voiceover).join('\n')); if (r0812.length) scenes = scenes.map((s) => ({ ...s, voiceover: semRotulosDeFalante0812(s.voiceover, r0812), caption: semRotulosDeFalante0812(s.caption, r0812) })) } // KINEO-OMNI15-NOTA95-0812 — os mesmos rótulos saem da fala e da legenda de cada cena (o texto visual da cena fica)
     // L2B - prefer the smart BrollPlan per-scene cinematic prompt when provided
     const decisaoPlanoDeBroll = decidirPlanoDeBroll({ blocosDoPlano: planScenes.length, falasDasCenas: scenes.map((s) => s.voiceover), falasDosBlocos: parsedScript.segments.map((s) => s.voiceover), verbatim }) // KINEO-TRILHA-15S — o plano só vale se as cenas do filme SÃO os blocos dele, um por um (lib/cinematic/planoDeBroll.ts)
@@ -9341,6 +9355,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         despachoFalaLongaAssinante0712 = await despacharOmniMultiBloco0612({
           modo: 'public',
           casaExata: casaExata0212,
+          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo
           ehStandard: ehStandardAssinante0712,
           estrelaAtiva,
           segundosAlvo: planoFalaLonga0712.segundosNecessarios,
@@ -9433,7 +9448,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       ? await despacharOmniMultiBloco0612({
           modo: viaMultiBloco0612.modoDespacho,
           casaExata: casaExata0212,
-          guias0812: casaExata0212, // KINEO-MOTORES-GUIAS-0812
+          guias0812: guiasOmniMultiBloco1112, // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 (era casaExata0212)
           palavrasPorSegundo: narrationRate.wordsPerSecond, // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua do filme (reguaDoMultiBloco0912); a chave 'internal' só liga na casa
           ehStandard: ehStandardMultiBloco0612,
           estrelaAtiva,
