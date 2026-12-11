@@ -29,12 +29,24 @@ function verify(before, after) {
     if (source === undefined && controls.includes(path)) continue
     const target = after.html(path)
     assert.ok(source && target, 'missing built English HTML: ' + path)
+    assert.ok(target === source, 'English HTML changed: ' + path)
+    if (before.status?.(path) >= 400) continue
     assert.equal(rootLang(source), 'en', 'unexpected language in base: ' + path)
     assert.equal(rootLang(target), 'en', 'English language regressed: ' + path)
     checkedEnglish++
   }
   for (const path of newLocalized) {
-    assert.equal(rootLang(after.html(path) ?? ''), path.match(localized)[1], 'localized HTML language: ' + path)
+    const source = before.html(path) ?? ''
+    const target = after.html(path) ?? ''
+    const status = before.status?.(path) ?? 200
+    assert.equal(after.status?.(path) ?? 200, status, 'localized status changed: ' + path)
+    if (status !== 200) {
+      assert.ok(target === source, 'non-200 HTML changed: ' + path)
+      continue
+    }
+    assert.equal(rootLang(target), path.match(localized)[1], 'localized HTML language: ' + path)
+    const normalizeLang = html => html.replace(/<html\b[^>]*>/i, tag => tag.replace(/\slang=["'][^"']+["']/i, ' lang="test"'))
+    assert.ok(normalizeLang(target) === normalizeLang(source), 'localized HTML beyond language changed: ' + path)
   }
 
   return { intentPrerendered: newPaths.length, localizedPrerendered: newLocalized.length, checkedEnglish }
@@ -43,12 +55,16 @@ function verify(before, after) {
 function build(directory) {
   const root = resolve(directory)
   const manifest = JSON.parse(readFileSync(join(root, 'prerender-manifest.json'), 'utf8'))
+  const file = (path, suffix) => join(root, 'server', 'app', (path === '/' ? 'index' : path.slice(1)) + suffix)
   return {
     routes: Object.keys(manifest.routes),
     html(path) {
-      const rel = path === '/' ? 'index' : path.slice(1)
-      const file = join(root, 'server', 'app', rel + '.html')
-      return existsSync(file) ? readFileSync(file, 'utf8') : undefined
+      const target = file(path, '.html')
+      return existsSync(target) ? readFileSync(target, 'utf8') : undefined
+    },
+    status(path) {
+      const target = file(path, '.meta')
+      return existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')).status ?? 200 : 200
     },
   }
 }
@@ -57,12 +73,14 @@ if (process.argv[2] === '--self-test') {
   const intents = Array.from({ length: 129 }, (_, index) => '/ai-video-generator/for/fixture-' + index)
   const routes = [...intents, '/de/beispiel', '/fr/exemple', '/es/ejemplo', '/', '/pricing']
   const base = { routes, html: () => '<!doctype html><html lang="en"><main>text</main></html>' }
-  const next = { routes, html: path => `<!doctype html><html lang="${path.match(localized)?.[1] ?? 'en'}">` }
+  const next = { routes, html: path => base.html().replace('lang="en"', `lang="${path.match(localized)?.[1] ?? 'en'}"`) }
   assert.equal(verify(base, next).intentPrerendered, 129)
   assert.throws(() => verify(base, { ...next, html: base.html }), /localized HTML language/)
   assert.throws(() => verify(base, { ...next, routes: routes.slice(1) }), /intent prerender routes changed/)
-  assert.throws(() => verify(base, { ...next, html: path => path === '/pricing' ? '<html lang="fr">' : next.html(path) }), /English language regressed/)
-  console.log('PASS control and three negative cases')
+  assert.throws(() => verify(base, { ...next, html: path => path === '/pricing' ? '<html lang="fr">' : next.html(path) }), /English HTML changed/)
+  assert.throws(() => verify(base, { ...next, html: path => next.html(path).replace('text', 'changed') }), /English HTML changed/)
+  assert.throws(() => verify(base, { ...next, html: path => localized.test(path) ? next.html(path).replace('text', 'changed') : next.html(path) }), /localized HTML beyond language changed/)
+  console.log('PASS control and five negative cases')
 } else {
   const [before, after] = process.argv.slice(2)
   assert.ok(before && after, 'Usage: node scripts/check-html-lang-ssr-1012.mjs BASE_NEXT CANDIDATE_NEXT')

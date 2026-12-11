@@ -1,6 +1,7 @@
 'use client'
 
 import { KineoBoltText } from '@/components/KineoBolt'
+import { usePathname } from 'next/navigation'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { INTERFACE_LANGUAGE_KEY, INTERFACE_LANGUAGE_OPTIONS, interfaceLanguageIsRtl, normalizeInterfaceCopy, parseInterfaceLanguage, type InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
@@ -19,6 +20,8 @@ function refinedCopy(language: string, text: string) { return refinementDictiona
 const InterfaceLanguageContext = createContext({ language: 'en' as InterfaceLanguage, dict: null as InterfaceDictionary | null, choose: (_value: InterfaceLanguage) => {} })
 
 export function InterfaceLanguageProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
+  const contentLanguage = pathname?.match(/^\/(de|fr|es)(?:\/|$)/)?.[1]
   // Server and initial client render agree. Storage is optional and never read on the server.
   const [language, setLanguage] = useState<InterfaceLanguage>('en')
   const [dict, setDict] = useState<InterfaceDictionary | null>(null)
@@ -32,9 +35,9 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
   }, [])
   useEffect(() => {
     // Metadata/accessibility follows the explicit preference; user-authored content stays untouched.
-    document.documentElement.lang = language
-    document.documentElement.dir = interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
-  }, [language])
+    document.documentElement.lang = contentLanguage ?? language
+    document.documentElement.dir = !contentLanguage && interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
+  }, [contentLanguage, language])
   useEffect(() => {
     const p = loadInterfaceDictionary(language)
     if (!p) { setDict(null); return }
