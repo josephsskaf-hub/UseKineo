@@ -16,6 +16,7 @@
 // 'off' = origin/main byte a byte · 'internal' = só a conta da casa exata (nascimento) · 'public' = todo multi-bloco.
 // Módulo PURO (sem banco, sem rede). Guardião: scripts/test-omni-longo-continuidade-0912.mjs.
 
+import { fimFilmavelLigado1112, ultimaFraseFilmavel1112, caudaDaFrase1112, acaoAntesDaFicha1112, TETO_DA_CAUDA_1112 } from './cenaComAcao1112' // KINEO-FIM-FILMAVEL-1112
 export type ModoOmniLongoContinuidade0912 = 'off' | 'internal' | 'public'
 export const OMNI_LONGO_CONTINUIDADE_0912: ModoOmniLongoContinuidade0912 = 'public' // AUTORIZADO-PUBLIC [CEO 09/12 'aprovado A + B': o conserto vale também para o cliente] — reverter = 'internal'
 export const OMNI_LONGO_CONTINUIDADE_0912_VERSAO = 'omni_longo_continuidade_0912_v1'
@@ -239,6 +240,9 @@ const FECHO_NARRADOR_RE = /^(?:and )?(?:that(?:'s| is| was) (?:how|why|when)|thi
 
 /** A última frase narrada do filme, se ela descreve algo que se filma (para o plano final). */
 export function ultimaFraseNarrada0912(frases: readonly string[]): string | null {
+  // KINEO-FIM-FILMAVEL-1112 [CEO 11/12 19:44] — fecho abstrato (pergunta, imperativo ao espectador, sujeito abstrato, opinião) não vira
+  // plano: o plano final mostra a última ação filmável da narração; a voz continua dizendo tudo
+  if (fimFilmavelLigado1112()) return ultimaFraseFilmavel1112(frases, (f) => FECHO_NAO_VISUAL_RE.test(f) || FECHO_NARRADOR_RE.test(f))
   const f = frases.length ? limpaEspaco(frases[frases.length - 1]) : ''
   if (f.split(/\s+/).filter(Boolean).length < 4) return null
   if (FECHO_NAO_VISUAL_RE.test(f) || FECHO_NARRADOR_RE.test(f)) return null
@@ -274,7 +278,10 @@ export function planoFinalComUltimaFrase0912(promptPlano: string, ultimaFrase: s
   const base = limpaEspaco(promptPlano)
   if (!ultimaFrase) return base
   const alvo = chaveComparacao(ultimaFrase).slice(0, 40)
-  if (alvo && chaveComparacao(base).includes(alvo)) return base
+  // KINEO-FIM-FILMAVEL-1112 [CEO 11/12 19:40/19:44] — o plano só "já tem" a última frase se tiver o FIM dela (a última palavra do roteiro)
+  const cauda1112 = fimFilmavelLigado1112()
+  const alvoConfere = cauda1112 ? chaveComparacao(ultimaFrase).slice(-40) : alvo
+  if (alvoConfere && chaveComparacao(base).includes(alvoConfere)) return base
   const tinhaBoca = BOCA_FIM_RE.test(base)
   let corpo = base.replace(BOCA_FIM_RE, '')
   const vinculo = VINCULO_FIM_RE.exec(corpo)?.[1] ?? ''
@@ -294,9 +301,11 @@ export function planoFinalComUltimaFrase0912(promptPlano: string, ultimaFrase: s
   const cps = (s: string) => Array.from(s).length
   const tetoFrase = Math.min(260, teto - cps(estiloCurto) - cps(rotulo) - cps(cauda) - 1)
   if (tetoFrase < 40) return base // sem espaço para a frase inteira: fica o plano de antes (já dentro do teto)
-  const frase = cortaPorFrase(/[.!?]$/.test(ultimaFrase) ? ultimaFrase : `${ultimaFrase}.`, tetoFrase)
+  const frase = cauda1112
+    ? caudaDaFrase1112(ultimaFrase, cps(ultimaFrase) + 1 <= tetoFrase ? tetoFrase : Math.min(TETO_DA_CAUDA_1112, tetoFrase)) // KINEO-FIM-FILMAVEL-1112 — a frase que não cabe vai pela CAUDA: termina na última palavra do roteiro
+    : cortaPorFrase(/[.!?]$/.test(ultimaFrase) ? ultimaFrase : `${ultimaFrase}.`, tetoFrase)
   const cabeca = `${estiloCurto}${rotulo}${frase}`
-  const meio = cortaPorFrase(resto, teto - cps(cabeca) - cps(cauda) - 1)
+  const meio = cortaPorFrase(cauda1112 ? acaoAntesDaFicha1112(resto) : resto, teto - cps(cabeca) - cps(cauda) - 1) // KINEO-FIM-FILMAVEL-1112 — no meio, a ação da última cena antes da ficha; o texto abstrato sai
   const saida = limpaEspaco(`${cabeca}${meio ? ` ${meio}` : ''}${cauda}`)
   return cps(saida) <= teto ? saida : base // guarda final: nunca passa do teto
 }
