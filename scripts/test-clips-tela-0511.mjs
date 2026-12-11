@@ -146,8 +146,16 @@ function verifica(f) {
 
   // (F) sem laço de render
   const usos = c.match(/setMaisOpcoes/g) ?? []
-  exige(usos.length === 2 && /onToggle=\{\(e\) => setMaisOpcoes\(e\.currentTarget\.open\)\}/.test(c), 'F setMaisOpcoes fora do onToggle')
-  exige((c.match(/\buseEffect\(/g) ?? []).length === USE_EFFECTS_NA_BASE, 'F useEffect novo na tela')
+  const fechamento = c.match(/const fecharAjustes = useCallback\([\s\S]*?\}, \[duracaoIncompativel\]\)/)?.[0] ?? ''
+  const toggle = c.match(/onToggle=\{\(e\) => \{[\s\S]*?else setMaisOpcoes\(false\)[\s\S]*?\}\}>/)?.[0] ?? ''
+  exige(usos.length === 4 && /if \(detalhes\?\.open\) detalhes\.open = false/.test(fechamento) &&
+    /setMaisOpcoes\(false\)/.test(fechamento) && /if \(e\.currentTarget\.open\) setMaisOpcoes\(true\)/.test(toggle) &&
+    /else if \(moldura\) fecharAjustes\(false\)/.test(toggle), 'F setMaisOpcoes fora do onToggle ou fechamento manual')
+  const efeitoDeFechamento = c.match(/useEffect\(\(\) => \{\s*if \(!moldura\) return\s+const fecharComEsc[\s\S]*?\}, \[moldura, fecharAjustes\]\)/)?.[0] ?? ''
+  exige(efeitoDeFechamento.includes("window.removeEventListener('keydown', fecharComEsc)") &&
+    efeitoDeFechamento.includes("window.removeEventListener('pointerdown', fecharPorFora)") &&
+    !/setMaisOpcoes\(/.test(efeitoDeFechamento), 'F fechamento precisa limpar os listeners sem atualizar o estado ao montar')
+  exige((c.replace(efeitoDeFechamento, '').match(/\buseEffect\(/g) ?? []).length === USE_EFFECTS_NA_BASE, 'F useEffect novo na tela')
   exige(/useMemo\(\(\) => efeitosDaVitrineDoClipe\(effects\), \[effects\]\)/.test(c), 'F filtro da vitrine sem memo estável')
 
   // (G) mesmas cores
