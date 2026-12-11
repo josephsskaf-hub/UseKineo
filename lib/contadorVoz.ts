@@ -16,7 +16,7 @@
 // 1,15 é digitado aqui: se a régua mudar lá, o contador acompanha (scripts/test-contador-voz-2026-09-28.mjs).
 import { minCoverageFor, AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD } from '@/lib/narrationFit'
 import { SUPPORTED_DURATIONS, largestFittingDuration } from '@/lib/expandPolicy'
-import { decideDurationFollowsScript, decideDurationFollowsScriptUp, CAPACIDADE_NATURAL_DA_VOZ_1112 } from '@/lib/durationFollowsScript' // KINEO-FIM-INTEIRO-1112
+import { decideDurationFollowsScript, decideDurationFollowsScriptUp } from '@/lib/durationFollowsScript'
 import { speechRateFor, speechFamilyForQuality, speechSecondsAt, type SpeechRate } from '@/lib/speechRate'
 import { parseSpeed, parseUserScript } from '@/lib/scriptParser'
 import { selectPersonaForScript } from '@/lib/narration/niche-mapping'
@@ -47,8 +47,6 @@ export interface ReguaDaTela {
   floorSeconds: number
   /** Botões de duração que o servidor considera para este motor (Seedance inclui 15). Ausente = lista global. */
   supported?: readonly number[]
-  /** KINEO-FIM-INTEIRO-1112 — a capacidade da voz (×1,10) que a rota do cinematic usa para crescer/descer até CABER a fala. Ausente (Kineo 1) = a régua de antes. */
-  capacidade?: number
 }
 
 /**
@@ -66,7 +64,7 @@ export function reguaDoServidorNaTela(args: { engine: ContadorMotor; script: str
   const family = speechFamilyForQuality(args.engine)
   const speed = parseSpeed(script)
   if (family === 'hollywood') {
-    return { rate: speechRateFor({ family, speed, language: args.language }), persona: null, floorSeconds: AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD, supported: supportedDurationsFor(args.engine, { curtas: args.curtas }), capacidade: CAPACIDADE_NATURAL_DA_VOZ_1112 /* KINEO-FIM-INTEIRO-1112 */ }
+    return { rate: speechRateFor({ family, speed, language: args.language }), persona: null, floorSeconds: AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD, supported: supportedDurationsFor(args.engine, { curtas: args.curtas }) }
   }
   const vertical = typeof args.vertical === 'string' && args.vertical.trim() ? args.vertical.trim().toLowerCase() : undefined
   // KINEO-PONTAS-15S-IDIOMA-2026-09-29 — vozDoFilmeCurto é null fora do 15 s do Seedance 1.5 (confere motor e segundos), como na rota.
@@ -81,7 +79,6 @@ export function reguaDoServidorNaTela(args: { engine: ContadorMotor; script: str
       persona: nome ? { id: vozCurta.id, name: nome, voice: vozCurta.voice, defaultSpeed: vozCurta.defaultSpeed } : null,
       floorSeconds: CONTADOR_FLOOR_CLASSIC_SECONDS,
       supported: supportedDurationsFor(args.engine, { curtas: args.curtas }),
-      capacidade: CAPACIDADE_NATURAL_DA_VOZ_1112, // KINEO-FIM-INTEIRO-1112
     }
   }
   const persona = (() => {
@@ -96,7 +93,6 @@ export function reguaDoServidorNaTela(args: { engine: ContadorMotor; script: str
     persona: persona ? { id: persona.id, name: persona.name, voice: persona.voice, defaultSpeed: persona.defaultSpeed } : null,
     floorSeconds: args.engine === 'fast' ? CONTADOR_FLOOR_FAST_SECONDS : CONTADOR_FLOOR_CLASSIC_SECONDS,
     supported: supportedDurationsFor(args.engine, { curtas: args.curtas }),
-    ...(args.engine === 'fast' ? {} : { capacidade: CAPACIDADE_NATURAL_DA_VOZ_1112 }), // KINEO-FIM-INTEIRO-1112 — o Kineo 1 segue a voz; a régua dele fica
   }
 }
 
@@ -138,8 +134,7 @@ export function contadorVoz(args: { script: string; regua: ReguaDaTela; requeste
   const speechSeconds = speechSecondsAt(narration, args.regua.rate)
   if (!(speechSeconds > 0)) return null
   const largest = largestFittingDuration(speechSeconds, supported)
-  const capacidade1112 = typeof args.regua.capacidade === 'number' ? { fator: args.regua.capacidade, duracoes: supported } : undefined // KINEO-FIM-INTEIRO-1112
-  const sobe = decideDurationFollowsScriptUp({ ownScript: true, requestedSeconds: requested, speechSeconds, largestFitting: largest, capacidade: capacidade1112 })
+  const sobe = decideDurationFollowsScriptUp({ ownScript: true, requestedSeconds: requested, speechSeconds, largestFitting: largest })
   if (sobe?.kind === 'too_long') {
     const teto = sobe.maxSeconds
     // as palavras que sobram para caber no teto com a folga que o servidor tolera (a mesma constante, via a própria função)
@@ -153,7 +148,7 @@ export function contadorVoz(args: { script: string; regua: ReguaDaTela; requeste
   if (sobe?.kind === 'up') return { kind: 'up', words, speechSeconds, requested, to: sobe.to }
   const fitOk = speechSeconds >= requested * minCoverageFor(requested)
   if (fitOk) return { kind: 'fits', words, speechSeconds, requested, narratesLonger: speechSeconds > requested * 1.05 }
-  const desce = decideDurationFollowsScript({ fitOk, ownScript: true, requestedSeconds: requested, speechSeconds, largestFitting: largest, capacidade: capacidade1112, floorSeconds: args.regua.floorSeconds })
+  const desce = decideDurationFollowsScript({ fitOk, ownScript: true, requestedSeconds: requested, speechSeconds, largestFitting: largest, floorSeconds: args.regua.floorSeconds })
   const missingWords = Math.max(1, Math.ceil((requested * minCoverageFor(requested) - speechSeconds) * wps))
   if (desce) return { kind: 'down', words, speechSeconds, requested, to: desce.to, missingWords }
   return { kind: 'too_short', words, speechSeconds, requested, minSeconds, missingWords: Math.max(1, Math.ceil((minSeconds * minCoverageFor(minSeconds) - speechSeconds) * wps)) }
