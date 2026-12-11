@@ -250,6 +250,30 @@ async function verifyContract(files) {
   assert(upper?.utm_medium === 'video_desc', `cliente: normalização utm_medium falhou: ${upper?.utm_medium}`)
   assert(upper?.utm_campaign === 'yt_related', `cliente: normalização utm_campaign falhou: ${upper?.utm_campaign}`)
 
+  // 3b) Google Search Ads, Plugin ChatGPT / Conector Claude e e-mails de recuperação/ciclo (cliente)
+  const gAds = runClientLanding(files, 'https://www.usekineo.com/ai-video-generator/kling-4?utm_source=google&utm_medium=cpc&utm_campaign=gs_kling4')
+  assert(gAds?.utm_medium === 'cpc' && gAds?.utm_campaign === 'gs_kling4',
+    `cliente: Google Ads gs_kling4 caiu fora da allowlist: ${JSON.stringify(gAds)}`)
+
+  const plugin = runClientLanding(files, 'https://www.usekineo.com/?utm_source=chatgpt_plugin&utm_medium=referral&utm_campaign=kineo_chatgpt_plugin')
+  assert(plugin?.utm_medium === 'referral' && plugin?.utm_campaign === 'kineo_chatgpt_plugin',
+    `cliente: Plugin kineo_chatgpt_plugin caiu fora da allowlist: ${JSON.stringify(plugin)}`)
+
+  const recov = runClientLanding(files, 'https://www.usekineo.com/pricing?utm_source=lifecycle&utm_medium=email&utm_campaign=checkout_recovery')
+  assert(recov?.utm_medium === 'email' && recov?.utm_campaign === 'checkout_recovery',
+    `cliente: E-mail checkout_recovery caiu fora da allowlist: ${JSON.stringify(recov)}`)
+
+  // 3c) Paridade contra as fontes vivas (GS_GRUPOS e CHANNEL_TAGS): nenhuma campanha real fica de fora
+  const gsMod = loadTs(read('lib/growth/googleAdsTeste0111.ts'), 'lib/growth/googleAdsTeste0111.ts', () => ({}))
+  const allowModCheck = loadTs(files['lib/growth/landingUtmAllowlist.ts'], 'lib/growth/landingUtmAllowlist.ts', () => ({}))
+  for (const g of gsMod.GS_GRUPOS) {
+    const camp = gsMod.gsCampaign(g)
+    assert(allowModCheck.allowedLandingUtmCampaign(camp) === camp, `paridade GS_GRUPOS: faltou ${camp} em APPROVED_LANDING_UTM_CAMPAIGNS`)
+  }
+  for (const camp of ['kineo_chatgpt_plugin', 'kineo_claude_connector', 'kineo_gpt_store', 'kineo_assistant_link', 'kineo_paste_page', 'checkout_recovery', 'checkout_hot_nudge', 'card_declined', 'trial_offer_d5']) {
+    assert(allowModCheck.allowedLandingUtmCampaign(camp) === camp, `paridade plugin/lifecycle: faltou ${camp} em APPROVED_LANDING_UTM_CAMPAIGNS`)
+  }
+
   // 4) Negativo: pouso orgânico sem UTM
   const bare = runClientLanding(files, 'https://www.usekineo.com/')
   assert(bare?.utm_source === null && bare?.utm_medium === null && bare?.utm_campaign === null, `cliente: pouso limpo deveria ter UTMs null: ${JSON.stringify(bare)}`)
@@ -292,6 +316,18 @@ async function verifyContract(files) {
   const srvBio = await postLanding(collector, { utm_source: 'instagram', utm_medium: 'social', utm_campaign: 'bio', surface: null })
   assert(srvBio?.metadata?.utm_medium === 'social' && srvBio?.metadata?.utm_campaign === 'bio',
     `coletor: bio rejeitada: ${JSON.stringify(srvBio?.metadata)}`)
+
+  const srvAds = await postLanding(collector, { utm_source: 'google', utm_medium: 'cpc', utm_campaign: 'gs_kling4', surface: null })
+  assert(srvAds?.metadata?.utm_medium === 'cpc' && srvAds?.metadata?.utm_campaign === 'gs_kling4',
+    `coletor: Google Ads gs_kling4 rejeitado: ${JSON.stringify(srvAds?.metadata)}`)
+
+  const srvPlugin = await postLanding(collector, { utm_source: 'chatgpt_plugin', utm_medium: 'referral', utm_campaign: 'kineo_chatgpt_plugin', surface: null })
+  assert(srvPlugin?.metadata?.utm_medium === 'referral' && srvPlugin?.metadata?.utm_campaign === 'kineo_chatgpt_plugin',
+    `coletor: plugin kineo_chatgpt_plugin rejeitado: ${JSON.stringify(srvPlugin?.metadata)}`)
+
+  const srvRecov = await postLanding(collector, { utm_source: 'lifecycle', utm_medium: 'email', utm_campaign: 'checkout_recovery', surface: null })
+  assert(srvRecov?.metadata?.utm_medium === 'email' && srvRecov?.metadata?.utm_campaign === 'checkout_recovery',
+    `coletor: checkout_recovery rejeitado: ${JSON.stringify(srvRecov?.metadata)}`)
 
   // Negativos enviados DIRETO ao coletor (forjados sem passar pelo SourceCapture)
   const srvSlug = await postLanding(collector, { utm_source: 'instagram', utm_medium: 'john-doe', utm_campaign: 'maria_silva', surface: null })
@@ -386,6 +422,24 @@ const MUTANTS = [
     file: 'lib/growth/landingUtmAllowlist.ts',
     from: 'typeof metadata.surface === \'string\' && metadata.surface.trim().length > 0',
     to: 'false',
+  },
+  {
+    name: 'M9: remove gs_kling4 da lista fechada (derruba campanha Google Search Ads)',
+    file: 'lib/growth/landingUtmAllowlist.ts',
+    from: "  'gs_kling4',\n",
+    to: '',
+  },
+  {
+    name: 'M10: remove kineo_chatgpt_plugin da lista fechada (derruba campanha Plugin ChatGPT)',
+    file: 'lib/growth/landingUtmAllowlist.ts',
+    from: "  'kineo_chatgpt_plugin',\n",
+    to: '',
+  },
+  {
+    name: 'M11: remove checkout_recovery da lista fechada (derruba e-mail de recuperação)',
+    file: 'lib/growth/landingUtmAllowlist.ts',
+    from: "  'checkout_recovery',\n",
+    to: '',
   },
 ]
 

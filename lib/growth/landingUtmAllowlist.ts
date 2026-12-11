@@ -22,17 +22,51 @@ export const APPROVED_LANDING_UTM_MEDIUMS: ReadonlySet<string> = new Set([
 ])
 
 export const APPROVED_LANDING_UTM_CAMPAIGNS: ReadonlySet<string> = new Set([
+  // Ponte (Instagram DM / Bio / YouTube / marca-d'água)
   'ponte_1012',
   'bio',
   'yt_related',
   'free_fast',
+  'serie_submersa',
+  // E-mails de entrega / falha / véspera do trial (PONTE-LINKS c)
   'video_ready',
   'video_ready_next',
   'failure_recovery',
   'failure_recovery_footer',
   'trial_eve',
   'trial_eve_footer',
-  'serie_submersa',
+  // Google Search Ads (lib/growth/googleAdsTeste0111.ts)
+  'gs_kling4',
+  'gs_seedance',
+  'gs_veo',
+  // Plugin ChatGPT / Conector Claude / handoff IA (lib/gptHandoff.ts)
+  'kineo_chatgpt_plugin',
+  'kineo_claude_connector',
+  'kineo_gpt_store',
+  'kineo_assistant_link',
+  'kineo_paste_page',
+  // E-mails de recuperação de checkout / cartão e ciclo do trial
+  'checkout_recovery',
+  'checkout_hot_nudge',
+  'card_declined',
+  'card_declined_retry',
+  'card_declined_pack',
+  'trial_d0',
+  'trial_ending',
+  'trial_ending_failed_by_us',
+  'trial_ending_stalled',
+  'trial_downgraded_loss',
+  'trial_loss_burned_film',
+  'trial_loss_burned_film_library',
+  'trial_1usd_loss',
+  'trial_1usd_loss_burned',
+  'trial_offer_d5',
+  'trial_offer_d5_library',
+  'trial_1usd_d5',
+  'trial_offer_d10',
+  'trial_offer_d10_library',
+  'trial_1usd_d10',
+  'trial_extended',
 ])
 
 export function allowedLandingUtmMedium(raw: unknown): string | null {
