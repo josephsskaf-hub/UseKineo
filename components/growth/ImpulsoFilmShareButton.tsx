@@ -16,7 +16,7 @@ export default function ImpulsoFilmShareButton({ videoId }: { videoId: string })
     if (pending.current) return
     pending.current = true
     setResult(null)
-    const nativeShare = window.matchMedia('(max-width: 767px) and (pointer: coarse)').matches
+    const nativeShare = window.matchMedia('(pointer: coarse)').matches
       && typeof navigator.share === 'function' ? navigator.share.bind(navigator) : undefined
     const copy = navigator.clipboard?.writeText?.bind(navigator.clipboard)
 

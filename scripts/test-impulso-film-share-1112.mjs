@@ -128,6 +128,16 @@ function assertDownloadFirst(text) {
 }
 const screen = source(readyScreen)
 assertDownloadFirst(screen)
+function assertNativeOnTouch(text) {
+  const mediaQuery = text.match(/const nativeShare = window\.matchMedia\('([^']+)'\)/)?.[1]
+  assert.equal(mediaQuery, '(pointer: coarse)', 'Sharing on touch must work in portrait and landscape')
+  assert.match(text, /typeof navigator\.share === 'function'/, 'Native sharing requires capability')
+}
+const shareButton = source('components/growth/ImpulsoFilmShareButton.tsx')
+assertNativeOnTouch(shareButton)
+const narrowShare = shareButton.replace("'(pointer: coarse)'", "'(max-width: 767px) and (pointer: coarse)'")
+assert.notEqual(narrowShare, shareButton)
+assert.throws(() => assertNativeOnTouch(narrowShare), /portrait and landscape/)
 const moved = screen.replace('data-testid="done-download-top"', 'data-testid="moved"')
 assert.throws(() => assertDownloadFirst(moved), /Download first/)
 for (const bad of ['/create/film?utm_campaign=impulso&utm_medium=social', editorHref + '&ideia=secret']) {
@@ -135,4 +145,4 @@ for (const bad of ['/create/film?utm_campaign=impulso&utm_medium=social', editor
   assert.notEqual(changed, source(policy))
   await assert.rejects(() => assertBlankReferral({ [policy]: changed }), /Both public placements/)
 }
-console.log('PASS · native/copy/cancel, /free redirect, both blank Film CTAs, private 404 and 3/3 mutants')
+console.log('PASS · native/copy/cancel, /free redirect, both blank Film CTAs, private 404 and 4/4 mutants')
