@@ -256,7 +256,7 @@ import { SUPPORTED_DURATIONS, largestFittingDuration } from '@/lib/expandPolicy'
 // recusa seguia medindo contra o fantasma. `deveAterrissar` traz a regua para
 // o PISO do seletor. Nao libera video nenhum: so faz o numero dito ser verdade.
 import { deveResgatar, deveAterrissar } from '@/lib/durationGhost'
-import { decideDurationFollowsScript, DURATION_FOLLOWED_SCRIPT_EVENT } from '@/lib/durationFollowsScript' // KINEO-DURACAO-SEGUE-O-ROTEIRO-2026-09-19
+import { decideDurationFollowsScript, DURATION_FOLLOWED_SCRIPT_EVENT, CAPACIDADE_NATURAL_DA_VOZ_1112 } from '@/lib/durationFollowsScript' // KINEO-DURACAO-SEGUE-O-ROTEIRO-2026-09-19 · KINEO-FIM-INTEIRO-1112
 import { fitCinematicPlanFloor, planSilenceReport, SILENCE_SCENE_MAX_SECONDS, SILENCE_TOTAL_MAX_SECONDS } from '@/lib/cinematic/timelineContract'
 import { openai } from '@/lib/openai'
 // KINEO-HOLLYWOOD-2026-07-09 — Hollywood Mode 2.0: per-scene engine routing
@@ -3863,18 +3863,20 @@ ${prompt}`) } catch { return null } })()
           speechSeconds: fit.speech,
           largestFitting: largestFittingDuration(fit.speech),
           floorSeconds: hollywoodPath ? AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD : 15,
+          capacidade: { fator: CAPACIDADE_NATURAL_DA_VOZ_1112, duracoes: SUPPORTED_DURATIONS }, // KINEO-FIM-INTEIRO-1112 — nunca descer para baixo da fala (b6513e02: 51 s de fala num filme de 35 s)
         })
         if (seguir) {
           const faltavam = fit.missingWords
           duration = seguir.to
           fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
+          if (seguir.cabePelaVoz === true && !fit.ok) fit = { ...fit, ok: true, missingWords: 0 } // KINEO-FIM-INTEIRO-1112 — a fala inteira cabe; o resto é imagem (passar do alvo é bom, cortar o fim nunca)
           console.warn(`[narracao] DURACAO SEGUE O ROTEIRO: ${seguir.speechSeconds}s de fala, seletor em ${seguir.from}s → filme de ${seguir.to}s (faltavam ${faltavam} palavras; agora ${fit.ok ? 'cabe' : 'ainda falta'}).`)
           try {
             await cinematicAdmin.from('events').insert({
               user_id: user.id,
               name: DURATION_FOLLOWED_SCRIPT_EVENT,
               path: '/api/generate-video-cinematic',
-              metadata: { version: seguir.version, from_seconds: seguir.from, to_seconds: seguir.to, speech_seconds: seguir.speechSeconds, missing_words_before: faltavam, fits_now: fit.ok, engine: body.engine ?? null },
+              metadata: { version: seguir.version, from_seconds: seguir.from, to_seconds: seguir.to, speech_seconds: seguir.speechSeconds, missing_words_before: faltavam, fits_now: fit.ok, engine: body.engine ?? null, cabe_pela_voz: seguir.cabePelaVoz === true /* KINEO-FIM-INTEIRO-1112 */ },
             })
           } catch { /* telemetria nunca derruba a resposta */ }
         }

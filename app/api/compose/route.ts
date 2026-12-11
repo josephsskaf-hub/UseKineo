@@ -3398,12 +3398,17 @@ export async function POST(req: NextRequest) {
     // re-síntese da MESMA fala mais rápida (KINEO-FALA-CABE, teto natural ×1,10, no hollywood; o corretivo Push #234 no clássico, que pula o verbatim).
     // Aqui, só no filme em blocos e inclusive no texto literal (texto idêntico, só o ritmo muda): mira acabar 0,5 s antes da imagem; acima de ×1,10
     // registra o evento e acelera mesmo assim (até ×1,25) — um pouco mais rápido em vez de cortar. Cache, voz clonada e voz reserva não re-sintetizam (evento).
+    let vozAceleradaNoMultiBloco1112 = false // KINEO-FIM-INTEIRO-1112
     if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {
       const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
       const acel0912 = aceleracaoDaVozNoMultiBloco0912({ vozSegundos: realAudioDuration, imagemUtilSegundos: util0912 })
       if (acel0912.precisa) {
         const vozAntes0912 = realAudioDuration
-        const semResintese0912 = cachedVoiceover ? 'cache' : clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null
+        // KINEO-FIM-INTEIRO-1112 [CEO 11/12, f40a5486 e b6513e02] — o cache NÃO impede mais a re-síntese: a voz do cache é a nossa TTS do MESMO
+        // texto na velocidade da chave (explicitSpeed ?? 1 = velocidadeDoAudio0912), então refazê-la mais rápida é seguro. Antes, a régua pedia
+        // ×1,08 (cobria tudo), o cache pulava, e 2,2 s do fim sumiam. Ao trocar, o cache sai de cena (Whisper e upload da voz nova).
+        const semResintese0912 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null
+        const doCache0912 = !!cachedVoiceover // KINEO-FIM-INTEIRO-1112
         let vozDepois0912: number | null = null
         if (!semResintese0912) {
           try {
@@ -3414,13 +3419,15 @@ export async function POST(req: NextRequest) {
               realAudioDuration = d0912
               velocidadeDoAudio0912 = velocidadeDoAudio0912 * acel0912.fator
               vozDepois0912 = d0912
+              cachedVoiceover = null // KINEO-FIM-INTEIRO-1112 — a voz do cache foi trocada: legenda (Whisper) e upload saem da voz nova
+              vozAceleradaNoMultiBloco1112 = true // KINEO-FIM-INTEIRO-1112 — não grava a voz acelerada na chave da velocidade normal
             }
           } catch (e) {
             console.warn('[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: voz acelerada falhou — mantendo o original:', e instanceof Error ? e.message : String(e))
           }
         }
         console.log(`[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: voz ${vozAntes0912.toFixed(1)}s > imagem útil ${util0912}s → ×${acel0912.fator}${acel0912.acimaDoNatural ? ' (acima do natural ×1,10)' : ''} = ${vozDepois0912 != null ? vozDepois0912.toFixed(1) + 's' : 'sem re-síntese (' + (semResintese0912 ?? 'não encurtou') + ')'}`)
-        void writeServerEvent({ name: 'multibloco_voz_acelerada', userId: authenticatedUserId, path: '/api/compose', metadata: { version: 'regua_multibloco_calibrada_0912', voz_antes: vozAntes0912, voz_depois: vozDepois0912, imagem_util: util0912, fator: acel0912.fator, acima_do_natural: acel0912.acimaDoNatural, cobre_tudo: acel0912.cobreTudo, sem_resintese: semResintese0912 } }).catch(() => false)
+        void writeServerEvent({ name: 'multibloco_voz_acelerada', userId: authenticatedUserId, path: '/api/compose', metadata: { do_cache: doCache0912 /* KINEO-FIM-INTEIRO-1112 */, version: 'regua_multibloco_calibrada_0912', voz_antes: vozAntes0912, voz_depois: vozDepois0912, imagem_util: util0912, fator: acel0912.fator, acima_do_natural: acel0912.acimaDoNatural, cobre_tudo: acel0912.cobreTudo, sem_resintese: semResintese0912 } }).catch(() => false)
       }
     }
 
@@ -3498,7 +3505,7 @@ export async function POST(req: NextRequest) {
       // wrapped so it can NEVER break a render that already succeeded.
       // KINEO-PLANO-B-OPENAI-2026-09-28 — a voz reserva NUNCA entra no cache: a chave é a da voz da OpenAI,
       // e o próximo filme com o mesmo roteiro (já com a OpenAI de volta) herdaria a voz errada.
-      const cacheable = !avatarMode && !hasUserVoice && !clonedVoiceUsed && !ttsFallbackUsed && !!voiceoverCacheKey
+      const cacheable = !avatarMode && !hasUserVoice && !clonedVoiceUsed && !ttsFallbackUsed && !!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112 // KINEO-FIM-INTEIRO-1112 — a voz acelerada é deste filme, não da chave
       if (cacheable && voiceoverCacheKey && audioBuffer && realAudioDuration > 0) {
         try {
           await storeCachedVoiceover(voiceoverCacheKey, audioBuffer, whisperWords ?? [], realAudioDuration)

@@ -14,7 +14,15 @@
 export const DURATION_FOLLOWED_SCRIPT_EVENT = 'duration_followed_script'
 export const DURATION_FOLLOWS_SCRIPT_VERSION = 'duration_follows_script_v1'
 
-export type DurationFollowsScript = { from: number; to: number; speechSeconds: number; version: typeof DURATION_FOLLOWS_SCRIPT_VERSION }
+export type DurationFollowsScript = { from: number; to: number; speechSeconds: number; version: typeof DURATION_FOLLOWS_SCRIPT_VERSION; /** KINEO-FIM-INTEIRO-1112 — a duração foi escolhida para CABER a fala (não para ser enchida por ela): o filme tem rabo de imagem, nunca o fim cortado */ cabePelaVoz?: boolean }
+
+// ═══ KINEO-FIM-INTEIRO-1112 [CEO 11/12, cliente pagante a70e1fd3, b6513e02] — descer NUNCA para baixo da fala ═══
+// Pedido de 90 s, roteiro próprio com 51 s de fala: a maior duração que a fala ENCHE (95 %) era 35 s, a rota desceu para 35 s, o Omni fez
+// 3 blocos (34,5 s de imagem) e a montagem acabou na imagem: os ~45 finais do roteiro (a ressalva religiosa) sumiram. A régua da descida
+// media só "a fala enche o alvo?", nunca "o alvo cabe a fala?". Com a capacidade ligada (o cinematic, onde a imagem tem tamanho fixo):
+// a duração de destino tem de caber a fala a no máximo ×1,10 (o teto natural da voz acelerada); se a que a fala enche não cabe, desce só
+// até a MENOR duração oferecida que cabe (sempre abaixo da pedida: o preço só volta, nunca sobe). Sem nenhuma que caiba, não desce.
+export const CAPACIDADE_NATURAL_DA_VOZ_1112 = 1.10
 
 export function decideDurationFollowsScript(args: {
   /** o portão já mediu e a fala NÃO enche o alvo pedido */
@@ -27,17 +35,26 @@ export function decideDurationFollowsScript(args: {
   largestFitting: number | null | undefined
   /** piso do motor: hollywood 30 s, clássico 15 s */
   floorSeconds: number
+  /** KINEO-FIM-INTEIRO-1112 — liga a régua "o destino cabe a fala": o fator (×1,10) e as durações oferecidas. Ausente = a régua de antes. */
+  capacidade?: { fator: number; duracoes: readonly number[] }
 }): DurationFollowsScript | null {
   if (args.fitOk) return null
   if (!args.ownScript) return null
   const from = Number(args.requestedSeconds)
   const speech = Number(args.speechSeconds)
-  const to = Number(args.largestFitting)
+  let to = Number(args.largestFitting)
   if (!Number.isFinite(from) || from <= 0) return null
   if (!Number.isFinite(speech) || speech <= 0) return null
   if (!Number.isFinite(to) || to <= 0) return null
   if (to >= from) return null // descer, nunca subir
   if (to < args.floorSeconds) return null // abaixo do piso do motor é recusa honesta
+  const cap = args.capacidade
+  if (cap && Number.isFinite(cap.fator) && cap.fator >= 1 && speech > to * cap.fator) { // KINEO-FIM-INTEIRO-1112 — a duração que a fala enche não a cabe
+    const cabe = cap.duracoes.filter((d) => Number.isFinite(d) && d < from && d >= args.floorSeconds && speech <= d * cap.fator).sort((a, b) => a - b)[0]
+    if (cabe === undefined) return null // nenhuma oferecida abaixo da pedida cabe a fala: não desce (o filme fica na pedida)
+    to = cabe
+    return { from, to, speechSeconds: Math.round(speech), version: DURATION_FOLLOWS_SCRIPT_VERSION, cabePelaVoz: true }
+  }
   return { from, to, speechSeconds: Math.round(speech), version: DURATION_FOLLOWS_SCRIPT_VERSION }
 }
 
