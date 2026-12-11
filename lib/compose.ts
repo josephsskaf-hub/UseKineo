@@ -509,6 +509,11 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
   const hi = Math.ceil(targetWords * 1.25)
   if (words.length >= lo && words.length <= (teto != null ? Math.min(hi, teto) : hi)) return cleanInput
   const expandir = words.length < lo
+  // KINEO-CORTE-FRASE-VOZ-1012 v4 [VOLTA kineo 3d 11/12 06:30] — na casa, a resposta ACEITA do GPT também respeita o limite: ele devolve "about N" e já
+  // mandou 48 para alvo 32 e teto 37 (a 2ª passada pediu de novo e veio 48). Limite = a mesma faixa do atalho acima (+25 % do alvo, e o teto quando há).
+  // Acima dele, o corte de sempre do v3 (cortarVozNoTeto1012: do começo, frase inteira primeiro; o gancho fica). Fora da casa: byte a byte como antes.
+  const limite1012 = teto != null ? Math.min(hi, teto) : hi
+  const noLimite1012 = (t: string): string => (corteFraseAtivo1012 && narrationTokens(t).length > limite1012 ? cortarVozNoTeto1012(t, limite1012) : t)
 
   // ── Protect the HOOK ──────────────────────────────────────────────────────
   // The crafted first sentence is the single biggest retention driver, so we do
@@ -550,7 +555,7 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
         { timeout: 20000 }
       )
       const scaledBody = completion.choices[0]?.message?.content?.trim() ?? ''
-      if (scaledBody && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaledBody))) return `${hook} ${scaledBody}`.trim() // KINEO-CORTE-FRASE-VOZ-1012 v3: recusa na casa → fallback
+      if (scaledBody && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaledBody))) return noLimite1012(`${hook} ${scaledBody}`.trim()) // KINEO-CORTE-FRASE-VOZ-1012 v3: recusa na casa → fallback; v4: gancho + corpo no limite
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       console.error('[compose] scaleVoiceoverScript (body-only) failed, falling back:', msg)
@@ -595,7 +600,7 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
       { timeout: 20000 }
     )
     const scaled = completion.choices[0]?.message?.content?.trim() ?? ''
-    if (scaled && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaled))) return scaled // KINEO-CORTE-FRASE-VOZ-1012 v3: recusa na casa → fallback
+    if (scaled && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaled))) return noLimite1012(scaled) // KINEO-CORTE-FRASE-VOZ-1012 v3: recusa na casa → fallback; v4: no limite
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     console.error('[compose] scaleVoiceoverScript failed, falling back:', msg)

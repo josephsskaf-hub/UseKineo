@@ -36,7 +36,9 @@ const ROTEIRO_115_SUBORDINADA_SEM_PONTO = [
 ].join(' ')
 // A recusa do modelo como ela chega (texto, não exceção) — KINEO-RECUSA-IA-2011.
 const RECUSA_DO_LLM = "I'm sorry, but I can't assist with that request."
-let MODO_LLM = 'erro' // 'erro' = a chamada lança (timeout); 'recusa' = o GPT responde com a recusa
+let MODO_LLM = 'erro' // 'erro' = a chamada lança (timeout); 'recusa' = o GPT responde com a recusa; 'longo' = responde, mas acima do teto (v4)
+// v4 [VOLTA kineo 3d 11/12 06:30]: o GPT respondeu com SUCESSO e 48 palavras para alvo 32 e teto 37; a 2ª passada pediu de novo e veio 48.
+const RESPOSTA_LONGA_48 = 'The storm hit the harbor just after midnight. The old captain refused to leave his boat. Waves crashed over the deck while the crew begged him to come ashore. He tied himself to the mast and waited. By dawn the sea was calm and the boat still floated.'
 
 const carrega = (trocas = {}) => {
   const ld = createOfflineLoader({
@@ -48,6 +50,7 @@ const carrega = (trocas = {}) => {
             completions: {
               create: async () => {
                 if (MODO_LLM === 'recusa') return { choices: [{ message: { content: RECUSA_DO_LLM } }] }
+                if (MODO_LLM === 'longo') return { choices: [{ message: { content: RESPOSTA_LONGA_48 } }] }
                 throw new Error('simulated OpenAI timeout')
               },
             },
@@ -214,6 +217,8 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
       ok(n1 >= 1 && n1 <= 32, `CF-7 [LLM ${modo}] casa, 1ª passada: ${n1} palavras (alvo 32, teto 37; antes 115)`)
       ok(doTexto(casa1) && caudaLimpa(casa1), `CF-7 [LLM ${modo}] casa: o começo do próprio texto, sem palavra inventada, fechado limpo ("${casa1}")`)
       ok(!/sorry|assist/i.test(casa1), `CF-7 [LLM ${modo}] casa: a recusa do GPT nunca vira narração`)
+      const ganchoCurto = await COMP.scaleVoiceoverScript('A storm was coming to the quiet harbor town. ' + ROTEIRO_115_SUBORDINADA_SEM_PONTO + '.', 32, { teto: 37, contaDaCasa: true }) // v4: gancho + recusa caberia no limite
+      ok(!/sorry|assist/i.test(ganchoCurto) && ganchoCurto.startsWith('A storm was coming to the quiet harbor town.'), `CF-7 [LLM ${modo}] casa, gancho curto + corpo: a recusa não entra nem quando caberia ("${ganchoCurto}")`)
       // 2ª passada real da rota (:3037–3053): garantirTetoNoEscalador0912 com o escalador da casa, partindo das 115 (o pior caso)
       const rede = await RB.garantirTetoNoEscalador0912({ texto: ROTEIRO_115_SUBORDINADA_SEM_PONTO, alvo: 32, teto: 37, contar: (t) => TL.narrationWordCount(t),
         escalar: (t, alvo, teto) => COMP.scaleVoiceoverScript(t, alvo, { teto, contaDaCasa: true }) })
@@ -237,6 +242,30 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
       ok(gExt === gOff, `CF-7 [LLM ${modo}] gancho: cliente externo = off, byte a byte`)
     } finally { MODO_LLM = 'erro' }
   }
+  // 5d. v4 — VOLTA 06:30 (kineo 3d): o GPT RESPONDE com sucesso, mas 48 palavras (alvo 32, teto 37). A resposta aceita também fica no limite.
+  MODO_LLM = 'longo'
+  try {
+    const n48 = TL.narrationWordCount(RESPOSTA_LONGA_48)
+    ok(n48 === 48, `CF-8 a resposta simulada do GPT tem 48 palavras (tem ${n48})`)
+    const doGpt = (s) => palavrasDe(RESPOSTA_LONGA_48).join(' ').startsWith(palavrasDe(s).join(' '))
+    // roteiro inteiro (sem gancho isolável): a contraprova de 115 sem pontuação
+    const w = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37, contaDaCasa: true })
+    ok(TL.narrationWordCount(w) <= 37 && doGpt(w) && caudaLimpa(w), `CF-8 casa, roteiro inteiro: resposta de 48 → ${TL.narrationWordCount(w)} (teto 37), o começo da resposta, fecho limpo ("${w}")`)
+    const rede = await RB.garantirTetoNoEscalador0912({ texto: RESPOSTA_LONGA_48, alvo: 32, teto: 37, contar: (x) => TL.narrationWordCount(x), escalar: (x, alvo, teto) => COMP.scaleVoiceoverScript(x, alvo, { teto, contaDaCasa: true }) })
+    ok(rede.chamou && rede.depois <= 37 && !rede.erro, `CF-8 casa, 2ª passada real do teto partindo das 48: ${rede.antes} → ${rede.depois} (era 48 → 48)`)
+    // gancho + corpo: o corpo devolvido é longo; o gancho fica e o total cabe
+    const comGancho = 'A storm was coming to the quiet harbor town. ' + ROTEIRO_115_SUBORDINADA_SEM_PONTO + '.'
+    const h = await COMP.scaleVoiceoverScript(comGancho, 32, { teto: 37, contaDaCasa: true })
+    ok(TL.narrationWordCount(h) <= 37 && h.startsWith('A storm was coming to the quiet harbor town. The storm hit the harbor') && caudaLimpa(h), `CF-8 casa, gancho + corpo de 48: ${TL.narrationWordCount(h)} palavras, gancho intacto ("${h}")`)
+    // sem teto: o limite é a faixa do atalho (+25 % do alvo)
+    const s = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 20, { contaDaCasa: true })
+    ok(TL.narrationWordCount(s) <= 25 && doGpt(s), `CF-8 casa sem teto, alvo 20: ${TL.narrationWordCount(s)} palavras (limite 25)`)
+    // cliente externo = off = a resposta do GPT como sempre, byte a byte
+    for (const [nome, txt, alvo, o] of [['inteiro', ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37 }], ['gancho', comGancho, 32, { teto: 37 }], ['sem teto', ROTEIRO_115_SUBORDINADA_SEM_PONTO, 20, {}]]) {
+      const ext = await COMP.scaleVoiceoverScript(txt, alvo, o), off = await COMP.scaleVoiceoverScript(txt, alvo, { ...o, contaDaCasa: true, modoCorteFrase: 'off' })
+      ok(ext === off && ext.includes(RESPOSTA_LONGA_48), `CF-8 cliente externo = off = a resposta inteira do GPT (${nome}), byte a byte`)
+    }
+  } finally { MODO_LLM = 'erro' }
   ok(C.frasesInteirasQueCabem1012('One two three four five six seven eight. Nine ten. Eleven twelve thirteen.', 5) === 'Nine ten. Eleven twelve thirteen.', 'CF-7 frasesInteirasQueCabem1012: a 1ª frase que cabe e as seguintes enquanto couberem')
   ok(C.frasesInteirasQueCabem1012('The U.S. team won the long final today. Fans cheered.', 3) === 'Fans cheered.', 'CF-7 frasesInteirasQueCabem1012: abreviação U.S. não quebra frase')
   ok(C.frasesInteirasQueCabem1012(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32) === '', 'CF-7 frasesInteirasQueCabem1012: sem frase inteira que caiba = ""')
@@ -286,11 +315,15 @@ const MUT_ARQ = [
   ['M17 cortarVozNoTeto1012 sem as frases inteiras seguintes', MOD_CORTE, (s) => s.replace('  if (cabe(seguintes)) return seguintes\n', '')],
   ['M18 cortarVozNoTeto1012 devolve o texto inteiro quando nada completo cabe', MOD_CORTE, (s) => s.replace('const tokens = narrationTokens(limpo).slice(0, teto)', 'const tokens = narrationTokens(limpo)')],
   ['M19 cortarVozNoTeto1012 sem limpar a cauda (volta ao corte cego no teto)', MOD_CORTE, (s) => s.replace('  if (cabe(comeco)) return comeco\n', '')],
-  ['M20 a recusa do GPT vira narração da casa (texto inteiro)', MOD_COMPOSE, (s) => s.replace('if (scaled && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaled))) return scaled', 'if (scaled) return scaled')],
+  ['M20 a recusa do GPT vira narração da casa (texto inteiro)', MOD_COMPOSE, (s) => s.replace('if (scaled && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaled))) return noLimite1012(scaled)', 'if (scaled) return noLimite1012(scaled)') /* v4: reancorado só no texto */],
   ['M21 a recusa do GPT vira narração da casa (corpo)', MOD_COMPOSE, (s) => s.replace('if (scaledBody && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaledBody))) return', 'if (scaledBody) return')],
   ['M22 o corpo volta ao piso de 8 palavras (gancho + corpo passa do alvo)', MOD_COMPOSE, (s) => s.replace('cortarVozEmFraseInteira1012(body, targetWords - hookWords) || frasesInteirasQueCabem1012(body, targetWords - hookWords)', 'cortarVozEmFraseInteira1012(body, bodyTargetWords) || frasesInteirasQueCabem1012(body, bodyTargetWords)')],
   ['M23 o corpo aceita fragmento do começo (Although the water was rising.)', MOD_COMPOSE, (s) => s.replace('|| frasesInteirasQueCabem1012(body, targetWords - hookWords)', '|| cortarVozNoTeto1012(body, targetWords - hookWords)')],
   ['M24 frasesInteirasQueCabem1012 quebra em abreviação', MOD_CORTE, (s) => s.replace('      if (ABREV_FIM_1012_RE.test(semAspas)) continue\n      const depois = limpo.slice(fimIdx).trimStart()\n      if (INICIAL_FIM_1012_RE.test(semAspas) && /^[A-Z]/.test(depois)) continue\n    }\n    const frase', '    }\n    const frase')],
+  ['M25 v4: gancho + corpo aceito sem limite (48 passa)', MOD_COMPOSE, (s) => s.replace('return noLimite1012(`${hook} ${scaledBody}`.trim())', 'return (`${hook} ${scaledBody}`.trim())')],
+  ['M26 v4: roteiro inteiro aceito sem limite (48 passa)', MOD_COMPOSE, (s) => s.replace('return noLimite1012(scaled)', 'return (scaled)')],
+  ['M27 v4: limite ignora o teto (só +25 % do alvo)', MOD_COMPOSE, (s) => s.replace('const limite1012 = teto != null ? Math.min(hi, teto) : hi', 'const limite1012 = hi')],
+  ['M28 v4: o limite vale também para o cliente', MOD_COMPOSE, (s) => s.replace('(corteFraseAtivo1012 && narrationTokens(t).length > limite1012 ?', '(narrationTokens(t).length > limite1012 ?')],
 ]
 
 let vivos = 0
