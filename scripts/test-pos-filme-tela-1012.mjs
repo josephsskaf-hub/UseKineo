@@ -12,8 +12,13 @@ const eligible = {
   deliveredSeconds: TRIAL_FREE_FILM_SECONDS,
   playable: true,
 }
-assert.equal(POST_FILM_PLANS_1012, false)
-assert.equal(showPostFilmPlans(eligible), false)
+// Ligado por 7 dias por decisão do dono 11/12 06:01 (recomendado para tudo); leituras +24 h e +7 d.
+function assertReleaseOn({ POST_FILM_PLANS_1012, showPostFilmPlans }) {
+  assert.equal(POST_FILM_PLANS_1012, true, 'POS-FILME must default to ON for the seven-day release')
+  assert.equal(showPostFilmPlans(eligible), true, 'eligible first film must get the offer by default')
+}
+assertReleaseOn({ POST_FILM_PLANS_1012, showPostFilmPlans })
+assert.equal(showPostFilmPlans(eligible, false), false)
 assert.equal(showPostFilmPlans(eligible, true), true)
 for (const delta of [
   { freeAccount: false },
@@ -26,6 +31,12 @@ for (const delta of [
 ]) assert.equal(showPostFilmPlans({ ...eligible, ...delta }, true), false, JSON.stringify(delta))
 
 const guard = source(policy)
+const releaseOff = guard.replace('POST_FILM_PLANS_1012 = true', 'POST_FILM_PLANS_1012 = false')
+assert.notEqual(releaseOff, guard, 'release OFF mutant must change the default flag')
+assert.throws(
+  () => assertReleaseOn(offlineModules({ replacements: { [policy]: releaseOff } })(policy)),
+  /POS-FILME must default to ON/,
+)
 const mutated = guard.replace('evidence.freeAccount && ', '')
 assert.notEqual(mutated, guard)
 const mutant = offlineModules({ replacements: { [policy]: mutated } })(policy).showPostFilmPlans
@@ -50,4 +61,4 @@ for (const component of ['SameFilmDownloadOffer', 'CleanDownloadUpsellCard', 'Do
   assert.throws(() => assertConfirmationWiring(mutatedRender), new RegExp(`${component} deve receber confirmPlan`))
 }
 assert.match(screen, /data-testid="done-download-top"[^]*?done-result-preview[^]*?readyPlansBelowPlayer/)
-console.log('PASS pós-filme · OFF preservado, negativas de elegibilidade e 3/3 mutantes de ligação dos cartões')
+console.log('PASS pós-filme · padrão ON e mutante OFF, reversão explícita, negativas de elegibilidade e 3/3 mutantes de ligação dos cartões')
