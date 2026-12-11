@@ -10,6 +10,16 @@
 // navegador, nunca user-agent. Tudo o mais no host antigo segue com o 308 de hoje para www.usekineo.com.
 // Fora da regra (null; o middleware faz o de hoje): /api/stripe/webhook e /api/youtube/* (callback do OAuth registrado em shortsforgeai.vercel.app).
 // Voltar: HOSTS_DO_DOMINIO_ANTIGO_2611 = new Set() (o middleware volta ao 308 de tudo).
+//
+// KINEO-DOMINIO-ANTIGO-COERENTE-1012 [CEO 11/12 13:58, prioridade 1: o dono quer voltar a anunciar no Google; dossiê
+// docs/google-ads/DOSSIE-8A-CONTESTACAO-1012.md, parte 1, opção A] — um comportamento ÚNICO nos três hosts antigos, sem nenhum salto entre domínios
+// para GET/HEAD: o comportamento misto (7 URLs com 200 e o resto com 308 para www) era a própria diferença que o revisor do Google vê.
+//   · todo GET/HEAD = a MESMA página de entrada, 200, no próprio host (inclusive /blog, /login, /free, /llms.txt, /api/x, /x.mp4);
+//   · GET/HEAD /robots.txt = 200 text/plain local ("User-agent: *" e "Allow: /", sem Sitemap de outro host);
+//   · GET/HEAD /sitemap.xml = 404 local (o host antigo é noindex e não tem mapa);
+//   · outro método (POST, PUT…) = o 308 de hoje (nenhum robô do Google Ads usa);
+//   · fora da regra, como hoje: /api/stripe/webhook, /api/youtube/* e os assets da página (fontes e capas: fora do matcher do middleware).
+// Continua decidido só por HOST, CAMINHO e MÉTODO. Voltar ao 308 de tudo depois de reativar a conta e apagar os anúncios antigos: esvaziar os hosts.
 export const HOSTS_DO_DOMINIO_ANTIGO_2611: ReadonlySet<string> = new Set(['shortsforgeai.com', 'www.shortsforgeai.com', 'shortsforgeai.vercel.app'])
 
 /** A rota interna da página de entrada. Só é servida por reescrita do middleware nos hosts antigos; pedida direto, em qualquer host, dá 404. */
@@ -29,7 +39,6 @@ export const URLS_DA_CONTA_2611: ReadonlyArray<{ caminho: string; origem: string
   { caminho: '/generate', origem: 'sitelink "Start Generating Free" (vercel.app/generate)' },
   { caminho: '/my-videos', origem: 'sitelink "My Videos Library" (vercel.app/my-videos)' },
 ]
-const CAMINHOS_DA_CONTA_2611: ReadonlySet<string> = new Set(URLS_DA_CONTA_2611.map((u) => u.caminho))
 
 /** [revisora 2c5749dd, V2] Nenhuma sessão no host antigo: o pedido chega ao app SEM os cookies sb-* (Supabase) e a resposta os apaga (Max-Age=0).
  *  Puro: recebe o cabeçalho Cookie, devolve o novo e os nomes a apagar. */
@@ -43,13 +52,20 @@ export function semSessaoNoHostAntigo2611(cabecalhoCookie: string | null): { coo
 
 export type DecisaoDominioAntigo2611 =
   | { acao: 'entrada' } // a página de entrada, 200, no próprio host
-  | { acao: 'redireciona' } // o 308 de hoje para www.usekineo.com
+  | { acao: 'robots' } // KINEO-DOMINIO-ANTIGO-COERENTE-1012: /robots.txt 200 text/plain no próprio host
+  | { acao: 'sem_sitemap' } // KINEO-DOMINIO-ANTIGO-COERENTE-1012: /sitemap.xml 404 no próprio host
+  | { acao: 'redireciona' } // o 308 de hoje para www.usekineo.com (só método que não é GET/HEAD)
+
+/** O robots.txt dos hosts antigos (KINEO-DOMINIO-ANTIGO-COERENTE-1012): tudo liberado, sem Sitemap (que apontaria para outro host). */
+export const ROBOTS_DO_HOST_ANTIGO_1012 = 'User-agent: *\nAllow: /\n'
 
 /** null = não é um host antigo, ou é um caminho que já rodava lá (o middleware segue como hoje). Lê só host, caminho e método. */
 export function decidirDominioAntigo2611(a: { host: string; pathname: string; method: string }): DecisaoDominioAntigo2611 | null {
   if (!HOSTS_DO_DOMINIO_ANTIGO_2611.has(String(a.host ?? '').toLowerCase())) return null
   if (CAMINHOS_QUE_JA_RODAVAM_NO_HOST_ANTIGO_2611(a.pathname)) return null
   const metodo = String(a.method ?? '').toUpperCase()
-  if ((metodo === 'GET' || metodo === 'HEAD') && CAMINHOS_DA_CONTA_2611.has(a.pathname)) return { acao: 'entrada' }
-  return { acao: 'redireciona' }
+  if (metodo !== 'GET' && metodo !== 'HEAD') return { acao: 'redireciona' }
+  if (a.pathname === '/robots.txt') return { acao: 'robots' }
+  if (a.pathname === '/sitemap.xml') return { acao: 'sem_sitemap' }
+  return { acao: 'entrada' }
 }

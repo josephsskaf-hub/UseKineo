@@ -26,7 +26,7 @@ import {
   SITE_NOVO_VISITOR_COOKIE_MAX_AGE_SECONDS,
   shouldMintSiteNovoCookie,
 } from '@/lib/siteNovoSplit0812'
-import { decidirDominioAntigo2611, ROTA_DA_ENTRADA_2611, semSessaoNoHostAntigo2611 } from '@/lib/seo/dominioAntigo2611' // KINEO-DOMINIO-ANTIGO-2611
+import { decidirDominioAntigo2611, ROBOTS_DO_HOST_ANTIGO_1012, ROTA_DA_ENTRADA_2611, semSessaoNoHostAntigo2611 } from '@/lib/seo/dominioAntigo2611' // KINEO-DOMINIO-ANTIGO-2611
 
 const LEGACY_PUBLIC_HOSTS = new Set([
   'shortsforgeai.com',
@@ -73,8 +73,9 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     .toLowerCase()
   const hostname = rawHost.split(':')[0]
 
-  // KINEO-DOMINIO-ANTIGO-2611 — nos hosts antigos, as 7 URLs finais da conta do Google Ads respondem SEMPRE 200 no próprio host com a página de entrada
-  // (só host, caminho e método decidem; nunca cabeçalho do navegador nem user-agent). O resto do host antigo segue com o 308 abaixo. Regra: lib/seo/dominioAntigo2611.ts.
+  // KINEO-DOMINIO-ANTIGO-2611 + COERENTE-1012 — nos hosts antigos, todo GET/HEAD responde no próprio host: a página de entrada (200), /robots.txt (200)
+  // e /sitemap.xml (404). Só host, caminho e método decidem; nunca cabeçalho do navegador nem user-agent. Outro método segue com o 308 abaixo.
+  // Regra: lib/seo/dominioAntigo2611.ts.
   // A rota interna da página não existe para ninguém pedido direto: 404 em qualquer host.
   if (request.nextUrl.pathname === ROTA_DA_ENTRADA_2611) return new NextResponse(null, { status: 404 })
   const dominioAntigo2611 = runsOnLegacyHost(request.nextUrl.pathname) ? null : decidirDominioAntigo2611({
@@ -94,6 +95,19 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     const respostaDoHostAntigo = NextResponse.rewrite(entradaUrl, { request: { headers: cabecalhosSemSessao } })
     for (const nome of semSessao.apagar) respostaDoHostAntigo.cookies.set(nome, '', { path: '/', maxAge: 0 })
     return respostaDoHostAntigo
+  }
+  // KINEO-DOMINIO-ANTIGO-COERENTE-1012 — robots.txt e sitemap.xml respondem no próprio host antigo, sem 308 para outro domínio e sem sessão.
+  if (dominioAntigo2611?.acao === 'robots') {
+    return new NextResponse(request.method === 'HEAD' ? null : ROBOTS_DO_HOST_ANTIGO_1012, {
+      status: 200,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+    })
+  }
+  if (dominioAntigo2611?.acao === 'sem_sitemap') {
+    return new NextResponse(request.method === 'HEAD' ? null : 'Not found\n', {
+      status: 404,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+    })
   }
 
   if (
