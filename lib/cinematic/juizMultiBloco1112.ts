@@ -130,15 +130,15 @@ export const PROTAGONISTA_SISTEMA_1112 =
   'person or animal carries the story across the parts. If yes, write a fixed visual identity for that character in at most ' +
   '25 words: approximate age, gender, build, skin tone, hair, face details and clothing, using what the text says and choosing ' +
   'concrete plausible details where it is silent. Never write a name, never a real or famous person, never a brand. If the film ' +
-  'has no recurring main character (a montage of places, objects or crowds), answer has_main_character false.'
+  'has no recurring main character (a montage of places, objects or crowds), answer has_main_character false. Also answer shown_in_part_1: true only if that main character clearly appears in PART 1.' // KINEO-PROTAGONISTA-POR-STILL-1112
 export const PROTAGONISTA_SCHEMA_1112 = {
   name: 'protagonista',
   strict: true,
   schema: {
     type: 'object',
     additionalProperties: false,
-    properties: { has_main_character: { type: 'boolean' }, description: { type: 'string' } },
-    required: ['has_main_character', 'description'],
+    properties: { has_main_character: { type: 'boolean' }, description: { type: 'string' }, shown_in_part_1: { type: 'boolean' } }, // KINEO-PROTAGONISTA-POR-STILL-1112
+    required: ['has_main_character', 'description', 'shown_in_part_1'],
   },
 } as const
 
@@ -160,7 +160,7 @@ export async function descreverProtagonista1112(args: {
   fetchImpl?: typeof fetch
   timeoutMs?: number
   model?: string
-}): Promise<{ descricao: string | null; motivo: string; usd: number; ms: number }> {
+}): Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean }> {
   const inicio = Date.now()
   const key = args.apiKey ?? (typeof process !== 'undefined' ? process.env.OPENAI_API_KEY : undefined)
   if (!key) return { descricao: null, motivo: 'sem_chave', usd: 0, ms: 0 }
@@ -189,7 +189,8 @@ export async function descreverProtagonista1112(args: {
     let bruto: unknown = null
     try { bruto = JSON.parse(data.choices?.[0]?.message?.content ?? '') } catch { return { descricao: null, motivo: 'json_invalido', usd, ms } }
     const descricao = descricaoAceita1112(bruto)
-    return { descricao, motivo: descricao ? 'ok' : 'sem_protagonista', usd, ms }
+    const naParte1 = Boolean(descricao) && (bruto as { shown_in_part_1?: unknown } | null)?.shown_in_part_1 === true // KINEO-PROTAGONISTA-POR-STILL-1112
+    return { descricao, motivo: descricao ? 'ok' : 'sem_protagonista', usd, ms, naParte1 }
   } catch (err) {
     return { descricao: null, motivo: (err as { name?: string })?.name === 'AbortError' ? 'prazo' : 'erro', usd: 0, ms: Date.now() - inicio }
   } finally {
@@ -212,22 +213,24 @@ export async function juizDoMultiBloco1112(args: {
   rubricaNaFala?: boolean
   modo?: ModoJuizMultiBloco1112
   casaExata?: boolean
-  descrever?: (texto: string) => Promise<{ descricao: string | null; motivo: string; usd: number; ms: number }>
-}): Promise<(VereditoMultiBloco1112 & { versao: string; protagonista: string | null; motivoProtagonista: string; usd: number; ms: number }) | null> {
+  descrever?: (texto: string) => Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean }>
+}): Promise<(VereditoMultiBloco1112 & { versao: string; protagonista: string | null; protagonistaNaParte1: boolean; motivoProtagonista: string; usd: number; ms: number }) | null> {
   if (!juizMultiBlocoLigado1112(args.modo ?? JUIZ_MULTIBLOCO_1112, args.casaExata === true)) return null
   const inicio = Date.now()
   try {
     let protagonista: string | null = null
+    let protagonistaNaParte1 = false // KINEO-PROTAGONISTA-POR-STILL-1112
     let motivoProtagonista = 'com_referencia'
     let usd = 0
     if (!args.temReferencia && args.blocos.length > 1) {
       const d = await (args.descrever ?? ((texto) => descreverProtagonista1112({ texto })))(textoParaOProtagonista1112(args.blocos))
       protagonista = d.descricao
+      protagonistaNaParte1 = Boolean(d.descricao) && d.naParte1 === true // KINEO-PROTAGONISTA-POR-STILL-1112
       motivoProtagonista = d.motivo
       usd = d.usd
     }
     const v = julgarEConsertarBlocos1112({ blocos: args.blocos, estiloVisual: args.estiloVisual, temReferencia: args.temReferencia, protagonista, rubricaNaFala: args.rubricaNaFala })
-    return { ...v, versao: JUIZ_MULTIBLOCO_VERSAO_1112, protagonista, motivoProtagonista, usd, ms: Date.now() - inicio }
+    return { ...v, versao: JUIZ_MULTIBLOCO_VERSAO_1112, protagonista, protagonistaNaParte1, motivoProtagonista, usd, ms: Date.now() - inicio }
   } catch {
     return null
   }

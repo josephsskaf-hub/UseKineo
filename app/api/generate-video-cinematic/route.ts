@@ -4187,7 +4187,8 @@ ${prompt}`) } catch { return null } })()
       const v = await juizDoMultiBloco1112({ ...e, casaExata: casaExata0212, rubricaNaFala: rubricaLigada1112Rota }) // KINEO-JUIZ-PLANO-SO-TELA-1112: no 'Use my script as is' a fala do cliente não perde frase
       if (!v) return null
       void writeServerEvent({ name: JUIZ_MULTIBLOCO_EVENTO_1112, userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: v.versao, generation_id: generationId, modo: 'observe_conserta', blocos: e.blocos.length, com_referencia: e.temReferencia, aprovado: v.falhas.length === 0, falhas: v.falhas, consertos: v.consertos, sem_espaco: v.semEspaco, protagonista_descrito: Boolean(v.protagonista), motivo_protagonista: v.motivoProtagonista, usd: Number(v.usd.toFixed(6)), ms: v.ms, mudou: v.mudou } }).catch(() => {})
-      return v.mudou ? { prompts: v.prompts, narracoes: v.narracoes } : null
+      // KINEO-PROTAGONISTA-POR-STILL-1112 — o protagonista descrito (e se aparece na Parte 1) segue ao despacho, mesmo com o plano aprovado
+      return { prompts: v.prompts, narracoes: v.narracoes, protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1 } : null }
     }
     const porta0212Base: PortaDoFilme15s0212 | null = KLING4_TRIAL_LIVE ? portaDoFilme15s0212({ ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212), filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, // KINEO-FILME-15S-SEM-H3-0212
       desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /* KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o template /kids-cartoon também fica fora da porta (só o preço mudou, não o motor) */, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
@@ -9851,7 +9852,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       response.scene_fal_inputs = despachoMultiBloco0612.inputs
       response.clip_seconds = despachoMultiBloco0612.clipSeconds
       response.clip_word_starts = kling25SceneWordStarts(voiceoverScript, despachoMultiBloco0612.narracoes)
-      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, ...(despachoMultiBloco0612.falaXImagem0912 ? { fala_x_imagem_0912: despachoMultiBloco0612.falaXImagem0912 } : {}) /* KINEO-FALA-X-IMAGEM-BLOCOS-0912 */, motor: 'omni', via: viaMultiBloco0612.via ?? (despachoFalaLongaAssinante0712?.ok ? 'assinante_15s_fala_longa_0712' : null) }
+      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, still_como_referencia_1112: despachoMultiBloco0612.stillComoReferencia1112 ?? 0 /* KINEO-PROTAGONISTA-POR-STILL-1112 */, ...(despachoMultiBloco0612.falaXImagem0912 ? { fala_x_imagem_0912: despachoMultiBloco0612.falaXImagem0912 } : {}) /* KINEO-FALA-X-IMAGEM-BLOCOS-0912 */, motor: 'omni', via: viaMultiBloco0612.via ?? (despachoFalaLongaAssinante0712?.ok ? 'assinante_15s_fala_longa_0712' : null) }
     }
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29 — só no filme de 15 s do
     // Seedance 1.5: vão assinados no claim o `vertical` e o fator de velocidade da voz que o portão mediu (voz, velocidade e
