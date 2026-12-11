@@ -148,6 +148,38 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
         <p style={{ maxWidth: 750, fontSize: '1.08rem', color: '#86868b', lineHeight: 1.65, margin: '16px 0 0' }}>
           Kineo creates the script, AI voiceover, scene-matched visuals, captions, and vertical MP4. Start from an idea instead of filming yourself or uploading a long video.
         </p>
+
+        <TopicGeneratorForm
+          campaign={CAMPAIGN}
+          source={CAMPAIGN}
+          formId={FORM_ID}
+          marginTop={16}
+          creationIntent={OFFER.reverseTrial ? 'trial_best' : 'fast'}
+          examples={[
+            'Why the Door to Hell is still burning',
+            'The money habit that quietly keeps people broke',
+            'Three places on Earth humans are forbidden to visit',
+          ]}
+          copy={heroV2 ? {
+            label: 'Make your Short from one sentence',
+            placeholder: 'Type one topic, hook, or complete script',
+            submit: 'Create my faceless Short →',
+            examplesLabel: 'Faceless video ideas',
+            note: `${activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts; ` : ''}Your topic stays attached through signup and paid plans unlock watermark-free MP4 exports.`,
+          } : {
+            label: 'Make your Short from one sentence',
+            placeholder: 'Type one topic, hook, or complete script',
+            submit: 'Create my faceless video',
+            examplesLabel: 'Faceless video ideas',
+            note: ft(
+              OFFER,
+              'Your topic stays attached through signup so Kineo can start the first watermarked Fast video without a card.',
+              // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — a frase antiga do recuo para o motor rápido prometia o Kineo 1, fora da entrada desde 29/09.
+              `Your topic stays attached through signup and becomes your ${FREE_FILM_LABEL}, watermarked, no card.`,
+            ),
+          }}
+        />
+
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: heroV2 ? '16px 0 0' : '26px 0 0' }}>
           {!heroV2 && (
             <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" style={{ background: '#f5f5f7', color: '#000', fontWeight: 850, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
@@ -167,37 +199,8 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
           </p>
         )}
 
-        <TopicGeneratorForm
-          campaign={CAMPAIGN}
-          source={CAMPAIGN}
-          formId={FORM_ID}
-          creationIntent={OFFER.reverseTrial ? 'trial_best' : 'fast'}
-          examples={[
-            'Why the Door to Hell is still burning',
-            'The money habit that quietly keeps people broke',
-            'Three places on Earth humans are forbidden to visit',
-          ]}
-          copy={heroV2 ? {
-            label: 'What should your faceless video be about?',
-            placeholder: 'Type one topic, hook, or complete script',
-            submit: 'Create my faceless Short →',
-            examplesLabel: 'Faceless video ideas',
-            note: `${activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts; ` : ''}Your topic stays attached through signup and paid plans unlock watermark-free MP4 exports.`,
-          } : {
-            label: 'What should your faceless video be about?',
-            placeholder: 'Type one topic, hook, or complete script',
-            submit: 'Create my faceless video',
-            examplesLabel: 'Faceless video ideas',
-            note: ft(
-              OFFER,
-              'Your topic stays attached through signup so Kineo can start the first watermarked Fast video without a card.',
-              // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — a frase antiga do recuo para o motor rápido prometia o Kineo 1, fora da entrada desde 29/09.
-              `Your topic stays attached through signup and becomes your ${FREE_FILM_LABEL}, watermarked, no card.`,
-            ),
-          }}
-        />
-
         <YouTubeShortsPolicies />
+
         <section id="real-output" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 26, alignItems: 'center', marginTop: 38, padding: 22, background: '#101012', border: '1px solid #2a2a2d', borderRadius: 18 }}>
           <div style={{ width: '100%', maxWidth: 280, margin: '0 auto', aspectRatio: '9 / 16', overflow: 'hidden', borderRadius: 18, background: '#000' }}>
             <ExampleVideoPlayer slug={FEATURED_EXAMPLE.slug} title={FEATURED_EXAMPLE.title} src={FEATURED_EXAMPLE.videoPath} poster={FEATURED_EXAMPLE.posterPath} placement="faceless_video_generator" version="push66" />

@@ -60,6 +60,9 @@ for (const [id, rel, formTag, mustKeep] of pages) {
   assert.ok(h1Idx !== -1 && formIdx > h1Idx, `R3: ${rel} deve manter ${formTag} após <h1`)
   if (id === 'text_to_video_shorts') {
     assert.ok(src.slice(formIdx).includes('{heroV2 && pricingShortcut}'), 'R3: página de texto apresenta planos depois do formulário no heroV2')
+  } else if (id === 'faceless_video_generator') {
+    const proofIdx = src.indexOf('<section id="real-output"')
+    assert.ok(proofIdx > formIdx && src.slice(formIdx, proofIdx).includes('data-kineo="hero-pricing-shortcut"'), 'R3: Faceless apresenta planos depois do formulário no hero')
   } else {
     assert.ok(src.slice(h1Idx, formIdx).includes('data-kineo="hero-pricing-shortcut"'), `R3: ${rel} precisa manter atalho /pricing entre H1 e ${formTag}`)
   }
