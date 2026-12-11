@@ -1,6 +1,6 @@
 // Guardião offline CAIXA-SHORTS-PAY-0912 (#7 da auditoria 09/12):
 // Prova via SSR real (`renderToStaticMarkup`) + 5 mutantes:
-//   R1: Em `/how-much-do-youtube-shorts-pay`, a caixa de ideia curta ("Make a Short about your niche"),
+//   R1: Em `/how-much-do-youtube-shorts-pay`, a caixa de ideia curta ("Make your Short from one sentence"),
 //       pré-preenchida com tema de dinheiro, aparece logo depois da 1ª resposta e ANTES de "See plans & pricing".
 //   R2: Liga no fluxo escrever-antes-do-login (`action="/api/citations/film-entry"`, `intent_campaign="starter_shorts_pay"`),
 //       com 1 único `<form>` e texto citado pelo ChatGPT + JSON-LD preservados.
@@ -50,7 +50,7 @@ function verify(replacements = {}) {
   assert.ok(ideaSlotIdx > answerIdx, 'R1 caixa de ideia logo após a 1ª resposta')
   assert.ok(formIdx > ideaSlotIdx, 'R1 formulário dentro do slot de ideia')
   assert.ok(pricingIdx > formIdx, 'R1 "See plans & pricing" movido para baixo da caixa de ideia')
-  assert.ok(payHtml.includes('Make a Short about your niche'), 'R1 rótulo curto "Make a Short about your niche"')
+  assert.ok(payHtml.includes('Make your Short from one sentence'), 'R1 rótulo da caixa de uma frase')
   assert.ok(payHtml.includes('Make a Short about…'), 'R1 placeholder curto "Make a Short about…"')
   assert.ok(
     payHtml.includes('>The compound interest mistake that costs 20 years of savings</textarea>'),
@@ -60,6 +60,7 @@ function verify(replacements = {}) {
   // R2: Fluxo escrever-antes-do-login e 1 único formulário
   assert.equal((payHtml.match(/<form\b/g) || []).length, 1, 'R2 exatamente 1 formulário na página')
   assert.ok(payHtml.includes('action="/api/citations/film-entry"'), 'R2 handoff escrever-antes-do-login preservado')
+  assert.ok(payHtml.includes('name="script_mode" value="ai"'), 'R2 endpoint recebe o modo obrigatório de ideia')
   assert.ok(payHtml.includes('name="intent_campaign" value="starter_shorts_pay"'), 'R2 campanha starter_shorts_pay preservada')
   assert.ok(payHtml.includes('"@type":"FAQPage"') && payHtml.includes('"@type":"Article"'), 'R2 JSON-LD preservado')
 
@@ -85,7 +86,8 @@ const MUTANTS = [
   ['M2 tira tema de dinheiro pré-preenchido -> falha R1', sub(PAY_PAGE, 'initialTopic="The compound interest mistake that costs 20 years of savings"', 'initialTopic=""')],
   ['M3 quebra action do fluxo escrever-antes-do-login -> falha R2', sub(FORM, "reviewInStudio ? '/api/citations/film-entry'", "reviewInStudio ? '/broken'")],
   ['M4 aplica mudança em Instagram Reels -> falha R3', sub(HERO, "const formFirst = pageKey === 'howMuchDoYoutubeShortsPay'", 'const formFirst = true')],
-  ['M5 apaga rótulo Make a Short about -> falha R1', sub(PAY_PAGE, "label: 'Make a Short about your niche'", "label: 'Other'")],
+  ['M5 apaga rótulo da caixa -> falha R1', sub(PAY_PAGE, "label: 'Make your Short from one sentence'", "label: 'Other'")],
+  ['M6 tira modo obrigatório -> falha R2', sub(PAY_PAGE, '      scriptMode="ai"\n', '')],
 ]
 
 for (const [label, rep] of MUTANTS) {

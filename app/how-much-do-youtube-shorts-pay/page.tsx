@@ -243,6 +243,7 @@ copy: {
   const heroFormV2 = (
     <TopicGeneratorForm
       reviewInStudio
+      scriptMode="ai"
       formId={PAYOUT_STARTER_ID}
       campaign={STARTER_SOURCE}
       source={STARTER_SOURCE}
@@ -257,7 +258,7 @@ copy: {
         'The one expense quietly eating a third of your paycheck',
       ]}
       copy={{
-        label: 'Make a Short about your niche',
+        label: 'Make your Short from one sentence',
         placeholder: 'Make a Short about… e.g. why your savings account loses value',
         submit: 'Make my Short →',
         examplesLabel: 'Or try a high-RPM idea',
