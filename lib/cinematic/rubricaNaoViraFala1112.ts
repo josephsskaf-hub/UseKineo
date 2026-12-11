@@ -15,7 +15,7 @@ export type ModoRubrica1112 = 'off' | 'internal' | 'public'
 
 /** 'public' = todas as contas (CEO 15:40: "nasce para todos"). 'off' = origin/main 78db61aeb. */
 export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'public'
-export const RUBRICA_NAO_VIRA_FALA_VERSAO_1112 = 'rubrica_nao_vira_fala_1112_v3' // v2: KINEO-RUBRICA-PT-1112 · v3: KINEO-RUBRICA-PT-VOLTA-1112
+export const RUBRICA_NAO_VIRA_FALA_VERSAO_1112 = 'rubrica_nao_vira_fala_1112_v4' // v2: KINEO-RUBRICA-PT-1112 · v3: KINEO-RUBRICA-PT-VOLTA-1112 · v4: KINEO-RUBRICA-EN-1112
 export const RUBRICA_NAO_VIRA_FALA_EVENTO_1112 = 'ai_stage_direction_removed'
 
 export function rubricaLigada1112(modo: ModoRubrica1112 = RUBRICA_NAO_VIRA_FALA_1112, casaExata = false): boolean {
@@ -57,13 +57,43 @@ const FECHO_DO_FILME_PT = String.raw`(?:,\s*(?:capturando|marcando|fechando|ence
 // KINEO-RUBRICA-PT-VOLTA-1112 — ORAÇÃO AUTÔNOMA: o elemento de tela abre a frase (só artigo e até 2 palavras antes, ou um conector de
 // abertura: "E", "Então,", "Depois,", "No final,"). Oração subordinada ou com adjunto da história na frente fica: "No escuro, o sininho
 // aparece", "Ela reconhece o São Jorge quando o logotipo aparece" (VOLTA do kineo 3d 19:07).
-const RUBRICA_PT_1112 = new RegExp(String.raw`^\s*(?:(?:e|ent[ãa]o|depois|agora|por\s+fim|no\s+final|em\s+seguida)\s*,?\s+)?(?:(?:um|uma|o|a|os|as|uns|umas)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,2}?)?${ELEMENTO_DE_TELA_PT}${DEPOIS_DO_ELEMENTO_PT}\s+(?:ent[ãa]o\s+|devagar\s+|de\s+repente\s+|rapidamente\s+)?(?:${VERBO_AMBIGUO_PT}(?:\s+${LUGAR_DE_TELA_PT})?|${VERBO_DE_TELA_PT}(?:\s+${LUGAR_CURTO_PT})?)${FECHO_DO_FILME_PT}\s*[.!…]*\s*$`, 'iu')
+const RUBRICA_PT_CRUA_1112 = new RegExp(String.raw`^\s*(?:(?:e|ent[ãa]o|depois|agora|por\s+fim|no\s+final|em\s+seguida)\s*,?\s+)?(?:(?:um|uma|o|a|os|as|uns|umas)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,2}?)?${ELEMENTO_DE_TELA_PT}${DEPOIS_DO_ELEMENTO_PT}\s+(?:ent[ãa]o\s+|devagar\s+|de\s+repente\s+|rapidamente\s+)?(?:${VERBO_AMBIGUO_PT}(?:\s+${LUGAR_DE_TELA_PT})?|${VERBO_DE_TELA_PT}(?:\s+${LUGAR_CURTO_PT})?)${FECHO_DO_FILME_PT}\s*[.!…]*\s*$`, 'iu')
+// KINEO-RUBRICA-EN-1112 [VOLTA do kineo 3d 19:37 sobre 0ee431164, CEO 19:44] — "A legenda do mapa aparece." é história (o navegador
+// desenrolou o mapa na frase anterior): o elemento seguido de complemento COMUM ("do mapa", "da carta", "do livro") só é rubrica com o
+// lugar de TELA ou o verbo de montagem. Nome próprio ("do Instagram", "da Nike") continua sendo marca na tela e sai.
+const COMPLEMENTO_DO_ELEMENTO_PT_1112 = new RegExp(String.raw`(?:^|[\s,;:—–])${ELEMENTO_DE_TELA_PT}\s+(?:d(?:e|o|a|os|as)|d['’])\s*([\p{L}\p{N}]+)`, 'iu')
+const TELA_OU_MONTAGEM_PT_1112 = new RegExp(String.raw`(?:^|\s)(?:${LUGAR_DE_TELA_PT}|${VERBO_DE_TELA_PT})(?=[\s.!…,]|$)`, 'iu')
+function complementoDaHistoriaPt1112(t: string): boolean {
+  const m = COMPLEMENTO_DO_ELEMENTO_PT_1112.exec(t)
+  if (!m) return false
+  const p = m[1]
+  const comum = p.charAt(0) !== p.charAt(0).toUpperCase() // começa em minúscula: substantivo comum, não marca
+  return comum && !TELA_OU_MONTAGEM_PT_1112.test(t)
+}
+const RUBRICA_PT_1112 = { test: (t: string): boolean => RUBRICA_PT_CRUA_1112.test(t) && !complementoDaHistoriaPt1112(t) }
+// KINEO-RUBRICA-EN-1112 [CEO 19:44, caso bb2ea299] — a DESCRIÇÃO VISUAL narrada: "Fachada real da AGROPLANALTO — convidativa e profissional."
+// Substantivo de imagem (fachada, vista, interior…) + nome + travessão + só adjetivos (até 6 palavras, sem pronome, artigo, verbo ou
+// preposição). É pedido de imagem que a IA pôs na fala; sai da VOZ e nunca do plano de imagem (não entra em ehRubricaDeTela1112).
+// "Fachada da casa — ela nunca mais voltou." fica (pronome e verbo na cauda).
+const DESCRICAO_VISUAL_PT_1112 = /^\s*(?:fachada|vista(?:\s+a[ée]rea)?|imagem|foto(?:grafia)?|interior|exterior|entrada|vitrine|detalhe|panor[âa]mica|close)(?=\s)(?:\s+[\p{L}\p{N}'’&.-]+){0,7}?\s+[—–-]\s+([\p{L}'’-]+(?:(?:\s*,\s*|\s+)[\p{L}'’-]+){0,5})\s*[.!…]*\s*$/iu
+const NAO_E_ADJETIVO_PT_1112 = new Set(('o a os as um uma uns umas ele ela eles elas eu tu nós vós você vocês me te se lhe lhes nos que quem onde quando como ' +
+  'não nunca já mais muito é era foi são eram está estão estava tem têm tinha vai vão ser estar ter há seu sua seus suas meu minha nosso nossa ' +
+  'por para pra com sem de do da dos das d no na nas em ao aos à às pelo pela até sobre entre mas ou porque pois').split(' '))
+const VERBO_FLEXIONADO_PT_1112 = /(?:ou|iu|ava|avam|aram|eram|iram|ndo)$/iu
+function descricaoVisualPt1112(t: string): boolean {
+  const m = DESCRICAO_VISUAL_PT_1112.exec(t)
+  if (!m) return false
+  const palavras = m[1].toLowerCase().split(/[\s,]+/).filter((w) => w && w !== 'e')
+  return palavras.length > 0 && palavras.every((w) => !NAO_E_ADJETIVO_PT_1112.has(w) && !VERBO_FLEXIONADO_PT_1112.test(w))
+}
 const RUBRICA_PT_PREFIXO_1112 = /^\s*(?:na\s+tela|texto\s+na\s+tela|texto\s+em\s+tela|legenda|t[íi]tulo|cartela|cart[ãa]o\s+final|tela\s+final|sfx|b-?roll|cena\s*\d+|tomada\s*\d+)\s*[:\-–—]/iu
 const RUBRICA_PT_PREFIXO_DE_TELA_1112 = /^\s*(?:na\s+tela|texto\s+na\s+tela|texto\s+em\s+tela|legenda|t[íi]tulo|cartela|cart[ãa]o\s+final|tela\s+final|gr[áa]fico)\s*[:\-–—]/iu
 
-const RUBRICAS_1112: ReadonlyArray<RegExp> = [
+const RUBRICAS_1112: ReadonlyArray<{ test(t: string): boolean }> = [
   // "an Instagram logo appears", "the title fades in", "a big red subtitle pops up", "the TikTok logo is shown"
-  new RegExp(String.raw`\b(?:an?|the|one|big|bold|final)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,4}${ELEMENTO_DE_TELA}\s+(?:then\s+|slowly\s+|suddenly\s+|briefly\s+)?(?:${VERBO_AMBIGUO}(?:\s+${LUGAR_DE_TELA})?|${VERBO_DE_TELA}(?:\s+${LUGAR_CURTO})?)${FECHO_DO_FILME}\s*[.!…]*\s*$`, 'iu'), // KINEO-RUBRICA-VOLTA-1112: termina na tela
+  // KINEO-RUBRICA-EN-1112 [CEO 19:40/19:44] — ORAÇÃO AUTÔNOMA, como no português: o elemento abre a frase (artigo + até 4 palavras, ou um conector de
+  // abertura: "And", "Then,", "Finally,", "In the end,"). "She smiles when the logo appears." e "In the dark, the title appears." ficam.
+  new RegExp(String.raw`^\s*(?:(?:and|then|now|finally|at\s+the\s+end|in\s+the\s+end|and\s+then)\s*,?\s+)?(?:an?|the|one|big|bold|final)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,4}${ELEMENTO_DE_TELA}\s+(?:then\s+|slowly\s+|suddenly\s+|briefly\s+)?(?:${VERBO_AMBIGUO}(?:\s+${LUGAR_DE_TELA})?|${VERBO_DE_TELA}(?:\s+${LUGAR_CURTO})?)${FECHO_DO_FILME}\s*[.!…]*\s*$`, 'iu'), // KINEO-RUBRICA-VOLTA-1112: termina na tela
   // "on screen, the words …", "on-screen: …", "text on screen: …", "Caption: …", "SFX: …", "Title card: …"
   /^\s*(?:on[- ]?screen|text\s+on\s+screen|on[- ]?screen\s+text|caption|subtitle|title\s+card|sfx|b-?roll|scene\s*\d+|shot\s*\d+|end\s+card)\s*[:\-–—]/iu,
   /^\s*on[- ]?screen\s*,/iu,
@@ -80,6 +110,7 @@ const RUBRICAS_1112: ReadonlyArray<RegExp> = [
   RUBRICA_SEM_ARTIGO_1112,
   RUBRICA_PT_1112,
   RUBRICA_PT_PREFIXO_1112,
+  { test: descricaoVisualPt1112 }, // KINEO-RUBRICA-EN-1112 — "Fachada da X — convidativa e profissional." (só na fala)
   /^\s*na\s+tela\s*,/iu,
   // montagem: "Corta para o aeroporto.", "Fade out.", "Corte para preto." — oração curta, sem vírgula e sem conjunção ("Corta pra cozinha e chora" fica)
   /^(?!.*\s(?:e|que|mas|enquanto)\s)\s*(?:corta|corte|cortamos|dissolve|fade|funde)\s+(?:para|pra|in|out|de\s+volta)(?=[\s.!…]|$)(?:\s+[^\s,;:]+){0,4}?\s*[.!…]*$/iu,

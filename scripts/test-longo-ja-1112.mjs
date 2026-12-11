@@ -87,6 +87,14 @@ const RUBRICAS_PT_E_SOBRAS = [
   "E o título aparece na tela.",
   "Então, o logo aparece.",
   "A legenda é exibida na tela.",
+  // KINEO-RUBRICA-EN-1112 [CEO 19:44] — a descrição visual narrada (bb2ea299), o inglês autônomo com conector, e o complemento com TELA ou marca
+  "Fachada real da AGROPLANALTO — convidativa e profissional.",
+  "Vista aérea de Rio Negrinho — verde, calma e acolhedora.",
+  "Then the title appears.",
+  "And the logo appears on screen.",
+  "Finally, a subscribe button pops up.",
+  "A legenda do mapa aparece na tela.",
+  "O logo da Nike aparece.",
 ]
 const HISTORIA_PT_E_SOBRAS_QUE_FICA = [
   "A legenda diz que ele aparece.",
@@ -119,6 +127,15 @@ const HISTORIA_PT_E_SOBRAS_QUE_FICA = [
   "No escuro, o sininho aparece.",
   "A legenda do mapa é exibida no museu.",
   "Ela reconhece o São Jorge quando o logotipo aparece.",
+  // KINEO-RUBRICA-EN-1112 — inglês subordinado ou com adjunto da história na frente; complemento comum sem tela (VOLTA 19:37); cauda com verbo
+  "She smiles when the logo appears.",
+  "In the dark, the title appears.",
+  "He knew it the moment the logo appeared.",
+  "A legenda do mapa aparece.",
+  "O título do livro aparece.",
+  "Fachada da casa — ela nunca mais voltou.",
+  "Fachada do prédio — onde tudo começou.",
+  "Fachada do hotel — desabou inteira.", // verbo flexionado na cauda: mata M42
 ]
 
 const RUBRICAS_QUE_SAEM = [
@@ -164,6 +181,10 @@ function bateriaRubrica(R, P, rota) {
     R11: HISTORIA_PT_E_SOBRAS_QUE_FICA.every((x) => !R.ehRubrica1112(x)) && R.falaSemRubrica1112(HISTORIA_PT_E_SOBRAS_QUE_FICA.join(' ')).texto === HISTORIA_PT_E_SOBRAS_QUE_FICA.join(' '),
     R12: ['On-screen text appears at the top.', 'A subscribe button pops up.', 'Uma legenda vermelha surge na tela.', 'O título aparece.', 'Texto na tela: um ano depois.', 'Na tela, as palavras aparecem uma a uma.'].every((x) => R.ehRubricaDeTela1112(x)) &&
       ['Corta para o aeroporto.', 'Close nas mãos dela sobre a carta.', 'Flashback para as folhas de outono...', 'Uma sombra aparece na janela.'].every((x) => !R.ehRubricaDeTela1112(x)),
+    // KINEO-RUBRICA-EN-1112 — o parágrafo real da VOLTA 19:37 passa inteiro; a descrição visual sai da VOZ mas fica no plano de imagem
+    R13: (() => { const p = 'O navegador desenrola o mapa sobre a mesa. A legenda do mapa aparece. Ele entende onde o navio naufragou.'; return R.falaSemRubrica1112(p).texto === p && R.falaSemRubrica1112(p).removidas.length === 0 })() &&
+      R.falaSemRubrica1112('Quem ama o campo... encontra tudo aqui! Fachada real da AGROPLANALTO — convidativa e profissional. Venha conhecer.').texto === 'Quem ama o campo... encontra tudo aqui! Venha conhecer.' &&
+      !R.ehRubricaDeTela1112('Fachada real da AGROPLANALTO — convidativa e profissional.') && R.RUBRICA_NAO_VIRA_FALA_VERSAO_1112 === 'rubrica_nao_vira_fala_1112_v4',
     R7: R.RUBRICA_NAO_VIRA_FALA_1112 === 'public' && R.rubricaLigada1112('public', false) && !R.rubricaLigada1112('off', true) && !R.rubricaLigada1112('internal', false) && R.rubricaLigada1112('internal', true),
     // a rota: o roteiro é limpo ANTES do parse (voz, legenda, blocos e pedido ao motor leem dele), para todas as contas, no
     // verbatim e no "use my script"; as cenas escritas pela IA cena a cena também, antes do rótulo de falante
@@ -275,6 +296,16 @@ const MUTANTES = {
   M31_plano_sem_portugues: troca(MOD_RUB, " || RUBRICA_PT_1112.test(t) ||", " ||"),
   M33_pt_no_meio_da_frase: troca(MOD_RUB, "^\\s*(?:(?:e|ent[ãa]o|depois|agora|por\\s+fim|no\\s+final|em\\s+seguida)\\s*,?\\s+)?(?:(?:um|uma|o|a|os|as|uns|umas)\\s+(?:[\\p{L}\\p{N}'’&-]+\\s+){0,2}?)?", "(?:^\\s*|(?:^|[\\s,;:—–])(?:um|uma|o|a|os|as|uns|umas)\\s+(?:[\\p{L}\\p{N}'’&-]+\\s+){0,2}?)"), // KINEO-RUBRICA-PT-VOLTA-1112
   M34_pt_exibida_volta_a_montagem: { [MOD_RUB]: (s) => { const a = '|piscam?|[ée]\\s+exibid[oa]|s[ãa]o\\s+exibid[oa]s)`', b = '|surgem?\\s+em\\s+fade|se\\s+acendem'; if (s.split(a).length !== 2 || s.split(b).length !== 2) throw new Error('âncora do mutante ausente: M34'); return s.replace(a, '|piscam?)`').replace(b, '|surgem?\\s+em\\s+fade|[ée]\\s+exibid[oa]|s[ãa]o\\s+exibid[oa]s|se\\s+acendem') } }, // KINEO-RUBRICA-PT-VOLTA-1112: o 38º (exibido com qualquer lugar curto)
+  // KINEO-RUBRICA-EN-1112
+  M35_en_no_meio_da_frase: troca(MOD_RUB, "String.raw`^\\s*(?:(?:and|then|now|finally|at\\s+the\\s+end|in\\s+the\\s+end|and\\s+then)\\s*,?\\s+)?(?:an?|the|one|big|bold|final)", "String.raw`\\b(?:an?|the|one|big|bold|final)"),
+  M36_en_sem_conector: troca(MOD_RUB, "(?:(?:and|then|now|finally|at\\s+the\\s+end|in\\s+the\\s+end|and\\s+then)\\s*,?\\s+)?(?:an?|the|one|big|bold|final)", "(?:an?|the|one|big|bold|final)"),
+  M37_pt_complemento_sem_trava: troca(MOD_RUB, "RUBRICA_PT_CRUA_1112.test(t) && !complementoDaHistoriaPt1112(t)", "RUBRICA_PT_CRUA_1112.test(t)"),
+  M38_pt_complemento_marca_vira_historia: troca(MOD_RUB, "const comum = p.charAt(0) !== p.charAt(0).toUpperCase()", "const comum = true"),
+  M39_pt_complemento_ignora_tela: troca(MOD_RUB, "return comum && !TELA_OU_MONTAGEM_PT_1112.test(t)", "return comum"),
+  M40_sem_descricao_visual: troca(MOD_RUB, "  { test: descricaoVisualPt1112 },", ""),
+  M41_descricao_sem_filtro: troca(MOD_RUB, "palavras.every((w) => !NAO_E_ADJETIVO_PT_1112.has(w) && !VERBO_FLEXIONADO_PT_1112.test(w))", "true"),
+  M42_descricao_sem_verbo: troca(MOD_RUB, " && !VERBO_FLEXIONADO_PT_1112.test(w))", ")"),
+  M43_descricao_no_plano_de_imagem: troca(MOD_RUB, "RUBRICA_SEM_ARTIGO_1112.test(t) || RUBRICA_PT_1112.test(t) ||", "RUBRICA_SEM_ARTIGO_1112.test(t) || RUBRICA_PT_1112.test(t) || descricaoVisualPt1112(t) ||"),
   M32_pt_montagem_sem_para: troca(MOD_RUB, "(?:corta|corte|cortamos|dissolve|fade|funde)\\s+(?:para|pra|in|out|de\\s+volta)", "(?:corta|corte|cortamos|dissolve|fade|funde)\\s+(?:\\S+)"),
 }
 let mortos = 0
