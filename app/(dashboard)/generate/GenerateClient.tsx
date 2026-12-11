@@ -14020,7 +14020,7 @@ export default function GenerateClient({
     ? (cleanUpsell.tier === 'basic' ? formatCheckoutMoney(postVideoCurrency, getTierPrice('basic', postVideoCurrency, postVideoRegion)) : postVideoRenewalPrice)
     : null
   const postFilmPlans = showPostFilmPlans({
-    freeAccount: activationAccountStatus === 'free' && notPaidProven && !isPaidAccount && !wmUnlocking,
+    freeAccount: activationAccountStatus === 'free' && notPaidProven && !hasPaid && planTier === 'free' && !wmUnlocking,
     supportedCountry: paisDaListaConfirmado(resolvedCountryRef.current) !== null,
     deliveredCount: filmsDelivered,
     deliveredSeconds: finalVideoTiming?.url === finalVideoUrl ? finalVideoTiming?.seconds ?? null : null,
