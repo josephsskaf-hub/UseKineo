@@ -271,6 +271,9 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
               {siblings.map((s) => (
                 <Link key={s.slug} href={intentPagePath(s.slug)} style={{ fontSize: '0.85rem', color: tint('#0A5CFF'), textDecoration: 'none', border: tint('1px solid #E4E4E0'), borderRadius: 980, padding: '6px 12px' }}>{s.h1}</Link>
               ))}
+              {p.slug === 'kids-stories' && (
+                <Link href="/free-ai-shorts/cartoon" style={{ fontSize: '0.85rem', color: tint('#0A5CFF'), textDecoration: 'none', border: tint('1px solid #E4E4E0'), borderRadius: 980, padding: '6px 12px' }}>Text to Cartoon YouTube Shorts</Link>
+              )}
               <Link href={INTENT_HUB_PATH} style={{ fontSize: '0.85rem', color: tint('#0E1116'), textDecoration: 'none', border: tint('1px solid #D2D2CD'), borderRadius: 980, padding: '6px 12px' }}>All use cases →</Link>
             </div>
           </section>
