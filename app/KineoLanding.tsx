@@ -115,7 +115,6 @@ import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EDITION_HOME_CSS } from '@/components/siteNovo/homeStyle'
 import HomeIdeaBox from '@/components/home/HomeIdeaBox'
-import HomePluginEntry from '@/components/home/HomePluginEntry'
 import HomeTopicForm from './HomeTopicForm'
 import HomeFilmLink from '@/components/HomeFilmLink'
 import HomeWelcomeGoalRouter from '@/components/HomeWelcomeGoalRouter'
@@ -1017,7 +1016,6 @@ export default function KineoLanding({
         </div>
       </div></nav>
       {editionHome && <HomeIdeaBox signedIn={isSignedIn} openingOwner={initialUser?.id ?? null} />}
-      {editionHome && <HomePluginEntry />}
 
       {/* KINEO-PROMO-CARDS-2026-09-30 — fundador (30/09): "quero esses cards no Kineo também, com essas edições legais".
           Fileira logo abaixo do menu; entra ANTES do hero sem tirar nada da curadoria (hero, motores, engineWall intactos).

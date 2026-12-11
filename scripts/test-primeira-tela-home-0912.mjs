@@ -22,7 +22,6 @@ const mocks = {
   },
   'lib/analytics.ts': { trackEvent() {}, trackClosedEvent() {} },
   'lib/siteNovoContext.tsx': { useSiteNovoActive: () => true },
-  'components/home/home-plugin-entry.css': {},
 }
 
 function stripComments(code) {
