@@ -92,7 +92,10 @@ function verifica(f) {
   exige(botao > fecha, 'B o botão principal ficou dentro do recolhido')
   exige(/\{opcoesAbertas && <div className="clip-engines"/.test(recolhido), 'B com as opções fechadas os vídeos de motor carregam mesmo assim')
   exige(/if \(loading \|\| effect \|\| !opcoesAbertas\) return/.test(c), 'B a impressão do card trancado conta sem ele aparecer')
-  exige(corpo.includes('t(\'notLength\', { engine: engine.label, s: seconds })') && /opcoesAbertas = maisOpcoes \|\| \(!!engine && !engine\.seconds\.includes\(seconds\)\)/.test(c), 'B duração impossível deixa o botão apagado sem explicação')
+  exige(corpo.includes('t(\'notLength\', { engine: engine.label, s: seconds })') &&
+    /const duracaoIncompativel = engine && !engine\.seconds\.includes\(seconds\)/.test(c) &&
+    /opcoesAbertas = maisOpcoes \|\| \(duracaoIncompativel !== null && \(!moldura \|\| duracaoIncompativel !== ajustesDispensados\)\)/.test(c),
+  'B duração impossível deixa o botão apagado sem explicação')
 
   // (C) preço só no botão
   const vitrine = corpo.slice(emAlta, meus)

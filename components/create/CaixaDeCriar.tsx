@@ -68,8 +68,11 @@ const ALTURA_MAX = 320
 
 export default function CaixaDeCriar(p: CaixaDeCriarProps) {
   const caixaDeFora = useRef<HTMLDivElement>(null)
+  const botaoDoMenu = useRef<HTMLButtonElement | null>(null)
+  const painelDoMenu = useRef<HTMLDivElement>(null)
   const [aberto, setAberto] = useState<string | null>(null)
-  const [posicao, setPosicao] = useState(0)
+  const chipAberto = p.chips.find(c => c.id === aberto) ?? null
+  const painelEmLinha = chipAberto?.inline === true
   const temTexto = (p.gerar.sempreAtivo || p.texto.trim().length > 0) && !p.gerar.disabled
   const { caixaRef, texto } = p
 
@@ -90,31 +93,38 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
   const fechar = useCallback(() => setAberto(null), [])
   useEffect(() => {
     if (!aberto) return
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAberto(null); document.querySelector<HTMLButtonElement>(`[data-cx-chip="${aberto}"]`)?.focus() } }
-    const fora = (e: PointerEvent) => { const alvo = e.target as Node; if (!caixaDeFora.current?.contains(alvo)) setAberto(null) }
+    if (!painelEmLinha) painelDoMenu.current?.focus({ preventScroll: true })
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      fechar()
+      botaoDoMenu.current?.focus({ preventScroll: true })
+    }
+    const fora = (e: PointerEvent) => {
+      const alvo = e.target as Node
+      if (painelEmLinha ? !caixaDeFora.current?.contains(alvo) : !painelDoMenu.current?.contains(alvo) && !botaoDoMenu.current?.contains(alvo)) fechar()
+    }
     window.addEventListener('keydown', tecla)
     window.addEventListener('pointerdown', fora)
     return () => { window.removeEventListener('keydown', tecla); window.removeEventListener('pointerdown', fora) }
-  }, [aberto])
+  }, [aberto, fechar, painelEmLinha])
 
   function abrir(chip: ChipDaCaixa, botao: HTMLButtonElement) {
     if (aberto === chip.id) { setAberto(null); return }
-    // O menu mora fora da fileira (que rola no celular) para não ser cortado: ancorado na caixa, debaixo do chip.
-    const caixa = caixaDeFora.current?.getBoundingClientRect(), b = botao.getBoundingClientRect?.()
-    if (caixa && b) setPosicao(Math.max(0, Math.min(b.left - caixa.left, caixa.width - 280)))
+    botaoDoMenu.current = botao
     setAberto(chip.id)
     chip.aoAbrir?.()
   }
 
-  const chipAberto = p.chips.find(c => c.id === aberto) ?? null
   const perto = p.texto.length > p.limiteMax * 0.8
 
   return <section className="cx" aria-labelledby="cx-titulo">
     <h1 id="cx-titulo" className="cx-titulo">{p.titulo}</h1>
     <div className="cx-caixa" ref={caixaDeFora} data-caixa-nova="">
       <div className="cx-corpo">
-        {p.foto ? <Foto foto={p.foto} onChip={(id, botao) => { const chip = p.chips.find(c => c.id === id); if (chip) abrir(chip, botao) }} onSettings={() => {
+        {p.foto ? <Foto foto={p.foto} onChip={(id, botao) => { const chip = p.chips.find(c => c.id === id); if (chip) abrir(chip, botao) }} onSettings={botao => {
           if (aberto === 'mais') { fechar(); return }
+          botaoDoMenu.current = botao
           setAberto('mais')
           p.chips.find(chip => chip.id === 'mais')?.aoAbrir?.()
           requestAnimationFrame(() => {
@@ -145,9 +155,10 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
           <span>{p.gerar.label ?? 'Generate'}</span>{p.gerar.custo !== null ? <span className="cx-custo" aria-label={`${p.gerar.custo} credits`}>✦ {p.gerar.custo}</span> : null}
         </button>
       </div>
-      {chipAberto ? <div className={chipAberto.inline ? "cx-inline-settings" : "cx-menu"} role="dialog" aria-label={chipAberto.nome} style={chipAberto.inline ? undefined : { left: posicao }} data-cx-menu={chipAberto.id}>
-        {chipAberto.inline ? <header><h2>{chipAberto.nome}</h2><button type="button" onClick={() => { fechar(); caixaDeFora.current?.querySelector<HTMLButtonElement>('[data-cx-chip="mais"]')?.focus() }}>Done</button></header> : <p className="cx-menu-nome">{chipAberto.nome}</p>}
-        {chipAberto.menu(fechar)}
+      {chipAberto && !painelEmLinha ? <div className="cx-menu-fundo" aria-hidden="true" /> : null}
+      {chipAberto ? <div ref={painelDoMenu} className={chipAberto.inline ? "cx-inline-settings" : "cx-menu"} role="dialog" aria-label={chipAberto.nome} tabIndex={chipAberto.inline ? undefined : -1} data-cx-menu={chipAberto.id}>
+        {chipAberto.inline ? <header><h2>{chipAberto.nome}</h2><button type="button" onClick={() => { fechar(); caixaDeFora.current?.querySelector<HTMLButtonElement>('[data-cx-chip="mais"]')?.focus() }}>Done</button></header> : <div className="cx-menu-topo"><p className="cx-menu-nome">{chipAberto.nome}</p><button type="button" aria-label="Close settings" onClick={() => { fechar(); botaoDoMenu.current?.focus({ preventScroll: true }) }}>×</button></div>}
+        {chipAberto.menu(chipAberto.inline ? fechar : () => { fechar(); botaoDoMenu.current?.focus({ preventScroll: true }) })}
       </div> : null}
     </div>
     {p.nota}
@@ -202,10 +213,10 @@ function Fileira({ exemplos, comTitulo, titulo, dica, ativo, aoEscolher }: { exe
   </div>
 }
 
-function Foto({ foto, onSettings, onChip }: { foto: FotoDaCaixa; onSettings: () => void; onChip: (id: string, botao: HTMLButtonElement) => void }) {
+function Foto({ foto, onSettings, onChip }: { foto: FotoDaCaixa; onSettings: (botao: HTMLButtonElement) => void; onChip: (id: string, botao: HTMLButtonElement) => void }) {
   const arquivo = useRef<HTMLInputElement>(null)
   const mais = <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-  if (foto.tipo === 'settings') return <button type="button" className="cx-foto" aria-label={foto.rotulo} title={foto.dica} data-kineo="caixa-nova-foto" onClick={onSettings}>{mais}</button>
+  if (foto.tipo === 'settings') return <button type="button" className="cx-foto" aria-label={foto.rotulo} title={foto.dica} data-kineo="caixa-nova-foto" onClick={e => onSettings(e.currentTarget)}>{mais}</button>
   // eslint-disable-next-line @next/next/no-img-element
   if (foto.tipo === 'avatar') return <button type="button" className="cx-foto cx-foto-avatar" aria-label={foto.rotulo} title={foto.dica} data-kineo="caixa-nova-avatar" onClick={e => onChip(foto.chip, e.currentTarget)}><img src={foto.src} alt="" /><span className="cx-foto-troca" aria-hidden="true">▾</span></button>
   if (foto.tipo === 'link') return <a className="cx-foto" href={foto.href} title={`${foto.rotulo} · ${foto.dica}`} aria-label={`${foto.rotulo}. ${foto.dica}`} data-kineo="caixa-nova-foto">{mais}</a>

@@ -274,6 +274,8 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   const [effects, setEffects] = useState<EffectCard[]>([])
   const [effectKey, setEffectKey] = useState<string | null>(null)
   const [maisOpcoes, setMaisOpcoes] = useState(false) // KINEO-CLIPS-TELA-0511 — motor e ajustes recolhidos; só muda no onToggle do <details>, nunca em efeito
+  const ajustesDoClipe = useRef<HTMLDetailsElement>(null)
+  const [ajustesDispensados, setAjustesDispensados] = useState<string | null>(null)
   const [faceRemixes, setFaceRemixes] = useState<FaceRemixCard[]>([]) // KINEO-ROSTO-NO-CLIPE-2810
   const [remixId, setRemixId] = useState<string | null>(null) // KINEO-ROSTO-NO-CLIPE-2810
   const [remixConsent, setRemixConsent] = useState(false) // KINEO-ROSTO-NO-CLIPE-2810 — a foto é da pessoa ou de alguém que concordou (o servidor exige)
@@ -522,7 +524,31 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   const effect = effects.find((fx) => fx.key === effectKey) ?? null
   const engine = engines.find((e) => e.key === engineKey) ?? null
   // KINEO-CLIPS-TELA-0511 — duração que o motor não faz deixa o botão apagado: as opções abrem para a explicação aparecer. Derivado, sem setState.
-  const opcoesAbertas = maisOpcoes || (!!engine && !engine.seconds.includes(seconds))
+  const duracaoIncompativel = engine && !engine.seconds.includes(seconds) ? `${engine.key}:${seconds}` : null
+  const opcoesAbertas = maisOpcoes || (duracaoIncompativel !== null && (!moldura || duracaoIncompativel !== ajustesDispensados))
+  const fecharAjustes = useCallback((restaurarFoco: boolean) => {
+    setAjustesDispensados(duracaoIncompativel)
+    setMaisOpcoes(false)
+    if (restaurarFoco) ajustesDoClipe.current?.querySelector('summary')?.focus({ preventScroll: true })
+  }, [duracaoIncompativel])
+
+  useEffect(() => {
+    if (!moldura || !opcoesAbertas) return
+    const fecharComEsc = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      fecharAjustes(true)
+    }
+    const fecharPorFora = (event: PointerEvent) => {
+      if (!ajustesDoClipe.current?.contains(event.target as Node)) fecharAjustes(false)
+    }
+    window.addEventListener('keydown', fecharComEsc)
+    window.addEventListener('pointerdown', fecharPorFora)
+    return () => {
+      window.removeEventListener('keydown', fecharComEsc)
+      window.removeEventListener('pointerdown', fecharPorFora)
+    }
+  }, [moldura, opcoesAbertas, fecharAjustes])
   const efeitosDaVitrine = useMemo(() => efeitosDaVitrineDoClipe(effects), [effects]) // KINEO-CLIPS-TELA-0511 — só a vitrine; `effects` segue inteiro para ?effect= e "Meus clipes"
 
   // KINEO-S25-CLIPES-2026-10-06 — o denominador do selo: o card trancado ESTEVE na tela (1× por carga e por motor). Mesmo
@@ -1131,9 +1157,15 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
 
         <div className="rail creation-settings">
           {/* KINEO-CLIPS-TELA-0511 — "gerar sem escolher motor": abre com o padrão pronto e um botão; quem quer escolher abre aqui. Sem preço. */}
-          <details className="clip-more" data-kineo="clips-mais-opcoes" open={opcoesAbertas} onToggle={(e) => setMaisOpcoes(e.currentTarget.open)}>
+          <details ref={ajustesDoClipe} className="clip-more" data-kineo="clips-mais-opcoes" data-clip-sheet={moldura ? '' : undefined} open={opcoesAbertas} onToggle={(e) => {
+            if (e.currentTarget.open) setMaisOpcoes(true)
+            else if (moldura) fecharAjustes(false)
+            else setMaisOpcoes(false)
+          }}>
             <summary><strong>{rotuloDosAjustes ?? clipsTelaMaisOpcoes(language)}</strong><span className="clip-more-list">{/* KINEO-CLIPS-RESUMO-SEM-MOTOR-1111 — o resumo FECHADO não diz o motor; ele aparece só com o Details aberto */}{engine ? `${seconds} s · ${effectiveAspect === 'image' ? t('samePhoto') : effectiveAspect}` : '—'}</span></summary>
+            {moldura && <div className="clip-more-backdrop" aria-hidden="true" onPointerDown={() => fecharAjustes(true)} />}
             <div className="clip-more-body">
+            {moldura && <button className="clip-more-close" type="button" aria-label="Close settings" onClick={() => fecharAjustes(true)}>×</button>}
             <div className="clip-more-engines">{/* KINEO-CLIPS-TELA-0511 */}
               <div className="lab">{t('engine')}</div>
               {opcoesAbertas && <div className="clip-engines" role="group" aria-label={t('engine')}>{/* KINEO-CLIPS-TELA-0511 — só monta aberto: fechado, nenhum vídeo de motor carrega */}

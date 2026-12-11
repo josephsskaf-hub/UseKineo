@@ -59,4 +59,10 @@ export const CLIPS_TELA_CSS = `
 .stu.clips-workspace .clip-livre .cost .go{width:auto;min-width:280px;padding:14px 26px;font-size:16px}
 .stu.clips-workspace .clip-meus{margin-top:6px}
 @media(max-width:760px){.stu.clips-workspace .clip-more-body{grid-template-columns:minmax(0,1fr)}.stu.clips-workspace .clip-livre .cost .go{width:100%;min-width:0}}
+.clip-more-backdrop,.clip-more-close{display:none}
+@media(max-width:640px){
+  .clip-more[data-clip-sheet][open] .clip-more-backdrop{display:block;position:fixed;inset:0;z-index:105;background:rgba(0,0,0,.45)}
+  .stu.clips-workspace .clip-more[data-clip-sheet][open] .clip-more-body{position:fixed;inset:auto 0 0;z-index:106;max-height:75dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:16px 16px max(16px,env(safe-area-inset-bottom));border:1px solid var(--border);border-radius:20px 20px 0 0;background:var(--card)}
+  .clip-more[data-clip-sheet][open] .clip-more-close{display:block;justify-self:end;width:44px;height:44px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:inherit;font-size:21px}
+}
 `
