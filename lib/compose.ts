@@ -26,6 +26,7 @@ import { probeMp4DurationSeconds } from '@/lib/mp4Duration'
 import { falarNumerosParaTts } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: número por extenso só no que vai à TTS
 import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
 import { limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
+import { esticarAteAImagemOmni1112 } from '@/lib/cinematic/omniFimAteAImagem1112' // KINEO-FIM-ATE-A-IMAGEM-1112
 import { RECUSA_NO_ESCALADOR_1112, recusaNoEscaladorLigada1112, type ModoRecusaNoEscalador1112 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-RECUSA-NO-ESCALADOR-1112
 import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
 import { looksLikeModelRefusal } from '@/lib/modelRefusal' // KINEO-CORTE-FRASE-VOZ-1012 v3 — na casa, a recusa do GPT é falha do escalador, não narração
@@ -2525,6 +2526,20 @@ export function buildCreatomateSource({
   })
   if (fimOmniMultiBloco0612.bloqueiaTikTok61) {
     totalDuration = fimOmniMultiBloco0612.totalDuration
+  }
+  // KINEO-FIM-ATE-A-IMAGEM-1112 [CEO 11/12 16:30, filme de prova 44ec2f66: 31,2 s para 35 pedidos] — voz mais curta que a imagem útil do multibloco Omni:
+  // v2: só o ÚLTIMO bloco toca inteiro (entrada dele pela âncora da fala + o comprimento útil), no máximo 5 s depois da voz, nunca além da filmagem;
+  // nenhum bloco entra depois da fala dele (o próprio planejador confere)
+  // v2 (revisão da CEO 16:55): as âncoras da fala mandam — as mesmas que a linha do tempo dos clipes assinados usa abaixo (clipSpeechAnchors)
+  const ancorasAteAImagem1112 =
+    Array.isArray(clipSeconds) && clipSpeech && Array.isArray(clipSpeech.wordStarts) && clipSpeech.wordStarts.length === clipSeconds.length &&
+    Array.isArray(clipSpeech.narrationWords) && clipSpeech.narrationWords.length > 0
+      ? clipSpeechAnchors({ narrationWords: clipSpeech.narrationWords, wordStarts: clipSpeech.wordStarts, whisperWords, speechSeconds: Math.min(totalDuration, masterDuration > 0 ? masterDuration : totalDuration) })
+      : null
+  const ateAImagem1112 = esticarAteAImagemOmni1112({ omniMultiBloco: omniMultiBloco === true && !hasAvatar, totalDuration, clipSeconds, anchors: ancorasAteAImagem1112, planejar: planCappedClipTimeline })
+  if (ateAImagem1112.esticou) {
+    console.log(`[compose] KINEO-FIM-ATE-A-IMAGEM-1112: voz ${totalDuration}s → filme de ${ateAImagem1112.totalDuration}s (último bloco entra em ${ateAImagem1112.entradaUltimo}s e toca inteiro; plano final +${ateAImagem1112.raboSegundos}s com a música)`)
+    totalDuration = ateAImagem1112.totalDuration
   }
   if (!hasAvatar && !fimOmniMultiBloco0612.bloqueiaTikTok61 && typeof duration === 'number' && duration >= 60 && totalDuration < 61.5) {
     console.log(`[compose] TIKTOK-61: total ${totalDuration}s abaixo do piso com pedido de ${duration}s — esticado para 61.5s`)
