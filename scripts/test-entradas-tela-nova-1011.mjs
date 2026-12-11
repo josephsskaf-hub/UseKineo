@@ -259,7 +259,6 @@ async function campaignChecks(o = {}) {
 }
 
 async function pageChecks(o = {}) {
-  await campaignChecks(o)
   const entry = loader({}, o)('lib/create/entry')
   const USER = { id: 'u', email: 'customer@example.org' }
   const filmEntries = FILM_CASES.filter(([, k, n]) => k === 'film' && n)
@@ -401,6 +400,7 @@ async function pageChecks(o = {}) {
     ok(r === volta, `/create/${tab} com dado que a aba não repassa → o gerador de hoje com a query intacta (${r})`)
   }
   for (const tab of ['ads', 'cartoon']) { const seco = await paginas(o, USER).create({ params: { tab }, searchParams: {} }); ok(achar(seco, tab === 'ads' ? 'AdsV2Workspace' : 'KidsCartoonNaCaixa'), `/create/${tab} seco: a CreateShell de sempre`) }
+  await campaignChecks(o)
 }
 
 // ─── C. O mesmo pedido e os mesmos eventos ─────────────────────────────────────────────────────────────────────────────
