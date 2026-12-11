@@ -11,6 +11,8 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isJwtSkewError, skewFallbackClient } from '@/lib/jwtSkewFallback'
 import { videoListLimit, libraryVideoState } from '@/lib/ui/libraryListing'
+import { createClient as createServiceClient } from '@supabase/supabase-js'
+import { findTrialReadyFilm } from '@/lib/growth/trialReadyFilmServer1012'
 
 export const maxDuration = 10
 // Reads cookies via supabase auth — mark explicitly dynamic so Next.js
@@ -121,7 +123,8 @@ function toListItem(row: RawRow): VideoListItem {
 }
 
 export async function GET(request?: Request) {
-  const listLimit = videoListLimit(request ? new URL(request.url).searchParams.get('limit') : null)
+  const search = request ? new URL(request.url).searchParams : null
+  const listLimit = videoListLimit(search?.get('limit'))
   try {
     const supabase = createClient()
     const {
@@ -129,6 +132,23 @@ export async function GET(request?: Request) {
     } = await supabase.auth.getUser()
     if (!user) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
+    }
+
+    if (search?.get('view') === 'trial-ready-view') {
+      const headers = { 'Cache-Control': 'private, no-store' }
+      const reply = (data: { completedCount: number | null; historyReliable: boolean; readyFilmId: string | null }) =>
+        NextResponse.json({ ...data, owner: user.id }, { headers })
+      const count = await supabase.from('videos').select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id).eq('status', 'completed')
+      if (count.error || typeof count.count !== 'number') {
+        return reply({ completedCount: null, historyReliable: false, readyFilmId: null })
+      }
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+      const readyFilmId = count.count > 0 && url && key
+        ? await findTrialReadyFilm(createServiceClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }), user.id)
+        : null
+      return reply({ completedCount: count.count, historyReliable: true, readyFilmId })
     }
 
     // Push #052 (QA fix A) — the staging `public.videos` table uses

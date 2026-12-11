@@ -57,6 +57,7 @@ import {
 // na tela, que e literalmente o loop de 16 cliques que o #9 mediu, mudado de
 // lugar. `mesmaTela` e a trava.
 import { alvoDaPilula, FRASE_RENDER_NO_MOTOR, mesmaTela } from '@/lib/renderPillTarget'
+import { readyFilmId } from '@/lib/growth/firstFilmReadyGate1012'
 
 const POLL_MS = 15000
 const MIN_PROBE_GAP_MS = 10000
@@ -336,6 +337,7 @@ export default function ActiveRenderPill() {
     state: probe.state,
     renderId: probe.state === 'rendering' ? probe.renderId : null,
     resumable: probe.state === 'rendering' ? probe.resumable : false,
+    videoId: probe.state === 'completed' ? readyFilmId(probe.videoId) : null,
   })
   const renderNoMotor = isRendering && !alvo.religavel
   // #10 — o clique mudaria de tela? Se nao, a pilula NAO se oferece: em

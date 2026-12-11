@@ -70,7 +70,7 @@ export default async function VideoCollection({ embedded = false }: { embedded?:
   const creatorTrialEligible = !creatorProfile.error && isPostFilmCreatorEligible(creatorProfile.data)
   if (embedded && !loadError && LIBRARY_NEXT_STEPS_0412) {
     const shelf = await libraryFilmShelf(supabase,user.id).catch(() => undefined)
-    return <MyVideosClient key={user.id} embedded videos={videos ?? []} shelf={shelf} snapshotTime={Date.now()} creatorTrialEligible={creatorTrialEligible} />
+    return <MyVideosClient key={user.id} actor={user.id} embedded videos={videos ?? []} shelf={shelf} snapshotTime={Date.now()} creatorTrialEligible={creatorTrialEligible} />
   }
-  return <MyVideosClient key={embedded ? user.id : undefined} embedded={embedded} videos={videos ?? []} snapshotTime={Date.now()} loadError={Boolean(loadError)} creatorTrialEligible={creatorTrialEligible} />
+  return <MyVideosClient key={user.id} actor={user.id} embedded={embedded} videos={videos ?? []} snapshotTime={Date.now()} loadError={Boolean(loadError)} creatorTrialEligible={creatorTrialEligible} />
 }

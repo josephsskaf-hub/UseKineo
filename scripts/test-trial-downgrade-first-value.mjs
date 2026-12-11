@@ -46,9 +46,9 @@ for (const forbidden of ['email', 'url', 'prompt', 'script', 'topic', 'user_id',
 }
 
 const component = read('components/TrialDowngradeModal.tsx')
-ok(component.includes("fetch('/api/videos'"), 'real modal reads owner-scoped completed history')
+ok(component.includes("fetch('/api/videos?view=trial-ready-view'"), 'real modal reads owner-scoped completed history and ready receipt')
 ok(component.includes('resolveTrialDowngradeJourney(history)'), 'real caller applies the fail-safe policy')
-ok(component.indexOf("fetch('/api/credits'") < component.indexOf("fetch('/api/videos'"), 'server eligibility is proven before the history request')
+ok(component.indexOf("fetch('/api/credits'") < component.indexOf("fetch('/api/videos?view=trial-ready-view'"), 'server eligibility is proven before the history request')
 ok(component.includes("const needsFirstValue = journeyState === 'first_value'"), 'render branch is explicit')
 ok(component.includes('onClick={needsFirstValue ? goToFirstFilm : confirmPrimaryPlan}') &&
   /const confirmPrimaryPlan = \(\) => planStep\.open\(primaryCtaTier,[\s\S]*?downgradePlanStepPrice\(primaryCtaTier, currency, region\), goToCreator\)/.test(component),

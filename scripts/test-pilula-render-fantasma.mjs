@@ -109,6 +109,9 @@ if (typeof alvoDaPilula === 'function') {
   // Os dois estados terminais nao podem ter mudado de destino.
   const pronto = alvoDaPilula({ state: 'completed', renderId: null, resumable: false })
   checa('video pronto continua indo para /history', pronto.href === '/history')
+  const film = '00000000-0000-4000-8000-000000000071'
+  const prontoComId = alvoDaPilula({ state: 'completed', renderId: null, videoId: film })
+  checa('Watch abre o próprio filme quando o servidor devolve seu id', prontoComId.href === '/history?v=' + film)
   checa('video pronto continua com Watch', pronto.badge === 'Watch' && pronto.acao === 'watch')
   const morto = alvoDaPilula({ state: 'failed', renderId: null, resumable: false })
   checa('render morto continua voltando ao compositor', morto.href === '/studio/create')

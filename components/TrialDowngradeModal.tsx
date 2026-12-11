@@ -94,7 +94,7 @@ import {
   type TrialDowngradeJourneyState,
 } from '@/lib/growth/trialDowngradeFirstValue'
 import { podeMostrarAgora0912 } from '@/lib/growth/umaSuperficie0912' // KINEO-UMA-SUPERFICIE-0912
-import { FIRST_FILM_READY_VIEWED, firstFilmReadyKey, shouldHoldTrialModal } from '@/lib/growth/firstFilmReadyGate1012'
+import { FIRST_FILM_READY_VIEWED, firstFilmReadyKey, readyFilmId, shouldHoldTrialModal } from '@/lib/growth/firstFilmReadyGate1012'
 
 // Dispensa por CONTA e por navegador. NÃO é o gate de elegibilidade — esse é
 // do servidor; isto só evita que o modal reapareça a cada navegação.
@@ -145,13 +145,15 @@ interface CreditsPayload {
 }
 
 interface VideoHistoryPayload {
+  owner?: string
   completedCount?: number | null
   historyReliable?: boolean
+  readyFilmId?: string | null
 }
 
 export default function TrialDowngradeModal({ userKey, actor }: { userKey: string; actor: string }) {
   const [open, setOpen] = useState(false)
-  const [readyViewed, setReadyViewed] = useState<boolean | null>(null)
+  const [readyViewed, setReadyViewed] = useState<string | null | undefined>(undefined)
   const [granted, setGranted] = useState(0)
   const [used, setUsed] = useState(0)
   const [creditsNow, setCreditsNow] = useState<number | null>(null)
@@ -175,12 +177,14 @@ export default function TrialDowngradeModal({ userKey, actor }: { userKey: strin
 
   useEffect(() => {
     const key = firstFilmReadyKey(actor)
-    try { setReadyViewed(localStorage.getItem(key) === '1') } catch { setReadyViewed(false) }
+    try { setReadyViewed(readyFilmId(localStorage.getItem(key))) } catch { setReadyViewed(null) }
     const onReady = (event: Event) => {
-      if ((event as CustomEvent<string>).detail === actor) setReadyViewed(true)
+      const detail = (event as CustomEvent<{ actor?: string; film?: string }>).detail
+      const film = readyFilmId(detail?.film)
+      if (detail?.actor === actor && film) setReadyViewed(film)
     }
     const onStorage = (event: StorageEvent) => {
-      if (event.key === key && event.newValue === '1') setReadyViewed(true)
+      if (event.key === key) setReadyViewed(readyFilmId(event.newValue))
     }
     window.addEventListener(FIRST_FILM_READY_VIEWED, onReady)
     window.addEventListener('storage', onStorage)
@@ -192,7 +196,7 @@ export default function TrialDowngradeModal({ userKey, actor }: { userKey: strin
 
   // ── Elegibilidade: só o servidor decide ────────────────────────────────────
   useEffect(() => {
-    if (readyViewed === null || open) return
+    if (readyViewed === undefined || open) return
     let cancelled = false
 
     // KINEO-UMA-SUPERFICIE-0912 — quem acabou de voltar da Stripe nesta aba já tem o banner de retomada com o filme dela: este
@@ -255,17 +259,20 @@ export default function TrialDowngradeModal({ userKey, actor }: { userKey: strin
         if (data?.hasPaid !== false) return
 
         let history: VideoHistoryPayload | null = null
+        let render: { state?: unknown; degraded?: unknown } | null = null
         try {
-          const historyResponse = await fetch('/api/videos', {
-            cache: 'no-store',
-            credentials: 'same-origin',
-          })
+          const readOptions = { cache: 'no-store', credentials: 'same-origin' } as const
+          const [historyResponse, renderResponse] = await Promise.all([
+            fetch('/api/videos?view=trial-ready-view', readOptions),
+            fetch('/api/compose/active', readOptions),
+          ])
           if (historyResponse.ok) history = (await historyResponse.json()) as VideoHistoryPayload
+          if (renderResponse.ok) render = await renderResponse.json()
         } catch {
           // A leitura indisponível não comprova entrega para o modal de fim de teste.
         }
         if (cancelled) return
-        if (shouldHoldTrialModal(history, readyViewed)) return
+        if (history?.owner !== actor || shouldHoldTrialModal(history, readyViewed, render)) return
         const nextJourneyState = resolveTrialDowngradeJourney(history)
 
         setGranted(typeof trial.creditsGranted === 'number' ? trial.creditsGranted : 0)
@@ -300,7 +307,7 @@ export default function TrialDowngradeModal({ userKey, actor }: { userKey: strin
     return () => {
       cancelled = true
     }
-  }, [dismissKey, readyViewed, shownKey])
+  }, [actor, dismissKey, readyViewed, shownKey])
 
   // ── Moeda ──────────────────────────────────────────────────────────────────
   useEffect(() => {

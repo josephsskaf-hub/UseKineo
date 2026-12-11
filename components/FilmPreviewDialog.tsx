@@ -21,13 +21,14 @@ type Props = {
   onDownload: () => void
   onCopyTitle: () => void
   onMetadata: (player: HTMLVideoElement) => void
+  onPlaying?: () => void
   onError: () => void
   onClose: () => void
   children?: ReactNode
 }
 
 /** The same owner-only preview is used by Library and History. */
-export default function FilmPreviewDialog({ title, src, hasEnhanced, version, resolution, downloading, downloadLabel, downloadNote, copied, onVersionChange, onDownload, onCopyTitle, onMetadata, onError, onClose, children }: Props) {
+export default function FilmPreviewDialog({ title, src, hasEnhanced, version, resolution, downloading, downloadLabel, downloadNote, copied, onVersionChange, onDownload, onCopyTitle, onMetadata, onPlaying, onError, onClose, children }: Props) {
   const ui = useUiCopy()
   const dialog = useRef<HTMLDivElement>(null)
   const player = useRef<HTMLVideoElement>(null)
@@ -110,6 +111,7 @@ export default function FilmPreviewDialog({ title, src, hasEnhanced, version, re
                 setFailed(false)
                 onMetadata(video)
               }}
+              onPlaying={onPlaying}
               onError={() => { setFailed(true); onError() }}
             />
           </div>

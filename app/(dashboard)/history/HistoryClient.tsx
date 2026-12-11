@@ -28,6 +28,7 @@ import { FilmVersionPicker, ExpandableFilmTitle, ManualCopyDialog } from '@/comp
 import { downloadOutcomeMessage, filmSource, type FilmVersion } from '@/lib/ui/deliveryRefinement'
 import PostFilmCreatorOffer from '@/components/PostFilmCreatorOffer'
 import FilmPreviewDialog from '@/components/FilmPreviewDialog'
+import { readyFilmId, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
 
 // Push #323 - My Videos: show first frame via preload=metadata; no more black cards
 
@@ -374,6 +375,7 @@ interface Props {
   creatorTrialEligible?: boolean
   // true quando o select da page falhou — a lista vazia NAO significa "sem videos".
   loadError?: boolean
+  actor?: string
 }
 
 // Push #421 — per-video YouTube summary (title + description + hashtags),
@@ -384,7 +386,7 @@ interface VideoSummary {
   hashtags: string[]
 }
 
-export default function MyVideosClient({ videos: initialVideos, snapshotTime, loadError = false, creatorTrialEligible = false, embedded = false, shelf }: Props) {
+export default function MyVideosClient({ videos: initialVideos, snapshotTime, loadError = false, creatorTrialEligible = false, embedded = false, shelf, actor }: Props) {
   const ui = useUiCopy()
   // The server and first browser render must use the same clock and calendar.
   // Refresh display-only age after hydration; never change a stored job status.
@@ -413,6 +415,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   // user expects when clicking a card), and a proper blob download that works
   // from My Videos any time — not just once on the result page.
   const [lightbox, setLightbox] = useState<string | null>(null)
+  const previewPlayed = useRef<string | null>(null)
   // KINEO-EMAIL-FILME-NA-PAGINA-1111 — /history?v=<id> (o botão do e-mail "filme pronto", via /api/email/filme-pronto)
   // abre aquele filme no player, tocando, e mede o degrau "viu" do e-mail. Só id da PRÓPRIA lista (a leitura é da conta);
   // id de outro ou filme não pronto: a lista abre como sempre. O ?v= sai da barra para não reabrir num recarregar.
@@ -2373,8 +2376,19 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
             onMetadata={player => {
               if (player.videoWidth && player.videoHeight) setFileResolutions(prev => ({ ...prev, [player.currentSrc]: `${player.videoWidth} × ${player.videoHeight}` }))
             }}
+            onPlaying={() => {
+              if (!actor || v.status !== 'completed' || !readyFilmId(v.id) ||
+                  document.visibilityState !== 'visible' || previewPlayed.current === v.id) return
+              previewPlayed.current = v.id
+              void trackEvent('video_ready_viewed', { video_id: v.id, surface: 'library_preview' })
+            }}
             onError={() => setErrors(prev => new Set([...prev, v.id]))}
-            onClose={() => setLightbox(null)}
+            onClose={() => {
+              const played = previewPlayed.current
+              previewPlayed.current = null
+              setLightbox(null)
+              if (actor && played === v.id) rememberReadyView(actor, played)
+            }}
           >
               {v.status === 'completed' && Boolean(v.video_url) && (
                 <PostFilmCreatorOffer key={v.id} surface="history_film" eligible={creatorTrialEligible} videoId={v.id} pending={checkout.pending !== null} onLaunch={checkout.launch} error={checkout.error} />

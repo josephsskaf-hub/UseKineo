@@ -56,9 +56,11 @@ export function alvoDaPilula(entrada: {
   state: EstadoDaPilula
   renderId: string | null
   resumable?: boolean | null
+  videoId?: string | null
 }): AlvoDaPilula {
   if (entrada.state === 'completed') {
-    return { href: '/history', badge: 'Watch', acao: 'watch', religavel: false }
+    const film = entrada.videoId
+    return { href: film ? '/history?v=' + encodeURIComponent(film) : '/history', badge: 'Watch', acao: 'watch', religavel: false }
   }
   if (entrada.state === 'failed') {
     return { href: '/studio/create', badge: 'Try again', acao: 'retry', religavel: false }
