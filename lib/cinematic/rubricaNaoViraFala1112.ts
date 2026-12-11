@@ -15,7 +15,7 @@ export type ModoRubrica1112 = 'off' | 'internal' | 'public'
 
 /** 'public' = todas as contas (CEO 15:40: "nasce para todos"). 'off' = origin/main 78db61aeb. */
 export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'public'
-export const RUBRICA_NAO_VIRA_FALA_VERSAO_1112 = 'rubrica_nao_vira_fala_1112_v2' // v2: KINEO-RUBRICA-PT-1112
+export const RUBRICA_NAO_VIRA_FALA_VERSAO_1112 = 'rubrica_nao_vira_fala_1112_v3' // v2: KINEO-RUBRICA-PT-1112 · v3: KINEO-RUBRICA-PT-VOLTA-1112
 export const RUBRICA_NAO_VIRA_FALA_EVENTO_1112 = 'ai_stage_direction_removed'
 
 export function rubricaLigada1112(modo: ModoRubrica1112 = RUBRICA_NAO_VIRA_FALA_1112, casaExata = false): boolean {
@@ -47,12 +47,17 @@ const RUBRICA_SEM_ARTIGO_1112 = new RegExp(String.raw`^\s*${ELEMENTO_DE_TELA}\s+
 // JS: \b não enxerga acento; os limites aqui são espaço, pontuação ou fim.
 const ELEMENTO_DE_TELA_PT = String.raw`(?:logo(?:tipo|marca)?s?|t[íi]tulos?|legendas?|textos?\s+(?:na\s+tela|em\s+tela|sobrepostos?)|marcas?\s+d['’]\s?[áa]gua|hashtags?|barras?\s+de\s+progresso|cart(?:ão|ões|ao|oes)\s+fina(?:l|is)|cartelas?|telas?\s+fina(?:l|is)|bot(?:ão|ões|ao|oes)\s+de\s+(?:inscri[çc][ãa]o|inscrever-se|seguir|curtir|compartilhar)|sininho|miniaturas?|tela\s+dividida|gr[áa]ficos?|chamadas?\s+para\s+a[çc][ãa]o)`
 const DEPOIS_DO_ELEMENTO_PT = String.raw`(?:\s+(?!(?:que|e|ou|mas|quando|onde|como|se|diz|dizia|revela|revelava|mostra|mostrava)(?=\s|[.!…,]|$))[\p{L}\p{N}'’&-]+){0,3}?`
-const VERBO_AMBIGUO_PT = String.raw`(?:aparecem?|surgem?|[ée]\s+mostrad[oa]|s[ãa]o\s+mostrad[oa]s|piscam?)`
-const VERBO_DE_TELA_PT = String.raw`(?:pulam?\s+na\s+tela|saltam?\s+na\s+tela|deslizam?(?:\s+para\s+dentro)?|entram?\s+em\s+fade|aparecem?\s+em\s+fade|surgem?\s+em\s+fade|[ée]\s+exibid[oa]|s[ãa]o\s+exibid[oa]s|se\s+acendem?\s+na\s+tela|sobem?\s+na\s+tela)`
+// KINEO-RUBRICA-PT-VOLTA-1112 [VOLTA do kineo 3d 19:07, CEO 19:13]: "ser exibido" também é verbo da história ("A legenda do mapa é exibida no museu"):
+// passa a AMBÍGUO, só com lugar de TELA ou sem lugar. Os verbos de montagem que sobram só existem na tela (fade, pular na tela, deslizar).
+const VERBO_AMBIGUO_PT = String.raw`(?:aparecem?|surgem?|[ée]\s+mostrad[oa]|s[ãa]o\s+mostrad[oa]s|piscam?|[ée]\s+exibid[oa]|s[ãa]o\s+exibid[oa]s)`
+const VERBO_DE_TELA_PT = String.raw`(?:pulam?\s+na\s+tela|saltam?\s+na\s+tela|deslizam?(?:\s+para\s+dentro)?|entram?\s+em\s+fade|aparecem?\s+em\s+fade|surgem?\s+em\s+fade|se\s+acendem?\s+na\s+tela|sobem?\s+na\s+tela)`
 const LUGAR_DE_TELA_PT = String.raw`(?:na\s+tela|em\s+tela|no\s+canto(?:\s+(?:superior|inferior))?(?:\s+(?:esquerdo|direito))?(?:\s+da\s+tela)?|na\s+parte\s+(?:de\s+cima|de\s+baixo|superior|inferior)(?:\s+da\s+tela)?|no\s+(?:topo|rodap[ée])(?:\s+da\s+tela)?|no\s+centro\s+da\s+tela|sobre\s+(?:a|o)\s+(?:imagem|v[íi]deo|cena|filmagem|quadro|tomada)|[àa]\s+(?:esquerda|direita)\s+do\s+quadro)`
 const LUGAR_CURTO_PT = String.raw`(?:${LUGAR_DE_TELA_PT}|(?:sobre|em|no|na|nos|nas|acima\s+d[oa]s?|abaixo\s+d[oa]s?)\s+(?:[\p{L}\p{N}'’-]+\s+){0,2}[\p{L}\p{N}'’-]+)`
 const FECHO_DO_FILME_PT = String.raw`(?:,\s*(?:capturando|marcando|fechando|encerrando|selando|emoldurando)\s+(?:[\p{L}'’-]+\s+){0,2}(?:momento|cena|hist[óo]ria|v[íi]deo|filme|clipe|fim|final)(?:\s+[\p{L}'’-]+)?)?`
-const RUBRICA_PT_1112 = new RegExp(String.raw`(?:^\s*|(?:^|[\s,;:—–])(?:um|uma|o|a|os|as|uns|umas)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,2}?)${ELEMENTO_DE_TELA_PT}${DEPOIS_DO_ELEMENTO_PT}\s+(?:ent[ãa]o\s+|devagar\s+|de\s+repente\s+|rapidamente\s+)?(?:${VERBO_AMBIGUO_PT}(?:\s+${LUGAR_DE_TELA_PT})?|${VERBO_DE_TELA_PT}(?:\s+${LUGAR_CURTO_PT})?)${FECHO_DO_FILME_PT}\s*[.!…]*\s*$`, 'iu')
+// KINEO-RUBRICA-PT-VOLTA-1112 — ORAÇÃO AUTÔNOMA: o elemento de tela abre a frase (só artigo e até 2 palavras antes, ou um conector de
+// abertura: "E", "Então,", "Depois,", "No final,"). Oração subordinada ou com adjunto da história na frente fica: "No escuro, o sininho
+// aparece", "Ela reconhece o São Jorge quando o logotipo aparece" (VOLTA do kineo 3d 19:07).
+const RUBRICA_PT_1112 = new RegExp(String.raw`^\s*(?:(?:e|ent[ãa]o|depois|agora|por\s+fim|no\s+final|em\s+seguida)\s*,?\s+)?(?:(?:um|uma|o|a|os|as|uns|umas)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,2}?)?${ELEMENTO_DE_TELA_PT}${DEPOIS_DO_ELEMENTO_PT}\s+(?:ent[ãa]o\s+|devagar\s+|de\s+repente\s+|rapidamente\s+)?(?:${VERBO_AMBIGUO_PT}(?:\s+${LUGAR_DE_TELA_PT})?|${VERBO_DE_TELA_PT}(?:\s+${LUGAR_CURTO_PT})?)${FECHO_DO_FILME_PT}\s*[.!…]*\s*$`, 'iu')
 const RUBRICA_PT_PREFIXO_1112 = /^\s*(?:na\s+tela|texto\s+na\s+tela|texto\s+em\s+tela|legenda|t[íi]tulo|cartela|cart[ãa]o\s+final|tela\s+final|sfx|b-?roll|cena\s*\d+|tomada\s*\d+)\s*[:\-–—]/iu
 const RUBRICA_PT_PREFIXO_DE_TELA_1112 = /^\s*(?:na\s+tela|texto\s+na\s+tela|texto\s+em\s+tela|legenda|t[íi]tulo|cartela|cart[ãa]o\s+final|tela\s+final|gr[áa]fico)\s*[:\-–—]/iu
 

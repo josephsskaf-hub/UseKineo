@@ -82,6 +82,11 @@ const RUBRICAS_PT_E_SOBRAS = [
   "(música aumenta)",
   "O cartão final desliza sobre a última tomada.",
   "Uma hashtag pisca na tela.",
+  // KINEO-RUBRICA-PT-VOLTA-1112 — a oração autônoma com conector de abertura e o "ser exibido" com lugar de TELA continuam saindo
+  "O logotipo aparece na tela.",
+  "E o título aparece na tela.",
+  "Então, o logo aparece.",
+  "A legenda é exibida na tela.",
 ]
 const HISTORIA_PT_E_SOBRAS_QUE_FICA = [
   "A legenda diz que ele aparece.",
@@ -110,6 +115,10 @@ const HISTORIA_PT_E_SOBRAS_QUE_FICA = [
   "Ele aparece na tela da TV todas as noites e ninguém sabe por quê.",
   "O título do livro era mentira.",
   "Corta para o fim da fila, ela gritou.",
+  // KINEO-RUBRICA-PT-VOLTA-1112 [VOLTA do kineo 3d 19:07] — as 3 frases de história que o 38º cortava
+  "No escuro, o sininho aparece.",
+  "A legenda do mapa é exibida no museu.",
+  "Ela reconhece o São Jorge quando o logotipo aparece.",
 ]
 
 const RUBRICAS_QUE_SAEM = [
@@ -264,6 +273,8 @@ const MUTANTES = {
   M29_pt_montagem_sem_trava_de_conjuncao: troca(MOD_RUB, "/^(?!.*\\s(?:e|que|mas|enquanto)\\s)\\s*(?:corta|", "/^\\s*(?:corta|"),
   M30_pt_sem_fecho_do_filme: troca(MOD_RUB, "(?:capturando|marcando|fechando|encerrando|selando|emoldurando)", "(?:zzzz)"),
   M31_plano_sem_portugues: troca(MOD_RUB, " || RUBRICA_PT_1112.test(t) ||", " ||"),
+  M33_pt_no_meio_da_frase: troca(MOD_RUB, "^\\s*(?:(?:e|ent[ãa]o|depois|agora|por\\s+fim|no\\s+final|em\\s+seguida)\\s*,?\\s+)?(?:(?:um|uma|o|a|os|as|uns|umas)\\s+(?:[\\p{L}\\p{N}'’&-]+\\s+){0,2}?)?", "(?:^\\s*|(?:^|[\\s,;:—–])(?:um|uma|o|a|os|as|uns|umas)\\s+(?:[\\p{L}\\p{N}'’&-]+\\s+){0,2}?)"), // KINEO-RUBRICA-PT-VOLTA-1112
+  M34_pt_exibida_volta_a_montagem: { [MOD_RUB]: (s) => { const a = '|piscam?|[ée]\\s+exibid[oa]|s[ãa]o\\s+exibid[oa]s)`', b = '|surgem?\\s+em\\s+fade|se\\s+acendem'; if (s.split(a).length !== 2 || s.split(b).length !== 2) throw new Error('âncora do mutante ausente: M34'); return s.replace(a, '|piscam?)`').replace(b, '|surgem?\\s+em\\s+fade|[ée]\\s+exibid[oa]|s[ãa]o\\s+exibid[oa]s|se\\s+acendem') } }, // KINEO-RUBRICA-PT-VOLTA-1112: o 38º (exibido com qualquer lugar curto)
   M32_pt_montagem_sem_para: troca(MOD_RUB, "(?:corta|corte|cortamos|dissolve|fade|funde)\\s+(?:para|pra|in|out|de\\s+volta)", "(?:corta|corte|cortamos|dissolve|fade|funde)\\s+(?:\\S+)"),
 }
 let mortos = 0
