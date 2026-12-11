@@ -203,7 +203,7 @@ import { FilmsLikeThisNote, FilmsMadeProof } from '@/components/checkout/ValorNo
 // "pay with PayPal" buttons are gated behind this flag. Flip to `true` to
 // re-enable everywhere at once. Stripe checkout is unaffected.
 const PAYPAL_ENABLED = false
-const PRICING_EXIT_INTENT_1012 = true
+const PRICING_EXIT_INTENT_1012 = false
 // KINEO-TRIAL-1DOLAR-LIGADO-2026-09-07 — ordem do fundador: "liga o trial de 1
 // dolar". O servidor (app/api/stripe/checkout, CARD_TRIAL_ENABLED) ja aceita
 // ?trial=1 no Creator mensal; este e o UNICO botao que leva la. Quem ja pagou
