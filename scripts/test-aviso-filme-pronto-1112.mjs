@@ -78,6 +78,14 @@ function revealControls(moduleSource) {
   render({ attempt: '3', active: false })
   render({ attempt: '3', readyKey: 'failed' })
   assert.equal(render({ attempt: '3', readyKey: 'failed' }).visible, false)
+
+  render({ processing: true, attempt: '4' })
+  render({ actor: 'B', processing: true, attempt: '4' })
+  render({ actor: 'B', attempt: '4', readyKey: 'late-A' })
+  assert.equal(render({ actor: 'B', attempt: '4', readyKey: 'late-A' }).visible, false, 'an in-flight attempt keeps its first actor')
+  render({ actor: 'B', processing: true, attempt: '5' })
+  render({ actor: 'B', attempt: '5', readyKey: 'new-B' })
+  assert.equal(render({ actor: 'B', attempt: '5', readyKey: 'new-B' }).visible, true, 'a fresh attempt can belong to the new actor')
 }
 
 function permissions(moduleSource) {
@@ -104,4 +112,5 @@ assert.match(css, /min-height:48px/)
 assert.throws(() => revealControls(source.replace('pending.current?.attempt !== attempt', 'false')), /history/)
 assert.throws(() => revealControls(source.replaceAll('if (document.hidden) return', 'if (false) return').replace('if (!document.hidden) { reveal(); return }', '{ reveal(); return }')), /hidden tab/)
 assert.throws(() => permissions(source.replace('!optedIn || ', '')), /only opted in/)
-console.log('PASS · ready transition, background, deduplication, actor isolation, click-only permission · 3/3 mutants')
+assert.throws(() => revealControls(source.replace('if (firstActor && firstActor !== actor) return', '')), /keeps its first actor/)
+console.log('PASS · ready transition, background, deduplication, in-flight actor isolation, click-only permission · 4/4 mutants')

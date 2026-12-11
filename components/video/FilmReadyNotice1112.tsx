@@ -38,6 +38,7 @@ export function useFilmReadyReveal({
   active: boolean
 }) {
   const pending = useRef<{ actor: string; attempt: string } | null>(null)
+  const attemptOwners = useRef<Map<string, string> | null>(null)
   const offered = useRef<string | null>(null)
   const [open, setOpen] = useState<{ actor: string; key: string } | null>(null)
 
@@ -45,6 +46,10 @@ export function useFilmReadyReveal({
     if (!actor || !active || (pending.current && actor !== pending.current.actor)) pending.current = null
     if (!actor || !attempt || !active) return
     if (processing) {
+      const owners = attemptOwners.current ??= new Map()
+      const firstActor = owners.get(attempt)
+      if (firstActor && firstActor !== actor) return
+      if (!firstActor) owners.set(attempt, actor)
       pending.current = { actor, attempt }
       return
     }
