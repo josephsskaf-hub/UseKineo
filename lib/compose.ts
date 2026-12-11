@@ -648,7 +648,9 @@ export function velocidadeDaPersonaNaTts1112(
   language: NarrationLanguage = 'en',
   genero?: GeneroDoNarrador | null,
 ): number {
-  if (!vertical) return 1
+  // KINEO-VOZ-PISO-MINIMAX-1112 [VOLTA do revisor 11/12 19:24]: em idioma de voz MiniMax (pt, es, zh…) o generateTTS manda o speed SEM a
+  // persona (synthesizeTtsFallback); dividir o piso por ela deixava o pedido abaixo de 0,85 (0,85/1,10 = 0,773). Lá a persona não entra = 1.
+  if (!vertical || usesMiniMaxNarration(language)) return 1
   const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script)
   try { const v = selectPersonaForScript(cleaned, vertical, userTier, language, genero).defaultSpeed; return Number.isFinite(v) && v > 0 ? v : 1 } catch { return 1 }
 }

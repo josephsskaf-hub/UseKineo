@@ -18,7 +18,7 @@ export type ModoVozLenta1112 = 'off' | 'public'
 
 /** 'public' = todas as contas (CEO 17:16: "nasce 'public' (custo de centavos)"). 'off' = como a main 4a3921230. */
 export const VOZ_LENTA_1112: ModoVozLenta1112 = 'public'
-export const VOZ_LENTA_VERSAO_1112 = 'voz_lenta_multibloco_1112_v3' // v2: piso efetivo (KINEO-VOZ-PISO-EFETIVO-1112) · v3: a persona é a da TTS sobre o texto final (KINEO-VOZ-PISO-PERSONA-1112)
+export const VOZ_LENTA_VERSAO_1112 = 'voz_lenta_multibloco_1112_v4' // v4: piso sem persona na voz MiniMax (KINEO-VOZ-PISO-MINIMAX-1112) // v2: piso efetivo (KINEO-VOZ-PISO-EFETIVO-1112) · v3: a persona é a da TTS sobre o texto final (KINEO-VOZ-PISO-PERSONA-1112)
 export const VOZ_LENTA_EVENTO_1112 = 'multibloco_voz_lenta_1112'
 
 /** Abaixo desta fração do alvo a voz é curta. */
