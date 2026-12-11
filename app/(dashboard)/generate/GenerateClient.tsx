@@ -323,6 +323,7 @@ import TopupUnavailableNote from '@/components/TopupUnavailableNote'
 import SubscriberUpgradeNudge, { SUBSCRIBER_UPGRADE_ENABLED } from '@/components/billing/SubscriberUpgradeNudge' // KINEO-ASSINANTE-SOBE-2026-10-06
 import MrrEpisodeValue from '@/components/growth/MrrEpisodeValue'
 import MrrShareFooter from '@/components/growth/MrrShareFooter'
+import ImpulsoFilmShareButton from '@/components/growth/ImpulsoFilmShareButton'
 import FilmReadyExits from '@/components/FilmReadyExits' // KINEO-FLUXO-NOVO-2026-09-25 — as 3 saídas do filme pronto
 import SceneRedoPanel from '@/components/video/SceneRedoPanel'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
@@ -18362,6 +18363,7 @@ export default function GenerateClient({
                     {proximoEpisodioEsperando ? ROTULO_ESPERANDO : 'Edit this continuation →'}</button>
                 </section>}
                 {showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}
+                {publicVideoId && <ImpulsoFilmShareButton key={publicVideoId} videoId={publicVideoId} />}
                 {LINK_DO_FILME_0412 && downloadDelivered && publicVideoId && downloadedShowcaseVideoId === publicVideoId && (
                   <FilmLinkAfterDownload key={publicVideoId} videoId={publicVideoId} referralCode={shareReferralCode} />
                 )}

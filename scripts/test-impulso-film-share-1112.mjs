@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict'
+import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const policy = 'lib/growth/impulsoFilmShare1112.ts'
+const page = 'app/v/[id]/page.tsx'
+const readyScreen = 'app/(dashboard)/generate/GenerateClient.tsx'
+const caption = 'Made from one sentence with Kineo'
+const shareUrl = 'https://www.usekineo.com/free?utm_campaign=impulso&utm_medium=social'
+const editorHref = '/create/film?utm_campaign=impulso&utm_medium=referral'
+const id = '00000000-0000-4000-8000-000000000021'
+const film = { title: 'The lighthouse of glass', playbackUrl: '/sample.mp4', paragraphs: [], hashtags: [] }
+
+const renderPage = async (result, replacements = {}) => {
+  const Null = () => null
+  const load = offlineModules({
+    replacements,
+    mocks: {
+      'lib/publicVideos.ts': { getPublicVideoResult: async () => result, PUBLIC_BASE_URL: 'https://www.usekineo.com' },
+      'lib/scriptLibrary.ts': { getRelatedScripts: async () => ({ vertical: null, related: [] }) },
+      'lib/remixPaginas3110Server.ts': { getPublicVideoEngineUsed: async () => null },
+      'app/v/[id]/PublicVideoPlayer.tsx': { __esModule: true, default: ({ src }) => React.createElement('video', { src }) },
+      'app/v/[id]/ShareVideoButton.tsx': { __esModule: true, default: Null },
+      'app/v/[id]/SharePageBeacon.tsx': { __esModule: true, default: Null },
+      'components/growth/MrrShareFooter.tsx': { __esModule: true, default: Null },
+    },
+  })
+  const tree = await load(page).default({ params: { id } })
+  return renderToStaticMarkup(tree)
+}
+
+async function assertBlankReferral(replacements) {
+  const html = await renderPage({ status: 'ok', video: film }, replacements)
+  const actual = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>Make one like this<\/a>/g)]
+    .map(([, href]) => href.replaceAll('&amp;', '&'))
+  assert.deepEqual(actual, [editorHref, editorHref], 'Both public placements must lead to the blank Film editor')
+}
+await assertBlankReferral()
+const expired = await renderPage({ status: 'ok', video: { ...film, playbackUrl: null } })
+assert.doesNotMatch(expired, /utm_campaign=impulso|Make one like this/)
+await assert.rejects(() => renderPage({ status: 'missing' }), /NEXT_NOT_FOUND/)
+
+const { shareImpulsoFilm, IMPULSO_FILM_SHARE_TEXT } = offlineModules({ globals: { Error } })(policy)
+assert.equal(IMPULSO_FILM_SHARE_TEXT, caption + '\n' + shareUrl)
+let copied, shared
+const copy = async value => { copied = value }
+assert.equal(await shareImpulsoFilm({ nativeShare: async data => { shared = data }, copy }), 'shared')
+assert.equal(shared.text, caption)
+assert.equal(shared.url, shareUrl)
+assert.deepEqual(Object.keys(shared).sort(), ['text', 'url'], 'No private file, title or media link in the share')
+assert.equal(copied, undefined)
+assert.equal(await shareImpulsoFilm({ copy }), 'copied')
+assert.equal(copied, IMPULSO_FILM_SHARE_TEXT)
+copied = undefined
+assert.equal(await shareImpulsoFilm({
+  nativeShare: async () => { throw Object.assign(new Error(), { name: 'AbortError' }) }, copy,
+}), 'cancelled')
+assert.equal(copied, undefined)
+assert.equal(await shareImpulsoFilm({ nativeShare: async () => { throw Error() }, copy }), 'copied')
+assert.equal(await shareImpulsoFilm({ copy: async () => { throw Error() } }), 'manual')
+
+const { filmParamsSupported } = offlineModules()('lib/create/entry.ts')
+const { filmEntry } = offlineModules()('lib/create/publicEditor.ts')
+const url = new URL(editorHref, 'https://www.usekineo.com')
+assert.equal(url.pathname, '/create/film')
+assert.equal(filmParamsSupported(url.searchParams, { arrival: true }), true)
+assert.equal(filmEntry(Object.fromEntries(url.searchParams), true, true).text, '')
+const Editor = () => null
+const editorMocks = Object.fromEntries([
+  'components/create/KidsCartoonNaCaixa.tsx', 'components/kidsCartoon/KidsVendaPanel.tsx',
+  'components/create/CreateShell.tsx', 'app/(dashboard)/ads/v2/AdsV2Workspace.tsx',
+  'components/ads/PessoaFalandoPainel.tsx', 'app/create/[tab]/AbaComChegada.tsx',
+  'components/StudioIdeaArrival.tsx', 'components/create/ClipNaMoldura.tsx',
+].map(path => [path, { __esModule: true, default: () => null }]))
+for (const user of [null, { id, email: 'viewer@example.invalid' }]) {
+  const editorPage = 'app/create/[tab]/page.tsx'
+  const createPage = offlineModules({
+    replacements: { [editorPage]: source(editorPage).replace("import { cookies, headers } from 'next/headers'", '') },
+    globals: { headers: () => new Headers(), cookies: () => ({ get() {} }) },
+    mocks: {
+    ...editorMocks,
+    'components/create/StudioNaMoldura.tsx': { __esModule: true, default: Editor },
+    'lib/siteNovoServer.ts': { isSiteNovoExposedForEmail: () => false },
+    'lib/supabase/server.ts': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) },
+  } })(editorPage).default
+  const tree = await createPage({ params: { tab: 'film' }, searchParams: Object.fromEntries(url.searchParams) })
+  const actualEditor = React.Children.toArray(tree.props.children.props.children).find(child => child.type === Editor)
+  assert(actualEditor, 'Campaign link must mount the real Film route')
+  assert.equal(actualEditor.props.ideiaInicial, '')
+  assert.equal(actualEditor.props.entry.text, '')
+}
+
+let watermarkEvents = 0
+class TestResponse {
+  constructor(_body, init) {
+    this.status = init.status
+    this.headers = new Headers(init.headers)
+    this.cookies = { set() {} }
+  }
+  static redirect(url, status) {
+    return new TestResponse(null, { status, headers: { Location: String(url) } })
+  }
+}
+const { GET } = createOfflineLoader({
+  globals: { setTimeout, clearTimeout },
+  mocks: {
+    'next/server': { NextResponse: TestResponse },
+    '@/lib/serverEvents': { writeServerEvent: async () => { watermarkEvents++; return true } },
+  },
+})('app/free/route.ts')
+const redirect = await GET({ nextUrl: new URL(shareUrl), headers: new Headers(), cookies: { get() {} } })
+assert.equal(redirect.status, 307)
+const home = new URL(redirect.headers.get('Location'))
+assert.equal(home.pathname, '/')
+assert.equal(home.searchParams.get('utm_medium'), 'social')
+assert.equal(home.searchParams.get('utm_campaign'), 'impulso')
+console.log('Source reported by the current /free contract:', home.searchParams.get('utm_source'), 'watermark events:', watermarkEvents)
+
+function assertDownloadFirst(text) {
+  const download = text.indexOf('data-testid="done-download-top"')
+  const share = text.indexOf('<ImpulsoFilmShareButton')
+  assert(download >= 0 && share > download, 'Download first; share mounted once')
+  assert.equal(text.indexOf('<ImpulsoFilmShareButton', share + 1), -1)
+}
+const screen = source(readyScreen)
+assertDownloadFirst(screen)
+const moved = screen.replace('data-testid="done-download-top"', 'data-testid="moved"')
+assert.throws(() => assertDownloadFirst(moved), /Download first/)
+for (const bad of ['/create/film?utm_campaign=impulso&utm_medium=social', editorHref + '&ideia=secret']) {
+  const changed = source(policy).replace(editorHref, bad)
+  assert.notEqual(changed, source(policy))
+  await assert.rejects(() => assertBlankReferral({ [policy]: changed }), /Both public placements/)
+}
+console.log('PASS · native/copy/cancel, /free redirect, both blank Film CTAs, private 404 and 3/3 mutants')

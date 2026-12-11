@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import MrrShareFooter from '@/components/growth/MrrShareFooter'
 import PublicVideoCtaLink from '@/components/PublicVideoCtaLink'
+import { IMPULSO_PUBLIC_FILM_CREATE_HREF } from '@/lib/growth/impulsoFilmShare1112'
 import ShareVideoButton from './ShareVideoButton'
 import PublicVideoPlayer from './PublicVideoPlayer'
 import {
@@ -190,6 +191,8 @@ export default async function PublicVideoPage({ params }: { params: { id: string
   const engineLabel = remixEngineLabel(engineUsed)
   const remixFilmHref = buildRemixHref({ title, sourceVideoId: params.id, engineUsed, durationSeconds: v?.durationSeconds ?? null })
   const remixMeta = { engine: remixEngine, duration: remixDuration }
+  const filmCtaHref = ready ? IMPULSO_PUBLIC_FILM_CREATE_HREF : remixFilmHref
+  const filmCtaDestination = ready ? '/create/film' : '/studio'
 
   // KINEO-SCRIPT-LIBRARY-2026-08-03 — sibling scripts. Only members of the
   // library are returned and every member has already cleared the quality gate
@@ -349,18 +352,14 @@ export default async function PublicVideoPage({ params }: { params: { id: string
             This Short was generated from a single topic — script, voiceover, captions and footage.{' '}
             {ft(OFFER, 'Create, share and download up to 3 watermarked Fast videos every 24 hours — upgrade only when you want a clean export.', OFFER.copy.headline + ' Upgrade only when you want more.')}
           </p>
-          {/* KINEO-LACO-VIRAL-2026-09-17 — o modelo CapCut: "refaça este filme com o seu tema". O botão principal
-              leva ao cadastro com o tema deste filme já na caixa (mesmo contrato /signup?prompt=…&create_intent=fast
-              das outras vitrines); o remix sem cadastro (7 cliques/30 d, 0 contas) vira o caminho secundário. */}
-          {/* KINEO-REMIX-PAGINAS-3110 — o mesmo botão, agora com o filme inteiro: a ideia, o motor e a duração abrem o
-              Studio já preenchidos (sem conta: cadastro → Studio; com conta: direto no Studio), e o filme de origem viaja
-              junto até o cadastro (remix_signup). Antes: /signup?prompt=<título> — o logado caía no /dashboard sem a ideia. */}
+          {/* IMPULSO-1112: o filme em reprodução convida a escrever uma ideia nova no Film.
+              O fallback do vídeo indisponível mantém a porta anterior, e o remix de roteiro continua separado. */}
           <PublicVideoCtaLink
-            href={remixFilmHref}
+            href={filmCtaHref}
             videoId={params.id}
             placement="under_player"
-            destination="/studio"
-            remix={remixMeta}
+            destination={filmCtaDestination}
+            remix={ready ? undefined : remixMeta}
             style={{
               display: 'inline-block',
               background: BLUE,
@@ -372,7 +371,7 @@ export default async function PublicVideoPage({ params }: { params: { id: string
               fontSize: '1rem',
             }}
           >
-            Make your own version — free →
+            {ready ? 'Make one like this' : 'Make your own version — free →'}
           </PublicVideoCtaLink>
           <MrrShareFooter />
           <ShareVideoButton title={v?.title ?? 'A Short made with Kineo'} />
@@ -581,14 +580,13 @@ export default async function PublicVideoPage({ params }: { params: { id: string
           justifyContent: 'center',
         }}
       >
-        {/* KINEO-REMIX-PAGINAS-3110 — a barra fixa acompanha a página inteira; ela agora é a MESMA porta do botão
-            principal (Studio preenchido). O remix só de roteiro, sem cadastro, segue logo abaixo do player. */}
+        {/* A barra fixa usa a mesma porta do botão principal. */}
         <PublicVideoCtaLink
-          href={remixFilmHref}
+          href={filmCtaHref}
           videoId={params.id}
           placement="sticky_bar"
-          destination="/studio"
-          remix={remixMeta}
+          destination={filmCtaDestination}
+          remix={ready ? undefined : remixMeta}
           style={{
             display: 'block',
             width: 'min(420px, 100%)',
@@ -602,7 +600,7 @@ export default async function PublicVideoPage({ params }: { params: { id: string
             fontSize: '1rem',
           }}
         >
-          Make your own version →
+          {ready ? 'Make one like this' : 'Make your own version →'}
         </PublicVideoCtaLink>
       </div>
 

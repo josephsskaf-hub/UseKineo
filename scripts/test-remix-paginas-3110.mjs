@@ -101,9 +101,11 @@ function rules(S) {
   })
   rule('A9 o Studio lê exatamente as chaves que o botão manda (prompt, engine, duration, intent_campaign)', () =>
     ["sp.get('engine')", "sp.get('prompt')", "sp.get('duration')", "sp.get('intent_campaign')"].every((k) => S.studio.includes(k)))
-  rule('A10 /v: o botão principal E a barra fixa usam o remix do filme, com destino /studio e remix_clicked', () =>
-    /href=\{remixFilmHref\}\n\s*videoId=\{params\.id\}\n\s*placement="under_player"\n\s*destination="\/studio"\n\s*remix=\{remixMeta\}/.test(S.page)
-    && /href=\{remixFilmHref\}\n\s*videoId=\{params\.id\}\n\s*placement="sticky_bar"\n\s*destination="\/studio"\n\s*remix=\{remixMeta\}/.test(S.page)
+  rule('A10 /v: ambos os CTAs abrem o Film em branco quando disponível e preservam /studio e remix_clicked no fallback', () =>
+    S.page.includes('const filmCtaHref = ready ? IMPULSO_PUBLIC_FILM_CREATE_HREF : remixFilmHref')
+    && S.page.includes("const filmCtaDestination = ready ? '/create/film' : '/studio'")
+    && /href=\{filmCtaHref\}\n\s*videoId=\{params\.id\}\n\s*placement="under_player"\n\s*destination=\{filmCtaDestination\}\n\s*remix=\{ready \? undefined : remixMeta\}/.test(S.page)
+    && /href=\{filmCtaHref\}\n\s*videoId=\{params\.id\}\n\s*placement="sticky_bar"\n\s*destination=\{filmCtaDestination\}\n\s*remix=\{ready \? undefined : remixMeta\}/.test(S.page)
     && S.page.includes('Make your own version — free →') && S.page.includes('Make your own version →'))
   rule('A11 /v: o href nasce do helper com o título, o id e o motor lido do banco', () =>
     S.page.includes('const remixFilmHref = buildRemixHref({ title, sourceVideoId: params.id, engineUsed, durationSeconds: v?.durationSeconds ?? null })'))
@@ -183,8 +185,8 @@ const MUTANTES = [
   ['A6', 'o teto do título some', 'lib', '.trim().slice(0, REMIX_TITLE_MAX_CHARS)', '.trim()'],
   ['A7', 'qualquer campanha vira remix_signup', 'lib', "  if ((params.get('intent_campaign') ?? '').trim() !== REMIX_CAMPAIGN) return null\n", ''],
   ['A8', 'o destino vira a casa de máquinas com auto-start', 'lib', "return `/studio?${q.toString()}`", "return `/studio/create?${q.toString()}&create_intent=fast`"],
-  ['A10', 'o botão principal volta ao /signup?prompt= antigo', 'page', 'href={remixFilmHref}\n            videoId={params.id}\n            placement="under_player"', "href={generateFromScriptHref(title, 'public_video_remake')}\n            videoId={params.id}\n            placement=\"under_player\""],
-  ['A10', 'a barra fixa perde o remix_clicked', 'page', 'placement="sticky_bar"\n          destination="/studio"\n          remix={remixMeta}', 'placement="sticky_bar"\n          destination="/studio"'],
+  ['A10', 'o botão principal volta ao /signup?prompt= antigo', 'page', 'href={filmCtaHref}\n            videoId={params.id}\n            placement="under_player"', "href={generateFromScriptHref(title, 'public_video_remake')}\n            videoId={params.id}\n            placement=\"under_player\""],
+  ['A10', 'a barra fixa perde o remix_clicked do fallback', 'page', 'placement="sticky_bar"\n          destination={filmCtaDestination}\n          remix={ready ? undefined : remixMeta}', 'placement="sticky_bar"\n          destination={filmCtaDestination}'],
   ['A12', 'o motor é lido antes do consentimento', 'page', 'const engineUsed = v ? await getPublicVideoEngineUsed(params.id) : null', 'const engineUsed = await getPublicVideoEngineUsed(params.id)'],
   ['A12', 'a consulta do motor esquece o consentimento', 'server', "      .not('published_at', 'is', null)\n", ''],
   ['A12', 'a consulta do motor passa a ler o prompt privado', 'server', ".select('engine_used')", ".select('engine_used, prompt')"],
