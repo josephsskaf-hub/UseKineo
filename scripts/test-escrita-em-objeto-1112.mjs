@@ -101,6 +101,36 @@ async function bateria(muts = {}, dry = false) {
   const cortado = E.escritaEmObjetoNoPlano1112(comprido, '', 512).plano
   r.E13_teto_512 = Array.from(cortado).length <= 512 && cortado.endsWith(`${NAO_LEGIVEL} Mouth closed, no speaking.`)
 
+  // KINEO-ESCRITA-VOLTA-1112 [VOLTA do kineo 3d 20:07 + sonda da CEO 20:07, CEO 20:27]
+  const pl = (p, n = '') => E.escritaEmObjetoNoPlano1112(p, n, 512).plano
+  // E15 — fala com sujeito que fala nunca vira texto legível (o caso do 3d, no despacho real); placa que fala continua escrita
+  const jo = await despacha(D, ['Jo opens the front door after a long day.', 'Jo says "I am home" and drops the keys.', 'The dog runs to greet Jo.', 'They sit together on the old sofa.', 'The house is quiet again.'])
+  r.E15_fala_nao_vira_legivel = jo.res?.ok === true && !jo.texto.includes('I am home') && !jo.texto.includes('spelled exactly') && jo.texto.includes('Jo drops the keys') &&
+    pl('Jo says "I am home" and drops the keys.', 'Jo says "I am home" and drops the keys.') === `Jo drops the keys. ${NAO_LEGIVEL}` &&
+    pl('She says I AM HOME.', 'She says I AM HOME.') === `She says. ${NAO_LEGIVEL}` &&
+    pl('The old sign by the door says EXIT in red letters.', 'The old sign by the door says EXIT.').includes('Only "EXIT" is legible, spelled exactly') &&
+    pl('A note on the fridge says "Back at six".', 'Mom left a note.') === `A note on the fridge. ${NAO_LEGIVEL}` &&
+    !pl('She holds the letter and says "I love you".', 'She says "I love you".').includes('spelled exactly') // sujeito que fala, mesmo com a carta na oração
+  // E16 — texto pedido legível SUBSTITUI a proteção geral do plano (nunca "No readable text" e "Only EXIT is legible" juntos)
+  const exit = await despacha(D, ['The alarm stops and the building goes silent.', 'The old sign by the door says EXIT in red letters.', 'Ana runs down the dark corridor.', 'She pushes the door open into the cold air.', 'Outside, the city is still asleep.'], null, {}, { 1: 'No readable text, letters or signage.' })
+  const planoExit = planos(exit.texto).find((l) => l.includes('EXIT')) ?? ''
+  r.E16_excecao_substitui_protecao = planoExit.includes('Only "EXIT" is legible, spelled exactly') && !/no readable text|no text|signage/i.test(planoExit) &&
+    pl('Cinematic hallway, no readable text, letters or signage anywhere. The sign by the door says "EXIT".', 'The sign says EXIT.') === 'Cinematic hallway. The sign by the door says "EXIT". Only "EXIT" is legible, spelled exactly; any other writing stays blurred.' &&
+    pl('A busy market, writing out of focus and unreadable. Colorful shop signs hang above every stall.') === 'A busy market, writing out of focus and unreadable. Colorful shop signs hang above every stall.' // sem pedido legível, a proteção fica
+  // E17 — teto exato: o ponto que entra depois é reservado; o plano chega a 512 e nunca a 513
+  const BASE_TETO = 'Ana reads the old letter at the desk while rain taps the window and the lamp flickers over the wooden floor of the quiet room and '
+  let maxTeto = 0, chegou512 = false
+  for (let n = 400; n <= 520; n++) { const corpo = BASE_TETO.repeat(6).slice(0, n).replace(/\s+$/, ''); const r2 = pl(`${corpo} Mouth closed, no speaking.`); const k = Array.from(r2).length; maxTeto = Math.max(maxTeto, k); if (k === 512) chegou512 = true }
+  r.E17_teto_exato = maxTeto === 512 && chegou512 && Array.from(pl(`Letter:${'x'.repeat(600)} Mouth closed, no speaking.`)).length <= 512 // sem espaço: o corte duro também reserva o ponto
+  // E18 — nome entre aspas fica sem as aspas; E19 verbo e sentido não escrito não chamam a cláusula, o objeto de verdade chama
+  r.E18_nome_sem_aspas = pl('A weathered boat named "Sea Witch" rocks at the pier.') === 'A weathered boat named Sea Witch rocks at the pier.' &&
+    pl('The dog they call "Biscuit" jumps into the lake.') === 'The dog they call Biscuit jumps into the lake.' &&
+    pl('The cook known as "Mama Rose", stirs the pot.') === 'The cook known as Mama Rose, stirs the pot.' &&
+    pl('Um barco chamado “Estrela” balança no cais.') === 'Um barco chamado Estrela balança no cais.'
+  const SEM_ESCRITA = ['He notes the time on his watch.', 'Three high notes ring out in the hall.', 'The letter carrier walks up the path.', 'He books a flight on the old sofa.', 'Emma notes the time.', 'She quickly signs to her deaf brother.', 'At dawn, he books a flight home.']
+  const COM_ESCRITA = ['She reads the letter by the window.', 'Sticky notes cover the fridge door.', 'He opens a book on the desk.', 'A sign hangs above the stall.']
+  r.E19_falso_objeto = SEM_ESCRITA.every((p) => pl(p) === p) && COM_ESCRITA.every((p) => pl(p).endsWith(NAO_LEGIVEL)) && E.ESCRITA_EM_OBJETO_1112_VERSAO === 'escrita_em_objeto_1112_v2'
+
   // E14 — 'off' = o pedido de antes (código de a18761c84), byte a byte
   if (!muts.__semOff) {
     const Doff = carrega(DESP, { ...muts, [MOD]: (t) => (muts[MOD] ? muts[MOD](t) : t).replace("export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'", "export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'off'") })
@@ -131,6 +161,21 @@ const MUTANTES = {
   M10_chave_internal: { [MOD]: troca("export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'", "export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'internal'") },
   M11_off_nao_desliga: { [MOD]: troca('  if (!escritaEmObjetoLigada1112(opts.modo ?? ESCRITA_EM_OBJETO_1112, opts.casaExata === true)) return { prompt: promptBloco, contagem: contagemVazia1112() }\n', '') },
   M12_rota_sem_o_evento: { [ROTA]: troca(', escrita_em_objeto_1112: despachoMultiBloco0612.escritaEmObjeto1112 ?? null', '') },
+  // KINEO-ESCRITA-VOLTA-1112
+  M14_fala_vira_escrita: { [MOD]: troca('if (VERBO_DE_FALA_1112_RE.test(m) && !sujeitoEhEscrita1112(s.slice(0, off)))', 'if (false)') },
+  M15_caixa_alta_fala_vira_escrita: { [MOD]: troca('    if (!sujeitoEhEscrita1112(s.slice(0, off))) { c.textosTirados++;', '    if (false) { c.textosTirados++;') },
+  M16_placa_vira_fala: { [MOD]: troca('  return OBJETO_DE_ESCRITA_1112_RE.test(semFalsoObjeto1112(oracao))\n', '  return false\n') },
+  M17_pronome_e_objeto: { [MOD]: troca('  if (SUJEITO_QUE_FALA_1112_RE.test(oracao)) return false\n', '') },
+  M18_protecao_e_excecao_juntas: { [MOD]: troca('  if (legiveis.length > 0) t = semProibicaoDeTexto1112(t) // (2) KINEO-ESCRITA-VOLTA-1112\n', '') },
+  M19_tira_protecao_sempre: { [MOD]: troca('  if (legiveis.length > 0) t = semProibicaoDeTexto1112(t)', '  t = semProibicaoDeTexto1112(t)') },
+  M20_ponto_nao_reservado: { [MOD]: troca('  if (cps(corpoCabe) + ponto(corpoCabe) > espaco) {', '  if (cps(corpoCabe) > espaco) {') },
+  M21_corte_sem_folga: { [MOD]: troca('Array.from(corpoCabe).slice(0, Math.max(0, espaco - 1))', 'Array.from(corpoCabe).slice(0, Math.max(0, espaco))') },
+  M22_nome_volta_a_sumir: { [MOD]: troca("  t = t.replace(NOME_ENTRE_ASPAS_1112_RE, (m, antes, a, b, d, e) => `${antes}${String(a ?? b ?? d ?? e ?? '').trim()}`) // (a) KINEO-ESCRITA-ASPAS-1112\n", '') },
+  M23_sem_falso_objeto: { [MOD]: troca("s.replace(FALSO_OBJETO_PRONOME_1112_RE, ' ').replace(FALSO_OBJETO_NOME_1112_RE, ' ').replace(FALSO_OBJETO_SENTIDO_1112_RE, ' ')", 's') },
+  M24_sem_sentido_nao_escrito: { [MOD]: troca(".replace(FALSO_OBJETO_SENTIDO_1112_RE, ' ')", '') },
+  M25_sem_nome_proprio: { [MOD]: troca(".replace(FALSO_OBJETO_NOME_1112_RE, ' ')", '') },
+  M26_sem_pronome: { [MOD]: troca("s.replace(FALSO_OBJETO_PRONOME_1112_RE, ' ')", 's') },
+  M27_and_fica: { [MOD]: troca("  t = t.replace(/\\u0000\\s+(?:and|e)\\s+/gu, ' ')", "  t = t.replace(/\\u0000/gu, 'says')") },
   M13_protegido_repete: { [MOD]: troca('&& !JA_PROTEGIDO_1112_RE.test(t))', ')') },
 }
 let mortos = 0

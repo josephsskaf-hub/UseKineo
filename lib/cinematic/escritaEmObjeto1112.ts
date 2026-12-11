@@ -18,9 +18,16 @@
 //     para o revisor e a CEO verem — nunca vira borrão em silêncio.
 // Chave 'public' (regra do dono 11/12: conserto nasce para todas as contas); 'off' = o pedido de antes, byte a byte.
 
+// KINEO-ESCRITA-ASPAS-1112 [sonda da CEO 11/12 20:07 sobre 7b182c3f1] — três ajustes, mesma chave:
+//  a. NOME entre aspas não é fala: depois de named/called/known as/nicknamed/dubbed/chamado/conhecido como/apelidado, as palavras ficam no
+//     plano SEM as aspas ('A weathered boat named "Sea Witch" rocks' → 'A weathered boat named Sea Witch rocks'), nunca "named rocks".
+//  b. VERBO que parece objeto de escrita não chama a cláusula: "She signs the contract", "He notes the time", "He books a flight", "three high
+//     notes", "letter carrier".
+//  c. (VOLTA do kineo 3d 20:07) fala ≠ escrita pelo SUJEITO; texto pedido legível substitui a proteção geral; o teto reserva o ponto.
+
 export type ModoEscritaEmObjeto1112 = 'off' | 'internal' | 'public'
 export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'
-export const ESCRITA_EM_OBJETO_1112_VERSAO = 'escrita_em_objeto_1112_v1'
+export const ESCRITA_EM_OBJETO_1112_VERSAO = 'escrita_em_objeto_1112_v2' // v2: KINEO-ESCRITA-VOLTA-1112
 export const MAX_PALAVRAS_LEGIVEIS_1112 = 4
 export const CLAUSULA_ESCRITA_BORRADA_1112 = 'Any writing in this shot stays blurred, never legible.'
 export const ACAO_SEM_A_FALA_1112 = 'the moment itself, without any visible writing'
@@ -43,6 +50,36 @@ export const somaContagem1112 = (a: ContagemEscrita1112, b: ContagemEscrita1112)
 const OBJETO_DE_ESCRITA_1112_RE = /\b(?:notes?|letters?|notebooks?|diar(?:y|ies)|journals?|calendars?|books?|pages?|newspapers?|headlines?|magazines?|posters?|signs?|signboards?|signage|placards?|banners?|billboards?|labels?|menus?|whiteboards?|chalkboards?|blackboards?|screens?|monitors?|laptops?|(?:smart)?phones?|tablets?|scoreboards?|documents?|contracts?|envelopes?|receipts?|tickets?|certificates?|plaques?|storefronts?|computers?|arcade|bilhetes?|cartas?|cadernos?|di[áa]rios?|calend[áa]rios?|livros?|p[áa]ginas?|jornal|jornais|manchetes?|revistas?|cartaz(?:es)?|placas?|letreiros?|outdoors?|r[óo]tulos?|etiquetas?|card[áa]pios?|lousas?|telas?|monitores|celulares?|computadores?|documentos?|contratos?|recibos?|ingressos?|certificados?)\b/iu
 const PROTECAO_1112_RE = /\bno\s+[^.]*?\b(?:text|letters|signage|subtitles|captions|labels)\b[^.]*\.?|\bon[-\s]?screen\b|\bwithout\s+[^.]*?\b(?:text|letters|signage|writing)\b[^.]*\.?|\bsem\s+[^.]*?\b(?:texto|letras|letreiro)\b[^.]*\.?/giu
 // A proteção que o planejador já põe (filmQuality): a cláusula não repete
+// (b) KINEO-ESCRITA-ASPAS-1112 — o verbo e o sentido não escrito saem da BUSCA do objeto (o plano não muda)
+const VERBO_COM_CARA_DE_OBJETO_1112 = String.raw`(?:signs|notes|books|labels|pages|screens|posts|menus)`
+const FALSO_OBJETO_PRONOME_1112_RE = new RegExp(String.raw`\b(?:he|she|it|they|we|i|you|who|someone|everyone|nobody|ele|ela)\s+(?:(?:quickly|carefully|slowly|quietly|then|also|finally|calmly|silently)\s+)?${VERBO_COM_CARA_DE_OBJETO_1112}\b`, 'giu')
+const FALSO_OBJETO_NOME_1112_RE = new RegExp(String.raw`\b(?!(?:The|A|An|His|Her|Their|Its|Our|My|Your|This|That|These|Those|Every|Each|No|Some|Old|New|Two|Three|Four|Five|Many)\b)[A-Z][a-z]+\s+(?:(?:quickly|carefully|slowly|quietly|then|also|finally|calmly|silently)\s+)?${VERBO_COM_CARA_DE_OBJETO_1112}(?=\s+(?:the|a|an|his|her|their|its|our|my|your|this|that|these|those|down|up|to|with|in|on|for|him|them|it|something|everything)\b)`, 'gu') // nome + verbo + objeto: "Emma notes the time"; "Sticky notes cover…" é objeto
+const FALSO_OBJETO_SENTIDO_1112_RE = /\b(?:high|low|musical|piano|guitar|violin|bass|deep|sour|flat|sharp|soft|ringing|haunting)\s+notes?\b|\bnotes?\s+of\s+(?:music|the\s+(?:song|melody|tune|piano|violin|guitar))\b|\bletter\s+(?:carriers?|openers?)\b|\bscreen\s+door\b/giu
+const semFalsoObjeto1112 = (s: string): string =>
+  s.replace(FALSO_OBJETO_PRONOME_1112_RE, ' ').replace(FALSO_OBJETO_NOME_1112_RE, ' ').replace(FALSO_OBJETO_SENTIDO_1112_RE, ' ')
+// (a) KINEO-ESCRITA-ASPAS-1112 — o nome entre aspas depois de "named", "called"…: fica no plano sem as aspas
+const NOME_ENTRE_ASPAS_1112_RE = new RegExp(String.raw`\b((?:named|called|call|known\s+as|nicknamed|dubbed|chamad[oa]s?|conhecid[oa]s?\s+(?:como|por)|apelidad[oa]s?(?:\s+de)?)\s+)(?:"([^"\n]{1,60})"|“([^”\n]{1,60})”|‘([^’\n]{1,60})’|'([^'\n]{1,60})'(?=[\s.,;:!?)]|$))`, 'giu')
+
+// (1) KINEO-ESCRITA-VOLTA-1112 [VOLTA do kineo 3d 20:07, CEO 20:27] — says/said/diz é ESCRITA só quando o sujeito é objeto de escrita ("The sign
+// by the door says EXIT"); gente ou bicho que fala ("Jo says 'I am home'") é FALA: a citação sai da imagem e nunca vira texto legível.
+const VERBO_DE_FALA_1112_RE = /\b(?:says?|saying|said|diz(?:endo)?)\b/iu
+const SUJEITO_QUE_FALA_1112_RE = /^\s*(?:(?:and|then|now|e|ent[ãa]o)\s+)?(?:he|she|they|we|i|you|someone|everyone|nobody|ele|ela|eles|elas|algu[ée]m|todos)\b/iu
+function sujeitoEhEscrita1112(antes: string): boolean {
+  const oracao = (antes.split(/[.;!?]\s/u).pop() ?? '').replace(PROTECAO_1112_RE, ' ')
+  if (SUJEITO_QUE_FALA_1112_RE.test(oracao)) return false
+  return OBJETO_DE_ESCRITA_1112_RE.test(semFalsoObjeto1112(oracao))
+}
+// (2) KINEO-ESCRITA-VOLTA-1112 — com texto pedido legível, a exceção SUBSTITUI a proteção geral daquele plano (nunca as duas juntas)
+const PROIBICAO_DE_TEXTO_1112_RES: ReadonlyArray<RegExp> = [
+  /\bNo (?:readable )?text\b[^.]*\.(?:\s*If a phone appears[^.]*\.)?/gu,
+  /\bNo (?:text|letters|signage|writing)(?:,\s*no (?:text|letters|signage|writing))*[^.]*\./gu,
+  /,?\s*\bno readable text\b[^.;]*/giu,
+  /,?\s*\bno legible words\b[^.;]*/giu,
+  /,?\s*\b(?:any\s+)?writing (?:stays\s+)?out of focus and unreadable\b/giu,
+]
+const semProibicaoDeTexto1112 = (s: string): string =>
+  PROIBICAO_DE_TEXTO_1112_RES.reduce((acc, re) => acc.replace(re, ' '), s).replace(/\s+([,.;:!?])/g, '$1').replace(/([.;])\s*[.;]/g, '$1').replace(/\s{2,}/g, ' ').trim()
+
 const JA_PROTEGIDO_1112_RE = /\bno readable text\b|\bout of focus and unreadable\b|\bnever legible\b/iu
 
 const VERBO_ESCRITA_1112 = String.raw`(?:reads?|reading|says?|saying|said|written|writes?|wrote|inscribed|engraved|carved|printed|labell?ed|titled|spelling|spells|scrawled|(?:with|bearing|showing)\s+the\s+(?:words?|message|text|title|headline)|diz(?:endo)?|escrit[oa]s?|com\s+os\s+dizeres|com\s+a\s+(?:frase|palavra|mensagem))`
@@ -74,23 +111,33 @@ export function escritaEmObjetoNoPlano1112(plano: string, narracao: string, teto
     return false
   }
   let t = plano
+  t = t.replace(NOME_ENTRE_ASPAS_1112_RE, (m, antes, a, b, d, e) => `${antes}${String(a ?? b ?? d ?? e ?? '').trim()}`) // (a) KINEO-ESCRITA-ASPAS-1112
   t = t.replace(ESCRITA_COM_DOIS_PONTOS_1112_RE, (m, obj, a, b, d, e) => (fica(a ?? b ?? d ?? e ?? '') ? m : `${obj}: its handwritten words`))
-  t = t.replace(ESCRITA_COM_VERBO_1112_RE, (m, a, b, d, e) => (fica(a ?? b ?? d ?? e ?? '') ? m : ''))
-  t = t.replace(CAIXA_ALTA_1112_RE, (m, caps) => (/[A-ZÀ-ÖØ-Þ]{2,}/u.test(caps) ? (fica(caps) ? m : '') : m))
+  t = t.replace(ESCRITA_COM_VERBO_1112_RE, (m, a, b, d, e, off: number, s: string) => {
+    if (VERBO_DE_FALA_1112_RE.test(m) && !sujeitoEhEscrita1112(s.slice(0, off))) { c.textosTirados++; return /^\s+(?:and|e)\s/iu.test(s.slice(off + m.length)) ? '\u0000' : m.replace(new RegExp(ASPAS_1112, 'u'), '').replace(/[\s:,]+$/u, '') } // (1) fala: 'Jo says "I am home" and drops' → 'Jo drops'
+    return fica(a ?? b ?? d ?? e ?? '') ? m : ''
+  })
+  t = t.replace(/\u0000\s+(?:and|e)\s+/gu, ' ') // (1) o verbo de fala e o 'and' seguinte saem juntos
+  t = t.replace(CAIXA_ALTA_1112_RE, (m, caps, off: number, s: string) => {
+    if (!/[A-ZÀ-ÖØ-Þ]{2,}/u.test(caps)) return m
+    if (!sujeitoEhEscrita1112(s.slice(0, off))) { c.textosTirados++; return m.slice(0, m.length - caps.length).replace(/[\s:,]+$/u, '') } // (1) fala em caixa alta
+    return fica(caps) ? m : ''
+  })
   // FALA: as aspas soltas saem da imagem (ficam na voz e na legenda); as que a ESCRITA guardou legíveis ficam
   t = t.replace(ASPAS_SOLTAS_1112_RE, (m, a, b, d, e) => { const q = String(a ?? b ?? d ?? e ?? '').trim(); if (legiveis.includes(q)) return m; c.textosTirados++; return '' })
   const mexeu = t !== plano
   if (!mexeu && !escritaVista) {
-    const semProt0 = plano.replace(PROTECAO_1112_RE, ' ')
+    const semProt0 = semFalsoObjeto1112(plano.replace(PROTECAO_1112_RE, ' ')) // (b) KINEO-ESCRITA-ASPAS-1112
     if (!OBJETO_DE_ESCRITA_1112_RE.test(semProt0)) return { plano, contagem: c } // nada a ver com escrita: byte a byte
   }
   if (mexeu) t = t.replace(/\s+([,.;:!?])/g, '$1').replace(/,\s*([.;])/g, '$1').replace(/\s{2,}/g, ' ').trim()
   // a frase que era só a fala citada ficou vazia: a imagem mostra o momento, sem escrita
   t = t.replace(/(Depict this exact action and setting:)[\s.]*(?=Mouth closed|$|\S+ \(<IMAGE_REF_|\S+ \(the person)/u, `$1 ${ACAO_SEM_A_FALA_1112}. `).replace(/\s{2,}/g, ' ').trim()
 
-  const temObjeto = OBJETO_DE_ESCRITA_1112_RE.test(t.replace(PROTECAO_1112_RE, ' '))
+  const temObjeto = OBJETO_DE_ESCRITA_1112_RE.test(semFalsoObjeto1112(t.replace(PROTECAO_1112_RE, ' '))) // (b) KINEO-ESCRITA-ASPAS-1112
   if (temObjeto) c.planosComObjeto++
   c.textosPedidosLegiveis = legiveis.length
+  if (legiveis.length > 0) t = semProibicaoDeTexto1112(t) // (2) KINEO-ESCRITA-VOLTA-1112
   if (t.includes('legible, spelled exactly; any other writing stays blurred.') || t.includes(CLAUSULA_ESCRITA_BORRADA_1112)) return { plano: t, contagem: c } // idempotente
   const precisaClausula = legiveis.length > 0 || ((temObjeto || escritaVista || c.textosTirados > 0) && !JA_PROTEGIDO_1112_RE.test(t))
   if (!precisaClausula) return { plano: mexeu ? t : plano, contagem: c }
@@ -101,8 +148,9 @@ export function escritaEmObjetoNoPlano1112(plano: string, narracao: string, teto
   const cauda = boca ? ' Mouth closed, no speaking.' : ''
   const espaco = teto - cps(cauda) - cps(clausula) - 1
   let corpoCabe = corpo.replace(/\s+$/u, '')
-  if (cps(corpoCabe) > espaco) {
-    const cortado = Array.from(corpoCabe).slice(0, Math.max(0, espaco)).join('')
+  const ponto = (s: string) => (/[.!?]$/u.test(s) ? 0 : 1) // (3) KINEO-ESCRITA-VOLTA-1112: o ponto que entra depois também conta no teto
+  if (cps(corpoCabe) + ponto(corpoCabe) > espaco) {
+    const cortado = Array.from(corpoCabe).slice(0, Math.max(0, espaco - 1)).join('')
     const fronteira = Math.max(cortado.lastIndexOf('. '), cortado.lastIndexOf(', '), cortado.lastIndexOf('; '))
     corpoCabe = (fronteira > espaco * 0.6 ? cortado.slice(0, fronteira) : cortado.replace(/\s+\S*$/u, '')).replace(/[,;:\s]+$/u, '')
   }
