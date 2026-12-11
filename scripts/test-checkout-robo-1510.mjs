@@ -355,22 +355,41 @@ async function provaMiddleware(overrides = {}) {
     static redirect(url, status) { const r = new NextResponse(null, { status }); r.headers.set('location', String(url)); return r }
     static next() { return new NextResponse(null, { status: 200 }) }
   }
+  const stubs = {
+    'next/server': { NextResponse },
+    '@/lib/supabase/middleware': { updateSession: async () => { sessoes++; const r = new NextResponse(null); r.passou = true; return r } },
+    '@/lib/growth/homeClipsFirst': { HOME_VISITOR_COOKIE: 'hv', HOME_VISITOR_COOKIE_MAX_AGE_SECONDS: 1, shouldMintHomeVisitorCookie: () => false },
+  }
+  const release = 'lib/growth/checkoutPostRelease1012.ts'
   const mw = loadModule(MW, {
-    overrides,
-    stubs: {
-      'next/server': { NextResponse },
-      '@/lib/supabase/middleware': { updateSession: async () => { sessoes++; const r = new NextResponse(null); r.passou = true; return r } },
-      '@/lib/growth/homeClipsFirst': { HOME_VISITOR_COOKIE: 'hv', HOME_VISITOR_COOKIE_MAX_AGE_SECONDS: 1, shouldMintHomeVisitorCookie: () => false },
-    },
+    overrides: { [release]: 'export const CHECKOUT_POST_IGUAL_1012 = false', ...overrides },
+    stubs,
   })
+  const active = loadModule(MW, { overrides, stubs })
   const req = (url, { method = 'GET', headers = { 'user-agent': CHROME, host: 'www.usekineo.com' }, cookies = {} } = {}) => {
     const u = new URL(url, 'https://www.usekineo.com')
     const h = new Headers(headers)
     return {
       method,
       headers: h,
+      url: u.href,
       nextUrl: Object.assign(u, { clone: () => new URL(u) }),
       cookies: { getAll: () => Object.entries(cookies).map(([name, value]) => ({ name, value })), get: (n) => (n in cookies ? { value: cookies[n] } : undefined), set() {} },
+    }
+  }
+  const planUrl = '/api/stripe/checkout?tier=basic&billing=monthly&kc=1'
+  let firstBody
+  for (const agent of [CHROME, 'AdsBot-Google', 'AdsBot-Google-Mobile']) {
+    for (const cookies of [{}, { 'sb-cqqukkvjjrguayiyjvhh-auth-token': 'x' }]) {
+      const headers = { 'user-agent': agent, host: 'www.usekineo.com', 'sec-fetch-user': '?1' }
+      const view = await active.middleware(req(planUrl, { headers, cookies }))
+      const body = typeof view.text === 'function' ? await view.text() : String(view.body)
+      firstBody ??= body
+      if (view.status !== 200 || view.passou || body !== firstBody || !body.includes('method="post"'))
+        p.push('C7 GET ativo deve devolver o mesmo formulário para toda leitura')
+      const head = await active.middleware(req(planUrl, { method: 'HEAD', headers, cookies }))
+      if (head.status !== 200 || head.passou || head.body !== null)
+        p.push('C7 HEAD ativo deve preparar a compra sem abrir sessão')
     }
   }
   const robo = await mw.middleware(req('/api/stripe/checkout?tier=basic&billing=monthly&intent_campaign=buy_creator_niche_facts'))
@@ -452,6 +471,7 @@ const MUTANTES = [
   ['M18 leitura volta a levar 403', provaPortao, troca(GATE, '  return 200\n}', "  return _decision.action === 'gate' ? 403 : 200\n}")],
   ['M19 página expõe classificação privada', provaPortao, troca(GATE, "  return decision.action === 'pass' ? decision.reason : 'no_click_proof'", '  return decision.reason')],
   ['M20 middleware recebe HTML distinto por UA', provaMiddleware, troca(MW, 'checkoutGateHtml(checkoutGatePageReason(gate), checkoutGatePlan(request.nextUrl.searchParams))', "checkoutGateHtml(request.headers.get('user-agent') || '')")],
+  ['M21 middleware pula a leitura ativa', provaMiddleware, troca(MW, "if (CHECKOUT_POST_IGUAL_1012 && (request.method", "if (false && (request.method")],
   ['M17 lançador navega sem a marca', provaLancador, troca(LAUNCH, '        url = withCheckoutClickMark(url)\n', '')],
 ]
 for (const [label, prova, mutar] of MUTANTES) {

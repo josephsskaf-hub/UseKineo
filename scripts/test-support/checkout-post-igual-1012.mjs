@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 
 export async function testPostCheckout(harness) {
-  assert.equal(harness.makeEnv().world.load('lib/growth/checkoutPostRelease1012.ts').CHECKOUT_POST_IGUAL_1012, false)
+  const release = 'lib/growth/checkoutPostRelease1012.ts'
+  assert.equal(harness.makeEnv({ checkoutPostMode: 'release' }).world.load(release).CHECKOUT_POST_IGUAL_1012, true)
+  const legacy = harness.makeEnv({ checkoutPostMode: 'off' })
+  assert.equal(legacy.world.load(release).CHECKOUT_POST_IGUAL_1012, false)
+  const req = harness.fakeReq(harness.ORIGIN + '/api/stripe/checkout?tier=basic&billing=monthly')
+  const direct = await legacy.checkout.GET(req)
+  assert.equal(harness.creates(legacy).length, 1)
+  assert.match(direct.headers.get('location'), /^https:\/\/checkout\.stripe\.com\//)
   await exercise(harness, {})
   await assert.rejects(exercise(harness, { 'app/api/stripe/checkout/route.ts': [{
     label: 'fresh guest nonce on every submission',
@@ -11,8 +18,7 @@ export async function testPostCheckout(harness) {
 }
 
 async function exercise({ makeEnv, newBrowser, creates, fakeReq, requestBrowser, ORIGIN }, changes) {
-  const release = 'lib/growth/checkoutPostRelease1012.ts'
-  const env = makeEnv({ transforms: { ...changes, [release]: [{ label: 'release ON', apply: s => s.replace('= false', '= true') }] } })
+  const env = makeEnv({ checkoutPostMode: 'release', transforms: changes })
   const browser = newBrowser()
   const url = ORIGIN + '/api/stripe/checkout?tier=basic&billing=monthly&intent_campaign=organic&kc=1&tag=a&tag=b'
   function request(method, extra = {}) {

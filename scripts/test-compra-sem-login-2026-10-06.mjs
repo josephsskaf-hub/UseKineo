@@ -730,7 +730,8 @@ function newBrowser(cookies = {}) { return { cookies: { ...cookies }, userId: nu
 // O cookies() do Next é por requisição; aqui também: cada pedido carrega o SEU navegador (vale para pedidos simultâneos).
 const requestBrowser = new AsyncLocalStorage()
 
-function makeEnv({ live = true, welcomeLive = false, transforms = {} } = {}) {
+// Historic guest-purchase fixtures exercise the pre-release direct GET path.
+function makeEnv({ live = true, welcomeLive = false, checkoutPostMode = 'off', transforms = {} } = {}) {
   const db = makeDb()
   const stripe = makeStripe()
   const state = { browser: newBrowser() }
@@ -787,6 +788,20 @@ function makeEnv({ live = true, welcomeLive = false, transforms = {} } = {}) {
     },
   }
   const all = { ...transforms, [PURE]: [switchTo(live), welcomeSwitchTo(welcomeLive), ...(transforms[PURE] ?? [])] }
+  if (checkoutPostMode !== 'release') {
+    const path = 'lib/growth/checkoutPostRelease1012.ts'
+    const value = checkoutPostMode === 'on'
+    if (!value && checkoutPostMode !== 'off') throw new Error('Unknown checkout test mode')
+    all[path] = [{
+      label: 'explicit checkout POST mode ' + checkoutPostMode,
+      allowNoop: true,
+      apply(source) {
+        const declaration = /^(export const CHECKOUT_POST_IGUAL_1012: boolean = )(true|false)$/m
+        if (!declaration.test(source)) throw new Error('Missing checkout POST release switch')
+        return source.replace(declaration, (_, prefix) => prefix + value)
+      },
+    }, ...(transforms[path] ?? [])]
+  }
   const world = makeWorld({ stubs, transforms: all, globals: { process: { env: { ...ENV } }, console: quietConsole, fetch: fakeFetch } })
   return {
     db, stripe, state, world, fetchCalls, fetchFailures, founderAlerts, logs,
