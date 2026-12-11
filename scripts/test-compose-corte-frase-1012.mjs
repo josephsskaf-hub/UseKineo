@@ -1,6 +1,7 @@
 // KINEO-CORTE-FRASE-VOZ-1012 [CEO 10/12 17:50 · filme acba18f5 nota 5,5] — guardião + mutantes + prova no chamador real.
 // Verifica o corte de voz na última frase inteira em lib/compose.ts:557-558 e :597 (fallback do scaleVoiceoverScript),
-// atrás de CORTE_FRASE_VOZ_1012 = 'internal': cliente externo e 'off' = slice cego byte a byte;
+// atrás de CORTE_FRASE_VOZ_1012 — desde 11/12 em 'public' (KINEO-CONSERTO-LIGA-PARA-TODOS-1112, dono: "tem que ligar para todas as contas"):
+// o cliente externo tem o mesmo corte da casa; só o 'off' explícito guarda o slice cego de antes, byte a byte;
 // casa = última frase inteira que cabe em targetWords; senão última vírgula ou travessão fechando com ponto;
 // nunca termina em preposição, artigo, número solto ou "$". Zero rede, zero banco, zero gasto.
 import fs from 'node:fs'
@@ -82,8 +83,8 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
   }
 
   // 1. Chave nasce em 'internal' e isola cliente externo
-  ok(C.CORTE_FRASE_VOZ_1012 === 'internal', `CF-1 chave deveria nascer 'internal' (veio ${C.CORTE_FRASE_VOZ_1012})`)
-  ok(COMP.CORTE_FRASE_VOZ_1012 === 'internal', 'CF-1 lib/compose.ts deveria reexportar CORTE_FRASE_VOZ_1012')
+  ok(C.CORTE_FRASE_VOZ_1012 === 'public', `CF-1 a chave vale para o cliente: 'public' (veio ${C.CORTE_FRASE_VOZ_1012})`) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
+  ok(COMP.CORTE_FRASE_VOZ_1012 === 'public', 'CF-1 lib/compose.ts deveria reexportar CORTE_FRASE_VOZ_1012 em public')
   ok(C.corteFraseVozLigado1012('internal', true) === true, 'CF-1 internal + casa deveria ligar')
   ok(C.corteFraseVozLigado1012('internal', false) === false, 'CF-1 internal + externo não pode ligar')
   ok(C.corteFraseVozLigado1012('off', true) === false, 'CF-1 off + casa não pode ligar')
@@ -100,8 +101,8 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
   const casaAcba = await COMP.scaleVoiceoverScript(ROTEIRO_ACBA18F5_80W, alvo12s, { contaDaCasa: true })
   const pubAcba = await COMP.scaleVoiceoverScript(ROTEIRO_ACBA18F5_80W, alvo12s, { contaDaCasa: false, modoCorteFrase: 'public' })
 
-  ok(extAcba === offAcba, 'CF-2 cliente externo diferiu byte a byte de off')
-  ok(extAcba.endsWith('He forfeited $189 million in unvested'), `CF-2 controle cego deveria reproduzir o corte exato de acba18f5 (saiu: ${extAcba})`)
+  ok(extAcba === casaAcba, 'CF-2 cliente externo (chave public) = a casa: o corte de frase chega ao cliente') // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
+  ok(offAcba.endsWith('He forfeited $189 million in unvested'), `CF-2 controle off deveria reproduzir o corte exato de acba18f5 (saiu: ${offAcba})`)
   ok(casaAcba.endsWith('accountability at the chip giant.'), `CF-2 casa deveria cortar na última frase inteira antes de 37 palavras (saiu: ${casaAcba})`)
   ok(!casaAcba.includes('He forfeited $189 million in unvested'), 'CF-2 casa ainda decepou no meio da frase')
   ok(TL.narrationWordCount(casaAcba) <= alvo12s, `CF-2 casa passou de ${alvo12s} palavras (${TL.narrationWordCount(casaAcba)})`)
@@ -110,9 +111,11 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
   // 3. Fallback inteiro em lib/compose.ts:597 (sem conseguir isolar hook curto: 1ª frase > targetWords ou sem ponto)
   const fraseLongaComVirgula =
     'Nvidia CEO Jensen Huang stepped back on a $1 salary, forfeiting $189 million in unvested stock awards — while facing U.S. chip export scrutiny across every major overseas market today.'
-  const extInteiro = await COMP.scaleVoiceoverScript(fraseLongaComVirgula, 16)
+  const extInteiro = await COMP.scaleVoiceoverScript(fraseLongaComVirgula, 16, { modoCorteFrase: 'off', modoRecusa: 'off' }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 — o controle cego agora é o 'off' explícito
+  const extPadrao1112 = await COMP.scaleVoiceoverScript(fraseLongaComVirgula, 16)
   const casaInteiro = await COMP.scaleVoiceoverScript(fraseLongaComVirgula, 16, { contaDaCasa: true })
   ok(!extInteiro.endsWith('.'), `CF-3 controle cego (597) deveria cortar sem ponto (saiu: ${extInteiro})`)
+  ok(extPadrao1112 === casaInteiro, 'CF-3 cliente externo (chave public) = a casa no fallback 597') // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
   ok(
     casaInteiro === 'Nvidia CEO Jensen Huang stepped back on a $1 salary.' && TL.narrationWordCount(casaInteiro) <= 16,
     `CF-3 fallback 597 deveria cortar na última vírgula e fechar com ponto (saiu: ${casaInteiro})`,
@@ -197,7 +200,7 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
     `CF-5b whole-script inversão: a frase inteira seguinte que cabe em 7 (veio: "${resInvWhole}")`,
   )
   //     - paridade externa preservada nos dois casos
-  const resSubExt = await COMP.scaleVoiceoverScript(subVirgula, 7)
+  const resSubExt = await COMP.scaleVoiceoverScript(subVirgula, 7, { modoCorteFrase: 'off', modoRecusa: 'off' }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
   ok(resSubExt === 'Although the water was rising, the captain', `CF-5b controle externo deveria manter slice cego (veio: "${resSubExt}")`)
 
   // 5c. v3 — CONTRAPROVA DA VOLTA 23:29 (kineo 3d): 115 palavras, subordinada sem pontuação, LLM recusado, alvo 32, teto 37.
@@ -224,11 +227,13 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
         escalar: (t, alvo, teto) => COMP.scaleVoiceoverScript(t, alvo, { teto, contaDaCasa: true }) })
       ok(rede.chamou && rede.depois <= 37 && TL.narrationWordCount(rede.texto) === rede.depois && !rede.erro, `CF-7 [LLM ${modo}] casa, 2ª passada do teto: ${rede.antes} → ${rede.depois} (teto 37)`)
       // paridade: cliente externo = 'off' byte a byte (o corte cego de antes, ou a mesma resposta do GPT)
-      const ext = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37 })
+      const ext = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37, modoCorteFrase: 'off', modoRecusa: 'off' }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 — o de antes = 'off' explícito
+      const extPadrao = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37 }), casaPadrao = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37, contaDaCasa: true })
+      ok(extPadrao === casaPadrao && !/sorry|assist/i.test(extPadrao), `CF-7 [LLM ${modo}] cliente externo (chave public) = a casa: corte limpo e a recusa nunca vira narração`)
       const off = await COMP.scaleVoiceoverScript(ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37, contaDaCasa: true, modoCorteFrase: 'off', modoRecusa: 'off' /* KINEO-RECUSA-NO-ESCALADOR-1112: off = o de antes */ })
       const antes = modo === 'erro' ? TL.joinNarrationTokens(TL.narrationTokens(ROTEIRO_115_SUBORDINADA_SEM_PONTO).slice(0, 32)) : RECUSA_DO_LLM
       ok(ext === off && ext === antes, `CF-7 [LLM ${modo}] cliente externo = off = o comportamento de antes, byte a byte`)
-      const ext2 = await RB.garantirTetoNoEscalador0912({ texto: ROTEIRO_115_SUBORDINADA_SEM_PONTO, alvo: 32, teto: 37, contar: (t) => TL.narrationWordCount(t), escalar: (t, alvo, teto) => COMP.scaleVoiceoverScript(t, alvo, { teto }) })
+      const ext2 = await RB.garantirTetoNoEscalador0912({ texto: ROTEIRO_115_SUBORDINADA_SEM_PONTO, alvo: 32, teto: 37, contar: (t) => TL.narrationWordCount(t), escalar: (t, alvo, teto) => COMP.scaleVoiceoverScript(t, alvo, { teto, modoCorteFrase: 'off', modoRecusa: 'off' }) })
       const off2 = await RB.garantirTetoNoEscalador0912({ texto: ROTEIRO_115_SUBORDINADA_SEM_PONTO, alvo: 32, teto: 37, contar: (t) => TL.narrationWordCount(t), escalar: (t, alvo, teto) => COMP.scaleVoiceoverScript(t, alvo, { teto, contaDaCasa: true, modoCorteFrase: 'off', modoRecusa: 'off' /* KINEO-RECUSA-NO-ESCALADOR-1112: off = o de antes */ }) })
       ok(JSON.stringify(ext2) === JSON.stringify(off2), `CF-7 [LLM ${modo}] 2ª passada: cliente externo = off, byte a byte`)
       // uma frase só de 115 palavras com ponto final (a "1ª frase inteira" de antes = 115): também no teto
@@ -238,7 +243,7 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
       const ganchoLongo = 'The radio crackled once and then the whole harbor went completely silent. Fishermen ran toward the dark pier. Nobody answered. The coast guard boat left the dock at midnight with four divers aboard.'
       const g = await COMP.scaleVoiceoverScript(ganchoLongo, 16, { contaDaCasa: true })
       ok(TL.narrationWordCount(g) <= 16 && g.startsWith('The radio crackled once and then the whole harbor went completely silent.') && !/sorry/i.test(g), `CF-7 [LLM ${modo}] gancho de 12 + corpo no alvo 16: ${TL.narrationWordCount(g)} palavras ("${g}")`)
-      const gExt = await COMP.scaleVoiceoverScript(ganchoLongo, 16), gOff = await COMP.scaleVoiceoverScript(ganchoLongo, 16, { contaDaCasa: true, modoCorteFrase: 'off', modoRecusa: 'off' /* KINEO-RECUSA-NO-ESCALADOR-1112: off = o de antes */ })
+      const gExt = await COMP.scaleVoiceoverScript(ganchoLongo, 16, { modoCorteFrase: 'off', modoRecusa: 'off' }), gOff = await COMP.scaleVoiceoverScript(ganchoLongo, 16, { contaDaCasa: true, modoCorteFrase: 'off', modoRecusa: 'off' /* KINEO-RECUSA-NO-ESCALADOR-1112: off = o de antes */ })
       ok(gExt === gOff, `CF-7 [LLM ${modo}] gancho: cliente externo = off, byte a byte`)
     } finally { MODO_LLM = 'erro' }
   }
@@ -262,7 +267,7 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
     ok(TL.narrationWordCount(s) <= 25 && doGpt(s), `CF-8 casa sem teto, alvo 20: ${TL.narrationWordCount(s)} palavras (limite 25)`)
     // cliente externo = off = a resposta do GPT como sempre, byte a byte
     for (const [nome, txt, alvo, o] of [['inteiro', ROTEIRO_115_SUBORDINADA_SEM_PONTO, 32, { teto: 37 }], ['gancho', comGancho, 32, { teto: 37 }], ['sem teto', ROTEIRO_115_SUBORDINADA_SEM_PONTO, 20, {}]]) {
-      const ext = await COMP.scaleVoiceoverScript(txt, alvo, o), off = await COMP.scaleVoiceoverScript(txt, alvo, { ...o, contaDaCasa: true, modoCorteFrase: 'off' })
+      const ext = await COMP.scaleVoiceoverScript(txt, alvo, { ...o, modoCorteFrase: 'off', modoRecusa: 'off' }), off = await COMP.scaleVoiceoverScript(txt, alvo, { ...o, contaDaCasa: true, modoCorteFrase: 'off' }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
       ok(ext === off && ext.includes(RESPOSTA_LONGA_48), `CF-8 cliente externo = off = a resposta inteira do GPT (${nome}), byte a byte`)
     }
   } finally { MODO_LLM = 'erro' }
@@ -289,7 +294,7 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
   // ── CF-9 KINEO-RECUSA-NO-ESCALADOR-1112 [CEO 11/12 09:45, item 6] — a recusa do GPT não vira a narração do CLIENTE ──
   // Ligada para o cliente ('public'), a recusa segue o caminho da falha do GPT de sempre daquele cliente (o mesmo do timeout), byte a byte;
   // a resposta que não é recusa fica byte a byte; na chave de nascença ('internal') o cliente segue o de hoje; a casa segue o corte.
-  ok(C.RECUSA_NO_ESCALADOR_1112 === 'internal', `CF-9 a chave da recusa nasce 'internal' (veio ${C.RECUSA_NO_ESCALADOR_1112})`)
+  ok(C.RECUSA_NO_ESCALADOR_1112 === 'public', `CF-9 a chave da recusa vale para o cliente: 'public' (veio ${C.RECUSA_NO_ESCALADOR_1112})`) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
   ok(C.recusaNoEscaladorLigada1112('internal', true) && !C.recusaNoEscaladorLigada1112('internal', false) && C.recusaNoEscaladorLigada1112('public', false) && !C.recusaNoEscaladorLigada1112('off', true), 'CF-9 recusaNoEscaladorLigada1112: internal só na casa, public para todos, off ninguém')
   const GANCHO_E_CORPO_1112 = `A storm was coming to the quiet harbor town. ${ROTEIRO_115_SUBORDINADA_SEM_PONTO}`
   for (const [nome, roteiro, opcoes] of [
@@ -306,14 +311,14 @@ async function checagens({ C, COMP, TL, IA, RB }, rotaSrc) {
       ok(publico === falhaCliente && !/sorry|assist/i.test(publico), `CF-9 [${nome}] cliente com a chave ligada: a recusa segue a falha do GPT (veio "${publico.slice(0, 80)}")`)
       const nascenca = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes })
       const desligada = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, modoRecusa: 'off' })
-      ok(nascenca === desligada, `CF-9 [${nome}] cliente na chave de nascença = off, byte a byte`)
+      ok(nascenca === publico && !/sorry|assist/i.test(nascenca), `CF-9 [${nome}] cliente na chave padrão (public) = ligada: a recusa nunca vira narração`) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
       const casaSemCorte = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, contaDaCasa: true, modoCorteFrase: 'off' })
       MODO_LLM = 'erro'
       const casaSemCorteFalha = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, contaDaCasa: true, modoCorteFrase: 'off' })
       ok(casaSemCorte === casaSemCorteFalha && !/sorry|assist/i.test(casaSemCorte), `CF-9 [${nome}] casa com o corte desligado: a chave própria barra a recusa (veio "${casaSemCorte.slice(0, 80)}")`)
       MODO_LLM = 'longo'
-      const pubLongo = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, modoRecusa: 'public' })
-      const offLongo = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, modoRecusa: 'off' })
+      const pubLongo = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, modoCorteFrase: 'off', modoRecusa: 'public' }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 — isola a chave da recusa (o corte, agora public, cortaria as duas)
+      const offLongo = await COMP.scaleVoiceoverScript(roteiro, 32, { ...opcoes, modoCorteFrase: 'off', modoRecusa: 'off' })
       ok(pubLongo === offLongo && pubLongo.includes(RESPOSTA_LONGA_48), `CF-9 [${nome}] resposta que não é recusa: ligada = desligada, byte a byte`)
     } finally { MODO_LLM = 'erro' }
   }
@@ -337,7 +342,7 @@ if (base.f.length) {
 console.log(`ok · ${base.okCount} checagens passam na ponta`)
 
 const MUT_ARQ = [
-  ['M1 chave nasce public em vez de internal', MOD_CORTE, (s) => s.replace("export const CORTE_FRASE_VOZ_1012: ModoCorteFraseVoz1012 = 'internal'", "export const CORTE_FRASE_VOZ_1012: ModoCorteFraseVoz1012 = 'public'")],
+  ['M1 a chave do corte volta a internal (o cliente perde o conserto)', MOD_CORTE, (s) => s.replace("export const CORTE_FRASE_VOZ_1012: ModoCorteFraseVoz1012 = 'public'", "export const CORTE_FRASE_VOZ_1012: ModoCorteFraseVoz1012 = 'internal'")], // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
   ['M2 internal liga para cliente externo', MOD_CORTE, (s) => s.replace("modo === 'public' || (modo === 'internal' && contaDaCasa === true)", "modo === 'public' || modo === 'internal'")],
   ['M3 volta ao slice cego em lib/compose.ts:557-558 (body-only fallback)', MOD_COMPOSE, (s) => s.replace(/if \(corteFraseAtivo1012\) \{\n        const bodyCortado = [^\n]*\n        return bodyCortado \? `\$\{hook\} \$\{bodyCortado\}`\.trim\(\) : hook\n      \}/, '')],
   ['M4 volta ao slice cego em lib/compose.ts:597 (whole-script fallback)', MOD_COMPOSE, (s) => s.replace(/    if \(corteFraseAtivo1012\) return cortarVozNoTeto1012\(cleanInput, targetWords\)[^\n]*\n/, '')],
@@ -363,7 +368,7 @@ const MUT_ARQ = [
   ['M26 v4: roteiro inteiro aceito sem limite (48 passa)', MOD_COMPOSE, (s) => s.replace('return noLimite1012(scaled)', 'return (scaled)')],
   ['M27 v4: limite ignora o teto (só +25 % do alvo)', MOD_COMPOSE, (s) => s.replace('const limite1012 = teto != null ? Math.min(hi, teto) : hi', 'const limite1012 = hi')],
   ['M29 recusa: a chave própria não barra nada (só o corte barra)', MOD_COMPOSE, (s) => s.replace('const recusaBarrada1112 = corteFraseAtivo1012 || recusaNoEscaladorLigada1112(', 'const recusaBarrada1112 = corteFraseAtivo1012 || false && recusaNoEscaladorLigada1112(')],
-  ['M30 recusa: a chave nasce public (cliente muda antes da prova)', MOD_CORTE, (s) => s.replace("export const RECUSA_NO_ESCALADOR_1112: ModoRecusaNoEscalador1112 = 'internal'", "export const RECUSA_NO_ESCALADOR_1112: ModoRecusaNoEscalador1112 = 'public'")],
+  ['M30 recusa: a chave volta a internal (o cliente perde a guarda)', MOD_CORTE, (s) => s.replace("export const RECUSA_NO_ESCALADOR_1112: ModoRecusaNoEscalador1112 = 'public'", "export const RECUSA_NO_ESCALADOR_1112: ModoRecusaNoEscalador1112 = 'internal'")], // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
   ['M31 recusa: a chave barra também resposta que não é recusa', MOD_COMPOSE, (s) => s.replace('if (scaled && !(recusaBarrada1112 && looksLikeModelRefusal(scaled))) return', 'if (scaled && !recusaBarrada1112) return')],
   ['M32 recusa: internal liga para todos', MOD_CORTE, (s) => s.replace("modo === 'public' || (modo === 'internal' && contaDaCasa === true)\n\n", "modo === 'public' || modo === 'internal'\n\n").replace("  modo === 'public' || (modo === 'internal' && contaDaCasa === true)\n", "  modo === 'public' || modo === 'internal'\n")],
   ['M28 v4: o limite vale também para o cliente', MOD_COMPOSE, (s) => s.replace('(corteFraseAtivo1012 && narrationTokens(t).length > limite1012 ?', '(narrationTokens(t).length > limite1012 ?')],
