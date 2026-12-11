@@ -90,7 +90,7 @@ function aba(overrides = {}, { now = 1_800_000_000_000, cookie = '', credits = n
     m, log, mount, render, settle,
     html: () => renderToStaticMarkup(tree),
     one, all,
-    click(pred, what) { one(pred, what).props.onClick({ preventDefault() {}, target: {}, currentTarget: {} }); return render() },
+    click(pred, what) { one(pred, what).props.onClick({ preventDefault() {}, target: {}, currentTarget: { focus() {} } }); return render() },
     type(pred, value, what) { one(pred, what).props.onChange({ target: { value, checked: value } }); return render() },
     select(pred, value, what) { one(pred, what).props.onChange({ target: { value } }); return render() },
   }

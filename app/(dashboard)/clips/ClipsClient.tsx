@@ -1157,7 +1157,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
 
         <div className="rail creation-settings">
           {/* KINEO-CLIPS-TELA-0511 — "gerar sem escolher motor": abre com o padrão pronto e um botão; quem quer escolher abre aqui. Sem preço. */}
-          <details ref={ajustesDoClipe} className="clip-more" data-kineo="clips-mais-opcoes" data-clip-sheet={moldura ? '' : undefined} open={opcoesAbertas} onToggle={(e) => {
+          <details className="clip-more" ref={ajustesDoClipe} data-kineo="clips-mais-opcoes" data-clip-sheet={moldura ? '' : undefined} open={opcoesAbertas} onToggle={(e) => {
             if (e.currentTarget.open) setMaisOpcoes(true)
             else if (moldura) fecharAjustes(false)
             else setMaisOpcoes(false)
