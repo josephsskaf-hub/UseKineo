@@ -92,7 +92,14 @@ function rules(s){
   const current={sameFilmRequested:true,publicVideoId:film,downloadedShowcaseVideoId:film,watermarkedDownloadConfirmed:true,downloadDelivered:true}
   assert(vm.runInNewContext(expression(s[generatorFile],'sameFilmDownloaded'),current))
   for(const delta of [{sameFilmRequested:false},{downloadDelivered:false},{downloadedShowcaseVideoId:'old'},{watermarkedDownloadConfirmed:false}])assert(!vm.runInNewContext(expression(s[generatorFile],'sameFilmDownloaded'),{...current,...delta}),'Successful same-film download')
-  assert.match(s[generatorFile],/showReadyOffer && !sameFilmRequested && \(/,'Single offer in the ready slot')
+  const readySlot = s[generatorFile].match(/\{(showReadyOffer[^\n{}]+) && \(\s*<div className="done-ready-offer"/)?.[1]
+  assert.ok(readySlot, 'Single offer in the ready slot has a mounted condition')
+  for (const sameFilmRequested of [false, true]) {
+    for (const readyPlansBelowPlayer of [false, true]) {
+      assert.equal(vm.runInNewContext(readySlot, { showReadyOffer: true, sameFilmRequested, readyPlansBelowPlayer }),
+        !sameFilmRequested && !readyPlansBelowPlayer, 'Single offer in the ready slot')
+    }
+  }
   assert.match(s[generatorFile],/anchor === 'top' && sameFilmDownloaded && publicVideoId/,'Single top mount')
   assert.match(s[generatorFile],/priorOffer && delivered && exportType === 'watermarked'[\s\S]{0,130}SAME_FILM_EVENTS.download/,'Subsequent marked download event')
   assert.match(s[generatorFile],/\.\.\.\(sameFilmEligible \? \{ stayOnPage: true \} : \{\}\)/,'Download stays on the page')
@@ -184,6 +191,7 @@ async function exercise(s) {
 }
 function renderCard(s,props,passLive=true) {
   const deps={'react':React,'react/jsx-runtime':jsx,'@/lib/checkoutTelemetry':{},'@/lib/analytics':{},
+    '@/components/pricing/StudioCheckoutPlanStep1012':{useStudioCheckoutPlanStep:()=>({open:(_tier,_terms,buy)=>buy(),panel:null})},
     '@/lib/offers/avulsoUnico3110':{FILM_PASS_LIVE:passLive},'@/lib/growth/firstFilmGuarantee':{firstFilmGuarantee:lang=>'Legacy guarantee '+lang},
     '@/lib/growth/downloadUpsell':{},'@/lib/growth/deliveryOfferAnalytics':{},'@/lib/growth/deliveryOfferEvents':{},'@/lib/downloadNosso':{}}
   const {DownloadUpsellCard}=load(s[cardFile],cardFile,deps)
@@ -197,11 +205,12 @@ const mutants=[
  [policyFile,releaseDeclaration,releaseDeclaration.replace("'public'", "'internal'"),/Public release admits an external account/],
  [serverFile,'&& paisDaListaConfirmado(paisDoRequest(headers())) ? { sameFilmOfferEnabled','? { sameFilmOfferEnabled',/country outside the eligible list/],
  [generatorFile,'sameFilmEligible && downloadUpsellClick?.key === publicVideoId','sameFilmEligible && Boolean(publicVideoId)',/requires a download click on this film/],
- [generatorFile,'notPaidProven && !hasPaid && planTier','notPaidProven && planTier',/Download eligibility/],
+ [generatorFile,"activationAccountStatus === 'free' && notPaidProven && !hasPaid && planTier === 'free'\n  const sameFilmRequested", "activationAccountStatus === 'free' && notPaidProven && planTier === 'free'\n  const sameFilmRequested",/Download eligibility/],
  [policyFile,"mode === 'internal' && internal","mode === 'internal'",/Release audience/],
  [generatorFile,'serverWatermark === true && !wmUnlocking','serverWatermark !== false && !wmUnlocking',/Download eligibility/],
  [generatorFile,'const sameFilmDownloaded = sameFilmRequested && watermarkedDownloadConfirmed','const sameFilmDownloaded = sameFilmRequested',/Successful same-film download/],
- [generatorFile,'showReadyOffer && !sameFilmRequested','showReadyOffer',/Single offer/],
+ [generatorFile,'{showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (','{showReadyOffer && !readyPlansBelowPlayer && (',/Single offer/],
+ [generatorFile,'{showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (','{showReadyOffer && !sameFilmRequested && (',/Single offer/],
  [componentFile,"result?.video_id !== film || ","",/Unconfirmed file has no checkout/],
  [componentFile,"if (!response.ok) throw","if (false) throw",/Unconfirmed file has no checkout/],
  [componentFile,"result.checkout_ready === true ? result.status : 'unavailable'","result.status",/Unconfirmed file has no checkout/],
