@@ -48,10 +48,10 @@ async function verify(overrides = {}) {
   const { pricingTierCardId } = publicPage.load('lib/growth/pricingTierHandoff')
   const amountText = markup => Array.from(markup.matchAll(/<strong>([^<]+)<\/strong>/g), m => m[1])
   const tiers = ['starter', 'basic', 'pro']
-  const filmLabels = markup => Array.from(markup.matchAll(/<span>(\d+ standard films? · 60 s)<\/span>/g), m => m[1])
+  const filmLabels = markup => Array.from(markup.matchAll(/<span>(\d+ standard films? per month · 60 s)<\/span>/g), m => m[1])
   const expectedFilmLabels = order => order.map(tier => {
     const count = contaDeFilmes(TIER_CREDITS[tier]).padrao60
-    return `${count} standard ${count === 1 ? 'film' : 'films'} · 60 s`
+    return `${count} standard ${count === 1 ? 'film' : 'films'} per month · 60 s`
   })
   const format = (currency, amount) => renderToStaticMarkup(formatCheckoutMoney(currency, amount))
   assert.deepEqual(amountText(monthly), tiers.map(tier => format('usd', getTierPrice(tier, 'usd', props.region))), 'monthly display uses checkout amounts')
@@ -217,6 +217,7 @@ for (const [file, before, after, reason] of [
   [component, "'#' + pricingTierCardId(tier)", "'/api/stripe/checkout'", /entry links to its pricing card/],
   [component, 'onChoose(tier)', "onChoose('starter')", /Creator click tracks/],
   [component, 'contaDeFilmes(TIER_CREDITS[tier]).padrao60', 'contaDeFilmes(TIER_CREDITS.starter).padrao60', /film capacity follows/],
+  [component, 'per month · 60 s', '· 60 s', /film capacity follows/],
 ]) {
   const src = read(file).replaceAll('\r\n', '\n')
   assert.equal(src.split(before).length, 2, 'mutation must target a single statement')
@@ -233,4 +234,4 @@ for (const [file, before, after, reason] of [
   assert.equal(src.split(before).length, 2, 'mutation must target a single statement')
   await assert.rejects(verifyPricingPage({ [file]: src.replace(before, after) }), { name: 'AssertionError', message: reason })
 }
-console.log('PASS · página /pricing, três cartões, capacidade de filmes, seletor real, geo pendente e BRL · 14 mutantes mortos')
+console.log('PASS · página /pricing, três cartões, capacidade mensal de filmes, seletor real, geo pendente e BRL · 15 mutantes mortos')

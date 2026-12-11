@@ -57,7 +57,7 @@ export default function PricingPlanEntry({
           className={selected === tier ? 'ring-2 ring-[var(--accent)]' : undefined}>
           <div className="pricing-plan-entry-plan">
             <h3>{name}</h3>
-            <span>{films} standard {films === 1 ? 'film' : 'films'} · 60 s</span>
+            <span>{films} standard {films === 1 ? 'film' : 'films'} per month · 60 s</span>
           </div>
           <div className="pricing-plan-entry-price">
             {amount === null ? <>
