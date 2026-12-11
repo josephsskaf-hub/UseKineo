@@ -146,7 +146,7 @@ const seeds = [
   }
 ] as const
 export const CITATION_TOOLS: readonly CitationTool[] = seeds.map(p => ({
- ...p, keyword: p.h1, title: p.h1 + ' | Kineo', engine: 'cinematic_ai',
+ ...p, keyword: p.h1, title: p.slug === 'cartoon-youtube-shorts' ? 'Text to Cartoon YouTube Shorts | Kineo AI' : p.h1 + ' | Kineo', engine: 'cinematic_ai',
  engineWhy: 'Review the selected model and credits in Studio before generating.',
  faq: [{q:p.question,a:p.answer},{q:'What should I review before publishing?',a:p.review},{q:'Can I control the narration wording?',a:'Yes. Use an idea for a prepared AI draft or choose Use my script as is for your own narration. Review the text in Studio before generating.'}],
 }))
