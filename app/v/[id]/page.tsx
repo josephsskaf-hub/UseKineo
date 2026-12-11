@@ -376,6 +376,18 @@ export default async function PublicVideoPage({ params }: { params: { id: string
           <MrrShareFooter />
           <ShareVideoButton title={v?.title ?? 'A Short made with Kineo'} />
           <div style={{ marginTop: 10 }}>
+            {ready && (
+              <PublicVideoCtaLink
+                href={remixFilmHref}
+                videoId={params.id}
+                placement="under_player_remix"
+                destination="/studio"
+                remix={remixMeta}
+                style={{ display: 'block', marginBottom: 8, color: '#9fb3c8', fontSize: '0.82rem', textDecoration: 'underline' }}
+              >
+                Make your own version — free →
+              </PublicVideoCtaLink>
+            )}
             <PublicVideoCtaLink
               href={remixHref}
               videoId={params.id}

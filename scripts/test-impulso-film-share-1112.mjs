@@ -19,7 +19,6 @@ const renderPage = async (result, replacements = {}) => {
       'lib/publicVideos.ts': { getPublicVideoResult: async () => result, PUBLIC_BASE_URL: 'https://www.usekineo.com' },
       'lib/scriptLibrary.ts': { getRelatedScripts: async () => ({ vertical: null, related: [] }) },
       'lib/remixPaginas3110Server.ts': { getPublicVideoEngineUsed: async () => null },
-      'app/v/[id]/PublicVideoPlayer.tsx': { __esModule: true, default: ({ src }) => React.createElement('video', { src }) },
       'app/v/[id]/ShareVideoButton.tsx': { __esModule: true, default: Null },
       'app/v/[id]/SharePageBeacon.tsx': { __esModule: true, default: Null },
       'components/growth/MrrShareFooter.tsx': { __esModule: true, default: Null },
@@ -34,6 +33,11 @@ async function assertBlankReferral(replacements) {
   const actual = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>Make one like this<\/a>/g)]
     .map(([, href]) => href.replaceAll('&amp;', '&'))
   assert.deepEqual(actual, [editorHref, editorHref], 'Both public placements must lead to the blank Film editor')
+  const legacy = html.match(/<a\b[^>]*href="([^"]+)"[^>]*>Make your own version — free →<\/a>/)?.[1]
+  assert(legacy, 'The original creator referral path is still offered')
+  const legacyHref = new URL(legacy.replaceAll('&amp;', '&'), 'https://www.usekineo.com')
+  assert.equal(legacyHref.searchParams.get('utm_campaign'), 'public_video_remake')
+  assert.equal(legacyHref.searchParams.get('utm_content'), id)
 }
 await assertBlankReferral()
 const expired = await renderPage({ status: 'ok', video: { ...film, playbackUrl: null } })

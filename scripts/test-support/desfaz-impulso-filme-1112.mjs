@@ -18,6 +18,10 @@ const hunks = [
     "          >\n            Make your own version — free →\n          </PublicVideoCtaLink>"
   ],
   [
+    "          <div style={{ marginTop: 10 }}>\n            {ready && (\n              <PublicVideoCtaLink\n                href={remixFilmHref}\n                videoId={params.id}\n                placement=\"under_player_remix\"\n                destination=\"/studio\"\n                remix={remixMeta}\n                style={{ display: 'block', marginBottom: 8, color: '#9fb3c8', fontSize: '0.82rem', textDecoration: 'underline' }}\n              >\n                Make your own version — free →\n              </PublicVideoCtaLink>\n            )}\n            <PublicVideoCtaLink",
+    "          <div style={{ marginTop: 10 }}>\n            <PublicVideoCtaLink"
+  ],
+  [
     "      >\n        {/* A barra fixa usa a mesma porta do botão principal. */}\n        <PublicVideoCtaLink\n          href={filmCtaHref}\n          videoId={params.id}\n          placement=\"sticky_bar\"\n          destination={filmCtaDestination}\n          remix={ready ? undefined : remixMeta}\n          style={{",
     "      >\n        {/* KINEO-REMIX-PAGINAS-3110 — a barra fixa acompanha a página inteira; ela agora é a MESMA porta do botão\n            principal (Studio preenchido). O remix só de roteiro, sem cadastro, segue logo abaixo do player. */}\n        <PublicVideoCtaLink\n          href={remixFilmHref}\n          videoId={params.id}\n          placement=\"sticky_bar\"\n          destination=\"/studio\"\n          remix={remixMeta}\n          style={{"
   ],
