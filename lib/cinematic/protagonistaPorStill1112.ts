@@ -12,7 +12,7 @@ export type ModoProtagonistaPorStill1112 = 'off' | 'internal' | 'public'
 /** 'internal' (CEO 11/12, 30º envio: "NÃO entra 'public' sem prova" — os blocos 2 e 3 perdem o still próprio já aprovado pelo crítico e nascem
  * do texto com um still de CENA como referência; pode trocar o homem certo por cenário errado). Só a conta da casa até o render de prova
  * (35 s, sem personagem nomeado) dar nota 8+ com o mesmo homem; aí a CEO vira para 'public'. 'off' = o despacho de antes, byte a byte. */
-export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'internal'
+export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'public' // KINEO-PROTAGONISTA-PUBLIC-1112 [CEO 11/12 19:12: PODE IR do kineo 3d 18:36 (FILA-DO-GPT 3344), filme da casa c093560e com o mesmo homem em 9 quadros, regra do dono 11/12: conserto nasce para todas as contas]
 export const PROTAGONISTA_POR_STILL_VERSAO_1112 = 'protagonista_por_still_1112_v1'
 export const PROTAGONISTA_POR_STILL_MAX_CHARS_1112 = 20_000 // = OMNI_PROMPT_MAX_CHARS
 

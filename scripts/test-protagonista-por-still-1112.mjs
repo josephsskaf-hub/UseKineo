@@ -46,7 +46,8 @@ async function bateria(muts = {}) {
   const P = carrega(MOD, muts), D = carrega(DESP, muts), J = carrega(JUIZ, muts)
   const rota = (() => { const s = fs.readFileSync(ROTA, 'utf8').replace(/\r\n/g, '\n'); return muts[ROTA] ? muts[ROTA](s) : s })()
   const r = {}
-  r.P1_chave_internal = P.PROTAGONISTA_POR_STILL_1112 === 'internal' && !P.protagonistaPorStillLigado1112('internal', false) && P.protagonistaPorStillLigado1112('public', false) && !P.protagonistaPorStillLigado1112('off', true) && P.protagonistaPorStillLigado1112('internal', true) && !P.protagonistaPorStillLigado1112('internal', false)
+  // reancorado KINEO-PROTAGONISTA-PUBLIC-1112 [CEO 11/12 19:12]: a chave vai a 'public'; os modos 'internal' e 'off' continuam provados pela função
+  r.P1_chave_public = P.PROTAGONISTA_POR_STILL_1112 === 'public' && !P.protagonistaPorStillLigado1112('internal', false) && P.protagonistaPorStillLigado1112('public', false) && !P.protagonistaPorStillLigado1112('off', true) && P.protagonistaPorStillLigado1112('internal', true) && !P.protagonistaPorStillLigado1112('internal', false)
   // P2 — o defeito de hoje: sem o conserto, 3 blocos i2v com 3 stills diferentes
   const antes = await despacha(D, F40, null)
   r.P2_antes_cada_bloco_seu_still = antes.enviados.length === 3 && antes.enviados.every((x) => x.model === I2V) && new Set(antes.enviados.map((x) => x.input.image_url)).size === 3
@@ -76,9 +77,11 @@ async function bateria(muts = {}) {
     P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true, pessoa: true, noStill: true }, { modo: 'off', casaExata: true }) === null &&
     P.blocosComStillDoProtagonista1112(base3, { descricao: '', naParte1: true, pessoa: true, noStill: true }, CASA) === null &&
     P.blocosComStillDoProtagonista1112(base3.slice(0, 1), { descricao: DESCRICAO, naParte1: true, pessoa: true, noStill: true }, CASA) === null
-  // P9 — chave 'internal': o cliente (conta fora da casa) segue com o despacho de antes — cada bloco com o seu still
+  // P9 — reancorado KINEO-PROTAGONISTA-PUBLIC-1112: com a chave 'public' o cliente (conta fora da casa) recebe o MESMO conserto da casa —
+  // o bloco 1 com o seu still, os blocos 2 e 3 com o still do bloco 1 como referência (era: o cliente seguia com o despacho de antes)
   const cliente = await despacha(D, F40, revisor(J), false, false)
-  r.P9_cliente_fica_como_antes = cliente.res?.ok === true && cliente.res.stillComoReferencia1112 === 0 && cliente.enviados.every((x) => x.model === I2V) && new Set(cliente.enviados.map((x) => x.input.image_url)).size === 3
+  r.P9_cliente_recebe_o_conserto = cliente.res?.ok === true && cliente.res.stillComoReferencia1112 === 2 && cliente.enviados[0].model === I2V &&
+    cliente.enviados.slice(1).every((x) => x.model === REF && JSON.stringify(x.input.image_urls) === JSON.stringify([cliente.enviados[0].input.image_url]))
   // P6 — a fal recusa a referência (4xx): o bloco volta ao SEU still (i2v) e só a linha REFERENCES sai; G2 e a ficha do juiz ficam
   const recusa = await despacha(D, F40, revisor(J), true)
   // reancorado KINEO-PROTAGONISTA-VOLTA-1112 (c): o bloco trocado volta ao pedido ORIGINAL (o mesmo que o despacho sem troca mandaria), byte a byte
@@ -147,8 +150,8 @@ async function bateria(muts = {}) {
 
 const troca = (rel, de, para) => ({ [rel]: (s) => { if (s.split(de).length !== 2) throw new Error(`âncora do mutante ausente: ${de.slice(0, 70)}`); return s.replace(de, para) } })
 const MUTANTES = {
-  M13_chave_public_sem_prova: troca(MOD, "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'internal'", "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'public'"),
-  M1_chave_off: troca(MOD, "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'internal'", "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'off'"),
+  M13_volta_a_internal_sem_a_casa: troca(MOD, "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'public'", "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'internal'"),
+  M1_chave_off: troca(MOD, "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'public'", "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'off'"),
   M2_ignora_parte1: troca(MOD, 'if (!descricao || protagonista.naParte1 !== true || blocos.length < 2) return null', 'if (!descricao || blocos.length < 2) return null'),
   M3_mantem_still_proprio: troca(MOD, "    return { model: GEMINI_OMNI_REF_MODEL_0212, input: { ...resto, prompt: novoPrompt, image_urls: [still] } }", "    return { model: GEMINI_OMNI_REF_MODEL_0212, input: { ...b.input, prompt: novoPrompt, image_urls: [still] } }"),
   M4_sem_ficha_no_texto: troca(MOD, "const novoPrompt = [`${cabecalho.replace(/\\s+$/, '')} ${clausula}`, ...planos].join('\\n')", 'const novoPrompt = prompt'),
