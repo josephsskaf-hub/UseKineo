@@ -848,6 +848,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   useEffect(() => {
     if (!CHECKOUT_EDITOR_RETURN_1112 || !episodeActor || scriptMode === 'clip') return
     const ownerId = episodeActor
+    const filmScriptMode = scriptMode
     function keepForPricing(event: MouseEvent) {
       if (!editorPricingLink(event)) return
       clearEditorCheckout()
@@ -855,7 +856,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
       try {
         sessionStorage.setItem(CARD_ENTRY_DRAFT_KEY, serializeCardEntryDraft({
           ownerId, prompt: finalPrompt, quality: engine === 'fast' ? 'fast' : 'cinematic_ai',
-          duration, mode: engine === 'fast' ? 'fast' : 'cinematic_ai', engine, aspect, language, scriptMode,
+          duration, mode: engine === 'fast' ? 'fast' : 'cinematic_ai', engine, aspect, language, scriptMode: filmScriptMode,
           look: filmLook, publicLookEntry: publicQuickstartLook || searchParams.get('look_source') === 'create_film',
           voiceMode, previewStyle: restoredStyle, at: Date.now(),
         }))
