@@ -52,10 +52,14 @@ function checkMotion(text) {
   assert.match(text, /prefers-reduced-motion:reduce[^}]+animation:none/, 'reduced motion stops all effects')
   assert.match(text, /min-height:44px/)
 }
+function checkSignature(text) {
+  assert.match(text, /\.home-plugin-flight #home-plugin-flight-title\{[^}]*font:400 12px\/1\.5 Arial[^}]*color:#f5e8d7/, 'cabin title must override the home theme and stay light on graphite')
+}
 const html = render()
 checkPlacement(home)
 checkCabin(html)
 checkMotion(css)
+checkSignature(css)
 assert.match(source, /trackEvent\('home_chatgpt_plugin_clicked', \{ surface: 'home', destination: 'plugin_listing' \}\)/)
 assert.match(source, /video.src = film.previewUrl/)
 assert.doesNotMatch(source, /HOME_PLUGIN_FLIGHT_1112|Portal|Hologram|internal/i)
@@ -64,4 +68,5 @@ assert.throws(() => checkCabin(html.replace('flight-window','other-stage')), /se
 assert.throws(() => checkCabin(html.replace(film.posterUrl,'/other.webp')), /curated Porto film/)
 assert.throws(() => checkCabin(render(source.replace('hidden={!playing} muted', 'src={film.previewUrl} muted'))), /before Play/)
 assert.throws(() => checkMotion(css.replace('prefers-reduced-motion:reduce','prefers-reduced-motion:no-preference')), /stops all effects/)
-console.log('PASS · public cabin, placement, curated Porto film, listing, click-to-play and reduced motion · 5/5 mutants')
+assert.throws(() => checkSignature(css.replaceAll('#home-plugin-flight-title', '.intro h2')), /override the home theme/)
+console.log('PASS · public cabin, placement, curated Porto film, listing, click-to-play, reduced motion and title contrast · 6/6 mutants')

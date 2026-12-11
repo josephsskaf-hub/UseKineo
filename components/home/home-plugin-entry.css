@@ -3,8 +3,8 @@
 .home-plugin-flight figure,.home-plugin-flight h2{margin:0}
 .home-plugin-flight .flight-stage{position:relative;isolation:isolate;overflow:hidden;background:#101317;color:#f2efe8;border:1px solid #77674775;border-radius:15px;min-height:498px}
 :root[data-theme=light] .home-plugin-flight .flight-stage{border-color:#a88b62;box-shadow:0 10px 24px #6250352a}
-.home-plugin-flight .intro{position:absolute;z-index:5;top:0;inset-inline:0;padding:24px 23px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.home-plugin-flight .intro h2{font-size:12px;font-weight:400;letter-spacing:.22em;text-transform:uppercase;color:#f5e8d7}
+.home-plugin-flight .intro{position:absolute;z-index:5;top:0;inset-inline:0;padding:24px 23px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(#101317 72%,transparent)}
+.home-plugin-flight #home-plugin-flight-title{font:400 12px/1.5 Arial,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#f5e8d7}
 .home-plugin-flight .cta{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:44px;padding:8px 13px;background:#f3c07d;color:#1c140d;border:1px solid #ffe0af;text-decoration:none;border-radius:6px;font-weight:700;font-size:12px;white-space:nowrap}
 .home-plugin-flight .cta:hover{background:#ffe0a9}
 .home-plugin-flight .cta:focus-visible,.home-plugin-flight .play:focus-visible{outline:3px solid white;outline-offset:4px}
@@ -27,7 +27,7 @@
 @media (prefers-reduced-motion:reduce){.home-plugin-flight *,.home-plugin-flight *::before,.home-plugin-flight *::after{animation:none!important;transition:none!important}}
 @media (max-width:740px){.home-plugin-flight .flight-stage{min-height:515px}}
 @media (max-width:740px){.home-plugin-flight .intro{padding:17px 16px;align-items:flex-start}}
-@media (max-width:740px){.home-plugin-flight .intro h2{font-size:11px;max-width:120px;line-height:1.5}}
+@media (max-width:740px){.home-plugin-flight #home-plugin-flight-title{font-size:11px;max-width:120px}}
 @media (max-width:740px){.home-plugin-flight .cta{font-size:11px}}
 @media (max-width:740px){.home-plugin-flight .bridge{padding:87px 25px 23px;min-height:510px}}
 @media (max-width:740px){.home-plugin-flight .glass{height:345px}}
