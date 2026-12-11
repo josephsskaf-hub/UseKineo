@@ -135,7 +135,7 @@ const STRIP_TONES: Record<StripTone, { text: string; muted: string; line: string
   site: { text: 'var(--text, #0E1116)', muted: 'var(--muted, #5A5F67)', line: 'var(--border, #E4E4E0)', placeholder: 'var(--card, #161618)' },
 }
 
-export function ShowcaseStrip({ titulo, linha, clipes, href, source, tone = 'light', id }: {
+export function ShowcaseStrip({ titulo, linha, clipes, href, source, tone = 'light', id, hideEngineBadges = false }: {
   titulo: string
   linha: string
   clipes: readonly VitrineClipe[]
@@ -143,6 +143,7 @@ export function ShowcaseStrip({ titulo, linha, clipes, href, source, tone = 'lig
   source: string
   tone?: StripTone
   id?: string
+  hideEngineBadges?: boolean
 }) {
   const ref = useRef<HTMLElement | null>(null)
   const [near, setNear] = useState(false)
@@ -198,7 +199,7 @@ export function ShowcaseStrip({ titulo, linha, clipes, href, source, tone = 'lig
                 aria-hidden="true"
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />
-              <span style={badge}>{vitrineSelo(c)}</span>
+              {!hideEngineBadges && <span style={badge}>{vitrineSelo(c)}</span>}
             </a>
             <figcaption style={{ margin: '6px 2px 0', color: t.text, fontSize: 'clamp(0.72rem, 2.4vw, 0.84rem)', fontWeight: 600, lineHeight: 1.3 }}>{c.title}</figcaption>
           </figure>

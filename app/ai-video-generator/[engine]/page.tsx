@@ -1,3 +1,5 @@
+import ArrivalFold from '@/components/seo/ArrivalFold'
+import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
 // KINEO-ENGINE-SEO-2026-08-15 — o cluster de SEO por MOTOR.
 //
 // POR QUE ESTA PÁGINA EXISTE (docs/SPRINT-2026-08-15-10H.md, seção 5):
@@ -158,6 +160,30 @@ export default async function EnginePage({ params }: { params: { engine: string 
     ? ft(OFFER, 'Free with a watermark · no card', OFFER.copy.chip)
     : `${e.name} is unlocked on every account. Its ${e.creditCost}-credit 60-second cost is covered by the ${e.tier} monthly grant; the ${TRIAL_CREDITS_SHOWN}-credit free trial ${TRIAL_CREDITS_SHOWN >= e.creditCost ? 'covers one' : 'does not cover one'}.`
 
+  const heading = <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: '16px 0 0' }}>{e.h1}</h1>
+  const paused = enginePaused(e.param)
+  const fastIdeaForm = e.param === 'fast' && (
+    <TopicGeneratorForm
+            campaign={campaign}
+            source={campaign}
+            formId={kineoOneStarterId}
+            creationIntent="fast"
+            preserveHandoffForSignedIn
+            examples={[
+              'The island nobody is allowed to visit',
+              'The money habit that quietly keeps people broke',
+              'The strange signal scientists still cannot explain',
+            ]}
+            copy={{
+              label: 'What should Kineo 1 make first?',
+              placeholder: 'Type one topic, fact, story or hook',
+              submit: 'Make this with Kineo 1 →',
+              examplesLabel: 'One-click starter ideas',
+              note: 'Your idea stays attached through signup and starts with Kineo 1. Your remaining trial balance stays available for the next test.',
+            }}
+          />
+  )
+
   return (
     <main className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
@@ -178,14 +204,14 @@ export default async function EnginePage({ params }: { params: { engine: string 
           <div style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#0A5CFF', background: '#E8EFFF', borderRadius: 999, padding: '6px 14px' }}>
             {e.name} · {engineCostLabel(e)}
           </div>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: '16px 0 0' }}>{e.h1}</h1>
+          {paused ? heading : (
+            <ArrivalFold heading={heading} form={fastIdeaForm || <ArrivalIdeaForm signupHref={signupUrl} campaign={campaign} />} plans={<Link href="/pricing">See plans &amp; credits</Link>} />
+          )}
           {/* KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — quem chega pelo 301 do Kineo 1 (?from=kineo-1) lê o que mudou; no Seedance o
               botão principal do hero passou a ser a compra direta do Creator (SeedanceHeroActions buyPage). */}
           {params.engine === 'seedance' && !standardH3 && <Kineo1RetiredNotice />}
-          {standardH3 && <BuyerLead2011 kind="h3" />}
-          {standardH3 ? <p style={{ fontSize: '1.02rem', color: '#5A5F67', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{e.intro}</p> : params.engine === 'seedance' ? <CitationDirectAnswer page="seedance" /> : geo && <EngineAnswerLead geo={geo} />}
-          {standardH3 && <BuyerDecision2011 kind="h3" />}
-          {vitrine && <ShowcaseStrip titulo={vitrine.titulo} linha={vitrine.linha} clipes={vitrine.clipes} href={signupUrl} source={campaign} tone="light" />}{/* KINEO-VITRINE-PAGINAS-1011 — os filmes da casa DESTE motor logo abaixo da resposta direta */}
+
+          {vitrine && <ShowcaseStrip titulo={vitrine.titulo} linha={vitrine.linha} clipes={vitrine.clipes} href={signupUrl} source={campaign} tone="light" hideEngineBadges />}{/* KINEO-VITRINE-PAGINAS-1011 — os filmes da casa DESTE motor logo abaixo da resposta direta */}
           <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
           {!enginePaused(e.param) && <PaidEngineBudget slug={params.engine} />}
           {enginePaused(e.param) && (
@@ -194,7 +220,7 @@ export default async function EnginePage({ params }: { params: { engine: string 
               <Link href={publicCreateCtaHref(`/studio?engine=${enginePaused(e.param)!.alternative.key}&intent_campaign=engine_paused`)} style={{ color: '#A35A00', fontWeight: 700 }}>Open {enginePaused(e.param)!.alternative.label} →</Link>
             </div>
           )}
-          {!standardH3 && <p style={{ fontSize: '1.02rem', color: '#5A5F67', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{e.intro}</p>}
+          {paused && !standardH3 && <p style={{ fontSize: '1.02rem', color: '#5A5F67', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{e.intro}</p>}
           {params.engine === 'seedance' || params.engine === 'veo' ? (
             <SeedanceHeroActions signupHref={signupUrl} campaign={campaign} buyPage={params.engine === 'seedance' ? 'seedance' : undefined} />
           ) : <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 22 }}>
@@ -226,29 +252,14 @@ export default async function EnginePage({ params }: { params: { engine: string 
             depois do hero e antes do formulário, com impressão e clique medidos (components/ScriptToSeedanceBridge). */}
         {showSeedanceBridge && <ScriptToSeedanceBridge from="kineo1" />}
 
-        {e.param === 'fast' && (
-          <TopicGeneratorForm
-            campaign={campaign}
-            source={campaign}
-            formId={kineoOneStarterId}
-            creationIntent="fast"
-            preserveHandoffForSignedIn
-            examples={[
-              'The island nobody is allowed to visit',
-              'The money habit that quietly keeps people broke',
-              'The strange signal scientists still cannot explain',
-            ]}
-            copy={{
-              label: 'What should Kineo 1 make first?',
-              placeholder: 'Type one topic, fact, story or hook',
-              submit: 'Make this with Kineo 1 →',
-              examplesLabel: 'One-click starter ideas',
-              note: 'Your idea stays attached through signup and starts with Kineo 1. Your remaining trial balance stays available for the next test.',
-            }}
-          />
-        )}
 
-        <PaginaClaraVitrine titulo={standardH3 ? 'Made with Kineo (usekineo.com)' : undefined} />{/* KINEO-PAGINAS-IA-CLARAS-2110 — a vitrine atual (a mesma da /claude-connector) no lugar das galerias velhas deste motor */}
+
+        {paused && fastIdeaForm}
+        <PaginaClaraVitrine hideEngineBadges titulo={standardH3 ? 'Made with Kineo (usekineo.com)' : undefined} />{/* KINEO-PAGINAS-IA-CLARAS-2110 — a vitrine atual (a mesma da /claude-connector) no lugar das galerias velhas deste motor */}
+          {standardH3 && <BuyerLead2011 kind="h3" />}
+          {standardH3 ? <p style={{ fontSize: '1.02rem', color: '#5A5F67', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{e.intro}</p> : params.engine === 'seedance' ? <CitationDirectAnswer page="seedance" /> : geo && <EngineAnswerLead geo={geo} />}
+          {standardH3 && <BuyerDecision2011 kind="h3" />}
+        {!paused && !standardH3 && <p style={{ fontSize: '1.02rem', color: '#5A5F67', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{e.intro}</p>}
         {standardH3 ? <H3TurboDetails /> : params.engine === 'seedance' ? <CitationDetails page="seedance" /> : null}
         <p style={{ textAlign: 'center', margin: '16px 0 0', fontSize: '0.85rem' }}>
           <Link href="/made-with-kineo" style={{ color: '#0A5CFF', textDecoration: 'none', fontWeight: 700 }}>See the 20 best across every engine →</Link>
