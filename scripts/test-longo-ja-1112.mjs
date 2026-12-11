@@ -36,6 +36,14 @@ const HISTORIA_QUE_FICA = [
   'Her phone lights up with a message from him.',
   'A strange light appears over the lake.',
   'She had a flashback to that winter night.',
+  // KINEO-RUBRICA-ESTREITA-1112 — as 7 frases de história que a CEO testou (16:01): ficam
+  'Cut to the chase, he never loved her.',
+  'Her text appears on my phone at midnight.',
+  'Transition to adulthood is never easy.',
+  'Zoom in on the details and you see the truth.',
+  'Music: it was the only thing that kept him alive.',
+  'His handle appears in every thread.',
+  'The banner appears above the stadium as fans cheer.',
 ]
 const RUBRICAS_QUE_SAEM = [
   'Cut to the airport.',

@@ -23,17 +23,21 @@ export function rubricaLigada1112(modo: ModoRubrica1112 = RUBRICA_NAO_VIRA_FALA_
 }
 
 // Elemento gráfico de TELA (nunca gente, bicho ou objeto da história).
-const ELEMENTO_DE_TELA = String.raw`(?:logo|logotype|title(?:\s+card)?|caption|subtitle|on[- ]?screen\s+text|text(?:\s+overlay)?|graphic|banner|overlay|lower[- ]third|end\s+card|end\s+screen|watermark|hashtag|username|handle|progress\s+bar|call[- ]to[- ]action|cta|thumbnail|split[- ]screen|freeze[- ]frame)s?`
+// KINEO-RUBRICA-ESTREITA-1112 [CEO 11/12 16:01: "ehRubrica1112 tira frase de HISTÓRIA"] — saíram da lista o que a história usa:
+// text (sozinho), banner, handle, username; os possessivos (his/her/their/its/our) no artigo; music/visual/cut/graphic/overlay
+// como rótulo; transition/wipe/pan/zoom como verbo de montagem; e a montagem só conta em oração curta, sem vírgula nem verbo.
+const ELEMENTO_DE_TELA = String.raw`(?:logo|logotype|title(?:\s+card)?|caption|subtitle|on[- ]?screen\s+text|text\s+overlay|graphic|overlay|lower[- ]third|end\s+card|end\s+screen|watermark|hashtag|progress\s+bar|call[- ]to[- ]action|cta|thumbnail|split[- ]screen|freeze[- ]frame)s?`
 const VERBO_DE_ENTRADA = String.raw`(?:appears?|appearing|pops?\s+up|popping\s+up|fades?\s+in|fading\s+in|flashes|flashing|slides?\s+in|sliding\s+in|comes?\s+up|shows?\s+up|is\s+shown|are\s+shown|is\s+displayed|are\s+displayed|zooms?\s+in|animates?\s+in|flickers?\s+on|lights?\s+up\s+(?:on|across)\s+the\s+screen)`
 
 const RUBRICAS_1112: ReadonlyArray<RegExp> = [
   // "an Instagram logo appears", "the title fades in", "a big red subtitle pops up", "the TikTok logo is shown"
-  new RegExp(String.raw`\b(?:an?|the|our|its|their|his|her|one|big|bold|final)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,4}${ELEMENTO_DE_TELA}\s+(?:then\s+|slowly\s+|suddenly\s+|briefly\s+)?${VERBO_DE_ENTRADA}\b`, 'iu'),
+  new RegExp(String.raw`\b(?:an?|the|one|big|bold|final)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,4}${ELEMENTO_DE_TELA}\s+(?:then\s+|slowly\s+|suddenly\s+|briefly\s+)?${VERBO_DE_ENTRADA}\b`, 'iu'),
   // "on screen, the words …", "on-screen: …", "text on screen: …", "Caption: …", "SFX: …", "Title card: …"
-  /^\s*(?:on[- ]?screen|text\s+on\s+screen|on[- ]?screen\s+text|caption|subtitle|title(?:\s+card)?|sfx|music|transition|b-?roll|visual|scene\s*\d*|shot\s*\d*|cut|graphic|overlay|end\s+card)\s*[:\-–—]/iu,
+  /^\s*(?:on[- ]?screen|text\s+on\s+screen|on[- ]?screen\s+text|caption|subtitle|title\s+card|sfx|b-?roll|scene\s*\d+|shot\s*\d+|end\s+card)\s*[:\-–—]/iu,
   /^\s*on[- ]?screen\s*,/iu,
   // verbo de MONTAGEM no começo da oração: "Cut to the airport.", "Fade to black.", "Smash cut to …", "Dissolve to …"
-  /^\s*(?:smash\s+cut|match\s+cut|hard\s+cut|jump\s+cut|cut|dissolve|fade|transition|wipe|pan|zoom)\s+(?:to|in|out|into|on|onto|over|back)\b/iu,
+  // só oração curta (até 6 palavras), sem vírgula e sem verbo de história: "Cut to the chase, he never loved her." fica
+  /^\s*(?:smash\s+cut|match\s+cut|hard\s+cut|jump\s+cut|cut|dissolve|fade)\s+(?:to|in|out|into|back)\b(?!\s+the\s+chase)(?:\s+[^\s,;:]+){0,4}?\s*[.!…]*$/iu,
   // "Flashback to autumn leaves..." (o mesmo 4af81525, ~5 s): rubrica de montagem narrada
   /^\s*(?:flashback|flash[- ]forward|back\s+to\s+the\s+present)\s*(?:to\b|[:.,…]|$)/iu,
   /^\s*(?:close-?up|extreme\s+close-?up|wide\s+shot|medium\s+shot|aerial\s+shot|establishing\s+shot|tracking\s+shot|over[- ]the[- ]shoulder\s+shot|slow[- ]motion\s+shot)\s+(?:of|on)\b/iu,
