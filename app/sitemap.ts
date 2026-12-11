@@ -488,7 +488,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
   }
   const lote1Entries = LOTE1_LANDING_PATH_LIST.map((path) => ({
     url: `${BASE}${path}`,
-    lastModified: path === '/ai-short-film-generator' ? new Date(`${SHORT_FILM_REVIEWED_ISO}T12:00:00.000Z`) : LOTE1_LAST_MODIFIED,
+    lastModified: path === '/ai-short-film-generator' ? new Date(`${SHORT_FILM_REVIEWED_ISO}T22:15:00.000Z`) : LOTE1_LAST_MODIFIED,
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }))
