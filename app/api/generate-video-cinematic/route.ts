@@ -223,6 +223,7 @@ import { montarContrato, aplicarContrato, severidadeDe } from '@/lib/cinematic/s
 import { alignShotsToSpeech, SPEECH_IMAGE_ALIGN_EVENT, SPEECH_IMAGE_ALIGN_VERSION, type AlignReport } from '@/lib/cinematic/speechImageAlign' // KINEO-FALA-X-IMAGEM-2026-09-16
 import { fal } from '@fal-ai/client'
 import { generateScenes, shortCaptionFromVoiceover, expandVoiceoversToTargets, appendNarrationToTargets, FILLER_LINE_RE } from '@/lib/runway'
+import { juizDoMultiBloco1112, JUIZ_MULTIBLOCO_EVENTO_1112 } from '@/lib/cinematic/juizMultiBloco1112' // KINEO-JUIZ-MULTIBLOCO-1112
 import { roteiroSemRubrica1112, cenasSemRubrica1112, rubricaLigada1112, RUBRICA_NAO_VIRA_FALA_1112, RUBRICA_NAO_VIRA_FALA_VERSAO_1112, RUBRICA_NAO_VIRA_FALA_EVENTO_1112 } from '@/lib/cinematic/rubricaNaoViraFala1112' // KINEO-RUBRICA-NAO-VIRA-FALA-1112
 import { escreverIdeiaNoServidor, cenasSemMetaTexto, CENA_META_TEXTO_EVENTO } from '@/lib/meta95/ideiaNoEscritor' // KINEO-META95-IDEIA-1910 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — a ideia solta passa pelo escritor marcado e a fala segue verbatim
 import { POST as escritorMarcadoDoGenerateScript } from '@/app/api/generate-script/route' // KINEO-META95-IDEIA-1910 — o MESMO escritor do /api/generate-script (prompt, régua por motor, recusa, filme curto, script_written com a ideia)
@@ -4180,6 +4181,14 @@ ${prompt}`) } catch { return null } })()
     // (G7 OMNI_HERANCA_SEGUNDO_0812 'public' → herança do 1º e do 2º personagem em todo bloco; G1 e G3 'internal' → só a casa, como antes).
     // Antes: guias0812 = casaExata0212, e o cliente nunca chegava à chave do G7; o despacho da fala longa do assinante nem passava o campo.
     const guiasOmniMultiBloco1112 = casaExata0212 || OMNI_HERANCA_SEGUNDO_0812 === 'public'
+    // KINEO-JUIZ-MULTIBLOCO-1112 [CEO 11/12 15:32 · QUALIDADE 2] — o juiz do multibloco: confere os pedidos de bloco (texto de tela, rubrica, mesmo
+    // personagem, fecho no último, estilo em todos), conserta UMA vez e segue; grava juiz_multibloco_verdict. Os dois despachos do multibloco o recebem.
+    const revisarBlocos1112 = async (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean }) => {
+      const v = await juizDoMultiBloco1112({ ...e, casaExata: casaExata0212 })
+      if (!v) return null
+      void writeServerEvent({ name: JUIZ_MULTIBLOCO_EVENTO_1112, userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: v.versao, generation_id: generationId, modo: 'observe_conserta', blocos: e.blocos.length, com_referencia: e.temReferencia, aprovado: v.falhas.length === 0, falhas: v.falhas, consertos: v.consertos, sem_espaco: v.semEspaco, protagonista_descrito: Boolean(v.protagonista), motivo_protagonista: v.motivoProtagonista, usd: Number(v.usd.toFixed(6)), ms: v.ms, mudou: v.mudou } }).catch(() => {})
+      return v.mudou ? { prompts: v.prompts, narracoes: v.narracoes } : null
+    }
     const porta0212Base: PortaDoFilme15s0212 | null = KLING4_TRIAL_LIVE ? portaDoFilme15s0212({ ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212), filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, // KINEO-FILME-15S-SEM-H3-0212
       desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /* KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o template /kids-cartoon também fica fora da porta (só o preço mudou, não o motor) */, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
       admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FILME-15S-SEM-H3-0212
@@ -9356,6 +9365,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           modo: 'public',
           casaExata: casaExata0212,
           guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo
+          revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112
           ehStandard: ehStandardAssinante0712,
           estrelaAtiva,
           segundosAlvo: planoFalaLonga0712.segundosNecessarios,
@@ -9450,6 +9460,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           casaExata: casaExata0212,
           guias0812: guiasOmniMultiBloco1112, // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 (era casaExata0212)
           palavrasPorSegundo: narrationRate.wordsPerSecond, // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua do filme (reguaDoMultiBloco0912); a chave 'internal' só liga na casa
+          revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112
           ehStandard: ehStandardMultiBloco0612,
           estrelaAtiva,
           segundosAlvo: duration,

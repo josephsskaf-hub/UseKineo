@@ -150,6 +150,8 @@ export async function despacharOmniMultiBloco0612(args: {
   palavrasPorSegundo?: number | null
   submit: SubmitBlocoOmni0612
   onPost?: () => void
+  /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
+  revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean }) => Promise<{ prompts: string[]; narracoes: string[] } | null>
 }): Promise<DespachoOmniMultiBlocoResultado0612 | null> {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
   if (!omniMultiBlocoLigado(modo, args.casaExata)) return null
@@ -167,6 +169,15 @@ export async function despacharOmniMultiBloco0612(args: {
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   })
   if (!plano || plano.blocos.length < 2) return null
+  if (args.revisarBlocos1112) { // KINEO-JUIZ-MULTIBLOCO-1112 [CEO 11/12 15:32] — o juiz lê o plano REAL (os pedidos de bloco) antes de pagar; nunca bloqueia
+    try {
+      const temReferencia = plano.blocos.some((b) => Array.isArray((b.input as { image_urls?: unknown }).image_urls) && ((b.input as { image_urls: unknown[] }).image_urls.length > 0))
+      const rev = await args.revisarBlocos1112({ blocos: plano.blocos.map((b) => ({ prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco })), estiloVisual: args.estiloVisual ?? null, temReferencia })
+      if (rev && rev.prompts.length === plano.blocos.length && rev.prompts.every((p) => typeof p === 'string' && p.trim().length > 0)) {
+        plano.blocos.forEach((b, i) => { b.input = { ...b.input, prompt: rev.prompts[i] }; if (typeof rev.narracoes[i] === 'string' && rev.narracoes[i].trim()) b.narracaoDoBloco = rev.narracoes[i] })
+      }
+    } catch { /* o juiz nunca derruba o despacho */ }
+  }
 
   let posts = 0
   let fallbacksSemRef = 0

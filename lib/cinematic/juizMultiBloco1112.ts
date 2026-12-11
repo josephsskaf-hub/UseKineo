@@ -1,0 +1,229 @@
+// KINEO-JUIZ-MULTIBLOCO-1112 [CEO 11/12 15:32 · QUALIDADE 2; dono: "2 tarefas para melhorar a qualidade dos vídeos"]
+// Fato (assinante c38b31d9, generation 684be862, 35 s, Omni em 3 blocos): o juiz do plano saiu cego (juiz_plano_verdict
+// {motivo:'plano_vazio', cenas:0, caminho:'classico'}) — no filme longo ninguém conferia o pedido antes de pagar os blocos.
+// E a autópsia dos 3 Omni multibloco de 11/12 (CEO 15:37): todo defeito grande cai na troca de bloco (o protagonista muda de
+// pessoa, texto garatujado, legenda final cortada, rubrica lida).
+//
+// Este juiz lê o PLANO REAL do multibloco (os 2 a 4 pedidos de bloco que vão ao Gemini) e confere, antes do 1º POST:
+//   texto_na_tela  — a cláusula sem texto de tela (G2) em todo bloco;
+//   rubrica        — nenhuma rubrica de tela/montagem ("a logo appears", "cut to", "[Pexels: …]") nos planos nem na fala do bloco;
+//   personagem     — com referência: todo bloco cita a referência; sem referência e com protagonista: a MESMA descrição do
+//                    protagonista em todo bloco (a descrição sai de UMA chamada gpt-4o-mini, ~US$ 0,0005, só nesse caso);
+//   fecho          — o último bloco traz o fecho do filme ("Final shot of the whole film…");
+//   estilo         — o estilo pedido (o look) em todo bloco.
+// Regra no código, não no modelo: o modelo só DESCREVE o protagonista; quem decide falha e conserto é este módulo.
+// Reprovou: reescreve o pedido do bloco UMA vez (só acrescenta cláusula ou tira frase de rubrica) e segue. Nunca bloqueia o
+// filme: erro, prazo ou falta de chave = o plano de antes, intocado. Evento juiz_multibloco_verdict (a rota grava).
+import { OMNI_CLAUSULA_SEM_DIALOGO_CAIXA_0812, OMNI_SEM_DIALOGO_E_CAIXA_0812 } from './motoresGuias0812'
+import { OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from './omniLongoContinuidade0912'
+import { ehRubrica1112, falaSemRubrica1112 } from './rubricaNaoViraFala1112'
+
+export type ModoJuizMultiBloco1112 = 'off' | 'internal' | 'public'
+/** 'public' em observar + consertar (CEO 15:32). 'off' = o despacho de antes, byte a byte. */
+export const JUIZ_MULTIBLOCO_1112: ModoJuizMultiBloco1112 = 'public'
+export const JUIZ_MULTIBLOCO_VERSAO_1112 = 'juiz_multibloco_1112_v1'
+export const JUIZ_MULTIBLOCO_EVENTO_1112 = 'juiz_multibloco_verdict'
+export const JUIZ_MULTIBLOCO_TETO_MS_1112 = 3_500
+export const JUIZ_MULTIBLOCO_MAX_CHARS_1112 = 20_000 // = OMNI_PROMPT_MAX_CHARS (lib/cinematic/omniMultiBloco0612.ts)
+export const MARCA_PROTAGONISTA_1112 = 'MAIN CHARACTER (the same single person in every Part of this film, never a different face, age or body):'
+
+export function juizMultiBlocoLigado1112(modo: ModoJuizMultiBloco1112 = JUIZ_MULTIBLOCO_1112, casaExata = false): boolean {
+  return modo === 'public' || (modo === 'internal' && casaExata)
+}
+
+export type FalhaMultiBloco1112 = 'texto_na_tela' | 'rubrica' | 'personagem' | 'fecho' | 'estilo'
+export type BlocoParaJuiz1112 = { prompt: string; narracaoDoBloco: string }
+export type EntradaJuizMultiBloco1112 = {
+  blocos: readonly BlocoParaJuiz1112[]
+  /** O estilo que a rota mandou (styleAnchor.lookPhrase + suffix) — o mesmo que o montador põe em "STYLE: …". */
+  estiloVisual?: string | null
+  temReferencia: boolean
+  /** Sem referência: a descrição do protagonista (do modelo); null = o filme não tem protagonista recorrente. */
+  protagonista?: string | null
+}
+export type VereditoMultiBloco1112 = {
+  falhas: Array<{ bloco: number; tipo: FalhaMultiBloco1112 }>
+  consertos: Array<{ bloco: number; tipo: FalhaMultiBloco1112 }>
+  semEspaco: Array<{ bloco: number; tipo: FalhaMultiBloco1112 }>
+  prompts: string[]
+  narracoes: string[]
+  mudou: boolean
+}
+
+const limpa = (t: unknown): string => String(t ?? '').replace(/\s+/g, ' ').trim()
+const trechoDoEstilo = (estilo: string): string => limpa(estilo).slice(0, 40).toLowerCase()
+
+/** O cabeçalho (1ª linha) e os planos ("a-b s (shot n, hard cut): …"). */
+function partes(prompt: string): { cabecalho: string; planos: string[] } {
+  const linhas = String(prompt ?? '').split('\n')
+  return { cabecalho: linhas[0] ?? '', planos: linhas.slice(1) }
+}
+const juntar = (cabecalho: string, planos: readonly string[]): string => [cabecalho, ...planos].join('\n')
+
+/** Texto do plano sem o rótulo de tempo — onde a rubrica pode ter entrado. */
+const CORPO_DO_PLANO = /^(\s*\d+(?:\.\d+)?-\d+(?:\.\d+)?\s*s\s*\([^)]*\):\s*)([\s\S]*)$/
+
+function planoSemRubrica(plano: string): { plano: string; tirou: boolean } {
+  const m = CORPO_DO_PLANO.exec(plano)
+  if (!m) return { plano, tirou: false }
+  const r = falaSemRubrica1112(m[2])
+  if (r.removidas.length === 0 || !r.texto.trim()) return { plano, tirou: false } // plano que ficaria vazio fica como está
+  return { plano: m[1] + r.texto, tirou: true }
+}
+
+/** Confere o plano e conserta UMA vez. Puro: não chama rede. */
+export function julgarEConsertarBlocos1112(e: EntradaJuizMultiBloco1112): VereditoMultiBloco1112 {
+  const falhas: VereditoMultiBloco1112['falhas'] = []
+  const consertos: VereditoMultiBloco1112['consertos'] = []
+  const semEspaco: VereditoMultiBloco1112['semEspaco'] = []
+  const n = e.blocos.length
+  const estilo = limpa(e.estiloVisual)
+  const protagonista = limpa(e.protagonista).replace(/[.\s]+$/, '')
+  const prompts: string[] = []
+  const narracoes: string[] = []
+  e.blocos.forEach((bloco, i) => {
+    let { cabecalho, planos } = partes(bloco.prompt)
+    let narracao = String(bloco.narracaoDoBloco ?? '')
+    const acrescenta = (tipo: FalhaMultiBloco1112, clausula: string) => {
+      falhas.push({ bloco: i, tipo })
+      const novo = `${cabecalho.replace(/\s+$/, '')} ${clausula}`
+      if (juntar(novo, planos).length > JUIZ_MULTIBLOCO_MAX_CHARS_1112) { semEspaco.push({ bloco: i, tipo }); return }
+      cabecalho = novo
+      consertos.push({ bloco: i, tipo })
+    }
+    // texto_na_tela (G2) — só quando a chave do G2 não foi desligada de propósito
+    if (OMNI_SEM_DIALOGO_E_CAIXA_0812 !== 'off' && !bloco.prompt.includes(OMNI_CLAUSULA_SEM_DIALOGO_CAIXA_0812)) acrescenta('texto_na_tela', OMNI_CLAUSULA_SEM_DIALOGO_CAIXA_0812)
+    // rubrica — nos planos e na fala do bloco (a legenda do bloco sai dela)
+    const limpos = planos.map(planoSemRubrica)
+    const r = falaSemRubrica1112(narracao)
+    if (limpos.some((p) => p.tirou) || (r.removidas.length > 0 && r.texto.trim())) {
+      falhas.push({ bloco: i, tipo: 'rubrica' })
+      planos = limpos.map((p) => p.plano)
+      if (r.removidas.length > 0 && r.texto.trim()) narracao = r.texto
+      consertos.push({ bloco: i, tipo: 'rubrica' })
+    }
+    // personagem
+    if (e.temReferencia) {
+      if (!/reference image|<IMAGE_REF_\d>|REFERENCES:/i.test(bloco.prompt)) acrescenta('personagem', 'Keep the same main character as the first reference image, with the exact same face, age and hair.')
+    } else if (protagonista && !bloco.prompt.includes(MARCA_PROTAGONISTA_1112)) {
+      acrescenta('personagem', `${MARCA_PROTAGONISTA_1112} ${protagonista}.`)
+    }
+    // fecho — o último bloco de um filme em 2+ blocos
+    if (n > 1 && i === n - 1 && !/Final shot of the whole film/i.test(bloco.prompt)) acrescenta('fecho', OMNI_LONGO_CLAUSULA_DESFECHO_0912)
+    // estilo
+    if (estilo && !bloco.prompt.toLowerCase().includes(trechoDoEstilo(estilo))) acrescenta('estilo', `STYLE: ${estilo}.`)
+    prompts.push(juntar(cabecalho, planos))
+    narracoes.push(narracao)
+  })
+  const mudou = prompts.some((p, i) => p !== e.blocos[i].prompt) || narracoes.some((t, i) => t !== String(e.blocos[i].narracaoDoBloco ?? ''))
+  return { falhas, consertos, semEspaco, prompts, narracoes, mudou }
+}
+
+// ── o protagonista sem referência (a única pergunta ao modelo) ──
+
+export const PROTAGONISTA_SISTEMA_1112 =
+  'You read the text plan of a short vertical film that is rendered in separate parts. Decide whether ONE main recurring ' +
+  'person or animal carries the story across the parts. If yes, write a fixed visual identity for that character in at most ' +
+  '25 words: approximate age, gender, build, skin tone, hair, face details and clothing, using what the text says and choosing ' +
+  'concrete plausible details where it is silent. Never write a name, never a real or famous person, never a brand. If the film ' +
+  'has no recurring main character (a montage of places, objects or crowds), answer has_main_character false.'
+export const PROTAGONISTA_SCHEMA_1112 = {
+  name: 'protagonista',
+  strict: true,
+  schema: {
+    type: 'object',
+    additionalProperties: false,
+    properties: { has_main_character: { type: 'boolean' }, description: { type: 'string' } },
+    required: ['has_main_character', 'description'],
+  },
+} as const
+
+/** A descrição que sai do modelo só entra se for curta, sem nome próprio inventado e sem marca de outra regra. */
+export function descricaoAceita1112(bruto: unknown): string | null {
+  if (!bruto || typeof bruto !== 'object') return null
+  const b = bruto as { has_main_character?: unknown; description?: unknown }
+  if (b.has_main_character !== true) return null
+  const d = limpa(b.description).replace(/[.\s]+$/, '')
+  if (!d || d.length < 12) return null
+  if (d.split(/\s+/).length > 32) return null
+  if (/[<>@\[\]]|reference image|https?:/i.test(d)) return null
+  return d
+}
+
+export async function descreverProtagonista1112(args: {
+  texto: string
+  apiKey?: string | null
+  fetchImpl?: typeof fetch
+  timeoutMs?: number
+  model?: string
+}): Promise<{ descricao: string | null; motivo: string; usd: number; ms: number }> {
+  const inicio = Date.now()
+  const key = args.apiKey ?? (typeof process !== 'undefined' ? process.env.OPENAI_API_KEY : undefined)
+  if (!key) return { descricao: null, motivo: 'sem_chave', usd: 0, ms: 0 }
+  const texto = String(args.texto ?? '').slice(0, 6000)
+  if (!texto.trim()) return { descricao: null, motivo: 'sem_texto', usd: 0, ms: 0 }
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), Math.max(200, args.timeoutMs ?? JUIZ_MULTIBLOCO_TETO_MS_1112))
+  try {
+    const res = await (args.fetchImpl ?? fetch)('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model: args.model ?? 'gpt-4o-mini',
+        temperature: 0.2,
+        seed: 11,
+        max_tokens: 120,
+        response_format: { type: 'json_schema', json_schema: PROTAGONISTA_SCHEMA_1112 },
+        messages: [{ role: 'system', content: PROTAGONISTA_SISTEMA_1112 }, { role: 'user', content: texto }],
+      }),
+    })
+    const ms = Date.now() - inicio
+    if (!res.ok) return { descricao: null, motivo: `http_${res.status}`, usd: 0, ms }
+    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } }
+    const usd = ((data.usage?.prompt_tokens ?? 0) * 0.15 + (data.usage?.completion_tokens ?? 0) * 0.6) / 1e6
+    let bruto: unknown = null
+    try { bruto = JSON.parse(data.choices?.[0]?.message?.content ?? '') } catch { return { descricao: null, motivo: 'json_invalido', usd, ms } }
+    const descricao = descricaoAceita1112(bruto)
+    return { descricao, motivo: descricao ? 'ok' : 'sem_protagonista', usd, ms }
+  } catch (err) {
+    return { descricao: null, motivo: (err as { name?: string })?.name === 'AbortError' ? 'prazo' : 'erro', usd: 0, ms: Date.now() - inicio }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** O texto que o modelo lê: os planos e a fala de todos os blocos, sem os cabeçalhos técnicos. */
+export function textoParaOProtagonista1112(blocos: readonly BlocoParaJuiz1112[]): string {
+  return blocos.map((b, i) => `PART ${i + 1}\nNarration: ${limpa(b.narracaoDoBloco)}\nShots:\n${partes(b.prompt).planos.join('\n')}`).join('\n\n')
+}
+
+/**
+ * O juiz inteiro (o que o despacho chama antes do 1º POST). Nunca lança: qualquer erro devolve o plano de antes e o motivo.
+ */
+export async function juizDoMultiBloco1112(args: {
+  blocos: readonly BlocoParaJuiz1112[]
+  estiloVisual?: string | null
+  temReferencia: boolean
+  modo?: ModoJuizMultiBloco1112
+  casaExata?: boolean
+  descrever?: (texto: string) => Promise<{ descricao: string | null; motivo: string; usd: number; ms: number }>
+}): Promise<(VereditoMultiBloco1112 & { versao: string; protagonista: string | null; motivoProtagonista: string; usd: number; ms: number }) | null> {
+  if (!juizMultiBlocoLigado1112(args.modo ?? JUIZ_MULTIBLOCO_1112, args.casaExata === true)) return null
+  const inicio = Date.now()
+  try {
+    let protagonista: string | null = null
+    let motivoProtagonista = 'com_referencia'
+    let usd = 0
+    if (!args.temReferencia && args.blocos.length > 1) {
+      const d = await (args.descrever ?? ((texto) => descreverProtagonista1112({ texto })))(textoParaOProtagonista1112(args.blocos))
+      protagonista = d.descricao
+      motivoProtagonista = d.motivo
+      usd = d.usd
+    }
+    const v = julgarEConsertarBlocos1112({ blocos: args.blocos, estiloVisual: args.estiloVisual, temReferencia: args.temReferencia, protagonista })
+    return { ...v, versao: JUIZ_MULTIBLOCO_VERSAO_1112, protagonista, motivoProtagonista, usd, ms: Date.now() - inicio }
+  } catch {
+    return null
+  }
+}

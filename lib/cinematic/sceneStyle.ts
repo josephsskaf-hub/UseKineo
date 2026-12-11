@@ -70,6 +70,7 @@ const DESENHO_CJK_0312 = '(?:動畫|动画|卡通|動漫|动漫|Q版|q版|アニ
 export const DRAWN_LOOK_PATTERNS: ReadonlyArray<RegExp> = [
   /\b(3d|3-d)\s*(animated|animation|cartoon)\b|\b(animation|animated)\s*(3d|3-d)\b|\bpixar\b|\bdisney[- ]style\b|\bcartoons?\b|\bnursery rhyme\b|\bkids'? (song|cartoon)\b|\banimated (short|film|story|video|cartoon)\b/i,
   /\b(animated|animation|anime|manga|dreamworks|claymation|stop[- ]motion|2d animated|comic book style)\b/i,
+  /\b(?:roblox|minecraft|lego)[- ]style\b|\blow[- ]poly\b|\bvoxel\b|\bblocky\s+(?:humanoid\s+)?(?:characters?|figures?|avatars?|humanoids?|people)\b/i, // KINEO-JUIZ-MULTIBLOCO-1112 [c38b31d9, 11/12: "Roblox-style animated short in low-poly 3D"; "a Roblox-style short" saía fotorreal]
   // Línguas com acento: fronteira por \p{L} (com a flag u) — o \b do JS não enxerga "é", "ã", "ç", "ó", "ü".
   /(?<![\p{L}])(desenho animado|desenhos animados|animação|animacao|estilo anime|estilo cartoon)(?![\p{L}])/iu, // pt
   /(?<![\p{L}])(dibujos animados|dibujo animado|animación|animacion|caricatura|estilo anime)(?![\p{L}])/iu, // es
