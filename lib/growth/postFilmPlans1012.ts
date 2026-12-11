@@ -1,6 +1,6 @@
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 
-export const POST_FILM_PLANS_1012 = false
+export const POST_FILM_PLANS_1012 = true
 
 type Evidence = {
   freeAccount: boolean
