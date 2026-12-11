@@ -6,7 +6,7 @@ import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { trackEvent } from '@/lib/analytics'
 import { HomePluginOpening } from '@/components/home/HomePluginEntry'
 
-const pilot: { pluginLayout: 'console' | 'tabs' | 'caption' } = { pluginLayout: 'console' }
+const pilot: { pluginLayout: 'console' | 'tabs' | 'caption' } = { pluginLayout: 'caption' }
 // KINEO-SITE-NOVO-NAVIO-0812 [dono 08/12 15:08: "não vende mais Kling 2,5 ... quando eu vi essa tela, eu pensei que ela era um vídeo.
 // Eu quero que tenha um vídeo que a gente fez ... dessa tempestade rodando"] — o topo troca o filme de 07/09 (Kling 2.5) pelo filme da
 // casa de 08/12 (videos ff52f3d4, conta da casa, 15 s, engine_used 'omni', quality_mode 'cinematic_ai'), tocando sozinho e mudo.
