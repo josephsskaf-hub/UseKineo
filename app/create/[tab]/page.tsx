@@ -27,6 +27,7 @@ import StudioNaMoldura from '@/components/create/StudioNaMoldura' // KINEO-STUDI
 import { campanhaDaCaixa, motorDaCaixa } from '@/lib/growth/studioSimples' // KINEO-STUDIO-NA-MOLDURA-1011 · KINEO-ENTRADAS-TELA-NOVA-1011: campanhaDaCaixa
 import { ideiaDoLink } from '@/lib/growth/ideiaDaPagina' // KINEO-ENTRADAS-TELA-NOVA-1011
 import { effectTemplateHref, cartoonArrivalSupported, destinoDaChegada, filmParamsSupported, queryDaChegada } from '@/lib/create/entry' // KINEO-ENTRADAS-TELA-NOVA-1011 · KINEO-ENTRADAS-CARTOES-1011: ads/cartoon
+import { recordCreateEntryLegacyRedirect } from '@/lib/create/legacyRedirectEvent' // CREATE-ENTRY-REDIRECTED-LEGACY-1012
 import AbaComChegada from './AbaComChegada' // KINEO-ENTRADAS-CARTOES-1011
 import StudioIdeaArrival from '@/components/StudioIdeaArrival' // KINEO-ENTRADAS-TELA-NOVA-1011
 import ClipNaMoldura from '@/components/create/ClipNaMoldura' // KINEO-CLIP-NA-MOLDURA-1011
@@ -98,7 +99,12 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     if (params.tab === 'cartoon' && typeof arrival.example === 'string') delete arrival.example
     if (params.tab === 'cartoon' && isKidsCharacterId(arrival.character, true)) delete arrival.character
   }
-  if (params.tab === 'film' && !filmParamsSupported(arrival, { arrival: true })) redirect(`/studio?${query}`)
+  if (params.tab === 'film' && !filmParamsSupported(arrival, { arrival: true })) {
+    let reqHeaders: Headers | null = null
+    try { reqHeaders = headers() } catch {}
+    await recordCreateEntryLegacyRedirect({ tab: 'film', dest: '/studio', searchParams, headers: reqHeaders })
+    redirect(`/studio?${query}`)
+  }
   // KINEO-ENTRADAS-CARTOES-1011 [fundador 10/11: "Make my ad", "Make my UGC ad" e "Make my cartoon" abriram a tela ANTIGA] — Ads e Cartoon
   // guardam a chegada que sabem repassar (a MESMA régua da entrada: entry + atribuição); qualquer outro dado volta ao destino de hoje intacto.
   // KINEO-ADS-PESSOA-FALANDO-TELA-1211 [dono 12/11: "não adianta ter os vídeos e o cara não conseguir fazer"] — o anúncio com a pessoa FALANDO, na aba Ads
@@ -109,7 +115,12 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     if (quem && pessoaFalandoLigado(KINEO_ADS_PESSOA_FALANDO, isAdsInternalEmail(quem.email))) return wrapSiteNovo(quem.email, <CreateShell tab="ads" signedIn showRecreate={abaRecreateVisivel(quem.email) /* KINEO-CLIP-RECREATE-JUNTOS-1511 — era recreateVisible */} showClip={clipNaMolduraVisivel(quem.email)} painel={<PessoaFalandoPainel />} />)
   }
 
-  if (query && params.tab === 'cartoon' && !cartoonArrivalSupported(arrival, true)) redirect(`/kids-cartoon?${query}`)
+  if (query && params.tab === 'cartoon' && !cartoonArrivalSupported(arrival, true)) {
+    let reqHeaders: Headers | null = null
+    try { reqHeaders = headers() } catch {}
+    await recordCreateEntryLegacyRedirect({ tab: 'cartoon', dest: '/kids-cartoon', searchParams, headers: reqHeaders })
+    redirect(`/kids-cartoon?${query}`)
+  }
   const supabase = createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   const decision = createShellDecision(params.tab, user, undefined, query) // KINEO-ENTRADAS-TELA-NOVA-1011 — o visitante volta para a aba COM a query
