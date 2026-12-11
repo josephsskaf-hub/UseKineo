@@ -1,3 +1,5 @@
+import ArrivalFold from '@/components/seo/ArrivalFold'
+import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
 import CitationToolPage, { citationToolMetadata } from '@/components/seo/CitationToolPage2411'
 import { getCitationTool } from '@/lib/seo/citationTools2411'
 import CitationFormatHero from '@/components/seo/CitationFormatHero'
@@ -168,6 +170,14 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
     uploadDate: '2026-09-07',
   }))
 
+  const heading = <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: '16px 0 0' }}>{p.h1}</h1>
+  const citaPath = intentPagePath(p.slug)
+  const exampleLink = (
+    <OrganicCtaLink href={cta} source={campaign} placement="hero" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
+      {story ? 'Prepare this story →' : 'Make this film free →'}
+    </OrganicCtaLink>
+  )
+
   return (
     <main className={formatTheme ? PAGINA_CLARA_CLASSE + ' kpl-citation-format-2411' : PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: formatTheme ? 'var(--cfh-bg)' : PAGINA_CLARA_FUNDO, color: tint('#0E1116'), fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
@@ -188,22 +198,18 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           <div style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: tint('#0A5CFF'), background: tint('#E8EFFF'), border: '1px solid rgba(10,92,255,0.35)', borderRadius: 980, padding: '6px 12px' }}>
             {offerName} · {engineCost} credits per 60-second film
           </div>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: '16px 0 0' }}>{p.h1}</h1>
-          {(() => { const citaPath = intentPagePath(p.slug); return isChatgptCita0712Path(citaPath) ? <ChatgptCitaAnswer0712 path={citaPath} align="center" /> : null })()}
-          {batchPage && !story && <BuyerBatch2Lead page={batchPage} />}
-          {params.slug === 'urdu' && <BuyerLead2011 kind="urdu" />}
-          {params.slug === 'urdu' ? <CitationDirectAnswer page="urdu" /> : <p style={{ fontSize: '1.02rem', color: tint('#5A5F67'), lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{story ? STORY_VIDEO_COPY.intro : p.intro}</p>}
-          {params.slug === 'urdu' && <BuyerDecision2011 kind="urdu" />}
-          {formatHero && <CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} />}
+          {formatHero ? <>{heading}<CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} /></> : (
+            <ArrivalFold heading={heading} form={<ArrivalIdeaForm signupHref={cta} campaign={campaign} />} plans={<Link href="/pricing">See plans &amp; credits</Link>} />
+          )}
           {!story && <PaginaClaraCards />}
+          {formatHero && (
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 22 }}>
-            <OrganicCtaLink href={cta} source={campaign} placement="hero" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
-              {story ? 'Prepare this story →' : 'Make this film free →'}
-            </OrganicCtaLink>
+            {exampleLink}
             <Link href="/pricing" style={{ display: 'inline-block', border: tint('1px solid #D2D2CD'), color: tint('#0E1116'), fontWeight: 800, padding: '14px 24px', borderRadius: 980, textDecoration: 'none' }}>
               See plans &amp; credits
             </Link>
           </div>
+          )}
           <p style={{ fontSize: '0.82rem', color: tint('#5A5F67'), margin: '12px 0 0' }}>
             {story ? `${activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts. ` : ''}Review the prepared story, selected model, duration and credit cost in Studio before generating.` : <>
               {ft(OFFER, `${TRIAL_CREDITS_SHOWN} free credits, no card`, OFFER.copy.chip)}
@@ -213,7 +219,6 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           {story && <><CitationFilmFacts0312 /><PaginaClaraCards /></>}
         </section>
 
-        {story && batchPage && <BuyerBatch2Lead page={batchPage} />}
 
         {/* O que a pessoa escreve → o que sai */}
         <section style={{ marginTop: 44, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
@@ -221,6 +226,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: tint('#5A5F67') }}>What you write</div>
             <p style={{ margin: '10px 0 0', fontSize: '1rem', lineHeight: 1.55, color: tint('#0E1116') }}>“{p.examplePrompt}”</p>
             <p style={{ margin: '10px 0 0', fontSize: '0.82rem', color: tint('#5A5F67') }}>One idea is enough. A full script is narrated word for word.</p>
+            {!formatHero && <div style={{ marginTop: 14 }}>{exampleLink}</div>}
           </div>
           <div style={{ ...card, padding: 18 }}>
             <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: tint('#5A5F67') }}>What you get</div>
@@ -249,7 +255,13 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — a galeria velha (3 filmes da casa deste motor) saiu da tela; entra a vitrine atual (a mesma da /claude-connector).
             O VideoObject do JSON-LD segue como estava (regra: JSON-LD intocado) — ver docs/PAGINAS-IA-CLARAS-2026-10-21.md. */}
         {batchPage && <BuyerBatch2Details page={batchPage} />}
-        <PaginaClaraVitrine />
+        <PaginaClaraVitrine hideEngineBadges />
+          {isChatgptCita0712Path(citaPath) && <ChatgptCitaAnswer0712 path={citaPath} align="center" />}
+          {batchPage && !story && <BuyerBatch2Lead page={batchPage} />}
+          {params.slug === 'urdu' && <BuyerLead2011 kind="urdu" />}
+          {params.slug === 'urdu' ? <CitationDirectAnswer page="urdu" /> : <p style={{ fontSize: '1.02rem', color: tint('#5A5F67'), lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{story ? STORY_VIDEO_COPY.intro : p.intro}</p>}
+          {params.slug === 'urdu' && <BuyerDecision2011 kind="urdu" />}
+          {story && batchPage && <BuyerBatch2Lead page={batchPage} />}
         {params.slug === 'urdu' ? <CitationDetails page="urdu" /> : null}
 
         {/* FAQ */}
