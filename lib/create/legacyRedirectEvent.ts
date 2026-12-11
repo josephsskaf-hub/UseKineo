@@ -119,7 +119,12 @@ export function isPrefetchHeaders(headers: HeadersLike): boolean {
   if (headers.get('x-middleware-prefetch') === '1') return true
   const purpose = (headers.get('purpose') ?? '').toLowerCase()
   const secPurpose = (headers.get('sec-purpose') ?? '').toLowerCase()
-  return purpose.includes('prefetch') || secPurpose.includes('prefetch')
+  return (
+    purpose.includes('prefetch') ||
+    purpose.includes('prerender') ||
+    secPurpose.includes('prefetch') ||
+    secPurpose.includes('prerender')
+  )
 }
 
 /**
@@ -187,17 +192,17 @@ export async function recordCreateEntryLegacyRedirect(input: {
   headers?: HeadersLike
   timeoutMs?: number
   writer?: LegacyRedirectEventWriter
+  loadWriter?: () => Promise<LegacyRedirectEventWriter>
 }): Promise<boolean> {
   try {
     if (isPrefetchHeaders(input.headers)) return false
 
-    let writer = input.writer
-    if (!writer) {
-      if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-        return false
-      }
-      const mod = await import('@/lib/serverEvents')
-      writer = (payload) => mod.writeServerEvent(payload)
+    if (
+      !input.writer &&
+      !input.loadWriter &&
+      (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)
+    ) {
+      return false
     }
 
     const metadata = buildLegacyCreateRedirectMetadata({
@@ -212,21 +217,37 @@ export async function recordCreateEntryLegacyRedirect(input: {
         ? input.timeoutMs
         : CREATE_ENTRY_REDIRECT_EVENT_TIMEOUT_MS
 
+    const explicitWriter = input.writer
+    const explicitLoader = input.loadWriter
+
     let timer: ReturnType<typeof setTimeout> | undefined
+    let timedOut = false
     try {
-      const writePromise = Promise.resolve(
-        writer({
+      const workPromise = (async (): Promise<boolean> => {
+        const writer: LegacyRedirectEventWriter = explicitWriter
+          ? explicitWriter
+          : explicitLoader
+            ? await explicitLoader()
+            : await import('@/lib/serverEvents').then(
+                (mod) => (payload: { name: string; path: string; metadata: LegacyRedirectMetadata }) =>
+                  mod.writeServerEvent(payload),
+              )
+        if (timedOut) return false
+        return await writer({
           name: CREATE_ENTRY_REDIRECTED_LEGACY_EVENT,
           path: `/create/${input.tab}`,
           metadata,
-        }),
-      ).catch(() => false)
+        })
+      })().catch(() => false)
 
       const timeoutPromise = new Promise<boolean>((resolve) => {
-        timer = setTimeout(() => resolve(false), timeoutMs)
+        timer = setTimeout(() => {
+          timedOut = true
+          resolve(false)
+        }, timeoutMs)
       })
 
-      return await Promise.race([writePromise, timeoutPromise])
+      return await Promise.race([workPromise, timeoutPromise])
     } finally {
       if (timer !== undefined) clearTimeout(timer)
     }

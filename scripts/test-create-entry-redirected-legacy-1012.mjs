@@ -153,7 +153,8 @@ function loadPage(files, { headersMap = {}, writeServerEventImpl } = {}) {
   }
 
   const pageMod = load('app/create/[tab]/page.tsx')
-  return { Page: pageMod.default, events }
+  const helperMod = load('lib/create/legacyRedirectEvent.ts')
+  return { Page: pageMod.default, helperMod, events }
 }
 
 async function runPage(files, { tab, searchParams, headersMap = {}, writeServerEventImpl } = {}) {
@@ -254,19 +255,22 @@ async function verifyContract(files, { skipTimeoutTest = false } = {}) {
   assert(r4.threw === null && r4.redirectedTo === null && r4.events.length === 0,
     `4) cartoon suportado deveria ficar em /create/cartoon com 0 eventos: redirect=${r4.redirectedTo} events=${r4.events.length}`)
 
-  // 5) Uma vez por carga: prefetch do App Router NÃO grava evento
+  // 5) Uma vez por carga: prefetch e prerender do App Router/navegador NÃO gravam evento
   for (const [label, hdr] of [
     ['next-router-prefetch', { 'next-router-prefetch': '1' }],
-    ['purpose', { purpose: 'prefetch' }],
-    ['sec-purpose', { 'sec-purpose': 'prefetch' }],
+    ['purpose:prefetch', { purpose: 'prefetch' }],
+    ['sec-purpose:prefetch', { 'sec-purpose': 'prefetch' }],
+    ['sec-purpose:prefetch;prerender', { 'sec-purpose': 'prefetch;prerender' }],
+    ['sec-purpose:prerender', { 'sec-purpose': 'prerender' }],
+    ['purpose:prerender', { purpose: 'prerender' }],
   ]) {
     const rp = await runPage(files, {
       tab: 'film',
       searchParams: { resume: '1' },
       headersMap: hdr,
     })
-    assert(rp.redirectedTo === '/studio?resume=1', `5) prefetch (${label}) quebrou redirect: ${rp.redirectedTo}`)
-    assert(rp.events.length === 0, `5) prefetch (${label}) gravou evento duplicado (${rp.events.length})`)
+    assert(rp.redirectedTo === '/studio?resume=1', `5) prefetch/prerender (${label}) quebrou redirect: ${rp.redirectedTo}`)
+    assert(rp.events.length === 0, `5) prefetch/prerender (${label}) gravou evento sem visita ativa (${rp.events.length})`)
   }
 
   // 6) Classificação de robô (bot_like e headless)
@@ -295,7 +299,7 @@ async function verifyContract(files, { skipTimeoutTest = false } = {}) {
   assert(rErr.threw === null && rErr.redirectedTo === '/studio?resume=1',
     `7) erro em writeServerEvent derrubou o redirect: threw=${rErr.threw} redirect=${rErr.redirectedTo}`)
 
-  // 8) Fail-open em timeout: banco travado não segura redirect além do teto (mede a partir da chamada real)
+  // 8) Fail-open em timeout (escrita lenta + partida fria / loadWriter lento na MESMA janela de 500 ms)
   if (!skipTimeoutTest) {
     let slowTimer
     let calledAt = 0
@@ -310,8 +314,40 @@ async function verifyContract(files, { skipTimeoutTest = false } = {}) {
     const elapsed = calledAt ? Date.now() - calledAt : 9999
     clearTimeout(slowTimer)
     assert(rSlow.threw === null && rSlow.redirectedTo === '/studio?resume=1',
-      `8) timeout quebrou redirect: ${rSlow.redirectedTo}`)
-    assert(calledAt > 0 && elapsed < 1000, `8) timeout de 500 ms não disparou (levou ${elapsed} ms)`)
+      `8a) timeout quebrou redirect: ${rSlow.redirectedTo}`)
+    assert(calledAt > 0 && elapsed < 1000, `8a) timeout de 500 ms não disparou na escrita lenta (levou ${elapsed} ms)`)
+
+    // 8b) Contraprova kineo 3d (23:51): inicialização do escritor em 750 ms + escrita imediata
+    // DEVE respeitar a mesma janela de 500 ms (retorna false em < 700 ms e não grava tardiamente).
+    const { helperMod } = loadPage(files)
+    let coldWrites = 0
+    let coldTimer
+    const coldT0 = Date.now()
+    const coldOk = await helperMod.recordCreateEntryLegacyRedirect({
+      tab: 'film',
+      dest: '/studio',
+      searchParams: { resume: '1' },
+      headers: new Headers({ 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1' }),
+      timeoutMs: 120,
+      loadWriter: () =>
+        new Promise((resolve) => {
+          coldTimer = setTimeout(
+            () =>
+              resolve(async () => {
+                coldWrites += 1
+                return true
+              }),
+            260,
+          )
+        }),
+    })
+    const coldElapsed = Date.now() - coldT0
+    assert(coldOk === false, `8b) partida fria lenta deveria estourar o teto e devolver false, veio ${coldOk}`)
+    assert(coldElapsed < 220, `8b) partida fria ficou fora da janela do timeout (levou ${coldElapsed} ms para teto 120 ms)`)
+    // Aguarda o loader lento concluir para provar 0 gravação tardia após o timeout
+    await new Promise((resolve) => setTimeout(resolve, 180))
+    clearTimeout(coldTimer)
+    assert(coldWrites === 0, `8b) gravação tardia vazou após timeout da partida fria (${coldWrites})`)
   }
 
   return errs
@@ -374,17 +410,17 @@ const MUTANTS = [
     skipTimeout: true,
   },
   {
-    name: 'M7: remove Promise.race com timeout de 500 ms (trava redirect quando banco atrasa)',
+    name: 'M7: remove Promise.race com timeout de 500 ms (trava redirect quando banco/loader atrasa)',
     file: 'lib/create/legacyRedirectEvent.ts',
-    from: '      return await Promise.race([writePromise, timeoutPromise])',
-    to: '      return await writePromise',
+    from: '      return await Promise.race([workPromise, timeoutPromise])',
+    to: '      return await workPromise',
     skipTimeout: false,
   },
   {
     name: 'M8: remove fail-open .catch(() => false) + try/catch (erro de banco quebra redirect)',
     file: 'lib/create/legacyRedirectEvent.ts',
-    from: '      ).catch(() => false)',
-    to: '      )',
+    from: '      })().catch(() => false)',
+    to: '      })()',
     extraReplace: {
       from: '  } catch {\n    return false\n  }',
       to: '  } catch (e) {\n    throw e\n  }',
@@ -397,6 +433,20 @@ const MUTANTS = [
     from: '  const client = classifyLegacyRedirectClient(ua)',
     to: "  const client = { is_bot: false, client_class: 'human' as const }",
     skipTimeout: true,
+  },
+  {
+    name: 'M10: omite guarda de Sec-Purpose: prerender (grava evento sem visita ativa)',
+    file: 'lib/create/legacyRedirectEvent.ts',
+    from: "    secPurpose.includes('prerender')",
+    to: '    false',
+    skipTimeout: true,
+  },
+  {
+    name: 'M11: omite guarda if (timedOut) após loader lento (vaza gravação tardia pós-timeout)',
+    file: 'lib/create/legacyRedirectEvent.ts',
+    from: '        if (timedOut) return false',
+    to: '        // mutante: sem trava timedOut',
+    skipTimeout: false,
   },
 ]
 
