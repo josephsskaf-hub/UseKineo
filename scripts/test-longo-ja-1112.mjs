@@ -75,12 +75,13 @@ function bateriaRubrica(R, P, rota) {
       const iImp = rota.indexOf("from '@/lib/cinematic/rubricaNaoViraFala1112'")
       const iLig = rota.indexOf('const rubricaLigada1112Rota = rubricaLigada1112(RUBRICA_NAO_VIRA_FALA_1112, contaDaCasaExata2511(user.email))')
       const iEsc = rota.indexOf('if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt')
-      const iUso = rota.indexOf("if (rubricaLigada1112Rota && (parseUserScript(prompt).hasMarkers || String(body.script_mode ?? '').toLowerCase() === 'verbatim')) {")
+      const iUso = rota.indexOf('if (rubricaLigada1112Rota && parseUserScript(prompt).hasMarkers) {') // revisão da CEO 11/12 15:58: o filtro não roda no 'Use my script as is'
+      const iSoNosso = rota.indexOf("contaDaCasaExata2511(user.email)) && String(body.script_mode ?? '').toLowerCase() !== 'verbatim'")
       const iTroca = rota.indexOf('        prompt = rub1112.script\n')
       const iParse = rota.indexOf('const parsedScript = parseUserScript(prompt)')
       const iCenas = rota.indexOf('if (rubricaLigada1112Rota) { const rc1112 = cenasSemRubrica1112(scenes, shortCaptionFromVoiceover);')
       const iRot = rota.indexOf("if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(scenes.map((s) => s.voiceover).join('\\n'));")
-      return iImp > 0 && iEsc > 0 && iLig > iEsc && iUso > iLig && iTroca > iUso && iParse > iTroca && iCenas > iParse && iRot > iCenas &&
+      return iImp > 0 && iEsc > 0 && iLig > iEsc && iSoNosso > iLig && iUso > iLig && iTroca > iUso && iParse > iTroca && iCenas > iParse && iRot > iCenas &&
         rota.split('name: RUBRICA_NAO_VIRA_FALA_EVENTO_1112').length === 3
     })(),
   }
