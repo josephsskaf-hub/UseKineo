@@ -224,6 +224,7 @@ html .klp.edition-home .edition-plugin-choices button{min-height:40px;padding:0 
 html .klp.edition-home .edition-plugin-choices button[aria-pressed=true]{border-bottom-color:var(--set-night-action);font-weight:700}
 html .klp.edition-home [data-plugin-layout=tabs] .edition-plugin-card{position:relative;inset:auto;width:100%;border:0;box-shadow:none;background:transparent;backdrop-filter:none;padding:7px 9px;gap:7px;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 html .klp.edition-home [data-plugin-layout=tabs] .edition-plugin-link{grid-column:2;grid-row:1/span 2}
+html .klp.edition-home [data-plugin-layout=caption] .edition-foreground{z-index:auto}
 html .klp.edition-home [data-plugin-layout=caption] .edition-plugin-card{top:auto;bottom:21px;right:clamp(68px,6vw,120px);width:min(435px,30vw);gap:2px 10px;padding:7px 8px 7px 12px;border-radius:9px;border-color:#addace75;background:#101b21b8;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 html .klp.edition-home [data-plugin-layout=caption] .edition-plugin-card h2{font-size:12px}
 html .klp.edition-home [data-plugin-layout=caption] .edition-plugin-link{grid-column:2;grid-row:1/span 2}
