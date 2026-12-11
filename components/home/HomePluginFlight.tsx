@@ -5,6 +5,7 @@ import { CHATGPT_SCRIPTS_LISTING_URL } from '@/lib/mcp/chatgptInstallGuide0612'
 import type { HomePluginFlightDirection } from '@/lib/home/homePluginFlightRelease1112'
 import './home-plugin-flight-1112.css'
 import './home-plugin-flight-portal-1112.css'
+import './home-plugin-flight-hologram-1112.css'
 
 type Film = { previewUrl: string; posterUrl: string; title: string }
 
@@ -62,6 +63,17 @@ function FlightDesign({ direction, film }: { direction: HomePluginFlightDirectio
       <div className="orbit"><FilmView film={film} /></div>
       <FilmCaption film={film} />
     </figure>
+  </div>
+  if (direction === 'C') return <div className="projection">
+    <div className="beam" aria-hidden="true" />
+    <figure className="hologram">
+      <div className="plane"><FilmView film={film} /><i className="scan" aria-hidden="true" /></div>
+      <FilmCaption film={film} />
+    </figure>
+    <div className="conversation">
+      <div><small><UiLabel>Example prompt</UiLabel></small><UiLabel>An old fisherman waits for his brother’s boat.</UiLabel></div>
+      <div><small>Kineo AI</small><UiLabel>A quiet film set in Porto at dusk.</UiLabel></div>
+    </div>
   </div>
   return null
 }

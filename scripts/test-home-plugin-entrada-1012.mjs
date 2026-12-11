@@ -26,6 +26,8 @@ const mocks = {
   '@/lib/mcp/chatgptInstallGuide0612': { CHATGPT_SCRIPTS_LISTING_URL },
   '@/lib/home/twoDoorsShowcase': { SHOWCASE_FILMS },
   '@/lib/ui/mwkExtraFilms': { MWK_EXTRA_FILMS },
+  '@/lib/home/homePluginFlightRelease1112': load('lib/home/homePluginFlightRelease1112.ts'),
+  './HomePluginFlight': { HomePluginFlight: () => { throw new Error('The default home must keep the published block') } },
   './home-plugin-entry.css': {},
 }
 const exports = {}
