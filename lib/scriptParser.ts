@@ -347,7 +347,13 @@ export function semRotuloDePapel(texto: string): string {
 // rótulos de narrador — Narrator, Narrador(a), Voiceover, Voice-over, Voice over, VO, V.O. — em QUALQUER caixa, parêntese
 // opcional e dois-pontos seguido de espaço, sai; a fala fica. "the narrator: …" no meio da frase fica (sem fim de frase antes).
 // O caso todo em maiúsculas já saía pelo KINEO-ROTULOS-FALADOS-0812 antes deste passe: o resultado dele não muda.
-const NARRADOR_1012 = String.raw`(?:narrat(?:or|rice)|narrador(?:a)?|voice[\s-]?over|v\.o\.|vo)(?![\p{L}\p{N}])`
+// KINEO-NARRADOR-AMPLO-1112 [CEO 11/12 06:35, dono ~06:30 "olha os filmes, conserta os efeitos"] — a lista fechada ganha Narration, Narrateur,
+// Erzähler e Erzählerin (qualquer caixa; "ä" composto ou decomposto). Mesma posição (cabeça do texto/linha ou depois de fim de frase) e o mesmo
+// dois-pontos seguido de espaço: "the narration: …" no meio da frase fica. Chave de dois estados (o parser não sabe a conta, como a regra de
+// 10/12, que já vale para todos): 'off' = a lista de 10/12 byte a byte. Guardião: scripts/test-narrador-amplo-1112.mjs.
+export const NARRADOR_AMPLO_1112: 'off' | 'on' = 'on'
+const NARRADOR_AMPLO_1112_RE = NARRADOR_AMPLO_1112 === 'on' ? String.raw`|narration|narrateur|erz(?:ä|a\u0308)hler(?:in)?` : ''
+const NARRADOR_1012 = String.raw`(?:narrat(?:or|rice)|narrador(?:a)?|voice[\s-]?over|v\.o\.|vo${NARRADOR_AMPLO_1112_RE})(?![\p{L}\p{N}])`
 const NARRADOR_NA_CABECA_1012 = new RegExp(String.raw`^(${DECORACAO_0312}[*_]{0,2}\s*)${NARRADOR_1012}[*_]{0,2}${DOIS_PONTOS_DE_PAPEL_0812}`, 'iu')
 const NARRADOR_NO_MEIO_1012 = new RegExp(String.raw`${FIM_DE_FRASE_0312}${NARRADOR_1012}[*_]{0,2}${DOIS_PONTOS_DE_PAPEL_0812}`, 'giu')
 
