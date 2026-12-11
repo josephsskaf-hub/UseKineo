@@ -15073,7 +15073,7 @@ export default function GenerateClient({
         .done-result-preview .gv-done-frame[data-kineo-frame-ratio="landscape"] { width: min(100%, 780px)!important; }
         .done-result-preview .gv-done-frame[data-kineo-frame-ratio="square"] { width: min(100%, 600px, calc(100svh - 320px))!important; }
         .done-result-preview video { object-fit: contain!important; }
-        .done-result[data-post-film-plans] .done-result-preview { flex-direction: column; gap: 10px; }
+        .done-result[data-post-film-plans] .done-result-preview { flex-direction: column; gap: 10px; height: auto!important; flex-shrink: 0; }
         .done-result[data-post-film-plans] .gv-done-frame { flex-shrink: 0; }
         .done-result-plans-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--accent); font-weight: 650; text-underline-offset: 3px; }
         .done-result-export { grid-column: 2; grid-row: 2; min-width: 0; }
