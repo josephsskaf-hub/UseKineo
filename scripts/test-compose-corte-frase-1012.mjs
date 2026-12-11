@@ -135,6 +135,50 @@ async function checagens({ C, COMP, TL, IA }, rotaSrc) {
   const corteAbrev = C.cortarVozEmFraseInteira1012(comAbrev, 10)
   ok(corteAbrev !== 'The U.S.' && corteAbrev.endsWith('.') && !/\b(?:in|of|the|a|an|\$|1\.5)\.$/i.test(corteAbrev), `CF-5 quebrou em abreviação U.S.: ${corteAbrev}`)
 
+  // 5b. Contraprovas exatas da VOLTA 19:01 de kineo 3d (FILA-DO-GPT.md:1035):
+  // (1) Oração subordinada antes da vírgula NUNCA vira frase completa ("Although the water was rising.")
+  const subVirgula = 'Although the water was rising, the captain kept rowing through the storm. Meanwhile, the coast guard watched from shore.'
+  const sub7 = C.cortarVozEmFraseInteira1012(subVirgula, 7)
+  ok(sub7 === '', `CF-5b oração subordinada de 7 palavras deveria devolver saída explícita "" (veio: "${sub7}")`)
+  // Mas quando há segunda pausa depois da oração principal dentro do teto, corta na pausa completa
+  const subComPrincipal = 'Although the water was rising, the captain kept rowing, refusing to abandon the battered ship.'
+  ok(
+    C.cortarVozEmFraseInteira1012(subComPrincipal, 10) === 'Although the water was rising, the captain kept rowing.',
+    `CF-5b subordinada + principal completa na 2ª vírgula falhou: "${C.cortarVozEmFraseInteira1012(subComPrincipal, 10)}"`,
+  )
+  // (2) Inversão restritiva sem vírgula + auxiliar solto ("Only after the gate slammed shut did...") NUNCA vira "…shut did."
+  const inversaoDid = 'Only after the gate slammed shut did the travelers realize the truth. Outside, rain drenched the courtyard.'
+  const inv7 = C.cortarVozEmFraseInteira1012(inversaoDid, 7)
+  ok(inv7 === '', `CF-5b inversão + auxiliar solto "did" em 7 palavras deveria devolver "" (veio: "${inv7}")`)
+  // (3) Auxiliar solto em oração principal comum (sem subordinada): recua o auxiliar/conjunção e fecha limpo
+  const auxPrincipal = 'The travelers waited and did not leave before dawn broke over the mountains.'
+  ok(
+    C.cortarVozEmFraseInteira1012(auxPrincipal, 5) === 'The travelers waited.',
+    `CF-5b auxiliar solto "did" em oração principal deveria recuar para "The travelers waited." (veio: "${C.cortarVozEmFraseInteira1012(auxPrincipal, 5)}")`,
+  )
+  // (4) Adjunto preposicional inicial antes da vírgula ("In 1997, ...") não vira frase "In 1997."
+  const adjuntoPrep = 'In 1997, Wall Street braced for shockwaves across every major Asian currency market.'
+  ok(C.cortarVozEmFraseInteira1012(adjuntoPrep, 4) === '', `CF-5b adjunto preposicional "In 1997" não pode virar desfecho (veio: "${C.cortarVozEmFraseInteira1012(adjuntoPrep, 4)}")`)
+  // (5) Saída explícita nos dois chamadores reais de lib/compose.ts quando nenhum trecho completo cabe no teto:
+  //     - :557-558 (body-only) mantém hook completo sem anexar subordinada incompleta
+  const hookMaisSub = 'The hull groaned in the dark. Although the water was rising, the captain kept rowing through the storm.'
+  const resHookCasa = await COMP.scaleVoiceoverScript(hookMaisSub, 13, { contaDaCasa: true })
+  ok(resHookCasa === 'The hull groaned in the dark.', `CF-5b body-only deveria manter só o hook completo quando body subordinado não cabe (veio: "${resHookCasa}")`)
+  //     - :597 (whole-script) mantém a 1ª frase completa em vez de decepar em "Although the water was rising." ou "…shut did."
+  const resSubWhole = await COMP.scaleVoiceoverScript(subVirgula, 7, { contaDaCasa: true })
+  ok(
+    resSubWhole === 'Although the water was rising, the captain kept rowing through the storm.',
+    `CF-5b whole-script deveria usar saída explícita da 1ª frase completa (veio: "${resSubWhole}")`,
+  )
+  const resInvWhole = await COMP.scaleVoiceoverScript(inversaoDid, 7, { contaDaCasa: true })
+  ok(
+    resInvWhole === 'Only after the gate slammed shut did the travelers realize the truth.',
+    `CF-5b whole-script inversão deveria usar saída explícita da 1ª frase completa (veio: "${resInvWhole}")`,
+  )
+  //     - paridade externa preservada nos dois casos
+  const resSubExt = await COMP.scaleVoiceoverScript(subVirgula, 7)
+  ok(resSubExt === 'Although the water was rising, the captain', `CF-5b controle externo deveria manter slice cego (veio: "${resSubExt}")`)
+
   // 6. PROVA NO CHAMADOR REAL (app/api/compose/route.ts + contaDaCasaExata)
   const houseEmail = IA.INTERNAL_EXACT_EMAILS[0]
   const extEmail = 'external-customer@example.com'
@@ -166,13 +210,17 @@ const MUT_ARQ = [
   ['M1 chave nasce public em vez de internal', MOD_CORTE, (s) => s.replace("export const CORTE_FRASE_VOZ_1012: ModoCorteFraseVoz1012 = 'internal'", "export const CORTE_FRASE_VOZ_1012: ModoCorteFraseVoz1012 = 'public'")],
   ['M2 internal liga para cliente externo', MOD_CORTE, (s) => s.replace("modo === 'public' || (modo === 'internal' && contaDaCasa === true)", "modo === 'public' || modo === 'internal'")],
   ['M3 volta ao slice cego em lib/compose.ts:557-558 (body-only fallback)', MOD_COMPOSE, (s) => s.replace('if (corteFraseAtivo1012) {\n        const bodyCortado = cortarVozEmFraseInteira1012(body, bodyTargetWords)\n        return bodyCortado ? `${hook} ${bodyCortado}`.trim() : hook\n      }', '')],
-  ['M4 volta ao slice cego em lib/compose.ts:597 (whole-script fallback)', MOD_COMPOSE, (s) => s.replace('if (corteFraseAtivo1012) return cortarVozEmFraseInteira1012(cleanInput, targetWords)', '')],
+  ['M4 volta ao slice cego em lib/compose.ts:597 (whole-script fallback)', MOD_COMPOSE, (s) => s.replace('if (corteFraseAtivo1012) { const cortado = cortarVozEmFraseInteira1012(cleanInput, targetWords); return cortado || primeiraFraseInteira1012(cleanInput) || cleanInput }', '')],
   ['M5 pula corte na última frase inteira', MOD_CORTE, (s) => s.replace('if (melhorFrase) return melhorFrase', '')],
   ['M6 pula corte na última vírgula/travessão', MOD_CORTE, (s) => s.replace('if (melhorClausula) return melhorClausula', '')],
   ['M7 não fecha com ponto ao cortar na vírgula/travessão', MOD_CORTE, (s) => s.replace("return /[.!?…][\"'”’)\\]]?$/u.test(s) ? s : `${s}.`", 'return s')],
   ['M8 aceita terminar em preposição/artigo', MOD_CORTE, (s) => s.replace('return PALAVRA_SOLTA_FIM_1012.has(limpo.toLowerCase())', 'return false')],
   ['M9 aceita terminar em número solto ou "$"', MOD_CORTE, (s) => s.replace('if (/[$€£¥₹]/.test(limpo)) return true\n  if (MOEDA_OU_NUMERO_SOLTO_1012_RE.test(limpo)) return true', '')],
-  ['M10 quebra em abreviação U.S. como fim de frase', MOD_CORTE, (s) => s.replace('if (ABREV_FIM_1012_RE.test(semAspas)) continue', '')],
+  ['M10 quebra em abreviação U.S. como fim de frase', MOD_CORTE, (s) => s.replaceAll('if (ABREV_FIM_1012_RE.test(semAspas)) continue', '')],
+  ['M13 aceita oração subordinada antes da vírgula como desfecho (Although the water was rising.)', MOD_CORTE, (s) => s.replace('function clausulaPausaIncompleta1012(trecho: string): boolean {', 'function clausulaPausaIncompleta1012(trecho: string): boolean { return false;')],
+  ['M14 corta no meio de inversão/subordinada sem pausa (Only after the gate slammed shut did.)', MOD_CORTE, (s) => s.replace("if (comecaComSubordinadaOuInversao1012(recorte) || ADJUNTO_PREP_INICIO_1012_RE.test(recorte)) return ''", '')],
+  ['M15 aceita auxiliar solto "did" no fim da frase', MOD_CORTE, (s) => s.replace("'do', 'does', 'did', 'have', 'has', 'had',", "'do', 'does', 'have', 'has', 'had',")],
+  ['M16 remove saída explícita primeiraFraseInteira1012 em lib/compose.ts:597', MOD_COMPOSE, (s) => s.replace('return cortado || primeiraFraseInteira1012(cleanInput) || cleanInput', 'return cortado')],
 ]
 
 let vivos = 0
