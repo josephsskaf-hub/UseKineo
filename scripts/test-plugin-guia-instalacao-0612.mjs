@@ -9,7 +9,7 @@ const studioUrl = 'https://www.usekineo.com/api/mcp/studio'
 
 function markup(enabled, tab) {
   if (enabled) process.env[flag] = 'true'
-  else delete process.env[flag]
+  else process.env[flag] = 'false'
   const load = loader({
     react: { ...React, useState: value => [value === 'claude' ? tab : value, () => {}] },
     'next/link': { __esModule: true, default: props => React.createElement('a', props) },
@@ -38,7 +38,7 @@ try {
     assert.ok(!off[surface].includes(scriptsListing) || off[surface].includes('Kineo AI is in the ChatGPT app directory</a>: it writes and saves a narration script you open in Kineo.'), surface)
     assert.doesNotMatch(on[surface], /Plus or higher|Plus ou superior|still in review|is in review/)
     assert.match(on[surface], /Business, Enterprise or Edu/)
-    assert.match(on[surface], /Pro supports read-only/)
+    assert.match(on[surface], /An administrator or owner can manage access in workspace settings/)
     assert.match(on[surface], /select OAuth/)
     assert.ok(on[surface].includes(studioUrl), surface)
     assert.ok(on[surface].includes(`href="${scriptsListing}"`), surface)

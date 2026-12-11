@@ -1,11 +1,17 @@
-export const CHATGPT_INSTALL_GUIDE_ENABLED = process.env.NEXT_PUBLIC_KINEO_CHATGPT_INSTALL_GUIDE_0612 === 'true'
+export const CHATGPT_INSTALL_GUIDE_ENABLED = process.env.NEXT_PUBLIC_KINEO_CHATGPT_INSTALL_GUIDE_0612 !== 'false'
 
 export const CHATGPT_PLUGINS_URL = 'https://chatgpt.com/plugins'
 export const CHATGPT_SCRIPTS_LISTING_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_6aecf36fb8148191a9588909d082662b'
+export const CHATGPT_PLUGIN_DEMO_ID = 'sgI8QS0Oiec'
+export const CHATGPT_PLUGIN_PROMPTS = [
+  { label: 'Draft a narration', prompt: 'Help me prepare a short video narration about urban gardens.' },
+  { label: 'Check formats', prompt: 'What durations and frame shapes can I use for my video script?' },
+  { label: 'Review before saving', prompt: 'Review my narration, then ask before saving it to Kineo.' },
+] as const
 export const CHATGPT_CUSTOM_MCP_HELP_URL = 'https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt'
 
-export const CHATGPT_STUDIO_ACCESS_EN = 'Creating a film from ChatGPT requires a Kineo account and permission to use write actions in a Business, Enterprise or Edu workspace. Pro supports read-only custom MCP actions.'
-export const CHATGPT_STUDIO_ACCESS_PT = 'Criar um filme pelo ChatGPT exige uma conta Kineo e permissão para usar ações de escrita em um workspace Business, Enterprise ou Edu. O Pro permite ações de leitura em MCPs personalizados.'
+export const CHATGPT_STUDIO_ACCESS_EN = 'Creating a film from ChatGPT requires a Kineo account and permission to use write actions in a Business, Enterprise or Edu workspace. An administrator or owner can manage access in workspace settings.'
+export const CHATGPT_STUDIO_ACCESS_PT = 'Criar um filme pelo ChatGPT exige uma conta Kineo e permissão para usar ações de escrita em um workspace Business, Enterprise ou Edu. Um administrador ou proprietário pode gerenciar o acesso nas configurações do workspace.'
 
 export const CHATGPT_STUDIO_STEPS_EN = [
   ['Add Kineo Studio', 'On ChatGPT web, open Plugins. Choose + and Add custom MCP server, name it Kineo Studio, paste the Studio URL and select OAuth. Review the warning and choose Create as a plugin. In Business, an admin or owner adds the plugin.'],

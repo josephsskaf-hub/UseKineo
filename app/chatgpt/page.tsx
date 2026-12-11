@@ -39,6 +39,8 @@ import {
   type PasteAssistant,
 } from '@/lib/gptHandoff'
 import ChatgptPastePanel from './ChatgptPastePanel'
+import ChatgptPluginGuide from './ChatgptPluginGuide'
+import { CHATGPT_INSTALL_GUIDE_ENABLED } from '@/lib/mcp/chatgptInstallGuide0612'
 import { ChatgptConnectSteps } from '@/app/claude-connector/ConnectPanel' // KINEO-PAGINAS-IA-CLARAS-2110 — os MESMOS passos e a MESMA URL da aba ChatGPT da /claude-connector
 import { PaginaClaraCards, PaginaClaraTopo } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo e os 4 cards da home
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
@@ -93,6 +95,7 @@ const ASSISTANT_LINKS: readonly { label: string; href: string }[] = [
 ]
 
 export default function ChatgptPastePage() {
+  const PasteHeading = CHATGPT_INSTALL_GUIDE_ENABLED ? 'h2' : 'h1'
   const h2: CSSProperties = { fontSize: 'clamp(1.35rem, 3.5vw, 1.8rem)', fontWeight: 650, margin: '46px 0 12px' }
   const p: CSSProperties = { fontSize: '1rem', color: '#2A2F37', lineHeight: 1.7, margin: '0 0 14px' }
   const small: CSSProperties = { fontSize: '0.9rem', color: MUTED, lineHeight: 1.6, margin: '0 0 14px' }
@@ -134,9 +137,10 @@ export default function ChatgptPastePage() {
           </Link>
         </nav>
 
-        <h1 style={{ fontSize: 'clamp(2rem, 5vw, 2.9rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0' }}>
+        {CHATGPT_INSTALL_GUIDE_ENABLED && <ChatgptPluginGuide />}
+        <PasteHeading style={{ fontSize: 'clamp(2rem, 5vw, 2.9rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0' }}>
           You write the script with ChatGPT. Kineo turns it into the film.
-        </h1>
+        </PasteHeading>
         <BuyerLead2011 kind="script" />
         <p style={{ fontSize: '1.08rem', color: '#2A2F37', lineHeight: 1.65, margin: '16px 0 0', maxWidth: 780 }}>
           Two ways in. Connect Kineo Studio to ChatGPT once and ask for the film right in the chat (you sign in to Kineo when
@@ -153,9 +157,10 @@ export default function ChatgptPastePage() {
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — fundador 21/10: primeiro o caminho de CONECTAR o Kineo no ChatGPT (os passos da aba ChatGPT da
             /claude-connector), depois o de copiar o prompt. O prompt técnico fica só dentro da caixa de copiar, recolhido. */}
         <div style={{ marginTop: 40 }}>
-          <span style={step}>Option 1 — connect Kineo to ChatGPT</span>
+          <span style={step}>{CHATGPT_INSTALL_GUIDE_ENABLED ? 'Custom Studio connection for workspaces' : 'Option 1 — connect Kineo to ChatGPT'}</span>
         </div>
         <h2 style={{ ...h2, margin: '14px 0 8px' }}>Make the film right inside ChatGPT</h2>
+        {CHATGPT_INSTALL_GUIDE_ENABLED && <p style={p}>For Business, Enterprise and Edu workspaces, Kineo Studio is an optional custom connection separate from the public Kineo AI plugin.</p>}
         <p style={p}>
           Add Kineo Studio to ChatGPT once. Then ask for a film in any chat: ChatGPT writes it, Kineo makes it in your
           Kineo account and hands you the link when it is ready.
