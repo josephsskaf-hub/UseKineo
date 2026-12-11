@@ -30,6 +30,7 @@ const checa = (nome, c) => { if (c) { verdes++; console.log('  ok  ' + nome) } e
 const lf = (t) => t.replace(/\r\n/g, '\n')
 const GC_REL = 'app/(dashboard)/generate/GenerateClient.tsx'
 const GC = lf(fs.readFileSync(GC_REL, 'utf8'))
+const { semRetiradaH3DasTelas1112 } = await import(pathToFileURL(path.join(ROOT, 'scripts/test-support/desfaz-sem-h3-telas-1112.mjs')).href)
 const load = createOfflineLoader()
 const { subidaQueOSaldoPaga } = load('@/lib/growth/motor15s')
 const { readPastedDirectives } = load('@/lib/pastedDirectives')
@@ -203,9 +204,10 @@ console.log('== F. recibo e vizinhos ==')
 {
   const baseSha = BOTAO_35S_0411.base
   const baseGc = lf(execFileSync('git', ['show', `${baseSha}:${GC_REL}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
-  checa('F1 sem a camada, o GenerateClient é a base byte a byte', semBotao35s0411(GC, GC_REL) === baseGc)
-  checa('F2 o delta é exatamente o do recibo', deltaBotao35s0411Exato(GC, baseGc, GC_REL) === true)
-  checa('F3 edição desconhecida reprova', deltaBotao35s0411Exato(GC + '\n// a mais\n', baseGc, GC_REL) === false)
+  const historico = semRetiradaH3DasTelas1112(GC, GC_REL)
+  checa('F1 sem a camada, o GenerateClient é a base byte a byte', semBotao35s0411(historico, GC_REL) === baseGc)
+  checa('F2 o delta é exatamente o do recibo', deltaBotao35s0411Exato(historico, baseGc, GC_REL) === true)
+  checa('F3 edição desconhecida reprova', deltaBotao35s0411Exato(historico + '\n// a mais\n', baseGc, GC_REL) === false)
   checa('F4 todo trecho novo leva a marca ou é só o clique marcado', BOTAO_35S_0411.scope[GC_REL].hunks.every((h) => h.after.includes('KINEO-BOTAO-35S-0411')))
   const velho = await cenario(baseGc, { expandedScript: ROTEIRO })
   checa('F5 na base o defeito existia: duração muda, 0 análise, 0 filme, tela parada', velho.S.duration === 35 && velho.S.phase === 'idle' && velho.log.analises.length === 0 && velho.log.geracoes.length === 0)

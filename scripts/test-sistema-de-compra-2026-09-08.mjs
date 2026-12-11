@@ -11,11 +11,14 @@ import { fileURLToPath } from 'node:url'
 // acrescentou SÓ linhas marcadas às rotas travadas e trocou de propósito linhas da base (o H3 Max ao lado do H3 em listas, ternários e
 // frases). desfazH3max devolve, em memória, o arquivo sem essa entrada (pares exatos em scripts/test-support/h3max-2026-10-13-trocas.json;
 // par que não casa = texto intocado = vermelho); linhasTrocadasH3max lista as linhas da base trocadas. Fora disso, o byte a byte de sempre.
-import { desfazH3max, linhasTrocadasH3max } from './test-support/desfaz-h3max-2026-10-13.mjs'
+import { desfazH3max } from './test-support/desfaz-h3max-2026-10-13.mjs'
 import { semMuroPrimeiroFilme0311 } from './test-support/desfaz-muro-primeiro-filme-0311.mjs' // KINEO-MURO-PRIMEIRO-FILME-0311 — [TRAVA 8.2 — "vai" do fundador 03/11]: a camada mais nova (o 1º filme nunca recusa) sai primeiro, pelo recibo exato
 
+import { semRetiradaH3DasTelas1112 } from './test-support/desfaz-sem-h3-telas-1112.mjs'
+
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
-const rd = (p) => semSemInicioAutomatico0211(semK4NarracaoCabe0111(semFilmeGratisComeca0211(semMuroPrimeiroFilme0311(readFileSync(join(RAIZ, p), 'utf8'), p).replace(/\r\n/g, '\n'), p), p), p)
+const read = (p) => readFileSync(join(RAIZ, p), 'utf8')
+const rd = (p) => semSemInicioAutomatico0211(semK4NarracaoCabe0111(semFilmeGratisComeca0211(semMuroPrimeiroFilme0311(semRetiradaH3DasTelas1112(read(p), p), p).replace(/\r\n/g, '\n'), p), p), p)
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
@@ -69,7 +72,7 @@ console.log('== 5. a volta ==')
 checa('success só libera com has_paid true e plano pago (basic_trial incluso)', /if \(input\.hasPaid !== true\) return 'payment_pending'/.test(ent) && /SELF_SERVE_PAID_PLANS/.test(ent))
 checa('basic_trial está na lista de planos do success', /basic_trial/.test(ent))
 checa('volta cai no Studio com a ideia e dispara uma vez', /destination = '\/studio\/create\?resume=card_entry'/.test(sp) && /resumeFiredRef\.current = true/.test(gc))
-checa('gate de motor: trial usa Kineo 1 + Seedance', /'seedance'\n\s*const engineGate = decideEngineGate/.test(desfazH3max('app/api/generate-video-cinematic/route.ts', rd('app/api/generate-video-cinematic/route.ts')))) // KINEO-H3MAX-2026-10-13 — reancorado: a linha do gateEngineKey ganhou o H3 Max (marcada)
+checa('gate de motor: trial usa Kineo 1 + Seedance', /'seedance'\n\s*const engineGate = decideEngineGate/.test(desfazH3max('app/api/generate-video-cinematic/route.ts', read('app/api/generate-video-cinematic/route.ts')))) // KINEO-H3MAX-2026-10-13 — reancorado: a linha do gateEngineKey ganhou o H3 Max (marcada)
 
 console.log(`\n  verificacoes: ${ok + falhas.length} · falhas: ${falhas.length}`)
 if (falhas.length) { for (const f of falhas) console.log('  ✗ ' + f); process.exit(1) }
