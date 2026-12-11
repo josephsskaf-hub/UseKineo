@@ -536,7 +536,8 @@ html[data-theme='dark'] .kpn-bars i{background:#F2F4F7!important}
 [data-purchase-start]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 [data-purchase-start]:hover{filter:brightness(.94)}
 @media(max-width:390px){
-  .klp .nav-in:has([data-purchase-start]) .logo .mk{display:none!important}
+  .klp .nav-in:has([data-purchase-start]) .logo .mk,
+  html .klp.edition-home>nav .nav-in:has([data-purchase-start]) .logo .mk{display:none!important}
   .klp .nav-right:has(>[data-purchase-start]){gap:4px}
   .klp .nav-right>a.btn[data-purchase-start]{flex:none;white-space:nowrap;padding:0 8px!important}
 }
