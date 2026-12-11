@@ -1,3 +1,4 @@
+import { sendReadyOnce } from '@/lib/lifecycle/sendReadyOnce1012'
 import { readAll } from '@/lib/supabase/readAll'
 import { retryPaidFilmCompleteIntents } from '@/lib/filmComplete/server'
 // KINEO-STRANDED-2026-08-18/19 — "o vídeo continua renderizando mesmo com a
@@ -421,11 +422,11 @@ function readyHtml(videoUrl: string, userId: string, footer: VideoReadyFooter, f
 ${emailFooterHtml(userId)}`
 }
 
-async function sendEmail(to: string, userId: string, subject: string, text: string, html: string): Promise<boolean> {
+async function sendEmail(to: string, userId: string, subject: string, text: string, html: string, ready?: { db: SupabaseClient; renderId: string }): Promise<boolean> {
   try {
-    const res = await fetch('https://api.resend.com/emails', {
+    const post = (key?: string) => fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) },
       body: JSON.stringify({
         from: FROM_EMAIL,
         to,
@@ -436,7 +437,8 @@ async function sendEmail(to: string, userId: string, subject: string, text: stri
         headers: unsubscribeHeaders(userId),
       }),
     })
-    return res.ok
+    const res = ready ? await sendReadyOnce(ready.db, userId, ready.renderId, post) : await post()
+    return res?.ok === true
   } catch {
     return false
   }
@@ -808,7 +810,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
           const fullFilm = typeof vid.id === 'string' && film60UpsellEligible({
             plan: prof?.plan, hasPaid: prof?.has_paid, quality: vid.quality_mode, seconds: vid.duration, delivered: true,
           }) ? filmCompleteEmail({ appUrl: APP_URL, videoId: vid.id }) : null
-          const ok = await sendEmail(email, userId, 'Your video is ready 🎬', readyText(`${APP_URL}/history?utm_source=stranded_ready`, fullFilm), readyHtml(`${APP_URL}/history?utm_source=stranded_ready`, userId, footer, fullFilm))
+          const ok = await sendEmail(email, userId, 'Your video is ready 🎬', readyText(`${APP_URL}/history?utm_source=stranded_ready`, fullFilm), readyHtml(`${APP_URL}/history?utm_source=stranded_ready`, userId, footer, fullFilm), { db: admin, renderId })
           if (ok) {
             await admin.from('events').insert({ user_id: userId, name: READY_EVENT, session_id: genId, metadata: { render_id: renderId, footer: footer.kind, trial_door: footer.trialDoor, has_paid: typeof prof?.has_paid === 'boolean' ? prof.has_paid : null, subscriber: readyIsSubscriber(prof), cost: vid?.credits_used ?? null, credits_remaining: prof?.video_credits ?? null, ads_line: footer.adsLine, film15_full_offer: Boolean(fullFilm), film15_offer_version: fullFilm ? FILM_COMPLETE_VERSION : null, source_video_id: fullFilm ? vid.id : null } })
             ready++
@@ -1208,7 +1210,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         }
         const footer = readyFooterFor(prof, vid)
         const link = `${APP_URL}/history?utm_source=stranded_fast_ready`
-        const ok = await sendEmail(email, userId, 'Your video is ready 🎬', readyText(link), readyHtml(link, userId, footer))
+        const ok = await sendEmail(email, userId, 'Your video is ready 🎬', readyText(link), readyHtml(link, userId, footer), { db: admin, renderId })
         if (ok) {
           await admin.from('events').insert({ user_id: userId, name: FAST_READY_EVENT, session_id: genId, metadata: { render_id: renderId, footer: footer.kind, trial_door: footer.trialDoor, has_paid: typeof prof?.has_paid === 'boolean' ? prof.has_paid : null, subscriber: readyIsSubscriber(prof), cost: vid?.credits_used ?? null, credits_remaining: prof?.video_credits ?? null, ads_line: footer.adsLine } })
           fastReady++

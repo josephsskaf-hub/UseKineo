@@ -1,3 +1,4 @@
+import { sendReadyOnce } from '@/lib/lifecycle/sendReadyOnce1012'
 import { engineLabelFor, recordedFilmEngine } from '@/lib/engineLabel'
 import { existingFilmId } from '@/lib/duplicateFilmReceipt'
 import { kling4TrialFallbackPorFalaLonga, kling4TrialFalaEncurtada } from '@/lib/kling4TrialClaim'
@@ -1452,10 +1453,14 @@ export async function GET(
                 <p style="color:#475569;font-size:11px;margin:16px 0 0">Kineo · <a href="https://www.usekineo.com" style="color:#475569;">usekineo.com</a></p>
               </div>
             `
-            const emailRes = await fetch('https://api.resend.com/emails', {
+            const mailDb = packAdmin ?? (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+              ? createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+              : null)
+            const emailRes = await sendReadyOnce(mailDb, user.id, renderId, key => fetch('https://api.resend.com/emails', {
               method: 'POST',
               headers: {
                 Authorization: `Bearer ${RESEND_API_KEY}`,
+                'Idempotency-Key': key,
                 'Content-Type': 'application/json',
               },
               body: JSON.stringify({
@@ -1464,11 +1469,11 @@ export async function GET(
                 subject: '⚡ Your Short is ready to download!',
                 html,
               }),
-            })
-            if (!emailRes.ok) {
+            }))
+            if (emailRes && !emailRes.ok) {
               const errText = await emailRes.text()
               console.warn('[notify-video-ready] resend non-2xx:', emailRes.status, errText.slice(0, 200))
-            } else {
+            } else if (emailRes) {
               // sprint-assinaturas #24 — carimbo do que a pessoa LEU (o #19/#22
               // nao conseguiam provar qual corpo saiu). `events` e service_role
               // only, por isso o admin ad hoc; best-effort, nunca lanca.
