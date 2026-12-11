@@ -27,20 +27,30 @@ export function clausulaDoStill1112(descricao: string): string {
 
 type BlocoDespacho = { model: string; input: Record<string, unknown> }
 
+// KINEO-PROTAGONISTA-VOLTA-1112 [VOLTA do kineo 3d 16:39 e 17:08; CEO 17:29] — (a) só com PROVA de que o protagonista está no still do bloco 1
+// (o juiz lê o plano da cena de onde saiu esse still e responde main_character_in_still; na dúvida, recusa); (b) só PESSOA: animal, criatura,
+// robô ou objeto ficam fora (o juiz responde main_character_is_person, e a descrição com nome de bicho também barra); (c) a troca guarda o
+// pedido ORIGINAL de cada bloco (modelo e input, com o still inicial que o planejador escolheu) para o despacho voltar a ele na recusa 4xx.
+const BICHO_OU_COISA_1112 = /\b(?:dog|puppy|collie|retriever|terrier|cat|kitten|horse|pony|cow|bull|pig|sheep|goat|bird|parrot|eagle|owl|chicken|duck|fish|shark|dolphin|whale|bear|wolf|fox|lion|tiger|monkey|ape|gorilla|rabbit|bunny|mouse|rat|hamster|squirrel|deer|elephant|giraffe|dragon|dinosaur|creature|robot|android|droid|car|truck|ship|boat|plane|toy|doll|puppet|statue)s?\b/i
+export type ProtagonistaDoJuiz1112 = { descricao: string | null | undefined; naParte1: boolean; pessoa?: boolean; noStill?: boolean }
+
 /** Devolve os blocos com o still do bloco 1 como referência dos blocos 2+, ou null quando não se aplica (o despacho de antes). */
 export function blocosComStillDoProtagonista1112(
   blocos: readonly BlocoDespacho[],
-  protagonista: { descricao: string | null | undefined; naParte1: boolean },
+  protagonista: ProtagonistaDoJuiz1112,
   opts: { modo?: ModoProtagonistaPorStill1112; casaExata?: boolean } = {},
-): { blocos: BlocoDespacho[]; trocados: number[]; stillUrl: string } | null {
+): { blocos: BlocoDespacho[]; trocados: number[]; stillUrl: string; originais: Record<number, BlocoDespacho> } | null {
   if (!protagonistaPorStillLigado1112(opts.modo ?? PROTAGONISTA_POR_STILL_1112, opts.casaExata === true)) return null
   const descricao = String(protagonista.descricao ?? '').trim()
   if (!descricao || protagonista.naParte1 !== true || blocos.length < 2) return null
+  if (protagonista.pessoa !== true || BICHO_OU_COISA_1112.test(descricao)) return null // KINEO-PROTAGONISTA-VOLTA-1112 (b) só pessoa
+  if (protagonista.noStill !== true) return null // KINEO-PROTAGONISTA-VOLTA-1112 (a) sem prova de que ele está no still do bloco 1, não usa
   if (blocos.some((b) => Array.isArray(b.input.image_urls) && (b.input.image_urls as unknown[]).length > 0)) return null // já tem referência
   const still = typeof blocos[0].input.image_url === 'string' ? (blocos[0].input.image_url as string).trim() : ''
   if (!/^https:\/\/\S+$/.test(still)) return null
   const clausula = clausulaDoStill1112(descricao)
   const trocados: number[] = []
+  const originais: Record<number, BlocoDespacho> = {} // KINEO-PROTAGONISTA-VOLTA-1112 (c)
   const novos = blocos.map((b, i) => {
     if (i === 0) return b
     const prompt = String(b.input.prompt ?? '')
@@ -51,7 +61,8 @@ export function blocosComStillDoProtagonista1112(
     const { image_url: _semStillProprio, ...resto } = b.input
     void _semStillProprio
     trocados.push(i)
+    originais[i] = { model: b.model, input: { ...b.input } } // KINEO-PROTAGONISTA-VOLTA-1112 (c)
     return { model: GEMINI_OMNI_REF_MODEL_0212, input: { ...resto, prompt: novoPrompt, image_urls: [still] } }
   })
-  return trocados.length ? { blocos: novos, trocados, stillUrl: still } : null
+  return trocados.length ? { blocos: novos, trocados, stillUrl: still, originais } : null
 }

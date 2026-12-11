@@ -154,7 +154,7 @@ export async function despacharOmniMultiBloco0612(args: {
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
-  revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean } | null } | null>
+  revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
 }): Promise<DespachoOmniMultiBlocoResultado0612 | null> {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
   if (!omniMultiBlocoLigado(modo, args.casaExata)) return null
@@ -173,24 +173,32 @@ export async function despacharOmniMultiBloco0612(args: {
   })
   if (!plano || plano.blocos.length < 2) return null
   let stillComoReferencia1112 = 0 // KINEO-PROTAGONISTA-POR-STILL-1112 — quantos blocos passaram a usar o still do bloco 1 como referência
+  let originaisDoStill1112: Record<number, { model: string; input: Record<string, unknown> }> = {} // KINEO-PROTAGONISTA-VOLTA-1112 (c) — o pedido de antes da troca, por bloco
   if (args.revisarBlocos1112) { // KINEO-JUIZ-MULTIBLOCO-1112 [CEO 11/12 15:32] — o juiz lê o plano REAL (os pedidos de bloco) antes de pagar; nunca bloqueia
     try {
       const temReferencia = plano.blocos.some((b) => Array.isArray((b.input as { image_urls?: unknown }).image_urls) && ((b.input as { image_urls: unknown[] }).image_urls.length > 0))
-      const rev = await args.revisarBlocos1112({ blocos: plano.blocos.map((b) => ({ prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco })), estiloVisual: args.estiloVisual ?? null, temReferencia })
+      // KINEO-PROTAGONISTA-VOLTA-1112 (a) — o plano da cena de onde saiu o still que abre o bloco 1 (pela URL, não por cenasIndices[0]: o planejador
+      // por fala pode ter escolhido outro still inicial). Sem a cena, sem prova: o juiz não confirma e o still não vira referência.
+      const stillDoBloco1 = typeof plano.blocos[0]?.input?.image_url === 'string' ? String(plano.blocos[0].input.image_url) : ''
+      const cenaDoStill = stillDoBloco1 ? args.cenas.find((c) => typeof c.stillUrl === 'string' && c.stillUrl === stillDoBloco1) : undefined
+      const rev = await args.revisarBlocos1112({ blocos: plano.blocos.map((b) => ({ prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco })), estiloVisual: args.estiloVisual ?? null, temReferencia, planoDoStill: cenaDoStill ? String(cenaDoStill.prompt ?? '') : null })
       if (rev && rev.prompts.length === plano.blocos.length && rev.prompts.every((p) => typeof p === 'string' && p.trim().length > 0)) {
         plano.blocos.forEach((b, i) => { b.input = { ...b.input, prompt: rev.prompts[i] }; if (typeof rev.narracoes[i] === 'string' && rev.narracoes[i].trim()) b.narracaoDoBloco = rev.narracoes[i] })
       }
       // KINEO-PROTAGONISTA-POR-STILL-1112 [CEO 11/12 16:01] — sem referência e com protagonista na Parte 1: o still do bloco 1 vira a referência dos blocos 2+
       const porStill = rev?.protagonista ? blocosComStillDoProtagonista1112(plano.blocos.map((b) => ({ model: b.model, input: b.input })), rev.protagonista, { casaExata: args.casaExata }) : null
-      if (porStill) { plano.blocos.forEach((b, i) => { b.model = porStill.blocos[i].model; b.input = porStill.blocos[i].input }); stillComoReferencia1112 = porStill.trocados.length }
+      if (porStill) { plano.blocos.forEach((b, i) => { b.model = porStill.blocos[i].model; b.input = porStill.blocos[i].input }); stillComoReferencia1112 = porStill.trocados.length; originaisDoStill1112 = porStill.originais }
     } catch { /* o juiz nunca derruba o despacho */ }
   }
 
   let posts = 0
   let fallbacksSemRef = 0
+  // KINEO-PROTAGONISTA-VOLTA-1112 (c) [kineo 3d 17:08] — cenasIndices contam as cenas VÁLIDAS do planejador (prompt não vazio); ler args.cenas
+  // direto deslocava o still do fallback depois de qualquer cena vazia (o 3º bloco caía no still da cena anterior). A mesma régua do planejador:
+  const cenasDoPlano1112 = args.cenas.filter((c) => c && String(c.prompt ?? '').replace(/\s+/g, ' ').trim().length > 0)
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco) => {
-      const primeiraCena = args.cenas[bloco.cenasIndices[0]]
+      const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
       const stillFallback = typeof primeiraCena?.stillUrl === 'string' ? primeiraCena.stillUrl : null
       try {
         posts++
@@ -201,7 +209,10 @@ export async function despacharOmniMultiBloco0612(args: {
         const http4xx = erroHttp4xx(err)
         const temRef = Array.isArray((bloco.input as { image_urls?: unknown }).image_urls)
         if (http4xx !== null && temRef) {
-          const alt = fallbackBlocoSemRef0612(bloco, stillFallback)
+          // KINEO-PROTAGONISTA-VOLTA-1112 (c) [kineo 3d 17:08: o 3º bloco caiu na scene-3 e o despacho sem troca usava a scene-4] — bloco que o still
+          // do protagonista trocou volta ao pedido ORIGINAL dele (modelo, still inicial do planejador e texto sem a cláusula), nunca a cenasIndices[0]
+          const original1112 = originaisDoStill1112[plano.blocos.indexOf(bloco)]
+          const alt = original1112 ? { model: original1112.model, input: original1112.input } : fallbackBlocoSemRef0612(bloco, stillFallback)
           try {
             posts++
             fallbacksSemRef++

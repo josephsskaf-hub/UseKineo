@@ -130,15 +130,17 @@ export const PROTAGONISTA_SISTEMA_1112 =
   'person or animal carries the story across the parts. If yes, write a fixed visual identity for that character in at most ' +
   '25 words: approximate age, gender, build, skin tone, hair, face details and clothing, using what the text says and choosing ' +
   'concrete plausible details where it is silent. Never write a name, never a real or famous person, never a brand. If the film ' +
-  'has no recurring main character (a montage of places, objects or crowds), answer has_main_character false. Also answer shown_in_part_1: true only if that main character clearly appears in PART 1.' // KINEO-PROTAGONISTA-POR-STILL-1112
+  'has no recurring main character (a montage of places, objects or crowds), answer has_main_character false. Also answer shown_in_part_1: true only if that main character clearly appears in PART 1.' + // KINEO-PROTAGONISTA-POR-STILL-1112
+  ' Answer main_character_is_person: true only if the main character is a human being (false for an animal, a creature, a robot or an object).' +
+  ' Answer main_character_in_still: true only if the shot under "STILL OF PART 1" clearly shows that main character as a visible subject; false if that shot is empty, a landscape, an object or other people, or if there is no such shot.' // KINEO-PROTAGONISTA-VOLTA-1112 [kineo 3d 16:39 e 17:08: cais vazio, collie]
 export const PROTAGONISTA_SCHEMA_1112 = {
   name: 'protagonista',
   strict: true,
   schema: {
     type: 'object',
     additionalProperties: false,
-    properties: { has_main_character: { type: 'boolean' }, description: { type: 'string' }, shown_in_part_1: { type: 'boolean' } }, // KINEO-PROTAGONISTA-POR-STILL-1112
-    required: ['has_main_character', 'description', 'shown_in_part_1'],
+    properties: { has_main_character: { type: 'boolean' }, description: { type: 'string' }, shown_in_part_1: { type: 'boolean' }, main_character_is_person: { type: 'boolean' }, main_character_in_still: { type: 'boolean' } }, // KINEO-PROTAGONISTA-POR-STILL-1112 · KINEO-PROTAGONISTA-VOLTA-1112
+    required: ['has_main_character', 'description', 'shown_in_part_1', 'main_character_is_person', 'main_character_in_still'],
   },
 } as const
 
@@ -164,7 +166,7 @@ export async function descreverProtagonista1112(args: {
   fetchImpl?: typeof fetch
   timeoutMs?: number
   model?: string
-}): Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean }> {
+}): Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean; pessoa?: boolean; noStill?: boolean }> {
   const inicio = Date.now()
   const key = args.apiKey ?? (typeof process !== 'undefined' ? process.env.OPENAI_API_KEY : undefined)
   if (!key) return { descricao: null, motivo: 'sem_chave', usd: 0, ms: 0 }
@@ -181,7 +183,7 @@ export async function descreverProtagonista1112(args: {
         model: args.model ?? 'gpt-4o-mini',
         temperature: 0.2,
         seed: 11,
-        max_tokens: 120,
+        max_tokens: 160, // KINEO-PROTAGONISTA-VOLTA-1112 — dois campos a mais
         response_format: { type: 'json_schema', json_schema: PROTAGONISTA_SCHEMA_1112 },
         messages: [{ role: 'system', content: PROTAGONISTA_SISTEMA_1112 }, { role: 'user', content: texto }],
       }),
@@ -194,7 +196,10 @@ export async function descreverProtagonista1112(args: {
     try { bruto = JSON.parse(data.choices?.[0]?.message?.content ?? '') } catch { return { descricao: null, motivo: 'json_invalido', usd, ms } }
     const descricao = descricaoAceita1112(bruto)
     const naParte1 = Boolean(descricao) && (bruto as { shown_in_part_1?: unknown } | null)?.shown_in_part_1 === true // KINEO-PROTAGONISTA-POR-STILL-1112
-    return { descricao, motivo: descricao ? 'ok' : 'sem_protagonista', usd, ms, naParte1 }
+    // KINEO-PROTAGONISTA-VOLTA-1112 — só true explícito conta (na dúvida, o still do bloco 1 não vira referência)
+    const pessoa = Boolean(descricao) && (bruto as { main_character_is_person?: unknown } | null)?.main_character_is_person === true
+    const noStill = Boolean(descricao) && (bruto as { main_character_in_still?: unknown } | null)?.main_character_in_still === true
+    return { descricao, motivo: descricao ? 'ok' : 'sem_protagonista', usd, ms, naParte1, pessoa, noStill }
   } catch (err) {
     return { descricao: null, motivo: (err as { name?: string })?.name === 'AbortError' ? 'prazo' : 'erro', usd: 0, ms: Date.now() - inicio }
   } finally {
@@ -203,8 +208,11 @@ export async function descreverProtagonista1112(args: {
 }
 
 /** O texto que o modelo lê: os planos e a fala de todos os blocos, sem os cabeçalhos técnicos. */
-export function textoParaOProtagonista1112(blocos: readonly BlocoParaJuiz1112[]): string {
-  return blocos.map((b, i) => `PART ${i + 1}\nNarration: ${limpa(b.narracaoDoBloco)}\nShots:\n${partes(b.prompt).planos.join('\n')}`).join('\n\n')
+export function textoParaOProtagonista1112(blocos: readonly BlocoParaJuiz1112[], planoDoStill?: string | null): string {
+  const corpo = blocos.map((b, i) => `PART ${i + 1}\nNarration: ${limpa(b.narracaoDoBloco)}\nShots:\n${partes(b.prompt).planos.join('\n')}`).join('\n\n')
+  // KINEO-PROTAGONISTA-VOLTA-1112 — o plano de onde saiu a imagem que abre a Parte 1 (o still que viraria referência dos blocos 2+)
+  const still = limpa(planoDoStill ?? '').slice(0, 600)
+  return still ? `${corpo}\n\nSTILL OF PART 1 (the picture Part 1 starts from):\n${still}` : corpo
 }
 
 /**
@@ -217,24 +225,30 @@ export async function juizDoMultiBloco1112(args: {
   rubricaNaFala?: boolean
   modo?: ModoJuizMultiBloco1112
   casaExata?: boolean
-  descrever?: (texto: string) => Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean }>
-}): Promise<(VereditoMultiBloco1112 & { versao: string; protagonista: string | null; protagonistaNaParte1: boolean; motivoProtagonista: string; usd: number; ms: number }) | null> {
+  /** KINEO-PROTAGONISTA-VOLTA-1112 — o plano da cena cujo still abre a Parte 1 (null = sem prova: o still não vira referência) */
+  planoDoStill?: string | null
+  descrever?: (texto: string) => Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean; pessoa?: boolean; noStill?: boolean }>
+}): Promise<(VereditoMultiBloco1112 & { versao: string; protagonista: string | null; protagonistaNaParte1: boolean; protagonistaPessoa: boolean; protagonistaNoStill: boolean; motivoProtagonista: string; usd: number; ms: number }) | null> {
   if (!juizMultiBlocoLigado1112(args.modo ?? JUIZ_MULTIBLOCO_1112, args.casaExata === true)) return null
   const inicio = Date.now()
   try {
     let protagonista: string | null = null
     let protagonistaNaParte1 = false // KINEO-PROTAGONISTA-POR-STILL-1112
+    let protagonistaPessoa = false // KINEO-PROTAGONISTA-VOLTA-1112
+    let protagonistaNoStill = false // KINEO-PROTAGONISTA-VOLTA-1112
     let motivoProtagonista = 'com_referencia'
     let usd = 0
     if (!args.temReferencia && args.blocos.length > 1) {
-      const d = await (args.descrever ?? ((texto) => descreverProtagonista1112({ texto })))(textoParaOProtagonista1112(args.blocos))
+      const d = await (args.descrever ?? ((texto) => descreverProtagonista1112({ texto })))(textoParaOProtagonista1112(args.blocos, args.planoDoStill))
       protagonista = d.descricao
       protagonistaNaParte1 = Boolean(d.descricao) && d.naParte1 === true // KINEO-PROTAGONISTA-POR-STILL-1112
+      protagonistaPessoa = Boolean(d.descricao) && d.pessoa === true // KINEO-PROTAGONISTA-VOLTA-1112
+      protagonistaNoStill = Boolean(d.descricao) && Boolean(args.planoDoStill && String(args.planoDoStill).trim()) && d.noStill === true // KINEO-PROTAGONISTA-VOLTA-1112: sem o plano do still, não há prova
       motivoProtagonista = d.motivo
       usd = d.usd
     }
     const v = julgarEConsertarBlocos1112({ blocos: args.blocos, estiloVisual: args.estiloVisual, temReferencia: args.temReferencia, protagonista, rubricaNaFala: args.rubricaNaFala })
-    return { ...v, versao: JUIZ_MULTIBLOCO_VERSAO_1112, protagonista, protagonistaNaParte1, motivoProtagonista, usd, ms: Date.now() - inicio }
+    return { ...v, versao: JUIZ_MULTIBLOCO_VERSAO_1112, protagonista, protagonistaNaParte1, protagonistaPessoa, protagonistaNoStill, motivoProtagonista, usd, ms: Date.now() - inicio }
   } catch {
     return null
   }

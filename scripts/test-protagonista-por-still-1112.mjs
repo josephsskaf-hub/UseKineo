@@ -35,9 +35,11 @@ const despacha = async (D, frases, revisar, falhaRef = false, casa = true) => {
   }, ...(revisar ? { revisarBlocos1112: revisar } : {}) })
   return { res, enviados }
 }
-const revisor = (J, naParte1 = true, descricao = DESCRICAO) => async (e) => {
-  const v = await J.juizDoMultiBloco1112({ ...e, descrever: async () => ({ descricao, motivo: descricao ? 'ok' : 'sem_protagonista', usd: 0.0004, ms: 5, naParte1 }) })
-  return v ? { prompts: v.prompts, narracoes: v.narracoes, protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1 } : null } : null
+// reancorado KINEO-PROTAGONISTA-VOLTA-1112 — o juiz (falso) também responde se é pessoa e se está no still do bloco 1; o texto que ele leu fica em lidos
+const lidos = []
+const revisor = (J, naParte1 = true, descricao = DESCRICAO, pessoa = true, noStill = true) => async (e) => {
+  const v = await J.juizDoMultiBloco1112({ ...e, descrever: async (texto) => { lidos.push(texto); return { descricao, motivo: descricao ? 'ok' : 'sem_protagonista', usd: 0.0004, ms: 5, naParte1, pessoa, noStill } } })
+  return v ? { prompts: v.prompts, narracoes: v.narracoes, protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1, pessoa: v.protagonistaPessoa, noStill: v.protagonistaNoStill } : null } : null
 }
 
 async function bateria(muts = {}) {
@@ -66,30 +68,65 @@ async function bateria(muts = {}) {
   r.P4_fora_da_parte1_ou_sem_protagonista = fora.res.stillComoReferencia1112 === 0 && fora.enviados.every((x) => x.model === I2V) && semProt.res.stillComoReferencia1112 === 0 && semProt.enviados.every((x) => x.model === I2V)
   const b = (input) => ({ model: I2V, input })
   const base3 = [b({ prompt: 'H\n0-5 s (shot 1, hard cut): x', image_url: still(0) }), b({ prompt: 'H\n0-5 s (shot 1, hard cut): y', image_url: still(1) }), b({ prompt: 'H\n0-5 s (shot 1, hard cut): z', image_url: still(2) })]
-  r.P5_portas = P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true }, CASA)?.trocados.join() === '1,2' &&
-    P.blocosComStillDoProtagonista1112([{ model: REF, input: { prompt: 'H', image_urls: [still(9)] } }, ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true }, CASA) === null &&
-    P.blocosComStillDoProtagonista1112([...base3.slice(0, 2), { model: REF, input: { prompt: 'H\nz', image_urls: [still(9)] } }], { descricao: DESCRICAO, naParte1: true }, CASA) === null &&
-    P.blocosComStillDoProtagonista1112([b({ prompt: 'H\nx' }), ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true }, CASA) === null &&
-    P.blocosComStillDoProtagonista1112([b({ prompt: 'H\nx', image_url: 'http://inseguro/x.png' }), ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true }, CASA) === null &&
-    P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true }, { modo: 'off', casaExata: true }) === null &&
-    P.blocosComStillDoProtagonista1112(base3, { descricao: '', naParte1: true }, CASA) === null &&
-    P.blocosComStillDoProtagonista1112(base3.slice(0, 1), { descricao: DESCRICAO, naParte1: true }, CASA) === null
+  r.P5_portas = P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true, pessoa: true, noStill: true }, CASA)?.trocados.join() === '1,2' &&
+    P.blocosComStillDoProtagonista1112([{ model: REF, input: { prompt: 'H', image_urls: [still(9)] } }, ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true, pessoa: true, noStill: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112([...base3.slice(0, 2), { model: REF, input: { prompt: 'H\nz', image_urls: [still(9)] } }], { descricao: DESCRICAO, naParte1: true, pessoa: true, noStill: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112([b({ prompt: 'H\nx' }), ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true, pessoa: true, noStill: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112([b({ prompt: 'H\nx', image_url: 'http://inseguro/x.png' }), ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true, pessoa: true, noStill: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true, pessoa: true, noStill: true }, { modo: 'off', casaExata: true }) === null &&
+    P.blocosComStillDoProtagonista1112(base3, { descricao: '', naParte1: true, pessoa: true, noStill: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112(base3.slice(0, 1), { descricao: DESCRICAO, naParte1: true, pessoa: true, noStill: true }, CASA) === null
   // P9 — chave 'internal': o cliente (conta fora da casa) segue com o despacho de antes — cada bloco com o seu still
   const cliente = await despacha(D, F40, revisor(J), false, false)
   r.P9_cliente_fica_como_antes = cliente.res?.ok === true && cliente.res.stillComoReferencia1112 === 0 && cliente.enviados.every((x) => x.model === I2V) && new Set(cliente.enviados.map((x) => x.input.image_url)).size === 3
   // P6 — a fal recusa a referência (4xx): o bloco volta ao SEU still (i2v) e só a linha REFERENCES sai; G2 e a ficha do juiz ficam
   const recusa = await despacha(D, F40, revisor(J), true)
-  r.P6_recusa_volta_ao_still_proprio = recusa.res?.ok === true && recusa.res.fallbacksSemRef === 2 && recusa.enviados.length === 3 &&
+  // reancorado KINEO-PROTAGONISTA-VOLTA-1112 (c): o bloco trocado volta ao pedido ORIGINAL (o mesmo que o despacho sem troca mandaria), byte a byte
+  const semTroca = await despacha(D, F40, revisor(J, true, DESCRICAO, true, false))
+  const ordena = (xs) => xs.map((x) => JSON.stringify({ model: x.model, input: x.input })).sort()
+  r.P6_recusa_volta_ao_pedido_original = recusa.res?.ok === true && recusa.res.fallbacksSemRef === 2 && recusa.enviados.length === 3 && semTroca.res.stillComoReferencia1112 === 0 &&
     recusa.enviados.every((x) => x.model === I2V) && new Set(recusa.enviados.map((x) => x.input.image_url)).size === 3 &&
+    JSON.stringify(ordena(recusa.enviados)) === JSON.stringify(ordena(semTroca.enviados)) &&
     recusa.enviados.slice(1).every((x) => !/REFERENCES:/.test(x.input.prompt) && x.input.prompt.includes('No on-screen text, no white text boxes') && x.input.prompt.includes(J.MARCA_PROTAGONISTA_1112))
+  // P10 — o caso do kineo 3d (17:08): uma cena vazia no meio (o planejador a descarta) deslocava o still do fallback — o 3º bloco caía no still
+  // da cena anterior. Na recusa 4xx, cada bloco volta ao still que o despacho SEM troca usaria: com o still do protagonista e com referência de cliente
+  const comVazia = () => { const c = cenas(F40); c.splice(1, 0, { prompt: '   ', voiceover: '', seconds: 0, stillUrl: 'https://v3b.fal.media/files/b/still-VAZIA.png' }); return c }
+  const despachaVazia = async (revisar, falhaRef, referencias = []) => { const enviados = []; const res = await D.despacharOmniMultiBloco0612({ ...args(F40), cenas: comVazia(), referencias, submit: async (input, model) => { if (falhaRef && model === REF) { const e = new Error('422'); e.http = 422; throw e } enviados.push({ model, input: JSON.parse(JSON.stringify(input)) }); return { requestId: `r${enviados.length}`, model } }, ...(revisar ? { revisarBlocos1112: revisar } : {}) }); return { res, enviados } }
+  const vaziaSem = await despachaVazia(revisor(J, true, DESCRICAO, true, false), false)
+  const vaziaRecusa = await despachaVazia(revisor(J), true)
+  const vaziaCliente = await despachaVazia(null, true, [{ url: 'https://v3b.fal.media/files/b/ref-cliente.png', tipo: 'humano' }])
+  const stills = (x) => x.enviados.map((y) => y.input.image_url ?? null)
+  r.P10_recusa_nunca_cai_no_still_errado = vaziaRecusa.res?.ok === true && vaziaRecusa.res.stillComoReferencia1112 === 2 && vaziaRecusa.res.fallbacksSemRef === 2 &&
+    JSON.stringify(ordena(vaziaRecusa.enviados)) === JSON.stringify(ordena(vaziaSem.enviados)) && !stills(vaziaRecusa).includes('https://v3b.fal.media/files/b/still-VAZIA.png') &&
+    vaziaCliente.res?.ok === true && vaziaCliente.res.fallbacksSemRef === 3 && JSON.stringify(stills(vaziaCliente).sort()) === JSON.stringify(stills(vaziaSem).sort())
+  // P11 — (a) prova no still e (b) só pessoa: sem prova, bicho ou coisa, o still do bloco 1 não vira referência
+  const semProva = await despacha(D, F40, revisor(J, true, DESCRICAO, true, false))
+  const bicho = await despacha(D, F40, revisor(J, true, 'a brown and white collie with a red collar and a fluffy tail', false, true))
+  const bichoQueOJuizChamouDePessoa = await despacha(D, F40, revisor(J, true, 'a brown and white collie with a red collar and a fluffy tail', true, true))
+  r.P11_so_com_prova_e_so_pessoa = [semProva, bicho, bichoQueOJuizChamouDePessoa].every((x) => x.res?.ok === true && x.res.stillComoReferencia1112 === 0 && x.enviados.every((y) => y.model === I2V)) &&
+    P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true, pessoa: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true, noStill: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112(base3, { descricao: 'a small grey robot with round blue eyes and dented arms', naParte1: true, pessoa: true, noStill: true }, CASA) === null
+  // P12 — o juiz lê o plano da cena de onde saiu o still do bloco 1 (achada pela URL) e só confirma com esse plano
+  lidos.length = 0
+  const comTexto = await despacha(D, F40, revisor(J))
+  const s0 = comTexto.enviados[0].input.image_url
+  const cenaS0 = cenas(F40).find((c) => c.stillUrl === s0)
+  const semPlano = await J.juizDoMultiBloco1112({ blocos: [{ prompt: 'H\n0-5 s (shot 1, hard cut): x', narracaoDoBloco: 'a' }, { prompt: 'H\n0-5 s (shot 1, hard cut): y', narracaoDoBloco: 'b' }], temReferencia: false, casaExata: true, modo: 'public', planoDoStill: null, descrever: async () => ({ descricao: DESCRICAO, motivo: 'ok', usd: 0, ms: 1, naParte1: true, pessoa: true, noStill: true }) })
+  r.P12_juiz_le_o_plano_do_still = Boolean(cenaS0) && lidos.length === 1 && lidos[0].includes('STILL OF PART 1') && lidos[0].endsWith(cenaS0.prompt.replace(/\s+/g, ' ').trim()) && semPlano?.protagonistaNoStill === false && semPlano?.protagonistaPessoa === true
   // P7 — o juiz: o modelo também diz se o protagonista aparece na Parte 1 (campo obrigatório); sem o campo = false
   const fetchFalso = (c) => async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(c) } }], usage: { prompt_tokens: 800, completion_tokens: 40 } }) })
   const sim = await J.descreverProtagonista1112({ texto: 'x', apiKey: 'k', fetchImpl: fetchFalso({ has_main_character: true, description: DESCRICAO, shown_in_part_1: true }) })
   const nao = await J.descreverProtagonista1112({ texto: 'x', apiKey: 'k', fetchImpl: fetchFalso({ has_main_character: true, description: DESCRICAO, shown_in_part_1: false }) })
   const semCampo = await J.descreverProtagonista1112({ texto: 'x', apiKey: 'k', fetchImpl: fetchFalso({ has_main_character: true, description: DESCRICAO }) })
   r.P7_juiz_diz_parte1 = sim.naParte1 === true && nao.naParte1 === false && semCampo.naParte1 === false && J.PROTAGONISTA_SCHEMA_1112.schema.required.includes('shown_in_part_1')
+  const comCampos = await J.descreverProtagonista1112({ texto: 'x', apiKey: 'k', fetchImpl: fetchFalso({ has_main_character: true, description: DESCRICAO, shown_in_part_1: true, main_character_is_person: true, main_character_in_still: true }) })
+  const camposFalsos = await J.descreverProtagonista1112({ texto: 'x', apiKey: 'k', fetchImpl: fetchFalso({ has_main_character: true, description: DESCRICAO, shown_in_part_1: true, main_character_is_person: false, main_character_in_still: false }) })
+  r.P7b_juiz_diz_pessoa_e_still = comCampos.pessoa === true && comCampos.noStill === true && camposFalsos.pessoa === false && camposFalsos.noStill === false && sim.pessoa === false && sim.noStill === false &&
+    ['main_character_is_person', 'main_character_in_still'].every((k) => J.PROTAGONISTA_SCHEMA_1112.schema.required.includes(k))
   // P8 — a rota: o juiz passa o protagonista ao despacho (mesmo com o plano aprovado) e o marcador do filme conta os blocos trocados
-  r.P8_rota = rota.includes('return { prompts: v.prompts, narracoes: v.narracoes, protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1 } : null }') &&
+  r.P8_rota = rota.includes('return { prompts: v.prompts, narracoes: v.narracoes, protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1, pessoa: v.protagonistaPessoa, noStill: v.protagonistaNoStill } : null }') && // reancorado KINEO-PROTAGONISTA-VOLTA-1112
+    rota.includes('protagonista_pessoa: v.protagonistaPessoa, protagonista_no_still: v.protagonistaNoStill, plano_do_still: Boolean(e.planoDoStill)') &&
     rota.includes('still_como_referencia_1112: despachoMultiBloco0612.stillComoReferencia1112 ?? 0')
   return r
 }
@@ -105,9 +142,17 @@ const MUTANTES = {
   M6_aceita_com_referencia: troca(MOD, '  if (blocos.some((b) => Array.isArray(b.input.image_urls) && (b.input.image_urls as unknown[]).length > 0)) return null // já tem referência\n', ''),
   M7_aceita_http: troca(MOD, 'if (!/^https:\\/\\/\\S+$/.test(still)) return null', 'if (!still) return null'),
   M8_clausula_no_meio: troca(MOD, "const novoPrompt = [`${cabecalho.replace(/\\s+$/, '')} ${clausula}`, ...planos].join('\\n')", "const novoPrompt = [`${clausula} ${cabecalho}`, ...planos].join('\\n')"),
-  M9_despacho_ignora: troca(DESP, '      if (porStill) { plano.blocos.forEach((b, i) => { b.model = porStill.blocos[i].model; b.input = porStill.blocos[i].input }); stillComoReferencia1112 = porStill.trocados.length }\n', ''),
+  M9_despacho_ignora: troca(DESP, '      if (porStill) { plano.blocos.forEach((b, i) => { b.model = porStill.blocos[i].model; b.input = porStill.blocos[i].input }); stillComoReferencia1112 = porStill.trocados.length; originaisDoStill1112 = porStill.originais }\n', ''), // reancorado KINEO-PROTAGONISTA-VOLTA-1112
+  M14_sem_prova_no_still: troca(MOD, '  if (protagonista.noStill !== true) return null // KINEO-PROTAGONISTA-VOLTA-1112 (a) sem prova de que ele está no still do bloco 1, não usa\n', ''),
+  M15_aceita_bicho: troca(MOD, '  if (protagonista.pessoa !== true || BICHO_OU_COISA_1112.test(descricao)) return null // KINEO-PROTAGONISTA-VOLTA-1112 (b) só pessoa\n', ''),
+  M16_confia_so_no_juiz_para_bicho: troca(MOD, 'if (protagonista.pessoa !== true || BICHO_OU_COISA_1112.test(descricao)) return null', 'if (protagonista.pessoa !== true) return null'),
+  M21_fallback_le_cenas_cruas: troca(DESP, '      const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]\n', '      const primeiraCena = args.cenas[bloco.cenasIndices[0]]\n'),
+  M17_recusa_cai_na_primeira_cena: troca(DESP, '          const alt = original1112 ? { model: original1112.model, input: original1112.input } : fallbackBlocoSemRef0612(bloco, stillFallback)\n', '          const alt = fallbackBlocoSemRef0612(bloco, stillFallback)\n'),
+  M18_still_pela_cena_errada: troca(DESP, 'args.cenas.find((c) => typeof c.stillUrl === \'string\' && c.stillUrl === stillDoBloco1)', 'args.cenas[args.cenas.length - 1]'),
+  M19_juiz_sem_plano_confirma: troca(JUIZ, ' && Boolean(args.planoDoStill && String(args.planoDoStill).trim()) && d.noStill === true', ' && d.noStill === true'),
+  M20_juiz_campo_ausente_vira_sim: troca(JUIZ, "(bruto as { main_character_in_still?: unknown } | null)?.main_character_in_still === true", "(bruto as { main_character_in_still?: unknown } | null)?.main_character_in_still !== false"),
   M10_juiz_parte1_sempre: troca(JUIZ, "const naParte1 = Boolean(descricao) && (bruto as { shown_in_part_1?: unknown } | null)?.shown_in_part_1 === true", 'const naParte1 = Boolean(descricao)'),
-  M11_rota_some_protagonista: troca(ROTA, 'protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1 } : null }', 'protagonista: null }'),
+  M11_rota_some_protagonista: troca(ROTA, 'protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1, pessoa: v.protagonistaPessoa, noStill: v.protagonistaNoStill } : null }', 'protagonista: null }') /* reancorado KINEO-PROTAGONISTA-VOLTA-1112 */,
   M12_juiz_nao_passa: troca(JUIZ, '      protagonistaNaParte1 = Boolean(d.descricao) && d.naParte1 === true // KINEO-PROTAGONISTA-POR-STILL-1112\n', ''),
 }
 

@@ -126,7 +126,7 @@ async function bateria(muts = {}) {
   r.D1_despacho_usa_o_revisado = sem.res?.ok && com.res?.ok && com.enviados.length === sem.enviados.length && com.enviados.every((p) => p.includes(J.MARCA_PROTAGONISTA_1112)) && !sem.enviados.some((p) => p.includes(J.MARCA_PROTAGONISTA_1112)) && com.res.prompts.every((p) => p.includes(J.MARCA_PROTAGONISTA_1112))
   r.D2_juiz_que_cai_nao_segura = lanca.res?.ok === true && JSON.stringify(lanca.enviados) === JSON.stringify(sem.enviados)
   // R — a rota: os dois despachos do multibloco recebem o juiz; o evento é gravado
-  const iDef = rota.indexOf('const revisarBlocos1112 = async (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean }) => {')
+  const iDef = rota.indexOf('const revisarBlocos1112 = async (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => {') // reancorado KINEO-PROTAGONISTA-VOLTA-1112
   const iFala = rota.indexOf('despachoFalaLongaAssinante0712 = await despacharOmniMultiBloco0612({')
   const iVia = rota.indexOf('modo: viaMultiBloco0612.modoDespacho,')
   r.R1_rota_liga_o_juiz = iDef > 0 && iFala > iDef && rota.slice(iFala, iFala + 600).includes('revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112') && iVia > iDef && rota.slice(iVia, iVia + 600).includes('revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112') &&
