@@ -145,7 +145,7 @@ const mutate = (text, from, to) => {
   assert.ok(text.includes(from), 'mutant must change real source')
   return text.replace(from, to)
 }
-assert.throws(() => verifyMarkup(mutate(opening, '<HomePluginOpening />', '<HomePluginOpening /><video />'), detail), /single video/)
+assert.throws(() => verifyMarkup(mutate(opening, '<div className="edition-screen-shade" aria-hidden="true" />', '<div className="edition-screen-shade" aria-hidden="true" /><video />'), detail), /single video/)
 assert.throws(() => verifyDetail(mutate(detail, 'hasArea(width, height, frame.width', 'hasArea(height, frame.width')), /zero video must not draw/)
 assert.throws(() => verifyDetail(mutate(detail, 'frame.height, panelWidth, panel.width', 'frame.height, panel.width')), /zero panel must not draw/)
 assert.throws(() => verifyDetail(mutate(detail, 'Number.isFinite(cssX) ? cssX : 50', 'cssX')), /CSS keyword uses a finite crop/)

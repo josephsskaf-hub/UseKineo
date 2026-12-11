@@ -32,7 +32,7 @@ function render(input = source, component = 'default', calls = []) {
     module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true,
   }}).outputText
   runInNewContext(code,{exports,require(name) { assert.ok(Object.hasOwn(mocks,name),name); return mocks[name] }})
-  return renderToStaticMarkup(React.createElement(exports[component]))
+  return renderToStaticMarkup(React.createElement(exports[component], { scene: 'The empty ship in the storm' }))
 }
 function checkPlacement(text) {
   const hero = text.indexOf('<HomeIdeaBox signedIn=')
@@ -54,8 +54,8 @@ function checkMotion(text) {
 }
 function checkHero(markup, placement, styles, component) {
   assert.equal(markup.split('href="' + CHATGPT_SCRIPTS_LISTING_URL + '"').length, 2)
-  assert.match(markup, /Kineo inside ChatGPT[^]*Write your video in ChatGPT\. Finish it here\.[^]*Get Kineo in ChatGPT/)
-  assert.ok(placement.indexOf('<HomePluginOpening />') > placement.indexOf('data-home-idea-box'), 'hero action follows the film box')
+  assert.match(markup, /Kineo inside ChatGPT[^]*Scene on screen[^]*The empty ship in the storm[^]*Get Kineo in ChatGPT/)
+  assert.ok(placement.indexOf('<HomePluginOpening scene={title} />') > placement.indexOf('data-home-idea-box'), 'hero action follows the film box')
   assert.doesNotMatch(placement, /<OpeningDetail/, 'no zoom overlays in the home')
   assert.match(styles, /\.edition-plugin-card\{[^}]*color:var\(--set-night-text\);background:color-mix\(in srgb,var\(--film-base\) 80%/, 'hero card remains legible over the film')
   assert.match(styles, /\.edition-plugin-link\{[^}]*min-height:44px[^}]*background:transparent/, 'hero link stays secondary with a touch target')
@@ -80,5 +80,5 @@ assert.throws(() => checkCabin(render(source.replace('hidden={!playing} muted', 
 assert.throws(() => checkMotion(css.replace('prefers-reduced-motion:reduce','prefers-reduced-motion:no-preference')), /stops all effects/)
 assert.throws(() => checkHero(hero, opening, heroCss.replace('var(--film-base) 80%', 'var(--film-base) 20%'), source), /legible over the film/)
 assert.throws(() => checkHero(hero, opening, heroCss, source.replace(", posicao: 'hero'", '')), /trackEvent/)
-assert.throws(() => checkHero(hero, opening.replace('<HomePluginOpening />', '<OpeningDetail />'), heroCss, source), /follows the film box/)
+assert.throws(() => checkHero(hero, opening.replaceAll('<HomePluginOpening scene={title} />', '<OpeningDetail />'), heroCss, source), /follows the film box/)
 console.log('PASS · hero entry, listing and attribution, count formatting, Porto demo and reduced motion · 8/8 mutants')

@@ -6,6 +6,7 @@ import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { trackEvent } from '@/lib/analytics'
 import { HomePluginOpening } from '@/components/home/HomePluginEntry'
 
+const pilot: { pluginLayout: 'console' | 'tabs' | 'caption' } = { pluginLayout: 'console' }
 // KINEO-SITE-NOVO-NAVIO-0812 [dono 08/12 15:08: "não vende mais Kling 2,5 ... quando eu vi essa tela, eu pensei que ela era um vídeo.
 // Eu quero que tenha um vídeo que a gente fez ... dessa tempestade rodando"] — o topo troca o filme de 07/09 (Kling 2.5) pelo filme da
 // casa de 08/12 (videos ff52f3d4, conta da casa, 15 s, engine_used 'omni', quality_mode 'cinematic_ai'), tocando sozinho e mudo.
@@ -13,7 +14,7 @@ import { HomePluginOpening } from '@/components/home/HomePluginEntry'
 const id = 'ff52f3d4-0786-40bc-82f9-9eba4ab996f9'
 const videoPath = '/previews/site-novo-0812/navio-tempestade-ff52f3d4.mp4'
 const poster = '/posters/site-novo-0812/navio-tempestade-ff52f3d4.webp'
-const title = 'Dinner still warm, everyone gone'
+const title = 'The empty ship in the storm'
 // KINEO-TOPO-CINEMA-0812 [dono 08/12 16:05: "deixar mais vídeo, menos texto"; 16:10: "gostei do modelo todo aberto"] — sai o bloco
 // "Original prompt" e o "Use this prompt"; as ideias prontas ficam em "Ready ideas". O vídeo ocupa a tela inteira.
 // KINEO-SEM-SELO-HOME-0912 [dono 09/12 21:02: "Eu tiraria também o nome do motor também"] — a 1ª tela sai sem o selo do motor.
@@ -32,7 +33,9 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
   const video = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [chatgptTab, setChatgptTab] = useState(false)
   const manualPlayback = useRef<boolean | null>(null)
+  const layout = pilot.pluginLayout
 
   // Reproduz apenas enquanto a abertura está visível. O botão conserva a escolha da pessoa.
   useEffect(() => {
@@ -72,7 +75,7 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
     } catch { setFailed(true) }
   }
 
-  return <section className="edition-opening" aria-labelledby="edition-film-title">
+  return <section className="edition-opening" aria-labelledby="edition-film-title" data-plugin-layout={layout}>
     <video ref={video} className="edition-screen" poster={poster} src={videoPath} muted playsInline loop preload="metadata"
       aria-label={title} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
     <div className="edition-screen-shade" aria-hidden="true" />
@@ -94,14 +97,18 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
         </p>
       </div>
       <div className="edition-composer" data-home-idea-box="" ref={box}>
-        <form onSubmit={event => { event.preventDefault(); submit() }}>
+        {layout === 'tabs' && <div className="edition-plugin-choices" role="group" aria-label="Where to write">
+          <button type="button" aria-pressed={!chatgptTab} onClick={() => setChatgptTab(false)}><UiLabel>Write here</UiLabel></button>
+          <button type="button" aria-pressed={chatgptTab} onClick={() => setChatgptTab(true)}><UiLabel>Start in ChatGPT</UiLabel></button>
+        </div>}
+        {layout === 'tabs' && chatgptTab ? <HomePluginOpening scene={title} /> : <form onSubmit={event => { event.preventDefault(); submit() }}>
           <label className="edition-sr" htmlFor="edition-idea"><UiLabel>Your film idea</UiLabel></label>
           <textarea id="edition-idea" rows={1} value={value} onChange={e => changeIdea(e.target.value)} placeholder="Write a film idea or paste a script…" />
           {error && <p role="alert">{error}</p>}
           <button className="edition-open-editor" type="submit"><UiLabel>Make my film</UiLabel><span aria-hidden="true">→</span></button>
-        </form>
+        </form>}
       </div>
-      <HomePluginOpening />
+      {layout !== 'tabs' && <HomePluginOpening scene={title} />}
       {freeLine ? <div className="edition-free-note">{freeLine}</div> : null}
       <div className="edition-social-proof">
         <LiveStatsBadge hideWeekly style={{ color: 'inherit' }} />
