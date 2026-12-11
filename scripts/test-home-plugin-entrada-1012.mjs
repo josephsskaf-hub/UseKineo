@@ -54,8 +54,9 @@ function checkMotion(text) {
 }
 function checkHero(markup, placement, styles, component) {
   assert.equal(markup.split('href="' + CHATGPT_SCRIPTS_LISTING_URL + '"').length, 2)
-  assert.match(markup, /Kineo inside ChatGPT[^]*Scene on screen[^]*The empty ship in the storm[^]*Get Kineo in ChatGPT/)
-  assert.ok(placement.indexOf('<HomePluginOpening scene={title} />') > placement.indexOf('data-home-idea-box'), 'hero action follows the film box')
+  assert.match(markup, /Kineo inside ChatGPT[^]*Example in ChatGPT[^]*You: A film about a ship in a storm\.[^]*Kineo: Script ready · Open in Kineo\.[^]*Get Kineo in ChatGPT/, 'example describes a script handoff')
+  assert.doesNotMatch(markup, /Scene on screen|Film ready/i, 'the example makes no claim about the current frame or a completed render')
+  assert.ok(placement.indexOf('<HomePluginOpening />') > placement.indexOf('data-home-idea-box'), 'hero action follows the film box')
   assert.doesNotMatch(placement, /<OpeningDetail/, 'no zoom overlays in the home')
   assert.match(styles, /\.edition-plugin-card\{[^}]*color:var\(--set-night-text\);background:color-mix\(in srgb,var\(--film-base\) 80%/, 'hero card remains legible over the film')
   assert.match(styles, /\.edition-plugin-link\{[^}]*min-height:44px[^}]*background:transparent/, 'hero link stays secondary with a touch target')
@@ -80,5 +81,7 @@ assert.throws(() => checkCabin(render(source.replace('hidden={!playing} muted', 
 assert.throws(() => checkMotion(css.replace('prefers-reduced-motion:reduce','prefers-reduced-motion:no-preference')), /stops all effects/)
 assert.throws(() => checkHero(hero, opening, heroCss.replace('var(--film-base) 80%', 'var(--film-base) 20%'), source), /legible over the film/)
 assert.throws(() => checkHero(hero, opening, heroCss, source.replace(", posicao: 'hero'", '')), /trackEvent/)
-assert.throws(() => checkHero(hero, opening.replaceAll('<HomePluginOpening scene={title} />', '<OpeningDetail />'), heroCss, source), /follows the film box/)
-console.log('PASS · hero entry, listing and attribution, count formatting, Porto demo and reduced motion · 8/8 mutants')
+assert.throws(() => checkHero(hero, opening.replaceAll('<HomePluginOpening />', '<OpeningDetail />'), heroCss, source), /follows the film box/)
+assert.throws(() => checkHero(hero.replace('Example in ChatGPT', 'Scene on screen'), opening, heroCss, source), /script handoff/)
+assert.throws(() => checkHero(hero.replace('Script ready', 'Film ready'), opening, heroCss, source), /script handoff/)
+console.log('PASS · script handoff, hero entry, listing and attribution, count formatting, Porto demo and reduced motion · 10/10 mutants')

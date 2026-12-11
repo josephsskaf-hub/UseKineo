@@ -101,14 +101,14 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
           <button type="button" aria-pressed={!chatgptTab} onClick={() => setChatgptTab(false)}><UiLabel>Write here</UiLabel></button>
           <button type="button" aria-pressed={chatgptTab} onClick={() => setChatgptTab(true)}><UiLabel>Start in ChatGPT</UiLabel></button>
         </div>}
-        {layout === 'tabs' && chatgptTab ? <HomePluginOpening scene={title} /> : <form onSubmit={event => { event.preventDefault(); submit() }}>
+        {layout === 'tabs' && chatgptTab ? <HomePluginOpening /> : <form onSubmit={event => { event.preventDefault(); submit() }}>
           <label className="edition-sr" htmlFor="edition-idea"><UiLabel>Your film idea</UiLabel></label>
           <textarea id="edition-idea" rows={1} value={value} onChange={e => changeIdea(e.target.value)} placeholder="Write a film idea or paste a script…" />
           {error && <p role="alert">{error}</p>}
           <button className="edition-open-editor" type="submit"><UiLabel>Make my film</UiLabel><span aria-hidden="true">→</span></button>
         </form>}
       </div>
-      {layout !== 'tabs' && <HomePluginOpening scene={title} />}
+      {layout !== 'tabs' && <HomePluginOpening />}
       {freeLine ? <div className="edition-free-note">{freeLine}</div> : null}
       <div className="edition-social-proof">
         <LiveStatsBadge hideWeekly style={{ color: 'inherit' }} />

@@ -58,7 +58,7 @@ function Cabin({ film }: { film: Film }) {
 const PORTO_FILM_ID = 'b00c9ae8-0741-4726-aa44-763689a23c9f'
 const porto = MWK_EXTRA_FILMS.find(film => film.id === PORTO_FILM_ID)
 
-export function HomePluginOpening({ scene }: { scene?: string } = {}) {
+export function HomePluginOpening() {
   return <aside className="edition-plugin-card" aria-label="Kineo inside ChatGPT">
     <h2>
       {/* eslint-disable-next-line @next/next/no-img-element -- small, locally served OpenAI symbol */}
@@ -66,8 +66,9 @@ export function HomePluginOpening({ scene }: { scene?: string } = {}) {
       <UiLabel>Kineo inside ChatGPT</UiLabel>
     </h2>
     <div className="edition-plugin-scene">
-      <p><UiLabel>Scene on screen</UiLabel></p>
-      <span>{scene}</span>
+      <p><UiLabel>Example in ChatGPT</UiLabel></p>
+      <span>You: A film about a ship in a storm.</span>
+      <span>Kineo: Script ready · Open in Kineo.</span>
     </div>
     <a className="edition-plugin-link" href={CHATGPT_SCRIPTS_LISTING_URL}
       onClick={() => { void trackEvent('home_chatgpt_plugin_clicked', { surface: 'home', destination: 'plugin_listing', posicao: 'hero' }) }}>
