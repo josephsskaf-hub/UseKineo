@@ -6,7 +6,7 @@ type Surface = 'film' | 'cartoon' | 'clip'
 const draftId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 
 export function rememberEditorCheckout(surface: Surface, draft?: string) {
-  if (!CHECKOUT_EDITOR_RETURN_1112 || (surface !== 'film' && !(draft && draftId.test(draft)))) return
+  if (!CHECKOUT_EDITOR_RETURN_1112 || !(draft && draftId.test(draft))) return
   try { sessionStorage.setItem(KEY, JSON.stringify({ surface, draft, at: Date.now() })) } catch { /* Storage is optional. */ }
 }
 
@@ -16,8 +16,9 @@ export function editorCheckoutHref(): string | null {
     const entry = JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
     const age = Date.now() - entry?.at
     if (!Number.isFinite(age) || age < 0 || age >= TTL) return null
-    if (entry.surface === 'film') return '/create/film?checkout_return=1'
-    if ((entry.surface !== 'cartoon' && entry.surface !== 'clip') || typeof entry.draft !== 'string' || !draftId.test(entry.draft)) return null
+    if (typeof entry.draft !== 'string' || !draftId.test(entry.draft)) return null
+    if (entry.surface === 'film') return '/create/film?checkout_return=' + entry.draft
+    if (entry.surface !== 'cartoon' && entry.surface !== 'clip') return null
     return `/create/${entry.surface}?volta=1&draft=${entry.draft}${entry.surface === 'clip' ? '&checkout_return=1' : ''}`
   } catch {
     return null
@@ -27,6 +28,20 @@ export function editorCheckoutHref(): string | null {
 export function clearEditorCheckout() {
   if (!CHECKOUT_EDITOR_RETURN_1112) return
   try { sessionStorage.removeItem(KEY) } catch { /* Storage is optional. */ }
+}
+
+export function tagEditorCheckoutHistory(surface: Surface, draft: string) {
+  if (!CHECKOUT_EDITOR_RETURN_1112 || !draftId.test(draft)) return
+  try {
+    const current = new URL(window.location.href)
+    if (surface === 'film') current.searchParams.set('checkout_return', draft)
+    else {
+      current.searchParams.set('draft', draft)
+      current.searchParams.set('volta', '1')
+      if (surface === 'clip') current.searchParams.set('checkout_return', '1')
+    }
+    window.history.replaceState(window.history.state, '', current)
+  } catch { /* Explicit return remains available if history is disabled. */ }
 }
 
 export function editorPricingLink(event: MouseEvent): HTMLAnchorElement | null {

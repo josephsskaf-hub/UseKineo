@@ -10,6 +10,7 @@ const cartoon = 'components/kidsCartoon/KidsCartoonTemplate.tsx'
 const film = 'components/studio/StudioSimples.tsx'
 const clip = 'app/(dashboard)/clips/ClipsClient.tsx'
 const id = '00000000-0000-4000-8000-000000000021'
+const otherId = '00000000-0000-4000-8000-000000000022'
 const owner = 'fixture-owner'
 const input = {
   prompt: 'An 雪 robot reads A & B.\nKeep this line.',
@@ -31,7 +32,12 @@ function roundTrip(overrides = {}) {
   let now = 1100
   const Clock = class extends Date { static now() { return now } }
   const read = file => overrides[file] ?? source(file)
-  const load = offlineModules({ replacements: overrides, globals: { sessionStorage: storage, Date: Clock } })
+  const browser = {
+    sessionStorage: storage,
+    location: new URL('https://fixture.test/create/film?utm_source=menu'),
+    history: { state: {}, replaceState(_state, _title, href) { browser.location = new URL(href) } },
+  }
+  const load = offlineModules({ replacements: overrides, globals: { sessionStorage: storage, window: browser, Date: Clock } })
   const drafts = load(policy)
   const destinations = load(link)
   assert(drafts.CHECKOUT_EDITOR_RETURN_1112, 'public release')
@@ -81,8 +87,19 @@ function roundTrip(overrides = {}) {
   assert.equal(cartoonDraft.readCartoonReturn(id, owner)?.script, 'A literal cartoon script.')
   destinations.rememberEditorCheckout('clip', id)
   assert.equal(destinations.editorCheckoutHref(), '/create/clip?volta=1&draft=' + id + '&checkout_return=1')
-  destinations.rememberEditorCheckout('film')
-  assert.equal(destinations.editorCheckoutHref(), '/create/film?checkout_return=1')
+  const films = load('lib/create/libraryFilmDraft.ts')
+  const filmDraft = { text: input.prompt, duration: 35, language: 'fr', aspect: '16:9', verbatim: true, engine: 'seedance', look: 'animated3d', dialogue: null }
+  assert(films.leaveFilmForLibrary(owner, filmDraft, id))
+  destinations.rememberEditorCheckout('film', id)
+  destinations.tagEditorCheckoutHistory('film', id)
+  assert.equal(destinations.editorCheckoutHref(), '/create/film?checkout_return=' + id)
+  assert.equal(browser.location.searchParams.get('checkout_return'), id, 'Back points to the draft left from the menu')
+  assert.equal(browser.location.searchParams.get('utm_source'), 'menu', 'retain attribution on Back')
+  assert(films.leaveFilmForLibrary(owner, { ...filmDraft, text: 'A different project.' }, otherId))
+  assert.equal(films.takeLibraryFilmDraft('other-account', id), null)
+  assert.equal(films.takeLibraryFilmDraft(owner, browser.location.searchParams.get('checkout_return'))?.text, filmDraft.text, 'Back restores this Film draft')
+  assert.equal(films.takeLibraryFilmDraft(owner, id), null, 'Back consumes only the matching receipt')
+  assert.equal(films.takeLibraryFilmDraft(owner, otherId)?.text, 'A different project.')
   now += 45 * 60 * 1000
   assert.equal(destinations.editorCheckoutHref(), null, 'expired route marker')
   assert.match(read(success), /if \(editorReturn\) destination = editorReturn/, 'real success CTA keeps the editor')
@@ -101,5 +118,6 @@ for (const [file, from, to, failure] of [
   [generator, "...(filmLook ? { look: filmLook } : {}),", "...{},", /dispatch look/],
   [success, 'if (editorReturn) destination = editorReturn', 'if (editorReturn) destination = \'/studio\'', /real success CTA/],
   [link, 'return `/create/${entry.surface}', 'return `/studio', /return to Cartoon/],
+  [link, "current.searchParams.set('checkout_return', draft)", "current.searchParams.delete('checkout_return')", /Back points to the draft/],
 ]) assert.throws(() => roundTrip(mutant(file, from, to)), failure)
-console.log('PASS · checkout and wall restore preserve the actual Film POST fields; Cartoon keeps its own draft; five mutants detected')
+console.log('PASS · wall POST, Cartoon, and browser Back preserve the right editor draft; six mutants detected')

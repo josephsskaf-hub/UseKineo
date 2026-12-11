@@ -37,7 +37,7 @@ import { intervaloDePoll, POLL_RAPIDO_ADS_MS } from '@/lib/pollingRapido' // KIN
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-DOWNLOAD-CLIPE-3010
 import { PremiereStage, PremiereResult, usePremiereBeacon } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110 — a espera vira a estreia
 import { saveMediaDraft, readMediaDraft, saveClipCheckoutDraft } from '@/lib/create/visitorMediaDraft'
-import { clearEditorCheckout, editorPricingLink, rememberEditorCheckout } from '@/lib/create/editorCheckoutReturn1112'
+import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { cadastroComVolta } from '@/lib/growth/visitanteEscreveAntes' // KINEO-CRIAR-SEM-PAREDE-1511
 import { useUiCopy } from '@/components/InterfaceLanguage' // KINEO-ESTREIA-3110 — textos da estreia (props de texto) na língua da tela
@@ -317,7 +317,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
       if (d.photos[0]) keepPhoto(d.photos[0])
       else if (checkout && d.fields.photo) setPhotoUrl(d.fields.photo)
       if (checkout && d.fields.face) setFaceUrl(d.fields.face)
-      if (checkout) clearEditorCheckout()
+      if (checkout && editorCheckoutHref() === '/create/clip?volta=1&draft=' + params.get('draft') + '&checkout_return=1') clearEditorCheckout()
     }).catch(() => { if (mounted) setError({ text: 'Could not restore the draft.', credits: false }) })
     return () => { mounted = false }
   }, [publicEditorGuest, measurementActor])
@@ -350,6 +350,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
       }
       void saveClipCheckoutDraft(owner, fields, photos).then(ref => {
         rememberEditorCheckout('clip', ref)
+        tagEditorCheckoutHistory('clip', ref)
       }).catch(() => { /* The plans remain available if draft storage fails. */ }).finally(() => {
         checkoutNavigation.current = false
         window.location.assign(link.href)

@@ -18,7 +18,8 @@ import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
 import SeriesPlanner from './SeriesPlanner'
 import { readSeries, savedSeries, removeGuestSeries, storedSeries, storeSeries, episodeIdea, startSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 import { useAccountActor } from '@/components/AccountActorContext'
-import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout } from '@/lib/create/editorCheckoutReturn1112'
+import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
+import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { validFilmDraftId } from '@/lib/create/publicEditor'
 import { forgetGuestCartoon, readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
@@ -392,8 +393,10 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     const saved = saveCartoonReturn(reference, actor, { character, idea, ideaId, language, duration, captions,
       ...(series && { series: JSON.stringify(series) }),
       stage: inReview ? 'review' : 'idle', script: inReview ? script : '', caption: inReview ? caption : '' })
-    if (saved && actor) rememberEditorCheckout('cartoon', reference)
-    if (saved && window.location.pathname === '/create/cartoon') {
+    if (saved && actor && CHECKOUT_EDITOR_RETURN_1112) {
+      rememberEditorCheckout('cartoon', reference)
+      tagEditorCheckoutHistory('cartoon', reference)
+    } else if (saved && window.location.pathname === '/create/cartoon') {
       const back = new URL(window.location.href)
       back.searchParams.set('draft', reference)
       back.searchParams.set('volta', '1')

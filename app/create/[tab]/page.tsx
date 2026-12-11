@@ -87,7 +87,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     }
     if (params.tab === 'film') {
       const entry = filmEntry(searchParams, false, false)
-      if (CHECKOUT_EDITOR_RETURN_1112 && arrival.checkout_return === '1') delete arrival.checkout_return
+      if (CHECKOUT_EDITOR_RETURN_1112 && validFilmDraftId(arrival.checkout_return)) delete arrival.checkout_return
       if (typeof arrival.engine === 'string' && motoresCandidatos().includes(arrival.engine)) delete arrival.engine
       if (typeof arrival.prompt === 'string' && arrival.ideia === undefined && entry.text === arrival.prompt) delete arrival.prompt
       if (entry.duration) delete arrival.duration
