@@ -103,16 +103,19 @@ const cfg = (extra = {}) => ({ modo: 'public', casaExata: false, segundosAlvo: 3
 const tiraG7 = (t) => String(t).replace(/ ?CHARACTER CONTINUITY: [^\n]*?face swap\./g, '')
 function bateriaG7(G, M, rota) {
   const cli = M.montarBlocosOmni0612(cfg({ guias0812: true }))
+  const cliSemG1 = M.montarBlocosOmni0612(cfg({ guias0812: true, modosGuias0812: { g1: 'off' } }))
   const antes = M.montarBlocosOmni0612(cfg({ guias0812: false }))
   const semRef = M.montarBlocosOmni0612(cfg({ guias0812: true, referencias: [] }))
   const semRefAntes = M.montarBlocosOmni0612(cfg({ guias0812: false, referencias: [] }))
   const pr = (p) => p.blocos.map((b) => String(b.input.prompt))
   return {
-    G1: G.OMNI_HERANCA_SEGUNDO_0812 === 'public' && G.OMNI_MULTIBLOCO_REF_NATURAL_0812 === 'internal' && G.OMNI_CONTINUO_E_SINCRONIA_0812 === 'internal',
+    G1: G.OMNI_HERANCA_SEGUNDO_0812 === 'public' && G.OMNI_MULTIBLOCO_REF_NATURAL_0812 === 'public' && G.OMNI_CONTINUO_E_SINCRONIA_0812 === 'internal',
     G2: !!cli && cli.blocos.length >= 2 && pr(cli).every((p) => p.includes('CHARACTER CONTINUITY:') && p.includes('first reference (Emma') && p.includes('second reference (Ethan')),
     // G1 e G3 fora para o cliente: tirando a cláusula do G7, o pedido é o de antes, byte a byte (sem tradução natural das
     // referências, sem "single continuous shot", mesma divisão de blocos e mesmos tempos)
-    G3: !!antes && JSON.stringify(cli.blocos.map((b) => ({ ...b, input: { ...b.input, prompt: tiraG7(b.input.prompt) } }))) === JSON.stringify(antes.blocos) && pr(cli).every((p) => /\(shot 1, hard cut\): <IMAGE_REF_\d>/.test(p) && !/single continuous shot/i.test(p)), // G1 ligado tiraria o <IMAGE_REF_N> do plano; G3, o plano contínuo
+    G3: !!antes && !!cliSemG1 && JSON.stringify(cliSemG1.blocos.map((b) => ({ ...b, input: { ...b.input, prompt: tiraG7(b.input.prompt) } }))) === JSON.stringify(antes.blocos) &&
+      pr(cli).every((p) => !/<IMAGE_REF_\d>|@Image\d/.test(p.split('\n').slice(1).join(' ')) && /\(shot 1, hard cut\): /.test(p) && !/single continuous shot/i.test(p)) &&
+      JSON.stringify(cli.blocos.map((b) => b.input.image_urls)) === JSON.stringify(antes.blocos.map((b) => b.input.image_urls)) && pr(cliSemG1).every((p) => /\(shot 1, hard cut\): <IMAGE_REF_\d>/.test(p)), // G1: referência natural, mesmas imagens; G3 nunca
     G4: JSON.stringify(semRef) === JSON.stringify(semRefAntes), // sem referência o G7 não diz nada (o caso f40a5486/b6513e02, ver recibo)
     G5: (() => {
       const iConst = rota.indexOf("const guiasOmniMultiBloco1112 = casaExata0212 || OMNI_HERANCA_SEGUNDO_0812 === 'public'")
@@ -151,7 +154,7 @@ const MUTANTES = {
   M8_rota_sem_cenas: troca(MOD_ROUTE, 'if (rubricaLigada1112Rota) { const rc1112 = cenasSemRubrica1112(scenes, shortCaptionFromVoiceover);', 'if (false) { const rc1112 = cenasSemRubrica1112(scenes, shortCaptionFromVoiceover);'),
   M9_rota_so_casa: troca(MOD_ROUTE, 'const rubricaLigada1112Rota = rubricaLigada1112(RUBRICA_NAO_VIRA_FALA_1112, contaDaCasaExata2511(user.email))', "const rubricaLigada1112Rota = rubricaLigada1112('internal', contaDaCasaExata2511(user.email))"),
   M10_g7_volta_internal: troca(MOD_GUIAS, "export const OMNI_HERANCA_SEGUNDO_0812: ModoMotorGuia0812 = 'public'", "export const OMNI_HERANCA_SEGUNDO_0812: ModoMotorGuia0812 = 'internal'"),
-  M11_g1_vaza_para_cliente: troca(MOD_GUIAS, "export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'internal'", "export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'public'"),
+  M11_g1_volta_internal: troca(MOD_GUIAS, "export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'public'", "export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'internal'"),
   M12_g3_vaza_para_cliente: troca(MOD_GUIAS, "export const OMNI_CONTINUO_E_SINCRONIA_0812: ModoMotorGuia0812 = 'internal'", "export const OMNI_CONTINUO_E_SINCRONIA_0812: ModoMotorGuia0812 = 'public'"),
   M13_rota_via_volta_casa: troca(MOD_ROUTE, 'guias0812: guiasOmniMultiBloco1112, // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 (era casaExata0212)', 'guias0812: casaExata0212, // KINEO-MOTORES-GUIAS-0812'),
   M14_rota_fala_longa_sem_campo: troca(MOD_ROUTE, '          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo\n', ''),

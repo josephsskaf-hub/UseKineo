@@ -123,8 +123,8 @@ const CHAVES_9 = [
   'KLING4_MID_GESTURE_HARD_CUTS_0812',
 ]
 checa(
-  'A1 as 9 chaves existem; G2 (sem diálogo e caixa) em public para todas as contas (KINEO-CONSERTO-LIGA-PARA-TODOS-1112, dono 11/12), G7 (herança) em public para todas as contas (KINEO-LONGO-JA-1112, CEO 11/12 15:40), as outras 7 em internal',
-  CHAVES_9.every((k) => G[k] === (k === 'OMNI_SEM_DIALOGO_E_CAIXA_0812' || k === 'OMNI_HERANCA_SEGUNDO_0812' ? 'public' : 'internal')) && MULTI.OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === false,
+  'A1 as 9 chaves existem; G2 (sem diálogo e caixa) em public para todas as contas (KINEO-CONSERTO-LIGA-PARA-TODOS-1112, dono 11/12), G7 (herança) e G1 (referência natural no multibloco) em public para todas as contas (KINEO-LONGO-JA-1112, CEO 11/12 15:37/15:40), as outras 6 em internal',
+  CHAVES_9.every((k) => G[k] === (k === 'OMNI_SEM_DIALOGO_E_CAIXA_0812' || k === 'OMNI_HERANCA_SEGUNDO_0812' || k === 'OMNI_MULTIBLOCO_REF_NATURAL_0812' ? 'public' : 'internal')) && MULTI.OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === false,
 )
 
 checa(
@@ -372,7 +372,7 @@ function testaMutante(nome, alvo, muts, fn) {
 }
 
 testaMutante('G1_ref_natural_off', MOD_MULTI, {
-  [MOD_GUIAS]: (s) => s.replace("export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'internal'", "export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'off'"),
+  [MOD_GUIAS]: (s) => s.replace("export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'public'", "export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'off'"),
 }, (M) => {
   const p = M.montarBlocosOmni0612({ casaExata: true, guias0812: true, segundosAlvo: 45, aspecto: '9:16', narracaoCompleta: CENAS_45S.map((c) => c.voiceover).join(' '), referencias: REFS_2, cenas: CENAS_45S })
   return p.blocos.every((b) => !/<IMAGE_REF_\d+>/.test(String(b.input.prompt)))
@@ -442,8 +442,8 @@ testaMutante('K7_mid_gesture_off', MOD_K4, {
 })
 
 testaMutante('chave_nasce_public', MOD_GUIAS, {
-  [MOD_GUIAS]: (s) => s.replace("export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'internal'", "export const OMNI_MULTIBLOCO_REF_NATURAL_0812: ModoMotorGuia0812 = 'public'"),
-}, (M) => CHAVES_9.every((k) => M[k] === (k === 'OMNI_SEM_DIALOGO_E_CAIXA_0812' || k === 'OMNI_HERANCA_SEGUNDO_0812' ? 'public' : 'internal'))) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
+  [MOD_GUIAS]: (s) => s.replace("export const OMNI_CONTINUO_E_SINCRONIA_0812: ModoMotorGuia0812 = 'internal'", "export const OMNI_CONTINUO_E_SINCRONIA_0812: ModoMotorGuia0812 = 'public'"),
+}, (M) => CHAVES_9.every((k) => M[k] === (k === 'OMNI_SEM_DIALOGO_E_CAIXA_0812' || k === 'OMNI_HERANCA_SEGUNDO_0812' || k === 'OMNI_MULTIBLOCO_REF_NATURAL_0812' ? 'public' : 'internal'))) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112
 
 testaMutante('vazamento_cliente_externo', MOD_GUIAS, {
   [MOD_GUIAS]: (s) => s.replace("return modo === 'internal' && casaExata === true", "return modo === 'internal'"),
