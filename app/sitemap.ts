@@ -147,6 +147,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/best-ai-shorts-generators',
     '/faceless-video-generator',
     '/free-ai-shorts/cartoon',
+    '/ai-video-generator/for/story-videos',
     '/ai-video-generator/seedance',
     '/gerador-de-shorts-gratis',
     '/text-to-video-shorts',

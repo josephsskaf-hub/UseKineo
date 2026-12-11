@@ -220,6 +220,12 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
         </section>
 
 
+        {story && (
+          <section aria-labelledby="why-story-videos" style={{ marginBlock: 32, lineHeight: 1.6 }}>
+            <h2 id="why-story-videos">Why creators use Kineo for narrated story videos</h2>
+            <p>Start with the conflict or paste a finished script. Kineo matches scenes to the story beats, adds an AI voiceover and syncs captions so viewers can follow the reveal with the sound off. Review the pacing, narration and key shots in Studio before you publish.</p>
+          </section>
+        )}
         {/* O que a pessoa escreve → o que sai */}
         <section style={{ marginTop: 44, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
           <div style={{ ...card, padding: 18 }}>
