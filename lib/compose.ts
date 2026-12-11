@@ -26,8 +26,9 @@ import { probeMp4DurationSeconds } from '@/lib/mp4Duration'
 import { falarNumerosParaTts } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: número por extenso só no que vai à TTS
 import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
 import { limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
-import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
-export { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, type ModoCorteFraseVoz1012 }
+import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
+import { looksLikeModelRefusal } from '@/lib/modelRefusal' // KINEO-CORTE-FRASE-VOZ-1012 v3 — na casa, a recusa do GPT é falha do escalador, não narração
+export { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 }
 // KINEO-CREDIT-STUCK-2026-08-08 — política única de 429 (fal + Creatomate).
 import { CREATOMATE_SUBMIT_RATE_LIMIT, rateLimitWaitMs, sleep } from '@/lib/rateLimit'
 import { selectPersonaForScript, describeVoiceSelection } from '@/lib/narration/niche-mapping'
@@ -549,7 +550,7 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
         { timeout: 20000 }
       )
       const scaledBody = completion.choices[0]?.message?.content?.trim() ?? ''
-      if (scaledBody) return `${hook} ${scaledBody}`.trim()
+      if (scaledBody && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaledBody))) return `${hook} ${scaledBody}`.trim() // KINEO-CORTE-FRASE-VOZ-1012 v3: recusa na casa → fallback
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       console.error('[compose] scaleVoiceoverScript (body-only) failed, falling back:', msg)
@@ -559,7 +560,7 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
     const bodyWords = narrationTokens(body) // KINEO-IDIOMAS-FORMATOS-2410
     if (hookWords + bodyWords.length > targetWords) {
       if (corteFraseAtivo1012) {
-        const bodyCortado = cortarVozEmFraseInteira1012(body, bodyTargetWords)
+        const bodyCortado = cortarVozEmFraseInteira1012(body, targetWords - hookWords) || frasesInteirasQueCabem1012(body, targetWords - hookWords) // v3: sem fragmento no corpo — só frase inteira; nada cabe = o gancho sozinho; KINEO-CORTE-FRASE-VOZ-1012 v3: gancho + corpo nunca passam de targetWords (o piso de 8 do corpo furava o teto)
         return bodyCortado ? `${hook} ${bodyCortado}`.trim() : hook
       }
       return `${hook} ${joinNarrationTokens(bodyWords.slice(0, bodyTargetWords))}`.trim()
@@ -594,7 +595,7 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
       { timeout: 20000 }
     )
     const scaled = completion.choices[0]?.message?.content?.trim() ?? ''
-    if (scaled) return scaled
+    if (scaled && !(corteFraseAtivo1012 && looksLikeModelRefusal(scaled))) return scaled // KINEO-CORTE-FRASE-VOZ-1012 v3: recusa na casa → fallback
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     console.error('[compose] scaleVoiceoverScript failed, falling back:', msg)
@@ -602,7 +603,7 @@ export async function scaleVoiceoverScript(rawScript: string, targetWords: numbe
 
   // Fallback — naive truncate / pad.
   if (words.length > targetWords) {
-    if (corteFraseAtivo1012) { const cortado = cortarVozEmFraseInteira1012(cleanInput, targetWords); return cortado || primeiraFraseInteira1012(cleanInput) || cleanInput }
+    if (corteFraseAtivo1012) return cortarVozNoTeto1012(cleanInput, targetWords) // KINEO-CORTE-FRASE-VOZ-1012 v3: nunca passa do teto (era `cortado || 1ª frase || texto inteiro` → 115 palavras)
     return joinNarrationTokens(words.slice(0, targetWords))
   }
   return cleanInput

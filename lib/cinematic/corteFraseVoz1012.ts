@@ -172,3 +172,72 @@ export function cortarVozEmFraseInteira1012(texto: string, limitePalavras: numbe
   if (comecaComSubordinadaOuInversao1012(recorte) || ADJUNTO_PREP_INICIO_1012_RE.test(recorte)) return ''
   return limparCaudaEFecharPonto1012(recorte)
 }
+
+/**
+ * KINEO-CORTE-FRASE-VOZ-1012 v3 [VOLTA kineo 3d 10/12 23:29: LLM recusado + 115 palavras abertas por subordinada sem pontuação → saíam 115].
+ * As frases inteiras do texto (fim em . ! ? …, sem quebrar em abreviação, inicial ou decimal), na ordem.
+ */
+function frasesInteiras1012(limpo: string): string[] {
+  const frases: string[] = []
+  let inicio = 0
+  const fimFraseRe = /[.!?…]["'”’)\]]?(?=\s+|$)/gu
+  for (const m of limpo.matchAll(fimFraseRe)) {
+    const fimIdx = (m.index ?? 0) + m[0].length
+    const ateAqui = limpo.slice(0, fimIdx).trim()
+    if (m[0][0] === '.') {
+      const semAspas = ateAqui.replace(/["'”’)\]]+$/u, '')
+      if (ABREV_FIM_1012_RE.test(semAspas)) continue
+      const depois = limpo.slice(fimIdx).trimStart()
+      if (INICIAL_FIM_1012_RE.test(semAspas) && /^[A-Z]/.test(depois)) continue
+    }
+    const frase = limpo.slice(inicio, fimIdx).trim()
+    if (frase) frases.push(frase)
+    inicio = fimIdx
+  }
+  return frases
+}
+
+/**
+ * KINEO-CORTE-FRASE-VOZ-1012 v3 — quando o começo não cabe inteiro: as frases INTEIRAS seguintes que cabem em `limitePalavras`,
+ * do texto da pessoa, na ordem (a 1ª que cabe e as que vêm logo depois dela enquanto couberem). '' quando nenhuma frase inteira cabe.
+ * Nunca inventa, nunca corta frase: só pula as frases do começo que sozinhas já passam do teto.
+ */
+export function frasesInteirasQueCabem1012(texto: string, limitePalavras: number): string {
+  const limpo = String(texto ?? '').replace(/\s+/g, ' ').trim()
+  const teto = Math.max(1, Math.floor(Number.isFinite(limitePalavras) ? limitePalavras : 1))
+  if (!limpo) return ''
+  const frases = frasesInteiras1012(limpo)
+  for (let i = 0; i < frases.length; i++) {
+    let n = narrationWordCount(frases[i])
+    if (n < 1 || n > teto) continue
+    let j = i + 1
+    while (j < frases.length && n + narrationWordCount(frases[j]) <= teto) { n += narrationWordCount(frases[j]); j++ }
+    return frases.slice(i, j).join(' ')
+  }
+  return ''
+}
+
+/**
+ * KINEO-CORTE-FRASE-VOZ-1012 v3 — a saída do fallback de texto inteiro de `scaleVoiceoverScript` (lib/compose.ts). NUNCA passa de
+ * `limitePalavras` e nunca inventa texto. Antes: `cortado || 1ª frase inteira || texto inteiro` — com a 1ª frase (ou o texto todo, sem
+ * ponto) acima do teto, saíam 115 palavras para um teto de 37 e o fim da voz era cortado pela imagem. Agora, em ordem:
+ *  1) o corte completo do COMEÇO (`cortarVozEmFraseInteira1012`: frase inteira ou oração principal na pausa);
+ *  2) nada do começo cabe inteiro → as frases inteiras seguintes que cabem (`frasesInteirasQueCabem1012`);
+ *  3) nenhuma frase inteira cabe (ex.: 115 palavras sem ponto) → o começo até o teto, recuado até a última palavra segura (nunca
+ *     preposição, artigo, conjunção, auxiliar, número solto ou "$") e fechado com ponto;
+ *  4) nem isso (o trecho todo é de palavras proibidas no fim) → os primeiros `limitePalavras` tokens, o corte de antes, no teto.
+ */
+export function cortarVozNoTeto1012(texto: string, limitePalavras: number): string {
+  const limpo = String(texto ?? '').replace(/\s+/g, ' ').trim()
+  if (!limpo) return ''
+  const teto = Math.max(1, Math.floor(Number.isFinite(limitePalavras) ? limitePalavras : 1))
+  const cabe = (s: string) => !!s && narrationWordCount(s) <= teto
+  const inteiro = cortarVozEmFraseInteira1012(limpo, teto)
+  if (cabe(inteiro)) return inteiro
+  const seguintes = frasesInteirasQueCabem1012(limpo, teto)
+  if (cabe(seguintes)) return seguintes
+  const tokens = narrationTokens(limpo).slice(0, teto)
+  const comeco = limparCaudaEFecharPonto1012(joinNarrationTokens(tokens))
+  if (cabe(comeco)) return comeco
+  return joinNarrationTokens(tokens)
+}
