@@ -41,7 +41,7 @@ function montagem(src) {
   return roda(`export async function rodar(ctx: any) {
   const { multiBlocoNaMontagem0912, avatarMode, hasUserVoice, imagemUtilDoMultiBloco0912, duration, blocosDoClaim0912, aceleracaoDaVozNoMultiBloco0912,
     clonedVoiceUsed, ttsFallbackUsed, generateTTS, scaledScript, vertical, narrationTier, language, generoDoNarrador, estimateMp3DurationSeconds, writeServerEvent, authenticatedUserId, console,
-    desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112, generationId, composeRate } = ctx // reancorado KINEO-VOZ-PISO-EFETIVO-1112: + composeRate
+    desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112, generationId, composeRate, personaDaTts1112 = 1 } = ctx // reancorado KINEO-VOZ-PISO-EFETIVO-1112: + composeRate · KINEO-VOZ-PISO-PERSONA-1112: + a persona da TTS (a mesma 1 da régua aqui)
   let realAudioDuration = ctx.realAudioDuration
   let cachedVoiceover = ctx.cachedVoiceover
   let audioBuffer = ctx.audioBuffer

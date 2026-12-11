@@ -11,6 +11,7 @@ const checa = (nome, cond) => { if (cond) { ok++; console.log('  ok  ' + nome) }
 
 const MOD = 'lib/cinematic/vozLentaMultiBloco1112.ts'
 const ROTA = 'app/api/compose/route.ts'
+const COMPOSE = 'lib/compose.ts'
 const fonte = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
 const carrega = (alvo, muts = {}) => createOfflineLoader({
   source: (rel, text) => { const t = text.replace(/\r\n/g, '\n'); return muts[rel] ? muts[rel](t) : t },
@@ -62,7 +63,7 @@ async function bateria(muts = {}) {
   const piso = fonte('lib/vozPisoEfetivo.ts')
   r.P5_piso_comum = /export const VOZ_PISO_EFETIVO = 0\.85\b/.test(piso) && rota.includes('      const CORRETIVO_PISO_EFETIVO = VOZ_PISO_EFETIVO ') && !/CORRETIVO_PISO_EFETIVO = 0\.\d/.test(rota) &&
     fonte(MOD).includes("import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo'") && rota.includes("import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo'") &&
-    rota.includes('imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: composeRate.personaSpeed })')
+    rota.includes('imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: personaDaTts1112 /* KINEO-VOZ-PISO-PERSONA-1112 */ })') // reancorado KINEO-VOZ-PISO-PERSONA-1112: a persona da TTS
   const iPiso = rota.indexOf("        if (lenta1112.motivo === 'piso_efetivo') {")
   const evPiso = iPiso > 0 ? rota.slice(iPiso, rota.indexOf('\n        }\n', iPiso)) : ''
   r.P6_evento_piso_efetivo = evPiso.includes('void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112,') && evPiso.includes("motivo: 'piso_efetivo'") && evPiso.includes('velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes') && !evPiso.includes('generateTTS(')
@@ -70,7 +71,7 @@ async function bateria(muts = {}) {
   // aceita antes de trocar o áudio; o cache sai e a voz lenta não grava na chave normal; evento com velocidade pedida, antes e depois
   const iImp = rota.indexOf("from '@/lib/cinematic/vozLentaMultiBloco1112'")
   const iAcel = rota.indexOf("void writeServerEvent({ name: 'multibloco_voz_acelerada'")
-  const iSe = rota.indexOf('      if (!acel0912.precisa) {\n        const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: composeRate.personaSpeed })') // reancorado KINEO-VOZ-PISO-EFETIVO-1112
+  const iSe = rota.indexOf('      if (!acel0912.precisa) {\n        const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: personaDaTts1112 /* KINEO-VOZ-PISO-PERSONA-1112 */ })') // reancorado KINEO-VOZ-PISO-EFETIVO-1112 · KINEO-VOZ-PISO-PERSONA-1112 (a persona da TTS)
   const iTts = rota.indexOf('await generateTTS(scaledScript, velocidadeDoAudio0912 * lenta1112.fator,')
   const iAceita = rota.indexOf('if (d1112 > 0.5 && aceitaVozLenta1112({ vozAntes: vozAntes1112, vozDepois: d1112, imagemUtilSegundos: util0912 })) {')
   const iTroca = rota.indexOf('                audioBuffer = buf1112\n')
@@ -82,6 +83,37 @@ async function bateria(muts = {}) {
   const ev = rota.slice(iEv, rota.indexOf('\n', iEv))
   r.R2_evento = ['voz_antes: vozAntes1112', 'voz_depois: vozDepois1112', 'fator_pedido: lenta1112.fator', 'velocidade_pedida: velocidadeAntes1112 * lenta1112.fator', 'ficou: ficou1112', 'imagem_util: util0912', 'alvo: duration', 'velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes', 'velocidade_efetiva_depois: ficou1112 ? lenta1112.velocidadeEfetivaDepois : lenta1112.velocidadeEfetivaAntes'].every((k) => ev.includes(k))
   r.R3_texto_identico = rota.slice(iSe, iEv).includes('generateTTS(scaledScript,') && !/scaleVoiceoverScript\(/.test(rota.slice(iSe, iEv))
+  // T — KINEO-VOZ-PISO-PERSONA-1112 [VOLTA do kineo 3d 18:07]: o PEDIDO REAL. generateTTS executado até o payload da OpenAI (simulada, capturada).
+  // O caso dele: o roteiro com termos de tecnologia cai em futuristic-ai (1,04); o texto escalado, sem eles, em dark-mystery (0,92).
+  const capt = []
+  const C = createOfflineLoader({ evaluationTimeoutMs: 120000, mocks: { '@/lib/openai': { OPENAI_TTS_TIMEOUT_MS: 1, OPENAI_WHISPER_TIMEOUT_MS: 1, buildCaptionSegments: () => [], pickHighlightWord: () => '',
+    openai: { audio: { speech: { create: async (b) => { capt.push(b); return { arrayBuffer: async () => new ArrayBuffer(8) } } } } } } },
+    source: (rel, text) => { const t = text.replace(/\r\n/g, '\n'); return muts[rel] ? muts[rel](t) : t } })(COMPOSE)
+  const pedido = async (texto, speed, vertical) => { capt.length = 0; await C.generateTTS(texto, speed, vertical, 'cinematic', 'en', null); return capt.length === 1 ? capt[0].speed : NaN }
+  const TEC = 'An artificial intelligence algorithm and a neural network robot predicted the vanished ship. The AI model scanned the dark sea at night.'
+  const ESC = 'The vanished ship drifted into the dark sea at night. Nobody knows what happened to the crew, and the mystery remains unsolved.'
+  const SUJO = '[Pexels: artificial intelligence robot algorithm neural network AI model]\n' + ESC
+  const pRegua = C.velocidadeDaPersonaNaTts1112(TEC, 'mystery', 'cinematic', 'en', null), pTts = C.velocidadeDaPersonaNaTts1112(ESC, 'mystery', 'cinematic', 'en', null)
+  r.T1_o_caso_do_kineo_3d = pRegua === 1.04 && pTts === 0.92
+  const banda = (x) => Math.max(0.7, Math.min(1.3, x))
+  let t2 = true
+  for (const t of [TEC, ESC, SUJO]) for (const v of ['mystery', 'technology', undefined]) for (const s of [0.95, 1]) {
+    const enviado = await pedido(t, s, v)
+    if (!(Math.abs(enviado - banda(s * C.velocidadeDaPersonaNaTts1112(t, v, 'cinematic', 'en', null))) < 1e-9)) t2 = false
+  }
+  r.T2_a_mesma_resolucao_da_tts = t2
+  const lentaTts = V.desaceleracaoDaVoz1112({ vozSegundos: 30, alvoSegundos: 35, imagemUtilSegundos: 35, velocidadeAtual: 1, personaSpeed: pTts })
+  const lentaRegua = V.desaceleracaoDaVoz1112({ vozSegundos: 30, alvoSegundos: 35, imagemUtilSegundos: 35, velocidadeAtual: 1, personaSpeed: pRegua })
+  const envTts = await pedido(ESC, lentaTts.fator, 'mystery'), envRegua = await pedido(ESC, lentaRegua.fator, 'mystery')
+  r.T3_voz_lenta_no_pedido_real = lentaTts.precisa && envTts >= 0.85 && Math.abs(envTts - lentaTts.velocidadeEfetivaDepois) < 0.001 && envRegua < 0.85 && Math.abs(envRegua - 0.8464) < 0.0005
+  const corr = (persona) => Math.max(0.85 / (persona || 1), 0.8)
+  r.T4_corretivo_no_pedido_real = rota.includes('const correctiveSpeed = Math.max(CORRETIVO_PISO_EFETIVO / (personaDaTts1112 || 1), correctiveRaw)') &&
+    (await pedido(ESC, corr(pTts), 'mystery')) >= 0.85 && (await pedido(ESC, corr(pRegua), 'mystery')) < 0.85
+  const iDef = rota.indexOf('    const personaDaTts1112 = velocidadeDaPersonaNaTts1112(scaledScript, vertical, narrationTier, language, generoDoNarrador)\n')
+  const ultimoEscalado = rota.lastIndexOf('scaledScript = ', rota.indexOf('// Step 2 — Generate TTS.'))
+  r.R5_persona_da_tts_na_rota = iDef > ultimoEscalado && ultimoEscalado > 0 && iDef < rota.indexOf('await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador)') &&
+    !/PISO_EFETIVO \/ \(composeRate\.personaSpeed/.test(rota) && (rota.match(/persona: personaDaTts1112, persona_da_regua: composeRate\.personaSpeed/g) ?? []).length === 2 &&
+    fonte(MOD).includes("VOZ_LENTA_VERSAO_1112 = 'voz_lenta_multibloco_1112_v3'")
   r.R4_sem_voz_clonada = rota.slice(iSe, iTts).includes("const semResintese1112 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null") && rota.slice(iSe, iTts).includes('if (!semResintese1112) {')
   return r
 }
@@ -99,7 +131,14 @@ const MUTANTES = {
   M10_rota_alvo_errado: troca(ROTA, 'alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual:', 'alvoSegundos: util0912, imagemUtilSegundos: util0912, velocidadeAtual:'), // reancorado KINEO-VOZ-PISO-EFETIVO-1112
   M13_sem_piso_efetivo: troca(MOD, '  const fator = Math.max(fatorPedido, fatorPisoEfetivo)\n', '  const fator = fatorPedido\n'),
   M14_ignora_a_persona: troca(MOD, '(VOZ_PISO_EFETIVO / (velocidade * persona))', '(VOZ_PISO_EFETIVO / velocidade)'),
-  M15_rota_ignora_a_persona: troca(ROTA, 'personaSpeed: composeRate.personaSpeed }) // KINEO-VOZ-PISO-EFETIVO-1112', 'personaSpeed: 1 }) // KINEO-VOZ-PISO-EFETIVO-1112'),
+  M15_rota_ignora_a_persona: troca(ROTA, 'personaSpeed: personaDaTts1112 /* KINEO-VOZ-PISO-PERSONA-1112 */ }) // KINEO-VOZ-PISO-EFETIVO-1112', 'personaSpeed: 1 }) // KINEO-VOZ-PISO-EFETIVO-1112'), // reancorado KINEO-VOZ-PISO-PERSONA-1112
+  // KINEO-VOZ-PISO-PERSONA-1112 [VOLTA do kineo 3d 18:07, FILA-DO-GPT 3317] — a persona do piso é a da TTS sobre o texto final
+  M20_voz_lenta_volta_a_regua: troca(ROTA, 'personaSpeed: personaDaTts1112 /* KINEO-VOZ-PISO-PERSONA-1112 */ }) // KINEO-VOZ-PISO-EFETIVO-1112', 'personaSpeed: composeRate.personaSpeed }) // KINEO-VOZ-PISO-EFETIVO-1112'),
+  M21_corretivo_volta_a_regua: troca(ROTA, 'CORRETIVO_PISO_EFETIVO / (personaDaTts1112 || 1)', 'CORRETIVO_PISO_EFETIVO / (composeRate.personaSpeed || 1)'),
+  M22_persona_do_roteiro_antes_do_escalador: troca(ROTA, 'velocidadeDaPersonaNaTts1112(scaledScript, vertical, narrationTier, language, generoDoNarrador)', 'velocidadeDaPersonaNaTts1112(voiceoverScript, vertical, narrationTier, language, generoDoNarrador)'),
+  M23_ajudante_le_o_texto_sujo: troca(COMPOSE, '  const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script)\n  try {', '  const cleaned = script\n  try {'),
+  M24_ajudante_ignora_o_vertical: troca(COMPOSE, '  if (!vertical) return 1\n', ''),
+  M25_evento_com_a_persona_da_regua: troca(ROTA, "persona: personaDaTts1112, persona_da_regua: composeRate.personaSpeed, velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes, velocidade_efetiva_depois: ficou1112", "persona: composeRate.personaSpeed, velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes, velocidade_efetiva_depois: ficou1112"),
   M16_rota_ignora_o_corretivo: troca(ROTA, 'velocidadeAtual: velocidadeDoAudio0912, personaSpeed:', 'velocidadeAtual: 1, personaSpeed:'),
   M17_piso_errado_no_comum: troca('lib/vozPisoEfetivo.ts', 'export const VOZ_PISO_EFETIVO = 0.85', 'export const VOZ_PISO_EFETIVO = 0.8'),
   M18_piso_efetivo_vira_ganho_pequeno: troca(MOD, "return fica(fatorPisoEfetivo > fatorPedido ? 'piso_efetivo' : 'ganho_pequeno')", "return fica('ganho_pequeno')"),

@@ -637,6 +637,22 @@ export function predictTtsSecondsFromWords(words: number): number {
 // best match the content niche (mystery→onyx slow, finance→onyx normal,
 // curiosities→fable fast, geography→echo measured, etc.).
 // When absent, falls back to the legacy onyx/1.0 behaviour.
+// KINEO-VOZ-PISO-PERSONA-1112 [VOLTA do kineo 3d 11/12 18:07, FILA-DO-GPT 3317; CEO 19:06] — a velocidade da persona que o generateTTS
+// APLICA ao texto que recebe: a MESMA seleção dele (texto limpo pelo mesmo stripScriptMarkers/salvage, persona só com vertical; sem
+// vertical a persona não entra = 1). O piso efetivo da voz (voz lenta e corretivo) usa ESTA, não a da régua: a régua escolhe a persona sobre
+// o roteiro antes do escalador, e quando o texto escalado cai noutra persona o pedido real passava do piso (0,8464 com o evento dizendo 0,9568).
+export function velocidadeDaPersonaNaTts1112(
+  script: string,
+  vertical?: string,
+  userTier: 'free' | 'premium' | 'cinematic' = 'free',
+  language: NarrationLanguage = 'en',
+  genero?: GeneroDoNarrador | null,
+): number {
+  if (!vertical) return 1
+  const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script)
+  try { const v = selectPersonaForScript(cleaned, vertical, userTier, language, genero).defaultSpeed; return Number.isFinite(v) && v > 0 ? v : 1 } catch { return 1 }
+}
+
 export async function generateTTS(
   script: string,
   speed = 1.0,
