@@ -30,32 +30,19 @@ const metaBlock=t=>{const m=t.match(/export const metadata: Metadata = \{\r?\n[\
 const APPROVED_META=metaBlock(execFileSync('git',['show',`38d84d9c0:${PAY}`],{encoding:'utf8'}))
 originals[PAY]=originals[PAY].replace(metaBlock(originals[PAY]),()=>APPROVED_META)
 assert.ok(originals[PAY].includes(APPROVED_META),'META approved block applied to baseline')
-// KINEO-SCHEMA-DATAS-1012: reconciliação intencional de datas visíveis + Article JSON-LD em /how-much-do-youtube-shorts-pay
-// (UPDATED August 29 -> December 10, 2026; DATE_MODIFIED 2026-08-29 -> 2026-12-10) e /best-ai-shorts-generators
-// (Article JSON-LD 2026-07-24/2026-11-24 + " · page reviewed <time dateTime={DATE_MODIFIED}>{PAGE_REVIEWED_LABEL}</time>").
-// Aplicado por substituições literais exatas sobre 91bc3083a (nunca lido da candidata) para manter OFF/INTERNAL/SCHEMA independentes.
+// KINEO-SCHEMA-DATAS-1012: reconciliação intencional de datas visíveis + Article JSON-LD no Shorts Pay.
+// A base histórica do Shorts Pay mantém as substituições literais aprovadas.
 originals[PAY]=originals[PAY]
  .replace("const UPDATED = 'August 29, 2026'","const UPDATED = 'December 10, 2026'")
  .replace("const DATE_MODIFIED = '2026-08-29'","const DATE_MODIFIED = '2026-12-10'")
 assert.ok(originals[PAY].includes("const UPDATED = 'December 10, 2026'") && originals[PAY].includes("const DATE_MODIFIED = '2026-12-10'"),'SCHEMA-DATAS PAY baseline anchor')
-originals[BEST]=originals[BEST]
- .replace(
-  "const UPDATED = 'August 30, 2026'",
-  "const UPDATED = 'August 30, 2026'\nconst DATE_PUBLISHED = '2026-07-24'\nconst CANONICAL_URL = 'https://www.usekineo.com/best-ai-shorts-generators'\nconst DATE_MODIFIED = '2026-11-24'\nconst PAGE_REVIEWED_LABEL = 'November 24, 2026'"
- )
- .replace(
-  "  return (\n    <main",
-  "  const articleJsonLd = {\n    '@context': 'https://schema.org',\n    '@type': 'Article',\n    headline: PAGE_HEADING,\n    description: SEARCH_DESCRIPTION,\n    datePublished: DATE_PUBLISHED,\n    dateModified: DATE_MODIFIED,\n    mainEntityOfPage: CANONICAL_URL,\n    author: { '@type': 'Organization', name: 'Kineo', url: 'https://www.usekineo.com' },\n    publisher: { '@type': 'Organization', name: 'Kineo', url: 'https://www.usekineo.com' },\n  }\n\n  return (\n    <main"
- )
- .replace(
-  "      <script\n        type=\"application/ld+json\"\n        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd).replace(/</g, '\\\\u003c') }}\n      />",
-  "      <script\n        type=\"application/ld+json\"\n        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd).replace(/</g, '\\\\u003c') }}\n      />\n      <script\n        type=\"application/ld+json\"\n        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\\\u003c') }}\n      />"
- )
- .replace(
-  "Roundup — updated {UPDATED} · tested data and prices checked {competitorCheckedLabel()}",
-  "Roundup — updated {UPDATED} · page reviewed <time dateTime={DATE_MODIFIED}>{PAGE_REVIEWED_LABEL}</time> · tested data and prices checked {competitorCheckedLabel()}"
- )
-assert.ok(originals[BEST].includes('JSON.stringify(articleJsonLd)') && originals[BEST].includes('page reviewed <time dateTime={DATE_MODIFIED}>{PAGE_REVIEWED_LABEL}</time>'),'SCHEMA-DATAS BEST baseline anchor')
+// GEMINI-CITA-4-PADROES-1012: fixe o conteúdo editorial revisado em um blob
+// imutável. Subtraia somente a caixa para que OFF/INTERNAL continuem a
+// comparar o HTML integral com uma referência que não monta a caixa.
+const reviewedBest=execFileSync('git',['show',`0d600c7538fc40c0ac667766ee2f77928e0090e8:${BEST}`],{encoding:'utf8'})
+const reviewedBox='<CitationFilmSlot active={false}><CitationIdeaForm article="best" /></CitationFilmSlot>'
+assert.equal(reviewedBest.split(reviewedBox).length,2,'BEST exactly one box in reviewed editorial baseline')
+originals[BEST]=reviewedBest.replace(reviewedBox,'')
 const old=make(originals),render=(l,f,p={})=>renderToStaticMarkup(React.createElement(l(f).default,p))
 const oldPages=new Map([BEST,PAY].map(f=>[f,render(old,f)]))
 const schemas=h=>[...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(x=>JSON.parse(x[1]))
