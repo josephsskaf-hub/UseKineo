@@ -174,28 +174,6 @@ export async function POST(req: NextRequest) {
     // demais: só preenche quando ainda está nula, nunca sobrescreve.
     if (!profile?.signup_surface && signup_surface) patch.signup_surface = signup_surface
 
-    // WATERMARK-COOKIE-READER-1012 — `app/free/route.ts` grava o cookie httpOnly
-    // `kineo_wm_src=watermark` (90 dias) para sobreviver a ITP/OAuth/revisita, mas
-    // até hoje nenhum leitor lia esse cookie no cadastro. Só preenche quando não
-    // há nenhuma origem conhecida no pedido, em `kineo_src` nem no perfil (evita
-    // misturar `medium=video`/`campaign=free_fast` num perfil de outro canal e
-    // aceita apenas o valor literal `'watermark'`, zero PII).
-    const hasWatermarkCookie = req.cookies.get('kineo_wm_src')?.value === 'watermark'
-    const profileHasKnownOrigin = Boolean(
-      (profile?.signup_utm_source && profile.signup_utm_source !== AI_ASSISTANT_LIKELY_SOURCE) ||
-      profile?.utm_source ||
-      profile?.signup_referrer ||
-      profile?.gclid
-    )
-    const requestHasKnownOrigin = Boolean(
-      signup_utm_source || signup_utm_medium || signup_utm_campaign || signup_referrer || utm_source || gclid
-    )
-    if (hasWatermarkCookie && !profileHasKnownOrigin && !requestHasKnownOrigin) {
-      patch.signup_utm_source = 'watermark'
-      if (!profile?.signup_utm_medium) patch.signup_utm_medium = 'video'
-      if (!profile?.signup_utm_campaign) patch.signup_utm_campaign = 'free_fast'
-    }
-
     // KINEO-GOOGLE-ADS-TESTE-0111 — o cadastro também lê o clique pago (cookie kineo_paid_click, 90 dias), que até aqui só a
     // rota de checkout lia. Fecha dois buracos do teste no Google Search: quem já tinha um primeiro toque SEM utm (referrer
     // orgânico) e agora veio do anúncio não entrava em nenhum grupo gs_*, e quem confirma o e-mail numa aba nova perdia o
@@ -214,6 +192,38 @@ export async function POST(req: NextRequest) {
       for (const [k, v] of Object.entries(paidFill)) if (v) patch[k] = v
     } catch {
       /* clique pago adulterado ou ilegível — segue sem ele */
+    }
+
+    // WATERMARK-COOKIE-READER-1012 — `app/free/route.ts` grava o cookie httpOnly
+    // `kineo_wm_src=watermark` (90 dias) para sobreviver a ITP/OAuth/revisita, mas
+    // até hoje nenhum leitor lia esse cookie no cadastro. Precedência explícita:
+    //   1. origem já gravada no perfil (inclusive parcial: medium/campaign) ou no pedido/kineo_src;
+    //   2. clique pago válido (`kineo_paid_click`, acima — mídia paga vence fallback orgânico);
+    //   3. fallback de marca-d'água (`kineo_wm_src === 'watermark'`, literal fechado, zero PII);
+    //   4. estimativa `ai_assistant_likely` (abaixo).
+    // Só preenche quando não há origem conhecida nem clique pago válido (zero mistura de canais).
+    const hasWatermarkCookie = req.cookies.get('kineo_wm_src')?.value === 'watermark'
+    const profileHasKnownOrigin = Boolean(
+      (profile?.signup_utm_source && profile.signup_utm_source !== AI_ASSISTANT_LIKELY_SOURCE) ||
+      profile?.signup_utm_medium ||
+      profile?.signup_utm_campaign ||
+      profile?.utm_source ||
+      profile?.signup_referrer ||
+      profile?.gclid
+    )
+    const requestHasKnownOrigin = Boolean(
+      signup_utm_source || signup_utm_medium || signup_utm_campaign || signup_referrer || utm_source || gclid
+    )
+    let hasPaidClickOrigin = false
+    try {
+      hasPaidClickOrigin = Boolean(parsePaidClick(req.cookies.get(PAID_CLICK_COOKIE)?.value, Date.now()))
+    } catch {
+      hasPaidClickOrigin = false
+    }
+    if (hasWatermarkCookie && !profileHasKnownOrigin && !requestHasKnownOrigin && !hasPaidClickOrigin) {
+      patch.signup_utm_source = 'watermark'
+      if (!profile?.signup_utm_medium) patch.signup_utm_medium = 'video'
+      if (!profile?.signup_utm_campaign) patch.signup_utm_campaign = 'free_fast'
     }
 
     // KINEO-ORIGEM-IA-LOJAS-1610 — ESTIMATIVA 'ai_assistant_likely' (pouso sem referrer e sem utm direto numa página de

@@ -17,7 +17,14 @@
 //      (zero contaminação cruzada de canais).
 //   6. Negativo 4: valor adulterado/PII em `kineo_wm_src` (`john-doe`, `12345`)
 //      é ignorado completamente (zero gravação).
-//   7. 6 mutantes reais morrem em execução.
+//   7. Negativo 5 (contraprova kineo 3d 22:30): perfil com atribuição parcial
+//      (`source=null`, `medium=cpc`, `campaign=gs_brand`, ou só `medium`, ou só
+//      `campaign`) é preservado sem receber `watermark` (zero mistura de canais).
+//   8. Negativo 6 (precedência com clique pago): coexistência de `kineo_paid_click`
+//      válido (com UTM ou só `gclid` auto-tag / `gbraid` iOS) + `kineo_wm_src=watermark`
+//      dá precedência ao clique pago; clique pago expirado/adulterado cai no fallback
+//      `watermark`.
+//   9. 10 mutantes reais morrem em execução.
 //
 // Rodar: node scripts/test-watermark-cookie-reader-1012.mjs
 // ════════════════════════════════════════════════════════════════════════════
@@ -202,6 +209,83 @@ async function verifyContract(routeSrc) {
   assert(!('signup_utm_source' in r6.patch) && !('signup_utm_medium' in r6.patch) && !('signup_utm_campaign' in r6.patch),
     `6) valor arbitrário/PII em kineo_wm_src vazou: ${JSON.stringify(r6.patch)}`)
 
+  // 7) Negativos (contraprova kineo 3d 22:30): perfil com atribuição parcial (medium/campaign)
+  // NUNCA recebe watermark (evita registro de canais misturados watermark + cpc/gs_brand).
+  const r7a = await callPost(routeSrc, {
+    cookies: { kineo_wm_src: 'watermark' },
+    profile: { signup_utm_source: null, signup_utm_medium: 'cpc', signup_utm_campaign: 'gs_brand', signup_country: 'US' },
+  })
+  assert(Object.keys(r7a.patch).length === 0,
+    `7a) perfil parcial (cpc/gs_brand) foi contaminado por watermark: ${JSON.stringify(r7a.patch)}`)
+
+  const r7b = await callPost(routeSrc, {
+    cookies: { kineo_wm_src: 'watermark' },
+    profile: { signup_utm_source: null, signup_utm_medium: 'cpc', signup_utm_campaign: null, signup_country: 'US' },
+  })
+  assert(Object.keys(r7b.patch).length === 0,
+    `7b) perfil parcial (só medium=cpc) foi contaminado por watermark: ${JSON.stringify(r7b.patch)}`)
+
+  const r7c = await callPost(routeSrc, {
+    cookies: { kineo_wm_src: 'watermark' },
+    profile: { signup_utm_source: null, signup_utm_medium: null, signup_utm_campaign: 'gs_brand', signup_country: 'US' },
+  })
+  assert(Object.keys(r7c.patch).length === 0,
+    `7c) perfil parcial (só campaign=gs_brand) foi contaminado por watermark: ${JSON.stringify(r7c.patch)}`)
+
+  // 8) Precedência explícita na coexistência com clique pago (`kineo_paid_click` > `kineo_wm_src`)
+  const nowSec = Math.floor(Date.now() / 1000)
+  const paidFullCookie = encodeURIComponent(JSON.stringify({
+    v: 1, s: 'google', m: 'cpc', c: 'gs_kling4', t: 'kling 4', k: 'gclid', i: 'CjwKtestGclid123456', a: nowSec - 60,
+  }))
+  const r8a = await callPost(routeSrc, {
+    cookies: { kineo_paid_click: paidFullCookie, kineo_wm_src: 'watermark' },
+  })
+  assert(
+    r8a.patch.signup_utm_source === 'google' &&
+    r8a.patch.signup_utm_medium === 'cpc' &&
+    r8a.patch.signup_utm_campaign === 'gs_kling4' &&
+    r8a.patch.gclid === 'CjwKtestGclid123456',
+    `8a) clique pago completo deveria vencer watermark sem mistura: ${JSON.stringify(r8a.patch)}`,
+  )
+
+  // 8b) Clique pago só com gclid auto-tag (sem UTM) + watermark: preserva gclid sem gravar watermark
+  const paidAutoTagCookie = encodeURIComponent(JSON.stringify({
+    v: 1, s: null, m: null, c: null, t: null, k: 'gclid', i: 'CjwKautoTag123456', a: nowSec - 60,
+  }))
+  const r8b = await callPost(routeSrc, {
+    cookies: { kineo_paid_click: paidAutoTagCookie, kineo_wm_src: 'watermark' },
+  })
+  assert(
+    r8b.patch.gclid === 'CjwKautoTag123456' && !('signup_utm_source' in r8b.patch) && !('signup_utm_campaign' in r8b.patch),
+    `8b) clique pago auto-tag (gclid) foi misturado com watermark: ${JSON.stringify(r8b.patch)}`,
+  )
+
+  // 8c) Clique pago iOS só com gbraid (sem UTM nem gclid) + watermark: não atribui organicamente a watermark
+  const paidGbraidCookie = encodeURIComponent(JSON.stringify({
+    v: 1, s: null, m: null, c: null, t: null, k: 'gbraid', i: '0AAAAADgbraidTest1234', a: nowSec - 60,
+  }))
+  const r8c = await callPost(routeSrc, {
+    cookies: { kineo_paid_click: paidGbraidCookie, kineo_wm_src: 'watermark' },
+  })
+  assert(
+    !('signup_utm_source' in r8c.patch) && !('signup_utm_medium' in r8c.patch) && !('signup_utm_campaign' in r8c.patch),
+    `8c) clique pago iOS (gbraid) foi sobrescrito por watermark: ${JSON.stringify(r8c.patch)}`,
+  )
+
+  // 8d) Clique pago expirado/adulterado não bloqueia o fallback válido de watermark
+  const expiredPaidCookie = encodeURIComponent(JSON.stringify({
+    v: 1, s: 'google', m: 'cpc', c: 'gs_old', t: null, k: 'gclid', i: 'CjwKexpired123456', a: nowSec - 120 * 24 * 3600,
+  }))
+  const r8d = await callPost(routeSrc, {
+    cookies: { kineo_paid_click: expiredPaidCookie, kineo_wm_src: 'watermark' },
+  })
+  assert(
+    r8d.patch.signup_utm_source === 'watermark' &&
+    r8d.patch.signup_utm_medium === 'video' &&
+    r8d.patch.signup_utm_campaign === 'free_fast',
+    `8d) clique pago expirado bloqueou fallback válido de watermark: ${JSON.stringify(r8d.patch)}`,
+  )
+
   return errs
 }
 
@@ -212,7 +296,7 @@ if (baseErrs.length) {
   for (const e of baseErrs) console.error('  -', e)
   process.exit(1)
 }
-console.log('✓ Contrato real de track-signup-source + kineo_wm_src passou (6 cenários, 0 contaminação, 0 PII)')
+console.log('✓ Contrato real de track-signup-source + kineo_wm_src passou (13 cenários, 0 mistura, 0 PII)')
 
 const MUTANTS = [
   {
@@ -227,13 +311,13 @@ const MUTANTS = [
   },
   {
     name: 'M3: remove guarda !profileHasKnownOrigin (contamina perfil google com video/free_fast)',
-    from: 'if (hasWatermarkCookie && !profileHasKnownOrigin && !requestHasKnownOrigin) {',
-    to: 'if (hasWatermarkCookie && !requestHasKnownOrigin) {',
+    from: 'if (hasWatermarkCookie && !profileHasKnownOrigin && !requestHasKnownOrigin && !hasPaidClickOrigin) {',
+    to: 'if (hasWatermarkCookie && !requestHasKnownOrigin && !hasPaidClickOrigin) {',
   },
   {
     name: 'M4: remove guarda !requestHasKnownOrigin (sobrescreve DM Manychat / kineo_src)',
-    from: 'if (hasWatermarkCookie && !profileHasKnownOrigin && !requestHasKnownOrigin) {',
-    to: 'if (hasWatermarkCookie && !profileHasKnownOrigin) {',
+    from: 'if (hasWatermarkCookie && !profileHasKnownOrigin && !requestHasKnownOrigin && !hasPaidClickOrigin) {',
+    to: 'if (hasWatermarkCookie && !profileHasKnownOrigin && !hasPaidClickOrigin) {',
   },
   {
     name: 'M5: trata estimativa ai_assistant_likely como origem conhecida (impede promoção para watermark)',
@@ -244,6 +328,26 @@ const MUTANTS = [
     name: 'M6: esquece de gravar signup_utm_campaign=free_fast',
     from: "if (!profile?.signup_utm_campaign) patch.signup_utm_campaign = 'free_fast'",
     to: '// mutante: sem campaign',
+  },
+  {
+    name: 'M7: omite profile?.signup_utm_medium do predicado (mistura canal em perfil parcial só com medium)',
+    from: '      profile?.signup_utm_medium ||\n',
+    to: '',
+  },
+  {
+    name: 'M8: omite profile?.signup_utm_campaign do predicado (mistura canal em perfil parcial só com campaign)',
+    from: '      profile?.signup_utm_campaign ||\n',
+    to: '',
+  },
+  {
+    name: 'M9: remove guarda !hasPaidClickOrigin (mistura clique pago auto-tag/gbraid com watermark)',
+    from: 'if (hasWatermarkCookie && !profileHasKnownOrigin && !requestHasKnownOrigin && !hasPaidClickOrigin) {',
+    to: 'if (hasWatermarkCookie && !profileHasKnownOrigin && !requestHasKnownOrigin) {',
+  },
+  {
+    name: 'M10: trata cookie kineo_paid_click cru sem parsePaidClick (cookie expirado/adulterado bloqueia watermark)',
+    from: 'hasPaidClickOrigin = Boolean(parsePaidClick(req.cookies.get(PAID_CLICK_COOKIE)?.value, Date.now()))',
+    to: 'hasPaidClickOrigin = Boolean(req.cookies.get(PAID_CLICK_COOKIE)?.value)',
   },
 ]
 
