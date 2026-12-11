@@ -247,6 +247,8 @@ async function problems(over = {}) {
       '@/lib/referralLanding': { findReferrerIdByCode: async () => null, recordReferralLanding: async () => null, normalizeReferralCode: () => null, REFERRAL_COOKIE: 'sf_ref', REFERRAL_COOKIE_MAX_AGE: 1 },
     })
     mw = compile(S('middleware'), {
+      '@/lib/growth/checkoutPostRelease1012': createOfflineLoader()('@/lib/growth/checkoutPostRelease1012'),
+      '@/lib/growth/checkoutRead1012': createOfflineLoader()('@/lib/growth/checkoutRead1012'),
       '@/lib/create/entry': editorEntries,
       '@/lib/growth/citationPagesRelease': pure(S('citationRelease'), F.citationRelease),
       '@/lib/bulkPacksPublic': pure(S('bulkPacksPublic'), F.bulkPacksPublic), // o módulo real (sem imports): o mesmo valor do site

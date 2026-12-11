@@ -98,7 +98,13 @@ for (const rel of ['lib/scenePreview.ts', 'app/api/scene-preview/route.ts', 'lib
 const soAcrescimos = (base, cur) => { const b = base.split('\n'), c = cur.split('\n'); let i = 0; for (const l of c) if (i < b.length && l === b[i]) i++; return i === b.length }
 for (const rel of ['lib/checkoutPricing.ts', 'app/api/stripe/checkout/route.ts']) {
   const m = main(rel)
-  ok(m !== null && soAcrescimos(m, read(rel)), `${rel}: só acréscimos sobre a main (nenhuma linha de preço/checkout mudou)`)
+  // A única linha legada envolvida pela nova chave é o retorno de POST para GET.
+  // O destino e a assinatura inteiros continuam obrigatórios, assim como todas as linhas de preço.
+  const current = read(rel)
+  const comparable = rel === 'app/api/stripe/checkout/route.ts'
+    ? current.replace(/^  if \(!CHECKOUT_POST_IGUAL_1012\) return continueCheckoutFromForm\(req, GET\)$/m, '  return continueCheckoutFromForm(req, GET)')
+    : current
+  ok(m !== null && soAcrescimos(m, comparable), `${rel}: só acréscimos sobre a main (nenhuma linha de preço/checkout mudou)`)
 }
 ok(P.PREVIA_PER_ACCOUNT_TOTAL === 3 && P.PREVIA_PER_ACCOUNT_PER_DAY === 1 && P.PREVIA_GLOBAL_PER_DAY === 200, 'tetos da prévia: 3 por conta, 1 por dia, 200 por dia')
 const pricingBase = main('app/pricing/PricingClient.tsx')

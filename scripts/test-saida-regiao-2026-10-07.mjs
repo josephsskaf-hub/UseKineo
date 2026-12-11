@@ -463,7 +463,7 @@ function trocarNaFuncao(src, nome, de, para) {
 }
 async function rodaCheckout({ over = {}, url, pais, idioma = null, semLogin = false, perfil = { email: 'pessoa@example.com', stripe_customer_id: null, plan: 'free', has_paid: false, trial_status: 'region_paid_only' } }) {
   const src = over[CHK] ?? rd(CHK)
-  const codigo = declaracoes(src, ['GET', 'buildPackAndRedirect', 'oneTimeIdempotencyKey', 'checkoutFailureReason', 'intentCampaignFrom', 'browserSessionIdFrom', 'STARTER_PACK', 'PACK_PRICES'])
+  const codigo = declaracoes(src, ['GET', 'startCheckout', 'buildPackAndRedirect', 'oneTimeIdempotencyKey', 'checkoutFailureReason', 'intentCampaignFrom', 'browserSessionIdFrom', 'STARTER_PACK', 'PACK_PRICES'])
   const L = carrega({ filme: false, passe: false, over })
   const CP = L('lib/checkoutPricing.ts')
   const SC = L('lib/settlementCurrency.ts')
@@ -474,6 +474,7 @@ async function rodaCheckout({ over = {}, url, pais, idioma = null, semLogin = fa
     from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: perfil, error: null }) }) }) }),
   }
   const ctx = {
+    CHECKOUT_POST_IGUAL_1012: false, // Este cenário exerce a compra pelo GET legado.
     NextResponse: { redirect: (u) => ({ redirect: String(u) }), json: (body, init) => ({ body, status: init?.status ?? 200 }) },
     process: { env: { STRIPE_SECRET_KEY: 'sk_test_falso' } },
     console: { log() {}, warn() {}, error() {} },
