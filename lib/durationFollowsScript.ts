@@ -23,6 +23,8 @@ export type DurationFollowsScript = { from: number; to: number; speechSeconds: n
 // a duração de destino tem de caber a fala a no máximo ×1,10 (o teto natural da voz acelerada); se a que a fala enche não cabe, desce só
 // até a MENOR duração oferecida que cabe (sempre abaixo da pedida: o preço só volta, nunca sobe). Sem nenhuma que caiba, não desce.
 export const CAPACIDADE_NATURAL_DA_VOZ_1112 = 1.10
+/** KINEO-FIM-INTEIRO-1112 — o crescer pela fala começa em 35 s (o 15/30 s têm a guarda do filme curto). */
+export const PISO_DO_CRESCER_1112 = 35
 
 export function decideDurationFollowsScript(args: {
   /** o portão já mediu e a fala NÃO enche o alvo pedido */
@@ -66,7 +68,7 @@ export function decideDurationFollowsScript(args: {
 export const DURATION_FOLLOWS_SCRIPT_CEILING_SECONDS = 90
 export const DURATION_FOLLOWS_SCRIPT_CEILING_TOLERANCE = 1.15
 export type DurationFollowsScriptUp =
-  | { kind: 'up'; from: number; to: number; speechSeconds: number; version: typeof DURATION_FOLLOWS_SCRIPT_VERSION }
+  | { kind: 'up'; from: number; to: number; speechSeconds: number; version: typeof DURATION_FOLLOWS_SCRIPT_VERSION; /** KINEO-FIM-INTEIRO-1112 — subiu para CABER a fala (não porque ela enche o maior) */ cabePelaVoz?: boolean }
   | { kind: 'too_long'; speechSeconds: number; maxSeconds: number; version: typeof DURATION_FOLLOWS_SCRIPT_VERSION }
 
 export function decideDurationFollowsScriptUp(args: {
@@ -76,6 +78,8 @@ export function decideDurationFollowsScriptUp(args: {
   /** a maior duração do seletor que a fala enche (largestFittingDuration), ou null */
   largestFitting: number | null | undefined
   ceilingSeconds?: number
+  /** KINEO-FIM-INTEIRO-1112 — liga "o filme cresce até caber a fala" (×1,10, durações oferecidas). Ausente = a régua de antes. */
+  capacidade?: { fator: number; duracoes: readonly number[] }
 }): DurationFollowsScriptUp | null {
   if (!args.ownScript) return null
   const from = Number(args.requestedSeconds)
@@ -86,6 +90,14 @@ export function decideDurationFollowsScriptUp(args: {
     return { kind: 'too_long', speechSeconds: Math.round(speech), maxSeconds: ceiling, version: DURATION_FOLLOWS_SCRIPT_VERSION }
   }
   const to = Number(args.largestFitting)
-  if (!Number.isFinite(to) || to <= from) return null // subir, só quando a fala enche uma duração MAIOR
-  return { kind: 'up', from, to, speechSeconds: Math.round(speech), version: DURATION_FOLLOWS_SCRIPT_VERSION }
+  if (Number.isFinite(to) && to > from) return { kind: 'up', from, to, speechSeconds: Math.round(speech), version: DURATION_FOLLOWS_SCRIPT_VERSION } // a fala enche uma duração MAIOR
+  // KINEO-FIM-INTEIRO-1112 [CEO 11/12] — a fala não enche a maior, mas também não CABE na pedida (35 s com 50 s de fala: a imagem acaba antes da voz e
+  // o fim some). Com a capacidade ligada, o filme cresce até a MENOR duração oferecida que cabe a fala a ×1,10. Só a partir de 35 s: o 15/30 s têm a
+  // guarda própria do filme curto (checarFalaDoFilmeCurto) e o saldo do trial. Sem nenhuma que caiba até o teto, nada muda.
+  const cap = args.capacidade
+  if (cap && from >= PISO_DO_CRESCER_1112 && Number.isFinite(cap.fator) && cap.fator >= 1 && speech > from * cap.fator) {
+    const cabe = cap.duracoes.filter((d) => Number.isFinite(d) && d > from && d <= ceiling && speech <= d * cap.fator).sort((a, b) => a - b)[0]
+    if (cabe !== undefined) return { kind: 'up', from, to: cabe, speechSeconds: Math.round(speech), version: DURATION_FOLLOWS_SCRIPT_VERSION, cabePelaVoz: true }
+  }
+  return null
 }

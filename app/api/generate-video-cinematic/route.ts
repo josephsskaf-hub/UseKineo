@@ -256,7 +256,7 @@ import { SUPPORTED_DURATIONS, largestFittingDuration } from '@/lib/expandPolicy'
 // recusa seguia medindo contra o fantasma. `deveAterrissar` traz a regua para
 // o PISO do seletor. Nao libera video nenhum: so faz o numero dito ser verdade.
 import { deveResgatar, deveAterrissar } from '@/lib/durationGhost'
-import { decideDurationFollowsScript, DURATION_FOLLOWED_SCRIPT_EVENT, CAPACIDADE_NATURAL_DA_VOZ_1112 } from '@/lib/durationFollowsScript' // KINEO-DURACAO-SEGUE-O-ROTEIRO-2026-09-19 · KINEO-FIM-INTEIRO-1112
+import { decideDurationFollowsScript, decideDurationFollowsScriptUp, DURATION_FOLLOWED_SCRIPT_EVENT, CAPACIDADE_NATURAL_DA_VOZ_1112 } from '@/lib/durationFollowsScript' // KINEO-DURACAO-SEGUE-O-ROTEIRO-2026-09-19 · KINEO-FIM-INTEIRO-1112
 import { fitCinematicPlanFloor, planSilenceReport, SILENCE_SCENE_MAX_SECONDS, SILENCE_TOTAL_MAX_SECONDS } from '@/lib/cinematic/timelineContract'
 import { openai } from '@/lib/openai'
 // KINEO-HOLLYWOOD-2026-07-09 — Hollywood Mode 2.0: per-scene engine routing
@@ -2267,6 +2267,22 @@ ${prompt}`) } catch { return null } })()
         `(cobertura ${(degrau.coverage * 100).toFixed(0)}%); alvo desce para ${duration}s` +
         `${degrau.lost60sFloor ? ' (saiu do piso de 60s do TikTok Rewards)' : ''}.`,
       )
+    }
+    // ═══ KINEO-FIM-INTEIRO-1112 [CEO 11/12, plano nota custo zero, item 1] — o roteiro próprio maior que a duração faz o filme CRESCER até caber ═══
+    // Pedido de 35 s com ~50 s de fala: o Omni em blocos faz 34,5 s de imagem e a montagem acaba na imagem — o fim do roteiro sumia. Aqui, ANTES do
+    // custo, do claim e do débito (a mesma razão do degrau acima: o preço segue a duração entregue, sem cobrança-surpresa), a duração sobe para a
+    // MENOR oferecida pelo motor que cabe a fala a ×1,10. A tela prevê o mesmo (lib/contadorVoz, régua com capacidade) e já mostra o tempo novo e o
+    // preço dele antes do clique. Fora do verbatim, no Kling 4 pago e no filme falado, nada muda.
+    if (verbatim && parsedScript.narration && !paidKling4 && faladoPedido2511 !== true) {
+      const motorCresce1112 = typeof body.engine === 'string' ? body.engine : null
+      const falaCresce1112 = narrationFitAt(parsedScript.narration, duration, narrationRate).speech
+      const cresce1112 = decideDurationFollowsScriptUp({ ownScript: true, requestedSeconds: duration, speechSeconds: falaCresce1112, largestFitting: null, capacidade: { fator: CAPACIDADE_NATURAL_DA_VOZ_1112, duracoes: supportedDurationsFor(motorCresce1112) } })
+      if (cresce1112?.kind === 'up' && cresce1112.cabePelaVoz === true && checarDuracao(motorCresce1112, cresce1112.to).ok) {
+        const antes1112 = duration
+        duration = cresce1112.to
+        console.warn(`[narracao] FIM-INTEIRO: ${cresce1112.speechSeconds}s de fala não cabem em ${antes1112}s → filme de ${duration}s (antes do custo).`)
+        await writeServerEvent({ name: DURATION_FOLLOWED_SCRIPT_EVENT, userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: cresce1112.version, direction: 'up', from_seconds: antes1112, to_seconds: duration, speech_seconds: cresce1112.speechSeconds, cabe_pela_voz: true, engine: motorCresce1112 } })
+      }
     }
     // #442 — base clip count on the selected duration for now; in verbatim mode
     // we re-size it to the actual SCRIPT length below (the video follows the

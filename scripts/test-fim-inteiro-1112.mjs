@@ -22,7 +22,7 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const jiti = require('jiti')(join(RAIZ, 'scripts', 'x.js'), { alias: { '@': RAIZ }, interopDefault: true, cache: false, requireCache: false })
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
-const ARQ = { lib: 'lib/durationFollowsScript.ts', cine: 'app/api/generate-video-cinematic/route.ts', compose: 'app/api/compose/route.ts' }
+const ARQ = { lib: 'lib/durationFollowsScript.ts', cine: 'app/api/generate-video-cinematic/route.ts', compose: 'app/api/compose/route.ts', contador: 'lib/contadorVoz.ts' }
 const real = Object.fromEntries(Object.entries(ARQ).map(([k, p]) => [k, lf(readFileSync(join(RAIZ, p), 'utf8'))]))
 const REGUA = jiti(join(RAIZ, 'lib/cinematic/reguaMultiBloco0912.ts'))
 const { SUPPORTED_DURATIONS } = jiti(join(RAIZ, 'lib/expandPolicy.ts'))
@@ -67,6 +67,26 @@ async function provas(src) {
   checa('A 80 s de fala pedidos a 90 s com 60 s enchidos: 60 × 1,10 = 66 não cabe → não desce', d(90, 80, 60, { capacidade: cap }) === null)
   checa('A com duas que cabem, fica a MENOR (o filme mais perto da fala)', d(90, 40, 35, { capacidade: { fator: 1.1, duracoes: [35, 45, 60, 90] } })?.to === 45)
   checa('A o piso do motor vale também na escolha pela fala', L.decideDurationFollowsScript({ fitOk: false, ownScript: true, requestedSeconds: 90, speechSeconds: 51, largestFitting: 35, floorSeconds: 70, capacidade: cap }) === null)
+  // E — o filme CRESCE até caber (item 1 do plano: roteiro maior que a duração)
+  const up = (from, speech, extra = {}) => L.decideDurationFollowsScriptUp({ ownScript: true, requestedSeconds: from, speechSeconds: speech, largestFitting: null, ...extra })
+  checa('E 35 s pedidos com 50 s de fala: cresce para 60 s (cabe a ×1,10)', up(35, 50, { capacidade: cap })?.kind === 'up' && up(35, 50, { capacidade: cap })?.to === 60 && up(35, 50, { capacidade: cap })?.cabePelaVoz === true)
+  checa('E sem a capacidade, a régua de antes (não sobe)', up(35, 50) === null)
+  checa('E 38 s de fala cabem em 35 s: não cresce', up(35, 38, { capacidade: cap }) === null)
+  checa('E 70 s de fala pedidos a 60 s: cresce para 90 s', up(60, 70, { capacidade: cap })?.to === 90)
+  checa('E o 15 s não cresce pela fala (guarda do filme curto e saldo do trial)', up(15, 30, { capacidade: { fator: 1.1, duracoes: [15, 35, 60, 90] } }) === null && L.PISO_DO_CRESCER_1112 === 35)
+  checa('E acima do teto: a recusa de sempre (too_long), nunca crescer além de 90', up(35, 120, { capacidade: cap })?.kind === 'too_long')
+  checa('E a fala que enche a maior sobe como antes (sem marca da capacidade)', L.decideDurationFollowsScriptUp({ ownScript: true, requestedSeconds: 35, speechSeconds: 58, largestFitting: 60, capacidade: cap })?.cabePelaVoz === undefined)
+  // a tela: a régua com capacidade (fora do Kineo 1) diz "sobe para 60" — o seletor sobe e o preço novo aparece antes do clique
+  const T = src.contador
+  checa('E a tela passa a capacidade ao subir e ao descer, e o Kineo 1 fica sem ela', T.includes("largestFitting: largest, capacidade: capacidade1112 })") && T.includes('largestFitting: largest, capacidade: capacidade1112, floorSeconds') && T.includes("...(args.engine === 'fast' ? {} : { capacidade: CAPACIDADE_NATURAL_DA_VOZ_1112 })") && (T.match(/capacidade: CAPACIDADE_NATURAL_DA_VOZ_1112/g) || []).length === 3)
+  checa('E a tela lê a capacidade da régua', T.includes("const capacidade1112 = typeof args.regua.capacidade === 'number' ? { fator: args.regua.capacidade, duracoes: supported } : undefined"))
+  checa('E a rota troca a duração pela que cabe', /if \(cresce1112\?\.kind === 'up'[^\n]*\n\s+const antes1112 = duration\n\s+duration = cresce1112\.to\n/.test(src.cine))
+  // a rota cresce ANTES do custo, só no verbatim, fora do Kling 4 pago e do falado
+  const iCresce = src.cine.indexOf('const cresce1112 = decideDurationFollowsScriptUp(')
+  const iCusto = src.cine.indexOf('let cost = creditCostForDuration(costQuality, true, duration)')
+  const iDegrau = src.cine.indexOf('if (degrau?.applied) {')
+  checa('E a rota cresce depois do degrau e ANTES do custo (o preço é o da duração nova)', iCresce > iDegrau && iDegrau > 0 && iCusto > iCresce)
+  checa('E só no verbatim, fora do Kling 4 pago e do filme falado, nas durações do motor', src.cine.includes('if (verbatim && parsedScript.narration && !paidKling4 && faladoPedido2511 !== true) {') && src.cine.includes('capacidade: { fator: CAPACIDADE_NATURAL_DA_VOZ_1112, duracoes: supportedDurationsFor(motorCresce1112) }') && src.cine.includes('cresce1112.cabePelaVoz === true && checarDuracao(motorCresce1112, cresce1112.to).ok'))
   // B — a rota do cinematic
   const C = src.cine
   const iSeguir = C.indexOf('const seguir = decideDurationFollowsScript({')
@@ -125,6 +145,11 @@ const MUTS = [
   ['M7 o cache volta a impedir a re-síntese', 'compose', (s) => s.replace("const semResintese0912 = clonedVoiceUsed ? 'voz_clonada'", "const semResintese0912 = cachedVoiceover ? 'cache' : clonedVoiceUsed ? 'voz_clonada'")],
   ['M8 o cache fica depois da troca', 'compose', (s) => s.replace('              cachedVoiceover = null // KINEO-FIM-INTEIRO-1112', '              // cachedVoiceover = null')],
   ['M9 a voz acelerada vai ao cache', 'compose', (s) => s.replace(' && !vozAceleradaNoMultiBloco1112 // KINEO-FIM-INTEIRO-1112 — a voz acelerada', ' // a voz acelerada')],
+  ['M11 crescer ignora a capacidade', 'lib', (s) => s.replace('if (cap && from >= PISO_DO_CRESCER_1112 &&', 'if (false && cap && from >= PISO_DO_CRESCER_1112 &&')],
+  ['M12 crescer pega a MAIOR', 'lib', (s) => s.replace('speech <= d * cap.fator).sort((a, b) => a - b)[0]\n    if (cabe !== undefined) return { kind', 'speech <= d * cap.fator).sort((a, b) => b - a)[0]\n    if (cabe !== undefined) return { kind')],
+  ['M13 o 15 s cresce', 'lib', (s) => s.replace('export const PISO_DO_CRESCER_1112 = 35', 'export const PISO_DO_CRESCER_1112 = 0')],
+  ['M14 a rota não cresce', 'cine', (s) => s.replace('        duration = cresce1112.to\n', '')],
+  ['M15 a tela fica sem capacidade', 'contador', (s) => s.replace("const capacidade1112 = typeof args.regua.capacidade === 'number' ? { fator: args.regua.capacidade, duracoes: supported } : undefined", 'const capacidade1112 = undefined')],
   ['M10 a voz clonada passa a ser refeita', 'compose', (s) => s.replace("const semResintese0912 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null", "const semResintese0912 = ttsFallbackUsed ? 'voz_reserva' : null")],
 ]
 let mortos = 0
