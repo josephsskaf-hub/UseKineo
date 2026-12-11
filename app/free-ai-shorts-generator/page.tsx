@@ -1,3 +1,4 @@
+import ArrivalFold from '@/components/seo/ArrivalFold'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 import type { Metadata } from 'next'
@@ -223,12 +224,19 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : editorialFormCopy
     embedUrl: `${BASE}/free-ai-shorts-generator#example`,
   }
 
+  const heading = (<h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.9rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0' }}>
+          {SHORTS_TOP_LIVE ? 'Create a Narrated Faceless AI Short' : 'Create a Faceless AI Short for Free'}
+        </h1>)
+  const lead = (<p style={{ fontSize: '1.08rem', color: '#5A5F67', lineHeight: 1.6, margin: '16px 0 0' }}>
+          Type one idea and Kineo generates a ready-to-post vertical Short: script, AI voiceover, visuals, captions, and MP4 export. {SHORTS_TOP_LIVE ? shortsTopTrial : ft(OFFER, 'Try the Fast workflow with no credit card.', `Your active trial starts with the best engine it can cover — ${TRIAL_LEAD_ENGINE_LABEL} when eligible.`)}
+        </p>)
+
   return (
     <CitationFilmExperiment><main className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
-      <div style={{ maxWidth: 880, margin: '0 auto', padding: '64px 20px 88px' }}>
+      <div style={{ maxWidth: 880, margin: '0 auto', padding: partnerContext ? '64px 20px 88px' : '22px 18px 64px' }}>
         <AffiliateLandingContext
           context={partnerContextShown}
           targetId={FORM_ID}
@@ -237,16 +245,12 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : editorialFormCopy
           preview={partnerContext ? PARTNER_PREVIEW : null}
         />
         {partnerContext && <div style={{ margin: '0 0 30px' }}>{topicForm}{citationFilmForm}</div>}
-        <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 750, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0A5CFF', border: '1px solid rgba(10,92,255,0.35)', background: '#E8EFFF', borderRadius: 999, padding: '6px 12px' }}>
+        {partnerContext && <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 750, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0A5CFF', border: '1px solid rgba(10,92,255,0.35)', background: '#E8EFFF', borderRadius: 999, padding: '6px 12px' }}>
           {SHORTS_TOP_LIVE ? 'AI Shorts Generator' : 'Free AI Shorts Generator'}
-        </span>
-        <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.9rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0' }}>
-          {SHORTS_TOP_LIVE ? 'Create a Narrated Faceless AI Short' : 'Create a Faceless AI Short for Free'}
-        </h1>
-        <p style={{ fontSize: '1.08rem', color: '#5A5F67', lineHeight: 1.6, margin: '16px 0 0' }}>
-          Type one idea and Kineo generates a ready-to-post vertical Short: script, AI voiceover, visuals, captions, and MP4 export. {SHORTS_TOP_LIVE ? shortsTopTrial : ft(OFFER, 'Try the Fast workflow with no credit card.', `Your active trial starts with the best engine it can cover — ${TRIAL_LEAD_ENGINE_LABEL} when eligible.`)}
-        </p>
-        {!partnerContext && (TOPO5_FREE_SHORTS_ENABLED ? <Topo5FreeShortsHero>{citationFilmForm}</Topo5FreeShortsHero> : citationFilmForm)}
+        </span>}
+        {partnerContext ? <>{heading}{lead}</> : (
+          <ArrivalFold heading={heading} form={<>{topicForm}{citationFilmForm}</>} plans={<Link href="/pricing">See plans &amp; credits</Link>} />
+        )}
         <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
         {/* KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — compra direta do Creator na primeira dobra; o botão grátis vira o secundário. */}
         {!enginePaused(ENGINES.seedance.param) && (
@@ -275,8 +279,6 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : editorialFormCopy
           {ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card required.', OFFER.copy.headline)}
         </p>
 
-        {/* KINEO-POUSO-AFILIADO-CELULAR-1311 — para o afiliado o formulário já está no topo; aqui só para os outros. */}
-        {!partnerContext && topicForm}
         {SHORTS_TOP_LIVE && (
           <section aria-label="How to make an AI Short" style={{ margin: '18px 0' }}>
             <h2 style={{ fontSize: '1.125rem', margin: '0 0 4px' }}>Make a Short in three steps</h2>
@@ -304,7 +306,9 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : editorialFormCopy
           </section>
         )}
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — o exemplo e os 3 vídeos velhos saíram; a âncora #example fica na vitrine atual (a mesma da /claude-connector). */}
-        <PaginaClaraVitrine id="example" eyebrow="Real Kineo output" nota="These previews demonstrate the output format, not views or revenue performance." align="left" />
+        <PaginaClaraVitrine hideEngineBadges={!partnerContext} id="example" eyebrow="Real Kineo output" nota="These previews demonstrate the output format, not views or revenue performance." align="left" />
+        {!partnerContext && lead}
+        {!partnerContext && TOPO5_FREE_SHORTS_ENABLED && <Topo5FreeShortsHero><></></Topo5FreeShortsHero>}
         <p style={{ ...p, marginTop: 10, fontSize: 13, textAlign: 'center' }}>
           <a href="/made-with-kineo" style={{ color: '#0A5CFF', textDecoration: 'none', fontWeight: 700 }}>See all real examples →</a>
         </p>
