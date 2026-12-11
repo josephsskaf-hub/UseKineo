@@ -11,7 +11,7 @@ import { filmEntry, validFilmDraftId, type FilmEntry } from '@/lib/create/public
 import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
 import KidsCartoonNaCaixa from '@/components/create/KidsCartoonNaCaixa' // KINEO-CARTOON-IGUAL-FILM-0812 — era CreateMolduraTopo + KidsCartoonTemplate
 import KidsVendaPanel from '@/components/kidsCartoon/KidsVendaPanel'
-import { watchExampleIdea } from '@/lib/home/watchEntry'
+import { watchExampleIdea, watchExampleText } from '@/lib/home/watchEntry'
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -109,7 +109,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     if (quem && pessoaFalandoLigado(KINEO_ADS_PESSOA_FALANDO, isAdsInternalEmail(quem.email))) return wrapSiteNovo(quem.email, <CreateShell tab="ads" signedIn showRecreate={abaRecreateVisivel(quem.email) /* KINEO-CLIP-RECREATE-JUNTOS-1511 — era recreateVisible */} showClip={clipNaMolduraVisivel(quem.email)} painel={<PessoaFalandoPainel />} />)
   }
 
-  if (query && params.tab === 'cartoon' && !cartoonArrivalSupported(arrival)) redirect(`/kids-cartoon?${query}`)
+  if (query && params.tab === 'cartoon' && !cartoonArrivalSupported(arrival, true)) redirect(`/kids-cartoon?${query}`)
   const supabase = createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   const decision = createShellDecision(params.tab, user, undefined, query) // KINEO-ENTRADAS-TELA-NOVA-1011 — o visitante volta para a aba COM a query
@@ -118,6 +118,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     if (params.tab === 'film') {
       const trusted = !authError || authError.name === 'AuthSessionMissingError'
       const entry: FilmEntry = filmEntry(searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
+      entry.text = watchExampleText(entry.text, searchParams.example, 'film')
       if (user && loggedIn && entry.draftId && cookies().get(HOME_FILM_CALLBACK_COOKIE)?.value === entry.draftId + '.' + user.id) {
         entry.homeDraftCallbackOwner = user.id
       }

@@ -198,6 +198,8 @@ function paginas(o, user, country = 'US') {
     'next/navigation': nav, 'next/link': link, '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) },
     '@/components/StudioIdeaArrival': Marca('StudioIdeaArrival'), '@/components/create/StudioNaMoldura': Marca('StudioNaMoldura'), '@/components/create/CreateShell': Marca('CreateShell'), './AbaComChegada': Marca('AbaComChegada'), // KINEO-ENTRADAS-TOPO-E-HOME-1011
     '@/components/studio/StudioSimples': Marca('StudioSimples'), './StudioClient': Marca('StudioClient'),
+    '@/components/create/ClipNaMoldura': Marca('ClipNaMoldura'), '@/app/recreate/RecreateFlowPage': { __esModule: true, default: props => React.createElement('div', { fixture: 'recreate', ...props }) },
+    '@/app/(dashboard)/images/ImagesClient': Marca('ImagesClient'), '@/components/create/CreateMolduraTopo': Marca('CreateMolduraTopo'),
     '@/lib/engineWall': { getHouseEngineExamples: () => [] }, '@/lib/auth/signedInFounder': { signedInFounder: async () => false }, '@/app/(dashboard)/ads/v2/AdsV2Workspace': Marca('AdsV2Workspace'), '@/lib/growth/filmesDaPorta0511': { filmesDaPorta0511: () => [] },
   }
   const m = loader(stubs, o)
@@ -207,7 +209,7 @@ function paginas(o, user, country = 'US') {
   const studioSrc = o[STUDIO_PAGE] ?? read(STUDIO_PAGE)
   assert.equal(studioSrc.match(new RegExp(STUDIO_REDIRECT.source, 'gm'))?.length, 1, 'a linha do redirect do /studio existe uma vez só')
   const studioCaixa = loader(stubs, { ...o, [STUDIO_PAGE]: studioSrc.replace(STUDIO_REDIRECT, '') })('app/(dashboard)/studio/page').default
-  const pages = { create: m('app/create/[tab]/page').default, studio: m('app/(dashboard)/studio/page').default, studioCaixa }
+  const pages = { create: m('app/create/[tab]/page').default, image: m('app/create/image/page').default, studio: m('app/(dashboard)/studio/page').default, studioCaixa }
   fixtures.set(key, pages)
   return pages
 }
@@ -215,7 +217,49 @@ const filhos = el => !React.isValidElement(el) ? [] : [el, ...React.Children.toA
 const achar = (el, name) => filhos(el).find(c => c.type?.name === name)
 const sp = href => Object.fromEntries(new URL(href, 'https://k').searchParams)
 const semEngine = q => { const { engine, ...resto } = q; return resto } // KINEO-ENTRADAS-MOTOR-1011
+async function campaignChecks(o = {}) {
+  const entry = loader({}, o)('lib/create/entry')
+  const USER = { id: 'u', email: 'customer@example.org' }
+  const campaignQueries = [
+    'gclid=X', 'gclid=X&gad_source=1', 'gad_source=1&gad_campaignid=123&gbraid=X',
+    'wbraid=X', 'srsltid=X', 'future_campaign=X&future_campaign=Y',
+  ]
+  const signature = tree => filhos(tree).map(node => node.props.fixture ?? node.type?.name).join('|')
+  for (const query of campaignQueries) {
+    const params = new URLSearchParams(query)
+    const q = Object.fromEntries([...new Set(params.keys())].map(key => {
+      const values = params.getAll(key)
+      return [key, values.length === 1 ? values[0] : values]
+    }))
+    for (const actor of [USER, null]) {
+      const P = paginas(o, actor)
+      let filmPage
+      try { filmPage = await P.create({ params: { tab: 'film' }, searchParams: q }) } catch (error) {
+        if (!error.redirect) throw error
+      }
+      ok(!!achar(filmPage, 'StudioNaMoldura'), `rastreio não redireciona Film: ${query}`)
+      const expected = '/create/film?' + query + '&intent_campaign=studio_simple'
+      let studioTarget
+      try { await P.studio({ searchParams: q }) } catch (error) { studioTarget = error.redirect }
+      ok(studioTarget === expected && !!achar(await P.studioCaixa({ searchParams: q }), 'StudioSimples'), `Studio conserva a caixa e a query: ${query}`)
+      const cartoon = await P.create({ params: { tab: 'cartoon' }, searchParams: { ...q, character: 'leo' } })
+      ok(achar(cartoon, 'KidsCartoonNaCaixa')?.props.personagemInicial === 'leo', `rastreio mantém Cartoon e personagem: ${query}`)
+      const adsQuery = { ...q, entry: 'ugc' }
+      const ads = await P.create({ params: { tab: 'ads' }, searchParams: adsQuery })
+      ok(achar(ads, 'AdsV2Workspace')?.props.searchParams === adsQuery, `rastreio mantém Ads e query: ${query}`)
+      const bareClip = await P.create({ params: { tab: 'clip' } })
+      const trackedClip = await P.create({ params: { tab: 'clip' }, searchParams: q })
+      ok(signature(bareClip) === signature(trackedClip), `rastreio mantém o Clip atual: ${query}`)
+      const image = await P.image({ searchParams: q })
+      ok(achar(image, 'ImagesClient')?.props.visitor === !actor, `rastreio mantém Image: ${query}`)
+    }
+  }
+  const q = { effect: 'test', ideia: 'ignored', gad_source: '1', future_campaign: ['a', 'b'] }
+  ok(entry.effectTemplateHref('/recreate/effect-test', q) === '/recreate/effect-test?gad_source=1&future_campaign=a&future_campaign=b', 'efeito do Clip preserva parâmetros não funcionais sem propagar o comando de origem')
+}
+
 async function pageChecks(o = {}) {
+  await campaignChecks(o)
   const entry = loader({}, o)('lib/create/entry')
   const USER = { id: 'u', email: 'customer@example.org' }
   const filmEntries = FILM_CASES.filter(([, k, n]) => k === 'film' && n)
@@ -581,9 +625,6 @@ async function rodar(o = {}, partes = ['A', 'B', 'C', 'D', 'X'], opts = {}) {
   if (partes.includes('X')) otherChecks(o)
 }
 
-await rodar()
-const verdes = passed
-
 // Somente o erro de asserção previsto mata o mutante. Falha de import, erro de sintaxe ou dublê incompleto falham o teste.
 const ENTRY = 'lib/create/entry.ts'
 function mutation(file, original, replacement, { all = false } = {}) {
@@ -592,10 +633,22 @@ function mutation(file, original, replacement, { all = false } = {}) {
   return { [file]: all ? source.replaceAll(original, replacement) : source.replace(original, replacement) }
 }
 const PAGE = 'app/create/[tab]/page.tsx'
+const campaignMutation = [ENTRY, 'singleParams(params, opts.arrival ? FILM_FUNCTIONAL_PARAMS : undefined)', 'singleParams(params)']
+if (process.argv.includes('--campanha')) {
+  await campaignChecks()
+  await assert.rejects(() => campaignChecks(mutation(...campaignMutation)), /rastreio não redireciona Film: future_campaign/)
+  console.log(`PASS · ${passed} verificações e mutante de rastreio`)
+  process.exit(0)
+}
+
+await rodar()
+const verdes = passed
+
 const changes = [
+  ['rastreio desconhecido redireciona Film', ...campaignMutation, ['B'], /rastreio não redireciona Film: future_campaign/],
   ['texto da aba não chega à caixa', PAGE, 'ideiaInicial={entry.text}', "ideiaInicial=''", ['B'], /mesma|motor \(|ideia.*studio/],
   ['aba perde campanha', PAGE, 'campanha={campaign}', 'campanha="lost"', ['B'], /motor \(|campanha/],
-  ['retorno sem atribuição', PAGE, 'return <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry}', 'return <><StudioNaMoldura caixaNova entry={entry}', ['B'], /chegada do cadastro/],
+  ['retorno sem atribuição', PAGE, 'return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry}', 'return wrapSiteNovo(user?.email, <><StudioNaMoldura caixaNova entry={entry}', ['B'], /chegada do cadastro/],
   ['visitante assumido logado', PAGE, 'filmEntry(searchParams, !loggedIn, trusted', 'filmEntry(searchParams, false, trusted', ['B'], /página Film antes do cadastro/],
   ['grátis para país desconhecido', PAGE, 'trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null', 'true', ['B'], /mercado sem confirmação/],
   // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o redirect novo do /studio leva a query inteira e não some
@@ -604,7 +657,7 @@ const changes = [
   ['perde consulta ao regressar', PAGE, 'redirect(\`/studio?\${query}\`)', "redirect('/studio')", ['B'], /create\/film\?/],
   ["aba Cartoon exige login precoce", PAGE, "if (params.tab === 'cartoon') return", "if (loggedIn && params.tab === 'cartoon') return", ['B'], /visitante abre o Cartoon|redirecionou antes/],
   ['Ads perde entry ou UTM', PAGE, 'searchParams={searchParams} moldura', 'searchParams={{}} moldura', ['B'], /Ads na moldura/, null, true],
-  ["Cartoon perde a presença do evento", PAGE, "if (params.tab === 'cartoon') return <><StudioIdeaArrival />", "if (params.tab === 'cartoon') return <>", ['B'], /Cartoon preserva chegada/],
+  ["Cartoon perde a presença do evento", PAGE, "if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival />", "if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <>", ['B'], /Cartoon preserva chegada/],
   ['móvel mede por destino novo', 'components/MobileNav.tsx', 'data-nav-item={navItemIdFor(href)}', 'data-nav-item={navItemIdFor(createEntryForLegacyHref(href, isLoggedIn === true))}', ['D'], /data de atribuição/, ['celular']],
   ['topo visitante no Studio', 'app/KineoLanding.tsx', "href={createEntryHref('film', '/studio?intent_campaign=nav_door', isSignedIn)}", 'href="/studio?intent_campaign=nav_door"', ['D'], /topo Films: esperado/, ['topo']],
   ['Cartoon móvel no guia SEO', 'app/KineoLanding.tsx', "href={createEntryForContentHref('cartoon', MENU_CARTOON_HREF, '/kids-cartoon', isSignedIn)}", 'href={MENU_CARTOON_HREF}', ['D'], /topo Cartoon: esperado/, ['topo'], true],

@@ -3,14 +3,15 @@ import { linguaDoRoteiro } from '@/lib/linguaDoRoteiro' // KINEO-ROTEIRO-NA-LING
 
 import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
+import { FILM_FUNCTIONAL_PARAMS } from '@/lib/create/arrivalParams'
 
 export interface FilmeDaCaixa { id: string; title: string; engine: string; poster: string; /** KINEO-HOME-TOPO-0511 — o texto que o cartão põe na caixa; sem ele, o título. */ ideia?: string }
 
-/** Parâmetros de quem só chegou. Qualquer outro (texto do ChatGPT, retomada, episódio, volta do pagamento) segue para o Studio completo, que sabe tratá-lo. */
-const SO_CHEGOU = /^(?:engine|intent_campaign|ideia|example|utm_[a-z]+|ref|gclid|msclkid|fbclid|ttclid)$/ // WATCH: example is a public catalogue id, resolved without starting work.
+/** Entradas funcionais simples. Rastreio não decide a caixa. */
+const SO_CHEGOU = /^(?:engine|ideia|example)$/
 
 export function usarCaixaUnica(params: Record<string, string | string[] | undefined>): boolean {
-  return Object.keys(params).every((k) => SO_CHEGOU.test(k))
+  return Object.keys(params).every((k) => !FILM_FUNCTIONAL_PARAMS.has(k) || SO_CHEGOU.test(k))
 }
 
 const NOMES: Readonly<Record<string, string>> = { hollywood: 'Kling 4.0', h3: 'MiniMax H3', h3max: 'MiniMax H3 Max', omni: 'Omni Flash', s25: 'Seedance 2.5' }

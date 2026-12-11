@@ -36,7 +36,7 @@ const shell = lf(fs.readFileSync('app/(dashboard)/DashboardShell.tsx', 'utf8'))
 checa('visitante não recebe oferta na cara', shell.includes('{isLoggedIn && <WelcomeOfferModal surface="dashboard" />}') && shell.includes('{isLoggedIn && <Creator30OfferModal />}'))
 const mw = lf(fs.readFileSync('middleware.ts', 'utf8'))
 checa('o desvio da home está ligado', mw.includes('destinoDoVisitanteQueEscreve('))
-const mut = carrega((t) => t.replace('return Object.keys(params).every((k) => SO_CHEGOU.test(k))', 'return true'))
+const mut = carrega((t) => t.replace('return Object.keys(params).every((k) => !FILM_FUNCTIONAL_PARAMS.has(k) || SO_CHEGOU.test(k))', 'return true'))
 checa('mutante: caixa para todos perderia o texto do ChatGPT', mut.usarCaixaUnica({ prompt: 'x' }) === true)
 
 console.log(`\n${ok} ok, ${falhas} falha(s)`)

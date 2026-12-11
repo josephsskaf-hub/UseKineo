@@ -2,6 +2,7 @@ import { CREATE_ENTRY_RELEASE, CREATE_FILM_INPLACE, CREATE_SHELL_RELEASE } from 
 import { CREATE_CLIP_INPLACE } from './clipNaMolduraRelease'
 import { publicFilmEditor } from './publicFilmEditorServer'
 import { PUBLIC_CREATE_EDITORS } from './publicEditorRelease'
+import { CARTOON_FUNCTIONAL_PARAMS, CLIP_FUNCTIONAL_PARAMS, CREATE_TRACKING_PARAM as TRACKING, FILM_FUNCTIONAL_PARAMS } from './arrivalParams'
 import type { InternalRelease } from '@/lib/recreate/release'
 
 export type CreateEntryKind = 'film' | 'cartoon' | 'ads'
@@ -12,7 +13,6 @@ export const FILM_DEFAULT_ENGINE = 'seedance'
 export const ADS_V2_PATH = '/ads/v2'
 
 const BASE = 'https://kineo.local'
-const TRACKING = /^(?:intent_campaign|utm_[a-z_]+|ref|gclid|msclkid|fbclid|ttclid)$/
 const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i
 const FILM_ENGINES = new Set(['seedance', 'hollywood', 'h3', 'h3max', 's25'])
 type Query = URLSearchParams | Record<string, string | string[] | undefined>
@@ -33,10 +33,11 @@ export function parse(href: string): URL | null {
   }
 }
 
-function singleParams(params: Query): URLSearchParams | null {
+function singleParams(params: Query, functional?: ReadonlySet<string>): URLSearchParams | null {
   const result = new URLSearchParams()
   const entries = params instanceof URLSearchParams ? params.entries() : Object.entries(params)
   for (const [key, value] of Array.from(entries)) {
+    if (functional && !functional.has(key)) continue
     if (typeof value !== 'string' || result.has(key)) return null
     result.set(key, value)
   }
@@ -48,7 +49,7 @@ function arrival(k: string, v: string): boolean {
 }
 
 export function filmParamsSupported(params: Query, opts: { arrival?: boolean } = {}): boolean {
-  const q = singleParams(params)
+  const q = singleParams(params, opts.arrival ? FILM_FUNCTIONAL_PARAMS : undefined)
   if (!q) return false
   if (q.has('prompt') && q.has('ideia')) return false
   if (q.has('draft') || q.has('volta')) {
@@ -65,6 +66,7 @@ export function filmParamsSupported(params: Query, opts: { arrival?: boolean } =
       case 'language': return /^(?:auto|[a-z]{2,3}(?:-[A-Za-z]{2,4})?)$/.test(v)
       case 'script_mode': return v === 'ai' || v === 'verbatim'
       case 'voice_mode': return v === 'narrator' || v === 'characters' // KINEO-STUDIO-NOVO-3011 — a voz escolhida chega à caixa do Film (Narrator / Characters talk)
+      case 'example': return opts.arrival === true
       default: return false
     }
   })
@@ -77,8 +79,8 @@ export function adsArrivalSupported(params: Query): boolean {
     ((k === 'style' || k === 'bf_template') && /^[a-z0-9_-]{1,100}$/.test(v)) || (k === 'bf_lang' && ['en', 'pt', 'es'].includes(v)))
 }
 
-export function cartoonArrivalSupported(params: Query): boolean {
-  const q = singleParams(params)
+export function cartoonArrivalSupported(params: Query, ignoreUnknown = false): boolean {
+  const q = singleParams(params, ignoreUnknown ? CARTOON_FUNCTIONAL_PARAMS : undefined)
   return !!q && Array.from(q.entries()).every(([k,v]) => TRACKING.test(k) || arrival(k,v))
 }
 
@@ -102,7 +104,7 @@ function pathWithQuery(path: string, q: URLSearchParams): string {
 export function effectTemplateHref(path: string, searchParams: Record<string, string | string[] | undefined>): string {
   const tracking = new URLSearchParams()
   for (const [key, value] of Object.entries(searchParams)) {
-    if (!TRACKING.test(key) || value === undefined) continue
+    if (CLIP_FUNCTIONAL_PARAMS.has(key) || value === undefined) continue
     for (const v of Array.isArray(value) ? value : [value]) tracking.append(key, v)
   }
   return pathWithQuery(path, tracking)
