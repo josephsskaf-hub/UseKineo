@@ -5794,15 +5794,15 @@ export default function GenerateClient({
   // O hook pisca o título da aba SÓ quando a página está em segundo plano.
   // Ver o cabeçalho de useReadyBeacon para o porquê de não ter som e de não
   // pedir permissão de notificação.
-  useReadyBeacon(phase === 'done' && Boolean(finalVideoUrl), '● Your film is ready', undefined, { som: true, surface: 'film', badgeFavicon: true })
   const filmReadyPermission = useFilmReadyPermission()
   const filmReadyReveal = useFilmReadyReveal({
     actor: initialUserId,
-    processing: phase === 'generating' || phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing',
+    processing: phase === 'generating' || phase === 'fal_polling' || phase === 'avatar_polling' || phase === 'clips_ready' || phase === 'composing',
     readyKey: phase === 'done' && finalVideoUrl ? publicVideoId : null,
     attempt: generationAttemptRef.current,
     active: phase !== 'failed',
   })
+  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: true, surface: 'film', badgeFavicon: true })
 
   // sprint-v1v4 #6 — KINEO-SAIDA-DA-ESPERA-2026-08-31. O irmao do hook acima:
   // `useReadyBeacon` cuida de quem VOLTA; este registra quem SAI. Medido hoje:

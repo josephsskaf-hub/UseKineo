@@ -65,7 +65,9 @@ export function useFilmReadyReveal({
     return () => document.removeEventListener('visibilitychange', reveal)
   }, [actor, attempt, processing, readyKey, active])
 
-  return { visible: Boolean(active && readyKey && open?.actor === actor && open?.key === readyKey), close: () => setOpen(null) }
+  const canSignal = Boolean(active && readyKey && actor && attempt && attemptOwners.current?.get(attempt) === actor &&
+    (pending.current?.attempt === attempt || offered.current === readyKey))
+  return { canSignal, visible: Boolean(canSignal && open?.actor === actor && open?.key === readyKey), close: () => setOpen(null) }
 }
 
 export function FilmReadyNotice({ src, poster, videoId, onClose, onWatch, onDownload }: {
