@@ -15,7 +15,7 @@ export type ModoRubrica1112 = 'off' | 'internal' | 'public'
 
 /** 'public' = todas as contas (CEO 15:40: "nasce para todos"). 'off' = origin/main 78db61aeb. */
 export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'public'
-export const RUBRICA_NAO_VIRA_FALA_VERSAO_1112 = 'rubrica_nao_vira_fala_1112_v1'
+export const RUBRICA_NAO_VIRA_FALA_VERSAO_1112 = 'rubrica_nao_vira_fala_1112_v2' // v2: KINEO-RUBRICA-PT-1112
 export const RUBRICA_NAO_VIRA_FALA_EVENTO_1112 = 'ai_stage_direction_removed'
 
 export function rubricaLigada1112(modo: ModoRubrica1112 = RUBRICA_NAO_VIRA_FALA_1112, casaExata = false): boolean {
@@ -26,7 +26,7 @@ export function rubricaLigada1112(modo: ModoRubrica1112 = RUBRICA_NAO_VIRA_FALA_
 // KINEO-RUBRICA-ESTREITA-1112 [CEO 11/12 16:01: "ehRubrica1112 tira frase de HISTÓRIA"] — saíram da lista o que a história usa:
 // text (sozinho), banner, handle, username; os possessivos (his/her/their/its/our) no artigo; music/visual/cut/graphic/overlay
 // como rótulo; transition/wipe/pan/zoom como verbo de montagem; e a montagem só conta em oração curta, sem vírgula nem verbo.
-const ELEMENTO_DE_TELA = String.raw`(?:logo|logotype|title(?:\s+card)?|caption|subtitle|on[- ]?screen\s+text|text\s+overlay|graphic|overlay|lower[- ]third|end\s+card|end\s+screen|watermark|hashtag|progress\s+bar|call[- ]to[- ]action|cta|thumbnail|split[- ]screen|freeze[- ]frame)s?`
+const ELEMENTO_DE_TELA = String.raw`(?:logo|logotype|title(?:\s+card)?|caption|subtitle|on[- ]?screen\s+text|text\s+overlay|graphic|overlay|lower[- ]third|end\s+card|end\s+screen|watermark|hashtag|progress\s+bar|call[- ]to[- ]action|cta|thumbnail|split[- ]screen|freeze[- ]frame|(?:subscribe|like|follow|share)\s+(?:button|icon)|notification\s+bell)s?` // KINEO-RUBRICA-PT-1112: + botão de rede social
 // KINEO-RUBRICA-VOLTA-1112 [VOLTA do kineo 3d, CEO 17:08: "RUBRICA apaga história"] — "The logo appears on the sealed envelope and reveals her
 // father was there." e "A watermark appears on the forged bill when held to the lamp." são história. Regra: só é rubrica quando o lugar é a TELA e a
 // frase TERMINA ali. Verbo ambíguo (aparecer, surgir, ser mostrado: a história também usa) só com lugar de tela ou sem lugar; verbo de montagem
@@ -37,6 +37,24 @@ const VERBO_DE_TELA = String.raw`(?:pops?\s+up|popping\s+up|fades?\s+in|fading\s
 const LUGAR_DE_TELA = String.raw`(?:on[- ]?screen|on\s+(?:the\s+)?screen|in\s+the\s+(?:(?:top|bottom|upper|lower)\s+)?(?:(?:left|right)\s+)?corner|at\s+the\s+(?:top|bottom)(?:\s+of\s+the\s+(?:screen|frame))?|over\s+the\s+(?:footage|image|video|shot|scene|frame)|across\s+the\s+(?:screen|frame)|to\s+the\s+(?:left|right)\s+of\s+the\s+(?:screen|frame)|in\s+the\s+(?:center|centre|middle)\s+of\s+the\s+(?:screen|frame))`
 const LUGAR_CURTO = String.raw`(?:${LUGAR_DE_TELA}|(?:over|across|on|in|at|above|below)\s+(?:the\s+)?(?:[\p{L}\p{N}'’-]+\s+){0,2}[\p{L}\p{N}'’-]+)`
 const FECHO_DO_FILME = String.raw`(?:,\s*(?:capturing|marking|closing|ending|sealing|framing)\s+the\s+(?:[\p{L}'’-]+\s+){0,2}(?:moment|scene|story|video|film|clip|end))?`
+
+// KINEO-RUBRICA-PT-1112 [CEO 11/12 17:29 e 18:05: sobras + rubrica em português] — (a) o elemento de tela abrindo a frase, sem artigo
+// ("On-screen text appears at the top."), com as mesmas travas: lugar de tela e a frase termina ali.
+const RUBRICA_SEM_ARTIGO_1112 = new RegExp(String.raw`^\s*${ELEMENTO_DE_TELA}\s+(?:then\s+|slowly\s+|suddenly\s+|briefly\s+)?(?:${VERBO_AMBIGUO}(?:\s+${LUGAR_DE_TELA})?|${VERBO_DE_TELA}(?:\s+${LUGAR_CURTO})?)${FECHO_DO_FILME}\s*[.!…]*\s*$`, 'iu')
+// (b) o espelho em PORTUGUÊS, estreito do mesmo jeito: só elemento gráfico de tela; verbo ambíguo (aparece, surge, é mostrado) só com
+// lugar de TELA ou sem lugar; verbo de montagem aceita lugar curto; nenhuma continuação ("e revela…", "quando…"). Em português o
+// adjetivo vem depois do nome ("o logo do Instagram aparece"): até 3 palavras depois do elemento, nunca conjunção nem verbo de fala.
+// JS: \b não enxerga acento; os limites aqui são espaço, pontuação ou fim.
+const ELEMENTO_DE_TELA_PT = String.raw`(?:logo(?:tipo|marca)?s?|t[íi]tulos?|legendas?|textos?\s+(?:na\s+tela|em\s+tela|sobrepostos?)|marcas?\s+d['’]\s?[áa]gua|hashtags?|barras?\s+de\s+progresso|cart(?:ão|ões|ao|oes)\s+fina(?:l|is)|cartelas?|telas?\s+fina(?:l|is)|bot(?:ão|ões|ao|oes)\s+de\s+(?:inscri[çc][ãa]o|inscrever-se|seguir|curtir|compartilhar)|sininho|miniaturas?|tela\s+dividida|gr[áa]ficos?|chamadas?\s+para\s+a[çc][ãa]o)`
+const DEPOIS_DO_ELEMENTO_PT = String.raw`(?:\s+(?!(?:que|e|ou|mas|quando|onde|como|se|diz|dizia|revela|revelava|mostra|mostrava)(?=\s|[.!…,]|$))[\p{L}\p{N}'’&-]+){0,3}?`
+const VERBO_AMBIGUO_PT = String.raw`(?:aparecem?|surgem?|[ée]\s+mostrad[oa]|s[ãa]o\s+mostrad[oa]s|piscam?)`
+const VERBO_DE_TELA_PT = String.raw`(?:pulam?\s+na\s+tela|saltam?\s+na\s+tela|deslizam?(?:\s+para\s+dentro)?|entram?\s+em\s+fade|aparecem?\s+em\s+fade|surgem?\s+em\s+fade|[ée]\s+exibid[oa]|s[ãa]o\s+exibid[oa]s|se\s+acendem?\s+na\s+tela|sobem?\s+na\s+tela)`
+const LUGAR_DE_TELA_PT = String.raw`(?:na\s+tela|em\s+tela|no\s+canto(?:\s+(?:superior|inferior))?(?:\s+(?:esquerdo|direito))?(?:\s+da\s+tela)?|na\s+parte\s+(?:de\s+cima|de\s+baixo|superior|inferior)(?:\s+da\s+tela)?|no\s+(?:topo|rodap[ée])(?:\s+da\s+tela)?|no\s+centro\s+da\s+tela|sobre\s+(?:a|o)\s+(?:imagem|v[íi]deo|cena|filmagem|quadro|tomada)|[àa]\s+(?:esquerda|direita)\s+do\s+quadro)`
+const LUGAR_CURTO_PT = String.raw`(?:${LUGAR_DE_TELA_PT}|(?:sobre|em|no|na|nos|nas|acima\s+d[oa]s?|abaixo\s+d[oa]s?)\s+(?:[\p{L}\p{N}'’-]+\s+){0,2}[\p{L}\p{N}'’-]+)`
+const FECHO_DO_FILME_PT = String.raw`(?:,\s*(?:capturando|marcando|fechando|encerrando|selando|emoldurando)\s+(?:[\p{L}'’-]+\s+){0,2}(?:momento|cena|hist[óo]ria|v[íi]deo|filme|clipe|fim|final)(?:\s+[\p{L}'’-]+)?)?`
+const RUBRICA_PT_1112 = new RegExp(String.raw`(?:^\s*|(?:^|[\s,;:—–])(?:um|uma|o|a|os|as|uns|umas)\s+(?:[\p{L}\p{N}'’&-]+\s+){0,2}?)${ELEMENTO_DE_TELA_PT}${DEPOIS_DO_ELEMENTO_PT}\s+(?:ent[ãa]o\s+|devagar\s+|de\s+repente\s+|rapidamente\s+)?(?:${VERBO_AMBIGUO_PT}(?:\s+${LUGAR_DE_TELA_PT})?|${VERBO_DE_TELA_PT}(?:\s+${LUGAR_CURTO_PT})?)${FECHO_DO_FILME_PT}\s*[.!…]*\s*$`, 'iu')
+const RUBRICA_PT_PREFIXO_1112 = /^\s*(?:na\s+tela|texto\s+na\s+tela|texto\s+em\s+tela|legenda|t[íi]tulo|cartela|cart[ãa]o\s+final|tela\s+final|sfx|b-?roll|cena\s*\d+|tomada\s*\d+)\s*[:\-–—]/iu
+const RUBRICA_PT_PREFIXO_DE_TELA_1112 = /^\s*(?:na\s+tela|texto\s+na\s+tela|texto\s+em\s+tela|legenda|t[íi]tulo|cartela|cart[ãa]o\s+final|tela\s+final|gr[áa]fico)\s*[:\-–—]/iu
 
 const RUBRICAS_1112: ReadonlyArray<RegExp> = [
   // "an Instagram logo appears", "the title fades in", "a big red subtitle pops up", "the TikTok logo is shown"
@@ -53,6 +71,16 @@ const RUBRICAS_1112: ReadonlyArray<RegExp> = [
   /^\s*(?:close-?up|extreme\s+close-?up|wide\s+shot|medium\s+shot|aerial\s+shot|establishing\s+shot|tracking\s+shot|over[- ]the[- ]shoulder\s+shot|slow[- ]motion\s+shot)\s+(?:of|on)\b/iu,
   // rubrica entre parênteses: "(SFX: …)", "(music swells)", "(beat)", "(pause)"
   /^\s*\((?:sfx|music|beat|pause|silence|transition|cut|fade|on[- ]?screen)[^)]*\)\s*$/iu,
+  // KINEO-RUBRICA-PT-1112 — a frase sem artigo e o espelho em português
+  RUBRICA_SEM_ARTIGO_1112,
+  RUBRICA_PT_1112,
+  RUBRICA_PT_PREFIXO_1112,
+  /^\s*na\s+tela\s*,/iu,
+  // montagem: "Corta para o aeroporto.", "Fade out.", "Corte para preto." — oração curta, sem vírgula e sem conjunção ("Corta pra cozinha e chora" fica)
+  /^(?!.*\s(?:e|que|mas|enquanto)\s)\s*(?:corta|corte|cortamos|dissolve|fade|funde)\s+(?:para|pra|in|out|de\s+volta)(?=[\s.!…]|$)(?:\s+[^\s,;:]+){0,4}?\s*[.!…]*$/iu,
+  /^\s*(?:flashback|flash[- ]?forward|de\s+volta\s+ao\s+presente)\s*(?:para(?=\s)|[:.,…]|$)/iu,
+  /^\s*(?:close(?:-?up)?|plano\s+(?:geral|aberto|fechado|m[ée]dio|detalhe|a[ée]reo)|tomada\s+a[ée]rea)\s+(?:de|do|da|dos|das|em|no|na|nos|nas)(?=\s)/iu,
+  /^\s*\((?:sfx|m[úu]sica|pausa|sil[êe]ncio|transi[çc][ãa]o|corte|fade|na\s+tela|batida)[^)]*\)\s*$/iu,
 ]
 
 /** A frase (sem as pistas entre colchetes) é rubrica de tela/montagem, não fala. Frase que era SÓ pista ("[Pexels: …]") também. */
@@ -73,7 +101,8 @@ export function ehRubricaDeTela1112(frase: string | null | undefined): boolean {
   if (!bruta) return false
   const t = bruta.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim()
   if (!t) return /\[[^\]]*\]/.test(bruta)
-  return RUBRICAS_1112[0].test(t) || RUBRICA_DE_TELA_PREFIXO_1112.test(t) || /^\s*on[- ]?screen\s*,/iu.test(t)
+  return RUBRICAS_1112[0].test(t) || RUBRICA_DE_TELA_PREFIXO_1112.test(t) || /^\s*on[- ]?screen\s*,/iu.test(t) ||
+    RUBRICA_SEM_ARTIGO_1112.test(t) || RUBRICA_PT_1112.test(t) || RUBRICA_PT_PREFIXO_DE_TELA_1112.test(t) || /^\s*na\s+tela\s*,/iu.test(t) // KINEO-RUBRICA-PT-1112
 }
 
 /** Frases da fala, na ordem: corte depois de . ! ? … (inclusive "...") seguido de espaço. */

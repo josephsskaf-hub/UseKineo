@@ -56,6 +56,62 @@ const HISTORIA_QUE_FICA = [
   'Cut to the chase.', // mata rub_m2 (a exceção "the chase" some)
   'A new text appears.', // mata rub_m1 ("text" sozinho volta à lista)
 ]
+// KINEO-RUBRICA-PT-1112 [CEO 11/12 17:29 e 18:05] — as sobras (sem artigo; botão de rede social) e a rubrica em PORTUGUÊS, com as mesmas travas
+const RUBRICAS_PT_E_SOBRAS = [
+  "On-screen text appears at the top.",
+  "A subscribe button pops up.",
+  "Captions appear at the bottom of the screen.",
+  "Subscribe button slides in.",
+  "A like icon pops up over the video.",
+  "Um logo do Instagram aparece, capturando o momento agridoce.",
+  "O título aparece.",
+  "Uma legenda vermelha surge na tela.",
+  "O logo aparece no canto superior direito.",
+  "Texto na tela: um ano depois.",
+  "Na tela, as palavras aparecem uma a uma.",
+  "Corta para o aeroporto.",
+  "Fade para o preto.",
+  "Corte para o corredor do hospital.",
+  "Flashback para as folhas de outono...",
+  "Close nas mãos dela sobre a carta.",
+  "Plano aéreo da cidade.",
+  "O botão de inscrever-se aparece.",
+  "A marca d'água aparece na tela.",
+  "Legenda: ela nunca voltou.",
+  "O título entra em fade sobre a cidade.",
+  "(música aumenta)",
+  "O cartão final desliza sobre a última tomada.",
+  "Uma hashtag pisca na tela.",
+]
+const HISTORIA_PT_E_SOBRAS_QUE_FICA = [
+  "A legenda diz que ele aparece.",
+  "O título revela quem aparece.",
+  "A shadow appears at the window.",
+  "The logo appears on the old envelope.",
+  "A subscriber appears at the door.",
+  "Text me when you arrive.",
+  "Captions of the old photos tell the story.",
+  "Her like button heart pops up in my dreams and she smiles.",
+  "Uma sombra aparece na janela.",
+  "O logo aparece no envelope lacrado e revela que o pai esteve lá.",
+  "Uma marca d'água aparece na nota falsa quando ela a ergue contra a lâmpada.",
+  "O logo aparece no envelope antigo.",
+  "O título de campeão aparece no jornal.",
+  "O título parece falso.",
+  "A legenda diz que o pai aparece.",
+  "Corta o pão em fatias finas.",
+  "Corta pra cozinha e chora sozinha.",
+  "Ela teve um flashback daquela noite de inverno.",
+  "O orçamento foi cortado pela metade em uma noite.",
+  "A luz da tela do celular aparece no rosto dela.",
+  "O gráfico da empresa mostra a queda e todos se calam.",
+  "Um cartão aparece na mesa.",
+  "A tela do celular se acende.",
+  "Ele aparece na tela da TV todas as noites e ninguém sabe por quê.",
+  "O título do livro era mentira.",
+  "Corta para o fim da fila, ela gritou.",
+]
+
 const RUBRICAS_QUE_SAEM = [
   'Cut to the airport.',
   'Fade to black.',
@@ -94,6 +150,11 @@ function bateriaRubrica(R, P, rota) {
     R6: rc.cenas.length === 1 && rc.cenas[0] === 0 && cenas[0].voiceover === 'Ethan walks away.' && cenas[0].caption === 'CAP:Ethan walks away.' && cenas[1].voiceover === 'Emma smiles.' && rcm.cenas.length === 0 && cenasMudas[0].voiceover === 'Fade to black.',
     // KINEO-RUBRICA-VOLTA-1112 item 2 — cena só de rubrica perde a fala (como cenasSemMetaTexto); a única cena com fala fica
     R9: (() => { const cs = [{ voiceover: 'An Instagram logo appears.', caption: 'An Instagram logo appears.' }, { voiceover: 'Emma smiles.', caption: 'Emma smiles.' }]; const r = R.cenasSemRubrica1112(cs, (x) => `CAP:${x}`); return r.removidas.length === 1 && r.cenas.join() === '0' && cs[0].voiceover === '' && cs[0].caption === 'CAP:' && cs[1].voiceover === 'Emma smiles.' })(),
+    // KINEO-RUBRICA-PT-1112 — R10 saem, R11 ficam (frase inteira, byte a byte), R12 no plano de imagem só o elemento de TELA sai
+    R10: RUBRICAS_PT_E_SOBRAS.every((x) => R.ehRubrica1112(x)) && R.falaSemRubrica1112(`Ela fecha a porta. ${RUBRICAS_PT_E_SOBRAS[5]} Ele chora.`).texto === 'Ela fecha a porta. Ele chora.',
+    R11: HISTORIA_PT_E_SOBRAS_QUE_FICA.every((x) => !R.ehRubrica1112(x)) && R.falaSemRubrica1112(HISTORIA_PT_E_SOBRAS_QUE_FICA.join(' ')).texto === HISTORIA_PT_E_SOBRAS_QUE_FICA.join(' '),
+    R12: ['On-screen text appears at the top.', 'A subscribe button pops up.', 'Uma legenda vermelha surge na tela.', 'O título aparece.', 'Texto na tela: um ano depois.', 'Na tela, as palavras aparecem uma a uma.'].every((x) => R.ehRubricaDeTela1112(x)) &&
+      ['Corta para o aeroporto.', 'Close nas mãos dela sobre a carta.', 'Flashback para as folhas de outono...', 'Uma sombra aparece na janela.'].every((x) => !R.ehRubricaDeTela1112(x)),
     R7: R.RUBRICA_NAO_VIRA_FALA_1112 === 'public' && R.rubricaLigada1112('public', false) && !R.rubricaLigada1112('off', true) && !R.rubricaLigada1112('internal', false) && R.rubricaLigada1112('internal', true),
     // a rota: o roteiro é limpo ANTES do parse (voz, legenda, blocos e pedido ao motor leem dele), para todas as contas, no
     // verbatim e no "use my script"; as cenas escritas pela IA cena a cena também, antes do rótulo de falante
@@ -169,6 +230,8 @@ const base = roda()
 for (const [k, v] of Object.entries(base)) checa(k, v === true)
 
 const troca = (rel, de, para) => ({ [rel]: (s) => { if (s.split(de).length !== 2) throw new Error(`âncora do mutante ausente: ${de.slice(0, 70)}`); return s.replace(de, para) } })
+// reancorado KINEO-RUBRICA-PT-1112: a regra sem artigo repete as travas da regra com artigo; M19 e M20 mutam as DUAS cópias (mais estrito)
+const todas = (rel, de, para) => ({ [rel]: (s) => { const n = s.split(de).length - 1; if (n < 1) throw new Error(`âncora do mutante ausente: ${de.slice(0, 70)}`); return s.split(de).join(para) } })
 const MUTANTES = {
   M1_rubrica_off: troca(MOD_RUB, "export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'public'", "export const RUBRICA_NAO_VIRA_FALA_1112: ModoRubrica1112 = 'off'"),
   M2_sem_logo_na_lista: troca(MOD_RUB, 'String.raw`(?:logo|logotype|', 'String.raw`(?:logotype|'),
@@ -188,10 +251,20 @@ const MUTANTES = {
   M16_rub_m1_text_sozinho_volta: troca(MOD_RUB, 'String.raw`(?:logo|logotype|', 'String.raw`(?:text|logo|logotype|'),
   M17_rub_m2_sem_the_chase: troca(MOD_RUB, '(?!\\s+the\\s+chase)', ''),
   M18_into_volta: troca(MOD_RUB, '\\s+(?:to|in|out|back)\\b', '\\s+(?:to|in|out|into|back)\\b'),
-  M19_aceita_continuacao: troca(MOD_RUB, '${FECHO_DO_FILME}\\s*[.!…]*\\s*$`', '${FECHO_DO_FILME}`'),
-  M20_ambiguo_com_qualquer_lugar: troca(MOD_RUB, '(?:${VERBO_AMBIGUO}(?:\\s+${LUGAR_DE_TELA})?|', '(?:${VERBO_AMBIGUO}(?:\\s+${LUGAR_CURTO})?|'),
+  M19_aceita_continuacao: todas(MOD_RUB, '${FECHO_DO_FILME}\\s*[.!…]*\\s*$`', '${FECHO_DO_FILME}`'),
+  M20_ambiguo_com_qualquer_lugar: todas(MOD_RUB, '(?:${VERBO_AMBIGUO}(?:\\s+${LUGAR_DE_TELA})?|', '(?:${VERBO_AMBIGUO}(?:\\s+${LUGAR_CURTO})?|'),
   M21_cena_so_rubrica_fica: troca(MOD_RUB, '    if (!r.texto.trim() && comFala <= 1) return\n', '    if (!r.texto.trim()) return\n'),
   M22_sem_fecho_do_filme: troca(MOD_RUB, '(?:capturing|marking|closing|ending|sealing|framing)', '(?:zzzz)'),
+  M23_sem_botao_de_rede: troca(MOD_RUB, "|(?:subscribe|like|follow|share)\\s+(?:button|icon)|notification\\s+bell)s?`", ")s?`"),
+  M24_sem_frase_sem_artigo: troca(MOD_RUB, "  RUBRICA_SEM_ARTIGO_1112,\n", ""),
+  M25_sem_portugues: troca(MOD_RUB, "  RUBRICA_PT_1112,\n", ""),
+  M26_pt_aceita_continuacao: troca(MOD_RUB, "${FECHO_DO_FILME_PT}\\s*[.!…]*\\s*$`", "${FECHO_DO_FILME_PT}`"),
+  M27_pt_ambiguo_com_qualquer_lugar: troca(MOD_RUB, "(?:${VERBO_AMBIGUO_PT}(?:\\s+${LUGAR_DE_TELA_PT})?|", "(?:${VERBO_AMBIGUO_PT}(?:\\s+${LUGAR_CURTO_PT})?|"),
+  M28_pt_depois_do_elemento_sem_trava: troca(MOD_RUB, "(?!(?:que|e|ou|mas|quando|onde|como|se|diz|dizia|revela|revelava|mostra|mostrava)(?=\\s|[.!…,]|$))", ""),
+  M29_pt_montagem_sem_trava_de_conjuncao: troca(MOD_RUB, "/^(?!.*\\s(?:e|que|mas|enquanto)\\s)\\s*(?:corta|", "/^\\s*(?:corta|"),
+  M30_pt_sem_fecho_do_filme: troca(MOD_RUB, "(?:capturando|marcando|fechando|encerrando|selando|emoldurando)", "(?:zzzz)"),
+  M31_plano_sem_portugues: troca(MOD_RUB, " || RUBRICA_PT_1112.test(t) ||", " ||"),
+  M32_pt_montagem_sem_para: troca(MOD_RUB, "(?:corta|corte|cortamos|dissolve|fade|funde)\\s+(?:para|pra|in|out|de\\s+volta)", "(?:corta|corte|cortamos|dissolve|fade|funde)\\s+(?:\\S+)"),
 }
 let mortos = 0
 for (const [nome, muts] of Object.entries(MUTANTES)) {
