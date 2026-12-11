@@ -328,6 +328,7 @@ import SceneRedoPanel from '@/components/video/SceneRedoPanel'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
 import FilmDeliveryPlanOffer, { decideFilmDeliveryOffer } from '@/components/premiere/FilmDeliveryPlanOffer'
+import { firstFilmRenderHoldsCreditsWall, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { decidirDescidaFilmeGratis, lerDescidaDaUrl, notaDaDescida, DESCIDA_FILME_GRATIS_EVENT, DESCIDA_FILME_GRATIS_PARAM, DESCIDA_FILME_GRATIS_VERSION } from '@/lib/growth/descidaFilmeGratis' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { AUTOANALYZE_SESSION_PREFIX, autoanalyzeSessionKey, jaConsumidoNaAba, enderecoSemAutoanalyze, decidirAutoanalyze, decidirAindaNoForno, filmeDoAvisoChegou, CHECKING_CREDITS_COPY, CREDITS_READ_FAILED_COPY, STILL_RENDERING_COPY, STILL_RENDERING_POLL_MAX_MS, STILL_RENDERING_POLL_EVERY_MS } from '@/lib/growth/studioFantasma' // KINEO-STUDIO-FANTASMA-1510
@@ -5796,7 +5797,7 @@ export default function GenerateClient({
   // ═══════════════════════════════════════════════════════════════════════
   const readyViewedTrackedRef = useRef<string | null>(null)
   useEffect(() => {
-    if (phase !== 'done') return
+    if (phase !== 'done' || !finalVideoUrl) return
     const attemptId = generationAttemptRef.current
     if (!attemptId || readyViewedTrackedRef.current === attemptId) return
     const readyAt = Date.now()
@@ -5808,6 +5809,7 @@ export default function GenerateClient({
         was_hidden: wasHidden,
         seconds_to_return: wasHidden ? Math.round((Date.now() - readyAt) / 1000) : 0,
       })
+      rememberReadyView(initialUserId)
     }
     if (document.visibilityState === 'visible') {
       fire(false)
@@ -5818,7 +5820,7 @@ export default function GenerateClient({
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [phase])
+  }, [phase, finalVideoUrl, initialUserId])
 
   // ═══════════════════════════════════════════════════════════════════════
   // KINEO-SPRINT-V1V4-2026-09-01 (#41) — A PORTA DO EPISODIO 2 ESTAVA MUDA
@@ -9750,7 +9752,7 @@ export default function GenerateClient({
     // A reload may carry both an active render snapshot and the original
     // ?autoanalyze URL. Resolve/restore first; otherwise a late analyze response
     // can overwrite the resumed composing state and orphan the accepted job.
-    if (!activeRenderRestoreResolved || resumedRenderRef.current) return
+    if (!activeRenderRestoreResolved || resumedRenderRef.current || firstFilmRenderHoldsCreditsWall(phase, filmsDelivered)) return
     const sp = searchParams?.get('prompt') ?? ''
     // KINEO-LINK-STUDIO-0112 [CEO 01/12: o link sem autoanalyze ficava para sempre em "Writing your script"] — o endereço do Studio com
     // studio=1 e ideia, sem o gatilho (o gatilho sai da URL depois de usado: é o endereço que a pessoa copia ou recarrega), também escreve o
@@ -9826,7 +9828,7 @@ export default function GenerateClient({
     // roteiro "como está" e as estradas hollywood seguem direto (needsStructuring decide). Fora do Filme, como antes.
     handleAnalyze(sp, mode === 'cinematic_ai' ? { fromTopic: true, structureFirst: true } : { fromTopic: true, skipPreview: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, activeRenderRestoreResolved, credits, autoWaitTick, creditsLoading]) // KINEO-STUDIO-FANTASMA-1510: + creditsLoading (a leitura do saldo terminou)
+  }, [searchParams, activeRenderRestoreResolved, credits, autoWaitTick, creditsLoading, phase, filmsDelivered]) // KINEO-STUDIO-FANTASMA-1510: + creditsLoading (a leitura do saldo terminou)
 
   // KINEO-STUDIO-FANTASMA-1510 (1) — consome o ?autoanalyze=1 UMA vez: a chave da montagem, a marca da aba (sessionStorage, só
   // KINEO-STUDIO-FANTASMA-1510 (1) — hash do texto) e o gatilho FORA da URL na hora (recarregar/voltar não reanalisa mais). O
@@ -12148,6 +12150,7 @@ export default function GenerateClient({
   // 10-min countdown); everyone else keeps the standard out-of-credits
   // modal.
   function openOutOfCreditsModal(reason: 'credits' | 'studio' | 'creator' | 'trial_ended' | 'trial_stalled' | 'trial_spent' | 'footage' = 'credits') {
+    if (firstFilmRenderHoldsCreditsWall(phase, filmsDelivered)) return
     // #380 — unified: every out-of-credits moment now opens the 3-plan upgrade
     // modal (Spark/Basic/Pro) so the user picks a plan at peak intent.
     // KINEO-PLAN-GATE-MODAL — carry the reason so the headline is accurate.
@@ -15630,7 +15633,7 @@ export default function GenerateClient({
 
       {/* Push #098 — out-of-credits upgrade modal. Opened by any Generate /
           Analyze / Generate-Similar click when credits <= 0. */}
-      {showUpgradeModal && (
+      {showUpgradeModal && !firstFilmRenderHoldsCreditsWall(phase, filmsDelivered) && (
         <UpgradeModal
           reason={upgradeReason}
           episodeOffer={visibleEpisodeWall}

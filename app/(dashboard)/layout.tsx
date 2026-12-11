@@ -236,7 +236,7 @@ export default async function DashboardLayout({
           navegacao, para sempre. Com a prop, o componente le o localStorage e sai
           em ~0ms. Prefixo curto do id serve so de namespace de chave, nunca de
           autorizacao - o cliente ja tem o id inteiro pela sessao do Supabase. */}
-      {user && REVERSE_TRIAL_ENABLED && <TrialDowngradeModal userKey={user.id.slice(0, 8)} />}
+      {user && REVERSE_TRIAL_ENABLED && <TrialDowngradeModal key={user.id} userKey={user.id.slice(0, 8)} actor={user.id} />}
     </DashboardShell>
     </SiteNovoProvider>
   )

@@ -94,6 +94,7 @@ import {
   type TrialDowngradeJourneyState,
 } from '@/lib/growth/trialDowngradeFirstValue'
 import { podeMostrarAgora0912 } from '@/lib/growth/umaSuperficie0912' // KINEO-UMA-SUPERFICIE-0912
+import { FIRST_FILM_READY_VIEWED, firstFilmReadyKey, shouldHoldTrialModal } from '@/lib/growth/firstFilmReadyGate1012'
 
 // Dispensa por CONTA e por navegador. NÃO é o gate de elegibilidade — esse é
 // do servidor; isto só evita que o modal reapareça a cada navegação.
@@ -148,8 +149,9 @@ interface VideoHistoryPayload {
   historyReliable?: boolean
 }
 
-export default function TrialDowngradeModal({ userKey }: { userKey: string }) {
+export default function TrialDowngradeModal({ userKey, actor }: { userKey: string; actor: string }) {
   const [open, setOpen] = useState(false)
+  const [readyViewed, setReadyViewed] = useState<boolean | null>(null)
   const [granted, setGranted] = useState(0)
   const [used, setUsed] = useState(0)
   const [creditsNow, setCreditsNow] = useState<number | null>(null)
@@ -171,8 +173,26 @@ export default function TrialDowngradeModal({ userKey }: { userKey: string }) {
   const cardRef = useRef<HTMLDivElement | null>(null)
   const returnFocusTo = useRef<HTMLElement | null>(null)
 
+  useEffect(() => {
+    const key = firstFilmReadyKey(actor)
+    try { setReadyViewed(localStorage.getItem(key) === '1') } catch { setReadyViewed(false) }
+    const onReady = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === actor) setReadyViewed(true)
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === key && event.newValue === '1') setReadyViewed(true)
+    }
+    window.addEventListener(FIRST_FILM_READY_VIEWED, onReady)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener(FIRST_FILM_READY_VIEWED, onReady)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [actor])
+
   // ── Elegibilidade: só o servidor decide ────────────────────────────────────
   useEffect(() => {
+    if (readyViewed === null || open) return
     let cancelled = false
 
     // KINEO-UMA-SUPERFICIE-0912 — quem acabou de voltar da Stripe nesta aba já tem o banner de retomada com o filme dela: este
@@ -242,9 +262,10 @@ export default function TrialDowngradeModal({ userKey }: { userKey: string }) {
           })
           if (historyResponse.ok) history = (await historyResponse.json()) as VideoHistoryPayload
         } catch {
-          // History is a prioritization signal, never an eligibility gate.
+          // A leitura indisponível não comprova entrega para o modal de fim de teste.
         }
         if (cancelled) return
+        if (shouldHoldTrialModal(history, readyViewed)) return
         const nextJourneyState = resolveTrialDowngradeJourney(history)
 
         setGranted(typeof trial.creditsGranted === 'number' ? trial.creditsGranted : 0)
@@ -279,7 +300,7 @@ export default function TrialDowngradeModal({ userKey }: { userKey: string }) {
     return () => {
       cancelled = true
     }
-  }, [dismissKey, shownKey])
+  }, [dismissKey, readyViewed, shownKey])
 
   // ── Moeda ──────────────────────────────────────────────────────────────────
   useEffect(() => {
