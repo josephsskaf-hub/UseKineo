@@ -527,20 +527,23 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   const duracaoIncompativel = engine && !engine.seconds.includes(seconds) ? `${engine.key}:${seconds}` : null
   const opcoesAbertas = maisOpcoes || (duracaoIncompativel !== null && (!moldura || duracaoIncompativel !== ajustesDispensados))
   const fecharAjustes = useCallback((restaurarFoco: boolean) => {
+    const detalhes = ajustesDoClipe.current
+    if (detalhes?.open) detalhes.open = false
     setAjustesDispensados(duracaoIncompativel)
     setMaisOpcoes(false)
-    if (restaurarFoco) ajustesDoClipe.current?.querySelector('summary')?.focus({ preventScroll: true })
+    if (restaurarFoco) detalhes?.querySelector('summary')?.focus({ preventScroll: true })
   }, [duracaoIncompativel])
 
   useEffect(() => {
-    if (!moldura || !opcoesAbertas) return
+    if (!moldura) return
     const fecharComEsc = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (event.key !== 'Escape' || event.defaultPrevented || !ajustesDoClipe.current?.open) return
       event.preventDefault()
       fecharAjustes(true)
     }
     const fecharPorFora = (event: PointerEvent) => {
-      if (!ajustesDoClipe.current?.contains(event.target as Node)) fecharAjustes(false)
+      const detalhes = ajustesDoClipe.current
+      if (detalhes?.open && !detalhes.contains(event.target as Node)) fecharAjustes(false)
     }
     window.addEventListener('keydown', fecharComEsc)
     window.addEventListener('pointerdown', fecharPorFora)
@@ -548,7 +551,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
       window.removeEventListener('keydown', fecharComEsc)
       window.removeEventListener('pointerdown', fecharPorFora)
     }
-  }, [moldura, opcoesAbertas, fecharAjustes])
+  }, [moldura, fecharAjustes])
   const efeitosDaVitrine = useMemo(() => efeitosDaVitrineDoClipe(effects), [effects]) // KINEO-CLIPS-TELA-0511 — só a vitrine; `effects` segue inteiro para ?effect= e "Meus clipes"
 
   // KINEO-S25-CLIPES-2026-10-06 — o denominador do selo: o card trancado ESTEVE na tela (1× por carga e por motor). Mesmo
