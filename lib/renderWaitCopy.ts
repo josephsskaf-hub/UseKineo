@@ -1,0 +1,128 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// ESPERA-MEDIDA-1012 (10/12/2026 · Faixa 1 · VOLTA FOCAL kineo 3d 21:34)
+// Fonte única datada para o tempo de espera exibido EXCLUSIVAMENTE na tela
+// de espera do render no estúdio para filmes de 15 s.
+//
+// EVIDÊNCIA DE PRODUÇÃO (CEO Claude, 10/12 ~20:55 BRT, consulta
+// `docs/semana-3/TEMPO-RENDER-14D-1012.sql`, 14 dias, filmes concluídos de 15 s):
+//   · 169 filmes concluídos entregues, 169 medidos fim a fim (`engine = 'cinematic_ai'`)
+//   · p50 = 4,33 min · p90 = 7,43 min (clipes p50 = 138 s · montagem p50 = 79 s)
+//
+// POR QUE LIMITE SUPERIOR PELO P90 (E NÃO FAIXA "4 TO 8"):
+//   Por definição de percentis, p50 = 4,33 e p90 = 7,43 NÃO provam que a
+//   maioria dos filmes caiu entre 4 e 8 min (ex.: 84 podem ter acabado abaixo
+//   de 4 min e apenas 69 entre 4 e 8). O que p90 = 7,43 PROVA em qualquer
+//   distribuição é o limite superior: >= 90% dos filmes concluídos de 15 s
+//   terminam em menos de `ceil(p90Min)` = 8 minutos.
+//
+// ESCOPO ESTRITO:
+//   · Entra SOMENTE na tela de espera do render (`GenerateClient.tsx:18011+`,
+//     encaixe a cargo de GPT · Telas) e SOMENTE quando a duração escolhida for
+//     o recorte medido (`durationSec === 15`); outras durações preservam o texto
+//     anterior intacto.
+//   · NUNCA usar em descrição de YouTube (`lib/videoDescription.ts`), e-mails
+//     (`app/api/cron/send-*.ts`) ou páginas públicas de SEO (`lib/seo/`).
+// ═══════════════════════════════════════════════════════════════════════════
+
+export interface RenderWaitMeasurement {
+  readonly measuredAt: string
+  readonly windowDays: number
+  readonly sampleSize: number
+  readonly durationSec: number
+  readonly p50Min: number
+  readonly p90Min: number
+  readonly engineScope: 'cinematic_ai'
+  readonly sourceQuery: string
+}
+
+export interface RenderWaitBounds {
+  readonly durationSec: number
+  readonly p50FloorMin: number
+  readonly p90CeilingMin: number
+}
+
+export const RENDER_WAIT_MIN_SAMPLE_SIZE = 50 as const
+
+export const RENDER_WAIT_MEASUREMENT: RenderWaitMeasurement = Object.freeze({
+  measuredAt: '2026-12-10',
+  windowDays: 14,
+  sampleSize: 169,
+  durationSec: 15,
+  p50Min: 4.33,
+  p90Min: 7.43,
+  engineScope: 'cinematic_ai',
+  sourceQuery: 'docs/semana-3/TEMPO-RENDER-14D-1012.sql',
+})
+
+/**
+ * Valida a medição e deriva o limite superior sustentado pelo p90 (`ceil(p90Min)`).
+ * Reprova (lança erro) se `sampleSize < 50`, `durationSec` inválido, `p50FloorMin > p50Min`,
+ * `p90CeilingMin < p90Min`, `p90Min < p50Min` ou `measuredAt` inválido.
+ */
+export function deriveRenderWaitBounds(
+  m: RenderWaitMeasurement = RENDER_WAIT_MEASUREMENT,
+): RenderWaitBounds {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(m.measuredAt)) {
+    throw new Error(`Invalid measuredAt ISO date: ${String(m.measuredAt)}`)
+  }
+  if (!Number.isFinite(m.sampleSize) || m.sampleSize < RENDER_WAIT_MIN_SAMPLE_SIZE) {
+    throw new Error(
+      `Render wait sampleSize (${m.sampleSize}) below minimum (${RENDER_WAIT_MIN_SAMPLE_SIZE})`,
+    )
+  }
+  if (!Number.isInteger(m.durationSec) || m.durationSec <= 0) {
+    throw new Error(`Invalid measured durationSec: ${String(m.durationSec)}`)
+  }
+  if (!Number.isFinite(m.p50Min) || !Number.isFinite(m.p90Min) || m.p50Min <= 0 || m.p90Min < m.p50Min) {
+    throw new Error(`Invalid render wait percentiles: p50=${m.p50Min}, p90=${m.p90Min}`)
+  }
+
+  const p50FloorMin = Math.max(1, Math.floor(m.p50Min))
+  const p90CeilingMin = Math.ceil(m.p90Min)
+
+  if (p50FloorMin > m.p50Min) {
+    throw new Error(`Derived p50FloorMin (${p50FloorMin}) exceeds p50Min (${m.p50Min})`)
+  }
+  if (p90CeilingMin < m.p90Min) {
+    throw new Error(`Derived p90CeilingMin (${p90CeilingMin}) is below p90Min (${m.p90Min})`)
+  }
+
+  return { durationSec: m.durationSec, p50FloorMin, p90CeilingMin }
+}
+
+/**
+ * Frase curta de espera sustentada matematicamente pelo p90 (>= 90% dos filmes
+ * concluídos no recorte de 15 s terminam abaixo de `p90CeilingMin` minutos).
+ */
+export function renderWaitLeadSentence(
+  m: RenderWaitMeasurement = RENDER_WAIT_MEASUREMENT,
+): string {
+  const { durationSec, p90CeilingMin } = deriveRenderWaitBounds(m)
+  return `Most completed ${durationSec}-second films finish in under ${p90CeilingMin} minutes.`
+}
+
+/**
+ * Nota completa do rodapé da sala de estreia (`<PremiereStage footnote={...} />`)
+ * para o recorte medido (filmes de 15 s), preservando o aviso de e-mail como plano B.
+ */
+export function renderWaitStageFootnote(
+  m: RenderWaitMeasurement = RENDER_WAIT_MEASUREMENT,
+): string {
+  return `${renderWaitLeadSentence(m)} Stay on this page and your film plays right here the moment it's done — if you need to leave, we'll email you the link.`
+}
+
+/**
+ * Ponto de encaixe seguro para Telas (`GenerateClient.tsx:18011+`):
+ * aplica a frase medida SOMENTE quando a duração do pedido coincide com o
+ * recorte medido (`15 s`); para outras durações (35 s, 60 s, 90 s ou desconhecida),
+ * devolve `fallbackFootnote` intacto sem extrapolar a medição.
+ */
+export function renderWaitStageFootnoteForDuration(
+  requestedDurationSec: number | null | undefined,
+  fallbackFootnote: string,
+  m: RenderWaitMeasurement = RENDER_WAIT_MEASUREMENT,
+): string {
+  const { durationSec } = deriveRenderWaitBounds(m)
+  if (requestedDurationSec !== durationSec) return fallbackFootnote
+  return renderWaitStageFootnote(m)
+}

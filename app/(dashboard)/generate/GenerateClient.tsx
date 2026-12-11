@@ -335,6 +335,7 @@ import { decidirDescidaFilmeGratis, lerDescidaDaUrl, notaDaDescida, DESCIDA_FILM
 import { AUTOANALYZE_SESSION_PREFIX, autoanalyzeSessionKey, jaConsumidoNaAba, enderecoSemAutoanalyze, decidirAutoanalyze, decidirAindaNoForno, filmeDoAvisoChegou, CHECKING_CREDITS_COPY, CREDITS_READ_FAILED_COPY, STILL_RENDERING_COPY, STILL_RENDERING_POLL_MAX_MS, STILL_RENDERING_POLL_EVERY_MS } from '@/lib/growth/studioFantasma' // KINEO-STUDIO-FANTASMA-1510
 import { BUY_CREATOR_FILM_SECONDS, buyCreatorPrice } from '@/lib/growth/buyCreatorOffer' // KINEO-PRIMEIRO-FILME-2026-10-13 — o preço da nota (o mesmo do bloco pós-filme)
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s' // KINEO-VERSAO-60S-2026-10-13
+import { renderWaitStageFootnoteForDuration } from '@/lib/renderWaitCopy'
 import { limparPreviaDoRoteiro, temaDoDespacho } from '@/lib/pedidoCerto' // KINEO-PEDIDO-CERTO-2710 — [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"]
 // KINEO-PAREDE-V1-2026-09-23 — a parede dos 10 créditos com o filme da pessoa na
 // frente (ver lib/growth/wallV1.ts para o dado que motivou). `filmsCoveredByTier`
@@ -18036,10 +18037,10 @@ export default function GenerateClient({
                 }) && <FirstFilmWaitOffer currency={postVideoCurrency} region={postVideoRegion} />}
                 footnote={(mode === 'fast' || mode === 'creator')
                   ? "Typically ready in ~3 min. Keeping this tab open is fastest — if you close it, we finish the film and email you the link."
-                  /* KINEO-ESPERA-HONESTA-1111 — o filme leva 7,3 min (p50) e 10,1 min (p90) no Kling 4 grátis (14 dias, 11/11) e o texto
-                     prometia "~3 min" e convidava a fechar: 13 de 22 que saíram foram embora nos 2 primeiros minutos, e de quem saiu só
-                     2 de 25 viram o filme (de quem ficou, 37 de 49). Tempo honesto + o filme toca AQUI; o e-mail vira plano B. */
-                  : "Usually ready in 5–10 minutes. Stay on this page and your film plays right here the moment it's done — if you need to leave, we'll email you the link."}
+                  : renderWaitStageFootnoteForDuration(
+                    mode === 'cinematic_ai' ? duration : null,
+                    "Usually ready in 5–10 minutes. Stay on this page and your film plays right here the moment it's done — if you need to leave, we'll email you the link.",
+                  )}
               >
                 {outrosEmVoo.length > 0 ? <OutrosFilmesEmVoo filmes={outrosEmVoo} /> /* KINEO-FILME-PRONTO-0912 — os outros filmes da pessoa ainda renderizando */ : null}
               </PremiereStage>
