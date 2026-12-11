@@ -8,6 +8,8 @@ import { trackEvent } from '@/lib/analytics'
 import { CHATGPT_SCRIPTS_LISTING_URL } from '@/lib/mcp/chatgptInstallGuide0612'
 import { SHOWCASE_FILMS } from '@/lib/home/twoDoorsShowcase'
 import { MWK_EXTRA_FILMS } from '@/lib/ui/mwkExtraFilms'
+import { HOME_PLUGIN_FLIGHT_1112 } from '@/lib/home/homePluginFlightRelease1112'
+import { HomePluginFlight } from './HomePluginFlight'
 import './home-plugin-entry.css'
 
 const PORTO_FILM_ID = 'b00c9ae8-0741-4726-aa44-763689a23c9f'
@@ -62,6 +64,10 @@ function PortoPreview({ src, poster }: { src: string; poster: string }) {
 
 export default function HomePluginEntry() {
   if (!porto?.previewUrl || !porto.posterUrl || !story?.idea) return null
+  if (HOME_PLUGIN_FLIGHT_1112) {
+    const film = { previewUrl: porto.previewUrl, posterUrl: porto.posterUrl, title: porto.title }
+    return <HomePluginFlight direction={HOME_PLUGIN_FLIGHT_1112} film={film} />
+  }
   const studio = '/create/film?' + new URLSearchParams({ ideia: story.idea, script_mode: 'ai' }).toString()
   const cinemaStyle = { '--plugin-backdrop': 'url("' + story.poster + '")' } as CSSProperties
 
