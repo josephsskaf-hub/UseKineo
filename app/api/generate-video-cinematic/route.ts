@@ -229,6 +229,7 @@ import { looksLikeInstruction } from '@/lib/momentumTopic'
 // KINEO-CAPACITY-2026-08-08 — teto GLOBAL diário de renders de IA (disjuntor).
 import { checkAiRenderDailyCap, AI_RENDER_CAP_MESSAGE } from '@/lib/aiRenderCircuitBreaker'
 import { parseUserScript } from '@/lib/scriptParser'
+import { condensarRoteiroDaIa1112, cabeNasGuardasCurtas1112, IA_ESTRUTURA_SEM_RECUSA_1112_EVENTO, IA_ESTRUTURA_SEM_RECUSA_1112_VERSAO } from '@/lib/cinematic/iaEstruturaSemRecusa1112' // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
 import { temMarcaDeBusca, REGRA_DA_PISTA } from '@/lib/cinematic/pistaNaoManda' // KINEO-PISTA-NAO-MANDA-0411
 import { REGRA_DA_PISTA_CLIMA_2511 } from '@/lib/cinematic/pistaNaoManda' // KINEO-PLANO-SEM-LUGAR-2511 (A)
 import { detectarAberturaVaga0412, enriquecerDescritorAbertura0412, garantirSujeitoNaAbertura0412 } from '@/lib/cinematic/aberturaSujeito0412' // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
@@ -2143,6 +2144,18 @@ async function manipularPost(req: NextRequest) {
       && characterVoiceAvailable(duration, narrationLanguage.language, textoDoLook(prompt, body.original_idea), explicitFilmLook, desenhoInfantil.ativo, styleSuffix)
     const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(explicitFilmLook ? { look: explicitFilmLook } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); return { status: r.status, json: await r.json().catch(() => null) } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
     if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // KINEO-META95-IDEIA-1910
+    // ═══ KINEO-IA-ESTRUTURA-SEM-RECUSA-1112 [CEO 11/12 15:15, cliente c38b31d9] — no "Let AI structure" o roteiro é NOSSO: nunca recusa por tamanho ═══
+    // As pistas [Pexels: …] do nosso roteiro o tornam verbatim (hasMarkers) e as guardas de roteiro longo do filme curto, abaixo, recusavam o texto
+    // que o NOSSO escritor (ou o resgate) escreveu. Agora, só no script_mode 'ai', o roteiro que passaria delas é condensado até caber (frases
+    // inteiras; oração ou palavra só se nenhuma combinação de frases couber) e o filme segue. "Use my script as is" continua recusando.
+    { // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
+      const motorIa1112 = typeof body.engine === 'string' ? body.engine : null
+      const condensa1112 = condensarRoteiroDaIa1112({ scriptMode: body.script_mode, roteiro: prompt, language: narrationLanguage.language, cabe: (t) => cabeNasGuardasCurtas1112({ roteiro: t, engine: motorIa1112, seconds: duration, language: narrationLanguage.language }) })
+      if (condensa1112.mudou) {
+        prompt = condensa1112.roteiro
+        await writeServerEvent({ name: IA_ESTRUTURA_SEM_RECUSA_1112_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: IA_ESTRUTURA_SEM_RECUSA_1112_VERSAO, engine: motorIa1112, requested_seconds: duration, words_before: condensa1112.palavrasAntes, words_after: condensa1112.palavrasDepois, cut: condensa1112.corte, generation_id: typeof body.generationId === 'string' ? body.generationId : null, refusal_avoided: true } })
+      }
+    } // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
     const parsedScript = parseUserScript(prompt)
     const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (só a casa; nunca no falado)
     if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) } // KINEO-OMNI15-NOTA95-0812

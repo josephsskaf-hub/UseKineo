@@ -120,7 +120,7 @@ export const ABREVIACOES = [
   'aprox', 'approx', 'tel', 'pág', 'Pág',
 ]
 const ABREV_ALT = ABREVIACOES.join('|')
-const SENTENCE_SPLIT = new RegExp(String.raw`(?<=[^.][.!?])(?<!(?:^|[^\p{L}\p{N}])(?:${ABREV_ALT}|\p{L})\.)\s+(?=[\p{Extended_Pictographic}\p{So}\uFE0F\u200D—–-]*\s*[\p{Lu}\p{N}"'“¿¡])`, 'u')
+const SENTENCE_SPLIT = new RegExp(String.raw`(?<=[^.][.!?])(?<!(?:^|[^\p{L}\p{N}])(?:${ABREV_ALT}|\p{L})\.)\s+(?=[\p{Extended_Pictographic}\p{So}\uFE0F\u200D—–-]*\s*[\p{Lu}\p{N}"'“¿¡\[])`, 'u') // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112: + a pista "[Pexels: …]" abre frase (no formato da casa ela sempre abre o trecho; o resgate põe uma antes de cada frase)
 // O detector de frase truncada: a frase termina numa abreviação ("Fica na Av.") ou em iniciais ("the U.S.").
 const FIM_EM_ABREVIACAO = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])(?:${ABREV_ALT}|R|(?:\p{L}\.)+\p{L})\.["'”’)\]]*$`, 'u')
 
@@ -129,6 +129,8 @@ function sentencesOf(body: string): string[] {
 }
 
 const wordsOf = (t: string): number => narrationWordCount(t) // KINEO-IDIOMAS-FORMATOS-2410
+/** KINEO-IA-ESTRUTURA-SEM-RECUSA-1112 — as frases do roteiro na MESMA régua do corte do escritor (a condensação do modo IA na rota). */
+export const frasesDoRoteiro1112 = (t: string): string[] => sentencesOf(t)
 
 // ─── CTA de rede social ─────────────────────────────────────────────────────────────────────────────────────────────
 // O filme de 15 s acaba quando a narração acaba: "Seguir para mais!" gasta 1,2 s de um filme de 15 e não é história.
