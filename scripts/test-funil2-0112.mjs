@@ -118,10 +118,15 @@ function verificar({ load, fonte }) {
   assert(render.includes("cleanDownloadUpsell.visible && (cleanReadySlot && !offerAfterDownload ? anchor === 'top' : downloadUpsellClick?.anchor === anchor) ? (\n      <CleanDownloadUpsellCard"), '(1) o cartão limpo sai ao lado do botão apertado')
   assert(render.includes('<CleanDownloadUpsellCard') && render.includes('href={cleanUpsell.href}') && render.includes('tier={cleanUpsell.tier}') && render.includes('guarantee: MONEY_BACK_GUARANTEE'))
   assert(gen.includes('kling4PaidLive: kling4DispatchAvailability == null ? null : kling4DispatchAvailability.paidLive === true,') && gen.includes('const cleanUpsell = cleanUpsellOffer({') && !gen.includes("mrrFilmCapacity('starter', planFitNormalizedQuality"), '(1) o número vem do custo do servidor (Kling 4 pela disponibilidade lida)')
-  assert(gen.includes("const showReadyOffer = (fullVersionOfferEligible && !offerAfterDownload) || (!cleanReadySlot && !cleanDownloadUpsell.visible &&\n    (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))") && gen.includes('{showReadyOffer && !sameFilmRequested && (\n                  <div className="done-ready-offer"'),
+  assert(gen.includes("const showReadyOffer = (fullVersionOfferEligible && !offerAfterDownload) || (!cleanReadySlot && !cleanDownloadUpsell.visible &&\n    (deliveryOfferSlot === 'next_film' || Boolean(firstFilmContinuation)))") && gen.includes('{showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (\n                  <div className="done-ready-offer"'),
     '(1) com o cartão limpo na tela, o "Make another film" sai (uma oferta só)')
   const card = trecho(fonte(F.card), 'export function CleanDownloadUpsellCard(', '\n}\n')
-  assert(/<a\s+href=\{href\}/.test(card), '(1) link direto, sem esperar nada')
+  assert(card.includes("const BuyAction = confirmPlan ? 'button' : 'a'") &&
+    /<BuyAction\s+\{\.\.\.\(confirmPlan \? \{ type: 'button' as const, disabled: checkout\.pending !== null \} : \{ href \}\)\}/.test(card),
+    '(1) sem confirmação, o cartão continua com link direto ao checkout')
+  assert(card.includes("useStudioCheckoutPlanStep('film_ready_download', confirmPlan)") &&
+    /planStep\.open\(tier, copy\.sub, \(\) => \{\s*if \(checkout\.launch\(tier, href, metadata\)\)/.test(card),
+    '(1) quando solicitada, a confirmação preserva a ligação ao checkout canônico')
   assert(card.includes("trackEvent('download_upsell_clicked', metadata)") && card.includes('const metadata = { version: DOWNLOAD_UPSELL_CLEAN_VERSION,'), '(1) o clique grava download_upsell_clicked com a versão original')
   assert(card.includes('checkout.launch(tier, href, metadata)') && !card.includes('await '), '(1) o checkout canônico navega sem esperar a telemetria')
 
@@ -208,6 +213,8 @@ const MUTANTES = [
   ['M19 a linha ignora a versão completa', { [F.f2]: troca('const k = Math.floor(sobra / cap.cost)', 'const k = Math.floor(TIER_CREDITS.starter / cap.cost)') }],
   ['M20 o título volta a dizer que está baixando', { [F.dl]: troca("    eyebrow: 'This film has no watermark',", "    eyebrow: '✓ Your film is downloading — no watermark',") }],
   ['M15 o clique grava a versão velha', { [F.card]: troca('const metadata = { version: DOWNLOAD_UPSELL_CLEAN_VERSION', 'const metadata = { version: DOWNLOAD_UPSELL_VERSION') }],
+  ['M21 o atalho anterior ao download duplica a oferta', { [F.gen]: troca('{showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (', '{showReadyOffer && !sameFilmRequested && (') }],
+  ['M22 o link direto perde o href', { [F.card]: troca("disabled: checkout.pending !== null } : { href })}", "disabled: checkout.pending !== null } : {})}") }],
 ]
 let mortos = 0
 for (const [nome, mutar] of MUTANTES) {

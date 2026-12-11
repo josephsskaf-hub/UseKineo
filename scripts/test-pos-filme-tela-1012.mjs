@@ -31,8 +31,23 @@ assert.notEqual(mutated, guard)
 const mutant = offlineModules({ replacements: { [policy]: mutated } })(policy).showPostFilmPlans
 assert.throws(() => assert.equal(mutant({ ...eligible, freeAccount: false }, true), false, 'paid account must not see the extra offer'), /paid account/)
 const screen = source('app/(dashboard)/generate/GenerateClient.tsx')
-assert.match(screen, /<SameFilmDownloadOffer[^]*?confirmPlan=\{postFilmPlans\}/)
-assert.match(screen, /<CleanDownloadUpsellCard[^]*?confirmPlan=\{postFilmPlans\}/)
-assert.match(screen, /<DownloadUpsellCard[^]*?confirmPlan=\{postFilmPlans\}/)
+const downloadCards = screen.slice(
+  screen.indexOf('const renderDownloadUpsell ='),
+  screen.indexOf('const cleanDownloadTwinButton ='),
+)
+const confirmationProp = 'confirmPlan={postFilmPlans}'
+function assertConfirmationWiring(render) {
+  for (const component of ['SameFilmDownloadOffer', 'CleanDownloadUpsellCard', 'DownloadUpsellCard']) {
+    const openingTag = render.match(new RegExp(`<${component}\\s(?:(?!/>)[\\s\\S])*?/>`))?.[0]
+    assert(openingTag?.includes(confirmationProp), `${component} deve receber confirmPlan do pós-filme`)
+  }
+}
+assertConfirmationWiring(downloadCards)
+for (const component of ['SameFilmDownloadOffer', 'CleanDownloadUpsellCard', 'DownloadUpsellCard']) {
+  const openingTag = new RegExp(`(<${component}\\s(?:(?!/>)[\\s\\S])*?)${confirmationProp.replace(/[{}]/g, '\\$&')}`)
+  const mutatedRender = downloadCards.replace(openingTag, '$1')
+  assert.notEqual(mutatedRender, downloadCards, `mutante sem alvo: ${component}`)
+  assert.throws(() => assertConfirmationWiring(mutatedRender), new RegExp(`${component} deve receber confirmPlan`))
+}
 assert.match(screen, /data-testid="done-download-top"[^]*?done-result-preview[^]*?readyPlansBelowPlayer/)
-console.log('PASS pós-filme · OFF preservado, negativas de elegibilidade e ligação aos três cartões')
+console.log('PASS pós-filme · OFF preservado, negativas de elegibilidade e 3/3 mutantes de ligação dos cartões')
