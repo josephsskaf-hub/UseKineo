@@ -10,7 +10,7 @@ import AppleSignInButton from '@/components/AppleSignInButton'
 import MicrosoftSignInButton from '@/components/MicrosoftSignInButton'
 import { APPLE_LOGIN_LIVE, MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
-import { isDisposableEmail } from '@/lib/emailValidation'
+import { isDisposableEmail, suggestEmailDomainCorrection } from '@/lib/emailValidation'
 import { trackCheckoutAuthStep } from '@/lib/authAnalytics'
 import { FreeTierCopy } from '@/components/FreeTierOfferProvider'
 import { GRANT_COUNTRY_CLAUSE, TRIAL_GRANT_CREDITS_COPY } from '@/lib/freeTierOffer' // KINEO-FLUXO2-F-0411 — + a cláusula de país
@@ -46,6 +46,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
 
   const [tab, setTab] = useState<'login' | 'signup'>(defaultTab)
   const [email, setEmail] = useState('')
+  const emailCorrection = tab === 'signup' ? suggestEmailDomainCorrection(email) : null
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -379,6 +380,13 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                     onFocus={(e) => { e.target.style.borderColor = 'rgba(16, 185, 129,.5)'; e.target.style.background = 'rgba(16, 185, 129,.04)' }}
                     onBlur={(e) => { e.target.style.borderColor = 'var(--border2)'; e.target.style.background = 'rgba(255,255,255,.03)' }}
                   />
+                  {emailCorrection && (
+                    <button type="button" className="mt-2 text-sm font-semibold underline"
+                      style={{ color: 'var(--text2)' }}
+                      onClick={() => { setEmail(emailCorrection.address); setError(null) }}>
+                      Did you mean {emailCorrection.domain}?
+                    </button>
+                  )}
                 </div>
 
                 <div>

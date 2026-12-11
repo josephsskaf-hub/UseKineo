@@ -113,7 +113,7 @@ function checarPorta(nome, src, fail, pass) {
   const ramo = cod.slice(c, cod.indexOf('\n    }', c) + 6)
   ;(ramo.includes('setLoading(false)') && /\breturn\b/.test(ramo) ? pass : fail)(`d. ${nome}: o ramo solta o loading e RETORNA (não segue para o signUp)`)
   ;(ramo.includes(MENSAGEM) ? pass : fail)(`d. ${nome}: mostra a MESMA frase da página /signup`)
-  ;(/^import \{ isDisposableEmail \} from '@\/lib\/emailValidation'$/m.test(cod) ? pass : fail)(`d. ${nome}: a checagem vem da lista única (lib/emailValidation)`)
+  ;(/^import \{ isDisposableEmail(?:, \w+)* \} from '@\/lib\/emailValidation'$/m.test(cod) ? pass : fail)(`d. ${nome}: a checagem vem da lista única (lib/emailValidation)`)
 }
 
 /**
@@ -151,6 +151,33 @@ function avaliar(f, verbose = false) {
   chk('a. entrada ruim continua segura (sem @, vazio, null)',
     tenta(pura.isDisposableEmail, 'omanarts.com') === false && tenta(pura.isDisposableEmail, '') === false &&
     tenta(srv.isDisposableEmail, null) === false && tenta(srv.isDisposableEmail, undefined) === false)
+
+  for (const domain of ['botpool.dev', 'test-invalid.dev', 'mx.invalid', 'mx.test', 'mx.example']) {
+    const email = `x@sub.${domain.toUpperCase()}.`
+    chk(`cadastro. bloqueia ${domain} na tela e na régua de trial`,
+      pura.isDisposableEmail(email) && srv.isDisposableEmail(email))
+  }
+  for (const domain of ['mybotpool.dev', 'test-invalid.dev.org', 'example.com', 'latest.com', 'gmail.com']) {
+    chk(`cadastro. aceita ${domain}`, !pura.isDisposableEmail(`x@${domain}`))
+  }
+  for (const [typo, domain] of [
+    ['gmial.com', 'gmail.com'], ['yahpoo.com', 'yahoo.com'], ['hotmial.com', 'hotmail.com'],
+    ['outlok.com', 'outlook.com'], ['10icloud.com', 'icloud.com'],
+  ]) {
+    const suggestion = pura.suggestEmailDomainCorrection(` Luz+Film@${typo.toUpperCase()} `)
+    chk(`cadastro. oferece ${domain} para ${typo} preservando o nome local`,
+      suggestion?.domain === domain && suggestion.address === `Luz+Film@${domain}` &&
+      !pura.isDisposableEmail(`Luz+Film@${typo}`))
+  }
+  for (const email of ['Luz@gmail.com', 'Luz@proton.me', 'Luz@team.gmial.com', '@yahpoo.com', 'Luz@@yahpoo.com']) {
+    chk(`cadastro. sem sugestão em ${email}`, pura.suggestEmailDomainCorrection(email) === null)
+  }
+  for (const [name, src] of [['signup', f.signup], ['modal', f.modal]]) {
+    chk(`cadastro. ${name} sugere com botão que corrige o campo sem enviar`,
+      /\{emailCorrection && \(\s*<button type="button"[^]*?setEmail\(emailCorrection.address\)[^]*?Did you mean \{emailCorrection.domain\}\?/.test(src))
+  }
+  chk('cadastro. login do modal não sugere correção',
+    f.modal.includes("const emailCorrection = tab === 'signup' ? suggestEmailDomainCorrection(email) : null"))
 
   // ── (b) UNIÃO: todo domínio da lista da tela é recusado pelo servidor ─────
   const lista = pura.DISPOSABLE_DOMAINS instanceof Set ? Array.from(pura.DISPOSABLE_DOMAINS) : []
@@ -238,6 +265,21 @@ function trocar(src, de, para) {
   return src.split(de).join(para)
 }
 const mutantes = [
+  {
+    nome: 'cadastro deixa passar domínio reservado',
+    secao: 'cadastro. bloqueia mx.invalid',
+    f: { ...real, pura: trocar(real.pura, '  if (/\\.(?:invalid|test|example)$/.test(domain)) return true\n', '') },
+  },
+  {
+    nome: 'cadastro perde sugestão yahoo',
+    secao: 'cadastro. oferece yahoo.com',
+    f: { ...real, pura: trocar(real.pura, "  ['yahpoo.com', 'yahoo.com'],\n", '') },
+  },
+  {
+    nome: 'correção no modal tenta enviar o cadastro',
+    secao: 'cadastro. modal sugere',
+    f: { ...real, modal: trocar(real.modal, '<button type="button" className="mt-2 text-sm font-semibold underline"', '<button type="submit" className="mt-2 text-sm font-semibold underline"') },
+  },
   {
     nome: 'servidor sem a lista pura (a união some)',
     secao: 'b.',

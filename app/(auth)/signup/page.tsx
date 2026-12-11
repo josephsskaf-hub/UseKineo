@@ -13,7 +13,7 @@ import { decideCheckoutOauthAutostart } from '@/lib/growth/checkoutOauthAutostar
 import AppleSignInButton from '@/components/AppleSignInButton'
 import AuthSavedCreationCard from '@/components/AuthSavedCreationCard'
 import { rememberSignupCampaign, trackEvent, trackSignupSource } from '@/lib/analytics'
-import { isDisposableEmail } from '@/lib/emailValidation'
+import { isDisposableEmail, suggestEmailDomainCorrection } from '@/lib/emailValidation'
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
 import { bindHomeFilmEmailSignup } from '@/lib/create/publicEditor'
 import { buildSignupGuestFilmPreview } from '@/lib/growth/signupGuestFilmPreview'
@@ -154,6 +154,7 @@ export default function SignupPage() {
   const { inModal } = useAuthSurface()
 
   const [email, setEmail] = useState('')
+  const emailCorrection = suggestEmailDomainCorrection(email)
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -841,6 +842,13 @@ export default function SignupPage() {
                         e.target.style.background = 'var(--card2)'
                       }}
                     />
+                    {emailCorrection && (
+                      <button type="button" className="mt-2 text-sm font-semibold underline"
+                        style={{ color: 'var(--text2)' }}
+                        onClick={() => { setEmail(emailCorrection.address); setError(null) }}>
+                        Did you mean {emailCorrection.domain}?
+                      </button>
+                    )}
                   </div>
 
                   <div>

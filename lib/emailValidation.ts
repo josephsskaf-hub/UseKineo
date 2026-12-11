@@ -196,6 +196,8 @@ export const DISPOSABLE_DOMAINS: Set<string> = new Set([
   '1secmail.com',
   '1secmail.net',
   '1secmail.org',
+  'botpool.dev',
+  'test-invalid.dev',
   'mail.tm',
   'minitts.net',
   'dysonc.com',
@@ -226,6 +228,7 @@ export function isDisposableEmail(email: string): boolean {
     .replace(/\.+$/, '')
 
   if (!domain || domain.includes('@') || !domain.includes('.')) return false
+  if (/\.(?:invalid|test|example)$/.test(domain)) return true
 
   // KINEO-DESCARTAVEIS-2026-09-27 — subdomínio também casa (x.omanarts.com): o
   // farmer troca o prefixo, não o domínio. `endsWith('.' + d)` exige fronteira de
@@ -234,4 +237,33 @@ export function isDisposableEmail(email: string): boolean {
   // por aqui; o guardião test-dominios-descartaveis-2026-09-27 confere.
   if (DISPOSABLE_DOMAINS.has(domain)) return true
   return Array.from(DISPOSABLE_DOMAINS).some((d) => domain.endsWith('.' + d))
+}
+
+const EMAIL_DOMAIN_TYPOS = new Map([
+  ['gmial.com', 'gmail.com'],
+  ['gamil.com', 'gmail.com'],
+  ['gmai.com', 'gmail.com'],
+  ['gmail.con', 'gmail.com'],
+  ['yaho.com', 'yahoo.com'],
+  ['yahho.com', 'yahoo.com'],
+  ['yahpoo.com', 'yahoo.com'],
+  ['yahoo.con', 'yahoo.com'],
+  ['hotmial.com', 'hotmail.com'],
+  ['hotmai.com', 'hotmail.com'],
+  ['hotmail.con', 'hotmail.com'],
+  ['outlok.com', 'outlook.com'],
+  ['outllook.com', 'outlook.com'],
+  ['outlook.con', 'outlook.com'],
+  ['10icloud.com', 'icloud.com'],
+  ['icoud.com', 'icloud.com'],
+  ['iclod.com', 'icloud.com'],
+  ['icloud.con', 'icloud.com'],
+])
+
+export function suggestEmailDomainCorrection(email: string): { domain: string; address: string } | null {
+  const address = email.trim()
+  const at = address.indexOf('@')
+  if (at < 1 || at !== address.lastIndexOf('@') || /\s/.test(address)) return null
+  const domain = EMAIL_DOMAIN_TYPOS.get(address.slice(at + 1).toLowerCase())
+  return domain ? { domain, address: address.slice(0, at + 1) + domain } : null
 }
