@@ -55,6 +55,7 @@ function roundTrip(overrides = {}) {
   const view = { phase: 'idle' }
   vm.runInNewContext(`(() => {${restore.replace(' as Duration', '')}})()`, {
     CHECKOUT_EDITOR_RETURN_1112: true, searchParams: new URLSearchParams('resume=wall_v1'), initialUserId: owner,
+    capNewFilmDuration: load('lib/create/publicFilmControls1112.ts').capNewFilmDuration,
     wallV1ResumeRanRef: { current: false }, episodePaymentParent: () => null, Date: Clock, sessionStorage: storage,
     CARD_ENTRY_DRAFT_KEY: drafts.CARD_ENTRY_DRAFT_KEY, readCardEntryDraft: drafts.readCardEntryDraft,
     escolhaRestauradaRef: { current: false }, WALL_V1_VERSION: 'wall_v1', trackEvent: () => {},
