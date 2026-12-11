@@ -99,6 +99,17 @@ async function bateria(muts = {}) {
   // J10 — o juiz nunca bloqueia: descrever que lança → null (o plano de antes)
   r.J10_juiz_nao_lanca = (await J.juizDoMultiBloco1112({ blocos: CASO_F40, estiloVisual: ESTILO, temReferencia: false, descrever: async () => { throw new Error('x') } })) === null
   r.J11_chave_public = J.JUIZ_MULTIBLOCO_1112 === 'public' && J.juizMultiBlocoLigado1112('public', false) && !J.juizMultiBlocoLigado1112('off', true)
+  // C — KINEO-JUIZ-PLANO-SO-TELA-1112 [revisão da CEO 11/12]: a direção de câmera é o pedido do plano e FICA; só o elemento de tela sai;
+  // no 'Use my script as is' (rubricaNaFala false) a fala do cliente não perde frase
+  const camera = [
+    { prompt: '12-second vertical 9:16 film (Part 1 of 2). STYLE: ' + ESTILO + '. No dialogue. No on-screen text, no white text boxes, no subtitles.\n0-6 s (shot 1, hard cut): Close-up of Emma\'s hands holding a small velvet box. Soft window light.\n6-12 s (shot 2, hard cut): Wide shot of a rainy street at night. Zoom in on the umbrella. A big red title appears.', narracaoDoBloco: 'Cut to the chase, he never loved her. Emma waits.' },
+    { prompt: '11-second vertical 9:16 film (Part 2 of 2). STYLE: ' + ESTILO + '. Final shot of the whole film: end on a completed action. No dialogue. No on-screen text, no white text boxes, no subtitles.\n0-11 s (shot 1, hard cut): Cut to Emma running toward the gate. Tracking shot of Ethan with a suitcase.', narracaoDoBloco: 'She runs to the gate.' },
+  ]
+  const vc = J.julgarEConsertarBlocos1112({ blocos: camera, estiloVisual: ESTILO, temReferencia: false, protagonista: null, rubricaNaFala: false })
+  r.C1_camera_fica_no_plano = ['Close-up of Emma\'s hands holding a small velvet box.', 'Wide shot of a rainy street at night.', 'Zoom in on the umbrella.', 'Cut to Emma running toward the gate.', 'Tracking shot of Ethan with a suitcase.'].every((x) => vc.prompts.join('\n').includes(x))
+  r.C2_so_a_tela_sai_do_plano = !/title appears/i.test(vc.prompts.join('\n')) && vc.consertos.some((c) => c.tipo === 'rubrica' && c.bloco === 0) && !vc.consertos.some((c) => c.tipo === 'rubrica' && c.bloco === 1)
+  r.C3_fala_do_cliente_intocada = vc.narracoes[0] === camera[0].narracaoDoBloco && vc.narracoes[1] === camera[1].narracaoDoBloco
+  r.C4_rota_passa_o_modo_do_roteiro = rota.includes('const v = await juizDoMultiBloco1112({ ...e, casaExata: casaExata0212, rubricaNaFala: rubricaLigada1112Rota })')
   // D1 — o despacho manda ao Gemini o pedido revisado; juiz que lança ou devolve null = o plano de antes; sempre despacha
   const despacha = async (revisar) => {
     const enviados = []
@@ -137,6 +148,9 @@ const MUTANTES = {
   M11_despacho_sem_rede: troca(MOD_DESP, '    } catch { /* o juiz nunca derruba o despacho */ }', '    } finally { /* sem rede */ }'),
   M12_rota_fala_longa_sem_juiz: troca(MOD_ROUTE, '          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo\n          revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112\n', '          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo\n'),
   M13_rota_sem_evento: troca(MOD_ROUTE, 'void writeServerEvent({ name: JUIZ_MULTIBLOCO_EVENTO_1112,', 'void Promise.resolve({ name: JUIZ_MULTIBLOCO_EVENTO_1112,'),
+  M16_camera_sai_do_plano: troca(MOD_JUIZ, '  const ficam = frases.filter((f) => !ehRubricaDeTela1112(f))\n', '  const ficam = frases.filter((f) => !ehRubricaDeTela1112(f) && !/^(?:close-?up|wide shot|tracking shot|cut|zoom)\\b/i.test(f))\n'),
+  M17_fala_do_cliente_perde_frase: troca(MOD_JUIZ, '    const r = e.rubricaNaFala === false ? { texto: narracao, removidas: [] as string[] } : falaSemRubrica1112(narracao)', '    const r = falaSemRubrica1112(narracao)'),
+  M18_rota_sem_o_modo: troca(MOD_ROUTE, 'casaExata: casaExata0212, rubricaNaFala: rubricaLigada1112Rota })', 'casaExata: casaExata0212 })'),
   M14_sem_roblox: troca(MOD_STYLE, '  /\\b(?:roblox|minecraft|lego)[- ]style\\b|', '  /\\bnuncacasa1112\\b|'),
   M15_roblox_solto: troca(MOD_STYLE, '  /\\b(?:roblox|minecraft|lego)[- ]style\\b|', '  /\\b(?:roblox|minecraft|lego)\\b|'),
 }

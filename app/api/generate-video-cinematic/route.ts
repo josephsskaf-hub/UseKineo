@@ -4184,7 +4184,7 @@ ${prompt}`) } catch { return null } })()
     // KINEO-JUIZ-MULTIBLOCO-1112 [CEO 11/12 15:32 · QUALIDADE 2] — o juiz do multibloco: confere os pedidos de bloco (texto de tela, rubrica, mesmo
     // personagem, fecho no último, estilo em todos), conserta UMA vez e segue; grava juiz_multibloco_verdict. Os dois despachos do multibloco o recebem.
     const revisarBlocos1112 = async (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean }) => {
-      const v = await juizDoMultiBloco1112({ ...e, casaExata: casaExata0212 })
+      const v = await juizDoMultiBloco1112({ ...e, casaExata: casaExata0212, rubricaNaFala: rubricaLigada1112Rota }) // KINEO-JUIZ-PLANO-SO-TELA-1112: no 'Use my script as is' a fala do cliente não perde frase
       if (!v) return null
       void writeServerEvent({ name: JUIZ_MULTIBLOCO_EVENTO_1112, userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: v.versao, generation_id: generationId, modo: 'observe_conserta', blocos: e.blocos.length, com_referencia: e.temReferencia, aprovado: v.falhas.length === 0, falhas: v.falhas, consertos: v.consertos, sem_espaco: v.semEspaco, protagonista_descrito: Boolean(v.protagonista), motivo_protagonista: v.motivoProtagonista, usd: Number(v.usd.toFixed(6)), ms: v.ms, mudou: v.mudou } }).catch(() => {})
       return v.mudou ? { prompts: v.prompts, narracoes: v.narracoes } : null

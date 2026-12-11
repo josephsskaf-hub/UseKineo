@@ -50,6 +50,18 @@ export function ehRubrica1112(frase: string | null | undefined): boolean {
   return RUBRICAS_1112.some((re) => re.test(t))
 }
 
+// KINEO-JUIZ-PLANO-SO-TELA-1112 [revisão da CEO 11/12 16:3x] — no PLANO DE IMAGEM a direção de câmera É o pedido ("Close-up of Emma's hands
+// holding a small velvet box." é o assunto do plano, não rubrica). Só o elemento gráfico de TELA sai do plano: os dois primeiros padrões
+// (logo/título/legenda que "aparece"; "on-screen: …", "Caption: …") e "On screen, …". "Cut to", "Zoom in", "Close-up of", "Flashback to" FICAM.
+const RUBRICA_DE_TELA_PREFIXO_1112 = /^\s*(?:on[- ]?screen|text\s+on\s+screen|on[- ]?screen\s+text|caption|subtitle|title(?:\s+card)?|graphic|overlay|end\s+card)\s*[:\-–—]/iu
+export function ehRubricaDeTela1112(frase: string | null | undefined): boolean {
+  const bruta = String(frase ?? '').trim()
+  if (!bruta) return false
+  const t = bruta.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!t) return /\[[^\]]*\]/.test(bruta)
+  return RUBRICAS_1112[0].test(t) || RUBRICA_DE_TELA_PREFIXO_1112.test(t) || /^\s*on[- ]?screen\s*,/iu.test(t)
+}
+
 /** Frases da fala, na ordem: corte depois de . ! ? … (inclusive "...") seguido de espaço. */
 export function frasesDaFala1112(texto: string): string[] {
   return String(texto ?? '').split(/(?<=[.!?…])\s+/).map((f) => f.trim()).filter(Boolean)

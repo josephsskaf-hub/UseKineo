@@ -16,7 +16,7 @@
 // filme: erro, prazo ou falta de chave = o plano de antes, intocado. Evento juiz_multibloco_verdict (a rota grava).
 import { OMNI_CLAUSULA_SEM_DIALOGO_CAIXA_0812, OMNI_SEM_DIALOGO_E_CAIXA_0812 } from './motoresGuias0812'
 import { OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from './omniLongoContinuidade0912'
-import { ehRubrica1112, falaSemRubrica1112 } from './rubricaNaoViraFala1112'
+import { ehRubricaDeTela1112, falaSemRubrica1112, frasesDaFala1112 } from './rubricaNaoViraFala1112'
 
 export type ModoJuizMultiBloco1112 = 'off' | 'internal' | 'public'
 /** 'public' em observar + consertar (CEO 15:32). 'off' = o despacho de antes, byte a byte. */
@@ -40,6 +40,8 @@ export type EntradaJuizMultiBloco1112 = {
   temReferencia: boolean
   /** Sem referência: a descrição do protagonista (do modelo); null = o filme não tem protagonista recorrente. */
   protagonista?: string | null
+  /** KINEO-JUIZ-PLANO-SO-TELA-1112 — false = a fala é do cliente ('Use my script as is'): o juiz não tira frase dela. */
+  rubricaNaFala?: boolean
 }
 export type VereditoMultiBloco1112 = {
   falhas: Array<{ bloco: number; tipo: FalhaMultiBloco1112 }>
@@ -66,9 +68,11 @@ const CORPO_DO_PLANO = /^(\s*\d+(?:\.\d+)?-\d+(?:\.\d+)?\s*s\s*\([^)]*\):\s*)([\
 function planoSemRubrica(plano: string): { plano: string; tirou: boolean } {
   const m = CORPO_DO_PLANO.exec(plano)
   if (!m) return { plano, tirou: false }
-  const r = falaSemRubrica1112(m[2])
-  if (r.removidas.length === 0 || !r.texto.trim()) return { plano, tirou: false } // plano que ficaria vazio fica como está
-  return { plano: m[1] + r.texto, tirou: true }
+  // KINEO-JUIZ-PLANO-SO-TELA-1112 — no plano de imagem só sai o elemento gráfico de TELA; a direção de câmera fica (ela é o pedido)
+  const frases = frasesDaFala1112(m[2])
+  const ficam = frases.filter((f) => !ehRubricaDeTela1112(f))
+  if (ficam.length === frases.length || !ficam.join(' ').trim()) return { plano, tirou: false } // plano que ficaria vazio fica como está
+  return { plano: m[1] + ficam.join(' '), tirou: true }
 }
 
 /** Confere o plano e conserta UMA vez. Puro: não chama rede. */
@@ -95,7 +99,7 @@ export function julgarEConsertarBlocos1112(e: EntradaJuizMultiBloco1112): Veredi
     if (OMNI_SEM_DIALOGO_E_CAIXA_0812 !== 'off' && !bloco.prompt.includes(OMNI_CLAUSULA_SEM_DIALOGO_CAIXA_0812)) acrescenta('texto_na_tela', OMNI_CLAUSULA_SEM_DIALOGO_CAIXA_0812)
     // rubrica — nos planos e na fala do bloco (a legenda do bloco sai dela)
     const limpos = planos.map(planoSemRubrica)
-    const r = falaSemRubrica1112(narracao)
+    const r = e.rubricaNaFala === false ? { texto: narracao, removidas: [] as string[] } : falaSemRubrica1112(narracao) // KINEO-JUIZ-PLANO-SO-TELA-1112
     if (limpos.some((p) => p.tirou) || (r.removidas.length > 0 && r.texto.trim())) {
       falhas.push({ bloco: i, tipo: 'rubrica' })
       planos = limpos.map((p) => p.plano)
@@ -205,6 +209,7 @@ export async function juizDoMultiBloco1112(args: {
   blocos: readonly BlocoParaJuiz1112[]
   estiloVisual?: string | null
   temReferencia: boolean
+  rubricaNaFala?: boolean
   modo?: ModoJuizMultiBloco1112
   casaExata?: boolean
   descrever?: (texto: string) => Promise<{ descricao: string | null; motivo: string; usd: number; ms: number }>
@@ -221,7 +226,7 @@ export async function juizDoMultiBloco1112(args: {
       motivoProtagonista = d.motivo
       usd = d.usd
     }
-    const v = julgarEConsertarBlocos1112({ blocos: args.blocos, estiloVisual: args.estiloVisual, temReferencia: args.temReferencia, protagonista })
+    const v = julgarEConsertarBlocos1112({ blocos: args.blocos, estiloVisual: args.estiloVisual, temReferencia: args.temReferencia, protagonista, rubricaNaFala: args.rubricaNaFala })
     return { ...v, versao: JUIZ_MULTIBLOCO_VERSAO_1112, protagonista, motivoProtagonista, usd, ms: Date.now() - inicio }
   } catch {
     return null
