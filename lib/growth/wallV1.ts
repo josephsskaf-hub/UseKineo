@@ -63,8 +63,9 @@ export function wallV1QualityMode(mode: string, aiEngine: string): string {
 
 /** Rótulo público do motor (Kineo 1, Seedance 1.5, Kling 3…). Fallback: nunca vazio. */
 export function wallV1EngineLabel(mode: string, aiEngine: string): string {
-  if (wallV1QualityMode(mode, aiEngine) === 'cinematic_ai') return 'MiniMax H3 Turbo' // KINEO-H3-TURBO-ABRE-0511 — o selo do catálogo protege os filmes antigos; aqui é o filme novo
-  return engineLabelFor(wallV1QualityMode(mode, aiEngine)) ?? (mode === 'fast' || mode === 'creator' ? 'Kineo 1' : 'this engine')
+  const quality = wallV1QualityMode(mode, aiEngine)
+  if (quality === 'cinematic_ai') return 'Standard'
+  return engineLabelFor(quality) ?? (mode === 'fast' || mode === 'creator' ? 'Kineo 1' : 'this engine')
 }
 
 /** 'This film on Seedance 1.5 = 15 credits. Your trial has 10.' */

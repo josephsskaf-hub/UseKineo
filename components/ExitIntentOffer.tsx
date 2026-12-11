@@ -475,7 +475,7 @@ export default function ExitIntentOffer({ variant = 'deal', allowed = true }: { 
               {[
                 ['~3 min', 'from topic to finished video'],
                 ['9:16', 'built for Shorts, TikTok & Reels'],
-                ['5 engines', 'Kling 4.0, MiniMax H3, H3 Turbo…'],
+                ['Film engines', 'Standard and Kling 4.0'],
                 // KINEO-EXIT-INTENT-VERDADE-2026-09-27 — o tile "$1 for 7 days of
                 // Creator" anunciava um trial DESLIGADO (lib/checkoutPricing.ts
                 // CARD_TRIAL_LIVE = false). Entra o Starter, com preço e créditos
@@ -617,7 +617,7 @@ export default function ExitIntentOffer({ variant = 'deal', allowed = true }: { 
             <span className="text-[10px] font-black uppercase tracking-[.12em] text-[var(--muted)] mb-1.5">
               Starter · {formatPlanFilmCapacity(
                 videosPerMonth('starter', 'cinematic_ai'),
-                'MiniMax H3 Turbo film',
+                'Standard film',
                 TIER_CREDITS.starter,
               )}
             </span>
@@ -662,7 +662,7 @@ export default function ExitIntentOffer({ variant = 'deal', allowed = true }: { 
             <span className="text-[10px] font-black uppercase tracking-[.12em] mb-1.5" style={{ color: 'var(--accent)' }}>
               Creator · {formatPlanFilmCapacity(
                 videosPerMonth('basic', 'cinematic_ai'),
-                'MiniMax H3 Turbo film',
+                'Standard film',
                 TIER_CREDITS.basic,
               )}
             </span>

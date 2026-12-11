@@ -1,6 +1,6 @@
 'use client'
 
-import { isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
+import { capNewFilmDuration, isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 
 import { PREMIO_POR_POST_ANTIGO_0712 } from '@/lib/premioPorPostAntigo0712'
 import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
@@ -1285,6 +1285,7 @@ export default function GenerateClient({
   const kling4DispatchAvailability = useKling4PaidAvailability()
   const router = useRouter()
   const searchParams = useSearchParams()
+  const legacyDurationNeedsReview = Number(searchParams?.get('duration')) > MAX_NEW_FILM_SECONDS
   // ═══ KINEO-ESTRELA-DO-FILME-2026-09-29 — a "Estrela do filme" escolhida no /studio ═══
   // A URL não carrega nada da estrela: os CAMINHOS das fotos (pasta da conta) e a autorização vêm da sessionStorage da mesma
   // origem, que o /studio mantém em sincronia com a tela. Só valem se o motor, a duração e o texto da URL forem os MESMOS que o
@@ -1723,7 +1724,10 @@ export default function GenerateClient({
     // KINEO-STUDIO-DURATION-2026-08-17 — BUG pego pelo fundador no 1o teste:
     // clicou 60s no Studio e saiu video de 45 — o Studio nao enviava a
     // duracao e o default daqui (45) vencia. Agora ?duration= viaja e e lido.
-    if (handoff.duration) setDuration(handoff.duration)
+    if (handoff.duration) setDuration(capNewFilmDuration(handoff.duration))
+    if (legacyDurationNeedsReview) {
+      setError('New films are available up to 60 seconds. Review the duration before generating.')
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   // KINEO-CHARACTER-LOCK-2026-07-10 — My Characters: saved presenters the user
@@ -3433,7 +3437,8 @@ export default function GenerateClient({
         resumedRenderRef.current = true
         composingPollErrorsRef.current = 0
         setPrompt(typeof stored.prompt === 'string' ? stored.prompt.slice(0, 1000) : '')
-        setDuration(restoredDuration)
+        // The running render keeps its original snapshot and compose payload.
+        setDuration(capNewFilmDuration(restoredDuration))
         setMode(restoredMode)
         lastFastRenderRef.current = normalizeFastRenderInputs(stored.unlockInputs) ?? null
         falUsedRef.current = restoredQuality.startsWith('cinematic_') || restoredQuality === 'avatar' || restoredQuality === 'presenter'
@@ -3864,7 +3869,7 @@ export default function GenerateClient({
       // ja tem. Sobrescrever com um padrao seria trocar a escolha da pessoa por
       // um chute — exatamente o defeito que este bloco existe para fechar.
       if (draft.quality) setQuality(draft.quality)
-      if (draft.duration) setDuration(draft.duration as Duration)
+      if (draft.duration) setDuration(capNewFilmDuration(draft.duration as Duration))
       if (draft.mode) setMode(draft.mode)
       if (draft.engine) setAiEngine(draft.engine)
       if (draft.voice_mode) setVoiceMode(draft.voice_mode)
@@ -4007,7 +4012,7 @@ export default function GenerateClient({
       setPrompt(draft.prompt)
       if (draft.preview_style) setRestoredPreview({ prompt: draft.prompt, style: draft.preview_style })
       if (draft.quality) setQuality(draft.quality)
-      if (draft.duration) setDuration(draft.duration as Duration)
+      if (draft.duration) setDuration(capNewFilmDuration(draft.duration as Duration))
       if (draft.mode) setMode(draft.mode)
       if (draft.engine) setAiEngine(draft.engine)
       if (draft.voice_mode) setVoiceMode(draft.voice_mode)
@@ -4334,7 +4339,7 @@ export default function GenerateClient({
             // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — o motor da URL passa pela régua (?engine=fast sem Kineo 1 = Seedance).
             const kineo1NoPlano = kineo1NaTela({ entrada15: seedance15Ok, kineo1: kineo1Visible, hasPaid: data.hasPaid === true })
             const urlEnginePick = motorDaUrl(searchParams?.get('engine'), kineo1NoPlano) ?? ''
-            const urlPickedEngine = ['fast', 'seedance', 'sora', 'hollywood', 'h3', 'h3max' /* KINEO-H3MAX-2026-10-13 */, 'omni', 's25'].includes(urlEnginePick) && (!enginePaused(urlEnginePick) || searchParams?.get('maint') === '1') // KINEO-MOTOR-EM-MANUTENCAO
+            const urlPickedEngine = (urlEnginePick === 'fast' || isPublicFilmEngine(urlEnginePick)) && (!enginePaused(urlEnginePick) || searchParams?.get('maint') === '1')
             // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b, B8) — com a entrada nova e sem Kineo 1: Seedance na MAIOR duração
             // que o saldo paga (o trial de 10 cr abre em 15 s), sem ?duration e sem auto-start (que decide a própria).
             const entradaNoPlano = seedance15Ok && !kineo1NoPlano
@@ -4348,8 +4353,9 @@ export default function GenerateClient({
             if (!defaultsDoPlanoPodemMexer({ escolhaRestaurada: escolhaRestauradaRef.current, motorExplicitoNaUrl: Boolean(urlPickedEngine && !motorTraduzidoDoKineo1) })) { /* escolha explicita ou restaurada — nao tocar */ }
             else if (entradaNoPlano) {
               setMode('cinematic_ai'); setAiEngine('seedance')
+              const handoffDuration = readCreationHandoff(searchParams).duration
               const d = duracaoDaUrlNaEntrada({
-                durUrl: readCreationHandoff(searchParams).duration,
+                durUrl: handoffDuration === null ? null : capNewFilmDuration(handoffDuration),
                 balance: typeof data.credits === 'number' ? data.credits : null,
                 autoStart: Boolean(searchParams?.get('create_intent')),
                 custoSeedance,
@@ -9792,7 +9798,7 @@ export default function GenerateClient({
     // A reload may carry both an active render snapshot and the original
     // ?autoanalyze URL. Resolve/restore first; otherwise a late analyze response
     // can overwrite the resumed composing state and orphan the accepted job.
-    if (!activeRenderRestoreResolved || resumedRenderRef.current || firstFilmRenderHoldsCreditsWall(phase)) return
+    if (!activeRenderRestoreResolved || resumedRenderRef.current || firstFilmRenderHoldsCreditsWall(phase) || legacyDurationNeedsReview) return
     const sp = searchParams?.get('prompt') ?? ''
     // KINEO-LINK-STUDIO-0112 [CEO 01/12: o link sem autoanalyze ficava para sempre em "Writing your script"] — o endereço do Studio com
     // studio=1 e ideia, sem o gatilho (o gatilho sai da URL depois de usado: é o endereço que a pessoa copia ou recarrega), também escreve o
@@ -9923,6 +9929,10 @@ export default function GenerateClient({
     // KINEO-LOOKS-RIGHT-CRIA-0112 — o "Looks right" da revisão cria o filme em TODO caminho (link direto, sem token, sem studio=1,
     // revisão longa): a tela velha de opções não aparece no quadro único. Uma vez por clique; o modal de sem-créditos segue como guarda.
     const confirmouNaRevisao = confirmouNaRevisaoRef.current > 0 && Date.now() - confirmouNaRevisaoRef.current < 120_000
+    if (legacyDurationNeedsReview && !confirmouNaRevisao) {
+      studioAutoFirePendingRef.current = false
+      return
+    }
     if (studioOneClickFiredRef.current && !confirmouNaRevisao) return
     if (searchParams?.get('studio') !== '1' && !confirmouNaRevisao) return
     // KINEO-ORDEM-NARRADA-2026-09-07 — a analise acendeu o aviso da ordem
@@ -9948,8 +9958,8 @@ export default function GenerateClient({
       if (mode !== 'cinematic_ai') { setMode('cinematic_ai'); setAiEngine(uEng); return }
       if (aiEngine !== uEng) { setAiEngine(uEng); return }
     }
-    const uDur = freeFilmDownshiftRef.current ? duration : Number(searchParams?.get('duration') ?? '') // KINEO-PRIMEIRO-FILME-2026-10-13: a descida para o filme grátis (guarda do autoanalyze) vence a duração da URL
-    if ((uDur === 35 || uDur === 45 || uDur === 60 || uDur === 90 || (uDur === SEEDANCE_SHORT_SECONDS && uEng === 'seedance')) && duration !== uDur) { setDuration(uDur); return } // KINEO-SEEDANCE-15S-2026-09-29: 15 s do Studio (só Seedance)
+    const uDur = freeFilmDownshiftRef.current || legacyDurationNeedsReview ? duration : capNewFilmDuration(Number(searchParams?.get('duration') ?? ''))
+    if ((uDur === 35 || uDur === 45 || uDur === 60 || (uDur === SEEDANCE_SHORT_SECONDS && uEng === 'seedance')) && duration !== uDur) { setDuration(uDur); return }
     if (uDur > 0 && uDur < 35 && uEng !== '' && uEng !== 'seedance' && supportedDurationsFor(uEng).includes(uDur) && duration !== uDur) { setDuration(uDur as Duration); return } // KINEO-DURACOES-CURTAS-2026-09-29: a curta do Studio nos outros motores (tabela do servidor)
     try {
       const raw = sessionStorage.getItem('kineo:studio:go:v1')
@@ -10327,7 +10337,7 @@ export default function GenerateClient({
       try {
         const cr = await fetch('/api/diretor/suggest', {
           method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text: trimmed, mode: 'ai', engine: motorDoEnvio, duration: duration === 15 || duration === 35 || duration === 90 ? duration : 60, language, aspect: aspectRequested, rewriteConsent: false }),
+          body: JSON.stringify({ text: trimmed, mode: 'ai', engine: motorDoEnvio, duration: duration === 15 || duration === 35 ? duration : MAX_NEW_FILM_SECONDS, language, aspect: aspectRequested, rewriteConsent: false }),
         })
         const cd = (await cr.json().catch(() => ({}))) as { suggestion?: { text?: string } }
         const condensado = typeof cd.suggestion?.text === 'string' ? cd.suggestion.text.trim() : ''
@@ -16066,7 +16076,7 @@ export default function GenerateClient({
                 <span style={{ position: 'absolute', bottom: 8, left: 8, right: 8, fontSize: 11, fontWeight: 600, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,.9)' }}>Made with Kineo on Creator</span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {['VEO 3.1', 'KLING 3', 'KLING 2.5', 'SEEDANCE 1.5', 'MINIMAX H3', 'KINEO 1'].map((e) => (
+                {['Standard', 'Kling 4.0'].map((e) => (
                   <span key={e} style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '0.08em', padding: '4px 9px', borderRadius: 4, background: '#1d1d1f', border: '1px solid #2a2a2d', color: '#a8a8ad' }}>{e}</span>
                 ))}
               </div>
@@ -23930,7 +23940,7 @@ function UpgradeModal({
             </div>
           ))}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {['VEO 3.1', 'KLING 3', 'KLING 2.5', 'SEEDANCE 1.5', 'MINIMAX H3', 'KINEO 1'].map((e) => (
+            {['Standard', 'Kling 4.0'].map((e) => (
               <span key={e} style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '0.08em', padding: '4px 9px', borderRadius: 4, background: '#1d1d1f', border: '1px solid #2a2a2d', color: '#a8a8ad' }}>{e}</span>
             ))}
           </div>

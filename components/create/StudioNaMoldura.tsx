@@ -1,6 +1,6 @@
 'use client'
 
-import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
+import { publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 
 // KINEO-STUDIO-NA-MOLDURA-1011 [fundador 10/11: "Quero todas as telas com o design que fizemos no codex"]
 // A aba Film É o Studio: a caixa única REAL (components/studio/StudioSimples.tsx — mesmo estado, mesmas recusas, mesmo gerar(), mesmo pedido
@@ -19,7 +19,7 @@ import CaixaNovaDoFilme from './CaixaNovaDoFilme' // KINEO-CAIXA-NOVA-1511
 
 export function PassosDoStudio({ c, preco }: { c: CaixaNaMoldura; preco: number | null }) {
   const temTexto = c.texto.trim().length > 0
-  const standardOffer = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount ? standardFilm15Offer(c.duracao, c.formato) : null
+  const standardOffer = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount ? publicStandardShortFilmLabel(c.duracao, c.formato) : null
   const states = [c.aviso ? 'error' : temTexto ? 'done' : 'active', 'todo', temTexto ? 'active' : 'todo'] as const // recusa do Studio = passo 1 em erro (rc-step-error do Recreate)
   const stateLabel = (s: (typeof states)[number]) => ({ todo: 'To do', active: 'Active', done: 'Done', error: 'Check' })[s]
   const marker = (n: number) => <span className="rc-step-number" aria-hidden="true">{states[n - 1] === 'done' ? '✓' : n}</span>

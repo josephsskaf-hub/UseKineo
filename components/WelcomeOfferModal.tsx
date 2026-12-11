@@ -284,10 +284,10 @@ export default function WelcomeOfferModal({
       name: 'Creator',
       capacity: formatPlanFilmCapacity(
         videosPerMonth('basic', 'cinematic_ai'),
-        'MiniMax H3 Turbo film',
+        'Standard film',
         TIER_CREDITS.basic,
       ),
-      perks: [`${formatResultCount(videosPerMonth('basic', 'cinematic_ai'), 'MiniMax H3 Turbo film')} or ${formatResultCount(videosPerMonth('basic', 'cinematic_h3'), 'MiniMax H3 film')}`, 'Every engine incl. MiniMax H3', 'Watermark-free exports you own'],
+      perks: [`${formatResultCount(videosPerMonth('basic', 'cinematic_ai'), 'Standard film')}`, 'Standard and Kling 4.0 films', 'Watermark-free exports you own'],
       highlight: false,
     },
     {
@@ -295,15 +295,15 @@ export default function WelcomeOfferModal({
       name: 'Studio',
       capacity: formatPlanFilmCapacity(
         videosPerMonth('pro', 'cinematic_ai'),
-        'MiniMax H3 Turbo film',
+        'Standard film',
         TIER_CREDITS.pro,
       ),
-      perks: [`${formatResultCount(videosPerMonth('pro', studioLead.quality), studioLead.film)} or ${formatResultCount(videosPerMonth('pro', 'cinematic_h3'), 'MiniMax H3 film')}`, 'Kling 4.0 directed film scenes', '2 free HD Enhance upscales / month'],
+      perks: [`${formatResultCount(videosPerMonth('pro', studioLead.quality), studioLead.film)}`, 'Kling 4.0 directed film scenes', '2 free HD Enhance upscales / month'],
       highlight: true,
     },
   ]
   // KINEO-POPUP-KLING4-2910 — com a promo viva, o 1º item vira a oferta do Kling 4.0 (sai a linha antiga do Kling 3 e o "Every engine").
-  if (kling4Promo) for (const plan of plans) plan.perks = [KLING4_PAID_COPY.offer, ...plan.perks.filter((perk) => !perk.startsWith('Kling 4.0 directed film scenes') && perk !== 'Every engine incl. MiniMax H3')]
+  if (kling4Promo) for (const plan of plans) plan.perks = [KLING4_PAID_COPY.offer, ...plan.perks.filter((perk) => !perk.startsWith('Kling 4.0 directed film scenes') && perk !== 'Standard and Kling 4.0 films')]
 
   return (
     <div

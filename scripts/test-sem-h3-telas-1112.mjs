@@ -20,6 +20,9 @@ function allowedChoices(load) {
   assert.equal(policy.isPublicFilmEngine('hollywood'), true)
   assert.equal(policy.isPublicFilmEngine('seedance'), true)
   assert.deepEqual(Array.from(policy.publicFilmDurations([15, 30, 35, 60, 90])), [15, 30, 35, 60], 'duration cap')
+  assert.equal(policy.capNewFilmDuration(90), 60, 'old URL duration is capped')
+  assert.equal(policy.capNewFilmDuration(60), 60)
+  assert.equal(policy.capNewFilmDuration(15), 15)
   assert.deepEqual(Array.from(editor.motoresOpcionais(state), item => item.key), ['hollywood'])
   for (const key of ['seedance', 'hollywood']) {
     assert(editor.duracoesDoMotor(key, true).includes(60), `retain 60 s for ${key}`)
@@ -34,6 +37,11 @@ function wired(read) {
   const generate = read(generator)
   const handle = generate.split('async function handleGenerate() {')[1]?.split('setScriptLinkRejected(false)')[0]
   assert.match(handle ?? '', /if \(duration > MAX_NEW_FILM_SECONDS\) \{[\s\S]*?setDuration\(MAX_NEW_FILM_SECONDS\)[\s\S]*?return\s*\}/, 'reject long legacy request before dispatch')
+  assert.match(generate, /setDuration\(capNewFilmDuration\(handoff\.duration\)\)/, 'old URL duration is capped on arrival')
+  assert.match(generate, /setDuration\(capNewFilmDuration\(draft\.duration as Duration\)\)/, 'checkout restores capped duration')
+  assert.match(generate, /if \(legacyDurationNeedsReview && !confirmouNaRevisao\) \{\s*studioAutoFirePendingRef.current = false\s*return/, 'old URL cannot auto-dispatch')
+  assert.match(generate, /const urlPickedEngine = \(urlEnginePick === 'fast' \|\| isPublicFilmEngine\(urlEnginePick\)\)/, 'retired engines cannot override plan defaults')
+  assert.doesNotMatch(generate, /'SEEDANCE 1\.5', 'MINIMAX H3'/, 'payment modals show current engines')
   assert.match(generate, /publicFilmDurations\(supportedDurationsFor\('seedance'\)\)/, 'generator options')
   assert.match(read(studio), /ENGINES\.filter\(\(e\) => isPublicFilmEngine\(e\.key\) && \(!episodeHandoff/, 'studio picker')
   assert.doesNotMatch(read(studio), /onClick=\{\(\) => setDuration\(90\)/, 'no 90-second button')
@@ -62,6 +70,9 @@ for (const [file, from, to, failure] of [
   [generator, 'if (duration > MAX_NEW_FILM_SECONDS)', 'if (false)', /reject long legacy request/],
   [studio, 'isPublicFilmEngine(e.key) && (!episodeHandoff', '(!episodeHandoff', /studio picker/],
   [simple, 'setDuracao(Math.min(saved.duration, MAX_NEW_FILM_SECONDS))', 'setDuracao(saved.duration)', /resume caps saved duration/],
+  [generator, 'setDuration(capNewFilmDuration(handoff.duration))', 'setDuration(handoff.duration)', /old URL duration is capped on arrival/],
+  [generator, 'if (legacyDurationNeedsReview && !confirmouNaRevisao)', 'if (false)', /old URL cannot auto-dispatch/],
+  [generator, "const urlPickedEngine = (urlEnginePick === 'fast' || isPublicFilmEngine(urlEnginePick))", "const urlPickedEngine = (urlEnginePick === 'h3' || isPublicFilmEngine(urlEnginePick))", /retired engines cannot override plan defaults/],
 ]) {
   const mutant = mutation(file, from, to)
   assert.throws(() => wired(path => mutant[path] ?? source(path)), failure)

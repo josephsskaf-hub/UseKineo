@@ -1,6 +1,6 @@
 'use client'
 
-import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
+import { publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 
 // The Film box uses the same Studio draft and generation handoff. More edits optional settings in place.
 import { useFilmAdvanced } from './FilmAdvancedSettings'
@@ -97,7 +97,7 @@ export function chipsDoFilme(c: CaixaNaMoldura, advanced: ReturnType<typeof useF
 
 export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: { c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean }) {
   const advanced = useFilmAdvanced(c)
-  const standardOffer = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount && !advanced.starActive && !advanced.blocked ? standardFilm15Offer(c.duracao, c.formato) : null
+  const standardOffer = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount && !advanced.starActive && !advanced.blocked ? publicStandardShortFilmLabel(c.duracao, c.formato) : null
   const exemplos = CREATE_EXAMPLES.film
   const [ativo, setAtivo] = useState<ExemploDaCaixa | null>(null)
   const palco = ativo ?? exemplos[0] ?? null
