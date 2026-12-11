@@ -21,14 +21,15 @@ const ESTILO = 'photorealistic, ultra-detailed, same photorealistic look in ever
 const REF = 'google/gemini-omni-flash/v1.2/reference-to-video'
 const I2V = 'google/gemini-omni-flash/v1.2/image-to-video'
 const DESCRICAO = 'a man in his forties with short black hair, light stubble, navy blazer over a white shirt'
+const CASA = { casaExata: true }
 const still = (i) => `https://v3b.fal.media/files/b/still-${i}.png`
 const cenas = (frases) => frases.map((f, i) => ({ prompt: `Depict this exact action and setting: ${f} Mouth closed, no speaking.`, voiceover: f, seconds: 7, stillUrl: still(i) }))
 const F40 = ['A tech chief returns to lead his company with a salary of one dollar.', 'He gave up millions in stock awards.', 'The company faces scrutiny over chip exports.', 'Regulators tightened the rules on sales abroad.', 'The story is far from over.']
 const B65 = ['Under a crescent moon, a young man walks to the old mosque.', 'He opens a worn calendar of the lunar months.', 'He reads quietly by the window as the sun sets.', 'He closes the book and looks at the sky.', 'Remember what is established, and follow for part two.']
-const args = (frases, extra = {}) => ({ modo: 'public', casaExata: false, ehStandard: true, estrelaAtiva: false, segundosAlvo: 35, aspecto: '9:16', cenas: cenas(frases), narracaoCompleta: frases.join(' '), estiloVisual: ESTILO, referencias: [], guias0812: true, ...extra })
-const despacha = async (D, frases, revisar, falhaRef = false) => {
+const args = (frases, extra = {}) => ({ modo: 'public', casaExata: true, ehStandard: true, estrelaAtiva: false, segundosAlvo: 35, aspecto: '9:16', cenas: cenas(frases), narracaoCompleta: frases.join(' '), estiloVisual: ESTILO, referencias: [], guias0812: true, ...extra })
+const despacha = async (D, frases, revisar, falhaRef = false, casa = true) => {
   const enviados = []
-  const res = await D.despacharOmniMultiBloco0612({ ...args(frases), submit: async (input, model) => {
+  const res = await D.despacharOmniMultiBloco0612({ ...args(frases, { casaExata: casa }), submit: async (input, model) => {
     if (falhaRef && model === REF) { const e = new Error('422'); e.http = 422; throw e }
     enviados.push({ model, input: JSON.parse(JSON.stringify(input)) }); return { requestId: `r${enviados.length}`, model }
   }, ...(revisar ? { revisarBlocos1112: revisar } : {}) })
@@ -43,7 +44,7 @@ async function bateria(muts = {}) {
   const P = carrega(MOD, muts), D = carrega(DESP, muts), J = carrega(JUIZ, muts)
   const rota = (() => { const s = fs.readFileSync(ROTA, 'utf8').replace(/\r\n/g, '\n'); return muts[ROTA] ? muts[ROTA](s) : s })()
   const r = {}
-  r.P1_chave_public = P.PROTAGONISTA_POR_STILL_1112 === 'public' && P.protagonistaPorStillLigado1112('public', false) && !P.protagonistaPorStillLigado1112('off', true) && P.protagonistaPorStillLigado1112('internal', true) && !P.protagonistaPorStillLigado1112('internal', false)
+  r.P1_chave_internal = P.PROTAGONISTA_POR_STILL_1112 === 'internal' && !P.protagonistaPorStillLigado1112('internal', false) && P.protagonistaPorStillLigado1112('public', false) && !P.protagonistaPorStillLigado1112('off', true) && P.protagonistaPorStillLigado1112('internal', true) && !P.protagonistaPorStillLigado1112('internal', false)
   // P2 — o defeito de hoje: sem o conserto, 3 blocos i2v com 3 stills diferentes
   const antes = await despacha(D, F40, null)
   r.P2_antes_cada_bloco_seu_still = antes.enviados.length === 3 && antes.enviados.every((x) => x.model === I2V) && new Set(antes.enviados.map((x) => x.input.image_url)).size === 3
@@ -65,14 +66,17 @@ async function bateria(muts = {}) {
   r.P4_fora_da_parte1_ou_sem_protagonista = fora.res.stillComoReferencia1112 === 0 && fora.enviados.every((x) => x.model === I2V) && semProt.res.stillComoReferencia1112 === 0 && semProt.enviados.every((x) => x.model === I2V)
   const b = (input) => ({ model: I2V, input })
   const base3 = [b({ prompt: 'H\n0-5 s (shot 1, hard cut): x', image_url: still(0) }), b({ prompt: 'H\n0-5 s (shot 1, hard cut): y', image_url: still(1) }), b({ prompt: 'H\n0-5 s (shot 1, hard cut): z', image_url: still(2) })]
-  r.P5_portas = P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true })?.trocados.join() === '1,2' &&
-    P.blocosComStillDoProtagonista1112([{ model: REF, input: { prompt: 'H', image_urls: [still(9)] } }, ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true }) === null &&
-    P.blocosComStillDoProtagonista1112([...base3.slice(0, 2), { model: REF, input: { prompt: 'H\nz', image_urls: [still(9)] } }], { descricao: DESCRICAO, naParte1: true }) === null &&
-    P.blocosComStillDoProtagonista1112([b({ prompt: 'H\nx' }), ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true }) === null &&
-    P.blocosComStillDoProtagonista1112([b({ prompt: 'H\nx', image_url: 'http://inseguro/x.png' }), ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true }) === null &&
-    P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true }, { modo: 'off' }) === null &&
-    P.blocosComStillDoProtagonista1112(base3, { descricao: '', naParte1: true }) === null &&
-    P.blocosComStillDoProtagonista1112(base3.slice(0, 1), { descricao: DESCRICAO, naParte1: true }) === null
+  r.P5_portas = P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true }, CASA)?.trocados.join() === '1,2' &&
+    P.blocosComStillDoProtagonista1112([{ model: REF, input: { prompt: 'H', image_urls: [still(9)] } }, ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112([...base3.slice(0, 2), { model: REF, input: { prompt: 'H\nz', image_urls: [still(9)] } }], { descricao: DESCRICAO, naParte1: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112([b({ prompt: 'H\nx' }), ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112([b({ prompt: 'H\nx', image_url: 'http://inseguro/x.png' }), ...base3.slice(1)], { descricao: DESCRICAO, naParte1: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112(base3, { descricao: DESCRICAO, naParte1: true }, { modo: 'off', casaExata: true }) === null &&
+    P.blocosComStillDoProtagonista1112(base3, { descricao: '', naParte1: true }, CASA) === null &&
+    P.blocosComStillDoProtagonista1112(base3.slice(0, 1), { descricao: DESCRICAO, naParte1: true }, CASA) === null
+  // P9 — chave 'internal': o cliente (conta fora da casa) segue com o despacho de antes — cada bloco com o seu still
+  const cliente = await despacha(D, F40, revisor(J), false, false)
+  r.P9_cliente_fica_como_antes = cliente.res?.ok === true && cliente.res.stillComoReferencia1112 === 0 && cliente.enviados.every((x) => x.model === I2V) && new Set(cliente.enviados.map((x) => x.input.image_url)).size === 3
   // P6 — a fal recusa a referência (4xx): o bloco volta ao SEU still (i2v) e só a linha REFERENCES sai; G2 e a ficha do juiz ficam
   const recusa = await despacha(D, F40, revisor(J), true)
   r.P6_recusa_volta_ao_still_proprio = recusa.res?.ok === true && recusa.res.fallbacksSemRef === 2 && recusa.enviados.length === 3 &&
@@ -92,7 +96,8 @@ async function bateria(muts = {}) {
 
 const troca = (rel, de, para) => ({ [rel]: (s) => { if (s.split(de).length !== 2) throw new Error(`âncora do mutante ausente: ${de.slice(0, 70)}`); return s.replace(de, para) } })
 const MUTANTES = {
-  M1_chave_off: troca(MOD, "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'public'", "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'off'"),
+  M13_chave_public_sem_prova: troca(MOD, "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'internal'", "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'public'"),
+  M1_chave_off: troca(MOD, "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'internal'", "export const PROTAGONISTA_POR_STILL_1112: ModoProtagonistaPorStill1112 = 'off'"),
   M2_ignora_parte1: troca(MOD, 'if (!descricao || protagonista.naParte1 !== true || blocos.length < 2) return null', 'if (!descricao || blocos.length < 2) return null'),
   M3_mantem_still_proprio: troca(MOD, "    return { model: GEMINI_OMNI_REF_MODEL_0212, input: { ...resto, prompt: novoPrompt, image_urls: [still] } }", "    return { model: GEMINI_OMNI_REF_MODEL_0212, input: { ...b.input, prompt: novoPrompt, image_urls: [still] } }"),
   M4_sem_ficha_no_texto: troca(MOD, "const novoPrompt = [`${cabecalho.replace(/\\s+$/, '')} ${clausula}`, ...planos].join('\\n')", 'const novoPrompt = prompt'),
