@@ -12,6 +12,7 @@ import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
+import ArrivalFold from '@/components/seo/ArrivalFold'
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home (no lugar dos 3 exemplos velhos)
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO, VITRINE_LINHA_PT } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
 import ExitIntentOffer from '@/components/ExitIntentOffer'
@@ -86,21 +87,53 @@ export default function GeradorDeShortsPage() {
     })),
   }
 
+  const heading = (
+    <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.9rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0', fontFamily: 'var(--font-display), var(--font-inter), sans-serif' }}>
+      {heroV2 ? 'Crie um Short vertical narrado sem aparecer' : 'Crie um Short sem aparecer — grátis'}
+    </h1>
+  )
+  const topicForm = (
+    <TopicGeneratorForm
+      campaign={CAMPAIGN}
+      source={CAMPAIGN}
+      formId={FORM_ID}
+      language="pt"
+      examples={[
+        'A ilha que ninguém pode visitar',
+        'O hábito que deixa as pessoas pobres sem perceber',
+        'Por que a IA está mudando o trabalho de todo mundo',
+      ]}
+      copy={heroV2 ? {
+        label: 'Sobre o que será o seu Short?',
+        placeholder: 'Ex.: a ilha proibida que aparece no mapa',
+        submit: 'Criar meu Short →',
+        examplesLabel: 'Ideias prontas',
+        note: 'Sua ideia vai direto para o editor. Contas novas elegíveis em países compatíveis testam o primeiro filme de 15 s com marca d’água sem cartão.',
+      } : {
+        label: 'Sobre o que vai ser o seu Short grátis?',
+        placeholder: 'Ex.: a ilha proibida que aparece no mapa',
+        submit: 'Criar meu Short grátis',
+        examplesLabel: 'Ideias prontas',
+        note: `Sua ideia atravessa o cadastro e vira o seu ${FILME_GRATIS}.`,
+      }}
+    />
+  )
+  const pricing = <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ display: 'inline-block', border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: '12px 20px', borderRadius: 980, textDecoration: 'none' }}>Ver planos e preços →</Link>
+  const citedAnswer = <ChatgptCitaAnswer0712 path="/gerador-de-shorts-gratis" />
+
   return (
     <main lang="pt-BR" data-idea-first={heroV2 ? "gerador" : undefined} className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-inter), system-ui, -apple-system, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       {heroV2 && <style dangerouslySetInnerHTML={{ __html: IDEA_FIRST_CSS }} />}
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       <div style={{ maxWidth: 880, margin: '0 auto', padding: heroV2 ? '18px 20px 88px' : '64px 20px 88px' }}>
+        {heroV2 ? <ArrivalFold heading={heading} form={topicForm} plans={<>{pricing}<a href={`#${SCRIPT_HANDOFF_ID}`}>Já tem roteiro? Cole aqui ↓</a></>} /> : (
+        <>
         <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 750, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0A5CFF', border: '1px solid rgba(10,92,255,0.35)', background: '#E8EFFF', borderRadius: 999, padding: '6px 12px' }}>
           Gerador de Shorts com IA
         </span>
-        <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.9rem)', fontWeight: 650, lineHeight: 1.1, margin: '18px 0 0', fontFamily: 'var(--font-display), var(--font-inter), sans-serif' }}>
-          {heroV2 ? 'Crie um Short vertical narrado sem aparecer' : 'Crie um Short sem aparecer — grátis'}
-        </h1>
-        <ChatgptCitaAnswer0712 path="/gerador-de-shorts-gratis" />
-        {!heroV2 && (
-          <>
+        {heading}
+        {citedAnswer}
         <BuyerBatch2Lead page="pt" />
         <BuyerLead2011 kind="portuguese" />
         <CitationDirectAnswer page="portuguese" />
@@ -117,64 +150,17 @@ export default function GeradorDeShortsPage() {
             </a>
           }
         />
-          </>
-        )}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: heroV2 ? 14 : 12, alignItems: 'center', margin: '14px 0 0' }}>
-          <Link
-            href="/pricing"
-            data-kineo="hero-pricing-shortcut"
-            style={{
-              display: 'inline-block',
-              border: '1px solid #D2D2CD',
-              color: '#0E1116',
-              fontWeight: 750,
-              padding: '12px 20px',
-              borderRadius: 980,
-              textDecoration: 'none',
-            }}
-          >
-            Ver planos e preços →
-          </Link>
-          {heroV2 && (
-            <a href={`#${SCRIPT_HANDOFF_ID}`} style={{ color: '#0A5CFF', fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
-              Já tem roteiro? Cole aqui ↓
-            </a>
-          )}
-        </div>
-
-        <TopicGeneratorForm
-          campaign={CAMPAIGN}
-          source={CAMPAIGN}
-          formId={FORM_ID}
-          language="pt"
-          examples={[
-            'A ilha que ninguém pode visitar',
-            'O hábito que deixa as pessoas pobres sem perceber',
-            'Por que a IA está mudando o trabalho de todo mundo',
-          ]}
-          copy={heroV2 ? {
-            label: 'Sobre o que será o seu Short?',
-            placeholder: 'Ex.: a ilha proibida que aparece no mapa',
-            submit: 'Criar meu Short →',
-            examplesLabel: 'Ideias prontas',
-            note: 'Sua ideia vai direto para o editor. Contas novas elegíveis em países compatíveis testam o primeiro filme de 15 s com marca d’água sem cartão.',
-          } : {
-            label: 'Sobre o que vai ser o seu Short grátis?',
-            placeholder: 'Ex.: a ilha proibida que aparece no mapa',
-            submit: 'Criar meu Short grátis',
-            examplesLabel: 'Ideias prontas',
-            note: `Sua ideia atravessa o cadastro e vira o seu ${FILME_GRATIS}.`,
-          }}
-        />
-
-        {heroV2 && (
-          <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
-            Escreva uma ideia ou cole seu roteiro e o Kineo gera cenas 9:16, voz em português, legendas sincronizadas e música opcional em um MP4 pronto para postar.
-          </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: '14px 0 0' }}>{pricing}</div>
+        {topicForm}
+        </>
         )}
         {heroV2 ? (
           <>
-            <PaginaClaraVitrine titulo="Feito com Kineo (usekineo.com)" linha={VITRINE_LINHA_PT} align="left" />
+            <PaginaClaraVitrine titulo="Feito com Kineo (usekineo.com)" linha={VITRINE_LINHA_PT} align="left" hideEngineBadges />
+            {citedAnswer}
+            <p data-kineo="hero-v2-lead" style={{ ...p, fontSize: '1.06rem', margin: '14px 0 0', maxWidth: 720 }}>
+              Escreva uma ideia ou cole seu roteiro e o Kineo gera cenas 9:16, voz em português, legendas sincronizadas e música opcional em um MP4 pronto para postar.
+            </p>
             <BuyerBatch2Lead page="pt" />
             <BuyerLead2011 kind="portuguese" />
             <CitationDirectAnswer page="portuguese" />

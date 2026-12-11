@@ -68,9 +68,9 @@ checa('Veo (sem buyPage) segue como antes', /href="\/pricing"[\s\S]*See plans &a
 const ordem = (p, a, b) => { const s = rd(p); const i = s.indexOf(a); const j = s.indexOf(b); return i >= 0 && j >= 0 && i < j }
 checa('state: compra antes de "Key findings"', ordem('app/state-of-ai-shorts-2026/page.tsx', '<BuyCreatorCta page="state_of_ai"', '>Key findings<'))
 checa('text-to-video: compra antes da ponte e do formulário', ordem('app/text-to-video-shorts/page.tsx', '<BuyCreatorCta', '<PaidSeedanceBridge from="text_to_video_shorts"') && ordem('app/text-to-video-shorts/page.tsx', '<BuyCreatorCta', '<TextToVideoIntentForm'))
-checa('free generator: compra antes do formulário', ordem('app/free-ai-shorts-generator/page.tsx', '<BuyCreatorCta', '<TopicGeneratorForm'))
-checa('nicho: compra antes do formulário', ordem('app/free-ai-shorts/[niche]/page.tsx', '<BuyCreatorCta', '<TopicGeneratorForm'))
-checa('gerador pt: compra antes do formulário', ordem('app/gerador-de-shorts-gratis/page.tsx', '<BuyCreatorCta', '<TopicGeneratorForm'))
+checa('free generator: primeira caixa antes da compra', ordem('app/free-ai-shorts-generator/page.tsx', '<ArrivalFold', '<BuyCreatorCta'))
+checa('nicho: primeira caixa antes da compra', ordem('app/free-ai-shorts/[niche]/page.tsx', '<ArrivalFold', '<BuyCreatorCta'))
+checa('gerador pt: primeira caixa antes da compra', ordem('app/gerador-de-shorts-gratis/page.tsx', '<ArrivalFold', '<BuyCreatorCta'))
 checa('state: a ponte da primeira dobra é a PAGA (vídeo real + preço)', /const seedanceBridge = !enginePaused\(ENGINES\.seedance\.param\) \? <PaidSeedanceBridge from="state_of_ai" \/> : null/.test(rd('app/state-of-ai-shorts-2026/page.tsx')))
 
 console.log('== 2. o checkout aplica o WELCOME20 sozinho no Creator mensal (logado ou convidado) ==')
