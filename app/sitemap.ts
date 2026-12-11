@@ -146,6 +146,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const reviewed1012 = new Set([
     '/best-ai-shorts-generators',
     '/faceless-video-generator',
+    '/free-ai-shorts/cartoon',
     '/ai-video-generator/seedance',
     '/gerador-de-shorts-gratis',
     '/text-to-video-shorts',
@@ -157,7 +158,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ])
   const withFlux = entries.map(entry => {
     if (reviewed1012.has(new URL(entry.url).pathname)) {
-      const review = new Date(new URL(entry.url).pathname === '/how-much-do-instagram-reels-pay' ? '2026-12-10T17:55:00.000Z' : '2026-12-10T12:00:00.000Z')
+      const path = new URL(entry.url).pathname
+      const review = new Date(path === '/free-ai-shorts/cartoon' ? '2026-12-11T02:50:00.000Z' : path === '/how-much-do-instagram-reels-pay' ? '2026-12-10T17:55:00.000Z' : '2026-12-10T12:00:00.000Z')
       return entry.lastModified && new Date(entry.lastModified) >= review ? entry : { ...entry, lastModified: review }
     }
     if (!CITATION_FILM_REVIEW_PATHS.has(new URL(entry.url).pathname)) return entry

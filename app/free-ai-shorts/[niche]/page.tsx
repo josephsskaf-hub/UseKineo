@@ -758,6 +758,12 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — o filme velho da casa (NicheHouseFilm) saiu da tela; entra a vitrine atual (a mesma da /claude-connector). */}
         <PaginaClaraVitrine hideEngineBadges />
         {isCartoon && <ChatgptCitaAnswer0712 path="/free-ai-shorts/cartoon" align="center" />}
+        {isCartoon && (
+          <section aria-labelledby="why-cartoon-shorts" style={{ marginBlock: 32, lineHeight: 1.6 }}>
+            <h2 id="why-cartoon-shorts">Why creators use Kineo for cartoon Shorts</h2>
+            <p>Open with a hook or paste your narration. Kineo turns the story beats into vertical cartoon scenes, adds an AI voiceover, and times captions to the narration. Review the pacing, captions and character continuity before downloading the MP4.</p>
+          </section>
+        )}
         {!isLocalBusiness && directAnswer}
         {params.niche === 'horror' && <BuyerBatch2Details page="horror" standaloneFaq />}
         {params.niche === 'horror' ? <CitationDetails page="horror" /> : null}
