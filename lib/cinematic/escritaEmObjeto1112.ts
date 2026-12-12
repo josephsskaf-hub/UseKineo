@@ -31,7 +31,7 @@ import { cenaComAcaoLigada1112, encurtaFichasAteCaber1112, vinculoCurto1112 } fr
 
 export type ModoEscritaEmObjeto1112 = 'off' | 'internal' | 'public'
 export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'
-export const ESCRITA_EM_OBJETO_1112_VERSAO = 'escrita_em_objeto_1112_v3' // v2: KINEO-ESCRITA-VOLTA-1112 · v3: KINEO-ESCRITA-V3-1112
+export const ESCRITA_EM_OBJETO_1112_VERSAO = 'escrita_em_objeto_1112_v4' // v2: KINEO-ESCRITA-VOLTA-1112 · v3: KINEO-ESCRITA-V3-1112 · v4: KINEO-ESCRITA-V4-1112
 export const MAX_PALAVRAS_LEGIVEIS_1112 = 4
 export const CLAUSULA_ESCRITA_BORRADA_1112 = 'Any writing in this shot stays blurred, never legible.'
 export const ACAO_SEM_A_FALA_1112 = 'the moment itself, without any visible writing'
@@ -71,7 +71,7 @@ const SUJEITO_QUE_FALA_1112_RE = /^\s*(?:(?:and|then|now|e|ent[ãa]o)\s+)?(?:he|
 // KINEO-ESCRITA-V3-1112 [VOLTA do kineo 3d 21:07 + sonda da CEO, CEO 21:36] — o objeto de escrita tem de SER o sujeito de says/diz: o núcleo do
 // sintagma logo antes do verbo, tirados os complementos de lugar ("by the door", "da porta", "on the phone"). Objeto que é complemento de outro
 // verbo ("Jo holds a note … and says", "Mom reads the letter and says", "O menino segura o cartaz e diz") não conta. Na dúvida é FALA.
-const COMPLEMENTO_DE_LUGAR_1112_RE = /\s+(?:on|in|at|by|near|with|from|of|over|under|above|below|behind|beside|inside|outside|across|along|against|next\s+to|on\s+top\s+of|da|do|das|dos|de|na|no|nas|nos|em|sobre|perto\s+d[aoe]s?|ao\s+lado\s+d[aoe]s?|acima\s+d[aoe]s?|atr[áa]s\s+d[aoe]s?|junto\s+(?:[àa]s?|aos?|d[aoe]s?)|[àa]s|à|aos?|pel[ao]s?|entre|sob)(?:\s+(?:the|a|an|his|her|their|its|this|that|one|o|a|os|as|um|uma|sua|seu))?(?:\s+(?!(?:and|e|but|mas|then)(?=\s|$))[\p{L}\p{N}'’-]+){1,3}\s*$/iu
+const COMPLEMENTO_DE_LUGAR_1112_RE = /\s+(?:on|in|at|by|near|with|from|of|over|under|above|below|behind|beside|inside|outside|across|along|against|next\s+to|on\s+top\s+of|da|do|das|dos|de|na|no|nas|nos|em|sobre|perto\s+d[aoe]s?|ao\s+lado\s+d[aoe]s?|acima\s+d[aoe]s?|atr[áa]s\s+d[aoe]s?|junto\s+(?:[àa]s?|aos?|d[aoe]s?)|[àa]s|à|aos?|pel[ao]s?|entre|sob|com)(?:\s+(?:the|a|an|his|her|their|its|this|that|one|o|a|os|as|um|uma|sua|seu))?(?:\s+(?!(?:and|e|but|mas|then)(?=\s|$))[\p{L}\p{N}'’-]+){1,3}\s*$/iu
 const ADVERBIO_ANTES_DO_VERBO_1112_RE = /\s+(?:still|clearly|now|also|simply|only|just|boldly|plainly|ainda|claramente|agora|tamb[ée]m|s[óo])\s*$/iu
 function sujeitoEhEscrita1112(antes: string): boolean {
   let sintagma = (antes.split(/[.;!?]\s/u).pop() ?? '').replace(PROTECAO_1112_RE, ' ').replace(/[\s,:]+$/u, '')
@@ -143,7 +143,8 @@ export function escritaEmObjetoNoPlano1112(plano: string, narracao: string, teto
     return fica(caps) ? m : ''
   })
   t = t.replace(/\u0000\s+(?:and|e)\s+/gu, ' ') // (1) o verbo de fala e o 'and' seguinte saem juntos
-  t = t.replace(/,?\s+(?:and|e)\s+\u0001/gu, '').replace(/\u0001/gu, '') // (3) o verbo de fala no fim da frase sai com o 'and' de antes
+  // KINEO-ESCRITA-V4-1112 [sonda da CEO 21:44] — sem o 'and' antes, a frase fica só com o sujeito ('Depict…: Jo.'): o plano ganha o momento
+  t = t.replace(/,?\s+(?:and|e)\s+\u0001/gu, '').replace(/\s*\u0001/gu, `, ${ACAO_SEM_A_FALA_1112}`) // (3) o verbo de fala no fim da frase sai com o 'and' de antes
   // FALA: as aspas soltas saem da imagem (ficam na voz e na legenda); as que a ESCRITA guardou legíveis ficam
   t = t.replace(ASPAS_SOLTAS_1112_RE, (m, a, b, d, e) => { const q = String(a ?? b ?? d ?? e ?? '').trim(); if (legiveis.includes(q)) return m; c.textosTirados++; return '' })
   const mexeu = t !== plano

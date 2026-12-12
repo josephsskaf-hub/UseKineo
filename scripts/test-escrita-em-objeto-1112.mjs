@@ -107,7 +107,7 @@ async function bateria(muts = {}, dry = false) {
   const jo = await despacha(D, ['Jo opens the front door after a long day.', 'Jo says "I am home" and drops the keys.', 'The dog runs to greet Jo.', 'They sit together on the old sofa.', 'The house is quiet again.'])
   r.E15_fala_nao_vira_legivel = jo.res?.ok === true && !jo.texto.includes('I am home') && !jo.texto.includes('spelled exactly') && jo.texto.includes('Jo drops the keys') &&
     pl('Jo says "I am home" and drops the keys.', 'Jo says "I am home" and drops the keys.') === `Jo drops the keys. ${NAO_LEGIVEL}` &&
-    pl('She says I AM HOME.', 'She says I AM HOME.') === `She. ${NAO_LEGIVEL}` && // v3: o verbo de fala órfão sai
+    pl('She says I AM HOME.', 'She says I AM HOME.') === `She, the moment itself, without any visible writing. ${NAO_LEGIVEL}` && // v4: o verbo órfão sai e a frase ganha o momento
     pl('The old sign by the door says EXIT in red letters.', 'The old sign by the door says EXIT.').includes('Only "EXIT" is legible, spelled exactly') &&
     pl('A note on the fridge says "Back at six".', 'Mom left a note.') === `A note on the fridge. ${NAO_LEGIVEL}` &&
     !pl('She holds the letter and says "I love you".', 'She says "I love you".').includes('spelled exactly') // sujeito que fala, mesmo com a carta na oração
@@ -129,18 +129,19 @@ async function bateria(muts = {}, dry = false) {
     pl('Um barco chamado “Estrela” balança no cais.') === 'Um barco chamado Estrela balança no cais.'
   const SEM_ESCRITA = ['He notes the time on his watch.', 'Three high notes ring out in the hall.', 'The letter carrier walks up the path.', 'He books a flight on the old sofa.', 'Emma notes the time.', 'She quickly signs to her deaf brother.', 'At dawn, he books a flight home.']
   const COM_ESCRITA = ['She reads the letter by the window.', 'Sticky notes cover the fridge door.', 'He opens a book on the desk.', 'A sign hangs above the stall.']
-  r.E19_falso_objeto = SEM_ESCRITA.every((p) => pl(p) === p) && COM_ESCRITA.every((p) => pl(p).endsWith(NAO_LEGIVEL)) && E.ESCRITA_EM_OBJETO_1112_VERSAO === 'escrita_em_objeto_1112_v3'
+  r.E19_falso_objeto = SEM_ESCRITA.every((p) => pl(p) === p) && COM_ESCRITA.every((p) => pl(p).endsWith(NAO_LEGIVEL)) && E.ESCRITA_EM_OBJETO_1112_VERSAO === 'escrita_em_objeto_1112_v4'
 
   // KINEO-ESCRITA-V3-1112 [VOLTA do kineo 3d 21:07 + sonda da CEO, CEO 21:36]
   // E21 — o objeto de escrita só manda quando É o sujeito de says/diz; complemento de outro verbo ou "on the phone" = fala (os 5 casos)
   const V3_FALA = [
     ['Jo holds a note in one hand and says "I am home".', 'Jo holds a note in one hand.'],
     ['Mom reads the letter and says "I love you".', 'Mom reads the letter.'],
-    ['The man on the phone says "Come now".', 'The man on the phone.'],
+    ['The man on the phone says "Come now".', 'The man on the phone, the moment itself, without any visible writing.'],
     ['Grandpa closes the book and says "Goodnight".', 'Grandpa closes the book.'],
     ['O menino segura o cartaz e diz "Obrigado".', 'O menino segura o cartaz.'],
-    ['Holding a letter, Jo says "Hi there".', 'Holding a letter, Jo.'], // o objeto antes do sujeito: mata M32
-    ['He, letter in hand, says "Hi there".', 'He, letter in hand.'], // pronome sem coordenada: mata M17
+    ['Holding a letter, Jo says "Hi there".', 'Holding a letter, Jo, the moment itself, without any visible writing.'], // o objeto antes do sujeito: mata M32
+    ['He, letter in hand, says "Hi there".', 'He, letter in hand, the moment itself, without any visible writing.'],
+    ['A mulher com o jornal diz "Bom dia".', 'A mulher com o jornal, the moment itself, without any visible writing.'], // KINEO-ESCRITA-V4-1112: "com" é complemento (sonda da CEO 21:44) // pronome sem coordenada: mata M17
   ]
   const V3_ESCRITA = [['The old sign by the door says EXIT in red letters.', 'EXIT'], ['A placa da porta diz SAÍDA.', 'SAÍDA'], ['The note on the fridge says "Back at six".', 'Back at six'], ['The screen still says ERROR.', 'ERROR']]
   r.E21_sujeito_de_says = V3_FALA.every(([p, esperado]) => pl(p, p) === `${esperado} ${NAO_LEGIVEL}`) &&
@@ -156,7 +157,9 @@ async function bateria(muts = {}, dry = false) {
     reproc === 'The wooden sign reads EXIT. Only "EXIT" is legible, spelled exactly; any other writing stays blurred. Mouth closed, no speaking.' &&
     E.escritaEmObjetoNoPlano1112(reproc, 'The wooden sign reads EXIT.', 512).plano === reproc
   // E23 — verbo de fala órfão: "Jo says." e "She says HELLO and smiles." não sobram; antes de complemento ele fica
-  r.E23_verbo_orfao = pl('Jo says "I am home".', 'x') === `Jo. ${NAO_LEGIVEL}` && pl('She says HELLO and smiles.', 'x') === `She smiles. ${NAO_LEGIVEL}` && pl('Jo says "hi" to Mom.', 'x') === `Jo says to Mom. ${NAO_LEGIVEL}`
+  r.E23_verbo_orfao = pl('Jo says "I am home".', 'x') === `Jo, the moment itself, without any visible writing. ${NAO_LEGIVEL}` &&
+    pl('Depict this exact action and setting: Jo says "I am home". Mouth closed, no speaking.', 'Jo says "I am home".') === `Depict this exact action and setting: Jo, the moment itself, without any visible writing. ${NAO_LEGIVEL} Mouth closed, no speaking.` &&
+    E.ESCRITA_EM_OBJETO_1112_VERSAO === 'escrita_em_objeto_1112_v4' && pl('She says HELLO and smiles.', 'x') === `She smiles. ${NAO_LEGIVEL}` && pl('Jo says "hi" to Mom.', 'x') === `Jo says to Mom. ${NAO_LEGIVEL}`
 
   // KINEO-CENA-COM-ACAO-1112 — E20 a cláusula não corta a ação nem o vínculo da referência (a ficha encurta antes, depois o vínculo)
   const FICHA = 'Main character in the foreground of this shot, clearly visible and doing the action: Mara, a tall woman in her forties with short silver hair, a long green wool coat with brass buttons, a red knitted scarf, brown leather boots, round tortoiseshell glasses and a silver ring on her left hand, always carrying a worn canvas satchel over one shoulder.'
@@ -219,6 +222,8 @@ const MUTANTES = {
   M33_idempotente_cego: { [MOD]: troca("    t = t.replace(CLAUSULAS_1112_RE, '').replace(/\\s{2,}/g, ' ').trim()\n", "    return { plano: t, contagem: c }\n") },
   M34_orfao_fica: { [MOD]: troca("return '\\u0001' // no fim", "return tiraCitacao(m).replace(/[\\s:,]+$/u, '') // no fim") },
   M35_and_de_antes_fica: { [MOD]: troca("  t = t.replace(/,?\\s+(?:and|e)\\s+\\u0001/gu, '')", "  t = t") },
+  M37_sem_com: { [MOD]: troca('|entre|sob|com)', '|entre|sob)') }, // KINEO-ESCRITA-V4-1112
+  M38_sujeito_sem_momento: { [MOD]: troca(".replace(/\\s*\\u0001/gu, `, ${ACAO_SEM_A_FALA_1112}`)", ".replace(/\\u0001/gu, '')") },
   M36_sem_adverbio: { [MOD]: troca("  sintagma = sintagma.replace(ADVERBIO_ANTES_DO_VERBO_1112_RE, '')\n", '') },
   M28_acao_cortada: { [MOD]: troca('  if (cps(corpoCabe) + ponto(corpoCabe) > espaco && cenaComAcaoLigada1112()) {', '  if (false) {') },
   M29_vinculo_nao_encurta: { [MOD]: troca('    if (cps(corpoCabe) + ponto(corpoCabe) > espaco) corpoCabe = vinculoCurto1112(corpoCabe)\n', '') },
