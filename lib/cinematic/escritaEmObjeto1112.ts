@@ -27,7 +27,7 @@
 
 export type ModoEscritaEmObjeto1112 = 'off' | 'internal' | 'public'
 export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'
-export const ESCRITA_EM_OBJETO_1112_VERSAO = 'escrita_em_objeto_1112_v2' // v2: KINEO-ESCRITA-VOLTA-1112
+export const ESCRITA_EM_OBJETO_1112_VERSAO = 'escrita_em_objeto_1112_v3' // v2: KINEO-ESCRITA-VOLTA-1112 · v3: KINEO-ESCRITA-V3-1112
 export const MAX_PALAVRAS_LEGIVEIS_1112 = 4
 export const CLAUSULA_ESCRITA_BORRADA_1112 = 'Any writing in this shot stays blurred, never legible.'
 export const ACAO_SEM_A_FALA_1112 = 'the moment itself, without any visible writing'
@@ -64,10 +64,26 @@ const NOME_ENTRE_ASPAS_1112_RE = new RegExp(String.raw`\b((?:named|called|call|k
 // by the door says EXIT"); gente ou bicho que fala ("Jo says 'I am home'") é FALA: a citação sai da imagem e nunca vira texto legível.
 const VERBO_DE_FALA_1112_RE = /\b(?:says?|saying|said|diz(?:endo)?)\b/iu
 const SUJEITO_QUE_FALA_1112_RE = /^\s*(?:(?:and|then|now|e|ent[ãa]o)\s+)?(?:he|she|they|we|i|you|someone|everyone|nobody|ele|ela|eles|elas|algu[ée]m|todos)\b/iu
+// KINEO-ESCRITA-V3-1112 [VOLTA do kineo 3d 21:07 + sonda da CEO, CEO 21:36] — o objeto de escrita tem de SER o sujeito de says/diz: o núcleo do
+// sintagma logo antes do verbo, tirados os complementos de lugar ("by the door", "da porta", "on the phone"). Objeto que é complemento de outro
+// verbo ("Jo holds a note … and says", "Mom reads the letter and says", "O menino segura o cartaz e diz") não conta. Na dúvida é FALA.
+const COMPLEMENTO_DE_LUGAR_1112_RE = /\s+(?:on|in|at|by|near|with|from|of|over|under|above|below|behind|beside|inside|outside|across|along|against|next\s+to|on\s+top\s+of|da|do|das|dos|de|na|no|nas|nos|em|sobre|perto\s+d[aoe]s?|ao\s+lado\s+d[aoe]s?|acima\s+d[aoe]s?|atr[áa]s\s+d[aoe]s?|junto\s+(?:[àa]s?|aos?|d[aoe]s?)|[àa]s|à|aos?|pel[ao]s?|entre|sob)(?:\s+(?:the|a|an|his|her|their|its|this|that|one|o|a|os|as|um|uma|sua|seu))?(?:\s+(?!(?:and|e|but|mas|then)(?=\s|$))[\p{L}\p{N}'’-]+){1,3}\s*$/iu
+const ADVERBIO_ANTES_DO_VERBO_1112_RE = /\s+(?:still|clearly|now|also|simply|only|just|boldly|plainly|ainda|claramente|agora|tamb[ée]m|s[óo])\s*$/iu
 function sujeitoEhEscrita1112(antes: string): boolean {
-  const oracao = (antes.split(/[.;!?]\s/u).pop() ?? '').replace(PROTECAO_1112_RE, ' ')
-  if (SUJEITO_QUE_FALA_1112_RE.test(oracao)) return false
-  return OBJETO_DE_ESCRITA_1112_RE.test(semFalsoObjeto1112(oracao))
+  let sintagma = (antes.split(/[.;!?]\s/u).pop() ?? '').replace(PROTECAO_1112_RE, ' ').replace(/[\s,:]+$/u, '')
+  if (SUJEITO_QUE_FALA_1112_RE.test(sintagma)) return false
+  sintagma = sintagma.replace(ADVERBIO_ANTES_DO_VERBO_1112_RE, '')
+  for (let i = 0; i < 3; i++) { const sem = sintagma.replace(COMPLEMENTO_DE_LUGAR_1112_RE, ''); if (sem === sintagma) break; sintagma = sem }
+  const nucleo = /([\p{L}'’-]+)\s*$/u.exec(sintagma)?.[1] ?? ''
+  if (!nucleo) return false // "… and says": o núcleo é "and" (coordenada), não objeto: fala
+  return new RegExp(`^(?:${OBJETO_DE_ESCRITA_1112_RE.source.replace(/^\\b|\\b$/g, '')})$`, 'iu').test(nucleo)
+}
+// (3) KINEO-ESCRITA-V3-1112 — o verbo de fala sem a citação: com "and" depois sai junto do "and"; no fim da frase sai sozinho; antes de
+// complemento ("says to Mom") fica, sem a citação
+function semFala1112(m: string, depois: string, tiraCitacao: (x: string) => string): string {
+  if (/^\s+(?:and|e)\s/iu.test(depois)) return '\u0000'
+  if (/^\s*(?:[.!?…;]|$)/u.test(depois)) return '\u0001' // no fim: sai o verbo, e o "and" que vinha antes dele
+  return tiraCitacao(m).replace(/[\s:,]+$/u, '')
 }
 // (2) KINEO-ESCRITA-VOLTA-1112 — com texto pedido legível, a exceção SUBSTITUI a proteção geral daquele plano (nunca as duas juntas)
 const PROIBICAO_DE_TEXTO_1112_RES: ReadonlyArray<RegExp> = [
@@ -114,15 +130,16 @@ export function escritaEmObjetoNoPlano1112(plano: string, narracao: string, teto
   t = t.replace(NOME_ENTRE_ASPAS_1112_RE, (m, antes, a, b, d, e) => `${antes}${String(a ?? b ?? d ?? e ?? '').trim()}`) // (a) KINEO-ESCRITA-ASPAS-1112
   t = t.replace(ESCRITA_COM_DOIS_PONTOS_1112_RE, (m, obj, a, b, d, e) => (fica(a ?? b ?? d ?? e ?? '') ? m : `${obj}: its handwritten words`))
   t = t.replace(ESCRITA_COM_VERBO_1112_RE, (m, a, b, d, e, off: number, s: string) => {
-    if (VERBO_DE_FALA_1112_RE.test(m) && !sujeitoEhEscrita1112(s.slice(0, off))) { c.textosTirados++; return /^\s+(?:and|e)\s/iu.test(s.slice(off + m.length)) ? '\u0000' : m.replace(new RegExp(ASPAS_1112, 'u'), '').replace(/[\s:,]+$/u, '') } // (1) fala: 'Jo says "I am home" and drops' → 'Jo drops'
+    if (VERBO_DE_FALA_1112_RE.test(m) && !sujeitoEhEscrita1112(s.slice(0, off))) { c.textosTirados++; return semFala1112(m, s.slice(off + m.length), (x) => x.replace(new RegExp(ASPAS_1112, 'u'), '')) } // (1) fala: 'Jo says "I am home" and drops' → 'Jo drops'
     return fica(a ?? b ?? d ?? e ?? '') ? m : ''
   })
-  t = t.replace(/\u0000\s+(?:and|e)\s+/gu, ' ') // (1) o verbo de fala e o 'and' seguinte saem juntos
   t = t.replace(CAIXA_ALTA_1112_RE, (m, caps, off: number, s: string) => {
     if (!/[A-ZÀ-ÖØ-Þ]{2,}/u.test(caps)) return m
-    if (!sujeitoEhEscrita1112(s.slice(0, off))) { c.textosTirados++; return m.slice(0, m.length - caps.length).replace(/[\s:,]+$/u, '') } // (1) fala em caixa alta
+    if (!sujeitoEhEscrita1112(s.slice(0, off))) { c.textosTirados++; return semFala1112(m, s.slice(off + m.length), (x) => x.slice(0, x.length - caps.length)) } // (1) fala em caixa alta
     return fica(caps) ? m : ''
   })
+  t = t.replace(/\u0000\s+(?:and|e)\s+/gu, ' ') // (1) o verbo de fala e o 'and' seguinte saem juntos
+  t = t.replace(/,?\s+(?:and|e)\s+\u0001/gu, '').replace(/\u0001/gu, '') // (3) o verbo de fala no fim da frase sai com o 'and' de antes
   // FALA: as aspas soltas saem da imagem (ficam na voz e na legenda); as que a ESCRITA guardou legíveis ficam
   t = t.replace(ASPAS_SOLTAS_1112_RE, (m, a, b, d, e) => { const q = String(a ?? b ?? d ?? e ?? '').trim(); if (legiveis.includes(q)) return m; c.textosTirados++; return '' })
   const mexeu = t !== plano
@@ -138,7 +155,12 @@ export function escritaEmObjetoNoPlano1112(plano: string, narracao: string, teto
   if (temObjeto) c.planosComObjeto++
   c.textosPedidosLegiveis = legiveis.length
   if (legiveis.length > 0) t = semProibicaoDeTexto1112(t) // (2) KINEO-ESCRITA-VOLTA-1112
-  if (t.includes('legible, spelled exactly; any other writing stays blurred.') || t.includes(CLAUSULA_ESCRITA_BORRADA_1112)) return { plano: t, contagem: c } // idempotente
+  // (2) KINEO-ESCRITA-V3-1112 — idempotente só com a MESMA decisão: se agora há texto pedido legível e o plano veio com o borrão (ou outra lista
+  // legível) de uma passada anterior (o juiz reescreveu "The wooden sign reads EXIT"), a cláusula velha sai e a nova entra
+  if (legiveis.length > 0) {
+    if (t.includes(clausulaSoEssasPalavras1112(legiveis))) return { plano: t, contagem: c }
+    t = t.replace(CLAUSULAS_1112_RE, '').replace(/\s{2,}/g, ' ').trim()
+  } else if (t.includes('legible, spelled exactly; any other writing stays blurred.') || t.includes(CLAUSULA_ESCRITA_BORRADA_1112)) return { plano: t, contagem: c } // idempotente
   const precisaClausula = legiveis.length > 0 || ((temObjeto || escritaVista || c.textosTirados > 0) && !JA_PROTEGIDO_1112_RE.test(t))
   if (!precisaClausula) return { plano: mexeu ? t : plano, contagem: c }
   const clausula = legiveis.length > 0 ? clausulaSoEssasPalavras1112(legiveis) : CLAUSULA_ESCRITA_BORRADA_1112

@@ -107,7 +107,7 @@ async function bateria(muts = {}, dry = false) {
   const jo = await despacha(D, ['Jo opens the front door after a long day.', 'Jo says "I am home" and drops the keys.', 'The dog runs to greet Jo.', 'They sit together on the old sofa.', 'The house is quiet again.'])
   r.E15_fala_nao_vira_legivel = jo.res?.ok === true && !jo.texto.includes('I am home') && !jo.texto.includes('spelled exactly') && jo.texto.includes('Jo drops the keys') &&
     pl('Jo says "I am home" and drops the keys.', 'Jo says "I am home" and drops the keys.') === `Jo drops the keys. ${NAO_LEGIVEL}` &&
-    pl('She says I AM HOME.', 'She says I AM HOME.') === `She says. ${NAO_LEGIVEL}` &&
+    pl('She says I AM HOME.', 'She says I AM HOME.') === `She. ${NAO_LEGIVEL}` && // v3: o verbo de fala órfão sai
     pl('The old sign by the door says EXIT in red letters.', 'The old sign by the door says EXIT.').includes('Only "EXIT" is legible, spelled exactly') &&
     pl('A note on the fridge says "Back at six".', 'Mom left a note.') === `A note on the fridge. ${NAO_LEGIVEL}` &&
     !pl('She holds the letter and says "I love you".', 'She says "I love you".').includes('spelled exactly') // sujeito que fala, mesmo com a carta na oração
@@ -129,7 +129,34 @@ async function bateria(muts = {}, dry = false) {
     pl('Um barco chamado “Estrela” balança no cais.') === 'Um barco chamado Estrela balança no cais.'
   const SEM_ESCRITA = ['He notes the time on his watch.', 'Three high notes ring out in the hall.', 'The letter carrier walks up the path.', 'He books a flight on the old sofa.', 'Emma notes the time.', 'She quickly signs to her deaf brother.', 'At dawn, he books a flight home.']
   const COM_ESCRITA = ['She reads the letter by the window.', 'Sticky notes cover the fridge door.', 'He opens a book on the desk.', 'A sign hangs above the stall.']
-  r.E19_falso_objeto = SEM_ESCRITA.every((p) => pl(p) === p) && COM_ESCRITA.every((p) => pl(p).endsWith(NAO_LEGIVEL)) && E.ESCRITA_EM_OBJETO_1112_VERSAO === 'escrita_em_objeto_1112_v2'
+  r.E19_falso_objeto = SEM_ESCRITA.every((p) => pl(p) === p) && COM_ESCRITA.every((p) => pl(p).endsWith(NAO_LEGIVEL)) && E.ESCRITA_EM_OBJETO_1112_VERSAO === 'escrita_em_objeto_1112_v3'
+
+  // KINEO-ESCRITA-V3-1112 [VOLTA do kineo 3d 21:07 + sonda da CEO, CEO 21:36]
+  // E21 — o objeto de escrita só manda quando É o sujeito de says/diz; complemento de outro verbo ou "on the phone" = fala (os 5 casos)
+  const V3_FALA = [
+    ['Jo holds a note in one hand and says "I am home".', 'Jo holds a note in one hand.'],
+    ['Mom reads the letter and says "I love you".', 'Mom reads the letter.'],
+    ['The man on the phone says "Come now".', 'The man on the phone.'],
+    ['Grandpa closes the book and says "Goodnight".', 'Grandpa closes the book.'],
+    ['O menino segura o cartaz e diz "Obrigado".', 'O menino segura o cartaz.'],
+    ['Holding a letter, Jo says "Hi there".', 'Holding a letter, Jo.'], // o objeto antes do sujeito: mata M32
+    ['He, letter in hand, says "Hi there".', 'He, letter in hand.'], // pronome sem coordenada: mata M17
+  ]
+  const V3_ESCRITA = [['The old sign by the door says EXIT in red letters.', 'EXIT'], ['A placa da porta diz SAÍDA.', 'SAÍDA'], ['The note on the fridge says "Back at six".', 'Back at six'], ['The screen still says ERROR.', 'ERROR']]
+  r.E21_sujeito_de_says = V3_FALA.every(([p, esperado]) => pl(p, p) === `${esperado} ${NAO_LEGIVEL}`) &&
+    V3_ESCRITA.every(([p, w]) => pl(p, p).includes(`Only "${w}" is legible, spelled exactly`))
+  const mae = await despacha(D, ['Mom comes home after the night shift.', 'Mom reads the letter and says "I love you".', 'The kids run to hug her.', 'They eat breakfast together.', 'The morning light fills the kitchen.'])
+  r.E21b_despacho_real = mae.res?.ok === true && !mae.texto.includes('I love you') && !mae.texto.includes('spelled exactly') && mae.texto.includes('Mom reads the letter.')
+  // E22 — depois do juiz: a decisão nova (legível) troca o borrão da passada anterior; repetir não muda nada
+  const juizExit = async (e) => ({ prompts: e.blocos.map((b) => b.prompt.split('\n').map((l) => (l.includes('old wooden sign') && /hard cut\): /.test(l) ? l.replace(/(hard cut\): )/, '$1The wooden sign reads EXIT. ') : l)).join('\n')), narracoes: e.blocos.map((b) => b.narracaoDoBloco), protagonista: null })
+  const exitJuiz = await despacha(D, ['The alarm stops and the building goes silent.', 'Ana runs past an old wooden sign by the stairs, the EXIT is close.', 'She pushes the heavy door open.', 'Cold air hits her face.', 'Outside, the city is still asleep.'], juizExit)
+  const planoJ = planos(exitJuiz.texto).find((l) => l.includes('reads EXIT')) ?? ''
+  const reproc = E.escritaEmObjetoNoPlano1112('The wooden sign reads EXIT. Any writing in this shot stays blurred, never legible. Mouth closed, no speaking.', 'The wooden sign reads EXIT.', 512).plano
+  r.E22_juiz_troca_o_borrao = planoJ.includes('Only "EXIT" is legible, spelled exactly') && !planoJ.includes(NAO_LEGIVEL) &&
+    reproc === 'The wooden sign reads EXIT. Only "EXIT" is legible, spelled exactly; any other writing stays blurred. Mouth closed, no speaking.' &&
+    E.escritaEmObjetoNoPlano1112(reproc, 'The wooden sign reads EXIT.', 512).plano === reproc
+  // E23 — verbo de fala órfão: "Jo says." e "She says HELLO and smiles." não sobram; antes de complemento ele fica
+  r.E23_verbo_orfao = pl('Jo says "I am home".', 'x') === `Jo. ${NAO_LEGIVEL}` && pl('She says HELLO and smiles.', 'x') === `She smiles. ${NAO_LEGIVEL}` && pl('Jo says "hi" to Mom.', 'x') === `Jo says to Mom. ${NAO_LEGIVEL}`
 
   // E14 — 'off' = o pedido de antes (código de a18761c84), byte a byte
   if (!muts.__semOff) {
@@ -164,8 +191,8 @@ const MUTANTES = {
   // KINEO-ESCRITA-VOLTA-1112
   M14_fala_vira_escrita: { [MOD]: troca('if (VERBO_DE_FALA_1112_RE.test(m) && !sujeitoEhEscrita1112(s.slice(0, off)))', 'if (false)') },
   M15_caixa_alta_fala_vira_escrita: { [MOD]: troca('    if (!sujeitoEhEscrita1112(s.slice(0, off))) { c.textosTirados++;', '    if (false) { c.textosTirados++;') },
-  M16_placa_vira_fala: { [MOD]: troca('  return OBJETO_DE_ESCRITA_1112_RE.test(semFalsoObjeto1112(oracao))\n', '  return false\n') },
-  M17_pronome_e_objeto: { [MOD]: troca('  if (SUJEITO_QUE_FALA_1112_RE.test(oracao)) return false\n', '') },
+  M16_placa_vira_fala: { [MOD]: troca("  return new RegExp(`^(?:${OBJETO_DE_ESCRITA_1112_RE.source.replace(/^\\\\b|\\\\b$/g, '')})$`, 'iu').test(nucleo)", '  return false') }, // reancorado na v3
+  M17_pronome_e_objeto: { [MOD]: troca('  if (SUJEITO_QUE_FALA_1112_RE.test(sintagma)) return false\n', '') }, // reancorado na v3
   M18_protecao_e_excecao_juntas: { [MOD]: troca('  if (legiveis.length > 0) t = semProibicaoDeTexto1112(t) // (2) KINEO-ESCRITA-VOLTA-1112\n', '') },
   M19_tira_protecao_sempre: { [MOD]: troca('  if (legiveis.length > 0) t = semProibicaoDeTexto1112(t)', '  t = semProibicaoDeTexto1112(t)') },
   M20_ponto_nao_reservado: { [MOD]: troca('  if (cps(corpoCabe) + ponto(corpoCabe) > espaco) {', '  if (cps(corpoCabe) > espaco) {') },
@@ -176,6 +203,13 @@ const MUTANTES = {
   M25_sem_nome_proprio: { [MOD]: troca(".replace(FALSO_OBJETO_NOME_1112_RE, ' ')", '') },
   M26_sem_pronome: { [MOD]: troca("s.replace(FALSO_OBJETO_PRONOME_1112_RE, ' ')", 's') },
   M27_and_fica: { [MOD]: troca("  t = t.replace(/\\u0000\\s+(?:and|e)\\s+/gu, ' ')", "  t = t.replace(/\\u0000/gu, 'says')") },
+  // KINEO-ESCRITA-V3-1112
+  M31_sem_tirar_lugar: { [MOD]: troca("  for (let i = 0; i < 3; i++) { const sem = sintagma.replace(COMPLEMENTO_DE_LUGAR_1112_RE, ''); if (sem === sintagma) break; sintagma = sem }\n", '') },
+  M32_qualquer_objeto_na_oracao: { [MOD]: troca("  return new RegExp(`^(?:${OBJETO_DE_ESCRITA_1112_RE.source.replace(/^\\\\b|\\\\b$/g, '')})$`, 'iu').test(nucleo)", "  return OBJETO_DE_ESCRITA_1112_RE.test(sintagma)") },
+  M33_idempotente_cego: { [MOD]: troca("    t = t.replace(CLAUSULAS_1112_RE, '').replace(/\\s{2,}/g, ' ').trim()\n", "    return { plano: t, contagem: c }\n") },
+  M34_orfao_fica: { [MOD]: troca("return '\\u0001' // no fim", "return tiraCitacao(m).replace(/[\\s:,]+$/u, '') // no fim") },
+  M35_and_de_antes_fica: { [MOD]: troca("  t = t.replace(/,?\\s+(?:and|e)\\s+\\u0001/gu, '')", "  t = t") },
+  M36_sem_adverbio: { [MOD]: troca("  sintagma = sintagma.replace(ADVERBIO_ANTES_DO_VERBO_1112_RE, '')\n", '') },
   M13_protegido_repete: { [MOD]: troca('&& !JA_PROTEGIDO_1112_RE.test(t))', ')') },
 }
 let mortos = 0
