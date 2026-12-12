@@ -12,6 +12,7 @@ import { trackCheckoutClick } from '@/lib/trackClick'
 import { trackEvent } from '@/lib/analytics'
 import Studio50OfferBanner from '@/components/Studio50OfferBanner'
 import Offer290RescueCard from '@/components/Offer290RescueCard' // KINEO-AVULSO-290-2CHECKOUT-0111
+import { useEpisodeReturn } from '@/components/studio/useEpisodeReturn'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import {
   AUTOPILOT_PILOT_DAYS,
@@ -81,6 +82,7 @@ function CheckoutCancelledContent() {
   // buyer who already abandoned once and taps it twice created two Stripe
   // sessions and saw no feedback at all in between.
   const checkout = useCheckoutLaunch('checkout_cancelled')
+  const episode = useEpisodeReturn(false)
   // KINEO-CANCEL-REASON-2026-08-03 — ver comentário no bloco do survey.
   const [reasonSent, setReasonSent] = useState<string | null>(null)
   const [trialResumeProbe, setTrialResumeProbe] = useState<{
@@ -253,7 +255,7 @@ function CheckoutCancelledContent() {
   const firstDeliveryHref = `/studio/create?engine=seedance&duration=${TRIAL_FIRST_DELIVERY_DURATION}&intent_campaign=${TRIAL_FIRST_DELIVERY_VERSION}`
 
   const startSavedCheckout = () => {
-    const started = checkout.launch(checkoutSelection, retryHref, {
+    const started = checkout.launch(checkoutSelection, episode.retry(retryHref), {
       tier,
       billing,
       checkout_product: autopilotReturn?.kind ?? 'self_serve',
@@ -279,7 +281,7 @@ function CheckoutCancelledContent() {
 
   const startDownshiftCheckout = (placement: 'primary' | 'objection' | 'alternative') => {
     if (!cheaperTier) return
-    const started = checkout.launch(cheaperTier, cheaperHref, {
+    const started = checkout.launch(cheaperTier, episode.retry(cheaperHref), {
       tier: cheaperTier,
       billing: 'monthly',
       intro: Boolean(cheaperIntro),
@@ -389,6 +391,9 @@ function CheckoutCancelledContent() {
             {cancelledPrimary === 'first_delivery' ? 'You can try Kineo before deciding.' : 'Payment was not completed.'}
           </h1>
           <p style={{ marginTop: 10, fontSize: '0.95rem', color: 'var(--muted2)', lineHeight: 1.55 }}>Your card was not charged if checkout was not completed.</p>
+          {episode.href && (
+            <a href={episode.href} className="inline-flex min-h-11 items-center px-3 font-semibold underline">Back to your episode</a>
+          )}
           {/* KINEO-STUDIO50-2026-09-22 — quem acabou de desistir do checkout é exatamente a coorte da oferta. */}
           <Studio50OfferBanner surface="cancelled" />
           {/* KINEO-AVULSO-290-2CHECKOUT-0111 — quem acabou de voltar da Stripe sem pagar ganha a saída "só um filme, US$ 2,90,

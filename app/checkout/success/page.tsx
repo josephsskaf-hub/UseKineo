@@ -30,6 +30,9 @@ import { CARD_ENTRY_DRAFT_KEY, checkoutFilmDraftSummary } from '@/lib/growth/car
 import { editorCheckoutHref } from '@/lib/create/editorCheckoutReturn1112'
 // KINEO-PAREDE-V1-2026-09-23 — quem pagou na parede volta para o PRÓPRIO
 // roteiro, sem disparo automático (regra 18-19/09). Ver lib/growth/wallV1.ts.
+import { useEpisodeReturn } from '@/components/studio/useEpisodeReturn'
+import { EPISODE_REVIEW_1212 } from '@/lib/growth/episodeReview1212'
+import { attemptParam } from '@/lib/growth/episodeAttempt1212'
 import { episodePaymentParent, episodeStudioHref } from '@/lib/offers/episodePaymentReturn'
 import { WALL_V1_VERSION, checkoutSuccessResumeHref } from '@/lib/growth/wallV1'
 // KINEO-VERSAO-60S-2026-10-13 — quem comprou pela "versão de 60 s deste filme" volta ao Studio com o mesmo texto, Seedance,
@@ -67,6 +70,8 @@ const CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS = 15
 
 export default function CheckoutSuccessPage() {
   const router = useRouter()
+  const episode = useEpisodeReturn(true)
+  const [episodeAttempt, setEpisodeAttempt] = useState(false)
   const [countdown, setCountdown] = useState(15)
   const [topics, setTopics] = useState<ViralTopic[]>([])
   const [flow, setFlow] = useState<CheckoutSuccessFlow | null>(null)
@@ -103,6 +108,11 @@ export default function CheckoutSuccessPage() {
 
   useEffect(() => {
     const resolved = readCheckoutSuccessFlow(new URLSearchParams(window.location.search))
+    if (EPISODE_REVIEW_1212 && resolved.kind === 'self_serve' && new URLSearchParams(window.location.search).has(attemptParam)) {
+      setEpisodeAttempt(true)
+      setFlow(resolved)
+      return
+    }
     setEpisodeParent(episodePaymentParent(new URLSearchParams(window.location.search).get('episode_return')))
     setFlow(resolved)
     if (resolved.kind === 'self_serve') setEditorReturn(editorCheckoutHref())
@@ -290,6 +300,7 @@ export default function CheckoutSuccessPage() {
     // botão E relógio vão ao Studio com Seedance · 60 s · Let AI structure, e o Studio preenche o texto do filme e ESPERA.
     if (film60Pending && !editorReturn) destination = film60StudioHref()
     if (episodeParent) destination = episodeStudioHref(episodeParent)
+    if (episodeAttempt) destination = episode.resolved ? episode.href ?? '/library' : null
   }
   useEffect(() => {
     if (!autopilotReady || autopilotReadyEventSent.current) return
@@ -336,7 +347,7 @@ export default function CheckoutSuccessPage() {
   }, [selfServeReady, freshDraft])
 
   useEffect(() => {
-    if (!flow) return
+    if (!flow || (episodeAttempt && !episode.resolved)) return
     if (countdown <= 0) {
       if (destination) {
         router.push(destination)
@@ -358,7 +369,7 @@ export default function CheckoutSuccessPage() {
     }
     const timer = setTimeout(() => setCountdown((c) => c - 1), 1000)
     return () => clearTimeout(timer)
-  }, [countdown, destination, flow, isAutopilot, isSelfServe, router, selfServeState])
+  }, [countdown, destination, flow, isAutopilot, isSelfServe, router, selfServeState, episodeAttempt, episode.resolved])
 
   return (
     <main
@@ -508,7 +519,7 @@ export default function CheckoutSuccessPage() {
             atrasar, a página não redireciona e oferece uma consulta manual. */}
         {/* KINEO-SEM-AUTOSTART-POS-PAGAMENTO-2026-09-18 — o comprador abre o Studio com a caixa vazia e escolhe o
             motor; nada auto-inicia com tema da casa. Os cards antigos ficam atrás do interruptor. */}
-        {selfServeReady && credits !== null && !syncing && !CHECKOUT_SUCCESS_TOPIC_CARDS_ENABLED && (() => {
+        {!episodeAttempt && selfServeReady && credits !== null && !syncing && !CHECKOUT_SUCCESS_TOPIC_CARDS_ENABLED && (() => {
           const copy = checkoutSuccessFirstFilmCopy()
           return (
             <div data-kineo="primeiro-filme-sem-autostart" data-version={CHECKOUT_SUCCESS_FIRST_FILM_VERSION} style={{ marginTop: 22, textAlign: 'left' }}>
@@ -666,6 +677,8 @@ export default function CheckoutSuccessPage() {
                 {countdown > 0 ? 'Confirming access…' : 'Check access again'}
               </button>
             )
+          ) : selfServeReady && episodeAttempt && !episode.resolved ? (
+            <p role="status">Finding your episode…</p>
           ) : selfServeReady ? (
             <Link
               href={destination ?? '/studio'}
@@ -688,7 +701,8 @@ export default function CheckoutSuccessPage() {
                 letterSpacing: '-0.01em',
               }}
             >
-              {episodeParent ? 'Back to my episode →'
+              {episodeAttempt && !episode.href ? 'Back to Library →'
+                : episodeParent || episode.href ? 'Back to my episode →'
                 : editorReturn ? (editorReturn.startsWith('/create/cartoon?') ? 'Back to your cartoon →' : editorReturn.startsWith('/create/clip?') ? 'Back to your clip →' : 'Back to your film →')
                   : film60Pending ? 'Make the 60-second version →' : freshDraft ? 'Back to your script →' : 'Go to Generate Video'}
             </Link>

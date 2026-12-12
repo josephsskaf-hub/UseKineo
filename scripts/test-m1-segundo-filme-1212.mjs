@@ -24,15 +24,16 @@ function browser(replacements = {}) {
   return { review: load(reviewFile), routing: load(returnFile), advance: ms => { now += ms }, data }
 }
 
-const off = browser()
-assert.equal(off.review.EPISODE_REVIEW_1212, false, 'public release remains off')
+assert.equal(browser().review.EPISODE_REVIEW_1212, true, 'approved Library release')
+const off = browser({ [reviewFile]: source(reviewFile).replace('EPISODE_REVIEW_1212 = true', 'EPISODE_REVIEW_1212 = false') })
+assert.equal(off.review.EPISODE_REVIEW_1212, false, 'rollback switch')
 assert.equal(off.review.saveEpisodeReview(initial), false)
 assert.equal(off.review.episodeReviewBackFromPlans('owner-a', new URL(off.review.episodeReviewPlansHref(id), 'https://fixture.invalid').searchParams), null)
 assert.equal(off.routing.editorCheckoutHref(), null, 'off does not register the new return')
 off.routing.rememberEditorCheckout('film', id)
 assert.equal(off.routing.editorCheckoutHref(), '/create/film?checkout_return=' + id, 'existing return survives off')
 
-const on = source(reviewFile).replace('EPISODE_REVIEW_1212 = false', 'EPISODE_REVIEW_1212 = true')
+const on = source(reviewFile)
 
 function exercise(candidate = on) {
   const { review, routing, advance, data } = browser({ [reviewFile]: candidate })
@@ -118,4 +119,4 @@ assert.match(source('app/checkout/success/page.tsx'), /if \(editorReturn\) desti
 assert.doesNotMatch(source('app/checkout/cancelled/page.tsx'), /<EpisodeReviewReturn\b/)
 assert.match(source('app/pricing/PricingClient.tsx'), /<EpisodeReviewReturn \/>/)
 
-console.log('M1: release off, Plans return, owner isolation, complete draft and reconfirmation, no writer on open, 4 mutations')
+console.log('M1: public release and rollback, Plans return, owner isolation, complete draft and reconfirmation, no writer on open, 4 mutations')

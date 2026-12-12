@@ -1,3 +1,4 @@
+import { linkEpisodeAttempt } from '@/lib/growth/episodeAttemptServer1212'
 import { EPISODE_PAYMENT_CAMPAIGN, episodePaymentParent, episodeStudioHref } from '@/lib/offers/episodePaymentReturn'
 import { TOPUPS_LIVE } from '@/lib/checkoutPricing' // KINEO-PRECO-MERCADO-0411
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
@@ -3073,6 +3074,8 @@ async function buildAndRedirect(
     sessionParams.client_reference_id = rwReferral
   }
 
+  const episodeAttemptHash = linkEpisodeAttempt(req.nextUrl.searchParams, tier, billing, appUrl, sessionParams)
+
   // KINEO-CHECKOUT-IDEMPOTENCY-2026-07-15 — 19 of 37 historical expired
   // subscription sessions were repeats; one account created eight sessions in
   // three seconds. Deduplicate only identical purchase intent in a five-minute
@@ -3246,6 +3249,7 @@ async function buildAndRedirect(
         ? WELCOME20_AUTO_SOURCE
         : promisedPublicPromoVerified ? WELCOME20_REQUESTED_SOURCE : checkoutMetadata.public_promo_source ?? null,
       stripe_session_id: session.id,
+      ...(episodeAttemptHash ? { episode_attempt_hash: episodeAttemptHash } : {}),
       // KINEO-MENSAL-3H-0911 — os 30% do 1º mês (3 h da conta nova): aplicado ou o motivo de não ter sido; o fim da janela desta conta.
       monthly_first_month_3h_applied: monthlyFirstMonthApplied,
       monthly_first_month_3h: monthlyFirstMonth.reason,

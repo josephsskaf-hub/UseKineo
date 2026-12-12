@@ -2,10 +2,11 @@ import { escreverOrigemDoEpisodio } from '@/lib/proximoEpisodioLink'
 import { normalizeAspect, type Aspect } from '@/lib/aspect'
 import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
 
-export const EPISODE_REVIEW_1212 = false
+export const EPISODE_REVIEW_1212 = true
 export const EPISODE_REVIEW_PARAM = 'episode_review'
 const key = 'kineo:episode-review:1212:'
-const lifetime = 2 * 60 * 60_000
+export const EPISODE_REVIEW_TTL = 2 * 60 * 60_000
+const lifetime = EPISODE_REVIEW_TTL
 
 export type EpisodeReviewChoice = {
   engine: 'seedance' | 'hollywood'
