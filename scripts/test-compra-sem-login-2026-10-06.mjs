@@ -916,6 +916,11 @@ async function loggedPurchase(env, { email, query = 'tier=basic&billing=monthly&
 }
 const lastCreate = (env) => [...env.stripe.calls].reverse().find((c) => c.op === 'checkout.sessions.create') ?? null
 const creates = (env) => env.stripe.calls.filter((c) => c.op === 'checkout.sessions.create')
+if (process.argv.includes('--episodio-1212')) {
+  const { testEpisodeCheckout } = await import('./test-support/episode-checkout-1212.mjs')
+  await testEpisodeCheckout({ makeEnv, newBrowser, creates, fakeReq, requestBrowser, ORIGIN })
+  process.exit(0)
+}
 if (process.argv.includes('--portao-igual-1012')) {
   const { testPostCheckout } = await import('./test-support/checkout-post-igual-1012.mjs')
   await testPostCheckout({ makeEnv, newBrowser, creates, fakeReq, requestBrowser, ORIGIN })

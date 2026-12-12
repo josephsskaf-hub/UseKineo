@@ -1835,7 +1835,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
             </div>
           </section>
         )}
-        {myVids.length > 0 && <section className="composer-proposal-continuation" aria-label="Continue your videos">
+        {!reviewParent && myVids.length > 0 && <section className="composer-proposal-continuation" aria-label="Continue your videos">
 {myVids.length > 0 && (
             <div
               className="myv"
