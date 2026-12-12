@@ -137,8 +137,8 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
     return `${path}?${q}`
   }
 
-  function open(event: MouseEvent<HTMLAnchorElement>, destination: Destination) {
-    void trackEvent('organic_cta_clicked', { source: CARTOON_LANDING_CAMPAIGN, placement: `cartoon_${destination}`, destination: href(destination).split('?')[0] })
+  function open(event: MouseEvent<HTMLAnchorElement>, destination: Destination, position: 'primary' | 'secondary') {
+    void trackEvent('organic_cta_clicked', { source: CARTOON_LANDING_CAMPAIGN, placement: `cartoon_${destination}`, destination: href(destination).split('?')[0], cta_position: position })
     const text = idea.trim() ? idea : destination === 'film' ? ideas[0] : ''
     if (!text) return
     event.preventDefault()
@@ -187,9 +187,9 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
           <div className="nc-composer-row">
             <textarea id="niche-cartoon-idea" rows={1} value={idea} placeholder="e.g. A tiny dinosaur hears music at bedtime…" aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value); setIssue('') }} />
             {offer?.eligible === false ? (
-              <a className="niche-cartoon-primary" href={href('cartoon')} onClick={event => open(event, 'cartoon')}>Open Cartoon editor →</a>
+              <a className="niche-cartoon-primary" href={href('cartoon')} onClick={event => open(event, 'cartoon', 'primary')}>Open Cartoon editor →</a>
             ) : (
-              <a className="niche-cartoon-primary" data-cartoon-film-cta="" href={href('film')} onClick={event => open(event, 'film')}>
+              <a className="niche-cartoon-primary" data-cartoon-film-cta="" href={href('film')} onClick={event => open(event, 'film', 'primary')}>
                 {offer?.eligible === true ? 'Make my free cartoon-style film →' : 'Make my cartoon-style film →'}
               </a>
             )}
@@ -210,8 +210,8 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
       {price && tier && <p><strong>{TIER_NAMES[tier]} · {price} {offer?.currency.toUpperCase()}/month</strong> at the regular monthly price. It includes enough credits for a {seconds}-second cartoon.</p>}
       <p id="niche-cartoon-length">Cartoon accepts up to {KIDS_IDEA_MAX_CHARS} characters. Film accepts up to {FILM_IDEA_LIMIT} from this page.</p>
       <div className="niche-cartoon-actions">
-        <a href={href('plans')} onClick={event => open(event, 'plans')}>See Cartoon plans →</a>
-        <a href={href('cartoon')} onClick={event => open(event, 'cartoon')}>Open the paid Cartoon editor →</a>
+        <a href={href('plans')} onClick={event => open(event, 'plans', 'secondary')}>See Cartoon plans →</a>
+        <a href={href('cartoon')} onClick={event => open(event, 'cartoon', 'secondary')}>Open the paid Cartoon editor →</a>
       </div>
       {example.id === 'raposa-lanterna' && <div data-fox-frames="">
         <h2 className="nc-below-heading">One fox, two moments</h2>

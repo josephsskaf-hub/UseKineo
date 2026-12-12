@@ -170,9 +170,20 @@ async function handoffs(overrides = {}) {
   assertHandoff(cartoon, '/create/cartoon')
   assert.equal(cartoon.searchParams.get('volta'), '1')
   assert.equal(store.readCartoonReturn(cartoon.searchParams.get('draft'), null).idea, text)
+  const secondary = descend(paid.draw(), node => node.type === 'a' && node.props.href.startsWith('/create/cartoon?') && !node.props.className)
+  assert.ok(secondary, 'secondary Cartoon editor link')
+  secondary.props.onClick({ preventDefault() {} })
+  const secondaryCartoon = paid.actions.at(-1)
+  assertHandoff(secondaryCartoon, '/create/cartoon')
+  assert.equal(store.readCartoonReturn(secondaryCartoon.searchParams.get('draft'), null).idea, text)
+  const cartoonClicks = paid.events.filter(([name, event]) => name === 'organic_cta_clicked' && event.destination === '/create/cartoon')
+  assert.deepEqual(cartoonClicks.map(([, event]) => ({ placement: event.placement, position: event.cta_position })), [
+    { placement: 'cartoon_cartoon', position: 'primary' },
+    { placement: 'cartoon_cartoon', position: 'secondary' },
+  ], 'Cartoon editor clicks keep the existing placement and distinguish position')
   const tooLongForCartoon = 'ç'.repeat(301)
   edit(paid, tooLongForCartoon)
-  assert.equal(click(paid, '/pricing'), cartoon, 'Pricing does not redirect an oversized draft to Cartoon')
+  assert.equal(click(paid, '/pricing'), secondaryCartoon, 'Pricing does not redirect an oversized draft to Cartoon')
   assert.match(paid.html(), /Shorten your idea to 300 characters/)
   assert.match(paid.html(), /See plans in a new tab/)
   assert.equal(descend(paid.draw(), node => node.type === 'textarea').props.value, tooLongForCartoon)
@@ -264,4 +275,5 @@ await assert.rejects(handoffs(mutate(offer, "if (destination === 'plans' && draf
 await assert.rejects(handoffs(mutate(offer, '(draftIdea.owner === undefined && actor === null)', 'false')), /same visitor/)
 await assert.rejects(handoffs(mutate(offer, 'draftIdea.owner === actor', 'true')), /no draft crosses|expected values to be strictly equal/i)
 await assert.rejects(handoffs(mutate(offer, "q.set('billing', 'monthly')", "q.delete('billing')")), /CTA stays monthly/)
-console.log('Cartoon offer: 8 country inputs, shared SSR, settlement price + paid credits, editor before plans, monthly handoff, private drafts, typed lengths, account isolation, no storage, scoped metadata, 11 mutants.')
+await assert.rejects(handoffs(mutate(offer, 'cta_position: position', "cta_position: 'primary'")), /distinguish position/)
+console.log('Cartoon offer: 8 country inputs, shared SSR, settlement price + paid credits, editor before plans, CTA position, monthly handoff, private drafts, typed lengths, account isolation, no storage, scoped metadata, 12 mutants.')
