@@ -1,0 +1,95 @@
+.lp-screen {
+  max-width: 1500px; padding: 32px clamp(18px, 3vw, 52px); margin: auto;
+  color: var(--text); font-size: 14px; line-height: 1.42; font-variant-numeric: tabular-nums;
+}
+.lp-screen h1, .lp-screen p { margin: 0 }
+.lp-head, .lp-sync, .lp-sync span, .lp-pause, .lp-tabs button, .lp-tabs span,
+.lp-who, .lp-last, .lp-label, .lp-stage, .lp-wait { display: flex; align-items: center; gap: 8px }
+.lp-screen small, .lp-hint, .lp-none { display: block; color: var(--muted); font-size: 13px }
+.lp-screen svg { flex: none }
+.lp-head, .lp-last, .lp-tabs button { justify-content: space-between }
+.lp-sync { margin-top: 6px; gap: 12px; color: var(--warning); font-size: 13px; font-weight: 600 }
+.lp-sync small { font-weight: 400 }
+.lp-sync span::before, .lp-avatar i {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+}
+.lp-sync .lp-on { color: var(--success) }
+.lp-on::before { box-shadow: 0 0 0 4px #5fd4a419 }
+.lp-head button, .lp-tabs button {
+  background: var(--card); border: 1px solid var(--border2);
+  cursor: pointer; color: var(--text2); font: inherit; padding: 9px 15px; border-radius: 10px;
+}
+.lp-head button:hover, .lp-tabs button:hover { background: var(--card2) }
+.lp-tabs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 24px 0 10px }
+.lp-tabs button { padding: 15px 22px; border-radius: 14px; color: var(--muted); font-weight: 600 }
+.lp-tabs b { color: var(--text); font-size: 28px; line-height: 1.1 }
+.lp-tabs [aria-pressed=true] { color: #add0ff; border-color: #527bbb; background: var(--accent-soft) }
+.lp-screen .lp-hint { margin-bottom: 14px }
+.lp-person {
+  display: grid; grid-template-columns: 1.1fr .74fr 1fr 1.4fr; align-items: center;
+  background: var(--card); border: 1px solid var(--border); padding: 20px 0;
+  margin-bottom: 10px; border-radius: 16px;
+}
+.lp-person > div { min-width: 0; padding: 0 clamp(12px,1.2vw,22px) }
+.lp-who { gap: 12px }
+.lp-avatar {
+  display: grid; place-items: center; position: relative; flex: none;
+  width: 38px; height: 38px; border-radius: 50%; color: #bbd6ff; font-weight: 700;
+  background: #20314d; font-size: 16px;
+}
+.lp-avatar i { position: absolute; bottom: 0; right: 0; background: var(--success); width: 12px; height: 12px; border: 2px solid var(--card) }
+.lp-hidden .lp-avatar i { background: var(--muted) }
+.lp-who a { font-weight: 650; overflow-wrap: anywhere }
+.lp-who svg { vertical-align: middle; margin-left: 4px; color: var(--accent) }
+.lp-person small { margin-top: 3px }
+.lp-person strong { font-weight: 600; display: block }
+.lp-label { color: var(--muted); font-size: 12px; margin-bottom: 6px; font-weight: 500 }
+.lp-page strong { color: #a9caff }
+.lp-last { border-left: 1px solid var(--border2); gap: 12px }
+.lp-score { flex-shrink: 0; text-align: right }
+.lp-score b { font-size: 23px; letter-spacing: -.04em }
+.lp-score b span { font-size: 13px; color: var(--muted); font-weight: 500; letter-spacing: 0 }
+.lp-good b { color: var(--success) }
+.lp-low b { color: var(--danger) }
+.lp-wait { color: #f5c884; font-size: 12px; max-width: 100px; line-height: 1.35 }
+.lp-work:has(.lp-stage) .lp-label { display: none }
+.lp-stage { color: #9ec4ff; font-weight: 600; font-size: 12px; gap: 6px; margin-bottom: 6px }
+.lp-item + .lp-item { margin-top: 10px }
+.lp-empty { padding: 32px 18px; border: 1px solid var(--border); border-radius: 16px; text-align: center; background: var(--card) }
+.lp-info { font-size: 13px; color: var(--muted); margin-top: 18px; max-width: 72ch }
+.lp-info summary { cursor: pointer; padding: 8px 0; color: var(--accent) }
+.lp-info p { margin-top: 6px }
+@media (max-width: 1190px) {
+  .lp-person { grid-template-columns: 1fr 1.2fr; row-gap: 16px }
+  .lp-person > div { padding: 0 18px }
+}
+@media (max-width: 640px) {
+  .admin-porcelain:has(.lp-screen) .adm-sidebar { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 7px 12px 5px; gap: 5px }
+  .admin-porcelain:has(.lp-screen) .adm-exit { grid-area: 1/2; align-self: center; padding: 8px 0 }
+  .admin-porcelain:has(.lp-screen) .adm-navigation { grid-column: 1/-1; min-width: 0 }
+  .admin-porcelain:has(.lp-screen) .adm-topbar { display: none }
+  .lp-screen { padding: 20px 12px 36px }
+  .lp-head { padding: 0 3px }
+  .lp-head button { font-size: 13px; padding: 8px 12px }
+  .lp-sync, .lp-screen small, .lp-screen .lp-hint { font-size: 12px }
+  .lp-tabs { margin: 16px 0 8px; gap: 6px }
+  .lp-tabs button { flex-direction: column; align-items: start; padding: 10px 11px; gap: 5px; font-size: 12px }
+  .lp-tabs span { gap: 5px }
+  .lp-tabs b { font-size: 24px }
+  .lp-person { grid-template-columns: minmax(0,.82fr) minmax(0,1.18fr); padding: 14px 15px; row-gap: 13px }
+  .lp-person > div { padding: 0 }
+  .lp-who, .lp-last { grid-column: 1/-1 }
+  .lp-who { font-size: 15px }
+  .lp-last { border-left: 0; border-top: 1px solid var(--border); padding-top: 12px!important }
+  .lp-person .lp-work { border-left: 1px solid var(--border2); padding-left: 13px }
+  .lp-person .lp-page { padding-right: 9px }
+  .lp-work, .lp-page { align-self: stretch }
+  .lp-label, .lp-stage { margin-bottom: 3px }
+  .lp-score b { font-size: 25px }
+  .lp-person .lp-item small { font-size: 11px }
+}
+@media (max-width: 370px) {
+  .lp-tabs svg { display: none }
+  .lp-tabs button { padding: 9px }
+  .lp-head { flex-wrap: wrap }
+}
