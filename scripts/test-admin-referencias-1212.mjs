@@ -92,3 +92,50 @@ await assert.rejects(pulse(s=>s.replace('!isAdminEmail(user.email)','false')),/a
 await assert.rejects(pulse(s=>s.replace('!isInternalEmail(person.email)','true')),/distinct external browser accounts/)
 await assert.rejects(pulse(s=>s.replace('countsForOnline(row)','true')),/distinct external browser accounts/)
 console.log('PASS · weeks, missing data, grades, admin pulse, shared cache, denied and recovery · 6 mutants')
+
+async function firstPulse(mutate=s=>s) {
+  const file='components/admin/LiveNowData.tsx'
+  const page=fs.readFileSync('app/admin/page.tsx','utf8')
+  assert.match(page,/const initialReadAt = Date\.now\(\)\s+const data = await computeCeoData\(\)[\s\S]*<LiveNowProvider initialReadAt=\{initialReadAt\}>/,'server cutoff')
+  const js=ts.transpileModule(mutate(fs.readFileSync(file,'utf8')),{compilerOptions:{
+    module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022
+  }}).outputText
+  const reports=['kineo:business','kineo:growth']
+  async function probe(start,expected) {
+    const alerts=[],effects=[],timers=new Map()
+    let id=0,visibility, latest=start,requests=0
+    const document={visibilityState:'visible',addEventListener:(_,fn)=>{visibility=fn},removeEventListener:()=>{visibility=null}}
+    const window={dispatchEvent:e=>alerts.push(e.type),setTimeout(fn,ms){timers.set(++id,{fn,ms});return id},clearTimeout(k){timers.delete(k)}}
+    const react={createContext:()=>({Provider:'section'}),useEffect:fn=>effects.push(fn),useState:initial=>[initial,()=>{}]}
+    const out={},deps={react,'react/jsx-runtime':{jsx:()=>null,jsxs:()=>null},'@/lib/admin/visiblePolling':{startVisiblePolling:()=>()=>{}}}
+    const fetch=async url=>{assert.equal(url,'/api/admin/pulso');requests++;return {ok:true,json:async()=>latest}}
+    Function('require','exports','window','document','fetch',js)(k=>deps[k],out,window,document,fetch)
+    out.default({children:null,initialReadAt:100})
+    const cleanups=effects.map(f=>f())
+    const flush=()=>new Promise(resolve=>setImmediate(resolve))
+    await flush()
+    assert.deepEqual(alerts,expected,'first sample after SSR')
+    const [key,timer]=[...timers][0]
+    assert.equal(timer.ms,5000)
+    timers.delete(key)
+    await timer.fn()
+    assert.deepEqual(alerts,expected,'no duplicate signal')
+    document.visibilityState='hidden';visibility()
+    assert.equal(timers.size,0)
+    latest={...start,at:250,businessAt:210}
+    assert.equal(requests,2)
+    document.visibilityState='visible';visibility();await flush()
+    assert.deepEqual(alerts,[...expected,...reports],'change while hidden')
+    for(const stop of cleanups) stop?.()
+    assert.equal(timers.size,0)
+    assert.equal(visibility,null)
+  }
+  const empty={at:150,online:0,businessAt:0,checkoutAt:0}
+  await probe(empty,[])
+  await probe({...empty,businessAt:90,checkoutAt:70},[])
+  await probe({...empty,businessAt:110},reports)
+  await probe({...empty,checkoutAt:110},['kineo:growth'])
+}
+await firstPulse()
+await assert.rejects(firstPulse(s=>s.replace('last?.businessAt ?? initialReadAt','last?.businessAt ?? next.businessAt')),/first sample after SSR/)
+console.log('PASS · SSR gap, no earlier/duplicate signal, checkout only, return to tab and lost-signal mutant')

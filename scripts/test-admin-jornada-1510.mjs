@@ -433,7 +433,9 @@ function semMonitor(text, file) {
     // KINEO-ADMIN-3-FILTROS-0112 — re-ancorado: a mesma linha do monitor agora leva também o card de 3 filtros; sai inteira, como antes.
     "import LiveNowProvider from '@/components/admin/LiveNowData'",
     "import LiveNowPanel from '@/components/LiveNowPanel'",
-    '      <LiveNowProvider>',
+    // ADMIN-REFERENCIAS-1212: keep the exact SSR marker before the reads, including the prop.
+    '  const initialReadAt = Date.now()',
+    '      <LiveNowProvider initialReadAt={initialReadAt}>',
     '        <div className="fm-live-wrap" id="admin-live"><LiveNowPanel summaryAlreadyShown /></div>',
     '      </LiveNowProvider>',
     '        <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}',

@@ -20,7 +20,11 @@ interface LiveContext {
 const LiveNowContext = createContext<LiveContext>({ data: null, err: false })
 export const useLiveNow = () => useContext(LiveNowContext)
 
-export default function LiveNowProvider({ children, watch = true }: { children: ReactNode; watch?: boolean }) {
+export default function LiveNowProvider({ children, watch = true, initialReadAt = 0 }: {
+  children: ReactNode
+  watch?: boolean
+  initialReadAt?: number
+}) {
   const [data, setData] = useState<LiveData | null>(null)
   const [err, setErr] = useState(false)
   const [summary,setSummary] = useState<CeoData|null>()
@@ -57,12 +61,12 @@ export default function LiveNowProvider({ children, watch = true }: { children: 
           throw Error('Leitura inválida')
         setPulse(next)
         setPulseFailed(false)
-        // The first sample establishes the baseline. A new checkout only affects growth.
-        if(last) {
-          const business=next.businessAt>last.businessAt
-          if(business) window.dispatchEvent(new Event('kineo:business'))
-          if(business || next.checkoutAt>last.checkoutAt) window.dispatchEvent(new Event('kineo:growth'))
-        }
+        // Do not swallow a signup, payment or checkout between SSR and the first
+        // sample. On a rolling deploy with no cutoff, only a nonzero signal wakes us.
+        const business=next.businessAt>(last?.businessAt ?? initialReadAt)
+        const checkout=next.checkoutAt>(last?.checkoutAt ?? initialReadAt)
+        if(business) window.dispatchEvent(new Event('kineo:business'))
+        if(business || checkout) window.dispatchEvent(new Event('kineo:growth'))
         last=next
       } catch {
         if (!stopped && visible()) setPulseFailed(true)
@@ -91,7 +95,7 @@ export default function LiveNowProvider({ children, watch = true }: { children: 
       request?.abort()
       document.removeEventListener('visibilitychange',resume)
     }
-  },[watch])
+  },[watch,initialReadAt])
 
   useEffect(() => {
     let cancelled = false
