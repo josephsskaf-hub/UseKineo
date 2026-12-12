@@ -91,14 +91,14 @@ if (utmAssign) {
 }
 
 // ── 5. Precedência: referrer atestado vence o utm escrito no link ───────────
-const sourceAssign = src.match(/const\s+source\s*=\s*([^\n]+)/)
+const sourceAssign = src.match(/const\s+source\s*=\s*([^\n]+(?:\n[ \t]+[?:][^\n]+)*)/)
 check('source é derivado', Boolean(sourceAssign))
 if (sourceAssign) {
   const expr = sourceAssign[1]
   check(
     'referrerHost vem ANTES de utmSource na precedência',
-    /referrerHost\s*\?\?\s*utmSource/.test(expr),
-    `esperado \`referrerHost ?? utmSource\`, achado: ${expr.trim()}`,
+    /^isChatgptBusinessAgentLanding\(utmSource, utmCampaign\)\s*\?\s*CHATGPT_BUSINESS_AGENT_SOURCE\s*:\s*referrerHost\s*\?\?\s*\(utmSource === CHATGPT_BUSINESS_AGENT_SOURCE \? null : utmSource\)\s*\?\?\s*inferredSource$/.test(expr.trim()),
+    `esperado o par completo como única exceção ao referrer; achado: ${expr.trim()}`,
   )
 }
 

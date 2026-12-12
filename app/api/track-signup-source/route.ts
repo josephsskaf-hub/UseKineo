@@ -251,12 +251,7 @@ export async function POST(req: NextRequest) {
     }
     if (hasWatermarkCookie && !profileHasKnownOrigin && !requestHasKnownOrigin && !hasPaidClickOrigin) {
       patch.signup_utm_source = 'watermark'
-      const firstSource = patch.signup_utm_source ?? profile?.signup_utm_source
-    if (!profile?.utm_source && utm_source &&
-        (utm_source !== CHATGPT_BUSINESS_AGENT_SOURCE || firstSource === CHATGPT_BUSINESS_AGENT_SOURCE)) {
-      patch.utm_source = utm_source
-    }
-    if (!profile?.signup_utm_medium) patch.signup_utm_medium = 'video'
+      if (!profile?.signup_utm_medium) patch.signup_utm_medium = 'video'
       if (!profile?.signup_utm_campaign) patch.signup_utm_campaign = 'free_fast'
     }
 
