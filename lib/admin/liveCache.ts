@@ -7,8 +7,8 @@ export function createLiveCache<T>(ttlMs = 60_000) {
   let inFlight: Promise<T> | undefined
 
   return {
-    get(load: () => Promise<T>): Promise<T> {
-      if (cached && Date.now() < cached.expiresAt) return Promise.resolve(cached.value)
+    get(load: () => Promise<T>, maxAgeMs?: number): Promise<T> {
+      if (cached && Date.now() < cached.expiresAt && (maxAgeMs === undefined || Date.now() - (cached.expiresAt - ttlMs) < maxAgeMs)) return Promise.resolve(cached.value)
       if (inFlight) return inFlight
       inFlight = Promise.resolve().then(load).then((value) => {
         cached = { value, expiresAt: Date.now() + ttlMs }

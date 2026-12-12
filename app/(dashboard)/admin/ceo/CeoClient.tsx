@@ -19,7 +19,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { startVisiblePolling } from '@/lib/admin/visiblePolling'
 import type { CeoData, FunnelWindow } from '@/app/api/admin/ceo/compute'
-import LiveNowProvider from '@/components/admin/LiveNowData'
+import LiveNowProvider, { useLiveNow } from '@/components/admin/LiveNowData'
 import LiveNowPanel from '@/components/LiveNowPanel' // KINEO-ADMIN-LIVE-2026-08-19
 import { PessoaLink } from '@/components/admin/PessoaLink' // KINEO-ADMIN-PESSOA-1910 — o e-mail abre a tela da pessoa
 
@@ -44,6 +44,7 @@ function money(v: number): string {
 }
 
 export default function CeoClient({ data: initialData, viewerEmail, denied, home }: Props) {
+  const { setSummary, setSummaryError } = useLiveNow()
   const [data, setData] = useState<CeoData | undefined>(initialData)
   const [refreshing, setRefreshing] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(initialData ? new Date() : null)
@@ -62,25 +63,43 @@ export default function CeoClient({ data: initialData, viewerEmail, denied, home
 
   useEffect(() => {
     if (denied) return
-    async function poll() {
+    let mounted = true
+    let current: AbortController | undefined
+    async function poll(changed = false) {
       setRefreshing(true)
+      const controller = typeof AbortController === 'undefined' ? undefined : new AbortController()
+      current = controller
+      const timeout = window.setTimeout(()=>controller?.abort(), 20_000)
       try {
-        const res = await fetch('/api/admin/ceo', { cache: 'no-store' })
-        if (!res.ok) return
+        const res = await fetch('/api/admin/ceo', { signal:controller?.signal, cache: 'no-store', headers: changed ? { 'X-Admin-Read':'changed' } : {} })
+        if (!mounted) return
+        if (res.status===401 || res.status===403) { setData(undefined); setSummary?.(null) }
+        if (!res.ok) throw Error("Resumo indisponível")
         const json = await res.json()
-        if (json?.data) {
+        if (mounted && json?.data) {
+          setSummaryError?.(false)
           setData(json.data as CeoData)
+          setSummary?.(json.data as CeoData)
           setLastUpdated(new Date())
           setSecondsAgo(0)
         }
       } catch {
-        /* silent — the SSR seed stays on screen */
+        if (mounted) setSummaryError?.(true)
       } finally {
-        setRefreshing(false)
+        window.clearTimeout(timeout)
+        current = undefined
+        if (mounted) setRefreshing(false)
       }
     }
-    return startVisiblePolling(poll, POLL_MS, { immediate: false })
-  }, [denied])
+    const stop = startVisiblePolling(poll, POLL_MS, { immediate: false })
+    window.addEventListener?.('kineo:business', stop.refresh)
+    return () => {
+      mounted = false
+      current?.abort()
+      window.removeEventListener?.('kineo:business', stop.refresh)
+      stop()
+    }
+  }, [denied, setSummary, setSummaryError])
 
   if (denied || !data) {
     return (
@@ -142,7 +161,7 @@ export default function CeoClient({ data: initialData, viewerEmail, denied, home
         <AdminNav active={home ? 'home' : 'ceo'} />
       </header>
 
-      {!home && <LiveNowProvider><LiveNowPanel /></LiveNowProvider>}
+      {!home && <LiveNowProvider watch={false}><LiveNowPanel /></LiveNowProvider>}
 
 
       {/* ── Row 1: Revenue ───────────────────────────────────────────────── */}

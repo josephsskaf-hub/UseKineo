@@ -28,7 +28,13 @@ export const runtime = 'nodejs'
 // '@/app/api/admin/ceo/route'`) keep working.
 export type { CeoData, FunnelWindow, FunnelStep, PlanRevenueRow } from './compute'
 
-export async function GET() {
+function reply(data: Awaited<ReturnType<typeof computeCeoDataCached>>) {
+  const headers = { 'Cache-Control': 'private, no-store' }
+  if (!data) return NextResponse.json({error:'Service role not configured'},{status:500,headers})
+  return NextResponse.json({data,updatedAt:data.generatedAt},{headers})
+}
+
+export async function GET(request?: Request) {
   try {
     const cookieClient = createClient()
     const {
@@ -38,12 +44,12 @@ export async function GET() {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const data = await computeCeoDataCached()
-    if (!data) {
-      return NextResponse.json({ error: 'Service role not configured' }, { status: 500 })
+    // The event-driven refresh uses the same authorization, calculation and in-flight lock.
+    if (request?.headers?.get('X-Admin-Read') === 'changed') {
+      return reply(await computeCeoDataCached(15_000))
     }
-
-    return NextResponse.json({ data, updatedAt: data.generatedAt })
+    const data = await computeCeoDataCached()
+    return reply(data)
   } catch (err) {
     console.error('[admin/ceo] unexpected:', err)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
