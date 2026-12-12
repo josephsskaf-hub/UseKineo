@@ -1,4 +1,6 @@
 import { escreverOrigemDoEpisodio } from '@/lib/proximoEpisodioLink'
+import { normalizeAspect, type Aspect } from '@/lib/aspect'
+import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
 
 export const EPISODE_REVIEW_1212 = false
 export const EPISODE_REVIEW_PARAM = 'episode_review'
@@ -11,6 +13,11 @@ export type EpisodeReviewChoice = {
   scriptMode: 'ai' | 'verbatim'
 }
 
+export type EpisodeReviewSetup = EpisodeReviewChoice & {
+  aspect: Aspect
+  language: NarrationLanguage
+}
+
 export type EpisodeReviewDraft = {
   owner: string
   parent: string
@@ -18,6 +25,18 @@ export type EpisodeReviewDraft = {
   previousSeconds: number | null
   script: string
   choice: EpisodeReviewChoice | null
+  setup?: EpisodeReviewSetup
+  confirmedEngine?: string
+}
+
+export function sameEpisodeReviewSetup(a: EpisodeReviewSetup | undefined, b: EpisodeReviewSetup): boolean {
+  return !!a && a.engine === b.engine && a.seconds === b.seconds && a.scriptMode === b.scriptMode &&
+    a.aspect === b.aspect && a.language === b.language
+}
+
+export function reviseEpisodeReview(draft: EpisodeReviewDraft, script: string, setup: EpisodeReviewSetup): EpisodeReviewDraft {
+  if (draft.script === script && sameEpisodeReviewSetup(draft.setup, setup)) return draft
+  return { ...draft, script, setup, choice: null, confirmedEngine: undefined }
 }
 
 export function episodeReviewParent(value: string | null): string | null {
@@ -48,6 +67,11 @@ function validChoice(choice: EpisodeReviewChoice | null): boolean {
     (choice.scriptMode === 'ai' || choice.scriptMode === 'verbatim'))
 }
 
+function validSetup(setup: EpisodeReviewSetup | undefined): boolean {
+  return setup === undefined || Boolean(setup && validChoice(setup) &&
+    normalizeAspect(setup.aspect) === setup.aspect && narrationLanguage(setup.language) === setup.language)
+}
+
 export function readEpisodeReview(owner: string, parent: string): EpisodeReviewDraft | null {
   if (!EPISODE_REVIEW_1212 || !owner || !episodeReviewParent(parent)) return null
   try {
@@ -56,7 +80,8 @@ export function readEpisodeReview(owner: string, parent: string): EpisodeReviewD
     const { draft, at } = JSON.parse(raw) as { draft: EpisodeReviewDraft; at: number }
     const age = Date.now() - at
     if (!Number.isFinite(age) || age < 0 || age >= lifetime || draft?.owner !== owner || draft.parent !== parent ||
-        typeof draft.script !== 'string' || draft.script.length > 20_000 || !validChoice(draft.choice) ||
+        typeof draft.script !== 'string' || draft.script.length > 20_000 || !validChoice(draft.choice) || !validSetup(draft.setup) ||
+        (draft.confirmedEngine !== undefined && typeof draft.confirmedEngine !== 'string') ||
         (draft.previousEngine !== null && typeof draft.previousEngine !== 'string') ||
         (draft.previousSeconds !== null && (!Number.isFinite(draft.previousSeconds) || draft.previousSeconds <= 0))) return null
     return draft
@@ -65,7 +90,7 @@ export function readEpisodeReview(owner: string, parent: string): EpisodeReviewD
 
 export function saveEpisodeReview(draft: EpisodeReviewDraft): boolean {
   if (!EPISODE_REVIEW_1212 || !draft.owner || !episodeReviewParent(draft.parent) ||
-      draft.script.length > 20_000 || !validChoice(draft.choice)) return false
+      draft.script.length > 20_000 || !validChoice(draft.choice) || !validSetup(draft.setup)) return false
   try {
     sessionStorage.setItem(key + draft.parent, JSON.stringify({ draft, at: Date.now() }))
     return true

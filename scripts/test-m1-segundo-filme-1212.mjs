@@ -48,6 +48,30 @@ function exercise(candidate = on) {
   assert.equal(draft.choice.scriptMode, 'verbatim', 'script mode persists')
   assert.equal(review.readEpisodeReview('owner-a', otherId).script, 'A different film', 'films stay separate')
   assert.equal(review.saveEpisodeReview({ ...edited, choice: { ...edited.choice, seconds: 90 } }), false)
+  assert.equal(draft.setup, undefined, 'legacy draft stays readable without a full confirmation')
+  const setup = { ...edited.choice, aspect: '16:9', language: 'pt' }
+  const confirmed = { ...edited, setup, choice: setup, confirmedEngine: 'Standard' }
+  assert(review.saveEpisodeReview(confirmed))
+  assert.deepEqual(JSON.parse(JSON.stringify(review.readEpisodeReview('owner-a', id).setup)), setup)
+  assert.equal(review.reviseEpisodeReview(confirmed, confirmed.script, setup), confirmed, 'no change leaves the confirmation intact')
+  for (const [nextScript, nextSetup] of [
+    [confirmed.script + ' Keep the key.', setup],
+    [confirmed.script, { ...setup, aspect: '9:16' }],
+    [confirmed.script, { ...setup, language: 'en' }],
+    [confirmed.script, { ...setup, scriptMode: 'ai' }],
+    [confirmed.script, { ...setup, seconds: 60 }],
+  ]) {
+    const update = review.reviseEpisodeReview(confirmed, nextScript, nextSetup)
+    assert.equal(update.choice, null, 'changed request needs confirmation again')
+    assert.equal(update.confirmedEngine, undefined)
+    assert(review.saveEpisodeReview(update))
+    const reopened = review.readEpisodeReview('owner-a', id)
+    assert.equal(reopened.script, nextScript)
+    assert.deepEqual(JSON.parse(JSON.stringify(reopened.setup)), nextSetup)
+    assert.equal(reopened.choice, null)
+  }
+  assert.equal(review.saveEpisodeReview({ ...confirmed, setup: { ...setup, aspect: '7:8' } }), false)
+  assert.equal(review.saveEpisodeReview({ ...confirmed, setup: { ...setup, language: 'xx' } }), false)
   const planQuery = parent => new URL(review.episodeReviewPlansHref(parent), 'https://fixture.invalid').searchParams
   for (const order of [[id, otherId], [otherId, id]]) {
     for (const parent of order) {
@@ -77,6 +101,7 @@ for (const [before, after, reason] of [
   ['draft?.owner !== owner', 'false', /other account/],
   ['[15, 30, 35, 60]', '[15, 30, 35, 60, 90]', /true !== false/],
   ['age >= lifetime', 'false', /expired draft/],
+  ['a.aspect === b.aspect && a.language === b.language', 'a.aspect === b.aspect', /changed request needs confirmation again/],
 ]) {
   assert(on.includes(before))
   assert.throws(() => exercise(on.replace(before, after)), reason)
@@ -93,4 +118,4 @@ assert.match(source('app/checkout/success/page.tsx'), /if \(editorReturn\) desti
 assert.doesNotMatch(source('app/checkout/cancelled/page.tsx'), /<EpisodeReviewReturn\b/)
 assert.match(source('app/pricing/PricingClient.tsx'), /<EpisodeReviewReturn \/>/)
 
-console.log('M1: release off, two Plans URLs in both orders, owner/film isolation, exact edit and choice, generic success/cancel safe, no writer on open, 3 mutations')
+console.log('M1: release off, Plans return, owner isolation, complete draft and reconfirmation, no writer on open, 4 mutations')

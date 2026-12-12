@@ -6,7 +6,7 @@ import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/Episode
 import { useAccountActor } from '@/components/AccountActorContext'
 import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
 import EpisodeReviewPanel from '@/components/studio/EpisodeReviewPanel'
-import { EPISODE_REVIEW_1212, EPISODE_REVIEW_PARAM, episodeReviewParent, readEpisodeReview, saveEpisodeReview, type EpisodeReviewDraft } from '@/lib/growth/episodeReview1212'
+import { EPISODE_REVIEW_1212, EPISODE_REVIEW_PARAM, episodeReviewParent, readEpisodeReview, reviseEpisodeReview, sameEpisodeReviewSetup, saveEpisodeReview, type EpisodeReviewDraft, type EpisodeReviewSetup } from '@/lib/growth/episodeReview1212'
 import { speechSecondsOfScript } from '@/lib/speechRate'
 import { parseUserScript } from '@/lib/scriptParser'
 import { CARD_ENTRY_DRAFT_KEY, CHECKOUT_EDITOR_RETURN_1112, serializeCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
@@ -459,10 +459,14 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     setReviewStorageError(false)
     setPrompt(draft?.script ?? '')
     if (!draft) return
-    setScriptMode(draft.choice?.scriptMode ?? 'ai')
-    if (draft.choice) {
+    const selection = draft.setup ?? draft.choice
+    setScriptMode(selection?.scriptMode ?? 'ai')
+    setAspect(draft.setup?.aspect ?? '9:16')
+    linguaTocadaRef.current = !!draft.setup
+    setLanguage(draft.setup?.language ?? 'en')
+    if (selection) {
       userPickedEngineRef.current = true
-      setEngine(draft.choice.engine)
+      setEngine(selection.engine)
     }
   }, [episodeActor, reviewParent])
   // KINEO-STUDIO-TELA-COR-2026-09-30 — a raiz da página leva o motor do palco (html[data-studio-stage]). O seletor html:has
@@ -728,10 +732,10 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const shortOffer = standardSelected && contaPaga && trialOn !== true ? shortStandard : null
   useEffect(() => {
     const avoidDefaultH3 = episodeHandoff || (siteNovoActive && ASSINANTE_SEM_H3_0712 === 'public' && !userPickedEngineRef.current)
-    if (avoidDefaultH3 && engine === 'seedance' && !shortStandard && !review?.choice) {
+    if (avoidDefaultH3 && engine === 'seedance' && !shortStandard && !(review?.setup ?? review?.choice)) {
       setEngine('hollywood')
     }
-  }, [episodeHandoff, siteNovoActive, engine, shortStandard, review?.choice])
+  }, [episodeHandoff, siteNovoActive, engine, shortStandard, review?.setup, review?.choice])
   const cost = engine === 'hollywood' && kling4Availability?.paidLive ? (estrelaCr === 0 && kling4PromoZeroCredits(kling4Availability, duration) ? 0 : kling4PaidCredits([15, 30, 60].includes(duration) ? duration : 60) + estrelaCr) : creditCostForDuration(ENGINE_QUALITY[eng.key] ?? 'cinematic_ai', true, duration) + estrelaCr
 
   // ═══ KINEO-PRECO-VISIVEL-2026-09-02 — O SALDO EM FILMES ═══════════════════
@@ -800,29 +804,62 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const duracaoExplicitaRef = useRef<string | null>(null) // o motor em que a pessoa escolheu a duração com a mão
   const [duracaoAjustada, setDuracaoAjustada] = useState<{ engine: string; de: number; para: number } | null>(null)
   const marcarEscolhaDeDuracao = () => { duracaoExplicitaRef.current = engine; setDuracaoAjustada(null) }
+  const reviewLanguageBlocked = engine === 'hollywood' && !isHollywoodLanguage(language)
+  const reviewFormatBlocked = engine === 'hollywood' && kling4Availability?.paidLive && (aspect !== '9:16' || estrelaLigada)
   const reviewOptions = review && isPublicFilmEngine(engine)
-    ? engine === 'hollywood' && (kling4Availability === null || kling4Availability.paidLive && (aspect !== '9:16' || estrelaLigada)) ? []
+    ? engine === 'hollywood' && (kling4Availability === null || reviewLanguageBlocked || reviewFormatBlocked) ? []
       : publicFilmDurations([...new Set(engine === 'seedance'
         ? [...(seedance15Ok ? [15] : []), 35, 60]
         : kling4Availability?.paidLive ? [15, 30, 60] : [...curtasDoMotor(engine), 35, 60])]).sort((a, b) => a - b)
     : []
   const reviewSpeech = review && parseUserScript(prompt).narration.trim() ? speechSecondsOfScript(ENGINE_QUALITY[engine], prompt).seconds : 0
   const reviewChoice = review?.choice ?? null
+  const reviewSelection = review?.setup ?? reviewChoice
+  const reviewEngineName = engine === 'seedance' ? 'Standard' : engineName
+  const liveReviewSetup: EpisodeReviewSetup | null = isPublicFilmEngine(engine) && scriptMode !== 'clip'
+    ? { engine, seconds: duration, scriptMode, aspect, language } : null
   const reviewConfirmed = !!reviewChoice && reviewChoice.engine === engine && reviewChoice.seconds === duration &&
-    reviewOptions.includes(duration) && reviewSpeech > 0 && reviewSpeech <= duration && scriptMode !== 'clip'
+    !!liveReviewSetup && sameEpisodeReviewSetup(review?.setup, liveReviewSetup) && review?.script === prompt &&
+    review?.confirmedEngine === reviewEngineName &&
+    reviewOptions.includes(duration) && reviewSpeech > 0 && reviewSpeech <= duration
 
-  const reviewOptionAvailable = !!reviewChoice && reviewOptions.includes(reviewChoice.seconds)
+  const reviewOptionAvailable = !!reviewSelection && reviewOptions.includes(reviewSelection.seconds)
   const reviewRestored = useRef<EpisodeReviewDraft | null>(null)
   useEffect(() => {
-    if (!review || !reviewChoice || reviewRestored.current === review || reviewChoice.engine !== engine || !reviewOptionAvailable) return
+    if (!review || !reviewSelection || reviewRestored.current === review || reviewSelection.engine !== engine || !reviewOptionAvailable) return
     reviewRestored.current = review
     duracaoExplicitaRef.current = engine
-    setDuration(reviewChoice.seconds as StudioDuration)
-  }, [review, reviewChoice, engine, reviewOptionAvailable])
+    setDuration(reviewSelection.seconds as StudioDuration)
+  }, [review, reviewSelection, engine, reviewOptionAvailable])
+
+  function editReview(patch: Partial<EpisodeReviewSetup> = {}, script = prompt) {
+    if (!review || !liveReviewSetup) return
+    // Keep a saved request when availability prevents applying it.
+    const requested = review.setup?.engine === engine && !reviewOptionAvailable ? review.setup.seconds : duration
+    const draft = reviseEpisodeReview(review, script, { ...liveReviewSetup, seconds: requested, ...patch })
+    if (draft === review) return
+    setReviewStorageError(!saveEpisodeReview(draft))
+    reviewRestored.current = draft
+    setReviewDraft(draft)
+  }
+
+  function pickStudioEngine(next: EngineKey, seconds?: StudioDuration) {
+    if (seconds === undefined || review) userPickedEngineRef.current = true
+    setEngine(next)
+    if (seconds !== undefined) setDuration(seconds)
+    if (review && isPublicFilmEngine(next)) editReview({ engine: next, seconds: seconds ?? duration })
+    setPickerOpen(false)
+  }
+
+  function pickStudioDuration(seconds: StudioDuration) {
+    setDuration(seconds)
+    editReview({ seconds })
+  }
 
   function confirmEpisode(seconds: number) {
-    if (!review || !isPublicFilmEngine(engine) || !reviewOptions.includes(seconds) || reviewSpeech <= 0 || reviewSpeech > seconds || scriptMode === 'clip') return
-    const draft = { ...review, script: prompt, choice: { engine, seconds, scriptMode } }
+    if (!review || !liveReviewSetup || !reviewOptions.includes(seconds) || reviewSpeech <= 0 || reviewSpeech > seconds) return
+    const setup = { ...liveReviewSetup, seconds }
+    const draft = { ...review, script: prompt, setup, choice: setup, confirmedEngine: reviewEngineName }
     if (!saveEpisodeReview(draft)) { setReviewStorageError(true); return }
     setReviewStorageError(false)
     reviewRestored.current = draft
@@ -833,8 +870,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   }
 
   function openEpisodePlans(event: React.MouseEvent<HTMLAnchorElement>) {
-    if (!review || !reviewConfirmed || !reviewChoice ||
-        !saveEpisodeReview({ ...review, script: prompt, choice: { ...reviewChoice, scriptMode } })) {
+    if (!review || !reviewConfirmed || !saveEpisodeReview(review)) {
       event.preventDefault()
       setReviewStorageError(true)
       return
@@ -1191,7 +1227,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
               <div className="picker">
                 {ENGINES.filter((e) => isPublicFilmEngine(e.key) && (!episodeHandoff || e.key === 'hollywood' || shortStandard !== null)).map((e) => { const pausa = e.paused ? enginePaused(e.key) : null; return (
                   <button key={e.key} type="button" className={`pk${e.key === engine ? ' on' : ''}`} disabled={Boolean(pausa)} aria-disabled={Boolean(pausa)} title={pausa ? pausa.message : undefined} style={pausa ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
-                    onClick={() => { userPickedEngineRef.current = true; setEngine(e.key); setPickerOpen(false) }}>
+                    onClick={() => pickStudioEngine(e.key)}>
                     <span className="eng-ic" aria-hidden="true"><KineoBoltText>{shortStandard && e.key === 'seedance' ? 'AI' : e.key === 'hollywood' && kling4Availability?.paidLive ? 'K4' : e.icon}</KineoBoltText></span>
                     <span className="pk-tx">
                       {/* ═══ KINEO-PRECO-VISIVEL-2026-09-02 — REVERTE O #2026-08-18 ═══
@@ -1216,8 +1252,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                       </span>
                       {(() => { const st = stepDownFor(e.key); return st ? (
                         <span role="button" tabIndex={0} className="pill on"
-                          onClick={(ev) => { ev.stopPropagation(); void trackEvent('studio_shorter_step_clicked', { engine: e.key, from: duration, to: st.seconds, cost: st.cost, balance }); setDuration(st.seconds); setEngine(e.key); setPickerOpen(false) }}
-                          onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); void trackEvent('studio_shorter_step_clicked', { engine: e.key, from: duration, to: st.seconds, cost: st.cost, balance }); setDuration(st.seconds); setEngine(e.key); setPickerOpen(false) } }}>
+                          onClick={(ev) => { ev.stopPropagation(); void trackEvent('studio_shorter_step_clicked', { engine: e.key, from: duration, to: st.seconds, cost: st.cost, balance }); pickStudioEngine(e.key, st.seconds) }}
+                          onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); void trackEvent('studio_shorter_step_clicked', { engine: e.key, from: duration, to: st.seconds, cost: st.cost, balance }); pickStudioEngine(e.key, st.seconds) } }}>
                           <UiLabel>{`${st.seconds}s fits your credits · ${st.cost} cr`}</UiLabel>
                         </span>
                       ) : null })()}
@@ -1303,7 +1339,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
             {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — a pasted URL is never classified as a finished script. */}
             <textarea className="studio-prompt" ref={promptRef} value={reviewParent && !review ? '' : prompt} readOnly={reviewParent !== null && !review} onChange={(e) => {
               setPrompt(e.target.value)
-              if (review) setReviewStorageError(!saveEpisodeReview({ ...review, script: e.target.value }))
+              editReview({}, e.target.value)
               if (isStandaloneHttpUrl(e.target.value)) setChatGptQuickstart(null)
             }} onInput={(e) => { if (e.currentTarget.value.trim() && !isStandaloneHttpUrl(e.currentTarget.value)) recordMrr('mrr_idea_entered') }} rows={5}
               placeholder={chatGptQuickstart === 'finished_script'
@@ -1311,9 +1347,12 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                 : chatGptQuickstart === 'idea'
                   ? (t('Paste the idea from ChatGPT here…', 'Pega aquí la idea de ChatGPT…'))
                   : (t('What’s your video about? One idea in — a finished film out: voiced, scored and captioned.', '¿De qué trata tu vídeo? Una idea se convierte en un vídeo con voz, música y subtítulos.'))} />
-            {review && <EpisodeReviewPanel draft={review} engineName={engine === 'seedance' ? 'Standard' : engineName}
+            {review && <EpisodeReviewPanel draft={review} engineName={reviewEngineName}
               duration={duration} speech={reviewSpeech} available={reviewOptions} confirmed={reviewConfirmed}
               onConfirm={confirmEpisode} onEdit={() => promptRef.current?.focus()} onPlans={openEpisodePlans} />}
+            {review && reviewLanguageBlocked && <p role="status" className="mt-2 text-xs">Choose Standard for this narration language, or change the language.</p>}
+            {review && reviewFormatBlocked && <p role="status" className="mt-2 text-xs">Kling 4.0 requires 9:16 without face references. Change the format or choose Standard.</p>}
+            {review?.setup && !reviewConfirmed && <p role="status" className="mt-2 text-xs">Review the settings and confirm again before opening plans.</p>}
             {reviewStorageError && <p role="alert">Your draft could not be saved in this tab. Copy your text before leaving.</p>}
             {reviewParent && !review && reviewLoadedFor !== null && <p role="status">This episode draft is unavailable in this tab. <Link href="/library">Back to Library</Link></p>}
             {voiceMode && scriptMode !== 'clip' && <FilmVoicePicker value={voiceMode} onSelect={setVoiceMode} available={voiceAvailable} />}
@@ -1339,8 +1378,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                 onGenerate={() => { recordMrr('mrr_generate_clicked'); marcarPrefillGerado(); generate() }} />
             )}
             <div className="row" style={{ marginTop: 10 }}>
-              <button type="button" className={`pill${scriptMode === 'ai' ? ' on' : ''}`} onClick={() => setScriptMode('ai')}><UiLabel>✨ Let AI structure it</UiLabel></button>
-              <button type="button" className={`pill${scriptMode === 'verbatim' ? ' on' : ''}`} onClick={() => setScriptMode('verbatim')}><UiLabel>📝 Use my script as is</UiLabel></button>
+              <button type="button" className={`pill${scriptMode === 'ai' ? ' on' : ''}`} onClick={() => { setScriptMode('ai'); editReview({ scriptMode: 'ai' }) }}><UiLabel>✨ Let AI structure it</UiLabel></button>
+              <button type="button" className={`pill${scriptMode === 'verbatim' ? ' on' : ''}`} onClick={() => { setScriptMode('verbatim'); editReview({ scriptMode: 'verbatim' }) }}><UiLabel>📝 Use my script as is</UiLabel></button>
             </div>
             {scriptMode === 'clip' && (
               <div className="row" style={{ marginTop: 8, alignItems: 'center', gap: 8 }} data-testid="clip-mode-panel">
@@ -1464,15 +1503,15 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                   90s é o tier de alcance. */}
               {/* KINEO-SEEDANCE-15S-2026-09-29 — 15 s só no Seedance 1.5 e só com o interruptor (ou quando já veio em 15 pela URL). */}
               {engine === 'seedance' && (seedance15Ok || duration === SEEDANCE_SHORT_SECONDS) && (
-                <button type="button" className={`pill${duration === SEEDANCE_SHORT_SECONDS ? ' on' : ''}`} onClick={() => setDuration(SEEDANCE_SHORT_SECONDS)} onClickCapture={marcarEscolhaDeDuracao} title="Standard · a short AI film">{SEEDANCE_SHORT_SECONDS}s</button>
+                <button type="button" className={`pill${duration === SEEDANCE_SHORT_SECONDS ? ' on' : ''}`} onClick={() => pickStudioDuration(SEEDANCE_SHORT_SECONDS)} onClickCapture={marcarEscolhaDeDuracao} title="Standard · a short AI film">{SEEDANCE_SHORT_SECONDS}s</button>
               )}
               {/* KINEO-DURACOES-CURTAS-2026-09-29 — as curtas dos outros motores (Kling 2.5/Veo 15 s; hollywood 15/30 s), da tabela do servidor,
                   com o interruptor DURACOES_CURTAS_PUBLIC (ou quando já veio numa curta que o motor oferece). */}
               {engine !== 'seedance' && [...new Set([...curtasDoMotor(engine), ...(duration < MIN_DURATION_ALL_ENGINES && supportedDurationsFor(engine).includes(duration) ? [duration] : [])])].sort((a, b) => a - b).map((d) => (
-                <button key={`curta-${d}`} type="button" className={`pill${duration === d ? ' on' : ''}`} onClick={() => setDuration(d as StudioDuration)} onClickCapture={marcarEscolhaDeDuracao} title="A short film on this engine">{d}s</button>
+                <button key={`curta-${d}`} type="button" className={`pill${duration === d ? ' on' : ''}`} onClick={() => pickStudioDuration(d as StudioDuration)} onClickCapture={marcarEscolhaDeDuracao} title="A short film on this engine">{d}s</button>
               ))}
-              {!(engine === 'hollywood' && kling4Availability?.paidLive) && <button type="button" className={`pill${duration === 35 ? ' on' : ''}`} onClick={() => setDuration(35)} onClickCapture={marcarEscolhaDeDuracao}>35s</button>}
-              <button type="button" className={`pill${duration === 60 ? ' on' : ''}`} onClick={() => setDuration(60)} onClickCapture={marcarEscolhaDeDuracao}>60s ⭐</button>
+              {!(engine === 'hollywood' && kling4Availability?.paidLive) && <button type="button" className={`pill${duration === 35 ? ' on' : ''}`} onClick={() => pickStudioDuration(35)} onClickCapture={marcarEscolhaDeDuracao}>35s</button>}
+              <button type="button" className={`pill${duration === 60 ? ' on' : ''}`} onClick={() => pickStudioDuration(60)} onClickCapture={marcarEscolhaDeDuracao}>60s ⭐</button>
             </div>
             {/* KINEO-STUDIO-DURACAO-SALDO-1510 ▼ — a nota honesta da descida pelo saldo; o caminho do plano continua na tela. */}
             {notaDuracaoAjustada && (
@@ -1504,7 +1543,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                   type="button"
                   className={`pill${aspect === a.value ? ' on' : ''}`}
                   disabled={engine === 'hollywood' && kling4Availability?.paidLive && a.value !== '9:16'}
-                  onClick={() => setAspect(a.value)}
+                  onClick={() => { setAspect(a.value); editReview({ aspect: a.value }) }}
                   title={a.where}
                 >
                   {a.value} · {a.label}
@@ -1522,7 +1561,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
               <select
                 id="studio-narration-language"
                 value={language}
-                onChange={(e) => { linguaTocadaRef.current = true; setLanguage(narrationLanguage(e.target.value) ?? 'en') }} /* KINEO-ROTEIRO-NA-LINGUA-0411 */
+                onChange={(e) => { const next = narrationLanguage(e.target.value) ?? 'en'; linguaTocadaRef.current = true; setLanguage(next); editReview({ language: next }) }} /* KINEO-ROTEIRO-NA-LINGUA-0411 */
                 // KINEO-SELECT-LEGIVEL-2026-09-21 — fundador (print de 21/09 00:50): a lista abria BRANCA com as 16 línguas
                 // em cinza-claro, parecendo todas desabilitadas (só a que estava sob o mouse era legível). O <select> herdava
                 // color: var(--text) (quase branco) e o Chrome pintava o popup nativo de branco. colorScheme: 'inherit' faz o
