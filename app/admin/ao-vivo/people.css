@@ -39,7 +39,8 @@
 }
 .lp-avatar i { position: absolute; bottom: 0; right: 0; background: var(--success); width: 12px; height: 12px; border: 2px solid var(--card) }
 .lp-hidden .lp-avatar i { background: var(--muted) }
-.lp-who a { font-weight: 650; overflow-wrap: anywhere }
+.lp-who > div:last-child { min-width: 0 }
+.lp-who a { display: flex; align-items: center; font-weight: 650; overflow-wrap: anywhere }
 .lp-who svg { vertical-align: middle; margin-left: 4px; color: var(--accent) }
 .lp-person small { margin-top: 3px }
 .lp-person strong { font-weight: 600; display: block }
