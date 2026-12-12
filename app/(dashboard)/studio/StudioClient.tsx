@@ -795,7 +795,6 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   useEffect(() => {
     if (engine !== 'seedance' && duration < MIN_DURATION_ALL_ENGINES && !curtasDoMotor(engine).includes(duration)) setDuration(MIN_DURATION_ALL_ENGINES as 35)
   }, [engine]) // eslint-disable-line react-hooks/exhaustive-deps
-  const shortestDuration = engine === 'seedance' && seedance15Ok ? SEEDANCE_SHORT_SECONDS : Math.min(MIN_DURATION_ALL_ENGINES, ...curtasDoMotor(engine)) // KINEO-DURACOES-CURTAS-2026-09-29
   // KINEO-STUDIO-DURACAO-SALDO-1510 ▼ — a duração que o saldo PAGA, antes do clique (regra pura em lib/growth/duracaoPeloSaldo.ts).
   // A régua de entrada acima roda uma vez; esta roda sempre que saldo, motor, conta ou a própria duração mudam (a ?duration= de
   // um router.push — o atalho do ChatGPT manda 60/35 — chegava DEPOIS dela e a pessoa só via a parede no clique). Só desce,
@@ -813,6 +812,12 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
         : kling4Availability?.paidLive ? [15, 30, 60] : [...curtasDoMotor(engine), 35, 60])]).sort((a, b) => a - b)
     : []
   const reviewSpeech = review && parseUserScript(prompt).narration.trim() ? speechSecondsOfScript(ENGINE_QUALITY[engine], prompt).seconds : 0
+  const creditsMissing = balance === null ? 0 : (scriptMode === 'clip' ? CLIP_CREDITS : cost) - balance
+  const affordableStandard = creditsMissing > 0 && engine === 'hollywood' && shortStandard !== null &&
+    curtasDoMotor('seedance').includes(duration) && estrelaFotos.length === 0 &&
+    (!voiceMode || voiceMode === 'narrator') &&
+    (scriptMode !== 'verbatim' || speechSecondsOfScript(ENGINE_QUALITY.seedance, prompt).seconds <= duration) &&
+    balance !== null && engineCost('seedance') <= balance
   const reviewChoice = review?.choice ?? null
   const reviewSelection = review?.setup ?? reviewChoice
   const reviewEngineName = engine === 'seedance' ? 'Standard' : engineName
@@ -1652,11 +1657,16 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                 <b style={{ fontWeight: 600 }}>+{estrelaCr} cr</b>
               </div>
             )}
-            {balance !== null && (scriptMode === 'clip' ? CLIP_CREDITS : cost) > balance && (
+            {creditsMissing > 0 && (
               // A verdade ANTES da ideia ser escrita, não depois do clique.
-              <div className="val" style={{ color: '#fb923c', fontSize: '0.78rem' }}>
+              <div className="val" data-studio-credit-shortfall style={{ color: '#fb923c', fontSize: '0.78rem' }}>
                 <span>You have {balance} cr</span>
-                <b style={{ fontWeight: 600 }}>{scriptMode === 'clip' ? `Need ${CLIP_CREDITS - balance} more credits` : duration > shortestDuration ? `try ${shortestDuration}s, or another engine` : 'try another engine'}</b>
+                <b style={{ fontWeight: 600 }}>Need {creditsMissing} more credits</b>
+                {affordableStandard ? <span>Standard · {engineCostLabel('seedance')} fits</span>
+                  : reviewConfirmed ? <span>See plans in Episode timing</span>
+                  : !reviewParent && scriptMode !== 'clip' && contaPaga === false && trialOn === false && !notaDuracaoAjustada
+                    ? <span>See Pricing in the menu</span>
+                    : null}
               </div>
             )}
             {/* Expectativa de tempo ANTES do clique: o cronômetro da tela de
