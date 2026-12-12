@@ -25,6 +25,10 @@
 //     notes", "letter carrier".
 //  c. (VOLTA do kineo 3d 20:07) fala ≠ escrita pelo SUJEITO; texto pedido legível substitui a proteção geral; o teto reserva o ponto.
 
+// KINEO-CENA-COM-ACAO-1112 [CEO 20:07: "quando a cláusula não cabe em 512, o corpo é cortado pelo fim. Entra na regra da peça (i): a ação nunca é
+// cortada"] — antes do corte, 1º a ficha do personagem encurta, 2º o vínculo da referência (chave CENA_COM_ACAO_1112; 'off' = o corte de antes).
+import { cenaComAcaoLigada1112, encurtaFichasAteCaber1112, vinculoCurto1112 } from './cenaComAcao1112'
+
 export type ModoEscritaEmObjeto1112 = 'off' | 'internal' | 'public'
 export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'
 export const ESCRITA_EM_OBJETO_1112_VERSAO = 'escrita_em_objeto_1112_v3' // v2: KINEO-ESCRITA-VOLTA-1112 · v3: KINEO-ESCRITA-V3-1112
@@ -171,6 +175,11 @@ export function escritaEmObjetoNoPlano1112(plano: string, narracao: string, teto
   const espaco = teto - cps(cauda) - cps(clausula) - 1
   let corpoCabe = corpo.replace(/\s+$/u, '')
   const ponto = (s: string) => (/[.!?]$/u.test(s) ? 0 : 1) // (3) KINEO-ESCRITA-VOLTA-1112: o ponto que entra depois também conta no teto
+  // KINEO-CENA-COM-ACAO-1112 — a ação nunca é cortada para a cláusula caber: 1º a ficha encurta, 2º o vínculo da referência
+  if (cps(corpoCabe) + ponto(corpoCabe) > espaco && cenaComAcaoLigada1112()) {
+    corpoCabe = encurtaFichasAteCaber1112(corpoCabe, espaco - 1).texto
+    if (cps(corpoCabe) + ponto(corpoCabe) > espaco) corpoCabe = vinculoCurto1112(corpoCabe)
+  }
   if (cps(corpoCabe) + ponto(corpoCabe) > espaco) {
     const cortado = Array.from(corpoCabe).slice(0, Math.max(0, espaco - 1)).join('')
     const fronteira = Math.max(cortado.lastIndexOf('. '), cortado.lastIndexOf(', '), cortado.lastIndexOf('; '))

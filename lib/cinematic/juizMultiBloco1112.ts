@@ -17,11 +17,12 @@
 import { OMNI_CLAUSULA_SEM_DIALOGO_CAIXA_0812, OMNI_SEM_DIALOGO_E_CAIXA_0812 } from './motoresGuias0812'
 import { OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from './omniLongoContinuidade0912'
 import { ehRubricaDeTela1112, falaSemRubrica1112, frasesDaFala1112 } from './rubricaNaoViraFala1112'
+import { cenaComAcaoLigada1112, conferirCenaComAcao1112, type CenaSemAcao1112 } from './cenaComAcao1112' // KINEO-CENA-COM-ACAO-1112
 
 export type ModoJuizMultiBloco1112 = 'off' | 'internal' | 'public'
 /** 'public' em observar + consertar (CEO 15:32). 'off' = o despacho de antes, byte a byte. */
 export const JUIZ_MULTIBLOCO_1112: ModoJuizMultiBloco1112 = 'public'
-export const JUIZ_MULTIBLOCO_VERSAO_1112 = 'juiz_multibloco_1112_v1'
+export const JUIZ_MULTIBLOCO_VERSAO_1112 = 'juiz_multibloco_1112_v2' // v2: + cena_sem_acao (KINEO-CENA-COM-ACAO-1112)
 export const JUIZ_MULTIBLOCO_EVENTO_1112 = 'juiz_multibloco_verdict'
 export const JUIZ_MULTIBLOCO_TETO_MS_1112 = 3_500
 export const JUIZ_MULTIBLOCO_MAX_CHARS_1112 = 20_000 // = OMNI_PROMPT_MAX_CHARS (lib/cinematic/omniMultiBloco0612.ts)
@@ -31,7 +32,7 @@ export function juizMultiBlocoLigado1112(modo: ModoJuizMultiBloco1112 = JUIZ_MUL
   return modo === 'public' || (modo === 'internal' && casaExata)
 }
 
-export type FalhaMultiBloco1112 = 'texto_na_tela' | 'rubrica' | 'personagem' | 'fecho' | 'estilo'
+export type FalhaMultiBloco1112 = 'texto_na_tela' | 'rubrica' | 'personagem' | 'fecho' | 'estilo' | 'cena_sem_acao' // KINEO-CENA-COM-ACAO-1112
 export type BlocoParaJuiz1112 = { prompt: string; narracaoDoBloco: string }
 export type EntradaJuizMultiBloco1112 = {
   blocos: readonly BlocoParaJuiz1112[]
@@ -50,6 +51,8 @@ export type VereditoMultiBloco1112 = {
   prompts: string[]
   narracoes: string[]
   mudou: boolean
+  /** KINEO-CENA-COM-ACAO-1112 — cada plano sem cena: bloco, plano, palavras de cena que tinha, quantas eram da fala, se consertou */
+  cenaSemAcao: CenaSemAcao1112[]
 }
 
 const limpa = (t: unknown): string => String(t ?? '').replace(/\s+/g, ' ').trim()
@@ -85,6 +88,7 @@ export function julgarEConsertarBlocos1112(e: EntradaJuizMultiBloco1112): Veredi
   const protagonista = limpa(e.protagonista).replace(/[.\s]+$/, '')
   const prompts: string[] = []
   const narracoes: string[] = []
+  const cenaSemAcao: CenaSemAcao1112[] = [] // KINEO-CENA-COM-ACAO-1112
   e.blocos.forEach((bloco, i) => {
     let { cabecalho, planos } = partes(bloco.prompt)
     let narracao = String(bloco.narracaoDoBloco ?? '')
@@ -106,6 +110,16 @@ export function julgarEConsertarBlocos1112(e: EntradaJuizMultiBloco1112): Veredi
       if (r.removidas.length > 0 && r.texto.trim()) narracao = r.texto
       consertos.push({ bloco: i, tipo: 'rubrica' })
     }
+    // KINEO-CENA-COM-ACAO-1112 [CEO 11/12 19:40] — cena_sem_acao: plano com menos de 3 palavras de cena (fora ficha, vínculo, proteção,
+    // câmera e estilo) ganha o trecho da fala do bloco que ele cobre como ação, e cabe no teto pela (i). Observa e conserta.
+    if (cenaComAcaoLigada1112()) {
+      const c = conferirCenaComAcao1112(planos, narracao, i)
+      if (c.achados.length) {
+        falhas.push({ bloco: i, tipo: 'cena_sem_acao' })
+        cenaSemAcao.push(...c.achados)
+        if (c.achados.some((a) => a.consertou)) { planos = c.planos; consertos.push({ bloco: i, tipo: 'cena_sem_acao' }) }
+      }
+    }
     // personagem
     if (e.temReferencia) {
       if (!/reference image|<IMAGE_REF_\d>|REFERENCES:/i.test(bloco.prompt)) acrescenta('personagem', 'Keep the same main character as the first reference image, with the exact same face, age and hair.')
@@ -120,7 +134,7 @@ export function julgarEConsertarBlocos1112(e: EntradaJuizMultiBloco1112): Veredi
     narracoes.push(narracao)
   })
   const mudou = prompts.some((p, i) => p !== e.blocos[i].prompt) || narracoes.some((t, i) => t !== String(e.blocos[i].narracaoDoBloco ?? ''))
-  return { falhas, consertos, semEspaco, prompts, narracoes, mudou }
+  return { falhas, consertos, semEspaco, prompts, narracoes, mudou, cenaSemAcao }
 }
 
 // ── o protagonista sem referência (a única pergunta ao modelo) ──

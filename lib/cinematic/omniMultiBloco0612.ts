@@ -23,6 +23,7 @@ import {
 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 — G1, G2, G3, G7 atrás de chaves próprias nascendo 'internal'
 import { omniLongoContinuidadeLigada0912, resumoUltimaAcao0912, semPontoFinal0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
 import { FALA_X_IMAGEM_BLOCOS_0912, falaXImagemLigada0912, planejarFalaPorBloco0912, type ModoFalaXImagem0912, type PlanoFalado0912 } from '@/lib/cinematic/falaXImagemBlocos0912' // KINEO-FALA-X-IMAGEM-BLOCOS-0912
+import { cenaComAcaoLigada1112, encaixaComVinculo1112, cabeNoPlano1112 } from '@/lib/cinematic/cenaComAcao1112' // KINEO-CENA-COM-ACAO-1112
 import { omniLongoAcaoPrimeiroLigada0912, acaoAntesDaIdentidade0912, OMNI_LONGO_REGRA_FIGURINO_0912, equipamentoDaParte0912, clausulaEquipamento0912, semEpocaNaFrente0912, ultimaFraseNarrada0912, planoFinalComUltimaFrase0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
 
 export type ModoOmniMultiBloco0612 = 'off' | 'internal' | 'public'
@@ -163,6 +164,9 @@ export interface PlanoOmniMultiBloco0612 {
 const limpaEspaco = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
 const palavras = (s: string) => limpaEspaco(s).split(/\s+/u).filter(Boolean)
 
+/** KINEO-CENA-COM-ACAO-1112 — o teto do plano: a ficha da frente encurta antes do corte pelo fim ('off' = cortaNoTeto puro). */
+const cabePlano1112 = (texto: string): string => (cenaComAcaoLigada1112() ? cabeNoPlano1112(texto, OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto) : cortaNoTeto(texto, OMNI_SHOT_MAX_CODEPOINTS))
+
 function cortaNoTeto(texto: string, teto = OMNI_SHOT_MAX_CODEPOINTS): string {
   const limpo = limpaEspaco(texto)
   const cps = Array.from(limpo)
@@ -293,6 +297,8 @@ export function vincularReferenciasNoPlano0612(
   const semBoca = base.replace(/\s*Mouth closed, no speaking\.$/i, '').trim()
   const tinhaBoca = semBoca.length !== base.length
   const cauda = tinhaBoca ? ' Mouth closed, no speaking.' : ''
+  // KINEO-CENA-COM-ACAO-1112 [CEO 11/12 19:40] — não cabe: 1º a ficha da frente vira nome + 1 traço, 2º o vínculo encurta, nunca a ação
+  if (cenaComAcaoLigada1112()) return encaixaComVinculo1112(semBoca, clausula, cauda, OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto).texto
   const espacoCorpo = Math.max(80, OMNI_SHOT_MAX_CODEPOINTS - Array.from(clausula).length - Array.from(cauda).length - 2)
   const corpo = cortaNoTeto(semBoca, espacoCorpo).replace(/[.]+$/, '')
   return `${corpo}. ${clausula}${cauda}`
@@ -350,7 +356,7 @@ function desdobrarGrupoPorFrase0612(
         ? traduzirRefsNaturaisOmni0812(promptCena, refs, { casaExata: true, modo: 'public' })
         : traduzirRefsNoTexto(promptCena, refs.length)
       const vinculado = vincularReferenciasNoPlano0612(traduzido, g.cena.voiceover, refs, natural0812)
-      itens.push({ indice: g.indice, peso: g.peso, prompt: cortaNoTeto(vinculado, OMNI_SHOT_MAX_CODEPOINTS) })
+      itens.push({ indice: g.indice, peso: g.peso, prompt: cabePlano1112(vinculado) }) // KINEO-CENA-COM-ACAO-1112
       continue
     }
     const qtdPlanos = Math.min(frases.length, 1 + slotsLivres)
@@ -367,7 +373,7 @@ function desdobrarGrupoPorFrase0612(
         ? traduzirRefsNaturaisOmni0812(baseFrase, refs, { casaExata: true, modo: 'public' })
         : traduzirRefsNoTexto(baseFrase, refs.length)
       const vinculado = vincularReferenciasNoPlano0612(traduzidoFrase, frase, refs, natural0812)
-      itens.push({ indice: g.indice, peso: pesoFrase, prompt: cortaNoTeto(vinculado, OMNI_SHOT_MAX_CODEPOINTS) })
+      itens.push({ indice: g.indice, peso: pesoFrase, prompt: cabePlano1112(vinculado) }) // KINEO-CENA-COM-ACAO-1112
     }
   }
   return itens
@@ -393,7 +399,7 @@ function promptDoPlanoFalado0912(
     corpo = vincularReferenciasNoPlano0612(traduz(baseFrase), plano.frase, refs, natural0812)
   }
   const texto = plano.continuacao ? `${CONTINUACAO_0912} ${corpo}` : corpo
-  return cortaNoTeto(texto, OMNI_SHOT_MAX_CODEPOINTS)
+  return cabePlano1112(texto) // KINEO-CENA-COM-ACAO-1112
 }
 export const OMNI_CLAUSULA_TEMPO_DOS_PLANOS_0912 = 'SHOT TIMING: each shot starts exactly at its listed second and holds until the next one, in this order; the timing follows the narration.'
 
@@ -688,9 +694,8 @@ export function montarBlocosOmni0612(args: {
       : grupo.map((g) => ({
           indice: g.indice,
           peso: g.peso,
-          prompt: cortaNoTeto(
+          prompt: cabePlano1112( // KINEO-CENA-COM-ACAO-1112
             refNatural0812 ? traduzirRefsNaturaisOmni0812(preparaPlano0912(g.cena.prompt), refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(preparaPlano0912(g.cena.prompt), refs.length),
-            OMNI_SHOT_MAX_CODEPOINTS,
           ),
         }))
     const ultimoPlanoFalaUltimaFrase0912 = !falado0912 || (falado0912.planos[falado0912.planos.length - 1]?.frase ?? '') === (ultimaFrase0912 ?? '') // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — voz além da imagem: o último plano fica com a frase que ainda se ouve

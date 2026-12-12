@@ -158,6 +158,16 @@ async function bateria(muts = {}, dry = false) {
   // E23 — verbo de fala órfão: "Jo says." e "She says HELLO and smiles." não sobram; antes de complemento ele fica
   r.E23_verbo_orfao = pl('Jo says "I am home".', 'x') === `Jo. ${NAO_LEGIVEL}` && pl('She says HELLO and smiles.', 'x') === `She smiles. ${NAO_LEGIVEL}` && pl('Jo says "hi" to Mom.', 'x') === `Jo says to Mom. ${NAO_LEGIVEL}`
 
+  // KINEO-CENA-COM-ACAO-1112 — E20 a cláusula não corta a ação nem o vínculo da referência (a ficha encurta antes, depois o vínculo)
+  const FICHA = 'Main character in the foreground of this shot, clearly visible and doing the action: Mara, a tall woman in her forties with short silver hair, a long green wool coat with brass buttons, a red knitted scarf, brown leather boots, round tortoiseshell glasses and a silver ring on her left hand, always carrying a worn canvas satchel over one shoulder.'
+  const VINC = 'Mara (the person in the first reference image) is clearly visible in the foreground performing the action.'
+  const longo1 = pl(`Photoreal film, warm tungsten light. ${FICHA} Depict this exact action and setting: Mara reads the old letter at the kitchen table while rain hits the window. ${VINC} Mouth closed, no speaking.`)
+  const corpo2 = 'Photoreal film, warm tungsten light, shallow depth of field, slow push-in. Depict this exact action and setting: Mara reads the old letter at the kitchen table while rain hits the window and the kettle starts to whistle behind her on the old iron stove, steam rising past the curtains and slowly and slowly and slowly and slowly.'
+  const longo2 = pl(`${corpo2} ${VINC} Mouth closed, no speaking.`)
+  r.E20_acao_nao_corta = Array.from(longo1).length <= 512 && longo1.includes('Depict this exact action and setting: Mara reads the old letter at the kitchen table while rain hits the window.') &&
+    longo1.includes('Main character in the foreground: Mara (long green wool coat).') && longo1.endsWith(`${NAO_LEGIVEL} Mouth closed, no speaking.`) &&
+    Array.from(longo2).length <= 512 && longo2 === `${corpo2} Mara (first reference image) is clearly visible in the foreground. ${NAO_LEGIVEL} Mouth closed, no speaking.`
+
   // E14 — 'off' = o pedido de antes (código de a18761c84), byte a byte
   if (!muts.__semOff) {
     const Doff = carrega(DESP, { ...muts, [MOD]: (t) => (muts[MOD] ? muts[MOD](t) : t).replace("export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'", "export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'off'") })
@@ -210,6 +220,8 @@ const MUTANTES = {
   M34_orfao_fica: { [MOD]: troca("return '\\u0001' // no fim", "return tiraCitacao(m).replace(/[\\s:,]+$/u, '') // no fim") },
   M35_and_de_antes_fica: { [MOD]: troca("  t = t.replace(/,?\\s+(?:and|e)\\s+\\u0001/gu, '')", "  t = t") },
   M36_sem_adverbio: { [MOD]: troca("  sintagma = sintagma.replace(ADVERBIO_ANTES_DO_VERBO_1112_RE, '')\n", '') },
+  M28_acao_cortada: { [MOD]: troca('  if (cps(corpoCabe) + ponto(corpoCabe) > espaco && cenaComAcaoLigada1112()) {', '  if (false) {') },
+  M29_vinculo_nao_encurta: { [MOD]: troca('    if (cps(corpoCabe) + ponto(corpoCabe) > espaco) corpoCabe = vinculoCurto1112(corpoCabe)\n', '') },
   M13_protegido_repete: { [MOD]: troca('&& !JA_PROTEGIDO_1112_RE.test(t))', ')') },
 }
 let mortos = 0

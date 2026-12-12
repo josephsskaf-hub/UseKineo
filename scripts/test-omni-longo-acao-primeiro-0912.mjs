@@ -92,7 +92,11 @@ checa('plano final médio-aberto perde o "close-up" do planejador', !/close-up/i
 
 // 3. Chave off = como antes (cabeçalho e planos)
 const plOff = M.montarBlocosOmni0612(base())
-const MUT_OFF = { [MOD_CONT]: (s) => s.replace("OMNI_LONGO_ACAO_PRIMEIRO_0912: ModoOmniLongoAcaoPrimeiro0912 = 'public'", "OMNI_LONGO_ACAO_PRIMEIRO_0912: ModoOmniLongoAcaoPrimeiro0912 = 'off'") }
+// KINEO-CENA-COM-ACAO-1112 — a ficha que encurta (peça i) e o plano final filmável também protegem a ação; este guardião isola a
+// regra dele: no mundo 'off' e nos mutantes, as duas chaves de cenaComAcao1112 ficam desligadas (a base c47c31aff não as tem)
+const MOD_CENA = 'lib/cinematic/cenaComAcao1112.ts'
+const CENA_OFF = (s) => s.replace("FIM_FILMAVEL_1112: ModoFimFilmavel1112 = 'public'", "FIM_FILMAVEL_1112: ModoFimFilmavel1112 = 'off'").replace("CENA_COM_ACAO_1112: ModoCenaComAcao1112 = 'public'", "CENA_COM_ACAO_1112: ModoCenaComAcao1112 = 'off'")
+const MUT_OFF = { [MOD_CONT]: (s) => s.replace("OMNI_LONGO_ACAO_PRIMEIRO_0912: ModoOmniLongoAcaoPrimeiro0912 = 'public'", "OMNI_LONGO_ACAO_PRIMEIRO_0912: ModoOmniLongoAcaoPrimeiro0912 = 'off'"), [MOD_CENA]: CENA_OFF }
 const Moff = carrega(MOD_MULTI, MUT_OFF)
 const plOff2 = Moff.montarBlocosOmni0612(base())
 const offTxt = plOff2 ? plOff2.blocos.map((b) => String(b.input.prompt)).join('\n') : ''
@@ -163,7 +167,8 @@ const mutantes = [
   ['preparaPlano não passa ao desdobramento', { [MOD_MULTI]: (s) => s.replace('desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812, preparaPlano0912)', 'desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812)') }],
   ['época não deduplica', { [MOD_CONT]: (s) => s.replace("(vistas++ === 0 ? m : ' ')", '(m)') }],
 ]
-for (const [nome, mut] of mutantes) {
+for (const [nome, mut0] of mutantes) {
+  const mut = { ...mut0, [MOD_CENA]: CENA_OFF } // KINEO-CENA-COM-ACAO-1112 — a regra deste guardião, sem a (i) por cima
   let pego = false
   try {
     const Cm = carrega(MOD_CONT, mut)

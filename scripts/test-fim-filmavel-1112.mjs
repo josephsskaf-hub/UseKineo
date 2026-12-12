@@ -130,8 +130,8 @@ async function bateria(muts = {}) {
     const fim = ultimoPlano(monta(MB, cenasLeo, POEMA, refs))
     const fimOff = ultimoPlano(monta(MBoff, cenasLeo, POEMA, refs))
     r[`F6_leo_${nome}_termina_no_roteiro`] = /Final shot/.test(fim) && /\bunloaded\b/.test(fim) && /breathe or to pray\./.test(fim) && cps(corpoDe(fim)) <= 512 && !/breathe or to pray/.test(fimOff)
-    // com referência, a ação da última cena só cabe quando o vínculo encurta (peça i, KINEO-CENA-COM-ACAO-1112, commit seguinte); aqui, a cauda
-    r[`F6_leo_${nome}_cauda_curta_e_acao`] = /visible: When supplies are unloaded/.test(fim) && !/brothers/.test(fim) && (nome === 'com_ref' || fim.includes('grocery bags sit unloaded on the kitchen table'))
+    // KINEO-CENA-COM-ACAO-1112 — com a peça (i) o vínculo encurta e a ação da última cena cabe também com referência
+    r[`F6_leo_${nome}_cauda_curta_e_acao`] = /visible: When supplies are unloaded/.test(fim) && !/brothers/.test(fim) && fim.includes('grocery bags sit unloaded on the kitchen table')
   }
   const cauda = L.planoFinalComUltimaFrase0912 && C.caudaDaFrase1112(POEMA, 200)
   r.F10_cauda_unidade = /breathe or to pray\.$/.test(cauda) && cps(cauda) <= 200 && /^\p{Lu}/u.test(cauda) && C.caudaDaFrase1112('Short line here', 200) === 'Short line here.'
