@@ -151,10 +151,10 @@ main.site-film-edition::before { display: none!important; }
 .site-film-edition div[style*="#2997ff" i] {
   background: var(--sp-paper)!important; border-color: var(--sp-rule)!important; color: var(--sp-text)!important; box-shadow: none!important;
 }
-.site-film-edition span[style*="41, 151, 255"],
-.site-film-edition span[style*="41,151,255"],
-.site-film-edition span[style*="92, 179, 255"],
-.site-film-edition span[style*="92,179,255"] {
+.site-film-edition span:not(.kineo-bolt)[style*="41, 151, 255"],
+.site-film-edition span:not(.kineo-bolt)[style*="41,151,255"],
+.site-film-edition span:not(.kineo-bolt)[style*="92, 179, 255"],
+.site-film-edition span:not(.kineo-bolt)[style*="92,179,255"] {
   background: var(--sp-action)!important; box-shadow: none!important;
 }
 .site-film-edition :is(p, a, div.text-xs)[style*="41, 151, 255"],

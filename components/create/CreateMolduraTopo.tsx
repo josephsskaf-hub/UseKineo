@@ -28,7 +28,8 @@ export default function CreateMolduraTopo({ showRecreate = true, showClip = true
       <Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link>
       <CreateTabs active={active} showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} libraryActive={active === null && surface === 'library_top'} />
       {signedIn && <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
-        {(active === null || surface === 'studio_top') && <BuyCreditsLink surface={surface} style={{ fontSize: 12, whiteSpace: 'nowrap' }} />}{/* KINEO-STUDIO-NOVO-3011 — no fluxo do filme a compra de créditos da lateral antiga continua no topo */}
+        {(active === null || surface === 'studio_top') && <BuyCreditsLink surface={surface}
+          variant={surface === 'studio_top' ? 'header' : 'inline'} style={surface === 'studio_top' ? undefined : { fontSize: 12, whiteSpace: 'nowrap' }} />}{/* KINEO-STUDIO-NOVO-3011 — no fluxo do filme a compra de créditos da lateral antiga continua no topo */}
         <CreateNavConta />
       </div>}
     </header>

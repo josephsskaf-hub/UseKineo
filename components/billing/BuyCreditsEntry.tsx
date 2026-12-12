@@ -74,7 +74,7 @@ export function TopupOuRecargaModal({ surface, onClose, idea = null, shortfall }
 }
 
 /** O link discreto "Buy credits" (≥ 12 px) para pôr junto da linha de custo das telas de criação. */
-export default function BuyCreditsLink({ surface, idea = null, style, onOpen }: { surface: string; idea?: string | null; style?: CSSProperties; onOpen?: () => void }) {
+export default function BuyCreditsLink({ surface, idea = null, style, onOpen, variant = 'inline' }: { surface: string; idea?: string | null; style?: CSSProperties; onOpen?: () => void; variant?: 'inline' | 'header' }) {
   const offer = useRecargaEntrada(surface)
   const [open, setOpen] = useState(false)
   if (!offer) return null
@@ -82,9 +82,10 @@ export default function BuyCreditsLink({ surface, idea = null, style, onOpen }: 
     <>
       <button
         type="button"
+        className={variant === 'header' ? 'appearance-icon ct-buy-credits' : undefined}
         data-kineo="buy-credits-entry"
         onClick={() => { onOpen?.(); void trackEvent(BUY_CREDITS_OPENED_EVENT, { surface }); setOpen(true) }}
-        style={{ border: 0, background: 'transparent', padding: '6px 0', color: 'var(--accent, #2997ff)', fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', ...style }}
+        style={variant === 'header' ? style : { border: 0, background: 'transparent', padding: '6px 0', color: 'var(--accent, #2997ff)', fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', ...style }}
       >
         {BUY_CREDITS_LABEL}
       </button>

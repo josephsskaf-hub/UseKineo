@@ -66,6 +66,15 @@
 }
 .ct-nav .ct-nav-account { gap: 16px; }
 .ct-nav .ct-nav-link { font-size: 14px; font-weight: 600; }
+.ct-nav .ct-buy-credits {
+  width: auto;
+  height: 44px;
+  padding-inline: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
 .ct-credit-menu { position: relative; }
 .ct-credit-menu summary {
   display: flex;
