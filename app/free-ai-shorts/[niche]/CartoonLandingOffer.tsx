@@ -179,7 +179,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
           <div className="nc-composer-row">
             <textarea id="niche-cartoon-idea" rows={1} value={idea} placeholder="e.g. A tiny dinosaur hears music at bedtime…" aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value); setIssue('') }} />
             {offer?.eligible === false ? (
-              <a className="niche-cartoon-primary" href={href('plans')} onClick={event => open(event, 'plans')}>See Cartoon plans →</a>
+              <a className="niche-cartoon-primary" href={href('cartoon')} onClick={event => open(event, 'cartoon')}>Open Cartoon editor →</a>
             ) : (
               <a className="niche-cartoon-primary" data-cartoon-film-cta="" href={href('film')} onClick={event => open(event, 'film')}>
                 {offer?.eligible === true ? 'Make my free cartoon-style film →' : 'Make my cartoon-style film →'}

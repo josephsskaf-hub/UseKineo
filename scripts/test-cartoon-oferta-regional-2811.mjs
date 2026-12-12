@@ -117,6 +117,8 @@ async function regionCases(overrides = {}) {
   const expectedBrl = settlement.formatSettlementMoney('brl', brlAmount) + ' BRL/month'
   const paid = await mount(india, overrides)
   assert.match(paid.html(), /data-country-offer="paid"/)
+  const paidPrimary = descend(paid.draw(), node => node.type === 'a' && node.props.className === 'niche-cartoon-primary')
+  assert.equal(new URL(paidPrimary.props.href, 'https://www.usekineo.com').pathname, '/create/cartoon', 'paid primary opens the editor before plans')
   assert.ok(paid.html().includes(settlement.formatSettlementMoney('usd', usdAmount) + ' USD/month'), 'paid display price follows checkout')
   assert.doesNotMatch(paid.html(), /film free|Try my first film/i)
   assert.doesNotMatch(paid.html(), /is free as a cartoon-style film|Make my free cartoon-style film/i, 'paid country cannot receive free offer')
@@ -254,6 +256,7 @@ function mutate(file, from, to) {
 await assert.rejects(regionCases(mutate(route, 'confirmedCountry === null ? null', 'confirmedCountry === null ? true')), /deep-equal/)
 await assert.rejects(regionCases(mutate(route, 'private, no-store, max-age=0', 'public, max-age=3600')), /private, no-store/)
 await assert.rejects(regionCases(mutate(offer, 'offer?.eligible === true && <p><strong>', 'offer !== null && <p><strong>')), /paid country cannot receive free offer/)
+await assert.rejects(regionCases(mutate(offer, 'className="niche-cartoon-primary" href={href(\'cartoon\')}', 'className="niche-cartoon-primary" href={href(\'plans\')}')), /paid primary opens the editor before plans/)
 await assert.rejects(regionCases(mutate(offer, 'planSettlementAmountMinor(tier, \'monthly\', offer.currency, getTierPrice(tier, \'usd\'))', 'getTierPrice(tier, \'usd\')')), /BRL follows/)
 await assert.rejects(handoffs(mutate(offer, "q.set('intent_campaign', CARTOON_LANDING_CAMPAIGN)", "q.delete('intent_campaign')")), /push63_niche_cartoon/)
 await assert.rejects(handoffs(mutate(offer, 'idea: text, ideaId:', "idea: '', ideaId:")), /Uma raposa/)
@@ -261,4 +264,4 @@ await assert.rejects(handoffs(mutate(offer, "if (destination === 'plans' && draf
 await assert.rejects(handoffs(mutate(offer, '(draftIdea.owner === undefined && actor === null)', 'false')), /same visitor/)
 await assert.rejects(handoffs(mutate(offer, 'draftIdea.owner === actor', 'true')), /no draft crosses|expected values to be strictly equal/i)
 await assert.rejects(handoffs(mutate(offer, "q.set('billing', 'monthly')", "q.delete('billing')")), /CTA stays monthly/)
-console.log('Cartoon offer: 8 country inputs, shared SSR, settlement price + paid credits, monthly handoff, private drafts, typed lengths, account isolation, no storage, scoped metadata, 10 mutants.')
+console.log('Cartoon offer: 8 country inputs, shared SSR, settlement price + paid credits, editor before plans, monthly handoff, private drafts, typed lengths, account isolation, no storage, scoped metadata, 11 mutants.')
