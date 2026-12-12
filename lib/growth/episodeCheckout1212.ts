@@ -11,10 +11,10 @@ type Ticket = { owner: string; parent: string; tier: string; billing: string; at
 const key = 'kineo:episode-attempts:1212'
 const bucket = (time: number) => Math.floor(time / (1000 * CHECKOUT_IDEMPOTENCY_BUCKET_SECONDS))
 
-function tickets(owner: string, now: number): Ticket[] {
+function tickets(now: number): Ticket[] {
   const data = JSON.parse(sessionStorage.getItem(key) || '[]')
   if (!Array.isArray(data)) return []
-  return data.filter(t => t?.owner === owner && episodeReviewParent(t.parent) && attemptPattern.test(t.id) &&
+  return data.filter(t => typeof t?.owner === 'string' && t.owner && episodeReviewParent(t.parent) && attemptPattern.test(t.id) &&
     individual(t.tier, t.billing) && Number.isFinite(t.at) && t.at <= now && now - t.at < EPISODE_REVIEW_TTL)
 }
 
@@ -35,9 +35,10 @@ export function episodeCheckoutHref(href: string, owner: string | null | undefin
     const previous = one(q, 'intent_campaign')
     if (previous !== offer && previous !== episodeCampaign) return href
     const at = Date.now()
-    const all = tickets(owner, at)
+    // The cap is shared by the tab. A purchase must keep other accounts' valid tickets.
+    const all = tickets(at)
     const offerKey = JSON.stringify([q.get('promo'), q.get('intro')])
-    const found = all.find(t => t.parent === parent && t.tier === tier && t.billing === billing &&
+    const found = all.find(t => t.owner === owner && t.parent === parent && t.tier === tier && t.billing === billing &&
       t.retry === retry && t.offerKey === offerKey && bucket(t.at) === bucket(at))
     const id = found?.id ?? crypto.randomUUID()
     if (!found) {
@@ -56,7 +57,7 @@ export async function verifyEpisodeReturn(
 ) {
   const id = one(query, attemptParam)
   if (!EPISODE_REVIEW_1212 || !owner || !attemptPattern.test(id) || otherFlow(query)) return null
-  const ticket = tickets(owner, Date.now()).find(t => t.id === id)
+  const ticket = tickets(Date.now()).find(t => t.owner === owner && t.id === id)
   if (!ticket || !readEpisodeReview(owner, ticket.parent)) return null
   const params = new URLSearchParams({ [attemptParam]: id, tier: ticket.tier, billing: ticket.billing })
   if (success) {

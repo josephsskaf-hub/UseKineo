@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { offlineModules, source } from './gpt24h-offline-support.mjs'
 
 const reviewFile = 'lib/growth/episodeReview1212.ts'
 const returnFile = 'lib/create/editorCheckoutReturn1112.ts'
+const checkoutFile = 'lib/growth/episodeCheckout1212.ts'
 const studioFile = 'app/(dashboard)/studio/StudioClient.tsx'
 const libraryFile = 'components/library/LibraryCinema0912.tsx'
 const id = '00000000-0000-4000-8000-000000000021'
@@ -11,7 +13,7 @@ const script = 'Mara returns to Mars.\nA light shines under the door.'
 const initial = { owner: 'owner-a', parent: id, previousEngine: 'Gemini Omni Flash 1.2', previousSeconds: 15, script, choice: null }
 const edited = { ...initial, script: script + '\nShe picks up the key.', choice: { engine: 'hollywood', seconds: 30, scriptMode: 'verbatim' } }
 
-function browser(replacements = {}) {
+function browser(replacements = {}, globals = {}) {
   const data = new Map()
   const sessionStorage = {
     getItem: key => data.get(key) ?? null,
@@ -20,8 +22,8 @@ function browser(replacements = {}) {
   }
   let now = 1000
   const Date = class extends globalThis.Date { static now() { return now } }
-  const load = offlineModules({ replacements, globals: { Date, sessionStorage } })
-  return { review: load(reviewFile), routing: load(returnFile), advance: ms => { now += ms }, data }
+  const load = offlineModules({ replacements, globals: { Date, sessionStorage, ...globals } })
+  return { review: load(reviewFile), routing: load(returnFile), load, advance: ms => { now += ms }, data }
 }
 
 assert.equal(browser().review.EPISODE_REVIEW_1212, true, 'approved Library release')
@@ -120,4 +122,62 @@ assert.match(source('app/checkout/success/page.tsx'), /if \(editorReturn\) desti
 assert.doesNotMatch(source('app/checkout/cancelled/page.tsx'), /<EpisodeReviewReturn\b/)
 assert.match(source('app/pricing/PricingClient.tsx'), /<EpisodeReviewReturn \/>/)
 
+const checkoutSource = source(checkoutFile)
+async function exerciseAccountSwitch(candidate) {
+  const calls = []
+  const { review, load, advance, data } = browser({ [checkoutFile]: candidate }, {
+    crypto: { randomUUID },
+    fetch: async url => { calls.push(url); return { ok: true, json: async () => ({ ok: true }) } },
+  })
+  const checkout = load(checkoutFile)
+  const ticketKey = 'kineo:episode-attempts:1212'
+  const intent = 'library_episode2_upgrade'
+  const setup = { engine: 'seedance', seconds: 35, aspect: '9:16', language: 'en', scriptMode: 'verbatim' }
+  function save(owner, parent) {
+    assert(review.saveEpisodeReview({ ...initial, owner, parent, setup, choice: setup, confirmedEngine: 'Standard' }))
+  }
+  function open(owner, parent, retry = '') {
+    const plans = new URLSearchParams({ intent_campaign: intent, episode_review: parent })
+    const href = checkout.episodeCheckoutHref('/api/stripe/checkout?tier=starter&billing=monthly&intent_campaign=' + intent, owner, plans, retry)
+    const url = new URL(href, 'https://kineo.invalid')
+    assert(!url.searchParams.has('episode_review') && !url.searchParams.has('prompt'))
+    return url.searchParams.get('m1_attempt')
+  }
+  const session = 'success=true&session_id=cs_test_abcd123456789'
+  const cancel = 'tier=starter&billing=monthly&intent_campaign=' + intent
+  const restore = (owner, attempt, success = true) => checkout.verifyEpisodeReturn(owner,
+    new URLSearchParams(attempt ? (success ? session : cancel) + '&m1_attempt=' + attempt : session), success, new AbortController().signal)
+
+  save('owner-a', id)
+  const a = open('owner-a', id)
+  assert.match(a, /^[a-f0-9-]{36}$/)
+  assert.equal(open('owner-a', id), a, 'repeat click keeps the same attempt')
+  save('owner-b', otherId)
+  const b = open('owner-b', otherId)
+  assert.notEqual(a, b)
+  assert.equal((await restore('owner-a', a))?.parent, id, 'A return survives opening checkout as B')
+  assert.equal((await restore('owner-b', b, false))?.parent, otherId, 'B can resume a verified cancellation')
+  assert.equal(await restore('owner-b', a), null)
+  assert.equal(await restore('owner-a', b), null)
+  assert.equal(await restore('owner-a', null), null)
+  assert.equal(calls.length, 2, 'invalid or ordinary returns never call the verifier')
+
+  for (let n = 0; n < 63; n++) open('owner-b', otherId, String(n))
+  const kept = JSON.parse(data.get(ticketKey))
+  assert.equal(kept.length, 64, 'global cap stays bounded')
+  assert.ok(!kept.some(t => t.id === a), 'the oldest ticket leaves once the tab reaches its cap')
+  advance(review.EPISODE_REVIEW_TTL)
+  save('owner-b', otherId)
+  assert.equal(await restore('owner-b', b), null, 'a fresh draft cannot resurrect an expired ticket')
+  open('owner-b', otherId)
+  assert.equal(JSON.parse(data.get(ticketKey)).length, 1, 'a write prunes expired reservations')
+}
+
+await exerciseAccountSwitch(checkoutSource)
+const mutator = 'JSON.stringify(all.slice(-64))'
+assert.ok(checkoutSource.includes(mutator))
+await assert.rejects(exerciseAccountSwitch(checkoutSource.replace(mutator,
+  'JSON.stringify(all.filter(ticket => ticket.owner === owner).slice(-64))')), /A return survives opening checkout as B/)
+
 console.log('M1: public release and rollback, Plans return, owner isolation, complete draft and reconfirmation, no writer on open, 4 mutations')
+console.log('M1 checkout reservation: A→B→A, cross-account rejection, generic return, retry, TTL, cap and deletion-of-other-account mutant')
