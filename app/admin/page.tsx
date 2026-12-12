@@ -57,19 +57,20 @@ export default async function AdminHomePage({ searchParams }: { searchParams?: R
     redirect(`/admin/clientes${resto.toString() ? `?${resto.toString()}` : ''}`)
   }
 
+  const initialReadAt = Date.now()
   const data = await computeCeoData()
   return (
     <>
       <AdminAbas atual="visao" />
-      <LiveNowProvider>
+      <LiveNowProvider initialReadAt={initialReadAt}>
         <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}
         <div className="fm-live-wrap" id="admin-live"><LiveNowPanel summaryAlreadyShown /></div>
-      </LiveNowProvider>
       <FluxoPaisComprador />
       <details id="admin-full-report" className="fm-report"><summary>Relatório completo e atividade</summary>
       <CeoClient data={data ?? undefined} viewerEmail={email} home />
       <FunilDoDia3110 /> {/* KINEO-EP2-PAINEL-3110 */}
       </details>
+      </LiveNowProvider>
     </>
   )
 }

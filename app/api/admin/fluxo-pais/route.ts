@@ -30,7 +30,7 @@ export async function GET(request?: Request) {
     const growth = request && new URL(request.url).searchParams.get('view') === 'growth'
     const preference = growth && request.headers?.get('X-Growth-Read')
     let scope: string | undefined
-    if (preference === 'previous-or-fresh' || preference === 'fresh') {
+    if (preference === 'previous-or-fresh' || preference === 'fresh' || preference === 'changed') {
       // getUser above authorizes the read. This digest only restricts reuse further.
       const session = await client.auth.getSession().catch(() => null)
       const token = session?.data.session?.access_token
@@ -50,7 +50,7 @@ export async function GET(request?: Request) {
         const now = performance.now()
         stages.push(stage+';dur='+(now-last).toFixed(1)); last=now
       }) : readCountryFunnel(db)
-    })
+    }, preference==='changed' ? 15_000 : undefined)
     const timing = `fluxo;dur=${(performance.now() - start).toFixed(1)};desc="${read ? 'leitura' : 'cache ou compartilhada'}"`
     if (scope && snapshot.days) lastGrowth = {scope, snapshot}
     return NextResponse.json(snapshot, {headers:{...headers,'Server-Timing':[timing,...stages].join(', ')}})

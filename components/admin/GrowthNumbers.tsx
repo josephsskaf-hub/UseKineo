@@ -61,8 +61,65 @@ export function GrowthStrip({days,active,online,state='loaded'}:{days:GrowthDay[
   </section>
 }
 
+function WeeklyChange({value,prior,score}:{value:number|null;prior:number|null;score:boolean}) {
+  if (value === null || prior === null) return null
+  const delta = Math.round((value-prior)*100)/100
+  const direction = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'
+  const amount = score ? format(Math.abs(delta))+' pt'
+    : prior===0 ? format(Math.abs(delta)) : format(100*Math.abs(delta)/prior)+'%'
+  return <strong className="fm-trend" data-direction={direction}>
+    {delta===0 ? '→ Igual' : (delta>0 ? '↑ ' : '↓ ')+amount}
+  </strong>
+}
+
+function WeekLine({values, score}:{values:(number|null)[];score:boolean}) {
+  const top=score ? 10 : Math.max(1,...values.map(v=>v??0))
+  const points=values.map((v,i)=>v===null ? null : {x:133-10*(values.length-1-i),y:33-29*v/top})
+  const line=points.map((p,i)=>p ? (points[i-1]?'L':'M')+p.x+' '+p.y : '').join(' ')
+  return <svg className="fm-week-line" viewBox="0 0 136 37" preserveAspectRatio="none" role="img"
+    aria-label={'Por dia, até ontem: '+values.map(v=>v===null?'sem dado':format(v)).join(' · ')}>
+    <path d="M68 0V37 M0 34H136" stroke="var(--stroke)" strokeDasharray="3 3"/>
+    <path d={line} stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinejoin="round"/>
+    {points.map((p,i)=>p && <circle key={i} cx={p.x} cy={p.y} r={i===points.length-1?2.8:1.6} fill="currentColor"/>)}
+  </svg>
+}
+
+const weeklyMetrics = [
+  {key:'newPayers',name:'Novos pagantes',href:'/admin/paying'},
+  {key:'starts',name:'Inícios de compra',href:'#admin-live'},
+  {key:'first',name:'Primeiros filmes',href:'/admin/clientes'},
+  {key:'score',name:'Nota dos filmes',href:'#fm-detail'},
+  {key:'buyers',name:'Cadastros · países compradores',href:'#admin-country-flow'},
+  {key:'traffic',name:'Visitas · países compradores',href:'#admin-country-flow'}
+] as const
+
+export function WeekStrip({days}:{days:GrowthDay[]}) {
+  const recent=weeklyFilmScore(days), earlier=weeklyFilmScore(days.slice(7))
+  const date=(i:number)=>days[i]?.day.slice(5).split('-').reverse().join('/')
+  const range=(i:number)=>days[i+6] ? date(i+6)+' a '+date(i) : 'período incompleto'
+  return <>
+    <p className="fm-week-period">{range(1)} vs. {range(8)} · Brasília</p>
+    <div className="fm-weeks">{weeklyMetrics.map(({key,name,href})=>{
+      const score=key==='score', values=days.map(d=>d[key])
+      const value=score?recent.mean:completedWeek(values,1)
+      const prior=score?earlier.mean:completedWeek(values,8)
+      return <a key={key} href={href} data-week-metric={key}>
+        <span className="fm-week-name">{name}</span>
+        <div className="fm-week-figure"><b>{format(value)}</b><WeeklyChange value={value} prior={prior} score={score}/></div>
+        <small>{value===null ? 'Semana sem base' : prior===null ? 'Sem base anterior' : 'Antes '+format(prior)}{score && value!==null && ' · '+recent.n+' notas'}</small>
+        {value!==null && <WeekLine values={values.slice(1,15).reverse()} score={score}/>}
+      </a>
+    })}</div>
+    <details className="fm-week-help"><summary>Como ler as tendências</summary>
+      <p>Comparamos os últimos 7 dias completos com os 7 anteriores. Cada ponto é um dia. Hoje fica separado. As setas mostram a variação percentual, ou a diferença em unidades quando a base é zero.</p>
+      <p>Somamos os totais diários. Pagantes novos e inícios de compra contam uma vez por conta a cada dia. A mesma conta pode aparecer em dias diferentes. Visitas são sessões. A nota considera cada filme avaliado e varia em pontos.</p>
+      <p>Sem período de comparação, a seta fica oculta. MRR e pagantes ativos são saldos atuais, sem série histórica nesta leitura.</p>
+    </details>
+  </>
+}
+
 export default function GrowthNumbers({active}:{active:number|null}) {
-  const {data} = useLiveNow()
+  const {data, pulse} = useLiveNow()
   const [days,setDays] = useState<GrowthDay[]>([])
   const [state,setState] = useState<ReadState>('loading')
   const [cutoff,setCutoff] = useState<number|null>(null)
@@ -71,14 +128,14 @@ export default function GrowthNumbers({active}:{active:number|null}) {
     let mounted = true
     let currentRequest: AbortController | undefined
     let initial = true
-    const stop = startVisiblePolling(async () => {
+    const stop = startVisiblePolling(async (changed = false) => {
       const controller = new AbortController()
       currentRequest = controller
       const deadline = window.setTimeout(() => controller.abort(), 12_000)
       try {
         const read = async (preferPrevious: boolean) => {
           const r = await fetch('/api/admin/fluxo-pais?view=growth',{cache:'no-store',signal:controller.signal,
-            headers:{'X-Growth-Read':preferPrevious?'previous-or-fresh':'fresh'}})
+            headers:{'X-Growth-Read':changed?'changed':preferPrevious?'previous-or-fresh':'fresh'}})
           if (mounted && (r.status===401 || r.status===403)) {
             setDays([]);setCutoff(null);setPrevious(false)
           }
@@ -104,10 +161,40 @@ export default function GrowthNumbers({active}:{active:number|null}) {
         currentRequest = undefined
       }
     },300_000,{firstFailureRetryMs:2_000})
-    return () => {mounted=false;stop();currentRequest?.abort()}
+    window.addEventListener?.('kineo:growth',stop.refresh)
+    return () => {
+      mounted=false
+      window.removeEventListener?.('kineo:growth',stop.refresh)
+      stop()
+      currentRequest?.abort()
+    }
   },[])
-  return <>{cutoff!==null && <p role="status" className="fm-range">{previous || state==='failed' ? 'Última leitura confirmada' : 'Dados da faixa até'} {' '}
+  return <GrowthView days={days} state={state} active={active} online={pulse?.online ?? data?.online_now ?? null}
+    cutoff={cutoff} previous={previous}/>
+}
+
+function GrowthView({days,state,active,online,cutoff,previous}: {
+  days:GrowthDay[]
+  state:ReadState
+  active:number|null
+  online:number|null
+  cutoff:number|null
+  previous:boolean
+}) {
+  const [period,setPeriod]=useState<'week'|'day'>('week')
+  return <section className="fm-history" aria-label="Histórico de crescimento">
+    <div className="fm-week-heading">
+      <h2>Tendências</h2>
+      <div role="group" aria-label="Período dos indicadores">
+        <button type="button" aria-pressed={period==='week'} onClick={()=>setPeriod('week')}>7 dias</button>
+        <button type="button" aria-pressed={period==='day'} onClick={()=>setPeriod('day')}>Hoje</button>
+      </div>
+    </div>
+    {cutoff!==null && (period==='day' || previous || state==='failed') && <p role="status" className="fm-range">{previous || state==='failed' ? 'Última leitura confirmada' : 'Dados da faixa até'} {' '}
     {new Date(cutoff).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} (Brasília){previous && state!=='failed' && ' · atualizando…'}</p>}
-    <GrowthStrip days={days} active={active} online={data?.online_now ?? null} state={state}/>
-    {state==='failed' && <p role="status" className="fm-status">Leitura de crescimento indisponível{days.length ? ' · exibindo a última leitura' : ''}.</p>}</>
+    {period==='week'
+      ? days.length ? <WeekStrip days={days}/> : state==='loading' ? <p className="fm-range">Carregando…</p> : null
+      : <GrowthStrip days={days} active={active} online={online} state={state}/>}
+    {state==='failed' && <p role="status" className="fm-status">Leitura de crescimento indisponível{days.length ? ' · exibindo a última leitura' : ''}.</p>}
+  </section>
 }

@@ -44,8 +44,12 @@ function CountryTag({ country }: { country: string | null | undefined }) {
   )
 }
 
-export default function FilmMonitor({ business, filtros = null }: { business: BusinessSummary | null; filtros?: TresFiltrosData | null }) {
-  const { data: live, err: liveError } = useLiveNow()
+export default function FilmMonitor({ business: initialBusiness, filtros: initialFilters = null }: { business: BusinessSummary | null; filtros?: TresFiltrosData | null }) {
+  const { data: live, err: liveError, summary, summaryError, pulse, pulseFailed } = useLiveNow()
+  const business = summary === undefined ? initialBusiness : summary
+    ? {mrr:summary.mrr, paying:summary.payingActive, newUsers:summary.newUsersThisWeek} : null
+  const filtros = summary === undefined ? initialFilters : summary?.tresFiltros ?? null
+  const lastFilm = useRef<string | null>(null)
   const [snap,setSnap] = useState<FilmMonitorSnapshot | null>(null)
   const [mode,setMode] = useState<Mode>('recent')
   const [showAllRecent,setShowAllRecent] = useState(false)
@@ -67,7 +71,16 @@ export default function FilmMonitor({ business, filtros = null }: { business: Bu
       if (!res.ok) throw Error('Falha na atualização.')
       const json = await res.json() as FilmMonitorSnapshot
       if (!Array.isArray(json.recent) || !Array.isArray(json.reviews) || !Number.isFinite(Date.parse(json.checked))) throw Error('Resposta indisponível.')
-      if (active.current === request) { setSnap(json); setError('') }
+      if (active.current === request) {
+        const signature = JSON.stringify([...json.recent,...json.reviews].map(f=>[f.id,f.reviewed,f.score]))
+        if (lastFilm.current !== null && lastFilm.current !== signature) {
+          window.dispatchEvent(new Event('kineo:business'))
+          window.dispatchEvent(new Event('kineo:growth'))
+        }
+        lastFilm.current=signature
+        setSnap(json)
+        setError('')
+      }
     } catch (e) {
       if (active.current === request) setError(request.signal.aborted ? 'Tempo de resposta excedido.' : e instanceof Error ? e.message : 'Falha na leitura.')
     } finally {
@@ -99,17 +112,27 @@ export default function FilmMonitor({ business, filtros = null }: { business: Bu
   function tab(m: Mode) {setMode(m); setSelected(null)}
   return <section className="fm-desk" aria-labelledby="fm-title">
     <header className="fm-title"><div><p>Administração</p><h1 id="fm-title">Visão geral</h1></div><a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório completo ↓</a></header>
-    {ADMIN_NUMEROS_0612 && <GrowthNumbers active={business?.paying ?? null} />}
+    <details className="fm-pulse" data-on={Boolean(pulse && !pulseFailed)}>
+      <summary>
+        <span>{pulseFailed ? 'Presença em atraso' : pulse ? 'Presença ao vivo' : 'Conectando…'}</span>
+        <span>{pulse ? new Date(pulse.at).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})+' · Brasília' : 'Como atualiza'}</span>
+      </summary>
+      <p>Com a aba visível, verificamos a presença a cada 5 s e o monitor de filmes a cada 15 s. Visitas e a lista de contas atualizam a cada minuto.</p>
+      <p>Cadastros, pagamentos, filmes e notas sinalizam uma nova leitura do resumo. O histórico também responde a inícios de compra. A conferência completa ocorre a cada 5 min e na volta à aba. O provedor pode demorar a confirmar um pagamento.</p>
+      {summary?.generatedAt && <p>Resumo financeiro de {day(summary.generatedAt)} às {time(summary.generatedAt)} em Brasília.</p>}
+    </details>
+    {summaryError && <p role="status" className="fm-live-error">Resumo em atraso · mostrando a última leitura de receita, cadastros e metas.</p>}
     <TresFiltros dados={filtros} /> {/* KINEO-ADMIN-3-FILTROS-0112 — logo acima do MRR */}
     <div className="fm-kpis" aria-label="Indicadores principais">
-      <a href="#admin-live" data-admin-metric="online"><span>Online agora</span><b>{live?.online_now ?? '—'}</b><small>Contas logadas · 5 min</small></a>
-      <a href="#admin-live" data-admin-metric="24h"><span>Últimas 24 h</span><b>{live?.visitors_24h.toLocaleString('pt-BR') ?? '—'}</b><small>Sessões distintas</small></a>
-      <a href="#admin-live" data-admin-metric="7d"><span>Últimos 7 dias</span><b>{live?.visitors_7d.toLocaleString('pt-BR') ?? '—'}</b><small>Sessões distintas</small></a>
-      <a href="/admin/clientes" data-admin-metric="signups"><span>Cadastros</span><b>{business?.newUsers.toLocaleString('pt-BR') ?? '—'}</b><small>Contas novas · 7 dias</small></a>
+      <a href="/admin/paying" data-admin-metric="mrr"><span>MRR</span><b>{business ? business.mrr.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</b><small>USD por mês</small></a>
       <a href="/admin/paying" data-admin-metric="paying"><span>Pagantes</span><b>{business?.paying.toLocaleString('pt-BR') ?? '—'}</b><small>Clientes ativos</small></a>
-      <a href="/admin/paying" data-admin-metric="mrr"><span>Receita recorrente</span><b>{business ? business.mrr.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</b><small>MRR · USD por mês</small></a>
+      <a href="#admin-live" data-admin-metric="online"><span>Online agora</span><b>{pulse?.online ?? live?.online_now ?? '—'}</b><small>Últimos 5 min</small></a>
+      <a href="/admin/clientes" data-admin-metric="signups"><span>Cadastros</span><b>{business?.newUsers.toLocaleString('pt-BR') ?? '—'}</b><small>Últimos 7 dias</small></a>
+      <a href="#admin-live" data-admin-metric="24h"><span>Visitas · 24 h</span><b>{live?.visitors_24h.toLocaleString('pt-BR') ?? '—'}</b><small>Sessões distintas</small></a>
+      <a href="#admin-live" data-admin-metric="7d"><span>Visitas · 7 dias</span><b>{live?.visitors_7d.toLocaleString('pt-BR') ?? '—'}</b><small>Sessões distintas</small></a>
     </div>
     {liveError && <p role="status" className="fm-live-error">Leitura de presença indisponível{live ? ' · exibindo a última leitura' : ''}.</p>}
+    {ADMIN_NUMEROS_0612 && <GrowthNumbers active={business?.paying ?? null} />}
     <div className="fm-monitor">
       <header className="fm-heading"><div><h2>Qualidade dos filmes</h2><p>Nota do Gemini · escala de 0 a 10</p></div>
         <div className="fm-actions"><button type="button" aria-pressed={!paused} onClick={()=>setPaused(!paused)}>{paused?'Retomar':'Pausar'}</button><button type="button" disabled={loading} onClick={()=>void refresh()}>{loading?'Atualizando…':'Atualizar'}</button></div>
