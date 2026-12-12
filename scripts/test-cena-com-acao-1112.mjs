@@ -204,6 +204,27 @@ async function bateria(muts = {}) {
   const Jbase = carrega(MOD_JUIZ, {}, true)
   const vBase = await Jbase.juizDoMultiBloco1112({ blocos: BLOCOS_REAIS, estiloVisual: null, temReferencia: true, descrever: async () => ({ descricao: null, motivo: 'x', usd: 0, ms: 0 }) })
   r.C9b_juiz_off_igual_a_base = !!vOff && !!vBase && JSON.stringify(vOff.prompts) === JSON.stringify(vBase.prompts) && vOff.cenaSemAcao.length === 0
+  // KINEO-APOSTO-COM-ACAO-1112 [VOLTA da CEO 22:47] — a frase que é ficha E ação perde só o aposto, nunca a ação
+  const LEO_ACAO = "Leo, a brave six-year-old boy with curly red hair, round freckled cheeks, big green eyes, a yellow raincoat with wooden buttons, blue rubber boots and a small brown backpack with a star patch, jumps over the broken bridge and catches the falling kitten with both hands."
+  const MARA_ACAO = "Mara, a tall woman with silver-streaked black hair, a navy wool coat, a red scarf, worn leather gloves and a canvas satchel, slams the ledger shut, grabs the lantern and runs down the flooded corridor toward the screaming."
+  const ESTILO_LONGO = "Soft 3D cartoon look, rounded friendly shapes, warm saturated palette, gentle rim light, shallow depth of field, smooth camera motion, storybook framing, consistent character design across every shot, expressive faces, clean silhouettes, no text on screen, cinematic composition with clear subject separation and soft volumetric light."
+  const PRED_LEO = 'Leo (yellow raincoat) jumps over the broken bridge and catches the falling kitten with both hands.'
+  const PRED_MARA = 'Mara (navy wool coat) slams the ledger shut, grabs the lantern and runs down the flooded corridor toward the screaming.'
+  const semRef1 = C.cabeNoPlano1112(`${LEO_ACAO} ${ESTILO_LONGO}`, 512)
+  const semRef2 = C.cabeNoPlano1112(`${MARA_ACAO} ${ESTILO_LONGO}`, 512)
+  r.C16_aposto_com_acao_sem_ref = semRef1.startsWith(PRED_LEO) && semRef2.startsWith(PRED_MARA) && cps(semRef1) <= 512 && cps(semRef2) <= 512 && !/Main character: Leo \(yellow raincoat\)\./.test(semRef1)
+  const comVinc = C.encaixaComVinculo1112(`${LEO_ACAO} ${ESTILO_LONGO}`, 'Leo (the person in the first reference image) is clearly visible in the foreground performing the action.', ' Mouth closed, no speaking.', 512).texto
+  r.C16b_aposto_com_acao_com_vinculo = comVinc.startsWith(PRED_LEO) && /first reference image/.test(comVinc) && comVinc.endsWith('Mouth closed, no speaking.') && cps(comVinc) <= 512
+  r.C16c_aposto_com_acao_no_final_vai_na_frente = C.acaoAntesDaFicha1112(`${MARA_ACAO} The rain keeps falling.`) === `${PRED_MARA} The rain keeps falling.`
+  r.C16d_rotulada_com_acao = C.fichaCurta1112('Main character: Leo, a brave six-year-old boy with curly red hair, a yellow raincoat and blue rubber boots, jumps into the muddy puddle.') === 'Leo (yellow raincoat) jumps into the muddy puddle.' &&
+    C.fichaDaFrase1112('Leo (yellow raincoat) jumps into the muddy puddle.') === null &&
+    C.acaoAntesDaFicha1112('The rain keeps falling. Main character: Leo, a brave six-year-old boy with curly red hair, a yellow raincoat and blue rubber boots, jumps into the muddy puddle.') === 'The rain keeps falling. Leo (yellow raincoat) jumps into the muddy puddle. ' .trim() &&
+    C.palavrasDeCena1112('Main character: Leo, a brave six-year-old boy with curly red hair, a yellow raincoat and blue rubber boots, jumps into the muddy puddle.').includes('puddle')
+  r.C16e_so_ficha_continua_ficha = C.fichaDaFrase1112('Leo, a brave boy with curly red hair, big green eyes, a yellow raincoat, boots with silver buckles, gloves in his pocket.')?.tipo === 'aposta' &&
+    C.fichaDaFrase1112('Leo, a brave boy with curly red hair, big green eyes, a yellow raincoat and blue boots, has a small scar on his chin.')?.tipo === 'aposta'
+  const deCena = C.palavrasDeCena1112(LEO_ACAO)
+  r.C16f_juiz_conta_o_predicado = ['jumps', 'bridge', 'kitten'].every((w) => deCena.includes(w)) && !deCena.includes('raincoat')
+  r.C17_sentimento_nao_se_filma = C.naoFilmavel1112('Courage is a quiet thing.') === 'abstrato' && C.naoFilmavel1112('Hope is stubborn.') === 'abstrato' && C.naoFilmavel1112('Leo is soaked to the bone.') === null
   return { r, pLeo, v }
 }
 
@@ -232,7 +253,15 @@ const MUTANTES = {
   M11_sem_ref_corta_cego: { [MOD_MULTI]: troca('cenaComAcaoLigada1112() ? cabeNoPlano1112(texto, OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto) :', 'false ? cabeNoPlano1112(texto, OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto) :') },
   M12_trecho_sempre_do_inicio: { [MOD_CENA]: troca('  let de = Math.floor((Math.max(0, inicio) / duracao) * ws.length)', '  let de = 0') },
   M13_ficha_rotulada_nao_reconhecida: { [MOD_CENA]: troca('  if (rot && cps(rot[3]) >= 40 && TRACO_FISICO_RE.test(rot[3])) return', '  if (false) return') },
-  M14_cena_conta_a_ficha: { [MOD_CENA]: troca('    if (fichaDaFrase1112(f) || fichaDaFrase1112(f0)) continue\n', '') },
+  M14_cena_conta_a_ficha: { [MOD_CENA]: troca("    if (fi && fi.tipo !== 'com_acao') continue\n", '') },
+  // KINEO-APOSTO-COM-ACAO-1112
+  M18_aposto_com_acao_vira_ficha: { [MOD_CENA]: troca("return { tipo: apostoEPredicado1112(f) ? 'com_acao' : 'aposta',", "return { tipo: 'aposta',") },
+  M19_rotulada_com_acao_vira_ficha: { [MOD_CENA]: troca("apostoEPredicado1112(rot[3]) ? 'com_acao' : 'rotulada'", "'rotulada'") },
+  M20_verbo_sem_exclusao: { [MOD_CENA]: troca(' || NAO_E_VERBO_1112_RE.test(m[1])) continue', ') continue') },
+  M21_juiz_ignora_o_predicado: { [MOD_CENA]: troca("    if (fi && fi.tipo !== 'com_acao') continue\n", '    if (fi) continue\n') },
+  M22_final_ficha_e_acao_atras: { [MOD_CENA]: troca("    else if (fi.tipo === 'com_acao') acao.push(fichaCurta1112(f))", "    else if (false) acao.push(fichaCurta1112(f))") },
+  M23_sentimento_filmavel: { [MOD_CENA]: troca(' || (VIRTUDE_RE.test(f) && nPalavras(f) <= 7)', '') },
+  M24_aposto_inteiro_no_curto: { [MOD_CENA]: troca('    const tracoAp = tracoVisual1112(ap.aposto)', '    const tracoAp = ap.aposto') },
   M16_final_ficha_antes_da_acao: { [MOD_LONGO]: troca('cortaPorFrase(cauda1112 ? acaoAntesDaFicha1112(resto) : resto,', 'cortaPorFrase(resto,') },
   M17_cauda_longa: { [MOD_LONGO]: troca('Math.min(TETO_DA_CAUDA_1112, tetoFrase)', 'tetoFrase') },
   M15_acao_entra_no_fim: { [MOD_CENA]: troca('    const novaFrente = [...frases.slice(0, k), acao, ...frases.slice(k)].join(\' \')', '    const novaFrente = [...frases, acao].join(\' \')') },

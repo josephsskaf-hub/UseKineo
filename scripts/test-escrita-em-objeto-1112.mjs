@@ -171,6 +171,10 @@ async function bateria(muts = {}, dry = false) {
     longo1.includes('Main character in the foreground: Mara (long green wool coat).') && longo1.endsWith(`${NAO_LEGIVEL} Mouth closed, no speaking.`) &&
     Array.from(longo2).length <= 512 && longo2 === `${corpo2} Mara (first reference image) is clearly visible in the foreground. ${NAO_LEGIVEL} Mouth closed, no speaking.`
 
+  // KINEO-APOSTO-COM-ACAO-1112 — E20b: a frase que é ficha E ação encurta só o aposto quando a cláusula não cabe
+  const longo3 = pl('Photoreal film, warm tungsten light, shallow depth of field, slow push-in, soft rain on the glass. Mara, a tall woman with silver-streaked black hair, a navy wool coat, a red scarf, worn leather gloves and a canvas satchel, slams the ledger shut, grabs the lantern and runs down the flooded corridor toward the screaming. She reads the old letter by the window. ' + VINC + ' Mouth closed, no speaking.')
+  r.E20b_aposto_com_acao_fica = Array.from(longo3).length <= 512 && longo3.includes('Mara (navy wool coat) slams the ledger shut, grabs the lantern and runs down the flooded corridor toward the screaming.') && longo3.endsWith(`${NAO_LEGIVEL} Mouth closed, no speaking.`)
+
   // E14 — 'off' = o pedido de antes (código de a18761c84), byte a byte
   if (!muts.__semOff) {
     const Doff = carrega(DESP, { ...muts, [MOD]: (t) => (muts[MOD] ? muts[MOD](t) : t).replace("export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'", "export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'off'") })

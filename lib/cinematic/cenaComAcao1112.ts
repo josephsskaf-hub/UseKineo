@@ -51,6 +51,22 @@ const TRACO_FISICO_RE = new RegExp(String.raw`\b(?:hair|eyes|cheeks|skin|beard|f
 const FICHA_ROTULADA_RE = /^([^:.]{0,60}?\b(main character|protagonist|hero|heroine|lead character|identity|consistent design|character sheet)\b[^:.]{0,90}?):\s*(.+?)\.?$/i
 // Ficha aposta: "Leo, a cheerful 5-year-old boy … boots."
 const FICHA_APOSTA_RE = /^(\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+){0,3}),\s+(?:a|an)\s+.+$/u
+// KINEO-APOSTO-COM-ACAO-1112 [VOLTA da CEO 22:47] — "Leo, a boy with …, a yellow raincoat …, jumps over the broken bridge …" é ficha E ação.
+// Só é ficha se terminar nos traços; com predicado depois do último traço, encurta só o aposto e guarda nome + 1 traço + predicado.
+const NAO_E_VERBO_1112_RE = new RegExp(String.raw`^(?:${ROUPA}|${COR}|has|was|wears|sports|bears|always|wearing|dressed|clad|covered|wrapped|bundled|draped|socks|tights|leggings|shorts|sandals|slippers|trainers|goggles|earrings|buttons|patches|sleeves|pigtails|braids|curls|dimples|whiskers|paws|horns|antlers|spots|stripes|freckles|eyes|ears|cheeks|wings|scales|tails|years|lots|pairs|bits|pieces|layers|rows|strands|streaks)$`, 'i')
+const VERBO_NO_INICIO_1112_RE = /^(\p{Ll}{2,}(?:s|ed|ing))\s+(?:the|a|an|his|her|their|its|my|our|your|him|them|it|himself|herself|themselves|over|down|up|into|onto|across|through|toward|towards|to|at|on|in|out|off|away|back|from|with|around|along|past|forward|inside|outside|after|behind|under|beneath|between|this|that|both|each|every|one|two|open|shut|closer|home|upstairs|downstairs|slowly|quickly|carefully|gently|suddenly|softly|quietly|firmly|together)\b/u
+
+/** O aposto e o predicado de uma ficha que também é ação; null quando a frase termina nos traços (é só ficha). */
+export function apostoEPredicado1112(ficha: string): { aposto: string; predicado: string } | null {
+  const partes = limpa(ficha).replace(/[.!]+$/, '').split(/,\s+/)
+  const comNome = !/^(?:a|an)\s/i.test(partes[0] ?? '')
+  for (let k = comNome ? 2 : 1; k < partes.length; k++) {
+    const m = VERBO_NO_INICIO_1112_RE.exec(partes[k])
+    if (!m || /ss$/.test(m[1]) || NAO_E_VERBO_1112_RE.test(m[1])) continue
+    return { aposto: partes.slice(0, k).join(', '), predicado: partes.slice(k).join(', ') }
+  }
+  return null
+}
 // A 2ª frase do prefixo do Kids Cartoon (e afins): "Any animal or other character in this scene is secondary, … never replacing Leo."
 const SECUNDARIO_RE = /^Any (?:animal|other)\b[^.]*\bsecondary\b[^.]*?\bnever replacing ([^.]+?)\.?$/i
 // A ficha já encurtada por esta regra (não encurta de novo).
@@ -76,7 +92,7 @@ function quemDaFicha(ficha: string): string {
   return primeiro.split(/\s+/).slice(0, 6).join(' ')
 }
 
-export type FichaNoPlano1112 = { tipo: 'rotulada' | 'aposta' | 'secundario' | 'curta'; nome: string | null }
+export type FichaNoPlano1112 = { tipo: 'rotulada' | 'aposta' | 'secundario' | 'curta' | 'com_acao'; nome: string | null }
 
 /** A frase é ficha de personagem (identidade, não ação)? */
 export function fichaDaFrase1112(frase: string): FichaNoPlano1112 | null {
@@ -85,8 +101,8 @@ export function fichaDaFrase1112(frase: string): FichaNoPlano1112 | null {
   const sec = SECUNDARIO_RE.exec(f)
   if (sec) return { tipo: 'secundario', nome: limpa(sec[1]) }
   const rot = FICHA_ROTULADA_RE.exec(f)
-  if (rot && cps(rot[3]) >= 40 && TRACO_FISICO_RE.test(rot[3])) return { tipo: 'rotulada', nome: nomeDaFicha(rot[3]) }
-  if (FICHA_APOSTA_RE.test(f) && cps(f) >= 100 && (f.match(/,/g) ?? []).length >= 3 && TRACO_FISICO_RE.test(f)) return { tipo: 'aposta', nome: nomeDaFicha(f) }
+  if (rot && cps(rot[3]) >= 40 && TRACO_FISICO_RE.test(rot[3])) return { tipo: apostoEPredicado1112(rot[3]) ? 'com_acao' : 'rotulada', nome: nomeDaFicha(rot[3]) }
+  if (FICHA_APOSTA_RE.test(f) && cps(f) >= 100 && (f.match(/,/g) ?? []).length >= 3 && TRACO_FISICO_RE.test(f)) return { tipo: apostoEPredicado1112(f) ? 'com_acao' : 'aposta', nome: nomeDaFicha(f) }
   return null
 }
 
@@ -97,6 +113,12 @@ export function fichaCurta1112(frase: string): string {
   if (sec) return `Others stay secondary to ${limpa(sec[1])}.`
   const rot = FICHA_ROTULADA_RE.exec(f)
   const ficha = rot ? rot[3] : f
+  const ap = apostoEPredicado1112(ficha)
+  if (ap) { // ficha E ação: sai o rótulo e o aposto longo; ficam quem é, 1 traço e o predicado inteiro
+    const quem = (nomeDaFicha(`${ap.aposto}, `) ?? quemDaFicha(ap.aposto)).replace(/^\p{Ll}/u, (c) => c.toUpperCase())
+    const tracoAp = tracoVisual1112(ap.aposto)
+    return `${quem}${tracoAp ? ` (${tracoAp})` : ''} ${ap.predicado}.`
+  }
   const rotulo = rot
     ? (/main character|protagonist|hero|heroine|lead character/i.test(rot[2]) ? (/foreground/i.test(rot[1]) ? 'Main character in the foreground' : 'Main character') : /identity/i.test(rot[2]) ? 'Identity' : 'Main character')
     : 'Main character'
@@ -180,6 +202,8 @@ export function fimFilmavelLigado1112(modo: ModoFimFilmavel1112 = FIM_FILMAVEL_1
 const IMPERATIVO_RE = /^(?:(?:so|and|now|but|just)\s*,?\s+)?(?:remember|think about|consider|don['’]t|do not|never forget|ask yourself|let['’]s|let us|stay|keep in mind|make sure|try|follow|subscribe|share|comment|like and|join|check out|tell me|learn|find out|distinguish|be sure|note that)\b/i
 const ABSTRATO_SUJEITO_RE = /^(?:(?:but|and|so|yet)\s+)?(?:the|this|that|our|its|his|her|their)\s+(?:(?:real|bigger|big|true|whole|final|next)\s+)?(?:story|future|truth|question|answer|lesson|message|point|mystery|debate|saga|journey|legacy|outcome|chapter|rest|meaning|moral)\b[^.!?]*?\b(?:is|are|remains?|was|will|isn['’]t|lies)\b/i
 const ABSTRATO_ESTADO_RE = /\b(?:far from over|remains? (?:crucial|unclear|uncertain|unknown|to be seen|a mystery|open)|only time will tell|time will tell|who knows|what happens next|the rest is history|is yet to come|has only just begun)\b/i
+// "Courage is a quiet thing.", "Hope is stubborn." [sonda da CEO 22:47]: sentimento como sujeito de frase curta não se filma
+const VIRTUDE_RE = /^(?:(?:but|and|so|yet)\s+)?(?:courage|hope|love|fear|faith|grief|kindness|freedom|happiness|patience|friendship|loneliness|regret|life|home|family)\s+(?:is|was|remains|stays)\b/i
 const OPINIAO_RE = /^(?:(?:but|and|so)\s+)?(?:i think|i believe|in my opinion|honestly|obviously|undoubtedly|ultimately|at the end of the day|the truth is)\b|\b(?:we (?:must|should|need to)|you (?:should|must|need to)|it(?:['’]s| is) (?:clear|obvious|important|crucial|essential|worth)|one thing is (?:clear|certain)|there(?:['’]s| is| are) no (?:\w+\s+)?(?:evidence|proof|reason))\b/i
 
 /** Por que a frase não se filma ('pergunta' | 'imperativo' | 'abstrato' | 'opiniao'), ou null se ela se filma. */
@@ -187,7 +211,7 @@ export function naoFilmavel1112(frase: string): 'pergunta' | 'imperativo' | 'abs
   const f = limpa(frase).replace(ROTULO_DE_CENA_RE, '')
   if (/\?/.test(f)) return 'pergunta'
   if (IMPERATIVO_RE.test(f)) return 'imperativo'
-  if (ABSTRATO_SUJEITO_RE.test(f) || ABSTRATO_ESTADO_RE.test(f)) return 'abstrato'
+  if (ABSTRATO_SUJEITO_RE.test(f) || ABSTRATO_ESTADO_RE.test(f) || (VIRTUDE_RE.test(f) && nPalavras(f) <= 7)) return 'abstrato'
   if (OPINIAO_RE.test(f)) return 'opiniao'
   return null
 }
@@ -237,6 +261,7 @@ export function acaoAntesDaFicha1112(texto: string): string {
     const fi = fichaDaFrase1112(f)
     if (!fi && naoFilmavel1112(f)) continue // o texto abstrato do planejador também não fica no plano final
     if (!fi) acao.push(f)
+    else if (fi.tipo === 'com_acao') acao.push(fichaCurta1112(f)) // ficha E ação: vai na frente, com o aposto curto
     else if (fi.tipo !== 'secundario') fichas.push(fi.tipo === 'curta' ? f : fichaCurta1112(f))
   }
   return [...acao, ...fichas].join(' ')
@@ -296,9 +321,11 @@ export function palavrasDeCena1112(corpoDoPlano: string): string[] {
   for (const f0 of frasesDoPlano1112(corpoDoPlano)) {
     const f = f0.replace(ROTULO_DE_CENA_RE, '')
     if (!f.trim()) continue
-    if (NAO_E_CENA_RE.some((re) => re.test(f))) continue
-    if (fichaDaFrase1112(f) || fichaDaFrase1112(f0)) continue
-    const semEstilo = f.replace(ESTILO_SOLTO_RE, ' ').replace(/<IMAGE_REF_\d+>/g, ' ')
+    const fi = fichaDaFrase1112(f) ?? fichaDaFrase1112(f0)
+    if (fi?.tipo !== 'com_acao' && NAO_E_CENA_RE.some((re) => re.test(f))) continue // 'Main character: Leo, a …, jumps …' é cena
+    if (fi && fi.tipo !== 'com_acao') continue
+    const deCena = fi ? (apostoEPredicado1112(FICHA_ROTULADA_RE.exec(f)?.[3] ?? f)?.predicado ?? f) : f // ficha E ação: contam as palavras do predicado
+    const semEstilo = deCena.replace(ESTILO_SOLTO_RE, ' ').replace(/<IMAGE_REF_\d+>/g, ' ')
     for (const w of semEstilo.toLowerCase().match(/[\p{L}][\p{L}'’-]*/gu) ?? []) {
       const p = w.replace(/['’]s$/, '')
       if (p.length >= 3 && !VAZIAS.has(p)) out.push(p)
