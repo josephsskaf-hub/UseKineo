@@ -10,6 +10,23 @@
 //   (`app/api/events/route.ts`) antes da gravação no banco.
 // ═══════════════════════════════════════════════════════════════════════════
 
+export const CHATGPT_BUSINESS_AGENT_SOURCE = 'chatgpt_business_agent'
+export const CHATGPT_BUSINESS_AGENT_CAMPAIGN = 'kineo_chatgpt_business_agent'
+
+/** Identifica um link marcado da campanha. A etiqueta pode ser copiada. */
+export function isChatgptBusinessAgentLanding(source: unknown, campaign: unknown): boolean {
+  return source === CHATGPT_BUSINESS_AGENT_SOURCE && campaign === CHATGPT_BUSINESS_AGENT_CAMPAIGN
+}
+
+/** Mantém as outras atribuições e remove os campos reservados de uma marca incompleta. */
+export function removeIncompleteBusinessAgentTag(params: URLSearchParams): URLSearchParams {
+  if (isChatgptBusinessAgentLanding(params.get('utm_source'), params.get('utm_campaign'))) return params
+  if (params.get('utm_source') === CHATGPT_BUSINESS_AGENT_SOURCE) params.delete('utm_source')
+  if (params.get('utm_campaign') === CHATGPT_BUSINESS_AGENT_CAMPAIGN) params.delete('utm_campaign')
+  if (params.get('intent_campaign') === CHATGPT_BUSINESS_AGENT_CAMPAIGN) params.delete('intent_campaign')
+  return params
+}
+
 export const APPROVED_LANDING_UTM_MEDIUMS: ReadonlySet<string> = new Set([
   'dm',
   'social',
@@ -45,6 +62,7 @@ export const APPROVED_LANDING_UTM_CAMPAIGNS: ReadonlySet<string> = new Set([
   'gs_veo',
   // Plugin ChatGPT / Conector Claude / handoff IA (lib/gptHandoff.ts)
   'kineo_chatgpt_plugin',
+  CHATGPT_BUSINESS_AGENT_CAMPAIGN,
   'kineo_claude_connector',
   'kineo_gpt_store',
   'kineo_assistant_link',
@@ -106,5 +124,13 @@ export function sanitizarUtmPouso(
     metadata.utm_campaign = hasInternalSurface
       ? null
       : allowedLandingUtmCampaign(metadata.utm_campaign)
+  }
+  // A dupla separa o link da campanha de um referrer genérico do ChatGPT.
+  if (!hasInternalSurface && isChatgptBusinessAgentLanding(metadata.utm_source, metadata.utm_campaign)) {
+    metadata.source = CHATGPT_BUSINESS_AGENT_SOURCE
+  } else {
+    if (metadata.source === CHATGPT_BUSINESS_AGENT_SOURCE) metadata.source = metadata.referrer_host ?? null
+    if (metadata.utm_source === CHATGPT_BUSINESS_AGENT_SOURCE) metadata.utm_source = null
+    if (metadata.utm_campaign === CHATGPT_BUSINESS_AGENT_CAMPAIGN) metadata.utm_campaign = null
   }
 }

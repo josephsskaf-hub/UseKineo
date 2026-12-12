@@ -19,6 +19,11 @@ import { trialFingerprintFromHeaders } from '@/lib/trialFingerprint'
 // KINEO-GOOGLE-ADS-TESTE-0111 — o cadastro lê o clique pago do anúncio (ver o bloco junto do patch).
 import { PAID_CLICK_COOKIE, parsePaidClick } from '@/lib/growth/paidClickAttribution'
 import { signupFillFromPaidClick } from '@/lib/growth/googleAdsTeste0111'
+import {
+  CHATGPT_BUSINESS_AGENT_CAMPAIGN,
+  CHATGPT_BUSINESS_AGENT_SOURCE,
+  isChatgptBusinessAgentLanding,
+} from '@/lib/growth/landingUtmAllowlist'
 
 // #383 — best-effort signup attribution.
 //
@@ -105,6 +110,17 @@ export async function POST(req: NextRequest) {
       /* no/invalid JSON body — keep nulls */
     }
 
+    const cleanAgentAttribution = () => {
+      if (signup_utm_campaign?.toLowerCase() === CHATGPT_BUSINESS_AGENT_CAMPAIGN) {
+        signup_utm_campaign = CHATGPT_BUSINESS_AGENT_CAMPAIGN
+      }
+      if (isChatgptBusinessAgentLanding(signup_utm_source, signup_utm_campaign)) return
+      if (utm_source === CHATGPT_BUSINESS_AGENT_SOURCE) utm_source = null
+      if (signup_utm_source === CHATGPT_BUSINESS_AGENT_SOURCE) signup_utm_source = null
+      if (signup_utm_campaign === CHATGPT_BUSINESS_AGENT_CAMPAIGN) signup_utm_campaign = null
+    }
+    cleanAgentAttribution()
+
     // Cookie fallback (KINEO-SOURCE-TRACK-2026-07-06): if the client posted no
     // source fields (e.g. a bare call), recover them from the first-party
     // `kineo_src` cookie the client set on first landing. Survives OAuth.
@@ -127,6 +143,8 @@ export async function POST(req: NextRequest) {
         /* malformed cookie — keep nulls */
       }
     }
+
+    cleanAgentAttribution()
 
     // KINEO-ATTRIBUTION-SURFACE-2026-08-12 — fallback do cookie de superfície.
     // Independente do `kineo_src` acima (chaves separadas, ver lib/analytics.ts):
@@ -157,18 +175,29 @@ export async function POST(req: NextRequest) {
 
     const patch: Record<string, string> = {}
     if (!profile?.gclid && gclid) patch.gclid = gclid
-    if (!profile?.utm_source && utm_source) patch.utm_source = utm_source
     if (!profile?.signup_country && signup_country) patch.signup_country = signup_country
     // KINEO-SOURCE-TRACK-2026-07-06 — Block 3.3: first-touch source columns,
     // only ever filled when still null (a reload/return visit never overwrites).
     // KINEO-ORIGEM-IA-LOJAS-1610 — a ESTIMATIVA 'ai_assistant_likely' é a única coisa que uma origem conhecida pode
     // substituir (atestado > inferência); origem conhecida nunca é sobrescrita.
+    const acceptsAgentFirstTouch = !profile?.signup_referrer &&
+      (!profile?.signup_utm_campaign || profile.signup_utm_campaign === CHATGPT_BUSINESS_AGENT_CAMPAIGN)
     if (
       (!profile?.signup_utm_source || profile.signup_utm_source === AI_ASSISTANT_LIKELY_SOURCE) &&
-      signup_utm_source && signup_utm_source !== AI_ASSISTANT_LIKELY_SOURCE
+      signup_utm_source && signup_utm_source !== AI_ASSISTANT_LIKELY_SOURCE &&
+      (signup_utm_source !== CHATGPT_BUSINESS_AGENT_SOURCE || acceptsAgentFirstTouch)
     ) patch.signup_utm_source = signup_utm_source
+    const firstSource = patch.signup_utm_source ?? profile?.signup_utm_source
+    if (!profile?.utm_source && utm_source &&
+        (utm_source !== CHATGPT_BUSINESS_AGENT_SOURCE || firstSource === CHATGPT_BUSINESS_AGENT_SOURCE)) {
+      patch.utm_source = utm_source
+    }
     if (!profile?.signup_utm_medium && signup_utm_medium) patch.signup_utm_medium = signup_utm_medium
-    if (!profile?.signup_utm_campaign && signup_utm_campaign) patch.signup_utm_campaign = signup_utm_campaign
+    if (!profile?.signup_utm_campaign && signup_utm_campaign &&
+        (signup_utm_campaign !== CHATGPT_BUSINESS_AGENT_CAMPAIGN ||
+          firstSource === CHATGPT_BUSINESS_AGENT_SOURCE)) {
+      patch.signup_utm_campaign = signup_utm_campaign
+    }
     if (!profile?.signup_referrer && signup_referrer) patch.signup_referrer = signup_referrer
     // KINEO-ATTRIBUTION-SURFACE-2026-08-12 — mesma regra de first-touch das
     // demais: só preenche quando ainda está nula, nunca sobrescreve.
