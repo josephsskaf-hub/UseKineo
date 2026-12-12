@@ -1353,11 +1353,12 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                   ? (t('Paste the idea from ChatGPT here…', 'Pega aquí la idea de ChatGPT…'))
                   : (t('What’s your video about? One idea in — a finished film out: voiced, scored and captioned.', '¿De qué trata tu vídeo? Una idea se convierte en un vídeo con voz, música y subtítulos.'))} />
             {review && <EpisodeReviewPanel draft={review} engineName={reviewEngineName}
+              enoughCredits={balance === null ? null : balance >= cost}
               duration={duration} speech={reviewSpeech} available={reviewOptions} confirmed={reviewConfirmed}
               onConfirm={confirmEpisode} onEdit={() => promptRef.current?.focus()} onPlans={openEpisodePlans} />}
             {review && reviewLanguageBlocked && <p role="status" className="mt-2 text-xs">Choose Standard for this narration language, or change the language.</p>}
             {review && reviewFormatBlocked && <p role="status" className="mt-2 text-xs">Kling 4.0 requires 9:16 without face references. Change the format or choose Standard.</p>}
-            {review?.setup && !reviewConfirmed && <p role="status" className="mt-2 text-xs">Review the settings and confirm again before opening plans.</p>}
+            {review?.setup && !reviewConfirmed && <p role="status" className="mt-2 text-xs">Review the settings and confirm again to continue.</p>}
             {reviewStorageError && <p role="alert">Your draft could not be saved in this tab. Copy your text before leaving.</p>}
             {reviewParent && !review && reviewLoadedFor !== null && <p role="status">This episode draft is unavailable in this tab. <Link href="/library">Back to Library</Link></p>}
             {voiceMode && scriptMode !== 'clip' && <FilmVoicePicker value={voiceMode} onSelect={setVoiceMode} available={voiceAvailable} />}

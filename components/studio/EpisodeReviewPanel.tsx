@@ -3,13 +3,14 @@
 import type { MouseEvent } from 'react'
 import { episodeReviewPlansHref, type EpisodeReviewDraft } from '@/lib/growth/episodeReview1212'
 
-export default function EpisodeReviewPanel({ draft, engineName, duration, speech, available, confirmed, onConfirm, onEdit, onPlans }: {
+export default function EpisodeReviewPanel({ draft, engineName, duration, speech, available, confirmed, enoughCredits, onConfirm, onEdit, onPlans }: {
   draft: EpisodeReviewDraft
   engineName: string
   duration: number
   speech: number
   available: readonly number[]
   confirmed: boolean
+  enoughCredits: boolean | null
   onConfirm: (seconds: number) => void
   onEdit: () => void
   onPlans: (event: MouseEvent<HTMLAnchorElement>) => void
@@ -36,14 +37,15 @@ export default function EpisodeReviewPanel({ draft, engineName, duration, speech
           <p style={{ fontSize: 13 }}>{option !== undefined ? `${option} s` : 'No duration fits yet'}</p>
         </div>
       </div>
-      <p style={{ fontSize: 12, marginTop: 6 }}>{confirmed ? 'Duration confirmed for this draft.' : `Editor currently set to ${duration} s. Review the option before opening plans.`}</p>
+      <p style={{ fontSize: 12, marginTop: 6 }}>{confirmed ? 'Duration confirmed for this draft.' : `Editor currently set to ${duration} s. Confirm your choice to continue.`}</p>
       {shortest === undefined && speech > 0 && <p role="status" style={{ fontSize: 13, marginTop: 4 }}>Shorten the narration or choose another available engine.</p>}
       <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap', alignItems: 'center' }}>
         {!confirmed && option !== undefined && <button className="pill on" type="button" onClick={() => onConfirm(option)}>{draft.previousEngine === engineName ? 'Choose' : 'Switch to'} {engineName} · {option} s</button>}
         {!confirmed && fits && option !== duration && <button className="pill" type="button" onClick={() => onConfirm(duration)}>Use {engineName} · {duration} s</button>}
         <button className="pill" type="button" onClick={onEdit}>{previous !== null && speech > previous ? `Edit script for ${previous} s` : 'Edit script'}</button>
         <a className="pill" href="#episode-review-duration">Change duration</a>
-        {confirmed && fits && <a className="pill on" data-episode-plans href={episodeReviewPlansHref(draft.parent)} onClick={onPlans}>See plans</a>}
+        {confirmed && fits && enoughCredits === false && <a className="pill on" data-episode-plans href={episodeReviewPlansHref(draft.parent)} onClick={onPlans}>See plans</a>}
+        {confirmed && fits && enoughCredits && <a className="pill on" href="#studio-generation-review">Review and generate</a>}
       </div>
     </section>
   )
