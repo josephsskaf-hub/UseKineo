@@ -287,6 +287,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const checkoutId = checkoutParam ?? undefined
     const libraryReturn = !entry.visitor && actor && !typedInEditor.current && typeof window !== 'undefined' && window.location?.pathname === '/create/film'
       ? takeLibraryFilmDraft(actor, checkoutId) : null
+    // The Home handoff consumed its hash above. Discard the older Library return for this URL.
+    if (libraryReturn && homeIdea.current && !checkoutId && !entry.draftId) return
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
     if (!libraryReturn && entry.draftId && entry.draftId === restoredDraft.current) return
     const saved = libraryReturn ?? (entry.draftId
