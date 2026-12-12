@@ -56,13 +56,29 @@ const FICHA_APOSTA_RE = /^(\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+){0,3}),\s
 const NAO_E_VERBO_1112_RE = new RegExp(String.raw`^(?:${ROUPA}|${COR}|has|was|wears|sports|bears|always|wearing|dressed|clad|covered|wrapped|bundled|draped|socks|tights|leggings|shorts|sandals|slippers|trainers|goggles|earrings|buttons|patches|sleeves|pigtails|braids|curls|dimples|whiskers|paws|horns|antlers|spots|stripes|freckles|eyes|ears|cheeks|wings|scales|tails|years|lots|pairs|bits|pieces|layers|rows|strands|streaks)$`, 'i')
 const VERBO_NO_INICIO_1112_RE = /^(\p{Ll}{2,}(?:s|ed|ing))\s+(?:the|a|an|his|her|their|its|my|our|your|him|them|it|himself|herself|themselves|over|down|up|into|onto|across|through|toward|towards|to|at|on|in|out|off|away|back|from|with|around|along|past|forward|inside|outside|after|behind|under|beneath|between|this|that|both|each|every|one|two|open|shut|closer|home|upstairs|downstairs|slowly|quickly|carefully|gently|suddenly|softly|quietly|firmly|together)\b/u
 
+const verboDeAcao1112 = (trecho: string): boolean => {
+  const m = VERBO_NO_INICIO_1112_RE.exec(trecho)
+  return !!m && !/ss$/.test(m[1]) && !NAO_E_VERBO_1112_RE.test(m[1])
+}
+// KINEO-APOSTO-V2-1112 [sonda da CEO 23:25] — (g) o contínuo: "…, is running across the wet field …"
+const CONTINUO_1112_RE = /^(?:is|are|was|were)\s+(?:still\s+|now\s+|already\s+|slowly\s+|quietly\s+)?(?=\p{Ll}{2,}ing\s)/u
+// (f) a roupa antes da ação: "…, wears a blue mask and checks the heart monitor …" — o que vem depois do "and" decide
+const VESTE_E_1112_RE = /^(?:has|wears|sports|bears)\s.+?\s(?:and|then|and then)\s+(.+)$/i
+/** O trecho abre o predicado (verbo de ação, contínuo, ou roupa seguida de "and" + ação)? */
+function ehPredicado1112(trecho: string): boolean {
+  if (verboDeAcao1112(trecho)) return true
+  const c = CONTINUO_1112_RE.exec(trecho)
+  if (c && verboDeAcao1112(trecho.slice(c[0].length))) return true
+  const v = VESTE_E_1112_RE.exec(trecho)
+  return !!v && verboDeAcao1112(v[1])
+}
+
 /** O aposto e o predicado de uma ficha que também é ação; null quando a frase termina nos traços (é só ficha). */
 export function apostoEPredicado1112(ficha: string): { aposto: string; predicado: string } | null {
   const partes = limpa(ficha).replace(/[.!]+$/, '').split(/,\s+/)
   const comNome = !/^(?:a|an)\s/i.test(partes[0] ?? '')
   for (let k = comNome ? 2 : 1; k < partes.length; k++) {
-    const m = VERBO_NO_INICIO_1112_RE.exec(partes[k])
-    if (!m || /ss$/.test(m[1]) || NAO_E_VERBO_1112_RE.test(m[1])) continue
+    if (!ehPredicado1112(partes[k])) continue
     return { aposto: partes.slice(0, k).join(', '), predicado: partes.slice(k).join(', ') }
   }
   return null

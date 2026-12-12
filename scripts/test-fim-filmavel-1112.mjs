@@ -163,7 +163,7 @@ const MUTANTES = {
   MF1_sem_andar_para_tras: { [MOD_LONGO]: troca("  if (fimFilmavelLigado1112()) return ultimaFraseFilmavel1112(frases, (f) => FECHO_NAO_VISUAL_RE.test(f) || FECHO_NARRADOR_RE.test(f))\n", '') },
   MF2_pergunta_filma: { [MOD_CENA]: troca("  if (/\\?/.test(f)) return 'pergunta'\n", '') },
   MF3_imperativo_filma: { [MOD_CENA]: troca("  if (IMPERATIVO_RE.test(f)) return 'imperativo'\n", '') },
-  MF4_abstrato_filma: { [MOD_CENA]: troca("  if (ABSTRATO_SUJEITO_RE.test(f) || ABSTRATO_ESTADO_RE.test(f)) return 'abstrato'\n", '') },
+  MF4_abstrato_filma: { [MOD_CENA]: troca("  if (ABSTRATO_SUJEITO_RE.test(f) || ABSTRATO_ESTADO_RE.test(f) || (VIRTUDE_RE.test(f) && nPalavras(f) <= 7)) return 'abstrato'\n", '') /* reancorado (KINEO-APOSTO-V2-1112) */ },
   MF5_opiniao_filma: { [MOD_CENA]: troca("  if (OPINIAO_RE.test(f)) return 'opiniao'\n", '') },
   MF6_so_pedacos: { [MOD_CENA]: troca('    if (serve(inteira)) return inteira\n', '') },
   MF7_meio_guarda_o_abstrato: { [MOD_CENA]: troca('    if (!fi && naoFilmavel1112(f)) continue', '    if (false) continue') },

@@ -224,6 +224,16 @@ async function bateria(muts = {}) {
     C.fichaDaFrase1112('Leo, a brave boy with curly red hair, big green eyes, a yellow raincoat and blue boots, has a small scar on his chin.')?.tipo === 'aposta'
   const deCena = C.palavrasDeCena1112(LEO_ACAO)
   r.C16f_juiz_conta_o_predicado = ['jumps', 'bridge', 'kitten'].every((w) => deCena.includes(w)) && !deCena.includes('raincoat')
+  // KINEO-APOSTO-V2-1112 [sonda da CEO 23:25] — (g) o contínuo e (f) a roupa antes da ação também guardam o predicado
+  const LEO_G = 'Leo, a brave six-year-old boy with curly red hair, a yellow raincoat, blue rubber boots and a small red backpack, is running across the wet field toward the old barn.'
+  const ANA_F = 'Ana, a young nurse with short black hair, a white uniform, round glasses and a silver watch, wears a blue mask and checks the heart monitor beside the bed.'
+  r.C18_continuo_guarda_a_acao = C.acaoAntesDaFicha1112(LEO_G) === 'Leo (yellow raincoat) is running across the wet field toward the old barn.' &&
+    C.cabeNoPlano1112(`${LEO_G} ${ESTILO_LONGO} ${ESTILO_LONGO}`, 512).startsWith('Leo (yellow raincoat) is running across the wet field toward the old barn.')
+  r.C18b_veste_e_age_guarda_a_acao = C.acaoAntesDaFicha1112(ANA_F) === 'Ana (white uniform) wears a blue mask and checks the heart monitor beside the bed.' &&
+    C.palavrasDeCena1112(ANA_F).includes('monitor')
+  r.C18c_so_ficha_segue_ficha = ['Leo, a brave six-year-old boy with curly red hair, big green eyes, a yellow raincoat and blue boots, is wearing a red scarf with white stripes.',
+    'Ana, a young nurse with short black hair, a white uniform, round glasses and a silver watch, wears a blue mask and white sneakers with thick soles.',
+    'Ana, a young nurse with short black hair, a white uniform, round glasses and a silver watch, has a scar that runs across her left cheek.'].every((f) => C.fichaDaFrase1112(f)?.tipo === 'aposta')
   r.C17_sentimento_nao_se_filma = C.naoFilmavel1112('Courage is a quiet thing.') === 'abstrato' && C.naoFilmavel1112('Hope is stubborn.') === 'abstrato' && C.naoFilmavel1112('Leo is soaked to the bone.') === null
   return { r, pLeo, v }
 }
@@ -257,10 +267,12 @@ const MUTANTES = {
   // KINEO-APOSTO-COM-ACAO-1112
   M18_aposto_com_acao_vira_ficha: { [MOD_CENA]: troca("return { tipo: apostoEPredicado1112(f) ? 'com_acao' : 'aposta',", "return { tipo: 'aposta',") },
   M19_rotulada_com_acao_vira_ficha: { [MOD_CENA]: troca("apostoEPredicado1112(rot[3]) ? 'com_acao' : 'rotulada'", "'rotulada'") },
-  M20_verbo_sem_exclusao: { [MOD_CENA]: troca(' || NAO_E_VERBO_1112_RE.test(m[1])) continue', ') continue') },
+  M20_verbo_sem_exclusao: { [MOD_CENA]: troca("  return !!m && !/ss$/.test(m[1]) && !NAO_E_VERBO_1112_RE.test(m[1])", "  return !!m && !/ss$/.test(m[1])") }, // reancorado (KINEO-APOSTO-V2-1112)
   M21_juiz_ignora_o_predicado: { [MOD_CENA]: troca("    if (fi && fi.tipo !== 'com_acao') continue\n", '    if (fi) continue\n') },
   M22_final_ficha_e_acao_atras: { [MOD_CENA]: troca("    else if (fi.tipo === 'com_acao') acao.push(fichaCurta1112(f))", "    else if (false) acao.push(fichaCurta1112(f))") },
   M23_sentimento_filmavel: { [MOD_CENA]: troca(' || (VIRTUDE_RE.test(f) && nPalavras(f) <= 7)', '') },
+  M25_sem_continuo: { [MOD_CENA]: troca('  if (c && verboDeAcao1112(trecho.slice(c[0].length))) return true\n', '') },
+  M26_sem_veste_e_age: { [MOD_CENA]: troca('  return !!v && verboDeAcao1112(v[1])', '  return false') },
   M24_aposto_inteiro_no_curto: { [MOD_CENA]: troca('    const tracoAp = tracoVisual1112(ap.aposto)', '    const tracoAp = ap.aposto') },
   M16_final_ficha_antes_da_acao: { [MOD_LONGO]: troca('cortaPorFrase(cauda1112 ? acaoAntesDaFicha1112(resto) : resto,', 'cortaPorFrase(resto,') },
   M17_cauda_longa: { [MOD_LONGO]: troca('Math.min(TETO_DA_CAUDA_1112, tetoFrase)', 'tetoFrase') },
