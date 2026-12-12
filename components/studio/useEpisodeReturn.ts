@@ -8,11 +8,11 @@ import { attemptParam } from '@/lib/growth/episodeAttempt1212'
 
 type Return = Awaited<ReturnType<typeof verifyEpisodeReturn>>
 
-export function useEpisodeReturn(success: boolean) {
+export function useEpisodeReturn(success: boolean, ready = true) {
   const actor = useAccountActor()
   const [result, setResult] = useState<{ actor: typeof actor; verified: Return; search: string } | null>(null)
   useEffect(() => {
-    if (!EPISODE_REVIEW_1212) return
+    if (!EPISODE_REVIEW_1212 || !ready) return
     const search = window.location.search
     const params = new URLSearchParams(search)
     if (!params.has(attemptParam)) return
@@ -27,7 +27,7 @@ export function useEpisodeReturn(success: boolean) {
         .then(done, () => done(null)).finally(() => window.clearTimeout(timer))
     } else if (actor === null) done(null)
     return () => { active = false; controller.abort(); window.clearTimeout(timer) }
-  }, [actor, success])
+  }, [actor, success, ready])
 
   const current = result && result.actor === actor && result.search === window.location.search ? result : null
   const target = current?.verified
@@ -36,5 +36,5 @@ export function useEpisodeReturn(success: boolean) {
     const query = episodeReviewPlansHref(target.parent).split('?')[1]
     return episodeCheckoutHref(href, actor, new URLSearchParams(query), target.id)
   }
-  return { href: target?.href, resolved: !!current, retry }
+  return { href: target?.href, plansHref: target && episodeReviewPlansHref(target.parent), resolved: !!current, retry }
 }

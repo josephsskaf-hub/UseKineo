@@ -13,6 +13,8 @@ import { trackEvent } from '@/lib/analytics'
 import Studio50OfferBanner from '@/components/Studio50OfferBanner'
 import Offer290RescueCard from '@/components/Offer290RescueCard' // KINEO-AVULSO-290-2CHECKOUT-0111
 import { useEpisodeReturn } from '@/components/studio/useEpisodeReturn'
+import { EPISODE_REVIEW_1212 } from '@/lib/growth/episodeReview1212'
+import { attemptParam } from '@/lib/growth/episodeAttempt1212'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import {
   AUTOPILOT_PILOT_DAYS,
@@ -90,6 +92,7 @@ function CheckoutCancelledContent() {
     reason: string | null
   }>({ resolved: false, reason: null })
   const searchParams = useSearchParams()
+  const checkingEpisode = EPISODE_REVIEW_1212 && searchParams.has(attemptParam) && !episode.resolved
   const autopilotReturn = readAutopilotCheckoutReturn(searchParams)
   const fromPlanEntry = CAMINHO_DA_COMPRA_0312 === 'on' && searchParams.get('from') === 'home_plans'
   const rawTier = searchParams.get('tier')
@@ -142,7 +145,6 @@ function CheckoutCancelledContent() {
     retryParams.set('tap_origin', 'cancelled')
     retryParams.set('taps_to_checkout', '1')
   }
-  const retryHref = autopilotReturn?.retryHref ?? `/api/stripe/checkout?${retryParams.toString()}`
   const checkoutSelection = autopilotReturn?.selection ?? tier
   const isAutopilotReturn = autopilotReturn !== null
   const isAutopilotPilot = autopilotReturn?.kind === 'pilot'
@@ -238,7 +240,6 @@ function CheckoutCancelledContent() {
     const value = searchParams.get(key)
     if (value) cheaperParams.set(key, value)
   }
-  const cheaperHref = `/api/stripe/checkout?${cheaperParams.toString()}`
 
   const cancelledPrimary = decideCheckoutCancelledPrimary({
     resolved: trialResumeProbe.resolved,
@@ -255,7 +256,9 @@ function CheckoutCancelledContent() {
   const firstDeliveryHref = `/studio/create?engine=seedance&duration=${TRIAL_FIRST_DELIVERY_DURATION}&intent_campaign=${TRIAL_FIRST_DELIVERY_VERSION}`
 
   const startSavedCheckout = () => {
-    const started = checkout.launch(checkoutSelection, episode.retry(retryHref), {
+    if (checkingEpisode) return
+    const retryHref = autopilotReturn?.retryHref ?? episode.retry(`/api/stripe/checkout?${retryParams.toString()}`)
+    const started = checkout.launch(checkoutSelection, retryHref, {
       tier,
       billing,
       checkout_product: autopilotReturn?.kind ?? 'self_serve',
@@ -280,8 +283,9 @@ function CheckoutCancelledContent() {
   }
 
   const startDownshiftCheckout = (placement: 'primary' | 'objection' | 'alternative') => {
-    if (!cheaperTier) return
-    const started = checkout.launch(cheaperTier, episode.retry(cheaperHref), {
+    if (!cheaperTier || checkingEpisode) return
+    const cheaperHref = episode.retry(`/api/stripe/checkout?${cheaperParams.toString()}`)
+    const started = checkout.launch(cheaperTier, cheaperHref, {
       tier: cheaperTier,
       billing: 'monthly',
       intro: Boolean(cheaperIntro),
@@ -391,6 +395,7 @@ function CheckoutCancelledContent() {
             {cancelledPrimary === 'first_delivery' ? 'You can try Kineo before deciding.' : 'Payment was not completed.'}
           </h1>
           <p style={{ marginTop: 10, fontSize: '0.95rem', color: 'var(--muted2)', lineHeight: 1.55 }}>Your card was not charged if checkout was not completed.</p>
+          {checkingEpisode && <p role="status">Finding your episode…</p>}
           {episode.href && (
             <a href={episode.href} className="inline-flex min-h-11 items-center px-3 font-semibold underline">Back to your episode</a>
           )}
@@ -439,7 +444,7 @@ function CheckoutCancelledContent() {
             <>
           {prioritizeSavedPlan ? (
             <SavedPlanActions actionLabel={fromPlanEntry ? planAction(planName) : undefined} plan={planName} billing={billing} smallerPlan={cheaperName}
-              pending={checkout.pending !== null} error={checkout.error}
+              pending={checkingEpisode || checkout.pending !== null} error={checkout.error}
               onContinue={startSavedCheckout} onSmallerPlan={() => startDownshiftCheckout('alternative')} />
           ) : downshiftAvailable && cheaperTier ? (
             <div data-checkout-downshift-primary="true">
@@ -459,23 +464,23 @@ function CheckoutCancelledContent() {
               )}
               <a
                 href="/pricing"
-                aria-disabled={checkout.pending !== null}
+                aria-disabled={checkingEpisode || checkout.pending !== null}
                 onClick={(e) => {
                   e.preventDefault()
                   startDownshiftCheckout('primary')
                 }}
-                style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '13px 14px', borderRadius: 12, fontSize: '0.9rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)', boxShadow: '0 8px 24px rgba(41,151,255,.28)', opacity: checkout.pending !== null ? 0.7 : 1, cursor: checkout.pending !== null ? 'wait' : 'pointer' }}
+                style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '13px 14px', borderRadius: 12, fontSize: '0.9rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)', boxShadow: '0 8px 24px rgba(41,151,255,.28)', opacity: checkingEpisode || checkout.pending !== null ? 0.7 : 1, cursor: checkingEpisode || checkout.pending !== null ? 'wait' : 'pointer' }}
               >
                 {checkout.pending !== null ? 'Opening secure checkout…' : `Start ${cheaperName} — ${monthlyOf(cheaperTier)}/month →`}
               </a>
               <a
                 href="/pricing"
-                aria-disabled={checkout.pending !== null}
+                aria-disabled={checkingEpisode || checkout.pending !== null}
                 onClick={(e) => {
                   e.preventDefault()
                   startSavedCheckout()
                 }}
-                style={{ display: 'block', marginTop: 10, textAlign: 'center', textDecoration: 'none', padding: '10px 12px', borderRadius: 11, fontSize: '0.8rem', fontWeight: 800, color: 'var(--muted2)', border: '1px solid var(--border)', opacity: checkout.pending !== null ? 0.65 : 1, cursor: checkout.pending !== null ? 'wait' : 'pointer' }}
+                style={{ display: 'block', marginTop: 10, textAlign: 'center', textDecoration: 'none', padding: '10px 12px', borderRadius: 11, fontSize: '0.8rem', fontWeight: 800, color: 'var(--muted2)', border: '1px solid var(--border)', opacity: checkingEpisode || checkout.pending !== null ? 0.65 : 1, cursor: checkingEpisode || checkout.pending !== null ? 'wait' : 'pointer' }}
               >
                 Keep {planName} — {todayPrice}
               </a>
@@ -516,12 +521,12 @@ function CheckoutCancelledContent() {
               checkout.launch(); the href is only the no-JS / new-tab fallback. */}
           <a
             href="/pricing"
-            aria-disabled={checkout.pending !== null}
+            aria-disabled={checkingEpisode || checkout.pending !== null}
             onClick={(e) => {
               e.preventDefault()
               startSavedCheckout()
             }}
-            style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '13px 14px', borderRadius: 12, fontSize: '0.9rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)', boxShadow: '0 8px 24px rgba(41,151,255,.28)', opacity: checkout.pending !== null ? 0.7 : 1, cursor: checkout.pending !== null ? 'wait' : 'pointer' }}
+            style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '13px 14px', borderRadius: 12, fontSize: '0.9rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)', boxShadow: '0 8px 24px rgba(41,151,255,.28)', opacity: checkingEpisode || checkout.pending !== null ? 0.7 : 1, cursor: checkingEpisode || checkout.pending !== null ? 'wait' : 'pointer' }}
           >
             {checkout.pending !== null
               ? 'Opening secure checkout…'
@@ -824,13 +829,13 @@ function CheckoutCancelledContent() {
         {cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout origem="volta" tier={tier} billing={billing} />}
         <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, fontSize: '0.85rem' }}>
           <Link
-            href={cancelledPrimary === 'first_delivery'
+            href={episode.plansHref ?? (cancelledPrimary === 'first_delivery'
               ? '/studio'
               : isAutopilotReturn
                 ? '/pricing#autopilot'
                 : intentCampaign
                   ? `/pricing?intent_campaign=${encodeURIComponent(intentCampaign)}`
-                  : '/pricing'}
+                  : '/pricing')}
             style={{ color: '#2997ff', textDecoration: 'none', fontWeight: 700 }}
           >
             {cancelledPrimary === 'first_delivery' ? '← Back to studio' : '← Go back to pricing'}

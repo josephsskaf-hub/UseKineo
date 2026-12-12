@@ -7,7 +7,7 @@ import {
 import { MRR_CONVERSION_VERSION } from '@/lib/offers/mrrConversion'
 import { CHECKOUT_SESSION_PATTERN } from './verifiedCheckoutPurchase'
 
-type Ticket = { owner: string; parent: string; tier: string; billing: string; at: number; id: string; retry: string }
+type Ticket = { owner: string; parent: string; tier: string; billing: string; at: number; id: string; retry: string; offerKey: string }
 const key = 'kineo:episode-attempts:1212'
 const bucket = (time: number) => Math.floor(time / (1000 * CHECKOUT_IDEMPOTENCY_BUCKET_SECONDS))
 
@@ -36,11 +36,12 @@ export function episodeCheckoutHref(href: string, owner: string | null | undefin
     if (previous !== offer && previous !== episodeCampaign) return href
     const at = Date.now()
     const all = tickets(owner, at)
+    const offerKey = JSON.stringify([q.get('promo'), q.get('intro')])
     const found = all.find(t => t.parent === parent && t.tier === tier && t.billing === billing &&
-      t.retry === retry && bucket(t.at) === bucket(at))
+      t.retry === retry && t.offerKey === offerKey && bucket(t.at) === bucket(at))
     const id = found?.id ?? crypto.randomUUID()
     if (!found) {
-      all.push({ id, owner, parent, tier, billing, at, retry })
+      all.push({ id, owner, parent, tier, billing, at, retry, offerKey })
       sessionStorage.setItem(key, JSON.stringify(all.slice(-64)))
     }
     if (previous === offer || retry) q.set('mrr_campaign', offer)

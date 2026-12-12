@@ -70,7 +70,6 @@ const CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS = 15
 
 export default function CheckoutSuccessPage() {
   const router = useRouter()
-  const episode = useEpisodeReturn(true)
   const [episodeAttempt, setEpisodeAttempt] = useState(false)
   const [countdown, setCountdown] = useState(15)
   const [topics, setTopics] = useState<ViralTopic[]>([])
@@ -278,6 +277,7 @@ export default function CheckoutSuccessPage() {
     plan: accountPlan,
   })
   const selfServeReady = isSelfServe && selfServeState === 'ready'
+  const episode = useEpisodeReturn(true, episodeAttempt && selfServeReady)
   const checkoutReady = autopilotReady || selfServeReady
   // KINEO-SUCESSO-STUDIO-ADS-2026-09-27 — só ASSINATURA CONFIRMADA: selfServeReady (fluxo self_serve + /api/credits
   // devolveu hasPaid e plano pago), sem ?pack=, plano dentro de ADS_SUBSCRIBER_PLANS (trial fica fora) e passe ligado.
@@ -347,7 +347,7 @@ export default function CheckoutSuccessPage() {
   }, [selfServeReady, freshDraft])
 
   useEffect(() => {
-    if (!flow || (episodeAttempt && !episode.resolved)) return
+    if (!flow || (episodeAttempt && selfServeReady && !episode.resolved)) return
     if (countdown <= 0) {
       if (destination) {
         router.push(destination)
@@ -369,7 +369,7 @@ export default function CheckoutSuccessPage() {
     }
     const timer = setTimeout(() => setCountdown((c) => c - 1), 1000)
     return () => clearTimeout(timer)
-  }, [countdown, destination, flow, isAutopilot, isSelfServe, router, selfServeState, episodeAttempt, episode.resolved])
+  }, [countdown, destination, flow, isAutopilot, isSelfServe, router, selfServeState, episodeAttempt, selfServeReady, episode.resolved])
 
   return (
     <main
