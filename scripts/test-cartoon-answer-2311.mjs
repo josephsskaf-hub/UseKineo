@@ -32,9 +32,9 @@ const LOTE0112=make()('lib/seo/seoLote0112.ts').SEO_LOTE_0112_LIGADAS_PATHS.map(
 assert.equal(LOTE0112.length,16,'lote 0112: 16 URLs ligadas')
 function verify(rep={}){
  const l=make(rep),d=l(DATA).LOTE1_NICHES.cartoon.answer,html=renderToStaticMarkup(l(PAGE).default({params:{niche:'cartoon'}})),visible=html.replace(/<script[\s\S]*?<\/script>/g,'')
- assert.equal(d.reviewedIso,'2026-12-10','real answer review day')
- assert.equal(d.reviewed,'December 10, 2026','human date agrees with ISO')
- assert.match(visible,/<time datetime="2026-12-10">December 10, 2026<\/time>/i,'machine date visible in reviewed label')
+ assert.equal(d.reviewedIso,'2026-12-12','real answer review day')
+ assert.equal(d.reviewed,'December 12, 2026','human date agrees with ISO')
+ assert.match(visible,/<time datetime="2026-12-12">December 12, 2026<\/time>/i,'machine date visible in reviewed label')
  assert.ok(clean(visible).includes(d.q)&&clean(visible).includes(d.a),'answer is visible without client JavaScript')
  const original=old(DATA).LOTE1_NICHES.cartoon
  const current=l(DATA).LOTE1_NICHES.cartoon
@@ -48,7 +48,7 @@ function verify(rep={}){
  assert.match(current.faq[0].a,/Cartoon editor uses paid plan credits/)
  const map=sitemap(rep),url='https://www.usekineo.com/free-ai-shorts/cartoon'
  assert.equal(map.filter(x=>x.url===url).length,1,'one canonical cartoon entry')
- assert.equal(map.find(x=>x.url===url).lastModified,'2026-12-10T12:00:00.000Z','cartoon carries its review date')
+ assert.equal(map.find(x=>x.url===url).lastModified,'2026-12-12T12:00:00.000Z','cartoon carries its review date')
  // KINEO-CITACOES-PUBLIC-2411: a virada para 'public' acrescenta exatamente as 4 URLs aprovadas (3 formatos + anúncio pela foto); nada some.
  const approved=['/ai-video-generator/for/cartoon-videos','/ai-video-generator/for/animated-story-videos','/ai-video-generator/for/animal-story-videos','/ai-ugc-ads/product-photo-ads'].map(p=>'https://www.usekineo.com'+p)
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
@@ -63,14 +63,14 @@ function verify(rep={}){
   'https://www.usekineo.com/ai-ugc-ads',
   'https://www.usekineo.com/how-much-do-instagram-reels-pay',
   'https://www.usekineo.com/ai-video-generator/kling-4'].includes(entry.url)
-   ? { ...entry, lastModified: '2026-12-10T12:00:00.000Z' }
+   ? { ...entry, lastModified: entry.url === url ? '2026-12-12T12:00:00.000Z' : '2026-12-10T12:00:00.000Z' }
    : entry)
  assert.deepEqual(map, expected, 'only the ten reviewed pages may advance over 517d824cf')
 }
 verify()
 const sub=(file,from,to)=>{const s=source(file).replace(/\r\n/g,'\n');assert.equal(s.split(from).length,2,'exact mutation anchor');return{[file]:s.replace(from,to)}}
 const mutants=[
- ['old answer review day',()=>sub(PATHS,"CARTOON_ANSWER_REVIEWED_ISO = '2026-12-10'","CARTOON_ANSWER_REVIEWED_ISO = '2026-10-12'")],
+ ['old answer review day',()=>sub(PATHS,"CARTOON_ANSWER_REVIEWED_ISO = '2026-12-12'","CARTOON_ANSWER_REVIEWED_ISO = '2026-12-10'")],
  ['stale cartoon sitemap',()=>sub(MAP,'e.url === `${BASE}/free-ai-shorts/cartoon` ? new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : LOTE1_LAST_MODIFIED','LOTE1_LAST_MODIFIED')],
  ['all niche dates refreshed',()=>sub(MAP,'CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : LOTE1_LAST_MODIFIED','CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`)')],
  ['machine date removed',()=>sub(PAGE,'<time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>','<span>{lote1.answer.reviewed}</span>')],

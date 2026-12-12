@@ -8,6 +8,7 @@ import { getTierPrice, TIER_CREDITS } from '@/lib/checkoutPricing'
 import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { publicFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { WATCH_PUBLIC_STARTERS } from '@/lib/home/watchStarters'
 import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import { KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
@@ -82,6 +83,13 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
   const idea = draftIdea && (draftIdea.owner === actor || (draftIdea.owner === undefined && actor === null)) ? draftIdea.text : ''
   const setIdea = (text: string) => setDraftIdea({ text, owner: actor })
   const [issue, setIssue] = useState('')
+
+  function chooseStoryIdea(suggestion: string) {
+    setIdea(suggestion)
+    setIssue('')
+    document.getElementById('niche-cartoon-idea')?.focus()
+  }
+
   useEffect(() => {
     const player = typeof document !== 'undefined' ? (document.getElementById('niche-cartoon-bg-video') as HTMLVideoElement | null) : null
     if (player) {
@@ -217,8 +225,18 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         <p>Two frames from the same clip by Kineo (usekineo.com). The gaze changes. The green cape and lantern stay the same.</p>
       </div>}
       <figure><video controls playsInline preload="none" src={example.video} poster={example.poster} aria-label={example.title} /><figcaption><strong>Made with Kineo</strong><br />{example.title}</figcaption></figure>
+      {example.id === 'raposa-lanterna' && (
+        <section aria-labelledby="cartoon-story-idea-heading" data-cartoon-story-example="" style={{ marginBlock: 24 }}>
+          <h2 className="nc-below-heading" id="cartoon-story-idea-heading">How do you turn a story idea into a cartoon YouTube Short?</h2>
+          <p>Start with one small adventure and give the viewer something to notice. In the Kineo example above, the fox looks down at a glowing lantern, then looks up at the fireflies. The change in gaze gives the clip a story beat while the cape and lantern connect the two moments.</p>
+          <p>Edit the fox’s adventure in the idea box, then open the editor to choose how to tell it. When your video is ready, <a href="https://support.google.com/youtube/answer/12779649?hl=en">YouTube’s upload guide</a> explains how to upload a vertical file as a Short. For another example, see <a href="/ai-kids-cartoon-videos">AI cartoon videos for kids’ stories</a>.</p>
+          <div className="niche-cartoon-ideas">
+            <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(WATCH_PUBLIC_STARTERS[example.id])}>Use the fox story idea</button>
+          </div>
+        </section>
+      )}
       <div className="niche-cartoon-ideas" aria-label="Story ideas">
-        {ideas.map(suggestion => <button type="button" key={suggestion} disabled={!ready} onClick={() => { setIdea(suggestion); setIssue(''); document.getElementById('niche-cartoon-idea')?.focus() }}>{suggestion}</button>)}
+        {ideas.map(suggestion => <button type="button" key={suggestion} disabled={!ready} onClick={() => chooseStoryIdea(suggestion)}>{suggestion}</button>)}
       </div>
     </div>
   </div>
