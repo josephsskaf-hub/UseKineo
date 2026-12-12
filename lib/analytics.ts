@@ -6,6 +6,12 @@ import {
   sanitizeAcquisitionUtmSource,
 } from '@/lib/acquisitionSource'
 import {
+  CHATGPT_BUSINESS_AGENT_CAMPAIGN,
+  CHATGPT_BUSINESS_AGENT_SOURCE,
+  isChatgptBusinessAgentLanding,
+  removeIncompleteBusinessAgentTag,
+} from '@/lib/growth/landingUtmAllowlist'
+import {
   CHECKOUT_AUTH_SESSION_COOKIE,
   CHECKOUT_AUTH_SESSION_MAX_AGE_SECONDS,
   EVENT_SESSION_COOKIE,
@@ -81,7 +87,7 @@ export function pinCheckoutAuthSession(): string | undefined {
 export function captureUtmsOnce(): void {
   if (typeof window === 'undefined') return
   try {
-    const sp = new URLSearchParams(window.location.search)
+    const sp = removeIncompleteBusinessAgentTag(new URLSearchParams(window.location.search))
     if (!UTM_KEYS.some((k) => sp.get(k))) return
     if (sessionStorage.getItem('sfa_utms')) return // first-touch wins
     const utms: Record<string, string> = {}
@@ -98,7 +104,8 @@ export function captureUtmsOnce(): void {
 function storedUtms(): Record<string, string> {
   if (typeof window === 'undefined') return {}
   try {
-    return JSON.parse(sessionStorage.getItem('sfa_utms') || '{}')
+    const params = new URLSearchParams(JSON.parse(sessionStorage.getItem('sfa_utms') || '{}'))
+    return Object.fromEntries(removeIncompleteBusinessAgentTag(params))
   } catch {
     return {}
   }
@@ -168,6 +175,10 @@ export function rememberSignupCampaign(value: string): void {
   try {
     const campaign = cleanSignupCampaign(value)
     if (!campaign || storedSignupCampaign()) return // first high-intent handoff wins
+    if (campaign === CHATGPT_BUSINESS_AGENT_CAMPAIGN) {
+      const query = new URLSearchParams(window.location.search)
+      if (!isChatgptBusinessAgentLanding(query.get('utm_source'), query.get('utm_campaign'))) return
+    }
     const payload = JSON.stringify({ campaign, capturedAt: Date.now() } satisfies StoredSignupCampaign)
     try {
       sessionStorage.setItem(SIGNUP_CAMPAIGN_KEY, payload)
@@ -372,14 +383,14 @@ export function captureSourceOnce(): void {
   // quem NÃO tem origem.
   captureSurfaceOnce()
   try {
-    const query = new URLSearchParams(window.location.search)
+    const query = removeIncompleteBusinessAgentTag(new URLSearchParams(window.location.search))
     if (query.has('intent_campaign') && !/^\/(?:api|auth|checkout|account|admin|billing|login|signup)(?:\/|$)/.test(window.location.pathname)) {
       rememberSignupCampaign(query.get('intent_campaign')!)
     }
     // First-touch wins: if we already recorded a source (either store), stop.
     if (localStorage.getItem(SRC_KEY) || readSourceCookie()) return
 
-    const sp = new URLSearchParams(window.location.search)
+    const sp = query
     const src: StoredSource = {}
     const internalTag = internalSurfaceLabel(sp.get('utm_source'))
     SRC_FIELDS.forEach((k) => {
@@ -453,7 +464,7 @@ export function editorSignupAttribution(): URLSearchParams {
   if (typeof window === 'undefined') return attrs
   captureUtmsOnce()
   captureSourceOnce()
-  const here = new URLSearchParams(window.location.search)
+  const here = removeIncompleteBusinessAgentTag(new URLSearchParams(window.location.search))
   const first = storedSource()
   const tab = storedUtms()
   for (const group of [here, new URLSearchParams(tab), new URLSearchParams(first.editor_tracking ?? {})]) {
@@ -473,7 +484,7 @@ export function editorSignupAttribution(): URLSearchParams {
   if (internalSurfaceLabel(attrs.get('utm_source'))) attrs.delete('utm_source')
   const intent = storedSignupCampaign() ?? cleanSignupCampaign(here.get('intent_campaign'))
   if (intent) attrs.set('intent_campaign', intent)
-  return attrs
+  return removeIncompleteBusinessAgentTag(attrs)
 }
 
 export function publicEditorSignup(path: string, draft: URLSearchParams): string {
@@ -513,16 +524,22 @@ export function trackSignupSource(): void {
     const src = storedSource()
     const eventSource = internalSurfaceLabel(utms.utm_source) || (!src.utm_source && src.referrer && utms.utm_source === 'seo') ? null : utms.utm_source
     const signupSource = internalSurfaceLabel(src.utm_source) ? null : src.utm_source
+    const tagged = removeIncompleteBusinessAgentTag(new URLSearchParams({
+      utm_source: signupSource || (!src.referrer && eventSource) || '',
+      utm_campaign: src.utm_campaign || storedSignupCampaign() || utms.utm_campaign || '',
+    }))
+    const attributionSource = tagged.get('utm_source') || null
+    const tabSource = eventSource === CHATGPT_BUSINESS_AGENT_SOURCE ? attributionSource : eventSource
     fetch('/api/track-signup-source', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         gclid: utms.gclid || null,
-        utm_source: eventSource || null,
+        utm_source: tabSource || null,
         // Block 3.3 first-touch source fields:
-        signup_utm_source: signupSource || (!src.referrer && eventSource) || null,
+        signup_utm_source: attributionSource,
         signup_utm_medium: src.utm_medium || utms.utm_medium || null,
-        signup_utm_campaign: src.utm_campaign || storedSignupCampaign() || utms.utm_campaign || null,
+        signup_utm_campaign: tagged.get('utm_campaign') || null,
         signup_referrer: src.referrer || null,
         // KINEO-ATTRIBUTION-SURFACE-2026-08-12 — a tela nossa onde o clique de
         // cadastro começou ('homepage' | 'sticky_cta'). Vai para a coluna

@@ -18,6 +18,15 @@ export function isChatgptBusinessAgentLanding(source: unknown, campaign: unknown
   return source === CHATGPT_BUSINESS_AGENT_SOURCE && campaign === CHATGPT_BUSINESS_AGENT_CAMPAIGN
 }
 
+/** Mantém as outras atribuições e remove os campos reservados de uma marca incompleta. */
+export function removeIncompleteBusinessAgentTag(params: URLSearchParams): URLSearchParams {
+  if (isChatgptBusinessAgentLanding(params.get('utm_source'), params.get('utm_campaign'))) return params
+  if (params.get('utm_source') === CHATGPT_BUSINESS_AGENT_SOURCE) params.delete('utm_source')
+  if (params.get('utm_campaign') === CHATGPT_BUSINESS_AGENT_CAMPAIGN) params.delete('utm_campaign')
+  if (params.get('intent_campaign') === CHATGPT_BUSINESS_AGENT_CAMPAIGN) params.delete('intent_campaign')
+  return params
+}
+
 export const APPROVED_LANDING_UTM_MEDIUMS: ReadonlySet<string> = new Set([
   'dm',
   'social',
@@ -122,5 +131,6 @@ export function sanitizarUtmPouso(
   } else {
     if (metadata.source === CHATGPT_BUSINESS_AGENT_SOURCE) metadata.source = metadata.referrer_host ?? null
     if (metadata.utm_source === CHATGPT_BUSINESS_AGENT_SOURCE) metadata.utm_source = null
+    if (metadata.utm_campaign === CHATGPT_BUSINESS_AGENT_CAMPAIGN) metadata.utm_campaign = null
   }
 }

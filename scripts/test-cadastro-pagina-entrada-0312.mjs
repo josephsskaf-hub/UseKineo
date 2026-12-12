@@ -121,6 +121,20 @@ try {
   user={...newUser('returning'),created_at:earlier}
   await email(bridge.pinSignupLanding());unknown()
   await oauth(pinUrl());unknown();assert.equal(selects,reads)
+  const campaign = 'kineo_chatgpt_business_agent'
+  const source = 'chatgpt_business_agent'
+  for (const [params, expected] of [
+    [{ utm_source: source, utm_campaign: campaign }, campaign],
+    [{ utm_source: source }, null],
+    [{ utm_campaign: campaign }, null],
+    [{ utm_source: 'chatgpt_plugin', utm_campaign: campaign }, null],
+  ]) {
+    user = newUser('agent-fixture')
+    const callback = new URL(pinUrl())
+    callback.searchParams.set('next', '/studio?' + new URLSearchParams({ ...params, intent_campaign: campaign }))
+    await oauth(callback.toString())
+    assert.equal(inserts.at(-1).metadata.intent_campaign, expected)
+  }
   const count=inserts.length;user=null;await email(bridge.pinSignupLanding());assert.equal(inserts.length,count)
 } finally { Date.now=oldNow }
 const read = f=>fs.readFileSync(f,'utf8')

@@ -1,3 +1,4 @@
+import { removeIncompleteBusinessAgentTag } from '@/lib/growth/landingUtmAllowlist'
 import { HOME_FILM_CALLBACK_COOKIE, homeFilmDraftFromPath } from '@/lib/create/homeFilmSignupReceipt'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
@@ -100,7 +101,12 @@ export async function GET(request: Request) {
       const destinoAntesDaIdeia = destinationPath
       if (!isCheckoutNext) destinationPath = destinoDaIdeia(destinationPath)
       const destinationUrl = new URL(destinationPath, origin)
-      const rawIntentCampaign = (destinationUrl.searchParams.get('intent_campaign') ?? '').trim()
+      const searchBeforeAttribution = destinationUrl.search
+      const attribution = removeIncompleteBusinessAgentTag(destinationUrl.searchParams)
+      const rawIntentCampaign = (attribution.get('intent_campaign') ?? '').trim()
+      if (destinationUrl.search !== searchBeforeAttribution) {
+        destinationPath = destinationUrl.pathname + destinationUrl.search + destinationUrl.hash
+      }
       const intentCampaign = /^[A-Za-z0-9._~-]{1,100}$/.test(rawIntentCampaign)
         ? rawIntentCampaign
         : null

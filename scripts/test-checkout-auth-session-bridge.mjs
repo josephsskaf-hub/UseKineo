@@ -100,7 +100,9 @@ globalThis.fetch = async (_url, options) => {
   fetchBodies.push(JSON.parse(options.body))
   return { ok: true, json: async () => ({ stored: true }) }
 }
+const landingUtmAllowlist = loadTs('lib/growth/landingUtmAllowlist.ts')
 const analyticsModule = loadTs('lib/analytics.ts', {
+  '@/lib/growth/landingUtmAllowlist': landingUtmAllowlist,
   '@/lib/acquisitionSource': {
     internalSurfaceLabel: () => null,
     sanitizeAcquisitionReferrer: () => null,
@@ -185,6 +187,7 @@ const siteNovoSplit = loadTs('lib/siteNovoSplit0812.ts', {
 })
 const internalAccounts = loadTs('lib/internalAccounts.ts')
 const callbackModule = loadTs('app/auth/callback/route.ts', {
+  '@/lib/growth/landingUtmAllowlist': landingUtmAllowlist,
   '@/lib/growth/signupLandingSession': loadTs('lib/growth/signupLandingSession.ts', { './checkoutAuthSessionBridge': bridge }),
   '@/lib/create/homeFilmSignupReceipt': filmReceipt,
   '@/lib/siteNovoSplit0812': siteNovoSplit,

@@ -77,7 +77,7 @@ for (const [name, from, to, key] of mutants) {
 // ── 2. Onde a regra é ligada ───────────────────────────────────────────────────────────────────────────────────────
 const sc = norm(source('components/SourceCapture.tsx'))
 check('SourceCapture: estimativa só quando NÃO há origem conhecida nem superfície', /if \(referrerHost === null && utmSource === null && surface === null\) \{[\s\S]{0,200}inferAiAssistantLikely\(\{[\s\S]{0,120}rawReferrer: document\.referrer/.test(sc))
-check('SourceCapture: origem conhecida vence a estimativa', /const source = referrerHost \?\? utmSource \?\? inferredSource\n/.test(sc))
+check('SourceCapture: origem conhecida vence a estimativa', /const source = isChatgptBusinessAgentLanding\(utmSource, utmCampaign\)[\s\S]{0,180}: referrerHost \?\? \(utmSource === CHATGPT_BUSINESS_AGENT_SOURCE \? null : utmSource\) \?\? inferredSource\n/.test(sc))
 check('SourceCapture: estimativa não conta como origem conhecida e é marcada', /source_known: source !== null && inferredSource === null,/.test(sc) && /source_inferred: inferredSource !== null,/.test(sc))
 const an = norm(source('lib/analytics.ts'))
 check('analytics: estimativa só no ramo "nada a gravar" do first-touch', /\n\s*if \(Object\.keys\(src\)\.length === 0\) captureSourceGuessOnce\(\)\n\s*if \(Object\.keys\(src\)\.length === 0\) return\n/.test(an))
