@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { readAll } from '@/lib/supabase/readAll'
+import { filmesEmVooDasClaims, JANELA_EM_VOO_MS } from '@/lib/renders/emVoo0912'
 import { visitPage } from '@/lib/visitPage'
 import { readFilmBatches, readReviewerFilmNotes } from './filmNotesRead'
 import { temaCurto } from './filmeEmVoo'
@@ -69,26 +70,32 @@ function clip(title: unknown, duration: unknown, at: string): Clip {
   return { title: temaCurto(short) || 'Sem título', at: Date.parse(at), seconds: seconds > 0 && Number.isFinite(seconds) ? Math.round(seconds) : null }
 }
 
-// Match the 15 min recovery window of /api/compose/active. A submission is
-// evidence of work, never of completion. Ignore held/rejected and dry runs.
+// Use the same generation identities and lifecycle as /api/renders/in-flight.
+// Never infer that a failure belongs to an attempt just because the user has one.
 function running(jobs: Job[], finished: Set<string>): Work[] {
+  const claims = jobs.filter(j => j.session_id && (!j.generation || j.generation === j.session_id))
+  const cuts = claims.filter(j => j.name === compose && j.path === '/api/compose')
+  const scenes = claims.filter(j => j.name === cinematic && j.path === '/api/generate-video-cinematic')
+  const project = (j: Job) => ({
+    session_id: j.session_id, created_at: j.created_at,
+    metadata: { status: j.status, render_id: j.render, quality_rejection: j.rejection, scene_retry: j.retry },
+  })
+  const live = filmesEmVooDasClaims({
+    compose: cuts.map(project),
+    cinematic: scenes.map(project),
+    falhas: jobs.filter(j => j.name === failed && j.terminal !== 'false').map(j => ({
+      created_at: j.created_at, metadata: {
+        generation_id: j.generation || (j.render && cuts.find(c => c.render === j.render)?.session_id),
+      },
+    })),
+    renderIdsProntos: cuts.flatMap(j => j.render && finished.has(j.user_id + '/' + j.render) ? [j.render] : []),
+  })
   const work: Work[] = []
-  const done = new Set<string>()
-  const keys = new Set(jobs.filter(j => j.name === compose || j.name === cinematic).map(j => j.session_id))
-  for (const j of jobs) {
-    if (j.name !== compose && j.name !== cinematic) continue
-    const key = j.session_id
-    if (!key || done.has(key) || (j.generation && j.generation !== key)) continue
-    const montage = j.name === compose
-    if (j.path !== (montage ? '/api/compose' : '/api/generate-video-cinematic')) continue
-    if (!montage && jobs.some(x => x.name === compose && x.session_id === key)) continue
-    done.add(key)
-    if (j.rejection || j.retry || (j.render && finished.has(j.user_id + '/' + j.render))) continue
-    if (montage ? !['pending', 'done'].includes(j.status ?? '') : j.status !== 'settled') continue
-    if (jobs.some(x => x.name === failed && Date.parse(x.created_at) >= Date.parse(j.created_at) &&
-      x.terminal !== 'false' && (x.generation ? x.generation === key : x.render ? x.render === j.render : keys.size === 1))) continue
-    const start = jobs.find(x => x.name === opened && x.session_id === key && (!x.generation || x.generation === key))
-    if (j.dry === 'true' || start?.dry === 'true') continue
+  for (const task of live) {
+    const montage = task.stage === 'final_cut'
+    const j = (montage ? cuts : scenes).find(x => x.session_id === task.id)
+    const start = claims.find(x => x.name === opened && x.session_id === task.id)
+    if (!j || j.dry === 'true' || start?.dry === 'true') continue
     work.push({ ...clip(j.topic || start?.hint, j.duration ?? start?.duration, j.created_at),
       stage: montage ? 'Montagem' : 'Cenas' })
   }
@@ -182,7 +189,7 @@ export async function readLivePeople(db: Db, at: number): Promise<LiveSnapshot> 
     readFilmBatches(ids, async batch => (await readAll<Job>(() => db.from('events')
       .select('user_id,session_id,created_at,path,name,status:metadata->>status,generation:metadata->>generation_id,render:metadata->>render_id,topic:metadata->>topic,hint:metadata->>topic_hint,duration:metadata->>duration,dry:metadata->>dry_run,rejection:metadata->quality_rejection,retry:metadata->scene_retry,terminal:metadata->>terminal')
       .in('name', [compose, cinematic, opened, failed]).in('user_id', batch)
-      .gte('created_at', new Date(at - 15 * minute).toISOString()).lte('created_at', until)
+      .gte('created_at', new Date(at - JANELA_EM_VOO_MS).toISOString()).lte('created_at', until)
       .order('created_at', { ascending: false }) as never, { route, table: 'events' })).data ?? []).then(async jobs => {
       // Delivery of A must not cancel a concurrent B from the same account.
       const renders = jobs.flatMap(j => j.name === compose && j.render ? [j.render] : [])

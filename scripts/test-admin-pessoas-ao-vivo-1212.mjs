@@ -11,7 +11,7 @@ const signal = (user_id, seconds, path, more = {}) => ({
 })
 const job = (user_id, name, session_id, seconds, meta) => ({
   user_id, name, session_id, created_at: when(seconds),
-  path: name === 'compose_submission_claim' ? '/api/compose' : '/api/generate-video-cinematic',
+  path: meta.path || (name === 'compose_submission_claim' ? '/api/compose' : '/api/generate-video-cinematic'),
   metadata: { generation_id: session_id, ...meta },
 })
 const movie = (user_id, id, age, more = {}) => ({
@@ -32,17 +32,18 @@ function fixture() {
       signal('team', 1, '/'), signal('old', 301, '/'), signal('future', -15, '/'),
       signal('bot', 1, '/pricing', { metadata: { is_bot: true, visit_document: doc } }), signal('api', 1, '/api/secret'),
       signal('dry', 2, '/'), signal('hold', 4, '/pricing'),
-      job('ana', 'generation_attempt_opened', 'g', 61, { topic_hint: 'HOOK: First title', duration: 15 }),
-      job('ana', 'cinematic_submission_claim', 'g', 60, { status: 'settled' }),
-      job('leo', 'generation_attempt_opened', 'g', 51, { topic_hint: 'Wrong person' }),
-      job('leo', 'cinematic_submission_claim', 'g', 50, { status: 'settled' }),
-      job('leo', 'compose_submission_claim', 'g', 42, { status: 'done', topic: 'Fox', duration: 30 }),
-      job('nia', 'compose_submission_claim', 'r', 36, { status: 'pending' }),
-      job('nia', 'generation_stage_error', 'r', 30, {}),
-      job('rui', 'compose_submission_claim', 'r', 90, { status: 'done', render_id: 'r-new' }),
-      job('dry', 'generation_attempt_opened', 'd', 51, { dry_run: true }),
-      job('dry', 'cinematic_submission_claim', 'd', 50, { status: 'settled' }),
-      job('hold', 'compose_submission_claim', 'h', 50, { status: 'pending', quality_rejection: {} }),
+      job('ana', 'generation_attempt_opened', 'attempt-g', 61, { topic_hint: 'HOOK: First title', duration: 15 }),
+      job('ana', 'cinematic_submission_claim', 'attempt-g', 60, { status: 'settled' }),
+      job('ana', 'generation_stage_error', 'other-session', 8, { generation_id: null, path: '/api/generate-script' }),
+      job('leo', 'generation_attempt_opened', 'attempt-g', 51, { topic_hint: 'Wrong person' }),
+      job('leo', 'cinematic_submission_claim', 'attempt-g', 50, { status: 'settled' }),
+      job('leo', 'compose_submission_claim', 'attempt-g', 42, { status: 'done', topic: 'Fox', duration: 30 }),
+      job('nia', 'compose_submission_claim', 'attempt-r', 36, { status: 'pending' }),
+      job('nia', 'generation_stage_error', 'attempt-r', 30, {}),
+      job('rui', 'compose_submission_claim', 'attempt-r', 90, { status: 'done', render_id: 'r-new' }),
+      job('dry', 'generation_attempt_opened', 'attempt-d', 51, { dry_run: true }),
+      job('dry', 'cinematic_submission_claim', 'attempt-d', 50, { status: 'settled' }),
+      job('hold', 'compose_submission_claim', 'attempt-h', 50, { status: 'pending', quality_rejection: {} }),
     ],
     videos: [
       movie('ana', 'old', 600000, { video_url: null, final_video_url: 'https://media.invalid/alternate' }),
@@ -124,6 +125,7 @@ async function run(mutant) {
   assert.equal(people.length, 6, 'only external browser accounts')
   assert.equal(find('ana').page, '/create/film')
   assert.equal(find('ana').hidden, false, 'second tab cannot mask active tab')
+  assert.equal(find('ana').work.length, 1, 'unrelated error preserves work')
   assert.equal(find('ana').work[0].title, 'First title')
   assert.equal(find('ana').last.grade.score, 8.5)
   assert.equal(find('leo').hidden, true)
@@ -160,17 +162,22 @@ const noGrade = (await partial.GET()).body
 assert.equal(noGrade.unavailable.grades, true)
 assert.equal(noGrade.people.find(x => x.id === 'ana').last.title, 'Movie old')
 const dual = fixture()
-dual.events.push(job('rui', 'cinematic_submission_claim', 'later', 42, { status: 'settled' }),
-  job('rui', 'generation_stage_error', 'unknown', 18, { generation_id: null }))
+dual.events.push(job('rui', 'cinematic_submission_claim', 'attempt-later', 42, { status: 'settled' }),
+  job('rui', 'generation_stage_error', 'attempt-unknown', 18, { generation_id: null }))
 const both = (await world(dual).GET()).body.people.find(x => x.id === 'rui')
 assert.equal(both.work.length, 1)
 assert.equal(both.work[0].stage, 'Cenas')
+const cutFailure = fixture()
+cutFailure.events.push(job('leo', 'generation_stage_error', 'other-tab', 5, { generation_id: null, render_id: 'claimed' }))
+cutFailure.events.find(e => e.user_id === 'leo' && e.name === 'compose_submission_claim').metadata.render_id = 'claimed'
+assert.equal((await world(cutFailure).GET()).body.people.find(x => x.id === 'leo').work.length, 0)
 const empty = world({ events: [] })
 assert.equal((await empty.GET()).body.people.length, 0)
 assert.equal(empty.queries(), 1)
 for (const [before, after, message] of [
+  ['generation_id: j.generation || (j.render', "generation_id: j.generation || scenes[0]?.session_id || (j.render", /unrelated error preserves work/],
   ['!isInternalEmail(x.email)', 'true', /only external browser accounts/],
   ['ids?.size !== 1', 'false', /ambiguous link suppressed/],
   ['!found.has(row.user_id) && links(row).length', 'links(row).length', /last delivery before lookup/],
 ]) await assert.rejects(run([before, after]), message)
-console.log('PASS · GET, admin, cache, tabs, stages, owner, notes, mixed histories, errors, 3 mutants')
+console.log('PASS · GET, admin, cache, tabs, stages, owner, notes, mixed histories, errors, 4 mutants')

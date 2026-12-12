@@ -414,7 +414,14 @@ async function provas(over = {}) {
     if (!PAI) return false
     const lanca = (fn) => { try { fn(); return false } catch { return true } }
     return ARQUIVOS_ADMIN_JORNADA_1510.length === 2 && ARQUIVOS_ADMIN_JORNADA_1510.every((f) => {
-      const vivo = over[f] ?? rd(f)
+      // ADMIN-PESSOAS-AO-VIVO-1212: remove only the exact new navigation item.
+      // Missing, duplicated, moved or changed links must still break the byte comparison.
+      let vivo = over[f] ?? rd(f)
+      if (f === F.shell) {
+        const anchor = "['/admin', 'Visão geral'], ['/admin/ao-vivo', 'Ao vivo'], ['/admin/paying', 'Pagantes']"
+        if (vivo.split(anchor).length !== 2) return false
+        vivo = vivo.replace(anchor, "['/admin', 'Visão geral'], ['/admin/paying', 'Pagantes']")
+      }
       const pai = lf(execFileSync('git', ['show', `${PAI}:${f}`], { cwd: ROOT, encoding: 'utf8' }))
       // reancorado KINEO-PACOTE-3-FILMES-1610 — o pacote "3 filmes" (+ "Pedidos 3 filmes" no grupo Operação, vizinho do atalho
       // Clientes) chegou depois: sai primeiro, pelo desfaz EXATO dele, e só então o desta aba roda contra o pai.
