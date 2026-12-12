@@ -29,6 +29,8 @@ import { shouldRecordLandingSession } from '@/lib/growth/landingSessionEligibili
 import {
   allowedLandingUtmCampaign,
   allowedLandingUtmMedium,
+  CHATGPT_BUSINESS_AGENT_SOURCE,
+  isChatgptBusinessAgentLanding,
 } from '@/lib/growth/landingUtmAllowlist'
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -138,7 +140,9 @@ export default function SourceCapture() {
           }
         }
         // Referrer atestado pelo navegador vence o utm escrito no link; a estimativa só preenche o vazio.
-        const source = referrerHost ?? utmSource ?? inferredSource
+        const source = isChatgptBusinessAgentLanding(utmSource, utmCampaign)
+          ? CHATGPT_BUSINESS_AGENT_SOURCE
+          : referrerHost ?? (utmSource === CHATGPT_BUSINESS_AGENT_SOURCE ? null : utmSource) ?? inferredSource
 
         // KINEO-ORIGEM-GEMINI-1012 — sinal booleano auxiliar para Scroll-to-Text Fragment (#:~:text=),
         // comum em Google AI Overviews, Featured Snippets e citações do Gemini web. Nunca substitui `source`.
