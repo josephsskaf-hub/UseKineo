@@ -4,7 +4,7 @@ import { isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicSt
 
 import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
 import { useAccountActor } from '@/components/AccountActorContext'
-import { clearEditorCheckout, editorPricingLink, rememberEditorCheckout } from '@/lib/create/editorCheckoutReturn1112'
+import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
 import EpisodeReviewPanel from '@/components/studio/EpisodeReviewPanel'
 import { EPISODE_REVIEW_1212, EPISODE_REVIEW_PARAM, episodeReviewParent, readEpisodeReview, saveEpisodeReview, type EpisodeReviewDraft } from '@/lib/growth/episodeReview1212'
 import { speechSecondsOfScript } from '@/lib/speechRate'
@@ -839,8 +839,6 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
       setReviewStorageError(true)
       return
     }
-    clearEditorCheckout()
-    rememberEditorCheckout('episode', review.parent)
   }
   useEffect(() => {
     if (!flagsProntas || scriptMode === 'clip' || estrelaLigada) return

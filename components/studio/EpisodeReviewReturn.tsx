@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
-import { editorCheckoutHref } from '@/lib/create/editorCheckoutReturn1112'
-import { EPISODE_REVIEW_1212, EPISODE_REVIEW_PARAM, readEpisodeReview } from '@/lib/growth/episodeReview1212'
+import { EPISODE_REVIEW_1212, episodeReviewBackFromPlans } from '@/lib/growth/episodeReview1212'
 
 export default function EpisodeReviewReturn() {
   const actor = useAccountActor()
@@ -11,9 +10,8 @@ export default function EpisodeReviewReturn() {
 
   useEffect(() => {
     if (!EPISODE_REVIEW_1212 || !actor) return
-    const href = editorCheckoutHref()
-    const parent = href ? new URL(href, window.location.origin).searchParams.get(EPISODE_REVIEW_PARAM) : null
-    if (href && parent && readEpisodeReview(actor, parent)) setReceipt({ owner: actor, href })
+    const href = episodeReviewBackFromPlans(actor, new URLSearchParams(window.location.search))
+    setReceipt(href ? { owner: actor, href } : null)
   }, [actor])
 
   return receipt && receipt.owner === actor ? (

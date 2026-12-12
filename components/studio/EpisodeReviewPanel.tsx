@@ -1,7 +1,7 @@
 'use client'
 
 import type { MouseEvent } from 'react'
-import type { EpisodeReviewDraft } from '@/lib/growth/episodeReview1212'
+import { episodeReviewPlansHref, type EpisodeReviewDraft } from '@/lib/growth/episodeReview1212'
 
 export default function EpisodeReviewPanel({ draft, engineName, duration, speech, available, confirmed, onConfirm, onEdit, onPlans }: {
   draft: EpisodeReviewDraft
@@ -43,7 +43,7 @@ export default function EpisodeReviewPanel({ draft, engineName, duration, speech
         {!confirmed && fits && option !== duration && <button className="pill" type="button" onClick={() => onConfirm(duration)}>Use {engineName} · {duration} s</button>}
         <button className="pill" type="button" onClick={onEdit}>{previous !== null && speech > previous ? `Edit script for ${previous} s` : 'Edit script'}</button>
         <a className="pill" href="#episode-review-duration">Change duration</a>
-        {confirmed && fits && <a className="pill on" data-episode-plans href="/pricing?intent_campaign=library_episode2_upgrade" onClick={onPlans}>See plans</a>}
+        {confirmed && fits && <a className="pill on" data-episode-plans href={episodeReviewPlansHref(draft.parent)} onClick={onPlans}>See plans</a>}
       </div>
     </section>
   )

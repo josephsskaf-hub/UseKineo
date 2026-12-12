@@ -6,7 +6,6 @@ import { CAMINHO_DA_COMPRA_0312, planAction } from '@/lib/growth/purchasePath031
 // Push #123 — auto-redirect to /pricing after 5 seconds.
 
 import Link from 'next/link'
-import EpisodeReviewReturn from '@/components/studio/EpisodeReviewReturn'
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { trackCheckoutClick } from '@/lib/trackClick'
@@ -831,7 +830,6 @@ function CheckoutCancelledContent() {
           >
             {cancelledPrimary === 'first_delivery' ? '← Back to studio' : '← Go back to pricing'}
           </Link>
-          <EpisodeReviewReturn />
           <a href="mailto:support@usekineo.com" style={{ color: 'var(--muted2)', textDecoration: 'none', fontWeight: 600 }}>Contact support</a>
         </div>
       </div>

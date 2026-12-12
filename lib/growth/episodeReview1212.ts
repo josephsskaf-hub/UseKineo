@@ -30,6 +30,17 @@ export function episodeReviewHref(parent: string): string {
   return '/studio?' + query.toString()
 }
 
+export function episodeReviewPlansHref(parent: string): string {
+  const query = new URLSearchParams({ intent_campaign: 'library_episode2_upgrade', [EPISODE_REVIEW_PARAM]: parent })
+  return '/pricing?' + query.toString()
+}
+
+export function episodeReviewBackFromPlans(owner: string, params: URLSearchParams): string | null {
+  if (params.get('intent_campaign') !== 'library_episode2_upgrade' || params.getAll(EPISODE_REVIEW_PARAM).length !== 1) return null
+  const parent = episodeReviewParent(params.get(EPISODE_REVIEW_PARAM))
+  return parent && readEpisodeReview(owner, parent) ? episodeReviewHref(parent) : null
+}
+
 function validChoice(choice: EpisodeReviewChoice | null): boolean {
   return choice === null || Boolean(choice &&
     (choice.engine === 'seedance' || choice.engine === 'hollywood') &&
