@@ -129,7 +129,10 @@ export function PremiereNotify({ surface }: { surface: PremiereSurface }) {
   )
 }
 
-function ItemTile({ item, kind, failedLabel }: { item: PremiereItem; kind: PremiereMediaKind; failedLabel: string }) {
+// KINEO-ESPERA-SEM-SOM-1112 [dono 11/12: "to ouvindo varias coisas do zoologico ao mesmo tempo desse video... tira"] — no palco da espera a
+// cena toca sempre muda. A miniatura mora dentro de um botão: o toque nela ligava o som do clipe e ele seguia em loop; com duas ou três
+// tocadas, os clipes (o motor já grava som ambiente) tocavam juntos. O som do filme é a voz e a música, que chegam no filme pronto.
+function ItemTile({ item, kind, failedLabel, mudo = false }: { item: PremiereItem; kind: PremiereMediaKind; failedLabel: string; mudo?: boolean }) {
   const [muted, setMuted] = useState(true)
   const k = item.kind ?? kind
   const cls = item.status === 'ready' ? s.itemReady : item.status === 'working' ? s.itemWorking : item.status === 'failed' ? s.itemFailed : s.itemWaiting
@@ -144,10 +147,10 @@ function ItemTile({ item, kind, failedLabel }: { item: PremiereItem; kind: Premi
           poster={item.posterUrl ?? undefined}
           autoPlay
           loop
-          muted={muted}
+          muted={mudo || muted}
           playsInline
-          onClick={() => setMuted((m) => !m)}
-          aria-label={`${item.label} — tap for sound`}
+          onClick={mudo ? undefined : () => setMuted((m) => !m)}
+          aria-label={mudo ? item.label : `${item.label} — tap for sound`}
         />
       ) : ready && k === 'image' ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -226,7 +229,7 @@ export function PremiereStage(props: {
         {props.afterTitle}
         {grande ? (
           <div className={s.palcoGrande} style={ratio} data-capa-limpa={limpa(grande) ? '' : undefined}>
-            <ItemTile key={grande.key} item={vista(grande)} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} />
+            <ItemTile key={grande.key} item={vista(grande)} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} mudo />
             {props.desfocarPrevia && !limpa(grande) ? <span className={s.palcoSelo}>Clear picture after the safety check</span> : null}
           </div>
         ) : null}
@@ -237,7 +240,7 @@ export function PremiereStage(props: {
                 <button type="button" className={s.palcoMini} data-capa-limpa={limpa(it) ? '' : undefined} data-atual={grande?.key === it.key ? '' : undefined} aria-pressed={grande?.key === it.key}
                   aria-label={`${it.label} · ${it.status === 'ready' ? 'ready' : it.status === 'working' ? 'filming' : it.status === 'failed' ? (props.failedLabel ?? 'retrying') : 'next'}`}
                   onClick={() => setEscolhida(it.key)}>
-                  <ItemTile item={vista(it)} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} />
+                  <ItemTile item={vista(it)} kind={kind} failedLabel={props.failedLabel ?? 'retrying'} mudo />
                 </button>
               </li>
             ))}

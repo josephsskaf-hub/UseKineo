@@ -42,5 +42,15 @@ for (const f of SURFACES) {
   ok(s.includes("from '@/components/premiere/Premiere'") && s.includes('<PremiereStage') && s.includes('<PremiereResult') && s.includes('usePremiereBeacon('), `${f.split('/').slice(-1)[0]}: sala + estreia + aviso`)
 }
 
+// KINEO-ESPERA-SEM-SOM-1112 — no palco da espera nenhuma cena liga som: clipes de vários blocos tocavam juntos (dono 11/12)
+{
+  const inicio = P.indexOf("if (props.layout === 'palco')")
+  const palco = P.slice(inicio, P.indexOf('<section className={s.stage} aria-label', inicio + 2000))
+  const tiles = palco.match(/<ItemTile [^>]*\/>/g) ?? []
+  ok(inicio > 0 && tiles.length === 2 && tiles.every(t => / mudo \/>$/.test(t)), 'palco: a cena grande e as miniaturas tocam sempre mudas')
+  ok(P.includes('muted={mudo || muted}') && P.includes('onClick={mudo ? undefined : () => setMuted((m) => !m)}'), 'cena muda não tem toque que liga o som')
+  ok(P.includes('aria-label={mudo ? item.label : `${item.label} — tap for sound`}'), 'cena muda não promete som no rótulo')
+}
+
 console.log(`\n${pass} ok, ${fail} falha(s)`)
 if (fail) process.exit(1)
