@@ -4,7 +4,11 @@ import { isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicSt
 
 import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
 import { useAccountActor } from '@/components/AccountActorContext'
-import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
+import { clearEditorCheckout, editorPricingLink, rememberEditorCheckout } from '@/lib/create/editorCheckoutReturn1112'
+import EpisodeReviewPanel from '@/components/studio/EpisodeReviewPanel'
+import { EPISODE_REVIEW_1212, EPISODE_REVIEW_PARAM, episodeReviewParent, readEpisodeReview, saveEpisodeReview, type EpisodeReviewDraft } from '@/lib/growth/episodeReview1212'
+import { speechSecondsOfScript } from '@/lib/speechRate'
+import { parseUserScript } from '@/lib/scriptParser'
 import { CARD_ENTRY_DRAFT_KEY, CHECKOUT_EDITOR_RETURN_1112, serializeCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
 import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
@@ -299,6 +303,11 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const searchSignature = searchParams.toString()
   const siteNovoActive = useSiteNovoActive()
   const episodeActor = useAccountActor()
+  const reviewParent = EPISODE_REVIEW_1212 ? episodeReviewParent(searchParams.get(EPISODE_REVIEW_PARAM)) : null
+  const [reviewDraft, setReviewDraft] = useState<EpisodeReviewDraft | null>(null)
+  const [reviewLoadedFor, setReviewLoadedFor] = useState<string | null>(null)
+  const [reviewStorageError, setReviewStorageError] = useState(false)
+  const review = reviewDraft && reviewDraft.owner === episodeActor && reviewDraft.parent === reviewParent ? reviewDraft : null
   const parentId = siteNovoActive ? filmeDeOrigemDoLink(searchParams) : null
   const episodeHandoff = useEpisodeHandoff(episodeActor, parentId, searchParams.get('prompt'))
   // KINEO-PRECO-VISIVEL-2026-09-02 — o padrao volta a ser o Kineo 1.
@@ -442,6 +451,20 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   // sem legenda, pelo /api/generate-clip. O caso que motivou: um plano JSON
   // (Luffy vs. Akainu, 10 s) virou 49 s com a narradora lendo o JSON.
   const [scriptMode, setScriptMode] = useState<'ai' | 'verbatim' | 'clip'>('ai')
+  useEffect(() => {
+    if (!reviewParent || episodeActor === undefined) return
+    const draft = episodeActor ? readEpisodeReview(episodeActor, reviewParent) : null
+    setReviewDraft(draft)
+    setReviewLoadedFor(episodeActor ?? '')
+    setReviewStorageError(false)
+    setPrompt(draft?.script ?? '')
+    if (!draft) return
+    setScriptMode(draft.choice?.scriptMode ?? 'ai')
+    if (draft.choice) {
+      userPickedEngineRef.current = true
+      setEngine(draft.choice.engine)
+    }
+  }, [episodeActor, reviewParent])
   // KINEO-STUDIO-TELA-COR-2026-09-30 — a raiz da página leva o motor do palco (html[data-studio-stage]). O seletor html:has
   // não recalculava a cor ao trocar de motor no Chrome (medido 30/09: data-stage mudou, a cor ficou); o atributo direto sim.
   const stageKey = scriptMode === 'clip' ? 'seedance' : engine
@@ -705,10 +728,10 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const shortOffer = standardSelected && contaPaga && trialOn !== true ? shortStandard : null
   useEffect(() => {
     const avoidDefaultH3 = episodeHandoff || (siteNovoActive && ASSINANTE_SEM_H3_0712 === 'public' && !userPickedEngineRef.current)
-    if (avoidDefaultH3 && engine === 'seedance' && !shortStandard) {
+    if (avoidDefaultH3 && engine === 'seedance' && !shortStandard && !review?.choice) {
       setEngine('hollywood')
     }
-  }, [episodeHandoff, siteNovoActive, engine, shortStandard])
+  }, [episodeHandoff, siteNovoActive, engine, shortStandard, review?.choice])
   const cost = engine === 'hollywood' && kling4Availability?.paidLive ? (estrelaCr === 0 && kling4PromoZeroCredits(kling4Availability, duration) ? 0 : kling4PaidCredits([15, 30, 60].includes(duration) ? duration : 60) + estrelaCr) : creditCostForDuration(ENGINE_QUALITY[eng.key] ?? 'cinematic_ai', true, duration) + estrelaCr
 
   // ═══ KINEO-PRECO-VISIVEL-2026-09-02 — O SALDO EM FILMES ═══════════════════
@@ -777,6 +800,48 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const duracaoExplicitaRef = useRef<string | null>(null) // o motor em que a pessoa escolheu a duração com a mão
   const [duracaoAjustada, setDuracaoAjustada] = useState<{ engine: string; de: number; para: number } | null>(null)
   const marcarEscolhaDeDuracao = () => { duracaoExplicitaRef.current = engine; setDuracaoAjustada(null) }
+  const reviewOptions = review && isPublicFilmEngine(engine)
+    ? engine === 'hollywood' && (kling4Availability === null || kling4Availability.paidLive && (aspect !== '9:16' || estrelaLigada)) ? []
+      : publicFilmDurations([...new Set(engine === 'seedance'
+        ? [...(seedance15Ok ? [15] : []), 35, 60]
+        : kling4Availability?.paidLive ? [15, 30, 60] : [...curtasDoMotor(engine), 35, 60])]).sort((a, b) => a - b)
+    : []
+  const reviewSpeech = review && parseUserScript(prompt).narration.trim() ? speechSecondsOfScript(ENGINE_QUALITY[engine], prompt).seconds : 0
+  const reviewChoice = review?.choice ?? null
+  const reviewConfirmed = !!reviewChoice && reviewChoice.engine === engine && reviewChoice.seconds === duration &&
+    reviewOptions.includes(duration) && reviewSpeech > 0 && reviewSpeech <= duration && scriptMode !== 'clip'
+
+  const reviewOptionAvailable = !!reviewChoice && reviewOptions.includes(reviewChoice.seconds)
+  const reviewRestored = useRef<EpisodeReviewDraft | null>(null)
+  useEffect(() => {
+    if (!review || !reviewChoice || reviewRestored.current === review || reviewChoice.engine !== engine || !reviewOptionAvailable) return
+    reviewRestored.current = review
+    duracaoExplicitaRef.current = engine
+    setDuration(reviewChoice.seconds as StudioDuration)
+  }, [review, reviewChoice, engine, reviewOptionAvailable])
+
+  function confirmEpisode(seconds: number) {
+    if (!review || !isPublicFilmEngine(engine) || !reviewOptions.includes(seconds) || reviewSpeech <= 0 || reviewSpeech > seconds || scriptMode === 'clip') return
+    const draft = { ...review, script: prompt, choice: { engine, seconds, scriptMode } }
+    if (!saveEpisodeReview(draft)) { setReviewStorageError(true); return }
+    setReviewStorageError(false)
+    reviewRestored.current = draft
+    setReviewDraft(draft)
+    userPickedEngineRef.current = true
+    marcarEscolhaDeDuracao()
+    setDuration(seconds as StudioDuration)
+  }
+
+  function openEpisodePlans(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!review || !reviewConfirmed || !reviewChoice ||
+        !saveEpisodeReview({ ...review, script: prompt, choice: { ...reviewChoice, scriptMode } })) {
+      event.preventDefault()
+      setReviewStorageError(true)
+      return
+    }
+    clearEditorCheckout()
+    rememberEditorCheckout('episode', review.parent)
+  }
   useEffect(() => {
     if (!flagsProntas || scriptMode === 'clip' || estrelaLigada) return
     const r = duracaoQueOSaldoPaga({
@@ -811,7 +876,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const restoredStyle = prompt.trim() === searchParams.get('prompt')?.trim() ? previewStyle(searchParams.get('preview_style')) : undefined
   const voiceAvailable = Boolean(voiceMode) && characterVoiceAvailable(duration, language, finalPrompt + '\n' + previewStyleCue(restoredStyle), filmLook)
   useEffect(() => {
-    if (!CHECKOUT_EDITOR_RETURN_1112 || !episodeActor || scriptMode === 'clip') return
+    if (!CHECKOUT_EDITOR_RETURN_1112 || !episodeActor || scriptMode === 'clip' || reviewParent) return
     const ownerId = episodeActor
     const filmScriptMode = scriptMode
     function keepForPricing(event: MouseEvent) {
@@ -829,7 +894,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     }
     document.addEventListener('click', keepForPricing, true)
     return () => document.removeEventListener('click', keepForPricing, true)
-  }, [episodeActor, finalPrompt, duration, engine, aspect, language, scriptMode, filmLook, publicQuickstartLook, searchParams, voiceMode, restoredStyle])
+  }, [episodeActor, finalPrompt, duration, engine, aspect, language, scriptMode, filmLook, publicQuickstartLook, searchParams, voiceMode, restoredStyle, reviewParent])
 
   // KINEO-STUDIO-ONECLICK-2026-08-17 (degrau 2): o clique AQUI e o
   // consentimento de gasto — o usuario viu motor + custo e apertou Generate.
@@ -967,6 +1032,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   }
 
   const generate = () => {
+    if (reviewParent && !reviewConfirmed) return
     if (isStandaloneHttpUrl(prompt)) { promptRef.current?.focus(); return } // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — before camera suffix, navigation and the consent token.
     // VARREDURA-LIMITES-2026-09-23 — o clipe também respeita o teto (6.000, o da rota do clipe) antes de gastar.
     if (scriptMode === 'clip') {
@@ -1237,12 +1303,21 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
               onReview={() => promptRef.current?.focus()} />
             {/* END COMPRA-CLAREZA-2610 OWN-IDEA START */}
             {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — a pasted URL is never classified as a finished script. */}
-            <textarea className="studio-prompt" ref={promptRef} value={prompt} onChange={(e) => { setPrompt(e.target.value); if (isStandaloneHttpUrl(e.target.value)) setChatGptQuickstart(null) }} onInput={(e) => { if (e.currentTarget.value.trim() && !isStandaloneHttpUrl(e.currentTarget.value)) recordMrr('mrr_idea_entered') }} rows={5}
+            <textarea className="studio-prompt" ref={promptRef} value={reviewParent && !review ? '' : prompt} readOnly={reviewParent !== null && !review} onChange={(e) => {
+              setPrompt(e.target.value)
+              if (review) setReviewStorageError(!saveEpisodeReview({ ...review, script: e.target.value }))
+              if (isStandaloneHttpUrl(e.target.value)) setChatGptQuickstart(null)
+            }} onInput={(e) => { if (e.currentTarget.value.trim() && !isStandaloneHttpUrl(e.currentTarget.value)) recordMrr('mrr_idea_entered') }} rows={5}
               placeholder={chatGptQuickstart === 'finished_script'
                 ? (t('Paste the complete script from ChatGPT here…', 'Pega aquí el guion completo de ChatGPT…'))
                 : chatGptQuickstart === 'idea'
                   ? (t('Paste the idea from ChatGPT here…', 'Pega aquí la idea de ChatGPT…'))
                   : (t('What’s your video about? One idea in — a finished film out: voiced, scored and captioned.', '¿De qué trata tu vídeo? Una idea se convierte en un vídeo con voz, música y subtítulos.'))} />
+            {review && <EpisodeReviewPanel draft={review} engineName={engine === 'seedance' ? 'Standard' : engineName}
+              duration={duration} speech={reviewSpeech} available={reviewOptions} confirmed={reviewConfirmed}
+              onConfirm={confirmEpisode} onEdit={() => promptRef.current?.focus()} onPlans={openEpisodePlans} />}
+            {reviewStorageError && <p role="alert">Your draft could not be saved in this tab. Copy your text before leaving.</p>}
+            {reviewParent && !review && reviewLoadedFor !== null && <p role="status">This episode draft is unavailable in this tab. <Link href="/library">Back to Library</Link></p>}
             {voiceMode && scriptMode !== 'clip' && <FilmVoicePicker value={voiceMode} onSelect={setVoiceMode} available={voiceAvailable} />}
             {(filmLook || (publicQuickstartLook && chatGptQuickstart)) && scriptMode !== 'clip' && <FilmStylePicker look={filmLook} text={finalPrompt} onSelect={next => {
               setFilmLook(next)
@@ -1377,7 +1452,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
         <section className="composer-proposal-settings" aria-label={t('Settings and generation', 'Ajustes y generación')}>
 <div className="card">
             <div className="lab"><span className="n">{scriptMode === 'clip' ? 2 : 3}</span><UiLabel>Format</UiLabel></div>
-            <div className="row" style={{ marginBottom: 12, display: scriptMode === 'clip' ? 'none' : undefined }}>
+            <div id={review ? 'episode-review-duration' : undefined} className="row" style={{ marginBottom: 12, display: scriptMode === 'clip' ? 'none' : undefined }}>
               {/* ═══ KINEO-DURACAO-2026-08-20 — OS TRÊS TIERS QUE O DADO PEDE ═══
                   Medido em 6M de vídeos do TikTok (Socialinsider, jan-jun/2026):
                   15-30s rende 1.000 views medianas · 30-60s rende 2.200 ·
@@ -1643,7 +1718,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
               />
             )}
             {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — links cannot dispatch from the final review button either. */}
-            <button type="button" onClick={generate} disabled={!prompt.trim() || limit.over || linkOnlyInput || engine === 'hollywood' && kling4Availability?.paidLive && (aspect !== '9:16' || estrelaLigada)} className={`go ${prompt.trim() && !limit.over && !linkOnlyInput ? 'ok' : 'no'}`}
+            <button type="button" onClick={generate} disabled={!!reviewParent && !reviewConfirmed || !prompt.trim() || limit.over || linkOnlyInput || engine === 'hollywood' && kling4Availability?.paidLive && (aspect !== '9:16' || estrelaLigada)} className={`go ${prompt.trim() && !limit.over && !linkOnlyInput ? 'ok' : 'no'}`}
               onClickCapture={() => { if (scriptMode !== 'clip') recordMrr('mrr_generate_clicked'); marcarPrefillGerado() }}>
               {/* KINEO-PRECO-VISIVEL-2026-09-02 — o custo entra NO BOTÃO, o
                   padrão da Higgsfield ("the exact cost is shown on the Generate
@@ -1866,7 +1941,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
             </div>
           )}
         </section>}
-      <MobileCreationShortcut targetId="studio-generation-review" cost={`${engineName} · ${scriptMode === 'clip' ? CLIP_CREDITS : cost} cr`} />
+      {!reviewParent && <MobileCreationShortcut targetId="studio-generation-review" cost={`${engineName} · ${scriptMode === 'clip' ? CLIP_CREDITS : cost} cr`} />}
       <details className="composer-proposal-how">
         <summary><UiLabel>How it works</UiLabel></summary>
 <div className="steps">

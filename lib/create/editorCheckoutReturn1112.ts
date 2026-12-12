@@ -1,12 +1,14 @@
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
+import { EPISODE_REVIEW_1212, episodeReviewHref } from '@/lib/growth/episodeReview1212'
 
 const KEY = 'kineo:editor-checkout-return:v1'
 const TTL = 45 * 60 * 1000
-type Surface = 'film' | 'cartoon' | 'clip'
+type Surface = 'film' | 'cartoon' | 'clip' | 'episode'
 const draftId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 
 export function rememberEditorCheckout(surface: Surface, draft?: string) {
   if (!CHECKOUT_EDITOR_RETURN_1112 || !(draft && draftId.test(draft))) return
+  if (surface === 'episode' && !EPISODE_REVIEW_1212) return
   try { sessionStorage.setItem(KEY, JSON.stringify({ surface, draft, at: Date.now() })) } catch { /* Storage is optional. */ }
 }
 
@@ -17,6 +19,7 @@ export function editorCheckoutHref(): string | null {
     const age = Date.now() - entry?.at
     if (!Number.isFinite(age) || age < 0 || age >= TTL) return null
     if (typeof entry.draft !== 'string' || !draftId.test(entry.draft)) return null
+    if (entry.surface === 'episode') return EPISODE_REVIEW_1212 ? episodeReviewHref(entry.draft) : null
     if (entry.surface === 'film') return '/create/film?checkout_return=' + entry.draft
     if (entry.surface !== 'cartoon' && entry.surface !== 'clip') return null
     return `/create/${entry.surface}?volta=1&draft=${entry.draft}${entry.surface === 'clip' ? '&checkout_return=1' : ''}`
@@ -30,7 +33,7 @@ export function clearEditorCheckout() {
   try { sessionStorage.removeItem(KEY) } catch { /* Storage is optional. */ }
 }
 
-export function tagEditorCheckoutHistory(surface: Surface, draft: string) {
+export function tagEditorCheckoutHistory(surface: Exclude<Surface, 'episode'>, draft: string) {
   if (!CHECKOUT_EDITOR_RETURN_1112 || !draftId.test(draft)) return
   try {
     const current = new URL(window.location.href)

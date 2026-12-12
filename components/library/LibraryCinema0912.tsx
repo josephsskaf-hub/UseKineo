@@ -12,6 +12,8 @@ import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { downloadVideoFile } from '@/lib/videoDownload'
 import { abrirProximoEpisodio, proximoEpisodioOcupado, ROTULO_ESPERANDO, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
 import { LIBRARY_NEXT_STEPS_0412, NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { EPISODE_REVIEW_1212, episodeReviewHref, readEpisodeReview, saveEpisodeReview } from '@/lib/growth/episodeReview1212'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import {
   buildEpisode2CardModel,
@@ -142,6 +144,29 @@ export default function LibraryCinema0912({
   }
 
   const ep2Model = useMemo(() => (episode2 ? buildEpisode2CardModel(episode2) : null), [episode2])
+  const actor = useAccountActor()
+  const [episodeReviewError, setEpisodeReviewError] = useState(false)
+  const reviewScript = EPISODE_REVIEW_1212 && actor && episode2?.source === 'next_episode_written'
+    ? episode2.fullScript : null
+
+  function reviewSavedEpisode() {
+    if (!actor || !episode2 || !reviewScript) return
+    const parent = episode2.parentVideoId
+    const saved = readEpisodeReview(actor, parent)
+    if (!saveEpisodeReview(saved ?? {
+      owner: actor, parent, script: reviewScript, choice: null,
+      previousEngine: episode2.parentEngineLabel, previousSeconds: episode2.parentDuration,
+    })) {
+      setEpisodeReviewError(true)
+      return
+    }
+    void trackEvent(NEXT_STEP_CLICKED, { video_id: parent, surface: 'library', suggestion: 'continue' })
+    void trackEvent(LIBRARY_EP2_HERO_CLICKED_EVENT, {
+      video_id: parent, episode_number: episode2.episodeNumber, source: episode2.source,
+      needs_plan: ep2Model?.needsPlan ?? false, target: 'saved_editor',
+    })
+    window.location.assign(episodeReviewHref(parent))
+  }
 
   // Impressão 1× do cartão estratégico do 2º vídeo (IntersectionObserver)
   const heroRef = useRef<HTMLElement>(null)
@@ -362,7 +387,7 @@ export default function LibraryCinema0912({
                 {ep2Model.eyebrow}
               </span>
               {ep2Model.parentEngineLabel && (
-                <span className="klib0912-ep2-engine">· {ep2Model.parentEngineLabel}</span>
+                <span className="klib0912-ep2-engine">{reviewScript ? 'Previous film: ' : '· '}{ep2Model.parentEngineLabel}</span>
               )}
             </div>
 
@@ -395,9 +420,11 @@ export default function LibraryCinema0912({
             )}
 
             <div className="klib0912-ep2-cta-row">
+              {reviewScript && <button className="klib0912-cta-primary" type="button" onClick={reviewSavedEpisode}>Continue this story</button>}
+              {(!reviewScript || ep2Model.needsPlan) && (
               <a
                 href={ep2Model.ctaHref}
-                className="klib0912-cta-primary"
+                className={reviewScript ? 'klib0912-act-btn' : 'klib0912-cta-primary'}
                 aria-disabled={!ep2Model.needsPlan && busyVideoId === episode2.parentVideoId ? true : undefined}
                 onClick={(ev) => handleEpisode2Click(ev, episode2, ep2Model)}
               >
@@ -405,8 +432,10 @@ export default function LibraryCinema0912({
                   ? ROTULO_ESPERANDO
                   : ep2Model.ctaLabel}
               </a>
-              <span className="klib0912-ep2-note">{ep2Model.helperNote}</span>
+              )}
+              <span className="klib0912-ep2-note">{reviewScript ? 'Review or edit the saved script before choosing a plan.' : ep2Model.helperNote}</span>
             </div>
+            {reviewScript && episodeReviewError && <p role="alert">This browser could not save your draft. Try again in this tab.</p>}
           </div>
 
           <aside className="klib0912-ep2-bridge" aria-label="Continuation from previous film">
