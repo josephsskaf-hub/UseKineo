@@ -16,7 +16,7 @@ const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const COMP = 'components/home/HomeTwoFormatShowcase.tsx'
 const DATA = 'lib/home/twoDoorsShowcase.ts'
 const CSS = 'components/home/home-two-format-showcase.css'
-const read = p => fs.readFileSync(p, 'utf8')
+const read = p => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
 
 // ── React mínimo para executar efeitos fora do navegador ──────────────────────────────────────────────────────────
 function harness() {
@@ -55,6 +55,8 @@ function stubs(React) {
   return {
     react: React,
     'next/link': { __esModule: true, default: ({ prefetch, ...props }) => RealReact.createElement('a', props) },
+    // O giro em duas portas é o modo clássico. A home atual tem test-home-historias-1212.
+    '@/lib/siteNovoContext': { useSiteNovoActive: () => false },
     '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, useUiCopy: () => en => en, useInterfaceLanguage: () => 'en' },
     '@/lib/analytics': { trackEvent: () => { throw new Error('SSR unexpectedly logged a click') } },
   }

@@ -2,7 +2,7 @@
 // Roda: node scripts/test-autoloop-0112.mjs
 import { readFileSync, statSync } from 'node:fs'
 
-const C = readFileSync('components/media/AutoLoopVideo.tsx', 'utf8')
+const C = readFileSync('components/media/AutoLoopVideo.tsx', 'utf8').replace(/\r\n/g, '\n')
 const T = readFileSync('components/kidsCartoon/KidsCartoonTemplate.tsx', 'utf8')
 const H = readFileSync('components/home/HomeTwoFormatShowcase.tsx', 'utf8')
 const L = readFileSync('lib/home/homeLoops0112.ts', 'utf8')

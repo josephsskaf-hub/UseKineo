@@ -156,10 +156,11 @@ async function casosU(o) {
   const ex = tabs.CREATE_EXAMPLES.cartoon[1] ?? tabs.CREATE_EXAMPLES.cartoon[0]
   t.click(p => p['data-cx-exemplo'] === ex.id, 'exemplo do desenho')
   await t.settle()
+  const world = t.m('lib/create/cartoonWorld').CARTOON_WORLDS.find(w => w.example === ex.id)
   const caixa = t.one(p => p.id === 'cx-ideia', 'caixa')
   const html = t.html()
   return [
-    ['U2 Cartoon: "Use idea" preenche a caixa com a ideia do exemplo', caixa.props.value === ex.idea],
+    ['U2 Cartoon: "Use idea" abre o protagonista e a primeira aventura do exemplo', world && caixa.props.value === world.paths[0].idea && caixa.props.value !== ex.title && html.includes(`data-cartoon-world="${world.id}"`)],
     [`U3 Cartoon: "Use idea" não chama rede (nem história, nem filme) e o desenho segue parado`, !pedidos.some(([u, body]) => body !== null || GERA.includes(u)) && /data-stage="idle"/.test(html)],
     ['U4 o evento do exemplo é o de sempre da aba (create_example_clicked, tab cartoon)', t.log.events.some(([n, m]) => n === 'create_example_clicked' && m.tab === 'cartoon' && m.example === ex.id)],
   ]
@@ -201,14 +202,15 @@ async function casosC(o) {
     ['C1 4 cartões: os três desenhos de sempre e o lobinho aprovado da home (mesmo vídeo e pôster, arquivos que já existem)', antes.length === 4 &&
       JSON.stringify(antes.map(c => c.id)) === JSON.stringify([...tabs.CREATE_EXAMPLES.cartoon.map(e => e.id), 'wolf']) && fila[3]?.video === lobo.src && fila[3]?.poster === lobo.poster &&
       fila.every(e => existe(e.poster) && (e.video.startsWith('http') || existe(e.video))) && new Set(fila.map(e => e.video)).size === 4 && tabs.CREATE_EXAMPLES.cartoon.length === 3],
-    ['C2 cada cartão do desenho mostra o título curto sobre a imagem (o mesmo título que vira a ideia)', antes.every(c => { const e = fila.find(x => x.id === c.id); return e && e.title.length <= 40 && c.corpo.includes(`<span class="cx-exemplo-titulo" aria-hidden="true"><span>${e.title}</span></span>`) && e.idea === e.title })],
+    ['C2 cada cartão do desenho mostra o título curto sobre a imagem (a ideia de entrada vem do personagem)', antes.every(c => { const e = fila.find(x => x.id === c.id); return e && e.title.length <= 40 && c.corpo.includes(`<span class="cx-exemplo-titulo" aria-hidden="true"><span>${e.title}</span></span>`) && e.idea === e.title })],
     ['C3 número de views só com post real (nenhum desenho tem post hoje: nenhum número)', antes.every(c => Boolean(stats.cardStatFor(fila.find(x => x.id === c.id)?.video)) === c.corpo.includes('data-contagem-social'))],
   ]
   if (!antes.some(c => c.id === 'wolf')) return [...out, ['C4 o botão é "Use idea" em todos os cartões, também no escolhido (sem o lobinho não há o que escolher)', false]]
   t.click(p => p['data-cx-exemplo'] === 'wolf', 'lobinho')
   await t.settle()
   const depois = cartoes()
-  out.push(['C4 o botão é "Use idea" em todos os cartões, também no escolhido', [...antes, ...depois].every(c => usar(c) === 'Use idea') && depois.length === 4 && /class="cx-exemplo cx-exemplo-ativo"[^>]*data-cx-exemplo="wolf"/.test(t.html()) && t.one(p => p.id === 'cx-ideia', 'caixa').props.value === 'The little wolf pup'])
+  const nori = t.m('lib/create/cartoonWorld').CARTOON_WORLDS.find(w => w.id === 'nori')
+  out.push(['C4 o botão é "Use idea" em todos os cartões, também no escolhido', [...antes, ...depois].every(c => usar(c) === 'Use idea') && depois.length === 4 && /class="cx-exemplo cx-exemplo-ativo"[^>]*data-cx-exemplo="wolf"/.test(t.html()) && fila[3].title === 'The little wolf pup' && t.html().includes('data-cartoon-world="nori"') && t.one(p => p.id === 'cx-ideia', 'caixa').props.value === nori.paths[0].idea])
   return out
 }
 
@@ -227,6 +229,7 @@ const casca = src({}, CASCA), contagem = src({}, CONTAGEM), stats = src({}, STAT
 const troca = (texto, de, para) => { if (!texto.includes(de)) throw new Error('mutante sem âncora: ' + de.slice(0, 60)); return texto.replace(de, para) }
 const tabsSrc = src({}, 'lib/create/tabs.ts')
 const MUTANTES = [
+  ['X16 o título substitui a aventura', { [CASCA]: troca(casca, 'choosePath(source.paths[0].idea)', 'choosePath(ideia)') }, 'U2'],
   ['X15 computador volta a cortar o 4º cartão', { 'components/create/caixa-nova.css': troca(src({}, 'components/create/caixa-nova.css'), '.cx-fileira>.cx-exemplo:nth-child(n+4){display:none}', '') }, 'V8'],
   ['X10 fileira do desenho sem o lobinho', { 'lib/create/tabs.ts': troca(tabsSrc, '[...CREATE_EXAMPLES.cartoon, CARTOON_LOBINHO]', '[...CREATE_EXAMPLES.cartoon]') }, 'C1'],
   ['X11 lobinho com vídeo novo, fora do aprovado', { 'lib/create/tabs.ts': troca(tabsSrc, 'video: WOLF_CARTOON_PREVIEW.src', "video: '/previews/lobinho-novo.mp4'") }, 'C1'],

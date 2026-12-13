@@ -9,6 +9,8 @@ const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const load = loader({
   react: React,
   'next/link': { __esModule: true, default: ({ prefetch, ...props }) => React.createElement('a', props) },
+  // O giro em duas portas é o modo clássico. A home atual tem test-home-historias-1212.
+  '@/lib/siteNovoContext': { useSiteNovoActive: () => false },
   '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, useUiCopy: () => en => en, useInterfaceLanguage: () => 'en' },
   '@/lib/analytics': { trackEvent: () => { throw new Error('SSR unexpectedly logged a click') } },
 })

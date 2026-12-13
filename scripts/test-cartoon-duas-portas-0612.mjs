@@ -35,6 +35,7 @@ function loadTs(filePath, mutate = (s) => s) {
   const m = { exports: {} }
   const customReq = (spec) => {
     if (spec.startsWith('@/')) return loadTs(path.join(ROOT, spec.slice(2) + '.ts'))
+    if (spec.startsWith('./') || spec.startsWith('../')) return loadTs(path.resolve(path.dirname(filePath), spec + '.ts'))
     return req(spec)
   }
   vm.runInNewContext(js, {

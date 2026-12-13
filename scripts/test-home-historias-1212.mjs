@@ -1,0 +1,68 @@
+// Home 12/12. Test the current screen, both directions to the editor and the guest actor.
+// The classic rotating shelves keep their own regression guard in the classic mode.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const React = require('react')
+const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
+const { renderToStaticMarkup } = require('react-dom/server')
+const data = 'lib/home/twoDoorsShowcase.ts'
+const scene = 'components/home/StoryStage.tsx'
+const read = f => fs.readFileSync(f, 'utf8')
+
+function check(overrides = {}) {
+  const load = loader({
+    react: React,
+    'next/link': { __esModule: true, default: ({ prefetch, ...p }) => React.createElement('a', p) },
+    '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, useUiCopy: () => en => en, useInterfaceLanguage: () => 'en' },
+    '@/lib/siteNovoContext': { useSiteNovoActive: () => true },
+    '@/lib/analytics': { trackEvent: () => { throw Error('tracked during render') } },
+  }, overrides)
+  const { default: Showcase } = load('components/home/HomeTwoFormatShowcase')
+  const { watchExampleIdea } = load('lib/home/watchEntry')
+  const { CARTOON_WORLDS, cartoonArrival } = load('lib/create/cartoonWorld')
+  const { showcaseEditorHref, SHOWCASE_ROTATION } = load(data)
+  const actorIds = ['lumi', 'fynn', 'nori', 'tico', 'pipa']
+  const ideas = CARTOON_WORLDS.flatMap(w => w.paths.map(p => p.idea))
+  assert.equal(ideas.length, 15)
+  assert.equal(new Set(ideas).size, 15)
+  for (const signedIn of [false, true]) {
+    const html = renderToStaticMarkup(React.createElement(Showcase, { signedIn }))
+    assert.equal((html.match(/id="samples"/g) || []).length, 1)
+    const stage = html.split('<section class="ks-stage"')[1].split('</section>')[0]
+    assert.match(stage, /data-kind="film" data-id="nazare"/)
+    assert.equal((stage.match(/class="ks-thumb"/g) || []).length, 4)
+    assert.ok(!/<video|\.mp4|autoPlay/.test(stage), 'preload')
+    assert.ok(stage.includes(showcaseEditorHref('film', signedIn, SHOWCASE_ROTATION.film[0]).replaceAll('&', '&amp;')), 'film arrival')
+    for (const film of SHOWCASE_ROTATION.film) {
+      const params = new URL(showcaseEditorHref('film', signedIn, film), 'https://test.invalid').searchParams
+      assert.equal(params.get('ideia'), film.idea)
+      assert.equal(params.get('intent_campaign'), 'home_card')
+    }
+    const toon = loader({
+      react: { ...React, useState(x) { return [x === 'film' ? 'cartoon' : x, () => {}] } },
+      '@/components/InterfaceLanguage': { useUiCopy: () => en => en, useInterfaceLanguage: () => 'en' }
+    }, overrides)(scene).default
+    const gallery = renderToStaticMarkup(React.createElement(toon, { play: () => assert.fail(), editorLink: () => null }))
+    const ids = Array.from(gallery.matchAll(/class="ks-thumb"[^>]*data-id="([^"]+)"/g), m => m[1])
+    assert.deepEqual(ids, ['raposa-lanterna', 'dragaozinho', 'wolf', 'pumpkin', 'boneco-de-neve'], 'five films')
+    for (const id of ids) {
+      const item = SHOWCASE_ROTATION.cartoon.find(c => c.id === id) ?? { kind: 'cartoon', id }
+      const url = new URL(showcaseEditorHref('cartoon', signedIn, item), 'https://test.invalid')
+      assert.equal(url.pathname, '/create/cartoon')
+      const params = url.searchParams
+      assert.equal(params.get('utm_source'), 'home_card')
+      const arrival = cartoonArrival(params.get('character') ?? undefined, watchExampleIdea(params.get('example'), 'cartoon') ?? '')
+      const world = CARTOON_WORLDS.find(w => w.example === id)
+      assert.equal(arrival.personagemInicial, world.id, 'actor ' + id)
+      assert.equal(arrival.ideiaInicial, world.paths[0].idea)
+      assert.ok(actorIds.includes(world.paths[2].friend) && world.paths[2].friend !== world.id)
+      assert.equal(cartoonArrival(world.id, 'Keep my words').ideiaInicial, 'Keep my words')
+    }
+  }
+}
+check()
+assert.throws(() => check({ [data]: read(data).replace("'pipa' : item?.id", "'tico' : item?.id") }), /actor pumpkin/)
+assert.throws(() => check({ [scene]: read(scene).replace("'dragaozinho', 'wolf', 'pumpkin'", "'dragaozinho', 'pumpkin'") }), /five films/)
+console.log('Home · 4 films, 5 cartoons, 15 paths, guest / account, 2 mutations detected.')
