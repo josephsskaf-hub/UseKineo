@@ -1,29 +1,31 @@
 // KINEO-OMNI15-NOTA95-0812 [CEO 08/12, meta do dono "motores com média 9,5 nesta semana"] — o texto do pedido do Gemini Omni 15 s, um conserto por
 // defeito do revisor (7 dias, 39 filmes, média 7,5): CENA_FORA_DO_PEDIDO, REPETICAO, VOZ_OU_LEGENDA_ERRADA, FINAL_FRACO, PERSONAGEM_TROCOU.
 // Cada conserto tem a sua chave: 'off' = a main byte a byte; 'internal' = só a casa exata (contaDaCasaExata, o mesmo critério dos guias 0812);
-// 'public' = todos. Cliente com a chave em 'internal' recebe o texto de hoje, byte a byte.
+// 'public' = todos. Continuidade, montagem, identidade e final também se aplicam a clientes.
 // O texto do Omni chega já montado (geminiDoKling4 / geminiDoGratis0212): 1ª linha = cabeçalho, depois uma linha "a-b s (shot k, hard cut): …"
 // por plano. Fora desse formato, nada muda.
+import { reconcileShots } from './omni15Continuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
-export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v1'
+export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v2'
 /** 1 · CENA_FORA_DO_PEDIDO — o que a narração diz (quem, quantos, qual marca, o que falta) entra no plano em que é dito. */
 export const OMNI15_FIEL_AO_PEDIDO_0812: ModoMotorGuia0812 = 'internal'
 /** 2 · REPETICAO — todo corte muda a ação e o enquadramento; plano sem enquadramento ganha um diferente do anterior. */
-export const OMNI15_CORTE_MUDA_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_CORTE_MUDA_0812: ModoMotorGuia0812 = 'public'
 
 /** 3 · VOZ_OU_LEGENDA_ERRADA — rótulo de quem fala ("Baba:", "Elif:", "Mom:") não é lido pela voz nem escrito na legenda, em qualquer idioma
  *  e também numa linha só (a main só tira rótulo em CAIXA ALTA ou em linha própria: "Baba: Çocuklar! Elif: Neden baba?" era lido inteiro). */
 export const OMNI15_FALA_SEM_ROTULO_0812: ModoMotorGuia0812 = 'internal'
 
 /** 4 · FINAL_FRACO — o último plano termina numa ação concluída, nítido e em movimento até o último segundo (sem congelar, sumir ou borrar). */
-export const OMNI15_FINAL_FECHA_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_FINAL_FECHA_0812: ModoMotorGuia0812 = 'public'
 
 /** 5 · PERSONAGEM_TROCOU — trava de identidade fechada no cabeçalho e um lembrete em cada plano depois do 1º (o cliente sem foto de referência
  *  — 'nao_humano', 'mais_de_um_humano', 'duas_menor' em referenciaUnica2411 — não tinha trava nenhuma além do texto de cada plano). */
-export const OMNI15_IDENTIDADE_FECHADA_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_IDENTIDADE_FECHADA_0812: ModoMotorGuia0812 = 'public'
 
-export type ModosOmni15_0812 = { fiel?: ModoMotorGuia0812; ausencia?: ModoMotorGuia0812; estado?: ModoMotorGuia0812; genero?: ModoMotorGuia0812; boca?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812; identidade?: ModoMotorGuia0812 }
+export const OMNI15_CONTINUIDADE: ModoMotorGuia0812 = 'public'
+export type ModosOmni15_0812 = { continuidade?: ModoMotorGuia0812; fiel?: ModoMotorGuia0812; ausencia?: ModoMotorGuia0812; estado?: ModoMotorGuia0812; genero?: ModoMotorGuia0812; boca?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812; identidade?: ModoMotorGuia0812 }
 
 // Rótulo = 1 ou 2 palavras com inicial maiúscula (qualquer alfabeto), no começo do texto, de uma linha ou de uma frase, seguidas de ":" e espaço.
 const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
@@ -43,7 +45,7 @@ export function semRotulosDeFalante0812(texto: string, rotulos: readonly string[
 export function falaSemRotuloLigada0812(ctx: { casaExata: boolean; falado?: boolean; modo?: ModoMotorGuia0812 }): boolean {
   return ctx.falado !== true && guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, ctx.casaExata)
 }
-export type ContextoOmni15_0812 = { casaExata: boolean; falas?: readonly string[]; modos?: ModosOmni15_0812 }
+export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; falas?: readonly string[]; modos?: ModosOmni15_0812 }
 
 const LINHA_DO_PLANO_0812 = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/
 const limpa0812 = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -163,14 +165,14 @@ export function clausulaGenero0812(g: { genero: 'f' | 'm'; papel: string | null 
 }
 
 export const OMNI15_CLAUSULA_CORTE_0812 =
-  'Every hard cut changes both the action and the framing: each shot shows a new moment that moves the story forward, never the same pose, place and framing as the shot before.'
+  'Every hard cut advances the action. Match the previous movement, props and setting across angles unless the story changes them. Do not replay actions unless scripted.'
 
 export const OMNI15_CLAUSULA_FINAL_0812 =
-  'Final shot: end on a clear, completed action that resolves the story, with the subject still moving and the image sharp through the very last second; no freeze, fade-out, blur or empty frame.'
+  'Final shot: finish the specified beat clearly. Hold the result in focus with natural motion to the last frame. No added ending.'
 
 export const OMNI15_CLAUSULA_IDENTIDADE_0812 =
-  'CHARACTER LOCK: every character keeps exactly the same species, age, face, hair, body, outfit and art style in every shot (a cartoon stays the same cartoon, a robot keeps the same face); never swap anyone for a different, older, younger or more realistic version.'
-export const OMNI15_LEMBRETE_IDENTIDADE_0812 = 'Same characters with the same look as in shot 1.'
+  'CHARACTER LOCK: match returning characters to their first appearance: species, face, proportions, outfit and art style. Change only what the story explicitly changes.'
+export const OMNI15_LEMBRETE_IDENTIDADE_0812 = 'Same characters where present. Respect entrances and exits.'
 
 export type Enquadramento0812 = 'aberto' | 'medio' | 'fechado'
 const ENQ_FECHADO_0812 = /\b(?:extreme close|close[- ]?ups?|close shot|macro|insert shot|detail shot)\b/i
@@ -195,26 +197,58 @@ function anexa0812(base: string, frase: string): string {
   return `${b}${/[.!?…"”)]$/u.test(b) ? ' ' : '. '}${frase}`
 }
 
-/** Aplica os consertos ligados ao texto já montado do Omni 15 s. Desligado, cliente ou fora do formato = o mesmo texto, byte a byte. */
+
+// A search and its resolution may share a single shot. Do not conceal the reunion.
+function searchBeforeReunion(line: string): boolean {
+  if (!line || /\b(?:finds|found|reunit\w*|meets?|rescues?|spots?|sees|returns?|back|beside|together|not|never|encontra\w*|achou|acha|reenc\w*|volta\w*|junto\w*|nao|não|nunca|no busca|encuentra\w*|regresa\w*)\b/i.test(line)) return false
+  return /\b(?:find|search(?:es|ing)? for|look(?:s|ing)? for|seeks?) (?:a |the |his |her |their |its )?(?:lost|missing) (?:boy|girl|child|son|daughter|friend|dog|puppy|cat|kitten|sister|brother|owner)\b/i.test(line)
+    || /\b(?:procurando|procura|buscar|busca|buscando|encontrar) (?:a )?(?:o |a |seu |sua |el |la |su )?(?:menino|menina|filho|filha|amigo|amiga|cachorro|gato|perro|niño|niña|hijo|hija) (?:perdid[oa]|desaparecid[oa])\b/i.test(line)
+}
+
+/** Aplica os consertos ligados ao texto já montado do Omni 15 s. Desligado ou fora do formato = o mesmo texto, byte a byte. */
 export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_0812): string {
   const fiel = guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, ctx.casaExata)
   const corte = guiaMotorLigado0812(ctx.modos?.corte ?? OMNI15_CORTE_MUDA_0812, ctx.casaExata)
   const final = guiaMotorLigado0812(ctx.modos?.final ?? OMNI15_FINAL_FECHA_0812, ctx.casaExata)
   const identidade = guiaMotorLigado0812(ctx.modos?.identidade ?? OMNI15_IDENTIDADE_FECHADA_0812, ctx.casaExata)
-  if ((!fiel && !corte && !final && !identidade) || typeof prompt !== 'string') return prompt
+  const continuity = guiaMotorLigado0812(ctx.modos?.continuidade ?? OMNI15_CONTINUIDADE, ctx.casaExata)
+  if ((!fiel && !corte && !final && !identidade && !continuity) || typeof prompt !== 'string') return prompt
   const linhas = prompt.split('\n')
   if (linhas.length < 2) return prompt
   const planos = linhas.slice(1).map((l) => LINHA_DO_PLANO_0812.exec(l))
-  if (planos.some((m) => !m)) return prompt
+  if (planos.length > 6) return prompt
+  let until = 0
+  for (const [i, plan] of planos.entries()) {
+    if (!plan || Number(plan[3]) !== i + 1 || Number(plan[1]) !== until || Number(plan[2]) <= until) return prompt
+    until = Number(plan[2])
+  }
+  if (until !== 15) return prompt
   let cabeca = linhas[0]
-  const corpo = planos.map((m) => (m as RegExpExecArray)[4])
+  const originais = planos.map((m) => (m as RegExpExecArray)[4])
   const falas = (ctx.falas ?? []).map(limpa0812)
+  const corpo = continuity ? reconcileShots(originais, falas) : originais
+  if (continuity) {
+    // Only the resolved look reaches the model here, never raw user instructions.
+    const style = ctx.look === 'animated3d' ? 'stylized 3D animation' : ctx.look === 'anime' ? 'anime' : ctx.look === 'illustration' ? 'illustration' : null
+    if (style) {
+      cabeca = anexa0812(cabeca, "Use " + style + " for every shot, including the cast and background. Preserve age, silhouette and markings unless the story changes them. No live-action inserts.")
+    }
+    // Do not invent glyphs on incidental displays. Preserve explicitly requested text.
+    if (corpo.some(s => /\b(?:smartphone|phone screen|notifications?|computer screen|billboard|neon signs?)\b/i.test(s))) {
+      cabeca = anexa0812(cabeca, 'For incidental screens or signs use shapes and icons, no invented lettering. Keep exact wording only when explicitly specified.')
+    }
+    if (falas.length === corpo.length) {
+      for (let k = 0; k < corpo.length; k++) {
+        if (searchBeforeReunion(falas[k])) corpo[k] = anexa0812(corpo[k], 'Show only the searcher and clues. The missing person or animal must stay out of frame until the reunion.')
+      }
+    }
+  }
   if (corte && corpo.length > 1) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_CORTE_0812)
     let anterior: Enquadramento0812 | null = null
     for (let k = 0; k < corpo.length; k++) {
       let enq = enquadramentoDoPlano0812(corpo[k])
-      if (!enq) {
+      if (!enq && !(k === 0 && cabeca.includes('provided image is the first frame'))) {
         enq = k === 0 ? 'aberto' : (ORDEM_ENQ_0812.find((e) => e !== anterior) as Enquadramento0812)
         corpo[k] = `${NOME_ENQ_0812[enq]}. ${corpo[k]}`
       }

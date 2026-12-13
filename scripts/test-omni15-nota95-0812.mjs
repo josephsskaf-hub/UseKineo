@@ -93,7 +93,7 @@ function montaOmni(GEM, filme) {
   return r.entrada.prompt
 }
 
-const TUDO_OFF = { fiel: 'off', ausencia: 'off', estado: 'off', genero: 'off', boca: 'off', corte: 'off', final: 'off', identidade: 'off' }
+const TUDO_OFF = { continuidade: 'off', fiel: 'off', ausencia: 'off', estado: 'off', genero: 'off', boca: 'off', corte: 'off', final: 'off', identidade: 'off' }
 const SO = (k) => ({ ...TUDO_OFF, [k]: 'internal' })
 
 // ── Checagens (devolvem a lista de falhas; o original passa todas, cada mutante derruba pelo menos uma) ──
@@ -102,14 +102,20 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   const checa = (nome, cond) => { if (!cond) falhas.push(nome) }
   const base = Object.fromEntries(Object.entries(FILMES).map(([k, f]) => [k, montaOmni(GEM, f)]))
 
+  const interno = Object.fromEntries(Object.keys(TUDO_OFF).map(k => [k, 'internal']))
   // Isolamento: cliente com a chave 'internal' e 'off' na casa = byte a byte
   for (const [k, f] of Object.entries(FILMES)) {
-    checa(`cliente igual byte a byte (${k})`, M.aplicarOmni15Nota95_0812(base[k], { casaExata: false, falas: f.falas }) === base[k])
+    checa(`cliente igual byte a byte (${k})`, M.aplicarOmni15Nota95_0812(base[k], { casaExata: false, falas: f.falas, modos: interno }) === base[k])
+    const cliente = M.aplicarOmni15Nota95_0812(base[k], { casaExata:false, falas:f.falas })
+    const clean = cliente.split('\n')
+    if (k === 'farolApagou') checa('cliente: apagar só o feixe do farol', clean[1].includes('lantern dark and still') && !clean[1].includes('beam sweeping') && clean[2].includes('warm brass lamp'))
+    if (k === 'patinhos') checa('cliente: conservar cinco na saída sem inventar quantidade na volta', clean[1].includes('her five ducklings') && !clean[2].includes('five ducklings'))
+    checa('cliente com identidade, corte e fim sem fala bruta ' + k, cliente.includes('CHARACTER LOCK') && cliente.includes('Every hard cut') && cliente.includes('Final shot:') && !cliente.includes('Story beat'))
     checa(`off na casa igual byte a byte (${k})`, M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: f.falas, modos: TUDO_OFF }) === base[k])
   }
   checa('fora do formato não muda', M.aplicarOmni15Nota95_0812('texto solto sem planos', { casaExata: true, falas: ['a'] }) === 'texto solto sem planos')
   checa('linha estranha no meio não muda', M.aplicarOmni15Nota95_0812(base.farol + '\nlinha estranha', { casaExata: true, falas: FILMES.farol.falas }) === base.farol + '\nlinha estranha')
-  checa('chaves nascem internal', M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_AUSENCIA_0812 === 'internal' && M.OMNI15_ESTADO_0812 === 'internal' && M.OMNI15_GENERO_0812 === 'internal' && M.OMNI15_BOCA_FECHADA_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'internal' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'internal' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'internal')
+  checa('exposição da montagem, identidade, continuidade e final', M.OMNI15_CONTINUIDADE === 'public' && M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_AUSENCIA_0812 === 'internal' && M.OMNI15_ESTADO_0812 === 'internal' && M.OMNI15_GENERO_0812 === 'internal' && M.OMNI15_BOCA_FECHADA_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'public' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'public' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'public')
 
   // 1 · CENA_FORA_DO_PEDIDO
   const casa = (k, extra = {}) => M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: FILMES[k].falas, ...extra })
@@ -211,7 +217,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
     ['Not one was missing.', false], ['Every lamp was found trimmed, every door bolted, and no boat was missing.', false], ['Nothing was missing from the table.', false], ['Nenhum barco faltava.', false], ['No faltaba nadie.', false], ['Nobody ever explained it.', false], ['Ninguém sabe por quê.', false], ['The rocket rises over Florida.', false]])
     checa('1b detector: ' + txt, M.falaDeAusencia0812(txt) === esperado)
   checa('1b fiel public + cliente: a ausência (internal) fica fora', !M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: { fiel: 'public' } }).includes('Absence rule'))
-  checa('1b cliente igual com a ausência', M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas }) === base.faroleiro)
+  checa('1b cliente igual com a ausência', M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: interno }) === base.faroleiro)
 
   // 1c · BOCA FECHADA (0812-1238: o faroleiro mexe a boca no plano 1; a fala entre aspas no plano puxava sincronia labial)
   const BOCA = { ...TUDO_OFF, fiel: 'internal', boca: 'internal' }
@@ -260,10 +266,17 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
     checa('1d detector: ' + txt, (g ? `${g.genero}:${g.papel}` : null) === esperado)
   }
 
+  const busca = ['15-second vertical 9:16 film, 2 shots with hard cuts.', '0-7 s (shot 1, hard cut): Dog on a path.', '7-15 s (shot 2, hard cut): Dog finds boy.'].join('\n')
+  const filme = (look, frase, corpo = busca) => M.aplicarOmni15Nota95_0812(corpo, { casaExata: false, look, falas: [frase, 'They are reunited.'] })
+  const cachorro = filme('animated3d', 'A dog tries to find his lost boy.').split('\n')
+  checa('busca antes do reencontro no cartoon externo', cachorro[0].includes('stylized 3D animation') && cachorro[1].includes('searcher') && !cachorro[2].includes('searcher'))
+  checa('reencontro na mesma cena e estilo realista preservados', !/searcher|stylized 3D animation/.test(filme('photoreal', 'He looks for his lost boy and finds him.')))
+  checa('tela incidental sem código inventado', filme('anime', '', busca.replace('path', 'path beside a billboard')).includes('no invented lettering') && !cachorro[0].includes('invented lettering'))
+
   // Rota: os dois caminhos 9:16 do Omni 15 s passam pelo conserto com a casa exata e as falas por plano
   checa('rota importa o módulo', /import \{ aplicarOmni15Nota95_0812[^}]*\} from '@\/lib\/cinematic\/omni15Nota95_0812'/.test(ROUTE_SRC))
-  checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
-  checa('rota referência aplica com casa0812K4', /\n\s+if \(typeof aplicarOmni15Nota95_0812 === 'function'\) entrada\.prompt = aplicarOmni15Nota95_0812\(entrada\.prompt, \{ casaExata: casa0812K4, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
+  checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' \? styleAnchor\?\.look : undefined, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
+  checa('rota referência aplica com casa0812K4', /\n\s+if \(typeof aplicarOmni15Nota95_0812 === 'function'\) entrada\.prompt = aplicarOmni15Nota95_0812\(entrada\.prompt, \{ casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' \? styleAnchor\?\.look : undefined, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
   const iG2 = ROUTE_SRC.indexOf('simples0212.entrada.prompt = aplicarG2NaPrimeiraLinhaOmni0812'), iN = ROUTE_SRC.indexOf('simples0212.entrada.prompt = aplicarOmni15Nota95_0812'), iSub = ROUTE_SRC.indexOf('submitGeminiTrialVideo(simples0212.entrada')
   checa('rota i2v/t2v: depois do G2 e antes do envio', iG2 > 0 && iN > iG2 && iSub > iN)
   const iBicho = ROUTE_SRC.indexOf('entrada.prompt = ajustarPromptRefBicho0412(entrada.prompt, tiposRef0412)'), iNr = ROUTE_SRC.indexOf('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt'), iFal = ROUTE_SRC.indexOf('let entrada2511: EntradaDoGemini = entrada')
@@ -281,13 +294,14 @@ if (original.length) { ok = false; console.log('FALHA no original:\n  ' + origin
 // ── Mutantes: cada um tem de ser morto (pelo menos uma checagem falha) ──
 const troca = (de, para) => (t) => { if (!t.includes(de)) throw new Error('mutante sem alvo: ' + de.slice(0, 60)); return t.replace(de, para) }
 const MUTANTES = [
+  ['continuity: cliente sem correção de ação', MOD, troca('continuity ? reconcileShots(originais, falas)', 'false ? reconcileShots(originais, falas)')],
   ['1 cliente recebe o conserto (chave ignora a casa)', MOD, troca("guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, ctx.casaExata)", "guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, true)")],
   ['1 sem a cláusula literal no cabeçalho', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)', 'cabeca = cabeca')],
   ['1 fala do plano errado (deslocada)', MOD, troca('cortaFala0812(falas[k].replace', 'cortaFala0812(falas[(k + 1) % falas.length].replace')],
   ['1 aceita falas desalinhadas por plano', MOD, troca('falas.length === corpo.length && falas.some(Boolean)', 'falas.length >= 1 && falas.some(Boolean)')],
   ['1 corta no meio da palavra', MOD, troca("return (k > teto * 0.5 ? cru.slice(0, k) : cru)", "return (cru)")],
   ['1 aspas da fala não trocadas', MOD, troca(`cortaFala0812(falas[k].replace(/"/g, "'")`, 'cortaFala0812(falas[k]')],
-  ['1 formato estranho não protegido', MOD, troca('if (planos.some((m) => !m)) return prompt', 'if (planos.every((m) => !m)) return prompt')],
+  ['1 formato estranho não protegido', MOD, troca('if (!plan || Number(plan[3])', 'if (Number(plan[3])')],
   ['2 cliente recebe o corte', MOD, troca('guiaMotorLigado0812(ctx.modos?.corte ?? OMNI15_CORTE_MUDA_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modos?.corte ?? OMNI15_CORTE_MUDA_0812, true)')],
   ['2 sem a cláusula do corte', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_CORTE_0812)', 'cabeca = cabeca')],
   ['2 repete o enquadramento anterior', MOD, troca('ORDEM_ENQ_0812.find((e) => e !== anterior)', 'ORDEM_ENQ_0812.find((e) => e === anterior) ?? anterior')],
@@ -307,7 +321,7 @@ const MUTANTES = [
   ['4 liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modos?.final ?? OMNI15_FINAL_FECHA_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modos?.final ?? OMNI15_FINAL_FECHA_0812, true)')],
   ['4 cláusula no 1º plano', MOD, troca('if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1],', 'if (final) corpo[0] = anexa0812(corpo[0],')],
   ['4 sem a cláusula', MOD, troca('if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1], OMNI15_CLAUSULA_FINAL_0812)', 'if (final) void 0')],
-  ['4 final desliga o resto', MOD, troca('if ((!fiel && !corte && !final && !identidade) ||', 'if ((!fiel || !corte || !final || !identidade) ||')],
+  ['4 final desliga o resto', MOD, troca('if ((!fiel && !corte && !final && !identidade && !continuity) ||', 'if ((!fiel || !corte || !final || !identidade) ||')],
   ['5 liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modos?.identidade ?? OMNI15_IDENTIDADE_FECHADA_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modos?.identidade ?? OMNI15_IDENTIDADE_FECHADA_0812, true)')],
   ['5 sem a trava no cabeçalho', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_IDENTIDADE_0812)', 'cabeca = cabeca')],
   ['5 lembrete também no plano 1', MOD, troca('for (let k = 1; k < corpo.length; k++) corpo[k] = anexa0812(corpo[k], OMNI15_LEMBRETE_IDENTIDADE_0812)', 'for (let k = 0; k < corpo.length; k++) corpo[k] = anexa0812(corpo[k], OMNI15_LEMBRETE_IDENTIDADE_0812)')],

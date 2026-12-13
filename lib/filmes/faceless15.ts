@@ -517,7 +517,9 @@ export function aplicarF3Faceless15(els: ReadonlyArray<El>, quadro: QuadroFacele
   const sons: El[] = []
   const som = (s: SfxFaceless15, time: number): El | null =>
     s.url ? { type: 'audio', track: FACELESS15_SFX_TRACK, time: r3(time), duration: r3(Math.min(s.segundos, Math.max(0.1, T - time))), source: s.url, volume: s.volume } : null
-  const riser = som(sfx.riser, 0)
+  // Track 4 is the narrator. Protect the opening even without word timestamps.
+  const voiceAtOpening = els.some(e => ehAudio(e, 4) && num(e.time ?? 0) < sfx.riser.segundos && num(e.duration) > 0)
+  const riser = voiceAtOpening ? null : som(sfx.riser, 0)
   if (riser) sons.push(riser)
   let whooshes = 0
   for (const t of cortes) {

@@ -293,13 +293,25 @@ function provas({ C, F, H, montar }, V = carregar(null, { vivo: true })) { // KI
     p['F3 sem junção: nenhum pedaço de música, nenhum fade curto de 0,3 s, a cauda (depois do fim da fala) coberta pela mesma música'] = mus.every((m) => m.audio_fade_in !== 0.3 && m.audio_fade_out !== 0.3) && mus.some((m) => m.time <= FALA && r3(m.time + m.duration) >= r3(T)) // KINEO-FILMES-F1F3-AJUSTE-1910
     const cortes = trilha(ref, 2, 'video').map((e) => e.time).filter((t) => t > 0)
     const ris = sfx.filter((e) => e.source === CAT.riser.url)
+    const intro = (start) => {
+      const timeline = clone(ref)
+      if (start == null) timeline.elements = timeline.elements.filter(e => e.track !== 4)
+      else timeline.elements.find(e => e.track === 4).time = start
+      F.aplicarFaceless15(timeline, interna(F, ['f3']), { whisperWords: null })
+      return trilha(timeline, 12).filter(e => e.source === CAT.riser.url)
+    }
+    p['F4b voz sobreposta sem riser, abertura livre com efeito original'] =
+      intro(1.199).length === 0 && [null, 1.2].every(start => {
+        const fx = intro(start)
+        return fx.length === 1 && fx[0].time === 0 && fx[0].volume === '20%' && fx[0].duration === 1.2
+      })
     const who = sfx.filter((e) => e.source === CAT.whoosh.url)
     const pop = sfx.filter((e) => e.source === CAT.pop.url)
-    p['F4 riser 0–1,2 s a −14 dB (20 %); whoosh de 0,25 s a −12 dB (25 %) em cada corte (0,1 s antes dele); pop a −10 dB (30 %) no reveal — trilha 12, URL estável do site'] =
-      cortes.length >= 2 && ris.length === 1 && ris[0].time === 0 && ris[0].duration === 1.2 && ris[0].volume === '20%' &&
+    p['F4 gancho narrado sem riser; whoosh de 0,25 s a −12 dB (25 %) em cada corte (0,1 s antes dele); pop a −10 dB (30 %) no reveal — trilha 12, URL estável do site'] =
+      cortes.length >= 2 && ris.length === 0 && CAT.riser.volume === '20%' &&
       who.length === cortes.length && cortes.every((t) => who.some((w) => w.time === r3(t - 0.1) && w.duration === 0.25 && w.volume === '25%')) &&
       pop.length === 1 && pop[0].time === payoff && pop[0].duration === 0.3 && pop[0].volume === '30%' &&
-      sfx.every((e) => e.track === 12 && String(e.source).startsWith('https://www.usekineo.com/sfx/')) && eqJ(relato.f3.sfx, { riser: true, whoosh: cortes.length, pop: true })
+      sfx.every((e) => e.track === 12 && String(e.source).startsWith('https://www.usekineo.com/sfx/')) && eqJ(relato.f3.sfx, { riser: false, whoosh: cortes.length, pop: true })
     const semMus = montar({ musica: false })
     const rSem = F.aplicarFaceless15(semMus, interna(F, ['f3']), { whisperWords: WORDS })
     p['F5 sem trilha (Lyria e catálogo falharam): nada de música inventada, SFX entram, voz intacta — nunca sai sem som'] = rSem.f3?.musica === 'sem_trilha' && trilha(semMus, 8).length === 0 && trilha(semMus, 12).length >= 3 && eqJ(trilha(semMus, 4), trilha(ref, 4))

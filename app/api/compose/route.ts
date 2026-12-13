@@ -71,6 +71,7 @@ import { COMPOSE_STAGE_TIMING_EVENT, cronometroDaMontagem } from '@/lib/tempoDaM
 import { captionStyleOverrides, isAdCaptionStyle, isCaptionElement } from '@/lib/ads/adStyle' // KINEO-ADS-ESTILO-2026-09-26
 import { alinharGrafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
 import { roteiroInteiroNaLegenda } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-LINGUAS-2810
+import { narrationEndCheck } from '@/lib/cinematic/finalNarrationCheck'
 import { assessOwnTtsCaptionEvidence, selectOwnTtsCaptionSource } from '@/lib/captionEvidenceGuard'
 import { escritaDivergente, legendaNaEscritaDoRoteiro } from '@/lib/escritaDaLegenda' // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-ESCRITA-2010 — a legenda sai na escrita do roteiro (linha própria)
 import { transcreverNoIdiomaDoFilme } from '@/lib/whisperNaEscrita' // KINEO-META95-ESCRITA-2010 · KINEO-FILME15-FIEL-2610 — Whisper com o idioma que a escrita do roteiro diz (linha própria)
@@ -3567,6 +3568,7 @@ export async function POST(req: NextRequest) {
     // FREE15-CAPTION-2610: compare raw ASR before spelling repair; cache hits too.
     // Founder approved C's voice/images after listening: mismatch is a caption fallback,
     // NOT a rejected film. Missing evidence stays unverified; never overwrite the ASR.
+    const originalTtsWords = whisperWords?.map(({ word, start, end }) => ({ word, start, end }))
     const captionEvidence = assessOwnTtsCaptionEvidence({
       quality, duration, ownTts: !avatarMode && !hasUserVoice && !isServiceFinish,
       language, script: scaledScript, words: whisperWords,
@@ -3846,6 +3848,19 @@ export async function POST(req: NextRequest) {
     const desenhoAssinado = desenhoDoClaim(cinematicBirthClaim?.response) // KINEO-DESENHO-SOM-2110 — só o claim assinado decide (null = filme comum: nada abaixo roda)
     if (desenhoAssinado && !desenhoAssinado.captions && !semLegenda.tirarLegenda) { const sl = tirarLegendaEGancho(source, { legenda: true, gancho: false }); source = sl.source; console.log(`[compose] KINEO-DESENHO-SOM-2110 desenho sem legenda: ${sl.legendas} legenda(s) retirada(s)`) } // KINEO-DESENHO-SOM-2110 — a marca d'água (trilha 9) fica
     if (desenhoAssinado) { const q = kidsMusicQuieter(source); source = q.source; console.log(`[compose] KINEO-DESENHO-SOM-2110 trilha do desenho mais baixa: ${q.changed}`) } // KINEO-DESENHO-SOM-2110
+
+    // Use only the server's Standard claim and our final, unedited narration.
+    if (quality === 'cinematic_ai' && cinematicBirthClaim && !avatarMode && !hasUserVoice &&
+        !isServiceFinish && !composeInputs.falaDoMotor && (composeInputs.duration === 15 || composeInputs.omniMultiBloco)) {
+      const ending = narrationEndCheck(source, realAudioDuration, originalTtsWords, scaledScript)
+      if (ending === 'missing_word') {
+        return rejectBeforeProviderSubmission(NextResponse.json({
+          error: 'The last word falls outside the film. The final render was stopped to protect your narration.',
+          qualityCheckFailed: true, reason: 'scene_speech_exceeds_footage', retryable: false, generationId,
+        }, { status: 422 }))
+      }
+      if (ending !== 'fits') console.warn('[compose-narration-end]', ending, composeInputs.duration)
+    }
 
     // Step 5 — Submit to Creatomate once per authenticated generation. The
     // provider has no documented idempotency key, so a blind retry after an

@@ -229,8 +229,8 @@ function provas({ C, F, montar }) {
     const sfx = trilha(s, 12, 'audio')
     const CAT = F.SFX_FACELESS15
     const nWhoosh = (relato.f4?.aplicado ? relato.f4.cortes : trilha(ref, 2, 'video').map((e) => e.time).filter((t) => t > 0)).length
-    p[`S5 ${caso}: SFX como estavam — riser 0 s 20 %, um whoosh 25 % por corte, pop 30 % no reveal (trilha 12)`] =
-      sfx.filter((e) => e.source === CAT.riser.url && e.time === 0 && e.volume === '20%').length === 1 &&
+    p[`S5 ${caso}: gancho narrado sem riser, um whoosh 25 % por corte, pop 30 % no reveal (trilha 12)`] =
+      !sfx.some((e) => e.source === CAT.riser.url) &&
       sfx.filter((e) => e.source === CAT.whoosh.url && e.volume === '25%').length === nWhoosh && nWhoosh >= 2 &&
       sfx.filter((e) => e.source === CAT.pop.url && e.volume === '30%' && e.time === INICIO_PAYOFF).length === 1
     p[`S6 ${caso}: voz (trilha 4) byte a byte`] = eqJ(trilha(s, 4), trilha(ref, 4))
