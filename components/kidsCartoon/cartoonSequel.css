@@ -35,9 +35,7 @@ html[data-theme="light"] .kcs12 {
   transition:background-color .18s,border-color .18s; font:inherit; white-space:normal;
 }
 .kcs12 .kcs12-choice:hover,.kcs12 .kcs12-choice:focus-visible { border-color:var(--story-accent);background-color:#f5a44212 }
-.kcs12 .kcs12-icon { display:grid;place-items:center;border-radius:12px;color:#ffce82;background:#412b1b;width:39px;height:42px }
-.kcs12-choice:nth-child(2) .kcs12-icon { background:#153739;color:#91ddcf }
-.kcs12-choice:nth-child(3) .kcs12-icon { background:#342b4c;color:#dac1fa }
+.kcs12 .kcs12-art {display:block;width:72px;height:64px;border-radius:10px;box-shadow:0 0 0 1px #ffffff17}
 .kcs12 .kcs12-choice b {display:block;font-size:15px;line-height:1.25;color:var(--story-ink);font-weight:700 }
 .kcs12 .kcs12-hint {display:block; margin-top:3px; font-size:13px;line-height:1.36;color:var(--story-sub);font-weight:450}
 .kcs12 .kcs12-arrow { font-size:19px; color:var(--story-accent) }
@@ -46,7 +44,7 @@ html[data-theme="light"] .kcs12 {
 @media(max-width:540px) {
   .kcs12 .kcs12-cast img {width:35px;height:35px}
   .kcs12 button.kcs12-choice {padding:10px; gap:9px}
-  .kcs12 .kcs12-icon {width:33px; height:38px}
+  .kcs12 .kcs12-art {width:54px;height:48px;border-radius:8px}
 }
 
 /* Don't nest the finished cartoon in two padded cards. Keep the video,
@@ -75,7 +73,7 @@ html[data-theme="light"] .kcs12 {
 .kcs12 .kcs12-end {border-inline-start:2px solid var(--story-accent);padding-inline-start:10px;margin-block:12px}
 
 .kcs12,.kcs12-group {font-family:var(--font-sans,Manrope),sans-serif}
-.kcs12 .kcs12-head h3,.kcs12 .kcs12-choices .kcs12-icon {font-family:Georgia,Cambria,serif;letter-spacing:-.035em}
+.kcs12 .kcs12-head h3 {font-family:Georgia,Cambria,serif;letter-spacing:-.035em}
 .kcs12 .kcs12-end {font:italic 16px/1.32 Georgia,Cambria,serif}
 .kcs12 .kcs12-choice b {font-weight:800;letter-spacing:-.015em}
 .kcs12 .kcs12-choice .kcs12-hint {font-weight:520}

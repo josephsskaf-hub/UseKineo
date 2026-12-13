@@ -1,7 +1,8 @@
 'use client'
 
 import { kidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
-import { nextCartoonIdeas, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
+import { chapterTheme, nextCartoonIdeas, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
+import ChapterArt from './ChapterArt'
 import './cartoonSequel.css'
 
 const copy = {
@@ -15,6 +16,7 @@ export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 
   onChoose: (choice: NextCartoon) => void; onPlan?: () => void; ui?: keyof typeof copy
 }) {
   const [label, heading, hint, plan] = copy[ui]
+  const theme = chapterTheme(memory.ending)
   const cast = memory.cast.map(id => kidsCharacter(id, true)!)
   const names = [...cast.map(c => c.name), ...(memory.guests ?? []).map(g => g.kind ? g.name + ' (' + g.kind + ')' : g.name)]
   return (
@@ -31,7 +33,7 @@ export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 
         {nextCartoonIdeas(memory, ui).map((choice, index) => (
           <button className="kcs12-choice" key={choice.title} type="button" data-cartoon-choice={index + 1}
             onClick={() => onChoose(choice)}>
-            <span className="kcs12-icon">0{index + 1}</span>
+            <ChapterArt theme={theme} index={index} />
             <span><b>{choice.title}</b><span className="kcs12-hint">{choice.hint}</span></span>
             <span aria-hidden="true" className="kcs12-arrow">→</span>
           </button>

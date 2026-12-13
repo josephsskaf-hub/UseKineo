@@ -267,6 +267,12 @@ function storyPaths(ending: string) {
   return surprise
 }
 
+const themes = {moon, snow, water, surprise, seed, light, shadow, spark, key, echo, hat}
+export function chapterTheme(ending: string) {
+  const chosen = storyPaths(ending)
+  return (Object.keys(themes) as Array<keyof typeof themes>).find(id => themes[id] === chosen) ?? 'surprise'
+}
+
 export function nextCartoonIdeas(memory: CartoonMemory, ui: Local) {
   const paths = storyPaths(memory.ending)
   const lang = memory.language === 'pt' || memory.language === 'es' ? memory.language : 'en'
