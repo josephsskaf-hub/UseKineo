@@ -22,7 +22,7 @@ const stories: Record<ShowcaseKind, readonly ShowcaseExample[]> = {
 
 type Copy = [string, string, string, string]
 const covers: Record<string, Copy> = {
-  nazare: ['Surf film', 'The wave', 'at Nazaré', 'Off the coast of Portugal, one surfer faces a wall of water.'],
+  volcano: ['Adventure', 'The volcano', 'watcher', 'A geologist watches the crater glow. Can she warn the village in time?'],
   lamen: ['Drama', 'The ramen shop', 'at 4 a.m.', 'A nurse walks in before dawn. The owner won’t take her money.'],
   leopardo: ['Wildlife', 'The snow', 'leopard', 'High in the Himalayas, a snow leopard vanishes into the snowfall.'],
   pescador: ['Drama', 'The fisherman', 'of Porto', 'Every night, he waits for his brother’s boat. Tonight, one drifts in.'],

@@ -31,7 +31,6 @@ const mars: ShowcaseExample = {
 // WATCH_PUBLIC_STARTERS: aquela lista é fechada (os 6 filmes do WATCH e os clipes ativos; guardião test-watch-entry-1311).
 const HOUSE_FILM_IDEAS_0812: Readonly<Record<string, string>> = {
   '56984ae2-d0e0-4f62-87ae-84838cd4ecfb': 'Create a realistic cinematic short set in a tiny ramen shop in Tokyo before dawn. The owner lifts the metal shutter, steam fills the narrow alley, and a tired nurse sits at the counter. He serves her first and refuses her money. Warm, quiet, intimate.',
-  'dc7dc8a9-48f8-4fd1-aacc-4346566cb2fa': 'Create a realistic cinematic short about a lone surfer riding a giant wave at Nazaré, Portugal. Open on the wall of water at sunrise, follow the ride for a few breathless seconds, then the surfer comes out with arms raised into the sun.',
   '05dfd7b2-eed4-446a-8558-ea147d41223b': 'Create a realistic wildlife short about a snow leopard high in the Himalayas. Open on the leopard watching from snowy rocks, show wild blue sheep crossing the cliff below, and end as the leopard vanishes into the falling snow.',
   'b00c9ae8-0741-4726-aa44-763689a23c9f': 'Create a quiet, realistic drama about an old fisherman in Porto who waits on the pier every evening for his brother’s boat. Tonight, as the city lights come on, a small wooden boat drifts into the harbor.',
 }
@@ -88,12 +87,10 @@ export const SHOWCASE_FREE_FILM_LINE: string | null = !CARD_ENTRY_ONLY && TRIAL_
   ? `1st ${TRIAL_FREE_FILM_SECONDS} s film free${FREE_FILM_COUNTRY_CLAUSE} · No credit card`
   : null
 
-// KINEO-HOME-FILMES-REAIS-0812 [dono 08/12 15:50: "deixa os videos do home mais reais, algumas cenas reais ( ai ) ta tudo parecendo o
-// mesmo"] — saem os 4 mistérios escuros (vulcão, Mary Celeste, Tunguska, Marte); entram cidade, mar, bicho e drama, todos da conta da casa
-// no Gemini Omni Flash. Marte continua nas demonstrações de baixo (SHOWCASE_FEATURED).
+// 12/12: o vulcão substitui Nazaré na estante, nos atalhos de ideia e na abertura da galeria.
 export const SHOWCASE_FILMS: readonly ShowcaseExample[] = [
   houseFilm('56984ae2-d0e0-4f62-87ae-84838cd4ecfb', 'lamen'),
-  houseFilm('dc7dc8a9-48f8-4fd1-aacc-4346566cb2fa', 'nazare'),
+  houseFilm('6b9b363c-3185-4db7-a877-46b77e334f06', 'volcano'),
   houseFilm('05dfd7b2-eed4-446a-8558-ea147d41223b', 'leopardo'),
   houseFilm('b00c9ae8-0741-4726-aa44-763689a23c9f', 'pescador'),
 ]
@@ -114,7 +111,7 @@ const fromShelf = (shelf: readonly ShowcaseExample[], id: string, focus: string)
 }
 export const SHOWCASE_ROTATION: Readonly<Record<ShowcaseKind, readonly ShowcaseExample[]>> = {
   film: [
-    fromShelf(SHOWCASE_FILMS, 'nazare', '50% 50%'),
+    fromShelf(SHOWCASE_FILMS, 'volcano', '50% 50%'),
     fromShelf(SHOWCASE_FILMS, 'lamen', '50% 40%'),
     fromShelf(SHOWCASE_FILMS, 'leopardo', '50% 45%'),
     fromShelf(SHOWCASE_FILMS, 'pescador', '50% 40%'),

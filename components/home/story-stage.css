@@ -21,6 +21,7 @@ html .klp .hfc .ks-stage {
   padding:clamp(24px,3.25svh,56px) var(--space) clamp(32px,4svh,64px);
   background:radial-gradient(ellipse 62% 74% at 77% 35%,var(--glow),transparent 95%),#0b1012;
 }
+html .klp .hfc .ks-stage[data-id=volcano] { --glow:#622a22; }
 html .klp .hfc .ks-stage[data-kind=cartoon] { --glow:#203f60; }
 html .klp .hfc .ks-stage:is([data-id=lamen],[data-id=pescador],[data-id=pumpkin]) { --glow:#59321f; }
 html .klp .hfc .ks-stage:is([data-id=leopardo],[data-id=boneco-de-neve]) { --glow:#334753; }

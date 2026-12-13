@@ -19,7 +19,7 @@ const { default: Showcase } = load('components/home/HomeTwoFormatShowcase')
 const { filmParamsSupported } = load('lib/create/entry')
 const { watchExampleIdea } = load('lib/home/watchEntry')
 
-assert.deepEqual(Array.from(SHOWCASE_FILMS, item => item.id), ['lamen', 'nazare', 'leopardo', 'pescador']) // KINEO-HOME-FILMES-REAIS-0812
+assert.deepEqual(Array.from(SHOWCASE_FILMS, item => item.id), ['lamen', 'volcano', 'leopardo', 'pescador']) // Seleção da home aprovada em 12/12
 assert.deepEqual(Array.from(SHOWCASE_CARTOONS, item => item.id), ['pumpkin', 'wolf', 'dragaozinho', 'raposa-lanterna'])
 assert.deepEqual(Array.from(SHOWCASE_FEATURED, item => item.id), ['mars', 'raposa-lanterna'])
 

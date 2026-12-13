@@ -31,7 +31,10 @@ function check(overrides = {}) {
     const html = renderToStaticMarkup(React.createElement(Showcase, { signedIn }))
     assert.equal((html.match(/id="samples"/g) || []).length, 1)
     const stage = html.split('<section class="ks-stage"')[1].split('</section>')[0]
-    assert.match(stage, /data-kind="film" data-id="nazare"/)
+    assert.match(stage, /data-kind="film" data-id="volcano"/)
+    assert.match(stage, /6b9b363c-3185-4db7-a877-46b77e334f06-h\.webp/)
+    assert.doesNotMatch(html, /Nazaré|dc7dc8a9-48f8-4fd1-aacc-4346566cb2fa/i)
+    assert.match(SHOWCASE_ROTATION.film[0].idea, /geologist on a volcano/)
     assert.equal((stage.match(/class="ks-thumb"/g) || []).length, 4)
     assert.ok(!/<video|\.mp4|autoPlay/.test(stage), 'preload')
     assert.ok(stage.includes(showcaseEditorHref('film', signedIn, SHOWCASE_ROTATION.film[0]).replaceAll('&', '&amp;')), 'film arrival')
