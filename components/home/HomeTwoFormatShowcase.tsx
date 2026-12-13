@@ -253,10 +253,10 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
       </div>
     </section>}
 
-    {siteNovoActive ? <><div className="ks-plugin"><HomePluginOpening /></div><details className="ks-directory">
+    {siteNovoActive ? <div className="ks-tools"><div className="ks-plugin"><HomePluginOpening /></div><details className="ks-directory">
       <summary>{language === 'pt' ? 'Ver exemplos lado a lado' : language === 'es' ? 'Comparar ejemplos' : 'Compare examples side by side'}</summary>
       {paired}
-    </details></> : paired}
+    </details></div> : paired}
 
     <section className="hfc-demos" aria-label={language === 'pt' ? 'Do exemplo ao editor' : copy('From example to editor')}>
       <article data-showcase-demo="film">

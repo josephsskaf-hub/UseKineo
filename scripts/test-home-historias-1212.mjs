@@ -34,7 +34,21 @@ function check(overrides = {}) {
     assert.equal((html.match(/id="samples"/g) || []).length, 1)
     const stage = html.split('<section class="edition-opening ks-stage"')[1].split('</section>')[0]
     assert.match(stage, /data-kind="film" data-id="ff52f3d4-0786-40bc-82f9-9eba4ab996f9"/)
-    assert.match(stage, /6b9b363c-3185-4db7-a877-46b77e334f06-h\.webp/)
+    const { featuredFilms } = load(scene)
+    const idsOnScreen = [...stage.matchAll(/class="ks-thumb"[^>]*data-id="([^"]+)"/g)].map(m => m[1])
+    assert.deepEqual(idsOnScreen, [featuredFilms[0].id,
+      'ed95d4a6-79f9-444e-8b29-0d6b9c1c05eb',
+      'f3de57b0-3486-4400-ba72-c9390774d426',
+      '7ffd064e-cb37-4a97-a207-70a202bc72b6',
+      '9aacaf46-49d9-46fb-8b7e-ef7d01d77592',
+    ], 'new film shelf')
+    assert.equal(new Set(featuredFilms.map(f => f.idea)).size, 5)
+    for (const item of featuredFilms.slice(1)) {
+      assert.ok(item.idea && item.src.endsWith(item.id + '-h.mp4'))
+      assert.ok(item.poster.endsWith(item.id + '-h.webp') && stage.includes(item.poster))
+      for (const file of [item.src, item.poster]) assert.ok(fs.statSync('public' + file).size > 0)
+    }
+    assert.match(html.split('</details>').find(part => part.includes('ks-directory')) ?? '', /6b9b363c-3185-4db7-a877-46b77e334f06-h\.webp/)
     assert.doesNotMatch(html, /Nazaré|dc7dc8a9-48f8-4fd1-aacc-4346566cb2fa/i)
     assert.match(SHOWCASE_ROTATION.film[0].idea, /geologist on a volcano/)
     assert.equal((stage.match(/class="ks-thumb"/g) || []).length, 5)
@@ -44,7 +58,7 @@ function check(overrides = {}) {
     assert.equal((stage.match(/id="edition-idea"/g) || []).length, 1)
     const { openingShip } = load('components/siteNovo/SalviaOpening')
     assert.ok(stage.includes(showcaseEditorHref('film', signedIn, openingShip).replaceAll('&', '&amp;')), 'film arrival')
-    for (const film of [openingShip, ...SHOWCASE_ROTATION.film]) {
+    for (const film of [...featuredFilms, ...SHOWCASE_ROTATION.film]) {
       const params = new URL(showcaseEditorHref('film', signedIn, film), 'https://test.invalid').searchParams
       assert.equal(params.get('ideia'), film.idea)
       assert.equal(params.get('intent_campaign'), 'home_card')
@@ -74,4 +88,5 @@ function check(overrides = {}) {
 check()
 assert.throws(() => check({ [data]: read(data).replace("'pipa' : item?.id", "'tico' : item?.id") }), /actor pumpkin/)
 assert.throws(() => check({ [scene]: read(scene).replace("'dragaozinho', 'wolf', 'pumpkin'", "'dragaozinho', 'pumpkin'") }), /five films/)
-console.log('Home · 5 films, 5 cartoons, 15 paths, guest / account, 2 mutations detected.')
+assert.throws(() => check({ [scene]: read(scene).replaceAll('ed95d4a6-79f9-444e-8b29-0d6b9c1c05eb', 'missing-film') }), /Missing home preview/)
+console.log('Home · 5 films, 5 cartoons, 15 paths, guest / account, 3 mutations detected.')
