@@ -4,7 +4,8 @@
 // O filme toca na estreia de sempre (PremiereResult: player, Download, Share) e a oferta da tela de pronto vem logo abaixo.
 
 import { useEffect, useRef } from 'react'
-import { trackEvent } from '@/lib/analytics'
+import { trackEvent, trackClosedEvent } from '@/lib/analytics'
+import { createCrossTabResultVideoEmitter, createResultVideoValueSampler } from '@/lib/growth/resultVideoValueSample'
 import { PremiereResult } from '@/components/premiere/Premiere'
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
 import FilmDeliveryPlanOffer from '@/components/premiere/FilmDeliveryPlanOffer'
@@ -26,6 +27,41 @@ export default function FilmReadyReveal({ film, requestedId, oferta, from }: {
   /** de qual e-mail veio: 'delivery' (entrega imediata), 'nudge' (lembrete do cron) ou null (aberto sem e-mail). */
   from: 'delivery' | 'nudge' | null
 }) {
+  const reveal = useRef<HTMLElement>(null)
+  const videoId = film?.id
+  // Measure actual visible playback separately from both opening the link and editor autoplay.
+  useEffect(() => {
+    const el = reveal.current?.querySelector('video')
+    if (!videoId || !el || !navigator.locks) return
+    const attemptId = 'reveal.' + videoId
+    const emit = createCrossTabResultVideoEmitter({
+      attemptId,
+      requestLock: async (name, run) => (await navigator.locks.request(name, () => run())) === true,
+      readLatch: key => localStorage.getItem(key),
+      writeLatch: (key, value) => localStorage.setItem(key, value),
+      removeLatch: key => localStorage.removeItem(key),
+      emit: meta => trackClosedEvent('film_reveal_played_5s', {
+        video_id: videoId, entry: from ?? 'direct', threshold_seconds: meta.threshold_seconds,
+      }, '/studio/film-ready'),
+    })
+    const sampler = createResultVideoValueSampler({
+      attemptId, initialVisible: !document.hidden,
+      context: () => ({ attemptId, quality: null, durationSeconds: film?.seconds, firstDeliveryStatus: 'unresolved' }),
+      emit,
+    })
+    const play = () => {
+      if (!el.paused && !el.ended && !el.seeking && el.readyState >= 3) sampler.playing(el.currentTime)
+    }
+    const abort = new AbortController()
+    const opts = { signal: abort.signal }
+    for (const event of ['playing', 'seeked']) el.addEventListener(event, play, opts)
+    for (const event of ['pause', 'waiting', 'seeking', 'stalled', 'ended']) el.addEventListener(event, sampler.pause, opts)
+    el.addEventListener('timeupdate', () => sampler.progress(el.currentTime), opts)
+    document.addEventListener('visibilitychange', () => sampler.visibility(!document.hidden, el.currentTime), opts)
+    play()
+    return () => { abort.abort(); sampler.destroy() }
+  }, [videoId, film?.seconds, from])
+
   const medido = useRef(false)
   useEffect(() => {
     if (medido.current || !from) return
@@ -57,7 +93,7 @@ export default function FilmReadyReveal({ film, requestedId, oferta, from }: {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10" data-film-ready-reveal="ok">
+    <main ref={reveal} className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10" data-film-ready-reveal="ok">
       <PremiereResult
         surface="film"
         kind="video"

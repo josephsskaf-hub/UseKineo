@@ -6,6 +6,7 @@ import HomeProjection from '@/components/home/HomeProjection'
 import KineoLanding from './KineoLanding'
 import AnnualWelcomeBar from '@/components/AnnualWelcomeBar' // KINEO-OFERTA-3H-0411
 import { readAnnualWelcomeBar } from '@/lib/billing/annualWelcomeBarServer' // KINEO-OFERTA-3H-0411
+import { homeFilmReturn, type HomeFilmReturn } from '@/lib/home/watchReturn1312'
 import { extractShortTitle } from '@/lib/resumeStrip'
 import type { ResumeStripData } from '@/lib/resumeStrip'
 import { getEngineHero, getTrending } from '@/lib/engineWall'
@@ -107,6 +108,7 @@ export default async function HomePage({
   // KINEO-FAIXA-CONTINUAR-2026-09-01 — quem ja fez um Short e volta ao site cai HOJE nesta
   // mesma pagina de VENDAS. Medido em 01/09: 29 das 66 pessoas com 1 video
   // voltaram, 8 acharam o Studio sozinhas, 0 comecaram um segundo video.
+  let recentFilm: HomeFilmReturn | null = null
   let resume: ResumeStripData | null = null
   if (user) {
     email = user.email ?? ''
@@ -122,11 +124,12 @@ export default async function HomePage({
     try {
       const { data: ultimos } = await supabase
         .from('videos')
-        .select('id, topic')
+        .select('id, topic, user_id, status, video_url, quality_mode, created_at')
         .eq('user_id', user.id)
         .eq('status', 'completed')
         .order('created_at', { ascending: false })
         .limit(1)
+      recentFilm = homeFilmReturn(ultimos?.[0], user.id, Date.now())
       const linhas = (ultimos ?? []) as unknown as Array<{ id: string; topic: string | null }>
       const ultimo = linhas[0]
       const titulo = extractShortTitle(ultimo?.topic ?? null)
@@ -190,6 +193,7 @@ export default async function HomePage({
         trending={trending}
         initialEmail={email}
         initialIsPro={isPro}
+        recentFilm={recentFilm}
         resume={resume}
         initialAcquisitionSource={initialAcquisitionSource}
         showWelcomeGoalRouter={showWelcomeGoalRouter}

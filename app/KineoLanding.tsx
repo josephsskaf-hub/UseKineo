@@ -10,6 +10,8 @@ import KineoBolt, { KineoBrandIcon } from '@/components/KineoBolt'
 import { clipsVisible } from '@/lib/clips/clipLaunchAccess'
 import { VIDEO_ENGINE_COUNT_WORD, VIDEO_ENGINE_LIST_COPY, PAUSED_ENGINES_COPY } from '@/lib/engineLaunch'
 import { avatarVisible } from '@/lib/engineLaunchAccess'
+import HomeFilmReturnLink from '@/components/home/HomeFilmReturnLink'
+import type { HomeFilmReturn } from '@/lib/home/watchReturn1312'
 import EngineNewsBar from '@/components/home/EngineNewsBar' // KINEO-FAIXA-S25-2026-10-09
 import { enginePlanBadge } from '@/lib/enginePlanGate'
 import HomePlansButton from '@/components/home/HomePlansButton'
@@ -135,6 +137,7 @@ type Props = {
   initialEmail?: string | null
   initialIsPro?: boolean
   // KINEO-FAIXA-CONTINUAR-2026-09-01 — faixa "continue de onde parou".
+  recentFilm?: HomeFilmReturn | null
   resume?: { title: string; episode: number; videoId: string } | null
   initialAcquisitionSource?: HomeReferralBridgeSource | null
   /** KINEO-HOME-TOPO-0511 — o país deste pedido recebe o filme grátis (lib/freeFilmPolicy.ts). Sem o dado, a caixa do visitante não promete. */
@@ -828,6 +831,7 @@ export default function KineoLanding({
   showWelcomeGoalRouter = false,
   engineWall = [],
   trending = [],
+  recentFilm = null,
   resume = null,
   clipsFirst = false,
   showFilmCartoonShowcase = false,
@@ -914,7 +918,9 @@ export default function KineoLanding({
       <PhWelcomeBanner />
       {/* KINEO-FAIXA-S25-2026-10-09 — o motor novo na manchete, como 7 dos 14 concorrentes fazem (fecha e não volta). */}
       <HalloweenSkin />{/* KINEO-HALLOWEEN-SKIN-2910 — faixa + morcegos discretos até 1º/11 (prévia: ?halloween=preview) */}
-      <EngineNewsBar signedIn={isSignedIn} />
+      {editionHome && recentFilm && initialUser?.id
+        ? <HomeFilmReturnLink key={initialUser.id + ':' + recentFilm.id} film={recentFilm} actor={initialUser.id} />
+        : <EngineNewsBar signedIn={isSignedIn} />}
 
       {/* KINEO-FAIXA-CONTINUAR-2026-09-01 — so aparece para quem esta LOGADO e ja tem um
           Short pronto. Visitante anonimo ve a home exatamente como antes.
