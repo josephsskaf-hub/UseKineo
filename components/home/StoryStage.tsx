@@ -49,14 +49,18 @@ export default function StoryStage({ play, editorLink }: StageProps) {
   const watch = language === 'pt' ? 'Assistir' : copy('Watch')
   const choose = language === 'pt' ? 'Escolha uma história' : language === 'es' ? 'Elige una historia' : 'Choose a story'
   return <section className="ks-stage" id="samples" data-kind={kind} data-id={active.id} aria-labelledby="ks-title">
-    <img className="ks-scene" alt="" src={active.poster} loading="lazy" decoding="async" />
-    <div className="ks-veil" />
     <div className="ks-header">
       <div className="ks-top"><svg className="ks-bolt" viewBox="0 0 18 28" fill="none" aria-hidden="true"><path d="M10 1 3 14h12L8 27" stroke="currentColor" strokeWidth="3" /></svg>{copy('Made with Kineo')}</div>
       <div className="ks-nav" role="group" aria-label={choose}>
         {(['film','cartoon'] as const).map(k => <button type="button" data-kind={k} key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{copy(k === 'film' ? 'Film' : 'Cartoon')}</button>)}
       </div>
     </div>
+    <button type="button" className="ks-frame" aria-label={active.title + ' · ' + watch}
+      onClick={event => play(active, position, event.currentTarget)}>
+      <img className="ks-scene" alt="" src={active.poster} loading="lazy" decoding="async"
+        width={kind === 'film' ? 1080 : 540} height={kind === 'film' ? 604 : 960} />
+      <span aria-hidden="true"><svg viewBox="0 0 16 18" fill="currentColor"><path d="M2 1Q1 .5 1 2v14q0 1.5 1 .9l13-7q1.3-.9 0-1.8z" /></svg></span>
+    </button>
     <div className="ks-article">
       <div aria-live="polite" aria-atomic="true" lang="en">
         <div className="ks-tag">{genre}</div>

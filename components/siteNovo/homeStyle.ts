@@ -1,7 +1,11 @@
 export const EDITION_HOME_CSS = `
 html .klp.edition-home{--bg:var(--sp-base);--text:var(--sp-text);--muted:var(--sp-muted);--card:var(--sp-paper);--card2:var(--sp-base);--border:var(--sp-rule);--line:var(--sp-rule);--accent:var(--sp-action);--indigo:var(--sp-action);--on-accent:var(--sp-action-ink);background:var(--sp-base)!important;color:var(--sp-text)!important}
 html .klp.edition-home>nav{background:var(--sp-base)!important;border-color:var(--sp-rule)!important;color:var(--sp-text)!important;box-shadow:none}
-html .klp.edition-home>nav .nav-in{min-height:54px}
+/* A abertura e a âncora de exemplos descontam a mesma barra, incluindo sua borda. */
+html .klp.edition-home{--opening-nav:88px;--opening-chrome:calc(var(--opening-nav) + 1px)}
+@media(max-width:1200px){html .klp.edition-home{--opening-nav:78px}}
+@media(max-width:560px){html .klp.edition-home{--opening-nav:72px}}
+html .klp.edition-home>nav .nav-in{min-height:54px;height:var(--opening-nav)}
 html .klp.edition-home>nav a:not(.btn){color:var(--sp-text)!important}
 html .klp.edition-home>nav .mk{color:var(--sp-action)!important}
 html .klp.edition-home>nav .nav-in .logo{display:inline-flex!important;align-items:center!important;gap:7px!important;letter-spacing:-.03em!important}
@@ -183,7 +187,11 @@ html .klp.edition-home .edition-extra button{background:color-mix(in srgb,var(--
 }
 
 /* The ChatGPT entry shares the opening with the film composer. */
-html .klp.edition-home .edition-opening{min-height:max(610px,calc(100svh - 132px))!important}
+html .klp.edition-home .edition-opening{
+ min-height:calc(100vh - var(--opening-offset,var(--opening-chrome)))!important;
+ min-height:calc(100dvh - var(--opening-offset,var(--opening-chrome)))!important;
+ padding-top:70px;
+}
 html .klp.edition-home .edition-foreground{position:static;gap:12px!important}
 html .klp.edition-home .edition-foreground > :not(.edition-plugin-card){position:relative;z-index:1}
 html .klp.edition-home .edition-foreground > .edition-composer{z-index:2}
@@ -205,7 +213,6 @@ html .klp.edition-home .edition-extra .hfc-ideia-chips>button{min-height:38px;pa
  html .klp.edition-home .edition-plugin-link{grid-column:2;grid-row:1/span 2;max-width:126px;font-size:12px}
 }
 @media(max-width:759px){
- html .klp.edition-home .edition-opening{min-height:calc(100svh - 72px)!important}
  html .klp.edition-home .edition-foreground{gap:9px!important}
  html .klp.edition-home .edition-extra{padding:4px 16px 20px!important}
  html .klp.edition-home .edition-extra .hfc-ideia-chips>button{font-size:12px;min-height:36px}
@@ -228,6 +235,10 @@ html .klp.edition-home [data-plugin-layout=caption] .edition-foreground{z-index:
 html .klp.edition-home [data-plugin-layout=caption] .edition-plugin-card{top:auto;bottom:21px;right:clamp(68px,6vw,120px);width:min(435px,30vw);gap:2px 10px;padding:7px 8px 7px 12px;border-radius:9px;border-color:#addace75;background:#101b21b8;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 html .klp.edition-home [data-plugin-layout=caption] .edition-plugin-card h2{font-size:12px}
 html .klp.edition-home [data-plugin-layout=caption] .edition-plugin-link{grid-column:2;grid-row:1/span 2}
+@media(min-width:1001px) and (max-width:1535px){
+ html .klp.edition-home [data-plugin-layout=caption] .edition-plugin-card{top:24px;right:24px;bottom:auto;width:min(428px,40vw)}
+ html .klp.edition-home [data-plugin-layout=caption]{padding-top:145px}
+}
 @media(max-width:1000px){
  html .klp.edition-home [data-plugin-layout=console] .edition-plugin-card,html .klp.edition-home [data-plugin-layout=caption] .edition-plugin-card{position:relative;inset:auto;width:min(720px,100%);padding:8px 10px;gap:4px 8px}
  html .klp.edition-home [data-plugin-layout=console] .edition-plugin-scene{grid-column:1;padding:4px 6px}

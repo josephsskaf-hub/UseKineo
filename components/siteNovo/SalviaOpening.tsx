@@ -37,28 +37,60 @@ export default function SalviaOpening({ idea: value, changeIdea, submit, control
   const manualPlayback = useRef<boolean | null>(null)
   const layout = pilot.pluginLayout
 
+  // A oferta e a retomada opcionais ficam acima da barra. Inclua só o espaço que elas ocupam.
+  useEffect(() => {
+    const opening = video.current?.closest<HTMLElement>('.edition-opening')
+    const home = opening?.parentElement
+    if (!opening || !home || typeof ResizeObserver !== 'function') return
+    const measure = () => {
+      const offset = Math.max(0, Math.floor(opening.getBoundingClientRect().top + window.scrollY))
+      opening.style.setProperty('--opening-offset', offset + 'px')
+    }
+    const resize = new ResizeObserver(measure)
+    const watchHeader = () => {
+      resize.disconnect()
+      for (let el = opening.previousElementSibling; el; el = el.previousElementSibling) {
+        if (el.tagName !== 'STYLE') resize.observe(el)
+      }
+      measure()
+    }
+    const changes = new MutationObserver(watchHeader)
+    changes.observe(home, { childList: true })
+    watchHeader()
+    return () => {
+      resize.disconnect()
+      changes.disconnect()
+      opening.style.removeProperty('--opening-offset')
+    }
+  }, [])
+
   // Reproduz apenas enquanto a abertura está visível. O botão conserva a escolha da pessoa.
   useEffect(() => {
     const player = video.current
     if (!player || typeof IntersectionObserver !== 'function') return
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const preview = player.closest('.edition-home')?.querySelector<HTMLDialogElement>('dialog.hfc-dialog')
     let visible = false
     const syncPlayback = () => {
-      if (visible && !document.hidden && (manualPlayback.current ?? reducedMotion?.matches === false)) {
+      if (visible && !preview?.open && !document.hidden && (manualPlayback.current ?? reducedMotion?.matches === false)) {
         void player.play().catch(() => { /* o botão permite iniciar se o navegador bloquear */ })
       } else {
         player.pause()
       }
     }
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
+      visible = entry.isIntersecting && entry.intersectionRatio >= 0.35
       syncPlayback()
-    })
+    }, { threshold: [0, 0.35] })
     observer.observe(player)
+    // Cobre também o clique em "Watch" quando parte da abertura ainda está na tela.
+    const modal = preview && typeof MutationObserver === 'function' ? new MutationObserver(syncPlayback) : null
+    if (preview) modal?.observe(preview, { attributes: true, attributeFilter: ['open'] })
     document.addEventListener('visibilitychange', syncPlayback)
     reducedMotion?.addEventListener?.('change', syncPlayback)
     return () => {
       observer.disconnect()
+      modal?.disconnect()
       document.removeEventListener('visibilitychange', syncPlayback)
       reducedMotion?.removeEventListener?.('change', syncPlayback)
     }
