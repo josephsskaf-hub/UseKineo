@@ -4,11 +4,29 @@ import { KIDS_CHARACTERS } from './kidsCartoon'
 // without requesting another image or treating ordinary coat colours as names.
 const trio = KIDS_CHARACTERS.filter(c => ['amora', 'preta', 'guilhermina'].includes(c.id))
 const heading = 'French bulldog cast continuity:'
-export function withBulldogTrio(visual: string, lead: string, story: string): string {
+export function withBulldogTrio(visual: string, lead: string, story: string, speech: readonly string[] = []): string {
   if (!visual || visual.includes(heading) || trio.length !== 3 || !trio.some(c => c.id === lead)) return visual
   if (!trio.every(c => new RegExp('(?<![\\p{L}\\p{N}_])' + c.name + '(?![\\p{L}\\p{N}_])', 'u').test(story))) return visual
+  const closed = !/\b(?:outro|outra|another|other|mais um|four|quatro|cuatro|puppies|filhotes|cachorros|other dogs)\b/i.test(story)
   const cast = trio.map(c => c.sheet).join('. ')
-  const note = `${heading} ${cast}. Keep each dog's markings and proportions distinct across shots. Only Amora uses the same pink rear wheels throughout, moving with her front paws. Do not swap, duplicate or merge dogs. Follow the story for who is visible.`
-  const cut = visual.indexOf('\n')
-  return cut === -1 ? visual + ' ' + note : visual.slice(0, cut) + ' ' + note + visual.slice(cut)
+  const limit = closed ? 'Only THREE dogs exist in this film, one of each. Group descriptions and reference images refer to these same dogs. Keep the background free of animals.' : ''
+  const note = `${heading} ${limit} ${cast}. Only Amora uses the same pink rear wheels throughout, moving with her front paws. Preserve coat colours and body size across cuts.`
+  const lines = visual.split('\n')
+  lines[0] += ' ' + note
+  if (!closed) return lines.join('\n')
+  const shot = /^\d+-\d+ s \(shot \d+, hard cut\): /
+  const reveal = /\b(?:avistou|encontrou|achou|spotted|found|encontro|vio) (?:a |uma |the |una |la )?(?:bolinha|bola|ball|pelota|red ball)\b/i
+  const ball = /\b(?:bolinha|bola|ball|pelota)\b/i
+  const discovery = speech.findIndex(line => reveal.test(line))
+  const later = discovery > 0 && speech.length === lines.length-1 &&
+    !speech.slice(0,discovery).some(line => ball.test(line)) &&
+    !/\b(?:nao|não|nunca|never|not|again|novamente|outra)\b|\?/i.test(story)
+  for (let k=1; k<lines.length; k++) {
+    if (!shot.test(lines[k])) continue
+    let timing = ''
+    if (later && k <= discovery) timing = ' The ball is still hidden and off camera. Keep the ground clear and paws empty, even if the scene description mentions it.'
+    if (later && k === discovery+1) timing = ' First reveal of the ball now.'
+    lines[k] += ' Cast limit: at most one cream dog on pink wheels, one charcoal dog and one masked white dog, including the background.' + timing
+  }
+  return lines.join('\n')
 }

@@ -18,5 +18,14 @@ for (const other of ['Preta e Amora','Amora viu uma mala preta com Guilhermina',
 assert.equal(cast(wire,'cora',story),wire)
 assert.equal(cast(wire,'amora',story+' EXTRA_COMMAND').includes('EXTRA_COMMAND'),false)
 const src = readFileSync('app/api/generate-video-cinematic/route.ts','utf8')
-for (const target of ['entrada','simples0212.entrada']) assert.ok(src.includes('desenhoInfantil.ativo) '+target+'.prompt = withBulldogTrio('+target+'.prompt, desenhoInfantil.personagem.id, promptDoPedido)'))
+for (const target of ['entrada','simples0212.entrada']) assert.ok(src.includes('desenhoInfantil.ativo) '+target+'.prompt = withBulldogTrio('+target+'.prompt, desenhoInfantil.personagem.id, promptDoPedido, (e.timing?.voiceovers ?? []) as string[])'))
+const intro = 'Preta chorou e Guilhermina consolou Amora.'
+const end = 'Amora avistou a bolinha vermelha.'
+const shots = cast(wire,'amora',intro+' '+end,[intro,end]).split('\n')
+assert.match(shots[0],/Only THREE/)
+assert.match(shots[1],/still hidden/)
+assert.match(shots[2],/First reveal/)
+for (const line of shots.slice(1)) assert.match(line,/Cast limit/)
+assert.doesNotMatch(cast(wire,'amora',story+' Outra cachorra chegou.'),/Cast limit/)
+for (const beats of [[intro],[intro+' Bola.',end],[intro,'Amora procura a bola.']]) assert.doesNotMatch(cast(wire,'amora',story,beats),/still hidden/)
 console.log('OK — 3 leads, public/internal, 2 Omni paths, word boundaries and unrelated casts')
