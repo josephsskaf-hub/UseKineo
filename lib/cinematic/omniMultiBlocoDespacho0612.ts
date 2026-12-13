@@ -1,3 +1,4 @@
+import { pairShot } from '@/lib/kidsCartoon/pair1312'
 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 [Item 11 · SEM-H3-TOTAL-0612 · TESTE-LONGOS-SEM-H3-0612]:
 // Despacho real em paralelo (2..4 blocos <= 15 s) do Gemini Omni Flash v1.2 para filmes Standard de 16..60 s,
 // atrás de OMNI_MULTIBLOCO_0612 = 'internal' (OFF ou cliente externo = null, origin/main byte a byte).
@@ -154,6 +155,7 @@ export async function despacharOmniMultiBloco0612(args: {
   guias0812?: boolean
   /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s); só a casa usa (chave 'internal') */
   palavrasPorSegundo?: number | null
+  privatePair?: string
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
@@ -203,18 +205,25 @@ export async function despacharOmniMultiBloco0612(args: {
   // KINEO-PROTAGONISTA-VOLTA-1112 (c) [kineo 3d 17:08] — cenasIndices contam as cenas VÁLIDAS do planejador (prompt não vazio); ler args.cenas
   // direto deslocava o still do fallback depois de qualquer cena vazia (o 3º bloco caía no still da cena anterior). A mesma régua do planejador:
   const cenasDoPlano1112 = args.cenas.filter((c) => c && String(c.prompt ?? '').replace(/\s+/g, ' ').trim().length > 0)
+  const pair = args.privatePair && args.casaExata && args.segundosAlvo === 35
+    ? plano.blocos.map(b => pairShot(b.input, args.privatePair!)) : null
   const resultados = await Promise.all(
-    plano.blocos.map(async (bloco) => {
+    plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
       const stillFallback = typeof primeiraCena?.stillUrl === 'string' ? primeiraCena.stillUrl : null
       try {
         posts++
         args.onPost?.()
+        if (pair) {
+          const { request, receipt, model } = pair[index]
+          const job = await args.submit(request, model)
+          return { ok: true as const, bloco, job, inputUsado: receipt }
+        }
         const job = await args.submit(bloco.input as unknown as Record<string, unknown>, bloco.model)
         return { ok: true as const, bloco, job, inputUsado: bloco.input as unknown as Record<string, unknown> }
       } catch (err) {
         const http4xx = erroHttp4xx(err)
-        const temRef = Array.isArray((bloco.input as { image_urls?: unknown }).image_urls)
+        const temRef = !pair && Array.isArray((bloco.input as { image_urls?: unknown }).image_urls)
         if (http4xx !== null && temRef) {
           // KINEO-PROTAGONISTA-VOLTA-1112 (c) [kineo 3d 17:08: o 3º bloco caiu na scene-3 e o despacho sem troca usava a scene-4] — bloco que o still
           // do protagonista trocou volta ao pedido ORIGINAL dele (modelo, still inicial do planejador e texto sem a cláusula), nunca a cenasIndices[0]

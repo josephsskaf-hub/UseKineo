@@ -1,5 +1,5 @@
 import {
-  cartoonCharacters, kidsCharacter, isKidsCartoonDuration, isKidsCartoonLanguage,
+  narratedGuests, cartoonCharacters, kidsCharacter, isKidsCartoonDuration, isKidsCartoonLanguage,
   KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsCartoonDuration, type KidsCartoonLanguage,
 } from './kidsCartoon'
 import type { CartoonReturnDraft } from './cartoonReturnDraft'
@@ -21,25 +21,6 @@ type Local = 'en' | 'pt' | 'es'
 // A name is not a catalog ID. Keep explicit guest descriptions in the delivered
 // language. A guest is text only and can never unlock a selectable character.
 type Guest = { name: string; kind: string }
-const guestIntro = /(?<![\p{L}\p{M}])(\p{Lu}[\p{Ll}\p{M}]{1,19}),?\s+(?:(?:is|é|es)\s+)?(?:the|a|an|o|um|uma|la|el|un|una)\s+(?=([\p{L}\p{M}-]+(?:\s+[\p{L}\p{M}-]+){0,3}))/gu
-const species = /^(?:squirrel|chipmunk|rabbit|bunny|fox|dragon|dog|puppy|cat|kitten|bird|bear|cub|owl|mouse|hedgehog|raccoon|frog|turtle|deer|elephant|wolf|dinosaur|capybara|otter|duck|girl|boy|esquil(?:[oa](?:zinh[oa])?|inh[oa])|ardill(?:a|ita)|coelh(?:o|a|inho|inha)|conej(?:o|a|ito|ita)|raposa|zorr[oa]|dragão|dragón|cachorr(?:o|a|inho|inha)|perr(?:o|a|ito|ita)|gat(?:o|a|inho|inha|ito|ita)|pássaro|pájaro|urso|oso|coruja|búho|rato|ratón|elefante|lob[oa]|capivara|capibara|menin[oa]|niñ[oa])$/u
-const color = /^(?:golden|brown|red|white|black|blue|pink|orange|yellow|silver|gray|grey|green|dourad[oa]|dorad[oa]|marrom|marrón|castanh[oa]|castañ[oa]|branc[oa]|blanc[oa]|azul|roj[oa]|vermelh[oa])$/u
-const mood = /^(?:cheerful|playful|joyful|merry|alegre|juguet[oó]na?|brincalh(?:ão|ona))$/u
-const modifier = /^(?:tiny|little|small|baby|young|curious|friendly|happy|shy|pequen[oa]|pequeñ[oa])$/u
-
-function narratedGuests(script: string, lead: string) {
-  const guests = new Map<string, string>()
-  for (const [, name, phrase] of script.matchAll(guestIntro)) {
-    if (name === lead || guests.has(name) || /^(?:Then|When|As|And|But|Once|With|Now|Suddenly|Soon|Finally|Even|At|In|On|Como|Com|Cuando|Quando|Então|Después|Depois|Pero|Con|En|Mas|Por|Para|Era|Foi|Uma|The)$/.test(name)) continue
-    const words = phrase.toLowerCase().split(/\s+/)
-    const at = words.findIndex(word => species.test(word))
-    if (at < 0 || at > 2 || !words.slice(0, at).every(word => color.test(word) || modifier.test(word) || mood.test(word))) continue
-    const kind = words.slice(0, at + (color.test(words[at + 1]) ? 2 : 1)).filter(word => !mood.test(word)).join(' ')
-    if (kind.length <= 32) guests.set(name, kind)
-  }
-  return guests
-}
-
 // Use the delivered narration, not the page title or the original example. Kids scripts
 // often end with a question for the viewer. Pick the last story beat before it.
 export function cartoonMemory(input: Input, coraAllowed = false): CartoonMemory | null {

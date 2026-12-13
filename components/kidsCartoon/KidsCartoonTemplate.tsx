@@ -265,6 +265,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   // KINEO-ESTREIA-3110 — o status de CADA cena que o poll já recebia (só tela) + a fala de cada cena para a linha "agora".
   const [sceneClips, setSceneClips] = useState<{ status: string; url: string | null }[]>([])
   const [sceneLines, setSceneLines] = useState<string[]>([])
+  const pairFile = useRef<HTMLInputElement>(null)
   const alive = useRef(true)
   usePremiereBeacon(stage === 'done' && Boolean(videoUrl), 'cartoon') // KINEO-ESTREIA-3110
 
@@ -493,12 +494,23 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   async function make() {
     const texto = script.trim()
     if (!texto || kidsContentRefusal(texto)) return
+    const pair = coraAllowed && character === 'cora' && duration === 35 ? pairFile.current?.files?.[0] : undefined
+    if (pair && (pair.type !== 'image/jpeg' || pair.size !== 83707)) {
+      setError('Choose the original Cora-Mia.jpg. Nothing was charged.')
+      return
+    }
     const generationId = newGenerationId()
     setStage('starting'); setError(null); setNeedPlans(false); setVideoUrl(null); setClips({ done: 0, total: 0 }); setComposePct(0)
     setSceneClips([]); setSceneLines([]) // KINEO-ESTREIA-3110 — filme novo começa com a sala vazia
     void trackEvent('kids_cartoon_make_clicked', { character, language, duration, credits: cost, balance, captions })
     try {
-      const { res, data } = await postJson('/api/generate-video-cinematic', { ...kidsCinematicPayload({ generationId, script: texto, request: { character, language, duration }, captions }), ...voiceModeFields('narrator') })
+      const frame = pair ? await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(new Error('reference'))
+        reader.readAsDataURL(pair)
+      }) : null
+      const { res, data } = await postJson('/api/generate-video-cinematic', { ...(frame && { cartoon_pair_frame: frame }), ...kidsCinematicPayload({ generationId, script: texto, request: { character, language, duration }, captions }), ...voiceModeFields('narrator') })
       if (res.status === 401) {
         if (filmVoiceEnabled()) guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor)
         window.location.href = `/login?redirect=${encodeURIComponent('/kids-cartoon')}`
@@ -887,6 +899,12 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
               </div>
               <label className="kkc-toggle" data-kids-captions="1"><input type="checkbox" checked={captions} onChange={(e) => setCaptions(e.target.checked)} /><span><b>{t.captionsToggle}</b><small>{t.captionsHint}</small></span></label>
               {filmVoiceEnabled() && <FilmVoicePicker />}
+              {coraAllowed && character === 'cora' && duration === 35 && (
+                <label className="kkc-note" style={{display:'grid',gap:6,marginBlock:12}}>
+                  Cora &amp; Mia · Private cast reference (optional)
+                  <input type="file" ref={pairFile} accept="image/jpeg" style={{maxWidth:'100%'}} />
+                </label>
+              )}
               <div className="kkc-buy" data-kids-cost="1">
                 <p className="kkc-cost" data-enough={String(costLine.enough)}><i aria-hidden="true" />{costLine.text}</p>
                 {!semPlano && !visitante && costLine.enough !== false ? <BuyCreditsLink surface="kids_cartoon" idea={idea.trim() || null} onOpen={() => guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor)} /> : null /* KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — com saldo que paga: o link discreto; sem saldo, o aviso abaixo */}

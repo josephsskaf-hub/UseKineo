@@ -68,6 +68,29 @@ export interface KidsCharacter {
   /** Retrato do seletor. A arte da Cora usa uma rota privada. */
   portrait: string
 }
+// Only the request carries named companions. Never change the shared catalog.
+type StoryCharacter = KidsCharacter & { readonly companions?: ReadonlyMap<string, string> }
+
+const guestIntro = /(?<![\p{L}\p{M}])(\p{Lu}[\p{Ll}\p{M}]{1,19}),?\s+(?:(?:is|é|es)\s+)?(?:the|a|an|o|um|uma|la|el|un|una)\s+(?=([\p{L}\p{M}-]+(?:\s+[\p{L}\p{M}-]+){0,3}))/gu
+const species = /^(?:squirrel|chipmunk|rabbit|bunny|fox|dragon|dog|puppy|cat|kitten|bird|bear|cub|owl|mouse|hedgehog|raccoon|frog|turtle|deer|elephant|wolf|dinosaur|capybara|otter|duck|girl|boy|esquil(?:[oa](?:zinh[oa])?|inh[oa])|ardill(?:a|ita)|coelh(?:o|a|inho|inha)|conej(?:o|a|ito|ita)|raposa|zorr[oa]|dragão|dragón|cachorr(?:o|a|inho|inha)|perr(?:o|a|ito|ita)|gat(?:o|a|inho|inha|ito|ita)|pássaro|pájaro|urso|oso|coruja|búho|rato|ratón|elefante|lob[oa]|capivara|capibara|menin[oa]|niñ[oa])$/u
+const color = /^(?:golden|brown|red|white|black|blue|pink|orange|yellow|silver|gray|grey|green|dourad[oa]|dorad[oa]|marrom|marrón|castanh[oa]|castañ[oa]|branc[oa]|blanc[oa]|azul|roj[oa]|vermelh[oa])$/u
+const mood = /^(?:cheerful|playful|joyful|merry|alegre|juguet[oó]na?|brincalh(?:ão|ona))$/u
+const modifier = /^(?:tiny|little|small|baby|young|curious|friendly|happy|shy|pequen[oa]|pequeñ[oa])$/u
+
+export function narratedGuests(script: string, lead: string) {
+  const guests = new Map<string, string>()
+  for (const [, name, phrase] of script.matchAll(guestIntro)) {
+    if (name === lead || guests.has(name) || /^(?:Then|When|As|And|But|Once|With|Now|Suddenly|Soon|Finally|Even|At|In|On|Como|Com|Cuando|Quando|Então|Después|Depois|Pero|Con|En|Mas|Por|Para|Era|Foi|Uma|The)$/.test(name)) continue
+    const words = phrase.toLowerCase().split(/\s+/)
+    const at = words.findIndex(word => species.test(word))
+    if (at < 0 || at > 2 || !words.slice(0, at).every(word => color.test(word) || modifier.test(word) || mood.test(word))) continue
+    const kind = words.slice(0, at + (color.test(words[at + 1]) ? 2 : 1)).filter(word => !mood.test(word)).join(' ')
+    if (kind.length <= 32) guests.set(name, kind)
+  }
+  return guests
+}
+
+
 const CORA: KidsCharacter = {
   id: 'cora', name: 'Cora', kind: { en: 'Capybara cartographer', pt: 'Capivara cartógrafa', es: 'Capibara cartógrafa' },
   portrait: '/api/kids-cartoon/cora-portrait',
@@ -284,7 +307,7 @@ const escapaReDesenho = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') 
  * no roteiro fica no máximo UM coadjuvante (protagonista=false). Sai a ficha que leu o escolhido como outro ser (Leo = esquilo) e o
  * papel sem nome que é ele mesmo ("the little boy" numa história do Leo). Puro e idempotente.
  */ // KINEO-DESENHO-LEO-0111
-export function elencoDoDesenho(personagem: KidsCharacter, elenco: ReadonlyArray<FichaDoDesenho> | null | undefined): FichaDoDesenho[] { // KINEO-DESENHO-LEO-0111
+export function elencoDoDesenho(personagem: StoryCharacter, elenco: ReadonlyArray<FichaDoDesenho> | null | undefined): FichaDoDesenho[] { // KINEO-DESENHO-LEO-0111
   const t = KIDS_CHARACTER_TIPO[personagem.id] // KINEO-DESENHO-LEO-0111
   const folha = personagem.sheet.toLowerCase() // KINEO-DESENHO-LEO-0111
   const protagonista: FichaDoDesenho = { nome: personagem.name, nucleo: personagem.name, tipo: t.tipo, canonica: personagem.sheet, origem: 'autor', protagonista: true, genero: t.genero } // KINEO-DESENHO-LEO-0111
@@ -293,7 +316,23 @@ export function elencoDoDesenho(personagem: KidsCharacter, elenco: ReadonlyArray
     if (f.nome.toLowerCase() === personagem.name.toLowerCase() || f.canonica === personagem.sheet) return false // KINEO-DESENHO-LEO-0111 — o escolhido lido como outro ser
     if (/^the\s/i.test(f.nome) && new RegExp(`(?<![\\p{L}])${escapaReDesenho(String(f.nucleo ?? '').toLowerCase())}(?![\\p{L}])`, 'u').test(folha)) return false // KINEO-DESENHO-LEO-0111 — o papel sem nome que é ele mesmo
     return true // KINEO-DESENHO-LEO-0111
-  }).slice(0, 1).map((f) => ({ ...f, protagonista: false })) // KINEO-DESENHO-LEO-0111 — teto de 2 fichas da casa (PERSONAGEM_MAX_PERSONAGENS)
+  }).slice(0, 1).map((f): FichaDoDesenho => {
+    // The general parser may attach "brown capybara met Mia" to Mia.
+    // An explicit animal introduction after the exact name takes precedence.
+    const kind = personagem.companions?.get(f.nome)
+    if (!kind || /\b(?:girl|boy|menin[oa]|niñ[oa])\b/u.test(kind)) return { ...f, protagonista: false }
+    // Preserve a more detailed matching design, but freeze its identity before
+    // the literal-description pass can reassign the preceding subject to it.
+    if (f.tipo !== 'humano' && typeof f.canonica === 'string' && !/\brealistic\b/i.test(f.canonica) &&
+        f.canonica.toLowerCase().includes(kind) &&
+        !f.canonica.toLowerCase().includes(personagem.name.toLowerCase())) {
+      return { ...f, origem: 'autor', protagonista: false }
+    }
+    return {
+      ...f, nucleo: f.nome, tipo: /\b(?:dragon|dragão|dragón)\b/u.test(kind) ? 'criatura' : 'animal',
+      canonica: f.nome + ', ' + kind, origem: 'autor', genero: null, protagonista: false,
+    }
+  }) // KINEO-DESENHO-LEO-0111 — teto de 2 fichas da casa (PERSONAGEM_MAX_PERSONAGENS)
   return [protagonista, ...secundarios] // KINEO-DESENHO-LEO-0111
 } // KINEO-DESENHO-LEO-0111
 
@@ -385,7 +424,7 @@ export function travarDesenhoInfantil(prompt: string, i: { personagem: KidsChara
 export type DesenhoInfantil =
   | { ativo: false; recusa: null }
   | { ativo: false; recusa: { status: number; reason: string; error: string } }
-  | { ativo: true; recusa: null; personagem: KidsCharacter; ficha: string; estilo: typeof KIDS_STYLE_ANCHOR }
+  | { ativo: true; recusa: null; personagem: StoryCharacter; ficha: string; estilo: typeof KIDS_STYLE_ANCHOR }
 export function desenhoInfantilDoPedido(i: { raw: unknown; engine: unknown; duration: unknown; aberto: boolean; texto: string; coraAllowed?: boolean }): DesenhoInfantil {
   if (i.raw === undefined || i.raw === null || i.raw === '') return { ativo: false, recusa: null }
   if (!i.aberto) return { ativo: false, recusa: { status: 404, reason: 'kids_cartoon_off', error: 'Kids cartoons are not available yet. Nothing was charged.' } }
@@ -395,7 +434,9 @@ export function desenhoInfantilDoPedido(i: { raw: unknown; engine: unknown; dura
   if (engine !== KIDS_CARTOON_ENGINE) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_engine', error: 'Kids cartoons are made on Seedance 1.5. Nothing was charged.' } }
   if (!isKidsCartoonDuration(i.duration)) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_duration', error: 'Kids cartoons are 15 or 35 seconds long. Nothing was charged.' } }
   if (kidsContentRefusal(i.texto)) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_content', error: KIDS_REFUSAL_MESSAGE.en } }
-  return { ativo: true, recusa: null, personagem, ficha: personagem.sheet, estilo: KIDS_STYLE_ANCHOR }
+  const companions = personagem.id === 'cora' && i.coraAllowed && i.duration === 35 ? narratedGuests(i.texto, personagem.name) : new Map<string, string>()
+  const lead = companions.size ? { ...personagem, companions } : personagem
+  return { ativo: true, recusa: null, personagem: lead, ficha: personagem.sheet, estilo: KIDS_STYLE_ANCHOR }
 }
 
 // ── o selo de IA na legenda de postagem ──────────────────────────────────────────────────────────────────────────

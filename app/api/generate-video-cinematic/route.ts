@@ -1,3 +1,4 @@
+import { checkedPair } from '@/lib/kidsCartoon/pair1312'
 import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople' // KINEO-FAMOSO-FORA-DO-TEXTO-2511
 import { narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 // Push #315 — Cinematic Mode: fal.ai Wan 2.1 AI video generation.
@@ -1995,6 +1996,13 @@ async function manipularPost(req: NextRequest) {
     if ((body as { kids_cartoon?: unknown }).kids_cartoon === 'cora' && !isConfirmedFounder(user)) {
       return NextResponse.json({ error: 'Not found.', charged: false }, { status: 404 })
     }
+    const pairBody = body as { cartoon_pair_frame?: unknown; kids_cartoon?: unknown }
+    const privatePair = pairBody.cartoon_pair_frame === undefined ? null
+      : checkedPair(pairBody.cartoon_pair_frame, isConfirmedFounder(user), pairBody.kids_cartoon, body.duration, body.prompt)
+    if (pairBody.cartoon_pair_frame !== undefined && !privatePair) {
+      return NextResponse.json({ error: 'Choose the approved cast image and identify Mia as a squirrel in the story. Nothing was charged.', charged: false }, { status: 422 })
+    }
+    delete pairBody.cartoon_pair_frame
     const kidsSemPlano = await kidsRecusaSemPlano({ raw: (body as { kids_cartoon?: unknown }).kids_cartoon, kidsOrder: (body as { kids_order?: unknown }).kids_order, userId: user.id, email: user.email, generationId, engine: body.engine, duration: Number(body.duration), language: body.language }) // KINEO-CARTOON-SO-PLANO-0411
     if (kidsSemPlano) { void writeServerEvent({ name: 'kids_cartoon_refused', userId: user.id, path: '/api/generate-video-cinematic', metadata: { reason: kidsSemPlano.corpo.reason, charged: false } }); return NextResponse.json(kidsSemPlano.corpo, { status: kidsSemPlano.status }) } // KINEO-CARTOON-SO-PLANO-0411
     // KINEO-H3-2026-08-19 — o H3 é uma FAMÍLIA do caminho Hollywood, não um
@@ -9363,6 +9371,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         geminiTentadoAssinante0712 = true
         const papel0712 = (kling4Timing as { papelVisual2411?: (plano: string) => string }).papelVisual2411
         despachoFalaLongaAssinante0712 = await despacharOmniMultiBloco0612({
+          ...(privatePair && { privatePair }),
           modo: 'public',
           casaExata: casaExata0212,
           guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo
@@ -9457,6 +9466,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         ? despachoFalaLongaAssinante0712
         : !kling4Trial?.job && viaMultiBloco0612.ativa
       ? await despacharOmniMultiBloco0612({
+          ...(privatePair && { privatePair }),
           modo: viaMultiBloco0612.modoDespacho,
           casaExata: casaExata0212,
           guias0812: guiasOmniMultiBloco1112, // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 (era casaExata0212)
