@@ -57,9 +57,6 @@ export const CARTOON_CAIXA_CSS = `
 .cx-rosto[aria-pressed="true"] img{border-color:var(--rc-accent)}
 .cx-rosto:disabled{opacity:.5;cursor:not-allowed}
 .cx-tela[data-create-shell="cartoon"] .cx-menu{width:330px}
-.cx-quem{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:13px;color:var(--rc-body)}
-.cx-quem img{width:32px;height:32px;border-radius:50%;object-fit:cover}
-.cx-quem b{color:var(--rc-text)}
 .cx-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .cx-acao{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--rc-line);background:var(--rc-input);color:var(--rc-text);font-size:13px;font-weight:600;cursor:pointer}
 .cx-acao:hover{border-color:var(--rc-accent)}
@@ -70,12 +67,76 @@ export const CARTOON_CAIXA_CSS = `
 .cx-debaixo:empty{display:none}
 .cx-sala{border:1px solid var(--rc-line);border-radius:22px;background:var(--rc-card);padding:18px}
 .recreate.cx-tela.edition-palette.site-film-edition[data-create-shell="cartoon"] .cx-corpo::before{content:'Your cartoon story'}
-.recreate.cx-tela.edition-palette.site-film-edition[data-create-shell="cartoon"][data-cartoon-etapa="review"] .cx-corpo::before{content:'Your story · edit anything, the narrator reads it as written'}
+
 .recreate.cx-tela.edition-palette.site-film-edition .cx-foto-avatar{border-color:color-mix(in srgb,var(--sp-action,#e9a74b) 70%,transparent)}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-rosto[aria-pressed="true"] img{border-color:var(--sp-action,#e9a74b)}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-sala{background:rgba(18,18,20,.78);border-color:rgba(255,255,255,.1)}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-acao{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:rgba(242,240,235,.88)}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-acao:hover{border-color:var(--sp-action,#e9a74b)}
+/* The review uses the selected portrait, never unrelated footage. */
+.recreate.cx-tela[data-cartoon-etapa="review"] {
+  --paper:var(--sp-paper,var(--rc-card)); --ink:var(--sp-text,var(--rc-text));
+  --quiet:var(--sp-muted,var(--rc-body)); --line:color-mix(in srgb,var(--ink) 17%,transparent);
+  --field:color-mix(in srgb,var(--ink) 5%,var(--paper));
+  --reading:system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--sp-base,var(--rc-bg)); color:var(--ink);
+}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area {
+  display:grid;grid-template-columns:minmax(0,680px) minmax(0,430px);align-items:stretch;
+  max-width:1220px;justify-content:center;gap:clamp(24px,4vw,64px);padding:clamp(24px,6vh,72px) 36px;
+}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-coluna {grid-area:1/1;align-self:center}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-titulo {
+  color:var(--ink);font:650 clamp(26px,3.2vw,44px)/1.13 var(--reading);
+  letter-spacing:-.038em;text-shadow:none;margin:0 0 18px;text-wrap:balance
+}
+.toon-cover{position:relative;grid-area:1/2;min-height:500px;overflow:hidden;border-radius:26px;background:#17191c;margin:0}
+.toon-cover img,.toon-cover::after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 44%}
+.toon-cover::after{content:'';background:linear-gradient(0deg,rgba(7,10,17,.92),transparent 42%)}
+.toon-cover figcaption{position:absolute;z-index:1;bottom:28px;left:28px;color:white;display:grid;gap:5px;font:550 16px/1.28 var(--reading)}
+.toon-cover strong{font:500 56px/1.05 Georgia,serif;letter-spacing:-.04em}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-caixa {
+  padding:20px;border:1px solid var(--line);background:var(--paper);box-shadow:0 8px 36px #1014200c;
+  font:400 16px/1.5 var(--reading);backdrop-filter:none
+}
+.recreate.cx-tela.edition-palette.site-film-edition[data-create-shell="cartoon"][data-cartoon-etapa="review"] .cx-area .cx-corpo::before{content:none}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-caixa textarea.cx-texto {
+  font:400 18px/1.56 var(--reading);letter-spacing:normal;color:var(--ink);caret-color:var(--ink);
+  min-height:154px;max-height:360px;resize:vertical;scrollbar-width:thin;scrollbar-color:var(--quiet) transparent
+}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-corpo {
+  padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--field)
+}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-corpo:focus-within{outline:2px solid var(--sp-action,var(--rc-accent))}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-caixa textarea.cx-texto::placeholder{color:var(--quiet)}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area :is(.cx-chip,.cx-acao) {
+  color:var(--ink);background:transparent;border-color:var(--line);font:550 14px/1.25 var(--reading);min-height:44px
+}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area :is(.cx-chip,.cx-acao):hover{background:var(--field)}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area :is(.cx-base,.cx-acoes){gap:8px;border-color:var(--line)}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area :is(.cx-conta,.cx-confianca,.toon-info){color:var(--quiet);font:450 14px/1.45 var(--reading)}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-custo-linha[data-enough="true"]{color:var(--ink)}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-custo-linha{font-size:14px;line-height:1.45}
+.recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-confianca li{background:transparent;color:var(--quiet);padding:0;border:none;font-size:13px}
+.toon-info{margin-top:4px}
+.toon-info summary{cursor:pointer;padding:8px 0;width:fit-content}
+.toon-info p{margin:4px 0}
+@media(max-width:900px) {
+ .recreate.cx-tela[data-cartoon-etapa="review"] .cx-area{grid-template-columns:minmax(0,680px);gap:16px;padding:14px 14px 44px}
+ .toon-cover{grid-area:1/1;min-height:0;height:clamp(128px,18svh,205px);border-radius:18px}
+ .toon-cover img{width:70%;left:auto;object-position:50% 40%}
+ .toon-cover::after{background:linear-gradient(90deg,#11141b 31%,rgba(17,20,27,.9) 38%,transparent 72%)}
+ .toon-cover figcaption{left:18px;bottom:18px;font-size:14px}
+ .toon-cover strong{font-size:36px}
+ .recreate.cx-tela[data-cartoon-etapa="review"] .cx-coluna{grid-area:2/1}
+ .recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-titulo{margin:0 0 12px;font-size:25px}
+ .recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-caixa{padding:12px}
+ .recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-corpo{padding:12px}
+ .recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-caixa textarea.cx-texto{font-size:17px;max-height:clamp(154px,23svh,275px)}
+ .recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-base{margin-top:10px;padding-top:10px;flex-wrap:wrap}
+ .recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-gerar{padding-inline:14px}
+ .recreate.cx-tela[data-cartoon-etapa="review"] .cx-area .cx-acao{padding-inline:10px}
+}
 @media(max-width:640px){.cx-foto-avatar{border-radius:50%}.cx-tela[data-create-shell="cartoon"] .cx-menu{width:auto}}
 `
 
@@ -90,6 +151,11 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   useEffect(() => { void trackClosedEvent(CREATE_EVENTS.tabViewed, { tab: 'cartoon', box: 'caixa_nova' }) }, [])
 
   const revisando = k.reviewing
+  const review = {
+    en: { title: 'Edit your story', info: 'Narration & guidelines' },
+    pt: { title: 'Edite sua história', info: 'Narração e orientações' },
+    es: { title: 'Edita tu historia', info: 'Narración y pautas' },
+  }[k.ideaLang]
   const world = !revisando && !k.renderView ? worldFor(k.character) : undefined
   const [previous, setPrevious] = useState<{ idea: string; ideaId: KidsIdeaId | null } | null>(null)
   const isPath = world?.paths.some(path => path.idea === k.idea)
@@ -189,8 +255,6 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
 
   const ideias = revisando
     ? <div data-kids-story="1">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <p className="cx-quem"><img src={k.char.portrait} alt="" /><span><b>{k.char.name}</b> · {k.duration} s · {k.languageLabel}</span></p>
       <div className="cx-acoes">
         {!importedStory && <button type="button" className="cx-acao" onClick={() => { void k.write() }}>{k.t.again}</button>}
         <button type="button" className="cx-acao" onClick={k.backToIdea}>{k.t.back}</button>
@@ -208,7 +272,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     </div> : null
 
   const depoisDosAjustes = revisando
-    ? <><p className="cx-linha-filme">{k.t.storyHint} {k.t.rules}</p>
+    ? <><details className="toon-info"><summary>{review.info}</summary><p>{k.t.storyHint}</p><p>{k.t.rules}</p></details>
       {k.pairInput}
       <p className="cx-custo-linha" data-kids-cost="1" data-enough={String(k.costLine.enough)}><i aria-hidden="true" />{k.costLine.text}</p></>
     : <><p className="cx-linha-filme" data-cx-linha-filme="">{`${k.languageLabel} narration · captions ${k.captions ? 'on' : 'off'} · review first`}</p>{k.series}</>
@@ -235,20 +299,25 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     data-kids-cartoon="template" data-stage={k.stage} data-cartoon-etapa={revisando ? 'review' : k.renderView ? 'render' : 'idea'}>
     {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
     <style dangerouslySetInnerHTML={{ __html: CARTOON_CAIXA_CSS + (k.renderView ? KIDS_TEMPLATE_CSS : '') }} />
-    {siteNovoActive && !world && <FundoDeCinema />}
+    {siteNovoActive && !world && !revisando && <FundoDeCinema />}
     <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="cartoon" showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} />{signedIn && <CreateNavConta />}</header>
     <div className="cx-area" data-cartoon-world={world?.id} data-film-reference={world?.id}>
       {world && <FilmReferencePlayer key={world.id} film={{
         id: world.id, title: world.title, poster: k.char.portrait,
         src: k.char.portrait.replace('/posters/', '/previews/').replace(/\.webp$/, '.mp4'),
       }} />}
+      {revisando && <figure className="toon-cover">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={k.char.portrait} alt="" />
+        <figcaption><strong>{k.char.name}</strong><span>{k.duration} s · {k.languageLabel}</span></figcaption>
+      </figure>}
       <div className="cx-coluna">
         {!revisando && !k.renderView && !k.sequel && <CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={chooseLead} />}
         {k.renderView ? <section className="cx kkc" aria-labelledby="cx-titulo">
           <h1 id="cx-titulo" className="cx-titulo">{CAIXA_NOVA_TITULO}</h1>
           <div className="cx-sala">{k.estreia}</div>
         </section> : <CaixaDeCriar
-          titulo={k.sequel ? (k.ideaLang === 'pt' ? 'Próximo episódio' : k.ideaLang === 'es' ? 'Próximo episodio' : 'Next episode') : world ? `What happens to ${k.char.name}?` : CAIXA_NOVA_TITULO}
+          titulo={revisando ? review.title : k.sequel ? (k.ideaLang === 'pt' ? 'Próximo episódio' : k.ideaLang === 'es' ? 'Próximo episodio' : 'Next episode') : world ? `What happens to ${k.char.name}?` : CAIXA_NOVA_TITULO}
           texto={revisando ? k.script : textoDaIdeia}
           aoEscrever={revisando ? (v => k.setScript(v.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS))) : escreverIdeia}
           caixaRef={caixaRef}
@@ -260,14 +329,14 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
           ideias={ideias}
           depoisDosAjustes={depoisDosAjustes}
           gerar={gerar}
-          confianca={CAIXA_NOVA_CARTOON_CONFIANCA}
+          confianca={revisando ? CAIXA_NOVA_CARTOON_CONFIANCA.slice(1) : CAIXA_NOVA_CARTOON_CONFIANCA}
           nota={debaixo}
           exemplos={revisando ? [] : exemplos} exemplosComTitulo exemplosTitulo={CAIXA_NOVA_EXEMPLOS_TITULO} exemplosDica={CAIXA_NOVA_EXEMPLOS_DICA}
           exemploAtivo={ativo?.id ?? null} aoEscolherExemplo={escolherExemplo}
         />}
         {k.episodios}
       </div>
-      {!world && palco ? <aside className="cx-palco" aria-label="Cartoon example">
+      {!world && !revisando && palco ? <aside className="cx-palco" aria-label="Cartoon example">
         <header className="cx-palco-caption">
           <span className="cx-palco-tag">Cartoon example</span>
           <h2 className="cx-palco-nome">{palco.title}</h2>
