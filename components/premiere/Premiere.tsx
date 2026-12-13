@@ -226,6 +226,7 @@ export function PremiereStage(props: {
             <div className={s.barFill} style={{ width: `${Math.max(5, pctPalco)}%` }} />{/* KINEO-PRONTO-NO-AR-0112 [Gemini 01/12] — piso de 5% (só o desenho; aria-valuenow segue o número real) */}
           </div>
         )}
+        {props.notify !== false && <div className={s.palcoRodape}><PremiereNotify surface={surface} /></div>}
         {props.afterTitle}
         {grande ? (
           <div className={s.palcoGrande} style={ratio} data-capa-limpa={limpa(grande) ? '' : undefined}>
@@ -247,11 +248,6 @@ export function PremiereStage(props: {
           </ul>
         )}
         {props.children}
-        <div className={s.palcoRodape}>
-          {props.notify !== false && <PremiereNotify surface={surface} />}
-          {/* KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — "What best describes you?" saiu da espera do Filme; o componente, o evento
-              e a chave continuam (a pergunta pode voltar em outro lugar) */}
-        </div>
         {props.footnote ? <p className={s.foot}>{props.footnote}</p> : null}
       </section>
     )

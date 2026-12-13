@@ -486,6 +486,7 @@ import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 // estava VISÍVEL dentro do modal e perdeu para a grade de planos da mesma caixa.
 import CardEntryDoor from '@/components/CardEntryDoor'
 import { estrelaDisponivelNoMotor } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-DO-FILME-2026-09-29
+import { scheduleProgressCheck } from '@/lib/scheduleProgressCheck'
 import { intervaloDePoll, POLL_RAPIDO_FILME_MS } from '@/lib/pollingRapido' // KINEO-FILME-RAPIDO-1710 · polling — cenas e montagem a cada 2,5 s nos 2 primeiros minutos (linha própria)
 import { useTrocaDoLinkDoBucket } from '@/lib/useTrocaDoLink' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — "pronto" na hora; o link troca para o bucket depois (linha própria)
 import FirstFilmRedoHint from '@/components/video/FirstFilmRedoHint' // KINEO-REFAZER-GRATIS-2810 — "Something off? Redo any scene for free on your first film." acima do player (só no primeiro filme)
@@ -5346,6 +5347,7 @@ export default function GenerateClient({
     if (falRequestIds.length === 0) return
     if (!generationId) return
     let cancelled = false
+    let stopWake: (() => void) | undefined
     const pollStartedAt = Date.now()
 
     // KINEO-RENDER-FANTASMA-2026-08-14 — todo reagendamento passa por aqui, e é
@@ -5367,7 +5369,11 @@ export default function GenerateClient({
         setPhase('failed')
         return
       }
-      pollTimerRef.current = setTimeout(pollFal, delayMs)
+      const pending = scheduleProgressCheck(() => {
+        if (!cancelled && pollTimerRef.current === pending.timer) void pollFal()
+      }, delayMs, falPollErrorsRef.current === 0)
+      pollTimerRef.current = pending.timer
+      stopWake = pending.cancel
     }
 
     async function pollFal() {
@@ -5588,6 +5594,7 @@ export default function GenerateClient({
     pollTimerRef.current = setTimeout(pollFal, POLL_RAPIDO_FILME_MS) // KINEO-FILME-RAPIDO-1710 · polling — era: setTimeout(pollFal, 4000)
     return () => {
       cancelled = true
+      stopWake?.()
       if (pollTimerRef.current) { clearTimeout(pollTimerRef.current); pollTimerRef.current = null }
     }
   }, [phase, falRequestIds, generationId])
@@ -7265,6 +7272,7 @@ export default function GenerateClient({
   useEffect(() => {
     if (phase !== 'composing' || !renderId) return
     let cancelled = false
+    let stopWake: (() => void) | undefined
     const pollStartedAt = Date.now()
 
     // KINEO-COMPOSE-SEM-PRAZO-2026-08-15 — TODO reagendamento deste loop passa
@@ -7295,7 +7303,11 @@ export default function GenerateClient({
         setPhase('failed')
         return
       }
-      pollTimerRef.current = setTimeout(poll, delayMs)
+      const pending = scheduleProgressCheck(() => {
+        if (!cancelled && pollTimerRef.current === pending.timer) void poll()
+      }, delayMs, composingPollErrorsRef.current === 0)
+      pollTimerRef.current = pending.timer
+      stopWake = pending.cancel
     }
 
     async function poll() {
@@ -7477,6 +7489,7 @@ export default function GenerateClient({
     pollTimerRef.current = setTimeout(poll, 1500)
     return () => {
       cancelled = true
+      stopWake?.()
       if (pollTimerRef.current) {
         clearTimeout(pollTimerRef.current)
         pollTimerRef.current = null
@@ -18088,7 +18101,7 @@ export default function GenerateClient({
               {/* KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere). */}
               <PremiereStage
                 surface="film"
-                notify={false}
+                notify={Boolean(initialUserId && generationAttemptRef.current)}
                 layout="palco"
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
                 status={premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}

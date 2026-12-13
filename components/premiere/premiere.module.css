@@ -71,8 +71,10 @@
 .palcoDesfocado [data-capa-limpa] img, .palcoDesfocado [data-capa-limpa] video { filter: none; transform: none; }
 .palcoSelo { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 2; white-space: nowrap; padding: 5px 10px; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 11px; font-weight: 650; }
 .palco .foot { color: var(--rc-body, var(--text)); font-size: 13px; line-height: 1.5; }
-.palcoRodape { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; text-align: left; padding-top: 12px; border-top: 1px solid var(--border); }
-.palcoRodape .btn { min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.palcoRodape { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; text-align: left; }
+.palcoRodape:empty { display: none; }
+.palcoRodape .notifyDecline { min-height: 44px; }
+.palcoRodape .btn { min-height: 44px; padding: 6px 12px; font-size: 13px; }
 /* KINEO-FILME-PRONTO-0912 — convite discreto de aviso, com a recusa ao lado (texto pequeno, sem borda) */
 .notifyInvite { display: inline-flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
 .notifyDecline { background: transparent; border: 0; padding: 6px 4px; font-size: 12px; color: var(--muted2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }

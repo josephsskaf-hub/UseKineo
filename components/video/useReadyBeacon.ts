@@ -162,7 +162,8 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
 
     originalRef.current = document.title
     const removeBadge = badgeFavicon ? addReadyFavicon() : () => {}
-    let alterna = false
+    document.title = titulo
+    let alterna = true
     timerRef.current = setInterval(() => {
       alterna = !alterna
       document.title = alterna ? titulo : (originalRef.current ?? 'Kineo')

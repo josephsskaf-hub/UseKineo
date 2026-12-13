@@ -35,6 +35,7 @@ import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry' // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — "Buy credits" para o assinante com qualquer saldo
 import SubscriberUpgradeNudge from '@/components/billing/SubscriberUpgradeNudge' // KINEO-RECARGA-DESENHO-1211 — o aviso do assinante sem saldo (recarga/troca), o MESMO do Studio
+import { scheduleProgressCheck } from '@/lib/scheduleProgressCheck'
 import { PremiereResult, PremiereStage, usePremiereBeacon, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { STUDIO_KIT_CSS } from '@/components/studioKit' // KINEO-CARTOON-TELA-0411 — a mesma pilha de estilos do /ads/v2
@@ -531,11 +532,16 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         setStage('clips')
         const started = Date.now()
         let urls: string[] | null = null
+        let delay = 2500
+        let healthy = true
         while (alive.current && !urls) {
           if (Date.now() - started > CLIPS_DEADLINE_MS) { save(null, r.character); fail('This is taking far longer than usual. Your credits are returned automatically if it does not finish.', 'clips_deadline'); return }
-          await sleep(POLL_MS)
+          await new Promise<void>(resolve => scheduleProgressCheck(resolve, delay, healthy))
+          if (!alive.current) return
+          delay = POLL_MS
           const q = `ids=${encodeURIComponent(JSON.stringify(r.ids))}${r.model ? `&model=${encodeURIComponent(r.model)}` : ''}${r.models.length ? `&models=${encodeURIComponent(JSON.stringify(r.models))}` : ''}&generationId=${encodeURIComponent(r.generationId)}`
           const s = await fetch(`/api/cinematic-clip-status?${q}`, { cache: 'no-store' }).then(async (x) => ({ ok: x.ok, status: x.status, data: await x.json().catch(() => ({})) as Record<string, unknown> })).catch(() => null)
+          healthy = Boolean(s?.ok)
           if (!s) continue
           if (!s.ok) {
             if (s.status === 502) { save(null, r.character); fail(typeof s.data.error === 'string' ? s.data.error : 'The scenes could not be drawn. Your credits were refunded automatically.', 'clips_502'); return }
@@ -585,10 +591,15 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       const started = Date.now()
       const q = new URLSearchParams({ quality: r.quality, resume: '1', rapido: '1', duration: String(r.duration), topic: r.script.slice(0, 500) })
       if (r.caption) q.set('ytdesc', r.caption.slice(0, 600))
+      let delay = 1500
+      let healthy = true
       while (alive.current) {
         if (Date.now() - started > COMPOSE_DEADLINE_MS) { save(null, r.character); fail('This is taking far longer than usual. You will find the cartoon in your library when it finishes.', 'compose_deadline'); return }
-        await sleep(POLL_MS)
+        await new Promise<void>(resolve => scheduleProgressCheck(resolve, delay, healthy))
+        if (!alive.current) return
+        delay = POLL_MS
         const s = await fetch(`/api/compose/status/${encodeURIComponent(r.renderId as string)}?${q.toString()}`, { cache: 'no-store' }).then(async (x) => ({ ok: x.ok, status: x.status, data: await x.json().catch(() => ({})) as Record<string, unknown> })).catch(() => null)
+        healthy = Boolean(s?.ok)
         if (!s) continue
         if (s.ok && s.data.phase === 'done' && typeof s.data.final_video_url === 'string' && s.data.final_video_url) {
           save(null, r.character)
