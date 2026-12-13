@@ -132,7 +132,7 @@ export async function loadLibraryCinemaData(
 
   // One lookup for the most recent delivery. Older films are resolved on selection.
   const latestRow = rawRows[films.indexOf(latest)]
-  latest.cartoon = await readCartoonMemory(reader, userId, latestRow.render_id, svcKey, coraAllowed)
+  latest.cartoon = latest.canCheckCartoon ? await readCartoonMemory(reader, userId, latestRow.render_id, svcKey, coraAllowed) : null
   if (latest.cartoon) return { films, episode2: null, balance, loadError: false }
 
   let written: ReturnType<typeof lerGravado> = null

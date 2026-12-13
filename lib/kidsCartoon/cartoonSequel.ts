@@ -25,12 +25,19 @@ export function cartoonMemory(input: Input, coraAllowed = false): CartoonMemory 
   if (!lead || typeof script !== 'string' || !script.trim() || typeof captions !== 'boolean' ||
       !isKidsCartoonDuration(duration) || !isKidsCartoonLanguage(language)) return null
   const lines = script.trim().split(/(?<=[.!?])\s+|(?<=[。！？])\s*|\n+/u).filter(Boolean)
-  const last = lines.slice().reverse().find(line => !/[?？]$/.test(line) && !/^(?:the end|fim|fin)[.!]?$/i.test(line))
+  const action = lines.filter(line => !/[?？]$/.test(line) && !/^(?:the end|fim|fin)[.!]?$/i.test(line))
+  const closing = action.at(-1) ?? ''
+  const lesson = /^(?:kindness|sharing|friendship|together we|always remember|a amizade|a bondade|dividir é|la amistad|la bondad|compartir es)\b|\b(?:learn(?:ed|t)|aprendeu|aprenderam|aprendió|aprendieron) (?:that|que)\b/iu
+  const last = action.length > 1 && lesson.test(closing) ? action.at(-2) : closing
   if (!last?.trim()) return null
   const cast = [lead.id]
   const words = new Set(script.match(/[\p{L}\p{M}]+/gu))
   for (const friend of cartoonCharacters(coraAllowed)) {
-    if (friend.id !== lead.id && words.has(friend.name)) cast.push(friend.id)
+    if (friend.id === lead.id || !words.has(friend.name)) continue
+    // In Portuguese a paper kite is also called “pipa”. It isn't a pumpkin guest.
+    if (friend.id === 'pipa' && language === 'pt' && /\bpipa (?:de papel|voa|voou)\b/i.test(script) &&
+        !/abóbora|chapéu/i.test(script)) continue
+    cast.push(friend.id)
   }
   return { character: lead.id, cast, ending: last.replace(/\s+/g, ' ').trim(), duration, language, captions }
 }
@@ -117,13 +124,16 @@ function storyPaths(ending: string) {
 export function nextCartoonIdeas(memory: CartoonMemory, ui: Local) {
   const paths = storyPaths(memory.ending)
   const lang = memory.language === 'pt' || memory.language === 'es' ? memory.language : 'en'
-  const cast = memory.cast.map(id => kidsCharacter(id, true)!.name).join(' & ')
+  const cast = memory.cast.map((id, i) => {
+    const friend = kidsCharacter(id, true)!
+    return i > 0 && memory.cast.length <= 3 ? friend.name + ' (' + friend.kind[lang].toLowerCase() + ')' : friend.name
+  }).join(' & ')
   const stem = { en: 'Continue with', pt: 'Continue com', es: 'Continúa con' }[lang] + ' ' + cast + '. '
   return paths[ui].map(([title, hint], index) => {
     const beat = stem + paths[lang][index][1]
     // Spend the character budget on cast and plot first. Preserve the tail even in CJK.
     const cap = KIDS_IDEA_MAX_CHARS - beat.length - 1
-    const tail = memory.ending.length > cap ? '…' + memory.ending.slice(1 - cap).replace(/^[\uDC00-\uDFFF]/, '') : memory.ending
+    const tail = memory.ending.length > cap ? '…' + memory.ending.slice(1 - cap).replace(/^[\uDC00-\uDFFF]/, '').trimStart() : memory.ending
     return { title, hint, idea: tail + '\n' + beat, beat, tail }
   })
 }

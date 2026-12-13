@@ -271,9 +271,10 @@ export default function LibraryCinema0912({
   }, [films, filteredFilms, selectedId])
 
   const lookupId = own && activeFilm?.canCheckCartoon && activeFilm.cartoon === undefined &&
-    activeFilm.duration !== 60 ? activeFilm.id : null
+    activeFilm.status === 'completed' ? activeFilm.id : null
   const cacheKey = lookupId ? JSON.stringify([ownerId, lookupId]) : ''
   const checking = Boolean(lookupId && cartoons[cacheKey] === undefined)
+  const hideFilmActions = checking || Boolean(!own && (activeFilm?.cartoon || activeFilm?.canCheckCartoon))
   const cartoon = own ? activeFilm?.cartoon ?? cartoons[cacheKey] : null
   useEffect(() => {
     if (!lookupId || !checking) return
@@ -569,7 +570,7 @@ export default function LibraryCinema0912({
                 Created {formatRelativeDate(activeFilm.created_at)}
                 {films.length > 1 ? ` · Selected from ${films.length} films` : ''}
               </p>
-              {activeFilm.topic && activeFilm.topic.trim() !== activeFilm.title.trim() && (
+              {activeFilm.topic && !(cartoon && activeFilm.topic.includes(cartoon.ending)) && activeFilm.topic.trim() !== activeFilm.title.trim() && (
                 <p className="klib0912-stage-topic">{activeFilm.topic}</p>
               )}
             </div>
@@ -591,7 +592,7 @@ export default function LibraryCinema0912({
               >
                 ↗ Share
               </button>
-              {!cartoon && !checking && <Link
+              {!cartoon && !hideFilmActions && <Link
                 href={buildRemakeHref(activeFilm)}
                 className="klib0912-act-btn"
                 onClick={() =>
@@ -605,7 +606,7 @@ export default function LibraryCinema0912({
               <CartoonSequel surface="library" memory={cartoon} onChoose={openCartoon} />
             )}
             {cartoon && draftError === activeFilm.id && <p role="alert">Allow browser storage to open this idea in Cartoon.</p>}
-            {!cartoon && !checking && LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
+            {!cartoon && !hideFilmActions && LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
               <FilmNextSteps videoId={activeFilm.id} title={activeFilm.title} surface="library"
                 engine={activeFilm.quality_mode} duration={activeFilm.duration}
                 showContinue={!activeHasEpisodeHero || ep2Model?.needsPlan === true}
@@ -755,7 +756,7 @@ export default function LibraryCinema0912({
                       >
                         ↗ Share
                       </button>
-                      {!(film.cartoon || cartoons[JSON.stringify([ownerId, film.id])]) && <Link
+                      {!film.cartoon && (!film.canCheckCartoon || film.cartoon === null || (own && cartoons[JSON.stringify([ownerId, film.id])] === null)) && <Link
                         href={buildRemakeHref(film)}
                         className="klib0912-mini-btn"
                         onClick={() =>

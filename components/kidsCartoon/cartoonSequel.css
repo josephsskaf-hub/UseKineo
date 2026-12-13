@@ -48,3 +48,23 @@ html[data-theme="light"] .kcs12 {
   .kcs12 button.kcs12-choice {padding:10px; gap:9px}
   .kcs12 .kcs12-icon {width:33px; height:38px}
 }
+
+/* Don't nest the finished cartoon in two padded cards. Keep the video,
+   download and choices on one readable column on a phone. */
+.kkc-sec[data-kids-render="done"]:has(.kcs12) {
+  background:none; border:0; padding:0;
+}
+.kkc-sec[data-kids-render="done"]:has(.kcs12) > .kkc-who { padding:0 3px }
+@media (max-width:540px) {
+  .kkc-sec[data-kids-render="done"]:has(.kcs12) [aria-label="Premiere"] {
+    padding:13px; margin-inline:-9px;
+  }
+}
+
+.klib0912-stage-info:has(.kcs12) .klib0912-stage-actions {grid-template-columns:minmax(0, 1.8fr) minmax(0, 1fr)}
+.klib0912-stage-info:has(.kcs12) .klib0912-act-btn.is-primary {grid-column:auto}
+.klib0912-stage-info .kcs12 {margin-top:0}
+@media (min-width:821px) {
+  .klib0912-stage:has(.kcs12) .klib0912-stage-screen { max-height:none }
+  .klib0912-stage:has(.kcs12) .klib0912-stage-video { position:absolute;inset:0; max-height:none }
+}

@@ -90,6 +90,7 @@ function newGenerationId(): string {
 /** O que precisa sobreviver a um recarregar de página (só dados do próprio pedido; nada de segredo). */
 interface KidsRender {
   generationId: string
+  deliveredLanguage?: KidsCartoonLanguage
   captionChoice?: boolean
   ownerId?: string
   voice_mode?: FilmVoiceMode
@@ -499,7 +500,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       if (data.generationId !== generationId) { fail('We could not verify this cartoon. Nothing was composed — please try again.', 'generation_id_mismatch'); return }
       const ids = Array.isArray(data.fal_request_ids) ? data.fal_request_ids.map((x) => (typeof x === 'string' ? x : null)) : []
       const r: KidsRender = {
-        generationId, ownerId: actor ?? undefined, captionChoice: captions, startedAt: Date.now(), script: texto, caption, character, language, duration, ids,
+        deliveredLanguage: isKidsCartoonLanguage(data.language) ? data.language : language, captionChoice: captions,
+        generationId, ownerId: actor ?? undefined, startedAt: Date.now(), script: texto, caption, character, language, duration, ids,
         ...voiceModeFields('narrator'),
         model: typeof data.fal_model === 'string' ? data.fal_model : '',
         models: Array.isArray(data.fal_models) ? data.fal_models.filter((m): m is string => typeof m === 'string') : [],
@@ -592,7 +594,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           save(null, r.character)
           setDeliveredEnding(actor && r.ownerId === actor ? r.captions.filter(line => line.trim()).at(-1)?.trim() ?? '' : null)
           if (actor && r.ownerId === actor) {
-            setDeliveredCartoon(cartoonMemory({ character: r.character, language: r.language, duration: r.duration,
+            setDeliveredCartoon(cartoonMemory({ character: r.character, language: r.deliveredLanguage ?? r.language, duration: r.duration,
               captions: r.captionChoice ?? true, script: r.voiceover || r.script }, coraAllowed))
           }
           setVideoUrl(s.data.final_video_url); setComposePct(100); setStage('done')
