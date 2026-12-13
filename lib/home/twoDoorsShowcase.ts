@@ -134,5 +134,7 @@ export function showcaseEditorHref(kind: ShowcaseKind, signedIn: boolean, item?:
     return createEntryHref('film', '/studio?' + query.toString(), signedIn)
   }
   const origin = createEntryHref('cartoon', '/kids-cartoon?utm_source=' + HOME_CARD_CAMPAIGN, signedIn)
+  const character = item?.id === 'pumpkin' ? 'pipa' : item?.id === 'wolf' ? 'nori' : item?.id === 'boneco-de-neve' ? 'tico' : null
+  if (character) return origin + '&' + new URLSearchParams({ character }).toString()
   return item?.example ? origin + '&' + new URLSearchParams({ example: item.example }).toString() : origin
 }

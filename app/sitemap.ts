@@ -60,7 +60,7 @@ import { LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_DATE, loteAlternativasDeFrEs6SitemapP
 // KINEO-PAGINAS-UGC-2010 — AI UGC Ads (pilar EN/PT, gerador, 12 nichos) e Kit Black Friday (EN/PT). Módulo PURO, sem import.
 import { PAGINAS_UGC_PATHS, PAGINAS_UGC_REVIEWED_ISO, PAGINAS_UGC_TOUCHED_PATHS } from '@/lib/seo/paginasUgc2010'
 import { FOTO_PRODUTO_PATH, FOTO_PRODUTO_REVIEWED_ISO } from '@/lib/growth/paginaFotoProduto2311' // KINEO-CITACOES-FLUXO-D11
-import { PAGINAS_KIDS_REVIEWED_ISO, paginasKidsSitemapPaths } from '@/lib/seo/paginasKidsCartoon2010' // KINEO-BEBE-QUE-FALA-2010 — as páginas do AI Kids Cartoon Stories (módulo puro)
+import { CARTOON_CAST_REVIEWED_ISO, PAGINAS_KIDS_REVIEWED_ISO, paginasKidsSitemapPaths } from '@/lib/seo/paginasKidsCartoon2010' // KINEO-BEBE-QUE-FALA-2010 — as páginas do AI Kids Cartoon Stories (módulo puro)
 import { KIDS_CARTOON_PAGES_LIVE } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 — o interruptor das páginas (desligado = nenhuma URL)
 import { BABY_PODCAST_PAGES_LIVE, babyPagesSitemapPaths } from '@/lib/kidsCartoon/babyPodcast' // KINEO-BEBE-QUE-FALA-2010 — as páginas do bebê-podcast (interruptor próprio)
 import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
@@ -449,7 +449,8 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     url: `${BASE}${r.path}`,
     // KINEO-CITACOES-0911 — datas das mudanças materiais já publicadas; não a data da leitura.
     // /pricing: e31d52c09 (06/11); Kling 4: 4aba8a177 (02/11). Não altera as seis páginas em teste.
-    lastModified: r.path === '/pricing' ? new Date('2026-11-06T18:40:25.000Z')
+    lastModified: r.path === '' ? new Date('2026-12-12T23:07:00-03:00')
+      : r.path === '/pricing' ? new Date('2026-11-06T18:40:25.000Z')
       : r.path === '/chatgpt' ? new Date('2026-12-10T22:05:00-03:00')
       : ['/tools', '/ai-video-upscaler'].includes(r.path) ? new Date('2026-12-06T22:41:00.000Z')
       : r.path === '/ai-video-generator/kling-4' ? new Date('2026-11-02T15:25:13.000Z')
@@ -696,7 +697,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
       priority: 0.9,
     })),
     ...(CITATION_PAGES_RELEASE === 'public' ? [{ url: `${BASE}${FOTO_PRODUTO_PATH}`, lastModified: FOTO_PRODUTO_REVIEWED_ISO, changeFrequency: 'weekly' as const, priority: 0.8 }] : []), // KINEO-CITACOES-FLUXO-D11 — anúncio pela foto do produto, custo por anúncio (URL nova = o cron do IndexNow envia)
-    ...paginasKidsSitemapPaths(KIDS_CARTOON_PAGES_LIVE).map((path) => ({ url: `${BASE}${path}`, lastModified: PAGINAS_KIDS_REVIEWED_ISO, changeFrequency: 'weekly' as const, priority: 0.9 })), // KINEO-BEBE-QUE-FALA-2010 — /ai-kids-cartoon-videos e /desenho-infantil-3d-com-ia só com o interruptor ligado (URL nova = o cron do IndexNow envia)
+    ...paginasKidsSitemapPaths(KIDS_CARTOON_PAGES_LIVE).map((path) => ({ url: `${BASE}${path}`, lastModified: CARTOON_CAST_REVIEWED_ISO, changeFrequency: 'weekly' as const, priority: 0.9 })), // KINEO-BEBE-QUE-FALA-2010 — /ai-kids-cartoon-videos e /desenho-infantil-3d-com-ia só com o interruptor ligado (URL nova = o cron do IndexNow envia)
     ...babyPagesSitemapPaths(BABY_PODCAST_PAGES_LIVE).map((path) => ({ url: `${BASE}${path}`, lastModified: PAGINAS_KIDS_REVIEWED_ISO, changeFrequency: 'weekly' as const, priority: 0.8 })), // KINEO-BEBE-QUE-FALA-2010 — /ai-baby-podcast-videos e /videos-bebe-podcast-ia só com o interruptor do bebê ligado
     // KINEO-DURACAO-REWARDS-2026-10-06 — ferramenta grátis (régua de narração × piso de 1 min do Creator Rewards);
     // data própria = dia em que as fontes oficiais da página foram lidas. Guardião: test-duracao-rewards-2026-10-06.

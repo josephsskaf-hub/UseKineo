@@ -1,0 +1,94 @@
+/* The shared reference player is paused until the visitor asks to watch. */
+.recreate.cx-tela .cx-area[data-cartoon-world] {
+  grid-template-columns: minmax(0,1fr);
+  gap: 0;
+  max-width: 780px;
+  padding: 0 0 48px;
+}
+.cx-area[data-cartoon-world] .film-ref { height: clamp(173px,46vw,320px); }
+.cx-area[data-cartoon-world] .film-ref:not([data-playing]) video { object-position: 50% 36%; }
+.cx-area[data-cartoon-world="fynn"] .film-ref:not([data-playing]) video { object-position: 50% 52%; }
+.cx-area[data-cartoon-world="nori"] .film-ref:not([data-playing]) video { object-position: 50% 50%; }
+.cx-area[data-cartoon-world="tico"] .film-ref:not([data-playing]) video { object-position: 50% 70%; }
+.cx-area[data-cartoon-world="pipa"] .film-ref:not([data-playing]) video { object-position: 50% 62%; }
+.toon-cast,.toon-paths {
+  --toon-accent: var(--sp-action,var(--rc-accent));
+  --toon-text: var(--sp-text,var(--rc-text));
+  --toon-muted: var(--sp-muted,var(--rc-body));
+  --toon-paper: var(--sp-paper,var(--rc-card));
+  --toon-line: color-mix(in srgb,var(--toon-text) 17%,transparent);
+}
+.toon-cast {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 5px;
+  padding: 10px 5px 8px;
+  margin-bottom: 12px;
+  background: var(--toon-paper);
+  border: 1px solid var(--toon-line);
+  border-radius: 17px;
+}
+.toon-cast button,.toon-paths button {
+  background: transparent;
+  color: var(--toon-text);
+  cursor: pointer;
+  font: 650 13px/1.2 var(--font-sans,system-ui),sans-serif;
+  border: 0;
+  padding: 0;
+}
+.toon-cast button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 2px;
+  border-radius: 10px;
+}
+.toon-cast img,.toon-paths img { border-radius: 50%; object-fit: cover; object-position: 50% 38%; }
+.toon-cast [data-cartoon-actor="tico"] img,.toon-paths [data-cartoon-friend="tico"] { object-position: 50% 67%; }
+.toon-cast [data-cartoon-actor="pipa"] img,.toon-paths [data-cartoon-friend="pipa"] { object-position: 50% 63%; }
+.toon-cast button:is(:hover,[aria-pressed="true"]) { color: var(--toon-accent); }
+.toon-cast button:is(:hover,[aria-pressed="true"]) img { outline: 2px solid var(--toon-accent); outline-offset: 2px; }
+.toon-cast button:focus-visible,.toon-paths button:focus-visible { outline: 2px solid var(--toon-accent); outline-offset: 2px; }
+.toon-cast button:disabled,.toon-paths button:disabled { opacity: .65; cursor: default; }
+.toon-path-heading { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin: 3px 0; }
+.toon-path-heading span { color: var(--toon-muted); font: 650 12px/1.25 var(--font-sans,system-ui),sans-serif; }
+.toon-path-heading button { color: var(--toon-accent); min-height: 36px; text-decoration: underline; text-underline-offset: 3px; }
+.toon-path-options { display: grid; grid-template-columns: 1fr 1fr 1.24fr; gap: 6px; }
+.toon-path-options button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px;
+  min-height: 44px;
+  border: 1px solid var(--toon-line);
+  border-radius: 11px;
+}
+.toon-path-options button:is(:hover,[aria-pressed="true"]) {
+  border-color: var(--toon-accent);
+  background: color-mix(in srgb,var(--toon-accent) 12%,var(--toon-paper));
+}
+.toon-path-options button img { flex: none; }
+.toon-path-note { margin: 9px 0 0; color: var(--toon-muted); font: 500 12px/1.45 var(--font-sans,system-ui),sans-serif; }
+@media(max-width:959px) {
+  .cx-area[data-cartoon-world] .cx-coluna { position: relative; padding: 0 12px; margin-top: -16px; }
+  .cx-area[data-cartoon-world] .film-ref-caption h2 { font-size: clamp(31px,9.4vw,48px); }
+  .cx-area[data-cartoon-world] .cx-corpo { gap: 8px; }
+  .cx-area[data-cartoon-world] .toon-cast { margin-bottom: 9px; }
+  .recreate.cx-tela.site-film-edition.edition-palette .cx-area[data-cartoon-world] .cx-caixa textarea.cx-texto { min-height: 4.15em; }
+}
+@media(max-width:405px) {
+  .toon-path-options button { font-size: 12px; gap: 4px; }
+  .toon-cast button { font-size: 12px; }
+  .cx-area[data-cartoon-world] .cx-caixa .cx-foto-avatar { width: 39px; height: 39px; }
+}
+@media(min-width:960px) {
+  .cx-area[data-cartoon-world] .film-ref { height: clamp(500px,76vh,860px); }
+  .cx-area[data-cartoon-world] .toon-cast { margin-bottom: 22px; padding-block: 13px; }
+  .cx-area[data-cartoon-world] .toon-cast img { width: 56px; height: 56px; }
+  .cx-area[data-cartoon-world] .toon-cast button { gap: 9px; font-size: 14px; }
+  .toon-path-options button { font-size: 15px; }
+  .toon-path-heading span { font-size: 14px; }
+}

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import StoryStage from './StoryStage'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
@@ -221,8 +222,12 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
 
   const siteNovoActive = useSiteNovoActive()
   const IntroHeading = siteNovoActive ? 'h2' : 'h1'
-  return <div className="hfc" data-home-two-formats>
-    <section className="hfc-hero" aria-labelledby="hfc-title">
+  const paired = <div className="hfc-paired" id={siteNovoActive ? undefined : 'samples'}>
+    {shelf('film', SHOWCASE_FILMS, 3)}
+    {shelf('cartoon', SHOWCASE_CARTOONS, 7)}
+  </div>
+  return <div className="hfc" data-home-two-formats data-story-stage={siteNovoActive || undefined}>
+    {siteNovoActive ? <StoryStage play={play} editorLink={editorLink} /> : <section className="hfc-hero" aria-labelledby="hfc-title">
       <div className="hfc-intro">
         <IntroHeading id="hfc-title">{language === 'pt' ? 'O que você vai criar?' : <UiLabel>What will you make?</UiLabel>}</IntroHeading>
         <p>{language === 'pt' ? 'Escolha um formato, assista a um exemplo e abra o editor.' : <UiLabel>Choose a format. Watch an example. Open the editor.</UiLabel>}</p>
@@ -245,12 +250,12 @@ export default function HomeTwoFormatShowcase({ signedIn }: { signedIn: boolean 
           </div>}
         </RotatingDoor>)}
       </div>
-    </section>
+    </section>}
 
-    <div className="hfc-paired" id="samples">
-      {shelf('film', SHOWCASE_FILMS, 3)}
-      {shelf('cartoon', SHOWCASE_CARTOONS, 7)}
-    </div>
+    {siteNovoActive ? <details className="ks-directory">
+      <summary>{language === 'pt' ? 'Ver exemplos lado a lado' : language === 'es' ? 'Comparar ejemplos' : 'Compare examples side by side'}</summary>
+      {paired}
+    </details> : paired}
 
     <section className="hfc-demos" aria-label={language === 'pt' ? 'Do exemplo ao editor' : copy('From example to editor')}>
       <article data-showcase-demo="film">

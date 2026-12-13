@@ -5,10 +5,12 @@
 // página (servidor) não pode passar função a um componente de cliente.
 import type { ComponentProps } from 'react'
 import KidsCartoonTemplate from '@/components/kidsCartoon/KidsCartoonTemplate'
+import { cartoonArrival } from '@/lib/create/cartoonWorld'
 import CaixaNovaDoCartoon from './CaixaNovaDoCartoon'
 
 type Props = Omit<ComponentProps<typeof KidsCartoonTemplate>, 'moldura'> & { showRecreate: boolean; showClip: boolean }
 
 export default function KidsCartoonNaCaixa({ showRecreate, showClip, ...editor }: Props) {
-  return <KidsCartoonTemplate {...editor} moldura={k => <CaixaNovaDoCartoon k={k} showRecreate={showRecreate} showClip={showClip} />} />
+  const start = cartoonArrival(editor.personagemInicial, editor.ideiaInicial)
+  return <KidsCartoonTemplate {...editor} {...start} moldura={k => <CaixaNovaDoCartoon k={k} showRecreate={showRecreate} showClip={showClip} />} />
 }

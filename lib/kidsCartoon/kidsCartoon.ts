@@ -56,8 +56,8 @@ export function isKidsCartoonDuration(raw: unknown): raw is KidsCartoonDuration 
   return typeof raw === 'number' && (KIDS_CARTOON_DURATIONS as readonly number[]).includes(raw)
 }
 
-// ── os 6 personagens fixos (descrição canônica em inglês: é ela que vai em TODA cena) ─────────────────────────────
-export type KidsCharacterId = 'leo' | 'mia' | 'dino' | 'pip' | 'bibi' | 'ollie' | 'preta' | 'guilhermina' | 'amora' | 'cora' // KINEO-BULDOGUES-PERSONAGENS-3010
+// ── os personagens fixos (descrição canônica em inglês: é ela que vai em TODA cena) ─────────────────────────────
+export type KidsCharacterId = 'leo' | 'mia' | 'dino' | 'pip' | 'bibi' | 'ollie' | 'preta' | 'guilhermina' | 'amora' | 'cora' | 'lumi' | 'fynn' | 'nori' | 'tico' | 'pipa' // KINEO-BULDOGUES-PERSONAGENS-3010
 export interface KidsCharacter {
   id: KidsCharacterId
   /** O nome (igual em toda língua: é ele que o escritor usa e que a cena reconhece). */
@@ -65,7 +65,7 @@ export interface KidsCharacter {
   kind: { en: string; pt: string; es: string }
   /** A FICHA canônica (começa por "Nome, …" — lib/cinematic/sceneStyle mentionsStoryCharacter reconhece o nome). */
   sheet: string
-  /** Retrato quadrado do seletor. A arte da Cora usa uma rota privada. */
+  /** Retrato do seletor. A arte da Cora usa uma rota privada. */
   portrait: string
 }
 const CORA: KidsCharacter = {
@@ -95,6 +95,17 @@ export const KIDS_CHARACTERS: readonly KidsCharacter[] = [
     sheet: 'Guilhermina, a strong white French bulldog 3D cartoon character with grey patches, a grey mask around both eyes, a white stripe on her forehead, upright bat ears and a sturdy, confident build' },
   { id: 'amora', name: 'Amora', kind: { en: 'French bulldog', pt: 'Buldogue francês', es: 'Bulldog francés' }, portrait: '/kids-cartoon/amora.webp',
     sheet: 'Amora, a small cream French bulldog 3D cartoon character with a light patch over one eye, huge pink-lined bat ears, big brown eyes and a pink dog wheelchair supporting her back legs' },
+  // Personagens dos exemplos da vitrine. O pôster representa a história, a ficha guia as cenas.
+  { id: 'lumi', name: 'Lumi', kind: { en: 'Lantern fox', pt: 'Raposa da lanterna', es: 'Zorro del farol' }, portrait: '/posters/galeria/raposa-lanterna.webp',
+    sheet: 'Lumi, a small orange fox with a white muzzle and cheeks, wide brown eyes, a dark green hooded cape and a warm brass lantern, 3D cartoon character' },
+  { id: 'fynn', name: 'Fynn', kind: { en: 'Little dragon', pt: 'Dragãozinho', es: 'Dragoncito' }, portrait: '/posters/galeria/dragaozinho.webp',
+    sheet: 'Fynn, a round mint-green baby dragon with a butter-yellow belly, tiny cream horns, warm pink wing membranes and a curled tail, 3D cartoon character' },
+  { id: 'nori', name: 'Nori', kind: { en: 'Wolf pup', pt: 'Lobinho', es: 'Lobezno' }, portrait: '/posters/home-card-novo-werewolf_pup.webp',
+    sheet: 'Nori, a grey wolf pup with tall triangular ears, a white muzzle, thick dark eyebrows, big amber eyes and a sky-blue wrap shirt, 3D cartoon character' },
+  { id: 'tico', name: 'Tico', kind: { en: 'Little snowman', pt: 'Boneco de neve', es: 'Muñeco de nieve' }, portrait: '/posters/galeria/boneco-de-neve.webp',
+    sheet: 'Tico, a little round snowman with a short carrot nose, two black buttons, twig arms, a red scarf and a blue umbrella, 3D cartoon character' },
+  { id: 'pipa', name: 'Pipa', kind: { en: 'Pumpkin in a hat', pt: 'Abóbora de chapéu', es: 'Calabaza con sombrero' }, portrait: '/posters/home-card-novo-pumpkin.webp',
+    sheet: 'Pipa, a smiling round orange pumpkin with brown eyes, small black boots and a tall bent charcoal hat with a red band, 3D cartoon character' },
 ]
 export const KIDS_CHARACTER_IDS: readonly KidsCharacterId[] = KIDS_CHARACTERS.map((c) => c.id)
 const FOUNDER_CHARACTERS = [...KIDS_CHARACTERS, CORA]
@@ -259,6 +270,11 @@ export const KIDS_CHARACTER_TIPO: Record<KidsCharacterId, { tipo: 'humano' | 'an
   leo: { tipo: 'humano', genero: 'man' }, mia: { tipo: 'humano', genero: 'woman' }, dino: { tipo: 'criatura', genero: null }, // KINEO-DESENHO-LEO-0111
   pip: { tipo: 'animal', genero: null }, bibi: { tipo: 'animal', genero: null }, ollie: { tipo: 'animal', genero: null }, // KINEO-DESENHO-LEO-0111
   preta: { tipo: 'animal', genero: null }, guilhermina: { tipo: 'animal', genero: null }, amora: { tipo: 'animal', genero: null }, cora: { tipo: 'animal', genero: null }, // KINEO-DESENHO-LEO-0111
+  lumi: { tipo: 'animal', genero: null },
+  fynn: { tipo: 'criatura', genero: null },
+  nori: { tipo: 'animal', genero: null },
+  tico: { tipo: 'criatura', genero: null },
+  pipa: { tipo: 'criatura', genero: null },
 } // KINEO-DESENHO-LEO-0111
 /** A forma de FichaDePersonagem (lib/cinematic/folhaDePersonagem) — espelhada aqui para o módulo seguir puro. */ // KINEO-DESENHO-LEO-0111
 export interface FichaDoDesenho { nome: string; nucleo: string; tipo: 'humano' | 'animal' | 'criatura'; canonica: string; origem: 'autor' | 'deterministica' | 'modelo'; protagonista: boolean; genero: 'man' | 'woman' | null } // KINEO-DESENHO-LEO-0111

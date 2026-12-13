@@ -23,7 +23,7 @@ export type ModoCartoonDuasPortas0612 = 'off' | 'internal' | 'public'
 export const CARTOON_DUAS_PORTAS_0612: ModoCartoonDuasPortas0612 = 'off'
 export const CARTOON_DUAS_PORTAS_0612_VERSAO = 'cartoon_duas_portas_0612_v1'
 
-/** Nomes reservados do elenco da casa (os 9 abertos + Cora). Escritor nunca pode batizar secundário com outro nome daqui. */
+/** Nomes reservados do elenco da casa (personagens públicos + Cora). Escritor nunca pode batizar secundário com outro nome daqui. */
 export const CARTOON_NOMES_ELENCO_CASA_0612 = [
   'Leo',
   'Mia',
@@ -35,6 +35,11 @@ export const CARTOON_NOMES_ELENCO_CASA_0612 = [
   'Guilhermina',
   'Amora',
   'Cora',
+  'Lumi',
+  'Fynn',
+  'Nori',
+  'Tico',
+  'Pipa',
 ] as const
 
 export type TipoPersonagemCartoon0612 = 'humano' | 'animal' | 'criatura'
@@ -50,6 +55,11 @@ export const CARTOON_TIPO_POR_ID_0612: Record<KidsCharacterId, TipoPersonagemCar
   guilhermina: 'animal',
   amora: 'animal',
   cora: 'animal',
+  lumi: 'animal',
+  fynn: 'criatura',
+  nori: 'animal',
+  tico: 'criatura',
+  pipa: 'criatura',
 }
 
 /**
@@ -68,6 +78,11 @@ export const CARTOON_FICHAS_PRONTAS_0612: Readonly<Record<KidsCharacterId, strin
   guilhermina: null,
   amora: null,
   cora: null,
+  lumi: null,
+  fynn: null,
+  nori: null,
+  tico: null,
+  pipa: null,
 }
 
 /** Porta da chave: 'off' sempre false; 'internal' exige conta da casa exata; 'public' libera para todos. */

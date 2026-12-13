@@ -22,12 +22,15 @@ import { filmVoiceEnabled } from '@/lib/cinematic/filmVoice2511'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { CARTOON_IDEA_MAX_CHARS, CARTOONS_DA_FILEIRA, CREATE_EVENTS } from '@/lib/create/tabs'
 import { CAIXA_NOVA_CARTOON_CONFIANCA, CAIXA_NOVA_CARTOON_PLACEHOLDER, CAIXA_NOVA_EXEMPLOS_DICA, CAIXA_NOVA_EXEMPLOS_TITULO, CAIXA_NOVA_TITULO } from '@/lib/create/caixaNovaTexto'
-import { KIDS_CARTOON_DURATIONS, KIDS_HANDOFF_PROMPT_MAX_CHARS, KIDS_IDEAS, isKidsCartoonLanguage, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
+import { KIDS_CARTOON_DURATIONS, KIDS_HANDOFF_PROMPT_MAX_CHARS, KIDS_IDEAS, isKidsCartoonLanguage, type KidsIdeaId, type KidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 import FundoDeCinema from './FundoDeCinema'
+import { CARTOON_WORLDS, worldFor } from '@/lib/create/cartoonWorld'
+import FilmReferencePlayer from './FilmReferencePlayer'
+import { CartoonCast, CartoonPaths } from './CartoonPaths'
 import '@/app/recreate/recreate.css'
 import './create.css'
 import './estudio-cinema.css'
@@ -89,11 +92,35 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   useEffect(() => { void trackClosedEvent(CREATE_EVENTS.tabViewed, { tab: 'cartoon', box: 'caixa_nova' }) }, [])
 
   const revisando = k.reviewing
+  const world = !revisando && !k.renderView ? worldFor(k.character) : undefined
+  const [previous, setPrevious] = useState<{ idea: string; ideaId: KidsIdeaId | null } | null>(null)
+  const isPath = world?.paths.some(path => path.idea === k.idea)
   const ideiaPronta = k.ideaId ? KIDS_IDEAS.find(i => i.id === k.ideaId) ?? null : null
   // A ideia pronta vai ao servidor como sempre (ideaId com o texto vazio); a caixa só a MOSTRA escrita, com o nome do personagem.
   const textoDaIdeia = k.idea || (ideiaPronta ? `${k.char.name} ${ideiaPronta[k.ideaLang]}` : '')
 
-  function escreverIdeia(v: string) { k.setIdea(v.slice(0, CARTOON_IDEA_MAX_CHARS)); k.setIdeaId(null) } // o mesmo do textarea antigo (maxLength 300)
+  function chooseLead(id: KidsCharacterId) {
+    if (k.busy || k.character === id) return
+    const next = worldFor(id)
+    k.setCharacter(id)
+    // Change our own story suggestion, never someone's edits or a ready-idea ID.
+    if (!k.ideaId && (isPath || !k.idea.trim())) k.setIdea(next?.paths[0].idea ?? '')
+    if (!next) setPrevious(null)
+    setAtivo(null)
+  }
+  function choosePath(idea: string) {
+    if (k.busy || k.idea === idea) return
+    if (!isPath && (k.idea.trim() || k.ideaId)) setPrevious({ idea: k.idea, ideaId: k.ideaId })
+    k.setIdeaId(null)
+    k.setIdea(idea)
+  }
+  function restoreIdea() {
+    if (!previous || k.busy) return
+    k.setIdea(previous.idea)
+    k.setIdeaId(previous.ideaId)
+    setPrevious(null)
+  }
+  function escreverIdeia(v: string) { setPrevious(null); k.setIdea(v.slice(0, CARTOON_IDEA_MAX_CHARS)); k.setIdeaId(null) } // o mesmo do textarea antigo (maxLength 300)
   function usarIdeia(id: KidsIdeaId, posicao: number) {
     k.setIdeaId(id); k.setIdea('') // o mesmo clique do chip antigo: só escolhe; nada gera sozinho
     void trackEvent('create_cartoon_idea_chip_clicked', { idea: id, position: posicao }) // nome próprio: não mistura com o create_idea_chip_clicked da ativação do Film
@@ -101,6 +128,9 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   }
   function escolherExemplo(e: ExemploDaCaixa) {
     const ideia = exemplos.find(x => x.id === e.id)?.idea
+    const source = CARTOON_WORLDS.find(item => item.example === e.id)
+    if (source) k.setCharacter(source.id)
+    setPrevious(null)
     setAtivo(e)
     if (ideia) { k.setIdea(ideia.slice(0, CARTOON_IDEA_MAX_CHARS)); k.setIdeaId(null) } // só PREENCHE: o desenho nunca começa sozinho
     void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: e.id, box: 'caixa_nova' })
@@ -120,7 +150,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     { id: 'personagem', nome: k.t.character, icone: <img className="cx-chip-rosto" src={k.char.portrait} alt="" />, valor: k.char.name,
       menu: f => <div className="cx-rostos" role="group" aria-label={k.t.character}>
         {k.characters.map(c => <button key={c.id} type="button" className="cx-rosto" aria-pressed={k.character === c.id} disabled={k.busy} data-kids-character={c.id}
-          onClick={() => { k.setCharacter(c.id); f() }}>
+          onClick={() => { chooseLead(c.id); f() }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={c.portrait} alt="" loading="lazy" /><span>{c.name}</span>
         </button>)}
@@ -159,6 +189,8 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
         <button type="button" className="cx-acao" onClick={k.backToIdea}>{k.t.back}</button>
       </div>
     </div>
+    : world ? <CartoonPaths world={world} cast={k.characters} idea={k.idea} busy={k.busy}
+      choose={choosePath} revert={previous && isPath ? restoreIdea : undefined} />
     : (!k.idea.trim() || k.ideaId) ? <div className="cx-ideias" role="group" aria-label="Quick ideas" data-cx-ideias="">
       <span className="cx-ideias-rotulo">Try:</span>
       {KIDS_IDEAS.map((i, n) => <button key={i.id} type="button" className="cx-ideia" aria-pressed={k.ideaId === i.id} disabled={k.busy} data-kids-idea={i.id} onClick={() => usarIdeia(i.id, n + 1)}>{k.ideaLang === 'en' ? IDEIA_CURTA[i.id] : i[k.ideaLang]}</button>)}
@@ -191,15 +223,20 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     data-kids-cartoon="template" data-stage={k.stage} data-cartoon-etapa={revisando ? 'review' : k.renderView ? 'render' : 'idea'}>
     {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
     <style dangerouslySetInnerHTML={{ __html: CARTOON_CAIXA_CSS + (k.renderView ? KIDS_TEMPLATE_CSS : '') }} />
-    {siteNovoActive && <FundoDeCinema />}
+    {siteNovoActive && !world && <FundoDeCinema />}
     <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="cartoon" showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} />{signedIn && <CreateNavConta />}</header>
-    <div className="cx-area">
+    <div className="cx-area" data-cartoon-world={world?.id} data-film-reference={world?.id}>
+      {world && <FilmReferencePlayer key={world.id} film={{
+        id: world.id, title: world.title, poster: k.char.portrait,
+        src: k.char.portrait.replace('/posters/', '/previews/').replace(/\.webp$/, '.mp4'),
+      }} />}
       <div className="cx-coluna">
+        {!revisando && !k.renderView && <CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={chooseLead} />}
         {k.renderView ? <section className="cx kkc" aria-labelledby="cx-titulo">
           <h1 id="cx-titulo" className="cx-titulo">{CAIXA_NOVA_TITULO}</h1>
           <div className="cx-sala">{k.estreia}</div>
         </section> : <CaixaDeCriar
-          titulo={CAIXA_NOVA_TITULO}
+          titulo={world ? `What happens to ${k.char.name}?` : CAIXA_NOVA_TITULO}
           texto={revisando ? k.script : textoDaIdeia}
           aoEscrever={revisando ? (v => k.setScript(v.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS))) : escreverIdeia}
           caixaRef={caixaRef}
@@ -219,7 +256,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
         />}
         {k.episodios}
       </div>
-      {palco ? <aside className="cx-palco" aria-label="Cartoon example">
+      {!world && palco ? <aside className="cx-palco" aria-label="Cartoon example">
         <header className="cx-palco-caption">
           <span className="cx-palco-tag">Cartoon example</span>
           <h2 className="cx-palco-nome">{palco.title}</h2>
