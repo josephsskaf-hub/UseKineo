@@ -73,7 +73,7 @@ type StoryCharacter = KidsCharacter & { readonly companions?: ReadonlyMap<string
 
 const guestIntro = /(?<![\p{L}\p{M}])(\p{Lu}[\p{Ll}\p{M}]{1,19}),?\s+(?:(?:is|é|es)\s+)?(?:the|a|an|o|um|uma|la|el|un|una)\s+(?=([\p{L}\p{M}-]+(?:\s+[\p{L}\p{M}-]+){0,3}))/gu
 const species = /^(?:squirrel|chipmunk|rabbit|bunny|fox|dragon|dog|puppy|cat|kitten|bird|bear|cub|owl|mouse|hedgehog|raccoon|frog|turtle|deer|elephant|wolf|dinosaur|capybara|otter|duck|girl|boy|esquil(?:[oa](?:zinh[oa])?|inh[oa])|ardill(?:a|ita)|coelh(?:o|a|inho|inha)|conej(?:o|a|ito|ita)|raposa|zorr[oa]|dragão|dragón|cachorr(?:o|a|inho|inha)|perr(?:o|a|ito|ita)|gat(?:o|a|inho|inha|ito|ita)|pássaro|pájaro|urso|oso|coruja|búho|rato|ratón|elefante|lob[oa]|capivara|capibara|menin[oa]|niñ[oa])$/u
-const color = /^(?:golden|brown|red|white|black|blue|pink|orange|yellow|silver|gray|grey|green|dourad[oa]|dorad[oa]|marrom|marrón|castanh[oa]|castañ[oa]|branc[oa]|blanc[oa]|azul|roj[oa]|vermelh[oa])$/u
+const color = /^(?:golden|brown|red|white|black|blue|pink|orange|yellow|silver|gray|grey|green|dourad[oa]|dorad[oa]|marrom|marrón|castanh[oa]|castañ[oa]|branc[oa]|blanc[oa]|azul|roj[oa]|vermelh[oa]|laranja|naranja|anaranjad[oa]|verde|amarel[oa]|amarill[oa])$/u
 const mood = /^(?:cheerful|playful|joyful|merry|alegre|juguet[oó]na?|brincalh(?:ão|ona))$/u
 const modifier = /^(?:tiny|little|small|baby|young|curious|friendly|happy|shy|pequen[oa]|pequeñ[oa])$/u
 
@@ -213,15 +213,20 @@ export function validateKidsCartoonRequest(raw: unknown, coraAllowed = false): K
 export function kidsStoryWriterPrompt(i: { request: KidsCartoonRequest; minWords: number; maxWords: number }): { system: string; user: string } {
   const c = kidsCharacter(i.request.character, true) as KidsCharacter
   const lang = KIDS_CARTOON_LANGUAGE_NAMES[i.request.language]
+  const idea = i.request.idea.trim()
+  const plotted = idea.split(/[.!?。？！]+/u).filter(part => part.trim()).length >= 2
   const system = [
     'You write narration for short 3D animated cartoon stories for young children (ages 3 to 7), like a gentle bedtime cartoon.',
     `Write in ${lang}. Plain narration only: no title, no scene labels, no markers, no stage directions, no emojis, no hashtags, no quotes around the text.`,
     `Length: between ${i.minWords} and ${i.maxWords} words. For Chinese, Cantonese, Japanese and Thai, count lexical words with Unicode word segmentation, not spaces; never add spaces between characters. Short, simple sentences a small child understands.`, // KINEO-IDIOMAS-FORMATOS-2410
     `The main character is ${c.name} (${c.sheet}). Name ${c.name} in the first sentence and keep ${c.name} in every part of the story.`,
     'Keep it innocent, kind, warm and a little funny: no romance, no nudity, no violence, no weapons, no danger or scary moments, no making fun of anyone, no brands, no real people, no adult products.',
-    'Shape: a happy opening, a small everyday problem, a gentle solution, and one sentence with a kind lesson. End with one short friendly question to the child watching.',
+    plotted
+      ? 'Keep the supplied plot and its ending. Preserve the named animals, colours, exact locations, initial state of objects, who acts and when. Trim filler before story facts. Never add a lesson or closing question unless requested.'
+      : 'Shape: a happy opening, a small everyday problem, a gentle solution, and one sentence with a kind lesson. End with one short friendly question to the child watching.',
   ].join(' ')
-  const user = `Story idea: ${c.name} ${i.request.idea}`
+  const startsWithLead = idea.startsWith(c.name) && !/^[\p{L}\p{N}]/u.test(idea.slice(c.name.length))
+  const user = `Story idea: ${startsWithLead ? idea : c.name + ' ' + idea}`
   return { system, user }
 }
 
@@ -406,9 +411,19 @@ function semConcorrenteDaAncora(trecho: string, a: AncoraDoDesenho, historia: st
  */ // KINEO-DESENHO-LEO-0111
 export function travarDesenhoInfantil(prompt: string, i: { personagem: KidsCharacter; ancora: AncoraDoDesenho | null; historia?: string | null }): string { // KINEO-DESENHO-LEO-0111
   const sheet = i.personagem.sheet // KINEO-DESENHO-LEO-0111
-  const prefixo = prefixoDoProtagonista(i.personagem) // KINEO-DESENHO-LEO-0111
+  const prefixo = prefixoDoProtagonista(i.personagem)
+  // Preserve named guests even when the two detailed sheets are already in use.
+  // Only refer to names already present in this shot. Never paste raw narration.
+  const guestLocks: string[] = []
+  for (const [name, kind] of (i.personagem as StoryCharacter).companions ?? []) {
+    if (guestLocks.length === 2) break
+    if (/\b(?:girl|boy|menin[oa]|niñ[oa])\b/u.test(kind)) continue
+    if (new RegExp(B + escapaReDesenho(name) + E, 'u').test(prompt)) guestLocks.push(name + ' = ' + kind)
+  }
+  const guestLine = guestLocks.length ? 'Keep distinct designs: ' + guestLocks.join(', ') + '. ' : '' // KINEO-DESENHO-LEO-0111
   const frase = fraseDaAncora(i.ancora) // KINEO-DESENHO-LEO-0111
   let p = String(prompt ?? '') // KINEO-DESENHO-LEO-0111
+  if (guestLine) p = p.split(guestLine).join('')
   p = p.split(prefixo).join('') // KINEO-DESENHO-LEO-0111 — idempotente: o bloco da frente é refeito uma vez só
   if (frase) p = p.split(frase).join('') // KINEO-DESENHO-LEO-0111
   p = p.split(SEM_GENTE_DESENHO.trim()).join('') // KINEO-DESENHO-LEO-0111
@@ -417,7 +432,7 @@ export function travarDesenhoInfantil(prompt: string, i: { personagem: KidsChara
   p = p.replace(/\s{2,}/g, ' ').replace(/\s+([.,])/g, '$1').replace(/\.\s*\./g, '.').replace(/\.\s*,/g, ',').trim() // KINEO-DESENHO-LEO-0111
   const trava = /^Film visual medium: [^.]*\.\s*/.exec(p) // KINEO-DESENHO-LEO-0111 — a trava de estilo (travarEstiloDoFilme) continua a 1ª coisa do prompt
   const cabeca = trava ? trava[0].replace(/\s*$/, ' ') : '' // KINEO-DESENHO-LEO-0111
-  return `${cabeca}${prefixo}${frase ?? ''}${trava ? p.slice(trava[0].length) : p}` // KINEO-DESENHO-LEO-0111
+  return `${cabeca}${prefixo}${guestLine}${frase ?? ''}${trava ? p.slice(trava[0].length) : p}` // KINEO-DESENHO-LEO-0111
 } // KINEO-DESENHO-LEO-0111
 
 /** O que a rota do filme decide sobre `kids_cartoon` (puro). Ausente = inativo (nada muda, byte a byte). */
@@ -434,7 +449,9 @@ export function desenhoInfantilDoPedido(i: { raw: unknown; engine: unknown; dura
   if (engine !== KIDS_CARTOON_ENGINE) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_engine', error: 'Kids cartoons are made on Seedance 1.5. Nothing was charged.' } }
   if (!isKidsCartoonDuration(i.duration)) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_duration', error: 'Kids cartoons are 15 or 35 seconds long. Nothing was charged.' } }
   if (kidsContentRefusal(i.texto)) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_content', error: KIDS_REFUSAL_MESSAGE.en } }
-  const companions = personagem.id === 'cora' && i.coraAllowed && i.duration === 35 ? narratedGuests(i.texto, personagem.name) : new Map<string, string>()
+  // The request has already passed character access, engine, length and safety checks.
+  // Text only. Do not increase the two-sheet budget or unlock private characters.
+  const companions = narratedGuests(i.texto, personagem.name)
   const lead = companions.size ? { ...personagem, companions } : personagem
   return { ativo: true, recusa: null, personagem: lead, ficha: personagem.sheet, estilo: KIDS_STYLE_ANCHOR }
 }
