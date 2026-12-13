@@ -241,6 +241,10 @@ async function verifyContract(files) {
     assert(dm.surface === null, `cliente: DM surface deveria ser null: ${dm.surface}`)
   }
 
+  const radio = runClientLanding(files, 'https://www.usekineo.com/create/film?duration=15&intent_campaign=radio_1212&utm_source=instagram&utm_medium=dm&utm_campaign=radio_1212&utm_content=film')
+  assert(radio?.utm_source === 'instagram' && radio.utm_medium === 'dm' && radio.utm_campaign === 'radio_1212',
+    `cliente: campanha do Reel perdida: ${JSON.stringify(radio)}`)
+
   // 2) Bio Instagram (`/s/instagram` -> `social` / `bio`)
   const bio = runClientLanding(files, 'https://www.usekineo.com/?utm_source=instagram&utm_medium=social&utm_campaign=bio')
   assert(bio?.utm_medium === 'social' && bio?.utm_campaign === 'bio', `cliente: bio errada: ${JSON.stringify(bio)}`)
@@ -319,6 +323,12 @@ async function verifyContract(files) {
   const srvDm = await postLanding(collector, { utm_source: 'instagram', utm_medium: 'dm', utm_campaign: 'ponte_1012', surface: null })
   assert(srvDm?.metadata?.utm_medium === 'dm' && srvDm?.metadata?.utm_campaign === 'ponte_1012',
     `coletor: DM rejeitado: ${JSON.stringify(srvDm?.metadata)}`)
+
+  for (const tag of ['radio_1212', 'radio_1212_extra']) {
+    const saved = await postLanding(collector, { utm_source: 'instagram', utm_medium: 'dm', utm_campaign: tag, surface: null })
+    assert(saved?.metadata?.utm_medium === 'dm' && saved.metadata.utm_campaign === (tag === 'radio_1212' ? tag : null),
+      `coletor: resultado inesperado para ${tag}: ${JSON.stringify(saved?.metadata)}`)
+  }
 
   const srvBio = await postLanding(collector, { utm_source: 'instagram', utm_medium: 'social', utm_campaign: 'bio', surface: null })
   assert(srvBio?.metadata?.utm_medium === 'social' && srvBio?.metadata?.utm_campaign === 'bio',
@@ -456,6 +466,12 @@ const MUTANTS = [
     name: 'M12: remove impulso da lista fechada (derruba medição do Dia do Impulso)',
     file: 'lib/growth/landingUtmAllowlist.ts',
     from: "  'impulso',\n",
+    to: '',
+  },
+  {
+    name: 'M13: remove a campanha do Reel do rádio',
+    file: 'lib/growth/landingUtmAllowlist.ts',
+    from: "  'radio_1212',\n",
     to: '',
   },
 ]

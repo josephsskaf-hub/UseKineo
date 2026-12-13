@@ -45,6 +45,7 @@ export const APPROVED_LANDING_UTM_CAMPAIGNS: ReadonlySet<string> = new Set([
   'misterio_1012',
   // Ponte (Instagram DM / Bio / YouTube / marca-d'água)
   'ponte_1012',
+  'radio_1212',
   'bio',
   'yt_related',
   'free_fast',
