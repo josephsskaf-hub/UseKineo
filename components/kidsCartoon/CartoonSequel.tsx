@@ -10,17 +10,6 @@ const copy = {
   es: ['Próximo episodio', '¿Qué pasa ahora?', 'Elige una idea para editar sin usar créditos.', 'Abrir mi plan de episodios'],
 }
 
-function Mark({ index }: { index: number }) {
-  return (
-    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6">
-      {index === 0 ? <path d="M11 2q.3 9 9 10-8.7 1-9 10Q10 13 2 12 10 11 11 2Zm8 0v5m-2.5-2.5h5" /> :
-        index === 1 ? <><circle cx="12" cy="12" r="9"/><path d="m16.5 7.5-3 6-6 3 3-6Z"/></> :
-          <path d="M3 12h18v9H3zM2 8h20v4H2zM12 8v13M12 8C-2 8 8-5 12 8c14 0 4-13 0 0Z"/>}
-    </svg>
-  )
-}
-
 export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 'en' }: {
   memory: CartoonMemory; surface: 'library' | 'delivery'
   onChoose: (choice: NextCartoon) => void; onPlan?: () => void; ui?: keyof typeof copy
@@ -42,7 +31,7 @@ export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 
         {nextCartoonIdeas(memory, ui).map((choice, index) => (
           <button className="kcs12-choice" key={choice.title} type="button" data-cartoon-choice={index + 1}
             onClick={() => onChoose(choice)}>
-            <span className="kcs12-icon"><Mark index={index} /></span>
+            <span className="kcs12-icon">0{index + 1}</span>
             <span><b>{choice.title}</b><span className="kcs12-hint">{choice.hint}</span></span>
             <span aria-hidden="true" className="kcs12-arrow">→</span>
           </button>

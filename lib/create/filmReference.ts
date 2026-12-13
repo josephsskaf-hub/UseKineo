@@ -1,4 +1,5 @@
 import type { FilmEntry } from './publicEditor'
+import { featuredFilms } from '@/lib/home/stageFilms'
 import { SHOWCASE_FEATURED, SHOWCASE_FILMS } from '@/lib/home/twoDoorsShowcase'
 import { HOME_CARD_CAMPAIGN } from '@/lib/ui/homeThreeCards'
 
@@ -18,6 +19,6 @@ export function filmReferenceFor(entry: FilmEntry | undefined, campaign: string,
   if (!entry || !text || entry.draftId || entry.verbatim || (entry.text && text !== entry.text)) return
   if (campaign === 'radio_1212' && entry.text === radioIdea) return radio
   if (campaign !== HOME_CARD_CAMPAIGN) return
-  return [...SHOWCASE_FILMS, ...SHOWCASE_FEATURED].find(item =>
+  return [...featuredFilms, ...SHOWCASE_FILMS, ...SHOWCASE_FEATURED].find(item =>
     item.kind === 'film' && item.idea === text)
 }

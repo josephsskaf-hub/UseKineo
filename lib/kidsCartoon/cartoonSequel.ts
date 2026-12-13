@@ -3,7 +3,7 @@ import {
   KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsCartoonDuration, type KidsCartoonLanguage,
 } from './kidsCartoon'
 import type { CartoonReturnDraft } from './cartoonReturnDraft'
-import type { SeriesPlan } from './seriesPlan'
+import type { EpisodeLine, Scenes, SeriesPlan } from './seriesPlan'
 
 export type CartoonMemory = {
   character: KidsCharacterId
@@ -78,77 +78,210 @@ type Trio = readonly [Beat, Beat, Beat]
 type Paths = Record<Local, Trio>
 const moon: Paths = {
   en: [
-    ['The fallen moon', 'A piece of moonlight falls into a leaf. Can it be carried back to the sky?'],
-    ['A second glow', 'A second moon blinks in the trees. It’s a family of lost fireflies.'],
-    ['Shadow show', 'Moonlight turns little shadows into giants. Put on a show for the forest.'],
+    ['The fallen moon', 'Moonlight falls on a leaf. A breeze lifts it. The moon gets its missing piece back.'],
+    ['A second glow', 'A second moon blinks. It breaks into fireflies. They draw a path home.'],
+    ['Shadow show', 'Moonlight turns shadows into giants. One bows. The forest applauds.'],
   ],
   pt: [
-    ['Um pedaço de lua', 'Um raio de luar cai numa folha. Como levar a luz de volta ao céu?'],
-    ['O segundo brilho', 'Outra lua pisca entre as árvores. É uma família de vaga-lumes perdidos.'],
-    ['Teatro de sombras', 'O luar cria sombras gigantes. É hora de fazer um teatro para a floresta.'],
+    ['Um pedaço de lua', 'O luar cai numa folha. O vento a ergue. A lua recupera o pedaço perdido.'],
+    ['O segundo brilho', 'Uma segunda lua pisca. Ela vira vaga-lumes. Eles desenham o caminho de casa.'],
+    ['Teatro de sombras', 'O luar cria sombras gigantes. Uma se curva. A floresta aplaude.'],
   ],
   es: [
-    ['Un trozo de luna', 'Un rayo de luna cae en una hoja. ¿Cómo devolver la luz al cielo?'],
-    ['Otro destello', 'Otra luna parpadea entre los árboles. Es una familia de luciérnagas perdidas.'],
-    ['Teatro de sombras', 'La luna crea sombras gigantes. Es hora de montar una obra para el bosque.'],
+    ['Un trozo de luna', 'La luz cae en una hoja. El viento la eleva. La luna recupera su pedazo.'],
+    ['Otro destello', 'Otra luna parpadea. Se vuelve luciérnagas. Dibujan el camino a casa.'],
+    ['Teatro de sombras', 'La luna crea sombras gigantes. Una saluda. El bosque aplaude.'],
   ],
 }
 const snow: Paths = {
   en: [
-    ['The warmest flake', 'One snowflake refuses to melt. Find the little cloud it came from.'],
-    ['Tiny tracks', 'Follow a trail of tiny prints to a mitten with a sleepy mouse inside.'],
-    ['A snowy surprise', 'Build a tiny snow town. At sunset a window lights up all by itself.'],
+    ['The warmest flake', 'A snowflake refuses to melt. It points to a cloud. A gust carries it home.'],
+    ['Tiny tracks', 'Tiny tracks lead to a mitten. A mouse peeks out. The other mitten becomes a bed.'],
+    ['A snowy surprise', 'A snow town takes shape. A window lights up. A mouse invites them inside.'],
   ],
   pt: [
-    ['Um floco teimoso', 'Um floco de neve não derrete. De qual nuvenzinha ele veio?'],
-    ['Pegadas na neve', 'Siga pegadas até uma luva que virou a cama de um ratinho.'],
-    ['Uma luz na neve', 'Numa vila feita de neve, uma janela se acende sozinha ao pôr do sol.'],
+    ['Um floco teimoso', 'Um floco não derrete. Ele aponta para uma nuvem. O vento o leva de volta.'],
+    ['Pegadas na neve', 'Pegadas levam a uma luva. Um rato espia. A outra luva vira uma cama.'],
+    ['Uma luz na neve', 'Nasce uma vila de neve. Uma janela se acende. Um rato convida todos a entrar.'],
   ],
   es: [
-    ['El copo testarudo', 'Un copo no se derrite. ¿De qué nubecita vino?'],
-    ['Huellas diminutas', 'Unas huellas llevan a un guante donde duerme un ratoncito.'],
-    ['Una luz en la nieve', 'En un pueblo de nieve, una ventana se enciende sola al anochecer.'],
+    ['El copo testarudo', 'Un copo no se derrite. Señala una nube. El viento lo lleva a casa.'],
+    ['Huellas diminutas', 'Unas huellas llegan a un guante. Asoma un ratón. El otro guante se vuelve cama.'],
+    ['Una luz en la nieve', 'Nace un pueblo de nieve. Una ventana se ilumina. Un ratón los invita a pasar.'],
   ],
 }
 const water: Paths = {
   en: [
-    ['The paper boat', 'A paper boat drifts back upstream with a tiny invitation inside.'],
-    ['Ripple code', 'Tap out a rhythm on the water. Something under a lily pad taps back.'],
-    ['The upside-down sky', 'A rainbow appears only in the reflection. Find where it begins.'],
+    ['The paper boat', 'A paper boat floats upstream. It unfolds into a map. The trail ends at a picnic.'],
+    ['Ripple code', 'Tap a rhythm on the water. A lily pad taps back. A frog starts a duet.'],
+    ['The upside-down sky', 'A rainbow shines below the water. A ripple breaks it. Each drop holds a color.'],
   ],
   pt: [
-    ['O barquinho', 'Um barco de papel volta contra a corrente com um convite lá dentro.'],
-    ['Recado na água', 'Bata um ritmo na água. Algo sob uma folha responde no mesmo ritmo.'],
-    ['O céu ao contrário', 'Um arco-íris aparece só no reflexo. Onde será que ele começa?'],
+    ['O barquinho', 'Um barco sobe o rio. O papel se abre num mapa. A trilha leva a um piquenique.'],
+    ['Recado na água', 'Um toque na água. Uma folha responde. Um sapo começa um dueto.'],
+    ['O céu ao contrário', 'Um arco-íris brilha na água. Uma onda o desfaz. Cada gota guarda uma cor.'],
   ],
   es: [
-    ['El barquito', 'Un barco de papel vuelve a contracorriente con una invitación dentro.'],
-    ['Ritmo en el agua', 'Marca un ritmo en el agua. Algo bajo una hoja responde al compás.'],
-    ['El cielo al revés', 'Un arcoíris aparece solo en el reflejo. ¿Dónde empieza?'],
+    ['El barquito', 'Un barco remonta el río. El papel se abre en un mapa. El camino lleva a un pícnic.'],
+    ['Ritmo en el agua', 'Un toque en el agua. Una hoja responde. Una rana empieza un dueto.'],
+    ['El cielo al revés', 'Un arcoíris brilla en el agua. Una ola lo rompe. Cada gota guarda un color.'],
   ],
 }
 const surprise: Paths = {
   en: [
-    ['One little change', 'The next morning everything seems the same, except for one tiny golden key. What does it open?'],
-    ['The missing piece', 'Retrace the last adventure to return a little button someone left behind.'],
-    ['A surprise encore', 'Tell the adventure with paper puppets. One puppet decides to change the ending.'],
+    ['One little change', 'A golden key appears. It fits a tree trunk. A tiny door opens onto the sea.'],
+    ['The missing piece', 'A loose button rolls away. It stops at a bare coat. A leaf becomes its new pocket.'],
+    ['A surprise encore', 'Paper puppets replay the adventure. One tears through the stage. It bows to its makers.'],
   ],
   pt: [
-    ['O que mudou?', 'De manhã, tudo parece igual, exceto por uma chave dourada. O que ela abre?'],
-    ['A peça perdida', 'Refaça o caminho da aventura para devolver um botão esquecido.'],
-    ['Mais uma vez', 'Recontem a aventura com bonecos de papel. Um deles decide mudar o final.'],
+    ['O que mudou?', 'Surge uma chave dourada. Ela cabe no tronco. Uma porta se abre para o mar.'],
+    ['A peça perdida', 'Um botão rola pela trilha. Ele para junto a um casaco. Uma folha vira bolso.'],
+    ['Mais uma vez', 'Bonecos de papel recontam a aventura. Um rasga o palco. Ele agradece aos criadores.'],
   ],
   es: [
-    ['Un pequeño cambio', 'Al despertar, todo sigue igual salvo una llave dorada. ¿Qué abre?'],
-    ['La pieza perdida', 'Recorre el camino de la aventura para devolver un botón olvidado.'],
-    ['Otra función', 'Cuenta la aventura con títeres de papel. Uno decide cambiar el final.'],
+    ['Un pequeño cambio', 'Aparece una llave dorada. Encaja en un árbol. Una puerta se abre al mar.'],
+    ['La pieza perdida', 'Un botón rueda por el camino. Se detiene junto a un abrigo. Una hoja se vuelve bolsillo.'],
+    ['Otra función', 'Los títeres repiten la aventura. Uno atraviesa el escenario. Saluda a sus creadores.'],
+  ],
+}
+
+const seed: Paths = {
+  en: [
+    ['A ladder of leaves', 'The seed sprouts a ladder. A cloud blocks the way. A window opens in the mist.'],
+    ['The midnight garden', 'The seed dims at dawn. A leaf shields it. A garden blooms in its shade.'],
+    ['Two heartbeats', 'The seed beats twice. A second pulse answers. Two vines meet underground.'],
+  ],
+  pt: [
+    ['Escada de folhas', 'Da semente brota uma escada. Uma nuvem barra a subida. Uma janela se abre na névoa.'],
+    ['Jardim da meia-noite', 'A semente se apaga ao amanhecer. Uma folha a protege. Um jardim floresce à sombra.'],
+    ['Dois corações', 'A semente pulsa. Outra responde. Duas raízes se encontram debaixo da terra.'],
+  ],
+  es: [
+    ['Escalera de hojas', 'De la semilla nace una escalera. Una nube corta el paso. Una ventana se abre en la niebla.'],
+    ['Jardín de medianoche', 'La semilla se apaga al alba. Una hoja la protege. Un jardín florece a la sombra.'],
+    ['Dos latidos', 'La semilla late dos veces. Otra responde. Dos raíces se encuentran bajo tierra.'],
+  ],
+}
+
+const light: Paths = {
+  en: [
+    ['The oak door', 'Three lights outline a door. It only opens in the dark. Inside, a seed glows.'],
+    ['A sky underwater', 'The light goes out. Its reflection keeps blinking. A tiny star rises from the pond.'],
+    ['The answer', 'Three flashes cross the woods. A hill blinks back. A trail of lights leads home.'],
+  ],
+  pt: [
+    ['A porta no carvalho', 'Três luzes desenham uma porta. Ela só abre no escuro. Dentro, uma semente brilha.'],
+    ['Um céu no lago', 'A luz se apaga. O reflexo continua piscando. Uma estrelinha sobe do lago.'],
+    ['A resposta', 'Três sinais cruzam a mata. O morro responde. Uma trilha de luzes leva de volta para casa.'],
+  ],
+  es: [
+    ['La puerta del roble', 'Tres luces dibujan una puerta. Solo se abre a oscuras. Dentro brilla una semilla.'],
+    ['Un cielo en el lago', 'La luz se apaga. El reflejo sigue parpadeando. Una estrella sale del lago.'],
+    ['La respuesta', 'Tres destellos cruzan el bosque. La colina responde. Las luces marcan el camino a casa.'],
+  ],
+}
+
+const shadow: Paths = {
+  en: [
+    ['One more bow', 'The show ends. A shadow keeps dancing. One last bow brings it back.'],
+    ['The tiny giant', 'A shadow grows taller than a tree. A cloud passes. The giant fits in a pocket.'],
+    ['Silent applause', 'The shadows clap in silence. The sun dips. The first stars clap back in light.'],
+  ],
+  pt: [
+    ['Mais uma reverência', 'O show acaba. Uma sombra continua dançando. Uma última reverência a traz de volta.'],
+    ['O pequeno gigante', 'Uma sombra cresce além da árvore. Passa uma nuvem. O gigante cabe no bolso.'],
+    ['Aplauso silencioso', 'As sombras aplaudem em silêncio. O sol se põe. As estrelas respondem piscando.'],
+  ],
+  es: [
+    ['Un saludo más', 'Termina la función. Una sombra sigue bailando. Un último saludo la trae de vuelta.'],
+    ['El pequeño gigante', 'Una sombra supera al árbol. Pasa una nube. El gigante cabe en un bolsillo.'],
+    ['Aplauso silencioso', 'Las sombras aplauden en silencio. Cae el sol. Las estrellas responden con destellos.'],
+  ],
+}
+
+const spark: Paths = {
+  en: [
+    ['A wish with wings', 'A spark floats away. It lands on a paper wing. A birthday wish takes flight.'],
+    ['The last puff', 'A smoke ring slips away. It catches a rain cloud. A tiny rainbow appears.'],
+    ['A warm surprise', 'A warm stone wobbles. A crack appears. A flower unfolds from the stone.'],
+  ],
+  pt: [
+    ['Um desejo com asas', 'Uma faísca escapa. Pousa numa asa de papel. Um desejo levanta voo.'],
+    ['O último sopro', 'Um anel de fumaça escapa. Pega uma nuvem de chuva. Surge um arco-íris.'],
+    ['Pedra quentinha', 'Uma pedra quente balança. Surge uma rachadura. Uma flor brota da pedra.'],
+  ],
+  es: [
+    ['Un deseo con alas', 'Una chispa se escapa. Cae en un ala de papel. Un deseo levanta el vuelo.'],
+    ['El último soplo', 'Se escapa un aro de humo. Atrapa una nube. Aparece un arcoíris.'],
+    ['Una piedra tibia', 'Una piedra tibia se mueve. Aparece una grieta. Brota una flor.'],
+  ],
+}
+
+const key: Paths = {
+  en: [
+    ['The hidden drawer', 'A tiny lock clicks. A secret drawer slides out. Inside is a map of tomorrow.'],
+    ['A tune in reverse', 'A tune starts playing backwards. The last note repeats. A hidden door springs open.'],
+    ['A golden trail', 'Gold dust swirls in a circle. Tiny footprints appear. They spell a message in the leaves.'],
+  ],
+  pt: [
+    ['A gaveta secreta', 'Uma fechadura estala. Uma gaveta secreta se abre. Dentro está o mapa de amanhã.'],
+    ['Melodia ao contrário', 'Uma música toca ao contrário. A última nota se repete. Uma porta secreta se abre.'],
+    ['A trilha dourada', 'Uma poeira dourada gira. Surgem pegadas minúsculas. Elas escrevem um recado nas folhas.'],
+  ],
+  es: [
+    ['El cajón secreto', 'Suena una cerradura. Se abre un cajón secreto. Dentro está el mapa de mañana.'],
+    ['La melodía al revés', 'Una melodía suena al revés. La última nota se repite. Se abre una puerta secreta.'],
+    ['La pista dorada', 'Gira un polvo dorado. Aparecen huellas diminutas. Escriben un mensaje en las hojas.'],
+  ],
+}
+
+const echo: Paths = {
+  en: [
+    ['One more note', 'An echo adds a note. A second echo answers. The valley sings in harmony.'],
+    ['A song in a shell', 'A shell hums. The tune stops far from home. One soft note wakes it again.'],
+    ['Dancing leaves', 'Leaves dance to the melody. The wind stops. A whisper sets them spinning again.'],
+  ],
+  pt: [
+    ['Mais uma nota', 'O eco acrescenta uma nota. Outro eco responde. O vale inteiro canta junto.'],
+    ['A concha que canta', 'Uma concha canta. A música para longe de casa. Uma nota suave a desperta.'],
+    ['Folhas dançantes', 'Folhas dançam com a melodia. O vento para. Um sussurro as faz girar de novo.'],
+  ],
+  es: [
+    ['Otra nota', 'El eco añade una nota. Otro eco responde. Todo el valle canta a coro.'],
+    ['La concha que canta', 'Una concha canta. Se calla lejos de casa. Una nota suave la despierta.'],
+    ['Hojas bailarinas', 'Las hojas bailan. El viento se detiene. Un susurro las hace girar de nuevo.'],
+  ],
+}
+
+const hat: Paths = {
+  en: [
+    ['A pocket garden', 'A seed falls from the hat. A vine climbs into the clouds. A tiny garden floats down.'],
+    ['The runaway brim', 'A gust lifts the hat. It spins like a wheel. It returns full of wildflowers.'],
+    ['A sky inside', 'The hat tips over. Stars spill out. A new constellation lights the path.'],
+  ],
+  pt: [
+    ['Jardim de bolso', 'Uma semente cai do chapéu. Um ramo sobe até as nuvens. Um jardinzinho desce flutuando.'],
+    ['A aba fujona', 'Uma rajada leva o chapéu. Ele gira como uma roda. Volta cheio de flores.'],
+    ['Um céu por dentro', 'O chapéu vira. Caem estrelas. Uma constelação ilumina a trilha.'],
+  ],
+  es: [
+    ['Jardín de bolsillo', 'Una semilla cae del sombrero. Una rama llega a las nubes. Baja un jardín flotante.'],
+    ['El ala fugitiva', 'El viento levanta el sombrero. Gira como una rueda. Vuelve lleno de flores.'],
+    ['Un cielo dentro', 'El sombrero se vuelca. Caen estrellas. Una constelación ilumina el sendero.'],
   ],
 }
 
 function storyPaths(ending: string) {
+  if (/(?:^|[^\p{L}])(?:lantern|firefl(?:y|ies)|lanterna|vaga-lumes?|farol|luciérnagas?)(?!\p{L})/iu.test(ending)) return light
+  if (/(?:^|[^\p{L}])(?:shadows?|stage|umbrella|sombras?|palco|guarda-chuva|escenario|paraguas)(?!\p{L})/iu.test(ending)) return shadow
+  if (/(?:^|[^\p{L}])(?:candles?|smoke|sparks?|flame|fire|velas?|fumaça|faísca|fogo|humo|chispa|fuego)(?!\p{L})/iu.test(ending)) return spark
+  if (/(?:^|[^\p{L}])(?:key|box|chest|top|chave|caixa|baú|pião|llave|caja|cofre|peonza)(?!\p{L})/iu.test(ending)) return key
+  if (/(?:^|[^\p{L}])(?:howl|echo|song|music|uivo|eco|canção|música|aullido|canción)(?!\p{L})/iu.test(ending)) return echo
+  if (/(?:^|[^\p{L}])(?:hat|pumpkin|chapéu|abóbora|sombrero|calabaza)(?!\p{L})/iu.test(ending)) return hat
   if (/\b(?:moon(?:light)?|lua[r]?|luna)\b/i.test(ending)) return moon
   if (/\b(?:snow\w*|ice|neve|gelo|nieve|hielo)\b/i.test(ending)) return snow
   if (/(?:^|\s)(?:sea|river|lake|pond|water|boat|mar|rio|río|lago|água|agua|barco|barquinho)\b/i.test(ending)) return water
+  if (/\b(?:seeds?|sementes?|semillas?)\b/i.test(ending)) return seed
   return surprise
 }
 
@@ -170,19 +303,21 @@ export function nextCartoonIdeas(memory: CartoonMemory, ui: Local) {
   }
   const stem = { en: 'Continue with', pt: 'Continue com', es: 'Continúa con' }[lang] + ' ' + names.join(' & ') + '. '
   return paths[ui].map(([title, hint], index) => {
-    const beat = stem + paths[lang][index][1]
+    const [first, turn = '', ...rest] = paths[lang][index][1].split(/(?<=[.!?])\s+/u)
+    const scenes: Scenes = [stem + first, turn, rest.join(' ')]
+    const beat = scenes.filter(Boolean).join('\n')
     // Spend the character budget on cast and plot first. Preserve the tail even in CJK.
     const cap = KIDS_IDEA_MAX_CHARS - beat.length - 1
     const tail = memory.ending.length > cap ? '…' + memory.ending.slice(1 - cap).replace(/^[\uDC00-\uDFFF]/, '').trimStart() : memory.ending
-    return { title, hint, idea: tail + '\n' + beat, beat, tail }
+    return { title, hint: hint.split(/(?<=[.!?])\s+/u).slice(0, 2).join(' '), scenes, idea: tail + '\n' + beat, beat, tail }
   })
 }
 
 export type NextCartoon = ReturnType<typeof nextCartoonIdeas>[number]
-export function nextCartoonDraft(memory: CartoonMemory, choice: NextCartoon, id: string): CartoonReturnDraft {
+export function nextCartoonDraft(memory: CartoonMemory, choice: NextCartoon, id: string, line?: EpisodeLine): CartoonReturnDraft {
   const plan: SeriesPlan = {
-    id, name: choice.title, character: memory.character, previousEnding: choice.tail,
-    episodes: [['', '', choice.tail], [choice.beat, '', '']],
+    id, ...(line && { line }), name: choice.title, character: memory.character, previousEnding: choice.tail,
+    episodes: [['', '', choice.tail], choice.scenes],
   }
   return { character: memory.character, language: memory.language, duration: memory.duration,
     captions: memory.captions, idea: choice.idea, ideaId: null, stage: 'idle', script: '', caption: '', series: JSON.stringify(plan) }

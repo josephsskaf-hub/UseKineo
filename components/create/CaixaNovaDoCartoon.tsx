@@ -15,10 +15,8 @@ import { KineoBrandIcon } from '@/components/KineoBolt'
 import CreateTabs from './CreateTabs'
 import CreateNavConta from './CreateNavConta'
 import CaixaDeCriar, { type ChipDaCaixa, type ExemploDaCaixa } from './CaixaDeCriar'
-import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
 import SubscriberUpgradeNudge from '@/components/billing/SubscriberUpgradeNudge'
-import { filmVoiceEnabled } from '@/lib/cinematic/filmVoice2511'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { CARTOON_IDEA_MAX_CHARS, CARTOONS_DA_FILEIRA, CREATE_EVENTS } from '@/lib/create/tabs'
 import { CAIXA_NOVA_CARTOON_CONFIANCA, CAIXA_NOVA_CARTOON_PLACEHOLDER, CAIXA_NOVA_EXEMPLOS_DICA, CAIXA_NOVA_EXEMPLOS_TITULO, CAIXA_NOVA_TITULO } from '@/lib/create/caixaNovaTexto'
@@ -192,7 +190,10 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
         <button type="button" className="cx-acao" onClick={k.backToIdea}>{k.t.back}</button>
       </div>
     </div>
-    : k.sequel ? null
+    : k.sequel ? <div className="toon-carry" data-cartoon-continuation={k.character}>
+      <img alt="" width="38" height="38" src={k.char.portrait} />
+      <span>{k.episodeNumber && <small>{{ en: 'Chapter', pt: 'Capítulo', es: 'Capítulo' }[k.ideaLang]} {k.episodeNumber}</small>}<b>{k.char.name}</b>{k.nextTitle && <> · {k.nextTitle}</>}</span>
+    </div>
     : world ? <CartoonPaths world={world} cast={k.characters} idea={k.idea} busy={k.busy}
       choose={choosePath} revert={previous && isPath ? restoreIdea : undefined} />
     : (!k.idea.trim() || k.ideaId) ? <div className="cx-ideias" role="group" aria-label="Quick ideas" data-cx-ideias="">
@@ -203,7 +204,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   const depoisDosAjustes = revisando
     ? <><p className="cx-linha-filme">{k.t.storyHint} {k.t.rules}</p>
       <p className="cx-custo-linha" data-kids-cost="1" data-enough={String(k.costLine.enough)}><i aria-hidden="true" />{k.costLine.text}</p></>
-    : <><p className="cx-linha-filme" data-cx-linha-filme="">{`${k.char.name} · narrated 3D cartoon with captions · you review the story first`}</p>{k.series}</>
+    : <><p className="cx-linha-filme" data-cx-linha-filme="">{`${k.languageLabel} narration · captions ${k.captions ? 'on' : 'off'} · review first`}</p>{k.series}</>
 
   const debaixo = revisando
     ? <div className="cx-debaixo">
@@ -235,7 +236,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
         src: k.char.portrait.replace('/posters/', '/previews/').replace(/\.webp$/, '.mp4'),
       }} />}
       <div className="cx-coluna">
-        {!revisando && !k.renderView && <CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={chooseLead} />}
+        {!revisando && !k.renderView && !k.sequel && <CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={chooseLead} />}
         {k.renderView ? <section className="cx kkc" aria-labelledby="cx-titulo">
           <h1 id="cx-titulo" className="cx-titulo">{CAIXA_NOVA_TITULO}</h1>
           <div className="cx-sala">{k.estreia}</div>
@@ -250,7 +251,6 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
           foto={revisando ? null : { tipo: 'avatar', src: k.char.portrait, rotulo: `${k.t.character}: ${k.char.name}`, dica: 'Change the character', chip: 'personagem' }}
           chips={chips}
           ideias={ideias}
-          filmVoicePicker={filmVoiceEnabled() ? <FilmVoicePicker /> : null}
           depoisDosAjustes={depoisDosAjustes}
           gerar={gerar}
           confianca={CAIXA_NOVA_CARTOON_CONFIANCA}

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import type { FilmReference } from '@/lib/create/filmReference'
 import './film-reference.css'
 
-export default function FilmReferencePlayer({ film }: { film: FilmReference }) {
+export default function FilmReferencePlayer({ film, settings }: { film: FilmReference; settings?: { format: string; seconds: number } }) {
   const player = useRef<HTMLVideoElement>(null)
   const [started, setStarted] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -21,6 +21,7 @@ export default function FilmReferencePlayer({ film }: { film: FilmReference }) {
   }
 
   return <aside className="film-ref" aria-label="Reference film" data-playing={started || undefined}>
+    {!started && <div className="film-ref-light" aria-hidden="true" style={{ backgroundImage: 'url("' + film.poster + '")' }} />}
     <video ref={player} poster={film.poster} src={film.src} aria-label={film.title}
       playsInline preload="none" controls={started} tabIndex={started ? 0 : -1}
       onPlaying={() => setStarted(true)} onEnded={() => setStarted(false)}
@@ -30,8 +31,12 @@ export default function FilmReferencePlayer({ film }: { film: FilmReference }) {
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <rect x="1.5" y="3" width="17" height="14" rx="2" /><path d="M5.5 3v14m9-14v14M2 7.5h3.5m9 0H18M2 12.5h3.5m9 0H18" />
         </svg>
-        Reference film
+        {settings ? 'Reference film' : 'Character preview'}
       </span>
+      {settings && <span className="film-ref-settings" aria-live="polite" aria-atomic="true">
+        <i data-frame={settings.format} aria-hidden="true" />
+        Your cut · {settings.format} · {settings.seconds}s
+      </span>}
       <div className="film-ref-caption">
         <h2>{film.title}</h2>
         {failed ? <span role="status">Preview unavailable</span> :

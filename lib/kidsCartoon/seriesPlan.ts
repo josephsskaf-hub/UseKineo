@@ -1,8 +1,51 @@
 import { isKidsCharacterId, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from './kidsCartoon'
 
 export type Scenes = [string, string, string]
-export type SeriesPlan = { id: string; name: string; character: KidsCharacterId; episodes: [Scenes, Scenes]; dates?: [string, string]; previousEnding?: string }
+export type SeriesPlan = { line?: EpisodeLine; id: string; name: string; character: KidsCharacterId; episodes: [Scenes, Scenes]; dates?: [string, string]; previousEnding?: string }
 type Actor = string | null
+
+
+export type EpisodeLine = { root: string; parent: string; part: number; character: KidsCharacterId }
+const videoKey = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(v)
+function validLine(v: EpisodeLine | undefined, character: KidsCharacterId) {
+  return v && v.character === character && videoKey(v.root) && videoKey(v.parent) &&
+    Number.isSafeInteger(v.part) && v.part >= 2 && v.part < 10000 && (v.part === 2) === (v.root === v.parent)
+}
+
+// Navigation only. Never infer kinship by title or cast, or use this to grant access.
+// Separate entries avoid overwriting another tab's delivery. No story text saved here.
+const linkPrefix = (actor: string) => 'kineo:cartoon:episode:v1:' + JSON.stringify(actor) + ':'
+export function episodeLinks(actor: Actor, character: KidsCharacterId) {
+  const links = new Map<string, EpisodeLine>()
+  if (!actor) return links
+  try {
+    const prefix = linkPrefix(actor)
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(prefix)) continue
+      const video = key.slice(prefix.length)
+      if (!videoKey(video)) continue
+      try {
+        const v = JSON.parse(localStorage.getItem(key) ?? 'null')
+        if (validLine(v, character) && video !== v.root && video !== v.parent) links.set(video, v)
+      } catch { /* An unreadable link cannot hide other episodes. */ }
+    }
+  } catch { /* Private browsing may deny storage. */ }
+  return links
+}
+
+export function nextEpisodeLine(video: unknown, character: KidsCharacterId, source?: EpisodeLine): EpisodeLine | undefined {
+  if (!videoKey(video)) return
+  if (source && !validLine(source, character)) return
+  return { root: source?.root ?? video, parent: video, part: (source?.part ?? 1) + 1, character }
+}
+
+export function rememberEpisode(actor: Actor, video: unknown, character: KidsCharacterId, line?: EpisodeLine) {
+  if (!actor || !videoKey(video) || !line || !validLine(line, character) || video === line.root || video === line.parent) return
+  try {
+    const key = linkPrefix(actor) + video
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(line))
+  } catch { /* Playback stays available if persistent storage is disabled. */ }
+}
 
 export function readSeries(value: string | undefined, coraAllowed = false): SeriesPlan | null {
   if (!value) return null
@@ -16,6 +59,7 @@ export function readSeries(value: string | undefined, coraAllowed = false): Seri
     if (p.dates !== undefined && (!Array.isArray(p.dates) || p.dates.length !== 2 ||
         !p.dates.every((v: unknown) => typeof v === 'string' && (v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v))))) return null
     if (p.previousEnding !== undefined && (typeof p.previousEnding !== 'string' || p.previousEnding.length > KIDS_IDEA_MAX_CHARS)) return null
+    if (p.line !== undefined && !validLine(p.line, p.character)) return null
     return p
   } catch { return null }
 }

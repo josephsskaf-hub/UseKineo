@@ -26,6 +26,7 @@ export function libraryCinema0912Ativo(
 }
 
 export type CinemaFilm = {
+  episodeLine?: import('@/lib/kidsCartoon/seriesPlan').EpisodeLine
   cartoon?: import('@/lib/kidsCartoon/cartoonSequel').CartoonMemory | null
   canCheckCartoon?: boolean
   id: string

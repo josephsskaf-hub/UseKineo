@@ -4,6 +4,7 @@
 //   2. events.season_written (lib/temporadaServer.ts)
 //   3. fallback honesto: tema do filme anterior ("your theme is already prefilled")
 
+import { attachCartoonSeries } from './cartoonSeriesServer'
 import { readCartoonMemory } from './cartoonSequelServer'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
@@ -132,7 +133,11 @@ export async function loadLibraryCinemaData(
 
   // One lookup for the most recent delivery. Older films are resolved on selection.
   const latestRow = rawRows[films.indexOf(latest)]
-  latest.cartoon = latest.canCheckCartoon ? await readCartoonMemory(reader, userId, latestRow.render_id, svcKey, coraAllowed) : null
+  const [latestMemory] = await Promise.all([
+    latest.canCheckCartoon ? readCartoonMemory(reader, userId, latestRow.render_id, svcKey, coraAllowed) : null,
+    attachCartoonSeries(reader, userId, svcKey, films, rawRows, coraAllowed),
+  ])
+  latest.cartoon = latestMemory
   if (latest.cartoon) return { films, episode2: null, balance, loadError: false }
 
   let written: ReturnType<typeof lerGravado> = null

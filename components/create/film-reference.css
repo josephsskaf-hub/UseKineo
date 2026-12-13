@@ -176,3 +176,45 @@
     min-height: 6em;
   }
 }
+
+.film-ref-settings {position:absolute;top:13px;right:14px;display:flex;align-items:center;gap:7px;border:1px solid #ffffff40;border-radius:24px;background:#0b1019aa;backdrop-filter:blur(12px);padding:6px 10px;color:#fff6e6;font:650 11px/1.4 system-ui,sans-serif}
+.film-ref-settings i {border:1.5px solid #ffc87e;width:9px;height:15px;border-radius:2px}
+.film-ref-settings i[data-frame="16:9"] {width:17px;height:10px}
+@media(min-width:960px){.film-ref-settings{top:clamp(18px,2.5vw,44px);right:clamp(18px,2.5vw,44px);font-size:14px;padding:10px 14px}}
+@media(max-width:360px){.film-ref-settings{font-size:10px;right:8px}.film-ref-credit{font-size:9px;letter-spacing:.08em}}
+@media(prefers-reduced-motion:no-preference){.film-ref-settings i {transition:width .16s,height .16s}.film-ref video{animation:ref-in .25s ease-out}@keyframes ref-in{from{opacity:.45}to{opacity:1}}}
+
+/* Give the existing options a pictogram without adding separate interactive targets. */
+.recreate.cx-tela.site-film-edition [data-film-reference] :is(.film-style-picker-options,.film-voice-options) button {display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px}
+.recreate.cx-tela.site-film-edition [data-film-reference] :is(.film-style-picker-options,.film-voice-options) button:before {content:"";width:17px;height:17px;flex:none;background:currentColor;mask:var(--choice-icon) center/contain no-repeat}
+.recreate.cx-tela.site-film-edition [data-film-reference] :is(.film-style-picker-options,.film-voice-options) button[aria-pressed=true]:before {background:var(--sp-action)}
+.film-style-picker-options button:nth-child(1){--choice-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 6h4l2-3h6l2 3h4v14H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'/%3E%3C/svg%3E")}
+.film-style-picker-options button:nth-child(2){--choice-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10'/%3E%3C/svg%3E")}
+.film-style-picker-options button:nth-child(3){--choice-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3ZM19 2v6M16 5h6'/%3E%3C/svg%3E")}
+.film-voice-options button:nth-child(1){--choice-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8'/%3E%3C/svg%3E")}
+.film-voice-options button:nth-child(2){--choice-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 4h15v10H9l-5 4v-4H3z M21 9v10h-2v3l-4-3h-4'/%3E%3C/svg%3E")}
+@media(max-width:375px){.recreate.cx-tela.site-film-edition [data-film-reference] .film-style-picker-options button:before{display:none}}
+
+/* The same local poster also supplies the ambient light. No extra media player. */
+.film-ref-light {display:none}
+@media(min-width:960px){
+  .cx-area[data-film-reference] .film-ref:not([data-playing]) {overflow:visible}
+  .film-ref-light {display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;background-size:cover;background-position:center;filter:blur(48px);opacity:.34}
+  .film-ref video,.film-ref-cover {border-radius:inherit}
+  .film-ref-cover {box-shadow:inset 0 0 0 1px #ffffff21}
+}
+.film-ref .film-ref-caption h2 {font-family:Georgia,Cambria,serif;letter-spacing:-.042em;line-height:1.01;text-wrap:balance}
+.film-ref-caption h2::before {content:"";display:block;width:38px;height:2px;background:#ffd198;margin-bottom:10px}
+.film-ref .film-ref-credit,.film-ref .film-ref-settings {font-family:var(--font-sans,Manrope),sans-serif}
+.film-ref-caption button {backdrop-filter:blur(12px);box-shadow:0 6px 26px #0003}
+.film-ref-cover {background:linear-gradient(160deg,#020a16a6,transparent 42%),linear-gradient(25deg,#040c19dd,transparent 56%),linear-gradient(0deg,#020b14b8,transparent 43%)}
+.recreate.cx-tela.site-film-edition.edition-palette [data-film-reference] .cx-caixa textarea.cx-texto {font-weight:550;line-height:1.43;letter-spacing:-.014em;font-kerning:normal}
+@media(max-width:540px){
+  .film-ref-caption h2::before {margin-bottom:6px;width:26px}
+  .cx-area[data-film-reference] .film-ref-caption h2 {font-size:clamp(28px,8.7vw,43px)}
+  .film-ref-cover{padding-top:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .film-ref-caption {animation:ref-title .38s ease-out}
+  @keyframes ref-title {from {opacity:.4;transform:translateY(7px)}}
+}

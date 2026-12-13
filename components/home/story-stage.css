@@ -133,3 +133,31 @@ html .klp .hfc[data-story-stage] .hfc-demos {margin-top:0}
   html .klp.edition-home .ks-tools .ks-plugin {grid-area:2/1;justify-self:start;margin-top:6px}
   html .klp .hfc .ks-tools summary {max-width:100%}
 }
+
+.ks-stage[data-kind=cartoon] .ks-actions .ks-cta {background:#ffbd70;color:#191715;border-radius:28px}
+.ks-stage[data-kind=cartoon] .ks-railhead>span {font:400 clamp(21px,2vw,32px)/1.1 var(--font-cinema,Georgia),serif;letter-spacing:-.025em}
+.ks-stage[data-kind=cartoon] button.ks-thumb {height:clamp(124px,19vh,235px)}
+.ks-stage[data-kind=cartoon] .ks-thumb img {object-position:50% 44%}
+.ks-stage[data-kind=cartoon] .ks-thumb strong {font:400 clamp(23px,2vw,34px)/1 var(--font-cinema,Georgia),serif;justify-content:flex-end;align-items:center;text-align:center;background:linear-gradient(0deg,#040a12ed,transparent 59%);padding:0 0 14px}
+@media(max-width:800px){
+ .ks-stage[data-kind=cartoon] button.ks-thumb {width:29%;height:clamp(133px,20svh,208px)}
+ .ks-stage[data-kind=cartoon] .ks-rail {gap:9px}
+ .ks-stage[data-kind=cartoon] .ks-bar i {width:18px}
+ .ks-stage[data-kind=cartoon] .ks-railhead>span {font-size:20px}
+ html .klp.edition-home .ks-stage[data-kind=cartoon] .ks-story h1 {font-size:clamp(36px,11.5vw,60px)!important;margin:4px 0 8px}
+}
+
+.ks-stage[data-kind=cartoon] .ks-thumb[data-id=pumpkin] img,
+.ks-stage[data-kind=cartoon] .ks-thumb[data-id=boneco-de-neve] img {object-position:50% 68%}
+.ks-stage[data-kind=cartoon] .ks-thumb[data-id=dragaozinho] img {object-position:50% 51%}
+@media(max-width:800px){
+ html .klp.edition-home .ks-stage[data-kind=cartoon] video.edition-screen {object-position:50% 70%!important}
+ .ks-stage[data-kind=cartoon] .ks-thumb[data-id=pumpkin] img,.ks-stage[data-kind=cartoon] .ks-thumb[data-id=boneco-de-neve] img {object-position:50% bottom}
+}
+
+html .klp.edition-home .ks-stage[data-kind=cartoon] .ks-story h1,
+.ks-stage[data-kind=cartoon] :is(.ks-railhead>span,.ks-thumb strong) {
+  font-family:Georgia,Cambria,serif!important;letter-spacing:-.043em!important;line-height:1.02!important;
+}
+.ks-stage[data-kind=cartoon] .ks-story h1 span {font-family:inherit!important;color:#ffe3b6!important}
+.ks-stage[data-kind=cartoon] .ks-thumb[aria-pressed=true] {box-shadow:0 0 28px #f4af5226}

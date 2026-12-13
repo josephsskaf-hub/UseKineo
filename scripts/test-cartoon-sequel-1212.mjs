@@ -125,6 +125,30 @@ for (const lead of cartoonCharacters()) for (const [language, ending] of [
   }
 }
 
+// Each fork travels from the actual closing beat to three editable scenes.
+for (const [language, hooks] of [
+  ['en', ['lantern', 'shadow', 'candle', 'key', 'echo', 'hat', 'moon', 'snow', 'river', 'seed', 'other']],
+  ['pt', ['lanterna', 'sombra', 'vela', 'chave', 'eco', 'chapéu', 'lua', 'neve', 'rio', 'semente', 'outro']],
+  ['es', ['farol', 'sombra', 'vela', 'llave', 'eco', 'sombrero', 'luna', 'nieve', 'río', 'semilla', 'otro']],
+]) {
+  const titles = new Set()
+  for (const hook of hooks) {
+    const m = cartoonMemory({ ...input, language, script: 'Lumi & Fynn. ' + hook + '.' })
+    for (const fork of nextCartoonIdeas(m, language)) {
+      titles.add(fork.title)
+      const draft = nextCartoonDraft(m, fork, randomUUID())
+      const plan = readSeries(draft.series)
+      assert.equal(plan.character, 'lumi')
+      assert.equal(plan.previousEnding, hook + '.')
+      assert.ok(plan.episodes[1].every(s => s.trim()))
+      assert.ok(draft.idea.includes('Lumi & Fynn'))
+      assert.equal(episodeIdea(plan, 1), draft.idea)
+      assert.ok(validateKidsCartoonRequest(draft).ok)
+    }
+  }
+  assert.equal(titles.size, 33)
+}
+
 const db = {}
 const owner = 'synthetic-owner'
 const base = { userId:owner, status:'settled', response:{ kids_cartoon:{ character:'lumi', captions:false },
@@ -186,3 +210,30 @@ try {
   assert.equal(calls,1)
 } finally { process.env=env }
 console.log('OK: '+count+' choices through draft and writer, two surfaces, signed receipt boundary, private GET, four mutants including identity and closing lessons')
+
+{
+  const { nextEpisodeLine, rememberEpisode, episodeLinks } = load('lib/kidsCartoon/seriesPlan')
+  const ls = {getItem(key){return this[key] ?? null},setItem(key,v){this[key]=v}}
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:ls})
+  const [first,other,second,third] = Array.from({length:4},()=>randomUUID())
+  const next = nextEpisodeLine(first,'lumi')
+  assert.equal(next.part,2)
+  const plan = nextCartoonDraft(memory,nextCartoonIdeas(memory,'en')[0],randomUUID(),next)
+  assert.equal(readSeries(plan.series).line.root,first)
+  rememberEpisode(owner,second,'lumi',next)
+  rememberEpisode(owner,second,'lumi',nextEpisodeLine(other,'lumi'))
+  const follow = nextEpisodeLine(second,'lumi',episodeLinks(owner,'lumi').get(second))
+  assert.deepEqual(follow,{part:3,parent:second,root:first,character:'lumi'})
+  rememberEpisode(owner,third,'lumi',follow)
+  assert.equal(episodeLinks(owner,'lumi').size,2)
+  assert.equal(episodeLinks(owner,'fynn').size,0)
+  assert.equal(episodeLinks('other','lumi').size,0)
+  assert.equal(episodeLinks(null,'lumi').size,0)
+  assert.equal(nextEpisodeLine('invalid','lumi'),undefined)
+  assert.equal(nextEpisodeLine(second,'fynn',next),undefined)
+  assert.equal(readSeries(JSON.stringify({...JSON.parse(plan.series),line:{...next,part:-1}})),null)
+  ls.setItem=()=>{throw Error('quota')}
+  rememberEpisode(owner,randomUUID(),'lumi',next)
+  assert.equal(episodeLinks(owner,'lumi').size,2)
+  console.log('OK: separate films, character, owner, invalid links, duplicate callbacks, quota and chapter 3')
+}

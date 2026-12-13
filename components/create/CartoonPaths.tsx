@@ -4,6 +4,14 @@ import type { KidsCharacter, KidsCharacterId } from '@/lib/kidsCartoon/kidsCarto
 import { CARTOON_WORLDS, type CartoonWorld } from '@/lib/create/cartoonWorld'
 import './cartoon-paths.css'
 
+const teasers = {
+  lumi: ['One light goes out', 'A library in an oak', 'A moon made of smoke'],
+  fynn: ['A candle to light', 'A cloud needs ears', 'A song in the sky'],
+  tico: ['A shadow show', 'Sail on an umbrella', 'One scarf for two'],
+  pipa: ['A sleepy stowaway', 'A flower in a hat', 'Stars in the trees'],
+  nori: ['A squeak becomes a song', 'A trail in the snow', 'A tiny snowstorm'],
+} as const
+
 type CastProps = {
   cast: readonly KidsCharacter[]
   selected: KidsCharacterId
@@ -37,7 +45,7 @@ export function CartoonPaths({ world, cast, idea, busy, choose, revert }: {
   const active = world.paths.find(path => path.idea === idea)
   return <div className="toon-paths">
     <div className="toon-path-heading">
-      <span>Pick a story</span>
+      <span>Choose what happens next</span>
       {revert && <button type="button" disabled={busy} data-cartoon-revert="" onClick={revert}>Restore my idea</button>}
     </div>
     <div className="toon-path-options" role="group" aria-label="Story ideas">
@@ -47,7 +55,7 @@ export function CartoonPaths({ world, cast, idea, busy, choose, revert }: {
           onClick={() => choose(path.idea)} disabled={busy}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {friend && <img alt="" width="23" height="23" src={friend.portrait} data-cartoon-friend={friend.id} />}
-          {path.label}
+          <span>{path.label}<small>{teasers[world.id][i]}</small></span>
         </button>
       })}
     </div>

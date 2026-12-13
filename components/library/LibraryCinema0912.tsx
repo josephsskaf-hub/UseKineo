@@ -25,6 +25,7 @@ import {
   type LibraryEpisode2Draft,
 } from '@/lib/library/libraryCinema0912'
 import ShareMenu0912 from './ShareMenu0912'
+import { episodeLinks, nextEpisodeLine } from '@/lib/kidsCartoon/seriesPlan'
 import CartoonSequel from '@/components/kidsCartoon/CartoonSequel'
 import { nextCartoonDraft, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
 import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
@@ -276,6 +277,34 @@ export default function LibraryCinema0912({
   const checking = Boolean(lookupId && cartoons[cacheKey] === undefined)
   const hideFilmActions = checking || Boolean(!own && (activeFilm?.cartoon || activeFilm?.canCheckCartoon))
   const cartoon = own ? activeFilm?.cartoon ?? cartoons[cacheKey] : null
+  const lead = cartoon?.character
+  const [localGroup, setLocalGroup] = useState<{ actor: string; lead: NonNullable<typeof lead>; links: ReturnType<typeof episodeLinks> }>()
+  useEffect(() => {
+    if (!actor || !lead) return
+    const refresh = () => setLocalGroup({ actor, lead, links: episodeLinks(actor, lead) })
+    refresh()
+    window.addEventListener('storage', refresh)
+    window.addEventListener('pageshow', refresh)
+    return () => {
+      window.removeEventListener('storage', refresh)
+      window.removeEventListener('pageshow', refresh)
+    }
+  }, [actor, lead])
+  const links = useMemo(() => {
+    const merged = new Map<string, NonNullable<typeof activeFilm>['episodeLine']>()
+    if (!own || !lead) return merged
+    if (localGroup && localGroup.actor === actor && localGroup.lead === lead)
+      localGroup.links.forEach((line,id) => merged.set(id,line))
+    for (const f of films) {
+      if (f.episodeLine?.character === lead) merged.set(f.id,f.episodeLine)
+    }
+    return merged
+  }, [films, actor, lead, localGroup, own])
+  const rootId = activeFilm && (links?.get(activeFilm.id)?.root ?? activeFilm.id)
+  const chapters = own && links && rootId ? films.filter(f => f.status === 'completed' &&
+    (f.id === rootId || links.get(f.id)?.root === rootId) && (!f.cartoon || f.cartoon.character === lead))
+    .map(f => ({ id: f.id, title: f.title, part: links.get(f.id)?.part ?? 1 }))
+    .sort((a, b) => a.part - b.part) : []
   useEffect(() => {
     if (!lookupId || !checking) return
     const controller = new AbortController()
@@ -290,7 +319,8 @@ export default function LibraryCinema0912({
   function openCartoon(choice: NextCartoon) {
     if (!own || !cartoon || !activeFilm) return
     const ref = crypto.randomUUID()
-    const draft = nextCartoonDraft(cartoon, choice, ref)
+    const line = nextEpisodeLine(activeFilm.id, cartoon.character, links.get(activeFilm.id) ?? episodeLinks(actor, cartoon.character).get(activeFilm.id))
+    const draft = nextCartoonDraft(cartoon, choice, ref, line)
     if (!saveCartoonReturn(ref, actor, draft)) {
       setDraftError(activeFilm.id)
       return
@@ -602,6 +632,15 @@ export default function LibraryCinema0912({
                 ↻ Remake
               </Link>}
             </div>
+            {cartoon && chapters.length > 1 && (
+              <nav className="kcs12-group" aria-label="Episodes in this series">
+                {chapters.map(ch => <button type="button" key={ch.id}
+                  aria-current={ch.id === activeFilm.id ? 'step' : undefined}
+                  onClick={() => setSelectedId(ch.id)}>
+                  <b>Ch. {ch.part}</b> {ch.title}
+                </button>)}
+              </nav>
+            )}
             {cartoon && activeSrc && activeFilm.status === 'completed' && (
               <CartoonSequel surface="library" memory={cartoon} onChoose={openCartoon} />
             )}

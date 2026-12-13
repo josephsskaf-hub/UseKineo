@@ -243,6 +243,7 @@ import { ttsFallbackApplies, ttsFallbackSkipsRetry, synthesizeTtsFallback, regis
 import { primaryStatusOf } from '@/lib/llmFallback'
 import { restaurarNumerosNaLegenda } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: a TTS fala o número por extenso, a legenda volta à grafia do roteiro
 import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM-LOOP-0311 [TRAVA 8.2 — fundador 03/11 "universalizar"]: a duração REAL de cada clipe de b-roll do hollywood (cabeçalho mvhd), para a montagem nunca voltar ao quadro zero
+import { cartoonSeriesReceipt } from '@/lib/library/cartoonSeriesServer'
 import { desenhoDoClaim, kidsMusicQuieter } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o desenho infantil assinado no claim: legenda opcional e trilha mais baixa
 import { desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112 } from '@/lib/cinematic/vozLentaMultiBloco1112' // KINEO-VOZ-LENTA-1112
 import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo' // KINEO-VOZ-PISO-EFETIVO-1112
@@ -434,6 +435,7 @@ function submitCreatomateOnce(
 }
 
 interface ComposeBody {
+  cartoon_parent?: unknown
   generationId?: string
   /** KINEO-ADS-SEM-LEGENDA-2026-09-26 — false = sem legenda na tela (hoje só o Studio Ads manda). */
   captions?: boolean
@@ -1457,6 +1459,7 @@ export async function POST(req: NextRequest) {
         // busca por `metadata->>render_id` encontra. Omitir aqui deixaria a
         // narração compilando e sumindo em 100% dos casos reais.
         narration: episodeNarrationForMemory(voiceoverScript),
+        ...cartoonSeriesReceipt(serviceRoleKey, authenticatedUserId, renderId, cinematicBirthClaim?.response, body.cartoon_parent),
         completed_at: new Date().toISOString(),
         authority: signComposeClaim(serviceRoleKey, {
           claimId,

@@ -8,6 +8,7 @@ const React = require('react')
 const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const { renderToStaticMarkup } = require('react-dom/server')
 const data = 'lib/home/twoDoorsShowcase.ts'
+const catalog = 'lib/home/stageFilms.ts'
 const scene = 'components/home/StoryStage.tsx'
 const read = f => fs.readFileSync(f, 'utf8')
 
@@ -88,5 +89,5 @@ function check(overrides = {}) {
 check()
 assert.throws(() => check({ [data]: read(data).replace("'pipa' : item?.id", "'tico' : item?.id") }), /actor pumpkin/)
 assert.throws(() => check({ [scene]: read(scene).replace("'dragaozinho', 'wolf', 'pumpkin'", "'dragaozinho', 'pumpkin'") }), /five films/)
-assert.throws(() => check({ [scene]: read(scene).replaceAll('ed95d4a6-79f9-444e-8b29-0d6b9c1c05eb', 'missing-film') }), /Missing home preview/)
+assert.throws(() => check({ [catalog]: read(catalog).replaceAll('ed95d4a6-79f9-444e-8b29-0d6b9c1c05eb', 'missing-film') }), /Missing home preview/)
 console.log('Home · 5 films, 5 cartoons, 15 paths, guest / account, 3 mutations detected.')

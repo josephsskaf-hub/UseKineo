@@ -12,18 +12,8 @@ const pilot: { pluginLayout: 'console' | 'tabs' | 'caption' } = { pluginLayout: 
 // casa de 08/12 (videos ff52f3d4, conta da casa, 15 s, engine_used 'omni', quality_mode 'cinematic_ai'), tocando sozinho e mudo.
 // O vídeo é um recorte horizontal limpo do meio do filme vertical (sem legenda queimada e sem marca d'água); o selo diz o motor REAL.
 import type { ShowcaseExample } from '@/lib/home/twoDoorsShowcase'
-const id = 'ff52f3d4-0786-40bc-82f9-9eba4ab996f9'
-const videoPath = '/previews/site-novo-0812/navio-tempestade-ff52f3d4.mp4'
-const poster = '/posters/site-novo-0812/navio-tempestade-ff52f3d4.webp'
-const title = 'The empty ship in the storm'
-// KINEO-TOPO-CINEMA-0812 [dono 08/12 16:05: "deixar mais vídeo, menos texto"; 16:10: "gostei do modelo todo aberto"] — sai o bloco
-// "Original prompt" e o "Use this prompt"; as ideias prontas ficam em "Ready ideas". O vídeo ocupa a tela inteira.
-// KINEO-SEM-SELO-HOME-0912 [dono 09/12 21:02: "Eu tiraria também o nome do motor também"] — a 1ª tela sai sem o selo do motor.
-
-export const openingShip: ShowcaseExample = {
-  kind: 'film', id, title, src: videoPath, poster,
-  idea: 'A wooden sailing ship emerges from a storm. The sails are full, the deck is empty and a compass is still spinning. Where is the crew?',
-}
+import { openingShip } from '@/lib/home/stageFilms'
+export { openingShip }
 export type OpeningStage = { head: ReactNode; story: ReactNode; rail: ReactNode; active: ShowcaseExample }
 
 type Props = {

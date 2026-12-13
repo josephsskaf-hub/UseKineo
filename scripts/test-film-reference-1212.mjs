@@ -10,9 +10,9 @@ const { filmReferenceFor: find } = load(file)
 const text = 'Aboard an empty ship, the radio whispers your name. You answer. Every chair at the candlelit dinner table turns toward you at once.'
 const radio = find({ text }, 'radio_1212')
 assert.equal(radio.id, 'radio')
-for (const path of [radio.src, radio.poster]) assert.ok(read('components/siteNovo/SalviaOpening.tsx').includes(path))
+for (const path of [radio.src, radio.poster]) assert.ok(read('lib/home/stageFilms.ts').includes(path))
 
-for (const item of [...SHOWCASE_FILMS, SHOWCASE_FEATURED[0]]) {
+for (const item of [...SHOWCASE_FILMS, SHOWCASE_FEATURED[0], ...load('lib/home/stageFilms').featuredFilms]) {
   const href = new URL(showcaseEditorHref('film', false, item), 'https://kineo.invalid')
   const campaign = href.searchParams.get('intent_campaign')
   const entry = { text: href.searchParams.get('ideia') }
@@ -40,4 +40,4 @@ for (const [anchor, change, sample] of [
   assert.equal(find(...sample), undefined)
   assert.ok(mutated.filmReferenceFor(...sample), 'Mutant survived ' + anchor)
 }
-console.log('Six approved references, unrelated inputs excluded, 3/3 mutants detected.')
+console.log('Home + classic approved references, unrelated inputs excluded, 3/3 mutants detected.')

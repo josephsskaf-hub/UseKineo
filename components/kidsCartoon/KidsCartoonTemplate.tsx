@@ -18,7 +18,7 @@ import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
 import CartoonSequel from './CartoonSequel'
 import { cartoonMemory, nextCartoonDraft, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
 import SeriesPlanner from './SeriesPlanner'
-import { readSeries, savedSeries, removeGuestSeries, storedSeries, storeSeries, episodeIdea, startSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
+import { nextEpisodeLine, rememberEpisode, type EpisodeLine, readSeries, savedSeries, removeGuestSeries, storedSeries, storeSeries, episodeIdea, startSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
@@ -90,6 +90,8 @@ function newGenerationId(): string {
 
 /** O que precisa sobreviver a um recarregar de página (só dados do próprio pedido; nada de segredo). */
 interface KidsRender {
+  draftRef?: string
+  line?: EpisodeLine
   generationId: string
   deliveredLanguage?: KidsCartoonLanguage
   captionChoice?: boolean
@@ -214,6 +216,8 @@ export interface CartoonNaCaixa {
   guardarRascunho: () => void
   /** O que já existe e é igual nas duas cascas: séries (logado), episódio grátis, painel de venda e a sala de estreia do filme. */
   sequel?: boolean
+  nextTitle?: string
+  episodeNumber?: number
   series: ReactNode
   episodioGratis: ReactNode
   episodios: ReactNode
@@ -255,6 +259,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const [filmeGratis, setFilmeGratis] = useState(false) // KINEO-CELULAR-FLUXO-0611 — por último: o guardião do Cartoon conta os estados pela ordem
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [continuation, setContinuation] = useState(false)
+  const [nextLine, setNextLine] = useState<EpisodeLine>()
   const [deliveredCartoon, setDeliveredCartoon] = useState<CartoonMemory | null>(null)
   const [deliveredEnding, setDeliveredEnding] = useState<string | null>(null)
   // KINEO-ESTREIA-3110 — o status de CADA cena que o poll já recebia (só tela) + a fala de cada cena para a linha "agora".
@@ -349,7 +354,10 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     window.addEventListener('creditsChanged', onCredits)
     // Retomada: o filme que estava saindo nesta conta, nesta aba ou noutra, continua na mesma tela depois de recarregar.
     try {
-      if (!visitante && new URLSearchParams(window.location?.search).get('volta') !== '1') {
+      const route = new URLSearchParams(window.location?.search)
+      const returning = route.get('volta') === '1'
+      const requested = route.get('draft')
+      if (!visitante && (returning || route.get('utm_source') !== 'home_card')) {
         const keys = coraAllowed && actor ? [coraRenderKey(actor), RENDER_KEY] : [RENDER_KEY]
         for (const key of keys) {
           const raw = localStorage.getItem(key)
@@ -357,6 +365,11 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           const r = JSON.parse(raw) as KidsRender
           if (key === RENDER_KEY ? r?.character === 'cora' : r?.character !== 'cora' || r.ownerId !== actor) continue
           if (r?.ownerId && r.ownerId !== actor) continue
+          // A reload of an episode may resume only its own in-flight render.
+          // Never replace a different story, checkout return or expired draft.
+          if (returning && (!actor || r?.ownerId !== actor || !r.line ||
+              !validFilmDraftId(requested) || r.draftRef !== requested ||
+              readCartoonReturn(requested, actor)?.character !== r.character)) continue
           if (r && typeof r.generationId === 'string' && Date.now() - r.startedAt < CLIPS_DEADLINE_MS + COMPOSE_DEADLINE_MS) {
             setCharacter(r.character); setLanguage(r.language); setDuration(r.duration); setScript(r.script); setCaption(r.caption)
             void follow(r)
@@ -501,6 +514,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       if (data.generationId !== generationId) { fail('We could not verify this cartoon. Nothing was composed — please try again.', 'generation_id_mismatch'); return }
       const ids = Array.isArray(data.fal_request_ids) ? data.fal_request_ids.map((x) => (typeof x === 'string' ? x : null)) : []
       const r: KidsRender = {
+        draftRef: reference,
+        line: series?.character === character && series.previousEnding && !ideaId ? series.line : undefined,
         deliveredLanguage: isKidsCartoonLanguage(data.language) ? data.language : language, captionChoice: captions,
         generationId, ownerId: actor ?? undefined, startedAt: Date.now(), script: texto, caption, character, language, duration, ids,
         ...voiceModeFields('narrator'),
@@ -580,7 +595,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         }
         if (!alive.current || !urls) return
         setStage('composing')
-        const c = await postJson('/api/compose', kidsComposePayload({ generationId: r.generationId, clipUrls: urls, voiceover: r.voiceover, captions: r.captions, duration: r.duration, topic: r.script, quality: r.quality, language: r.language, speed: r.speed }))
+        const c = await postJson('/api/compose', { ...(r.line && { cartoon_parent: r.line.parent }), ...kidsComposePayload({ generationId: r.generationId, clipUrls: urls, voiceover: r.voiceover, captions: r.captions, duration: r.duration, topic: r.script, quality: r.quality, language: r.language, speed: r.speed }) })
         const renderId = typeof c.data.render_id === 'string' ? c.data.render_id : ''
         if (c.res.status === 402) { save(null, r.character); fail(typeof c.data.error === 'string' ? c.data.error : 'This needs more credits.', 'compose_402', true); return }
         if (!c.res.ok || !renderId) { save(null, r.character); fail(typeof c.data.error === 'string' ? c.data.error : 'Adding the voice failed. Any credits taken are returned automatically.', `compose_${c.res.status}`); return }
@@ -605,6 +620,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           save(null, r.character)
           setDeliveredEnding(actor && r.ownerId === actor ? r.captions.filter(line => line.trim()).at(-1)?.trim() ?? '' : null)
           if (actor && r.ownerId === actor) {
+            rememberEpisode(actor, s.data.video_id, r.character, r.line)
+            setNextLine(nextEpisodeLine(s.data.video_id, r.character, r.line))
             setDeliveredCartoon(cartoonMemory({ character: r.character, language: r.deliveredLanguage ?? r.language, duration: r.duration,
               captions: r.captionChoice ?? true, script: r.voiceover || r.script }, coraAllowed))
           }
@@ -625,6 +642,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   function restart() {
     save(null)
     setContinuation(false)
+    setNextLine(undefined)
     setDeliveredCartoon(null)
     setDeliveredEnding(null)
     setStage('idle'); setScript(''); setCaption(''); setVideoUrl(null); setError(null); setNeedPlans(false); setClips({ done: 0, total: 0 }); setComposePct(0)
@@ -635,7 +653,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   function startNextCartoon(choice: NextCartoon) {
     if (!actor || !deliveredCartoon) return
     const ref = crypto.randomUUID()
-    const draft = nextCartoonDraft(deliveredCartoon, choice, ref)
+    const draft = nextCartoonDraft(deliveredCartoon, choice, ref, nextLine)
     restart()
     setReference(ref)
     setCharacter(draft.character); setLanguage(draft.language); setDuration(draft.duration)
@@ -738,7 +756,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
 
   // KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova recebe o MESMO estado e as MESMAS ações; nada de pedido, preço ou regra mora nela.
   if (moldura) return <>{moldura({
-    ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, characters, character, setCharacter, char,
+    ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
     idea, setIdea, ideaId, setIdeaId, language, setLanguage, languageLabel: LANG_LABEL[language], duration, setDuration, captions, setCaptions,
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
     editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
@@ -748,6 +766,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     backToIdea: () => { setStage('idle'); setScript(''); setError(null) },
     readBalance, setBalance: (b: number) => setBalance(b),
     guardarRascunho: () => guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor),
+    episodeNumber: series?.character === character ? series.line?.part : undefined,
+    nextTitle: series?.character === character ? series.name : undefined,
     sequel: Boolean(series?.previousEnding && series.character === character && idea.trim()),
     series: planSeries && actor !== undefined && restored ? <SeriesPlanner coraAllowed={coraAllowed} lang={ideaLang} actor={actor} character={character} current={series} preset={ideaId} continuation={continuation}
       idea={idea || KIDS_IDEAS.find(i => i.id === ideaId)?.[ideaLang] || ''}

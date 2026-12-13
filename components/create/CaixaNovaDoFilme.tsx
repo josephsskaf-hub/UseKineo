@@ -68,7 +68,7 @@ export function chipsDoFilme(c: CaixaNaMoldura, advanced: ReturnType<typeof useF
   return [
     { id: 'duracao', nome: 'Length', icone: ICONE.tempo, valor: `${c.duracao} s`,
       menu: f => <div className="cx-opcoes">{c.opcoesDuracao.map(d => opcao(c.duracao === d, `${d} s`, () => { c.setDuracao(d); f() }, { 'data-studio-duration': String(d) }))}</div> },
-    { id: 'formato', nome: 'Format', icone: ICONE.formato, valor: c.formato,
+    { id: 'formato', nome: 'Format', icone: c.formato === '16:9' ? <span style={{display:'flex',transform:'rotate(90deg)'}}>{ICONE.formato}</span> : ICONE.formato, valor: c.formato,
       menu: f => <div className="cx-opcoes">{c.formatos.map(x => opcao(c.formato === x, x, () => { c.setFormato(x); f() }, { 'data-studio-format': x }))}</div> },
     { id: 'narracao', nome: 'Narration', icone: ICONE.voz, valor: linguaCurta(c.lingua) + (c.palavraPorPalavra ? ' · word for word' : ''),
       menu: () => <div className="cx-pilha">
@@ -198,7 +198,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip, ref
     {siteNovoActive && !preview && <FundoDeCinema />}
     <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="film" showRecreate={showRecreate} showClip={showClip} signedIn={!c.visitor} />{!c.visitor && <CreateNavConta />}</header>
     <div className="cx-area" data-film-reference={preview?.id}>
-      {preview && <FilmReferencePlayer film={preview} key={preview.id} />}
+      {preview && <FilmReferencePlayer settings={{ format: c.formato, seconds: c.duracao }} film={preview} key={preview.id} />}
       <div className="cx-coluna">
         <CaixaDeCriar
           titulo={preview ? 'Make it yours' : isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : CAIXA_NOVA_TITULO /* KINEO-GEMINI-100-0112: "free" só com o grátis provado (fora da lista de países ou conta paga, não há grátis) */}

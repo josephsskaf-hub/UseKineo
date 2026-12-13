@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { HomePluginOpening } from '@/components/home/HomePluginEntry'
-import StoryStage from './StoryStage'
+import StoryStage, { continueLabel, heroName } from './StoryStage'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
@@ -180,6 +180,7 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
   }
 
   function exampleAction(item: ShowcaseExample) {
+    if (siteNovoActive && heroName(item)) return continueLabel(item, language)
     return item.idea || item.example ? 'Use this idea' : CREATE_LABEL[item.kind]
   }
 
