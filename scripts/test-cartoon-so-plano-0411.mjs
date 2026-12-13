@@ -235,7 +235,9 @@ function provaDosTextos(mutar = {}) {
     const achou = h.match(CLAIM)
     exige(!achou, `página ${lang}: sem a promessa antiga (${achou?.[0] ?? ''})`)
     exige((lang === 'pt' ? /planos pagos/ : /paid plans/).test(h), `página ${lang}: diz que faz parte dos planos pagos`)
-    exige((lang === 'pt' ? /nove personagens/ : /nine characters/).test(h) && /Guilhermina/.test(h), `página ${lang}: os nove personagens`)
+    const elenco = ['leo', 'mia', 'dino', 'pip', 'bibi', 'ollie', 'preta', 'guilhermina', 'amora', 'lumi', 'fynn', 'nori', 'tico', 'pipa']
+    const nomes = [...h.matchAll(/data-kids-character="([^"]+)"/g)].map(m => m[1])
+    exige((lang === 'pt' ? /\b14 personagens/ : /\b14 characters/).test(h) && /Guilhermina/.test(h) && nomes.length === elenco.length && elenco.every(id => nomes.includes(id)), `página ${lang}: os 14 personagens públicos`)
     const palavras = P.kidsPageCitation(lang).answer.trim().split(/\s+/).length
     exige(palavras >= 40 && palavras <= 65, `página ${lang}: resposta curta (${palavras} palavras)`)
   }
@@ -243,7 +245,7 @@ function provaDosTextos(mutar = {}) {
   const L = carregador({ mutar, mocks: { 'node:crypto': crypto, '@/lib/emailSuppression': { emailFooterText: () => '', emailFooterHtml: () => '' }, '@/lib/internalAccounts': { isInternalEmail: () => false } } })(LANC)
   for (const lang of ['en', 'pt']) { const m = L.kidsLaunchEmail('u', lang); exige(!CLAIM.test(m.subject + m.text), `e-mail de lançamento ${lang}: sem a promessa antiga`) }
   const llmsSec = (mutar['lib/seo/paginasKidsCartoon2010.ts'] ?? ((t) => t))(ler('lib/seo/paginasKidsCartoon2010.ts'))
-  exige(!CLAIM.test(llmsSec) && /one of nine fixed characters/.test(llmsSec) && /included in paid plans/.test(llmsSec), 'o trecho do /llms.txt: sem a promessa, com nove personagens e com os planos')
+  exige(!CLAIM.test(llmsSec) && /choose one of the public characters/.test(llmsSec) && !/one of nine fixed characters/.test(llmsSec) && /included in paid plans/.test(llmsSec), 'o trecho do /llms.txt: sem a promessa, com personagens públicos e com os planos')
   exige(ler('app/llms.txt/route.ts').includes('trafego2310CartoonOffer(BASE, KIDS_VENDA_LIVE &&'), 'o /llms.txt não anuncia piloto e pack')
   const insta = ler('docs/CARTOON-INSTAGRAM-2210.md')
   exige(!/episódio grátis|amostra grátis|episode free|free watermarked/i.test(insta), 'o kit do Instagram: sem a promessa')
@@ -336,7 +338,7 @@ const MUTANTES = [
   ['See plans sem guardar o rascunho', TPL, (t) => t.replace('function irAosPlanos() {\n    keepForPlans()', 'function irAosPlanos() {'), provaDaTela, /guarda o rascunho/],
   ['promessa de volta na página', PAGINAS, (t) => t.replace('Cartoons are included in paid plans and use your plan credits; the credit cost', 'Try your first episode free; the credit cost'), provaDosTextos, /sem a promessa antiga|paid plans/],
   ['"currently unavailable" de volta', PAGINAS, (t) => t.replace("'Cartoons are included in paid plans and use your plan credits. There is no separate subscription: see the plans on the pricing page. The credit cost appears before you confirm.'", "'Dedicated offers are currently unavailable.'"), provaDosTextos, /sem a promessa antiga/],
-  ['seis personagens de volta', PAGINAS, (t) => t.replace('using one of nine characters', 'using one of six characters'), provaDosTextos, /sem a promessa antiga|nove personagens/],
+  ['seis personagens de volta', PAGINAS, (t) => t.replace('using one of ${KIDS_CHARACTERS.length} characters', 'using one of six characters'), provaDosTextos, /sem a promessa antiga|14 personagens públicos/],
   ['e-mail de lançamento promete de novo', LANC, (t) => t.replace('Create your cartoon channel with the same character — in paid plans', 'Create your cartoon channel — first episode free'), provaDosTextos, /e-mail de lançamento/],
   ['o cron para o que está na fila', CRON, (t) => t.replace("  if (run.email_sent_at) return false\n", "  if (run.email_sent_at || order.kind === 'sample') return false\n"), provaDaEntrega, /pedido em andamento/],
 ]

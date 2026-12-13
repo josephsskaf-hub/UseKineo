@@ -318,7 +318,10 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           else setError('This draft is unavailable or has expired.')
         }
       } else if (actor) {
-        const previous = lerRascunhoDoDesenho(actor)
+        // Explicit home stories leave the one-shot legacy draft intact for a
+        // generic return. Authenticated draft links above still take priority.
+        const fromHome = query.get('utm_source') === 'home_card' && !!personagemInicial && !!ideiaInicial.trim()
+        const previous = fromHome ? null : lerRascunhoDoDesenho(actor)
         if (previous) {
           if (previous.character !== 'cora' || coraAllowed) applyDraft(previous)
         }

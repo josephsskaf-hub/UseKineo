@@ -289,8 +289,9 @@ function provaDaTela(mutar = {}) {
   const pos = (s) => h.indexOf(s)
   exige(pos('data-kineo="kids-personagem"') > 0 && pos('data-kineo="kids-personagem"') < pos('data-kineo="kids-ideia"') && pos('data-kineo="kids-ideia"') < pos('data-kineo="kids-mais-opcoes"') && pos('data-kineo="kids-mais-opcoes"') < pos('data-kineo="kids-botao"') && pos('data-kineo="kids-botao"') < pos('data-kineo="kids-previa"'), 'ordem: personagem, ideia, mais opções, botão, prévia')
   // o personagem é a estrela
-  const nomes = (h.match(/data-kids-character="/g) ?? []).length
-  exige(nomes === 9 && (h.match(/class="kkc-face"/g) ?? []).length === 9, 'os 9 personagens com retrato')
+  const elenco = ['leo', 'mia', 'dino', 'pip', 'bibi', 'ollie', 'preta', 'guilhermina', 'amora', 'lumi', 'fynn', 'nori', 'tico', 'pipa']
+  const nomes = [...h.matchAll(/data-kids-character="([^"]+)"/g)].map(m => m[1])
+  exige(nomes.length === elenco.length && elenco.every(id => nomes.includes(id)) && (h.match(/class="kkc-face"/g) ?? []).length === elenco.length, 'os 14 personagens públicos com retrato')
   exige(/name="kkc-character"/.test(h), 'personagem é escolha única')
   const css = ler(CSS)
   exige(/\.kkc \.ace-faces\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/.test(css) && /\.kkc \.ace-radio img\{aspect-ratio:1\/1/.test(css), 'retratos grandes: 5 por linha, quadrados, maiores que os 6 pequenos do anúncio')

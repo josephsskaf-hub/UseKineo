@@ -129,10 +129,13 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   function escolherExemplo(e: ExemploDaCaixa) {
     const ideia = exemplos.find(x => x.id === e.id)?.idea
     const source = CARTOON_WORLDS.find(item => item.example === e.id)
-    if (source) k.setCharacter(source.id)
-    setPrevious(null)
+    if (source) {
+      k.setCharacter(source.id)
+      choosePath(source.paths[0].idea)
+    } else if (ideia) {
+      escreverIdeia(ideia)
+    }
     setAtivo(e)
-    if (ideia) { k.setIdea(ideia.slice(0, CARTOON_IDEA_MAX_CHARS)); k.setIdeaId(null) } // só PREENCHE: o desenho nunca começa sozinho
     void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: e.id, box: 'caixa_nova' })
     window.requestAnimationFrame(() => caixaRef.current?.focus())
   }
