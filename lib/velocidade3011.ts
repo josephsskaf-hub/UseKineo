@@ -61,7 +61,7 @@ export async function comPrazo<T>(p: Promise<T>, ms: number, aoEstourar: T): Pro
 
 // ═══ (2) CUTUCADA CEDO no fim da rodada do cron [CEO 30/11: "a rodada do cron nunca passa de metade do maxDuration da rota"] ═══
 // O filme que o cron acabou de montar fica pronto no Creatomate em 25-30 s. Em vez de esperar a rodada seguinte (+60 s), a MESMA rodada,
-// já sem a trava (a rodada de N+1 não é pulada), espera até 35 s depois do último compose e cutuca (com a 2ª, se pedir). Cada cutucada só
+// já sem a trava (a rodada de N+1 não é pulada), espera até 35 s depois de cada compose e cutuca (com a 2ª, se pedir). Cada cutucada só
 // sai se o pior caso dela (o maxDuration da rota de status, 60 s) ainda cabe em METADE do maxDuration do cron; senão fica para a rodada
 // seguinte, como hoje.
 export const CUTUCADA_CEDO_3011: ModoVelocidade3011 = 'all' // [TRAVA 8.2] CEO 30/11, revisor PODE IR + correções 191d91f2a; dono: 'videos estao demorando muito' — era 'internal'
@@ -87,19 +87,21 @@ export async function cutucadaCedo(a: {
 }): Promise<{ cutucados: number; cutucadas: number; motivo: 'nenhum' | 'sem_tempo' | 'feito'; fimMs: number }> {
   const filmes = a.filmes.filter((f) => velocidadeLigada(CUTUCADA_CEDO_3011, f.email))
   if (filmes.length === 0) return { cutucados: 0, cutucadas: 0, motivo: 'nenhum', fimMs: a.agora() - a.inicioDaRodada }
-  const alvo = Math.max(...filmes.map((f) => f.montadoEm)) + CEDO_ESPERA_MS
-  if (!cabeCutucada(a.inicioDaRodada, Math.max(alvo, a.agora()), a.maxDurationCronS)) return { cutucados: 0, cutucadas: 0, motivo: 'sem_tempo', fimMs: a.agora() - a.inicioDaRodada }
-  const falta = alvo - a.agora()
-  if (falta > 0) await a.dormir(falta)
+  // Each film is eligible 35 s after its own render, even when a newer film cannot fit.
+  filmes.sort((x, y) => x.montadoEm - y.montadoEm)
   let cutucados = 0, cutucadas = 0
   for (const f of filmes) {
+    const alvo = f.montadoEm + CEDO_ESPERA_MS
+    if (!cabeCutucada(a.inicioDaRodada, Math.max(alvo, a.agora()), a.maxDurationCronS)) break
+    const falta = alvo - a.agora()
+    if (falta > 0) await a.dormir(falta)
     if (!cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS)) break
     cutucados++
     const umaComPrazo = async (): Promise<unknown> => { cutucadas++; return (a.comPrazo ?? comPrazo)(a.cutucar(f), CUTUCADA_PIOR_MS, null) }
     // [revisor 30/11] a 2ª da cauda obedece o SEU interruptor (CUTUCADA_DUPLA_3011) e o teto da rodada; os interruptores são independentes
     await cutucarComSegunda(umaComPrazo, () => velocidadeLigada(CUTUCADA_DUPLA_3011, f.email) && cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS)).catch(() => null)
   }
-  return { cutucados, cutucadas, motivo: 'feito', fimMs: a.agora() - a.inicioDaRodada }
+  return { cutucados, cutucadas, motivo: cutucados ? 'feito' : 'sem_tempo', fimMs: a.agora() - a.inicioDaRodada }
 }
 
 // ═══ (5) FOTOS COM FOLHA: 8 de uma vez, recuo para 4 no limite da fal ═══

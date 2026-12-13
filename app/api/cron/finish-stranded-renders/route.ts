@@ -199,16 +199,18 @@ async function collectFinishedClips(
   const out: ClipResult[] = []
   let stillRunning = 0
   let submitted = 0
-  for (let i = 0; i < requestIds.length; i++) {
+  // Only independent queue reads overlap. Keep the original slot order, including retries and nulls.
+  const slots = Array.from({ length: requestIds.length }, (): RastroDaColeta => ({ prontas: [], falhas: [], mortasPorIdade: [] }))
+  async function readSlot(i: number, rastro: RastroDaColeta) {
     const id = requestIds[i]
     const model = models[i]
-    if (!id || !model) continue
+    if (!id || !model) return
     submitted++
     const approved = authorizedUrls[i]
     if (approved) {
       const clip = { requestId: id, model, url: approved }
-      out.push(clip); rastro?.prontas.push(clip)
-      continue // Once authorized, a temporary provider outage cannot erase a good scene.
+      rastro.prontas.push(clip)
+      return // Once authorized, a temporary provider outage cannot erase a good scene.
     }
     try {
       const st = await fal.queue.status(model, { requestId: id })
@@ -217,21 +219,21 @@ async function collectFinishedClips(
       const erroDaFila = fimDaFila.request_id === id && typeof fimDaFila.error === 'string' && fimDaFila.error.trim() ? { message: fimDaFila.error.trim().slice(0, 400), type: typeof fimDaFila.error_type === 'string' ? fimDaFila.error_type : null } : null // KINEO-RETENTAR-CENA-1410
       if (frozenTrialFallback && fimDaFila.request_id === id && (status === 'FAILED' || status === 'COMPLETED' && erroDaFila)) {
         dead++
-        rastro?.falhas.push({ index: i, requestId: id, model, http: null, message: 'provider_terminal_failure', errorType: null })
-        continue
+        rastro.falhas.push({ index: i, requestId: id, model, http: null, message: 'provider_terminal_failure', errorType: null })
+        return
       }
       if (status === 'IN_QUEUE' || status === 'IN_PROGRESS') {
         // KINEO-CENA-MORTA — claim com 2 h+ e cena ainda na fila: morta.
-        if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }); continue } // KINEO-CENA-MORTA-MONTA-0311
+        if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }); return } // KINEO-CENA-MORTA-MONTA-0311
         stillRunning++
-        continue
+        return
       }
-      if (fimDaFila.request_id !== id) { stillRunning++; continue }
+      if (fimDaFila.request_id !== id) { stillRunning++; return }
       if ((status === 'COMPLETED' && erroDaFila) || status === 'FAILED') {
-        rastro?.falhas.push({ index: i, requestId: id, model, http: null, message: erroDaFila?.message, errorType: erroDaFila?.type })
-        dead++; continue
+        rastro.falhas.push({ index: i, requestId: id, model, http: null, message: erroDaFila?.message, errorType: erroDaFila?.type })
+        dead++; return
       }
-      if (status !== 'COMPLETED') { stillRunning++; continue }
+      if (status !== 'COMPLETED') { stillRunning++; return }
       // COMPLETED without a job error still needs a readable result. A failed GET is not a failed inference.
       try {
         const res = await fal.queue.result(model, { requestId: id })
@@ -240,16 +242,15 @@ async function collectFinishedClips(
           output?: { video?: { url?: string } }
         }
         const url = data?.video?.url ?? data?.output?.video?.url ?? null
-        if (url) out.push({ requestId: id, model, url })
+        if (url) rastro.prontas.push({ requestId: id, model, url })
         else if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }) } // KINEO-CENA-MORTA-MONTA-0311
         else stillRunning++
-        if (url) rastro?.prontas.push({ requestId: id, model, url }) // KINEO-RETENTAR-CENA-1410
-        else if (erroDaFila) rastro?.falhas.push({ index: i, requestId: id, model, http: null, message: erroDaFila.message, errorType: erroDaFila.type }) // KINEO-RETENTAR-CENA-1410
+        if (!url && erroDaFila) rastro.falhas.push({ index: i, requestId: id, model, http: null, message: erroDaFila.message, errorType: erroDaFila.type }) // KINEO-RETENTAR-CENA-1410
       } catch (e) {
         const httpStatus = typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : null
         console.warn(`[stranded] scene ${i + 1} result lookup unavailable (http=${httpStatus ?? 'none'})`)
         if (httpStatus === 400 || httpStatus === 422) {
-          rastro?.falhas.push({ index: i, requestId: id, model, http: httpStatus })
+          rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus })
           dead++
         } else if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }) } // KINEO-CENA-MORTA-MONTA-0311
         else stillRunning++
@@ -259,9 +260,23 @@ async function collectFinishedClips(
       // Erro de transporte cai aqui; a próxima rodada re-checa (o clipe fica
       // de fora só se continuar inacessível, e o piso de 60% protege o filme).
       const status = typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : null
-      if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }); continue } // KINEO-CENA-MORTA-MONTA-0311
+      if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }); return } // KINEO-CENA-MORTA-MONTA-0311
       stillRunning++
     }
+  }
+  let cursor = 0
+  async function worker() {
+    while (cursor < slots.length) {
+      const index = cursor++
+      await readSlot(index, slots[index])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, slots.length) }, worker))
+  for (const slot of slots) {
+    out.push(...slot.prontas)
+    rastro?.prontas.push(...slot.prontas)
+    rastro?.falhas.push(...slot.falhas)
+    rastro?.mortasPorIdade?.push(...(slot.mortasPorIdade ?? []))
   }
   if (stillRunning > 0) return { state: 'pending', done: out.length, total: submitted, dead }
   if (out.length === 0 || out.length < Math.ceil((pisoDaPorta0212 ? requestIds.length : submitted) /* KINEO-FILME-15S-SEM-H3-0212 etapa 4 */ * 0.6)) {
@@ -712,18 +727,6 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     // KINEO-RESGATE-RAPIDO-2026-09-19 — aba viva (batida nos últimos CLIENT_ALIVE_MS) monta sozinha; o cron espera.
     if (clientStillAlive(lastPoll.get(genId), now)) { results.push({ generation: gen8, outcome: 'client_alive' }); continue }
 
-    // Perfil (e-mail para os avisos; contas internas ainda GANHAM o finish —
-    // só não recebem e-mail).
-    const { data: prof } = await admin
-      .from('profiles')
-      // sprint-assinaturas #25 — has_paid/plan/video_credits decidem o rodapé.
-      .select('email, email_opted_out, has_paid, plan, video_credits')
-      .eq('id', userId)
-      .maybeSingle()
-    const email = prof?.email ?? ''
-    const isBlocked = (await readBlockedUserIds(admin, [userId])).has(userId)
-    const mayEmail = !!email && !prof?.email_opted_out && !isInternalOrJunkEmail(email) && !isBlocked && !String(genId).startsWith('kids-') // KINEO-KIDS-VENDA-2010 — geração do desenho infantil vendido (kids-<run>): monta como sempre, mas quem avisa (pronto/resgate) é o passe do cron do Autopilot, na língua do pedido; nem "ready" nem "um clique para terminar" daqui
-
     const claimRenderId = typeof md.render_id === 'string' && md.render_id.length > 0 ? md.render_id : null
     const ourRenderId = composedRender.has(genId) ? composedRender.get(genId) ?? null : null
     const weComposed = composedRender.has(genId)
@@ -778,6 +781,21 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       // ── Fase 2: compose já existe — empurra o status e avisa quando pronto ──
       if (readySent.has(genId)) { results.push({ generation: gen8, outcome: 'already_notified' }); continue }
       if (!renderId) { results.push({ generation: gen8, outcome: 'composed_render_id_unknown' }); continue }
+    }
+
+    // Perfil (e-mail para os avisos; contas internas ainda GANHAM o finish —
+    // só não recebem e-mail).
+    const { data: prof } = await admin
+      .from('profiles')
+      // sprint-assinaturas #25 — has_paid/plan/video_credits decidem o rodapé.
+      .select('email, email_opted_out, has_paid, plan, video_credits')
+      .eq('id', userId)
+      .maybeSingle()
+    const email = prof?.email ?? ''
+    const isBlocked = (await readBlockedUserIds(admin, [userId])).has(userId)
+    const mayEmail = !!email && !prof?.email_opted_out && !isInternalOrJunkEmail(email) && !isBlocked && !String(genId).startsWith('kids-') // KINEO-KIDS-VENDA-2010 — geração do desenho infantil vendido (kids-<run>): monta como sempre, mas quem avisa (pronto/resgate) é o passe do cron do Autopilot, na língua do pedido; nem "ready" nem "um clique para terminar" daqui
+
+    if (renderId) {
       try {
         // KINEO-VELOCIDADE-3011 — era: uma cutucada; a que roda o juiz do grátis volta "pending" e o filme esperava o minuto seguinte (120 s). // KINEO-VELOCIDADE-3011
         await cutucarComSegunda(async () => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } })), () => cabeCutucada(inicioDaRodada3011, Date.now(), maxDuration) && velocidadeLigada(CUTUCADA_DUPLA_3011, email), async () => comPrazo(composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } }).then(corpoDaCutucada), CUTUCADA_PIOR_MS, null)) // KINEO-VELOCIDADE-3011 — [revisor 30/11] a 2ª só com folga na rodada (≤ maxDuration/2) e com prazo real de 60 s
@@ -896,6 +914,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     // (cena na fila com 2 h+ é morta) e 'pending' velho vira rastro no banco.
     const claimAgeMin = typeof claim.created_at === 'string' ? Math.max(0, (Date.now() - new Date(claim.created_at).getTime()) / 60_000) : 0
     const rastroDaColeta: RastroDaColeta = { falhas: [], prontas: [], mortasPorIdade: [] } // KINEO-RETENTAR-CENA-1410 + KINEO-CENA-MORTA-MONTA-0311
+    const collectionStartedAt = Date.now()
     let collected: ClipCollect = paidAdvance?.kind === 'ready' && paidAdvance.clips
       ? { state: 'ready', clips: paidAdvance.clips.map((c, i) => ({ requestId: c.id!, model: models[i], url: c.url! })), dead: 0 }
       : paidAdvance?.kind === 'fallback_empty'
@@ -905,6 +924,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       : trialAdvance?.kind === 'fallback_empty'
         ? { state: 'too_few', done: 0, total: requestIds.length, dead: requestIds.length }
         : await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls, portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 4 */) // KINEO-RETENTAR-CENA-1410
+    const collectionFinishedAt = Date.now()
     if ((frozenTrialFallback || frozenPaidFallback) && rastroDaColeta.falhas.length > 0) {
       const failures = await authorizeCinematicTerminalFailures({ db: admin, secret, userId, generationId: genId,
         failed: rastroDaColeta.falhas.map(f => ({ requestId: f.requestId, model: f.model })) })
@@ -1092,7 +1112,13 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
 
     // sprint-assinaturas #1 — o insert era cego: se falhasse, o compose rodava
     // sem marcador e o teto de 2 tentativas nunca contava.
-    const { error: attemptErr } = await admin.from('events').insert({ user_id: userId, name: ATTEMPT_EVENT, session_id: genId, metadata: { attempt: attemptCount + 1 } })
+    const { error: attemptErr } = await admin.from('events').insert({ user_id: userId, name: ATTEMPT_EVENT, session_id: genId, metadata: {
+      attempt: attemptCount + 1,
+      // Server observation only. Provider completion may have happened before we polled.
+      clip_check_ms: Math.max(0, collectionFinishedAt - collectionStartedAt),
+      observed_to_attempt_ms: Math.max(0, Date.now() - collectionFinishedAt),
+      cron_to_check_ms: Math.max(0, collectionStartedAt - inicioDaRodada3011),
+    } })
     if (attemptErr) console.error(`[stranded] attempt marker insert failed gen=${gen8}:`, attemptErr.message)
     try {
       const composeReq = new NextRequest(`${APP_URL}/api/compose`, {

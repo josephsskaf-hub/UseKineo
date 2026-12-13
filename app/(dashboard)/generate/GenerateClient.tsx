@@ -487,7 +487,7 @@ import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import CardEntryDoor from '@/components/CardEntryDoor'
 import { estrelaDisponivelNoMotor } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { scheduleProgressCheck } from '@/lib/scheduleProgressCheck'
-import { intervaloDePoll, POLL_RAPIDO_FILME_MS } from '@/lib/pollingRapido' // KINEO-FILME-RAPIDO-1710 · polling — cenas e montagem a cada 2,5 s nos 2 primeiros minutos (linha própria)
+import { intervaloDePoll, POLL_RAPIDO_FILME_MS, nextReviewRead } from '@/lib/pollingRapido' // KINEO-FILME-RAPIDO-1710 · polling — cenas e montagem a cada 2,5 s nos 2 primeiros minutos (linha própria)
 import { useTrocaDoLinkDoBucket } from '@/lib/useTrocaDoLink' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — "pronto" na hora; o link troca para o bucket depois (linha própria)
 import FirstFilmRedoHint from '@/components/video/FirstFilmRedoHint' // KINEO-REFAZER-GRATIS-2810 — "Something off? Redo any scene for free on your first film." acima do player (só no primeiro filme)
 import { isKidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 [TRAVA 8.2 — vai do fundador 20/10 "começa hoje"] — ?kids_cartoon=<personagem> do template /kids-cartoon viaja ao filme (o servidor decide)
@@ -7271,6 +7271,7 @@ export default function GenerateClient({
   // ────────────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (phase !== 'composing' || !renderId) return
+    const reviewDelay = nextReviewRead()
     let cancelled = false
     let stopWake: (() => void) | undefined
     const pollStartedAt = Date.now()
@@ -7451,7 +7452,7 @@ export default function GenerateClient({
         }
 
         setRenderProgress(typeof data.progress === 'number' ? data.progress : 0)
-        scheduleNextComposePoll(intervaloDePoll(pollStartedAt, Date.now(), POLL_RAPIDO_FILME_MS, POLL_COMPOSING_MS)) // KINEO-FILME-RAPIDO-1710 · polling — era: scheduleNextComposePoll(POLL_COMPOSING_MS)
+        scheduleNextComposePoll(reviewDelay(data, intervaloDePoll(pollStartedAt, Date.now(), POLL_RAPIDO_FILME_MS, POLL_COMPOSING_MS))) // KINEO-FILME-RAPIDO-1710 · polling — era: scheduleNextComposePoll(POLL_COMPOSING_MS)
       } catch (err) {
         if (cancelled) return
         console.error('[generate] composing poll error:', err)

@@ -18,3 +18,17 @@ export function intervaloDePoll(desdeMs: number, agoraMs: number, rapidoMs: numb
   const passou = agoraMs - desdeMs
   return passou >= 0 && passou < POLL_RAPIDO_JANELA_MS ? rapidoMs : depoisMs
 }
+
+// Only shorten the first re-read after a review. Same authenticated GET,
+// same verdict, deadline and retry path. No fast loop on pending responses.
+export function nextReviewRead() {
+  let consumed = false
+  return (response: unknown, usualMs: number): number => {
+    if (consumed || !response || typeof response !== 'object') return usualMs
+    const r = response as Record<string, unknown>
+    if (r.phase !== 'processing' || r.reconcile === true ||
+      (r.quality_review !== true && r.safety_review !== true)) return usualMs
+    consumed = true
+    return Math.min(usualMs, 400)
+  }
+}
