@@ -39,6 +39,8 @@ for (const text of [
   'She is a little fox.', 'Ela é uma coelha.', 'Today, the rabbit disappears.',
 ]) assert.equal(k.narratedGuests(text,'Leo').size,0,text)
 assert.equal(k.narratedGuests('Leo meets Pingo the orange fox.','Leo').get('Pingo'),'orange fox')
+assert.equal(k.narratedGuests('A new friend, Mia the squirrel, scampered over.','Cora').get('Mia'),'squirrel')
+assert.equal(k.narratedGuests('Willa the white rabbit saw Cora.','Cora').get('Willa'),'white rabbit')
 assert.equal(k.narratedGuests('Mia, a tiny squirrel, finds a key.','Cora').get('Mia'),'tiny squirrel')
 for (const text of ['Leo e o Sr. Urso vão ao parque perto de sua casa hoje.', 'Lumi corre. Pingo pula.']) {
   const w = k.kidsStoryWriterPrompt({request:{character:'lumi',duration:35,language:'pt',idea:text},minWords:60,maxWords:90})

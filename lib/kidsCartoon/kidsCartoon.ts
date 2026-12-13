@@ -85,7 +85,9 @@ export function narratedGuests(script: string, lead: string) {
     // o gato"). Require an explicit introduction or a mid-sentence name.
     const before = script.slice(0, match.index)
     const apposition = intro.startsWith(name + ',') && /^\s*,/.test(script.slice((match.index ?? 0) + intro.length + phrase.length))
-    if (!apposition && !/\p{Ll}\s+$/u.test(before) && !/\s(?:is|é|es)\s/u.test(intro)) continue
+    const namedOpening = /^(?:\p{Lu}\p{Ll}+) the $/u.test(intro) &&
+      (KIDS_CHARACTERS.some(c => c.name === name) || /\b(?:found|met|saw|joined|ran|brought|called|smiled|jumped|helped)\b/u.test(phrase))
+    if (!namedOpening && !apposition && !/\p{Ll},?\s+$/u.test(before) && !/\s(?:is|é|es)\s/u.test(intro)) continue
     if (/^(?:He|She|It|This|That|Ele|Ela|Este|Esta|Ella|Hoy|Hoje|Today|While|Later|Help|After|Luego|Agora|Now|Quando|Then|There|Aquí|Aqui)$/u.test(name)) continue
     if (name === lead || guests.has(name) || /^(?:Then|When|As|And|But|Once|With|Now|Suddenly|Soon|Finally|Even|At|In|On|Como|Com|Cuando|Quando|Então|Después|Depois|Pero|Con|En|Mas|Por|Para|Era|Foi|Uma|The)$/.test(name)) continue
     const words = phrase.toLowerCase().split(/\s+/)
