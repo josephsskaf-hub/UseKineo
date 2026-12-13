@@ -171,7 +171,13 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
 
   // O botão: o MESMO lugar e o MESMO custo do Film. Sem plano (servidor disse), ele leva aos planos; nunca gera.
   const semSaldo = revisando && k.costLine.enough === false
-  const gerar = revisando
+  const importedStory = revisando && k.character === 'lumi' && !k.idea && !k.ideaId
+  const gerar = importedStory && k.visitante
+    ? { aoClicar: () => { void k.write() }, disabled: !k.script.trim() || Boolean(k.editedRefusal), custo: null,
+        label: k.ideaLang === 'pt' ? 'Entrar para continuar' : 'Sign in to continue', testId: 'cartoon-caixa-generate' }
+    : importedStory && k.semPlano
+    ? { aoClicar: k.plansFromReview, custo: null, label: k.t.plans, sempreAtivo: true, testId: 'cartoon-caixa-generate' }
+    : revisando
     ? semSaldo
       ? (k.recargaPintou
         ? { aoClicar: () => {}, disabled: true, custo: k.cost, label: k.t.make, testId: 'cartoon-caixa-generate' }
@@ -186,7 +192,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <p className="cx-quem"><img src={k.char.portrait} alt="" /><span><b>{k.char.name}</b> · {k.duration} s · {k.languageLabel}</span></p>
       <div className="cx-acoes">
-        <button type="button" className="cx-acao" onClick={() => { void k.write() }}>{k.t.again}</button>
+        {!importedStory && <button type="button" className="cx-acao" onClick={() => { void k.write() }}>{k.t.again}</button>}
         <button type="button" className="cx-acao" onClick={k.backToIdea}>{k.t.back}</button>
       </div>
     </div>
@@ -210,7 +216,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   const debaixo = revisando
     ? <div className="cx-debaixo">
       {!k.semPlano && !k.visitante && k.costLine.enough !== false ? <BuyCreditsLink surface="kids_cartoon" idea={k.idea.trim() || null} onOpen={k.guardarRascunho} /> : null}
-      {semSaldo && k.shorterFits ? <button type="button" className="cx-acao" onClick={() => { k.setDuration(15); void k.write(15) }}>{k.shorterLabel}</button> : null}
+      {!importedStory && semSaldo && k.shorterFits ? <button type="button" className="cx-acao" onClick={() => { k.setDuration(15); void k.write(15) }}>{k.shorterLabel}</button> : null}
       {k.stage === 'failed' && k.needPlans && !k.recargaPintou ? <p className="cx-nota-menu"><Link className="cx-link" href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link></p> : null}
       {!k.semPlano && !k.visitante && (semSaldo || (k.stage === 'failed' && k.needPlans)) ? (
         <SubscriberUpgradeNudge surface="kids_cartoon_sem_saldo" topup idea={k.idea.trim() || null}

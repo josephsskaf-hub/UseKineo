@@ -23,6 +23,7 @@ import { useAccountActor } from '@/components/AccountActorContext'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { validFilmDraftId } from '@/lib/create/publicEditor'
+import { nextSceneDraft, transferredScript } from '@/lib/kidsCartoon/nextScene'
 import { forgetGuestCartoon, readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
@@ -266,6 +267,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   // KINEO-ESTREIA-3110 — o status de CADA cena que o poll já recebia (só tela) + a fala de cada cena para a linha "agora".
   const [sceneClips, setSceneClips] = useState<{ status: string; url: string | null }[]>([])
   const [sceneLines, setSceneLines] = useState<string[]>([])
+  const sceneArrival = useRef<{ draft: NonNullable<ReturnType<typeof nextSceneDraft>>; ref: string } | null>(null)
   const pairFile = useRef<HTMLInputElement>(null)
   const alive = useRef(true)
   usePremiereBeacon(stage === 'done' && Boolean(videoUrl), 'cartoon') // KINEO-ESTREIA-3110
@@ -294,7 +296,11 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     let active = true
     const query = new URLSearchParams(window.location.search)
     const requested = query.get('volta') === '1' ? query.get('draft') : null
-    const ref = validFilmDraftId(requested) ? requested : crypto.randomUUID()
+    if (personagemInicial === 'lumi' && !sceneArrival.current && window.location.hash?.startsWith('#scene=')) {
+      const draft = nextSceneDraft(new URL(window.location.href))
+      if (draft) sceneArrival.current = { draft, ref: crypto.randomUUID() }
+    }
+    const ref = validFilmDraftId(requested) ? requested : sceneArrival.current?.ref ?? crypto.randomUUID()
     setReference(ref)
     function applyDraft(r: NonNullable<ReturnType<typeof lerRascunhoDoDesenho>>) {
       if (isKidsCharacterId(r.character, coraAllowed)) setCharacter(r.character as KidsCharacterId)
@@ -305,6 +311,19 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       if ((KIDS_CARTOON_DURATIONS as readonly unknown[]).includes(r.duration)) setDuration(r.duration as KidsCartoonDuration) // KINEO-CARTOON-SO-PLANO-0411
     }
     async function restore() {
+      if (sceneArrival.current && !validFilmDraftId(requested)) {
+        const { draft } = sceneArrival.current
+        applyDraft(draft)
+        setScript(draft.script); setStage('review')
+        const clean = new URL(window.location.href)
+        clean.hash = ''
+        if (saveCartoonReturn(ref, actor, draft)) {
+          clean.searchParams.set('draft', ref)
+          clean.searchParams.set('volta', '1')
+        }
+        window.history.replaceState(window.history.state, '', clean)
+        return
+      }
       if (validFilmDraftId(requested)) {
         const latest = readCartoonReturn(requested, actor)
         if (latest) {
@@ -319,6 +338,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           if (saved) {
             if (!coraAllowed && (saved.fields.character === 'cora' || readSeries(saved.fields.series, true)?.character === 'cora')) return
             applyDraft({ ...saved.fields, duration: Number(saved.fields.duration), captions: saved.fields.captions === 'true' })
+            const reviewed = transferredScript(saved.fields)
+            if (reviewed) { setScript(reviewed); setStage('review') }
             const transferred = planSeries && readSeries(saved.fields.series, coraAllowed)
             if (transferred) {
               setSeries(transferred)
@@ -359,7 +380,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       const route = new URLSearchParams(window.location?.search)
       const returning = route.get('volta') === '1'
       const requested = route.get('draft')
-      if (!visitante && (returning || route.get('utm_source') !== 'home_card')) {
+      if (!visitante && !sceneArrival.current && (returning || route.get('utm_source') !== 'home_card')) {
         const keys = coraAllowed && actor ? [coraRenderKey(actor), RENDER_KEY] : [RENDER_KEY]
         for (const key of keys) {
           const raw = localStorage.getItem(key)
@@ -448,7 +469,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   async function write(dur: KidsCartoonDuration = duration) {
     if (visitante) {
       try {
-        const signup = await saveMediaDraft('cartoon', { character, idea, ideaId: ideaId ?? '', language, duration: String(dur), captions: String(captions), ...(series && { series: JSON.stringify(series) }) }, [])
+        const signup = await saveMediaDraft('cartoon', { ...(stage === 'review' && character === 'lumi' && script && { sceneScript: script }), character, idea, ideaId: ideaId ?? '', language, duration: String(dur), captions: String(captions), ...(series && { series: JSON.stringify(series) }) }, [])
         if (series) removeGuestSeries(series.id)
         forgetGuestCartoon(reference)
         window.location.assign(signup)
