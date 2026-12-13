@@ -39,11 +39,11 @@ const FAV_STORAGE_KEY = 'kineo:library:favorites:v1'
 /** KINEO-LIBRARY-LEVE-0912 — cartões montados por vez na grade. */
 const LIBRARY_LOTE = 24
 
-function formatRelativeDate(iso: string): string {
+function formatRelativeDate(iso: string, localDates: boolean): string {
   try {
     const d = new Date(iso)
     if (!Number.isFinite(d.getTime())) return ''
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: localDates ? undefined : 'UTC' })
   } catch {
     return ''
   }
@@ -113,6 +113,9 @@ export default function LibraryCinema0912({
     const firstReady = films.find((f) => f.status === 'completed' && Boolean(filmPlayableUrl(f)))
     return firstReady?.id ?? films[0]?.id ?? null
   })
+  // Use the same calendar day for SSR and hydration, then show the viewer’s local day.
+  const [localDates, setLocalDates] = useState(false)
+  useEffect(() => setLocalDates(true), [])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterKind>('all')
   const [sort, setSort] = useState<SortKind>('newest')
@@ -597,7 +600,7 @@ export default function LibraryCinema0912({
               </div>
               <h2 className="klib0912-stage-title">{activeFilm.title}</h2>
               <p className="klib0912-stage-date">
-                Created {formatRelativeDate(activeFilm.created_at)}
+                Created {formatRelativeDate(activeFilm.created_at, localDates)}
                 {films.length > 1 ? ` · Selected from ${films.length} films` : ''}
               </p>
               {activeFilm.topic && !(cartoon && activeFilm.topic.includes(cartoon.ending)) && activeFilm.topic.trim() !== activeFilm.title.trim() && (
@@ -772,7 +775,7 @@ export default function LibraryCinema0912({
                         <div className="klib0912-card-sub">
                           <span>{filmStateLabel(film)}</span>
                           {film.duration ? <span>· {film.duration}s</span> : null}
-                          <span>· {formatRelativeDate(film.created_at)}</span>
+                          <span>· {formatRelativeDate(film.created_at, localDates)}</span>
                         </div>
                         {engine && <div className="klib0912-card-engine">{engine}</div>}
                       </div>
