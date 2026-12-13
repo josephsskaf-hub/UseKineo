@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
+import { signalFilmReady } from '@/lib/filmReadySignal1312'
 import './film-ready-notice-1112.css'
 
 export function useFilmReadyPermission() {
@@ -39,6 +40,7 @@ export function useFilmReadyReveal({
 }) {
   const pending = useRef<{ actor: string; attempt: string } | null>(null)
   const attemptOwners = useRef<Map<string, string> | null>(null)
+  const signalled = useRef<string | null>(null)
   const offered = useRef<string | null>(null)
   const [open, setOpen] = useState<{ actor: string; key: string } | null>(null)
 
@@ -54,6 +56,10 @@ export function useFilmReadyReveal({
       return
     }
     if (!readyKey || offered.current === readyKey || pending.current?.attempt !== attempt) return
+    if (signalled.current !== readyKey) {
+      signalled.current = readyKey
+      signalFilmReady()
+    }
     const reveal = () => {
       if (document.hidden) return
       offered.current = readyKey

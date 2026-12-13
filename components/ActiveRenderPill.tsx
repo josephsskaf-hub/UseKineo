@@ -59,6 +59,8 @@ import {
 import { alvoDaPilula, FRASE_RENDER_NO_MOTOR, mesmaTela } from '@/lib/renderPillTarget'
 import { readyFilmId } from '@/lib/growth/firstFilmReadyGate1012'
 
+import { listenForFilmReady } from '@/lib/filmReadySignal1312'
+
 const POLL_MS = 15000
 const MIN_PROBE_GAP_MS = 10000
 // Remembers the LAST video the user waved away, so a dismissed "ready" pill
@@ -205,6 +207,11 @@ export default function ActiveRenderPill() {
     },
     [suppressed],
   )
+
+  useEffect(() => {
+    if (suppressed) return
+    return listenForFilmReady(() => { void runProbe(true) })
+  }, [suppressed, runProbe])
 
   // Mount + every route change. A render started on /generate is picked up the
   // moment the user navigates away — which is exactly when they need the pill.

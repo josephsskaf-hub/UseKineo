@@ -35,7 +35,9 @@ function realm(sourceText = source) {
     },
   }
   const node = (type, props) => ({ type, props })
+  let signals = 0
   const modules = {
+    '@/lib/filmReadySignal1312': { signalFilmReady: () => { signals++ } },
     react: React, 'react/jsx-runtime': { jsx: node, jsxs: node },
     '@/components/InterfaceLanguage': {}, '@/lib/analytics': {}, './film-ready-notice-1112.css': {},
   }
@@ -53,7 +55,7 @@ function realm(sourceText = source) {
     queue.forEach(run => run())
     return result
   }
-  return { document, exports, render, visible() { document.hidden = false; listeners.get('visibilitychange')?.() }, permissionCount: () => permissions }
+  return { document, exports, render, signalCount: () => signals, visible() { document.hidden = false; listeners.get('visibilitychange')?.() }, permissionCount: () => permissions }
 }
 
 function revealControls(moduleSource) {
@@ -62,10 +64,12 @@ function revealControls(moduleSource) {
   const render = patch => env.render(() => hook({ actor: 'A', attempt: '1', processing: false, readyKey: null, active: true, ...patch }))
   render({ readyKey: 'old' })
   assert.equal(render({ readyKey: 'old' }).visible, false, 'history must not pop a notice')
+  const historySignals = env.signalCount()
   assert.equal(render({ processing: true }).visible, false)
   env.document.hidden = true
   assert.equal(render({ readyKey: 'new' }).visible, false)
   assert.equal(render({ readyKey: 'new' }).visible, false, 'hidden tab must wait for visibility')
+  const hiddenSignals = env.signalCount()
   env.visible()
   const ready = render({ readyKey: 'new' })
   assert.equal(ready.visible, true)
@@ -85,10 +89,15 @@ function revealControls(moduleSource) {
   const late = render({ actor: 'B', attempt: '4', readyKey: 'late-A' })
   assert.equal(late.visible, false, 'an in-flight attempt keeps its first actor')
   assert.equal(late.canSignal, false, 'the late result must not reach the browser beacon either')
+  const lateSignals = env.signalCount()
   render({ actor: 'B', processing: true, attempt: '5' })
   render({ actor: 'B', attempt: '5', readyKey: 'new-B' })
   assert.equal(render({ actor: 'B', attempt: '5', readyKey: 'new-B' }).visible, true, 'a fresh attempt can belong to the new actor')
   assert.equal(render({ actor: 'B', attempt: '5', readyKey: 'new-B' }).canSignal, true)
+  assert.equal(historySignals, 0, 'history must not notify another tab')
+  assert.equal(hiddenSignals, 1, 'notify a visible sister tab even when hidden')
+  assert.equal(lateSignals, 1, 'never broadcast a stale, failed or cross-actor attempt')
+  assert.equal(env.signalCount(), 2, 'one new signal per new render')
 }
 
 function permissions(moduleSource) {
@@ -117,4 +126,5 @@ assert.throws(() => revealControls(source.replace('pending.current?.attempt !== 
 assert.throws(() => revealControls(source.replaceAll('if (document.hidden) return', 'if (false) return').replace('if (!document.hidden) { reveal(); return }', '{ reveal(); return }')), /hidden tab/)
 assert.throws(() => permissions(source.replace('!optedIn || ', '')), /only opted in/)
 assert.throws(() => revealControls(source.replace('if (firstActor && firstActor !== actor) return', '').replace('if (!firstActor) owners.set(attempt, actor)', 'owners.set(attempt, actor)')), /keeps its first actor/)
-console.log('PASS · ready transition, background, deduplication, in-flight actor isolation, click-only permission · 4/4 mutants')
+assert.throws(() => revealControls(source.replace('signalFilmReady()', 'void 0')), /sister tab/)
+console.log('PASS · ready transition, background, deduplication, in-flight actor isolation, click-only permission · 5/5 mutants')

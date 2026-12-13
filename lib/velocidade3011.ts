@@ -89,6 +89,8 @@ export async function cutucadaCedo(a: {
   if (filmes.length === 0) return { cutucados: 0, cutucadas: 0, motivo: 'nenhum', fimMs: a.agora() - a.inicioDaRodada }
   // Each film is eligible 35 s after its own render, even when a newer film cannot fit.
   filmes.sort((x, y) => x.montadoEm - y.montadoEm)
+  // One spare read per batch. Never hold up another film's initial check.
+  let finishing: FilmeDoCron | undefined
   let cutucados = 0, cutucadas = 0
   for (const f of filmes) {
     const alvo = f.montadoEm + CEDO_ESPERA_MS
@@ -99,7 +101,27 @@ export async function cutucadaCedo(a: {
     cutucados++
     const umaComPrazo = async (): Promise<unknown> => { cutucadas++; return (a.comPrazo ?? comPrazo)(a.cutucar(f), CUTUCADA_PIOR_MS, null) }
     // [revisor 30/11] a 2ª da cauda obedece o SEU interruptor (CUTUCADA_DUPLA_3011) e o teto da rodada; os interruptores são independentes
-    await cutucarComSegunda(umaComPrazo, () => velocidadeLigada(CUTUCADA_DUPLA_3011, f.email) && cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS)).catch(() => null)
+    const resposta = await cutucarComSegunda(umaComPrazo, () => velocidadeLigada(CUTUCADA_DUPLA_3011, f.email) && cabeCutucada(a.inicioDaRodada, a.agora(), a.maxDurationCronS)).catch(() => null)
+    const status = resposta?.corpo as Record<string, unknown> | null
+    if (!finishing && resposta?.cutucadas === 1 && status?.phase === 'composing' &&
+      !status.error && !status.reconcile && !status.quality_review && !status.safety_review &&
+      a.agora() < f.montadoEm + 45_000 && velocidadeLigada(CUTUCADA_DUPLA_3011, f.email)) finishing = f
+  }
+  if (finishing) {
+    // At most two calls per film, including review retries. Never start a
+    // spare probe after the minute boundary or outside the existing budget.
+    const target = finishing.montadoEm + 50_000
+    const deadline = a.inicioDaRodada + 60_000
+    const fits = (time: number) => time < deadline && cabeCutucada(a.inicioDaRodada, time, a.maxDurationCronS)
+    const now = a.agora()
+    if (fits(Math.max(now, target))) {
+      if (target > now) await a.dormir(target - now)
+      if (fits(a.agora())) {
+        cutucadas++
+        try { await (a.comPrazo ?? comPrazo)(a.cutucar(finishing), CUTUCADA_PIOR_MS, null) }
+        catch { /* Standard rescue still runs on the next tick. */ }
+      }
+    }
   }
   return { cutucados, cutucadas, motivo: cutucados ? 'feito' : 'sem_tempo', fimMs: a.agora() - a.inicioDaRodada }
 }
