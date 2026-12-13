@@ -18,6 +18,7 @@ const STYLE = 'components/siteNovo/homeStyle.ts'
 
 const mocks = {
   'components/InterfaceLanguage.tsx': {
+    useInterfaceLanguage: () => "en",
     UiLabel: ({ children }) => React.createElement(React.Fragment, null, children),
   },
   'lib/analytics.ts': { trackEvent() {}, trackClosedEvent() {} },
@@ -87,9 +88,9 @@ const sub = (file, a, b) => {
 
 const MUTANTS = [
   ['M1 remove promessa em 1 linha -> falha R1', sub(SALVIA, 'data-home-opening-promise=""', 'data-removed=""')],
-  ['M2 esconde freeLine dentro de <details> -> falha R1', sub(BOX, 'freeLine={freeLine}\n    controls={<div className="edition-extra">{scriptControl}{readyChips}</div>}', 'controls={<details className="edition-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{scriptControl}{readyChips}{freeLine}</details>}')],
+  ['M2 esconde freeLine dentro de <details> -> falha R1', sub(BOX, 'freeLine={freeLine}\n    controls={<div className="edition-extra">{!cartoon && scriptControl}{!stage && readyChips}</div>}', 'controls={<details className="edition-extra"><summary><UiLabel>Ready ideas</UiLabel></summary>{!cartoon && scriptControl}{!stage && readyChips}{freeLine}</details>}')],
   ['M3 exibe linha grátis para logado -> falha R2', sub(BOX, 'const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ?', 'const freeLine = SHOWCASE_FREE_FILM_LINE ?')],
-  ['M4 vaza preço literal $9 -> falha R3', sub(SALVIA, '<UiLabel>Make my film</UiLabel>', '<UiLabel>Make my film ($9)</UiLabel>')],
+  ['M4 vaza preço literal $9 -> falha R3', sub(SALVIA, "{cartoon ? 'Make my cartoon' : 'Make my film'}", 'Make my film ($9)')],
   ['M5 vaza promessa MiniMax H3 -> falha R3', sub(SALVIA, 'narrated 9:16 AI film', 'narrated 9:16 MiniMax H3 film')],
 ]
 

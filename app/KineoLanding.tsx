@@ -1015,7 +1015,7 @@ export default function KineoLanding({
           </div>
         </div>
       </div></nav>
-      {editionHome && <HomeIdeaBox signedIn={isSignedIn} openingOwner={initialUser?.id ?? null} />}
+      {editionHome && !useFilmCartoonShowcase && <HomeIdeaBox signedIn={isSignedIn} openingOwner={initialUser?.id ?? null} />}
 
       {/* KINEO-PROMO-CARDS-2026-09-30 — fundador (30/09): "quero esses cards no Kineo também, com essas edições legais".
           Fileira logo abaixo do menu; entra ANTES do hero sem tirar nada da curadoria (hero, motores, engineWall intactos).
@@ -1030,7 +1030,7 @@ export default function KineoLanding({
       {/* KINEO-HOME-3-CARDS-1910 — fundador 19/10 ("pode ser as 3"): Filmes · Anúncios de Produto · Anúncios UGC; os 2 de anúncio
           KINEO-HOME-3-CARDS-1910 — levam ao 1º anúncio grátis no formato do card. Interruptor fechado = só a casa vê; o resto segue com as 2 portas. */}
       {useFilmCartoonShowcase ? <>
-        <HomeTwoFormatShowcase signedIn={isSignedIn} />
+        <HomeTwoFormatShowcase signedIn={isSignedIn} openingOwner={initialUser?.id ?? null} />
         <Kling4TrialNotice surface="home" />
       </> : <>
       {showThreeCards ? <HomeThreeCards signedIn={isSignedIn} kidsCard={showKidsCard} entradaNova focusedShowcase={HOME_FOCUSED_SHOWCASE_2511} /> : ( // KINEO-HOME-3-CARDS-1910 · KINEO-BEBE-QUE-FALA-2010 — + kidsCard (false = o componente de sempre)

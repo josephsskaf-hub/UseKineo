@@ -9,7 +9,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { HOME_SCRIPT_ENTRY_0312, HOME_SCRIPT_EXPOSURE, homeScriptEditorHref } from '@/lib/growth/homeScriptEntry0312'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
-import SalviaOpening from '@/components/siteNovo/SalviaOpening'
+import { CARTOON_WORLDS } from '@/lib/create/cartoonWorld'
+import { readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
+import { isKidsCartoonLanguage, KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import SalviaOpening, { type OpeningStage } from '@/components/siteNovo/SalviaOpening'
 import { stageHomeFilmIdea } from '@/lib/create/homeFilmIdea'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { UiLabel } from '@/components/InterfaceLanguage'
@@ -25,7 +29,9 @@ export function veioDoChatGpt(search: string): boolean {
   return /^chatgpt/i.test(new URLSearchParams(search).get('utm_source') ?? '')
 }
 
-export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: boolean; openingOwner?: string | null }) {
+export default function HomeIdeaBox({ signedIn, openingOwner, stage }: { signedIn: boolean; openingOwner?: string | null; stage?: OpeningStage }) {
+  const language = useInterfaceLanguage()
+  const cartoon = stage?.active.kind === 'cartoon'
   const siteNovoActive = useSiteNovoActive()
   const [idea, setIdea] = useState('')
   const [error, setError] = useState('')
@@ -33,18 +39,18 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
 
   const box = useRef<HTMLDivElement>(null)
   const [scriptHref, setScriptHref] = useState<string | null>(null)
+  const exposureRecorded = useRef(false)
   const scriptEntry = !signedIn && HOME_SCRIPT_ENTRY_0312 && showcaseEditorHref('film', false).startsWith('/create/film?')
 
   useEffect(() => {
-    if (signedIn || !box.current) return
+    if (cartoon || signedIn || !box.current) return
     const element = box.current
     setScriptHref(homeScriptEditorHref(window.location.search))
     if (!('IntersectionObserver' in window)) return
     let visible = false
-    let recorded = false
     const record = () => {
-      if (recorded || !visible || document.visibilityState !== 'visible') return
-      recorded = true
+      if (exposureRecorded.current || !visible || document.visibilityState !== 'visible') return
+      exposureRecorded.current = true
       void trackClosedEvent(HOME_SCRIPT_EXPOSURE, { variant: scriptEntry ? 'script_link' : 'control' }, '/')
     }
     const observer = new IntersectionObserver(([entry]) => {
@@ -57,10 +63,11 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
       observer.disconnect()
       document.removeEventListener('visibilitychange', record)
     }
-  }, [signedIn, scriptEntry])
+  }, [signedIn, scriptEntry, cartoon])
 
   useEffect(() => { setChatgpt(veioDoChatGpt(window.location.search)) }, [])
 
+  useEffect(() => { setError('') }, [cartoon])
   if (siteNovoActive && openingOwner === undefined) return null
 
   function ir(texto: string, origem: 'caixa' | 'ideia_pronta') {
@@ -68,6 +75,29 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
       void trackEvent(HOME_IDEA_EVENT, { action: origem, chars, signed_in: signedIn, from_chatgpt: chatgpt }, '/')
     }
     if (openingOwner !== undefined) {
+      if (stage?.active.kind === 'cartoon') {
+        const world = CARTOON_WORLDS.find(w => w.example === stage.active.id)
+        const href = showcaseEditorHref('cartoon', signedIn, stage.active)
+        if (!texto.trim()) { window.location.assign(href); return }
+        if (texto.length > KIDS_IDEA_MAX_CHARS) {
+          setError('For Cartoon, keep your idea within ' + KIDS_IDEA_MAX_CHARS + ' characters. Your full text is still here.')
+          return
+        }
+        try {
+          if (!world || !href.startsWith('/create/cartoon?')) throw new Error()
+          const ref = crypto.randomUUID()
+          const saved = saveCartoonReturn(ref, openingOwner, {
+            character: world.id, idea: texto, ideaId: null, language: isKidsCartoonLanguage(language) ? language : 'en',
+            duration: KIDS_CARTOON_DEFAULT_DURATION, captions: true, stage: 'idle', script: '', caption: '',
+          })
+          if (!saved || readCartoonReturn(ref, openingOwner)?.idea !== texto) throw new Error()
+          const url = new URL(href, location.origin)
+          url.searchParams.set('volta', '1')
+          url.searchParams.set('draft', ref)
+          window.location.assign(url.pathname + url.search)
+        } catch { setError('Your idea is still here. Allow browser storage or copy it into Cartoon.') }
+        return
+      }
       const href = showcaseEditorHref('film', signedIn)
       if (!texto.trim()) { window.location.assign(href); return }
       const maximum = analyzePromptMaxChars('ai')
@@ -107,8 +137,8 @@ export default function HomeIdeaBox({ signedIn, openingOwner }: { signedIn: bool
   )
   const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE}</p> : null
 
-  if (openingOwner !== undefined) return <SalviaOpening idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box} freeLine={freeLine}
-    controls={<div className="edition-extra">{scriptControl}{readyChips}</div>} />
+  if (openingOwner !== undefined) return <SalviaOpening stage={stage} idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box} freeLine={freeLine}
+    controls={<div className="edition-extra">{!cartoon && scriptControl}{!stage && readyChips}</div>} />
 
   return (
     <div className="hfc-ideia" data-home-idea-box="" ref={box}>

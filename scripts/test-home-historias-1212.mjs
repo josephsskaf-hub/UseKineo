@@ -12,8 +12,10 @@ const scene = 'components/home/StoryStage.tsx'
 const read = f => fs.readFileSync(f, 'utf8')
 
 function check(overrides = {}) {
+  let asCartoon = false
   const load = loader({
-    react: React,
+    react: { ...React, useState(x) { return React.useState(asCartoon && x === 'film' ? 'cartoon' : x) } },
+    '@/components/LiveStatsBadge': { __esModule: true, default: () => null },
     'next/link': { __esModule: true, default: ({ prefetch, ...p }) => React.createElement('a', p) },
     '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, useUiCopy: () => en => en, useInterfaceLanguage: () => 'en' },
     '@/lib/siteNovoContext': { useSiteNovoActive: () => true },
@@ -30,24 +32,28 @@ function check(overrides = {}) {
   for (const signedIn of [false, true]) {
     const html = renderToStaticMarkup(React.createElement(Showcase, { signedIn }))
     assert.equal((html.match(/id="samples"/g) || []).length, 1)
-    const stage = html.split('<section class="ks-stage"')[1].split('</section>')[0]
-    assert.match(stage, /data-kind="film" data-id="volcano"/)
+    const stage = html.split('<section class="edition-opening ks-stage"')[1].split('</section>')[0]
+    assert.match(stage, /data-kind="film" data-id="ff52f3d4-0786-40bc-82f9-9eba4ab996f9"/)
     assert.match(stage, /6b9b363c-3185-4db7-a877-46b77e334f06-h\.webp/)
     assert.doesNotMatch(html, /Nazaré|dc7dc8a9-48f8-4fd1-aacc-4346566cb2fa/i)
     assert.match(SHOWCASE_ROTATION.film[0].idea, /geologist on a volcano/)
-    assert.equal((stage.match(/class="ks-thumb"/g) || []).length, 4)
-    assert.ok(!/<video|\.mp4|autoPlay/.test(stage), 'preload')
-    assert.ok(stage.includes(showcaseEditorHref('film', signedIn, SHOWCASE_ROTATION.film[0]).replaceAll('&', '&amp;')), 'film arrival')
-    for (const film of SHOWCASE_ROTATION.film) {
+    assert.equal((stage.match(/class="ks-thumb"/g) || []).length, 5)
+    assert.equal((stage.match(/<video/g) || []).length, 1)
+    assert.match(stage, /preload="none"/)
+    assert.match(stage, /navio-tempestade-ff52f3d4/)
+    assert.equal((stage.match(/id="edition-idea"/g) || []).length, 1)
+    const { openingShip } = load('components/siteNovo/SalviaOpening')
+    assert.ok(stage.includes(showcaseEditorHref('film', signedIn, openingShip).replaceAll('&', '&amp;')), 'film arrival')
+    for (const film of [openingShip, ...SHOWCASE_ROTATION.film]) {
       const params = new URL(showcaseEditorHref('film', signedIn, film), 'https://test.invalid').searchParams
       assert.equal(params.get('ideia'), film.idea)
       assert.equal(params.get('intent_campaign'), 'home_card')
     }
-    const toon = loader({
-      react: { ...React, useState(x) { return [x === 'film' ? 'cartoon' : x, () => {}] } },
-      '@/components/InterfaceLanguage': { useUiCopy: () => en => en, useInterfaceLanguage: () => 'en' }
-    }, overrides)(scene).default
-    const gallery = renderToStaticMarkup(React.createElement(toon, { play: () => assert.fail(), editorLink: () => null }))
+    asCartoon = true
+    const gallery = renderToStaticMarkup(React.createElement(Showcase, { signedIn }))
+    asCartoon = false
+    assert.match(gallery, /Make my cartoon/)
+    assert.match(gallery, /data-kind="cartoon" data-id="raposa-lanterna"/)
     const ids = Array.from(gallery.matchAll(/class="ks-thumb"[^>]*data-id="([^"]+)"/g), m => m[1])
     assert.deepEqual(ids, ['raposa-lanterna', 'dragaozinho', 'wolf', 'pumpkin', 'boneco-de-neve'], 'five films')
     for (const id of ids) {
@@ -68,4 +74,4 @@ function check(overrides = {}) {
 check()
 assert.throws(() => check({ [data]: read(data).replace("'pipa' : item?.id", "'tico' : item?.id") }), /actor pumpkin/)
 assert.throws(() => check({ [scene]: read(scene).replace("'dragaozinho', 'wolf', 'pumpkin'", "'dragaozinho', 'pumpkin'") }), /five films/)
-console.log('Home · 4 films, 5 cartoons, 15 paths, guest / account, 2 mutations detected.')
+console.log('Home · 5 films, 5 cartoons, 15 paths, guest / account, 2 mutations detected.')

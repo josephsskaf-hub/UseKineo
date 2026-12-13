@@ -3,16 +3,20 @@
 import { useState, type ReactNode } from 'react'
 import { SHOWCASE_ROTATION, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
+import HomeIdeaBox from './HomeIdeaBox'
+import { openingShip } from '@/components/siteNovo/SalviaOpening'
 import './story-stage.css'
 
 type StageProps = {
+  signedIn: boolean
+  openingOwner?: string | null
   play: (item: ShowcaseExample, position: number, button: HTMLButtonElement) => void
   editorLink: (kind: ShowcaseKind, style: string, label: string, position: number, item: ShowcaseExample) => ReactNode
 }
 
 const cartoons = SHOWCASE_ROTATION.cartoon
 const stories: Record<ShowcaseKind, readonly ShowcaseExample[]> = {
-  film: SHOWCASE_ROTATION.film,
+  film: [openingShip, ...SHOWCASE_ROTATION.film],
   cartoon: [
     ...['raposa-lanterna', 'dragaozinho', 'wolf', 'pumpkin'].flatMap(id => cartoons.filter(x => x.id === id)),
     { kind: 'cartoon', id: 'boneco-de-neve', title: 'The snowman and the sun',
@@ -22,6 +26,7 @@ const stories: Record<ShowcaseKind, readonly ShowcaseExample[]> = {
 
 type Copy = [string, string, string, string]
 const covers: Record<string, Copy> = {
+  [openingShip.id]: ['Mystery', 'The empty ship', 'in the storm', 'A ship emerges from the mist. The sails are full. Where is the crew?'],
   volcano: ['Adventure', 'The volcano', 'watcher', 'A geologist watches the crater glow. Can she warn the village in time?'],
   lamen: ['Drama', 'The ramen shop', 'at 4 a.m.', 'A nurse walks in before dawn. The owner won’t take her money.'],
   leopardo: ['Wildlife', 'The snow', 'leopard', 'High in the Himalayas, a snow leopard vanishes into the snowfall.'],
@@ -34,7 +39,7 @@ const covers: Record<string, Copy> = {
 }
 
 // Keep the two choices independent. Selecting a scene never generates a video.
-export default function StoryStage({ play, editorLink }: StageProps) {
+export default function StoryStage({ play, editorLink, signedIn, openingOwner }: StageProps) {
   const [kind, setKind] = useState<ShowcaseKind>('film')
   const [indices, setIndices] = useState({ film: 0, cartoon: 0 })
   const language = useInterfaceLanguage()
@@ -48,34 +53,26 @@ export default function StoryStage({ play, editorLink }: StageProps) {
     : language === 'pt' ? 'Usar este desenho' : language === 'es' ? 'Usar este dibujo' : 'Try this cartoon'
   const watch = language === 'pt' ? 'Assistir' : copy('Watch')
   const choose = language === 'pt' ? 'Escolha uma história' : language === 'es' ? 'Elige una historia' : 'Choose a story'
-  return <section className="ks-stage" id="samples" data-kind={kind} data-id={active.id} aria-labelledby="ks-title">
-    <div className="ks-header">
-      <div className="ks-top"><svg className="ks-bolt" viewBox="0 0 18 28" fill="none" aria-hidden="true"><path d="M10 1 3 14h12L8 27" stroke="currentColor" strokeWidth="3" /></svg>{copy('Made with Kineo')}</div>
-      <div className="ks-nav" role="group" aria-label={choose}>
-        {(['film','cartoon'] as const).map(k => <button type="button" data-kind={k} key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{copy(k === 'film' ? 'Film' : 'Cartoon')}</button>)}
-      </div>
+  const head = <div className="ks-header">
+    <div className="ks-nav" role="group" aria-label={choose}>
+      {(['film','cartoon'] as const).map(k => <button type="button" data-kind={k} key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{copy(k === 'film' ? 'Film' : 'Cartoon')}</button>)}
     </div>
-    <button type="button" className="ks-frame" aria-label={active.title + ' · ' + watch}
-      onClick={event => play(active, position, event.currentTarget)}>
-      <img className="ks-scene" alt="" src={active.poster} loading="lazy" decoding="async"
-        width={kind === 'film' ? 1080 : 540} height={kind === 'film' ? 604 : 960} />
-      <span aria-hidden="true"><svg viewBox="0 0 16 18" fill="currentColor"><path d="M2 1Q1 .5 1 2v14q0 1.5 1 .9l13-7q1.3-.9 0-1.8z" /></svg></span>
-    </button>
-    <div className="ks-article">
-      <div aria-live="polite" aria-atomic="true" lang="en">
-        <div className="ks-tag">{genre}</div>
-        <h2 id="ks-title" className="ks-title"><span>{title}</span>{' '}<em>{italic}</em></h2>
-        <p>{logline}</p>
-      </div>
-      <div className="ks-actions">
-        <button type="button" className="ks-play" data-showcase-play={active.id} aria-label={watch + ' · ' + active.title}
-          onClick={event => play(active, position, event.currentTarget)}>
-          <svg viewBox="0 0 16 18" fill="currentColor" aria-hidden="true"><path d="M2 1Q1 .5 1 2v14q0 1.5 1 .9l13-7q1.3-.9 0-1.8z" /></svg>{watch}
-        </button>
-        {editorLink(kind, 'ks-cta', label, position, active)}
-      </div>
+  </div>
+  const story = <>
+    <div aria-live="polite" aria-atomic="true" lang="en" className="ks-story">
+      <div className="ks-tag">{copy('Made with Kineo')} · {genre}</div>
+      <h1 id="edition-film-title">{title}{' '}<span>{italic}</span></h1>
+      <p>{logline}</p>
     </div>
-    <div className="ks-footer">
+    <div className="ks-actions">
+      <button type="button" className="ks-play" data-showcase-play={active.id} aria-label={watch + ' · ' + active.title}
+        onClick={event => play(active, position, event.currentTarget)}>
+        <svg viewBox="0 0 16 18" fill="currentColor" aria-hidden="true"><path d="M2 1Q1 .5 1 2v14q0 1.5 1 .9l13-7q1.3-.9 0-1.8z" /></svg>{watch}
+      </button>
+      {editorLink(kind, 'ks-cta', label, position, active)}
+    </div>
+  </>
+  const rail = <div className="ks-footer">
       <div className="ks-railhead"><span>{choose}</span><div className="ks-bar" aria-hidden="true"><b>0{index + 1}</b><i/><span>0{group.length}</span></div></div>
       <div className="ks-rail" role="group" aria-label={choose}>
         {group.map((item, i) => <button className="ks-thumb" key={item.id} type="button" data-id={item.id} aria-pressed={index === i}
@@ -84,5 +81,5 @@ export default function StoryStage({ play, editorLink }: StageProps) {
         </button>)}
       </div>
     </div>
-  </section>
+  return <HomeIdeaBox signedIn={signedIn} openingOwner={openingOwner ?? null} stage={{ head, story, rail, active }} />
 }

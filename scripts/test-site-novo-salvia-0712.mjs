@@ -20,7 +20,7 @@ function evaluate(source, dependencies = {}) {
 function release(source, landing, plans) {
   assert.equal(evaluate(source).SITE_NOVO_SALVIA_0712, false)
   assert.match(landing, /const editionHome = siteNovoActive && !watchPreview/)
-  assert.match(landing, /editionHome && <HomeIdeaBox/)
+  assert.match(landing, /editionHome && !useFilmCartoonShowcase && <HomeIdeaBox/)
   assert.match(plans, /siteNovoActive \? 'edition-palette edition-pricing ' : ''/)
   assert.match(plans, /siteNovoActive && <style/)
 }
@@ -30,7 +30,7 @@ function requireFailure(label, check) {
 }
 release(flag, home, pricing)
 requireFailure('chave publicada', () => release(flag.replace('= false', '= true'), home, pricing))
-requireFailure('Home fora da chave', () => release(flag, home.replace('editionHome && <HomeIdeaBox', 'true && <HomeIdeaBox'), pricing))
+requireFailure('Home fora da chave', () => release(flag, home.replace('editionHome && !useFilmCartoonShowcase && <HomeIdeaBox', 'true && <HomeIdeaBox'), pricing))
 requireFailure('Pricing fora da chave', () => release(flag, home, pricing.replace("siteNovoActive ? 'edition-palette", "true ? 'edition-palette")))
 
 const limits = evaluate(limitSource)

@@ -113,17 +113,18 @@ function verifyDetail(text) {
 
 function verifyPlayback(text, reduced) {
   let observe
-  const player = { paused: true, play() { this.paused = false; return Promise.resolve() }, pause() { this.paused = true } }
+  const player = { closest: () => null, paused: true, play() { this.paused = false; return Promise.resolve() }, pause() { this.paused = true } }
   const globals = {
     window: eventTarget(reduced === null ? {} : { matchMedia: () => eventTarget({ matches: reduced }) }),
+    navigator: {},
     document: eventTarget({ hidden: false }),
     ...(reduced === null ? {} : { IntersectionObserver: class {
-      constructor(onChange) { observe = visible => onChange([{ isIntersecting: visible }]) }
+      constructor(onChange) { observe = visible => onChange([{ isIntersecting: visible, intersectionRatio: visible ? 1 : 0 }]) }
       observe() {}
       disconnect() {}
     } }),
   }
-  const [cleanup] = runEffect(openingFile, text, [player], globals)({ idea: '' })
+  const [, cleanup] = runEffect(openingFile, text, [player], globals)({ idea: '' })
   if (reduced !== null) {
     observe(true)
     assert.equal(player.paused, reduced, 'honors reduced motion on entry')
@@ -149,5 +150,5 @@ assert.throws(() => verifyMarkup(mutate(opening, '<div className="edition-screen
 assert.throws(() => verifyDetail(mutate(detail, 'hasArea(width, height, frame.width', 'hasArea(height, frame.width')), /zero video must not draw/)
 assert.throws(() => verifyDetail(mutate(detail, 'frame.height, panelWidth, panel.width', 'frame.height, panel.width')), /zero panel must not draw/)
 assert.throws(() => verifyDetail(mutate(detail, 'Number.isFinite(cssX) ? cssX : 50', 'cssX')), /CSS keyword uses a finite crop/)
-assert.throws(() => verifyPlayback(mutate(opening, 'if (visible && !document.hidden', 'if (!document.hidden'), false), /pauses when offscreen/)
+assert.throws(() => verifyPlayback(mutate(opening, 'if (visible && !preview?.open && !document.hidden', 'if (!document.hidden'), false), /pauses when offscreen/)
 console.log('PASS home lupa · SSR, primeiro quadro, dimensões, fallback, liberação e pausa · 5/5 mutantes')

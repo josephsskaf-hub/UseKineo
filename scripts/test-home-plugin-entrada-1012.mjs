@@ -31,8 +31,10 @@ function render(input = source) {
 }
 function checkPlacement(text) {
   const jsx = text.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+  const stage = readFileSync('components/home/HomeTwoFormatShowcase.tsx', 'utf8')
+  assert.match(stage, /<StoryStage [^]*className="ks-plugin"><HomePluginOpening \/>/, 'one secondary link follows the stage')
   assert.doesNotMatch(jsx, /<HomePluginEntry\b|home-plugin-flight/, 'the standalone Porto demo stays removed')
-  assert.match(jsx, /\{editionHome && <HomeIdeaBox [^>]+\/>\}\s*\{useFilmCartoonShowcase \? <>\s*<HomeTwoFormatShowcase\b/, 'the showcase immediately follows the opening')
+  assert.match(jsx, /\{editionHome && !useFilmCartoonShowcase && <HomeIdeaBox [^>]+\/>\}\s*\{useFilmCartoonShowcase \? <>\s*<HomeTwoFormatShowcase\b/, 'the showcase immediately follows the opening')
 }
 function checkHero(markup, placement, styles, component) {
   assert.equal(markup.split('href="' + CHATGPT_SCRIPTS_LISTING_URL + '"').length, 2)
