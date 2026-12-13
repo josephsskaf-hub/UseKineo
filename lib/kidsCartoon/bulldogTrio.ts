@@ -4,9 +4,23 @@ import { KIDS_CHARACTERS } from './kidsCartoon'
 // without requesting another image or treating ordinary coat colours as names.
 const trio = KIDS_CHARACTERS.filter(c => ['amora', 'preta', 'guilhermina'].includes(c.id))
 const heading = 'French bulldog cast continuity:'
+export function trioInStory(lead: string, story: string): boolean {
+  return trio.length === 3 && trio.some(c => c.id === lead) &&
+    trio.every(c => new RegExp('(?<![\\p{L}\\p{N}_])' + c.name + '(?![\\p{L}\\p{N}_])', 'u').test(story))
+}
+
+export function trioWriter(lead: string, idea: string) {
+  if (!trioInStory(lead, idea)) return null
+  return {
+    note: 'Three separate French bulldogs: Amora (cream, pink rear wheelchair), Preta (charcoal) and Guilhermina (white with grey eye mask). Keep the three names distinct. Do not reassign their species or actions. A human friend stays human. Preserve direct speech in dialogue.',
+    valid: (draft: string) => trioInStory(lead, draft) &&
+      !/\b(Amora|Preta|Guilhermina)\s+(Amora|Preta|Guilhermina)\b/u.test(draft) &&
+      !/\b(?:Amora|Preta|Guilhermina)\s*,?\s+(?:(?:a|o|the|la|el|uma?|é|is|es|little|pequena|una)\s+){0,3}(?:gat[ao]|gatinh[ao]|cat|kitten|coelh[ao]|rabbit|menina|girl|raposa|fox|pássaro|bird|niña|gatita)\b/iu.test(draft),
+  }
+}
+
 export function withBulldogTrio(visual: string, lead: string, story: string, speech: readonly string[] = []): string {
-  if (!visual || visual.includes(heading) || trio.length !== 3 || !trio.some(c => c.id === lead)) return visual
-  if (!trio.every(c => new RegExp('(?<![\\p{L}\\p{N}_])' + c.name + '(?![\\p{L}\\p{N}_])', 'u').test(story))) return visual
+  if (!visual || visual.includes(heading) || !trioInStory(lead, story)) return visual
   const closed = !/\b(?:outro|outra|another|other|mais um|four|quatro|cuatro|puppies|filhotes|cachorros|other dogs)\b/i.test(story)
   const cast = trio.map(c => c.sheet).join('. ')
   const limit = closed ? 'Only THREE dogs exist in this film, one of each. Group descriptions and reference images refer to these same dogs. Keep the background free of animals.' : ''

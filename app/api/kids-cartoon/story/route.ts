@@ -19,6 +19,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { moderateTopic } from '@/lib/safety/topicModeration'
 import { moderateContent } from '@/lib/safety/contentModeration'
 import { moderationRefusalMessage, moderationRefusalStatus } from '@/lib/safety/moderationPolicy'
+import { trioWriter } from '@/lib/kidsCartoon/bulldogTrio'
 import { cartoonVoiceBand35 } from '@/lib/kidsCartoon/cartoonVoiceBand35'
 import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
 import { maxWordsForShortFilm, SEEDANCE_SHORT_SECONDS } from '@/lib/durationByEngine'
@@ -85,7 +86,10 @@ export async function POST(req: NextRequest) {
 
   // 2. o escritor (uma nova tentativa só quando o tamanho ou o nome falham; nunca quando a regra infantil falha)
   const band = kidsStoryWordBand(request.duration, request.language, request.idea)
-  const { system: systemBase, user: userMsg } = kidsStoryWriterPrompt({ request, minWords: band.min, maxWords: band.max })
+  const writer = kidsStoryWriterPrompt({ request, minWords: band.min, maxWords: band.max })
+  const trio = trioWriter(request.character, request.idea)
+  const systemBase = trio ? writer.system + ' ' + trio.note : writer.system
+  const userMsg = trio ? 'Story idea: ' + request.idea.trim() : writer.user
   const cartoonDuasPortasAtivo = cartoonDuasPortasAtivo0612(CARTOON_DUAS_PORTAS_0612, contaDaCasaExata2511(user.email)) // KINEO-CARTOON-DUAS-PORTAS-0612 — 'off' = 046aec7af byte a byte
   const notaSemChoque0612 = cartoonDuasPortasAtivo ? instrucaoSemChoqueDeNomeCartoon0612(request.character) : ''
   const system = notaSemChoque0612 ? `${systemBase} ${notaSemChoque0612}` : systemBase
@@ -121,6 +125,7 @@ export async function POST(req: NextRequest) {
         const choque0612 = detectarChoqueDeNomeCartoon0612(conferida.script, request.character) // KINEO-CARTOON-DUAS-PORTAS-0612
         if (choque0612.colisao) { motivo = 'house_cast_name_collision'; continue }
       }
+      if (trio && !trio.valid(conferida.script)) { motivo = 'missing_or_conflicting_dog_identities'; continue }
       script = conferida.script; break
     }
     motivo = conferida.reason
