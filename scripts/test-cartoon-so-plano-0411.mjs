@@ -23,6 +23,7 @@ const CHAVE = 'lib/kidsVenda/ofertaKids.ts', REGRA = 'lib/kidsVenda/planoDoDesen
 function carregador({ mocks = {}, mutar = {}, globais = {} } = {}) {
   const cache = new Map()
   const carrega = (nome, pai = ROOT) => {
+    if (nome.endsWith('.css')) return {} // No stylesheet execution in the offline React loader.
     if (Object.hasOwn(mocks, nome)) return mocks[nome]
     if (nome === 'react') return React
     if (nome === '@/components/billing/BuyCreditsEntry') return { __esModule: true, default: () => null } // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — o "Buy credits" tem guardião próprio

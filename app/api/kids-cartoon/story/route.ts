@@ -19,6 +19,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { moderateTopic } from '@/lib/safety/topicModeration'
 import { moderateContent } from '@/lib/safety/contentModeration'
 import { moderationRefusalMessage, moderationRefusalStatus } from '@/lib/safety/moderationPolicy'
+import { cartoonVoiceBand35 } from '@/lib/kidsCartoon/cartoonVoiceBand35'
 import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
 import { maxWordsForShortFilm, SEEDANCE_SHORT_SECONDS } from '@/lib/durationByEngine'
 import {
@@ -44,6 +45,7 @@ const PATH = '/api/kids-cartoon/story'
 
 /** A faixa de palavras do Seedance 1.5 na duração e na língua (a mesma conta do /api/generate-script para 'cinematic_ai'). */
 function kidsStoryWordBand(duration: number, language: string, idea: string): { min: number; max: number; aceita: number } { // KINEO-DESENHO-15S-ACEITA-2710
+  if (duration === 35) return cartoonVoiceBand35(idea, language)
   const regua = writerRateFor('cinematic_ai', idea, language)
   const idioma = duration === SEEDANCE_SHORT_SECONDS ? language : undefined
   const min = minWordsFor(duration, regua.wordsPerSecond, regua.coverage, idioma)
@@ -110,8 +112,11 @@ export async function POST(req: NextRequest) {
       console.warn('[kids-cartoon/story] escritor falhou:', err instanceof Error ? err.message : String(err))
       return recusa(503, lang === 'pt' ? 'O escritor está ocupado agora. Nada foi cobrado — tente de novo em um minuto.' : 'The story writer is busy right now. Nothing was charged — try again in a minute.', 'writer_unavailable')
     }
-    const conferida = kidsStoryCheck(texto, { character: request.character, minWords: band.min, maxWords: band.aceita }) // KINEO-DESENHO-15S-ACEITA-2710
+    // The actual script can select a different voice than the idea. Keep the existing retry and never cut a sentence.
+    const spoken = request.duration === 35 ? cartoonVoiceBand35(texto, request.language) : null
+    const conferida = kidsStoryCheck(texto, { character: request.character, minWords: spoken?.min ?? band.min, maxWords: band.aceita }) // KINEO-DESENHO-15S-ACEITA-2710
     if (conferida.ok) {
+      if (spoken && narrationWordCount(conferida.script, request.language) > spoken.aceita) { motivo = 'too_long'; continue }
       if (cartoonDuasPortasAtivo) {
         const choque0612 = detectarChoqueDeNomeCartoon0612(conferida.script, request.character) // KINEO-CARTOON-DUAS-PORTAS-0612
         if (choque0612.colisao) { motivo = 'house_cast_name_collision'; continue }

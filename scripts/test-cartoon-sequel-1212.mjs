@@ -51,7 +51,15 @@ for (const surface of ['delivery', 'library']) {
   assert.match(html, /Cora &amp; Mia \(squirrel\)/)
   assert.doesNotMatch(html, /mia\.webp|\(girl\)/i)
 }
+const lastScene = 'Cora and Mia took turns telling stories with their new ocean stage.'
+const ocean = 'Cora the capybara was excited to visit her friend Mia, a cheerful golden squirrel. ' + lastScene +
+  ' Sometimes, solutions come from unexpected places. What story would you tell with a magical door?'
+const oceanCast = cartoonMemory({ ...cora, script:ocean }, true)
+assert.deepEqual(oceanCast.guests, [{ name:'Mia', kind:'golden squirrel' }])
+assert.equal(oceanCast.ending, lastScene)
 for (const [language, script, label] of [
+  ['en', ocean, 'Mia (golden squirrel)'],
+  ['en', 'Mia the playful red squirrel joined Cora.', 'Mia (red squirrel)'],
   ['en', 'Mia is a golden squirrel. Cora waves to Mia.', 'Mia (golden squirrel)'],
   ['pt', 'Mia é uma esquilinha dourada. Cora acenou para Mia.', 'Mia (esquilinha dourada)'],
   ['es', 'Mia es una ardilla dorada. Cora saludó a Mia.', 'Mia (ardilla dorada)'],

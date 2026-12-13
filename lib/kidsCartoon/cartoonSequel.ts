@@ -24,6 +24,7 @@ type Guest = { name: string; kind: string }
 const guestIntro = /(?<![\p{L}\p{M}])(\p{Lu}[\p{Ll}\p{M}]{1,19}),?\s+(?:(?:is|é|es)\s+)?(?:the|a|an|o|um|uma|la|el|un|una)\s+(?=([\p{L}\p{M}-]+(?:\s+[\p{L}\p{M}-]+){0,3}))/gu
 const species = /^(?:squirrel|chipmunk|rabbit|bunny|fox|dragon|dog|puppy|cat|kitten|bird|bear|cub|owl|mouse|hedgehog|raccoon|frog|turtle|deer|elephant|wolf|dinosaur|capybara|otter|duck|girl|boy|esquil(?:[oa](?:zinh[oa])?|inh[oa])|ardill(?:a|ita)|coelh(?:o|a|inho|inha)|conej(?:o|a|ito|ita)|raposa|zorr[oa]|dragão|dragón|cachorr(?:o|a|inho|inha)|perr(?:o|a|ito|ita)|gat(?:o|a|inho|inha|ito|ita)|pássaro|pájaro|urso|oso|coruja|búho|rato|ratón|elefante|lob[oa]|capivara|capibara|menin[oa]|niñ[oa])$/u
 const color = /^(?:golden|brown|red|white|black|blue|pink|orange|yellow|silver|gray|grey|green|dourad[oa]|dorad[oa]|marrom|marrón|castanh[oa]|castañ[oa]|branc[oa]|blanc[oa]|azul|roj[oa]|vermelh[oa])$/u
+const mood = /^(?:cheerful|playful|joyful|merry|alegre|juguet[oó]na?|brincalh(?:ão|ona))$/u
 const modifier = /^(?:tiny|little|small|baby|young|curious|friendly|happy|shy|pequen[oa]|pequeñ[oa])$/u
 
 function narratedGuests(script: string, lead: string) {
@@ -32,8 +33,8 @@ function narratedGuests(script: string, lead: string) {
     if (name === lead || guests.has(name) || /^(?:Then|When|As|And|But|Once|With|Now|Suddenly|Soon|Finally|Even|At|In|On|Como|Com|Cuando|Quando|Então|Después|Depois|Pero|Con|En|Mas|Por|Para|Era|Foi|Uma|The)$/.test(name)) continue
     const words = phrase.toLowerCase().split(/\s+/)
     const at = words.findIndex(word => species.test(word))
-    if (at < 0 || at > 2 || !words.slice(0, at).every(word => color.test(word) || modifier.test(word))) continue
-    const kind = words.slice(0, at + (color.test(words[at + 1]) ? 2 : 1)).join(' ')
+    if (at < 0 || at > 2 || !words.slice(0, at).every(word => color.test(word) || modifier.test(word) || mood.test(word))) continue
+    const kind = words.slice(0, at + (color.test(words[at + 1]) ? 2 : 1)).filter(word => !mood.test(word)).join(' ')
     if (kind.length <= 32) guests.set(name, kind)
   }
   return guests
@@ -48,7 +49,7 @@ export function cartoonMemory(input: Input, coraAllowed = false): CartoonMemory 
       !isKidsCartoonDuration(duration) || !isKidsCartoonLanguage(language)) return null
   const lines = script.trim().split(/(?<=[.!?])\s+|(?<=[。！？])\s*|\n+/u).filter(Boolean)
   const action = lines.filter(line => !/[?？]$/.test(line) && !/^(?:the end|fim|fin)[.!]?$/i.test(line))
-  const lesson = /^(?:kindness|sharing|friendship|together we|always remember|a amizade|a bondade|dividir é|la amistad|la bondad|compartir es)\b|\b(?:learn(?:ed|t)|aprendeu|aprenderam|aprendió|aprendieron) (?:that|que)\b/iu
+  const lesson = /^(?:sometimes,? (?:solutions|answers) come from|kindness|sharing|friendship|together we|always remember|a amizade|a bondade|dividir é|la amistad|la bondad|compartir es)\b|\b(?:learn(?:ed|t)|aprendeu|aprenderam|aprendió|aprendieron) (?:that|que)\b/iu
   while (action.length > 1 && lesson.test(action.at(-1)!)) action.pop()
   const last = action.at(-1)
   if (!last?.trim()) return null
