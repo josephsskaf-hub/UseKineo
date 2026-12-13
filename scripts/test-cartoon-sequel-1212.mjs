@@ -10,7 +10,7 @@ const load = loader({ '@/lib/analytics': {} })
 const { cartoonMemory, nextCartoonIdeas, nextCartoonDraft } = load('lib/kidsCartoon/cartoonSequel')
 const { readSeries, episodeIdea } = load('lib/kidsCartoon/seriesPlan')
 const { saveCartoonReturn, readCartoonReturn } = load('lib/kidsCartoon/cartoonReturnDraft')
-const { validateKidsCartoonRequest, kidsStoryPrompt, cartoonCharacters } = load('lib/kidsCartoon/kidsCartoon')
+const { validateKidsCartoonRequest, kidsStoryWriterPrompt, cartoonCharacters } = load('lib/kidsCartoon/kidsCartoon')
 const Sequel = load('components/kidsCartoon/CartoonSequel').default
 const storage = new Map()
 Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
@@ -61,7 +61,7 @@ for (const lead of cartoonCharacters()) for (const [language, ending] of [
     assert.ok(restored.idea.length <= 300 && restored.idea.includes(lead.name) && restored.idea.includes('Fynn'))
     const request = validateKidsCartoonRequest(restored)
     assert.ok(request.ok)
-    const prompt = kidsStoryPrompt({ request: request.value, minWords:25, maxWords:40 })
+    const prompt = kidsStoryWriterPrompt({ request: request.value, minWords:25, maxWords:40 })
     assert.ok(prompt.user.includes('Fynn') && prompt.system.includes(lead.name))
     count++
   }
