@@ -26,6 +26,8 @@ export function libraryCinema0912Ativo(
 }
 
 export type CinemaFilm = {
+  cartoon?: import('@/lib/kidsCartoon/cartoonSequel').CartoonMemory | null
+  canCheckCartoon?: boolean
   id: string
   title: string
   topic: string | null

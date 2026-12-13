@@ -1,0 +1,25 @@
+import { createClient as createServiceClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase/server'
+import { isConfirmedFounder } from '@/lib/internalAccounts'
+import { readCartoonMemory } from '@/lib/library/cartoonSequelServer'
+
+// Read older entries only when selected. The current episode travels with the page.
+export async function GET(request: Request) {
+  const reply = (body: unknown, status = 200) => Response.json(body,
+    { status, headers: { 'Cache-Control': 'private, no-store' } })
+  const id = new URL(request.url).searchParams.get('video')
+  if (!id || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) return reply(null, 400)
+  try {
+    const db = createClient()
+    const { data: { user } } = await db.auth.getUser()
+    if (!user) return reply(null, 401)
+    const { data, error } = await db.from('videos').select('render_id,video_url,enhanced_url')
+      .eq('user_id', user.id).eq('id', id).eq('status', 'completed').maybeSingle()
+    if (error || !data?.render_id || !(data.video_url || data.enhanced_url)) return reply(null, 404)
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!url || !key) return reply(null, 503)
+    const reader = createServiceClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+    return reply(await readCartoonMemory(reader, user.id, data.render_id, key, isConfirmedFounder(user)))
+  } catch { return reply(null, 503) }
+}

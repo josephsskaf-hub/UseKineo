@@ -192,6 +192,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
         <button type="button" className="cx-acao" onClick={k.backToIdea}>{k.t.back}</button>
       </div>
     </div>
+    : k.sequel ? null
     : world ? <CartoonPaths world={world} cast={k.characters} idea={k.idea} busy={k.busy}
       choose={choosePath} revert={previous && isPath ? restoreIdea : undefined} />
     : (!k.idea.trim() || k.ideaId) ? <div className="cx-ideias" role="group" aria-label="Quick ideas" data-cx-ideias="">
@@ -239,7 +240,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
           <h1 id="cx-titulo" className="cx-titulo">{CAIXA_NOVA_TITULO}</h1>
           <div className="cx-sala">{k.estreia}</div>
         </section> : <CaixaDeCriar
-          titulo={world ? `What happens to ${k.char.name}?` : CAIXA_NOVA_TITULO}
+          titulo={k.sequel ? (k.ideaLang === 'pt' ? 'Próximo episódio' : k.ideaLang === 'es' ? 'Próximo episodio' : 'Next episode') : world ? `What happens to ${k.char.name}?` : CAIXA_NOVA_TITULO}
           texto={revisando ? k.script : textoDaIdeia}
           aoEscrever={revisando ? (v => k.setScript(v.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS))) : escreverIdeia}
           caixaRef={caixaRef}

@@ -4,6 +4,7 @@
 //   2. events.season_written (lib/temporadaServer.ts)
 //   3. fallback honesto: tema do filme anterior ("your theme is already prefilled")
 
+import { readCartoonMemory } from './cartoonSequelServer'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { engineLabelFor } from '@/lib/engineLabel'
@@ -37,13 +38,14 @@ function normalizeFilmTitle(row: { title?: string | null; topic?: string | null 
 export async function loadLibraryCinemaData(
   supabase: SupabaseClient,
   userId: string,
+  coraAllowed = false,
 ): Promise<LibraryCinemaData> {
   // 1. Ler filmes do usuário (mesma query autenticada de VideoCollection.tsx, com fallback sem engine_used)
   let rawRows: Array<Record<string, unknown>> = []
   const collection = await supabase
     .from('videos')
     .select(
-      'id, title, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_at, engine_used',
+      'id, title, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_at, engine_used, render_id',
     )
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
@@ -69,6 +71,7 @@ export async function loadLibraryCinemaData(
   }
 
   const films: CinemaFilm[] = rawRows.map((row) => ({
+    canCheckCartoon: Boolean(row.render_id) && row.status === 'completed' && row.platform !== 'Studio Ads',
     id: String(row.id),
     title: normalizeFilmTitle({
       title: typeof row.title === 'string' ? row.title : null,
@@ -126,6 +129,11 @@ export async function loadLibraryCinemaData(
           auth: { persistSession: false, autoRefreshToken: false },
         })
       : supabase
+
+  // One lookup for the most recent delivery. Older films are resolved on selection.
+  const latestRow = rawRows[films.indexOf(latest)]
+  latest.cartoon = await readCartoonMemory(reader, userId, latestRow.render_id, svcKey, coraAllowed)
+  if (latest.cartoon) return { films, episode2: null, balance, loadError: false }
 
   let written: ReturnType<typeof lerGravado> = null
   let seasonEp2: { title: string; seed: string } | null = null

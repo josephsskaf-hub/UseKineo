@@ -4,6 +4,7 @@
 // da chave LIBRARY_CINEMA_0912_MODE = 'internal' (só conta da casa exata vê;
 // todos os demais seguem na LibraryClient + VideoCollection atual sem mudança).
 import { createClient } from '@/lib/supabase/server'
+import { isConfirmedFounder } from '@/lib/internalAccounts'
 import LibraryClient from './LibraryClient'
 import VideoCollection from '@/components/library/VideoCollection'
 import MrrReactivationReturn from '@/components/growth/MrrReactivationReturn'
@@ -18,11 +19,12 @@ export default async function LibraryPage() {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (user && libraryCinema0912Ativo(user.email)) {
-      const cinema = await loadLibraryCinemaData(supabase, user.id)
+      const cinema = await loadLibraryCinemaData(supabase, user.id, isConfirmedFounder(user))
       return (
         <>
           <MrrReactivationReturn />
           <LibraryCinema0912
+            ownerId={user.id}
             films={cinema.films}
             episode2={cinema.episode2}
             loadError={cinema.loadError}
