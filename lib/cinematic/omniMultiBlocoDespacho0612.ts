@@ -206,7 +206,12 @@ export async function despacharOmniMultiBloco0612(args: {
   // direto deslocava o still do fallback depois de qualquer cena vazia (o 3º bloco caía no still da cena anterior). A mesma régua do planejador:
   const cenasDoPlano1112 = args.cenas.filter((c) => c && String(c.prompt ?? '').replace(/\s+/g, ' ').trim().length > 0)
   const pair = args.privatePair && args.casaExata && args.segundosAlvo === 35
-    ? plano.blocos.map(b => pairShot(b.input, args.privatePair!)) : null
+    ? plano.blocos.map((b, index) => pairShot(b.input, args.privatePair!, {
+        story: plano.costura.narracaoCompleta,
+        before: plano.blocos.slice(0, index).map(part => part.narracaoDoBloco).join(' '),
+        current: b.narracaoDoBloco,
+        last: index === plano.blocos.length - 1,
+      })) : null
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]

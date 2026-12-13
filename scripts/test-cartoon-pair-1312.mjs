@@ -50,3 +50,29 @@ assert.equal(err.ok,false)
 assert.equal(calls,3)
 assert.throws(()=>pairShot({prompt:'x'.repeat(20001)},frame))
 console.log('PASS · founder gate, guest identity, unchanged narration and timing, three reference requests, no inline image in receipt, 422 no blind retry')
+
+// This dispatch uses synthetic scenes. No frames or credits are sent to a provider.
+assert.ok(sent.every(({input})=>input.prompt.includes('vertical, built into the living tree trunk')))
+assert.ok(sent.every(({input})=>input.prompt.includes('SHOT TIMING:')))
+assert.equal(sent.filter(({input})=>input.prompt.includes('Final shot of the whole film')).length,1)
+assert.ok(sent[2].input.prompt.includes('Final shot of the whole film'))
+const {pairContinuity}=L('lib/kidsCartoon/pair1312.ts')
+const a='An otter carries a golden key. A moth brushes dry leaves aside.'
+const b='She spots a keyhole in the old tree. The otter turns the key.'
+const c='A door opens onto a sparkling sea. They build their stage.'
+const rule=(before,current,story=[a,b,c].join(' '))=>pairContinuity({story,before,current,last:false})
+const start=rule('',a), middle=rule(a,b), end=rule(a+' '+b,c)
+for (const r of [start,middle,end]){
+  assert.match(r,/ground unbroken/)
+  assert.match(r,/One small golden key/)
+  assert.match(r,/Stay outdoors/)
+}
+assert.match(start,/still closed/)
+assert.match(middle,/Turn the key once/)
+assert.match(end,/already happened/)
+assert.doesNotMatch(end,/still closed/)
+assert.doesNotMatch(rule('',a,a+' '+b+' She finds a second door.'),/SET:/)
+assert.doesNotMatch(rule('',a,a+' The door is a hatch in the ground.'),/SET:/)
+assert.doesNotMatch(rule('',a,a+' '+b+' '+c+' They walk inside.'),/Stay outdoors/)
+assert.doesNotMatch(rule('',a,a+' '+b+' '+c+' It closed.'),/still closed/)
+console.log('PASS · location shared, key sequence, no interior jump, final beat once, no lock on conflicting stories')
