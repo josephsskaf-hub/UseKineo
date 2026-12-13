@@ -180,6 +180,10 @@ export async function despacharOmniMultiBloco0612(args: {
   let escritaAposJuiz1112 = contagemVazia1112() // KINEO-ESCRITA-EM-OBJETO-1112 — o que a regra ainda tirou do texto do juiz
   let stillComoReferencia1112 = 0 // KINEO-PROTAGONISTA-POR-STILL-1112 — quantos blocos passaram a usar o still do bloco 1 como referência
   let originaisDoStill1112: Record<number, { model: string; input: Record<string, unknown> }> = {} // KINEO-PROTAGONISTA-VOLTA-1112 (c) — o pedido de antes da troca, por bloco
+  // A visual review can paraphrase a line or repeat a future action. Use the
+  // original voice windows for the private pair, never the rewritten captions.
+  const voiceWindows = args.privatePair && args.casaExata && args.segundosAlvo === 35
+    ? plano.blocos.map(b => b.narracaoDoBloco) : null
   if (args.revisarBlocos1112) { // KINEO-JUIZ-MULTIBLOCO-1112 [CEO 11/12 15:32] — o juiz lê o plano REAL (os pedidos de bloco) antes de pagar; nunca bloqueia
     try {
       const temReferencia = plano.blocos.some((b) => Array.isArray((b.input as { image_urls?: unknown }).image_urls) && ((b.input as { image_urls: unknown[] }).image_urls.length > 0))
@@ -205,11 +209,11 @@ export async function despacharOmniMultiBloco0612(args: {
   // KINEO-PROTAGONISTA-VOLTA-1112 (c) [kineo 3d 17:08] — cenasIndices contam as cenas VÁLIDAS do planejador (prompt não vazio); ler args.cenas
   // direto deslocava o still do fallback depois de qualquer cena vazia (o 3º bloco caía no still da cena anterior). A mesma régua do planejador:
   const cenasDoPlano1112 = args.cenas.filter((c) => c && String(c.prompt ?? '').replace(/\s+/g, ' ').trim().length > 0)
-  const pair = args.privatePair && args.casaExata && args.segundosAlvo === 35
+  const pair = args.privatePair && voiceWindows
     ? plano.blocos.map((b, index) => pairShot(b.input, args.privatePair!, {
         story: plano.costura.narracaoCompleta,
-        before: plano.blocos.slice(0, index).map(part => part.narracaoDoBloco).join(' '),
-        current: b.narracaoDoBloco,
+        before: voiceWindows.slice(0, index).join(' '),
+        current: voiceWindows[index],
         last: index === plano.blocos.length - 1,
       })) : null
   const resultados = await Promise.all(

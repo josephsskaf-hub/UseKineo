@@ -76,3 +76,49 @@ assert.doesNotMatch(rule('',a,a+' The door is a hatch in the ground.'),/SET:/)
 assert.doesNotMatch(rule('',a,a+' '+b+' '+c+' They walk inside.'),/Stay outdoors/)
 assert.doesNotMatch(rule('',a,a+' '+b+' '+c+' It closed.'),/still closed/)
 console.log('PASS · location shared, key sequence, no interior jump, final beat once, no lock on conflicting stories')
+
+// A visual reviewer can give every clip the entire reveal. Check the payload
+// actually sent to the provider, with the cut in every possible word position.
+const early = 'The door opened onto the ocean. Cora turned the key. REPEATED'
+const timedPrompt = '0-3 s (shot 1, hard cut): ' + early + '\n3-9 s (shot 2, hard cut): ' + early
+const film = [a,b,c,'They wave to the dolphins.'].join(' ')
+const wordList = film.split(' ')
+const openWord = wordList.indexOf('opens')
+const directed = (before,current,story=film)=>pairShot({duration:9,prompt:timedPrompt},frame,{before,current,story,last:false}).request.prompt
+for(let cut=1;cut<wordList.length;cut++){
+  const first=wordList.slice(0,cut).join(' '), second=wordList.slice(cut).join(' ')
+  const pair=[directed('',first),directed(first,second)]
+  assert.equal(pair.join(' ').match(/ONE REVEAL:/g)?.length,1)
+  assert.match(pair[Number(cut<=openWord)],/ONE REVEAL:/)
+  for(const msg of pair){
+    assert.doesNotMatch(msg,/REPEATED/)
+    assert.match(msg,/0-3 s \(shot 1, hard cut\)/)
+    assert.match(msg,/3-9 s \(shot 2, hard cut\)/)
+  }
+  if(cut<=openWord)assert.doesNotMatch(pair[0],/\bocean\b|\bsea\b|\bopens?\b|HELD SHOT/i)
+  else assert.doesNotMatch(pair[1],/CLOSED SHOT|ONE REVEAL:|Turn the key once/)
+}
+for(const extra of [' They opened a second door.', ' She closed it.', ' The door opened again.', ' They went through.']){
+  assert.match(directed('',a,film+extra),/REPEATED/)
+}
+sent.length=0
+const rewritten=await dispatch({...base,privatePair:frame,submit,revisarBlocos1112:async({blocos})=>({
+  prompts:blocos.map(()=>timedPrompt),narracoes:blocos.map(()=>early),
+})})
+assert.equal(rewritten.ok,true)
+assert.equal(sent.length,3)
+assert.equal(sent.map(x=>x.input.prompt).join(' ').match(/ONE REVEAL:/g)?.length,1)
+assert.ok(sent.every(x=>!x.input.prompt.includes('REPEATED')))
+assert.deepEqual(rewritten.clipSeconds,normal.clipSeconds)
+console.log('PASS · single reveal across '+(wordList.length-1)+' cut positions, including split verb, conflicting director, multi-door and reset controls')
+
+const ranges = [0,15,28,35].map(t=>Math.round(t*wordList.length/35))
+const prompts = [15,13,7].map((duration,i)=>pairShot({duration,prompt:early},frame,{
+  before:wordList.slice(0,ranges[i]).join(' '),current:wordList.slice(ranges[i],ranges[i+1]).join(' '),story:film,last:i===2,
+}).request.prompt)
+assert.equal(prompts.join(' ').match(/ONE REVEAL:/g)?.length,1)
+assert.match(prompts[0],/CLOSED SHOT/)
+assert.match(prompts[2],/HELD SHOT/)
+assert.doesNotMatch(prompts[0],/REPEATED|\\bocean\\b|\\bsea\\b/i)
+assert.doesNotMatch(directed('',film,film+' It opens again.'),/Turn the key once/)
+console.log('PASS · 15+13+7s, no timing headers and explicit re-opening')
