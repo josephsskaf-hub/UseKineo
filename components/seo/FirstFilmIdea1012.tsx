@@ -53,7 +53,7 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
   </div>
   return <form data-first-film={campaign} onSubmit={open} style={{ maxWidth: 650, margin: '16px auto', textAlign: 'left' }}>
     <label style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>Your film idea
-      <textarea required rows={3} value={idea} maxLength={analyzePromptMaxChars('ai')} onChange={e => { setIdea(e.currentTarget.value); setError('') }}
+      <textarea id={cartoon ? 'kids-cartoon-landing-idea' : undefined} required rows={3} value={idea} maxLength={analyzePromptMaxChars('ai')} onChange={e => { setIdea(e.currentTarget.value); setError('') }}
         style={{ display: 'block', boxSizing: 'border-box', width: '100%', margin: '8px 0', borderRadius: 14, border: '1px solid currentColor', background: 'transparent', color: 'inherit', padding: '12px 14px', fontWeight: 400, fontSize: 16, fontFamily: 'inherit', lineHeight: 1.45, resize: 'vertical' }} />
     </label>
     <button type="submit" style={{ width: '100%', borderRadius: 12, border: 0, background: '#0956e5', padding: '14px 18px', color: '#fff', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>{trial ? 'First film free' : 'Continue to Film'} →</button>

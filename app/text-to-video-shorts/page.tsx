@@ -309,7 +309,7 @@ export default function TextToVideoShortsPage() {
           This is the workflow for faceless channels, explainers, mystery videos, money facts, history clips, and educational Shorts. If you already have a long video, a clipper may be enough. If you only have an idea, Kineo creates the Short from scratch.
         </p>
         <p style={p}>
-          For adjacent workflows, compare <Link href="/youtube-shorts-from-topic" style={{ color: '#0A5CFF' }}>YouTube Shorts from a topic</Link>, <Link href="/ai-shorts-without-filming" style={{ color: '#0A5CFF' }}>Shorts without filming</Link>, and the <Link href="/cheapest-ai-shorts-maker" style={{ color: '#0A5CFF' }}>affordable AI Shorts maker</Link> breakdown.
+          For adjacent workflows, compare <Link href="/youtube-shorts-from-topic" style={{ color: '#0A5CFF' }}>YouTube Shorts from a topic</Link>, <Link href="/ai-shorts-without-filming" style={{ color: '#0A5CFF' }}>Shorts without filming</Link>, {heroV2 && <><OrganicCtaLink href="/free-ai-shorts/cartoon" source={CAMPAIGN} placement="adjacent_cartoon_link" style={{ color: '#0A5CFF' }}>text to cartoon</OrganicCtaLink>, </>}and the <Link href="/cheapest-ai-shorts-maker" style={{ color: '#0A5CFF' }}>affordable AI Shorts maker</Link> breakdown.
         </p>
         {/* KINEO-CHATGPT-INTENT-2026-08-10 — link contextual (não só rodapé)
             para a página nova: esta é a irmã mais próxima em intenção, e quem

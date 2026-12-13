@@ -167,6 +167,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       return entry.lastModified && new Date(entry.lastModified) >= geminiComparisonReview
         ? entry : { ...entry, lastModified: geminiComparisonReview }
     }
+    if (path === '/text-to-video-shorts') {
+      const reviewed = new Date('2026-12-13T17:15:00.000Z')
+      return entry.lastModified && new Date(entry.lastModified) >= reviewed ? entry : { ...entry, lastModified: reviewed }
+    }
     if (reviewed1012.has(path)) {
       const review = new Date(path === '/how-much-do-instagram-reels-pay' ? '2026-12-10T17:55:00.000Z' : '2026-12-10T12:00:00.000Z')
       return entry.lastModified && new Date(entry.lastModified) >= review ? entry : { ...entry, lastModified: review }

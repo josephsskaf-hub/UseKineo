@@ -1,30 +1,60 @@
 'use client'
 
-// KINEO-BEBE-QUE-FALA-2010 — o botão das páginas estáticas do AI Kids Cartoon Stories (padrão do components/ugc/UgcCtaLink.tsx):
-// o HTML nasce com o caminho do VISITANTE (/signup?redirect=/kids-cartoon…) e, depois da hidratação, quem já tem sessão vai direto
-// ao template. A sessão é lida do armazenamento local (sem rede) só para escolher o link — o /kids-cartoon confere no servidor.
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import Link from 'next/link'
-import { useEffect, useState, type ReactNode } from 'react'
-import { trackEvent } from '@/lib/analytics'
-import { createClient } from '@/lib/supabase/client'
-import { kidsCartoonTemplateHref } from '@/lib/kidsCartoon/kidsCartoon'
+import { useState, type MouseEvent, type ReactNode } from 'react'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
+import { kidsCartoonTemplateHref, KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
+import { readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
+import { PAGINAS_KIDS_CAMPAIGN } from '@/lib/seo/paginasKidsCartoon2010'
 
 export default function KidsCtaLink({ campaign, placement, className, children }: { campaign: string; placement: string; className?: string; children: ReactNode }) {
-  const [signedIn, setSignedIn] = useState(false)
-  useEffect(() => {
-    let alive = true
+  const actor = useAccountActor()
+  const [issue, setIssue] = useState('')
+  const href = publicCreateCtaHref(kidsCartoonTemplateHref(!!actor, campaign), 'cartoon')
+
+  function open(event: MouseEvent<HTMLAnchorElement>) {
+    const destination = href.split('?')[0]
+    const record = () => { void trackEvent('organic_cta_clicked', { source: campaign, placement, destination }) }
+    // Both links use the live field, including browser-restored edits on Back.
+    if (campaign !== PAGINAS_KIDS_CAMPAIGN.en || destination !== '/create/cartoon' ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return record()
+    const field = document.getElementById('kids-cartoon-landing-idea')
+    if (!(field instanceof HTMLTextAreaElement) || !field.value.trim()) return record()
+    event.preventDefault()
+    const idea = field.value
+    if (actor === undefined) { setIssue('Checking your session. Try again in a moment.'); return }
+    if (idea.length > KIDS_IDEA_MAX_CHARS) {
+      setIssue('Cartoon accepts up to ' + KIDS_IDEA_MAX_CHARS + ' characters. Your full idea is still in the box above.')
+      return
+    }
     try {
-      createClient().auth.getSession()
-        .then(({ data }) => { if (alive && data?.session?.user) setSignedIn(true) })
-        .catch(() => { /* sem sessão legível: fica o caminho do visitante */ })
-    } catch { /* idem */ }
-    return () => { alive = false }
-  }, [])
-  const href = publicCreateCtaHref(kidsCartoonTemplateHref(signedIn, campaign), 'cartoon')
-  return (
-    <Link href={href} className={className} data-kids-cta={campaign} onClick={() => { void trackEvent('organic_cta_clicked', { source: campaign, placement, destination: href.split('?')[0] }) }}>
+      const ref = crypto.randomUUID()
+      const draft = saveCartoonReturn(ref, actor, {
+        character: 'lumi', idea, ideaId: null, language: 'en', duration: KIDS_CARTOON_DEFAULT_DURATION,
+        captions: true, stage: 'idle', script: '', caption: '',
+      })
+      if (!draft || readCartoonReturn(ref, actor)?.idea !== idea) throw new Error('Draft unavailable')
+      const params = editorSignupAttribution()
+      for (const [key, value] of new URL(href, window.location.origin).searchParams) {
+        if (!params.has(key)) params.set(key, value)
+      }
+      params.set('intent_campaign', campaign)
+      params.set('draft', ref)
+      params.set('volta', '1')
+      setIssue('')
+      record()
+      window.location.assign(destination + '?' + params)
+    } catch {
+      setIssue('Your idea is still here. Allow browser storage to continue with it.')
+    }
+  }
+
+  return <>
+    <Link href={href} className={className} data-kids-cta={campaign} onClick={open}>
       {children}
     </Link>
-  )
+    {issue && <span role="alert">{issue}</span>}
+  </>
 }
