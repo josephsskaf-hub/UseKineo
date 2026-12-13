@@ -193,6 +193,7 @@ export interface CartoonNaCaixa {
   setCaptions: (v: boolean) => void
   script: string
   setScript: (v: string) => void
+  pairInput?: ReactNode
   editedRefusal: string | null
   error: string | null
   cost: number
@@ -767,8 +768,14 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   ) : null
 
   // KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova recebe o MESMO estado e as MESMAS ações; nada de pedido, preço ou regra mora nela.
+  const pairInput = coraAllowed && character === 'cora' && duration === 35 && (
+    <label className="kkc-note" style={{display:'grid',gap:6,marginBlock:12}}>
+      Cora &amp; Mia · Private cast reference (optional)
+      <input type="file" ref={pairFile} accept="image/jpeg" style={{maxWidth:'100%'}} />
+    </label>
+  )
   if (moldura) return <>{moldura({
-    ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
+    pairInput, ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
     idea, setIdea, ideaId, setIdeaId, language, setLanguage, languageLabel: LANG_LABEL[language], duration, setDuration, captions, setCaptions,
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
     editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
@@ -899,12 +906,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
               </div>
               <label className="kkc-toggle" data-kids-captions="1"><input type="checkbox" checked={captions} onChange={(e) => setCaptions(e.target.checked)} /><span><b>{t.captionsToggle}</b><small>{t.captionsHint}</small></span></label>
               {filmVoiceEnabled() && <FilmVoicePicker />}
-              {coraAllowed && character === 'cora' && duration === 35 && (
-                <label className="kkc-note" style={{display:'grid',gap:6,marginBlock:12}}>
-                  Cora &amp; Mia · Private cast reference (optional)
-                  <input type="file" ref={pairFile} accept="image/jpeg" style={{maxWidth:'100%'}} />
-                </label>
-              )}
+              {pairInput}
               <div className="kkc-buy" data-kids-cost="1">
                 <p className="kkc-cost" data-enough={String(costLine.enough)}><i aria-hidden="true" />{costLine.text}</p>
                 {!semPlano && !visitante && costLine.enough !== false ? <BuyCreditsLink surface="kids_cartoon" idea={idea.trim() || null} onOpen={() => guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor)} /> : null /* KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — com saldo que paga: o link discreto; sem saldo, o aviso abaixo */}

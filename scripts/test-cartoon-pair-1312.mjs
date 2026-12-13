@@ -2,6 +2,10 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createOfflineLoader} from './test-support/offline-ts-loader.mjs'
+const template=readFileSync('components/kidsCartoon/KidsCartoonTemplate.tsx','utf8')
+assert.match(template,/const pairInput = coraAllowed && character === 'cora' && duration === 35 && \([\s\S]*?ref=\{pairFile\}/)
+assert.match(template,/moldura\(\{\s*pairInput,/)
+assert.match(readFileSync('components/create/CaixaNovaDoCartoon.tsx','utf8'),/\{k\.pairInput\}\s*<p className="cx-custo-linha"/)
 const L=createOfflineLoader()
 const {checkedPair,pairShot}=L('lib/kidsCartoon/pair1312.ts')
 const K=L('lib/kidsCartoon/kidsCartoon.ts')

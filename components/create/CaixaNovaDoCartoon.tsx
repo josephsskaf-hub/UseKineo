@@ -203,6 +203,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
 
   const depoisDosAjustes = revisando
     ? <><p className="cx-linha-filme">{k.t.storyHint} {k.t.rules}</p>
+      {k.pairInput}
       <p className="cx-custo-linha" data-kids-cost="1" data-enough={String(k.costLine.enough)}><i aria-hidden="true" />{k.costLine.text}</p></>
     : <><p className="cx-linha-filme" data-cx-linha-filme="">{`${k.languageLabel} narration · captions ${k.captions ? 'on' : 'off'} · review first`}</p>{k.series}</>
 
