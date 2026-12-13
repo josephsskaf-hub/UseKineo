@@ -21,7 +21,7 @@ type Local = 'en' | 'pt' | 'es'
 // A name is not a catalog ID. Keep explicit guest descriptions in the delivered
 // language. A guest is text only and can never unlock a selectable character.
 type Guest = { name: string; kind: string }
-const guestIntro = /(?<![\p{L}\p{M}])(\p{Lu}[\p{Ll}\p{M}]{1,19}),?\s+(?:the|a|an|o|um|uma|la|el|un|una)\s+(?=([\p{L}\p{M}-]+(?:\s+[\p{L}\p{M}-]+){0,3}))/gu
+const guestIntro = /(?<![\p{L}\p{M}])(\p{Lu}[\p{Ll}\p{M}]{1,19}),?\s+(?:(?:is|é|es)\s+)?(?:the|a|an|o|um|uma|la|el|un|una)\s+(?=([\p{L}\p{M}-]+(?:\s+[\p{L}\p{M}-]+){0,3}))/gu
 const species = /^(?:squirrel|chipmunk|rabbit|bunny|fox|dragon|dog|puppy|cat|kitten|bird|bear|cub|owl|mouse|hedgehog|raccoon|frog|turtle|deer|elephant|wolf|dinosaur|capybara|otter|duck|girl|boy|esquil(?:[oa](?:zinh[oa])?|inh[oa])|ardill(?:a|ita)|coelh(?:o|a|inho|inha)|conej(?:o|a|ito|ita)|raposa|zorr[oa]|dragão|dragón|cachorr(?:o|a|inho|inha)|perr(?:o|a|ito|ita)|gat(?:o|a|inho|inha|ito|ita)|pássaro|pájaro|urso|oso|coruja|búho|rato|ratón|elefante|lob[oa]|capivara|capibara|menin[oa]|niñ[oa])$/u
 const color = /^(?:golden|brown|red|white|black|blue|pink|orange|yellow|silver|gray|grey|green|dourad[oa]|dorad[oa]|marrom|marrón|castanh[oa]|castañ[oa]|branc[oa]|blanc[oa]|azul|roj[oa]|vermelh[oa])$/u
 const modifier = /^(?:tiny|little|small|baby|young|curious|friendly|happy|shy|pequen[oa]|pequeñ[oa])$/u

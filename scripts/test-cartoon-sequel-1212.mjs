@@ -52,6 +52,9 @@ for (const surface of ['delivery', 'library']) {
   assert.doesNotMatch(html, /mia\.webp|\(girl\)/i)
 }
 for (const [language, script, label] of [
+  ['en', 'Mia is a golden squirrel. Cora waves to Mia.', 'Mia (golden squirrel)'],
+  ['pt', 'Mia é uma esquilinha dourada. Cora acenou para Mia.', 'Mia (esquilinha dourada)'],
+  ['es', 'Mia es una ardilla dorada. Cora saludó a Mia.', 'Mia (ardilla dorada)'],
   ['en', cora.script, 'Mia (squirrel)'],
   ['en', 'Cora the brown capybara met Mia the golden squirrel at the park. They took turns keeping the show going.', 'Mia (golden squirrel)'],
   ['pt', 'Mia, a esquilinha dourada, girou o pião. Cora sorriu.', 'Mia (esquilinha dourada)'],
@@ -74,6 +77,11 @@ for (const [language, script, label] of [
   }
 }
 assert.deepEqual(cartoonMemory({ ...input,script:'Mia the girl found Lumi.' }).cast,['lumi','mia'])
+assert.deepEqual(cartoonMemory({ ...input,script:'Mia is a girl. Lumi waves to Mia.' }).cast,['lumi','mia'])
+for(const script of ['Mia is not a squirrel. Cora waved.', 'Mia é amiga de uma esquila. Cora sorriu.', 'Mia es una amiga de la ardilla. Cora canta.']) {
+  const m = cartoonMemory({ ...cora, script },true)
+  assert.equal(m.guests[0].kind,'')
+}
 const crowded = cartoonMemory({ ...input, script: 'Mia the golden squirrel, Leo the little fox, Willa the white rabbit, Emma the tiny mouse, Zora the little owl. ' + cartoonCharacters().map(c=>c.name).join(' ') + ' ' + 'x'.repeat(600) })
 assert.ok(nextCartoonIdeas(crowded, 'en').every(choice => choice.idea.length <= 300 && choice.idea.includes('Mia (golden squirrel)')))
 const memoryPath = 'lib/kidsCartoon/cartoonSequel.ts'
