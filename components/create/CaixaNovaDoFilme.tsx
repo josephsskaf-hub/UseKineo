@@ -29,6 +29,8 @@ import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 import FundoDeCinema from './FundoDeCinema' // KINEO-ESTUDIO-PAREDE-0812
+import FilmReferencePlayer from './FilmReferencePlayer'
+import type { FilmReference } from '@/lib/create/filmReference'
 
 const ICONE = {
   tempo: <svg viewBox="0 0 16 16" width="15" height="15"><circle cx="8" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M8 5.5v3l2 1.4M6.5 1.5h3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>,
@@ -95,11 +97,12 @@ export function chipsDoFilme(c: CaixaNaMoldura, advanced: ReturnType<typeof useF
   ]
 }
 
-export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: { c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean }) {
+export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip, reference }: { reference?: FilmReference; c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean }) {
   const advanced = useFilmAdvanced(c)
   const standardOffer = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount && !advanced.starActive && !advanced.blocked ? publicStandardShortFilmLabel(c.duracao, c.formato) : null
   const exemplos = CREATE_EXAMPLES.film
   const [ativo, setAtivo] = useState<ExemploDaCaixa | null>(null)
+  const [editedReference, setEditedReference] = useState<FilmReference>()
   const palco = ativo ?? exemplos[0] ?? null
 
   useEffect(() => { void trackClosedEvent(CREATE_EVENTS.tabViewed, { tab: 'film', box: 'caixa_nova' }) }, [])
@@ -144,6 +147,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
   const ultimoTexto = useRef(c.texto)
 
   function escrever(v: string) {
+    setEditedReference(v.trim() ? preview : undefined)
     if (!v.trim()) { origem.current = null; editado.current = false }
     else if (origem.current === null || ultimoTexto.current !== c.texto) { origem.current = ultimoTexto.current !== c.texto && c.texto.trim() ? 'pre_preenchido' : 'digitado'; editado.current = origem.current !== 'digitado' }
     else if (origem.current !== 'digitado') editado.current = true
@@ -152,6 +156,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
   }
 
   function usarIdeia(i: { id: string; ideia: string }, posicao: number) {
+    setEditedReference(undefined)
     const texto = i.ideia.slice(0, FILM_IDEA_MAX_CHARS)
     origem.current = 'chip'; editado.current = false; ultimoTexto.current = texto
     c.escrever(texto) // a ideia de 1 toque só preenche: nada gera sozinho
@@ -178,6 +183,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
   }
 
   const siteNovoActive = useSiteNovoActive()
+  const preview = siteNovoActive && !ativo && c.texto ? reference ?? editedReference : undefined
   const textoVazioOuIdeia = !c.texto.trim() || IDEIAS_DE_UM_TOQUE.some(i => i.ideia.slice(0, FILM_IDEA_MAX_CHARS) === c.texto)
   const ideias = textoVazioOuIdeia ? <div className="cx-ideias" role="group" aria-label="Quick ideas" data-cx-ideias="">
     <span className="cx-ideias-rotulo">Try:</span>
@@ -189,12 +195,13 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
 
   return <main className={siteNovoActive ? 'recreate create-shell cx-tela edition-palette site-film-edition' : 'recreate create-shell cx-tela'} data-create-shell="film" data-caixa-nova-tela="">
     {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
-    {siteNovoActive && <FundoDeCinema />}
+    {siteNovoActive && !preview && <FundoDeCinema />}
     <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="film" showRecreate={showRecreate} showClip={showClip} signedIn={!c.visitor} />{!c.visitor && <CreateNavConta />}</header>
-    <div className="cx-area">
+    <div className="cx-area" data-film-reference={preview?.id}>
+      {preview && <FilmReferencePlayer film={preview} key={preview.id} />}
       <div className="cx-coluna">
         <CaixaDeCriar
-          titulo={isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : CAIXA_NOVA_TITULO /* KINEO-GEMINI-100-0112: "free" só com o grátis provado (fora da lista de países ou conta paga, não há grátis) */}
+          titulo={preview ? 'Make it yours' : isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : CAIXA_NOVA_TITULO /* KINEO-GEMINI-100-0112: "free" só com o grátis provado (fora da lista de países ou conta paga, não há grátis) */}
           filmStylePicker={c.filmStylePicker}
           filmVoicePicker={c.filmVoicePicker}
           texto={c.texto} aoEscrever={escrever} caixaRef={c.caixa} placeholder={isChatGpt ? 'Paste your ChatGPT script here…' : CAIXA_NOVA_PLACEHOLDER} aviso={c.aviso} limiteMax={c.limiteMax}
@@ -210,7 +217,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip }: {
           exemploAtivo={ativo?.id ?? null} aoEscolherExemplo={escolher}
         />
       </div>
-      {palco ? <aside className="cx-palco" aria-label="Film example">
+      {!preview && palco ? <aside className="cx-palco" aria-label="Film example">
         <header className="cx-palco-caption">
           <span className="cx-palco-tag">Film example</span>
           <h2 className="cx-palco-nome">{palco.title}</h2>
