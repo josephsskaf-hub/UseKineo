@@ -81,6 +81,23 @@ function reconcileCount(shot: string, t: string): string {
     (_, prefix: string) => prefix + counts[n - 2][0] + ' ' + english)
 }
 
+// A reveal must survive the rest of the cut. The renderer sometimes resets
+// the door to its first pose, even when all of the shot descriptions agree.
+export function doorRevealDirection(speech: readonly string[]): string {
+  const story = speech.join(' ').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  if (/\b(?:other|another|two|second|doors|hatches|outra|otra|duas|portas|puertas|segunda|again|novamente|vez|volta|if|never|not|nao|nunca|tries|tenta|intenta|imagina|would|could|might|will)\b|n['’]t\b|\?/.test(story)) return ''
+  const opening = /\b(?:opens|opened|abriu|abre|abrio)\s+(?:(?:the|a|an|o|la|el)\s+)?(?:(?:blue|wooden|small|tiny|old)\s+){0,2}(?:door|hatch|porta|puerta|trampilla)\b/g
+  const actions = Array.from(story.matchAll(opening))
+  if (actions.length !== 1) return ''
+  const after = story.slice((actions[0].index ?? 0) + actions[0][0].length)
+  if (!/\b(?:inside|beyond|dentro|adentro|interior)\b/.test(after) ||
+      /\b(?:clos\w*|shut\w*|slam\w*|fech\w*|cerr\w*|cierr\w*|before|antes|depois de|tranc\w*)\b/.test(after)) return ''
+  const useKey = /\b(?:key|chave|llave)\b/.test(story) &&
+    !/\b(?:keys|chaves|llaves|lost|disappears|drops|without|sem|sin|sumiu|perdeu|perdio|deixou)\b/.test(story)
+  return (useKey ? 'Track the same key visibly. Show any handoff before the handle moves. ' : '') +
+    'Open the door exactly once at the narrated action. Keep it open and show the revealed interior through the last frame. Never replay the reach or reset the door.'
+}
+
 export function reconcileShots(visuals: readonly string[], speech: readonly string[]): string[] {
   if (visuals.length !== speech.length) return [...visuals]
   const words = speech.map(text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase())

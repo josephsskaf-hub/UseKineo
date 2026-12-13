@@ -38,6 +38,19 @@ for (const closed of [pt[1], 'La puerta azul cerrada en el árbol.', 'The closed
   assert.equal(fix([early],[closed])[0], visual)
 }
 same([early], ['Pingo imagina outra porta azul fechada no tronco.'])
+const {doorRevealDirection: reveal} = load('lib/cinematic/omni15Continuity.ts')
+assert.match(reveal(pt), /same key.*exactly once.*Keep it open/)
+assert.match(reveal(['She opened the door. Inside the cabin, a lamp glowed.']), /^Open the door/)
+assert.match(reveal(['Abrió la puerta. Dentro había luz.']), /Keep it open/)
+for (const phrase of ['Téo abriu a porta. Lá dentro, ela se fechou.', 'She never opened the door. Inside it was dark.',
+  'He opened the door. Inside he shut it.', 'He opened two doors.', 'He opened the door. Inside was another door.',
+  'Ela abriu a porta e foi embora.', 'He tries to open the door. Light inside.']) assert.equal(reveal([phrase]),'')
+const pilot = '15-second vertical film.\n0-5 s (shot 1, hard cut): A fox finds a key.\n5-9 s (shot 2, hard cut): A wooden hatch opens in the ground.\n9-15 s (shot 3, hard cut): A kitten opens the door.'
+for (const casaExata of [false,true]) {
+  const directive = stage(pilot,{casaExata,look:'animated3d',falas:pt})
+  assert.match(directive.split('\n')[0], /Keep it open/)
+  assert.match(directive.split('\n')[2], /blue wooden door stays closed in the tree trunk/)
+}
 same(shots,lines.slice(1))
 same(shots,[])
 assert.equal(fix([key,'A wooden hatch opens in the ground.', 'Mia opens the door.'], [lines[0], lines[1], 'Mia opens the door.'])[2], 'Mia opens the blue door.')

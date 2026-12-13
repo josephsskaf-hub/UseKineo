@@ -79,7 +79,14 @@ const modifier = /^(?:tiny|little|small|baby|young|curious|friendly|happy|shy|pe
 
 export function narratedGuests(script: string, lead: string) {
   const guests = new Map<string, string>()
-  for (const [, name, phrase] of script.matchAll(guestIntro)) {
+  for (const match of script.matchAll(guestIntro)) {
+    const [intro, name, phrase] = match
+    // A sentence opener is not evidence of a name ("Today the fox", "Hoje
+    // o gato"). Require an explicit introduction or a mid-sentence name.
+    const before = script.slice(0, match.index)
+    const apposition = intro.startsWith(name + ',') && /^\s*,/.test(script.slice((match.index ?? 0) + intro.length + phrase.length))
+    if (!apposition && !/\p{Ll}\s+$/u.test(before) && !/\s(?:is|é|es)\s/u.test(intro)) continue
+    if (/^(?:He|She|It|This|That|Ele|Ela|Este|Esta|Ella|Hoy|Hoje|Today|While|Later|Help|After|Luego|Agora|Now|Quando|Then|There|Aquí|Aqui)$/u.test(name)) continue
     if (name === lead || guests.has(name) || /^(?:Then|When|As|And|But|Once|With|Now|Suddenly|Soon|Finally|Even|At|In|On|Como|Com|Cuando|Quando|Então|Después|Depois|Pero|Con|En|Mas|Por|Para|Era|Foi|Uma|The)$/.test(name)) continue
     const words = phrase.toLowerCase().split(/\s+/)
     const at = words.findIndex(word => species.test(word))
@@ -214,7 +221,9 @@ export function kidsStoryWriterPrompt(i: { request: KidsCartoonRequest; minWords
   const c = kidsCharacter(i.request.character, true) as KidsCharacter
   const lang = KIDS_CARTOON_LANGUAGE_NAMES[i.request.language]
   const idea = i.request.idea.trim()
-  const plotted = idea.split(/[.!?。？！]+/u).filter(part => part.trim()).length >= 2
+  const sentences = idea.replace(/\b(?:Sr|Sra|Srta|Dr|Dra|Mr|Ms|Mrs|Prof)\./giu, '').split(/[.!?。？！]+/u)
+  const plotted = sentences.filter(part => part.trim()).length >= 2 &&
+    narrationWordCount(idea, i.request.language) >= Math.max(10, Math.floor(i.minWords / 2))
   const system = [
     'You write narration for short 3D animated cartoon stories for young children (ages 3 to 7), like a gentle bedtime cartoon.',
     `Write in ${lang}. Plain narration only: no title, no scene labels, no markers, no stage directions, no emojis, no hashtags, no quotes around the text.`,

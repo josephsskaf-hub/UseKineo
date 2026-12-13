@@ -32,4 +32,16 @@ for (const duration of [15,35]) {
     assert.equal(fresh.personagem.companions,undefined)
   }
 }
+for (const text of [
+  'Today the little fox is sad.', 'While the cat sleeps, Leo builds a tower.',
+  'Help the rabbit find a carrot!', 'After the dog barks, Later a tiny bird sings.',
+  'Hoje o gato sumiu.', 'Hoy el perro juega. Luego un conejo salta.',
+  'She is a little fox.', 'Ela é uma coelha.', 'Today, the rabbit disappears.',
+]) assert.equal(k.narratedGuests(text,'Leo').size,0,text)
+assert.equal(k.narratedGuests('Leo meets Pingo the orange fox.','Leo').get('Pingo'),'orange fox')
+assert.equal(k.narratedGuests('Mia, a tiny squirrel, finds a key.','Cora').get('Mia'),'tiny squirrel')
+for (const text of ['Leo e o Sr. Urso vão ao parque perto de sua casa hoje.', 'Lumi corre. Pingo pula.']) {
+  const w = k.kidsStoryWriterPrompt({request:{character:'lumi',duration:35,language:'pt',idea:text},minWords:60,maxWords:90})
+  assert.match(w.system, /End with one short friendly question/)
+}
 console.log('PASS · Cartoon 15/35 · internal and external · exact pilot, guest descriptions, scope, safety gates')

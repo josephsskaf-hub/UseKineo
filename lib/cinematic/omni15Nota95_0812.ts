@@ -4,7 +4,7 @@
 // 'public' = todos. Continuidade, montagem, identidade e final também se aplicam a clientes.
 // O texto do Omni chega já montado (geminiDoKling4 / geminiDoGratis0212): 1ª linha = cabeçalho, depois uma linha "a-b s (shot k, hard cut): …"
 // por plano. Fora desse formato, nada muda.
-import { reconcileShots } from './omni15Continuity'
+import { doorRevealDirection, reconcileShots } from './omni15Continuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
 export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v2'
@@ -232,6 +232,10 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     const style = ctx.look === 'animated3d' ? 'stylized 3D animation' : ctx.look === 'anime' ? 'anime' : ctx.look === 'illustration' ? 'illustration' : null
     if (style) {
       cabeca = anexa0812(cabeca, "Use " + style + " for every shot, including the cast and background. Preserve age, silhouette and markings unless the story changes them. No live-action inserts.")
+    }
+    if (style && falas.length === corpo.length) {
+      const reveal = doorRevealDirection(falas)
+      if (reveal) cabeca = anexa0812(cabeca, reveal)
     }
     // Do not invent glyphs on incidental displays. Preserve explicitly requested text.
     if (corpo.some(s => /\b(?:smartphone|phone screen|notifications?|computer screen|billboard|neon signs?)\b/i.test(s))) {
