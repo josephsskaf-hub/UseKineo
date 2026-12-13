@@ -8,6 +8,7 @@ import type { SeriesPlan } from './seriesPlan'
 export type CartoonMemory = {
   character: KidsCharacterId
   cast: KidsCharacterId[]
+  guests?: Guest[]
   ending: string
   language: KidsCartoonLanguage
   duration: KidsCartoonDuration
@@ -16,6 +17,27 @@ export type CartoonMemory = {
 
 type Input = { character: unknown; script: unknown; duration: unknown; language: unknown; captions: unknown }
 type Local = 'en' | 'pt' | 'es'
+
+// A name is not a catalog ID. Keep explicit guest descriptions in the delivered
+// language. A guest is text only and can never unlock a selectable character.
+type Guest = { name: string; kind: string }
+const guestIntro = /(?<![\p{L}\p{M}])(\p{Lu}[\p{Ll}\p{M}]{1,19}),?\s+(?:the|a|an|o|um|uma|la|el|un|una)\s+([\p{L}\p{M}-]+(?:\s+[\p{L}\p{M}-]+){0,3})/gu
+const species = /^(?:squirrel|chipmunk|rabbit|bunny|fox|dragon|dog|puppy|cat|kitten|bird|bear|cub|owl|mouse|hedgehog|raccoon|frog|turtle|deer|elephant|wolf|dinosaur|capybara|otter|duck|girl|boy|esquil[oa](?:zinh[oa])?|ardill(?:a|ita)|coelh(?:o|a|inho|inha)|conej(?:o|a|ito|ita)|raposa|zorr[oa]|dragão|dragón|cachorr(?:o|a|inho|inha)|perr(?:o|a|ito|ita)|gat(?:o|a|inho|inha|ito|ita)|pássaro|pájaro|urso|oso|coruja|búho|rato|ratón|elefante|lob[oa]|capivara|capibara|menin[oa]|niñ[oa])$/u
+const color = /^(?:golden|brown|red|white|black|blue|pink|orange|yellow|silver|gray|grey|green|dourad[oa]|dorad[oa]|marrom|marrón|castanh[oa]|castañ[oa]|branc[oa]|blanc[oa]|azul|roj[oa]|vermelh[oa])$/u
+const size = /^(?:tiny|little|small|baby|young|pequen[oa]|pequeñ[oa])$/u
+
+function narratedGuests(script: string, lead: string) {
+  const guests = new Map<string, string>()
+  for (const [, name, phrase] of script.matchAll(guestIntro)) {
+    if (name === lead || guests.has(name) || /^(?:Then|When|As|And|But|Once|With|Now|Suddenly|Soon|Finally|Even|At|In|On|Como|Com|Cuando|Quando|Então|Después|Depois|Pero|Con|En|Mas|Por|Para|Era|Foi|Uma|The)$/.test(name)) continue
+    const words = phrase.toLowerCase().split(/\s+/)
+    const at = words.findIndex(word => species.test(word))
+    if (at < 0 || at > 2 || !words.slice(0, at).every(word => color.test(word) || size.test(word))) continue
+    const kind = words.slice(0, at + (color.test(words[at + 1]) ? 2 : 1)).join(' ')
+    if (kind.length <= 32) guests.set(name, kind)
+  }
+  return guests
+}
 
 // Use the delivered narration, not the page title or the original example. Kids scripts
 // often end with a question for the viewer. Pick the last story beat before it.
@@ -26,20 +48,29 @@ export function cartoonMemory(input: Input, coraAllowed = false): CartoonMemory 
       !isKidsCartoonDuration(duration) || !isKidsCartoonLanguage(language)) return null
   const lines = script.trim().split(/(?<=[.!?])\s+|(?<=[。！？])\s*|\n+/u).filter(Boolean)
   const action = lines.filter(line => !/[?？]$/.test(line) && !/^(?:the end|fim|fin)[.!]?$/i.test(line))
-  const closing = action.at(-1) ?? ''
   const lesson = /^(?:kindness|sharing|friendship|together we|always remember|a amizade|a bondade|dividir é|la amistad|la bondad|compartir es)\b|\b(?:learn(?:ed|t)|aprendeu|aprenderam|aprendió|aprendieron) (?:that|que)\b/iu
-  const last = action.length > 1 && lesson.test(closing) ? action.at(-2) : closing
+  while (action.length > 1 && lesson.test(action.at(-1)!)) action.pop()
+  const last = action.at(-1)
   if (!last?.trim()) return null
   const cast = [lead.id]
+  const descriptions = narratedGuests(script, lead.name)
   const words = new Set(script.match(/[\p{L}\p{M}]+/gu))
   for (const friend of cartoonCharacters(coraAllowed)) {
     if (friend.id === lead.id || !words.has(friend.name)) continue
     // In Portuguese a paper kite is also called “pipa”. It isn't a pumpkin guest.
     if (friend.id === 'pipa' && language === 'pt' && /\bpipa (?:de papel|voa|voou)\b/i.test(script) &&
         !/abóbora|chapéu/i.test(script)) continue
+    const kind = descriptions.get(friend.name)
+    if (kind && !Object.values(friend.kind).some(label => label.toLowerCase() === kind)) continue
+    if (!kind && (friend.id === 'mia' || friend.id === 'leo')) {
+      descriptions.set(friend.name, '')
+      continue
+    }
+    descriptions.delete(friend.name)
     cast.push(friend.id)
   }
-  return { character: lead.id, cast, ending: last.replace(/\s+/g, ' ').trim(), duration, language, captions }
+  const guests = Array.from(descriptions, ([name, kind]) => ({ name, kind }))
+  return { character: lead.id, cast, ...(guests.length ? { guests } : {}), ending: last.replace(/\s+/g, ' ').trim(), duration, language, captions }
 }
 
 type Beat = readonly [string, string]
@@ -127,8 +158,17 @@ export function nextCartoonIdeas(memory: CartoonMemory, ui: Local) {
   const cast = memory.cast.map((id, i) => {
     const friend = kidsCharacter(id, true)!
     return i > 0 && memory.cast.length <= 3 ? friend.name + ' (' + friend.kind[lang].toLowerCase() + ')' : friend.name
-  }).join(' & ')
-  const stem = { en: 'Continue with', pt: 'Continue com', es: 'Continúa con' }[lang] + ' ' + cast + '. '
+  })
+  // Leave room for the previous scene even with a large cast.
+  const names = cast.slice(0, 1)
+  const participants = [
+    ...(memory.guests ?? []).map(({ name, kind }) => kind ? name + ' (' + kind + ')' : name),
+    ...cast.slice(1),
+  ]
+  for (const participant of participants) {
+    if ([...names, participant].join(' & ').length <= 120) names.push(participant)
+  }
+  const stem = { en: 'Continue with', pt: 'Continue com', es: 'Continúa con' }[lang] + ' ' + names.join(' & ') + '. '
   return paths[ui].map(([title, hint], index) => {
     const beat = stem + paths[lang][index][1]
     // Spend the character budget on cast and plot first. Preserve the tail even in CJK.

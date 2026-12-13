@@ -27,11 +27,12 @@ export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 
 }) {
   const [label, heading, hint, plan] = copy[ui]
   const cast = memory.cast.map(id => kidsCharacter(id, true)!)
+  const names = [...cast.map(c => c.name), ...(memory.guests ?? []).map(g => g.kind ? g.name + ' (' + g.kind + ')' : g.name)]
   return (
     <section className="kcs12" aria-label={label} data-cartoon-sequel={surface}>
       <header className="kcs12-head">
         <div>
-          <div className="kcs12-line">{label} <span>·</span> {cast.map(c => c.name).join(' & ')}</div>
+          <div className="kcs12-line">{label} <span>·</span> {names.join(' & ')}</div>
           <h3>{heading}</h3>
         </div>
         <span className="kcs12-cast">{cast.slice(0, 3).map(c => <img alt="" src={c.portrait} key={c.id} />)}</span>

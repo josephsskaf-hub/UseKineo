@@ -36,6 +36,56 @@ for (const surface of ['library','delivery']) {
   assert.ok(html.includes(end))
   assert.doesNotMatch(html, /\/create\/film|\/api\/|checkout|<form/)
 }
+// Real collision pattern: catalog Mia is a girl, this guest is a squirrel.
+const spin = 'With a happy twirl, Mia spun the top, and they both giggled as it whirled faster and faster.'
+const cora = { ...input, character: 'cora', script:
+  'Cora the capybara brought a spinning top. A new friend, Mia the squirrel, scampered over. ' + spin +
+  ' Cora learned that sharing made playtime double the fun. Sharing with friends makes everyone smile. Do you like to share toys too?' }
+const duo = cartoonMemory(cora, true)
+assert.equal(duo.ending, spin)
+assert.deepEqual(duo.cast, ['cora'])
+assert.deepEqual(duo.guests, [{ name:'Mia', kind:'squirrel' }])
+assert.equal(cartoonMemory(cora, false), null)
+for (const surface of ['delivery', 'library']) {
+  const html = renderToStaticMarkup(React.createElement(Sequel, { memory:duo, surface, onChoose:assert.fail }))
+  assert.match(html, /Cora &amp; Mia \(squirrel\)/)
+  assert.doesNotMatch(html, /mia\.webp|\(girl\)/i)
+}
+for (const [language, script, label] of [
+  ['en', cora.script, 'Mia (squirrel)'],
+  ['en', 'Cora the brown capybara met Mia the golden squirrel at the park. They took turns keeping the show going.', 'Mia (golden squirrel)'],
+  ['pt', 'Mia, a esquilinha dourada, girou o pião. Cora sorriu.', 'Mia (esquilinha dourada)'],
+  ['es', 'Cora vio a Mia la ardilla dorada. Bailaron juntas.', 'Mia (ardilla dorada)'],
+  ['en', 'Leo the little fox found a path. Cora followed.', 'Leo (little fox)'],
+  ['en', 'Willa the white rabbit saw Cora. Then the rabbit hid.', 'Willa (white rabbit)'],
+  ['en', 'Mia and Cora ran home.', 'Mia'],
+]) {
+  const m = cartoonMemory({ ...cora, language, script }, true)
+  assert.deepEqual(m.cast, ['cora'])
+  assert.equal(m.guests.length, 1)
+  for (const choice of nextCartoonIdeas(m, language)) {
+    const draft = nextCartoonDraft(m, choice, randomUUID())
+    assert.equal(episodeIdea(readSeries(draft.series, true), 1), draft.idea)
+    const req = validateKidsCartoonRequest(draft, true)
+    assert.ok(req.ok)
+    const prompt = kidsStoryWriterPrompt({request:req.value, minWords:25, maxWords:40})
+    assert.ok(prompt.user.includes(label))
+    assert.doesNotMatch(prompt.user,/Mia \(girl\)|Leo \(boy\)/)
+  }
+}
+assert.deepEqual(cartoonMemory({ ...input,script:'Mia the girl found Lumi.' }).cast,['lumi','mia'])
+const crowded = cartoonMemory({ ...input, script: 'Mia the golden squirrel, Leo the little fox, Willa the white rabbit, Emma the tiny mouse, Zora the little owl. ' + cartoonCharacters().map(c=>c.name).join(' ') + ' ' + 'x'.repeat(600) })
+assert.ok(nextCartoonIdeas(crowded, 'en').every(choice => choice.idea.length <= 300 && choice.idea.includes('Mia (golden squirrel)')))
+const memoryPath = 'lib/kidsCartoon/cartoonSequel.ts'
+for (const [before, after, broken] of [
+  ['if (kind && !Object.values', 'if (false && !Object.values', x => x.cast.includes('mia')],
+  ['while (action.length', 'if (action.length', x => x.ending !== spin],
+]) {
+  const mutant = read(memoryPath).replace(before, after)
+  assert.notEqual(mutant, read(memoryPath))
+  assert.ok(broken(loader({}, { [memoryPath]:mutant })(memoryPath).cartoonMemory(cora, true)))
+}
+
 let count = 0
 for (const lead of cartoonCharacters()) for (const [language, ending] of [
   ['en', end], ['pt','Um floco de neve.'], ['es','La orilla del río.'], ['ja','星'.repeat(350)+'。'],
@@ -127,4 +177,4 @@ try {
   assert.equal((await get(id)).status,401)
   assert.equal(calls,1)
 } finally { process.env=env }
-console.log('OK: '+count+' choices through draft and writer, two surfaces, signed receipt boundary, private GET, two mutants')
+console.log('OK: '+count+' choices through draft and writer, two surfaces, signed receipt boundary, private GET, four mutants including identity and closing lessons')
