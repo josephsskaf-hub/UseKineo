@@ -27,6 +27,17 @@ for (const story of [
   same(result,story)
 }
 same(['The mother duck watches her ducklings.'],['A mãe dos patinhos chegou.'])
+// Keep the exact compound adjective order from the pilot, including the
+// two surrounding beats, and verify the location independently of a reveal.
+const trio = ['Lila finds the golden key.', early, 'Teo opens the door.']
+const pt = ['Lila, a cadelinha de lenço vermelho, achou uma chave dourada.',
+  'Pingo, o coelho branco, indicou a porta azul fechada no tronco.',
+  'Só então Téo, o gatinho laranja, abriu a porta. Lá dentro brilhavam vaga-lumes.']
+assert.deepEqual([...fix(trio, pt)], [trio[0],visual,'Teo opens the blue door.'])
+for (const closed of [pt[1], 'La puerta azul cerrada en el árbol.', 'The closed blue door in the tree.']) {
+  assert.equal(fix([early],[closed])[0], visual)
+}
+same([early], ['Pingo imagina outra porta azul fechada no tronco.'])
 same(shots,lines.slice(1))
 same(shots,[])
 assert.equal(fix([key,'A wooden hatch opens in the ground.', 'Mia opens the door.'], [lines[0], lines[1], 'Mia opens the door.'])[2], 'Mia opens the blue door.')

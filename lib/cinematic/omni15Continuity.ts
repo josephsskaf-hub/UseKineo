@@ -14,9 +14,12 @@ function beat(text: string): Beat {
   const hue = /\b(blue|red|green|yellow|black|white) (?:wooden )?(?:door|hatch)\b|\b(?:porta|puerta) (azul|vermelha|roja|verde|amarela|amarilla|preta|negra|branca|blanca)\b/.exec(t)
   const color = hue && palette[hue[1] ?? hue[2]]
   const subject = t.replace(/\b(porta|puerta) (?:azul|vermelha|roja|verde|amarela|amarilla|preta|negra|branca|blanca)\b/g, '$1')
-  const tree = /\b(?:door|hatch|porta|puerta|trampilla) (?:set |carved |embutida |tallada )?(?:in|on|into|no|na|en) (?:the |a |an |el |la )?(?:old |ancient |velho |viejo )?(?:oak|tree|trunk|arvore|tronco|arbol|carvalho|roble)\b/.test(subject)
-  const ground = /\b(?:door|hatch|porta|puerta|trampilla) (?:in|on|no|en) (?:the |el )?(?:floor|ground|chao|suelo|piso)\b/.test(subject)
-  const closed = /\b(?:stays?|remains?|still|is|was|keeps? it|kept it) (?:tightly )?(?:closed|shut|locked|sealed)\b|\b(?:segue|continua|permanece|sigue|esta|fica) (?:bem |bien )?(?:fechada|trancada|cerrada)\b|\b(?:closed|locked|sealed) (?:\w+ )?door\b|\b(?:porta|puerta) (?:fechada|trancada|cerrada)\b/.test(t)
+  // A colour and a state can both qualify one noun ("porta azul fechada no
+  // tronco"). Parse the location without discarding the state for the hold.
+  const located = subject.replace(/\b(porta|puerta|trampilla) (?:fechada|trancada|cerrada) (?=no |na |en )/g, '$1 ')
+  const tree = /\b(?:door|hatch|porta|puerta|trampilla) (?:set |carved |embutida |tallada )?(?:in|on|into|no|na|en) (?:the |a |an |el |la )?(?:old |ancient |velho |viejo )?(?:oak|tree|trunk|arvore|tronco|arbol|carvalho|roble)\b/.test(located)
+  const ground = /\b(?:door|hatch|porta|puerta|trampilla) (?:in|on|no|en) (?:the |el )?(?:floor|ground|chao|suelo|piso)\b/.test(located)
+  const closed = /\b(?:stays?|remains?|still|is|was|keeps? it|kept it) (?:tightly )?(?:closed|shut|locked|sealed)\b|\b(?:segue|continua|permanece|sigue|esta|fica) (?:bem |bien )?(?:fechada|trancada|cerrada)\b|\b(?:closed|locked|sealed) (?:\w+ )?door\b|\b(?:porta|puerta) (?:fechada|trancada|cerrada)\b/.test(subject)
   const opens = /\b(?:opens?|opened|abre|abriu|abrio) (?:the |a |an |o |la |el |her |his |its )?(?:[\p{L}]+ ){0,2}(?:door|hatch|porta|puerta|trampilla)\b|\b(?:door|hatch|porta|puerta|trampilla) (?:finally |se )?(?:opens|opened|swings open|abre|abriu|abrio)\b/u.test(t)
   const ambiguous = (tree && ground) || (opens && closed) ||
     /\b(?:not|never|no(?! (?:tronco|carvalho|chao|piso)\b)|nao|nunca|another|other|second|two|outra|otra|segunda|duas|dos|unless|if|talvez|maybe|dreams?|imagines?|wishes|tries|might|could|would|will|before|until|antes|ate|hasta|intenta|tenta|quer|quiere)\b|n['’]t\b|\?/.test(t) ||
