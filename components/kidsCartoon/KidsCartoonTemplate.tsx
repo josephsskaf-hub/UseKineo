@@ -759,7 +759,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           onDownload={() => { void trackEvent('kids_cartoon_downloaded', { character, language, duration }) }}
           next={deliveredCartoon ? null : { label: 'Next episode', title: `${char.name}’s next adventure`, hint: canPlanNext ? 'Keep the character and plan what happens next.' : 'Same character, a new story — you review it before anything is charged.', cta: canPlanNext ? 'Continue the series' : 'Make the next episode', onClick: nextEpisode }}
         >
-          {deliveredCartoon && <CartoonSequel surface="delivery" ui={ideaLang} memory={deliveredCartoon}
+          {deliveredCartoon && <CartoonSequel surface="delivery" videoId={nextLine?.parent} ui={ideaLang} memory={deliveredCartoon}
             onChoose={startNextCartoon} onPlan={canPlanNext ? nextEpisode : undefined} />}
           <div className="kkc-actions">
             <Link className="kkc-ghost" href="/library">{t.library}</Link>

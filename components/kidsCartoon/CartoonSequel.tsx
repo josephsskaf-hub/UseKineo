@@ -3,6 +3,9 @@
 import { kidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
 import { chapterTheme, nextCartoonIdeas, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
 import ChapterArt from './ChapterArt'
+import { useEffect, useRef } from 'react'
+import { trackClosedEvent } from '@/lib/analytics'
+import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
 import './cartoonSequel.css'
 
 const copy = {
@@ -11,11 +14,35 @@ const copy = {
   es: ['Próximo episodio', '¿Qué pasa ahora?', 'Elige una idea para editar sin usar créditos.', 'Abrir mi plan de episodios'],
 }
 
-export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 'en' }: {
+export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 'en', videoId }: {
   memory: CartoonMemory; surface: 'library' | 'delivery'
+  videoId?: string
   onChoose: (choice: NextCartoon) => void; onPlan?: () => void; ui?: keyof typeof copy
 }) {
   const [label, heading, hint, plan] = copy[ui]
+  const choices = useRef<HTMLDivElement>(null)
+  const seen = useRef(new Set<string>())
+  const parent = videoId && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(videoId) ? videoId : null
+  useEffect(() => {
+    const root = choices.current
+    const key = surface + '/' + parent
+    if (!parent || !root || seen.current.has(key) || typeof IntersectionObserver === 'undefined') return
+    let active = true
+    const observer = new IntersectionObserver(entries => {
+      if (!active || document.visibilityState !== 'visible' || seen.current.has(key) ||
+          !entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)) return
+      seen.current.add(key)
+      observer.disconnect()
+      void trackClosedEvent(NEXT_STEP_SHOWN, {video_id: parent, surface, suggestion:'continue', format:'cartoon'})
+    }, {threshold:0.5})
+    const observe = () => {
+      observer.disconnect()
+      if (!seen.current.has(key) && document.visibilityState === 'visible') observer.observe(root)
+    }
+    observe()
+    document.addEventListener('visibilitychange',observe)
+    return () => { active = false; observer.disconnect(); document.removeEventListener('visibilitychange',observe) }
+  }, [parent,surface])
   const theme = chapterTheme(memory.ending)
   const cast = memory.cast.map(id => kidsCharacter(id, true)!)
   const names = [...cast.map(c => c.name), ...(memory.guests ?? []).map(g => g.kind ? g.name + ' (' + g.kind + ')' : g.name)]
@@ -29,10 +56,13 @@ export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 
         <span className="kcs12-cast">{cast.slice(0, 3).map(c => <img alt="" src={c.portrait} key={c.id} />)}</span>
       </header>
       <div className="kcs12-end" lang={memory.language}>“{memory.ending}”</div>
-      <div className="kcs12-choices">
+      <div className="kcs12-choices" ref={choices}>
         {nextCartoonIdeas(memory, ui).map((choice, index) => (
           <button className="kcs12-choice" key={choice.title} type="button" data-cartoon-choice={index + 1}
-            onClick={() => onChoose(choice)}>
+            onClick={() => {
+              if (parent) void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: parent, surface, suggestion:'continue', format:'cartoon', choice:index+1})
+              onChoose(choice)
+            }}>
             <ChapterArt theme={theme} index={index} />
             <span><b>{choice.title}</b><span className="kcs12-hint">{choice.hint}</span></span>
             <span aria-hidden="true" className="kcs12-arrow">→</span>

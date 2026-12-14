@@ -37,6 +37,52 @@ for (const surface of ['library','delivery']) {
   assert.doesNotMatch(html, /\/create\/film|\/api\/|checkout|<form/)
 }
 // Real collision pattern: catalog Mia is a girl, this guest is a squirrel.
+// No prompts, titles or cast in the funnel. A hidden tab isn't an impression.
+for (const surface of ['library','delivery']) {
+  const events=[], chosen=[]
+  let effect, report, changed
+  const ref = {current:{}}
+  const render = loader({
+    react:{useEffect:fn=>{ effect=fn },useRef:value=>value===null?ref:{current:value}},
+    '@/lib/analytics':{trackClosedEvent:(...args)=>events.push(args)}
+  })('components/kidsCartoon/CartoonSequel').default
+  const videoId=randomUUID()
+  const page=render({memory,surface,videoId,onChoose:c=>chosen.push(c)})
+  const group=page.props.children.find(c=>c?.props?.className==='kcs12-choices')
+  globalThis.document={visibilityState:'hidden',addEventListener:(_,fn)=>{changed=fn},removeEventListener:()=>{changed=null}}
+  globalThis.IntersectionObserver=class {
+    constructor(fn){report=fn}
+    observe(node){assert.equal(node,ref.current)}
+    disconnect(){}
+  }
+  try {
+    const cleanup=effect()
+    const show=ratio=>report([{isIntersecting:true,intersectionRatio:ratio}])
+    show(1)
+    document.visibilityState='visible'
+    changed()
+    show(.49)
+    assert.equal(events.length,0)
+    show(.5);show(1)
+    const meta={video_id:videoId,surface,suggestion:'continue',format:'cartoon'}
+    assert.deepEqual(events,[['film_next_step_shown',meta]])
+    for(const [index,b] of group.props.children.entries()) {
+      b.props.onClick()
+      assert.deepEqual(events.at(-1),['film_next_step_clicked',{...meta,choice:index+1}])
+    }
+    assert.deepEqual(chosen,nextCartoonIdeas(memory,'en'))
+    cleanup()
+    assert.equal(changed,null)
+    const orphan=render({memory,surface,videoId:'bad',onChoose:c=>chosen.push(c)})
+    assert.equal(effect(),undefined)
+    orphan.props.children.find(c=>c?.props?.className==='kcs12-choices').props.children[0].props.onClick()
+    assert.equal(events.length,4)
+    assert.equal(chosen.length,4)
+  } finally {
+    delete globalThis.document
+    delete globalThis.IntersectionObserver
+  }
+}
 const spin = 'With a happy twirl, Mia spun the top, and they both giggled as it whirled faster and faster.'
 const cora = { ...input, character: 'cora', script:
   'Cora the capybara brought a spinning top. A new friend, Mia the squirrel, scampered over. ' + spin +

@@ -656,7 +656,7 @@ export default function LibraryCinema0912({
               </nav>
             )}
             {cartoon && activeSrc && activeFilm.status === 'completed' && (
-              <CartoonSequel surface="library" memory={cartoon} onChoose={openCartoon} />
+              <CartoonSequel surface="library" videoId={activeFilm.id} memory={cartoon} onChoose={openCartoon} />
             )}
             {cartoon && draftError === activeFilm.id && <p role="alert">Allow browser storage to open this idea in Cartoon.</p>}
             {!cartoon && !hideFilmActions && LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
