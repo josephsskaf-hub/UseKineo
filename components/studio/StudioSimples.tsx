@@ -28,7 +28,7 @@ import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
-import { filmSignup, restoreFilm, type FilmEntry } from '@/lib/create/publicEditor'
+import { filmSignup, editorBackRef, tagGuestEditor, pendingHomeFilm, restoreFilm, type FilmEntry } from '@/lib/create/publicEditor'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
@@ -281,7 +281,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       setTexto('')
     }
     if (!entry) return
-    if (!entry.visitor && entry.draftId && actor === undefined) return
+    if (entry.draftId && actor === undefined) return
+    if (entry.draftId && entry.visitor && (actor !== null || typedInEditor.current)) return
     // Back may reopen the same signup URL. The owner's newer edits win for that exact return.
     const checkoutParam = CHECKOUT_EDITOR_RETURN_1112 && typeof window !== 'undefined' ? new URLSearchParams(window.location?.search).get('checkout_return') : null
     const checkoutId = checkoutParam ?? undefined
@@ -292,7 +293,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
     if (!libraryReturn && entry.draftId && entry.draftId === restoredDraft.current) return
     const saved = libraryReturn ?? (entry.draftId
-      ? restoreFilm(entry.draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner)
+      ? restoreFilm(entry.draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(entry.draftId) : null)
       : null)
     if (!saved) {
       if (entry.draftId && !ideiaInicial?.trim() && !homeIdea.current) setAviso('This draft has expired or is unavailable in this tab.')
@@ -386,6 +387,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       try {
         const next = filmSignup({ text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry.look, engine: motor, duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra,
           dialogue: dialoguePreset && beforeDialogue ? { look: beforeDialogue.style?.chosen ?? entry.look, engine: beforeDialogue.engine, duration: beforeDialogue.duration, aspect: beforeDialogue.aspect, language: beforeDialogue.language } : null }, homeIdea.current)
+        const ref = editorBackRef(next,'film')
+        if (ref) tagGuestEditor('film',ref)
         router.push(next)
       } catch { recusar('Your browser could not save this draft. Allow session storage and try again.') }
       return

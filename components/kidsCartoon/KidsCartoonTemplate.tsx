@@ -22,7 +22,7 @@ import { nextEpisodeLine, rememberEpisode, type EpisodeLine, readSeries, savedSe
 import { useAccountActor } from '@/components/AccountActorContext'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
-import { validFilmDraftId } from '@/lib/create/publicEditor'
+import { editorBackRef, tagGuestEditor, validFilmDraftId } from '@/lib/create/publicEditor'
 import { nextSceneDraft, transferredScript } from '@/lib/kidsCartoon/nextScene'
 import { forgetGuestCartoon, readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
@@ -336,6 +336,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           const saved = await readMediaDraft('cartoon', actor)
           if (!active) return
           if (saved) {
+            forgetGuestCartoon(requested)
             if (!coraAllowed && (saved.fields.character === 'cora' || readSeries(saved.fields.series, true)?.character === 'cora')) return
             applyDraft({ ...saved.fields, duration: Number(saved.fields.duration), captions: saved.fields.captions === 'true' })
             const reviewed = transferredScript(saved.fields)
@@ -471,7 +472,13 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       try {
         const signup = await saveMediaDraft('cartoon', { ...(stage === 'review' && character === 'lumi' && script && { sceneScript: script }), character, idea, ideaId: ideaId ?? '', language, duration: String(dur), captions: String(captions), ...(series && { series: JSON.stringify(series) }) }, [])
         if (series) removeGuestSeries(series.id)
-        forgetGuestCartoon(reference)
+        const ref = editorBackRef(signup,'cartoon')
+        if (actor === null && ref && saveCartoonReturn(ref, null, {
+          character, idea, ideaId, language, duration:dur, captions,
+          ...(series && { series:JSON.stringify(series) }),
+          stage:stage==='review'?'review':'idle', script:stage==='review'?script:'', caption:stage==='review'?caption:'',
+        })) tagGuestEditor('cartoon',ref)
+        if (ref !== reference) forgetGuestCartoon(reference)
         window.location.assign(signup)
       }
       catch { setError('Could not keep your draft. Allow browser storage and try again.') }

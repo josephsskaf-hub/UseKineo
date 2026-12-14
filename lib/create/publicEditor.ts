@@ -62,6 +62,45 @@ export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, from
   }
   return new URLSearchParams({ draft: id, volta: '1' })
 }
+// Only the original guest tab can go back to its own pending home story.
+// This does not claim the handoff or change the authenticated restore contract.
+export function pendingHomeFilm(id: string): GuestFilmDraft | null {
+  try {
+    if (!validFilmDraftId(id)) return null
+    const raw = localStorage.getItem(prefix + id)
+    if (!raw) return null
+    const { home, homeOwner, draft, at } = JSON.parse(raw)
+    if (home !== true || homeOwner != null || typeof at !== 'number' || !Number.isFinite(at) ||
+      at > Date.now() || Date.now() - at >= 2 * 3600_000 ||
+      sessionStorage.getItem(passwordOriginKey(id)) !== String(at) || !validEditorFilmDraft(draft)) return null
+    return { ...draft, homeHandoff:true }
+  } catch { return null }
+}
+
+// On Back, use the same opaque draft id as the signup handoff. Never put text
+// in history and never navigate to an arbitrary redirect supplied by a caller.
+export function editorBackRef(signup:string, surface:'film'|'cartoon'|'image') {
+  try {
+    const dest = new URLSearchParams(signup.split('?')[1]).get('redirect')
+    if (!dest?.startsWith('/create/'+surface+'?')) return null
+    const query = new URLSearchParams(dest.split('?')[1])
+    const ref = query.get('draft')
+    return query.get('volta')==='1' && validFilmDraftId(ref) ? ref : null
+  } catch { return null }
+}
+
+export function tagGuestEditor(surface:'film'|'cartoon'|'image',ref:string) {
+  try {
+    if (!validFilmDraftId(ref) || window.location.pathname !== '/create/'+surface) return
+    const q = new URLSearchParams(window.location.search)
+    // Keep attribution and settings, but not a stale public seed competing with the user's edit.
+    for (const key of ['ideia','prompt','example','checkout_return']) q.delete(key)
+    q.set('draft',ref)
+    q.set('volta','1')
+    window.history.replaceState(window.history.state, '', window.location.pathname+'?'+q)
+  } catch { /* Storage handoff remains available if history is disabled. */ }
+}
+
 function bindHomeFilmDraftOwner(path: string, owner: string, fromPassword: boolean) {
   const id = homeFilmDraftFromPath(path)
   if (!id) return

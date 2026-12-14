@@ -8,18 +8,21 @@ assert.equal(story.length, 600)
 const link = (text, language) => base + '#scene=' + encodeURIComponent(text) + '&lang=' + language
 const tpl = 'components/kidsCartoon/KidsCartoonTemplate.tsx'
 let transfer
-async function open(url, actor, plan) {
+const transferRef='804f4a4a-0a68-4835-94b5-4484467ace17'
+const signupPath='/signup?redirect='+encodeURIComponent('/create/cartoon?draft='+transferRef+'&volta=1')
+async function open(url, actor, plan, storage=[], regular=false) {
   const requests = []
   const t = aba({[tpl]: (await import('node:fs')).readFileSync(tpl,'utf8')
     .replace('const actor = useAccountActor()', 'const actor = props.accountId')
     .replace("import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'", 'const {readMediaDraft,saveMediaDraft}=globalThis.testTransfer')})
+  for(const [key,value] of storage)t.log.storage.set(key,value)
   globalThis.testTransfer = {
-    saveMediaDraft: async (_, fields) => { transfer = fields; return '/signup' },
+    saveMediaDraft: async (_, fields) => { transfer = fields; return signupPath },
     readMediaDraft: async () => ({fields:transfer}),
   }
   const dest = new URL(url)
   window.location = { pathname:dest.pathname, href:url, search:dest.search, hash:dest.hash, assign:u=>t.log.pushes.push(u) }
-  window.history = {state:null, replaceState(_,__,u){window.location.href=String(u);window.location.search=u.search;window.location.hash=u.hash}}
+  window.history = {state:null, replaceState(_,__,u){const v=new URL(u,url);window.location.href=v.href;window.location.search=v.search;window.location.hash=v.hash}}
   document.documentElement = {dataset:{}}
   window.dispatchEvent = () => true
   window.scrollTo = () => {}
@@ -37,10 +40,10 @@ async function open(url, actor, plan) {
     return React.createElement(Box,{k,showClip:false,showRecreate:false})
   }}))
   await t.settle()
-  assert.equal(k.stage,'review')
+  assert.equal(k.stage,regular?'idle':'review')
   assert.equal(k.character,'lumi')
   assert.equal(k.char.kind.en,'Lantern fox')
-  assert.equal(k.duration,35)
+  if (!regular) assert.equal(k.duration,35)
   assert.equal(requests.length,0)
   assert.equal(window.location.hash,'')
   assert.ok(!window.location.href.includes('lantern'))
@@ -63,8 +66,18 @@ g.t.type((p,tag)=>tag==='textarea' && p.value===story,edited,'script')
 await g.click()
 assert.equal(transfer.sceneScript,edited)
 assert.equal(g.requests.length,0)
-assert.deepEqual(g.t.log.pushes,['/signup'])
-const after=await open('https://www.usekineo.com/create/cartoon?volta=1&draft='+ref,'fixture',false)
+assert.deepEqual(g.t.log.pushes,[signupPath])
+const remembered=[...g.t.log.storage]
+const backUrl=window.location.href
+assert.equal(new URL(backUrl).searchParams.get('draft'),transferRef)
+assert.ok(!decodeURIComponent(backUrl).includes('lantern'))
+const guest=await open(backUrl,null,false,remembered)
+assert.equal(guest.k.script,edited)
+assert.equal(guest.k.language,'pt')
+assert.equal(guest.requests.length,0)
+assert.equal(guest.t.m('lib/kidsCartoon/cartoonReturnDraft').readCartoonReturn(transferRef,'other'),null)
+const after=await open(backUrl,'fixture',false,remembered)
+assert.equal(after.t.m('lib/kidsCartoon/cartoonReturnDraft').readCartoonReturn(transferRef,null),null)
 assert.equal(after.k.script,edited)
 await after.click()
 assert.match(after.t.log.pushes[0],/plans|pricing/)
@@ -79,3 +92,19 @@ assert.equal(payload.prompt,story)
 assert.equal(payload.kids_cartoon,'lumi')
 assert.equal(payload.script_mode,'verbatim')
 console.log('PASS · 600 chars, edits, PT guest → mocked signup → plans, EN paid mock → verbatim Lumi, draft isolation, invalid links, no auto-render')
+
+const plain=await open(base,null,false,[],true)
+const text='Mora e Preta ouviram três sinos.\nGuilhermina achou a chave! 🐶'
+plain.t.type((p,tag)=>tag==='textarea',text,'custom cartoon idea')
+await plain.click()
+assert.equal(transfer.idea,text)
+const previous=window.location.href
+assert.ok(!decodeURIComponent(previous).includes('Guilhermina'))
+const restored=await open(previous,null,false,[...plain.t.log.storage],true)
+assert.equal(restored.k.idea,text)
+assert.equal(restored.k.character,transfer.character)
+assert.equal(restored.k.duration,Number(transfer.duration))
+assert.equal(restored.requests.length,0)
+const empty=await open(previous,null,false,[],true)
+assert.notEqual(empty.k.idea,text)
+console.log('PASS · manual Cartoon idea, same tab Back, duration, character, empty separate session')

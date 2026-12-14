@@ -103,6 +103,17 @@ const { homeFilmDraftFromPath } = visitor.tab.m('lib/create/homeFilmSignupReceip
 const draftId = homeFilmDraftFromPath(accountUrl)
 const key = 'kineo:guest-film:' + draftId
 const pending = shelf.get(key)
+const originalTab = [...visitor.tab.log.storage]
+assert.equal(window.location.searchParams.get('draft'),draftId)
+assert.ok(!decodeURIComponent(window.location.href).includes(idea))
+const back = config(window.location.href,true,true,originalTab)
+assert.equal(back.mount(),idea,'same guest tab can go back without signup')
+assert.ok(!back.tab.html().includes('draft has expired'))
+assert.equal(back.tab.log.fetches.filter(([,method])=>method==='POST').length,0)
+assert.equal(reader.editorBackRef('/signup?redirect=https%3A%2F%2Fexample.invalid','film'),null)
+assert.equal(reader.editorBackRef(signup.pathname+signup.search,'cartoon'),null)
+assert.equal(config(accountUrl,true,true,[]).mount(),'','URL alone is insufficient')
+
 assert.ok(pending, 'registration transfer is shared with a new tab in the same browser')
 assert.equal(homeFilmDraftFromPath('/create/cartoon?draft=' + draftId + '&volta=1'), undefined)
 assert.equal(homeFilmDraftFromPath('/create/film?volta=1'), undefined)
@@ -112,6 +123,7 @@ assert.equal(shelf.get(key),pending)
 reader.bindHomeFilmEmailSignup(accountUrl, 'account-a')
 const bound = shelf.get(key)
 assert.ok(bound && bound !== pending)
+assert.equal(config(accountUrl,true,true,originalTab).mount(),'','bound draft cannot be restored as guest')
 const impersonated = config(accountUrl, false, true, [], false, 'account-b')
 actor = 'account-b'
 assert.equal(impersonated.mount(), '', 'email signup owner takes priority over a different callback owner')

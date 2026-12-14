@@ -21,6 +21,7 @@ import ControlIcon from '@/components/ControlIcon'
 import ImageResultPreview from '@/components/ImageResultPreview'
 import MobileCreationShortcut from '@/components/MobileCreationShortcut'
 import { ProductRow, ProductStage, ProductStageStyles, useProductStage, type StageItem } from '@/components/ProductStage' // KINEO-ABAS-PALCO-2026-10-01
+import { editorBackRef, tagGuestEditor, validFilmDraftId } from '@/lib/create/publicEditor'
 import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
 import ImageCreationBox from '@/components/create/ImageCreationBox'
 import { IMG_ENGINES, imageCreditCost, type ImgModelKey } from '@/lib/imageModels'
@@ -136,7 +137,17 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
   // as imagens agora persistem no nosso bucket + tabela `images` — a grade
   // virou "My Images" e sobrevive ao refresh.
   useEffect(() => {
-    if (!restoring) return
+    const q = new URLSearchParams(window.location.search)
+    const ref = q.get('draft')
+    const marker = 'kineo:image:guest-return:'+ref
+    if (visitor) {
+      if (!publicEditor || q.get('volta')!=='1' || !validFilmDraftId(ref)) return
+      try {
+        const at = Number(sessionStorage.getItem(marker))
+        if (!Number.isFinite(at) || at<=0 || at>Date.now() || Date.now()-at>=7200000) return
+      } catch { return }
+      setLoadingDraft(true)
+    } else if (!restoring) return
     let active = true
     const previews: string[] = []
     async function restore() {
@@ -144,6 +155,9 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
         const saved = await readMediaDraft('image')
         if (!active) return
         if (!saved) throw new Error('This draft has expired. Please describe your image again.')
+        if (!visitor) {
+          try { sessionStorage.removeItem(marker) } catch { /* optional same-tab marker */ }
+        }
         const { fields, photos } = saved
         const engine = IMG_ENGINES.find(e => e.key === fields.model)
         const format = SIZES.find(s => s.key === fields.size)
@@ -165,7 +179,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
     }
     void restore()
     return () => { active = false; previews.forEach(url => URL.revokeObjectURL(url)) }
-  }, [restoring])
+  }, [restoring, visitor, publicEditor])
 
   function loadGallery() {
     setGalleryFailed(false)
@@ -268,6 +282,13 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
       try {
         setBusy(true)
         const signup = await saveMediaDraft('image', { prompt, model, size, consent: refConsent ? '1' : '0' }, refs.flatMap(r => r.file ? [r.file] : []))
+        const ref = editorBackRef(signup,'image')
+        if (ref) {
+          try {
+            sessionStorage.setItem('kineo:image:guest-return:'+ref,String(Date.now()))
+            tagGuestEditor('image',ref)
+          } catch { /* Signup can still restore from IndexedDB. */ }
+        }
         window.location.assign(signup)
       } catch {
         setError('Your browser could not save this draft. Please allow local storage and try again.')

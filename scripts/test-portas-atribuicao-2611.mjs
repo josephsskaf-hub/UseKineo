@@ -34,6 +34,8 @@ function sandbox(overrides={}){
     const module={exports:{}};cache.set(file,module.exports)
     const src=overrides[file]??source(file)
     function req(name){
+      if(name==='@/lib/growth/landingUtmAllowlist')return load('lib/growth/landingUtmAllowlist.ts')
+      if(name==='./homeFilmSignupReceipt')return load('lib/create/homeFilmSignupReceipt.ts')
       if(name==='@/lib/acquisitionSource')return load(policyPath)
       if(name==='@/lib/analytics')return load(analyticsPath)
       if(name==='@/lib/growth/checkoutAuthSessionBridge')return {CHECKOUT_AUTH_SESSION_COOKIE:'auth',EVENT_SESSION_COOKIE:'event'}
