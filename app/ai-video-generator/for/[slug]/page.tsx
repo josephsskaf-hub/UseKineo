@@ -33,9 +33,8 @@ import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
 import { getDraftCitationIntentPage, getIntentPage, INTENT_FAMILY_LABEL, INTENT_HUB_PATH, INTENT_PAGES, INTENT_SLUGS, intentPagePath, type IntentEngine } from '@/lib/seo/intentPages'
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
-import { STORY_VIDEO_COPY, STORY_VIDEO_UPDATED } from '@/lib/growth/storyVideoPage'
+import { STORY_VIDEO_COPY } from '@/lib/growth/storyVideoPage'
 import CitationFilmFacts0312 from '@/components/seo/CitationFilmFacts0312'
-import H3TurboDetails from '@/components/H3TurboDetails'
 
 const OFFER = getFreeTierOffer()
 const BASE = 'https://www.usekineo.com'
@@ -119,7 +118,15 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const engineCost = creditsPerReferenceVideo(p.engine)
   const story = p.slug === 'story-videos'
   const batchPage = buyerBatch2ForIntent(params.slug)
-  const offerName = story ? 'Standard' : OFFER_ENGINE_NAME[p.engine]
+  const textVideo = p.slug === 'text-to-video'
+  const pageHeading = story ? 'AI story video generator' : textVideo ? 'AI text-to-video generator' : p.h1
+  const offerName = story || textVideo ? 'Standard' : OFFER_ENGINE_NAME[p.engine]
+  const example = story
+    ? 'A fox carries a lantern through the snow. The light goes out. Fireflies rise from the snow and guide the fox home.'
+    : textVideo ? 'Show a paper boat floating beside a sinking coin. Place the coin in the boat. Explain why they now float together.' : undefined
+  const answer = story
+    ? 'Turn a story idea into a narrated video with generated scenes, music and captions. Edit the opening, the twist and the ending before you start.'
+    : 'Paste a script or describe an idea. Kineo creates a narrated MP4 with generated scenes, music and timed captions. No camera or existing footage needed.'
   // KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 ('fast') não é mais oferecido a conta nova: a página não diz que o trial
   // cobre filmes dele (era "the trial covers 2 Kineo 1 films"). O que o trial paga é o Seedance 1.5 de 15 s.
   const trialFilms = p.engine === 'fast' ? 0 : trialFilmsForEngine(engineCost)
@@ -130,19 +137,24 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
     const x = e as { id: string; title: string; videoPath: string; posterPath?: string; arenaPreviewPath?: string; arenaPosterPath?: string }
     return { id: x.id, title: x.title, videoPath: x.arenaPreviewPath ?? x.videoPath, posterPath: x.arenaPosterPath ?? x.posterPath }
   })
-  const cta = studioHref(p.slug, p.examplePrompt, p.engine, p.language)
+  const cta = studioHref(p.slug, example ?? p.examplePrompt, p.engine, p.language)
   const campaign = `intent_${p.slug}`
   const formatHero = DRAWING_INTENTS_2311.has(p.slug)
-  const formatTheme = formatHero || story
+  const formatTheme = formatHero || story || textVideo
   const tint = (value: string) => formatTheme ? citationFormatPaint(value) : value
   const card = formatTheme ? { background: tint('#FFFFFF'), border: tint('1px solid #E4E4E0'), borderRadius: 16 } : CARD
   const siblings = INTENT_PAGES.filter((x) => x.family === p.family && x.slug !== p.slug).slice(0, 8)
   const sourcePageFaqs = p.slug === 'urdu' ? [...p.faq, { q: BUYER_2011.urdu.q, a: BUYER_2011.urdu.answer }] : p.faq
   const pageFaqs = sourcePageFaqs.map(f => ({ ...f, a: f.a.replaceAll('Seedance 1.5', STANDARD_FILM_NAME) }))
-  const originalFaqs = story
+  const textFaqs = [
+    { q: 'How do I turn text into a video?', a: answer },
+    { q: 'What if I already have a script?', a: 'Paste the script in Film and choose the option to use your script as written. Review the duration and voice before generating.' },
+    { q: 'How much does text to video cost?', a: STORY_VIDEO_COPY.costAnswer },
+  ]
+  const originalFaqs = textVideo ? textFaqs : story
     ? [...STORY_VIDEO_COPY.faq, { q: 'Which model creates the story scenes?', a: STORY_VIDEO_COPY.engineAnswer }, { q: 'How much does it cost?', a: STORY_VIDEO_COPY.costAnswer }]
     : [...pageFaqs, { q: 'How much does it cost?', a: `The free trial gives ${TRIAL_CREDITS_SHOWN} credits with no card. ${OFFER_ENGINE_NAME[p.engine]} costs ${engineCost} credits for a 60-second film${trialFilms > 0 ? `, so the trial covers ${trialFilms} film${trialFilms > 1 ? 's' : ''}` : `, which needs a plan${trialFreeFilm}`}. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} credits.` }]
-  const originalVisibleFaqs = story ? originalFaqs : [...pageFaqs, { q: 'How much does it cost?', a: `The free trial gives ${TRIAL_CREDITS_SHOWN} credits with no card. ${OFFER_ENGINE_NAME[p.engine]} costs ${engineCost} credits per 60-second film${trialFilms > 0 ? `, so the trial covers ${trialFilms} film${trialFilms > 1 ? 's' : ''}` : `, which needs a plan${trialFreeFilm}`}. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} credits.` }]
+  const originalVisibleFaqs = story || textVideo ? originalFaqs : [...pageFaqs, { q: 'How much does it cost?', a: `The free trial gives ${TRIAL_CREDITS_SHOWN} credits with no card. ${OFFER_ENGINE_NAME[p.engine]} costs ${engineCost} credits per 60-second film${trialFilms > 0 ? `, so the trial covers ${trialFilms} film${trialFilms > 1 ? 's' : ''}` : `, which needs a plan${trialFreeFilm}`}. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} credits.` }]
 
   const batchFaqs = batchPage ? buyerBatch2(batchPage).faqs : []
   const faqs = [...batchFaqs, ...originalFaqs]
@@ -159,7 +171,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
       { '@type': 'ListItem', position: 1, name: 'Kineo', item: `${BASE}/` },
       { '@type': 'ListItem', position: 2, name: 'AI video generator', item: `${BASE}/ai-video-generator` },
       { '@type': 'ListItem', position: 3, name: INTENT_FAMILY_LABEL[p.family], item: `${BASE}${INTENT_HUB_PATH}` },
-      { '@type': 'ListItem', position: 4, name: p.h1, item: url },
+      { '@type': 'ListItem', position: 4, name: pageHeading, item: url },
     ],
   }
   const videoJsonLd = films.map((f) => ({
@@ -172,11 +184,11 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
     uploadDate: '2026-09-07',
   }))
 
-  const heading = <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: '16px 0 0' }}>{p.h1}</h1>
+  const heading = <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: '16px 0 0' }}>{pageHeading}</h1>
   const citaPath = intentPagePath(p.slug)
   const exampleLink = (
     <OrganicCtaLink href={cta} source={campaign} placement="hero" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
-      {story ? 'Prepare this story →' : 'Make this film free →'}
+      {story ? 'Prepare this story →' : textVideo ? 'Edit this example →' : 'Make this film free →'}
     </OrganicCtaLink>
   )
 
@@ -201,9 +213,9 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             {offerName} · {engineCost} credits per 60-second film
           </div>
           {formatHero ? <>{heading}<CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} /></> : (
-            <ArrivalFold heading={heading} form={<ArrivalIdeaForm signupHref={cta} campaign={campaign} />} plans={<Link href="/pricing">See plans &amp; credits</Link>} />
+            <ArrivalFold heading={heading} form={<>{example && <p style={{ lineHeight: 1.5, margin: '0 0 14px', color: 'var(--kpl-text)' }}>{answer}</p>}<ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} /></>} plans={<Link href="/pricing">See plans &amp; credits</Link>} />
           )}
-          {!story && <PaginaClaraCards />}
+          {!example && <PaginaClaraCards />}
           {formatHero && (
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 22 }}>
             {exampleLink}
@@ -213,7 +225,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           </div>
           )}
           <p style={{ fontSize: '0.82rem', color: tint('#5A5F67'), margin: '12px 0 0' }}>
-            {story ? `${activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts. ` : ''}Review the prepared story, selected model, duration and credit cost in Studio before generating.` : <>
+            {example ? `${activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts. ` : ''}Review the prepared story, selected model, duration and credit cost in Studio before generating.` : <>
               {ft(OFFER, `${TRIAL_CREDITS_SHOWN} free credits, no card`, OFFER.copy.chip)}
               {trialFilms > 0 ? ` · the trial covers ${trialFilms} ${OFFER_ENGINE_NAME[p.engine]} film${trialFilms > 1 ? 's' : ''}` : `${TRIAL_SEEDANCE15_FILMS >= 1 ? ` · the trial pays for one ${FREE_FILM_LABEL}` : ''} · 60-second films on a plan (from ${STARTER_MONTH})`}
             </>}
@@ -232,8 +244,8 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
         <section style={{ marginTop: 44, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
           <div style={{ ...card, padding: 18 }}>
             <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: tint('#5A5F67') }}>What you write</div>
-            <p style={{ margin: '10px 0 0', fontSize: '1rem', lineHeight: 1.55, color: tint('#0E1116') }}>“{p.examplePrompt}”</p>
-            <p style={{ margin: '10px 0 0', fontSize: '0.82rem', color: tint('#5A5F67') }}>One idea is enough. A full script is narrated word for word.</p>
+            <p style={{ margin: '10px 0 0', fontSize: '1rem', lineHeight: 1.55, color: tint('#0E1116') }}>“{example ?? p.examplePrompt}”</p>
+            <p style={{ margin: '10px 0 0', fontSize: '0.82rem', color: tint('#5A5F67') }}>{example ? 'Edit the idea above or choose script mode in Film for exact wording.' : 'One idea is enough. A full script is narrated word for word.'}</p>
             {!formatHero && <div style={{ marginTop: 14 }}>{exampleLink}</div>}
           </div>
           <div style={{ ...card, padding: 18 }}>
@@ -244,11 +256,11 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
               <li>Captions timed to the voice, music, a vertical MP4</li>
               <li>{story ? 'Review the story, narration and character continuity before publishing' : 'A written next episode, so it becomes a series'}</li>
             </ul>
-            <p style={{ margin: '10px 0 0', fontSize: '0.82rem', color: tint('#5A5F67') }}>{p.engineWhy}</p>
+            <p style={{ margin: '10px 0 0', fontSize: '0.82rem', color: tint('#5A5F67') }}>{textVideo ? 'Use one action per sentence so the images can follow the narration.' : p.engineWhy}</p>
           </div>
         </section>
 
-        {story && <H3TurboDetails reviewedOn={STORY_VIDEO_UPDATED} heading={`${offerName} cost per finished story`} />}
+        {example && <p style={{ marginBlock: 24 }}><Link href={story ? '/ai-video-generator/for/text-to-video' : '/ai-video-generator/for/story-videos'}>{story ? 'Start from a script' : 'Try a short story'}</Link> · <Link href="/cheapest-ai-shorts-maker">Calculate film costs</Link></p>}
 
         {p.competitor && (
           <section style={{ marginTop: 36, ...card, padding: 18 }}>
@@ -303,7 +315,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
 
         <section style={{ marginTop: 44, textAlign: 'center' }}>
           <OrganicCtaLink href={cta} source={campaign} placement="footer" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
-            {story ? 'Prepare this story →' : 'Make this film free →'}
+            {story ? 'Prepare this story →' : textVideo ? 'Edit this example →' : 'Make this film free →'}
           </OrganicCtaLink>
         </section>
       </div>

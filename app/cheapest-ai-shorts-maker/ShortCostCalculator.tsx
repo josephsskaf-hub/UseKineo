@@ -1,7 +1,5 @@
 'use client'
 
-import { KINEO1_PUBLIC, S25_PUBLIC, VIDEO_ENGINE_COUNT_WORD } from '@/lib/engineLaunch'
-import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
@@ -13,7 +11,6 @@ import {
 } from '@/lib/checkoutPricing'
 import {
   calculatePlanFit,
-  engineName,
   planName,
   type PlanFitQuality,
 } from '@/lib/growth/planFit'
@@ -24,18 +21,13 @@ type PublicEngine = {
   detail: string
 }
 
-// KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 ('fast') saiu do catálogo público (KINEO1_PUBLIC=false): a calculadora
-// pública abre no Seedance 1.5 e não oferece mais a saída "Keep N/month with Kineo 1".
-const PUBLIC_DEFAULT_QUALITY: PlanFitQuality = KINEO1_PUBLIC ? 'fast' : 'cinematic_ai'
+const PUBLIC_DEFAULT_QUALITY: PlanFitQuality = 'cinematic_ai'
 const PUBLIC_ENGINES: readonly PublicEngine[] = [
-  ...(KINEO1_PUBLIC ? [{ quality: 'fast' as const, detail: 'Matched stock footage + AI voiceover' }] : []),
-  { quality: 'cinematic_ai', detail: `${STANDARD_FILM_NAME} generated scenes` }, // KINEO-MOTORES-LIMPOS-0212
-  { quality: 'cinematic_h3', detail: 'MiniMax H3, characters can speak with lip sync' }, // KINEO-MOTORES-SAEM-0511: saem Kling 2.5 e Veo 3.1
-  { quality: 'cinematic_hollywood', detail: 'Kling 4.0 directed film scenes (15, 30 or 60 s)' },
-  ...(S25_PUBLIC ? [{ quality: 'cinematic_s25' as const, detail: 'Seedance 2.5, newest ByteDance model (480p→HD)' }] : []),
+  { quality: 'cinematic_ai', detail: 'Generated scenes, narration and captions' },
+  { quality: 'cinematic_hollywood', detail: 'Directed scenes for a 60-second film' },
 ]
-
-const PUBLIC_DURATIONS = [35, 60, 90] as const
+const PUBLIC_DURATIONS = [15, 35, 60, 90] as const
+const engineName = (quality: PlanFitQuality) => quality === 'cinematic_hollywood' ? 'Kling 4.0' : 'Standard'
 
 function clampVideos(value: number): number {
   if (!Number.isFinite(value)) return 1
@@ -101,7 +93,7 @@ export default function ShortCostCalculator() {
     nextQuality: PlanFitQuality,
     nextVideos: number,
     nextSeconds: number = seconds,
-    selectionSource: 'engine' | 'duration' | 'volume' | 'lower_plan_capacity' | 'same_engine_capacity' | 'fast_alternative' = 'volume',
+    selectionSource: 'engine' | 'duration' | 'volume' | 'lower_plan_capacity' | 'same_engine_capacity' = 'volume',
   ) {
     const next = calculatePlanFit({
       quality: nextQuality,
@@ -211,7 +203,7 @@ export default function ShortCostCalculator() {
 
       <div style={{ marginTop: 22 }}>
         <div style={{ color: '#d2d2d7', fontSize: 13, fontWeight: 800, marginBottom: 9 }}>2. Duration</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', maxWidth: 430, gap: 6 }}>
           {PUBLIC_DURATIONS.map((duration) => (
             <button
               key={duration}
@@ -219,8 +211,8 @@ export default function ShortCostCalculator() {
               aria-pressed={seconds === duration}
               onClick={() => chooseDuration(duration)}
               style={{
-                minWidth: 82,
-                padding: '10px 14px',
+                minWidth: 0, minHeight: 44,
+                padding: '10px 4px',
                 borderRadius: 999,
                 border: seconds === duration ? '2px solid #2997ff' : '1px solid #3a3a3d',
                 background: seconds === duration ? 'rgba(41,151,255,.10)' : '#161618',
@@ -323,18 +315,6 @@ export default function ShortCostCalculator() {
                 Plan for {result.maximumSameEngineFilms}/month on {engineName(quality)}
               </button>
             )}
-            {KINEO1_PUBLIC && result.fastAlternative && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuality('fast')
-                  recordChange('fast', videos, seconds, 'fast_alternative')
-                }}
-                style={{ padding: '10px 15px', borderRadius: 999, border: '1px solid #48484a', background: '#161618', color: '#f5f5f7', fontWeight: 800, cursor: 'pointer' }}
-              >
-                Keep {videos}/month with Kineo 1
-              </button>
-            )}
           </div>
         )}
         <p style={{ color: '#86868b', fontSize: 12, lineHeight: 1.5, margin: '14px 0 0' }}>
@@ -409,7 +389,7 @@ export default function ShortCostCalculator() {
           }}
           style={{ padding: '13px 22px', borderRadius: 980, background: '#f5f5f7', color: '#000', textDecoration: 'none', fontWeight: 900 }}
         >
-          Test one Short free →
+          Try a film idea →
         </Link>
         <Link
           href="/pricing?intent_campaign=push77_short_cost_calculator"

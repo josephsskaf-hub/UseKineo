@@ -80,7 +80,7 @@ check('SourceCapture: estimativa só quando NÃO há origem conhecida nem superf
 check('SourceCapture: origem conhecida vence a estimativa', /const source = isChatgptBusinessAgentLanding\(utmSource, utmCampaign\)[\s\S]{0,180}: referrerHost \?\? \(utmSource === CHATGPT_BUSINESS_AGENT_SOURCE \? null : utmSource\) \?\? inferredSource\n/.test(sc))
 check('SourceCapture: estimativa não conta como origem conhecida e é marcada', /source_known: source !== null && inferredSource === null,/.test(sc) && /source_inferred: inferredSource !== null,/.test(sc))
 const an = norm(source('lib/analytics.ts'))
-check('analytics: estimativa só no ramo "nada a gravar" do first-touch', /\n\s*if \(Object\.keys\(src\)\.length === 0\) captureSourceGuessOnce\(\)\n\s*if \(Object\.keys\(src\)\.length === 0\) return\n/.test(an))
+check('analytics: estimativa só sem origem ou referência reais', /if \(!src\.utm_source && !src\.referrer\) \{\s*if \(src\.utm_campaign\) rememberSignupCampaign\(src\.utm_campaign\)\s*captureSourceGuessOnce\(\)\s*return\s*\}/.test(an))
 check('analytics: chave própria (kineo_src_guess), nunca dentro de kineo_src', /const SRC_GUESS_KEY = 'kineo_src_guess'/.test(an) && !/localStorage\.setItem\(SRC_KEY, guess\)/.test(an))
 check('analytics: cadastro envia a estimativa em campo próprio', /signup_source_guess: storedSourceGuess\(\),/.test(an))
 const route = norm(source('app/api/track-signup-source/route.ts'))

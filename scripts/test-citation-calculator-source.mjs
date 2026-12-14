@@ -50,7 +50,8 @@ function journey(href, landingSearch, referrer, returnThroughOAuth = false) {
 }
 
 const oldHref=signupHref(prior), currentHref=signupHref(source)
-assert.equal(journey(oldHref,'','https://chatgpt.com/').resolved,'seo','Reproduce wrong source on baseline')
+assert.equal(new URL(oldHref, 'https://www.usekineo.com').searchParams.get('utm_source'), 'seo')
+assert.equal(journey(oldHref,'','https://chatgpt.com/').resolved,'chatgpt','Even an old SEO-tagged link must preserve a real ChatGPT referrer')
 for (const [query,ref,expected] of [
   ['', 'https://chatgpt.com/', 'chatgpt'],
   ['?utm_source=chatgpt', '', 'chatgpt'],
@@ -70,4 +71,4 @@ const signup=fs.readFileSync('app/(auth)/signup/page.tsx','utf8')
 assert.match(signup,/params\.get\('intent_campaign'\)/)
 assert.match(signup,/if \(intentCampaign\) rememberSignupCampaign\(intentCampaign\)/)
 assert.equal(new URL(currentHref,'https://www.usekineo.com').pathname,'/signup')
-console.log('PASS: calculator CTA, actual capture + signup payload, ChatGPT referrer/UTM, Google, direct, prior campaign, OAuth-cookie return; wrong seo baseline reproduced. No network or DB.')
+console.log('PASS: calculator CTA, actual capture + signup payload, ChatGPT referrer/UTM, Google, direct, prior campaign, OAuth-cookie return; legacy SEO tag cannot override referrer. No network or DB.')

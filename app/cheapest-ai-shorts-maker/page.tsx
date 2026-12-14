@@ -32,7 +32,6 @@ import ShortCostCalculator from './ShortCostCalculator'
 import AgencyVolumeBridge from '@/components/AgencyVolumeBridge'
 import { CheapestAnswer1610, CompetitorTable1610 } from '@/components/PaginasMotor1610'
 import {
-  ENGINE_REFS,
   engineOfferRef,
   FONTES_CONCORRENTES_1610,
   PAGINAS_MOTOR_1610_CHECKED_LABEL,
@@ -54,18 +53,17 @@ const CALCULATOR_EXAMPLES = [
   'Why the Door to Hell is still burning',
 ] as const
 
-// Os números da página (todos derivados): o filme mais barato de 60 s e os três motores mais usados.
+// Os números da página (todos derivados): o filme mais barato de 60 s e os motores atuais.
 const ANSWER = cheapestAnswer()
 const SEEDANCE_60 = filmCredits('seedance', 60) as number
-const H3_60 = filmCredits('h3', 60) as number // KINEO-MOTORES-SAEM-0511
 const K4_60 = filmCredits('hollywood', 60) as number
 const HAS_FREE_FILM = TRIAL_SEEDANCE15_FILMS >= 1
 const FLOW = FONTES_CONCORRENTES_1610.googleFlow
 const FLOW_CLIPS_60 = Math.ceil(60 / FLOW.veoFastMaxSeconds)
 const FLOW_CREDITS_60 = FLOW_CLIPS_60 * FLOW.veoFastCreditsPerGeneration
-const ENGINE_LIST_60 = (['seedance', 'kling', 'h3', 'veo', 'hollywood', 's25'] as const)
+const ENGINE_LIST_60 = (['seedance', 'hollywood'] as const)
   .filter(engineListed)
-  .map((k) => `${engineOfferRef(k).name} ${filmCredits(k, 60)}`)
+  .map((k) => `${k === 'seedance' ? 'Standard' : engineOfferRef(k).name} ${filmCredits(k, 60)}`)
   .join(', ')
 
 export const metadata: Metadata = {
@@ -84,13 +82,13 @@ export const metadata: Metadata = {
 
 const STEPS: { n: string; t: string; d: string }[] = [
   { n: '1', t: 'Type one idea or paste your script', d: 'No source footage, no long video to re-clip. One line is enough — "the island too dangerous to visit", "how compound interest works".' },
-  { n: '2', t: 'Pick the engine by cost', d: `For a 60-second film, ${ENGINE_REFS.seedance.name} uses ${SEEDANCE_60} credits, ${ENGINE_REFS.h3.name} ${H3_60} and ${engineOfferRef('hollywood').name} ${K4_60}. Shorter films cost proportionally less.` },
+  { n: '2', t: 'Pick the engine by cost', d: `For a 60-second film, Standard uses ${SEEDANCE_60} credits and ${engineOfferRef('hollywood').name} ${K4_60}. Compare available lengths below.` },
   { n: '3', t: 'Download a ready-to-post Short', d: 'A finished 9:16 video — script, AI voiceover, generated scenes, captions and music — with no editor and no timeline.' },
 ]
 
 const WHY_CHEAPER: { t: string; d: string }[] = [
   { t: 'You pay for the finished film, not for raw seconds', d: 'Clip tools charge per generated clip; the script, the voice-over across clips, the captions and the edit are still yours to do. Kineo’s credits cover all of that in one render.' },
-  { t: `Start at ${SEEDANCE_60} credits for 60 seconds`, d: `${ENGINE_REFS.seedance.name} is the lowest-credit engine for a finished 60-second film; use a premium engine only when the scene needs it.` },
+  { t: `Start at ${SEEDANCE_60} credits for 60 seconds`, d: `Standard is the lowest-credit engine for a finished 60-second film; use a premium engine only when the scene needs it.` },
   { t: 'No camera, no editor, no extra subscriptions', d: 'Script, AI voiceover, scenes, captions and music come from one pass — the price of a Short is the credits, not a stack of separate tools.' },
   { t: 'Try before you pay', d: HAS_FREE_FILM ? `New accounts${GRANT_COUNTRY_CLAUSE} get one ${FREE_FILM_LABEL}, watermarked, so you can judge the result before choosing a plan.` : 'Compare the published examples on each engine page before choosing a plan.' },
 ]
@@ -100,7 +98,7 @@ const FAQ: { q: string; a: string }[] = [
   { q: 'How much does one AI YouTube Short cost on Kineo?', a: `In credits, a finished 60-second film costs: ${ENGINE_LIST_60}. At the ${REFERENCE_PLAN_LINE()}, the ${ANSWER.cheapest.name} film is worth about ${usd(creditsToCents(ANSWER.cheapest.c60))}. A 15-second ${ANSWER.cheapest.name} film costs ${ANSWER.cheapest.c15} credits. You pay for a plan; every film uses credits from the same monthly balance.` },
   { q: 'Is Google Flow cheaper than Kineo?', a: `In money, Google Flow’s free tier can be: free accounts get ${FLOW.freeCreditsPerDay} credits a day and a Veo 3.1 Fast generation costs ${FLOW.veoFastCreditsPerGeneration} (Google’s help page, read ${PAGINAS_MOTOR_1610_CHECKED_LABEL}). A 60-second Short from ${FLOW.veoFastMaxSeconds}-second clips needs ${FLOW_CLIPS_60} clips, or ${FLOW_CREDITS_60} credits, and you still write the script, record or generate the voice-over and add captions. Kineo charges per finished film with all of that done. Which is cheaper depends on what your editing time is worth.` },
   { q: 'Why is a cheap AI Shorts generator not just a clip cutter?', a: 'Clip cutters like OpusClip or Submagic re-clip a long video you already filmed — no help if you are faceless and starting from scratch. Kineo creates the video from an idea, so the price buys a finished Short, not chopped-up footage.' },
-  { q: 'Do I have to use the most expensive AI engine?', a: `No. You pick the engine per video. For 60 seconds, ${ENGINE_REFS.seedance.name} uses ${SEEDANCE_60} credits, ${ENGINE_REFS.h3.name} ${H3_60} and ${engineOfferRef('hollywood').name} ${K4_60}. A higher credit price is what you spend, not a guarantee of a better Short.` },
+  { q: 'Do I have to use the most expensive AI engine?', a: `No. You pick the engine per video. For 60 seconds, Standard uses ${SEEDANCE_60} credits and ${engineOfferRef('hollywood').name} ${K4_60}. A higher credit price is what you spend, not a guarantee of a better Short.` },
   { q: 'Are the dollar amounts the price of one video?', a: `No. They are what the credits are worth at the ${REFERENCE_PLAN_LINE()}. Your checkout charges for the plan you choose; other creations use the same balance.` },
   { q: 'Can I try it before paying for a plan?', a: `${HAS_FREE_FILM ? `Yes. New accounts${GRANT_COUNTRY_CLAUSE} get one ${FREE_FILM_LABEL}, watermarked.` : 'You can compare the published examples on each engine page first.'} Paid plans unlock clean exports.` },
 ]
@@ -229,7 +227,7 @@ export default function CheapestAiShortsMakerPage() {
 
         <h2 style={h2}>Pick the right engine — pay more only when the scene needs it</h2>
         <p style={p}>
-          Every video lets you choose the engine. <strong style={{ color: '#f5f5f7' }}>For 60 seconds: {ENGINE_LIST_60} credits</strong>. Start with {ENGINE_REFS.seedance.name} when cost matters most, then use a premium engine only when the creative needs it. See <Link href="/seedance-vs-veo-vs-kling" style={{ color: '#2997ff' }}>which engine fits which story</Link>, compare the full plans on the <Link href="/pricing" style={{ color: '#2997ff' }}>pricing page</Link>, or see how it stacks up against other tools under <Link href="/alternatives" style={{ color: '#2997ff' }}>alternatives</Link>. For a worked example, read the <Link href="/ai-video-generator/complete-60-second-shorts-cost" style={{ color: '#2997ff' }}>complete Short cost guide</Link>; for workflow differences, use the <Link href="/vs/invideo-alternatives-faceless-shorts" style={{ color: '#2997ff' }}>faceless video tool comparison</Link>.
+          Every video lets you choose the engine. <strong style={{ color: '#f5f5f7' }}>For 60 seconds: {ENGINE_LIST_60} credits</strong>. Start with Standard when cost matters most, then use a premium engine only when the creative needs it. See <Link href="/seedance-vs-veo-vs-kling" style={{ color: '#2997ff' }}>which engine fits which story</Link>, compare the full plans on the <Link href="/pricing" style={{ color: '#2997ff' }}>pricing page</Link>, or see how it stacks up against other tools under <Link href="/alternatives" style={{ color: '#2997ff' }}>alternatives</Link>. For a worked example, read the <Link href="/ai-video-generator/complete-60-second-shorts-cost" style={{ color: '#2997ff' }}>complete Short cost guide</Link>; for workflow differences, use the <Link href="/vs/invideo-alternatives-faceless-shorts" style={{ color: '#2997ff' }}>faceless video tool comparison</Link>.
         </p>
 
         <h2 style={h2}>Frequently asked questions</h2>
@@ -244,7 +242,7 @@ export default function CheapestAiShortsMakerPage() {
 
         <div style={{ marginTop: 44, textAlign: 'center', background: 'radial-gradient(circle at 50% 0%, rgba(41,151,255,0.14), #0c0c0e 70%)', border: '1px solid rgba(41,151,255,0.25)', borderRadius: 18, padding: '34px 22px' }}>
           <div style={{ fontSize: 'clamp(1.3rem, 4vw, 1.8rem)', fontWeight: 900 }}>One idea in, a finished Short out.</div>
-          <p style={{ color: '#86868b', margin: '8px 0 18px' }}>{HAS_FREE_FILM ? `Your first ${TRIAL_FREE_FILM_SECONDS}-second film is free.` : 'Pick the engine that fits your budget.'}</p>
+          <p style={{ color: '#86868b', margin: '8px 0 18px' }}>{HAS_FREE_FILM ? `New accounts${GRANT_COUNTRY_CLAUSE} get one ${TRIAL_FREE_FILM_SECONDS}-second film free.` : 'Pick the engine that fits your budget.'}</p>
           <OrganicCtaLink href={signupUrl} source="push22_cheapest" placement="final" style={{ background: '#f5f5f7', color: '#000', fontWeight: 800, padding: '14px 30px', borderRadius: 980, textDecoration: 'none' }}>Start my first Short →</OrganicCtaLink>
         </div>
       </div>

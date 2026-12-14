@@ -146,7 +146,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
           Turn One Prompt Into a Finished Faceless Video
         </h1>
         <p style={{ maxWidth: 750, fontSize: '1.08rem', color: '#86868b', lineHeight: 1.65, margin: '16px 0 0' }}>
-          Kineo creates the script, AI voiceover, scene-matched visuals, captions, and vertical MP4. Start from an idea instead of filming yourself or uploading a long video.
+          Make a faceless video without a camera or a recording. Kineo turns your idea into a script, generates scenes, adds voiceover and captions, and exports a vertical MP4.
         </p>
 
         <TopicGeneratorForm
@@ -156,7 +156,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
           marginTop={16}
           creationIntent={OFFER.reverseTrial ? 'trial_best' : 'fast'}
           examples={[
-            'Why the Door to Hell is still burning',
+            'Show how a paper airplane flies. Follow one folded sheet from the desk to its first glide.',
             'The money habit that quietly keeps people broke',
             'Three places on Earth humans are forbidden to visit',
           ]}
@@ -262,7 +262,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
           {ft(OFFER, 'New accounts can test the complete Fast workflow with up to three watermarked videos every 24 hours and no credit card.', OFFER.copy.sentence)} Starter costs {STARTER_MONTH}, charged in USD worldwide, and unlocks clean MP4 exports. Cancel anytime.
         </p>
         <p style={p}>
-          Compare related workflows: <Link href="/free-ai-shorts-generator" style={{ color: '#2997ff' }}>free AI Shorts generator</Link>, <Link href="/text-to-video-shorts" style={{ color: '#2997ff' }}>text-to-video Shorts</Link>, and <Link href="/alternatives" style={{ color: '#2997ff' }}>Kineo alternatives and comparisons</Link>.
+          Compare related workflows: <Link href="/free-ai-shorts-generator" style={{ color: '#2997ff' }}>free AI Shorts generator</Link>, <Link href="/ai-video-generator/for/text-to-video" style={{ color: '#2997ff' }}>text to video</Link>, and <Link href="/alternatives" style={{ color: '#2997ff' }}>Kineo alternatives and comparisons</Link>.
         </p>
 
         <h2 style={h2}>Frequently asked questions</h2>

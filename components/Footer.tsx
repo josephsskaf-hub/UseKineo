@@ -37,7 +37,6 @@ import { AVATAR_PUBLIC } from '@/lib/engineLaunch' // KINEO-AVATAR-FORA-2026-09-
 // link de negócios, então a sublista nasce DERIVADA de ADS_SEGMENTS (adsSegmentPath +
 // shortName) — nunca uma lista digitada; segmento novo na fonte entra aqui sozinho.
 import { ADS_SEGMENTS, adsSegmentPath } from '@/lib/growth/adsSegments'
-import { INDEXABLE_ENGINE_SLUGS, engineOfferName, engineOfferPath } from '@/lib/growth/enginePageCatalog'
 import { isSiteNovoPublicSeoActive } from '@/lib/siteNovoSeo'
 import { SEO_LUZ_FOOTER_CSS } from '@/components/siteNovo/seoLuzStyle'
 
@@ -59,7 +58,11 @@ const ADS_SEGMENT_SUBLIST: { title: string; links: { href: string; label: string
 // KINEO-FILMS-DIRETO-1311 — engines leave the product menu, while their published guides stay one link away for readers and crawlers.
 const ENGINE_GUIDE_SUBLIST = {
   title: 'AI video engine guides',
-  links: INDEXABLE_ENGINE_SLUGS.map(slug => ({ href: engineOfferPath(slug), label: engineOfferName(slug) })),
+  links: [
+    { href: '/ai-video-generator/for/text-to-video', label: 'Text to video' },
+    { href: '/ai-video-generator/kling-4', label: 'Kling 4.0' },
+    { href: '/ai-video-generator/for', label: 'All video formats' },
+  ],
 }
 
 const navGroups: { title: string; links: { href: string; label: string; costCalculator?: boolean; sublist?: typeof ADS_SEGMENT_SUBLIST }[] }[] = [
@@ -116,7 +119,7 @@ const navGroups: { title: string; links: { href: string; label: string; costCalc
       { href: '/faceless-video-generator', label: 'Faceless video generator' },
       // KINEO-VISIBILIDADE-CHATGPT-2026-10-06 — as páginas citáveis (preço por vídeo, data, FAQ) nascem com link de todo rodapé.
       { href: '/faceless-youtube-shorts-generator', label: 'AI faceless YouTube Shorts generator' },
-      { href: '/seedance-kling-veo-in-one-place', label: 'Seedance, Kling and MiniMax in one place' },
+      { href: '/ai-video-generator/for/text-to-video', label: 'Turn a script into a film' },
       { href: '/kineo-vs-kineo-studio', label: 'Kineo vs kineo.studio' },
       // KINEO-INDICE-VIDEO-IA-2026-10-06 — o índice mensal (dado original) entra no mesmo bloco de páginas citáveis.
       { href: '/ai-video-index', label: 'AI Video Index (render time per engine)' },

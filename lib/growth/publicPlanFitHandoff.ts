@@ -5,24 +5,31 @@ import type { PlanFitQuality } from './planFit'
 export const WEEKS_PER_MONTH = 4.345
 const MAX_MONTHLY_VIDEOS = 60
 const DEFAULT_DURATION = 60
-const DEFAULT_ENGINE: PlanFitQuality = 'fast'
+const DEFAULT_ENGINE: PlanFitQuality = 'cinematic_ai'
 const SOURCE = 'shorts_money_calculator' as const
 
 const ENGINES = new Set<PlanFitQuality>([
   'fast',
   'cinematic_ai',
   'cinematic_h3',
+  'cinematic_h3max',
+  'cinematic_s25',
   'cinematic_kling',
   'cinematic_veo',
   'cinematic_hollywood',
   'cinematic_omni',
 ])
-const DURATIONS = new Set([35, 60, 90])
+// Older shared estimates can carry retired engines. Keep the volume and
+// duration but never price a selection the visitor cannot see or use.
+function currentEngine(engine: PlanFitQuality | undefined, seconds: number): PlanFitQuality {
+  return engine === 'cinematic_hollywood' && seconds === 60 ? engine : DEFAULT_ENGINE
+}
+const DURATIONS = new Set([15, 35, 60, 90])
 
 export type PublicPlanFitHandoff = {
   source: typeof SOURCE
   quality: PlanFitQuality
-  seconds: 35 | 60 | 90
+  seconds: 15 | 35 | 60 | 90
   monthlyVideos: number
 }
 
@@ -41,12 +48,12 @@ function integerInRange(raw: string | null, min: number, max: number): number | 
 export function buildPublicPlanFitLink(input: {
   shortsPerWeek: number
   quality?: PlanFitQuality
-  seconds?: 35 | 60 | 90
+  seconds?: 15 | 35 | 60 | 90
 }): PublicPlanFitLink {
   const weekly = Number.isFinite(input.shortsPerWeek) ? Math.max(0, input.shortsPerWeek) : 0
   const requestedMonthlyVideos = Math.max(1, Math.ceil(weekly * WEEKS_PER_MONTH))
   const monthlyVideos = Math.min(MAX_MONTHLY_VIDEOS, requestedMonthlyVideos)
-  const quality = input.quality && ENGINES.has(input.quality) ? input.quality : DEFAULT_ENGINE
+  const quality = currentEngine(input.quality, input.seconds ?? DEFAULT_DURATION)
   const seconds = input.seconds && DURATIONS.has(input.seconds) ? input.seconds : DEFAULT_DURATION
   const params = new URLSearchParams({
     plan_source: SOURCE,
@@ -74,14 +81,14 @@ export function readPublicPlanFitHandoff(search: string | URLSearchParams): Publ
   if (params.get('plan_source') !== SOURCE) return null
 
   const monthlyVideos = integerInRange(params.get('monthly_videos'), 1, MAX_MONTHLY_VIDEOS)
-  const seconds = integerInRange(params.get('seconds'), 35, 90)
+  const seconds = integerInRange(params.get('seconds'), 15, 90)
   const quality = params.get('engine') as PlanFitQuality | null
   if (!monthlyVideos || !seconds || !DURATIONS.has(seconds) || !quality || !ENGINES.has(quality)) return null
 
   return {
     source: SOURCE,
-    quality,
-    seconds: seconds as 35 | 60 | 90,
+    quality: currentEngine(quality, seconds),
+    seconds: seconds as 15 | 35 | 60 | 90,
     monthlyVideos,
   }
 }

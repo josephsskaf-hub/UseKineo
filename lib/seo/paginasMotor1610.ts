@@ -318,7 +318,7 @@ export function competitors1610(): Competitor[] {
     {
       id: 'seedance-tv',
       name: 'Seedance.tv',
-      delivers: 'Clips from many models (Seedance 2, Veo 3.1, Kling 3.0, MiniMax H3) and an AI Video Agent that cuts generated shots into a film of up to 2.5 minutes.',
+      delivers: 'Clips from multiple models and an AI Video Agent that cuts generated shots into a film of up to 2.5 minutes.',
       publicPrice: `Mini plan ${money(s.miniUsdCentsMonthly)}/month for ${s.miniCreditsMonthly} credits; a ${s.clipSeconds}-second Seedance 2 Mini clip at 480p costs ${s.seedance2Mini480p5sCredits} credits, an 8-second Veo 3.1 clip at 720p with audio ${s.veo31_720p_8sCredits}. New accounts get ${s.freeStarterCredits} starter credits.`,
       gap: 'Narration and captions are not listed among the features on its pricing page.',
       sixtySeconds: `${sClips60} Seedance 2 Mini clips × ${s.seedance2Mini480p5sCredits} = ${sCredits60} credits — about ${usd(sCents60)} of the Mini plan, before any voice or captions.`,
@@ -362,10 +362,10 @@ export function competitors1610(): Competitor[] {
 export interface CostRow { key: EngineKey; name: string; path: string; cells: { seconds: number; credits: number | null; usdCents: number | null }[] }
 /** Tabela de custo de filme narrado por motor e duração (só motores listados; 15/35/60). */
 export function kineoCostRows(): CostRow[] {
-  const order: EngineKey[] = ['seedance', 'kling', 'h3', 'veo', 'hollywood', 's25']
+  const order: EngineKey[] = ['seedance', 'hollywood']
   return order.filter(engineListed).map((k) => ({
     key: k,
-    ...engineOfferRef(k),
+    ...(k === 'seedance' ? { name: 'Standard', path: '/ai-video-generator/for/text-to-video' } : engineOfferRef(k)),
     cells: GUIDE_FILM_SECONDS.map((s) => {
       const credits = k === 'hollywood'
         ? (s in KLING4_PAID_CREDITS ? kling4PaidCredits(s) : null)

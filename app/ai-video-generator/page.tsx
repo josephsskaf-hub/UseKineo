@@ -11,8 +11,7 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 import WallMedia from '@/components/WallMedia'
 import CitationAnswerLinks from '@/components/CitationAnswerLinks'
 import { getEngineRenders, getHouseEngineExamples } from '@/lib/engineWall'
-import { enginePaused, KINEO1_PUBLIC } from '@/lib/engineLaunch'
-import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { enginePaused } from '@/lib/engineLaunch'
 import { ENGINES, ENGINE_SLUGS, engineOfferName, engineOfferPath } from '@/lib/growth/enginePageCatalog'
 import { buildProductSurfaceSignupHref } from '@/lib/growth/productSurfaceIntent'
 import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
@@ -31,8 +30,10 @@ const ENGINE_HUB_SIGNUP_HREF = buildProductSurfaceSignupHref({
 
 // Revisão da E2b (texto, achado 7): o título e o parágrafo seguem o interruptor do Kineo 1 (fora do catálogo público
 // desde a E1), como o /arena — antes o hub ainda publicava "Seedance, Kling, Veo & Kineo 1" e "its own Kineo 1".
-const HUB_TITLE = KINEO1_PUBLIC ? 'AI Video Generator — Seedance, Kling & Kineo 1 | Kineo' : 'AI Video Generator — Seedance, Kling & MiniMax H3 | Kineo' // KINEO-MOTORES-SAEM-0511
-const HUB_ENGINE_LIST = KINEO1_PUBLIC ? `${STANDARD_FILM_NAME}, MiniMax H3, Kling 4.0 and its own Kineo 1` : `${STANDARD_FILM_NAME}, MiniMax H3 and Kling 4.0` // KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
+const HUB_TITLE = 'AI Video Generator for Narrated Films and Stories | Kineo'
+const filmSlugs = ENGINE_SLUGS.filter(slug => slug === 'seedance' || slug === 'kling-3')
+const filmName = (slug: string) => slug === 'seedance' ? 'Standard' : engineOfferName(slug)
+const filmPath = (slug: string) => slug === 'seedance' ? '/ai-video-generator/for/text-to-video' : engineOfferPath(slug)
 
 const HUB_DESCRIPTION = 'Compare Kineo video engines for finished vertical Shorts with narration and captions. Open each engine page for credit costs, limits and current availability.'
 
@@ -54,9 +55,9 @@ export default async function EngineHubPage() {
   // KINEO-HUB-VITRINE-2026-09-21 (auditoria do Cowork): com a superfície pública de vídeo de cliente desligada,
   // getEngineRenders devolve [] e os 7 cards viravam retângulos pretos numa landing de SEO. Sem render de cliente,
   // a miniatura vem da vitrine da CASA daquele motor (mesma regra das páginas filhas, opção B do fundador).
-  const vitrine = vitrineDaPagina('/ai-video-generator') // KINEO-VITRINE-PAGINAS-1011
+  const vitrine = vitrineDaPagina('/ai-video-generator/kling-4') // KINEO-VITRINE-PAGINAS-1011
   const perEngine = await Promise.all(
-    ENGINE_SLUGS.map(async (slug) => {
+    filmSlugs.map(async (slug) => {
       const videos = await getEngineRenders(ENGINES[slug].qualityMode, 1)
       // KINEO-VITRINE-PAGINAS-1011 — o card do slug kling-3 se chama "Kling 4.0" (engineOfferName) e levava um filme do Kling 3:
       // selo errado. Agora leva o 1º filme Kling 4.0 da casa (mesmo acervo da página do Kling 4.0).
@@ -79,11 +80,11 @@ export default async function EngineHubPage() {
   const itemListJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    itemListElement: ENGINE_SLUGS.map((slug, i) => ({
+    itemListElement: filmSlugs.map((slug, i) => ({
       '@type': 'ListItem',
       position: i + 1,
-      name: `${engineOfferName(slug)} AI video generator`,
-      url: `${BASE}/ai-video-generator/${slug}`,
+      name: `${filmName(slug)} AI video generator`,
+      url: `${BASE}${filmPath(slug)}`,
     })),
   }
 
@@ -101,16 +102,20 @@ export default async function EngineHubPage() {
 
         <section style={{ marginTop: 34, textAlign: 'center' }}>
           <div style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#2997ff', background: 'rgba(41,151,255,0.1)', borderRadius: 999, padding: '6px 14px' }}>
-            {ENGINE_SLUGS.length} engines · one pipeline
+            {filmSlugs.length} engines · one pipeline
           </div>
           <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 900, lineHeight: 1.15, margin: '16px 0 0' }}>
-            Every AI video engine, finishing the whole Short for you
+            Turn a script or story into a finished video
           </h1>
           <p style={{ fontSize: '1.02rem', color: '#86868b', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 700 }}>
-            Most AI video tools hand you a silent 5-second clip and leave the rest to you. Kineo runs the same
-            engines — {HUB_ENGINE_LIST} — and returns a finished
-            vertical Short: hook-first script, AI voiceover, matched or generated scenes, burned-in captions.
-            One idea in, a ready-to-post 9:16 MP4 out.
+            Start with an idea or a script. Kineo combines generated scenes, narration, music and captions in one MP4.
+            Review your film settings and credits in the editor before generating.
+          </p>
+          <p style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 22px', justifyContent: 'center', lineHeight: 1.6 }}>
+            <Link href="/ai-video-generator/for/text-to-video">Text to video</Link>
+            <Link href="/ai-video-generator/for/story-videos">Story videos</Link>
+            <Link href="/faceless-video-generator">Faceless videos</Link>
+            <Link href="/ai-video-generator/for">All formats</Link>
           </p>
           <div style={{ marginTop: 22 }}>
             <OrganicCtaLink
@@ -133,20 +138,20 @@ export default async function EngineHubPage() {
             return (
               <Link
                 key={slug}
-                href={engineOfferPath(slug)}
+                href={filmPath(slug)}
                 style={{ display: 'flex', gap: 12, padding: 12, borderRadius: 16, ...CARD, textDecoration: 'none', color: 'inherit' }}
               >
                 <div style={{ position: 'relative', flex: '0 0 84px', aspectRatio: '9 / 16', borderRadius: 10, overflow: 'hidden', background: '#000' }}>
                   {videos[0] ? <WallMedia src={videos[0].videoUrl} /> : house[0] ? (
-                    <video src={house[0].videoUrl} poster={house[0].posterUrl} muted playsInline preload="none" aria-label={`Kineo-owned sample made with ${engineOfferName(slug)}`} style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <video src={house[0].videoUrl} poster={house[0].posterUrl} muted playsInline preload="none" aria-label="Kineo film example" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : null}
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 900, fontSize: '1.02rem' }}>{engineOfferName(slug)}</div>
+                  <div style={{ fontWeight: 900, fontSize: '1.02rem' }}>{filmName(slug)}</div>
                   <div style={{ fontSize: '0.78rem', color: pause ? '#f0c264' : e.tier === 'Studio' ? '#86868b' : '#2997ff', fontWeight: 700, margin: '2px 0 6px' }}>
-                    {pause ? `Temporarily paused · ${pause.alternative.label} covers it` : e.tier === 'Free' ? 'Free · watermarked' : `${e.creditCost} credits / 60s · ${e.tier}`}
+                    {pause ? `Temporarily paused · ${pause.alternative.label} covers it` : 'Review format and credits in Film'}
                   </div>
-                  <p style={{ margin: 0, fontSize: '0.83rem', color: '#86868b', lineHeight: 1.5 }}>{e.bestFor}</p>
+                  <p style={{ margin: 0, fontSize: '0.83rem', color: '#86868b', lineHeight: 1.5 }}>{slug === 'seedance' ? 'Narrated films from an idea or a written script.' : 'Directed scenes for a cinematic story.'}</p>
                 </div>
               </Link>
             )

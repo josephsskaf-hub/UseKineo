@@ -216,7 +216,11 @@ function applyShortFilmSealLastmod(entries: MetadataRoute.Sitemap): MetadataRout
   ])
   return entries.map(entry => {
     const path = new URL(entry.url).pathname
-    const reviewed = tablePaths.has(path) ? tableReviewed : editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null
+    const reviewed = [
+      '/ai-video-generator', '/ai-video-generator/for/text-to-video',
+      '/ai-video-generator/for/story-videos', '/faceless-video-generator',
+      '/cheapest-ai-shorts-maker', '/shorts-money-calculator', '/how-much-do-youtube-shorts-pay',
+    ].includes(path) ? new Date('2026-12-14T21:59:00Z') : tablePaths.has(path) ? tableReviewed : editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null
     if (!reviewed) return entry
     const previous = entry.lastModified ? new Date(entry.lastModified) : null
     return previous && previous >= reviewed ? entry : { ...entry, lastModified: reviewed }

@@ -387,8 +387,11 @@ export function captureSourceOnce(): void {
     if (query.has('intent_campaign') && !/^\/(?:api|auth|checkout|account|admin|billing|login|signup)(?:\/|$)/.test(window.location.pathname)) {
       rememberSignupCampaign(query.get('intent_campaign')!)
     }
-    // First-touch wins: if we already recorded a source (either store), stop.
-    if (localStorage.getItem(SRC_KEY) || readSourceCookie()) return
+    // A campaign on an internal link identifies the page, not where the
+    // visitor came from. Let the first actual referrer or UTM source win.
+    const local = storedSource()
+    const cookie = readSourceCookie()
+    if (local?.utm_source || local?.referrer || cookie?.utm_source || cookie?.referrer) return
 
     const sp = query
     const src: StoredSource = {}
@@ -418,8 +421,11 @@ export function captureSourceOnce(): void {
     // KINEO-ORIGEM-IA-LOJAS-1610 — a estimativa mora numa chave PRÓPRIA (kineo_src_guess), pelo mesmo motivo da
     // superfície: se entrasse em `kineo_src` ela CONGELARIA o first-touch e um pouso real posterior (utm chatgpt,
     // TAAFT, Google) não conseguiria mais vencer. Ela só é lida no cadastro quando NÃO há origem nenhuma.
-    if (Object.keys(src).length === 0) captureSourceGuessOnce()
-    if (Object.keys(src).length === 0) return
+    if (!src.utm_source && !src.referrer) {
+      if (src.utm_campaign) rememberSignupCampaign(src.utm_campaign)
+      captureSourceGuessOnce()
+      return
+    }
 
     const extra: Record<string, string> = {}
     for (const [key, value] of sp) {
