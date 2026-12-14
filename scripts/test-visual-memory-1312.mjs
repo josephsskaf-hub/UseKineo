@@ -53,3 +53,24 @@ for (const segundosAlvo of [35,60]) for (const casaExata of [false,true]) for(co
   assert.match(mismatch.blocos.map(b=>b.input.prompt).join(' '),/hatch opens in the ground/i)
 }
 console.log('PASS: 3 looks x 2 profiles at 15s, 35/60s x 2 profiles x 2 aspects + ambiguity, mismatched script, timing, shot budgets')
+
+const bakeryLines=['Rain hammered the glass roof of the empty station.','A baker in a red coat stood beside the last train, holding a golden key.','Every evening, the baker tried the same locked blue door beneath the station clock.','Tonight, the key finally turned.','The blue door opened onto a tiny bakery, warm and bright.','Fresh bread waited on the counter.','The baker broke the first loaf in half.','Steam rose like a little cloud, and the station clock started ticking again.']
+const bakeryShots=['Wide shot of the empty railway station in the rain.', 'A baker in a red coat waits with a golden key.', 'The baker faces the locked blue door.', 'A close shot of a hand turning a key.', 'The door swings inwards.', 'Fresh bread on the counter.', 'Two hands tear a loaf in half.', 'Steam rises. Clock ticks.']
+for (const segundosAlvo of [35,60]) for (const casaExata of [false,true]) {
+  const build = (speech) => plan({segundosAlvo,casaExata,aspecto:'9:16',modo:'public',cenas:speech.map((voiceover,i)=>({prompt:bakeryShots[i],voiceover,seconds:segundosAlvo/8})),narracaoCompleta:speech.join(' ')})
+  const parts = build(bakeryLines).blocos.map(b=>b.input.prompt.split('\n')[0])
+  assert.match(parts.at(-1),/baker wearing red coat/)
+  if (segundosAlvo === 35) assert.match(parts[1],/baker wearing red coat/)
+  assert.match(parts.at(-1),/Match hair length/)
+  assert.match(parts.at(-1),/keep the revealed bakery/)
+  assert.doesNotMatch(parts[0],/keep the revealed bakery/)
+  assert.ok(parts.some(p=>/Match the door panels/.test(p)))
+  const exit = build([...bakeryLines.slice(0,-1),'The baker returns to the station.'])
+  assert.ok(exit.blocos.every(b=>!b.input.prompt.includes('keep the revealed bakery')))
+}
+console.log('PASS: close-ups, costume and location at 35/60, explicit return overrides continuity')
+const { blockMemory } = load('lib/cinematic/visualMemory.ts')
+assert.equal(blockMemory([keep],['A hand.'],['The keeper waits.', 'A hand waves.'],1,1),'')
+assert.equal(blockMemory([keep,'baker wearing red coat'],['A hand.'],['A keeper.', 'Hands wave.', 'The keeper.'],1,1),'')
+assert.equal(blockMemory([keep],['A hand.'],['A keeper.', 'No keeper in sight.', 'The keeper.'],1,1),'')
+assert.equal(blockMemory([keep],['A hand.'],['A keeper.', 'An object.', 'The keeper.'],1,1).includes(keep),true)

@@ -44,3 +44,39 @@ export function memoryForShots(traits: readonly string[], visuals: readonly stri
   const present = traits.filter(t => visuals.some(v => new RegExp('\\b' + (t.includes(' wearing ') ? t.split(' ')[0] : t.split(' ')[1]) + '\\b','i').test(v)))
   return present.length ? 'Keep these designs consistent only when present: ' + present.join(', ') + '. Maintain each design from its first appearance, including markings, scale and ownership unless explicitly changed. Do not add them to other shots.' : ''
 }
+
+// A cut to hands or an object can omit the actor from the camera description.
+// Match the complete corresponding scene, never the word window (which may
+// contain the first words of the next scene). Only fixed vocabulary goes out.
+export function blockMemory(traits: readonly string[], shots: readonly string[], lines: readonly string[], first: number, last: number): string {
+  if (!traits.length || first < 0 || last < first || last >= lines.length) return ''
+  const scene = lines.slice(first, last + 1)
+  const local = traits.filter(t => !scene.some(s => (t.includes(' wearing ') && negated(t.split(' ')[0], s)) || negated(t.slice(t.lastIndexOf(' ') + 1), s)))
+  // Carry a sleeve across a hand insert only for one established owner
+  // bracketed by two mentions. Never infer that a new hand belongs to them.
+  const cast = traits.filter(t => t.includes(' wearing '))
+  const sleeve: string[] = []
+  if (cast.length === 1 && local.includes(cast[0]) && shots.some(s => /\b(?:hands?|sleeves?|fingers?)\b/i.test(s))) {
+    const owner = cast[0].split(' ')[0]
+    const mentioned = (s: string) => new RegExp('\\b' + owner + '\\b', 'i').test(s) && !negated(owner, s)
+    if (lines.slice(0, first).some(mentioned) && lines.slice(last + 1).some(mentioned)) sleeve.push(owner)
+  }
+  const design = memoryForShots(local, [...shots, ...scene, ...sleeve])
+  const hints = [design]
+  if (design.includes(' wearing ')) {
+    hints.push('Match hair length, headwear, face and clothing layers across reverse angles. Match sleeves in hand close-ups only when they belong to that character. Show any scripted change on camera.')
+  }
+  if (/\bdoor\b/.test(design)) {
+    hints.push('Match the door panels, handle, hinges and surrounding wall on both sides of the cut.')
+  }
+  const passage = /\bdoor (?:opened|opens) (?:onto|into) (?:a |an |the )?(?:(?:tiny|small|warm|dark|bright|old|secret|hidden) )?(bakery|kitchen|library|workshop|studio|hall|room|bedroom|cabin|shop|cellar|cafe|garden)\b/gi
+  const reveals = lines.flatMap((s, i) => Array.from(s.matchAll(passage), m => ({ i, place: m[1].toLowerCase() })))
+  if (reveals.length === 1 && reveals[0].i <= last && traits.some(t => t.endsWith(' door'))) {
+    const { i, place } = reveals[0]
+    const tail = lines.slice(i).join(' ')
+    if (!/\b(?:never|not|no|dream|imagines?|if|could|would|returns?|returned|leaves?|left|outside|exits?|back|before|later|elsewhere|away|flashback|closes?|closed|shut)\b|[?]/i.test(tail)) {
+      hints.push((first <= i ? 'Only after the door opens, ' : '') + 'keep the revealed ' + place + ' as the setting for the continuing action until a scripted move. An insert of an object elsewhere does not relocate the cast.')
+    }
+  }
+  return hints.filter(Boolean).join(' ')
+}
