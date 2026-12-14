@@ -1,3 +1,4 @@
+import { directRiverFilm } from './continuityPilot1412'
 import { pairShot } from '@/lib/kidsCartoon/pair1312'
 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 [Item 11 · SEM-H3-TOTAL-0612 · TESTE-LONGOS-SEM-H3-0612]:
 // Despacho real em paralelo (2..4 blocos <= 15 s) do Gemini Omni Flash v1.2 para filmes Standard de 16..60 s,
@@ -216,6 +217,8 @@ export async function despacharOmniMultiBloco0612(args: {
         current: voiceWindows[index],
         last: index === plano.blocos.length - 1,
       })) : null
+  const directed = !pair && args.aspecto === '9:16' && directRiverFilm(args.casaExata, args.segundosAlvo, args.narracaoCompleta, plano.blocos.map(b=>b.duration))
+  if (directed) plano.blocos.forEach((b,i)=>{ b.input = { ...b.input, prompt: directed[i] } })
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
@@ -233,7 +236,7 @@ export async function despacharOmniMultiBloco0612(args: {
       } catch (err) {
         const http4xx = erroHttp4xx(err)
         const temRef = !pair && Array.isArray((bloco.input as { image_urls?: unknown }).image_urls)
-        if (http4xx !== null && temRef) {
+        if (http4xx !== null && temRef && !directed) {
           // KINEO-PROTAGONISTA-VOLTA-1112 (c) [kineo 3d 17:08: o 3º bloco caiu na scene-3 e o despacho sem troca usava a scene-4] — bloco que o still
           // do protagonista trocou volta ao pedido ORIGINAL dele (modelo, still inicial do planejador e texto sem a cláusula), nunca a cenasIndices[0]
           const original1112 = originaisDoStill1112[plano.blocos.indexOf(bloco)]

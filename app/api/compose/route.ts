@@ -1,3 +1,4 @@
+import { isRiverFilm, companionVoice } from '@/lib/cinematic/continuityPilot1412'
 import { FREE15_GATE_VERSION } from '@/lib/free15Gate' // KINEO-FILME15-PERFEITO-2610
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
@@ -3756,6 +3757,10 @@ export async function POST(req: NextRequest) {
 
     // Inspect the final edit, after all caption and style passes. Native dialogue
     // uses the same image timeline but never an inferred voice-over clock.
+    const bilingual = quality === 'cinematic_ai' && language === 'pt' && !hasUserVoice && !avatarMode &&
+      cinematicBirthClaim?.userId === authenticatedUserId && !!cinematicBirthClaim.response?.omni_multibloco_0612 &&
+      isRiverFilm(contaDaCasaExata(user.email), cinematicBirthClaim.response?.duration, cinematicBirthClaim.response?.voiceover_script)
+    if (bilingual) source = tirarLegendaEGancho(source, { legenda:true, gancho:true }).source
     const repairPilot = cinematicBirthClaim?.userId === authenticatedUserId &&
       Array.isArray(cinematicBirthClaim.response?.pilot_scene_repairs) &&
       inRepairPilot(user.email, cinematicBirthClaim.response?.duration, cinematicBirthClaim.response?.prompt)
@@ -3934,6 +3939,10 @@ export async function POST(req: NextRequest) {
       cost: intendedCost,
     })
     const claimStored = await completeGenerationClaim(renderId, intendedCost)
+    if (bilingual && claimStored) {
+      try { await companionVoice(composeAdmin, authenticatedUserId, generationId) }
+      catch { console.warn('[continuity-pilot] Spanish track unavailable') }
+    }
     await registrarVersaoDaCasa({ userId: authenticatedUserId, generationId, renderId, quality, decisao: semLegenda, source }) // KINEO-SEM-LEGENDA-2026-10-06 — conta interna: versão gerada + RenderScript da versão B; cliente: nada
     await guardarFonteDoFilme({ userId: authenticatedUserId, generationId, renderId, quality, source }) // KINEO-META95-REFAZER-1910 — todo filme clássico (Seedance 1.5, Kling 2.5, Veo 3.1): o RenderScript exato, assinado, para "Refazer uma cena (grátis, 1×)"; nunca lança, resposta igual
     if (!free15ContextStored || (!intentStored && !claimStored) || (cinematicUpstreamDebited && !claimStored)) {

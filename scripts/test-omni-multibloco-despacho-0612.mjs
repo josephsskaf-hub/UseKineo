@@ -151,7 +151,7 @@ const mutantes = [
     async (X) => X.extrairReferenciasMultiBloco0612({ characterReferences: [{ nome: 'A', url: 'https://v3b.fal.media/files/b/1.jpg' }, { nome: 'B', url: 'https://v3b.fal.media/files/b/2.jpg' }, { nome: 'C', url: 'https://v3b.fal.media/files/b/3.jpg' }] }).length > 2],
   ['M6 ignora limparNome (vaza Elon Musk)', (t) => t.replace('const nomeLimpo = nomeBruto && args.limparNome ? String(args.limparNome(nomeBruto) ?? \'\').trim() : nomeBruto', 'const nomeLimpo = nomeBruto'),
     async (X) => X.extrairReferenciasMultiBloco0612({ characterReferences: [{ nome: 'Elon Musk', url: 'https://v3b.fal.media/files/b/1.jpg' }], limparNome: (n) => n.replace(/Elon Musk/gi, 'tech founder') })[0].descricao === 'Elon Musk'],
-  ['M7 quebra retry 422 sem image_urls', (t) => t.replace('if (http4xx !== null && temRef)', 'if (false)'),
+  ['M7 quebra retry 422 sem image_urls', (t) => t.replace('if (http4xx !== null && temRef && !directed)', 'if (false)'),
     async (X) => {
       let n = 0
       const r = await X.despacharOmniMultiBloco0612({ casaExata: true, ehStandard: true, estrelaAtiva: false, segundosAlvo: 30, aspecto: '9:16', cenas: cenasBase, narracaoCompleta: 'a b c', referencias: refsLimpas, submit: async (_e, m) => { n++; if (n === 1) { const err = new Error('x'); err.http = 422; throw err } return { requestId: 'ok', model: m, submittedAt: 't' } } })
