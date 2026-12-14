@@ -80,6 +80,9 @@ export default function FilmDirections({ source, poster, videoId, title, surface
       })}
     </div>
     {custom && <a className="kc-custom" href={custom} aria-disabled={!!busy}
-      onClick={ev => { if (proximoEpisodioOcupado()) ev.preventDefault() }}>✎　Write my own</a>}
+      onClick={ev => {
+        if (proximoEpisodioOcupado()) { ev.preventDefault(); return }
+        void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: videoId, surface, suggestion:'continue', format:'film', variant:'custom'})
+      }}>✎　Write my own</a>}
   </section>
 }

@@ -64,3 +64,37 @@ const arrival=loadUI('components/RemixSignupArrival.tsx').default
 for(let i=0;i<3;i++){arrival();await new Promise(r=>setImmediate(r))}
 assert.equal(count,2,'visitor 401 then signup and reload')
 console.log('OK · 9 draft handoffs, original cast, ending, owner guard, no writer, visitor → signup → reload')
+
+// The free-form link is a separate continuation choice. It never opens a
+// writer, carries the parent, and must not send the prompt to analytics.
+const {loader: loadReact} = (await import('../docs/recreate-0911/test-recreate.cjs')).default
+for (const surface of ['delivery','library']) {
+  const events = []
+  let busy = false
+  const Directions = loadReact({
+    react:{useEffect(){},useState:()=>[undefined,()=>{}],useId:()=>'heading',useRef:()=>({current:null})},
+    '@/lib/analytics':{trackClosedEvent:(name,props)=>events.push({name,props})},
+    '@/lib/proximoEpisodioCliente':{
+      useProximoEpisodioEmVoo:()=>busy ? parent : null,
+      proximoEpisodioOcupado:()=>busy,
+      abrirProximoEpisodio:()=>assert.fail('no writer for a custom continuation')
+    }
+  })('components/library/FilmDirections').default
+  const link = () => Directions({surface,videoId:parent,title:film.title,language:'pt',duration:35})
+    .props.children.find(child=>child?.props?.className==='kc-custom')
+  const custom = link()
+  const params = new URL(custom.props.href,'https://example.test').searchParams
+  assert.equal(filmeDeOrigemDoLink(params),parent)
+  assert.ok(params.get('prompt').includes(film.title))
+  assert.ok(!params.has('autostart'))
+  custom.props.onClick({preventDefault:()=>assert.fail('must open editor')})
+  assert.deepEqual(events,[{name:'film_next_step_clicked',props:{
+    video_id:parent,surface,suggestion:'continue',format:'film',variant:'custom'
+  }}])
+  busy = true
+  let blocked = false
+  link().props.onClick({preventDefault(){blocked=true}})
+  assert.ok(blocked)
+  assert.equal(events.length,1)
+}
+console.log('OK · own idea measured once on delivery and Library, no content, no charge, no double click while busy')
