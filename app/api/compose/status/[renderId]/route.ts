@@ -45,6 +45,7 @@ import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
 import { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'
 import { emailFilmeBotao, EMAIL_FILME_VERSION } from '@/lib/growth/emailFilmePronto' // KINEO-EMAIL-FILME-NA-PAGINA-1111
 import { FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
+import { reviewBeforeDelivery } from '@/lib/cinematic/preDeliveryVision'
 import { reviewDuration } from '@/lib/cinematic/deliveryReview'
 import { COMPOSE_CLAIM_EVENT } from '@/lib/composeClaim'
 import { narrationLanguage, resolveNarrationLanguage } from '@/lib/textLanguage' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-PONTAS-15S-IDIOMA-2026-09-29
@@ -633,6 +634,7 @@ export async function GET(
       }
       // KINEO-FILME15-PERFEITO-2610: authoritative birth, never ?duration or ?quality.
       // This runs BEFORE any settlement, history insert, ready email or URL response.
+      let priorVisualGate: 'passed' | 'failed' | null = null
       let free15GateFailure: { reason: string; creditsRefunded: number; identityUnresolved?: boolean } | null = null // KINEO-ELENCO-TRAVA-0311 — + a troca de personagem não resolvida
       if (quality === 'cinematic_ai' && prepaidCinematicClaim?.response?.duration === 15) {
         const { isSeedanceShortClaim } = await import('@/lib/durationByEngine')
@@ -659,6 +661,7 @@ export async function GET(
             free15GateFailure = { reason: gate.reason, creditsRefunded }
             if (gate.identityUnresolved) free15GateFailure.identityUnresolved = true // KINEO-ELENCO-TRAVA-0311 — refeita e o personagem ainda troca (o estado assinado do portão também guarda identityUnresolved)
           }
+          priorVisualGate = gate.status
           state = { ...state, url: gate.media.url, snapshotUrl: gate.media.snapshotUrl, durationSeconds: gate.media.durationSeconds }
         }
       }
@@ -677,6 +680,15 @@ export async function GET(
         const nudez = await portaoDeNudez({ db: dbNudez, userId: user.id, superficie: 'film', ref: renderId, videoUrl: state.url, segundos: state.exactDurationSeconds ?? state.durationSeconds ?? null, path: '/api/compose/status', meta: { quality, engine: deliveredEngine, generation_id: prepaidCinematicClaim?.generationId ?? null } }) // KINEO-FILTRO-NUDEZ-3011
         if (nudez.acao === 'espera') return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true }) // KINEO-FILTRO-NUDEZ-3011
         if (nudez.acao === 'barra') { barradoPorNudez = true; state = { ...state, status: 'failed', url: null, error: NUDEZ_MENSAGEM }; break entregaDoArquivo } // KINEO-FILTRO-NUDEZ-3011
+        if (nudez.veredito === 'limpo' && quality === 'cinematic_ai' && prepaidCinematicClaim?.userId === user.id) {
+          const birth = prepaidCinematicClaim.response
+          const review = await reviewBeforeDelivery({
+            db: dbNudez, userId: user.id, email: user.email, generation: prepaidCinematicClaim.generationId,
+            ordered: birth?.duration, actual: state.durationSeconds ?? null, story: birth?.prompt,
+            urls: nudez.conferencia?.quadrosUrls ?? [], cached: nudez.deCache, prior: priorVisualGate, started: inicioDaConsulta,
+          })
+          if (review === 'wait') return NextResponse.json({ phase: 'processing', progress: 98, quality_review: true })
+        }
       } // KINEO-FILTRO-NUDEZ-3011
       // KINEO-DURACAO-REAL-2026-08-20 — a partir daqui, `duration` é a duração
       // do ARQUIVO (o Creatomate acabou de montá-lo e sabe o número exato). O
