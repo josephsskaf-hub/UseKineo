@@ -42,7 +42,7 @@ export default function ImpulsoFilmShareButton({ videoId, publicPath, publishSta
 
   return (
     <details className="mt-2" style={{ maxWidth: 480, marginInline:'auto', textAlign: 'left', color:'var(--text)' }}>
-      <summary style={{ cursor:'pointer', padding:'12px 0', fontWeight:700, textAlign:'center' }}>Share my film</summary>
+      <summary aria-label="Share my film" style={{ cursor:'pointer', padding:'12px 0', fontWeight:700, textAlign:'center' }}>Share my film</summary>
       <div style={{ padding:16, borderRadius:14, background:'var(--card)', border:'1px solid var(--border)' }}>
         {url ? <>
           <label style={{ display:'block', fontWeight:700 }}>Your public link

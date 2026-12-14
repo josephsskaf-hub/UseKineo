@@ -33,6 +33,7 @@ import CartoonSequel from '@/components/kidsCartoon/CartoonSequel'
 import { nextCartoonDraft, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
 import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmNextSteps from './FilmNextSteps'
+import CinemaHero, { ShareGlyph } from './CinemaHero'
 import FilmDirections from './FilmDirections'
 import './libraryCinema0912.css'
 
@@ -405,6 +406,7 @@ export default function LibraryCinema0912({
     )
   }
 
+  const activePart = chapters.find(ch => ch.id === activeFilm?.id)?.part
   const activeSrc = activeFilm ? filmPlayableUrl(activeFilm) : null
   const activeHasEpisodeHero = Boolean(activeFilm && episode2?.parentVideoId === activeFilm.id && ep2Model)
   const activeEngine = activeFilm ? engineLabelFor(activeFilm.quality_mode, activeFilm.engine_used) : null
@@ -576,6 +578,26 @@ export default function LibraryCinema0912({
       {/* ── SECTION 2: BIG CINEMA PLAYER (SCREENING STAGE) ── */}
       {!loadError && activeFilm && (
         <section className="klib0912-stage" aria-label="Screening player">
+          <CinemaHero key={activeFilm.id} title={activeFilm.title} failed={!activeSrc}
+            label={cartoon ? 'Cartoon · ' + (activePart ? 'Episode ' + String(activePart).padStart(2,'0') : 'Your story') : 'Your film'}
+            actions={<>
+              {activeSrc && (
+                <button
+                  type="button"
+                  className="klib0912-act-btn is-primary"
+                  onClick={() => void handleDownload(activeFilm)}
+                >
+                  ↓ Download
+                </button>
+              )}
+              <button
+                type="button"
+                className="klib0912-act-btn"
+                aria-label="Share" onClick={() => handleShare(activeFilm)}
+              >
+                <ShareGlyph />
+              </button>
+            </>}>
           <div className="klib0912-stage-screen">
             {activeFilm.thumbnail_url && (
               <div
@@ -602,6 +624,7 @@ export default function LibraryCinema0912({
             )}
           </div>
 
+          </CinemaHero>
           <div className="klib0912-stage-info">
             <div>
               <div className="klib0912-stage-meta-top">
@@ -621,22 +644,6 @@ export default function LibraryCinema0912({
             </div>
 
             <div className="klib0912-stage-actions">
-              {activeSrc && (
-                <button
-                  type="button"
-                  className="klib0912-act-btn is-primary"
-                  onClick={() => void handleDownload(activeFilm)}
-                >
-                  ↓ Download MP4
-                </button>
-              )}
-              <button
-                type="button"
-                className="klib0912-act-btn"
-                onClick={() => handleShare(activeFilm)}
-              >
-                ↗ Share
-              </button>
               {!cartoon && !hideFilmActions && <Link
                 href={buildRemakeHref(activeFilm)}
                 className="klib0912-act-btn"
@@ -657,11 +664,11 @@ export default function LibraryCinema0912({
               </nav>
             )}
             {cartoon && activeSrc && activeFilm.status === 'completed' && (
-              <CartoonSequel surface="library" videoId={activeFilm.id} memory={cartoon} onChoose={openCartoon} />
+              <CartoonSequel source={activeSrc} surface="library" videoId={activeFilm.id} memory={cartoon} onChoose={openCartoon} />
             )}
             {cartoon && draftError === activeFilm.id && <p role="alert">Allow browser storage to open this idea in Cartoon.</p>}
             {own && !cartoon && !hideFilmActions && !LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
-              <FilmDirections key={activeFilm.id} videoId={activeFilm.id} title={activeFilm.title} surface="library"
+              <FilmDirections source={activeSrc} poster={activeFilm.thumbnail_url} key={activeFilm.id} videoId={activeFilm.id} title={activeFilm.title} surface="library"
                 engine={activeFilm.quality_mode} duration={activeFilm.duration} />
             )}
             {!cartoon && !hideFilmActions && LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (

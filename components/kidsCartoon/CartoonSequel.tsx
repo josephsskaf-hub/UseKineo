@@ -2,6 +2,7 @@
 
 import { kidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
 import { chapterTheme, nextCartoonIdeas, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
+import { useStoryStills } from '../library/useStoryStills'
 import ChapterArt from './ChapterArt'
 import { useEffect, useRef } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
@@ -14,13 +15,14 @@ const copy = {
   es: ['Próximo episodio', '¿Qué pasa ahora?', 'Elige una idea para editar sin usar créditos.', 'Abrir mi plan de episodios'],
 }
 
-export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 'en', videoId }: {
+export default function CartoonSequel({ source, memory, surface, onChoose, onPlan, ui = 'en', videoId }: {
   memory: CartoonMemory; surface: 'library' | 'delivery'
-  videoId?: string
+  source?: string; videoId?: string
   onChoose: (choice: NextCartoon) => void; onPlan?: () => void; ui?: keyof typeof copy
 }) {
   const [label, heading, hint, plan] = copy[ui]
   const choices = useRef<HTMLDivElement>(null)
+  const stills = useStoryStills(choices,source)
   const seen = useRef(new Set<string>())
   const parent = videoId && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(videoId) ? videoId : null
   useEffect(() => {
@@ -47,11 +49,11 @@ export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 
   const cast = memory.cast.map(id => kidsCharacter(id, true)!)
   const names = [...cast.map(c => c.name), ...(memory.guests ?? []).map(g => g.kind ? g.name + ' (' + g.kind + ')' : g.name)]
   return (
-    <section className="kcs12" aria-label={label} data-cartoon-sequel={surface}>
+    <section className="kcs12 kc-story" aria-label={label} data-cartoon-sequel={surface}>
       <header className="kcs12-head">
         <div>
           <div className="kcs12-line">{label} <span>·</span> {names.join(' & ')}</div>
-          <h3>{heading}</h3>
+          <h3>{ui === 'en' ? <>What happens <em>next?</em></> : heading}</h3>
         </div>
         <span className="kcs12-cast">{cast.slice(0, 3).map(c => <img alt="" src={c.portrait} key={c.id} />)}</span>
       </header>
@@ -63,7 +65,7 @@ export default function CartoonSequel({ memory, surface, onChoose, onPlan, ui = 
               if (parent) void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: parent, surface, suggestion:'continue', format:'cartoon', choice:index+1})
               onChoose(choice)
             }}>
-            <ChapterArt theme={theme} index={index} />
+            {stills[index] || cast.length ? <img alt="" src={stills[index] || cast[index % cast.length].portrait} /> : <ChapterArt theme={theme} index={index} />}
             <span><b>{choice.title}</b><span className="kcs12-hint">{choice.hint}</span></span>
             <span aria-hidden="true" className="kcs12-arrow">→</span>
           </button>

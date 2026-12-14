@@ -329,6 +329,7 @@ import MrrEpisodeValue from '@/components/growth/MrrEpisodeValue'
 import MrrShareFooter from '@/components/growth/MrrShareFooter'
 import ImpulsoFilmShareButton from '@/components/growth/ImpulsoFilmShareButton'
 import FilmDirections from '@/components/library/FilmDirections'
+import CinemaHero from '@/components/library/CinemaHero'
 import FilmReadyExits from '@/components/FilmReadyExits' // KINEO-FLUXO-NOVO-2026-09-25 — as 3 saídas do filme pronto
 import SceneRedoPanel from '@/components/video/SceneRedoPanel'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
@@ -18386,32 +18387,11 @@ export default function GenerateClient({
               data-post-film-plans={postFilmPlans ? '' : undefined}
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
             >
-              <div className="done-result-heading" data-ff-quem={isPaidAccount ? 'paga' : 'nao-paga'} data-ff-oferta={fullVersionOfferEligible || (!cleanReadySlot && (deliveryOfferSlot === 'next_film' || firstFilmContinuation)) ? '' : undefined}>
-                {/* Dia 7 (13/08) — cerimonia: check que se desenha + a moldura
-                    abaixo entra em pop com um pulso de glow azul, 1x so. */}
-                <svg className="done-result-check" width="34" height="34" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ display: 'block', margin: '0 auto 10px' }}>
-                  <circle cx="10" cy="10" r="9" stroke="var(--accent)" strokeWidth="1.6" />
-                  <path
-                    d="M6 10.4l2.7 2.7 5.2-5.8"
-                    stroke="var(--accent)"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    style={{ strokeDasharray: 24, animation: 'gvCheck 400ms 200ms cubic-bezier(.16,1,.3,1) both' }}
-                  />
-                </svg>
-                <h2 className="tracking-tight" style={{ fontSize: '1.5rem', color: 'var(--text)', lineHeight: 1.2, fontFamily: "var(--font-display), var(--font-inter), sans-serif", fontWeight: 600 }}>
-                  Your video is ready
-                  {actualEngineLabel ? <span data-kling4-actual-engine style={{ display: 'block', fontSize: 12, marginTop: 6 }}>{actualEngineLabel}</span> : null}
-                  {actualEngineNote === 'narration_over_15s' && actualEngineLabel === 'Seedance 1.5' ? <span data-kling4-fallback-note style={{ display: 'block', fontSize: 12, marginTop: 4, fontWeight: 400, color: 'var(--muted)' }}><UiLabel>Your narration was longer than 15 s, so this one was made with Seedance 1.5</UiLabel></span> : null /* KINEO-K4-NARRACAO-CABE-0111 — selo honesto: o motivo, do reason gravado no claim */}
-                </h2>
-                <p className="text-xs mt-1.5" style={{ color: 'var(--muted)', letterSpacing: '0.04em' }}>
-                  {finalVideoSeconds ?? duration}s · MP4
-                </p>
-                {/* KINEO-STUDIO-FANTASMA-1510 (4) — download À VISTA, antes do player de 78vh: Tab (15/10) e AgentMail (20/09) não acharam
-                    o botão (ele fica abaixo do player) e foram ao /history baixar. Mesmo arquivo (finalVideoUrl) e mesmo handleDownload
-                    do botão grande lá embaixo (lib/videoDownload, o mesmo do /history); <a href download> com texto, que robô e leitor
-                    de tela entendem. */}
+              <div className="done-result-heading" data-cinema-delivery="">
+              <div className="kc-delivery">
+              <CinemaHero key={finalVideoUrl} title={analysis?.title?.trim() || 'Your film'}
+                label={`Film · ${finalVideoSeconds ?? duration}s`} failed={playerFailed}
+                actions={<>
                 <a
                   href={finalVideoUrl}
                   onClick={(e) => { void trackEvent('done_download_top_clicked', { video_id: publicVideoId ?? null, watermarked: currentResultHasWatermark }); void handleDownload(e) }}
@@ -18425,7 +18405,8 @@ export default function GenerateClient({
                 >
                   <span aria-hidden="true">⬇</span> Download MP4
                 </a>
-                {/* KINEO-DOWNLOAD-OFERTA-2810 — a oferta nasce ao lado do botão apertado; filme limpo pago ganha o HD. */}
+              </>}
+              followUp={<>
                 {renderDownloadUpsell('top')}
                 {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}
                 {showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (
@@ -18437,108 +18418,12 @@ export default function GenerateClient({
                         : firstFilmContinuation}
                   </div>
                 )}
-                {publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
-                  <FilmDirections key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
-                    surface="delivery" duration={duration} language={language}
-                    engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)} />
-                )}
-                {editionNextStory && <section className="episode-story" aria-label="Your next episode">
-                  <p className="edition-kicker">Your next episode · Draft</p>
-                  <h3>{editionNextStory.title}</h3><p>{editionNextStory.script}</p>
-                  <button type="button" disabled={proximoEpisodioEsperando} aria-busy={proximoEpisodioEsperando}
-                    onClick={() => { const seed = episode2Seed; if (seed) void handleContinueSeries(seed, 'done_screen_top', publicVideoId, episode2Engine) }}>
-                    {proximoEpisodioEsperando ? ROTULO_ESPERANDO : 'Edit this continuation →'}</button>
-                </section>}
-                {showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}
+              </>}
+              share={<>
                 {publicVideoId && <ImpulsoFilmShareButton key={publicVideoId} videoId={publicVideoId}
                   publicPath={publicPagePublished ? publicSharePath() : null}
                   publishState={publishPageState} publish={handlePublishWatchPage} />}
-                {LINK_DO_FILME_0412 && downloadDelivered && publicVideoId && downloadedShowcaseVideoId === publicVideoId && (
-                  <FilmLinkAfterDownload key={publicVideoId} videoId={publicVideoId} referralCode={shareReferralCode} />
-                )}
-                {showFilmNextSteps && publicVideoId && <FilmNextSteps videoId={publicVideoId} title={(analysis?.title || prompt || 'Your film').trim().slice(0,160)}
-                  surface="delivery" language={language} duration={duration} engine={falUsedRef.current ? falQualityRef.current : quality} useFast={episode2Engine === 'fast'} episode={nextEpisode} completedParent={completedEpisodeParent()}
-                  showPlans={!isPaidAccount && !postFilmPlans && !showReadyOffer && !sameFilmRequested && !cleanDownloadUpsell.visible && !downloadUpsell.visible} />}
-                {/* KINEO-CLAMP-FALADO-2026-08-28 — a verdade sobre o corte do
-                    free, dita NO momento em que a pessoa perceberia a duração
-                    menor e culparia o produto. Honesta e vendedora: diz o
-                    limite e diz a saída. */}
-                {freeClampNotice && (
-                  <p className="text-xs mt-2" style={{ color: 'var(--warning)', lineHeight: 1.5 }}>
-                    Free preview is limited to {freeClampNotice.to}s — you asked for {freeClampNotice.from}s.
-                    Paid plans render the full length on every engine.
-                  </p>
-                )}
-                {/* ROBO-ENTRY-495 — honest credits line at the win moment.
-                    Renders for any signed-in user; guests (credits null after
-                    401) see nothing.
-                    KINEO-SALDO-DO-MOTOR-USADO-2026-09-28 — a frase dividia o
-                    saldo pelo Seedance 1.5 de 60 s, qualquer que fosse o motor:
-                    37 cr numa conta Pro que acabou de fazer um Kineo 1 de 35 s
-                    liam "about 1 more 60-second AI video" (o saldo pagava 12).
-                    Agora conta pelo motor do filme que ACABOU de sair
-                    (planFitNormalizedQuality = o ref do motor, o mesmo do
-                    generate_completed e restaurado na retomada) e pela duração
-                    dele, com creditCostForDuration e isPaidAccount (trial conta
-                    como pago, como no servidor). Conta grátis: crédito não compra
-                    filme, então a frase diz a cota de OFFER.copy — sem "per
-                    month" nem "3 per 24h" digitados. Ver lib/growth/readyCreditsLine.ts. */}
-                {credits !== null && !umQuadro && (/* KINEO-UM-QUADRO-3011 [dono 30/11] — a frase dividia pelo motor de referência e brigava com o selo do motor real; o saldo está na barra de cima */
-                  <p className="text-xs mt-2" style={{ color: 'var(--muted2)', lineHeight: 1.5 }}>
-                    You have{' '}
-                    <span style={{ color: 'var(--text)', fontWeight: 700 }}>
-                      {credits} credit{credits === 1 ? '' : 's'}
-                    </span>{' '}
-                    left —{' '}
-                    {readyCreditsLine({
-                      credits,
-                      quality: planFitNormalizedQuality,
-                      seconds: duration,
-                      isPaidAccount,
-                      freeOffer: { cardEntry: OFFER.cardEntry, residual: OFFER.copy.residual, chip: OFFER.copy.chip },
-                      freeQuotaSpent: freeFastQuotaSpent,
-                      // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — a saída barata é o Seedance de 15 s; o Kineo 1 só para quem o tem.
-                      kineo1Allowed: kineo1Shown,
-                      shortSeedanceSeconds: entrada15 ? SEEDANCE_SHORT_SECONDS : null,
-                    })}
-                  </p>
-                )}
-                {/* Push #065 — show the generated title so the user can see
-                    what the AI named the video. Falls back to a generic
-                    label so the row never disappears. Clamped to two lines
-                    so a long title can't push the player below the fold. */}
-                <p
-                  className="done-result-title font-semibold text-base sm:text-lg mt-3 mx-auto"
-                  style={{
-                    color: 'var(--text)',
-                    maxWidth: 'min(460px, 90vw)',
-                    lineHeight: 1.3,
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                  }}
-                >
-                  {analysis?.title?.trim() || 'Untitled Video'}
-                </p>
-              </div>
-
-              {/* Push #045A — bigger result-page player. width caps at 460px
-                  on desktop, falls back to 90vw on smaller viewports;
-                  max-height pins it under the fold (78vh) so the buttons
-                  below remain visible. The 9:16 aspect-ratio box plus
-                  object-fit: cover fills the frame so the vertical Short
-                  never shows black pillarbox bars. */}
-              {/* KINEO-QUADRO-QUE-SE-AJUSTA-2026-09-02 — o 9:16 abaixo deixou de
-                  ser lei e virou VALOR INICIAL: `data-kineo-frame` marca esta
-                  caixa para lib/frameFit, que a reajusta ao quadro real do
-                  arquivo assim que o navegador lê a metadata. Sem isso, o
-                  16:9 que subiu hoje apareceria cortado dentro de uma coluna
-                  vertical — o recurso novo pareceria defeito. `-wide` dá ao
-                  filme deitado a largura que ele merece (460px de largura em
-                  16:9 renderiam uma tarja de 259px de altura). */}
-              {textoEncurtadoK4 ? <p data-kling4-shortened-note style={{ fontSize: 12, margin: '6px auto 0', maxWidth: 460, textAlign: 'center', color: 'var(--muted)' }}><UiLabel>We shortened your text to fit this free 15-second film. The 60-second version tells all of it.</UiLabel></p> : null /* KINEO-K4-SEMPRE-0511 */}
-              <FirstFilmRedoHint videoId={publicVideoId} />{/* KINEO-REFAZER-GRATIS-2810 — a linha do primeiro filme, acima do player; o servidor decide se aparece */}
+              </>}>
               <div className="done-result-preview">
               <div
                 className="gv-done-frame rounded-2xl overflow-hidden mt-6"
@@ -18664,7 +18549,13 @@ export default function GenerateClient({
                   )}
                 </div>
               </div>
-
+              </div>
+              </CinemaHero>
+                {publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
+                  <FilmDirections key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
+                    source={finalVideoUrl} surface="delivery" duration={duration} language={language}
+                    engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)} />
+                )}
               {readyPlansBelowPlayer && <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} compact />}
               {shortPlansBelowPlayer && <a className="done-result-plans-link" data-cta-primario=""
                 href={withIntentCampaign('/pricing?from=post_film') + '#plans'}><UiLabel>See plans</UiLabel></a>}
@@ -18674,6 +18565,123 @@ export default function GenerateClient({
                   then cancelled share. One card now presents both honest choices:
                   clean Starter first, free watermarked export second. */}
               </div>
+              </div>
+              <div className="done-result-heading" data-ff-quem={isPaidAccount ? 'paga' : 'nao-paga'} data-ff-oferta={fullVersionOfferEligible || (!cleanReadySlot && (deliveryOfferSlot === 'next_film' || firstFilmContinuation)) ? '' : undefined}>
+                {/* Dia 7 (13/08) — cerimonia: check que se desenha + a moldura
+                    abaixo entra em pop com um pulso de glow azul, 1x so. */}
+                <svg className="done-result-check" width="34" height="34" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ display: 'block', margin: '0 auto 10px' }}>
+                  <circle cx="10" cy="10" r="9" stroke="var(--accent)" strokeWidth="1.6" />
+                  <path
+                    d="M6 10.4l2.7 2.7 5.2-5.8"
+                    stroke="var(--accent)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ strokeDasharray: 24, animation: 'gvCheck 400ms 200ms cubic-bezier(.16,1,.3,1) both' }}
+                  />
+                </svg>
+                <h2 className="tracking-tight" style={{ fontSize: '1.5rem', color: 'var(--text)', lineHeight: 1.2, fontFamily: "var(--font-display), var(--font-inter), sans-serif", fontWeight: 600 }}>
+                  Your video is ready
+                  {actualEngineLabel ? <span data-kling4-actual-engine style={{ display: 'block', fontSize: 12, marginTop: 6 }}>{actualEngineLabel}</span> : null}
+                  {actualEngineNote === 'narration_over_15s' && actualEngineLabel === 'Seedance 1.5' ? <span data-kling4-fallback-note style={{ display: 'block', fontSize: 12, marginTop: 4, fontWeight: 400, color: 'var(--muted)' }}><UiLabel>Your narration was longer than 15 s, so this one was made with Seedance 1.5</UiLabel></span> : null /* KINEO-K4-NARRACAO-CABE-0111 — selo honesto: o motivo, do reason gravado no claim */}
+                </h2>
+                <p className="text-xs mt-1.5" style={{ color: 'var(--muted)', letterSpacing: '0.04em' }}>
+                  {finalVideoSeconds ?? duration}s · MP4
+                </p>
+                {editionNextStory && <section className="episode-story" aria-label="Your next episode">
+                  <p className="edition-kicker">Your next episode · Draft</p>
+                  <h3>{editionNextStory.title}</h3><p>{editionNextStory.script}</p>
+                  <button type="button" disabled={proximoEpisodioEsperando} aria-busy={proximoEpisodioEsperando}
+                    onClick={() => { const seed = episode2Seed; if (seed) void handleContinueSeries(seed, 'done_screen_top', publicVideoId, episode2Engine) }}>
+                    {proximoEpisodioEsperando ? ROTULO_ESPERANDO : 'Edit this continuation →'}</button>
+                </section>}
+                {showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}
+                {LINK_DO_FILME_0412 && downloadDelivered && publicVideoId && downloadedShowcaseVideoId === publicVideoId && (
+                  <FilmLinkAfterDownload key={publicVideoId} videoId={publicVideoId} referralCode={shareReferralCode} />
+                )}
+                {showFilmNextSteps && publicVideoId && <FilmNextSteps videoId={publicVideoId} title={(analysis?.title || prompt || 'Your film').trim().slice(0,160)}
+                  surface="delivery" language={language} duration={duration} engine={falUsedRef.current ? falQualityRef.current : quality} useFast={episode2Engine === 'fast'} episode={nextEpisode} completedParent={completedEpisodeParent()}
+                  showPlans={!isPaidAccount && !postFilmPlans && !showReadyOffer && !sameFilmRequested && !cleanDownloadUpsell.visible && !downloadUpsell.visible} />}
+                {/* KINEO-CLAMP-FALADO-2026-08-28 — a verdade sobre o corte do
+                    free, dita NO momento em que a pessoa perceberia a duração
+                    menor e culparia o produto. Honesta e vendedora: diz o
+                    limite e diz a saída. */}
+                {freeClampNotice && (
+                  <p className="text-xs mt-2" style={{ color: 'var(--warning)', lineHeight: 1.5 }}>
+                    Free preview is limited to {freeClampNotice.to}s — you asked for {freeClampNotice.from}s.
+                    Paid plans render the full length on every engine.
+                  </p>
+                )}
+                {/* ROBO-ENTRY-495 — honest credits line at the win moment.
+                    Renders for any signed-in user; guests (credits null after
+                    401) see nothing.
+                    KINEO-SALDO-DO-MOTOR-USADO-2026-09-28 — a frase dividia o
+                    saldo pelo Seedance 1.5 de 60 s, qualquer que fosse o motor:
+                    37 cr numa conta Pro que acabou de fazer um Kineo 1 de 35 s
+                    liam "about 1 more 60-second AI video" (o saldo pagava 12).
+                    Agora conta pelo motor do filme que ACABOU de sair
+                    (planFitNormalizedQuality = o ref do motor, o mesmo do
+                    generate_completed e restaurado na retomada) e pela duração
+                    dele, com creditCostForDuration e isPaidAccount (trial conta
+                    como pago, como no servidor). Conta grátis: crédito não compra
+                    filme, então a frase diz a cota de OFFER.copy — sem "per
+                    month" nem "3 per 24h" digitados. Ver lib/growth/readyCreditsLine.ts. */}
+                {credits !== null && !umQuadro && (/* KINEO-UM-QUADRO-3011 [dono 30/11] — a frase dividia pelo motor de referência e brigava com o selo do motor real; o saldo está na barra de cima */
+                  <p className="text-xs mt-2" style={{ color: 'var(--muted2)', lineHeight: 1.5 }}>
+                    You have{' '}
+                    <span style={{ color: 'var(--text)', fontWeight: 700 }}>
+                      {credits} credit{credits === 1 ? '' : 's'}
+                    </span>{' '}
+                    left —{' '}
+                    {readyCreditsLine({
+                      credits,
+                      quality: planFitNormalizedQuality,
+                      seconds: duration,
+                      isPaidAccount,
+                      freeOffer: { cardEntry: OFFER.cardEntry, residual: OFFER.copy.residual, chip: OFFER.copy.chip },
+                      freeQuotaSpent: freeFastQuotaSpent,
+                      // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — a saída barata é o Seedance de 15 s; o Kineo 1 só para quem o tem.
+                      kineo1Allowed: kineo1Shown,
+                      shortSeedanceSeconds: entrada15 ? SEEDANCE_SHORT_SECONDS : null,
+                    })}
+                  </p>
+                )}
+                {/* Push #065 — show the generated title so the user can see
+                    what the AI named the video. Falls back to a generic
+                    label so the row never disappears. Clamped to two lines
+                    so a long title can't push the player below the fold. */}
+                <p
+                  className="done-result-title font-semibold text-base sm:text-lg mt-3 mx-auto"
+                  style={{
+                    color: 'var(--text)',
+                    maxWidth: 'min(460px, 90vw)',
+                    lineHeight: 1.3,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {analysis?.title?.trim() || 'Untitled Video'}
+                </p>
+              </div>
+
+              {/* Push #045A — bigger result-page player. width caps at 460px
+                  on desktop, falls back to 90vw on smaller viewports;
+                  max-height pins it under the fold (78vh) so the buttons
+                  below remain visible. The 9:16 aspect-ratio box plus
+                  object-fit: cover fills the frame so the vertical Short
+                  never shows black pillarbox bars. */}
+              {/* KINEO-QUADRO-QUE-SE-AJUSTA-2026-09-02 — o 9:16 abaixo deixou de
+                  ser lei e virou VALOR INICIAL: `data-kineo-frame` marca esta
+                  caixa para lib/frameFit, que a reajusta ao quadro real do
+                  arquivo assim que o navegador lê a metadata. Sem isso, o
+                  16:9 que subiu hoje apareceria cortado dentro de uma coluna
+                  vertical — o recurso novo pareceria defeito. `-wide` dá ao
+                  filme deitado a largura que ele merece (460px de largura em
+                  16:9 renderiam uma tarja de 259px de altura). */}
+              {textoEncurtadoK4 ? <p data-kling4-shortened-note style={{ fontSize: 12, margin: '6px auto 0', maxWidth: 460, textAlign: 'center', color: 'var(--muted)' }}><UiLabel>We shortened your text to fit this free 15-second film. The 60-second version tells all of it.</UiLabel></p> : null /* KINEO-K4-SEMPRE-0511 */}
+              <FirstFilmRedoHint videoId={publicVideoId} />{/* KINEO-REFAZER-GRATIS-2810 — a linha do primeiro filme, acima do player; o servidor decide se aparece */}
               <div className="done-result-export">
               {pronto.cartaoVelho && (/* KINEO-PRONTO-NO-AR-0112 [CEO 01/12, no ar: filme com marca do servidor (serverWatermark) abria o cartão velho — 2º download, Next episode e "clean export from $4.99" até para quem assina]. No quadro único: UM download (o do topo), UMA ação secundária e, para quem não paga, UMA oferta */
                 <div

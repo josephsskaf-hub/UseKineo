@@ -1,0 +1,56 @@
+'use client'
+
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import './cinema14.css'
+
+export function ShareGlyph() {
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+    <path d="M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3" />
+  </svg>
+}
+
+export default function CinemaHero({title, label, children, actions, share, followUp, publicFilm, failed, watch = 'Watch film'}:{
+  title: string; label: ReactNode; children: ReactNode; actions?: ReactNode; share?: ReactNode; followUp?: ReactNode
+  publicFilm?: boolean; failed?: boolean; watch?: string
+}) {
+  const root = useRef<HTMLDivElement>(null)
+  const [watching, setWatching] = useState(false)
+  const full = watching || failed
+  useEffect(() => {
+    const video = root.current?.querySelector('video')
+    if (video) video.controls = !!full
+  }, [full])
+  const Heading = publicFilm ? 'h1' : 'h2'
+  const words = title.trim().split(/\s+/)
+  const tail = words.length > 1 ? words.pop() : ''
+  function start() {
+    const video = root.current?.querySelector('video')
+    if (!video) return
+    setWatching(true)
+    video.controls = true
+    video.loop = false
+    video.muted = false
+    if (video.readyState > 0) video.currentTime = 0
+    void video.play().catch(() => { /* Native controls remain available. */ })
+    video.focus({preventScroll:true})
+    root.current?.scrollIntoView({block:'nearest'})
+  }
+  function close() {
+    root.current?.querySelector('video')?.pause()
+    setWatching(false)
+    requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>('.kc-watch')?.focus({preventScroll:true}))
+  }
+  return <><div ref={root} className="kc-hero" data-full={!!full} data-public={!!publicFilm}
+    onKeyDown={e => { if (e.key === 'Escape' && watching) close() }}>
+    <div className="kc-media" onEndedCapture={close}>{children}</div>
+    {watching && !failed && <button type="button" className="kc-close" aria-label="Close player" onClick={close}>×</button>}
+    <div className="kc-overlay">
+      <div className="kc-label">{label}</div>
+      <Heading className="kc-name" title={title}>{words.join(' ')}{tail && <> <em>{tail}</em></>}</Heading>
+      <div className="kc-actions">
+        {!full && <button type="button" className="kc-watch" onClick={start}><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path fill="currentColor" d="M2 1L15 8 2 15Z"/></svg>{watch}</button>}
+        {actions}{share}
+      </div>
+    </div>
+  </div>{followUp}</>
+}

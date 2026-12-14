@@ -45,7 +45,7 @@ for (const surface of ['library','delivery']) {
   let effect, report, changed
   const ref = {current:{}}
   const render = loader({
-    react:{useEffect:fn=>{ effect=fn },useRef:value=>value===null?ref:{current:value}},
+    react:{useState:()=>[undefined,()=>{}],useEffect:fn=>{ effect=fn },useRef:value=>value===null?ref:{current:value}},
     '@/lib/analytics':{trackClosedEvent:(...args)=>events.push(args)}
   })('components/kidsCartoon/CartoonSequel').default
   const videoId=randomUUID()

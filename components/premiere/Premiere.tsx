@@ -16,6 +16,7 @@
 //
 // Só tela: nenhum motor, cobrança ou rota muda. Cada tela entrega os dados que o polling dela já recebe.
 
+import CinemaHero, { ShareGlyph } from '../library/CinemaHero'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-ESTREIA-DOWNLOAD-1911
@@ -322,6 +323,9 @@ export function PremiereResult(props: {
   onDownload?: () => void
   downloadHref?: string
   downloadLabel?: string
+  cinemaWatch?: string
+  cinemaTitle?: string
+  cinemaLabel?: string
   next?: PremiereNext | null
   /** Coisas próprias da tela (variações, legenda, opções) entre o player e o próximo. */
   children?: ReactNode
@@ -361,6 +365,19 @@ export function PremiereResult(props: {
       setShared(true)
       setTimeout(() => setShared(false), 2200)
     } catch { /* cancelado pela pessoa */ }
+  }
+  if (surface === 'cartoon' && props.cinemaTitle && props.kind === 'video' && peloModulo) {
+    return <section className="kc-cartoon" aria-label={props.title}>
+      <CinemaHero key={props.url} title={props.cinemaTitle} label={[props.cinemaLabel,props.meta].filter(Boolean).join(' · ')}
+        watch={props.cinemaWatch ?? "Watch"} actions={<>
+          <button type="button" onClick={baixarVideo}>↓ {props.downloadLabel ?? 'Download'}</button>
+          <button type="button" aria-label="Share" onClick={share}>{shared ? '✓' : <ShareGlyph />}</button>
+        </>}>
+        <video ref={videoRef} src={props.url} controls playsInline preload="metadata" poster={props.posterUrl ?? undefined} />
+      </CinemaHero>
+      {props.children}
+      {props.next ? <PremiereNextCard surface={surface} next={props.next} /> : null}
+    </section>
   }
   return (
     <section className={s.result} aria-label="Premiere">

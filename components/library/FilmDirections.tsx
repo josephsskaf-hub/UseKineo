@@ -8,6 +8,8 @@ import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo }
 import { duracaoDoStudio, ideiaDeReserva, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
 import './filmDirections.css'
 
+import { useStoryStills } from './useStoryStills'
+
 function Artwork({ index }: { index: number }) {
   const id = useId()
   const [sky, glow, land] = [
@@ -27,10 +29,14 @@ function Artwork({ index }: { index: number }) {
   </svg>
 }
 
-type Props = { videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
+type Props = { source?: string; poster?: string | null; videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
 
-export default function FilmDirections({ videoId, title, surface, engine, duration, language }: Props) {
+export default function FilmDirections({ source, poster, videoId, title, surface, engine, duration, language }: Props) {
   const root = useRef<HTMLDivElement>(null)
+  const options = filmDirections(title)
+  const train = options[0].label === 'The last stop'
+  const frames = useStoryStills(root,train ? undefined : source)
+  const stills = train ? ['/posters/galeria/ultimo-trem.webp','/posters/galeria/carta-do-front.webp','/posters/examples-hd-sep24/train-selected.webp'] : frames
   const busy = useProximoEpisodioEmVoo()
   const [pick, setPick] = useState<FilmDirection>()
   const motor = motorDoStudio(engine)
@@ -52,10 +58,12 @@ export default function FilmDirections({ videoId, title, surface, engine, durati
     return () => { active = false; observer.disconnect(); document.removeEventListener('visibilitychange', observe) }
   }, [videoId,surface])
   if (!valid || !title.trim()) return null
-  return <section aria-labelledby={heading} className="k-direction">
-    <div className="kd-heading"><h3 id={heading}>Continue your film</h3><span>Editable ideas</span></div>
+  const custom = linkDoProximoEpisodio({prompt:ideiaDeReserva(title),parentVideoId:videoId,
+    engine:motor,duration:duracaoDoStudio(motor,duration),language})
+  return <section aria-labelledby={heading} className="k-direction kc-story">
+    <div className="kd-heading"><h3 id={heading}>What happens <em>next?</em></h3></div>
     <div className="kd-options" ref={root}>
-      {filmDirections(title).map(({id,label,idea},i) => {
+      {options.map(({id,label,idea},i) => {
         const href = linkDoProximoEpisodio({ prompt: directedIdea(ideiaDeReserva(title), idea), parentVideoId: videoId,
           engine: motor, duration: duracaoDoStudio(motor,duration), language })!
         return <a key={id} href={href} aria-disabled={!!busy} onClick={ev => {
@@ -66,10 +74,12 @@ export default function FilmDirections({ videoId, title, surface, engine, durati
             fallbackHref:href, engine, durationSeconds:duration, durationIsTarget:surface === 'delivery', language,
             direction:id, directionIdea:idea},ev)
         }}>
-          <Artwork index={i}/>
+          {stills[i] || poster ? <img alt="" style={train ? {objectPosition: ['center 53%', 'center 38%','center 50%'][i]} : undefined} src={stills[i] || poster || undefined} /> : <Artwork index={i}/>}
           <span><strong>{busy === videoId && id === pick ? 'Opening…' : label}</strong><small>{idea}</small></span>
         </a>
       })}
     </div>
+    {custom && <a className="kc-custom" href={custom} aria-disabled={!!busy}
+      onClick={ev => { if (proximoEpisodioOcupado()) ev.preventDefault() }}>✎　Write my own</a>}
   </section>
 }

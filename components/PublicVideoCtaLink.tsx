@@ -2,9 +2,22 @@
 
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import Link from 'next/link'
-import { useEffect, useRef } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { trackEvent } from '@/lib/analytics'
+
+const Story = createContext<{idea:string; change:(value:string)=>void} | null>(null)
+
+export function PublicStory({title,children}:{title:string;children:ReactNode}) {
+  const [idea,change] = useState(title)
+  return <Story.Provider value={{idea,change}}>{children}</Story.Provider>
+}
+
+export function StoryEditor() {
+  const story = useContext(Story)
+  return story && <textarea aria-label="Your film idea" placeholder="Write your idea…" maxLength={500}
+    value={story.idea} onChange={event => story.change(event.target.value)} />
+}
 
 type PublicVideoCtaLinkProps = {
   href: string
@@ -56,6 +69,14 @@ export default function PublicVideoCtaLink({
   destination = '/signup',
   remix,
 }: PublicVideoCtaLinkProps) {
+  const story = useContext(Story)
+  let target = publicCreateCtaHref(href)
+  if (story && remix && target.startsWith('/create/film?')) {
+    const query = new URLSearchParams(target.slice(target.indexOf('?')+1))
+    if (story.idea.trim()) query.set('ideia',story.idea.trim())
+    else query.delete('ideia')
+    target = '/create/film?' + query.toString()
+  }
   const ref = useRef<HTMLAnchorElement | null>(null)
 
   useEffect(() => {
@@ -90,7 +111,8 @@ export default function PublicVideoCtaLink({
   return (
     <Link
       ref={ref}
-      href={publicCreateCtaHref(href)}
+      href={target}
+      prefetch={story && remix ? false : undefined}
       style={style}
       onClick={() => {
         void trackEvent('public_video_cta_clicked', {

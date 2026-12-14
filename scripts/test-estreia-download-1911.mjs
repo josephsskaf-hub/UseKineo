@@ -29,6 +29,7 @@ function carregar(over) {
     if (m === '@/lib/premiereDownload') return libp
     if (m === '@/components/video/useReadyBeacon') return { useReadyBeacon() {} }
     if (m === '@/lib/growth/filmeProntoAviso0912') return run(lf('lib/growth/filmeProntoAviso0912.ts'), () => { throw new Error('filmeProntoAviso0912 deixou de ser puro') }) // KINEO-FILME-PRONTO-0912 — o convite do aviso (puro, sem imports)
+    if (m === '../library/CinemaHero') return { default: () => null, ShareGlyph: () => null }
     if (m === './premiere.module.css') return new Proxy({}, { get: (_, k) => String(k) })
     if (m === './EsperaPerguntas0511') return { default: () => null }
     throw new Error('import inesperado ' + m)

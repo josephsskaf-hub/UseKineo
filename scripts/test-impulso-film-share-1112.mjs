@@ -16,6 +16,7 @@ const renderPage = async (result, replacements = {}) => {
   const load = offlineModules({
     replacements,
     mocks: {
+      'components/library/cinema14.css': {},
       'lib/publicVideos.ts': { getPublicVideoResult: async () => result, PUBLIC_BASE_URL: 'https://www.usekineo.com' },
       'lib/scriptLibrary.ts': { getRelatedScripts: async () => ({ vertical: null, related: [] }) },
       'lib/remixPaginas3110Server.ts': { getPublicVideoEngineUsed: async () => null },

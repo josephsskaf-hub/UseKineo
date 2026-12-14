@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import MrrShareFooter from '@/components/growth/MrrShareFooter'
-import PublicVideoCtaLink from '@/components/PublicVideoCtaLink'
+import CinemaHero from '@/components/library/CinemaHero'
+import PublicVideoCtaLink, { PublicStory, StoryEditor } from '@/components/PublicVideoCtaLink'
 import { IMPULSO_PUBLIC_FILM_CREATE_HREF } from '@/lib/growth/impulsoFilmShare1112'
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import ShareVideoButton from './ShareVideoButton'
@@ -206,7 +207,8 @@ export default async function PublicVideoPage({ params }: { params: { id: string
   const verticalMeta = vertical ? getScriptVertical(vertical) : null
 
   return (
-    <main
+    <PublicStory key={params.id} title={title}>
+    <main className={ready ? 'kc-public' : undefined}
       style={{
         minHeight: '100vh',
         background: '#000',
@@ -253,7 +255,7 @@ export default async function PublicVideoPage({ params }: { params: { id: string
           )}
         </nav>
 
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, lineHeight: 1.28, margin: '0 0 10px' }}>{title}</h1>
+        {!ready && <h1 style={{ fontSize: '1.5rem', fontWeight: 800, lineHeight: 1.28, margin: '0 0 10px' }}>{title}</h1>}
 
         <p style={{ color: MUTED, fontSize: '0.85rem', margin: '0 0 20px' }}>
           A faceless AI Short generated with Kineo
@@ -261,7 +263,7 @@ export default async function PublicVideoPage({ params }: { params: { id: string
           {v?.publishedAt ? ` · ${new Date(v.publishedAt).toISOString().slice(0, 10)}` : ''}
         </p>
 
-        <div style={{ maxWidth: 380 }}>
+        <div className="kc-projection" style={{ maxWidth: 380 }}>
           {/* ONDA4 #17 (14/08) — quem vem de link social espera reproducao
               imediata: autoplay mudo em loop, controles na mao para o som.
               preload continua metadata: o peso so desce quando visivel. */}
@@ -271,7 +273,9 @@ export default async function PublicVideoPage({ params }: { params: { id: string
                arquivo manda na moldura. Esta é a página que o cliente
                COMPARTILHA; um 16:9 espremido aqui estraga a primeira
                impressão de quem ainda nem conhece a Kineo. */
-            <PublicVideoPlayer src={v!.playbackUrl!} poster={v!.posterUrl ?? undefined} />
+            <CinemaHero title={title} label="Made with Kineo" publicFilm>
+              <PublicVideoPlayer src={v!.playbackUrl!} poster={v!.posterUrl ?? undefined} />
+            </CinemaHero>
           ) : (
             <div
               style={{
@@ -337,7 +341,7 @@ export default async function PublicVideoPage({ params }: { params: { id: string
           </Link>
         </div>
 
-        <div
+        <div className="kc-remix"
           style={{
             marginTop: 22,
             padding: 18,
@@ -346,10 +350,10 @@ export default async function PublicVideoPage({ params }: { params: { id: string
             border: '1px solid #484239',
           }}
         >
-          <p style={{ margin: 0, fontWeight: 750, fontSize: '1.18rem' }}>Where would you take this story?</p>
-          <p style={{ margin: '6px 0 16px', color: '#c8cfda', fontSize: '0.95rem', lineHeight: 1.5 }}>
-            Start with the title. Change the idea before you generate.
-          </p>
+          {ready && filmCtaDestination === '/create/film' ? <>
+            <h2>Make it <em>yours.</em></h2>
+            <StoryEditor />
+          </> : <p>Where would you take this story?</p>}
           <PublicVideoCtaLink
             href={filmCtaHref}
             videoId={params.id}
@@ -571,7 +575,7 @@ export default async function PublicVideoPage({ params }: { params: { id: string
       {/* ONDA4 #2 (14/08) — no mobile o CTA nascia fora da tela (player 9:16
           empurra tudo para baixo). Barra fixa: a porta de entrada acompanha o
           visitante a pagina inteira. */}
-      <div
+      <div className="kc-sticky"
         style={{
           position: 'fixed',
           bottom: 0,
@@ -612,5 +616,6 @@ export default async function PublicVideoPage({ params }: { params: { id: string
       </div>
 
     </main>
+    </PublicStory>
   )
 }
