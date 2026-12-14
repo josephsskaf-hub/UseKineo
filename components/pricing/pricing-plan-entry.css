@@ -36,6 +36,7 @@ html .edition-pricing .pricing-plan-entry-list > li[aria-current=true] {
 :is(.pricing-blue,.edition-pricing):has(.pricing-plan-entry .plan-film-example)
   .pricing-purchase-details .plan-film-example { display:none; }
 @media(max-width:760px){
+  .pricing-plan-entry-list .pricing-plan-entry-plan span { text-wrap:balance; }
   .pricing-plan-entry-list .plan-film-example figure { aspect-ratio:auto; height:clamp(94px,28vw,132px); }
   .pricing-plan-entry-list .plan-film-example .pf-screen span { font-size:14px; padding:32px 62px 12px 14px; }
   html .edition-pricing .pricing-plan-entry-list > li[aria-current=true] {
