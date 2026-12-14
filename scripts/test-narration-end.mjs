@@ -37,10 +37,27 @@ for (const elements of [[], [voice,voice], [{...voice,time:1}], [{...voice,speed
 }
 const route = fs.readFileSync('app/api/compose/route.ts','utf8')
 const capture = route.indexOf('const originalTtsWords = whisperWords')
+const { restoreNarrationTail: restore } = createOfflineLoader()(file)
+for (const duration of [15, 35, 60]) {
+  const clip = { ...voice, duration: duration - 1 }
+  const t = { duration, elements: [clip] }
+  const timed = words.map(w => ({ ...w, start: w.start + duration - 16, end: w.end + duration - 16 }))
+  assert.equal(check(t,duration,timed,script),'missing_word')
+  for (const patch of [{time:1},{speed:1.2},{trim_duration:2},{fade_out:1},{trim_start:1},{loop:true}]) {
+    assert.equal(restore({duration,elements:[{...clip,...patch}]},duration,timed,script),false)
+  }
+  assert.equal(restore(t,duration+0.1,timed,script),false)
+  assert.equal(restore(t,duration,[],script),false)
+  assert.equal(restore(t,duration,timed,script),true)
+  assert.equal(clip.duration,duration)
+  assert.equal(check(t,duration,timed,script),'fits')
+  assert.equal(restore(t,duration,timed,script),false)
+}
 const guard = route.indexOf('const ending = narrationEndCheck(source, realAudioDuration, originalTtsWords, scaledScript)')
 assert.ok(capture > 0 && capture < route.indexOf('whisperWords = restaurarNumeros'))
 assert.ok(guard > route.indexOf('source = captionSelection.source') && guard < route.indexOf('renderId = await submitCreatomateOnce(source'))
-assert.match(route.slice(guard-300,guard), /cinematicBirthClaim && !avatarMode && !hasUserVoice &&\s*!isServiceFinish && !composeInputs.falaDoMotor/)
+assert.ok(route.lastIndexOf('restoreNarrationTail(source, realAudioDuration, originalTtsWords, scaledScript)',guard)>capture)
+assert.match(route.slice(guard-420,guard), /cinematicBirthClaim && !avatarMode && !hasUserVoice &&\s*!isServiceFinish && !composeInputs.falaDoMotor/)
 assert.match(route.slice(guard,guard+500),/if \(ending === 'missing_word'\) \{\s*return rejectBeforeProviderSubmission/)
 
 const mix = 'lib/filmes/faceless15.ts'

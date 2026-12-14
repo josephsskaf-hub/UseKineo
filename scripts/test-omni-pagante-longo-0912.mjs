@@ -100,7 +100,10 @@ checa('suíte passa no código real', SUITE(L, P))
 // Fiação na rota (texto): o despacho roda sempre que a via está ativa, e o H3 só entra em fallback_h3 (0 aceitos).
 const rota = readFileSync(new URL('../app/api/generate-video-cinematic/route.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 checa('rota: despacha o Gemini quando a via está ativa', rota.includes(': !kling4Trial?.job && viaMultiBloco0612.ativa\n      ? await despacharOmniMultiBloco0612({'))
-checa('rota: submitAllScenes (H3) só fora do desfecho Omni', /despachoMultiBloco0612 && desfechoMultiBloco0612\.acao !== 'fallback_h3'\n[\s\S]{0,400}: await submitAllScenes\(usedModel\)/.test(rota))
+const dispatch = rota.slice(rota.indexOf('const submittedScenes = kling4Trial?.job'), rota.indexOf(': await submitAllScenes(usedModel)') + ': await submitAllScenes(usedModel)'.length).replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ')
+const protectsAccepted = s => /: despachoMultiBloco0612 && desfechoMultiBloco0612\.acao !== 'fallback_h3' \? \(despachoMultiBloco0612\.ok \? \{ ids: despachoMultiBloco0612\.ids, models: despachoMultiBloco0612\.models \} : \{ ids: \[\], models: \[\] \}\) : bloqueioH3Assinante0712\.bloquearH3 \? \{ ids: \[\], models: \[\] \} : typeof retomadaSemH3_1012 !== 'undefined' && retomadaSemH3_1012 \? \{ ids: \[\], models: \[\] \} : await submitAllScenes\(usedModel\)$/.test(s)
+checa('rota: H3 só se o Omni não cobrir, sem bloqueio ou retomada', protectsAccepted(dispatch))
+for (const flag of ['fallback_h3','bloquearH3','&& retomadaSemH3_1012']) checa('protege ' + flag, !protectsAccepted(dispatch.replace(flag,'false')))
 checa('rota: a via vai para o evento de medição', rota.includes('via: viaMultiBloco0612.via,'))
 
 // Mutantes (cada um precisa ser pego)

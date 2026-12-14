@@ -39,3 +39,16 @@ export function narrationEndCheck(
       tail.slice(-3).join(' ') !== tokens(script).slice(-3).join(' ')) return 'at_risk'
   return 'missing_word'
 }
+
+// Repair only a premature clip boundary, never stretch the voice or film.
+// No extra render, no edited/slipped audio, no guessed timestamps.
+export function restoreNarrationTail(timeline: Timeline, seconds: number, words: readonly Word[] | undefined, script: string): boolean {
+  if (!sane(timeline.duration) || !sane(seconds) || seconds > timeline.duration) return false
+  const verdict = narrationEndCheck(timeline, seconds, words, script)
+  if (verdict !== 'missing_word' && verdict !== 'at_risk') return false
+  const track = (timeline.elements as Record<string, unknown>[]).find(el => el?.type === 'audio' && el.track === 4)
+  if (!track || !sane(track.duration) || track.duration >= seconds ||
+      track.trim_duration != null || track.trim_end != null || track.fade_out != null || track.time !== 0) return false
+  track.duration = seconds
+  return true
+}

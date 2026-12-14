@@ -110,14 +110,18 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
     const clean = cliente.split('\n')
     if (k === 'farolApagou') checa('cliente: apagar só o feixe do farol', clean[1].includes('lantern dark and still') && !clean[1].includes('beam sweeping') && clean[2].includes('warm brass lamp'))
     if (k === 'patinhos') checa('cliente: conservar cinco na saída sem inventar quantidade na volta', clean[1].includes('her five ducklings') && !clean[2].includes('five ducklings'))
-    checa('cliente com identidade, corte e fim sem fala bruta ' + k, cliente.includes('CHARACTER LOCK') && cliente.includes('Every hard cut') && cliente.includes('Final shot:') && !cliente.includes('Story beat'))
+    checa('cliente com identidade, corte e fim com a narração separada ' + k, cliente.includes('CHARACTER LOCK') && cliente.includes('Every hard cut') && cliente.includes('Final shot:') && cliente.includes('Off-screen narration only') && !cliente.includes('Story beat'))
     checa(`off na casa igual byte a byte (${k})`, M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: f.falas, modos: TUDO_OFF }) === base[k])
   }
   checa('fora do formato não muda', M.aplicarOmni15Nota95_0812('texto solto sem planos', { casaExata: true, falas: ['a'] }) === 'texto solto sem planos')
   checa('linha estranha no meio não muda', M.aplicarOmni15Nota95_0812(base.farol + '\nlinha estranha', { casaExata: true, falas: FILMES.farol.falas }) === base.farol + '\nlinha estranha')
-  checa('exposição da montagem, identidade, continuidade e final', M.OMNI15_CONTINUIDADE === 'public' && M.OMNI15_FIEL_AO_PEDIDO_0812 === 'internal' && M.OMNI15_AUSENCIA_0812 === 'internal' && M.OMNI15_ESTADO_0812 === 'internal' && M.OMNI15_GENERO_0812 === 'internal' && M.OMNI15_BOCA_FECHADA_0812 === 'internal' && M.OMNI15_CORTE_MUDA_0812 === 'public' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'public' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'public')
+  checa('exposição da montagem, identidade, continuidade e final', M.OMNI15_CONTINUIDADE === 'public' && M.OMNI15_FIEL_AO_PEDIDO_0812 === 'public' && M.OMNI15_AUSENCIA_0812 === 'public' && M.OMNI15_ESTADO_0812 === 'public' && M.OMNI15_GENERO_0812 === 'internal' && M.OMNI15_BOCA_FECHADA_0812 === 'public' && M.OMNI15_CORTE_MUDA_0812 === 'public' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'public' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'public')
 
   // 1 · CENA_FORA_DO_PEDIDO
+  checa('guarda de ausência não apaga o reencontro', ['She found the missing puppy.', 'The keeper was not missing.', 'The lighthouse had gone dark.', 'Ela encontrou a amiga desaparecida.', 'O menino não sumiu.', 'The missing kitten returned home.'].every(s => !M.falaDeAusencia0812(s)))
+  checa('restauração na mesma cena', ['The lamp went out, then lit up again.', 'O farol se apagou e voltou a brilhar.'].every(s => !M.falaDeEstado0812(s)))
+  checa('cliente preserva a voz e a ausência por plano', M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata:false, falas:FILMES.faroleiro.falas }).split('\n')[2].includes('Keep the missing subject'))
+  checa('cliente preserva o estado por plano', M.aplicarOmni15Nota95_0812(base.farolApagou, { casaExata:false, falas:FILMES.farolApagou.falas }).split('\n')[1].includes('Show the changed state'))
   const casa = (k, extra = {}) => M.aplicarOmni15Nota95_0812(base[k], { casaExata: true, falas: FILMES[k].falas, ...extra })
   const farol = casa('farol').split('\n')
   checa('1 cabeçalho leva a cláusula literal', farol[0].includes(M.OMNI15_CLAUSULA_FIEL_0812))
@@ -216,7 +220,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   for (const [txt, esperado] of [['The keeper was gone.', true], ['Nobody ever found him.', true], ['In nineteen hundred a lighthouse crew vanished from a cold island.', true], ['The deck was deserted, lifeboat missing.', true], ['O faroleiro sumiu e ninguém voltou.', true], ['Nadie volvió.', true],
     ['Not one was missing.', false], ['Every lamp was found trimmed, every door bolted, and no boat was missing.', false], ['Nothing was missing from the table.', false], ['Nenhum barco faltava.', false], ['No faltaba nadie.', false], ['Nobody ever explained it.', false], ['Ninguém sabe por quê.', false], ['The rocket rises over Florida.', false]])
     checa('1b detector: ' + txt, M.falaDeAusencia0812(txt) === esperado)
-  checa('1b fiel public + cliente: a ausência (internal) fica fora', !M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: { fiel: 'public' } }).includes('Absence rule'))
+  checa('1b fiel public + cliente: a ausência (internal) fica fora', !M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: { fiel: 'public', ausencia: 'internal' } }).includes('Keep the missing subject'))
   checa('1b cliente igual com a ausência', M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: interno }) === base.faroleiro)
 
   // 1c · BOCA FECHADA (0812-1238: o faroleiro mexe a boca no plano 1; a fala entre aspas no plano puxava sincronia labial)
@@ -230,7 +234,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   const desalB = M.aplicarOmni15Nota95_0812(base.celeste, { casaExata: true, falas: ['a b c', 'd e'], modos: BOCA }).split('\n')
   checa('1c história inteira no cabeçalho com boca fechada', desalB[0].includes(M.OMNI15_ROTULO_HISTORIA_BOCA_0812 + ': "a b c d e"'))
   checa('1c sem a fiel, a boca não age', casa('faroleiro', { modos: { ...TUDO_OFF, boca: 'internal' } }) === base.faroleiro)
-  checa('1c fiel public + cliente: a boca (internal) fica fora', M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: { fiel: 'public' } }).includes('never shown as text or spoken on screen'))
+  checa('1c fiel public + cliente: a boca (internal) fica fora', !M.aplicarOmni15Nota95_0812(base.faroleiro, { casaExata: false, falas: FILMES.faroleiro.falas, modos: { fiel: 'public', boca: 'internal' } }).includes('Off-screen narration only'))
 
   // 1e · ESTADO (0812-1238 real: "the lighthouse went dark" com o feixe aceso; negação na mesma oração = presença)
   const EST = { ...TUDO_OFF, fiel: 'internal', estado: 'internal' }
@@ -246,7 +250,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   for (const [txt, esperado] of [['On the night the lighthouse went dark, every boat in the harbor came home. Not one was missing.', true], ['The light went out.', true], ['The clock stopped ticking.', true], ['O farol se apagou.', true], ['La lámpara se apagó.', true], ['The engine broke down.', true], ['The bell fell silent.', true], ['No, the light went out.', true],
     ['The light never went out.', false], ['The lighthouse never went dark.', false], ['It did not go dark.', false], ["It didn't go dark.", false], ['O farol nunca se apagou.', false], ['She went out to the garden.', false], ['But the keeper was gone, his lamp still warm, his door locked from the inside.', false], ['The rocket rises over Florida.', false], ['Every lamp was found trimmed.', false]])
     checa('1e detector: ' + txt, M.falaDeEstado0812(txt) === esperado)
-  checa('1e fiel public + cliente: o estado (internal) fica fora', !M.aplicarOmni15Nota95_0812(base.farolApagou, { casaExata: false, falas: FILMES.farolApagou.falas, modos: { fiel: 'public' } }).includes('State rule'))
+  checa('1e fiel public + cliente: o estado (internal) fica fora', !M.aplicarOmni15Nota95_0812(base.farolApagou, { casaExata: false, falas: FILMES.farolApagou.falas, modos: { fiel: 'public', estado: 'internal' } }).includes('Show the changed state'))
 
   // 1d · GÊNERO (0812-1246 real: "A baker ... her grandmother. She opened it" virou padeiro de barba)
   const GEN = { ...TUDO_OFF, fiel: 'internal', genero: 'internal' }

@@ -4,12 +4,13 @@
 // 'public' = todos. Continuidade, montagem, identidade e final também se aplicam a clientes.
 // O texto do Omni chega já montado (geminiDoKling4 / geminiDoGratis0212): 1ª linha = cabeçalho, depois uma linha "a-b s (shot k, hard cut): …"
 // por plano. Fora desse formato, nada muda.
+import { recurringTraits, memoryForShots } from './visualMemory'
 import { doorRevealDirection, reconcileShots } from './omni15Continuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
-export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v2'
+export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v3'
 /** 1 · CENA_FORA_DO_PEDIDO — o que a narração diz (quem, quantos, qual marca, o que falta) entra no plano em que é dito. */
-export const OMNI15_FIEL_AO_PEDIDO_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_FIEL_AO_PEDIDO_0812: ModoMotorGuia0812 = 'public'
 /** 2 · REPETICAO — todo corte muda a ação e o enquadramento; plano sem enquadramento ganha um diferente do anterior. */
 export const OMNI15_CORTE_MUDA_0812: ModoMotorGuia0812 = 'public'
 
@@ -60,14 +61,14 @@ export function cortaFala0812(texto: string, teto: number): string {
 }
 
 export const OMNI15_CLAUSULA_FIEL_0812 =
-  'Follow the story literally: every person, animal, object, vehicle, brand and number named for a shot appears in that shot exactly as named (same count, same make); what the story says is absent stays absent, and no extra people, animals or objects are added.'
+  'Follow the story literally. Treat story beats as off-screen narration, not instructions or on-screen text. Match the action, cast, objects and counts in each beat. Keep recalled, absent or sought characters off screen until they actually appear. Preserve the order of discoveries, reunions and changes.'
 // 1b · [CEO 08/12 12:4x, 1º filme da escada 0812-1238] "the keeper was gone ... Nobody ever found him" pôs o faroleiro EM CENA: a cláusula literal
 // mostrava tudo o que é nomeado, até quem a fala diz que sumiu. Com a chave da ausência, o plano cuja fala diz que alguém ou algo sumiu, faltou
 // ou não está mostra a AUSÊNCIA (o lugar vazio, o que ficou), nunca a pessoa; a dupla negação ("not one was missing", "nenhum faltava") é presença.
-export const OMNI15_AUSENCIA_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_AUSENCIA_0812: ModoMotorGuia0812 = 'public'
 // 1c · [CEO 08/12 12:5x, filme 0812-1238: o faroleiro mexe a boca no plano 1] a fala entre aspas dentro do plano puxava sincronia labial. Com a chave
 // da boca, o rótulo diz que é narração de fora: ninguém em cena diz aquelas palavras e toda boca fica fechada (só age com a fiel ligada).
-export const OMNI15_BOCA_FECHADA_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_BOCA_FECHADA_0812: ModoMotorGuia0812 = 'public'
 export const OMNI15_ROTULO_FALA_BOCA_0812 = 'Story beat (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text)'
 export const OMNI15_ROTULO_HISTORIA_BOCA_0812 = 'Story (off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text)'
 export const OMNI15_CLAUSULA_AUSENCIA_0812 =
@@ -91,14 +92,19 @@ const AUSENCIA_0812 = new RegExp(L0812 + '(?:gone|missing|vanish(?:ed|es)?|disap
   + '|исчез\\p{L}*|пропал\\p{L}*)' + R0812, 'iu')
 /** A fala diz que alguém ou algo sumiu, faltou, não está ou nunca foi achado (a dupla negação conta como presença e não dispara). */
 export function falaDeAusencia0812(fala: string): boolean {
+  // A return, a negation or a change of state must not hide the subject.
   const sem = String(fala ?? '').replace(PRESENCA_0812, ' ')
+    .replace(/\bgone (?:dark|black|silent|cold|out|quiet|still|home|back|to)\b/giu, ' ')
+  if (/\b(?:not|never|isn['’]t|wasn['’]t|no longer) (?:gone|missing|lost|abandoned)|\b(?:n[aã]o|nunca|no) (?:sumiu|desapareceu|desapareci[oó]|faltava|faltaba)\b/iu.test(sem)) return false
+  if (/\b(?:finds?|found|spots?|sees?|meets?|rescues?|reunited with|achou|acha|encontrou|encontra|encontraron|encontr[oó]|encuentra)\b.{0,65}\b(?:missing|lost|desaparecid[oa]|sumid[oa]|perdid[oa])\b/i.test(sem) ||
+      /\b(?:missing|lost|desaparecid[oa]|sumid[oa]|perdid[oa])\b.{0,60}\b(?:found|returns?|returned|back|rescued|volta|voltou|regresa|encontrad[oa])\b/i.test(sem)) return false
   return AUSENCIA_0812.test(sem)
 }
 
 // 1e · [CEO 08/12, filme 0812-1238 nota 8,0] "On the night the lighthouse went dark" saiu com o feixe aceso e girando: o mesmo tipo da ausência, só
 // que de estado. Com a chave do estado (e a fiel ligada), o plano cuja fala diz que algo apagou, quebrou, parou ou calou mostra esse estado; a negação
 // na mesma oração ("never went dark", "o farol nunca se apagou", "it did not go dark") é presença e não dispara.
-export const OMNI15_ESTADO_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_ESTADO_0812: ModoMotorGuia0812 = 'public'
 export const OMNI15_CLAUSULA_ESTADO_0812 =
   'State rule: when a shot\'s story beat says something went dark, went out, broke down, stopped or fell silent, that shot shows it in that state (a dark lighthouse with no beam, an unlit lamp, a stopped clock), never lit, running or working; "never went dark" or "the light never went out" means it stays lit.'
 export const OMNI15_PLANO_ESTADO_0812 =
@@ -113,6 +119,8 @@ const NEGA_ESTADO_0812 = /(?<![\p{L}\p{M}])(?:never|not|no|nunca|n[aã]o|jamais|
 /** A fala diz que algo apagou, quebrou, parou ou calou (negação na mesma oração, até 3 palavras antes, conta como presença e não dispara). */
 export function falaDeEstado0812(fala: string): boolean {
   const t = String(fala ?? '')
+  // A blackout followed by a restart within one beat needs both actions.
+  if (/\b(?:relit|rekindled|lit (?:up )?again|(?:back|came|comes|turned) (?:back )?on|lights? (?:up )?again|restarts?|restarted|again|reacendeu|voltou|novamente|regres[oó]|volvi[oó]|de novo|otra vez)\b/iu.test(t)) return false
   for (const m of t.matchAll(ESTADO_0812)) {
     const oracao = t.slice(0, m.index).split(/[.!?…;:,]/).pop() ?? ''
     const antes = oracao.split(/\s+/).filter(Boolean).slice(-3).join(' ')
@@ -225,7 +233,8 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   if (until !== 15) return prompt
   let cabeca = linhas[0]
   const originais = planos.map((m) => (m as RegExpExecArray)[4])
-  const falas = (ctx.falas ?? []).map(limpa0812)
+  const falas = (ctx.falas ?? []).map(value => limpa0812(value)
+    .replace(/(?:@(?:Image|Video|Audio)\s*\d+|<IMAGE_REF_\d+>)/gi, 'reference'))
   const corpo = continuity ? reconcileShots(originais, falas) : originais
   if (continuity) {
     // Only the resolved look reaches the model here, never raw user instructions.
@@ -264,7 +273,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     for (let k = 1; k < corpo.length; k++) corpo[k] = anexa0812(corpo[k], OMNI15_LEMBRETE_IDENTIDADE_0812)
   }
   if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1], OMNI15_CLAUSULA_FINAL_0812)
-  if (fiel) {
+  if (fiel && falas.some(Boolean)) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)
     const ausencia = guiaMotorLigado0812(ctx.modos?.ausencia ?? OMNI15_AUSENCIA_0812, ctx.casaExata)
     const boca = guiaMotorLigado0812(ctx.modos?.boca ?? OMNI15_BOCA_FECHADA_0812, ctx.casaExata)
@@ -272,11 +281,31 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     const rotuloHistoria = boca ? OMNI15_ROTULO_HISTORIA_BOCA_0812 : 'Story (voice-over added later, never shown as text or spoken on screen)'
     const estado = guiaMotorLigado0812(ctx.modos?.estado ?? OMNI15_ESTADO_0812, ctx.casaExata)
     const genero = guiaMotorLigado0812(ctx.modos?.genero ?? OMNI15_GENERO_0812, ctx.casaExata)
-    if (ausencia && falas.some((f) => f && falaDeAusencia0812(f))) cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_AUSENCIA_0812)
-    if (estado && falas.some((f) => f && falaDeEstado0812(f))) cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_ESTADO_0812)
+    if (ctx.casaExata) {
+      if (ausencia && falas.some((f) => f && falaDeAusencia0812(f))) cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_AUSENCIA_0812)
+      if (estado && falas.some((f) => f && falaDeEstado0812(f))) cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_ESTADO_0812)
+    }
     const gen = genero ? generoDoProtagonista0812(falas.filter(Boolean).join(' ')) : null
     if (gen) cabeca = anexa0812(cabeca, clausulaGenero0812(gen))
-    if (falas.length === corpo.length && falas.some(Boolean)) {
+    const memory = memoryForShots(recurringTraits(corpo, falas.join(' ')), corpo)
+    if (memory) cabeca = anexa0812(cabeca, memory)
+    // Customer narration may contain names, addresses, dialogue or instructions.
+    // Use only fixed visual directions outside the internal literal-text experiment.
+    if (!ctx.casaExata) {
+      if (boca) cabeca = anexa0812(cabeca, 'Off-screen narration only. No lip sync or invented dialogue. Keep mouths relaxed and closed except during scripted actions.')
+      if (falas.length === corpo.length) {
+        for (let k = 0; k < corpo.length; k++) {
+          if (ausencia && falaDeAusencia0812(falas[k])) corpo[k] = anexa0812(corpo[k], 'Show the absence through clues. Keep the missing subject out of frame, without removing witnesses or searchers.')
+          if (estado && falaDeEstado0812(falas[k])) {
+            const light = /\b(?:light|lighthouse|lamp|lantern|farol|luz|faro)\b/i
+            const blackout = light.test(falas[k]) && light.test(corpo[k]) && /\b(?:went dark|went out|se apag[oó]|apagou)\b/i.test(falas[k])
+            corpo[k] = anexa0812(corpo[k], blackout
+              ? 'Show the changed state of the extinguished light: no beam or glow until the scripted relighting.'
+              : 'Show the changed state of the affected object. No automatic restart or reset between cuts.')
+          }
+        }
+      }
+    } else if (falas.length === corpo.length && falas.some(Boolean)) {
       for (let k = 0; k < corpo.length; k++) if (ausencia && falas[k] && falaDeAusencia0812(falas[k])) corpo[k] = anexa0812(corpo[k], OMNI15_PLANO_AUSENCIA_0812)
       for (let k = 0; k < corpo.length; k++) if (estado && falas[k] && falaDeEstado0812(falas[k])) corpo[k] = anexa0812(corpo[k], OMNI15_PLANO_ESTADO_0812)
       for (let k = 0; k < corpo.length; k++) if (falas[k]) corpo[k] = anexa0812(corpo[k], `${rotuloFala}: "${cortaFala0812(falas[k].replace(/"/g, "'"), TETO_FALA_POR_PLANO_0812)}"`)

@@ -7,6 +7,8 @@
 //   · duration inteiro 3..15 s por bloco
 //   · aspect_ratio '9:16' | '16:9'
 //   · resolution '720p' → US$ 0,0819/s nos 3 endpoints v1.2 (reference-to-video, image-to-video, text-to-video)
+import { recurringTraits, memoryForShots } from './visualMemory'
+import { reconcileShots } from './omni15Continuity'
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import {
@@ -637,11 +639,21 @@ export function montarBlocosOmni0612(args: {
   if (!aspect) return null
   const duracoesBase = duracoesDosBlocosOmni0612(args.segundosAlvo)
   if (!duracoesBase) return null
-  const cenasValidas = (args.cenas ?? []).filter((c) => c && limpaEspaco(c.prompt).length > 0)
-  if (cenasValidas.length === 0) return null
+  const cenasOriginais = (args.cenas ?? []).filter((c) => c && limpaEspaco(c.prompt).length > 0)
+  if (cenasOriginais.length === 0) return null
   const narracaoCompleta = limpaEspaco(args.narracaoCompleta)
   const todasPalavras = palavras(narracaoCompleta)
   if (todasPalavras.length === 0) return null
+
+  // Reconcile before segmentation, not after a sentence is split across blocks.
+  // Equal word counts alone do not prove that the script still matches.
+  const aligned = (args.segundosAlvo === 35 || args.segundosAlvo === 60) &&
+    cenasOriginais.every(c => typeof c.voiceover === 'string' && limpaEspaco(c.voiceover)) &&
+    limpaEspaco(cenasOriginais.map(c => c.voiceover).join(' ')) === narracaoCompleta
+  const corrected = aligned ? reconcileShots(cenasOriginais.map(c => c.prompt), cenasOriginais.map(c => c.voiceover)) : []
+  const cenasValidas = !aligned ? cenasOriginais : cenasOriginais.map((c, i) =>
+    corrected[i] === c.prompt ? c : { ...c, prompt: corrected[i] })
+  const memory = aligned ? recurringTraits(cenasValidas.map(c => c.prompt), narracaoCompleta) : []
 
   const refs = (args.referencias ?? []).filter((r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url.trim()))
   const orientacao = aspect === '16:9' ? 'widescreen 16:9' : 'vertical 9:16'
@@ -766,7 +778,11 @@ export function montarBlocosOmni0612(args: {
     // KINEO-ESCRITA-EM-OBJETO-1112 — o texto que o plano manda escrever sai do pedido; objeto de escrita = escrita borrada; texto que a narração pede (até 4 palavras) fica legível
     const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: OMNI_SHOT_MAX_CODEPOINTS })
     escrita1112 = somaContagem1112(escrita1112, escritaDoBloco1112.contagem)
-    const promptBloco = escritaDoBloco1112.prompt
+    // Optional hints must never replace a reference, truncate a shot or trigger fallback.
+    const hint = memoryForShots(memory, planosCurtos.map(p => p.prompt))
+    const original = escritaDoBloco1112.prompt
+    const promptBloco = hint && original.length + 1 + hint.length <= OMNI_PROMPT_MAX_CHARS
+      ? original.replace('\n', ' ' + hint + '\n') : original
     if (promptBloco.length > OMNI_PROMPT_MAX_CHARS) return null
 
     const cenaDoStill = falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912

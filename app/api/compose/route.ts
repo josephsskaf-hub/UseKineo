@@ -71,7 +71,7 @@ import { COMPOSE_STAGE_TIMING_EVENT, cronometroDaMontagem } from '@/lib/tempoDaM
 import { captionStyleOverrides, isAdCaptionStyle, isCaptionElement } from '@/lib/ads/adStyle' // KINEO-ADS-ESTILO-2026-09-26
 import { alinharGrafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
 import { roteiroInteiroNaLegenda } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-LINGUAS-2810
-import { narrationEndCheck } from '@/lib/cinematic/finalNarrationCheck'
+import { narrationEndCheck, restoreNarrationTail } from '@/lib/cinematic/finalNarrationCheck'
 import { assessOwnTtsCaptionEvidence, selectOwnTtsCaptionSource } from '@/lib/captionEvidenceGuard'
 import { escritaDivergente, legendaNaEscritaDoRoteiro } from '@/lib/escritaDaLegenda' // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-ESCRITA-2010 — a legenda sai na escrita do roteiro (linha própria)
 import { transcreverNoIdiomaDoFilme } from '@/lib/whisperNaEscrita' // KINEO-META95-ESCRITA-2010 · KINEO-FILME15-FIEL-2610 — Whisper com o idioma que a escrita do roteiro diz (linha própria)
@@ -3852,6 +3852,7 @@ export async function POST(req: NextRequest) {
     // Use only the server's Standard claim and our final, unedited narration.
     if (quality === 'cinematic_ai' && cinematicBirthClaim && !avatarMode && !hasUserVoice &&
         !isServiceFinish && !composeInputs.falaDoMotor && (composeInputs.duration === 15 || composeInputs.omniMultiBloco)) {
+      restoreNarrationTail(source, realAudioDuration, originalTtsWords, scaledScript)
       const ending = narrationEndCheck(source, realAudioDuration, originalTtsWords, scaledScript)
       if (ending === 'missing_word') {
         return rejectBeforeProviderSubmission(NextResponse.json({
