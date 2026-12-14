@@ -243,4 +243,22 @@ html .klp.edition-home [data-plugin-layout=caption] .edition-plugin-link{grid-co
  html .klp.edition-home [data-plugin-layout=console] .edition-plugin-card,html .klp.edition-home [data-plugin-layout=caption] .edition-plugin-card{position:relative;inset:auto;width:min(720px,100%);padding:8px 10px;gap:4px 8px}
  html .klp.edition-home [data-plugin-layout=console] .edition-plugin-scene{grid-column:1;padding:4px 6px}
 }
+/* Equal side tracks keep the public menu on the same axis as Film / Cartoon. */
+@media(min-width:1321px){
+  html .klp.edition-home>nav .nav-in{grid-template-columns:1fr auto 1fr}
+  html .klp.edition-home>nav .nav-right{justify-self:end}
+  html .klp.edition-home>nav .logo{justify-self:start}
+}
+html .klp.edition-home .price .plan{padding-top:28px;transform:none}
+html .klp.edition-home .price .plan .pt{
+  position:static;transform:none;display:inline-flex;align-self:flex-start;
+  padding:6px 13px;margin:0 0 12px;border-radius:999px;
+  font-size:11px;letter-spacing:.09em;line-height:1.15;
+}
+html .klp.edition-home .price .plan:not(.pop) .pt{
+  color:var(--sp-text)!important;background:var(--sp-paper)!important;
+  box-shadow:inset 0 0 0 1px var(--sp-rule);
+}
+html .klp.edition-home .price .plan .nm{margin-top:0}
+html .klp.edition-home .price .plan .btn-w{height:54px;transform:none}
 `
