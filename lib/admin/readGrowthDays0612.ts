@@ -38,6 +38,17 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
   landings:SourceLanding[], house:Set<string>, blocked:Set<string>) {
   const days = growthDays(cutoff,rows)
   const byDay = new Map(days.map(day => [day.day,day]))
+  // The existing 21-day read already includes every timestamp. Compare the
+  // same portion of each Brasília day, without disclosing identities or doing more I/O.
+  const limits = new Map(days.map((day,i) => [day.day, cutoff - i*86_400_000]))
+  for (const day of days) day.toTime = {accounts:0,first:0,filteredVisits:0,starts:0,newPayers:0,scored:0,score:null}
+  function atClock(date:string, key = brasilDay(date)) {
+    return Date.parse(date) <= (limits.get(key) ?? -Infinity) ? byDay.get(key)?.toTime : undefined
+  }
+  for (const account of new Map(accounts.map(a=>[a.id,a])).values()) {
+    const part = atClock(account.created_at)
+    if (part) part.accounts++
+  }
   const start = days[days.length-1].day + 'T00:00:00-03:00'
   const until = new Date(cutoff).toISOString()
   const route = '/api/admin/fluxo-pais'
@@ -65,6 +76,8 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     earlierOwners.add(v.user_id)
     const day = byDay.get(brasilDay(v.created_at))!
     day.first++
+    const part = atClock(v.created_at,day.day)
+    if (part) part.first++
     if (signed.get(v.user_id) === day.day) day.firstFromNew++
   }
   const reviewed = new Map<string,Review>()
@@ -123,6 +136,11 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     const day = byDay.get(brasilDay(note.quando))!
     day.score = ((day.score ?? 0)*day.scored+grade)/(day.scored+1)
     day.scored++
+    const part = atClock(note.quando,day.day)
+    if (part) {
+      part.score = ((part.score ?? 0)*part.scored+grade)/(part.scored+1)
+      part.scored++
+    }
     if (grade >= 8) day.good++
     const actual = receipts15.get(v.id)?.engine ?? verifiedFilmEngine(v.engine_used, v.render_id ? events.get(v.render_id) : undefined)
     const engine = engineLabelFor(null,actual) || 'Sem recibo'
@@ -153,6 +171,8 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
   days[0].visits24h = 0
   for (const l of firstHumanLandings(cutoff,landings,blocked).values()) {
     const day = byDay.get(brasilDay(l.created_at))
+    const part = atClock(l.created_at,day?.day)
+    if (part) part.filteredVisits++
     if (Date.parse(l.created_at) > cutoff - 86_400_000) days[0].visits24h++
     if (!day || Date.parse(l.created_at)<COUNTRY_START || !paisDaListaConfirmado(l.country)) continue
     const raw = landingSessionSourceClass(l,l.path)
@@ -173,6 +193,10 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
   const newByDay = eventsByDay(firstPaidSubscriptions(charges))
   for (const day of days) {
     const checkout = classificarCheckouts({...period,eventos:checkoutsByDay.get(day.day) ?? []})
+    const limit = limits.get(day.day)!
+    const events = (checkoutsByDay.get(day.day) ?? []).filter(e=>Date.parse(e.created_at)<=limit)
+    day.toTime!.starts = events.length ? classificarCheckouts({...period,eventos:events}).pessoas : 0
+    day.toTime!.newPayers = (newByDay.get(day.day) ?? []).filter(e=>Date.parse(e.created_at)<=limit).length
     day.starts = checkout.pessoas
     day.paid = checkout.pagou
     const ended = new Set<string>()

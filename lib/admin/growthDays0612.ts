@@ -3,7 +3,11 @@ import { diaDeBrasilia } from '@/lib/growth/checkoutSaida3011'
 
 type DateValue = number | null
 export const ADMIN_NUMEROS_0612 = true
+export type DayToTime = {
+  accounts:number; first:number; filteredVisits:number; starts:number; newPayers:number; scored:number; score:number|null
+}
 export type GrowthDay = {
+  toTime?:DayToTime
   day: string; newPayers: number; ends: number; starts: number; paid: number
   first: number; firstFromNew: number; accounts: number; buyers: number
   scored: number; score: DateValue; good: number; unverifiedReviews: number; engines: Record<string, {n:number;sum:number}>

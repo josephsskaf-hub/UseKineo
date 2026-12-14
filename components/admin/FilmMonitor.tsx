@@ -9,7 +9,7 @@ import FilmNoteCards, { FilmNoteStats, FilmOrdinalDurationStats } from './FilmNo
 import { PessoaLink } from './PessoaLink'
 import TresFiltros from './TresFiltros' // KINEO-ADMIN-3-FILTROS-0112
 import GrowthNumbers, { WeeklyChange } from './GrowthNumbers'
-import { ADMIN_NUMEROS_0612, acquisitionTotals, completedWeek } from '@/lib/admin/growthDays0612'
+import { ADMIN_NUMEROS_0612, completedWeek } from '@/lib/admin/growthDays0612'
 import type { TresFiltros as TresFiltrosData } from '@/lib/admin/tresFiltros0112'
 
 type Mode = 'recent' | 'reviews' | 'pending'
@@ -110,7 +110,31 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
   const visibleList = canToggleRecent && !showAllRecent ? list.slice(0, MONITOR_DEFAULT_RECENT_LIMIT) : list
   const film = visibleList.find(f => f.id===selected) ?? list.find(f => f.id===selected) ?? visibleList[0]
   function tab(m: Mode) {setMode(m); setSelected(null)}
+  useEffect(() => {
+    // Make in-page links reach their content even inside a folded report.
+    function reveal() {
+      const id = window.location.hash.slice(1)
+      if (!['fm-detail','admin-country-flow','admin-live','admin-full-report','fm-films'].includes(id)) return
+      const dest = document.getElementById(id)
+      const parent = dest?.closest('details')
+      if (parent && !parent.open) {
+        parent.open=true
+        dest?.scrollIntoView({block:'start'})
+      }
+    }
+    function reopen(e:MouseEvent) {
+      if (!(e.target instanceof Element) || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const href=e.target.closest('a')?.getAttribute('href')
+      if (href && href===window.location.hash) reveal()
+    }
+    reveal()
+    document.addEventListener('click',reopen)
+    window.addEventListener('hashchange',reveal)
+    return () => { window.removeEventListener('hashchange',reveal); document.removeEventListener('click',reopen) }
+  },[])
   const report = <>
+    <details className="fm-inspect" id="fm-films">
+      <summary>Filmes e avaliações <span>{snap ? pending ? pending+' sem nota' : 'Últimos filmes' : 'Ver detalhes'}</span></summary>
     <div className="fm-monitor">
       <header className="fm-heading"><div><h2>Qualidade dos filmes</h2><p>Nota do Gemini · escala de 0 a 10</p></div>
         <div className="fm-actions"><button type="button" aria-pressed={!paused} onClick={()=>setPaused(!paused)}>{paused?'Retomar':'Pausar'}</button><button type="button" disabled={loading} onClick={()=>void refresh()}>{loading?'Atualizando…':'Atualizar'}</button></div>
@@ -147,10 +171,12 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
       <FilmNoteStats windows={snap?.engineWindows} />
       <FilmOrdinalDurationStats segments={snap?.ordinalDurationStats} />
     </div>
+    </details>
     <TresFiltros dados={filtros} />
   </>
   return <section className="fm-desk" aria-labelledby="fm-title">
-    <header className="fm-title"><div><p>Administração</p><h1 id="fm-title">Visão geral</h1></div><a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório completo ↓</a></header>
+    <header className="fm-title"><h1 id="fm-title">Visão geral</h1>
+      <a href="#admin-live" className="fm-online" data-admin-metric="online"><b>{pulse?.online ?? live?.online_now ?? '—'}</b> online · 5 min</a><a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório ↓</a></header>
     <details className="fm-pulse" data-on={Boolean(pulse && !pulseFailed)}>
       <summary>
         <span>{pulseFailed ? 'Presença em atraso' : pulse ? 'Presença ao vivo' : 'Conectando…'}</span>
@@ -162,8 +188,8 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
     </details>
     {summaryError && <p role="status" className="fm-live-error">Resumo em atraso · mostrando a última leitura de receita, cadastros e metas.</p>}
     {liveError && <p role="status" className="fm-live-error">Leitura de presença indisponível{live ? ' · exibindo a última leitura' : ''}.</p>}
-    {ADMIN_NUMEROS_0612 ? <GrowthNumbers active={business?.paying ?? null} summary={(days,cutoff) => {
-    const totals = acquisitionTotals(days)
+    {ADMIN_NUMEROS_0612 ? <GrowthNumbers active={business?.paying ?? null} summary={(days) => {
+
     const series = days.map(d => d.newPayers ?? null)
     const recent = completedWeek(series, 1)
     const prior = completedWeek(series, 8)
@@ -172,14 +198,10 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
       <a href="/admin/paying" data-admin-metric="mrr"><span>{business?.fromTable ? "MRR estimado" : "MRR"}</span><b>{business ? business.mrr.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</b><small>USD/mês{business?.fromTable ? ` · ${business.fromTable} por tabela` : ""}</small></a>
       <a href="/admin/paying" data-admin-metric="paying"><span>Assinantes ativos</span><b>{business?.paying.toLocaleString('pt-BR') ?? '—'}</b><small>{business?.overdue ? `${business.overdue} em atraso` : 'Planos ativos'}{business?.generatedAt && ' · '+time(business.generatedAt)}</small></a>
       <a href="/admin/paying" data-admin-metric="new" aria-label={`Novos assinantes nos últimos sete dias completos: ${recent ?? 'sem dados'}. Sete dias anteriores: ${prior ?? 'sem dados'}.`}>
-        <span>Novos · 7 dias</span>
+        <span>Novos assinantes</span>
         <div className="fm-week-figure"><b>{recent?.toLocaleString('pt-BR') ?? '—'}</b><WeeklyChange value={recent} prior={prior} score={false}/></div>
-        <small>Até ontem{prior!==null && ` · antes ${prior}`}</small>
+        <small>7 dias até ontem{prior!==null && ` · antes ${prior}`}</small>
       </a>
-      <a href="#admin-live" data-admin-metric="online"><span>Online agora</span><b>{pulse?.online ?? live?.online_now ?? '—'}</b><small>Últimos 5 min</small></a>
-      <a href="/admin/clientes" data-admin-metric="signups"><span>Cadastros</span><b>{totals.accounts?.toLocaleString('pt-BR') ?? '—'}</b><small>Externos · {totals.range}</small></a>
-      <a href="#admin-country-flow" data-admin-metric="24h"><span>Visitas · 24 h</span><b>{totals.last24?.toLocaleString('pt-BR') ?? '—'}</b><small>Filtradas{cutoff !== null && ' · até '+time(new Date(cutoff).toISOString())}</small></a>
-      <a href="#admin-country-flow" data-admin-metric="7d"><span>Visitas · 7 dias</span><b>{totals.visits?.toLocaleString('pt-BR') ?? '—'}</b><small>Filtradas · {totals.range}</small></a>
     </div>
     )
   }}>{report}</GrowthNumbers> : report}

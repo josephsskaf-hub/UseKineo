@@ -59,6 +59,13 @@ export async function checkRead(source) {
     '@/app/api/admin/_shared/mrr':{isNewSubscriberEvent:()=>{throw Error('No subscriptions in fixture')}}}
   const load=createOfflineLoader({mocks,source})
   const accounts=[{id:'new',created_at:at,signup_country:'US'}]
+  // Same second on the previous Brasília day and just past the cut.
+  const matchingTime = now - 86400000
+  for (const offset of [0,1]) {
+    const created_at = new Date(matchingTime+offset).toISOString()
+    accounts.push({id:'external-'+offset,created_at,signup_country:'US'})
+    landings.push(landing('session-'+offset,'false',{created_at}))
+  }
   const blocked=new Set(['house']),house=new Set(['team'])
   const rows=base('lib/admin/fluxoPaisComprador.ts').countryFunnel(now,accounts,landings,blocked,[],[])
   const days=await load('lib/admin/readGrowthDays0612.ts').readGrowthDays(db,now,rows,accounts,landings,house,blocked)
@@ -72,5 +79,13 @@ export async function checkRead(source) {
   assert.equal(today.score,7);assert.equal(today.good,2);assert.equal(today.scored,4)
   assert.ok(!columns.some(s=>s.split(',').includes('ordem')),'Leitura sem coluna de ordenação não comprovada')
   assert.equal(days[1].online,1);assert.equal(days[2].online,0)
+  for (const key of ['first','accounts','filteredVisits','starts','newPayers','scored','score']) {
+    assert.equal(today.toTime[key],today[key],key+' today must match the same source')
+  }
+  for (const key of ['accounts','filteredVisits']) {
+    assert.equal(days[1][key],2)
+    assert.equal(days[1].toTime[key],1,'exclude next millisecond')
+  }
+  assert.equal(days[2].toTime.score,null,'missing score is not zero')
   return days
 }

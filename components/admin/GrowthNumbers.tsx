@@ -231,20 +231,114 @@ function GrowthView({days,state,active,online,cutoff,previous}: {
   cutoff:number|null
   previous:boolean
 }) {
-  const [period,setPeriod]=useState<'week'|'day'>('week')
+  const [daily,setDaily] = useState(true)
+  const [selected,select] = useState<FocusKey>('filteredVisits')
+  const stamp = cutoff===null ? null : new Date(cutoff).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})
+  const day = (i:number)=>days[i]?.day.slice(5).split('-').reverse().join('/') ?? '—'
+  const rows = focusRows(days,daily)
+  const current = rows.find(d=>d.key===selected)!
+  const comparison = daily ? 'Ontem' : '7 dias anteriores'
   return <section className="fm-history" aria-label="Histórico de crescimento">
     <div className="fm-week-heading">
-      <h2>Tendências</h2>
+      <h2>Desempenho</h2>
       <div role="group" aria-label="Período dos indicadores">
-        <button type="button" aria-pressed={period==='week'} onClick={()=>setPeriod('week')}>7 dias</button>
-        <button type="button" aria-pressed={period==='day'} onClick={()=>setPeriod('day')}>Hoje</button>
+        <button type="button" aria-pressed={daily} onClick={()=>setDaily(true)}>Hoje</button>
+        <button type="button" aria-pressed={!daily} onClick={()=>setDaily(false)}>7 dias</button>
       </div>
     </div>
-    {cutoff!==null && <p role="status" className="fm-range">{previous || state==='failed' ? 'Última leitura confirmada' : 'Dados da faixa até'} {' '}
-    {new Date(cutoff).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} (Brasília){previous && state!=='failed' && ' · atualizando…'}</p>}
-    {period==='week'
-      ? days.length ? <WeekStrip days={days}/> : state==='loading' ? <p className="fm-range">Carregando…</p> : null
-      : <GrowthStrip days={days} active={active} online={online} state={state}/>}
-    {state==='failed' && <p role="status" className="fm-status">Leitura de crescimento indisponível{days.length ? ' · exibindo a última leitura' : ''}. <button type="button" onClick={()=>window.dispatchEvent(new Event('kineo:growth'))}>Tentar de novo</button></p>}
+    {state==='failed' && <p role="status" className="fm-status fm-error">Leitura indisponível{days.length ? ' · exibindo a última leitura' : ''}. <button type="button" onClick={()=>window.dispatchEvent(new Event('kineo:growth'))}>Tentar de novo</button></p>}
+    {!days.length ? <p className="fm-range" role="status">{state==='loading' ? 'Carregando…' : 'Aguardando histórico'}</p> : <>
+      <p className="fx-window" role="status">
+        {daily ? day(0)+' × '+day(1)+' · até '+(stamp ?? '—')+' em Brasília' : day(7)+' – '+day(1)+' × '+day(14)+' – '+day(8)+' · dias completos'}
+        {(previous || state==='failed') && ' · última leitura confirmada'}
+      </p>
+      <div className="fx-body">
+        <div className="fx-metrics" role="group" aria-label="Escolher indicador da curva">
+          <div className="fx-line fx-labels"><span>Indicador</span><span>{daily?'Hoje':'Atual'}</span><span>{daily?'Ontem':'Antes'}</span><span>Variação</span></div>
+          {rows.map(r=><button key={r.key} className="fx-line" type="button" aria-controls="fx-chart" aria-pressed={r.key===selected}
+            onClick={()=>select(r.key)}>
+            <span>{r.name}</span><b>{format(r.value)}</b><span>{format(r.prior)}</span>
+            <span>{r.value===null || r.prior===null ? '—' : <WeeklyChange value={r.value} prior={r.prior} score={r.key==='score'}/>}</span>
+          </button>)}
+        </div>
+        <div className="fx-chart" id="fx-chart">
+          <div className="fx-head" aria-live="polite">
+            <div><h3>{current.name}</h3><strong>{format(current.value)}</strong>
+              <WeeklyChange value={current.value} prior={current.prior} score={selected==='score'}/></div>
+            <div>{comparison}<b>{format(current.prior)}</b></div>
+          </div>
+          <FocusPlot key={selected+String(daily)+day(0)} row={current} daily={daily} date={day} stamp={stamp}/>
+          <p className="fx-caption">{selected==='score' ? format(current.n)+' avaliações · média de 0 a 10' : current.hint}</p>
+        </div>
+      </div>
+      <details className="fm-inspect fx-all">
+        <summary>Detalhar indicadores <span>Origens, países e histórico</span></summary>
+        <p className="fm-range">Visitas nas últimas 24 h · {format(days[0].visits24h)} sessões filtradas</p>
+        <WeekStrip days={days}/>
+        <GrowthStrip days={days} active={active} online={online} state={state}/>
+      </details>
+    </>}
   </section>
+}
+
+const focusMetrics = [
+  {key:'filteredVisits',name:'Visitas filtradas',hint:'Sessões de entrada sem robôs detectados ou acessos internos identificados.'},
+  {key:'accounts',name:'Cadastros',hint:'Novas contas externas, de todos os países.'},
+  {key:'first',name:'Primeiros filmes',hint:'Contas externas com o primeiro filme concluído.'},
+  {key:'starts',name:'Inícios de compra',hint:'Contas distintas no período. Cada ponto da curva conta um dia.'},
+  {key:'newPayers',name:'Novos assinantes',hint:'Primeiro pagamento de assinatura por conta, sem renovações.'},
+  {key:'score',name:'Nota dos filmes',hint:''},
+] as const
+type FocusKey = typeof focusMetrics[number]['key']
+export function focusRows(days:GrowthDay[],daily:boolean) {
+  return focusMetrics.map(metric=>{
+    const k=metric.key
+    const values=days.map(d=>daily ? d.toTime?.[k] ?? null : d[k] ?? null)
+    const aggregate=(i:number) => k==='starts' ? (days.length>=i+7 ? days[i]?.weekStarts ?? null : null)
+      : k==='score' ? weeklyFilmScore(days.slice(i-1)).mean : completedWeek(values,i)
+    return {...metric,
+      value:daily ? values[0] ?? null : aggregate(1),
+      prior:daily ? values[1] ?? null : aggregate(8),
+      n:daily ? days[0]?.toTime?.scored : weeklyFilmScore(days).n,
+      series:Array.from({length:7},(_,i)=>values[(daily?6:7)-i] ?? null),
+      reference:daily ? [] : Array.from({length:7},(_,i)=>values[14-i] ?? null)}
+  })
+}
+
+function FocusPlot({row,daily,date,stamp}:{row:ReturnType<typeof focusRows>[number];daily:boolean;date:(i:number)=>string;stamp:string|null}) {
+  const [index,setIndex]=useState<number|null>(null)
+  const {series,reference}=row
+  const peak=Math.max(1,...series.concat(reference).map(v=>v??0))
+  const step=Math.pow(10,Math.floor(Math.log10(peak/4)))
+  const top=row.key==='score' ? 10 : Math.max(4,Math.ceil(peak/(4*step))*4*step)
+  const y=(v:number)=>100-100*v/top
+  const points=(values:(number|null)[])=>values.map((v,i)=>v===null?'':(i && values[i-1]!==null?'L':'M')+(i*100)+' '+y(v)).join(' ')
+  const active=index ?? 6
+  const offset=daily ? 6 : 7
+  const description=(i:number)=>date(offset-i)+' · '+format(series[i])+(daily?'':'  /  '+date(14-i)+' · '+format(reference[i]))
+  return <>
+    <div className="fx-key">
+      {index===null ? <><span>{daily?'Cada dia até '+(stamp??'—'):'Últimos 7 dias completos'}</span>{!daily && <span>Semana anterior</span>}</> :
+        <output>{description(index)}</output>}
+    </div>
+    <div className="fx-plot" onPointerLeave={()=>setIndex(null)}>
+      {[0,1,2,3,4].map(i=><span className="fx-grid" key={i} style={{top:i*25+'%'}}><span>{format(top*(4-i)/4)}</span></span>)}
+      <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="fx-shade" x2="0" y2="1">
+          <stop stopColor="currentColor" stopOpacity=".26"/><stop offset="1" stopColor="currentColor" stopOpacity=".015"/>
+        </linearGradient></defs>
+        {series.every(v=>v!==null) && <path d={points(series)+' L600 100 L0 100 Z'} fill="url(#fx-shade)"/>}
+        {reference.length>0 && <path d={points(reference)} fill="none" stroke="var(--mut)" strokeWidth="1.6" strokeDasharray="5 5" vectorEffect="non-scaling-stroke"/>}
+        <path d={points(series)} fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="2.6" vectorEffect="non-scaling-stroke"/>
+      </svg>
+      {series.every(v=>v===null) && <span className="fx-empty">Sem dados no período</span>}
+      {series.map((v,i)=><button type="button" key={i} aria-label={description(i)}
+        onPointerEnter={()=>setIndex(i)} onClick={()=>setIndex(i)} onFocus={()=>setIndex(i)} onBlur={()=>setIndex(null)}
+        style={{left:i*100/6+'%'}} data-active={i===active}>
+        {reference[i]!=null && <i className="fx-ref" style={{top:y(reference[i]!)+'%'}}/>}
+        {v!==null && <i style={{top:y(v)+'%'}}/>}
+        <span>{date(offset-i)}</span>
+      </button>)}
+    </div>
+  </>
 }

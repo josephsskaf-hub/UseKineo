@@ -99,9 +99,15 @@ async function trial(useBase, transform=(_,s)=>s, failLater=false,noRepeatedPoll
   if (!useBase) {
     assert.ok(cold.body.days[0].filteredVisits >= cold.body.days[0].traffic)
     assert.equal(cold.body.days[1].weekStarts,1)
+    const [today,yesterday]=cold.body.days
+    for (const key of ['first','filteredVisits','newPayers','accounts','starts','score','scored']) {
+      assert.equal(today.toTime[key],today[key],key+' at cutoff')
+    }
+    assert.equal(yesterday.toTime.starts,0,'23:59 BRT must stay outside a morning comparison')
+    assert.equal(yesterday.starts,1,'full day still counts the checkout')
     assert.ok(Number.isInteger(cold.body.days[0].visits24h))
   }
-  const legacy = {...cold.body,days:cold.body.days.map(({filteredVisits,visits24h,weekStarts,...day})=>day)}
+  const legacy = {...cold.body,days:cold.body.days.map(({filteredVisits,visits24h,weekStarts,toTime,...day})=>day)}
   return {digest:createHash('sha256').update(JSON.stringify(legacy)).digest('hex'),...db.stats,dayComputations,coldMs,warmMs,timing:cold.headers['Server-Timing']}
 }
 const runs=[]
