@@ -176,7 +176,7 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
   </>
   return <section className="fm-desk" aria-labelledby="fm-title">
     <header className="fm-title"><h1 id="fm-title">Visão geral</h1>
-      <a href="#admin-live" className="fm-online" data-admin-metric="online"><b>{pulse?.online ?? live?.online_now ?? '—'}</b> online · 5 min</a><a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório ↓</a></header>
+      <a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório ↓</a></header>
     <details className="fm-pulse" data-on={Boolean(pulse && !pulseFailed)}>
       <summary>
         <span>{pulseFailed ? 'Presença em atraso' : pulse ? 'Presença ao vivo' : 'Conectando…'}</span>
@@ -195,6 +195,11 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
     const prior = completedWeek(series, 8)
     return (
     <div className="fm-kpis" aria-label="Indicadores principais" data-business-summary="">
+      <a href="/admin/ao-vivo" data-admin-metric="online" data-fresh={Boolean(pulse && !pulseFailed)}>
+        <span>Online agora <span aria-hidden="true">↗</span></span>
+        <b>{pulse?.online ?? (liveError ? null : live?.online_now) ?? '—'}</b>
+        <small>{pulse ? 'Contas nos últimos 5 min' : pulseFailed || liveError ? 'Leitura em atraso' : live ? 'Última leitura · 5 min' : 'Conectando…'}</small>
+      </a>
       <a href="/admin/paying" data-admin-metric="mrr"><span>{business?.fromTable ? "MRR estimado" : "MRR"}</span><b>{business ? business.mrr.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</b><small>USD/mês{business?.fromTable ? ` · ${business.fromTable} por tabela` : ""}</small></a>
       <a href="/admin/paying" data-admin-metric="paying"><span>Assinantes ativos</span><b>{business?.paying.toLocaleString('pt-BR') ?? '—'}</b><small>{business?.overdue ? `${business.overdue} em atraso` : 'Planos ativos'}{business?.generatedAt && ' · '+time(business.generatedAt)}</small></a>
       <a href="/admin/paying" data-admin-metric="new" aria-label={`Novos assinantes nos últimos sete dias completos: ${recent ?? 'sem dados'}. Sete dias anteriores: ${prior ?? 'sem dados'}.`}>
