@@ -1,3 +1,4 @@
+import { SHOT_DIRECTION } from '@/lib/cinematic/shotFidelity'
 import { narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { openai } from '@/lib/openai'
 import { LANGUAGE_NAMES, type NarrationLanguage } from '@/lib/textLanguage'
@@ -320,7 +321,7 @@ export async function generateScenes(prompt: string, count = 4, visualPolicy?: V
     : 'You are a Creative Director for premium faceless YouTube Shorts. You plan scenes that feel like mini-documentaries — stunning real footage, no filler visuals.'}
 
 Your job is to return a JSON array of scene objects. Each scene object must include EXACTLY these 9 fields:
-1. "description" — cinematic shot description (~15-25 words), visual + specific + subject + setting + lighting + camera motion + mood. ${visualPolicy ? aspectSpec(visualPolicy.aspect).promptFraming : '9:16 vertical framing'}.
+1. "description" — cinematic shot description (~15-25 words), ${writerOptions?.wordsPerScene ? SHOT_DIRECTION : 'visual + specific + subject + setting + lighting + camera motion + mood.'} ${visualPolicy ? aspectSpec(visualPolicy.aspect).promptFraming : '9:16 vertical framing'}.
 2. "searchKeywords" — 2-4 concrete nouns for Pexels stock search (legacy compat). NEVER abstract words.
 3. "stockSearchQuery" — optimized Pexels search phrase (5-10 words). PREPEND a shot type to every query: "aerial drone", "close-up macro", "wide establishing", "medium shot", "low angle", or "POV". Vary across scenes. Example: "aerial drone Falcon 9 rocket launch night", "close-up macro gold coins pile", "wide establishing Great Pyramid Giza desert". The shot type narrows the search to the right camera angle AND signals visual variety to the viewer.
 4. "negativeVisualPrompt" — comma-separated list of visual elements NOT to show for this topic. Be specific.

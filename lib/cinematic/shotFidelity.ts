@@ -1,0 +1,76 @@
+// Only fixed vocabulary crosses the narration → image boundary. Keep references,
+// framing, approved wording and safety edits intact. Never paste a line of speech.
+export const SHOT_DIRECTION = 'Match the request and this exact voiceover beat. Start with one short sentence showing the requested subject, action and object. Put framing and light after it. Never substitute a generic setting or add an unrequested person. Carry the result into the next cut. Keep each returning subject’s species, markings, outfit and props tied to its owner. Respect exits, handoffs, deliberate changes and time jumps. Show the final action completing once, not a reaction in its place. For a still moment preserve stillness.'
+
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
+const actors = ['fox|raposa|zorro|zorra','dog|cachorro|cao|perro','cat|gato|gata','rabbit|coelho|conejo','girl|menina|nina','boy|menino|nino','woman|mulher|mujer','man|homem|hombre','robot|robo','squirrel|esquilo|ardilla','bear|urso|oso','bird|passaro|pajaro','capybara|capivara|carpincho','pilot|piloto']
+const items = ['umbrella|guarda-chuva|paraguas','suitcase|mala|maleta','book|livro|libro','box|caixa|caja','chest|bau|cofre','lantern|lanterna|farol','key|chave|llave','kite|pipa|cometa','ball|bola|pelota','bicycle|bicicleta','backpack|mochila','scarf|cachecol|bufanda','hat|chapeu|sombrero','jacket|jaqueta|chaqueta','collar|coleira','coat|casaco|abrigo','helmet|capacete|casco','cape|capa','raincoat|impermeable']
+const colors = ['red|vermelh[oa]|roj[oa]','blue|azul','green|verde','yellow|amarel[oa]|amarill[oa]','white|branc[oa]|blanc[oa]','black|pret[oa]|negr[oa]','purple|rox[oa]|morad[oa]','pink|rosa','orange|laranja|naranja','brown|marrom|marron']
+const english = (options: string[]) => options.map(entry => entry.split('|')[0]).join('|')
+const vocab = (options: string[]) => options.map(entry => ({ word:entry.split('|')[0], test:new RegExp('^(?:' + entry + ')$') }))
+const cast = vocab(actors), objects = vocab(items), hues = vocab(colors)
+const article = '(?:(?:a|an|the|um|uma|o|un|una|el|la) )?'
+const change = /\b(?:another|other|both|second|two|different|changes?|changed|swaps?|switches|replaces?|turns?|takes? off|puts? on|hands over|trades?|gives?|drops?|leaves?|removes?|loses?|paints?|painted|new|later|next day|before|after|meanwhile|flashback|imagines?|dreams?|without|not|never|no|missing|except|instead|if|might|would|could|wants?|tries|outr[oa]|otr[oa]|nov[oa]|nuev[oa]|dois|duas|dos|segund[oa]|troca|muda|tira|pinta|larga|deixa|perde|entrega|depois|mais tarde|nao|sem|nunca|antes|sonha|cambia|quita|deja|despues|sin|talvez|tal vez|si|se)\b|n['’]t\b|[?"“”]/i
+const guarded = /@(?:image|video|audio)|<image_ref_|https?:|(?:^|\s)(?:no|avoid) (?:extra )?(?:people|humans|characters)|\b(?:caption|reads|written|lettering|sign says|dialogue:)\b/i
+
+// An exact narrated action wins over a passive placeholder only if both subject
+// and object are already visible. No entity creation, no free-form extraction.
+const action = new RegExp('^'+article+'('+actors.join('|')+') (?:finally |finalmente )?(opens|opened|abre|abriu|abrio|closes|closed|fecha|fechou|cierra|cerro|lifts|levanta|levantou|levanto|kicks|chuta|chutou|patea|pateo) '+article+'('+items.join('|')+')[.!]?$')
+const camera = '(?:(?:close-up|medium shot|wide shot|tracking shot)(?: of |[:,] ))?'
+const passive = new RegExp('^'+camera+'(?:the |a |an )?('+english(actors)+') (?:looks at|stares at|watches|stands beside|stands by|gazes at) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little) ){0,2}('+english(items)+')[.!]?$', 'i')
+function enact(shot: string, line: string): string {
+  const requested = action.exec(line)
+  const m = passive.exec(shot)
+  if (!requested || !m) return shot
+  const actor = cast.find(t => t.test.test(requested[1]))?.word
+  const object = objects.find(t => t.test.test(requested[3]))?.word
+  if (!actor || !object || m[1].toLowerCase() !== actor || m[2].toLowerCase() !== object) return shot
+  const v = requested[2]
+  const verb = /^(open|ab)/.test(v) ? 'opens' : /^(clos|fe|ci|ce)/.test(v) ? 'closes' : /^(kick|chu|pa)/.test(v) ? 'kicks' : 'lifts'
+  if (verb === 'kicks' && object !== 'ball') return shot
+  if ((verb === 'opens' || verb === 'closes') && !['box','book','chest','suitcase','umbrella','backpack'].includes(object)) return shot
+  return shot.replace(/ (?:looks at|stares at|watches|stands beside|stands by|gazes at) /i, ' '+verb+' ')
+}
+
+// Require the same single owner and object. Never infer a change from lighting,
+// another character's wardrobe or a prop mentioned elsewhere in the story.
+const context = '(?:'+article+'('+actors.join('|')+') (?:carries|holds|opens|wears|lifts|finds|has|carrega|segura|leva|abre|usa|encontra|tem|lleva|sostiene|viste|encuentra|tiene) )?'+article
+const spokenColor = new RegExp('^'+context+'(?:('+colors.join('|')+') ('+items.join('|')+')|('+items.join('|')+') ('+colors.join('|')+'))[.!]?$')
+const same = new RegExp('^'+context+'(?:same|mesm[oa]|mism[oa]) ('+items.join('|')+')[.!]?$')
+const visualColor = new RegExp('^'+camera+'(?:(?:the |an? )?('+english(actors)+') (?:carries|holds|opens|wears|lifts|finds|has|with) )?(?:the |an? )?('+english(colors)+') ('+english(items)+')(?:(?: inside| in| at| outside) (?:a |the )?(?:cafe|office|garden|park|room|house|station|forest))?[.!]?$', 'i')
+// Only remove known camera/style wrappers for matching. Preserve every byte
+// around the action, including speech restrictions added by the provider adapter.
+const prefix = /^(?:(?:Photoreal|3D animated|Anime|Illustrated) film\. )?(?:(?:Medium shot, subject centered and clearly readable|Close-up on a telling detail of the action, shallow depth of field|Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back)\. )?/
+const suffix = /(?: (?:Warm light|Soft daylight|Natural light|Slow push-in|Shallow depth of field|Static camera)\.)*(?: Mouth closed, no speaking\.)?$/
+type Fact = { owner: string | undefined; item: string; hue: string }
+export function alignVisualFacts(shots: readonly string[], lines: readonly string[]): string[] {
+  if (shots.length !== lines.length || !lines.every(l => typeof l === 'string')) return [...shots]
+  let prior: Fact | undefined
+  return shots.map((original, i) => {
+    const line = fold(lines[i])
+    const last = prior
+    prior = undefined
+    if (!line || change.test(line) || guarded.test(original)) return original
+    const start = prefix.exec(original)?.[0].length ?? 0
+    const end = suffix.exec(original)?.index ?? original.length
+    const subject = original.slice(start, end)
+    const rewrap = (value: string) => original.slice(0, start) + value + original.slice(end)
+    if (!subject || change.test(subject)) return original
+    const seen = visualColor.exec(subject)
+    if (!seen) return rewrap(enact(subject, line))
+    const m = spokenColor.exec(line)
+    const back = same.exec(line)
+    if (!m && !back) return original
+    const owner = cast.find(t => t.test.test(m?.[1] ?? back?.[1] ?? ''))?.word
+    const item = objects.find(t => t.test.test(m?.[3] ?? m?.[4] ?? back?.[2] ?? ''))?.word
+    if (!item || item !== seen[3].toLowerCase() || owner !== seen[1]?.toLowerCase()) return original
+    const hue = m ? hues.find(t => t.test.test(m[2] ?? m[5]))?.word
+      : last && last.item === item && last.owner === owner ? last.hue : undefined
+    if (!hue) return original
+    prior = {owner, item, hue}
+    const old = seen[2]
+    if (hue === old.toLowerCase()) return original
+    const replacement = /^[A-Z]/.test(old) ? hue[0].toUpperCase()+hue.slice(1) : hue
+    return rewrap(subject.replace(old, replacement))
+  })
+}

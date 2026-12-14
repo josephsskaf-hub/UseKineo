@@ -1,3 +1,4 @@
+import { alignVisualFacts } from '@/lib/cinematic/shotFidelity'
 // Trial only. Submit once and return the queue receipt; status polls rendering, never birth.
 import { KLING4_TRIAL_COST_USD } from '@/lib/kling4TrialBudget'
 import { narrationWordCount } from '@/lib/textLanguage'
@@ -314,7 +315,12 @@ export function comQuadroUnicoSemDivisao0512(prompt: string, voiceover?: string)
 export function buildKling4TrialInput(
   prompts: readonly string[], approvedStills: readonly (string | null)[] = [], timing?: Kling4TrialTiming,
 ) {
-  const envio = montarKling4TrialInput(prompts, approvedStills, timing)
+  // Align text before either provider builds its wire format. Never repaint a reference.
+  const align = timing && !timing.fixedCharacter && !timing.referenciaUnica && !approvedStills.some(Boolean) &&
+    kling4TrialClipTotal(timing.clipSeconds) === 15 && timing.voiceovers.length === prompts.length
+  const visuals = align ? alignVisualFacts(prompts, timing.voiceovers).map((s,i) =>
+    s !== prompts[i] && Array.from(s).length > KLING4_TETO_DO_PLANO ? prompts[i] : s) : prompts
+  const envio = montarKling4TrialInput(visuals, approvedStills, timing)
   if (timing?.papelVisual2411) {
     // Presence and reference selection require the original names. Only edit text in the final payload.
     for (const plano of envio.input.multi_prompt as Array<{ prompt: string }>) plano.prompt = timing.papelVisual2411(plano.prompt)
