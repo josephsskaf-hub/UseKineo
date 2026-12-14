@@ -1,3 +1,4 @@
+import FilmBreadcrumb from '@/components/seo/FilmBreadcrumb'
 import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import YouTubeShortsPolicies from '@/components/seo/YouTubeShortsPolicies'
@@ -12,6 +13,7 @@ import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
+import { TIER_PRICES } from '@/lib/checkoutPricing'
 import { STARTER_MONTH } from '@/lib/marketingPrice'
 import AffiliateLandingContext from '@/components/AffiliateLandingContext'
 import {
@@ -51,7 +53,7 @@ const FAQ = [
   },
   {
     q: 'How do I remove the Kineo watermark?',
-    a: 'Paid plans unlock clean MP4 exports. Starter is ' + STARTER_MONTH + ', charged in USD worldwide. The free Fast workflow keeps a Kineo watermark.',
+    a: 'Paid plans unlock clean MP4 exports. Starter is ' + STARTER_MONTH + ' at the US reference price. Trial exports include a Kineo watermark.',
   },
   {
     q: 'Which faceless video formats can I make?',
@@ -107,9 +109,9 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
     description: 'AI faceless video generator that turns one topic into a narrated vertical Short.',
     offers: {
       '@type': 'Offer',
-      price: '0',
+      price: String(TIER_PRICES.starter.usd),
       priceCurrency: 'USD',
-      description: ft(OFFER, 'Up to three watermarked Fast videos every 24 hours without a credit card.', OFFER.copy.sentence),
+      description: 'Monthly Starter plan with clean MP4 exports.',
     },
     featureList: [
       'Topic-to-video generation',
@@ -133,6 +135,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
 
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+      <FilmBreadcrumb name="Faceless video generator" path="/faceless-video-generator" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
@@ -195,7 +198,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
         </div>
         {!heroV2 && (
           <p style={{ fontSize: 13, color: '#2997ff', fontWeight: 750, margin: '12px 0 0' }}>
-            Free Fast videos include a Kineo watermark. Paid plans unlock clean exports.
+            Trial films have a watermark. Paid plans unlock clean MP4 exports.
           </p>
         )}
 
@@ -259,7 +262,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
 
         <h2 style={h2}>Transparent free and paid output</h2>
         <p style={p}>
-          {ft(OFFER, 'New accounts can test the complete Fast workflow with up to three watermarked videos every 24 hours and no credit card.', OFFER.copy.sentence)} Starter costs {STARTER_MONTH}, charged in USD worldwide, and unlocks clean MP4 exports. Cancel anytime.
+          {ft(OFFER, 'New accounts can test the complete Fast workflow with up to three watermarked videos every 24 hours and no credit card.', OFFER.copy.sentence)} Starter costs {STARTER_MONTH} at the US reference price, and unlocks clean MP4 exports. Cancel anytime.
         </p>
         <p style={p}>
           Compare related workflows: <Link href="/free-ai-shorts-generator" style={{ color: '#2997ff' }}>free AI Shorts generator</Link>, <Link href="/ai-video-generator/for/text-to-video" style={{ color: '#2997ff' }}>text to video</Link>, and <Link href="/alternatives" style={{ color: '#2997ff' }}>Kineo alternatives and comparisons</Link>.
@@ -277,7 +280,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
 
         <div style={{ marginTop: 44, textAlign: 'center', background: 'radial-gradient(circle at 50% 0%, rgba(41,151,255,0.14), #0c0c0e 70%)', border: '1px solid rgba(41,151,255,0.25)', borderRadius: 18, padding: '34px 22px' }}>
           <div style={{ fontSize: 'clamp(1.3rem, 4vw, 1.85rem)', fontWeight: 900 }}>Create the first faceless video now.</div>
-          <p style={{ color: '#86868b', margin: '8px 0 18px' }}>One topic, no camera, no source footage. Your first film starts at $1.</p>
+          <p style={{ color: '#86868b', margin: '8px 0 18px' }}>Start with a topic or paste a script. Review your film settings and credit cost before generating.</p>
           <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="final" style={{ background: '#f5f5f7', color: '#000', fontWeight: 850, padding: '14px 30px', borderRadius: 980, textDecoration: 'none' }}>
             Generate my video
           </OrganicCtaLink>

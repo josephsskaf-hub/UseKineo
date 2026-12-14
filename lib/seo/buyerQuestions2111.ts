@@ -2,7 +2,7 @@ import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { STANDARD_FILM_NAME } from './citacoesRotina1711'
+import { STANDARD_PLAN_LABEL as STANDARD_FILM_NAME } from './citacoesRotina1711'
 export const BUYER_BATCH2_DATE = '2026-11-21'
 export const BUYER_BATCH2_QUESTIONS = [
   "best faceless video AI for a YouTube channel?",

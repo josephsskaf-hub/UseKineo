@@ -56,7 +56,9 @@ export default function CitableHubShell({
   faqs: { q: string; a: string }[]
   children: ReactNode
 }) {
-  const related = Object.values(HUB_PAGES).filter((p) => p.path !== path)
+  const related = Object.values(HUB_PAGES).filter((p) => p.path !== path).map(p =>
+    p === HUB_PAGES.oneplace ? { path: '/cheapest-ai-shorts-maker', label: 'Compare current film costs' } : p
+  )
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(faqJsonLd(faqs)) }} />

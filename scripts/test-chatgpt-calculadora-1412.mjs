@@ -50,3 +50,16 @@ for (const seconds of [15, 35, 60, 90]) {
 }
 assert.doesNotMatch(source('app/cheapest-ai-shorts-maker/ShortCostCalculator.tsx'), /MiniMax|cinematic_h3/i)
 console.log('PASS first actual source, legacy bookmarks, monthly volume and calculator catalogue')
+
+const { planosPorFilmeTexto0511 } = load('lib/seo/paginasCitadas0511.ts')
+const { TRAFFIC_CITATIONS } = load('lib/seo/trafficCitation2310.ts')
+const { buyCreatorCopy } = load('lib/growth/buyCreatorOffer.ts')
+for (const copy of [
+  planosPorFilmeTexto0511(false), planosPorFilmeTexto0511(true),
+  TRAFFIC_CITATIONS.text, TRAFFIC_CITATIONS.horror,
+  ...['en', 'pt', 'es'].flatMap(lang => [buyCreatorCopy(lang), buyCreatorCopy(lang, false, 'off')]),
+]) {
+  assert.ok(copy)
+  assert.doesNotMatch(JSON.stringify(copy), /MiniMax|H3 Turbo/i)
+}
+console.log('PASS credit tables, Creator copy and organic answers')

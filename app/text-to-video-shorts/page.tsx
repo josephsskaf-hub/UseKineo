@@ -1,3 +1,4 @@
+import FilmBreadcrumb from '@/components/seo/FilmBreadcrumb'
 import { BuyerBatch2Lead, BuyerBatch2Details } from '@/components/seo/BuyerQuestions2111'
 import { buyerBatch2 } from '@/lib/seo/buyerQuestions2111'
 import { BuyerLead2011, BuyerDecision2011 } from '@/components/seo/BuyerDecision2011'
@@ -160,6 +161,7 @@ export default function TextToVideoShortsPage() {
 
   return (
     <main data-idea-first={heroV2 ? "text-video" : undefined} className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+      <FilmBreadcrumb name="Text to YouTube Shorts" path="/text-to-video-shorts" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
       {heroV2 && <style dangerouslySetInnerHTML={{ __html: IDEA_FIRST_CSS + ARRIVAL_CSS }} />}

@@ -7,7 +7,7 @@ import { buyerBatch2Review } from './buyerQuestions2111'
 // A data só anda quando o conteúdo anda: a mesma constante assina a linha "Updated" das páginas e o <lastmod> do mapa do site, e o cron de
 // IndexNow avisa o Bing na primeira hora depois do deploy. Guardião: scripts/test-paginas-citadas-0511.mjs.
 import { buyerReviewDate2011 } from './buyerAnswers2011'
-import { STANDARD_FILM_NAME, CITACOES_ROTINA_DATE, CITACOES_ROTINA_PATHS } from './citacoesRotina1711'
+import { STANDARD_PLAN_LABEL as STANDARD_FILM_NAME, CITACOES_ROTINA_DATE, CITACOES_ROTINA_PATHS } from './citacoesRotina1711'
 import { ANNUAL_DISCOUNT_PERCENT, TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch'

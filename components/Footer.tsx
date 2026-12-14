@@ -116,6 +116,8 @@ const navGroups: { title: string; links: { href: string; label: string; costCalc
       // {children}, não texto JSX — a entidade HTML sairia na tela como texto.
       { href: '/facts', label: 'Kineo facts & numbers (citable)' },
       { href: '/free-ai-shorts-generator', label: 'Free AI Shorts generator' },
+      { href: '/free-ai-shorts/cartoon', label: 'Cartoon Shorts' },
+      { href: '/ai-kids-cartoon-videos', label: 'Cartoon characters and stories' },
       { href: '/faceless-video-generator', label: 'Faceless video generator' },
       // KINEO-VISIBILIDADE-CHATGPT-2026-10-06 — as páginas citáveis (preço por vídeo, data, FAQ) nascem com link de todo rodapé.
       { href: '/faceless-youtube-shorts-generator', label: 'AI faceless YouTube Shorts generator' },

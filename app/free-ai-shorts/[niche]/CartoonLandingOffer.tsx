@@ -14,6 +14,7 @@ import { KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCa
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 
 const CARTOON_LANDING_CAMPAIGN = 'push63_niche_cartoon'
+const LUMI_STORY = 'Lumi, a little orange fox in a green cape, follows a trail of fireflies. When her lantern goes dark, they gather inside it and light her way home.'
 const FILM_IDEA_LIMIT = 1000
 const CARTOON_OPENING_FREE_LEAD = publicFreeFirstFilmOfferSentence('en')
 const TIER_NAMES = { starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const
@@ -79,13 +80,14 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
   const [offer, setOffer] = useState<Offer | null>(null)
   const [tracking, setTracking] = useState('')
   const [ready, setReady] = useState(false)
-  const [draftIdea, setDraftIdea] = useState<{ text: string; owner: typeof actor } | null>(null)
+  const [draftIdea, setDraftIdea] = useState<{ text: string; owner: typeof actor; lumi: boolean } | null>(null)
   const idea = draftIdea && (draftIdea.owner === actor || (draftIdea.owner === undefined && actor === null)) ? draftIdea.text : ''
-  const setIdea = (text: string) => setDraftIdea({ text, owner: actor })
+  const lumi = Boolean(idea.trim() && draftIdea?.lumi)
+  const setIdea = (text: string, useLumi = false) => setDraftIdea({ text, owner: actor, lumi: useLumi && Boolean(text.trim()) })
   const [issue, setIssue] = useState('')
 
-  function chooseStoryIdea(suggestion: string) {
-    setIdea(suggestion)
+  function chooseStoryIdea(suggestion: string, useLumi = false) {
+    setIdea(suggestion, useLumi)
     setIssue('')
     document.getElementById('niche-cartoon-idea')?.focus()
   }
@@ -138,7 +140,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
   }
 
   function open(event: MouseEvent<HTMLAnchorElement>, destination: Destination, position: 'primary' | 'secondary') {
-    void trackEvent('organic_cta_clicked', { source: CARTOON_LANDING_CAMPAIGN, placement: `cartoon_${destination}`, destination: href(destination).split('?')[0], cta_position: position })
+    void trackEvent('organic_cta_clicked', { source: CARTOON_LANDING_CAMPAIGN, placement: `cartoon_${destination}`, destination: href(destination).split('?')[0], cta_position: position, ...(lumi ? { variant: 'lumi_1412' } : {}) })
     const text = idea.trim() ? idea : destination === 'film' ? ideas[0] : ''
     if (!text) return
     event.preventDefault()
@@ -155,7 +157,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
       } else {
         if (actor === undefined) { setIssue('We’re checking your session. Try again in a moment.'); return }
         const ref = crypto.randomUUID()
-        if (!saveCartoonReturn(ref, actor, { idea: text, ideaId: null, character: 'leo', language: 'en', duration: seconds, captions: true, stage: 'idle', script: '', caption: '' })) throw new Error('Draft unavailable')
+        if (!saveCartoonReturn(ref, actor, { idea: text, ideaId: null, character: lumi ? 'lumi' : 'leo', language: 'en', duration: seconds, captions: true, stage: 'idle', script: '', caption: '' })) throw new Error('Draft unavailable')
         const draft = new URLSearchParams({ draft: ref })
         if (destination === 'cartoon') draft.set('volta', '1')
         window.location.assign(href(destination, draft))
@@ -185,7 +187,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">
-            <textarea id="niche-cartoon-idea" rows={1} value={idea} placeholder="e.g. A tiny dinosaur hears music at bedtime…" aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value); setIssue('') }} />
+            <textarea id="niche-cartoon-idea" rows={1} value={idea} placeholder="e.g. A tiny dinosaur hears music at bedtime…" aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value, lumi); setIssue('') }} />
             {offer?.eligible === false ? (
               <a className="niche-cartoon-primary" href={href('cartoon')} onClick={event => open(event, 'cartoon', 'primary')}>Open Cartoon editor →</a>
             ) : (
@@ -195,6 +197,10 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
             )}
           </div>
         </div>
+        {example.id === 'raposa-lanterna' && !idea.trim() && (
+          <button type="button" disabled={!ready} style={{ minHeight: 44, cursor: 'pointer', color: '#fff', background: '#16191bdb', border: '1px solid #ffffff60', padding: '8px 16px', borderRadius: 24, font: 'inherit' }} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Try Lumi’s story →</button>
+        )}
+        {lumi && <p className="nc-trust">Lumi the fox · Edit her story above.</p>}
         <LiveStatsBadge filmsOnly style={{ color: '#fff' }} />
         <div className="nc-trust" aria-live="polite">
           {offer?.eligible === true && <p><strong>Your first {TRIAL_FREE_FILM_SECONDS} s is free as a cartoon-style film; the full Cartoon editor is on paid plans.</strong> Watermarked, no card needed.</p>}
@@ -206,7 +212,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
     <div className="nc-below">
       <p className="nc-below-heading">Full Cartoon editor, plans &amp; ready story ideas</p>
       {offer?.eligible === true && <p>For a single cartoon, make your first {TRIAL_FREE_FILM_SECONDS}-second film free. This offer is for eligible accounts in Film (watermarked, no credit card).</p>}
-      <p>Generating in the Cartoon editor uses paid plan credits.</p>
+      <p>A {seconds}-second story in the Cartoon editor uses {cartoonCost} paid credits. Choose a character, edit the script and review it before generating.</p>
       {price && tier && <p><strong>{TIER_NAMES[tier]} · {price} {offer?.currency.toUpperCase()}/month</strong> at the regular monthly price. It includes enough credits for a {seconds}-second cartoon.</p>}
       <p id="niche-cartoon-length">Cartoon accepts up to {KIDS_IDEA_MAX_CHARS} characters. Film accepts up to {FILM_IDEA_LIMIT} from this page.</p>
       <div className="niche-cartoon-actions">

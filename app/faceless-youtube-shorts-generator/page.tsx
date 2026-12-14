@@ -15,11 +15,13 @@ import { AFTER_THE_FILM_FACT, NOT_A_FIT } from '@/lib/kineoFacts'
 import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { money, usd } from '@/lib/seo/engineCitation'
-import { BASE, HUB_PAGES, HUB_REVIEWED_DAY, HUB_REVIEWED_MONTH, hubEngine, hubEngines, hubPlans } from '@/lib/seo/citableHubPages'
+import { BASE, HUB_PAGES, hubEngine, hubPlans } from '@/lib/seo/citableHubPages'
 import { FACELESS_DESCRIPTION_1510, FACELESS_TITLE_1510 } from '@/lib/seo/bingSeo1510' // KINEO-BING-SEO-1510
 
 export const dynamic = 'force-static'
 
+const HUB_REVIEWED_DAY = '14 December 2026'
+const HUB_REVIEWED_MONTH = 'December 2026'
 const PAGE = HUB_PAGES.faceless
 const CAMPAIGN = 'seo_hub_faceless_shorts'
 // KINEO-BING-SEO-1510 — o Bing acusou título longo (92) e description longa (167). O mês e o domínio saem do título (o mês
@@ -37,10 +39,13 @@ export const metadata: Metadata = {
 }
 
 export default function FacelessYouTubeShortsGeneratorPage() {
-  const engines = hubEngines()
+
   const plans = hubPlans()
   const starter = plans[0]
-  const base = hubEngine('seedance') ?? engines[0]
+  const referenceEngine = hubEngine('seedance')
+  if (!referenceEngine) return <Link href="/pricing">See current film plans and credits</Link>
+  const base = { ...referenceEngine, name: 'Standard', path: '/ai-video-generator/for/text-to-video' }
+  const engines = [base]
   const reference = base.geo.reference
   const film60 = base.geo.rows.film60
   const signupHref = buildEngineLandingSignupHref({ engine: base.param, campaign: CAMPAIGN })
@@ -74,7 +79,7 @@ export default function FacelessYouTubeShortsGeneratorPage() {
     },
     {
       q: 'How long does it take?',
-      a: `${base.geo.turnaround}.`,
+      a: 'Generation time depends on length, the queue and retries. Check progress in the editor.',
     },
   ]
 
@@ -85,8 +90,9 @@ export default function FacelessYouTubeShortsGeneratorPage() {
         <OrganicCtaLink href={`/pricing?intent_campaign=${CAMPAIGN}#plans`} source={CAMPAIGN} placement="hero_plans" style={HUB_SECONDARY}>See plans →</OrganicCtaLink>
       </div>
 
+      <p><Link href="/cheapest-ai-shorts-maker">Compare Standard and Kling 4.0 for your monthly output →</Link></p>
       <BuyerBatch2Details page="cost" />
-      <HubSection id="hub-price" title="Price per faceless Short, by model">
+      <HubSection id="hub-price" title="Standard film cost and monthly capacity">
         <HubTable minWidth={720}>
           <thead>
             <tr style={{ background: 'rgba(255,255,255,0.04)' }}>
@@ -123,7 +129,7 @@ export default function FacelessYouTubeShortsGeneratorPage() {
         <ol style={{ margin: 0, paddingLeft: 20, color: '#d2d2d7', lineHeight: 1.75, fontSize: '0.95rem' }}>
           <li>Type a topic (“why the Titanic sank in 2 hours 40 minutes”) or paste your script.</li>
           <li>Pick a model and a length. Narration is available in {NARRATION_LANGUAGES.length} languages.</li>
-          <li>{base.geo.howStep3}</li>
+          <li>Review the format and credit cost, then generate and check the finished Short.</li>
         </ol>
         <p style={{ margin: '12px 0 0', color: '#d2d2d7', lineHeight: 1.65, fontSize: '0.95rem' }}>{`${AFTER_THE_FILM_FACT.claim} ${AFTER_THE_FILM_FACT.season.cost}`}</p>
       </HubSection>

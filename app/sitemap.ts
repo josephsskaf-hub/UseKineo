@@ -219,6 +219,8 @@ function applyShortFilmSealLastmod(entries: MetadataRoute.Sitemap): MetadataRout
     const reviewed = [
       '/ai-video-generator', '/ai-video-generator/for/text-to-video',
       '/ai-video-generator/for/story-videos', '/faceless-video-generator',
+      '/text-to-video-shorts', '/free-ai-shorts/cartoon', '/free-ai-shorts/horror',
+      '/ai-kids-cartoon-videos', '/faceless-youtube-shorts-generator',
       '/cheapest-ai-shorts-maker', '/shorts-money-calculator', '/how-much-do-youtube-shorts-pay',
     ].includes(path) ? new Date('2026-12-14T21:59:00Z') : tablePaths.has(path) ? tableReviewed : editorialPaths.has(path) ? editorialReviewed : paths.has(path) ? sealReviewed : null
     if (!reviewed) return entry

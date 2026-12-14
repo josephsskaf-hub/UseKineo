@@ -1,3 +1,4 @@
+import FilmBreadcrumb from '@/components/seo/FilmBreadcrumb'
 import ArrivalFold from '@/components/seo/ArrivalFold'
 import { BuyerBatch2Lead, BuyerBatch2Details } from '@/components/seo/BuyerQuestions2111'
 // #478 — Programmatic SEO landing pages per niche. Targets long-tail, high-intent
@@ -631,6 +632,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
 
   return (
     <main className={PAGINA_CLARA_CLASSE + (isHorror ? ' kpl-citation-format-2411' : '')} data-cartoon-landing={isCartoon ? '' : undefined} style={{ minHeight: '100vh', background: isHorror ? 'var(--cfh-bg)' : PAGINA_CLARA_FUNDO, color: isHorror ? 'var(--kpl-text)' : '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+      {(isCartoon || isHorror) && <FilmBreadcrumb name={n.h1} path={`/free-ai-shorts/${params.niche}`} />}
       {isCartoon && <style>{'.kpl[data-cartoon-landing] .kpc-caixa{display:none}'}</style>}
       <PaginaClaraTopo primaryAction={isCartoon ? { href: '#cartoon-idea', label: 'Make a cartoon' } : undefined} />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       {isHorror && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}

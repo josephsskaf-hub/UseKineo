@@ -260,7 +260,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           </div>
         </section>
 
-        {example && <p style={{ marginBlock: 24 }}><Link href={story ? '/ai-video-generator/for/text-to-video' : '/ai-video-generator/for/story-videos'}>{story ? 'Start from a script' : 'Try a short story'}</Link> · <Link href="/cheapest-ai-shorts-maker">Calculate film costs</Link></p>}
+        {example && <p style={{ marginBlock: 24 }}><Link href={story ? '/ai-video-generator/for/text-to-video' : '/ai-video-generator/for/story-videos'}>{story ? 'Start from a script' : 'Try a short story'}</Link>{story && <> · <Link href="/free-ai-shorts/cartoon">Try Lumi’s cartoon story</Link></>} · <Link href="/cheapest-ai-shorts-maker">Calculate film costs</Link></p>}
 
         {p.competitor && (
           <section style={{ marginTop: 36, ...card, padding: 18 }}>

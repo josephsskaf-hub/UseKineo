@@ -1,6 +1,6 @@
 import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212'
 import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
-import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
+import { STANDARD_PLAN_LABEL as STANDARD_FILM_NAME } from './citacoesRotina1711'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { STARTER_CREDITS, STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
 import { TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
@@ -21,7 +21,7 @@ const trialPrice = 'Free trial in supported countries'
 const paidPrice = `Starter: ${price} reference; Brazil pays in BRL at checkout`
 const timing = 'Varies by film length and selected engine'
 const trialRow = (output: string): string[] => [output, `${TRIAL_FREE_FILM_SECONDS} s requested; ${FREE_FILM_ENGINE_NAME}`, timing, trialPrice, trialCredits] // KINEO-LLMS-K4-2910
-const paidRow = (output: string): string[] => [output, `60 s requested; ${STANDARD_FILM_NAME}`, timing, paidPrice, paidCredits]
+const paidRow = (output: string): string[] => [output, `60 s requested · ${STANDARD_FILM_NAME}`, timing, paidPrice, paidCredits]
 const paidVertical15 = standardFilm15Offer(15, '9:16')
 const standard15 = standardFilm15PricingSentence0212()
 const clean = 'Paid plans provide clean MP4 downloads. The trial film has a watermark.'

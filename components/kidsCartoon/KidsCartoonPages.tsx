@@ -1,3 +1,5 @@
+import FilmBreadcrumb from '@/components/seo/FilmBreadcrumb'
+import { creditCostForDuration } from '@/lib/credits/engineCost'
 // KINEO-BEBE-QUE-FALA-2010 — as páginas públicas do "AI Kids Cartoon Stories": /ai-kids-cartoon-videos (EN) e
 // /desenho-infantil-3d-com-ia (PT, hreflang nos dois). Mesma linguagem das páginas do UGC (UGC_PAGE_CSS de components/ugc/UgcPages.tsx):
 // o que é, 3 passos, os 6 personagens, o exemplo real (o curta de teste nota 10, render 4f6c8a40), FAQ honesta e o botão.
@@ -191,6 +193,7 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
   return (
     <main className="kug" lang={pt ? 'pt-BR' : 'en'} data-paginas-kids={PAGINAS_KIDS_MARK}>
       <style dangerouslySetInnerHTML={{ __html: isSiteNovoPublicSeoActive() ? cssBase + '\n' + SEO_LUZ_STYLE_CSS : cssBase }} />
+      <FilmBreadcrumb name={c.h1} path={path} />
       {ld(faqLd)}{ld(howToLd)}
       <PublicSiteHeader currentPath={path} />
       <div className="kug-wrap">
@@ -206,7 +209,7 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
               <KidsCtaLink className="kug-cta" campaign={campaign} placement="hero">{pt ? c.cta : 'Open the paid Cartoon editor'} <span aria-hidden="true">→</span></KidsCtaLink>
               <a className="kug-link" href="#how">{c.how}</a>
             </div>
-            <p className="kug-note">{c.note}</p>
+            <p className="kug-note">{pt ? c.note : <>Review the story before using paid Cartoon credits. 15 s · {creditCostForDuration('cinematic_ai', true, 15)} credits. 35 s · {creditCostForDuration('cinematic_ai', true, 35)} credits.</>}</p>
             <p className="kug-reviewed">{c.reviewed} {PAGINAS_KIDS_REVIEWED_ISO}</p>
           </div>
           <figure className="kug-media" style={{ margin: 0 }}>
