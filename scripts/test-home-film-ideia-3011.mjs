@@ -114,6 +114,14 @@ assert.equal(reader.editorBackRef('/signup?redirect=https%3A%2F%2Fexample.invali
 assert.equal(reader.editorBackRef(signup.pathname+signup.search,'cartoon'),null)
 assert.equal(config(accountUrl,true,true,[]).mount(),'','URL alone is insufficient')
 
+// Back may reuse the pre-signup document while restoring the new address.
+const cached = config('/create/film',true,true,originalTab)
+window.location = new URL(accountUrl,'https://local.invalid')
+assert.equal(cached.mount(),idea,'cached guest document restores the draft from history')
+const unrelated = config('/create/film',true,true,[])
+window.location = new URL(accountUrl,'https://local.invalid')
+assert.equal(unrelated.mount(),'','cached guest document still requires the original tab')
+
 assert.ok(pending, 'registration transfer is shared with a new tab in the same browser')
 assert.equal(homeFilmDraftFromPath('/create/cartoon?draft=' + draftId + '&volta=1'), undefined)
 assert.equal(homeFilmDraftFromPath('/create/film?volta=1'), undefined)

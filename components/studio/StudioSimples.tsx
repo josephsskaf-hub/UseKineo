@@ -28,6 +28,7 @@ import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
+import { homeFilmDraftFromPath } from '@/lib/create/homeFilmSignupReceipt'
 import { filmSignup, editorBackRef, tagGuestEditor, pendingHomeFilm, restoreFilm, type FilmEntry } from '@/lib/create/publicEditor'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
@@ -281,25 +282,30 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       setTexto('')
     }
     if (!entry) return
-    if (entry.draftId && actor === undefined) return
-    if (entry.draftId && entry.visitor && (actor !== null || typedInEditor.current)) return
+    // Back may reuse the original document from before replaceState.
+    // For guests only, read the opaque return id from the restored address.
+    const draftId = entry.visitor && typeof window !== 'undefined' && window.location?.pathname === '/create/film'
+      ? homeFilmDraftFromPath('/create/film' + window.location.search) ?? entry.draftId
+      : entry.draftId
+    if (draftId && actor === undefined) return
+    if (draftId && entry.visitor && (actor !== null || typedInEditor.current)) return
     // Back may reopen the same signup URL. The owner's newer edits win for that exact return.
     const checkoutParam = CHECKOUT_EDITOR_RETURN_1112 && typeof window !== 'undefined' ? new URLSearchParams(window.location?.search).get('checkout_return') : null
     const checkoutId = checkoutParam ?? undefined
     const libraryReturn = !entry.visitor && actor && !typedInEditor.current && typeof window !== 'undefined' && window.location?.pathname === '/create/film'
       ? takeLibraryFilmDraft(actor, checkoutId) : null
     // The Home handoff consumed its hash above. Discard the older Library return for this URL.
-    if (libraryReturn && homeIdea.current && !checkoutId && !entry.draftId) return
+    if (libraryReturn && homeIdea.current && !checkoutId && !draftId) return
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
-    if (!libraryReturn && entry.draftId && entry.draftId === restoredDraft.current) return
-    const saved = libraryReturn ?? (entry.draftId
-      ? restoreFilm(entry.draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(entry.draftId) : null)
+    if (!libraryReturn && draftId && draftId === restoredDraft.current) return
+    const saved = libraryReturn ?? (draftId
+      ? restoreFilm(draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(draftId) : null)
       : null)
     if (!saved) {
-      if (entry.draftId && !ideiaInicial?.trim() && !homeIdea.current) setAviso('This draft has expired or is unavailable in this tab.')
+      if (draftId && !ideiaInicial?.trim() && !homeIdea.current) setAviso('This draft has expired or is unavailable in this tab.')
       return
     }
-    restoredDraft.current = entry.draftId
+    restoredDraft.current = draftId
     if (saved.homeHandoff || libraryReturn) homeIdeaActor.current = actor
     setAviso(saved.duration > MAX_NEW_FILM_SECONDS ? 'New films are available up to 60 s. Review the duration before generating.' : entry.adjustment || null)
     touched.current = true
