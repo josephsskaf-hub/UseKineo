@@ -1,3 +1,4 @@
+import { retiredVideoModel } from './cinematic/newFilmPolicy'
 import { FAL_SUBMIT_RATE_LIMIT, rateLimitWaitMs, sleep } from '@/lib/rateLimit'
 import { entradaSemConviteDeLetreiro } from '@/lib/semConviteDeLetreiro' // KINEO-H3-LETREIRO-0611
 import { veoDesligado } from '@/lib/veoDesligado' // KINEO-VEO-DESLIGA-1711
@@ -48,6 +49,9 @@ export async function submitFalQueueOnce(
   onPost?: () => void,
 ): Promise<string> {
   // KINEO-VEO-DESLIGA-1711 — endereço do Veo depois de 17/11: recusa LOCAL e explícita (sem POST, nada enfileirado, nada cobrado).
+  if (retiredVideoModel(model) && /video|recast|hailuo|\/h3/i.test(model)) {
+    throw new FalQueueSubmitError('Video model retired', { ambiguous: false, status: 410 })
+  }
   if (veoDesligado(model, Date.now())) {
     throw new FalQueueSubmitError(`veo_fal_desligado: ${model} was shut down by the provider on 2026-11-17`, { ambiguous: false, status: 410 })
   }

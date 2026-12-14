@@ -24,11 +24,13 @@ const system = [
   'Flag unexplained changes only. A cut, a camera move, an intentional transformation, a new character or an object out of view are not defects.',
   'Check unexpected bars, blur padding, black frames, anatomy, unreadable captions, frozen repeats. Ignore watermarks. Do not judge audio.',
   'Trace ONE lead across every frame. hats is a string of length seen: 1 = headwear visible, 0 = clearly bare, ? = head hidden or uncertain.',
+  'outfits is one symbol per frame. Assign A-L to distinct outfits of that same lead, including headwear style and colour, coat and apron. Use ? when uncertain. Keep the same letter through cuts and room changes. Never reset clothing for a location change.',
+  'costumeChanges is an array of frame indices (1-based) only where the script explicitly calls for a wardrobe change.',
   'rooms is a string of length seen: label each distinct location of that lead A-L in order of appearance. Reuse letters on return. Use ? for cutaways, close-ups without context, other cast or uncertain.',
   'resets is an array of 1-based indices starting a new segment ONLY after a scripted return, headwear change or explicit time shift. Do not reset on ordinary cuts.',
   'padding is one symbol per frame: 1 when the picture is inset with visible blurred duplicate bands or matte bars, 0 for full bleed, ? if unclear. Exclude natural blur and captions.',
   'Check ordering: no premature light, open door, revealed treasure or payoff before the corresponding action. Use prop for early state changes.',
-  'Return JSON only: {"seen":8,"hats":"?11?111?","rooms":"AA?BBB??","padding":"00000000","resets":[],"visual_tenths":85,"findings":[]}.',
+  'Return JSON only: {"seen":8,"outfits":"?AA?AAA?","costumeChanges":[],"hats":"?11?111?","rooms":"AA?BBB??","padding":"00000000","resets":[],"visual_tenths":85,"findings":[]}.',
   'seen = number of frames inspected. visual_tenths is integer 0-100 for visual quality: 95+ outstanding, 80 solid, 60 distracting errors, 30 broken.',
   'Use 1-based frame indices. Compare earlier and later frames for changes. For isolated defects use the same index twice. With no visible defect return an empty findings array. Codes: ' + issues.join(', '),
 ].join(' ')
@@ -36,12 +38,15 @@ const system = [
 // One symbol per sampled frame. Unknown or occluded views are not evidence.
 // A scripted on-screen move/reset begins a new continuity segment.
 function compareTrace(r: Record<string, unknown>, count: number): Finding[] | null {
-  const { hats, rooms, resets, padding } = r
+  const { hats, rooms, resets, padding, outfits, costumeChanges } = r
   if (typeof hats !== 'string' || hats.length !== count || !/^[01?]+$/.test(hats) ||
       typeof padding !== 'string' || padding.length !== count || !/^[01?]+$/.test(padding) ||
       typeof rooms !== 'string' || rooms.length !== count || !/^[A-L?]+$/.test(rooms) ||
       !Array.isArray(resets) || resets.some(i => !Number.isInteger(i) || i < 2 || i > count)) return null
+  if (typeof outfits !== 'string' || outfits.length !== count || !/^[A-L?]+$/.test(outfits) ||
+      !Array.isArray(costumeChanges) || costumeChanges.some(i => !Number.isInteger(i) || i < 2 || i > count)) return null
   const found: Finding[] = []
+  let previousOutfit = -1
   const seen = new Map<string,number>()
   let prevHat = -1, prevRoom = ''
   for (let i = 0; i < count; i++) {
@@ -49,6 +54,13 @@ function compareTrace(r: Record<string, unknown>, count: number): Finding[] | nu
       found.push({code:'framing',from:i+1,to:i+2})
     }
     if (resets.includes(i + 1)) { prevHat = -1; prevRoom = ''; seen.clear() }
+    if (costumeChanges.includes(i + 1)) { previousOutfit = -1; prevHat = -1 }
+    if (outfits[i] !== '?') {
+      if (previousOutfit >= 0 && outfits[i] !== outfits[previousOutfit]) {
+        found.push({ code:'costume', from:previousOutfit+1, to:i+1 })
+      }
+      previousOutfit = i
+    }
     if (hats[i] !== '?') {
       if (prevHat >= 0 && hats[i] !== hats[prevHat]) found.push({code:'costume',from:prevHat+1,to:i+1})
       prevHat = i

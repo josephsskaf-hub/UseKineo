@@ -41,25 +41,29 @@ export function repairDirections(prompts: string[], lines: string[], story: stri
     const leaving=/\b(?:returns?|returned|outside|back onto|back to|leaves?|left|exits?|steps? out|stepped out)\b/i.test(line)
     if (entered) inside=true
     if (leaving) inside=false
-    if (!original?.trim() || !line?.trim() || !story.toLowerCase().includes(line.trim().toLowerCase()) ||
+    // Some verbatim scenes have no individual voiceover. Only anchor a lead named
+    // explicitly in the visual direction then. Never infer a room from that text.
+    const exactLine = !!line?.trim() && story.toLowerCase().includes(line.trim().toLowerCase())
+    const namedLead = !!role && new RegExp('\\b'+role+'\\b','i').test(original)
+    if (!original?.trim() || (!exactLine && !namedLead) ||
         change.test(line) || /\b(?:without|not wearing|no hat|no cap|removes?|takes? off|other man)\b/i.test(original)) continue
     let next=original
     const actor = role && new RegExp('\\b'+role+'\\b','i').test(original+' '+line)
     const anchors: string[]=[]
     for (const {noun,value} of traits) {
       const named=new RegExp('\\b'+noun+'\\b','i').test(line+' '+original)
-      if (clothes.test(noun) ? !actor : !named) continue
+      if (clothes.test(noun) ? !actor : !exactLine || !named) continue
       next=next.replace(new RegExp('\\b(?:'+colour+') '+noun+'\\b','gi'),value)
-      if (actor && noun==='cap') next=next.replace(/\b(?:(?:black|grey|gray|brown) )?(?:bowler hat|top hat|fedora|trilby|beanie|brimmed hat)\b/gi,value)
+      if (actor && noun==='cap') next=next.replace(/\b(?:(?:white|black|grey|gray|brown) )?(?:chef(?:'s)? hat|toque|bowler hat|top hat|fedora|trilby|beanie|brimmed hat)\b/gi,value)
       if (!next.toLowerCase().includes(value)) anchors.push(value)
     }
     const hints:string[]=[]
     if (anchors.length) hints.push('Match visible details throughout this shot: '+anchors.join(', ')+'.')
-    if (inside && !entered && room && !original.includes('Stay inside the '+room)) {
+    if (exactLine && inside && !entered && room && !original.includes('Stay inside the '+room)) {
       next=next.replace(/\b(?:on (?:the )?(?:station )?platform|in (?:the )?(?:train )?station)\b/gi,'inside the '+room)
       hints.push('Stay inside the '+room+' for the entire action.')
     }
-    if (leaving && !original.includes('Show the walk through the same doorway') && room && /\bback onto the platform\b/i.test(line)) hints.push('Show the walk through the same doorway onto the platform in one continuous shot.')
+    if (exactLine && leaving && !original.includes('Show the walk through the same doorway') && room && /\bback onto the platform\b/i.test(line)) hints.push('Show the walk through the same doorway onto the platform in one continuous shot.')
     const repaired=[...hints,next].join(' ')
     if (repaired!==original && repaired.length<=2100) { prompts[i]=repaired; changed.push(i) }
   }

@@ -23,6 +23,7 @@
 // CLAUDE.md 17/08); falha terminal do fornecedor, envio perdido ou prazo vencido ESTORNAM e fecham `failed`; toda
 // mudança de estado é condicional (só quem move a linha grava o evento), então duas abas e o cron juntos nunca
 // entregam nem estornam duas vezes.
+import { retiredVideoModel } from '../cinematic/newFilmPolicy'
 import {
   CLIP_ENGINES,
   validateClipRequest,
@@ -42,7 +43,7 @@ import { clipEffectCredits, clipEffectEventMetadata, clipEffectForRow, clipTempl
 // KINEO-ROSTO-QUADRO-CHAVE-2810 — o settleClip, quando o quadro-chave fica pronto, persiste-o no NOSSO bucket, reserva a etapa 2
 // KINEO-ROSTO-QUADRO-CHAVE-2810 — (condicional: um ator só) e envia o vídeo (Kling i2v) partindo do quadro-chave. Falha em qualquer
 // KINEO-ROSTO-QUADRO-CHAVE-2810 — etapa estorna o débito INTEIRO; a etapa 1 falhando, o motor de vídeo nunca é chamado.
-import { FACE_REMIX_EVENTS, FACE_REMIX_KEYFRAME_FAILED, FACE_REMIX_KEYFRAME_MODEL, faceRemixCredits, faceRemixEventMetadata, faceRemixFalUsd, faceRemixForRequest, faceRemixForRow, faceRemixKeyframeInput, faceRemixStageForRow } from './faceRemix' // KINEO-ROSTO-QUADRO-CHAVE-2810
+import { FACE_REMIX_EVENTS, FACE_REMIX_KEYFRAME_FAILED, FACE_REMIX_KEYFRAME_MODEL, faceRemixCredits, faceRemixEventMetadata, faceRemixFalUsd, faceRemixForRequest, faceRemixForRow, faceRemixKeyframeInput, faceRemixStageForRow, faceRemixVideoModel } from './faceRemix' // KINEO-ROSTO-QUADRO-CHAVE-2810
 import { MOVIMENTO_FALHA, MOVIMENTO_VIDEO_MODEL, movimentoEnvio, movimentoEnvioEm, movimentoStageForRow } from '@/lib/recreate/movimento' // KINEO-RECREATE-MOVIMENTO-1411
 import { movimentoForRow } from '@/lib/recreate/movimento' // KINEO-MOVIMENTO-ANTES-DE-ABRIR-2-1411
 import type { ClipPhotoProblem } from './clipPhotoInput'
@@ -320,6 +321,9 @@ export async function submitClip(
   }
 
   const model = recreate ? recreate.model : remix ? FACE_REMIX_KEYFRAME_MODEL : template ? template.model : req.model
+  if (retiredVideoModel(model) || (remix && retiredVideoModel(faceRemixVideoModel(remix)))) {
+    return { ok: false, status: 410, code: 'engine_retired', error: 'Clip engine retired. Nothing was charged.' }
+  }
   let photoProblem: ClipPhotoProblem | null = null
   if (req.imageUrl) {
     try {
@@ -426,7 +430,7 @@ export async function submitClip(
   // KINEO-CLIPE-AUTO-3110 — a fal recusou no envio: uma tentativa no Seedance 1.5 antes de devolver erro ao cliente.
   if (!sent.ok && !sent.ambiguous && !template && !remix && !recreate && deps.switchEngine) { // KINEO-ROSTO-QUADRO-CHAVE-2810 — remix fora: a etapa 1 é o quadro-chave, não um clipe
     const fb = clipFallbackRequest(req)
-    if (fb && !(photoProblem && clipPhotoAspectLimited(fb.model)) && deps.engineAccess(fb.engine).ok) {
+    if (fb && !retiredVideoModel(fb.model) && !(photoProblem && clipPhotoAspectLimited(fb.model)) && deps.engineAccess(fb.engine).ok) {
       const second = await deps.submit(fb.model, buildClipFalInput(fb))
       if (second.ok) {
         const fbCredits = Math.min(credits, clipCreditCost(fb.engine, fb.seconds, fb.mode === 'i2v'))

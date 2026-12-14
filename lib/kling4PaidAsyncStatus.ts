@@ -1,3 +1,4 @@
+import { retiredVideoModel } from './cinematic/newFilmPolicy'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { replaceKling4PaidBinding, type CinematicClaim } from '@/lib/cinematic/claim'
 import { KLING4_T2V_MODEL, KLING4_I2V_MODEL, pollKling4TrialVideo } from '@/lib/kling4Trial'
@@ -76,6 +77,9 @@ async function ensureFallback(args: Identity, marker: Kling4PaidMarker, reason: 
   deps: { submit?: (input: Kling4FallbackInput) => Promise<string> } = {},
 ): Promise<Kling4PaidAdvance> {
   const pending = (claim = args.claim): Kling4PaidAdvance => ({ kind: 'pending', claim })
+  if (!marker.fallback_started && retiredVideoModel(KLING4_TRIAL_FALLBACK_MODEL)) {
+    return { kind: 'fallback_empty', claim: args.claim }
+  }
   if (marker.fallback_budget_reserved !== true) return pending()
   let claim = args.claim
   if (!marker.fallback_started) {

@@ -7,6 +7,7 @@
 //   POST { engine, prompt, image_url, seconds } → { model, request_id }
 //   GET  ?engine=…&request_id=…                 → { status, video_url }
 // Schemas lidos em 05/11 no OpenAPI da fal, um por modelo.
+import { retiredVideoModel } from '@/lib/cinematic/newFilmPolicy'
 import { randomUUID } from 'node:crypto'
 import { blocosInternosLigados, BLOCK_UNITS, executarBlocos2611, GEMINI_BLOCOS_2611, prepararBlocos2611, probeUuid } from '@/lib/cinematic/geminiBlocos2611'
 import { GEMINI_OMNI_REF_MODEL, submitGeminiTrialVideo } from '@/lib/cinematic/geminiNaEsteira2511'
@@ -251,6 +252,7 @@ async function legacyProbePost(req: NextRequest) {
   const endpoint = probeEndpointFrom(body?.endpoint)
   if (!endpoint) return NextResponse.json({ error: 'unknown_endpoint', endpoints: Object.keys(PROBE_ENDPOINTS) }, { status: 400 })
   const model = body?.endpoint as string
+  if (retiredVideoModel(model)) return NextResponse.json({ error: 'engine_retired' }, { status: 410 })
   const bad = probeInputError(endpoint, body?.input)
   if (bad) return NextResponse.json({ error: bad }, { status: 400 })
   const input = body?.input as Record<string, unknown>
@@ -375,6 +377,7 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as { engine?: unknown; prompt?: unknown; image_url?: unknown; seconds?: unknown } | null
   const engine = engineFrom(body?.engine)
   if (!engine) return NextResponse.json({ error: 'unknown_engine', engines: Object.keys(ENGINES) }, { status: 400 })
+  if (retiredVideoModel(engine.model)) return NextResponse.json({ error: 'engine_retired' }, { status: 410 })
   const prompt = promptFrom(body?.prompt)
   if (!prompt) return NextResponse.json({ error: 'bad_prompt', max_chars: PROMPT_MAX }, { status: 400 })
   if (!imageAllowed(body?.image_url, `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/`)) return NextResponse.json({ error: 'image_not_allowed' }, { status: 400 })

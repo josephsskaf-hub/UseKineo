@@ -14,7 +14,7 @@
 // recusa sem saldo ANTES de chamar o caminho pago, teto por usuário, idempotência pela chave do cliente, anotações.
 //
 // NENHUM PREÇO DIGITADO: crédito por motor/duração vem de creditCostForDuration (a função que COBRA no site).
-import { rotuloDoMotorNaData } from '@/lib/gptHandoff' // KINEO-ROTULO-CHATGPT-H3-1411 — era: ENGINE_LABELS (o rótulo e o corte vêm da régua única)
+import { rotuloDoMotorNaData, H3_TURBO_ROTULO_DESDE } from '@/lib/gptHandoff' // KINEO-ROTULO-CHATGPT-H3-1411 — era: ENGINE_LABELS (o rótulo e o corte vêm da régua única)
 import { FILME_15S_SEM_H3_0212, type ModoFilme15sSemH30212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-ROTULO-PORTA-15S-0212 — a chave da porta do filme padrão de 15 s
 import { engineLabelFor } from '@/lib/engineLabel' // KINEO-ROTULO-PORTA-15S-0212 — o nome público de cada motor (selo honesto)
 import { portaPublica15s0212, rotuloDaPorta15s0212, notaDaPorta15s0212 } from '@/lib/mcp/notaDaPorta15s0212' // KINEO-PLUGIN-MOTOR-HONESTO-0312 — módulo-folha (sem ciclo)
@@ -58,7 +58,7 @@ export const STUDIO_DURATIONS = [15, 30, 35, 60, 90] as const
 export const STUDIO_DEFAULT_DURATION = 35
 export const STUDIO_FORMATS = ['film', 'product_ad', 'ugc_ad', 'kids_cartoon'] as const
 export type StudioFormat = (typeof STUDIO_FORMATS)[number]
-export const STUDIO_ASPECTS = ['9:16', '16:9', '1:1', '4:5'] as const
+export const STUDIO_ASPECTS = ['9:16', '16:9'] as const
 export const STUDIO_SCRIPT_MAX_CHARS = 6000
 export const STUDIO_IDEA_MAX_CHARS = 2000
 export const STUDIO_LIST_MAX = 20
@@ -86,19 +86,19 @@ export function studioEngineLabelDoPedido(i: { engine: StudioEngine; seconds: nu
  */
 export function studioEngineLabelDoFilme(engine: StudioEngine, criadoEm: string | null | undefined, engineUsed: string | null | undefined): string {
   const code = typeof engineUsed === 'string' ? engineUsed.trim().toLowerCase() : ''
-  if (code === 'seedance15_fallback' || code === 'seedance15_cap') return rotuloDoMotorNaData('seedance', criadoEm)
+  if (code === 'seedance15_fallback' || code === 'seedance15_cap') return Date.parse(criadoEm ?? '') >= H3_TURBO_ROTULO_DESDE ? engineLabelFor(null, 'h3_max_turbo') ?? 'Standard' : rotuloDoMotorNaData('seedance', criadoEm)
   return engineLabelFor(null, code || null) ?? studioEngineLabel(engine, criadoEm)
 }
 
 export function activeStudioEngines(pausedEngines: readonly string[]): StudioEngine[] {
-  return STUDIO_ENGINES.filter((e) => !pausedEngines.includes(e))
+  return STUDIO_ENGINES.filter((e) => e !== 'h3' && e !== 'veo' && !pausedEngines.includes(e))
 }
 
 export function durationsFor(engine: StudioEngine): number[] {
   // KINEO-CONECTOR-K4-2910 — Kling 4.0 pago só oferece 15/30/60; 35/90 a rota recusa (kling4_paid_duration_not_offered).
   if (engine === 'hollywood' && KLING4_PAID_LIVE) return Object.keys(KLING4_PAID_CREDITS).map(Number)
   const allowed = supportedDurationsFor(engine)
-  return STUDIO_DURATIONS.filter((d) => allowed.includes(d))
+  return STUDIO_DURATIONS.filter((d) => allowed.includes(d) && (engine !== 'seedance' || (d >= 15 && d <= 60)))
 }
 
 /** Créditos que o site cobra deste motor nesta duração (conta paga/trial pagam igual). Sem número digitado. */
@@ -181,12 +181,13 @@ export function validateCreateInput(args: Record<string, unknown>, pausedEngines
   }
   const engineRaw = args.engine === undefined ? STUDIO_DEFAULT_ENGINE : args.engine
   if (typeof engineRaw !== 'string' || !(STUDIO_ENGINES as readonly string[]).includes(engineRaw)) {
-    return { ok: false, error: `engine must be one of ${STUDIO_ENGINES.join(', ')}.` }
+    return { ok: false, error: `engine must be one of ${activeStudioEngines(pausedEngines).join(', ')}.` }
   }
   const engine = engineRaw as StudioEngine
+  if (engine === 'h3' || engine === 'veo') return { ok: false, error: 'Engine retired. Use Standard or Kling. No credits charged.' }
   if (pausedEngines.includes(engine)) {
     const alt = activeStudioEngines(pausedEngines)
-    return { ok: false, error: `${studioEngineLabel(engine)} (${engine}) is ${engine === 'kling' || engine === 'veo' ? 'no longer available for new videos' : 'temporarily paused'}. Use ${alt.join(' or ')} instead.` } // KINEO-MOTORES-SAEM-0511
+    return { ok: false, error: `${studioEngineLabel(engine)} (${engine}) is ${engine === 'kling' ? 'no longer available for new videos' : 'temporarily paused'}. Use ${alt.join(' or ')} instead.` } // KINEO-MOTORES-SAEM-0511
   }
   const duration = args.duration === undefined ? STUDIO_DEFAULT_DURATION : Number(args.duration)
   const allowed = durationsFor(engine)
@@ -202,6 +203,7 @@ export function validateCreateInput(args: Record<string, unknown>, pausedEngines
   if (typeof aspect !== 'string' || !(STUDIO_ASPECTS as readonly string[]).includes(aspect)) {
     return { ok: false, error: `aspect must be one of ${STUDIO_ASPECTS.join(', ')}.` }
   }
+  if (engine === 'hollywood' && KLING4_PAID_LIVE && aspect !== '9:16') return { ok: false, error: 'Kling 4.0 requires 9:16. No credits charged.' }
   const modeRaw = args.script_mode
   if (modeRaw !== undefined && modeRaw !== 'verbatim' && modeRaw !== 'ai') return { ok: false, error: 'script_mode must be verbatim or ai.' }
   const scriptMode: 'verbatim' | 'ai' = modeRaw === 'verbatim' || modeRaw === 'ai' ? modeRaw : script ? 'verbatim' : 'ai'
@@ -282,7 +284,7 @@ export function buildStudioTools(opts: { pausedEngines: readonly string[] }): St
           engine: { type: 'string', enum: engines, default: STUDIO_DEFAULT_ENGINE, description: `Video engine: ${catalog.map((c) => `${c.engine} = ${c.label}${c.note ? ` (${c.note})` : ''}`).join(', ')}. Use ${STUDIO_DEFAULT_ENGINE} unless the person names another.` },
           duration: { type: 'integer', enum: [...STUDIO_DURATIONS], default: STUDIO_DEFAULT_DURATION, description: `Film length in seconds. Allowed per engine: ${catalog.map((c) => `${c.engine}: ${c.durations.map((d) => d.seconds).join('/')}`).join('; ')}.` },
           language: { type: 'string', enum: [...NARRATION_LANGUAGE_CODES], default: 'en', description: 'Narration language code.' },
-          aspect: { type: 'string', enum: [...STUDIO_ASPECTS], default: '9:16', description: '9:16 vertical for Shorts/TikTok/Reels unless the person asks for widescreen (16:9), square (1:1) or feed (4:5).' },
+          aspect: { type: 'string', enum: [...STUDIO_ASPECTS], default: '9:16', description: '9:16 vertical for Shorts/TikTok/Reels unless the person asks for widescreen (16:9). Use 9:16 for Kling 4.0.' },
           script_mode: { type: 'string', enum: ['verbatim', 'ai'], description: 'verbatim = narrate the script word for word (default when script is sent); ai = let Kineo structure the text (default for idea).' },
           title: { type: 'string', maxLength: 120, description: 'Optional short title for the person\'s library.' },
           idempotency_key: { type: 'string', minLength: 8, maxLength: 120, description: 'Client-chosen key for this request. Repeating it returns the same job instead of charging again.' },

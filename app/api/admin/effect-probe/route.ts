@@ -13,6 +13,7 @@
 //   KINEO-ESTILOS-DIA1-2026-10-13: POST { probe: 'ad_dolly_zoom' | 'ad_liquid_metal' | 'ad_boom_drop' | 'ad_mint_in_box' | 'ad_snow_globe' | 'ad_smell_lens' | 'ad_macaron_machine'
 //     | 'ad_starlight_gift' | 'ad_earth_zoom' | 'ad_christmas_night', image_url }
 //   KINEO-SONDA-H3MAX-2026-10-13: POST { probe: 'h3_t2v' | 'h3max_t2v', prompt } · { probe: 'h3_i2v' | 'h3max_i2v', prompt, image_url }
+import { retiredVideoModel } from '@/lib/cinematic/newFilmPolicy'
 import { NextRequest, NextResponse } from 'next/server'
 import { fal } from '@fal-ai/client'
 import { createClient } from '@/lib/supabase/server'
@@ -182,6 +183,7 @@ export async function POST(req: NextRequest) {
   if (needsImage && (!image || !storage.startsWith('https://') || !image.startsWith(storage))) return NextResponse.json({ error: 'image_must_be_our_storage' }, { status: 400 })
   if (!falReady()) return NextResponse.json({ error: 'fal_unavailable' }, { status: 503 })
   const model = h3 ? h3.model : probe!.model
+  if (retiredVideoModel(model)) return NextResponse.json({ error: 'engine_retired' }, { status: 410 })
   const input = h3 ? h3.input(prompt as string, image) : probe!.input(image)
   try {
     const sub = await fal.queue.submit(model, { input })

@@ -2,6 +2,7 @@
 // Provider ambiguity retains ownership: no blind re-POST or automatic refund.
 // KINEO-CENA-CLASSICA-2026-09-28 — EXCEÇÃO na família clássica (Seedance 1.5, Kling 2.5, Veo 3.1): a cena perdida é
 // sobrevivível, então a ambiguidade SOLTA o mutex e o filme segue com as cenas prontas (ver o bloco da família clássica).
+import { retiredVideoModel } from '@/lib/cinematic/newFilmPolicy'
 import { looksLikeModelRefusal, registrarRecusaDoModelo } from '@/lib/modelRefusal' // KINEO-RECUSA-IA-2011 — a recusa do modelo nunca vira prompt de vídeo
 import { createHash } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
@@ -219,6 +220,7 @@ export async function POST(req: NextRequest) {
   const args = { db: createAdminClient(adminUrl, secret, { auth: { autoRefreshToken: false, persistSession: false } }),
     secret, userId: user.id, generationId: body.generationId }
   const slot: Slot = { index: body.sceneIndex as number, oldRequestId: body.oldRequestId as string | null, model: body.model }
+  if (retiredVideoModel(slot.model)) return NextResponse.json({ error: 'Scene engine retired.', retryable: false }, { status: 410 })
   const support = () => NextResponse.json({ error: 'Scene retry requires confirmation. Do not start another attempt.',
     generationId: args.generationId, sceneRetryPending: true, supportPending: true, reason: 'scene_retry_unresolved',
     retryable: false, refunded: false, refundConfirmed: false, claimReleased: false }, { status: 422 })

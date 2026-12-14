@@ -155,7 +155,7 @@ export const SEEDANCE_ROTULO_ANTIGO = 'Seedance 1.5'
 export const H3_TURBO_ROTULO_DESDE = Date.parse('2026-11-06T00:46:55Z')
 export const ENGINE_LABELS: Readonly<Record<HandoffEngine, string>> = {
   fast: 'Kineo 1',
-  seedance: 'MiniMax H3 Turbo', // KINEO-ROTULO-CHATGPT-H3-1411
+  seedance: 'Standard', // KINEO-ROTULO-CHATGPT-H3-1411
   kling: 'Kling 2.5',
   veo: 'Veo 3.1',
   hollywood: KLING4_PAID_LIVE ? 'Kling 4.0' : 'Kling 3', // KINEO-CONECTOR-K4-2910 — com o interruptor ligado a rota hollywood renderiza Kling 4.0; selo honesto nos dois conectores

@@ -10547,6 +10547,7 @@ export default function GenerateClient({
         const cineFootage = footageItems.filter((f) => selectedFootageIds.includes(f.id) && f.kind !== 'audio')
         const cineBrollScenes = cineUsable ? cinePlan!.scenes.map((s, sceneIdx) => ({ sceneNumber: s.sceneNumber, brollPrompt: s.brollPrompt, shotType: s.shotType, negativePrompt: s.negativePrompt, ...(cineFootage[sceneIdx] ? { userFootageUrl: cineFootage[sceneIdx].url } : {}) })) : undefined
         const cinematicPayload = {
+          ...(!myVoiceUrl && useClonedVoice ? { use_cloned_voice: true } : {}),
           ...(filmLook ? { look: filmLook } : {}),
           ...(filmLook && publicLookEntry ? { look_source: 'create_film' } : {}),
           ...voiceModeFields(voiceForFilm(duration, trimmed)),

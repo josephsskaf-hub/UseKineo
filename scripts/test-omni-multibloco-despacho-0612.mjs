@@ -132,7 +132,8 @@ checa('F1 engineUsedDoFilmePadrao devolve omni para blocos Omni v1.2 e preserva 
 checa('F2 route.ts liga despacharOmniMultiBloco0612 sem cair em submitAllScenes quando falha e assina clip_seconds/fal_models',
   ROTA.includes('despacharOmniMultiBloco0612') &&
   ROTA.includes('extrairReferenciasMultiBloco0612') &&
-  ROTA.includes('(despachoMultiBloco0612.ok ? { ids: despachoMultiBloco0612.ids, models: despachoMultiBloco0612.models } : { ids: [], models: [] })') &&
+  ROTA.includes('despachoMultiBloco0612?.ok\n        ? { ids: despachoMultiBloco0612.ids, models: despachoMultiBloco0612.models }') &&
+  ROTA.includes('ehStandardMultiBloco0612 || usedModel === SEEDANCE_MODEL || retiredVideoModel(usedModel)\n          ? { ids: [], models: [] }') &&
   ROTA.includes('response.clip_seconds = despachoMultiBloco0612.clipSeconds'))
 
 // (M) Mutantes (10/10 devem morrer)

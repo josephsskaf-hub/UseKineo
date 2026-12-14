@@ -7,7 +7,7 @@ import { narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/
 
 import { createHash } from 'node:crypto'
 import { vozComGenero, vozElevenComGenero, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
-import { captionFontFor, DEFAULT_CAPTION_FONT, usesMiniMaxNarration, minimaxVoiceFor, isRtlLanguage, textDirectionOf, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17 // KINEO-LEGENDA-RTL-2710
+import { captionFontFor, DEFAULT_CAPTION_FONT, isRtlLanguage, textDirectionOf, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17 // KINEO-LEGENDA-RTL-2710
 import { algarismosDaLegendaRtl, numeroPresoAPalavraRtl } from '@/lib/textLanguage' // KINEO-LEGENDA-NUMERO-RTL-0111
 import { planoDaNegacao, linhasDaLegenda, LEGENDA_NEGACAO_LINHAS, LEGENDA_NEGACAO_PALAVRAS } from '@/lib/legendaNegacao' // KINEO-LEGENDA-NEGACAO-0911
 import { toFile } from 'openai'
@@ -648,9 +648,7 @@ export function velocidadeDaPersonaNaTts1112(
   language: NarrationLanguage = 'en',
   genero?: GeneroDoNarrador | null,
 ): number {
-  // KINEO-VOZ-PISO-MINIMAX-1112 [VOLTA do revisor 11/12 19:24]: em idioma de voz MiniMax (pt, es, zh…) o generateTTS manda o speed SEM a
-  // persona (synthesizeTtsFallback); dividir o piso por ela deixava o pedido abaixo de 0,85 (0,85/1,10 = 0,773). Lá a persona não entra = 1.
-  if (!vertical || usesMiniMaxNarration(language)) return 1
+  if (!vertical) return 1
   const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script)
   try { const v = selectPersonaForScript(cleaned, vertical, userTier, language, genero).defaultSpeed; return Number.isFinite(v) && v > 0 ? v : 1 } catch { return 1 }
 }
@@ -676,10 +674,6 @@ export async function generateTTS(
   // KINEO-NUMEROS-FALADOS-0311 — ano, milhar, %, moeda e ordinal por extenso SÓ no texto que a voz lê (en/pt/es; lib/falaNumeros).
   // A persona continua escolhida pelo texto de exibição; a legenda volta à grafia do roteiro no /api/compose. Sem número: o mesmo texto.
   const falado = falarNumerosParaTts(cleaned, language).texto // KINEO-NUMEROS-FALADOS-0311
-  if (usesMiniMaxNarration(language)) { // KINEO-IDIOMAS-FORMATOS-2410
-    const { synthesizeTtsFallback } = await import('@/lib/ttsFallback') // KINEO-IDIOMAS-FORMATOS-2410
-    return synthesizeTtsFallback(falado, { language, speed, ...(genero ? { gender: genero } : {}) }) // KINEO-IDIOMAS-FORMATOS-2410 · KINEO-NUMEROS-FALADOS-0311 · KINEO-FILTROS-2-3-0112 (c)
-  } // KINEO-IDIOMAS-FORMATOS-2410
   if (!cleaned.trim()) throw new Error('TTS input is empty after sanitization') // KINEO-ESTORNO-NARRACAO-2026-10-13 — nunca chama a OpenAI com ''
 
   // ── Phase 2b: ElevenLabs premium provider (flag-gated, fail-open) ─────────
@@ -1829,7 +1823,6 @@ export function resolveTtsVoiceIdentity(
   model: string,
   genero?: GeneroDoNarrador | null, // KINEO-FILTROS-2-3-0112 (c) — espelho de generateTTS: a mesma voz, a mesma chave do cache
 ): { voice: string; speed: number; model: string } {
-  if (usesMiniMaxNarration(language)) return { voice: minimaxVoiceFor(language, genero ?? undefined), speed: Math.max(0.7, Math.min(1.3, speed)), model: 'fal-ai/minimax/speech-2.8-hd' } // KINEO-IDIOMAS-FORMATOS-2410
   const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script) // KINEO-ESTORNO-NARRACAO-2026-10-13 — espelho de generateTTS (mesma persona, mesma chave de cache)
   if (vertical) {
     try {

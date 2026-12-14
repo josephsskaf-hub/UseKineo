@@ -241,9 +241,6 @@ import { CARD_ENTRY_CHECKOUT_PATH, CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 // KINEO1-PRIMEIRO-FILME-VIDEO-2026-09-17 — clipes Seedance do primeiro filme são esperados aqui, não na rota fast.
 import { FIRST_FILM_AI_CLIPS_EVENT, FIRST_FILM_AI_CLIPS_RESULT_EVENT, FIRST_FILM_AI_CLIPS_AWAIT_MS, SEEDANCE_720P_5S_USD, parsePendingAiClips, awaitPendingAiClips, spliceAiClips } from '@/lib/fastAiClips'
 import { writeServerEvent } from '@/lib/serverEvents'
-// KINEO-PLANO-B-OPENAI-2026-09-28 — voz reserva (MiniMax 2.8 HD na fal) quando a TTS da OpenAI cai.
-import { ttsFallbackApplies, ttsFallbackSkipsRetry, synthesizeTtsFallback, registerTtsFallbackUse, TTS_FALLBACK_MODEL } from '@/lib/ttsFallback'
-import { primaryStatusOf } from '@/lib/llmFallback'
 import { restaurarNumerosNaLegenda } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: a TTS fala o número por extenso, a legenda volta à grafia do roteiro
 import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM-LOOP-0311 [TRAVA 8.2 — fundador 03/11 "universalizar"]: a duração REAL de cada clipe de b-roll do hollywood (cabeçalho mvhd), para a montagem nunca voltar ao quadro zero
 import { cartoonSeriesReceipt } from '@/lib/library/cartoonSeriesServer'
@@ -2227,7 +2224,12 @@ export async function POST(req: NextRequest) {
     }
     // The pre-existing audio file (avatar lip-synced mp3 OR user upload).
     const externalVoiceUrl = avatarMode ? voiceoverUrlBody : hasUserVoice ? userVoiceUrlBody : ''
-    const useClonedVoice = body.use_cloned_voice === true && !avatarMode && !hasUserVoice
+    if (body.use_cloned_voice === true && !avatarMode && !hasUserVoice) {
+      return rejectBeforeProviderSubmission(NextResponse.json({
+        error: 'Cloned voices are unavailable for films. Choose a narrator or upload your own recording.',
+        code: 'requested_voice_unavailable', qualityCheckFailed: true, recoverable: true,
+      }, { status: 422 }))
+    }
 
     // ── KINEO-HOLLYWOOD-2026-07-09 — HOLLYWOOD MODE compose path ────────────
     // Dedicated pipeline: the clips carry NATIVE audio (Kling3 voice on
@@ -2454,7 +2456,7 @@ export async function POST(req: NextRequest) {
             text: pending.text,
             voice: hollywoodPinnedVoice.voice,
             speed: hollywoodPinnedVoice.defaultSpeed * (explicitSpeed ?? 1.0),
-            language, // KINEO-VOZ-NATIVA-HOLLYWOOD-0211 — pt/es/… narram na voz nativa (MiniMax), a mesma velocidade final
+            language,
           })
           if (!buf || buf.length === 0) throw new Error('Narration audio unavailable')
           const dur = estimateMp3DurationSeconds(buf)
@@ -3075,57 +3077,11 @@ export async function POST(req: NextRequest) {
     // KINEO-OWN-VOICE — tracks whether the mp3 came from the user's CLONED
     // voice (the corrective re-synthesis pass must not overwrite it with the
     // default TTS voice).
-    let clonedVoiceUsed = false
     // Kineo-AudioCache-2026 — populated ONLY for the standard default-TTS path
     // (never avatar/user-voice/cloned). On a cache hit we skip TTS + Whisper +
     // upload entirely and reuse the stored mp3, Whisper words and duration.
     let voiceoverCacheKey: string | null = null
     let cachedVoiceover: CachedVoiceoverEntry | null = null
-    // ═══ KINEO-PLANO-B-OPENAI-2026-09-28 — plano B da voz (narrarPeloPlanoB) ═══
-    // 26-27/09 a conta da OpenAI ficou sem crédito (59 tentativas bloqueadas de 9 pessoas externas no
-    // roteiro). Com o plano B de texto (lib/llmFallback) o filme passa do roteiro — e morreria AQUI, no
-    // 502 "Voiceover generation failed", depois de pagar o b-roll: generateTTS (lib/compose, travado) é
-    // tts-1-hd. Quando a TTS da OpenAI falha com 429/5xx/conexão e há FAL_KEY, a narração sai pela
-    // MiniMax 2.8 HD na fal (schema da rota /audio, output_format 'url'). Qualquer outro erro (400/401,
-    // chave ausente) segue exatamente como antes. Devolve null quando não se aplica ou quando a fal falha
-    // — o chamador então faz o que sempre fez. `ttsFallbackUsed` tira este áudio do cache de voz (a
-    // chave do cache é a da voz da OpenAI) e do passe corretivo (o schema verificado não tem velocidade).
-    // `inicio` = quando a chamada à OpenAI começou: só falha rápida (< 20 s) vai ao plano B — um timeout de
-    // 55 s somado à MiniMax estouraria o maxDuration 300 (ver TTS_FALLBACK_MAX_ELAPSED_MS).
-    let ttsFallbackUsed = false
-    // KINEO-PLANO-B-OPENAI-2026-09-28 (revisão adversarial) — a MiniMax é tentada NO MÁXIMO uma vez por render. A 1ª versão
-    // chamava de novo na 2ª volta do laço corretivo: com a fal presa, até ~2 × 90 s de fila (mais submit e download) dentro
-    // dos 300 s do compose, depois do débito e antes do Whisper e da espera dos clipes — para no fim manter o áudio
-    // original. Na origin/main o mesmo estado custava duas recusas rápidas (~1 s). A primária que usou a voz reserva
-    // pula o corretivo (!ttsFallbackUsed); a primária cuja voz reserva falhou já devolveu o 502 — então "uma vez por
-    // render" é o mesmo que "uma vez por passe".
-    let planoBDeVozTentado = false
-    // FIX-REVISAO-2 (KINEO-PLANO-B-OPENAI-2026-09-28) — `ultimaChance`: a OpenAI não tem outra tentativa depois desta. Na
-    // primária é sempre (a origin/main devolvia o 502 na hora). No corretivo a OpenAI acabou de entregar a primária, então
-    // a 1ª recusa só vai à MiniMax quando é conta SEM CRÉDITO (ttsFallbackSkipsRetry); um 503/429 de passagem segue a 2ª
-    // tentativa da OpenAI (KINEO-CORRETIVO-TENTA-DE-NOVO-2026-09-15) e só cai na voz reserva se ela também falhar.
-    const narrarPeloPlanoB = async (err: unknown, stage: 'primary' | 'corrective', inicio: number, ultimaChance = true): Promise<Buffer | null> => {
-      const primaryMs = Date.now() - inicio
-      if (!ttsFallbackApplies(err, primaryMs)) return null
-      if (!ultimaChance && !ttsFallbackSkipsRetry(err)) return null
-      if (planoBDeVozTentado) {
-        console.warn(`[compose] plano B de voz já foi tentado neste render (${stage}) — não chama a MiniMax de novo`)
-        return null
-      }
-      planoBDeVozTentado = true
-      const t0 = Date.now()
-      try {
-        const buf = await synthesizeTtsFallback(scaledScript, { userId: authenticatedUserId, generationId }) // FIX-REVISAO-2: alarme de saldo com dono
-        const ms = Date.now() - t0
-        console.warn(`[compose] PLANO B DE VOZ (${stage}): OpenAI ${String(primaryStatusOf(err))} em ${primaryMs} ms → ${TTS_FALLBACK_MODEL}, ${buf.length} bytes em ${ms} ms`)
-        await registerTtsFallbackUse({ err, stage, primaryMs, ms, bytes: buf.length, chars: scaledScript.length, userId: authenticatedUserId, generationId, quality })
-        return buf
-      } catch (fallbackErr) {
-        console.error(`[compose] plano B de voz falhou (${stage}) — segue o caminho de sempre:`, fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr))
-        return null
-      }
-    }
-    // ═══ fim KINEO-PLANO-B-OPENAI-2026-09-28 (narrarPeloPlanoB) ═══
     if (avatarMode || hasUserVoice) {
       try {
         const audioRes = await fetch(externalVoiceUrl)
@@ -3149,39 +3105,8 @@ export async function POST(req: NextRequest) {
       console.log(
         `[compose] voiceover generation started: user=${user.id.slice(0, 8)} script_words=${scaledScript.split(/\s+/).filter(Boolean).length} duration=${duration}s language=${language}`,
       )
-      // Level B: the explicitly selected clone owns this narration. If it
-      // cannot be loaded/synthesized, preserve the clips instead of silently
-      // substituting a default persona or a cached default-voice recording.
-      if (useClonedVoice) {
-        try {
-          const { data: voiceProfile, error: voiceProfileError } = await supabase
-            .from('profiles')
-            .select('voice_clone_id')
-            .eq('id', user.id)
-            .single()
-          if (voiceProfileError) throw new Error('Requested voice lookup failed')
-          const voiceId = (voiceProfile?.voice_clone_id ?? '').toString().trim()
-          if (voiceId) {
-            const { synthesizeWithVoice } = await import('@/lib/avatar/voice')
-            audioBuffer = await synthesizeWithVoice({ voiceId, text: scaledScript, language })
-            clonedVoiceUsed = !!audioBuffer && audioBuffer.length > 0
-            if (clonedVoiceUsed) console.log(`[compose] cloned-voice narration: ${audioBuffer!.length} bytes`)
-          }
-        } catch {
-          console.warn('[compose] explicitly selected cloned voice unavailable')
-        }
-        if (!clonedVoiceUsed) {
-          return rejectBeforeProviderSubmission(NextResponse.json({
-            error: 'Your selected voice could not be prepared. No replacement voice was added, and the film was not submitted.',
-            code: 'requested_voice_unavailable', qualityCheckFailed: true, recoverable: true,
-          }, { status: 422 }))
-        }
-      }
-      // Kineo-AudioCache-2026 — before spending an OpenAI/ElevenLabs TTS call
-      // AND a Whisper transcription, check the content-hash cache. Only the
-      // default-TTS path is cacheable (cloned voice keys off a voiceId we don't
-      // model). FAIL-OPEN: any error → cachedVoiceover stays null → synthesize.
-      if (!clonedVoiceUsed && (!audioBuffer || audioBuffer.length === 0)) {
+      // Only default narration reaches this branch. User audio is handled above.
+      {
         try {
           const model = ttsModelForTier(narrationTier)
           const identity = resolveTtsVoiceIdentity(
@@ -3223,14 +3148,13 @@ export async function POST(req: NextRequest) {
       // fica o 502 de sempre (mutex solto → varredura estorna), que é exatamente o comportamento de hoje. [KINEO-ESTORNO-NARRACAO-2026-10-13]
       const narracaoNoFinalizador = cinematicUpstreamDebited && cinematicBirthClaim?.creditCost === creditCostForDuration(quality, true, duration) // KINEO-ESTORNO-NARRACAO-2026-10-13
       tempo.inicio('voz') // KINEO-FILME-RAPIDO-1710 · tempo
-      const inicioTts = Date.now() // KINEO-PLANO-B-OPENAI-2026-09-28 — o plano B de voz só entra em falha rápida
       try {
-        if (!cachedVoiceover && (!audioBuffer || audioBuffer.length === 0) && !(typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611)) { // KINEO-FALA-PARA-CLIENTE-2611 (4)
+        if (!cachedVoiceover && !(typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611)) { // KINEO-FALA-PARA-CLIENTE-2611 (4)
           audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador) // KINEO-FILTROS-2-3-0112 (c)
         }
         if (!cachedVoiceover) {
           console.log(
-            `[compose] TTS response received: bytes=${audioBuffer?.length ?? 0} mime=audio/mpeg speed=${explicitSpeed ?? 1.0} cloned=${clonedVoiceUsed}`,
+            `[compose] TTS response received: bytes=${audioBuffer?.length ?? 0} mime=audio/mpeg speed=${explicitSpeed ?? 1.0}`,
           )
         }
       } catch (err) {
@@ -3240,28 +3164,24 @@ export async function POST(req: NextRequest) {
           ? JSON.stringify({ name: err.name, message: err.message, stack: err.stack?.split('\n').slice(0, 3).join(' | ') })
           : String(err))
         // KINEO-PLANO-B-OPENAI-2026-09-28 — OpenAI sem crédito/5xx/conexão: a voz sai pela fal em vez do 502.
-        const planoB = await narrarPeloPlanoB(err, 'primary', inicioTts)
-        if (!planoB) {
-          // KINEO-ESTORNO-NARRACAO-2026-10-13 — o filme cinematográfico JÁ foi debitado no nascimento (claim 'settled').
-          // Sem o `code`, este 502 só soltava o mutex do compose: o débito ficava vivo, o cron de resgate repetia o [KINEO-ESTORNO-NARRACAO-2026-10-13]
-          // mesmo erro 2×, desistia, e só a varredura de 100 min (refund-sweep, :30 de cada hora) devolvia — 1h45 depois [KINEO-ESTORNO-NARRACAO-2026-10-13]
-          // no caso de 11/10, e nunca antes do fundador devolver à mão no de 13/10. Com o `code` o pedido entra pelo [KINEO-ESTORNO-NARRACAO-2026-10-13]
-          // MESMO finalizador que a estrada hollywood já usa para voz indisponível (rejectCinematicQuality: estorno [KINEO-ESTORNO-NARRACAO-2026-10-13]
-          // idempotente pelo RPC refund_render_credits, claim de nascimento 'released', mutex retido) — e o estorno [KINEO-ESTORNO-NARRACAO-2026-10-13]
-          // devolve o filme grátis de região junto (regionFreeFilmExclusive conta débito cinematic-* NÃO estornado). [KINEO-ESTORNO-NARRACAO-2026-10-13]
-          // Sem débito upstream (Kineo 1 / fast) a resposta segue a de sempre, byte a byte. [KINEO-ESTORNO-NARRACAO-2026-10-13]
-          return rejectBeforeProviderSubmission(
-            NextResponse.json(
-              narracaoNoFinalizador // KINEO-ESTORNO-NARRACAO-2026-10-13
-                ? { error: 'Voiceover generation failed. No film was assembled; see the credit details below. Your script is kept.', code: 'cinematic_voice_unavailable' } // KINEO-ESTORNO-NARRACAO-2026-10-13
-                : // KINEO-ESTORNO-NARRACAO-2026-10-13
-              { error: 'Voiceover generation failed. Please try again.' },
-              { status: 502 },
-            ),
-          )
-        }
-        audioBuffer = planoB
-        ttsFallbackUsed = true
+
+        // KINEO-ESTORNO-NARRACAO-2026-10-13 — o filme cinematográfico JÁ foi debitado no nascimento (claim 'settled').
+        // Sem o `code`, este 502 só soltava o mutex do compose: o débito ficava vivo, o cron de resgate repetia o [KINEO-ESTORNO-NARRACAO-2026-10-13]
+        // mesmo erro 2×, desistia, e só a varredura de 100 min (refund-sweep, :30 de cada hora) devolvia — 1h45 depois [KINEO-ESTORNO-NARRACAO-2026-10-13]
+        // no caso de 11/10, e nunca antes do fundador devolver à mão no de 13/10. Com o `code` o pedido entra pelo [KINEO-ESTORNO-NARRACAO-2026-10-13]
+        // MESMO finalizador que a estrada hollywood já usa para voz indisponível (rejectCinematicQuality: estorno [KINEO-ESTORNO-NARRACAO-2026-10-13]
+        // idempotente pelo RPC refund_render_credits, claim de nascimento 'released', mutex retido) — e o estorno [KINEO-ESTORNO-NARRACAO-2026-10-13]
+        // devolve o filme grátis de região junto (regionFreeFilmExclusive conta débito cinematic-* NÃO estornado). [KINEO-ESTORNO-NARRACAO-2026-10-13]
+        // Sem débito upstream (Kineo 1 / fast) a resposta segue a de sempre, byte a byte. [KINEO-ESTORNO-NARRACAO-2026-10-13]
+        return rejectBeforeProviderSubmission(
+          NextResponse.json(
+            narracaoNoFinalizador // KINEO-ESTORNO-NARRACAO-2026-10-13
+              ? { error: 'Voiceover generation failed. No film was assembled; see the credit details below. Your script is kept.', code: 'cinematic_voice_unavailable' } // KINEO-ESTORNO-NARRACAO-2026-10-13
+              : // KINEO-ESTORNO-NARRACAO-2026-10-13
+            { error: 'Voiceover generation failed. Please try again.' },
+            { status: 502 },
+          ),
+        )
       }
 
       if (!cachedVoiceover && (!audioBuffer || audioBuffer.length === 0) && !(typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611)) { // KINEO-FALA-PARA-CLIENTE-2611 (4)
@@ -3336,8 +3256,6 @@ export async function POST(req: NextRequest) {
       !cachedVoiceover && // never re-synthesize a cache hit (no buffer, already corrected)
       !avatarMode && // feature/ai-avatar — never re-synthesize the lip-synced mp3
       !hasUserVoice && // KINEO-OWN-VOICE — the user's file IS the narration
-      !clonedVoiceUsed && // never replace the cloned voice with the default one
-      !ttsFallbackUsed && // KINEO-PLANO-B-OPENAI-2026-09-28 — a voz reserva não tem velocidade no schema verificado, e a OpenAI acabou de recusar
       !scriptWellSized && // word count already predicts an on-target length → don't re-synth
       explicitSpeed == null &&
       !claimVerbatim && // KINEO-VERBATIM-NAO-REESCREVE — texto literal também não muda de ritmo
@@ -3360,24 +3278,10 @@ export async function POST(req: NextRequest) {
         // out" e o filme saiu com 86 s para 60 pedidos. Uma segunda tentativa antes de aceitar o
         // áudio errado; só depois de duas falhas o original é mantido (como antes).
         let retryBuffer: Awaited<ReturnType<typeof generateTTS>> | null = null
-        let correctiveViaPlanoB = false
         for (let tentativa = 1; tentativa <= 2 && !retryBuffer; tentativa++) {
-          const inicioTentativa = Date.now() // KINEO-PLANO-B-OPENAI-2026-09-28
           try {
             retryBuffer = await generateTTS(scaledScript, correctiveSpeed, vertical, narrationTier, language, generoDoNarrador) // KINEO-FILTROS-2-3-0112 (c)
           } catch (e) {
-            // KINEO-PLANO-B-OPENAI-2026-09-28 — conta sem crédito não volta em 1 s: a 2ª tentativa só
-            // repetiria a recusa. Vai direto ao plano B (voz reserva, sem velocidade: o `improved` abaixo
-            // decide se ela fica mais perto do alvo do que o áudio que já temos). Se a MiniMax falhar aqui, a 2ª
-            // volta tenta só a OpenAI (rápida, como na origin/main): narrarPeloPlanoB não repete a MiniMax.
-            // FIX-REVISAO-2 — só a conta SEM CRÉDITO pula a 2ª tentativa; 503/429 de passagem numa OpenAI que acabou de
-            // narrar a primária segue o retry de sempre, e a voz reserva só entra se a 2ª também falhar (tentativa 2).
-            const planoB = await narrarPeloPlanoB(e, 'corrective', inicioTentativa, tentativa === 2)
-            if (planoB) {
-              retryBuffer = planoB
-              correctiveViaPlanoB = true
-              break
-            }
             if (tentativa === 2) throw e
             console.warn('[compose] corrective TTS pass failed once — retrying:', e instanceof Error ? e.message : String(e))
           }
@@ -3390,7 +3294,6 @@ export async function POST(req: NextRequest) {
             audioBuffer = retryBuffer
             realAudioDuration = retryDuration
             velocidadeDoAudio0912 = correctiveSpeed // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a velocidade do áudio que ficou (a rede (b) acelera a partir dela)
-            if (correctiveViaPlanoB) ttsFallbackUsed = true // KINEO-PLANO-B-OPENAI-2026-09-28 — fora do cache de voz
             console.log(
               `[compose] corrected TTS duration: ${retryDuration.toFixed(1)}s (requested ${duration}s)`,
             )
@@ -3420,7 +3323,7 @@ export async function POST(req: NextRequest) {
         // KINEO-FIM-INTEIRO-1112 [CEO 11/12, f40a5486 e b6513e02] — o cache NÃO impede mais a re-síntese: a voz do cache é a nossa TTS do MESMO
         // texto na velocidade da chave (explicitSpeed ?? 1 = velocidadeDoAudio0912), então refazê-la mais rápida é seguro. Antes, a régua pedia
         // ×1,08 (cobria tudo), o cache pulava, e 2,2 s do fim sumiam. Ao trocar, o cache sai de cena (Whisper e upload da voz nova).
-        const semResintese0912 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null
+        const semResintese0912 = hasUserVoice || avatarMode ? 'voz_externa' : null
         const doCache0912 = !!cachedVoiceover // KINEO-FIM-INTEIRO-1112
         let vozDepois0912: number | null = null
         if (!semResintese0912) {
@@ -3455,7 +3358,7 @@ export async function POST(req: NextRequest) {
         }
         if (lenta1112.precisa && typeof util0912 === 'number') {
           const vozAntes1112 = realAudioDuration
-          const semResintese1112 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null
+          const semResintese1112 = hasUserVoice || avatarMode ? 'voz_externa' : null
           const doCache1112 = !!cachedVoiceover
           const velocidadeAntes1112 = velocidadeDoAudio0912
           let vozDepois1112: number | null = null
@@ -3557,7 +3460,7 @@ export async function POST(req: NextRequest) {
       // wrapped so it can NEVER break a render that already succeeded.
       // KINEO-PLANO-B-OPENAI-2026-09-28 — a voz reserva NUNCA entra no cache: a chave é a da voz da OpenAI,
       // e o próximo filme com o mesmo roteiro (já com a OpenAI de volta) herdaria a voz errada.
-      const cacheable = !avatarMode && !hasUserVoice && !clonedVoiceUsed && !ttsFallbackUsed && !!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112 // KINEO-FIM-INTEIRO-1112 — a voz acelerada é deste filme, não da chave
+      const cacheable = !avatarMode && !hasUserVoice && !!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112 // KINEO-FIM-INTEIRO-1112 — a voz acelerada é deste filme, não da chave
       if (cacheable && voiceoverCacheKey && audioBuffer && realAudioDuration > 0) {
         try {
           await storeCachedVoiceover(voiceoverCacheKey, audioBuffer, whisperWords ?? [], realAudioDuration)

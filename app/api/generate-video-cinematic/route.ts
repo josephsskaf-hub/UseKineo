@@ -1,3 +1,4 @@
+import { retiredVideoModel, standardFilmSupported, unavailableFilm } from '@/lib/cinematic/newFilmPolicy'
 import { checkedPair } from '@/lib/kidsCartoon/pair1312'
 import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople' // KINEO-FAMOSO-FORA-DO-TEXTO-2511
 import { narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
@@ -2011,6 +2012,15 @@ async function manipularPost(req: NextRequest) {
     // caminho novo: `hollywoodPath` é o que liga o planner, o Contrato de
     // duração, a narração verbatim e a variedade determinística. `family` só
     // decide QUAL modelo cada cena chama.
+    if ((body as { use_cloned_voice?: unknown }).use_cloned_voice === true) {
+      return NextResponse.json({
+        error: 'Cloned voices are unavailable for films. Choose a narrator or upload a recording. No credits charged.',
+        code: 'requested_voice_unavailable', charged: false, retryable: false,
+      }, { status: 422 })
+    }
+    if (retiredVideoModel(body.engine) || wantsVeo || wantsSora || body.engine === 's25') {
+      return NextResponse.json(unavailableFilm, { status: 422 })
+    }
     const wantsH3 = body.engine === 'h3'
     // KINEO-H3MAX-2026-10-13 — MiniMax H3 Max: família própria na MESMA estrada (endpoint e custo dele; o resto é a regra do H3).
     const wantsH3Max = body.engine === 'h3max' // KINEO-H3MAX-2026-10-13
@@ -4037,6 +4047,70 @@ ${prompt}`) } catch { return null } })()
     // route. The database RPC atomically spends this generation's credits
     // before OpenAI/Fal work begins; concurrent spenders cannot double-use the
     // same balance. The deterministic key makes retries safe.
+    // Resolve eligibility once, after duration adjustments and claim replay, before the first debit.
+    const requestedFilmAspect = aspectRequested
+    const seedanceShortFilm = duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && !wantsKling && !wantsVeo && !wantsSora
+    let kling4TrialCandidate = false
+    let retomadaSemH3_1012 = false // KINEO-RETOMADA-SEM-H3-1012 — a retomada do robô do filme grátis: esteira Gemini → Kling 4 sem o razão do grátis e NUNCA o H3 (lib/kling4GratisTeto.ts)
+    const prior0212: { filmes: number | null; debitos: number | null; barrado: boolean } = { filmes: null, debitos: null, barrado: false } // KINEO-FILME-15S-SEM-H3-0212 — a contagem que o grátis já faz (nenhuma leitura nova)
+    // KINEO-K4-GRATIS-20S-1711 — o ensaio do fundador: `k4_gratis_ensaio: true` de conta isDryRunAccount põe ESTE pedido no caminho do Kling 4 grátis
+    // (mesmo com filmes e plano na conta, e também com dry_run) e com o teto de KLING4_TRIAL_MAX_SECONDS_ENSAIO. Qualquer outra conta: ignorado.
+    const k4GratisEnsaio = body.k4_gratis_ensaio === true && isDryRunAccount(user.email) // KINEO-K4-GRATIS-20S-1711
+    const k4GratisMaxSeconds = k4GratisEnsaio ? KLING4_TRIAL_MAX_SECONDS_ENSAIO : KLING4_TRIAL_MAX_SECONDS // KINEO-K4-GRATIS-20S-1711 — 15 = hoje
+    if (k4GratisEnsaio && KLING4_TRIAL_LIVE && seedanceShortFilm && !kidsPedidoAdmitido) { kling4TrialCandidate = true; aspectRequested = '9:16' } // KINEO-K4-GRATIS-20S-1711
+    else if (KLING4_TRIAL_LIVE && seedanceShortFilm && !isPaidUser && currentProfile.has_paid !== true &&
+        !PAID_PLANS.has(currentPlan) && !kidsPedidoAdmitido &&
+        (trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted) && !body.dry_run) {
+      try {
+        const [films, debits] = await Promise.all([
+          cinematicAdmin.from('videos').select('id', { count: 'exact', head: true })
+            .eq('user_id', user.id).neq('status', 'failed'),
+          cinematicAdmin.from('credit_debits').select('render_id', { count: 'exact', head: true })
+            .eq('user_id', user.id).like('render_id', 'cinematic-%').is('refunded_at', null)
+            .neq('render_id', billingReference),
+        ])
+        kling4TrialCandidate = kling4TrialEligible({ paid: isPaidUser, admitted: true, shortFilm: seedanceShortFilm,
+          priorFilms: films.error ? null : films.count, priorDebits: debits.error ? null : debits.count })
+        prior0212.filmes = films.error ? null : films.count ?? null; prior0212.debitos = debits.error ? null : debits.count ?? null // KINEO-FILME-15S-SEM-H3-0212
+      } catch { /* Unproven first film keeps Seedance, with no paid Kling request. */ }
+      prior0212.barrado = kling4TrialCandidate // KINEO-FILME-15S-SEM-H3-0212 — elegível ao grátis: se a trava ou o teto abaixo o tirarem, fica FORA da porta nova (antifraude intocada)
+      if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisPassaNaTrava(cinematicAdmin, { userId: user.id, email: user.email }) // KINEO-TRAVA-K4-GRATIS-1111 — "+", relay, aparelho repetido ou caixa repetida: o MESMO filme grátis, no motor barato (lib/kling4GratisTrava.ts)
+      retomadaSemH3_1012 = kling4TrialCandidate && retomadaDoGratisSemH3_1012(kling4TetoEhRobo({ modoServico: isServiceJob, generationId })); if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisDentroDoTeto(cinematicAdmin, { userId: user.id, email: user.email, generationId, modoServico: isServiceJob, pago: isPaidUser }); retomadaSemH3_1012 = retomadaSemH3_1012 && !kling4TrialCandidate; if (retomadaSemH3_1012) kling4TrialCandidate = true // KINEO-RETOMADA-SEM-H3-1012 — o robô passou na trava e o teto o tirou do razão (regra (a)): segue candidato à esteira do grátis, com a reserva sem razão abaixo e sem H3 · KINEO-TETO-K4-GRATIS-1111 — retomada do robô da fila ou 2º envio em 24 h (conta ou aparelho): o MESMO filme grátis, no motor barato (lib/kling4GratisTeto.ts)
+      if (kling4TrialCandidate) aspectRequested = '9:16'
+    }
+    // ═══ KINEO-FILME-15S-SEM-H3-0212 [dono 02/12, "Caminho A"] — o filme padrão de 15 s que ia direto ao H3 Turbo entra na esteira do grátis (Gemini → Kling 4 → reserva H3),
+    // SEM o razão do filme grátis (a reserva desta porta não toca kling4_trial_films) e com o MESMO débito do filme padrão de 15 s (o `cost` acima não muda: 10 créditos desde 02/12). Chave 'off' = nada aqui.
+    if (prior0212.barrado && kling4TrialCandidate) prior0212.barrado = false // KINEO-FILME-15S-SEM-H3-0212 — passou na trava e no teto: é o grátis de sempre
+    const casaExata0212 = contaDaCasaExata2511(user.email) // KINEO-FILME-15S-SEM-H3-0212
+    // KINEO-LONGO-JA-1112 G7 [CEO 11/12 15:40 + Fable] — o multibloco do cliente recebe os guias: cada guia continua decidido pela PRÓPRIA chave
+    // (G7 OMNI_HERANCA_SEGUNDO_0812 'public' → herança do 1º e do 2º personagem em todo bloco; G1 e G3 'internal' → só a casa, como antes).
+    // Antes: guias0812 = casaExata0212, e o cliente nunca chegava à chave do G7; o despacho da fala longa do assinante nem passava o campo.
+    const porta0212Base: PortaDoFilme15s0212 | null = KLING4_TRIAL_LIVE ? portaDoFilme15s0212({ ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212), filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, // KINEO-FILME-15S-SEM-H3-0212
+      desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /* KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o template /kids-cartoon também fica fora da porta (só o preço mudou, não o motor) */, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
+      admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FILME-15S-SEM-H3-0212
+    const fatia16s0612: PortaFatia16s0612 | null = !porta0212Base && KLING4_TRIAL_LIVE ? portaFatia16s0612({ casaExata: casaExata0212, filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FATIA-16S-SEM-H3-0612
+    const porta0212: PortaDoFilme15s0212 | null = porta0212Base ?? fatia16s0612?.porta ?? null // KINEO-FATIA-16S-SEM-H3-0612 — off/cliente = porta0212Base byte a byte
+    if (porta0212) kling4TrialCandidate = true
+    const ehStandardMultiBloco0612 = !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai' // KINEO-OMNI-PAGANTE-35S-0612
+    const paganteAtivoMultiBloco0612 = isPayingPlan(planVal) // KINEO-OMNI-PAGANTE-35S-0612 — plano pago ativo no servidor (mesma fonte do débito, nunca do cliente)
+    const viaMultiBloco0612 = resolverViaMultiBloco0612({ // KINEO-OMNI-PAGANTE-35S-0612 — casa via OMNI_MULTIBLOCO_0612='internal'; pagante 17..35 s 9:16 Standard narrador via OMNI_MULTIBLOCO_PAGANTE_35S_0612
+      casaExata: casaExata0212,
+      paganteAtivo: paganteAtivoMultiBloco0612,
+      segundosAlvo: duration,
+      aspecto: aspectRequested,
+      ehStandard: ehStandardMultiBloco0612,
+      estrelaAtiva,
+      modoVoz: vozPedida2511(body),
+    })
+    if (ehStandardMultiBloco0612 && (!standardFilmSupported({
+      seconds: duration, aspect: requestedFilmAspect,
+      shortEligible: kling4TrialCandidate && aspectRequested === requestedFilmAspect,
+      multiEligible: viaMultiBloco0612.ativa, star: estrelaAtiva,
+    }) || (duration === 15 && await motorDoFilmeGratis2511(cinematicAdmin) === 'reserva'))) {
+      await releaseBirthClaim('film_engine_unavailable')
+      return NextResponse.json(unavailableFilm, { status: 422 })
+    }
+
     const upfrontDebit = await ensureCinematicDebit(cost)
     if (!upfrontDebit.ok) {
       console.error('[cinematic] upfront debit failed:', upfrontDebit.error)
@@ -4150,46 +4224,10 @@ ${prompt}`) } catch { return null } })()
     // saem mais abaixo, quando as cenas existem (seedanceClipSeconds), e vão explícitos à fal no i2v e no t2v de reserva.
     // Só duration 15 no Seedance 1.5 pelo MESMO predicado que autoriza o 15 s (isSeedance15, que checarDuracao usa acima —
     // todo outro motor a 15 s já foi recusado com 422), e nunca Kling/Veo/Sora: 35/60/90 e os outros motores não passam aqui.
-    const seedanceShortFilm = duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && !wantsKling && !wantsVeo && !wantsSora
     if (seedanceShortFilm) clipCount = SEEDANCE_SHORT_CLIPS
 
     // Admission and countries have ALREADY passed the existing gates. Count lifetime films/debits,
     // excluding this birth's own prepaid debit; a weekly repeat or a paid film never enters the experiment.
-    let kling4TrialCandidate = false
-    let retomadaSemH3_1012 = false // KINEO-RETOMADA-SEM-H3-1012 — a retomada do robô do filme grátis: esteira Gemini → Kling 4 sem o razão do grátis e NUNCA o H3 (lib/kling4GratisTeto.ts)
-    const prior0212: { filmes: number | null; debitos: number | null; barrado: boolean } = { filmes: null, debitos: null, barrado: false } // KINEO-FILME-15S-SEM-H3-0212 — a contagem que o grátis já faz (nenhuma leitura nova)
-    // KINEO-K4-GRATIS-20S-1711 — o ensaio do fundador: `k4_gratis_ensaio: true` de conta isDryRunAccount põe ESTE pedido no caminho do Kling 4 grátis
-    // (mesmo com filmes e plano na conta, e também com dry_run) e com o teto de KLING4_TRIAL_MAX_SECONDS_ENSAIO. Qualquer outra conta: ignorado.
-    const k4GratisEnsaio = body.k4_gratis_ensaio === true && isDryRunAccount(user.email) // KINEO-K4-GRATIS-20S-1711
-    const k4GratisMaxSeconds = k4GratisEnsaio ? KLING4_TRIAL_MAX_SECONDS_ENSAIO : KLING4_TRIAL_MAX_SECONDS // KINEO-K4-GRATIS-20S-1711 — 15 = hoje
-    if (k4GratisEnsaio && KLING4_TRIAL_LIVE && seedanceShortFilm && !kidsPedidoAdmitido) { kling4TrialCandidate = true; aspectRequested = '9:16' } // KINEO-K4-GRATIS-20S-1711
-    else if (KLING4_TRIAL_LIVE && seedanceShortFilm && !isPaidUser && currentProfile.has_paid !== true &&
-        !PAID_PLANS.has(currentPlan) && !kidsPedidoAdmitido &&
-        (trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted) && !body.dry_run) {
-      try {
-        const [films, debits] = await Promise.all([
-          cinematicAdmin.from('videos').select('id', { count: 'exact', head: true })
-            .eq('user_id', user.id).neq('status', 'failed'),
-          cinematicAdmin.from('credit_debits').select('render_id', { count: 'exact', head: true })
-            .eq('user_id', user.id).like('render_id', 'cinematic-%').is('refunded_at', null)
-            .neq('render_id', billingReference),
-        ])
-        kling4TrialCandidate = kling4TrialEligible({ paid: isPaidUser, admitted: true, shortFilm: seedanceShortFilm,
-          priorFilms: films.error ? null : films.count, priorDebits: debits.error ? null : debits.count })
-        prior0212.filmes = films.error ? null : films.count ?? null; prior0212.debitos = debits.error ? null : debits.count ?? null // KINEO-FILME-15S-SEM-H3-0212
-      } catch { /* Unproven first film keeps Seedance, with no paid Kling request. */ }
-      prior0212.barrado = kling4TrialCandidate // KINEO-FILME-15S-SEM-H3-0212 — elegível ao grátis: se a trava ou o teto abaixo o tirarem, fica FORA da porta nova (antifraude intocada)
-      if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisPassaNaTrava(cinematicAdmin, { userId: user.id, email: user.email }) // KINEO-TRAVA-K4-GRATIS-1111 — "+", relay, aparelho repetido ou caixa repetida: o MESMO filme grátis, no motor barato (lib/kling4GratisTrava.ts)
-      retomadaSemH3_1012 = kling4TrialCandidate && retomadaDoGratisSemH3_1012(kling4TetoEhRobo({ modoServico: isServiceJob, generationId })); if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisDentroDoTeto(cinematicAdmin, { userId: user.id, email: user.email, generationId, modoServico: isServiceJob, pago: isPaidUser }); retomadaSemH3_1012 = retomadaSemH3_1012 && !kling4TrialCandidate; if (retomadaSemH3_1012) kling4TrialCandidate = true // KINEO-RETOMADA-SEM-H3-1012 — o robô passou na trava e o teto o tirou do razão (regra (a)): segue candidato à esteira do grátis, com a reserva sem razão abaixo e sem H3 · KINEO-TETO-K4-GRATIS-1111 — retomada do robô da fila ou 2º envio em 24 h (conta ou aparelho): o MESMO filme grátis, no motor barato (lib/kling4GratisTeto.ts)
-      if (kling4TrialCandidate) aspectRequested = '9:16'
-    }
-    // ═══ KINEO-FILME-15S-SEM-H3-0212 [dono 02/12, "Caminho A"] — o filme padrão de 15 s que ia direto ao H3 Turbo entra na esteira do grátis (Gemini → Kling 4 → reserva H3),
-    // SEM o razão do filme grátis (a reserva desta porta não toca kling4_trial_films) e com o MESMO débito do filme padrão de 15 s (o `cost` acima não muda: 10 créditos desde 02/12). Chave 'off' = nada aqui.
-    if (prior0212.barrado && kling4TrialCandidate) prior0212.barrado = false // KINEO-FILME-15S-SEM-H3-0212 — passou na trava e no teto: é o grátis de sempre
-    const casaExata0212 = contaDaCasaExata2511(user.email) // KINEO-FILME-15S-SEM-H3-0212
-    // KINEO-LONGO-JA-1112 G7 [CEO 11/12 15:40 + Fable] — o multibloco do cliente recebe os guias: cada guia continua decidido pela PRÓPRIA chave
-    // (G7 OMNI_HERANCA_SEGUNDO_0812 'public' → herança do 1º e do 2º personagem em todo bloco; G1 e G3 'internal' → só a casa, como antes).
-    // Antes: guias0812 = casaExata0212, e o cliente nunca chegava à chave do G7; o despacho da fala longa do assinante nem passava o campo.
     const guiasOmniMultiBloco1112 = casaExata0212 || OMNI_HERANCA_SEGUNDO_0812 === 'public'
     // KINEO-JUIZ-MULTIBLOCO-1112 [CEO 11/12 15:32 · QUALIDADE 2] — o juiz do multibloco: confere os pedidos de bloco (texto de tela, rubrica, mesmo
     // personagem, fecho no último, estilo em todos), conserta UMA vez e segue; grava juiz_multibloco_verdict. Os dois despachos do multibloco o recebem.
@@ -4200,12 +4238,6 @@ ${prompt}`) } catch { return null } })()
       // KINEO-PROTAGONISTA-POR-STILL-1112 — o protagonista descrito (e se aparece na Parte 1) segue ao despacho, mesmo com o plano aprovado
       return { prompts: v.prompts, narracoes: v.narracoes, protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1, pessoa: v.protagonistaPessoa, noStill: v.protagonistaNoStill } : null } // KINEO-PROTAGONISTA-VOLTA-1112: + pessoa e noStill
     }
-    const porta0212Base: PortaDoFilme15s0212 | null = KLING4_TRIAL_LIVE ? portaDoFilme15s0212({ ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212), filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, // KINEO-FILME-15S-SEM-H3-0212
-      desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /* KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o template /kids-cartoon também fica fora da porta (só o preço mudou, não o motor) */, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
-      admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FILME-15S-SEM-H3-0212
-    const fatia16s0612: PortaFatia16s0612 | null = !porta0212Base && KLING4_TRIAL_LIVE ? portaFatia16s0612({ casaExata: casaExata0212, filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FATIA-16S-SEM-H3-0612
-    const porta0212: PortaDoFilme15s0212 | null = porta0212Base ?? fatia16s0612?.porta ?? null // KINEO-FATIA-16S-SEM-H3-0612 — off/cliente = porta0212Base byte a byte
-    if (porta0212) kling4TrialCandidate = true // KINEO-FILME-15S-SEM-H3-0212 — o mesmo preparo do grátis (planos, imagens aprovadas, voz medida); o despacho abaixo troca só a reserva
     const seriesParentVideoId0612 = !qualidadeHerdada && herancaPersonagemAtiva0612(HERANCA_DO_PERSONAGEM_0612, casaExata0212) ? lerSeriesParentVideoId0612(body) : null // KINEO-HERANCA-DO-PERSONAGEM-0612
     const herancaPersonagem0612: HerancaDoPersonagem0612 | null = seriesParentVideoId0612
       ? await carregarHerancaDoFilme1_0612(cinematicAdmin, user.id, seriesParentVideoId0612, (n) => (typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(n, { contexto: n }) : n))
@@ -7863,7 +7895,7 @@ ${prompt}`, narracao: null, style: styleAnchor })
     if (wantsVeo) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = veoApplyShotAxis(classicScenePrompts[i], i)
     // KINEO-MONUMENTO-2026-10-13 — verificação em código, depois do último toque no prompt (contrato, eixos do Kling/Veo) e antes [KINEO-MONUMENTO-2026-10-13]
     // do dry-run e de qualquer still/POST: cena cujo prompt final não diz o lugar ganha a âncora de novo; o relato vai ao ensaio e ao despacho. [KINEO-MONUMENTO-2026-10-13]
-    const pilotRepairs = costQuality === 'cinematic_ai' && verbatim && aspectRequested === '1:1' &&
+    const pilotRepairs = costQuality === 'cinematic_ai' && verbatim && (aspectRequested === '9:16' || aspectRequested === '16:9') &&
       inRepairPilot(user.email, duration, promptRaw)
       ? repairDirections(classicScenePrompts, scenes.map(scene => scene.voiceover ?? ''), promptRaw)
       : null
@@ -8473,7 +8505,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // KINEO-ANCORA-3-MOTORES-2026-09-16: Kling 2.5 (validado 16/09), Seedance 1.5 e Veo 3.1; Sora fica em t2v (sem i2v conferido).
     const anchorEngine: 'kling' | 'veo' | 'seedance' | null = wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? null : 'seedance'
     // KINEO-H3-TURBO-ABRE-0511 · KINEO-RESERVA-H3-0611 [TRAVA 8.2 — fundador 06/11: "pode trocar"] — o filme grátis que não sai no Kling 4 também vai de H3; só o desenho infantil continua no Seedance.
-    const i2vDoFilmePadrao = H3_TURBO_I2V_MODEL // KINEO-SEEDANCE-SAI-1111 — era: h3TurboNoFilmePadrao(user.email) && !desenhoInfantil.ativo ? H3_TURBO_I2V_MODEL : SEEDANCE_I2V_MODEL (o Seedance 1.5 i2v sai da fal em 11/11)
+    const i2vDoFilmePadrao = SEEDANCE_I2V_MODEL // KINEO-SEEDANCE-SAI-1111 — era: h3TurboNoFilmePadrao(user.email) && !desenhoInfantil.ativo ? H3_TURBO_I2V_MODEL : SEEDANCE_I2V_MODEL (o Seedance 1.5 i2v sai da fal em 11/11)
     const anchorI2vModel = anchorEngine === 'kling' ? KLING_I2V_MODEL : anchorEngine === 'veo' ? VEO_I2V_MODEL : i2vDoFilmePadrao // KINEO-H3-TURBO-0511 — era SEEDANCE_I2V_MODEL
     const anchorActive = anchorEngine !== null && CINEMATIC_ANCHOR_ENABLED
     if (kling4TrialCandidate) classicScenePrompts.splice(0, classicScenePrompts.length, ...eixosDoFilmeGratis(classicScenePrompts, styleAnchor)) // KINEO-REPETICAO-FREE15-1011 [aval permanente do fundador 01/11 (laço do revisor)] — filme grátis de 15 s (Kling 4 e reserva Seedance 1.5): cena sem plano próprio ganha um plano que o filme ainda não tem (a última mostra o sujeito inteiro na ação final); cena que já diz plano fica intocada; nada cortado. Pagos e 35/60/90: kling4TrialCandidate é false, vetor byte a byte
@@ -8646,7 +8678,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // multiplicando. Agora o dono e um so (falQueue, que respeita
       // retry-after), e a ordem dos modelos e i2v -> t2v como TENTATIVA DE
       // OUTRO MODELO, nunca retry escondido.
-      const t2vVivo = model === SEEDANCE_MODEL ? H3_TURBO_T2V_MODEL : model // KINEO-SEEDANCE-SAI-1111 — o t2v do Seedance 1.5 sai da fal em 11/11
+      const t2vVivo = model
       const modelos = imageUrl
         ? [model === KLING_MODEL ? KLING_I2V_MODEL : model === SEEDANCE_MODEL ? i2vDoFilmePadrao /* KINEO-H3-TURBO-0511 */ : model === VEO_MODEL ? VEO_I2V_MODEL : model, t2vVivo] // KINEO-ANCORA-3-MOTORES: i2v primeiro, t2v como outro modelo
         : [t2vVivo] // KINEO-SEEDANCE-SAI-1111 — era: [model]
@@ -9432,42 +9464,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }
       }
     }
-    const bloqueioH3PrePorta0712 = decidirBloqueioH3Assinante0712({
-      casaExata: casaExata0212,
-      porta: porta0212,
-      paganteAtivo: isPayingPlan(planVal),
-      duracao: duration,
-      ehStandard: ehStandardAssinante0712,
-      estrelaAtiva,
-      temJobKling4OuGemini: Boolean(kling4Trial?.job),
-      temOmniMultiBlocoAceito: Boolean(despachoFalaLongaAssinante0712?.ok),
-      falhaParcialOmni: falhaParcialOmniAssinante0712,
-      geminiTentado: geminiTentadoAssinante0712,
-      kling4Tentado: kling4TentadoAssinante0712,
-      tetoKling4Estourou: teto0212.estourou,
-      falaSegundos: kling4Fala?.seconds ?? null,
-      motivoAnterior: motivoAntesBloqueio0712,
-    })
-    if (porta0212 && kling4Trial && !kling4Trial.job) { // KINEO-FILME-15S-SEM-H3-0212 — nenhum Gemini nem Kling 4 aceito no nascimento: com chave OFF segue H3 de antes; com chave ligada bloqueia H3 (sem selo H3)
-      if (!bloqueioH3PrePorta0712.bloquearH3) {
-        const segundosH3 = scenes.reduce((s, c) => s + (c.clipSeconds ?? 6), 0)
-        void gravarSeloDoFilme15s0212(cinematicAdmin, { userId: user.id, generationId, metadata: seloDoNascimentoH3_0212({ generationId, porta: porta0212, segundosH3, estourouTeto: teto0212.estourou, motivo: kling4Trial.reason, postsAntes: kling4Posts, // KINEO-FILME-15S-SEM-H3-0212 etapa 2
-          cobranca: cobrancaDoNascimento0212({ reason: kling4Trial.reason, fase: envio0212.fase, postsAntes: envio0212.postsAntes, postsDepois: kling4Posts }) }) }).catch(() => false) // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — o selo puro: engine_used, custo e o envio ambíguo que pode ter cobrado
-      }
-      kling4Trial = null
-    }
+    // No job means no third provider and no fictitious cost event.
+    if (porta0212 && !kling4Trial?.job) kling4Trial = null
     const papelMultiBloco0612 = (kling4Timing as { papelVisual2411?: (plano: string) => string }).papelVisual2411 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
-    const ehStandardMultiBloco0612 = !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai' // KINEO-OMNI-PAGANTE-35S-0612
-    const paganteAtivoMultiBloco0612 = isPayingPlan(planVal) // KINEO-OMNI-PAGANTE-35S-0612 — plano pago ativo no servidor (mesma fonte do débito, nunca do cliente)
-    const viaMultiBloco0612 = resolverViaMultiBloco0612({ // KINEO-OMNI-PAGANTE-35S-0612 — casa via OMNI_MULTIBLOCO_0612='internal'; pagante 17..35 s 9:16 Standard narrador via OMNI_MULTIBLOCO_PAGANTE_35S_0612
-      casaExata: casaExata0212,
-      paganteAtivo: paganteAtivoMultiBloco0612,
-      segundosAlvo: duration,
-      aspecto: aspectRequested,
-      ehStandard: ehStandardMultiBloco0612,
-      estrelaAtiva,
-      modoVoz: vozPedida2511(body),
-    })
     const despachoMultiBloco0612: DespachoOmniMultiBlocoResultado0612 | null = despachoFalaLongaAssinante0712?.ok
       ? despachoFalaLongaAssinante0712
       : (despachoFalaLongaAssinante0712 && !despachoFalaLongaAssinante0712.ok && despachoFalaLongaAssinante0712.idsAceitos.length > 0)
@@ -9544,13 +9543,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     }
     const submittedScenes = kling4Trial?.job
       ? { ids: [kling4Trial.job.requestId], models: [kling4Trial.job.model] }
-      : despachoMultiBloco0612 && desfechoMultiBloco0612.acao !== 'fallback_h3'
-        ? (despachoMultiBloco0612.ok ? { ids: despachoMultiBloco0612.ids, models: despachoMultiBloco0612.models } : { ids: [], models: [] })
-        : bloqueioH3Assinante0712.bloquearH3
-          ? { ids: [], models: [] } // KINEO-ASSINANTE-SEM-H3-0712 — 3º degrau SEM H3: estorno automático por releaseBirthClaim + mensagem honesta
-          : typeof retomadaSemH3_1012 !== 'undefined' && retomadaSemH3_1012
-            ? { ids: [], models: [] } // KINEO-RETOMADA-SEM-H3-1012 — retomada do robô do grátis sem Gemini nem Kling 4 aceito: NUNCA o H3. Estorno por releaseBirthClaim e resposta 5xx: o filme fica estacionado para a próxima passada (classificarRespostaDaRetomada)
-            : await submitAllScenes(usedModel)
+      : despachoMultiBloco0612?.ok
+        ? { ids: despachoMultiBloco0612.ids, models: despachoMultiBloco0612.models }
+        : ehStandardMultiBloco0612 || usedModel === SEEDANCE_MODEL || retiredVideoModel(usedModel)
+          ? { ids: [], models: [] } // existing zero-accepted branch confirms the refund
+          : await submitAllScenes(usedModel)
     if (desfechoMultiBloco0612.desfechoEvento !== null) { // KINEO-OMNI-PAGANTE-35S-0612 — medição por filme (conta 8, duração, blocos aceitos, custo previsto, caiu_no_h3)
       const pMedicao0612 = writeServerEvent({
         name: OMNI_PAGANTE_35S_EVENTO,
@@ -9587,8 +9584,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           aspecto: aspectRequested,
           plano: planVal,
           via: null,
-          desfecho: 'fora_da_trava_h3',
-          caiuNoH3: true,
+          desfecho: 'falha_sem_h3',
+          caiuNoH3: false,
           blocosAceitos: 0,
           blocosTotal: 0,
           custoPrevistoUsd: 0,

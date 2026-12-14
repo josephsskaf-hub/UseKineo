@@ -15,6 +15,7 @@
 //
 // Fora deste modo, um plano colado no Studio é BARRADO antes de gastar
 // (generate-video-cinematic e generate-video-fast: reason shot_spec_detected).
+import { retiredVideoModel } from '@/lib/cinematic/newFilmPolicy'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
@@ -78,6 +79,7 @@ export async function POST(req: NextRequest) {
 
   // Saldo: o RPC de débito é a única régua (mesma de todo render). Sem
   // render_jobs, o custo é o que passamos aqui.
+  if (retiredVideoModel(SEEDANCE_MODEL)) return NextResponse.json({ error: 'Clip engine retired.', charged: false }, { status: 410 })
   const debit = await debitVideoCredits(supabase, { userId: user.id, renderId, cost: CLIP_CREDITS })
   if (debit.error || debit.data === null) {
     const insufficient = /insufficient|saldo|balance/i.test(debit.error?.message ?? '')

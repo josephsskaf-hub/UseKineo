@@ -313,7 +313,9 @@ export async function GET(req: NextRequest) {
 
     const knownFailures = Array.isArray(claim.response?.terminal_failed_jobs) ? claim.response.terminal_failed_jobs : []
     const recoveryFailures: FalhaDeCena[] = []
-    const clips: ClipStatus[] = paidAdvance?.kind === 'ready' && paidAdvance.clips
+    const clips: ClipStatus[] = paidAdvance?.kind === 'fallback_empty' || trial.kind === 'fallback_empty'
+      ? claim.falRequestIds.map(() => ({ id: null, status: 'failed' as const, url: null }))
+      : paidAdvance?.kind === 'ready' && paidAdvance.clips
       ? paidAdvance.clips
       : trial.kind === 'kling_done'
       ? [{ id: claim.falRequestIds[0], status: 'done', url: trial.url! }]

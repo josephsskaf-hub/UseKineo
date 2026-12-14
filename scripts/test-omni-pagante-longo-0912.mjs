@@ -37,7 +37,7 @@ const SUITE = (L, P) => {
     for (const s of [36, 45, 60]) {
       for (const aspecto of ['9:16', '16:9']) {
         const v = via({ segundosAlvo: s, aspecto })
-        if (!(v.ativa && v.via === 'pagante_longo_0912' && v.modoDespacho === 'public' && v.fallbackH3EmZeroAceitos === true)) return false
+        if (!(v.ativa && v.via === 'pagante_longo_0912' && v.modoDespacho === 'public' && v.fallbackH3EmZeroAceitos === false)) return false
       }
     }
     const v35h = via({ segundosAlvo: 35, aspecto: '16:9' })
@@ -60,7 +60,7 @@ const SUITE = (L, P) => {
     const dOk = P.resolverDesfechoDespachoMultiBloco0612({ via: v45, despacho: despachoOk })
     if (!(dOk.acao === 'usar_omni' && dOk.caiuNoH3 === false)) return false
     const dZero = P.resolverDesfechoDespachoMultiBloco0612({ via: v45, despacho: despachoZero })
-    if (!(dZero.acao === 'fallback_h3' && dZero.caiuNoH3 === true)) return false
+    if (!(dZero.acao === 'estornar_sem_h3' && dZero.ids.length === 0 && dZero.caiuNoH3 === false)) return false
     const dParcial = P.resolverDesfechoDespachoMultiBloco0612({ via: v45, despacho: despachoParcial })
     if (!(dParcial.acao === 'estornar_sem_h3' && dParcial.ids.length === 0)) return false
     // chave em off = hoje (assinante longo segue o caminho antigo)
@@ -97,19 +97,19 @@ const P = carrega(MOD_35)
 checa('chave OMNI_PAGANTE_LONGO_0912 em public', L.OMNI_PAGANTE_LONGO_0912 === 'public')
 checa('suíte passa no código real', SUITE(L, P))
 
-// Fiação na rota (texto): o despacho roda sempre que a via está ativa, e o H3 só entra em fallback_h3 (0 aceitos).
+// No third provider on rejection, including zero accepted blocks.
 const rota = readFileSync(new URL('../app/api/generate-video-cinematic/route.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 checa('rota: despacha o Gemini quando a via está ativa', rota.includes(': !kling4Trial?.job && viaMultiBloco0612.ativa\n      ? await despacharOmniMultiBloco0612({'))
 const dispatch = rota.slice(rota.indexOf('const submittedScenes = kling4Trial?.job'), rota.indexOf(': await submitAllScenes(usedModel)') + ': await submitAllScenes(usedModel)'.length).replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ')
-const protectsAccepted = s => /: despachoMultiBloco0612 && desfechoMultiBloco0612\.acao !== 'fallback_h3' \? \(despachoMultiBloco0612\.ok \? \{ ids: despachoMultiBloco0612\.ids, models: despachoMultiBloco0612\.models \} : \{ ids: \[\], models: \[\] \}\) : bloqueioH3Assinante0712\.bloquearH3 \? \{ ids: \[\], models: \[\] \} : typeof retomadaSemH3_1012 !== 'undefined' && retomadaSemH3_1012 \? \{ ids: \[\], models: \[\] \} : await submitAllScenes\(usedModel\)$/.test(s)
-checa('rota: H3 só se o Omni não cobrir, sem bloqueio ou retomada', protectsAccepted(dispatch))
-for (const flag of ['fallback_h3','bloquearH3','&& retomadaSemH3_1012']) checa('protege ' + flag, !protectsAccepted(dispatch.replace(flag,'false')))
+const protectsAccepted = s => s.endsWith(': despachoMultiBloco0612?.ok ? { ids: despachoMultiBloco0612.ids, models: despachoMultiBloco0612.models } : ehStandardMultiBloco0612 || usedModel === SEEDANCE_MODEL || retiredVideoModel(usedModel) ? { ids: [], models: [] } : await submitAllScenes(usedModel)')
+checa('rota protege Standard inclusive com zero aceitos',protectsAccepted(dispatch))
+for (const flag of ['despachoMultiBloco0612?.ok','ehStandardMultiBloco0612','retiredVideoModel(usedModel)']) checa('protege ' + flag, !protectsAccepted(dispatch.replace(flag,'false')))
 checa('rota: a via vai para o evento de medição', rota.includes('via: viaMultiBloco0612.via,'))
 
 // Mutantes (cada um precisa ser pego)
 const mutantes = [
   ['porta longa some do resolvedor', { [MOD_35]: (s) => s.replace('if (decidirOmniPaganteLongo0912({ ...args, modo: args.modoLongo }).admitido) {', 'if (false) {') }],
-  ['porta longa sem reserva em 0 aceitos', { [MOD_35]: (s) => s.replace("via: 'pagante_longo_0912',\n      modoDespacho: 'public',\n      fallbackH3EmZeroAceitos: true,", "via: 'pagante_longo_0912',\n      modoDespacho: 'public',\n      fallbackH3EmZeroAceitos: false,") }],
+  ['porta longa restaura H3 em 0 aceitos', { [MOD_35]: (s) => s.replace("via: 'pagante_longo_0912',\n      modoDespacho: 'public',\n      fallbackH3EmZeroAceitos: false,", "via: 'pagante_longo_0912',\n      modoDespacho: 'public',\n      fallbackH3EmZeroAceitos: true,") }],
   ['90 s admitido', { [MOD_LONGO]: (s) => s.replace('export const OMNI_PAGANTE_LONGO_MAX_SEGUNDOS = 60', 'export const OMNI_PAGANTE_LONGO_MAX_SEGUNDOS = 90') }],
   ['grátis admitido', { [MOD_LONGO]: (s) => s.replace("if (args.paganteAtivo !== true) return { admitido: false, versao: v, motivo: 'nao_pagante' }", '') }],
   ['Characters talk admitido', { [MOD_LONGO]: (s) => s.replace("if (args.modoVoz !== 'narrador') return { admitido: false, versao: v, motivo: 'voz_personagens' }", '') }],

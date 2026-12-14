@@ -1,5 +1,5 @@
+import { retiredVideoModel } from './cinematic/newFilmPolicy'
 import { randomUUID } from 'node:crypto'
-import { entradaSemConviteDeLetreiro } from '@/lib/semConviteDeLetreiro' // KINEO-H3-LETREIRO-0611
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { RESERVA_COM_IMAGEM_2011, RESERVA_COM_IMAGEM_EVENTO, aindaEsperaODono, ambienteDoNossoProjeto, horaDoBanco, reservaComImagemLigada, cenasSemImagem, desenharImagensDaReserva, estiloDoStillDaReserva } from '@/lib/cinematic/reservaComImagem2011' // KINEO-RESERVA-COM-IMAGEM-2011
 import { writeServerEvent } from '@/lib/serverEvents' // KINEO-RESERVA-COM-IMAGEM-2011
@@ -14,49 +14,14 @@ export class Kling4FallbackSubmitError extends Error {
   constructor(readonly ambiguous: boolean) { super('seedance_fallback_submit_failed') }
 }
 
-/** One raw POST, no SDK/retry wrapper. An uncertain receipt never authorizes another submission. */
-export async function submitKling4TrialSeedanceFallback(input: Kling4FallbackInput): Promise<string> {
-  const key = process.env.FAL_KEY
-  if (!key) throw new Kling4FallbackSubmitError(false)
-  let response: Response
-  try {
-    response = await fetch(`https://queue.fal.run/${KLING4_TRIAL_FALLBACK_MODEL}`, {
-      method: 'POST', headers: { Authorization: `Key ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(entradaSemConviteDeLetreiro(KLING4_TRIAL_FALLBACK_MODEL, entradaDaReserva({ prompt: input.prompt, duration: input.duration }, KLING4_TRIAL_FALLBACK_MODEL))), // KINEO-SEEDANCE-SAI-1111 — o corpo do H3 Turbo t2v (o mesmo que o claim grava); era { ...input, duration: String(input.duration) }
-      cache: 'no-store', signal: AbortSignal.timeout(10_000),
-    })
-  } catch { throw new Kling4FallbackSubmitError(true) }
-  if (!response.ok) throw new Kling4FallbackSubmitError(response.status === 408 || response.status >= 500)
-  try {
-    const body = await response.json() as { request_id?: unknown }
-    if (typeof body.request_id === 'string' && body.request_id.trim() && body.request_id.length <= 512) return body.request_id.trim()
-  } catch { /* An accepted POST with an unreadable receipt is ambiguous. */ }
-  throw new Kling4FallbackSubmitError(true)
+// Legacy imports can finish reading an existing reservation but may never start one.
+export async function submitKling4TrialSeedanceFallback(_input: Kling4FallbackInput): Promise<string> {
+  throw new Kling4FallbackSubmitError(false)
+}
+export async function submitKling4TrialH3Fallback(_input: Record<string, unknown>): Promise<string> {
+  throw new Kling4FallbackSubmitError(false)
 }
 
-/** KINEO-RESERVA-H3-0611 — a mesma disciplina do envio do Seedance: um POST só, sem repetição; recibo incerto nunca autoriza outro envio. */
-export async function submitKling4TrialH3Fallback(input: Record<string, unknown>): Promise<string> {
-  const key = process.env.FAL_KEY
-  if (!key) throw new Kling4FallbackSubmitError(false)
-  let response: Response
-  try {
-    response = await fetch(`https://queue.fal.run/${RESERVA_H3_MODEL}`, {
-      method: 'POST', headers: { Authorization: `Key ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(entradaSemConviteDeLetreiro(RESERVA_H3_MODEL, input)), /* KINEO-H3-LETREIRO-0611 */ cache: 'no-store', signal: AbortSignal.timeout(10_000),
-    })
-  } catch { throw new Kling4FallbackSubmitError(true) }
-  if (!response.ok) throw new Kling4FallbackSubmitError(response.status === 408 || response.status >= 500)
-  try {
-    const body = await response.json() as { request_id?: unknown }
-    if (typeof body.request_id === 'string' && body.request_id.trim() && body.request_id.length <= 512) return body.request_id.trim()
-  } catch { /* An accepted POST with an unreadable receipt is ambiguous. */ }
-  throw new Kling4FallbackSubmitError(true)
-}
-
-/** Called only after a server poll proves failure or the signed eight-minute window has elapsed.
- * Fresh claims wait at most 60s after a worker dies; finalized unknown slots are abandoned, never retried.
- * With no accepted receipt, callers refund/release. Exact-once paid POST and guaranteed delivery cannot both
- * be provided when the process dies between the vendor accepting a POST and the receipt reaching our database. */
 export async function ensureKling4TrialFallback(args: {
   db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim
   reason: 'provider_failed' | 'timeout'
@@ -85,6 +50,9 @@ export async function ensureKling4TrialFallback(args: {
     return { ok: true, claim, pending: false, ambiguous: marker.fallback_ambiguous === true, noAccepted: !claim.falRequestIds.some(Boolean) }
   }
   if (claim.authorizedCompletedUrls.some(Boolean)) return { ok: true, claim, pending: false, ambiguous: false, noAccepted: false }
+  if (marker.fallback_started !== true && retiredVideoModel(KLING4_TRIAL_FALLBACK_MODEL)) {
+    return { ok: true, claim, pending: false, ambiguous: false, noAccepted: true }
+  }
   const original = marker.original_request_id
   let shots = marker.fallback_scenes as Array<{ prompt?: unknown; duration?: unknown; image_url?: unknown }> | undefined
   const fallback = marker.fallback_response as Record<string, unknown> | undefined

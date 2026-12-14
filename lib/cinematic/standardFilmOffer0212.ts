@@ -9,12 +9,11 @@ export function standardFilm15Offer(
 ): string | null {
   if (mode !== 'public' || duration !== 15 || aspect !== '9:16') return null
   const backup = engineLabelFor(null, 'kling4')
-  const last = engineLabelFor(null, 'h3_max_turbo')
   switch (language) {
-    case 'pt': return `${FILME_15S_MOTOR_NOME_0212} primeiro, com ${backup} como reserva e ${last} apenas como última opção`
-    case 'fr': return `${FILME_15S_MOTOR_NOME_0212} en premier, puis ${backup} en secours et ${last} en dernier recours`
-    case 'de': return `zuerst ${FILME_15S_MOTOR_NOME_0212}, bei Bedarf ${backup} und als letzte Ausweichoption ${last}`
-    default: return `${FILME_15S_MOTOR_NOME_0212} first, with ${backup} as backup and ${last} as the last fallback`
+    case 'pt': return `${FILME_15S_MOTOR_NOME_0212} primeiro, com ${backup} como reserva`
+    case 'fr': return `${FILME_15S_MOTOR_NOME_0212} en premier, puis ${backup} en secours`
+    case 'de': return `zuerst ${FILME_15S_MOTOR_NOME_0212}, bei Bedarf ${backup}`
+    default: return `${FILME_15S_MOTOR_NOME_0212} first, with ${backup} as backup`
   }
 }
 

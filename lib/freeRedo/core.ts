@@ -21,6 +21,7 @@
 // Débito: NENHUM. Esta lib, a rota e o servidor não importam nada de crédito (o guardião confere).
 //
 // LIB PURA (só node:crypto + constantes de lib/classicSceneRetry): o guardião scripts/test-meta95-refazer-1910.mjs a executa.
+import { retiredVideoModel } from '../cinematic/newFilmPolicy'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { CLASSIC, CLASSIC_I2V, SEEDANCE_MODEL, SEEDANCE_I2V_MODEL, KLING_MODEL, KLING_I2V_MODEL, VEO_MODEL, VEO_I2V_MODEL, H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry' // KINEO-SEEDANCE-SAI-1111: H3_TURBO_T2V_MODEL
 import { cenasKling4ParaRefazer, emendarCenaKling4 } from '@/lib/freeRedo/kling4Scene'
@@ -309,7 +310,7 @@ export function cenasDoFilme(claim: ClaimParaRefazer | null | undefined, userId:
   if (!claim || claim.userId !== userId || (claim.status !== 'settled' && claim.status !== 'released')) return []
   const response = claim.response && typeof claim.response === 'object' ? claim.response : null
   if (!response) return []
-  if (kling4TrialEngineFromClaim(response) === 'kling4') return cenasKling4ParaRefazer(claim, source, trocadas)
+  if (kling4TrialEngineFromClaim(response) === 'kling4') return cenasKling4ParaRefazer(claim, source, trocadas).filter(scene => !retiredVideoModel(scene.model))
   const inputs = Array.isArray(response.scene_fal_inputs) ? (response.scene_fal_inputs as unknown[]) : []
   const urls = new Set(videoUrlsOf(source))
   const out: CenaRefazivel[] = []
@@ -323,6 +324,7 @@ export function cenasDoFilme(claim: ClaimParaRefazer | null | undefined, userId:
     if (!entradaAssinadaValida(model, raw)) continue
     const dur = Number((raw as Record<string, unknown>).duration)
     const vivo = cenaNoMotorVivo(model, raw as Record<string, unknown>) // KINEO-SEEDANCE-SAI-1111
+    if (retiredVideoModel(vivo.model)) continue
     out.push({ index: i, model: vivo.model, seconds: Number.isFinite(dur) && dur > 0 ? dur : null, text: textoDaCena(response, i), clipUrl, input: vivo.input }) // KINEO-SEEDANCE-SAI-1111 — era: model, input: raw
   }
   return out

@@ -117,14 +117,14 @@ export type ViaMultiBlocoResolvida0612 =
       ativa: true
       via: 'pagante_35s'
       modoDespacho: 'public'
-      fallbackH3EmZeroAceitos: true
+      fallbackH3EmZeroAceitos: false
       motivoBloqueioPagante: null
     }
   | {
       ativa: true
       via: 'pagante_longo_0912' // KINEO-OMNI-PAGANTE-LONGO-0912 — assinante 36..60 s e 35 s em 16:9: Gemini em vez do H3
       modoDespacho: 'public'
-      fallbackH3EmZeroAceitos: true
+      fallbackH3EmZeroAceitos: false
       motivoBloqueioPagante: MotivoBloqueioOmniPagante35s0612
     }
   | {
@@ -138,7 +138,7 @@ export type ViaMultiBlocoResolvida0612 =
 /**
  * Combina a chave da casa (`OMNI_MULTIBLOCO_0612 = 'internal'`) com a chave do pagante
  * (`OMNI_MULTIBLOCO_PAGANTE_35S_0612`). A casa preserva 100% do comportamento atual (16..60 s, 9:16/16:9,
- * nunca cai em H3); pagante externo só entra pela via `pagante_35s` com as 5 travas e fallback seguro em 0 aceitos.
+ * nunca cai em H3); pagante externo só entra pela via `pagante_35s` com as 5 travas e estorno em 0 aceitos.
  */
 export function resolverViaMultiBloco0612(
   args: EntradaGateOmniPagante35s0612 & { modoCasa?: ModoOmniMultiBloco0612; modoLongo?: ModoOmniPaganteLongo0912 },
@@ -159,7 +159,7 @@ export function resolverViaMultiBloco0612(
       ativa: true,
       via: 'pagante_35s',
       modoDespacho: 'public',
-      fallbackH3EmZeroAceitos: true,
+      fallbackH3EmZeroAceitos: false,
       motivoBloqueioPagante: null,
     }
   }
@@ -168,7 +168,7 @@ export function resolverViaMultiBloco0612(
       ativa: true,
       via: 'pagante_longo_0912',
       modoDespacho: 'public',
-      fallbackH3EmZeroAceitos: true,
+      fallbackH3EmZeroAceitos: false,
       motivoBloqueioPagante: decisaoPagante.motivo,
     }
   }
@@ -183,10 +183,8 @@ export function resolverViaMultiBloco0612(
 
 export type DesfechoEventoOmniPagante35s0612 =
   | 'aceito'
-  | 'fallback_h3_zero_aceitos'
   | 'falha_parcial_estornado'
-  | 'falha_casa_sem_h3'
-  | 'fora_da_trava_h3'
+  | 'falha_sem_h3'
 
 export type AcaoDespachoMultiBloco0612 =
   | {
@@ -206,19 +204,10 @@ export type AcaoDespachoMultiBloco0612 =
       fallbacksSemRef: number
     }
   | {
-      acao: 'fallback_h3'
-      desfechoEvento: 'fallback_h3_zero_aceitos'
-      caiuNoH3: true
-      blocosAceitos: 0
-      blocosTotal: number
-      custoPrevistoUsd: 0
-      motivo: string
-    }
-  | {
       acao: 'estornar_sem_h3'
       ids: []
       models: []
-      desfechoEvento: 'falha_parcial_estornado' | 'falha_casa_sem_h3'
+      desfechoEvento: 'falha_parcial_estornado' | 'falha_sem_h3'
       caiuNoH3: false
       blocosAceitos: number
       blocosTotal: number
@@ -229,7 +218,7 @@ export type AcaoDespachoMultiBloco0612 =
 /**
  * Decide o desfecho final após o despacho em blocos do Gemini Omni:
  *   · ok: true → usa os blocos Omni;
- *   · ok: false com 0 blocos aceitos na via pagante_35s → cai com segurança para submitAllScenes (H3) para o pagante não ficar sem filme;
+ *   · Com zero blocos aceitos o cliente também recebe estorno.
  *   · ok: false com >= 1 bloco aceito (falha parcial) → estorna 100% dos créditos com erro claro (nunca mistura Omni com H3);
  *   · ok: false na via casa_internal → estorna sem H3 (preserva contrato SEM-H3-TOTAL-0612).
  */
@@ -237,7 +226,7 @@ export function resolverDesfechoDespachoMultiBloco0612(args: {
   via: ViaMultiBlocoResolvida0612
   despacho: DespachoOmniMultiBlocoResultado0612 | null
 }): AcaoDespachoMultiBloco0612 {
-  const { via, despacho } = args
+  const { despacho } = args
   if (!despacho) {
     return { acao: 'seguir_hoje', desfechoEvento: null, caiuNoH3: false }
   }
@@ -256,22 +245,11 @@ export function resolverDesfechoDespachoMultiBloco0612(args: {
   }
   const aceitos = despacho.idsAceitos.length
   const total = aceitos + despacho.blocosFalhos.length
-  if (aceitos === 0 && via.fallbackH3EmZeroAceitos) {
-    return {
-      acao: 'fallback_h3',
-      desfechoEvento: 'fallback_h3_zero_aceitos',
-      caiuNoH3: true,
-      blocosAceitos: 0,
-      blocosTotal: total,
-      custoPrevistoUsd: 0,
-      motivo: despacho.motivo,
-    }
-  }
   return {
     acao: 'estornar_sem_h3',
     ids: [],
     models: [],
-    desfechoEvento: aceitos > 0 ? 'falha_parcial_estornado' : 'falha_casa_sem_h3',
+    desfechoEvento: aceitos > 0 ? 'falha_parcial_estornado' : 'falha_sem_h3',
     caiuNoH3: false,
     blocosAceitos: aceitos,
     blocosTotal: total,

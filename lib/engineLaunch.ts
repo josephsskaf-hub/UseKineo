@@ -1,3 +1,4 @@
+import { GEMINI_OMNI_NOME_PUBLICO_2511 } from './cinematic/geminiNaEsteiraChave2511'
 // KINEO-S25-LAUNCH-2026-09-01 — UM interruptor para o Seedance 2.5.
 //
 // A auditoria do fundador (01/09: 'coloca ele em todos os lugares onde ele
@@ -64,8 +65,8 @@ export function engineOffered(engine: string | null | undefined): boolean {
 // qualquer débito e de qualquer POST), com a saída que aceita o mesmo pedido em toda língua: o Seedance 1.5 é da mesma estrada clássica.
 export interface EngineRetirement { since: string; label: string; alternative: { key: 'seedance'; label: string }; message: string }
 export const ENGINE_RETIREMENT: Record<string, EngineRetirement> = {
-  kling: { since: '2026-11-05', label: 'Kling 2.5', alternative: { key: 'seedance', label: 'MiniMax H3 Turbo' }, message: 'Kling 2.5 is no longer available for new films. Nothing was charged. Your existing Kling 2.5 films stay in your library. MiniMax H3 Turbo is the closest engine and is available right now.' },
-  veo: { since: '2026-11-05', label: 'Veo 3.1', alternative: { key: 'seedance', label: 'MiniMax H3 Turbo' }, message: 'Veo 3.1 is no longer available for new films. Nothing was charged. Your existing Veo 3.1 films stay in your library. MiniMax H3 Turbo is the closest engine and is available right now.' },
+  kling: { since: '2026-11-05', label: 'Kling 2.5', alternative: { key: 'seedance', label: 'Standard' }, message: 'Kling 2.5 is no longer available for new films. Nothing was charged. Your existing Kling 2.5 films stay in your library. Choose Standard for a new film.' },
+  veo: { since: '2026-11-05', label: 'Veo 3.1', alternative: { key: 'seedance', label: 'Standard' }, message: 'Veo 3.1 is no longer available for new films. Nothing was charged. Your existing Veo 3.1 films stay in your library. Choose Standard for a new film.' },
 }
 /** Aposentadoria do motor pela chave da UI/rota; null quando o motor segue na oferta (ou é só pausa, como o Omni). */
 export function engineRetired(engine: string | null | undefined): EngineRetirement | null {
@@ -221,14 +222,7 @@ export const ESTRELA_PUBLIC = false
 // KINEO-S25-ABRE-2026-10-06: seis — o Seedance 2.5 volta ao catálogo público (S25_PUBLIC e fora da pausa) com o aviso
 // de que é dos planos pagos, porque é isso que o servidor cobra (lib/s25Access.ts): a lista diz o que existe E o que
 // precisa para apertar. Virar S25_PUBLIC=false (ou pausar o motor) devolve 'Five' sozinho.
-const PUBLIC_VIDEO_ENGINE_NAMES: readonly string[] = [
-  PREMIUM_FILM_ENGINE_OFFER_NAME, 'MiniMax H3', // KINEO-H3MAX-2026-10-13 · KINEO-MOTORES-SAEM-0511: saem Veo 3.1 e Kling 2.5; o Kling 3 vira Kling 4.0
-  ...(H3MAX_PUBLIC && enginePaused('h3max') === null ? ['MiniMax H3 Max'] : []), // KINEO-H3MAX-2026-10-13: sete — o H3 Max entra
-  'MiniMax H3 Turbo', // KINEO-H3MAX-2026-10-13 · KINEO-H3-TURBO-ABRE-0511
-  ...(S25_PUBLIC && enginePaused('s25') === null ? ['Seedance 2.5 (paid plans)'] : []),
-  ...(KINEO1_PUBLIC ? ['Kineo 1'] : []),
-  ...(AVATAR_PUBLIC ? ['Avatar'] : []),
-]
+const PUBLIC_VIDEO_ENGINE_NAMES: readonly string[] = [GEMINI_OMNI_NOME_PUBLICO_2511, PREMIUM_FILM_ENGINE_OFFER_NAME]
 const ENGINE_COUNT_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'] as const
 export const VIDEO_ENGINE_COUNT_WORD: string = ENGINE_COUNT_WORDS[PUBLIC_VIDEO_ENGINE_NAMES.length]
 export const VIDEO_ENGINE_COUNT_SENTENCE_START = VIDEO_ENGINE_COUNT_WORD

@@ -10,6 +10,7 @@
 //   · bucket → `renders`, pasta clips/<uid>/<clipId>.mp4 (mesmo bucket de images/, audio/, enhanced/; nenhum bucket novo)
 //   · interruptores → lib/engineLaunch.ts (enginePaused), lib/clips/clipLaunch.ts (CLIP_S25_PUBLIC — o clipe do 2.5, KINEO-S25-CLIPES-2026-10-06;
 //                    substitui o s25ClipVisible do KINEO-S25-ABRE-2026-10-06), lib/s25Access.ts (quem paga) e lib/enginePlanGate.ts (decideEngineGate)
+import { retiredVideoModel } from '../cinematic/newFilmPolicy'
 import { createClient as createAdminClient, type SupabaseClient } from '@supabase/supabase-js'
 import { createHmac, randomUUID } from 'node:crypto'
 import { fal } from '@fal-ai/client'
@@ -354,6 +355,7 @@ export async function loadClip(admin: SupabaseClient, userId: string, id: string
 // ─── fal ─────────────────────────────────────────────────────────────────────
 /** Um POST cru na fila (o SDK re-tenta POST pago em erro de gateway — mesmo motivo de lib/avatar/veed.ts). */
 async function submitToFalOnce(model: string, input: Record<string, unknown>): Promise<{ ok: true; requestId: string } | { ok: false; ambiguous: boolean; error: string }> {
+  if (retiredVideoModel(model)) return { ok: false, ambiguous: false, error: 'Clip engine retired' }
   const key = process.env.FAL_KEY
   if (!key) return { ok: false, ambiguous: false, error: 'FAL_KEY missing' }
   let response: Response

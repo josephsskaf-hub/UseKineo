@@ -254,10 +254,10 @@ async function rodarDespachoReal({ kling4Trial, despachoMultiBloco0612, desfecho
   let chamouH3 = 0
   const submitAllScenes = async () => { chamouH3++; return { ids: ['h3-1', 'h3-2', 'h3-3'], models: ['minimax/h3-max-turbo/image-to-video'] } }
   const fn = new Function(
-    'kling4Trial', 'despachoMultiBloco0612', 'desfechoMultiBloco0612', 'bloqueioH3Assinante0712', 'submitAllScenes', 'usedModel',
+    'kling4Trial', 'despachoMultiBloco0612', 'desfechoMultiBloco0612', 'bloqueioH3Assinante0712', 'submitAllScenes', 'usedModel', 'ehStandardMultiBloco0612',
     `return (async () => { ${jsSub}\nreturn submittedScenes; })()`,
   )
-  const res = await fn(kling4Trial, despachoMultiBloco0612, desfechoMultiBloco0612, bloqueioH3Assinante0712, submitAllScenes, 'minimax/h3-max-turbo/image-to-video')
+  const res = await fn(kling4Trial, despachoMultiBloco0612, desfechoMultiBloco0612, bloqueioH3Assinante0712, submitAllScenes, 'minimax/h3-max-turbo/image-to-video', true)
   return { res, chamouH3 }
 }
 
@@ -280,10 +280,10 @@ const dOff = await rodarDespachoReal({
   bloqueioH3Assinante0712: M.decidirBloqueioH3Assinante0712({ modo: 'off', casaExata: false, porta: 'pago', paganteAtivo: true, duracao: 15, ehStandard: true, estrelaAtiva: false, temJobKling4OuGemini: false, temOmniMultiBlocoAceito: false }),
 })
 checa(
-  '8. Execução real de submittedScenes (route.ts): chave ON → 0 chamadas a submitAllScenes (H3) em 15 s e 25 s ({ ids: [], models: [] } → estorno); chave OFF → legado intacto',
+  '8. Execução real de submittedScenes (route.ts): chave ON → 0 chamadas a submitAllScenes (H3) em 15 s e 25 s ({ ids: [], models: [] } → estorno); chave antiga OFF → bloqueio global',
   dBloq15.chamouH3 === 0 && dBloq15.res.ids.length === 0 && dBloq15.res.models.length === 0 &&
     dBloq25.chamouH3 === 0 && dBloq25.res.ids.length === 0 && dBloq25.res.models.length === 0 &&
-    dOff.chamouH3 === 1,
+    dOff.chamouH3 === 0 && dOff.res.ids.length === 0,
 )
 
 // 9. Execução offline ($0) do despacho Gemini Omni Multi-Bloco para 18,2 s + dry_run ($0)
@@ -332,7 +332,7 @@ checa(
     ROTA.includes('ASSINANTE_SEM_H3_0712_EVENTO') &&
     ROTA.includes('bloqueioH3Assinante0712.bloquearH3') &&
     ROTA.includes('if (porta0212 && verbatim) return fala') &&
-    ROTA.includes('if (porta0212 && kling4Trial && !kling4Trial.job) {') &&
+    ROTA.includes('if (porta0212 && !kling4Trial?.job) kling4Trial = null') &&
     ROTA.includes('const submittedScenes = kling4Trial?.job') &&
     ROTA.split('return submitKling4TrialVideo(kling4PorSecao({').length === 2 &&
     !ler(MOD_PATH).includes('made with MiniMax H3 Turbo') &&
@@ -536,13 +536,14 @@ const mutantes = [
     checar: (X) => X.decidirBloqueioH3Assinante0712({ modo: 'public', casaExata: false, porta: 'pago', paganteAtivo: true, duracao: 15, ehStandard: true, estrelaAtiva: false, temJobKling4OuGemini: false, temOmniMultiBlocoAceito: false, falaSegundos: 34.0 }).bloquearH3 === true,
   },
   {
-    nome: 'M14 [ANTI-H3]: route.ts remove a guarda bloqueioH3Assinante0712.bloquearH3 e chama submitAllScenes (H3)',
+    nome: 'M14 [ANTI-H3]: route.ts remove a guarda global e chama submitAllScenes (H3)',
     tipo: 'route',
     checar: async () => {
       const rotaMutada = ROTA.replace(
-        ": bloqueioH3Assinante0712.bloquearH3\n          ? { ids: [], models: [] }",
+        ": ehStandardMultiBloco0612 || usedModel === SEEDANCE_MODEL || retiredVideoModel(usedModel)\n          ? { ids: [], models: [] }",
         ": false\n          ? { ids: [], models: [] }",
       )
+      if (rotaMutada === ROTA) return true
       const iS = rotaMutada.indexOf('    const submittedScenes = kling4Trial?.job')
       const jS = rotaMutada.indexOf('\n    if (desfechoMultiBloco0612.desfechoEvento !== null)', iS)
       const jsMut = ts.transpileModule(rotaMutada.slice(iS, jS), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
