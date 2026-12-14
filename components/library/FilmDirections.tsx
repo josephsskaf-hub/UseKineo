@@ -1,0 +1,75 @@
+'use client'
+
+import { useEffect, useId, useRef, useState } from 'react'
+import { trackClosedEvent } from '@/lib/analytics'
+import { filmDirections, directedIdea, type FilmDirection } from '@/lib/growth/filmDirections'
+import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN, type NextStepSurface } from '@/lib/growth/filmNextSteps'
+import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
+import { duracaoDoStudio, ideiaDeReserva, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
+import './filmDirections.css'
+
+function Artwork({ index }: { index: number }) {
+  const id = useId()
+  const [sky, glow, land] = [
+    ['#8b4143','#ffca7f','#321e2c'],['#194855','#99e4d2','#102530'],['#3f395f','#efbbc7','#211f3b']
+  ][index]
+  return <svg aria-hidden="true" viewBox="0 0 200 84" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id={id} x2="0" y2="1">
+      <stop stopColor={sky}/><stop offset="1" stopColor={glow}/>
+    </linearGradient></defs>
+    <path fill={'url(#'+id+')'} d="M0 0h200v84H0z"/>
+    <circle cx={index === 2 ? 68 : 124} cy="36" r="21" fill={glow}/>
+    <path fill={land} opacity=".42" d="M0 47L32 27L62 51L78 40L120 58L158 30L200 44V85H0Z"/>
+    <path fill={land} d="M0 43Q58 68 99 60T200 46V85H0Z"/>
+    {index === 0 && <><path fill={glow} d="M118 58Q81 68 132 73L106 85H73Q124 77 99 72T118 58"/><path fill={land} d="M87 64l2-15h5l2 15z"/><circle cx="91.5" cy="46" r="3" fill={land}/></>}
+    {index === 1 && <><path fill={land} d="M74 67V9h50v58H74ZM80 66h38V15H80Z" fillRule="evenodd"/><path fill={glow} d="M80 60h38l33 24H51Z"/><path fill={land} d="M80 15l23 8v51l-23-13Z"/><circle fill={glow} cx="99" cy="45" r="1.8"/></>}
+    {index === 2 && <><path d="M0 0L43 0Q75 55 20 84H0ZM200 0H147Q124 57 174 84H200Z" fill={land}/><path stroke={glow} strokeWidth="2" d="M48 64h38m-32 6h27m-21 6h9"/></>}
+  </svg>
+}
+
+type Props = { videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
+
+export default function FilmDirections({ videoId, title, surface, engine, duration, language }: Props) {
+  const root = useRef<HTMLDivElement>(null)
+  const busy = useProximoEpisodioEmVoo()
+  const [pick, setPick] = useState<FilmDirection>()
+  const motor = motorDoStudio(engine)
+  const heading = useId()
+  const valid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(videoId)
+  useEffect(() => {
+    const node = root.current
+    if (!node || typeof IntersectionObserver === 'undefined') return
+    let active = true
+    const observer = new IntersectionObserver(entries => {
+      if (!active || document.visibilityState !== 'visible' || !entries.some(e => e.isIntersecting && e.intersectionRatio >= .5)) return
+      active = false
+      observer.disconnect()
+      void trackClosedEvent(NEXT_STEP_SHOWN, {video_id: videoId, surface, suggestion:'continue', format:'film', variant:'directions'})
+    }, {threshold:.5})
+    const observe = () => { observer.disconnect(); if (active && document.visibilityState === 'visible') observer.observe(node) }
+    observe()
+    document.addEventListener('visibilitychange', observe)
+    return () => { active = false; observer.disconnect(); document.removeEventListener('visibilitychange', observe) }
+  }, [videoId,surface])
+  if (!valid || !title.trim()) return null
+  return <section aria-labelledby={heading} className="k-direction">
+    <div className="kd-heading"><h3 id={heading}>Continue your film</h3><span>Editable ideas</span></div>
+    <div className="kd-options" ref={root}>
+      {filmDirections(title).map(({id,label,idea},i) => {
+        const href = linkDoProximoEpisodio({ prompt: directedIdea(ideiaDeReserva(title), idea), parentVideoId: videoId,
+          engine: motor, duration: duracaoDoStudio(motor,duration), language })!
+        return <a key={id} href={href} aria-disabled={!!busy} onClick={ev => {
+          if (proximoEpisodioOcupado()) { ev.preventDefault(); return }
+          setPick(id)
+          void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: videoId, surface, suggestion:'continue', format:'film', variant:'directions', choice:i+1})
+          void abrirProximoEpisodio({surface:surface === 'library' ? 'library_card' : 'done_screen_top', videoId,
+            fallbackHref:href, engine, durationSeconds:duration, durationIsTarget:surface === 'delivery', language,
+            direction:id, directionIdea:idea},ev)
+        }}>
+          <Artwork index={i}/>
+          <span><strong>{busy === videoId && id === pick ? 'Opening…' : label}</strong><small>{idea}</small></span>
+        </a>
+      })}
+    </div>
+  </section>
+}

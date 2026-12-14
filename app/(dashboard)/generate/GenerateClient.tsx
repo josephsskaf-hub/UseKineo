@@ -328,6 +328,7 @@ import SubscriberUpgradeNudge, { SUBSCRIBER_UPGRADE_ENABLED } from '@/components
 import MrrEpisodeValue from '@/components/growth/MrrEpisodeValue'
 import MrrShareFooter from '@/components/growth/MrrShareFooter'
 import ImpulsoFilmShareButton from '@/components/growth/ImpulsoFilmShareButton'
+import FilmDirections from '@/components/library/FilmDirections'
 import FilmReadyExits from '@/components/FilmReadyExits' // KINEO-FLUXO-NOVO-2026-09-25 — as 3 saídas do filme pronto
 import SceneRedoPanel from '@/components/video/SceneRedoPanel'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
@@ -18436,6 +18437,11 @@ export default function GenerateClient({
                         : firstFilmContinuation}
                   </div>
                 )}
+                {publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
+                  <FilmDirections key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
+                    surface="delivery" duration={duration} language={language}
+                    engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)} />
+                )}
                 {editionNextStory && <section className="episode-story" aria-label="Your next episode">
                   <p className="edition-kicker">Your next episode · Draft</p>
                   <h3>{editionNextStory.title}</h3><p>{editionNextStory.script}</p>
@@ -18444,7 +18450,9 @@ export default function GenerateClient({
                     {proximoEpisodioEsperando ? ROTULO_ESPERANDO : 'Edit this continuation →'}</button>
                 </section>}
                 {showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}
-                {publicVideoId && <ImpulsoFilmShareButton key={publicVideoId} videoId={publicVideoId} />}
+                {publicVideoId && <ImpulsoFilmShareButton key={publicVideoId} videoId={publicVideoId}
+                  publicPath={publicPagePublished ? publicSharePath() : null}
+                  publishState={publishPageState} publish={handlePublishWatchPage} />}
                 {LINK_DO_FILME_0412 && downloadDelivered && publicVideoId && downloadedShowcaseVideoId === publicVideoId && (
                   <FilmLinkAfterDownload key={publicVideoId} videoId={publicVideoId} referralCode={shareReferralCode} />
                 )}

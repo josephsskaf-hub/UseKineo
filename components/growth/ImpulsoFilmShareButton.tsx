@@ -8,7 +8,11 @@ import {
   shareImpulsoFilm,
 } from '@/lib/growth/impulsoFilmShare1112'
 
-export default function ImpulsoFilmShareButton({ videoId }: { videoId: string }) {
+export default function ImpulsoFilmShareButton({ videoId, publicPath, publishState, publish }: {
+  videoId: string; publicPath: string | null; publishState: 'idle' | 'publishing' | 'error'; publish: () => Promise<void>
+}) {
+  const url = publicPath ? new URL(publicPath, 'https://www.usekineo.com').href : ''
+  const [copied, setCopied] = useState('')
   const pending = useRef(false)
   const [result, setResult] = useState<'copied' | 'manual' | null>(null)
 
@@ -37,7 +41,28 @@ export default function ImpulsoFilmShareButton({ videoId }: { videoId: string })
   }
 
   return (
-    <div className="mt-2">
+    <details className="mt-2" style={{ maxWidth: 480, marginInline:'auto', textAlign: 'left', color:'var(--text)' }}>
+      <summary style={{ cursor:'pointer', padding:'12px 0', fontWeight:700, textAlign:'center' }}>Share my film</summary>
+      <div style={{ padding:16, borderRadius:14, background:'var(--card)', border:'1px solid var(--border)' }}>
+        {url ? <>
+          <label style={{ display:'block', fontWeight:700 }}>Your public link
+            <input readOnly value={url} onFocus={e => e.target.select()}
+              style={{ width:'100%', color:'inherit', background:'transparent', padding:'10px 0' }}/>
+          </label>
+          <button type="button" className="mr-3 p-2 font-bold" onClick={async () => {
+            try { await navigator.clipboard.writeText(url); setCopied('Copied') }
+            catch { setCopied('Select and copy the link above') }
+          }}>{copied || 'Copy link'}</button>
+          <a href="/library" style={{ textDecoration:'underline' }}>Manage in Library</a>
+        </> : <>
+          <p style={{ fontSize:14, lineHeight:1.5, marginBottom:12 }}>Your film and transcript will be public and may appear in search. Anyone can use the title to start their own version.</p>
+          <button type="button" disabled={publishState === 'publishing'} onClick={() => void publish()}
+            style={{ padding:'12px 16px', borderRadius:10, fontWeight:700, color:'var(--on-accent)', background:'var(--accent)' }}>
+            {publishState === 'publishing' ? 'Publishing…' : 'Create public link'}
+          </button>
+          {publishState === 'error' && <p role="alert">Could not confirm publication. Check Library or try again.</p>}
+        </>}
+      </div>
       <button
         type="button"
         onClick={share}
@@ -48,7 +73,7 @@ export default function ImpulsoFilmShareButton({ videoId }: { videoId: string })
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 15V3m-4 4 4-4 4 4M6 11H4v9h16v-9h-2" />
         </svg>
-        <UiLabel>Share my film</UiLabel>
+        <UiLabel>Share Kineo without my film</UiLabel>
       </button>
       {result === 'copied' && <p role="status" className="mt-1 text-xs"><UiLabel>Caption and link copied.</UiLabel></p>}
       {result === 'manual' && (
@@ -64,6 +89,6 @@ export default function ImpulsoFilmShareButton({ videoId }: { videoId: string })
           />
         </label>
       )}
-    </div>
+    </details>
   )
 }

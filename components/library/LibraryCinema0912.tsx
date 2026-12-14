@@ -33,6 +33,7 @@ import CartoonSequel from '@/components/kidsCartoon/CartoonSequel'
 import { nextCartoonDraft, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
 import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmNextSteps from './FilmNextSteps'
+import FilmDirections from './FilmDirections'
 import './libraryCinema0912.css'
 
 type FilterKind = 'all' | 'ready' | 'favorites'
@@ -659,6 +660,10 @@ export default function LibraryCinema0912({
               <CartoonSequel surface="library" videoId={activeFilm.id} memory={cartoon} onChoose={openCartoon} />
             )}
             {cartoon && draftError === activeFilm.id && <p role="alert">Allow browser storage to open this idea in Cartoon.</p>}
+            {own && !cartoon && !hideFilmActions && !LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
+              <FilmDirections key={activeFilm.id} videoId={activeFilm.id} title={activeFilm.title} surface="library"
+                engine={activeFilm.quality_mode} duration={activeFilm.duration} />
+            )}
             {!cartoon && !hideFilmActions && LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
               <FilmNextSteps videoId={activeFilm.id} title={activeFilm.title} surface="library"
                 engine={activeFilm.quality_mode} duration={activeFilm.duration}

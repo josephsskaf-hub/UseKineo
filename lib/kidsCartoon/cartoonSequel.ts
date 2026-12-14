@@ -292,7 +292,11 @@ export function nextCartoonIdeas(memory: CartoonMemory, ui: Local) {
   const stem = { en: 'Continue with', pt: 'Continue com', es: 'Continúa con' }[lang] + ' ' + names.join(' & ') + '. '
   return paths[ui].map(([title, hint], index) => {
     const [first, turn = '', ...rest] = paths[lang][index][1].split(/(?<=[.!?])\s+/u)
-    const scenes: Scenes = [stem + first, turn, rest.join(' ')]
+    // Keep the final location and props without pushing the previous beat out of the editor.
+    const anchor = { en:'Same place and props. ', pt:'Mesmo lugar e objetos. ', es:'Mismo lugar y objetos. ' }[lang]
+    const room = KIDS_IDEA_MAX_CHARS - stem.length - paths[lang][index][1].length - 1
+    const keep = room >= anchor.length + Math.min(52, memory.ending.length) ? anchor : ''
+    const scenes: Scenes = [stem + keep + first, turn, rest.join(' ')]
     const beat = scenes.filter(Boolean).join('\n')
     // Spend the character budget on cast and plot first. Preserve the tail even in CJK.
     const cap = KIDS_IDEA_MAX_CHARS - beat.length - 1

@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import MrrShareFooter from '@/components/growth/MrrShareFooter'
 import PublicVideoCtaLink from '@/components/PublicVideoCtaLink'
 import { IMPULSO_PUBLIC_FILM_CREATE_HREF } from '@/lib/growth/impulsoFilmShare1112'
+import { publicCreateCtaHref } from '@/lib/create/entry'
 import ShareVideoButton from './ShareVideoButton'
 import PublicVideoPlayer from './PublicVideoPlayer'
 import {
@@ -23,6 +24,7 @@ import { publicVideoRemixHref } from '@/lib/publicVideoRemix'
 // KINEO-REMIX-PAGINAS-3110 — "faça a sua versão" abre o Studio já preenchido (ideia + motor + duração) e liga a conta nova ao filme.
 import {
   buildRemixHref,
+  buildRemixStudioPath,
   remixDurationFrom,
   remixEngineFromEngineUsed,
   remixEngineLabel,
@@ -191,8 +193,9 @@ export default async function PublicVideoPage({ params }: { params: { id: string
   const engineLabel = remixEngineLabel(engineUsed)
   const remixFilmHref = buildRemixHref({ title, sourceVideoId: params.id, engineUsed, durationSeconds: v?.durationSeconds ?? null })
   const remixMeta = { engine: remixEngine, duration: remixDuration }
-  const filmCtaHref = ready ? IMPULSO_PUBLIC_FILM_CREATE_HREF : remixFilmHref
-  const filmCtaDestination = ready ? '/create/film' : '/studio'
+  const remixEditor = publicCreateCtaHref(buildRemixStudioPath({ title, sourceVideoId: params.id, engineUsed, durationSeconds: v?.durationSeconds ?? null }))
+  const filmCtaHref = ready && remixEditor.startsWith('/create/film?') ? remixEditor : remixFilmHref
+  const filmCtaDestination = filmCtaHref.split('?')[0]
 
   // KINEO-SCRIPT-LIBRARY-2026-08-03 — sibling scripts. Only members of the
   // library are returned and every member has already cleared the quality gate
@@ -339,30 +342,23 @@ export default async function PublicVideoPage({ params }: { params: { id: string
             marginTop: 22,
             padding: 18,
             borderRadius: 16,
-            background: 'rgba(41,151,255,0.08)',
-            border: '1px solid rgba(41,151,255,0.3)',
+            background: 'linear-gradient(125deg, #242220, #14171b)',
+            border: '1px solid #484239',
           }}
         >
-          {/* ONDA4 #3 (14/08) — o pitch implicito vira explicito: sem camera,
-              sem edicao, minutos. E o convite e "voce tambem consegue". */}
-          <p style={{ margin: 0, fontWeight: 800, fontSize: '1rem' }}>
-            No camera. No editing. Made with AI in minutes.
+          <p style={{ margin: 0, fontWeight: 750, fontSize: '1.18rem' }}>Where would you take this story?</p>
+          <p style={{ margin: '6px 0 16px', color: '#c8cfda', fontSize: '0.95rem', lineHeight: 1.5 }}>
+            Start with the title. Change the idea before you generate.
           </p>
-          <p style={{ margin: '6px 0 14px', color: '#CBD5E1', fontSize: '0.9rem', lineHeight: 1.5 }}>
-            This Short was generated from a single topic — script, voiceover, captions and footage.{' '}
-            {ft(OFFER, 'Create, share and download up to 3 watermarked Fast videos every 24 hours — upgrade only when you want a clean export.', OFFER.copy.headline + ' Upgrade only when you want more.')}
-          </p>
-          {/* IMPULSO-1112: o filme em reprodução convida a escrever uma ideia nova no Film.
-              O fallback do vídeo indisponível mantém a porta anterior, e o remix de roteiro continua separado. */}
           <PublicVideoCtaLink
             href={filmCtaHref}
             videoId={params.id}
             placement="under_player"
             destination={filmCtaDestination}
-            remix={ready ? undefined : remixMeta}
+            remix={remixMeta}
             style={{
               display: 'inline-block',
-              background: BLUE,
+              background: '#f7ad4c',
               color: '#000',
               fontWeight: 900,
               padding: '13px 26px',
@@ -371,21 +367,20 @@ export default async function PublicVideoPage({ params }: { params: { id: string
               fontSize: '1rem',
             }}
           >
-            {ready ? 'Make one like this' : 'Make your own version — free →'}
+            Create your own version →
           </PublicVideoCtaLink>
           <MrrShareFooter />
           <ShareVideoButton title={v?.title ?? 'A Short made with Kineo'} />
           <div style={{ marginTop: 10 }}>
             {ready && (
               <PublicVideoCtaLink
-                href={remixFilmHref}
+                href={IMPULSO_PUBLIC_FILM_CREATE_HREF}
                 videoId={params.id}
-                placement="under_player_remix"
-                destination="/studio"
-                remix={remixMeta}
-                style={{ display: 'block', marginBottom: 8, color: '#9fb3c8', fontSize: '0.82rem', textDecoration: 'underline' }}
+                placement="under_player_blank"
+                destination="/create/film"
+                style={{ display: 'block', marginBottom: 8, color: '#c8cfda', fontSize: '0.9rem', textDecoration: 'underline' }}
               >
-                Make your own version — free →
+                Start with a blank idea
               </PublicVideoCtaLink>
             )}
             <PublicVideoCtaLink
@@ -598,12 +593,12 @@ export default async function PublicVideoPage({ params }: { params: { id: string
           videoId={params.id}
           placement="sticky_bar"
           destination={filmCtaDestination}
-          remix={ready ? undefined : remixMeta}
+          remix={remixMeta}
           style={{
             display: 'block',
             width: 'min(420px, 100%)',
             textAlign: 'center',
-            background: BLUE,
+            background: '#f7ad4c',
             color: '#000',
             fontWeight: 900,
             padding: '13px 26px',
@@ -612,7 +607,7 @@ export default async function PublicVideoPage({ params }: { params: { id: string
             fontSize: '1rem',
           }}
         >
-          {ready ? 'Make one like this' : 'Make your own version →'}
+          Create your own version →
         </PublicVideoCtaLink>
       </div>
 

@@ -41,6 +41,8 @@ export function proximoEpisodioOcupado(): boolean {
 export const ROTULO_ESPERANDO = 'Writing the next episode…'
 
 export interface PedidoDoEpisodio {
+  direction?: import('@/lib/growth/filmDirections').FilmDirection
+  directionIdea?: string
   surface: SuperficieDoEpisodio
   videoId: string
   /** Link de reserva (o de sempre da tela) — usado se o servidor falhar. */
@@ -79,6 +81,8 @@ export async function abrirProximoEpisodio(p: PedidoDoEpisodio, ev?: { preventDe
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         fromVideoId: p.videoId,
+        direction: p.direction,
+        directionIdea: p.directionIdea,
         language: p.language ?? undefined,
         engine: p.engine ?? undefined,
         durationSeconds: typeof p.durationSeconds === 'number' && p.durationSeconds > 0 ? p.durationSeconds : undefined,

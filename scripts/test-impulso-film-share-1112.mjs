@@ -28,20 +28,27 @@ const renderPage = async (result, replacements = {}) => {
   return renderToStaticMarkup(tree)
 }
 
-async function assertBlankReferral(replacements) {
+async function assertEditableReferral(replacements) {
   const html = await renderPage({ status: 'ok', video: film }, replacements)
-  const actual = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>Make one like this<\/a>/g)]
+  const actual = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>Create your own version →<\/a>/g)]
     .map(([, href]) => href.replaceAll('&amp;', '&'))
-  assert.deepEqual(actual, [editorHref, editorHref], 'Both public placements must lead to the blank Film editor')
-  const legacy = html.match(/<a\b[^>]*href="([^"]+)"[^>]*>Make your own version — free →<\/a>/)?.[1]
-  assert(legacy, 'The original creator referral path is still offered')
-  const legacyHref = new URL(legacy.replaceAll('&amp;', '&'), 'https://www.usekineo.com')
-  assert.equal(legacyHref.searchParams.get('utm_campaign'), 'public_video_remake')
-  assert.equal(legacyHref.searchParams.get('utm_content'), id)
+  assert.equal(actual.length, 2)
+  for (const href of actual) {
+    const u = new URL(href, 'https://www.usekineo.com')
+    assert.equal(u.pathname, '/create/film')
+    assert.equal(u.searchParams.get('ideia'), film.title)
+    const { filmEntry } = offlineModules({ mocks: { 'lib/analytics.ts': {} } })('lib/create/publicEditor.ts')
+    for (const visitor of [true,false]) assert.equal(filmEntry(Object.fromEntries(u.searchParams),visitor,true).text,film.title)
+    assert.equal(u.searchParams.get('utm_campaign'), 'public_video_remake')
+    assert.equal(u.searchParams.get('utm_content'), id)
+    assert.equal(u.searchParams.has('autostart'), false)
+  }
+  const blank = html.match(/<a\b[^>]*href="([^"]+)"[^>]*>Start with a blank idea<\/a>/)?.[1]
+  assert.equal(blank?.replaceAll('&amp;', '&'), editorHref, 'Blank alternative must stay blank')
 }
-await assertBlankReferral()
+await assertEditableReferral()
 const expired = await renderPage({ status: 'ok', video: { ...film, playbackUrl: null } })
-assert.doesNotMatch(expired, /utm_campaign=impulso|Make one like this/)
+assert.doesNotMatch(expired, /utm_campaign=impulso|Start with a blank idea/)
 await assert.rejects(() => renderPage({ status: 'missing' }), /NEXT_NOT_FOUND/)
 
 const { shareImpulsoFilm, IMPULSO_FILM_SHARE_TEXT, IMPULSO_FILM_SHARE_URL } = offlineModules({ globals: { Error } })(policy)
@@ -165,7 +172,7 @@ for (const bad of [
 ]) {
   const changed = source(policy).replace(editorHref, bad)
   assert.notEqual(changed, source(policy))
-  await assert.rejects(() => assertBlankReferral({ [policy]: changed }), /Both public placements/)
+  await assert.rejects(() => assertEditableReferral({ [policy]: changed }), /Blank alternative/)
 }
 console.log('LANDINGS ' + JSON.stringify([socialLanding, url.href]))
 console.log('PASS · native/copy/cancel, /free film_share and direct control, blank Film, private 404, 6/6 mutants')

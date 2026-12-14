@@ -1,0 +1,54 @@
+// Story directions are editorial prompts, never generated previews or new footage.
+export type FilmDirection = 'after' | 'detail' | 'reverse'
+type Path = [string, string]
+type Paths = [Path, Path, Path]
+const standard: Paths = [
+  ['The aftermath', 'Follow the first consequence of the ending.'],
+  ['The hidden detail', 'Reveal what a detail in the last scene changes.'],
+  ['Another angle', 'Follow the same event from the other side, then move forward.'],
+]
+const themes: [RegExp, Paths][] = [
+  [/\b(ship|boat|sail|sea|ocean|barco|navio|mar|oceano)\b/i, [
+    ['After the storm', 'The water goes still. What surfaces next?'],
+    ['The signal', 'A second light answers from the water.'],
+    ['Below the surface', 'Show the last moment from beneath the waves.'],
+  ]],
+  [/\b(train|station|railway|trem|tren|estação|estación)\b/i, [
+    ['The last stop', 'The doors open at an unmarked platform.'],
+    ['The ticket', 'The date on the ticket is tomorrow.'],
+    ['Across the aisle', 'A reflection reveals what the passenger missed.'],
+  ]],
+  [/\b(stars?|astronaut|moon|mars|space|lua|luna|marte|astronauta)\b/i, [
+    ['First contact', 'A reply comes back in a familiar voice.'],
+    ['The coordinates', 'A tiny mark on the map points back home.'],
+    ['From Earth', 'Show who received the final transmission.'],
+  ]],
+  [/\b(dogs?|pupp(?:y|ies)|cachorras?|cachorros?|perr[ao]s?)\b/i, [
+    ['A familiar scent', 'The dogs pick up a trail at the last location.'],
+    ['The paw print', 'A tiny paw print leads to a surprise.'],
+    ['At ground level', 'Follow the smallest dog to a hidden discovery.'],
+  ]],
+  [/\b(keys?|door|chave|porta|llave|puerta)\b/i, [
+    ['The first knock', 'A knock comes from the other side.'],
+    ['The engraving', 'A tiny symbol on the lock begins to glow.'],
+    ['Behind the door', 'Reveal what was waiting on the other side.'],
+  ]],
+]
+export function filmDirections(title: string) {
+  const paths = themes.find(([pattern]) => pattern.test(title))?.[1] ?? standard
+  return (['after','detail','reverse'] as const).map((id, i) => ({ id, label: paths[i][0], idea: paths[i][1] }))
+}
+export function validDirection(value: unknown): value is FilmDirection {
+  return value === 'after' || value === 'detail' || value === 'reverse'
+}
+export function matchDirection(value: unknown, idea: unknown) {
+  if (!validDirection(value)) return null
+  const index = ['after','detail','reverse'].indexOf(value)
+  return [standard, ...themes.map(([, paths]) => paths)].find(paths => paths[index][1] === idea)?.[index][1] ?? null
+}
+export function directedIdea(base: string, idea: string, ending?: string | null) {
+  const last = ending?.trim().split(/(?<=[.!?。！？])\s+|\n+/u).filter(Boolean).at(-1)?.trim().slice(-180)
+  const direction = 'This episode: ' + idea + ' Preserve the existing cast, appearance, locations and props. For factual topics use verified facts only, never invent events.'
+  const context = last ? '\nPrevious ending: ' + last : ''
+  return base.slice(0, 1500 - direction.length - context.length - 1).trimEnd() + context + '\n' + direction
+}

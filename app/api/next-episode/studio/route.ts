@@ -3,6 +3,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { POST as escreverProximoEpisodio } from '@/app/api/next-episode/route'
 import { ideiaDoProximoEpisodio, linguaPelaEscrita } from '@/lib/proximoEpisodioStudio'
+import { directedIdea, matchDirection } from '@/lib/growth/filmDirections'
 import { duracaoDoStudio, EPISODIO_DA_TELA_MAX_CHARS, linkDoProximoEpisodio, motorDoStudio, PROXIMO_EPISODIO_MARCA } from '@/lib/proximoEpisodioLink'
 import { detectNarrationLanguage, narrationLanguage } from '@/lib/textLanguage'
 import { lerFichaDoFilme, protagonistaDoEpisodio } from '@/lib/fichaDoEpisodio' // KINEO-PROXIMO-EPISODIO-0111-SEMANTICA
@@ -45,6 +46,8 @@ interface Corpo {
    *  caixa do Studio do próprio dono (nada é cobrado nem gravado); usá-lo evita um 2º escritor em paralelo com o do cartão
    *  e garante o MESMO episódio no cartão e no Studio. Ainda passa pelo filtro de assunto. */
   episode?: { title?: string; script?: string }
+  direction?: unknown
+  directionIdea?: unknown
 }
 
 interface LinhaFilme {
@@ -124,7 +127,10 @@ export async function POST(req: NextRequest) {
     const daTela = body.episode && typeof body.episode.script === 'string' && body.episode.script.trim()
       ? { title: typeof body.episode.title === 'string' ? body.episode.title.slice(0, 200) : '', script: body.episode.script.slice(0, EPISODIO_DA_TELA_MAX_CHARS) }
       : null
-    if (daTela) { episodio = daTela; escritor = 'tela' }
+    const direction = matchDirection(body.direction, body.directionIdea)
+    // A chosen alternative must never replace the saved script or call a second writer.
+    if (direction) { escritor = 'tela' }
+    else if (daTela) { episodio = daTela; escritor = 'tela' }
     else try {
       const interno = new NextRequest(new URL('/api/next-episode', req.nextUrl.origin), {
         method: 'POST',
@@ -159,6 +165,7 @@ export async function POST(req: NextRequest) {
       protagonistaDoEpisodio: protagonistaEp,
     })
 
+    if (direction) montada.ideia = directedIdea(montada.ideia, direction, narracao)
     const engine = motorDoStudio(body.engine) ?? motorDoStudio(filme.quality_mode)
     const pedida = await duracaoP
     const segundos = alvoTela

@@ -182,8 +182,7 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
           {!published ? (
             <div className="kshare0912-publish">
               <p>
-                Your films are private. Create a public watch page so anyone with the link can watch this film. You can
-                remove it anytime.
+                The film and transcript may appear in search. Once published, anyone with the link can watch and start from the title. You can remove it anytime.
               </p>
               <button
                 type="button"

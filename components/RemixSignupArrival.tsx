@@ -17,17 +17,26 @@ export default function RemixSignupArrival() {
       return
     }
     if (!source) return
+    const marker = `kineo_remix_signup:${source}`
     try {
-      const marker = `kineo_remix_signup:${source}`
       if (sessionStorage.getItem(marker) === '1') return
-      sessionStorage.setItem(marker, '1')
     } catch { /* sem sessionStorage: o servidor deduplica por conta */ }
+    // A visitor can mount this editor before signup. A 401 must not consume the return.
+    if (pending.has(source)) return
+    pending.add(source)
+    const id = source
     void fetch('/api/remix/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sourceVideoId: source }),
       keepalive: true,
-    }).catch(() => {})
+    }).then(async response => {
+      if (!response.ok) return
+      const receipt = await response.json()
+      if (receipt.counted === true || receipt.reason === 'already_counted') sessionStorage.setItem(marker, '1')
+    }).catch(() => {}).finally(() => pending.delete(id))
   }, [])
   return null
 }
+
+const pending = new Set<string>()
