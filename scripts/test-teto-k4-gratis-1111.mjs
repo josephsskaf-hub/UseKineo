@@ -141,7 +141,11 @@ async function suite(S) {
   const iTrava = S.route.indexOf('kling4TrialCandidate = await kling4GratisPassaNaTrava(')
   const iTeto = S.route.indexOf('if (kling4TrialCandidate) kling4TrialCandidate = await kling4GratisDentroDoTeto(cinematicAdmin, { userId: user.id, email: user.email, generationId, modoServico: isServiceJob, pago: isPaidUser })')
   const i916 = S.route.indexOf("if (kling4TrialCandidate) aspectRequested = '9:16'")
-  t(iTrava > 0 && iTeto > iTrava && i916 > iTeto && S.route.slice(iTrava, i916).split('\n').length === 3, 'C1 uma linha, depois da trava e antes do 9:16')
+  // KINEO-NOVA-TENTATIVA-GRATIS-1412 [dono 14/12: "Sim, opção A"] — reancorado sem afrouxar: entre a trava e o 9:16 há agora 5 linhas, e as 2 novas são
+  // EXATAMENTE a captura de quem passou na trava (logo depois dela) e a nova tentativa (logo depois do teto). O teto segue em UMA linha, depois da trava
+  // e antes do 9:16. Guardião das 2 linhas novas: scripts/test-nova-tentativa-gratis-1412.mjs.
+  const entre1412 = iTrava > 0 && i916 > iTrava ? S.route.slice(iTrava, i916).split('\n') : []
+  t(iTrava > 0 && iTeto > iTrava && i916 > iTeto && entre1412.length === 5 && entre1412[1].trimStart().startsWith('const passouNaTrava1412 = kling4TrialCandidate //') && entre1412[2].includes('kling4TrialCandidate = await kling4GratisDentroDoTeto(') && entre1412[3].trimStart().startsWith('if (!kling4TrialCandidate && passouNaTrava1412 && !retomadaSemH3_1012 && typeof novaTentativaDoGratis1412 ===') && (S.route.slice(iTrava, i916).match(/kling4GratisDentroDoTeto/g) || []).length === 1, 'C1 uma linha, depois da trava e antes do 9:16')
   t((S.route.match(/kling4GratisDentroDoTeto/g) || []).length === 2 && /import \{ kling4GratisDentroDoTeto \} from '@\/lib\/kling4GratisTetoServer'/.test(S.route), 'C2 importada e chamada uma vez')
   const iReserva = S.route.indexOf('reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin') // KINEO-FILME-15S-SEM-H3-0212 — reancorado: o ramo do grátis (reserveKling4Trial) é o mesmo; a porta nova não é candidata ao grátis (o teto do grátis não vale para ela; ela tem o teto próprio do Kling 4)
   t(iReserva > iTeto, 'C3 o teto decide ANTES da reserva (nenhum envio pago sem passar por ele)')

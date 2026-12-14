@@ -316,6 +316,9 @@ const SERVER_ONLY_EVENTS = new Set([
   // KINEO-TETO-K4-GRATIS-1111 — o desvio do Kling 4 grátis pelo teto (retomada do robô da fila, 2º envio em 24 h por conta ou
   // aparelho, leitura falhou), gravado pela rota do filme. Forjado pelo navegador, inventaria tentativas que não existiram.
   'kling4_trial_capped',
+  // KINEO-NOVA-TENTATIVA-GRATIS-1412 — o veredito da nova tentativa do filme grátis depois de falha nossa (admitida ou o motivo, de lista
+  // fechada), gravado pela rota do filme. Forjado pelo navegador, inventaria tentativas e estornos que não existiram.
+  'free_film_retry_1412',
   'film_complete_stuck', // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111
   'film_complete_writer_rejected', // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111
   // KINEO-E4-SAIDA-B-2026-09-29 — escritos SÓ pelo servidor: a recusa do Kineo 1 grátis (lib/kineo1Gate.ts, na
