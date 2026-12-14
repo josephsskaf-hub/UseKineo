@@ -33,6 +33,8 @@ const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}
 /** Os rótulos de quem fala, quando o texto é um diálogo (2+ rótulos e 2+ nomes diferentes); senão nenhum (uma "Note:" sozinha fica). */
 export function rotulosDeFalante0812(texto: string): string[] {
   const achados = Array.from(String(texto ?? '').matchAll(ROTULO_FALANTE_0812), (m) => m[2])
+  // A structured brief can look like dialogue. Leave headings and literal copy intact.
+  if (achados.some(name => /^(?:title|location|setting|time|scene|date|note|título|local|data|cena|hora|nota|escena|lugar|fecha|ubicación)$/i.test(name))) return []
   const nomes = Array.from(new Set(achados))
   return achados.length >= 2 && nomes.length >= 2 ? nomes : []
 }
@@ -247,7 +249,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       if (reveal) cabeca = anexa0812(cabeca, reveal)
     }
     // Do not invent glyphs on incidental displays. Preserve explicitly requested text.
-    if (corpo.some(s => /\b(?:smartphone|phone screen|notifications?|computer screen|billboard|neon signs?)\b/i.test(s))) {
+    if (corpo.some(s => /\b(?:smartphone|phone screen|notifications?|computer screen|billboards?|neon signs?|street signs?|road signs?|shop signs?|price tags?|luggage tags?|posters?|newspapers?|storefronts?|departure boards?)\b/i.test(s))) {
       cabeca = anexa0812(cabeca, 'For incidental screens or signs use shapes and icons, no invented lettering. Keep exact wording only when explicitly specified.')
     }
     if (falas.length === corpo.length) {

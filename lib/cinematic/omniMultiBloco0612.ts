@@ -784,10 +784,10 @@ export function montarBlocosOmni0612(args: {
     const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: OMNI_SHOT_MAX_CODEPOINTS })
     escrita1112 = somaContagem1112(escrita1112, escritaDoBloco1112.contagem)
     // Optional hints must never replace a reference, truncate a shot or trigger fallback.
-    const hint = DETAIL_MEMORY_1312 === 'internal' && !casa0812
+    const hint = !aligned || !planosCurtos.length || (DETAIL_MEMORY_1312 === 'internal' && !casa0812)
       ? memoryForShots(memory, planosCurtos.map(p => p.prompt))
-      : aligned && planosCurtos.length ? blockMemory(memory, planosCurtos.map(p => p.prompt),
-      cenasValidas.map(c => c.voiceover), planosCurtos[0].cenaIndice, planosCurtos[planosCurtos.length - 1].cenaIndice) : ''
+      : blockMemory(memory, planosCurtos.map(p => p.prompt),
+      cenasValidas.map(c => c.voiceover), planosCurtos[0].cenaIndice, planosCurtos[planosCurtos.length - 1].cenaIndice)
     const original = escritaDoBloco1112.prompt
     const promptBloco = hint && original.length + 1 + hint.length <= OMNI_PROMPT_MAX_CHARS
       ? original.replace('\n', ' ' + hint + '\n') : original

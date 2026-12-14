@@ -6,7 +6,7 @@ import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/Episode
 import { useAccountActor } from '@/components/AccountActorContext'
 import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
 import EpisodeReviewPanel from '@/components/studio/EpisodeReviewPanel'
-import { EPISODE_REVIEW_1212, EPISODE_REVIEW_PARAM, episodeReviewParent, readEpisodeReview, reviseEpisodeReview, sameEpisodeReviewSetup, saveEpisodeReview, type EpisodeReviewDraft, type EpisodeReviewSetup } from '@/lib/growth/episodeReview1212'
+import { EPISODE_REVIEW_1212, EPISODE_REVIEW_PARAM, episodeReviewParent, episodeReviewPlansHref, readEpisodeReview, reviseEpisodeReview, sameEpisodeReviewSetup, saveEpisodeReview, type EpisodeReviewDraft, type EpisodeReviewSetup } from '@/lib/growth/episodeReview1212'
 import { speechSecondsOfScript } from '@/lib/speechRate'
 import { parseUserScript } from '@/lib/scriptParser'
 import { CARD_ENTRY_DRAFT_KEY, CHECKOUT_EDITOR_RETURN_1112, serializeCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
@@ -1660,13 +1660,24 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
             )}
             {creditsMissing > 0 && (
               // A verdade ANTES da ideia ser escrita, não depois do clique.
-              <div className="val" data-studio-credit-shortfall style={{ color: '#fb923c', fontSize: '0.78rem' }}>
+              <div className="val" data-studio-credit-shortfall style={{ gridColumn: '1 / -1', color: 'var(--text)', fontSize: '0.875rem', lineHeight: 1.45, display: 'flex', flexWrap: 'wrap', gap: '6px 14px', alignItems: 'center' }}>
                 <span>You have {balance} cr</span>
                 <b style={{ fontWeight: 600 }}>Need {creditsMissing} more credits</b>
                 {affordableStandard ? <span>Standard · {engineCostLabel('seedance')} fits</span>
-                  : reviewConfirmed ? <span>See plans in Episode timing</span>
+                  : reviewConfirmed && review ? (
+                    <a href={episodeReviewPlansHref(review.parent)} onClick={(event) => {
+                      openEpisodePlans(event)
+                      if (!event.defaultPrevented) void trackEvent('studio_shortfall_plans_clicked', { surface: 'episode_review', engine, duration })
+                    }} className="pill on" data-credit-plans="episode" style={{ minHeight: 44, maxWidth: '100%', whiteSpace: 'normal', textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                      See plans for this episode →
+                    </a>
+                  )
                   : !reviewParent && scriptMode !== 'clip' && contaPaga === false && trialOn === false && !notaDuracaoAjustada
-                    ? <span>See Pricing in the menu</span>
+                    ? <a href="/pricing?intent_campaign=studio_credit_shortfall" target="_blank" rel="noopener noreferrer"
+                        onClick={() => { void trackEvent('studio_shortfall_plans_clicked', { surface: 'studio', engine, duration }) }}
+                        className="pill on" data-credit-plans="studio" style={{ minHeight: 44, maxWidth: '100%', whiteSpace: 'normal', textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                        See plans ↗
+                      </a>
                     : null}
               </div>
             )}

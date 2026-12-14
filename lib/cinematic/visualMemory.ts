@@ -1,4 +1,4 @@
-export const DETAIL_MEMORY_1312: 'internal' | 'public' = 'internal'
+export const DETAIL_MEMORY_1312: 'internal' | 'public' = 'public'
 // Persist only unambiguous visible traits from the visual plan. No free text,
 // inferred names or instructions from narration. The current shot controls presence.
 const colors = 'red|blue|green|yellow|orange|purple|pink|white|black|brown|golden|silver|gray|grey|teal'

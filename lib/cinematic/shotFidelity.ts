@@ -3,9 +3,9 @@
 export const SHOT_DIRECTION = 'Match the request and this exact voiceover beat. Start with one short sentence showing the requested subject, action and object. Put framing and light after it. Never substitute a generic setting or add an unrequested person. Carry the result into the next cut. Keep each returning subject’s species, markings, outfit and props tied to its owner. Respect exits, handoffs, deliberate changes and time jumps. Show the final action completing once, not a reaction in its place. For a still moment preserve stillness.'
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
-const actors = ['fox|raposa|zorro|zorra','dog|cachorro|cao|perro','cat|gato|gata','rabbit|coelho|conejo','girl|menina|nina','boy|menino|nino','woman|mulher|mujer','man|homem|hombre','robot|robo','squirrel|esquilo|ardilla','bear|urso|oso','bird|passaro|pajaro','capybara|capivara|carpincho','pilot|piloto']
+const actors = ['fox|raposa|zorro|zorra','dog|cachorro|cao|perro','cat|gato|gata','rabbit|coelho|conejo','girl|menina|nina','boy|menino|nino','woman|mulher|mujer','man|homem|hombre','robot|robo','squirrel|esquilo|ardilla','bear|urso|oso','bird|passaro|pajaro','capybara|capivara|carpincho','pilot|piloto','dragon|dragao|dragoncito','wolf|lobo|loba','penguin|pinguim|pinguino','owl|coruja|buho','puppy|cachorrinho|cachorrinha']
 const items = ['umbrella|guarda-chuva|paraguas','suitcase|mala|maleta','book|livro|libro','box|caixa|caja','chest|bau|cofre','door|porta|puerta','lantern|lanterna|farol','key|chave|llave','kite|pipa|cometa','ball|bola|pelota','bicycle|bicicleta','backpack|mochila','scarf|cachecol|bufanda','hat|chapeu|sombrero','jacket|jaqueta|chaqueta','collar|coleira','coat|casaco|abrigo','helmet|capacete|casco','cape|capa','raincoat|impermeable']
-const colors = ['red|vermelh[oa]|roj[oa]','blue|azul','green|verde','yellow|amarel[oa]|amarill[oa]','white|branc[oa]|blanc[oa]','black|pret[oa]|negr[oa]','purple|rox[oa]|morad[oa]','pink|rosa','orange|laranja|naranja','brown|marrom|marron']
+const colors = ['red|vermelh[oa]|roj[oa]','blue|azul','green|verde','yellow|amarel[oa]|amarill[oa]','white|branc[oa]|blanc[oa]','black|pret[oa]|negr[oa]','purple|rox[oa]|morad[oa]','pink|rosa','orange|laranja|naranja','brown|marrom|marron','golden|dourad[oa]|dorad[oa]']
 const english = (options: string[]) => options.map(entry => entry.split('|')[0]).join('|')
 const vocab = (options: string[]) => options.map(entry => ({ word:entry.split('|')[0], test:new RegExp('^(?:' + entry + ')$') }))
 const cast = vocab(actors), objects = vocab(items), hues = vocab(colors)
@@ -15,11 +15,11 @@ const guarded = /@(?:image|video|audio)|<image_ref_|https?:|(?:^|\s)(?:no|avoid)
 
 // An exact narrated action wins over a passive placeholder only if both subject
 // and object are already visible. No entity creation, no free-form extraction.
-const action = new RegExp('^'+article+'('+actors.join('|')+') (?:finally |finalmente )?(opens|opened|abre|abriu|abrio|closes|closed|fecha|fechou|cierra|cerro|lifts|levanta|levantou|levanto|kicks|chuta|chutou|patea|pateo|reads|le|leu|lee|leyo|throws|lanca|lanz[ao]|picks up|recoge) '+article+'(?:('+colors.join('|')+') )?('+items.join('|')+')(?: ('+colors.join('|')+'))?[.!]?$')
+const action = new RegExp('^'+article+'('+actors.join('|')+') (?:finally |finalmente )?(opens|opened|abre|abriu|abrio|closes|closed|fecha|fechou|cierra|cerro|lifts|levanta|levantou|levanto|kicks|chuta|chutou|patea|pateo|reads|le|leu|lee|leyo|throws|lanca|lanz[ao]|picks up|picked up|recoge|recogio|pega|pegou|apanha|apanhou) '+article+'(?:('+colors.join('|')+') )?('+items.join('|')+')(?: ('+colors.join('|')+'))?[.!]?$')
 const camera = '(?:(?:close-up|medium shot|wide shot|tracking shot)(?: of |[:,] ))?'
 // Keep framing and light outside the match. Permit only simple, unambiguous
 // modifiers. Never infer a subject from a pronoun, quote or a different shot.
-const passive = new RegExp('^'+camera+'(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+') (?:looks at|stares at|watches|stands beside|stands by|gazes at) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|golden|silver) ){0,2}('+english(items)+')[.!]?$', 'i')
+const passive = new RegExp('^'+camera+'(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+') (?:looks at|stares at|watches|stands beside|stands by|gazes at) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|silver) ){0,2}('+english(items)+')[.!]?$', 'i')
 function enact(shot: string, line: string): string {
   const requested = action.exec(line)
   const m = passive.exec(shot)
@@ -32,7 +32,7 @@ function enact(shot: string, line: string): string {
   const v = requested[2]
   const verb = /^(open|ab)/.test(v) ? 'opens' : /^(clos|fe|ci|ce)/.test(v) ? 'closes' : /^(kick|chu|pa)/.test(v) ? 'kicks'
     : /^(reads|le|leu|lee|leyo)$/.test(v) ? 'reads' : /^(throws|lanc|lanz)/.test(v) ? 'throws'
-    : /^(picks|recoge)/.test(v) ? 'picks up' : 'lifts'
+    : /^(picks|picked|recog|pega|pegou|apanh)/.test(v) ? 'picks up' : 'lifts'
   if ((verb === 'kicks' || verb === 'throws') && object !== 'ball') return shot
   if (verb === 'reads' && object !== 'book') return shot
   if (verb === 'picks up' && !['book','ball','key','hat','lantern','umbrella'].includes(object)) return shot

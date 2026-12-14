@@ -83,3 +83,22 @@ for (const segundosAlvo of [35,60]) for (const casaExata of [false,true]) for (c
   assert.doesNotMatch(prompts,/blue umbrella/)
 }
 console.log('OK',cases,'synthetic cases + 3 styles on Kling/Gemini 15s + 8 Omni 35/60s plans')
+
+check(['A dragon looks at the key.'],['O dragão pega a chave dourada.'],['A dragon picks up the golden key.'])
+check(['A penguin watches the key.'],['El pingüino recogió la llave dorada.'],['A penguin picks up the golden key.'])
+check(['A wolf stands beside the box.'],['O lobo abriu a caixa.'],['A wolf opens the box.'])
+check(['An owl watches a book.'],['A coruja leu um livro.'],['An owl reads a book.'])
+check(['A puppy looks at the ball.'],['The puppy picked up the ball.'],['A puppy picks up the ball.'])
+for (const sentence of ['The dragon never picks up the key.', 'O dragão não pega a chave.', 'O lobo pega a chave.', 'O dragão entrega a chave.', 'The dragon picks up a book.']) check(['A dragon looks at the key.'],[sentence])
+check(['A puppy watches the door.'],['O cachorrinho pega a porta.'])
+const {rotulosDeFalante0812:labels} = load('lib/cinematic/omni15Nota95_0812.ts')
+for (const s of ['Title: Moon. Location: Park.', 'Título: Lua. Cena: Parque.', 'Lugar: Alcázar. Fecha: Hoy.']) assert.equal(labels(s).length,0)
+assert.equal(labels('Mia: Vem! Cora: Já vou!').length,2)
+const tagWire=wire(['A luggage tag reads "LIMA".','A suitcase opens.','Rain falls.'],[],{voiceovers:lines,wordsPerSecond:2.5})
+const tagged=gemini('on',tagWire.model,tagWire.input).entrada.prompt
+for(const casaExata of [false,true]){
+ const prompt=stage(tagged,{casaExata,falas:['A tag reads LIMA.','A suitcase opens.','Rain falls.']})
+ assert.match(prompt,/no invented lettering/)
+ assert.match(prompt,/LIMA/)
+}
+console.log('PASS: new actions, guarded dialogue labels and exact writing')
