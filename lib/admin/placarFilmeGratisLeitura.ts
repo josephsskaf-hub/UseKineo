@@ -3,7 +3,7 @@
 // (evento nota_auto v3, sombra) pelo id do vídeo. Grátis = conta no plano free hoje, sem contas internas (régua da partida da CEO).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readAll } from '@/lib/supabase/readAll'
-import { readAutoFilmNotes } from './filmNotesRead'
+import { readAutoFilmNotes, readBlockedUserIds } from './filmNotesRead'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { inicioDaLeitura, type FilmeDoPlacar } from '@/lib/admin/placarFilmeGratis'
 
@@ -26,7 +26,9 @@ export async function lerFilmesDoPlacar(admin: SupabaseClient, agora: number): P
   const doFilme = (videos ?? []).filter((v) => v.quality_mode === 'cinematic_ai' && v.user_id)
   if (!doFilme.length) return []
   const perfis = await emLotes(doFilme.map((v) => v.user_id), async (ids) => (await readAll<{ id: string; plan: string | null; email: string | null }>(() => admin.from('profiles').select('id,plan,email').in('id', ids) as never, { route: ROTA, table: 'profiles' })).data ?? [])
-  const gratis = new Set(perfis.filter((p) => p.plan === 'free' && !isInternalEmail(p.email)).map((p) => p.id))
+  const gratis = new Set(perfis.filter((p) => p.plan === 'free' && p.email?.trim() && !isInternalEmail(p.email)).map((p) => p.id))
+  const blocked = await readBlockedUserIds(admin, [...gratis], agora, true)
+  for (const id of blocked) gratis.delete(id)
   const filmes = doFilme.filter((v) => gratis.has(v.user_id))
   if (!filmes.length) return []
   // 1º filme = nenhum vídeo concluído antes (de qualquer tipo), nem dentro da janela nem antes dela.
@@ -35,7 +37,7 @@ export async function lerFilmesDoPlacar(admin: SupabaseClient, agora: number): P
   const primeiroNaJanela = new Map<string, Video>()
   for (const v of videos ?? []) { const p = primeiroNaJanela.get(v.user_id); if (!p || v.created_at < p.created_at) primeiroNaJanela.set(v.user_id, v) }
   const links = filmes.map((v) => v.video_url).filter((l): l is string => !!l)
-  const notas = await emLotes(links, async (ls) => (await readAll<{ link: string; nota: number | string | null; defeitos: string[] | null; fonte: string | null }>(() => admin.from('film_review_notes').select('link,nota,defeitos,fonte').in('link', ls) as never, { route: ROTA, table: 'film_review_notes', key: 'link' })).data ?? [])
+  const notas = await emLotes(links, async (ls) => (await readAll<{ link: string; nota: number | string | null; defeitos: string[] | null; fonte: string | null }>(() => admin.from('film_review_notes').select('link,nota,defeitos,fonte').eq('produto','filme').in('link', ls) as never, { route: ROTA, table: 'film_review_notes', key: 'link' })).data ?? [])
   const notaPorLink = new Map(notas.filter((n) => n.fonte !== 'auto' && n.nota !== null && Number.isFinite(Number(n.nota))).map((n) => [n.link, n]))
   const autoPorVideo = await readAutoFilmNotes(admin, filmes.map(v => v.id), ROTA)
   return filmes.map((v) => {

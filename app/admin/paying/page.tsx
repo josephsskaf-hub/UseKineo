@@ -174,6 +174,7 @@ async function loadPaying(): Promise<PayingData | null> {
   let payingActive = 0
   for (const r of rows) {
     if (r.internal || !r.active) continue
+    if (r.trial || mrrForPlan(r.plan) <= 0) continue
     payingActive += 1
     mrrUsd += r.priceUsd
     mrrTableUsd += mrrForPlan(r.plan)
@@ -297,7 +298,7 @@ export default async function AdminPayingPage() {
       <section className="mb-6 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
         <div className="rounded-xl p-5" style={{ ...CARD, border: '1px solid rgba(52,211,153,.4)', gridColumn: 'span 2' }}>
           <div className="text-[10px] font-black uppercase tracking-widest mb-2" style={{ color: '#5FD4A4' }}>
-            MRR — active paid plans
+            MRR estimado · planos ativos
           </div>
           <div className="font-black" style={{ fontSize: '2.4rem', lineHeight: 1.1, color: '#5FD4A4' }}>
             {formatUsd(data.mrrUsd)}
@@ -308,7 +309,7 @@ export default async function AdminPayingPage() {
           </p>
           {/* KINEO-MRR-PRECO-PAGO-2026-09-28 — o número é o que cada um paga; a tabela nova fica ao lado, rotulada. */}
           <p className="text-[11px] mt-1" style={{ color: '#9AA3B2' }}>
-            pago · {data.mrrSourceLabel} · tabela nova {formatUsd(data.mrrTableUsd)}
+            Histórico · {data.mrrSourceLabel} · tabela nova {formatUsd(data.mrrTableUsd)}
           </p>
         </div>
         {data.byPlan.length === 0 ? (
@@ -425,8 +426,7 @@ export default async function AdminPayingPage() {
 
       <p className="text-[11px] mt-3" style={{ color: '#8A93A3' }}>
         &quot;Paid on&quot; is the first events.payment_success for that account — blank means the plan was
-        set by a webhook we did not log an event for (older rows). Trials are priced at full plan
-        value because the card is already on file. autopilot_pilot is a one-off $99 and counts as $0 MRR.
+        set by a webhook we did not log an event for (older rows). Trials and one-off pilots are excluded from the monthly total.
       </p>
     </Shell>
   )

@@ -3,7 +3,7 @@ import { readAll } from '@/lib/supabase/readAll'
 import { FILM_QUALITIES } from '@/lib/billing/loadCreditBalanceNotice'
 import { engineLabelFor, verifiedFilmEngine } from '@/lib/engineLabel'
 import { readFilm15Receipts, type Film15Receipt } from './film15Receipts0212'
-import { readFilmBatches, readFilmEngineEvents } from './filmNotesRead'
+import { readBlockedUserIds, readFilmBatches, readFilmEngineEvents } from './filmNotesRead'
 import { filmNoteScore } from './filmNotes'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
@@ -92,8 +92,8 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     }
   }
   const ownerIds = [...new Set([...candidates.values()].flatMap(matches => [...matches.values()].map(v=>v.user_id)).filter(Boolean))]
-  const profiles = await readFilmBatches(ownerIds, async batch => (await readAll<{id:string;email:string|null}>(()=>
-    db.from('profiles').select('id,email').in('id',batch),{table:'profiles',route})).data ?? [])
+  const [profiles, banned] = await Promise.all([readFilmBatches(ownerIds, async batch => (await readAll<{id:string;email:string|null}>(()=>
+    db.from('profiles').select('id,email').in('id',batch),{table:'profiles',route})).data ?? []), readBlockedUserIds(db, ownerIds, cutoff, true).catch(() => null)])
   const emails = new Map(profiles.map(profile=>[profile.id,profile.email?.trim()]))
   const scoredFilms = new Map<string,Video>()
   const noteByFilm = new Map<string,Review>()
@@ -101,8 +101,8 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     Date.parse(a.updated_at || a.quando)-Date.parse(b.updated_at || b.quando) || a.link.localeCompare(b.link))) {
     const matches=candidates.get(note.link)
     const video=matches?.size===1 ? matches.values().next().value : undefined
-    if (video && (house.has(video.user_id) || isInternalEmail(emails.get(video.user_id)))) continue
-    if (!video || !emails.get(video.user_id)) {
+    if (video && (banned?.has(video.user_id) || house.has(video.user_id) || isInternalEmail(emails.get(video.user_id)))) continue
+    if (!banned || !video || !emails.get(video.user_id)) {
       const day=byDay.get(brasilDay(note.quando))
       if (day) day.unverifiedReviews++
       continue

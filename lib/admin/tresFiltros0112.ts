@@ -12,7 +12,7 @@
 //      hora da nota (updated_at — a tabela não tem created_at). Mostra a média e a % de notas ≥ 8.
 //   3. CONVERSÃO (1º filme → pagante): a mesma régua de docs/semana-3/funil2-0112/MEDIR.md. Base = contas externas cujo 1º vídeo
 //      concluído (min created_at) cai na janela. Conversão = o 1º payment_success da pessoa é DEPOIS do 1º filme. Quem já
-//      pagava antes (1º payment_success anterior ou igual ao 1º filme) fica na base e NÃO conta como conversão.
+//      pagava antes (1º payment_success anterior ou igual ao 1º filme) sai tanto da base quanto da conversão.
 //      Base de novembro: 1,2% (2/162).
 
 import { isInternalEmail } from '@/lib/internalAccounts'
@@ -38,6 +38,7 @@ export interface JanelaTF {
   conversao: Fracao & { jaPagavamAntes: number }
 }
 export interface TresFiltros {
+  verificacaoPendente?: boolean
   geradoEm: string
   metas: { ativacaoPct: number; nota: number; conversaoMinPct: number; conversaoMaxPct: number }
   janelas: JanelaTF[]
@@ -56,7 +57,7 @@ const notaNum = (n: number | string | null) => {
 export const ehFilme = (qualityMode: string | null | undefined) => /^cinematic/i.test(qualityMode ?? '')
 
 export function calcularTresFiltros(
-  dados: { perfis: PerfilTF[]; videos: VideoTF[]; notas: NotaTF[]; eventos: EventoPagamentoTF[] },
+  dados: { perfis: PerfilTF[]; videos: VideoTF[]; notas: NotaTF[]; bloqueados?: ReadonlySet<string> | null; eventos: EventoPagamentoTF[] },
   agora: number,
 ): TresFiltros {
   // Só contas externas; vídeo e pagamento de conta interna somem junto com a conta.
@@ -119,16 +120,18 @@ export function calcularTresFiltros(
     let convX = 0
     let jaPagavam = 0
     for (const [uid, f] of primeiro) {
-      if (ehFilme(f.video.quality_mode) && f.video.video_url) {
+      if (dados.bloqueados !== null && !dados.bloqueados?.has(uid) && ehFilme(f.video.quality_mode) && f.video.video_url) {
         const n = notaPorLink.get(f.video.video_url)
         if (n && n.t >= inicio && n.t <= agora) notas.push(n.nota)
       }
       if (f.t < inicio || f.t > agora) continue
-      convY += 1
       const pg = primeiroPagamento.get(uid)
-      if (pg === undefined) continue
-      if (pg > f.t) convX += 1
-      else jaPagavam += 1
+      if (pg !== undefined && pg <= f.t) {
+        jaPagavam += 1
+        continue
+      }
+      convY += 1
+      if (pg !== undefined && pg <= agora) convX += 1
     }
     const oito = notas.filter((n) => n >= NOTA_BOA).length
 
@@ -146,6 +149,7 @@ export function calcularTresFiltros(
   })
 
   return {
+    verificacaoPendente: dados.bloqueados === null,
     geradoEm: new Date(agora).toISOString(),
     metas: { ativacaoPct: META_ATIVACAO_PCT, nota: META_NOTA, conversaoMinPct: META_CONVERSAO_MIN_PCT, conversaoMaxPct: META_CONVERSAO_MAX_PCT },
     janelas,

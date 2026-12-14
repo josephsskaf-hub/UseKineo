@@ -54,6 +54,18 @@ const M = carrega('app/api/admin/_shared/mrr.ts', {
   '@/lib/settlementCurrency': { BRL_PER_USD_HOUSE: 5 },
 })
 
+const contract = (currency,interval='month',status='active',discounts=[]) => ({
+  status,currency,discounts,items:{data:[{price:{billing_scheme:'per_unit',unit_amount:4990,currency,recurring:{interval,interval_count:1}}}]},
+})
+checa('contrato BRL em atraso pela taxa da casa', perto(M.contractedMonthlyUsd(contract('brl','month','past_due')),9.98))
+checa('contrato anual mensalizado', perto(M.contractedMonthlyUsd(contract('usd','year')),49.90/12))
+checa('trial não é receita', M.contractedMonthlyUsd(contract('usd','month','trialing'))===0)
+checa('moeda desconhecida não vira dólar', M.contractedMonthlyUsd(contract('eur'))===null)
+checa('desconto não expandido impede total parcial', M.contractedMonthlyUsd(contract('usd','month','active',['di_test']))===null)
+const multi = contract('usd','month','active',[{coupon:{duration:'forever',percent_off:20}},{coupon:{duration:'once',amount_off:500,currency:'usd'}}])
+multi.items.data[0].quantity=2
+multi.items.data.push({...multi.items.data[0],quantity:1})
+checa('vários itens, quantidade e desconto recorrente sem o avulso', perto(M.contractedMonthlyUsd(multi),119.76))
 // ── fixtures no formato EXATO que o webhook grava (metadata do evento) ──────────
 const ev = (user_id, name, created_at, metadata) => ({ user_id, name, created_at, metadata })
 const checkout = (uid, at, extra) => ev(uid, 'payment_success', at, { source: 'stripe_webhook', checkout_mode: 'subscription', billing: 'monthly', pack: null, card_trial: false, intro: false, currency: 'usd', kind: null, ...extra })
@@ -227,8 +239,8 @@ console.log('== 4. as quatro superfícies obedecem à régua única ==')
 
   const page = rd('app/admin/overview/page.tsx')
   checa('overview (página): o card MRR mostra o valor PAGO, com a tabela nova só no rótulo', /value=\{fmtMoney\(m\.mrrPaidUsd\)\}/.test(page) && /tabela nova \$\{fmtMoney\(m\.mrrTableUsd\)\}/.test(page) && !/value=\{fmtMoney\(m\.mrrStripeUsd \?\? m\.mrrUsd\)\}/.test(page) && !/(?<![.\w])mrrUsd\b/.test(page.replace(/\/\/[^\n]*/g, '')))
-  checa('overview (página): calcula pela régua única e o ARPU segue o pago', /const paidByUser = paidMonthlyUsdByUser\(\(eventsQ\.data \?\? \[\]\) as PaidAmountEvent\[\]\)/.test(page) && /const paidMrr = paidMrrForProfiles\(external, paidByUser\)/.test(page) && /const arpuUsd = payingTotal > 0 \? mrrPaidUsd \/ payingTotal : null/.test(page))
-  checa('overview (página): o rótulo diz quantos caíram na tabela e se a Stripe respondeu', /mrrPaidLabel = paidMrrSourceLabel\(paidMrr\)/.test(page) && /Stripe indisponível agora/.test(page) && /Stripe ao vivo/.test(page))
+  checa('overview (página): calcula pela régua única e o ARPU segue o pago', /const paidByUser = paidMonthlyUsdByUser\(\(eventsQ\.data \?\? \[\]\) as PaidAmountEvent\[\]\)/.test(page) && /const paidMrr = paidMrrForProfiles\(activePaid, paidByUser\)/.test(page) && /const arpuUsd = payingTotal > 0 \? mrrPaidUsd \/ payingTotal : null/.test(page))
+  checa('overview (página): o rótulo diz quantos caíram na tabela e se a Stripe respondeu', /mrrPaidLabel = paidMrrSourceLabel\(paidMrr\)/.test(page) && /Stripe indisponível agora/.test(page) && /Contratos Stripe/.test(page))
   checa('overview (página): payment_success E subscription_invoice_paid continuam na busca de eventos', /'payment_success',/.test(page) && /'subscription_invoice_paid',/.test(page))
   checa('overview (página): a troca para o anual também entra na busca (MRR do Rick = anual ÷ 12)', /'plan_switched_to_annual',/.test(page))
 

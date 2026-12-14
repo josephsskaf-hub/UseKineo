@@ -63,7 +63,7 @@ checa('NÃO assinante novo: pacote avulso', !M.isNewSubscriberEvent('payment_suc
 checa('NÃO assinante novo: pedido Kineo Empresas (kind=dfy), mesmo se um tier vazar', !M.isNewSubscriberEvent('payment_success', { checkout_mode: 'payment', tier: 'pro', kind: 'dfy' }) && !M.isNewSubscriberEvent('payment_success', { checkout_mode: 'payment', kind: 'dfy' })) // KINEO-EMPRESAS-COCKPIT-2026-09-24
 checa('assinante novo: fatura do dia 8 (trial_conversion)', M.isNewSubscriberEvent('subscription_invoice_paid', { trial_conversion: true }))
 checa('NÃO assinante novo: renovação de quem já pagava', !M.isNewSubscriberEvent('subscription_invoice_paid', { trial_conversion: false, billing_reason: 'subscription_cycle' }))
-checa('stripeMrrUsd tem cache de 5 min', /STRIPE_MRR_TTL_MS = 5 \* 60 \* 1000/.test(rd('app/api/admin/_shared/mrr.ts')))
+checa('stripeMrrUsd tem cache de 1 min', /STRIPE_MRR_TTL_MS = 60_000/.test(rd('app/api/admin/_shared/mrr.ts')))
 
 console.log('== 3. as telas obedecem ==')
 const page = rd('app/admin/overview/page.tsx'), route = rd('app/api/admin/overview/route.ts')
@@ -71,7 +71,7 @@ checa('overview (página) importa da fonte única e usa isTrialPlan', /from '@\/
 checa('overview (rota) idem', /from '@\/app\/api\/admin\/_shared\/mrr'/.test(route) && /if \(isTrialPlan\(plan\)\) \{ trialsActive \+= 1/.test(route))
 checa('people conta pagante com isPayingPlan', /isPayingPlan\(/.test(rd('app/api/admin/people/route.ts')))
 checa('funil: o $1 não vira "pagou"', /if \(metadata\.card_trial === true \|\| metadata\.card_trial === 'true'\) continue/.test(rd('app/api/admin/funnel/route.ts')))
-checa('CEO: MRR só de quem paga agora', /if \(!isPayingPlan\(p\.plan\)\) continue/.test(rd('app/api/admin/ceo/compute.ts')))
+checa('CEO: MRR só de quem paga agora', /currentSubscriber = [^\n]+isPayingPlan\(p\.plan\)[\s\S]+if \(!currentSubscriber\(p\)\) continue/.test(rd('app/api/admin/ceo/compute.ts')))
 checa('trial-roi: has_paid do $1 não é "pagou"', /isPayingPlan\(prof\.plan\) \|\| \(prof\.has_paid === true && !isTrialPlan\(prof\.plan\)\)/.test(rd('app/admin/trial-roi/page.tsx')))
 checa('live carrega is_trial', /is_trial: isTrialPlan\(/.test(rd('app/api/admin/live/route.ts')))
 const senders = ['send-abandon-recovery', 'send-comeback50', 'send-dfy-offer', 'send-free-upsell', 'send-hotlead-blast', 'send-pack-offer', 'send-second-try-1usd', 'send-winback-25', 'send-stalled-rescue', 'send-day19-creator20', 'send-made-video-today', 'send-next-episode-wall', 'send-season-letter']

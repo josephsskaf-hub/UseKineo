@@ -37,6 +37,7 @@
 // mrrForPlan() FICA, porque é o fallback quando a Stripe não responde e porque
 // telas de projeção ("se todos fossem Creator...") querem preço de tabela. Mas
 // toda superfície que anuncia RECEITA deve preferir stripeMrrUsd().
+import type Stripe from 'stripe'
 import { PLANS } from '@/lib/pricing'
 import { stripe } from '@/lib/stripe'
 // KINEO-MRR-PRECO-PAGO-2026-09-28 — taxa FIXA da casa para fatura em reais (nunca o câmbio do dia).
@@ -106,14 +107,57 @@ export function mrrForPlan(plan: string | null | undefined): number {
  * caso o chamador cai no cálculo por tabela. Nunca inventa: melhor mostrar a
  * estimativa rotulada do que um número inventado com cara de exato.
  */
-type StripeMrr = { mrr: number; counted: number; perSubscription: Array<{ id: string; usd: number; status: string }> }
-const STRIPE_MRR_TTL_MS = 5 * 60 * 1000
+// Valor contratual, separado do histórico de pagamentos. Não extrapolar
+// moedas, descontos sem detalhe, preços por faixa ou períodos mistos.
+function netMinor(gross:number, discounts:(string|Stripe.Discount)[], currency:string, now:number):number|null {
+  let amount = gross
+  for (const discount of discounts) {
+    if (typeof discount === 'string') return null
+    if (discount.start > now || (discount.end != null && discount.end <= now)) continue
+    const c = discount.coupon
+    if (!c || c.applies_to?.products?.length) return null
+    if (c.duration === 'once') continue
+    if (c.percent_off != null) amount -= Math.round(amount * c.percent_off / 100)
+    else if (c.amount_off != null && c.currency === currency) amount -= c.amount_off
+    else return null
+    amount = Math.max(0,amount)
+  }
+  return amount
+}
+
+export function contractedMonthlyUsd(sub:Stripe.Subscription, now = Date.now()/1000):number|null {
+  if (sub.status !== 'active' && sub.status !== 'past_due') return 0
+  if (sub.items?.has_more || !sub.items?.data?.length || !['usd','brl'].includes(sub.currency)) return null
+  let months = 0, gross = 0
+  for (const item of sub.items.data) {
+    const price = item.price
+    const recurring = price?.recurring
+    if (!recurring) return null
+    if (recurring.usage_type === 'metered') continue
+    if (price.currency !== sub.currency || price.billing_scheme !== 'per_unit' || price.transform_quantity ||
+        price.unit_amount == null || !['month','year'].includes(recurring.interval)) return null
+    const period = (recurring.interval === 'year' ? 12 : 1) * recurring.interval_count
+    if (!(period > 0) || (months && months !== period)) return null
+    months = period
+    const amount = Math.round(Number(price.unit_amount_decimal ?? price.unit_amount) * (item.quantity ?? 1))
+    const net = netMinor(amount, item.discounts ?? [], sub.currency, now)
+    if (net == null || !Number.isFinite(net)) return null
+    gross += net
+  }
+  if (!months) return 0
+  const discounts = sub.discounts?.length ? sub.discounts : sub.discount ? [sub.discount] : []
+  const net = netMinor(gross, discounts, sub.currency, now)
+  return net == null ? null : net / 100 / months / (sub.currency === 'brl' ? BRL_PER_USD_HOUSE : 1)
+}
+
+type StripeMrr = { mrr: number; checkedAt:string; counted: number; perSubscription: Array<{ id: string; usd: number; status: string }> }
+const STRIPE_MRR_TTL_MS = 60_000
 const STRIPE_MRR_BATCH = 10 // KINEO-ADMIN-RAPIDO-1710 — 10 de cada vez (bem abaixo do limite de leitura da Stripe)
 const stripeMrrCache = new Map<string, { at: number; value: StripeMrr | null }>()
 
-/** Cache de 5 min: quatro telas do admin abrindo em sequência não fazem 48 chamadas à Stripe. */
+/** Cache de 1 min: quatro telas do admin abrindo em sequência não fazem 48 chamadas à Stripe. */
 export async function stripeMrrUsd(subscriptionIds: string[]): Promise<StripeMrr | null> {
-  const key = [...subscriptionIds].sort().join(',')
+  const key = [...new Set(subscriptionIds)].sort().join(',')
   const hit = stripeMrrCache.get(key)
   if (hit && Date.now() - hit.at < STRIPE_MRR_TTL_MS) return hit.value
   const value = await stripeMrrUsdUncached(subscriptionIds)
@@ -121,13 +165,9 @@ export async function stripeMrrUsd(subscriptionIds: string[]): Promise<StripeMrr
   return value
 }
 
-async function stripeMrrUsdUncached(subscriptionIds: string[]): Promise<{
-  mrr: number
-  counted: number
-  perSubscription: Array<{ id: string; usd: number; status: string }>
-} | null> {
+async function stripeMrrUsdUncached(subscriptionIds: string[]): Promise<StripeMrr | null> {
   const secret = process.env.STRIPE_SECRET_KEY
-  const ids = subscriptionIds.filter((s) => typeof s === 'string' && s.startsWith('sub_'))
+  const ids = [...new Set(subscriptionIds.filter((s) => typeof s === 'string' && s.startsWith('sub_')))]
   if (!secret || ids.length === 0) return null
   try {
     const perSubscription: Array<{ id: string; usd: number; status: string }> = []
@@ -140,20 +180,16 @@ async function stripeMrrUsdUncached(subscriptionIds: string[]): Promise<{
     }
     for (let idx = 0; idx < ids.length; idx++) {
       const id = ids[idx]
-      const sub = subs[idx]
-      // Só conta assinatura que a Stripe considera viva. 'canceled'/'unpaid'
-      // continuam existindo como objeto e somá-las infla o MRR com receita
-      // que não vai entrar.
-      const alive = sub.status === 'active' || sub.status === 'trialing' || sub.status === 'past_due'
-      const item = sub.items?.data?.[0]
-      const amount = typeof item?.price?.unit_amount === 'number' ? item.price.unit_amount : 0
-      // Anual vira mensal para o MRR não pular no mês da cobrança.
-      const perMonth = item?.price?.recurring?.interval === 'year' ? amount / 12 : amount
-      const usd = alive ? perMonth / 100 : 0
-      if (alive) mrr += usd
+      let sub = subs[idx]
+      if (sub.discounts?.some(d => typeof d === 'string') || sub.items.data.some(i => i.discounts?.some(d => typeof d === 'string'))) {
+        sub = await stripe.subscriptions.retrieve(id, { expand: ['discounts', 'items.data.discounts'] })
+      }
+      const usd = contractedMonthlyUsd(sub)
+      if (usd === null) return null
+      mrr += usd
       perSubscription.push({ id, usd, status: sub.status })
     }
-    return { mrr, counted: perSubscription.filter((s) => s.usd > 0).length, perSubscription }
+    return { mrr, checkedAt:new Date().toISOString(), counted: perSubscription.filter((s) => s.usd > 0).length, perSubscription }
   } catch (e) {
     console.warn('[mrr] Stripe indisponível, caindo para a tabela:', e instanceof Error ? e.message : String(e))
     return null
@@ -386,12 +422,14 @@ export function paidMonthlyUsdByUser(events: PaidAmountEvent[]): Map<string, Pai
       if (sub) billingBySub.set(sub, billing)
       billingByUser.set(e.user_id, billing)
       const amountMinor = metaNumber(m?.amount_total)
-      const currency = metaString(m?.currency) ?? 'usd'
+      const currency = (metaString(m?.currency) ?? 'usd').toLowerCase()
+      if (currency !== 'usd' && currency !== 'brl') { out.delete(e.user_id); continue }
       out.set(e.user_id, { usd: paidMinorToMonthlyUsd(amountMinor, currency, billing), source: 'checkout', tier: metaString(m?.tier), billing, amountMinor, currency, at: e.created_at })
     } else if (isPaidInvoiceEvent(e.name, m)) {
       const billing: PaidBilling = (sub ? billingBySub.get(sub) : undefined) ?? billingByUser.get(e.user_id) ?? 'monthly'
       const amountMinor = metaNumber(m?.amount_paid)
-      const currency = metaString(m?.currency) ?? 'usd'
+      const currency = (metaString(m?.currency) ?? 'usd').toLowerCase()
+      if (currency !== 'usd' && currency !== 'brl') { out.delete(e.user_id); continue }
       out.set(e.user_id, { usd: paidMinorToMonthlyUsd(amountMinor, currency, billing), source: 'invoice', tier: metaString(m?.tier), billing, amountMinor, currency, at: e.created_at })
     } else if (isAnnualSwitchEvent(e.name, m)) {
       // A troca para o anual: a pessoa passa a valer o anual ÷ 12, e a assinatura fica marcada como anual
@@ -399,7 +437,8 @@ export function paidMonthlyUsdByUser(events: PaidAmountEvent[]): Map<string, Pai
       if (sub) billingBySub.set(sub, 'annual')
       billingByUser.set(e.user_id, 'annual')
       const amountMinor = metaNumber(m?.annual_minor)
-      const currency = metaString(m?.currency) ?? 'usd'
+      const currency = (metaString(m?.currency) ?? 'usd').toLowerCase()
+      if (currency !== 'usd' && currency !== 'brl') { out.delete(e.user_id); continue }
       out.set(e.user_id, { usd: paidMinorToMonthlyUsd(amountMinor, currency, 'annual'), source: 'invoice', tier: metaString(m?.tier), billing: 'annual', amountMinor, currency, at: e.created_at })
     }
   }

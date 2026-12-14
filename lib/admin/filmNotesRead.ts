@@ -24,7 +24,10 @@ export function isUserBannedUntil(bannedUntil: unknown, now = Date.now()): boole
   return Number.isNaN(parsed) || parsed > now
 }
 
-export async function readBlockedUserIds(db: AuthUserLookup, userIds: readonly string[], now = Date.now()): Promise<Set<string>> {
+// Só para as leituras de qualidade do admin. Compartilha requisições simultâneas
+// e guarda apenas a data de bloqueio, nunca o perfil ou endereço da conta.
+const authChecks = new Map<string, { expires:number; result:Promise<string|null> }>()
+export async function readBlockedUserIds(db: AuthUserLookup, userIds: readonly string[], now = Date.now(), cached = false): Promise<Set<string>> {
   const getUserById = db.auth?.admin?.getUserById
   if (typeof getUserById !== 'function') return new Set()
   const unique = [...new Set(userIds.filter(Boolean))]
@@ -33,12 +36,24 @@ export async function readBlockedUserIds(db: AuthUserLookup, userIds: readonly s
     const chunk = unique.slice(start, start + 8)
     await Promise.all(chunk.map(async id => {
       try {
-        const res = await getUserById.call(db.auth?.admin, id)
-        if (res && !res.error && isUserBannedUntil(res.data?.user?.banned_until, now)) {
-          blocked.add(id)
+        const lookup = async () => {
+          const res = await getUserById.call(db.auth?.admin, id)
+          if (res?.error || !res?.data?.user) {
+            if (cached && (res?.error as {status?:number})?.status === 404) return 'unverified'
+            throw Error('Perfil indisponível')
+          }
+          return res.data.user.banned_until ?? null
         }
+        const hit = cached && authChecks.get(id)
+        const result = hit && hit.expires > Date.now() ? hit.result : lookup()
+        if (cached && (!hit || result !== hit.result)) {
+          if (authChecks.size >= 2000) authChecks.clear()
+          authChecks.set(id, {expires:Date.now()+120_000, result})
+        }
+        if (isUserBannedUntil(await result, now)) blocked.add(id)
       } catch {
-        /* transient auth lookup failure does not hide unbanned accounts */
+        authChecks.delete(id)
+        if (cached) throw Error('Não foi possível verificar contas bloqueadas')
       }
     }))
   }

@@ -63,7 +63,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams?: R
     <>
       <AdminAbas atual="visao" />
       <LiveNowProvider initialReadAt={initialReadAt}>
-        <FilmMonitor business={data ? { mrr: data.mrr, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}
+        <FilmMonitor business={data ? { mrr: data.mrr, fromTable:data.mrrFromTable, overdue:data.stripeCheck?.overdue, generatedAt:data.generatedAt, paying: data.payingActive, newUsers: data.newUsersThisWeek } : null} filtros={data?.tresFiltros ?? null} /> {/* KINEO-ADMIN-3-FILTROS-0112 */}
         <div className="fm-live-wrap" id="admin-live"><LiveNowPanel summaryAlreadyShown /></div>
       <FluxoPaisComprador />
       <details id="admin-full-report" className="fm-report"><summary>Relatório completo e atividade</summary>

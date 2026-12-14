@@ -68,15 +68,13 @@ const funcao = (s, cab) => { const a = s.indexOf(cab); if (a < 0) return ''; con
 const REGUA_A = (s) => fatia(s, 'export const PLAN_PRICE_USD', '/**\n * MRR REAL')
 const REGUA_B = (s) => fatia(s, 'export type PlanBase', null)
 const HASH_A = '05c0e9c7b82eda449c7033c83ee7b7e97d447cb692efd902db6e23bebde07f44'
-const HASH_B = '8ab2b1cd91b19b69e7b0e7728dea69809e062831bf5a65d54f0b71cd5880748a'
+const HASH_B = '1ce7bcc42f53a3b885b388763b8130d5e9fa6acaea32bc63f9649ab668a22a7e'
 const CONTA_POR_ASSINATURA = [
-  "      const alive = sub.status === 'active' || sub.status === 'trialing' || sub.status === 'past_due'\n",
-  '      const item = sub.items?.data?.[0]\n',
-  "      const amount = typeof item?.price?.unit_amount === 'number' ? item.price.unit_amount : 0\n",
-  "      const perMonth = item?.price?.recurring?.interval === 'year' ? amount / 12 : amount\n",
-  '      const usd = alive ? perMonth / 100 : 0\n',
-  '      if (alive) mrr += usd\n',
-  '      perSubscription.push({ id, usd, status: sub.status })\n',
+  "sub.status !== 'active' && sub.status !== 'past_due'",
+  "(recurring.interval === 'year' ? 12 : 1) * recurring.interval_count",
+  "net / 100 / months / (sub.currency === 'brl' ? BRL_PER_USD_HOUSE : 1)",
+  'const usd = contractedMonthlyUsd(sub)',
+  'perSubscription.push({ id, usd, status: sub.status })',
 ]
 
 // ── as verificações (cada uma recebe o mapa de fontes; mutantes trocam uma fonte) ──────────────────────────────────
@@ -113,14 +111,14 @@ function verificacoesEstaticas(S) {
   v('R4 MRR ao vivo: assinaturas lidas em lotes paralelos de 10 (não uma por uma)',
     S.mrr.includes('const STRIPE_MRR_BATCH = 10') && S.mrr.includes('subs.push(...(await Promise.all(ids.slice(i, i + STRIPE_MRR_BATCH).map((id) => stripe.subscriptions.retrieve(id)))))') && !/for \(const id of ids\) \{\n\s+const sub = await stripe\.subscriptions\.retrieve/.test(S.mrr))
   v('R4 rota /api/admin/ceo (polling + /admin/leads) usa o memo computeCeoDataCached; o cálculo grava o memo',
-    S.ceoRoute.includes('const data = await computeCeoDataCached()') && !S.ceoRoute.includes('await computeCeoData()') && S.ceo.includes('export const CEO_DATA_TTL_MS = 2 * 60 * 1000') && S.ceo.includes('  ceoMemo = { at: Date.now(), data: result }'))
+    S.ceoRoute.includes('const data = await computeCeoDataCached()') && !S.ceoRoute.includes('await computeCeoData()') && S.ceo.includes('export const CEO_DATA_TTL_MS = 45_000') && S.ceo.includes('  ceoMemo = { at: Date.now(), data: result }'))
   // R5
   v('R5 régua do MRR: PLAN_PRICE_USD…mrrForPlan byte a byte igual ao pai', sha(REGUA_A(S.mrr)) === HASH_A)
-  v('R5 régua do MRR: planBase…paidMrrSourceLabel (subscriberMrr, paidMonthlyUsdByUser, MRR_PAID_EVENT_NAMES) byte a byte igual ao pai', sha(REGUA_B(S.mrr)) === HASH_B)
+  v('R5 régua do MRR: planBase…paidMrrSourceLabel (subscriberMrr, paidMonthlyUsdByUser, MRR_PAID_EVENT_NAMES) com proteção de moedas 14/12', sha(REGUA_B(S.mrr)) === HASH_B)
   v('R5 conta por assinatura (viva, item, valor, anual÷12, centavos) idêntica', CONTA_POR_ASSINATURA.every((l) => S.mrr.includes(l)))
   v('R5 compute.ts continua somando a régua de _shared/mrr (subscriberMrr + paidMonthlyUsdByUser + rótulo), sem conta própria',
     ccd.includes('const paidByUser = paidMonthlyUsdByUser(paidEvents)') && ccd.includes('const sub = subscriberMrr(p.plan, paidByUser.get(p.id))') && ccd.includes('mrrSourceLabel: paidMrrSourceLabel(mrrSources)') &&
-    ccd.includes('const stripeMrr = await stripeMrrUsd(subIds)') && /\} from '\.\.\/_shared\/mrr'\n/.test(S.ceo) && !S.ceo.includes('unit_amount'))
+    ccd.includes('stripeMrrUsd(subIds), readBlockedUserIds') && /\} from '\.\.\/_shared\/mrr'\n/.test(S.ceo) && !S.ceo.includes('unit_amount'))
   // R6
   v('R6 coerência: a página só lê (maxCompute: 0) e não chama o juiz', S.coerPage.includes('listFastCoherence(admin, { hours, limit: 150, engine, maxCompute: 0,') && !/maxCompute: [1-9]/.test(S.coerPage) && !S.coerPage.includes('scoreFastCoherence'))
   v('R6 coerência: botão "Avaliar pendentes" na página → POST /api/admin/coerencia/avaliar',
@@ -136,7 +134,7 @@ function verificacoesEstaticas(S) {
   v('R7 demo: o cron ads-v2-advance continua chamando o robô, na mesma frequência (2-57/5)', S.adsCron.includes('const demos = await advanceDemosSobMedida(admin, {') && S.vercel.includes('"path": "/api/cron/ads-v2-advance",\n      "schedule": "2-57/5 * * * *"'))
   // R8
   v('R8 polling: Funil 5 min com pausa de aba', S.funnelClient.includes('const POLL_MS = 5 * 60_000\n') && S.funnelClient.includes('startVisiblePolling(load, POLL_MS)'))
-  v('R8 polling: Visão geral 5 min com pausa de aba', S.ceoClient.includes('const POLL_MS = 5 * 60_000\n') && S.ceoClient.includes('startVisiblePolling(poll, POLL_MS, { immediate: false })'))
+  v('R8 polling: Visão geral 1 min com pausa de aba', S.ceoClient.includes('const POLL_MS = 60_000\n') && S.ceoClient.includes('startVisiblePolling(poll, POLL_MS, { immediate: false })'))
   v('R8 polling: Oportunidades 5 min com pausa de aba', S.leads.includes('const POLL_MS = 5 * 60_000\n') && S.leads.includes('startVisiblePolling(load, POLL_MS)'))
   // R9
   v('R9 coortes: profiles filtrados no banco (ilike active) e o filtro em memória mantido', S.cohort.includes(".ilike('trial_status', 'active'), { route: '/admin/trial-cohort', table: 'profiles' })") && S.cohort.includes("const trials = profiles.filter((p) => (p.trial_status ?? '').toLowerCase() === 'active')") && !S.cohort.includes("fetchAllRows<TrialProfileRow>(admin, 'profiles'"))
@@ -255,7 +253,7 @@ const MUTANTES = [
   ['visão geral lê checkout_started em série', 'ceo', "  // KINEO-ADMIN-RAPIDO-1710 — checkoutEvents já veio na fase 1 (mesma leitura: values: ['checkout_started']).\n", "  const checkoutEvents2 = await fetchAllRows<{ user_id: string | null }>(admin, 'events', 'id, user_id', { column: 'name', values: ['checkout_started'] }, '/api/admin/ceo')\n", 'R4 visão geral: profiles, videos'],
   ['MRR ao vivo volta a ler uma por uma', 'mrr', '      subs.push(...(await Promise.all(ids.slice(i, i + STRIPE_MRR_BATCH).map((id) => stripe.subscriptions.retrieve(id)))))', '      for (const id of ids.slice(i, i + STRIPE_MRR_BATCH)) subs.push(await stripe.subscriptions.retrieve(id))', 'R4 MRR ao vivo'],
   ['rota CEO ignora o memo', 'ceoRoute', '    const data = await computeCeoDataCached()', '    const data = await computeCeoData()', 'R4 rota /api/admin/ceo'],
-  ['régua: anual deixa de virar mensal', 'mrr', "      const perMonth = item?.price?.recurring?.interval === 'year' ? amount / 12 : amount\n", '      const perMonth = amount\n', 'R5 conta por assinatura'],
+  ['régua: anual deixa de virar mensal', 'mrr', "(recurring.interval === 'year' ? 12 : 1) * recurring.interval_count", 'recurring.interval_count', 'R5 conta por assinatura'],
   ['régua: subscriberMrr muda', 'mrr', 'export function subscriberMrr(', 'export function subscriberMrr(/* mexido */', 'R5 régua do MRR: planBase'],
   ['régua: preço de tabela muda', 'mrr', 'export const PLAN_PRICE_USD: Record<string, number> = {', 'export const PLAN_PRICE_USD: Record<string, number> = { mexido: 1,', 'R5 régua do MRR: PLAN_PRICE_USD'],
   ['compute faz conta própria', 'ceo', '    const sub = subscriberMrr(p.plan, paidByUser.get(p.id))', '    const sub = { usd: 0, tableUsd: 0, source: \'table\' as const }', 'R5 compute.ts continua'],

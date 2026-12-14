@@ -170,7 +170,7 @@ async function loadMetrics(): Promise<Metrics | null> {
   // A cura é a mesma da casa: fetchAllRows pagina de 1.000 em 1.000, com
   // ORDER BY id estável (consertado em 28/08 no próprio helper).
   const [profilesR, videosR, debitsR, abandR, clicksR, eventsR, courtesyR] = await Promise.all([
-    fetchAllRows<ProfileRow>(admin, 'profiles', 'id, email, plan, created_at, utm_source, stripe_subscription_id, video_credits', undefined, '/admin/overview'),
+    fetchAllRows<ProfileRow>(admin, 'profiles', 'id, email, plan, plan_expires_at, created_at, utm_source, stripe_subscription_id, video_credits', undefined, '/admin/overview'),
     fetchAllRows<VideoRow>(admin, 'videos', 'user_id, created_at, status, credits_used', undefined, '/admin/overview'),
     fetchAllRows<{ user_id: string | null; refunded_at: string | null }>(admin, 'credit_debits', 'user_id, refunded_at', undefined, '/admin/overview'),
     fetchAllRows<{ user_id: string | null }>(admin, 'checkout_abandoned', 'user_id', undefined, '/admin/overview'),
@@ -208,7 +208,7 @@ async function loadMetrics(): Promise<Metrics | null> {
   const clicksQ = { data: clicksR }
   const eventsQ = { data: eventsR }
 
-  type ProfileRow = { id: string; email: string | null; plan: string | null; created_at: string | null; stripe_subscription_id?: string | null; utm_source: string | null; video_credits: number | null }
+  type ProfileRow = { plan_expires_at: string | null; id: string; email: string | null; plan: string | null; created_at: string | null; stripe_subscription_id?: string | null; utm_source: string | null; video_credits: number | null }
   type VideoRow = { user_id: string | null; created_at: string | null; status: string | null; credits_used: number | null }
 
   const profiles = (profilesQ.data ?? []) as ProfileRow[]
@@ -233,9 +233,10 @@ async function loadMetrics(): Promise<Metrics | null> {
   let trialsActive = 0
   let trialPotentialMrrUsd = 0
   const payingSubscriptionIds: string[] = []
+  const activePaid: ProfileRow[] = []
   for (const p of external) {
-    const plan = (p.plan ?? 'free').toLowerCase()
-    if (!PAID_PLANS.has(plan)) continue
+    const plan = (p.plan ?? 'free').trim().toLowerCase()
+    if (!PAID_PLANS.has(plan) || plan.endsWith('_pilot') || (p.plan_expires_at && !(Date.parse(p.plan_expires_at) > now))) continue
     if (isTrialPlan(plan)) {
       // KINEO-PLACAR-TRIAL-2026-09-08 — quem pagou $1 esta em trial: conta como
       // trial, com o MRR que VIRA no dia 8, nunca como pagante de hoje.
@@ -243,22 +244,23 @@ async function loadMetrics(): Promise<Metrics | null> {
       trialPotentialMrrUsd += PLAN_PRICE_USD[plan] ?? 0
       continue
     }
+    activePaid.push(p)
     const sid = (p as { stripe_subscription_id?: string | null }).stripe_subscription_id
     if (typeof sid === 'string' && sid.startsWith('sub_')) payingSubscriptionIds.push(sid)
     const key = plan.replace('_trial', '')
     if (key === 'starter') payingByPlan.starter += 1
-    else if (key === 'basic') payingByPlan.creator += 1
-    else if (key === 'pro') payingByPlan.studio += 1
+    else if (key === 'basic' || key === 'creator') payingByPlan.creator += 1
+    else if (key === 'pro' || key === 'studio') payingByPlan.studio += 1
     mrrTableUsd += PLAN_PRICE_USD[plan] ?? 0
   }
-  const payingTotal = payingByPlan.starter + payingByPlan.creator + payingByPlan.studio
+  const payingTotal = activePaid.length
   // KINEO-MRR-PRECO-PAGO-2026-09-28 — `mrrTableUsd` acima é a TABELA de hoje ("se todos
   // pagassem o preço novo"). O número que a tela anuncia é o que cada assinante
   // paga de fato: última fatura (subscription_invoice_paid) ou o checkout de
   // assinatura, BRL pela taxa da casa, anual ÷ 12; tabela só para quem não tem
   // valor conhecido — e o rótulo conta quantos são. Régua única: _shared/mrr.
   const paidByUser = paidMonthlyUsdByUser((eventsQ.data ?? []) as PaidAmountEvent[])
-  const paidMrr = paidMrrForProfiles(external, paidByUser)
+  const paidMrr = paidMrrForProfiles(activePaid, paidByUser)
   const mrrPaidUsd = paidMrr.mrrUsd
   const mrrPaidLabel = paidMrrSourceLabel(paidMrr)
   const mrrPaidFromTable = paidMrr.fromTable
@@ -712,9 +714,9 @@ export default async function AdminOverviewPage() {
             {/* KINEO-MRR-PRECO-PAGO-2026-09-28 — o valor é o que cada assinante paga (última fatura);
                 a tabela nova e a Stripe ao vivo ficam no rótulo, e o rótulo diz quantos caíram na tabela. */}
             <Kpi
-              label="MRR"
+              label="MRR estimado"
               value={fmtMoney(m.mrrPaidUsd)}
-              sub={`pago · ${m.mrrPaidLabel} · tabela nova ${fmtMoney(m.mrrTableUsd)}${m.mrrStripeUsd != null ? ` · Stripe ao vivo ${fmtMoney(m.mrrStripeUsd)} (${m.mrrStripeCounted} subs)` : ' · Stripe indisponível agora'}`}
+              sub={`Histórico · ${m.mrrPaidLabel} · tabela nova ${fmtMoney(m.mrrTableUsd)}${m.mrrStripeUsd != null ? ` · Contratos Stripe ${fmtMoney(m.mrrStripeUsd)} (${m.mrrStripeCounted} com valor, inclui atrasos)` : ' · Stripe indisponível agora'}`}
               accent="245,245,247"
             />
             {/* KINEO-RECEITA-LIQUIDA-2026-09-21 — fundador: "tem gente que faz top-up e fica comprando; o admin só mostra MRR".

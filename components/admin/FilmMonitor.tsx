@@ -8,12 +8,12 @@ import { useLiveNow } from './LiveNowData'
 import FilmNoteCards, { FilmNoteStats, FilmOrdinalDurationStats } from './FilmNoteCards'
 import { PessoaLink } from './PessoaLink'
 import TresFiltros from './TresFiltros' // KINEO-ADMIN-3-FILTROS-0112
-import GrowthNumbers from './GrowthNumbers'
-import { ADMIN_NUMEROS_0612, acquisitionTotals } from '@/lib/admin/growthDays0612'
+import GrowthNumbers, { WeeklyChange } from './GrowthNumbers'
+import { ADMIN_NUMEROS_0612, acquisitionTotals, completedWeek } from '@/lib/admin/growthDays0612'
 import type { TresFiltros as TresFiltrosData } from '@/lib/admin/tresFiltros0112'
 
 type Mode = 'recent' | 'reviews' | 'pending'
-export interface BusinessSummary { mrr: number; paying: number; newUsers: number }
+export interface BusinessSummary { overdue?:number; generatedAt?:string; fromTable?:number; mrr: number; paying: number; newUsers: number }
 const formatScore = (n: number) => n.toLocaleString('pt-BR',{ maximumFractionDigits: 1 })
 const usd = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
 const time = (raw: string) => new Date(raw).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})
@@ -47,7 +47,7 @@ function CountryTag({ country }: { country: string | null | undefined }) {
 export default function FilmMonitor({ business: initialBusiness, filtros: initialFilters = null }: { business: BusinessSummary | null; filtros?: TresFiltrosData | null }) {
   const { data: live, err: liveError, summary, summaryError, pulse, pulseFailed } = useLiveNow()
   const business = summary === undefined ? initialBusiness : summary
-    ? {mrr:summary.mrr, paying:summary.payingActive, newUsers:summary.newUsersThisWeek} : null
+    ? {mrr:summary.mrr, fromTable:summary.mrrFromTable, overdue:summary.stripeCheck?.overdue, generatedAt:summary.generatedAt, paying:summary.payingActive, newUsers:summary.newUsersThisWeek} : null
   const filtros = summary === undefined ? initialFilters : summary?.tresFiltros ?? null
   const lastFilm = useRef<string | null>(null)
   const [snap,setSnap] = useState<FilmMonitorSnapshot | null>(null)
@@ -157,17 +157,25 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
         <span>{pulse ? new Date(pulse.at).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})+' · Brasília' : 'Como atualiza'}</span>
       </summary>
       <p>Com a aba visível, verificamos a presença a cada 5 s e o monitor de filmes a cada 15 s. A lista de contas atualiza a cada minuto. Visitas filtradas e cadastros usam o horário da leitura de tendências em Brasília.</p>
-      <p>Cadastros, pagamentos, filmes e notas sinalizam uma nova leitura do resumo. O histórico também responde a inícios de compra. A conferência completa ocorre a cada 5 min e na volta à aba. O provedor pode demorar a confirmar um pagamento.</p>
-      {summary?.generatedAt && <p>Resumo financeiro de {day(summary.generatedAt)} às {time(summary.generatedAt)} em Brasília.</p>}
+      <p>Cadastros, pagamentos, filmes e notas sinalizam uma nova leitura do resumo. O histórico também responde a inícios de compra. Resumo e tendências são consultados a cada minuto e na volta à aba. O provedor pode demorar a confirmar um pagamento.</p>
+      {business?.generatedAt && <p>Resumo financeiro de {day(business.generatedAt)} às {time(business.generatedAt)} em Brasília. O MRR usa a última fatura ou checkout de assinatura e, se faltar o valor, o preço de tabela. Veja contratos e atrasos no relatório completo.</p>}
     </details>
     {summaryError && <p role="status" className="fm-live-error">Resumo em atraso · mostrando a última leitura de receita, cadastros e metas.</p>}
     {liveError && <p role="status" className="fm-live-error">Leitura de presença indisponível{live ? ' · exibindo a última leitura' : ''}.</p>}
     {ADMIN_NUMEROS_0612 ? <GrowthNumbers active={business?.paying ?? null} summary={(days,cutoff) => {
     const totals = acquisitionTotals(days)
+    const series = days.map(d => d.newPayers ?? null)
+    const recent = completedWeek(series, 1)
+    const prior = completedWeek(series, 8)
     return (
-    <div className="fm-kpis" aria-label="Indicadores principais">
-      <a href="/admin/paying" data-admin-metric="mrr"><span>MRR</span><b>{business ? business.mrr.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</b><small>USD por mês</small></a>
-      <a href="/admin/paying" data-admin-metric="paying"><span>Pagantes</span><b>{business?.paying.toLocaleString('pt-BR') ?? '—'}</b><small>Clientes ativos</small></a>
+    <div className="fm-kpis" aria-label="Indicadores principais" data-business-summary="">
+      <a href="/admin/paying" data-admin-metric="mrr"><span>{business?.fromTable ? "MRR estimado" : "MRR"}</span><b>{business ? business.mrr.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</b><small>USD/mês{business?.fromTable ? ` · ${business.fromTable} por tabela` : ""}</small></a>
+      <a href="/admin/paying" data-admin-metric="paying"><span>Assinantes ativos</span><b>{business?.paying.toLocaleString('pt-BR') ?? '—'}</b><small>{business?.overdue ? `${business.overdue} em atraso` : 'Planos ativos'}{business?.generatedAt && ' · '+time(business.generatedAt)}</small></a>
+      <a href="/admin/paying" data-admin-metric="new" aria-label={`Novos assinantes nos últimos sete dias completos: ${recent ?? 'sem dados'}. Sete dias anteriores: ${prior ?? 'sem dados'}.`}>
+        <span>Novos · 7 dias</span>
+        <div className="fm-week-figure"><b>{recent?.toLocaleString('pt-BR') ?? '—'}</b><WeeklyChange value={recent} prior={prior} score={false}/></div>
+        <small>Até ontem{prior!==null && ` · antes ${prior}`}</small>
+      </a>
       <a href="#admin-live" data-admin-metric="online"><span>Online agora</span><b>{pulse?.online ?? live?.online_now ?? '—'}</b><small>Últimos 5 min</small></a>
       <a href="/admin/clientes" data-admin-metric="signups"><span>Cadastros</span><b>{totals.accounts?.toLocaleString('pt-BR') ?? '—'}</b><small>Externos · {totals.range}</small></a>
       <a href="#admin-country-flow" data-admin-metric="24h"><span>Visitas · 24 h</span><b>{totals.last24?.toLocaleString('pt-BR') ?? '—'}</b><small>Filtradas{cutoff !== null && ' · até '+time(new Date(cutoff).toISOString())}</small></a>

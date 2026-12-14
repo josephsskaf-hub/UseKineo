@@ -61,7 +61,7 @@ export function GrowthStrip({days,active,online,state='loaded'}:{days:GrowthDay[
   </section>
 }
 
-function WeeklyChange({value,prior,score}:{value:number|null;prior:number|null;score:boolean}) {
+export function WeeklyChange({value,prior,score}:{value:number|null;prior:number|null;score:boolean}) {
   if (value === null || prior === null) return null
   const delta = Math.round((value-prior)*100)/100
   const direction = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'
@@ -174,9 +174,11 @@ export default function GrowthNumbers({active,summary,children}:{
     const stop = startVisiblePolling(async (changed = false) => {
       const controller = new AbortController()
       currentRequest = controller
-      const deadline = window.setTimeout(() => controller.abort(), 12_000)
+      let deadline: number | undefined
       try {
         const read = async (preferPrevious: boolean) => {
+          window.clearTimeout(deadline)
+          deadline = window.setTimeout(() => controller.abort(), 12_000)
           const r = await fetch('/api/admin/fluxo-pais?view=growth',{cache:'no-store',signal:controller.signal,
             headers:{'X-Growth-Read':changed?'changed':preferPrevious?'previous-or-fresh':'fresh'}})
           if (mounted && (r.status===401 || r.status===403)) {
@@ -203,7 +205,7 @@ export default function GrowthNumbers({active,summary,children}:{
         window.clearTimeout(deadline)
         currentRequest = undefined
       }
-    },300_000,{firstFailureRetryMs:2_000})
+    },60_000,{firstFailureRetryMs:2_000})
     window.addEventListener?.('kineo:growth',stop.refresh)
     return () => {
       mounted=false
@@ -238,11 +240,11 @@ function GrowthView({days,state,active,online,cutoff,previous}: {
         <button type="button" aria-pressed={period==='day'} onClick={()=>setPeriod('day')}>Hoje</button>
       </div>
     </div>
-    {cutoff!==null && (period==='day' || previous || state==='failed') && <p role="status" className="fm-range">{previous || state==='failed' ? 'Última leitura confirmada' : 'Dados da faixa até'} {' '}
+    {cutoff!==null && <p role="status" className="fm-range">{previous || state==='failed' ? 'Última leitura confirmada' : 'Dados da faixa até'} {' '}
     {new Date(cutoff).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} (Brasília){previous && state!=='failed' && ' · atualizando…'}</p>}
     {period==='week'
       ? days.length ? <WeekStrip days={days}/> : state==='loading' ? <p className="fm-range">Carregando…</p> : null
       : <GrowthStrip days={days} active={active} online={online} state={state}/>}
-    {state==='failed' && <p role="status" className="fm-status">Leitura de crescimento indisponível{days.length ? ' · exibindo a última leitura' : ''}.</p>}
+    {state==='failed' && <p role="status" className="fm-status">Leitura de crescimento indisponível{days.length ? ' · exibindo a última leitura' : ''}. <button type="button" onClick={()=>window.dispatchEvent(new Event('kineo:growth'))}>Tentar de novo</button></p>}
   </section>
 }

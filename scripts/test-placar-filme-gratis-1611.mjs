@@ -61,8 +61,9 @@ const T = {
     { id: 'u4', plan: 'free', email: 'josephsskaf@gmail.com' }, { id: 'u5', plan: 'free', email: 'e@cliente.com' }, { id: 'u6', plan: 'free', email: 'f@cliente.com' },
   ],
   film_review_notes: [
-    { link: 'L1', nota: '8.0', defeitos: [], fonte: 'revisor' },
-    { link: 'L2', nota: 3, defeitos: ['ANATOMIA'], fonte: 'auto' }, // nota do juiz no painel: não é do revisor
+    { produto:'filme', link: 'L1', nota: '8.0', defeitos: [], fonte: 'revisor' },
+    { produto:'clipe', link:'L1', nota: 1, defeitos: [], fonte:'revisor' },
+    { produto:'filme', link: 'L2', nota: 3, defeitos: ['ANATOMIA'], fonte: 'auto' }, // nota do juiz no painel: não é do revisor
   ],
   events: [
     { id: 'e1', name: 'nota_auto', session_id: 'v1', created_at: '2026-11-16T20:05:00Z', metadata: { version: 'nota_auto_v3_regua19', score: 6 } },
@@ -96,6 +97,10 @@ function falsoBanco() {
 }
 const L = createOfflineLoader()('lib/admin/placarFilmeGratisLeitura.ts')
 const lidos = await L.lerFilmesDoPlacar(falsoBanco(), AGORA)
+const withBlocks = falsoBanco()
+withBlocks.auth = {admin:{getUserById:async id=>({data:{user:{id,banned_until:id==='u1'?'2099-01-01T00:00:00Z':null}}})}}
+const eligible = await L.lerFilmesDoPlacar(withBlocks, AGORA)
+checa('sem notas de contas bloqueadas', eligible.map(x=>x.id).sort().join()==='v2,v5')
 const porId = Object.fromEntries(lidos.map((x) => [x.id, x]))
 checa('só filme (cinematic_ai) concluído de conta grátis e não interna', lidos.map((x) => x.id).sort().join() === 'v1,v2,v5')
 checa('nota do revisor pelo link', porId.v1.notaRevisor === 8 && porId.v1.primeiro === true)

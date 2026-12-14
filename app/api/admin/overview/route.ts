@@ -119,11 +119,13 @@ export async function GET() {
     try {
       // KINEO-ADMIN-1000-2026-09-01 — select sem paginacao = 1000 linhas em
       // silencio (db.max_rows). fetchAllRows percorre em paginas ordenadas.
-      const profs = await fetchAllRows<{ id: string; plan: string | null; stripe_customer_id: string | null; video_credits: number | null }>(admin, 'profiles', 'id, plan, stripe_customer_id, video_credits', undefined, '/api/admin/overview'
+      const profs = await fetchAllRows<{ id: string; plan: string | null; plan_expires_at: string | null; stripe_customer_id: string | null; video_credits: number | null }>(admin, 'profiles', 'id, plan, plan_expires_at, stripe_customer_id, video_credits', undefined, '/api/admin/overview'
       )
       for (const p of maskCourtesyPlans(profs, await loadActiveCourtesyGrants(admin, '/api/admin/overview'))) {
         if (excludedIds.has(p.id)) continue // #417 — skip test/founder accounts
-        planById.set(p.id, (p.plan ?? 'free').toLowerCase())
+        const plan = (p.plan ?? 'free').trim().toLowerCase()
+        const expired = p.plan_expires_at && !(Date.parse(p.plan_expires_at) > Date.now())
+        planById.set(p.id, expired || plan.endsWith('_pilot') ? 'free' : plan)
         hasStripeById.set(p.id, !!p.stripe_customer_id)
         creditsById.set(p.id, p.video_credits ?? 0)
       }
@@ -214,7 +216,7 @@ export async function GET() {
         if (!bucket) continue
         bucket.signups += 1
         if (firstVideoByUser.has(u.id)) bucket.activated += 1
-        if (PAID_PLANS.has(planById.get(u.id) ?? 'free')) bucket.paying += 1
+        if (PAID_PLANS.has(planById.get(u.id) ?? 'free') && !isTrialPlan(planById.get(u.id))) bucket.paying += 1
       }
       for (const [date, b] of byDay) funnel.push({ date, ...b })
     }
@@ -268,7 +270,7 @@ export async function GET() {
 
     // ── Subscribers (Push #418 — paying customers and their plan) ────────
     const subscribers = authUsers
-      .filter((u) => PAID_PLANS.has(planById.get(u.id) ?? 'free'))
+      .filter((u) => PAID_PLANS.has(planById.get(u.id) ?? 'free') && !isTrialPlan(planById.get(u.id)))
       .map((u) => ({
         email: u.email ?? '',
         plan: planById.get(u.id) ?? 'free',

@@ -117,6 +117,29 @@
   .fm-desk .fm-title{margin-bottom:12px}
   .fm-week-period{font-size:12px}
 }
+/* Negócio em primeiro plano. A segunda linha dá contexto de aquisição. */
+.fm-desk>.fm-kpis[data-business-summary]{grid-template-columns:repeat(12,minmax(0,1fr));font-variant-numeric:tabular-nums}
+.fm-desk>.fm-kpis[data-business-summary]>a:nth-child(-n+3){
+  grid-column:span 4;grid-template-rows:auto 1fr auto;align-content:start;align-items:center;
+  padding:16px 20px;gap:5px;background:linear-gradient(115deg,color-mix(in srgb,var(--key) 9%,var(--surface)),var(--surface))
+}
+.fm-desk>.fm-kpis[data-business-summary]>a:nth-child(-n+3) b{font-size:clamp(26px,2.4vw,38px);line-height:1.12}
+.fm-desk>.fm-kpis[data-business-summary]>a:nth-child(n+4){grid-column:span 3;grid-template-columns:1fr auto;align-items:baseline;gap:3px 6px;padding:11px 20px}
+.fm-desk>.fm-kpis[data-business-summary]>a:nth-child(n+4) span{font-size:13px;color:var(--mut)}
+.fm-desk>.fm-kpis[data-business-summary]>a:nth-child(n+4) b{font-size:20px}
+.fm-desk>.fm-kpis[data-business-summary]>a:nth-child(n+4) small{grid-column:1/-1}
+@media(max-width:780px){
+  .fm-desk>.fm-kpis[data-business-summary]>a:nth-child(-n+3){padding:12px 9px;gap:4px;grid-template-rows:auto auto 1fr;align-items:start}
+  .fm-desk>.fm-kpis[data-business-summary]>a:nth-child(-n+3) b{font-size:clamp(19px,6vw,28px)}
+  .fm-desk>.fm-kpis[data-business-summary]>a:nth-child(n+4){grid-column:span 6;padding:8px 10px}
+  .fm-desk>.fm-kpis[data-business-summary]>a:nth-child(n+4) b{font-size:17px}
+  .fm-desk>.fm-kpis[data-business-summary] .fm-trend{font-size:11px;padding:3px 4px}
+  .fm-desk>.fm-kpis[data-business-summary] .fm-week-figure{gap:4px}
+}
+@media(max-width:500px){
+  .fm-desk>.fm-kpis[data-business-summary]>a:nth-child(-n+3) span{font-size:12px;min-height:2.6em;text-wrap:balance}
+  .fm-desk>.fm-kpis[data-business-summary]>a:nth-child(-n+3) small{font-size:11.5px}
+}
 
 /* Weekly targets. Trend windows end at the previous Brasília midnight. */
 .kg{margin:20px 0 26px;color:var(--text)}

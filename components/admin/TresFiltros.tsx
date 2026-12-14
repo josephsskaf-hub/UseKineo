@@ -54,14 +54,15 @@ export default function TresFiltros({ dados }: { dados: TresFiltrosData | null }
           <h3>Qualidade do 1º filme · nota do revisor</h3>
           <p>{s.qualidade.oitoOuMais}/{s.qualidade.notas} notas ≥ 8 ({s.qualidade.pct === null ? '—' : `${num1(s.qualidade.pct)}%`})</p>
           <p>30 dias: média {nota(m.qualidade)} · {m.qualidade.oitoOuMais}/{m.qualidade.notas} ≥ 8</p>
-          <p>1º vídeo pronto de cada conta, quando é filme · notas dadas nos últimos {s.dias} dias</p>
+          {dados.verificacaoPendente ? <p>Notas indisponíveis enquanto verificamos os bloqueios.</p> :
+            <p>1º vídeo pronto de cada conta, quando é filme · notas dos últimos {s.dias} dias · sem contas bloqueadas</p>}
         </Metric>
         <Metric name="Pagaram após o 1º filme" value={raw(s.conversao)} display={pct(s.conversao)}
           target={metas.conversaoMinPct} goal={`meta ${metas.conversaoMinPct}–${metas.conversaoMaxPct}%`} reference={pct(m.conversao)}>
           <h3>Conversão · 1º filme → pagante</h3>
           <p>{s.conversao.x}/{s.conversao.y} pagaram depois do 1º filme pronto</p>
           <p>30 dias: {pct(m.conversao)} ({m.conversao.x}/{m.conversao.y})</p>
-          <p>1º filme nos últimos {s.dias} dias · {s.conversao.jaPagavamAntes} já pagavam antes e não contam como conversão, mas ficam na base</p>
+          <p>1º filme nos últimos {s.dias} dias · pagamentos anteriores ou simultâneos excluídos ({s.conversao.jaPagavamAntes})</p>
         </Metric>
       </div>
     </section>

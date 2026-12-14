@@ -34,7 +34,7 @@ interface Props {
 }
 
 // KINEO-ADMIN-RAPIDO-1710 — era 60 s: cada volta refazia a Visão geral inteira. 5 min, e só com a aba à vista.
-const POLL_MS = 5 * 60_000
+const POLL_MS = 60_000
 
 function fmt(v: number): string {
   return v.toLocaleString('en-US')
@@ -47,7 +47,7 @@ export default function CeoClient({ data: initialData, viewerEmail, denied, home
   const { setSummary, setSummaryError } = useLiveNow()
   const [data, setData] = useState<CeoData | undefined>(initialData)
   const [refreshing, setRefreshing] = useState(false)
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(initialData ? new Date() : null)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(initialData ? new Date(initialData.generatedAt) : null)
   const [secondsAgo, setSecondsAgo] = useState(0)
   const [win, setWin] = useState<FunnelWindow['key']>('7d')
   const clockRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -80,8 +80,9 @@ export default function CeoClient({ data: initialData, viewerEmail, denied, home
           setSummaryError?.(false)
           setData(json.data as CeoData)
           setSummary?.(json.data as CeoData)
-          setLastUpdated(new Date())
-          setSecondsAgo(0)
+          const readAt = new Date(json.data.generatedAt)
+          setLastUpdated(readAt)
+          setSecondsAgo(Math.max(0,Math.round((Date.now()-readAt.getTime())/1000)))
         }
       } catch {
         if (mounted) setSummaryError?.(true)
@@ -169,14 +170,20 @@ export default function CeoClient({ data: initialData, viewerEmail, denied, home
         {/* KINEO-MRR-PRECO-PAGO-2026-09-28 — o valor é o que cada assinante paga (última fatura);
             o rótulo diz de onde veio cada um, quantos caíram na tabela, e a tabela nova ao lado. */}
         <BigCard
-          label="Monthly Recurring Revenue"
+          label="MRR estimado · histórico de pagamentos"
           value={money(data.mrr)}
           accent="#5FD4A4"
-          sub={`${fmt(data.payingActive)} paying customer${data.payingActive === 1 ? '' : 's'}${
-            data.arpu ? ` · ARPU ${money(data.arpu)}` : ''
-          } · pago: ${data.mrrSourceLabel} · tabela nova ${money(data.mrrTableUsd)}${
-            data.mrrStripeUsd != null ? ` · Stripe ao vivo ${money(data.mrrStripeUsd)}` : ' · Stripe indisponível agora'
-          }`}
+          sub={<>
+            <span>{data.mrrSourceLabel}</span>
+            {data.stripeCheck && data.mrrStripeUsd != null ? <>
+              <span style={{borderTop:'1px solid var(--border)',paddingTop:8}}>
+                Contratos Stripe · {data.stripeCheck.covered} assinaturas · <strong>{money(data.mrrStripeUsd)}/mês</strong>
+              </span>
+              <span>Em atraso · {data.stripeCheck.overdue} de {data.stripeCheck.covered} · {money(data.stripeCheck.overdueUsd)}/mês incluídos</span>
+              <span>Câmbio da casa · {new Date(data.stripeCheck.checkedAt).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})} BRT</span>
+            </> : <span>Stripe indisponível agora</span>}
+            <span>{data.arpu ? `Por conta ${money(data.arpu)} · ` : ''}{`Projeção pela tabela nova ${money(data.mrrTableUsd)}`}</span>
+          </>}
         />
         {data.mrrByPlan.length === 0 ? (
           <Card label="Paying customers" value="0" accent="#9AA3B2" hint="no active paid plan" />
@@ -440,7 +447,7 @@ function Card({ label, value, hint, accent }: { label: string; value: string | n
   )
 }
 
-function BigCard({ label, value, accent, sub }: { label: string; value: string; accent?: string; sub?: string }) {
+function BigCard({ label, value, accent, sub }: { label: string; value: string; accent?: string; sub?: React.ReactNode }) {
   return (
     <div
       className="adm-primary-card rounded-xl p-5"
@@ -456,7 +463,7 @@ function BigCard({ label, value, accent, sub }: { label: string; value: string; 
       <div data-adm-value className="font-black mb-1" style={{ fontSize: '2.4rem', lineHeight: 1.1, color: 'var(--accent)' }}>
         {value}
       </div>
-      {sub && <p className="text-xs" style={{ color: 'var(--muted2)' }}>{sub}</p>}
+      {sub && <div style={{ display:'grid', gap:6, fontSize:13, lineHeight:1.45, color:'var(--muted2)' }}>{sub}</div>}
     </div>
   )
 }

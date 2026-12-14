@@ -30,6 +30,7 @@ import { maskCourtesyPlans } from '@/lib/courtesy'
 import { loadActiveCourtesyGrants } from '@/lib/courtesyStore'
 // KINEO-ADMIN-3-FILTROS-0112 — o card de 3 colunas acima do MRR (ativação 24 h, nota do 1º filme, 1º filme → pagante).
 import { firstPaidSubscriptions } from '@/lib/admin/fluxoPaisComprador'
+import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 import { calcularTresFiltros, type NotaTF, type TresFiltros } from '@/lib/admin/tresFiltros0112'
 import {
   formatUsd,
@@ -100,6 +101,8 @@ export interface CeoData {
   mrrSourceLabel: string
   /** Conferência ao vivo (preço da assinatura na Stripe); null quando a Stripe não responde. */
   mrrStripeUsd: number | null
+  mrrFromTable: number
+  stripeCheck: { checkedAt:string; covered:number; overdue:number; overdueUsd:number } | null
   /** Legacy field kept so nothing that already reads CeoData breaks. */
   paidTotal: number
   proUsers: number
@@ -243,7 +246,7 @@ function buildFunnel(
 //
 // computeCeoDataCached: a rota /api/admin/ceo (polling da Visão geral e a tela /admin/leads) reaproveita o último
 // cálculo se ele tiver menos de CEO_DATA_TTL_MS; a página /admin (SSR) sempre calcula de novo e deixa o resultado aqui.
-export const CEO_DATA_TTL_MS = 2 * 60 * 1000
+export const CEO_DATA_TTL_MS = 45_000
 let ceoMemo: { at: number; data: CeoData } | null = null
 let ceoInflight: Promise<CeoData | null> | null = null
 
@@ -392,7 +395,12 @@ export async function computeCeoData(): Promise<CeoData | null> {
     .filter(currentSubscriber)
     .map((p) => (p as { stripe_subscription_id?: string | null }).stripe_subscription_id ?? '')
     .filter(Boolean)
-  const stripeMrr = await stripeMrrUsd(subIds)
+  const reviewed = new Set(filmNotes.filter(n => n.fonte !== 'auto' && n.nota != null &&
+    n.updated_at && Date.parse(n.updated_at) >= now - 30 * 86400000).map(n => n.link))
+  const owners = videos.flatMap(v => v.user_id && externalIds.has(v.user_id) && v.status === 'completed' && v.video_url && reviewed.has(v.video_url) ? [v.user_id] : [])
+  const [stripeMrr, bloqueados] = await Promise.all([
+    stripeMrrUsd(subIds), readBlockedUserIds(admin, owners, now, true).catch(() => null),
+  ])
   const mrrStripeUsd = stripeMrr ? Math.round(stripeMrr.mrr * 100) / 100 : null
   mrr = Math.round(mrr * 100) / 100
   mrrTableUsd = Math.round(mrrTableUsd * 100) / 100
@@ -525,6 +533,13 @@ export async function computeCeoData(): Promise<CeoData | null> {
     mrrTableUsd,
     mrrSourceLabel: paidMrrSourceLabel(mrrSources),
     mrrStripeUsd,
+    mrrFromTable: mrrSources.fromTable,
+    stripeCheck: stripeMrr ? {
+      checkedAt: stripeMrr.checkedAt,
+      covered: stripeMrr.perSubscription.length,
+      overdue: stripeMrr.perSubscription.filter(s => s.status === 'past_due').length,
+      overdueUsd: stripeMrr.perSubscription.reduce((sum,s) => sum + (s.status === 'past_due' ? s.usd : 0),0),
+    } : null,
     paidTotal: payingActive,
     proUsers: countFor('studio'),
     basicUsers: countFor('creator'),
@@ -568,7 +583,7 @@ export async function computeCeoData(): Promise<CeoData | null> {
     checkoutConversionRate: pct(checkoutCompleted, checkoutCompleted + checkoutAbandoned),
 
     // KINEO-ADMIN-3-FILTROS-0112 — perfis crus (a conta tira as internas pela mesma lista do admin) e os payment_success que já vieram.
-    tresFiltros: calcularTresFiltros({ perfis: profiles, videos, notas: filmNotes, eventos: confirmedFirstPayments }, now),
+    tresFiltros: calcularTresFiltros({ perfis: profiles, videos, notas: filmNotes, bloqueados, eventos: confirmedFirstPayments }, now),
   }
   ceoMemo = { at: Date.now(), data: result } // KINEO-ADMIN-RAPIDO-1710 — o /admin (SSR) deixa o cálculo para a rota e para /admin/leads
   return result

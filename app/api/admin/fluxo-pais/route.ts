@@ -8,12 +8,12 @@ import { createHash } from 'node:crypto'
 
 export const dynamic = 'force-dynamic'
 const cache = createLiveCache<Awaited<ReturnType<typeof readCountryFunnel>>>(5 * 60_000)
-const growthCache = createLiveCache<Awaited<ReturnType<typeof readCountryFunnel>>>(5 * 60_000)
+const growthCache = createLiveCache<Awaited<ReturnType<typeof readCountryFunnel>>>(45_000)
 const headers = {'Cache-Control':'private, no-store'}
 type GrowthSnapshot = Extract<Awaited<ReturnType<typeof readCountryFunnel>>, {days: unknown[]}>
 // One private, bounded fallback in this server instance. A new deployment starts empty.
 let lastGrowth: {scope: string; snapshot: GrowthSnapshot} | undefined
-const freshnessMs = 5 * 60_000
+const freshnessMs = 45_000
 const retentionMs = 30 * 60_000
 
 export async function GET(request?: Request) {

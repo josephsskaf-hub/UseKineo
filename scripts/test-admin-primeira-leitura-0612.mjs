@@ -99,7 +99,7 @@ if (base) {
   denied.stop()
   for (const [replies, calls] of [[['ok','ok'],1],[['503','503','ok'],2]]) {
     const page = await mount(replies)
-    await page.advance(299_999)
+    await page.advance(59_999)
     assert.equal(page.calls.length,calls,'Sucesso ou segunda falha respeita intervalo normal')
     await page.advance(2_002)
     assert.equal(page.calls.length,calls+1)
