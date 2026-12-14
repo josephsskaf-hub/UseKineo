@@ -45,6 +45,7 @@ import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
 import { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'
 import { emailFilmeBotao, EMAIL_FILME_VERSION } from '@/lib/growth/emailFilmePronto' // KINEO-EMAIL-FILME-NA-PAGINA-1111
 import { FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
+import { reviewDuration } from '@/lib/cinematic/deliveryReview'
 import { COMPOSE_CLAIM_EVENT } from '@/lib/composeClaim'
 import { narrationLanguage, resolveNarrationLanguage } from '@/lib/textLanguage' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-PONTAS-15S-IDIOMA-2026-09-29
 import { produtoDoVideo } from '@/lib/regua95/contexto' // KINEO-NOTA-AUTO-1MIN-1311
@@ -680,6 +681,14 @@ export async function GET(
       // KINEO-DURACAO-REAL-2026-08-20 — a partir daqui, `duration` é a duração
       // do ARQUIVO (o Creatomate acabou de montá-lo e sabe o número exato). O
       // valor pedido só sobrevive se o fornecedor não devolver a medida.
+      // A provider's rounded duration may hide a short cut. Prefer the actual
+      // replacement runtime after a retry. Never infer success from missing data.
+      if (quality === 'cinematic_ai' && prepaidCinematicClaim) {
+        const ordered = prepaidCinematicClaim.response?.duration
+        const actual = ordered === 15 ? state.durationSeconds : state.exactDurationSeconds
+        const verdict = reviewDuration(ordered, actual)
+        if (verdict === 'short') console.warn('[standard-delivery-review]', { ordered, actual, deliveredEngine })
+      }
       if (typeof state.durationSeconds === 'number' && state.durationSeconds > 0) {
         duration = Math.round(state.durationSeconds)
       }

@@ -71,6 +71,7 @@ import { COMPOSE_STAGE_TIMING_EVENT, cronometroDaMontagem } from '@/lib/tempoDaM
 import { captionStyleOverrides, isAdCaptionStyle, isCaptionElement } from '@/lib/ads/adStyle' // KINEO-ADS-ESTILO-2026-09-26
 import { alinharGrafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
 import { roteiroInteiroNaLegenda } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-LINGUAS-2810
+import { reviewTimeline } from '@/lib/cinematic/deliveryReview'
 import { narrationEndCheck, restoreNarrationTail } from '@/lib/cinematic/finalNarrationCheck'
 import { assessOwnTtsCaptionEvidence, selectOwnTtsCaptionSource } from '@/lib/captionEvidenceGuard'
 import { escritaDivergente, legendaNaEscritaDoRoteiro } from '@/lib/escritaDaLegenda' // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-ESCRITA-2010 — a legenda sai na escrita do roteiro (linha própria)
@@ -3848,6 +3849,16 @@ export async function POST(req: NextRequest) {
     const desenhoAssinado = desenhoDoClaim(cinematicBirthClaim?.response) // KINEO-DESENHO-SOM-2110 — só o claim assinado decide (null = filme comum: nada abaixo roda)
     if (desenhoAssinado && !desenhoAssinado.captions && !semLegenda.tirarLegenda) { const sl = tirarLegendaEGancho(source, { legenda: true, gancho: false }); source = sl.source; console.log(`[compose] KINEO-DESENHO-SOM-2110 desenho sem legenda: ${sl.legendas} legenda(s) retirada(s)`) } // KINEO-DESENHO-SOM-2110 — a marca d'água (trilha 9) fica
     if (desenhoAssinado) { const q = kidsMusicQuieter(source); source = q.source; console.log(`[compose] KINEO-DESENHO-SOM-2110 trilha do desenho mais baixa: ${q.changed}`) } // KINEO-DESENHO-SOM-2110
+
+    // Inspect the final edit, after all caption and style passes. Native dialogue
+    // uses the same image timeline but never an inferred voice-over clock.
+    if (quality === 'cinematic_ai' && cinematicBirthClaim && !avatarMode && !isServiceFinish &&
+        (composeInputs.duration === 15 || composeInputs.omniMultiBloco)) {
+      const review = reviewTimeline(source, cinematicBirthClaim.response?.duration)
+      if (review && (review.duration === 'short' || review.outside || review.clipped || (review.gapMs ?? 0) > 80)) {
+        console.warn('[standard-timeline-review]', review)
+      }
+    }
 
     // Use only the server's Standard claim and our final, unedited narration.
     if (quality === 'cinematic_ai' && cinematicBirthClaim && !avatarMode && !hasUserVoice &&

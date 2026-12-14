@@ -3,11 +3,12 @@ export const DETAIL_MEMORY_1312: 'internal' | 'public' = 'internal'
 // inferred names or instructions from narration. The current shot controls presence.
 const colors = 'red|blue|green|yellow|orange|purple|pink|white|black|brown|golden|silver|gray|grey|teal'
 const actors = 'fox|wolf|dog|puppy|kitten|cat|rabbit|bunny|squirrel|bear|dragon|owl|bird|duck|penguin|capybara|robot'
-const outfits = 'scarf|raincoat|coat|hat|jacket|backpack|satchel|collar|cape|sweater|dress|helmet'
+const outfits = 'hoodie|cap|scarf|raincoat|coat|hat|jacket|backpack|satchel|collar|cape|sweater|dress|helmet'
 const props = 'key|door|suitcase|umbrella|lantern|box|chest|compass|kite|ball|bicycle|boat|car|book'
 const trait = new RegExp('\\b(' + colors + ') (?:wooden |little |tiny |small )?(' + actors + '|' + outfits + '|' + props + ')\\b', 'gi')
 const change = /\b(?:changes?|changed|turns? into|turns? (?:red|blue|green|yellow|black|white)|transforms?|paints?|painted|removes?|takes? off|puts? on|swaps?|another|different|second|other|instead|without|muda|troca|tira|pinta|outr[oa]|cambia|quita|otr[oa])\b/i
-const worn = new RegExp('\\b(keeper|sailor|baker|pilot|rider|child|girl|boy|woman|man|' + actors + ') (?:in|wearing|with) (?:a |an |the )?(' + colors + ') (' + outfits + ')\\b', 'gi')
+const roles = 'keeper|sailor|baker|pilot|rider|child|girl|boy|woman|man|' + actors
+const worn = new RegExp('\\b(' + roles + ') (?:in|wearing|with) (?:a |an |the )?(' + colors + ') (' + outfits + ')\\b', 'gi')
 function negated(noun: string, description: string): boolean {
   return new RegExp('\\b(?:not|never|no|without|neither|nor|except|missing|absent)\\b[^.,;]{0,24}\\b' + noun + '\\b', 'i').test(description)
 }
@@ -21,7 +22,29 @@ export function recurringTraits(visuals: readonly string[], narration: string): 
       candidates.set(noun,set)
     }
   }
+  // A recurring pair can share the same kind of clothing but not its colour.
+  // Bind only explicit, unambiguous assignments. No inference from names or pronouns.
   const stable: string[] = []
+  const all = [...visuals, narration].join('. ').toLowerCase().replace(/\bno (?:speaking|dialogue|speech|text|added ending)\b/g, '')
+  const assignments = Array.from(all.matchAll(worn))
+  for (const outfit of new Set(assignments.map(m => m[3]))) {
+    const pair = assignments.filter(m => m[3] === outfit)
+    const owners = Array.from(new Set(pair.map(m => m[1])))
+    if (!narration.trim() || owners.length !== 2 || new Set(pair.map(m => m[2])).size !== 2 ||
+        /\b(?:exchang\w*|gives?|hands?|passes?|trades?|shares?|borrows?|lends?|loses?|drops?|takes?|wears?|twins?|identical|no|never|not|without|missing|absent|imagines?|dreams?)\b|[?]/i.test(all)) continue
+    const bindings: string[] = []
+    for (const role of owners) {
+      const colorsForRole = new Set(pair.filter(m => m[1] === role).map(m => m[2]))
+      const word = new RegExp('\\b' + role + '\\b', 'gi')
+      if (colorsForRole.size !== 1 || new RegExp('\\b(?:' + role + 's|two ' + role + '|another ' + role + ')\\b').test(all) ||
+          visuals.filter(v => v.match(word)).length < 2 || visuals.some(v => (v.match(word)?.length ?? 0) > 1)) break
+      bindings.push(role + ' wearing ' + [...colorsForRole][0] + ' ' + outfit)
+    }
+    if (bindings.length === 2 && [...all.matchAll(trait)].filter(m => m[2] === outfit).length === pair.length) {
+      stable.push(...bindings)
+      break
+    }
+  }
   for (const [noun,set] of candidates) {
     if (set.size !== 1 || negated(noun,narration)) continue
     const word = new RegExp('\\b' + noun + '\\b', 'gi')
@@ -68,7 +91,7 @@ export function blockMemory(traits: readonly string[], shots: readonly string[],
     hints.push('Match hair length, headwear, face and clothing layers across reverse angles. Match sleeves in hand close-ups only when they belong to that character. Show any scripted change on camera.')
   }
   if (/\bdoor\b/.test(design)) {
-    hints.push('Match the door panels, handle, hinges and surrounding wall on both sides of the cut.')
+    hints.push('Match the door panels, handle, hinges and wall across cuts. Preserve the original leaf count and swing direction even in reverse shots. Never split one door into two.')
   }
   const passage = /\bdoor (?:opened|opens) (?:onto|into) (?:a |an |the )?(?:(?:tiny|small|warm|dark|bright|old|secret|hidden) )?(bakery|kitchen|library|workshop|studio|hall|room|bedroom|cabin|shop|cellar|cafe|garden)\b/gi
   const reveals = lines.flatMap((s, i) => Array.from(s.matchAll(passage), m => ({ i, place: m[1].toLowerCase() })))
@@ -76,7 +99,15 @@ export function blockMemory(traits: readonly string[], shots: readonly string[],
     const { i, place } = reveals[0]
     const tail = lines.slice(i).join(' ')
     if (!/\b(?:never|not|no|dream|imagines?|if|could|would|returns?|returned|leaves?|left|outside|exits?|back|before|later|elsewhere|away|flashback|closes?|closed|shut)\b|[?]/i.test(tail)) {
-      if (first > i && !design.includes(' wearing ') && cast.length === 1 && local.includes(cast[0])) {
+      // An object established before the reveal can move again while the cast
+      // stays inside. Naming the lead here made the camera take them back.
+      const detail = first === last && last === lines.length - 1 && first > i &&
+        lines[first].match(/\b(clock|bell|lantern|lighthouse|beacon|light|radio|windmill|fountain|music box)\s+(?:(?:started|starts|began|begins|resumes?)\s+)?(?:tick(?:s|ed|ing)?|rang|rings?|ringing|glow(?:s|ed|ing)?|flash(?:es|ed|ing)?|chimes?|chimed|turn(?:s|ed|ing)?|play(?:s|ed|ing)?|flow(?:s|ed|ing)?)\s+again[.!]?\s*$/i)
+      const withPerson = new RegExp('\\b(?:' + actors + '|keeper|sailor|baker|pilot|rider|child|girl|boy|woman|man|she|he|they|we|you|her|him|his|them|their|I|hands?|faces?|people|person|character|walks?|runs?|steps?)\\b', 'i')
+      if (detail && !design.includes(' wearing ') && !withPerson.test([...scene, ...shots].join(' ')) &&
+          new RegExp('\\b' + detail[1] + '\\b', 'i').test(lines.slice(0, i).join(' '))) {
+        hints.push('End on an insert of the established ' + detail[1].toLowerCase() + ' alone in its original location. Show the object in motion against its original surroundings. Keep the cast off camera during that insert.')
+      } else if (first > i && !design.includes(' wearing ') && cast.length === 1 && local.includes(cast[0])) {
         hints.push('If the ' + cast[0] + ' remains in view, preserve their face, hair, headwear and outfit. Do not add a character to an insert.')
       }
       hints.push((first <= i ? 'Only after the door opens, ' : '') + 'keep the revealed ' + place + ' as the setting for the continuing action until a scripted move. An insert of an object elsewhere does not relocate the cast.')

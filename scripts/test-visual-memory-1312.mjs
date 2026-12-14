@@ -82,6 +82,22 @@ assert.equal(blockMemory([keep],['A hand.'],['A keeper.', 'No keeper in sight.',
 assert.equal(blockMemory([keep],['A hand.'],['A keeper.', 'An object.', 'The keeper.'],1,1).includes(keep),true)
 
 const insert = blockMemory(['baker wearing red coat','blue door'],['Steam rises.'],bakeryLines,7,7)
-assert.match(insert,/If the baker wearing red coat remains in view/)
+assert.match(insert,/insert of the established clock alone/)
+assert.doesNotMatch(insert,/baker wearing/)
+const close = last => blockMemory(['baker wearing red coat','blue door'],['Detail.'],[...bakeryLines.slice(0,-1),last],7,7)
+assert.doesNotMatch(close('She hears the clock ticking again.'),/established clock alone/)
+assert.doesNotMatch(close('The bell rang again.'),/established bell alone/)
+assert.match(close('Steam fills the kitchen.'),/If the baker wearing red coat remains in view/)
+assert.match(blockMemory(['blue door'],['A blue door.'],bakeryLines,2,2),/original leaf count/)
+assert.match(blockMemory(['blue door'],['A bell rings.'],['The blue door is under a bell.',bakeryLines[4],'The bell rang again.'],2,2),/established bell alone/)
 assert.match(insert,/keep the revealed bakery/)
 assert.doesNotMatch(blockMemory(['baker wearing red coat','blue door'],['Steam rises.'],[...bakeryLines.slice(0,-1),'The baker left the shop.'],7,7),/revealed bakery/)
+for (const casaExata of [false,true]) {
+  const plan35 = plan({segundosAlvo:35, casaExata, aspecto:'9:16', modo:'public',
+    cenas:bakeryLines.map((voiceover,i)=>({voiceover,prompt:bakeryShots[i],seconds:[3,4,4,3,4,4,4,9][i]})),
+    narracaoCompleta:bakeryLines.join(' ')})
+  const end = plan35.blocos.at(-1).input.prompt
+  assert.equal(end.includes('established clock alone'),casaExata || DETAIL_MEMORY_1312 === 'public')
+  assert.doesNotMatch(end,/baker wearing|tight insert/)
+  assert.match(end,/station clock started ticking again/)
+}
