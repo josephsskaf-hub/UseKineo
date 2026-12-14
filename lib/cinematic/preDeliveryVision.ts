@@ -23,10 +23,45 @@ const system = [
   'Check recurring characters (face, species, size, clothing, mobility aids), key props and their state, architecture and door placement.',
   'Flag unexplained changes only. A cut, a camera move, an intentional transformation, a new character or an object out of view are not defects.',
   'Check unexpected bars, blur padding, black frames, anatomy, unreadable captions, frozen repeats. Ignore watermarks. Do not judge audio.',
-  'Return JSON only: {"seen":8,"visual_tenths":85,"findings":[{"code":"prop","from":1,"to":3}]}.',
+  'Trace ONE lead across every frame. hats is a string of length seen: 1 = headwear visible, 0 = clearly bare, ? = head hidden or uncertain.',
+  'rooms is a string of length seen: label each distinct location of that lead A-L in order of appearance. Reuse letters on return. Use ? for cutaways, close-ups without context, other cast or uncertain.',
+  'resets is an array of 1-based indices starting a new segment ONLY after a scripted return, headwear change or explicit time shift. Do not reset on ordinary cuts.',
+  'padding is one symbol per frame: 1 when the picture is inset with visible blurred duplicate bands or matte bars, 0 for full bleed, ? if unclear. Exclude natural blur and captions.',
+  'Check ordering: no premature light, open door, revealed treasure or payoff before the corresponding action. Use prop for early state changes.',
+  'Return JSON only: {"seen":8,"hats":"?11?111?","rooms":"AA?BBB??","padding":"00000000","resets":[],"visual_tenths":85,"findings":[]}.',
   'seen = number of frames inspected. visual_tenths is integer 0-100 for visual quality: 95+ outstanding, 80 solid, 60 distracting errors, 30 broken.',
   'Use 1-based frame indices. Compare earlier and later frames for changes. For isolated defects use the same index twice. With no visible defect return an empty findings array. Codes: ' + issues.join(', '),
 ].join(' ')
+
+// One symbol per sampled frame. Unknown or occluded views are not evidence.
+// A scripted on-screen move/reset begins a new continuity segment.
+function compareTrace(r: Record<string, unknown>, count: number): Finding[] | null {
+  const { hats, rooms, resets, padding } = r
+  if (typeof hats !== 'string' || hats.length !== count || !/^[01?]+$/.test(hats) ||
+      typeof padding !== 'string' || padding.length !== count || !/^[01?]+$/.test(padding) ||
+      typeof rooms !== 'string' || rooms.length !== count || !/^[A-L?]+$/.test(rooms) ||
+      !Array.isArray(resets) || resets.some(i => !Number.isInteger(i) || i < 2 || i > count)) return null
+  const found: Finding[] = []
+  const seen = new Map<string,number>()
+  let prevHat = -1, prevRoom = ''
+  for (let i = 0; i < count; i++) {
+    if (padding[i] === '1' && padding[i + 1] === '1' && padding[i - 1] !== '1' && padding.includes('0')) {
+      found.push({code:'framing',from:i+1,to:i+2})
+    }
+    if (resets.includes(i + 1)) { prevHat = -1; prevRoom = ''; seen.clear() }
+    if (hats[i] !== '?') {
+      if (prevHat >= 0 && hats[i] !== hats[prevHat]) found.push({code:'costume',from:prevHat+1,to:i+1})
+      prevHat = i
+    }
+    const room = rooms[i]
+    if (room !== '?') {
+      if (room !== prevRoom && seen.has(room)) found.push({code:'location',from:seen.get(room)!,to:i+1})
+      prevRoom = room
+      seen.set(room, i+1)
+    }
+  }
+  return found
+}
 
 export function readVisualVerdict(raw: unknown, count: number): Verdict | null {
   if (!raw || typeof raw !== 'object' || count < 8 || count > 12) return null
@@ -34,12 +69,13 @@ export function readVisualVerdict(raw: unknown, count: number): Verdict | null {
   const score = r.visual_tenths
   if (r.seen !== count || typeof score !== 'number' || !Number.isInteger(score) || score < 0 || score > 100 ||
       !Array.isArray(r.findings) || r.findings.length > 24) return null
-  const findings: Finding[] = []
+  const findings = compareTrace(r, count)
+  if (!findings) return null
   for (const f of r.findings) {
     if (!f || !issues.includes(f.code) || !Number.isInteger(f.from) || !Number.isInteger(f.to) ||
         f.from < 1 || f.to < f.from || f.to > count ||
         (['identity','costume','prop','location','frozen'].includes(f.code) && f.from === f.to)) return null
-    findings.push({ code: f.code, from: f.from, to: f.to })
+    if (!findings.some(x => x.code === f.code && x.from === f.from && x.to === f.to)) findings.push({ code: f.code, from: f.from, to: f.to })
   }
   return { verdict: findings.length || score < 80 ? 'flagged' : 'clear', visual_tenths: score, findings }
 }

@@ -65,7 +65,19 @@ for (const n of [15,35,60]){
   assert.equal(await run({...input,cached:true}),'skip')
   assert.equal(writes.length,0)
   assert.equal(calls.length,base)
-  response={seen:count,visual_tenths:96,findings:[{code:n===15?'identity':n===35?'costume':'location',from:1,to:count,extra:'private note'}]}
+  response={seen:count,padding:"0".repeat(count),hats:"?".repeat(count),rooms:"?".repeat(count),resets:[],visual_tenths:96,findings:[{code:n===15?'identity':n===35?'costume':'location',from:1,to:count,extra:'private note'}]}
+  if (n===60) {
+    const observed={...response,findings:[],padding:'000000111000'}
+    assert.equal(parse(observed,count).findings[0].code,'framing')
+    assert.equal(parse(observed,count).findings[0].from,7)
+    assert.equal(parse({...observed,padding:'111111111111'},count).verdict,'clear')
+    assert.equal(parse({...observed,padding:'000000?10000'},count).verdict,'clear')
+  }
+  const replay = {...response,findings:[],hats:'11?00'.padEnd(count,'?'),rooms:'AA?BB?A'.padEnd(count,'?')}
+  assert.equal(parse(replay,count).findings.map(f=>f.code).join(','),'costume,location')
+  assert.equal(parse({...replay,resets:[4,7]},count).verdict,'clear')
+  assert.equal(parse({...replay,hats:'?'},count),null)
+  assert.equal(parse({...replay,rooms:'?'},count),null)
   assert.equal(parse({...response,seen:count-1},count),null)
   assert.equal(parse({...response,visual_tenths:102},count),null)
   assert.equal(parse({...response,findings:[{code:'identity',from:1,to:1}]},count),null)
