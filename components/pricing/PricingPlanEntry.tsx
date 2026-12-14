@@ -7,6 +7,7 @@ import { contaDeFilmes } from '@/lib/contaDeFilmes'
 import { planSettlementAmountMinor, settlementNote, type SettlementCurrency } from '@/lib/settlementCurrency'
 import { pricingTierCardId } from '@/lib/growth/pricingTierHandoff'
 import type { PricingPlanChoiceBilling } from '@/lib/growth/pricingPlanChoiceAttribution'
+import PlanFilmExample from './PlanFilmExample'
 import './pricing-plan-entry.css'
 
 const PricingPlanEntryVisibility = createContext(false)
@@ -76,6 +77,7 @@ export default function PricingPlanEntry({
           {(localAmount || selected) && <span className="pricing-plan-entry-settlement"
             aria-hidden={localAmount ? undefined : true}>{localAmount || '\u00a0'}</span>}
           {note ? note(tier) : null}
+          {onBuy && selected && <PlanFilmExample tier={tier} />}
         </li>
       })}
     </ul>
