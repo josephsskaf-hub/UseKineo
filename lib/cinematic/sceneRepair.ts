@@ -3,7 +3,7 @@ import { contaDaCasaExata } from '@/lib/internalAccounts'
 
 // Before the MCP job exists, narrow the experiment to the approved script.
 // After generation use the authenticated birth record. No new provider requests.
-const scriptDigest = '02e71d7a88e810a0adfdbdf6ead87826c5c5f77736ac7690cee50cb4da6d0f51'
+const scriptDigest = 'be62e782a4e7b4a95a7f8876280b17c90bde7645971b7e659805a5102449fa27'
 export function inRepairPilot(email: string | null | undefined, seconds: unknown, story: unknown) {
   return seconds === 60 && typeof story === 'string' && Date.now() < Date.parse('2026-12-14T09:00:00Z') &&
     contaDaCasaExata(email) && createHash('sha256').update(story.trim().replace(/\s+/g,' ')).digest('hex') === scriptDigest
