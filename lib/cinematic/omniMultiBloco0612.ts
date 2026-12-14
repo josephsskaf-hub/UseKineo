@@ -1,4 +1,4 @@
-import { alignVisualFacts } from '@/lib/cinematic/shotFidelity'
+import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
 // atrás de chave 'internal', com costura visual contínua, voz única e legenda única no /api/compose].
 //
@@ -653,9 +653,10 @@ export function montarBlocosOmni0612(args: {
     limpaEspaco(cenasOriginais.map(c => c.voiceover).join(' ')) === narracaoCompleta
   const lines = cenasOriginais.map(c => c.voiceover)
   const visuals = cenasOriginais.map(c => c.prompt)
-  const directed = aligned && !args.referencias?.length ? alignVisualFacts(visuals, lines) : visuals
-  const corrected = aligned ? reconcileShots(directed, lines) : []
-  const cenasValidas = !aligned ? cenasOriginais : cenasOriginais.map((c, i) =>
+  const directed = directNarratedShots(visuals, lines, narracaoCompleta,
+    !!args.referencias?.length || cenasOriginais.length !== args.cenas.length || cenasOriginais.some(c => !!c.stillUrl))
+  const corrected = aligned ? reconcileShots(directed, lines) : directed
+  const cenasValidas = cenasOriginais.map((c, i) =>
     corrected[i] === c.prompt ? c : { ...c, prompt: corrected[i] })
   const memory = aligned ? recurringTraits(cenasValidas.map(c => c.prompt), narracaoCompleta) : []
 

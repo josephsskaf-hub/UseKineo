@@ -1,3 +1,4 @@
+import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 import { retiredVideoModel, standardFilmSupported, unavailableFilm } from '@/lib/cinematic/newFilmPolicy'
 import { checkedPair } from '@/lib/kidsCartoon/pair1312'
 import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople' // KINEO-FAMOSO-FORA-DO-TEXTO-2511
@@ -6414,7 +6415,10 @@ ${prompt}`, narracao: null, style: styleAnchor })
       if (paidKling4) {
         // The approved plan and speech guards above are shared. Only the paid queue dispatch changes.
         const narration = verbatim ? parsedScript.narration : plan.scenes.map(s => s.type === 'dialogue' ? s.dialogueLine ?? s.voiceover ?? '' : s.voiceover ?? '').join(' ')
-        const paidScenes = plan.scenes.map(s => ({ prompt: `${silenciarFalaNoPrompt(s.prompt)}${eraSuffix} Mouth closed, no speaking. ${plan.styleSheet ?? ''}`, seconds: s.seconds, approvedStillUrl: ancoraHerdadaDaCena(qualidadeHerdada, s.dialogueLine ?? s.voiceover ?? '', s.prompt, fichasDaQualidade(s.prompt, s.dialogueLine ?? s.voiceover ?? '')) }))
+        const directedPaid = directNarratedShots(plan.scenes.map(s => s.prompt),
+          plan.scenes.map(s => s.voiceover ?? ''), narration,
+          !!qualidadeHerdada || !!herancaPersonagem0612?.referencias.length || !!body.characterId || plan.scenes.some(s => s.type === 'dialogue' || !!s.dialogueLine))
+        const paidScenes = plan.scenes.map((s, i) => ({ prompt: `${silenciarFalaNoPrompt(directedPaid[i])}${eraSuffix} Mouth closed, no speaking. ${plan.styleSheet ?? ''}`, seconds: s.seconds, approvedStillUrl: ancoraHerdadaDaCena(qualidadeHerdada, s.dialogueLine ?? s.voiceover ?? '', s.prompt, fichasDaQualidade(s.prompt, s.dialogueLine ?? s.voiceover ?? '')) }))
         if (cost === 0 && !await ensureKling4PromoBudgetToday(cinematicAdmin, { userId: user.id, jobId: generationId })) {
           await releaseBirthClaim('promo_current_day_budget_unavailable')
           return NextResponse.json({ error: 'The free Kling 4.0 budget is unavailable today. No film was submitted and no credits were charged.',
@@ -7322,7 +7326,7 @@ ${prompt}`, narracao: null, style: styleAnchor })
         hEngines.push(unsubmitted.type)
         hSubmittedPrompts.push(unsubmitted.prompt + eraSuffix)
       }
-      iniciarJuizDoPlano({ caminho: 'hollywood', engine: family, pedido: prompt, verbatim, seconds: duration, cenas: plan.scenes.slice(0, hDispositions.length).map((s, i) => ({ fala: (s.type === 'dialogue' ? s.dialogueLine ?? s.voiceover : s.voiceover) ?? '', prompt: typeof hSceneFalInputs[i]?.prompt === 'string' ? String(hSceneFalInputs[i]?.prompt) : hSubmittedPrompts[i] ?? '' })) }, { aoDecidir: registrarJuizPlano }) // KINEO-JUIZ-PLANO-0111 — DEPOIS do laço que reescreve hs.prompt (celular, boca fechada, fidelidade, ação do S25, nitidez): julga o prompt EXATO que foi à fal, em paralelo, sem esperar; só as cenas despachadas (hDispositions), nunca as não enviadas
+      iniciarJuizDoPlano({ caminho: 'hollywood', engine: family, pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true, cenas: plan.scenes.slice(0, hDispositions.length).map((s, i) => ({ fala: (s.type === 'dialogue' ? s.dialogueLine ?? s.voiceover : s.voiceover) ?? '', prompt: typeof hSceneFalInputs[i]?.prompt === 'string' ? String(hSceneFalInputs[i]?.prompt) : hSubmittedPrompts[i] ?? '' })) }, { aoDecidir: registrarJuizPlano }) // KINEO-JUIZ-PLANO-0111 — DEPOIS do laço que reescreve hs.prompt (celular, boca fechada, fidelidade, ação do S25, nitidez): julga o prompt EXATO que foi à fal, em paralelo, sem esperar; só as cenas despachadas (hDispositions), nunca as não enviadas
 
       // KINEO-VIGIA-LEDGER-2026-09-11 — o finalizador único (finalizarDespacho) lê
       // ctx.outcomes/attempts; cena nunca tentada fica de fora e vira not_attempted.
@@ -7848,8 +7852,15 @@ ${prompt}`, narracao: null, style: styleAnchor })
       if (scene.stockSearchQuery) scene.stockSearchQuery = visualTextForFilmLook(scene.stockSearchQuery, visualLookOverride)
       if (scene.aiPrompt) scene.aiPrompt = visualTextForFilmLook(scene.aiPrompt, visualLookOverride)
     }
+    // Use the paired scene text before adding style, identity, and camera wrappers.
+    // Never promote a stock search hint to a new action.
+    const source1412 = scenes.map(scene => scene.aiPrompt || '')
+    const lines1412 = scenes.map(scene => scene.voiceover ?? '')
+    const directed1412 = directNarratedShots(source1412, lines1412,
+      verbatim ? parsedScript.narration : lines1412.join(' '),
+      !!qualidadeHerdada || !!herancaPersonagem0612?.referencias.length || !!body.characterId)
     const classicScenePrompts = scenes.map((scene, sceneIndex) => {
-      const visualPrompt = scene.aiPrompt || scene.stockSearchQuery || scene.description
+      const visualPrompt = directed1412[sceneIndex] || scene.stockSearchQuery || scene.description
       const cinematicBruto = buildClassicVisualPrompt(visualPrompt, {
         ...classicVisualPolicy, eraSuffix, opening: sceneIndex === 0,
       })
@@ -8085,7 +8096,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (kling4TrialCandidate && fichaAntesDoRenderLigada() && !qualidadeHerdada) { // KINEO-FICHA-ANTES-DO-RENDER-1311
       try { // KINEO-FICHA-ANTES-DO-RENDER-1311
         const envioAntes1311 = planoDoEnvio({ kling4Candidato: true, kling4Input: () => (scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? buildKling4TrialInput(eixosDoFilmeGratis(classicScenePrompts, styleAnchor).map((p, i) => promptDaCenaKling4(p, styleAnchor, i, true)), [], { voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond }).input : null), falas: scenes.map((s) => s.voiceover ?? ''), inputs: classicScenePrompts.map((p) => ({ prompt: p })) }) // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — o texto que o juiz lê
-        const vFicha = await esperarJuizDoPlano(iniciarJuizDoPlano({ ...envioAntes1311, engine: 'kling4', pedido: prompt, verbatim, seconds: duration })) // KINEO-FICHA-ANTES-DO-RENDER-1311
+        const vFicha = await esperarJuizDoPlano(iniciarJuizDoPlano({ ...envioAntes1311, engine: 'kling4', pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true })) // KINEO-FICHA-ANTES-DO-RENDER-1311
         const fichaAntes = refazerPlanoDaFicha({ prompts: classicScenePrompts, veredito: vFicha, pessoaDaIdeia: ideiaNaFicha?.pessoa ?? null, sujeitoDoPedido: sujeitoDoPedido1311, cortarFicha: fichaPorPlanoLigada(FICHA_POR_PLANO_2011, isDryRunAccount(user.email)) }) // KINEO-FICHA-ANTES-DO-RENDER-1311 · (C3) o sujeito lido do pedido quando não há pessoa da ideia
         const fichaRefez1311 = fichaAntes.relato.refeitos.some((r) => r.acao !== 'nada') // KINEO-FICHA-ANTES-DO-RENDER-1311
         vereditoAntes1311 = vFicha; lidoPeloJuiz1311 = fichaRefez1311 ? null : envioAntes1311.cenas // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — plano refeito: o veredito é de outro texto, nunca reaproveita
@@ -8456,7 +8467,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         contrato_cena: contratoRelatoClassico,
         contrato_modo: classicVisualMode, contrato_palavra_inteira: true, // KINEO-CONTRATO-CLASSICOS-1410 — a régua que o gate clássico aplicou (visual_mode do claim é a do Diretor de Formato)
         fala_x_imagem: alinhamentoFalaImagem, // KINEO-FALA-X-IMAGEM — o que o supervisor reescreveu, a $0
-        juiz_plano: await esperarJuizDoPlano(iniciarJuizDoPlano({ ...planoDoEnvio({ kling4Candidato: kling4TrialCandidate, kling4Input: () => (scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? buildKling4TrialInput(classicScenePrompts.map((p, i) => promptDaCenaKling4(p, styleAnchor, i)), [], { voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond }).input : null), falas: scenes.map((s) => s.voiceover ?? ''), inputs: classicScenePrompts.map((p) => ({ prompt: p })) }), ensaio: true, engine: wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? 'sora' : 'seedance', pedido: prompt, verbatim, seconds: duration }, { aoDecidir: registrarJuizPlano })), // KINEO-JUIZ-PLANO-0111 — o ensaio de $0 (só contas internas) espera e mostra o veredito sobre o texto que IRIA à fal (sem os stills e sem a correção do sujeito do Kling 4, que só roda depois da reserva); é o que a camada B lê
+        juiz_plano: await esperarJuizDoPlano(iniciarJuizDoPlano({ ...planoDoEnvio({ kling4Candidato: kling4TrialCandidate, kling4Input: () => (scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? buildKling4TrialInput(classicScenePrompts.map((p, i) => promptDaCenaKling4(p, styleAnchor, i)), [], { voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond }).input : null), falas: scenes.map((s) => s.voiceover ?? ''), inputs: classicScenePrompts.map((p) => ({ prompt: p })) }), ensaio: true, engine: wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? 'sora' : 'seedance', pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true }, { aoDecidir: registrarJuizPlano })), // KINEO-JUIZ-PLANO-0111 — o ensaio de $0 (só contas internas) espera e mostra o veredito sobre o texto que IRIA à fal (sem os stills e sem a correção do sujeito do Kling 4, que só roda depois da reserva); é o que a camada B lê
         broll_plan: { aplicado: planoDeBrollAplicado, ...decisaoPlanoDeBroll }, // KINEO-TRILHA-15S — o ensaio mostra se o plano de b-roll do Studio foi usado ou ignorado, e por quê
         ...(monumentoRelato ? { monumento: monumentoRelato } : {}), // KINEO-MONUMENTO-2026-10-13
         ...(elencoEpocaRelato ? { elenco_epoca: elencoEpocaRelato } : {}), // KINEO-ELENCO-EPOCA-2710 — o ensaio de $0 mostra quem entrou em que cena, a época e os falsos amigos
@@ -9623,10 +9634,17 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         status: null, ambiguous: true, accepted: false })
       ctxDespacho().outcomes[0].attempt_count++
     }
-    const envioFinal1311 = kling4Trial?.job && vereditoAntes1311?.status === 'JUDGED' && lidoPeloJuiz1311 ? planoDoEnvio({ kling4Candidato: true, kling4Input: () => { const e = kling4EnvioDoFilme(); return entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)) /* KINEO-REFERENCIA-UNICA-2411: o juiz lê sem a frase */ }, falas: scenes.map((s) => s.voiceover ?? ''), inputs: classicSceneInputs }) : null // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — o que FOI à fal, montado como a 2ª leitura monta
+    // Use the very same section boundaries as the submitted multi-prompt. A
+    // single narrated scene can have become two shots by this point.
+    const sections1412 = (() => {
+      if (!kling4Trial?.job) return null
+      try { return kling4EnvioDoFilme() } catch { return null } // logging cannot fail a paid submission
+    })()
+    const speech1412 = sections1412?.timing.voiceovers ?? scenes.map(s => s.voiceover ?? '')
+    const envioFinal1311 = kling4Trial?.job && vereditoAntes1311?.status === 'JUDGED' && lidoPeloJuiz1311 ? planoDoEnvio({ kling4Candidato: true, kling4Input: () => { if (!sections1412) return null; const e = sections1412; return entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)) /* KINEO-REFERENCIA-UNICA-2411: o juiz lê sem a frase */ }, falas: speech1412, inputs: classicSceneInputs }) : null // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — o que FOI à fal, montado como a 2ª leitura monta
     const reaproveitaJuiz1311 = !!envioFinal1311 && juizLeuOMesmoTexto(lidoPeloJuiz1311, envioFinal1311.cenas) // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — só vale o veredito do MESMO texto e das MESMAS falas que foram à fal; qualquer diferença = a 2ª leitura de sempre
     if (reaproveitaJuiz1311 && vereditoAntes1311) { const pJuiz1311 = writeServerEvent({ name: JUIZ_PLANO_EVENT, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, dry_run: body.dry_run === true, ...vereditoAntes1311, rodada: 'antes_reaproveitado' } }).catch(() => false); try { waitUntilDaRequisicao()?.(pJuiz1311) } catch { /* sem contexto: a gravação já está correndo (M4) */ } } else // KINEO-FICHA-ANTES-DO-RENDER-1311 (C1)
-    iniciarJuizDoPlano({ ...planoDoEnvio({ kling4Candidato: kling4TrialCandidate, kling4Input: () => (kling4Trial?.job ? (() => { const e = kling4EnvioDoFilme(); return entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)) /* KINEO-REFERENCIA-UNICA-2411: o juiz lê sem a frase */ })() /* KINEO-K4-PLANO-POR-SECAO-1111 */ : null), falas: scenes.map((s) => s.voiceover ?? ''), inputs: classicSceneInputs }), engine: kling4Trial?.job ? 'kling4' : wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? 'sora' : 'seedance', pedido: prompt, verbatim, seconds: duration }, { aoDecidir: registrarJuizPlano }) // KINEO-JUIZ-PLANO-0111 — DEPOIS do 1º POST, nunca antes: Kling 4 grátis = multi_prompt de buildKling4TrialInput (compactado e cortado em 512); fallback/clássico = o prompt de cada input enviado (cena sem input não foi à fal e fica fora); corre em paralelo, sem esperar
+    iniciarJuizDoPlano({ ...planoDoEnvio({ kling4Candidato: kling4TrialCandidate, kling4Input: () => (kling4Trial?.job ? (() => { if (!sections1412) return null; const e = sections1412; return entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)) /* KINEO-REFERENCIA-UNICA-2411: o juiz lê sem a frase */ })() /* KINEO-K4-PLANO-POR-SECAO-1111 */ : null), falas: speech1412, inputs: classicSceneInputs }), engine: kling4Trial?.job ? 'kling4' : wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? 'sora' : 'seedance', pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true }, { aoDecidir: registrarJuizPlano }) // KINEO-JUIZ-PLANO-0111 — DEPOIS do 1º POST, nunca antes: Kling 4 grátis = multi_prompt de buildKling4TrialInput (compactado e cortado em 512); fallback/clássico = o prompt de cada input enviado (cena sem input não foi à fal e fica fora); corre em paralelo, sem esperar
     const falRequestIds = submittedScenes.ids
     const usedModels = submittedScenes.models
     let validIds = falRequestIds.filter((id): id is string => id !== null)

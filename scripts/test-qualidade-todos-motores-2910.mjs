@@ -184,8 +184,10 @@ await test('15s Kling4 e fallback Seedance: prompt comum e juiz antes do despach
   assert.match(route.slice(common, dispatch), /classicScenePrompts\[i\] = elencoEpoca\.prompts\[i\]/)
   assert.match(route.slice(common, dispatch), /julgarStillDoFilme\(/)
   assert.match(route.slice(common, dispatch), /const kling4Prompts = classicScenePrompts\.map\(\(p, i\) => promptDaCenaKling4\(p, styleAnchor, i\)\)/) // reancorado KINEO-CENA-PEDIDO-3010 — o Kling 4 passa por promptDaCenaKling4 (sem a moldura que comia os 512 + eixo de câmera), que chama promptCurtoDoFilmeKling4 por dentro
-  assert.match(route.slice(dispatch, dispatch + 1500), /prompts: kling4Prompts/)
-  assert.match(route.slice(dispatch, dispatch + 1700), /seedance15_fallback|submitClassicScenes/)
+  const end = route.indexOf('} else if (kling4TrialCandidate)', dispatch)
+  assert(end > dispatch)
+  assert.match(route.slice(dispatch, end), /submitKling4TrialVideo\(kling4PorSecao\(\{[^}]*prompts: kling4Prompts, approvedStills: kling4ApprovedStills/)
+  assert.match(route.slice(end, end + 450), /engineUsed: 'seedance15_fallback'/)
 })
 await test('clássico Seedance/Kling2.5/Veo: mesma ficha, estilo e juiz', () => {
   assert.match(route, /const personagem = \{ ativo: qualidadeFilme\.ficha/)

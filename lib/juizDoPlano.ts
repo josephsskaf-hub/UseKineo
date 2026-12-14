@@ -49,7 +49,7 @@ export const JUIZ_PLANO_CITACAO_CHARS = 120
 
 export type JuizPlanoModo = 'off' | 'observe' | 'enforce'
 export type JuizPlanoCaminho = 'classico' | 'kling4_gratis' | 'kling4_fallback_seedance' | 'hollywood'
-export type JuizPlanoFalha = 'a_ficha' | 'b_nome_falso' | 'c_criatura' | 'd_sujeito' | 'e_final'
+export type JuizPlanoFalha = 'a_ficha' | 'b_nome_falso' | 'c_criatura' | 'd_sujeito' | 'e_final' | 'f_acao'
 
 /** JUIZ_PLANO_MODE → modo pedido. Vazio, ausente ou desconhecido = 'observe' (mede, nunca muda o filme). */
 export function modoDoJuizDoPlano(valor?: string | null): JuizPlanoModo {
@@ -64,7 +64,7 @@ export type JuizPlanoEntrada = {
   caminho: JuizPlanoCaminho
   /** true = o ensaio de $0 (dry_run:true), com o texto que IRIA à fal (sem os stills) */
   ensaio?: boolean
-  /** Compare each shot with its own concrete narration, only during the existing A2 review. */
+  /** Compare each shot with its own concrete narration, in an existing review call, before or after dispatch. */
   conferirCenaA2?: boolean
   engine: string | null
   /** o `prompt` da rota: a ideia solta, ou "[Idea: …]" + roteiro, ou o roteiro colado */
@@ -187,7 +187,7 @@ export const JUIZ_PLANO_SCHEMA = {
   },
 } as const
 
-const REGRA_CENA_A2 = `For each numbered shot compare its own narration with its own visible action. Flag a substitution only when a specific, drawable action or location explicitly stated in THAT narration is replaced by an unrelated or generic visual. A metaphor, unseen thought, equivalent visual described in another language, or a cutaway compatible with nonvisual narration is not a substitution. Copy the shortest sufficient exact excerpts in the original languages from that narration and that shot's visible action. Report only evidenced substitutions in cenas_genericas_a2; otherwise return an empty array. The global subject appearing in another shot does not settle this question.`
+const REGRA_CENA_A2 = `For each numbered shot compare its own narration with its own visible action. Flag a substitution only when a specific, drawable action or location explicitly stated in THAT narration is replaced by an unrelated or generic visual. A metaphor, unseen thought, equivalent visual described in another language, or a cutaway compatible with nonvisual narration is not a substitution. Copy the shortest sufficient exact excerpts in the original languages from that narration and that shot's visible action. Report only evidenced substitutions in cenas_genericas_a2; otherwise return an empty array. Check the opening separately. A character merely looking at an object does not perform the narrated action. Do not accept setup or aftermath instead of the action. A later shot cannot satisfy this one. Do not flag compatible stillness, dialogue, a question, an implied action, camera direction or intentional changes. Never quote boilerplate as evidence.`
 const JUIZ_A2_SCHEMA = {
   ...JUIZ_PLANO_SCHEMA,
   name: 'juiz_plano_a2_cena',
@@ -211,8 +211,12 @@ function cenasGenericasA2(entrada: JuizPlanoEntrada, relatos: unknown): number[]
     const cena = entrada.cenas[item.plano - 1]
     if (!cena) continue
     const literal = (trecho: unknown, original: string) => typeof trecho === 'string'
-      && trecho.trim().length >= 3 && original.includes(trecho.trim())
-    if (literal(item.fala, cena.fala) && literal(item.visual, limparTextoDoPlano(cena.prompt))) indices.add(item.plano)
+      && trecho.trim().length >= 3 && trecho.trim().length <= 240
+      && !/^(?:the|and|uma|unos?|una|las|los|shot|scene|camera|photoreal film|anime film|3D animated film|mouth closed, no speaking)\.?$/i.test(trecho.trim())
+      && /[\p{L}\p{N}]/u.test(trecho) && original.includes(trecho.trim())
+    const visible = Array.from(limparTextoDoPlano(cena.prompt)).slice(0, JUIZ_PLANO_PLANO_CHARS).join('')
+    if (literal(item.fala, cena.fala) && literal(item.visual, visible) &&
+        String(item.fala).trim().toLowerCase() !== String(item.visual).trim().toLowerCase()) indices.add(item.plano)
   }
   return [...indices]
 }
@@ -330,6 +334,7 @@ export function vereditoDasRespostas(entrada: JuizPlanoEntrada, modoPedido: Juiz
   const v = { ...base(entrada, modoPedido), modelo: extra?.modelo ?? null, usd: Math.round((extra?.usd ?? 0) * 1e6) / 1e6, ms: extra?.ms ?? 0 }
   const r = bruto && typeof bruto === 'object' ? (bruto as Record<string, unknown>) : null
   if (!r || !Array.isArray(r.planos) || !ENUM_SN.has(String(r.d_sujeito_aparece)) || !ENUM_E.has(String(r.e_final_entrega))) return { ...v, motivo: 'resposta_fora_do_schema' }
+  if (entrada.conferirCenaA2 && !Array.isArray(r.cenas_genericas_a2)) return { ...v, motivo: 'sem_leitura_de_acao' }
   const n = entrada.cenas.length
   const textos = entrada.cenas.map((c) => limparTextoDoPlano(c.prompt))
   const pedidoBruto = pedidoParaOJuiz(entrada.pedido).texto
@@ -421,15 +426,30 @@ export function combinarLeituras(entrada: JuizPlanoEntrada, modoPedido: JuizPlan
   const falhas = ordem.filter((f) => validas.filter((l) => l.falhas.includes(f)).length >= minimo)
   // a leitura que melhor representa a maioria: a que tem exatamente essas falhas (ou a primeira válida)
   const rep = validas.find((l) => l.falhas.join() === falhas.join()) ?? validas[0]
-  const prefixo: Record<JuizPlanoFalha, RegExp> = { a_ficha: /ficha contradiz/, b_nome_falso: /não é personagem/, c_criatura: /criatura\/adjetivo/, d_sujeito: /^sujeito do pedido/, e_final: /^o final não entrega/ }
+  const prefixo: Record<JuizPlanoFalha, RegExp> = { a_ficha: /ficha contradiz/, b_nome_falso: /não é personagem/, c_criatura: /criatura\/adjetivo/, d_sujeito: /^sujeito do pedido/, e_final: /^o final não entrega/, f_acao: /ação ou lugar da fala/ }
   const defeitos = [...new Set(validas.flatMap((l) => l.defeitos).filter((d) => falhas.some((f) => prefixo[f].test(d))))].slice(0, 8)
   const reescrever = new Set<number>()
   for (const d of defeitos) { const m = d.match(/^plano (\d+) ·/); if (m) reescrever.add(Number(m[1])) }
   if (falhas.includes('e_final') && entrada.cenas.length > 0) reescrever.add(entrada.cenas.length)
+  // Count each shot separately. Votes for different shots cannot combine into
+  // a refusal. One surviving reading or a repeated excerpt is never a quorum.
+  const genericas = entrada.conferirCenaA2 ? entrada.cenas.map((_, i) => i + 1)
+    .filter(n => validas.filter(v => v.cenas_genericas_a2?.includes(n)).length >= Math.max(2, minimo)) : []
+  if (genericas.length) {
+    falhas.push('f_acao')
+    for (const n of genericas) {
+      reescrever.add(n)
+      if (defeitos.length < 8) defeitos.push('plano ' + n + ' · ação ou lugar da fala substituído no visual')
+    }
+  }
+  if (entrada.conferirCenaA2 && validas.length < 2) return {
+    ...base(entrada, modoPedido), motivo: 'sem_quorum_de_acao', modelo: extra?.modelo ?? null,
+    usd, ms: extra?.ms ?? 0, leituras: leituras.length, leituras_validas: validas.length,
+  }
   const reprovado = falhas.some((f) => f !== 'e_final')
   return {
     ...rep,
-    ...(entrada.conferirCenaA2 ? { cenas_genericas_a2: entrada.cenas.map((_, i) => i + 1).filter(n => validas.filter(v => v.cenas_genericas_a2?.includes(n)).length >= minimo) } : {}),
+    ...(entrada.conferirCenaA2 ? { cenas_genericas_a2: genericas, versao: 'juiz_plano_v2_acao_1412' } : {}),
     reprovado,
     aponta: reprovado,
     nota: Math.max(0, 100 - 25 * falhas.length),

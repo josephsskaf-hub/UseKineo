@@ -15,9 +15,11 @@ const guarded = /@(?:image|video|audio)|<image_ref_|https?:|(?:^|\s)(?:no|avoid)
 
 // An exact narrated action wins over a passive placeholder only if both subject
 // and object are already visible. No entity creation, no free-form extraction.
-const action = new RegExp('^'+article+'('+actors.join('|')+') (?:finally |finalmente )?(opens|opened|abre|abriu|abrio|closes|closed|fecha|fechou|cierra|cerro|lifts|levanta|levantou|levanto|kicks|chuta|chutou|patea|pateo) '+article+'('+items.join('|')+')[.!]?$')
+const action = new RegExp('^'+article+'('+actors.join('|')+') (?:finally |finalmente )?(opens|opened|abre|abriu|abrio|closes|closed|fecha|fechou|cierra|cerro|lifts|levanta|levantou|levanto|kicks|chuta|chutou|patea|pateo|reads|le|leu|lee|leyo|throws|lanca|lanz[ao]|picks up|recoge) '+article+'('+items.join('|')+')[.!]?$')
 const camera = '(?:(?:close-up|medium shot|wide shot|tracking shot)(?: of |[:,] ))?'
-const passive = new RegExp('^'+camera+'(?:the |a |an )?('+english(actors)+') (?:looks at|stares at|watches|stands beside|stands by|gazes at) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little) ){0,2}('+english(items)+')[.!]?$', 'i')
+// Keep framing and light outside the match. Permit only simple, unambiguous
+// modifiers. Never infer a subject from a pronoun, quote or a different shot.
+const passive = new RegExp('^'+camera+'(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+') (?:looks at|stares at|watches|stands beside|stands by|gazes at) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|golden|silver) ){0,2}('+english(items)+')[.!]?$', 'i')
 function enact(shot: string, line: string): string {
   const requested = action.exec(line)
   const m = passive.exec(shot)
@@ -26,8 +28,12 @@ function enact(shot: string, line: string): string {
   const object = objects.find(t => t.test.test(requested[3]))?.word
   if (!actor || !object || m[1].toLowerCase() !== actor || m[2].toLowerCase() !== object) return shot
   const v = requested[2]
-  const verb = /^(open|ab)/.test(v) ? 'opens' : /^(clos|fe|ci|ce)/.test(v) ? 'closes' : /^(kick|chu|pa)/.test(v) ? 'kicks' : 'lifts'
-  if (verb === 'kicks' && object !== 'ball') return shot
+  const verb = /^(open|ab)/.test(v) ? 'opens' : /^(clos|fe|ci|ce)/.test(v) ? 'closes' : /^(kick|chu|pa)/.test(v) ? 'kicks'
+    : /^(reads|le|leu|lee|leyo)$/.test(v) ? 'reads' : /^(throws|lanc|lanz)/.test(v) ? 'throws'
+    : /^(picks|recoge)/.test(v) ? 'picks up' : 'lifts'
+  if ((verb === 'kicks' || verb === 'throws') && object !== 'ball') return shot
+  if (verb === 'reads' && object !== 'book') return shot
+  if (verb === 'picks up' && !['book','ball','key','hat','lantern','umbrella'].includes(object)) return shot
   if ((verb === 'opens' || verb === 'closes') && !['box','book','chest','suitcase','umbrella','backpack'].includes(object)) return shot
   return shot.replace(/ (?:looks at|stares at|watches|stands beside|stands by|gazes at) /i, ' '+verb+' ')
 }
@@ -41,7 +47,7 @@ const visualColor = new RegExp('^'+camera+'(?:(?:the |an? )?('+english(actors)+'
 // Only remove known camera/style wrappers for matching. Preserve every byte
 // around the action, including speech restrictions added by the provider adapter.
 const prefix = /^(?:(?:Photoreal|3D animated|Anime|Illustrated) film\. )?(?:(?:Medium shot, subject centered and clearly readable|Close-up on a telling detail of the action, shallow depth of field|Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back)\. )?/
-const suffix = /(?: (?:Warm light|Soft daylight|Natural light|Slow push-in|Shallow depth of field|Static camera)\.)*(?: Mouth closed, no speaking\.)?$/
+const suffix = /(?:, (?:slow push-in|shallow depth of field|warm light|soft daylight|natural light|soft lighting|gentle tracking shot)(?:, (?:warm light|soft daylight|natural light|soft lighting))?\.)?(?: (?:Warm light|Soft daylight|Natural light|Slow push-in|Shallow depth of field|Static camera)\.)*(?: Mouth closed, no speaking\.)?$/
 type Fact = { owner: string | undefined; item: string; hue: string }
 export function alignVisualFacts(shots: readonly string[], lines: readonly string[]): string[] {
   if (shots.length !== lines.length || !lines.every(l => typeof l === 'string')) return [...shots]
@@ -73,4 +79,14 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
     const replacement = /^[A-Z]/.test(old) ? hue[0].toUpperCase()+hue.slice(1) : hue
     return rewrap(subject.replace(old, replacement))
   })
+}
+
+// Only apply a per-shot correction if the complete script proves the mapping.
+// Never reconstruct narration from word counts or cross a reference boundary.
+export function directNarratedShots(shots: readonly string[], lines: readonly string[], narration: string, hasReference: boolean): string[] {
+  const clean = (s: string) => s.trim().replace(/\s+/g,' ')
+  if (hasReference || typeof narration !== 'string' || !shots.length || shots.length !== lines.length ||
+      shots.some(s => typeof s !== 'string' || !s.trim()) || lines.some(l => typeof l !== 'string' || !l.trim()) ||
+      clean(lines.join(' ')) !== clean(narration)) return [...shots]
+  return alignVisualFacts(shots, lines)
 }
