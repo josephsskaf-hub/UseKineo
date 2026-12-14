@@ -21,6 +21,16 @@ assert.deepEqual([...direct(visuals,speech,script.replace('opens','closes'),fals
 assert.deepEqual([...direct(visuals,speech.slice(0,2),script,false)],visuals)
 const one=(s,v)=>direct([v],[s],s,false)[0]
 for(const [line,v,expected] of [
+ ['A raposa abre a porta azul.','The red fox watches the red door.','The red fox opens the blue door.'],
+ ['La niña cierra la caja roja.','A girl stares at the blue box.','A girl closes the red box.'],
+ ['The girl opens an orange umbrella.','A girl looks at a blue umbrella.','A girl opens an orange umbrella.'],
+ ['The girl opens the red box.','A girl watches the box.','A girl opens the red box.'],
+ ['The girl opens the red box.','A girl watches the blue chest.'],
+ ['The girl opens the red box.','A girl watches the blue box beside the tree.'],
+ ['The girl opens the red box.','A boy watches the blue box.'],
+ ['A menina não abre a porta.','A girl watches the door.'],
+ ['The girl lifts the door.','A girl watches the door.'],
+ ['The girl opens the red box.','@Image1 A girl looks at a blue box.'],
  ['A menina levanta o livro.','A girl looks at the book.','A girl lifts the book.'],
  ['El niño lanza la pelota.','A boy watches the ball.','A boy throws the ball.'],
  ['The girl picks up the key.',visuals[1],goal[1]],

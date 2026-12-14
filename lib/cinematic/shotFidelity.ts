@@ -4,7 +4,7 @@ export const SHOT_DIRECTION = 'Match the request and this exact voiceover beat. 
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
 const actors = ['fox|raposa|zorro|zorra','dog|cachorro|cao|perro','cat|gato|gata','rabbit|coelho|conejo','girl|menina|nina','boy|menino|nino','woman|mulher|mujer','man|homem|hombre','robot|robo','squirrel|esquilo|ardilla','bear|urso|oso','bird|passaro|pajaro','capybara|capivara|carpincho','pilot|piloto']
-const items = ['umbrella|guarda-chuva|paraguas','suitcase|mala|maleta','book|livro|libro','box|caixa|caja','chest|bau|cofre','lantern|lanterna|farol','key|chave|llave','kite|pipa|cometa','ball|bola|pelota','bicycle|bicicleta','backpack|mochila','scarf|cachecol|bufanda','hat|chapeu|sombrero','jacket|jaqueta|chaqueta','collar|coleira','coat|casaco|abrigo','helmet|capacete|casco','cape|capa','raincoat|impermeable']
+const items = ['umbrella|guarda-chuva|paraguas','suitcase|mala|maleta','book|livro|libro','box|caixa|caja','chest|bau|cofre','door|porta|puerta','lantern|lanterna|farol','key|chave|llave','kite|pipa|cometa','ball|bola|pelota','bicycle|bicicleta','backpack|mochila','scarf|cachecol|bufanda','hat|chapeu|sombrero','jacket|jaqueta|chaqueta','collar|coleira','coat|casaco|abrigo','helmet|capacete|casco','cape|capa','raincoat|impermeable']
 const colors = ['red|vermelh[oa]|roj[oa]','blue|azul','green|verde','yellow|amarel[oa]|amarill[oa]','white|branc[oa]|blanc[oa]','black|pret[oa]|negr[oa]','purple|rox[oa]|morad[oa]','pink|rosa','orange|laranja|naranja','brown|marrom|marron']
 const english = (options: string[]) => options.map(entry => entry.split('|')[0]).join('|')
 const vocab = (options: string[]) => options.map(entry => ({ word:entry.split('|')[0], test:new RegExp('^(?:' + entry + ')$') }))
@@ -15,7 +15,7 @@ const guarded = /@(?:image|video|audio)|<image_ref_|https?:|(?:^|\s)(?:no|avoid)
 
 // An exact narrated action wins over a passive placeholder only if both subject
 // and object are already visible. No entity creation, no free-form extraction.
-const action = new RegExp('^'+article+'('+actors.join('|')+') (?:finally |finalmente )?(opens|opened|abre|abriu|abrio|closes|closed|fecha|fechou|cierra|cerro|lifts|levanta|levantou|levanto|kicks|chuta|chutou|patea|pateo|reads|le|leu|lee|leyo|throws|lanca|lanz[ao]|picks up|recoge) '+article+'('+items.join('|')+')[.!]?$')
+const action = new RegExp('^'+article+'('+actors.join('|')+') (?:finally |finalmente )?(opens|opened|abre|abriu|abrio|closes|closed|fecha|fechou|cierra|cerro|lifts|levanta|levantou|levanto|kicks|chuta|chutou|patea|pateo|reads|le|leu|lee|leyo|throws|lanca|lanz[ao]|picks up|recoge) '+article+'(?:('+colors.join('|')+') )?('+items.join('|')+')(?: ('+colors.join('|')+'))?[.!]?$')
 const camera = '(?:(?:close-up|medium shot|wide shot|tracking shot)(?: of |[:,] ))?'
 // Keep framing and light outside the match. Permit only simple, unambiguous
 // modifiers. Never infer a subject from a pronoun, quote or a different shot.
@@ -25,8 +25,10 @@ function enact(shot: string, line: string): string {
   const m = passive.exec(shot)
   if (!requested || !m) return shot
   const actor = cast.find(t => t.test.test(requested[1]))?.word
-  const object = objects.find(t => t.test.test(requested[3]))?.word
+  const object = objects.find(t => t.test.test(requested[4]))?.word
   if (!actor || !object || m[1].toLowerCase() !== actor || m[2].toLowerCase() !== object) return shot
+  if (requested[3] && requested[5]) return shot
+  const hue = hues.find(t => t.test.test(requested[3] ?? requested[5] ?? ''))?.word
   const v = requested[2]
   const verb = /^(open|ab)/.test(v) ? 'opens' : /^(clos|fe|ci|ce)/.test(v) ? 'closes' : /^(kick|chu|pa)/.test(v) ? 'kicks'
     : /^(reads|le|leu|lee|leyo)$/.test(v) ? 'reads' : /^(throws|lanc|lanz)/.test(v) ? 'throws'
@@ -34,7 +36,18 @@ function enact(shot: string, line: string): string {
   if ((verb === 'kicks' || verb === 'throws') && object !== 'ball') return shot
   if (verb === 'reads' && object !== 'book') return shot
   if (verb === 'picks up' && !['book','ball','key','hat','lantern','umbrella'].includes(object)) return shot
-  if ((verb === 'opens' || verb === 'closes') && !['box','book','chest','suitcase','umbrella','backpack'].includes(object)) return shot
+  if ((verb === 'opens' || verb === 'closes') && !['box','book','chest','door','suitcase','umbrella','backpack'].includes(object)) return shot
+  if (object === 'door' && verb !== 'opens' && verb !== 'closes') return shot
+  // Change only the object after the verb. A red fox can open a blue door.
+  // Leave complex materials, ambiguous colors and names untouched.
+  if (hue) {
+    const simple = new RegExp(' (?:the|a|an) (?:('+english(colors)+') )?'+object+'[.!]?$', 'i')
+    const part = simple.exec(shot)
+    if (!part) return shot
+    const noun = part[0].slice(part[0].lastIndexOf(' ') + 1)
+    const det = /^ the /i.test(part[0]) ? 'the' : /^[aeiou]/.test(hue) ? 'an' : 'a'
+    shot = shot.slice(0,part.index) + ' '+det+' '+hue+' '+noun
+  }
   return shot.replace(/ (?:looks at|stares at|watches|stands beside|stands by|gazes at) /i, ' '+verb+' ')
 }
 

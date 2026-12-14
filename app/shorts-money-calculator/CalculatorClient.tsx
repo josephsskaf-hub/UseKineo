@@ -1,19 +1,22 @@
 'use client'
 
-// YouTube Shorts Money Calculator — pure in-memory state (no localStorage,
-// no network). Inputs: views per Short, Shorts posted per week, and a niche
+// YouTube Shorts Money Calculator — calculations stay local. Only an explicit click saves
+// the edited idea in this tab for the Film editor. Inputs: views per Short, Shorts posted per week, and a niche
 // that maps to an ESTIMATED RPM. Output: estimated monthly views, estimated
 // monthly earnings (low/mid/high using RPM ±40%) and estimated yearly.
 // Every figure is clearly labelled an estimate — real RPM varies widely.
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
-import { toolActivationHref } from '@/lib/toolActivationHref'
+import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
+import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
+import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { buildPublicPlanFitLink, WEEKS_PER_MONTH } from '@/lib/growth/publicPlanFitHandoff'
 
 const CARD = { background: '#161618', border: '1px solid #2a2a2d', borderRadius: 14 }
 const ACCENT = '#2997ff'
-const MUTED = '#86868b'
+const MUTED = '#b4b4bd'
 
 // Estimated Shorts RPM bands by niche. These are deliberately conservative,
 // order-of-magnitude estimates for the money paid per 1,000 monetized Shorts
@@ -38,13 +41,13 @@ type NicheId =
 type Niche = { id: NicheId; label: string; rpm: number; topicSeed: string }
 
 const NICHES: Niche[] = [
-  { id: 'finance', label: 'Finance & business', rpm: 0.2, topicSeed: '5 money habits that quietly make you rich before 30' },
-  { id: 'tech', label: 'Tech & software', rpm: 0.12, topicSeed: 'The free AI tool that replaced an entire job in 2026' },
-  { id: 'health', label: 'Health & fitness', rpm: 0.09, topicSeed: 'The 10-minute morning habit that beats an hour at the gym' },
-  { id: 'education', label: 'Education & facts', rpm: 0.07, topicSeed: 'The island humans are forbidden to enter' },
-  { id: 'motivation', label: 'Motivation & self-improvement', rpm: 0.05, topicSeed: 'The 2-minute rule that ends procrastination for good' },
-  { id: 'history', label: 'History & geography', rpm: 0.05, topicSeed: 'The country that pays you $2,000 a month just to move there' },
-  { id: 'entertainment', label: 'Entertainment, gaming & animals', rpm: 0.03, topicSeed: 'The animal that is technically immortal' },
+  { id: 'finance', label: 'Finance & business', rpm: 0.2, topicSeed: "A barista saves one coin from every tip. Open the jar a year later." },
+  { id: 'tech', label: 'Tech & software', rpm: 0.12, topicSeed: "A tiny robot sorts a desk in seconds but keeps one mysterious envelope." },
+  { id: 'health', label: 'Health & fitness', rpm: 0.09, topicSeed: "Follow a runner from the first sunrise lap to the finish line of her first race." },
+  { id: 'education', label: 'Education & facts', rpm: 0.07, topicSeed: "A paper boat floats while a coin sinks. Show what happens when the coin rides in the boat." },
+  { id: 'motivation', label: 'Motivation & self-improvement', rpm: 0.05, topicSeed: "A pianist learns one bar every morning. On the last day, the melody comes together." },
+  { id: 'history', label: 'History & geography', rpm: 0.05, topicSeed: "A cartographer unfolds two maps of the same city, a century apart. Find the river that disappeared." },
+  { id: 'entertainment', label: 'Entertainment, gaming & animals', rpm: 0.03, topicSeed: "A fox opens a red box. A tiny bird hops out and lands on the fox’s nose." },
 ]
 
 const usd = (n: number) =>
@@ -58,11 +61,31 @@ export default function CalculatorClient() {
   const [nicheId, setNicheId] = useState<NicheId>('finance')
 
   const niche = NICHES.find((n) => n.id === nicheId) ?? NICHES[0]
-  // O número que a pessoa DIGITOU, devolvido para ela na porta. Guardado contra
-  // entrada vazia/negativa/NaN porque o input é livre e a copy não pode dizer
-  // "os NaN Shorts".
-  const shortsNeeded = Math.max(0, Math.round(Number(shortsPerWeek) || 0))
-
+  const [drafts, setDrafts] = useState<Partial<Record<NicheId, string>>>({})
+  const [error, setError] = useState('')
+  const story = drafts[niche.id] ?? niche.topicSeed
+  const exampleStyle = { color: '#9dcfff', fontSize: 14, padding: '12px 0', textUnderlineOffset: 4 }
+  function startFilm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!story.trim()) { setError('Write an idea first.'); return }
+    try {
+      const draft = saveGuestFilmDraft({
+        text: story.trim(), duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
+        verbatim: false, engine: 'seedance', dialogue: null,
+      }, sessionStorage)
+      const query = editorSignupAttribution()
+      for (const [key, value] of draft) query.set(key, value)
+      query.set('intent_campaign', 'acq5_money_calculator')
+      query.set('duration', String(TRIAL_FREE_FILM_SECONDS))
+      void trackEvent('organic_cta_clicked', {
+        source: 'acq5_money_calculator', placement: 'result', destination: '/create/film',
+        variant: 'editable_niche_1412',
+      })
+      window.location.assign('/create/film?' + query)
+    } catch {
+      setError('Your idea is still here. Allow browser storage or copy it before opening Film.')
+    }
+  }
   const result = useMemo(() => {
     const views = Math.max(0, Number(viewsPerShort) || 0)
     const perWeek = Math.max(0, Number(shortsPerWeek) || 0)
@@ -156,7 +179,7 @@ export default function CalculatorClient() {
             <select
               id="niche"
               value={nicheId}
-              onChange={(e) => setNicheId(e.target.value as NicheId)}
+              onChange={(e) => { setNicheId(e.target.value as NicheId); setError('') }}
               style={{ ...inputStyle, cursor: 'pointer', appearance: 'none' }}
             >
               {NICHES.map((n) => (
@@ -232,47 +255,31 @@ export default function CalculatorClient() {
           earnings are usually lower than raw view counts suggest.
         </p>
 
-        {/* KINEO-FERRAMENTAS-ORFAS-2026-08-14 — a porta.
-            Antes: <a> cru, URL absoluta, destino = OUTRA página de SEO
-            (/free-ai-shorts-generator), sem organic_cta_clicked. A pessoa
-            acabava de ver quanto poderia ganhar e era mandada para mais um
-            artigo. Agora: <Link> instrumentado para o produto, carregando o
-            nicho que ela mesma escolheu, e a copy nomeia o número DELA — o
-            pedido é o próximo passo do que ela acabou de fazer, não uma oferta
-            nova. Uma oferta só por tela: nenhum link para preço aqui. */}
-        <OrganicCtaLink
-          href={toolActivationHref({
-            prompt: niche.topicSeed,
-            campaign: 'acq5_money_calculator',
-          })}
-          source="acq5_money_calculator"
-          placement="result"
-          style={{
-            display: 'inline-block',
-            background: ACCENT,
-            color: '#000',
-            fontWeight: 700,
-            fontSize: '0.98rem',
-            padding: '13px 24px',
-            borderRadius: 10,
-            textDecoration: 'none',
-          }}
-        >
-          {shortsNeeded > 0
-            ? `Make the first of those ${intFmt(shortsNeeded)} Shorts — free →`
-            : 'Make your first Short — free →'}
-        </OrganicCtaLink>
-        <p style={{ color: MUTED, fontSize: '0.82rem', lineHeight: 1.55, margin: '12px 0 0' }}>
-          {shortsNeeded > 0 ? (
-            <>
-              {usd(result.monthlyMid)}/month needs {intFmt(shortsNeeded)} Shorts posted every week.
-              That is the actual job. Kineo makes them from a topic — voiceover, footage and
-              captions, ready to post.
-            </>
-          ) : (
-            <>Kineo makes finished 9:16 Shorts from a topic — voiceover, footage and captions.</>
-          )}
-        </p>
+        <form onSubmit={startFilm} style={{ marginTop: 22, borderTop: '1px solid #343438', paddingTop: 20 }}>
+          <label style={{ color: '#fff', fontWeight: 700, fontSize: '1.08rem' }}>
+            Your first Short
+            <textarea data-calc-film-idea required rows={4} value={story}
+              maxLength={analyzePromptMaxChars('ai')}
+              onChange={event => {
+                setDrafts({ ...drafts, [niche.id]: event.currentTarget.value })
+                setError('')
+              }}
+              style={{ ...inputStyle, display: 'block', fontFamily: 'inherit', fontWeight: 400, fontSize: 16,
+                lineHeight: 1.45, resize: 'vertical', margin: '10px 0', padding: '12px 14px', color: '#fafafa' }} />
+          </label>
+          {error && <p role="alert" style={{ color: '#ffd599', fontSize: 14 }}>{error} {story.trim() && <a href="/create/film" style={{color:'inherit'}}>Open Film</a>}</p>}
+          <button type="submit" style={{ width: '100%', border: 0, borderRadius: 10, cursor: 'pointer',
+            background: '#ffb457', color: '#1d1307', font: 'inherit', fontWeight: 750, padding: '14px 16px' }}>
+            Edit in Film →
+          </button>
+          <p style={{ margin: '10px 0 0', fontSize: 14, color: '#c4c4cc', lineHeight: 1.5 }}>
+            {TRIAL_FREE_FILM_SECONDS}s · Vertical · Review before generating
+          </p>
+        </form>
+        <nav aria-label="Film examples" style={{ display: 'flex', flexWrap: 'wrap', columnGap: 20, marginTop: 8 }}>
+          <a href="/ai-video-generator/for/text-to-video" style={exampleStyle}>Text to video ↗</a>
+          <a href="/ai-video-generator/for/story-videos" style={exampleStyle}>Story examples ↗</a>
+        </nav>
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #2a2a2d' }}>
           <OrganicCtaLink
             href={productionPlan.href}

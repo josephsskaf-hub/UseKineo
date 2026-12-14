@@ -39,6 +39,7 @@ import { downgradePlanStepPrice } from '@/lib/growth/studioCheckoutPlanStep1012'
 // jamais em superfície pública.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { creditsPerReferenceVideo } from '@/lib/marketingPrice'
@@ -151,7 +152,17 @@ interface VideoHistoryPayload {
   readyFilmId?: string | null
 }
 
-export default function TrialDowngradeModal({ userKey, actor }: { userKey: string; actor: string }) {
+type TrialModalProps = { userKey: string; actor: string }
+
+export default function TrialDowngradeModal(props: TrialModalProps) {
+  // A ready screen is not a play. Leave the player and voluntary next steps
+  // unobstructed. Unmounting cancels any pending check from the previous route.
+  const path = usePathname()
+  if (!path || ['/studio/create', '/studio/create/', '/generate', '/generate/'].includes(path)) return null
+  return <EligibleTrialDowngradeModal {...props} />
+}
+
+function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
   const [open, setOpen] = useState(false)
   const [readyViewed, setReadyViewed] = useState<string | null | undefined>(undefined)
   const [granted, setGranted] = useState(0)

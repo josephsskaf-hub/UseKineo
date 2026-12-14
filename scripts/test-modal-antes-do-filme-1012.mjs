@@ -43,6 +43,7 @@ for (const [target, change, reason] of [
 }
 
 const modal = read('components/TrialDowngradeModal.tsx')
+assert.match(modal, /const path = usePathname\(\)\s*if \(!path \|\| \['\/studio\/create', '\/studio\/create\/', '\/generate', '\/generate\/'\]\.includes\(path\)\) return null\s*return <EligibleTrialDowngradeModal/)
 const editor = read('app/(dashboard)/generate/GenerateClient.tsx')
 const layout = read('app/(dashboard)/layout.tsx')
 assert.match(modal, /history\?\.owner !== actor \|\| shouldHoldTrialModal\(history, readyViewed, render\)[\s\S]*setOpen\(true\)/)
@@ -50,5 +51,5 @@ assert.match(modal, /detail\?\.actor === actor && film\) setReadyViewed\(film\)/
 assert.match(layout, /<TrialDowngradeModal key=\{user.id\}[^>]*actor=\{user.id\}/)
 assert.match(editor, /trackEvent\('video_ready_viewed',[\s\S]*?rememberReadyView\(initialUserId, publicVideoId\)/)
 assert.match(editor, /showUpgradeModal && !firstFilmRenderHoldsCreditsWall\(phase\)/)
-assert.match(editor, /resumedRenderRef.current \|\| firstFilmRenderHoldsCreditsWall\(phase\)\) return/)
+assert.match(editor, /resumedRenderRef.current \|\| firstFilmRenderHoldsCreditsWall\(phase\) \|\| legacyDurationNeedsReview\) return/)
 console.log('PASS · fim de teste após a entrega vista · 3/3 mutantes')
