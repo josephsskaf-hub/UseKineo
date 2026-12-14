@@ -95,7 +95,7 @@ export function doorRevealDirection(speech: readonly string[]): string {
   const useKey = /\b(?:key|chave|llave)\b/.test(story) &&
     !/\b(?:keys|chaves|llaves|lost|disappears|drops|without|sem|sin|sumiu|perdeu|perdio|deixou)\b/.test(story)
   return (useKey ? 'Track the same key visibly. Show any handoff before the handle moves. ' : '') +
-    'Open the door exactly once at the narrated action. Keep it open and show the revealed interior through the last frame. Never replay the reach or reset the door.'
+    'Open the door exactly once at the narrated action. Start the opening immediately in that shot, with the key turn already underway if scripted. Show the interior before the next beat. Keep it open and show the revealed interior through the last frame. Never replay the reach or reset the door.'
 }
 
 export function reconcileShots(visuals: readonly string[], speech: readonly string[]): string[] {

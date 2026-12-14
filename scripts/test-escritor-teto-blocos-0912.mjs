@@ -169,6 +169,11 @@ function checar(r, verbose) {
 console.log('KINEO-ESCRITOR-TETO-BLOCOS-0912 — código real')
 const real = await suite()
 const verde = checar(real, true)
+for (const [duration,engine,wanted] of [[15,'cinematic_ai',true],[35,'cinematic_ai',true],[60,'cinematic_ai',true],[15,'seedance',true],[90,'cinematic_ai',false],[15,'cinematic_veo',false]]) {
+  const res = await postar({body:pedido(duration,engine,'A pilot waits at a station. A paper plane lands in her palm.'),primeiro:CABE,email:'test@example.invalid'})
+  const system = res.chamadas[0]?.system
+  ok(!!system && system.includes('Never preview a later action') === wanted, 'chronology '+duration+' '+engine)
+}
 
 const muta = (rel, de, para) => { const s = fonte(rel); if (s.split(de).length !== 2) throw new Error('âncora do mutante ausente/ambígua: ' + de.slice(0, 80)); return s.replace(de, para) }
 const MUTANTES = [
