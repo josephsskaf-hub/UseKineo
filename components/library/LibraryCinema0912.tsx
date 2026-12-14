@@ -6,6 +6,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useSyncExternalStore } from 'react'
+import { libraryReadyStore, needsLibraryRefresh } from '@/lib/library/libraryReady1312'
 import { trackEvent } from '@/lib/analytics'
 import { engineLabelFor } from '@/lib/engineLabel'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
@@ -109,10 +112,17 @@ export default function LibraryCinema0912({
   episode2: LibraryEpisode2Draft | null
   loadError?: boolean
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(() => {
-    const firstReady = films.find((f) => f.status === 'completed' && Boolean(filmPlayableUrl(f)))
-    return firstReady?.id ?? films[0]?.id ?? null
-  })
+  const router = useRouter()
+  const finishedId = useSyncExternalStore(libraryReadyStore.subscribe, libraryReadyStore.read, () => null)
+  const refreshed = useRef<string | null>(null)
+  useEffect(() => {
+    if (!finishedId || !needsLibraryRefresh(films, finishedId, refreshed.current)) return
+    refreshed.current = finishedId
+    router.refresh()
+  }, [films, finishedId, router])
+
+  // Only an explicit pick or starting playback pins the player across a server refresh.
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   // Use the same calendar day for SSR and hydration, then show the viewer’s local day.
   const [localDates, setLocalDates] = useState(false)
   useEffect(() => setLocalDates(true), [])
@@ -271,7 +281,7 @@ export default function LibraryCinema0912({
       const found = films.find((f) => f.id === selectedId)
       if (found) return found
     }
-    return filteredFilms[0] ?? films[0] ?? null
+    return films.find(f => f.status === 'completed' && filmPlayableUrl(f)) ?? filteredFilms[0] ?? films[0] ?? null
   }, [films, filteredFilms, selectedId])
 
   const lookupId = own && activeFilm?.canCheckCartoon && activeFilm.cartoon === undefined &&
@@ -576,6 +586,7 @@ export default function LibraryCinema0912({
             {activeSrc ? (
               <video
                 key={activeFilm.id}
+                onPlay={() => setSelectedId(activeFilm.id)}
                 className="klib0912-stage-video"
                 src={comPrimeiroQuadro(activeSrc)}
                 poster={activeFilm.thumbnail_url ?? undefined}

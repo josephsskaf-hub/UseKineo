@@ -59,6 +59,7 @@ import {
 import { alvoDaPilula, FRASE_RENDER_NO_MOTOR, mesmaTela } from '@/lib/renderPillTarget'
 import { readyFilmId } from '@/lib/growth/firstFilmReadyGate1012'
 
+import { announceLibraryReady } from '@/lib/library/libraryReady1312'
 import { listenForFilmReady } from '@/lib/filmReadySignal1312'
 
 const POLL_MS = 15000
@@ -107,6 +108,11 @@ export default function ActiveRenderPill() {
     (pathname ?? '').startsWith('/ads') || (pathname ?? '').startsWith('/account') // KINEO-ADS-CONSERTOS-1410 · KINEO-SITE-NOVO-0812: não cobre a zona de perigo em /account
 
   const [probe, setProbe] = useState<Probe>(null)
+  const finishedId = probe?.state === 'completed' ? readyFilmId(probe.videoId) : null
+  useEffect(() => {
+    if (pathname === '/library' && finishedId) return announceLibraryReady(finishedId)
+  }, [pathname, finishedId])
+
   const [tick, setTick] = useState(() => Date.now())
   const [dismissedId, setDismissedId] = useState<string | null>(null)
   const [visible, setVisible] = useState(true)
