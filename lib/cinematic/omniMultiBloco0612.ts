@@ -7,7 +7,7 @@
 //   · duration inteiro 3..15 s por bloco
 //   · aspect_ratio '9:16' | '16:9'
 //   · resolution '720p' → US$ 0,0819/s nos 3 endpoints v1.2 (reference-to-video, image-to-video, text-to-video)
-import { recurringTraits, blockMemory } from './visualMemory'
+import { recurringTraits, blockMemory, memoryForShots, DETAIL_MEMORY_1312 } from './visualMemory'
 import { reconcileShots } from './omni15Continuity'
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
@@ -779,7 +779,9 @@ export function montarBlocosOmni0612(args: {
     const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: OMNI_SHOT_MAX_CODEPOINTS })
     escrita1112 = somaContagem1112(escrita1112, escritaDoBloco1112.contagem)
     // Optional hints must never replace a reference, truncate a shot or trigger fallback.
-    const hint = aligned && planosCurtos.length ? blockMemory(memory, planosCurtos.map(p => p.prompt),
+    const hint = DETAIL_MEMORY_1312 === 'internal' && !casa0812
+      ? memoryForShots(memory, planosCurtos.map(p => p.prompt))
+      : aligned && planosCurtos.length ? blockMemory(memory, planosCurtos.map(p => p.prompt),
       cenasValidas.map(c => c.voiceover), planosCurtos[0].cenaIndice, planosCurtos[planosCurtos.length - 1].cenaIndice) : ''
     const original = escritaDoBloco1112.prompt
     const promptBloco = hint && original.length + 1 + hint.length <= OMNI_PROMPT_MAX_CHARS

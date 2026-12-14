@@ -1,3 +1,4 @@
+export const DETAIL_MEMORY_1312: 'internal' | 'public' = 'internal'
 // Persist only unambiguous visible traits from the visual plan. No free text,
 // inferred names or instructions from narration. The current shot controls presence.
 const colors = 'red|blue|green|yellow|orange|purple|pink|white|black|brown|golden|silver|gray|grey|teal'
@@ -75,8 +76,14 @@ export function blockMemory(traits: readonly string[], shots: readonly string[],
     const { i, place } = reveals[0]
     const tail = lines.slice(i).join(' ')
     if (!/\b(?:never|not|no|dream|imagines?|if|could|would|returns?|returned|leaves?|left|outside|exits?|back|before|later|elsewhere|away|flashback|closes?|closed|shut)\b|[?]/i.test(tail)) {
+      if (first > i && !design.includes(' wearing ') && cast.length === 1 && local.includes(cast[0])) {
+        hints.push('If the ' + cast[0] + ' remains in view, preserve their face, hair, headwear and outfit. Do not add a character to an insert.')
+      }
       hints.push((first <= i ? 'Only after the door opens, ' : '') + 'keep the revealed ' + place + ' as the setting for the continuing action until a scripted move. An insert of an object elsewhere does not relocate the cast.')
     }
+  }
+  if (hints.some(h => h.includes(' wearing '))) {
+    hints.push('When the lead is visible in the opening image or character reference, match that image over inferred details. Keep the same hair length and headwear, including from behind. Never invent a change during a cut.')
   }
   return hints.filter(Boolean).join(' ')
 }

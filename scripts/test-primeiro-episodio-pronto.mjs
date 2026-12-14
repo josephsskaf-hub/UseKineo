@@ -120,7 +120,7 @@ check('9. o link leva o TITULO como prompt, inteiro (nada truncado)', eps.every(
 }))
 check('10. o link nao carrega marcador de roteiro (HOOK/PAYOFF)', eps.every((e) => !/HOOK|PAYOFF|Pexels/i.test(e.href)))
 check('11. o link tem campanha propria, separavel no placar', eps.every((e) => e.href.includes('utm_campaign=d0_activation_topic')))
-check('12. o link aponta para o compositor da casa', eps.every((e) => e.href.startsWith('https://www.usekineo.com/studio/create?')))
+check('12. o link aponta para o compositor da casa', eps.every((e) => e.href.startsWith('https://www.usekineo.com/create/film?')))
 
 const comEp = modAtual.buildEmail('u1', eps)
 check('13. COM episodios, os tres titulos aparecem no texto', eps.every((e) => comEp.text.includes(e.titulo)))
