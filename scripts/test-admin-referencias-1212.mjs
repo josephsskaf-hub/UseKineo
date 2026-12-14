@@ -20,7 +20,7 @@ function chart(mutant) {
   Function('require','exports',code)(key=>{assert.ok(Object.hasOwn(deps,key));return deps[key]},out)
   const fixture=Array.from({length:21},(_,i)=>({
     day:new Date(Date.UTC(2026,11,12-i)).toISOString().slice(0,10),newPayers:i===0?900:i===1?2:0,
-    starts:i===0?900:i<=7?1:2,first:3,score:i===1?9:i===2?5:i<=7?null:6,scored:i===1?3:1,
+    starts:i===0?900:i<=7?1:2,weekStarts:i===1?7:i===8?14:undefined,first:3,score:i===1?9:i===2?5:i<=7?null:6,scored:i===1?3:1,
     buyers:4,traffic:i===10?null:20
   }))
   function card(key,days=fixture) {

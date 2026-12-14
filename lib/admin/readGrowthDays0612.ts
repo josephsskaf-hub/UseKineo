@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readAll } from '@/lib/supabase/readAll'
-import { isNewSubscriberEvent } from '@/app/api/admin/_shared/mrr'
 import { FILM_QUALITIES } from '@/lib/billing/loadCreditBalanceNotice'
 import { engineLabelFor, verifiedFilmEngine } from '@/lib/engineLabel'
 import { readFilm15Receipts, type Film15Receipt } from './film15Receipts0212'
@@ -12,7 +11,7 @@ import { landingSessionSourceClass } from '@/lib/acquisitionSource'
 import { BOT_REASON_SEM_ORIGEM } from '@/lib/requestIdentity'
 import { BOT_REASON_POUSO_FRIO, ehPousoFrioCadastro } from '@/lib/pousoFrioCadastro' // KINEO-VISITA-REAL-1012
 import { classificarCheckouts, lerPeriodoCheckout } from './checkoutHonesto'
-import { COUNTRY_START, firstHumanLandings, pousoEhRobo, type Account, type Landing, type CountryFunnelRow } from './fluxoPaisComprador'
+import { firstPaidSubscriptions, COUNTRY_START, firstHumanLandings, pousoEhRobo, type Account, type Landing, type CountryFunnelRow } from './fluxoPaisComprador'
 import { brasilDay, growthDays } from './growthDays0612'
 import { countsForOnline } from './livePresence'
 import type { VisitEvent } from './visitJourney'
@@ -151,8 +150,10 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
       day.botFamilies[family] = (day.botFamilies[family] ?? 0)+1
     }
   }
+  days[0].visits24h = 0
   for (const l of firstHumanLandings(cutoff,landings,blocked).values()) {
     const day = byDay.get(brasilDay(l.created_at))
+    if (Date.parse(l.created_at) > cutoff - 86_400_000) days[0].visits24h++
     if (!day || Date.parse(l.created_at)<COUNTRY_START || !paisDaListaConfirmado(l.country)) continue
     const raw = landingSessionSourceClass(l,l.path)
     const source = /chatgpt|openai/.test(raw) ? 'ChatGPT' : /google|bing|search|organic|seo|duckduckgo/.test(raw) ? 'Busca' : raw === 'direct' ? 'Direto' : 'Outras origens'
@@ -160,17 +161,33 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
   }
   const checkoutsByDay = eventsByDay(period.eventos)
   const subscriptionsByDay = eventsByDay((subscriptions.data ?? []).filter(e => e.user_id && !house.has(e.user_id) && e.metadata?.source==='stripe_webhook'))
+  // Look up earlier receipts only for accounts with a possible conversion in view.
+  const charges = [...subscriptionsByDay.values()].flat().filter(e=>e.name!=='subscription_ended')
+  const subscriberIds = [...new Set(charges.map(e=>e.user_id))]
+  for (let i=0; i<subscriberIds.length; i+=100) {
+    const prior = await readAll<Subscription>(() => db.from('events').select('user_id,name,created_at,metadata')
+      .in('user_id',subscriberIds.slice(i,i+100)).in('name',['payment_success','subscription_invoice_paid'])
+      .lt('created_at',start),{table:'events',route})
+    charges.push(...(prior.data ?? []))
+  }
+  const newByDay = eventsByDay(firstPaidSubscriptions(charges))
   for (const day of days) {
     const checkout = classificarCheckouts({...period,eventos:checkoutsByDay.get(day.day) ?? []})
     day.starts = checkout.pessoas
     day.paid = checkout.pagou
-    const added = new Set<string>(), ended = new Set<string>()
+    const ended = new Set<string>()
     for (const e of subscriptionsByDay.get(day.day) ?? []) {
       if (e.name==='subscription_ended' && e.metadata?.subscription_ref) ended.add(e.user_id)
-      else if (isNewSubscriberEvent(e.name,e.metadata)) added.add(e.user_id)
     }
-    day.newPayers = added.size
+    day.newPayers = newByDay.get(day.day)?.length ?? 0
     day.ends = ended.size
+  }
+  // Distinct within each week. Never send identities or a weekly sum of daily people.
+  for (const start of [1,8]) {
+    const week = days.slice(start,start+7)
+    if (week.length !== 7) continue
+    const eventos = week.flatMap(d => checkoutsByDay.get(d.day) ?? [])
+    week[0].weekStarts = classificarCheckouts({...period,eventos}).pessoas
   }
   // Compare presence at the same Brasília clock time, in the same five-minute window.
   // An OR of bounded intervals avoids downloading fourteen days of browser activity.

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveNow } from './LiveNowData'
 import { CountHistory, ScoreHistory } from './GrowthCharts'
-import { completedWeek, weeklyFilmScore, precedingAverage, type GrowthDay } from '@/lib/admin/growthDays0612'
+import { goalWeek, weekProgress, completedWeek, weeklyFilmScore, precedingAverage, type GrowthDay } from '@/lib/admin/growthDays0612'
 import { startVisiblePolling } from '@/lib/admin/visiblePolling'
 
 const format = (n:number | null | undefined) => n == null ? '—' : n.toLocaleString('pt-BR',{maximumFractionDigits:2})
@@ -57,7 +57,7 @@ export function GrowthStrip({days,active,online,state='loaded'}:{days:GrowthDay[
           <small>{state==='loading' ? 'Carregando…' : state==='failed' ? 'Leitura indisponível' : m.name==='Pagantes' ? 'Ontem e média 7d indisponíveis · sem histórico de saldos ativos' : 'Aguardando histórico'}</small>}
       </a>
     })}</div>
-    {today && <p className="fm-range">Visitas totais {format(today.visits)} · Robôs {format(today.bots)}{today.bots > 0 && today.botFamilies && ' · '+list(today.botFamilies)}</p>}
+    {today && <p className="fm-range">Visitas filtradas {format(today.filteredVisits)} · Visitas totais (brutas) {format(today.visits)} · Robôs {format(today.bots)}{today.bots > 0 && today.botFamilies && ' · '+list(today.botFamilies)}</p>}
   </section>
 }
 
@@ -85,8 +85,8 @@ function WeekLine({values, score}:{values:(number|null)[];score:boolean}) {
 }
 
 const weeklyMetrics = [
-  {key:'newPayers',name:'Novos pagantes',href:'/admin/paying'},
-  {key:'starts',name:'Inícios de compra',href:'#admin-live'},
+  {key:'newPayers',name:'Novos assinantes',href:'/admin/paying'},
+  {key:'starts',name:'Iniciaram a compra',href:'#admin-live'},
   {key:'first',name:'Primeiros filmes',href:'/admin/clientes'},
   {key:'score',name:'Nota dos filmes',href:'#fm-detail'},
   {key:'buyers',name:'Cadastros · países compradores',href:'#admin-country-flow'},
@@ -101,8 +101,9 @@ export function WeekStrip({days}:{days:GrowthDay[]}) {
     <p className="fm-week-period">{range(1)} vs. {range(8)} · Brasília</p>
     <div className="fm-weeks">{weeklyMetrics.map(({key,name,href})=>{
       const score=key==='score', values=days.map(d=>d[key])
-      const value=score?recent.mean:completedWeek(values,1)
-      const prior=score?earlier.mean:completedWeek(values,8)
+      const unique = key==='starts' ? 'weekStarts' : null
+      const value=unique ? (days.length >= 8 ? days[1]?.[unique] ?? null : null) : score?recent.mean:completedWeek(values,1)
+      const prior=unique ? (days.length >= 15 ? days[8]?.[unique] ?? null : null) : score?earlier.mean:completedWeek(values,8)
       return <a key={key} href={href} data-week-metric={key}>
         <span className="fm-week-name">{name}</span>
         <div className="fm-week-figure"><b>{format(value)}</b><WeeklyChange value={value} prior={prior} score={score}/></div>
@@ -112,13 +113,51 @@ export function WeekStrip({days}:{days:GrowthDay[]}) {
     })}</div>
     <details className="fm-week-help"><summary>Como ler as tendências</summary>
       <p>Comparamos os últimos 7 dias completos com os 7 anteriores. Cada ponto é um dia. Hoje fica separado. As setas mostram a variação percentual, ou a diferença em unidades quando a base é zero.</p>
-      <p>Somamos os totais diários. Pagantes novos e inícios de compra contam uma vez por conta a cada dia. A mesma conta pode aparecer em dias diferentes. Visitas são sessões. A nota considera cada filme avaliado e varia em pontos.</p>
+      <p>Contamos uma vez por semana quem iniciou a compra e usamos o primeiro pagamento de assinatura confirmado por conta no histórico. Excluímos renovações e reativações identificadas. Os pontos do gráfico mostram cada dia.</p>
+      <p>Primeiros filmes contam a primeira entrega de cada conta externa, mesmo depois de 24 h. A ativação acima exige entrega em até 24 h do cadastro. A nota aqui considera todos os filmes avaliados.</p>
+      <p>Visitas contam sessões de entrada filtradas, inclusive anônimas. Excluímos sessões internas identificadas, robôs detectados e acessos sem classificação. Cadastros incluem todas as contas externas, mesmo sem origem identificada.</p>
       <p>Sem período de comparação, a seta fica oculta. MRR e pagantes ativos são saldos atuais, sem série histórica nesta leitura.</p>
     </details>
   </>
 }
 
-export default function GrowthNumbers({active}:{active:number|null}) {
+function Target({title,value,goal,prior,trend}: {
+  title:string; value:number|null; goal:number; prior?:number|null; trend?:(number|null)[]
+}) {
+  const pct = value===null ? null : Math.round(100*value/goal)
+  return <article>
+    <div className="kg-title">{title}</div>
+    <div className="kg-result"><b>{format(value)}</b> <span>de {format(goal)}</span></div>
+    <div className="kg-meter" aria-hidden="true"><i style={{width: Math.min(pct ?? 0,100)+'%'}} /></div>
+    <div className="kg-gap">{pct===null ? 'Sem leitura' : <><b>{pct}%</b> · {value! >= goal ? 'Meta atingida' : (goal - value! === 1?'Falta 1':'Faltam '+format(goal-value!))}</>}</div>
+    {trend && <small className="kg-ref">7 dias fechados · {format(completedWeek(trend,1))}</small>}
+    {!trend && <small className="kg-ref">Saldo atual após saídas</small>}
+    {trend && <div className="kg-curve"><WeekLine values={trend.slice(1,15).reverse()} score={false}/>
+      <WeeklyChange value={completedWeek(trend,1)} prior={prior ?? null} score={false}/></div>}
+  </article>
+}
+
+export function Goals({days,active}:{days:GrowthDay[];active:number|null}) {
+  const week = weekProgress(days)
+  if (!week) return null
+  const metric = (key:'newPayers'|'filteredVisits'|'accounts'|'first', title:string) => {
+    const values=days.map(d=>d[key] ?? null)
+    return <Target title={title} value={week[key]} goal={goalWeek[key]} trend={values} prior={completedWeek(values,8)}/>
+  }
+  return <section className="kg" aria-label="Metas da semana">
+    <header><h2>Metas da semana</h2><span>14 a 20/12 · Brasília · {week.before?'Começa amanhã':week.closed?'Encerrada':'Em andamento'}</span></header>
+    <div className="kg-grid">
+      {metric('newPayers','Novos assinantes')}
+      <Target title="Ativos agora" value={active} goal={goalWeek.active}/>
+      {metric('first','Primeiros filmes')}
+      {metric('accounts','Cadastros')}
+      {metric('filteredVisits','Visitas filtradas')}
+    </div>
+    <p>Curvas dos 14 dias completos até ontem. Setas comparam as duas semanas. Se a base era zero, mostramos a diferença em unidades. O saldo de ativos não tem série histórica.</p>
+  </section>
+}
+
+export default function GrowthNumbers({active,summary}:{active:number|null;summary?:(days:GrowthDay[],cutoff:number|null)=>React.ReactNode}) {
   const {data, pulse} = useLiveNow()
   const [days,setDays] = useState<GrowthDay[]>([])
   const [state,setState] = useState<ReadState>('loading')
@@ -169,8 +208,8 @@ export default function GrowthNumbers({active}:{active:number|null}) {
       currentRequest?.abort()
     }
   },[])
-  return <GrowthView days={days} state={state} active={active} online={pulse?.online ?? data?.online_now ?? null}
-    cutoff={cutoff} previous={previous}/>
+  return <>{summary?.(days,cutoff)}<Goals days={days} active={active}/><GrowthView days={days} state={state} active={active} online={pulse?.online ?? data?.online_now ?? null}
+    cutoff={cutoff} previous={previous}/></>
 }
 
 function GrowthView({days,state,active,online,cutoff,previous}: {

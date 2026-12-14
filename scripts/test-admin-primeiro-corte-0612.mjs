@@ -95,7 +95,14 @@ async function trial(useBase, transform=(_,s)=>s, failLater=false,noRepeatedPoll
   const queries=db.stats.requests,warmStart=performance.now(),warm=await GET(request),warmMs=performance.now()-warmStart
   assert.equal(db.stats.requests,queries,'Cache quente sem consultas de dados')
   assert.deepEqual(cold.body,warm.body)
-  return {digest:createHash('sha256').update(JSON.stringify(cold.body)).digest('hex'),...db.stats,dayComputations,coldMs,warmMs,timing:cold.headers['Server-Timing']}
+  // Compare every pre-existing field. The added counters have their own assertions.
+  if (!useBase) {
+    assert.ok(cold.body.days[0].filteredVisits >= cold.body.days[0].traffic)
+    assert.equal(cold.body.days[1].weekStarts,1)
+    assert.ok(Number.isInteger(cold.body.days[0].visits24h))
+  }
+  const legacy = {...cold.body,days:cold.body.days.map(({filteredVisits,visits24h,weekStarts,...day})=>day)}
+  return {digest:createHash('sha256').update(JSON.stringify(legacy)).digest('hex'),...db.stats,dayComputations,coldMs,warmMs,timing:cold.headers['Server-Timing']}
 }
 const runs=[]
 for(let i=0;i<(measure?3:1);i++){

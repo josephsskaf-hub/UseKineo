@@ -106,8 +106,8 @@ export default function LiveNowPanel({ summaryAlreadyShown = false }: { summaryA
       <div className="grid gap-3 mb-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))' }}>
         {[
           ...(!summaryAlreadyShown ? [
-            ['Sessões · 7 dias', data?.visitors_7d, 'var(--text)'],
-            ['Sessões · 24 h', data?.visitors_24h, 'var(--text)'],
+            ['Sessões brutas · 7 dias', data?.visitors_7d, 'var(--text)'],
+            ['Sessões brutas · 24 h', data?.visitors_24h, 'var(--text)'],
             ['Online · 5 min', data?.online_now, 'var(--success)'],
           ] : []),
           ['Signups 24h', data?.signups_24h, '#8DB4FF'],

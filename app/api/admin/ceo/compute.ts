@@ -29,6 +29,7 @@ import { cachedAdminStripe } from '../_shared/stripeCache' // KINEO-ADMIN-RAPIDO
 import { maskCourtesyPlans } from '@/lib/courtesy'
 import { loadActiveCourtesyGrants } from '@/lib/courtesyStore'
 // KINEO-ADMIN-3-FILTROS-0112 — o card de 3 colunas acima do MRR (ativação 24 h, nota do 1º filme, 1º filme → pagante).
+import { firstPaidSubscriptions } from '@/lib/admin/fluxoPaisComprador'
 import { calcularTresFiltros, type NotaTF, type TresFiltros } from '@/lib/admin/tresFiltros0112'
 import {
   formatUsd,
@@ -163,6 +164,7 @@ export interface CeoData {
 // ── row types ───────────────────────────────────────────────────────────────
 
 interface ProfileRow {
+  plan_expires_at: string | null
   id: string
   email: string | null
   plan: string | null
@@ -281,7 +283,7 @@ export async function computeCeoData(): Promise<CeoData | null> {
     : Promise.resolve(null)
 
   const [profilesRaw, videos, paidEvents, courtesy, checkoutEvents, compactSessions, filmNotes] = await Promise.all([
-    fetchAllRows<ProfileRow>(admin, 'profiles', 'id, email, plan, created_at, stripe_customer_id, stripe_subscription_id, video_credits, has_paid', undefined, '/api/admin/ceo'
+    fetchAllRows<ProfileRow>(admin, 'profiles', 'id, email, plan, plan_expires_at, created_at, stripe_customer_id, stripe_subscription_id, video_credits, has_paid', undefined, '/api/admin/ceo'
     ),
     fetchAllRows<VideoRow>(admin, 'videos', 'user_id, created_at, status, quality_mode, video_url', undefined, '/api/admin/ceo'),
     // KINEO-MRR-PRECO-PAGO-2026-09-28 — os eventos com valor pago de assinatura (checkout + faturas).
@@ -296,6 +298,9 @@ export async function computeCeoData(): Promise<CeoData | null> {
     // KINEO-ADMIN-3-FILTROS-0112 — notas do revisor, só filme (a tabela é pequena; a régua de fonte fica em calcularTresFiltros).
     readAll<NotaTF>(() => admin.from('film_review_notes').select('link, nota, produto, fonte, updated_at').eq('produto', 'filme') as never, { route: '/api/admin/ceo', table: 'film_review_notes', key: 'link' }).then((r) => r.data ?? []),
   ])
+  const confirmedFirstPayments = firstPaidSubscriptions(paidEvents.flatMap(e =>
+    e.user_id && e.created_at ? [{user_id:e.user_id, name:e.name, created_at:e.created_at, metadata:e.metadata ?? null}] : []
+  )).map(e => ({ user_id:e.user_id, created_at:e.created_at, name:'payment_success' }))
   const profiles = maskCourtesyPlans(profilesRaw, courtesy)
   if (profiles.length === 0) return null
   const paidByUser = paidMonthlyUsdByUser(paidEvents)
@@ -333,9 +338,11 @@ export async function computeCeoData(): Promise<CeoData | null> {
   const mrrSources = { counted: 0, fromInvoice: 0, fromCheckout: 0, fromTable: 0 }
   const atRiskUsers: CeoData['atRiskUsers'] = []
 
+  const currentSubscriber = (p: ProfileRow) => isPayingPlan(p.plan) &&
+    !p.plan?.trim().toLowerCase().endsWith('_pilot') && (!p.plan_expires_at || Date.parse(p.plan_expires_at) > now)
   for (const p of external) {
     if (p.has_paid) hasPaidEver += 1
-    if (!isPayingPlan(p.plan)) continue // KINEO-ADMIN-FONTE-UNICA: trial de $1 não é pagante
+    if (!currentSubscriber(p)) continue // KINEO-ADMIN-FONTE-UNICA: trial de $1 não é pagante
     payingActive += 1
     // KINEO-MRR-PRECO-PAGO-2026-09-28 — o que ESTA pessoa paga (última fatura);
     // a tabela só quando não há valor conhecido, e isso vai contado no rótulo.
@@ -382,7 +389,7 @@ export async function computeCeoData(): Promise<CeoData | null> {
   // O laço acima já soma o que cada um PAGA (última fatura, régua única em
   // _shared/mrr); a Stripe fica como conferência ao vivo, no rótulo.
   const subIds = external
-    .filter((p) => isPaidPlan(p.plan))
+    .filter(currentSubscriber)
     .map((p) => (p as { stripe_subscription_id?: string | null }).stripe_subscription_id ?? '')
     .filter(Boolean)
   const stripeMrr = await stripeMrrUsd(subIds)
@@ -561,7 +568,7 @@ export async function computeCeoData(): Promise<CeoData | null> {
     checkoutConversionRate: pct(checkoutCompleted, checkoutCompleted + checkoutAbandoned),
 
     // KINEO-ADMIN-3-FILTROS-0112 — perfis crus (a conta tira as internas pela mesma lista do admin) e os payment_success que já vieram.
-    tresFiltros: calcularTresFiltros({ perfis: profiles, videos, notas: filmNotes, eventos: paidEvents }, now),
+    tresFiltros: calcularTresFiltros({ perfis: profiles, videos, notas: filmNotes, eventos: confirmedFirstPayments }, now),
   }
   ceoMemo = { at: Date.now(), data: result } // KINEO-ADMIN-RAPIDO-1710 — o /admin (SSR) deixa o cálculo para a rota e para /admin/leads
   return result

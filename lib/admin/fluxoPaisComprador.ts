@@ -112,3 +112,26 @@ export function buyerTrafficGoal(rows: CountryFunnelRow[], cutoff: number, histo
   const average = measurable ? completed.reduce((sum, row) => sum + (row.listedVisits ?? 0), 0) / 7 : null
   return { baseline, target:baseline === null ? null : baseline * 5, average }
 }
+
+// Only the first verified subscription charge per account counts as acquisition.
+// Older trial invoices without a live flag need a matching live signup receipt.
+export function firstPaidSubscriptions(events: Action[]) {
+  const trials = new Map<string, number>()
+  const paid = new Map<string, Action>()
+  for (const e of events) {
+    const m = e.metadata
+    if (e.name !== 'payment_success' || m?.source !== 'stripe_webhook' || m.card_trial !== true ||
+        m.stripe_livemode !== true || m.checkout_mode !== 'subscription' || !m.stripe_subscription_id || !m.stripe_session_id) continue
+    const key = e.user_id + '/' + m.stripe_subscription_id
+    trials.set(key, Math.min(trials.get(key) ?? Infinity, Date.parse(e.created_at)))
+  }
+  for (const e of events) {
+    const m = e.metadata
+    if (!e.user_id || !Number.isFinite(Date.parse(e.created_at)) || !confirmedSubscription(e,trials) ||
+        m?.pack || m?.kind === 'dfy' || (e.name === 'payment_success' &&
+        ['subscription_cycle','subscription_update'].includes(String(m?.billing_reason)))) continue
+    const prior = paid.get(e.user_id)
+    if (!prior || Date.parse(e.created_at) < Date.parse(prior.created_at)) paid.set(e.user_id,e)
+  }
+  return [...paid.values()]
+}

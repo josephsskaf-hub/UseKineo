@@ -117,3 +117,25 @@
   .fm-desk .fm-title{margin-bottom:12px}
   .fm-week-period{font-size:12px}
 }
+
+/* Weekly targets. Trend windows end at the previous Brasília midnight. */
+.kg{margin:20px 0 26px;color:var(--text)}
+.kg header,.kg-result,.kg-curve{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kg header{justify-content:space-between;margin-bottom:10px}
+.kg h2{font:inherit;font-size:18px;font-weight:700;margin:0}
+.kg header span,.kg p,.kg-result span,.kg-gap{font-size:13px;color:var(--mut)}
+.kg p{margin:10px 0 0;line-height:1.5}
+.kg-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.kg article{min-width:0;padding:15px 16px;border:1px solid var(--stroke);background:var(--surface);border-radius:14px}
+.kg article:nth-child(-n+2){background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.kg-title{font-size:14px;font-weight:650;line-height:1.3}
+.kg-result{align-items:baseline;margin-top:7px;font-variant-numeric:tabular-nums}
+.kg-result b{font-size:29px;line-height:1.2}
+.kg-meter{height:5px;background:var(--stroke);border-radius:8px;overflow:hidden;margin:9px 0}
+.kg-meter i{display:block;height:100%;background:var(--accent)}
+.kg-gap b{color:var(--text)}
+.kg-ref{display:block;margin-top:12px;font-size:12px;line-height:1.3;color:var(--mut)}
+.kg-curve{margin-top:4px;justify-content:space-between}
+.kg .kg-curve svg{flex:1;min-width:54px;height:32px;margin:0}
+@media(max-width:1050px){.kg-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.kg article{grid-column:span 2}.kg article:nth-child(-n+2){grid-column:span 3}}
+@media(max-width:680px){.kg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.kg article,.kg article:nth-child(-n+2){grid-column:span 1;padding:12px 10px}.kg article:last-child{grid-column:span 2}.kg-title,.kg-result span,.kg-gap{font-size:12px}.kg-result b{font-size:26px}.kg header{gap:4px}.kg-curve{gap:4px}.kg p{font-size:12px}}
