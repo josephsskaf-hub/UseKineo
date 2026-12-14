@@ -71,6 +71,7 @@ import { COMPOSE_STAGE_TIMING_EVENT, cronometroDaMontagem } from '@/lib/tempoDaM
 import { captionStyleOverrides, isAdCaptionStyle, isCaptionElement } from '@/lib/ads/adStyle' // KINEO-ADS-ESTILO-2026-09-26
 import { alinharGrafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
 import { roteiroInteiroNaLegenda } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-LINGUAS-2810
+import { inRepairPilot, repairTinyGaps } from '@/lib/cinematic/sceneRepair'
 import { reviewTimeline } from '@/lib/cinematic/deliveryReview'
 import { narrationEndCheck, restoreNarrationTail } from '@/lib/cinematic/finalNarrationCheck'
 import { assessOwnTtsCaptionEvidence, selectOwnTtsCaptionSource } from '@/lib/captionEvidenceGuard'
@@ -3852,8 +3853,12 @@ export async function POST(req: NextRequest) {
 
     // Inspect the final edit, after all caption and style passes. Native dialogue
     // uses the same image timeline but never an inferred voice-over clock.
-    if (quality === 'cinematic_ai' && cinematicBirthClaim && !avatarMode && !isServiceFinish &&
-        (composeInputs.duration === 15 || composeInputs.omniMultiBloco)) {
+    const repairPilot = cinematicBirthClaim?.userId === authenticatedUserId &&
+      Array.isArray(cinematicBirthClaim.response?.pilot_scene_repairs) &&
+      inRepairPilot(user.email, cinematicBirthClaim.response?.duration, cinematicBirthClaim.response?.prompt)
+    if (quality === 'cinematic_ai' && cinematicBirthClaim && !avatarMode &&
+        (repairPilot || (!isServiceFinish && (composeInputs.duration === 15 || composeInputs.omniMultiBloco)))) {
+      if (repairPilot && !composeInputs.falaDoMotor) repairTinyGaps(source)
       const review = reviewTimeline(source, cinematicBirthClaim.response?.duration)
       if (review && (review.duration === 'short' || review.outside || review.clipped || (review.gapMs ?? 0) > 80)) {
         console.warn('[standard-timeline-review]', review)

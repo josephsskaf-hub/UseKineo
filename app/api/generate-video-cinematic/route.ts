@@ -110,6 +110,7 @@ import { estrelaVisible } from '@/lib/engineLaunchAccess' // KINEO-ESTRELA-DO-FI
 import { h3maxVisible } from '@/lib/engineLaunchAccess' // KINEO-H3MAX-2026-10-13
 import { h3TurboNoFilmePadrao } from '@/lib/engineLaunchAccess' // KINEO-H3-TURBO-0511
 import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry' // KINEO-H3-TURBO-0511 · KINEO-SEEDANCE-SAI-1111: H3_TURBO_T2V_MODEL
+import { inRepairPilot, repairDirections } from '@/lib/cinematic/sceneRepair'
 import { promptH3EmPe0612 } from '@/lib/cinematic/quadroEmPeH30612' // KINEO-QUADRO-EM-PE-H3-0612
 import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoRota0612' // KINEO-OMNI-MULTIBLOCO-ROTA-0612
 import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, type DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
@@ -7862,6 +7863,10 @@ ${prompt}`, narracao: null, style: styleAnchor })
     if (wantsVeo) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = veoApplyShotAxis(classicScenePrompts[i], i)
     // KINEO-MONUMENTO-2026-10-13 — verificação em código, depois do último toque no prompt (contrato, eixos do Kling/Veo) e antes [KINEO-MONUMENTO-2026-10-13]
     // do dry-run e de qualquer still/POST: cena cujo prompt final não diz o lugar ganha a âncora de novo; o relato vai ao ensaio e ao despacho. [KINEO-MONUMENTO-2026-10-13]
+    const pilotRepairs = costQuality === 'cinematic_ai' && verbatim && aspectRequested === '1:1' &&
+      inRepairPilot(user.email, duration, promptRaw)
+      ? repairDirections(classicScenePrompts, scenes.map(scene => scene.voiceover ?? ''), promptRaw)
+      : null
     let monumentoRelato: { lugar: string; curado: boolean; cenas: number; com_nome: number; reparadas: number[] } | null = null // KINEO-MONUMENTO-2026-10-13
     if (lugarDoPedido) { // KINEO-MONUMENTO-2026-10-13
       const reparadas: number[] = [] // KINEO-MONUMENTO-2026-10-13
@@ -9839,6 +9844,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // quando há scene_engines (que o clássico não tem).
       scene_prompts: classicSceneInputs.map((input) => (typeof input?.prompt === 'string' ? input.prompt : '')),
       scene_fal_inputs: classicSceneInputs,
+      ...(pilotRepairs ? { pilot_scene_repairs: pilotRepairs } : {}),
       // KINEO-KLING25-PLANOS-5S-2026-09-28 — segundos pedidos à fal por cena (5|10), SÓ quando o plano os definiu (Kling 2.5).
       // No claim assinado: o compose monta cada clipe dentro do próprio comprimento (plano de 5 s nunca ocupa 10 s de tela).
       // Ausente (Seedance/Veo/Sora e claims de antes deste deploy) = montagem de hoje.
