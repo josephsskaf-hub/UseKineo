@@ -75,12 +75,16 @@ function WeeklyChange({value,prior,score}:{value:number|null;prior:number|null;s
 function WeekLine({values, score}:{values:(number|null)[];score:boolean}) {
   const top=score ? 10 : Math.max(1,...values.map(v=>v??0))
   const points=values.map((v,i)=>v===null ? null : {x:133-10*(values.length-1-i),y:33-29*v/top})
-  const line=points.map((p,i)=>p ? (points[i-1]?'L':'M')+p.x+' '+p.y : '').join(' ')
+  // A missing day breaks the line. The reference week stays muted.
+  const line=(from:number,to:number)=>points.map((p,i)=>p && i>=from && i<=to
+    ? (i>from && points[i-1]?'L':'M')+p.x+' '+p.y : '').join(' ')
+  const boundary=values.length-7
   return <svg className="fm-week-line" viewBox="0 0 136 37" preserveAspectRatio="none" role="img"
     aria-label={'Por dia, até ontem: '+values.map(v=>v===null?'sem dado':format(v)).join(' · ')}>
     <path d="M68 0V37 M0 34H136" stroke="var(--stroke)" strokeDasharray="3 3"/>
-    <path d={line} stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinejoin="round"/>
-    {points.map((p,i)=>p && <circle key={i} cx={p.x} cy={p.y} r={i===points.length-1?2.8:1.6} fill="currentColor"/>)}
+    <path d={line(0,boundary-1)} stroke="var(--mut)" opacity=".7" fill="none" strokeWidth="1.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+    <path d={line(boundary-1,points.length-1)} stroke="currentColor" fill="none" strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+    {points.map((p,i)=>p && <circle key={i} cx={p.x} cy={p.y} r={i===points.length-1?2.4:1.2} fill={i<boundary?'var(--mut)':'currentColor'}/>)}
   </svg>
 }
 
@@ -89,6 +93,8 @@ const weeklyMetrics = [
   {key:'starts',name:'Iniciaram a compra',href:'#admin-live'},
   {key:'first',name:'Primeiros filmes',href:'/admin/clientes'},
   {key:'score',name:'Nota dos filmes',href:'#fm-detail'},
+  {key:'filteredVisits',name:'Visitas filtradas',href:'#admin-country-flow'},
+  {key:'accounts',name:'Cadastros externos',href:'/admin/clientes'},
   {key:'buyers',name:'Cadastros · países compradores',href:'#admin-country-flow'},
   {key:'traffic',name:'Visitas · países compradores',href:'#admin-country-flow'}
 ] as const
@@ -98,9 +104,9 @@ export function WeekStrip({days}:{days:GrowthDay[]}) {
   const date=(i:number)=>days[i]?.day.slice(5).split('-').reverse().join('/')
   const range=(i:number)=>days[i+6] ? date(i+6)+' a '+date(i) : 'período incompleto'
   return <>
-    <p className="fm-week-period">{range(1)} vs. {range(8)} · Brasília</p>
+    <p className="fm-week-period"><span>Anterior · {range(8)}</span><span>Atual · {range(1)}</span></p>
     <div className="fm-weeks">{weeklyMetrics.map(({key,name,href})=>{
-      const score=key==='score', values=days.map(d=>d[key])
+      const score=key==='score', values=days.map(d=>d[key] ?? null)
       const unique = key==='starts' ? 'weekStarts' : null
       const value=unique ? (days.length >= 8 ? days[1]?.[unique] ?? null : null) : score?recent.mean:completedWeek(values,1)
       const prior=unique ? (days.length >= 15 ? days[8]?.[unique] ?? null : null) : score?earlier.mean:completedWeek(values,8)
@@ -108,32 +114,28 @@ export function WeekStrip({days}:{days:GrowthDay[]}) {
         <span className="fm-week-name">{name}</span>
         <div className="fm-week-figure"><b>{format(value)}</b><WeeklyChange value={value} prior={prior} score={score}/></div>
         <small>{value===null ? 'Semana sem base' : prior===null ? 'Sem base anterior' : 'Antes '+format(prior)}{score && value!==null && ' · '+recent.n+' notas'}</small>
-        {value!==null && <WeekLine values={values.slice(1,15).reverse()} score={score}/>}
+        {values.slice(1,15).some(v=>v!==null) && <WeekLine values={values.slice(1,15).reverse()} score={score}/>}
       </a>
     })}</div>
     <details className="fm-week-help"><summary>Como ler as tendências</summary>
       <p>Comparamos os últimos 7 dias completos com os 7 anteriores. Cada ponto é um dia. Hoje fica separado. As setas mostram a variação percentual, ou a diferença em unidades quando a base é zero.</p>
       <p>Contamos uma vez por semana quem iniciou a compra e usamos o primeiro pagamento de assinatura confirmado por conta no histórico. Excluímos renovações e reativações identificadas. Os pontos do gráfico mostram cada dia.</p>
-      <p>Primeiros filmes contam a primeira entrega de cada conta externa, mesmo depois de 24 h. A ativação acima exige entrega em até 24 h do cadastro. A nota aqui considera todos os filmes avaliados.</p>
+      <p>Primeiros filmes contam a primeira entrega de cada conta externa, mesmo depois de 24 h. A ativação nas metas do funil exige entrega em até 24 h do cadastro. A nota aqui considera todos os filmes avaliados.</p>
       <p>Visitas contam sessões de entrada filtradas, inclusive anônimas. Excluímos sessões internas identificadas, robôs detectados e acessos sem classificação. Cadastros incluem todas as contas externas, mesmo sem origem identificada.</p>
       <p>Sem período de comparação, a seta fica oculta. MRR e pagantes ativos são saldos atuais, sem série histórica nesta leitura.</p>
     </details>
   </>
 }
 
-function Target({title,value,goal,prior,trend}: {
-  title:string; value:number|null; goal:number; prior?:number|null; trend?:(number|null)[]
+function Target({title,value,goal}: {
+  title:string; value:number|null; goal:number
 }) {
   const pct = value===null ? null : Math.round(100*value/goal)
-  return <article>
+  return <article data-met={value!==null && value>=goal}>
     <div className="kg-title">{title}</div>
     <div className="kg-result"><b>{format(value)}</b> <span>de {format(goal)}</span></div>
     <div className="kg-meter" aria-hidden="true"><i style={{width: Math.min(pct ?? 0,100)+'%'}} /></div>
     <div className="kg-gap">{pct===null ? 'Sem leitura' : <><b>{pct}%</b> · {value! >= goal ? 'Meta atingida' : (goal - value! === 1?'Falta 1':'Faltam '+format(goal-value!))}</>}</div>
-    {trend && <small className="kg-ref">7 dias fechados · {format(completedWeek(trend,1))}</small>}
-    {!trend && <small className="kg-ref">Saldo atual após saídas</small>}
-    {trend && <div className="kg-curve"><WeekLine values={trend.slice(1,15).reverse()} score={false}/>
-      <WeeklyChange value={completedWeek(trend,1)} prior={prior ?? null} score={false}/></div>}
   </article>
 }
 
@@ -141,23 +143,25 @@ export function Goals({days,active}:{days:GrowthDay[];active:number|null}) {
   const week = weekProgress(days)
   if (!week) return null
   const metric = (key:'newPayers'|'filteredVisits'|'accounts'|'first', title:string) => {
-    const values=days.map(d=>d[key] ?? null)
-    return <Target title={title} value={week[key]} goal={goalWeek[key]} trend={values} prior={completedWeek(values,8)}/>
+    return <Target title={title} value={week[key]} goal={goalWeek[key]}/>
   }
   return <section className="kg" aria-label="Metas da semana">
-    <header><h2>Metas da semana</h2><span>14 a 20/12 · Brasília · {week.before?'Começa amanhã':week.closed?'Encerrada':'Em andamento'}</span></header>
+    <header><h2>Metas da semana</h2><span>14 a 20/12 · {week.before?'Começa amanhã':week.closed?'Encerrada':'Em andamento'}</span></header>
     <div className="kg-grid">
       {metric('newPayers','Novos assinantes')}
-      <Target title="Ativos agora" value={active} goal={goalWeek.active}/>
+      <Target title="Pagantes ativos" value={active} goal={goalWeek.active}/>
       {metric('first','Primeiros filmes')}
       {metric('accounts','Cadastros')}
       {metric('filteredVisits','Visitas filtradas')}
     </div>
-    <p>Curvas dos 14 dias completos até ontem. Setas comparam as duas semanas. Se a base era zero, mostramos a diferença em unidades. O saldo de ativos não tem série histórica.</p>
   </section>
 }
 
-export default function GrowthNumbers({active,summary}:{active:number|null;summary?:(days:GrowthDay[],cutoff:number|null)=>React.ReactNode}) {
+export default function GrowthNumbers({active,summary,children}:{
+  active:number|null
+  summary?:(days:GrowthDay[],cutoff:number|null)=>React.ReactNode
+  children?:React.ReactNode
+}) {
   const {data, pulse} = useLiveNow()
   const [days,setDays] = useState<GrowthDay[]>([])
   const [state,setState] = useState<ReadState>('loading')
@@ -208,8 +212,13 @@ export default function GrowthNumbers({active,summary}:{active:number|null;summa
       currentRequest?.abort()
     }
   },[])
-  return <>{summary?.(days,cutoff)}<Goals days={days} active={active}/><GrowthView days={days} state={state} active={active} online={pulse?.online ?? data?.online_now ?? null}
-    cutoff={cutoff} previous={previous}/></>
+  return <>
+    {summary?.(days,cutoff)}
+    <GrowthView days={days} state={state} active={active} online={pulse?.online ?? data?.online_now ?? null}
+      cutoff={cutoff} previous={previous}/>
+    {children}
+    <Goals days={days} active={active}/>
+  </>
 }
 
 function GrowthView({days,state,active,online,cutoff,previous}: {

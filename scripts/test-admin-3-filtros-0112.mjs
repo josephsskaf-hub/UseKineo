@@ -137,7 +137,11 @@ const porta = page.indexOf('if (!user || !isAdminEmail(email))'), calc = page.in
 checa('página: porta do admin antes do cálculo, e o card recebe os números do servidor', porta > 0 && calc > porta && passa > calc)
 checa('rota JSON mantém a porta (403 fora do admin)', rota.includes("if (!user || !isAdminEmail(user.email)) {\n      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })"))
 const card = monitor.indexOf('<TresFiltros dados={filtros} />'), mrr = monitor.indexOf('<div className="fm-kpis"'), titulo = monitor.indexOf('<header className="fm-title">')
-checa('card logo ACIMA do bloco de MRR, depois do título', titulo > 0 && card > titulo && mrr > card && !monitor.slice(card, mrr).includes('<div'))
+const growth = rd('components/admin/GrowthNumbers.tsx')
+checa('metas do funil e da semana ao final, depois das curvas e dos filmes',
+  titulo > 0 && mrr > titulo && card > monitor.indexOf('<div className="fm-monitor">') &&
+  monitor.includes('>{report}</GrowthNumbers>') &&
+  /<GrowthView days=[\s\S]+?\/>\s*\{children\}\s*<Goals days=/.test(growth))
 checa('componente não busca nada sozinho (sem fetch, sem efeito, sem "use client")', !/fetch\(|useEffect|useState|'use client'/.test(comp))
 checa('uma coluna por linha em tela estreita; 3 colunas no desktop', css.includes('grid-template-columns:repeat(3,minmax(0,1fr))') && /@media\(max-width:720px\)\{\.tf-card\{grid-template-columns:1fr\}/.test(css))
 checa('só tokens do admin (sem cor solta fora de fallback)', !/(?<!,)#[0-9a-f]{3,6}\b/i.test(css.replace(/var\(--[a-z]+,#[0-9a-f]{3,8}\)/gi, '')))

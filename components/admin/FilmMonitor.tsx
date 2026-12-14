@@ -110,33 +110,7 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
   const visibleList = canToggleRecent && !showAllRecent ? list.slice(0, MONITOR_DEFAULT_RECENT_LIMIT) : list
   const film = visibleList.find(f => f.id===selected) ?? list.find(f => f.id===selected) ?? visibleList[0]
   function tab(m: Mode) {setMode(m); setSelected(null)}
-  return <section className="fm-desk" aria-labelledby="fm-title">
-    <header className="fm-title"><div><p>Administração</p><h1 id="fm-title">Visão geral</h1></div><a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório completo ↓</a></header>
-    <details className="fm-pulse" data-on={Boolean(pulse && !pulseFailed)}>
-      <summary>
-        <span>{pulseFailed ? 'Presença em atraso' : pulse ? 'Presença ao vivo' : 'Conectando…'}</span>
-        <span>{pulse ? new Date(pulse.at).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})+' · Brasília' : 'Como atualiza'}</span>
-      </summary>
-      <p>Com a aba visível, verificamos a presença a cada 5 s e o monitor de filmes a cada 15 s. A lista de contas atualiza a cada minuto. Visitas filtradas e cadastros usam o horário da leitura de tendências em Brasília.</p>
-      <p>Cadastros, pagamentos, filmes e notas sinalizam uma nova leitura do resumo. O histórico também responde a inícios de compra. A conferência completa ocorre a cada 5 min e na volta à aba. O provedor pode demorar a confirmar um pagamento.</p>
-      {summary?.generatedAt && <p>Resumo financeiro de {day(summary.generatedAt)} às {time(summary.generatedAt)} em Brasília.</p>}
-    </details>
-    {summaryError && <p role="status" className="fm-live-error">Resumo em atraso · mostrando a última leitura de receita, cadastros e metas.</p>}
-    <TresFiltros dados={filtros} /> {/* KINEO-ADMIN-3-FILTROS-0112 — logo acima do MRR */}
-    {liveError && <p role="status" className="fm-live-error">Leitura de presença indisponível{live ? ' · exibindo a última leitura' : ''}.</p>}
-    {ADMIN_NUMEROS_0612 ? <GrowthNumbers active={business?.paying ?? null} summary={(days,cutoff) => {
-    const totals = acquisitionTotals(days)
-    return (
-    <div className="fm-kpis" aria-label="Indicadores principais">
-      <a href="/admin/paying" data-admin-metric="mrr"><span>MRR</span><b>{business ? business.mrr.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</b><small>USD por mês</small></a>
-      <a href="/admin/paying" data-admin-metric="paying"><span>Pagantes</span><b>{business?.paying.toLocaleString('pt-BR') ?? '—'}</b><small>Clientes ativos</small></a>
-      <a href="#admin-live" data-admin-metric="online"><span>Online agora</span><b>{pulse?.online ?? live?.online_now ?? '—'}</b><small>Últimos 5 min</small></a>
-      <a href="/admin/clientes" data-admin-metric="signups"><span>Cadastros</span><b>{totals.accounts?.toLocaleString('pt-BR') ?? '—'}</b><small>Externos · {totals.range}</small></a>
-      <a href="#admin-country-flow" data-admin-metric="24h"><span>Visitas · 24 h</span><b>{totals.last24?.toLocaleString('pt-BR') ?? '—'}</b><small>Filtradas{cutoff !== null && ' · até '+time(new Date(cutoff).toISOString())}</small></a>
-      <a href="#admin-country-flow" data-admin-metric="7d"><span>Visitas · 7 dias</span><b>{totals.visits?.toLocaleString('pt-BR') ?? '—'}</b><small>Filtradas · {totals.range}</small></a>
-    </div>
-    )
-  }} /> : null}
+  const report = <>
     <div className="fm-monitor">
       <header className="fm-heading"><div><h2>Qualidade dos filmes</h2><p>Nota do Gemini · escala de 0 a 10</p></div>
         <div className="fm-actions"><button type="button" aria-pressed={!paused} onClick={()=>setPaused(!paused)}>{paused?'Retomar':'Pausar'}</button><button type="button" disabled={loading} onClick={()=>void refresh()}>{loading?'Atualizando…':'Atualizar'}</button></div>
@@ -173,6 +147,34 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
       <FilmNoteStats windows={snap?.engineWindows} />
       <FilmOrdinalDurationStats segments={snap?.ordinalDurationStats} />
     </div>
+    <TresFiltros dados={filtros} />
+  </>
+  return <section className="fm-desk" aria-labelledby="fm-title">
+    <header className="fm-title"><div><p>Administração</p><h1 id="fm-title">Visão geral</h1></div><a href="#admin-full-report" onClick={()=>{const el=document.getElementById("admin-full-report");if(el instanceof HTMLDetailsElement)el.open=true}}>Relatório completo ↓</a></header>
+    <details className="fm-pulse" data-on={Boolean(pulse && !pulseFailed)}>
+      <summary>
+        <span>{pulseFailed ? 'Presença em atraso' : pulse ? 'Presença ao vivo' : 'Conectando…'}</span>
+        <span>{pulse ? new Date(pulse.at).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})+' · Brasília' : 'Como atualiza'}</span>
+      </summary>
+      <p>Com a aba visível, verificamos a presença a cada 5 s e o monitor de filmes a cada 15 s. A lista de contas atualiza a cada minuto. Visitas filtradas e cadastros usam o horário da leitura de tendências em Brasília.</p>
+      <p>Cadastros, pagamentos, filmes e notas sinalizam uma nova leitura do resumo. O histórico também responde a inícios de compra. A conferência completa ocorre a cada 5 min e na volta à aba. O provedor pode demorar a confirmar um pagamento.</p>
+      {summary?.generatedAt && <p>Resumo financeiro de {day(summary.generatedAt)} às {time(summary.generatedAt)} em Brasília.</p>}
+    </details>
+    {summaryError && <p role="status" className="fm-live-error">Resumo em atraso · mostrando a última leitura de receita, cadastros e metas.</p>}
+    {liveError && <p role="status" className="fm-live-error">Leitura de presença indisponível{live ? ' · exibindo a última leitura' : ''}.</p>}
+    {ADMIN_NUMEROS_0612 ? <GrowthNumbers active={business?.paying ?? null} summary={(days,cutoff) => {
+    const totals = acquisitionTotals(days)
+    return (
+    <div className="fm-kpis" aria-label="Indicadores principais">
+      <a href="/admin/paying" data-admin-metric="mrr"><span>MRR</span><b>{business ? business.mrr.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</b><small>USD por mês</small></a>
+      <a href="/admin/paying" data-admin-metric="paying"><span>Pagantes</span><b>{business?.paying.toLocaleString('pt-BR') ?? '—'}</b><small>Clientes ativos</small></a>
+      <a href="#admin-live" data-admin-metric="online"><span>Online agora</span><b>{pulse?.online ?? live?.online_now ?? '—'}</b><small>Últimos 5 min</small></a>
+      <a href="/admin/clientes" data-admin-metric="signups"><span>Cadastros</span><b>{totals.accounts?.toLocaleString('pt-BR') ?? '—'}</b><small>Externos · {totals.range}</small></a>
+      <a href="#admin-country-flow" data-admin-metric="24h"><span>Visitas · 24 h</span><b>{totals.last24?.toLocaleString('pt-BR') ?? '—'}</b><small>Filtradas{cutoff !== null && ' · até '+time(new Date(cutoff).toISOString())}</small></a>
+      <a href="#admin-country-flow" data-admin-metric="7d"><span>Visitas · 7 dias</span><b>{totals.visits?.toLocaleString('pt-BR') ?? '—'}</b><small>Filtradas · {totals.range}</small></a>
+    </div>
+    )
+  }}>{report}</GrowthNumbers> : report}
   </section>
 
 
