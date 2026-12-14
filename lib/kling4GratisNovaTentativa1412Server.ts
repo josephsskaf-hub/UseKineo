@@ -15,7 +15,7 @@ import {
   novaTentativaDesde1412,
   novaTentativaDoGratisMotivo1412,
   novaTentativaParaEvento1412,
-  novaTentativaProvouDepoisDaReserva1412,
+  novaTentativaMotivoDepoisDaReserva1412,
   type NovaTentativaMotivo1412,
   type NovaTentativaProva1412,
 } from '@/lib/kling4GratisNovaTentativa1412'
@@ -69,6 +69,14 @@ async function contarReservas(db: SupabaseClient, userIds: string[], desde: stri
   } catch { return null }
 }
 
+/** Débitos de filme da conta SEM estorno, fora o deste pedido (outro pedido em voo ou filme entregue). null = leitura falhou. A MESMA consulta da elegibilidade da rota. */
+async function outrosDebitosEmVoo(db: SupabaseClient, userId: string, proprio: string): Promise<number | null> {
+  try {
+    const r = await db.from('credit_debits').select('render_id', { count: 'exact', head: true }).eq('user_id', userId).like('render_id', 'cinematic-%').is('refunded_at', null).neq('render_id', proprio)
+    return r.error || typeof r.count !== 'number' ? null : r.count
+  } catch { return null }
+}
+
 async function gravar(userId: string, metadata: Record<string, unknown>): Promise<void> {
   try { await writeServerEvent({ name: NOVA_TENTATIVA_GRATIS_EVENTO_1412, userId, path: '/api/generate-video-cinematic', metadata }) } catch { /* medição: nunca derruba o pedido */ }
 }
@@ -109,17 +117,22 @@ const pais = (value: string | null | undefined) => typeof value === 'string' && 
 
 /**
  * A reserva da nova tentativa: NO RAZÃO do grátis (o teto de US$ 60 por dia UTC vale, código 'cap'), pulando só a regra das 24 h da função do
- * banco (p_cap_24h=false: a rota já provou a regra nova). Depois da própria reserva, conta as reservas da conta na janela: acima de 1 + teto,
- * ou leitura que falhou = devolve a reserva ao dia e recusa com 'teto_24h' (cliques simultâneos nunca passam do teto). Nunca lança.
+ * banco (p_cap_24h=false: a rota já provou a regra nova). Depois da própria reserva, duas provas: as reservas da conta na janela (até 1 + teto)
+ * e nenhum OUTRO débito de filme sem estorno (2 cliques simultâneos: quem debitou por último vê o débito do outro e desiste). Falhou uma, ou a
+ * leitura falhou = devolve a reserva ao dia e recusa com 'teto_24h'. Nunca lança.
  */
 export async function reservarNovaTentativaDoGratis1412(db: SupabaseClient, i: {
-  jobId: string; userId: string; country?: string | null; clipSeconds?: number | null; now?: number
+  jobId: string; userId: string; country?: string | null; clipSeconds?: number | null; refDoDebito: (jobId: string) => string; now?: number
 }): Promise<Kling4TrialReservation> {
   try {
     if (NOVA_TENTATIVA_GRATIS_1412 !== 'on') return { allowed: false, reason: 'teto_24h' }
     if (!UUID.test(String(i.userId ?? '')) || typeof i.jobId !== 'string' || i.jobId.trim().length === 0 || i.jobId.length > 200) return { allowed: false, reason: 'unavailable' }
     const reserva = kling4TrialReserveMilliusd(i.clipSeconds)
     if (reserva === null) return { allowed: false, reason: 'unavailable' }
+    // A referência do débito DESTE pedido, lida antes de reservar: sem ela não há como provar a corrida, e a reserva nem começa.
+    let proprio: unknown = null
+    try { proprio = i.refDoDebito(i.jobId) } catch { proprio = null }
+    if (typeof proprio !== 'string' || !proprio.startsWith('cinematic-')) return { allowed: false, reason: 'unavailable' }
     try { if ((await motorDoFilmeGratis2511(db)) === 'reserva') return { allowed: false, reason: 'chave_reserva' } } catch { /* o código */ }
     const r = await db.rpc('reserve_kling4_trial', { p_job_id: i.jobId, p_user_id: i.userId, p_country: pais(i.country), p_cap_24h: false, ...(reserva !== 2355 ? { p_reserve_milliusd: reserva } : {}) })
     const row = Array.isArray(r.data) ? r.data[0] : r.data
@@ -128,9 +141,10 @@ export async function reservarNovaTentativaDoGratis1412(db: SupabaseClient, i: {
     if (!(row.code === 'ok' && row.reserved_milliusd === reserva)) return { allowed: false, reason: 'unavailable' }
     const identidade = { jobId: i.jobId, userId: i.userId, country: i.country ?? null }
     const naJanela = await contarReservas(db, [i.userId], novaTentativaDesde1412(i.now ?? Date.now()))
-    if (!novaTentativaProvouDepoisDaReserva1412(naJanela)) {
+    const emVoo = await outrosDebitosEmVoo(db, i.userId, proprio)
+    const motivo: NovaTentativaMotivo1412 | null = novaTentativaMotivoDepoisDaReserva1412(naJanela, emVoo)
+    if (motivo !== null) {
       try { await releaseKling4Trial(db, identidade) } catch { /* fica reservada: o lado seguro */ }
-      const motivo: NovaTentativaMotivo1412 = naJanela === null ? 'sem_leitura' : 'corrida_no_teto'
       await gravar(i.userId, novaTentativaParaEvento1412({ motivo, fase: 'reserva', generationId: i.jobId, reservasConta: naJanela, estornadas: null, reservasAparelho: null }))
       return { allowed: false, reason: 'teto_24h' }
     }

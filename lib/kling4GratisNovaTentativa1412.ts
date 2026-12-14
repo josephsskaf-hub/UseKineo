@@ -14,8 +14,10 @@
 //     4. nenhuma OUTRA conta do mesmo aparelho reservou na janela (a regra do aparelho continua inteira).
 //   Leitura que falhou = não passa (nunca autoriza envio pago sem prova).
 //   A nova tentativa reserva NO RAZÃO do grátis (teto de US$ 60 por dia UTC intacto), pulando só a regra das 24 h da função do banco
-//   (p_cap_24h=false, o mesmo parâmetro da conta da casa). Depois da própria reserva, conta as reservas da conta na janela: acima de
-//   1 + teto = devolve e desiste (cliques simultâneos nunca passam do teto).
+//   (p_cap_24h=false, o mesmo parâmetro da conta da casa). Depois da própria reserva, DUAS provas: (i) as reservas da conta na janela não
+//   passam de 1 + teto; (ii) a conta não tem NENHUM outro débito de filme sem estorno (outro pedido em voo ou entregue). Falhou uma =
+//   devolve a reserva e desiste. Assim 2 cliques simultâneos depois de uma falha nunca rendem 2 filmes grátis: o pedido que debitou por
+//   último sempre vê o débito do outro [revisão independente 14/12, achado 1].
 //   Pior caso por conta: 3 reservas de US$ 2,355 em 24 h (em 08/11 foram 20 reservas de 2 contas).
 //
 // MÓDULO PURO (sem import): o servidor (lib/kling4GratisNovaTentativa1412Server.ts) e o guardião (scripts/test-nova-tentativa-gratis-1412.mjs)
@@ -32,7 +34,7 @@ export const NOVA_TENTATIVA_GRATIS_TETO_1412 = 2
 /** O motor que a nova tentativa tenta primeiro (o mesmo do filme grátis). Só rótulo do evento. */
 export const NOVA_TENTATIVA_GRATIS_DESTINO_1412 = 'gemini_omni_flash' as const
 
-/** Lista FECHADA de motivos de recusa (null = admitida). 'corrida_no_teto' só nasce na prova depois da reserva. */
+/** Lista FECHADA de motivos de recusa (null = admitida). 'corrida_no_teto' e 'outro_pedido_em_voo' só nascem na prova depois da reserva. */
 export type NovaTentativaMotivo1412 =
   | 'desligada'
   | 'robo'
@@ -43,10 +45,11 @@ export type NovaTentativaMotivo1412 =
   | 'tentativa_sem_estorno'
   | 'outra_conta_no_aparelho'
   | 'corrida_no_teto'
+  | 'outro_pedido_em_voo'
 
 export const NOVA_TENTATIVA_MOTIVOS_1412: readonly NovaTentativaMotivo1412[] = [
   'desligada', 'robo', 'fora_do_teto', 'sem_leitura', 'sem_tentativa_anterior', 'teto_novas_tentativas', 'tentativa_sem_estorno',
-  'outra_conta_no_aparelho', 'corrida_no_teto',
+  'outra_conta_no_aparelho', 'corrida_no_teto', 'outro_pedido_em_voo',
 ]
 
 export interface NovaTentativaProva1412 {
@@ -82,11 +85,15 @@ export function novaTentativaDoGratisMotivo1412(p: NovaTentativaProva1412, modo:
 }
 
 /**
- * A prova DEPOIS da própria reserva: `reservasNaJanela` já inclui a linha desta tentativa. Passa só com leitura boa, a própria linha contada
- * (>= 1) e no máximo 1 + teto linhas. Leitura nula ou acima do teto = desiste (a reserva é devolvida ao dia).
+ * A prova DEPOIS da própria reserva (null = provou). `reservasNaJanela` já inclui a linha desta tentativa; `outrosEmVoo` são os débitos de filme
+ * da conta SEM estorno, fora o deste pedido. Passa só com as duas leituras boas, a própria linha contada (>= 1), no máximo 1 + teto linhas e
+ * nenhum outro débito em voo. Qualquer outra coisa = desiste (a reserva é devolvida ao dia).
  */
-export function novaTentativaProvouDepoisDaReserva1412(reservasNaJanela: number | null, teto: number = NOVA_TENTATIVA_GRATIS_TETO_1412): boolean {
-  return inteiro(reservasNaJanela) && reservasNaJanela >= 1 && reservasNaJanela <= 1 + teto
+export function novaTentativaMotivoDepoisDaReserva1412(reservasNaJanela: number | null, outrosEmVoo: number | null, teto: number = NOVA_TENTATIVA_GRATIS_TETO_1412): NovaTentativaMotivo1412 | null {
+  if (!inteiro(reservasNaJanela) || !inteiro(outrosEmVoo) || reservasNaJanela < 1) return 'sem_leitura'
+  if (reservasNaJanela > 1 + teto) return 'corrida_no_teto'
+  if (outrosEmVoo > 0) return 'outro_pedido_em_voo'
+  return null
 }
 
 /** Início da janela (ISO), a partir de agora. */

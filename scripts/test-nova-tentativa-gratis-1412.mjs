@@ -2,7 +2,8 @@
 // Tudo offline: banco falso em memória (com a função reserve_kling4_trial espelhada da migration), nenhuma rede, nenhuma chave.
 //   A. regras puras: tabela de vereditos, ordem dos motivos, prova depois da reserva, formato fechado do evento;
 //   B. admissão no servidor: o caso de 14/12 (1 reserva estornada → passa), em voo, acima do teto, aparelho, leitura que falha, robô, casa, paga;
-//   C. reserva: no razão do grátis com p_cap_24h=false, teto de US$ 60 por dia intacto, cliques simultâneos, devolução;
+//   C. reserva: no razão do grátis com p_cap_24h=false, teto de US$ 60 por dia intacto, devolução, e 2 cliques simultâneos nunca rendem 2 filmes
+//      (prova depois da reserva: teto da janela + nenhum outro débito em voo) [revisão independente 14/12, achado 1];
 //   D. a história inteira: falha, 2 novas tentativas, a 4ª fica no 422; filme entregue não ganha nova tentativa;
 //   E. a rota antes do débito (fatia real): quem passa, quem fica no 422, o que nunca chama a regra nova;
 //   F. a ligação no despacho e o orquestrador real: recusa da reserva = nenhum envio; G. a migration; M. mutantes.
@@ -58,6 +59,8 @@ function fakeDb(state, log = { reads: [], rpc: [] }) {
         eq(k, v) { f.push((r) => r[k] === v); return b },
         neq(k, v) { f.push((r) => r[k] !== v); return b },
         gt(k, v) { f.push((r) => r[k] > v); return b },
+        like(k, pat) { if (!/^[^%]+%$/.test(pat)) throw new Error('like inesperado'); f.push((r) => typeof r[k] === 'string' && r[k].startsWith(pat.slice(0, -1))); return b },
+        is(k, v) { if (v !== null) throw new Error('is inesperado'); f.push((r) => r[k] === null || r[k] === undefined); return b },
         gte(k, v) { f.push((r) => r[k] >= v); return b },
         in(k, arr) { f.push((r) => arr.includes(r[k])); return b },
         not(k, op, v) { if (op !== 'is' || v !== null) throw new Error('not inesperado'); f.push((r) => r[k] !== null && r[k] !== undefined); return b },
@@ -139,15 +142,17 @@ async function suite(S) {
   t(M({ robo: true }) === 'robo' && M({ robo: true, casa: true }) === 'robo', 'A9 o robô nunca ganha a nova tentativa')
   t(M({ casa: true }) === 'fora_do_teto' && M({ pago: true }) === 'fora_do_teto', 'A10 casa e conta paga ficam fora (o teto nunca as barra)')
   t(M({}, 'off') === 'desligada', 'A11 desligada = ninguém passa')
-  const prova = lib.novaTentativaProvouDepoisDaReserva1412
-  t(prova(1) && prova(2) && prova(3) && !prova(4) && !prova(0) && !prova(null) && !prova(NaN) && !prova(2.5), 'A12 prova depois da reserva: 1 a 3 linhas na janela passam; 4, 0, nulo ou torto desistem')
+  const prova = lib.novaTentativaMotivoDepoisDaReserva1412
+  t(prova(1, 0) === null && prova(2, 0) === null && prova(3, 0) === null && prova(4, 0) === 'corrida_no_teto' && prova(9, 0) === 'corrida_no_teto', 'A12 prova depois da reserva: 1 a 3 linhas na janela passam; 4 ou mais = corrida_no_teto')
+  t(prova(2, 1) === 'outro_pedido_em_voo' && prova(1, 3) === 'outro_pedido_em_voo' && prova(4, 1) === 'corrida_no_teto', 'A12b outro débito de filme sem estorno (pedido em voo ou filme entregue) = outro_pedido_em_voo')
+  t(prova(null, 0) === 'sem_leitura' && prova(2, null) === 'sem_leitura' && prova(0, 0) === 'sem_leitura' && prova(NaN, 0) === 'sem_leitura' && prova(2.5, 0) === 'sem_leitura' && prova(2, -1) === 'sem_leitura' && prova(2, 0.5) === 'sem_leitura', 'A12c leitura nula, torta ou sem a própria linha = sem_leitura (desiste)')
   const ev = lib.novaTentativaParaEvento1412({ motivo: null, fase: 'admissao', generationId: 'gen-12345678', reservasConta: 1, estornadas: 1, reservasAparelho: 0 })
   const CHAVES = ['admitida', 'destino', 'estornadas', 'fase', 'generation_id', 'janela_horas', 'motivo', 'reservas_aparelho', 'reservas_conta', 'teto_novas', 'versao']
   t(JSON.stringify(Object.keys(ev).sort()) === JSON.stringify(CHAVES) && ev.admitida === true && ev.motivo === null && ev.destino === 'gemini_omni_flash' && ev.teto_novas === 2 && ev.versao === 'nova_tentativa_gratis_1412_v1', 'A13 evento da admissão: 11 campos fixos, destino gemini_omni_flash')
   const evRuim = lib.novaTentativaParaEvento1412({ motivo: 'texto livre do cliente', fase: 'x', generationId: 'cliente@exemplo.com <script>', reservasConta: 'a', estornadas: {}, reservasAparelho: [] })
   t(evRuim.admitida === false && evRuim.motivo === 'sem_leitura' && evRuim.fase === 'admissao' && evRuim.generation_id === null && evRuim.reservas_conta === null && evRuim.estornadas === null && evRuim.reservas_aparelho === null && evRuim.destino === null && !JSON.stringify(evRuim).includes('cliente'), 'A14 evento: motivo fora da lista, id torto e número torto nunca entram (sem texto livre nem dado de cliente)')
   t(lib.novaTentativaDesde1412(NOW) === iso(24 * 3600e3) && lib.novaTentativaDesde1412(5) === new Date(0).toISOString(), 'A15 a janela começa 24 h antes de agora')
-  t(lib.NOVA_TENTATIVA_MOTIVOS_1412.length === 9 && new Set(lib.NOVA_TENTATIVA_MOTIVOS_1412).size === 9, 'A16 lista fechada de 9 motivos')
+  t(lib.NOVA_TENTATIVA_MOTIVOS_1412.length === 10 && new Set(lib.NOVA_TENTATIVA_MOTIVOS_1412).size === 10, 'A16 lista fechada de 10 motivos')
 
   // ── B. admissão no servidor ──
   const admite = async (st, args = {}) => {
@@ -202,32 +207,46 @@ async function suite(S) {
   t(r.p === true && !JSON.stringify(r.ev).includes('cliente@') && !JSON.stringify(r.ev).includes('digital-secreta'), 'B21 o evento não leva e-mail nem digital do aparelho')
 
   // ── C. reserva ──
+  // Como na rota: o débito deste pedido já existe (sem estorno) quando a reserva começa. n > 1 = n pedidos ao mesmo tempo, todos já debitados.
   const reservar = async (st, args = {}, n = 1) => {
     const b = build(S, st)
     const db = fakeDb(st)
-    const rs = await Promise.all(Array.from({ length: n }, (_, k) => b.server.reservarNovaTentativaDoGratis1412(db, { jobId: 'novo-' + k, userId: U, country: 'br', clipSeconds: 15, now: NOW, ...args })))
+    for (let k = 0; k < n; k++) if (!st.debits.some((d) => d.render_id === ref('novo-' + k))) st.debits.push(debito(U, 'novo-' + k, false))
+    const rs = await Promise.all(Array.from({ length: n }, (_, k) => b.server.reservarNovaTentativaDoGratis1412(db, { jobId: 'novo-' + k, userId: U, country: 'br', clipSeconds: 15, refDoDebito: ref, now: NOW, ...args })))
     return { rs, db, ev: b.eventos }
   }
-  let st = estado({ films: [reserva(U, 'j1', 600e3)], day: 2355 })
+  const falhou = () => ({ films: [reserva(U, 'j1', 600e3)], debits: [debito(U, 'j1', true)], day: 2355 }) // 1 tentativa anterior, estornada
+  let st = estado(falhou())
   let c = await reservar(st)
   const chamada = c.db.log.rpc.find(([n]) => n === 'reserve_kling4_trial')?.[1]
-  t(c.rs[0].allowed === true && c.rs[0].reservedUsd === 2.355 && st.day === 4710 && st.films.filter((f) => f.reserved_milliusd > 0).length === 2, 'C1 a nova tentativa reserva NO razão do grátis: US$ 2,355 a mais no dia')
+  t(c.rs[0].allowed === true && c.rs[0].reservedUsd === 2.355 && st.day === 4710 && st.films.filter((f) => f.reserved_milliusd > 0).length === 2 && c.ev.length === 0, 'C1 a nova tentativa reserva NO razão do grátis: US$ 2,355 a mais no dia (o débito do próprio pedido não conta como "outro em voo")')
   t(chamada?.p_cap_24h === false && chamada?.p_job_id === 'novo-0' && chamada?.p_user_id === U && chamada?.p_country === 'BR' && !('p_reserve_milliusd' in chamada), 'C2 a função do banco é chamada sem a regra das 24 h (p_cap_24h=false) e com os argumentos de sempre')
   t(typeof c.rs[0].release === 'function' && await c.rs[0].release() === true && st.day === 2355 && st.films.find((f) => f.job_id === 'novo-0').released_at !== null, 'C3 a devolução (fal recusou) volta ao dia, como no filme grátis de sempre')
   st = estado({ films: [reserva(U, 'j1', 600e3)], day: 58000 })
   c = await reservar(st)
   t(c.rs[0].allowed === false && c.rs[0].reason === 'cap' && st.day === 58000, 'C4 teto do dia (US$ 60) cheio → recusa "cap": a nova tentativa NÃO fura o teto diário')
-  st = estado({ films: [reserva(U, 'j1', 600e3)], day: 2355 })
+  // 2 cliques depois de 1 falha, um logo atrás do outro: A debita, reserva e prova; B debita depois, reserva e vê o débito de A.
+  st = estado(falhou())
+  {
+    const b = build(S, st); const db = fakeDb(st)
+    st.debits.push(debito(U, 'clique-a', false))
+    const a = await b.server.reservarNovaTentativaDoGratis1412(db, { jobId: 'clique-a', userId: U, country: 'br', clipSeconds: 15, refDoDebito: ref, now: NOW })
+    st.debits.push(debito(U, 'clique-b', false))
+    const bb = await b.server.reservarNovaTentativaDoGratis1412(db, { jobId: 'clique-b', userId: U, country: 'br', clipSeconds: 15, refDoDebito: ref, now: NOW })
+    const vivasAB = st.films.filter((f) => f.reserved_milliusd > 0 && !f.released_at).map((f) => f.job_id)
+    t(a.allowed === true && bb.allowed === false && bb.reason === 'teto_24h' && JSON.stringify(vivasAB) === JSON.stringify(['j1', 'clique-a']) && st.day === 2 * 2355 && b.eventos.length === 1 && b.eventos[0].metadata.motivo === 'outro_pedido_em_voo' && b.eventos[0].metadata.fase === 'reserva', 'C5 2 cliques seguidos depois de 1 falha: só o 1º reserva; o 2º vê o débito do outro, devolve e desiste (1 filme, nunca 2)')
+  }
+  st = estado(falhou())
   c = await reservar(st, {}, 2)
-  t(c.rs.every((x) => x.allowed === true) && st.films.filter((f) => f.reserved_milliusd > 0 && !f.released_at).length === 3 && st.day === 3 * 2355, 'C5 2 cliques simultâneos depois de 1 falha: os 2 cabem (3 reservas na janela)')
-  st = estado({ films: [reserva(U, 'j1', 600e3)], day: 2355 })
+  t(c.rs.filter((x) => x.allowed).length <= 1 && st.films.filter((f) => f.reserved_milliusd > 0 && !f.released_at).length <= 2 && st.day === st.films.filter((f) => f.reserved_milliusd > 0 && !f.released_at).length * 2355, 'C5b 2 cliques no MESMO instante (os 2 já debitados): no máximo 1 reserva viva a mais; quem desiste devolve o dia')
+  st = estado(falhou())
   c = await reservar(st, {}, 5)
   const vivas = st.films.filter((f) => f.reserved_milliusd > 0 && !f.released_at).length
-  t(c.rs.filter((x) => x.allowed).length <= 2 && vivas <= 3 && st.day === vivas * 2355 && c.rs.filter((x) => !x.allowed).every((x) => x.reason === 'teto_24h'), `C6 5 cliques simultâneos: nunca mais de 3 reservas vivas em 24 h (ficaram ${vivas}); as que desistem devolvem o dia`)
-  t(c.ev.filter((e) => e.metadata.fase === 'reserva' && e.metadata.motivo === 'corrida_no_teto').length === c.rs.filter((x) => !x.allowed).length, 'C7 cada desistência na corrida grava o motivo corrida_no_teto')
+  t(c.rs.filter((x) => x.allowed).length <= 1 && vivas <= 2 && st.day === vivas * 2355 && c.rs.filter((x) => !x.allowed).every((x) => x.reason === 'teto_24h'), `C6 5 cliques simultâneos: no máximo 1 passa (ficaram ${vivas} reservas vivas); as que desistem devolvem o dia`)
+  t(c.ev.filter((e) => e.metadata.fase === 'reserva' && ['corrida_no_teto', 'outro_pedido_em_voo'].includes(e.metadata.motivo)).length === c.rs.filter((x) => !x.allowed).length && c.rs.filter((x) => !x.allowed).length >= 4, 'C7 cada desistência na corrida grava o motivo (corrida_no_teto ou outro_pedido_em_voo)')
   st = estado({ films: [reserva(U, 'j1', 3600e3), reserva(U, 'j2', 1800e3), reserva(U, 'j3', 600e3)], day: 3 * 2355 })
   c = await reservar(st)
-  t(c.rs[0].allowed === false && c.rs[0].reason === 'teto_24h' && st.day === 3 * 2355, 'C8 conta já com 3 reservas na janela: a reserva desiste e devolve (mesmo se a rota errasse)')
+  t(c.rs[0].allowed === false && c.rs[0].reason === 'teto_24h' && st.day === 3 * 2355 && c.ev[0]?.metadata.motivo === 'corrida_no_teto', 'C8 conta já com 3 reservas na janela: a reserva desiste e devolve (mesmo se a rota errasse)')
   st = estado({ films: [reserva(U, 'j1', 600e3)], day: 2355, chave: 'reserva' })
   c = await reservar(st)
   t(c.rs[0].allowed === false && c.rs[0].reason === 'chave_reserva' && c.db.log.rpc.length === 0, 'C9 chave "reserva" do motor → recusa sem tocar o razão')
@@ -244,6 +263,20 @@ async function suite(S) {
   c = await reservar(st, { clipSeconds: 40 })
   t(c.rs[0].allowed === false && c.rs[0].reason === 'unavailable' && c.db.log.rpc.length === 0, 'C13 clipe fora da faixa → recusa sem chamar o banco')
 
+  st = estado(falhou())
+  c = await reservar(st, { refDoDebito: () => { throw new Error('x') } })
+  const c14b = await reservar(estado(falhou()), { refDoDebito: () => 'sem-prefixo' })
+  t(c.rs[0].allowed === false && c.rs[0].reason === 'unavailable' && c.db.log.rpc.length === 0 && c14b.rs[0].allowed === false && c14b.db.log.rpc.length === 0, 'C14 sem a referência do débito deste pedido a reserva nem começa (não há como provar a corrida)')
+  st = estado({ ...falhou(), fail: { credit_debits: true } })
+  c = await reservar(st)
+  t(c.rs[0].allowed === false && c.rs[0].reason === 'teto_24h' && st.day === 2355 && c.ev[0]?.metadata.motivo === 'sem_leitura', 'C15 leitura dos débitos falhou depois da reserva → devolve e desiste (sem_leitura)')
+  st = estado({ films: [reserva(U, 'j1', 600e3)], debits: [debito(U, 'j1', true), debito(U, 'entregue', false)], day: 2355 })
+  c = await reservar(st)
+  t(c.rs[0].allowed === false && st.day === 2355 && c.ev[0]?.metadata.motivo === 'outro_pedido_em_voo', 'C16 conta com um filme entregue (débito sem estorno) nunca reserva de novo, mesmo se a rota errasse')
+  st = estado({ ...falhou(), debits: [debito(U, 'j1', true), debito(V, 'de-outra-conta', false), { user_id: U, render_id: 'clip-abc', refunded_at: null }] })
+  c = await reservar(st)
+  t(c.rs[0].allowed === true, 'C17 débito de OUTRA conta ou de outro produto (não é filme) não barra')
+
   // ── D. a história inteira (uma conta, um aparelho, 24 h) ──
   st = estado()
   const hist = []
@@ -253,8 +286,9 @@ async function suite(S) {
   await db.rpc('reserve_kling4_trial', { p_job_id: 'g1', p_user_id: U, p_country: 'BR' }); st.debits.push(debito(U, 'g1', true))
   for (const g of ['g2', 'g3', 'g4']) {
     const passa = await b.server.novaTentativaDoGratis1412(db, { userId: U, email: 'p@x.test', generationId: 'gen-0000' + g, modoServico: false, pago: false, refDoDebito: ref, now: NOW })
-    const res = passa ? await b.server.reservarNovaTentativaDoGratis1412(db, { jobId: g, userId: U, country: 'BR', clipSeconds: 15, now: NOW }) : null
-    if (res?.allowed) st.debits.push(debito(U, g, true)) // falhou de novo e o crédito voltou
+    if (passa) st.debits.push(debito(U, g, false)) // a rota debita antes do despacho
+    const res = passa ? await b.server.reservarNovaTentativaDoGratis1412(db, { jobId: g, userId: U, country: 'BR', clipSeconds: 15, refDoDebito: ref, now: NOW }) : null
+    if (passa) st.debits.find((d) => d.render_id === ref(g)).refunded_at = iso(500) // falhou de novo e o crédito voltou
     hist.push([passa, res?.allowed ?? null])
   }
   t(JSON.stringify(hist) === JSON.stringify([[true, true], [true, true], [false, null]]) && st.day === 3 * 2355 && st.films.filter((f) => f.reserved_milliusd > 0).length === 3, 'D1 falha → 2 novas tentativas passam → a 4ª fica no 422 antes do débito: pior caso 3 reservas (US$ 7,07) por conta em 24 h')
@@ -340,11 +374,11 @@ async function suite(S) {
   if (iEsp > 0) {
     const fimEsp = R.indexOf(' : {}),', iEsp) + ' : {})'.length
     const expr = '({ reserve: base, ' + R.slice(iEsp, fimEsp) + ' })'
-    const escolhe = (ctx) => { const pedidos = []; const o = vm.runInNewContext(expr, { base: 'base', porta0212: null, retomadaSemH3_1012: false, cinematicAdmin: 'db', generationId: 'gen-1', user: { id: U }, paisDoRequest: () => 'BR', req: { headers: {} }, kling4Timing: { clipSeconds: 15 }, reservarNovaTentativaDoGratis1412: (d, a) => { pedidos.push([d, a]); return 'nova' }, ...ctx }); return { o, pedidos } }
+    const escolhe = (ctx) => { const pedidos = []; const o = vm.runInNewContext(expr, { base: 'base', porta0212: null, retomadaSemH3_1012: false, cinematicAdmin: 'db', generationId: 'gen-1', user: { id: U }, paisDoRequest: () => 'BR', req: { headers: {} }, kling4Timing: { clipSeconds: 15 }, refDoDebito1412: (j) => 'ref-' + j, reservarNovaTentativaDoGratis1412: (d, a) => { pedidos.push([d, a]); return 'nova' }, ...ctx }); return { o, pedidos } }
     let x
     try {
       x = escolhe({ novaTentativa1412: true }); const v = typeof x.o.reserve === 'function' ? x.o.reserve() : null
-      t(v === 'nova' && x.pedidos[0][0] === 'db' && JSON.stringify(x.pedidos[0][1]) === JSON.stringify({ jobId: 'gen-1', userId: U, country: 'BR', clipSeconds: 15 }), 'F5 nova tentativa: a reserva do despacho é a nova, com o pedido, a conta, o país e o tamanho do clipe')
+      t(v === 'nova' && x.pedidos[0][0] === 'db' && JSON.stringify(x.pedidos[0][1]) === JSON.stringify({ jobId: 'gen-1', userId: U, country: 'BR', clipSeconds: 15 }) && typeof x.pedidos[0][1].refDoDebito === 'function' && x.pedidos[0][1].refDoDebito('z') === 'ref-z', 'F5 nova tentativa: a reserva do despacho é a nova, com o pedido, a conta, o país, o tamanho do clipe e a referência do débito')
       t(escolhe({ novaTentativa1412: false }).o.reserve === 'base' && escolhe({}).o.reserve === 'base', 'F6 sem nova tentativa (ou variável ausente numa fatia): a reserva de sempre')
       t(escolhe({ novaTentativa1412: true, porta0212: 'pago' }).o.reserve === 'base' && escolhe({ novaTentativa1412: true, retomadaSemH3_1012: true }).o.reserve === 'base', 'F7 porta do filme padrão e retomada do robô nunca usam a reserva nova')
     } catch (e) { t(false, 'F5 a expressão do despacho avalia: ' + e.message) }
@@ -383,7 +417,9 @@ const MUTANTES = [
   ['leitura nula do estorno passa', 'lib', "if (!inteiro(p.estornadas)) return 'sem_leitura'\n  if (p.estornadas !== p.reservasConta) return 'tentativa_sem_estorno'", ''],
   ['leitura nula do aparelho passa', 'lib', "if (!inteiro(p.reservasAparelho)) return 'sem_leitura'", ''],
   ['sem tentativa anterior passa', 'lib', "if (p.reservasConta === 0) return 'sem_tentativa_anterior'", ''],
-  ['prova depois da reserva sem teto', 'lib', 'reservasNaJanela <= 1 + teto', 'reservasNaJanela <= 99'],
+  ['prova depois da reserva sem teto', 'lib', "if (reservasNaJanela > 1 + teto) return 'corrida_no_teto'", ''],
+  ['outro pedido em voo passa', 'lib', "if (outrosEmVoo > 0) return 'outro_pedido_em_voo'", ''],
+  ['leitura nula do em voo passa', 'lib', '!inteiro(outrosEmVoo) || ', ''],
   ['evento com motivo livre', 'lib', "NOVA_TENTATIVA_MOTIVOS_1412.includes(i.motivo) ? i.motivo : 'sem_leitura'", 'i.motivo'],
   ['reserva COM a regra das 24 h', 'server', 'p_cap_24h: false, ', ''],
   ['conta linha de reserva 0', 'server', ".eq('user_id', userId).gt('reserved_milliusd', 0).gte('reserved_at', desde).limit(LIMITE_DE_LINHAS)", ".eq('user_id', userId).gte('reserved_at', desde).limit(LIMITE_DE_LINHAS)"],
@@ -391,13 +427,18 @@ const MUTANTES = [
   ['aceita estorno de outra conta', 'server', ".from('credit_debits').select('render_id').eq('user_id', userId)", ".from('credit_debits').select('render_id')"],
   ['não lê o aparelho', 'server', 'const outras = cabe && estornadas === jobs.length ? await outrasContasNoAparelho(db, a.userId) : null', 'const outras: string[] | null = []'],
   ['corrida não devolve a reserva', 'server', 'try { await releaseKling4Trial(db, identidade) } catch { /* fica reservada: o lado seguro */ }', ''],
-  ['corrida passa', 'server', 'if (!novaTentativaProvouDepoisDaReserva1412(naJanela)) {', 'if (false) {'],
+  ['corrida passa', 'server', 'if (motivo !== null) {', 'if (false) {'],
+  ['conta o próprio débito como outro em voo', 'server', ".neq('render_id', proprio)", ''],
+  ['em voo conta débito de outra conta', 'server', ".eq('user_id', userId).like('render_id', 'cinematic-%')", ".like('render_id', 'cinematic-%')"],
+  ['em voo conta débito já estornado', 'server', ".is('refunded_at', null).neq('render_id', proprio)", ".neq('render_id', proprio)"],
+  ['reserva sem conferir a referência', 'server', "if (typeof proprio !== 'string' || !proprio.startsWith('cinematic-')) return { allowed: false, reason: 'unavailable' }", ''],
   ['ignora a chave reserva', 'server', "try { if ((await motorDoFilmeGratis2511(db)) === 'reserva') return { allowed: false, reason: 'chave_reserva' } } catch { /* o código */ }", ''],
   ['robô lê e passa no servidor', 'server', 'const robo = kling4TetoEhRobo({ modoServico: a.modoServico, generationId: a.generationId })', 'const robo = false'],
   ['rota sem exigir a trava', 'route', "if (!kling4TrialCandidate && passouNaTrava1412 && !retomadaSemH3_1012 && typeof novaTentativaDoGratis1412 === 'function')", "if (!kling4TrialCandidate && !retomadaSemH3_1012 && typeof novaTentativaDoGratis1412 === 'function')"],
   ['rota não volta a ser candidata', 'route', 'if (novaTentativa1412) kling4TrialCandidate = true }', '}'],
   ['rota chama para quem está dentro do teto', 'route', "if (!kling4TrialCandidate && passouNaTrava1412 && !retomadaSemH3_1012 && typeof novaTentativaDoGratis1412 === 'function')", "if (passouNaTrava1412 && !retomadaSemH3_1012 && typeof novaTentativaDoGratis1412 === 'function')"],
-  ['rota com a referência de débito errada', 'route', 'refDoDebito: (job: string) => `cinematic-${cinematicClaimId(user.id, job)}`', 'refDoDebito: (job: string) => `cinematic-${job}`'],
+  ['rota com a referência de débito errada', 'route', 'const refDoDebito1412 = (job: string) => `cinematic-${cinematicClaimId(user.id, job)}`', 'const refDoDebito1412 = (job: string) => `cinematic-${job}`'],
+  ['despacho sem a referência do débito', 'route', 'clipSeconds: kling4Timing.clipSeconds, refDoDebito: refDoDebito1412 }) } : {}),', 'clipSeconds: kling4Timing.clipSeconds }) } : {}),'],
   ['despacho sem a reserva nova', 'route', "...(typeof novaTentativa1412 !== 'undefined' && novaTentativa1412 && !porta0212 && !retomadaSemH3_1012 ? { reserve: () => reservarNovaTentativaDoGratis1412(", "...(false ? { reserve: () => reservarNovaTentativaDoGratis1412("],
   ['despacho: a porta paga usa a reserva nova', 'route', "novaTentativa1412 && !porta0212 && !retomadaSemH3_1012 ? { reserve: () => reservarNovaTentativaDoGratis1412(", "novaTentativa1412 && !retomadaSemH3_1012 ? { reserve: () => reservarNovaTentativaDoGratis1412("],
   ['despacho: o robô usa a reserva nova', 'route', "novaTentativa1412 && !porta0212 && !retomadaSemH3_1012 ? { reserve: () => reservarNovaTentativaDoGratis1412(", "novaTentativa1412 && !porta0212 ? { reserve: () => reservarNovaTentativaDoGratis1412("],
