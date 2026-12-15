@@ -151,11 +151,17 @@ async function casosU(o) {
   const pedidos = preparar(t, RESPOSTAS)
   const Tpl = t.m('components/kidsCartoon/KidsCartoonTemplate').default, Casca = t.m(CASCA).default
   const tabs = t.m('lib/create/tabs')
-  t.mount(React.createElement(Tpl, { accountId: null, moldura: k => React.createElement(Casca, { k, showRecreate: true, showClip: false }) }))
+  // Guest writes can now save a draft without a network call. Observe the action too.
+  let writes = 0
+  t.mount(React.createElement(Tpl, { accountId: null, moldura: k => React.createElement(Casca, {
+    k: { ...k, write: (...args) => { writes++; return k.write(...args) } }, showRecreate: true, showClip: false,
+  }) }))
   await t.settle()
   const ex = tabs.CREATE_EXAMPLES.cartoon[1] ?? tabs.CREATE_EXAMPLES.cartoon[0]
   t.click(p => p['data-cx-exemplo'] === ex.id, 'exemplo do desenho')
   await t.settle()
+  // An automatic write can already have unmounted the input by this point.
+  if (writes) return [['U3 Cartoon: o exemplo chamou a escrita sem confirmação', false]]
   const world = t.m('lib/create/cartoonWorld').CARTOON_WORLDS.find(w => w.example === ex.id)
   const caixa = t.one(p => p.id === 'cx-ideia', 'caixa')
   const html = t.html()
@@ -235,7 +241,7 @@ const MUTANTES = [
   ['X11 lobinho com vídeo novo, fora do aprovado', { 'lib/create/tabs.ts': troca(tabsSrc, 'video: WOLF_CARTOON_PREVIEW.src', "video: '/previews/lobinho-novo.mp4'") }, 'C1'],
   ['X12 cartão do desenho sem título', { [CASCA]: troca(casca, ' exemplosComTitulo exemplosTitulo=', ' exemplosTitulo=') }, 'C2'],
   ['X13 número inventado no desenho', { [CONTAGEM]: troca(contagem, 'if (!s) return null', "if (!s) return video?.includes('werewolf') ? <span data-contagem-social=\"x\">9K</span> : null") }, 'C3'],
-  ['X14 botão que muda no cartão escolhido', { [CAIXA]: troca(src({}, CAIXA), 'aria-hidden="true">Use idea</span>', "aria-hidden=\"true\">{ativo ? 'Selected ✓' : 'Use idea'}</span>") }, 'C4'],
+  ['X14 botão que muda no cartão escolhido', { [CAIXA]: troca(src({}, CAIXA), "aria-hidden=\"true\">{t('Use idea')}</span>", "aria-hidden=\"true\">{ativo ? 'Selected ✓' : t('Use idea')}</span>") }, 'C4'],
   ['X1 contador que inventa número sem post', { [CONTAGEM]: troca(contagem, 'if (!s) return null', "if (!s) return <span data-contagem-social=\"inventado\">1.2K</span>") }, 'V4'],
   ['X2 número em filme sem post real', { [STATS]: troca(stats, "  'filme-veteranos':", "  'filme-mary-celeste': { views: 5_000, likes: 100, source: 'Instagram', url: 'https://www.instagram.com/usekineo/reel/x/', checked: '2026-12-08' },\n  'filme-veteranos':") }, 'V5'],
   ['X3 exemplo do desenho que já escreve a história', { [CASCA]: troca(casca, "void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: e.id, box: 'caixa_nova' })", "void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: e.id, box: 'caixa_nova' }); void k.write()") }, 'U3'],
