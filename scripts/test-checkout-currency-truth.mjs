@@ -64,7 +64,7 @@ function loadTs(rel, mocks = {}) {
   return module.exports
 }
 
-const engine = loadTs('lib/credits/engineCost.ts')
+const engine = createOfflineLoader()('lib/credits/engineCost.ts')
 const autopilot = loadTs('lib/autopilot/config.ts', {
   '@/lib/credits/engineCost': engine,
 })
