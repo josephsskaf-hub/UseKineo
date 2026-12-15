@@ -40,6 +40,14 @@ export function nextEpisodeLine(video: unknown, character: KidsCharacterId, sour
   return { root: source?.root ?? video, parent: video, part: (source?.part ?? 1) + 1, character }
 }
 
+// Evidence for the existing ready event only. Confirm both deliveries independently
+// on the server before counting a second episode. Never serialize the story or plan.
+export function secondEpisodeLink(video: unknown, character: KidsCharacterId, line?: EpisodeLine) {
+  if (!videoKey(video) || line?.part !== 2 || !validLine(line, character)
+    || video.toLowerCase() === line.parent.toLowerCase()) return {}
+  return { episode_number: 2, video_id: video.toLowerCase(), parent_video_id: line.parent.toLowerCase() }
+}
+
 export function rememberEpisode(actor: Actor, video: unknown, character: KidsCharacterId, line?: EpisodeLine) {
   if (!actor || !videoKey(video) || !line || !validLine(line, character) || video === line.root || video === line.parent) return
   try {

@@ -50,4 +50,17 @@ now += 45 * 60 * 1000
 assert.equal(editorCheckoutHref(), null)
 now += 2 * 60 * 60 * 1000
 assert.equal(readCartoonReturn(ref, 'owner'), null)
-console.log('Cartoon plans, checkout routing, owner and expiry OK')
+
+// A second download or a new story using the same character isn't a sequel.
+const { secondEpisodeLink, nextEpisodeLine } = load('lib/kidsCartoon/seriesPlan.ts')
+const parent = 'aaaaaaaa-1111-4111-8111-111111111111'
+const child = 'bbbbbbbb-1111-4111-8111-111111111111'
+const line = nextEpisodeLine(parent, 'fynn')
+const event = secondEpisodeLink(child, 'fynn', { ...line, script: 'never logged' })
+assert.deepEqual({ ...event }, { episode_number: 2, video_id: child, parent_video_id: parent })
+for (const [id, lead, link] of [
+  [parent.toUpperCase(), 'fynn', line], [child, 'lumi', line], [child, 'fynn', undefined],
+  [child, 'fynn', { ...line, root: ref }], [child, 'fynn', nextEpisodeLine(child, 'fynn', line)],
+  ['bad id', 'fynn', line], [child, 'fynn', { ...line, part: 1 }],
+]) assert.equal(Object.keys(secondEpisodeLink(id, lead, link)).length, 0)
+console.log('Cartoon plans, checkout routing, owner, expiry and second episode OK')

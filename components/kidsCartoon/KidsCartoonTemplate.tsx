@@ -18,7 +18,7 @@ import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
 import CartoonSequel from './CartoonSequel'
 import { cartoonMemory, nextCartoonDraft, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
 import SeriesPlanner from './SeriesPlanner'
-import { nextEpisodeLine, rememberEpisode, type EpisodeLine, readSeries, savedSeries, removeGuestSeries, storedSeries, storeSeries, episodeIdea, startSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
+import { nextEpisodeLine, rememberEpisode, secondEpisodeLink, type EpisodeLine, readSeries, savedSeries, removeGuestSeries, storedSeries, storeSeries, episodeIdea, startSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
@@ -296,7 +296,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
 
   const [reference, setReference] = useState('')
   const [restored, setRestored] = useState(false)
-  const [plansOpen, setPlansOpen] = useState(false)
+  const [planOwner, setPlanOwner] = useState<string | null>(null)
   useEffect(() => {
     if (actor === undefined) return
     let active = true
@@ -401,7 +401,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           if (!alive.current || typeof data?.cartoon_plan !== 'boolean') return
           setSemPlano(!data.cartoon_plan)
           setFilmeGratis(data.free_film === true)
-          if (data.cartoon_plan) setPlansOpen(false)
+          if (data.cartoon_plan) setPlanOwner(null)
         }).catch(() => {})
     }
     window.addEventListener('pageshow', onResume)
@@ -498,18 +498,28 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     keepForPlans()
     void trackEvent('kids_cartoon_plans_clicked', { credits: cost, balance, duration, surface: 'form' })
     if (actor && semPlano && !visitante) {
-      setPlansOpen(true)
+      setPlanOwner(actor)
       return
     }
     window.location.assign(plansHref)
   }
 
+  // The story or render request can finish before the initial plan lookup.
+  // Only an explicit plan refusal should open the chooser. Never retry the order.
+  function showRequiredPlans(resume: 'idle' | 'review') {
+    setSemPlano(true)
+    setStage(resume)
+    setError(null)
+    setNeedPlans(false)
+    if (actor && !visitante) setPlanOwner(actor)
+  }
+
   function dismissPlans() {
-    setPlansOpen(false)
+    setPlanOwner(null)
     if (editorCheckoutHref() === '/create/cartoon?resume=1&draft=' + reference) clearEditorCheckout()
   }
 
-  const planDialog = plansOpen && actor && semPlano && !visitante ? (
+  const planDialog = actor && planOwner === actor && semPlano && !visitante ? (
     <CartoonPlanDialog
       character={char} duration={duration} compareHref={plansHref}
       story={(stage === 'review' || stage === 'failed' ? script.trim() : '') || idea.trim() || KIDS_IDEAS.find(item => item.id === ideaId)?.[ideaLang] || ''}
@@ -545,7 +555,10 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         body: JSON.stringify({ character, language, duration: dur, idea: idea.trim(), ideaId, ...voiceModeFields('narrator') }),
       })
       const data = await res.json().catch(() => ({})) as { script?: string; caption?: string; error?: string; reason?: string }
-      if (data.reason === 'kids_plan_required') { setSemPlano(true); setError(data.error ?? null); setStage('idle'); return } // KINEO-CARTOON-SO-PLANO-0411 — a tela ainda não sabia; o servidor sabe
+      if (data.reason === 'kids_plan_required') {
+        showRequiredPlans(canRestoreReview ? 'review' : 'idle')
+        return
+      }
       if (!res.ok || !data.script) { setError(data.error ?? 'Something went wrong. Nothing was charged — please try again.'); setStage(canRestoreReview ? 'review' : 'idle'); return }
       setScript(data.script); setCaption(data.caption ?? ''); setStage('review')
       void trackEvent('kids_cartoon_story_ready', { character, language, duration: dur, idea_id: ideaId })
@@ -600,7 +613,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       }
       const msg = typeof data.error === 'string' ? data.error : null
       if (data.reason === 'kids_plan_required') {
-        setSemPlano(true); setStage('review'); setError(null); return
+        showRequiredPlans('review')
+        return
       }
       if (res.status === 402) {
         // credits_held_by_render: o saldo está preso num filme que ainda volta sozinho — pedir compra aqui seria o defeito de 15/08.
@@ -724,7 +738,10 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           }
           setVideoUrl(s.data.final_video_url); setComposePct(100); setStage('done')
           try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* nada */ }
-          void trackEvent('kids_cartoon_ready', { character: r.character, language: r.language, duration: r.duration, ms: Date.now() - r.startedAt })
+          void trackEvent('kids_cartoon_ready', {
+            character: r.character, language: r.language, duration: r.duration, ms: Date.now() - r.startedAt,
+            ...(actor && r.ownerId === actor ? secondEpisodeLink(s.data.video_id, r.character, r.line) : {}),
+          })
           return
         }
         if (s.ok && s.data.phase === 'failed') { save(null, r.character); fail(typeof s.data.error === 'string' ? s.data.error : 'The cartoon failed. Any credits taken are returned automatically.', 'compose_failed'); return }
