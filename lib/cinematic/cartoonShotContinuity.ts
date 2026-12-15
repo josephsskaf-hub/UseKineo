@@ -33,6 +33,11 @@ const verbs = vocabulary([
   'lifts|ergue|eleva|soulève|hebt', 'lowers|abaixa|baja|abaisse|senkt',
   'picks up|recolhe|recoge|ramasse', 'puts down|posa|dépose',
 ])
+const editorVerbs = vocabulary([
+  'opens|opened|abriu|abrió', 'closes|closed|shuts',
+  'lifts|lifted|levanta|levantou|levantó', 'lowers|lowered|baixou|abaixou|bajó',
+  'picks up|picked up|pega|pegou|recogió', 'puts down|put down|pousa|pousou|solta|suelta',
+])
 const opposites = new Map<string, string>()
 for (const [a, b] of [['opens', 'closes'], ['lifts', 'lowers'], ['picks up', 'puts down']]) {
   opposites.set(a, b)
@@ -125,6 +130,55 @@ function isolatedDrift(visuals: readonly string[], lines: readonly string[], out
   }
   // Repeated colour changes can be intentional. Never shift the change to a later shot.
   return diverging === 1
+}
+
+// The visual plan is generated, but the dedicated editor has already confirmed
+// the exact narration. Limit edits to the selected, named lead. Only recognized
+// values can reach an image prompt, never a slice of the customer's text.
+const wears = new RegExp('^([a-z]+) (?:now )?(?:wears|puts on|changes into) ' + article +
+  '(' + colors + ') (' + clothing + ')[.!]?$')
+
+function garmentChoice(color: string, garment: string) {
+  return {
+    garment,
+    description: color + ' ' + garment,
+    pattern: new RegExp('\\b(?:' + colors + ') ' + garment + '\\b', 'i'),
+  }
+}
+
+export function alignEditorBeats(shots: readonly string[], speech: readonly string[], name: string) {
+  const lead = normalize(name)
+  let outfit: ReturnType<typeof garmentChoice> | undefined
+  return shots.map((visual, i) => {
+    const core = subject(visual)
+    const line = normalize(speech[i].trim())
+    const prop = propInsert(core)
+    if (prop && prop === propInsert(line)) return { visual, onlyObject: true, outfit: undefined }
+
+    const seen = action.exec(core)
+    const said = action.exec(line)
+    const standalone = wears.exec(line)
+    const named = said?.[1] === lead && items.has(said[6])
+    const verb = named ? verbs.get(said[4]) ?? editorVerbs.get(said[4]) : undefined
+    const hasAction = named && (verb || /^(?:finds|holds|sees|carries)$/.test(said[4]))
+    if (standalone?.[1] === lead) {
+      outfit = garmentChoice(standalone[2], standalone[3])
+    } else if (hasAction && said[2]) {
+      outfit = garmentChoice(said[2], said[3])
+    } else if (!hasAction) {
+      // Do not carry a costume across a possible exchange or another owner.
+      outfit = undefined
+    }
+
+    if (seen?.[1] === lead && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
+        verb && verb === opposites.get(seen[4])) {
+      visual = visual.replace(new RegExp(' ' + seen[4] + ' ', 'i'), ' ' + verb + ' ')
+    }
+    if (outfit && (seen?.[1] === lead && seen[3] === outfit.garment || wears.exec(core)?.[1] === lead)) {
+      visual = visual.replace(outfit.pattern, outfit.description)
+    }
+    return { visual, onlyObject: false, outfit }
+  })
 }
 
 export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean, requested: ReadonlySet<string>): void {

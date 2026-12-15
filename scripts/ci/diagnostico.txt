@@ -3,6 +3,7 @@
 # sem stub / pede PGlite). Consertado e verde 5 vezes seguidas → pode subir para scripts/ci/portao.txt.
 node scripts/test-cartoon-15-timed-shots.mjs
 node scripts/test-cartoon-shot-continuity-1512.mjs
+node scripts/test-cartoon-editor-1512.mjs
 node scripts/test-cartoon-paid-15.mjs
 node scripts/test-cartoon-long-continuity.mjs
 node scripts/test-durations-3045.mjs

@@ -1,0 +1,70 @@
+import { alignEditorBeats } from '../cinematic/cartoonShotContinuity'
+import { semMolduraParaKling4 } from '../cinematic/cenaKling4'
+import { NO_READABLE_TEXT_SUFFIX } from '../cinematic/sceneStyle'
+import { scriptVisualMarkers } from '../scriptParser'
+import { fraseDaAncora, KIDS_SAFE_SCENE_SUFFIX, KIDS_STYLE_ANCHOR, prefixoDoProtagonista, type AncoraDoDesenho, type KidsCharacter } from './kidsCartoon'
+
+type EditorInput = {
+  seconds: number
+  literal: boolean
+  voice: unknown
+  approved: unknown
+  original: unknown
+  plan: readonly unknown[]
+  lines: readonly string[]
+  lead: KidsCharacter
+  anchor: AncoraDoDesenho
+}
+
+const spaces = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ')
+
+// In the dedicated editor "verbatim" protects the approved narration. The
+// pictures are still generated unless the author supplied visual instructions.
+// Never guess which beat owns an edit after a split, merge, trim or translation.
+export function protectEditorCartoon15(shots: readonly string[], input: EditorInput): readonly string[] {
+  const { seconds, literal, voice, approved, original, plan, lines, lead, anchor } = input
+  if (seconds !== 15 || !literal || voice !== 'narrator' || typeof approved !== 'string' ||
+      !Array.isArray(plan) || plan.length || (original != null && typeof original !== 'string') ||
+      shots.length < 1 || shots.length > 6 || shots.length !== lines.length ||
+      lines.some(s => typeof s !== 'string' || !s.trim()) || spaces(lines.join(' ')) !== spaces(approved)) return shots
+  if ([approved, original].some(s => typeof s === 'string' &&
+      (scriptVisualMarkers(s).length || /[\[\]{}<>@]|https?:|(?:^|\s)(?:camera|visual|shot|scene|b-roll|cena|plano|imagem|imagem de apoio|image)\s*\d*\s*:/i.test(s)))) return shots
+
+  // Strip only known server wrappers for matching. A stock foreground paragraph
+  // was taking the entire short prompt allowance before a single action fit.
+  const foreground = prefixoDoProtagonista(lead)
+  const continuity = fraseDaAncora(anchor) ?? ''
+  const split = shots.map(shot => {
+    const header = /^Film visual medium: [^.]*\.\s*/.exec(shot)?.[0] ?? ''
+    if (!shot.startsWith(foreground, header.length)) return null
+    let body = shot.slice(header.length + foreground.length)
+    const guests = /^Keep distinct designs: [^.]+\. /.exec(body)?.[0] ?? ''
+    body = body.slice(guests.length)
+    if (!body.startsWith(continuity)) return null
+    body = body.slice(continuity.length)
+    if (!body.trim()) return null
+    // Match on a copy with the stock camera and style instructions removed.
+    // Only a single intact span can be edited in the real prompt.
+    const sample = body.replace(KIDS_SAFE_SCENE_SUFFIX,'').replace(KIDS_STYLE_ANCHOR.suffix,'')
+    const clean = semMolduraParaKling4(sample, KIDS_STYLE_ANCHOR)
+      .replace(NO_READABLE_TEXT_SUFFIX.slice(2),'').replace(/[\s,]+$/, '')
+    const at = body.indexOf(clean)
+    if (!clean || at < 0 || at !== body.lastIndexOf(clean)) return { header, guests, before:'', core:body, after:'' }
+    return { header, guests, before:body.slice(0,at), core:clean, after:body.slice(at+clean.length) }
+  })
+  if (split.some(s => !s)) return shots
+  const beats = alignEditorBeats(split.map(s => s!.core), lines, lead.name)
+  return split.map((part, i) => {
+    const { header, guests, before, after } = part!
+    const { visual, onlyObject, outfit } = beats[i]
+    if (onlyObject && !guests) return header + before + visual + after
+    // A deliberate wardrobe choice is local to this shot, never to the catalog.
+    const sheet = outfit ? lead.sheet.replace(outfit.pattern, outfit.description) : lead.sheet
+    const lock = outfit && anchor.nucleoObjeto === outfit.garment
+      ? fraseDaAncora({ ...anchor, objeto: null }) ?? '' : continuity
+    const pose = 'Lead character: ' + sheet + '. '
+    const extra = (guests + lock).trim()
+    const core = visual + (extra ? (/[.!?]$/.test(visual) ? ' ' : '. ') + extra : '')
+    return header + pose + before + (after.startsWith(',') ? core.replace(/\.$/, '') : core) + after
+  })
+}

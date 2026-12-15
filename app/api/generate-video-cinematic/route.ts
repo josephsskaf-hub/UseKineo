@@ -237,6 +237,7 @@ import { looksLikeInstruction } from '@/lib/momentumTopic'
 import { checkAiRenderDailyCap, AI_RENDER_CAP_MESSAGE } from '@/lib/aiRenderCircuitBreaker'
 import { parseUserScript } from '@/lib/scriptParser'
 import { cartoonShotPolicy } from '@/lib/cinematic/cartoonShotContinuity'
+import { protectEditorCartoon15 } from '@/lib/kidsCartoon/editorContinuity'
 import { condensarRoteiroDaIa1112, cabeNasGuardasCurtas1112, IA_ESTRUTURA_SEM_RECUSA_1112_EVENTO, IA_ESTRUTURA_SEM_RECUSA_1112_VERSAO } from '@/lib/cinematic/iaEstruturaSemRecusa1112' // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
 import { temMarcaDeBusca, REGRA_DA_PISTA } from '@/lib/cinematic/pistaNaoManda' // KINEO-PISTA-NAO-MANDA-0411
 import { REGRA_DA_PISTA_CLIMA_2511 } from '@/lib/cinematic/pistaNaoManda' // KINEO-PLANO-SEM-LUGAR-2511 (A)
@@ -8112,6 +8113,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const primeiroPlano = scenes.map((s) => s.aiPrompt || s.stockSearchQuery || s.description || '').find((v) => v.trim()) ?? '' // KINEO-DESENHO-LEO-0111 — história em outra língua sem tradução: vale o 1º plano (inglês)
       const ancoraDesenho = ancoraDaHistoria(`${historiaIngles} ${primeiroPlano}`) // KINEO-DESENHO-LEO-0111
       for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = travarDesenhoInfantil(classicScenePrompts[i], { personagem: desenhoInfantil.personagem, ancora: ancoraDesenho, historia: `${historiaIngles} ${primeiroPlano}` }) // KINEO-DESENHO-LEO-0111
+      if (typeof protectEditorCartoon15 === 'function' && duration === 15 && styleAnchor.look === 'animated3d') {
+        const protectedShots = protectEditorCartoon15(classicScenePrompts, {
+          seconds: duration, literal: verbatimDoCliente2011, voice: (body as { voice_mode?: unknown }).voice_mode,
+          approved: body.prompt, original: body.original_idea, plan: planScenes,
+          lines: scenes.map(s => s.voiceover ?? ''), lead: desenhoInfantil.personagem, anchor: ancoraDesenho,
+        })
+        if (protectedShots !== classicScenePrompts) classicScenePrompts.splice(0, classicScenePrompts.length, ...protectedShots)
+      }
       console.log(`[cinematic] KINEO-DESENHO-LEO: protagonista=${desenhoInfantil.personagem.name} em ${classicScenePrompts.length} cena(s) · objeto=${ancoraDesenho.objeto ?? '-'} · cenário=${ancoraDesenho.cenario ?? '-'} · estação=${ancoraDesenho.estacao ?? '-'}`) // KINEO-DESENHO-LEO-0111
     } // KINEO-DESENHO-LEO-0111
     if (wantsKling) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = limitarPromptDoFilmeKling25(classicScenePrompts[i], i) // KINEO-QUALIDADE-TODOS-MOTORES-2910 — final still and clip share the provider-safe prompt.
