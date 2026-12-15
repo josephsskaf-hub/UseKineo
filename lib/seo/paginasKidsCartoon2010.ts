@@ -10,7 +10,7 @@
 export const PAGINAS_KIDS_MARK = 'KINEO-BEBE-QUE-FALA-2010'
 export const PAGINAS_KIDS_BASE = 'https://www.usekineo.com'
 export const PAGINAS_KIDS_REVIEWED_ISO = '2026-10-20'
-export const CARTOON_CAST_REVIEWED_ISO = '2026-12-12'
+export const CARTOON_CAST_REVIEWED_ISO = '2026-12-14'
 export const KIDS_EN_PATH = '/ai-kids-cartoon-videos'
 export const KIDS_PT_PATH = '/desenho-infantil-3d-com-ia'
 export const PAGINAS_KIDS_PATHS: readonly string[] = [KIDS_EN_PATH, KIDS_PT_PATH]

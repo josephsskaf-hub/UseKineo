@@ -20,7 +20,7 @@
 }
 .toon-cast {
   display: grid;
-  grid-template-columns: repeat(5,minmax(0,1fr));
+  grid-template-columns: repeat(6,minmax(0,1fr));
   gap: 5px;
   padding: 10px 5px 8px;
   margin-bottom: 12px;
@@ -124,4 +124,42 @@
 @media(prefers-reduced-motion:no-preference){
   .toon-cast img{transition:transform .22s ease}
   .toon-cast button:is(:hover,[aria-pressed=true]) img {transform:scale(1.06)}
+}
+
+/* The first five fit beside one entry to the full cast on a phone. */
+.cx-area .toon-cast button {min-width:0; overflow-wrap:anywhere}
+.cx-area .toon-cast img,.toon-more span {width:clamp(35px,10.4vw,54px);height:clamp(35px,10.4vw,54px);flex:none}
+.toon-more span {display:grid;place-items:center;color:var(--toon-accent);border:1px solid var(--toon-line);border-radius:50%;background:color-mix(in srgb,var(--toon-accent) 8%,transparent)}
+.toon-more:hover span {border-color:var(--toon-accent)}
+@media(min-width:960px){.cx-area[data-cartoon-world] .toon-more span{width:56px;height:56px}}
+@media(max-width:389px){.cx-area .toon-cast{gap:2px;padding-inline:2px}.cx-area .toon-cast button{font-size:11px}}
+.cx-area .toon-gallery {width:min(880px,96vw);padding:0;max-width:none;max-height:none;margin:auto;border:1px solid #ffffff30;border-radius:24px;background:#0d121c;color:#fff;overflow:hidden;box-shadow:0 22px 90px #000a;text-align:left}
+.toon-gallery::backdrop {background:#04070cdf;backdrop-filter:blur(8px)}
+.toon-gallery[open]{display:flex;flex-direction:column;max-height:90dvh}
+.toon-gallery header {display:flex;align-items:center;justify-content:space-between;padding:16px 24px 12px;gap:8px;border-bottom:1px solid #ffffff20}
+.toon-gallery h2{color:#fff;margin:0;font:normal clamp(23px,3.6vw,35px)/1.15 Georgia,serif;letter-spacing:-.04em}
+.toon-gallery header button{cursor:pointer;flex:none;background:#ffffff0e;color:#fff;width:40px;height:40px;border:1px solid #ffffff38;border-radius:50%;font:24px/1 Arial}
+.toon-grid-scroll {overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 24px 30px}
+.toon-gallery h3 {text-transform:uppercase;font:800 11px/1.3 var(--font-sans,system-ui);letter-spacing:.16em;color:#ffca84;margin:22px 0 12px}
+.toon-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.toon-grid button {display:block;position:relative;padding:0;cursor:pointer;isolation:isolate;background:#202937;border-radius:16px;overflow:hidden;aspect-ratio:1;border:0;min-width:0}
+.toon-grid button::after {content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 1px #ffffff25;background:linear-gradient(transparent 46%,#080b13e6 100%);border-radius:inherit}
+.toon-grid button:is(:hover,[aria-pressed=true])::after {box-shadow:inset 0 0 0 3px #ffbd60}
+.toon-gallery button:focus-visible {outline:3px solid #ffdba1; outline-offset:2px}
+.toon-grid button img {width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.toon-grid button strong {font:750 clamp(12px,1.3vw,16px)/1.15 var(--font-sans,system-ui);position:absolute;bottom:10%;left:8%;color:#fff;z-index:1;text-shadow:0 1px 5px #000}
+.cx-area .film-ref.toon-portrait {isolation:isolate;padding:0;margin:0;position:relative;overflow:hidden;border-radius:20px;background:#0e1621;cursor:default}
+.toon-portrait img {position:absolute;inset:0;display:block;object-fit:cover;object-position:center 43%;width:100%;height:100%}
+.toon-portrait figcaption {position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:6%;color:#fff;background:linear-gradient(180deg,transparent 40%,#080e18cf 100%);text-align:left;text-shadow:0 2px 12px #0009}
+.toon-portrait strong {font:normal clamp(39px,5.8vw,100px)/1.04 Georgia,serif;letter-spacing:-.045em}
+.toon-portrait span {font:800 10px/1.3 var(--font-sans,system-ui);letter-spacing:.15em;text-transform:uppercase;padding:7px 11px;position:absolute;top:6%;border-radius:18px;background:#08111cb5}
+.toon-portrait em {font:italic clamp(16px,1.9vw,29px)/1.22 Georgia,serif;color:#ffdfab}
+@media(max-width:640px){
+  .toon-gallery header{padding:12px}
+  .toon-grid-scroll{padding:0 12px 22px}
+  .toon-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .toon-grid button strong{font-size:clamp(10px,3vw,14px)}
+  .cx-area .film-ref.toon-portrait{border-radius:0 0 18px 18px}
+  .toon-portrait figcaption {padding:4%;background:linear-gradient(60deg,#050d1ec7,transparent 65%)}
+  .toon-portrait span{font-size:8px}
 }

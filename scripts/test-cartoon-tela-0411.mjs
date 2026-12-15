@@ -33,6 +33,7 @@ function carregador({ mocks = {}, mutar = {} } = {}) {
   const carrega = (nome, pai = ROOT) => {
     if (Object.hasOwn(mocks, nome)) return mocks[nome]
     if (nome === 'react') return React
+    if (nome.endsWith('.css') && nome.startsWith('.')) { fs.accessSync(path.resolve(pai,nome)); return {} } // CSS importado por efeitos visuais, validado no navegador
     if (nome === '@/components/billing/BuyCreditsEntry') return { __esModule: true, default: () => null } // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — o "Buy credits" tem guardião próprio
     if (nome === '@/components/billing/SubscriberUpgradeNudge') return { __esModule: true, default: () => null } // KINEO-RECARGA-DESENHO-1211 — o aviso do assinante (react-dom/portal) tem guardião próprio; aqui só a tela do desenho
     if (nome === 'next/link') return { __esModule: true, default: ({ children, href, className }) => React.createElement('a', { href, className }, children) }
@@ -263,7 +264,9 @@ async function provaDaPagina(mutar = {}) {
       actor, visitante, coraAllowed: false, personagemInicial: undefined, ideiaInicial: textoInicial, crypto: { randomUUID: () => ref },
       planSeries: true, readSeries: carregador({ mutar })('lib/kidsCartoon/seriesPlan.ts').readSeries,
       window: { location: { search: publicDraft ? '?volta=1&draft=' + ref : '' } },
-      URLSearchParams, readCartoonReturn: () => null,
+      URLSearchParams, readCartoonReturn: () => null, sceneArrival: { current: null },
+      transferredScript: carregador({ mutar })('lib/kidsCartoon/nextScene.ts').transferredScript,
+      forgetGuestCartoon(value) { assert.equal(value, ref) },
       setReference() {}, setRestored(v) { restored = v }, setError(v) { error = v },
       readMediaDraft: async (surface, owner) => { draftReads++; if (surface !== 'cartoon' || owner !== CLIENTE.id) throw Error(surface); return { fields: { idea: 'História do editor público' } } },
       lerRascunhoDoDesenho: owner => owner === CLIENTE.id ? { idea: 'Minha história já editada' } : null,
@@ -289,9 +292,9 @@ function provaDaTela(mutar = {}) {
   const pos = (s) => h.indexOf(s)
   exige(pos('data-kineo="kids-personagem"') > 0 && pos('data-kineo="kids-personagem"') < pos('data-kineo="kids-ideia"') && pos('data-kineo="kids-ideia"') < pos('data-kineo="kids-mais-opcoes"') && pos('data-kineo="kids-mais-opcoes"') < pos('data-kineo="kids-botao"') && pos('data-kineo="kids-botao"') < pos('data-kineo="kids-previa"'), 'ordem: personagem, ideia, mais opções, botão, prévia')
   // o personagem é a estrela
-  const elenco = ['leo', 'mia', 'dino', 'pip', 'bibi', 'ollie', 'preta', 'guilhermina', 'amora', 'lumi', 'fynn', 'nori', 'tico', 'pipa']
+  const elenco = ['leo', 'mia', 'dino', 'pip', 'bibi', 'ollie', 'preta', 'guilhermina', 'amora', 'lumi', 'fynn', 'nori', 'tico', 'pipa', 'zuri', 'kiko', 'nina', 'orbit', 'yara', 'miso', 'bento', 'lila', 'theo', 'nimbo']
   const nomes = [...h.matchAll(/data-kids-character="([^"]+)"/g)].map(m => m[1])
-  exige(nomes.length === elenco.length && elenco.every(id => nomes.includes(id)) && (h.match(/class="kkc-face"/g) ?? []).length === elenco.length, 'os 14 personagens públicos com retrato')
+  exige(nomes.length === elenco.length && elenco.every(id => nomes.includes(id)) && (h.match(/class="kkc-face"/g) ?? []).length === elenco.length, 'os 24 personagens públicos com retrato')
   exige(/name="kkc-character"/.test(h), 'personagem é escolha única')
   const css = ler(CSS)
   exige(/\.kkc \.ace-faces\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/.test(css) && /\.kkc \.ace-radio img\{aspect-ratio:1\/1/.test(css), 'retratos grandes: 5 por linha, quadrados, maiores que os 6 pequenos do anúncio')

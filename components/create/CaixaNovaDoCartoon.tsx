@@ -302,7 +302,12 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     {siteNovoActive && !world && !revisando && <FundoDeCinema />}
     <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="cartoon" showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} />{signedIn && <CreateNavConta />}</header>
     <div className="cx-area" data-cartoon-world={world?.id} data-film-reference={world?.id}>
-      {world && <FilmReferencePlayer key={world.id} film={{
+      {world && !('example' in world) && <figure className="film-ref toon-portrait" key={world.id} data-portrait={world.id}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={k.char.portrait} alt={k.char.kind.en} />
+        <figcaption><span>Character portrait</span><strong>{k.char.name}</strong><em>{world.title}</em></figcaption>
+      </figure>}
+      {world && 'example' in world && <FilmReferencePlayer key={world.id} film={{
         id: world.id, title: world.title, poster: k.char.portrait,
         src: k.char.portrait.replace('/posters/', '/previews/').replace(/\.webp$/, '.mp4'),
       }} />}

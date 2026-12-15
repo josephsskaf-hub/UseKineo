@@ -57,7 +57,8 @@ export function isKidsCartoonDuration(raw: unknown): raw is KidsCartoonDuration 
 }
 
 // ── os personagens fixos (descrição canônica em inglês: é ela que vai em TODA cena) ─────────────────────────────
-export type KidsCharacterId = 'leo' | 'mia' | 'dino' | 'pip' | 'bibi' | 'ollie' | 'preta' | 'guilhermina' | 'amora' | 'cora' | 'lumi' | 'fynn' | 'nori' | 'tico' | 'pipa' // KINEO-BULDOGUES-PERSONAGENS-3010
+export type KidsCharacterId = 'leo' | 'mia' | 'dino' | 'pip' | 'bibi' | 'ollie' | 'preta' | 'guilhermina' | 'amora' | 'cora' | 'lumi' | 'fynn' | 'nori' | 'tico' | 'pipa'
+  | 'zuri' | 'kiko' | 'nina' | 'orbit' | 'yara' | 'miso' | 'bento' | 'lila' | 'theo' | 'nimbo' // KINEO-BULDOGUES-PERSONAGENS-3010
 export interface KidsCharacter {
   id: KidsCharacterId
   /** O nome (igual em toda língua: é ele que o escritor usa e que a cena reconhece). */
@@ -138,6 +139,26 @@ export const KIDS_CHARACTERS: readonly KidsCharacter[] = [
     sheet: 'Tico, a little round snowman with a short carrot nose, two black buttons, twig arms, a red scarf and a blue umbrella, 3D cartoon character' },
   { id: 'pipa', name: 'Pipa', kind: { en: 'Pumpkin in a hat', pt: 'Abóbora de chapéu', es: 'Calabaza con sombrero' }, portrait: '/posters/home-card-novo-pumpkin.webp',
     sheet: 'Pipa, a smiling round orange pumpkin with brown eyes, small black boots and a tall bent charcoal hat with a red band, 3D cartoon character' },
+  { id: 'zuri', name: 'Zuri', kind: { en: 'Jaguar cub', pt: 'Filhote de onça', es: 'Cachorra de jaguar' }, portrait: '/kids-cartoon/originals/zuri.webp',
+    sheet: 'Zuri, a small black jaguar cub with faint rosettes, round ears, golden eyes and a single red neckerchief, 3D cartoon character' },
+  { id: 'kiko', name: 'Kiko', kind: { en: 'Macaw pilot', pt: 'Arara piloto', es: 'Guacamayo piloto' }, portrait: '/kids-cartoon/originals/kiko.webp',
+    sheet: 'Kiko, a cobalt blue and sunflower yellow macaw with a curved charcoal beak and round copper flight goggles on the forehead, 3D cartoon character' },
+  { id: 'nina', name: 'Nina', kind: { en: 'River otter', pt: 'Lontra do rio', es: 'Nutria de río' }, portrait: '/kids-cartoon/originals/nina.webp',
+    sheet: 'Nina, a small chestnut river otter with a cream muzzle, dark eyes, a clover-green knit cap and a pearly spiral seashell, 3D cartoon character' },
+  { id: 'orbit', name: 'Orbit', kind: { en: 'Mail robot', pt: 'Robô carteiro', es: 'Robot cartero' }, portrait: '/kids-cartoon/originals/orbit.webp',
+    sheet: 'Orbit, a round tangerine delivery robot with two glowing teal eyes on a black screen face, a single crooked antenna and a brown mail satchel, 3D cartoon character' },
+  { id: 'yara', name: 'Yara', kind: { en: 'Inventor', pt: 'Inventora', es: 'Inventora' }, portrait: '/kids-cartoon/originals/yara.webp',
+    sheet: 'Yara, a young Black girl with two curly puff buns, turquoise hair ties and lilac overalls over an orange shirt, 3D cartoon character' },
+  { id: 'miso', name: 'Miso', kind: { en: 'Baker kitten', pt: 'Gatinho padeiro', es: 'Gatito panadero' }, portrait: '/kids-cartoon/originals/miso.webp',
+    sheet: 'Miso, a ginger tabby kitten with an ivory muzzle, three dark forehead stripes, a small white chef hat and a red apron, 3D cartoon character' },
+  { id: 'bento', name: 'Bento', kind: { en: 'Armadillo explorer', pt: 'Tatu explorador', es: 'Armadillo explorador' }, portrait: '/kids-cartoon/originals/bento.webp',
+    sheet: 'Bento, a little armadillo with a terracotta segmented shell, a peach snout, a turquoise scarf and a bronze compass, 3D cartoon character' },
+  { id: 'lila', name: 'Lila', kind: { en: 'Pink axolotl', pt: 'Axolote rosa', es: 'Ajolote rosa' }, portrait: '/kids-cartoon/originals/lila.webp',
+    sheet: 'Lila, a small pink axolotl with dark eyes, three coral feathered gills on each side of the head and a gold star clip above one eye, 3D cartoon character' },
+  { id: 'theo', name: 'Theo', kind: { en: 'Stargazer', pt: 'Observador de estrelas', es: 'Observador de estrellas' }, portrait: '/kids-cartoon/originals/theo.webp',
+    sheet: 'Theo, a young East Asian boy with short tousled black hair, round blue glasses, a mustard yellow winter jacket and a small brass telescope, 3D cartoon character' },
+  { id: 'nimbo', name: 'Nimbo', kind: { en: 'Cloud sprite', pt: 'Nuvem de botas', es: 'Nube con botas' }, portrait: '/kids-cartoon/originals/nimbo.webp',
+    sheet: 'Nimbo, a tiny round golden yellow cloud sprite with brown eyes, a single rainbow curl on top and shiny red rain boots, 3D cartoon character' },
 ]
 export const KIDS_CHARACTER_IDS: readonly KidsCharacterId[] = KIDS_CHARACTERS.map((c) => c.id)
 const FOUNDER_CHARACTERS = [...KIDS_CHARACTERS, CORA]
@@ -314,6 +335,16 @@ export const KIDS_CHARACTER_TIPO: Record<KidsCharacterId, { tipo: 'humano' | 'an
   nori: { tipo: 'animal', genero: null },
   tico: { tipo: 'criatura', genero: null },
   pipa: { tipo: 'criatura', genero: null },
+  zuri: { tipo: 'animal', genero: null },
+  kiko: { tipo: 'animal', genero: null },
+  nina: { tipo: 'animal', genero: null },
+  orbit: { tipo: 'criatura', genero: null },
+  yara: { tipo: 'humano', genero: 'woman' },
+  miso: { tipo: 'animal', genero: null },
+  bento: { tipo: 'animal', genero: null },
+  lila: { tipo: 'animal', genero: null },
+  theo: { tipo: 'humano', genero: 'man' },
+  nimbo: { tipo: 'criatura', genero: null },
 } // KINEO-DESENHO-LEO-0111
 /** A forma de FichaDePersonagem (lib/cinematic/folhaDePersonagem) — espelhada aqui para o módulo seguir puro. */ // KINEO-DESENHO-LEO-0111
 export interface FichaDoDesenho { nome: string; nucleo: string; tipo: 'humano' | 'animal' | 'criatura'; canonica: string; origem: 'autor' | 'deterministica' | 'modelo'; protagonista: boolean; genero: 'man' | 'woman' | null } // KINEO-DESENHO-LEO-0111

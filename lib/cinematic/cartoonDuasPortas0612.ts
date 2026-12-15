@@ -40,6 +40,16 @@ export const CARTOON_NOMES_ELENCO_CASA_0612 = [
   'Nori',
   'Tico',
   'Pipa',
+  'Zuri',
+  'Kiko',
+  'Nina',
+  'Orbit',
+  'Yara',
+  'Miso',
+  'Bento',
+  'Lila',
+  'Theo',
+  'Nimbo',
 ] as const
 
 export type TipoPersonagemCartoon0612 = 'humano' | 'animal' | 'criatura'
@@ -60,6 +70,16 @@ export const CARTOON_TIPO_POR_ID_0612: Record<KidsCharacterId, TipoPersonagemCar
   nori: 'animal',
   tico: 'criatura',
   pipa: 'criatura',
+  zuri: 'animal',
+  kiko: 'animal',
+  nina: 'animal',
+  orbit: 'criatura',
+  yara: 'humano',
+  miso: 'animal',
+  bento: 'animal',
+  lila: 'animal',
+  theo: 'humano',
+  nimbo: 'criatura',
 }
 
 /**
@@ -83,6 +103,16 @@ export const CARTOON_FICHAS_PRONTAS_0612: Readonly<Record<KidsCharacterId, strin
   nori: null,
   tico: null,
   pipa: null,
+  zuri: null,
+  kiko: null,
+  nina: null,
+  orbit: null,
+  yara: null,
+  miso: null,
+  bento: null,
+  lila: null,
+  theo: null,
+  nimbo: null,
 }
 
 /** Porta da chave: 'off' sempre false; 'internal' exige conta da casa exata; 'public' libera para todos. */

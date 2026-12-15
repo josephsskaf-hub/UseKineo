@@ -236,9 +236,9 @@ function provaDosTextos(mutar = {}) {
     const achou = h.match(CLAIM)
     exige(!achou, `página ${lang}: sem a promessa antiga (${achou?.[0] ?? ''})`)
     exige((lang === 'pt' ? /planos pagos/ : /paid plans/).test(h), `página ${lang}: diz que faz parte dos planos pagos`)
-    const elenco = ['leo', 'mia', 'dino', 'pip', 'bibi', 'ollie', 'preta', 'guilhermina', 'amora', 'lumi', 'fynn', 'nori', 'tico', 'pipa']
+    const elenco = ['leo', 'mia', 'dino', 'pip', 'bibi', 'ollie', 'preta', 'guilhermina', 'amora', 'lumi', 'fynn', 'nori', 'tico', 'pipa', 'zuri', 'kiko', 'nina', 'orbit', 'yara', 'miso', 'bento', 'lila', 'theo', 'nimbo']
     const nomes = [...h.matchAll(/data-kids-character="([^"]+)"/g)].map(m => m[1])
-    exige((lang === 'pt' ? /\b14 personagens/ : /\b14 characters/).test(h) && /Guilhermina/.test(h) && nomes.length === elenco.length && elenco.every(id => nomes.includes(id)), `página ${lang}: os 14 personagens públicos`)
+    exige((lang === 'pt' ? /\b24 personagens/ : /\b24 characters/).test(h) && /Guilhermina/.test(h) && nomes.length === elenco.length && elenco.every(id => nomes.includes(id)), `página ${lang}: os 24 personagens públicos`)
     const palavras = P.kidsPageCitation(lang).answer.trim().split(/\s+/).length
     exige(palavras >= 40 && palavras <= 65, `página ${lang}: resposta curta (${palavras} palavras)`)
   }
@@ -339,7 +339,7 @@ const MUTANTES = [
   ['See plans sem guardar o rascunho', TPL, (t) => t.replace('function irAosPlanos() {\n    keepForPlans()', 'function irAosPlanos() {'), provaDaTela, /guarda o rascunho/],
   ['promessa de volta na página', PAGINAS, (t) => t.replace('Cartoons are included in paid plans and use your plan credits; the credit cost', 'Try your first episode free; the credit cost'), provaDosTextos, /sem a promessa antiga|paid plans/],
   ['"currently unavailable" de volta', PAGINAS, (t) => t.replace("'Cartoons are included in paid plans and use your plan credits. There is no separate subscription: see the plans on the pricing page. The credit cost appears before you confirm.'", "'Dedicated offers are currently unavailable.'"), provaDosTextos, /sem a promessa antiga/],
-  ['seis personagens de volta', PAGINAS, (t) => t.replace('using one of ${KIDS_CHARACTERS.length} characters', 'using one of six characters'), provaDosTextos, /sem a promessa antiga|14 personagens públicos/],
+  ['seis personagens de volta', PAGINAS, (t) => t.replace('using one of ${KIDS_CHARACTERS.length} characters', 'using one of six characters'), provaDosTextos, /sem a promessa antiga|24 personagens públicos/],
   ['e-mail de lançamento promete de novo', LANC, (t) => t.replace('Create your cartoon channel with the same character — in paid plans', 'Create your cartoon channel — first episode free'), provaDosTextos, /e-mail de lançamento/],
   ['o cron para o que está na fila', CRON, (t) => t.replace("  if (run.email_sent_at) return false\n", "  if (run.email_sent_at || order.kind === 'sample') return false\n"), provaDaEntrega, /pedido em andamento/],
 ]
