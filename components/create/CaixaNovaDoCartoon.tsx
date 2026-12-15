@@ -232,7 +232,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
         </button>)}
       </div> },
     { id: 'duracao', nome: k.t.duration, icone: ICONE.tempo, valor: `${k.duration} s`,
-      menu: f => <div className="cx-opcoes cx-durations">{KIDS_CARTOON_DURATIONS.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={k.duration === d} data-kids-duration={String(d)} disabled={k.busy} onClick={() => { k.setDuration(d); f() }}><b>{d} s</b><small>{t(d === 15 ? 'One scene' : d === 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
+      menu: f => <div className="cx-opcoes cx-durations">{KIDS_CARTOON_DURATIONS.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={k.duration === d} data-kids-duration={String(d)} disabled={k.busy} onClick={() => { k.setDuration(d); f() }}><b>{d} s</b><small>{t(d === 15 ? 'One scene' : d <= 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
     { id: 'narracao', nome: k.t.language, icone: ICONE.voz, valor: k.languageLabel,
       menu: () => <div className="cx-pilha">
         <label className="cx-rotulo" htmlFor="cx-lingua-desenho">{k.t.language}</label>

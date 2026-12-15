@@ -7,7 +7,7 @@ const { recurringTraits, memoryForShots } = load('lib/cinematic/visualMemory.ts'
 const { aplicarOmni15Nota95_0812: stage } = load('lib/cinematic/omni15Nota95_0812.ts')
 const { montarBlocosOmni0612: plan } = load('lib/cinematic/omniMultiBloco0612.ts')
 const shot = (time,duration) => ({ type:'video',track:2,time,duration,source:'private-asset' })
-for (const n of [15,35,60]) {
+for (const n of [15,30,35,45,60]) {
   const cap = {type:'text',track:5,time:n-0.5,duration:1,text:'word'}
   const title = {...cap,track:9}, voice = {type:'audio',track:4,time:0,duration:n+1}
   const elements = [shot(5,n-5),shot(0,5.1),voice,title,cap]
@@ -27,7 +27,7 @@ for (const n of [15,35,60]) {
 }
 assert.equal(reviewDuration(60,34),'short')
 for (const bad of [null,0,'15',NaN,Infinity]) assert.equal(reviewDuration(15,bad),'unknown')
-assert.equal(reviewTimeline({duration:6,elements:[]},45),null)
+assert.equal(reviewTimeline({duration:6,elements:[]},44),null)
 
 const shots = ['The girl wearing a red hoodie meets a boy wearing a blue hoodie.', 'The boy and the girl run.', 'The girl catches the boy.']
 const beats = ['A race starts.', 'They run.', 'They reach the end.']
@@ -43,7 +43,7 @@ for(const casaExata of [false,true]) for(const look of ['photoreal','animated3d'
   assert.match(header,/girl wearing red hoodie/)
   assert.match(header,/boy wearing blue hoodie/)
 }
-for (const segundosAlvo of [35,60]) {
+for (const segundosAlvo of [30,35,45,60]) {
   const lines = [...beats,'They stop.', 'They wave.', 'They smile.']
   const allShots = [...shots,'The boy waves.', 'The girl waves.', 'The boy and the girl smile.']
   const args={segundosAlvo,casaExata:false,aspecto:'9:16',modo:'public',cenas:lines.map((voiceover,i)=>({prompt:allShots[i],voiceover,seconds:segundosAlvo/6})),narracaoCompleta:lines.join(' ')}
@@ -59,4 +59,4 @@ assert.ok(review>compose.indexOf('source = captionSelection.source')&&review<com
 const delivery=fs.readFileSync('app/api/compose/status/[renderId]/route.ts','utf8')
 const at=delivery.indexOf('const verdict = reviewDuration(ordered, actual)')
 assert.ok(at>delivery.indexOf('await runFree15Gate') && at<delivery.indexOf('const result = await persistCompletedVideo'))
-console.log('PASS · Standard final edit, delivery duration, paired outfits across 15/35/60')
+console.log('PASS · Standard final edit, delivery duration, paired outfits across 15/30/35/45/60')

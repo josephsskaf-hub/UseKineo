@@ -15,11 +15,11 @@ const { despacharOmniMultiBloco0612: send, extrairReferenciasMultiBloco0612: ref
   load('lib/cinematic/omniMultiBlocoDespacho0612.ts')
 const { sceneLinesV2, scoreCoherenceV2, evidenceFromBirth } = load('lib/regua95/coherenceV2.ts')
 const route = readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')
-assert.match(route, /longCartoon = styleAnchor.look === 'animated3d' && \(duration === 35 \|\| duration === 60\) && !privatePair/)
+assert.match(route, /longCartoon = styleAnchor.look === 'animated3d' && isMultiBlockDuration\(duration\) && !privatePair/)
 assert.equal(route.match(/cartoon: longCartoon/g)?.length, 2)
 assert.match(route.slice(route.indexOf('const despachoMultiBloco0612:')), /cartoon: longCartoon,\s+referencias: portaCartoon0612/)
 const standard = publicFilmDurations(supportedDurationsFor('seedance'))
-assert.deepEqual([...standard], [15,35,60])
+assert.deepEqual([...standard], [15,30,35,45,60])
 assert.deepEqual([...k.KIDS_CARTOON_DURATIONS], [...standard])
 for (const seconds of [15,30,35,45,60,90]) {
   const setup = engine => episodeSetup({ engine, seconds, language:'es', aspect:'9:16' })
@@ -53,7 +53,7 @@ function request(seconds, speech, hero='fynn', aspect='9:16', language='en') {
     cenas:speech.map(voiceover => ({ prompt:k.travarDesenhoInfantil('Film visual medium: animated cartoon. ' + voiceover +
       ' Mouth closed, no speaking.', { personagem:lead, ancora:null }), voiceover, seconds:7 })) }
 }
-for (const duration of [15,35,60]) {
+for (const duration of [15,30,35,45,60]) {
   const memory = cartoonMemory({ character:'fynn', script:lines.join(' '), duration, language:'en', captions:false })
   const choices = nextCartoonIdeas(memory, 'en')
   assert.equal(choices.length, 3)
@@ -107,10 +107,11 @@ async function checkEvidence(result, duration) {
   ]) assert.equal(check({ ...probe, prompt }), false)
 }
 
-for (const seconds of [35,60]) {
-  const speech = lines.slice(0, seconds === 60 ? 8 : 5)
+const durations = {30:[15,15], 35:[12,12,11], 45:[15,15,15], 60:[15,15,15,15]}
+for (const seconds of [30,35,45,60]) {
+  const speech = lines.slice(0, Math.ceil(seconds/7.5))
   const args = request(seconds, speech)
-  const expected = seconds === 60 ? [15,15,15,15] : [12,12,11]
+  const expected = durations[seconds]
   const original = await send(args)
   assert.equal(original.ok, true)
   assert.deepEqual([...original.clipSeconds], expected)
@@ -137,6 +138,13 @@ for (const seconds of [35,60]) {
     narracoes:blocos.map(b=>b.narracaoDoBloco) }) })
   assert.ok(revised.prompts.every(p=>p.includes('mint-green') && p.includes('REFERENCES:')))
   assert.match(revised.prompts[0], /golden feather in sunlight/)
+  // A review can keep the complete cast while dropping the shot timeline.
+  const noTiming = await send({ ...args, revisarBlocos1112:async ({blocos}) => ({
+    prompts:blocos.map(b=>b.prompt.replace(/^.*?\), /,'').replace('golden feather','golden feather in sunlight')),
+    narracoes:blocos.map(b=>b.narracaoDoBloco) }) })
+  assert.deepEqual(noTiming.prompts.map(p=>p.split('\n',1)[0]),original.prompts.map(p=>p.split('\n',1)[0]))
+  assert.match(noTiming.prompts[0], /golden feather in sunlight/)
+  await checkEvidence(noTiming, seconds)
   const retry = await send({ ...args, submit:async (input, model) => {
     if (input.image_urls) throw {http:422}
     return submit(input, model)
@@ -164,8 +172,8 @@ for (const [language, intro, kind] of [
   ['es', 'Lumi encuentra a Mia, la ardilla dorada, cerca del puente.', 'ardilla dorada'],
   ['en', 'Lumi meets Mia, the golden squirrel, by the bridge.', 'golden squirrel'],
 ]) {
-  for (const seconds of [35,60]) {
-    const speech = Array.from({length:seconds===60 ? 8 : 5}, (_,i) =>
+  for (const seconds of [30,35,45,60]) {
+    const speech = Array.from({length:Math.ceil(seconds/7.5)}, (_,i) =>
       i === 0 ? intro : 'Lumi follows Mia across the bridge to the garden.')
     const story = request(seconds, speech, 'lumi','9:16',language)
     const guests = ['Lumi','Mia'].map((descricao,i)=>({descricao, url:refs[i].url}))
@@ -223,11 +231,11 @@ for (const lead of catalog) {
       assert.equal(draft.duration, duration)
       continuations++
     }
-    if (duration !== 35 && duration !== 60) continue
-    const speech = Array(duration === 60 ? 8 : 5).fill(script)
+    if (duration === 15) continue
+    const speech = Array(Math.ceil(duration/7.5)).fill(script)
     const film = await send({ ...request(duration, speech, lead.id), referencias:[] })
     assert.equal(film.ok, true)
-    assert.equal(film.posts, duration === 60 ? 4 : 3)
+    assert.equal(film.posts, durations[duration].length)
     for (const prompt of film.prompts) {
       assert.ok(prompt.includes(lead.sheet), lead.id)
       blocks++

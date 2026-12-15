@@ -29,9 +29,9 @@ const {takeHomeFilmIdea}=load('lib/create/homeFilmIdea')
 const {startSeries}=load('lib/kidsCartoon/seriesPlan')
 const {durationOnSwitch,duracoesDoMotor}=load('lib/create/motorOpcional')
 const standard=duracoesDoMotor('seedance',true), kling=duracoesDoMotor('hollywood',true)
-assert.equal(standard.join(),'15,35,60')
+assert.equal(standard.join(),'15,30,35,45,60')
 assert.equal(kling.join(),'15,30,60')
-assert.equal(durationOnSwitch(30,standard),35)
+assert.equal(durationOnSwitch(30,standard),30)
 assert.equal(durationOnSwitch(35,kling),60)
 assert.equal(durationOnSwitch(30,kling),30)
 assert.equal(durationOnSwitch(15,standard),15)
@@ -47,7 +47,7 @@ for (const bad of [{status:'pending'},{generationId:'other'},{response:{...origi
  receipt={...original,...bad}
  assert.equal(await lookForRender(userId,'render'),undefined)
 }
-for(const [quality,engine,supported] of [['cinematic_ai','seedance',[15,35,60]],['cinematic_hollywood','hollywood',[15,30,60]]]){
+for(const [quality,engine,supported] of [['cinematic_ai','seedance',[15,30,35,45,60]],['cinematic_hollywood','hollywood',[15,30,60]]]){
   for(const seconds of [15,30,35,45,60,90]){
    assert.equal(supportsEpisode(engine,seconds),supported.includes(seconds))
    if(!supported.includes(seconds)){assert(!episodeSetup({engine,seconds}));continue}

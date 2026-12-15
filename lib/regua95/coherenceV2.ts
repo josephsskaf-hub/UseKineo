@@ -170,7 +170,7 @@ function completeCuts(rows: string[], duration: number): boolean {
 // No reconstruction from voiceover and no extra evaluation request.
 function timedParts(scenes: CoherenceV2Scene[]): string[][] | null {
   const count = scenes.length
-  if (count !== 3 && count !== 4) return null
+  if (count < 2 || count > 4) return null
   const parts: string[][] = []
   let seconds = 0
   let aspect = ''
@@ -186,7 +186,7 @@ function timedParts(scenes: CoherenceV2Scene[]): string[][] | null {
     parts.push(rows)
     seconds += duration
   }
-  return seconds === (count === 3 ? 35 : 60) ? parts : null
+  return (count === 3 && seconds === 35) || seconds === count * 15 ? parts : null
 }
 
 /** One budget per submitted shot, including the final action. */

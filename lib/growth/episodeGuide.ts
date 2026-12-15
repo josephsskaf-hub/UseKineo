@@ -1,3 +1,4 @@
+import { episodeDurations } from '@/lib/standardDurations'
 import { normalizeAspect } from '@/lib/aspect'
 import { narrationLanguage } from '@/lib/textLanguage'
 import type { EpisodeReviewChoice, EpisodeReviewSetup } from './episodeReview1212'
@@ -15,7 +16,7 @@ export function productForSeries(quality: unknown): EpisodeReviewChoice['engine'
   if (quality === 'cinematic_hollywood' || quality === 'hollywood') return 'hollywood'
 }
 export function supportsEpisode(engine: unknown, seconds: unknown): seconds is number {
-  return typeof seconds === 'number' && (engine === 'seedance' ? [15,35,60] : engine === 'hollywood' ? [15,30,60] : []).includes(seconds)
+  return typeof seconds === 'number' && episodeDurations(engine).includes(seconds)
 }
 
 export function episodeSetup(settings?: EpisodeSettings): EpisodeReviewSetup | undefined {

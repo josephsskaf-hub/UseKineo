@@ -1,3 +1,4 @@
+import { isMultiBlockDuration } from '@/lib/standardDurations'
 import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
 // atrás de chave 'internal', com costura visual contínua, voz única e legenda única no /api/compose].
@@ -669,11 +670,11 @@ export function montarBlocosOmni0612(args: {
 
   // Reconcile before segmentation, not after a sentence is split across blocks.
   // Equal word counts alone do not prove that the script still matches.
-  const aligned = (args.segundosAlvo === 35 || args.segundosAlvo === 60) &&
+  const aligned = isMultiBlockDuration(args.segundosAlvo) &&
     cenasOriginais.every(c => typeof c.voiceover === 'string' && limpaEspaco(c.voiceover)) &&
     limpaEspaco(cenasOriginais.map(c => c.voiceover).join(' ')) === narracaoCompleta
   const lines = cenasOriginais.map(c => c.voiceover)
-  const cartoon = args.segundosAlvo === 35 || args.segundosAlvo === 60 ? args.cartoon : undefined
+  const cartoon = isMultiBlockDuration(args.segundosAlvo) ? args.cartoon : undefined
   // Move only the automatic foreground prefix into conditional cast guidance.
   const visuals = cenasOriginais.map(c => cartoon?.foreground
     ? c.prompt.replace(cartoon.foreground.trim(), '').trim() || c.prompt

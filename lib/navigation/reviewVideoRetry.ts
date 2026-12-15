@@ -26,6 +26,8 @@ export const STUDIO_ENGINE_FOR_QUALITY: Readonly<Record<string, string>> = {
  */
 export function retryDurationFor(engine: string, seconds: number | null | undefined): string | null {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null
+  if ((engine === 'seedance' || engine === 'hollywood') && seconds === 30) return '30'
+  if (engine === 'seedance' && seconds === 45) return '45'
   if (engine === 'seedance' && seconds <= 25) return '15'
   if (seconds <= 50) return '35'
   if (seconds <= 75) return '60'

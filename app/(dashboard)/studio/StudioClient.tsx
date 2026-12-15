@@ -150,7 +150,8 @@ const ENGINE_QUALITY: Record<string, Quality> = {
 // o motor existir nos dois.
 type EngineKey = 'fast' | 'seedance' | 'kling' | 'veo' | 'hollywood' | 'h3' | 'h3max' | 'omni' | 's25' // KINEO-H3MAX-2026-10-13
 // KINEO-DURACOES-CURTAS-2026-09-29 — as durações do seletor (a curta depende do motor: lib/durationByEngine supportedDurationsFor).
-type StudioDuration = 15 | 30 | 35 | 60 | 90 // 30: estrada hollywood (entrega 3)
+import { episodeDurations, STANDARD_DURATIONS } from '@/lib/standardDurations'
+type StudioDuration = 15 | 30 | 35 | 45 | 60 | 90
 
 // KINEO-STUDIO-SPECS-2026-08-17 (fundador: 'so 1080p — as pessoas nao
 // precisam saber a quantidade de clips'): a ficha tecnica interna
@@ -574,6 +575,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     const requestedDuration = Number(sp.get('duration'))
     if (requestedDuration === 35 || requestedDuration === 60 || requestedDuration === 90) {
       setDuration(requestedDuration > MAX_NEW_FILM_SECONDS ? MAX_NEW_FILM_SECONDS : requestedDuration)
+    } else if (e === 'seedance' && (requestedDuration === 30 || requestedDuration === 45)) {
+      setDuration(requestedDuration)
     } else if (requestedDuration === SEEDANCE_SHORT_SECONDS && e === 'seedance') {
       // KINEO-SEEDANCE-15S-2026-09-29 — ?duration=15 só com ?engine=seedance: o 15 s não existe nos outros motores.
       setDuration(SEEDANCE_SHORT_SECONDS)
@@ -590,7 +593,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
         void trackEvent('chatgpt_quickstart_studio_ready', {
           variant: CHATGPT_QUICKSTART_VARIANT,
           input_type: quickstartChoice,
-          duration: requestedDuration === 35 || requestedDuration === 60 || requestedDuration === 90
+          duration: episodeDurations('seedance').includes(requestedDuration) || requestedDuration === 90
             ? requestedDuration
             : null,
           engine: 'seedance',
@@ -772,7 +775,9 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     if (c <= 0 || balance >= c) return null
     // KINEO-DURACOES-CURTAS-2026-09-29 — o degrau desce até as curtas que o card oferece (Seedance 15 com o interruptor dele;
     // Kling 2.5/Veo 15 e hollywood 30/15 com DURACOES_CURTAS_PUBLIC), da maior para a menor.
-    const degraus: readonly StudioDuration[] = key === 'hollywood' && kling4Availability?.paidLive ? [60, 30, 15] : [60, 35, ...curtasDoMotor(key).sort((a, b) => b - a)] as StudioDuration[]
+    const degraus: readonly StudioDuration[] = key === 'seedance'
+      ? STANDARD_DURATIONS.filter(d => d !== 15 || seedance15Ok).reverse()
+      : key === 'hollywood' && kling4Availability?.paidLive ? [60, 30, 15] : [60, 35, ...curtasDoMotor(key).sort((a, b) => b - a)] as StudioDuration[]
     for (const d of degraus) {
       if (d >= duracaoDoCard(key)) continue
       const cost = key === 'hollywood' && kling4Availability?.paidLive ? kling4PaidCredits(d) : creditCostForDuration(ENGINE_QUALITY[key] ?? 'cinematic_ai', true, d)
@@ -809,8 +814,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const reviewOptions = (review || episodeOrigin) && isPublicFilmEngine(engine)
     ? engine === 'hollywood' && (kling4Availability === null || reviewLanguageBlocked || reviewFormatBlocked) ? []
       : publicFilmDurations([...new Set(engine === 'seedance'
-        ? [...(seedance15Ok ? [15] : []), 35, 60]
-        : kling4Availability?.paidLive ? [15, 30, 60] : [...curtasDoMotor(engine), 35, 60])]).sort((a, b) => a - b)
+        ? episodeDurations(engine).filter(d => d !== 15 || seedance15Ok)
+        : kling4Availability?.paidLive ? episodeDurations(engine) : [...curtasDoMotor(engine), 60].filter(d => episodeDurations(engine).includes(d)))]).sort((a, b) => a - b)
     : []
   const reviewSpeech = review && parseUserScript(prompt).narration.trim() ? speechSecondsOfScript(ENGINE_QUALITY[engine], prompt).seconds : 0
   const creditsMissing = balance === null ? 0 : (scriptMode === 'clip' ? CLIP_CREDITS : cost) - balance
@@ -851,9 +856,13 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
 
   function pickStudioEngine(next: EngineKey, seconds?: StudioDuration) {
     if (seconds === undefined || review) userPickedEngineRef.current = true
+    // An explicit engine change must save the same duration as the price card.
+    const requested = seconds ?? duration
+    const selected = next === 'hollywood' && kling4Availability?.paidLive && !episodeDurations(next).includes(requested)
+      ? 60 : requested
     setEngine(next)
-    if (seconds !== undefined) setDuration(seconds)
-    if (review && isPublicFilmEngine(next)) editReview({ engine: next, seconds: seconds ?? duration })
+    if (selected !== duration) setDuration(selected)
+    if (review && isPublicFilmEngine(next)) editReview({ engine: next, seconds: selected })
     setPickerOpen(false)
   }
 
@@ -887,7 +896,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     if (episodeOrigin || !flagsProntas || scriptMode === 'clip' || estrelaLigada) return
     const r = duracaoQueOSaldoPaga({
       atual: duration,
-      opcoes: engine === 'hollywood' && kling4Availability?.paidLive ? [15, 30, 60] : [...publicFilmDurations(curtasDoMotor(engine)), MIN_DURATION_ALL_ENGINES, 60],
+      opcoes: engine === 'seedance' ? episodeDurations(engine).filter(d => d !== 15 || seedance15Ok) : engine === 'hollywood' && kling4Availability?.paidLive ? [15, 30, 60] : [...publicFilmDurations(curtasDoMotor(engine)), MIN_DURATION_ALL_ENGINES, 60],
       saldo: balance,
       paga: contaPaga,
       escolhaExplicita: duracaoExplicitaRef.current === engine,
@@ -1524,7 +1533,9 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
               {engine !== 'seedance' && [...new Set([...curtasDoMotor(engine), ...(duration < MIN_DURATION_ALL_ENGINES && supportedDurationsFor(engine).includes(duration) ? [duration] : [])])].sort((a, b) => a - b).map((d) => (
                 <button key={`curta-${d}`} type="button" className={`pill${duration === d ? ' on' : ''}`} onClick={() => pickStudioDuration(d as StudioDuration)} onClickCapture={marcarEscolhaDeDuracao} title="A short film on this engine">{d}s</button>
               ))}
+              {engine === 'seedance' && <button type="button" className={`pill${duration === 30 ? ' on' : ''}`} onClick={() => pickStudioDuration(30)} onClickCapture={marcarEscolhaDeDuracao}>30s</button>}
               {!(engine === 'hollywood' && kling4Availability?.paidLive) && <button type="button" className={`pill${duration === 35 ? ' on' : ''}`} onClick={() => pickStudioDuration(35)} onClickCapture={marcarEscolhaDeDuracao}>35s</button>}
+              {engine === 'seedance' && <button type="button" className={`pill${duration === 45 ? ' on' : ''}`} onClick={() => pickStudioDuration(45)} onClickCapture={marcarEscolhaDeDuracao}>45s</button>}
               <button type="button" className={`pill${duration === 60 ? ' on' : ''}`} onClick={() => pickStudioDuration(60)} onClickCapture={marcarEscolhaDeDuracao}>60s ⭐</button>
             </div>
             {/* KINEO-STUDIO-DURACAO-SALDO-1510 ▼ — a nota honesta da descida pelo saldo; o caminho do plano continua na tela. */}

@@ -50,8 +50,8 @@ for (const flags of [{plan:'free'}, {plan:'creator_trial'}, {blocked:true}, {ord
 }
 assert.equal(await select({ ...body, voice_mode:'characters' }, {}), 'film_engine_unavailable')
 assert.equal(await select({ ...body, kids_cartoon:undefined }, {}), 'pago')
-for (const duration of [35,60]) assert.equal(await select({ ...body, duration }, {}), 'public')
-for (const duration of [30,45]) assert.match(await select({ ...body, duration }, {}), /duration/)
+for (const duration of [30,35,45,60]) assert.equal(await select({ ...body, duration }, {}), 'public')
+for (const duration of [29,31,44,46,90]) assert.match(await select({ ...body, duration }, {}), /duration/)
 const { portaFatia16s0612 } = load('lib/cinematic/fatia16sSemH30612.ts')
 const paid = { pago:true, desenhoInfantil:true, cartoonNarradoAssinante:true, aspecto:'9:16', filme15s:true, casaExata:false }
 assert.equal(portaFatia16s0612({ ...paid, modo:'off' }), null)

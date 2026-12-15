@@ -80,7 +80,7 @@ export function chipsDoFilme(c: CaixaNaMoldura, advanced: ReturnType<typeof useF
     <button key={rotulo} type="button" className="cx-opcao" aria-pressed={pressed} onClick={aoClicar} {...dado}>{rotulo}</button>
   return [
     { id: 'duracao', nome: 'Length', icone: ICONE.tempo, valor: `${c.duracao} s`,
-      menu: f => <div className="cx-opcoes cx-durations">{c.opcoesDuracao.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={c.duracao === d} data-studio-duration={String(d)} onClick={() => { c.setDuracao(d); f() }}><b>{d} s</b><small>{t(d === 15 ? 'One scene' : [30,35].includes(d) ? 'Short story' : d === 60 ? 'Full episode' : '')}</small></button>)}</div> },
+      menu: f => <div className="cx-opcoes cx-durations">{c.opcoesDuracao.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={c.duracao === d} data-studio-duration={String(d)} onClick={() => { c.setDuracao(d); f() }}><b>{d} s</b><small>{t(d === 15 ? 'One scene' : d <= 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
     { id: 'formato', nome: 'Format', icone: c.formato === '16:9' ? <span style={{display:'flex',transform:'rotate(90deg)'}}>{ICONE.formato}</span> : ICONE.formato, valor: c.formato,
       menu: f => <div className="cx-opcoes">{c.formatos.map(x => opcao(c.formato === x, x, () => { c.setFormato(x); f() }, { 'data-studio-format': x }))}</div> },
     { id: 'narracao', nome: 'Narration', icone: ICONE.voz, valor: linguaCurta(c.lingua) + (c.palavraPorPalavra ? ' · word for word' : ''),

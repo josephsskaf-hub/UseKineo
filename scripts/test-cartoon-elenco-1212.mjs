@@ -27,7 +27,7 @@ const ids = [...legacy, ...leads.map(([id]) => id), ...originals]
 assert.deepEqual(K.cartoonCharacters(false).map(c => c.id), ids)
 assert.deepEqual(K.cartoonCharacters(true).map(c => c.id), [...ids, 'cora'])
 assert.equal(K.kidsCharacter('cora', true)?.portrait, '/api/kids-cartoon/cora-portrait')
-assert.deepEqual(K.KIDS_CARTOON_DURATIONS, [15, 35, 60])
+assert.deepEqual(K.KIDS_CARTOON_DURATIONS, [15, 30, 35, 45, 60])
 assert.ok(K.kidsCartoonOn(K.KIDS_CARTOON_LIVE, false))
 
 // Extract the exported price function and its real import only. The editor itself

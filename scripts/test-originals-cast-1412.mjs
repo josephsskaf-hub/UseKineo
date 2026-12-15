@@ -10,7 +10,7 @@ const { CARTOON_NOMES_ELENCO_CASA_0612, CARTOON_TIPO_POR_ID_0612 } = load('@/lib
 const { duracoesDoMotor } = load('@/lib/create/motorOpcional')
 const { selectedFilmLook } = load('@/lib/cinematic/filmLook2511Server')
 const { pedidoDoStudioSimples } = load('@/lib/growth/studioSimples')
-const requested = [15,30,35,45,60]
+const requested = [15,29,30,35,45,46,60,90]
 const all = K.cartoonCharacters(false)
 assert.equal(all.length,24)
 assert.equal(new Set(all.map(c=>c.name)).size,all.length)
@@ -36,7 +36,7 @@ for (const actor of all) {
   for(const duration of requested) for(const language of ['de','en','es','pt','fr','it']) {
     for(const path of world?.paths ?? [{idea:'finds a glowing stone beside a stream.'}]){
       const v=K.validateKidsCartoonRequest({character:actor.id,duration,language,idea:path.idea})
-      if (![15,35,60].includes(duration)){
+      if (![15,30,35,45,60].includes(duration)){
         assert.equal(v.ok,false)
         assert.equal(v.field,'duration')
         continue
@@ -70,7 +70,7 @@ for (const actor of all) {
   }
 }
 const lengths=Array.from(duracoesDoMotor('seedance'))
-assert.deepEqual(lengths,[15,35,60])
+assert.deepEqual(lengths,[15,30,35,45,60])
 for(const duration of lengths) for (const look of ['animated3d','anime','photoreal']) {
   const url=new URL(pedidoDoStudioSimples({motor:'seedance',texto:'A message in a bottle.',duracao:duration,formato:'9:16',lingua:'es',palavraPorPalavra:false,campanha:'originals_film',look,publicFilm:true}),'https://test.invalid')
   const q=Object.fromEntries(url.searchParams)
@@ -78,4 +78,4 @@ for(const duration of lengths) for (const look of ['animated3d','anime','photore
   assert.equal(q.duration,String(duration))
   assert.equal(selectedFilmLook(look,'user@example.invalid',q),look)
 }
-console.log('PASS · public cast',all.length,'· valid requests',starts,'· sequel drafts',drafts,'· 3 Film styles × 3 lengths')
+console.log('PASS · public cast',all.length,'· valid requests',starts,'· sequel drafts',drafts,'· 3 Film styles × 5 lengths')

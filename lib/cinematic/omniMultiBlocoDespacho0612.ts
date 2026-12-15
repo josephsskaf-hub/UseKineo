@@ -108,15 +108,13 @@ function erroHttp4xx(err: unknown): number | null {
 
 type PlannedBlock = PlanoOmniMultiBloco0612['blocos'][number]
 
-// The director may correct actions, but cannot remove the cast or swap the image bindings.
+// Keep the full shot schedule, part number, cast and image bindings from the planner.
+// Only the action lines can change when the director revises a Cartoon.
 function reviewedPrompt(block: PlannedBlock, revision: string): string {
-  const cast = block.cartoon
-  if (!cast) return revision
+  if (!block.cartoon) return revision
   const original = String(block.input.prompt)
   const index = revision.indexOf('\n')
-  const header = revision.slice(0, index)
   if (index < 0 || revision.length > OMNI_PROMPT_MAX_CHARS) return original
-  if (header.includes(cast.identity) && header.includes(cast.references)) return revision
   const restored = original.split('\n', 1)[0] + revision.slice(index)
   return restored.length <= OMNI_PROMPT_MAX_CHARS ? restored : original
 }

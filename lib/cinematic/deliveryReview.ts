@@ -6,8 +6,9 @@ const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFi
 const interval = (e: Element): e is Element & { time: number; duration: number } =>
   finite(e.time) && e.time >= 0 && finite(e.duration) && e.duration > 0
 
+import { isStandardDuration } from '@/lib/standardDurations'
 export function reviewDuration(requested: unknown, actual: unknown) {
-  if (!finite(requested) || ![15, 35, 60].includes(requested) || !finite(actual) || actual <= 0) return 'unknown'
+  if (!isStandardDuration(requested) || !finite(actual) || actual <= 0) return 'unknown'
   // Generated scenes are trimmed on assembly. Compare to the signed order, never the rounded library value.
   return actual < requested * 0.9 ? 'short' : 'within_floor'
 }

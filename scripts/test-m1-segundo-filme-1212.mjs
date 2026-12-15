@@ -102,7 +102,7 @@ function exercise(candidate = on) {
 exercise()
 for (const [before, after, reason] of [
   ['draft?.owner !== owner', 'false', /other account/],
-  ['[15, 30, 35, 60]', '[15, 30, 35, 60, 90]', /true !== false/],
+  ['episodeDurations(choice.engine)', '[...episodeDurations(choice.engine), 90]', /true !== false/],
   ['age >= lifetime', 'false', /expired draft/],
   ['a.aspect === b.aspect && a.language === b.language', 'a.aspect === b.aspect', /changed request needs confirmation again/],
 ]) {

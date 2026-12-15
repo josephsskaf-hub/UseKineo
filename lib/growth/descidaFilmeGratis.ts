@@ -85,11 +85,11 @@ export function lerDescidaDaUrl(raw: string | null | undefined, shortSeconds: nu
   return n > shortSeconds && n <= 300 ? n : null
 }
 
-/** A duração pedida pela URL como o /studio/create a lê (readCreationHandoff: 45 vira 35; o resto passa como veio). */
-export function duracaoPedidaDaUrl(raw: string | null | undefined): number | null {
+/** A duração pedida pela URL como o /studio/create a lê (45 só passa como 45 no Standard explícito). */
+export function duracaoPedidaDaUrl(raw: string | null | undefined, engine?: string | null): number | null {
   const n = Number(raw ?? '')
   if (!Number.isFinite(n) || n <= 0) return null
-  return n === 45 ? 35 : n
+  return n === 45 && engine !== 'seedance' ? 35 : n
 }
 
 // ── a nota honesta (en/pt/es; outras línguas caem no inglês) ─────────────────────────────────────────────────────────

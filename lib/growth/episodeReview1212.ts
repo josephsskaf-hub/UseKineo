@@ -1,3 +1,4 @@
+import { episodeDurations } from '@/lib/standardDurations'
 import { escreverOrigemDoEpisodio } from '@/lib/proximoEpisodioLink'
 import { normalizeAspect, type Aspect } from '@/lib/aspect'
 import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
@@ -65,7 +66,7 @@ export function episodeReviewBackFromPlans(owner: string, params: URLSearchParam
 function validChoice(choice: EpisodeReviewChoice | null): boolean {
   return choice === null || Boolean(choice &&
     (choice.engine === 'seedance' || choice.engine === 'hollywood') &&
-    [15, 30, 35, 60].includes(choice.seconds) &&
+    episodeDurations(choice.engine).includes(choice.seconds) &&
     (choice.scriptMode === 'ai' || choice.scriptMode === 'verbatim'))
 }
 

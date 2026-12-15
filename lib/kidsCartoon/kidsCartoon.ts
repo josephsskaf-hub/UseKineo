@@ -1,3 +1,4 @@
+import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { NARRATION_LANGUAGE_CODES, LANGUAGE_NAMES, narrationLanguage, narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 // KINEO-BEBE-QUE-FALA-2010 — "AI Kids Cartoon Stories" / "Histórias infantis em desenho 3D com IA" (fundador 20/10: "começa hoje").
 //
@@ -42,7 +43,7 @@ export function kidsCartoonTemplateHref(signedIn: boolean, campaign = 'home_card
 export const KIDS_CARTOON_ENGINE = 'seedance' as const
 export const KIDS_CARTOON_ENGINE_LABEL = 'SEEDANCE 1.5'
 /** Standard vertical. Validation, receipts and editor use the same durations. */
-export const KIDS_CARTOON_DURATIONS = [15, 35, 60] as const
+export const KIDS_CARTOON_DURATIONS = STANDARD_DURATIONS
 export type KidsCartoonDuration = (typeof KIDS_CARTOON_DURATIONS)[number]
 export const KIDS_CARTOON_DEFAULT_DURATION: KidsCartoonDuration = 35
 /** As línguas da narração no template (EN/PT no mínimo; ES de brinde — o Seedance 1.5 narra nas 16). */
@@ -229,7 +230,7 @@ export function validateKidsCartoonRequest(raw: unknown, coraAllowed = false): K
   if (!isKidsCharacterId(r.character, coraAllowed)) return { ok: false, error: 'Pick one of the characters.', field: 'character' }
   if (!isKidsCartoonLanguage(r.language)) return { ok: false, error: 'Pick a narration language from the list.', field: 'language' }
   const duration = typeof r.duration === 'string' ? Number(r.duration) : r.duration
-  if (!isKidsCartoonDuration(duration)) return { ok: false, error: 'Pick 15, 35 or 60 seconds.', field: 'duration' }
+  if (!isKidsCartoonDuration(duration)) return { ok: false, error: 'Pick 15, 30, 35, 45 or 60 seconds.', field: 'duration' }
   const idea0 = kidsIdea(r.ideaId)
   const typed = typeof r.idea === 'string' ? r.idea.replace(/[\u0000-\u001f\u007f​-‍⁠﻿]/g, ' ').replace(/\s+/g, ' ').trim() : ''
   if (typed.length > KIDS_IDEA_MAX_CHARS) return { ok: false, error: `Keep the story idea under ${KIDS_IDEA_MAX_CHARS} characters.`, field: 'idea' }
@@ -490,7 +491,7 @@ export function desenhoInfantilDoPedido(i: { raw: unknown; engine: unknown; dura
   if (!personagem) return { ativo: false, recusa: { status: 400, reason: 'kids_cartoon_unknown_character', error: 'Pick one of the kids cartoon characters. Nothing was charged.' } }
   const engine = typeof i.engine === 'string' && i.engine.trim() ? i.engine.trim().toLowerCase() : KIDS_CARTOON_ENGINE
   if (engine !== KIDS_CARTOON_ENGINE) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_engine', error: 'Kids cartoons are made on Seedance 1.5. Nothing was charged.' } }
-  if (!isKidsCartoonDuration(i.duration)) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_duration', error: 'Kids cartoons are 15, 35 or 60 seconds long. Nothing was charged.' } }
+  if (!isKidsCartoonDuration(i.duration)) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_duration', error: 'Kids cartoons are 15, 30, 35, 45 or 60 seconds long. Nothing was charged.' } }
   if (kidsContentRefusal(i.texto)) return { ativo: false, recusa: { status: 422, reason: 'kids_cartoon_content', error: KIDS_REFUSAL_MESSAGE.en } }
   // The request has already passed character access, engine, length and safety checks.
   // Text only. Do not increase the two-sheet budget or unlock private characters.

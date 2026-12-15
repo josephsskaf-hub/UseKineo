@@ -9,7 +9,7 @@ import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 
 export { PUBLIC_CREATE_EDITORS } from './publicEditorRelease'
 
-const durations = [15, 35, 60, 90]
+const legacyDurations = [15, 35, 60, 90]
 const aspects = ['9:16', '16:9', '1:1', '4:5']
 const languageAllowed = (value: unknown) => value === 'auto' || NARRATION_LANGUAGES.some(item => item.code === value)
 type Query = Record<string, string | string[] | undefined>
@@ -130,7 +130,7 @@ export function bindHomeFilmPasswordLogin(path: string, owner: string) {
 
 export function validEditorFilmDraft(draft: GuestFilmDraft | null): draft is GuestFilmDraft {
   const settingsValid = (s: GuestFilmDraft | NonNullable<GuestFilmDraft['dialogue']>) =>
-    s && (durations.includes(s.duration) || (s.duration === 30 && s.engine === 'hollywood')) && languageAllowed(s.language) && aspects.includes(s.aspect)
+    s && (legacyDurations.includes(s.duration) || ((s.duration === 30 || s.duration === 45) && duracoesDoMotor(s.engine, s.engine === 'hollywood').includes(s.duration))) && languageAllowed(s.language) && aspects.includes(s.aspect)
   return Boolean(draft && settingsValid(draft) && typeof draft.engine === 'string' && typeof draft.verbatim === 'boolean' &&
     typeof draft.text === 'string' && draft.text.length <= analyzePromptMaxChars(draft.verbatim ? 'verbatim' : 'ai') &&
     (draft.dialogue === null || (settingsValid(draft.dialogue) && draft.duration === 15 && draft.language === 'en' && draft.aspect === '9:16')))

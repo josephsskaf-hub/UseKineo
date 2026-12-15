@@ -114,6 +114,7 @@ type Language = NarrationLanguage // KINEO-IDIOMAS-15: 16 códigos do catálogo 
 // `targetSeconds` no corpo, TUDO se comporta exatamente como antes (60s), para
 // os outros chamadores não mudarem de comportamento.
 // KINEO1-ROTEIRO-DA-COTA-2026-09-18 — 15 = a cota do filme grátis (não é opção do seletor; só o servidor a impõe).
+import { isStandardDuration } from '@/lib/standardDurations'
 const SUPPORTED_TARGETS = [15, 30, 35, 60, 90] as const // KINEO-DURACOES-CURTAS-2026-09-29 (entrega 3): + 30 (estrada hollywood: Kling 3, H3, Omni, Seedance 2.5)
 // Espelho de PAID_PLANS de app/api/compose/route.ts (o cobrador): mesmo predicado, mesma lista.
 const WRITER_PAID_PLANS = new Set(['starter', 'starter_trial', 'basic', 'basic_trial', 'pro', 'pro_trial', 'creator', 'creator_trial', 'studio', 'studio_trial'])
@@ -340,7 +341,7 @@ export async function POST(req: NextRequest) {
     // então nenhum chamador antigo muda de comportamento.
     const pedido = Number(body.targetSeconds)
     let alvoSegundos: number =
-      (SUPPORTED_TARGETS as readonly number[]).includes(pedido) ? pedido : SCRIPT_TARGET_SECONDS
+      ((SUPPORTED_TARGETS as readonly number[]).includes(pedido) || (pedido === 45 && (body.engine === 'seedance' || body.engine === 'cinematic_ai'))) ? pedido : SCRIPT_TARGET_SECONDS
     // ═══ KINEO1-ROTEIRO-DA-COTA-2026-09-18 — o filme grátis de 15 s nasce com roteiro de 15 s ═══════════
     // Diagnóstico de 18/09 (docs/KINEO1-DIAGNOSTICO-2026-09-18.md): 13 de 13 filmes da cota grátis em 14 dias
     // tinham ~135 palavras (≈50 s de fala) para um filme que o compose corta em 15 s — a pessoa ouvia meia
@@ -546,7 +547,7 @@ export async function POST(req: NextRequest) {
     const noTamanho = planoValeNoFilme(alvoSegundos, language) // KINEO-ROTEIRO-NO-TAMANHO-0111 — false a 90 s e fora do inglês: comportamento da base
     const planoDoTamanho = noTamanho && !filmeCurto && !colado.pasted ? planoDePalavras(alvoPalavras) : null // KINEO-ROTEIRO-NO-TAMANHO-0111 — 5ª revisão: o plano mira o piso (sem folga nem teto)
     const tokensDoRoteiro = tetoDeTokens(planoDoTamanho, 700) // KINEO-ROTEIRO-NO-TAMANHO-0111 — curto e colado: os 700 de sempre
-    const chronological = (body.engine === 'cinematic_ai' || body.engine === 'seedance') && [15, 35, 60].includes(alvoSegundos)
+    const chronological = (body.engine === 'cinematic_ai' || body.engine === 'seedance') && isStandardDuration(alvoSegundos)
     const storyOrder = chronological
       ? '\nFor narrative stories, prioritize the requested chronology over the generic hook template. Start on the first visible story beat. Never preview a later action in the hook and then replay it. No teaser filler like "wait for the twist". Each visual cue must show the current spoken action. Carry the same outfit and props across cuts unless the story changes them. Show the result when spoken and leave the last beat to see it. Respect explicit flashbacks or repetitions.'
       : ''

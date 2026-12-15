@@ -677,7 +677,11 @@ function durationOptionsFor(mode: GenerationMode, aiEngine: string, seedance15Ok
   }
   const seedance = mode === 'cinematic_ai' && supportedDurationsFor(aiEngine).includes(SEEDANCE_SHORT_SECONDS)
   // Quem já está em 15 (link do Studio da casa) continua vendo o botão aceso, mesmo antes da flag chegar.
-  return seedance && (seedance15Ok || current === SEEDANCE_SHORT_SECONDS) ? [SEEDANCE_SHORT_OPTION, ...DURATION_OPTIONS] : DURATION_OPTIONS
+  if (!seedance) return DURATION_OPTIONS
+  return supportedDurationsFor(aiEngine)
+    .filter(d => d <= MAX_NEW_FILM_SECONDS && (d !== SEEDANCE_SHORT_SECONDS || seedance15Ok || current === d))
+    .map(d => d === SEEDANCE_SHORT_SECONDS ? SEEDANCE_SHORT_OPTION :
+      DURATION_OPTIONS.find(o => o.value === d) ?? { value: d as Duration, label: `${d}s` })
 }
 /** KINEO-DURACOES-CURTAS-2026-09-29 — o rótulo de cada duração curta dos outros motores (o valor vem da tabela do servidor). */
 const SHORT_OPTION_BY_SECONDS: Record<number, { value: Duration; label: string }> = {
@@ -993,7 +997,7 @@ function readLastSetup(userId: string | null | undefined): LastSetup | null {
     const parsed = JSON.parse(raw) as Partial<LastSetup> | null
     if (!parsed || typeof parsed !== 'object') return null
     const qualities: Quality[] = ['fast', 'basic', 'basic_ai', 'pro', 'cinematic_ai']
-    const durations: Duration[] = [15, 35, 45, 60, 90] // KINEO-SEEDANCE-15S-2026-09-29 (M2) — o filme de 15 s do Seedance é "última configuração" válida
+    const durations: Duration[] = [15, 30, 35, 45, 60, 90] // KINEO-SEEDANCE-15S-2026-09-29 (M2) — o filme de 15 s do Seedance é "última configuração" válida
     if (!qualities.includes(parsed.quality as Quality)) return null
     if (!durations.includes(parsed.duration as Duration)) return null
     const mode: 'ai' | 'verbatim' = parsed.scriptMode === 'verbatim' ? 'verbatim' : 'ai'
@@ -1076,7 +1080,7 @@ function normalizeFastRenderInputs(value: unknown): FastRenderInputs | undefined
   const requestedDuration = Number(input.duration)
   // LOTE2-EXPORT-LIMPO-FIEL-2026-09-23 — 45 s existe (a rota do Kineo 1 sobe 35→45 para caber no roteiro): virava 35 no export limpo.
   // KINEO-SEEDANCE-15S-2026-09-29 (B6) — o export limpo de um filme de 15 s do Seedance é montado a 15 s, não a 35.
-  const safeDuration = requestedDuration === 15 || requestedDuration === 45 || requestedDuration === 60 || requestedDuration === 90 ? requestedDuration : 35 // KINEO-PRIMEIRO-VIDEO-2026-09-02 — era 45
+  const safeDuration = requestedDuration === 15 || requestedDuration === 30 || requestedDuration === 45 || requestedDuration === 60 || requestedDuration === 90 ? requestedDuration : 35 // KINEO-PRIMEIRO-VIDEO-2026-09-02 — era 45
   const language = narrationLanguage(input.language) ?? 'en' // KINEO-IDIOMAS-15
   return {
     clip_urls: clipUrls,
@@ -3420,7 +3424,9 @@ export default function GenerateClient({
           return
         }
 
-        const restoredDuration: Duration = stored.duration === 15 || stored.duration === 60 || stored.duration === 90 ? stored.duration : 35 // KINEO-PRIMEIRO-VIDEO-2026-09-02 — era 45 · KINEO-SEEDANCE-15S-2026-09-29: o render de 15 s volta como 15
+        const restoredDuration: Duration = stored.duration === 15 || stored.duration === 60 || stored.duration === 90 ||
+          (stored.quality === 'cinematic_ai' && (stored.duration === 30 || stored.duration === 45)) ||
+          (stored.quality === 'cinematic_hollywood' && stored.duration === 30) ? stored.duration : 35 // KINEO-PRIMEIRO-VIDEO-2026-09-02 — era 45 · KINEO-SEEDANCE-15S-2026-09-29: o render de 15 s volta como 15
         const restoredQuality = typeof stored.quality === 'string' ? stored.quality : 'basic_ai'
         const restoredMode: GenerationMode =
           stored.mode === 'fast' || stored.mode === 'creator' || stored.mode === 'cinematic' || stored.mode === 'cinematic_ai'
@@ -9861,7 +9867,7 @@ export default function GenerateClient({
       // parede: o saldo não paga a duração pedida mas paga o filme grátis de 15 s do Seedance 1.5 → desce e segue (o efeito
       // roda de novo com 15 s; o roteiro nasce na régua do 15 s). A regra de quem tem filme grátis não muda: teste ativo,
       // sem pagar, saldo que cobre os 15 s. Fora disso, a parede de sempre.
-      const descida = mode === 'cinematic_ai' && !freeFilmDownshiftRef.current
+      const descida = mode === 'cinematic_ai' && !freeFilmDownshiftRef.current && !(searchParams && filmeDeOrigemDoLink(searchParams))
         ? decidirDescidaFilmeGratis({ engine: aiEngine, requestedSeconds: duration, balance: credits, paid: /* KINEO-DURACAO-COLADA-SALDO-0411 */ contaPagaNaTela({ hasPaid, isStarter, isCreator, isStudio, planoLido: planTier !== null, provadoQueNaoPaga: activationAccountStatus === 'free' }), freeFilmEntitled: trialActive === true, shortSeconds: SEEDANCE_SHORT_SECONDS, shortVisible: seedance15Ok, custoSeedance })
         : null // KINEO-PRIMEIRO-FILME-2026-10-13
       if (descida?.descer && descida.para !== null) { // KINEO-PRIMEIRO-FILME-2026-10-13
@@ -9975,7 +9981,7 @@ export default function GenerateClient({
       if (aiEngine !== uEng) { setAiEngine(uEng); return }
     }
     const uDur = freeFilmDownshiftRef.current || legacyDurationNeedsReview ? duration : capNewFilmDuration(Number(searchParams?.get('duration') ?? ''))
-    if ((uDur === 35 || uDur === 45 || uDur === 60 || (uDur === SEEDANCE_SHORT_SECONDS && uEng === 'seedance')) && duration !== uDur) { setDuration(uDur); return }
+    if ((uDur === 35 || uDur === 45 || uDur === 60 || ((uDur === SEEDANCE_SHORT_SECONDS || uDur === 30) && uEng === 'seedance')) && duration !== uDur) { setDuration(uDur); return }
     if (uDur > 0 && uDur < 35 && uEng !== '' && uEng !== 'seedance' && supportedDurationsFor(uEng).includes(uDur) && duration !== uDur) { setDuration(uDur as Duration); return } // KINEO-DURACOES-CURTAS-2026-09-29: a curta do Studio nos outros motores (tabela do servidor)
     try {
       const raw = sessionStorage.getItem('kineo:studio:go:v1')
@@ -10353,7 +10359,7 @@ export default function GenerateClient({
       try {
         const cr = await fetch('/api/diretor/suggest', {
           method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text: trimmed, mode: 'ai', engine: motorDoEnvio, duration: duration === 15 || duration === 35 ? duration : MAX_NEW_FILM_SECONDS, language, aspect: aspectRequested, rewriteConsent: false }),
+          body: JSON.stringify({ text: trimmed, mode: 'ai', engine: motorDoEnvio, duration: duration <= MAX_NEW_FILM_SECONDS ? duration : MAX_NEW_FILM_SECONDS, language, aspect: aspectRequested, rewriteConsent: false }),
         })
         const cd = (await cr.json().catch(() => ({}))) as { suggestion?: { text?: string } }
         const condensado = typeof cd.suggestion?.text === 'string' ? cd.suggestion.text.trim() : ''
@@ -22840,9 +22846,9 @@ function ModeSelector({
   ]
   // KINEO-SEEDANCE-15S-2026-09-29 (B10) — espelho de `duracoesDoResgate` na rota do cinematic: 15 s só no Seedance e só
   // para quem o interruptor SEEDANCE_15S_PUBLIC mostra o botão.
-  const duracoesDoSeletor: Duration[] = aiEngine === 'hollywood' && kling4Availability?.paidLive ? [15, 30, 60] : aiEngine === 'seedance' && seedance15Ok
-    ? publicFilmDurations(supportedDurationsFor('seedance')).map((d) => d as Duration)
-    : aiEngine !== 'seedance' && curtasOk ? publicFilmDurations(supportedDurationsFor(aiEngine)).map((d) => d as Duration)
+  const duracoesDoSeletor: Duration[] = aiEngine === 'hollywood' && kling4Availability?.paidLive ? [15, 30, 60] : aiEngine === 'seedance'
+    ? publicFilmDurations(supportedDurationsFor('seedance')).filter(d => d !== 15 || seedance15Ok).map((d) => d as Duration)
+    : curtasOk ? publicFilmDurations(supportedDurationsFor(aiEngine)).map((d) => d as Duration)
     : DURATION_OPTIONS.map((o) => o.value)
   const resgateDeMotor =
     mode === 'cinematic_ai'

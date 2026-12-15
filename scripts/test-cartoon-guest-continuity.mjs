@@ -4,7 +4,7 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const file = 'lib/kidsCartoon/kidsCartoon.ts'
 const k = createOfflineLoader()(file)
 const idea = 'Lumi, a raposinha de capa verde, achou uma chave dourada. Pingo, o coelho branco, indicou a porta azul fechada no tronco. Só então Téo, o gatinho laranja, abriu a porta. Lá dentro brilhavam vaga-lumes.'
-for (const duration of [15,35,60]) {
+for (const duration of [15,30,35,45,60]) {
   for (const coraAllowed of [false,true]) {
     const request = { character:'lumi', duration, language:'pt', idea, ideaId:null }
     const writer = text => k.kidsStoryWriterPrompt({ request:{...request,idea:text},minWords:28,maxWords:40 })
@@ -28,7 +28,7 @@ for (const duration of [15,35,60]) {
     assert.equal(k.desenhoInfantilDoPedido({...input,raw:'cora',coraAllowed:false}).ativo,false)
     assert.equal(k.desenhoInfantilDoPedido({...input,aberto:false}).ativo,false)
     assert.equal(k.desenhoInfantilDoPedido({...input,duration:60}).ativo,true)
-    assert.equal(k.desenhoInfantilDoPedido({...input,duration:45}).ativo,false)
+    assert.equal(k.desenhoInfantilDoPedido({...input,duration:44}).ativo,false)
     const fresh = k.desenhoInfantilDoPedido({...input,texto:'Lumi found a shell.'})
     assert.equal(fresh.personagem.companions,undefined)
   }
@@ -47,4 +47,4 @@ for (const text of ['Leo e o Sr. Urso vão ao parque perto de sua casa hoje.', '
   const w = k.kidsStoryWriterPrompt({request:{character:'lumi',duration:35,language:'pt',idea:text},minWords:60,maxWords:90})
   assert.match(w.system, /End with one short friendly question/)
 }
-console.log('PASS · Cartoon 15/35/60 · internal and external · exact pilot, guest descriptions, scope, safety gates')
+console.log('PASS · Cartoon 15/30/35/45/60 · internal and external · exact pilot, guest descriptions, scope, safety gates')

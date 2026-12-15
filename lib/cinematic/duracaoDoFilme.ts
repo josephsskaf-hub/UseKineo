@@ -13,8 +13,9 @@
 // que a pedida, a montagem usa a assinada — o filme acaba quando a fala acaba, como foi cobrado. Só leitura do claim
 // assinado (nunca do corpo); qualquer dúvida devolve a pedida, isto é, o comportamento de antes.
 
+import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 const CLASSICOS = new Set(['cinematic_ai', 'cinematic_kling', 'cinematic_veo', 'cinematic_sora'])
-const DURACOES_ASSINAVEIS = new Set([15, 35, 45, 60, 90])
+const DURACOES_ASSINAVEIS = new Set<number>([...STANDARD_DURATIONS, 90])
 
 export function duracaoDoFilmeAssinada(args: {
   pedida: number
@@ -27,5 +28,6 @@ export function duracaoDoFilmeAssinada(args: {
   if (claimResponse.verbatim !== true) return pedida
   const assinada = Number(claimResponse.duration)
   if (!DURACOES_ASSINAVEIS.has(assinada)) return pedida
+  if (assinada === 30 && quality !== 'cinematic_ai') return pedida
   return assinada < pedida ? assinada : pedida
 }

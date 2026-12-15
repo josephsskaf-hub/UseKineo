@@ -1,3 +1,4 @@
+import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { standardFilm15Offer } from './cinematic/standardFilmOffer0212'
 
 import { narrationWordCount, narrationTokens } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
@@ -42,7 +43,7 @@ export const MIN_DURATION_ALL_ENGINES = 35
 /** O alvo curto do Seedance 1.5. */
 export const SEEDANCE_SHORT_SECONDS = 15
 /** Botões de duração do Seedance 1.5 (o 15 só aparece para quem o interruptor SEEDANCE_15S_PUBLIC deixa). */
-export const SEEDANCE_DURATIONS = [15, 35, 60, 90] as const
+export const SEEDANCE_DURATIONS = [...STANDARD_DURATIONS, 90] as const
 /** Botões de duração dos demais motores (mesma lista global de lib/expandPolicy.ts SUPPORTED_DURATIONS). */
 export const DEFAULT_ENGINE_DURATIONS = [35, 60, 90] as const
 

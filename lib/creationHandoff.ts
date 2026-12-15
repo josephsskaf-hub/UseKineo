@@ -96,15 +96,11 @@ export function readCreationHandoff(params: QueryReader): CreationHandoff {
       rawScriptMode === 'verbatim' || rawScriptMode === 'ai'
         ? rawScriptMode
         : null,
-    // KINEO-PRIMEIRO-VIDEO-2026-09-02 — 45 nao existe no seletor (35/60/90)
-    // desde 20/08; 11 das 15 recusas de narracao em 14d mediam contra 45, e o
-    // custo do claim (45s) x custo do compose (35s) negava filme pronto. Quem
-    // ainda manda 45 (landings antigas) recebe 35: o primeiro video mais
-    // rapido e o unico alvo curto que o produto oferece.
+    // An explicit Standard handoff preserves 30/45. Keep the old default on legacy links.
     duration:
-      rawDuration === 45
+      rawDuration === 45 && rawEngine !== 'seedance'
         ? 35
-        : (rawDuration === 15 && rawEngine === 'seedance') || (CURTAS_DO_HANDOFF[rawEngine] ?? []).includes(rawDuration) || rawDuration === 35 || rawDuration === 60 || rawDuration === 90 // KINEO-SEEDANCE-15S-2026-09-29 (o padrão continua 35) · KINEO-DURACOES-CURTAS-2026-09-29
+        : ((rawDuration === 15 || rawDuration === 30 || rawDuration === 45) && rawEngine === 'seedance') || (CURTAS_DO_HANDOFF[rawEngine] ?? []).includes(rawDuration) || rawDuration === 35 || rawDuration === 60 || rawDuration === 90 // KINEO-SEEDANCE-15S-2026-09-29 (o padrão continua 35) · KINEO-DURACOES-CURTAS-2026-09-29
           ? (rawDuration as CreationDuration) // KINEO-DURACOES-CURTAS-2026-09-29: o includes() não estreita o tipo
           : null,
   }

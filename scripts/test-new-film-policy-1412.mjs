@@ -41,7 +41,7 @@ async function check(duration,aspect,ok,extra={}) {
   if(!ok)assert.equal(reply.charged,false)
   checked++
 }
-for(const seconds of [15,35,60]){
+for(const seconds of [15,30,35,45,60]){
   await check(seconds,'9:16',true)
   for(const a of ['1:1','4:5'])for(const home of [true,false])await check(seconds,a,false,{contaDaCasaExata2511:()=>home})
   await check(seconds,'16:9',seconds!==15)
@@ -54,11 +54,14 @@ await check(15,'9:16',false,{...trial,kling4GratisDentroDoTeto:async()=>false})
 await check(15,'9:16',false,{motorDoFilmeGratis2511:async()=>'reserva'})
 await check(35,'9:16',true,{desenhoInfantil:{ativo:true}})
 await check(60,'9:16',false,{vozPedida2511:()=> 'personagens'})
-await check(60,'9:16',false,trial)
+for(const seconds of [30,35,45,60]) {
+  await check(seconds,'9:16',false,trial)
+  await check(seconds,'9:16',false,{vozPedida2511:()=> 'personagens'})
+}
 console.log(checked,'requests through actual pre-debit code, no live credentials')
 for(const s of ['h3','H3Max','cinematic_h3max','minimax','minimax/h3/text-to-video','fal-ai/minimax/hailuo-02','minimax/h3-max/recast'])assert.ok(gate.retiredVideoModel(s))
 for(const s of ['seedance','kling/v4/text-to-video','google/gemini-omni-flash/image-to-video'])assert.equal(gate.retiredVideoModel(s),false)
-for(const seconds of [35,60]){
+for(const seconds of [30,35,45,60]){
   const via=omni.resolverViaMultiBloco0612({casaExata:false,paganteAtivo:true,segundosAlvo:seconds,aspecto:'9:16',ehStandard:true,estrelaAtiva:false,modoVoz:'narrador'})
   for(const idsAceitos of [[],['accepted']]){
     const result=omni.resolverDesfechoDespachoMultiBloco0612({via,despacho:{ok:false,idsAceitos,blocosFalhos:[1],motivo:'failed'}})

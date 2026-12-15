@@ -198,10 +198,10 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
     // automática (create_intent) e retomada (resume) decidem a própria duração e não passam aqui. A URL ganha
     // free_film_from=<pedido> (a nota honesta lê daqui); o prompt viaja inteiro (createPath corta em 2.000).
     {
-      const descidaDuracao = duracaoPedidaDaUrl(firstParam(searchParams, 'duration')) // KINEO-PRIMEIRO-FILME-2026-10-13
+      const descidaDuracao = duracaoPedidaDaUrl(firstParam(searchParams, 'duration'), firstParam(searchParams, 'engine')) // KINEO-PRIMEIRO-FILME-2026-10-13
       const descidaPerfil = prev as (PreviaProfile & { trial_ends_at?: string | null; trial_credits_used?: number | null; trial_credits_granted?: number | null }) | null // KINEO-PRIMEIRO-FILME-2026-10-13
       const descidaPlano = typeof descidaPerfil?.plan === 'string' ? descidaPerfil.plan.trim().toLowerCase() : '' // KINEO-PRIMEIRO-FILME-2026-10-13
-      const descida = !firstParam(searchParams, 'create_intent') && !firstParam(searchParams, 'resume') && (firstParam(searchParams, 'prompt') ?? '').trim()
+      const descida = !origemDoEpisodioNaPagina(searchParams) && !firstParam(searchParams, 'create_intent') && !firstParam(searchParams, 'resume') && (firstParam(searchParams, 'prompt') ?? '').trim()
         ? decidirDescidaFilmeGratis({ // KINEO-PRIMEIRO-FILME-2026-10-13
           engine: firstParam(searchParams, 'engine'),
           requestedSeconds: descidaDuracao,

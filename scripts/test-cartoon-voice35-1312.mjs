@@ -45,7 +45,15 @@ for(const first of [long,short,story]){
 }
 assert.equal((await run(POST,[long,long])).code,502)
 assert.equal(calls,2)
-const legacy=loader(stubs,{[route]:read(route).replace('if (duration === 35 || duration === 60) return cartoonVoiceBand35(idea, language, duration)','').replace('request.duration === 35 || request.duration === 60 ? cartoonVoiceBand35(texto, request.language, request.duration) : null','null')})(route).POST
+for (const seconds of [30,35,45,60]) {
+  const { min, max }=load('lib/kidsCartoon/cartoonVoiceBand35').cartoonVoiceBand35(story,'en',seconds)
+  const fitting=Array(3).fill(story).join(' ').split(' ').slice(0,Math.floor((min+max)/2)).join(' ')+'.'
+  const generated=await run(POST,['Cora is home.',fitting],seconds)
+  assert.equal(generated.code,200,seconds+'s writer')
+  assert.equal(generated.script,fitting)
+  assert.equal(calls,2)
+}
+const legacy=loader(stubs,{[route]:read(route).replace('if (isMultiBlockDuration(duration)) return cartoonVoiceBand35(idea, language, duration)','').replace('isMultiBlockDuration(request.duration) ? cartoonVoiceBand35(texto, request.language, request.duration) : null','null')})(route).POST
 assert.equal((await run(legacy,[long,story])).script,long)
 const fifteen=story.split(' ').slice(0,39).join(' ')+'.'
 const control=await run(legacy,[fifteen],15)

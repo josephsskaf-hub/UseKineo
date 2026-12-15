@@ -16,12 +16,13 @@ import { kling4PaidCredits } from '@/lib/kling4PaidPricing'
 import { kling4PromoZeroCredits, validKling4PaidAvailability } from '@/lib/kling4PaidPresentation'
 import { motorDaCaixa } from '@/lib/growth/studioSimples'
 import { isPublicFilmEngine } from '@/lib/create/publicFilmControls1112'
+import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 
 /** O motor que a tela manda quando a pessoa não escolhe nada (sem nome na tela). */
 export const MOTOR_PADRAO = 'seedance'
 export const ROTULO_PADRAO = 'Standard'
 /** As durações que o Studio simples aceita (components/studio/StudioSimples.tsx DURACOES). */
-export const DURACOES_DA_CAIXA = [15, 35, 60] as const
+export const DURACOES_DA_CAIXA = STANDARD_DURATIONS
 
 /** A quality que o servidor cobra para a chave do motor (a convenção da rota: 'cinematic_' + chave; 'seedance' = 'cinematic_ai'). */
 export function qualidadeDoMotor(motor: string): Quality {
@@ -88,7 +89,7 @@ export function duracoesDoMotor(motor: string, kling4Live = false): readonly num
   if (motor === MOTOR_PADRAO) return DURACOES_DA_CAIXA
   const aceitas = supportedDurationsFor(motor)
   if (motor === 'hollywood' && kling4Live) return [15, 30, 60].filter(d => aceitas.includes(d))
-  return DURACOES_DA_CAIXA.filter(d => aceitas.includes(d))
+  return DURACOES_DA_CAIXA.filter(d => d !== 30 && d !== 45 && aceitas.includes(d))
 }
 
 /** The preview and the click must agree, including a switch between 30 s and 35 s. */

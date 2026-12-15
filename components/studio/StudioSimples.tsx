@@ -204,7 +204,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }
   const motor = moldura ? escolhido : motorDoLink
   const nomeMotor = nomeDoMotorEscolhido(motor)
-  const opcoesDuracao = moldura ? duracoesDoMotor(motor, kling4AoVivo(kling4)) : motor === 'seedance' ? DURACOES : DURACOES.filter((d) => d >= MIN_DURATION_ALL_ENGINES) // KINEO-MOTOR-OPCIONAL-1011: na moldura, a tabela do servidor
+  const opcoesDuracao = moldura ? duracoesDoMotor(motor, kling4AoVivo(kling4)) : motor === 'seedance' ? duracoesDoMotor(motor) : DURACOES.filter((d) => d >= MIN_DURATION_ALL_ENGINES) // KINEO-MOTOR-OPCIONAL-1011: na moldura, a tabela do servidor
   function selectVoice(next: FilmVoiceMode) {
     touched.current = true
     if (!moldura) { setVoiceMode(next); return }
@@ -254,7 +254,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         if (!vivo || !filmeGratisNaCaixa(d)) return
         if (entry && !entry.confirmedCountry) return
         setTemFilmeGratis(true)
-        if (entry && motorDoLink === 'seedance' && !touched.current) setDuracao(15)
+        if (entry && !entry.resumed && motorDoLink === 'seedance' && !touched.current) setDuracao(15)
         void trackEvent(EVENTO_DA_LINHA, { engine: motorDoLink, surface: 'studio_simple' })
       })
       .catch(() => { /* leitura que falhou = não mostra */ })
