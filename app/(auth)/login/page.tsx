@@ -1,4 +1,8 @@
 'use client'
+import { useAccountCopy, useGuestReturn } from '@/components/auth/useGuestReturn'
+import { useAppleLogin } from '@/components/auth/useAppleLogin'
+import { accountError } from '@/lib/auth/accountWords'
+
 
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import Kling4TrialNotice from '@/components/Kling4TrialNotice'
@@ -23,7 +27,7 @@ import {
 } from '@/lib/growth/checkoutPasswordRecovery'
 import AuthQuadro from '@/components/auth/AuthQuadro'
 import MicrosoftSignInButton from '@/components/MicrosoftSignInButton'
-import { APPLE_LOGIN_LIVE, MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
+import { MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 // KINEO-LOGIN-MODAL-1410 — a MESMA tela, dentro do modal da home (components/auth/HomeAuthModal.tsx): só o layout muda.
 import { useAuthSurface } from '@/components/auth/AuthSurfaceContext'
@@ -55,6 +59,9 @@ function isCheckoutResume(): boolean {
 }
 
 export default function LoginPage() {
+  const { language, words } = useAccountCopy()
+  const APPLE_LOGIN_LIVE = useAppleLogin()
+  const back = useGuestReturn()
   const siteNovoActive = useSiteNovoActive()
   const supabase = createClient()
   // KINEO-LOGIN-MODAL-1410 — fora do modal é sempre false: a página /login fica exatamente como antes.
@@ -107,7 +114,7 @@ export default function LoginPage() {
         return
       }
       setCheckingSession(false)
-    })
+    }).catch(() => { if (!cancelled) setCheckingSession(false) })
     return () => {
       cancelled = true
     }
@@ -171,7 +178,7 @@ export default function LoginPage() {
       <AuthQuadro inModal={inModal}>
         <div className="w-full flex flex-col" style={{ background: 'var(--card)' }}>
             {!inModal && <Link
-              href="/"
+              href={back?.href ?? "/originals"} data-explore="true" prefetch={false}
               className="inline-block text-[12px] font-bold -mt-2 mb-2 py-2" /* KINEO-AUTH-LETRA-12-1211 [CEO 12/11, entrada no celular: a raiz do site é 14 px, então text-xs = 10,5 px; o link tinha 14 px de altura] */
               style={{
                 color: 'var(--muted)',
@@ -179,7 +186,8 @@ export default function LoginPage() {
                 letterSpacing: '0.02em',
               }}
             >
-              ← Back to Home
+              {back?.cast?.portrait && <span className="auth-cast-small" aria-hidden="true" style={{ backgroundImage: 'url(' + back.cast.portrait + ')' }} />}
+              ← {back ? words('back') : words('browse')}
             </Link>}
 
             {/* Logo — o painel esquerdo agora e vitrine pura, o logo mora aqui */}
@@ -201,18 +209,13 @@ export default function LoginPage() {
               className="text-2xl font-black mb-1 tracking-tight"
               style={{ color: 'var(--text)' }}
             >
-              {savedCreation
-                ? `Your ${savedCreation.kind} is ready to continue`
-                : 'Welcome back'}
+              {back || savedCreation ? words('continue') : words('title')}
             </h1>
             <p className="text-sm mb-6" style={{ color: 'var(--muted)' }}>
-              {savedCreation
-                ? 'Sign in and continue without starting over.'
-                : siteNovoActive
-                  ? 'Sign in to keep making films.'
-                  : 'Sign in to keep creating Shorts.'}
+              {back ? words('draft') : savedCreation ? words('again') : words('loginHint')}
             </p>
-            <Kling4TrialNotice surface="login" />
+            {new URLSearchParams(authSearch).get('error') === 'oauth_failed' && !error && <p role="status" className="text-sm mb-3">{words('oauth')}</p>}
+          <Kling4TrialNotice surface="login" />
 
             {/* KINEO-CHECKOUT-RESUME-2026-07-07 — buyer bounced off checkout */}
             {checkoutResume && (
@@ -234,7 +237,7 @@ export default function LoginPage() {
                   </>
                 ) : (
                   <>
-                    🔒 Sign in and we&apos;ll take you straight back to secure checkout to finish your purchase.
+                    {words('purchase')}
                   </>
                 )}
               </div>
@@ -267,7 +270,7 @@ export default function LoginPage() {
                 className="text-[12px] font-semibold uppercase tracking-wider"
                 style={{ color: 'var(--muted)' }}
               >
-                or continue with email
+                {words('or')}
               </span>
               <div className="flex-1 h-px" style={{ background: 'var(--border2)' }} />
             </div>
@@ -279,10 +282,10 @@ export default function LoginPage() {
                   className="block text-[12px] font-bold mb-2 uppercase tracking-wider"
                   style={{ color: 'var(--muted2)' }}
                 >
-                  Email
+                  {words('email')}
                 </label>
                 <input
-                  id="login-email"
+                  id="login-email" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email"
                   data-clarity-mask="true"
                   type="email"
                   value={email}
@@ -316,7 +319,7 @@ export default function LoginPage() {
                     className="block text-[12px] font-bold uppercase tracking-wider"
                     style={{ color: 'var(--muted2)' }}
                   >
-                    Password
+                    {words('password')}
                   </label>
                   <Link
                     href={forgotPasswordHref}
@@ -326,7 +329,7 @@ export default function LoginPage() {
                       textDecoration: 'none',
                     }}
                   >
-                    Forgot password?
+                    {words('forgot')}
                   </Link>
                 </div>
                 <div className="relative">
@@ -359,7 +362,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? words('hide') : words('show')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded transition-colors"
                     style={{
                       color: 'var(--muted2)',
@@ -412,7 +415,7 @@ export default function LoginPage() {
                     color: 'var(--danger)',
                   }}
                 >
-                  {error}
+                  {accountError(error, words)}
                 </div>
               )}
 
@@ -428,12 +431,12 @@ export default function LoginPage() {
                   cursor: loading ? 'not-allowed' : 'pointer',
                 }}
               >
-                {loading ? 'Signing in...' : 'Sign In'}
+                {loading ? words('logging') : words('signin')}
               </button>
             </form>
 
             {!chatgptPlugin && <p className="text-center text-sm mt-6" style={{ color: 'var(--muted)' }}>
-              Don&apos;t have an account?{' '}
+              {words('new')}{' '}
               {/* KINEO-CHECKOUT-RESUME-2026-07-07 — carry the pending checkout
                   redirect into signup so new buyers also resume the purchase. */}
               <Link
@@ -441,7 +444,7 @@ export default function LoginPage() {
                 className="inline-block -my-2 py-2 font-semibold transition-colors"
                 style={{ color: 'var(--accent)' }}
               >
-                Sign up
+                {words('signup')}
               </Link>
             </p>}
         </div>

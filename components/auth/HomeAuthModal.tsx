@@ -1,4 +1,6 @@
 'use client'
+import { useAccountCopy } from '@/components/auth/useGuestReturn'
+
 
 // KINEO-LOGIN-MODAL-1410 — fundador 14/10 ("vai"): entrar e criar conta num MODAL por cima da home, como Higgsfield e
 // Krea, em vez de trocar para as páginas /login e /signup.
@@ -60,6 +62,7 @@ const FOCUSABLE =
 type Trigger = 'url' | 'click' | 'switch'
 
 export default function HomeAuthModal({ signedIn = false }: { signedIn?: boolean }) {
+  const { words } = useAccountCopy()
   const [mode, setMode] = useState<AuthModalMode | null>(null)
   // Remonta a tela a cada abertura/troca: ela lê a query no primeiro efeito, como a página faz no carregamento.
   const [instance, setInstance] = useState(0)
@@ -231,7 +234,7 @@ export default function HomeAuthModal({ signedIn = false }: { signedIn?: boolean
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={mode === 'signup' ? 'Create your Kineo account' : 'Sign in to Kineo'}
+        aria-label={mode === 'signup' ? words('create') : words('signin')}
         tabIndex={-1}
         style={{
           position: 'relative',
@@ -249,7 +252,7 @@ export default function HomeAuthModal({ signedIn = false }: { signedIn?: boolean
         <button
           type="button"
           onClick={close}
-          aria-label="Close"
+          aria-label={words('close')}
           style={{
             position: 'absolute',
             top: 14,

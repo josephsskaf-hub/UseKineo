@@ -1,4 +1,10 @@
 'use client'
+import { useAccountCopy } from '@/components/auth/useGuestReturn'
+import { accountError } from '@/lib/auth/accountWords'
+import '@/components/auth/entry.css'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { AUTH_EDITION_CSS } from '@/components/siteNovo/authAccountStyle'
+
 
 import { KineoBrandIcon } from '@/components/KineoBolt'
 
@@ -20,6 +26,7 @@ import {
 } from '@/lib/growth/creationPasswordRecoveryHandoff'
 
 export default function ResetPasswordPage() {
+  const { words } = useAccountCopy()
   const router = useRouter()
   const supabase = createClient()
   const [password, setPassword] = useState('')
@@ -125,7 +132,7 @@ export default function ResetPasswordPage() {
     // KINEO-COMPRA-SEM-LOGIN-2026-10-06 — a senha aleatória da trava (conta de convidado) nunca sobrescreve a escolhida.
     if (guestGuard.current) await guestGuard.current
 
-    const { error } = await supabase.auth.updateUser({ password })
+    const { error } = await supabase.auth.updateUser({ password }).catch(() => ({error: {message:'connection'}}))
 
     if (error) {
       setError(error.message)
@@ -176,7 +183,8 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'var(--bg)' }}>
+    <div className="min-h-screen flex items-center justify-center p-4 edition-palette edition-auth-backdrop" style={{ background: 'var(--bg)' }}>
+      <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + AUTH_EDITION_CSS }} />
       <div className="fixed rounded-full pointer-events-none" style={{ width: 600, height: 600, background: 'var(--indigo)', top: -200, right: -150, opacity: 0.04, filter: 'blur(90px)', zIndex: 0 }} />
       <div className="fixed rounded-full pointer-events-none" style={{ width: 500, height: 500, background: 'var(--indigo)', bottom: -150, left: 300, opacity: 0.035, filter: 'blur(90px)', zIndex: 0 }} />
 
@@ -188,33 +196,29 @@ export default function ResetPasswordPage() {
           </div>
         </Link>
 
-        <div className="rounded-2xl p-8" style={{ background: 'var(--card)', border: '1px solid var(--border)', boxShadow: '0 0 80px color-mix(in srgb, var(--indigo) 8%, transparent)' }}>
+        <div className="k-recovery edition-palette edition-auth rounded-2xl p-8" style={{ background: 'var(--card)', border: '1px solid var(--border)', boxShadow: '0 0 80px color-mix(in srgb, var(--indigo) 8%, transparent)' }}>
           {success ? (
             <div className="text-center py-4">
               <div className="text-4xl mb-4">✅</div>
-              <h2 className="text-xl font-black mb-2" style={{ color: 'var(--text)' }}>Password updated!</h2>
+              <h2 className="text-xl font-black mb-2" style={{ color: 'var(--text)' }}>{words('saved')}</h2>
               <p className="text-sm" style={{ color: 'var(--muted)' }}>
                 {checkoutRecoveryContext
-                  ? 'Password updated. Returning you to secure checkout…'
-                  : creationRecoveryContext
-                    ? `Password updated. Reopening your saved ${creationRecoveryContext.preview.kind}…`
-                    : 'Redirecting you to the dashboard...'}
+                  ? words('checkout')
+                  : words('redirect')}
               </p>
             </div>
           ) : (
             <>
               {checkoutRecoveryContext ? (
                 <div role="status" className="rounded-xl px-4 py-3 text-sm mb-5" style={{ background: 'var(--accent-soft)', border: '1px solid var(--border2)', color: 'var(--accent)', fontWeight: 700 }}>
-                  🔒 Your purchase is still saved
+                  {words('finish')}
                 </div>
               ) : null}
-              <h1 className="text-2xl font-black mb-1 tracking-tight" style={{ color: 'var(--text)' }}>Set new password</h1>
+              <h1 className="text-2xl font-black mb-1 tracking-tight" style={{ color: 'var(--text)' }}>{words('newPassword')}</h1>
               <p className="text-sm mb-7" style={{ color: 'var(--muted)' }}>
                 {checkoutRecoveryContext
-                  ? 'Choose a strong password. We’ll return you to secure checkout after it is saved.'
-                  : creationRecoveryContext
-                    ? 'Choose a strong password. We’ll reopen your saved work after it is saved.'
-                    : 'Choose a strong password for your account.'}
+                  ? words('resetCheckout')
+                  : words('choose')}
               </p>
               {savedCreationPreview ? (
                 <AuthSavedCreationCard
@@ -229,21 +233,21 @@ export default function ResetPasswordPage() {
                   e link expirado (com o caminho de volta em um clique). */}
               {linkError ? (
                 <div className="rounded-xl px-4 py-3 text-sm mb-5" style={{ background: 'color-mix(in srgb, var(--warning) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 20%, transparent)', color: 'var(--warning)' }}>
-                  {linkError}{' '}
+                  {words('expired')}{' '}
                   <Link href={forgotPasswordHref} style={{ color: 'var(--accent)', fontWeight: 700 }}>
-                    Request a new link →
+                    {words('request')} →
                   </Link>
                 </div>
               ) : !ready ? (
                 <div className="rounded-xl px-4 py-3 text-sm mb-5" style={{ background: 'var(--accent-soft)', border: '1px solid var(--border2)', color: 'var(--accent)' }}>
-                  Verifying your reset link…
+                  {words('verifying')}
                 </div>
               ) : null}
 
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div>
                   <label htmlFor="reset-password" className="block text-xs font-bold mb-2 uppercase tracking-wider" style={{ color: 'var(--muted2)' }}>
-                    New Password
+                    {words('newPassword')}
                   </label>
                   <input
                     id="reset-password"
@@ -254,7 +258,7 @@ export default function ResetPasswordPage() {
                     required
                     minLength={6}
                     autoComplete="new-password"
-                    placeholder="Min. 6 characters"
+                    placeholder={words('minimum')}
                     aria-describedby={error ? 'reset-error' : undefined}
                     className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all"
                     style={inputStyle}
@@ -265,7 +269,7 @@ export default function ResetPasswordPage() {
 
                 <div>
                   <label htmlFor="reset-confirm-password" className="block text-xs font-bold mb-2 uppercase tracking-wider" style={{ color: 'var(--muted2)' }}>
-                    Confirm Password
+                    {words('confirmPassword')}
                   </label>
                   <input
                     id="reset-confirm-password"
@@ -275,7 +279,7 @@ export default function ResetPasswordPage() {
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
                     autoComplete="new-password"
-                    placeholder="Repeat your password"
+                    placeholder={words('repeat')}
                     aria-describedby={error ? 'reset-error' : undefined}
                     className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all"
                     style={inputStyle}
@@ -286,7 +290,7 @@ export default function ResetPasswordPage() {
 
                 {error && (
                   <div id="reset-error" role="alert" className="rounded-xl px-4 py-3 text-sm" style={{ background: 'color-mix(in srgb, var(--danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 20%, transparent)', color: 'var(--danger)' }}>
-                    {error}
+                    {accountError(error, words)}
                   </div>
                 )}
 
@@ -302,13 +306,13 @@ export default function ResetPasswordPage() {
                     cursor: (loading || !ready) ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  {loading ? 'Saving...' : '🔐 Update Password'}
+                  {loading ? words('saving') : words('save')}
                 </button>
               </form>
 
               <p className="text-center text-sm mt-6" style={{ color: 'var(--muted)' }}>
                 <Link href={loginHref} className="font-semibold" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
-                  ← Back to Sign In
+                  ← {words('signin')}
                 </Link>
               </p>
             </>

@@ -1,4 +1,6 @@
 'use client'
+import { useAccountCopy } from '@/components/auth/useGuestReturn'
+
 
 import { signupLandingCallback } from '@/lib/growth/signupLandingSession'
 import { useState } from 'react'
@@ -14,6 +16,7 @@ type Props = {
 }
 
 export default function GoogleSignInButton({ redirectTo, onError, onSelect, label, analyticsSurface }: Props) {
+  const { words } = useAccountCopy()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
 
@@ -82,7 +85,7 @@ export default function GoogleSignInButton({ redirectTo, onError, onSelect, labe
           fill="#EA4335"
         />
       </svg>
-      <span>{loading ? 'Connecting…' : label ?? 'Continue with Google'}</span>
+      <span>{loading ? words('connecting') : label ?? (words('with') + ' Google')}</span>
     </button>
   )
 }

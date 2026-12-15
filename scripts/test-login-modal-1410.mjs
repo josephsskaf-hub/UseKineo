@@ -192,7 +192,7 @@ function rules(F) {
   ok('R9', BASES.curation !== null && F.curation === BASES.curation.replace(/\r\n/g, '\n'), 'lib/homeVideoCuration.ts intocado')
 
   // R10 — o modal em si.
-  ok('R10', F.modal.includes('role="dialog"') && F.modal.includes('aria-modal="true"') && F.modal.includes('aria-label="Close"'), 'diálogo modal com X')
+  ok('R10', F.modal.includes('role="dialog"') && F.modal.includes('aria-modal="true"') && F.modal.includes("aria-label={words('close')}"), 'diálogo modal com X')
   ok('R10', F.modal.includes("e.key === 'Escape'") && F.modal.includes("e.key !== 'Tab'") && F.modal.includes('if (e.target === e.currentTarget) close()'), 'Esc, foco preso e clique no fundo')
   ok('R10', F.modal.includes("document.body.style.overflow = 'hidden'") && F.modal.includes('maxWidth: 960') && F.modal.includes('createPortal('), 'fundo parado, 960 px, portal')
   ok('R10', F.modal.includes("document.addEventListener('click', onClick, true)") && !stripComments(F.modal).includes('stopPropagation'), 'intercepta sem engolir a telemetria do menu')

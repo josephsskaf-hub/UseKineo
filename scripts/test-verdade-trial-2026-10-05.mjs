@@ -58,6 +58,7 @@ function carrega(arquivo, sobrescritas = {}) {
     const src = sobrescritas[file] ?? rd(file)
     const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
     const req = (spec) => {
+      if (spec.startsWith('@/lib/')) return load(spec.slice(2))
       if (!spec.startsWith('.')) throw new Error(`import inesperado em ${file}: ${spec}`)
       return load(join(dirname(file), spec).replace(/\\/g, '/'))
     }
@@ -75,7 +76,8 @@ checa('TRIAL_FIRST_FILM_PHRASE = "enough for your first <s>-second AI film" (der
   offer.TRIAL_FIRST_FILM_PHRASE === `enough for your first ${offer.TRIAL_FREE_FILM_SECONDS}-second AI film`)
 checa('TRIAL_FIRST_FILM_SHORT = "first AI film, <s> s"', offer.TRIAL_FIRST_FILM_SHORT === `first AI film, ${offer.TRIAL_FREE_FILM_SECONDS} s`)
 const on = offer.buildFreeTierOffer(true)
-checa('chip/chipLower do trial carregam a frase única', on.copy.chip.includes(offer.TRIAL_FIRST_FILM_PHRASE) && on.copy.chipLower.includes(offer.TRIAL_FIRST_FILM_PHRASE))
+const chip = 'First ' + offer.TRIAL_FREE_FILM_SECONDS + '-second AI film free' + offer.GRANT_COUNTRY_CLAUSE + ' (' + offer.TRIAL_CREDITS_SHOWN + ' free credits)'
+checa('chip/chipLower do trial preservam duração, país e créditos da oferta', on.copy.chip === chip && on.copy.chipLower === 'f' + chip.slice(1))
 checa('nenhuma copy do trial (ON) promete motor que o saldo não paga', !Object.values(on.copy).some((v) => /every engine|all engines/i.test(v)))
 // mutante: grant que não paga o filme → a frase deixa de prometê-lo
 const semSaldo = carrega('lib/freeTierOffer.ts', {
@@ -105,14 +107,14 @@ function auditaEmail(src) {
   if (!src.includes("'/studio/create?welcome=1'")) r.push('CTA para o dashboard')
   return r
 }
-const email = rd('app/api/send-welcome/route.ts')
+const email = rd('app/api/send-welcome/route.ts') + '\n' + rd('lib/auth/welcomeCopy.ts')
 const defeitos = auditaEmail(email)
 checa('e-mail de boas-vindas limpo' + (defeitos.length ? ` — defeitos: ${defeitos.join(', ')}` : ''), defeitos.length === 0)
 checa('public/kineo-icon-512.png existe (o <img> aponta para arquivo real)', existsSync(join(root, 'public', 'kineo-icon-512.png')))
-checa('texto puro usa a mesma promessa (OFFER_LINE) e os mesmos bullets do HTML', /Your free start: \$\{OFFER_LINE\}/.test(email) && /\$\{BULLETS\.map\(/.test(email))
+checa('texto puro usa a mesma promessa (OFFER_LINE) e os mesmos bullets do HTML', /say\(\x27trial\x27\)\}: \$\{OFFER_LINE\}/.test(email) && /\$\{BULLETS\.map\(/.test(email))
 // mutantes
 checa('mutante: fundo #161618 fica vermelho', auditaEmail(email.replace('background-color:#F7F7F5', 'background-color:#161618')).includes('fundo preto'))
-checa('mutante: "Stock footage library" fica vermelho', auditaEmail(email.replace("'Captions and music included'", "'Stock footage library'")).includes('Stock footage'))
+checa('mutante: "Stock footage library" fica vermelho', auditaEmail(email.replace('Captions and music included', 'Stock footage library')).includes('Stock footage'))
 checa('mutante: logo em div inline-flex fica vermelho', auditaEmail(email.replace('<img src="${ICON_URL}"', '<div style="display:inline-flex;"></div><img src="x"')).length >= 2)
 
 console.log(falhas.length ? `\nFAIL ${falhas.length} de ${ok + falhas.length}` : `\nPASS ${ok} verificações (verdade do trial + e-mail de boas-vindas)`)

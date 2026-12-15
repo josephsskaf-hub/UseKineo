@@ -1,4 +1,8 @@
 'use client'
+import { useAccountCopy, useGuestReturn } from '@/components/auth/useGuestReturn'
+import { useAppleLogin } from '@/components/auth/useAppleLogin'
+import { accountError } from '@/lib/auth/accountWords'
+
 
 import { signupLandingCallback, pinSignupLanding } from '@/lib/growth/signupLandingSession'
 import { KineoBoltText, KineoBrandIcon } from '@/components/KineoBolt'
@@ -29,7 +33,7 @@ import {
 import { useFreeTierOffer } from '@/components/FreeTierOfferProvider'
 import AuthQuadro from '@/components/auth/AuthQuadro'
 import MicrosoftSignInButton from '@/components/MicrosoftSignInButton'
-import { APPLE_LOGIN_LIVE, MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
+import { MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
 // KINEO-LOGIN-MODAL-1410 — a MESMA tela, dentro do modal da home (components/auth/HomeAuthModal.tsx): só o layout muda.
 import { useAuthSurface } from '@/components/auth/AuthSurfaceContext'
 import { swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY } from '@/lib/freeTierOffer'
@@ -147,6 +151,9 @@ function scorePassword(pw: string): Strength {
 }
 
 export default function SignupPage() {
+  const { language, words } = useAccountCopy()
+  const APPLE_LOGIN_LIVE = useAppleLogin()
+  const back = useGuestReturn()
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
   const supabase = createClient()
@@ -324,6 +331,7 @@ export default function SignupPage() {
     setAutoOauthInFlight(true)
     void supabase.auth
       .signInWithOAuth({ provider: 'google', options: { redirectTo: callback } })
+      .then(({ error }) => { if (error) { setAutoOauthInFlight(false); setError(error.message) } })
       .catch(() => { setAutoOauthInFlight(false) /* stay on the form as a fallback */ })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -360,9 +368,9 @@ export default function SignupPage() {
     const params = new URLSearchParams(authSearch)
     // KINEO-SPACES-VISITANTE-2026-10-08 — só depois da montagem (authSearch nasce '' no servidor), então ler o idioma do
     // navegador aqui não gera diferença de hidratação. Hoje só o destino Spaces tem texto em português.
-    const portuguese = typeof navigator !== 'undefined' && /^pt\b/i.test(navigator.language || '')
+    const portuguese = language === 'pt'
     return buildSignupProductDestinationPreview(params.get('redirect'), { portuguese })
-  }, [authSearch, isCheckoutResume])
+  }, [authSearch, isCheckoutResume, language])
   const loginParams = new URLSearchParams({ redirect: activationRedirect })
   if (isCheckoutResume) loginParams.set('reason', 'checkout')
   const loginHref = `/login?${loginParams.toString()}`
@@ -429,6 +437,7 @@ export default function SignupPage() {
       email,
       password,
       options: {
+        data: { ui_language: language },
         // Confirm through the PKCE callback, then resume the exact activation
         // target (homepage prompt or a pending checkout).
         emailRedirectTo: signupLandingCallback(`${window.location.origin}/auth/callback?next=${encodeURIComponent(nextDestination)}`, landingPin),
@@ -483,7 +492,8 @@ export default function SignupPage() {
     fetch('/api/send-welcome', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, activationPath: nextDestination }),
+      keepalive: true,
+      body: JSON.stringify({ email, language, activationPath: nextDestination }),
     }).catch(() => {
       /* non-blocking */
     })
@@ -552,7 +562,7 @@ export default function SignupPage() {
       <AuthQuadro inModal={inModal}>
         <div className="w-full flex flex-col" style={{ background: 'var(--card)' }}>
             {!inModal && <Link
-              href="/"
+              href={back?.href ?? "/originals"} data-explore="true" prefetch={false}
               className="inline-block text-[12px] font-bold -mt-2 mb-2 py-2" /* KINEO-AUTH-LETRA-12-1211 [CEO 12/11, entrada no celular: a raiz do site é 14 px, então text-xs = 10,5 px; o link tinha 14 px de altura] */
               style={{
                 color: 'var(--muted)',
@@ -560,7 +570,8 @@ export default function SignupPage() {
                 letterSpacing: '0.02em',
               }}
             >
-              ← Back to Home
+              {back?.cast?.portrait && <span className="auth-cast-small" aria-hidden="true" style={{ backgroundImage: 'url(' + back.cast.portrait + ')' }} />}
+              ← {back ? words('back') : words('browse')}
             </Link>}
 
             {/* Mobile-only logo */}
@@ -585,7 +596,7 @@ export default function SignupPage() {
                   className="text-xl font-black mb-2"
                   style={{ color: 'var(--text)' }}
                 >
-                  {checkoutResolution?.heading ?? 'Check your email!'}
+                  {checkoutResolution?.heading ?? words('check')}
                 </h2>
                 {checkoutResolution ? (
                   <>
@@ -605,14 +616,14 @@ export default function SignupPage() {
                   </>
                 ) : (
                   <p className="text-sm" style={{ color: 'var(--muted)' }}>
-                    If confirmation is needed, open the link sent to{' '}
-                    <strong style={{ color: 'var(--text2)' }}>{email}</strong>.
-                    Already have an account? Sign in below to continue.
+                    {words('confirm')}{' '}
+                    <strong data-clarity-mask="true" style={{ color: 'var(--text2)' }}>{email}</strong>.
+                    {' '}{words('tab')}
                   </p>
                 )}
                 {!checkoutResolution && savedCreation && (
                   <p className="text-sm mt-3" style={{ color: 'var(--accent)' }}>
-                    Your {savedCreation.kind} is still saved. The confirmation link opens it in Kineo.
+                    {words('again')}
                   </p>
                 )}
                 {!checkoutResolution && savedProductDestination && (
@@ -632,7 +643,7 @@ export default function SignupPage() {
                         textDecoration: 'none',
                       }}
                     >
-                      Start your 1st film free →
+                      {words('open')} →
                     </Link>
                   </div>
                 )}
@@ -655,7 +666,7 @@ export default function SignupPage() {
                       }
                     : { color: 'var(--accent)' }}
                 >
-                  {checkoutResolution?.signInCta ?? 'Back to Sign In'}
+                  {checkoutResolution?.signInCta ?? words('signin')}
                 </Link>
               </div>
             ) : (
@@ -669,22 +680,20 @@ export default function SignupPage() {
                       ? `Your ${bulkCheckoutContext.videos}-video pack is saved`
                       : checkoutChoice
                         ? `Create your account for ${checkoutChoice.planName}`
-                        : 'Create your account to continue'
+                        : words('finish')
                     : savedProductDestination
                       ? savedProductDestination.heading
-                      : savedCreation
-                        ? `Your ${savedCreation.kind} is ready to continue`
-                        : 'Create your account'}
+                      : back || savedCreation ? words('continue') : words('create')}
                 </h1>
                 <p className="text-sm mb-6" style={{ color: 'var(--muted)' }}>
                   {isCheckoutResume
                     ? bulkCheckoutContext
                       ? `${bulkCheckoutContext.priceLabel} USD one time · no subscription. Create your account and continue without choosing the pack again.`
-                      : trialPromise?.sentence ?? checkoutChoice?.continuity ?? 'Your selected plan is saved. Continue securely below.'
+                      : trialPromise?.sentence ?? checkoutChoice?.continuity ?? words('purchase')
                     : savedProductDestination
                       ? savedProductDestination.subtitle ?? 'Create a free account and continue to the product you chose.'
-                      : savedCreation
-                        ? 'Create a free account and continue without starting over.'
+                      : back ? words('draft') : savedCreation
+                        ? words('again')
                         : null /* KINEO-CADASTRO-SEM-LETRA-0411 [fundador 04/11: "isso já causa uma impressão ruim"] — saiu a frase de créditos, países e marca d'água do cadastro */}
                 </p>
                 <Kling4TrialNotice surface="signup" />
@@ -755,7 +764,7 @@ export default function SignupPage() {
 
                 {isEmbedded && (
                   <div
-                    className="mb-3 rounded-xl p-3 text-xs leading-relaxed"
+                    className="mb-3 rounded-xl p-3 text-[12px] leading-relaxed"
                     style={{
                       background: 'var(--card2, rgba(255,255,255,.05))',
                       border: '1px solid var(--border2)',
@@ -765,7 +774,7 @@ export default function SignupPage() {
                     <strong className="block text-[13px] mb-1" style={{ color: 'var(--text)' }}>
                       In-app browser detected
                     </strong>
-                    Google blocks sign-in inside TikTok, Instagram, and ChatGPT. Open this page in Safari or Chrome to use Google, or sign up with email below.
+                    {words('embedded')}
                   </div>
                 )}
 
@@ -799,7 +808,7 @@ export default function SignupPage() {
                     className="text-[12px] font-semibold uppercase tracking-wider"
                     style={{ color: 'var(--muted)' }}
                   >
-                    or sign up with email
+                    {words('or')}
                   </span>
                   <div
                     className="flex-1 h-px"
@@ -814,10 +823,10 @@ export default function SignupPage() {
                       className="block text-[12px] font-bold mb-2 uppercase tracking-wider"
                       style={{ color: 'var(--muted2)' }}
                     >
-                      Email
+                      {words('email')}
                     </label>
                     <input
-                      id="signup-email"
+                      id="signup-email" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email"
                       data-clarity-mask="true"
                       type="email"
                       value={email}
@@ -846,7 +855,7 @@ export default function SignupPage() {
                       <button type="button" className="mt-2 text-sm font-semibold underline"
                         style={{ color: 'var(--text2)' }}
                         onClick={() => { setEmail(emailCorrection.address); setError(null) }}>
-                        Did you mean {emailCorrection.domain}?
+                        {words('typo').replace('{domain}', emailCorrection.domain)}
                       </button>
                     )}
                   </div>
@@ -857,7 +866,7 @@ export default function SignupPage() {
                       className="block text-[12px] font-bold mb-2 uppercase tracking-wider"
                       style={{ color: 'var(--muted2)' }}
                     >
-                      Password
+                      {words('password')}
                     </label>
                     <div className="relative">
                       <input
@@ -869,7 +878,7 @@ export default function SignupPage() {
                         required
                         minLength={6}
                         autoComplete="new-password"
-                        placeholder="Min. 6 characters"
+                        placeholder={words('minimum')}
                         aria-describedby={error ? 'signup-error' : undefined}
                         className="w-full rounded-xl px-4 py-3 pr-12 text-sm outline-none transition-all"
                         style={{
@@ -891,7 +900,7 @@ export default function SignupPage() {
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
                         aria-label={
-                          showPassword ? 'Hide password' : 'Show password'
+                          showPassword ? words('hide') : words('show')
                         }
                         className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded transition-colors"
                         style={{
@@ -954,7 +963,7 @@ export default function SignupPage() {
                             className="text-[12px] mt-1.5 font-semibold"
                             style={{ color: strength.color }}
                           >
-                            {strength.label}
+                            {words(strength.level === 1 ? 'short' : strength.level === 2 ? 'weak' : strength.level === 3 ? 'good' : 'strong')}
                           </p>
                         )}
                       </div>
@@ -972,7 +981,7 @@ export default function SignupPage() {
                         color: 'var(--danger)',
                       }}
                     >
-                      {error}
+                      {accountError(error, words)}
                       {/* KINEO-STARTFREE-SIGNUP-2026-08-07 — "User already
                           registered" was a dead end: the signup screen never
                           linked to sign-in or password recovery (only /login
@@ -982,11 +991,11 @@ export default function SignupPage() {
                       {/already\s*registered|already\s*exists/i.test(error) && (
                         <div style={{ marginTop: 8, color: 'var(--muted2)' }}>
                           <Link href={loginHref} style={{ color: 'var(--accent)', fontWeight: 700 }}>
-                            Sign in instead
+                            {words('signin')}
                           </Link>
                           {' · '}
                           <Link href={forgotPasswordHref} style={{ color: 'var(--accent)', fontWeight: 700 }}>
-                            Forgot your password?
+                            {words('forgot')}
                           </Link>
                         </div>
                       )}
@@ -1038,12 +1047,12 @@ export default function SignupPage() {
                     {/* ONDA1 #13 (13/08) — quem chegou aqui escolhendo um plano
                         PAGO nao pode ler "Free Account" no botao. */}
                     <KineoBoltText inheritColor>{loading
-                      ? 'Creating account...'
+                      ? words('creating')
                       : isCheckoutResume
                         ? bulkCheckoutContext
                           ? `Continue to ${bulkCheckoutContext.videos}-video checkout →`
-                          : trialPromise?.cta ?? checkoutChoice?.button ?? 'Continue to secure checkout →'
-                        : '⚡ Create account'}</KineoBoltText>
+                          : trialPromise?.cta ?? checkoutChoice?.button ?? words('checkout')
+                        : words('signup')}</KineoBoltText>
                   </button>
                 </form>
 
@@ -1051,14 +1060,14 @@ export default function SignupPage() {
                   className="text-center text-sm mt-6"
                   style={{ color: 'var(--muted)' }}
                 >
-                  Already have an account?{' '}
+                  {words('already')}{' '}
                   {/* KINEO-CHECKOUT-RESUME-2026-07-07 — keep pending checkout alive */}
                   <Link
                     href={loginHref}
                     className="inline-block -my-2 py-2 font-semibold transition-colors"
                     style={{ color: 'var(--accent)' }}
                   >
-                    Sign in
+                    {words('signin')}
                   </Link>
                 </p>
               </>

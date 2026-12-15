@@ -82,9 +82,9 @@ ok(!signup.includes('Your selected plan and intro price are saved.'), 'dead intr
 ok(signup.includes("trackCheckoutSignupResolution('viewed', activationRedirect)"), 'resolution view is measured')
 ok(signup.includes("trackCheckoutSignupResolution('sign_in', activationRedirect)"), 'sign-in choice is measured')
 ok(signup.includes('href={loginHref}'), 'CTA reuses the checkout-preserving login destination')
-ok(signup.includes("checkoutResolution?.heading ?? 'Check your email!'"), 'ordinary signup keeps its original heading')
-ok(signup.includes("checkoutResolution?.signInCta ?? 'Back to Sign In'"), 'ordinary signup keeps its original sign-in link')
-ok(signup.includes('If confirmation is needed, open the link sent to') && signup.includes('Already have an account? Sign in below'), 'ordinary signup offers confirmation and sign-in without claiming a message was sent')
+ok(signup.includes("checkoutResolution?.heading ?? words('check')"), 'ordinary signup keeps its original heading')
+ok(signup.includes("checkoutResolution?.signInCta ?? words('signin')"), 'ordinary signup keeps its original sign-in link')
+ok(signup.includes("{words('confirm')}") && signup.includes('href={loginHref}') && signup.includes("{words('tab')}"), 'ordinary signup offers confirmation and sign-in without claiming a message was sent')
 ok(signup.includes('identities.length === 0'), 'the Supabase existing-account signal remains handled')
 ok(signup.includes("trackCheckoutAuthStep('confirmation_required'"), 'new email confirmation remains measured')
 

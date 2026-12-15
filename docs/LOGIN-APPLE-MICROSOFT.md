@@ -1,6 +1,6 @@
 # Ligar o login com Apple e Microsoft
 
-O código está pronto e os botões ficam escondidos até cada provedor estar ativo (`lib/authProviders.ts`). Em 04/11/2026 o Supabase respondeu "provider is not enabled" para os dois.
+Em 15/12/2026 a entrada anônima redirecionou ao Google e à Microsoft. A Apple retornou provedor desativado. A validação da sessão final continua pendente. A opção Apple depende da configuração pública do projeto lida por components/auth/useAppleLogin.ts. Sem resposta válida, fica oculta.
 
 Endereço de retorno usado nos dois: `https://cqqukkvjjrguayiyjvhh.supabase.co/auth/v1/callback`
 
@@ -21,4 +21,4 @@ Endereço de retorno usado nos dois: `https://cqqukkvjjrguayiyjvhh.supabase.co/a
 6. Para os nossos e-mails chegarem a quem esconde o e-mail da Apple, registre os domínios de envio em **Sign in with Apple for Email Communication**.
 
 ## Depois de ativar
-Avise o Claude: ele troca o valor para `true` em `lib/authProviders.ts`, publica e testa o caminho até a tela do provedor.
+A entrada verifica a configuração pública do Supabase e só mostra Apple se estiver ativa. Reabra a página, confira o provedor e teste o retorno ao editor com uma conta de teste autorizada. Verifique o endereço oculto, o cancelamento e a expiração do segredo. Não registre chaves, códigos ou tokens no repositório. Consulte [Apple](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/) e [Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple).

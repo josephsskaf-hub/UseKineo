@@ -1,3 +1,4 @@
+import { editorReturn } from '@/lib/auth/editorReturn'
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
 import {
   buildAuthenticatedCreationSignupPreview,
@@ -28,8 +29,9 @@ export type CreationOAuthFailureHandoff = {
 export function buildCreationOAuthFailureHandoff(
   rawNext: string | null | undefined,
 ): CreationOAuthFailureHandoff {
-  const normalized = normalizeInternalRedirect(rawNext)
-  const savedCreationKind: SavedCreationKind | null = normalized
+  const draft = editorReturn(rawNext)
+  const normalized = draft?.href ?? normalizeInternalRedirect(rawNext)
+  const savedCreationKind: SavedCreationKind | null = draft ? 'public_creation' : normalized
     ? buildExampleRemixSignupPreview(normalized)
       ? 'example_remix'
       : buildFreeScriptSignupPreview(normalized)

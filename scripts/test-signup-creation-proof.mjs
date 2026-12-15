@@ -41,12 +41,15 @@ const proof = executeTs('lib/growth/signupCreationPreview.ts', {
   '@/lib/creationHandoff': handoff,
   '@/lib/authRedirect': authRedirect,
 })
+const editorReturn = executeTs('lib/auth/editorReturn.ts', {'@/lib/authRedirect': authRedirect,'@/lib/create/homeFilmSignupReceipt':executeTs('lib/create/homeFilmSignupReceipt.ts')})
 const creationPasswordRecovery = executeTs('lib/growth/creationPasswordRecoveryHandoff.ts', {
   '@/lib/authRedirect': authRedirect,
+  '@/lib/auth/editorReturn': editorReturn,
   '@/lib/growth/signupCreationPreview': proof,
 })
 const creationOAuthFailure = executeTs('lib/growth/creationOAuthFailureHandoff.ts', {
   '@/lib/authRedirect': authRedirect,
+  '@/lib/auth/editorReturn': editorReturn,
   '@/lib/growth/signupCreationPreview': proof,
 })
 const freeScriptHandoff = executeTs('lib/growth/freeScriptSignupHandoff.ts')
@@ -378,10 +381,10 @@ check(signup.includes('buildSignupCreationPreviewFromAuthParams,'), 'real signup
 check(signup.includes('return buildSignupCreationPreviewFromAuthParams(params)'), 'real signup executes the auth-query preview contract')
 check(signup.includes('saved_creation_proof: Boolean(savedCreationProof)'), 'signup measures whether saved-work proof was actually available')
 check(signup.includes('saved_creation_kind: savedCreationProof?.kind ?? null'), 'signup measures only the bounded idea/script kind')
-check(signup.includes('savedCreation.kind} is ready to continue'), 'auth heading names the preserved work')
-check(signup.includes('Create a free account and continue without starting over.'), 'auth copy explains continuity')
+check(signup.includes("back || savedCreation ? words('continue')"), 'auth heading offers to continue saved work')
+check(signup.includes("back ? words('draft') : savedCreation"), 'auth copy explains continuity')
 check(signup.includes('<AuthSavedCreationCard preview={savedCreation} />'), 'signup uses the shared saved-work card')
-check(signup.includes('Your {savedCreation.kind} is still saved.'), 'email-confirmation state preserves reassurance')
+check(signup.includes("!checkoutResolution && savedCreation && (") && signup.includes("words('again')"), 'email-confirmation state preserves reassurance')
 check(signup.indexOf('{savedCreation && (') < signup.indexOf('<GoogleSignInButton'), 'proof appears before the first auth action')
 check(signup.includes('carryCreationHandoff(params, activationParams)'), 'existing transport remains authoritative')
 check(signup.includes('if (prompt) return `/studio/create?${activationParams.toString()}`'), 'saved work still lands on direct creation surface')
@@ -411,7 +414,7 @@ check(resetPassword.includes('Saved through password reset'), 'reset uses recove
 check(!forgotPassword.includes('useSearchParams'), 'forgot-password avoids a Next CSR bailout')
 check(!resetPassword.includes('useSearchParams'), 'reset-password avoids a Next CSR bailout')
 check(savedCreationCard.includes('aria-labelledby={headingId}'), 'shared saved-work card has an accessible label')
-check(savedCreationCard.includes('Saved ${preview.kind} preview'), 'shared excerpt exposes an accessible description')
+check(savedCreationCard.includes('aria-label={words(preview.kind)}'), 'shared excerpt exposes an accessible description')
 check(!savedCreationCard.includes('dangerouslySetInnerHTML'), 'shared card keeps React text escaping')
 
 const home = read('app/HomeTopicForm.tsx')

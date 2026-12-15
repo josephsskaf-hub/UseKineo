@@ -1,3 +1,5 @@
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const { accountWords } = createOfflineLoader()('lib/auth/accountWords.ts')
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
@@ -23,17 +25,18 @@ const markup = ts.transpileModule('const output = ' + view.getText(parsed) + '; 
   fileName: 'view.tsx', compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 },
 }).outputText
 const html = renderToStaticMarkup(vm.runInNewContext(markup, {
-  React, Link: 'a', destinoDaIdeia: url => url, activationRedirect: destination, savedProductDestination: null, savedCreation: null,
+  words: accountWords('en'), React, Link: 'a', destinoDaIdeia: url => url, activationRedirect: destination, savedProductDestination: null, savedCreation: null,
   checkoutResolution: null, email: 'test@example.invalid', loginHref: '/login?redirect=%2Fcreate%2Fcartoon',
 }))
-assert.match(html, /If confirmation is needed/)
-assert.match(html, /Already have an account\? Sign in below/)
+assert.match(html, /If confirmation is required/)
+assert.match(html, /return to this tab/)
+assert.match(html, />Sign in<|>Back to Sign In</i)
 assert.match(html, /href="\/login\?redirect=%2Fcreate%2Fcartoon"/)
 assert.doesNotMatch(html, /User already registered|We sent a confirmation/)
 
 async function submit(response) {
   const result = { requests: [], posts: [], steps: [] }
-  const form = {
+  const form = { language: 'de',
     email: 'test@example.invalid', password: 'offline-test',
     bindHomeFilmEmailSignup() {},
     supabase: { auth: { signInWithPassword: async () => ({data:{session:null}}), signUp: async input => {
@@ -54,6 +57,7 @@ async function submit(response) {
   }
   await vm.runInNewContext(compiled + '\nhandleSignup({preventDefault(){}})', form)
   assert.equal(result.requests.length, 1)
+  assert.equal(result.requests[0].options.data.ui_language, 'de')
   assert.equal(new URL(result.requests[0].options.emailRedirectTo).searchParams.get('next'), destination)
   return result
 }

@@ -174,9 +174,9 @@ ok(
   'telemetry contains no credential or raw-navigation field',
 )
 
-ok(forgot.includes('Your purchase is saved'), 'forgot page makes purchase continuity visible')
-ok(reset.includes('Your purchase is still saved'), 'reset page makes purchase continuity visible')
-ok(reset.includes('Returning you to secure checkout'), 'success state names the real next step')
+ok(forgot.includes("{words('finish')}") && forgot.includes("words('resetCheckout')"), 'forgot page makes purchase continuity visible')
+ok(reset.includes("{words('finish')}") && reset.includes("words('resetCheckout')"), 'reset page makes purchase continuity visible')
+ok(reset.includes("? words('checkout')"), 'success state names the real next step')
 ok(!forgot.includes('useSearchParams'), 'forgot page avoids a new CSR bailout')
 ok(!reset.includes('useSearchParams'), 'reset page avoids a new CSR bailout')
 

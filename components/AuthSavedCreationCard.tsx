@@ -1,3 +1,6 @@
+'use client'
+
+import { useAccountCopy } from '@/components/auth/useGuestReturn'
 import type { SignupCreationPreview } from '@/lib/growth/signupCreationPreview'
 
 type Props = {
@@ -9,6 +12,8 @@ export default function AuthSavedCreationCard({
   preview,
   headingId = 'saved-creation-heading',
 }: Props) {
+  const { words, language } = useAccountCopy()
+  const local = language !== 'en' || preview.excerpt.length === 0
   return (
     <section
       aria-labelledby={headingId}
@@ -23,16 +28,16 @@ export default function AuthSavedCreationCard({
         className="text-[10px] font-black uppercase tracking-[.12em] mb-1.5"
         style={{ color: '#7cc0ff' }}
       >
-        {preview.eyebrow}
+        {local ? words(preview.kind) : preview.eyebrow}
       </div>
       <h2
         id={headingId}
         className="text-sm font-black mb-2"
         style={{ color: '#f5f5f7' }}
       >
-        {preview.heading}
+        {local ? words('continue') : preview.heading}
       </h2>
-      <div className="flex flex-col gap-1.5 mb-3" aria-label={`Saved ${preview.kind} preview`}>
+      <div className="flex flex-col gap-1.5 mb-3" data-clarity-mask="true" translate="no" aria-label={words(preview.kind)}>
         {preview.excerpt.map((line, index) => (
           <p
             key={`${index}-${line.slice(0, 24)}`}
@@ -44,11 +49,11 @@ export default function AuthSavedCreationCard({
         ))}
       </div>
       <p className="text-[11px] leading-relaxed m-0" style={{ color: '#8f949e' }}>
-        {preview.description}
+        {local ? words('again') : preview.description}
       </p>
       {preview.editIdeaHref && (
         <a href={preview.editIdeaHref} className="inline-block mt-2 py-1 text-sm underline" style={{ color: '#a7ccff' }}>
-          Edit my idea
+          {words('back')}
         </a>
       )}
     </section>

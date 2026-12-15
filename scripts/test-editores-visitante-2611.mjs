@@ -11,6 +11,7 @@ async function mount({ visitor, country, credits, query = {}, saved = [], showFi
   tab.m('@/lib/analytics').publicEditorSignup = tab.m('lib/analytics').publicEditorSignup
   global.window.location = { search: '?utm_source=travel&utm_source_platform=social&utm_id=campaign-7' }
   for (const [k, v] of saved) tab.log.storage.set(k, v)
+  tab.m('components/AccountActorContext').useAccountActor = () => visitor ? null : 'test-account'
   const entry = tab.m('lib/create/publicEditor').filmEntry(query, visitor, country)
   const component = tab.m('components/create/StudioNaMoldura').default
   tab.mount(React.createElement(component, { entry, showFilmStyle, initialFilmLook: showFilmStyle ? entry.look : undefined, motor: 'seedance', campanha: 'travel', caixaNova: true, ideiaInicial: entry.text }))

@@ -1,6 +1,7 @@
+import { welcomeCopy, welcomePath } from '@/lib/auth/welcomeCopy'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { TRIAL_CREDITS_SHOWN, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
+import { TRIAL_CREDITS_SHOWN, TRIAL_FIRST_FILM_PHRASE, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
 import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy'
 
 // KINEO-VERDADE-TRIAL-2026-10-05 — e-mail de boas-vindas refeito (fundador 05/10):
@@ -18,15 +19,6 @@ const APP_URL = 'https://www.usekineo.com'
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'Kineo <support@usekineo.com>'
 const ICON_URL = `${APP_URL}/kineo-icon-512.png`
 
-// A promessa única do e-mail, HTML e texto puro leem a mesma frase.
-const OFFER_LINE = `${TRIAL_CREDITS_SHOWN} free credits${FREE_FILM_COUNTRY_CLAUSE} — ${TRIAL_FIRST_FILM_PHRASE} (script, narration, music and captions).`
-const BULLETS = [
-  'AI writes the script and the narration',
-  'Captions and music included',
-  'No camera or editing needed',
-  'You watch the film before deciding to pay',
-]
-
 export async function POST(request: NextRequest) {
   try {
     const supabase = createClient()
@@ -37,7 +29,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { email, name, activationPath } = await request.json()
+    const { email, language, activationPath } = await request.json()
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 })
@@ -51,14 +43,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ skipped: true })
     }
 
-    const greeting = name ? `Hey ${name},` : 'Hey Creator,'
-    const safeActivationPath =
-      typeof activationPath === 'string' &&
-      activationPath.startsWith('/') &&
-      !activationPath.startsWith('//')
-        ? activationPath
-        : '/studio/create?welcome=1'
-    const dashboardUrl = `${APP_URL}${safeActivationPath}`
+    const { locale, say } = welcomeCopy(language ?? user.user_metadata?.ui_language)
+    const greeting = say('hi')
+    const dashboardUrl = APP_URL + (welcomePath(activationPath) ?? '/studio/create?welcome=1')
+    const region = FREE_FILM_COUNTRY_CLAUSE ? ' ' + say('country') : ''
+    const benefit = locale === 'en' ? TRIAL_FIRST_FILM_PHRASE : TRIAL_SEEDANCE15_FILMS >= 1
+      ? say('enough').replace('{s}', String(TRIAL_FREE_FILM_SECONDS)) : say('start')
+    const OFFER_LINE = [TRIAL_CREDITS_SHOWN, say('credits') + region, '—', benefit].join(' ') + '.'
+    const BULLETS = [say('script'), say('captions'), say('camera'), say('watch')]
 
     const bulletRows = BULLETS.map(
       (b) => `<tr>
@@ -68,13 +60,13 @@ export async function POST(request: NextRequest) {
     ).join('\n                      ')
 
     const html = `<!DOCTYPE html>
-<html>
+<html lang="${locale}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <meta name="supported-color-schemes" content="light" />
-  <title>Create your first Kineo film</title>
+  <title>${say('subject')}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#F7F7F5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F7F5" style="background-color:#F7F7F5;">
@@ -96,13 +88,13 @@ export async function POST(request: NextRequest) {
           <tr>
             <td bgcolor="#FFFFFF" style="background-color:#FFFFFF;border:1px solid #E3E6EC;border-radius:16px;padding:36px 32px;">
               <p style="color:#0E1116;font-size:18px;font-weight:700;margin:0 0 6px;">${greeting}</p>
-              <p style="color:#5A5F67;font-size:15px;margin:0 0 24px;line-height:1.6;">Your account is ready. Type an idea and Kineo turns it into a short AI film.</p>
+              <p style="color:#5A5F67;font-size:15px;margin:0 0 24px;line-height:1.6;">${say('intro')}</p>
 
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
                 <tr>
                   <td bgcolor="#F7F7F5" style="background-color:#F7F7F5;border:1px solid #E3E6EC;border-radius:12px;padding:20px 22px;">
-                    <p style="color:#0A5CFF;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin:0 0 8px;">Your free start</p>
-                    <p style="color:#0E1116;font-size:24px;font-weight:800;margin:0 0 8px;letter-spacing:-0.4px;line-height:1.25;">See your idea become a film</p>
+                    <p style="color:#0A5CFF;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin:0 0 8px;">${say('trial')}</p>
+                    <p style="color:#0E1116;font-size:24px;font-weight:800;margin:0 0 8px;letter-spacing:-0.4px;line-height:1.25;">${say('title')}</p>
                     <p style="color:#5A5F67;font-size:14px;margin:0;line-height:1.6;">${OFFER_LINE}</p>
                   </td>
                 </tr>
@@ -118,19 +110,19 @@ export async function POST(request: NextRequest) {
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                       <tr>
                         <td align="center" bgcolor="#0A5CFF" style="background-color:#0A5CFF;border-radius:10px;">
-                          <a href="${dashboardUrl}" style="display:inline-block;padding:16px 40px;color:#FFFFFF;font-size:16px;font-weight:700;text-decoration:none;border-radius:10px;">Create my first film &rarr;</a>
+                          <a href="${dashboardUrl}" style="display:inline-block;padding:16px 40px;color:#FFFFFF;font-size:16px;font-weight:700;text-decoration:none;border-radius:10px;">${say('open')} &rarr;</a>
                         </td>
                       </tr>
                     </table>
                   </td>
                 </tr>
               </table>
-              <p style="text-align:center;color:#5A5F67;font-size:12px;margin:0 0 24px;line-height:1.6;">Trial films carry a small Kineo watermark &middot; any paid plan removes it</p>
+              <p style="text-align:center;color:#5A5F67;font-size:12px;margin:0 0 24px;line-height:1.6;">${say('mark')}</p>
 
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td style="border-top:1px solid #E3E6EC;padding:20px 0 0;">
-                    <p style="color:#5A5F67;font-size:13px;margin:0;line-height:1.6;text-align:center;">Questions? Just reply to this email — we read every one.</p>
+                    <p style="color:#5A5F67;font-size:13px;margin:0;line-height:1.6;text-align:center;">${say('ask')}</p>
                   </td>
                 </tr>
               </table>
@@ -139,7 +131,7 @@ export async function POST(request: NextRequest) {
           <tr>
             <td align="center" style="padding:20px 0 0;">
               <p style="color:#5A5F67;font-size:12px;margin:0;line-height:1.6;">
-                — The Kineo Team<br />
+                — ${say('team')}<br />
                 <a href="${APP_URL}" style="color:#0A5CFF;text-decoration:none;">usekineo.com</a>
               </p>
             </td>
@@ -153,18 +145,18 @@ export async function POST(request: NextRequest) {
 
     const text = `${greeting}
 
-Your Kineo account is ready. Type an idea and Kineo turns it into a short AI film.
+${say('intro')}
 
-Your free start: ${OFFER_LINE}
+${say('trial')}: ${OFFER_LINE}
 
 ${BULLETS.map((b) => `- ${b}`).join('\n')}
 
-Trial films carry a small Kineo watermark; any paid plan removes it.
+${say('mark')}
 
-Create your first film:
+${say('open')}
 ${dashboardUrl}
 
-— The Kineo Team
+— ${say('team')}
 usekineo.com`
 
     const response = await fetch('https://api.resend.com/emails', {
@@ -176,22 +168,21 @@ usekineo.com`
       body: JSON.stringify({
         from: FROM_EMAIL,
         to: [email],
-        subject: '🎬 Welcome to Kineo — make your first AI film',
+        subject: say('subject'),
         html,
         text,
       }),
     })
 
     if (!response.ok) {
-      const body = await response.text()
-      console.error('[send-welcome] Resend error:', response.status, body)
+      console.error('[send-welcome] Resend error:', response.status)
       return NextResponse.json({ sent: false, error: 'Email provider rejected the request.' })
     }
 
     const data = await response.json()
     return NextResponse.json({ sent: true, id: data.id })
-  } catch (err) {
-    console.error('[send-welcome] Unexpected error:', err)
+  } catch {
+    console.error('[send-welcome] Unexpected error')
     return NextResponse.json({ sent: false, error: 'Welcome email could not be sent.' })
   }
 }

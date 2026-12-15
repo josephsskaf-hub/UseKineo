@@ -1,3 +1,4 @@
+import { editorReturn } from '@/lib/auth/editorReturn'
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
 import {
   buildAuthenticatedCreationSignupPreview,
@@ -28,6 +29,12 @@ export function readCreationPasswordRecoveryContext(
 ): CreationPasswordRecoveryContext | null {
   const destination = normalizeInternalRedirect(rawDestination)
   if (!destination || destination.length > MAX_DESTINATION_CHARS) return null
+
+  const draft = editorReturn(rawDestination)
+  if (draft) return {
+    version: CREATION_PASSWORD_RECOVERY_VERSION, kind: 'public_creation', destination: draft.href,
+    preview: { kind: 'idea', eyebrow: draft.cartoon ? 'Cartoon' : 'Film', heading:'Continue in this browser', description:'Return to the original tab to edit your draft.', excerpt:[] },
+  }
 
   const examplePreview = buildExampleRemixSignupPreview(destination)
   if (examplePreview) {

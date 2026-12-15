@@ -1,4 +1,6 @@
 'use client'
+import { useAccountCopy } from '@/components/auth/useGuestReturn'
+
 
 // KINEO-LOGIN-QUADRO-0411 — entrar com Microsoft. No Supabase o provedor se chama 'azure' e precisa do escopo de e-mail.
 import { signupLandingCallback } from '@/lib/growth/signupLandingSession'
@@ -15,6 +17,7 @@ type Props = {
 }
 
 export default function MicrosoftSignInButton({ redirectTo, onError, onSelect, label, analyticsSurface }: Props) {
+  const { words } = useAccountCopy()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
 
@@ -50,7 +53,7 @@ export default function MicrosoftSignInButton({ redirectTo, onError, onSelect, l
         <rect x="0" y="8.5" width="7.5" height="7.5" fill="#00A4EF" />
         <rect x="8.5" y="8.5" width="7.5" height="7.5" fill="#FFB900" />
       </svg>
-      <span>{loading ? 'Connecting…' : label ?? 'Continue with Microsoft'}</span>
+      <span>{loading ? words('connecting') : label ?? (words('with') + ' Microsoft')}</span>
     </button>
   )
 }

@@ -1,4 +1,8 @@
 'use client'
+import { useAccountCopy } from '@/components/auth/useGuestReturn'
+import { useAppleLogin } from '@/components/auth/useAppleLogin'
+import { accountError } from '@/lib/auth/accountWords'
+
 
 import { signupLandingCallback, pinSignupLanding } from '@/lib/growth/signupLandingSession'
 import { KineoBoltText, KineoBrandIcon } from '@/components/KineoBolt'
@@ -8,7 +12,7 @@ import { createClient } from '@/lib/supabase/client'
 import GoogleSignInButton from '@/components/GoogleSignInButton'
 import AppleSignInButton from '@/components/AppleSignInButton'
 import MicrosoftSignInButton from '@/components/MicrosoftSignInButton'
-import { APPLE_LOGIN_LIVE, MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
+import { MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
 import { isDisposableEmail, suggestEmailDomainCorrection } from '@/lib/emailValidation'
 import { trackCheckoutAuthStep } from '@/lib/authAnalytics'
@@ -42,6 +46,8 @@ function getModalDestination(explicitRedirect?: string): string {
 }
 
 export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }: AuthModalProps) {
+  const { language, words } = useAccountCopy()
+  const APPLE_LOGIN_LIVE = useAppleLogin()
   const supabase = createClient()
 
   const [tab, setTab] = useState<'login' | 'signup'>(defaultTab)
@@ -137,9 +143,10 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
       email,
       password,
       options: {
+        data: { ui_language: language },
         emailRedirectTo: signupLandingCallback(`${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`, landingPin),
       },
-    })
+    }).catch(() => ({ data:null, error:{ message:"connection" } }))
 
     if (error) {
       // Detect "already registered" error
@@ -167,18 +174,19 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
       return
     }
 
-    // Fire welcome email (non-blocking — never fails signup)
-    fetch('/api/send-welcome', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, activationPath: destination }),
-    }).catch(() => {/* ignore email errors */})
+    // An account that still needs confirmation has no authenticated session.
+    const currentSession = data?.session ?? (await supabase.auth.signInWithPassword({ email, password })
+      .catch(() => null))?.data?.session
+    if (currentSession) {
+      // Fire welcome email (non-blocking — never fails signup)
+      fetch('/api/send-welcome', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({ email, language, activationPath: destination }),
+      }).catch(() => {/* ignore email errors */})
 
-    // Try immediate sign-in (if email confirmation is disabled).
-    // After signup we send users to the home page so they land in the marketing
-    // funnel — not straight into the generator.
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
-    if (!signInError) {
+
       trackCheckoutAuthStep('completed', 'auth_modal', destination, 'email')
       // KINEO-TRIAL-PORTA-MODAL-2026-09-17 — esta porta (modal do /studio) criava a conta por senha com
       // auto-confirmação e saía SEM o crédito de cadastro: não cruza /auth/callback (só OAuth/link mágico)
@@ -217,7 +225,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
       onClick={(e) => e.target === e.currentTarget && onClose()}
       role="dialog"
       aria-modal="true"
-      aria-label={tab === 'signup' ? 'Create account' : 'Sign in'}
+      aria-label={tab === 'signup' ? words('signup') : words('signin')}
     >
       <div
         className="w-full max-w-md rounded-2xl relative overflow-hidden"
@@ -271,19 +279,19 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
             <div className="text-center py-6">
               <div className="text-4xl mb-4" aria-hidden="true">✅</div>
               <h2 className="text-xl font-black mb-2 tracking-tight" style={{ color: 'var(--text)' }}>
-                Check your email!
+                {words('check')}
               </h2>
               <p className="text-sm mb-6" style={{ color: 'var(--muted)', lineHeight: 1.6 }}>
-                We sent a confirmation link to{' '}
+                {words('confirm')}{' '}
                 <strong data-clarity-mask="true" style={{ color: 'var(--text2)' }}>{email}</strong>.
-                <br />Click it to activate your account and start generating.
+                <br />{words('tab')}
               </p>
               <button
                 onClick={() => { setEmailSent(false); switchTab('login') }}
                 className="text-sm font-semibold"
                 style={{ color: 'var(--indigo-light)', background: 'none', border: 'none', cursor: 'pointer' }}
               >
-                ← Back to Sign In
+                ← {words('signin')}
               </button>
             </div>
           ) : (
@@ -313,7 +321,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                       cursor: 'pointer',
                     }}
                   >
-                    <span aria-hidden="true"><KineoBoltText inheritColor>{t === 'signup' ? '⚡' : '🔑'}</KineoBoltText> </span>{t === 'signup' ? 'Create Account' : 'Sign In'}
+                    <span aria-hidden="true"><KineoBoltText inheritColor>{t === 'signup' ? '⚡' : '🔑'}</KineoBoltText> </span>{t === 'signup' ? words('signup') : words('signin')}
                   </button>
                 ))}
               </div>
@@ -321,12 +329,12 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
               {/* Heading */}
               <div className="mb-5">
                 <h2 className="text-xl font-black tracking-tight mb-1" style={{ color: 'var(--text)' }}>
-                  {tab === 'signup' ? 'Start creating AI Shorts' : 'Welcome back'}
+                  {tab === 'signup' ? words('create') : words('title')}
                 </h2>
                 <p className="text-xs" style={{ color: 'var(--muted)', lineHeight: 1.5 }}>
                   {tab === 'signup'
-                    ? 'Create your free account and start generating faceless videos in minutes.'
-                    : 'Sign in to access your account and continue creating videos.'}
+                    ? words('registered')
+                    : words('loginHint')}
                 </p>
               </div>
 
@@ -340,7 +348,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                       existe preço de entrada para guardar, e prometer que ele
                       foi "salvo" faz a pessoa esperar um valor menor na tela
                       seguinte. O plano escolhido continua sendo preservado. */}
-                  Your selected plan is saved. Continue below and we&apos;ll take you straight back to secure checkout.
+                  {words('purchase')}
                 </div>
               )}
 
@@ -348,16 +356,16 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                 redirectTo={destination}
                 analyticsSurface="auth_modal"
                 onError={(message) => setError(message)}
-                label={tab === 'signup' ? 'Create account with Google' : 'Sign in with Google'}
+
               />
               {/* KINEO-LOGIN-QUADRO-0411 — Apple e Microsoft aparecem quando o provedor estiver ativo. */}
-              {APPLE_LOGIN_LIVE && <div className="mt-3"><AppleSignInButton redirectTo={destination} analyticsSurface="auth_modal" onError={(message) => setError(message)} label={tab === 'signup' ? 'Create account with Apple' : 'Sign in with Apple'} /></div>}
-              {MICROSOFT_LOGIN_LIVE && <div className="mt-3"><MicrosoftSignInButton redirectTo={destination} analyticsSurface="auth_modal" onError={(message) => setError(message)} label={tab === 'signup' ? 'Create account with Microsoft' : 'Sign in with Microsoft'} /></div>}
+              {APPLE_LOGIN_LIVE && <div className="mt-3"><AppleSignInButton redirectTo={destination} analyticsSurface="auth_modal" onError={(message) => setError(message)} /></div>}
+              {MICROSOFT_LOGIN_LIVE && <div className="mt-3"><MicrosoftSignInButton redirectTo={destination} analyticsSurface="auth_modal" onError={(message) => setError(message)} /></div>}
 
               <div className="flex items-center gap-3 my-5">
                 <div className="flex-1 h-px" style={{ background: 'var(--border2)' }} />
                 <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
-                  or continue with email
+                  {words('or')}
                 </span>
                 <div className="flex-1 h-px" style={{ background: 'var(--border2)' }} />
               </div>
@@ -366,10 +374,10 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
               <form onSubmit={tab === 'login' ? handleLogin : handleSignup} className="flex flex-col gap-4">
                 <div>
                   <label className="block text-xs font-bold mb-2 uppercase tracking-wider" style={{ color: 'var(--muted2)' }}>
-                    Email
+                    {words('email')}
                   </label>
                   <input
-                    type="email"
+                    type="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
                     data-clarity-mask="true"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -384,7 +392,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                     <button type="button" className="mt-2 text-sm font-semibold underline"
                       style={{ color: 'var(--text2)' }}
                       onClick={() => { setEmail(emailCorrection.address); setError(null) }}>
-                      Did you mean {emailCorrection.domain}?
+                      {words('typo').replace('{domain}', emailCorrection.domain)}
                     </button>
                   )}
                 </div>
@@ -392,7 +400,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="block text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted2)' }}>
-                      Password
+                      {words('password')}
                     </label>
                     {tab === 'login' && (
                       <a
@@ -401,18 +409,18 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                         style={{ color: 'var(--indigo-light)', textDecoration: 'none' }}
                         onClick={onClose}
                       >
-                        Forgot password?
+                        {words('forgot')}
                       </a>
                     )}
                   </div>
                   <input
-                    type="password"
+                    type="password" autoComplete={tab === 'signup' ? 'new-password' : 'current-password'}
                     data-clarity-mask="true"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     minLength={tab === 'signup' ? 6 : undefined}
-                    placeholder={tab === 'signup' ? 'Min. 6 characters' : '••••••••'}
+                    placeholder={tab === 'signup' ? words('minimum') : '••••••••'}
                     className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all"
                     style={inputStyle}
                     onFocus={(e) => { e.target.style.borderColor = 'rgba(16, 185, 129,.5)'; e.target.style.background = 'rgba(16, 185, 129,.04)' }}
@@ -426,14 +434,14 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                     className="rounded-xl px-4 py-3 text-xs"
                     style={{ background: 'rgba(245,158,11,.08)', border: '1px solid rgba(245,158,11,.22)', color: '#2997ff' }}
                   >
-                    <span className="font-bold">Email already registered.</span>{' '}
+                    <span className="font-bold">{words('registered')}</span>{' '}
                     <button
                       type="button"
                       onClick={() => switchTab('login')}
                       className="font-bold underline"
                       style={{ color: '#2997ff', background: 'none', border: 'none', cursor: 'pointer' }}
                     >
-                      Sign in →
+                      {words('signin')} →
                     </button>
                   </div>
                 )}
@@ -444,7 +452,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                     className="rounded-xl px-4 py-3 text-xs flex items-center gap-2"
                     style={{ background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', color: '#f87171' }}
                   >
-                    <span aria-hidden="true">⚠️</span> {error}
+                    <span aria-hidden="true">⚠️</span> {accountError(error, words)}
                   </div>
                 )}
 
@@ -463,10 +471,10 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                   {loading ? (
                     <>
                       <div className="w-4 h-4 rounded-full border border-white/20" style={{ borderTopColor: 'white', animation: 'spin 0.65s linear infinite' }} />
-                      {tab === 'signup' ? 'Creating account...' : 'Signing in...'}
+                      {tab === 'signup' ? words('creating') : words('logging')}
                     </>
                   ) : (
-                    <><span aria-hidden="true"><KineoBoltText inheritColor>{tab === 'signup' ? '⚡' : '🔑'}</KineoBoltText> </span>{tab === 'signup' ? 'Create account' : 'Sign In'}</>
+                    <><span aria-hidden="true"><KineoBoltText inheritColor>{tab === 'signup' ? '⚡' : '🔑'}</KineoBoltText> </span>{tab === 'signup' ? words('signup') : words('signin')}</>
                   )}
                 </button>
               </form>
@@ -475,16 +483,16 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
               <p className="text-center text-xs mt-5" style={{ color: 'var(--muted)' }}>
                 {tab === 'signup' ? (
                   <>
-                    Already have an account?{' '}
+                    {words('already')}{' '}
                     <button onClick={() => switchTab('login')} className="font-semibold" style={{ color: 'var(--indigo-light)', background: 'none', border: 'none', cursor: 'pointer' }}>
-                      Sign in
+                      {words('signin')}
                     </button>
                   </>
                 ) : (
                   <>
-                    Don&apos;t have an account?{' '}
+                    {words('new')}{' '}
                     <button onClick={() => switchTab('signup')} className="font-semibold" style={{ color: 'var(--indigo-light)', background: 'none', border: 'none', cursor: 'pointer' }}>
-                      Sign up
+                      {words('signup')}
                     </button>
                   </>
                 )}

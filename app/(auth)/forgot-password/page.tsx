@@ -1,4 +1,10 @@
 'use client'
+import { useAccountCopy } from '@/components/auth/useGuestReturn'
+import { accountError } from '@/lib/auth/accountWords'
+import '@/components/auth/entry.css'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { AUTH_EDITION_CSS } from '@/components/siteNovo/authAccountStyle'
+
 
 import { KineoBrandIcon } from '@/components/KineoBolt'
 
@@ -19,6 +25,7 @@ import {
 } from '@/lib/growth/creationPasswordRecoveryHandoff'
 
 export default function ForgotPasswordPage() {
+  const { words } = useAccountCopy()
   const supabase = createClient()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
@@ -53,7 +60,7 @@ export default function ForgotPasswordPage() {
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${appUrl}${resetPath}`,
-    })
+    }).catch(() => ({ error: { message:'connection' } }))
 
     if (error) {
       setError(error.message)
@@ -77,7 +84,8 @@ export default function ForgotPasswordPage() {
     : null
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'var(--bg)' }}>
+    <div className="min-h-screen flex items-center justify-center p-4 edition-palette edition-auth-backdrop" style={{ background: 'var(--bg)' }}>
+      <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + AUTH_EDITION_CSS }} />
       {/* Glow orbs — subtle Kineo blue */}
       <div className="fixed rounded-full pointer-events-none" style={{ width: 600, height: 600, background: 'var(--indigo)', top: -200, right: -150, opacity: 0.04, filter: 'blur(90px)', zIndex: 0 }} />
       <div className="fixed rounded-full pointer-events-none" style={{ width: 500, height: 500, background: 'var(--indigo)', bottom: -150, left: 300, opacity: 0.035, filter: 'blur(90px)', zIndex: 0 }} />
@@ -93,45 +101,39 @@ export default function ForgotPasswordPage() {
           </div>
         </Link>
 
-        <div className="rounded-2xl p-8" style={{ background: 'var(--card)', border: '1px solid var(--border)', boxShadow: '0 0 80px color-mix(in srgb, var(--indigo) 8%, transparent)' }}>
+        <div className="k-recovery edition-palette edition-auth rounded-2xl p-8" style={{ background: 'var(--card)', border: '1px solid var(--border)', boxShadow: '0 0 80px color-mix(in srgb, var(--indigo) 8%, transparent)' }}>
           {sent ? (
             <div className="text-center py-4">
               <div className="text-4xl mb-4">📧</div>
-              <h2 className="text-xl font-black mb-2" style={{ color: 'var(--text)' }}>Check your inbox!</h2>
+              <h2 className="text-xl font-black mb-2" style={{ color: 'var(--text)' }}>{words('check')}</h2>
               <p className="text-sm mb-6" style={{ color: 'var(--muted)', lineHeight: 1.6 }}>
-                We sent a password reset link to{' '}
-                <strong style={{ color: 'var(--text2)' }}>{email}</strong>.
-                <br />Click it to set a new password.
+                {words('sent')}{' '}
+                <strong data-clarity-mask="true" style={{ color: 'var(--text2)' }}>{email}</strong>.
+
                 {checkoutRecoveryContext ? (
-                  <><br />Your purchase is saved — we&apos;ll return you to secure checkout next.</>
+                  <><br />{words('resetCheckout')}</>
                 ) : creationRecoveryContext ? (
-                  <><br />Your saved {creationRecoveryContext.preview.kind} will reopen after you set a new password.</>
+                  <><br />{words('again')}</>
                 ) : null}
               </p>
               <Link href={loginHref} className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
-                ← Back to Sign In
+                ← {words('signin')}
               </Link>
             </div>
           ) : (
             <>
               {checkoutRecoveryContext ? (
                 <div role="status" className="rounded-xl px-4 py-3 text-sm mb-5" style={{ background: 'var(--accent-soft)', border: '1px solid var(--border2)', color: 'var(--accent)', fontWeight: 700 }}>
-                  🔒 Your purchase is saved
+                  {words('finish')}
                 </div>
               ) : null}
               <h1 className="text-2xl font-black mb-1 tracking-tight" style={{ color: 'var(--text)' }}>
-                {checkoutRecoveryContext
-                  ? 'Reset your password to finish checkout'
-                  : creationRecoveryContext
-                    ? 'Reset your password to continue'
-                    : 'Forgot password?'}
+                {words('forgot')}
               </h1>
               <p className="text-sm mb-7" style={{ color: 'var(--muted)' }}>
                 {checkoutRecoveryContext
-                  ? 'Enter your email. After you set a new password, we’ll bring you straight back to secure checkout.'
-                  : creationRecoveryContext
-                    ? 'Enter your email. After you choose a new password, we’ll reopen your saved work.'
-                    : 'Enter your email and we’ll send you a reset link.'}
+                  ? words('resetCheckout')
+                  : words('resetHint')}
               </p>
               {savedCreationPreview ? (
                 <AuthSavedCreationCard
@@ -143,7 +145,7 @@ export default function ForgotPasswordPage() {
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div>
                   <label htmlFor="forgot-email" className="block text-xs font-bold mb-2 uppercase tracking-wider" style={{ color: 'var(--muted2)' }}>
-                    Email
+                    {words('email')}
                   </label>
                   <input
                     id="forgot-email"
@@ -164,7 +166,7 @@ export default function ForgotPasswordPage() {
 
                 {error && (
                   <div id="forgot-error" role="alert" className="rounded-xl px-4 py-3 text-sm" style={{ background: 'color-mix(in srgb, var(--danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 20%, transparent)', color: 'var(--danger)' }}>
-                    {error}
+                    {accountError(error, words)}
                   </div>
                 )}
 
@@ -174,14 +176,14 @@ export default function ForgotPasswordPage() {
                   className="w-full rounded-xl py-3.5 font-bold text-sm transition-all mt-1"
                   style={{ background: 'var(--indigo)', color: 'var(--on-accent)', boxShadow: '0 4px 22px color-mix(in srgb, var(--indigo) 30%, transparent)', opacity: loading ? 0.7 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}
                 >
-                  {loading ? 'Sending...' : '📧 Send Reset Link'}
+                  {loading ? words('sending') : words('send')}
                 </button>
               </form>
 
               <p className="text-center text-sm mt-6" style={{ color: 'var(--muted)' }}>
-                Remember your password?{' '}
+                {words('remember')}{' '}
                 <Link href={loginHref} className="font-semibold" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
-                  Sign in
+                  {words('signin')}
                 </Link>
               </p>
             </>
