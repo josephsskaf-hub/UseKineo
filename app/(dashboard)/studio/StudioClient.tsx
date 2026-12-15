@@ -1129,7 +1129,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     // saldo do teste não paga (mas paga o filme grátis de 15 s do Seedance 1.5) despacha os 15 s, com a duração pedida // KINEO-PRIMEIRO-FILME-2026-10-13
     // em free_film_from (a nota honesta do /studio/create lê daqui). Mesma regra pura do servidor // KINEO-PRIMEIRO-FILME-2026-10-13
     // (lib/growth/descidaFilmeGratis.ts); com a estrela ligada, nada muda (o preço dela é outro). // KINEO-PRIMEIRO-FILME-2026-10-13
-    const descida = estrelaLigada ? null : decidirDescidaFilmeGratis({ engine, requestedSeconds: duration, balance, paid: contaPaga, freeFilmEntitled: trialOn === true, shortSeconds: SEEDANCE_SHORT_SECONDS, shortVisible: seedance15Ok, custoSeedance }) // KINEO-PRIMEIRO-FILME-2026-10-13
+    const descida = estrelaLigada || episodeOrigin ? null : decidirDescidaFilmeGratis({ engine, requestedSeconds: duration, balance, paid: contaPaga, freeFilmEntitled: trialOn === true, shortSeconds: SEEDANCE_SHORT_SECONDS, shortVisible: seedance15Ok, custoSeedance }) // KINEO-PRIMEIRO-FILME-2026-10-13
     if (descida?.descer && descida.para !== null && descida.de !== null) { q.set('duration', String(descida.para)); q.set(DESCIDA_FILME_GRATIS_PARAM, String(descida.de)); void trackEvent(DESCIDA_FILME_GRATIS_EVENT, { surface: 'studio_button', requested_seconds: descida.de, to_seconds: descida.para, balance, requested_cost: descida.custoPedido, short_cost: descida.custoCurto, version: DESCIDA_FILME_GRATIS_VERSION }) } // KINEO-PRIMEIRO-FILME-2026-10-13
     carryStudioSeriesReview(new URLSearchParams(searchSignature), q)
     { // KINEO-PROXIMO-EPISODIO-0111 — episódio que chegou pelo botão "Next episode": a atribuição atravessa até o /studio/create
