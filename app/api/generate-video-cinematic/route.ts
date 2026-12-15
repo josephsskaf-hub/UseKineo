@@ -350,7 +350,7 @@ import { pedidoDeFilmeDoPlano, ehPrimeiroFilme } from '@/lib/cinematic/planoNoPr
 import { precisaTraducao, traduzirAssunto, vocabularioDoAssunto } from '@/lib/cinematic/assuntoTraduzido' // KINEO-META95-ASSUNTO-1910 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] (linha própria)
 import { filtrarFalaSemBuraco } from '@/lib/cinematic/falaSemBuraco' // KINEO-META95-ASSUNTO-1910 (linha própria)
 import { aplicarRomanceAdulto, decidirRomanceAdulto, negativoRomanceAdulto, textoParaModeracao, ROMANCE_ADULT_SUFFIX, ROMANCE_ADULTO_VERSAO } from '@/lib/cinematic/romanceGuard' // KINEO-ROMANCE-ADULTO-2026-10-13
-import { forcePhotorealAnchor } from '@/lib/cinematic/sceneStyle' // KINEO-ROMANCE-ADULTO-2026-10-13
+import { forcePhotorealAnchor, lineArtBrief15 } from '@/lib/cinematic/sceneStyle' // KINEO-ROMANCE-ADULTO-2026-10-13
 import { derivarElenco } from '@/lib/cinematic/elencoDaHistoria' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { pedidoDePersonagem, decidirPersonagem, elencoDeterministico, elencoComCasting, fichaDoProtagonista, elencoSecundario, cenasComPersonagem, promptDaFolha, promptDoStillComFolha, relatoDoPersonagem, ensaioDoPersonagem, PERSONAGEM_PUBLIC, PERSONAGEM_EVENTO, PERSONAGEM_MAX_STILLS, type FichaDePersonagem, type RelatoPersonagem } from '@/lib/cinematic/folhaDePersonagem' // KINEO-META95-PERSONAGEM-2010 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — a folha de personagem (só conta interna, por pedido)
 import { gerarStillDaEstrela } from '@/lib/estrelaServer' // KINEO-META95-PERSONAGEM-2010 — o edit com referência da Estrela (POST único + moderação de saída), com a folha no lugar das fotos
@@ -2161,12 +2161,20 @@ async function manipularPost(req: NextRequest) {
     // pessoa via a tela de falha enquanto o 1º envio terminava bem (200, Kling 4, 10 s depois). Com o pedido da pessoa, a reconexão cai em
     // 'pending' → "already being submitted" → a tela espera e recebe o resultado do 1º envio.
     const promptDoPedido = prompt
+    const lineArt15 = duration === 15 && isSeedance15(body.engine) && !desenhoInfantil.ativo &&
+      (!explicitFilmLook || explicitFilmLook === 'animated3d') && (body as { voice_mode?: unknown }).voice_mode !== 'characters'
+      ? lineArtBrief15(prompt, body.original_idea, verbatimDoCliente2011) : null
     // KINEO-FALA-DOS-PERSONAGENS-2511 [CEO 25/11] o pedido FALADO (voice_mode 'characters' + a chave da fala para a conta + inglês): os portões de tamanho usam o piso
     // próprio do falado quando as falas estão no formato. Fora disso = nada muda.
     const faladoPedido2511 = (body as { voice_mode?: unknown }).voice_mode === 'characters' && typeof falaDosPersonagensLigada === 'function' && falaDosPersonagensLigada(FALA_DOS_PERSONAGENS_2511, user.email) && narrationLanguage.language === 'en'
       && characterVoiceAvailable(duration, narrationLanguage.language, textoDoLook(prompt, body.original_idea), explicitFilmLook, desenhoInfantil.ativo, styleSuffix)
     const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(explicitFilmLook ? { look: explicitFilmLook } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); return { status: r.status, json: await r.json().catch(() => null) } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
     if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // KINEO-META95-IDEIA-1910
+    // The writer sees the full request. Do not speak or caption a standalone
+    // style tag. Never edit literal scripts or structured section markers.
+    if (lineArt15 && !verbatimDoCliente2011 && !parseUserScript(prompt).hasMarkers) {
+      prompt = prompt === promptDoPedido ? lineArt15.script : lineArtBrief15(prompt, null, false)?.script ?? prompt
+    }
     const rubricaLigada1112Rota = rubricaLigada1112(RUBRICA_NAO_VIRA_FALA_1112, contaDaCasaExata2511(user.email)) && String(body.script_mode ?? '').toLowerCase() !== 'verbatim' // KINEO-RUBRICA-NAO-VIRA-FALA-1112 [CEO 11/12 15:40, c38b31d9: "an Instagram logo appears" narrado]
     if (rubricaLigada1112Rota && parseUserScript(prompt).hasMarkers) { // KINEO-RUBRICA-SO-NO-NOSSO-ROTEIRO-1112 [revisão da CEO 11/12 15:58]: fora do 'Use my script as is' (rubricaLigada1112Rota já exclui o verbatim): o filtro tira frase de história ('Cut to the chase…', 'Her text appears on my phone…') e o texto do cliente é literal // o texto É o roteiro (pistas ou "use my script"): rubrica de tela/montagem sai como frase inteira, antes do parse — voz, legenda, blocos e pedido ao motor leem daqui
       const rub1112 = roteiroSemRubrica1112(prompt)
@@ -4360,6 +4368,7 @@ ${prompt}`) } catch { return null } })()
       styleSuffix,
       explicitFilmLook,
     )
+    if (lineArt15 && seedanceShortFilm) Object.assign(styleAnchor, lineArt15.style)
     if (romanceAdulto.ativo) Object.assign(styleAnchor, forcePhotorealAnchor(styleAnchor, styleSuffix)) // KINEO-ROMANCE-ADULTO-2026-10-13 — romance é sempre fotorreal
     if (desenhoInfantil.ativo) Object.assign(styleAnchor, desenhoInfantil.estilo) // KINEO-BEBE-QUE-FALA-2010 — desenho infantil: o look 3D fixo (vence o texto) e, por ser desenhado, a estrada vira character_story
     if (qualidadeHerdada?.style) Object.assign(styleAnchor, qualidadeHerdada.style) // KINEO-QUALIDADE-TODOS-MOTORES-2910

@@ -298,7 +298,7 @@ for (const [k, m] of Object.entries(NOMES)) { if (real[k]) { pass++; console.log
 
 // ── mutantes: cada um quebra UMA regra; tem de aplicar (o texto mudou) e de deixar a prova dele vermelha ──
 const MUTANTES = [
-  ['M1 sem tirar o prefixo da cena', 'C1', F.coer, 'const prompt = stripFixedPrefix(s.prompt).replace', 'const prompt = String(s.prompt).replace'],
+  ['M1 sem tirar o prefixo da cena', 'C1', F.coer, 'stripFixedPrefix(s.prompt)', 'String(s.prompt)'],
   ['M2 corte de 240 de volta', 'C1', F.coer, 'export const COHERENCE_V2_SCENE_CHARS = 1500', 'export const COHERENCE_V2_SCENE_CHARS = 240'],
   ['M3 teto de 90 de volta', 'C2', F.coer, "score: reasons.length || idea == null || nvs == null ? null : Math.round((idea + nvs) / 2),", "score: reasons.length || idea == null || nvs == null ? null : Math.min(95, Math.round((idea + Math.min(90, nvs)) / 2)),"],
   ['M4 uma leitura só', 'C3', F.coer, 'export const COHERENCE_V2_READINGS = 2', 'export const COHERENCE_V2_READINGS = 1'],

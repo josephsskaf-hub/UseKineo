@@ -186,6 +186,27 @@ export function visualTextForFilmLook(text: string, look: StyleLook): string {
     .replace(/[ \t]+([,.;:])/g, '$1').replace(/,{2,}/g, ',').replace(/^[\s,;:.]+|[\s,;:]+$/g, '')
 }
 
+// Standalone visual direction at the end of a brief. Never treat a phrase in
+// dialogue or a screen description as permission to change the narrator's text.
+const LINE_ART_END = /[.!?…]\s+(?:(?:visual style|estilo visual)\s*:\s*)?(?:(?:clean |flat |simple |minimalist )?2[- ]?d line (?:art(?: animation)?|animation)|animação 2d (?:de traços|em traços|de linhas)(?: simples)?|animación 2d (?:de líneas|de trazos)(?: simples)?)\.?\s*$/iu
+
+export function lineArtBrief15(text: string, original: unknown, verbatim: boolean): { script: string; style: StyleAnchor } | null {
+  const source = typeof original === 'string' ? original : ''
+  const match = LINE_ART_END.exec(text)
+  if (!match && !LINE_ART_END.test(source)) return null
+  if (/\b(?:3[- ]?d|live[- ]action|photorealistic|anime)\b/iu.test(text + ' ' + source)) return null
+  const story = match ? text.slice(0, match.index + 1) : text
+  if (!story.trim() || /\b(?:says?|narrator|caption|voiceover|read aloud|subtitle|diz|dice)\s*[:.!?]\s*$/iu.test(story)) return null
+  return {
+    script: verbatim ? text : story,
+    style: {
+      look: 'illustration',
+      lookPhrase: 'flat 2D line animation, clean outlines, even stroke weight',
+      suffix: ', flat 2D line art throughout, consistent silhouettes and strokes, no volumetric shading or live action',
+    },
+  }
+}
+
 /** Decide UMA vez por filme, a partir do roteiro inteiro (nunca por cena). */
 export function deriveStyleAnchor(scriptAndVisuals: string, explicitStyleSuffix?: string, selected?: 'photoreal' | 'animated3d' | 'anime'): StyleAnchor {
   const t = semEstiloNegado((scriptAndVisuals || '').slice(0, 8000)) // KINEO-ROMANCE-ADULTO-2026-10-13 — "no logo animation" não pede animação

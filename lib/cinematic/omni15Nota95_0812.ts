@@ -235,6 +235,10 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   if (until !== 15) return prompt
   let cabeca = linhas[0]
   const originais = planos.map((m) => (m as RegExpExecArray)[4])
+  // Image-to-video gets only the opening frame, even with several planned
+  // keyframes. Only bind returning designs to an image the engine received.
+  const anchoredCartoon = identidade && continuity && (ctx.look === 'animated3d' || ctx.look === 'illustration') &&
+    planos.length > 1 && cabeca.includes('The provided image is the first frame of shot 1.')
   const falas = (ctx.falas ?? []).map(value => limpa0812(value)
     .replace(/(?:@(?:Image|Video|Audio)\s*\d+|<IMAGE_REF_\d+>)/gi, 'reference'))
   const corpo = continuity ? reconcileShots(originais, falas) : originais
@@ -271,8 +275,18 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     }
   }
   if (identidade) {
-    cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_IDENTIDADE_0812)
-    for (let k = 1; k < corpo.length; k++) corpo[k] = anexa0812(corpo[k], OMNI15_LEMBRETE_IDENTIDADE_0812)
+    if (anchoredCartoon) {
+      cabeca = anexa0812(cabeca, 'CHARACTER LOCK: use the opening image as the model sheet for its cast. Preserve species, age, silhouette, facial features, clothing and scale. Apply scripted changes only when they occur.')
+      if (originais.some(s => /\bstick[- ]?(?:man|figure)\b/i.test(s)) || falas.some(s => /\bstick[- ]?(?:man|figure)\b/i.test(s))) {
+        cabeca = anexa0812(cabeca, 'When a stick figure returns, retain its line limbs and head shape. Convey emotion through pose without inventing a human face or body unless explicitly transformed.')
+      }
+      for (let k = 1; k < corpo.length; k++) {
+        corpo[k] = anexa0812(corpo[k], 'Match returning designs to their first frame, even in close-up. Respect entrances, exits and object-only shots.')
+      }
+    } else {
+      cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_IDENTIDADE_0812)
+      for (let k = 1; k < corpo.length; k++) corpo[k] = anexa0812(corpo[k], OMNI15_LEMBRETE_IDENTIDADE_0812)
+    }
   }
   if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1], OMNI15_CLAUSULA_FINAL_0812)
   if (fiel && falas.some(Boolean)) {
@@ -287,7 +301,9 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       if (ausencia && falas.some((f) => f && falaDeAusencia0812(f))) cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_AUSENCIA_0812)
       if (estado && falas.some((f) => f && falaDeEstado0812(f))) cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_ESTADO_0812)
     }
-    const gen = genero ? generoDoProtagonista0812(falas.filter(Boolean).join(' ')) : null
+    // A pronoun alone should not turn a drawing into a human adult or
+    // insert a protagonist in every shot when a visual reference exists.
+    const gen = genero && !anchoredCartoon ? generoDoProtagonista0812(falas.filter(Boolean).join(' ')) : null
     if (gen) cabeca = anexa0812(cabeca, clausulaGenero0812(gen))
     const memory = memoryForShots(recurringTraits(corpo, falas.join(' ')), corpo)
     if (memory) cabeca = anexa0812(cabeca, memory)

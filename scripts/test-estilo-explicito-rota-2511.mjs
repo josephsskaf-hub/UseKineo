@@ -23,6 +23,7 @@ function probe(source) {
   const compiled = new vm.Script(js)
   return (text, look, house = true, romance = false, suffix = '') => compiled.runInNewContext({
     ...style, ...gate, prompt: text, body:{look}, user:{email:house ? internalEmail : 'external@example.invalid'},
+    lineArt15:null, seedanceShortFilm:true,
     romanceAdulto:{ativo:romance}, styleSuffix:suffix, textoDoLook:(script, idea)=>[script,idea].filter(Boolean).join(' '),
   })
 }
@@ -87,6 +88,8 @@ function alcatrazPrompts(look, opts = {}, stage = {}) {
   const classicVisualPolicy = { mode: 'documentary_faceless', style: styleAnchor, character: null, aspect: '9:16' }
   const rendered = exec((stage.classicScrub ?? classicScrub) + '\n' + classic + '\nreturn cinematicBruto\n})\nclassicScenePrompts[0]', {
     ...style, buildClassicVisualPrompt, classicVisualPolicy, eraSuffix: '', scenes, visualLookOverride: after,
+    directNarratedShots: loader('@/lib/cinematic/shotFidelity').directNarratedShots,
+    verbatim: true, parsedScript, qualidadeHerdada: opts.inherited, herancaPersonagem0612: null, body: {},
   })
   const q = opts.grouped === false ? null : { grupos: [[1]] }
   const kling = { prompts: ['Photoreal film. Wide shot.'] }

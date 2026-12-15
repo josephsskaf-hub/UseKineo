@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const { SHOT_DIRECTION } = createOfflineLoader()('lib/cinematic/shotFidelity.ts')
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const nativeRequire = createRequire(import.meta.url)
@@ -49,7 +51,7 @@ function problems(over) {
   const ini = 'const visualUserMsg = `'
   const a1 = an.indexOf(ini), b1 = an.indexOf('`\n\n      try {', a1), a2 = an.indexOf(ini, b1), b2 = an.indexOf('`\n\n        try {', a2)
   if (a1 < 0 || b1 < 0 || a2 < 0 || b2 < 0) return [...p, '(c) não achei as duas mensagens de cena do analyze-idea']
-  const msg = (tpl, falas, pc) => new Function('sceneList', 'estrelaNoPedido', 'ESTRELA_REAL_PEOPLE_EXCEPTION', 'personagemContinuo', 'REGRA_UM_LUGAR', 'ultimoPlanoLigado', 'REGRA_ULTIMO_PLANO', 'return `' + tpl + '`')(falas.map((t, i) => ({ scene_number: i + 1, typeLabel: 'SCENE', duration_seconds: 4, voiceover: t })), false, '', pc, P.REGRA_UM_LUGAR, false, '') /* KINEO-ULTIMO-PLANO-ACONTECE-1111: a linha do último plano, desligada */
+  const msg = (tpl, falas, pc) => new Function('sceneList', 'estrelaNoPedido', 'ESTRELA_REAL_PEOPLE_EXCEPTION', 'personagemContinuo', 'REGRA_UM_LUGAR', 'ultimoPlanoLigado', 'REGRA_ULTIMO_PLANO', 'SHOT_DIRECTION', 'return `' + tpl + '`')(falas.map((t, i) => ({ scene_number: i + 1, typeLabel: 'SCENE', duration_seconds: 4, voiceover: t })), false, '', pc, P.REGRA_UM_LUGAR, false, '', SHOT_DIRECTION) /* KINEO-ULTIMO-PLANO-ACONTECE-1111: a linha do último plano, desligada */
   for (const [nome, tpl] of [['roteiro marcado', an.slice(a1 + ini.length, b1)], ['roteiro colado', an.slice(a2 + ini.length, b2)]]) {
     no(!msg(tpl, BONECO, P.personagemContinuo).includes(P.REGRA_UM_LUGAR), `(c) ${nome}: o boneco não ganhou a linha`)
     // a mensagem de antes = a mesma mensagem sem a expressão da linha (o texto anterior a KINEO-LUGAR-UNICO-PLANEJADOR-1111)

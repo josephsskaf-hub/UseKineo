@@ -26,7 +26,7 @@ export const COHERENCE_V2_EVENT = 'coherence_v2'
 export const COHERENCE_V2_VERSION = 'regua95_coerencia_v2'
 /** Leituras por filme (média). 2 = o pedido do fundador; o custo é ~US$ 0,001 por leitura (gpt-4o-mini). */
 export const COHERENCE_V2_READINGS = 2
-/** Teto por cena do que o juiz lê — 1.500 caracteres cabem o prompt inteiro de hoje (o maior visto: 1.305) com folga. */
+/** Teto por plano visual. Um único clipe Omni pode conter até seis planos. */
 export const COHERENCE_V2_SCENE_CHARS = 1500
 
 /** O prefixo fixo da cena 1 (lib/cinematic/visualPromptPolicy.ts) — texto de política, não conteúdo da cena. */
@@ -73,6 +73,7 @@ export type CoherenceV2Reading = {
 
 export type CoherenceV2Result = EvidenceAssessment & {
   version: string
+  prompt_layout?: 'omni_timed_15s_v1'
   score: number | null
   verdict: CoherenceVerdict | null
   idea_fidelity: number | null
@@ -145,11 +146,30 @@ const clamp = (n: unknown): number => {
   return Math.max(0, Math.min(100, Math.round(v)))
 }
 
-/** Evidência por cena para o juiz: fala + prompt inteiro sem o prefixo, cortado em COHERENCE_V2_SCENE_CHARS. */
+// A single 15 s clip carries a shared header and multiple hard cuts. Keep the
+// actual submitted order. Do not pair speech with the backup engine's timings.
+function timedOmni15(scenes: CoherenceV2Scene[]): string[] | null {
+  if (scenes.length !== 1 || typeof scenes[0]?.prompt !== 'string') return null
+  const rows = scenes[0].prompt.trim().split(/\r?\n/)
+  const header = /^15-second vertical 9:16 film, ([2-6]) shots with hard cuts\./.exec(rows[0])
+  if (!header || rows.length !== Number(header[1]) + 1) return null
+  let end = 0
+  for (let i = 1; i < rows.length; i++) {
+    const shot = /^(\d{1,2})-(\d{1,2}) s \(shot ([1-6]), hard cut\):\s*\S/.exec(rows[i])
+    if (!shot || Number(shot[3]) !== i || Number(shot[1]) !== end || Number(shot[2]) <= end) return null
+    end = Number(shot[2])
+  }
+  return end === 15 ? rows : null
+}
+
+/** One budget per submitted shot, including the final action. */
 export function sceneLinesV2(scenes: CoherenceV2Scene[]): string {
+  const timed = timedOmni15(scenes)
   return scenes
     .map((s) => {
-      const prompt = stripFixedPrefix(s.prompt).replace(/\s+/g, ' ').slice(0, COHERENCE_V2_SCENE_CHARS)
+      const prompt = (timed ?? [stripFixedPrefix(s.prompt)])
+        .map(row => row.replace(/\s+/g, ' ').slice(0, COHERENCE_V2_SCENE_CHARS))
+        .join('\n')
       const disp = s.disposition && s.disposition !== 'accepted' ? ` | status=${s.disposition === 'rejected' ? 'REJECTED (this shot is MISSING from the film)' : s.disposition}` : ''
       return `Scene ${s.scene}:\n  spoken="${String(s.spoken ?? '').replace(/\s+/g, ' ').trim().slice(0, 600)}"\n  generation prompt="${prompt}"${disp}`
     })
@@ -169,6 +189,7 @@ export function buildCoherenceV2Messages(input: CoherenceV2Input) {
     'Be strict and concrete, and judge every scene with the same care (do not blame the first scene by default). Reply ONLY with JSON: {"idea_fidelity": 0-100, "narration_vs_scenes": 0-100 or null when no scenes are given, ' +
     '"problems": [up to 4 short strings IN BRAZILIAN PORTUGUESE naming the specific mismatch and the scene, empty when none], "worst_scene": scene number or null when no scene is worse, "summary": one sentence IN BRAZILIAN PORTUGUESE (max 160 chars)}.'
   const user =
+    (timedOmni15(input.scenes) ? 'The spoken line covers the entire clip. Compare all timed shots in sequence. For a mismatch, use the Scene number for worst_scene and describe the time range in problems.\n' : '') +
     `ORIGINAL IDEA (${input.ideaSource}):\n"""${String(input.idea ?? '').slice(0, 4000)}"""\n\nNARRATION THE FILM USED:\n"""${String(input.narration ?? '').slice(0, 3000)}"""\n\n` +
     (input.scenes.length ? `SCENES (in order):\n${sceneLinesV2(input.scenes)}` : 'SCENES: not recorded (set narration_vs_scenes to null; the absence is not a defect).')
   return [
@@ -315,7 +336,9 @@ export async function scoreCoherenceV2(
   }
   try {
     const readings = (await Promise.all(Array.from({ length: n }, () => one()))).filter((r): r is CoherenceV2Reading => r !== null)
-    return combineReadingsV2(readings, { ideaSource: input.ideaSource, narration: input.narration, filmSeconds: input.filmSeconds ?? null, model, usd, ms: Date.now() - started, expectedReadings: Math.max(n, COHERENCE_V2_READINGS) })
+    const result = combineReadingsV2(readings, { ideaSource: input.ideaSource, narration: input.narration, filmSeconds: input.filmSeconds ?? null, model, usd, ms: Date.now() - started, expectedReadings: Math.max(n, COHERENCE_V2_READINGS) })
+    if (result && timedOmni15(input.scenes)) result.prompt_layout = 'omni_timed_15s_v1'
+    return result
   } catch {
     return null
   }

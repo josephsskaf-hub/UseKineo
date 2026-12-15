@@ -20,7 +20,8 @@ export function personagemContinuo(falas: readonly unknown[]): string | null {
   const conta = new Map<string, number>()
   for (const t of linhas) {
     // "stick man" vence "man" na mesma fala
-    const achados = new Set([...t.matchAll(CABECA_RE)].map((m) => base(m[0])))
+    const normalized = t.replace(/\bstick[- ]?(?:man|figure)\b/gi, 'stick man')
+    const achados = new Set([...normalized.matchAll(CABECA_RE)].map((m) => base(m[0])))
     if (achados.has('stick man') || achados.has('stick figure')) { achados.delete('man'); achados.delete('stick figure'); achados.add('stick man') }
     for (const a of achados) conta.set(a, (conta.get(a) ?? 0) + 1)
   }
