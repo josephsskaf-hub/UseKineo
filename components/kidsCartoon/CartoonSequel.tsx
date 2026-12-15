@@ -9,7 +9,8 @@ import { trackClosedEvent } from '@/lib/analytics'
 import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
 import './cartoonSequel.css'
 import InviteSlot from '@/components/originals/InviteSlot'
-import { cartoonStory, ORIGINALS_PREVIEW } from '@/lib/originals/story'
+import { EpisodeArt } from '@/components/originals/EpisodeArt'
+import { artwork, cartoonStory, ORIGINALS_PREVIEW } from '@/lib/originals/story'
 
 const copy = {
   en: ['Next episode', 'What happens next?', 'Choose an idea to edit. No credits used.', 'Open my episode plan'],
@@ -24,7 +25,8 @@ export default function CartoonSequel({ source, memory, surface, onChoose, onPla
 }) {
   const [label, heading, hint, plan] = copy[ui]
   const choices = useRef<HTMLDivElement>(null)
-  const stills = useStoryStills(choices,source)
+  const art = ORIGINALS_PREVIEW ? artwork(cartoonStory(memory)) : null
+  const stills = useStoryStills(choices,art ? undefined : source)
   const seen = useRef(new Set<string>())
   const parent = videoId && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(videoId) ? videoId : null
   useEffect(() => {
@@ -67,7 +69,7 @@ export default function CartoonSequel({ source, memory, surface, onChoose, onPla
               if (parent) void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: parent, surface, suggestion:'continue', format:'cartoon', choice:index+1})
               onChoose(choice)
             }}>
-            {stills[index] || cast.length ? <img alt="" src={stills[index] || cast[index % cast.length].portrait} /> : <ChapterArt theme={theme} index={index} />}
+            {art ? <EpisodeArt art={art} index={index}/> : stills[index] || cast.length ? <img alt="" src={stills[index] || cast[index % cast.length].portrait} /> : <ChapterArt theme={theme} index={index} />}
             <span><b>{choice.title}</b><span className="kcs12-hint">{choice.hint}</span></span>
             <span aria-hidden="true" className="kcs12-arrow">→</span>
           </button>

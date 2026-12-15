@@ -4,7 +4,7 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const load = createOfflineLoader()
 const { ScreeningRoom } = load('@/lib/originals/room')
-const { ORIGINALS_PREVIEW, cartoonStory, filmStory, tally, sameChoices } = load('@/lib/originals/story')
+const { ORIGINALS_PREVIEW, cartoonStory, filmStory, viewerIdea, artwork, tally, sameChoices } = load('@/lib/originals/story')
 const { cartoonMemory, nextCartoonIdeas, nextCartoonDraft } = load('@/lib/kidsCartoon/cartoonSequel')
 const { nextEpisodeLine } = load('@/lib/kidsCartoon/seriesPlan')
 const { matchDirection,filmDirections } = load('@/lib/growth/filmDirections')
@@ -19,6 +19,19 @@ assert.equal(tally([2,4,1]).leader,1)
 assert.equal(tally([1,1,1]).percent.reduce((a,b)=>a+b),100)
 const memory=cartoonMemory({character:'lumi',language:'en',captions:true,duration:35,script:'Lumi met Fynn. The lantern went dark.'})
 const cartoon=cartoonStory(memory)
+assert.equal(artwork(cartoon),'forest')
+assert.equal(artwork(film),'sea')
+assert.equal(artwork(filmStory('Train to Lisbon')),null)
+for(const story of [cartoon,film,filmStory('Train to Lisbon'),filmStory('PRIVATE LINE 7')]){
+  const ideas=story.paths.map((path,i)=>{
+    const text=viewerIdea(story,i)
+    assert(text.includes(path.hint) && text.length>path.hint.length)
+    assert(!/Fynn|PRIVATE LINE|Lisbon/.test(text))
+    return text
+  })
+  assert.equal(new Set(ideas).size,3)
+  assert.throws(()=>viewerIdea(story,3))
+}
 for (const [i,path] of cartoon.paths.entries()) {
   const choice=nextCartoonIdeas(memory,'en')[i]
   assert.equal(choice.hint,path.hint)

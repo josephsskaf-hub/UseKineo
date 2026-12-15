@@ -1,12 +1,15 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Story } from '@/lib/originals/story'
-import { tally } from '@/lib/originals/story'
+import { tally, artFile, artwork } from '@/lib/originals/story'
+import { useStoryStills } from '@/components/library/useStoryStills'
 import ChapterPrint from './ChapterPrint'
 import './originals.css'
 
 const paths = {
+  download:'M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6',
+  replay:'M4 4v6h6M4 10a9 9 0 1 1 1 8',
   lock:'M6 10h12a2 2 0 0 1 2 2v8H4v-8a2 2 0 0 1 2-2ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v2',
   close:'M5 5l14 14M19 5 5 19',
   check:'m5 12 5 5L20 7',
@@ -34,72 +37,175 @@ export function Header({onClose}:{onClose?:()=>void}) {
   </header>
 }
 
-function Cinema({src,poster,kind,title}:{src:string;poster?:string;kind:Story['kind'];title:string}) {
-  const player = useRef<HTMLVideoElement>(null)
-  const [watch,setWatch] = useState(false)
-  const [failed,setFailed] = useState(false)
-  const [length,setLength] = useState('')
-  const [portrait,setPortrait] = useState(kind==='cartoon')
-  function play() {
-    if (!player.current) return
-    setWatch(true)
-    player.current.play().catch(()=>{ if (player.current?.error) setFailed(true) })
+
+function time(seconds:number) {
+  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+}
+
+// Use the actual aspect ratio for viewing. A short muted cover can play once
+// without changing the starting position or volume of the full episode.
+function Cinema({src,poster,kind,title,watch,change}:{
+  src:string; poster?:string; kind:Story['kind']; title:string; watch:boolean; change:(value:boolean)=>void
+}) {
+  const player=useRef<HTMLVideoElement>(null)
+  const ambient=useRef<HTMLCanvasElement>(null)
+  const playButton=useRef<HTMLButtonElement>(null)
+  const back=useRef<HTMLButtonElement>(null)
+  const preview=useRef(false)
+  const [failed,setFailed]=useState(false)
+  const [length,setLength]=useState('')
+  const [portrait,setPortrait]=useState(kind==='cartoon')
+  const [viewed,setViewed]=useState(false)
+  const [retry,setRetry]=useState(0)
+
+  useEffect(()=>{
+    const v=player.current
+    if (!v) return
+    const m=window.matchMedia('(prefers-reduced-motion: reduce)')
+    const data=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData
+    let started=false
+    const stop=()=>{
+      if (!preview.current) return
+      preview.current=false
+      v.pause()
+      if (v.readyState>=1) v.currentTime=.1
+    }
+    const load=()=>{
+      if (started) return
+      started=true
+      const layer=ambient.current
+      if (layer) layer.getContext('2d')?.drawImage(v,0,0,layer.width,layer.height)
+      if (data || document.hidden || m.matches || v.controls || !v.muted) return
+      preview.current=true
+      void v.play().catch(()=>{preview.current=false})
+    }
+    const progress=()=>{ if (preview.current && v.currentTime>=Math.min(2.5,v.duration*.55)) stop() }
+    const hide=()=>{ if (document.hidden) {stop();v.pause()} }
+    const limit=()=>{if (m.matches) stop()}
+    if (v.readyState>=2) load()
+    v.addEventListener('loadeddata',load)
+    v.addEventListener('timeupdate',progress)
+    m.addEventListener('change',limit)
+    document.addEventListener('visibilitychange',hide)
+    return ()=>{
+      v.removeEventListener('loadeddata',load)
+      v.removeEventListener('timeupdate',progress)
+      document.removeEventListener('visibilitychange',hide)
+      m.removeEventListener('change',limit)
+      preview.current=false
+    }
+  },[src,retry])
+
+  function leave(ended=false) {
+    const v=player.current
+    if (v) {
+      v.pause()
+      v.muted=true
+      if (v.readyState>=1) v.currentTime=.1
+    }
+    change(false)
+    if (ended) setViewed(true)
+    requestAnimationFrame(()=>playButton.current?.focus({preventScroll:true}))
   }
-  return <section className="ko-screen" data-playing={watch} data-tall={portrait} aria-label="Episode">
-    <video ref={player} src={src+'#t=0.15'} playsInline preload="metadata" controls={watch}
-      poster={poster} onPlay={()=>setWatch(true)} onEnded={event=>{ setWatch(false); event.currentTarget.currentTime=0.15 }}
+  function play() {
+    const v=player.current
+    if (!v) return
+    preview.current=false
+    change(true)
+    v.currentTime=0
+    v.muted=false
+    void v.play().catch((e:Error)=>{
+      if (e.name!=='AbortError' && v.error) {setFailed(true);leave()}
+    })
+    requestAnimationFrame(()=>back.current?.focus({preventScroll:true}))
+  }
+  const name=title.trim() || 'Untitled'
+  const split=name.length>30 ? -1 : name.lastIndexOf(' ')
+  return <section className="ko-screen" data-playing={watch} data-tall={portrait}
+    role={watch?'dialog':undefined} aria-modal={watch || undefined} aria-label="Episode"
+    onKeyDown={e=>{if (watch && e.key==='Escape') {e.preventDefault();e.stopPropagation();leave()}}}>
+    <canvas ref={ambient} width={60} height={60} className="ko-ambient" aria-hidden="true"/>
+    <video key={retry} ref={player} src={src.split('#')[0]+'#t=0.1'} playsInline preload="metadata" controls={watch}
+      muted={!watch} tabIndex={watch?0:-1} poster={poster} aria-label={name}
+      onEnded={()=>{if (watch) leave(true);else if (player.current) {preview.current=false;player.current.currentTime=.1}}}
       onLoadedMetadata={e=>{
         const v=e.currentTarget, s=Math.round(v.duration)
         setPortrait(v.videoHeight>v.videoWidth)
-        if (s>0 && Number.isFinite(s)) setLength(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))
-      }} onError={()=>{setFailed(true);setWatch(false)}}/>
-    {!watch && <>
-      <div className="ko-scrim"/>
-      <div className="ko-format"><i/>{kind}</div>
-      <div className="ko-caption">
-        <h2 dir="auto" data-long={title.length>28}>{title || 'Untitled'}</h2>
-        {failed ? <p role="alert">This video is unavailable.</p> :
-          <button type="button" className="ko-play" onClick={play} aria-label="Play episode">
-            <svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true"><path d="M2 1 14 8 2 15Z" fill="currentColor"/></svg>
-            <span className="ko-play-label">Play</span>{length && <span>{length}</span>}
-          </button>}
-      </div>
-    </>}
+        if (s>0 && Number.isFinite(s)) setLength(time(s))
+      }} onError={()=>{setFailed(true);if(watch) leave()}}/>
+    {watch ? <button ref={back} className="ko-round ko-exit" type="button" aria-label="Back to story" onClick={()=>leave()}><Icon name="close"/></button> :
+      <>
+        <div className="ko-scrim"/>
+        <div className="ko-caption">
+          <div className="ko-heading">
+            <div className="ko-format"><i/>{kind}{length && <><span/> {length}</>}</div>
+            <h2 dir="auto" data-long={name.length>30}>{split<0?name:<>{name.slice(0,split)} <em>{name.slice(split+1)}</em></>}</h2>
+          </div>
+          {failed ? <button type="button" className="ko-retry" onClick={()=>{setFailed(false);setRetry(n=>n+1)}}><Icon name="replay"/> Retry video</button> :
+            <button ref={playButton} type="button" className="ko-play" onClick={play} aria-label={viewed?'Replay episode':'Play episode'}>
+              <span>{viewed?<Icon name="replay"/>:<svg width="21" height="22" viewBox="0 0 21 22" aria-hidden="true"><path d="M4 2q0-2 2-1l14 9q1 1 0 2L6 21q-2 1-2-1Z" fill="currentColor"/></svg>}</span>
+              <strong>{viewed?'Watch again':'Watch episode'}</strong>
+            </button>}
+        </div>
+      </>}
   </section>
 }
 
 export function RoomLayout({story,title,src,poster,onClose,children}:{
   story:Story; title:string; src:string; poster?:string; onClose?:()=>void; children:ReactNode
 }) {
-  return <div className="ko-room" data-kind={story.kind} data-host={!!onClose}>
-    <Header onClose={onClose}/>
+  const [watch,setWatch]=useState(false)
+  useEffect(()=>{
+    if (!watch) return
+    const overflow=document.body.style.overflow
+    document.body.style.overflow='hidden'
+    return ()=>{document.body.style.overflow=overflow}
+  },[watch])
+  return <div className="ko-room" data-kind={story.kind} data-host={!!onClose} data-theatre={watch}>
+    {!watch && <Header onClose={onClose}/>}
     <div className="ko-layout">
-      <Cinema src={src} poster={poster} kind={story.kind} title={title}/>
-      <section className="ko-panel">{children}</section>
+      <Cinema src={src} poster={poster} kind={story.kind} title={title} watch={watch} change={setWatch}/>
+      <section className="ko-panel" style={watch?{visibility:'hidden'}:undefined}>{children}</section>
     </div>
   </div>
 }
 
-export function Choices({story,counts,selected,choose}:{
-  story:Story; counts?:number[]; selected:number; choose?:(n:number)=>void
+export function Choices({story,counts,selected,choose,source,compact=false}:{
+  story:Story; counts?:number[]; selected:number; choose?:(n:number)=>void; source?:string; compact?:boolean
 }) {
-  const {percent,total} = tally(counts ?? [])
-  return <div className="ko-choices" role="group" aria-label={counts ? 'Voting results' : 'Story choices'}>
-    {story.paths.map((p,i)=>{
-      const active = selected===i
-      const Tag = choose ? 'button' : 'div'
-      return <Tag key={p.title} className="ko-option" data-active={active} data-result={!!counts}
-        {...(choose ? {type:'button' as const,'aria-pressed':active,onClick:()=>choose(i)} : {})}>
-        <ChapterPrint title={p.title} index={i}/>
-        <span className="ko-idea">
-          <span className="ko-path"><strong>{p.title}</strong>{counts && <b>{percent[i]}%</b>}</span>
-          {counts ? <>
-            <span className="ko-meter"><i style={{width:percent[i]+'%'}}/></span>
-            <span className="ko-amount">{counts[i]} {counts[i]===1?'vote':'votes'}{!choose && active && ' · Your vote'}{choose && active && total>0 && ' · Selected'}</span>
-          </> : <span>{p.hint}</span>}
-        </span>
-        {choose && <span className="ko-radio">{active && <Icon name="check"/>}</span>}
-      </Tag>
-    })}
-  </div>
+  const {percent} = tally(counts ?? [])
+  const [peek,setPeek]=useState(-1)
+  const art=artwork(story)
+  const node=useRef<HTMLDivElement>(null)
+  const stills=useStoryStills(node,art ? undefined : source)
+  const show=peek<0?selected:peek
+  return <>
+    <div ref={node} className="ko-choices" role="group" aria-label={counts ? 'Voting results' : 'Story choices'} data-compact={compact}>
+      {story.paths.map((p,i)=>{
+        const active = selected===i
+        const Tag = choose ? 'button' : 'div'
+        return <Tag key={p.title} className="ko-option" data-active={active} data-result={!!counts}
+          {...(choose ? {type:'button' as const,'aria-pressed':active,onClick:()=>{setPeek(-1);choose(i)},
+            onMouseEnter:()=>setPeek(i),onMouseLeave:()=>setPeek(-1),onFocus:()=>setPeek(i),onBlur:()=>setPeek(-1)} : {})}>
+          <span className="ko-art" aria-hidden="true">
+            {art ? <span style={{backgroundImage:'url('+artFile+')',backgroundPosition:(i*50)+'% '+(art==='sea'?100:0)+'%'}}/> :
+              stills[i] ? <img alt="" src={stills[i]} /> : <ChapterPrint title={p.title} index={i}/>}
+          </span>
+          <span className="ko-number" aria-hidden="true">{active?<Icon name="check"/>:String.fromCharCode(65+i)}</span>
+          <span className="ko-idea">
+            <strong>{p.title}</strong>
+            {counts ? <>
+              <b>{percent[i]}%</b>
+              <span className="ko-meter"><i style={{width:percent[i]+'%'}}/></span>
+              <span className="ko-amount">{counts[i]} {counts[i]===1?'vote':'votes'}</span>
+            </> : <span className="ko-description">{p.hint}</span>}
+          </span>
+        </Tag>
+      })}
+    </div>
+    {compact && choose && <p className="ko-detail" aria-live="polite">{show>=0 ? story.paths[show].hint : 'Select any path to preview it before sharing.'}</p>}
+    {!counts && !compact && <p className="ko-line" aria-live="polite" data-active={show>=0}>
+      {show>=0 ? story.paths[show].hint : 'Tap a scene to see where it leads.'}
+    </p>}
+  </>
 }

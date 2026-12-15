@@ -8,7 +8,8 @@ import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo }
 import { duracaoDoStudio, ideiaDeReserva, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
 import './filmDirections.css'
 import InviteSlot from '@/components/originals/InviteSlot'
-import { filmStory, ORIGINALS_PREVIEW } from '@/lib/originals/story'
+import { EpisodeArt } from '@/components/originals/EpisodeArt'
+import { artwork, filmStory, ORIGINALS_PREVIEW } from '@/lib/originals/story'
 
 import { useStoryStills } from './useStoryStills'
 
@@ -36,7 +37,8 @@ type Props = { source?: string; poster?: string | null; videoId: string; title: 
 export default function FilmDirections({ source, poster, videoId, title, surface, engine, duration, language }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const options = filmDirections(title)
-  const stills = useStoryStills(root, source)
+  const art = ORIGINALS_PREVIEW ? artwork(filmStory(title)) : null
+  const stills = useStoryStills(root, art ? undefined : source)
   const busy = useProximoEpisodioEmVoo()
   const [pick, setPick] = useState<FilmDirection>()
   const motor = motorDoStudio(engine)
@@ -80,7 +82,7 @@ export default function FilmDirections({ source, poster, videoId, title, surface
     <div className="kd-options" ref={root}>
       {options.map(({id,label,idea},i) => {
         return <a key={id} href={choiceHref(idea)} aria-disabled={!!busy} onClick={ev => openChoice(i,ev)}>
-          {stills[i] || poster ? <img alt="" src={stills[i] || poster || undefined} /> : <Artwork index={i}/>}
+          {art ? <EpisodeArt art={art} index={i}/> : stills[i] || poster ? <img alt="" src={stills[i] || poster || undefined} /> : <Artwork index={i}/>}
           <span><strong>{busy === videoId && id === pick ? 'Opening…' : label}</strong><small>{idea}</small></span>
         </a>
       })}

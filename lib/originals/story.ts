@@ -42,3 +42,52 @@ export function tally(counts: number[]) {
   }
   return { total, leader, percent }
 }
+
+
+// Match only the public choice sets. The art illustrates a possible future.
+// No title, upload, private character data or script is needed in a fan draft.
+export const artFile = '/originals/chapters-v2.webp'
+export function artwork(story:Story) {
+  const names = story.paths.map(p=>p.title).join('|')
+  if (story.kind==='cartoon' && names==='The oak door|A sky underwater|The answer') return 'forest'
+  if (story.kind==='film' && names==='After the storm|The signal|Below the surface') return 'sea'
+  return null
+}
+
+const openings:Record<string,string> = {
+  'One more coin':'A child folds a paper boat and floats it in a fountain.',
+  'The way back':'At dawn a fox reaches a fork in a forest path.',
+  'A second meow':'A tabby sits alone in a silent apartment.',
+  'The last stop':'A traveler wakes up alone on the last train of the night.',
+  'First contact':'An astronaut sends a single radio pulse into deep space.',
+  'A familiar scent':'Two dogs find their way back to the park at dusk.',
+  'The first knock':'A girl finds a brass key beside a tiny locked door.',
+  'The aftermath':'A stranger leaves a sealed letter on an empty train seat.',
+}
+
+export function viewerIdea(story:Story,index:number) {
+  const path = story.paths[index]
+  if (!path) throw new Error('Missing direction')
+  if (story.kind==='cartoon') {
+    if (artwork(story)==='forest') {
+      const openings=[
+        'Lumi holds a lantern up to an ancient oak.',
+        'Lumi lowers a lantern over a still pond.',
+        'Lumi raises a lantern above the treetops.',
+      ]
+      const endings=['A tiny seed glows inside.', 'A star rises from the pond.', 'A trail of sparks leads home.']
+      return openings[index]+' '+path.hint+' '+endings[index]
+    }
+    return 'Lumi the little fox sets out on a new adventure. '+path.hint
+  }
+  if (artwork(story)==='sea') {
+    const openings=[
+      'An empty sailing ship drifts out of a storm.',
+      'A lantern blinks on an empty sailing ship.',
+      'A sailing ship vanishes into the fog.',
+    ]
+    return openings[index]+' '+path.hint+' '+['A brass bell rises, ringing.', 'A trail of light leads to a sunken mast.', 'A second hull glides past.'][index]
+  }
+  const intro = openings[story.paths[0].title] || 'Tell a short, self-contained story.'
+  return intro+' '+path.hint
+}
