@@ -15,7 +15,7 @@ export default function CartoonPricingReturn({ reference }: { reference: string 
       if (!readCartoonReturn(reference, actor)) { setMatch(null); return }
       const query = editorSignupAttribution()
       query.set('draft', reference)
-      query.set('volta', '1')
+      query.set('resume', '1')
       setMatch({ ref: reference, owner: actor, href: '/create/cartoon?' + query })
     }
     check()

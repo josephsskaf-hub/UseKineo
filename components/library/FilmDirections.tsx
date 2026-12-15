@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useUiCopy } from '@/components/InterfaceLanguage'
+import type { EpisodeSettings } from '@/lib/growth/episodeGuide'
 import { trackClosedEvent } from '@/lib/analytics'
 import { filmDirections, directedIdea, type FilmDirection } from '@/lib/growth/filmDirections'
 import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN, type NextStepSurface } from '@/lib/growth/filmNextSteps'
@@ -32,16 +34,19 @@ function Artwork({ index }: { index: number }) {
   </svg>
 }
 
-type Props = { translate?:(text:string)=>string; source?: string; poster?: string | null; videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
+type Props = { settings?: EpisodeSettings; source?: string; poster?: string | null; videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
 
-export default function FilmDirections({ source, poster, videoId, title, surface, engine, duration, language, translate: t = text => text }: Props) {
+export default function FilmDirections({ source, poster, videoId, title, surface, engine, duration, language, settings }: Props) {
+  const t = useUiCopy()
   const root = useRef<HTMLDivElement>(null)
   const options = filmDirections(title)
   const art = ORIGINALS_PREVIEW ? artwork(filmStory(title)) : null
   const stills = useStoryStills(root, art ? undefined : source)
   const busy = useProximoEpisodioEmVoo()
   const [pick, setPick] = useState<FilmDirection>()
-  const motor = motorDoStudio(engine)
+  const motor = settings?.engine ?? motorDoStudio(engine)
+  const seconds = settings?.seconds ?? duration
+  const spoken = settings?.language ?? language
   const heading = useId()
   const valid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(videoId)
   useEffect(() => {
@@ -60,25 +65,30 @@ export default function FilmDirections({ source, poster, videoId, title, surface
     return () => { active = false; observer.disconnect(); document.removeEventListener('visibilitychange', observe) }
   }, [videoId,surface])
   if (!valid || !title.trim()) return null
-  const custom = linkDoProximoEpisodio({prompt:ideiaDeReserva(title),parentVideoId:videoId,
-    engine:motor,duration:duracaoDoStudio(motor,duration),language})
-  const choiceHref = (idea:string) => {
-    return linkDoProximoEpisodio({ prompt: directedIdea(ideiaDeReserva(title), idea), parentVideoId: videoId,
-      engine: motor, duration: duracaoDoStudio(motor,duration), language })!
-  }
+  // Preserve the verified setup even for a new tab, a custom story or a fallback link.
+  const setup = { parentVideoId: videoId, engine: motor, duration: duracaoDoStudio(motor, seconds),
+    language: spoken, look: settings?.look, aspect: settings?.aspect }
+  const custom = linkDoProximoEpisodio({ ...setup, prompt: ideiaDeReserva(title) })
+  const choiceHref = (idea: string) => linkDoProximoEpisodio({ ...setup,
+    prompt: directedIdea(ideiaDeReserva(title), idea) })!
   function openChoice(i:number, ev?: React.MouseEvent<HTMLAnchorElement>) {
     const { id, idea } = options[i]
     if (proximoEpisodioOcupado()) { ev?.preventDefault(); return }
     setPick(id)
     void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: videoId, surface, suggestion:'continue', format:'film', variant:'directions', choice:i+1})
     void abrirProximoEpisodio({surface:surface === 'library' ? 'library_card' : 'done_screen_top', videoId,
-      fallbackHref:choiceHref(idea), engine, durationSeconds:duration, durationIsTarget:surface === 'delivery', language,
+      fallbackHref:choiceHref(idea), engine:settings?.engine ?? engine, durationSeconds:seconds,
+      durationIsTarget:surface === 'delivery' || !!settings?.seconds, language:spoken,
       direction:id, directionIdea:idea},ev)
   }
   return <section aria-labelledby={heading} className="k-direction kc-story">
     {surface === 'delivery' && <p className="kd-reel" dir="auto">{title.trim().slice(0,100)}</p>}
     <div className="kd-heading"><h3 id={heading}>{t('What happens next?')}</h3></div>
-    {surface === 'delivery' && <p className="kd-intro">Pick a direction, then edit your next episode in Studio.</p>}
+    {surface === 'delivery' && <p className="kd-intro">{t('Pick a direction, then edit your next episode in Studio.')}</p>}
+    {surface === 'library' && settings && <p className="kd-intro" data-episode-settings="">
+      {[t('Next episode'), settings.seconds && settings.seconds + ' s', settings.aspect, settings.language?.toUpperCase(),
+        settings.look === 'anime' ? t('Anime') : settings.look === 'animated3d' ? t('Cartoon') : settings.look === 'photoreal' ? t('Realistic') : null].filter(Boolean).join(' · ')}
+    </p>}
     <div className="kd-options" ref={root}>
       {options.map(({id,label,idea},i) => {
         return <a key={id} href={choiceHref(idea)} aria-disabled={!!busy} onClick={ev => openChoice(i,ev)}>

@@ -76,6 +76,7 @@ for (const surface of ['delivery','library']) {
   const events = []
   let busy = false
   const Directions = loadReact({
+    '@/components/InterfaceLanguage':{useUiCopy:()=>s=>s},
     react:{useEffect(){},useState:()=>[undefined,()=>{}],useId:()=>'heading',useRef:()=>({current:null})},
     '@/lib/analytics':{trackClosedEvent:(name,props)=>events.push({name,props})},
     '@/lib/proximoEpisodioCliente':{
@@ -86,6 +87,19 @@ for (const surface of ['delivery','library']) {
   })('components/library/FilmDirections').default
   const link = () => Directions({surface,videoId:parent,title:film.title,language:'pt',duration:35})
     .props.children.find(child=>child?.props?.className==='kc-custom')
+  // Signed targets outrank the measured video length for every editor link.
+  const aspect = surface === 'library' ? '4:5' : '1:1'
+  const row = Directions({ surface, videoId:parent, title:film.title, language:'en', duration:35,
+    settings:{engine:'seedance',language:'es',seconds:60,look:'anime',aspect} }).props.children
+  const links = [...row.find(el=>el?.props?.className==='kd-options').props.children,
+    row.find(el=>el?.props?.className==='kc-custom')]
+  assert.equal(links.length,4)
+  for (const item of links) {
+    const q = new URL(item.props.href,'https://example.test').searchParams
+    assert.equal(filmeDeOrigemDoLink(q),parent)
+    assert.deepEqual(['engine','duration','language','look','aspect'].map(k=>q.get(k)),['seedance','60','es','anime',aspect])
+    assert.equal(q.has('autostart'),false)
+  }
   const custom = link()
   const params = new URL(custom.props.href,'https://example.test').searchParams
   assert.equal(filmeDeOrigemDoLink(params),parent)

@@ -397,7 +397,9 @@
     "A newer version exists. Reopen it or save a copy.": "Já existe uma versão mais recente. Reabra ou salve uma cópia.",
     "Account drafts unavailable. Use a file.": "Rascunhos da conta indisponíveis. Use um arquivo.",
     "Draft limit reached. Delete an old copy first.": "Limite de rascunhos atingido. Exclua uma cópia antiga.",
-    "Loading drafts…": "Carregando rascunhos…"
+    "Loading drafts…": "Carregando rascunhos…",
+    "Pick a direction, then edit your next episode in Studio.": "Escolha um caminho e edite o próximo episódio no Studio.",
+    "Could not load the episode settings.": "Não foi possível carregar os ajustes do episódio."
   },
   "es": {
     "Make your own character": "Crea tu personaje",
@@ -797,7 +799,9 @@
     "A newer version exists. Reopen it or save a copy.": "Ya hay una versión más reciente. Ábrela o guarda una copia.",
     "Account drafts unavailable. Use a file.": "Borradores no disponibles. Usa un archivo.",
     "Draft limit reached. Delete an old copy first.": "Llegaste al límite de borradores. Elimina una copia antigua.",
-    "Loading drafts…": "Cargando borradores…"
+    "Loading drafts…": "Cargando borradores…",
+    "Pick a direction, then edit your next episode in Studio.": "Elige un rumbo y edita el próximo episodio en Studio.",
+    "Could not load the episode settings.": "No se pudieron cargar los ajustes del episodio."
   },
   "de": {
     "Make your own character": "Eigene Figur erstellen",
@@ -1197,7 +1201,9 @@
     "A newer version exists. Reopen it or save a copy.": "Es gibt eine neuere Version. Öffne sie oder speichere eine Kopie.",
     "Account drafts unavailable. Use a file.": "Entwürfe nicht verfügbar. Nutze eine Datei.",
     "Draft limit reached. Delete an old copy first.": "Limit für Entwürfe erreicht. Lösche zuerst eine alte Kopie.",
-    "Loading drafts…": "Entwürfe werden geladen…"
+    "Loading drafts…": "Entwürfe werden geladen…",
+    "Pick a direction, then edit your next episode in Studio.": "Wähle eine Richtung und bearbeite die nächste Folge in Studio.",
+    "Could not load the episode settings.": "Die Einstellungen für diese Folge konnten nicht geladen werden."
   },
   "fr": {
     "Make your own character": "Créer mon personnage",
@@ -1597,7 +1603,9 @@
     "A newer version exists. Reopen it or save a copy.": "Une version plus récente existe. Ouvre-la ou enregistre une copie.",
     "Account drafts unavailable. Use a file.": "Brouillons indisponibles. Utilise un fichier.",
     "Draft limit reached. Delete an old copy first.": "Limite de brouillons atteinte. Supprime d’abord une ancienne copie.",
-    "Loading drafts…": "Chargement des brouillons…"
+    "Loading drafts…": "Chargement des brouillons…",
+    "Pick a direction, then edit your next episode in Studio.": "Choisissez une piste, puis modifiez le prochain épisode dans Studio.",
+    "Could not load the episode settings.": "Impossible de charger les réglages de l’épisode."
   },
   "it": {
     "Make your own character": "Crea il tuo personaggio",
@@ -1997,6 +2005,8 @@
     "A newer version exists. Reopen it or save a copy.": "Esiste una versione più recente. Aprila o salva una copia.",
     "Account drafts unavailable. Use a file.": "Bozze non disponibili. Usa un file.",
     "Draft limit reached. Delete an old copy first.": "Limite di bozze raggiunto. Elimina prima una vecchia copia.",
-    "Loading drafts…": "Caricamento bozze…"
+    "Loading drafts…": "Caricamento bozze…",
+    "Pick a direction, then edit your next episode in Studio.": "Scegli una direzione e modifica il prossimo episodio in Studio.",
+    "Could not load the episode settings.": "Impossibile caricare le impostazioni dell’episodio."
   }
 }

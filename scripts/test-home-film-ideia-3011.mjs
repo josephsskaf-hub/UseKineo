@@ -97,10 +97,19 @@ assert.equal(signup.pathname, '/signup')
 assert.equal(signup.searchParams.get('intent_campaign'), 'nav_door')
 const accountUrl = signup.searchParams.get('redirect')
 assert.ok(!decodeURIComponent(accountUrl).includes(idea))
-assert.match(accountUrl, /draft=[\w-]{36}&volta=1/)
+assert.match(accountUrl, /draft=[\w-]{36}&resume=1/)
 const reader = visitor.tab.m('lib/create/publicEditor')
 const { homeFilmDraftFromPath } = visitor.tab.m('lib/create/homeFilmSignupReceipt')
 const draftId = homeFilmDraftFromPath(accountUrl)
+assert.ok(draftId)
+const oldUrl = accountUrl.replace('resume=1','volta=1')
+assert.equal(homeFilmDraftFromPath(oldUrl),draftId)
+assert.equal(homeFilmDraftFromPath(accountUrl + '&volta=1'),undefined)
+for(const path of [oldUrl,accountUrl]){
+  const q = new URL(path,'https://local.invalid').searchParams
+  assert.equal(reader.filmEntry(Object.fromEntries(q),false,false).draftId,draftId)
+  assert.equal(reader.editorBackRef('/signup?redirect='+encodeURIComponent(path),'film'),draftId)
+}
 const key = 'kineo:guest-film:' + draftId
 const pending = shelf.get(key)
 const originalTab = [...visitor.tab.log.storage]

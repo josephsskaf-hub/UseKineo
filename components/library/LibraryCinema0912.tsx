@@ -18,7 +18,7 @@ import { downloadVideoFile } from '@/lib/videoDownload'
 import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
 import { LIBRARY_NEXT_STEPS_0412, NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
 import { useAccountActor } from '@/components/AccountActorContext'
-import { episodeSetup } from '@/lib/growth/episodeGuide'
+import { episodeSetup, type EpisodeSettings } from '@/lib/growth/episodeGuide'
 import { EPISODE_REVIEW_1212, episodeReviewHref, readEpisodeReview, saveEpisodeReview } from '@/lib/growth/episodeReview1212'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import {
@@ -41,6 +41,7 @@ import CinemaHero, { ShareGlyph } from './CinemaHero'
 import FilmDirections from './FilmDirections'
 import './libraryCinema0912.css'
 
+type Continuation = { cartoon: CartoonMemory | null; settings?: EpisodeSettings }
 type FilterKind = 'all' | 'ready' | 'favorites'
 type SortKind = 'newest' | 'title'
 
@@ -171,7 +172,7 @@ export default function LibraryCinema0912({
   }
 
   const actor = useAccountActor()
-  const [cartoons, setCartoons] = useState<Record<string, CartoonMemory | null>>({})
+  const [continuations, setContinuations] = useState<Record<string, Continuation | 'failed'>>({})
   const [draftError, setDraftError] = useState<string | null>(null)
   const own = !!ownerId && actor === ownerId
   const episode2 = proposedEpisode && films.some(f => f.id === proposedEpisode.parentVideoId && f.cartoon)
@@ -296,9 +297,18 @@ export default function LibraryCinema0912({
   const lookupId = own && activeFilm?.canCheckCartoon && activeFilm.cartoon === undefined &&
     activeFilm.status === 'completed' ? activeFilm.id : null
   const cacheKey = lookupId ? JSON.stringify([ownerId, lookupId]) : ''
-  const checking = Boolean(lookupId && cartoons[cacheKey] === undefined)
-  const hideFilmActions = checking || Boolean(!own && (activeFilm?.cartoon || activeFilm?.canCheckCartoon))
-  const cartoon = own ? activeFilm?.cartoon ?? cartoons[cacheKey] : null
+  const selected = continuations[cacheKey]
+  const failed = selected === 'failed'
+  const loaded = failed ? undefined : selected
+  const checking = Boolean(lookupId && selected === undefined)
+  const hideFilmActions = checking || failed || Boolean(!own && (activeFilm?.cartoon || activeFilm?.canCheckCartoon))
+  const cartoon = own ? activeFilm?.cartoon ?? loaded?.cartoon : null
+  const activeSettings = own && activeFilm && episode2?.parentVideoId === activeFilm.id
+    ? episode2.parentSettings ?? loaded?.settings : loaded?.settings
+  function knownFilm(id: string) {
+    const entry = continuations[JSON.stringify([ownerId, id])]
+    return entry !== 'failed' && entry?.cartoon === null
+  }
   const lead = cartoon?.character
   const [localGroup, setLocalGroup] = useState<{ actor: string; lead: NonNullable<typeof lead>; links: ReturnType<typeof episodeLinks> }>()
   useEffect(() => {
@@ -330,10 +340,15 @@ export default function LibraryCinema0912({
   useEffect(() => {
     if (!lookupId || !checking) return
     const controller = new AbortController()
-    fetch('/api/library/cartoon-sequel?video=' + encodeURIComponent(lookupId), {
+    fetch('/api/library/cartoon-sequel?video=' + encodeURIComponent(lookupId) + '&include=setup', {
       signal: controller.signal, cache: 'no-store', credentials: 'same-origin',
-    }).then(res => res.ok ? res.json() : null).catch(() => null).then((result: CartoonMemory | null) => {
-      if (!controller.signal.aborted) setCartoons(previous => ({ ...previous, [cacheKey]: result }))
+    }).then(async res => {
+      if (!res.ok) throw new Error('Episode unavailable')
+      const value = await res.json()
+      if (!value || !Object.prototype.hasOwnProperty.call(value, 'cartoon')) throw new Error('Incomplete episode')
+      return value as Continuation
+    }).catch(() => 'failed' as const).then(result => {
+      if (!controller.signal.aborted) setContinuations(previous => ({ ...previous, [cacheKey]: result }))
     })
     return () => controller.abort()
   }, [lookupId, cacheKey, checking])
@@ -416,7 +431,7 @@ export default function LibraryCinema0912({
   const activePart = activeFilm && links.get(activeFilm.id)?.part || (chapters.length > 1 ? 1 : undefined)
   const originalTitle = activeFilm?.title.trim() ?? ''
   const longTitle = originalTitle.length > 54
-  const sourceLanguage = cartoon?.language ?? (episode2?.parentVideoId === activeFilm?.id ? episode2?.parentSettings?.language : undefined)
+  const sourceLanguage = cartoon?.language ?? activeSettings?.language
   const activeSrc = activeFilm ? filmPlayableUrl(activeFilm) : null
   const activeHasEpisodeHero = Boolean(activeFilm && episode2?.parentVideoId === activeFilm.id && ep2Model)
   const activeEngine = activeFilm ? engineLabelFor(activeFilm.quality_mode, activeFilm.engine_used) : null
@@ -681,9 +696,19 @@ export default function LibraryCinema0912({
                 ui={locale === 'pt' || locale === 'es' ? locale : 'en'} translate={t}
                 guide={seasonGuide(actor, cartoon, activePart ?? 1, chapters.some(ch => ch.part > (activePart ?? 1)))} />
             )}
+            {failed && (
+              <div role="alert" data-continuation-retry="">
+                <p>{t('Could not load the episode settings.')}</p>
+                <button className="klib0912-act-btn" type="button" onClick={() => setContinuations(previous => {
+                  const next = { ...previous }
+                  delete next[cacheKey]
+                  return next
+                })}>{t('Try again')}</button>
+              </div>
+            )}
             {cartoon && draftError === activeFilm.id && <p role="alert">{t('Allow storage to edit this idea.')}</p>}
             {own && !cartoon && !hideFilmActions && !LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
-              <FilmDirections translate={t} source={activeSrc} poster={activeFilm.thumbnail_url} key={activeFilm.id} videoId={activeFilm.id} title={activeFilm.title} surface="library"
+              <FilmDirections settings={activeSettings} source={activeSrc} poster={activeFilm.thumbnail_url} key={activeFilm.id} videoId={activeFilm.id} title={activeFilm.title} surface="library"
                 engine={activeFilm.quality_mode} duration={activeFilm.duration} />
             )}
             {!cartoon && !hideFilmActions && LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
@@ -836,7 +861,7 @@ export default function LibraryCinema0912({
                       >
                         ↗ {t('Share')}
                       </button>
-                      {!film.cartoon && (!film.canCheckCartoon || film.cartoon === null || (own && cartoons[JSON.stringify([ownerId, film.id])] === null)) && <Link
+                      {!film.cartoon && (!film.canCheckCartoon || film.cartoon === null || (own && knownFilm(film.id))) && <Link
                         href={buildRemakeHref(film)}
                         className="klib0912-mini-btn"
                         onClick={() =>

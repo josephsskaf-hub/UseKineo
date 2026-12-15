@@ -1,13 +1,16 @@
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { isConfirmedFounder } from '@/lib/internalAccounts'
+import { settingsFromDelivery } from '@/lib/library/episodeLookServer'
+import type { EpisodeSettings } from '@/lib/growth/episodeGuide'
 import { readCartoonMemory } from '@/lib/library/cartoonSequelServer'
 
 // Read older entries only when selected. The current episode travels with the page.
 export async function GET(request: Request) {
   const reply = (body: unknown, status = 200) => Response.json(body,
     { status, headers: { 'Cache-Control': 'private, no-store' } })
-  const id = new URL(request.url).searchParams.get('video')
+  const params = new URL(request.url).searchParams
+  const id = params.get('video')
   if (!id || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) return reply(null, 400)
   try {
     const db = createClient()
@@ -20,6 +23,16 @@ export async function GET(request: Request) {
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!url || !key) return reply(null, 503)
     const reader = createServiceClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-    return reply(await readCartoonMemory(reader, user.id, data.render_id, key, isConfirmedFounder(user)))
+    // Reuse the same verified receipt. Older callers still receive cartoon or null.
+    const includeSetup = params.get('include') === 'setup'
+    let settings: EpisodeSettings | undefined
+    const cartoon = await readCartoonMemory(reader, user.id, data.render_id, key, isConfirmedFounder(user),
+      includeSetup ? claim => {
+        const verified = settingsFromDelivery(claim)
+        if (!verified) return
+        const { engine, seconds, language, aspect, look } = verified
+        settings = { engine, seconds, language, aspect, look }
+      } : undefined)
+    return reply(includeSetup ? { cartoon, settings } : cartoon)
   } catch { return reply(null, 503) }
 }

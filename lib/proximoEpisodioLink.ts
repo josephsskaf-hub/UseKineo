@@ -93,7 +93,7 @@ export function linkDoProximoEpisodio(p: PedidoDeLink): string | null {
   q.set('continuation_source', NEXT_EPISODE_SOURCE)
   if (p.parentVideoId && UUID_RE.test(p.parentVideoId)) {
     q.set(SERIES_PARENT_PARAM, p.parentVideoId)
-    if (p.aspect === '9:16' || p.aspect === '16:9' || p.aspect === '1:1') q.set('aspect', p.aspect)
+    if (p.aspect === '9:16' || p.aspect === '16:9' || p.aspect === '1:1' || p.aspect === '4:5') q.set('aspect', p.aspect)
     if (p.look === 'anime' || p.look === 'animated3d' || p.look === 'photoreal') {
       q.set('look', p.look)
       q.set('look_source', 'create_film')

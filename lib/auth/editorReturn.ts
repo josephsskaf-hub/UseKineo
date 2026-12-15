@@ -14,6 +14,5 @@ export function editorReturn(raw: string | null | undefined) {
   const flags = [...q.getAll('volta'), ...q.getAll('resume')]
   if (flags.length !== 1 || flags[0] !== '1') return null
   const cartoon = page === '/create/cartoon'
-  if (!cartoon && !q.has('volta')) return null
-  return { draft, cartoon, href: page + '?draft=' + draft + (cartoon ? '&resume=1' : '&volta=1') }
+  return { draft, cartoon, href: page + '?draft=' + draft + '&resume=1' }
 }

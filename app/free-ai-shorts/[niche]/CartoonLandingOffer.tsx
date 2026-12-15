@@ -159,7 +159,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         const ref = crypto.randomUUID()
         if (!saveCartoonReturn(ref, actor, { idea: text, ideaId: null, character: lumi ? 'lumi' : 'leo', language: 'en', duration: seconds, captions: true, stage: 'idle', script: '', caption: '' })) throw new Error('Draft unavailable')
         const draft = new URLSearchParams({ draft: ref })
-        if (destination === 'cartoon') draft.set('volta', '1')
+        if (destination === 'cartoon') draft.set('resume', '1')
         window.location.assign(href(destination, draft))
       }
     } catch {

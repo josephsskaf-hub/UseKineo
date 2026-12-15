@@ -168,7 +168,7 @@ async function handoffs(overrides = {}) {
   assert.ok(checkout.TIER_CREDITS.starter >= paid.load('lib/credits/engineCost').creditCostForDuration('cinematic_ai', true, draft.duration))
   const cartoon = click(paid, '/create/cartoon')
   assertHandoff(cartoon, '/create/cartoon')
-  assert.equal(cartoon.searchParams.get('volta'), '1')
+  assert.equal(cartoon.searchParams.get('resume'), '1')
   assert.equal(store.readCartoonReturn(cartoon.searchParams.get('draft'), null).idea, text)
   const secondary = descend(paid.draw(), node => node.type === 'a' && node.props.href.startsWith('/create/cartoon?') && !node.props.className)
   assert.ok(secondary, 'secondary Cartoon editor link')
@@ -242,7 +242,10 @@ assert.ok(html.includes('.kpl[data-cartoon-landing] .kpc-caixa{display:none}'), 
 assert.doesNotMatch(html, /Create my free Short|Make my best .* free|every 24h|Ready in about 6 minutes|Start free —/i)
 assert.match(meta.description, /^Free first film, no card: a complete narrated Short with AI scenes, voiceover, captions and music \(\d+-second, watermarked\) in supported countries\./)
 assert.match(meta.description, /Cartoon editor for series uses paid plan credits/)
-const faq = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
+// BreadcrumbList can precede the FAQ. Check the actual FAQ regardless of order.
+const faq = Array.from(html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+  match => JSON.parse(match[1])).find(schema => schema['@type'] === 'FAQPage')
+assert.ok(faq, 'Cartoon FAQ is present')
 assert.match(faq.mainEntity[0].acceptedAnswer.text, /Cartoon editor uses paid plan credits/)
 for (const niche of ['ocean', 'money', 'localbusiness']) {
   const current = renderToStaticMarkup(candidate.default(params(niche)))

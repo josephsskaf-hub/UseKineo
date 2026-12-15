@@ -92,7 +92,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage }: { signedI
           })
           if (!saved || readCartoonReturn(ref, openingOwner)?.idea !== texto) throw new Error()
           const url = new URL(href, location.origin)
-          url.searchParams.set('volta', '1')
+          url.searchParams.set('resume', '1')
           url.searchParams.set('draft', ref)
           window.location.assign(url.pathname + url.search)
         } catch { setError('Your idea is still here. Allow browser storage or copy it into Cartoon.') }

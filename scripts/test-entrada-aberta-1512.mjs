@@ -26,7 +26,8 @@ const origin = 'https://example.invalid'
 for (const kind of ['cartoon', 'film']) {
   const draft = '/create/' + kind + '?draft=' + id
   const src = draft + '&volta=1&auto=1&prompt=private&token=secret'
-  const cleaned = draft + (kind === 'cartoon' ? '&resume=1' : '&volta=1')
+  const cleaned = draft + '&resume=1'
+  assert.equal(editorReturn(cleaned).href, cleaned)
   assert.equal(editorReturn(src).href, cleaned)
   const fail = cancel(src)
   const login = new URL(fail.loginPath, origin)
@@ -43,7 +44,7 @@ for (const kind of ['cartoon', 'film']) {
     context = recovery.readCreationPasswordRecoveryFromSearch(url.search)
     assert.equal(context.destination, cleaned)
   }
-  for (const invalid of [draft, draft + '&volta=1&resume=1', draft + '&volta=1&draft=' + id, origin + src,
+  for (const invalid of [draft, cleaned + '&resume=1', draft + '&volta=1&resume=1', draft + '&volta=1&draft=' + id, origin + src,
     '//' + src, src + '#unexpected', src.replace(id, 'invalid'), src.replace(kind, 'private')]) {
     assert.equal(editorReturn(invalid), null)
   }

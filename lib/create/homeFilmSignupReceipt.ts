@@ -6,6 +6,7 @@ export function homeFilmDraftFromPath(path: string): string | undefined {
   if (!path.startsWith('/create/film?')) return
   const query = new URLSearchParams(path.slice('/create/film?'.length))
   const id = query.get('draft')
-  if (query.get('volta') === '1' && validFilmDraftId(id)) return id
+  const flags = [...query.getAll('resume'), ...query.getAll('volta')]
+  if (flags.length === 1 && flags[0] === '1' && query.getAll('draft').length === 1 && validFilmDraftId(id)) return id
 }
 

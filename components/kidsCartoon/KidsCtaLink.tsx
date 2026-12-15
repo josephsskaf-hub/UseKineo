@@ -42,7 +42,8 @@ export default function KidsCtaLink({ campaign, placement, className, children }
       }
       params.set('intent_campaign', campaign)
       params.set('draft', ref)
-      params.set('volta', '1')
+      params.delete('volta')
+      params.set('resume', '1')
       setIssue('')
       record()
       window.location.assign(destination + '?' + params)

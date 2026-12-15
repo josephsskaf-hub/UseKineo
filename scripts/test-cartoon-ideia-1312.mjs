@@ -42,7 +42,7 @@ for (actor of [null, 'owner']) {
     assert.equal(click(placement), true)
     assert.equal(target.pathname, '/create/cartoon')
     assert.equal(target.searchParams.get('utm_source'), 'chatgpt.com')
-    assert.equal(target.searchParams.get('volta'), '1')
+    assert.equal(target.searchParams.get('resume'), '1')
     assert.ok(!target.href.includes('LUMI_1312'))
     const ref = target.searchParams.get('draft')
     assert.equal(readCartoonReturn(ref, actor)?.idea, idea)

@@ -21,7 +21,8 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
   const duration = requested ? supported.find(d => d >= requested) ?? supported[supported.length - 1] : undefined
   const adjustment = requested && requested !== duration ? `Requested ${requested} s. This engine offers ${duration} s for this film.` : ''
   const look: FilmLook | undefined = query.look === 'photoreal' || query.look === 'anime' || query.look === 'animated3d' ? query.look : undefined
-  const draftId = query.volta === '1' && validFilmDraftId(query.draft) ? query.draft : undefined
+  const returning = (query.resume === '1' && query.volta === undefined) || (query.volta === '1' && query.resume === undefined)
+  const draftId = returning && validFilmDraftId(query.draft) ? query.draft : undefined
   return {
     visitor, confirmedCountry, draftId, duration, verbatim, look, adjustment,
     text: typeof idea === 'string' && idea.length <= analyzePromptMaxChars(verbatim ? 'verbatim' : 'ai') ? idea : '',
@@ -60,7 +61,7 @@ export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, from
       sessionStorage.setItem(passwordOriginKey(id), String(at))
     } catch { /* Other signup methods can still resume. */ }
   }
-  return new URLSearchParams({ draft: id, volta: '1' })
+  return new URLSearchParams({ draft: id, resume: '1' })
 }
 // Only the original guest tab can go back to its own pending home story.
 // This does not claim the handoff or change the authenticated restore contract.
@@ -83,9 +84,11 @@ export function editorBackRef(signup:string, surface:'film'|'cartoon'|'image') {
   try {
     const dest = new URLSearchParams(signup.split('?')[1]).get('redirect')
     if (!dest?.startsWith('/create/'+surface+'?')) return null
+    if (surface === 'film') return homeFilmDraftFromPath(dest) ?? null
     const query = new URLSearchParams(dest.split('?')[1])
     const ref = query.get('draft')
-    return query.get('volta')==='1' && validFilmDraftId(ref) ? ref : null
+    const flags = surface === 'cartoon' ? [...query.getAll('resume'), ...query.getAll('volta')] : query.getAll('volta')
+    return flags.length === 1 && flags[0] === '1' && query.getAll('draft').length === 1 && validFilmDraftId(ref) ? ref : null
   } catch { return null }
 }
 
@@ -96,8 +99,8 @@ export function tagGuestEditor(surface:'film'|'cartoon'|'image',ref:string) {
     // Keep attribution and settings, but not a stale public seed competing with the user's edit.
     for (const key of ['ideia','prompt','example','checkout_return']) q.delete(key)
     q.set('draft',ref)
-    if (surface === 'cartoon') q.delete('volta')
-    q.set(surface === 'cartoon' ? 'resume' : 'volta','1')
+    if (surface !== 'image') q.delete('volta')
+    q.set(surface === 'image' ? 'volta' : 'resume','1')
     window.history.replaceState(window.history.state, '', window.location.pathname+'?'+q)
   } catch { /* Storage handoff remains available if history is disabled. */ }
 }

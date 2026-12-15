@@ -243,7 +243,7 @@ for (const [token,invalid] of [['receipt.claim.userId !== userId',{...base,userI
 // Older library items are fetched on demand. Simulate a private video and
 // a different owner through the real GET with no connected database.
 const id = randomUUID()
-let actor = owner, calls = 0
+let actor = owner, calls = 0, receipt = base
 const query = {
   select(){return this}, eq(k,v){this.filters[k]=v;return this},
   async maybeSingle(){
@@ -261,7 +261,7 @@ try {
     }})},
     '@supabase/supabase-js': {createClient:()=>db},
     '@/lib/cinematic/claim': {loadSettledCinematicClaimForRender:async args=>{
-      assert.equal(args.userId,owner);assert.equal(args.renderId,'render');calls++;return {ok:true,claim:base}
+      assert.equal(args.userId,owner);assert.equal(args.renderId,'render');calls++;return {ok:true,claim:receipt}
     }},
   })('app/api/library/cartoon-sequel/route')
   const get = video=>GET(new Request('https://example.invalid/api/library/cartoon-sequel?video='+video))
@@ -269,11 +269,22 @@ try {
   const response = await get(id)
   assert.match(response.headers.get('cache-control'),/no-store/)
   assert.deepEqual(await response.json(),memory)
+  const setup = id + '&include=setup'
+  assert.deepEqual(await (await get(setup)).json(),{cartoon:memory})
+  receipt={...base,quality:'cinematic_ai',response:{requested_duration:60,duration:35,language:'es',
+    aspect:'16:9',voiceover_script:'private',engine_used:'private'}}
+  assert.deepEqual(await (await get(setup)).json(),{cartoon:null,
+    settings:{engine:'seedance',seconds:60,language:'es',aspect:'16:9'}})
+  assert.equal(await (await get(id)).json(),null)
+  receipt={...receipt,userId:'other'}
+  assert.deepEqual(await (await get(setup)).json(),{cartoon:null})
   actor='other'
+  assert.equal((await get(setup)).status,404)
   assert.equal((await get(id)).status,404)
   actor=null
   assert.equal((await get(id)).status,401)
-  assert.equal(calls,1)
+  assert.equal((await get(setup)).status,401)
+  assert.equal(calls,5)
 } finally { process.env=env }
 console.log('OK: '+count+' choices through draft and writer, two surfaces, signed receipt boundary, private GET, four mutants including identity and closing lessons')
 
