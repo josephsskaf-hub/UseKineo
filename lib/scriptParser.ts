@@ -761,7 +761,7 @@ export function screenplaySpeechOnly(raw: string): string | null {
 // it before splitting, so it never becomes speech at the end of the prior shot.
 // Keep the raw source and marker offsets intact for the script editor.
 function withoutMarkedBeatLabels(text: string): string {
-  return text.replace(/^[ \t]*(?:Story|Final)[ \t]*:[ \t]*(?=\[[ \t]*pexels[ \t]*[:–-][ \t]*[^\s\]\r\n][^\]\r\n]*\])/gim, '')
+  return text.replace(/^[ \t]*(?:\*\*(?:Story|Final)[ \t]*:\*\*|\*\*(?:Story|Final)\*\*[ \t]*:|(?:Story|Final)[ \t]*:)[ \t]*(?=\[[ \t]*pexels[ \t]*[:–-][ \t]*[^\s\]\r\n][^\]\r\n]*\])/gim, '')
 }
 
 function cleanNarration(raw: string, lenient = false, roteiroDeCinema = true, cenaDeDialogo = contaFalasDePersonagem(raw) >= 2): string { // KINEO-PARCEIRO-EYEBIBLE-1410

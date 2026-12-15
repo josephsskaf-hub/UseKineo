@@ -72,15 +72,36 @@ function propInsert(s: string): string | undefined {
   return match ? items.get(match[2]) : undefined
 }
 
+type Outfit = { actor: string; garment: string; color: string }
+function isolatedDrift(visuals: readonly string[], lines: readonly string[], outfit: Outfit): boolean {
+  const { actor, garment, color } = outfit
+  const mention = new RegExp('\\b' + garment + '\\b')
+  let diverging = 0
+  for (const [index, scene] of visuals.entries()) {
+    const line = lines[index]
+    if (mention.test(line)) {
+      const cue = action.exec(line)
+      if (!cue || cue[1] !== actor || cue[2] !== color || cue[3] !== garment) return false
+    }
+    if (!mention.test(scene)) continue
+    const seen = action.exec(scene)
+    if (!seen || seen[1] !== actor || seen[3] !== garment) return false
+    if (seen[2] !== color) diverging++
+  }
+  // Repeated colour changes can be intentional. Never shift the change to a later shot.
+  return diverging === 1
+}
+
 export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean): void {
   if (shots.length < 2 || shots.length > 6 || shots.length !== speech.length || speech.some(s => !s.trim())) return
   // Carry an outfit only across a proven single-object cutaway. Any other
   // intervening beat (including an exchange or change of clothes) resets it.
-  type Outfit = { actor: string; garment: string; color: string }
+  const visuals = shots.map(subject)
+  const lines = speech.map(s => normalize(s.trim()))
   let outfit: Outfit | undefined
   for (let i = 0; i < shots.length; i++) {
-    const scene = subject(shots[i])
-    const line = normalize(speech[i].trim())
+    const scene = visuals[i]
+    const line = lines[i]
     const prop = propInsert(scene)
     if (prop && prop === propInsert(line)) continue
     const prior: Outfit | undefined = outfit
@@ -90,7 +111,7 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
     if (!visual || !spoken) continue
     const [, actor, color, garment, motion, qualifier, item] = visual
     if (!animals.has(actor) || animals.get(spoken[1]) !== actor || !items.has(item) ||
-        items.get(spoken[6]) !== item || (spoken[5] && spoken[5] !== qualifier)) continue
+        items.get(spoken[6]) !== item || spoken[5] !== qualifier) continue
 
     const verb = verbs.get(spoken[4])
     if (verb && verb === opposites.get(motion)) {
@@ -102,7 +123,7 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
       outfit = { actor, color, garment }
     } else if (prior && prior.actor === actor && prior.garment === garment && color !== prior.color &&
         !spoken[2] && scene.startsWith('the ') && line.startsWith('the ') &&
-        verb && (verb === motion || verb === opposites.get(motion))) {
+        verb && (verb === motion || verb === opposites.get(motion)) && isolatedDrift(visuals, lines, prior)) {
       shots[i] = shots[i].replace(new RegExp(color + ' ' + garment, 'i'), prior.color + ' ' + garment)
     }
   }

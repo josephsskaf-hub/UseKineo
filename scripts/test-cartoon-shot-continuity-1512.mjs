@@ -1,19 +1,32 @@
 // Offline regression for an ordinary account. Real parser, editor, shot adapter and director.
+import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const load = createOfflineLoader({globals:{ AbortController, setTimeout, clearTimeout }})
-const { parseUserScript, stripScriptMarkers } = load('lib/scriptParser.ts')
+const { parseUserScript, stripScriptMarkers, scriptVisualMarkers } = load('lib/scriptParser.ts')
 const { cenasDoPlano, montarRoteiroDoPlano } = load('lib/growth/planoDoFilme.ts')
 const { geminiDoGratis0212 } = load('lib/cinematic/geminiNaEsteira2511.ts')
 const { aplicarOmni15Nota95_0812: direct } = load('lib/cinematic/omni15Nota95_0812.ts')
+const route = readFileSync('app/api/generate-video-cinematic/route.ts','utf8').replace(/\r/g,'')
+const guard = route.match(/const plannerShots = [^\n]+\n[^\n]+\n[^\n]+/)?.[0]
+assert.ok(guard)
+const fromPlanner = (promptDoPedido, verbatimDoCliente2011 = false) => runInNewContext(guard+'\nplannerShots',
+  {scriptVisualMarkers, promptDoPedido, verbatimDoCliente2011}, {timeout:1000})
+const plannerShots = fromPlanner('Tell a story about a fox.')
+assert.equal(plannerShots,true)
+assert.equal(fromPlanner('My own script.',true),false)
+assert.equal(fromPlanner(undefined),false)
+assert.equal(fromPlanner('   '),false)
+assert.equal((route.match(/aplicarOmni15Nota95_0812\([^\n]+, plannerShots, falas:/g) ?? []).length,2)
 const directed = (shots, falas, options = {}, image = true) => {
   const m = geminiDoGratis0212('on', image ? 'kling/v4/image-to-video' : 'kling/v4/text-to-video', {
     resolution:'720p', aspect_ratio:'9:16', duration:15,
     ...(image ? {start_image_url:'https://example.invalid/still.jpg'} : {}),
     multi_prompt:shots.map(prompt=>({prompt, duration:5})),
   }).entrada
-  const result = direct(m.prompt, {casaExata:false, look:'animated3d', falas, ...options})
+  const result = direct(m.prompt, {casaExata:false, look:'animated3d', plannerShots, falas, ...options})
   assert.deepEqual(result.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm),m.prompt.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm))
   return result.split('\n')
 }
@@ -28,6 +41,20 @@ const preview = cenasDoPlano(input)
 const edit = preview.map((s,i)=>i===1 ? {...s, texto:'A golden key glitters.',visual:'Insert shot. Only a golden key.'}:s)
 const revised = montarRoteiroDoPlano(input, preview, edit)
 assert.ok(revised.includes('Final: [Pexels:'))
+for (const source of [input,revised]) {
+  assert.equal(fromPlanner(source),false)
+  assert.ok(directed(original,words,{plannerShots:fromPlanner(source)})[3].includes(original[2]))
+}
+assert.ok(directed(original,words,{plannerShots:undefined})[3].includes(original[2]))
+const repeated = [original[0],original[2],'The fox wearing a green scarf closes the chest.']
+const kept = directed(repeated,[words[0],'The fox opens the chest.',words[2]])
+assert.deepEqual(kept.slice(1).map(s=>s.match(/(red|green) scarf/)[1]),['red','green','green'])
+assert.match(directed([...original.slice(0,2),'The fox opens the blue chest.'],words)[3],/opens the blue chest/)
+for(const labels of [['**Story:**','**Final:**'],['**Story**:','**Final**:']]){
+  const md=input.replace('Story:',labels[0]).replace('Final:',labels[1])
+  assert.equal(parseUserScript(md).narration,words.join(' '))
+  assert.deepEqual(Array.from(parseUserScript(md).segments,s=>s.voiceover),words)
+}
 assert.equal(parseUserScript(revised).narration, edit.map(x=>x.texto).join(' '))
 assert.equal(cenasDoPlano(revised)[1].visual, edit[1].visual)
 for (const text of ['My story: from start to finish.', 'This is the final: blue wins.', 'Story: keep this exact phrase.']) {
@@ -90,7 +117,7 @@ for (const stills of [[], ['https://example.invalid/first.jpg']]) for (const fin
   if (finalMove) plan[2] = planoFinalEmMovimento(plan[2])
   const {model, input:wired} = buildKling4TrialInput(plan,stills,timing)
   const payload = geminiDoGratis0212('on',model,wired).entrada
-  const prompt = direct(payload.prompt,{casaExata:false,look:'animated3d',falas:words})
+  const prompt = direct(payload.prompt,{casaExata:false,look:'animated3d',plannerShots,falas:words})
   assert.deepEqual(prompt.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm),payload.prompt.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm))
   assert.equal(prompt.split(tail).length-1,3)
   assert.equal(payload.image_url,stills[0])
