@@ -161,3 +161,30 @@ html .klp.edition-home .ks-stage[data-kind=cartoon] .ks-story h1,
 }
 .ks-stage[data-kind=cartoon] .ks-story h1 span {font-family:inherit!important;color:#ffe3b6!important}
 .ks-stage[data-kind=cartoon] .ks-thumb[aria-pressed=true] {box-shadow:0 0 28px #f4af5226}
+
+/* A direct route to the guide without replacing the current story or its draft. */
+.ks-stage .ks-header {display:flex;align-items:center;width:100%;justify-content:center}
+.ks-stage a.ks-install {
+  position:absolute;inset-inline-start:0;display:inline-flex;align-items:center;justify-content:center;
+  gap:8px;min-height:44px;padding:0 16px;border-radius:28px;
+  background:#141819e6;color:#fff5e4;border:1px solid #ffbc6aab;text-decoration:none;
+  font:750 14px/1.2 Manrope,system-ui,sans-serif;box-shadow:0 3px 14px #0002;
+}
+.ks-install svg {width:18px;height:18px;flex:none;color:#ffba65}
+.ks-stage a.ks-install:hover {background:#332619;border-color:#ffbc6a}
+.ks-install-short {display:none}
+@media (max-width:800px) and (display-mode:browser) {
+  .ks-stage .ks-header {justify-content:flex-start;gap:10px;padding-inline-end:52px;box-sizing:border-box}
+  .ks-stage .ks-header a.ks-install {position:static;gap:5px;padding:0 10px;font-size:13px}
+  .ks-stage .ks-header .ks-nav button {padding:0 11px}
+  .ks-install-short {display:inline}
+  .ks-install-full {display:none}
+}
+@media (max-width:365px) {
+  .ks-stage .ks-header {gap:6px}
+  .ks-stage .ks-header .ks-nav button {font-size:12px;padding:0 7px}
+  .ks-stage .ks-header a.ks-install {padding:0 7px;font-size:12px}
+}
+@media (display-mode:standalone), (display-mode:fullscreen), (display-mode:minimal-ui) {
+  .ks-stage .ks-header a.ks-install {display:none}
+}

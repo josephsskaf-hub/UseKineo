@@ -65,7 +65,15 @@ export default function StoryStage({ play, editorLink, signedIn, openingOwner }:
   const choose = language === 'pt' ? 'Escolha uma história' : language === 'es' ? 'Elige una historia' : copy('Choose a story')
   const chooseLead = language === 'pt' ? 'Quem ganha o próximo episódio?' : language === 'es' ? '¿Quién protagoniza el próximo episodio?' : copy('Who gets the next episode?')
   const prompt = lead ? chooseLead : choose
+  const install = ({ es: 'Instalar', de: 'Installieren', fr: 'Installer', it: 'Installa', pt: 'Instalar' } as Record<string, string>)[language] ?? 'Install'
   const head = <div className="ks-header">
+    <a href="/install" className="ks-install" target="_blank" rel="noopener" aria-label={install + ' Kineo'}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      </svg>
+      <span className="ks-install-full">{language === 'de' ? 'Kineo installieren' : install + ' Kineo'}</span>
+      <span className="ks-install-short">{install}</span>
+    </a>
     <div className="ks-nav" role="group" aria-label={choose}>
       {(['film','cartoon'] as const).map(k => <button type="button" data-kind={k} key={k} aria-pressed={kind === k} onClick={() => { setKind(k); revealCard(indices[k]) }}>{copy(k === 'film' ? 'Film' : 'Cartoon')}</button>)}
     </div>
