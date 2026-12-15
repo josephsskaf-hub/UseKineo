@@ -169,7 +169,7 @@ async function provaDasRotas(mutar = {}) {
 const dublesTela = (useState) => ({
   react: { ...React, useState },
   'next/link': { __esModule: true, default: ({ children, href, className }) => React.createElement('a', { href, className }, children) },
-  '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en', UiLabel: ({ children }) => children },
+  '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en', useUiCopy: () => text => text, UiLabel: ({ children }) => children },
   '@/lib/analytics': { trackEvent: async () => true },
   '@/components/premiere/Premiere': { PremiereResult: () => null, PremiereStage: () => null, usePremiereBeacon: () => {} },
   '@/components/kidsCartoon/KidsEpisodioGratis': { __esModule: true, default: () => React.createElement('span', { 'data-kineo': 'kids-episodio-gratis' }), KIDS_VENDA_MUDOU: 'x' },
