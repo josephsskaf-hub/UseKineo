@@ -1,0 +1,82 @@
+/* Review and premiere share the selected cartoon. No film samples in the background. */
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area {
+  grid-template-columns:minmax(320px,0.82fr) minmax(440px,1fr);
+  justify-content:center;align-items:center;max-width:1280px;
+  width:100%;min-height:calc(100svh - 72px);margin:0 auto;gap:clamp(26px,4vw,72px);
+  padding:clamp(24px,5vh,60px) clamp(22px,4vw,60px)
+}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-coluna {grid-area:1/2;min-width:0;width:100%;margin:0}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .toon-cover {
+  display:block;grid-area:1/1;width:100%;height:clamp(485px,70svh,740px);
+  border:1px solid #fff2;box-shadow:0 24px 72px #0002
+}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .toon-cover img {object-position:50% 46%}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-titulo {font:500 clamp(36px,3.6vw,60px)/1.03 Georgia,serif;letter-spacing:-.049em}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-caixa {border-radius:22px;padding:clamp(16px,2vw,28px)}
+.toon-beats {list-style:none;margin:0 0 12px;padding:0;display:grid;color:var(--ink)}
+.toon-beats li {display:flex;gap:15px;align-items:baseline;min-width:0;padding:14px 0}
+.toon-beats li+li {border-top:1px solid var(--line)}
+.toon-beats li:first-child {padding-top:0}
+.toon-beats span {font:700 12px/1.5 var(--reading);letter-spacing:.06em;color:var(--sp-action,#ffbd6d)}
+html[data-theme=light] .toon-beats span {color:#925200}
+.toon-beats p {margin:0;font:500 clamp(16px,1.06vw,19px)/1.47 var(--reading);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-align:start}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-acoes {flex-wrap:wrap;margin:0 0 16px}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-acao {min-height:42px}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-base {display:flex;flex-wrap:wrap;gap:10px}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-gerar {flex:1 1 auto}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-gerar:focus-visible {outline:2px solid var(--ink);outline-offset:4px}
+main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-corpo::before {display:none}
+main.recreate.cx-tela[data-cartoon-etapa=render] .cx-area {display:block;max-width:1100px;margin-inline:auto}
+.kc-cartoon {box-sizing:border-box;padding:clamp(20px,3.2vh,46px) clamp(22px,3vw,48px) 40px;display:grid;grid-template-columns:minmax(300px,.82fr) minmax(0,1.45fr);align-items:center;gap:clamp(26px,4.5vw,86px);min-height:calc(100svh - 72px);color:var(--sp-text,var(--text));text-align:left}
+.kc-cartoon .kc-watch {width:min(100%,calc( (100svh - 224px) * .5625 ));min-width:min(100%,290px);justify-self:center;align-self:center}
+.kc-cartoon .kc-screen {width:100%;aspect-ratio:9/16;position:relative;isolation:isolate;background:#060709;box-shadow:0 20px 65px #0003;border-radius:22px;overflow:hidden}
+.kc-cartoon .kc-screen video {display:block;position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;background:black}
+.kc-cartoon .kc-save {display:flex;gap:10px;justify-content:center;margin:16px 0 0}
+.kc-cartoon .kc-save button {border:1px solid currentColor;cursor:pointer;border-radius:14px;color:inherit;background:none;min-width:50px;min-height:50px;display:flex;align-items:center;justify-content:center;gap:10px;font:750 15px/1.2 var(--font-manrope,Manrope),sans-serif}
+.kc-cartoon .kc-save button:first-child {flex:1;background:#ffb65c;color:#1b150e;border-color:transparent}
+.kc-cartoon .kc-save button:hover {filter:brightness(1.09)}
+.kc-cartoon .kc-more {min-width:0;width:100%;container-type:inline-size}
+.kc-cartoon .kc-premiere-id {display:flex;align-items:center;gap:14px;margin:0 0 20px}
+.kc-premiere-id img {width:52px;height:52px;border-radius:50%;object-fit:cover}
+.kc-cartoon .kc-premiere-id span {display:block;font:750 11px/1.4 var(--font-manrope,Manrope),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--sp-muted,var(--muted))}
+.kc-cartoon .kc-premiere-id h2 {font:650 21px/1.25 var(--font-manrope,Manrope),sans-serif;letter-spacing:-.03em;margin:3px 0 0;overflow-wrap:anywhere;color:inherit}
+.kc-cartoon .kc-more section.kcs12.kc-story {padding:21px 0 12px;background:none;border:0;border-top:1px solid var(--story-edge);border-radius:0;color:inherit}
+.kc-cartoon .kc-more .kc-story.kcs12 :is(.kcs12-cast,[data-cartoon-setup]) {display:none}
+.kc-cartoon .kc-more .kc-story.kcs12 .kcs12-line {color:var(--story-accent)}
+.kc-cartoon .kc-more .kc-story.kcs12 .kcs12-head h3 {font:500 clamp(38px,3.4vw,62px)/1.08 Georgia,serif;letter-spacing:-.048em;margin:6px 0 12px;color:inherit}
+.kc-cartoon .kc-more .kc-story.kcs12 :is(.kcs12-edit,.kcs12-original summary,.kcs12-end) {color:var(--story-sub)}
+.kc-cartoon .kc-more details.kcs12-original {margin:0 0 6px}
+.kc-cartoon .kc-more .kcs12-original summary {min-height:32px;padding:4px 0}
+.kc-cartoon .kc-more .kcs12-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kc-cartoon .kc-more .kc-story .kcs12-choices button.kcs12-choice {display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;position:relative;overflow:hidden;isolation:isolate;background:#0c1015;border:1px solid #8884;min-height:clamp(226px,35cqw,315px);padding:14px;color:#fff;gap:6px;border-radius:17px;text-align:start}
+.kc-cartoon .kc-more .kc-story .kcs12-choices .kcs12-choice>:is(img,svg) {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 38%;mask-image:linear-gradient(black 18%,#000b 45%,#0001 94%);border-radius:0;z-index:-1}
+.kc-cartoon .kc-more .kc-story .kcs12-choices .kcs12-choice b {font:600 clamp(18px,2.9cqw,24px)/1.14 Georgia,serif;letter-spacing:-.025em;overflow-wrap:anywhere;color:#fff}
+.kc-cartoon .kc-more .kc-story .kcs12-choices .kcs12-choice .kcs12-hint {font:500 14px/1.35 var(--font-manrope,Manrope),sans-serif;color:#f6f5f3}
+.kc-cartoon .kc-more .kc-story .kcs12-choices .kcs12-arrow {position:absolute;inset:12px 12px auto auto;background:#12171b9c;display:grid;place-items:center;width:32px;height:32px;border-radius:100%;border:1px solid #ffffff60}
+.kc-cartoon .kc-more .kc-story .kcs12-choices button.kcs12-choice:is(:hover,:focus-visible) {border-color:#ffb65c;box-shadow:0 0 0 2px #ffb65c88}
+.kc-cartoon .kc-more .kcs12-plan {min-height:44px;color:var(--story-accent);font-size:15px}
+.kc-cartoon .kc-more .kkc-actions {margin:0;justify-content:flex-start}
+.kc-cartoon .kc-more .kkc-cap {margin:10px 0 0;overflow-wrap:anywhere}
+.kc-cartoon .kc-more .kkc-cap summary {cursor:pointer;min-height:40px;padding:8px 0}
+@media(max-width:950px) {
+  main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area {display:grid;grid-template-columns:minmax(0,590px);min-height:0;gap:16px;padding:16px}
+  main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .toon-cover {grid-area:1/1;min-height:0;height:clamp(146px,21svh,230px);border-radius:18px}
+  main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-coluna {grid-area:2/1}
+  main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-titulo {font-size:32px;margin-bottom:12px}
+  .toon-beats li {padding:9px 0;gap:10px}
+  .toon-beats p {font-size:15px;line-height:1.37;-webkit-line-clamp:2}
+  .kc-cartoon {padding:14px 16px 38px}
+  .kc-cartoon {grid-template-columns:minmax(0,1fr);max-width:720px;margin-inline:auto;gap:22px}
+  .kc-cartoon .kc-watch {width:100%;min-width:0}
+  .kc-cartoon .kc-screen {width:100%;aspect-ratio:auto;height:clamp(306px,54svh,610px);border-radius:17px}
+  .kc-cartoon .kc-save {margin-top:10px}
+  .kc-cartoon .kc-more .kc-premiere-id {margin-bottom:10px}
+  .kc-cartoon .kc-more .kc-story.kcs12 .kcs12-head h3 {font-size:35px}
+  .kc-cartoon .kc-more section.kcs12.kc-story {padding:14px 0}
+}
+@container (max-width:555px) {
+  .kc-cartoon .kc-more .kcs12-choices {grid-template-columns:1fr;gap:9px}
+  .kc-cartoon .kc-more .kc-story .kcs12-choices button.kcs12-choice {padding:14px 39px 14px 33%;min-height:104px;justify-content:center}
+  .kc-cartoon .kc-more .kc-story .kcs12-choices .kcs12-choice>:is(img,svg) {width:34%;mask-image:linear-gradient(90deg,#000 60%,transparent)}
+  .kc-cartoon .kc-more .kc-story .kcs12-choices .kcs12-arrow {color:#fff;width:25px;height:25px;inset:calc(50% - 13px) 7px auto auto}
+}

@@ -347,7 +347,7 @@ export default function LibraryCinema0912({
       setDraftError(activeFilm.id)
       return
     }
-    window.location.assign('/create/cartoon?volta=1&draft=' + ref)
+    window.location.assign('/create/cartoon?resume=1&draft=' + ref)
   }
 
   async function handleDownload(f: CinemaFilm) {

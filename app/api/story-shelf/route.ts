@@ -38,7 +38,7 @@ async function handle(req: NextRequest) {
     const item = shelfItem(kind,body,allowed)
     if (!item) return reply(400)
     const { id, revision, payload } = item
-    const row = {payload, revision:revision+1, updated_at:new Date().toISOString()}
+    const row = {payload, revision:revision+1}
     const remove = req.method === 'DELETE'
     if (remove && !revision) return reply(400)
     // Conditional update/delete prevents a stale device overwriting newer edits.
@@ -46,7 +46,13 @@ async function handle(req: NextRequest) {
       ? table().insert({ ...row, id, owner_id:user.id, kind })
       : (remove ? table().delete() : table().update(row))
         .eq('owner_id',user.id).eq('kind',kind).eq('id',id).eq('revision',revision)
-    const result = await query.select('id').maybeSingle()
+    let result = await query.select('id').maybeSingle()
+    // Concurrent new drafts may have claimed the same free slot.
+    if (!revision && result.error?.code === '23505' && result.error.message?.includes('owner_id_kind_slot')) {
+      result = await table().insert({ ...row, id, owner_id:user.id, kind }).select('id').maybeSingle()
+    }
+    if (result.error?.code === 'K5001') return reply(422)
+    if (result.error?.code === 'K5002') return reply(409)
     if (result.error && result.error.code !== '23505') return reply(503)
     if (!result.data) return reply(409)
     return reply(200,{ revision:row.revision })

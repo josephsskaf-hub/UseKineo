@@ -80,10 +80,10 @@ export default function CartoonSequel({ source, memory, surface, onChoose, onPla
           {season.part === 1 && <> ({season.each} {t('each')})</>}</div>
         <small>{t('Review each chapter before generating.')}</small>
       </div>}
-      {surface === 'library' ? <details className="kcs12-original">
+      <details className="kcs12-original">
         <summary>{t('Original ending')} · {memory.language.toUpperCase()}</summary>
         {ending}
-      </details> : ending}
+      </details>
       <div className="kcs12-choices" ref={choices}>
         {nextCartoonIdeas(memory, ui).map((choice, index) => (
           <button className="kcs12-choice" key={choice.title} type="button" data-cartoon-choice={index + 1}

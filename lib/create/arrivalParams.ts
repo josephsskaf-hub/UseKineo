@@ -12,5 +12,5 @@ export const FILM_FUNCTIONAL_PARAMS = new Set([
   'remix_mode', 'handoff_kind', 'clean_copy_video', 'viral_topic', 'free_film_from',
 ])
 
-export const CARTOON_FUNCTIONAL_PARAMS = new Set(['draft', 'volta', 'example', 'character', 'welcome', 'signup'])
+export const CARTOON_FUNCTIONAL_PARAMS = new Set(['draft', 'volta', 'resume', 'example', 'character', 'welcome', 'signup'])
 export const CLIP_FUNCTIONAL_PARAMS = new Set([...FILM_FUNCTIONAL_PARAMS, 'effect', 'remix', 'image'])

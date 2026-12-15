@@ -34,6 +34,7 @@ import { CartoonCast, CartoonPaths } from './CartoonPaths'
 import '@/app/recreate/recreate.css'
 import './create.css'
 import './estudio-cinema.css'
+import { cartoonBeats } from '@/lib/kidsCartoon/reviewBeats'
 
 const ICONE = {
   tempo: <svg viewBox="0 0 16 16" width="15" height="15"><circle cx="8" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M8 5.5v3l2 1.4M6.5 1.5h3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>,
@@ -155,6 +156,12 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   const t = useUiCopy()
   const revisando = k.reviewing
   const reviewDoor = revisando && conflictingDoor(k.idea, k.script)
+  const [editing, setEditing] = useState(false)
+  const fullScript = editing || Boolean(k.editedRefusal) || !k.script.trim() || reviewDoor
+  useEffect(() => { if (!revisando) setEditing(false) }, [revisando])
+  const preview = revisando && !fullScript ? <ol className="toon-beats" lang={k.language} translate="no">
+    {cartoonBeats(k.script).map((beat,i) => <li key={i}><span aria-hidden="true">0{i+1}</span><p dir="auto">{beat}</p></li>)}
+  </ol> : undefined
   const review = {
     en: { title: 'Edit your story', info: 'Narration & guidelines' },
     pt: { title: 'Edite sua história', info: 'Narração e orientações' },
@@ -258,7 +265,13 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   const ideias = revisando
     ? <div data-kids-story="1">
       <div className="cx-acoes">
-        {!importedStory && <button type="button" className="cx-acao" onClick={() => { void k.write() }}>{k.t.again}</button>}
+        <button type="button" className="cx-acao toon-edit" data-edit-cartoon="" aria-expanded={Boolean(fullScript)}
+          disabled={Boolean(k.editedRefusal) || !k.script.trim() || reviewDoor}
+          onClick={() => {
+            setEditing(!fullScript)
+            if (!fullScript) window.requestAnimationFrame(() => caixaRef.current?.focus())
+          }}>{t(fullScript ? 'Show summary' : 'Edit script')}</button>
+        {fullScript && !importedStory && <button type="button" className="cx-acao" onClick={() => { void k.write() }}>{k.t.again}</button>}
         <button type="button" className="cx-acao" onClick={k.backToIdea}>{k.t.back}</button>
       </div>
     </div>
@@ -275,14 +288,14 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
 
   const depoisDosAjustes = revisando
     ? <>{reviewDoor && <p role="status" data-scene-warning="door" style={{ color:'var(--accent)',fontWeight:600 }}>{t('The door changes location. Check the story before generating.')}</p>}
-      <details className="toon-info"><summary>{t(review.info)}</summary><p>{k.t.storyHint}</p><p>{k.t.rules}</p></details>
+      {fullScript && <details className="toon-info"><summary>{t(review.info)}</summary><p>{k.t.storyHint}</p><p>{k.t.rules}</p></details>}
       {k.pairInput}
       <p className="cx-custo-linha" data-kids-cost="1" data-enough={String(k.costLine.enough)}><i aria-hidden="true" />{k.costLine.text}</p></>
     : <><p className="cx-linha-filme" data-cx-linha-filme="">{t('Standard · Narrated cartoon')} · {k.languageLabel} · {t(k.captions ? 'Captions on' : 'No captions')}</p>{k.series}</>
 
   const debaixo = revisando
     ? <div className="cx-debaixo">
-      {!k.semPlano && !k.visitante && k.costLine.enough !== false ? <BuyCreditsLink surface="kids_cartoon" idea={k.idea.trim() || null} onOpen={k.guardarRascunho} /> : null}
+      {fullScript && !k.semPlano && !k.visitante && k.costLine.enough !== false ? <BuyCreditsLink surface="kids_cartoon" idea={k.idea.trim() || null} onOpen={k.guardarRascunho} /> : null}
       {!importedStory && semSaldo && k.shorterFits ? <button type="button" className="cx-acao" onClick={() => { k.setDuration(15); void k.write(15) }}>{k.shorterLabel}</button> : null}
       {k.stage === 'failed' && k.needPlans && !k.recargaPintou ? <p className="cx-nota-menu"><Link className="cx-link" href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link></p> : null}
       {!k.semPlano && !k.visitante && (semSaldo || (k.stage === 'failed' && k.needPlans)) ? (
@@ -302,7 +315,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     data-kids-cartoon="template" data-stage={k.stage} data-cartoon-etapa={revisando ? 'review' : k.renderView ? 'render' : 'idea'}>
     {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
     <style dangerouslySetInnerHTML={{ __html: CARTOON_CAIXA_CSS + (k.renderView ? KIDS_TEMPLATE_CSS : '') }} />
-    {siteNovoActive && !world && !revisando && <FundoDeCinema />}
+    {siteNovoActive && !world && !revisando && !k.renderView && <FundoDeCinema />}
     <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="cartoon" showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} />{signedIn && <CreateNavConta />}</header>
     <div className="cx-area" data-cartoon-world={world?.id} data-film-reference={world?.id}>
       {world && !('example' in world) && <figure className="film-ref toon-portrait" key={world.id} data-portrait={world.id}>
@@ -325,7 +338,9 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
           <h1 id="cx-titulo" className="cx-titulo">{CAIXA_NOVA_TITULO}</h1>
           <div className="cx-sala">{k.estreia}</div>
         </section> : <CaixaDeCriar
-          titulo={revisando ? t(review.title) : k.sequel ? t('Next episode') : world ? t('What happens to {name}?').replace('{name}', k.char.name) : t(CAIXA_NOVA_TITULO)}
+          storyPreview={preview}
+          editLabel={revisando ? t(review.title) : undefined}
+          titulo={revisando ? t(fullScript ? review.title : 'Your story at a glance') : k.sequel ? t('Next episode') : world ? t('What happens to {name}?').replace('{name}', k.char.name) : t(CAIXA_NOVA_TITULO)}
           texto={revisando ? k.script : textoDaIdeia}
           aoEscrever={revisando ? (v => k.setScript(v.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS))) : escreverIdeia}
           caixaRef={caixaRef}
@@ -344,7 +359,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
         />}
         {k.episodios}
       </div>
-      {!world && !revisando && palco ? <aside className="cx-palco" aria-label="Cartoon example">
+      {!world && !revisando && !k.renderView && palco ? <aside className="cx-palco" aria-label="Cartoon example">
         <header className="cx-palco-caption">
           <span className="cx-palco-tag">Cartoon example</span>
           <h2 className="cx-palco-nome">{palco.title}</h2>

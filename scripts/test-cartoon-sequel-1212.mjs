@@ -20,6 +20,16 @@ const end = 'A tiny moon glows above the forest.'
 const input = { character: 'lumi', duration: 35, language: 'en', captions: false,
   script: 'Lumi and Fynn share the lantern. ' + end + ' Kindness makes us brave. Can you share?' }
 const memory = cartoonMemory(input)
+const { cartoonBeats } = load('lib/kidsCartoon/reviewBeats')
+const dragon = 'Fynn enters the meadow. He puffs smoke. He finds a candle. Fynn lights the candle. Fynn giggles and grins, feeling proud. Fynn realized trying something new can be fun. What would you try?'
+assert.deepEqual(cartoonBeats(dragon), ['Fynn enters the meadow.', 'He finds a candle.', 'Fynn lights the candle.'])
+assert.deepEqual(cartoonBeats('A pergunta?'), ['A pergunta?'])
+assert.deepEqual(cartoonBeats('誰が来た？猫が来た。'), ['猫が来た。'])
+const candle = cartoonMemory({...input, character:'fynn', script:dragon})
+assert.match(candle.ending, /lights the candle/)
+assert.equal(nextCartoonIdeas(candle, 'en')[0].title, 'A wish with wings')
+assert.deepEqual(candle.cast, ['fynn'])
+
 assert.deepEqual(memory.cast, ['lumi', 'fynn'])
 assert.equal(memory.ending, end)
 assert.equal(nextCartoonIdeas(memory, 'en')[0].title, 'The fallen moon')

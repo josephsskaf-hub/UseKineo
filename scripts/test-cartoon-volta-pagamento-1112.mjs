@@ -71,6 +71,7 @@ function roundTrip(overrides = {}) {
   assert(payload.includes('script_mode: scriptMode'), 'real POST payload')
   const result = vm.runInNewContext(payload + '}; cinematicPayload', {
     filmLook: view.film?.look, publicLookEntry: view.film?.look_source === 'create_film', trimmed: view.prompt,
+    myVoiceUrl: null, useClonedVoice: false, searchParams: null,
     voiceModeFields: () => ({}), voiceForFilm: () => undefined, cinematicGenerationId: 'pending',
     duration: view.duration, language: view.language, aspectRequested: view.film?.aspect, scriptMode: view.scriptMode,
   })
@@ -82,8 +83,16 @@ function roundTrip(overrides = {}) {
     idea: input.prompt, ideaId: null, language: 'fr', duration: 35, character: 'cora', captions: true,
     stage: 'review', script: 'A literal cartoon script.', caption: 'Cartoon',
   }))
+  const from = browser.location
+  browser.location = new URL('https://fixture.test/create/cartoon?volta=1&intent_campaign=originals_cartoon')
+  destinations.tagEditorCheckoutHistory('cartoon',id)
+  assert.equal(browser.location.searchParams.get('resume'),'1')
+  assert.equal(browser.location.searchParams.has('volta'),false)
+  assert.equal(browser.location.searchParams.get('draft'),id)
+  assert.equal(browser.location.searchParams.get('intent_campaign'),'originals_cartoon')
+  browser.location = from
   destinations.rememberEditorCheckout('cartoon', id)
-  assert.equal(destinations.editorCheckoutHref(), '/create/cartoon?volta=1&draft=' + id, 'return to Cartoon')
+  assert.equal(destinations.editorCheckoutHref(), '/create/cartoon?resume=1&draft=' + id, 'return to Cartoon')
   assert.equal(cartoonDraft.readCartoonReturn(id, 'other-account'), null)
   assert.equal(cartoonDraft.readCartoonReturn(id, owner)?.script, 'A literal cartoon script.')
   destinations.rememberEditorCheckout('clip', id)
@@ -118,7 +127,7 @@ for (const [file, from, to, failure] of [
   [policy, 'look: input.look', 'look: undefined', /dispatch look/],
   [generator, "...(filmLook ? { look: filmLook } : {}),", "...{},", /dispatch look/],
   [success, 'if (editorReturn) destination = editorReturn', 'if (editorReturn) destination = \'/studio\'', /real success CTA/],
-  [link, 'return `/create/${entry.surface}', 'return `/studio', /return to Cartoon/],
+  [link, "return '/create/cartoon?resume=", "return '/studio?resume=", /return to Cartoon/],
   [link, "current.searchParams.set('checkout_return', draft)", "current.searchParams.delete('checkout_return')", /Back points to the draft/],
 ]) assert.throws(() => roundTrip(mutant(file, from, to)), failure)
 console.log('PASS · wall POST, Cartoon, and browser Back preserve the right editor draft; six mutants detected')

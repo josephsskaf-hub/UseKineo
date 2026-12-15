@@ -18,8 +18,9 @@ export function editorCheckoutHref(): string | null {
     if (!Number.isFinite(age) || age < 0 || age >= TTL) return null
     if (typeof entry.draft !== 'string' || !draftId.test(entry.draft)) return null
     if (entry.surface === 'film') return '/create/film?checkout_return=' + entry.draft
-    if (entry.surface !== 'cartoon' && entry.surface !== 'clip') return null
-    return `/create/${entry.surface}?volta=1&draft=${entry.draft}${entry.surface === 'clip' ? '&checkout_return=1' : ''}`
+    if (entry.surface === 'cartoon') return '/create/cartoon?resume=1&draft=' + entry.draft
+    if (entry.surface === 'clip') return '/create/clip?volta=1&draft=' + entry.draft + '&checkout_return=1'
+    return null
   } catch {
     return null
   }
@@ -37,7 +38,8 @@ export function tagEditorCheckoutHistory(surface: Surface, draft: string) {
     if (surface === 'film') current.searchParams.set('checkout_return', draft)
     else {
       current.searchParams.set('draft', draft)
-      current.searchParams.set('volta', '1')
+      if (surface === 'cartoon') current.searchParams.delete('volta')
+      current.searchParams.set(surface === 'cartoon' ? 'resume' : 'volta', '1')
       if (surface === 'clip') current.searchParams.set('checkout_return', '1')
     }
     window.history.replaceState(window.history.state, '', current)

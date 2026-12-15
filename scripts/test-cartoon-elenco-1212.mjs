@@ -22,11 +22,12 @@ const leads = [
   ['tico', 'Tico', 'criatura', 'snowman', 'galeria/boneco-de-neve'],
   ['pipa', 'Pipa', 'criatura', 'pumpkin', 'home-card-novo-pumpkin'],
 ]
-const ids = [...legacy, ...leads.map(([id]) => id)]
+const originals = ['zuri','kiko','nina','orbit','yara','miso','bento','lila','theo','nimbo']
+const ids = [...legacy, ...leads.map(([id]) => id), ...originals]
 assert.deepEqual(K.cartoonCharacters(false).map(c => c.id), ids)
 assert.deepEqual(K.cartoonCharacters(true).map(c => c.id), [...ids, 'cora'])
 assert.equal(K.kidsCharacter('cora', true)?.portrait, '/api/kids-cartoon/cora-portrait')
-assert.deepEqual(K.KIDS_CARTOON_DURATIONS, [15, 35])
+assert.deepEqual(K.KIDS_CARTOON_DURATIONS, [15, 35, 60])
 assert.ok(K.kidsCartoonOn(K.KIDS_CARTOON_LIVE, false))
 
 // Extract the exported price function and its real import only. The editor itself
@@ -127,4 +128,4 @@ const witness = { generationId: 'offline', script: 'Lumi ' + samples.en, request
 const checkIdentity = k => assert.equal(k.kidsCinematicPayload(witness).kids_cartoon, witness.request.character, 'render changed the lead')
 checkIdentity(K)
 assert.throws(() => checkIdentity(substituted), /render changed the lead/)
-console.log('PASS cartoon-elenco-1212 · 14 public characters, Cora reserved · ' + count + ' writer/quote/payload/claim cases · 2/2 mutants')
+console.log('PASS cartoon-elenco-1212 · 24 public characters, Cora reserved · ' + count + ' writer/quote/payload/claim cases · 2/2 mutants')

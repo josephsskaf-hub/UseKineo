@@ -36,6 +36,8 @@ export interface ExemploDaCaixa { id: string; title: string; video: string; post
 
 export interface CaixaDeCriarProps {
   titulo: string
+  storyPreview?: ReactNode
+  editLabel?: string
   texto: string
   aoEscrever: (v: string) => void
   caixaRef: RefObject<HTMLTextAreaElement>
@@ -91,7 +93,7 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
     const ro = new ResizeObserver(() => { if (t.clientWidth !== largura) { largura = t.clientWidth; medir() } })
     ro.observe(t)
     return () => ro.disconnect()
-  }, [texto, caixaRef])
+  }, [texto, caixaRef, !!p.storyPreview])
 
   const fechar = useCallback(() => setAberto(null), [])
   useEffect(() => {
@@ -124,7 +126,7 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
   return <section className="cx" aria-labelledby="cx-titulo">
     <h1 id="cx-titulo" className="cx-titulo">{p.titulo}</h1>
     <div className="cx-caixa" ref={caixaDeFora} data-caixa-nova="">
-      <div className="cx-corpo" data-film-label={t('Your film idea')} data-cartoon-label={t('Your cartoon story')}>
+      {p.storyPreview ?? <div className="cx-corpo" data-film-label={t('Your film idea')} data-cartoon-label={t('Your cartoon story')}>
         {p.foto ? <Foto foto={p.foto} onChip={(id, botao) => { const chip = p.chips.find(c => c.id === id); if (chip) abrir(chip, botao) }} onSettings={botao => {
           if (aberto === 'mais') { fechar(); return }
           botaoDoMenu.current = botao
@@ -136,10 +138,10 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
             else caixaDeFora.current?.querySelector<HTMLSelectElement>('[data-film-camera]')?.focus()
           })
         }} /> : null}
-        <textarea id="cx-ideia" ref={p.caixaRef} className="cx-texto" data-testid="caixa-nova-idea" rows={3} value={p.texto} aria-label="Your idea" placeholder={p.placeholder}
+        <textarea id="cx-ideia" ref={p.caixaRef} className="cx-texto" data-testid="caixa-nova-idea" rows={3} value={p.texto} aria-label={p.editLabel ?? "Your idea"} placeholder={p.placeholder}
           onChange={e => p.aoEscrever(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && temTexto && !p.gerar.checking) { e.preventDefault(); p.gerar.aoClicar() } }} />
-      </div>
+          onKeyDown={e => { if (!p.editLabel && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && temTexto && !p.gerar.checking) { e.preventDefault(); p.gerar.aoClicar() } }} />
+      </div>}
       {p.ideias}
       {p.filmStylePicker}
       {p.filmVoicePicker}

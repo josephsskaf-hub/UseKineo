@@ -80,6 +80,10 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     return <ClipNaMoldura measurementActor={u?.id ?? null} showRecreate={recreateVisible(u?.email)} />
   }
   const arrival = { ...searchParams }
+  if (params.tab === 'cartoon' && arrival.resume === '1' && arrival.volta === undefined && validFilmDraftId(arrival.draft)) {
+    delete arrival.resume
+    delete arrival.draft
+  }
   if (publicEditor(params.tab)) {
     if (arrival.volta === '1' && (params.tab !== 'film' || validFilmDraftId(arrival.draft))) {
       delete arrival.volta

@@ -17,10 +17,13 @@ function Shelf({owner,kind,value,onOpen,coraAllowed}: Props & {owner:string}) {
   const [selected,setSelected] = useState<ShelfItem>()
   const [message,show] = useState('')
   const [busy,saving] = useState(false)
-  const [loaded,ready] = useState(false)
+  const [loaded,ready] = useState<boolean | undefined>()
+  const [attempt,reload] = useState(0)
   const lock = useRef(false)
   const generation = useRef(0)
   const url = '/api/story-shelf?kind=' + kind
+  const itemVersion = JSON.stringify(value)
+  useEffect(() => { show('') }, [itemVersion])
 
   useEffect(() => {
     let active = true
@@ -45,7 +48,7 @@ function Shelf({owner,kind,value,onOpen,coraAllowed}: Props & {owner:string}) {
     void refresh()
     document.addEventListener('visibilitychange',refresh)
     return () => { active=false; controller.abort(); document.removeEventListener('visibilitychange',refresh) }
-  },[owner,kind,coraAllowed,url])
+  },[owner,kind,coraAllowed,url,attempt])
 
   async function save(remove=false) {
     if (!loaded || lock.current || (!remove && !value)) return
@@ -62,9 +65,12 @@ function Shelf({owner,kind,value,onOpen,coraAllowed}: Props & {owner:string}) {
         headers:{'x-draft-owner':owner,'content-type':'application/json'},body:JSON.stringify(data)})
       if (result.status === 409) {
         setSelected(undefined)
+        ready(undefined)
+        reload(a=>a+1)
         show('A newer version exists. Reopen it or save a copy.')
         return
       }
+      if (result.status === 422) return show('Draft limit reached. Delete an old copy first.')
       if (!result.ok) throw Error()
       const {revision} = await result.json()
       if (revision !== data.revision + 1) throw Error()
@@ -75,7 +81,7 @@ function Shelf({owner,kind,value,onOpen,coraAllowed}: Props & {owner:string}) {
     } catch { show('Could not open or save this draft.') }
     finally { lock.current=false; saving(false) }
   }
-  return <div className="account-drafts" style={{display:'grid',gap:8,minWidth:0,margin:'10px 0'}}>
+  return <div className="account-drafts" style={{display:'grid',gap:8,minWidth:0,padding:12,borderRadius:14,border:'1px solid var(--border,#85858577)',margin:'8px 0'}}>
     {items.length>0 && <select style={{width:'100%',minHeight:44,fontSize:16}} disabled={busy} aria-label={t('Account drafts')}
       value={selected?.id ?? ''} onChange={e=>{
         const row=items.find(r=>r.id===e.target.value)
@@ -87,9 +93,9 @@ function Shelf({owner,kind,value,onOpen,coraAllowed}: Props & {owner:string}) {
       {items.map(r=><option key={r.id} value={r.id}>{r.payload.name || t('Untitled story')}</option>)}
     </select>}
     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-      <button data-shelf-save={kind} disabled={!loaded || !value || busy} type="button" onClick={()=>void save()}>{t(selected ? 'Update account copy' : 'Save to account')}</button>
-      {selected && <button type="button" disabled={!loaded || busy} onClick={()=>void save(true)}>{t('Delete account copy')}</button>}
+      <button style={{minHeight:44,flex:'1 1 auto',fontWeight:700,border:'1px solid currentColor',borderRadius:10,padding:'8px 12px'}} data-shelf-save={kind} disabled={!loaded || !value || busy} type="button" onClick={()=>void save()}>{t(selected ? 'Update account copy' : 'Save to account')}</button>
+      {selected && <button type="button" style={{minHeight:44,padding:'8px 12px'}} disabled={!loaded || busy} onClick={()=>void save(true)}>{t('Delete account copy')}</button>}
     </div>
-    <small role="status">{t(!loaded ? 'Account drafts unavailable. Use a file.' : message || 'Private to this account.')}</small>
+    <small role="status">{t(loaded === undefined ? 'Loading drafts…' : !loaded ? 'Account drafts unavailable. Use a file.' : message || 'Private to this account.')}</small>
   </div>
 }

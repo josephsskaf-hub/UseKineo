@@ -30,10 +30,16 @@ export function cartoonMemory(input: Input, coraAllowed = false): CartoonMemory 
       !isKidsCartoonDuration(duration) || !isKidsCartoonLanguage(language)) return null
   const lines = script.trim().split(/(?<=[.!?])\s+|(?<=[。！？])\s*|\n+/u).filter(Boolean)
   const action = lines.filter(line => !/[?？]$/.test(line) && !/^(?:the end|fim|fin)[.!]?$/i.test(line))
-  const lesson = /^(?:sometimes,? (?:solutions|answers) come from|kindness|sharing|friendship|together we|always remember|a amizade|a bondade|dividir é|la amistad|la bondad|compartir es)\b|\b(?:learn(?:ed|t)|aprendeu|aprenderam|aprendió|aprendieron) (?:that|que)\b/iu
-  while (action.length > 1 && lesson.test(action.at(-1)!)) action.pop()
+  const lesson = /^(?:sometimes,? (?:solutions|answers) come from|kindness|sharing|friendship|together we|always remember|a amizade|a bondade|dividir é|la amistad|la bondad|compartir es)\b|\b(?:learn(?:ed|t)|reali[sz]ed|aprendeu|aprenderam|percebeu|aprendió|aprendieron|se dio cuenta de) (?:that|que)\b/iu
+  while (action.length > 1 && (lesson.test(action.at(-1)!) ||
+    /\breali[sz]ed (?:trying|sharing|helping|being|working|learning)\b/iu.test(action.at(-1)!))) action.pop()
+  // Keep the last concrete action when a generic smile closes the narration.
   const last = action.at(-1)
   if (!last?.trim()) return null
+  const prior = action.at(-2)
+  const anchor = prior && storyPaths(prior) !== surprise && storyPaths(last) === surprise &&
+    /\b(?:smil\w*|giggl\w*|grin\w*|laugh\w*|proud|sorriu|sorriem|orgulhos[oa]|sonri[oó]|orgullos[oa])\b/iu.test(last)
+      ? prior + ' ' + last : last
   const cast = [lead.id]
   const descriptions = narratedGuests(script, lead.name)
   const words = new Set(script.match(/[\p{L}\p{M}]+/gu))
@@ -52,7 +58,7 @@ export function cartoonMemory(input: Input, coraAllowed = false): CartoonMemory 
     cast.push(friend.id)
   }
   const guests = Array.from(descriptions, ([name, kind]) => ({ name, kind }))
-  return { character: lead.id, cast, ...(guests.length ? { guests } : {}), ending: last.replace(/\s+/g, ' ').trim(), duration, language, captions }
+  return { character: lead.id, cast, ...(guests.length ? { guests } : {}), ending: anchor.replace(/\s+/g, ' ').trim(), duration, language, captions }
 }
 
 type Beat = readonly [string, string]

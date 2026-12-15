@@ -16,7 +16,8 @@
 //
 // Só tela: nenhum motor, cobrança ou rota muda. Cada tela entrega os dados que o polling dela já recebe.
 
-import CinemaHero, { ShareGlyph } from '../library/CinemaHero'
+import { ShareGlyph } from '../library/CinemaHero'
+import '../create/cartoon-screen.css'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-ESTREIA-DOWNLOAD-1911
@@ -323,7 +324,7 @@ export function PremiereResult(props: {
   onDownload?: () => void
   downloadHref?: string
   downloadLabel?: string
-  cinemaWatch?: string
+  shareLabel?: string
   cinemaTitle?: string
   cinemaLabel?: string
   next?: PremiereNext | null
@@ -368,15 +369,28 @@ export function PremiereResult(props: {
   }
   if (surface === 'cartoon' && props.cinemaTitle && props.kind === 'video' && peloModulo) {
     return <section className="kc-cartoon" aria-label={props.title}>
-      <CinemaHero key={props.url} title={props.cinemaTitle} label={[props.cinemaLabel,props.meta].filter(Boolean).join(' · ')}
-        watch={props.cinemaWatch ?? "Watch"} actions={<>
-          <button type="button" onClick={baixarVideo}>↓ {props.downloadLabel ?? 'Download'}</button>
-          <button type="button" aria-label="Share" onClick={share}>{shared ? '✓' : <ShareGlyph />}</button>
-        </>}>
-        <video ref={videoRef} src={props.url} controls playsInline preload="metadata" poster={props.posterUrl ?? undefined} />
-      </CinemaHero>
-      {props.children}
-      {props.next ? <PremiereNextCard surface={surface} next={props.next} /> : null}
+      <div className="kc-watch">
+        <div className="kc-screen">
+          <video key={props.url} ref={videoRef} src={props.url} controls playsInline
+            preload="auto" aria-label={props.cinemaTitle} />
+        </div>
+        <div className="kc-save">
+          <button type="button" onClick={baixarVideo}>
+            <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" fill="none" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>{props.downloadLabel ?? 'Download'}
+          </button>
+          <button type="button" aria-label={props.shareLabel ?? 'Share'} onClick={share}>{shared ? '✓' : <ShareGlyph />}</button>
+        </div>
+      </div>
+      <div className="kc-more">
+        <header className="kc-premiere-id">
+          {props.posterUrl && <img src={props.posterUrl} alt="" width="52" height="52" />}
+          <div><span>{props.cinemaLabel} · {props.meta}</span><h2>{props.cinemaTitle}</h2></div>
+        </header>
+        {props.children}
+        {props.next ? <PremiereNextCard surface={surface} next={props.next} /> : null}
+      </div>
     </section>
   }
   return (

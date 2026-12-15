@@ -45,7 +45,7 @@ for(const first of [long,short,story]){
 }
 assert.equal((await run(POST,[long,long])).code,502)
 assert.equal(calls,2)
-const legacy=loader(stubs,{[route]:read(route).replace('if (duration === 35) return cartoonVoiceBand35(idea, language)','').replace('request.duration === 35 ? cartoonVoiceBand35(texto, request.language) : null','null')})(route).POST
+const legacy=loader(stubs,{[route]:read(route).replace('if (duration === 35 || duration === 60) return cartoonVoiceBand35(idea, language, duration)','').replace('request.duration === 35 || request.duration === 60 ? cartoonVoiceBand35(texto, request.language, request.duration) : null','null')})(route).POST
 assert.equal((await run(legacy,[long,story])).script,long)
 const fifteen=story.split(' ').slice(0,39).join(' ')+'.'
 const control=await run(legacy,[fifteen],15)

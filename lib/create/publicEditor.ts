@@ -96,7 +96,8 @@ export function tagGuestEditor(surface:'film'|'cartoon'|'image',ref:string) {
     // Keep attribution and settings, but not a stale public seed competing with the user's edit.
     for (const key of ['ideia','prompt','example','checkout_return']) q.delete(key)
     q.set('draft',ref)
-    q.set('volta','1')
+    if (surface === 'cartoon') q.delete('volta')
+    q.set(surface === 'cartoon' ? 'resume' : 'volta','1')
     window.history.replaceState(window.history.state, '', window.location.pathname+'?'+q)
   } catch { /* Storage handoff remains available if history is disabled. */ }
 }

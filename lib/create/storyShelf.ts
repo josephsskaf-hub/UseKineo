@@ -1,8 +1,8 @@
 import { cleanCast, type OwnCast } from './ownCast'
 import { readSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 
-// Keep cloud access off until the private store and its per-owner policies have been reviewed.
-export const STORY_SYNC = false as boolean
+// Clients explicitly save copies to the private, revision-checked story_drafts table.
+export const STORY_SYNC = true as boolean
 export type ShelfKind = 'character' | 'series'
 export type ShelfItem = { id: string; revision: number; payload: OwnCast | SeriesPlan }
 export function validKey(value: unknown): value is string {
