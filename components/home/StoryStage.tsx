@@ -3,7 +3,8 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { SHOWCASE_ROTATION, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
-import { covers, featuredFilms } from '@/lib/home/stageFilms'
+import { stageCover, stageLanguage } from '@/lib/home/stageLocale'
+import { featuredFilms } from '@/lib/home/stageFilms'
 import { CARTOON_WORLDS } from '@/lib/create/cartoonWorld'
 import { kidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
 import HomeIdeaBox from './HomeIdeaBox'
@@ -54,7 +55,8 @@ export default function StoryStage({ play, editorLink, signedIn, openingOwner }:
   const group = stories[kind]
   const index = indices[kind]
   const active = group[index]
-  const [genre, title, italic, logline] = covers[active.id]
+  const [genre, title, italic, logline] = stageCover(active.id, language)
+  const coverTitle = (id: string) => stageCover(id, language).slice(1, 3).join(' ')
   const position = kind === 'film' ? 1 : 2
   const lead = heroName(active)
   const label = kind === 'film' ? copy('Use this idea')
@@ -69,13 +71,13 @@ export default function StoryStage({ play, editorLink, signedIn, openingOwner }:
     </div>
   </div>
   const story = <>
-    <div aria-live="polite" aria-atomic="true" lang="en" className="ks-story">
+    <div aria-live="polite" aria-atomic="true" lang={stageLanguage(language)} className="ks-story">
       <div className="ks-tag">{copy('Made with Kineo')} · {lead || genre}</div>
       <h1 id="edition-film-title">{title}{' '}<span>{italic}</span></h1>
       <p>{logline}</p>
     </div>
     <div className="ks-actions">
-      <button type="button" className="ks-play" data-showcase-play={active.id} aria-label={watch + ' · ' + active.title}
+      <button type="button" className="ks-play" data-showcase-play={active.id} aria-label={watch + ' · ' + title + ' ' + italic}
         onClick={event => play(active, position, event.currentTarget)}>
         <svg viewBox="0 0 16 18" fill="currentColor" aria-hidden="true"><path d="M2 1Q1 .5 1 2v14q0 1.5 1 .9l13-7q1.3-.9 0-1.8z" /></svg>{watch}
       </button>
@@ -86,9 +88,9 @@ export default function StoryStage({ play, editorLink, signedIn, openingOwner }:
       <div className="ks-railhead"><span>{prompt}</span><div className="ks-bar" aria-hidden="true"><b>0{index + 1}</b><i/><span>0{group.length}</span></div></div>
       <div ref={strip} className="ks-rail" role="group" aria-label={prompt}>
         {group.map((item, i) => <button className="ks-thumb" key={item.id} type="button" data-id={item.id} aria-pressed={index === i}
-          aria-label={lead ? heroName(item) + ' · ' + item.title : item.title} onClick={() => { setIndices(prev => ({ ...prev, [kind]: i })); revealCard(i) }}>
+          aria-label={lead ? heroName(item) + ' · ' + coverTitle(item.id) : coverTitle(item.id)} onClick={() => { setIndices(prev => ({ ...prev, [kind]: i })); revealCard(i) }}>
           <img alt="" src={item.poster} loading={lead ? "eager" : "lazy"} decoding="async" />
-          <strong lang="en">{lead ? heroName(item) : <><small>{covers[item.id][0]}</small>{item.title}</>}</strong>
+          <strong>{lead ? heroName(item) : <><small>{stageCover(item.id, language)[0]}</small>{coverTitle(item.id)}</>}</strong>
           {index === i && <span aria-hidden="true" className="ks-selected">✓</span>}
         </button>)}
       </div>

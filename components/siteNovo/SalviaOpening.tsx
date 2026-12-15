@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { UiLabel } from '@/components/InterfaceLanguage'
+import { UiLabel, useUiCopy } from '@/components/InterfaceLanguage'
 import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { trackEvent } from '@/lib/analytics'
 import { HomePluginOpening } from '@/components/home/HomePluginEntry'
@@ -28,6 +28,7 @@ type Props = {
 }
 
 export default function SalviaOpening({ stage, idea: value, changeIdea, submit, controls, freeLine, error, box }: Props) {
+  const uiText = useUiCopy()
   const item = stage?.active ?? openingShip
   const cartoon = item.kind === 'cartoon'
   const video = useRef<HTMLVideoElement>(null)
@@ -116,7 +117,7 @@ export default function SalviaOpening({ stage, idea: value, changeIdea, submit, 
     {stage?.head}
     <div className="edition-play-row">
       {failed ? <a href={item.src}><UiLabel>Open preview</UiLabel></a>
-        : <button type="button" onClick={togglePreview} aria-pressed={playing} aria-label={playing ? 'Pause preview' : 'Play preview'} title={playing ? 'Pause preview' : 'Play preview'}>
+        : <button type="button" onClick={togglePreview} aria-pressed={playing} aria-label={uiText(playing ? 'Pause preview' : 'Play preview')} title={uiText(playing ? 'Pause preview' : 'Play preview')}>
           {playing ? <svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="1" /><rect x="8.5" y="2" width="3" height="10" rx="1" /></svg>
             : <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5z" /></svg>}
         </button>}
@@ -138,14 +139,14 @@ export default function SalviaOpening({ stage, idea: value, changeIdea, submit, 
         </div>}
         {layout === 'tabs' && chatgptTab ? <HomePluginOpening /> : <form onSubmit={event => { event.preventDefault(); submit() }}>
           <label className="edition-sr" htmlFor="edition-idea"><UiLabel>{cartoon ? 'Your cartoon idea' : 'Your film idea'}</UiLabel></label>
-          <textarea id="edition-idea" rows={1} value={value} onChange={e => changeIdea(e.target.value)} placeholder={cartoon ? 'Write your cartoon idea…' : 'Write a film idea or paste a script…'} />
+          <textarea id="edition-idea" rows={1} value={value} onChange={e => changeIdea(e.target.value)} placeholder={uiText(cartoon ? 'Write your cartoon idea…' : 'Write a film idea or paste a script…')} />
           {error && <p role="alert">{error}</p>}
           <button className="edition-open-editor" type="submit"><UiLabel>{cartoon ? 'Make my cartoon' : 'Make my film'}</UiLabel><span aria-hidden="true">→</span></button>
         </form>}
       </div>
       {!stage && layout !== 'tabs' && <HomePluginOpening />}
       {!cartoon && freeLine ? <div className="edition-free-note">{freeLine}</div> : null}
-      {stage && <div className="ks-help"><UiLabel>{cartoon ? 'Choose a character and plan the next chapter.' : 'Turn an idea or script into a narrated AI film with scenes and captions.'}</UiLabel></div>}
+      {stage && <div className="ks-help">{uiText(cartoon ? 'Choose a character and plan the next chapter.' : 'Turn an idea or script into a narrated AI film with scenes and captions.')}</div>}
       <div className="edition-social-proof">
         <LiveStatsBadge hideWeekly style={{ color: 'inherit' }} />
         <span>#2 Product of the Day on Fazier</span>

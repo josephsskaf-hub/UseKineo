@@ -110,7 +110,9 @@ export function resolverFonteEpisodio2(input: {
   words: number | null
   episodeNumber: number
 } | null {
-  const nextNum = Math.max(2, Math.floor(input.completedFilmCount) + 1)
+  // The shelf mixes unrelated films. A parent and its proposed continuation
+  // are a pair, never evidence for an absolute episode number.
+  const nextNum = 2
 
   const wTitle = cleanText(input.written?.title, 140)
   const wScript = typeof input.written?.script === 'string' ? input.written.script.trim().slice(0, 4000) : ''
@@ -119,17 +121,13 @@ export function resolverFonteEpisodio2(input: {
       typeof input.written?.words === 'number' && Number.isFinite(input.written.words) && input.written.words > 0
         ? Math.floor(input.written.words)
         : wScript.split(/\s+/).filter(Boolean).length
-    const epNum =
-      typeof input.written?.episodeNumber === 'number' && Number.isFinite(input.written.episodeNumber) && input.written.episodeNumber >= 2
-        ? Math.floor(input.written.episodeNumber)
-        : nextNum
     return {
       source: 'next_episode_written',
       episodeTitle: wTitle,
       scriptPreview: stripScriptMarkersForPreview(wScript).slice(0, 260),
       fullScript: wScript,
       words,
-      episodeNumber: epNum,
+      episodeNumber: nextNum,
     }
   }
 
@@ -174,7 +172,6 @@ export function stripScriptMarkersForPreview(script: string): string {
  * Nunca gera vídeo sozinho: com saldo abre o editor preenchido; sem saldo leva aos planos existentes.
  */
 export function buildEpisode2CardModel(draft: LibraryEpisode2Draft): LibraryEpisode2CardModel {
-  const isSecondFilm = draft.episodeNumber <= 2
   const hasWrittenScript = draft.source === 'next_episode_written' || draft.source === 'season_written'
 
   // Falha aberta apenas quando o custo não é conhecido; se sabemos saldo e custo e saldo < custo → planos.
@@ -190,7 +187,7 @@ export function buildEpisode2CardModel(draft: LibraryEpisode2Draft): LibraryEpis
     draft.fullScript ||
     draft.scriptPreview ||
     (draft.episodeTitle
-      ? `Episode ${draft.episodeNumber}: ${draft.episodeTitle} — continue the story of "${draft.parentTitle}".`
+      ? `${draft.episodeTitle} — continue the story of "${draft.parentTitle}".`
       : `Continue the story of "${draft.parentTitle}". What happens next?`)
 
   const editorHref =
@@ -202,44 +199,15 @@ export function buildEpisode2CardModel(draft: LibraryEpisode2Draft): LibraryEpis
       look: draft.parentSettings?.look, language: draft.parentSettings?.language, aspect: draft.parentSettings?.aspect,
     }) ?? `/create/film?ideia=${encodeURIComponent(draft.parentTitle)}&intent_campaign=library_episode2`
 
-  const eyebrow = hasWrittenScript
-    ? isSecondFilm
-      ? 'EPISODE 2 · SCRIPT READY'
-      : `EPISODE ${draft.episodeNumber} · SCRIPT READY`
-    : isSecondFilm
-      ? 'EPISODE 2 · THEME PREFILLED'
-      : `EPISODE ${draft.episodeNumber} · THEME PREFILLED`
-
-  const headline = hasWrittenScript
-    ? isSecondFilm
-      ? 'Your 2nd video is already written'
-      : `Episode ${draft.episodeNumber} is already written`
-    : isSecondFilm
-      ? 'Make your 2nd video from this story'
-      : `Continue with Episode ${draft.episodeNumber}`
-
-  const episodeHeading = draft.episodeTitle
-    ? draft.episodeTitle
-    : `Next chapter of “${draft.parentTitle}”`
-
-  const truthLine =
-    draft.source === 'next_episode_written'
-      ? `Written directly from your previous film${draft.words ? ` · ${draft.words} words ready` : ''}`
-      : draft.source === 'season_written'
-        ? 'Planned as Episode 2 of your series · ready to open in the editor'
-        : 'No saved Episode 2 script yet — your theme is already prefilled in the editor'
-
-  const ctaLabel = needsPlan
-    ? isSecondFilm
-      ? 'See plans to make my 2nd video →'
-      : `See plans to make Episode ${draft.episodeNumber} →`
-    : isSecondFilm
-      ? 'Make my 2nd video →'
-      : `Make Episode ${draft.episodeNumber} →`
-
-  const helperNote = needsPlan
-    ? 'Your Episode 2 draft stays ready here. Choose a plan to film it.'
-    : 'Opens in the editor with everything filled in — nothing renders until you click.'
+  const written = draft.source === 'next_episode_written'
+  const eyebrow = written ? 'Script ready' : draft.source === 'season_written' ? 'Story outline' : 'Next chapter'
+  const headline = written ? 'Your next script is ready' : 'Continue this story'
+  const episodeHeading = draft.episodeTitle ?? ''
+  const truthLine = written ? 'Read the script and make it yours.'
+    : draft.source === 'season_written' ? 'Start with your saved outline.'
+    : 'Your idea is prefilled in the editor.'
+  const ctaLabel = needsPlan ? 'See plans' : written ? 'Review script' : 'Open editor'
+  const helperNote = needsPlan ? 'Choose a plan to make the next film.' : 'You decide when to generate.'
 
   return {
     eyebrow,

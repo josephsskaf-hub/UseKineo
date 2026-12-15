@@ -4,7 +4,7 @@ import { KineoBoltText } from '@/components/KineoBolt'
 import { usePathname } from 'next/navigation'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { INTERFACE_LANGUAGE_KEY, INTERFACE_LANGUAGE_OPTIONS, interfaceLanguageIsRtl, normalizeInterfaceCopy, parseInterfaceLanguage, preferredInterface, type InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
+import { INTERFACE_LANGUAGE_KEY, INTERFACE_LANGUAGE_OPTIONS, menuLanguages, interfaceLanguageIsRtl, normalizeInterfaceCopy, parseInterfaceLanguage, preferredInterface, type InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
 import { INTERFACE_ES } from '@/lib/ui/interfaceLabels'
 import { canonicalCopySpanish } from '@/lib/ui/canonicalCopySpanish'
 import { INTERFACE_HI, canonicalCopyHindi } from '@/lib/ui/interfaceHindi'
@@ -26,7 +26,8 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
   const contentLanguage = pathname?.match(/^\/(de|fr|es)(?:\/|$)/)?.[1]
   // Server and initial client render agree. Storage is optional and never read on the server.
   const [language, setLanguage] = useState<InterfaceLanguage>('en')
-  const [dict, setDict] = useState<InterfaceDictionary | null>(null)
+  const [loaded, setLoaded] = useState<{ language: InterfaceLanguage; dict: InterfaceDictionary } | null>(null)
+  const dict = loaded?.language === language ? loaded.dict : null
   const revision = useRef(0)
   useEffect(() => {
     const controller = new AbortController()
@@ -56,11 +57,10 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
     document.documentElement.dir = !contentLanguage && interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
   }, [contentLanguage, language])
   useEffect(() => {
-    setDict(null)
     const p = loadInterfaceDictionary(language)
-    if (!p) { setDict(null); return }
+    if (!p) return
     let alive = true
-    p.then((d) => { if (alive) setDict(d) }).catch(() => { if (alive) setDict(null) })
+    p.then((d) => { if (alive) setLoaded(d ? { language, dict: d } : null) }).catch(() => { if (alive) setLoaded(null) })
     return () => { alive = false }
   }, [language])
   const choose = useCallback((value: InterfaceLanguage) => {
@@ -131,7 +131,7 @@ export function InterfaceLanguageSelect({ emMenu = false }: { emMenu?: boolean }
       style={emMenu
         ? ({ '--idioma-letras': nome.length } as CSSProperties)
         : { color: 'var(--text)', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 9, padding: '8px 6px', minHeight: 36, maxWidth: 110, fontSize: 12, cursor: 'pointer', colorScheme: 'inherit' }}>
-      {INTERFACE_LANGUAGE_OPTIONS.map((o) => (
+      {menuLanguages(language).map((o) => (
         <option key={o.code} value={o.code} lang={o.code} dir={o.rtl ? 'rtl' : undefined}>{o.native}</option>
       ))}
     </select>

@@ -119,8 +119,6 @@ interface MemoriaSerie {
   hadMemory: boolean
   /** "ALREADY COVERED" montado pelo servidor, já normalizado, sem o de origem. */
   jaFeitos: string[]
-  /** Total de filmes concluídos da pessoa (episodeNumber = total + 1). */
-  totalConcluidos: number
 }
 
 /**
@@ -133,7 +131,7 @@ async function lerMemoriaSerie(
   userId: string,
   fromVideoId: string | undefined,
 ): Promise<MemoriaSerie> {
-  const vazia: MemoriaSerie = { topicOrigem: '', narracaoOrigem: '', hadMemory: false, jaFeitos: [], totalConcluidos: 0 } // KINEO-EPISODIO2-NO-ASSUNTO-2026-10-13
+  const vazia: MemoriaSerie = { topicOrigem: '', narracaoOrigem: '', hadMemory: false, jaFeitos: [] } // KINEO-EPISODIO2-NO-ASSUNTO-2026-10-13
   const memoria: MemoriaSerie = { ...vazia }
   const origemId = fromVideoId && UUID_RE.test(fromVideoId) ? fromVideoId : undefined
 
@@ -160,13 +158,11 @@ async function lerMemoriaSerie(
     }
   }
 
-  // (c)+(d) Os últimos filmes concluídos da pessoa + a contagem total, numa
-  // única ida ao banco (`count: 'exact'` conta o conjunto inteiro, o `limit`
-  // só recorta as linhas devolvidas).
+  // Previously covered topics help avoid repetition, never determine the chapter number.
   try {
-    const { data, error, count } = await supabase
+    const { data, error } = await supabase
       .from('videos')
-      .select('id, title, topic', { count: 'exact' })
+      .select('id, title, topic')
       .eq('user_id', userId)
       .eq('status', 'completed')
       .order('created_at', { ascending: false })
@@ -174,7 +170,6 @@ async function lerMemoriaSerie(
     if (error) {
       console.warn('[next-episode] memoria: leitura dos filmes concluídos falhou', error.message)
     } else {
-      memoria.totalConcluidos = typeof count === 'number' && count > 0 ? count : 0
       const vistos = new Set<string>()
       for (const linha of (data ?? []) as LinhaVideo[]) {
         // O de origem é o EPISODE 1 do prompt — não entra em "já cobri".
@@ -321,7 +316,7 @@ export async function POST(req: NextRequest) {
           script: lembrado.script,
           words: lembrado.words,
           markersVia: lembrado.markersVia,
-          episodeNumber: lembrado.episodeNumber,
+          episodeNumber: 2, // historic counts were account-wide, not series positions
           hadMemory: true,
           cached: true,
         })
@@ -372,9 +367,8 @@ export async function POST(req: NextRequest) {
     }
     const jaFeitosFinal = jaFeitos.slice(0, 8)
 
-    // (d) Episódio N = filmes concluídos + 1, mínimo 2 (sem memória, o cartão
-    // continua dizendo "Episode 2", como sempre disse).
-    const episodeNumber = Math.max(2, memoria.totalConcluidos + 1)
+    // The script contract calls the source EPISODE 1. This is a relative pair.
+    const episodeNumber = 2
 
     const idioma = LANGUAGE_NAMES[narrationLanguage(body.language) ?? 'en'] // KINEO-IDIOMAS-15
 
@@ -506,7 +500,7 @@ Write EPISODE ${episodeNumber}.`
       .split(/\s+/)
       .filter(Boolean).length
 
-    const tituloFinal = titulo || `Episode ${episodeNumber}`
+    const tituloFinal = titulo || 'Next chapter'
 
     // KINEO-EPISODIO2-MEMORIA-2026-09-06 — a casa guarda o que acabou de
     // escrever. Depois do texto estar pronto e ANTES de responder, para que a

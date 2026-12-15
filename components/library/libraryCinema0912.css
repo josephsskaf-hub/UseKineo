@@ -1202,3 +1202,10 @@ html[data-theme='light'] .klib0912,
     grid-template-columns: 1fr;
   }
 }
+
+
+.klib0912-original {margin:8px 0;max-width:60ch;overflow-wrap:anywhere}
+.klib0912-original summary {font-size:14px;font-weight:650;cursor:pointer;min-height:32px;padding:6px 0}
+.klib0912-original p {line-height:1.55;font-size:15px;white-space:pre-wrap}
+.klib0912-ep2-subtitle {overflow-wrap:anywhere}
+.klib0912-ep2-cta-row {flex-wrap:wrap}

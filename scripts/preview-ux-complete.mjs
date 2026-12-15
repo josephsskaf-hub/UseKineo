@@ -51,6 +51,7 @@ export function renderPage(entry, before = false, fixture = {}, props = {}, comp
     const box={exports:{}}; cache.set(file,box.exports)
     const shim=id=>{
       if(file==='app/tools/editor/VideoEditor.tsx' && id==='./editor.css')return {}
+      if(file==='components/library/CinemaHero.tsx' && id==='./cinema14.css')return {}
       if(id==='../new/adsWizardTheme')return load('app/(dashboard)/ads/new/adsWizardTheme.ts')
       if(id==='./AdsV2Simple')return load('app/(dashboard)/ads/v2/AdsV2Simple.tsx')
       if(id==='react')return react

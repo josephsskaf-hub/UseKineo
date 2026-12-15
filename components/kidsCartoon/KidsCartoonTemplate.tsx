@@ -772,7 +772,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           onDownload={() => { void trackEvent('kids_cartoon_downloaded', { character, language, duration }) }}
           next={deliveredCartoon ? null : { label: 'Next episode', title: `${char.name}’s next adventure`, hint: canPlanNext ? 'Keep the character and plan what happens next.' : 'Same character, a new story — you review it before anything is charged.', cta: canPlanNext ? 'Continue the series' : 'Make the next episode', onClick: nextEpisode }}
         >
-          {deliveredCartoon && <CartoonSequel source={videoUrl} surface="delivery" videoId={nextLine?.parent} ui={ideaLang} memory={deliveredCartoon}
+          {deliveredCartoon && <CartoonSequel source={videoUrl} surface="delivery" videoId={nextLine?.parent} ui={ideaLang} translate={translate} memory={deliveredCartoon}
             onChoose={startNextCartoon} onPlan={canPlanNext ? nextEpisode : undefined} />}
           <div className="kkc-actions">
             <Link className="kkc-ghost" href="/library">{t.library}</Link>
@@ -822,14 +822,15 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     episodeNumber: series?.character === character ? series.line?.part : undefined,
     nextTitle: series?.character === character ? series.name : undefined,
     sequel: Boolean(series?.previousEnding && series.character === character && idea.trim()),
-    series: planSeries && actor !== undefined && restored ? <SeriesPlanner coraAllowed={coraAllowed} lang={ideaLang} actor={actor} character={character} current={series} preset={ideaId} continuation={continuation}
+    series: planSeries && actor !== undefined && restored ? <SeriesPlanner setup={{duration,language,captions}} coraAllowed={coraAllowed} lang={ideaLang} actor={actor} character={character} current={series} preset={ideaId} continuation={continuation}
       idea={idea || KIDS_IDEAS.find(i => i.id === ideaId)?.[ideaLang] || ''}
       onSave={(next, brief) => {
         setSeries(next)
         if (brief !== undefined) {
           setCharacter(next.character); setIdea(brief); setIdeaId(null)
+          if (next.setup) { setLanguage(next.setup.language); setDuration(next.setup.duration); setCaptions(next.setup.captions) }
           setContinuation(false)
-          void trackEvent('kids_cartoon_chapter_applied', { surface: 'create_cartoon', duration })
+          void trackEvent('kids_cartoon_chapter_applied', { surface: 'create_cartoon', duration: next.setup?.duration ?? duration })
         }
       }} /> : null,
     episodioGratis: KIDS_EPISODIO_GRATIS_LIVE && !visitante ? <KidsEpisodioGratis character={character} language={language} tema={idea} /> : null,
@@ -891,14 +892,15 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
                 <button key={i.id} type="button" className="kkc-chip" aria-pressed={ideaId === i.id} disabled={busy} onClick={() => { setIdeaId(i.id); setIdea('') }} data-kids-idea={i.id}>{i[ideaLang]}</button>
               ))}
             </div>
-            {planSeries && actor !== undefined && restored && <SeriesPlanner coraAllowed={coraAllowed} lang={ideaLang} actor={actor} character={character} current={series} preset={ideaId} continuation={continuation}
+            {planSeries && actor !== undefined && restored && <SeriesPlanner setup={{duration,language,captions}} coraAllowed={coraAllowed} lang={ideaLang} actor={actor} character={character} current={series} preset={ideaId} continuation={continuation}
               idea={idea || KIDS_IDEAS.find(i => i.id === ideaId)?.[ideaLang] || ''}
               onSave={(next, brief) => {
                 setSeries(next)
                 if (brief !== undefined) {
                   setCharacter(next.character); setIdea(brief); setIdeaId(null)
+                  if (next.setup) { setLanguage(next.setup.language); setDuration(next.setup.duration); setCaptions(next.setup.captions) }
                   setContinuation(false)
-                  void trackEvent('kids_cartoon_chapter_applied', { surface: 'create_cartoon', duration })
+                  void trackEvent('kids_cartoon_chapter_applied', { surface: 'create_cartoon', duration: next.setup?.duration ?? duration })
                 }
               }} />}
           </section>

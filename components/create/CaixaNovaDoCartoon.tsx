@@ -242,7 +242,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   const importedStory = revisando && k.character === 'lumi' && !k.idea && !k.ideaId
   const gerar = importedStory && k.visitante
     ? { aoClicar: () => { void k.write() }, disabled: !k.script.trim() || Boolean(k.editedRefusal), custo: null,
-        label: k.ideaLang === 'pt' ? 'Entrar para continuar' : 'Sign in to continue', testId: 'cartoon-caixa-generate' }
+        label: t('Sign in to continue'), testId: 'cartoon-caixa-generate' }
     : importedStory && k.semPlano
     ? { aoClicar: k.plansFromReview, custo: null, label: k.t.plans, sempreAtivo: true, testId: 'cartoon-caixa-generate' }
     : revisando
@@ -264,7 +264,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     </div>
     : k.sequel ? <div className="toon-carry" data-cartoon-continuation={k.character}>
       <img alt="" width="38" height="38" src={k.char.portrait} />
-      <span>{k.episodeNumber && <small>{{ en: 'Chapter', pt: 'Capítulo', es: 'Capítulo' }[k.ideaLang]} {k.episodeNumber}</small>}<b>{k.char.name}</b> · Standard · {k.duration} s{k.nextTitle && <> · {k.nextTitle}</>}</span>
+      <span>{k.episodeNumber && <small>{t('Chapter')} {k.episodeNumber}</small>}<b>{k.char.name}</b> · Standard · {k.duration} s{k.nextTitle && <> · {k.nextTitle}</>}</span>
     </div>
     : world ? <CartoonPaths world={world} cast={k.characters} idea={k.idea} busy={k.busy}
       choose={choosePath} revert={previous && isPath ? restoreIdea : undefined} />
@@ -275,7 +275,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
 
   const depoisDosAjustes = revisando
     ? <>{reviewDoor && <p role="status" data-scene-warning="door" style={{ color:'var(--accent)',fontWeight:600 }}>{t('The door changes location. Check the story before generating.')}</p>}
-      <details className="toon-info"><summary>{review.info}</summary><p>{k.t.storyHint}</p><p>{k.t.rules}</p></details>
+      <details className="toon-info"><summary>{t(review.info)}</summary><p>{k.t.storyHint}</p><p>{k.t.rules}</p></details>
       {k.pairInput}
       <p className="cx-custo-linha" data-kids-cost="1" data-enough={String(k.costLine.enough)}><i aria-hidden="true" />{k.costLine.text}</p></>
     : <><p className="cx-linha-filme" data-cx-linha-filme="">{t('Standard · Narrated cartoon')} · {k.languageLabel} · {t(k.captions ? 'Captions on' : 'No captions')}</p>{k.series}</>
@@ -308,10 +308,10 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
       {world && !('example' in world) && <figure className="film-ref toon-portrait" key={world.id} data-portrait={world.id}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={k.char.portrait} alt={k.char.kind.en} />
-        <figcaption><span>Character portrait</span><strong>{k.char.name}</strong><em>{world.title}</em></figcaption>
+        <figcaption><span>{t('Character portrait')}</span><strong>{k.char.name}</strong><em>{t(world.title)}</em></figcaption>
       </figure>}
       {world && 'example' in world && <FilmReferencePlayer key={world.id} film={{
-        id: world.id, title: world.title, poster: k.char.portrait,
+        id: world.id, title: t(world.title), poster: k.char.portrait,
         src: k.char.portrait.replace('/posters/', '/previews/').replace(/\.webp$/, '.mp4'),
       }} />}
       {revisando && <figure className="toon-cover">
@@ -325,14 +325,14 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
           <h1 id="cx-titulo" className="cx-titulo">{CAIXA_NOVA_TITULO}</h1>
           <div className="cx-sala">{k.estreia}</div>
         </section> : <CaixaDeCriar
-          titulo={revisando ? review.title : k.sequel ? (k.ideaLang === 'pt' ? 'Próximo episódio' : k.ideaLang === 'es' ? 'Próximo episodio' : 'Next episode') : world ? t('What happens to {name}?').replace('{name}', k.char.name) : t(CAIXA_NOVA_TITULO)}
+          titulo={revisando ? t(review.title) : k.sequel ? t('Next episode') : world ? t('What happens to {name}?').replace('{name}', k.char.name) : t(CAIXA_NOVA_TITULO)}
           texto={revisando ? k.script : textoDaIdeia}
           aoEscrever={revisando ? (v => k.setScript(v.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS))) : escreverIdeia}
           caixaRef={caixaRef}
           placeholder={revisando ? k.t.storyHint : t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}
           aviso={revisando ? (k.editedRefusal ?? k.error) : k.error}
           limiteMax={revisando ? KIDS_HANDOFF_PROMPT_MAX_CHARS : CARTOON_IDEA_MAX_CHARS}
-          foto={revisando ? null : { tipo: 'avatar', src: k.char.portrait, rotulo: `${k.t.character}: ${k.char.name}`, dica: 'Change the character', chip: 'personagem' }}
+          foto={revisando ? null : { tipo: 'avatar', src: k.char.portrait, rotulo: `${k.t.character}: ${k.char.name}`, dica: t('Change the character'), chip: 'personagem' }}
           chips={chips}
           ideias={ideias}
           depoisDosAjustes={depoisDosAjustes}

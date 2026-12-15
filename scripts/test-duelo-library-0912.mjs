@@ -148,6 +148,11 @@ function evaluate(sources) {
   })
   check(/prefilled/i.test(honestFallback.truthLine), 'R3: sem roteiro gravado diz a verdade ("prefilled")')
 
+  const mixed = pure.resolverFonteEpisodio2({completedFilmCount:678, filmTitle:'An unrelated film'})
+  check(mixed.episodeNumber===2,'R3: quantidade no acervo não é número de episódio')
+  const older = pure.buildEpisode2CardModel({...baseDraft,episodeNumber:679})
+  check(![older.headline,older.eyebrow,older.truthLine,older.ctaLabel].join(' ').includes('679'),'R3: sequência não herda a contagem antiga')
+
   // R4: Zero preço literal em todos os arquivos novos/tocados
   const priceRe = /(?:\$\s*\d|\bUS\$\s*\d|\bR\$\s*\d|€\s*\d|\/mo\b)/i
   for (const rel of [PURE_REL, SERVER_REL, UI_REL, CSS_REL, PAGE_REL]) {
@@ -196,7 +201,7 @@ const MUTANTS = [
   ['M2 season_written sobrescreve next_episode_written', () => mutateOnce(PURE_REL, "if (wTitle && wScript.length >= 20) {", 'if (false && wTitle && wScript.length >= 20) {', 'M2')],
   ['M3 fallback sem roteiro inventa título', () => mutateOnce(PURE_REL, 'episodeTitle: null,\n    scriptPreview: null,', "episodeTitle: 'Invented Ep 2',\n    scriptPreview: null,", 'M3')],
   ['M4 sem saldo não vai para /pricing', () => mutateOnce(PURE_REL, 'ctaHref: needsPlan ? LIBRARY_EP2_UPGRADE_HREF : editorHref,', 'ctaHref: editorHref,', 'M4')],
-  ['M5 vaza preço literal ($19) no texto', () => mutateOnce(PURE_REL, 'Your Episode 2 draft stays ready here. Choose a plan to film it.', 'Only $19/mo to unlock Episode 2.', 'M5')],
+  ['M5 vaza preço literal ($19) no texto', () => mutateOnce(PURE_REL, 'Choose a plan to make the next film.', 'Only $19/mo to unlock Episode 2.', 'M5')],
   ['M6 remove evento de impressão NEXT_STEP_SHOWN', () => mutateOnce(UI_REL, 'void trackEvent(NEXT_STEP_SHOWN, {', 'void (0 && {', 'M6')],
   ['M7 remove guarda da chave em page.tsx', () => mutateOnce(PAGE_REL, 'if (user && libraryCinema0912Ativo(user.email)) {', 'if (user) {', 'M7')],
   ['M8 remove tema claro do CSS', () => mutateOnce(CSS_REL, "html[data-theme='light'] .klib0912,", '.unused-light-selector,', 'M8')],

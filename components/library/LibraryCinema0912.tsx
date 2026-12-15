@@ -1,6 +1,6 @@
 'use client'
 
-import { useUiCopy } from '@/components/InterfaceLanguage'
+import { useUiCopy, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 
 // KINEO-DUELO-LIBRARY-0912 — Screening Room ("Luz de set") com estratégia do 2º vídeo no topo.
 // Regras: zero preço literal, selo honesto (engineLabelFor), nada gera sozinho (clique leva ao editor),
@@ -15,7 +15,7 @@ import { trackEvent } from '@/lib/analytics'
 import { engineLabelFor } from '@/lib/engineLabel'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { downloadVideoFile } from '@/lib/videoDownload'
-import { abrirProximoEpisodio, proximoEpisodioOcupado, ROTULO_ESPERANDO, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
+import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
 import { LIBRARY_NEXT_STEPS_0412, NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { episodeSetup } from '@/lib/growth/episodeGuide'
@@ -32,6 +32,7 @@ import {
 } from '@/lib/library/libraryCinema0912'
 import ShareMenu0912 from './ShareMenu0912'
 import { episodeLinks, nextEpisodeLine } from '@/lib/kidsCartoon/seriesPlan'
+import { seasonGuide } from '@/lib/library/seasonGuide'
 import CartoonSequel from '@/components/kidsCartoon/CartoonSequel'
 import { nextCartoonDraft, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
 import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
@@ -47,11 +48,11 @@ const FAV_STORAGE_KEY = 'kineo:library:favorites:v1'
 /** KINEO-LIBRARY-LEVE-0912 — cartões montados por vez na grade. */
 const LIBRARY_LOTE = 24
 
-function formatRelativeDate(iso: string, localDates: boolean): string {
+function formatRelativeDate(iso: string, localDates: boolean, locale: string): string {
   try {
     const d = new Date(iso)
     if (!Number.isFinite(d.getTime())) return ''
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: localDates ? undefined : 'UTC' })
+    return d.toLocaleDateString(locale, { month: 'short', day: 'numeric', timeZone: localDates ? undefined : 'UTC' })
   } catch {
     return ''
   }
@@ -118,6 +119,7 @@ export default function LibraryCinema0912({
   loadError?: boolean
 }) {
   const t = useUiCopy()
+  const locale = useInterfaceLanguage()
   const router = useRouter()
   const finishedId = useSyncExternalStore(libraryReadyStore.subscribe, libraryReadyStore.read, () => null)
   const refreshed = useRef<string | null>(null)
@@ -411,7 +413,10 @@ export default function LibraryCinema0912({
     )
   }
 
-  const activePart = chapters.find(ch => ch.id === activeFilm?.id)?.part
+  const activePart = activeFilm && links.get(activeFilm.id)?.part || (chapters.length > 1 ? 1 : undefined)
+  const originalTitle = activeFilm?.title.trim() ?? ''
+  const longTitle = originalTitle.length > 54
+  const sourceLanguage = cartoon?.language ?? (episode2?.parentVideoId === activeFilm?.id ? episode2?.parentSettings?.language : undefined)
   const activeSrc = activeFilm ? filmPlayableUrl(activeFilm) : null
   const activeHasEpisodeHero = Boolean(activeFilm && episode2?.parentVideoId === activeFilm.id && ep2Model)
   const activeEngine = activeFilm ? engineLabelFor(activeFilm.quality_mode, activeFilm.engine_used) : null
@@ -426,7 +431,7 @@ export default function LibraryCinema0912({
           <h1>{t('Library')}</h1>
           {!loadError && films.length > 0 && (
             <span className="klib0912-count-pill">
-              {films.length === 1 ? '1 film' : `${films.length} films · ${readyCount} ready`}
+              {films.length === 1 ? t('1 film') : `${films.length} ${t('films')} · ${readyCount} ${t('ready')}`}
             </span>
           )}
         </div>
@@ -442,7 +447,7 @@ export default function LibraryCinema0912({
               })
             }
           >
-            + New film
+            + {t('New film')}
           </Link>
         </div>
       </header>
@@ -451,10 +456,10 @@ export default function LibraryCinema0912({
       {loadError && (
         <div role="alert" className="klib0912-alert">
           <span>
-            <strong>We couldn’t load your library right now.</strong> Your films and credits are safe — try reloading.
+            <strong>{t('Could not load your library. Try again.')}</strong>
           </span>
           <button type="button" className="klib0912-act-btn" onClick={() => window.location.reload()}>
-            ↻ Reload
+            ↻ {t('Reload')}
           </button>
         </div>
       )}
@@ -464,7 +469,7 @@ export default function LibraryCinema0912({
         <section
           ref={heroRef}
           className="klib0912-ep2"
-          aria-label="Next video ready to film"
+          aria-label={t('Next video ready to film')}
           data-ep2-hero="1"
           data-ep2-source={ep2Model.source}
           data-ep2-needs-plan={ep2Model.needsPlan ? '1' : '0'}
@@ -473,24 +478,24 @@ export default function LibraryCinema0912({
             <div className="klib0912-ep2-eyebrow-row">
               <span className="klib0912-ep2-badge">
                 <span className="klib0912-ep2-dot" aria-hidden="true" />
-                {ep2Model.eyebrow}
+                {t(ep2Model.eyebrow)}
               </span>
               {ep2Model.parentEngineLabel && (
-                <span className="klib0912-ep2-engine">{reviewScript ? 'Previous film: ' : '· '}{ep2Model.parentEngineLabel}</span>
+                <span className="klib0912-ep2-engine">{t('Previous film')} · {ep2Model.parentEngineLabel}</span>
               )}
             </div>
 
-            <h2 className="klib0912-ep2-headline">{ep2Model.headline}</h2>
-            <p className="klib0912-ep2-subtitle">{ep2Model.episodeHeading}</p>
-            <p className="klib0912-ep2-truth">{ep2Model.truthLine}</p>
+            <h2 className="klib0912-ep2-headline">{t(ep2Model.headline)}</h2>
+            {ep2Model.episodeHeading && !/^Episode \d+$/i.test(ep2Model.episodeHeading) && <p className="klib0912-ep2-subtitle" dir="auto" translate="no">{ep2Model.episodeHeading}</p>}
+            <p className="klib0912-ep2-truth">{t(ep2Model.truthLine)}</p>
 
             {ep2Model.scriptExcerpt && (
               <div className="klib0912-script-box">
                 <div className="klib0912-script-label">
                   <span>
                     {ep2Model.source === 'next_episode_written'
-                      ? `Saved Episode ${episode2.episodeNumber} script`
-                      : `Planned Episode ${episode2.episodeNumber} premise`}
+                      ? t('Saved script')
+                      : t('Story outline')}
                   </span>
                   {ep2Model.fullScript && ep2Model.fullScript.length > 160 && (
                     <button
@@ -498,11 +503,11 @@ export default function LibraryCinema0912({
                       className="klib0912-script-toggle"
                       onClick={() => setScriptExpanded((v) => !v)}
                     >
-                      {scriptExpanded ? 'Show less' : 'Read script'}
+                      {t(scriptExpanded ? 'Show less' : 'Read script')}
                     </button>
                   )}
                 </div>
-                <p className={`klib0912-script-text${scriptExpanded ? '' : ' is-clamped'}`}>
+                <p dir="auto" translate="no" className={`klib0912-script-text${scriptExpanded ? '' : ' is-clamped'}`}>
                   {scriptExpanded && ep2Model.fullScript ? ep2Model.fullScript : ep2Model.scriptExcerpt}
                 </p>
               </div>
@@ -518,16 +523,16 @@ export default function LibraryCinema0912({
                 onClick={(ev) => handleEpisode2Click(ev, episode2, ep2Model)}
               >
                 {!ep2Model.needsPlan && busyVideoId === episode2.parentVideoId
-                  ? ROTULO_ESPERANDO
-                  : ep2Model.ctaLabel}
+                  ? t('Opening…')
+                  : t(ep2Model.ctaLabel) + ' →'}
               </a>
               )}
-              <span className="klib0912-ep2-note">{reviewScript ? 'Review or edit the saved script before choosing a plan.' : ep2Model.helperNote}</span>
+              <span className="klib0912-ep2-note">{t(reviewScript ? 'Review your script first.' : ep2Model.helperNote)}</span>
             </div>
-            {reviewScript && episodeReviewError && <p role="alert">This browser could not save your draft. Try again in this tab.</p>}
+            {reviewScript && episodeReviewError && <p role="alert">{t('Could not open or save this draft.')}</p>}
           </div>
 
-          <aside className="klib0912-ep2-bridge" aria-label="Continuation from previous film">
+          <aside className="klib0912-ep2-bridge" aria-label={t('Continuation from previous film')}>
             <div className="klib0912-ep2-thumb-wrap">
               {episode2.parentThumbnailUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -542,12 +547,12 @@ export default function LibraryCinema0912({
               ) : null}
               <div className="klib0912-ep2-thumb-scrim" />
               <span className="klib0912-ep2-chain-pill">
-                Ep. {Math.max(1, episode2.episodeNumber - 1)} → Ep. {episode2.episodeNumber}
+                {t('Original film')}
               </span>
-              <div className="klib0912-ep2-parent-caption">{episode2.parentTitle}</div>
+              {episode2.parentTitle.length <= 54 && <div className="klib0912-ep2-parent-caption" dir="auto" translate="no">{episode2.parentTitle}</div>}
             </div>
             <div className="klib0912-ep2-bridge-meta">
-              <span>Continuing from Film {Math.max(1, episode2.episodeNumber - 1)}</span>
+              <span>{t('Your Library')}</span>
               {episode2.parentDuration ? <span>{episode2.parentDuration}s</span> : null}
             </div>
           </aside>
@@ -556,13 +561,13 @@ export default function LibraryCinema0912({
 
       {/* ── EMPTY STATE (0 FILMS) ── */}
       {!loadError && films.length === 0 && (
-        <section className="klib0912-empty" aria-label="Empty library">
+        <section className="klib0912-empty" aria-label={t('Empty library')}>
           <div className="klib0912-empty-emblem" aria-hidden="true">
             ▷
           </div>
           <h2>{t('Your screening room is ready')}</h2>
           <p>
-            Create your first narrated film. As soon as it finishes, Episode 2 is written automatically and waits for you right at the top.
+            {t('Your finished films will appear here.')}
           </p>
           <Link
             href="/create/film"
@@ -575,16 +580,17 @@ export default function LibraryCinema0912({
               })
             }
           >
-            Create your first film →
+            {t('Create your first film')} →
           </Link>
         </section>
       )}
 
       {/* ── SECTION 2: BIG CINEMA PLAYER (SCREENING STAGE) ── */}
       {!loadError && activeFilm && (
-        <section className="klib0912-stage" aria-label="Screening player">
-          <CinemaHero key={activeFilm.id} title={activeFilm.title} failed={!activeSrc}
-            label={cartoon ? 'Cartoon · ' + (activePart ? 'Episode ' + String(activePart).padStart(2,'0') : 'Your story') : 'Your film'}
+        <section className="klib0912-stage" aria-label={t('Screening player')}>
+          <CinemaHero key={activeFilm.id} title={longTitle ? t('Your film') : originalTitle || t('Untitled film')} failed={!activeSrc}
+            watch={t('Watch film')} closeLabel={t('Close player')}
+            label={[cartoon ? 'Cartoon' : longTitle ? t('Original film') : t('Your film'), activePart ? t('Chapter') + ' ' + activePart : '', sourceLanguage?.toUpperCase()].filter(Boolean).join(' · ')}
             actions={<>
               {activeSrc && (
                 <button
@@ -598,7 +604,7 @@ export default function LibraryCinema0912({
               <button
                 type="button"
                 className="klib0912-act-btn"
-                aria-label="Share" onClick={() => handleShare(activeFilm)}
+                aria-label={t('Share')} onClick={() => handleShare(activeFilm)}
               >
                 <ShareGlyph />
               </button>
@@ -624,7 +630,7 @@ export default function LibraryCinema0912({
               />
             ) : (
               <div style={{ position: 'relative', zIndex: 1, color: '#aeb3b8', fontSize: 14 }}>
-                {filmStateLabel(activeFilm)}
+                {t(filmStateLabel(activeFilm))}
               </div>
             )}
           </div>
@@ -633,18 +639,20 @@ export default function LibraryCinema0912({
           <div className="klib0912-stage-info">
             <div>
               <div className="klib0912-stage-meta-top">
-                <span className="klib0912-chip is-amber">{filmStateLabel(activeFilm)}</span>
+                <span className="klib0912-chip is-amber">{t(filmStateLabel(activeFilm))}</span>
                 {activeEngine && <span className="klib0912-chip">{activeEngine}</span>}
                 {activeFilm.duration ? <span className="klib0912-chip">{activeFilm.duration}s</span> : null}
                 {activeFilm.enhanced_url && <span className="klib0912-chip is-amber">HD</span>}
               </div>
-              <h2 className="klib0912-stage-title">{activeFilm.title}</h2>
+              {longTitle ? <details className="klib0912-original"><summary>{t('Original title')}</summary>
+                <p translate="no" dir="auto">{originalTitle}</p></details>
+                : <h2 className="klib0912-stage-title" translate="no" dir="auto">{activeFilm.title}</h2>}
               <p className="klib0912-stage-date">
-                Created {formatRelativeDate(activeFilm.created_at, localDates)}
-                {films.length > 1 ? ` · Selected from ${films.length} films` : ''}
+                {formatRelativeDate(activeFilm.created_at, localDates, locale)}
+                {sourceLanguage && ' · ' + t('Audio') + ' ' + sourceLanguage.toUpperCase()}
               </p>
               {activeFilm.topic && !(cartoon && activeFilm.topic.includes(cartoon.ending)) && activeFilm.topic.trim() !== activeFilm.title.trim() && (
-                <p className="klib0912-stage-topic">{activeFilm.topic}</p>
+                <details className="klib0912-original"><summary>{t('Original idea')}</summary><p className="klib0912-stage-topic" translate="no" dir="auto">{activeFilm.topic}</p></details>
               )}
             </div>
 
@@ -656,24 +664,26 @@ export default function LibraryCinema0912({
                   void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'remake', video_id: activeFilm.id })
                 }
               >
-                ↻ Remake
+                ↻ {t('Remake')}
               </Link>}
             </div>
             {cartoon && chapters.length > 1 && (
-              <nav className="kcs12-group" aria-label="Episodes in this series">
+              <nav className="kcs12-group" aria-label={t('Episodes in this series')}>
                 {chapters.map(ch => <button type="button" key={ch.id}
                   aria-current={ch.id === activeFilm.id ? 'step' : undefined}
                   onClick={() => setSelectedId(ch.id)}>
-                  <b>Ch. {ch.part}</b> {ch.title}
+                  <b>{t('Chapter')} {ch.part}</b> <bdi translate="no">{ch.title}</bdi>
                 </button>)}
               </nav>
             )}
             {cartoon && activeSrc && activeFilm.status === 'completed' && (
-              <CartoonSequel source={activeSrc} surface="library" videoId={activeFilm.id} memory={cartoon} onChoose={openCartoon} />
+              <CartoonSequel source={activeSrc} surface="library" videoId={activeFilm.id} memory={cartoon} onChoose={openCartoon}
+                ui={locale === 'pt' || locale === 'es' ? locale : 'en'} translate={t}
+                guide={seasonGuide(actor, cartoon, activePart ?? 1, chapters.some(ch => ch.part > (activePart ?? 1)))} />
             )}
-            {cartoon && draftError === activeFilm.id && <p role="alert">Allow browser storage to open this idea in Cartoon.</p>}
+            {cartoon && draftError === activeFilm.id && <p role="alert">{t('Allow storage to edit this idea.')}</p>}
             {own && !cartoon && !hideFilmActions && !LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
-              <FilmDirections source={activeSrc} poster={activeFilm.thumbnail_url} key={activeFilm.id} videoId={activeFilm.id} title={activeFilm.title} surface="library"
+              <FilmDirections translate={t} source={activeSrc} poster={activeFilm.thumbnail_url} key={activeFilm.id} videoId={activeFilm.id} title={activeFilm.title} surface="library"
                 engine={activeFilm.quality_mode} duration={activeFilm.duration} />
             )}
             {!cartoon && !hideFilmActions && LIBRARY_NEXT_STEPS_0412 && activeSrc && activeFilm.status === 'completed' && (
@@ -688,17 +698,17 @@ export default function LibraryCinema0912({
 
       {/* ── SECTION 3: SEARCH, FILTERS & LIVING HOVER-PLAY GALLERY (2+ FILMS) ── */}
       {!loadError && films.length > 1 && (
-        <section aria-label="Your films">
+        <section aria-label={t('Your films')}>
           <div className="klib0912-section-head">
             <h2>{t('Your films')}</h2>
             <span>
-              {filteredFilms.length} of {films.length} shown · hover to preview
+              {filteredFilms.length} / {films.length}
             </span>
           </div>
 
           {films.length > 1 && (
             <div className="klib0912-toolbar">
-              <div className="klib0912-pills" role="group" aria-label="Filter films">
+              <div className="klib0912-pills" role="group" aria-label={t('Filter films')}>
                 {(['all', 'ready', 'favorites'] as const).map((kind) => (
                   <button
                     key={kind}
@@ -708,10 +718,10 @@ export default function LibraryCinema0912({
                     onClick={() => setFilter(kind)}
                   >
                     {kind === 'all'
-                      ? `All (${films.length})`
+                      ? `${t('All')} (${films.length})`
                       : kind === 'ready'
-                        ? `Ready (${readyCount})`
-                        : `Favorites (${favorites.size})`}
+                        ? `${t('Ready')} (${readyCount})`
+                        : `${t('Favorites')} (${favorites.size})`}
                   </button>
                 ))}
                 <button
@@ -719,7 +729,7 @@ export default function LibraryCinema0912({
                   className="klib0912-pill"
                   onClick={() => setSort((s) => (s === 'newest' ? 'title' : 'newest'))}
                 >
-                  Sort: {sort === 'newest' ? 'Newest' : 'A–Z'}
+                  {sort === 'newest' ? t('Newest') : 'A–Z'}
                 </button>
               </div>
 
@@ -732,8 +742,8 @@ export default function LibraryCinema0912({
                   className="klib0912-search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by title or engine…"
-                  aria-label="Search your films"
+                  placeholder={t('Search by title or engine…')}
+                  aria-label={t('Search your films')}
                 />
               </div>
             </div>
@@ -741,7 +751,7 @@ export default function LibraryCinema0912({
 
           {filteredFilms.length === 0 ? (
             <div className="klib0912-empty" style={{ padding: '36px 20px' }}>
-              <p>No films match your current filter.</p>
+              <p>{t('No matching films.')}</p>
               <button
                 type="button"
                 className="klib0912-act-btn"
@@ -750,7 +760,7 @@ export default function LibraryCinema0912({
                   setFilter('all')
                 }}
               >
-                Reset filters
+                {t('Reset filters')}
               </button>
             </div>
           ) : (
@@ -768,7 +778,7 @@ export default function LibraryCinema0912({
                     <button
                       type="button"
                       className="klib0912-fav-btn"
-                      aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                      aria-label={t(isFav ? 'Remove from favorites' : 'Add to favorites')}
                       aria-pressed={isFav}
                       onClick={(e) => {
                         e.stopPropagation()
@@ -785,7 +795,7 @@ export default function LibraryCinema0912({
                         setSelectedId(film.id)
                         void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'select', video_id: film.id })
                       }}
-                      aria-label={`Play ${film.title}`}
+                      aria-label={t('Play') + ' ' + film.title}
                     >
                       {src ? (
                         <CardVideo src={src} poster={film.thumbnail_url} />
@@ -801,9 +811,9 @@ export default function LibraryCinema0912({
                           motor desce para a linha de baixo, longe da faixa branca do topo. O selo continua o motor real (engineLabelFor). */}
                       <div className="klib0912-card-bottom">
                         <div className="klib0912-card-sub">
-                          <span>{filmStateLabel(film)}</span>
+                          <span>{t(filmStateLabel(film))}</span>
                           {film.duration ? <span>· {film.duration}s</span> : null}
-                          <span>· {formatRelativeDate(film.created_at, localDates)}</span>
+                          <span>· {formatRelativeDate(film.created_at, localDates, locale)}</span>
                         </div>
                         {engine && <div className="klib0912-card-engine">{engine}</div>}
                       </div>
@@ -816,7 +826,7 @@ export default function LibraryCinema0912({
                           className="klib0912-mini-btn"
                           onClick={() => void handleDownload(film)}
                         >
-                          ↓ Save
+                          ↓ {t('Save')}
                         </button>
                       )}
                       <button
@@ -824,7 +834,7 @@ export default function LibraryCinema0912({
                         className="klib0912-mini-btn"
                         onClick={() => handleShare(film)}
                       >
-                        ↗ Share
+                        ↗ {t('Share')}
                       </button>
                       {!film.cartoon && (!film.canCheckCartoon || film.cartoon === null || (own && cartoons[JSON.stringify([ownerId, film.id])] === null)) && <Link
                         href={buildRemakeHref(film)}
@@ -833,7 +843,7 @@ export default function LibraryCinema0912({
                           void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'remake', video_id: film.id })
                         }
                       >
-                        ↻ Remake
+                        ↻ {t('Remake')}
                       </Link>}
                     </div>
                   </article>
@@ -842,7 +852,7 @@ export default function LibraryCinema0912({
               {temMais && (
                 <div ref={sentinela} className="klib0912-more">
                   <button type="button" className="klib0912-mini-btn" onClick={() => setVisiveis((v) => v + LIBRARY_LOTE)}>
-                    Show more ({filteredFilms.length - visiveis})
+                    {t('Show more')} ({filteredFilms.length - visiveis})
                   </button>
                 </div>
               )}

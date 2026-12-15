@@ -15,6 +15,7 @@
 
 import { useEffect } from 'react'
 import { captureSourceOnce, trackEvent } from '@/lib/analytics'
+import { INTERFACE_LANGUAGE_KEY, landingLanguages } from '@/lib/ui/interfaceLanguage'
 import { deviceClass } from '@/lib/deviceClass'
 import { captureRefOnce } from '@/lib/referral'
 import { paidClickCookieWrite } from '@/lib/growth/paidClickAttribution' // KINEO-ANUNCIO-MOTOR-2026-10-07
@@ -154,7 +155,10 @@ export default function SourceCapture() {
           // Sinal auxiliar nunca pode quebrar o pouso.
         }
 
+        let savedUi: string | null = null
+        try { savedUi = localStorage.getItem(INTERFACE_LANGUAGE_KEY) } catch { /* optional */ }
         void trackEvent('landing_session_started', {
+          ...landingLanguages(navigator.language, savedUi),
           device: deviceClass(), // KINEO-APARELHO-VISITA-0411
           referrer_host: referrerHost,
           utm_source: utmSource,

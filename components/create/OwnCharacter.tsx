@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { ownCastLink, cleanCast, castLimits, type OwnCast } from '@/lib/create/ownCast'
+import AccountDrafts from './AccountDrafts'
 import StoryFile from './StoryFile'
 
 const labels = { name:'Name', look:'Appearance and outfit', anchor:'Place or object', story:'What happens?' }
@@ -16,6 +17,7 @@ export default function OwnCharacter({ busy }: { busy:boolean }) {
 function CharacterForm({owner,busy,t}:{owner:string|null|undefined;busy:boolean;t:(label:string)=>string}) {
   const [data,set] = useState<OwnCast>({ name:'', look:'', anchor:'', story:'' })
   const [error,showError] = useState(false)
+  const [fileVersion,openedFile] = useState(0)
   const valid = cleanCast(data)
   function start() {
     if (owner === undefined || busy) return
@@ -34,11 +36,15 @@ function CharacterForm({owner,busy,t}:{owner:string|null|undefined;busy:boolean;
             value={data[key]} onChange={e=>{showError(false);set({...data,[key]:e.target.value})}}/>
         </label>)}
     </div>
+    <AccountDrafts key={fileVersion} kind="character" owner={owner} value={valid} onOpen={value => {
+      const next = cleanCast(value)
+      if (next) { set(next); showError(false) }
+    }} />
     <StoryFile kind="character" value={valid} receive={value=>{
       const next=cleanCast(value)
       if (!next) return false
       if (Object.values(data).some(Boolean) && !window.confirm(t('Replace this draft?'))) return true
-      set(next);showError(false);return true
+      set(next);openedFile(v=>v+1);showError(false);return true
     }} error={()=>showError(true)} />
     {error && <p role="alert">{t('Could not open or save this draft.')}</p>}
     <button className="own-start" type="button" disabled={!valid?.story || busy || owner===undefined} onClick={start}>{t('Open in Film')} →</button>

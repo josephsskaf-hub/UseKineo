@@ -33,7 +33,7 @@ export function ownCastLink(data: OwnCast, owner: string | null, storage: Storag
 
 // Only story fields. Account, video, payment and previous parent ids never travel.
 export function portablePlan(p: SeriesPlan) {
-  return { name: p.name, character: p.character, episodes: p.episodes, dates: p.dates, previousEnding: p.previousEnding }
+  return { name: p.name, character: p.character, episodes: p.episodes, ...(p.setup && {setup: {duration:p.setup.duration, language:p.setup.language, captions:p.setup.captions}}), dates: p.dates, previousEnding: p.previousEnding }
 }
 export function importPlan(value: unknown, coraAllowed: boolean) {
   if (!value || typeof value !== 'object') return null

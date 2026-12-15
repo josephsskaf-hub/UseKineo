@@ -146,7 +146,7 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
       {p.depoisDosAjustes}
       {p.aviso ? <p className="cx-aviso" role="alert">{p.aviso}</p> : null}
       <div className="cx-base">
-        <div className="cx-chips" role="toolbar" aria-label="Settings">
+        <div className="cx-chips" role="toolbar" aria-label={t('Settings')}>
           {p.chipsRecolhidos ? <button type="button" className="cx-avancado" data-cx-avancado="" aria-expanded="false" onClick={p.chipsRecolhidos.aoAbrir}>{p.chipsRecolhidos.rotulo}<span className="cx-chip-seta" aria-hidden="true">▾</span></button> : null}
           {p.chipsRecolhidos ? null : p.chips.map(c => <button key={c.id} type="button" className="cx-chip" data-cx-chip={c.id} aria-haspopup="dialog" aria-expanded={aberto === c.id}
             aria-label={`${c.nome}: ${c.valor}`} onClick={e => abrir(c, e.currentTarget)}>
@@ -165,10 +165,10 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
       </div> : null}
     </div>
     {p.nota}
-    <ul className="cx-confianca" id="cx-confianca" aria-label="Before you generate">
-      {p.confianca.map(f => <li key={f}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>{f}</li>)}
+    <ul className="cx-confianca" id="cx-confianca" aria-label={t('Before you generate')}>
+      {p.confianca.map(f => <li key={f}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>{t(f)}</li>)}
     </ul>
-    {p.exemplos.length > 0 ? <Fileira exemplos={p.exemplos} comTitulo={p.exemplosComTitulo === true} titulo={p.exemplosTitulo} dica={p.exemplosDica} ativo={p.exemploAtivo} aoEscolher={p.aoEscolherExemplo} /> : null}
+    {p.exemplos.length > 0 ? <Fileira exemplos={p.exemplos} comTitulo={p.exemplosComTitulo === true} titulo={t(p.exemplosTitulo)} dica={t(p.exemplosDica)} ativo={p.exemploAtivo} aoEscolher={p.aoEscolherExemplo} /> : null}
   </section>
 }
 
@@ -235,15 +235,16 @@ function Foto({ foto, onSettings, onChip }: { foto: FotoDaCaixa; onSettings: (bo
 }
 
 function Exemplo({ e, comTitulo, ativo, aoEscolher }: { e: ExemploDaCaixa; comTitulo: boolean; ativo: boolean; aoEscolher: () => void }) {
+  const t = useUiCopy()
   const video = useRef<HTMLVideoElement>(null)
-  return <button type="button" className={ativo ? 'cx-exemplo cx-exemplo-ativo' : 'cx-exemplo'} data-cx-exemplo={e.id} aria-pressed={ativo} aria-label={`Use the idea: ${e.title}`} onClick={aoEscolher}
+  return <button type="button" className={ativo ? 'cx-exemplo cx-exemplo-ativo' : 'cx-exemplo'} data-cx-exemplo={e.id} aria-pressed={ativo} aria-label={t('Use idea') + ' · ' + t(e.title)} onClick={aoEscolher}
     onPointerEnter={() => { const v = video.current; if (v) { v.muted = true; void v.play().catch(() => {}) } }}
     onPointerLeave={() => { const v = video.current; if (v) { v.pause(); v.currentTime = 0 } }}>
     <video ref={video} src={e.video} poster={e.poster} muted loop playsInline preload="none" aria-hidden="true" />
     <span className="cx-exemplo-nome"><ContagemSocial video={e.video} /></span>
-    {comTitulo ? <span className="cx-exemplo-titulo" aria-hidden="true"><span>{e.title}</span></span> : null}
-    <span className="sr-only">{e.title}</span>
+    {comTitulo ? <span className="cx-exemplo-titulo" aria-hidden="true"><span>{t(e.title)}</span></span> : null}
+    <span className="sr-only">{t(e.title)}</span>
     {/* KINEO-CARTOON-IGUAL-FILM-0812 [CEO 09/12] — o botão é o mesmo em todos os cartões; o escolhido se vê pela borda (cx-exemplo-ativo) e por aria-pressed. */}
-    <span className="cx-exemplo-usar" aria-hidden="true">Use idea</span>
+    <span className="cx-exemplo-usar" aria-hidden="true">{t('Use idea')}</span>
   </button>
 }

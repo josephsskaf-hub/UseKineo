@@ -1,7 +1,8 @@
-import { isKidsCharacterId, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from './kidsCartoon'
+import { isKidsCartoonDuration, isKidsCartoonLanguage, type KidsCartoonDuration, type KidsCartoonLanguage, isKidsCharacterId, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from './kidsCartoon'
 
 export type Scenes = [string, string, string]
-export type SeriesPlan = { line?: EpisodeLine; id: string; name: string; character: KidsCharacterId; episodes: [Scenes, Scenes]; dates?: [string, string]; previousEnding?: string }
+export type SeriesSettings = { duration: KidsCartoonDuration; language: KidsCartoonLanguage; captions: boolean }
+export type SeriesPlan = { setup?: SeriesSettings; line?: EpisodeLine; id: string; name: string; character: KidsCharacterId; episodes: [Scenes, Scenes]; dates?: [string, string]; previousEnding?: string }
 type Actor = string | null
 
 
@@ -59,6 +60,8 @@ export function readSeries(value: string | undefined, coraAllowed = false): Seri
     if (p.dates !== undefined && (!Array.isArray(p.dates) || p.dates.length !== 2 ||
         !p.dates.every((v: unknown) => typeof v === 'string' && (v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v))))) return null
     if (p.previousEnding !== undefined && (typeof p.previousEnding !== 'string' || p.previousEnding.length > KIDS_IDEA_MAX_CHARS)) return null
+    if (p.setup !== undefined && (!p.setup || !isKidsCartoonDuration(p.setup.duration) ||
+      !isKidsCartoonLanguage(p.setup.language) || typeof p.setup.captions !== 'boolean')) return null
     if (p.line !== undefined && !validLine(p.line, p.character)) return null
     return p
   } catch { return null }

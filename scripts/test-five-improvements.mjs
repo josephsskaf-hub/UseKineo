@@ -40,7 +40,9 @@ for(const language of ['en','es'])for(const video of [one,two,{...one,status:'fa
  ok(!html.includes('/api/'),'no mutate link in recent card')
 }
 const provider=fs.readFileSync('components/InterfaceLanguage.tsx','utf8')
-ok(provider.includes('document.documentElement.lang = language'),'HTML language follows preference')
+ok(provider.includes('document.documentElement.lang = contentLanguage ?? language') &&
+  provider.includes("pathname?.match(/^\\/(de|fr|es)(?:\\/|$)/)?.[1]"),
+  'HTML language follows preference except pages authored at a fixed language path')
 ok(!provider.includes('MutationObserver'),'never auto-translates user DOM')
 // Reancorado 29/09 (revisão da E2b, texto achado 9): com a entrada nova o Studio abre no Seedance 1.5 (60 s = 25 cr), e o
 // saldo fixo de 25 dava floor(25/25)=1 "vídeo" (singular) — a checagem do PLURAL espanhol morria aqui e apagava as 648

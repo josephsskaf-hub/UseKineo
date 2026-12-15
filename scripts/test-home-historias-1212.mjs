@@ -26,6 +26,19 @@ function check(overrides = {}) {
   const { watchExampleIdea } = load('lib/home/watchEntry')
   const { CARTOON_WORLDS, cartoonArrival } = load('lib/create/cartoonWorld')
   const { showcaseEditorHref, SHOWCASE_ROTATION } = load(data)
+  const {stageCover} = load('lib/home/stageLocale')
+  const {covers} = load(catalog)
+  assert.equal(Object.keys(covers).length, 10)
+  for(const id of Object.keys(covers)){
+    assert.equal(stageCover(id,'en'),covers[id])
+    assert.equal(stageCover(id,'ar'),covers[id])
+    for (const language of ['pt','es','de','fr','it']) {
+      const translated = stageCover(id,language)
+      assert.equal(translated.length,4)
+      assert(translated.every(part => part.trim().length > 0))
+      assert.notEqual(translated[3],covers[id][3])
+    }
+  }
   const actorIds = ['lumi', 'fynn', 'nori', 'tico', 'pipa']
   const ideas = CARTOON_WORLDS.flatMap(w => w.paths.map(p => p.idea))
   assert.equal(ideas.length, 15)

@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { kidsCharacter, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
-import { episodeIdea, savedSeries, startCoraSeries, startSeries, storedSeries, storeSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
+import { episodeIdea, savedSeries, startCoraSeries, startSeries, readSeries, storedSeries, storeSeries, type SeriesPlan, type SeriesSettings } from '@/lib/kidsCartoon/seriesPlan'
 import { cartoonMemory, nextCartoonIdeas } from '@/lib/kidsCartoon/cartoonSequel'
 import { KIDS_CARTOON_DEFAULT_DURATION } from '@/lib/kidsCartoon/kidsCartoon'
+import AccountDrafts from '@/components/create/AccountDrafts'
 import StoryFile from '@/components/create/StoryFile'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { portablePlan, importPlan } from '@/lib/create/ownCast'
@@ -16,26 +17,31 @@ const copy = {
   es: { title: 'Planear mi serie', name: 'Nombre de la serie', untitled: 'Serie sin título', chapter: 'Capítulo', labels: ['Inicio', 'Giro', 'Desenlace'], hints: ['¿Dónde empieza la aventura?', '¿Qué cambia para el personaje?', '¿Cómo termina este capítulo?'], from: 'Del capítulo 1', save: 'Guardar ambos capítulos', use: 'Usar este capítulo', close: 'Cancelar', note: 'Planear es gratis. Aquí no se genera ni se cobra.', saved: 'Serie guardada en este navegador.', guest: 'Serie guardada en esta pestaña.', library: 'Abrir serie guardada', limit: 'Acorta el plan para que quepa en el editor.', err: 'No se pudo guardar. Tus cambios siguen abiertos.', count: 'caracteres', project: 'Tu guion en escenas', new: 'Empezar con esta idea', resume: 'Continuar planeando' }
 }
 type Props = { lang: keyof typeof copy; idea: string; preset: KidsIdeaId | null; character: KidsCharacterId; actor: string | null;
-  coraAllowed?: boolean; current: SeriesPlan | null; continuation?: boolean; onSave: (p: SeriesPlan, idea?: string) => void }
+  setup?: SeriesSettings; coraAllowed?: boolean; current: SeriesPlan | null; continuation?: boolean; onSave: (p: SeriesPlan, idea?: string) => void }
 
-export default function SeriesPlanner({ lang, idea, preset, character, actor, current, coraAllowed = false, continuation = false, onSave }: Props) {
+export default function SeriesPlanner({ lang, idea, preset, character, actor, current, setup, coraAllowed = false, continuation = false, onSave }: Props) {
   const t = useUiCopy()
-  const c = copy[lang]
-  const dateLabel = { en: 'Planned date', pt: 'Data planejada', es: 'Fecha prevista' }[lang]
+  // The editor can be in a different language from the outline or narration.
+  const c = lang === 'en' ? Object.fromEntries(Object.entries(copy.en).map(([key, value]) =>
+    [key, Array.isArray(value) ? value.map(label => t(label)) : t(value)])) as typeof copy.en : copy[lang]
+  const dateLabel = { en: t('Planned date'), pt: 'Data planejada', es: 'Fecha prevista' }[lang]
   const dialog = useRef<HTMLDialogElement>(null)
   const openedVersion = useRef('null')
   const [draft, setDraft] = useState<SeriesPlan | null>(null)
   const [chapter, setChapter] = useState<0 | 1>(0)
   const [library, setLibrary] = useState<SeriesPlan[]>([])
   const [message, setMessage] = useState('')
+  const [localVersion, changedSource] = useState(0)
   const [error, setError] = useState('')
   function open() {
     let saved: SeriesPlan[] = []
     try { saved = savedSeries(actor, coraAllowed) } catch { /* Editing remains available. */ }
     setLibrary(saved)
+    changedSource(v=>v+1)
     const latest = current && saved.find(p => p.id === current.id)
     openedVersion.current = JSON.stringify(latest ?? null)
-    const initial = latest ?? current ?? startSeries(idea, character, preset, lang)
+    const source = latest ?? current ?? startSeries(idea, character, preset, lang)
+    const initial = source.setup || !setup ? source : {...source, setup}
     setDraft(continuation && initial.previousEnding === undefined && current?.previousEnding !== undefined
       ? { ...initial, previousEnding: current.previousEnding }
       : initial)
@@ -52,7 +58,7 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [continuation])
 
-  const continueLabel = { en: 'Continue with chapter 2', pt: 'Continuar no capítulo 2', es: 'Continuar con el capítulo 2' }[lang]
+  const continueLabel = { en: t('Continue this story'), pt: 'Continuar no capítulo 2', es: 'Continuar con el capítulo 2' }[lang]
   const canStartCora = coraAllowed && draft && openedVersion.current === 'null' &&
     !draft.name.trim() && !draft.episodes.some(episode => episode.some(scene => scene.trim()))
   const coraCopy = {
@@ -67,7 +73,7 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
   const end = draft?.previousEnding ?? draft?.episodes[0][2] ?? ''
   const memory = chapter === 1 && draft && end.trim() && !draft.episodes[1].some(Boolean)
     ? cartoonMemory({ character: draft.character, script: [...draft.episodes[0].slice(0, 2), end].join('\n'),
-      language: lang, duration: KIDS_CARTOON_DEFAULT_DURATION, captions: true }, coraAllowed)
+      language: draft.setup?.language ?? lang, duration: draft.setup?.duration ?? KIDS_CARTOON_DEFAULT_DURATION, captions: draft.setup?.captions ?? true }, coraAllowed)
     : null
   const paths = memory && draft ? nextCartoonIdeas({ ...memory, ending: end.trim() }, lang)
     .filter(choice => end.trim().length + 1 + choice.beat.length <= KIDS_IDEA_MAX_CHARS) : []
@@ -76,7 +82,7 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
     if (use && draft.character === 'cora' && idea.trim() && idea !== brief && !window.confirm(coraCopy[2])) return
     try {
       if (JSON.stringify(storedSeries(draft.id, actor, coraAllowed)) !== openedVersion.current) {
-        setError({ en: 'A newer version was saved. Reopen the series to use it.', pt: 'Há uma versão mais recente. Reabra a série para usá-la.', es: 'Hay una versión más reciente. Vuelve a abrir la serie.' }[lang])
+        setError({ en: t('A newer version was saved. Reopen the series to use it.'), pt: 'Há uma versão mais recente. Reabra a série para usá-la.', es: 'Hay una versión más reciente. Vuelve a abrir la serie.' }[lang])
         return
       }
       storeSeries(draft, actor)
@@ -94,12 +100,13 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
       {draft && <div className="series-body">
         <div className="series-head" style={hero ? { backgroundImage: 'linear-gradient(95deg,#0f1722 3%,#121925ed 45%,transparent 95%),url("' + hero.portrait + '")' } : undefined}>{hero && <img src={hero.portrait} alt="" />}<div><small>{hero?.name}</small><h2>{c.project}</h2></div></div>
         <p>{c.note}</p>
-        {canStartCora && <button type="button" onClick={() => setDraft(startCoraSeries(lang))}>{coraCopy[0]}</button>}
+        {canStartCora && <button type="button" onClick={() => {changedSource(v=>v+1);setDraft({...startCoraSeries(lang),setup})}}>{coraCopy[0]}</button>}
         {draft.character === 'cora' && <small>{coraCopy[1]}</small>}
         {library.length > 0 && <label>{c.library}<select value={library.some(p => p.id === draft.id) ? draft.id : ''} onChange={e => {
           const selected = library.find(p => p.id === e.target.value)
           openedVersion.current = JSON.stringify(selected ?? null)
-          setDraft(selected ?? startSeries(idea, character, preset, lang)); setChapter(selected?.previousEnding ? 1 : 0); setError('')
+          changedSource(v=>v+1)
+          setDraft(selected ?? {...startSeries(idea, character, preset, lang),setup}); setChapter(selected?.previousEnding ? 1 : 0); setError('')
         }}><option value="">{c.new}</option>{library.map(p => <option key={p.id} value={p.id}>{p.name || p.episodes[0][0] || c.untitled}</option>)}</select></label>}
         <label>{c.name}<input maxLength={80} value={draft.name} placeholder={c.untitled} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
         <div className="series-tabs">{([0, 1] as const).map(i => <button type="button" key={i} aria-pressed={chapter === i} onClick={() => setChapter(i)}>{c.chapter} {firstNumber + i}</button>)}</div>
@@ -107,13 +114,13 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
           <textarea rows={2} maxLength={KIDS_IDEA_MAX_CHARS} value={draft.previousEnding ?? draft.episodes[0][2]} onChange={e => setDraft({ ...draft, previousEnding: e.target.value })} />
         </label>}
         {paths.length > 0 && <div className="series-forks">
-          <strong>{{ en: 'What happens next?', pt: 'O que acontece agora?', es: '¿Qué pasa ahora?' }[lang]}</strong>
+          <strong>{{ en: t('What happens next?'), pt: 'O que acontece agora?', es: '¿Qué pasa ahora?' }[lang]}</strong>
           {paths.map((choice, i) => <button type="button" key={choice.title} data-series-fork={i + 1}
             onClick={() => {
               setDraft({ ...draft, episodes: [draft.episodes[0], choice.scenes] })
               setError('')
             }}>
-            <b>{choice.title}</b> {choice.hint}
+            <b>{t(choice.title)}</b> {t(choice.hint)}
           </button>)}
         </div>}
         {chapter === 1 && <label className="series-date">{dateLabel}<input type="date" value={draft.dates?.[1] ?? ''} onChange={e => setDraft({ ...draft, dates: ['', e.target.value] })} /></label>}
@@ -123,12 +130,22 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
           setDraft(next)
         }} /></label>)}
         <small>{brief.length}/{KIDS_IDEA_MAX_CHARS} {c.count}{brief.length > KIDS_IDEA_MAX_CHARS && ' · ' + c.limit}</small>
+        {draft.setup && <small data-story-settings="">{draft.setup.duration} s · {draft.setup.language.toUpperCase()} · {t(draft.setup.captions ? 'Captions on' : 'Captions off')}</small>}
+        <AccountDrafts key={localVersion} kind="series" owner={actor} value={draft} coraAllowed={coraAllowed} onOpen={value=>{
+          const plan = readSeries(JSON.stringify(value),coraAllowed)
+          if (!plan) return
+          openedVersion.current = 'null'
+          setDraft({...plan, id:crypto.randomUUID()})
+          setChapter(plan.previousEnding ? 1 : 0)
+          setError('')
+        }}/>
         <StoryFile kind="series" value={portablePlan(draft)} error={()=>setError(t('Could not open or save this draft.'))}
           receive={value=>{
             const plan = importPlan(value, coraAllowed)
             if (!plan) return false
             if (!window.confirm(t('Open a copy? Unsaved edits will be lost.'))) return true
             openedVersion.current = 'null'
+            changedSource(v=>v+1)
             setDraft(plan)
             setChapter(plan.previousEnding ? 1 : 0)
             setError('')

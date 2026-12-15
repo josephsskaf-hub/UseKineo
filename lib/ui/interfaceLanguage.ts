@@ -28,7 +28,13 @@ export const BUNDLED_INTERFACE_LANGUAGES: readonly InterfaceLanguage[] = ['en', 
 export function parseInterfaceLanguage(value: unknown): InterfaceLanguage {
   return typeof value === 'string' && CODES.has(value) ? (value as InterfaceLanguage) : 'en'
 }
-const initialLanguages = ['en','de','es','fr','pt','it'] as const
+const initialLanguages = ['en','es','de','pt','fr','it'] as const
+
+// Keep saved choices readable, including RTL. This is a menu filter only.
+// Voice, caption and creative-language pickers use their own full catalogues.
+export function menuLanguages(active: InterfaceLanguage) {
+  return INTERFACE_LANGUAGE_OPTIONS.filter(o => o.code === active || initialLanguages.some(code => code === o.code))
+}
 const regional: Record<string, typeof initialLanguages[number]> = {
   DE:'de', AT:'de', FR:'fr', IT:'it', BR:'pt', PT:'pt', ES:'es', MX:'es', AR:'es', BO:'es',
   CO:'es', CL:'es', EC:'es', PE:'es', UY:'es', PY:'es', CR:'es', GT:'es', DO:'es',
@@ -47,6 +53,13 @@ export function preferredInterface(saved: unknown, tags: readonly string[], coun
   return regional[country.toUpperCase()] ?? 'en'
 }
 
+// Only the primary language code and an explicit, supported override. Never send
+// a regional tag, the full browser preference list or the text of a film.
+export function landingLanguages(browser: unknown, saved: unknown) {
+  const browser_language = typeof browser === 'string' ? /^([a-z]{2})(?:[-_][a-z0-9]{1,8})*$/i.exec(browser)?.[1].toLowerCase() : undefined
+  const ui_language = typeof saved === 'string' && CODES.has(saved) ? saved : undefined
+  return { browser_language, ui_language }
+}
 export function interfaceLanguageIsRtl(language: InterfaceLanguage): boolean {
   return INTERFACE_LANGUAGE_OPTIONS.some((o) => o.code === language && o.rtl === true)
 }

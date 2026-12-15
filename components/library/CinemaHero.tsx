@@ -9,9 +9,9 @@ export function ShareGlyph() {
   </svg>
 }
 
-export default function CinemaHero({title, label, children, actions, share, followUp, publicFilm, failed, watch = 'Watch film'}:{
+export default function CinemaHero({title, label, children, actions, share, followUp, publicFilm, failed, watch = 'Watch film', closeLabel = 'Close player'}:{
   title: string; label: ReactNode; children: ReactNode; actions?: ReactNode; share?: ReactNode; followUp?: ReactNode
-  publicFilm?: boolean; failed?: boolean; watch?: string
+  publicFilm?: boolean; failed?: boolean; watch?: string; closeLabel?: string
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [watching, setWatching] = useState(false)
@@ -43,10 +43,10 @@ export default function CinemaHero({title, label, children, actions, share, foll
   return <><div ref={root} className="kc-hero" data-full={!!full} data-public={!!publicFilm}
     onKeyDown={e => { if (e.key === 'Escape' && watching) close() }}>
     <div className="kc-media" onEndedCapture={close}>{children}</div>
-    {watching && !failed && <button type="button" className="kc-close" aria-label="Close player" onClick={close}>×</button>}
+    {watching && !failed && <button type="button" className="kc-close" aria-label={closeLabel} onClick={close}>×</button>}
     <div className="kc-overlay">
       <div className="kc-label">{label}</div>
-      <Heading className="kc-name" title={title}>{words.join(' ')}{tail && <> <em>{tail}</em></>}</Heading>
+      <Heading dir="auto" translate="no" className="kc-name" title={title}>{words.join(' ')}{tail && <> <em>{tail}</em></>}</Heading>
       <div className="kc-actions">
         {!full && <button type="button" className="kc-watch" onClick={start}><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path fill="currentColor" d="M2 1L15 8 2 15Z"/></svg>{watch}</button>}
         {actions}{share}

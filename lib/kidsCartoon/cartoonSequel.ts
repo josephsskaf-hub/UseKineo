@@ -308,7 +308,7 @@ export function nextCartoonIdeas(memory: CartoonMemory, ui: Local) {
 export type NextCartoon = ReturnType<typeof nextCartoonIdeas>[number]
 export function nextCartoonDraft(memory: CartoonMemory, choice: NextCartoon, id: string, line?: EpisodeLine): CartoonReturnDraft {
   const plan: SeriesPlan = {
-    id, ...(line && { line }), name: choice.title, character: memory.character, previousEnding: choice.tail,
+    id, ...(line && { line }), setup: { duration: memory.duration, language: memory.language, captions: memory.captions }, name: choice.title, character: memory.character, previousEnding: choice.tail,
     episodes: [['', '', choice.tail], choice.scenes],
   }
   return { character: memory.character, language: memory.language, duration: memory.duration,

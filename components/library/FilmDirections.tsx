@@ -32,9 +32,9 @@ function Artwork({ index }: { index: number }) {
   </svg>
 }
 
-type Props = { source?: string; poster?: string | null; videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
+type Props = { translate?:(text:string)=>string; source?: string; poster?: string | null; videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
 
-export default function FilmDirections({ source, poster, videoId, title, surface, engine, duration, language }: Props) {
+export default function FilmDirections({ source, poster, videoId, title, surface, engine, duration, language, translate: t = text => text }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const options = filmDirections(title)
   const art = ORIGINALS_PREVIEW ? artwork(filmStory(title)) : null
@@ -77,13 +77,13 @@ export default function FilmDirections({ source, poster, videoId, title, surface
   }
   return <section aria-labelledby={heading} className="k-direction kc-story">
     {surface === 'delivery' && <p className="kd-reel" dir="auto">{title.trim().slice(0,100)}</p>}
-    <div className="kd-heading"><h3 id={heading}>What happens <em>next?</em></h3></div>
+    <div className="kd-heading"><h3 id={heading}>{t('What happens next?')}</h3></div>
     {surface === 'delivery' && <p className="kd-intro">Pick a direction, then edit your next episode in Studio.</p>}
     <div className="kd-options" ref={root}>
       {options.map(({id,label,idea},i) => {
         return <a key={id} href={choiceHref(idea)} aria-disabled={!!busy} onClick={ev => openChoice(i,ev)}>
           {art ? <EpisodeArt art={art} index={i}/> : stills[i] || poster ? <img alt="" src={stills[i] || poster || undefined} /> : <Artwork index={i}/>}
-          <span><strong>{busy === videoId && id === pick ? 'Opening…' : label}</strong><small>{idea}</small></span>
+          <span><strong>{t(busy === videoId && id === pick ? 'Opening…' : label)}</strong><small>{t(idea)}</small></span>
         </a>
       })}
     </div>
@@ -91,7 +91,7 @@ export default function FilmDirections({ source, poster, videoId, title, surface
       onClick={ev => {
         if (proximoEpisodioOcupado()) { ev.preventDefault(); return }
         void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: videoId, surface, suggestion:'continue', format:'film', variant:'custom'})
-      }}>✎　Write my own</a>}
+      }}>✎　{t("Write my own")}</a>}
     {ORIGINALS_PREVIEW && source && <InviteSlot key={videoId} film={videoId} name={title} story={filmStory(title)} src={source} poster={poster ?? undefined} edit={openChoice}/>}
   </section>
 }
