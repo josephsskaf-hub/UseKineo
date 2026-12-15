@@ -53,3 +53,15 @@
 .edition-auth.k-recovery section[aria-labelledby] [style*="color"]{color:var(--text)!important}
 .edition-auth.k-recovery :is(p,label){line-height:1.5}
 @media(max-width:400px){.edition-auth.k-recovery{padding:23px}}
+.edition-auth.k-studio-entry{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);--indigo-light:var(--text)}
+.edition-auth.k-studio-entry h2{font:500 31px/1.08 Georgia,serif;letter-spacing:-.04em;margin-bottom:8px}
+.edition-auth.k-studio-entry :is(button,label,a){font-size:14px}
+.edition-auth.k-studio-entry :is(button.w-full,input){min-height:46px}
+.edition-auth.k-studio-entry button[aria-pressed]{min-height:40px}
+@media(max-width:400px){.edition-auth.k-studio-entry{padding:0}.k-studio-entry>div{padding:22px}}
+/* The page heading already explains how to continue. Keep the excerpt legible and masked. */
+.k-entry :is(section[aria-labelledby="saved-creation-heading"],section[aria-labelledby="login-saved-creation-heading"])>:is(h2,p){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+.k-entry section[aria-labelledby] [data-clarity-mask]{margin-bottom:0;gap:2px;overflow-wrap:anywhere}
+.k-entry section[aria-labelledby] [data-clarity-mask] p{font-size:14px;line-height:1.4}
+.edition-auth.k-entry.k-entry{border-radius:22px!important}
+.edition-auth.k-entry.k-entry .auth-form :is(button.w-full,input){border-radius:12px!important}

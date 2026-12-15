@@ -5,7 +5,10 @@ import { accountError } from '@/lib/auth/accountWords'
 
 
 import { signupLandingCallback, pinSignupLanding } from '@/lib/growth/signupLandingSession'
-import { KineoBoltText, KineoBrandIcon } from '@/components/KineoBolt'
+import { KineoBrandIcon } from '@/components/KineoBolt'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { AUTH_EDITION_CSS } from '@/components/siteNovo/authAccountStyle'
+import '@/components/auth/entry.css'
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -16,8 +19,6 @@ import { MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
 import { isDisposableEmail, suggestEmailDomainCorrection } from '@/lib/emailValidation'
 import { trackCheckoutAuthStep } from '@/lib/authAnalytics'
-import { FreeTierCopy } from '@/components/FreeTierOfferProvider'
-import { GRANT_COUNTRY_CLAUSE, TRIAL_GRANT_CREDITS_COPY } from '@/lib/freeTierOffer' // KINEO-FLUXO2-F-0411 — + a cláusula de país
 import {
   buildCheckoutPasswordRecoveryHref,
   readCheckoutPasswordRecoveryContext,
@@ -227,51 +228,22 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
       aria-modal="true"
       aria-label={tab === 'signup' ? words('signup') : words('signin')}
     >
-      <div
-        className="w-full max-w-md rounded-2xl relative overflow-hidden"
-        style={{
-          background: 'var(--card2)',
-          border: '1px solid rgba(16, 185, 129,.25)',
-          boxShadow: '0 0 100px rgba(16, 185, 129,.22), 0 30px 80px rgba(0,0,0,.5)',
-        }}
-      >
-        {/* Top accent */}
-        <div
-          className="absolute top-0 left-0 right-0 h-0.5 pointer-events-none"
-          style={{ background: 'linear-gradient(90deg, transparent, #2997ff, #2997ff, transparent)' }}
-        />
-        {/* Glow orb */}
-        <div
-          className="absolute pointer-events-none"
-          style={{
-            width: 300, height: 300,
-            background: 'radial-gradient(circle, rgba(16, 185, 129,0.12) 0%, transparent 70%)',
-            top: -100, right: -80, borderRadius: '50%',
-          }}
-        />
-
+      <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + AUTH_EDITION_CSS }} />
+      <div className="w-full max-w-md relative edition-palette edition-auth k-recovery k-studio-entry">
         <div className="relative z-10 p-7">
           {/* Close */}
           <button
             onClick={onClose}
-            aria-label="Close"
-            className="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-sm transition-all"
+            aria-label={words("close")}
+            className="absolute top-4 right-4 w-10 h-10 rounded-lg flex items-center justify-center text-sm transition-all"
             style={{ background: 'rgba(255,255,255,.04)', border: '1px solid var(--border)', color: 'var(--muted2)', cursor: 'pointer' }}
           >
             <span aria-hidden="true">✕</span>
           </button>
 
-          {/* Logo */}
-          <div className="flex items-center gap-3 mb-6">
-            <KineoBrandIcon size={32} />
-            <div>
-              <div className="font-black text-sm tracking-tight" style={{ background: 'linear-gradient(135deg, #2997ff, #2997ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                Kineo
-              </div>
-              <div className="text-xs" style={{ color: 'var(--muted)', marginTop: 1 }}>
-                Create AI Shorts with video generation
-              </div>
-            </div>
+          <div className="flex items-center gap-2 mb-6">
+            <KineoBrandIcon size={28} />
+            <strong style={{ fontSize: 22, letterSpacing: "-.04em" }}>Kineo</strong>
           </div>
 
           {/* Email sent state */}
@@ -289,39 +261,29 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
               <button
                 onClick={() => { setEmailSent(false); switchTab('login') }}
                 className="text-sm font-semibold"
-                style={{ color: 'var(--indigo-light)', background: 'none', border: 'none', cursor: 'pointer' }}
+                style={{ color: 'var(--text)', background: 'none', border: 'none', cursor: 'pointer' }}
               >
                 ← {words('signin')}
               </button>
             </div>
           ) : (
             <>
-              {/* Incentive banner */}
-              {tab === 'signup' && (
-                <div
-                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold mb-5"
-                  style={{ background: 'rgba(41,151,255,.07)', border: '1px solid rgba(41,151,255,.18)', color: '#2997ff' }}
-                >
-                  <span className="w-2 h-2 rounded-full flex-shrink-0 animate-pulse-dot" style={{ background: '#2997ff', boxShadow: '0 0 6px rgba(41,151,255,.5)' }} aria-hidden="true" />
-                  <FreeTierCopy legacy="Up to 3 free Fast previews per day — no card required" on={`Free Creator trial — ${TRIAL_GRANT_CREDITS_COPY} credits${GRANT_COUNTRY_CLAUSE}`} />
-                </div>
-              )}
-
               {/* Tab switcher */}
               <div className="flex rounded-xl p-1 mb-6" style={{ background: 'rgba(255,255,255,.04)', border: '1px solid var(--border)' }}>
                 {(['signup', 'login'] as const).map((t) => (
                   <button
                     key={t}
+                    aria-pressed={tab === t}
                     onClick={() => switchTab(t)}
                     className="flex-1 rounded-lg py-2 text-xs font-bold transition-all"
                     style={{
-                      background: tab === t ? 'linear-gradient(135deg, rgba(16, 185, 129,.25), rgba(5, 150, 105,.2))' : 'transparent',
-                      border: tab === t ? '1px solid rgba(16, 185, 129,.25)' : '1px solid transparent',
-                      color: tab === t ? 'var(--indigo-light)' : 'var(--muted)',
+                      background: tab === t ? 'var(--accent-soft)' : 'transparent',
+                      border: tab === t ? '1px solid var(--accent)' : '1px solid transparent',
+                      color: tab === t ? 'var(--text)' : 'var(--muted)',
                       cursor: 'pointer',
                     }}
                   >
-                    <span aria-hidden="true"><KineoBoltText inheritColor>{t === 'signup' ? '⚡' : '🔑'}</KineoBoltText> </span>{t === 'signup' ? words('signup') : words('signin')}
+                    {t === 'signup' ? words('signup') : words('signin')}
                   </button>
                 ))}
               </div>
@@ -331,18 +293,14 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                 <h2 className="text-xl font-black tracking-tight mb-1" style={{ color: 'var(--text)' }}>
                   {tab === 'signup' ? words('create') : words('title')}
                 </h2>
-                <p className="text-xs" style={{ color: 'var(--muted)', lineHeight: 1.5 }}>
-                  {tab === 'signup'
-                    ? words('registered')
-                    : words('loginHint')}
-                </p>
+                {tab === 'login' && <p>{words('loginHint')}</p>}
               </div>
 
               {destination.startsWith('/api/stripe/checkout') && (
                 <div
                   role="status"
                   className="rounded-xl px-4 py-3 text-xs mb-4"
-                  style={{ background: 'rgba(41,151,255,.08)', border: '1px solid rgba(41,151,255,.28)', color: '#2997ff', lineHeight: 1.5 }}
+                  style={{ background: 'rgba(41,151,255,.08)', border: '1px solid rgba(41,151,255,.28)', color: 'var(--text)', lineHeight: 1.5 }}
                 >
                   {/* KINEO-PRICING-V6-2026-08-19 — "e intro price" saiu: não
                       existe preço de entrada para guardar, e prometer que ele
@@ -373,11 +331,12 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
               {/* Form */}
               <form onSubmit={tab === 'login' ? handleLogin : handleSignup} className="flex flex-col gap-4">
                 <div>
-                  <label className="block text-xs font-bold mb-2 uppercase tracking-wider" style={{ color: 'var(--muted2)' }}>
+                  <label htmlFor="studio-access-email" className="block text-xs font-bold mb-2 uppercase tracking-wider" style={{ color: 'var(--muted2)' }}>
                     {words('email')}
                   </label>
                   <input
-                    type="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+                    id="studio-access-email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+                    type="email"
                     data-clarity-mask="true"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -399,14 +358,14 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
 
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="block text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted2)' }}>
+                    <label htmlFor="studio-access-password" className="block text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted2)' }}>
                       {words('password')}
                     </label>
                     {tab === 'login' && (
                       <a
                         href={forgotPasswordHref}
                         className="text-xs font-semibold"
-                        style={{ color: 'var(--indigo-light)', textDecoration: 'none' }}
+                        style={{ color: 'var(--text)', textDecoration: 'none' }}
                         onClick={onClose}
                       >
                         {words('forgot')}
@@ -414,7 +373,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                     )}
                   </div>
                   <input
-                    type="password" autoComplete={tab === 'signup' ? 'new-password' : 'current-password'}
+                    id="studio-access-password" type="password" autoComplete={tab === 'signup' ? 'new-password' : 'current-password'}
                     data-clarity-mask="true"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -432,14 +391,14 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                 {emailAlreadyExists && (
                   <div
                     className="rounded-xl px-4 py-3 text-xs"
-                    style={{ background: 'rgba(245,158,11,.08)', border: '1px solid rgba(245,158,11,.22)', color: '#2997ff' }}
+                    style={{ background: 'rgba(245,158,11,.08)', border: '1px solid rgba(245,158,11,.22)', color: 'var(--text)' }}
                   >
                     <span className="font-bold">{words('registered')}</span>{' '}
                     <button
                       type="button"
                       onClick={() => switchTab('login')}
                       className="font-bold underline"
-                      style={{ color: '#2997ff', background: 'none', border: 'none', cursor: 'pointer' }}
+                      style={{ color: 'var(--text)', background: 'none', border: 'none', cursor: 'pointer' }}
                     >
                       {words('signin')} →
                     </button>
@@ -474,29 +433,12 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                       {tab === 'signup' ? words('creating') : words('logging')}
                     </>
                   ) : (
-                    <><span aria-hidden="true"><KineoBoltText inheritColor>{tab === 'signup' ? '⚡' : '🔑'}</KineoBoltText> </span>{tab === 'signup' ? words('signup') : words('signin')}</>
+                    <>{tab === 'signup' ? words('signup') : words('signin')}</>
                   )}
                 </button>
               </form>
 
-              {/* Footer link */}
-              <p className="text-center text-xs mt-5" style={{ color: 'var(--muted)' }}>
-                {tab === 'signup' ? (
-                  <>
-                    {words('already')}{' '}
-                    <button onClick={() => switchTab('login')} className="font-semibold" style={{ color: 'var(--indigo-light)', background: 'none', border: 'none', cursor: 'pointer' }}>
-                      {words('signin')}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {words('new')}{' '}
-                    <button onClick={() => switchTab('signup')} className="font-semibold" style={{ color: 'var(--indigo-light)', background: 'none', border: 'none', cursor: 'pointer' }}>
-                      {words('signup')}
-                    </button>
-                  </>
-                )}
-              </p>
+
             </>
           )}
         </div>
