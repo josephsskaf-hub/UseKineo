@@ -26,12 +26,16 @@ const {POST:post}=load('@/app/api/next-episode/studio/route')
 const {filmDirections,matchDirection,directedIdea}=load('@/lib/growth/filmDirections')
 const {abrirProximoEpisodio}=load('@/lib/proximoEpisodioCliente')
 const {filmeDeOrigemDoLink}=load('@/lib/proximoEpisodioLink')
-for(const t of ['A forest','The night train','A ship at sea','Three dogs','A key','Mars']){
+for(const t of ['A forest','The night train','A ship at sea','Three dogs','A key','Mars','The fox','Paper boat','A kitten']){
  const paths=filmDirections(t)
  assert.equal(new Set(paths.map(x=>x.idea)).size,3)
  for(const {id,idea} of paths)assert.equal(matchDirection(id,idea),idea)
 }
 assert.equal(matchDirection('after','untrusted text'),null)
+assert.equal(filmDirections('A paper boat at sea')[0].label,'One more coin')
+assert.equal(filmDirections('A gold coin')[0].label,'The aftermath')
+assert.equal(filmDirections('A raposa e o vaga-lume')[0].label,'The way back')
+assert.equal(filmDirections('Un gato perdido')[1].label,'A loose thread')
 assert.ok(directedIdea('a'.repeat(1500),'abc','x'.repeat(260)).length<=1500)
 for(const [duration,language] of [[15,'en'],[35,'pt'],[60,'es']]){
  for(const {id,idea} of filmDirections(film.title)){

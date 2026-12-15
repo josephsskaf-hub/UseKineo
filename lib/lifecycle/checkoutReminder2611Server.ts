@@ -152,10 +152,32 @@ export function insideReminderWindow(startedAt: number, now: number): boolean {
   return Number.isFinite(startedAt) && startedAt >= from && startedAt <= to
 }
 
+// New openings only. A delivery/activation notice can consume the entire first
+// window. Allow two extra hourly ticks beyond the longest possible cooldown.
+const RETRY_FROM = Date.parse('2026-12-15T01:00:00Z')
+const RETRY_MAX = 50 * 60 * 60 * 1000
+function retryWindow(now: number) {
+  return { from: Math.max(RETRY_FROM, now - RETRY_MAX), to: now - CHECKOUT_REMINDER_MAX_AGE - 1 }
+}
+
+// Positive evidence only. This never replaces the full suppression check.
+async function hadCompetingNotice(admin: SupabaseClient, owner: string, started: number, now: number) {
+  const first = started - CHECKOUT_REMINDER_DELAY
+  const last = Math.min(started + CHECKOUT_REMINDER_MAX_AGE, now - CHECKOUT_REMINDER_MAX_AGE)
+  const notice = await admin.from('events').select('created_at').eq('user_id', owner)
+    .in('name', ['video_ready_email_sent', 'stranded_ready_sent'])
+    .gte('created_at', new Date(first).toISOString()).lte('created_at', new Date(last).toISOString()).limit(1)
+  if (notice.error) return false
+  if (notice.data?.length) return true
+  const activation = await admin.from('profiles').select('activation_nudge_sent_at').eq('id', owner).maybeSingle()
+  const time = Date.parse(activation.data?.activation_nudge_sent_at ?? '')
+  return !activation.error && time >= first && time <= last
+}
+
 type WindowRow = { user_id: unknown; created_at: unknown; metadata: unknown }
 
-async function windowCandidates(admin: SupabaseClient, now: number) {
-  const { from, to } = reminderWindow(now)
+async function windowCandidates(admin: SupabaseClient, now: number, retry = false) {
+  const { from, to } = retry ? retryWindow(now) : reminderWindow(now)
   if (from > to) return { data: [], error: null }
   const { data, error } = await admin.from('events').select('user_id, created_at, metadata')
     .eq('name', 'checkout_started').eq('path', '/api/stripe/checkout').not('user_id', 'is', null)
@@ -195,10 +217,16 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
   const { data, error } = await windowCandidates(admin, now)
   if (error) return logged({ paused: true, reason: 'reminder_candidates_unavailable', sent: 0 })
 
+  const delayed = new Set<string>()
   const mailboxHash = (mailbox: string) => createHmac('sha256', mailboxKey).update(mailbox).digest('hex')
   const read = async (candidate: ReminderCandidate): Promise<ReminderFacts | null> => {
     const local = await readLocal(admin, candidate)
     if (!local) return null
+    if (delayed.has(candidate.sessionId)) {
+      const start = Date.parse(local.started_at)
+      const { from, to } = retryWindow(Date.now())
+      if (!(start >= from && start <= to) || !await hadCompetingNotice(admin, candidate.userId, start, Date.now())) return null
+    }
     const stripeCheck = await verifyCheckout(candidate, local)
     if (!stripeCheck) return null
     const suppression = await loadLifecycleSuppression(admin, [candidate.userId])
@@ -209,7 +237,13 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
       || local.started_at !== fresh.started_at || local.tier !== fresh.tier || local.billing !== fresh.billing) return null
 
     // Age ceiling and floor, rechecked on the row that will be sealed.
-    if (!insideReminderWindow(Date.parse(fresh.started_at), Date.now())) return null
+    if (delayed.has(candidate.sessionId)) {
+      const { from, to } = retryWindow(Date.now())
+      const started = Date.parse(fresh.started_at)
+      if (!(started >= from && started <= to)) return null
+    } else {
+      if (!insideReminderWindow(Date.parse(fresh.started_at), Date.now())) return null
+    }
     const tier = reminderTier(fresh.tier)
     const billing = reminderBilling(fresh.billing)
     if (!tier || !billing) return null
@@ -264,7 +298,7 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
           metadata: {
             kind: KIND, stripe_session_id: facts.sessionId, tier: facts.tier, billing: facts.billing,
             link: stripeRecoveryUrl(facts.recoveryUrl) ? 'stripe_recovery' : 'pricing',
-            film: facts.film ? 1 : 0, delay: '1h_0912', // KINEO-LEMBRETE-1H-0912
+            film: facts.film ? 1 : 0, delay: delayed.has(facts.sessionId) ? 'after_notice_1412' : '1h_0912', // KINEO-LEMBRETE-1H-0912
           },
         })
       }
@@ -277,6 +311,17 @@ export async function runCheckoutReminderBatch(admin: SupabaseClient, resendKey:
     if (typeof row.user_id !== 'string' || typeof row.stripe_session_id !== 'string'
       || !row.stripe_session_id.startsWith('cs_live_') || byUser.has(row.user_id)) continue
     byUser.set(row.user_id, { userId: row.user_id, sessionId: row.stripe_session_id })
+  }
+  // Fresh sessions keep priority. Both groups share the same time, slot,
+  // mailbox, claim, seal and sending limits. A retry never creates a new checkout.
+  if (retryWindow(now).from <= retryWindow(now).to && byUser.size < CHECK_CAP) {
+    const later = await windowCandidates(admin, now, true).catch(() => null)
+    if (later && !later.error) for (const row of later.data ?? []) {
+      if (typeof row.user_id !== 'string' || typeof row.stripe_session_id !== 'string'
+        || !row.stripe_session_id.startsWith('cs_live_') || byUser.has(row.user_id)) continue
+      delayed.add(row.stripe_session_id)
+      byUser.set(row.user_id, { userId: row.user_id, sessionId: row.stripe_session_id })
+    }
   }
   const result = { checked: 0, sent: 0, blocked: 0, busy: 0, deferred: 0, delivery_unknown: 0, off: 0 }
   for (const candidate of byUser.values()) {

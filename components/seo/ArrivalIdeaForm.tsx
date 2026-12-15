@@ -8,8 +8,17 @@ import { publicCreateCtaHref } from '@/lib/create/entry'
 
 const IDEA_ID = 'arrival-film-idea'
 
-export default function ArrivalIdeaForm({ signupHref, campaign, example }: { signupHref: string; campaign: string; example?: string }) {
+export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptExample }: { signupHref: string; campaign: string; example?: string; scriptExample?: string }) {
   const [idea, setIdea] = useState(example ?? '')
+  const [verbatim, setVerbatim] = useState(false)
+  const [edited, setEdited] = useState(false)
+  const modes = !!example && !!scriptExample
+  function chooseMode(exact: boolean) {
+    if (!example || !scriptExample) return
+    if (!edited) setIdea(exact ? scriptExample : example)
+    setVerbatim(exact)
+    setError('')
+  }
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
@@ -24,13 +33,13 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example }: { sig
       try {
         const draft = saveGuestFilmDraft({
           text: prompt, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
-          verbatim: false, engine: 'seedance', dialogue: null,
+          verbatim, engine: 'seedance', dialogue: null,
         }, sessionStorage)
         const query = editorSignupAttribution()
         for (const [key, value] of draft) query.set(key, value)
         query.set('intent_campaign', campaign)
         query.set('duration', String(TRIAL_FREE_FILM_SECONDS))
-        void trackEvent('organic_cta_clicked', { source: campaign, placement: 'hero', destination: '/create/film', variant: 'editable_example_1412' })
+        void trackEvent('organic_cta_clicked', { source: campaign, placement: 'hero', destination: '/create/film', variant: verbatim ? 'exact_script_1412' : 'editable_example_1412' })
         window.location.assign('/create/film?' + query)
       } catch {
         setError('Your idea is still here. Enable browser storage or copy the text before opening Film.')
@@ -50,18 +59,27 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example }: { sig
 
   return (
     <form onSubmit={continueToEditor} aria-busy={!ready} style={{ display: 'grid', gap: 8 }}>
-      <label htmlFor={IDEA_ID} style={{ color: 'var(--kpl-text)', fontWeight: 700 }}>What should your film be about?</label>
+      {modes && <div role="group" aria-label="Start with" style={{display:'flex',gap:4,padding:4,borderRadius:14,border:'1px solid var(--kpl-border,#8886)'}}>
+        {[false,true].map(exact => <button key={String(exact)} type="button" disabled={!ready} aria-pressed={verbatim===exact} onClick={()=>chooseMode(exact)}
+          style={{flex:1,minHeight:44,border:0,borderRadius:10,font:'inherit',fontWeight:700,cursor:'pointer',background:verbatim===exact?'#0a5cff':'transparent',color:verbatim===exact?'white':'var(--kpl-text)'}}>
+          {exact ? 'Exact script' : 'Story idea'}
+        </button>)}
+      </div>}
+      <label htmlFor={IDEA_ID} style={{ color: 'var(--kpl-text)', fontWeight: 700 }}>{verbatim ? 'What should the narrator say?' : 'What should your film be about?'}</label>
       <textarea
         id={IDEA_ID}
         required
         disabled={!ready}
         value={idea}
-        onChange={(event) => { setIdea(event.target.value); setError('') }}
+        onChange={(event) => { setEdited(true); setIdea(event.target.value); setError('') }}
         rows={example ? 5 : undefined}
         maxLength={2000}
-        placeholder="Write a scene or a short story idea"
+        placeholder={verbatim ? 'Paste your narration here' : 'Write a scene or a short story idea'}
         style={{ width: '100%', minHeight: example ? 128 : 92, height: example ? 128 : undefined, padding: 12, border: '1px solid var(--kpl-border, #a1a1aa)', borderRadius: 12, color: 'var(--kpl-text)', background: 'var(--kpl-bg)', font: 'inherit' }}
       />
+      {modes && <small aria-live="polite" style={{fontSize:14,lineHeight:1.4,color:'var(--kpl-text)'}}>
+        {verbatim ? 'Use your words as narration. Check the length in Film.' : 'Kineo writes the narration from your idea.'}
+      </small>}
       <button type="submit" disabled={!ready} style={{ minHeight: 44, padding: '10px 16px', justifySelf: 'start', border: 0, borderRadius: 12, color: '#fff', background: '#0A5CFF', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>
         Open in the Film editor
       </button>

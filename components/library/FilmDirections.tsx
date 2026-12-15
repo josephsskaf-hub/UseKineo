@@ -34,9 +34,7 @@ type Props = { source?: string; poster?: string | null; videoId: string; title: 
 export default function FilmDirections({ source, poster, videoId, title, surface, engine, duration, language }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const options = filmDirections(title)
-  const train = options[0].label === 'The last stop'
-  const frames = useStoryStills(root,train ? undefined : source)
-  const stills = train ? ['/posters/galeria/ultimo-trem.webp','/posters/galeria/carta-do-front.webp','/posters/examples-hd-sep24/train-selected.webp'] : frames
+  const stills = useStoryStills(root, source)
   const busy = useProximoEpisodioEmVoo()
   const [pick, setPick] = useState<FilmDirection>()
   const motor = motorDoStudio(engine)
@@ -61,7 +59,9 @@ export default function FilmDirections({ source, poster, videoId, title, surface
   const custom = linkDoProximoEpisodio({prompt:ideiaDeReserva(title),parentVideoId:videoId,
     engine:motor,duration:duracaoDoStudio(motor,duration),language})
   return <section aria-labelledby={heading} className="k-direction kc-story">
+    {surface === 'delivery' && <p className="kd-reel" dir="auto">{title.trim().slice(0,100)}</p>}
     <div className="kd-heading"><h3 id={heading}>What happens <em>next?</em></h3></div>
+    {surface === 'delivery' && <p className="kd-intro">Pick a direction, then edit your next episode in Studio.</p>}
     <div className="kd-options" ref={root}>
       {options.map(({id,label,idea},i) => {
         const href = linkDoProximoEpisodio({ prompt: directedIdea(ideiaDeReserva(title), idea), parentVideoId: videoId,
@@ -74,7 +74,7 @@ export default function FilmDirections({ source, poster, videoId, title, surface
             fallbackHref:href, engine, durationSeconds:duration, durationIsTarget:surface === 'delivery', language,
             direction:id, directionIdea:idea},ev)
         }}>
-          {stills[i] || poster ? <img alt="" style={train ? {objectPosition: ['center 53%', 'center 38%','center 50%'][i]} : undefined} src={stills[i] || poster || undefined} /> : <Artwork index={i}/>}
+          {stills[i] || poster ? <img alt="" src={stills[i] || poster || undefined} /> : <Artwork index={i}/>}
           <span><strong>{busy === videoId && id === pick ? 'Opening…' : label}</strong><small>{idea}</small></span>
         </a>
       })}

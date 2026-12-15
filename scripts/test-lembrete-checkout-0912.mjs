@@ -86,6 +86,7 @@ async function runBatch(src, rows, options = {}) {
   const chain = {
     select: () => chain,
     eq: (c, v) => { filters.push(['eq', c, v]); return chain },
+    in: (c, v) => { filters.push(['in', c, v]); return chain },
     is: () => chain,
     not: (c, op, v) => { filters.push(['not', c, op, v]); return chain },
     gte: (c, v) => { filters.push(['gte', c, v]); return chain },
@@ -94,8 +95,10 @@ async function runBatch(src, rows, options = {}) {
     order: () => chain,
     maybeSingle: async () => ({ data: { id: 'synthetic-cutover' } }),
     limit: async () => {
-      let out = rows
+      if (filters.some(([k])=>k==='in') && options.noticeError) return {error:{}, data:null}
+      let out = [...rows,...(options.notices || [])]
       for (const [kind, c, a, b] of filters) {
+        if (kind === 'in') out = out.filter(r => a.includes(r[c]))
         if (kind === 'eq') out = out.filter(r => r[c] === a)
         if (kind === 'not' && a === 'is' && b === null) out = out.filter(r => r[c] !== null)
         if (kind === 'gte') out = out.filter(r => Date.parse(r[c]) >= Date.parse(a))
@@ -110,12 +113,16 @@ async function runBatch(src, rows, options = {}) {
     .sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at))[0]
   const snapshot = (user, session) => {
     const r = latestOf(user)
-    if (!r || r.localPaid || r.metadata.stripe_session_id !== session || Date.parse(r.created_at) > NOW - 1 * hour) return [] // KINEO-LEMBRETE-1H-0912: the SQL floor is 1 hour
+    if (!r || r.localPaid || r.metadata.stripe_session_id !== session || Date.parse(r.created_at) > now - 1 * hour) return [] // KINEO-LEMBRETE-1H-0912: the SQL floor is 1 hour
     return [{ mailbox: r.mailbox, customer_id: null, started_at: r.created_at, tier: 'starter', billing: 'monthly' }]
   }
   const admin = {
     from: name => {
       // KINEO-LEMBRETE-1H-0912 — the person's own films (newest first), for the thumbnail in the letter.
+      if (name === 'profiles') {
+        const profile = {select:()=>profile, eq:(_,id)=>({maybeSingle:async()=>({data:{activation_nudge_sent_at:options.activations?.[id]}})})}
+        return profile
+      }
       if (name === 'videos') {
         const v = { user: null }
         const vchain = {
@@ -191,7 +198,7 @@ async function runBatch(src, rows, options = {}) {
     '@/lib/internalAccounts': { isInternalEmail: () => false },
     '@/lib/stripe': { stripe },
     '@/lib/serverEvents': { writeServerEvent: async e => { events.push(e); return true } },
-    '@/lib/lifecycle/suppression': { loadLifecycleSuppression: async () => ({ degraded: false, isSuppressed: () => false }) },
+    '@/lib/lifecycle/suppression': { loadLifecycleSuppression: async () => ({ degraded: false, isSuppressed: () => !!options.suppressed }) },
     './checkoutReminder2611': options.core ?? core,
     './checkoutReminderCutover2611': authority,
   }, {
@@ -211,6 +218,29 @@ async function runBatch(src, rows, options = {}) {
 const to = f => f.sent.map(s => s.to).sort()
 
 const cases = {
+  'nova janela exige aviso concorrente e preserva as travas': async (src,core)=>{
+    const start = Date.parse('2026-12-15T01:00:00Z')
+    const row = opening(90,0,{at:start,recovery:{url:RECOVERY,expiresIn:10*24*hour}})
+    const notice = {user_id:row.user_id, name:'video_ready_email_sent', created_at:new Date(start+2*hour).toISOString()}
+    const run = (age,opts={},item=row) => runBatch(src.server,[item],{core,now:start+age,notices:[notice],...opts})
+    const ledger=makeLedger()
+    assert.equal((await run(26*hour-1)).sent.length,0)
+    const first=await run(26*hour,{ledger})
+    assert.equal(first.sent.length,1)
+    assert.ok(first.sent[0].text.includes(RECOVERY))
+    assert.equal((await run(27*hour,{ledger})).sent.length,0)
+    for(const opts of [{suppressed:true},{notices:[]},{noticeError:true},{notices:[{...notice,user_id:'another'}]},{notices:[{...notice,name:'unrelated'}]}])
+      assert.equal((await run(27*hour,opts)).sent.length,0)
+    for(const opts of [{localPaid:true},{stripePaid:'late'},{created_at:new Date(start-1).toISOString()}])
+      assert.equal((await run(27*hour,{}, {...row,...opts})).sent.length,0)
+    assert.equal((await run(50*hour+1)).sent.length,0)
+    const fallback = await run(27*hour,{notices:[],activations:{[row.user_id]:notice.created_at}},{...row,recovery:null})
+    assert.equal(fallback.sent.length,1)
+    assert.ok(fallback.sent[0].text.includes('https://www.usekineo.com/pricing?'))
+    const fresh=opening(91,0,{at:start+25*hour})
+    const both=await runBatch(src.server,[row,fresh],{core,notices:[notice],now:start+27*hour})
+    assert.deepEqual(both.sent.map(x=>x.to),[fresh.mailbox,row.mailbox])
+  },
   'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)': async (src, core) => {
     const rows = [
       opening(1, 2, { localPaid: true }),
@@ -339,6 +369,8 @@ for (const [label, test] of Object.entries(cases)) {
 
 // [label, target, [[before, after], ...], case]
 const mutants = [
+  ['retoma sem prova', 'server', [['!await hadCompetingNotice(admin, candidate.userId, start, Date.now())', 'false']], 'nova janela exige aviso concorrente e preserva as travas'],
+  ['permite silêncio curto', 'server', [['now - CHECKOUT_REMINDER_MAX_AGE)', 'now)']], 'nova janela exige aviso concorrente e preserva as travas'],
   ['sessão aberta ignorada (1 h)', 'server', [["  if (session.status === 'open') {", '  if (false) {']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
   ['sessão aberta quase vencida', 'server', [['session.expires_at * 1000 - now < RECOVERY_MIN_LIFE) return null', 'false) return null']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
   ['carta sem o filme', 'server', [['film: await readOwnFilm(admin, candidate.userId),', 'film: null,']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],

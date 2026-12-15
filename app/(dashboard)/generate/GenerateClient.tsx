@@ -15160,6 +15160,9 @@ export default function GenerateClient({
         .done-result[data-post-film-plans] .done-result-preview { flex-direction: column; gap: 10px; height: auto!important; flex-shrink: 0; }
         .done-result[data-post-film-plans] .gv-done-frame { flex-shrink: 0; }
         .done-result-plans-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--accent); font-weight: 650; text-underline-offset: 3px; }
+        .done-episode-plans { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; box-sizing:border-box; width:100%; padding:12px 4.5%; color:#fffaf1; background:#0e1013; font-weight:650; font-size:15px; }
+        .done-episode-plans .done-result-plans-link { background:#ffb65b; color:#1c1208; padding:0 17px; border-radius:12px; text-decoration:none; font-size:14px; }
+        .done-episode-plans .done-result-plans-link:focus-visible { outline:2px solid white; outline-offset:3px }
         .done-result-export { grid-column: 2; grid-row: 2; min-width: 0; }
         .done-result-export:empty { display: none; }
         .done-result-export > div { margin-top: 0!important; }
@@ -18551,14 +18554,21 @@ export default function GenerateClient({
               </div>
               </div>
               </CinemaHero>
+              {(readyPlansBelowPlayer || shortPlansBelowPlayer) && (
+                <div className="done-episode-plans">
+                  <span>{episode2Seed ? 'Continue your series' : 'Make another film'}</span>
+                  <div>
+                    {readyPlansBelowPlayer && <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} compact />}
+                    {shortPlansBelowPlayer && <a className="done-result-plans-link" data-cta-primario=""
+                      onClick={() => { void trackEvent('film_delivery_next_offer_clicked', { version: 'post_film', target: 'pricing', surface: 'film_ready' }) }} href={withIntentCampaign('/pricing?from=post_film') + '#plans'}><UiLabel>See plans</UiLabel></a>}
+                  </div>
+                </div>
+              )}
                 {publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
                   <FilmDirections key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
                     source={finalVideoUrl} surface="delivery" duration={duration} language={language}
                     engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)} />
                 )}
-              {readyPlansBelowPlayer && <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} compact />}
-              {shortPlansBelowPlayer && <a className="done-result-plans-link" data-cta-primario=""
-                href={withIntentCampaign('/pricing?from=post_film') + '#plans'}><UiLabel>See plans</UiLabel></a>}
               {/* PUSH #25 — make the real export decision explicit. The previous
                   layout placed a blue clean-export offer above a much louder green
                   free-download button. A real user skipped checkout, downloaded,

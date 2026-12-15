@@ -8,6 +8,21 @@ const standard: Paths = [
   ['Another angle', 'Follow the same event from the other side, then move forward.'],
 ]
 const themes: [RegExp, Paths][] = [
+  [/\b(?:paper boat|paper boats|barco de papel|barquito de papel)\b/i, [
+    ['One more coin', 'Test how much weight the same boat can carry.'],
+    ['The waterline', 'Show how the waterline changes as weight is added.'],
+    ['A new shape', 'Fold a wider boat and compare the two designs.'],
+  ]],
+  [/\b(?:fox|raposa|zorr[oa])\b/i, [
+    ['The way back', 'The fox retraces the path to help a lost friend.'],
+    ['A tiny glow', 'A light under a leaf gives the fox a clue.'],
+    ['The guide', 'See the fox through the eyes of a tiny guide.'],
+  ]],
+  [/\b(?:cat|kitten|gat[oa]|gatinh[oa]|gatit[oa])\b/i, [
+    ['A second meow', 'The cat hears an answer from the next room.'],
+    ['A loose thread', 'A thread caught on a paw leads to a secret.'],
+    ['Under the table', 'Follow the same cat through a gap only it can see.'],
+  ]],
   [/\b(ship|boat|sail|sea|ocean|barco|navio|mar|oceano)\b/i, [
     ['After the storm', 'The water goes still. What surfaces next?'],
     ['The signal', 'A second light answers from the water.'],

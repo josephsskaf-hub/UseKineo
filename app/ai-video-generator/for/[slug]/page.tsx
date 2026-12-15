@@ -124,8 +124,11 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const example = story
     ? 'A fox carries a lantern through the snow. The light goes out. Fireflies rise from the snow and guide the fox home.'
     : textVideo ? 'Show a paper boat floating beside a sinking coin. Place the coin in the boat. Explain why they now float together.' : undefined
+  const scriptExample = story
+    ? 'The fox was almost home when the lantern went dark. Then one tiny light blinked. A hundred fireflies lit the path home.'
+    : textVideo ? 'A coin sinks on its own. Put it in a paper boat and it floats. The boat pushes aside enough water to support them both.' : undefined
   const answer = story
-    ? 'Turn a story idea into a narrated video with generated scenes, music and captions. Edit the opening, the twist and the ending before you start.'
+    ? 'Kineo turns an idea or a narration script into a video with scenes, music and captions. Edit your story before you start.'
     : 'Paste a script or describe an idea. Kineo creates a narrated MP4 with generated scenes, music and timed captions. No camera or existing footage needed.'
   // KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 ('fast') não é mais oferecido a conta nova: a página não diz que o trial
   // cobre filmes dele (era "the trial covers 2 Kineo 1 films"). O que o trial paga é o Seedance 1.5 de 15 s.
@@ -148,11 +151,11 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const pageFaqs = sourcePageFaqs.map(f => ({ ...f, a: f.a.replaceAll('Seedance 1.5', STANDARD_FILM_NAME) }))
   const textFaqs = [
     { q: 'How do I turn text into a video?', a: answer },
-    { q: 'What if I already have a script?', a: 'Paste the script in Film and choose the option to use your script as written. Review the duration and voice before generating.' },
+    { q: 'How do I turn my script into a narrated MP4 with captions?', a: 'Choose Exact script above and paste just the words to narrate. Open Film to review the voice, duration and captions before generating. Download the MP4 when it is ready.' },
     { q: 'How much does text to video cost?', a: STORY_VIDEO_COPY.costAnswer },
   ]
   const originalFaqs = textVideo ? textFaqs : story
-    ? [...STORY_VIDEO_COPY.faq, { q: 'Which model creates the story scenes?', a: STORY_VIDEO_COPY.engineAnswer }, { q: 'How much does it cost?', a: STORY_VIDEO_COPY.costAnswer }]
+    ? [{ q: 'Can I turn a one-line story into a video without filming myself?', a: 'Yes. Choose Story idea and describe the character, the problem and what changes. For example, a fox loses its light in the snow and follows a trail of fireflies home. Open Film to review the settings before generating.' }, ...STORY_VIDEO_COPY.faq, { q: 'Which model creates the story scenes?', a: STORY_VIDEO_COPY.engineAnswer }, { q: 'How much does it cost?', a: STORY_VIDEO_COPY.costAnswer }]
     : [...pageFaqs, { q: 'How much does it cost?', a: `The free trial gives ${TRIAL_CREDITS_SHOWN} credits with no card. ${OFFER_ENGINE_NAME[p.engine]} costs ${engineCost} credits for a 60-second film${trialFilms > 0 ? `, so the trial covers ${trialFilms} film${trialFilms > 1 ? 's' : ''}` : `, which needs a plan${trialFreeFilm}`}. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} credits.` }]
   const originalVisibleFaqs = story || textVideo ? originalFaqs : [...pageFaqs, { q: 'How much does it cost?', a: `The free trial gives ${TRIAL_CREDITS_SHOWN} credits with no card. ${OFFER_ENGINE_NAME[p.engine]} costs ${engineCost} credits per 60-second film${trialFilms > 0 ? `, so the trial covers ${trialFilms} film${trialFilms > 1 ? 's' : ''}` : `, which needs a plan${trialFreeFilm}`}. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} credits.` }]
 
@@ -197,7 +200,10 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
-      <PaginaClaraTopo />{formatTheme && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
+      <PaginaClaraTopo />
+      {/* On mobile the floating generic link would cover the in-page editor button. */}
+      {example && <style>{'.kpc .kpc-caixa{display:none}'}</style>}
+      {formatTheme && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
 
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '28px 18px 64px' }}>
         <nav aria-label="Breadcrumb" style={{ color: tint('#5A5F67'), fontSize: 13 }}>
@@ -213,7 +219,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             {offerName} · {engineCost} credits per 60-second film
           </div>
           {formatHero ? <>{heading}<CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} /></> : (
-            <ArrivalFold heading={heading} form={<>{example && <p style={{ lineHeight: 1.5, margin: '0 0 14px', color: 'var(--kpl-text)' }}>{answer}</p>}<ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} /></>} plans={<Link href="/pricing">See plans &amp; credits</Link>} />
+            <ArrivalFold heading={heading} form={<>{example && <p style={{ lineHeight: 1.5, margin: '0 0 14px', color: 'var(--kpl-text)' }}>{answer}</p>}<ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} /></>} plans={<Link href="/pricing">See plans &amp; credits</Link>} />
           )}
           {!example && <PaginaClaraCards />}
           {formatHero && (
