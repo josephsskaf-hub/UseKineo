@@ -1,5 +1,6 @@
 import { alignEditorBeats } from '../cinematic/cartoonShotContinuity'
 import { semMolduraParaKling4 } from '../cinematic/cenaKling4'
+import { FRASE_SO_BICHOS_0112 } from '../cinematic/elencoCanonico0112'
 import { NO_READABLE_TEXT_SUFFIX } from '../cinematic/sceneStyle'
 import { scriptVisualMarkers } from '../scriptParser'
 import { fraseDaAncora, KIDS_SAFE_SCENE_SUFFIX, KIDS_STYLE_ANCHOR, prefixoDoProtagonista, type AncoraDoDesenho, type KidsCharacter } from './kidsCartoon'
@@ -17,6 +18,7 @@ type EditorInput = {
 }
 
 const spaces = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ')
+const medium = (s: string) => /^Film visual medium: [^.]*\.\s*/.exec(s)?.[0] ?? ''
 
 // In the dedicated editor "verbatim" protects the approved narration. The
 // pictures are still generated unless the author supplied visual instructions.
@@ -35,13 +37,22 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
   const foreground = prefixoDoProtagonista(lead)
   const continuity = fraseDaAncora(anchor) ?? ''
   const split = shots.map(shot => {
-    const header = /^Film visual medium: [^.]*\.\s*/.exec(shot)?.[0] ?? ''
+    let header = medium(shot)
     if (!shot.startsWith(foreground, header.length)) return null
     let body = shot.slice(header.length + foreground.length)
     const guests = /^Keep distinct designs: [^.]+\. /.exec(body)?.[0] ?? ''
     body = body.slice(guests.length)
     if (!body.startsWith(continuity)) return null
     body = body.slice(continuity.length)
+    // The animals-only guard can precede the style header. Restore that
+    // header to the front for the camera adapter and keep the guard intact.
+    const animals = FRASE_SO_BICHOS_0112 + ' '
+    if (body.startsWith(animals)) {
+      body = body.slice(animals.length)
+      const nested = header ? '' : medium(body)
+      header += nested + animals
+      body = body.slice(nested.length)
+    }
     if (!body.trim()) return null
     // Match on a copy with the stock camera and style instructions removed.
     // Only a single intact span can be edited in the real prompt.

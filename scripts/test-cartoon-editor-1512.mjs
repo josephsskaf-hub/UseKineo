@@ -11,9 +11,10 @@ const k = load('lib/kidsCartoon/kidsCartoon.ts')
 const { protectEditorCartoon15 } = load('lib/kidsCartoon/editorContinuity.ts')
 const { voiceModeFields } = load('lib/cinematic/filmVoice2511.ts')
 const { buildKling4TrialInput } = load('lib/kling4Trial.ts')
-const { deriveStyleAnchor } = load('lib/cinematic/sceneStyle.ts')
-const { eixosDoFilmeGratis, promptDaCenaKling4 } = load('lib/cinematic/cenaKling4.ts')
-const { planosComAcaoAteOFim } = load('lib/acaoAteOFim3011.ts')
+const { deriveStyleAnchor, deriveStoryCharacter } = load('lib/cinematic/sceneStyle.ts')
+const { eixosDoFilmeGratis, promptDaCenaKling4, KLING4_PROMPT_MAX } = load('lib/cinematic/cenaKling4.ts')
+const { planoSoDeBichos, semFraseSoDeBichos0112, FRASE_SO_BICHOS_0112 } = load('lib/cinematic/elencoCanonico0112.ts')
+const { planosComAcaoAteOFim, TETO_COM_A_FRASE_3011 } = load('lib/acaoAteOFim3011.ts')
 const { geminiDoGratis0212, geminiDoKling4 } = load('lib/cinematic/geminiNaEsteira2511.ts')
 const { aplicarOmni15Nota95_0812: direct } = load('lib/cinematic/omni15Nota95_0812.ts')
 const read = file => readFileSync(file,'utf8').replace(/\r/g,'')
@@ -26,8 +27,12 @@ const end = route.indexOf('console.log(',loop)
 const code = route.slice(loop,end)
 assert.ok(start>0 && loop>start && code.includes('protectEditorCartoon15(') && end<route.indexOf('const kling4Prompts = classicScenePrompts.map'))
 const step = new Script(ts.transpile(code,{target:ts.ScriptTarget.ES2022}))
+const budget = route.match(/const tetoAnimal0112 = [^\n]+/)[0]
+const animalLoop = route.split('\n').find(s=>s.includes('kling4Prompts[i] = planoSoDeBichos('))
+assert.ok(animalLoop && route.indexOf(budget) > end && route.indexOf(budget) < route.indexOf('kling4[i] = planoSoDeBichos('))
+const wrapAnimalShots = new Script(budget+'\n'+animalLoop)
 
-function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},plan=[],look='animated3d',enabled=true,captions=false}={}) {
+function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},plan=[],look='animated3d',enabled=true,captions=false,animals=false}={}) {
   const script=lines.join(' ')
   const body={ ...k.kidsCinematicPayload({generationId:'offline',script,request:{character:id,language:lang,duration},captions}),
     ...voiceModeFields('narrator'), ...overrides }
@@ -40,22 +45,28 @@ function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},p
   const {buildClassicVisualPrompt} = load('lib/cinematic/visualPromptPolicy.ts')
   const {travarEstiloDoFilme} = load('lib/cinematic/filmQuality.ts')
   const classicScenePrompts=actions.map((a,i)=>{
-    const raw=buildClassicVisualPrompt(a,{mode:'character_story',style:styleAnchor,character:null,aspect:'9:16',opening:i===0})
-    return travarEstiloDoFilme(k.comPersonagemInfantil(raw,drawing.ficha),styleAnchor)
+    const raw=buildClassicVisualPrompt(a,{mode:'character_story',style:styleAnchor,character:deriveStoryCharacter(script),aspect:'9:16',opening:i===0})
+    const wrapped=travarEstiloDoFilme(k.comPersonagemInfantil(raw,drawing.ficha),styleAnchor)
+    return animals ? planoSoDeBichos(wrapped) : wrapped
   })
   const anchor=k.ancoraDaHistoria(script+' '+actions[0])
-  step.runInNewContext({ classicScenePrompts, scenes, styleAnchor, body, duration, planScenes:plan, desenhoInfantil:drawing,
+  const context={ classicScenePrompts, scenes, styleAnchor, body, duration, planScenes:plan, desenhoInfantil:drawing, editorCartoon15Ativo:false,
     historiaIngles:script, primeiroPlano:actions[0], ancoraDesenho:anchor, travarDesenhoInfantil:k.travarDesenhoInfantil,
-    verbatimDoCliente2011:body.script_mode==='verbatim', protectEditorCartoon15:enabled?protectEditorCartoon15:undefined })
+    verbatimDoCliente2011:body.script_mode==='verbatim', protectEditorCartoon15:enabled?protectEditorCartoon15:undefined }
+  step.runInNewContext(context)
   assert.equal(JSON.stringify(body),approved)
   assert.deepEqual(scenes.map(s=>s.voiceover),lines)
-  return {prompts:classicScenePrompts,styleAnchor,lead:drawing.personagem,lines}
+  if(animals) for(const shot of classicScenePrompts) assert.equal(shot.split(FRASE_SO_BICHOS_0112).length,2)
+  return {prompts:classicScenePrompts,styleAnchor,lead:drawing.personagem,lines,animals,editorCartoon15Ativo:context.editorCartoon15Ativo}
 }
 
-function renderInput({prompts,styleAnchor,lead,lines},source) {
+function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativo},source) {
   const timing={voiceovers:lines,wordsPerSecond:2.4,clipSeconds:15}
   const framed=eixosDoFilmeGratis(prompts,styleAnchor)
-  const short=planosComAcaoAteOFim(framed.map((s,i)=>promptDaCenaKling4(s,styleAnchor,i,true,{contaDaCasa:false})),timing)
+  const kling4Prompts=framed.map((s,i)=>promptDaCenaKling4(animals ? semFraseSoDeBichos0112(s) : s,styleAnchor,i,true,{contaDaCasa:false}))
+  wrapAnimalShots.runInNewContext({kling4Prompts,editorCartoon15Ativo,soBichos0112:animals,semGente0112:false,
+    planoSoDeBichos,TETO_COM_A_FRASE_3011,KLING4_PROMPT_MAX})
+  const short=planosComAcaoAteOFim(kling4Prompts,timing)
   const still='https://example.invalid/first.jpg'
   const wire=buildKling4TrialInput(short,source==='still'?[still]:[],timing)
   const reference=source==='reference'
@@ -74,11 +85,14 @@ const sheets=actors.map(a=>a.sheet)
 const closing={ en:'closes the chest.',pt:'fecha o baú.',es:'cierra el cofre.',de:'schließt die Truhe.',fr:'ferme le coffre.' }
 const scenario=name=>[name+' finds a chest.', 'Only the brass key rests on the table.', name+' opens the chest.']
 let before=0,after=0,count=0,missingBefore=0
-for(const {id,name} of actors) for(const [lang,last] of Object.entries(closing)) {
+// Force both wrapper states, independently of the upstream cast classifier.
+for(const {id,name} of actors) for(const [lang,last] of Object.entries(closing)) for(const animals of [false,true]) {
   const lines=[name+' finds a chest.', 'A key glitters.', name+' '+last]
   const actions=scenario(name)
-  const previous=prepare(lines,actions,{id,lang,enabled:false})
-  const checked=prepare(lines,actions,{id,lang})
+  const previous=prepare(lines,actions,{id,lang,animals,enabled:false})
+  const checked=prepare(lines,actions,{id,lang,animals})
+  assert.equal(checked.editorCartoon15Ativo,true)
+  assert.equal(previous.editorCartoon15Ativo,false)
   for (const source of ['text','still','reference']) {
     count++
     const old=renderInput(previous,source)
@@ -114,7 +128,9 @@ for(const options of [
   {plan:[{brollPrompt:'Lumi opens the chest.'}]}, {look:'anime'}, {look:'photoreal'},
   ...[30,35,45,60].map(duration=>({duration})),
 ]) {
-  assert.deepEqual(prepare(lines,actions,options).prompts,prepare(lines,actions,{...options,enabled:false}).prompts)
+  const bypassed=prepare(lines,actions,options)
+  assert.equal(bypassed.editorCartoon15Ativo,false)
+  assert.deepEqual(bypassed.prompts,prepare(lines,actions,{...options,enabled:false}).prompts)
 }
 for (const marked of ['[Pexels: opens the chest] Lumi closes the chest.', 'Camera: wide shot. Lumi closes the chest.',
     '[Scene 3] Lumi closes the chest.','@Image1 Lumi closes the chest.']) {

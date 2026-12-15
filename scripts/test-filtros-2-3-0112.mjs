@@ -169,13 +169,14 @@ async function verificar({ load, fonte }) {
   assert(rota.includes("const soBichos0112 = typeof pedidoSoDeBichos === 'function'") && rota.includes('elencoFilme15.elenco = semGenteInventada0112(elencoFilme15.elenco, personagemElenco.elenco)'), '(b) a rota tira só a gente dos visuais (o elenco do pedido fica)')
   assert(rota.indexOf('const soBichos0112') < rota.indexOf('const elencoDoAjuste = elencoFilme15'), '(b) antes do elenco do ajuste')
   assert(rota.includes('if (soBichos0112 && !semGente0112) { for (let i = 0; i < classicScenePrompts.length; i++) { try { classicScenePrompts[i] = planoSoDeBichos(classicScenePrompts[i]) }'), '(b) os planos clássicos levam a frase')
-  assert(rota.includes('if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX) }'), '(b) os planos do Kling 4 também, no teto')
+  assert(rota.includes('const tetoAnimal0112 = editorCartoon15Ativo ? TETO_COM_A_FRASE_3011 : KLING4_PROMPT_MAX'), '(b) só o Cartoon protegido reserva espaço para a referência')
+  assert(rota.includes('if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], tetoAnimal0112) }'), '(b) os planos do Kling 4 também, no teto')
   assert(rota.includes('{ estrela: estrelaAtiva || !!estrelaFicha, leitura: pedidoSemantico'), '(b) volta 3: a rota passa o leitor do elenco')
   assert(rota.indexOf('const pedidoSemantico = ') > 0 && rota.indexOf('const pedidoSemantico = ') < rota.indexOf('const soBichos0112'), '(b) o leitor já rodou quando a rota decide')
-  const refazK4 = 'kling4Prompts[i] = promptDaCenaKling4(semFraseSoDeBichos0112(classicScenePrompts[i]), styleAnchor, i, !!kling4TrialCandidate)'
-  const iK4Gratis = rota.indexOf('if (kling4TrialCandidate) for (let i = 0; i < kling4Prompts.length; i++) kling4Prompts[i] = promptDaCenaKling4(classicScenePrompts[i], styleAnchor, i, true)')
-  assert(iK4Gratis > 0 && rota.indexOf(refazK4) > iK4Gratis && rota.indexOf(refazK4) < rota.indexOf('kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX)'), '(b) volta 3: o Kling 4 refaz o corte SEM a frase, depois dos cortes de sempre e antes da frase no teto')
-  assert(rota.includes('kling4[i] = planoSoDeBichos(promptDaCenaKling4(semFraseSoDeBichos0112(ps[i]), styleAnchor, i, true), KLING4_PROMPT_MAX)'), '(b) o ensaio segue a rota')
+  const refazK4 = 'kling4Prompts[i] = promptDaCenaKling4(semFraseSoDeBichos0112(classicScenePrompts[i]), styleAnchor, i, !!kling4TrialCandidate, { contaDaCasa: contaDaCasaExata2511(user.email) })'
+  const iK4Gratis = rota.indexOf('if (kling4TrialCandidate) for (let i = 0; i < kling4Prompts.length; i++) kling4Prompts[i] = promptDaCenaKling4(classicScenePrompts[i], styleAnchor, i, true, { contaDaCasa: contaDaCasaExata2511(user.email) })')
+  assert(iK4Gratis > 0 && rota.indexOf(refazK4) > iK4Gratis && rota.indexOf(refazK4) < rota.indexOf('kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], tetoAnimal0112)'), '(b) volta 3: o Kling 4 refaz o corte SEM a frase, depois dos cortes de sempre e antes da frase no teto')
+  assert(rota.includes('kling4[i] = planoSoDeBichos(promptDaCenaKling4(semFraseSoDeBichos0112(ps[i]), styleAnchor, i, true, { contaDaCasa: contaDaCasaExata2511(user.email) }), tetoAnimal0112)'), '(b) o ensaio segue a rota')
   assert(rota.includes('void writeServerEvent({ name: EVENTO_SO_BICHOS_0112, userId: user.id,') && /name: EVENTO_SO_BICHOS_0112[^\n]*metadata: \{ generation_id: generationId, engine: body\.engine, planos: classicScenePrompts\.length, com_frase: [^\n]*gente_removida: /.test(rota), '(b) volta 3: o evento grava (só contagens)')
 
   // ── (c) o gênero do narrador (volta 2: só pedido explícito) ─────────────────────────────────────────────────────
@@ -225,9 +226,12 @@ async function verificar({ load, fonte }) {
   assert(compose.includes('selectPersonaForScript(voiceoverScript, vertical, narrationTier, language, generoDoNarrador)'), '(c) a régua do compose mede a mesma voz')
   const lib = fonte(F.composeLib)
   assert(lib.includes("= vozComGenero('onyx', genero)") && lib.includes("return { voice: vozComGenero('onyx', genero), speed, model }"), '(c) sem vertical: a voz do gênero também')
-  assert.equal(lib.split('selectPersonaForScript(cleaned, vertical, userTier, language, genero)').length - 1, 3, '(c) TTS, ElevenLabs e a identidade do cache escolhem com o gênero')
+  assert.equal(lib.split('selectPersonaForScript(cleaned, vertical, userTier, language, genero)').length - 1, 4, '(c) ritmo, TTS, ElevenLabs e a identidade do cache escolhem com o gênero')
+  assert(lib.includes('selectPersonaForScript(cleaned, vertical, userTier, language, genero).defaultSpeed'), '(c) o ritmo usa a mesma voz')
   assert(lib.includes('        persona?.elevenVoiceId ||\n        vozElevenComGenero(undefined, genero) ||'), '(c) volta 3: ElevenLabs sem persona fala a voz do gênero antes da variável de ambiente')
-  assert(lib.includes('synthesizeTtsFallback(falado, { language, speed, ...(genero ? { gender: genero } : {}) })') && lib.includes('minimaxVoiceFor(language, genero ?? undefined)'), '(c) a voz MiniMax (outras línguas) também')
+  assert(!lib.includes('minimaxVoiceFor(') && !lib.includes('synthesizeTtsFallback(') &&
+    lib.includes('resolvedVoice = persona.voice') && /openai\.audio\.speech\.create\(\s*\{\s*model: 'tts-1-hd',\s*voice: resolvedVoice,/.test(lib),
+    '(c) a voz alternativa segue a persona selecionada sem reativar o MiniMax')
   const clique = fonte(F.clique)
   assert(clique.includes('genero: generoDoNarradorNoClaim(r)') && clique.includes('resolveTtsVoiceIdentity(a.script, a.speed, a.vertical, tier, a.language, model, a.genero)') && clique.includes('generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero)'), '(c) o aquecimento do clique fala a mesma voz')
   const pre = fonte(F.prewarm)
@@ -356,14 +360,15 @@ const troca = (a, b) => (src) => {
   return src.replace(a, b)
 }
 const MUTANTES = [
-  ['a1 a referência volta a <IMAGE_REF_n>', { [F.fala]: troca('`the person in the ${ORDINAL_DA_REFERENCIA_0112[Number(n) - 1]} reference image`', '`<IMAGE_REF_${Number(n) - 1}>`') }],
+  ['a1 a referência volta a <IMAGE_REF_n>', { [F.fala]: troca('`the ${subRef(Number(n) - 1)} in the ${ORDINAL_DA_REFERENCIA_0112[Number(n) - 1]} reference image`', '`<IMAGE_REF_${Number(n) - 1}>`') }],
   ['a2 a fala volta entre aspas', { [F.fala]: troca("`${quem[l.ref]} says: ${l.texto.replace(/[\"“”«»]/gu, '').trim()}`", '`${quem[l.ref]} says: "${l.texto}"`') }],
   ['a3 o cabeçalho volta ao <IMAGE_REF_0>', { [F.fala]: troca('    ? `The first reference image shows ${quem[0]} and the second reference image shows ${quem[1]};', '    ? `<IMAGE_REF_0> is ${quem[0]} and <IMAGE_REF_1> is ${quem[1]};') }, ],
   ['b1 pedido com gente vira só de bicho', { [F.elenco]: troca('  return !GENTE_SUBSTANTIVO_RE.test(semAmizade)', '  return true') }],
   ['b2 a gente padrão fica no plano do bicho', { [F.elenco]: troca("const semOrigem = antes.replace(ORIGEM_DA_PESSOA_RE, '').replace(", 'const semOrigem = antes.replace(') }],
   ['b3 a gente dos visuais fica no elenco', { [F.elenco]: troca("const fica = elenco.filter((f) => !(f.tipo === 'humano' && !doPedido.has(limpa(f.nome).toLowerCase())))", 'const fica = [...elenco]') }],
   ['b4 cena conceitual volta a ter gente', { [F.elenco]: troca(' && !CONCEITO_SEM_GENTE_RE.test(texto)', '') }],
-  ['b5 a rota não põe a frase nos planos do Kling 4', { [F.rota]: troca('kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX)', 'kling4Prompts[i] = kling4Prompts[i]') }],
+  ['b5 a rota não põe a frase nos planos do Kling 4', { [F.rota]: troca('kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], tetoAnimal0112)', 'kling4Prompts[i] = kling4Prompts[i]') }],
+  ['b27 a referência do editor perde a reserva', { [F.rota]: troca('const tetoAnimal0112 = editorCartoon15Ativo ? TETO_COM_A_FRASE_3011 : KLING4_PROMPT_MAX', 'const tetoAnimal0112 = KLING4_PROMPT_MAX') }],
   ['b6 a Estrela vira bicho', { [F.elenco]: troca("  if (opts.estrela) return false\n  if (!leitorSoDeBichos0112(opts.leitura)) return false", "  if (!leitorSoDeBichos0112(opts.leitura)) return false") }],
   ['b16 sem o leitor do elenco o filtro age', { [F.elenco]: troca("  if (!leitorSoDeBichos0112(opts.leitura)) return false\n", '') }],
   ['b17 o leitor leu gente e o filtro age', { [F.elenco]: troca("  return lidos.every((p) => p.kind === 'animal' || p.kind === 'object')", '  return true') }],
@@ -373,7 +378,7 @@ const MUTANTES = [
   ['b21 o escape volta a faltar no template', { [F.elenco]: troca('donas?|tutora?s?)(?![\\\\p{L}])`', 'donas?|tutora?s?)(?![\\p{L}])`') }],
   ['b22 a rota não passa o leitor', { [F.rota]: troca(', leitura: pedidoSemantico /*', ' /*') }],
   ['b23 o Kling 4 corta com a frase dentro', { [F.elenco]: troca('  return antes.includes(FRASE_SO_BICHOS_0112) ?', '  return false ?') }],
-  ['b24 a rota não refaz o corte do Kling 4 sem a frase', { [F.rota]: troca('kling4Prompts[i] = promptDaCenaKling4(semFraseSoDeBichos0112(classicScenePrompts[i]), styleAnchor, i, !!kling4TrialCandidate)', 'void 0') }],
+  ['b24 a rota não refaz o corte do Kling 4 sem a frase', { [F.rota]: troca('kling4Prompts[i] = promptDaCenaKling4(semFraseSoDeBichos0112(classicScenePrompts[i]), styleAnchor, i, !!kling4TrialCandidate, { contaDaCasa: contaDaCasaExata2511(user.email) })', 'void 0') }],
   ['b25 espaço duplo onde a origem saiu', { [F.elenco]: troca(".replace(/[ \\t]{2,}/g, ' ').trim() // volta 3", '.trim() // volta 3') }],
   ['b26 o evento do bicho não grava', { [F.rota]: troca('void writeServerEvent({ name: EVENTO_SO_BICHOS_0112,', 'void ({ name: EVENTO_SO_BICHOS_0112,') }],
   ['b7 humano determinístico do pedido não barra', { [F.elenco]: troca("  if (elenco.some((f) => f.tipo === 'humano')) return false", "  if (elenco.some((f) => f.tipo === 'humano' && f.origem === 'autor')) return false") }],

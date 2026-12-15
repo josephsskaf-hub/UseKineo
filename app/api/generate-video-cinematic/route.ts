@@ -93,7 +93,7 @@ import { promptMostraOSujeito, comSujeitoNaCena, sujeitoDoFilme, sujeitoExigidoN
 import { FICHA_REPROVADA_NO_HOJE_2011, fichaReprovada } from '@/lib/cinematic/fichaReprovada1911' // KINEO-FICHA-REPROVADA-NO-HOJE-2011
 import { fichaReprovadaLigada, FICHA_REPROVADA_1911, fichaQueVaiAoMotor, FICHA_REPROVADA_EVENTO, referenciaSemFicha, limiteDaImagem } from '@/lib/cinematic/fichaReprovada1911' // KINEO-FICHA-REPROVADA-1911 — ficha reprovada pelo juiz não vai ao motor
 import { vozQueCabe, vozQueCabeLigada, VOZ_QUE_CABE_3011 } from '@/lib/vozQueCabe3011' // KINEO-VOZ-QUE-CABE-3011
-import { acaoAteOFimLigada, ACAO_ATE_O_FIM_3011, planosComAcaoAteOFim, planosComLimpezaFinalV8 } from '@/lib/acaoAteOFim3011' // KINEO-ACAO-ATE-O-FIM-3011 · KINEO-LIMPEZA-FINAL-V8-1012
+import { TETO_COM_A_FRASE_3011, acaoAteOFimLigada, ACAO_ATE_O_FIM_3011, planosComAcaoAteOFim, planosComLimpezaFinalV8 } from '@/lib/acaoAteOFim3011' // KINEO-ACAO-ATE-O-FIM-3011 · KINEO-LIMPEZA-FINAL-V8-1012
 import { linguaDaNarracao, linguaPelaEscritaLigada, LINGUA_PELA_ESCRITA_3011 } from '@/lib/linguaPelaEscrita3011' // KINEO-LINGUA-PELA-ESCRITA-3011
 import { fichaSoOndeCita, fichaSoOndeCitaLigada, FICHA_SO_ONDE_CITA_3011, FICHA_SO_ONDE_CITA_EVENTO, elencoDepoisDoPasse, type RelatoFichaSoOndeCita, UM_ROSTO_POR_PAPEL_1012, umRostoPorPapelLigado, presencaSemUmRosto1012 } from '@/lib/cinematic/fichaSoOndeCita3011' // KINEO-FICHA-SO-ONDE-CITA-3011
 import { KLING4_PLANO_POR_SECAO, KLING4_PLANO_POR_SECAO_VERSAO, planoPorSecaoLigado, planosPorSecao } from '@/lib/kling4QuatroPlanos' // KINEO-K4-PLANO-POR-SECAO-1111
@@ -8107,6 +8107,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < classicScenePrompts.length; i++) { try { classicScenePrompts[i] = planoComCloseSemMarca0112(classicScenePrompts[i]) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — close de relógio, placa ou documento: "Unbranded, no text, no letters."
     // KINEO-DESENHO-LEO-0111 — desenho infantil: o ÚLTIMO toque antes do dry-run, do still e do clipe — o personagem escolhido NA FRENTE de toda cena
     // KINEO-DESENHO-LEO-0111 — (o esquilo é no máximo coadjuvante), sem a cláusula "No people", e o objeto + cenário da história repetidos (a luva listrada não vira vermelha, o outono não vira neve).
+    let editorCartoon15Ativo = false
     if (desenhoInfantil.ativo) { // KINEO-DESENHO-LEO-0111
       const contextoDesenho = `${prompt} ${scenes.map((s) => s.voiceover ?? '').join(' ')}` // KINEO-DESENHO-LEO-0111 — a MESMA string do elenco/época: a tradução já memoizada, zero chamada nova
       const historiaIngles = (await contextoDoFiltro(contextoDesenho).catch(() => null)) ?? contextoDesenho // KINEO-DESENHO-LEO-0111 — o original + a tradução em inglês (a âncora lê as palavras em inglês)
@@ -8119,10 +8120,16 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           approved: body.prompt, original: body.original_idea, plan: planScenes,
           lines: scenes.map(s => s.voiceover ?? ''), lead: desenhoInfantil.personagem, anchor: ancoraDesenho,
         })
-        if (protectedShots !== classicScenePrompts) classicScenePrompts.splice(0, classicScenePrompts.length, ...protectedShots)
+        if (protectedShots !== classicScenePrompts) {
+          editorCartoon15Ativo = true
+          classicScenePrompts.splice(0, classicScenePrompts.length, ...protectedShots)
+        }
       }
       console.log(`[cinematic] KINEO-DESENHO-LEO: protagonista=${desenhoInfantil.personagem.name} em ${classicScenePrompts.length} cena(s) · objeto=${ancoraDesenho.objeto ?? '-'} · cenário=${ancoraDesenho.cenario ?? '-'} · estação=${ancoraDesenho.estacao ?? '-'}`) // KINEO-DESENHO-LEO-0111
     } // KINEO-DESENHO-LEO-0111
+    // Leave room for the image reference added later by buildKling4TrialInput.
+    // Otherwise the optional anatomy reminder can push the no-text rule out.
+    const tetoAnimal0112 = editorCartoon15Ativo ? TETO_COM_A_FRASE_3011 : KLING4_PROMPT_MAX
     if (wantsKling) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = limitarPromptDoFilmeKling25(classicScenePrompts[i], i) // KINEO-QUALIDADE-TODOS-MOTORES-2910 — final still and clip share the provider-safe prompt.
     // KINEO-FICHA-ANTES-DO-RENDER-1311 [CEO 13/11, caso da Maya 28f057bc] — filme grátis do Kling 4: o juiz do plano roda AQUI, depois do ÚLTIMO toque no texto
     // (as trocas de ficha da casa e o desenho, logo acima) e antes do ensaio de $0, das imagens-chave e do 1º POST (espera até 25 s). Ele lê o texto já com os
@@ -8297,7 +8304,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }
         const kling4 = kling4TrialCandidate ? ps.map((p, i) => promptDaCenaKling4(p, styleAnchor, i, true, { contaDaCasa: contaDaCasaExata2511(user.email) })) : null
         if (kling4) etapas.push('corte_do_kling4_gratis')
-        if (kling4 && soBichos0112 && !semGente0112) { for (let i = 0; i < kling4.length; i++) { try { kling4[i] = planoSoDeBichos(promptDaCenaKling4(semFraseSoDeBichos0112(ps[i]), styleAnchor, i, true, { contaDaCasa: contaDaCasaExata2511(user.email) }), KLING4_PROMPT_MAX) } catch { /* o ensaio fica como estava */ } } etapas.push('so_bichos_depois_do_corte') } // KINEO-FILTROS-2-3-0112 (b) volta 3 — o ensaio segue a rota: a frase do bicho depois do corte
+        if (kling4 && soBichos0112 && !semGente0112) { for (let i = 0; i < kling4.length; i++) { try { kling4[i] = planoSoDeBichos(promptDaCenaKling4(semFraseSoDeBichos0112(ps[i]), styleAnchor, i, true, { contaDaCasa: contaDaCasaExata2511(user.email) }), tetoAnimal0112) } catch { /* o ensaio fica como estava */ } } etapas.push('so_bichos_depois_do_corte') } // KINEO-FILTROS-2-3-0112 (b) volta 3 — o ensaio segue a rota: a frase do bicho depois do corte
         return { prompts: ps, kling4, etapas }
       })()
       // KINEO-K4-GRATIS-20S-1711 — o ensaio do fundador mede a voz como o render vai medir (uma TTS + um Whisper, centavos; a fal não é chamada)
@@ -9115,7 +9122,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (soBichos0112 && !semGente0112 && typeof semFraseSoDeBichos0112 === 'function') for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = promptDaCenaKling4(semFraseSoDeBichos0112(classicScenePrompts[i]), styleAnchor, i, !!kling4TrialCandidate, { contaDaCasa: contaDaCasaExata2511(user.email) }) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (b) volta 3
     // KINEO-ELENCO-CANONICO-0112 (4/4) — o corte dos 512 do Kling 4 (que também vira o pedido do Gemini) pode tirar o descritor ou a frase sem gente: a passada de novo, sem passar do teto
     if (canonico0112 || semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComElencoCanonico(kling4Prompts[i], { apelidos: canonico0112?.apelidos ?? [], descritores: canonico0112?.descritores ?? [], semGente: semGente0112, max: KLING4_PROMPT_MAX, fichas: elencoDoAjuste.map((f) => f.canonica) }) } catch { /* o plano fica como estava */ } }
-    if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (b) — o teto do Kling 4
+    if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], tetoAnimal0112) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (b) — o teto do Kling 4
     if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComCloseSemMarca0112(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — o teto do Kling 4; a cauda da boca segue no fim
     // Final scene speech, after short-film repairs; this is the same voice/language/speed ruler signed for compose.
     const kling4Timing: { fixedCharacter?: Kling4CharacterReference; referenciaUnica?: ReferenciaUnica2411 /* KINEO-REFERENCIA-UNICA-2411 */; referenciaUnicaRecusa?: MotivoClienteSemReferencia2411 /* KINEO-REFERENCIA-UNICA-HUMANO-2411 — só o código, para o claim */; referenciaUnicaDoCliente?: true /* [revisora 24/11, volta 3] admitido pela guarda: o claim conta quando o montador recusa */; voiceovers: string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: '9:16' | '16:9' /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */ } = { voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond, ...(fatia16s0612?.aspecto === '16:9' && kling4Reserva16x9Ligada0612(KLING4_16X9_RESERVA_0612, casaExata0212) ? { aspectRatio: '16:9' as const } : {}) } // KINEO-K4-DURACAO-PELA-VOZ-1311: + pelaVoz
