@@ -34,7 +34,6 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| GPT · App | a40bf8979 | 15/12 15:38 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
@@ -62,7 +61,6 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Entregue à CEO (esperando revisão e publicação)
 | Quando | Sessão | O que | Branch · SHA |
 |---|---|---|---|
-| 15/12 15:38 −03 | GPT · App | Instalação web pelo menu, iPhone e Android. Tipos, testes de menu e 4 larguras locais aprovados. | codex/instalar-1512 · a40bf8979 |
 | 11/11 ~02:00 | Div. 2 Vídeo | Nada chama o Veo depois de 17/11: cinto no envio à fal (recusa sem POST), casa recebe o mesmo 410 no filme, anúncio interno com fala vai para kling3, refação grátis de cena Veo recusada; guardião test-veo-desligado-1711 (15 ok, 14 mutantes). tsc limpo | claude/div-video-3e0b73 · fdad1fd5a |
 | 11/11 ~01:40 | Div. 3 · Google Ads e Anúncio Pago | Faxina do Google: /coming-soon 308, checkout 200 igual p/ robô (Stripe protegida), caixa de presente e Kling 4 "in supported countries", /refund, Support+Refunds no rodapé, /about→/trust, identidade numa constante. tsc ok, guardião 31 ok/25 mutantes. ⚠ toca home (app/page.tsx, CaixaDePresente0511) e rodapé (components/Footer.tsx) = área GPT, linhas mínimas | codex/google-faxina-1011 · 593ea7269 (sobre origin/main 8c7c7c44d) |
 | 11/11 00:35 | Div. 4 Receita | Revisão do filme US$ 1,99: REPROVADO para public (1 bloqueio: perfil editável pelo navegador), ok em internal; sem conflito com a main. Placar 24 h/7 d e renovações. Relatório: side-session-notes/div4-receita-2026-11-11.md | só leitura, sem commit · revisado a3d66278f |
@@ -77,6 +75,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 15/12 15:46 −03 | GPT · App · Instalação web via menu e /install. Vercel success, guia e retorno pela home validados sem login em 390 e 360 px emulados. Falta aparelho físico. | a40bf8979 + 5bc1f9c9f |
 | 13/11 10:23 −03:00 | Codex · otimizar GPT · medição body v2: corrige marcos de rolagem quando body rola e window.scrollY fica zero; não muda texto/layout. Base reproduziu falha; guardiões novos/anteriores, mutantes e tsc verdes; oito SSR/metadata idênticos. READY dpl_88Ef17ujhwRtQmBKKFtxUsKdmxbT, HTTP 8/8 e bundle guides_20261113_v2 conferidos. Ingestão real ainda desconhecida; v1 histórica separada. Reserva encerrada. | Código f9b5d764c4abfe2017ea78452dc626377a8fbce9; lote b01a4ca12498321bfa57a86c401b2382aaaa9bfc |
 | 12/11 10:16 −03:00 | Codex · otimizar GPT · descoberta: llms liga diretamente a comparação Runway já revisada. Uma linha; demais bytes/cabeçalhos idênticos em teste offline. Typecheck e guardiões llms/Runway verdes. READY dpl_3mFPMqCZwQP6cY86Wqqo4cKHKaxq; HTTP 200 no llms e destino, canonical e dois links ao Studio conferidos. Guias e demais páginas não alterados. Reserva encerrada. | Código ec47d9adee3f21921907c0618022ed3b1ac2f71a; lote 441338d1a7715e2d7b59bec12a93cdc2c6a25726 |
 | 11/11 07:26 −03:00 | Codex · Citações semana · dia 6. Filme padrão inglês corrige linha corrente H3, prazo, texto mensal e data; llms acompanha a recarga pública de assinantes sem mudar a oferta. READY dpl_8fkwQsrRsffQdpcTFRZntM7a3MRY, HTTP e Chrome desktop/mobile conferidos. Typecheck base/resultado e testes pertinentes verdes. Reserva encerrada; amanhã só medição final da missão, não ocupa arquivos de produto. | `e351ced17a3b2ffa3be123703d2cf32ddfdad5f3` (H3 `85586c9ee`, llms `d4fa21395`) |
