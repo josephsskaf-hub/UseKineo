@@ -19,7 +19,7 @@ import UgcVideo from '@/components/ugc/UgcVideo'
 import KidsCtaLink from '@/components/kidsCartoon/KidsCtaLink'
 import { KidsVendaCards } from '@/components/kidsCartoon/KidsVendaCards' // KINEO-KIDS-VENDA-2010 — piloto/pack/grátis (só com KIDS_SALES_LIVE; 16 línguas; sem promessa de renda)
 import { UGC_PAGE_CSS } from '@/components/ugc/UgcPages'
-import { KIDS_CARTOON_PAGES_LIVE, KIDS_CHARACTERS, KIDS_IDEAS } from '@/lib/kidsCartoon/kidsCartoon'
+import { KIDS_CARTOON_PAGES_LIVE, KIDS_CHARACTERS, KIDS_IDEAS, KIDS_CARTOON_DURATIONS, kidsDurationChip } from '@/lib/kidsCartoon/kidsCartoon'
 import { HOME_KIDS_CARD_CLIP, HOME_KIDS_CARD_CSS } from '@/lib/ui/homeKidsCard'
 import { KIDS_PRICES, KIDS_SALES_OPEN_FOR_PUBLIC, KIDS_VENDA_DURATION, KIDS_VIDEOS, kidsPriceLabel } from '@/lib/kidsVenda/kidsVenda' // KINEO-CARTOON-TRACAO-2210
 import { formatSettlementMoney, settlementAmountMinor } from '@/lib/settlementCurrency' // KINEO-CARTOON-TRACAO-2210
@@ -108,6 +108,7 @@ export function kidsPageCitation(lang: KidsLang) {
 // END KINEO-CARTOON-TRACAO-2210
 
 export function kidsPageCopy(lang: KidsLang) {
+  const durations = new Intl.ListFormat(lang, {type:'disjunction'}).format(KIDS_CARTOON_DURATIONS.map(String))
   const citation = kidsPageCitation(lang) // KINEO-CARTOON-TRACAO-2210
   if (lang === 'pt') {
     return {
@@ -121,7 +122,7 @@ export function kidsPageCopy(lang: KidsLang) {
       summaryHeading: 'O que é', summary: [citation.answer], // KINEO-CARTOON-TRACAO-2210
       stepsHeading: 'Em 3 passos', steps: [
         { title: 'Escolha o personagem', body: `${KIDS_CHARACTERS.map(ch => ch.name).join(', ')} — personagens próprios da Kineo, não de outro estúdio.` },
-        { title: 'Escreva a ideia', body: 'Uma linha basta ("aprende a dividir os brinquedos"), ou uma das 6 ideias prontas. Escolha a língua e 15 ou 35 s.' },
+        { title: 'Escreva a ideia', body: `Escreva uma frase ou escolha uma ideia pronta. Escolha o idioma e a duração de ${durations} s.` },
         { title: 'Gere o desenho', body: 'A história sai escrita para você ler e mudar o que quiser. Um botão faz o desenho ali mesmo, com o progresso e o download na mesma página.' },
       ],
       charsHeading: 'Os personagens', charsIntro: 'Cada um tem uma ficha fixa (aparência e roupa) que vai em toda cena. A IA ainda pode variar pequenos detalhes entre as cenas.',
@@ -148,7 +149,7 @@ export function kidsPageCopy(lang: KidsLang) {
     summaryHeading: 'What it is', summary: [citation.answer], // KINEO-CARTOON-TRACAO-2210
     stepsHeading: 'In 3 steps', steps: [
       { title: 'Pick the character', body: `${KIDS_CHARACTERS.map(ch => ch.name).join(', ')} — Kineo’s own characters, not another studio’s.` },
-      { title: 'Type the idea', body: 'One line is enough ("learns to share toys"), or one of 6 ready ideas. Choose the language and 15 or 35 s.' },
+      { title: 'Type the idea', body: `Write a line or pick a story idea. Choose a language and a length of ${durations} s.` },
       { title: 'Generate the cartoon', body: 'You read the written story first and change anything you like. One button makes the cartoon right there, with progress and the download on the same page.' },
     ],
     charsHeading: 'The characters', charsIntro: 'Each one has a fixed sheet (look and outfit) that goes into every scene. The AI can still vary small details between scenes.',
@@ -209,7 +210,10 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
               <KidsCtaLink className="kug-cta" campaign={campaign} placement="hero">{pt ? c.cta : 'Open the paid Cartoon editor'} <span aria-hidden="true">→</span></KidsCtaLink>
               <a className="kug-link" href="#how">{c.how}</a>
             </div>
-            <p className="kug-note">{pt ? c.note : <>Review the story before using paid Cartoon credits. 15 s · {creditCostForDuration('cinematic_ai', true, 15)} credits. 35 s · {creditCostForDuration('cinematic_ai', true, 35)} credits.</>}</p>
+            <p className="kug-note">
+              {pt ? 'Revise a história antes de usar os créditos do plano.' : 'Review the story before using paid Cartoon credits.'}{' '}
+              {KIDS_CARTOON_DURATIONS.map(d => kidsDurationChip(lang, d, creditCostForDuration('cinematic_ai', true, d))).join(' · ')}
+            </p>
             <p className="kug-reviewed">{c.reviewed} {PAGINAS_KIDS_REVIEWED_ISO}</p>
           </div>
           <figure className="kug-media" style={{ margin: 0 }}>

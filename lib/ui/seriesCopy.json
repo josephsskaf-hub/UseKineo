@@ -135,7 +135,8 @@
     "Checking available engines…": "Verificando os motores…",
     "Only Standard is available right now.": "Só o Standard está disponível no momento.",
     "Check Kling availability or choose Standard.": "Confira a disponibilidade do Kling ou escolha Standard.",
-    "Select an available length for this engine.": "Escolha uma duração disponível para este motor."
+    "Select an available length for this engine.": "Escolha uma duração disponível para este motor.",
+    "Kling 4.0 currently supports vertical 9:16 films without face reference photos.": "O Kling 4.0 aceita filmes verticais em 9:16 sem fotos de referência de rosto."
   },
   "es": {
     "Make your own character": "Crea tu personaje",
@@ -273,7 +274,8 @@
     "Checking available engines…": "Comprobando motores…",
     "Only Standard is available right now.": "Solo Standard está disponible ahora.",
     "Check Kling availability or choose Standard.": "Comprueba la disponibilidad de Kling o elige Standard.",
-    "Select an available length for this engine.": "Elige una duración disponible para este motor."
+    "Select an available length for this engine.": "Elige una duración disponible para este motor.",
+    "Kling 4.0 currently supports vertical 9:16 films without face reference photos.": "Kling 4.0 admite vídeos verticales en 9:16 sin fotos de referencia facial."
   },
   "de": {
     "Make your own character": "Eigene Figur erstellen",
@@ -411,7 +413,8 @@
     "Checking available engines…": "Modelle werden geprüft…",
     "Only Standard is available right now.": "Zurzeit ist nur Standard verfügbar.",
     "Check Kling availability or choose Standard.": "Prüfe die Verfügbarkeit von Kling oder wähle Standard.",
-    "Select an available length for this engine.": "Wähle eine verfügbare Länge für dieses Modell."
+    "Select an available length for this engine.": "Wähle eine verfügbare Länge für dieses Modell.",
+    "Kling 4.0 currently supports vertical 9:16 films without face reference photos.": "Kling 4.0 unterstützt Hochformat in 9:16 ohne Gesichtsreferenzen."
   },
   "fr": {
     "Make your own character": "Créer mon personnage",
@@ -549,7 +552,8 @@
     "Checking available engines…": "Vérification des moteurs…",
     "Only Standard is available right now.": "Seul Standard est disponible pour le moment.",
     "Check Kling availability or choose Standard.": "Vérifiez la disponibilité de Kling ou choisissez Standard.",
-    "Select an available length for this engine.": "Choisissez une durée disponible pour ce moteur."
+    "Select an available length for this engine.": "Choisissez une durée disponible pour ce moteur.",
+    "Kling 4.0 currently supports vertical 9:16 films without face reference photos.": "Kling 4.0 prend en charge les films verticaux 9:16 sans photo de référence du visage."
   },
   "it": {
     "Make your own character": "Crea il tuo personaggio",
@@ -687,6 +691,7 @@
     "Checking available engines…": "Verifica dei motori…",
     "Only Standard is available right now.": "Al momento è disponibile solo Standard.",
     "Check Kling availability or choose Standard.": "Verifica la disponibilità di Kling o scegli Standard.",
-    "Select an available length for this engine.": "Scegli una durata disponibile per questo motore."
+    "Select an available length for this engine.": "Scegli una durata disponibile per questo motore.",
+    "Kling 4.0 currently supports vertical 9:16 films without face reference photos.": "Kling 4.0 supporta film verticali in 9:16 senza foto di riferimento del volto."
   }
 }

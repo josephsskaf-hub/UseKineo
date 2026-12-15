@@ -103,7 +103,7 @@ export function chipsDoFilme(c: CaixaNaMoldura, advanced: ReturnType<typeof useF
               : <button key={o.key} type="button" className="cx-opcao cx-opcao-larga" disabled aria-disabled="true" data-studio-engine-paused={o.key}>{o.nome}<small>{o.aviso}</small></button>)}
         </div> : null}
         {c.motoresEstado === 'falhou' ? <p className="cx-nota-menu" role="status">{t('Only Standard is available right now.')}</p> : null}
-        {c.motor === 'hollywood' && kling4AoVivo(c.kling4) ? <p className="cx-nota-menu" data-kling4-film-limits="">{KLING4_PAID_COPY.limits}</p> : null}
+        {c.motor === 'hollywood' && kling4AoVivo(c.kling4) ? <p className="cx-nota-menu" data-kling4-film-limits="">{t(KLING4_PAID_COPY.limits)}</p> : null}
         {c.motores ? <p className="cx-nota-menu">{t('Review the cost on Generate.')}</p> : null}
       </div> },
     { id: 'mais', nome: 'Advanced setup', icone: ICONE.mais, valor: 'More', inline: true, aoAbrir: advanced.open, menu: () => advanced.panel },
