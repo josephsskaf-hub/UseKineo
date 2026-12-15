@@ -73,7 +73,7 @@ export type CoherenceV2Reading = {
 
 export type CoherenceV2Result = EvidenceAssessment & {
   version: string
-  prompt_layout?: 'omni_timed_15s_v1'
+  prompt_layout?: 'omni_timed_15s_v1' | 'omni_timed_parts_v1'
   score: number | null
   verdict: CoherenceVerdict | null
   idea_fidelity: number | null
@@ -153,21 +153,49 @@ function timedOmni15(scenes: CoherenceV2Scene[]): string[] | null {
   const rows = scenes[0].prompt.trim().split(/\r?\n/)
   const header = /^15-second vertical 9:16 film, ([2-6]) shots with hard cuts\./.exec(rows[0])
   if (!header || rows.length !== Number(header[1]) + 1) return null
+  return completeCuts(rows, 15) ? rows : null
+}
+
+function completeCuts(rows: string[], duration: number): boolean {
   let end = 0
   for (let i = 1; i < rows.length; i++) {
-    const shot = /^(\d{1,2})-(\d{1,2}) s \(shot ([1-6]), hard cut\):\s*\S/.exec(rows[i])
-    if (!shot || Number(shot[3]) !== i || Number(shot[1]) !== end || Number(shot[2]) <= end) return null
+    const shot = /^(\d{1,2})-(\d{1,2}) s \(shot ([1-9]|1[0-5]), hard cut\):\s*\S/.exec(rows[i])
+    if (!shot || Number(shot[3]) !== i || Number(shot[1]) !== end || Number(shot[2]) <= end) return false
     end = Number(shot[2])
   }
-  return end === 15 ? rows : null
+  return end === duration
+}
+
+// One recorded scene per submitted part. Reject partial, reordered or mixed plans.
+// No reconstruction from voiceover and no extra evaluation request.
+function timedParts(scenes: CoherenceV2Scene[]): string[][] | null {
+  const count = scenes.length
+  if (count !== 3 && count !== 4) return null
+  const parts: string[][] = []
+  let seconds = 0
+  let aspect = ''
+  for (const [i, scene] of scenes.entries()) {
+    if (scene.scene !== i + 1 || typeof scene.prompt !== 'string' || scene.prompt.length > 20000) return null
+    const rows = scene.prompt.trim().split(/\r?\n/)
+    const header = /^(\d{1,2})-second (vertical 9:16|widescreen 16:9) film \(Part (\d) of (\d)(?: of one continuous film, continuing seamlessly from Part (\d))?\), (\d{1,2}) shots? with hard cuts\./.exec(rows[0])
+    if (!header || Number(header[3]) !== i + 1 || Number(header[4]) !== count ||
+        (i ? Number(header[5]) !== i : header[5] !== undefined) || (aspect && header[2] !== aspect)) return null
+    const duration = Number(header[1])
+    if (duration < 3 || duration > 15 || rows.length !== Number(header[6]) + 1 || !completeCuts(rows, duration)) return null
+    aspect = header[2]
+    parts.push(rows)
+    seconds += duration
+  }
+  return seconds === (count === 3 ? 35 : 60) ? parts : null
 }
 
 /** One budget per submitted shot, including the final action. */
 export function sceneLinesV2(scenes: CoherenceV2Scene[]): string {
   const timed = timedOmni15(scenes)
+  const parts = timedParts(scenes)
   return scenes
-    .map((s) => {
-      const prompt = (timed ?? [stripFixedPrefix(s.prompt)])
+    .map((s, index) => {
+      const prompt = (timed ?? parts?.[index] ?? [stripFixedPrefix(s.prompt)])
         .map(row => row.replace(/\s+/g, ' ').slice(0, COHERENCE_V2_SCENE_CHARS))
         .join('\n')
       const disp = s.disposition && s.disposition !== 'accepted' ? ` | status=${s.disposition === 'rejected' ? 'REJECTED (this shot is MISSING from the film)' : s.disposition}` : ''
@@ -190,6 +218,7 @@ export function buildCoherenceV2Messages(input: CoherenceV2Input) {
     '"problems": [up to 4 short strings IN BRAZILIAN PORTUGUESE naming the specific mismatch and the scene, empty when none], "worst_scene": scene number or null when no scene is worse, "summary": one sentence IN BRAZILIAN PORTUGUESE (max 160 chars)}.'
   const user =
     (timedOmni15(input.scenes) ? 'The spoken line covers the entire clip. Compare all timed shots in sequence. For a mismatch, use the Scene number for worst_scene and describe the time range in problems.\n' : '') +
+    (timedParts(input.scenes) ? 'Each Scene is one part with a local clock starting at zero. Compare its spoken line to all timed shots in order. Cast descriptions identify possible characters, not actions. Check returning designs and props across parts. Report the Scene number and local time range for mismatches.\n' : '') +
     `ORIGINAL IDEA (${input.ideaSource}):\n"""${String(input.idea ?? '').slice(0, 4000)}"""\n\nNARRATION THE FILM USED:\n"""${String(input.narration ?? '').slice(0, 3000)}"""\n\n` +
     (input.scenes.length ? `SCENES (in order):\n${sceneLinesV2(input.scenes)}` : 'SCENES: not recorded (set narration_vs_scenes to null; the absence is not a defect).')
   return [
@@ -338,6 +367,7 @@ export async function scoreCoherenceV2(
     const readings = (await Promise.all(Array.from({ length: n }, () => one()))).filter((r): r is CoherenceV2Reading => r !== null)
     const result = combineReadingsV2(readings, { ideaSource: input.ideaSource, narration: input.narration, filmSeconds: input.filmSeconds ?? null, model, usd, ms: Date.now() - started, expectedReadings: Math.max(n, COHERENCE_V2_READINGS) })
     if (result && timedOmni15(input.scenes)) result.prompt_layout = 'omni_timed_15s_v1'
+    if (result && timedParts(input.scenes)) result.prompt_layout = 'omni_timed_parts_v1'
     return result
   } catch {
     return null

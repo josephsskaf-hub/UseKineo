@@ -11,6 +11,7 @@ import {
   type ModoOmniMultiBloco0612,
   type PlanoOmniMultiBloco0612,
   type ReferenciaOmni0612,
+  type CartoonCast,
 } from '@/lib/cinematic/omniMultiBloco0612'
 
 export { OMNI_MULTIBLOCO_0612, OMNI_MULTIBLOCO_0612_VERSAO }
@@ -127,6 +128,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
   narracaoCompleta: string
   estiloVisual?: string | null
   referencias?: readonly ReferenciaOmni0612[]
+  cartoon?: CartoonCast
   guias0812?: boolean
 }): EnsaioOmniMultiBloco0612 | null {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
@@ -140,6 +142,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
     narracaoCompleta: args.narracaoCompleta,
     estiloVisual: args.estiloVisual,
     referencias: args.referencias,
+    cartoon: args.cartoon,
     guias0812,
   })
   if (!plano) return null

@@ -386,7 +386,7 @@ import { KIDS_NARRATION_VERTICAL, kidsClaimField } from '@/lib/kidsCartoon/kidsC
 import { vozQueOComposeEscolhe } from '@/lib/vozDoFilmeCurto' // KINEO-DESENHO-SOM-2110 — a voz do desenho de 35 s assinada como a do 15 s
 import { KIDS_CARTOON_LIVE, comPersonagemInfantil, desenhoInfantilDoPedido, kidsCartoonOn } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 [TRAVA 8.2 — vai do fundador 20/10 "começa hoje"] — o desenho infantil 3D: estilo e personagem em TODA cena
 import { withBulldogTrio } from '@/lib/kidsCartoon/bulldogTrio'
-import { ancoraDaHistoria, elencoDoDesenho, travarDesenhoInfantil } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-LEO-0111 — o personagem escolhido é o protagonista de toda cena; objeto e cenário da história fixos
+import { ancoraDaHistoria, elencoDoDesenho, prefixoDoProtagonista, travarDesenhoInfantil } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-LEO-0111 — o personagem escolhido é o protagonista de toda cena; objeto e cenário da história fixos
 import { velocidadeFixadaParaMedir, falaCurtaSemEscala, velocidadeAssinadaNoClaim } from '@/lib/kling4TrialReserva1911' // KINEO-RESERVA-GRATIS-1911 (a) — o filme grátis de roteiro não literal também é medido antes de decidir
 import { sujeitoNoKling4, pedidoOriginalDoSujeito, sujeitoAparenciaLigada } from '@/lib/cinematic/sujeitoObrigatorio' // KINEO-K4-SUJEITO-0111 — o tema central do PEDIDO ORIGINAL (avião, criança com caneta 3D, vida sob o gelo) em pelo menos 1 cena do Kling 4, antes do POST pago; nunca lido do roteiro nem das pistas [Pexels]; v4: lido por UMA chamada semântica curta (falha segura); v5: só depois da reserva do teste
 import { PORTAO_DO_SUJEITO_1911, portaoDoSujeitoLigado, pedidoOriginalDoSujeito1911 } from '@/lib/cinematic/sujeitoObrigatorio' // KINEO-PORTAO-DO-SUJEITO-1911 (B1a)
@@ -4379,6 +4379,12 @@ ${prompt}`) } catch { return null } })()
     if (romanceAdulto.ativo) Object.assign(styleAnchor, forcePhotorealAnchor(styleAnchor, styleSuffix)) // KINEO-ROMANCE-ADULTO-2026-10-13 — romance é sempre fotorreal
     if (desenhoInfantil.ativo) Object.assign(styleAnchor, desenhoInfantil.estilo) // KINEO-BEBE-QUE-FALA-2010 — desenho infantil: o look 3D fixo (vence o texto) e, por ser desenhado, a estrada vira character_story
     if (qualidadeHerdada?.style) Object.assign(styleAnchor, qualidadeHerdada.style) // KINEO-QUALIDADE-TODOS-MOTORES-2910
+    // The resolved look and the validated catalog entry are server-side. A word in the idea cannot opt in.
+    const longCartoon = styleAnchor.look === 'animated3d' && (duration === 35 || duration === 60) && !privatePair
+      ? (desenhoInfantil.ativo
+          ? { lead: desenhoInfantil.personagem, foreground: prefixoDoProtagonista(desenhoInfantil.personagem) }
+          : {})
+      : undefined
     const visualLookOverride = explicitFilmLook && !qualidadeHerdada?.style && !desenhoInfantil.ativo ? styleAnchor.look : undefined
     if (visualLookOverride) {
       for (const segment of parsedScript.segments) segment.pexelsQuery = visualTextForFilmLook(segment.pexelsQuery, visualLookOverride)
@@ -8427,6 +8433,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         cenas: scenes.map((s, i) => ({ prompt: classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds })),
         narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
         estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
+        cartoon: longCartoon,
         ...(refsCartoonEnsaio0612?.length
           ? { referencias: refsCartoonEnsaio0612 }
           : herancaPersonagem0612?.referencias.length
@@ -9518,6 +9525,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
           estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
+          cartoon: longCartoon,
           referencias: portaCartoon0612?.ativa && desenhoInfantil.ativo && portaCartoon0612.usarFolhaPronta && portaCartoon0612.urlFolhaPronta
             ? referenciasCartoonParaBlocos0612({
                 protagonistaUrl: portaCartoon0612.urlFolhaPronta,

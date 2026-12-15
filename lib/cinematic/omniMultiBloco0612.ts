@@ -121,6 +121,25 @@ export interface ReferenciaOmni0612 {
   url: string
   tipo?: 'humano' | 'animal' | 'criatura'
   descricao?: string
+  identityOnly?: boolean
+}
+
+// A name alone cannot select a catalog guest. Mia may be a squirrel in this story.
+export interface CartoonCast {
+  lead?: { sheet: string; companions?: ReadonlyMap<string, string> }
+  foreground?: string
+}
+
+function cartoonIdentity(cast: CartoonCast, shots: PlanoCurtoDoBloco0612[]): string {
+  const names = new Set(shots.flatMap(shot => shot.prompt.match(/[\p{L}\p{M}]+/gu) ?? []))
+  const cards = cast.lead ? [cast.lead.sheet] : []
+  for (const [name, kind] of cast.lead?.companions ?? []) {
+    if (kind && names.has(name)) cards.push(name + ' = ' + kind)
+    if (cards.length === 3) break
+  }
+  return 'CARTOON CAST (design only, when seen). ' + (cards.length ? cards.join('. ') + '. ' : '') +
+    'Match each character’s species, age, face, markings, silhouette, palette, outfit and relative size across cuts. ' +
+    'Keep props with their owner until the story changes them. Never merge roles or show a missing friend before the reveal.'
 }
 
 export interface PlanoCurtoDoBloco0612 {
@@ -131,6 +150,7 @@ export interface PlanoCurtoDoBloco0612 {
 }
 
 export interface BlocoOmni0612 {
+  cartoon?: { identity: string; references: string; names: string[] }
   indice: number
   totalBlocos: number
   duration: number
@@ -273,7 +293,7 @@ export function vincularReferenciasNoPlano0612(
   natural0812 = false,
 ): string {
   const base = limpaEspaco(promptPlano)
-  if (!refs.length) return base
+  if (!refs.length || refs[0].identityOnly) return base
   const alvoTexto = `${fraseDaCena} ${base}`
   const citadas: Array<{ idx: number; nome: string }> = []
   for (let i = 0; i < Math.min(2, refs.length); i++) {
@@ -619,6 +639,7 @@ function distribuirCenas(
 }
 
 export function montarBlocosOmni0612(args: {
+  cartoon?: CartoonCast
   segundosAlvo: number
   aspecto?: string | null
   cenas: readonly CenaParaBlocoOmni0612[]
@@ -652,7 +673,11 @@ export function montarBlocosOmni0612(args: {
     cenasOriginais.every(c => typeof c.voiceover === 'string' && limpaEspaco(c.voiceover)) &&
     limpaEspaco(cenasOriginais.map(c => c.voiceover).join(' ')) === narracaoCompleta
   const lines = cenasOriginais.map(c => c.voiceover)
-  const visuals = cenasOriginais.map(c => c.prompt)
+  const cartoon = args.segundosAlvo === 35 || args.segundosAlvo === 60 ? args.cartoon : undefined
+  // Move only the automatic foreground prefix into conditional cast guidance.
+  const visuals = cenasOriginais.map(c => cartoon?.foreground
+    ? c.prompt.replace(cartoon.foreground.trim(), '').trim() || c.prompt
+    : c.prompt)
   const directed = directNarratedShots(visuals, lines, narracaoCompleta,
     !!args.referencias?.length || cenasOriginais.length !== args.cenas.length || cenasOriginais.some(c => !!c.stillUrl))
   const corrected = aligned ? reconcileShots(directed, lines) : directed
@@ -661,6 +686,7 @@ export function montarBlocosOmni0612(args: {
   const memory = aligned ? recurringTraits(cenasValidas.map(c => c.prompt), narracaoCompleta) : []
 
   const refs = (args.referencias ?? []).filter((r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url.trim()))
+    .map(r => cartoon ? { ...r, tipo: r.tipo ?? 'criatura' as const, identityOnly: true } : r)
   const orientacao = aspect === '16:9' ? 'widescreen 16:9' : 'vertical 9:16'
   const estilo = limpaEspaco(args.estiloVisual)
   const casa0812 = args.casaExata === true
@@ -757,11 +783,20 @@ export function montarBlocosOmni0612(args: {
       const ultimaAcao0912 = continuidade0912 ? resumoUltimaAcao0912(acaoPrimeiro0912 ? semEpocaNaFrente0912(ultimoPromptAnterior) : ultimoPromptAnterior) : null // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — a última AÇÃO, não o estilo do planejador
       cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${continuidade0912 ? semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)) : resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
     }
+    const cast = cartoon ? {
+      identity: cartoonIdentity(cartoon, planosCurtos),
+      references: '',
+      names: refs.map(r => nomePrincipalDaRef0612(r)?.completo ?? ''),
+    } : undefined
+    if (cast) cabecalhoPartes.push(cast.identity)
     if (refs.length > 0) {
       const listaRefs = refNatural0812
         ? refs.map((r, idx) => rotuloRefNaturalOmni0812(r, idx)).join('; ')
         : refs.map((r, idx) => rotuloRef(r, idx)).join('; ')
-      cabecalhoPartes.push(acaoPrimeiro0912 // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o equipamento da história (escafandro, macacão de voo) pode entrar e fica
+      if (cast) {
+        cast.references = 'REFERENCES: ' + listaRefs + '.'
+        cabecalhoPartes.push(cast.references)
+      } else cabecalhoPartes.push(acaoPrimeiro0912
         ? `REFERENCES: ${listaRefs}. ${OMNI_LONGO_REGRA_FIGURINO_0912}`
         : `REFERENCES: ${listaRefs}. Keep each reference's exact face, age, hair, headwear and outfit identical across every shot where it appears.`)
     }
@@ -774,7 +809,7 @@ export function montarBlocosOmni0612(args: {
       const continuo0812 = clausulaContinuoBlocoOmni0812(planosCurtos.length, { casaExata: casa0812, modo: modos0812.g3 })
       if (continuo0812) cabecalhoPartes.push(continuo0812)
       const heranca0812 = clausulaHerancaPersonagensOmni0812(refs, { casaExata: casa0812, modo: modos0812.g7 })
-      if (heranca0812) cabecalhoPartes.push(heranca0812)
+      if (!cast && heranca0812) cabecalhoPartes.push(heranca0812)
     }
 
     if (continuidade0912 && duracoes.length > 1 && b === duracoes.length - 1) cabecalhoPartes.push(OMNI_LONGO_CLAUSULA_DESFECHO_0912) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — desfecho na última Parte
@@ -803,6 +838,7 @@ export function montarBlocosOmni0612(args: {
         : { prompt: promptBloco, aspect_ratio: aspect, resolution: '720p', duration: duracao }
 
     blocos.push({
+      ...(cast && { cartoon: cast }),
       indice: b,
       totalBlocos: duracoes.length,
       duration: duracao,

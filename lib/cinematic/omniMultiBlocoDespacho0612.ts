@@ -14,6 +14,7 @@ import { pairShot } from '@/lib/kidsCartoon/pair1312'
 //   · Módulo PURO (sem banco, sem rede direta): 100% testável offline com mock submit.
 import {
   OMNI_MULTIBLOCO_0612,
+  OMNI_PROMPT_MAX_CHARS,
   OMNI_MULTIBLOCO_0612_VERSAO,
   omniMultiBlocoLigado,
   montarBlocosOmni0612,
@@ -21,6 +22,7 @@ import {
   type ModoOmniMultiBloco0612,
   type PlanoOmniMultiBloco0612,
   type ReferenciaOmni0612,
+  type CartoonCast,
 } from '@/lib/cinematic/omniMultiBloco0612'
 import { GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { blocosComStillDoProtagonista1112 } from '@/lib/cinematic/protagonistaPorStill1112' // KINEO-PROTAGONISTA-POR-STILL-1112
@@ -104,12 +106,42 @@ function erroHttp4xx(err: unknown): number | null {
   return null
 }
 
+type PlannedBlock = PlanoOmniMultiBloco0612['blocos'][number]
+
+// The director may correct actions, but cannot remove the cast or swap the image bindings.
+function reviewedPrompt(block: PlannedBlock, revision: string): string {
+  const cast = block.cartoon
+  if (!cast) return revision
+  const original = String(block.input.prompt)
+  const index = revision.indexOf('\n')
+  const header = revision.slice(0, index)
+  if (index < 0 || revision.length > OMNI_PROMPT_MAX_CHARS) return original
+  if (header.includes(cast.identity) && header.includes(cast.references)) return revision
+  const restored = original.split('\n', 1)[0] + revision.slice(index)
+  return restored.length <= OMNI_PROMPT_MAX_CHARS ? restored : original
+}
+
+function cartoonWithoutImages(prompt: string, cast: NonNullable<PlannedBlock['cartoon']>): string {
+  const names = ['first', 'second'].map((order, i) => {
+    const name = cast.names[i]
+    return name && /^[\p{L}\p{M} '’-]{1,36}$/u.test(name) ? name : 'the ' + order + ' character'
+  })
+  // Remove only the image binding, keeping the identity, ending and no-dialogue rules.
+  return prompt.replace(cast.references, '')
+    .replace(/the (?:person|animal|character) in the (first|second) reference image/gi,
+      (_, order: string) => names[order.toLowerCase() === 'first' ? 0 : 1])
+    .replace(/<IMAGE_REF_([01])>|@Image([12])\b/g,
+      (_, zero, one) => names[zero === undefined ? Number(one) - 1 : Number(zero)])
+    .trim()
+}
+
 /** Constrói fallback sem image_urls no próprio Gemini Omni (i2v com stillUrl aprovado, ou t2v) — NUNCA H3. */
 function fallbackBlocoSemRef0612(
   bloco: PlanoOmniMultiBloco0612['blocos'][number],
   stillUrl: string | null,
 ): { model: string; input: Record<string, unknown> } {
-  const promptLimpo = String(bloco.input.prompt ?? '')
+  const prompt = String(bloco.input.prompt ?? '')
+  const promptLimpo = bloco.cartoon ? cartoonWithoutImages(prompt, bloco.cartoon) : prompt
     .replace(/\s*REFERENCES:[^\n]*/g, '')
     .replace(/\s*CHARACTER CONTINUITY:[^\n]*/g, '')
     .replace(/the (?:person|animal|character) in the (?:first|second) reference image/gi, 'the main character')
@@ -153,6 +185,7 @@ export async function despacharOmniMultiBloco0612(args: {
   narracaoCompleta: string
   estiloVisual?: string | null
   referencias?: readonly ReferenciaOmni0612[]
+  cartoon?: CartoonCast
   guias0812?: boolean
   /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s); só a casa usa (chave 'internal') */
   palavrasPorSegundo?: number | null
@@ -174,6 +207,7 @@ export async function despacharOmniMultiBloco0612(args: {
     narracaoCompleta: args.narracaoCompleta,
     estiloVisual: args.estiloVisual,
     referencias: args.referencias,
+    cartoon: args.cartoon,
     guias0812: args.guias0812 === true,
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   })
@@ -197,7 +231,10 @@ export async function despacharOmniMultiBloco0612(args: {
         // KINEO-ESCRITA-EM-OBJETO-1112 — o juiz reescreve o pedido: a regra da escrita passa de novo no texto dele (idempotente), antes do protagonista guardar os originais
         const escritaDoJuiz1112 = rev.prompts.map((p) => escritaEmObjetoNoBloco1112(p, plano.costura.narracaoCompleta, { casaExata: args.casaExata }))
         escritaDoJuiz1112.forEach((r) => { escritaAposJuiz1112 = somaContagem1112(escritaAposJuiz1112, r.contagem) })
-        plano.blocos.forEach((b, i) => { b.input = { ...b.input, prompt: escritaDoJuiz1112[i].prompt }; if (typeof rev.narracoes[i] === 'string' && rev.narracoes[i].trim()) b.narracaoDoBloco = rev.narracoes[i] })
+        plano.blocos.forEach((b, i) => {
+          b.input = { ...b.input, prompt: reviewedPrompt(b, escritaDoJuiz1112[i].prompt) }
+          if (typeof rev.narracoes[i] === 'string' && rev.narracoes[i].trim()) b.narracaoDoBloco = rev.narracoes[i]
+        })
       }
       // KINEO-PROTAGONISTA-POR-STILL-1112 [CEO 11/12 16:01] — sem referência e com protagonista na Parte 1: o still do bloco 1 vira a referência dos blocos 2+
       const porStill = rev?.protagonista ? blocosComStillDoProtagonista1112(plano.blocos.map((b) => ({ model: b.model, input: b.input })), rev.protagonista, { casaExata: args.casaExata }) : null
