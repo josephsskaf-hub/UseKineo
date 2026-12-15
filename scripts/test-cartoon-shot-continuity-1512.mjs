@@ -17,8 +17,8 @@ const fromPlanner = (promptDoPedido, verbatimDoCliente2011 = false, idea, planSc
   runInNewContext(guard+'\nplannerShots', {cartoonShotPolicy, promptDoPedido, verbatimDoCliente2011,
     body:{original_idea:idea}, planScenes}, {timeout:1000})
 const plannerShots = fromPlanner('Tell a story about a fox.')
-assert.equal(plannerShots,'actionAndCostume')
-assert.equal(fromPlanner('A capybara finds a hatch.'),'actionAndCostume')
+assert.equal(plannerShots.costume,true)
+assert.equal(fromPlanner('A capybara finds a hatch.').costume,true)
 assert.equal(fromPlanner('Make a cartoon.',false,undefined,[{brollPrompt:'A fox with a green scarf.'}]),false)
 assert.equal(fromPlanner('Make a cartoon.',false,'[Pexels: a green scarf] Hi!'),false)
 assert.equal(fromPlanner('My own script.',true),false)
@@ -54,14 +54,30 @@ assert.ok(directed(original,words,{plannerShots:undefined})[3].includes(original
 const repeated = [original[0],original[2],'The fox wearing a green scarf closes the chest.']
 const kept = directed(repeated,[words[0],'The fox opens the chest.',words[2]])
 assert.deepEqual(kept.slice(1).map(s=>s.match(/(red|green) scarf/)[1]),['red','green','green'])
-for (const idea of ['A fox in a red scarf finds a chest. At the end the fox wears a green scarf and opens it.',
+for (const idea of ['A fox in a red scarf finds a chest. At the end the fox wears a green scarf.',
     'A raposa usa um cachecol verde.', 'Cambia a una bufanda verde.', 'Der Fuchs trägt einen grünen Schal.',
     'Le renard porte une écharpe verte.', 'She changes her outfit.', 'O coelho usa uma capa.']) {
   for (const source of [fromPlanner(idea),fromPlanner('Write a story.',false,idea)]) {
-    assert.equal(source,'action')
+    assert.equal(source.costume,false)
     assert.match(directed(original,words,{plannerShots:source})[3], /green scarf closes/)
   }
 }
+const explicit = 'A fox in a red scarf finds a chest. At the end the fox wears a green scarf and opens it.'
+for (const source of [fromPlanner(explicit),fromPlanner('Write a story.',false,explicit)]) {
+  assert.ok(directed(original,words,{plannerShots:source})[3].includes(original[2]))
+}
+for (const idea of ['Open the chest.', 'A raposa abre o baú.', 'Abrir el cofre.', 'Le renard ouvre le coffre.',
+    'Der Fuchs öffnet die Truhe.', 'Do not close the chest.', "Don't close it.", 'Ela não fecha o baú.',
+    'The fox opens and closes the chest.']) {
+  assert.match(directed(original,words,{plannerShots:fromPlanner(idea)})[3],/opens the chest/)
+}
+for (const [idea,motion,spoken] of [['Lift it.','lifts','lowers'],['Lower it.','lowers','lifts'],
+  ['Put down the key.','puts down','picks up'],['Pick up the key.','picks up','puts down'],['Close it.','closes','opens']]) {
+  const last = 'The fox '+motion+' the key.'
+  assert.ok(directed([...original.slice(0,2),last],[words[0],words[1],'The fox '+spoken+' the key.'],
+    {plannerShots:fromPlanner(idea)})[3].includes(last))
+}
+assert.match(directed(original,words,{plannerShots:fromPlanner('The fox closes the chest.')})[3],/closes the chest/)
 assert.match(directed([...original.slice(0,2),'The fox opens the blue chest.'],words)[3],/opens the blue chest/)
 for(const labels of [['**Story:**','**Final:**'],['**Story**:','**Final**:']]){
   const md=input.replace('Story:',labels[0]).replace('Final:',labels[1])

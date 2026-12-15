@@ -6,7 +6,7 @@
 // por plano. Fora desse formato, nada muda.
 import { recurringTraits, memoryForShots } from './visualMemory'
 import { doorRevealDirection, reconcileShots } from './omni15Continuity'
-import { alignCartoonShots } from './cartoonShotContinuity'
+import { alignCartoonShots, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
 export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v3'
@@ -49,7 +49,7 @@ export function semRotulosDeFalante0812(texto: string, rotulos: readonly string[
 export function falaSemRotuloLigada0812(ctx: { casaExata: boolean; falado?: boolean; modo?: ModoMotorGuia0812 }): boolean {
   return ctx.falado !== true && guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, ctx.casaExata)
 }
-export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; plannerShots?: false | 'action' | 'actionAndCostume'; falas?: readonly string[]; modos?: ModosOmni15_0812 }
+export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; plannerShots?: ReturnType<typeof cartoonShotPolicy>; falas?: readonly string[]; modos?: ModosOmni15_0812 }
 
 const LINHA_DO_PLANO_0812 = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/
 const limpa0812 = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -244,7 +244,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     .replace(/(?:@(?:Image|Video|Audio)\s*\d+|<IMAGE_REF_\d+>)/gi, 'reference'))
   const corpo = continuity ? reconcileShots(originais, falas) : originais
   if (continuity && fiel && ctx.plannerShots && ctx.look === 'animated3d') {
-    alignCartoonShots(corpo, falas, identidade && ctx.plannerShots === 'actionAndCostume')
+    alignCartoonShots(corpo, falas, identidade && ctx.plannerShots.costume, ctx.plannerShots.requested)
   }
   if (continuity) {
     // Only the resolved look reaches the model here, never raw user instructions.

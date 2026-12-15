@@ -76,17 +76,35 @@ function propInsert(s: string): string | undefined {
 // Author intent takes precedence even when the writer left it out of the
 // narration. Only the decision (never the brief) reaches the shot director.
 const clothingInBrief = new RegExp('\\b(?:' + clothing +
-  '|outfit|costume|wardrobe|clothes|clothing|wear\\w*|dress\\w*|scarves|uniform|hoodie|hood|colour|color|cor|farben?|change\\w*|swap\\w*' +
+  '|outfit|costume|wardrobe|clothes|clothing|wear\\w*|dress\\w*|scarves|uniform|hoodie|hood|beanie|cloak|parka|muffler|sciarpa|colour|color|cor|farben?|change\\w*|swap\\w*' +
   '|roupa|figurino|traje|fantasia|cachecol|lenco|gorro|chapeu|bone|capa|casaco|colete|coleira|mochila|jaqueta|sueter|bolsa|vest\\w*|muda\\w*|troca\\w*' +
   '|ropa|atuendo|disfraz|bufanda|panuelo|sombrero|gorra|abrigo|impermeable|chaleco|chaqueta|jersey|bolso|cambi\\w*' +
   '|vetement|tenue|echarpe|foulard|chapeau|casquette|manteau|gilet|collier|sac|veste|pull|cartable|habill\\w*' +
   '|kleid\\w*|schal|halstuch|hut|mutze|umhang|mantel|regenmantel|weste|halsband|rucksack|jacke|pullover|tasche|wechsel\\w*|farbe)(?:s|es)?\\b')
+// Requests can contain instructions and infinitives. They can veto an edit,
+// never trigger one. Keep these forms out of the affirmative narration grammar.
+const instructions = vocabulary([
+  'opens|open|opened|opening|abrir|abra|abrindo|abriendo|ouvrez|ouvrir|öffnen|öffne|auf',
+  'closes|close|closed|closing|shut|fechar|feche|fechando|cerrar|cierre|cerrando|fermer|fermez|schließen|schließe|zu',
+  'lifts|lift|lifted|lifting|raise|raises|levanta|levantar|erguer|elevar|soulever|heben',
+  'lowers|lower|lowered|lowering|abaixar|baixar|bajar|abaisser|senken',
+  'picks up|pick up|picked up|picking up|recolher|pegar|recoger|ramasser|aufheben',
+  'puts down|put down|putting down|deixar|soltar|dejar|déposer|ablegen',
+])
 export function cartoonShotPolicy(request: unknown, original: unknown, literal: boolean, plan: readonly unknown[]) {
   if (literal !== false || !Array.isArray(plan) || plan.length || typeof request !== 'string' || !request.trim() ||
       (original != null && typeof original !== 'string')) return false
   const brief = [request, original].filter(Boolean).join('\n')
   if (scriptVisualMarkers(brief).length) return false
-  return clothingInBrief.test(normalize(brief)) ? 'action' as const : 'actionAndCostume' as const
+  const text = normalize(brief).replace(/\s+/g, ' ')
+  // A negative instruction may exclude the narrated action itself.
+  if (/\b(?:no|not|never|without|nao|nunca|sem|sin|ne|pas|jamais|sans|nicht|nie|ohne|kein\w*)\b|n['’]t\b/.test(text)) return false
+  const requested = new Set<string>()
+  for (const word of text.match(/\b(?:pick(?:s|ed|ing)? up|put(?:s|ting)? down|[a-z]+)\b/g) ?? []) {
+    const verb = verbs.get(word) ?? instructions.get(word)
+    if (verb) requested.add(verb)
+  }
+  return { costume: !clothingInBrief.test(text), requested }
 }
 
 type Outfit = { actor: string; garment: string; color: string }
@@ -109,7 +127,7 @@ function isolatedDrift(visuals: readonly string[], lines: readonly string[], out
   return diverging === 1
 }
 
-export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean): void {
+export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean, requested: ReadonlySet<string>): void {
   if (shots.length < 2 || shots.length > 6 || shots.length !== speech.length || speech.some(s => !s.trim())) return
   // Carry an outfit only across a proven single-object cutaway. Any other
   // intervening beat (including an exchange or change of clothes) resets it.
@@ -131,7 +149,7 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
         items.get(spoken[6]) !== item || spoken[5] !== qualifier) continue
 
     const verb = verbs.get(spoken[4])
-    if (verb && verb === opposites.get(motion)) {
+    if (verb && verb === opposites.get(motion) && !requested.has(motion)) {
       shots[i] = shots[i].replace(new RegExp(' ' + motion + ' ', 'i'), ' ' + verb + ' ')
     }
     if (!identity || !garment) continue
