@@ -26,14 +26,15 @@ export function Icon({name}:{name:keyof typeof paths}) {
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
 }
 
-export function Header({onClose}:{onClose?:()=>void}) {
+export function Header({onClose,nav}:{onClose?:()=>void; nav?:ReactNode}) {
   return <header className="ko-header">
     <div className="ko-logo">
+      {nav && <a className="ko-home" href="/" aria-label="Kineo home"/>}
       <svg aria-hidden="true" width="23" height="31" viewBox="0 0 23 31"><path fill="currentColor" d="M9 1h6L8 14h14L10 30h-2l6-12H1Z"/></svg>
       Kineo<span>Originals</span>
     </div>
-    {onClose ? <button type="button" className="ko-round" aria-label="Close Originals" onClick={onClose}><Icon name="close"/></button> :
-      <span className="ko-lock"><Icon name="lock"/> Unlisted</span>}
+    {nav ?? (onClose ? <button type="button" className="ko-round" aria-label="Close Originals" onClick={onClose}><Icon name="close"/></button> :
+      <span className="ko-lock"><Icon name="lock"/> Unlisted</span>)}
   </header>
 }
 
@@ -151,8 +152,8 @@ function Cinema({src,poster,kind,title,watch,change}:{
   </section>
 }
 
-export function RoomLayout({story,title,src,poster,onClose,children}:{
-  story:Story; title:string; src:string; poster?:string; onClose?:()=>void; children:ReactNode
+export function RoomLayout({story,title,src,poster,onClose,nav,children}:{
+  story:Story; title:string; src:string; poster?:string; onClose?:()=>void; nav?:ReactNode; children:ReactNode
 }) {
   const [watch,setWatch]=useState(false)
   useEffect(()=>{
@@ -162,7 +163,7 @@ export function RoomLayout({story,title,src,poster,onClose,children}:{
     return ()=>{document.body.style.overflow=overflow}
   },[watch])
   return <div className="ko-room" data-kind={story.kind} data-host={!!onClose} data-theatre={watch}>
-    {!watch && <Header onClose={onClose}/>}
+    {!watch && <Header onClose={onClose} nav={nav}/>}
     <div className="ko-layout">
       <Cinema src={src} poster={poster} kind={story.kind} title={title} watch={watch} change={setWatch}/>
       <section className="ko-panel" style={watch?{visibility:'hidden'}:undefined}>{children}</section>

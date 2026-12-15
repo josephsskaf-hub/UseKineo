@@ -247,3 +247,22 @@
 @media (prefers-reduced-motion:reduce) {
   .ko-room *,.ko-room *::before,.ko-room *::after { animation:none!important; transition:none!important }
 }
+
+.ko-room .ko-logo {position:relative}
+.ko-room .ko-home {position:absolute; inset:-7px 0}
+.ko-room .ko-switch {display:flex; align-items:center; gap:2px; padding:4px; background:#0b1420ba; border:1px solid #ffffff45; border-radius:50px}
+.ko-room .ko-switch a {font:800 15px/1 var(--sans); padding:13px 22px; color:#fff; text-decoration:none; border-radius:50px}
+.ko-room .ko-switch a[aria-current=page] {color:#121923; background:var(--cream)}
+.ko-room .ko-under {display:flex;justify-content:center;gap:18px;align-items:center;color:var(--muted);font-size:14px;margin-top:-8px}
+.ko-room .ko-under button {display:flex;align-items:center;gap:6px;font-size:inherit;font-weight:700;border:none;color:var(--cream);background:none;min-height:40px;padding:0}
+.ko-room .ko-under svg {width:15px}
+.ko-error a {color:inherit;text-decoration:underline}
+@media (max-width:680px) {
+  .ko-room .ko-switch {padding:3px}
+  .ko-room .ko-switch a {font-size:12px;padding:11px 13px}
+  .ko-room .ko-under {font-size:12.5px;margin-top:-4px}
+}
+@media (max-width:374px) {
+  .ko-logo:has(.ko-home) span {letter-spacing:.08em; padding-left:7px; margin-left:7px;font-size:9px}
+  .ko-room .ko-switch a {padding-inline:9px}
+}

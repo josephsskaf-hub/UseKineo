@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
-import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
-import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
-import { KIDS_CARTOON_DEFAULT_DURATION } from '@/lib/kidsCartoon/kidsCartoon'
+import { guestDraft } from './guestDraft'
+export { guestDraft } from './guestDraft'
 import { sameChoices, tally, viewerIdea, type Story, type HostScreening, type Screening } from '@/lib/originals/story'
 import { StoryExport } from './StoryExport'
 import { Header, Icon, RoomLayout, Choices } from './Screening'
@@ -150,22 +148,6 @@ export function Invite({film,name,story,src,poster,edit}:Props) {
       <Host film={film} name={name} story={story} src={src} poster={poster} edit={edit} close={close}/>
     </dialog>}
   </>
-}
-
-// The new creator gets just the chosen public direction. No parent identifiers,
-// private cast, source title or token enter the new draft, URL or analytics.
-export function guestDraft(story:Story,index:number,actor:string|null|undefined) {
-  const text = viewerIdea(story,index)
-  let query:URLSearchParams
-  if (story.kind==='film') {
-    query = saveGuestFilmDraft({ text, duration:TRIAL_FREE_FILM_SECONDS,aspect:'9:16',language:'auto',engine:'seedance',verbatim:false,dialogue:null },sessionStorage)
-  } else {
-    const id=crypto.randomUUID()
-    if (!saveCartoonReturn(id,actor,{idea:text,ideaId:null,character:'lumi',duration:KIDS_CARTOON_DEFAULT_DURATION,language:'en',captions:true,stage:'idle',script:'',caption:''})) throw new Error('Storage unavailable')
-    query=new URLSearchParams({volta:'1',draft:id})
-  }
-  query.set('intent_campaign','originals_'+story.kind)
-  return '/create/'+story.kind+'?'+query
 }
 
 export function GuestScreening() {
