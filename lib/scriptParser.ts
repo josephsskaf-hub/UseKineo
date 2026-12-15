@@ -757,7 +757,15 @@ export function screenplaySpeechOnly(raw: string): string | null {
   return junto ? junto : null
 }
 
+// An English beat label attached to a visual cue belongs to that cue. Remove
+// it before splitting, so it never becomes speech at the end of the prior shot.
+// Keep the raw source and marker offsets intact for the script editor.
+function withoutMarkedBeatLabels(text: string): string {
+  return text.replace(/^[ \t]*(?:Story|Final)[ \t]*:[ \t]*(?=\[[ \t]*pexels[ \t]*[:–-][ \t]*[^\s\]\r\n][^\]\r\n]*\])/gim, '')
+}
+
 function cleanNarration(raw: string, lenient = false, roteiroDeCinema = true, cenaDeDialogo = contaFalasDePersonagem(raw) >= 2): string { // KINEO-PARCEIRO-EYEBIBLE-1410
+  raw = withoutMarkedBeatLabels(raw)
   // KINEO-ROTEIRO-DE-CINEMA-2026-09-03: regra 5 primeiro (fala rotulada manda
   // em tudo); sem rotulo de fala, so o preambulo do assistente sai do topo.
   const base = roteiroDeCinema
@@ -894,7 +902,7 @@ export function scriptVisualMarkers(text: string): Array<{ start: number; end: n
 }
 
 export function parseUserScript(raw: string, preserveSceneLines = false): ParsedScript {
-  const text = (raw ?? '').toString()
+  const text = withoutMarkedBeatLabels((raw ?? '').toString())
   const speed = parseSpeed(text)
 
   // Push #241 — pair each marker with the narration that FOLLOWS it.
