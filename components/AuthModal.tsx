@@ -1,4 +1,6 @@
 'use client'
+import LastUsed from '@/components/auth/LastUsed'
+import { rememberEmailLogin } from '@/lib/auth/lastSignIn'
 import { useAccountCopy } from '@/components/auth/useGuestReturn'
 import { useAppleLogin } from '@/components/auth/useAppleLogin'
 import { accountError } from '@/lib/auth/accountWords'
@@ -97,7 +99,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
     trackCheckoutAuthStep('method_selected', 'auth_modal', destination, 'email')
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) {
         const lowered = error.message.toLowerCase()
         const isCreds =
@@ -107,6 +109,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
         setLoading(false)
         return
       }
+      if (data?.session) rememberEmailLogin()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed. Please try again.'
       setError(msg)
@@ -179,6 +182,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
     const currentSession = data?.session ?? (await supabase.auth.signInWithPassword({ email, password })
       .catch(() => null))?.data?.session
     if (currentSession) {
+      rememberEmailLogin()
       // Fire welcome email (non-blocking — never fails signup)
       fetch('/api/send-welcome', {
         method: 'POST',
@@ -332,7 +336,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
               <form onSubmit={tab === 'login' ? handleLogin : handleSignup} className="flex flex-col gap-4">
                 <div>
                   <label htmlFor="studio-access-email" className="block text-xs font-bold mb-2 uppercase tracking-wider" style={{ color: 'var(--muted2)' }}>
-                    {words('email')}
+                    {words('email')}<LastUsed method="email" />
                   </label>
                   <input
                     id="studio-access-email" autoComplete="email" autoCapitalize="none" spellCheck={false}

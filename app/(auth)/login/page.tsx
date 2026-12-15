@@ -1,4 +1,6 @@
 'use client'
+import LastUsed from '@/components/auth/LastUsed'
+import { rememberEmailLogin } from '@/lib/auth/lastSignIn'
 import { useAccountCopy, useGuestReturn } from '@/components/auth/useGuestReturn'
 import { useAppleLogin } from '@/components/auth/useAppleLogin'
 import { accountError } from '@/lib/auth/accountWords'
@@ -139,7 +141,10 @@ export default function LoginPage() {
         setLoading(false)
         return
       }
-      if (data.session) bindHomeFilmPasswordLogin(destination, data.session.user.id)
+      if (data.session) {
+        rememberEmailLogin()
+        bindHomeFilmPasswordLogin(destination, data.session.user.id)
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed. Please try again.'
       setError(msg)
@@ -282,7 +287,7 @@ export default function LoginPage() {
                   className="block text-[12px] font-bold mb-2 uppercase tracking-wider"
                   style={{ color: 'var(--muted2)' }}
                 >
-                  {words('email')}
+                  {words('email')}<LastUsed method="email" />
                 </label>
                 <input
                   id="login-email" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email"

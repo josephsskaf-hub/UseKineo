@@ -16,10 +16,12 @@ const anchor = (id, route, source, owner = null, time = earlier) => ({
 })
 let landings = [anchor(a, '/story-videos?discard=private', 'chatgpt'), anchor(b, '/pricing', 'bing.com')]
 const inserts = [], jar = new Map()
-let tab = a, user, failRead = false
+let tab = a, user, failRead = false, session = null, hint
 const cookies = { get: k => jar.has(k) ? { value: jar.get(k) } : undefined }
 const doc = { set cookie(value) { const [k, v] = value.split(';')[0].split('='); jar.set(k, v) } }
-const response = () => ({ cookies: { delete: k => jar.delete(k), set() {} } })
+const response = () => ({ cookies: { delete: k => jar.delete(k), set(k,v,options) {
+  if (k === 'kineo_last_login') hint = { value: v, options }
+} } })
 let selects = 0
 const admin = { from(table) {
   assert.equal(table, 'events')
@@ -38,7 +40,8 @@ const admin = { from(table) {
 const fake = {
   'next/server': { NextResponse: { json: response, redirect: response } }, 'next/headers': { cookies: ()=>cookies },
   '@supabase/supabase-js': {createClient:()=>admin},
-  '@/lib/supabase/server': {createClient:()=>({auth:{exchangeCodeForSession:async()=>({data:{user},error:null}),getUser:async()=>({data:{user}})}})},
+  '@/lib/supabase/server': {createClient:()=>({auth:{exchangeCodeForSession:async()=>({data:{user,session},error:null}),getUser:async()=>({data:{user}})}})},
+  '@/lib/auth/guestAccess': {revokeGuestSessionsOnce:async()=>{}},
   '@/lib/create/homeFilmSignupReceipt': {homeFilmDraftFromPath:()=>null},
   '@/lib/authRedirect': {resolveAuthRedirect:s=>s || '/',normalizeInternalRedirect:s=>s},
   '@/lib/growth/ideiaPousaNoStudio': {destinoDaIdeia:s=>s,ideiaFoiParaOStudio:()=>false,trechoDaIdeia:()=>null},
@@ -135,6 +138,26 @@ try {
     await oauth(callback.toString())
     assert.equal(inserts.at(-1).metadata.intent_campaign, expected)
   }
+  assert.equal(hint, undefined, 'a user without an authenticated session must not set a hint')
+  session = {}
+  for (const provider of ['google','azure','apple','email']) {
+    user = { ...newUser('returning'), app_metadata:{provider}, created_at:earlier }
+    await oauth(pinUrl())
+    assert.equal(hint.value, provider)
+    assert.equal(hint.options.path, '/')
+    assert.equal(hint.options.sameSite, 'lax')
+    assert.equal(hint.options.secure, true)
+    assert.equal(hint.options.maxAge, 30 * 86400)
+  }
+  user = { ...user, identities: [
+    {provider:'email',last_sign_in_at:earlier}, {provider:'google',last_sign_in_at:signupTime} ] }
+  await oauth(pinUrl())
+  assert.equal(hint.value,'google', 'a linked identity can differ from the primary provider')
+  user.identities[0].last_sign_in_at=signupTime
+  await oauth(pinUrl())
+  assert.equal(hint.options.maxAge,0,'ambiguous identity clears a stale hint')
+  assert.equal(hint.value,'')
+  session = null
   const count=inserts.length;user=null;await email(bridge.pinSignupLanding());assert.equal(inserts.length,count)
 } finally { Date.now=oldNow }
 const read = f=>fs.readFileSync(f,'utf8')

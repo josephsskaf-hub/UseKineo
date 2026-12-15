@@ -1,5 +1,7 @@
 // Reviewed interface copy. Positions follow the menu locales below. No user text is translated.
 const words = {
+  lastUsed: ['Last used','Último usado','Último usado','Zuletzt genutzt','Dernier accès','Ultimo usato'],
+  lastBrowser: ['Last sign-in method on this browser','Último método de acesso neste navegador','Último método de acceso en este navegador','Zuletzt verwendete Anmeldemethode in diesem Browser','Dernière méthode de connexion sur ce navigateur','Ultimo metodo di accesso in questo browser'],
   play: ['Play','Reproduzir','Reproducir','Abspielen','Lire','Riproduci'],
   pause: ['Pause','Pausar','Pausar','Pause','Pause','Pausa'],
   oauth: ['Sign-in was interrupted. Try again or use email.','Entrada interrompida. Tente de novo ou use seu e-mail.','Se interrumpió el acceso. Inténtalo de nuevo o usa tu correo.','Anmeldung unterbrochen. Versuche es erneut oder per E-Mail.','Connexion interrompue. Réessayez ou utilisez votre e-mail.','Accesso interrotto. Riprova o usa l’email.'],

@@ -1,4 +1,5 @@
 'use client'
+import LastUsed from '@/components/auth/LastUsed'
 import { useAccountCopy } from '@/components/auth/useGuestReturn'
 
 
@@ -64,7 +65,7 @@ export default function GoogleSignInButton({ redirectTo, onError, onSelect, labe
       type="button"
       onClick={handleClick}
       disabled={loading}
-      className="w-full rounded-xl py-3 px-4 font-bold text-sm transition-all flex items-center justify-center gap-3"
+      className="relative w-full rounded-xl py-3 px-4 font-bold text-sm transition-all flex items-center justify-center gap-3"
       style={{ background: 'transparent', color: 'var(--text)', border: '1px solid var(--border2)', opacity: loading ? 0.7 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}
     >
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
@@ -86,6 +87,7 @@ export default function GoogleSignInButton({ redirectTo, onError, onSelect, labe
         />
       </svg>
       <span>{loading ? words('connecting') : label ?? (words('with') + ' Google')}</span>
+      <LastUsed method="google" />
     </button>
   )
 }

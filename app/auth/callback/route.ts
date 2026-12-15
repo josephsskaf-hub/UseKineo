@@ -1,3 +1,4 @@
+import { callbackMethod, LAST_LOGIN_COOKIE, LAST_LOGIN_AGE } from '@/lib/auth/lastSignIn'
 import { removeIncompleteBusinessAgentTag } from '@/lib/growth/landingUtmAllowlist'
 import { HOME_FILM_CALLBACK_COOKIE, homeFilmDraftFromPath } from '@/lib/create/homeFilmSignupReceipt'
 import { NextResponse } from 'next/server'
@@ -227,6 +228,14 @@ export async function GET(request: Request) {
 
       const dest = `${origin}${destinationPath}`
       const response = NextResponse.redirect(dest)
+      if (data.session && data.user) {
+        try {
+          const method = callbackMethod(data.user)
+          response.cookies.set(LAST_LOGIN_COOKIE, method ?? '', {
+            path: '/', sameSite: 'lax', secure: origin.startsWith('https:'), maxAge: method ? LAST_LOGIN_AGE : 0,
+          })
+        } catch { /* The optional hint must never interrupt a successful sign-in. */ }
+      }
       const landingCookie = signupLandingCookie(searchParams.get('landing_pin'))
       if (landingCookie) response.cookies.delete(landingCookie)
       const filmDraft = homeFilmDraftFromPath(destinationPath)

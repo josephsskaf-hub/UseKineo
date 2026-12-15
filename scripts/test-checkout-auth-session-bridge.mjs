@@ -187,6 +187,7 @@ const siteNovoSplit = loadTs('lib/siteNovoSplit0812.ts', {
 })
 const internalAccounts = loadTs('lib/internalAccounts.ts')
 const callbackModule = loadTs('app/auth/callback/route.ts', {
+  '@/lib/auth/lastSignIn': loadTs('lib/auth/lastSignIn.ts'),
   '@/lib/growth/landingUtmAllowlist': landingUtmAllowlist,
   '@/lib/growth/signupLandingSession': loadTs('lib/growth/signupLandingSession.ts', { './checkoutAuthSessionBridge': bridge }),
   '@/lib/create/homeFilmSignupReceipt': filmReceipt,

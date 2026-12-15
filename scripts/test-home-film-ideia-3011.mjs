@@ -219,6 +219,7 @@ async function passwordLogin(source, reply, storage, destination = target) {
     trackCheckoutAuthStep: name => result.tracked.push(name), trackSignupSource: () => result.tracked.push('first_touch'),
     destinoDaIdeia: passwordJourney.tab.m('lib/growth/ideiaPousaNoStudio').destinoDaIdeia,
     bindHomeFilmPasswordLogin: passwordReader.bindHomeFilmPasswordLogin,
+    rememberEmailLogin: () => { result.rememberedEmail = true },
     email:'fixture@example.invalid',password:'synthetic-only',
     supabase:{auth:{signInWithPassword:async()=>{result.calls++;return reply()}}},
     window:{location:{assign: href => result.arrival=href}},
@@ -244,10 +245,12 @@ for (const [reply,error] of [
   assert.equal(failed.error,error)
   assert.equal(failed.loading,false)
   assert.equal(failed.arrival,undefined)
+  assert.equal(failed.rememberedEmail,undefined)
   assert.deepEqual(failed.tracked,['method_selected'])
   assert.equal(shelf.get(passwordKey),pendingPassword)
 }
 const existing = await passwordLogin(currentLogin,signIn('account-a'),originatingTab)
+assert.equal(existing.rememberedEmail,true)
 assert.equal(homeFilmDraftFromPath(existing.arrival),passwordId)
 assert.equal(new URL(existing.arrival,'https://local.invalid').searchParams.get('intent_campaign'),'nav_door')
 assert.deepEqual(existing.tracked,['method_selected','first_touch','completed'])

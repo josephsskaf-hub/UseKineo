@@ -1,4 +1,6 @@
 'use client'
+import LastUsed from '@/components/auth/LastUsed'
+import { rememberEmailLogin } from '@/lib/auth/lastSignIn'
 import { useAccountCopy, useGuestReturn } from '@/components/auth/useGuestReturn'
 import { useAppleLogin } from '@/components/auth/useAppleLogin'
 import { accountError } from '@/lib/auth/accountWords'
@@ -489,6 +491,7 @@ export default function SignupPage() {
       return
     }
 
+    rememberEmailLogin()
     fetch('/api/send-welcome', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -823,7 +826,7 @@ export default function SignupPage() {
                       className="block text-[12px] font-bold mb-2 uppercase tracking-wider"
                       style={{ color: 'var(--muted2)' }}
                     >
-                      {words('email')}
+                      {words('email')}<LastUsed method="email" />
                     </label>
                     <input
                       id="signup-email" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email"

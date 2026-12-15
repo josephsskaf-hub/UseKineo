@@ -1,4 +1,5 @@
 'use client'
+import LastUsed from '@/components/auth/LastUsed'
 import { useAccountCopy } from '@/components/auth/useGuestReturn'
 
 
@@ -44,7 +45,7 @@ export default function MicrosoftSignInButton({ redirectTo, onError, onSelect, l
       type="button"
       onClick={handleClick}
       disabled={loading}
-      className="w-full rounded-xl py-3 px-4 font-bold text-sm transition-all flex items-center justify-center gap-3"
+      className="relative w-full rounded-xl py-3 px-4 font-bold text-sm transition-all flex items-center justify-center gap-3"
       style={{ background: 'transparent', color: 'var(--text)', border: '1px solid var(--border2)', opacity: loading ? 0.7 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}
     >
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -54,6 +55,7 @@ export default function MicrosoftSignInButton({ redirectTo, onError, onSelect, l
         <rect x="8.5" y="8.5" width="7.5" height="7.5" fill="#FFB900" />
       </svg>
       <span>{loading ? words('connecting') : label ?? (words('with') + ' Microsoft')}</span>
+      <LastUsed method="azure" />
     </button>
   )
 }

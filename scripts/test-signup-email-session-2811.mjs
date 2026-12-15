@@ -39,6 +39,7 @@ async function submit(response) {
   const form = { language: 'de',
     email: 'test@example.invalid', password: 'offline-test',
     bindHomeFilmEmailSignup() {},
+    rememberEmailLogin() { result.remembered = true },
     supabase: { auth: { signInWithPassword: async () => ({data:{session:null}}), signUp: async input => {
       result.requests.push(input)
       if (response instanceof Error) throw response
@@ -56,6 +57,7 @@ async function submit(response) {
     organicHandoffRef: { current: null }, trackSignupSource() {},
   }
   await vm.runInNewContext(compiled + '\nhandleSignup({preventDefault(){}})', form)
+  assert.equal(!!result.remembered, !!response?.data?.session && !response.error)
   assert.equal(result.requests.length, 1)
   assert.equal(result.requests[0].options.data.ui_language, 'de')
   assert.equal(new URL(result.requests[0].options.emailRedirectTo).searchParams.get('next'), destination)

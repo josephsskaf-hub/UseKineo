@@ -79,3 +79,12 @@
 @media(min-width:768px) and (max-width:900px){
   .min-h-screen:has(>.k-entry){--auth-page-bottom:2rem}
 }
+
+/* The same small hint fits the provider border and the email label. */
+.auth-last-used {
+  display:inline-flex; align-items:center; gap:4px; white-space:nowrap; vertical-align:middle;
+  font:700 11px/1.25 var(--font-manrope,Arial),sans-serif; text-transform:none; letter-spacing:normal;
+  padding:2px 8px; border-radius:99px; color:#512e07; background:#ffe1ac;
+}
+button > .auth-last-used { position:absolute; inset-block-start:-8px; inset-inline-end:12px }
+label > .auth-last-used { margin-inline-start:9px }
