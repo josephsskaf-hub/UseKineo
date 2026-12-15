@@ -5,17 +5,22 @@ import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const load = createOfflineLoader({globals:{ AbortController, setTimeout, clearTimeout }})
-const { parseUserScript, stripScriptMarkers, scriptVisualMarkers } = load('lib/scriptParser.ts')
+const { parseUserScript, stripScriptMarkers } = load('lib/scriptParser.ts')
+const { cartoonShotPolicy } = load('lib/cinematic/cartoonShotContinuity.ts')
 const { cenasDoPlano, montarRoteiroDoPlano } = load('lib/growth/planoDoFilme.ts')
 const { geminiDoGratis0212 } = load('lib/cinematic/geminiNaEsteira2511.ts')
 const { aplicarOmni15Nota95_0812: direct } = load('lib/cinematic/omni15Nota95_0812.ts')
 const route = readFileSync('app/api/generate-video-cinematic/route.ts','utf8').replace(/\r/g,'')
 const guard = route.match(/const plannerShots = [^\n]+\n[^\n]+\n[^\n]+/)?.[0]
 assert.ok(guard)
-const fromPlanner = (promptDoPedido, verbatimDoCliente2011 = false) => runInNewContext(guard+'\nplannerShots',
-  {scriptVisualMarkers, promptDoPedido, verbatimDoCliente2011}, {timeout:1000})
+const fromPlanner = (promptDoPedido, verbatimDoCliente2011 = false, idea, planScenes = []) =>
+  runInNewContext(guard+'\nplannerShots', {cartoonShotPolicy, promptDoPedido, verbatimDoCliente2011,
+    body:{original_idea:idea}, planScenes}, {timeout:1000})
 const plannerShots = fromPlanner('Tell a story about a fox.')
-assert.equal(plannerShots,true)
+assert.equal(plannerShots,'actionAndCostume')
+assert.equal(fromPlanner('A capybara finds a hatch.'),'actionAndCostume')
+assert.equal(fromPlanner('Make a cartoon.',false,undefined,[{brollPrompt:'A fox with a green scarf.'}]),false)
+assert.equal(fromPlanner('Make a cartoon.',false,'[Pexels: a green scarf] Hi!'),false)
 assert.equal(fromPlanner('My own script.',true),false)
 assert.equal(fromPlanner(undefined),false)
 assert.equal(fromPlanner('   '),false)
@@ -49,6 +54,14 @@ assert.ok(directed(original,words,{plannerShots:undefined})[3].includes(original
 const repeated = [original[0],original[2],'The fox wearing a green scarf closes the chest.']
 const kept = directed(repeated,[words[0],'The fox opens the chest.',words[2]])
 assert.deepEqual(kept.slice(1).map(s=>s.match(/(red|green) scarf/)[1]),['red','green','green'])
+for (const idea of ['A fox in a red scarf finds a chest. At the end the fox wears a green scarf and opens it.',
+    'A raposa usa um cachecol verde.', 'Cambia a una bufanda verde.', 'Der Fuchs trägt einen grünen Schal.',
+    'Le renard porte une écharpe verte.', 'She changes her outfit.', 'O coelho usa uma capa.']) {
+  for (const source of [fromPlanner(idea),fromPlanner('Write a story.',false,idea)]) {
+    assert.equal(source,'action')
+    assert.match(directed(original,words,{plannerShots:source})[3], /green scarf closes/)
+  }
+}
 assert.match(directed([...original.slice(0,2),'The fox opens the blue chest.'],words)[3],/opens the blue chest/)
 for(const labels of [['**Story:**','**Final:**'],['**Story**:','**Final**:']]){
   const md=input.replace('Story:',labels[0]).replace('Final:',labels[1])

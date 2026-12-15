@@ -235,7 +235,8 @@ import { POST as escritorMarcadoDoGenerateScript } from '@/app/api/generate-scri
 import { looksLikeInstruction } from '@/lib/momentumTopic'
 // KINEO-CAPACITY-2026-08-08 — teto GLOBAL diário de renders de IA (disjuntor).
 import { checkAiRenderDailyCap, AI_RENDER_CAP_MESSAGE } from '@/lib/aiRenderCircuitBreaker'
-import { parseUserScript, scriptVisualMarkers } from '@/lib/scriptParser'
+import { parseUserScript } from '@/lib/scriptParser'
+import { cartoonShotPolicy } from '@/lib/cinematic/cartoonShotContinuity'
 import { condensarRoteiroDaIa1112, cabeNasGuardasCurtas1112, IA_ESTRUTURA_SEM_RECUSA_1112_EVENTO, IA_ESTRUTURA_SEM_RECUSA_1112_VERSAO } from '@/lib/cinematic/iaEstruturaSemRecusa1112' // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
 import { temMarcaDeBusca, REGRA_DA_PISTA } from '@/lib/cinematic/pistaNaoManda' // KINEO-PISTA-NAO-MANDA-0411
 import { REGRA_DA_PISTA_CLIMA_2511 } from '@/lib/cinematic/pistaNaoManda' // KINEO-PLANO-SEM-LUGAR-2511 (A)
@@ -9311,9 +9312,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const casa0812K4 = typeof casaExata0212 !== 'undefined' && casaExata0212 === true // KINEO-MOTORES-GUIAS-0812 (typeof: fatias dos guardiões)
       // A structured visual or a literal script can be authored or edited by the customer.
       // Check the submitted request before server-side writing. Unknown origin opts out.
-      const plannerShots = typeof verbatimDoCliente2011 === 'boolean' && !verbatimDoCliente2011 &&
-        typeof promptDoPedido === 'string' && !!promptDoPedido.trim() &&
-        typeof scriptVisualMarkers === 'function' && scriptVisualMarkers(promptDoPedido).length === 0
+      const plannerShots = typeof cartoonShotPolicy === 'function' && typeof promptDoPedido === 'string' &&
+        typeof body !== 'undefined' && typeof verbatimDoCliente2011 === 'boolean' && typeof planScenes !== 'undefined' &&
+        cartoonShotPolicy(promptDoPedido, body.original_idea, verbatimDoCliente2011, planScenes)
       const ru = e.timing?.referenciaUnica
       // [revisora 25/11, para todos] o nome do cabeçalho ("<IMAGE_REF_0> is …") passa pela MESMA limpeza de nomes de obra que o texto dos planos (timing.papelVisual2411,
       // aplicada em buildKling4TrialInput): nome de obra vira o papel, nome comum fica igual (a nota 10 continua byte a byte)

@@ -49,7 +49,7 @@ export function semRotulosDeFalante0812(texto: string, rotulos: readonly string[
 export function falaSemRotuloLigada0812(ctx: { casaExata: boolean; falado?: boolean; modo?: ModoMotorGuia0812 }): boolean {
   return ctx.falado !== true && guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, ctx.casaExata)
 }
-export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; plannerShots?: boolean; falas?: readonly string[]; modos?: ModosOmni15_0812 }
+export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; plannerShots?: false | 'action' | 'actionAndCostume'; falas?: readonly string[]; modos?: ModosOmni15_0812 }
 
 const LINHA_DO_PLANO_0812 = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/
 const limpa0812 = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -243,7 +243,9 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   const falas = (ctx.falas ?? []).map(value => limpa0812(value)
     .replace(/(?:@(?:Image|Video|Audio)\s*\d+|<IMAGE_REF_\d+>)/gi, 'reference'))
   const corpo = continuity ? reconcileShots(originais, falas) : originais
-  if (continuity && fiel && ctx.plannerShots === true && ctx.look === 'animated3d') alignCartoonShots(corpo, falas, identidade)
+  if (continuity && fiel && ctx.plannerShots && ctx.look === 'animated3d') {
+    alignCartoonShots(corpo, falas, identidade && ctx.plannerShots === 'actionAndCostume')
+  }
   if (continuity) {
     // Only the resolved look reaches the model here, never raw user instructions.
     const style = ctx.look === 'animated3d' ? 'stylized 3D animation' : ctx.look === 'anime' ? 'anime' : ctx.look === 'illustration' ? 'illustration' : null

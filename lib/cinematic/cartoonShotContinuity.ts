@@ -1,6 +1,7 @@
 import { FRASE_ACAO_ATE_O_FIM } from '../acaoAteOFim3011'
 import { FRASE_DO_FINAL } from '../kling4PlanoFinal'
 import { PLANOS_DO_FILME_GRATIS } from './cenaKling4'
+import { scriptVisualMarkers } from '../scriptParser'
 
 // Cartoon 3D, narrated 15 s. Resolve only an explicit contradiction between a
 // narration beat and its paired shot. Never paste narration, names or commands
@@ -70,6 +71,22 @@ function subject(s: string) {
 function propInsert(s: string): string | undefined {
   const match = insert.exec(s)
   return match ? items.get(match[2]) : undefined
+}
+
+// Author intent takes precedence even when the writer left it out of the
+// narration. Only the decision (never the brief) reaches the shot director.
+const clothingInBrief = new RegExp('\\b(?:' + clothing +
+  '|outfit|costume|wardrobe|clothes|clothing|wear\\w*|dress\\w*|scarves|uniform|hoodie|hood|colour|color|cor|farben?|change\\w*|swap\\w*' +
+  '|roupa|figurino|traje|fantasia|cachecol|lenco|gorro|chapeu|bone|capa|casaco|colete|coleira|mochila|jaqueta|sueter|bolsa|vest\\w*|muda\\w*|troca\\w*' +
+  '|ropa|atuendo|disfraz|bufanda|panuelo|sombrero|gorra|abrigo|impermeable|chaleco|chaqueta|jersey|bolso|cambi\\w*' +
+  '|vetement|tenue|echarpe|foulard|chapeau|casquette|manteau|gilet|collier|sac|veste|pull|cartable|habill\\w*' +
+  '|kleid\\w*|schal|halstuch|hut|mutze|umhang|mantel|regenmantel|weste|halsband|rucksack|jacke|pullover|tasche|wechsel\\w*|farbe)(?:s|es)?\\b')
+export function cartoonShotPolicy(request: unknown, original: unknown, literal: boolean, plan: readonly unknown[]) {
+  if (literal !== false || !Array.isArray(plan) || plan.length || typeof request !== 'string' || !request.trim() ||
+      (original != null && typeof original !== 'string')) return false
+  const brief = [request, original].filter(Boolean).join('\n')
+  if (scriptVisualMarkers(brief).length) return false
+  return clothingInBrief.test(normalize(brief)) ? 'action' as const : 'actionAndCostume' as const
 }
 
 type Outfit = { actor: string; garment: string; color: string }
