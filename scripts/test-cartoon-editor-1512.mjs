@@ -9,6 +9,9 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const load = createOfflineLoader({globals:{ AbortController, setTimeout, clearTimeout }})
 const k = load('lib/kidsCartoon/kidsCartoon.ts')
 const { protectEditorCartoon15 } = load('lib/kidsCartoon/editorContinuity.ts')
+const { fichaSoOndeCita } = load('lib/cinematic/fichaSoOndeCita3011.ts')
+const { cenasDoElenco, promptDoStillComFolhaAjuste } = load('lib/cinematic/personagemAjuste.ts')
+const { garantirFichasNoPrompt } = load('lib/cinematic/elencoTrava.ts')
 const { voiceModeFields } = load('lib/cinematic/filmVoice2511.ts')
 const { buildKling4TrialInput } = load('lib/kling4Trial.ts')
 const { deriveStyleAnchor, deriveStoryCharacter } = load('lib/cinematic/sceneStyle.ts')
@@ -31,6 +34,19 @@ const budget = route.match(/const tetoAnimal0112 = [^\n]+/)[0]
 const animalLoop = route.split('\n').find(s=>s.includes('kling4Prompts[i] = planoSoDeBichos('))
 assert.ok(animalLoop && route.indexOf(budget) > end && route.indexOf(budget) < route.indexOf('kling4[i] = planoSoDeBichos('))
 const wrapAnimalShots = new Script(budget+'\n'+animalLoop)
+const routeLine = fragment => {
+  const found=route.split('\n').filter(s=>s.includes(fragment))
+  assert.equal(found.length,1,fragment)
+  return found[0]
+}
+const paidSheetPass = new Script(ts.transpile([
+  routeLine('const fichaDoPlano15 ='),
+  routeLine('ps[c.indice] = garantirFichasNoPrompt('),
+  routeLine('const cenasTravaP = cenasDoElenco('),
+  routeLine('classicScenePrompts[c.indice] = garantirFichasNoPrompt('),
+  routeLine('const fichasDaCena ='),
+  'for (const c of cenasTravaP) stills.push(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), "9:16"))',
+].join('\n'),{target:ts.ScriptTarget.ES2022}))
 
 function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},plan=[],look='animated3d',enabled=true,captions=false,animals=false}={}) {
   const script=lines.join(' ')
@@ -50,23 +66,41 @@ function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},p
     return animals ? planoSoDeBichos(wrapped) : wrapped
   })
   const anchor=k.ancoraDaHistoria(script+' '+actions[0])
-  const context={ classicScenePrompts, scenes, styleAnchor, body, duration, planScenes:plan, desenhoInfantil:drawing, editorCartoon15Ativo:false,
+  const context={ classicScenePrompts, scenes, styleAnchor, body, duration, planScenes:plan, desenhoInfantil:drawing, editorCartoon15:null,
     historiaIngles:script, primeiroPlano:actions[0], ancoraDesenho:anchor, travarDesenhoInfantil:k.travarDesenhoInfantil,
     verbatimDoCliente2011:body.script_mode==='verbatim', protectEditorCartoon15:enabled?protectEditorCartoon15:undefined }
   step.runInNewContext(context)
   assert.equal(JSON.stringify(body),approved)
   assert.deepEqual(scenes.map(s=>s.voiceover),lines)
   if(animals) for(const shot of classicScenePrompts) assert.equal(shot.split(FRASE_SO_BICHOS_0112).length,2)
-  return {prompts:classicScenePrompts,styleAnchor,lead:drawing.personagem,lines,animals,editorCartoon15Ativo:context.editorCartoon15Ativo}
+  return {prompts:classicScenePrompts,styleAnchor,lead:drawing.personagem,lines,animals,editorCartoon15Ativo:!!context.editorCartoon15,editorCartoon15:context.editorCartoon15}
 }
 
-function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativo},source) {
+function paidInput(input) {
+  const {prompts,lines,lead,styleAnchor,editorCartoon15}=input
+  const elenco=k.elencoDoDesenho(lead,[])
+  const original=JSON.stringify(elenco)
+  const textos=lines.map(fala=>({fala,marcador:''}))
+  const pass=planos=>fichaSoOndeCita({planos,elenco,textos,roteiro:lines.join(' '),umRosto:true,acrescentarSer:false}).planos
+  const shots=fichaSoOndeCita({planos:prompts,elenco,textos,roteiro:lines.join(' '),umRosto:true})
+  const framed=eixosDoFilmeGratis(shots.planos,styleAnchor)
+  const ps=[...framed], stills=[]
+  paidSheetPass.runInNewContext({editorCartoon15,scenes:textos.map(x=>({voiceover:x.fala})),cenasDoElenco,
+    ps,classicScenePrompts:framed,stills,garantirFichasNoPrompt,promptDoStillComFolhaAjuste,
+    elencoP:elenco,elencoDoEnsaio1311:elenco,presenca2511:null,folhaDe:new Map([[lead.name,'https://example.invalid/sheet.jpg']]),
+    fichaCortada1311:{indices:new Set(shots.relato.sem_ficha.map(x=>x.plano-1))}})
+  assert.deepEqual(ps,framed,'dry run and paid branch disagree')
+  assert.equal(JSON.stringify(elenco),original)
+  assert.equal(stills.length,lines.length)
+  return {...input,framed,stills,pass}
+}
+
+function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativo,framed=eixosDoFilmeGratis(prompts,styleAnchor),pass},source) {
   const timing={voiceovers:lines,wordsPerSecond:2.4,clipSeconds:15}
-  const framed=eixosDoFilmeGratis(prompts,styleAnchor)
   const kling4Prompts=framed.map((s,i)=>promptDaCenaKling4(animals ? semFraseSoDeBichos0112(s) : s,styleAnchor,i,true,{contaDaCasa:false}))
   wrapAnimalShots.runInNewContext({kling4Prompts,editorCartoon15Ativo,soBichos0112:animals,semGente0112:false,
     planoSoDeBichos,TETO_COM_A_FRASE_3011,KLING4_PROMPT_MAX})
-  const short=planosComAcaoAteOFim(kling4Prompts,timing)
+  const short=planosComAcaoAteOFim(pass ? pass(kling4Prompts) : kling4Prompts,timing)
   const still='https://example.invalid/first.jpg'
   const wire=buildKling4TrialInput(short,source==='still'?[still]:[],timing)
   const reference=source==='reference'
@@ -112,6 +146,12 @@ console.log('Missing action in previous input · '+missingBefore+'/'+count)
 
 const actions=scenario('Lumi')
 const lines=['Lumi finds a chest.', 'A key glitters.', 'Lumi closes the chest.']
+for(const animals of [false,true]) {
+  const paid=paidInput(prepare(lines,actions,{animals}))
+  const shots=renderInput(paid,'still')
+  assert.ok(!shots[1].includes('Lumi')&&shots[1].includes('Only the brass key'))
+  assert.match(shots[2],/Lumi closes the chest/)
+}
 // If the customer changes their mind, the final version wins over the initial idea.
 for (const [spoken,visual] of [['opens','closes'],['closes','opens'],['lifts','lowers'],['lowers','lifts'],
   ['picks up','puts down'],['puts down','picks up']]) {
@@ -147,6 +187,15 @@ for (const uncertain of ['Lumi never closes the chest.', 'Fynn closes the chest.
 }
 const other=prepare(lines,[...actions.slice(0,2),'Fynn opens the chest.'])
 assert.match(other.prompts[2],/Fynn opens the chest/)
+const compatible=prepare(lines,[...actions.slice(0,2),'Lumi holds the chest.'])
+assert.match(compatible.prompts[2],/Lumi holds the chest/)
+for (const [said,seen,expected] of [['opened','closes','opens'],['closed','opens','closes'],['shuts','opens','closes'],
+  ['pegou','puts down','picks up'],['pousou','picks up','puts down']]) {
+  const key=expected.includes(' ')
+  const p=prepare([...lines.slice(0,2),'Lumi '+said+(key?' a chave.':' the chest.')],
+    [...actions.slice(0,2),'Lumi '+seen+(key?' the key.':' the chest.')])
+  assert.ok(renderInput(p,'text')[2].includes('Lumi '+expected+' the '+(key?'key':'chest')))
+}
 const bird=prepare(lines,['Lumi finds a chest.', 'A bird flies away.',actions[2]])
 assert.ok(bird.prompts[1].includes(bird.lead.sheet))
 const guest=prepare(['Lumi finds a chest.', 'Fynn, a dragon, joins Lumi.', 'Lumi closes the chest.'],
@@ -156,14 +205,32 @@ assert.match(guest.prompts[1], /Keep distinct designs: Fynn = /)
 const dressed=['Tico wearing a red scarf finds a chest.', 'Tico wearing a green scarf opens the chest.',
   'Tico wearing a green scarf closes the chest.']
 for(const edit of [dressed[1],'Tico changes into a green scarf.', 'Tico puts on a green scarf.']) {
-  const p=prepare([dressed[0],edit,'Tico closes the chest.'],dressed,{id:'tico'})
-  for(const view of [p.prompts,renderInput(p,'text')]) {
-    assert.match(view[0], /red scarf/)
-    for(const shot of view.slice(1)) {
-      assert.match(shot,/green scarf/)
-      assert.doesNotMatch(shot,/red scarf/)
+  for(const animals of [false,true]) {
+    const p=paidInput(prepare([dressed[0],edit,'Tico closes the chest.'],dressed,{id:'tico',animals}))
+    const guest={nome:'Lumi',canonica:'Lumi wearing a red scarf'}
+    assert.equal(p.editorCartoon15.sheetFor(1,guest),guest)
+    for(const view of [p.prompts,p.framed,p.stills,...['text','still','reference'].map(source=>renderInput(p,source))]) {
+      assert.match(view[0], /red scarf/)
+      for(const shot of view.slice(1)) {
+        assert.match(shot,/green scarf/)
+        assert.doesNotMatch(shot,/red scarf/)
+      }
+      assert.match(view[1],/opens the chest/)
+      assert.match(view[2],/closes the chest/)
     }
   }
+}
+const interrupted=prepare([dressed[0], 'Tico wears a green scarf.', 'Fynn flies away.', 'Tico closes the chest.'],
+  [dressed[0], dressed[1], 'Fynn flies away.',dressed[2]],{id:'tico'})
+assert.match(interrupted.prompts[1],/green scarf/)
+assert.match(interrupted.prompts[3],/red scarf/)
+assert.doesNotMatch(interrupted.prompts[3],/green scarf/)
+const opening=paidInput(prepare(['Tico wears a green scarf.', 'Fynn flies away.', 'Tico closes the chest.'],
+  [dressed[0], 'Fynn flies away.',dressed[2]],{id:'tico'}))
+for(const view of [opening.stills,renderInput(opening,'still')]) {
+  assert.match(view[2],/green scarf/)
+  assert.doesNotMatch(view[2],/red scarf/)
+  assert.match(view[2],/closes the chest/)
 }
 const unchanged=prepare([dressed[0],lines[1],'Tico closes the chest.'],
   [dressed[0],actions[1],dressed[2]],{id:'tico'})

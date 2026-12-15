@@ -23,14 +23,14 @@ const medium = (s: string) => /^Film visual medium: [^.]*\.\s*/.exec(s)?.[0] ?? 
 // In the dedicated editor "verbatim" protects the approved narration. The
 // pictures are still generated unless the author supplied visual instructions.
 // Never guess which beat owns an edit after a split, merge, trim or translation.
-export function protectEditorCartoon15(shots: readonly string[], input: EditorInput): readonly string[] {
+export function protectEditorCartoon15(shots: readonly string[], input: EditorInput) {
   const { seconds, literal, voice, approved, original, plan, lines, lead, anchor } = input
   if (seconds !== 15 || !literal || voice !== 'narrator' || typeof approved !== 'string' ||
       !Array.isArray(plan) || plan.length || (original != null && typeof original !== 'string') ||
       shots.length < 1 || shots.length > 6 || shots.length !== lines.length ||
-      lines.some(s => typeof s !== 'string' || !s.trim()) || spaces(lines.join(' ')) !== spaces(approved)) return shots
+      lines.some(s => typeof s !== 'string' || !s.trim()) || spaces(lines.join(' ')) !== spaces(approved)) return null
   if ([approved, original].some(s => typeof s === 'string' &&
-      (scriptVisualMarkers(s).length || /[\[\]{}<>@]|https?:|(?:^|\s)(?:camera|visual|shot|scene|b-roll|cena|plano|imagem|imagem de apoio|image)\s*\d*\s*:/i.test(s)))) return shots
+      (scriptVisualMarkers(s).length || /[\[\]{}<>@]|https?:|(?:^|\s)(?:camera|visual|shot|scene|b-roll|cena|plano|imagem|imagem de apoio|image)\s*\d*\s*:/i.test(s)))) return null
 
   // Strip only known server wrappers for matching. A stock foreground paragraph
   // was taking the entire short prompt allowance before a single action fit.
@@ -63,14 +63,21 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     if (!clean || at < 0 || at !== body.lastIndexOf(clean)) return { header, guests, before:'', core:body, after:'' }
     return { header, guests, before:body.slice(0,at), core:clean, after:body.slice(at+clean.length) }
   })
-  if (split.some(s => !s)) return shots
+  if (split.some(s => !s)) return null
   const beats = alignEditorBeats(split.map(s => s!.core), lines, lead.name)
-  return split.map((part, i) => {
+  // An outfit explicitly established at the opening can itself be the story
+  // anchor. After a cut, fall back to that opening design for this lead only.
+  const opening = beats[0].outfit
+  const episodeOutfit = opening && opening.description === anchor.objeto ? opening : undefined
+  const changedSheets = new Map<number, string>()
+  const prompts = split.map((part, i) => {
     const { header, guests, before, after } = part!
-    const { visual, onlyObject, outfit } = beats[i]
+    const { visual, onlyObject } = beats[i]
+    const outfit = beats[i].outfit ?? episodeOutfit
     if (onlyObject && !guests) return header + before + visual + after
     // A deliberate wardrobe choice is local to this shot, never to the catalog.
     const sheet = outfit ? lead.sheet.replace(outfit.pattern, outfit.description) : lead.sheet
+    if (sheet !== lead.sheet) changedSheets.set(i, sheet)
     const lock = outfit && anchor.nucleoObjeto === outfit.garment
       ? fraseDaAncora({ ...anchor, objeto: null }) ?? '' : continuity
     const pose = 'Lead character: ' + sheet + '. '
@@ -78,4 +85,12 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     const core = visual + (extra ? (/[.!?]$/.test(visual) ? ' ' : '. ') + extra : '')
     return header + pose + before + (after.startsWith(',') ? core.replace(/\.$/, '') : core) + after
   })
+  // The paid path adds character sheets again after the camera pass. Apply
+  // only our own per-shot replacement and leave guests and unrelated sheets alone.
+  function sheetFor<T extends { nome: string; canonica: string }>(index: number, actor: T): T {
+    const sheet = changedSheets.get(index)
+    return sheet && actor.nome === lead.name && actor.canonica === lead.sheet
+      ? { ...actor, canonica: sheet } : actor
+  }
+  return { prompts, sheetFor }
 }

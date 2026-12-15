@@ -8107,7 +8107,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < classicScenePrompts.length; i++) { try { classicScenePrompts[i] = planoComCloseSemMarca0112(classicScenePrompts[i]) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — close de relógio, placa ou documento: "Unbranded, no text, no letters."
     // KINEO-DESENHO-LEO-0111 — desenho infantil: o ÚLTIMO toque antes do dry-run, do still e do clipe — o personagem escolhido NA FRENTE de toda cena
     // KINEO-DESENHO-LEO-0111 — (o esquilo é no máximo coadjuvante), sem a cláusula "No people", e o objeto + cenário da história repetidos (a luva listrada não vira vermelha, o outono não vira neve).
-    let editorCartoon15Ativo = false
+    let editorCartoon15: ReturnType<typeof protectEditorCartoon15> = null
     if (desenhoInfantil.ativo) { // KINEO-DESENHO-LEO-0111
       const contextoDesenho = `${prompt} ${scenes.map((s) => s.voiceover ?? '').join(' ')}` // KINEO-DESENHO-LEO-0111 — a MESMA string do elenco/época: a tradução já memoizada, zero chamada nova
       const historiaIngles = (await contextoDoFiltro(contextoDesenho).catch(() => null)) ?? contextoDesenho // KINEO-DESENHO-LEO-0111 — o original + a tradução em inglês (a âncora lê as palavras em inglês)
@@ -8115,18 +8115,17 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const ancoraDesenho = ancoraDaHistoria(`${historiaIngles} ${primeiroPlano}`) // KINEO-DESENHO-LEO-0111
       for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = travarDesenhoInfantil(classicScenePrompts[i], { personagem: desenhoInfantil.personagem, ancora: ancoraDesenho, historia: `${historiaIngles} ${primeiroPlano}` }) // KINEO-DESENHO-LEO-0111
       if (typeof protectEditorCartoon15 === 'function' && duration === 15 && styleAnchor.look === 'animated3d') {
-        const protectedShots = protectEditorCartoon15(classicScenePrompts, {
+        editorCartoon15 = protectEditorCartoon15(classicScenePrompts, {
           seconds: duration, literal: verbatimDoCliente2011, voice: (body as { voice_mode?: unknown }).voice_mode,
           approved: body.prompt, original: body.original_idea, plan: planScenes,
           lines: scenes.map(s => s.voiceover ?? ''), lead: desenhoInfantil.personagem, anchor: ancoraDesenho,
         })
-        if (protectedShots !== classicScenePrompts) {
-          editorCartoon15Ativo = true
-          classicScenePrompts.splice(0, classicScenePrompts.length, ...protectedShots)
-        }
+        if (editorCartoon15) classicScenePrompts.splice(0, classicScenePrompts.length, ...editorCartoon15.prompts)
       }
       console.log(`[cinematic] KINEO-DESENHO-LEO: protagonista=${desenhoInfantil.personagem.name} em ${classicScenePrompts.length} cena(s) · objeto=${ancoraDesenho.objeto ?? '-'} · cenário=${ancoraDesenho.cenario ?? '-'} · estação=${ancoraDesenho.estacao ?? '-'}`) // KINEO-DESENHO-LEO-0111
     } // KINEO-DESENHO-LEO-0111
+    const editorCartoon15Ativo = !!editorCartoon15
+    const fichaDoPlano15 = (i: number, f: FichaDePersonagem) => editorCartoon15?.sheetFor(i, f) ?? f
     // Leave room for the image reference added later by buildKling4TrialInput.
     // Otherwise the optional anatomy reminder can push the no-text rule out.
     const tetoAnimal0112 = editorCartoon15Ativo ? TETO_COM_A_FRASE_3011 : KLING4_PROMPT_MAX
@@ -8299,7 +8298,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const ancoraNoEnsaio = (wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? null : 'seedance') !== null && CINEMATIC_ANCHOR_ENABLED
         const elencoDoEnsaio1311 = elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311) // KINEO-FICHA-POR-PLANO-2011 [rv21] — o ensaio segue a rota: o mesmo elenco da folha
         if (qualidadeFilme.gerarFolha && ancoraNoEnsaio && !estrelaAtiva && elencoDoEnsaio1311.length > 0) {
-          for (const c of cenasDoElenco(ps, scenes.map((s) => s.voiceover ?? ''), elencoDoEnsaio1311)) if (c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice)) ps[c.indice] = garantirFichasNoPrompt(ps[c.indice], elencoDoEnsaio1311.filter((f) => c.nomes.includes(f.nome)))
+          for (const c of cenasDoElenco(ps, scenes.map((s) => s.voiceover ?? ''), elencoDoEnsaio1311)) if (c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice)) ps[c.indice] = garantirFichasNoPrompt(ps[c.indice], elencoDoEnsaio1311.filter((f) => c.nomes.includes(f.nome)).map(f => fichaDoPlano15(c.indice, f)))
           etapas.push('trava_da_folha_sem_ancoras_lidas')
         }
         const kling4 = kling4TrialCandidate ? ps.map((p, i) => promptDaCenaKling4(p, styleAnchor, i, true, { contaDaCasa: contaDaCasaExata2511(user.email) })) : null
@@ -8866,13 +8865,13 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (ralasP.length > 0) { const lidas = await Promise.all(ralasP.map((f) => lerAncorasDaFolha(f, folhaDe.get(f.nome) as string).then((a) => fichaIdade1911 ? ancorasComIdadeDoTexto(a, idadeEscritaDoNome(idadesEscritas1911, f.nome)) : a))); /* KINEO-FICHA-IDADE-ESCRITA-1911 — B1(b) */ const paresAncora: Array<[string, string]> = []; ralasP.forEach((f, k) => { const nova = fichaComAncoras(f, lidas[k]); const i = elencoP.findIndex((e) => e.nome === f.nome); if (nova.canonica !== f.canonica && i >= 0) { paresAncora.push([f.canonica, nova.canonica]); elencoP[i] = nova; ancorasLidasP.push(f.nome) } }); if (paresAncora.length > 0) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = trocarFichaNoPrompt(classicScenePrompts[i], paresAncora) } // KINEO-ELENCO-TRAVA-0311
       // KINEO-ELENCO-TRAVA-0311 — (a) TODA cena com personagem leva a ficha travada no prompt do still E do clipe (a cena 2 da menina saiu sem ela: cenas_com_ficha_no_prompt [1,3])
       const cenasTravaP = cenasDoElenco(classicScenePrompts, scenes.map((s) => s.voiceover ?? ''), elencoP, false, presenca2511 /* KINEO-QUEM-APARECE-2511 */) // KINEO-ELENCO-TRAVA-0311 — todas as cenas (cenasP para no teto de stills)
-      for (const c of cenasTravaP) if (c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice) /* KINEO-FICHA-POR-PLANO-2011 [rv21]: o plano cortado fica cortado */) classicScenePrompts[c.indice] = garantirFichasNoPrompt(classicScenePrompts[c.indice], elencoP.filter((f) => c.nomes.includes(f.nome))) // KINEO-ELENCO-TRAVA-0311
+      for (const c of cenasTravaP) if (c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice) /* KINEO-FICHA-POR-PLANO-2011 [rv21]: o plano cortado fica cortado */) classicScenePrompts[c.indice] = garantirFichasNoPrompt(classicScenePrompts[c.indice], elencoP.filter((f) => c.nomes.includes(f.nome)).map(f => fichaDoPlano15(c.indice, f))) // KINEO-ELENCO-TRAVA-0311
       const referenciaP: (DecisaoDaReferencia | null)[] = new Array(scenes.length).fill(null) // KINEO-ELENCO-TRAVA-0311 — ok | retry_ok | vizinha | texto_ficha, por cena
       const stillsP: (string | null)[] = new Array(scenes.length).fill(null) // KINEO-META95-PERSONAGEM-2010
       const filaP = cenasP.filter((c) => c.nomes.some((n) => folhaDe.has(n))) // KINEO-META95-PERSONAGEM-2010 — cena cujo personagem ficou sem folha: still de hoje
       const prazoP = Date.now() + Math.min(110_000, Math.max(60_000, filaP.length * 8_000)) // KINEO-META95-PERSONAGEM-2010 · KINEO-ELENCO-ATE-O-FIM-0511 — era 60_000: com 11+ cenas, as últimas estouravam o prazo do lote
-      const fichasDaCena = (c: { nomes: string[] }) => elencoP.filter((f) => c.nomes.includes(f.nome) && folhaDe.has(f.nome)) // KINEO-META95-PERSONAGEM-2010
-      const folhasDaCena = (c: { nomes: string[] }) => fichasDaCena(c).map((f) => folhaDe.get(f.nome) as string) // KINEO-META95-PERSONAGEM-2010 — 2 personagens na cena = 2 folhas no image_urls (o edit aceita até 14)
+      const fichasDaCena = (c: { indice: number; nomes: string[] }) => elencoP.filter((f) => c.nomes.includes(f.nome) && folhaDe.has(f.nome)).map(f => fichaDoPlano15(c.indice, f)) // KINEO-META95-PERSONAGEM-2010
+      const folhasDaCena = (c: { indice: number; nomes: string[] }) => fichasDaCena(c).map((f) => folhaDe.get(f.nome) as string) // KINEO-META95-PERSONAGEM-2010 — 2 personagens na cena = 2 folhas no image_urls (o edit aceita até 14)
       const vagasP3011 = novasVagasDaFolha(velocidadeLigada(FOTOS_COM_FOLHA_3011, user.email)) // KINEO-VELOCIDADE-3011 — 8 vagas (a casa) e recuo para 4 quando um envio falha (429/limite); cliente e 'off': 4, como sempre
       const trabalhadorP = async (vaga = 0 /* KINEO-VELOCIDADE-3011 */) => { while (filaP.length > 0 && Date.now() < prazoP && vagasP3011.segue(vaga) /* KINEO-VELOCIDADE-3011 */) { const c = filaP.shift()!; let r = await gerarStillComFolha({ prompt: visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested)), imageUrls: folhasDaCena(c), aspect: aspectRequested, userId: user.id, engine: `personagem:${personagemMotor}`, pollWindowMs: Math.max(5_000, Math.min(40_000, prazoP - Date.now())), fichas: fichasDaCena(c) }); motivosP[r.motivo] = (motivosP[r.motivo] ?? 0) + 1; if (r.envioFalhou) vagasP3011.bateu() /* KINEO-VELOCIDADE-3011 — o envio falhou (o 429 que a falQueue já repetiu): as vagas extras param */; const planoR = r.url ? null : planoDaRetentativa(r, prazoP - Date.now()); if (r.url) referenciaP[c.indice] = 'ok'; else if (planoR) { const r2 = await gerarStillComFolha({ prompt: visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested)), imageUrls: folhasDaCena(c), aspect: aspectRequested, userId: user.id, engine: `personagem:${personagemMotor}`, pollWindowMs: planoR.janelaMs, fichas: fichasDaCena(c), retomar: planoR.retomar }); if (r2.url) { r = r2; referenciaP[c.indice] = 'retry_ok' } } /* KINEO-ELENCO-TRAVA-0311 — (a) UMA 2ª tentativa dentro do prazo do lote: o prazo estourado LÊ o mesmo pedido; POST novo só com a fal dizendo FAILED ou foto fora do formato; envio que lançou (ambíguo) nunca é repetido — vai direto à vizinha / texto_ficha */ if (r.reconferida && r.url) reconferidasP++; if (r.url) stillsP[c.indice] = r.url } } // KINEO-META95-PERSONAGEM-AJUSTE-2010 — formato do filme por extenso + sem painel; still fora do formato ou barrado = o FLUX; era: gerarStillDaEstrela({ prompt: promptDoStillComFolha(…) … })
       if (filaP.length > 0) await Promise.all(Array.from({ length: Math.min(vagasP3011.largura, filaP.length) }, (_, vaga) => trabalhadorP(vaga))) // KINEO-META95-PERSONAGEM-2010 · KINEO-VELOCIDADE-3011 — era: Math.min(4, filaP.length), () => trabalhadorP()
