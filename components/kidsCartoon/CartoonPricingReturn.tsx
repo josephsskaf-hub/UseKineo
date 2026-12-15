@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { editorSignupAttribution } from '@/lib/analytics'
+import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
 import { readCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 
 export default function CartoonPricingReturn({ reference }: { reference: string }) {
@@ -23,7 +24,7 @@ export default function CartoonPricingReturn({ reference }: { reference: string 
     return () => window.removeEventListener('pageshow', check)
   }, [actor, reference])
   if (!match || match.owner !== actor || match.ref !== reference) return null
-  const label = lang === 'pt' ? 'Voltar ao meu desenho' : lang === 'es' ? 'Volver a mi dibujo' : 'Back to my cartoon'
+  const label = cartoonPlanCopy(lang).back
   return <div style={{ maxWidth: 1080, margin: '12px auto', padding: '0 20px' }}>
     <a href={match.href} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--accent)', fontWeight: 700 }}>
       <span aria-hidden="true">←&nbsp;</span>{label}

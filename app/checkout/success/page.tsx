@@ -27,6 +27,8 @@ import {
   selfServeEntitlementState,
 } from '@/lib/growth/checkoutSuccessEntitlement'
 import { CARD_ENTRY_DRAFT_KEY, checkoutFilmDraftSummary } from '@/lib/growth/cardEntryResumeDraft'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { readCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import { editorCheckoutHref } from '@/lib/create/editorCheckoutReturn1112'
 // KINEO-PAREDE-V1-2026-09-23 — quem pagou na parede volta para o PRÓPRIO
 // roteiro, sem disparo automático (regra 18-19/09). Ver lib/growth/wallV1.ts.
@@ -70,6 +72,8 @@ const CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS = 15
 
 export default function CheckoutSuccessPage() {
   const router = useRouter()
+  const actor = useAccountActor()
+  const returningToCartoon = useRef(false)
   const [episodeAttempt, setEpisodeAttempt] = useState(false)
   const [countdown, setCountdown] = useState(15)
   const [topics, setTopics] = useState<ViralTopic[]>([])
@@ -114,7 +118,10 @@ export default function CheckoutSuccessPage() {
     }
     setEpisodeParent(episodePaymentParent(new URLSearchParams(window.location.search).get('episode_return')))
     setFlow(resolved)
-    if (resolved.kind === 'self_serve') setEditorReturn(editorCheckoutHref())
+    if (resolved.kind === 'self_serve') {
+      const href = editorCheckoutHref()
+      if (!href?.startsWith('/create/cartoon?')) setEditorReturn(href)
+    }
     setPackPurchase(new URLSearchParams(window.location.search).has('pack'))
     try {
       // KINEO-RESUME-1DOLAR-FIEL-2026-09-09 — a chave vem do modulo que a define.
@@ -276,6 +283,15 @@ export default function CheckoutSuccessPage() {
     hasPaid: accountHasPaid,
     plan: accountPlan,
   })
+  // A draft key alone must not direct a different account to an unavailable cartoon.
+  useEffect(() => {
+    if (!isSelfServe || episodeAttempt || packPurchase) return
+    const href = editorCheckoutHref()
+    if (!href?.startsWith('/create/cartoon?')) return
+    const draft = new URL(href, window.location.origin).searchParams.get('draft')
+    setEditorReturn(actor && readCartoonReturn(draft, actor) ? href : null)
+  }, [actor, isSelfServe, episodeAttempt, packPurchase])
+
   const selfServeReady = isSelfServe && selfServeState === 'ready'
   const episode = useEpisodeReturn(true, episodeAttempt && selfServeReady)
   const checkoutReady = autopilotReady || selfServeReady
@@ -348,6 +364,16 @@ export default function CheckoutSuccessPage() {
 
   useEffect(() => {
     if (!flow || (episodeAttempt && selfServeReady && !episode.resolved)) return
+    // The signed-in editor is the receipt's next step only after the existing server entitlement check.
+    if (actor && selfServeReady && accountHasPaid && accountPlan && ADS_SUBSCRIBER_PLANS.includes(accountPlan)
+        && !packPurchase && destination?.startsWith('/create/cartoon?') && destination === editorReturn
+        && readCartoonReturn(new URL(destination, window.location.origin).searchParams.get('draft'), actor)) {
+      if (!returningToCartoon.current) {
+        returningToCartoon.current = true
+        router.replace(destination)
+      }
+      return
+    }
     if (countdown <= 0) {
       if (destination) {
         router.push(destination)
@@ -369,7 +395,7 @@ export default function CheckoutSuccessPage() {
     }
     const timer = setTimeout(() => setCountdown((c) => c - 1), 1000)
     return () => clearTimeout(timer)
-  }, [countdown, destination, flow, isAutopilot, isSelfServe, router, selfServeState, episodeAttempt, selfServeReady, episode.resolved])
+  }, [countdown, destination, flow, isAutopilot, isSelfServe, router, selfServeState, episodeAttempt, selfServeReady, episode.resolved, actor, accountHasPaid, accountPlan, packPurchase, editorReturn])
 
   return (
     <main

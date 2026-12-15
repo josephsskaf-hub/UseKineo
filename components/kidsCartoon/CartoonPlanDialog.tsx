@@ -1,0 +1,164 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { trackEvent } from '@/lib/analytics'
+import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
+import type { CheckoutTier } from '@/lib/checkoutPricing'
+import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
+import { cartoonCheckout, cartoonPlans, CARTOON_PLAN_CAMPAIGN } from '@/lib/kidsCartoon/cartoonPlans'
+import type { KidsCartoonDuration, KidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
+import styles from './CartoonPlanDialog.module.css'
+
+type Props = {
+  character: KidsCharacter
+  duration: KidsCartoonDuration
+  story: string
+  compareHref: string
+  prepare: () => boolean
+  dismiss: () => void
+  onActivated: () => void
+}
+
+export default function CartoonPlanDialog({ character, duration, story, compareHref, prepare, dismiss, onActivated }: Props) {
+  const t = cartoonPlanCopy(useInterfaceLanguage())
+  const checkout = useCheckoutLaunch(CARTOON_PLAN_CAMPAIGN)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const request = useRef<AbortController | null>(null)
+  const seen = useRef(false)
+  const [currency, setCurrency] = useState<'usd' | 'brl' | null>(null)
+  const [tier, setTier] = useState<CheckoutTier>('basic')
+  const [checking, setChecking] = useState(false)
+  const [problem, setProblem] = useState<'storage' | 'verify' | null>(null)
+  const plans = cartoonPlans(duration, currency ?? 'usd')
+  const current = plans.find(plan => plan.tier === tier)!
+  const pending = checking || checkout.pending !== null
+  const hint = problem ? t[problem] : checkout.error ? t.failure : ''
+
+  useEffect(() => {
+    const element = dialog.current!
+    const previous = document.activeElement
+    let mounted = true
+    const overflow = document.body.style.overflow
+    element.showModal()
+    document.body.style.overflow = 'hidden'
+    element.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true })
+    element.scrollTop = 0
+    if (!seen.current) {
+      seen.current = true
+      void trackEvent('kids_cartoon_plans_viewed', { duration, surface: CARTOON_PLAN_CAMPAIGN })
+    }
+    const geo = new AbortController()
+    const timeout = setTimeout(() => geo.abort(), 3500)
+    fetch('/api/geo', { signal: geo.signal, credentials: 'same-origin' })
+      .then(res => res.ok ? res.json() : null)
+      .then(value => { if (mounted && element.open) setCurrency(value?.settlement_currency === 'brl' ? 'brl' : 'usd') })
+      .catch(() => { if (mounted && element.open) setCurrency('usd') })
+      .finally(() => clearTimeout(timeout))
+    return () => {
+      mounted = false
+      element.close()
+      geo.abort()
+      clearTimeout(timeout)
+      request.current?.abort()
+      document.body.style.overflow = overflow
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [duration])
+
+  function close() {
+    if (checkout.pending) return
+    request.current?.abort()
+    void trackEvent('kids_cartoon_plans_dismissed', { duration, tier, surface: CARTOON_PLAN_CAMPAIGN })
+    dismiss()
+  }
+
+  async function pay() {
+    if (!currency || pending || request.current || current.episodes < 1) return
+    if (!prepare()) { setProblem('storage'); return }
+    const controller = new AbortController()
+    request.current = controller
+    setChecking(true)
+    setProblem(null)
+    // The same tab may have returned from checkout, or another tab may have activated a plan.
+    const timeout = setTimeout(() => controller.abort(), 8000)
+    try {
+      const response = await fetch('/api/kids-venda/status', {
+        cache: 'no-store', credentials: 'same-origin', signal: controller.signal,
+      })
+      const status = response.ok ? await response.json() : null
+      if (!dialog.current?.open || controller.signal.aborted) return
+      if (status?.cartoon_plan === true) {
+        onActivated()
+        return
+      }
+      if (status?.cartoon_plan !== false) { setProblem('verify'); return }
+      const started = checkout.launch(tier, cartoonCheckout(tier), {
+        tier, billing: 'monthly', intent_campaign: CARTOON_PLAN_CAMPAIGN, pricing_surface: CARTOON_PLAN_CAMPAIGN,
+      })
+      if (started) void trackEvent('kids_cartoon_checkout_clicked', { duration, tier, billing: 'monthly' })
+    } catch {
+      if (dialog.current?.open) setProblem('verify')
+    } finally {
+      clearTimeout(timeout)
+      request.current = null
+      setChecking(false)
+    }
+  }
+
+  return (
+    <dialog ref={dialog} className={styles.modal} aria-labelledby="cartoon-plan-heading"
+      onCancel={event => { event.preventDefault(); close() }}
+      onClick={event => { if (event.target === event.currentTarget) close() }}>
+      <div className={styles.layout}>
+        <button type="button" aria-label={t.back} className={styles.close} onClick={close} disabled={!!checkout.pending}>
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" /></svg>
+        </button>
+        <figure className={styles.poster}>
+          <img src={character.portrait} alt="" />
+          <figcaption>
+            <span>{t.story} · {duration} s</span>
+            <strong>{character.name}</strong>
+            {story && <p dir="auto">{story}</p>}
+          </figcaption>
+        </figure>
+        <section className={styles.content}>
+          <h2 id="cartoon-plan-heading">{t.title}</h2>
+          <p className={styles.info}>{duration} s · {current.cost} {t.credit} {t.per}</p>
+          <fieldset className={styles.choices} aria-labelledby="cartoon-plan-heading" disabled={pending}>
+            {plans.map(plan => (
+              <label key={plan.tier} className={styles.option} data-selected={plan.tier === tier}>
+                <input type="radio" name="cartoon-monthly" value={plan.tier} checked={plan.tier === tier}
+                  disabled={plan.episodes < 1}
+                  onChange={() => {
+                    setTier(plan.tier)
+                    setProblem(null)
+                    void trackEvent('pricing_plan_selected', { tier: plan.tier, billing: 'monthly', placement: CARTOON_PLAN_CAMPAIGN })
+                  }} />
+                <span className={styles.meta}>
+                  <strong>{plan.name}</strong>
+                  <span>{plan.episodes !== 1 && t.upTo + ' '}{plan.episodes} {plan.episodes === 1 ? t.episode : t.episodes} · {plan.credits} {t.credit}</span>
+                </span>
+                <span className={styles.price}>{currency ? plan.price : '…'}<small>/{t.month}</small></span>
+              </label>
+            ))}
+          </fieldset>
+          <button type="button" className={styles.go} onClick={pay} data-cartoon-checkout={tier}
+            disabled={!currency || pending || current.episodes < 1}>
+            {pending ? t.busy : t.go + ' ' + current.name}
+            {!pending && <span aria-hidden="true"> →</span>}
+          </button>
+          {hint && <p className={styles.warning} role="alert">{hint}</p>}
+          <p className={styles.note}>{t.note}</p>
+          <div className={styles.secondary}>
+            <button type="button" disabled={!!checkout.pending} onClick={close}>{t.back}</button>
+            <a href={compareHref} aria-disabled={pending || undefined} onClick={event => {
+              if (pending || !prepare()) { event.preventDefault(); if (!pending) setProblem('storage'); return }
+              void trackEvent('kids_cartoon_compare_plans_clicked', { duration, tier })
+            }}>{t.compare}</a>
+          </div>
+        </section>
+      </div>
+    </dialog>
+  )
+}

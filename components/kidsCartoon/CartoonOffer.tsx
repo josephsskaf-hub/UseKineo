@@ -44,7 +44,7 @@ export default function CartoonOffer({ language = 'en', compact = false }: { lan
   </section>
 }
 
-export function CartoonPurchaseDock({ language = 'en', onPlans, plansHref = KIDS_PLANS_PATH }: { language?: string; onPlans?: () => void; plansHref?: string }) {
+export function CartoonPurchaseDock({ language = 'en', onPlans, plansHref = KIDS_PLANS_PATH }: { language?: string; onPlans?: (event: React.MouseEvent<HTMLAnchorElement>) => void; plansHref?: string }) {
   const c = copyFor(language)
   return <nav className="kcd-dock" aria-label={c.plans} data-cartoon-purchase="">
     <p>{c.note}</p><Link href={plansHref} onClick={onPlans}>{c.plans} <span aria-hidden="true">→</span></Link>

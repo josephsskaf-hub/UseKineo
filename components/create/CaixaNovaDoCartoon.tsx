@@ -250,7 +250,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   const gerar = importedStory && k.visitante
     ? { aoClicar: () => { void k.write() }, disabled: !k.script.trim() || Boolean(k.editedRefusal), custo: null,
         label: t('Sign in to continue'), testId: 'cartoon-caixa-generate' }
-    : importedStory && k.semPlano
+    : revisando && k.semPlano && !k.visitante
     ? { aoClicar: k.plansFromReview, custo: null, label: k.t.plans, sempreAtivo: true, testId: 'cartoon-caixa-generate' }
     : revisando
     ? semSaldo
@@ -296,7 +296,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   const debaixo = revisando
     ? <div className="cx-debaixo">
       {fullScript && !k.semPlano && !k.visitante && k.costLine.enough !== false ? <BuyCreditsLink surface="kids_cartoon" idea={k.idea.trim() || null} onOpen={k.guardarRascunho} /> : null}
-      {!importedStory && semSaldo && k.shorterFits ? <button type="button" className="cx-acao" onClick={() => { k.setDuration(15); void k.write(15) }}>{k.shorterLabel}</button> : null}
+      {!k.semPlano && !importedStory && semSaldo && k.shorterFits ? <button type="button" className="cx-acao" onClick={() => { k.setDuration(15); void k.write(15) }}>{k.shorterLabel}</button> : null}
       {k.stage === 'failed' && k.needPlans && !k.recargaPintou ? <p className="cx-nota-menu"><Link className="cx-link" href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link></p> : null}
       {!k.semPlano && !k.visitante && (semSaldo || (k.stage === 'failed' && k.needPlans)) ? (
         <SubscriberUpgradeNudge surface="kids_cartoon_sem_saldo" topup idea={k.idea.trim() || null}

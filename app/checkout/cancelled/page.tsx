@@ -12,6 +12,7 @@ import { trackCheckoutClick } from '@/lib/trackClick'
 import { trackEvent } from '@/lib/analytics'
 import Studio50OfferBanner from '@/components/Studio50OfferBanner'
 import Offer290RescueCard from '@/components/Offer290RescueCard' // KINEO-AVULSO-290-2CHECKOUT-0111
+import CartoonCheckoutBack from '@/components/kidsCartoon/CartoonCheckoutBack'
 import { useEpisodeReturn } from '@/components/studio/useEpisodeReturn'
 import { EPISODE_REVIEW_1212 } from '@/lib/growth/episodeReview1212'
 import { attemptParam } from '@/lib/growth/episodeAttempt1212'
@@ -395,6 +396,7 @@ function CheckoutCancelledContent() {
             {cancelledPrimary === 'first_delivery' ? 'You can try Kineo before deciding.' : 'Payment was not completed.'}
           </h1>
           <p style={{ marginTop: 10, fontSize: '0.95rem', color: 'var(--muted2)', lineHeight: 1.55 }}>Your card was not charged if checkout was not completed.</p>
+          {!isAutopilotReturn && !cardTrial && !searchParams.has(attemptParam) && <CartoonCheckoutBack campaign={searchParams.get('intent_campaign')} />}
           {checkingEpisode && <p role="status">Finding your episode…</p>}
           {episode.href && (
             <a href={episode.href} className="inline-flex min-h-11 items-center px-3 font-semibold underline">Back to your episode</a>
